@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Disco Dasco test suite.
+
+Builds the app, serves it locally and runs headless Chromium checks:
+  python3 tests/run.py            run every test
+  python3 tests/run.py packs roll run only the tests whose names contain these words
+
+Needs: pip install playwright && python3 -m playwright install chromium
+Each test fails on a page error, so a test also catches crashes anywhere it walks through.
+"""
+import asyncio, base64, functools, http.server, os, socketserver, struct, subprocess, sys, threading, time
+from playwright.async_api import async_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ARGS = ['--autoplay-policy=no-user-gesture-required']
+TESTS = []
+def test(fn): TESTS.append(fn); return fn
+
+class Fail(Exception): pass
+def check(ok, msg):
+    if not ok: raise Fail(msg)
+
+async def page(b, url, w=390, h=844, clear=True):
+    pg = await b.new_page(viewport={'width': w, 'height': h})
+    pg.errs = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    await pg.goto(url)
+    if clear:
+        await pg.evaluate('localStorage.clear()'); await pg.reload()
+    await pg.wait_for_timeout(600)
+    return pg
+
+# ---------------------------------------------------------------- the tests
+
+@test
+async def walk_all_steps(b, url):
+    """Every walkthrough step: pick a card, open its tweak page, no errors."""
+    pg = await page(b, url)
+    n = await pg.evaluate('''async()=>{ensureAudio();S.mode='walk';refresh();const w=ms=>new Promise(r=>setTimeout(r,ms));
+      for(let i=0;i<WALK.length;i++){goStep(i);await w(120);const c=[...document.querySelectorAll('#wcards button')];if(c[1]){c[1].click();await w(200);c[1].click();await w(200)}
+        S.wTweak=true;refreshWalk();await w(120);S.wTweak=false}stop();return WALK.length}''')
+    check(n == 12, f'expected 12 walk steps, got {n}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def libraries_have_their_sizes(b, url):
+    """Card libraries keep the sizes Wim asked for."""
+    pg = await page(b, url)
+    r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
+    want = {'drums': 32, 'keys': 32, 'perc': 16, 'lead': 64, 'hstr': 32, 'bass': 64, 'packs': 16}
+    check(r == want, f'library sizes {r} != {want}')
+
+@test
+async def song_save_keeps_everything(b, url):
+    """MY SONGS: a saved song comes back with its scale, key and options."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();S.scale='dorian';S.key=7;applyScale();S.penta=true;S.pack='munich';crateSave('t');
+      S.scale='aeolian';S.key=0;S.penta=false;S.pack=null;crateLoad(0);return [S.scale,S.key,S.penta,S.pack]}''')
+    check(r == ['dorian', 7, True, 'munich'], f'loaded song state {r}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def settings_survive_a_reload(b, url):
+    """Newer options (penta, density guard, pack) are saved between visits."""
+    pg = await page(b, url)
+    await pg.evaluate("()=>{S.penta=true;S.dense=false;S.pack='paris';S.leadDbl=7;saveSoon()}"); await pg.wait_for_timeout(800)
+    await pg.reload(); await pg.wait_for_timeout(600)
+    r = await pg.evaluate('()=>[S.penta,S.dense,S.pack,S.leadDbl]')
+    check(r == [True, False, 'paris', 7], f'after reload {r}')
+
+@test
+async def packs_transitions(b, url):
+    """All 16 packs: plan a build into the HOOK and a drop into the BREAK without errors."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const out=[];for(const P of PACKS){S.pack=P.id;S.mode='track';S.auto=true;const F=songOrder();
+        S.blk=3;S.plan=blockPlan(3,0);S.pbar=4;const b={...S.plan[4]};packBuild(P,b,rng(1));const up=S.landDrop;S.landDrop=null;
+        S.blk=4;S.plan=blockPlan(4,0);S.pbar=4;packDown(P,{...S.plan[4]},rng(2));const brk=blockPlan(5,0)[0].parts.join('+');
+        out.push(P.id+':'+(up?'ok':'NO DROP')+':'+brk+':'+F.length)}return out}''')
+    check(all(':ok:' in x for x in r), f'packs without a drop: {[x for x in r if "NO DROP" in x]}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def roll_edit_lock_reroll(b, url):
+    """Piano roll: add a bass note, lock it, re-roll keeps it."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();S.mode='walk';refresh();goStep(WALK.indexOf('bass'));S.wTweak=true;refreshWalk();drawRoll();
+      const p=S.players.bass,pat=p.pat;let s=[3,7,11,13,19].find(s=>!pat[s%pat.length]);rollAdd('bass',{s,m:ROLLV.lo+5});const e=pat[s%pat.length];e.lock=true;reRoll('bass');
+      const k=S.players.bass.pat[s%S.players.bass.pat.length];return [!!e,!!(k&&k.lock&&k.fix)]}''')
+    check(r == [True, True], f'add/lock/re-roll {r}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def recorder_wav_and_midi(b, url):
+    """REC: a short take gives a valid WAV and a MIDI file with part tracks."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();S.mode='track';pickBlock(6);refresh();start();await new Promise(r=>setTimeout(r,600));toggleRec();await new Promise(r=>setTimeout(r,2500));
+      const ev=MREC.ev.slice(),t0=MREC.t0;stopRec();await new Promise(r=>setTimeout(r,200));const ab=await (await fetch(document.querySelector('#box audio').src)).arrayBuffer();
+      const m=new Uint8Array(await makeMidi(ev,t0,S.bpm).arrayBuffer());stop();let s='';for(const x of m)s+=String.fromCharCode(x);
+      return {riff:String.fromCharCode(...new Uint8Array(ab.slice(0,4))),bytes:ab.byteLength,mid:btoa(s)}}''')
+    check(r['riff'] == 'RIFF' and r['bytes'] > 100000, f'WAV {r["riff"]} {r["bytes"]} bytes')
+    m = base64.b64decode(r['mid']); check(m[:4] == b'MThd', 'MIDI header')
+    ntr = struct.unpack('>H', m[10:12])[0]; check(ntr >= 4, f'MIDI has {ntr} tracks')
+
+@test
+async def limiter_ceiling(b, url):
+    """The master never goes above -1 dB in the busiest block."""
+    pg = await page(b, url)
+    pk = await pg.evaluate('''async()=>{ensureAudio();S.mode='track';pickBlock(6);refresh();start();await new Promise(r=>setTimeout(r,1500));const an=ctx.createAnalyser();an.fftSize=2048;M.out.connect(an);
+      const b=new Float32Array(2048);let pk=0;const end=performance.now()+5000;while(performance.now()<end){an.getFloatTimeDomainData(b);for(const x of b)pk=Math.max(pk,Math.abs(x));await new Promise(r=>setTimeout(r,30))}stop();return 20*Math.log10(pk)}''')
+    check(pk <= -0.9, f'peak {pk:.2f} dB')
+
+@test
+async def no_strong_beat_clashes(b, url):
+    """Random songs: no note on a strong beat a semitone against the chord."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{window.NLOG=[];let clash=0,tot=0;for(let run=0;run<3;run++){ensureAudio();if(S.playing)stop();for(const p of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(deal(p)[Math.floor(Math.random()*4)]);
+        NLOG.length=0;S.mode='track';pickBlock(6);refresh();start();await new Promise(r=>setTimeout(r,6000));stop();
+        for(const [P,m,ci,bs] of NLOG){if(bs%4!==0)continue;tot++;const pc=((Math.round(m)%12)+12)%12,ct=chordNotes(ci,48,true).map(q=>((q%12)+12)%12),sc=SCALE.map(q=>(q+S.key)%12);
+          if(sc.includes(pc)&&!ct.includes(pc)&&ct.some(c=>((pc-c+12)%12)===1))clash++}}window.NLOG=null;return [clash,tot]}''')
+    check(r[1] > 8, f'too few notes heard ({r[1]})')
+    check(r[0] == 0, f'{r[0]} strong-beat clashes in {r[1]} notes')
+
+@test
+async def phone_layout(b, url):
+    """Small, middle and large phones: TRACK and walk buttons are readable and on screen."""
+    for w, h in [(360, 640), (390, 844), (430, 932)]:
+        pg = await page(b, url, w, h)
+        bad = await pg.evaluate('''()=>{const out=[];const chk=sel=>document.querySelectorAll(sel).forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;
+            if(b.scrollWidth>b.clientWidth+2&&b.textContent.trim())out.push('cut:'+b.textContent.trim().slice(0,14));if(r.right>innerWidth+1)out.push('off:'+b.textContent.trim().slice(0,14))});
+          S.mode='track';refresh();chk('#blocks button, #deck button, #moves button');S.mode='walk';refresh();for(const p of ['drums','bass','keys','lead']){goStep(WALK.indexOf(p));S.wTweak=true;refreshWalk();chk('#wknobs .kchips button')}return [...new Set(out)]}''')
+        check(not bad, f'{w}x{h}: {bad}')
+        await pg.close()
+
+# ---------------------------------------------------------------- runner
+
+def serve():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    handler = functools.partial(Quiet, directory=ROOT)
+    srv = socketserver.TCPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+
+async def main(words):
+    subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
+    srv, url = serve()
+    picked = [t for t in TESTS if not words or any(w in t.__name__ for w in words)]
+    failed = 0
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=ARGS)
+        for t in picked:
+            t0 = time.time()
+            try:
+                await t(b, url); print(f'  ok    {t.__name__} ({time.time()-t0:.1f}s)')
+            except Exception as e:
+                failed += 1; print(f'  FAIL  {t.__name__}: {e}')
+        await b.close()
+    srv.shutdown()
+    print(f'{len(picked)-failed}/{len(picked)} passed')
+    return failed
+
+if __name__ == '__main__':
+    sys.exit(1 if asyncio.run(main(sys.argv[1:])) else 0)

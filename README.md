@@ -2,11 +2,15 @@
 
 A disco, space disco and house groovebox, by Superrated.
 
-Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.162
+Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.163
 
 `index.html` in the repo root is the built app (same as `dist/index.html`).
 
 A two-step disco groovebox. **Step 1 (Hook):** tap a rhythm, and seven parts grow from it. **Step 2 (Track):** the hook becomes eight 8-bar blocks you jump between (or AUTO plays them as a song), steered with live moves.
+
+## Tests
+
+`python3 tests/run.py` (see tests/README.md).
 
 ## Install on your phone
 

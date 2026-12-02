@@ -416,6 +416,17 @@ input.sname{flex:1;min-width:0;background:#261a1f;color:var(--ink);border:1px so
 #walk .rhint{font-size:10.5px;opacity:.6;margin:4px 2px 0;line-height:1.3}#roll{touch-action:none}
 .chgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.chgrid button{display:flex;flex-direction:column;align-items:center;padding:10px 4px;min-height:58px}.chgrid button b{font-size:15px}.chgrid button small{font-size:10px;opacity:.7;text-transform:uppercase;letter-spacing:.06em}.chgrid button.on{background:var(--gold);color:#2a1d22}
 
+/* v0.163 phone layout: nine blocks as a 3x3 grid that never overlaps; FX options wrap to their own line on small phones; bigger step tabs */
+#blocks{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.blk{min-height:0}.blk b{font-size:clamp(12px,3.9vw,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#wsteps button{min-height:36px}
+@media (max-width:400px){#deckbar{flex-wrap:wrap;row-gap:5px}#fxopts{flex-basis:100%}#tabs{flex:1}}
+.blk b{flex:none;display:block}.blk .bp,.blk em,.blk small{flex:none}
+#tabs button{white-space:nowrap;padding:0 12px;width:auto;flex:1 0 auto}
+@media (max-width:400px){#wknobs .kchips:not(.srow){flex-wrap:wrap;row-gap:5px}#wknobs .kchips:not(.srow) button{flex:1 1 auto;min-width:68px;white-space:nowrap}}
+#box h3{font-family:var(--display);font-weight:400;color:var(--gold);font-size:17px;margin:14px 0 2px}
+#wknobs .kchips:not(.srow){flex-wrap:wrap;row-gap:5px}#wknobs .kchips:not(.srow) button{flex:1 1 auto;min-width:68px;white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -876,7 +887,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.162';
+const VERSION='0.163';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1479,7 +1490,7 @@ function keyLift(on){const want=on?2:0;if((S.keyLift||0)===want)return;S.key=(S.
 
 /* ---------- the sounds of the moves ---------- */
 /* a sine boom that bends down: the deep-house drop */
-function subBoom(t){const o=osc('sine',58,t),g=G(0);o.frequency.setValueAtTime(58,t);o.frequency.exponentialRampToValueAtTime(31,t+1.1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.75,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.4);
+function subBoom(t){const o=osc('sine',58,t),g=G(0);o.frequency.setValueAtTime(58,t);o.frequency.exponentialRampToValueAtTime(31,t+1.1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.4);
   o.connect(g).connect(M.cut||M.drums);o.start(t);o.stop(t+1.5)}
 /* power-down: the whole mix slides dark and quiet over the last beat, like a tape machine switched off */
 function powerDown(t,dur){if(!M.out)return;M.sweepLP.frequency.cancelScheduledValues(t);M.sweepLP.frequency.setValueAtTime(16000,t);M.sweepLP.frequency.exponentialRampToValueAtTime(140,t+dur);
@@ -1492,8 +1503,8 @@ function washBuild(t,dur){if(!M.roomSend)return;const g=M.roomSend.gain,base=M.r
 function strRun(t,d){const base=pcNear(S.key,64);for(let j=0;j<8;j++){const i=7+j,m=base+SCALE[i%7]+12*Math.floor(i/7)-12;hsNote(t+(8+j)*d,m,d*.95,0)}}
 /* the drum fills */
 function packFill(f,t,bs,d){const k=bs-12;if(bs<10)return;
-  if(f==='conga'){bongo(t,bs%2===0,.55+.07*(bs-10));return}if(k<0)return;
-  if(f==='pickup')snare(t,.45+.14*k);else if(f==='hatRoll'){hat(t,false,.5+.1*k);hat(t+d/2,false,.45+.1*k)}else if(f==='clapRoll')clap(t,.5+.13*k);
+  if(f==='conga'){bongo(t,bs%2===0,.5+.05*(bs-10));return}if(k<0)return;
+  if(f==='pickup')snare(t,.45+.14*k);else if(f==='hatRoll'){hat(t,false,.5+.1*k);hat(t+d/2,false,.45+.1*k)}else if(f==='clapRoll')clap(t,.4+.11*k);
   else if(f==='laser'){if(k%2===0)pew(t)}else if(f==='kickRoll')kick(t,.5+.1*k)}
 
 /* ---------- the PACK step of the walk: four cards, each a pack ---------- */
@@ -2278,7 +2289,7 @@ function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=
   $('#wundo').addEventListener('click',()=>{const p=WALK[S.walk.step];undoPart(p);drawKnobs(p)});
   $('#wab').addEventListener('click',()=>{const p=WALK[S.walk.step];abPart(p);drawKnobs(p)});
   $('#wnext').addEventListener('click',()=>{if(S.walk.step<WALK.length-1)goStep(S.walk.step+1);else finish()})}
-const dealFor=p=>p==='key'?dealKeys():p==='pack'?dealPacks():dealFit(p);
+const dealFor=p=>p==='key'?dealKeys():p==='pack'?dealPacks():SOUNDS[p]?dealFit(p):[];
 function goStep(i){S.walk.step=i;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
 function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack');
   [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k<i)});if(i===0||$('#wsteps').children[i])$('#wsteps').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
@@ -2473,7 +2484,7 @@ function rollNotes(p){const pat=patFor(p,'A'),out=[];const ci=s=>S.slots[(s>>4)%
     else if(e.t==='ost')out.push({s,len:1.6,m:chordTone(c,e.c)+12,v:1});else if(e.t==='run')out.push({s,len:1,m:pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),v:.9});else if(e.t==='line')out.push({s,len:e.len||4,m:hsPitch(e,c),v:1})}
    if(e.lock)for(let k=L0;k<out.length;k++)out[k].lock=1}
   return out}
-function drawRoll(){const cv=$('#roll');if(!cv||!cv.width)return;const p=WALK[S.walk.step],g=cv.getContext('2d'),W=cv.width,H=cv.height,d=W/cv.clientWidth,L=30*d,col=COL[p]||COL.vox;
+function drawRoll(){const cv=$('#roll');if(!cv||!cv.width)return;const p=WALK[S.walk.step];if(!S.players[p]&&p!=='feel'&&p!=='sample')return;const g=cv.getContext('2d'),W=cv.width,H=cv.height,d=W/cv.clientWidth,L=30*d,col=COL[p]||COL.vox;
   g.clearRect(0,0,W,H);g.fillStyle='#261a1f';g.fillRect(0,0,W,H);const N64=64,sw=(W-L)/N64,X=s=>L+s*sw;
   for(let s=0;s<N64;s+=4){g.fillStyle=s%16===0?'rgba(243,230,208,.16)':'rgba(243,230,208,.06)';g.fillRect(X(s),0,Math.max(1,d),H)}
   g.font=`600 ${9*d}px 'Barlow Condensed',sans-serif`;g.textBaseline='middle';
@@ -3087,9 +3098,9 @@ function keep(){const p=S.sel,a=absNow();if(a==null){toast('Press PLAY, noodle o
 /* ===== 60-ui.js ===== */
 /* ---------- UI ---------- */
 let tmo;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),2400)}
-let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['pack','digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
+let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
 function load(){try{const o=JSON.parse(localStorage.getItem('discodasco1'));if(!o||!o.players||!o.players.lead||o.seed.length!==32)return false;
-  ['digG','smpKey','penta','dense','leadDbl','split','vint','smp','feel','lanes','kn','scale','hookEvery','pgrit','pspace','walk','bassFollow','loopName','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','light','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'].forEach(k=>{if(o[k]!=null)S[k]=o[k]});PL.forEach(p=>{if(!S.players[p]){S.players[p]={pat:[],dens:DEFDENS[p],rs:rint(),lock:false,mute:false,kept:false};S.players[p].pat=GEN[p](S.seed,S.players[p].dens,rng(S.players[p].rs))}});S.savedV=o.versions;if(!o.v115){S.lpf={}}if(!o.v131&&S.lpf){delete S.lpf.drums;delete S.lpf.perc}if(!o.v116){S.pgrit={};if(S.grit>=.35)S.grit=.3}return true}catch(e){return false}}
+  ['pack','digG','smpKey','penta','dense','leadDbl','split','vint','smp','feel','lanes','kn','scale','hookEvery','pgrit','pspace','walk','bassFollow','loopName','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','light','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'].forEach(k=>{if(o[k]!=null)S[k]=o[k]});PL.forEach(p=>{if(!S.players[p]){S.players[p]={pat:[],dens:DEFDENS[p],rs:rint(),lock:false,mute:false,kept:false};S.players[p].pat=GEN[p](S.seed,S.players[p].dens,rng(S.players[p].rs))}});S.savedV=o.versions;if(!o.v115){S.lpf={}}if(!o.v131&&S.lpf){delete S.lpf.drums;delete S.lpf.perc}if(!o.v116){S.pgrit={};if(S.grit>=.35)S.grit=.3}return true}catch(e){return false}}
 let tilesDirty=true;function dirty(){tilesDirty=true}
 const cvs={};
 function buildUI(){$('#ver').textContent=VERSION;
@@ -3190,10 +3201,12 @@ function loop(now){frame++;if(ctx&&S.playing){let ch=false;while(uiQ.length&&uiQ
 
 /* ---------- the blocks (Track step) ----------
    One button per block, with the parts that play shown as coloured ticks. The playing block fills up bar by bar. */
-function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k)=>{const b=el('button','blk');b.dataset.k=k;
+/* the blocks show in song order (GUITAR IN sits between RIDE and GROOVE A), three by three */
+const BLK_ORDER=[0,1,8,2,3,4,5,6,7];
+function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k)=>{const b=el('button','blk');b.dataset.k=k;b.style.order=BLK_ORDER.indexOf(k);
    const parts=el('span','bp');['drums','perc','bass','chank','keys'].forEach(p=>{const i=el('i');i.style.background=B.parts.includes(p)?COL[p]:'transparent';parts.append(i)});
    const ex=B.moves.some(m=>m[1]==='hook')?'+ HOOK':B.moves.some(m=>m[1]==='kickDrop'||m[1]==='roll')?'NO KICK':B.groove==='B'?'GROOVE B':'';
-   b.append(el('small','',String(k+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));b.addEventListener('click',()=>{ensureAudio();pickBlock(k);refresh();saveSoon()});g.append(b)})}
+   b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));b.addEventListener('click',()=>{ensureAudio();pickBlock(k);refresh();saveSoon()});g.append(b)})}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
   $('#blkName').textContent=B.name;$('#blkInfo').textContent=(S.playing?'bar '+(pb+1)+' / 8':'stopped')+(S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:S.auto?' · song '+(S.songPos+1)+' / '+SONG.length:' · looping');
   $('#bAuto').classList.toggle('on',S.auto);
@@ -3217,11 +3230,19 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
   b.append(el('h2','','SETTINGS'),row(btn('RESET AUDIO',()=>{closeSheet();resetAudio()},'gold')),el('p','','Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.'),row(lab('TEMPO'),btn('−',()=>{S.bpm=clamp(S.bpm-1,90,134);up()}),bv,btn('+',()=>{S.bpm=clamp(S.bpm+1,90,134);up()})),
    row(lab('KEY'),btn('−',()=>keyCh(-1)),kv,btn('+',()=>keyCh(1))),row(pl,pr),row(ll,lr,swv),row(gl,gr),row(vl,vi),el('p','','VINTAGE: slow analog pitch drift on every note and a soft vinyl crackle underneath. 0 = clean and digital.'),row(lab('DENSITY GUARD'),btn(S.dense===false?'OFF':'ON',function(){S.dense=S.dense===false;this.textContent=S.dense===false?'OFF':'ON';saveSoon()})),el('p','','In the track: never more than 4 things at once. A vocal mutes the hook for that bar; strings or a pad step back when it gets crowded.'),row(lab('ENGINE'),eng),el('p','','RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'),
    el('h2','','HOW IT WORKS'),
-   el('p','','1. HOOK. Tap a rhythm on the gold seed pad. The whole band grows its parts from it. Pick a part, then ROLL for a new take, NUDGE for a small change, LOCK to keep it. Tap a part name twice to mute it. The button next to SOLO switches the drum kit (808, 909, 707), bass style, chord sound and hook type.'),
-   el('p','','Chords: tap a chord and it lands on the next bar and stays in that bar. Bass and lead: noodle on the strip, then KEEP grabs your last two bars.'),
-   el('p','','2. TRACK. Your hook becomes eight 8-bar blocks, from a drums-only intro to the peak. Tap a block and it takes over at the next 4-bar line. AUTO plays them as a song of about 5 minutes. The moves act on the next bars: drop the kick, cut the bass, sweep the filter, throw a dub echo, bring in the hook, strings or vocals, or flip groove A and B. Tap a lit move again to cancel it.'),
-   el('p','','VAMP (next to the chord slots) cycles the classic chord vamps for your era. SWING sets how late every second 16th lands: 50% is straight, 56% is disco, 58% is a deep house shuffle.'),
-   el('p','','FX: hold a pad and drag. Let go and it snaps back. With LATCH on it stays, and each version remembers its own effects.'),
+   el('h3','','1. BUILD YOUR GROOVE'),
+   el('p','','Sgt. Groove walks you through it: key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it. Tap it again to tweak it. DEAL AGAIN brings new cards, SURPRISE ME a wild one.'),
+   el('p','','TWEAK: the knobs shape the part. On the roll: tap to add a note, tap a note to remove it, drag it up or down, hold it to lock it. RE-ROLL makes a new take and keeps your locked notes. The cards themselves never change.'),
+   el('p','','CHORDS: tap a SLOT to pick any chord in the key. HOOK: ARP turns it into an arp with SHAPE, RATE and RANGE. PLAY IT lets you play bass or hook yourself; KEEP grabs your last two bars.'),
+   el('h3','','2. PICK A PACK'),
+   el('p','','The last card decides how your song moves: the fills, how it builds up, how it drops, what the break sounds like and how long the song is.'),
+   el('h3','','3. PLAY THE TRACK'),
+   el('p','','Nine blocks, from intro to peak. Tap one and it takes over at the next 4-bar line. AUTO plays the whole song, and repeats change a little each time. The moves act on the next bars: tap a lit one again to cancel it. FX: hold a pad and drag, let go and it snaps back; LATCH keeps it.'),
+   el('h3','','SAMPLE IT'),
+   el('p','','Sample 2 bars of your band, or DIG A RECORD (free recordings; inside Claude this may be blocked). ADJUST fixes the cut, MANGLE remixes it, KEY MATCH tunes it, TO VOX turns 2 beats into a vocal hit, SAVE LOOP keeps it.'),
+   el('h3','','KEEP IT'),
+   el('p','','MY SONGS (below) saves whole songs. REC records your playing: save it as a WAV (the sound) and a MIDI file (every note, one track per part).'),
+   el('p','','SWING: 50% is straight, 56% is disco, 58% is a deep house shuffle. MIXER (top right) shows every part side by side to mute, solo, roll or lock.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
    el('p','','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'),
    installRow(),

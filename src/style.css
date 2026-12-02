@@ -398,3 +398,14 @@ input.sname{flex:1;min-width:0;background:#261a1f;color:var(--ink);border:1px so
 .wprev.ptxt{font-size:10px;letter-spacing:.04em;opacity:.75;display:block;margin-top:6px;height:auto}
 #walk .rhint{font-size:10.5px;opacity:.6;margin:4px 2px 0;line-height:1.3}#roll{touch-action:none}
 .chgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.chgrid button{display:flex;flex-direction:column;align-items:center;padding:10px 4px;min-height:58px}.chgrid button b{font-size:15px}.chgrid button small{font-size:10px;opacity:.7;text-transform:uppercase;letter-spacing:.06em}.chgrid button.on{background:var(--gold);color:#2a1d22}
+
+/* v0.163 phone layout: nine blocks as a 3x3 grid that never overlaps; FX options wrap to their own line on small phones; bigger step tabs */
+#blocks{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.blk{min-height:0}.blk b{font-size:clamp(12px,3.9vw,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#wsteps button{min-height:36px}
+@media (max-width:400px){#deckbar{flex-wrap:wrap;row-gap:5px}#fxopts{flex-basis:100%}#tabs{flex:1}}
+.blk b{flex:none;display:block}.blk .bp,.blk em,.blk small{flex:none}
+#tabs button{white-space:nowrap;padding:0 12px;width:auto;flex:1 0 auto}
+@media (max-width:400px){#wknobs .kchips:not(.srow){flex-wrap:wrap;row-gap:5px}#wknobs .kchips:not(.srow) button{flex:1 1 auto;min-width:68px;white-space:nowrap}}
+#box h3{font-family:var(--display);font-weight:400;color:var(--gold);font-size:17px;margin:14px 0 2px}
+#wknobs .kchips:not(.srow){flex-wrap:wrap;row-gap:5px}#wknobs .kchips:not(.srow) button{flex:1 1 auto;min-width:68px;white-space:nowrap}

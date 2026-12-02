@@ -65,7 +65,7 @@ function keyLift(on){const want=on?2:0;if((S.keyLift||0)===want)return;S.key=(S.
 
 /* ---------- the sounds of the moves ---------- */
 /* a sine boom that bends down: the deep-house drop */
-function subBoom(t){const o=osc('sine',58,t),g=G(0);o.frequency.setValueAtTime(58,t);o.frequency.exponentialRampToValueAtTime(31,t+1.1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.75,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.4);
+function subBoom(t){const o=osc('sine',58,t),g=G(0);o.frequency.setValueAtTime(58,t);o.frequency.exponentialRampToValueAtTime(31,t+1.1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.4);
   o.connect(g).connect(M.cut||M.drums);o.start(t);o.stop(t+1.5)}
 /* power-down: the whole mix slides dark and quiet over the last beat, like a tape machine switched off */
 function powerDown(t,dur){if(!M.out)return;M.sweepLP.frequency.cancelScheduledValues(t);M.sweepLP.frequency.setValueAtTime(16000,t);M.sweepLP.frequency.exponentialRampToValueAtTime(140,t+dur);
@@ -78,8 +78,8 @@ function washBuild(t,dur){if(!M.roomSend)return;const g=M.roomSend.gain,base=M.r
 function strRun(t,d){const base=pcNear(S.key,64);for(let j=0;j<8;j++){const i=7+j,m=base+SCALE[i%7]+12*Math.floor(i/7)-12;hsNote(t+(8+j)*d,m,d*.95,0)}}
 /* the drum fills */
 function packFill(f,t,bs,d){const k=bs-12;if(bs<10)return;
-  if(f==='conga'){bongo(t,bs%2===0,.55+.07*(bs-10));return}if(k<0)return;
-  if(f==='pickup')snare(t,.45+.14*k);else if(f==='hatRoll'){hat(t,false,.5+.1*k);hat(t+d/2,false,.45+.1*k)}else if(f==='clapRoll')clap(t,.5+.13*k);
+  if(f==='conga'){bongo(t,bs%2===0,.5+.05*(bs-10));return}if(k<0)return;
+  if(f==='pickup')snare(t,.45+.14*k);else if(f==='hatRoll'){hat(t,false,.5+.1*k);hat(t+d/2,false,.45+.1*k)}else if(f==='clapRoll')clap(t,.4+.11*k);
   else if(f==='laser'){if(k%2===0)pew(t)}else if(f==='kickRoll')kick(t,.5+.1*k)}
 
 /* ---------- the PACK step of the walk: four cards, each a pack ---------- */
