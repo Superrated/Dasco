@@ -9,7 +9,7 @@ const SOUNDS={
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB']],
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING']],
  keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE']],
- lead:[['fourths','FUZZ FOURTHS'],['talk','TALK BOX'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['filter','FRENCH FILTER'],['stab','HOUSE STAB'],['piano','PIANO'],['rhodes','RHODES'],],
+ lead:[['fourths','FUZZ FOURTHS'],['talk','TALK BOX'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['filter','FRENCH FILTER'],['stab','HOUSE STAB'],['piano','PIANO'],['rhodes','RHODES'],['vabrass','SYNC BRASS'],['vasaw','VA SAWS'],['vasync','SYNC LEAD'],['vaoct','VA OCTAVE'],['fmpiano','FM PIANO'],['fmbell','FM BELL'],['fmstab','FM STAB'],['fmhorn','FM HORN']],
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS']]};
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
 const gtrKind=()=>S.gtrSnd||'strat';
@@ -56,7 +56,7 @@ const TRIM={drums:{'606':2,'707':-1,'808':-4,'909':-2.5,CR78:3.5,LINN:1,DMX:-1,L
  bass:{round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
  chank:{strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
  keys:{piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
- lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,strings:7,piano:6,rhodes:5,guitar:7,vibes:3},
+ lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,vabrass:6.5,vasaw:9,vasync:8.5,vaoct:6,fmpiano:3,fmbell:6.5,fmstab:7,fmhorn:1.5,strings:7,piano:6,rhodes:5,guitar:7,vibes:3},
  hstr:{philly:12,juno:8,violins:6,solina:-2,obx:-3,orch:-2}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */

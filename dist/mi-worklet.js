@@ -300,6 +300,59 @@ class StrVoice { // rings string-synth voice: fundamental + 2 octaves
     return y;
   }
 }
+
+/* ---------- PLAITS VIRTUAL ANALOG + FM (v0.184) ----------
+   Ports of plaits/dsp/oscillator/variable_shape_oscillator.h (with hard sync), variable_saw_oscillator.h,
+   engine/virtual_analog_engine.cc (VA_VARIANT 2, the OUT path) and engine/fm_engine.cc, Copyright 2016 Emilie Gillet, MIT.
+   Parameters as on the module: h = HARMONICS, t = TIMBRE, m = MORPH, all 0..1. Frequencies are normalised (Hz / sample rate). */
+const PL_INTERVALS = [0, 7.01, 12.01, 19.01, 24.01], plSquash = x => x * x * (3 - 2 * x);
+function plDetune(d) { d = clamp(2.05 * d - 1.025, -1, 1); const s = d < 0 ? -1 : 1; d = d * s * 3.9999; const i = Math.floor(d), f = d - i; return (PL_INTERVALS[i] + (PL_INTERVALS[i + 1] - PL_INTERVALS[i]) * plSquash(plSquash(f))) * s; }
+const st2r = s => Math.pow(2, s / 12);
+class PlVSO { /* VariableShapeOscillator, sync enabled */
+  constructor() { this.mp = 0; this.sp = 0; this.next = 0; this.ppw = 0.5; this.high = false; }
+  tick(mf, f, pw, shape) { mf = Math.min(mf, 0.25); f = Math.min(f, 0.25); if (f >= 0.25) pw = 0.5; else pw = clamp(pw, f * 2, 1 - 2 * f);
+    let reset = false, trans = false, rt = 0, ths = this.next, next = 0;
+    const sq = Math.max(shape - 0.5, 0) * 2, tri = Math.max(1 - shape * 2, 0), su = 1 / pw, sd = 1 / (1 - pw);
+    const naive = ph => { let saw = ph; const s = ph < pw ? 0 : 1, t = ph < pw ? ph * su : 1 - (ph - pw) * sd; saw += (s - saw) * sq; saw += (t - saw) * tri; return saw; };
+    this.mp += mf;
+    if (this.mp >= 1) { this.mp -= 1; rt = this.mp / mf; let at = this.sp + (1 - rt) * f; reset = true; if (at >= 1) { at -= 1; trans = true; } if (!this.high && at >= pw) trans = true; const v = naive(at); ths -= v * thisBlep(rt); next -= v * nextBlep(rt); }
+    this.sp += f;
+    while (trans || !reset) {
+      if (!this.high) { if (this.sp < pw) break; const t = (this.sp - pw) / (this.ppw - pw + f), ts = (su + sd) * f * tri; ths += sq * thisBlep(t); next += sq * nextBlep(t); ths -= ts * thisIBlep(t); next -= ts * nextIBlep(t); this.high = true; }
+      if (this.high) { if (this.sp < 1) break; this.sp -= 1; const t = this.sp / f, ts = (su + sd) * f * tri; ths -= (1 - tri) * thisBlep(t); next -= (1 - tri) * nextBlep(t); ths += ts * thisIBlep(t); next += ts * nextIBlep(t); this.high = false; }
+    }
+    if (reset) { this.sp = rt * f; this.high = false; }
+    next += naive(this.sp); this.ppw = pw; this.next = next; return 2 * ths - 1; }
+}
+class PlVSaw { /* VariableSawOscillator */
+  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; }
+  tick(f, pw, shape) { const N = 0.2; f = Math.min(f, 0.25); if (f >= 0.25) pw = 0.5; else pw = clamp(pw, f * 2, 1 - 2 * f);
+    let ths = this.next, next = 0; const tri = shape, notch = 1 - shape, su = 1 / pw, sd = 1 / (1 - pw);
+    this.ph += f;
+    if (!this.high && this.ph >= pw) { const ts = (su + sd) * f * tri, n = (N + 1 - pw) * notch, t = (this.ph - pw) / (this.ppw - pw + f); ths += n * thisBlep(t); next += n * nextBlep(t); ths -= ts * thisIBlep(t); next -= ts * nextIBlep(t); this.high = true; }
+    else if (this.ph >= 1) { this.ph -= 1; const ts = (su + sd) * f * tri, n = (N + 1) * notch, t = this.ph / f; ths -= n * thisBlep(t); next -= n * nextBlep(t); ths += ts * thisIBlep(t); next += ts * nextIBlep(t); this.high = false; }
+    const ph = this.ph, ns = ph < pw ? ph : 1 + N, tr = ph < pw ? ph * su : 1 - (ph - pw) * sd; next += ns * notch + tr * tri;
+    this.ppw = pw; this.next = next; return (2 * ths - 1) / (1 + N); }
+}
+class PlVA { /* virtual_analog_engine VA_VARIANT 2, OUT: a variable square (pulse width and hard sync from TIMBRE) plus a variable saw (MORPH), detuned by HARMONICS */
+  constructor() { this.sync = new PlVSO(); this.saw = new PlVSaw(); }
+  tick(f0, h, t, m) { const det = plDetune(h), auxF = f0 * st2r(det);
+    const spw = clamp(1.3 * t - 0.15, 0.005, 0.5), sr = t < 0.5 ? 0 : (t - 0.5) * (t - 0.5) * 4 * 48, sg = Math.min(t * 8, 1);
+    let wpw = m < 0.5 ? m + 0.5 : 1 - (m - 0.5) * 2; wpw = clamp(wpw * 1.1, 0.005, 1); const ws = clamp(10 - 21 * m, 0, 1), wg = clamp(8 * (1 - m), 0.02, 1), nrm = 1 / Math.max(sg, wg);
+    const a = this.sync.tick(f0, f0 * st2r(sr), spw, 1), b = this.saw.tick(auxF, wpw, ws);
+    return b * wg * 0.5 * nrm + a * sg * 0.3 * nrm; }
+}
+const PL_FMQ = [-12,-12,-12,-11.84,-11.84,-11.84,-11.11,-10.38,-9.65,-8.92,-8.19,-7.46,-6.73,-6,-6,-6,-5.545511612,-5.091023223,-4.636534835,-4.182046446,-4.182046446,-4.182046446,-3.659290641,-3.136534835,-2.613779029,-2.091023223,-1.568267417,-1.045511612,-0.5227558058,0,0,0,0.16,0.16,0.16,0.89,1.62,2.35,3.08,3.81,4.54,5.27,6,6,6,6.454488388,6.908976777,7.363465165,7.817953554,7.817953554,7.817953554,8.285529931,8.753106309,9.220682687,9.688259065,9.688259065,9.688259065,10.2661943,10.84412953,11.42206477,12,12,12,12.16,12.16,12.16,12.629775,13.09955001,13.56932501,14.03910002,14.03910002,14.03910002,14.90761987,15.77613972,16.64465957,17.51317942,17.51317942,17.51317942,18,18,18,18.509775,19.01955001,19.01955001,19.01955001,19.81795355,19.81795355,19.81795355,20.66386428,21.509775,21.509775,21.509775,22.13233125,22.7548875,23.37744375,24,24,24,24.509775,25.01955001,25.01955001,25.01955001,25.4740384,25.92852679,26.38301517,26.83750356,26.83750356,26.83750356,27.35032035,27.86313714,27.86313714,27.86313714,28.39735285,28.93156857,29.46578428,30,30,30,30.75,31.5,32.25,33,33.75,34.5,35.25,36,36,36,36,36];
+const sinePM = (ph, pm) => { let p = ph + pm; p -= Math.floor(p); return SINE[Math.floor(p * 4096)]; };
+class PlFM { /* fm_engine: two sine operators, 4x oversampled. HARMONICS = frequency ratio (quantised), TIMBRE = FM index, MORPH = feedback (left of noon: phase feedback, right: self-FM) */
+  constructor() { this.cp = 0; this.mp = 0; this.prev = 0; }
+  tick(f0, h, t, m) { const hi = clamp(h, 0, 1) * 127, i = Math.min(126, Math.floor(hi)), ratio = PL_FMQ[i] + (PL_FMQ[i + 1] - PL_FMQ[i]) * (hi - i);
+    const note = 12 * Math.log2(f0 * SR / 8.1758) - 24 + ratio; let mf = Math.min(f0 / 4 * st2r(ratio), 0.5); let tame = clamp(1 - (note - 72) * 0.025, 0, 1); tame *= tame;
+    const amt = 2 * t * t * tame, fb = 2 * m - 1, phfb = fb < 0 ? 0.5 * fb * fb : 0, mfb = fb > 0 ? 0.25 * fb * fb : 0, ci = f0 / 4; let acc = 0;
+    for (let j = 0; j < 4; j++) { this.mp += mf * (1 + this.prev * phfb); this.mp -= Math.floor(this.mp); this.cp += ci; this.cp -= Math.floor(this.cp);
+      const mod = sinePM(this.mp, mfb * this.prev), car = sinePM(this.cp, amt * mod); this.prev += 0.05 * (car - this.prev); acc += car; }
+    return acc / 4; }
+}
 const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5, q: .9, a: .03, d: .3, sus: .8, vib: .12 }, sine: { s1: .5, s2: .05, dt: 2.0, m2: .5, cut: 2.2, env: 7, q: 3.5, a: .008, d: .25, sus: .8, vib: .2 }, pluck: { s1: .85, s2: .5, dt: 1.003, m2: .7, cut: 1.1, env: 7, q: 1.6, a: .002, d: .18, sus: .3, vib: .05 },
   juno: { s1: .5, s2: .5, dt: 1.008, m2: .7, cut: 1.3, env: 1.2, q: .6, a: .02, d: .4, sus: .75, vib: .05 },
   square: { s1: 1, s2: 1, dt: 1.002, m2: .25, cut: 1.8, env: 1.5, q: .7, a: .008, d: .25, sus: .7, vib: .06 },
@@ -309,7 +362,16 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   arp: { s1: .7, s2: .5, dt: 2.0, m2: .35, cut: 1.2, env: 3, q: 2.2, a: .001, d: .09, sus: .15, vib: 0 },
   moog: { s1: .5, s2: 1, dt: 1.003, m2: .6, cut: 1.0, env: 4, q: 2.2, a: .005, d: .4, sus: .55, vib: .1 },
   wah: { s1: 1, s2: 1, dt: 1.003, m2: .3, cut: .9, env: 5, q: 6, a: .002, d: .2, sus: .4, vib: 0 },
-  oct: { s1: .5, s2: .5, dt: 2.0, m2: .6, cut: 1.5, env: 2.5, q: .8, a: .004, d: .3, sus: .7, vib: .05 } };
+  oct: { s1: .5, s2: .5, dt: 2.0, m2: .6, cut: 1.5, env: 2.5, q: .8, a: .004, d: .3, sus: .7, vib: .05 },
+  /* v0.184 Plaits voices: va / pfm = engine, h t m = the module's knobs, tE = how far the filter envelope also opens TIMBRE */
+  vabrass: { va: 1, h: .52, t: .62, m: .2, tE: .15, cut: 2.2, env: 5, q: .8, a: .03, d: .4, sus: .75, vib: .08 },
+  vasaw: { va: 1, h: .505, t: .0, m: .08, tE: 0, cut: 2.6, env: 4, q: .7, a: .006, d: .35, sus: .7, vib: .05 },
+  vasync: { va: 1, h: .5, t: .72, m: .45, tE: .25, cut: 5, env: 3, q: .6, a: .004, d: .3, sus: .7, vib: .06 },
+  vaoct: { va: 1, h: .755, t: .3, m: .15, tE: .1, cut: 2.4, env: 3.5, q: .8, a: .005, d: .3, sus: .7, vib: .04 },
+  fmpiano: { pfm: 1, h: .235, t: .3, m: .5, tE: .35, cut: 8, env: 0, q: .5, a: .002, d: .9, sus: .15, vib: 0 },
+  fmbell: { pfm: 1, h: .764, t: .38, m: .5, tE: .3, cut: 9, env: 0, q: .5, a: .002, d: 1.4, sus: 0, vib: 0 },
+  fmstab: { pfm: 1, h: .48, t: .5, m: .72, tE: .3, cut: 5, env: 3, q: .6, a: .002, d: .22, sus: .25, vib: 0 },
+  fmhorn: { pfm: 1, h: .235, t: .42, m: .66, tE: .25, cut: 3, env: 3, q: .7, a: .03, d: .4, sus: .75, vib: .07 } };
 class LeadVoice {
   constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
   on(m, vel, kind, slide, cut) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
@@ -324,7 +386,8 @@ class LeadVoice {
     if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1)), P.q); }
     const f0 = this.f0;
     let x;
-    if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
+    if (P.va || P.pfm) { const tt = Math.min(1, P.t + P.tE * fe); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, P.m) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m) * 0.9; }
+    else if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
     else x = this.o1.tick(f0, 0.5, P.s1) + this.o2.tick(f0 * P.dt, 0.4, P.s2) * P.m2;
     return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }
 }
