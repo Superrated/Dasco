@@ -978,7 +978,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.186';
+const VERSION='0.187';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1015,7 +1015,8 @@ function nnFor(pc,k,sc){const rel=(k+(REL[sc]??3))%12,flat=[5,10,3,8,1].includes
 const nn=pc=>nnFor(pc,S.key,S.scale);
 const keyLabel=()=>nn(S.key)+({aeolian:'m',ionian:' maj',dorian:' dor',phrygian:' phr',harmonic:' hm',mixolydian:' mix'}[S.scale]||'m');
 const chordName=i=>nn((S.key+CH[i].off)%12)+CH[i].n;
-const bassRoot=i=>40+((S.key+CH[i].off-4+24)%12);
+/* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */
+const bassRoot=i=>{const t=36+((S.key%12)+12)%12,pc=((S.key+CH[i].off)%12+12)%12;let m=t+((pc-t)%12+12)%12;if(m-t>6)m-=12;return m};
 const bassBase=()=>40+((S.key-4+12)%12);
 const pentAt=i=>PENT[i%5]+12*Math.floor(i/5);
 function snap(m){const pc=((m-S.key)%12+12)%12;return SCALE.includes(pc)?m:m-1}
