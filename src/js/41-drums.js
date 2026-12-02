@@ -23,6 +23,9 @@ const CYM808=[205.3,304.4,369.6,522.7,540,800];
 /* more machines, as recipes: k kick [start pitch, end pitch, sweep time, decay] (x the key's root), s snare tone [start Hz, end Hz, decay, level],
    sn snare noise decay, c clap [band Hz, tail], h hats [metal ratio, closed decay, open decay, metal vs noise, high-pass], room gated room, bits sample crunch */
 const KITX={
+ /* v0.178: kick, snare and hats from the Plaits drum models (41-plaits.js); claps, toms and the rest stay Disco Dasco's */
+ 'P808':{k:[2.6,1.05,.012,.11],s:[250,200,.04,.5],sn:.09,sh:1800,c:[1200,.14],h:[2.2,.012,.11,.75,8000],pl:{k:{tone:.55,decay:.52,afm:.6,sfm:.3,len:.6},s:{hz:185,tone:.4,decay:.45,snappy:.6,len:.35},h:{hz:400,tone:.72,chd:.26,ohd:.62,noise:.15}}},
+ 'PDISCO':{k:[3.2,1.1,.015,.16],s:[200,180,.05,.6],sn:.16,sl:7000,sh:900,c:[1100,.18],h:[1.5,.03,.3,.3,6000],pl:{k:{tone:.42,decay:.4,afm:.75,sfm:.15,len:.4},s:{hz:215,tone:.8,decay:.55,snappy:.5,len:.4},h:{hz:470,tone:.82,chd:.2,ohd:.55,noise:.3}}},
  '606':{k:[2.6,1.05,.012,.11],kn:.15,s:[250,200,.04,.5],sn:.09,sh:1800,c:[1200,.12],h:[2.2,.012,.11,.75,8000]},
  'CR78':{k:[1.6,1,.01,.09],kn:.05,s:[330,300,.03,.4],sn:.05,sl:9000,sh:3000,c:[1300,.08],h:[2.6,.008,.09,.5,9000],t:[1.1,.12]},
  'LINN':{k:[3.2,1.1,.015,.16],kn:.3,ksat:1.3,s:[200,180,.05,.6],sn:.16,sl:7000,sh:900,c:[1100,.18],h:[1.5,.03,.3,.3,6000],bits:10,cg:.2},
@@ -95,6 +98,7 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
     K.cb=DSP.crush(cowbell(),8,2);K.sh=DSP.crush(shaker(),8,2);K.tb=tamb(8);K.crash=crash(8);
   }
   /* every kit also gets: pedal hat (foot 'chick'), half-open hat, a ride, and a reversed snare */
+  if(X&&X.pl)plaitsKit(K,X.pl,sr,kf);
   {const cut=(a,dec,len)=>{const n=Math.min(a.length,N(len)),o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=a[i]*Math.exp(-i/sr/dec);return o};
    K.ph=DSP.norm(DSP.lp(cut(K.ch,.009,.06),5500),.45);K.ho=DSP.norm(cut(K.oh,.075,.35),.6);
    const rf=X&&X.h?X.h[0]:1.5;K.rd=DSP.norm(DSP.mix([DSP.env(DSP.hp(DSP.metal(N(1.4),CYM808.map(f=>f*rf*.62)),2500),t=>Math.exp(-t/.55)),.55],[DSP.env(DSP.bp(DSP.metal(N(.6),[2350,3520]),3000,1.5),t=>Math.exp(-t/.18)),.35],[DSP.env(DSP.hp(DSP.noise(N(1.2)),7000),t=>Math.exp(-t/.3)),.25]),.5);
@@ -106,10 +110,11 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
    The kick itself is levelled across kits so switching kits does not jump in volume. */
 const DBAL={"606":{"kick":0.924,"snare":1.222,"clap":1.511,"ch":1.146,"ph":1.057,"ho":1.172,"oh":1.151,"rd":0.734,"rim":0.833,"tomL":0.547,"tomM":0.547,"tomH":0.547,"crash":1.245,"rs":0.785},"707":{"kick":0.916,"snare":1.328,"clap":1.897,"ch":0.616,"ph":0.857,"ho":0.937,"oh":0.938,"rd":0.805,"rim":0.991,"tomL":0.673,"tomM":0.673,"tomH":0.673,"crash":1.125,"rs":0.898},"808":{"kick":1.143,"snare":1.783,"clap":2.312,"ch":2.109,"ph":1.71,"ho":1.905,"oh":2.163,"rd":1.189,"rim":1.387,"tomL":1.023,"tomM":1.023,"tomH":1.023,"crash":1.787,"rs":1.521},"909":{"kick":1.045,"snare":2.163,"clap":2.449,"ch":1.253,"ph":1.0,"ho":1.286,"oh":1.545,"rd":1.254,"rim":1.675,"tomL":0.818,"tomM":0.818,"tomH":0.818,"crash":2.033,"rs":1.479},"CR78":{"kick":0.713,"snare":0.935,"clap":1.234,"ch":0.895,"ph":0.78,"ho":0.776,"oh":0.682,"rd":0.632,"rim":0.629,"tomL":0.492,"tomM":0.492,"tomH":0.492,"crash":0.977,"rs":0.644},"LINN":{"kick":0.853,"snare":1.309,"clap":1.758,"ch":0.662,"ph":0.811,"ho":0.693,"oh":0.895,"rd":0.76,"rim":1.059,"tomL":0.662,"tomM":0.662,"tomH":0.662,"crash":1.137,"rs":1.002},"DMX":{"kick":1.074,"snare":1.23,"clap":2.455,"ch":0.932,"ph":1.021,"ho":1.017,"oh":1.037,"rd":1.169,"rim":1.592,"tomL":0.855,"tomM":0.855,"tomH":0.855,"crash":1.803,"rs":1.153},"LIVE":{"kick":0.918,"snare":0.881,"clap":1.06,"ch":0.526,"ph":0.65,"ho":0.724,"oh":0.703,"rd":0.592,"rim":0.766,"tomL":0.57,"tomM":0.57,"tomH":0.57,"crash":0.998,"rs":0.704},"ROOM":{"kick":1.186,"snare":1.052,"clap":1.167,"ch":0.731,"ph":0.762,"ho":0.857,"oh":0.771,"rd":0.65,"rim":0.82,"tomL":0.611,"tomM":0.611,"tomH":0.611,"crash":1.367,"rs":0.921},"SP12":{"kick":1.054,"snare":1.446,"clap":2.229,"ch":0.908,"ph":1.076,"ho":1.136,"oh":1.016,"rd":1.316,"rim":1.374,"tomL":0.877,"tomM":0.877,"tomH":0.877,"crash":1.75,"rs":1.306},"NUDISCO":{"kick":1.052,"snare":1.714,"clap":2.536,"ch":1.371,"ph":1.574,"ho":1.186,"oh":1.618,"rd":1.257,"rim":1.559,"tomL":0.942,"tomM":0.942,"tomH":0.942,"crash":1.648,"rs":1.33},"FRENCH":{"kick":1.169,"snare":1.336,"clap":2.223,"ch":0.6,"ph":1.282,"ho":1.236,"oh":0.762,"rd":1.397,"rim":1.219,"tomL":0.867,"tomM":0.867,"tomH":0.867,"crash":1.563,"rs":1.707},"LOFI":{"kick":1.089,"snare":1.458,"clap":1.91,"ch":0.755,"ph":0.942,"ho":1.047,"oh":1.023,"rd":0.998,"rim":1.286,"tomL":0.859,"tomM":0.859,"tomH":0.859,"crash":1.734,"rs":1.315},"MINIMAL":{"kick":0.918,"snare":1.596,"clap":1.968,"ch":1.31,"ph":1.074,"ho":1.465,"oh":1.298,"rd":0.851,"rim":1.069,"tomL":0.792,"tomM":0.792,"tomH":0.792,"crash":1.85,"rs":1.104}};
 const KITS={};
+DBAL.P808={snare:1.7,oh:1.25,ch:.8};DBAL.PDISCO={snare:1.3,oh:1.25,ch:.8};
 function kitBy(n){const id=n+'|'+S.key;if(!KITS[id])KITS[id]=renderKit(n);return KITS[id]}
 function kit(){const n=kitName(),id=n+'|'+S.key;if(!KITS[id]){for(const k in KITS)if(k.startsWith(n+'|'))delete KITS[k];KITS[id]=renderKit(n)}return KITS[id]}
 /* play a drum hit: name, time, velocity, pan (-1..1), bus, room send */
-const KITGAIN={'707':1.3,'808':1.15,'909':1,'606':1.1,'CR78':1.2,'LINN':1,'DMX':.95,'LIVE':1.05,'ROOM':1,'SP12':.95,NUDISCO:.95,FRENCH:.85,LOFI:1,MINIMAL:1.1};
+const KITGAIN={'707':1.3,'808':1.15,'909':1,'606':1.1,'CR78':1.2,'LINN':1,'DMX':.95,'LIVE':1.05,'ROOM':1,'SP12':.95,NUDISCO:.95,FRENCH:.85,LOFI:1,MINIMAL:1.1,P808:1,PDISCO:1};
 /* round robin: no two hits are identical, like a real machine's analog circuits (tiny pitch and level drift) */
 let rr=0;const RR=[[1,1],[1.008,.96],[.994,1.02],[1.004,.97],[.997,1.01]];
 function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC_GM.has(name)?'perc':'drums',t,GM_DRUM[name],.1,vel);const isP=PERC_V.has(name),b=(isP&&percKit()[name])||kit()[name];if(!b||vel<=0)return;
@@ -121,19 +126,20 @@ function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC
 function kick(t,vel){hit('kick',t,vel,0,M.kickHP);if(vel>.7)pumpAt(t)}
 function hat(t,open,vel){MT('drums',t,open?46:42,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}
   const mk=morphKit('drums');if(mk){const s2=ctx.createBufferSource();s2.buffer=kitBy(mk.snd)[open?'oh':'ch'];const g2=G(vel*.8*mk.m);s2.connect(g2).connect(M.hatIn||M.hatBus);s2.start(t);vel*=1-mk.m}
-  const b=kit()[open?'oh':'ch'];const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(open?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(M.hatIn||M.hatBus);s.start(t);if(open)M.oh=g}
+  const b=kit()[open?'oh':'ch'];const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(open?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(open&&M.ohIn?M.ohIn:(M.hatIn||M.hatBus));s.start(t);if(open)M.oh=g}
 /* pedal hat, half-open hat (it chokes and is choked like the open one), ride, and a reversed snare that swells INTO time t */
 function hatX(t,kind,vel){MT('drums',t,kind==='ph'?44:46,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}const b=kit()[kind];if(!b)return;
   const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(kind==='ho'?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(M.hatIn||M.hatBus);s.start(t);if(kind==='ho')M.oh=g}
 function ride(t,vel){hit('rd',t,vel*.39,.28,M.hatIn||M.hatBus)}
 function revSnare(t,vel){const b=kit().rs;if(!b)return;const s=ctx.createBufferSource();s.buffer=b;const g=G(vel*.4*(KITGAIN[kitName()]||1)),st=t-b.duration,now=ctx.currentTime;
   s.connect(g).connect(M.drums);g.connect(M.roomSend);if(st>=now)s.start(st);else s.start(now,Math.min(b.duration-.01,now-st))}
-function snare(t,vel){hit('snare',t,vel*.64,0,M.drums,true)}
-function clap(t,vel,pan){hit('clap',t,vel*.6,pan||0,M.drums,true)}
-function cowbell(t,vel){hit('cb',t,vel*.45,.22,M.perc)}
+function snare(t,vel){hit('snare',t,vel*.64,0,M.drums,true);if(M.snSend&&vel>.3){hit.inner=1;try{hit('snare',t,vel*.64*.5,0,M.snSend)}finally{hit.inner=0}}}
+/* v0.178 genre doc: a doubled clap a hair after the beat (flam), a little to one side, and the backbeat gets its own big reverb against the dry kick */
+function clap(t,vel,pan){hit('clap',t,vel*.6,pan||0,M.drums,true);hit.inner=1;try{hit('clap',t+.019,vel*.6*.55,(pan||0)+(Math.random()<.5?.3:-.3),M.drums,true);if(M.snSend)hit('clap',t,vel*.6*.5,0,M.snSend)}finally{hit.inner=0}}
+function cowbell(t,vel){hit('cb',t,vel*.45,.5,M.perc)}
 function shaker(t,vel,pan){hit('sh',t,vel*.5,pan==null?-.3:pan,M.shk)}
-function tamb(t,vel){hit('tb',t,vel*.4,-.28,M.perc)}
-function bongo(t,hi,vel){hit(hi?'congaH':'congaL',t,vel*.7,hi?-.4:.4,M.perc)}
+function tamb(t,vel){hit('tb',t,vel*.4,-.5,M.perc)}
+function bongo(t,hi,vel){hit(hi?'congaH':'congaL',t,vel*.7,hi?-.85:.85,M.perc)}
 function tomHit(t,which,vel){hit(which,t,vel*.75,which==='tomH'?-.35:which==='tomL'?.35:0,M.drums,true)}
 function crash(t,vel){hit('crash',t,vel*.36,.1,M.drums)}
 function pew(t){const a=mtof(pcNear(S.key,86)),b=mtof(pcNear(S.key,45)),o=osc('triangle',a,t);o.frequency.exponentialRampToValueAtTime(b,t+.36);

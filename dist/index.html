@@ -901,7 +901,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.177';
+const VERSION='0.178';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1640,7 +1640,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-4;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
   /* every part: its own low-pass (LPF slider), a high-pass so only kick and bass own the low end, and a fixed place in the stereo field */
-  const HPF={perc:120,chank:220,keys:200,lead:180,hstr:240},PAN={chank:-.35,keys:.3,lead:.1,hstr:-.18};
+  /* v0.178 width (genre doc): guitar left, keys a little right, strings right */const HPF={perc:120,chank:220,keys:200,lead:180,hstr:240},PAN={chank:-.5,keys:.25,lead:.05,hstr:.5};
   /* channel strip per part: GRIT (tape-style drive), low-pass with a slow drift, high-pass, place in the stereo field, SPACE sends (echo and plate) */
   M.lpf={};M.post={};M.drv={};M.drvOut={};PL.forEach(p=>{M[p]=G(1);M.drv[p]=ctx.createWaveShaper();M.drvOut[p]=G(1);setDrive(p);
    M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start()}
@@ -1658,7 +1658,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);M.miLead=G(.55);M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
   [[.009,.31,-.5],[.013,.47,.5]].forEach(([d,r,pn])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0025);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.4),pp=mkPan(pn,M.lead);M.miLead.connect(dl).connect(wg).connect(pp)});M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
-  M.strEcho=G(0);M.miStr.connect(M.strEcho);
+  M.strEcho=G(0);M.miStr.connect(M.strEcho);/* open hats sit left of the closed ones */if(ctx.createStereoPanner){const op=ctx.createStereoPanner();op.pan.value=-.45;M.ohIn=G(1.7);M.ohIn.connect(op).connect(M.drums)}
   M.bEchoD=ctx.createDelay(1);M.bassEcho=G(0);{const bp=mkPan(.55,M.bass);M.bassIn.connect(M.bEchoD);M.bEchoD.connect(M.bassEcho).connect(bp)}
   M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
    M.chankPost.connect(hp).connect(pk).connect(lp);lp.connect(M.wahDry).connect(M.chankIn);lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
@@ -1684,7 +1684,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.verbSend=G(0);M.verb=ctx.createConvolver();M.verb.buffer=makeIR(2.6,.025,.8,9000,1500);M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);
   /* space: slapback on the guitar (opposite side), a bright plate on chords, strings and hook */
   {const sl=ctx.createDelay(.2);sl.delayTime.value=.095;const lp=BQ('lowpass',3500,.6),g=G(.2),pn=mkPan(.5,M.pump);M.chankIn.connect(sl).connect(lp).connect(g).connect(pn)}
-  M.plate=ctx.createConvolver();M.plate.buffer=makeIR(1.9,.012,.15,12000,3500);
+  M.plate=ctx.createConvolver();M.plate.buffer=makeIR(1.9,.012,.15,12000,3500);/* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */M.snSend=G(.6);M.snSend.connect(M.plate);
   {const hp=BQ('highpass',380,.6),g=G(.45);M.plate.connect(hp).connect(g).connect(M.musicBus);M.plSend={};M.ecSend={};PL.forEach(p=>{if(p==='bass')return;M.plSend[p]=G(0);M.ecSend[p]=G(0);M.post[p].connect(M.plSend[p]).connect(M.plate)});setSpace()}
   {M.lPP=G(0);const dl=ctx.createDelay(2),dr=ctx.createDelay(2),fb=G(.38),lp=BQ('lowpass',4000,.6),pl=mkPan(-.75,M.musicBus),pr=mkPan(.75,M.musicBus);M.lead.connect(M.lPP);M.lPP.connect(lp);lp.connect(dl);lp.connect(dr);dl.connect(pl);dr.connect(pr);dl.connect(fb);fb.connect(lp);M.lppL=dl;M.lppR=dr}
   M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
@@ -1713,7 +1713,7 @@ function pumpAt(t){const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 const GRIT_DEF={drums:.12,perc:.08,bass:.15,chank:.12,keys:.15,lead:.15,hstr:.1};
-const SPACE_DEF={drums:.08,perc:.25,bass:0,chank:.3,keys:.4,lead:.5,hstr:.55};
+const SPACE_DEF={drums:.08,perc:.25,bass:0,chank:.3,keys:.4,lead:.5,hstr:.75};
 const DRIFT={chank:[.11,180],keys:[.07,260],lead:[.09,300],hstr:[.05,350]};
 const gritOf=p=>S.pgrit&&S.pgrit[p]!=null?S.pgrit[p]:GRIT_DEF[p];
 const spaceOf=p=>S.pspace&&S.pspace[p]!=null?S.pspace[p]:SPACE_DEF[p];
@@ -1793,6 +1793,9 @@ const CYM808=[205.3,304.4,369.6,522.7,540,800];
 /* more machines, as recipes: k kick [start pitch, end pitch, sweep time, decay] (x the key's root), s snare tone [start Hz, end Hz, decay, level],
    sn snare noise decay, c clap [band Hz, tail], h hats [metal ratio, closed decay, open decay, metal vs noise, high-pass], room gated room, bits sample crunch */
 const KITX={
+ /* v0.178: kick, snare and hats from the Plaits drum models (41-plaits.js); claps, toms and the rest stay Disco Dasco's */
+ 'P808':{k:[2.6,1.05,.012,.11],s:[250,200,.04,.5],sn:.09,sh:1800,c:[1200,.14],h:[2.2,.012,.11,.75,8000],pl:{k:{tone:.55,decay:.52,afm:.6,sfm:.3,len:.6},s:{hz:185,tone:.4,decay:.45,snappy:.6,len:.35},h:{hz:400,tone:.72,chd:.26,ohd:.62,noise:.15}}},
+ 'PDISCO':{k:[3.2,1.1,.015,.16],s:[200,180,.05,.6],sn:.16,sl:7000,sh:900,c:[1100,.18],h:[1.5,.03,.3,.3,6000],pl:{k:{tone:.42,decay:.4,afm:.75,sfm:.15,len:.4},s:{hz:215,tone:.8,decay:.55,snappy:.5,len:.4},h:{hz:470,tone:.82,chd:.2,ohd:.55,noise:.3}}},
  '606':{k:[2.6,1.05,.012,.11],kn:.15,s:[250,200,.04,.5],sn:.09,sh:1800,c:[1200,.12],h:[2.2,.012,.11,.75,8000]},
  'CR78':{k:[1.6,1,.01,.09],kn:.05,s:[330,300,.03,.4],sn:.05,sl:9000,sh:3000,c:[1300,.08],h:[2.6,.008,.09,.5,9000],t:[1.1,.12]},
  'LINN':{k:[3.2,1.1,.015,.16],kn:.3,ksat:1.3,s:[200,180,.05,.6],sn:.16,sl:7000,sh:900,c:[1100,.18],h:[1.5,.03,.3,.3,6000],bits:10,cg:.2},
@@ -1865,6 +1868,7 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
     K.cb=DSP.crush(cowbell(),8,2);K.sh=DSP.crush(shaker(),8,2);K.tb=tamb(8);K.crash=crash(8);
   }
   /* every kit also gets: pedal hat (foot 'chick'), half-open hat, a ride, and a reversed snare */
+  if(X&&X.pl)plaitsKit(K,X.pl,sr,kf);
   {const cut=(a,dec,len)=>{const n=Math.min(a.length,N(len)),o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=a[i]*Math.exp(-i/sr/dec);return o};
    K.ph=DSP.norm(DSP.lp(cut(K.ch,.009,.06),5500),.45);K.ho=DSP.norm(cut(K.oh,.075,.35),.6);
    const rf=X&&X.h?X.h[0]:1.5;K.rd=DSP.norm(DSP.mix([DSP.env(DSP.hp(DSP.metal(N(1.4),CYM808.map(f=>f*rf*.62)),2500),t=>Math.exp(-t/.55)),.55],[DSP.env(DSP.bp(DSP.metal(N(.6),[2350,3520]),3000,1.5),t=>Math.exp(-t/.18)),.35],[DSP.env(DSP.hp(DSP.noise(N(1.2)),7000),t=>Math.exp(-t/.3)),.25]),.5);
@@ -1876,10 +1880,11 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
    The kick itself is levelled across kits so switching kits does not jump in volume. */
 const DBAL={"606":{"kick":0.924,"snare":1.222,"clap":1.511,"ch":1.146,"ph":1.057,"ho":1.172,"oh":1.151,"rd":0.734,"rim":0.833,"tomL":0.547,"tomM":0.547,"tomH":0.547,"crash":1.245,"rs":0.785},"707":{"kick":0.916,"snare":1.328,"clap":1.897,"ch":0.616,"ph":0.857,"ho":0.937,"oh":0.938,"rd":0.805,"rim":0.991,"tomL":0.673,"tomM":0.673,"tomH":0.673,"crash":1.125,"rs":0.898},"808":{"kick":1.143,"snare":1.783,"clap":2.312,"ch":2.109,"ph":1.71,"ho":1.905,"oh":2.163,"rd":1.189,"rim":1.387,"tomL":1.023,"tomM":1.023,"tomH":1.023,"crash":1.787,"rs":1.521},"909":{"kick":1.045,"snare":2.163,"clap":2.449,"ch":1.253,"ph":1.0,"ho":1.286,"oh":1.545,"rd":1.254,"rim":1.675,"tomL":0.818,"tomM":0.818,"tomH":0.818,"crash":2.033,"rs":1.479},"CR78":{"kick":0.713,"snare":0.935,"clap":1.234,"ch":0.895,"ph":0.78,"ho":0.776,"oh":0.682,"rd":0.632,"rim":0.629,"tomL":0.492,"tomM":0.492,"tomH":0.492,"crash":0.977,"rs":0.644},"LINN":{"kick":0.853,"snare":1.309,"clap":1.758,"ch":0.662,"ph":0.811,"ho":0.693,"oh":0.895,"rd":0.76,"rim":1.059,"tomL":0.662,"tomM":0.662,"tomH":0.662,"crash":1.137,"rs":1.002},"DMX":{"kick":1.074,"snare":1.23,"clap":2.455,"ch":0.932,"ph":1.021,"ho":1.017,"oh":1.037,"rd":1.169,"rim":1.592,"tomL":0.855,"tomM":0.855,"tomH":0.855,"crash":1.803,"rs":1.153},"LIVE":{"kick":0.918,"snare":0.881,"clap":1.06,"ch":0.526,"ph":0.65,"ho":0.724,"oh":0.703,"rd":0.592,"rim":0.766,"tomL":0.57,"tomM":0.57,"tomH":0.57,"crash":0.998,"rs":0.704},"ROOM":{"kick":1.186,"snare":1.052,"clap":1.167,"ch":0.731,"ph":0.762,"ho":0.857,"oh":0.771,"rd":0.65,"rim":0.82,"tomL":0.611,"tomM":0.611,"tomH":0.611,"crash":1.367,"rs":0.921},"SP12":{"kick":1.054,"snare":1.446,"clap":2.229,"ch":0.908,"ph":1.076,"ho":1.136,"oh":1.016,"rd":1.316,"rim":1.374,"tomL":0.877,"tomM":0.877,"tomH":0.877,"crash":1.75,"rs":1.306},"NUDISCO":{"kick":1.052,"snare":1.714,"clap":2.536,"ch":1.371,"ph":1.574,"ho":1.186,"oh":1.618,"rd":1.257,"rim":1.559,"tomL":0.942,"tomM":0.942,"tomH":0.942,"crash":1.648,"rs":1.33},"FRENCH":{"kick":1.169,"snare":1.336,"clap":2.223,"ch":0.6,"ph":1.282,"ho":1.236,"oh":0.762,"rd":1.397,"rim":1.219,"tomL":0.867,"tomM":0.867,"tomH":0.867,"crash":1.563,"rs":1.707},"LOFI":{"kick":1.089,"snare":1.458,"clap":1.91,"ch":0.755,"ph":0.942,"ho":1.047,"oh":1.023,"rd":0.998,"rim":1.286,"tomL":0.859,"tomM":0.859,"tomH":0.859,"crash":1.734,"rs":1.315},"MINIMAL":{"kick":0.918,"snare":1.596,"clap":1.968,"ch":1.31,"ph":1.074,"ho":1.465,"oh":1.298,"rd":0.851,"rim":1.069,"tomL":0.792,"tomM":0.792,"tomH":0.792,"crash":1.85,"rs":1.104}};
 const KITS={};
+DBAL.P808={snare:1.7,oh:1.25,ch:.8};DBAL.PDISCO={snare:1.3,oh:1.25,ch:.8};
 function kitBy(n){const id=n+'|'+S.key;if(!KITS[id])KITS[id]=renderKit(n);return KITS[id]}
 function kit(){const n=kitName(),id=n+'|'+S.key;if(!KITS[id]){for(const k in KITS)if(k.startsWith(n+'|'))delete KITS[k];KITS[id]=renderKit(n)}return KITS[id]}
 /* play a drum hit: name, time, velocity, pan (-1..1), bus, room send */
-const KITGAIN={'707':1.3,'808':1.15,'909':1,'606':1.1,'CR78':1.2,'LINN':1,'DMX':.95,'LIVE':1.05,'ROOM':1,'SP12':.95,NUDISCO:.95,FRENCH:.85,LOFI:1,MINIMAL:1.1};
+const KITGAIN={'707':1.3,'808':1.15,'909':1,'606':1.1,'CR78':1.2,'LINN':1,'DMX':.95,'LIVE':1.05,'ROOM':1,'SP12':.95,NUDISCO:.95,FRENCH:.85,LOFI:1,MINIMAL:1.1,P808:1,PDISCO:1};
 /* round robin: no two hits are identical, like a real machine's analog circuits (tiny pitch and level drift) */
 let rr=0;const RR=[[1,1],[1.008,.96],[.994,1.02],[1.004,.97],[.997,1.01]];
 function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC_GM.has(name)?'perc':'drums',t,GM_DRUM[name],.1,vel);const isP=PERC_V.has(name),b=(isP&&percKit()[name])||kit()[name];if(!b||vel<=0)return;
@@ -1891,19 +1896,20 @@ function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC
 function kick(t,vel){hit('kick',t,vel,0,M.kickHP);if(vel>.7)pumpAt(t)}
 function hat(t,open,vel){MT('drums',t,open?46:42,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}
   const mk=morphKit('drums');if(mk){const s2=ctx.createBufferSource();s2.buffer=kitBy(mk.snd)[open?'oh':'ch'];const g2=G(vel*.8*mk.m);s2.connect(g2).connect(M.hatIn||M.hatBus);s2.start(t);vel*=1-mk.m}
-  const b=kit()[open?'oh':'ch'];const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(open?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(M.hatIn||M.hatBus);s.start(t);if(open)M.oh=g}
+  const b=kit()[open?'oh':'ch'];const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(open?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(open&&M.ohIn?M.ohIn:(M.hatIn||M.hatBus));s.start(t);if(open)M.oh=g}
 /* pedal hat, half-open hat (it chokes and is choked like the open one), ride, and a reversed snare that swells INTO time t */
 function hatX(t,kind,vel){MT('drums',t,kind==='ph'?44:46,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}const b=kit()[kind];if(!b)return;
   const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(kind==='ho'?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(M.hatIn||M.hatBus);s.start(t);if(kind==='ho')M.oh=g}
 function ride(t,vel){hit('rd',t,vel*.39,.28,M.hatIn||M.hatBus)}
 function revSnare(t,vel){const b=kit().rs;if(!b)return;const s=ctx.createBufferSource();s.buffer=b;const g=G(vel*.4*(KITGAIN[kitName()]||1)),st=t-b.duration,now=ctx.currentTime;
   s.connect(g).connect(M.drums);g.connect(M.roomSend);if(st>=now)s.start(st);else s.start(now,Math.min(b.duration-.01,now-st))}
-function snare(t,vel){hit('snare',t,vel*.64,0,M.drums,true)}
-function clap(t,vel,pan){hit('clap',t,vel*.6,pan||0,M.drums,true)}
-function cowbell(t,vel){hit('cb',t,vel*.45,.22,M.perc)}
+function snare(t,vel){hit('snare',t,vel*.64,0,M.drums,true);if(M.snSend&&vel>.3){hit.inner=1;try{hit('snare',t,vel*.64*.5,0,M.snSend)}finally{hit.inner=0}}}
+/* v0.178 genre doc: a doubled clap a hair after the beat (flam), a little to one side, and the backbeat gets its own big reverb against the dry kick */
+function clap(t,vel,pan){hit('clap',t,vel*.6,pan||0,M.drums,true);hit.inner=1;try{hit('clap',t+.019,vel*.6*.55,(pan||0)+(Math.random()<.5?.3:-.3),M.drums,true);if(M.snSend)hit('clap',t,vel*.6*.5,0,M.snSend)}finally{hit.inner=0}}
+function cowbell(t,vel){hit('cb',t,vel*.45,.5,M.perc)}
 function shaker(t,vel,pan){hit('sh',t,vel*.5,pan==null?-.3:pan,M.shk)}
-function tamb(t,vel){hit('tb',t,vel*.4,-.28,M.perc)}
-function bongo(t,hi,vel){hit(hi?'congaH':'congaL',t,vel*.7,hi?-.4:.4,M.perc)}
+function tamb(t,vel){hit('tb',t,vel*.4,-.5,M.perc)}
+function bongo(t,hi,vel){hit(hi?'congaH':'congaL',t,vel*.7,hi?-.85:.85,M.perc)}
 function tomHit(t,which,vel){hit(which,t,vel*.75,which==='tomH'?-.35:which==='tomL'?.35:0,M.drums,true)}
 function crash(t,vel){hit('crash',t,vel*.36,.1,M.drums)}
 function pew(t){const a=mtof(pcNear(S.key,86)),b=mtof(pcNear(S.key,45)),o=osc('triangle',a,t);o.frequency.exponentialRampToValueAtTime(b,t+.36);
@@ -1937,6 +1943,58 @@ function renderTambs(){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),out={down:[
 function tamb16(t,vel,up){MT('perc',t,54,.08,vel);if(!TAMBS||TAMBS._ctx!==ctx){TAMBS=renderTambs();TAMBS._ctx=ctx}const b=TAMBS[up?'up':'down'][tambI++%4],s=ctx.createBufferSource(),g=G(vel*.55);s.buffer=b;
   s.playbackRate.value=.97+Math.random()*.06;s.connect(g).connect(mkPanTo(.32,M.perc));if(M.roomSend){const rs=G(vel*.08);g.connect(rs).connect(M.roomSend)}s.start(t)}
 const mkPanTo=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const k='tpan'+v;if(!M[k]){const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);M[k]=p}return M[k]};
+/* ===== 41-plaits.js ===== */
+/* ---------- PLAITS DRUM MODELS (v0.178) ----------
+   JavaScript ports of the analog bass drum, analog snare drum and hi-hat models from Mutable Instruments Plaits
+   (plaits/dsp/drums/*.h), Copyright 2016 Emilie Gillet, MIT licence (the full notice is in mi-worklet.js and LICENSE.md).
+   They are rendered once into the kit's buffers, like every other Disco Dasco drum. Frequencies are normalised (Hz / sample rate),
+   and every constant that the original writes in samples at 48 kHz is scaled to the real sample rate. */
+const PLAITS=(()=>{
+  const semi=x=>Math.pow(2,x/12),diode=x=>x>=0?x:(x*=2,.7*x/(1+Math.abs(x)));
+  const tanD=f=>f*(Math.PI+.3736*Math.PI*Math.PI*Math.PI*f*f),tanX=f=>Math.tan(Math.PI*Math.min(f,.497));
+  const softClip=x=>x<-3?-1:x>3?1:x*(27+x*x)/(27+9*x*x);
+  class Svf{constructor(){this.s1=0;this.s2=0;this.g=.03;this.r=.01;this.h=1}
+    set(g,q){this.g=g;this.r=1/q;this.h=1/(1+this.r*g+g*g)}
+    step(x){const hp=(x-this.r*this.s1-this.g*this.s1-this.s2)*this.h,bp=this.g*hp+this.s1;this.s1=this.g*hp+bp;const lp=this.g*bp+this.s2;this.s2=this.g*bp+lp;this.hp=hp;this.bp=bp;this.lp=lp}}
+  /* analog_bass_drum.h: a trigger pulse through a diode shaper excites a resonant filter whose pitch is bent by the attack and by its own output */
+  function bassDrum(sr,o,secs){const n=Math.floor(sr*secs),out=new Float32Array(n),f0=o.hz/sr,tone=o.tone,decay=o.decay,accent=o.accent==null?1:o.accent,aFm=o.attackFm,sFm=o.selfFm;
+    const kTrig=Math.floor(.001*sr),kFm=Math.floor(.006*sr),kPulseDecay=.0002*sr,kPulseFilter=.0001*sr,kRetrig=.05*sr;
+    const scale=.001/f0,q=1500*semi(decay*80),toneF=Math.min(4*f0*semi(tone*108),1),leak=.08*(tone+.25),res=new Svf();
+    let pr=kTrig,fr=kFm,pulse_=0,ph=3+7*accent,plp=0,flp=0,retrig=0,lpOut=0,tlp=0;
+    for(let i=0;i<n;i++){let pulse;if(pr){--pr;pulse=pr?ph:ph-1;pulse_=pulse}else{pulse_*=1-1/kPulseDecay;pulse=pulse_}
+      plp+=(1/kPulseFilter)*(pulse-plp);pulse=diode((pulse-plp)+pulse*.044);
+      let fm=0;if(fr){--fr;fm=1;retrig=fr?0:-.8}else retrig*=1-1/kRetrig;
+      flp+=(1/kPulseFilter)*(fm-flp);
+      const punch=.7+diode(10*lpOut-1);let f=f0*(1+flp*1.7*aFm+punch*.08*sFm);f=Math.max(0,Math.min(.4,f));
+      res.set(tanD(f),1+q*f);res.step((pulse-retrig*.2)*scale);lpOut=res.lp;
+      tlp+=toneF*(pulse*leak+res.bp-tlp);out[i]=tlp}
+    return out}
+  /* analog_snare_drum.h: up to five tuned shell modes plus rectified noise through a band-pass (the 808 snare, with extra modes) */
+  function snareDrum(sr,o,secs){const n=Math.floor(sr*secs),out=new Float32Array(n),f0=o.hz/sr,decay=o.decay,accent=o.accent==null?1:o.accent;let tone=o.tone,snappy=o.snappy;
+    const dxt=decay*(1+decay*(decay-1)),kTrig=Math.floor(.001*sr),kPulseDecay=.0001*sr,q=2000*semi(dxt*84),nDecay=1-.0017*(48000/sr)*semi(-decay*(50+snappy*10)),leak=snappy*(2-snappy)*.1;
+    snappy=Math.max(0,Math.min(1,snappy*1.1-.05));const MF=[1,2,3.18,4.16,5.62],f=[],gain=[0,0,0,0,0],R=[];
+    for(let i=0;i<5;i++){f[i]=Math.min(f0*MF[i],.499);R[i]=new Svf();R[i].set(tanX(f[i]),1+f[i]*(i===0?q:q*.25))}
+    if(tone<.666667){tone*=1.5;gain[0]=1.5+(1-tone)*(1-tone)*4.5;gain[1]=2*tone+.15}else{tone=(tone-.666667)*3;gain[0]=1.5-tone*.5;gain[1]=2.15-tone*.7;for(let i=2;i<5;i++){gain[i]=tone;tone*=tone}}
+    const fn=Math.min(f0*16,.499),nf=new Svf();nf.set(tanX(fn),1+fn*1.5);let pr=kTrig,pulse_=0,ph=3+7*accent,plp=0,nEnv=2;
+    for(let s=0;s<n;s++){let pulse;if(pr){--pr;pulse=pr?ph:ph-1;pulse_=pulse}else{pulse_*=1-1/kPulseDecay;pulse=pulse_}
+      plp+=.75*(pulse-plp);let shell=0;for(let i=0;i<5;i++){if(!gain[i])continue;const ex=i===0?(pulse-plp)+.006*pulse:.026*pulse;R[i].step(ex);shell+=gain[i]*(R[i].bp+ex*leak)}
+      shell=softClip(shell);let noise=2*Math.random()-1;if(noise<0)noise=0;nEnv*=nDecay;noise*=nEnv*snappy*2;nf.step(noise);out[s]=nf.bp+shell*(1-snappy)}
+    return out}
+  /* hi_hat.h: six detuned square waves (the 808's metallic noise), coloured by a resonant band-pass, a "swing" VCA and a high-pass */
+  function hiHat(sr,o,secs){const n=Math.floor(sr*secs),out=new Float32Array(n),f0=o.hz/sr,tone=o.tone,decay=o.decay,accent=o.accent==null?1:o.accent;let noisy=o.noise||0;
+    const k=48000/sr,envDecay=1-.003*k*semi(-decay*84),ratios=[1,1.304,1.466,1.787,1.932,2.536],inc=ratios.map(r=>Math.min(2*f0*r,.499)),ph=[0,0,0,0,0,0];
+    let env=(1.5+.5*(1-decay))*(.3+.7*accent);const cutoff=Math.min(150/sr*semi(tone*72),16000/sr),col=new Svf(),hpf=new Svf();col.set(tanX(cutoff),3+3*tone);hpf.set(tanX(cutoff),.5);
+    noisy*=noisy;const nfq=Math.min(f0*(16+16*(1-noisy)),.5);let clock=0,nS=0;
+    for(let i=0;i<n;i++){let m=0;for(let j=0;j<6;j++){ph[j]+=inc[j];if(ph[j]>=1)ph[j]-=1;if(ph[j]>=.5)m++}
+      col.step(.33*m-1);let x=col.bp;clock+=nfq;if(clock>=1){clock-=1;nS=Math.random()-.5}x+=noisy*(nS-x);
+      env*=envDecay;x*=x>0?4:.1;x=x/(1+Math.abs(x));x=(x+.1)*env;hpf.step(x);out[i]=hpf.hp}
+    return out}
+  return {bassDrum,snareDrum,hiHat}})();
+/* fill a kit's kick, snare and hats from the Plaits models (pl = the knob positions, as on the module: tone = TIMBRE, decay = MORPH) */
+function plaitsKit(K,pl,sr,kf){const nrm=(a,p)=>DSP.norm(a,p),fade=a=>{const n=Math.min(a.length,Math.floor(sr*.01));for(let i=0;i<n;i++)a[a.length-1-i]*=i/n;return a};
+  if(pl.k)K.kick=nrm(fade(PLAITS.bassDrum(sr,{hz:kf*(pl.k.oct||1),tone:pl.k.tone,decay:pl.k.decay,attackFm:pl.k.afm,selfFm:pl.k.sfm},pl.k.len||.5)),.95);
+  if(pl.s)K.snare=nrm(fade(PLAITS.snareDrum(sr,{hz:pl.s.hz,tone:pl.s.tone,decay:pl.s.decay,snappy:pl.s.snappy},pl.s.len||.4)),.9);
+  if(pl.h){K.ch=nrm(fade(PLAITS.hiHat(sr,{hz:pl.h.hz,tone:pl.h.tone,decay:pl.h.chd,noise:pl.h.noise},.12)),.5);K.oh=nrm(fade(PLAITS.hiHat(sr,{hz:pl.h.hz,tone:pl.h.tone,decay:pl.h.ohd,noise:pl.h.noise},.7)),.5)}}
 /* ===== 42-voices.js ===== */
 /* plucked string (Karplus-Strong), rendered once per note and cached */
 const ksCache=new Map();
@@ -2107,7 +2165,7 @@ function wornIn(kind,t,dur,dest,src){if(!kind)return dest;const sh=ctx.createWav
    the rest is here: percussion sets, guitar rigs, keyboard voices and string presets.
    To add a preset: add it to SOUNDS and give it a recipe in the matching table below. */
 const SOUNDS={
- drums:[['808','TR-808'],['909','TR-909'],['707','TR-707'],['606','TR-606'],['CR78','CR-78'],['LINN','LINNDRUM'],['DMX','DMX'],['LIVE','LIVE KIT'],['ROOM','BIG ROOM'],['SP12','SP-1200'],['NUDISCO','NU-DISCO'],['FRENCH','FRENCH TOUCH'],['LOFI','LO-FI HOUSE'],['MINIMAL','MINIMAL']],
+ drums:[['808','TR-808'],['909','TR-909'],['707','TR-707'],['606','TR-606'],['CR78','CR-78'],['LINN','LINNDRUM'],['DMX','DMX'],['LIVE','LIVE KIT'],['ROOM','BIG ROOM'],['SP12','SP-1200'],['NUDISCO','NU-DISCO'],['FRENCH','FRENCH TOUCH'],['LOFI','LO-FI HOUSE'],['MINIMAL','MINIMAL'],['P808','PLAITS 808'],['PDISCO','PLAITS DISCO']],
  perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM']],
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['sync','SYNC GROWL'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['organ','ORGAN BASS'],['taurus','TAURUS'],['sub','DEEP SUB']],
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['octave','OCTAVES']],

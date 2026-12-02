@@ -15,7 +15,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-4;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
   /* every part: its own low-pass (LPF slider), a high-pass so only kick and bass own the low end, and a fixed place in the stereo field */
-  const HPF={perc:120,chank:220,keys:200,lead:180,hstr:240},PAN={chank:-.35,keys:.3,lead:.1,hstr:-.18};
+  /* v0.178 width (genre doc): guitar left, keys a little right, strings right */const HPF={perc:120,chank:220,keys:200,lead:180,hstr:240},PAN={chank:-.5,keys:.25,lead:.05,hstr:.5};
   /* channel strip per part: GRIT (tape-style drive), low-pass with a slow drift, high-pass, place in the stereo field, SPACE sends (echo and plate) */
   M.lpf={};M.post={};M.drv={};M.drvOut={};PL.forEach(p=>{M[p]=G(1);M.drv[p]=ctx.createWaveShaper();M.drvOut[p]=G(1);setDrive(p);
    M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start()}
@@ -33,7 +33,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);M.miLead=G(.55);M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
   [[.009,.31,-.5],[.013,.47,.5]].forEach(([d,r,pn])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0025);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.4),pp=mkPan(pn,M.lead);M.miLead.connect(dl).connect(wg).connect(pp)});M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
-  M.strEcho=G(0);M.miStr.connect(M.strEcho);
+  M.strEcho=G(0);M.miStr.connect(M.strEcho);/* open hats sit left of the closed ones */if(ctx.createStereoPanner){const op=ctx.createStereoPanner();op.pan.value=-.45;M.ohIn=G(1.7);M.ohIn.connect(op).connect(M.drums)}
   M.bEchoD=ctx.createDelay(1);M.bassEcho=G(0);{const bp=mkPan(.55,M.bass);M.bassIn.connect(M.bEchoD);M.bEchoD.connect(M.bassEcho).connect(bp)}
   M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
    M.chankPost.connect(hp).connect(pk).connect(lp);lp.connect(M.wahDry).connect(M.chankIn);lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
@@ -59,7 +59,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.verbSend=G(0);M.verb=ctx.createConvolver();M.verb.buffer=makeIR(2.6,.025,.8,9000,1500);M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);
   /* space: slapback on the guitar (opposite side), a bright plate on chords, strings and hook */
   {const sl=ctx.createDelay(.2);sl.delayTime.value=.095;const lp=BQ('lowpass',3500,.6),g=G(.2),pn=mkPan(.5,M.pump);M.chankIn.connect(sl).connect(lp).connect(g).connect(pn)}
-  M.plate=ctx.createConvolver();M.plate.buffer=makeIR(1.9,.012,.15,12000,3500);
+  M.plate=ctx.createConvolver();M.plate.buffer=makeIR(1.9,.012,.15,12000,3500);/* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */M.snSend=G(.6);M.snSend.connect(M.plate);
   {const hp=BQ('highpass',380,.6),g=G(.45);M.plate.connect(hp).connect(g).connect(M.musicBus);M.plSend={};M.ecSend={};PL.forEach(p=>{if(p==='bass')return;M.plSend[p]=G(0);M.ecSend[p]=G(0);M.post[p].connect(M.plSend[p]).connect(M.plate)});setSpace()}
   {M.lPP=G(0);const dl=ctx.createDelay(2),dr=ctx.createDelay(2),fb=G(.38),lp=BQ('lowpass',4000,.6),pl=mkPan(-.75,M.musicBus),pr=mkPan(.75,M.musicBus);M.lead.connect(M.lPP);M.lPP.connect(lp);lp.connect(dl);lp.connect(dr);dl.connect(pl);dr.connect(pr);dl.connect(fb);fb.connect(lp);M.lppL=dl;M.lppR=dr}
   M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
@@ -88,7 +88,7 @@ function pumpAt(t){const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 const GRIT_DEF={drums:.12,perc:.08,bass:.15,chank:.12,keys:.15,lead:.15,hstr:.1};
-const SPACE_DEF={drums:.08,perc:.25,bass:0,chank:.3,keys:.4,lead:.5,hstr:.55};
+const SPACE_DEF={drums:.08,perc:.25,bass:0,chank:.3,keys:.4,lead:.5,hstr:.75};
 const DRIFT={chank:[.11,180],keys:[.07,260],lead:[.09,300],hstr:[.05,350]};
 const gritOf=p=>S.pgrit&&S.pgrit[p]!=null?S.pgrit[p]:GRIT_DEF[p];
 const spaceOf=p=>S.pspace&&S.pspace[p]!=null?S.pspace[p]:SPACE_DEF[p];
