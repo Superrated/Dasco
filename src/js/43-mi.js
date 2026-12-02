@@ -5,8 +5,8 @@ async function initMI(){if(MI||S.light||!ctx||!ctx.audioWorklet||!window.AudioWo
   let ok=false;try{const src=document.getElementById('mi-src').textContent;const url=URL.createObjectURL(new Blob([src],{type:'application/javascript'}));await ctx.audioWorklet.addModule(url);ok=true}catch(e){}
   if(!ok){try{await ctx.audioWorklet.addModule('mi-worklet.js');ok=true}catch(e){}}
   if(!ok||S.light)return;
-  try{const n=new AudioWorkletNode(ctx,'disco-engine',{numberOfInputs:0,numberOfOutputs:4,outputChannelCount:[1,2,2,1]});
-   n.connect(M.miBass,0);n.connect(M.chankPost,1);n.connect(M.miStr,2);n.connect(M.miLead,3);MI=n;miCfg()}catch(e){MI=null}}
+  try{const n=new AudioWorkletNode(ctx,'disco-engine',{numberOfInputs:0,numberOfOutputs:5,outputChannelCount:[1,2,2,1,1]});
+   n.connect(M.miBass,0);n.connect(M.chankPost,1);n.connect(M.miStr,2);n.connect(M.miLead,3);if(M.miKeys)n.connect(M.miKeys,4);MI=n;miCfg()}catch(e){MI=null}}
 function dropMI(){if(MI){try{MI.port.postMessage({t:0,ev:'panic'});MI.disconnect()}catch(e){}MI=null}}
 const MICFG={disco:{strCut:7000,ens:[.6,.55],lfo:0},space:{strCut:2600,ens:[.85,.85],lfo:.8},house:{strCut:6000,ens:[.5,.4],lfo:0}};
 function miCfg(){if(!MI)return;MI.port.postMessage(Object.assign({ev:'cfg',lead:ERA[S.era].lead},MICFG[S.era]));applySounds()}

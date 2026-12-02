@@ -37,7 +37,10 @@ const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'t
  twostabs:'two stabs',roll:'roll into the one',runs:'scale runs',swelldrop:'swell + drop',counter:'counter line',quarter:'quarter hits',discooct:'disco octaves',callswell:'call + swell'};
 
 /* ---------- cards ---------- */
-const rnd=a=>a[Math.floor(Math.random()*a.length)];const pickSnd=(p,era)=>era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+/* v0.185: guitar cards favour the effected sounds Wim kept */
+const GTR_FAV=['wah','phase','wahphase','phasechorus','envphase','telephase'];
+const pickSnd=(p,era)=>p==='chank'&&Math.random()<.7?rnd(GTR_FAV):era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
 const TAG_T={drums:[13,10.5],bass:[9,4],keys:[3.8,2.5],chank:[11,6.5],perc:[12.5,9],lead:[5,2],hstr:[8,4]};

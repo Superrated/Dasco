@@ -19,7 +19,7 @@ function subNote(t,m,len,o){if(!M.bassSub||o.ghost||bassTone()==='sub')return nu
   if(o.slide&&M.subO&&M.subEnd>t){M.subO.frequency.setTargetAtTime(f,t,.03);if(len!=null){M.subG.gain.setTargetAtTime(0,t+len,.03);M.subEnd=t+len+.2;try{M.subO.stop(t+len+.3)}catch(e){}}return{stop(at){M.subG&&M.subG.gain.setTargetAtTime(0,at,.03)}}}
   const o2=osc('sine',f,t),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);if(len!=null)g.gain.setTargetAtTime(0,t+len,.035);o2.connect(g).connect(M.bassSub);o2.start(t);
   const end=len!=null?t+len+.3:t+30;o2.stop(end);M.subO=o2;M.subG=g;M.subEnd=end;return{stop(at){g.gain.setTargetAtTime(0,at,.035);try{o2.stop(at+.3)}catch(e){}}}}
-function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);MT('bass',t,m,len||.2,o.v??1);if(!o.slide)attOn('bass',t);m=drift(m,t,.5);if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
+function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);MT('bass',t,m,len||.2,o.v??1);if(!o.slide)attOn('bass',t);m=drift(m,t,.5);if(MI&&PBASS[bassTone()]){miPost({t,ev:'pb',m,vel:(o.v??1)*(o.acc?1.08:1)*(o.ghost?.45:1)*2.7,kind:PBASS[bassTone()],slide:!!o.slide,len:len==null?.25:(o.ghost?.045:len)});return{stop(){}}}if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
   const saw=osc('sawtooth',f0,t),sub=osc('sine',f0,t),src=ctx.createBufferSource();src.buffer=ksSteel(m,bm.b,bm.bl);
   if(o.slide&&M.lastBass&&M.lastBass!==m){const fp=mtof(M.lastBass);[saw,sub].forEach(x=>{x.frequency.setValueAtTime(fp,t);x.frequency.exponentialRampToValueAtTime(f0,t+.08)});src.playbackRate.setValueAtTime(fp/f0,t);src.playbackRate.exponentialRampToValueAtTime(1,t+.08)}
   M.lastBass=m;const bf=BQ('lowpass',Math.min(9000,f0*(o.ghost?2:bm.open)),bm.q);bf.frequency.setTargetAtTime(f0*2.2,t+.005,o.ghost?.02:.07);
@@ -59,9 +59,12 @@ function pianoChord(t,notes,len,vel){const pk=(vel||.07)*.5;
    g.connect(M._dest||M.keys)});
   const n=noiseSrc(t,.03),nb=BQ('bandpass',2500,1),ng=G(0);ng.gain.setValueAtTime(.03,t);ng.gain.exponentialRampToValueAtTime(.001,t+.015);n.connect(nb).connect(ng).connect(M._dest||M.keys)}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
+const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kvasync'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
 function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.3)*kn(str?'hstr':'keys','len',1);if(!str)attOn('keys',t);else{o={...o,a:strAtt(o.a??(o.swell?.35:.14)),reg:strReg(o.reg??.42)}}}MT(o&&(o.forceStr||o.swell)?'hstr':'keys',t,notes,len||.3,o&&o.vel?Math.min(1,o.vel/.09):.75);notes=notes.map(m=>drift(m,t,.8));o=o||{};const E=o.forceStr?'strings':keysKind(),stab=!!o.stab;
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
+  /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
+  if(PKEYS[E]&&MI){miPost({t,ev:'pk',notes,len:Math.max(len,stab?.18:len),kind:PKEYS[E],vel:Math.min(1.6,(o.vel||.07)/.07)*.42});return}
   if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
   if(MI){const k=(o.vel||(stab?.07:.05))/(stab?.07:.05);const pad=E==='pad';
    miPost(stab?{t,ev:'str',notes,a:o.forceStr?strAtt(.006):.006,d:.15,s:.5,r:.12,reg:o.reg??.5,gain:1.25*k,len:Math.max(len,.12),fall:0}:{t,ev:'str',notes,a:o.a??(pad?.45:o.swell?.35:.14),d:pad?1:.4,s:.9,r:pad?.8:.38,reg:o.reg??(pad?.25:.42),gain:k,len,fall:o.fall?1:0});return}

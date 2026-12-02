@@ -6,9 +6,9 @@
 const SOUNDS={
  drums:[['808','TR-808'],['909','TR-909'],['707','TR-707'],['606','TR-606'],['CR78','CR-78'],['LINN','LINNDRUM'],['DMX','DMX'],['LIVE','LIVE KIT'],['ROOM','BIG ROOM'],['SP12','SP-1200'],['NUDISCO','NU-DISCO'],['FRENCH','FRENCH TOUCH'],['LOFI','LO-FI HOUSE'],['MINIMAL','MINIMAL'],['P808','PLAITS 808'],['PDISCO','PLAITS DISCO']],
  perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM']],
- bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB']],
- chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING']],
- keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE']],
+ bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB'],['vabass','VA BASS'],['vasyncb','SYNC BASS'],['plfm','PLAITS FM BASS']],
+ chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['wahphase','WAH PHASE'],['phasechorus','PHASE CHORUS'],['envphase','ENV PHASE'],['telephase','TELE PHASE']],
+ keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','SYNC STAB']],
  lead:[['fourths','FUZZ FOURTHS'],['talk','TALK BOX'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['filter','FRENCH FILTER'],['stab','HOUSE STAB'],['piano','PIANO'],['rhodes','RHODES'],['vabrass','SYNC BRASS'],['vasaw','VA SAWS'],['vasync','SYNC LEAD'],['vaoct','VA OCTAVE'],['fmpiano','FM PIANO'],['fmbell','FM BELL'],['fmstab','FM STAB'],['fmhorn','FM HORN']],
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS']]};
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
@@ -30,6 +30,11 @@ const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
  wah:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step'},
  env:{g:{...STRAT,b:.92},hp:300,pk:[2600,4],lp:8000,wah:'env'},
  phase:{g:STRAT,hp:300,pk:[2600,4],lp:7500,ph:.9},
+ /* v0.185: more effected guitars, since Wim kept WAH and PHASE 90 */
+ wahphase:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step',ph:.7},
+ phasechorus:{g:{...STRAT,b:.86,ring:.18},hp:280,pk:[2600,4],lp:7500,ph:.8,ch:[.004,.7]},
+ envphase:{g:{...STRAT,b:.9},hp:300,pk:[2600,4],lp:8000,wah:'env',ph:.6},
+ telephase:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500,ph:.85},
  chorus:{g:{...STRAT,b:.85,ring:.2},hp:280,pk:[2600,4],lp:7000,ch:[.0045,.85]},
  twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve'},
  octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct'}};
@@ -53,9 +58,9 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 const TRIM={drums:{'606':2,'707':-1,'808':-4,'909':-2.5,CR78:3.5,LINN:1,DMX:-1,LIVE:3.5,ROOM:3,SP12:-1,NUDISCO:-2,FRENCH:-2.5,LOFI:-1},
  perc:{'808':-1.5,bongos:3,timbales:4,agogo:4,claves:6,cabasa:2,tamb:1,syndrum:-2.5},
- bass:{round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
- chank:{strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
- keys:{piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
+ bass:{vabass:5,vasyncb:4.5,plfm:2.5,round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
+ chank:{wahphase:1.5,phasechorus:1.5,envphase:1,telephase:1.8,strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
+ keys:{fmep:-2.5,fmclav:-1,vapoly:-2.5,vasyncs:6,piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
  lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,vabrass:6.5,vasaw:9,vasync:8.5,vaoct:6,fmpiano:3,fmbell:6.5,fmstab:7,fmhorn:1.5,strings:7,piano:6,rhodes:5,guitar:7,vibes:3},
  hstr:{philly:12,juno:8,violins:6,solina:-2,obx:-3,orch:-2}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);

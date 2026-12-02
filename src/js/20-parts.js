@@ -141,7 +141,7 @@ KEYS_LIB.rhodes.push('..9...9...9...9...9..7....9....7..9...9...9...9...9..7...9
 KEYS_LIB.piano.push('..9..9....9..9..9..9..9...9..9....9..9....9..9....9..9..9..9...9','9..9..9...9.......9...9..7..9...9..9..9...9.......99..9...99..99','..9...9..7..9.....9...9.....9..9..9...9..7..9...9.9...9.9.9..9.9');
 KEYS_LIB.clav.push('..9.7..9..9.7.9..9.9..9..9.7..9...9.7..9..9.7.9.9..7..9.7.99.979','9..7..9.7.9..7....9..99...9..99.9..7..9.7.9..7...99..9.9.99.9.97');
 KEYS_LIB.brass.push('..9.......9...........9.......9...9.......9.....9.....9.....9.9.','9...........9.................9.9...........9.......9.......9.99');
-KEYS_LIB.wurli=KEYS_LIB.dxep=KEYS_LIB.vibes=KEYS_LIB.rhodes;KEYS_LIB.organ=KEYS_LIB.piano;
+KEYS_LIB.wurli=KEYS_LIB.dxep=KEYS_LIB.vibes=KEYS_LIB.fmep=KEYS_LIB.rhodes;KEYS_LIB.fmclav=KEYS_LIB.clav;KEYS_LIB.vapoly=KEYS_LIB.vasyncs=KEYS_LIB.brass;KEYS_LIB.organ=KEYS_LIB.piano;
 
 /* v0.175: every string style is a written 4-bar phrase. Bars 1-2 are the style, bars 3-4 are written per style: an answer, a build or a turnaround. */
 function str4(st,p,r){const q=p.concat(p.map(e=>e?{...e}:null)),clr=(a,b)=>{for(let s=a;s<b;s++)q[s]=null},hits=(a,v)=>a.forEach((s,k)=>{q[s]={t:'hit',v:v||(k===a.length-1?1:.75)}});

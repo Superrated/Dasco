@@ -10,7 +10,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */M.master=G(.2);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
-  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=1.5;M.tapeLP.disconnect();M.tapeLP.connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
+  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=3;/* v0.185: +3 dB, the top end still measured dull */M.tapeLP.disconnect();M.tapeLP.connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-4;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
@@ -30,7 +30,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const mkPan=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);return p};
   M.hatBus=mkPan(.15,M.drums);M.hatBus.channelCount=2;{const hb=G(1.7);hb.connect(M.hatBus);M.hatIn=hb}/* v0.174: percussion panned wide (genre doc); the shaker alternates hard left and right */M.bgL=mkPan(-.65,M.perc);M.bgR=mkPan(.65,M.perc);M.cbBus=mkPan(.45,M.perc);M.tbBus=mkPan(-.5,M.perc);M.shk=G(1);M.shk.connect(mkPan(0,M.perc));
   M.rhodes=G(1);{const rp=mkPan(0,M.keys);if(rp.pan){const l=osc('sine',3.2,0),lg=G(.22);l.connect(lg).connect(rp.pan);l.start()}M.rhodes.connect(rp)}
-  M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);M.miLead=G(.55);M.miLead.connect(M.lead);
+  M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);/* v0.185: the Plaits keys voices */M.miKeys=G(1);M.miKeys.connect(M.keys);M.miLead=G(.55);M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
   [[.009,.31,-.5],[.013,.47,.5]].forEach(([d,r,pn])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0025);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.4),pp=mkPan(pn,M.lead);M.miLead.connect(dl).connect(wg).connect(pp)});M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
   M.strEcho=G(0);M.miStr.connect(M.strEcho);/* open hats sit left of the closed ones */if(ctx.createStereoPanner){const op=ctx.createStereoPanner();op.pan.value=-.45;M.ohIn=G(1.7);M.ohIn.connect(op).connect(M.drums)}
@@ -41,7 +41,10 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
    M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(900);pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
   M.fxIn=G(1);M.dDry=G(0);M.dFx=G(1);M.mDry=G(0);M.mFx=G(1);
   M.drumBus.connect(M.dDry).connect(M.master);M.drumBus.connect(M.dFx).connect(M.fxIn);
-  M.musicBus.connect(M.mDry).connect(M.master);M.musicBus.connect(M.mFx).connect(M.fxIn);
+  M.musicBus.connect(M.mDry).connect(M.master);
+  /* v0.185 WIDTH (fed from the effects output, so sweeps still apply): the side signal (left minus right) above 300 Hz is boosted, so guitar, keys and strings spread wider. The lows stay mono. */
+  {const sp=ctx.createChannelSplitter(2),side=G(1),neg=G(-1),hp=BQ('highpass',300,.7),hp2=BQ('highpass',300,.7),w=G(.3),wn=G(-1),mg=ctx.createChannelMerger(2);side.channelCount=1;side.channelCountMode='explicit';
+   M.wideIn=sp;sp.connect(side,0);sp.connect(neg,1);neg.connect(side);side.connect(hp).connect(hp2).connect(w);w.connect(mg,0,0);w.connect(wn).connect(mg,0,1);mg.connect(M.master);M.widen=w}M.musicBus.connect(M.mFx).connect(M.fxIn);
   // jet flanger
   M.flSum=G(1);M.flDelay=ctx.createDelay(.05);M.flDelay.delayTime.value=.004;M.flWet=G(0);M.flFb=G(.2);
   M.fxIn.connect(M.flSum);M.fxIn.connect(M.flDelay);M.flDelay.connect(M.flWet).connect(M.flSum);M.flDelay.connect(M.flFb).connect(M.flDelay);
@@ -52,7 +55,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   for(let i=0;i<4;i++){const a=BQ('allpass',1100,.6);l2g.connect(a.frequency);prev.connect(a);prev=a;M.ap.push(a)}
   prev.connect(M.phWet).connect(M.phSum);prev.connect(M.phFb).connect(M.ap[0]);
   // sweep filters
-  M.lp=BQ('lowpass',20000,.8);M.hp=BQ('highpass',20,.8);M.fxOut=G(1);M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);
+  M.lp=BQ('lowpass',20000,.8);M.hp=BQ('highpass',20,.8);M.fxOut=G(1);M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);if(M.wideIn)M.fxOut.connect(M.wideIn);
   // tape echo + spring-ish reverb
   M.echoIn=G(1);M.echoSend=G(0);M.echo=ctx.createDelay(2);M.echoFb=G(.4);M.echoLp=BQ('lowpass',2800);M.echoOut=G(.8);
   M.fxOut.connect(M.echoSend).connect(M.echoIn);M.echoIn.connect(M.echo);M.echo.connect(M.echoLp).connect(M.echoFb).connect(M.echo);M.echo.connect(M.echoOut).connect(M.master);
@@ -66,7 +69,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn()}
 function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
 function setTempoNodes(){if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
-function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(16000-g*7000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
+function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(18500-g*5000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
 const held={};
 function setFx(n,v,tc){if(!ctx)return;const t=ctx.currentTime;tc=tc||.03;
   if(n==='fl'){M.flWet.gain.setTargetAtTime(v*.9,t,tc);M.flFb.gain.setTargetAtTime(.2+.6*v,t,tc)}

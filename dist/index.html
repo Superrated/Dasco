@@ -876,6 +876,14 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   fmpiano: { pfm: 1, h: .235, t: .3, m: .5, tE: .35, cut: 8, env: 0, q: .5, a: .002, d: .9, sus: .15, vib: 0 },
   fmbell: { pfm: 1, h: .764, t: .38, m: .5, tE: .3, cut: 9, env: 0, q: .5, a: .002, d: 1.4, sus: 0, vib: 0 },
   fmstab: { pfm: 1, h: .48, t: .5, m: .72, tE: .3, cut: 5, env: 3, q: .6, a: .002, d: .22, sus: .25, vib: 0 },
+  /* v0.185 keys (polyphonic) and bass voices on the same Plaits engines */
+  kfmep: { pfm: 1, h: .235, t: .42, m: .56, tE: .45, cut: 10, env: 0, q: .5, a: .002, d: 1.1, sus: .22, vib: 0 },
+  kfmclav: { pfm: 1, h: .48, t: .58, m: .78, tE: .35, cut: 7, env: 2, q: .7, a: .001, d: .28, sus: .12, vib: 0 },
+  kvapoly: { va: 1, h: .53, t: .12, m: .1, tE: .1, cut: 1.9, env: 4, q: .8, a: .005, d: .35, sus: .6, vib: 0 },
+  kvasync: { va: 1, h: .5, t: .74, m: .4, tE: .2, cut: 4, env: 3, q: .6, a: .002, d: .22, sus: .3, vib: 0 },
+  bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
+  bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
+  bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
   fmhorn: { pfm: 1, h: .235, t: .42, m: .66, tE: .25, cut: 3, env: 3, q: .7, a: .03, d: .4, sus: .75, vib: .07 } };
 class LeadVoice {
   constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
@@ -902,7 +910,7 @@ class DiscoEngine extends AudioWorkletProcessor {
   constructor() {
     super(); this.q = []; this.frame = 0;
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
-    this.hs = new StrVoice(); this.hs2 = new StrVoice(); this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0;
+    this.hs = new StrVoice(); this.hs2 = new StrVoice(); this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
     this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
@@ -930,23 +938,26 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'lead') { let v = this.lead[this.li]; if (!e.slide) { this.li = (this.li + 1) % 2; v = this.lead[this.li]; } v.on(e.m, e.vel, e.kind || this.leadKind, e.slide, e.cut); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; let v2 = null;
       if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
+    else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
+    else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
     else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
-    else if (ev === 'panic') { this.bass.off(); this.lead.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
+    else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
-  idle() { if (this.bassOffAt) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
+  idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
     const c = this.chank; if (c.q.length || c.nz > 0) return false; for (const v of c.st) if (v.hz) return false;
     for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage) return false;
     for (const v of this.lead) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
-    const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], n = oB.length;
+    const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oK = outputs[4] ? outputs[4][0] : null, n = oB.length;
     const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
       while (this.q.length && this.q[0].t <= tNow) this.apply(this.q.shift());
       const f = this.frame;
       if (this.bassOffAt && f >= this.bassOffAt) { this.bass.off(); this.bassOffAt = 0; }
-      oB[i] = this.bass.tick();
+      { const v = this.pb; let pbx = 0; if (v.env.stage) { if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } pbx = v.tick(); } oB[i] = this.bass.tick() + pbx; }
+      if (oK) { let k = 0; for (let j = 0; j < 12; j++) { const v = this.pk[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } k += v.tick(); } oK[i] = k; }
       this.chank.tick(f); oC[0][i] = this.chank.l; oC[1][i] = this.chank.r;
       let l = 0, r = 0;
       for (let j = 0; j < 10; j++) { const v = this.str[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(v.fall ? 7 : 0, 0.35); } const x = v.tick(); l += x * (1 - v.pan); r += x * v.pan; }
@@ -967,7 +978,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.184';
+const VERSION='0.185';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1176,7 +1187,7 @@ KEYS_LIB.rhodes.push('..9...9...9...9...9..7....9....7..9...9...9...9...9..7...9
 KEYS_LIB.piano.push('..9..9....9..9..9..9..9...9..9....9..9....9..9....9..9..9..9...9','9..9..9...9.......9...9..7..9...9..9..9...9.......99..9...99..99','..9...9..7..9.....9...9.....9..9..9...9..7..9...9.9...9.9.9..9.9');
 KEYS_LIB.clav.push('..9.7..9..9.7.9..9.9..9..9.7..9...9.7..9..9.7.9.9..7..9.7.99.979','9..7..9.7.9..7....9..99...9..99.9..7..9.7.9..7...99..9.9.99.9.97');
 KEYS_LIB.brass.push('..9.......9...........9.......9...9.......9.....9.....9.....9.9.','9...........9.................9.9...........9.......9.......9.99');
-KEYS_LIB.wurli=KEYS_LIB.dxep=KEYS_LIB.vibes=KEYS_LIB.rhodes;KEYS_LIB.organ=KEYS_LIB.piano;
+KEYS_LIB.wurli=KEYS_LIB.dxep=KEYS_LIB.vibes=KEYS_LIB.fmep=KEYS_LIB.rhodes;KEYS_LIB.fmclav=KEYS_LIB.clav;KEYS_LIB.vapoly=KEYS_LIB.vasyncs=KEYS_LIB.brass;KEYS_LIB.organ=KEYS_LIB.piano;
 
 /* v0.175: every string style is a written 4-bar phrase. Bars 1-2 are the style, bars 3-4 are written per style: an answer, a build or a turnaround. */
 function str4(st,p,r){const q=p.concat(p.map(e=>e?{...e}:null)),clr=(a,b)=>{for(let s=a;s<b;s++)q[s]=null},hits=(a,v)=>a.forEach((s,k)=>{q[s]={t:'hit',v:v||(k===a.length-1?1:.75)}});
@@ -1656,7 +1667,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */M.master=G(.2);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
-  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=1.5;M.tapeLP.disconnect();M.tapeLP.connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
+  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=3;/* v0.185: +3 dB, the top end still measured dull */M.tapeLP.disconnect();M.tapeLP.connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-4;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
@@ -1676,7 +1687,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const mkPan=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);return p};
   M.hatBus=mkPan(.15,M.drums);M.hatBus.channelCount=2;{const hb=G(1.7);hb.connect(M.hatBus);M.hatIn=hb}/* v0.174: percussion panned wide (genre doc); the shaker alternates hard left and right */M.bgL=mkPan(-.65,M.perc);M.bgR=mkPan(.65,M.perc);M.cbBus=mkPan(.45,M.perc);M.tbBus=mkPan(-.5,M.perc);M.shk=G(1);M.shk.connect(mkPan(0,M.perc));
   M.rhodes=G(1);{const rp=mkPan(0,M.keys);if(rp.pan){const l=osc('sine',3.2,0),lg=G(.22);l.connect(lg).connect(rp.pan);l.start()}M.rhodes.connect(rp)}
-  M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);M.miLead=G(.55);M.miLead.connect(M.lead);
+  M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);/* v0.185: the Plaits keys voices */M.miKeys=G(1);M.miKeys.connect(M.keys);M.miLead=G(.55);M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
   [[.009,.31,-.5],[.013,.47,.5]].forEach(([d,r,pn])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0025);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.4),pp=mkPan(pn,M.lead);M.miLead.connect(dl).connect(wg).connect(pp)});M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
   M.strEcho=G(0);M.miStr.connect(M.strEcho);/* open hats sit left of the closed ones */if(ctx.createStereoPanner){const op=ctx.createStereoPanner();op.pan.value=-.45;M.ohIn=G(1.7);M.ohIn.connect(op).connect(M.drums)}
@@ -1687,7 +1698,10 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
    M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(900);pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
   M.fxIn=G(1);M.dDry=G(0);M.dFx=G(1);M.mDry=G(0);M.mFx=G(1);
   M.drumBus.connect(M.dDry).connect(M.master);M.drumBus.connect(M.dFx).connect(M.fxIn);
-  M.musicBus.connect(M.mDry).connect(M.master);M.musicBus.connect(M.mFx).connect(M.fxIn);
+  M.musicBus.connect(M.mDry).connect(M.master);
+  /* v0.185 WIDTH (fed from the effects output, so sweeps still apply): the side signal (left minus right) above 300 Hz is boosted, so guitar, keys and strings spread wider. The lows stay mono. */
+  {const sp=ctx.createChannelSplitter(2),side=G(1),neg=G(-1),hp=BQ('highpass',300,.7),hp2=BQ('highpass',300,.7),w=G(.3),wn=G(-1),mg=ctx.createChannelMerger(2);side.channelCount=1;side.channelCountMode='explicit';
+   M.wideIn=sp;sp.connect(side,0);sp.connect(neg,1);neg.connect(side);side.connect(hp).connect(hp2).connect(w);w.connect(mg,0,0);w.connect(wn).connect(mg,0,1);mg.connect(M.master);M.widen=w}M.musicBus.connect(M.mFx).connect(M.fxIn);
   // jet flanger
   M.flSum=G(1);M.flDelay=ctx.createDelay(.05);M.flDelay.delayTime.value=.004;M.flWet=G(0);M.flFb=G(.2);
   M.fxIn.connect(M.flSum);M.fxIn.connect(M.flDelay);M.flDelay.connect(M.flWet).connect(M.flSum);M.flDelay.connect(M.flFb).connect(M.flDelay);
@@ -1698,7 +1712,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   for(let i=0;i<4;i++){const a=BQ('allpass',1100,.6);l2g.connect(a.frequency);prev.connect(a);prev=a;M.ap.push(a)}
   prev.connect(M.phWet).connect(M.phSum);prev.connect(M.phFb).connect(M.ap[0]);
   // sweep filters
-  M.lp=BQ('lowpass',20000,.8);M.hp=BQ('highpass',20,.8);M.fxOut=G(1);M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);
+  M.lp=BQ('lowpass',20000,.8);M.hp=BQ('highpass',20,.8);M.fxOut=G(1);M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);if(M.wideIn)M.fxOut.connect(M.wideIn);
   // tape echo + spring-ish reverb
   M.echoIn=G(1);M.echoSend=G(0);M.echo=ctx.createDelay(2);M.echoFb=G(.4);M.echoLp=BQ('lowpass',2800);M.echoOut=G(.8);
   M.fxOut.connect(M.echoSend).connect(M.echoIn);M.echoIn.connect(M.echo);M.echo.connect(M.echoLp).connect(M.echoFb).connect(M.echo);M.echo.connect(M.echoOut).connect(M.master);
@@ -1712,7 +1726,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn()}
 function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
 function setTempoNodes(){if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
-function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(16000-g*7000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
+function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(18500-g*5000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
 const held={};
 function setFx(n,v,tc){if(!ctx)return;const t=ctx.currentTime;tc=tc||.03;
   if(n==='fl'){M.flWet.gain.setTargetAtTime(v*.9,t,tc);M.flFb.gain.setTargetAtTime(.2+.6*v,t,tc)}
@@ -2038,7 +2052,7 @@ function subNote(t,m,len,o){if(!M.bassSub||o.ghost||bassTone()==='sub')return nu
   if(o.slide&&M.subO&&M.subEnd>t){M.subO.frequency.setTargetAtTime(f,t,.03);if(len!=null){M.subG.gain.setTargetAtTime(0,t+len,.03);M.subEnd=t+len+.2;try{M.subO.stop(t+len+.3)}catch(e){}}return{stop(at){M.subG&&M.subG.gain.setTargetAtTime(0,at,.03)}}}
   const o2=osc('sine',f,t),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);if(len!=null)g.gain.setTargetAtTime(0,t+len,.035);o2.connect(g).connect(M.bassSub);o2.start(t);
   const end=len!=null?t+len+.3:t+30;o2.stop(end);M.subO=o2;M.subG=g;M.subEnd=end;return{stop(at){g.gain.setTargetAtTime(0,at,.035);try{o2.stop(at+.3)}catch(e){}}}}
-function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);MT('bass',t,m,len||.2,o.v??1);if(!o.slide)attOn('bass',t);m=drift(m,t,.5);if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
+function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);MT('bass',t,m,len||.2,o.v??1);if(!o.slide)attOn('bass',t);m=drift(m,t,.5);if(MI&&PBASS[bassTone()]){miPost({t,ev:'pb',m,vel:(o.v??1)*(o.acc?1.08:1)*(o.ghost?.45:1)*2.7,kind:PBASS[bassTone()],slide:!!o.slide,len:len==null?.25:(o.ghost?.045:len)});return{stop(){}}}if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
   const saw=osc('sawtooth',f0,t),sub=osc('sine',f0,t),src=ctx.createBufferSource();src.buffer=ksSteel(m,bm.b,bm.bl);
   if(o.slide&&M.lastBass&&M.lastBass!==m){const fp=mtof(M.lastBass);[saw,sub].forEach(x=>{x.frequency.setValueAtTime(fp,t);x.frequency.exponentialRampToValueAtTime(f0,t+.08)});src.playbackRate.setValueAtTime(fp/f0,t);src.playbackRate.exponentialRampToValueAtTime(1,t+.08)}
   M.lastBass=m;const bf=BQ('lowpass',Math.min(9000,f0*(o.ghost?2:bm.open)),bm.q);bf.frequency.setTargetAtTime(f0*2.2,t+.005,o.ghost?.02:.07);
@@ -2078,9 +2092,12 @@ function pianoChord(t,notes,len,vel){const pk=(vel||.07)*.5;
    g.connect(M._dest||M.keys)});
   const n=noiseSrc(t,.03),nb=BQ('bandpass',2500,1),ng=G(0);ng.gain.setValueAtTime(.03,t);ng.gain.exponentialRampToValueAtTime(.001,t+.015);n.connect(nb).connect(ng).connect(M._dest||M.keys)}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
+const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kvasync'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
 function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.3)*kn(str?'hstr':'keys','len',1);if(!str)attOn('keys',t);else{o={...o,a:strAtt(o.a??(o.swell?.35:.14)),reg:strReg(o.reg??.42)}}}MT(o&&(o.forceStr||o.swell)?'hstr':'keys',t,notes,len||.3,o&&o.vel?Math.min(1,o.vel/.09):.75);notes=notes.map(m=>drift(m,t,.8));o=o||{};const E=o.forceStr?'strings':keysKind(),stab=!!o.stab;
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
+  /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
+  if(PKEYS[E]&&MI){miPost({t,ev:'pk',notes,len:Math.max(len,stab?.18:len),kind:PKEYS[E],vel:Math.min(1.6,(o.vel||.07)/.07)*.42});return}
   if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
   if(MI){const k=(o.vel||(stab?.07:.05))/(stab?.07:.05);const pad=E==='pad';
    miPost(stab?{t,ev:'str',notes,a:o.forceStr?strAtt(.006):.006,d:.15,s:.5,r:.12,reg:o.reg??.5,gain:1.25*k,len:Math.max(len,.12),fall:0}:{t,ev:'str',notes,a:o.a??(pad?.45:o.swell?.35:.14),d:pad?1:.4,s:.9,r:pad?.8:.38,reg:o.reg??(pad?.25:.42),gain:k,len,fall:o.fall?1:0});return}
@@ -2147,8 +2164,8 @@ async function initMI(){if(MI||S.light||!ctx||!ctx.audioWorklet||!window.AudioWo
   let ok=false;try{const src=document.getElementById('mi-src').textContent;const url=URL.createObjectURL(new Blob([src],{type:'application/javascript'}));await ctx.audioWorklet.addModule(url);ok=true}catch(e){}
   if(!ok){try{await ctx.audioWorklet.addModule('mi-worklet.js');ok=true}catch(e){}}
   if(!ok||S.light)return;
-  try{const n=new AudioWorkletNode(ctx,'disco-engine',{numberOfInputs:0,numberOfOutputs:4,outputChannelCount:[1,2,2,1]});
-   n.connect(M.miBass,0);n.connect(M.chankPost,1);n.connect(M.miStr,2);n.connect(M.miLead,3);MI=n;miCfg()}catch(e){MI=null}}
+  try{const n=new AudioWorkletNode(ctx,'disco-engine',{numberOfInputs:0,numberOfOutputs:5,outputChannelCount:[1,2,2,1,1]});
+   n.connect(M.miBass,0);n.connect(M.chankPost,1);n.connect(M.miStr,2);n.connect(M.miLead,3);if(M.miKeys)n.connect(M.miKeys,4);MI=n;miCfg()}catch(e){MI=null}}
 function dropMI(){if(MI){try{MI.port.postMessage({t:0,ev:'panic'});MI.disconnect()}catch(e){}MI=null}}
 const MICFG={disco:{strCut:7000,ens:[.6,.55],lfo:0},space:{strCut:2600,ens:[.85,.85],lfo:.8},house:{strCut:6000,ens:[.5,.4],lfo:0}};
 function miCfg(){if(!MI)return;MI.port.postMessage(Object.assign({ev:'cfg',lead:ERA[S.era].lead},MICFG[S.era]));applySounds()}
@@ -2188,9 +2205,9 @@ function wornIn(kind,t,dur,dest,src){if(!kind)return dest;const sh=ctx.createWav
 const SOUNDS={
  drums:[['808','TR-808'],['909','TR-909'],['707','TR-707'],['606','TR-606'],['CR78','CR-78'],['LINN','LINNDRUM'],['DMX','DMX'],['LIVE','LIVE KIT'],['ROOM','BIG ROOM'],['SP12','SP-1200'],['NUDISCO','NU-DISCO'],['FRENCH','FRENCH TOUCH'],['LOFI','LO-FI HOUSE'],['MINIMAL','MINIMAL'],['P808','PLAITS 808'],['PDISCO','PLAITS DISCO']],
  perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM']],
- bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB']],
- chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING']],
- keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE']],
+ bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB'],['vabass','VA BASS'],['vasyncb','SYNC BASS'],['plfm','PLAITS FM BASS']],
+ chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['wahphase','WAH PHASE'],['phasechorus','PHASE CHORUS'],['envphase','ENV PHASE'],['telephase','TELE PHASE']],
+ keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','SYNC STAB']],
  lead:[['fourths','FUZZ FOURTHS'],['talk','TALK BOX'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['filter','FRENCH FILTER'],['stab','HOUSE STAB'],['piano','PIANO'],['rhodes','RHODES'],['vabrass','SYNC BRASS'],['vasaw','VA SAWS'],['vasync','SYNC LEAD'],['vaoct','VA OCTAVE'],['fmpiano','FM PIANO'],['fmbell','FM BELL'],['fmstab','FM STAB'],['fmhorn','FM HORN']],
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS']]};
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
@@ -2212,6 +2229,11 @@ const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
  wah:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step'},
  env:{g:{...STRAT,b:.92},hp:300,pk:[2600,4],lp:8000,wah:'env'},
  phase:{g:STRAT,hp:300,pk:[2600,4],lp:7500,ph:.9},
+ /* v0.185: more effected guitars, since Wim kept WAH and PHASE 90 */
+ wahphase:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step',ph:.7},
+ phasechorus:{g:{...STRAT,b:.86,ring:.18},hp:280,pk:[2600,4],lp:7500,ph:.8,ch:[.004,.7]},
+ envphase:{g:{...STRAT,b:.9},hp:300,pk:[2600,4],lp:8000,wah:'env',ph:.6},
+ telephase:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500,ph:.85},
  chorus:{g:{...STRAT,b:.85,ring:.2},hp:280,pk:[2600,4],lp:7000,ch:[.0045,.85]},
  twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve'},
  octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct'}};
@@ -2235,9 +2257,9 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 const TRIM={drums:{'606':2,'707':-1,'808':-4,'909':-2.5,CR78:3.5,LINN:1,DMX:-1,LIVE:3.5,ROOM:3,SP12:-1,NUDISCO:-2,FRENCH:-2.5,LOFI:-1},
  perc:{'808':-1.5,bongos:3,timbales:4,agogo:4,claves:6,cabasa:2,tamb:1,syndrum:-2.5},
- bass:{round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
- chank:{strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
- keys:{piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
+ bass:{vabass:5,vasyncb:4.5,plfm:2.5,round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
+ chank:{wahphase:1.5,phasechorus:1.5,envphase:1,telephase:1.8,strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
+ keys:{fmep:-2.5,fmclav:-1,vapoly:-2.5,vasyncs:6,piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
  lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,vabrass:6.5,vasaw:9,vasync:8.5,vaoct:6,fmpiano:3,fmbell:6.5,fmstab:7,fmhorn:1.5,strings:7,piano:6,rhodes:5,guitar:7,vibes:3},
  hstr:{philly:12,juno:8,violins:6,solina:-2,obx:-3,orch:-2}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
@@ -2430,7 +2452,10 @@ const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'t
  twostabs:'two stabs',roll:'roll into the one',runs:'scale runs',swelldrop:'swell + drop',counter:'counter line',quarter:'quarter hits',discooct:'disco octaves',callswell:'call + swell'};
 
 /* ---------- cards ---------- */
-const rnd=a=>a[Math.floor(Math.random()*a.length)];const pickSnd=(p,era)=>era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+/* v0.185: guitar cards favour the effected sounds Wim kept */
+const GTR_FAV=['wah','phase','wahphase','phasechorus','envphase','telephase'];
+const pickSnd=(p,era)=>p==='chank'&&Math.random()<.7?rnd(GTR_FAV):era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
 const TAG_T={drums:[13,10.5],bass:[9,4],keys:[3.8,2.5],chank:[11,6.5],perc:[12.5,9],lead:[5,2],hstr:[8,4]};
@@ -2744,7 +2769,7 @@ function patFor(p,which){const P=S.players[p];let src=which==='B'&&P.patB?P.patB
 const dropCache=p=>{if(S.players[p])S.players[p]._c=null};
 
 /* ---------- cards that fit what you already have ---------- */
-const WARM_BASS=['round','steel','moog','taurus','sub','boogie','sh101','obx','muted','odyssey'];
+const WARM_BASS=['vabass','plfm','round','steel','moog','taurus','sub','boogie','sh101','obx','muted','odyssey'];
 function previewPat(c){const P=S.players[c.p],keep={spec:P.spec,rs:P.rs,dens:P.dens,bs:S.bassStyle,hk:S.hookKind};
   P.spec=c.f;P.dens=c.dens;if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;let pat;try{pat=GEN[c.p](S.seed,c.dens,rng(c.rs))}catch(e){pat=[]}
   P.spec=keep.spec;P.rs=keep.rs;P.dens=keep.dens;S.bassStyle=keep.bs;S.hookKind=keep.hk;return pat}

@@ -28,7 +28,7 @@ function patFor(p,which){const P=S.players[p];let src=which==='B'&&P.patB?P.patB
 const dropCache=p=>{if(S.players[p])S.players[p]._c=null};
 
 /* ---------- cards that fit what you already have ---------- */
-const WARM_BASS=['round','steel','moog','taurus','sub','boogie','sh101','obx','muted','odyssey'];
+const WARM_BASS=['vabass','plfm','round','steel','moog','taurus','sub','boogie','sh101','obx','muted','odyssey'];
 function previewPat(c){const P=S.players[c.p],keep={spec:P.spec,rs:P.rs,dens:P.dens,bs:S.bassStyle,hk:S.hookKind};
   P.spec=c.f;P.dens=c.dens;if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;let pat;try{pat=GEN[c.p](S.seed,c.dens,rng(c.rs))}catch(e){pat=[]}
   P.spec=keep.spec;P.rs=keep.rs;P.dens=keep.dens;S.bassStyle=keep.bs;S.hookKind=keep.hk;return pat}
