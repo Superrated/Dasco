@@ -177,6 +177,7 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
    lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='LOOP '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
   if(p==='keys'){const sb=el('button','kevery',SPLITS[S.split||0]);sb.addEventListener('click',()=>{S.split=((S.split||0)+1)%SPLITS.length;sb.textContent=SPLITS[S.split];sgtSay(S.split?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');saveSoon()});chips.append(sb)}
   if(p==='lead'){const pb=el('button','kevery',S.penta?'PENTA':'ALL NOTES');pb.addEventListener('click',()=>{S.penta=!S.penta;pb.textContent=S.penta?'PENTA':'ALL NOTES';sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});chips.append(pb)}
+  if(ROLL_EDIT.has(p)){const rr=el('button','kevery','RE-ROLL');rr.addEventListener('click',()=>{ensureAudio();reRoll(p)});chips.append(rr)}
   if(p==='lead'){const ab=el('button','kevery'+(hookKind()==='arp'?' on':''),hookKind()==='arp'?'ARP ON':'ARP');ab.addEventListener('click',()=>{ensureAudio();toggleArp();sgtSay(hookKind()==='arp'?'Arp on. Turn SHAPE, RATE and RANGE to make it yours.':'Back to the written hook.');drawKnobs(p)});chips.append(ab)}
   if(p==='lead'){const DB=[0,12,7,5],DN={0:'SINGLE',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH'},db=el('button','kevery',DN[S.leadDbl||0]);db.addEventListener('click',()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];db.textContent=DN[S.leadDbl];sgtSay(S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()});chips.append(db)}
   if(p==='lead'){const eb=el('button','kevery','EVERY '+(S.hookEvery||4));eb.addEventListener('click',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;eb.textContent='EVERY '+S.hookEvery;sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});chips.append(eb)}
@@ -199,7 +200,8 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
   /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
   if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
     rows=G.map(([n])=>{const r=el('div','kchips srow');r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
-  else if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
+  else if(chips.children.length)box.append(chips);
+  if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);if(ROLL_EDIT.has(p)){rollEdit(rc,p);box.append(el('p','rhint','Tap to add a note · tap a note to remove it · drag it up or down · hold to lock it, then RE-ROLL keeps it'))}requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
    const tb=el('button','',P.mor?'→ '+P.mor.title+' ▸':'→ NEXT CARD ▸');tb.addEventListener('click',()=>{const c=morphTarget(p,true);if(c){tb.textContent='→ '+c.title+' ▸';setMorph(p,inp.value/100)}});
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
@@ -276,26 +278,28 @@ function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','MY SONG
 const ROLL_ROWS={drums:[['KICK',e=>e.k],['SNARE',e=>e.sn||e.gh||e.rs],['CLAP',e=>e.cp],['HAT',e=>e.ch||e.ph],['OPEN',e=>e.oh||e.ho],['RIDE',e=>e.rd||e.rim]],perc:[['HI',e=>e.hi],['LO',e=>e.lo],['BELL',e=>e.cb],['SHAKE',e=>e.sh],['TAMB',e=>e.tb]]};
 function sizeRoll(){const c=$('#roll');if(!c)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
 function rollNotes(p){const pat=patFor(p,'A'),out=[];const ci=s=>S.slots[(s>>4)%4],nci=s=>S.slots[((s>>4)+1)%4];
-  for(let s=0;s<64;s++){const e=pat[s];if(!e)continue;const c=ci(s);
+  for(let s=0;s<64;s++){const e=pat[s];if(!e)continue;const c=ci(s),L0=out.length;
    if(p==='bass'){const b=S.bassFollow===false?S.slots[0]:c,m=e.ap!=null?(()=>{const c2=s%16>=12?(S.bassFollow===false?b:nci(s)):b;return bassRoot(c2)+bassOff(e.ap,c2)-1})():e.ln?bassRoot(S.bassFollow===false?b:nci(s))-1:e.tone!=null?bassRoot(b)+bassOff(e.tone,b):e.off!=null?snap(bassRoot(b)+e.off):bassRoot(b)-1;out.push({s,len:(e.len||1),m:m+12*kn('bass','oct',0),v:e.ghost?.4:1})}
    else if(p==='lead'){const m=e.c!=null?chordTone(c,e.c,55):e.arp!=null?arpPitch(e,c,s):e.mo!=null?snap(pcNear((S.key+CH[c].off)%12,60)+e.mo):leadPitch(e);out.push({s,len:(e.len||1),m:m+12*kn('lead','oct',0),v:1})}
    else if(p==='keys')voiceNotes(chordNotes(c,55),e.inv,e.open).forEach(m=>out.push({s,len:e.len||1,m,v:e.v||.8}));
    else if(p==='chank')gtrVoicing(c).forEach(m=>out.push({s,len:e.k==='R'?1.6:.6,m,v:e.k==='R'?1:e.k==='m'?.6:.3}));
    else if(p==='hstr'){const w=kn('hstr','width',.3);if(e.t==='stab'||e.t==='hit'||e.t==='trem')strNotes(c,w).forEach(m=>out.push({s,len:e.t==='trem'?.6:1,m,v:e.t==='trem'?.5:1}));else if(e.t==='swell')chordNotes(c,60).forEach(m=>out.push({s,len:e.len||12,m,v:.6}));
-    else if(e.t==='ost')out.push({s,len:1.6,m:chordTone(c,e.c)+12,v:1});else if(e.t==='run')out.push({s,len:1,m:pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),v:.9});else if(e.t==='line')out.push({s,len:e.len||4,m:hsPitch(e,c),v:1})}}
+    else if(e.t==='ost')out.push({s,len:1.6,m:chordTone(c,e.c)+12,v:1});else if(e.t==='run')out.push({s,len:1,m:pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),v:.9});else if(e.t==='line')out.push({s,len:e.len||4,m:hsPitch(e,c),v:1})}
+   if(e.lock)for(let k=L0;k<out.length;k++)out[k].lock=1}
   return out}
 function drawRoll(){const cv=$('#roll');if(!cv||!cv.width)return;const p=WALK[S.walk.step],g=cv.getContext('2d'),W=cv.width,H=cv.height,d=W/cv.clientWidth,L=30*d,col=COL[p]||COL.vox;
   g.clearRect(0,0,W,H);g.fillStyle='#261a1f';g.fillRect(0,0,W,H);const N64=64,sw=(W-L)/N64,X=s=>L+s*sw;
   for(let s=0;s<N64;s+=4){g.fillStyle=s%16===0?'rgba(243,230,208,.16)':'rgba(243,230,208,.06)';g.fillRect(X(s),0,Math.max(1,d),H)}
   g.font=`600 ${9*d}px 'Barlow Condensed',sans-serif`;g.textBaseline='middle';
   if(p==='feel'){drawPocket(g,W,H,L,d);return}if(p==='sample'){drawSample(g,W,H,L,d);return}
-  if(ROLL_ROWS[p]){const R=ROLL_ROWS[p],rh=H/R.length,pat=patFor(p,'A');
-   R.forEach(([l,f],i)=>{g.fillStyle='#bfae9a';g.fillText(l,3*d,(i+.5)*rh);for(let s=0;s<N64;s++){const e=pat[s],v=e?f(e)||0:0;if(!v)continue;g.globalAlpha=.35+.65*v;g.fillStyle=col;g.fillRect(X(s)+d,i*rh+rh*.18,sw-2*d,rh*.64)}g.globalAlpha=1})}
-  else{const N=rollNotes(p);if(N.length){let lo=Math.min(...N.map(n=>n.m))-2,hi=Math.max(...N.map(n=>n.m))+2;if(hi-lo<14){const c=(hi+lo)/2;lo=Math.floor(c-7);hi=lo+14}
+  if(ROLL_ROWS[p]){const R=ROLL_ROWS[p],rh=H/R.length,pat=patFor(p,'A');ROLLV={p,rows:R.length};
+   R.forEach(([l,f],i)=>{g.fillStyle='#bfae9a';g.fillText(l,3*d,(i+.5)*rh);for(let s=0;s<N64;s++){const e=pat[s],v=e?f(e)||0:0;if(!v)continue;g.globalAlpha=.35+.65*v;g.fillStyle=col;g.fillRect(X(s)+d,i*rh+rh*.18,sw-2*d,rh*.64);if(e.lock){g.globalAlpha=1;g.strokeStyle='#f3e6d0';g.lineWidth=1.5*d;g.strokeRect(X(s)+d,i*rh+rh*.18,sw-2*d,rh*.64)}}g.globalAlpha=1})}
+  else{const N=rollNotes(p);{const base=p==='bass'?bassBase()+12*kn('bass','oct',0):p==='lead'?leadBase()+12+12*kn('lead','oct',0):60;let lo=N.length?Math.min(...N.map(n=>n.m))-2:base-4,hi=N.length?Math.max(...N.map(n=>n.m))+2:base+10;if(hi-lo<14){const c=(hi+lo)/2;lo=Math.floor(c-7);hi=lo+14}
+    if(ROLLV.hold&&ROLLV.p===p){lo=ROLLV.lo;hi=ROLLV.hi}ROLLV={...ROLLV,p,lo,hi,rows:0};
     const rh=H/(hi-lo+1),Y=m=>(hi-m)*rh;for(let m=lo;m<=hi;m++){const pc=((m%12)+12)%12,blk=[1,3,6,8,10].includes(pc),inS=SCALE.includes(((m-S.key)%12+12)%12);
      g.fillStyle=blk?'#1d1418':'#e9dcc6';g.fillRect(0,Y(m),L*.6,rh-.5);if(inS){g.fillStyle='rgba(243,230,208,.045)';g.fillRect(L,Y(m),W-L,rh)}
      if(pc===S.key%12){g.fillStyle='#bfae9a';g.fillText(nn(pc),L*.64,Y(m)+rh/2)}}
-    N.forEach(n=>{g.globalAlpha=.4+.6*n.v;g.fillStyle=col;g.fillRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d))});g.globalAlpha=1}}
+    N.forEach(n=>{g.globalAlpha=.4+.6*n.v;g.fillStyle=col;g.fillRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d));if(n.lock){g.globalAlpha=1;g.strokeStyle='#f3e6d0';g.lineWidth=1.5*d;g.strokeRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d))}});g.globalAlpha=1}}
   if(S.playing&&S.ui.s>=0){g.fillStyle='#f3e6d0';g.fillRect(X(S.ui.s%64),0,Math.max(2,1.5*d),H)}}
 
 /* the pocket: one beat, zoomed in. Each part sits early or late by its FEEL offset; the haze shows the HUMAN looseness */

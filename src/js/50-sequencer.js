@@ -111,7 +111,7 @@ const PLAY={
   const shp=SEQ_BASS.includes(st)?S.slots[0]:cc;
   if(e.ap!=null){const c2=push||x.bs>=12?nci:ci;m=bassRoot(c2)+bassOff(e.ap,c2)+(e.dir||-1)}else if(e.ln)m=nci!==ci?bassRoot(nci)-1:bassRoot(ci)+11;else if(e.lnTo!=null)m=bassRoot(ci)-1;else if(e.tone!=null){m=bassRoot(cc)+bassOff(e.tone,shp);if(e.tone==='2'||e.tone==='6')m=snap(m)}else m=snap(bassRoot(cc)+e.off);
   /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
-  if(x.bs%4===0&&e.ap==null&&!e.ln&&e.lnTo==null){const ct=chordNotes(cc,48,true).map(q=>((q%12)+12)%12),pc=((m%12)+12)%12;if(!ct.includes(pc)&&ct.includes((pc+11)%12))m-=1}
+  if(x.bs%4===0&&!e.fix&&e.ap==null&&!e.ln&&e.lnTo==null){const ct=chordNotes(cc,48,true).map(q=>((q%12)+12)%12),pc=((m%12)+12)%12;if(!ct.includes(pc)&&ct.includes((pc+11)%12))m-=1}
   if(M.bassEcho)M.bassEcho.gain.setValueAtTime(kn('bass','echo',st==='moog'?.5:0),x.t);
   /* EVOLVE: every long note opens its filter and closes it again; MOVE sets how far */
   if(st==='evolve'&&M.bassMove){const mv=kn('bass','move',.5),t0=x.t,L=e.len*x.d,lo=220+mv*120,hi=lo*Math.pow(2,1+mv*3.5);M.bassMove.frequency.cancelScheduledValues(t0);M.bassMove.frequency.setValueAtTime(lo,t0);M.bassMove.frequency.exponentialRampToValueAtTime(hi,t0+L*.55);M.bassMove.frequency.exponentialRampToValueAtTime(lo*1.3,t0+L*.98)}
@@ -131,7 +131,7 @@ const PLAY={
   else if(e.ac!=null)LN(t,leadPitch(e),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
   else if(e.c!=null)LN(t,chordTone(ci,e.c,55),e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1});
-  else{let m=leadPitch(e);if(bs%4===0||(e.len||1)>=3){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
+  else{let m=leadPitch(e);if(!e.fix&&(bs%4===0||(e.len||1)>=3)){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
    LN(t,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
  hstr(x){const {t,d,ci,b}=x;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
 
