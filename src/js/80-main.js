@@ -56,3 +56,22 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeCanvases);
 dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
 /* installable app: register the offline cache when served from a real website (GitHub Pages). Inside a Claude artifact this quietly does nothing. */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---------- INSTALL as a phone app (like Gliss) ----------
+   On the GitHub Pages version: Android/Chrome offers a real install, iPhone gets the Share > Add to Home Screen steps.
+   Inside the Claude artifact the button opens the installable version instead. */
+const APP_URL='https://superrated.github.io/Dasco/';
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installRow(){if(standalone())return el('p','','Installed as an app. It works offline and updates itself.');
+  const onPages=/github\.io$/.test(location.hostname);
+  const b=btn('⬇ INSTALL AS AN APP',async()=>{
+    if(!onPages){window.open(APP_URL,'_blank');return}
+    if(instEv){instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;return}
+    sheet(x=>{x.append(el('h2','','INSTALL DISCO DASCO'),
+      el('p','',isIOS()?'In Safari: tap Share (the square with the arrow), then Add to Home Screen.':'In Chrome: open the menu (three dots), then Install app or Add to Home screen.'),
+      el('p','','It opens full screen from its own icon and works offline. On iPhone, switch the silent switch off or the sound may stay muted.'),row(btn('DONE',closeSheet,'gold')))})},'gold');
+  return row(b)}
+/* when the installed app has fetched a newer version, say so once */
+try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>toast('A new version of Disco Dasco is ready. Reopen the app to use it.'))}catch(e){}

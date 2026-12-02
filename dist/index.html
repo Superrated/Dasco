@@ -873,7 +873,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.157';
+const VERSION='0.158';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1403,7 +1403,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
   M.master=G(.38);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
-  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.comp.connect(ctx.destination);
+  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);M.out.connect(ctx.destination);tplSetup();
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-2.5;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
@@ -1508,6 +1508,33 @@ function makeIR(sec,pre,er,hi,lo){const sr=ctx.sampleRate,n=Math.floor(sr*sec),i
 /* everything under 120 Hz in mono (the kick and bass stay centred, like on a record); above it stays stereo */
 function monoLows(dest){const inp=G(1),l1=BQ('lowpass',120,.707),l2=BQ('lowpass',120,.707),h1=BQ('highpass',120,.707),h2=BQ('highpass',120,.707),mono=G(1);
   mono.channelCount=1;mono.channelCountMode='explicit';mono.channelInterpretation='speakers';inp.connect(l1).connect(l2).connect(mono).connect(dest);inp.connect(h1).connect(h2).connect(dest);return inp}
+
+/* ---------- the master limiter from Gliss: looks 3 ms ahead and catches true peaks (also the ones between samples) ----------
+   The browser compressor before it reacts after a peak has started, so fast hits slipped through. This one sits last,
+   just before the speakers and the recorder, with its ceiling at -1 dB. If the browser cannot run it, nothing changes. */
+const TPL_CODE=`
+class TPL extends AudioWorkletProcessor{
+  constructor(){super();this.L=Math.round(sampleRate*.003);this.ceil=.89;this.rel=Math.exp(-1/(sampleRate*.08));
+    this.buf=[new Float32Array(this.L+4),new Float32Array(this.L+4)];this.w=0;
+    this.dq=new Int32Array(this.L+8);this.dv=new Float32Array(this.L+8);this.h=0;this.t=0;this.n=0;
+    this.box=new Float32Array(this.L);this.bs=this.L;this.bi=0;for(let i=0;i<this.L;i++)this.box[i]=1;
+    this.env=1;this.p=[[0,0,0],[0,0,0]];this.grMax=0;this.cnt=0}
+  tp(a,b,c,d){let m=Math.max(Math.abs(b),Math.abs(c));for(const t of [.25,.5,.75]){const t2=t*t,t3=t2*t,
+    v=b+.5*t*(c-a)+t2*(a-2.5*b+2*c-.5*d)+t3*(1.5*(b-c)+.5*(d-a));const av=Math.abs(v);if(av>m)m=av}return m}
+  process(ins,outs){const I=ins[0],O=outs[0];if(!I||!I.length)return true;const N=I[0].length,L=this.L,cl=this.ceil;
+    for(let i=0;i<N;i++){let pk=0;for(let c=0;c<2;c++){const x=(I[c]||I[0])[i],p=this.p[c];const v=this.tp(p[0],p[1],p[2],x);if(v>pk)pk=v;p[0]=p[1];p[1]=p[2];p[2]=x}
+      const r=pk>cl?cl/pk:1,n=this.n++;while(this.t>this.h&&this.dv[(this.t-1)%this.dv.length]>=r)this.t--;this.dq[this.t%this.dq.length]=n;this.dv[this.t%this.dv.length]=r;this.t++;
+      while(this.dq[this.h%this.dq.length]<=n-L-1)this.h++;const g=this.dv[this.h%this.dv.length];
+      this.env=g<this.env?g:g+(this.env-g)*this.rel;this.bs+=this.env-this.box[this.bi];this.box[this.bi]=this.env;this.bi=(this.bi+1)%L;const gs=Math.min(this.env,this.bs/L);
+      if(1-gs>this.grMax)this.grMax=1-gs;
+      for(let c=0;c<O.length;c++){const B=this.buf[c%2],x=(I[c]||I[0])[i];const y=B[this.w];B[this.w]=x;O[c][i]=y*gs}this.w=(this.w+1)%L}
+    if((this.cnt+=N)>=sampleRate*.1){this.port.postMessage(this.grMax);this.grMax=0;this.cnt=0}return true}}
+registerProcessor('dasco-tpl',TPL);`;
+function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx)return;M.tplTry=ctx;M.tpl=null;const c=ctx,urls=[];
+  try{urls.push('data:application/javascript;base64,'+btoa(TPL_CODE))}catch(e){}try{urls.push(URL.createObjectURL(new Blob([TPL_CODE],{type:'application/javascript'})))}catch(e){}
+  const load=i=>i>=urls.length?Promise.reject():c.audioWorklet.addModule(urls[i]).catch(()=>load(i+1));
+  load(0).then(()=>{if(c!==ctx||!M.out)return;const n=new AudioWorkletNode(c,'dasco-tpl',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+    M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}M.comp.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}
 /* ===== 41-drums.js ===== */
 /* ---------- drum machines: TR-808, TR-909, TR-707/727 ----------
    Each kit is rendered once into one-shot buffers (tuned parts follow the key).
@@ -2831,9 +2858,14 @@ function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.
 function dubThrow(t,ci){hit('clap',t,.7,-.2,M.echoIn);hit('rim',t+sd()*3,.5,.3,M.echoIn);
   if(M.echoFb){const f=M.echoFb.gain;f.cancelScheduledValues(t);f.setValueAtTime(.72,t);f.setTargetAtTime(.35+.35*(S.fx.ec||0),t+sd()*12,.4)}}
 
-setInterval(()=>{if(!S.playing||!ctx)return;const now=ctx.currentTime;
+/* the clock: plans the next notes every 25 ms. It ticks from a background worker (an idea from Orbitron 9000), because the browser
+   slows normal timers to once a second when the screen locks or you switch apps. While hidden it also plans further ahead. */
+function clockTick(){if(!S.playing||!ctx)return;const now=ctx.currentTime,ahead=document.hidden?1.2:.2;
   if(S.nextT<now-.03){const miss=Math.ceil((now+.03-S.nextT)/sd());S.vstep+=miss;S.abs+=miss;S.nextT+=miss*sd()} /* the phone froze: skip, don't pile up late notes */
-  while(S.nextT<now+.2){schedStep(S.nextT);S.nextT+=sd()}},25);
+  while(S.nextT<now+ahead){schedStep(S.nextT);S.nextT+=sd()}}
+(function(){let ok=false;try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'})));w.onmessage=clockTick;ok=true}catch(e){}
+  /* a page that blocks workers (some sandboxes) falls back to a normal timer; it also runs next to the worker as a safety net */
+  setInterval(clockTick,ok?250:25)})();
 function absNow(){if(!S.playing)return null;return S.lastAbs+Math.round((ctx.currentTime-S.lastT)/sd())}
 
 /* chord voicing: inv rolls the lowest notes up an octave (inversions), open drops the second-highest note down (drop 2), 3 = higher and wide */
@@ -3004,7 +3036,9 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','VAMP (next to the chord slots) cycles the classic chord vamps for your era. SWING sets how late every second 16th lands: 50% is straight, 56% is disco, 58% is a deep house shuffle.'),
    el('p','','FX: hold a pad and drag. Let go and it snaps back. With LATCH on it stays, and each version remembers its own effects.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
-   row(btn('RATE EVERYTHING',()=>rateSheet()),btn('MY SONGS',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   el('p','','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'),
+   installRow(),
+   row(btn('RATE ALL',()=>rateSheet()),btn('MY SONGS',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -3053,7 +3087,7 @@ let rec=null,dlP=null;
 function toggleRec(){ensureAudio();if(rec){rec.stop();return}
   if(!window.MediaRecorder){toast('Recording is not supported in this browser');return}
   const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(m=>MediaRecorder.isTypeSupported(m));if(!mime){toast('Recording is not supported in this browser');return}
-  if(!M.recDest){M.recDest=ctx.createMediaStreamDestination();M.comp.connect(M.recDest)}
+  if(!M.recDest){M.recDest=ctx.createMediaStreamDestination();(M.out||M.comp).connect(M.recDest)}
   const chunks=[];try{rec=new MediaRecorder(M.recDest.stream,{mimeType:mime})}catch(e){toast('Recording could not start');rec=null;return}
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   rec.onstop=()=>{rec=null;$('#bRec').classList.remove('on');$('#bRec').textContent='REC';const ext=mime.includes('mp4')?'mp4':'webm';const blob=new Blob(chunks,{type:mime});takeSheet(blob,ext)};
@@ -3121,6 +3155,25 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeCanvases);
 dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
 /* installable app: register the offline cache when served from a real website (GitHub Pages). Inside a Claude artifact this quietly does nothing. */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---------- INSTALL as a phone app (like Gliss) ----------
+   On the GitHub Pages version: Android/Chrome offers a real install, iPhone gets the Share > Add to Home Screen steps.
+   Inside the Claude artifact the button opens the installable version instead. */
+const APP_URL='https://superrated.github.io/Dasco/';
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installRow(){if(standalone())return el('p','','Installed as an app. It works offline and updates itself.');
+  const onPages=/github\.io$/.test(location.hostname);
+  const b=btn('⬇ INSTALL AS AN APP',async()=>{
+    if(!onPages){window.open(APP_URL,'_blank');return}
+    if(instEv){instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;return}
+    sheet(x=>{x.append(el('h2','','INSTALL DISCO DASCO'),
+      el('p','',isIOS()?'In Safari: tap Share (the square with the arrow), then Add to Home Screen.':'In Chrome: open the menu (three dots), then Install app or Add to Home screen.'),
+      el('p','','It opens full screen from its own icon and works offline. On iPhone, switch the silent switch off or the sound may stay muted.'),row(btn('DONE',closeSheet,'gold')))})},'gold');
+  return row(b)}
+/* when the installed app has fetched a newer version, say so once */
+try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>toast('A new version of Disco Dasco is ready. Reopen the app to use it.'))}catch(e){}
 
 </script>
 </body>

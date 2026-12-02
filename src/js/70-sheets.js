@@ -21,7 +21,9 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','VAMP (next to the chord slots) cycles the classic chord vamps for your era. SWING sets how late every second 16th lands: 50% is straight, 56% is disco, 58% is a deep house shuffle.'),
    el('p','','FX: hold a pad and drag. Let go and it snaps back. With LATCH on it stays, and each version remembers its own effects.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
-   row(btn('RATE EVERYTHING',()=>rateSheet()),btn('MY SONGS',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   el('p','','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'),
+   installRow(),
+   row(btn('RATE ALL',()=>rateSheet()),btn('MY SONGS',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -70,7 +72,7 @@ let rec=null,dlP=null;
 function toggleRec(){ensureAudio();if(rec){rec.stop();return}
   if(!window.MediaRecorder){toast('Recording is not supported in this browser');return}
   const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(m=>MediaRecorder.isTypeSupported(m));if(!mime){toast('Recording is not supported in this browser');return}
-  if(!M.recDest){M.recDest=ctx.createMediaStreamDestination();M.comp.connect(M.recDest)}
+  if(!M.recDest){M.recDest=ctx.createMediaStreamDestination();(M.out||M.comp).connect(M.recDest)}
   const chunks=[];try{rec=new MediaRecorder(M.recDest.stream,{mimeType:mime})}catch(e){toast('Recording could not start');rec=null;return}
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   rec.onstop=()=>{rec=null;$('#bRec').classList.remove('on');$('#bRec').textContent='REC';const ext=mime.includes('mp4')?'mp4':'webm';const blob=new Blob(chunks,{type:mime});takeSheet(blob,ext)};

@@ -10,7 +10,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
   M.master=G(.38);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
-  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.comp.connect(ctx.destination);
+  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);M.out.connect(ctx.destination);tplSetup();
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-2.5;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
@@ -115,3 +115,30 @@ function makeIR(sec,pre,er,hi,lo){const sr=ctx.sampleRate,n=Math.floor(sr*sec),i
 /* everything under 120 Hz in mono (the kick and bass stay centred, like on a record); above it stays stereo */
 function monoLows(dest){const inp=G(1),l1=BQ('lowpass',120,.707),l2=BQ('lowpass',120,.707),h1=BQ('highpass',120,.707),h2=BQ('highpass',120,.707),mono=G(1);
   mono.channelCount=1;mono.channelCountMode='explicit';mono.channelInterpretation='speakers';inp.connect(l1).connect(l2).connect(mono).connect(dest);inp.connect(h1).connect(h2).connect(dest);return inp}
+
+/* ---------- the master limiter from Gliss: looks 3 ms ahead and catches true peaks (also the ones between samples) ----------
+   The browser compressor before it reacts after a peak has started, so fast hits slipped through. This one sits last,
+   just before the speakers and the recorder, with its ceiling at -1 dB. If the browser cannot run it, nothing changes. */
+const TPL_CODE=`
+class TPL extends AudioWorkletProcessor{
+  constructor(){super();this.L=Math.round(sampleRate*.003);this.ceil=.89;this.rel=Math.exp(-1/(sampleRate*.08));
+    this.buf=[new Float32Array(this.L+4),new Float32Array(this.L+4)];this.w=0;
+    this.dq=new Int32Array(this.L+8);this.dv=new Float32Array(this.L+8);this.h=0;this.t=0;this.n=0;
+    this.box=new Float32Array(this.L);this.bs=this.L;this.bi=0;for(let i=0;i<this.L;i++)this.box[i]=1;
+    this.env=1;this.p=[[0,0,0],[0,0,0]];this.grMax=0;this.cnt=0}
+  tp(a,b,c,d){let m=Math.max(Math.abs(b),Math.abs(c));for(const t of [.25,.5,.75]){const t2=t*t,t3=t2*t,
+    v=b+.5*t*(c-a)+t2*(a-2.5*b+2*c-.5*d)+t3*(1.5*(b-c)+.5*(d-a));const av=Math.abs(v);if(av>m)m=av}return m}
+  process(ins,outs){const I=ins[0],O=outs[0];if(!I||!I.length)return true;const N=I[0].length,L=this.L,cl=this.ceil;
+    for(let i=0;i<N;i++){let pk=0;for(let c=0;c<2;c++){const x=(I[c]||I[0])[i],p=this.p[c];const v=this.tp(p[0],p[1],p[2],x);if(v>pk)pk=v;p[0]=p[1];p[1]=p[2];p[2]=x}
+      const r=pk>cl?cl/pk:1,n=this.n++;while(this.t>this.h&&this.dv[(this.t-1)%this.dv.length]>=r)this.t--;this.dq[this.t%this.dq.length]=n;this.dv[this.t%this.dv.length]=r;this.t++;
+      while(this.dq[this.h%this.dq.length]<=n-L-1)this.h++;const g=this.dv[this.h%this.dv.length];
+      this.env=g<this.env?g:g+(this.env-g)*this.rel;this.bs+=this.env-this.box[this.bi];this.box[this.bi]=this.env;this.bi=(this.bi+1)%L;const gs=Math.min(this.env,this.bs/L);
+      if(1-gs>this.grMax)this.grMax=1-gs;
+      for(let c=0;c<O.length;c++){const B=this.buf[c%2],x=(I[c]||I[0])[i];const y=B[this.w];B[this.w]=x;O[c][i]=y*gs}this.w=(this.w+1)%L}
+    if((this.cnt+=N)>=sampleRate*.1){this.port.postMessage(this.grMax);this.grMax=0;this.cnt=0}return true}}
+registerProcessor('dasco-tpl',TPL);`;
+function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx)return;M.tplTry=ctx;M.tpl=null;const c=ctx,urls=[];
+  try{urls.push('data:application/javascript;base64,'+btoa(TPL_CODE))}catch(e){}try{urls.push(URL.createObjectURL(new Blob([TPL_CODE],{type:'application/javascript'})))}catch(e){}
+  const load=i=>i>=urls.length?Promise.reject():c.audioWorklet.addModule(urls[i]).catch(()=>load(i+1));
+  load(0).then(()=>{if(c!==ctx||!M.out)return;const n=new AudioWorkletNode(c,'dasco-tpl',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+    M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}M.comp.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}

@@ -1,6 +1,8 @@
 # Disco Dasco
 
-Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.157
+A disco, space disco and house groovebox, by Superrated.
+
+Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.158
 
 `index.html` in the repo root is the built app (same as `dist/index.html`).
 
@@ -82,3 +84,7 @@ Files in `src/js/` are joined in name order, so the number prefix is the load or
 ## Versioning
 
 Every update bumps `VERSION` in `00-core.js` by 0.001.
+
+## License
+
+Copyright © 2026 Superrated. Disco Dasco is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0): free to use, change and share for noncommercial purposes. See [LICENSE.md](LICENSE.md). The Mutable Instruments voice ports stay under their MIT licence.

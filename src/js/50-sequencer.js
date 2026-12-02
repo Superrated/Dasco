@@ -143,9 +143,14 @@ function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.
 function dubThrow(t,ci){hit('clap',t,.7,-.2,M.echoIn);hit('rim',t+sd()*3,.5,.3,M.echoIn);
   if(M.echoFb){const f=M.echoFb.gain;f.cancelScheduledValues(t);f.setValueAtTime(.72,t);f.setTargetAtTime(.35+.35*(S.fx.ec||0),t+sd()*12,.4)}}
 
-setInterval(()=>{if(!S.playing||!ctx)return;const now=ctx.currentTime;
+/* the clock: plans the next notes every 25 ms. It ticks from a background worker (an idea from Orbitron 9000), because the browser
+   slows normal timers to once a second when the screen locks or you switch apps. While hidden it also plans further ahead. */
+function clockTick(){if(!S.playing||!ctx)return;const now=ctx.currentTime,ahead=document.hidden?1.2:.2;
   if(S.nextT<now-.03){const miss=Math.ceil((now+.03-S.nextT)/sd());S.vstep+=miss;S.abs+=miss;S.nextT+=miss*sd()} /* the phone froze: skip, don't pile up late notes */
-  while(S.nextT<now+.2){schedStep(S.nextT);S.nextT+=sd()}},25);
+  while(S.nextT<now+ahead){schedStep(S.nextT);S.nextT+=sd()}}
+(function(){let ok=false;try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'})));w.onmessage=clockTick;ok=true}catch(e){}
+  /* a page that blocks workers (some sandboxes) falls back to a normal timer; it also runs next to the worker as a safety net */
+  setInterval(clockTick,ok?250:25)})();
 function absNow(){if(!S.playing)return null;return S.lastAbs+Math.round((ctx.currentTime-S.lastT)/sd())}
 
 /* chord voicing: inv rolls the lowest notes up an octave (inversions), open drops the second-highest note down (drop 2), 3 = higher and wide */
