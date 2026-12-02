@@ -14,6 +14,8 @@ function wire(){
   $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():start()});
   $('#bSet').addEventListener('click',setSheet);
   $('#era').addEventListener('click',e=>{const k=e.target.dataset.e;if(!k)return;S.era=k;setTimeout(()=>{miCfg();if(ctx)kit()},0);['drums','bass','keys','lead'].forEach(p=>{if(!S.players[p].lock&&!S.players[p].kept)regen(p)});S.bpm=ERA[k].bpm;setTempoNodes();if(ctx)M.leadEcho.gain.value=ERA[k].le;if(!S.players.keys.lock)regen('keys');refreshB();dirty();refresh();saveSoon()});
+  $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else libSheet('songs')});
+  $('#bMix').addEventListener('click',mixSheet);
   $('#bStep').addEventListener('click',()=>{if(S.mode==='walk')S.mode='hook';else if(S.mode==='hook'){S.mode='track';S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});toast('Your hook as blocks. Tap a block to go there, AUTO plays them as a song')}
    else S.mode='hook';refresh();sizeLater();saveSoon()});
   $('#bWalk').addEventListener('click',()=>{S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()});

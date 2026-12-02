@@ -1,0 +1,53 @@
+/* ---------- SOUND KNOBS (v0.166): ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings ----------
+   ATTACK: from a hard hit to a slow swell. Bass, hook, chords and guitar swell on their own channel; strings get it per note.
+   LENGTH: how long notes ring (bass and hook use the LENGTH they always had; chords and strings scale their note length).
+   TONE:   a tilt per part (darker and rounder <-> brighter and sharper); strings change their bowing brightness instead.
+   EVOLVE: the sound moves on its own: breathe (slowly up and down over 4 bars), open up (brighter through each block),
+           wander (slow random drift). It moves the part's filter, so it works with every sound.
+   PACK STORIES: on top of that, the pack slowly changes the sound across the whole song (see PACK_STORY). */
+const SND_SHAPE={bass:1,lead:1,keys:1,hstr:1,chank:1};
+const EVO_MODES=['off','breathe','open up','wander'];
+const TONE_WORDS={bass:['round','snappy'],lead:['smooth','wild'],keys:['mellow','bright'],chank:['warm','spiky'],hstr:['silky','bowed']};
+const attSecs=p=>{const v=kn(p,'att',0);return v<.04?0:v*v*.6};
+const toneT=p=>(kn(p,'tone',.5)-.5)*2;
+const evoMode=p=>EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
+/* the part's channel gets an attack gain and a two-band tilt after its filter */
+function shapeNodes(p,n){M.att=M.att||{};M.tLo=M.tLo||{};M.tHi=M.tHi||{};M.att[p]=G(1);M.tLo[p]=BQ('lowshelf',220,.7);M.tHi[p]=BQ('highshelf',2600,.7);applyTone(p);
+  return n.connect(M.att[p]).connect(M.tLo[p]).connect(M.tHi[p])}
+function applyTone(p){if(!M.tLo||!M.tLo[p]||p==='hstr')return;const t=toneT(p);M.tLo[p].gain.value=-t*5;M.tHi[p].gain.value=t*7}
+/* a note starts: with ATTACK up, the part's channel swells in */
+function attOn(p,t){const a=attSecs(p);if(!a||!M.att||!M.att[p])return;const g=M.att[p].gain;try{g.cancelScheduledValues(t);g.setValueAtTime(.03,t);g.linearRampToValueAtTime(1,t+a)}catch(e){}}
+/* strings: attack, length and tone go into each note */
+const strAtt=base=>Math.max(base,attSecs('hstr'));
+const strReg=base=>clamp(base+.3*toneT('hstr')+.25*((S.evoNow&&S.evoNow.hstr)||0),.05,.98);
+
+/* ---------- EVOLVE, every bar ---------- */
+S.wan={};S.evoNow={};
+const PACK_STORY={philly:'strings',mirror:'strings',gospel:'strings',munich:'brighten',italo:'brighten',odyssey:'brighten',paris:'openMix',
+ garage:'creep',jack:'creep',minimal:'creep',balearic:'space',dub:'space',afro:'space',tape:'space',rink:'gentle',radio:'gentle'};
+const STORY_NAME={strings:'strings grow',brighten:'gets brighter',openMix:'opens up',creep:'percussion creeps in',space:'space grows',gentle:'warms up'};
+/* how far into the song we are (0..1): the AUTO song position, or where the block sits in song order */
+function songProg(){if(S.mode!=='track')return null;if(S.auto){const F=songOrder();return F.length>1?S.songPos/(F.length-1):0}return Math.max(0,BLK_ORDER.indexOf(S.blk))/8}
+/* the pack's story: a filter offset in cents per part (and a growing room for 'space') */
+function storyCents(p,pr,st){if(pr==null||!st)return 0;
+  if(st==='brighten')return p==='lead'||p==='keys'||p==='chank'?-1800+2400*pr:0;
+  if(st==='openMix')return p==='drums'?0:S.blk===7?-1500:-2400*Math.max(0,1-pr*2.5);
+  if(st==='strings')return p==='hstr'?-1200+1800*pr:p==='keys'?-500+500*pr:0;
+  if(st==='creep')return p==='perc'?-2000+2000*Math.min(1,pr*1.6):p==='chank'?-800+800*pr:0;
+  if(st==='gentle')return p==='drums'?0:-600*(1-pr);return 0}
+/* the knob's own movement, in cents */
+function knobCents(p,bar){const m=evoMode(p);if(m==='off')return 0;
+  if(m==='breathe')return 1100*Math.sin(2*Math.PI*bar/4)-250;
+  if(m==='open up'){const pos=S.mode==='track'?Math.max(0,S.pbar)/7:(bar%8)/7;return -2400+2400*pos}
+  S.wan[p]=clamp((S.wan[p]||0)+(Math.random()-.5)*900,-1800,900);return S.wan[p]}
+function evoTick(t,barDur){if(!M.lpf)return;const pk=curPack(),st=pk&&PACK_STORY[pk.id],pr=songProg(),bar=Math.floor(S.abs/16);
+  PL.forEach(p=>{if(p==='drums'||!M.lpf[p])return;const c=knobCents(p,bar)+storyCents(p,pr,st);S.evoNow[p]=clamp(c/2400,-1,1);
+   const d=M.lpf[p].detune;try{d.cancelScheduledValues(t);d.setValueAtTime(d.value,t);d.linearRampToValueAtTime(c,t+barDur)}catch(e){}});
+  if(M.roomSend){const base=M.roomBase0??(M.roomBase0=M.roomSend.gain.value),want=st==='space'&&pr!=null?base+.22*pr:base;if(Math.abs((M.roomBase??base)-want)>.01){M.roomBase=want;M.roomSend.gain.setTargetAtTime(want,t,1.5)}}}
+
+/* the SOUND KNOBS page of a part's tweak screen */
+function sndKnobs(p,add){
+  if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
+  if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');
+  const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');
+  add('EVOLVE',()=>kn(p,'evo',0),v=>setKn(p,'evo',v),v=>EVO_MODES[Math.min(3,Math.floor(v*4))])}

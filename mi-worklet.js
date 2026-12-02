@@ -352,7 +352,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame);
     else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall);
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
-    else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, H.a, 0.4, 0.85, 0.35, H.reg, H.g, true); this.hs.vibDepth = H.vib; this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
+    else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g, true); this.hs.vibDepth = H.vib; this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
     else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); }
     else if (ev === 'hk') { const ttl = e.len != null ? Math.round(e.len * SR) : 0;

@@ -149,7 +149,7 @@ async function loopSave(){if(!SMP){sgtSay('Nothing to save yet.');return false}t
   await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved to MY LOOPS.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
 async function loopDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
 function loopLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name)}
-function loopSheet(after){sheet(async b=>{b.append(el('h3','','MY LOOPS'));const p=el('p','','Loading...');b.append(p);const all=await loopAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
+function loopSheet(after){sheet(async b=>{b.append(el('h2','','LIBRARY'),libTabs('loops',after));const p=el('p','','Loading...');b.append(p);const all=await loopAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
   all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')),x=el('button','','✕');ld.addEventListener('click',()=>{loopLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await loopDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
   const d=el('button','gold','DONE');d.addEventListener('click',closeSheet);b.append(d)})}
 
@@ -175,3 +175,7 @@ function adjustSheet(after){if(!DIG){sgtSay('ADJUST works on a dug record. Dig o
   row(['BPM −1',()=>DIG.bpm=Math.max(50,DIG.bpm-1)],['−0.1',()=>DIG.bpm=Math.max(50,DIG.bpm-.1)],['+0.1',()=>DIG.bpm=Math.min(220,DIG.bpm+.1)],['BPM +1',()=>DIG.bpm=Math.min(220,DIG.bpm+1)]);
   row(['HALF',()=>DIG.bpm=Math.max(50,DIG.bpm/2)],['DOUBLE',()=>DIG.bpm=Math.min(220,DIG.bpm*2)],['SNAP TO HIT',()=>DIG.st=onsetSnap(DIG.buf,Math.floor(DIG.st-beat()/2),Math.round(beat()))],['AUTO',()=>{DIG.bpm=detectBpm(DIG.buf);DIG.st=onsetSnap(DIG.buf,Math.floor(DIG.st-beat()/2),Math.round(beat()))}]);
   const d=el('button','gold','DONE');d.addEventListener('click',()=>{closeSheet();after&&after()});b.append(d);redraw()})}
+
+/* LIBRARY (v0.165): one sheet with two tabs, SONGS (whole songs) and LOOPS (sampled 2-bar loops) */
+function libTabs(on,after){const s=el('div','seg libtabs');[['songs','SONGS'],['loops','LOOPS']].forEach(([k,l])=>{const x=btn(l,()=>k==='songs'?crateSheet():loopSheet(after));if(k===on)x.classList.add('on');s.append(x)});return s}
+function libSheet(tab,after){tab==='loops'?loopSheet(after):crateSheet()}

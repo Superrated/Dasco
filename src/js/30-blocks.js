@@ -66,7 +66,7 @@ function thinBar(b){if(S.dense===false)return b;const voxOn=b.vox&&S.vox.some(q=
   if(n>4&&b.strings){b.strings=false;n--}if(n>4&&padKeys){b.parts=b.parts.filter(p=>p!=='keys');n--}return b}
 
 /* live moves: a counter of bars left; each bar the sequencer applies them on top of the block */
-const LIVE=[['kickDrop','KICK DROP',4],['bassOut','BASS OUT',2],['sweep','SWEEP',8],['dub','DUB THROW',1],['hook','HOOK',8],['strings','STRINGS',8],['vox','VOX',4],['groove','A/B',8]];
+const LIVE=[['kickDrop','KICK DROP',4],['bassOut','BASS OUT',2],['sweep','SWEEP',8],['dub','DUB THROW',1],['hook','HOOK',8],['strings','STRINGS',8],['vox','VOCALS',4],['groove','A/B',8]];
 function liveMove(id,bars){const L=S.live;if(id==='dub'){if(S.playing)dubThrow(ctx.currentTime+.02,S.slots[S.ui.bar%4]);return}
   if(L[id]){delete L[id];return} /* tap again to cancel */
   L[id]=id==='sweep'?{i:0,n:bars}:bars}

@@ -23,14 +23,15 @@
 <div id="app">
   <header>
     <canvas id="ball" width="68" height="68"></canvas>
-    <h1>DISCO DASCO<small id="ver"></small></h1>
+    <h1>DISCO DASCO<small id="ver" hidden></small></h1>
     <button id="bSet" aria-label="Tempo, key and help">118 Am</button>
     <button id="bPlay" class="gold">PLAY</button>
   </header>
   <div id="bar2">
-    <div class="seg" id="era"><button data-e="disco">DISCO</button><button data-e="space">SPACE</button><button data-e="house">HOUSE</button></div>
-    <button id="bRec" hidden>REC</button>
-    <button id="bStep" class="gold">LOCK HOOK &#9656;</button>
+    <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">PLAY</button><button data-m="save">SAVE</button></div>
+    <button id="bMix" hidden>MIXER</button>
+    <button id="bRec" hidden>● REC TRACK</button>
+    <div class="seg" id="era" hidden></div><button id="bStep" hidden></button>
   </div>
   <div id="stage">
     <section id="walk" hidden>
@@ -61,10 +62,10 @@
       <div id="chords"></div>
     </section>
     <section id="track" hidden>
-      <div id="blkHead"><span id="blkName">GROOVE A</span><span id="blkInfo">bar 1 / 8</span><button id="bAuto">AUTO</button></div>
+      <div id="blkHead"><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bAuto">AUTO</button></div>
       <div id="blocks"></div>
       <div id="moves"></div>
-      <div id="punch"><button data-p="stab">STAB</button><button data-p="fill">TOM FILL</button><button data-p="pew">PEW</button><button data-p="riser">RISER</button><button data-p="cut">CUT</button></div>
+      <div id="punch" hidden></div>
     </section>
   </div>
   <section id="deck">

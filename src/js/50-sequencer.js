@@ -21,7 +21,7 @@ function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keep
 const sweepHz=v=>Math.min(20000,260*Math.pow(2,v*6.3));
 
 /* what happens on the first 16th of a bar */
-function barStart(t,x){
+function barStart(t,x){evoTick(t,16*x.d);
   if(!x.track&&S.qCard){const c=S.qCard;S.qCard=null;applyCard(c)}
   if(!x.track&&S.qChord!=null){S.slots[Math.floor(S.vstep/16)%4]=S.qChord;S.qChord=null;saveSoon()}
   if(!x.track)return;

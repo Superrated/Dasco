@@ -422,3 +422,12 @@ input.sname{flex:1;min-width:0;background:#261a1f;color:var(--ink);border:1px so
 #padctl button{min-height:40px;font-size:11px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #padctl .prec{color:var(--red);border-color:rgba(228,87,46,.5)}#padctl .prec.on{background:var(--red);color:#fff7ec;animation:blink .6s steps(2) infinite}
 #padctl .perase.on{background:var(--ink);color:#2a1d22}
+/* v0.165 cleanup: mode tabs, mixer, library tabs, advanced settings, pack on the PLAY screen */
+#bar2{display:flex;gap:6px;align-items:stretch}#modes{flex:1}#modes button{flex:1;min-height:38px;font-size:13px;letter-spacing:.1em}
+#modes button.on{background:var(--gold);color:#2a1d22}#bMix,#bRec{flex:none;min-height:38px;padding:0 10px;font-size:11px}
+#blkInfo::after{content:' · ' attr(data-pack);color:var(--gold)}
+.mixrows{display:flex;flex-direction:column;gap:6px;margin:8px 0}.mixrow{display:grid;grid-template-columns:72px 52px 52px 1fr 52px;gap:6px;align-items:center;border-left:3px solid var(--c);padding-left:8px}
+.mixrow b{font-size:12px;letter-spacing:.06em}.mixrow button{min-height:36px;font-size:11px;padding:0}.mixrow button.mute{opacity:.45}.mixrow button.on{background:var(--c);color:#2a1d22}.mixrow .val{font-size:11px;text-align:right;color:var(--dim)}
+.libtabs{margin:4px 0 8px}.libtabs button{flex:1;min-height:38px}.libtabs button.on{background:var(--gold);color:#2a1d22}
+details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px}details.adv summary{cursor:pointer;font-weight:700;letter-spacing:.1em;font-size:12px;padding:8px 0;color:var(--gold)}
+@media (max-width:400px){#deckbar #tabs{flex:1 1 100%}#deckbar #tabs button{flex:1}}

@@ -12,26 +12,32 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
   const vi=el('input');vi.type='range';vi.id='vintR';vi.min=0;vi.max=100;vi.value=Math.round(vint()*100);vi.addEventListener('input',()=>{S.vint=vi.value/100;if(ctx)vinylLevel();saveSoon()});const vl=lab('VINTAGE');vl.htmlFor='vintR';
   const eng=el('div','seg');[['RICH',false],['LIGHT',true]].forEach(([t,v])=>{const x=btn(t,()=>{S.light=v;if(v)dropMI();else initMI();[...eng.children].forEach(c=>c.classList.toggle('on',c.textContent===(S.light?'LIGHT':'RICH')));saveSoon()});x.style.minHeight='42px';x.classList.toggle('on',S.light===v);eng.append(x)});
   const keyCh=d=>{S.key=(S.key+d+12)%12;if(ctx)setTimeout(kit,300);up()};
-  b.append(el('h2','','SETTINGS'),row(btn('RESET AUDIO',()=>{closeSheet();resetAudio()},'gold')),el('p','','Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.'),row(lab('TEMPO'),btn('−',()=>{S.bpm=clamp(S.bpm-1,90,134);up()}),bv,btn('+',()=>{S.bpm=clamp(S.bpm+1,90,134);up()})),
-   row(lab('KEY'),btn('−',()=>keyCh(-1)),kv,btn('+',()=>keyCh(1))),row(pl,pr),row(ll,lr,swv),row(gl,gr),row(vl,vi),el('p','','VINTAGE: slow analog pitch drift on every note and a soft vinyl crackle underneath. 0 = clean and digital.'),row(lab('DENSITY GUARD'),btn(S.dense===false?'OFF':'ON',function(){S.dense=S.dense===false;this.textContent=S.dense===false?'OFF':'ON';saveSoon()})),el('p','','In the track: never more than 4 things at once. A vocal mutes the hook for that bar; strings or a pad step back when it gets crowded.'),row(lab('ENGINE'),eng),el('p','','RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'),
+  /* v0.165: the basics first; the sound tweaks fold away under ADVANCED */
+  const adv=el('details','adv'),sm=el('summary','','ADVANCED SOUND');adv.append(sm,row(pl,pr),el('p','','PUMP: how much the music ducks under every kick.'),row(gl,gr),row(vl,vi),el('p','','VINTAGE: slow analog pitch drift on every note and a soft vinyl crackle underneath. 0 = clean and digital.'),
+   row(lab('DENSITY GUARD'),btn(S.dense===false?'OFF':'ON',function(){S.dense=S.dense===false;this.textContent=S.dense===false?'OFF':'ON';saveSoon()})),el('p','','In the track: never more than 4 things at once. A vocal mutes the hook for that bar; strings or a pad step back when it gets crowded.'),
+   row(lab('ENGINE'),eng),el('p','','RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'),row(btn('RESET AUDIO',()=>{closeSheet();resetAudio()},'gold')),el('p','','Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.'));
+  b.append(el('h2','','SETTINGS'),row(lab('TEMPO'),btn('−',()=>{S.bpm=clamp(S.bpm-1,90,134);up()}),bv,btn('+',()=>{S.bpm=clamp(S.bpm+1,90,134);up()})),
+   row(lab('KEY'),btn('−',()=>keyCh(-1)),kv,btn('+',()=>keyCh(1))),row(ll,lr,swv),adv,
    el('h2','','HOW IT WORKS'),
+   el('p','','Three tabs at the top: BUILD makes the groove, PLAY performs the song, SAVE opens your library.'),
    el('h3','','1. BUILD YOUR GROOVE'),
    el('p','','Sgt. Groove walks you through it: key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it. Tap it again to tweak it. DEAL AGAIN brings new cards, SURPRISE ME a wild one.'),
    el('p','','TWEAK: the knobs shape the part. On the roll: tap to add a note, tap a note to remove it, drag it up or down, hold it to lock it. RE-ROLL makes a new take and keeps your locked notes. The cards themselves never change.'),
-   el('p','','CHORDS: tap a SLOT to pick any chord in the key. HOOK: ARP turns it into an arp with SHAPE, RATE and RANGE. PLAY IT lets you play bass or hook yourself; KEEP grabs your last two bars.'),
+   el('p','','SOUND KNOBS (bass, chords, guitar, hook, strings): ATTACK from hard hit to swell, LENGTH, TONE from dark to bright, and EVOLVE: breathe, open up or wander, so the sound moves on its own.'),
+   el('p','','CHORDS: tap a SLOT to pick any chord in the key. HOOK: ARP turns it into an arp with SHAPE, RATE and RANGE. PLAY IT opens pads to play bass or hook yourself: REC NOTES adds every pass, hold ERASE to wipe, UNDO PASS takes back a round.'),
    el('h3','','2. PICK A PACK'),
-   el('p','','The last card decides how your song moves: the fills, how it builds up, how it drops, what the break sounds like and how long the song is.'),
+   el('p','','The last card decides how your song moves: the fills, how it builds up, how it drops, what the break sounds like and how long the song is, and how the sound slowly changes over the whole song.'),
    el('h3','','3. PLAY THE TRACK'),
    el('p','','Nine blocks, from intro to peak. Tap one and it takes over at the next 4-bar line. AUTO plays the whole song, and repeats change a little each time. The moves act on the next bars: tap a lit one again to cancel it. FX: hold a pad and drag, let go and it snaps back; LATCH keeps it.'),
    el('h3','','SAMPLE IT'),
    el('p','','Sample 2 bars of your band, or DIG A RECORD (free recordings; inside Claude this may be blocked). ADJUST fixes the cut, MANGLE remixes it, KEY MATCH tunes it, TO VOX turns 2 beats into a vocal hit, SAVE LOOP keeps it.'),
    el('h3','','KEEP IT'),
-   el('p','','MY SONGS (below) saves whole songs. REC records your playing: save it as a WAV (the sound) and a MIDI file (every note, one track per part).'),
-   el('p','','SWING: 50% is straight, 56% is disco, 58% is a deep house shuffle. MIXER (top right) shows every part side by side to mute, solo, roll or lock.'),
+   el('p','','SAVE opens the LIBRARY: SONGS keeps whole songs, LOOPS your samples. REC TRACK (on PLAY) records your playing: save it as a WAV (the sound) and a MIDI file (every note, one track per part).'),
+   el('p','','SWING: 50% is straight, 56% is disco, 58% is a deep house shuffle. MIXER (on PLAY) shows every part with ON, SOLO and its level.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
    el('p','','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'),
    installRow(),
-   row(btn('RATE ALL',()=>rateSheet()),btn('MY SONGS',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(btn('RATE ALL',()=>rateSheet()),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -84,10 +90,10 @@ function toggleRec(){ensureAudio();if(rec){stopRec();return}
     for(let i=0;i<a.length;i++){la[i]=Math.max(-32768,Math.min(32767,Math.round(a[i]*32767)));lb[i]=Math.max(-32768,Math.min(32767,Math.round(b[i]*32767)))}L.push(la);R.push(lb);n+=a.length;if(n>=MAXS)stopRec()};
   (M.out||M.comp).connect(sp);sp.connect(mute).connect(ctx.destination);
   rec={sp,L,R,sr,t0:ctx.currentTime,bpm:S.bpm};MREC={t0:ctx.currentTime,ev:[]};
-  $('#bRec').classList.add('on');$('#bRec').textContent='STOP REC';if(!S.playing)start();toast('Recording: WAV + MIDI')}
+  $('#bRec').classList.add('on');$('#bRec').textContent='■ STOP REC';if(!S.playing)start();toast('Recording: WAV + MIDI')}
 function stopRec(){if(!rec)return;const r=rec;rec=null;try{(M.out||M.comp).disconnect(r.sp)}catch(e){}try{r.sp.disconnect()}catch(e){}
   const tEnd=ctx.currentTime,ev=MREC?MREC.ev.filter(e=>e[1]<tEnd):[],t0=MREC?MREC.t0:r.t0;MREC=null;
-  $('#bRec').classList.remove('on');$('#bRec').textContent='REC';
+  $('#bRec').classList.remove('on');$('#bRec').textContent='● REC TRACK';
   const wav=makeWav(r.L,r.R,r.sr),mid=makeMidi(ev,t0,r.bpm);takeSheet(wav,mid,ev.length)}
 /* 16-bit stereo WAV */
 function makeWav(L,R,sr){const n=L.reduce((a,x)=>a+x.length,0),buf=new ArrayBuffer(44+n*4),v=new DataView(buf);const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};

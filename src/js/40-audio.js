@@ -19,7 +19,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   /* channel strip per part: GRIT (tape-style drive), low-pass with a slow drift, high-pass, place in the stereo field, SPACE sends (echo and plate) */
   M.lpf={};M.post={};M.drv={};M.drvOut={};PL.forEach(p=>{M[p]=G(1);M.drv[p]=ctx.createWaveShaper();M.drvOut[p]=G(1);setDrive(p);
    M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start()}
-   let n=M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);if(HPF[p])n=n.connect(BQ('highpass',HPF[p],.6));
+   let n=M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);if(SND_SHAPE[p])n=shapeNodes(p,n);if(HPF[p])n=n.connect(BQ('highpass',HPF[p],.6));
    if(p==='drums'){const pc=ctx.createDynamicsCompressor();pc.threshold.value=-32;pc.ratio.value=8;pc.attack.value=.002;pc.release.value=.09;pc.knee.value=4;M.drumPar=G(.42);M.drumParIn=pc;M.drumPar.connect(M.cut||M.musicBus);pc.connect(M.drumPar)}
    if(p==='bass'){const lo=BQ('peaking',90,.9),pr=BQ('peaking',700,1),cp=ctx.createDynamicsCompressor();lo.gain.value=2.5;pr.gain.value=2;cp.threshold.value=-20;cp.ratio.value=4;cp.attack.value=.006;cp.release.value=.14;cp.knee.value=6;
     M.bassMove=BQ('lowpass',20000,1.2);M.bassDuck=G(1);M.bassSub=G(1);M.bassSub.connect(lo);n=n.connect(lo).connect(pr).connect(cp).connect(M.bassMove).connect(M.bassDuck)}

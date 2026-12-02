@@ -85,8 +85,9 @@ function packFill(f,t,bs,d){const k=bs-12;if(bs<10)return;
 /* ---------- the PACK step of the walk: four cards, each a pack ---------- */
 function dealPacks(){const cur=curPack(),pool=PACKS.filter(p=>p!==cur),out=cur?[cur]:[];while(out.length<4&&pool.length)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   return out.map(p=>({p:'pack',pk:p.id,title:p.n,sub:p.d,rs:rint()}))}
-function packPrev(c){const p=PACK_BY[c.pk],r=el('span','wprev ptxt');r.textContent=BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]+' · '+FORM_NAME[p.form];return r}
-function pickPack(c){ensureAudio();S.pack=c.pk;S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
+function packPrev(c){const p=PACK_BY[c.pk],r=el('span','wprev ptxt');r.textContent=BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]+' · '+FORM_NAME[p.form]+' · '+STORY_NAME[PACK_STORY[p.id]];return r}
+const PACK_ERA={munich:'space',italo:'space',odyssey:'space',balearic:'space',afro:'space',paris:'house',garage:'house',jack:'house',minimal:'house',gospel:'house'};
+function pickPack(c){ensureAudio();S.pack=c.pk;S.era=PACK_ERA[c.pk]||'disco';S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   /* a taster: one second of build into its drop */
   riser(t,t+1.1);const td=t+1.15;if(p.drop[0]==='boom')subBoom(td);if(p.drop[0]==='stab')stringStab(td,S.slots[0]);crash(td,.9);kick(td,1);
   sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. Hear it all in the TRACK step.');refreshWalk();saveSoon()}

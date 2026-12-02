@@ -142,6 +142,29 @@ async def pads_record_erase_undo(b, url):
     check(r == [True, True, True], f'record/erase/undo {r}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+
+@test
+async def sound_knobs_and_evolve(b, url):
+    """SOUND KNOBS: attack swells the channel, EVOLVE moves the filter, a pack story changes over the song."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();PL.forEach(q=>S.players[q].mute=q!=='bass');S.mode='track';pickBlock(6);refresh();start();await w(600);
+      setKn('bass','att',.9);let mn=1;for(let i=0;i<30;i++){mn=Math.min(mn,M.att.bass.gain.value);await w(30)}setKn('bass','att',0);
+      setKn('bass','evo',.3);const d=new Set();for(let i=0;i<6;i++){d.add(Math.round(M.lpf.bass.detune.value));await w(500)}setKn('bass','evo',0);stop();
+      S.pack='paris';S.mode='track';S.auto=true;S.songPos=0;S.blk=songOrder()[0];const a=storyCents('keys',songProg(),'openMix');return [mn<.5,d.size>2,a<-1000]}''')
+    check(r == [True, True, True], f'attack/evolve/story {r}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def modes_mixer_library(b, url):
+    """BUILD / PLAY / SAVE tabs, the MIXER sheet and the LIBRARY tabs work."""
+    pg = await page(b, url)
+    await pg.click('#modes button[data-m=track]'); m1 = await pg.evaluate('S.mode')
+    await pg.click('#bMix'); rows = await pg.evaluate("document.querySelectorAll('#box .mixrow').length"); await pg.evaluate('closeSheet()')
+    await pg.click('#modes button[data-m=save]'); tabs = await pg.evaluate("[...document.querySelectorAll('#box .libtabs button')].map(b=>b.textContent).join('/')")
+    await pg.evaluate('closeSheet()'); await pg.click('#modes button[data-m=walk]'); m2 = await pg.evaluate('S.mode')
+    check([m1, rows, tabs, m2] == ['track', 7, 'SONGS/LOOPS', 'walk'], f'{[m1, rows, tabs, m2]}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 # ---------------------------------------------------------------- runner
 
 def serve():

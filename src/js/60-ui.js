@@ -36,8 +36,9 @@ function buildPads(){const pads=$('#pads');pads.textContent='';
   refresh()}
 function drawFx(){if(S.tab!=='fx')return;const sc=curScene();document.querySelectorAll('.fx').forEach(p=>{const n=p.dataset.n;const v=held[n]?(S.fxNow&&S.fxNow[n])||0:sc[n]||0;const l=p.firstChild;
   if(n==='fi'){l.style.height=Math.abs(v)*50+'%';l.style.bottom=v>=0?'50%':(50-Math.abs(v)*50)+'%'}else l.style.height=v*100+'%'})}
-function refresh(){const hook=S.mode==='hook',walk=S.mode==='walk';$('#hook').hidden=!hook;$('#walk').hidden=!walk;$('#track').hidden=S.mode!=='track';$('#bRec').hidden=S.mode!=='track';$('#deck').hidden=walk;$('#bar2').hidden=walk;
-  $('#bStep').textContent=walk?'MIXER ▸':hook?'LOCK HOOK ▸':'◂ MIXER';$('#bStep').className=hook?'gold':'';if(walk)refreshWalk();
+/* three modes (v0.165): BUILD (the walkthrough), PLAY (the track), SAVE (the library sheet). The old hook screen is gone. */
+function refresh(){if(S.mode==='hook')S.mode='walk';const walk=S.mode==='walk',track=S.mode==='track';$('#hook').hidden=true;$('#walk').hidden=!walk;$('#track').hidden=!track;$('#bRec').hidden=!track;$('#bMix').hidden=!track;$('#deck').hidden=walk;$('#bar2').hidden=false;
+  document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));if(walk)refreshWalk();
   $('#bPlay').textContent=S.playing?'STOP':'PLAY';$('#bPlay').className=S.playing?'on':'gold';
   $('#bSet').textContent=S.bpm+' '+keyLabel();
   document.querySelectorAll('#era button').forEach(b=>b.classList.toggle('on',b.dataset.e===S.era));
@@ -110,7 +111,18 @@ function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k
    const ex=B.moves.some(m=>m[1]==='hook')?'+ HOOK':B.moves.some(m=>m[1]==='kickDrop'||m[1]==='roll')?'NO KICK':B.groove==='B'?'GROOVE B':'';
    b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));b.addEventListener('click',()=>{ensureAudio();pickBlock(k);refresh();saveSoon()});g.append(b)})}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
-  $('#blkName').textContent=B.name;$('#blkInfo').textContent=(S.playing?'bar '+(pb+1)+' / 8':'stopped')+(S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:S.auto?' · song '+(S.songPos+1)+' / '+SONG.length:' · looping');
+  $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack=curPack()?curPack().n:'NO PACK YET';$('#blkInfo').textContent=(S.playing?'bar '+(pb+1)+' / 8':'stopped')+(S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:S.auto?' · song '+(S.songPos+1)+' / '+SONG.length:' · looping');
   $('#bAuto').classList.toggle('on',S.auto);
   document.querySelectorAll('.blk').forEach(b=>{const i=+b.dataset.k;b.classList.toggle('now',i===k);b.classList.toggle('q',i===S.qBlk);b.querySelector('.fill').style.width=i===k&&S.playing?((pb+1)/8*100)+'%':'0'});
   document.querySelectorAll('#moves button').forEach(b=>{const v=S.live[b.dataset.m];b.classList.toggle('on',!!v);b.lastChild.textContent=v?(typeof v==='object'?(v.n-v.i):v)+' bars':''})}
+
+/* go to PLAY: the blocks, starting from the current one */
+function enterTrack(){S.mode='track';if(!S.plan){S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]})}refresh();sizeLater();saveSoon()}
+/* the simple MIXER: mute, solo and level for every part */
+function mixSheet(){ensureAudio();sheet(b=>{b.append(el('h2','','MIXER'));const rows=el('div','mixrows');
+  const draw=()=>{rows.textContent='';PL.forEach(p=>{const P=S.players[p],r=el('div','mixrow');r.style.setProperty('--c',COL[p]);
+    const m=btn(P.mute?'OFF':'ON',()=>{P.mute=!P.mute;S.soloP=null;dirty();saveSoon();draw()});m.className=P.mute?'mute':'on';
+    const s=btn('SOLO',()=>{if(S.soloP===p){PL.forEach(q=>S.players[q].mute=!!(S.soloSave||{})[q]);S.soloP=null}else{if(!S.soloP)S.soloSave=Object.fromEntries(PL.map(q=>[q,S.players[q].mute]));PL.forEach(q=>S.players[q].mute=q!==p);S.soloP=p}dirty();draw()});if(S.soloP===p)s.className='on';
+    const lv=el('input');lv.type='range';lv.min=-12;lv.max=6;lv.step=.5;lv.value=kn(p,'db',0);const v=el('span','val',(kn(p,'db',0)>0?'+':'')+kn(p,'db',0)+' dB');
+    lv.addEventListener('input',()=>{setKn(p,'db',+lv.value);v.textContent=(+lv.value>0?'+':'')+lv.value+' dB';applySounds();saveSoon()});
+    r.append(el('b','',LABEL[p]),m,s,lv,v);rows.append(r)})};draw();b.append(rows,row(btn('DONE',closeSheet,'gold')))})}
