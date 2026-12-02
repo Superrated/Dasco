@@ -53,10 +53,10 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 const TRIM={drums:{'606':2,'707':-1,'808':-4,'909':-2.5,CR78:3.5,LINN:1,DMX:-1,LIVE:3.5,ROOM:3,SP12:-1,NUDISCO:-2,FRENCH:-2.5,LOFI:-1},
  perc:{'808':-1.5,bongos:3,timbales:4,agogo:4,claves:6,cabasa:2,tamb:1,syndrum:-2.5},
- bass:{round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:.5},
- chank:{strat:1.5,tele:3,jazz:1,muted:2,wah:1.5,env:1,octave:4},
- keys:{piano:2.5,organ:7,brass:7,pad:11,strings:-1.5,dxep:-1.5,vibes:-1},
- lead:{wah:-3,fourths:-2,voxhum:0,bleep:1.5,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:0,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-5.5,oct:1,section:9,strings:7,piano:3.5,guitar:7,vibes:1},
+ bass:{round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
+ chank:{strat:1.5,tele:1,jazz:1,muted:2,wah:1.5,env:1,octave:2},
+ keys:{piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
+ lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,strings:7,piano:3.5,guitar:7,vibes:1},
  hstr:{philly:12,juno:8,violins:6,solina:-2,obx:-3,orch:-2}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */

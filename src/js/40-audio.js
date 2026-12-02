@@ -8,7 +8,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.resume().catch(()=>{});
   /* master: glue compressor, tape, then a limiter (M.comp) */
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
-  M.master=G(.38);M.glue=DC(-14,2,8,.012,.25);M.comp=DC(-2,20,0,.002,.1);
+  M.master=G(.38);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
   M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.comp.connect(ctx.destination);
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
