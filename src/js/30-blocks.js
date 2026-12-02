@@ -65,6 +65,10 @@ function applyLive(b){const L=S.live;
    else if(id==='strings')b.strings=b.strings||'line';else if(id==='vox')b.vox=L.vox%2===0;else if(id==='groove')b.groove=b.groove==='A'?'B':'A';
    if(--L[id]<=0)delete L[id]}
   return b}
+/* how full a block is: its parts, plus one if it carries the hook */
+const blockEnergy=k=>BLOCKS[k].parts.length+(BLOCKS[k].moves.some(m=>m[1]==='hook')?1:0);
+/* the block that will play next, without moving the song on */
+function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto)return SONG[(S.songPos+1)%SONG.length];return S.blk}
 /* which block comes after this one */
 function nextBlock(){if(S.qBlk!=null){const k=S.qBlk;S.qBlk=null;return k}
   if(S.auto){S.songPos=(S.songPos+1)%SONG.length;return SONG[S.songPos]}return S.blk}

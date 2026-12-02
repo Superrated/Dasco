@@ -1,6 +1,6 @@
 # Disco Dasco
 
-Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.150
+Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.151
 
 `index.html` in the repo root is the built app (same as `dist/index.html`).
 
