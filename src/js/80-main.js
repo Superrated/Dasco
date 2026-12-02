@@ -13,36 +13,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.playing
 function wire(){
   $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():start()});
   $('#bSet').addEventListener('click',setSheet);
-  $('#era').addEventListener('click',e=>{const k=e.target.dataset.e;if(!k)return;S.era=k;setTimeout(()=>{miCfg();if(ctx)kit()},0);['drums','bass','keys','lead'].forEach(p=>{if(!S.players[p].lock&&!S.players[p].kept)regen(p)});S.bpm=ERA[k].bpm;setTempoNodes();if(ctx)M.leadEcho.gain.value=ERA[k].le;if(!S.players.keys.lock)regen('keys');refreshB();dirty();refresh();saveSoon()});
   $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else libSheet('songs')});
   $('#bMix').addEventListener('click',mixSheet);
-  $('#bStep').addEventListener('click',()=>{if(S.mode==='walk')S.mode='hook';else if(S.mode==='hook'){S.mode='track';S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});toast('Your hook as blocks. Tap a block to go there, AUTO plays them as a song')}
-   else S.mode='hook';refresh();sizeLater();saveSoon()});
-  $('#bWalk').addEventListener('click',()=>{S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()});
   $('#bAuto').addEventListener('click',()=>{S.auto=!S.auto;if(S.auto){S.songPos=Math.max(0,songOrder().indexOf(S.blk));S.qBlk=null}toast(S.auto?'AUTO: the blocks play as a song':'AUTO off: the block loops');refresh();saveSoon()});
   function applyIf(){if(ctx)applyScene(curScene(),.1)}
   $('#bRec').addEventListener('click',toggleRec);
-  const seed=$('#cvSeed');let lastTap=0;
-  seed.addEventListener('pointerdown',seedTap);
-  $('#bSeedRoll').addEventListener('click',()=>{const r=rng(rint());const base=pick(r,[[0,3,6,10,12],[0,4,7,10,14],[0,3,8,11,14],[2,6,8,11,12],[0,6,10,12,15]]);S.seed.fill(false);
-   base.forEach(s=>S.seed[s]=true);base.forEach(s=>{const x=r()<.75?s:(s+pick(r,[1,2,15]))%16;S.seed[16+x]=true});regenAll();saveSoon()});
-  $('#bRoll').addEventListener('click',()=>{const P=S.players[S.sel];P.rs=rint();P.kept=false;P.lock=false;regen(S.sel);dirty();refresh();saveSoon()});
-  $('#bNudge').addEventListener('click',()=>{nudge(S.sel);dirty();refresh();saveSoon()});
-  $('#bLock').addEventListener('click',()=>{const P=S.players[S.sel];if(P.kept){P.kept=false;P.lock=false;regen(S.sel);dirty()}else P.lock=!P.lock;refresh();saveSoon()});
-  $('#pgR').addEventListener('input',e=>{S.pgrit[S.sel]=e.target.value/100;if(ctx)setDrive(S.sel);saveSoon()});
-  $('#psR').addEventListener('input',e=>{S.pspace[S.sel]=e.target.value/100;if(ctx)setSpace();saveSoon()});
-  $('#lpfR').addEventListener('input',e=>{S.lpf[S.sel]=vToLpf(+e.target.value);if(ctx)setLPF(S.sel);const hz=lpfHz(S.sel);$('#lpfV').textContent=hz>=1000?(hz/1000).toFixed(1)+'k':hz+'';saveSoon()});
-  $('#bTone').addEventListener('click',()=>{nextSnd(S.sel);
-   audition(S.sel);refresh();saveSoon()});
-  $('#bSolo').addEventListener('click',()=>{S.solo=S.solo===S.sel?null:S.sel;refresh()});
-  $('#bOpt').addEventListener('click',()=>{const cyc=(cur,list)=>{const o=[null,...list];return o[(o.indexOf(cur)+1)%o.length]};const re=p=>{if(!S.players[p].lock){S.players[p].kept=false;regen(p)}dirty()};
-   if(S.sel==='bass'){S.bassStyle=cyc(S.bassStyle,BASS_STYLES);re('bass')}else if(S.sel==='chank'){S.wah=!S.wah;if(ctx)setWah()}else if(S.sel==='lead'){S.hookKind=cyc(S.hookKind,HOOK_KINDS);re('lead')}else S.hsOct=!S.hsOct;
-   refreshB();refresh();saveSoon()});
-  $('#dens').addEventListener('input',e=>{const P=S.players[S.sel];P.dens=e.target.value/100;regen(S.sel);dirty();saveSoon()});
-  let kt,kl;const bk=$('#bKeep');bk.addEventListener('pointerdown',()=>{kl=false;kt=setTimeout(()=>{kl=true;const P=S.players[S.sel];P.kept=false;P.lock=false;regen(S.sel);dirty();refresh();toast('Back to the band')},650)});
-  bk.addEventListener('pointerup',()=>{clearTimeout(kt);if(!kl)keep()});bk.addEventListener('pointercancel',()=>clearTimeout(kt));
-  document.querySelectorAll('#punch button').forEach(b=>{const p=b.dataset.p;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);b.classList.add('on');punch(p,true)});
-   const up=()=>{b.classList.remove('on');punch(p,false)};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)});
   $('#tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;S.tab=t;buildPads()});
   $('#tgt').addEventListener('click',e=>{const g=e.target.dataset.g;if(!g)return;curScene().target=g;setTarget(g);refresh();saveSoon()});
   $('#bLatch').addEventListener('click',()=>{S.latch=!S.latch;refresh()});

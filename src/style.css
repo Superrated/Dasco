@@ -431,3 +431,5 @@ input.sname{flex:1;min-width:0;background:#261a1f;color:var(--ink);border:1px so
 .libtabs{margin:4px 0 8px}.libtabs button{flex:1;min-height:38px}.libtabs button.on{background:var(--gold);color:#2a1d22}
 details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px}details.adv summary{cursor:pointer;font-weight:700;letter-spacing:.1em;font-size:12px;padding:8px 0;color:var(--gold)}
 @media (max-width:400px){#deckbar #tabs{flex:1 1 100%}#deckbar #tabs button{flex:1}}
+/* v0.167: chord names keep their real capitals (Am9 is A minor, AM9 would read as A major) */
+#wknobs .srow button,.chgrid b{text-transform:none}

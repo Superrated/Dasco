@@ -47,7 +47,7 @@ function padCtl(){if($('#padctl'))return;const c=el('div','');c.id='padctl';
   er.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>er.addEventListener(n,off));
   const un=btn('UNDO PASS',padUndo);
   const sn=btn('TIGHT',()=>{S.padSnap=S.padSnap==='tight'?'human':'tight';sn.textContent=S.padSnap.toUpperCase();toast(S.padSnap==='tight'?'Tight: notes land on the 16ths':'Human: your own timing is kept')});
-  c.append(rec,er,un,sn);$('#playrow').append(c);const k=$('#bKeep');if(k)k.hidden=true}
+  c.append(rec,er,un,sn);$('#playrow').append(c)}
 
 /* ---------- play ---------- */
 function stripDown(i){ensureAudio();if(liveNote&&liveNote.i===i)return;const slide=!!liveNote;stripUp(true);const pos=padPos(),m=padPitch(i,pos);
@@ -56,9 +56,3 @@ function stripDown(i){ensureAudio();if(liveNote&&liveNote.i===i)return;const sli
    if(S.padRec&&pos!=null&&S.players[S.sel])r.w=padWrite(i,pos)}
   [...$('#strip').children].forEach((c,k)=>c.classList.toggle('hit',k===i))}
 function stripUp(quiet){if(!liveNote)return;try{liveNote.h.stop(ctx.currentTime)}catch(e){}if(liveNote.rec){liveNote.rec.end=absNow();if(liveNote.rec.w)padLen(liveNote.rec)}liveNote=null;if(!quiet)[...$('#strip').children].forEach(c=>c.classList.remove('hit'))}
-/* KEEP (old strip button, hidden now): grab the last two bars you played */
-function keep(){const p=S.sel,a=absNow();if(a==null){toast('Press PLAY, play the pads, then KEEP');return}
-  const ev=played.filter(r=>r.p===p&&r.abs>a-32);if(!ev.length){toast('Play something on the pads first');return}
-  const pat=Array(32).fill(null);ev.forEach(r=>{const vs=((r.abs+S.voff)%64+64)%64,s=vs%32,len=clamp((r.end==null?r.abs+2:r.end)-r.abs,1,8);
-   if(p==='bass')pat[s]={off:r.m-bassRoot(S.slots[Math.floor(vs/16)%4]),len,slide:0};else pat[s]={m:r.m,len,slide:0}});
-  const P=S.players[p];P.pat=pat;P.patB=pat;P.kept=true;P.lock=true;toast('Kept. Hold KEEP to give it back to the band');dirty();refresh();saveSoon()}

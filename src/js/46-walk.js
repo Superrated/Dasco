@@ -108,7 +108,7 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
   $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p);$('#wdeal').hidden=$('#wdice').hidden=p==='vox'||T;$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
-  if(pl){S.sel=p;$('#wplay').append($('#playrow'));$('#playrow').hidden=false;$('#strip').style.setProperty('--c',col);buildGrid()}else if($('#playrow').parentNode.id==='wplay')$('#focus').insertBefore($('#playrow'),$('#hint'));
+  if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
   $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
 /* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
 function dealKeys(){const ids=Object.keys(SCALES),out=[],used=new Set(),W=[['dorian',35],['aeolian',35],['mixolydian',10],['harmonic',8],['phrygian',6],['ionian',6]],pickSc=()=>{let t=Math.random()*100;for(const [s,w] of W){t-=w;if(t<0)return s}return 'aeolian'};

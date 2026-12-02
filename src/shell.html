@@ -31,7 +31,7 @@
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">PLAY</button><button data-m="save">SAVE</button></div>
     <button id="bMix" hidden>MIXER</button>
     <button id="bRec" hidden>● REC TRACK</button>
-    <div class="seg" id="era" hidden></div><button id="bStep" hidden></button>
+    
   </div>
   <div id="stage">
     <section id="walk" hidden>
@@ -39,27 +39,10 @@
       <div id="wsgtrow"><canvas id="sgt" width="128" height="128" aria-label="Sgt. Groove, the disco dog"></canvas><div id="wsay"></div></div>
       <div id="wcards"></div>
       <div id="wknobs" hidden></div>
-      <div id="wplay" hidden></div>
+      <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
       <div id="wtweaks"></div>
       <div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">DEAL AGAIN</button><button id="wdice">SURPRISE ME</button><button id="wedit">EDIT</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wrate">RATE ALL</button><button id="wcardsb">◂ CARDS</button></div>
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div>
-    </section>
-    <section id="hook">
-      <div class="row" id="seedrow" style="--c:var(--gold)">
-        <div class="wrap"><canvas id="cvSeed"></canvas><span class="cap">TAP YOUR RHYTHM HERE</span></div>
-        <div class="seedbtns"><button id="bSeedRoll">ROLL SEED</button><button id="bWalk">SGT. GROOVE</button></div>
-      </div>
-      <div id="rows" style="flex:6;min-height:0;display:flex;flex-direction:column;gap:4px"></div>
-      <div id="focus">
-        <div class="frow"><button id="bRoll">ROLL</button><button id="bNudge">NUDGE</button><button id="bLock">LOCK</button><button id="bSolo">SOLO</button><button id="bOpt">FINGER</button></div>
-        <div class="frow"><label for="dens">BUSY</label><input type="range" id="dens" min="0" max="100" value="50"><button id="bTone" style="flex:none;min-width:118px">TONE</button></div>
-        <div class="frow"><label for="lpfR">LPF</label><input type="range" id="lpfR" min="0" max="100" value="80"><span id="lpfV" style="width:58px;text-align:right;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums">4.2k</span></div>
-        <div class="frow"><label for="pgR">GRIT</label><input type="range" id="pgR" min="0" max="100"><label for="psR" style="margin-left:6px">SPACE</label><input type="range" id="psR" min="0" max="100"></div>
-        <div class="frow" id="playrow"><div id="strip"></div><button id="bKeep" class="gold">KEEP</button></div>
-        <div id="hint">Pick BASS or LEAD to noodle on a strip. KEEP grabs the last two bars you played.</div>
-      </div>
-      <div id="slots"></div>
-      <div id="chords"></div>
     </section>
     <section id="track" hidden>
       <div id="blkHead"><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bAuto">AUTO</button></div>

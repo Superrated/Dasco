@@ -126,7 +126,7 @@ class TPL extends AudioWorkletProcessor{
     this.dq=new Int32Array(this.L+8);this.dv=new Float32Array(this.L+8);this.h=0;this.t=0;this.n=0;
     this.box=new Float32Array(this.L);this.bs=this.L;this.bi=0;for(let i=0;i<this.L;i++)this.box[i]=1;
     this.env=1;this.p=[[0,0,0],[0,0,0]];this.grMax=0;this.cnt=0}
-  tp(a,b,c,d){let m=Math.max(Math.abs(b),Math.abs(c));for(const t of [.25,.5,.75]){const t2=t*t,t3=t2*t,
+  tp(a,b,c,d){let m=Math.max(Math.abs(b),Math.abs(c));if(m<this.ceil*.6)return m;for(const t of [.25,.5,.75]){const t2=t*t,t3=t2*t,
     v=b+.5*t*(c-a)+t2*(a-2.5*b+2*c-.5*d)+t3*(1.5*(b-c)+.5*(d-a));const av=Math.abs(v);if(av>m)m=av}return m}
   process(ins,outs){const I=ins[0],O=outs[0];if(!I||!I.length)return true;const N=I[0].length,L=this.L,cl=this.ceil;
     for(let i=0;i<N;i++){let pk=0;for(let c=0;c<2;c++){const x=(I[c]||I[0])[i],p=this.p[c];const v=this.tp(p[0],p[1],p[2],x);if(v>pk)pk=v;p[0]=p[1];p[1]=p[2];p[2]=x}
@@ -137,7 +137,7 @@ class TPL extends AudioWorkletProcessor{
       for(let c=0;c<O.length;c++){const B=this.buf[c%2],x=(I[c]||I[0])[i];const y=B[this.w];B[this.w]=x;O[c][i]=y*gs}this.w=(this.w+1)%L}
     if((this.cnt+=N)>=sampleRate*.1){this.port.postMessage(this.grMax);this.grMax=0;this.cnt=0}return true}}
 registerProcessor('dasco-tpl',TPL);`;
-function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx)return;M.tplTry=ctx;M.tpl=null;const c=ctx,urls=[];
+function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx||S.light)return;M.tplTry=ctx;M.tpl=null;const c=ctx,urls=[];
   try{urls.push('data:application/javascript;base64,'+btoa(TPL_CODE))}catch(e){}try{urls.push(URL.createObjectURL(new Blob([TPL_CODE],{type:'application/javascript'})))}catch(e){}
   const load=i=>i>=urls.length?Promise.reject():c.audioWorklet.addModule(urls[i]).catch(()=>load(i+1));
   load(0).then(()=>{if(c!==ctx||!M.out)return;const n=new AudioWorkletNode(c,'dasco-tpl',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
