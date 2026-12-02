@@ -134,14 +134,14 @@ const HOOK_LIB=[
  /* v0.148: 10 more */
  {n:'SPACE LADDER',d:'climbs the scale in 8ths, then hangs',ev:[[0,0,1],[2,1,1],[4,2,1],[6,3,1],[8,4,1],[10,5,1],[12,6,1],[14,7,6]],snd:['juno','supersaw','pwm']},
  {n:'DOUBLE TAP',d:'two quick notes, a gap, two more',ev:[[0,4,1],[1,4,1],[8,6,1],[9,6,1],[16,4,1],[17,4,1],[24,7,2],[26,6,2]],snd:['stab','sync','fmpluck']},
- {n:'SIREN',d:'slides up and down like a siren',ev:[[0,4,4,'s'],[4,7,4,'s'],[8,4,4,'s'],[16,4,4,'s'],[20,8,6,'s']],snd:['moog','ravesaw','reese']},
+ {n:'SWOOP',d:'slides up and down, then soars',ev:[[0,4,4,'s'],[4,7,4,'s'],[8,4,4,'s'],[16,4,4,'s'],[20,8,6,'s']],snd:['moog','ravesaw','reese']},
  {n:'HORN BLAST',d:'short brass shots on the and',ev:[[2,7,1],[6,7,1],[7,9,2],[18,7,1],[22,6,1],[23,4,3]],snd:['fmbrass','stab','oct']},
  {n:'MOON WALK',d:'walks down slowly in half notes',ev:[[0,9,4],[8,8,4],[16,7,4],[24,6,6]],snd:['supersaw','pwm','juno']},
  {n:'BOUNCE BACK',d:'root, octave, then a step up',ev:[[0,0,1],[2,7,1],[4,0,1],[6,7,1],[8,1,1],[10,8,1],[12,2,2]],snd:['oct','sync','bleep']},
  {n:'TALK BACK',d:'a short phrase, repeated with a twist',ev:[[0,4,1],[2,6,1],[4,4,2],[16,4,1],[18,6,1],[20,7,3]],snd:['talk','wah','voxhum']},
  {n:'STARLIGHT',d:'high plucks that sparkle',ev:[[0,11,1],[3,9,1],[6,11,1],[10,12,2],[16,11,1],[19,9,1],[22,7,2]],snd:['chip','fmpluck','bleep','harp']},
  {n:'FILTER RISE',d:'one long note that opens up',ev:[[0,4,12,'a'],[16,4,4],[20,6,8,'a']],snd:['filter','reese','ravesaw']},
- {n:'FOURTHS CHANT',d:'parallel fourths, like a chant',ev:[[0,4,2],[4,3,2],[8,4,2],[12,2,4],[16,4,2],[20,3,2],[24,1,6]],snd:['fourths','fmbrass','pwm']}];
+ {n:'FOURTHS CHANT',d:'parallel fourths, like a chant',ev:[[0,4,2],[4,3,2],[8,4,2],[12,2,4],[16,4,2],[20,3,2],[24,0,6]],snd:['fourths','fmbrass','pwm']}];
 /* percussion velocity maps */
 const PERC_T={sh:'4383438343834383',hi:'...7..6....7.5..',lo:'......8.......8.',tb:'....8.......8...'};
 const PERC_VAR=[PERC_T,{sh:'6262626262626262',hi:'..7...7...7...7.',lo:'.......8.......8',tb:'....7.......7...'},
@@ -152,9 +152,9 @@ const PERC_VAR=[PERC_T,{sh:'6262626262626262',hi:'..7...7...7...7.',lo:'.......8
  /* v0.148: 7 more */
  {sh:'8484848484848484',hi:'..7..7....7..7..',lo:'9.......9.......',tb:'....8.......8...'},
  {sh:'6.4.6.4.6.4.6.4.',hi:'.7..7..7.7..7...',lo:'9.....9...7.....',cb:'9...9.9...9.9...'},
- {sh:'7353735373537353'},
- {sh:'4.4.4.4.4.4.4.4.',tb:'8.5.8.5.8.5.8.5.'},
- {sh:'5252525252525252',hi:'....7.......7...',cb:'9..7..9...7.9...'},
+ {sh:'9595959595959595',hi:'.......6.......6',lo:'....7.......7...',tbAll:1},
+ {sh:'5.5.5.5.5.5.5.5.',tb:'9.6.9.6.9.6.9.6.',lo:'......7.......7.',tbAll:1},
+ {sh:'6363636363636363',hi:'....7.......7...',lo:'......8.......8.',cb:'9..7..9...7.9...'},
  {sh:'6.3.6.3.6.3.6.3.',hi:'7..7..7.7..7..7.',lo:'..8.......8.....'},
  {sh:'6...6...6...6...',hi:'......7.........',lo:'..........8.....',tb:'........9.......'}];
 /* bass lines, relative to the chord (format in parseBass below). 64 lines (v0.135): Wim's 22 KEEPs from the first rating rounds,
@@ -201,7 +201,7 @@ const GEN={
    if(d>.15&&(vel(PT.hi,s)||(seed[s]&&s%2===1&&!a[s])))e.hi=vel(PT.hi,s)||.65;
    if(d>.15&&vel(PT.lo,s))e.lo=vel(PT.lo,s);
    if(PT.cb){if(d>.3&&!(spec('perc')&&spec('perc').cb===false))e.cb=vel(PT.cb,s)}else if(d>.35&&a[s]&&s%4!==0&&!(spec('perc')&&spec('perc').cb===false))e.cb=s%8===6?.9:.7;
-   if(d>.6)e.tb=vel(PT.tb,s);
+   if(d>.6||(PT.tbAll&&d>.25))e.tb=vel(PT.tb,s);
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];return parseBass(line,d)},
  chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),p=Array(32).fill(null);
@@ -251,7 +251,7 @@ const GEN={
   else if(st==='fastost'){const c=pick(r,[[0,2,4,2],[0,1,2,1],[4,2,0,2]]);for(let s=0;s<32;s++)p[s]={t:'ost',c:c[s%4]}}
   else if(st==='slowost'){const c=pick(r,[[0,2,4,2],[4,3,2,1],[0,4,2,4]]);for(let s=0;s<32;s+=4)p[s]={t:'ost',c:c[(s/4)%4]}}
   else if(st==='twostabs'){p[0]={t:'stab'};p[16]={t:'stab'}}
-  else if(st==='roll'){p[0]={t:'stab'};[26,27,28,29,30,31].forEach((s,k)=>{p[s]={t:'hit',v:.5+k*.1}})}
+  else if(st==='roll'){p[0]={t:'stab'};p[16]={t:'hit',v:.8};[26,27,28,29,30,31].forEach((s,k)=>{p[s]={t:'hit',v:.75+k*.05}})}
   else if(st==='runs'){for(let k=0;k<4;k++){p[12+k]={t:'run',i:7+k};p[28+k]={t:'run',i:9+k}}p[0]={t:'stab'}}
   else if(st==='swelldrop'){p[0]={t:'swell',len:12};p[12]={t:'fall'};p[16]={t:'swell',len:12};p[28]={t:'fall'}}
   else if(st==='counter'){let i=pick(r,[10,11,12]);[3,7,11,19,23,27].forEach((s,k)=>{i=clamp(i+pick(r,[-1,1,0,2,-2]),7,14);p[s]={t:'line',i,len:2}})}
