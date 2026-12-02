@@ -267,8 +267,12 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
     if (kind === 'n') { notes = [notes[notes.length - 1]]; kind = 'm'; vel *= 2.1; } else if (kind === 'r') { notes = notes.slice(-3); kind = 'R'; }
     let ord = up ? notes.slice().reverse() : notes; if (up && kind !== 'R') ord = ord.slice(0, 3); // upstrokes catch the top strings
-    const dt = Math.round((kind === 'R' ? 0.0065 : kind === 'm' ? 0.0045 : 0.003) * SR);
-    ord.forEach((m, i) => { const sv = vel * (0.82 + 0.3 * this.rnd()) * (1 - i * (up ? 0.04 : 0.06)); this.q.push({ at: frame + i * dt, k: (up ? 4 - i : i) % 5, m, kind, v: sv }); });
+    /* v0.188 STRUM: a harder stroke is a faster sweep; upstrokes are quicker and lighter; every string lands a little unevenly;
+       a ringing downstroke first brushes a muted low string, like a real rhythm player */
+    const base = (kind === 'R' ? 0.0085 : kind === 'm' ? 0.0055 : 0.0035) * (up ? 0.72 : 1) * (1.2 - 0.35 * Math.min(1, vel));
+    let at = frame;
+    if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28 }); at += Math.round(base * 0.9 * SR); }
+    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
   }
   tick(frame) {
