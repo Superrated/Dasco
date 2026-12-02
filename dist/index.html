@@ -864,7 +864,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.153';
+const VERSION='0.154';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1453,7 +1453,10 @@ function setTarget(g){if(!ctx)return;const t=ctx.currentTime,d=g!=='music'?1:0,m
 function applyScene(sc,tc){FXN.forEach(n=>{if(!held[n])setFx(n,sc[n]||0,tc)});setTarget(sc.target);drawFx()}
 
 function noiseSrc(t,dur){const n=ctx.createBufferSource();n.buffer=M.noise;n.loop=true;n.start(t,Math.random()*.5);n.stop(t+dur);return n}
-function pumpAt(t){const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.bassDuck&&bassStyle()!=='pulse'){M.bassDuck.gain.setTargetAtTime(.72,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+.02,.07)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
+/* bass duck on every kick: how low it dips (gain), how long it stays down (s), how fast it comes back (time constant) */
+/* measured v0.154: below 110 Hz the kick is 4-9 dB above every bass sound, so a light duck is enough. DEEP SUB sits within 4 dB: it ducks deeper. */
+const DUCK={g:.72,hold:.02,rel:.07,sub:{g:.5,hold:.045,rel:.08}};
+function pumpAt(t){const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 const GRIT_DEF={drums:.12,perc:.08,bass:.15,chank:.12,keys:.15,lead:.15,hstr:.1};
