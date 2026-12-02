@@ -452,6 +452,9 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs .srow button,.chgrid b{text-transform:none}
 .wprev.pstory{display:flex;flex-direction:column;gap:5px;margin-top:8px;height:auto}.wprev.pstory svg{width:100%;height:46px;display:block}.wprev.pstory small{font-size:10px;letter-spacing:.04em;opacity:.8;line-height:1.3}
 
+/* v0.182 NONE card */
+.wcard.wnone{opacity:.75;border-style:dashed}.wcard.wnone.on{opacity:1}
+
 </style>
 </head>
 <body>
@@ -901,7 +904,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.181';
+const VERSION='0.182';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1142,7 +1145,7 @@ const BASS_LIB={
 const BASS_TIER={"chic":9,"funk":10,"octave":10,"italo":6,"one":8,"moog":6,"offbeat":4,"dub":7,"evolve":4};
 /* guitar: R rings, r rings on the top 3 strings only (partial chord), m palm-muted chop, d dead-string scratch, n single-note muted pop. Odd 16ths are upstrokes. */
 /* v0.175: every guitar card is a written 4-bar phrase (bars 1-3 groove, bar 2 answers, bar 4 turns around), with rests so the other parts get room */
-const GTR_LIB=['dmRmdmRmdmRmdmRmdmRmdmRmdmRmd.R.dmRmdmRmdmRmdmRmdmRmdmRmdmRmR.rd','m.R.m.mR.mR.m.m.m.R.m.mR.mR.m.R.m.R.m.mR.mR.m.m.m.R.m.mR..R.rdRd','d.Rd.dR.d.Rd.dR.d.Rd.dR.d.Rd.dddd.Rd.dR.d.Rd.dR.d.Rd.dR.R..R.ddd','..R...R...R...R...R...R...R..dR...R...R...R...R...R...R..R....Rd','R..d.dR..d.dR....R.d.dR..d.d..R.R..d.dR..d.dR...R..d.dR...R..rdd','mRmR..mRmR..mRm.mRmR..mRmR..R.R.mRmR..mRmR..mRm.mRmR..mR..rRmRmR','d..d..R.d..d..R.d..d..R.d.dd..R.d..d..R.d..d..R.d..d..R..R.R.ddd','R.mmR.mmR.mmR.mmR.mmR.mm..mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmRmRm','..r.d.r...r.d.r...r.d.r...r.dRr...r.d.r...r.d.r...r.d.r..dr.R.R.','mmRmmmRm....mRmmmmRmmmRm..R.mRmmmmRmmmRm....mRmmmmRmmmRmR.R.R.dd','R.dd.d.d..dd.d.dR.dd.d.d..dd.dR.R.dd.d.d..dd.d.dR.dd.d.dR.dd.ddd','ddrd..rd..rd..rd..rd..rd..rdddrdddrd..rd..rd..rd..rd..rd.rr...rd','rr......rr......rr....rr........rr......rr......rr......rr..rdrd','r..r..r.r..r..r.r..r..r.r..r..rdr..r..r.r..r..r.r..r..r.rdrdrdr.','n.nn..n.n.nn..n.n.nn..n...nnd.ndn.nn..n.n.nn..n.n.nn..n.nnnn.n.n','R...r...R...r.d.R...r..rR...r...R...r...R...r.d.R...r...R.r.R.rd'];
+const GTR_LIB=['dmRmdmRmdmRmdmRmdmRmdmRmdmRmd.R.dmRmdmRmdmRmdmRmdmRmdmRmdmRmR.rd','m.R.m.mR.mR.m.m.m.R.m.mR.mR.m.R.m.R.m.mR.mR.m.m.m.R.m.mR..R.rdRd','d.Rd.dR.d.Rd.dR.d.Rd.dR.d.Rd.dddd.Rd.dR.d.Rd.dR.d.Rd.dR.R..R.ddd','.R..dmR..R..dmR..R..dmR..R..d.Rd.R..dmR..R..dmR..R..dmR.R.R.dRdR','m.mRm..Rm.mRm..Rm.mRm..Rm.mRm.dRm.mRm..Rm.mRm..Rm.mRm..RdRdRm.RR','mRmR..mRmR..mRm.mRmR..mRmR..R.R.mRmR..mRmR..mRm.mRmR..mR..rRmRmR','d..d..R.d..d..R.d..d..R.d.dd..R.d..d..R.d..d..R.d..d..R..R.R.ddd','R.mmR.mmR.mmR.mmR.mmR.mm..mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmRmRm','..r.d.r...r.d.r...r.d.r...r.dRr...r.d.r...r.d.r...r.d.r..dr.R.R.','mmRmmmRm....mRmmmmRmmmRm..R.mRmmmmRmmmRm....mRmmmmRmmmRmR.R.R.dd','d.Rm.dRmd.Rm.dR.d.Rm.dRmd.Rm.RR.d.Rm.dRmd.Rm.dR.d.Rm.dRmdRdRdRdR','ddrd..rd..rd..rd..rd..rd..rdddrdddrd..rd..rd..rd..rd..rd.rr...rd','rr......rr......rr....rr........rr......rr......rr......rr..rdrd','r..r..r.r..r..r.r..r..r.r..r..rdr..r..r.r..r..r.r..r..r.rdrdrdr.','n.nn..n.n.nn..n.n.nn..n...nnd.ndn.nn..n.n.nn..n.n.nn..n.nnnn.n.n','.r.R.r...r.R.r...r.R.r...r.R.rdr.r.R.r...r.R.r...r.R.r..dr.RdrRd'];
 /* keys comping: stabs per 16th with velocity */
 const KEYS_LIB={rhodes:['..9...9...9...9.','..9..7....9..7..','9.....7...9.....','..9.....9.9.....','9.....9...9...7.','.....9.......9..'],piano:['..9..9....9..9..','9..9..9...9..9..','..9...9..7..9...','9.9...9.9.9...9.','..99..9...99..9.','9...9..9..9...9.'],
  clav:['..9.7..9..9.7.9.','9..7..9.7.9..7..','.9.9..9..9.9..9.','.99..9.9.99..9.9','9.9.9..99.9.9..9','..9..99...9..99.'],brass:['..9.......9.....','9.........9..9..','......9.......9.','9...........9...','....9.......9.9.','9.....9.........']};
@@ -2166,7 +2169,7 @@ const SOUNDS={
  drums:[['808','TR-808'],['909','TR-909'],['707','TR-707'],['606','TR-606'],['CR78','CR-78'],['LINN','LINNDRUM'],['DMX','DMX'],['LIVE','LIVE KIT'],['ROOM','BIG ROOM'],['SP12','SP-1200'],['NUDISCO','NU-DISCO'],['FRENCH','FRENCH TOUCH'],['LOFI','LO-FI HOUSE'],['MINIMAL','MINIMAL'],['P808','PLAITS 808'],['PDISCO','PLAITS DISCO']],
  perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM']],
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB']],
- chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['octave','OCTAVES']],
+ chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING']],
  keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE']],
  lead:[['wah','WAH SQUARE'],['fourths','FUZZ FOURTHS'],['voxhum','VOX HUMANA'],['bleep','BLEEP'],['talk','TALK BOX'],['harp','FM HARP'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['fmbrass','FM BRASS'],['filter','FRENCH FILTER'],['sync','SYNC LEAD'],['stab','HOUSE STAB'],['pwm','PWM'],['moog','MINI LEAD'],['oct','ITALO OCTAVE'],['piano','PIANO'],['rhodes','RHODES'],['section','HORN SECTION'],['vibes','VIBES'],['guitar','GUITAR LINE']],
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS']]};
@@ -2400,7 +2403,7 @@ const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV
  {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]},
  {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STARDUST',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
 const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
-const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','SPARSE SKANK','PUSH','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','ONE & SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','PARTIAL & FULL'];
+const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSHED RING','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','CHICKEN SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','UPSTROKES'];
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
  bloom:'slow bloom',pushed:'pushed hits',dotted:'dotted hits',clave:'clave hits',answer:'answer line',climb:'climbing line',descend:'falling line',octpulse:'octave pulse',
  tremrise:'tremolo rise',tremgate:'gated tremolo',rain:'rain falls',offfalls:'offbeat falls',swellhit:'swell + hit',fastost:'fast ostinato',slowost:'slow ostinato',
@@ -2435,7 +2438,7 @@ function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c
   setSnd(c.p,c.snd);regen(c.p);if(c.p==='keys'&&S.walk.step>=1)askFollow();else sgtSay(rnd(SGT[c.p].ok));
   S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
 function pickCard(c){ensureAudio();const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
-  if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
+  if(S.players[c.p]&&S.players[c.p].mute){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
 
 /* ---------- Sgt. Groove ---------- */
 let sgtText='',sgtBtns=null;
@@ -2478,8 +2481,11 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   if(T){if($('#wknobs').dataset.k!==p+i)drawKnobs(p)}else{$('#wknobs').dataset.k='';const box=$('#wcards');box.textContent='';
    if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','','HOOK '+(k+1)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
      let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)})}
-   else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
-     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})}}
+   else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
+     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
+    /* v0.182: NONE, leave this layer out of the groove (no bassline, no percussion...). Picking any card brings it back. */
+    if(PL.includes(p)){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
+     b.addEventListener('click',()=>{ensureAudio();S.players[p].mute=!off;S.qCard=null;dirty();saveSoon();refreshWalk()});box.append(b)}}}
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
   $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p);$('#wdeal').hidden=$('#wdice').hidden=p==='vox'||T;$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
@@ -2806,11 +2812,14 @@ const RATE_STEPS=['key','drums','bass','keys','chank','perc','lead','hstr'];
 const RATE_LABEL={key:'SCALE',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS'};
 const PERC_NAMES=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell','samba','afro bell','shaker drive','tambourine drive','cowbell funk','calypso','half-time'];
 function rateLoad(){let R={};try{R=JSON.parse(localStorage.getItem(RATE_KEY))||{}}catch(e){}
-  try{const O=JSON.parse(localStorage.getItem(RATE_OLD))||{};for(const id in O)if(!R['bass/pat/'+id])R['bass/pat/'+id]=O[id]}catch(e){}return rateMigrate181(R)}
+  try{const O=JSON.parse(localStorage.getItem(RATE_OLD))||{};if(!R.__v182)for(const id in O)if(!R['bass/pat/'+id])R['bass/pat/'+id]=O[id]}catch(e){}return rateMigrate182(rateMigrate181(R))}
 /* v0.181: the bass library was rebuilt from Wim's ratings. Ratings of the lines that stayed move to their new numbers; the dropped lines' ratings go. */
 const BASS_MAP_181={"chic":{"1":1,"2":2,"4":3,"5":4,"6":5},"funk":{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6},"octave":{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6},"italo":{"1":1,"2":2,"3":3},"one":{"1":1,"2":2,"3":3,"4":4,"5":5},"moog":{"1":1,"4":2,"6":3},"offbeat":{"1":1,"2":2},"dub":{"1":1,"2":2,"4":3,"5":4},"evolve":{"1":1,"4":2}};
 function rateMigrate181(R){if(R.__v181)return R;const O={};for(const k in R){const m=/^bass\/pat\/L-([a-z]+)-(\d+)$/.exec(k);if(!m){if(/^bass\/pat\//.test(k))continue;/* old candidate pools (A-, B-, C-, N-, R-) are not in the app any more */if(/^drums\/pat\//.test(k)&&!DRUM_ALL.some(T=>'drums/pat/'+T.n===k))continue;O[k]=R[k];continue}const mp=BASS_MAP_181[m[1]];if(mp&&mp[m[2]])O['bass/pat/L-'+m[1]+'-'+mp[m[2]]]=R[k]}
   ['sync','organ'].forEach(x=>delete O['bass/snd/'+x]);O.__v181=1;rateSave(O);return O}
+/* v0.182: the old bass-only store kept putting the old candidate ratings back. It is emptied, and ratings of cards that left the app are cleared. */
+function rateMigrate182(R){if(R.__v182)return R;try{localStorage.removeItem(RATE_OLD)}catch(e){}const O={};for(const k in R){
+  if(/^bass\/pat\//.test(k)&&!/^bass\/pat\/L-/.test(k))continue;if(/^chank\/pat\//.test(k)&&!GTR_NAMES.some(n=>'chank/pat/'+n===k))continue;if(k==='chank/snd/octave')continue;O[k]=R[k]}O.__v182=1;rateSave(O);return O}
 function rateSave(R){try{localStorage.setItem(RATE_KEY,JSON.stringify(R))}catch(e){}}
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
 function ratePool(p,tab){

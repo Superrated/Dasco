@@ -5,11 +5,14 @@ const RATE_STEPS=['key','drums','bass','keys','chank','perc','lead','hstr'];
 const RATE_LABEL={key:'SCALE',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS'};
 const PERC_NAMES=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell','samba','afro bell','shaker drive','tambourine drive','cowbell funk','calypso','half-time'];
 function rateLoad(){let R={};try{R=JSON.parse(localStorage.getItem(RATE_KEY))||{}}catch(e){}
-  try{const O=JSON.parse(localStorage.getItem(RATE_OLD))||{};for(const id in O)if(!R['bass/pat/'+id])R['bass/pat/'+id]=O[id]}catch(e){}return rateMigrate181(R)}
+  try{const O=JSON.parse(localStorage.getItem(RATE_OLD))||{};if(!R.__v182)for(const id in O)if(!R['bass/pat/'+id])R['bass/pat/'+id]=O[id]}catch(e){}return rateMigrate182(rateMigrate181(R))}
 /* v0.181: the bass library was rebuilt from Wim's ratings. Ratings of the lines that stayed move to their new numbers; the dropped lines' ratings go. */
 const BASS_MAP_181={"chic":{"1":1,"2":2,"4":3,"5":4,"6":5},"funk":{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6},"octave":{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6},"italo":{"1":1,"2":2,"3":3},"one":{"1":1,"2":2,"3":3,"4":4,"5":5},"moog":{"1":1,"4":2,"6":3},"offbeat":{"1":1,"2":2},"dub":{"1":1,"2":2,"4":3,"5":4},"evolve":{"1":1,"4":2}};
 function rateMigrate181(R){if(R.__v181)return R;const O={};for(const k in R){const m=/^bass\/pat\/L-([a-z]+)-(\d+)$/.exec(k);if(!m){if(/^bass\/pat\//.test(k))continue;/* old candidate pools (A-, B-, C-, N-, R-) are not in the app any more */if(/^drums\/pat\//.test(k)&&!DRUM_ALL.some(T=>'drums/pat/'+T.n===k))continue;O[k]=R[k];continue}const mp=BASS_MAP_181[m[1]];if(mp&&mp[m[2]])O['bass/pat/L-'+m[1]+'-'+mp[m[2]]]=R[k]}
   ['sync','organ'].forEach(x=>delete O['bass/snd/'+x]);O.__v181=1;rateSave(O);return O}
+/* v0.182: the old bass-only store kept putting the old candidate ratings back. It is emptied, and ratings of cards that left the app are cleared. */
+function rateMigrate182(R){if(R.__v182)return R;try{localStorage.removeItem(RATE_OLD)}catch(e){}const O={};for(const k in R){
+  if(/^bass\/pat\//.test(k)&&!/^bass\/pat\/L-/.test(k))continue;if(/^chank\/pat\//.test(k)&&!GTR_NAMES.some(n=>'chank/pat/'+n===k))continue;if(k==='chank/snd/octave')continue;O[k]=R[k]}O.__v182=1;rateSave(O);return O}
 function rateSave(R){try{localStorage.setItem(RATE_KEY,JSON.stringify(R))}catch(e){}}
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
 function ratePool(p,tab){

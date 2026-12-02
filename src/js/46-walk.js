@@ -30,7 +30,7 @@ const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV
  {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]},
  {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STARDUST',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
 const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
-const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','SPARSE SKANK','PUSH','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','ONE & SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','PARTIAL & FULL'];
+const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSHED RING','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','CHICKEN SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','UPSTROKES'];
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
  bloom:'slow bloom',pushed:'pushed hits',dotted:'dotted hits',clave:'clave hits',answer:'answer line',climb:'climbing line',descend:'falling line',octpulse:'octave pulse',
  tremrise:'tremolo rise',tremgate:'gated tremolo',rain:'rain falls',offfalls:'offbeat falls',swellhit:'swell + hit',fastost:'fast ostinato',slowost:'slow ostinato',
@@ -65,7 +65,7 @@ function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c
   setSnd(c.p,c.snd);regen(c.p);if(c.p==='keys'&&S.walk.step>=1)askFollow();else sgtSay(rnd(SGT[c.p].ok));
   S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
 function pickCard(c){ensureAudio();const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
-  if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
+  if(S.players[c.p]&&S.players[c.p].mute){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
 
 /* ---------- Sgt. Groove ---------- */
 let sgtText='',sgtBtns=null;
@@ -108,8 +108,11 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   if(T){if($('#wknobs').dataset.k!==p+i)drawKnobs(p)}else{$('#wknobs').dataset.k='';const box=$('#wcards');box.textContent='';
    if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','','HOOK '+(k+1)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
      let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)})}
-   else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
-     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})}}
+   else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
+     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
+    /* v0.182: NONE, leave this layer out of the groove (no bassline, no percussion...). Picking any card brings it back. */
+    if(PL.includes(p)){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
+     b.addEventListener('click',()=>{ensureAudio();S.players[p].mute=!off;S.qCard=null;dirty();saveSoon();refreshWalk()});box.append(b)}}}
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
   $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p);$('#wdeal').hidden=$('#wdice').hidden=p==='vox'||T;$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
