@@ -1,0 +1,109 @@
+/* ---------- groove tools: 4-bar phrases, cards that fit, improvise, undo and A/B, morph, recorded knob moves, feel ----------
+   Patterns are written as 2 bars (32 steps). patFor() turns them into a 4-bar phrase (64 steps) for playback:
+   bar 3 repeats bar 1, bar 4 is bar 2 with an ending (fill, answer, pickup) from PHRASE. MORPH blends in a neighbour card first. */
+
+/* ---------- 4-bar phrases ---------- */
+const hash01=(n)=>{let x=Math.sin(n*12.9898)*43758.5453;return x-Math.floor(x)};
+const PHRASE={
+ drums(o,r){const k=[0,1,1,2,3][Math.floor(r()*5)],at=s=>o[48+s]=o[48+s]?{...o[48+s]}:{};
+  if(k===3){at(11).gh=.45;return}
+  if(k===0)[[13,.35],[14,.5],[15,.7]].forEach(([s,v])=>{at(s).gh=v});
+  else if(k===1){at(14).oh=.95;if(o[60])delete at(12).k}
+  else{for(let s=12;s<16;s++)if(o[48+s])delete at(s).k;at(15).cp=.55}},
+ perc(o,r){for(let s=8;s<16;s++){const e=o[48+s]=o[48+s]?{...o[48+s]}:{};if(s%2===0)e[s%4===0?'hi':'lo']=.5+(s-8)*.06}},
+ bass(o,r){if(!o[60]&&!o[61]&&!o[62]&&!o[63])o[63]={ap:'0',dir:-1,len:1,v:.7}},
+ chank(o,r){for(let s=12;s<16;s++)if(s!==14)o[48+s]={k:'d',up:s%2,v:.7}},
+ keys(o,r){if(!o[48+11])o[48+11]={len:1,stab:1,v:.6}},
+ lead(o,r){const vary=kn('lead','vary',.3);if(vary<.2)return;let last=-1;for(let s=48;s<64;s++)if(o[s])last=s;if(last<0)return;const e={...o[last]},k=e.c!=null?'c':e.i!=null?'i':null;
+  if(k){e[k]+=vary>.6?2:1;o[last]=e}else if(vary>.6)o[last]=null},
+ hstr(){}};
+function patFor(p,which){const P=S.players[p];let src=which==='B'&&P.patB?P.patB:P.pat;if(!src)return[];
+  const m=P.mor&&P.mor.m>0?P.mor:null,LP=kn(p,'loop',32),key=(which||'A')+(m?m.m.toFixed(2):'')+'L'+LP;const C=P._c||(P._c={});
+  if(C[key]&&C[key].src===src)return C[key].out;
+  let base=src;if(m&&m.pat)base=src.map((e,s)=>hash01(s+(P.rs||1)%97)<m.m?(m.pat[s]||null):e);
+  if(LP<32){const b0=base.slice(0,32);base=b0.map((e,s)=>{const x=b0[s%LP];return x&&x.len?{...x,len:Math.min(x.len,LP-(s%LP))}:x})}
+  if(base.length>=64){C[key]={src,out:base};return base}
+  const out=Array(64);for(let s=0;s<32;s++)out[s]=base[s];for(let s=0;s<16;s++){out[32+s]=base[s];out[48+s]=base[16+s]}
+  if(PHRASE[p]&&!P.noPhrase)PHRASE[p](out,rng((P.rs||1)+911));C[key]={src,out};return out}
+const dropCache=p=>{if(S.players[p])S.players[p]._c=null};
+
+/* ---------- cards that fit what you already have ---------- */
+const WARM_BASS=['round','steel','moog','taurus','sub','boogie','sh101','obx','muted','odyssey'];
+function previewPat(c){const P=S.players[c.p],keep={spec:P.spec,rs:P.rs,dens:P.dens,bs:S.bassStyle,hk:S.hookKind};
+  P.spec=c.f;P.dens=c.dens;if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;let pat;try{pat=GEN[c.p](S.seed,c.dens,rng(c.rs))}catch(e){pat=[]}
+  P.spec=keep.spec;P.rs=keep.rs;P.dens=keep.dens;S.bassStyle=keep.bs;S.hookKind=keep.hk;return pat}
+const onsets=(pat,f)=>{const o=new Set();(pat||[]).forEach((e,s)=>{if(e&&(!f||f(e)))o.add(s)});return o};
+const overlap=(a,b)=>{if(!a.size)return 0;let n=0;a.forEach(s=>{if(b.has(s))n++});return n/a.size};
+const reached=p=>WALK.indexOf(p)<S.walk.step;
+function fitScore(c,pat){const on=onsets(pat),pl=S.players,ref=p=>reached(p)?onsets(pl[p].pat):new Set();
+  if(c.p==='bass'){if(!reached('drums'))return 0;const kick=onsets(pl.drums.pat,e=>e.k),off=1-overlap(on,kick);return-Math.abs(off-.6)}
+  if(c.p==='lead')return-overlap(on,ref('bass'))-(on.size>10?.3:0);
+  if(c.p==='chank')return-overlap(onsets(pat,e=>e.k==='R'),ref('keys'));
+  if(c.p==='keys'){const bad=c.f.chords.some(i=>CH[i].n==='m7♭5')?1:0;return-bad-.4*overlap(on,ref('bass'))}
+  if(c.p==='perc')return-overlap(onsets(pat,e=>e.hi||e.lo||e.cb),onsets(pl.chank.pat,e=>e&&e.k==='R'));
+  if(c.p==='hstr'){const lead=reached('lead')?onsets(pl.lead.pat).size:0;return-(lead/16)*(on.size/16)}
+  return 0}
+/* deal: twelve candidates, the three that fit best plus one wild card */
+function dealFit(p){const C=[];for(let k=0;k<12;k++){const c=card(p,k>=8);c._score=fitScore(c,previewPat(c))+Math.random()*.25;C.push(c)}
+  C.sort((a,b)=>b._score-a._score);const out=[],used=new Set(),key=c=>c.p==='bass'?c.f.style:c.p==='lead'?c.f.hook??c.title:c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title;
+  for(const c of C){if(out.length>=3)break;if(used.has(key(c)))continue;used.add(key(c));out.push(c)}
+  const wild=C.slice(6).find(c=>!used.has(key(c)))||C.at(-1);out.push(wild);
+  /* four cards, four different sounds */
+  const snds=new Set();out.forEach(c=>{if(p==='bass'&&!WARM_BASS.includes(c.snd))c.snd=rnd(WARM_BASS.filter(x=>!snds.has(x))),c.sub=SOUNDS.bass.find(x=>x[0]===c.snd)[1]+' · '+c.sub.split(' · ').slice(1).join(' · ');
+  if(snds.has(c.snd)){const free=(p==='bass'?WARM_BASS:SOUNDS[p].map(x=>x[0])).filter(x=>!snds.has(x));if(free.length){c.snd=rnd(free);const nm=SOUNDS[p].find(x=>x[0]===c.snd)[1];if(p==='bass')c.sub=nm+' · '+c.sub.split(' · ').slice(1).join(' · ');else if(p==='drums')c.sub='on a '+nm}}snds.add(c.snd)});return out}
+
+/* ---------- undo and A/B, per part, for this session ---------- */
+S.hist={};S.alt={};
+function snapPart(p){if(p==='feel')return JSON.parse(JSON.stringify({feel:S.feel||{}}));const P=S.players[p];return JSON.parse(JSON.stringify({pat:P.pat,patB:P.patB,base:P.base,baseB:P.baseB,spec:P.spec,rs:P.rs,dens:P.dens,kept:P.kept,
+  kn:S.kn&&S.kn[p]||null,snd:sndId(p),slots:p==='keys'?S.slots:null,bassStyle:S.bassStyle,hookKind:S.hookKind,hookEvery:S.hookEvery,mor:P.mor?{m:P.mor.m,pat:P.mor.pat,snd:P.mor.snd,title:P.mor.title,a:P.mor.a}:null,
+  feel:p==='feel'?S.feel:null}))}
+function restorePart(p,x){if(p==='feel'){S.feel=x.feel||{};return}const P=S.players[p];Object.assign(P,{pat:x.pat,patB:x.patB,base:x.base,baseB:x.baseB,spec:x.spec,rs:x.rs,dens:x.dens,kept:x.kept,mor:x.mor});
+  S.kn=S.kn||{};if(x.kn)S.kn[p]=x.kn;else delete S.kn[p];if(x.slots)S.slots=x.slots;if(p==='bass')S.bassStyle=x.bassStyle;if(p==='lead'){S.hookKind=x.hookKind;S.hookEvery=x.hookEvery}
+  setSnd(p,x.snd);dropCache(p);dirty();saveSoon()}
+function pushHist(p){if(!S.players[p]&&p!=='feel')return;const s=snapPart(p);(S.hist[p]=S.hist[p]||[]).push(s);if(S.hist[p].length>30)S.hist[p].shift();S.alt[p]=s}
+function undoPart(p){const H=S.hist[p];if(!H||!H.length){sgtSay('Nothing to undo, soldier.');return}S.alt[p]=snapPart(p);restorePart(p,H.pop());sgtSay(rnd(['Back it up!','As you were.','Rewind!']))}
+function abPart(p){if(!S.alt[p]){sgtSay('Change something first, then flip A/B to compare.');return}const cur=snapPart(p);restorePart(p,S.alt[p]);S.alt[p]=cur;S.abSide=S.abSide==='B'?'A':'B';sgtSay('Now playing '+S.abSide+'. Listen... then flip again.')}
+
+/* ---------- SGT. IMPROVISES: small twists that keep the feel ---------- */
+function improvise(p){pushHist(p);const P=S.players[p],r=Math.random,ri=n=>Math.floor(r()*n);
+  const twist=(pat,n,fn)=>{const o=pat.map(e=>e?{...e}:null);for(let k=0;k<n;k++)fn(o,ri(32));return o};
+  if(p==='drums'||p==='perc'||p==='chank'){P.pat=twist(P.pat,3,(o,s)=>{
+    if(p==='drums'){const e=o[s]||{};const opt=pick(r,['gh','rim','oh','k']);if(opt==='k'&&s%4===0)return;if(e[opt])delete e[opt];else e[opt]=opt==='gh'?.35:opt==='rim'?.6:opt==='oh'?.8:.7;o[s]=e}
+    else if(p==='perc'){const e=o[s]||{};const opt=pick(r,['hi','lo','cb']);if(e[opt])delete e[opt];else e[opt]=.6+.3*r();o[s]=e}
+    else{const e=o[s];o[s]=e?(r()<.3?null:{...e,k:pick(r,['R','m','d'])}):{k:pick(r,['m','d']),up:s%2,v:.7}}});P.patB=P.pat;P.kept=true}
+  else if(SHAPE[p]&&P.base){P.base=twist(P.base,2,(o,s)=>{const e=o[s];
+    if(p==='bass'){if(e&&e.tone)o[s]={...e,tone:pick(r,['0','o','5','b','3'])};else if(!e&&s%2===0)o[s]={tone:pick(r,['0','o','5']),len:1};else if(e&&s<31&&!o[s+1]){o[s+1]=e;o[s]=null}}
+    else if(p==='lead'){const k=e&&(e.c!=null?'c':e.i!=null?'i':null);if(k)o[s]={...e,[k]:e[k]+pick(r,[-2,-1,1,2])};else if(!e){const prev=o.slice(0,s).reverse().find(x=>x&&(x.i!=null||x.c!=null));if(prev)o[s]={...prev,len:1}}}
+    else if(p==='keys'){if(e&&s<31&&!o[s+1]){o[s+1]=e;o[s]=null}else if(!e&&s%2===0)o[s]={len:1,stab:1,v:.6}}});
+   P.baseB=P.base;reshape(p)}
+  else{P.rs=rint();P.kept=false;regen(p)}
+  dropCache(p);dirty();saveSoon();sgtSay(rnd(['Sgt. Groove improvises!','Little twist. Trust the dog.','How about... this?','Freestyle, baby.']))}
+
+/* ---------- MORPH: blend the picked card into a neighbour card (pattern, and the sound) ---------- */
+function morphTarget(p,next){const cards=S.walk.cards[p]||[],cur=S.walk.cur[p],P=S.players[p];const others=cards.filter(c=>!cur||c.title!==cur.title||c.rs!==cur.rs);if(!others.length)return null;
+  let i=P.mor&&P.mor.title?others.findIndex(c=>c.title===P.mor.title):-1;if(next||i<0)i=(i+1)%others.length;const c=others[i];
+  P.mor={m:P.mor?P.mor.m:0,pat:previewPat(c),snd:c.snd,title:c.title,a:cur?cur.snd:sndId(p)};dropCache(p);return c}
+function setMorph(p,m){const P=S.players[p];if(!P.mor&&!morphTarget(p))return;P.mor.m=m;dropCache(p);
+  const want=m>=.5?P.mor.snd:P.mor.a;if(['drums','perc'].includes(p)){if(sndId(p)!==P.mor.a)setSnd(p,P.mor.a)}else if(sndId(p)!==want)setSnd(p,want);dirty()}
+/* drums and percussion blend their two kits for real: each hit plays both, crossfaded */
+const morphKit=p=>{const P=S.players[p];return P&&P.mor&&P.mor.m>.02&&P.mor.snd!==P.mor.a?P.mor:null};
+
+/* ---------- FEEL: timing per part (ms; minus = pushed ahead, plus = laid back) and a human touch ---------- */
+S.feel=S.feel||{};
+const feelMs=k=>(S.feel&&S.feel[k])||0;
+const feelT=k=>feelMs(k)/1000;
+const human=()=>(S.feel&&S.feel.human)||0;
+
+/* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
+S.lanes=S.lanes||{};
+const PAT_KNOBS=new Set(['BUSY','PUSH','WALK','VARY','CHOP','VOICE','STYLE','RUNS','OCTAVE','TEMPO','SWING','HATS']);
+function recMoves(p){ensureAudio();if(!S.playing)start();S.recMv={p,from:null};sgtSay('Recording your moves for 4 bars... turn some knobs!');refreshWalk()}
+function recWrite(p,label,v){const R=S.recMv;if(!R||R.p!==p||!S.playing)return;const s=((S.ui.v??0)%64+64)%64;if(R.from==null)R.from=S.ui.v||0;
+  const L=(S.lanes[p]=S.lanes[p]||{});const lane=L[label]||(L[label]=Array(64).fill(null));lane[s]=v}
+function recTick(){const R=S.recMv;if(!R||R.from==null||!S.playing)return;if((S.ui.v||0)-R.from>=64){S.recMv=null;sgtSay('Got it. Your moves now loop every 4 bars.');refreshWalk();saveSoon()}}
+function clearMoves(p){delete S.lanes[p];S.lastLane&&delete S.lastLane[p];sgtSay('Moves cleared.');refreshWalk();saveSoon()}
+/* called every 16th by the sequencer: replay the lanes (pattern knobs only on the downbeat of a bar) */
+function playLanes(step){const L=S.lanes;if(!L)return;S.lastLane=S.lastLane||{};
+  for(const p in L){if(S.recMv&&S.recMv.p===p)continue;const K=knobsFor(p),LL=S.lastLane[p]||(S.lastLane[p]={});
+   for(const label in L[p]){const lane=L[p][label];let v=null;for(let k=0;k<64&&v==null;k++){const s=(step-k+64)%64;if(lane[s]!=null)v=lane[s]}
+    if(v==null||LL[label]===v)continue;if(PAT_KNOBS.has(label)&&step%16!==0)continue;const kb=K.find(x=>x.l===label);if(kb){kb.set(v);LL[label]=v}}}}

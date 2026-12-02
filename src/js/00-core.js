@@ -1,0 +1,49 @@
+'use strict';
+const VERSION='0.147';
+{const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
+const $=s=>document.querySelector(s);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rint=()=>(Math.random()*1e9)|0;
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+
+/* ---------- music ---------- */
+const NOTE=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const SCALE=[0,2,3,5,7,8,10], PENT=[0,3,5,7,10];
+/* scales Sgt. Groove offers on the KEY step. The six chords follow the scale (built from its own notes), the 7th is a borrowed IV9. */
+const SCALES={aeolian:{n:'MINOR',d:'classic, moody',s:[0,2,3,5,7,8,10]},dorian:{n:'DORIAN',d:'soulful, a bit brighter',s:[0,2,3,5,7,9,10]},
+ phrygian:{n:'PHRYGIAN',d:'dark, a Spanish edge',s:[0,1,3,5,7,8,10]},harmonic:{n:'HARMONIC MINOR',d:'Italo drama',s:[0,2,3,5,7,8,11]},
+ mixolydian:{n:'MIXOLYDIAN',d:'sunny funk',s:[0,2,4,5,7,9,10]},ionian:{n:'MAJOR',d:'happy, uplifting',s:[0,2,4,5,7,9,11]}};
+const CH=[{off:0,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:3,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:5,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:7,t:[0,3,7,10],v:[3,7,10,17],n:'m11'},{off:8,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:10,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:5,t:[0,4,7,10],v:[4,7,10,14],n:'9'},
+ /* colour chords from the research: i 7sus4 (Good Times), IV13 (Nile Rodgers' A13), VI6 (Inspector Norse), major V7 (soul turnaround), Dorian ii m9 (Kerri Chandler) */
+ {off:0,t:[0,5,7,10],v:[5,7,10,14],n:'7sus4'},{off:5,t:[0,4,7,10],v:[4,10,14,21],n:'13'},{off:8,t:[0,4,7,9],v:[4,7,9,14],n:'6/9'},{off:7,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:2,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:9,t:[0,3,7,10],v:[3,7,10,17],n:'m11'}];
+const PL=['drums','perc','bass','chank','keys','lead','hstr'];
+const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOX'};
+const COL={key:'#e8c547',seed:'#e8c547',drums:'#e8c547',perc:'#f3a712',bass:'#e4572e',chank:'#2fa89a',keys:'#a297e0',lead:'#a7c957',hstr:'#e889a8',vox:'#f3e6d0'};
+const ERA={disco:{swing:.56,bpm:118,lead:'riff',htone:'filter',btone:'round',keys:'rhodes',kit:'707',bass:'chic',le:.15},space:{swing:.54,bpm:108,lead:'arp',htone:'pwm',btone:'moog',keys:'pad',kit:'808',bass:'moog',le:.45},house:{swing:.58,bpm:124,lead:'acid',htone:'stab',btone:'fm',keys:'piano',kit:'909',bass:'octave',le:.2}};
+function applyScale(){const sc=(SCALES[S.scale]||SCALES.aeolian).s;SCALE.splice(0,7,...sc);const st=i=>sc[i%7]+12*Math.floor(i/7);
+  [0,2,3,4,5,6].forEach((d,k)=>{const r=st(d),t=[0,st(d+2)-r,st(d+4)-r,st(d+6)-r];let n9=st(d+8)-r;if(n9===13)n9=17;
+   const q=t[1]===3?(t[2]===6?'m7♭5':'m9'):t[3]===11?'maj9':'9';CH[k].off=r;CH[k].t=t;CH[k].v=[t[1],t[2],t[3],n9];CH[k].n=n9===17&&q==='m9'?'m11':q});
+  CH[6].off=st(3);CH[7].off=0;CH[8].off=st(3);CH[9].off=st(5);CH[10].off=st(4);CH[11].off=st(1);CH[12].off=9}
+/* note names spelled for the key: sharp keys get sharps, flat keys get flats */
+const NOTE_S=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],NOTE_F=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const REL={aeolian:3,harmonic:3,dorian:10,phrygian:8,mixolydian:5,ionian:0};
+/* Camelot wheel code of the key signature, the way DJs mix in key (A = minor side, B = major side) */
+function camelot(k,sc){k=k==null?S.key:k;sc=sc||S.scale;const par=(k+(REL[sc]||0))%12,n=[8,3,10,5,12,7,2,9,4,11,6,1][par];return n+(sc==='ionian'||sc==='mixolydian'?'B':'A')}
+function nnFor(pc,k,sc){const rel=(k+(REL[sc]??3))%12,flat=[5,10,3,8,1].includes(rel)||(rel===6&&(sc==='aeolian'||sc==='harmonic'||sc==='phrygian'));return(flat?NOTE_F:NOTE_S)[((pc%12)+12)%12]}
+const nn=pc=>nnFor(pc,S.key,S.scale);
+const keyLabel=()=>nn(S.key)+({aeolian:'m',ionian:' maj',dorian:' dor',phrygian:' phr',harmonic:' hm',mixolydian:' mix'}[S.scale]||'m');
+const chordName=i=>nn((S.key+CH[i].off)%12)+CH[i].n;
+const bassRoot=i=>40+((S.key+CH[i].off-4+24)%12);
+const bassBase=()=>40+((S.key-4+12)%12);
+const pentAt=i=>PENT[i%5]+12*Math.floor(i/5);
+function snap(m){const pc=((m-S.key)%12+12)%12;return SCALE.includes(pc)?m:m-1}
+function nearestRoot(m){let best=m,bd=99;for(let x=m-6;x<=m+6;x++){if(((x-S.key)%12+12)%12===0&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
+function chordNotes(ci,base,full){const rp=(S.key+CH[ci].off)%12;return (full?CH[ci].t:CH[ci].v).map(t=>base+(((rp+t-base)%12)+12)%12).sort((a,b)=>a-b)}
+
+
+/* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
+const VAMPS={disco:[[0,2,0,2],[0,5,0,5],[0,6,0,6],[0,4,5,0]],space:[[0,4,5,0],[0,0,5,5],[0,6,0,6],[0,2,0,2]],house:[[0,6,0,6],[0,0,2,2],[0,5,0,5],[0,4,5,0]]};
+const swing=()=>S.swing!=null?S.swing:ERA[S.era].swing;

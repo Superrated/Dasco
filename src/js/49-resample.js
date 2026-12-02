@@ -1,0 +1,177 @@
+/* ---------- SAMPLE IT: the band resampled, disco house style ----------
+   SAMPLE 2 BARS records the whole band (before the master bus) on the beat. The recording then replaces the band:
+   chopped into 32 slices (16ths), through a resonant 24 dB filter, a phaser and a kick pump. Live drums can stay on top.
+   The sample is kept in this browser (IndexedDB) so it survives a reload. Knobs live in knobsFor('sample') (46-walk.js). */
+S.smp=S.smp||{on:false};
+const smpK=(k,d)=>kn('sample',k,d);
+let SMP=null; /* {buf, rev, bars} */
+const CHOPS=[['straight',b=>Array.from({length:32},(_,i)=>i)],
+ ['half-bar repeat',b=>[...r8(0),...r8(0),...r8(16),...r8(16)]],
+ ['beat stutter',b=>[0,1,2,3,0,1,2,3,8,9,10,11,12,13,14,15,16,17,18,19,16,17,18,19,24,25,26,27,28,29,30,31]],
+ ['french chop',b=>[0,1,2,3,0,1,2,3,4,5,4,5,6,7,6,7,16,17,18,19,16,17,18,19,20,21,20,21,22,23,22,23]],
+ ['roll',b=>[...Array.from({length:24},(_,i)=>i),24,25,24,25,24,24,24,24]],
+ ['reverse',b=>Array.from({length:32},(_,i)=>i)]];
+function r8(a){return Array.from({length:8},(_,i)=>a+i)}
+const chopIdx=()=>Math.min(CHOPS.length-1,Math.floor(smpK('chop',0)*CHOPS.length));
+
+/* the loop's own channel: two low-pass stages (24 dB) with resonance, a phaser, the pump */
+function smpChain(){if(M.smpIn)return;M.smpIn=G(1);M.smpF1=BQ('lowpass',20000,.7);M.smpF2=BQ('lowpass',20000,.7);M.smpPump=G(1);M.smpOut=G(1);
+  M.smpPhW=G(0);const l=osc('sine',.35,0),lg=G(1200);l.connect(lg);l.start();let pr=M.smpF2;const aps=[];for(let i=0;i<4;i++){const a=BQ('allpass',900,.5);lg.connect(a.frequency);pr.connect(a);pr=a}
+  M.smpIn.connect(M.smpF1).connect(M.smpF2).connect(M.smpPump);pr.connect(M.smpPhW).connect(M.smpPump);M.smpPump.connect(M.smpOut).connect(M.musicBus);smpApply()}
+function smpApply(){if(!M.smpIn)return;const t=ctx.currentTime,hz=80*Math.pow(2,smpK('filter',1)*8),q=.7+smpK('res',.3)*14;
+  [M.smpF1,M.smpF2].forEach((f,i)=>{f.frequency.setTargetAtTime(Math.min(20000,hz),t,.02);f.Q.setTargetAtTime(i?q:.7+q*.3,t,.02)});
+  M.smpPhW.gain.setTargetAtTime(smpK('phaser',0)*.9,t,.03);M.smpOut.gain.setTargetAtTime(1.15*Math.pow(10,((smpK('level',.6)-.6)*30)/20),t,.03)}
+
+/* record 2 bars of the band, starting on the next bar */
+function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp.on=false;const sr=ctx.sampleRate,t0=nextBarTime(),N=Math.round(32*sd()*sr),L=new Float32Array(N),R=new Float32Array(N);let n=0;
+  const sp=ctx.createScriptProcessor(4096,2,2),mute=G(0);M.master.connect(sp);sp.connect(mute).connect(ctx.destination);S.smpRec=true;sgtSay('Recording 2 bars of your band... hold still!');refreshWalk();
+  sp.onaudioprocess=e=>{const tb=e.playbackTime??ctx.currentTime,a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;
+   let i0=Math.round((t0-tb)*sr);if(i0>=a.length)return;i0=Math.max(0,i0);for(let i=i0;i<a.length&&n<N;i++,n++){L[n]=a[i];R[n]=b[i]}
+   if(n>=N){sp.disconnect();try{M.master.disconnect(sp)}catch(err){}S.smpRec=false;smpSet(L,R,sr,S.bpm,null);S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();saveSoon()}}}
+function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.length,sr);buf.getChannelData(0).set(L);buf.getChannelData(1).set(R);const rev=ctx.createBuffer(2,L.length,sr);
+  for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L:L.slice(),R:R.slice()};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||''};smpChain()}
+
+/* played every 16th by the sequencer: runs of following slices play as one piece, so a straight loop is seamless */
+function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1;
+  const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
+  if(s>0&&ord[s]===ord[s-1]+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]===ord[s+k-1]+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
+  const buf=rev?SMP.rev:SMP.buf,sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
+  src.buffer=buf;src.playbackRate.value=rate;const off=(rev?31-ord[s]-(k-1):ord[s])*sl;g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(1,x.t+.002);g.gain.setValueAtTime(1,x.t+dur-.003);g.gain.linearRampToValueAtTime(0,x.t+dur);
+  src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
+  if(x.s%4===0){const d=smpK('pump',.5);if(d>.02){M.smpPump.gain.setTargetAtTime(1-d*.8,x.t,.004);M.smpPump.gain.setTargetAtTime(1,x.t+.02,x.d*.9)}}}
+/* while the sample plays it replaces the band; drums stay on top at the DRUMS level (kick only below half) */
+const smpOn=()=>S.smp.on&&SMP;
+function smpPartOn(p){if(!smpOn())return true;if(p!=='drums')return false;return smpK('drums',.6)>.05}
+const smpKickOnly=()=>smpOn()&&smpK('drums',.6)<.5;
+
+/* keep the sample in this browser */
+function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('discodasco',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('smp'))d.createObjectStore('smp');if(!d.objectStoreNames.contains('crate'))d.createObjectStore('crate')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function smpPack(){const b=SMP.buf;return {L:b.getChannelData(0).slice(),R:b.getChannelData(1).slice(),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,cL:SMP.clean.L,cR:SMP.clean.R,title:SMP.title}}
+function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.title=v.title||'';if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true)}
+async function smpStore(){if(!SMP)return;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').put(smpPack(),'loop')}catch(e){}}
+async function smpRestore(){try{const db=await smpDB();const v=await new Promise((res,rej)=>{const q=db.transaction('smp').objectStore('smp').get('loop');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+  if(v&&ctx&&!SMP)smpUnpack(v)}catch(e){}}
+
+/* the waveform on the SAMPLE IT page, with the slices and the playhead */
+function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP){g.fillStyle='#bfae9a';g.textAlign='center';g.fillText(S.smpRec?'RECORDING…':'TAP SAMPLE 2 BARS',W/2,H/2);g.textAlign='left';return}
+  const a=SMP.buf.getChannelData(0),n=a.length,col=COL.vox,step=Math.max(1,Math.floor(n/W));g.fillStyle=col;g.globalAlpha=S.smp.on?.85:.35;
+  for(let x=0;x<W;x++){let m=0;const i0=Math.floor(x/W*n);for(let i=i0;i<i0+step&&i<n;i+=4)m=Math.max(m,Math.abs(a[i]));const h=m*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
+  g.globalAlpha=1;for(let s=0;s<32;s++){g.fillStyle=s%16===0?'rgba(243,230,208,.35)':s%4===0?'rgba(243,230,208,.15)':'rgba(243,230,208,.05)';g.fillRect(s/32*W,0,Math.max(1,d*.6),H)}
+  if(S.playing&&S.smp.on&&S.ui.s>=0){const ord=CHOPS[chopIdx()][1](),sl=ord[S.ui.s%32];g.fillStyle='rgba(243,230,208,.25)';g.fillRect(sl/32*W,0,W/32,H);g.fillStyle='#f3e6d0';g.fillRect((S.ui.s%32)/32*W,0,2*d,H)}}
+
+/* ---------- CRATE DIG: pull 2 bars from a free (Creative Commons / public domain) recording on the Internet Archive ----------
+   Pick a genre, DIG a record, then DICE for another 2 bars of the same record. Keyless Advanced Search + Metadata APIs.
+   Claude artifacts may block other websites; then it says so. */
+const DIG_GENRES=[['DISCO & FUNK','disco OR funk OR soul OR boogie'],['JAZZ','jazz OR swing OR bebop OR fusion'],['LATIN','latin OR salsa OR samba OR bossa OR cumbia OR mambo'],
+ ['AFRO','afrobeat OR highlife OR african OR afro'],['GOSPEL & BLUES','gospel OR blues OR spiritual'],['ELECTRONIC','electronic OR synth OR house OR techno OR ambient'],
+ ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['VOICES','spoken OR speech OR radio OR choir']];
+let DIG=null; /* the last record: {buf, title} */
+const digGenre=()=>DIG_GENRES[(S.digG||0)%DIG_GENRES.length];
+/* cut 2 bars at a random spot of the dug record and load them into the resampler */
+function digSlice(){if(!DIG)return false;const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
+/* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
+function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));const st=DIG.st;
+  const L=buf.getChannelData(0).slice(st,st+N),R=(buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)).slice(st,st+N);
+  let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));if(pk>1e-3){const g=.9/pk;for(let i=0;i<N;i++){L[i]*=g;R[i]*=g}}
+  smpSet(L,R,sr,DIG.bpm,DIG.kroot);SMP.title=DIG.title;S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
+function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const ok=digSlice();if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
+async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]),[gname,terms]=digGenre();
+  sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
+  try{const q='mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)';
+   const page=1+Math.floor(Math.random()*4),u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(q)+'&fl[]=identifier&fl[]=title&rows=50&page='+page+'&output=json';
+   const res=await to(fetch(u),15000).then(r=>r.json()),docs=(res.response&&res.response.docs)||[];if(!docs.length)throw new Error('empty');
+   for(let tries=0;tries<4;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
+    const meta=await to(fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier)),15000).then(r=>r.json());
+    const f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
+    const ab=await to(fetch('https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
+    const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
+    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;DIG={buf,title:String(d.title||d.identifier),genre:gname};digAnalyse(DIG);digSlice();
+    sgtSay('Dug up: '+DIG.title.slice(0,50)+' ('+Math.round(DIG.bpm)+' BPM, free licence). Fitted to your tempo and key.');return true}
+   throw new Error('no usable file')}
+  catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
+
+/* ---------- TEMPO FIT + KEY MATCH ----------
+   Each 16th slice plays at (slice length / your 16th): the loop always locks to your BPM, like a turntable pitch fader.
+   KEY MATCH adds the shift that moves the record's key onto your groove's key (major keys count as their relative minor). */
+/* onset strength every hop: energy rise of the drums/bass band (low-passed, so held chords that wobble don't count) over the last 50 ms */
+function onsetEnv(a,s0,s1,hop){const env=[],hist=[];let lp=0,lp2=0;const k=.02;for(let i=s0;i+hop<=s1;i+=hop){let e=0;for(let j=i;j<i+hop;j++){lp+=k*(a[j]-lp);lp2+=k*(lp-lp2);e+=lp2*lp2}e=Math.sqrt(e/hop);
+  const ref=hist.length?Math.max(...hist):e;env.push(Math.max(0,e-ref*1.05));hist.push(e);if(hist.length>5)hist.shift()}return env}
+function detectBpm(buf){const sr=buf.sampleRate,a=buf.getChannelData(0),hop=Math.round(sr*.01),s0=Math.floor(Math.max(0,a.length/2-12*sr)),s1=Math.min(a.length,s0+24*sr),env=onsetEnv(a,s0,s1,hop);
+  let best=-1,bpm=120;for(let b=80;b<=160;b+=.5){const lag=6000/b;let c=0,n=0;for(let i=0;i+2*lag+1<env.length;i++,n++)c+=env[i]*(Math.max(env[Math.floor(i+lag)],env[Math.ceil(i+lag)])+.5*Math.max(env[Math.floor(i+2*lag)],env[Math.ceil(i+2*lag)]));c/=Math.max(1,n);if(c>best){best=c;bpm=b}}
+  return [bpm,bpm*2,bpm/2].sort((x,y)=>Math.abs(Math.log(x/S.bpm))-Math.abs(Math.log(y/S.bpm)))[0]}
+/* move the cut to the strongest hit within one beat, so the loop starts on a beat */
+function onsetSnap(buf,st,beat){const a=buf.getChannelData(0),hop=Math.round(buf.sampleRate*.005),env=onsetEnv(a,Math.max(0,st),Math.min(a.length,st+beat),hop);let bi=0;env.forEach((v,i)=>{if(v>env[bi])bi=i});return Math.max(0,st+bi*hop-hop)}
+const KK_MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17],KK_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+/* key of a stretch of audio: Goertzel energy of every note from G2 to B5, folded into 12 pitch classes, matched to major/minor profiles */
+function detectKey(a,sr,s0,s1){const f=Math.max(1,Math.round(sr/5500)),r=sr/f,n=Math.floor((s1-s0)/f),x=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<f;j++)s+=a[s0+i*f+j]||0;x[i]=s/f}
+  const ch=new Array(12).fill(0);for(let m=43;m<=83;m++){const w=2*Math.PI*440*Math.pow(2,(m-69)/12)/r,c=2*Math.cos(w);let p1=0,p2=0;for(let i=0;i<n;i++){const p=x[i]+c*p1-p2;p2=p1;p1=p}ch[m%12]+=Math.sqrt(Math.max(0,p1*p1+p2*p2-c*p1*p2))}
+  const corr=(prof,root)=>{let s=0;for(let i=0;i<12;i++)s+=prof[i]*ch[(root+i)%12];return s};let best=-1,kr=0;
+  for(let k=0;k<12;k++){const mi=corr(KK_MIN,k),ma=corr(KK_MAJ,k);if(mi>best){best=mi;kr=k}if(ma>best){best=ma;kr=(k+9)%12}}return kr}
+function digAnalyse(D){const b=D.buf,sr=b.sampleRate,a=b.getChannelData(0);D.bpm=detectBpm(b);const s0=Math.floor(Math.max(0,a.length/2-8*sr));D.kroot=detectKey(a,sr,s0,Math.min(a.length,s0+16*sr))}
+const grooveRoot=()=>(S.key+((S.scale==='ionian'||S.scale==='mixolydian')?9:0))%12;
+/* total pitch shift in semitones on top of the tempo fit: PITCH knob + key match */
+function smpSemi(){let s=Math.round(smpK('pitch',.5)*24-12);if(SMP&&SMP.kroot!=null&&S.smpKey!==false){const tempoSemi=12*Math.log2((SMP.buf.duration/32)/sd());let d=grooveRoot()-SMP.kroot-tempoSemi;d=((d%12)+18)%12-6;s+=d}return s}
+function keyMatchName(){if(!SMP||SMP.kroot==null)return null;const nm=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];return nm[SMP.kroot]+'m'}
+
+/* ---------- MANGLE: one tap = a random mangle of the clean loop. CLEAN brings it back. ---------- */
+function biq(x,type,f0,q,sr){const w=2*Math.PI*f0/sr,al=Math.sin(w)/(2*q),cw=Math.cos(w);let b0,b1,b2;const a0=1+al,a1=-2*cw,a2=1-al;
+  if(type==='lp'){b0=(1-cw)/2;b1=1-cw;b2=b0}else if(type==='hp'){b0=(1+cw)/2;b1=-(1+cw);b2=b0}else{b0=al;b1=0;b2=-al}
+  let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=x[i],y=(b0*v+b1*x1+b2*x2-a1*y1-a2*y2)/a0;x2=x1;x1=v;y2=y1;y1=y;x[i]=y}}
+function mapSlices(L,R,order){const n=L.length,sl=Math.floor(n/32),oL=new Float32Array(n),oR=new Float32Array(n);for(let s=0;s<32;s++){const src=order[s]*sl;oL.set(L.subarray(src,src+sl),s*sl);oR.set(R.subarray(src,src+sl),s*sl)}return [oL,oR]}
+const MANGLES=[
+ ['STUTTER',(L,R)=>{const o=[...Array(32).keys()];[12,28].forEach(b=>{for(let i=0;i<4;i++)o[b+i]=b});o[30]=o[31]=28;return mapSlices(L,R,o)}],
+ ['BEAT SHUFFLE',(L,R)=>{const bt=[0,1,2,3,4,5,6,7];for(let i=7;i>1;i--){const j=1+Math.floor(Math.random()*i);[bt[i],bt[j]]=[bt[j],bt[i]]}return mapSlices(L,R,bt.flatMap(b=>[0,1,2,3].map(i=>b*4+i)))}],
+ ['BACKSPIN',(L,R)=>{const n=L.length,bl=Math.floor(n/8);[3,7].forEach(b=>{L.subarray(b*bl,(b+1)*bl).reverse();R.subarray(b*bl,(b+1)*bl).reverse()});return [L,R]}],
+ ['33 RPM',(L,R)=>{const n=L.length,oL=new Float32Array(n),oR=new Float32Array(n);for(let i=0;i<n;i++){oL[i]=L[i>>1];oR[i]=R[i>>1]}return [oL,oR]}],
+ ['45 RPM',(L,R)=>{const n=L.length,oL=new Float32Array(n),oR=new Float32Array(n);for(let i=0;i<n;i++){const j=(i*2)%n;oL[i]=L[j];oR[i]=R[j]}return [oL,oR]}],
+ ['ONLY LOWS',(L,R,sr)=>{[L,R].forEach(x=>{biq(x,'lp',220,.7,sr);biq(x,'lp',220,.7,sr)});return [L,R]}],
+ ['ONLY MIDS',(L,R,sr)=>{[L,R].forEach(x=>{biq(x,'bp',900,.8,sr)});return [L,R]}],
+ ['ONLY HIGHS',(L,R,sr)=>{[L,R].forEach(x=>{biq(x,'hp',4500,.7,sr);biq(x,'hp',4500,.7,sr)});return [L,R]}],
+ ['TAPE STOP',(L,R)=>{const n=L.length,st=Math.floor(n*7/8),len=n-st,oL=L.slice(),oR=R.slice();let ph=st;for(let i=st;i<n;i++){const sp=1-(i-st)/len;ph+=sp;const j=Math.min(n-1,Math.floor(ph));oL[i]=L[j]*sp;oR[i]=R[j]*sp}return [oL,oR]}],
+ ['CRUSH',(L,R)=>{const q=16;[L,R].forEach(x=>{let h=0;for(let i=0;i<x.length;i++){if(i%6===0)h=Math.round(x[i]*q)/q;x[i]=h}});return [L,R]}]];
+function mangleLoop(){if(!SMP){sgtSay('Sample or dig something first, then mangle it.');return}const sr=SMP.buf.sampleRate;let L=SMP.clean.L.slice(),R=SMP.clean.R.slice();
+  const pick=[];let a=Math.floor(Math.random()*MANGLES.length);if(a===S.lastMangle)a=(a+1)%MANGLES.length;pick.push(a);S.lastMangle=a;
+  if(Math.random()<.35){let b=Math.floor(Math.random()*MANGLES.length);if(b!==a)pick.push(b)}
+  pick.forEach(i=>{[L,R]=MANGLES[i][1](L,R,sr)});let pk=0;for(let i=0;i<L.length;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));if(pk>1e-3){const g=.9/pk;for(let i=0;i<L.length;i++){L[i]*=g;R[i]*=g}}
+  smpSet(L,R,sr,SMP.bpm,SMP.kroot,true);SMP.mangled=pick.map(i=>MANGLES[i][0]).join(' + ');S.smp.on=true;if(!S.playing)start();smpStore();sgtSay('Mangled: '+SMP.mangled+'. Tap again for another, CLEAN to undo.')}
+function cleanLoop(){if(!SMP||!SMP.mangled)return;const c=SMP.clean;smpSet(c.L.slice(),c.R.slice(),SMP.buf.sampleRate,SMP.bpm,SMP.kroot,true);SMP.mangled=null;smpStore();sgtSay('Back to the clean loop.')}
+
+/* ---------- TO VOX: 2 beats from the playhead (or beat 1) into a vocal slot ---------- */
+function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.');return -1}const b=SMP.buf,sr=b.sampleRate,sl=b.length/32,s0=S.playing&&S.ui.s>=0?Math.floor((S.ui.s%32)/4)*4:0,n=Math.floor(sl*8),st=Math.floor(Math.min(s0,24)*sl);
+  const out=ctx.createBuffer(1,n,sr),o=out.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<n;i++)o[i]=(l[st+i]+r[st+i])*.5;
+  const fade=Math.floor(sr*.006);for(let i=0;i<fade;i++){o[i]*=i/fade;o[n-1-i]*=i/fade}
+  let i=S.vox.findIndex(v=>!v.buf);if(i<0){i=(S.voxNext||0)%S.vox.length;S.voxNext=i+1}S.vox[i].buf=normBuf(out);S.vox[i].bufR=null;playVox(i,ctx.currentTime+.03);
+  sgtSay('2 beats sent to VOX slot '+(i+1)+'. Find it on the VOX step.');return i}
+
+/* ---------- CRATE: saved loops, kept in this browser ---------- */
+async function crateAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
+async function crateSave(){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=(SMP.title||'My band loop').slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'');v.genre=DIG?DIG.genre:'';v.at=Date.now();
+  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved to your crate.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
+async function crateDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
+function crateLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded from the crate: '+v.name)}
+function crateSheet(after){sheet(async b=>{b.append(el('h3','','MY CRATE'));const p=el('p','','Loading...');b.append(p);const all=await crateAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
+  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')),x=el('button','','✕');ld.addEventListener('click',()=>{crateLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await crateDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
+  const d=el('button','gold','DONE');d.addEventListener('click',closeSheet);b.append(d)})}
+
+/* ---------- ADJUST: fix the cut by hand when beat detection gets it wrong ---------- */
+function digPeaks(W){if(DIG.peaks&&DIG.peaks.length===W)return DIG.peaks;const a=DIG.buf.getChannelData(0),n=a.length,p=new Float32Array(W),st=Math.max(1,Math.floor(n/W/64));
+  for(let x=0;x<W;x++){let m=0;const i0=Math.floor(x/W*n),i1=Math.floor((x+1)/W*n);for(let i=i0;i<i1;i+=st)m=Math.max(m,Math.abs(a[i]));p[x]=m}return DIG.peaks=p}
+function drawDig(cv,zoom){const g=cv.getContext('2d'),W=cv.width,H=cv.height,sr=DIG.buf.sampleRate,n=DIG.buf.length,N=8*60/DIG.bpm*sr;g.fillStyle='#261a1f';g.fillRect(0,0,W,H);
+  if(!zoom){const p=digPeaks(W);g.fillStyle='#bfae9a';for(let x=0;x<W;x++){const h=p[x]*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}g.fillStyle='rgba(232,197,71,.35)';g.fillRect(DIG.st/n*W,0,Math.max(2,N/n*W),H);return}
+  /* zoom: the selection plus half a beat either side, with beat lines, so you can see if hits land on the lines */
+  const pad=30/DIG.bpm*sr,s0=DIG.st-pad,len=N+2*pad,a=DIG.buf.getChannelData(0);g.fillStyle='#f3e6d0';
+  for(let x=0;x<W;x++){let m=0;const i0=Math.floor(s0+x/W*len),i1=Math.floor(s0+(x+1)/W*len);for(let i=Math.max(0,i0);i<i1&&i<n;i+=2)m=Math.max(m,Math.abs(a[i]));const h=m*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
+  for(let b=0;b<=8;b++){const x=(pad+b*60/DIG.bpm*sr)/len*W;g.fillStyle=b%4===0?'#e8c547':'rgba(232,197,71,.5)';g.fillRect(x,0,b%4===0?2:1,H)}
+  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,pad/len*W,H);g.fillRect((pad+N)/len*W,0,W,H)}
+function adjustSheet(after){if(!DIG){sgtSay('ADJUST works on a dug record. Dig one first.');return}sheet(b=>{const sr=DIG.buf.sampleRate,beat=()=>60/DIG.bpm*sr;
+  b.append(el('h3','','ADJUST THE CUT'));b.append(el('p','','Top: the whole record, tap to jump. Bottom: your 2 bars. The kicks should sit on the gold lines.'));
+  const ov=el('canvas','dview'),zm=el('canvas','dview');ov.width=600;ov.height=60;zm.width=600;zm.height=110;b.append(ov,zm);
+  const info=el('p','val');b.append(info);
+  const redraw=()=>{drawDig(ov,false);drawDig(zm,true);info.textContent='Record tempo '+DIG.bpm.toFixed(1)+' BPM · starts at '+(DIG.st/sr).toFixed(2)+' s'};
+  const go=()=>{digCut();SMP.mangled=null;redraw()};
+  ov.addEventListener('click',e=>{const r=ov.getBoundingClientRect();DIG.st=(e.clientX-r.left)/r.width*DIG.buf.length;DIG.st=onsetSnap(DIG.buf,Math.floor(DIG.st),Math.round(beat()));go()});
+  const row=(...xs)=>{const r=el('div','arow');xs.forEach(([t,f])=>{const x=el('button','',t);x.addEventListener('click',()=>{f();go()});r.append(x)});b.append(r)};
+  row(['◀ BEAT',()=>DIG.st-=beat()],['◀ NUDGE',()=>DIG.st-=sr*.01],['NUDGE ▶',()=>DIG.st+=sr*.01],['BEAT ▶',()=>DIG.st+=beat()]);
+  row(['BPM −1',()=>DIG.bpm=Math.max(50,DIG.bpm-1)],['−0.1',()=>DIG.bpm=Math.max(50,DIG.bpm-.1)],['+0.1',()=>DIG.bpm=Math.min(220,DIG.bpm+.1)],['BPM +1',()=>DIG.bpm=Math.min(220,DIG.bpm+1)]);
+  row(['HALF',()=>DIG.bpm=Math.max(50,DIG.bpm/2)],['DOUBLE',()=>DIG.bpm=Math.min(220,DIG.bpm*2)],['SNAP TO HIT',()=>DIG.st=onsetSnap(DIG.buf,Math.floor(DIG.st-beat()/2),Math.round(beat()))],['AUTO',()=>{DIG.bpm=detectBpm(DIG.buf);DIG.st=onsetSnap(DIG.buf,Math.floor(DIG.st-beat()/2),Math.round(beat()))}]);
+  const d=el('button','gold','DONE');d.addEventListener('click',()=>{closeSheet();after&&after()});b.append(d);redraw()})}

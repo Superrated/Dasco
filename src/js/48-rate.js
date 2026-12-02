@@ -1,0 +1,52 @@
+/* ---------- RATE: every step of the walk, its patterns and its sounds. KEEP / MAYBE / DROP, then copy everything into the chat ----------
+   Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
+const RATE_KEY='dd_rate_all',RATE_OLD='dd_rate_bass';
+const RATE_STEPS=['key','drums','bass','keys','chank','perc','lead','hstr'];
+const RATE_LABEL={key:'SCALE',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS'};
+const PERC_NAMES=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell'];
+function rateLoad(){let R={};try{R=JSON.parse(localStorage.getItem(RATE_KEY))||{}}catch(e){}
+  try{const O=JSON.parse(localStorage.getItem(RATE_OLD))||{};for(const id in O)if(!R['bass/pat/'+id])R['bass/pat/'+id]=O[id]}catch(e){}return R}
+function rateSave(R){try{localStorage.setItem(RATE_KEY,JSON.stringify(R))}catch(e){}}
+/* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
+function ratePool(p,tab){
+  if(tab==='snd')return(p==='key'?[]:SOUNDS[p]||[]).map(([id,nm])=>({id:p+'/snd/'+id,name:nm,use:()=>{setSnd(p,id);if(ctx)applySounds()}}));
+  const P=S.players[p],re=()=>{P.mor=null;P.kept=false;dropCache(p);regen(p);dirty()};
+  if(p==='key')return Object.keys(SCALES).map(k=>({id:'key/pat/'+k,name:SCALES[k].n+' · '+SCALES[k].d,use:()=>{S.scale=k;applyScale();PL.forEach(q=>dropCache(q));dirty()}}));
+  if(p==='drums')return DRUM_ALL.map((T,i)=>({id:'drums/pat/'+T.n,name:T.n+' BEAT',use:()=>{P.spec={tpl:i,oh:true,cs:'both',gh:true};P.dens=.6;if(T.sw)S.swing=T.sw;re()}}));
+  if(p==='perc')return PERC_VAR.map((x,i)=>({id:'perc/pat/'+PERC_NAMES[i],name:PERC_NAMES[i].toUpperCase(),use:()=>{P.spec={pv:i,cb:true};P.dens=.7;re()}}));
+  if(p==='bass')return RATE_POOL.map(x=>({id:'bass/pat/'+x.id,name:(BASS_NAMES[x.style]||x.style.toUpperCase())+' · '+x.id,line:x.line,use:()=>{P.pat=parseBass(x.line,.6);P.patB=P.pat;P.base=null;P.baseB=null;P.kept=true;P.mor=null;S.bassStyle=x.style;dropCache('bass');dirty()}}));
+  if(p==='keys')return VIBES.map(v=>({id:'keys/pat/'+v.n,name:v.n+' · '+v.s,use:()=>{S.slots=v.c.slice();PL.forEach(q=>dropCache(q));dirty()}}));
+  if(p==='chank')return GTR_LIB.map((g,i)=>({id:'chank/pat/'+GTR_NAMES[i],name:GTR_NAMES[i],use:()=>{P.spec={g:i};P.dens=.7;re()}}));
+  if(p==='lead')return HOOK_LIB.map((H,i)=>({id:'lead/pat/'+H.n,name:H.n+' · '+H.d,use:()=>{P.spec={kind:'riff',hook:i};S.hookKind='riff';S.leadDbl=H.dbl||0;re()}}));
+  if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:(i+.5)/STR_STYLES.length};P.spec={style:st};re()}}));
+  return[]}
+function rateText(){const R=rateLoad();let out='DISCO DASCO RATINGS\n';
+  RATE_STEPS.forEach(p=>['pat','snd'].forEach(tab=>{const by={keep:[],maybe:[],drop:[]};let n=0;for(const id in R){const [q,t,...rest]=id.split('/');if(q===p&&t===tab&&by[R[id]]){by[R[id]].push(rest.join('/'));n++}}
+   if(n)out+='\n'+RATE_LABEL[p]+' '+(tab==='pat'?'PATTERNS':'SOUNDS')+' ('+n+')\nKEEP: '+by.keep.join(', ')+'\nMAYBE: '+by.maybe.join(', ')+'\nDROP: '+by.drop.join(', ')+'\n'}));return out}
+let rateP='bass',rateTab='pat',rateI=-1,rateSnap=null;
+function rateSnapTake(){rateSnap={players:JSON.parse(JSON.stringify(PL.map(p=>snapPart(p)))),slots:S.slots.slice(),scale:S.scale,swing:S.swing,bassStyle:S.bassStyle,hookKind:S.hookKind,leadDbl:S.leadDbl,snd:PL.map(p=>sndId(p)),kn:JSON.parse(JSON.stringify(S.kn||{})),step:S.walk.step}}
+function rateRestore(){const R=rateSnap;if(!R)return;PL.forEach((p,i)=>{restorePart(p,R.players[i]);setSnd(p,R.snd[i])});S.slots=R.slots;S.scale=R.scale;applyScale();S.swing=R.swing;S.bassStyle=R.bassStyle;S.hookKind=R.hookKind;S.leadDbl=R.leadDbl;S.kn=R.kn;if(R.step!=null)S.walk.step=R.step;
+  PL.forEach(q=>dropCache(q));if(ctx)applySounds();rateSnap=null;dirty();refreshWalk()}
+function rateSheet(p){ensureAudio();if(typeof p==='string'&&RATE_STEPS.includes(p)){if(p!==rateP){rateP=p;rateI=-1}}
+  else if(S.mode==='walk'){const w=WALK[S.walk.step];if(RATE_STEPS.includes(w)&&w!==rateP){rateP=w;rateI=-1}}
+  if(!rateSnap)rateTake();
+  let L=ratePool(rateP,rateTab);if(!L.length&&rateTab==='snd'){rateTab='pat';L=ratePool(rateP,rateTab)}
+  const R0=rateLoad();if(rateI<0||rateI>=L.length){const f=L.findIndex(x=>!R0[x.id]);rateI=f<0?0:f}
+  /* make sure this step (and the ones before it) play */
+  if(S.mode==='walk'){const wi=WALK.indexOf(rateP);if(wi>=0&&S.walk.step<wi)S.walk.step=wi}if(S.players[rateP])S.players[rateP].mute=false;
+  const x=L[rateI];if(x)x.use();if(!S.playing)start();
+  sheet(b=>{const R=rateLoad(),done=L.filter(y=>R[y.id]).length,cur=x&&R[x.id];
+   const go=d=>{rateI=(rateI+d+L.length)%L.length;rateSheet()};
+   const rate=v=>{const R2=rateLoad();R2[x.id]=v;rateSave(R2);const nx=L.findIndex((y,k)=>k>rateI&&!R2[y.id]);rateI=nx<0?(rateI+1)%L.length:nx;rateSheet()};
+   const steps=el('div','rsteps');RATE_STEPS.forEach(q=>{const bt=btn(RATE_LABEL[q],()=>{rateP=q;rateI=-1;rateTab='pat';rateSheet()});if(q===rateP)bt.classList.add('on');steps.append(bt)});
+   const tabs=row(...[['pat','PATTERNS'],['snd','SOUNDS']].filter(([t])=>t==='pat'||(SOUNDS[rateP]||[]).length).map(([t,l])=>{const bt=btn(l,()=>{rateTab=t;rateI=-1;rateSheet()});if(t===rateTab)bt.classList.add('on');return bt}));
+   const mk=(t,v,cls)=>{const bt=btn(t,()=>rate(v),cls);if(cur===v)bt.classList.add('on');return bt};
+   const ta=el('textarea','rtext');ta.readOnly=true;ta.value=rateText();ta.hidden=true;
+   b.append(el('h2','','RATE · '+RATE_LABEL[rateP]),steps,tabs,el('p','rcount',(rateI+1)+' / '+L.length+' · rated '+done+(cur?' · this one: '+cur.toUpperCase():'')),el('p','rname',x?x.name:'—'));
+   if(x&&x.line){const pic=el('div','rpic');parseBass(x.line,.6).forEach((e,s)=>{const i=el('i');const h=!e?0:e.ghost?.15:e.ap?.35:({0:.3,3:.5,4:.55,5:.62,b:.78,o:1,2:.4,6:.7,l:.1,h:1})[e.tone]||.4;
+    i.style.height=(6+h*94)+'%';i.style.opacity=e?1:.15;if(e&&e.len>1)i.style.flexGrow=1;if(s%16===0&&s)i.classList.add('bar');pic.append(i)});b.append(pic)}
+   b.append(row(mk('DROP','drop','rdrop'),mk('MAYBE','maybe',''),mk('KEEP','keep','gold')),
+    row(btn('◂ PREV',()=>go(-1)),btn('NEXT ▸',()=>go(1))),
+    row(btn('COPY ALL RATINGS',async()=>{ta.value=rateText();ta.hidden=false;ta.select();try{await navigator.clipboard.writeText(ta.value);toast('Ratings copied. Paste them in the chat.')}catch(e){toast('Select the text below and copy it')}}),
+     btn('DONE',()=>{rateRestore();closeSheet()},'gold')),ta)})}
+function rateTake(){rateSnapTake()}

@@ -1,0 +1,391 @@
+/*
+ Disco Dasco voice engine (AudioWorklet).
+
+ The string model, state-variable filter, variable-shape oscillator,
+ string-machine oscillator and ensemble below are JavaScript ports of
+ code from Mutable Instruments Plaits, Rings and stmlib:
+
+   Copyright 2014-2016 Emilie Gillet (emilie.o.gillet@gmail.com)
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+   THE SOFTWARE.
+
+ Voice wrappers, envelopes, scheduling and the palm-mute loop loss are
+ Disco Dasco's own additions.
+*/
+const SR = sampleRate;
+const LUT_SVF_SHIFT = new Float32Array([0.75000,0.75919,0.76835,0.77744,0.78645,0.79534,0.80409,0.81267,0.82106,0.82925,0.83721,0.84494,0.85242,0.85964,0.86661,0.87331,0.87975,0.88592,0.89183,0.89748,0.90287,0.90801,0.91292,0.91758,0.92202,0.92624,0.93024,0.93404,0.93765,0.94107,0.94431,0.94737,0.95028,0.95303,0.95563,0.95809,0.96042,0.96262,0.96470,0.96666,0.96852,0.97028,0.97194,0.97351,0.97499,0.97638,0.97771,0.97895,0.98013,0.98124,0.98229,0.98329,0.98422,0.98511,0.98594,0.98673,0.98747,0.98818,0.98884,0.98947,0.99006,0.99061,0.99114,0.99164,0.99211,0.99255,0.99297,0.99336,0.99373,0.99409,0.99442,0.99473,0.99503,0.99531,0.99557,0.99582,0.99605,0.99627,0.99648,0.99668,0.99687,0.99704,0.99721,0.99737,0.99751,0.99765,0.99778,0.99791,0.99803,0.99814,0.99824,0.99834,0.99843,0.99852,0.99860,0.99868,0.99876,0.99883,0.99889,0.99895,0.99901,0.99907,0.99912,0.99917,0.99922,0.99926,0.99930,0.99934,0.99938,0.99941,0.99945,0.99948,0.99951,0.99953,0.99956,0.99959,0.99961,0.99963,0.99965,0.99967,0.99969,0.99971,0.99972,0.99974,0.99975,0.99977,0.99978,0.99979,0.99980,0.99982,0.99983,0.99984,0.99984,0.99985,0.99986,0.99987,0.99988,0.99988,0.99989,0.99990,0.99990,0.99991,0.99991,0.99992,0.99992,0.99993,0.99993,0.99993,0.99994,0.99994,0.99995,0.99995,0.99995,0.99995,0.99996,0.99996,0.99996,0.99996,0.99997,0.99997,0.99997,0.99997,0.99997,0.99997,0.99998,0.99998,0.99998,0.99998,0.99998,0.99998,0.99998,0.99998,0.99998,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,0.99999,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000,1.00000]);
+const SINE = new Float32Array(4097);
+for (let i = 0; i <= 4096; i++) SINE[i] = Math.sin(2 * Math.PI * i / 4096);
+const semis = x => Math.pow(2, x / 12);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const mtoh = m => 440 * Math.pow(2, (m - 69) / 12);
+function lutInterp(lut, x) { const n = lut.length - 1; let i = Math.floor(x); if (i < 0) return lut[0]; if (i >= n) return lut[n]; const f = x - i; return lut[i] + (lut[i + 1] - lut[i]) * f; }
+
+/* stmlib::Svf */
+class Svf {
+  constructor() { this.g = 0; this.r = 1; this.h = 1; this.s1 = 0; this.s2 = 0; }
+  set(f, q) { f = clamp(f, 1e-5, 0.497); this.g = Math.tan(Math.PI * f); this.r = 1 / q; this.h = 1 / (1 + this.r * this.g + this.g * this.g); }
+  lp(x) { const hp = (x - this.r * this.s1 - this.g * this.s1 - this.s2) * this.h, bp = this.g * hp + this.s1; this.s1 = this.g * hp + bp; const lp = this.g * bp + this.s2; this.s2 = this.g * bp + lp; return lp; }
+  bp(x) { const hp = (x - this.r * this.s1 - this.g * this.s1 - this.s2) * this.h, bp = this.g * hp + this.s1; this.s1 = this.g * hp + bp; const lp = this.g * bp + this.s2; this.s2 = this.g * bp + lp; return bp; }
+  reset() { this.s1 = this.s2 = 0; }
+}
+
+/* plaits::DelayLine */
+class DelayLine {
+  constructor(n) { this.n = n; this.b = new Float32Array(n); this.w = 0; }
+  write(x) { this.b[this.w] = x; this.w = (this.w - 1 + this.n) % this.n; }
+  read(d) { const i = Math.floor(d), f = d - i, n = this.n; const a = this.b[(this.w + i) % n], b = this.b[(this.w + i + 1) % n]; return a + (b - a) * f; }
+  readHermite(d) { const i = Math.floor(d), f = d - i, n = this.n, B = this.b, t = this.w + i + n;
+    const xm1 = B[(t - 1) % n], x0 = B[t % n], x1 = B[(t + 1) % n], x2 = B[(t + 2) % n];
+    const c = (x1 - xm1) * 0.5, v = x0 - x1, w = c + v, a = w + v + (x2 - x0) * 0.5, bn = w + a; return (((a * f) - bn) * f + c) * f + x0; }
+  allpass(x, d, g) { d = Math.floor(d); const r = this.b[(this.w + d) % this.n]; const wv = x + g * r; this.write(wv); return -wv * g + r; }
+  reset() { this.b.fill(0); this.w = 0; }
+}
+
+/* plaits::String (Karplus-Strong with dispersion / curved bridge) */
+class MIString {
+  constructor() { this.str = new DelayLine(1024); this.stretch = new DelayLine(256); this.damp = new Svf(); this.delay = 100; this.dn = 0; this.cb = 0; this.src = 0; this.o0 = 0; this.o1 = 0; this.dcx = 0; this.dcy = 0; this.pole = 1 - 20 / SR; this.loss = 1; this.p = {}; }
+  reset() { this.str.reset(); this.stretch.reset(); this.damp.reset(); this.dn = 0; this.cb = 0; this.o0 = this.o1 = 0; this.src = 0; this.dcx = this.dcy = 0; }
+  // control-rate setup for the next n samples
+  setup(f0, nl, bright, damping, n) {
+    const p = this.p; p.disp = nl > 0; const amt = Math.abs(nl);
+    let delay = clamp(1 / f0, 4, 1020); let srcRatio = delay * f0; if (srcRatio >= 0.9999) { this.src = 1; srcRatio = 1; } p.srcRatio = srcRatio;
+    let dc = Math.min(12 + damping * damping * 60 + bright * 24, 84); let df = Math.min(f0 * semis(dc), 0.499);
+    if (damping >= 0.95) { const ti = 20 * (damping - 0.95); bright += ti * (1 - bright); df += ti * (0.4999 - df); dc += ti * (128 - dc); }
+    this.damp.set(df, 0.5);
+    const comp = lutInterp(LUT_SVF_SHIFT, dc);
+    p.step = (delay * comp - this.delay) / Math.max(1, n * srcRatio);
+    p.sp = amt * (2 - amt) * 0.225; p.sc = clamp((160 / SR) * delay, 1, 2.1);
+    const ns = amt > 0.75 ? 4 * (amt - 0.75) : 0; p.na = ns * ns * 0.1; p.nf = 0.06 + 0.94 * bright * bright;
+    p.bc = amt * amt * 0.01; p.apg = -0.618 * amt / (0.15 + amt);
+  }
+  tick(inp) {
+    const p = this.p; this.src += p.srcRatio;
+    if (this.src > 1) {
+      this.src -= 1; this.delay += p.step; let d = this.delay, s;
+      if (p.disp) { this.dn += p.nf * ((Math.random() - 0.5) - this.dn); d *= 1 + this.dn * p.na;
+        const apd = d * p.sp, md = d - apd * (0.408 - p.sp * 0.308) * p.sc;
+        if (apd >= 4 && md >= 4) { s = this.str.read(md); s = this.stretch.allpass(s, apd, p.apg); } else s = this.str.readHermite(d); }
+      else { d *= 1 - this.cb * p.bc; s = this.str.readHermite(d); const v = Math.abs(s) - 0.025, sign = s > 0 ? 1 : -1.5; this.cb = (Math.abs(v) + v) * sign; }
+      s += inp; if (s > 20) s = 20; else if (s < -20) s = -20;
+      const y = s - this.dcx + this.pole * this.dcy; this.dcx = s; this.dcy = y; s = y;
+      s = this.damp.lp(s) * this.loss;
+      this.str.write(s); this.o1 = this.o0; this.o0 = s;
+    }
+    return this.o1 + (this.o0 - this.o1) * this.src;
+  }
+}
+
+/* plaits::StringVoice: noise-burst exciter through an SVF into the string */
+class StringVoice {
+  constructor() { this.s = new MIString(); this.ex = new Svf(); this.rem = 0; this.f0 = 0.01; this.bright = 0.5; this.damping = 0.7; this.structure = 0.3; this.accent = 0.8; this.pend = false; this.lossT = 1; this.exT = 0; this.aux = 0; }
+  pluck(f0, accent) { this.f0 = f0; this.accent = accent; this.pend = true; }
+  setup(n) {
+    const b = this.bright + 0.25 * this.accent * (1 - this.bright), d = this.damping + 0.25 * this.accent * (1 - this.damping);
+    if (this.pend) { this.pend = false; const f = 4 * this.f0; const cut = Math.min(f * semis((b * (2 - b) - 0.5) * 72), 0.499); this.ex.set(cut, 0.5); this.rem = Math.floor(1 / this.f0); }
+    const st = this.structure, nl = st < 0.24 ? (st - 0.24) * 4.166 : (st > 0.26 ? (st - 0.26) * 1.35135 : 0);
+    this.s.setup(this.f0, nl, b, d, n);
+  }
+  tick() { let x = 0; if (this.rem > 0) { this.rem--; x = 2 * Math.random() - 1; this.exT = 96; } if (this.exT > 0) { this.exT--; x = this.ex.lp(x); } else x = 0; this.aux = x; this.s.loss += (this.lossT - this.s.loss) * 0.01; return this.s.tick(x); }
+}
+
+/* stmlib polyBLEP helpers */
+const thisBlep = t => 0.5 * t * t, nextBlep = t => { t = 1 - t; return -0.5 * t * t; };
+const nextIBlep = t => { const t1 = 0.5 * t, t2 = t1 * t1, t4 = t2 * t2; return 0.1875 - t1 + 1.5 * t2 - t4; }, thisIBlep = t => nextIBlep(1 - t);
+
+/* plaits::VariableShapeOscillator (no sync): shape 0 = triangle, 0.5 = saw, 1 = square */
+class VSO {
+  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; }
+  tick(freq, pw, shape) {
+    if (freq >= 0.25) { freq = 0.25; pw = 0.5; } else pw = clamp(pw, freq * 2, 1 - 2 * freq);
+    const sq = Math.max(shape - 0.5, 0) * 2, tri = Math.max(1 - shape * 2, 0), su = 1 / pw, sd = 1 / (1 - pw);
+    let ths = this.next; let next = 0; this.ph += freq;
+    for (;;) {
+      if (!this.high) { if (this.ph < pw) break; const t = (this.ph - pw) / (this.ppw - pw + freq), ts = (su + sd) * freq * tri;
+        ths += sq * thisBlep(t); next += sq * nextBlep(t); ths -= ts * thisIBlep(t); next -= ts * nextIBlep(t); this.high = true; }
+      if (this.high) { if (this.ph < 1) break; this.ph -= 1; const t = this.ph / freq, ts = (su + sd) * freq * tri;
+        ths -= (1 - tri) * thisBlep(t); next -= (1 - tri) * nextBlep(t); ths += ts * thisIBlep(t); next += ts * nextIBlep(t); this.high = false; }
+    }
+    const ph = this.ph; let saw = ph; const square = ph < pw ? 0 : 1, triangle = ph < pw ? ph * su : 1 - (ph - pw) * sd;
+    saw += (square - saw) * sq; saw += (triangle - saw) * tri; next += saw;
+    this.ppw = pw; this.next = next; return 2 * ths - 1;
+  }
+}
+
+/* rings::StringSynthOscillator: dark square (fundamental) or bright square (octaves), plus saw */
+class SSO {
+  constructor() { this.ph = Math.random(); this.next = 0; this.nextSaw = 0; this.fs = 0; this.high = false; }
+  tick(inc, g, gs, dark) {
+    if (inc >= 0.17) { g *= 1 - (inc - 0.17) * 12.5; if (inc >= 0.25) return 0; }
+    let ths = this.next, thsS = this.nextSaw; this.next = 0; this.nextSaw = 0; this.ph += inc;
+    if (!this.high && this.ph >= 0.5) { const t = (this.ph - 0.5) / inc; ths += thisBlep(t); this.next += nextBlep(t); this.high = true; }
+    if (this.ph >= 1) { this.ph -= 1; const t = this.ph / inc, a = thisBlep(t), b = nextBlep(t); ths -= a; this.next -= b; thsS -= a; this.nextSaw -= b; this.high = false; }
+    this.next += this.ph < 0.5 ? 0 : 1; this.nextSaw += this.ph;
+    let s; const ic = inc * 2;
+    if (dark) { const x = 4 * (ths - 0.5); this.fs += ic * (x - this.fs); s = this.fs; }
+    else { const x = 2 * ths - 1; this.fs += ic * (x - this.fs); s = (x - this.fs) * 0.5; }
+    return s * g + (2 * thsS - 1) * gs;
+  }
+}
+/* rings string synth registrations (fundamental, octave, two octaves; square + saw each) */
+const REG = [[1,0,0,0,0,0],[1,1,0,0,0,0],[1,0,1,0,0,0],[1,.1,0,0,1,0],[1,.5,1,0,1,0],[1,1,1,1,1,1],[0,1,1,1,1,0],[0,.5,1,0,1,0],[0,0,1,0,1,0],[0,0,0,0,1,0],[0,0,0,0,0,1]];
+function registration(r, out) { r *= 10 - 0.001; const i = Math.floor(r), f = r - i; let tot = 0; for (let k = 0; k < 6; k++) { out[k] = REG[i][k] + (REG[i + 1][k] - REG[i][k]) * f; tot += out[k]; } for (let k = 0; k < 6; k++) out[k] /= tot; }
+
+/* rings::Ensemble (three modulated taps per side) */
+class Ensemble {
+  constructor() { this.L = new Float32Array(4096); this.R = new Float32Array(4096); this.w = 0; this.p1 = 0; this.p2 = 0; this.amount = 0.6; this.depth = 0.6 * 128; this.k = SR / 48000; this.ol = 0; this.or = 0; this.c = 0; }
+  set(amount, depth) { this.amount = amount; this.depth = depth * 128; }
+  tick(l, r) {
+    if ((this.c = (this.c + 1) & 31) === 0 || this.d1 === undefined) {
+      this.p1 += 32 * 1.57e-05 / this.k; if (this.p1 >= 1) this.p1 -= 1; this.p2 += 32 * 1.37e-04 / this.k; if (this.p2 >= 1) this.p2 -= 1;
+      const q1 = Math.floor(this.p1 * 4096), q2 = Math.floor(this.p2 * 4096), a = this.depth, b = this.depth * 0.1, k = this.k;
+      this.d1 = (SINE[q1 & 4095] * a + SINE[q2 & 4095] * b + 1024) * k; this.d2 = (SINE[(q1 + 1365) & 4095] * a + SINE[(q2 + 1365) & 4095] * b + 1024) * k; this.d3 = (SINE[(q1 + 2730) & 4095] * a + SINE[(q2 + 2730) & 4095] * b + 1024) * k;
+    }
+    const L = this.L, R = this.R, w = this.w = (this.w - 1 + 4096) & 4095; L[w] = l; R[w] = r;
+    let p = w + this.d1, i = p | 0, f = p - i; const l1 = L[i & 4095] + (L[(i + 1) & 4095] - L[i & 4095]) * f, r1 = R[i & 4095] + (R[(i + 1) & 4095] - R[i & 4095]) * f;
+    p = w + this.d2; i = p | 0; f = p - i; const l2 = L[i & 4095] + (L[(i + 1) & 4095] - L[i & 4095]) * f, r2 = R[i & 4095] + (R[(i + 1) & 4095] - R[i & 4095]) * f;
+    p = w + this.d3; i = p | 0; f = p - i; const l3 = L[i & 4095] + (L[(i + 1) & 4095] - L[i & 4095]) * f, r3 = R[i & 4095] + (R[(i + 1) & 4095] - R[i & 4095]) * f;
+    const dry = 1 - this.amount * 0.5;
+    this.ol = 0.33 * (l1 + l2 + r3) * this.amount + l * dry; this.or = 0.33 * (r1 + r2 + l3) * this.amount + r * dry;
+  }
+}
+
+/* envelope (Disco Dasco): exponential attack/decay/sustain/release, levels per sample */
+class Env {
+  constructor() { this.v = 0; this.stage = 0; this.a = 0.01; this.d = 0.2; this.s = 0.7; this.r = 0.2; this.peak = 1; }
+  on(a, d, s, r, peak) { this.a = a; this.d = d; this.s = s; this.r = r; this.peak = peak == null ? 1 : peak; this.stage = 1; this.ka = 1 - Math.exp(-1 / (Math.max(a, 0.0005) * SR / 2.5)); this.kd = 1 - Math.exp(-1 / (Math.max(d, 0.001) * SR / 3)); }
+  off() { if (this.stage) { this.stage = 3; this.kr = 1 - Math.exp(-1 / (Math.max(this.r, 0.002) * SR / 3)); } }
+  tick() { const st = this.stage;
+    if (st === 1) { this.v += (this.peak * 1.15 - this.v) * this.ka; if (this.v >= this.peak) { this.v = this.peak; this.stage = 2; } }
+    else if (st === 2) this.v += (this.s * this.peak - this.v) * this.kd;
+    else if (st === 3) { this.v -= this.v * this.kr; if (this.v < 1e-5) { this.v = 0; this.stage = 0; } }
+    return this.v; }
+}
+
+/* ---------- voices ---------- */
+const BASSM = { finger: { b: .35, st: .3, damp: .78, open: 5, q: .8, top: .42, v: .55 }, pick: { b: .62, st: .32, damp: .8, open: 8, q: 1.1, top: .55, v: .52 }, slap: { b: .9, st: .36, damp: .82, open: 14, q: 2.6, top: .68, v: .5 } };
+/* bass envelopes per tone: attack, decay, sustain, filter-envelope decay */
+const BENV = { sh101: [.002, .18, .45, .09], boogie: [.004, .35, .7, .16], obx: [.008, .4, .75, .35], muted: [.002, .12, .2, .05], sync: [.003, .3, .6, .25], odyssey: [.003, .3, .6, .2], round: [.006, .3, .65, .1], steel: [.003, .3, .65, .1], moog: [.003, .3, .65, .18], fm: [.003, .18, .45, .1], saw: [.003, .25, .6, .2], juno: [.004, .35, .7, .22], organ: [.004, .1, 1, .05], taurus: [.012, .6, .7, .45], sub: [.004, .35, .85, .08] };
+class BassVoice {
+  constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; }
+  on(m, vel, mode, slide, ghost, tone) {
+    if (tone) this.tone = tone; const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
+    if (slide && this.env.stage) { this.slide = true; return; }
+    this.slide = false; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
+    this.sv.bright = P.b; this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
+  }
+  off() { this.env.off(); this.sv.lossT = Math.exp(-1 / (0.03 * this.hz)); }
+  setup(n) { if (this.tone === 'steel' || this.tone === 'muted') { this.sv.f0 = this.hz / SR; this.sv.setup(n); } }
+  tick() {
+    const T = this.tone;
+    if (T !== 'steel' && T !== 'muted' && !this.env.stage) return 0;
+    if ((T === 'steel' || T === 'muted') && !this.env.stage && this.env.v === 0 && Math.abs(this.sv.s.o0) < 1e-5) return 0;
+    if (this.hz !== this.target) { this.hz += (this.target - this.hz) * 0.004; if (Math.abs(this.hz - this.target) < 0.05) this.hz = this.target; }
+    const P = this.P || BASSM.finger, f0 = this.hz / SR, fe = this.fenv.tick(), e = this.env.tick();
+    this.sub += f0; if (this.sub >= 1) this.sub -= 1; const sub = SINE[Math.floor(this.sub * 4096)];
+    if (T === 'sh101') { /* Roland SH-101: saw with a square sub-oscillator an octave down, one resonant filter, snappy envelope */
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.6 + 13 * fe)), 2.4);
+      const x = this.osc.tick(f0, 0.5, 0.5) * 0.65 + this.osc2.tick(f0 * 0.5, 0.5, 1.0) * 0.45;
+      return (this.f.lp(x) * 0.8 + sub * 0.25) * e * this.vel * 0.62; }
+    if (T === 'boogie') { /* boogie Minimoog: three oscillators, 24 dB ladder-ish low-pass, rubbery filter envelope, a little drive */
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.2 + 7.5 * fe)); this.f.set(c, 1.3); this.f2.set(c, 1.3); }
+      const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 1.004, 0.5, 0.0) * 0.8 + sub * 0.5;
+      return Math.tanh(this.f2.lp(this.f.lp(x)) * 1.4) * 0.8 * e * this.vel * 0.62; }
+    if (T === 'obx') { /* Oberheim OB-X: two wide-detuned saws through a soft 12 dB filter that opens slowly, warm and fat */
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (2.6 + 4.5 * fe)), 0.75);
+      const x = this.osc.tick(f0 * 1.0035, 0.5, 0.5) + this.osc2.tick(f0 * 0.9965, 0.5, 0.5);
+      return (Math.tanh(this.f.lp(x) * 0.9) * 0.7 + sub * 0.45) * e * this.vel * 0.6; }
+    if (T === 'sync') { /* hard-sync growl: a slave saw reset by the root, its ratio swept by the envelope (space disco, Italo) */
+      const pm = this.sub; if (this.lastM != null && pm < this.lastM) this.sp = 0; this.lastM = pm;
+      this.sp += f0 * (1.4 + 2.8 * fe); this.sp -= Math.floor(this.sp); const sl = this.sp * 2 - 1;
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.42, f0 * 11), 0.8);
+      return (this.f.lp(sl) * 0.5 + sub * 0.5) * e * this.vel * 0.7; }
+    if (T === 'odyssey') { /* ARP Odyssey (Cerrone's Supernature synth): saw through a resonant 2-pole with a fast envelope and a breath of noise */
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.3 + 10 * fe)), 3.6);
+      const x = this.osc.tick(f0, 0.5, 0.5) + (Math.random() * 2 - 1) * 0.04 * fe;
+      return (this.f.lp(x) * 0.55 + sub * 0.4) * e * this.vel * 0.65; }
+    if (T === 'moog') { /* saw + square through a 24 dB low-pass with a filter envelope */
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.4 + 9 * fe)); this.f.set(c, 0.75); this.f2.set(c, 0.75); }
+      const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 1.003, 0.5, 1.0) * 0.6;
+      return (this.f2.lp(this.f.lp(x)) * 0.75 + sub * 0.35) * e * this.vel * 0.55; }
+    if (T === 'round') { /* finger-style electric bass body: sine + soft triangle, gently filtered */
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (2.2 + 3 * fe)), 0.6);
+      return (sub * 0.75 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.45) * e * this.vel * 0.9; }
+    if (T === 'fm') { /* plucky two-operator FM bass over a sine sub */
+      this.mph += f0; if (this.mph >= 1) this.mph -= 1; const idx = 0.25 + 2.2 * fe;
+      const mod = SINE[Math.floor(this.mph * 4096)] * idx; let ph = this.sub + mod / (2 * Math.PI); ph -= Math.floor(ph);
+      return (SINE[Math.floor(ph * 4096)] * 0.7 + sub * 0.4) * e * this.vel * 0.85; }
+    if (T === 'saw') { /* Italo: one bright saw through a 12 dB filter with a snappy envelope */
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (2 + 14 * fe)), 0.9);
+      return (this.f.lp(this.osc.tick(f0, 0.5, 0.5)) * 0.8 + sub * 0.3) * e * this.vel * 0.6; }
+    if (T === 'juno') { /* Juno-style pulse with a square sub an octave down */
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (3 + 5 * fe)), 0.6);
+      const x = this.osc.tick(f0, 0.35, 1.0) * 0.6 + this.osc2.tick(f0 * 0.5, 0.5, 1.0) * 0.5;
+      return (this.f.lp(x) + sub * 0.25) * e * this.vel * 0.55; }
+    if (T === 'organ') { /* M1-style house organ bass: drawbar sines 1, 2, 3, 4 with a key click */
+      this.op = this.op || [0, 0, 0]; let y = sub; const dr = [0.55, 0.3, 0.22];
+      for (let k = 0; k < 3; k++) { this.op[k] += f0 * (k + 2); this.op[k] -= Math.floor(this.op[k]); y += SINE[Math.floor(this.op[k] * 4096)] * dr[k]; }
+      return Math.tanh(y * 0.9 + fe * 0.15 * (Math.random() * 2 - 1)) * e * this.vel * 0.7; }
+    if (T === 'taurus') { /* Moog Taurus pedals: two detuned saws, deep, slow filter */
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.6 + 4 * fe)); this.f.set(c, 1.1); this.f2.set(c, 1.1); }
+      const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 1.006, 0.5, 0.5);
+      return (this.f2.lp(this.f.lp(x)) * 0.6 + sub * 0.55) * e * this.vel * 0.6; }
+    if (T === 'sub') { /* deep house sub: sine with a touch of drive for small speakers */
+      return Math.tanh(sub * 1.7) / Math.tanh(1.7) * e * this.vel * 0.9; }
+    if (T === 'muted') { /* palm-muted pick bass: thumpy body, the string choked almost at once (nu-disco, Chic-style picking) */
+      if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (1.8 + 4 * fe)), 0.9); this.sv.f0 = f0; }
+      const body = this.f.lp(this.osc.tick(f0, 0.5, 0.3)) * 0.7;
+      return (body + sub * 0.6) * e * this.vel * 0.62 + this.sv.tick() * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
+    /* steel: round body with the plucked steel string on top */
+    if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (2.2 + (P.open - 2.2) * fe)), P.q); this.sv.f0 = f0; }
+    const body = this.f.lp(this.osc.tick(f0, 0.5, 0.5)) * 0.8;
+    const top = this.sv.tick() * (this.ghost ? 0.15 : P.top * 0.6) + (this.sv.aux || 0) * 0.08;
+    return (body + sub * 0.55) * e * this.vel * P.v + top * this.vel;
+  }
+}
+class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ring, m palm-muted, d dead (fret-hand muted scratch)
+  constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
+    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
+  rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
+  strum(notes, kind, up, vel, frame) {
+    kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
+    if (kind === 'n') { notes = [notes[notes.length - 1]]; kind = 'm'; vel *= 2.1; } else if (kind === 'r') { notes = notes.slice(-3); kind = 'R'; }
+    let ord = up ? notes.slice().reverse() : notes; if (up && kind !== 'R') ord = ord.slice(0, 3); // upstrokes catch the top strings
+    const dt = Math.round((kind === 'R' ? 0.0065 : kind === 'm' ? 0.0045 : 0.003) * SR);
+    ord.forEach((m, i) => { const sv = vel * (0.82 + 0.3 * this.rnd()) * (1 - i * (up ? 0.04 : 0.06)); this.q.push({ at: frame + i * dt, k: (up ? 4 - i : i) % 5, m, kind, v: sv }); });
+    this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
+  }
+  tick(frame) {
+    if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
+      const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb; v.damping = R ? G.damp : 0.6; v.s.loss = 1;
+      v.lossT = Math.exp(-1 / ((R ? 0.26 : D ? 0.006 : 0.04) * hz)); v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
+      v.muteAt = frame + Math.round((R ? G.ring : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
+    let l = 0, r = 0;
+    for (let k = 0; k < 5; k++) { const v = this.st[k]; if (!v.hz) continue; if (v.muteAt && frame >= v.muteAt) { v.lossT = Math.exp(-1 / (0.012 * v.hz)); v.muteAt = 0; }
+      const x = (v.tick() + (v.aux || 0) * 0.25) * (v.g || 1); l += x * (1 - this.pan[k]); r += x * this.pan[k];
+      if (!v.muteAt && v.rem === 0 && Math.abs(x) < 1e-4) { if (++v.quiet > 2048) { v.hz = 0; v.quiet = 0; v.s.reset(); } } else v.quiet = 0; }
+    if (this.nz > 0) { this.nz--; const n = this.nzF.bp(2 * this.rnd() - 1) * this.nzA; this.nzA *= 0.9993; l += n * 0.5; r += n * 0.5; }
+    this.l = l; this.r = r;
+  }
+  setup(n) { for (const v of this.st) if (v.hz) v.setup(n); }
+}
+class StrVoice { // rings string-synth voice: fundamental + 2 octaves
+  constructor() { this.o = [new SSO(), new SSO(), new SSO()]; this.env = new Env(); this.amp = new Float32Array(6); this.hz = 220; this.target = 220; this.bend = 0; this.bendT = 0; this.bk = 0; this.vib = 0; this.vibPh = Math.random(); this.age = 0; this.pan = 0.5; this.gain = 1; this.vibDepth = 0; }
+  on(m, a, d, s, r, reg, gain, glide) { this.target = mtoh(m); if (!glide || !this.env.stage) this.hz = this.target; this.glide = glide ? 1 - Math.exp(-1 / (0.06 * SR)) : 1; this.env.on(a, d, s, r); registration(reg, this.amp); this.gain = gain; this.bend = 0; this.bendT = 0; this.age = 0; }
+  off(fallSemis, fallTime) { this.env.off(); if (fallSemis) { this.bendT = -fallSemis; this.bk = 1 - Math.exp(-1 / (fallTime * SR / 3)); } }
+  tick() { if (!this.env.stage) return 0; this.age++;
+    if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
+    if (this.bendT !== this.bend) this.bend += (this.bendT - this.bend) * this.bk;
+    this.vibPh += 5.2 / SR; if (this.vibPh >= 1) this.vibPh -= 1;
+    if ((this.age & 15) === 1) { const vd = this.vibDepth * Math.min(1, Math.max(0, (this.age / SR - 0.3) * 2)); this.inc = this.hz * Math.pow(2, (this.bend + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; }
+    const inc = this.inc;
+    const e = this.env.tick() * 0.25 * this.gain, A = this.amp;
+    let y = 0; if (A[0] + A[1] > 0) y += this.o[0].tick(inc, A[0] * e, A[1] * e, true); if (A[2] + A[3] > 0) y += this.o[1].tick(inc * 2, A[2] * e, A[3] * e, false); if (A[4] + A[5] > 0) y += this.o[2].tick(inc * 4, A[4] * e, A[5] * e, false);
+    return y;
+  }
+}
+const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5, q: .9, a: .03, d: .3, sus: .8, vib: .12 }, sine: { s1: .5, s2: .05, dt: 2.0, m2: .5, cut: 2.2, env: 7, q: 3.5, a: .008, d: .25, sus: .8, vib: .2 }, pluck: { s1: .85, s2: .5, dt: 1.003, m2: .7, cut: 1.1, env: 7, q: 1.6, a: .002, d: .18, sus: .3, vib: .05 },
+  juno: { s1: .5, s2: .5, dt: 1.008, m2: .7, cut: 1.3, env: 1.2, q: .6, a: .02, d: .4, sus: .75, vib: .05 },
+  square: { s1: 1, s2: 1, dt: 1.002, m2: .25, cut: 1.8, env: 1.5, q: .7, a: .008, d: .25, sus: .7, vib: .06 },
+  saw: { s1: .5, s2: .5, dt: 1.006, m2: .8, cut: 1.4, env: 2, q: .7, a: .015, d: .3, sus: .7, vib: .08 },
+  bell: { s1: .5, s2: .5, dt: 1, m2: 0, cut: 6, env: 0, q: .5, a: .002, d: .6, sus: 0, vib: 0, fm: 1 },
+  acid: { s1: .5, s2: .5, dt: 1, m2: 0, cut: 1.3, env: 9, q: 9, a: .002, d: .14, sus: .25, vib: 0 },
+  arp: { s1: .7, s2: .5, dt: 2.0, m2: .35, cut: 1.2, env: 3, q: 2.2, a: .001, d: .09, sus: .15, vib: 0 },
+  moog: { s1: .5, s2: 1, dt: 1.003, m2: .6, cut: 1.0, env: 4, q: 2.2, a: .005, d: .4, sus: .55, vib: .1 },
+  wah: { s1: 1, s2: 1, dt: 1.003, m2: .3, cut: .9, env: 5, q: 6, a: .002, d: .2, sus: .4, vib: 0 },
+  oct: { s1: .5, s2: .5, dt: 2.0, m2: .6, cut: 1.5, env: 2.5, q: .8, a: .004, d: .3, sus: .7, vib: .05 } };
+class LeadVoice {
+  constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
+  on(m, vel, kind, slide, cut) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
+    if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((kind === 'acid' ? 0.04 : 0.025) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
+    this.glide = 1; this.hz = this.target; this.age = 0; this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
+  off() { this.env.off(); this.fenv.off(); }
+  tick() { if (!this.env.stage) return 0; const P = this.P; this.age++;
+    if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
+    if (this.scoop) { this.scoop *= 1 - 1 / (0.02 * SR); if (Math.abs(this.scoop) < 1e-3) this.scoop = 0; }
+    this.vibPh += 5.3 / SR; if (this.vibPh >= 1) this.vibPh -= 1;
+    const fe = this.fenv.tick();
+    if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1)), P.q); }
+    const f0 = this.f0;
+    let x;
+    if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
+    else x = this.o1.tick(f0, 0.5, P.s1) + this.o2.tick(f0 * P.dt, 0.4, P.s2) * P.m2;
+    return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }
+}
+
+/* ---------- processor ---------- */
+class DiscoEngine extends AudioWorkletProcessor {
+  constructor() {
+    super(); this.q = []; this.frame = 0;
+    this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
+    this.hs = new StrVoice(); this.hs2 = new StrVoice(); this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0;
+    this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
+    this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.q.push(m); this.q.sort((a, b) => a.t - b.t); } };
+    this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
+  }
+  cfg(m) { if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); }
+  strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom) {
+    for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
+      v.on(m, a, d, s, r, reg, gain, false); v.vibDepth = 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall;
+      if (bendFrom) { v.bend = 0; v.bendT = bendFrom; v.bk = 1 - Math.exp(-1 / (0.45 * SR / 3)); } }
+  }
+  apply(e) {
+    const ev = e.ev;
+    if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
+    else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
+    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame);
+    else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall);
+    else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
+    else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, H.a, 0.4, 0.85, 0.35, H.reg, H.g, true); this.hs.vibDepth = H.vib; this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
+      if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
+    else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); }
+    else if (ev === 'hk') { const ttl = e.len != null ? Math.round(e.len * SR) : 0;
+      this.hk.on(e.m, 0.012, 0.25, 0.75, 0.18, 0.58, 1.7, !!e.slide); this.hk.vibDepth = 0.08; this.hk.pan = 0.44; this.hk.ttl = ttl;
+      this.hk2.on(e.m + 12, 0.012, 0.25, 0.75, 0.18, 0.66, 1.0, !!e.slide); this.hk2.vibDepth = 0.08; this.hk2.pan = 0.58; this.hk2.ttl = ttl; }
+    else if (ev === 'hkOff') { this.hk.off(); this.hk2.off(); }
+    else if (ev === 'lead') { let v = this.lead[this.li]; if (!e.slide) { this.li = (this.li + 1) % 2; v = this.lead[this.li]; } v.on(e.m, e.vel, e.kind || this.leadKind, e.slide, e.cut); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; let v2 = null;
+      if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
+      if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
+    else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
+    else if (ev === 'panic') { this.bass.off(); this.lead.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
+  }
+  process(inputs, outputs) {
+    const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], n = oB.length;
+    const t0 = currentTime; this.bass.setup(n); this.chank.setup(n);
+    for (let i = 0; i < n; i++) {
+      const tNow = t0 + i / SR;
+      while (this.q.length && this.q[0].t <= tNow) this.apply(this.q.shift());
+      const f = this.frame;
+      if (this.bassOffAt && f >= this.bassOffAt) { this.bass.off(); this.bassOffAt = 0; }
+      oB[i] = this.bass.tick();
+      this.chank.tick(f); oC[0][i] = this.chank.l; oC[1][i] = this.chank.r;
+      let l = 0, r = 0;
+      for (let j = 0; j < 10; j++) { const v = this.str[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(v.fall ? 7 : 0, 0.35); } const x = v.tick(); l += x * (1 - v.pan); r += x * v.pan; }
+      for (let h = 0; h < 4; h++) { const v = h === 0 ? this.hs : h === 1 ? this.hs2 : h === 2 ? this.hk : this.hk2; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); l += x * (1 - v.pan); r += x * v.pan; }
+      if (l !== 0 || r !== 0) this.ensIdle = 0; else this.ensIdle++;
+      if (this.ensIdle < 6000) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
+      if (this.lfoAmt && (f & 63) === 0) { this.lfo += 64 * 0.13 / SR; const c = this.strCut * Math.pow(2, this.lfoAmt * Math.sin(2 * Math.PI * this.lfo)); this.slpL.set(c, this.strQ); this.slpR.set(c, this.strQ); }
+      oS[0][i] = l; oS[1][i] = r;
+      let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } oL[i] = ld;
+      this.frame++;
+    }
+    return true;
+  }
+}
+registerProcessor('disco-engine', DiscoEngine);

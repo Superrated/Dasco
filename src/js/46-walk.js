@@ -1,0 +1,287 @@
+/* ---------- Groove Walk: Sgt. Groove guides you through the hook, one part at a time ----------
+   Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar.
+   The loop keeps playing with every part you have reached so far (50-sequencer.js, x.on).
+   To add a card type: extend deal() for that part. To change his lines: edit SGT. */
+const WALK=['key','drums','bass','keys','chank','perc','lead','hstr','vox','sample','feel'];
+const WLABEL={key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS',sample:'SAMPLE IT',feel:'FEEL'};
+/* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
+const SGT={
+ key:{hi:'First things first, recruit: pick a key and a scale. Tap a card to hear it!',ok:['Good ear, soldier.','That key will do nicely. Hup!']},
+ drums:{hi:'Atten-HUT! Every groove starts with the drums. Pick a beat card, recruit!',ok:['Four on the floor! That is an ORDER!','Kick like you mean it, soldier!','Now THAT is a beat. Hup!']},
+ bass:{hi:'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',ok:['Low end secured!','That bass is marching in line. Good.','Bass and drums, locked. At ease... almost.']},
+ keys:{hi:'Chords, corporal. Pick a vibe: moody, sunny, Italo drama...',ok:['Nice colours, soldier.','Ooh. That chord change. Carry on.']},
+ chank:{hi:'Guitar time. Keep it TIGHT... and loose.',ok:['Chicka-chicka. Now we are talking.','That scratch! Okay, okay, I felt that.']},
+ perc:{hi:'Percussion. Shakers, congas, cowbell. Permission to get funky: granted.',ok:['Oh yeah, feel that shuffle.','More cowbell? Sir, yes sir.']},
+ lead:{hi:'The hook, baby. Short, sweet, stuck in their heads all week.',ok:['Ooh, that one is catchy.','Hummable. Whistle-able. Dance-able.']},
+ hstr:{hi:'Strings, my friend. Just a little sparkle on top. Easy does it.',ok:['Smoooth.','Silk sheets, baby.']},
+ vox:{hi:'Vocals. Load a clip or film one with RECORD. Or skip ahead, cool cat.',ok:['Sweet voice.']},
+ sample:{hi:'Now the secret weapon, baby: sample your own band. Hit SAMPLE 2 BARS, then filter it, chop it, pump it. That is disco house.',ok:['Filter it! Filter it!','Ooh, French.']},
+ feel:{hi:'Last thing, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket... then FINISH.',ok:['Oh, that pocket.','Now it breathes.','Funky. Very funky.']}};
+const DICE=['Sgt. Groove rolls the dice!','Trust the dog.','Wild card! Do not ask me why.','I found this one under the couch.'];
+const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV9',c:[0,6,0,6]},{n:'ITALO DRAMA',s:'i – VI – VII – i',c:[0,4,5,0]},{n:'DEEP GROOVE',s:'i – ♭VII',c:[0,5,0,5]},
+ {n:'ONE-CHORD TRANCE',s:'i all night',c:[0,0,0,0]},{n:'CITY NIGHTS',s:'i – III – iv – v',c:[0,1,2,3]},{n:'LATE NIGHT',s:'i – i – iv – iv',c:[0,0,2,2]},{n:'SPACE LIFT',s:'i – VI – ♭VII – ♭VII',c:[0,4,5,5]},
+ {n:'UPLIFT',s:'iv – v – i – i',c:[2,3,0,0]},{n:'FRENCH FILTER',s:'VI – VII – i – i',c:[4,5,0,0]},
+ {n:'MIDNIGHT DRIVE',s:'i – VI – III – VII',c:[0,4,1,5]},{n:'GOSPEL LIFT',s:'iv – IV9 – i – i',c:[2,6,0,0]},{n:'NEON',s:'i – v – VI – iv',c:[0,3,4,2]},
+ {n:'SLOW BURN',s:'i – i – i – VI',c:[0,0,0,4]},{n:'ROOFTOP',s:'III – VI – i – VII',c:[1,4,0,5]},{n:'BOOGIE',s:'i – IV9 – i – v',c:[0,6,0,3]},
+ {n:'COSMIC',s:'VI – VI – i – i',c:[4,4,0,0]},{n:'UPTOWN',s:'i – III – VI – v',c:[0,1,4,3]},{n:'DREAMER',s:'VII – VI – i – i',c:[5,4,0,0]},{n:'TENSION',s:'i – v – i – v',c:[0,3,0,3]},
+ {n:'DORIAN STRUT',s:'i7 – IV13',c:[0,8,0,8]},{n:'SUS CHORUS',s:'i7 – i sus – i7 – IV13',c:[0,7,0,8]},{n:'MINOR TO MAJOR',s:'i – ♭VII – iv – IV',c:[0,5,2,6]},
+ {n:'SUNSET LOOP',s:'i – III – v – IV',c:[0,1,3,6]},{n:'COSMIC SIXTH',s:'VI6 – ♭VII',c:[9,5,9,5]},{n:'PEDAL DEEP',s:'i – v – ii',c:[0,3,11,3]},
+ {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]}];
+const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
+const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','SPARSE SKANK','PUSH','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','ONE & SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','PARTIAL & FULL'];
+const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats'};
+
+/* ---------- cards ---------- */
+const rnd=a=>a[Math.floor(Math.random()*a.length)];const pickSnd=(p,era)=>era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
+function deal(p,wild){const out=[],used=new Set();
+  for(let k=0;k<(wild?1:4);k++){let c,tries=0;do{c=card(p,wild||k>=2);tries++}while(used.has(c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title)&&tries<20);used.add(c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title);out.push(c)}return wild?out[0]:out}
+function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=id=>(SOUNDS[p].find(x=>x[0]===id)||[0,id])[1];
+  if(p==='drums'){const pool=DRUM_ALL.map((T,i)=>[T,i]).filter(([T])=>free||T.era===S.era),[T,i]=rnd(pool);c.f={tpl:i,oh:true,cs:'both',gh:true};c.dens=.6;c.title=T.n+' BEAT';c.sub='on a '+sn(c.snd)}
+  else if(p==='bass'){const wst=()=>{let t=Math.random()*BASS_STYLES.reduce((a,s)=>a+BASS_TIER[s],0);for(const s of BASS_STYLES){t-=BASS_TIER[s];if(t<0)return s}return 'chic'},st=free?wst():(Math.random()<.3?bassStyle():wst()),n=BASS_LIB[st].length;const art=rnd([['normal',1],['legato',1.25],['legato',1.25]]);
+   const lng=st==='evolve'||st==='pulse'||st==='held';c.f={style:st,line:bassLinePick(st,Math.random),kn:lng?{busy:.5,push:0,walk:0,len:1,oct:0,move:rnd([.35,.55,.75])}:{busy:.5,push:0,walk:0,len:art[1],oct:0}};if(lng)art[0]='evolving';c.dens=.6;c.title=BASS_NAMES[st]+(n>1?' '+(c.f.line+1):'');c.sub=sn(c.snd)+' · '+art[0]}
+  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,l:Math.floor(Math.random()*3)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
+  else if(p==='chank'){const g=Math.floor(Math.random()*GTR_LIB.length);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}
+  else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell'][c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
+  else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
+   if(k==='riff'){const h=Math.floor(Math.random()*HOOK_LIB.length),H=HOOK_LIB[h];c.f={kind:'riff',hook:h};c.snd=free?rnd(SOUNDS.lead)[0]:rnd(H.snd);c.title=H.n;c.sub=H.d+' · '+sn(c.snd)}
+   else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=k==='arp'?rnd(['juno','pluck','bell']):'square';c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
+  else if(p==='hstr'){const st=rnd(STR_STYLES);c.f={style:st};c.dens=.5;c.title=sn(c.snd);c.sub=STR_NAMES[st]}
+  return c}
+function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
+  if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice()}
+  if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=HOOK_LIB[c.f.hook%HOOK_LIB.length];S.leadDbl=H.dbl||0}
+  if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
+  setSnd(c.p,c.snd);regen(c.p);if(c.p==='keys'&&S.walk.step>=1)askFollow();else sgtSay(rnd(SGT[c.p].ok));
+  S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
+function pickCard(c){ensureAudio();const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
+  if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
+
+/* ---------- Sgt. Groove ---------- */
+let sgtText='',sgtBtns=null;
+function sgtSay(t,btns){sgtText=t;sgtBtns=btns||null;const b=$('#wsay');if(!b)return;b.textContent=t;if(btns){const r=el('div','wbtns');btns.forEach(([l,fn])=>{const x=el('button','',l);x.addEventListener('click',fn);r.append(x)});b.append(r)}
+  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+function askFollow(){sgtSay('Chords changed! Should the bass follow the chords, or stay on the root?',[['FOLLOW',()=>{S.bassFollow=true;sgtSay('The bass follows. Smart.');saveSoon()}],['STAY ON ROOT',()=>{S.bassFollow=false;sgtSay('Bass holds the fort. Hypnotic!');saveSoon()}]])}
+/* the dog: flat 70s style, sergeant cap and shades, bobbing on the kick */
+function drawSgt(){const cv=$('#sgt');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,k=W/80,bob=(S.kickFlash||0)*3*k;g.clearRect(0,0,W,W);g.save();g.translate(0,bob);
+  const C=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x*k,y*k,r*k,0,6.283);g.fill()};
+  g.fillStyle='#8a5a3b';g.beginPath();g.ellipse(17*k,40*k,9*k,17*k,.35,0,6.283);g.fill();g.beginPath();g.ellipse(63*k,40*k,9*k,17*k,-.35,0,6.283);g.fill();
+  C(40,42,24,'#c98a55');C(40,56,13,'#e8c9a0');C(40,50,5,'#2a1d22');
+  g.fillStyle='#e4572e';g.beginPath();g.ellipse(40*k,64*k,4*k,5*k,0,0,6.283);g.fill();
+  g.fillStyle='#2a1d22';g.fillRect(22*k,34*k,36*k,3*k);C(30,38,8,'#2a1d22');C(50,38,8,'#2a1d22');C(30,38,6,'#2fa89a');C(50,38,6,'#e889a8');
+  g.fillStyle='rgba(255,255,255,.55)';g.fillRect(26*k,35*k,3*k,2*k);g.fillRect(46*k,35*k,3*k,2*k);
+  g.fillStyle='#5b6b3a';g.beginPath();g.moveTo(16*k,26*k);g.quadraticCurveTo(40*k,6*k,64*k,26*k);g.closePath();g.fill();g.fillRect(14*k,24*k,52*k,5*k);
+  C(40,19,4,'#e8c547');g.restore()}
+
+/* ---------- the screen ---------- */
+function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=>{const b=el('button','',WLABEL[p]);b.style.setProperty('--c',COL[p]||COL.vox);b.addEventListener('click',()=>goStep(i));st.append(b)});
+  {const m=el('button','wmix','MIXER ▸');m.addEventListener('click',()=>{S.mode='hook';refresh();sizeLater()});st.append(m)}
+  $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=p==='key'?dealKeys():dealFit(p);refreshWalk()});
+  $('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(p==='vox')return;if(p==='key'){pickKey(dealKeys()[1]);return}const c=deal(p,true);c.wild=1;pickCard(c);sgtSay(rnd(DICE)+' '+c.title+', '+c.sub+'.')});
+  $('#wedit').addEventListener('click',()=>editSheet(WALK[S.walk.step]));
+  $('#wplayb').addEventListener('click',()=>{ensureAudio();if(!S.playing)start();S.wPlay=!S.wPlay;refreshWalk()});
+  $('#wtap').addEventListener('click',tapSheet);
+  $('#wrate').addEventListener('click',()=>rateSheet());
+  $('#wcardsb').addEventListener('click',()=>{S.wTweak=false;refreshWalk()});
+  $('#wback').addEventListener('click',()=>{const p=WALK[S.walk.step];if(S.wTweak&&p!=='vox'&&p!=='feel'&&p!=='sample'){S.wTweak=false;refreshWalk()}else goStep(Math.max(0,S.walk.step-1))});
+  $('#wimp').addEventListener('click',()=>{ensureAudio();if(!S.playing)start();improvise(WALK[S.walk.step]);drawKnobs(WALK[S.walk.step])});
+  $('#wundo').addEventListener('click',()=>{const p=WALK[S.walk.step];undoPart(p);drawKnobs(p)});
+  $('#wab').addEventListener('click',()=>{const p=WALK[S.walk.step];abPart(p);drawKnobs(p)});
+  $('#wnext').addEventListener('click',()=>{if(S.walk.step<WALK.length-1)goStep(S.walk.step+1);else finish()})}
+function goStep(i){S.walk.step=i;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=p==='key'?dealKeys():dealFit(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
+function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key');
+  [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k<i)});if(i===0||$('#wsteps').children[i])$('#wsteps').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
+  if(!$('#wsay').textContent)sgtSay(sgtText||SGT[p].hi,sgtBtns);
+  const col=COL[p]||COL.vox;$('#walk').style.setProperty('--c',col);
+  $('#wcards').hidden=T;$('#wknobs').hidden=!T;$('#wtweaks').hidden=true;
+  if(T){if($('#wknobs').dataset.k!==p+i)drawKnobs(p)}else{$('#wknobs').dataset.k='';const box=$('#wcards');box.textContent='';
+   if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','','HOOK '+(k+1)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
+     let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)})}
+   else{if(!S.walk.cards[p])S.walk.cards[p]=p==='key'?dealKeys():dealFit(p);S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
+     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):pickCard(c));box.append(b)})}}
+  ['#wimp','#wundo','#wab'].forEach(id=>$(id).hidden=!T||p==='feel'||p==='sample');$('#wundo').hidden=!T;$('#wab').hidden=!T;
+  $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p);$('#wdeal').hidden=$('#wdice').hidden=p==='vox'||T;$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
+  $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
+  if(pl){S.sel=p;$('#wplay').append($('#playrow'));$('#playrow').hidden=false;$('#strip').style.setProperty('--c',col);buildGrid()}else if($('#playrow').parentNode.id==='wplay')$('#focus').insertBefore($('#playrow'),$('#hint'));
+  $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
+/* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
+function dealKeys(){const ids=Object.keys(SCALES),out=[],used=new Set(),W=[['dorian',35],['aeolian',35],['mixolydian',10],['harmonic',8],['phrygian',6],['ionian',6]],pickSc=()=>{let t=Math.random()*100;for(const [s,w] of W){t-=w;if(t<0)return s}return 'aeolian'};
+  const ROOTS=[4,5,6,7,8,9,9,2,0,10,11,1];let guard=0;while(out.length<4&&guard++<200){const sc=out.length===0&&!used.size?S.scale:pickSc(),k=out.length===0?S.key:(Math.random()<.75?rnd([4,5,7,9,9,2]):rnd(ROOTS)),id=k+sc;if(used.has(id))continue;used.add(id);
+  out.push({p:'key',key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc),rs:rint()})}return out}
+function keyPrev(c){const r=el('span','wprev'),sc=SCALES[c.scale].s;for(let s=0;s<15;s++){const d=s<8?s:14-s,i=el('i');i.style.height=(12+(sc[d%7]+12*Math.floor(d/7))*7)+'%';r.append(i)}return r}
+function pickKey(c){ensureAudio();S.key=c.key;S.scale=c.scale;applyScale();setTempoNodes();if(ctx)setTimeout(kit,200);S.walk.cur.key=c;
+  const base=pcNear(c.key,60),sc=SCALES[c.scale].s,t0=ctx.currentTime+.05,st=60/S.bpm/2;
+  for(let s=0;s<15;s++){const d=s<8?s:14-s,m=base+sc[d%7]+12*Math.floor(d/7);rhodesChord(t0+s*st,[m],st*.9,.09)}
+  rhodesChord(t0+15*st,[base,base+sc[2],base+sc[4],base+sc[6]],st*4,.07);
+  sgtSay(c.title+'. '+rnd(SGT.key.ok));refresh();saveSoon()}
+
+/* ---------- TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound ---------- */
+const kn=(p,k,d)=>S.kn&&S.kn[p]&&S.kn[p][k]!=null?S.kn[p][k]:d;
+const setKn=(p,k,v)=>{S.kn=S.kn||{};S.kn[p]=S.kn[p]||{};S.kn[p][k]=v};
+const regenKeep=p=>{const P=S.players[p];P.kept=false;regen(p);if(S.qCard&&S.qCard.p===p)S.qCard.dens=P.dens;dirty()};
+const step3=(v,a)=>a[Math.min(a.length-1,Math.floor(v*a.length))];
+function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.push({l,get,set,show});
+  const busy=()=>add('BUSY',()=>P.dens,v=>{P.dens=v;regenKeep(p)},v=>v<.35?'calm':v<.7?'grooving':'busy');
+  const oct=()=>add('OCTAVE',()=>(kn(p,'oct',0)+1)/2,v=>setKn(p,'oct',step3(v,[-1,0,1])),v=>['low','mid','high'][Math.min(2,Math.floor(v*3))]);
+  const len=()=>add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.3?'short':v<.6?'normal':'long');
+  const glide=()=>add('GLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>Math.round(v*100)+'%');
+  const lvl=(k,l)=>add(l,()=>kn(p,k,1)/1.6,v=>setKn(p,k,v*1.6),v=>Math.round(v*160)+'%');
+  if(p==='feel'){const fk=(k,l)=>add(l,()=>(feelMs(k)+25)/50,v=>{S.feel[k]=Math.round(v*50-25)},()=>{const ms=feelMs(k);return ms===0?'on time':ms<0?(-ms)+' ms ahead':ms+' ms back'});
+   fk('hat','HATS');fk('sn','SNARE');fk('bass','BASS');fk('chank','GUITAR');fk('keys','CHORDS');fk('perc','PERC');fk('lead','HOOK');
+   add('HUMAN',()=>human(),v=>{S.feel.human=v},v=>v<.05?'machine':v<.4?'loose':'drunk');return K}
+  if(p==='sample'){const sk=(k,l,d,show)=>add(l,()=>smpK(k,d),v=>{setKn('sample',k,v);if(ctx)smpApply()},show);
+   sk('filter','FILTER',1,v=>{const hz=80*Math.pow(2,v*8);return hz>=1000?(hz/1000).toFixed(1)+'k':Math.round(hz)+''});sk('res','RES',.3,v=>Math.round(v*100)+'%');
+   sk('pump','PUMP',.5,v=>Math.round(v*100)+'%');add('CHOP',()=>smpK('chop',0),v=>{setKn('sample','chop',v)},()=>CHOPS[chopIdx()][0]);
+   sk('phaser','PHASER',0,v=>v<.05?'off':Math.round(v*100)+'%');add('PITCH',()=>smpK('pitch',.5),v=>setKn('sample','pitch',v),v=>{const st=Math.round(v*24-12);return st===0?'original':(st>0?'+':'')+st+' st'});
+   sk('drums','DRUMS',.6,v=>v<.05?'off':v<.5?'kick only':'full kit');sk('level','LEVEL',.6,v=>((v-.6)*30>0?'+':'')+Math.round((v-.6)*30)+' dB');return K}
+  if(p==='key'){add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');
+   add('PUMP',()=>S.pump,v=>{S.pump=v},v=>Math.round(v*100)+'%');add('TAPE',()=>S.grit,v=>{S.grit=v;setGrit()},v=>Math.round(v*100)+'%');return K}
+  if(p==='drums'){busy();add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes();$('#bSet').textContent=S.bpm+' '+keyLabel()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');lvl('hat','HATS')}
+  else if(p==='bass'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
+   sh('busy','BUSY',.5,v=>v<.2?'sparse':v<.42?'calm':v<.58?'as written':v<.8?'busy':'very busy');sh('push','PUSH',0,v=>v<.05?'on the beat':v<.5?'pushed':'syncopated');
+   if(['evolve','pulse','held'].includes(bassStyle()))sh('move','MOVE',.5,v=>v<.25?'still':v<.55?'drifting':'evolving');else sh('walk','WALK',0,v=>v<.05?'roots':v<.5?'moving':'walking');oct()}
+  else if(p==='keys'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
+   sh('busy','BUSY',.5,v=>v<.2?'one hit':v<.42?'calm':v<.58?'as written':v<.8?'comping':'busy');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
+   sh('chop','CHOP',0,v=>v<.05?'off':v<.35?'doubles':v<.65?'triplets':'stutter');sh('voice','VOICE',.15,v=>v<.2?'close':v<.45?'inversions':v<.7?'open':'high & wide')}
+  else if(p==='chank'){busy();add('RING',()=>(kn(p,'ring',1)-.4)/1.6,v=>{setKn(p,'ring',.4+v*1.6);applySounds()},v=>v<.3?'choked':v<.6?'normal':'ringing');
+   add('WAH',()=>kn(p,'wah',0),v=>{setKn(p,'wah',v);setWah()},v=>v<.05?'off':Math.round(v*100)+'%');add('BRIGHT',()=>kn(p,'bright',.5),v=>{setKn(p,'bright',v);applySounds()},v=>v<.35?'warm':v<.65?'normal':'bright')}
+  else if(p==='perc'){busy();lvl('conga','CONGAS');add('TAMB',()=>kn(p,'tamb',.55),v=>setKn(p,'tamb',v),v=>v<.03?'off':v<.4?'soft':v<.75?'shaking':'loud');lvl('cow','COWBELL')}
+  else if(p==='lead'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
+   sh('busy','BUSY',.5,v=>v<.2?'bare':v<.42?'calm':v<.58?'as written':'ornate');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
+   sh('vary','VARY',.3,v=>v<.2?'repeat':v<.6?'answer':v<.8?'lift':'turn around');oct()}
+  else if(p==='hstr'){const cur=()=>{const k=kn(p,'style',null);if(k!=null)return k;const st=(P.spec&&P.spec.style)||'stab';return (STR_STYLES.indexOf(st)+.5)/STR_STYLES.length};
+   add('STYLE',cur,v=>{setKn(p,'style',v);regenKeep(p)},v=>STR_NAMES[STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(v*STR_STYLES.length))]]);
+   add('RUNS',()=>kn(p,'runs',.2),v=>{setKn(p,'runs',v);regenKeep(p)},v=>v<.15?'none':v<.6?'runs':v<.85?'more runs':'runs + falls');
+   add('WIDTH',()=>kn(p,'width',.3),v=>setKn(p,'width',v),v=>v<.33?'close':v<.66?'open':'wide');
+   add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big swells')}
+  /* the sound, for every part */
+  add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz>=1000?(hz/1000).toFixed(1)+'k':hz+''});
+  add('GRIT',()=>gritOf(p),v=>{S.pgrit[p]=v;if(ctx)setDrive(p)},v=>Math.round(v*100)+'%');
+  if(p==='lead')add('ECHO',()=>kn(p,'echo',.2),v=>{setKn(p,'echo',v);applySounds()},v=>v<.03?'off':v<.35?'a touch':v<.7?'ping-pong':'drenched');
+  else if(p==='bass')add('ECHO',()=>kn(p,'echo',bassStyle()==='moog'?.5:0),v=>setKn(p,'echo',v),v=>v<.03?'off':v<.4?'a touch':v<.7?'sequencer':'deep');
+  else add('SPACE',()=>spaceOf(p),v=>{S.pspace[p]=v;if(ctx)setSpace()},v=>Math.round(v*100)+'%');
+  add('LEVEL',()=>(kn(p,'db',0)+12)/18,v=>{setKn(p,'db',Math.round(-12+v*18));if(ctx)applySounds()},()=>(kn(p,'db',0)>0?'+':'')+kn(p,'db',0)+' dB');
+  K.push({l:'MORPH',hidden:1,get:()=>S.players[p].mor?S.players[p].mor.m:0,set:v=>setMorph(p,v),show:v=>''});return K}
+function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+S.walk.step;const cur=S.walk.cur[p];
+  const head=el('div','khead'),kt=el('div','kt'),chips=el('div','kchips');head.append(kt);kt.append(el('b','',p==='key'?'GROOVE SETTINGS':p==='feel'?'THE FEEL':p==='sample'?'SAMPLE IT':'TWEAK THIS'),el('small','',p==='sample'?(SMP?(S.smp.on?'your band, resampled · '+CHOPS[chopIdx()][0]:'sample ready, switched off'):'record 2 bars of your band'):p==='feel'?'push a part ahead or lay it back':p==='key'?nn(S.key)+' '+SCALES[S.scale].n+' · tempo, swing, pump and tape':(cur?cur.title+' · ':'')+sndName(p)));
+  if(p==='bass'||p==='lead'){const LN=[32,16,8,4],NM={32:'FULL',16:'1 BAR',8:'HALF BAR',4:'1 BEAT'},lb=el('button','kevery','LOOP '+NM[kn(p,'loop',32)]);
+   lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='LOOP '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
+  if(p==='keys'){const sb=el('button','kevery',SPLITS[S.split||0]);sb.addEventListener('click',()=>{S.split=((S.split||0)+1)%SPLITS.length;sb.textContent=SPLITS[S.split];sgtSay(S.split?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');saveSoon()});chips.append(sb)}
+  if(p==='lead'){const pb=el('button','kevery',S.penta?'PENTA':'ALL NOTES');pb.addEventListener('click',()=>{S.penta=!S.penta;pb.textContent=S.penta?'PENTA':'ALL NOTES';sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});chips.append(pb)}
+  if(p==='lead'){const DB=[0,12,7,5],DN={0:'SINGLE',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH'},db=el('button','kevery',DN[S.leadDbl||0]);db.addEventListener('click',()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];db.textContent=DN[S.leadDbl];sgtSay(S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()});chips.append(db)}
+  if(p==='lead'){const eb=el('button','kevery','EVERY '+(S.hookEvery||4));eb.addEventListener('click',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;eb.textContent='EVERY '+S.hookEvery;sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});chips.append(eb)}
+  if(p!=='key'){const L=S.lanes&&S.lanes[p],rec=S.recMv&&S.recMv.p===p,rb=el('button','krec'+(rec?' on':L?' has':''),rec?'● REC…':L?'● MOVES ✕':'● REC');
+   rb.addEventListener('click',()=>{if(S.recMv)return;if(S.lanes&&S.lanes[p])clearMoves(p);else recMoves(p);drawKnobs(p)});chips.append(rb)}
+  if(p==='sample'){const rb2=el('button','ksmp'+(S.smpRec?' on':''),S.smpRec?'● RECORDING…':'● SAMPLE 2 BARS');rb2.addEventListener('click',()=>{sampleIt();drawKnobs(p)});chips.append(rb2);
+   const dg=el('button','ksmp'+(S.digging?' on':''),S.digging?'DIGGING…':'DIG A RECORD');dg.addEventListener('click',async()=>{if(S.digging)return;S.digging=true;drawKnobs(p);try{await crateDig()}finally{S.digging=false;drawKnobs(p)}});chips.append(dg);
+   const gb=el('button','ksmp',digGenre()[0]);gb.addEventListener('click',()=>{S.digG=((S.digG||0)+1)%DIG_GENRES.length;gb.textContent=digGenre()[0];saveSoon()});chips.append(gb);
+   const db=el('button','ksmp','DICE');db.addEventListener('click',()=>{diceDig();drawKnobs(p)});chips.append(db);
+   if(DIG){const ab=el('button','ksmp','ADJUST');ab.addEventListener('click',()=>adjustSheet(()=>drawKnobs(p)));chips.append(ab)}
+   const cb=el('button','ksmp','CRATE');cb.addEventListener('click',()=>crateSheet(()=>drawKnobs(p)));chips.append(cb);
+   if(SMP){const mb=el('button','ksmp'+(SMP.mangled?' on':''),'MANGLE');mb.addEventListener('click',()=>{mangleLoop();drawKnobs(p)});chips.append(mb);
+    if(SMP.mangled){const cl=el('button','ksmp','CLEAN');cl.addEventListener('click',()=>{cleanLoop();drawKnobs(p)});chips.append(cl)}
+    if(SMP.kroot!=null){const kb=el('button','ksmp'+(S.smpKey!==false?' on':''),S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH OFF');kb.addEventListener('click',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Record tuned from '+keyMatchName()+' to your key.':'Record in its own key ('+keyMatchName()+').');drawKnobs(p);saveSoon()});chips.append(kb)}
+    const vb=el('button','ksmp','TO VOX');vb.addEventListener('click',()=>loopToVox());chips.append(vb);
+    const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>crateSave());chips.append(sv)}
+   if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Sample on. Band off. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
+  if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
+  box.append(head);if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
+  if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
+   const tb=el('button','',P.mor?'→ '+P.mor.title+' ▸':'→ NEXT CARD ▸');tb.addEventListener('click',()=>{const c=morphTarget(p,true);if(c){tb.textContent='→ '+c.title+' ▸';setMorph(p,inp.value/100)}});
+   inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
+   mr.append(el('b','','MORPH'),inp,tb);box.append(mr)}
+  const grid=el('div','kgrid');
+  knobsFor(p).filter(K=>!K.hidden).forEach(K=>{const w=el('div','knob'),dial=el('div','dial'),val=el('small');let v=clamp(K.get(),0,1);const show=()=>{dial.style.setProperty('--v',v);val.textContent=K.show(v)};
+   if(S.lanes&&S.lanes[p]&&S.lanes[p][K.l])w.classList.add('auto');
+   let y0=null,v0=0,lastTap=0;dial.addEventListener('pointerdown',e=>{ensureAudio();pushHist(p);dial.setPointerCapture(e.pointerId);y0=e.clientY;v0=v;const now=performance.now();if(now-lastTap<300){K.set(.5);v=clamp(K.get(),0,1);show();saveSoon()}lastTap=now});
+   dial.addEventListener('pointermove',e=>{if(y0==null)return;const nv=clamp(v0+(y0-e.clientY)/160,0,1);if(Math.abs(nv-v)<.004)return;v=nv;K.set(v);recWrite(p,K.l,v);if(S.recMv)w.classList.add('auto');show()});
+   const up=()=>{if(y0==null)return;y0=null;v=clamp(K.get(),0,1);show();saveSoon()};dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up);
+   w.append(dial,el('b','',K.l),val);show();grid.append(w)});box.append(grid)}
+/* a small picture of the card's rhythm: one bar per 16th */
+function preview(c){const pat=previewPat(c);
+  const r=el('span','wprev');
+  if(c.p==='drums'||c.p==='perc'){r.classList.add('rows');(c.p==='perc'?[['C',e=>e.hi||e.lo],['B',e=>e.cb],['S',e=>e.sh||e.tb]]:[['KICK',e=>e.k],['SNARE',e=>e.sn||e.cp||e.gh],['HATS',e=>e.oh||e.ch||e.ph||e.ho||e.rd]]).forEach(([l,f])=>{const row=el('span','wrow');for(let s=0;s<16;s++){const v=pat[s]?f(pat[s])||0:0,i=el('i');i.style.opacity=v?.35+.65*v:.1;row.append(i)}r.append(row)});return r}
+  if(c.p==='hstr'){const v=Array(32).fill(0);pat.forEach((e,s)=>{if(!e)return;const h=e.t==='stab'?1:e.t==='hit'?.75:e.t==='trem'?.4:e.t==='swell'?.45:e.t==='ost'?.3+e.c*.12:e.t==='fall'?.3:clamp((e.i-5)/9,.3,1);for(let k=0;k<(e.t==='swell'||e.t==='line'?e.len||1:1)&&s+k<32;k++)v[s+k]=Math.max(v[s+k],h*(k?.8:1))});
+   v.forEach((h,s)=>{const i=el('i');i.style.height=(8+h*92)+'%';i.style.opacity=h?1:.15;if(s===16)i.style.marginLeft='4px';r.append(i)});return r}
+  if(c.p==='lead'){for(let s=0;s<32;s++){const e=pat[s],i=el('i');const v=!e?0:e.c!=null?clamp(.2+e.c/7,.1,1):e.i!=null?clamp((e.i-5)/14,.1,1):e.arp!=null?.3+.2*e.arp:e.ac!=null?.3+e.ac/30:.6;i.style.height=(8+v*92)+'%';i.style.opacity=v?1:.15;if(s===16)i.style.marginLeft='4px';r.append(i)}return r}
+  const H={0:.3,3:.5,4:.55,5:.62,b:.78,o:1,g:.2,2:.4,6:.7,l:.1,h:1};
+  /* approach notes show low; held notes fill their length */
+  for(let s=0;s<16;s++){const e=pat[s],i=el('i');const v=!e?0:c.p==='chank'?(e.k==='R'?1:e.k==='m'?.55:.3):c.p==='bass'?(e.ghost?.15:e.ap?.35:e.ln?.7:H[e.tone]||.4):c.p==='lead'?(e.mo!=null?.35+.05*e.mo:e.arp!=null?.3+.2*e.arp:.6):Object.keys(e).length?.8:0;i.style.height=(8+v*92)+'%';i.style.opacity=v?1:.15;r.append(i)}return r}
+
+/* ---------- editors: one voice at a time, 16 big buttons, bar 1 or bar 2 ---------- */
+const VEL=[0,.45,.7,1];
+const EDIT={
+ drums:{voices:[['k','KICK'],['sn','SNARE'],['cp','CLAP'],['ch','HAT'],['ph','PEDAL HAT'],['ho','HALF OPEN'],['oh','OPEN HAT'],['rd','RIDE'],['rim','RIM'],['gh','GHOST'],['rs','REVERSE'],['lz','LASER']],get:(e,v)=>e[v]||0,set:(e,v,x)=>{if(x)e[v]=x;else delete e[v];return e},cyc:x=>VEL[(VEL.indexOf(VEL.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a))+1)%4],lab:x=>x?(x<.6?'soft':x<.9?'mid':'LOUD'):''},
+ perc:{voices:[['hi','CONGA HI'],['lo','CONGA LO'],['cb','COWBELL'],['sh','SHAKER'],['tb','TAMB']],get:(e,v)=>e[v]||0,set:(e,v,x)=>{if(x)e[v]=x;else delete e[v];return e},cyc:x=>VEL[(VEL.indexOf(VEL.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a))+1)%4],lab:x=>x?(x<.6?'soft':x<.9?'mid':'LOUD'):''},
+ chank:{voices:[['k','STROKES']],get:e=>e?e.k:'',set:(e,v,x)=>x?{k:x,up:0,v:x==='R'?1:.8}:null,cyc:x=>({'':'m',m:'R',R:'r',r:'n',n:'d',d:''})[x||''],lab:x=>({m:'mute',R:'RING',r:'top 3',n:'single',d:'dead'})[x]||''},
+ bass:{voices:[['n','NOTES']],get:e=>e?(e.ln?'L':e.tone||'0'):'',set:(e,v,x)=>x?(x==='L'?{ln:1,len:1}:{tone:x,len:1,acc:0}):null,cyc:x=>({'':'0',0:'o',o:'5',5:'3',3:'b',b:'L',L:''})[x||''],lab:x=>({0:'root',o:'oct',5:'5th',3:'3rd',b:'7th',L:'lead'})[x]||''}};
+function editSheet(p){const E=EDIT[p];if(!E)return;ensureAudio();pushHist(p);let vi=0,bar=0;const P=S.players[p];
+  sheet(b=>{const tabs=el('div','seg etabs'),grid=el('div','egrid'),bars=el('div','seg');
+   const draw=()=>{[...tabs.children].forEach((x,k)=>x.classList.toggle('on',k===vi));[...bars.children].forEach((x,k)=>x.classList.toggle('on',k===bar));grid.textContent='';const v=E.voices[vi][0];
+    for(let s=0;s<16;s++){const st=bar*16+s,val=E.get(P.pat[st]||(p==='drums'||p==='perc'?{}:null),v),c=el('button',val?'on':'');c.style.setProperty('--c',COL[p]);c.style.setProperty('--v',typeof val==='number'?val:val?1:0);
+     c.append(el('small','',String(s/4+1|0)+(s%4?'.'+(s%4+1):'')),el('b','',E.lab(val)));if(s%4===0)c.classList.add('beat');
+     c.addEventListener('click',()=>{const cur=E.get(P.pat[st]||(p==='drums'||p==='perc'?{}:null),v),nx=E.cyc(cur);P.pat[st]=E.set(P.pat[st]?{...P.pat[st]}:(p==='drums'||p==='perc'?{}:null),v,nx);P.patB=P.pat;P.kept=true;dropCache(p);dirty();saveSoon();draw()});grid.append(c)}};
+   E.voices.forEach(([k,l],i)=>{const x=btn(l,()=>{vi=i;draw()});tabs.append(x)});['BAR 1','BAR 2'].forEach((l,i)=>bars.append(btn(l,()=>{bar=i;draw()})));
+   b.append(el('h2','','EDIT '+WLABEL[p]),tabs,grid,row(bars,btn('CLEAR',()=>{const v=E.voices[vi][0];for(let s=0;s<32;s++)P.pat[s]=E.set(P.pat[s]?{...P.pat[s]}:(p==='drums'||p==='perc'?{}:null),v,E.voices.length>1?0:'');P.patB=P.pat;P.kept=true;dropCache(p);dirty();draw()}),btn('DONE',closeSheet,'gold')));
+   if(!S.playing)start();draw()})}
+/* tap a rhythm: optional, steers the cards (rim accents, congas, hook rhythm) */
+function tapSheet(){ensureAudio();sheet(b=>{const pad=el('div','tappad','TAP');pad.addEventListener('pointerdown',e=>{e.preventDefault();seedTap();pad.classList.remove('hit');void pad.offsetWidth;pad.classList.add('hit')});
+  b.append(el('h2','','GOT A RHYTHM IN YOUR HEAD?'),el('p','','Tap it on the pad in time with the loop. Pause for a few seconds to start over. The cards will follow your rhythm.'),pad,row(btn('DONE',()=>{S.walk.cards[WALK[S.walk.step]]=deal(WALK[S.walk.step]);closeSheet()},'gold')))})}
+
+/* ---------- the finish: mirror ball reveal, then the crate ---------- */
+function finish(){ensureAudio();if(!S.playing)start();const t=S.playing?nextBarTime():ctx.currentTime+.1;crash(t,1);stringStab(t,S.slots[0]);
+  const ov=$('#reveal');ov.hidden=false;const name=el('input');name.type='text';name.maxLength=28;name.placeholder='Name your groove';name.value=S.loopName||'';
+  const box=$('#revbox');box.textContent='';const msg=el('p','','Ladies and gentlemen... your groove! Sgt. Groove is very proud. Very relaxed. Very funky.');
+  const after=el('div','frow');after.hidden=true;
+  const save=btn('SAVE TO CRATE',()=>{S.loopName=name.value.trim()||('Groove '+new Date().toLocaleDateString());crateSave(S.loopName);msg.textContent='"'+S.loopName+'" is in the crate. Now what, cool cat?';save.hidden=true;after.hidden=false},'gold');
+  after.append(btn('NEW LOOP',()=>{ov.hidden=true;newLoop()}),btn('TO THE BLOCKS',()=>{ov.hidden=true;S.mode='track';S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});refresh();sizeLater()}));
+  box.append(el('h2','','YOUR GROOVE'),msg,name,row(save,btn('KEEP TWEAKING',()=>{ov.hidden=true;S.mode='hook';refresh();sizeLater()})),after);revealT0=performance.now()}
+let revealT0=0;
+function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv=$('#revball'),g=cv.getContext('2d'),W=cv.width,R=W*.42,cx=W/2,cy=W/2,t=(now-revealT0)/1000,rot=t*.9;
+  g.clearRect(0,0,W,W);g.save();g.beginPath();g.arc(cx,cy,R,0,6.283);g.clip();g.fillStyle='#4a3a40';g.fillRect(0,0,W,W);const cols=['#e4572e','#f3a712','#e8c547','#2fa89a','#a297e0','#e889a8'];
+  for(let la=-9;la<=9;la++){const y=cy+la*R/9.5,rw=Math.sqrt(Math.max(0,R*R-(la*R/9.5)**2));for(let lo=0;lo<22;lo++){const ph=(lo/22*Math.PI+rot)%Math.PI,x=cx-Math.cos(ph)*rw,wd=Math.max(1,Math.sin(ph)*rw*.15),sh=Math.sin(ph*3+la*1.7+Math.floor(rot*2));
+   g.fillStyle=sh>.8?'#f3e6d0':cols[(la+lo+30)%6];g.globalAlpha=.5+.4*Math.max(0,sh);g.fillRect(x-wd/2,y-R/22,wd,R/11)}}g.restore();g.globalAlpha=1}
+function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
+  S.bassStyle=S.hookKind=null;S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.loopName='';S.era=keepEra;regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
+
+/* ---------- the crate: saved loops in this browser ---------- */
+const CRATE_KEY='discodasco_crate';
+function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
+function snapshot(){return JSON.parse(JSON.stringify({bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,swing:S.swing,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,bassTone:S.bassTone,hookTone:S.hookTone,
+  keysSound:S.keysSound,percSnd:S.percSnd,gtrSnd:S.gtrSnd,strSnd:S.strSnd,hsOct:S.hsOct,wah:S.wah,lpf:S.lpf,bassFollow:S.bassFollow,fx:S.fx}))}
+function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
+function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;refreshB();setTempoNodes();applySounds();if(ctx)kit();S.mode='hook';closeSheet();sizeLater();toast('Loaded "'+x.name+'"');saveSoon()}
+function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','THE CRATE'));if(!L.length)b.append(el('p','','Empty. Finish a groove with Sgt. Groove and save it here.'));
+  L.forEach((x,i)=>{const r=row(el('span','val',x.name),btn('LOAD',()=>crateLoad(i),'gold'),btn('DELETE',()=>{const M2=crateList();M2.splice(i,1);try{localStorage.setItem(CRATE_KEY,JSON.stringify(M2))}catch(e){}crateSheet()}));b.append(r)});
+  b.append(row(btn('CLOSE',closeSheet)))})}
+
+/* ---------- piano roll on the tweak page: the 2 bars as they will play, with the playhead ---------- */
+const ROLL_ROWS={drums:[['KICK',e=>e.k],['SNARE',e=>e.sn||e.gh||e.rs],['CLAP',e=>e.cp],['HAT',e=>e.ch||e.ph],['OPEN',e=>e.oh||e.ho],['RIDE',e=>e.rd||e.rim]],perc:[['HI',e=>e.hi],['LO',e=>e.lo],['BELL',e=>e.cb],['SHAKE',e=>e.sh],['TAMB',e=>e.tb]]};
+function sizeRoll(){const c=$('#roll');if(!c)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
+function rollNotes(p){const pat=patFor(p,'A'),out=[];const ci=s=>S.slots[(s>>4)%4],nci=s=>S.slots[((s>>4)+1)%4];
+  for(let s=0;s<64;s++){const e=pat[s];if(!e)continue;const c=ci(s);
+   if(p==='bass'){const b=S.bassFollow===false?S.slots[0]:c,m=e.ap!=null?(()=>{const c2=s%16>=12?(S.bassFollow===false?b:nci(s)):b;return bassRoot(c2)+bassOff(e.ap,c2)-1})():e.ln?bassRoot(S.bassFollow===false?b:nci(s))-1:e.tone!=null?bassRoot(b)+bassOff(e.tone,b):e.off!=null?snap(bassRoot(b)+e.off):bassRoot(b)-1;out.push({s,len:(e.len||1),m:m+12*kn('bass','oct',0),v:e.ghost?.4:1})}
+   else if(p==='lead'){const m=e.c!=null?chordTone(c,e.c,55):e.arp!=null?arpPitch(e,c,s):e.mo!=null?snap(pcNear((S.key+CH[c].off)%12,60)+e.mo):leadPitch(e);out.push({s,len:(e.len||1),m:m+12*kn('lead','oct',0),v:1})}
+   else if(p==='keys')voiceNotes(chordNotes(c,55),e.inv,e.open).forEach(m=>out.push({s,len:e.len||1,m,v:e.v||.8}));
+   else if(p==='chank')gtrVoicing(c).forEach(m=>out.push({s,len:e.k==='R'?1.6:.6,m,v:e.k==='R'?1:e.k==='m'?.6:.3}));
+   else if(p==='hstr'){const w=kn('hstr','width',.3);if(e.t==='stab'||e.t==='hit'||e.t==='trem')strNotes(c,w).forEach(m=>out.push({s,len:e.t==='trem'?.6:1,m,v:e.t==='trem'?.5:1}));else if(e.t==='swell')chordNotes(c,60).forEach(m=>out.push({s,len:e.len||12,m,v:.6}));
+    else if(e.t==='ost')out.push({s,len:1.6,m:chordTone(c,e.c)+12,v:1});else if(e.t==='run')out.push({s,len:1,m:pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),v:.9});else if(e.t==='line')out.push({s,len:e.len||4,m:hsPitch(e,c),v:1})}}
+  return out}
+function drawRoll(){const cv=$('#roll');if(!cv||!cv.width)return;const p=WALK[S.walk.step],g=cv.getContext('2d'),W=cv.width,H=cv.height,d=W/cv.clientWidth,L=30*d,col=COL[p]||COL.vox;
+  g.clearRect(0,0,W,H);g.fillStyle='#261a1f';g.fillRect(0,0,W,H);const N64=64,sw=(W-L)/N64,X=s=>L+s*sw;
+  for(let s=0;s<N64;s+=4){g.fillStyle=s%16===0?'rgba(243,230,208,.16)':'rgba(243,230,208,.06)';g.fillRect(X(s),0,Math.max(1,d),H)}
+  g.font=`600 ${9*d}px 'Barlow Condensed',sans-serif`;g.textBaseline='middle';
+  if(p==='feel'){drawPocket(g,W,H,L,d);return}if(p==='sample'){drawSample(g,W,H,L,d);return}
+  if(ROLL_ROWS[p]){const R=ROLL_ROWS[p],rh=H/R.length,pat=patFor(p,'A');
+   R.forEach(([l,f],i)=>{g.fillStyle='#bfae9a';g.fillText(l,3*d,(i+.5)*rh);for(let s=0;s<N64;s++){const e=pat[s],v=e?f(e)||0:0;if(!v)continue;g.globalAlpha=.35+.65*v;g.fillStyle=col;g.fillRect(X(s)+d,i*rh+rh*.18,sw-2*d,rh*.64)}g.globalAlpha=1})}
+  else{const N=rollNotes(p);if(N.length){let lo=Math.min(...N.map(n=>n.m))-2,hi=Math.max(...N.map(n=>n.m))+2;if(hi-lo<14){const c=(hi+lo)/2;lo=Math.floor(c-7);hi=lo+14}
+    const rh=H/(hi-lo+1),Y=m=>(hi-m)*rh;for(let m=lo;m<=hi;m++){const pc=((m%12)+12)%12,blk=[1,3,6,8,10].includes(pc),inS=SCALE.includes(((m-S.key)%12+12)%12);
+     g.fillStyle=blk?'#1d1418':'#e9dcc6';g.fillRect(0,Y(m),L*.6,rh-.5);if(inS){g.fillStyle='rgba(243,230,208,.045)';g.fillRect(L,Y(m),W-L,rh)}
+     if(pc===S.key%12){g.fillStyle='#bfae9a';g.fillText(nn(pc),L*.64,Y(m)+rh/2)}}
+    N.forEach(n=>{g.globalAlpha=.4+.6*n.v;g.fillStyle=col;g.fillRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d))});g.globalAlpha=1}}
+  if(S.playing&&S.ui.s>=0){g.fillStyle='#f3e6d0';g.fillRect(X(S.ui.s%64),0,Math.max(2,1.5*d),H)}}
+
+/* the pocket: one beat, zoomed in. Each part sits early or late by its FEEL offset; the haze shows the HUMAN looseness */
+function drawPocket(g,W,H,L,d){const rows=[['HATS','hat','drums'],['SNARE','sn','drums'],['BASS','bass','bass'],['GUITAR','chank','chank'],['CHORDS','keys','keys'],['PERC','perc','perc'],['HOOK','lead','lead']],rh=H/rows.length,cx=L+(W-L)/2,scale=(W-L)/2/30;
+  g.fillStyle='rgba(243,230,208,.25)';g.fillRect(cx-d,0,2*d,H);g.fillStyle='#bfae9a';g.fillText('AHEAD',L+3*d,6*d);g.textAlign='right';g.fillText('LAID BACK',W-3*d,6*d);g.textAlign='left';
+  const hu=human();rows.forEach(([l,k,col],i)=>{const y=i*rh;g.fillStyle='#bfae9a';g.fillText(l,3*d,y+rh/2);const x=cx+feelMs(k)*scale;
+   if(hu>.02){g.fillStyle=COL[col];g.globalAlpha=.25;g.fillRect(x-hu*9*scale,y+rh*.25,hu*18*scale,rh*.5);g.globalAlpha=1}g.fillStyle=COL[col];g.fillRect(x-2*d,y+rh*.15,4*d,rh*.7)})}

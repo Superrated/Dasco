@@ -1,0 +1,72 @@
+/* ---------- Track step: blocks ----------
+   Eight 8-bar blocks built from your hook. Tap a block and it takes over at the next 4-bar line.
+   AUTO plays the blocks as a song (SONG). The moves are live: they act on the next bars, wherever you are.
+
+   To add a block: add an entry to BLOCKS.
+     parts:  parts that play          groove: 'A' or 'B'
+     sweep:  [start, end] music low-pass across the 8 bars (0 closed, 1 open)
+     moves:  [[bar, 'move', bars, option]] from MOVES, inside the block
+   To add a move: add a function to MOVES (gets plan, at, bars, option) and, for a live button, an entry in LIVE. */
+const CORE=['drums','perc','bass','chank','keys'];
+const BLOCKS=[
+ {id:'intro', name:'INTRO',   parts:['drums'],                       groove:'A',sweep:[1,1],   moves:[[0,'kickHP',4],[7,'tomFill']]},
+ {id:'ride',  name:'RIDE',    parts:['drums','perc','bass'],         groove:'A',sweep:[.7,1],  moves:[[3,'dub'],[7,'bassOut',1]]},
+ {id:'grvA',  name:'GROOVE A',parts:CORE,                            groove:'A',sweep:[1,1],   moves:[[0,'stab'],[6,'hatDrop'],[7,'dub']]},
+ {id:'grvB',  name:'GROOVE B',parts:CORE,                            groove:'B',sweep:[1,1],   moves:[[0,'sweep',8],[7,'tomFill']]},
+ {id:'hook',  name:'HOOK',    parts:CORE,                            groove:'A',sweep:[1,1],   moves:[[0,'crash'],[0,'hook',8],[7,'dub']]},
+ {id:'break', name:'BREAK',   parts:['perc','keys'],                 groove:'A',sweep:[.45,.9],moves:[[0,'strings',4,'swell'],[2,'vox',2],[4,'riser',4],[4,'roll',4],[7,'hush']]},
+ {id:'peak',  name:'PEAK',    parts:CORE,                            groove:'B',sweep:[1,1],   moves:[[0,'crash'],[0,'hook',8],[0,'strings',8,'line'],[4,'vox',4],[7,'tomFill']]},
+ {id:'outro', name:'OUTRO',   parts:['drums','perc','bass'],         groove:'A',sweep:[1,.6],  moves:[[3,'dub'],[4,'kickDrop',2]]},
+ /* research: bring in one element at a time — the guitar joins before the keys */
+ {id:'gtrIn', name:'GUITAR IN',parts:['drums','perc','bass','chank'],groove:'A',sweep:[.85,1], moves:[[6,'hatDrop'],[7,'tomFill']]}];
+/* the song AUTO plays: block numbers, 8 bars each (about 5–6 minutes). 16 bars of drums to mix in, then one new part every 8 bars,
+   the main breakdown near the middle, 16 bars of drums to mix out. */
+const SONG=[0,0,1,1,8,8,2,2,3,3,4,4,5,6,6,3,3,6,6,7,7];
+
+const MOVES={
+ kickDrop:(P,at,n)=>span(P,at,n,b=>b.noKick=true),
+ bassOut:(P,at,n)=>span(P,at,n,b=>b.bassOut=true),
+ kickHP:(P,at,n)=>span(P,at,n,b=>b.kickHP=true),
+ roll:(P,at,n)=>span(P,at,n,(b,i)=>b.roll=(i+1)/n),
+ hook:(P,at,n)=>span(P,at,n||8,b=>b.hook=true),
+ vox:(P,at,n)=>span(P,at,n||4,(b,i)=>{if(i%2===0)b.vox=true}),
+ strings:(P,at,n,kind)=>span(P,at,n||8,b=>b.strings=kind||'line'),
+ sweep:(P,at,n)=>{n=n||8;const h=n/2;span(P,at,n,(b,i)=>{const k=i<h?i/h:1-(i-h)/h;b.sweep=Math.min(b.sweep,1-.62*k)})},
+ tomFill:(P,at)=>span(P,at,1,b=>b.tomFill=true),
+ dub:(P,at)=>span(P,at,1,b=>b.dub=true),
+ stab:(P,at)=>span(P,at,1,b=>b.stab=true),
+ crash:(P,at)=>span(P,at,1,b=>b.crash=true),
+ hush:(P,at)=>span(P,at,1,b=>b.hush=true),
+ riser:(P,at,n)=>span(P,at,1,b=>b.riser=n||8),
+ /* a micro-break: the hats sit out one bar so the ear resets */
+ hatDrop:(P,at)=>span(P,at,1,b=>b.noHat=true)};
+function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
+function blockPlan(k){const B=BLOCKS[k],P=[];
+  for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
+  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));return P}
+const planLen=()=>8;
+/* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
+   Elements: the rhythm section (drums, perc, bass) = 1, comping (guitar or stab keys) = 1, a pad (sustained keys), the lead (hook OR vocal), the strings.
+   A vocal bar mutes the hook (call and response); above 4 the strings sit out first, then the pad. */
+function thinBar(b){if(S.dense===false)return b;const voxOn=b.vox&&S.vox.some(q=>q.buf);if(voxOn&&b.hook)b.hook=false;
+  const has=p=>b.parts.includes(p),padKeys=has('keys')&&SUSTAIN.has(keysKind()),comp=has('chank')||(has('keys')&&!padKeys);
+  let n=(has('drums')||has('perc')||has('bass')?1:0)+(comp?1:0)+(padKeys?1:0)+(b.hook||voxOn?1:0)+(b.strings?1:0);
+  if(n>4&&b.strings){b.strings=false;n--}if(n>4&&padKeys){b.parts=b.parts.filter(p=>p!=='keys');n--}return b}
+
+/* live moves: a counter of bars left; each bar the sequencer applies them on top of the block */
+const LIVE=[['kickDrop','KICK DROP',4],['bassOut','BASS OUT',2],['sweep','SWEEP',8],['dub','DUB THROW',1],['hook','HOOK',8],['strings','STRINGS',8],['vox','VOX',4],['groove','A/B',8]];
+function liveMove(id,bars){const L=S.live;if(id==='dub'){if(S.playing)dubThrow(ctx.currentTime+.02,S.slots[S.ui.bar%4]);return}
+  if(L[id]){delete L[id];return} /* tap again to cancel */
+  L[id]=id==='sweep'?{i:0,n:bars}:bars}
+function applyLive(b){const L=S.live;
+  for(const id of Object.keys(L)){
+   if(id==='sweep'){const w=L.sweep,h=w.n/2,k=w.i<h?w.i/h:1-(w.i-h)/h;b.sweep=Math.min(b.sweep,1-.62*k);if(++w.i>=w.n)delete L.sweep;continue}
+   if(id==='kickDrop')b.noKick=true;else if(id==='bassOut')b.bassOut=true;else if(id==='hook')b.hook=true;
+   else if(id==='strings')b.strings=b.strings||'line';else if(id==='vox')b.vox=L.vox%2===0;else if(id==='groove')b.groove=b.groove==='A'?'B':'A';
+   if(--L[id]<=0)delete L[id]}
+  return b}
+/* which block comes after this one */
+function nextBlock(){if(S.qBlk!=null){const k=S.qBlk;S.qBlk=null;return k}
+  if(S.auto){S.songPos=(S.songPos+1)%SONG.length;return SONG[S.songPos]}return S.blk}
+function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.pbar=0;S.auto=false;return}
+  if(k===S.blk&&S.qBlk==null)return;S.qBlk=k;S.auto=false}

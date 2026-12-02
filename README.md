@@ -1,0 +1,74 @@
+# Disco Dasco
+
+Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.147
+
+`index.html` in the repo root is the built app (same as `dist/index.html`).
+
+A two-step disco groovebox. **Step 1 (Hook):** tap a rhythm, and seven parts grow from it. **Step 2 (Track):** the hook becomes eight 8-bar blocks you jump between (or AUTO plays them as a song), steered with live moves.
+
+## Build
+
+```
+python3 build.py        # writes dist/index.html and dist/mi-worklet.js
+```
+
+`dist/index.html` is the whole app in one file. Publish that (plus `mi-worklet.js` as a fallback).
+
+## Where things live
+
+| File | What it holds |
+| --- | --- |
+| `src/shell.html` | Page markup. `/*@CSS*/` and `/*@JS*/` are filled in by the build |
+| `src/style.css` | All styles. The 70s palette tokens are in the last `:root` block |
+| `src/js/00-core.js` | Helpers, music theory (scale, chords, `chordNotes`), part list `PL`, colours `COL`, era defaults `ERA` |
+| `src/js/10-state.js` | The single state object `S` and first-run defaults |
+| `src/js/20-parts.js` | Part writing: `GEN.<part>(seed, density, rng)` returns a 2-bar pattern. Groove B (`makeB`) |
+| `src/js/20-parts.js` libraries | `DRUM_T` (beats per era), `PERC_T`, `BASS_LIB`, `GTR_LIB`, `KEYS_LIB`: patterns as text, one character per 16th; `balance()` interlocks parts |
+| `src/js/45-sounds.js` | **Sound presets:** `SOUNDS` (10 per part), guitar rigs `GTRP`, string presets `STRP`, percussion sets, keyboard voices, level `TRIM` |
+| `src/js/46-walk.js` | **Groove Walk:** Sgt. Groove, the steps (`WALK`, starting with the KEY step), cards (`deal`/`card`/`applyCard`, `dealKeys`), the TWEAK THIS knobs (`knobsFor`, values in `S.kn`), the piano roll (`drawRoll`), editors (`EDIT`), the reveal and the crate |
+| `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), FEEL timing |
+| `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
+| `src/js/40-audio.js` | Audio graph: buses, per-part low-pass, music sweep filter, effects, tape grit |
+| `src/js/41-drums.js` | TR-808 / 909 / 707 drum machines rendered to one-shots; `hit()` and drum wrappers |
+| `src/js/42-voices.js` | Bass, guitar, chords (Rhodes, piano, pad, strings), hook, string line voices |
+| `src/js/43-mi.js` | Bridge to the Mutable Instruments audio thread (`miPost`), per-part LPF defaults |
+| `src/js/44-vocals.js` | Vocal hook playback, worn textures, loaded or recorded clips only |
+| `src/js/50-sequencer.js` | Transport and `schedStep()`. `PLAY.<part>(x)` plays one 16th for one part |
+| `src/js/55-strip.js` | The always-listening note strip and KEEP |
+| `src/js/60-ui.js` | Drawing (tiles, blocks, mirror ball), `refresh()` |
+| `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |
+| `src/js/80-main.js` | Button wiring and boot |
+| `mi-worklet.js` | Audio-thread voices ported from Mutable Instruments Plaits and Rings (MIT, Emilie Gillet) |
+
+Files in `src/js/` are joined in name order, so the number prefix is the load order.
+
+## Common changes
+
+**Add a sound preset:** add `[id, name]` to `SOUNDS[part]` in `45-sounds.js` and its recipe (drum kits: `KITX` in `41-drums.js`; bass and hook tones: `BENV`/`LEADP` in `mi-worklet.js`). Add a level trim to `TRIM` if it is louder or quieter than the rest.
+
+**Add a scale:** add it to `SCALES` in `00-core.js`; chords are built from it by `applyScale()`.
+
+**Add a knob:** add it in `knobsFor(part)` in `46-walk.js` (label, get, set, show) and read it with `kn(part, name, default)` where the sound or pattern is made.
+
+**Change Sgt. Groove:** his lines are in `SGT` and `DICE`, chord vibes in `VIBES`, all in `46-walk.js`.
+
+**Add a block:** add an entry to `BLOCKS` in `30-blocks.js` (blocks are 8 bars):
+
+```js
+{id:'stretch', name:'STRETCH', parts:['drums','bass','chank'], groove:'B', sweep:[.6,1],
+ moves:[[0,'crash'], [4,'kickDrop',2], [7,'dub']]}
+```
+
+**Add a beat or a bass line:** add a string to `DRUM_T[era]` or `BASS_LIB[style]` in `20-parts.js`. Digits are velocities; bass letters are chord tones (`0` root, `o` octave, `3` third, `5` fifth, `b` seventh, `L` leading note, `-` hold).
+
+**Add a move:** add a function to `MOVES` that marks the bars it touches, read the mark in `50-sequencer.js` (`barStart` or a `PLAY` function). For a live button, add it to `LIVE` and handle it in `applyLive()`.
+
+**Add a part:** add its name to `PL` and `COL` (`00-core.js`), a generator to `GEN` (`20-parts.js`), a player to `PLAY` (`50-sequencer.js`), a voice (`42-voices.js`).
+
+**Change a sound's default brightness:** `LPF_DEF` in `43-mi.js`.
+
+**Change era defaults** (tempo, kit, bass style, tones): `ERA` in `00-core.js`.
+
+## Versioning
+
+Every update bumps `VERSION` in `00-core.js` by 0.001.
