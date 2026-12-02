@@ -21,7 +21,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','VAMP (next to the chord slots) cycles the classic chord vamps for your era. SWING sets how late every second 16th lands: 50% is straight, 56% is disco, 58% is a deep house shuffle.'),
    el('p','','FX: hold a pad and drag. Let go and it snaps back. With LATCH on it stays, and each version remembers its own effects.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
-   row(btn('RATE EVERYTHING',()=>rateSheet()),btn('THE CRATE',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(btn('RATE EVERYTHING',()=>rateSheet()),btn('MY SONGS',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}

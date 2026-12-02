@@ -394,3 +394,4 @@ input[type=range]{accent-color:var(--orange)}
 #ver{white-space:nowrap;flex:none}
 .srow{flex-wrap:wrap;margin-bottom:6px;align-items:center}.srow button{flex:1 1 auto;min-width:72px}.srow .slab{flex:none;width:34px;font-size:10px;letter-spacing:.08em;opacity:.6;font-weight:700}
 h1 small#ver{letter-spacing:0;margin-left:2px}
+input.sname{flex:1;min-width:0;background:#261a1f;color:var(--ink);border:1px solid rgba(243,230,208,.25);border-radius:8px;padding:10px;font:inherit}

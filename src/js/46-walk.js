@@ -180,17 +180,17 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
    const gb=el('button','ksmp',digGenre()[0]);gb.addEventListener('click',()=>{S.digG=((S.digG||0)+1)%DIG_GENRES.length;gb.textContent=digGenre()[0];saveSoon()});chips.append(gb);
    const db=el('button','ksmp','DICE');db.addEventListener('click',()=>{diceDig();drawKnobs(p)});chips.append(db);
    if(DIG){const ab=el('button','ksmp','ADJUST');ab.addEventListener('click',()=>adjustSheet(()=>drawKnobs(p)));chips.append(ab)}
-   const cb=el('button','ksmp','CRATE');cb.addEventListener('click',()=>crateSheet(()=>drawKnobs(p)));chips.append(cb);
+   const cb=el('button','ksmp','MY LOOPS');cb.addEventListener('click',()=>loopSheet(()=>drawKnobs(p)));chips.append(cb);
    if(SMP){const mb=el('button','ksmp'+(SMP.mangled?' on':''),'MANGLE');mb.addEventListener('click',()=>{mangleLoop();drawKnobs(p)});chips.append(mb);
     if(SMP.mangled){const cl=el('button','ksmp','CLEAN');cl.addEventListener('click',()=>{cleanLoop();drawKnobs(p)});chips.append(cl)}
     if(SMP.kroot!=null){const kb=el('button','ksmp'+(S.smpKey!==false?' on':''),S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH OFF');kb.addEventListener('click',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Record tuned from '+keyMatchName()+' to your key.':'Record in its own key ('+keyMatchName()+').');drawKnobs(p);saveSoon()});chips.append(kb)}
     const vb=el('button','ksmp','TO VOX');vb.addEventListener('click',()=>loopToVox());chips.append(vb);
-    const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>crateSave());chips.append(sv)}
+    const sv=el('button','ksmp','SAVE LOOP');sv.addEventListener('click',()=>loopSave());chips.append(sv)}
    if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Sample on. Band off. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
   box.append(head);
   /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
-  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|CRATE|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
+  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
     rows=G.map(([n])=>{const r=el('div','kchips srow');r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
   else if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
@@ -254,11 +254,14 @@ function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spe
 /* ---------- the crate: saved loops in this browser ---------- */
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
-function snapshot(){return JSON.parse(JSON.stringify({bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,swing:S.swing,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,bassTone:S.bassTone,hookTone:S.hookTone,
-  keysSound:S.keysSound,percSnd:S.percSnd,gtrSnd:S.gtrSnd,strSnd:S.strSnd,hsOct:S.hsOct,wah:S.wah,lpf:S.lpf,bassFollow:S.bassFollow,fx:S.fx}))}
+/* everything a song needs (the same list load() restores), minus the step you were on */
+const SONG_KEYS=['digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))}
 function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
-function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;refreshB();setTempoNodes();applySounds();if(ctx)kit();S.mode='hook';closeSheet();sizeLater();toast('Loaded "'+x.name+'"');saveSoon()}
-function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','THE CRATE'));if(!L.length)b.append(el('p','','Empty. Finish a groove with Sgt. Groove and save it here.'));
+function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.mode='hook';closeSheet();sizeLater();toast('Loaded "'+x.name+'"');saveSoon()}
+function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','MY SONGS'));
+  const nm=el('input');nm.placeholder='Song name';nm.value=S.loopName||'';nm.className='sname';const sv=btn('SAVE THIS SONG',()=>{const n=nm.value.trim()||('Song '+(L.length+1));S.loopName=n;crateSave(n);toast('Saved "'+n+'"');crateSheet()},'gold');b.append(row(nm,sv));
+  if(!L.length)b.append(el('p','','No songs yet. Save the one that is playing now: it keeps every part, sound and knob.'));
   L.forEach((x,i)=>{const r=row(el('span','val',x.name),btn('LOAD',()=>crateLoad(i),'gold'),btn('DELETE',()=>{const M2=crateList();M2.splice(i,1);try{localStorage.setItem(CRATE_KEY,JSON.stringify(M2))}catch(e){}crateSheet()}));b.append(r)});
   b.append(row(btn('CLOSE',closeSheet)))})}
 

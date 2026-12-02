@@ -144,13 +144,13 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
   sgtSay('2 beats sent to VOX slot '+(i+1)+'. Find it on the VOX step.');return i}
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */
-async function crateAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
-async function crateSave(){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=(SMP.title||'My band loop').slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'');v.genre=DIG?DIG.genre:'';v.at=Date.now();
-  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved to your crate.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
-async function crateDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
-function crateLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded from the crate: '+v.name)}
-function crateSheet(after){sheet(async b=>{b.append(el('h3','','MY CRATE'));const p=el('p','','Loading...');b.append(p);const all=await crateAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
-  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')),x=el('button','','✕');ld.addEventListener('click',()=>{crateLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await crateDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
+async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
+async function loopSave(){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=(SMP.title||'My band loop').slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'');v.genre=DIG?DIG.genre:'';v.at=Date.now();
+  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved to MY LOOPS.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
+async function loopDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
+function loopLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name)}
+function loopSheet(after){sheet(async b=>{b.append(el('h3','','MY LOOPS'));const p=el('p','','Loading...');b.append(p);const all=await loopAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
+  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')),x=el('button','','✕');ld.addEventListener('click',()=>{loopLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await loopDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
   const d=el('button','gold','DONE');d.addEventListener('click',closeSheet);b.append(d)})}
 
 /* ---------- ADJUST: fix the cut by hand when beat detection gets it wrong ---------- */

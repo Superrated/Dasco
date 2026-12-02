@@ -403,6 +403,7 @@ input[type=range]{accent-color:var(--orange)}
 #ver{white-space:nowrap;flex:none}
 .srow{flex-wrap:wrap;margin-bottom:6px;align-items:center}.srow button{flex:1 1 auto;min-width:72px}.srow .slab{flex:none;width:34px;font-size:10px;letter-spacing:.08em;opacity:.6;font-weight:700}
 h1 small#ver{letter-spacing:0;margin-left:2px}
+input.sname{flex:1;min-width:0;background:#261a1f;color:var(--ink);border:1px solid rgba(243,230,208,.25);border-radius:8px;padding:10px;font:inherit}
 
 </style>
 </head>
@@ -864,7 +865,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.154';
+const VERSION='0.155';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -2204,17 +2205,17 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
    const gb=el('button','ksmp',digGenre()[0]);gb.addEventListener('click',()=>{S.digG=((S.digG||0)+1)%DIG_GENRES.length;gb.textContent=digGenre()[0];saveSoon()});chips.append(gb);
    const db=el('button','ksmp','DICE');db.addEventListener('click',()=>{diceDig();drawKnobs(p)});chips.append(db);
    if(DIG){const ab=el('button','ksmp','ADJUST');ab.addEventListener('click',()=>adjustSheet(()=>drawKnobs(p)));chips.append(ab)}
-   const cb=el('button','ksmp','CRATE');cb.addEventListener('click',()=>crateSheet(()=>drawKnobs(p)));chips.append(cb);
+   const cb=el('button','ksmp','MY LOOPS');cb.addEventListener('click',()=>loopSheet(()=>drawKnobs(p)));chips.append(cb);
    if(SMP){const mb=el('button','ksmp'+(SMP.mangled?' on':''),'MANGLE');mb.addEventListener('click',()=>{mangleLoop();drawKnobs(p)});chips.append(mb);
     if(SMP.mangled){const cl=el('button','ksmp','CLEAN');cl.addEventListener('click',()=>{cleanLoop();drawKnobs(p)});chips.append(cl)}
     if(SMP.kroot!=null){const kb=el('button','ksmp'+(S.smpKey!==false?' on':''),S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH OFF');kb.addEventListener('click',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Record tuned from '+keyMatchName()+' to your key.':'Record in its own key ('+keyMatchName()+').');drawKnobs(p);saveSoon()});chips.append(kb)}
     const vb=el('button','ksmp','TO VOX');vb.addEventListener('click',()=>loopToVox());chips.append(vb);
-    const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>crateSave());chips.append(sv)}
+    const sv=el('button','ksmp','SAVE LOOP');sv.addEventListener('click',()=>loopSave());chips.append(sv)}
    if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Sample on. Band off. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
   box.append(head);
   /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
-  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|CRATE|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
+  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
     rows=G.map(([n])=>{const r=el('div','kchips srow');r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
   else if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
@@ -2278,11 +2279,14 @@ function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spe
 /* ---------- the crate: saved loops in this browser ---------- */
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
-function snapshot(){return JSON.parse(JSON.stringify({bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,swing:S.swing,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,bassTone:S.bassTone,hookTone:S.hookTone,
-  keysSound:S.keysSound,percSnd:S.percSnd,gtrSnd:S.gtrSnd,strSnd:S.strSnd,hsOct:S.hsOct,wah:S.wah,lpf:S.lpf,bassFollow:S.bassFollow,fx:S.fx}))}
+/* everything a song needs (the same list load() restores), minus the step you were on */
+const SONG_KEYS=['digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))}
 function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
-function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;refreshB();setTempoNodes();applySounds();if(ctx)kit();S.mode='hook';closeSheet();sizeLater();toast('Loaded "'+x.name+'"');saveSoon()}
-function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','THE CRATE'));if(!L.length)b.append(el('p','','Empty. Finish a groove with Sgt. Groove and save it here.'));
+function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.mode='hook';closeSheet();sizeLater();toast('Loaded "'+x.name+'"');saveSoon()}
+function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','MY SONGS'));
+  const nm=el('input');nm.placeholder='Song name';nm.value=S.loopName||'';nm.className='sname';const sv=btn('SAVE THIS SONG',()=>{const n=nm.value.trim()||('Song '+(L.length+1));S.loopName=n;crateSave(n);toast('Saved "'+n+'"');crateSheet()},'gold');b.append(row(nm,sv));
+  if(!L.length)b.append(el('p','','No songs yet. Save the one that is playing now: it keeps every part, sound and knob.'));
   L.forEach((x,i)=>{const r=row(el('span','val',x.name),btn('LOAD',()=>crateLoad(i),'gold'),btn('DELETE',()=>{const M2=crateList();M2.splice(i,1);try{localStorage.setItem(CRATE_KEY,JSON.stringify(M2))}catch(e){}crateSheet()}));b.append(r)});
   b.append(row(btn('CLOSE',closeSheet)))})}
 
@@ -2630,13 +2634,13 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
   sgtSay('2 beats sent to VOX slot '+(i+1)+'. Find it on the VOX step.');return i}
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */
-async function crateAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
-async function crateSave(){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=(SMP.title||'My band loop').slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'');v.genre=DIG?DIG.genre:'';v.at=Date.now();
-  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved to your crate.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
-async function crateDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
-function crateLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded from the crate: '+v.name)}
-function crateSheet(after){sheet(async b=>{b.append(el('h3','','MY CRATE'));const p=el('p','','Loading...');b.append(p);const all=await crateAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
-  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')),x=el('button','','✕');ld.addEventListener('click',()=>{crateLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await crateDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
+async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
+async function loopSave(){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=(SMP.title||'My band loop').slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'');v.genre=DIG?DIG.genre:'';v.at=Date.now();
+  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved to MY LOOPS.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
+async function loopDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
+function loopLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name)}
+function loopSheet(after){sheet(async b=>{b.append(el('h3','','MY LOOPS'));const p=el('p','','Loading...');b.append(p);const all=await loopAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
+  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')),x=el('button','','✕');ld.addEventListener('click',()=>{loopLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await loopDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
   const d=el('button','gold','DONE');d.addEventListener('click',closeSheet);b.append(d)})}
 
 /* ---------- ADJUST: fix the cut by hand when beat detection gets it wrong ---------- */
@@ -2976,7 +2980,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','VAMP (next to the chord slots) cycles the classic chord vamps for your era. SWING sets how late every second 16th lands: 50% is straight, 56% is disco, 58% is a deep house shuffle.'),
    el('p','','FX: hold a pad and drag. Let go and it snaps back. With LATCH on it stays, and each version remembers its own effects.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
-   row(btn('RATE EVERYTHING',()=>rateSheet()),btn('THE CRATE',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(btn('RATE EVERYTHING',()=>rateSheet()),btn('MY SONGS',crateSheet),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
