@@ -30,7 +30,8 @@ function ratePool(p,tab){
   if(p==='lead')return HOOK_LIB.map((H,i)=>({id:'lead/pat/'+H.n,name:H.n+' · '+H.d,use:()=>{P.spec={kind:'riff',hook:i};S.hookKind='riff';S.leadDbl=H.dbl||0;re()}}));
   if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:(i+.5)/STR_STYLES.length};P.spec={style:st};re()}}));
   return[]}
-function rateText(){const R=rateLoad();let out='DISCO DASCO RATINGS\n';
+/* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
+function rateText(){const R0=rateLoad(),R={};RATE_STEPS.forEach(p=>['pat','snd'].forEach(t=>{let L=[];try{L=ratePool(p,t)}catch(e){}L.forEach(x=>{if(R0[x.id])R[x.id]=R0[x.id]})}));let out='DISCO DASCO RATINGS\n';
   RATE_STEPS.forEach(p=>['pat','snd'].forEach(tab=>{const by={keep:[],maybe:[],drop:[]};let n=0;for(const id in R){const [q,t,...rest]=id.split('/');if(q===p&&t===tab&&by[R[id]]){by[R[id]].push(rest.join('/'));n++}}
    if(n)out+='\n'+RATE_LABEL[p]+' '+(tab==='pat'?'PATTERNS':'SOUNDS')+' ('+n+')\nKEEP: '+by.keep.join(', ')+'\nMAYBE: '+by.maybe.join(', ')+'\nDROP: '+by.drop.join(', ')+'\n'}));return out}
 let rateP='bass',rateTab='pat',rateI=-1,rateSnap=null;

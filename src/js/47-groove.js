@@ -44,11 +44,11 @@ function fitScore(c,pat){const on=onsets(pat),pl=S.players,ref=p=>reached(p)?ons
   if(c.p==='hstr'){const lead=reached('lead')?onsets(pl.lead.pat).size:0;return-(lead/16)*(on.size/16)}
   return 0}
 /* deal: twelve candidates, the three that fit best plus one wild card */
-function dealFit(p){const C=[];for(let k=0;k<12;k++){const c=card(p,k>=8);c._score=fitScore(c,previewPat(c))+Math.random()*.25;C.push(c)}
+function dealFit(p){const C=[];for(let k=0;k<15;k++){const c=card(p,k>=10);c._score=fitScore(c,previewPat(c))+Math.random()*.25;C.push(c)}
   C.sort((a,b)=>b._score-a._score);const out=[],used=new Set(),key=c=>c.p==='bass'?c.f.style:c.p==='lead'?c.f.hook??c.title:c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title;
-  for(const c of C){if(out.length>=3)break;if(used.has(key(c)))continue;used.add(key(c));out.push(c)}
-  const wild=C.slice(6).find(c=>!used.has(key(c)))||C.at(-1);out.push(wild);
-  /* four cards, four different sounds */
+  for(const c of C){if(out.length>=4)break;if(used.has(key(c)))continue;used.add(key(c));out.push(c)}
+  const wild=C.slice(8).find(c=>!used.has(key(c)))||C.at(-1);out.push(wild);
+  /* five cards (v0.183), five different sounds */
   const snds=new Set();out.forEach(c=>{if(p==='bass'&&!WARM_BASS.includes(c.snd))c.snd=rnd(WARM_BASS.filter(x=>!snds.has(x))),c.sub=SOUNDS.bass.find(x=>x[0]===c.snd)[1]+' · '+c.sub.split(' · ').slice(1).join(' · ');
   if(snds.has(c.snd)){const free=(p==='bass'?WARM_BASS:SOUNDS[p].map(x=>x[0])).filter(x=>!snds.has(x));if(free.length){c.snd=rnd(free);const nm=SOUNDS[p].find(x=>x[0]===c.snd)[1];if(p==='bass')c.sub=nm+' · '+c.sub.split(' · ').slice(1).join(' · ');else if(p==='drums')c.sub='on a '+nm}}snds.add(c.snd)});return out}
 

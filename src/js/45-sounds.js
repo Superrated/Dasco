@@ -9,7 +9,7 @@ const SOUNDS={
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB']],
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING']],
  keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE']],
- lead:[['wah','WAH SQUARE'],['fourths','FUZZ FOURTHS'],['voxhum','VOX HUMANA'],['bleep','BLEEP'],['talk','TALK BOX'],['harp','FM HARP'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['fmbrass','FM BRASS'],['filter','FRENCH FILTER'],['sync','SYNC LEAD'],['stab','HOUSE STAB'],['pwm','PWM'],['moog','MINI LEAD'],['oct','ITALO OCTAVE'],['piano','PIANO'],['rhodes','RHODES'],['section','HORN SECTION'],['vibes','VIBES'],['guitar','GUITAR LINE']],
+ lead:[['fourths','FUZZ FOURTHS'],['talk','TALK BOX'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['filter','FRENCH FILTER'],['stab','HOUSE STAB'],['piano','PIANO'],['rhodes','RHODES'],],
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS']]};
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
 const gtrKind=()=>S.gtrSnd||'strat';

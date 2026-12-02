@@ -904,7 +904,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.182';
+const VERSION='0.183';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -927,7 +927,7 @@ const CH=[{off:0,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:3,t:[0,4,7,11],v:[4,7,1
 const PL=['drums','perc','bass','chank','keys','lead','hstr'];
 const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOX'};
 const COL={key:'#e8c547',seed:'#e8c547',drums:'#e8c547',perc:'#f3a712',bass:'#e4572e',chank:'#2fa89a',keys:'#a297e0',lead:'#a7c957',hstr:'#e889a8',pack:'#f3e6d0',vox:'#f3e6d0'};
-const ERA={disco:{swing:.56,bpm:118,lead:'riff',htone:'filter',btone:'round',keys:'rhodes',kit:'707',bass:'chic',le:.15},space:{swing:.54,bpm:108,lead:'arp',htone:'pwm',btone:'moog',keys:'pad',kit:'808',bass:'moog',le:.45},house:{swing:.58,bpm:124,lead:'acid',htone:'stab',btone:'fm',keys:'piano',kit:'909',bass:'octave',le:.2}};
+const ERA={disco:{swing:.56,bpm:118,lead:'riff',htone:'filter',btone:'round',keys:'rhodes',kit:'707',bass:'chic',le:.15},space:{swing:.54,bpm:108,lead:'arp',htone:'supersaw',btone:'moog',keys:'pad',kit:'808',bass:'moog',le:.45},house:{swing:.58,bpm:124,lead:'acid',htone:'stab',btone:'fm',keys:'piano',kit:'909',bass:'octave',le:.2}};
 function applyScale(){const sc=(SCALES[S.scale]||SCALES.aeolian).s;SCALE.splice(0,7,...sc);const st=i=>sc[i%7]+12*Math.floor(i/7);
   [0,2,3,4,5,6].forEach((d,k)=>{const r=st(d),t=[0,st(d+2)-r,st(d+4)-r,st(d+6)-r];let n9=st(d+8)-r;if(n9===13)n9=17;
    const q=t[1]===3?(t[2]===6?'m7♭5':'m9'):t[3]===11?'maj9':'9';CH[k].off=r;CH[k].t=t;CH[k].v=[t[1],t[2],t[3],n9];CH[k].n=n9===17&&q==='m9'?'m11':q});
@@ -1046,75 +1046,32 @@ const STR_STYLES=['swell','stab','offbeat','trem','ost','line','falls','held','s
 /* written disco hooks: [step, scale degree (0 = key root, 7 = an octave up), length in 16ths] over 2 bars, with room to breathe.
    snd: the lead tones that suit the phrase. The hook plays once every 2, 4 or 8 bars (S.hookEvery). */
 const HOOK_LIB=[
- {n:'OCTAVE CALL',d:'root and octave, strutting',ev:[[2,7,2,'a'],[5,0,1],[8,7,2],[12,6,2],[18,7,2],[21,0,1],[24,4,3,'a'],[34,7,2,'a'],[37,0,1],[40,7,2],[44,6,2],[50,6,1],[52,4,1],[54,2,1],[56,0,6,'a']],snd:['stab','supersaw','juno']},
  {n:'STRING RUN',d:'a 16th run up into the one',ev:[[0,4,6,'a'],[24,0,1],[25,1,1],[26,2,1],[27,3,1],[28,4,4],[34,6,4],[40,4,4],[56,2,1],[57,3,1],[58,4,1],[59,6,1],[60,7,4,'a']],snd:['supersaw','juno']},
- {n:'FALLING STABS',d:'offbeat stabs walking down',ev:[[2,9,1],[6,7,1],[10,6,1],[14,4,2,'a'],[22,6,1],[26,4,2],[34,9,1],[38,7,1],[42,6,1],[46,4,2,'a'],[54,4,1],[57,2,1],[60,0,4,'a']],snd:['stab','sync','fmpluck']},
- {n:'ITALO PULSE',d:'driving 8ths, then a leap',ev:[[2,4,1],[4,4,1],[6,6,1],[8,4,1],[10,7,2],[14,6,3,'a'],[34,4,1],[36,4,1],[38,6,1],[40,4,1],[42,7,2],[46,9,3,'a'],[54,7,1],[56,6,1],[58,4,4]],snd:['oct','moog','juno']},
  {n:'SPACE ECHO',d:'three notes, the echo does the rest',ev:[[2,4,4],[8,7,6,'a'],[26,6,4],[34,4,4],[40,7,4],[46,9,6,'a'],[58,7,4]],snd:['juno','fmpluck','chip']},
- {n:'WHISTLE TOP',d:'one high note that hangs',ev:[[2,11,8],[14,9,3],[34,11,6],[42,12,4,'a'],[50,11,2],[54,9,8,'s']],snd:['chip','supersaw']},
- {n:'CALL & RESPONSE',d:'question in bar 1, answer in bar 2',ev:[[2,0,1],[4,2,1],[6,4,3],[18,7,1],[20,6,1],[22,4,4,'a'],[34,0,1],[36,2,1],[38,4,2],[41,6,2],[50,9,1],[52,7,1],[54,6,1],[56,4,6,'a']],snd:['stab','supersaw','moog']},
- {n:'SYNCO RIFF',d:'pushed, off the beat',ev:[[3,4,1],[6,4,1],[10,6,1],[11,7,4,'a'],[19,4,1],[22,4,1],[27,6,3],[35,4,1],[38,4,1],[42,6,1],[43,7,4,'a'],[51,9,1],[54,7,1],[57,6,1],[59,4,4]],snd:['sync','fmpluck','oct']},
- {n:'BLUE SLIDE',d:'falls down the minor scale',ev:[[2,4,2],[6,3,1],[8,2,1],[10,0,5,'a'],[26,2,1],[28,3,1],[30,4,2],[34,4,2],[38,3,1],[40,2,1],[42,0,3,'a'],[51,2,1],[54,3,1],[56,2,1],[58,0,6,'s']],snd:['moog','chip','pwm']},
- {n:'HOUSE STAB',d:'one note, all rhythm',ev:[[2,4,1,'a'],[5,4,1],[10,4,1],[13,4,1],[18,4,1,'a'],[21,4,1],[27,4,1],[34,4,1,'a'],[37,4,1],[42,4,1],[45,4,1],[50,4,1,'a'],[53,4,1],[56,6,1],[59,4,1],[62,4,2,'a']],snd:['stab','fmpluck','sync']},
- {n:'FRENCH LOOP',d:'a filtered loop that turns around',ev:[[0,0,1],[3,0,1],[6,7,1],[10,6,1],[13,4,2,'a'],[19,0,1],[22,7,1],[26,6,1],[29,4,2],[32,0,1],[35,0,1],[38,7,1],[42,6,1],[45,4,2,'a'],[51,6,1],[54,7,1],[58,9,1],[61,7,3,'a']],snd:['oct','juno','pwm']},
+ {n:'HOUSE STAB',d:'one note, all rhythm',ev:[[2,4,1,'a'],[5,4,1],[10,4,1],[13,4,1],[18,4,1,'a'],[21,4,1],[27,4,1],[34,4,1,'a'],[37,4,1],[42,4,1],[45,4,1],[50,4,1,'a'],[53,4,1],[56,6,1],[59,4,1],[62,4,2,'a']],snd:['stab','fmpluck']},
+ {n:'FRENCH LOOP',d:'a filtered loop that turns around',ev:[[0,0,1],[3,0,1],[6,7,1],[10,6,1],[13,4,2,'a'],[19,0,1],[22,7,1],[26,6,1],[29,4,2],[32,0,1],[35,0,1],[38,7,1],[42,6,1],[45,4,2,'a'],[51,6,1],[54,7,1],[58,9,1],[61,7,3,'a']],snd:['juno']},
  {n:'THE LONG NOTE',d:'two held notes, pure tension',ev:[[0,4,12],[24,2,8],[32,4,12],[46,6,2],[48,7,12,'a']],snd:['supersaw','juno','chip']},
- /* these follow the chords: the numbers are chord tones (0 root, 1 third, 2 fifth, 3 seventh, 4 octave, 5 tenth...) */
- {n:'FUNK RIFF',d:'moves with every chord',mode:'chord',ev:[[0,4,1],[2,4,1],[3,2,1],[6,4,2,'a'],[10,3,1],[12,2,2],[19,4,1],[22,4,2],[27,2,1],[32,4,1],[34,4,1],[35,2,1],[38,4,2,'a'],[42,3,1],[44,2,2],[51,2,1],[54,3,1],[57,4,1],[59,5,4,'a']],snd:['sync','fmpluck','stab']},
- {n:'CHORD CLIMB',d:'walks up through each chord',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,3],[18,1,1],[20,2,1],[22,4,1],[24,5,3,'a'],[32,0,1],[34,1,1],[36,2,1],[38,4,3],[48,2,1],[50,4,1],[52,5,1],[54,6,2,'a'],[58,5,1],[60,4,4]],snd:['fmpluck','pwm']},
- {n:'BRASS HITS',d:'two punches and a fall',mode:'chord',ev:[[2,5,1],[4,5,2],[14,4,1],[15,3,1],[16,2,3,'a'],[34,5,1],[36,5,2],[43,5,1],[46,4,1],[47,3,1],[48,2,3,'a'],[58,4,1],[59,5,4,'a']],snd:['stab','supersaw']},
- {n:'TOP LINE',d:'the seventh that falls to the fifth',mode:'chord',ev:[[0,3,6,'a'],[8,2,6],[18,3,4],[24,1,6],[32,3,6,'a'],[40,2,6],[48,3,2],[51,4,2],[54,3,2],[58,1,6]],snd:['supersaw','juno','pwm']},
- {n:'GUITAR OCTAVES',d:'a single-note guitar line',mode:'chord',ev:[[0,4,1],[3,4,1],[5,3,1],[7,2,1],[10,4,1],[12,5,2,'a'],[19,4,1],[21,3,1],[23,2,1],[26,4,2],[32,4,1],[35,4,1],[37,3,1],[39,2,1],[42,4,1],[44,5,2,'a'],[51,5,1],[53,4,1],[55,3,1],[58,2,1],[60,4,3]],snd:['sync','fmpluck']},
- {n:'POLICE LIGHTS',d:'two notes, back and forth',mode:'chord',ev:[[2,4,2,'a'],[6,2,2],[10,4,2],[14,2,2],[18,4,2],[22,2,2],[27,4,1],[34,4,2,'a'],[38,2,2],[42,4,2],[46,2,2],[50,5,2,'a'],[54,4,2],[58,2,4]],snd:['chip','oct','fmpluck']},
- /* arps through the chord */
- {n:'PULSE ARP',d:'16th arp up the chord, hypnotic',mode:'chord',ev:[[0,0,1],[1,1,1],[2,2,1],[3,4,1,'a'],[4,0,1],[5,1,1],[6,2,1],[7,4,1],[8,0,1],[9,1,1],[10,2,1],[11,4,1],[12,0,1],[13,1,1],[14,2,1],[15,4,1]],snd:['moog','oct','pwm']},
- {n:'UP & DOWN',d:'8th arp up and back down',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,1],[8,5,1,'a'],[10,4,1],[12,2,1],[14,1,1],[16,0,1],[18,1,1],[20,2,1],[22,4,1],[24,5,1],[26,4,1],[28,2,1],[30,1,1]],snd:['pwm','supersaw','sync']},
- {n:'OCTAVE BOUNCE',d:'root jumping octaves in 16ths',mode:'chord',ev:[[0,0,1,'a'],[1,4,1],[2,0,1],[3,4,1],[4,0,1],[5,4,1],[6,0,1],[7,4,1],[10,0,1],[11,4,1],[14,2,1],[15,6,1],[16,0,1,'a'],[17,4,1],[18,0,1],[19,4,1],[20,0,1],[21,4,1],[22,0,1],[23,4,1],[26,0,1],[27,4,1],[32,0,1,'a'],[33,4,1],[34,0,1],[35,4,1],[36,0,1],[37,4,1],[38,0,1],[39,4,1],[42,0,1],[43,4,1],[46,2,1],[47,6,1],[48,0,1,'a'],[49,4,1],[50,0,1],[51,4,1],[52,0,1],[53,4,1],[54,0,1],[55,4,1],[56,2,1],[57,6,1],[58,2,1],[59,6,1],[60,4,1],[61,6,1],[62,4,4,'a']],snd:['oct','reese','moog']},
- {n:'BROKEN CHORD',d:'skipping arp with gaps',mode:'chord',ev:[[0,0,1],[3,2,1],[4,4,1],[7,1,1],[8,2,1],[11,4,1],[12,5,1,'a'],[14,2,1],[19,2,1],[20,4,1],[23,1,1],[27,4,1],[28,5,2],[32,0,1],[35,2,1],[36,4,1],[39,1,1],[40,2,1],[43,4,1],[44,5,1,'a'],[46,2,1],[51,4,1],[52,5,1],[55,6,1],[59,5,1],[60,4,3,'a']],snd:['fmbrass','pwm','supersaw']},
- {n:'TRANCE GATE',d:'one chord tone, gated 16ths',mode:'chord',ev:[[0,4,1,'a'],[1,4,1],[3,4,1],[4,4,1],[6,4,1],[7,4,1],[9,4,1],[10,4,1],[12,2,1],[13,2,1],[15,2,1]],snd:['supersaw','ravesaw','filter']},
- {n:'DOWN SPIRAL',d:'arp falling from the top',mode:'chord',ev:[[0,6,1],[1,5,1],[2,4,1],[3,2,1],[8,5,1],[9,4,1],[10,2,1],[11,1,1],[16,6,1],[17,5,1],[18,4,1],[19,2,1],[24,4,1],[25,2,1],[26,1,1],[27,0,4,'a'],[32,6,1],[33,5,1],[34,4,1],[35,2,1],[40,5,1],[41,4,1],[42,2,1],[43,1,1],[48,6,1],[49,5,1],[50,4,1],[51,2,1],[52,5,1],[53,4,1],[54,2,1],[55,1,1],[56,4,1],[57,2,1],[58,1,1],[59,0,4,'a']],snd:['sync','pwm','moog']},
- {n:'TRIPLET ARP',d:'three-note arp across the beat',mode:'chord',ev:[[0,0,1],[1,2,1],[2,4,1],[3,0,1],[4,2,1],[5,4,1],[6,0,1],[7,2,1],[8,4,1],[9,0,1],[10,2,1],[11,4,1],[12,1,1],[13,2,1],[14,4,1],[15,5,1,'a']],snd:['reese','oct','supersaw']},
- {n:'SLOW ARP',d:'quarter notes, wide and slow',mode:'chord',ev:[[0,0,3],[4,2,3],[8,4,3],[12,5,3,'a'],[16,4,3],[20,2,3],[24,1,3],[32,0,3],[36,2,3],[40,4,3],[44,5,3],[48,6,3,'a'],[52,5,3],[56,4,6]],snd:['supersaw','pwm','reese']},
- /* the powerful ones: low, held, rhythmic */
- {n:'ANTHEM',d:'big held root, then a leap up',mode:'chord',ev:[[0,0,6],[8,4,4],[14,3,2],[16,2,8,'a'],[26,1,4],[32,0,6],[40,4,4],[46,5,2],[48,6,8,'a'],[58,4,6]],snd:['supersaw','reese','ravesaw']},
- {n:'POWER STABS',d:'four hits on the root and fifth',mode:'chord',ev:[[0,0,2],[3,2,1],[6,0,2],[10,4,2,'a'],[19,2,1],[22,0,2],[32,0,2],[35,2,1],[38,0,2],[42,4,2,'a'],[48,0,1],[50,2,1],[52,4,1],[54,5,1],[58,4,4,'a']],snd:['ravesaw','fmbrass','supersaw']},
- {n:'DROP RIFF',d:'heavy 8ths that fall at the end',ev:[[0,0,1],[2,0,1],[4,7,2,'a'],[10,0,1],[12,4,1],[14,3,2],[19,0,1],[22,7,2],[32,0,1],[34,0,1],[36,7,2,'a'],[42,0,1],[44,4,1],[46,3,1],[50,4,1],[52,3,1],[54,2,1],[56,0,6,'a']],snd:['reese','ravesaw','sync']},
- {n:'SIREN',d:'two long notes a step apart',ev:[[0,4,8],[8,5,6],[16,4,8],[26,3,6,'s'],[32,4,8],[40,5,6],[48,6,8,'a'],[56,5,4,'s'],[60,4,4]],snd:['supersaw','sync','pwm']},
- {n:'NIGHT DRIVE',d:'driving root octaves',mode:'chord',ev:[[2,0,1],[4,4,1,'a'],[6,0,1],[8,4,1],[10,0,1],[12,4,1],[14,2,1],[18,0,1],[20,4,1],[22,0,1],[24,3,3,'a'],[34,0,1],[36,4,1,'a'],[38,0,1],[40,4,1],[42,0,1],[44,4,1],[46,2,1],[50,3,1],[52,4,1],[54,5,1],[56,4,1],[58,2,4]],snd:['oct','reese','moog']},
- {n:'HORN SECTION',d:'brassy fall, soul style',mode:'chord',ev:[[2,4,2],[5,4,1],[6,3,3],[16,2,2],[19,2,1],[20,1,4,'a'],[34,4,2],[37,4,1],[38,3,3],[46,4,1],[47,5,1],[48,6,3,'a'],[54,5,1],[56,4,1],[58,2,5,'s']],snd:['fmbrass','stab','supersaw']},
- {n:'BASS HOOK',d:'low and moving, a second bassline',ev:[[0,0,2],[3,2,1],[6,4,2],[10,2,1],[12,0,3,'a'],[19,2,1],[22,4,2],[27,2,1],[32,0,2],[35,2,1],[38,4,2],[42,5,1],[44,4,3,'a'],[51,2,1],[54,4,1],[57,2,1],[59,0,4]],snd:['reese','moog','ravesaw']},
- {n:'CHORD PUMP',d:'chord stab on every offbeat',mode:'chord',ev:[[2,4,1,'a'],[6,4,1],[10,4,1],[14,4,1],[18,4,1],[22,4,1],[26,4,1],[29,4,1],[34,4,1,'a'],[38,4,1],[42,4,1],[46,4,1],[50,5,1,'a'],[54,5,1],[58,4,1],[61,4,1],[63,4,1]],snd:['stab','filter','fmbrass']},
- {n:'RISE UP',d:'climbs a whole octave over two bars',ev:[[0,0,2],[4,1,2],[8,2,2],[12,3,2],[16,4,2],[20,5,2],[24,6,2],[28,7,4,'a'],[38,7,1],[40,6,1],[42,7,3],[50,9,2],[54,7,2],[58,6,2],[60,4,4,'a']],snd:['supersaw','sync','pwm']},
- {n:'STUTTER',d:'one note, chopped',ev:[[0,4,1],[1,4,1],[3,4,1],[6,4,2,'a'],[16,4,1],[17,4,1],[19,4,1],[22,3,2],[35,4,1],[36,4,1],[38,4,1],[41,4,2,'a'],[48,4,1],[49,4,1],[51,4,1],[53,4,1],[54,6,1],[57,4,1],[59,3,4,'a']],snd:['ravesaw','filter','stab']},
- {n:'MOTHERSHIP',d:'slow, huge, space disco',mode:'chord',ev:[[0,0,12,'a'],[16,1,6],[24,2,8],[34,0,10],[48,2,6,'a'],[56,1,8]],snd:['supersaw','pwm','reese']},
- {n:'GUITAR LICK',d:'syncopated blues lick',ev:[[0,4,1],[3,3,1],[4,2,1],[6,0,2],[10,2,1],[11,3,1],[12,4,3,'a'],[22,2,1],[23,3,1],[24,4,2],[35,4,1],[36,3,1],[38,2,1],[40,0,2],[50,2,1],[51,3,1],[52,4,1],[54,6,1],[55,7,2,'a'],[59,4,1],[60,2,1],[62,0,2]],snd:['sync','fmbrass','moog']},
- {n:'TWO PILLARS',d:'two notes, a fifth apart',mode:'chord',ev:[[0,0,4,'a'],[6,2,4],[16,0,4,'a'],[22,2,2],[26,2,4],[32,0,4,'a'],[38,2,4],[48,0,2,'a'],[51,2,2],[54,0,2],[58,2,6]],snd:['reese','supersaw','oct']},
- {n:'HANDS UP',d:'the rave answer phrase',ev:[[0,4,1],[2,4,1],[4,5,2],[8,4,1],[10,2,1],[12,0,3],[18,4,1],[20,4,1],[22,5,2],[26,7,4,'a'],[34,4,1],[36,4,1],[38,5,2],[42,4,1],[44,2,1],[46,0,3],[50,7,1],[52,7,1],[54,9,2,'a'],[58,7,1],[60,4,4]],snd:['supersaw','ravesaw','sync']},
- {n:'DUB CHORD',d:'one chord stab, echoing',mode:'chord',ev:[[2,4,2],[22,4,2],[35,4,1],[52,4,2,'a'],[58,5,2]],snd:['stab','filter','fmbrass']},
- {n:'WALKER',d:'scale steps down, then up',ev:[[2,7,2,'a'],[6,6,2],[10,5,2],[14,4,2],[18,3,2],[22,4,2],[26,5,2],[30,7,2],[38,6,2],[42,5,2],[46,4,2],[50,2,2],[54,3,2],[58,4,2],[61,7,3,'a']],snd:['moog','reese','fmbrass']},
- {n:'TRIPLE HIT',d:'three hits and a held note',mode:'chord',ev:[[2,4,1],[3,4,1],[4,4,1,'a'],[6,2,6],[18,4,1],[19,4,1],[20,4,1,'a'],[22,3,6],[34,4,1],[35,4,1],[36,4,1,'a'],[38,2,6],[50,4,1],[51,4,1],[52,4,1,'a'],[54,5,2],[58,6,6,'a']],snd:['fmbrass','ravesaw','stab']},
- {n:'LOW CALL',d:'a low question, a high answer',ev:[[0,0,3],[4,2,3],[18,7,3],[22,9,3,'a'],[32,0,3],[36,2,3],[42,4,2],[50,9,2],[54,7,2],[58,6,1],[60,4,4,'a']],snd:['reese','supersaw','oct']},
- /* research-based (v0.137): pedal-point, short riffs, gap fillers, glides, fourths, 8-step sequences, echo stabs */
- {n:'PEDAL TRILL',d:'one held note, short notes dancing above it',ev:[[0,4,14,'a'],[2,7,1],[6,6,1],[10,7,1],[13,9,1],[16,4,14],[18,7,1],[22,6,1],[26,5,1],[29,6,1],[32,4,14,'a'],[34,7,1],[38,9,1],[42,7,1],[45,11,1],[48,4,12],[50,9,1],[54,7,1],[57,6,1],[60,7,4]],snd:['moog','voxhum','bleep']},
- {n:'BLEEP RIFF',d:'bright bleeps that keep coming back home',ev:[[0,7,1],[2,7,1],[4,6,1],[6,7,2,'a'],[10,4,1],[12,5,1],[14,7,2],[18,6,1],[20,4,2],[34,7,1],[36,7,1],[38,6,1],[40,7,2,'a'],[44,9,1],[46,7,2],[51,6,1],[54,5,1],[57,4,1],[59,7,4,'a']],snd:['bleep','chip','wah']},
- {n:'FOURTHS RIFF',d:'a gritty riff doubled a fourth up',dbl:5,ev:[[0,0,2],[3,0,1],[6,2,1],[8,3,2],[12,2,1],[14,0,1],[16,0,2],[19,0,1],[22,4,1],[24,3,2],[28,2,1],[30,0,1]],snd:['fourths','sync','wah']},
- {n:'WAH FUNK',d:'bouncy, accented, with slides',ev:[[0,0,1,'a'],[2,7,1,'s'],[3,0,1],[6,2,1,'a'],[8,3,1],[10,4,1,'s'],[11,2,1],[14,0,2,'a'],[19,0,1],[22,2,1,'a'],[26,4,2,'s'],[32,0,1,'a'],[34,7,1,'s'],[35,0,1],[38,2,1,'a'],[40,3,1],[42,4,1,'s'],[43,2,1],[46,0,2,'a'],[51,4,1],[53,6,1,'s'],[54,7,2,'a'],[58,4,1],[59,2,1],[61,0,3]],snd:['wah','moog','talk']},
- {n:'GAP FILLER',d:'answers in the gaps, leaves room for a vocal',ev:[[8,4,1],[10,6,1],[12,7,3,'a'],[24,6,1],[26,4,1],[28,2,3],[40,4,1],[42,6,1],[44,7,2],[47,9,2,'a'],[56,7,1],[58,6,1],[59,4,1],[61,2,3]],snd:['wah','bleep','fmpluck']},
- {n:'SHORT & SHARP',d:'very short notes, all about the rhythm',ev:[[0,4,0.5],[3,4,0.5],[6,6,0.5],[8,7,0.5],[11,6,0.5],[14,4,0.5],[19,4,0.5],[22,7,0.5],[24,9,0.5,'a'],[27,7,0.5],[32,4,0.5],[35,4,0.5],[38,6,0.5],[40,7,0.5],[43,6,0.5],[46,4,0.5],[49,7,0.5],[51,9,0.5],[54,11,0.5,'a'],[56,9,0.5],[59,7,0.5],[62,6,0.5]],snd:['bleep','fmpluck','stab']},
- {n:'GLIDE LINE',d:'swooping lead with portamento',ev:[[0,0,3],[4,4,3,'s'],[8,7,6,'sa'],[16,6,3],[20,4,3,'s'],[24,2,6,'s'],[34,0,3],[38,4,3,'s'],[42,7,4,'s'],[48,9,6,'sa'],[56,7,3,'s'],[60,4,4,'s']],snd:['moog','wah','talk']},
- {n:'SEQUENCE 8',d:'8-step sequencer, root octave fifth',mode:'chord',ev:[[0,0,1],[2,4,1],[4,2,1],[6,4,1],[8,0,1],[10,4,1],[12,3,1],[14,4,1],[16,0,1],[18,4,1],[20,2,1],[22,4,1],[24,0,1],[26,4,1],[28,5,1,'a'],[30,4,1],[32,0,1],[34,4,1],[36,2,1],[38,4,1],[40,0,1],[42,4,1],[44,3,1],[46,4,1],[48,0,1],[50,4,1],[52,2,1],[54,5,1],[56,6,1,'a'],[58,5,1],[60,4,1],[62,2,1]],snd:['harp','oct','moog']},
- {n:'ECHO STAB',d:'sparse stabs, the delay fills the rest',ev:[[2,4,1],[12,4,1],[18,6,1,'a'],[28,4,1],[35,4,1],[44,4,1],[50,7,1,'a'],[59,6,1]],snd:['voxhum','stab','harp']},
- {n:'HIGH HOLD',d:'a long high note with a tiny answer',ev:[[0,9,10],[12,7,1],[14,8,2],[16,9,12,'a'],[28,10,1],[30,9,2],[34,9,8],[44,10,1],[46,11,2],[48,12,8,'a'],[58,10,1],[60,9,4]],snd:['voxhum','supersaw','talk']},
- /* v0.148: 10 more */
- {n:'SPACE LADDER',d:'climbs the scale in 8ths, then hangs',ev:[[0,0,1],[2,1,1],[4,2,1],[6,3,1],[8,4,1],[10,5,1],[12,6,1],[14,7,6,'a'],[26,6,1],[28,4,2],[34,2,1],[36,3,1],[38,4,1],[40,5,1],[42,6,1],[44,7,1],[46,8,1],[48,9,6,'a'],[56,7,2],[60,4,4]],snd:['juno','supersaw','pwm']},
- {n:'DOUBLE TAP',d:'two quick notes, a gap, two more',ev:[[0,4,1],[1,4,1],[8,6,1],[9,6,1],[16,4,1],[17,4,1],[24,7,2,'a'],[26,6,2],[34,4,1],[35,4,1],[42,6,1],[43,6,1],[50,7,1],[51,7,1],[54,9,1],[55,9,1],[58,7,2,'a'],[60,6,4]],snd:['stab','sync','fmpluck']},
- {n:'SWOOP',d:'slides up and down, then soars',ev:[[0,4,4,'s'],[4,7,4,'s'],[8,4,4,'s'],[16,4,4,'s'],[20,8,6,'sa'],[34,4,4,'s'],[38,7,4,'s'],[42,9,4,'s'],[48,11,6,'sa'],[56,7,4,'s'],[60,4,4,'s']],snd:['moog','ravesaw','reese']},
- {n:'HORN BLAST',d:'short brass shots on the and',ev:[[2,7,1],[6,7,1],[7,9,2],[18,7,1],[22,6,1],[23,4,3,'a'],[34,7,1],[38,7,1],[39,9,2],[46,9,1],[47,11,2,'a'],[54,9,1],[55,7,1],[58,6,1],[59,4,4]],snd:['fmbrass','stab','oct']},
- {n:'MOON WALK',d:'walks down slowly in half notes',ev:[[2,9,4],[10,8,4],[18,7,4],[26,6,6],[34,9,4],[42,8,4],[50,7,2],[54,6,2],[58,4,6,'s']],snd:['supersaw','pwm','juno']},
- {n:'BOUNCE BACK',d:'root, octave, then a step up',ev:[[2,0,1],[4,7,1,'a'],[7,0,1],[10,7,2],[18,1,1],[20,8,1,'a'],[23,1,1],[26,8,2],[34,0,1],[36,7,1,'a'],[39,0,1],[42,7,2],[50,2,1],[52,9,1,'a'],[55,7,1],[58,4,4]],snd:['oct','sync','bleep']},
- {n:'TALK BACK',d:'a short phrase, repeated with a twist',ev:[[0,4,1],[2,6,1],[3,4,2,'a'],[18,4,1],[20,6,1],[21,7,3,'a'],[32,4,1],[34,6,1],[35,4,2,'a'],[50,7,1],[52,6,1],[54,4,1],[55,2,1],[58,4,4,'s']],snd:['talk','wah','voxhum']},
- {n:'STARLIGHT',d:'high plucks that sparkle',ev:[[0,11,1],[3,9,1],[6,11,1],[10,12,2,'a'],[16,11,1],[19,9,1],[22,7,2],[35,11,1],[38,9,1],[42,11,1],[45,12,2,'a'],[51,14,1],[54,12,1],[57,11,1],[60,9,3]],snd:['chip','fmpluck','bleep','harp']},
- {n:'FILTER RISE',d:'one long note that opens up',ev:[[0,4,12,'a'],[16,4,4],[20,6,8,'a'],[32,4,10],[44,6,3],[48,7,10,'a'],[60,6,4]],snd:['filter','reese','ravesaw']},
- {n:'FOURTHS CHANT',d:'parallel fourths, like a chant',ev:[[0,4,2],[4,3,2],[8,4,2],[12,2,4],[16,4,2],[20,3,2],[24,0,6,'a'],[34,4,2],[38,3,2],[42,4,2],[46,6,2],[50,4,2],[54,3,2],[58,0,6,'a']],snd:['fourths','fmbrass','pwm']}];
+ {n:'CHORD CLIMB',d:'walks up through each chord',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,3],[18,1,1],[20,2,1],[22,4,1],[24,5,3,'a'],[32,0,1],[34,1,1],[36,2,1],[38,4,3],[48,2,1],[50,4,1],[52,5,1],[54,6,2,'a'],[58,5,1],[60,4,4]],snd:['fmpluck']},
+ {n:'UP & DOWN',d:'8th arp up and back down',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,1],[8,5,1,'a'],[10,4,1],[12,2,1],[14,1,1],[16,0,1],[18,1,1],[20,2,1],[22,4,1],[24,5,1],[26,4,1],[28,2,1],[30,1,1]],snd:['supersaw']},
+ {n:'BROKEN CHORD',d:'skipping arp with gaps',mode:'chord',ev:[[0,0,1],[3,2,1],[4,4,1],[7,1,1],[8,2,1],[11,4,1],[12,5,1,'a'],[14,2,1],[19,2,1],[20,4,1],[23,1,1],[27,4,1],[28,5,2],[32,0,1],[35,2,1],[36,4,1],[39,1,1],[40,2,1],[43,4,1],[44,5,1,'a'],[46,2,1],[51,4,1],[52,5,1],[55,6,1],[59,5,1],[60,4,3,'a']],snd:['supersaw']},
+ {n:'DOWN SPIRAL',d:'arp falling from the top',mode:'chord',ev:[[0,6,1],[1,5,1],[2,4,1],[3,2,1],[8,5,1],[9,4,1],[10,2,1],[11,1,1],[16,6,1],[17,5,1],[18,4,1],[19,2,1],[24,4,1],[25,2,1],[26,1,1],[27,0,4,'a'],[32,6,1],[33,5,1],[34,4,1],[35,2,1],[40,5,1],[41,4,1],[42,2,1],[43,1,1],[48,6,1],[49,5,1],[50,4,1],[51,2,1],[52,5,1],[53,4,1],[54,2,1],[55,1,1],[56,4,1],[57,2,1],[58,1,1],[59,0,4,'a']],snd:['stab','filter','reese']},
+ {n:'SLOW ARP',d:'quarter notes, wide and slow',mode:'chord',ev:[[0,0,3],[4,2,3],[8,4,3],[12,5,3,'a'],[16,4,3],[20,2,3],[24,1,3],[32,0,3],[36,2,3],[40,4,3],[44,5,3],[48,6,3,'a'],[52,5,3],[56,4,6]],snd:['supersaw','reese']},
+ {n:'SIREN',d:'two long notes a step apart',ev:[[0,4,8],[8,5,6],[16,4,8],[26,3,6,'s'],[32,4,8],[40,5,6],[48,6,8,'a'],[56,5,4,'s'],[60,4,4]],snd:['supersaw']},
+ {n:'HORN SECTION',d:'brassy fall, soul style',mode:'chord',ev:[[2,4,2],[5,4,1],[6,3,3],[16,2,2],[19,2,1],[20,1,4,'a'],[34,4,2],[37,4,1],[38,3,3],[46,4,1],[47,5,1],[48,6,3,'a'],[54,5,1],[56,4,1],[58,2,5,'s']],snd:['stab','supersaw']},
+ {n:'BASS HOOK',d:'low and moving, a second bassline',ev:[[0,0,2],[3,2,1],[6,4,2],[10,2,1],[12,0,3,'a'],[19,2,1],[22,4,2],[27,2,1],[32,0,2],[35,2,1],[38,4,2],[42,5,1],[44,4,3,'a'],[51,2,1],[54,4,1],[57,2,1],[59,0,4]],snd:['reese','ravesaw']},
+ {n:'CHORD PUMP',d:'chord stab on every offbeat',mode:'chord',ev:[[2,4,1,'a'],[6,4,1],[10,4,1],[14,4,1],[18,4,1],[22,4,1],[26,4,1],[29,4,1],[34,4,1,'a'],[38,4,1],[42,4,1],[46,4,1],[50,5,1,'a'],[54,5,1],[58,4,1],[61,4,1],[63,4,1]],snd:['stab','filter']},
+ {n:'MOTHERSHIP',d:'slow, huge, space disco',mode:'chord',ev:[[0,0,12,'a'],[16,1,6],[24,2,8],[34,0,10],[48,2,6,'a'],[56,1,8]],snd:['supersaw','reese']},
+ {n:'GUITAR LICK',d:'syncopated blues lick',ev:[[0,4,1],[3,3,1],[4,2,1],[6,0,2],[10,2,1],[11,3,1],[12,4,3,'a'],[22,2,1],[23,3,1],[24,4,2],[35,4,1],[36,3,1],[38,2,1],[40,0,2],[50,2,1],[51,3,1],[52,4,1],[54,6,1],[55,7,2,'a'],[59,4,1],[60,2,1],[62,0,2]],snd:['stab','filter','reese']},
+ {n:'HANDS UP',d:'the rave answer phrase',ev:[[0,4,1],[2,4,1],[4,5,2],[8,4,1],[10,2,1],[12,0,3],[18,4,1],[20,4,1],[22,5,2],[26,7,4,'a'],[34,4,1],[36,4,1],[38,5,2],[42,4,1],[44,2,1],[46,0,3],[50,7,1],[52,7,1],[54,9,2,'a'],[58,7,1],[60,4,4]],snd:['supersaw','ravesaw']},
+ {n:'DUB CHORD',d:'one chord stab, echoing',mode:'chord',ev:[[2,4,2],[22,4,2],[35,4,1],[52,4,2,'a'],[58,5,2]],snd:['stab','filter']},
+ {n:'TRIPLE HIT',d:'three hits and a held note',mode:'chord',ev:[[2,4,1],[3,4,1],[4,4,1,'a'],[6,2,6],[18,4,1],[19,4,1],[20,4,1,'a'],[22,3,6],[34,4,1],[35,4,1],[36,4,1,'a'],[38,2,6],[50,4,1],[51,4,1],[52,4,1,'a'],[54,5,2],[58,6,6,'a']],snd:['ravesaw','stab']},
+ {n:'PEDAL TRILL',d:'one held note, short notes dancing above it',ev:[[0,4,14,'a'],[2,7,1],[6,6,1],[10,7,1],[13,9,1],[16,4,14],[18,7,1],[22,6,1],[26,5,1],[29,6,1],[32,4,14,'a'],[34,7,1],[38,9,1],[42,7,1],[45,11,1],[48,4,12],[50,9,1],[54,7,1],[57,6,1],[60,7,4]],snd:['stab','filter','reese']},
+ {n:'BLEEP RIFF',d:'bright bleeps that keep coming back home',ev:[[0,7,1],[2,7,1],[4,6,1],[6,7,2,'a'],[10,4,1],[12,5,1],[14,7,2],[18,6,1],[20,4,2],[34,7,1],[36,7,1],[38,6,1],[40,7,2,'a'],[44,9,1],[46,7,2],[51,6,1],[54,5,1],[57,4,1],[59,7,4,'a']],snd:['chip']},
+ {n:'FOURTHS RIFF',d:'a gritty riff doubled a fourth up',dbl:5,ev:[[0,0,2],[3,0,1],[6,2,1],[8,3,2],[12,2,1],[14,0,1],[16,0,2],[19,0,1],[22,4,1],[24,3,2],[28,2,1],[30,0,1]],snd:['fourths']},
+ {n:'WAH FUNK',d:'bouncy, accented, with slides',ev:[[0,0,1,'a'],[2,7,1,'s'],[3,0,1],[6,2,1,'a'],[8,3,1],[10,4,1,'s'],[11,2,1],[14,0,2,'a'],[19,0,1],[22,2,1,'a'],[26,4,2,'s'],[32,0,1,'a'],[34,7,1,'s'],[35,0,1],[38,2,1,'a'],[40,3,1],[42,4,1,'s'],[43,2,1],[46,0,2,'a'],[51,4,1],[53,6,1,'s'],[54,7,2,'a'],[58,4,1],[59,2,1],[61,0,3]],snd:['talk']},
+ {n:'GAP FILLER',d:'answers in the gaps, leaves room for a vocal',ev:[[8,4,1],[10,6,1],[12,7,3,'a'],[24,6,1],[26,4,1],[28,2,3],[40,4,1],[42,6,1],[44,7,2],[47,9,2,'a'],[56,7,1],[58,6,1],[59,4,1],[61,2,3]],snd:['fmpluck']},
+ {n:'TALK BACK',d:'a short phrase, repeated with a twist',ev:[[0,4,1],[2,6,1],[3,4,2,'a'],[18,4,1],[20,6,1],[21,7,3,'a'],[32,4,1],[34,6,1],[35,4,2,'a'],[50,7,1],[52,6,1],[54,4,1],[55,2,1],[58,4,4,'s']],snd:['talk']},
+ {n:'FOURTHS CHANT',d:'parallel fourths, like a chant',ev:[[0,4,2],[4,3,2],[8,4,2],[12,2,4],[16,4,2],[20,3,2],[24,0,6,'a'],[34,4,2],[38,3,2],[42,4,2],[46,6,2],[50,4,2],[54,3,2],[58,0,6,'a']],snd:['fourths']}];
 /* percussion velocity maps */
 const PERC_T={sh:'43834383438343834.8.4.8.4.8.4.8.43834383438343834.8.4.8.43834383',hi:'...7..6....7.5.....7..6....7.......7..6....7.5.....7..6..7.7.5.5',lo:'......8.......8.......8...............8.......8.......8...8...8.',tb:'....8.......8...'};
 const PERC_VAR=[PERC_T,{sh:'62626262626262626.6.6.6.6.6.6.6.62626262626262626.6.6.6.62626262',hi:'..7...7...7...7...7...7...7..77...7...7...7...7...7...7..7.7..7.',lo:'.......8.......8.......8...............8.......8.......8.....8.8',tb:'....7.......7...'},
@@ -1551,7 +1508,7 @@ function packFill(f,t,bs,d){const k=bs-12;if(bs<10)return;
   else if(f==='laser'){if(k%2===0)pew(t)}else if(f==='kickRoll')kick(t,.5+.1*k)}
 
 /* ---------- the PACK step of the walk: four cards, each a pack ---------- */
-function dealPacks(){const cur=curPack(),pool=PACKS.filter(p=>p!==cur),out=cur?[cur]:[];while(out.length<4&&pool.length)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+function dealPacks(){const cur=curPack(),pool=PACKS.filter(p=>p!==cur),out=cur?[cur]:[];while(out.length<5&&pool.length)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   return out.map(p=>({p:'pack',pk:p.id,title:p.n,sub:p.d,rs:rint()}))}
 /* the pack card preview: the song as bars (taller = more playing), the story as a gold line (higher = brighter, wider or fuller), and one line of text */
 function storyAt(st,pr,blk){if(st==='brighten')return pr;if(st==='openMix')return blk===7?.35:Math.min(1,pr*2.5);if(st==='strings')return pr;if(st==='creep')return Math.min(1,pr*1.6);if(st==='space')return pr;return .7+.3*pr}
@@ -2171,7 +2128,7 @@ const SOUNDS={
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB']],
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING']],
  keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE']],
- lead:[['wah','WAH SQUARE'],['fourths','FUZZ FOURTHS'],['voxhum','VOX HUMANA'],['bleep','BLEEP'],['talk','TALK BOX'],['harp','FM HARP'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['fmbrass','FM BRASS'],['filter','FRENCH FILTER'],['sync','SYNC LEAD'],['stab','HOUSE STAB'],['pwm','PWM'],['moog','MINI LEAD'],['oct','ITALO OCTAVE'],['piano','PIANO'],['rhodes','RHODES'],['section','HORN SECTION'],['vibes','VIBES'],['guitar','GUITAR LINE']],
+ lead:[['fourths','FUZZ FOURTHS'],['talk','TALK BOX'],['supersaw','BIG SUPERSAW'],['reese','REESE'],['ravesaw','RAVE SAW'],['filter','FRENCH FILTER'],['stab','HOUSE STAB'],['piano','PIANO'],['rhodes','RHODES'],],
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS']]};
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
 const gtrKind=()=>S.gtrSnd||'strat';
@@ -2417,7 +2374,7 @@ const TAG_T={drums:[13,10.5],bass:[9,4],keys:[3.8,2.5],chank:[11,6.5],perc:[12.5
 function cardTag(c){let pat;try{pat=previewPat(c)}catch(e){return ''}if(!pat||!pat.length)return '';let n=0,odd=0;pat.forEach((e,s)=>{if(e&&Object.keys(e).length){n++;if(s%2)odd++}});if(!n)return '';
   const per=n/(pat.length/16),T=TAG_T[c.p]||[8,3],sy=odd/n;if(c.p!=='drums'&&c.p!=='perc'&&c.p!=='chank'?sy>=.22:sy>=.42)return 'PUSHED';return per>=T[0]?'BUSY':per<=T[1]?'SPARSE':'STEADY'}
 function deal(p,wild){const out=[],used=new Set(),tags=new Set();const id=c=>c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title;
-  for(let k=0;k<(wild?1:4);k++){let c,best=null,tries=0;do{c=card(p,wild||k>=2);c.tag=cardTag(c);tries++;if(!used.has(id(c))&&!best)best=c}while((used.has(id(c))||(!wild&&tags.has(c.tag)))&&tries<24);
+  for(let k=0;k<(wild?1:5);k++){let c,best=null,tries=0;do{c=card(p,wild||k>=2);c.tag=cardTag(c);tries++;if(!used.has(id(c))&&!best)best=c}while((used.has(id(c))||(!wild&&tags.has(c.tag)))&&tries<24);
    if(used.has(id(c))||tags.has(c.tag))c=best||c;used.add(id(c));tags.add(c.tag);if(c.tag)c.sub=c.sub+' · '+c.tag;out.push(c)}return wild?out[0]:out}
 function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=id=>(SOUNDS[p].find(x=>x[0]===id)||[0,id])[1];
   if(p==='drums'){const pool=DRUM_ALL.map((T,i)=>[T,i]).filter(([T])=>free||T.era===S.era),[T,i]=rnd(pool);c.f={tpl:i,oh:true,cs:'both',gh:true};c.dens=.6;c.title=T.n+' BEAT';c.sub='on a '+sn(c.snd)}
@@ -2494,7 +2451,7 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
 /* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
 function dealKeys(){const ids=Object.keys(SCALES),out=[],used=new Set(),W=[['dorian',35],['aeolian',35],['mixolydian',10],['harmonic',8],['phrygian',6],['ionian',6]],pickSc=()=>{let t=Math.random()*100;for(const [s,w] of W){t-=w;if(t<0)return s}return 'aeolian'};
-  const ROOTS=[4,5,6,7,8,9,9,2,0,10,11,1];let guard=0;while(out.length<4&&guard++<200){const sc=out.length===0&&!used.size?S.scale:pickSc(),k=out.length===0?S.key:(Math.random()<.75?rnd([4,5,7,9,9,2]):rnd(ROOTS)),id=k+sc;if(used.has(id))continue;used.add(id);
+  const ROOTS=[4,5,6,7,8,9,9,2,0,10,11,1];let guard=0;while(out.length<5&&guard++<200){const sc=out.length===0&&!used.size?S.scale:pickSc(),k=out.length===0?S.key:(Math.random()<.75?rnd([4,5,7,9,9,2]):rnd(ROOTS)),id=k+sc;if(used.has(id))continue;used.add(id);
   out.push({p:'key',key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc),rs:rint()})}return out}
 function keyPrev(c){const r=el('span','wprev'),sc=SCALES[c.scale].s;for(let s=0;s<15;s++){const d=s<8?s:14-s,i=el('i');i.style.height=(12+(sc[d%7]+12*Math.floor(d/7))*7)+'%';r.append(i)}return r}
 function pickKey(c){ensureAudio();S.key=c.key;S.scale=c.scale;applyScale();setTempoNodes();if(ctx)setTimeout(kit,200);S.walk.cur.key=c;
@@ -2740,11 +2697,11 @@ function fitScore(c,pat){const on=onsets(pat),pl=S.players,ref=p=>reached(p)?ons
   if(c.p==='hstr'){const lead=reached('lead')?onsets(pl.lead.pat).size:0;return-(lead/16)*(on.size/16)}
   return 0}
 /* deal: twelve candidates, the three that fit best plus one wild card */
-function dealFit(p){const C=[];for(let k=0;k<12;k++){const c=card(p,k>=8);c._score=fitScore(c,previewPat(c))+Math.random()*.25;C.push(c)}
+function dealFit(p){const C=[];for(let k=0;k<15;k++){const c=card(p,k>=10);c._score=fitScore(c,previewPat(c))+Math.random()*.25;C.push(c)}
   C.sort((a,b)=>b._score-a._score);const out=[],used=new Set(),key=c=>c.p==='bass'?c.f.style:c.p==='lead'?c.f.hook??c.title:c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title;
-  for(const c of C){if(out.length>=3)break;if(used.has(key(c)))continue;used.add(key(c));out.push(c)}
-  const wild=C.slice(6).find(c=>!used.has(key(c)))||C.at(-1);out.push(wild);
-  /* four cards, four different sounds */
+  for(const c of C){if(out.length>=4)break;if(used.has(key(c)))continue;used.add(key(c));out.push(c)}
+  const wild=C.slice(8).find(c=>!used.has(key(c)))||C.at(-1);out.push(wild);
+  /* five cards (v0.183), five different sounds */
   const snds=new Set();out.forEach(c=>{if(p==='bass'&&!WARM_BASS.includes(c.snd))c.snd=rnd(WARM_BASS.filter(x=>!snds.has(x))),c.sub=SOUNDS.bass.find(x=>x[0]===c.snd)[1]+' · '+c.sub.split(' · ').slice(1).join(' · ');
   if(snds.has(c.snd)){const free=(p==='bass'?WARM_BASS:SOUNDS[p].map(x=>x[0])).filter(x=>!snds.has(x));if(free.length){c.snd=rnd(free);const nm=SOUNDS[p].find(x=>x[0]===c.snd)[1];if(p==='bass')c.sub=nm+' · '+c.sub.split(' · ').slice(1).join(' · ');else if(p==='drums')c.sub='on a '+nm}}snds.add(c.snd)});return out}
 
@@ -2837,7 +2794,8 @@ function ratePool(p,tab){
   if(p==='lead')return HOOK_LIB.map((H,i)=>({id:'lead/pat/'+H.n,name:H.n+' · '+H.d,use:()=>{P.spec={kind:'riff',hook:i};S.hookKind='riff';S.leadDbl=H.dbl||0;re()}}));
   if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:(i+.5)/STR_STYLES.length};P.spec={style:st};re()}}));
   return[]}
-function rateText(){const R=rateLoad();let out='DISCO DASCO RATINGS\n';
+/* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
+function rateText(){const R0=rateLoad(),R={};RATE_STEPS.forEach(p=>['pat','snd'].forEach(t=>{let L=[];try{L=ratePool(p,t)}catch(e){}L.forEach(x=>{if(R0[x.id])R[x.id]=R0[x.id]})}));let out='DISCO DASCO RATINGS\n';
   RATE_STEPS.forEach(p=>['pat','snd'].forEach(tab=>{const by={keep:[],maybe:[],drop:[]};let n=0;for(const id in R){const [q,t,...rest]=id.split('/');if(q===p&&t===tab&&by[R[id]]){by[R[id]].push(rest.join('/'));n++}}
    if(n)out+='\n'+RATE_LABEL[p]+' '+(tab==='pat'?'PATTERNS':'SOUNDS')+' ('+n+')\nKEEP: '+by.keep.join(', ')+'\nMAYBE: '+by.maybe.join(', ')+'\nDROP: '+by.drop.join(', ')+'\n'}));return out}
 let rateP='bass',rateTab='pat',rateI=-1,rateSnap=null;
