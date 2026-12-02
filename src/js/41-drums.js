@@ -112,17 +112,17 @@ function kit(){const n=kitName(),id=n+'|'+S.key;if(!KITS[id]){for(const k in KIT
 const KITGAIN={'707':1.3,'808':1.15,'909':1,'606':1.1,'CR78':1.2,'LINN':1,'DMX':.95,'LIVE':1.05,'ROOM':1,'SP12':.95,NUDISCO:.95,FRENCH:.85,LOFI:1,MINIMAL:1.1};
 /* round robin: no two hits are identical, like a real machine's analog circuits (tiny pitch and level drift) */
 let rr=0;const RR=[[1,1],[1.008,.96],[.994,1.02],[1.004,.97],[.997,1.01]];
-function hit(name,t,vel,pan,bus,room){const isP=PERC_V.has(name),b=(isP&&percKit()[name])||kit()[name];if(!b||vel<=0)return;
+function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC_GM.has(name)?'perc':'drums',t,GM_DRUM[name],.1,vel);const isP=PERC_V.has(name),b=(isP&&percKit()[name])||kit()[name];if(!b||vel<=0)return;
   const mk=morphKit(isP?'perc':'drums');if(mk&&!hit.inner){const b2=(isP&&percKitBy(mk.snd)[name])||kitBy(isP?kitName():mk.snd)[name];if(b2){hit.inner=1;const keep=KITS;try{const s2=ctx.createBufferSource();s2.buffer=b2;const g2=G(vel*mk.m*(KITGAIN[mk.snd]||1));s2.connect(g2).connect(bus||M.drums);s2.start(t)}finally{hit.inner=0}}vel*=1-mk.m}const s=ctx.createBufferSource();s.buffer=b;const q=RR[rr++%5];if(name!=='kick')s.playbackRate.value=q[0];const g=G(vel*q[1]*(KITGAIN[kitName()]||1));s.connect(g);
   let out=g;if(pan&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}
   out.connect(bus||M.drums);if(room)out.connect(M.roomSend);s.start(t)}
 /* wrappers used across the app */
 function kick(t,vel){hit('kick',t,vel,0,M.kickHP);if(vel>.7)pumpAt(t)}
-function hat(t,open,vel){if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}
+function hat(t,open,vel){MT('drums',t,open?46:42,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}
   const mk=morphKit('drums');if(mk){const s2=ctx.createBufferSource();s2.buffer=kitBy(mk.snd)[open?'oh':'ch'];const g2=G(vel*.8*mk.m);s2.connect(g2).connect(M.hatIn||M.hatBus);s2.start(t);vel*=1-mk.m}
   const b=kit()[open?'oh':'ch'];const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(open?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(M.hatIn||M.hatBus);s.start(t);if(open)M.oh=g}
 /* pedal hat, half-open hat (it chokes and is choked like the open one), ride, and a reversed snare that swells INTO time t */
-function hatX(t,kind,vel){if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}const b=kit()[kind];if(!b)return;
+function hatX(t,kind,vel){MT('drums',t,kind==='ph'?44:46,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}const b=kit()[kind];if(!b)return;
   const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(kind==='ho'?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(M.hatIn||M.hatBus);s.start(t);if(kind==='ho')M.oh=g}
 function ride(t,vel){hit('rd',t,vel*.39,.28,M.hatIn||M.hatBus)}
 function revSnare(t,vel){const b=kit().rs;if(!b)return;const s=ctx.createBufferSource();s.buffer=b;const g=G(vel*.4*(KITGAIN[kitName()]||1)),st=t-b.duration,now=ctx.currentTime;
@@ -145,7 +145,7 @@ function swoopAt(t0,t1,notes){const f=BQ('lowpass',1200,.6),g=G(0);f.frequency.s
   notes.forEach(m=>{[-11,0,12].forEach(dt=>{const o=osc('sawtooth',mtof(m)/2,t0);o.detune.value=dt;o.frequency.exponentialRampToValueAtTime(mtof(m),t1);const sg=G(.34);o.connect(sg).connect(f);o.start(t0);o.stop(t1+.9)})});
   f.connect(g).connect(M.ensIn)}
 /* string stab with an echo throw: the signpost from the case studies */
-function stringStab(t,ci,nn,ec){const notes=nn||chordNotes(ci,67,true).slice(1),SP=strP();ec=ec??.7;if(SP.stab){SP.stab(t,ci,notes);if(M.strEcho){M.strEcho.gain.setValueAtTime(ec*.7,t);M.strEcho.gain.setTargetAtTime(0,t+.2,.05)}return}
+function stringStab(t,ci,nn,ec){MT('hstr',t,nn||chordNotes(ci,67),.3,.8);const notes=nn||chordNotes(ci,67,true).slice(1),SP=strP();ec=ec??.7;if(SP.stab){SP.stab(t,ci,notes);if(M.strEcho){M.strEcho.gain.setValueAtTime(ec*.7,t);M.strEcho.gain.setTargetAtTime(0,t+.2,.05)}return}
   if(MI)miPost({t,ev:'str',notes,a:.003,d:.12,s:.25,r:.22,reg:SP.reg,gain:1.5,len:.16,fall:0});
   else keysNote(t,notes,.16,{stab:1,vel:.09});
   if(M.strEcho){M.strEcho.gain.setValueAtTime(ec,t);M.strEcho.gain.setTargetAtTime(0,t+.2,.05)}}
@@ -163,6 +163,6 @@ function renderTambs(){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),out={down:[
    let lp=0,hp=0;for(let i=0;i<n;i++){hp=a[i]-lp;lp+=.15*(a[i]-lp);a[i]=hp}
    let pk=0;for(const v of a)pk=Math.max(pk,Math.abs(v));const b=ctx.createBuffer(1,n,sr);b.getChannelData(0).set(a.map(v=>v/pk*.8));out[kind].push(b)}
   return out}
-function tamb16(t,vel,up){if(!TAMBS||TAMBS._ctx!==ctx){TAMBS=renderTambs();TAMBS._ctx=ctx}const b=TAMBS[up?'up':'down'][tambI++%4],s=ctx.createBufferSource(),g=G(vel*.55);s.buffer=b;
+function tamb16(t,vel,up){MT('perc',t,54,.08,vel);if(!TAMBS||TAMBS._ctx!==ctx){TAMBS=renderTambs();TAMBS._ctx=ctx}const b=TAMBS[up?'up':'down'][tambI++%4],s=ctx.createBufferSource(),g=G(vel*.55);s.buffer=b;
   s.playbackRate.value=.97+Math.random()*.06;s.connect(g).connect(mkPanTo(.32,M.perc));if(M.roomSend){const rs=G(vel*.08);g.connect(rs).connect(M.roomSend)}s.start(t)}
 const mkPanTo=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const k='tpan'+v;if(!M[k]){const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);M[k]=p}return M[k]};

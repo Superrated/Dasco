@@ -67,17 +67,38 @@ function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span'
   b.append(el('h2','','VOCAL HOOK '+(i+1)),st,row(rb),meter,row(mkIn('CAMERA',true,'vxRec'),mkIn('PICK A FILE',false,'vxFile')),
    row(lab('TUNE'),btn('−',()=>{v.tune=clamp(v.tune-1,-12,12);up()}),tv,btn('+',()=>{v.tune=clamp(v.tune+1,-12,12);up()})),row(bs,be),row(brv,bsp,bro),row(lab('WORN'),wn),row(lab('REPEAT'),lp),
    row(btn('PLAY',()=>playVox(i,ctx.currentTime+.02)),btn('NORMALIZE',()=>{if(!v.buf)return;v.buf=normBuf(v.buf);v.bufR=null;st.textContent='Normalized to full level.';playVox(i,ctx.currentTime+.02)})),row(btn('CLEAR',()=>{v.buf=null;v.bufR=null;st.textContent='Empty.'}),btn('DONE',closeSheet,'gold')));up()})}
-/* record the performance */
+/* record the performance: REC captures the sound as a WAV file (the clean, uncompressed sound after the master limiter)
+   and every note as a MIDI file, one track per part, for other music apps. Samples and vocals are only in the WAV. */
 let rec=null,dlP=null;
-function toggleRec(){ensureAudio();if(rec){rec.stop();return}
-  if(!window.MediaRecorder){toast('Recording is not supported in this browser');return}
-  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(m=>MediaRecorder.isTypeSupported(m));if(!mime){toast('Recording is not supported in this browser');return}
-  if(!M.recDest){M.recDest=ctx.createMediaStreamDestination();(M.out||M.comp).connect(M.recDest)}
-  const chunks=[];try{rec=new MediaRecorder(M.recDest.stream,{mimeType:mime})}catch(e){toast('Recording could not start');rec=null;return}
-  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{rec=null;$('#bRec').classList.remove('on');$('#bRec').textContent='REC';const ext=mime.includes('mp4')?'mp4':'webm';const blob=new Blob(chunks,{type:mime});takeSheet(blob,ext)};
-  rec.start(500);$('#bRec').classList.add('on');$('#bRec').textContent='STOP REC';if(!S.playing)start()}
-function takeSheet(blob,ext){sheet(async b=>{const a=el('audio');a.controls=true;a.src=URL.createObjectURL(blob);const msg=el('p','','Listen back, then save it.');const sv=btn('SAVE TRACK',async()=>{const d=await dlP;if(!d){msg.textContent='Saving is not available in this view. Open Disco Dasco in a browser to save.';return}
-   try{await d.save({filename:'disco-dasco-take.'+ext,data:blob});msg.textContent='Saved.'}catch(e){msg.textContent=e&&e.code==='declined'?'Not saved.':'Could not save here. Try opening Disco Dasco in a browser.'}},'gold');
-  b.append(el('h2','','YOUR TAKE'),a,msg,row(sv,btn('CLOSE',()=>{a.pause();closeSheet()})))})}
+function toggleRec(){ensureAudio();if(rec){stopRec();return}
+  const sr=ctx.sampleRate,sp=ctx.createScriptProcessor(4096,2,2),mute=G(0),L=[],R=[];let n=0;const MAXS=sr*60*12;
+  sp.onaudioprocess=e=>{if(!rec||n>=MAXS)return;const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a,la=new Int16Array(a.length),lb=new Int16Array(a.length);
+    for(let i=0;i<a.length;i++){la[i]=Math.max(-32768,Math.min(32767,Math.round(a[i]*32767)));lb[i]=Math.max(-32768,Math.min(32767,Math.round(b[i]*32767)))}L.push(la);R.push(lb);n+=a.length;if(n>=MAXS)stopRec()};
+  (M.out||M.comp).connect(sp);sp.connect(mute).connect(ctx.destination);
+  rec={sp,L,R,sr,t0:ctx.currentTime,bpm:S.bpm};MREC={t0:ctx.currentTime,ev:[]};
+  $('#bRec').classList.add('on');$('#bRec').textContent='STOP REC';if(!S.playing)start();toast('Recording: WAV + MIDI')}
+function stopRec(){if(!rec)return;const r=rec;rec=null;try{(M.out||M.comp).disconnect(r.sp)}catch(e){}try{r.sp.disconnect()}catch(e){}
+  const tEnd=ctx.currentTime,ev=MREC?MREC.ev.filter(e=>e[1]<tEnd):[],t0=MREC?MREC.t0:r.t0;MREC=null;
+  $('#bRec').classList.remove('on');$('#bRec').textContent='REC';
+  const wav=makeWav(r.L,r.R,r.sr),mid=makeMidi(ev,t0,r.bpm);takeSheet(wav,mid,ev.length)}
+/* 16-bit stereo WAV */
+function makeWav(L,R,sr){const n=L.reduce((a,x)=>a+x.length,0),buf=new ArrayBuffer(44+n*4),v=new DataView(buf);const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
+  let o=44;for(let c=0;c<L.length;c++){const a=L[c],b=R[c];for(let i=0;i<a.length;i++){v.setInt16(o,a[i],true);v.setInt16(o+2,b[i],true);o+=4}}return new Blob([buf],{type:'audio/wav'})}
+/* standard MIDI file, type 1: a tempo track plus one track per part. Drums and percussion on channel 10 with General MIDI drum notes. */
+const MIDI_PARTS=[['drums','Drums',9],['perc','Percussion',9],['bass','Bass',0],['keys','Chords',1],['chank','Guitar',2],['lead','Hook',3],['hstr','Strings',4]];
+function makeMidi(ev,t0,bpm){const PPQ=480,tk=t=>Math.max(0,Math.round((t-t0)*bpm/60*PPQ)),vlq=x=>{const o=[x&127];while(x>>=7)o.unshift((x&127)|128);return o},
+  str=s=>[...unescape(encodeURIComponent(s))].map(c=>c.charCodeAt(0)),u32=x=>[x>>>24&255,x>>>16&255,x>>>8&255,x&255],trk=d=>[...str('MTrk'),...u32(d.length),...d];
+  const us=Math.round(60e6/bpm),tempo=[0,255,81,3,us>>16&255,us>>8&255,us&255,0,255,88,4,4,2,24,8,0,255,3,...vlq(11),...str('Disco Dasco'),0,255,47,0];const tracks=[trk(tempo)];
+  for(const [id,name,ch] of MIDI_PARTS){const E=ev.filter(e=>e[0]===id);if(!E.length)continue;const msgs=[];
+    for(const [,t,m,len,vel] of E){if(m<0||m>127)continue;const a=tk(t),b=Math.max(a+10,tk(t+len)),v=Math.max(1,Math.min(127,Math.round(vel*100)));msgs.push([a,1,[0x90|ch,m,v]],[b,0,[0x80|ch,m,0]])}
+    msgs.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);const d=[0,255,3,...vlq(str(name).length),...str(name)];let last=0;for(const [at,,b] of msgs){d.push(...vlq(at-last),...b);last=at}d.push(0,255,47,0);tracks.push(trk(d))}
+  const head=[...str('MThd'),0,0,0,6,0,1,0,tracks.length,PPQ>>8,PPQ&255];return new Blob([new Uint8Array([...head,...tracks.flat()])],{type:'audio/midi'})}
+/* save a file: through Claude's download permission inside the artifact, or a normal download everywhere else */
+async function saveFile(blob,name){const d=await dlP;if(d){await d.save({filename:name,data:blob});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function takeSheet(wav,mid,nNotes){sheet(b=>{const a=el('audio');a.controls=true;a.src=URL.createObjectURL(wav);const stamp=new Date().toISOString().slice(0,16).replace(/[-:T]/g,''),base='disco-dasco-'+stamp;
+  const msg=el('p','','Listen back, then save. WAV is the sound ('+(wav.size/1048576).toFixed(1)+' MB). MIDI is every note ('+nNotes+'), one track per part, to open in another music app.');
+  const sv=(blob,ext)=>async()=>{try{await saveFile(blob,base+'.'+ext);msg.textContent='Saved '+base+'.'+ext}catch(e){msg.textContent=e&&e.code==='declined'?'Not saved.':'Could not save here. Try the installed app or a normal browser.'}};
+  b.append(el('h2','','YOUR TAKE'),a,msg,row(btn('SAVE WAV',sv(wav,'wav'),'gold'),btn('SAVE MIDI',sv(mid,'mid'),'gold')),row(btn('CLOSE',()=>{a.pause();closeSheet()})))})}
 

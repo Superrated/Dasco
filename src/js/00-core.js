@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.158';
+const VERSION='0.159';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -47,3 +47,8 @@ function chordNotes(ci,base,full){const rp=(S.key+CH[ci].off)%12;return (full?CH
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const VAMPS={disco:[[0,2,0,2],[0,5,0,5],[0,6,0,6],[0,4,5,0]],space:[[0,4,5,0],[0,0,5,5],[0,6,0,6],[0,2,0,2]],house:[[0,6,0,6],[0,0,2,2],[0,5,0,5],[0,4,5,0]]};
 const swing=()=>S.swing!=null?S.swing:ERA[S.era].swing;
+
+/* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */
+let MREC=null;
+const GM_DRUM={kick:36,snare:38,clap:39,rim:37,rd:51,crash:49,tomL:45,tomM:47,tomH:50,cb:56,sh:70,tb:54,congaH:62,congaL:64},PERC_GM=new Set(['cb','sh','tb','congaH','congaL']);
+function MT(part,t,notes,len,vel){if(!MREC||t<MREC.t0-.01)return;const a=Array.isArray(notes)?notes:[notes];for(const m of a)if(isFinite(m))MREC.ev.push([part,t,Math.round(m),Math.max(.03,len||.2),vel==null?.8:vel])}
