@@ -82,8 +82,8 @@ const LEADP={brass:{w:['sawtooth','sawtooth'],dt:[-7,7],f1:1.6,f2:6,f3:3.5,fa:.0
   sine:{w:['sawtooth','triangle'],dt:[-4,1200],f1:2,f2:9,f3:3,fa:.04,q:5,g:.1,att:.008,sus:.8,vib:14,scoop:0},
   pluck:{w:['square','sawtooth'],dt:[0,7],f1:12,f2:12,f3:1.6,fa:.002,q:2,g:.11,att:.003,sus:.35,vib:4,scoop:0}};
 /* hook instruments played as octaves on the hook channel (piano, guitar, brass section, Rhodes, vibes) */
-const HOOK_INST={section:(t,m,l)=>brassChord(t,[m,m+12],l,.085),piano:(t,m,l)=>pianoChord(t,[m,m+12],Math.max(l,.2),.1),rhodes:(t,m,l)=>rhodesChord(t,[m,m+12],Math.max(l,.25),.08),
- vibes:(t,m,l)=>vibesChord(t,[m,m+12],l,.08),guitar:(t,m,l)=>gtrLine(t,m,l)};
+const HOOK_INST={/* v0.177: instrument hooks double an octave BELOW the note, not above (hooks were too high) */section:(t,m,l)=>brassChord(t,[m-12,m],l,.085),piano:(t,m,l)=>pianoChord(t,[m-12,m],Math.max(l,.2),.1),rhodes:(t,m,l)=>rhodesChord(t,[m-12,m],Math.max(l,.25),.08),
+ vibes:(t,m,l)=>vibesChord(t,[m-12,m],l,.08),guitar:(t,m,l)=>gtrLine(t,m,l)};
 const HOOK_DBL={juno:-12,moog:-12,sine:12};
 function gtrLine(t,m,len){MT('chank',t,[m,m+12],len||.2,.8);[m,m+12].forEach((n,i)=>{const s=ctx.createBufferSource();s.buffer=ksSteel(n,.9,.15);const hp=BQ('highpass',250,.7),pk=BQ('peaking',2400,1.2),g=G(0);pk.gain.value=5;
   g.gain.setValueAtTime(i?.11:.16,t);g.gain.setTargetAtTime(0,t+Math.max(len,.12),.05);s.connect(hp).connect(pk).connect(g).connect(M.lead);s.start(t+i*.004);s.stop(t+len+.5)})}
