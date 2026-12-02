@@ -114,8 +114,9 @@ const KITGAIN={'707':1.3,'808':1.15,'909':1,'606':1.1,'CR78':1.2,'LINN':1,'DMX':
 let rr=0;const RR=[[1,1],[1.008,.96],[.994,1.02],[1.004,.97],[.997,1.01]];
 function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC_GM.has(name)?'perc':'drums',t,GM_DRUM[name],.1,vel);const isP=PERC_V.has(name),b=(isP&&percKit()[name])||kit()[name];if(!b||vel<=0)return;
   const mk=morphKit(isP?'perc':'drums');if(mk&&!hit.inner){const b2=(isP&&percKitBy(mk.snd)[name])||kitBy(isP?kitName():mk.snd)[name];if(b2){hit.inner=1;const keep=KITS;try{const s2=ctx.createBufferSource();s2.buffer=b2;const g2=G(vel*mk.m*(KITGAIN[mk.snd]||1));s2.connect(g2).connect(bus||M.drums);s2.start(t)}finally{hit.inner=0}}vel*=1-mk.m}const s=ctx.createBufferSource();s.buffer=b;const q=RR[rr++%5];if(name!=='kick')s.playbackRate.value=q[0];const g=G(vel*q[1]*(KITGAIN[kitName()]||1));s.connect(g);
-  let out=g;if(pan&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}
-  out.connect(bus||M.drums);if(room)out.connect(M.roomSend);s.start(t)}
+  const B=bus||M.drums;let out=g;if(pan&&ctx.createStereoPanner){if(M.panCtx!==ctx){M.panC=new Map();M.panCtx=ctx}const key=pan.toFixed(2)+(room?'r':''),PC=M.panC;let pm=PC.get(B);if(!pm){pm=new Map();PC.set(B,pm)}
+   let p=pm.get(key);if(!p){p=ctx.createStereoPanner();p.pan.value=pan;p.connect(B);if(room)p.connect(M.roomSend);pm.set(key,p)}g.connect(p);s.onended=()=>{try{g.disconnect()}catch(e){}};s.start(t);return}
+  out.connect(B);if(room)out.connect(M.roomSend);s.start(t)}
 /* wrappers used across the app */
 function kick(t,vel){hit('kick',t,vel,0,M.kickHP);if(vel>.7)pumpAt(t)}
 function hat(t,open,vel){MT('drums',t,open?46:42,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}

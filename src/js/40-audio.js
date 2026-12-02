@@ -141,4 +141,4 @@ function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx||S.light)return;M
   try{urls.push('data:application/javascript;base64,'+btoa(TPL_CODE))}catch(e){}try{urls.push(URL.createObjectURL(new Blob([TPL_CODE],{type:'application/javascript'})))}catch(e){}
   const load=i=>i>=urls.length?Promise.reject():c.audioWorklet.addModule(urls[i]).catch(()=>load(i+1));
   load(0).then(()=>{if(c!==ctx||!M.out)return;const n=new AudioWorkletNode(c,'dasco-tpl',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
-    M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}M.comp.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}
+    M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}try{M.tapeLP.disconnect(M.comp)}catch(e){}M.tapeLP.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}

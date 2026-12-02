@@ -155,7 +155,7 @@ function dubThrow(t,ci){hit('clap',t,.7,-.2,M.echoIn);hit('rim',t+sd()*3,.5,.3,M
 
 /* the clock: plans the next notes every 25 ms. It ticks from a background worker (an idea from Orbitron 9000), because the browser
    slows normal timers to once a second when the screen locks or you switch apps. While hidden it also plans further ahead. */
-function clockTick(){if(!S.playing||!ctx)return;const now=ctx.currentTime,ahead=document.hidden?1.2:.2;
+function clockTick(){if(!S.playing||!ctx)return;const now=ctx.currentTime,ahead=document.hidden?1.2:.3;
   if(S.nextT<now-.03){const miss=Math.ceil((now+.03-S.nextT)/sd());S.vstep+=miss;S.abs+=miss;S.nextT+=miss*sd()} /* the phone froze: skip, don't pile up late notes */
   while(S.nextT<now+ahead){schedStep(S.nextT);S.nextT+=sd()}}
 (function(){let ok=false;try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'})));w.onmessage=clockTick;ok=true}catch(e){}

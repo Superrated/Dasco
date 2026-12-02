@@ -336,7 +336,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
     this.hs = new StrVoice(); this.hs2 = new StrVoice(); this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0;
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
-    this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.q.push(m); this.q.sort((a, b) => a.t - b.t); } };
+    this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
   cfg(m) { if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); }
@@ -365,9 +365,14 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
     else if (ev === 'panic') { this.bass.off(); this.lead.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
   }
+  /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
+  idle() { if (this.bassOffAt) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
+    const c = this.chank; if (c.q.length || c.nz > 0) return false; for (const v of c.st) if (v.hz) return false;
+    for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage) return false;
+    for (const v of this.lead) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
     const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], n = oB.length;
-    const t0 = currentTime; this.bass.setup(n); this.chank.setup(n);
+    const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
       while (this.q.length && this.q[0].t <= tNow) this.apply(this.q.shift());
