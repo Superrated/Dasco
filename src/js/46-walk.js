@@ -26,10 +26,14 @@ const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV
  {n:'COSMIC',s:'VI – VI – i – i',c:[4,4,0,0]},{n:'UPTOWN',s:'i – III – VI – v',c:[0,1,4,3]},{n:'DREAMER',s:'VII – VI – i – i',c:[5,4,0,0]},{n:'TENSION',s:'i – v – i – v',c:[0,3,0,3]},
  {n:'DORIAN STRUT',s:'i7 – IV13',c:[0,8,0,8]},{n:'SUS CHORUS',s:'i7 – i sus – i7 – IV13',c:[0,7,0,8]},{n:'MINOR TO MAJOR',s:'i – ♭VII – iv – IV',c:[0,5,2,6]},
  {n:'SUNSET LOOP',s:'i – III – v – IV',c:[0,1,3,6]},{n:'COSMIC SIXTH',s:'VI6 – ♭VII',c:[9,5,9,5]},{n:'PEDAL DEEP',s:'i – v – ii',c:[0,3,11,3]},
- {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]}];
+ {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]},
+ {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STARDUST',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
 const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
 const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','SPARSE SKANK','PUSH','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','ONE & SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','PARTIAL & FULL'];
-const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats'};
+const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
+ bloom:'slow bloom',pushed:'pushed hits',dotted:'dotted hits',clave:'clave hits',answer:'answer line',climb:'climbing line',descend:'falling line',octpulse:'octave pulse',
+ tremrise:'tremolo rise',tremgate:'gated tremolo',rain:'rain falls',offfalls:'offbeat falls',swellhit:'swell + hit',fastost:'fast ostinato',slowost:'slow ostinato',
+ twostabs:'two stabs',roll:'roll into the one',runs:'scale runs',swelldrop:'swell + drop',counter:'counter line',quarter:'quarter hits',discooct:'disco octaves',callswell:'call + swell'};
 
 /* ---------- cards ---------- */
 const rnd=a=>a[Math.floor(Math.random()*a.length)];const pickSnd=(p,era)=>era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
@@ -41,7 +45,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
    const lng=st==='evolve'||st==='pulse'||st==='held';c.f={style:st,line:bassLinePick(st,Math.random),kn:lng?{busy:.5,push:0,walk:0,len:1,oct:0,move:rnd([.35,.55,.75])}:{busy:.5,push:0,walk:0,len:art[1],oct:0}};if(lng)art[0]='evolving';c.dens=.6;c.title=BASS_NAMES[st]+(n>1?' '+(c.f.line+1):'');c.sub=sn(c.snd)+' · '+art[0]}
   else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,l:Math.floor(Math.random()*3)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
   else if(p==='chank'){const g=Math.floor(Math.random()*GTR_LIB.length);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}
-  else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell'][c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
+  else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=PERC_NAMES[c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
    if(k==='riff'){const h=Math.floor(Math.random()*HOOK_LIB.length),H=HOOK_LIB[h];c.f={kind:'riff',hook:h};c.snd=free?rnd(SOUNDS.lead)[0]:rnd(H.snd);c.title=H.n;c.sub=H.d+' · '+sn(c.snd)}
    else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=k==='arp'?rnd(['juno','pluck','bell']):'square';c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
