@@ -118,7 +118,7 @@ const PLAY={
   if(st==='evolve'&&M.bassMove){const mv=kn('bass','move',.5),t0=x.t,L=e.len*x.d,lo=220+mv*120,hi=lo*Math.pow(2,1+mv*3.5);M.bassMove.frequency.cancelScheduledValues(t0);M.bassMove.frequency.setValueAtTime(lo,t0);M.bassMove.frequency.exponentialRampToValueAtTime(hi,t0+L*.55);M.bassMove.frequency.exponentialRampToValueAtTime(lo*1.3,t0+L*.98)}
   else if(M.bassMove&&x.s===0)M.bassMove.frequency.setTargetAtTime(20000,x.t,.05);
   const gl=kn('bass','glide',0)>((x.s*37)%100)/100;bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw*.5+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
- chank(x){const e=x.pat('chank')[x.s];if(!e)return;const ci=x.turn&&x.bs>=14?x.nci:x.ci;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci),e.k||(e.acc?'R':'m'),e.up,(e.v||1)*x.hv())},
+ chank(x){const e=x.pat('chank')[x.s];if(!e)return;const ci=x.turn&&x.bs>=14?x.nci:x.ci;const k=e.k||(e.acc?'R':'m'),sus=k==='R'&&x.bs===14&&x.bar%2===1&&CH[ci].t[1]===3;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci,sus),k,e.up,(e.v||1)*x.hv())},
  keys(x){const kk=keysKind(),stabby=!SUSTAIN.has(kk);
   /* chord push: in bar 4 the next chord arrives an 8th early */
   if(x.turn&&stabby&&x.bs>=14){if(x.bs===14&&x.nci!==x.ci){S.pushed=x.bar+1;keysNote(x.t+x.f('keys')+x.sw,chordNotes(x.nci,55),2*x.d,{stab:1,vel:.085})}if(x.nci!==x.ci)return}

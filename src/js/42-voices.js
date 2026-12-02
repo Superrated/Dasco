@@ -31,8 +31,17 @@ function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,
   if(len!=null)h.stop(t+(o.ghost?.045:len));return h}
 /* guitar chank: steel strings strummed fast, palm-muted unless accented, with a pick scratch and a light chorus */
 /* guitar voicing: bright single-coil chord shapes, top notes kept between E4 and E5 */
-function gtrVoicing(ci){let n=chordNotes(ci,64);while(n.length>3&&n.at(-1)>76)n.pop();const v=gtrP().voicing;
-  if(v==='oct'){const top=n.at(-1);return[top-12,top]}if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
+/* GUITAR VOICINGS (v0.171): small 3-note fragments on the top strings, above the chords (research: disco guitar plays partial
+   chords in its own register to stay out of the way), moving as little as possible from the last chord (voice leading).
+   sus: the 3rd becomes a 4th for one stroke, the classic minor-7 sus4 flick. */
+let gtrLast=null;
+function gtrFrag(ci,sus){const rp=(S.key+CH[ci].off)%12,iv=CH[ci].v.slice(),pcs=iv.map(t=>(rp+t)%12);if(sus){const t3=CH[ci].t[1];pcs[pcs.indexOf((rp+t3)%12)]=(rp+5)%12}
+  const all=[];for(let m=64;m<=84;m++)if(pcs.includes(((m%12)+12)%12))all.push(m);let best=null,bc=1e9;
+  for(let i=0;i+2<all.length;i++){const f=[all[i],all[i+1],all[i+2]];if(f[2]-f[0]>12||f[2]<70||f[2]>81)continue;const c=gtrLast?f.reduce((a,m,k)=>a+Math.abs(m-gtrLast[k]),0):Math.abs(f[2]-76);if(c<bc){bc=c;best=f}}
+  return best||chordNotes(ci,67).slice(-3)}
+function gtrVoicing(ci,sus){const v=gtrP().voicing;
+  if(v==='oct'){const n=gtrFrag(ci),top=n.at(-1);return[top-12,top]}
+  const n=gtrFrag(ci,sus);if(!sus)gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
 function chankHit(t,notes,kind,up,vel){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8);if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
   const wm=wahMode();if(wm==='env'&&M.wahF){M.wahF.frequency.setValueAtTime(2800,t);M.wahF.frequency.setTargetAtTime(450,t+.004,.07)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
   if(acc){g.gain.setTargetAtTime(vv*.5,t+.02,.03);g.gain.setTargetAtTime(0,t+.11,.04)}else g.gain.setTargetAtTime(0,t+.012,.016);
