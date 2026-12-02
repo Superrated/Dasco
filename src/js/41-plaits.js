@@ -49,3 +49,37 @@ function plaitsKit(K,pl,sr,kf){const nrm=(a,p)=>DSP.norm(a,p),fade=a=>{const n=M
   if(pl.k)K.kick=nrm(fade(PLAITS.bassDrum(sr,{hz:kf*(pl.k.oct||1),tone:pl.k.tone,decay:pl.k.decay,attackFm:pl.k.afm,selfFm:pl.k.sfm},pl.k.len||.5)),.95);
   if(pl.s)K.snare=nrm(fade(PLAITS.snareDrum(sr,{hz:pl.s.hz,tone:pl.s.tone,decay:pl.s.decay,snappy:pl.s.snappy},pl.s.len||.4)),.9);
   if(pl.h){K.ch=nrm(fade(PLAITS.hiHat(sr,{hz:pl.h.hz,tone:pl.h.tone,decay:pl.h.chd,noise:pl.h.noise},.12)),.5);K.oh=nrm(fade(PLAITS.hiHat(sr,{hz:pl.h.hz,tone:pl.h.tone,decay:pl.h.ohd,noise:pl.h.noise},.7)),.5)}}
+/* ---------- v0.189 DRUM UPGRADE: snares, claps and hats on every kit (kicks stay as they are) ----------
+   Snares and hats come from the Plaits models above, tuned per kit. The clap is a new model: four uneven noise bursts
+   through two resonances (body and crack), a decaying tail and two early room reflections, like the 808/909 clap circuit. */
+const DRUM_UP={
+ '808':{s:{hz:185,tone:.4,decay:.45,snappy:.55},h:{hz:400,tone:.72,chd:.26,ohd:.62,noise:.12},c:[1050,.16]},
+ '909':{s:{hz:215,tone:.85,decay:.5,snappy:.75},h:{hz:520,tone:.9,chd:.2,ohd:.58,noise:.55},c:[1150,.2]},
+ '707':{s:{hz:225,tone:.7,decay:.42,snappy:.65},h:{hz:500,tone:.85,chd:.18,ohd:.55,noise:.45},c:[1200,.18]},
+ '606':{s:{hz:240,tone:.3,decay:.3,snappy:.65},h:{hz:430,tone:.8,chd:.16,ohd:.5,noise:.2},c:[1250,.12]},
+ CR78:{s:{hz:310,tone:.15,decay:.22,snappy:.45},h:{hz:450,tone:.88,chd:.12,ohd:.42,noise:.25},c:[1350,.08]},
+ LINN:{s:{hz:200,tone:.8,decay:.55,snappy:.55},h:{hz:480,tone:.75,chd:.22,ohd:.55,noise:.6},c:[1100,.18]},
+ DMX:{s:{hz:185,tone:.75,decay:.55,snappy:.6},h:{hz:460,tone:.72,chd:.22,ohd:.55,noise:.6},c:[1000,.2]},
+ LIVE:{s:{hz:195,tone:.97,decay:.55,snappy:.72},h:{hz:420,tone:.7,chd:.24,ohd:.6,noise:.8},c:[1100,.16]},
+ ROOM:{s:{hz:195,tone:.97,decay:.6,snappy:.7},h:{hz:420,tone:.7,chd:.26,ohd:.62,noise:.8},c:[1100,.2]},
+ SP12:{s:{hz:205,tone:.75,decay:.5,snappy:.58},h:{hz:470,tone:.75,chd:.2,ohd:.55,noise:.55},c:[1150,.16]},
+ NUDISCO:{s:{hz:205,tone:.65,decay:.48,snappy:.72},h:{hz:500,tone:.85,chd:.2,ohd:.55,noise:.35},c:[1300,.2]},
+ FRENCH:{s:{hz:190,tone:.7,decay:.55,snappy:.62},h:{hz:460,tone:.75,chd:.22,ohd:.6,noise:.5},c:[1000,.24]},
+ LOFI:{s:{hz:210,tone:.6,decay:.45,snappy:.55},h:{hz:440,tone:.7,chd:.2,ohd:.5,noise:.6},c:[1100,.17]},
+ MINIMAL:{s:{hz:300,tone:.25,decay:.22,snappy:.45},h:{hz:520,tone:.9,chd:.12,ohd:.4,noise:.2},c:[1600,.07]},
+ P808:{c:[1050,.16]},PDISCO:{c:[1150,.2]}};
+function clapModel(sr,f,tail){const N=s=>Math.floor(sr*s),len=N(.04+tail*4),out=new Float32Array(len);
+  const nz=()=>{const a=new Float32Array(len);for(let i=0;i<len;i++)a[i]=Math.random()*2-1;return a},body=DSP.bp(nz(),f,1.3),crack=DSP.bp(nz(),f*2.1,1.1),tl=DSP.bp(nz(),f*1.05,.9);
+  const offs=[0,.0092+Math.random()*.0015,.0181+Math.random()*.002,.0275+Math.random()*.0015],amp=[.72,.9,.78,1];
+  for(let i=0;i<len;i++){const t=i/sr;let b=0;for(let k=0;k<4;k++){const d=t-offs[k];if(d>=0&&d<.012)b+=amp[k]*Math.exp(-d/.0026)}
+    const tt=t-offs[3],tE=tt>0?.8*Math.exp(-tt/tail):0;out[i]=(body[i]*.75+crack[i]*.45)*b+tl[i]*tE}
+  const r=new Float32Array(len);for(let i=0;i<len;i++){const a=i-N(.011),c=i-N(.023);r[i]=out[i]+(a>=0?out[a]*.18:0)+(c>=0?out[c]*.1:0)}
+  return DSP.norm(r,.9)}
+function drumUp(K,name,sr,X){const U=DRUM_UP[name];if(!U||S.drumsV2===false)return;const N=s=>Math.floor(sr*s),fade=a=>{const n=Math.min(a.length,N(.01));for(let i=0;i<n;i++)a[a.length-1-i]*=i/n;return a};
+  const fx=a=>{if(X&&X.room){const p=new Float32Array(Math.max(a.length,N(.6)));p.set(a);a=DSP.norm(DSP.gate(p,X.roomLen||.25,X.room),.9)}if(X&&X.sat)a=DSP.norm(DSP.sat(a,X.sat),.9);if(X&&X.bits)a=DSP.crush(a,X.bits,X.hold||2);return a};
+  const rms=(a,ms)=>{const n=Math.min(a.length,N(ms));let q=0;for(let i=0;i<n;i++)q+=a[i]*a[i];return Math.sqrt(q/n)+1e-9};
+  /* the new hit gets the old hit's loudness, so the kit's balance does not change */
+  const sc=(a,old,ms)=>{const g=rms(old,ms)/rms(a,ms);for(let i=0;i<a.length;i++)a[i]*=g;return a};
+  if(U.s){const b=PLAITS.snareDrum(sr,{hz:U.s.hz,tone:U.s.tone,decay:U.s.decay,snappy:U.s.snappy},.45);const n=N(.004);/* a short stick click on top */for(let i=0;i<n;i++)b[i]+=(Math.random()*2-1)*.35*(1-i/n);K.snare=sc(fx(DSP.norm(fade(b),.9)),K.snare,.15)}
+  if(U.h){K.ch=sc(fx(DSP.norm(fade(PLAITS.hiHat(sr,{hz:U.h.hz,tone:U.h.tone,decay:U.h.chd,noise:U.h.noise},.15)),.5)),K.ch,.15);K.oh=sc(fx(DSP.norm(fade(PLAITS.hiHat(sr,{hz:U.h.hz,tone:U.h.tone,decay:U.h.ohd,noise:U.h.noise},.8)),.5)),K.oh,.4)}
+  if(U.c){let c=clapModel(sr,U.c[0],U.c[1]);if(X&&X.cg){const p=new Float32Array(Math.max(c.length,N(.5)));p.set(c);c=DSP.norm(DSP.gate(p,X.cg,.55),.9)}K.clap=sc(fx(c),K.clap,.15)}}

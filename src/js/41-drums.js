@@ -99,6 +99,7 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
   }
   /* every kit also gets: pedal hat (foot 'chick'), half-open hat, a ride, and a reversed snare */
   if(X&&X.pl)plaitsKit(K,X.pl,sr,kf);
+  drumUp(K,name,sr,X);
   {const cut=(a,dec,len)=>{const n=Math.min(a.length,N(len)),o=new Float32Array(n);for(let i=0;i<n;i++)o[i]=a[i]*Math.exp(-i/sr/dec);return o};
    K.ph=DSP.norm(DSP.lp(cut(K.ch,.009,.06),5500),.45);K.ho=DSP.norm(cut(K.oh,.075,.35),.6);
    const rf=X&&X.h?X.h[0]:1.5;K.rd=DSP.norm(DSP.mix([DSP.env(DSP.hp(DSP.metal(N(1.4),CYM808.map(f=>f*rf*.62)),2500),t=>Math.exp(-t/.55)),.55],[DSP.env(DSP.bp(DSP.metal(N(.6),[2350,3520]),3000,1.5),t=>Math.exp(-t/.18)),.35],[DSP.env(DSP.hp(DSP.noise(N(1.2)),7000),t=>Math.exp(-t/.3)),.25]),.5);
