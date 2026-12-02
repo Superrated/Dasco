@@ -188,7 +188,11 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
     const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>crateSave());chips.append(sv)}
    if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Sample on. Band off. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
-  box.append(head);if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
+  box.append(head);
+  /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
+  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|CRATE|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
+    rows=G.map(([n])=>{const r=el('div','kchips srow');r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
+  else if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
    const tb=el('button','',P.mor?'→ '+P.mor.title+' ▸':'→ NEXT CARD ▸');tb.addEventListener('click',()=>{const c=morphTarget(p,true);if(c){tb.textContent='→ '+c.title+' ▸';setMorph(p,inp.value/100)}});
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});

@@ -5,7 +5,7 @@ function load(){try{const o=JSON.parse(localStorage.getItem('discodasco1'));if(!
   ['digG','smpKey','penta','dense','leadDbl','split','vint','smp','feel','lanes','kn','scale','hookEvery','pgrit','pspace','walk','bassFollow','loopName','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','light','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'].forEach(k=>{if(o[k]!=null)S[k]=o[k]});PL.forEach(p=>{if(!S.players[p]){S.players[p]={pat:[],dens:DEFDENS[p],rs:rint(),lock:false,mute:false,kept:false};S.players[p].pat=GEN[p](S.seed,S.players[p].dens,rng(S.players[p].rs))}});S.savedV=o.versions;if(!o.v115){S.lpf={}}if(!o.v131&&S.lpf){delete S.lpf.drums;delete S.lpf.perc}if(!o.v116){S.pgrit={};if(S.grit>=.35)S.grit=.3}return true}catch(e){return false}}
 let tilesDirty=true;function dirty(){tilesDirty=true}
 const cvs={};
-function buildUI(){$('#ver').textContent='v'+VERSION;
+function buildUI(){$('#ver').textContent=VERSION;
   const rows=$('#rows');PL.forEach(p=>{const r=el('div','row');r.dataset.p=p;r.style.setProperty('--c',COL[p]);const b=el('button','pname',LABEL[p]);
    b.addEventListener('click',()=>{if(S.sel!==p){S.sel=p;if(S.solo)S.solo=p}else{S.players[p].mute=!S.players[p].mute}refresh();saveSoon()});
    const c=el('canvas');c.addEventListener('click',()=>{S.sel=p;if(S.solo)S.solo=p;refresh()});cvs[p]=c;r.append(b,c,el('span','lk'));rows.append(r)});

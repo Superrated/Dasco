@@ -400,6 +400,9 @@ input[type=range]{accent-color:var(--orange)}
 
 .crow{display:flex;gap:8px;margin:6px 0}.crow button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dview{width:100%;display:block;margin:6px 0;border-radius:6px}.arow{display:flex;gap:6px;margin:6px 0}.arow button{flex:1;padding:10px 2px;font-size:12px}
+#ver{white-space:nowrap;flex:none}
+.srow{flex-wrap:wrap;margin-bottom:6px;align-items:center}.srow button{flex:1 1 auto;min-width:72px}.srow .slab{flex:none;width:34px;font-size:10px;letter-spacing:.08em;opacity:.6;font-weight:700}
+h1 small#ver{letter-spacing:0;margin-left:2px}
 
 </style>
 </head>
@@ -861,7 +864,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.151';
+const VERSION='0.152';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -2206,7 +2209,11 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
     const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>crateSave());chips.append(sv)}
    if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Sample on. Band off. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
-  box.append(head);if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
+  box.append(head);
+  /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
+  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|CRATE|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
+    rows=G.map(([n])=>{const r=el('div','kchips srow');r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
+  else if(chips.children.length)box.append(chips);if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
    const tb=el('button','',P.mor?'→ '+P.mor.title+' ▸':'→ NEXT CARD ▸');tb.addEventListener('click',()=>{const c=morphTarget(p,true);if(c){tb.textContent='→ '+c.title+' ▸';setMorph(p,inp.value/100)}});
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
@@ -2835,7 +2842,7 @@ function load(){try{const o=JSON.parse(localStorage.getItem('discodasco1'));if(!
   ['digG','smpKey','penta','dense','leadDbl','split','vint','smp','feel','lanes','kn','scale','hookEvery','pgrit','pspace','walk','bassFollow','loopName','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','light','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'].forEach(k=>{if(o[k]!=null)S[k]=o[k]});PL.forEach(p=>{if(!S.players[p]){S.players[p]={pat:[],dens:DEFDENS[p],rs:rint(),lock:false,mute:false,kept:false};S.players[p].pat=GEN[p](S.seed,S.players[p].dens,rng(S.players[p].rs))}});S.savedV=o.versions;if(!o.v115){S.lpf={}}if(!o.v131&&S.lpf){delete S.lpf.drums;delete S.lpf.perc}if(!o.v116){S.pgrit={};if(S.grit>=.35)S.grit=.3}return true}catch(e){return false}}
 let tilesDirty=true;function dirty(){tilesDirty=true}
 const cvs={};
-function buildUI(){$('#ver').textContent='v'+VERSION;
+function buildUI(){$('#ver').textContent=VERSION;
   const rows=$('#rows');PL.forEach(p=>{const r=el('div','row');r.dataset.p=p;r.style.setProperty('--c',COL[p]);const b=el('button','pname',LABEL[p]);
    b.addEventListener('click',()=>{if(S.sel!==p){S.sel=p;if(S.solo)S.solo=p}else{S.players[p].mute=!S.players[p].mute}refresh();saveSoon()});
    const c=el('canvas');c.addEventListener('click',()=>{S.sel=p;if(S.solo)S.solo=p;refresh()});cvs[p]=c;r.append(b,c,el('span','lk'));rows.append(r)});
