@@ -68,6 +68,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   x.pat=p=>patFor(p,track&&b&&b.groove==='B'?'B':'A');x.f=feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
   x.sw=x.s%2===1?(2*swing()-1)*d:0;const hu=human();x.jit=()=>(Math.random()*2-1)*(.0012+hu*.009);x.hv=()=>1-(.06+hu*.25)*Math.random();
+  if(S.padErase)padEraseStep(x);
   for(const p of PL)if(PLAY[p]&&(x.on(p)||(p==='drums'&&b)))PLAY[p](x);
   if(b&&b.dub&&x.bs===12)dubThrow(t,x.ci);
   if(!track)S.vox.forEach((q,i)=>{if(q.buf&&q.loop&&S.vstep%(q.loop*16)===0)playVox(i,t)});
@@ -132,7 +133,7 @@ const PLAY={
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
   else if(e.c!=null)LN(t,chordTone(ci,e.c,55),e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1});
   else{let m=leadPitch(e);if(!e.fix&&(bs%4===0||(e.len||1)>=3)){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
-   LN(t,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
+   LN(t+(e.dt||0)*d,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
  hstr(x){const {t,d,ci,b}=x;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
 
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */

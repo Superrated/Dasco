@@ -131,6 +131,17 @@ async def phone_layout(b, url):
         check(not bad, f'{w}x{h}: {bad}')
         await pg.close()
 
+
+@test
+async def pads_record_erase_undo(b, url):
+    """Pads: recording writes notes by role, ERASE wipes, UNDO PASS restores."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();S.mode='walk';refresh();goStep(WALK.indexOf('bass'));S.wTweak=true;S.wPlay=true;refreshWalk();start();await new Promise(r=>setTimeout(r,500));
+      S.padRec=true;stripDown(2);await new Promise(r=>setTimeout(r,300));stripUp();S.padRec=false;const rec=S.players.bass.pat.some(e=>e&&e.fix&&e.tone==='5');const n=S.players.bass.pat.filter(Boolean).length;
+      padSnapshot('bass');S.padErase='bass';await new Promise(r=>setTimeout(r,1200));S.padErase=null;const er=S.players.bass.pat.filter(Boolean).length;padUndo();const un=S.players.bass.pat.filter(Boolean).length;stop();return [rec,er<n,un===n]}''')
+    check(r == [True, True, True], f'record/erase/undo {r}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 # ---------------------------------------------------------------- runner
 
 def serve():
