@@ -27,7 +27,9 @@ function barStart(t,x){
   if(!x.track)return;
   S.pbar++;
   /* a queued block takes over on the next 4-bar line; otherwise the block loops or AUTO moves on */
-  if(S.pbar>=8||(S.qBlk!=null&&S.pbar===4)){S.pbar=0;S.blk=nextBlock();S.plan=blockPlan(S.blk);S.blockFresh=true}
+  if(S.pbar>=8||(S.qBlk!=null&&S.pbar===4)){S.pbar=0;S.blk=nextBlock();
+   /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
+   if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);S.blockFresh=true}
   const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;
   /* TRANSITIONS: the last bar of a block looks at the next block. Going up: a riser and a reverse snare into a crash.
      Going down: one beat of silence with an echo throw, so the drop lands. A fill already in that bar wins. */
@@ -77,6 +79,8 @@ const PLAY={
    /* a soft crash on the 1 after a tom fill, as a drummer would */
    if(!b&&bs===0&&bar>0&&bar%8===0)crash(t,.45);
    if(e.rim)hit('rim',t+x.sw+x.jit(),e.rim*.42*x.hv(),kname==='808'?-.35:-.15,M.drums);
+   /* variation: soft ghost snares between the backbeats */
+   if(b&&b.ghost&&!e.sn&&!e.cp&&!e.gh&&(bs===7||bs===10||bs===15)&&((x.s*29+bar*7)%10)<7)snare(t+fs+x.sw+x.jit(),sk*.17);
    if(snFill&&bs>=13)snare(t,.6+.13*(bs-12));else if(tomFill&&bs>=12)tomHit(t+x.jit()*.5,['tomH','tomH','tomM','tomL'][bs-12],.85-(bs-12)*.05)}
   if(b&&b.roll){const vel=.25+.6*b.roll;if(bs%2===0||b.roll>.5)snare(t,vel*(bs%2?.7:1));if(b.roll>.8&&bs>=12)snare(t+d/2,vel)}
   if(b&&b.toms&&S.seed[s%32])tomHit(t,s%8<3?'tomH':s%8<6?'tomM':'tomL',.55);
@@ -113,7 +117,7 @@ const PLAY={
   /* a stab on the last 16th of a bar already plays the next chord (Daft Punk, Kerri Chandler) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t)+x.f('keys'),voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv})}},
- lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2)return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead'),pentaSnap(m)+lo,len*ll,sl||lg,o);const {t,d,bs,ci}=x;
+ lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2)return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead'),pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,leadPitch(e),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}

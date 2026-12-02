@@ -41,9 +41,21 @@ const MOVES={
  /* a micro-break: the hats sit out one bar so the ear resets */
  hatDrop:(P,at)=>span(P,at,1,b=>b.noHat=true)};
 function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
-function blockPlan(k){const B=BLOCKS[k],P=[];
+function blockPlan(k,v){const B=BLOCKS[k],P=[];
   for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
-  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));return P}
+  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);return P}
+/* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
+   so a repeat never sounds like a copy-paste, but the same song always varies the same way. */
+const VARY={
+ flip:P=>{for(let i=4;i<8;i++)P[i].groove=P[i].groove==='A'?'B':'A'},
+ ghost:P=>P.forEach(b=>{if(b.parts.includes('drums'))b.ghost=true}),
+ midFill:P=>{const b=P[3];if(!b.hush&&!b.riser&&!b.tomFill)b.tomFill=true},
+ rollEnd:P=>{if(!P[7].hush&&P[7].parts.includes('drums')){P[7].tomFill=false;span(P,6,2,(b,i)=>b.roll=.4+.5*i)}},
+ hatBreak:P=>{if(!P[3].tomFill)P[3].noHat=true},
+ hookUp:P=>{if(P.some(b=>b.hook))for(let i=4;i<8;i++)if(P[i].hook)P[i].hookOct=true}};
+const VARY_IDS=Object.keys(VARY);
+function varyPlan(P,k,v){const r=rng(k*977+v*131+7),ids=VARY_IDS.filter(id=>id!=='hookUp'||P.some(b=>b.hook)),a=ids[Math.floor(r()*ids.length)];let b=a;while(b===a)b=ids[Math.floor(r()*ids.length)];
+  [a,b].forEach(id=>VARY[id](P));P.forEach(x=>x.vary=a+'+'+b)}
 const planLen=()=>8;
 /* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
    Elements: the rhythm section (drums, perc, bass) = 1, comping (guitar or stab keys) = 1, a pad (sustained keys), the lead (hook OR vocal), the strings.
