@@ -901,7 +901,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.171';
+const VERSION='0.172';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1025,7 +1025,7 @@ const DRUM_ALL=Object.entries(DRUM_T).flatMap(([era,L])=>L.map(T=>({...T,era})))
 const DRUM_X={
  disco:[{n:'BOOGIE',k:'9...9...9..69...',ch:'7.5.7.5.7.5.7.5.',sn:'....9.......9...',gh:'.3.....3..3....3',sw:.58},
   {n:'STRUT',k:'9...9...9...9...',ch:'8.8.8.8.8.8.8.8.',oh:'..............9.',sn:'....9.......9...',cp:'....7.......7...',rim:'...5......5.....',sw:.56},
-  {n:'SHUFFLE FUNK',k:'9.....9.9.....9.',ch:'7575757575757575',sn:'....9.......9...',gh:'.......4.4.....4',sw:.6}],
+  {n:'SHUFFLE FUNK',k:'9...9..69...9.6.',ch:'7575757575757575',sn:'....9.......9...',gh:'.......4.4.....4',sw:.6}],
  space:[{n:'NEBULA',k:'9...9...9...9...',ch:'..6...6...6...6.',ph:'6.4.6.4.6.4.6.4.',cp:'....9.......9...',lz:'..............................9.',sw:.52},
   {n:'VOYAGER',k:'9...9...9...9...',oh:'..8...8...8...8.',ch:'5454545454545454',sn:'....8.......8...',rs:'............................7...',sw:.5},
   {n:'PULSAR',k:'9...9...9...9...',ch:'9.5.9.5.9.5.9.5.',cp:'....9.......9...',rim:'...4..4....4..4.',sw:.5}],
@@ -1533,7 +1533,10 @@ function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[p.fo
   svg+='<path d="'+d+'" fill="none" stroke="#e8c547" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
   box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]+' · '+FORM_NAME[p.form]));return box}
 const PACK_ERA={munich:'space',italo:'space',odyssey:'space',balearic:'space',afro:'space',paris:'house',garage:'house',jack:'house',minimal:'house',gospel:'house'};
-function pickPack(c){ensureAudio();S.pack=c.pk;S.era=PACK_ERA[c.pk]||'disco';S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
+/* tempo per pack, from the Underground Disco doc: disco house 120-128, nu-disco ~121, Paris/filter house 111-125,
+   Moroder 126.5, boogie 100-115, loose disco 110-118, Norwegian cosmic slower (~96-108) */
+const PACK_BPM={philly:116,munich:126,paris:120,garage:122,balearic:108,rink:112,italo:121,jack:124,dub:112,mirror:118,odyssey:104,minimal:124,gospel:122,afro:116,radio:120,tape:110};
+function pickPack(c){ensureAudio();S.pack=c.pk;S.era=PACK_ERA[c.pk]||'disco';if(PACK_BPM[c.pk]){S.bpm=PACK_BPM[c.pk];setTempoNodes();if(typeof refresh==='function')refresh()}S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   /* a taster: one second of build into its drop */
   riser(t,t+1.1);const td=t+1.15;if(p.drop[0]==='boom')subBoom(td);if(p.drop[0]==='stab')stringStab(td,S.slots[0]);crash(td,.9);kick(td,1);
   sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. Hear it all in the TRACK step.');refreshWalk();saveSoon()}
