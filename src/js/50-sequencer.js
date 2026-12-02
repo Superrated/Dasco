@@ -15,9 +15,9 @@ function splitBar(b){const m=S.split||0;return m===3||(m===2&&b%2===1)||(m===1&&
 const uiQ=[];
 function nextBarTime(){if(!S.playing)return ctx.currentTime+.5;return S.nextT+((16-S.vstep%16)%16)*sd()}
 function start(){ensureAudio();if(S.playing)return;S.playing=true;keepAwake(true);S.nextT=ctx.currentTime+.08;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
-  if(S.mode==='track'){if(S.auto)S.blk=SONG[S.songPos=0];S.plan=blockPlan(S.blk);S.pbar=-1;S.qBlk=null}
+  if(S.mode==='track'){if(S.auto)S.blk=songOrder()[S.songPos=0];S.plan=blockPlan(S.blk);S.pbar=-1;S.qBlk=null}
   applyScene(S.fx,.02);uiQ.length=0;refresh()}
-function stop(){S.playing=false;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);refresh();dirty()}
+function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);refresh();dirty()}
 const sweepHz=v=>Math.min(20000,260*Math.pow(2,v*6.3));
 
 /* what happens on the first 16th of a bar */
@@ -29,12 +29,19 @@ function barStart(t,x){
   /* a queued block takes over on the next 4-bar line; otherwise the block loops or AUTO moves on */
   if(S.pbar>=8||(S.qBlk!=null&&S.pbar===4)){S.pbar=0;S.blk=nextBlock();
    /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
-   if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);S.blockFresh=true}
+   if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);S.blockFresh=true;
+   if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}
+   const pk=curPack();if(pk&&pk.sig==='keyUp')keyLift(S.blk===6&&S.visits[6]>=2||(S.keyLift&&S.blk!==7&&S.blk!==0&&S.blk!==5))}
   const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;
   /* TRANSITIONS: the last bar of a block looks at the next block. Going up: a riser and a reverse snare into a crash.
      Going down: one beat of silence with an echo throw, so the drop lands. A fill already in that bar wins. */
   if(S.pbar===0&&S.land){if(!b.crash)b.crash=true;S.land=false}
-  if((S.pbar===7||(S.qBlk!=null&&S.pbar===3))&&S.transit!==false){const nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk);
+  const PK=curPack();
+  if(PK&&S.transit!==false&&(S.pbar===4||(S.qBlk!=null&&S.pbar===3))){const nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk),r=rng(S.blk*13+nk*7+(S.visits&&S.visits[S.blk]||0)*31);
+    if(S.qBlk!=null&&S.pbar===3){if(up>0){S.landDrop=PK.drop[0];b.fill=b.fill||PK.fill[0]}else if(up<0){b.hush=true}}
+    else if(up>0)packBuild(PK,b,r);else if(up<0)packDown(PK,b,r)}}
+  if(PK){if(b.revIn)revSnare(t+16*x.d,.9);if(b.strRun)strRun(t,x.d);if(b.wash)washBuild(t,b.wash*16*x.d);if(b.boom)subBoom(t)}
+  if(!PK&&(S.pbar===7||(S.qBlk!=null&&S.pbar===3))&&S.transit!==false){const nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk);
     if(up>0){if(!b.riser&&!b.hush)b.riser=1;revSnare(t+16*x.d,.9);S.land=true}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
   M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
@@ -53,6 +60,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   /* bar 4 of every 4 is the turnaround: drum pickup, bass walk-up, chords pushed early */
   x.turn=(track?S.pbar%4===3:x.bar%4===3);
   if(M.kickHP)M.kickHP.frequency.setTargetAtTime(b&&b.kickHP?180:20,t,.05);
+  if(b&&x.bs===12){if(b.powerDown)powerDown(t,4*d);if(b.stutter)gateChop(t,4*d)}
   /* one beat of silence and a lone snare before a drop */
   if(b&&b.hush&&x.bs>=12){if(x.bs===12){snare(t,1);if(b.dub)dubThrow(t,x.ci)}advance(t,x,false);return}
   x.on=p=>{if(!smpPartOn(p))return false;if(S.mode==='walk'){const i=WALK.indexOf(p);return i>=0&&i<=S.walk.step&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
@@ -81,6 +89,7 @@ const PLAY={
    if(e.rim)hit('rim',t+x.sw+x.jit(),e.rim*.42*x.hv(),kname==='808'?-.35:-.15,M.drums);
    /* variation: soft ghost snares between the backbeats */
    if(b&&b.ghost&&!e.sn&&!e.cp&&!e.gh&&(bs===7||bs===10||bs===15)&&((x.s*29+bar*7)%10)<7)snare(t+fs+x.sw+x.jit(),sk*.17);
+   if(b&&b.fill)packFill(b.fill,t,bs,d);
    if(snFill&&bs>=13)snare(t,.6+.13*(bs-12));else if(tomFill&&bs>=12)tomHit(t+x.jit()*.5,['tomH','tomH','tomM','tomL'][bs-12],.85-(bs-12)*.05)}
   if(b&&b.roll){const vel=.25+.6*b.roll;if(bs%2===0||b.roll>.5)snare(t,vel*(bs%2?.7:1));if(b.roll>.8&&bs>=12)snare(t+d/2,vel)}
   if(b&&b.toms&&S.seed[s%32])tomHit(t,s%8<3?'tomH':s%8<6?'tomM':'tomL',.55);
@@ -107,7 +116,7 @@ const PLAY={
   /* EVOLVE: every long note opens its filter and closes it again; MOVE sets how far */
   if(st==='evolve'&&M.bassMove){const mv=kn('bass','move',.5),t0=x.t,L=e.len*x.d,lo=220+mv*120,hi=lo*Math.pow(2,1+mv*3.5);M.bassMove.frequency.cancelScheduledValues(t0);M.bassMove.frequency.setValueAtTime(lo,t0);M.bassMove.frequency.exponentialRampToValueAtTime(hi,t0+L*.55);M.bassMove.frequency.exponentialRampToValueAtTime(lo*1.3,t0+L*.98)}
   else if(M.bassMove&&x.s===0)M.bassMove.frequency.setTargetAtTime(20000,x.t,.05);
-  const gl=kn('bass','glide',0)>((x.s*37)%100)/100;bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw*.5+(e.dt||0)*x.d,m+12*kn('bass','oct',0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
+  const gl=kn('bass','glide',0)>((x.s*37)%100)/100;bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw*.5+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
  chank(x){const e=x.pat('chank')[x.s];if(!e)return;const ci=x.turn&&x.bs>=14?x.nci:x.ci;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci),e.k||(e.acc?'R':'m'),e.up,(e.v||1)*x.hv())},
  keys(x){const kk=keysKind(),stabby=!SUSTAIN.has(kk);
   /* chord push: in bar 4 the next chord arrives an 8th early */

@@ -2,8 +2,8 @@
    Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar.
    The loop keeps playing with every part you have reached so far (50-sequencer.js, x.on).
    To add a card type: extend deal() for that part. To change his lines: edit SGT. */
-const WALK=['key','drums','bass','keys','chank','perc','lead','hstr','vox','sample','feel'];
-const WLABEL={key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS',sample:'SAMPLE IT',feel:'FEEL'};
+const WALK=['key','drums','bass','keys','chank','perc','lead','hstr','vox','sample','feel','pack'];
+const WLABEL={key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS',sample:'SAMPLE IT',feel:'FEEL',pack:'PACK'};
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT={
  key:{hi:'First things first, recruit: pick a key and a scale. Tap a card to hear it!',ok:['Good ear, soldier.','That key will do nicely. Hup!']},
@@ -13,6 +13,7 @@ const SGT={
  chank:{hi:'Guitar time. Keep it TIGHT... and loose.',ok:['Chicka-chicka. Now we are talking.','That scratch! Okay, okay, I felt that.']},
  perc:{hi:'Percussion. Shakers, congas, cowbell. Permission to get funky: granted.',ok:['Oh yeah, feel that shuffle.','More cowbell? Sir, yes sir.']},
  lead:{hi:'The hook, baby. Short, sweet, stuck in their heads all week.',ok:['Ooh, that one is catchy.','Hummable. Whistle-able. Dance-able.']},
+ pack:{hi:'Last pick, recruit: how does your song move? Each pack brings its own fills, builds and drops, and the song length.',ok:['Now that is an arrangement.','The floor approves.','Build it, drop it.']},
  hstr:{hi:'Strings, my friend. Just a little sparkle on top. Easy does it.',ok:['Smoooth.','Silk sheets, baby.']},
  vox:{hi:'Vocals. Load a clip or film one with RECORD. Or skip ahead, cool cat.',ok:['Sweet voice.']},
  sample:{hi:'Now the secret weapon, baby: sample your own band. Hit SAMPLE 2 BARS, then filter it, chop it, pump it. That is disco house.',ok:['Filter it! Filter it!','Ooh, French.']},
@@ -79,8 +80,8 @@ function drawSgt(){const cv=$('#sgt');if(!cv)return;const g=cv.getContext('2d'),
 /* ---------- the screen ---------- */
 function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=>{const b=el('button','',WLABEL[p]);b.style.setProperty('--c',COL[p]||COL.vox);b.addEventListener('click',()=>goStep(i));st.append(b)});
   {const m=el('button','wmix','MIXER ▸');m.addEventListener('click',()=>{S.mode='hook';refresh();sizeLater()});st.append(m)}
-  $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=p==='key'?dealKeys():dealFit(p);refreshWalk()});
-  $('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(p==='vox')return;if(p==='key'){pickKey(dealKeys()[1]);return}const c=deal(p,true);c.wild=1;pickCard(c);sgtSay(rnd(DICE)+' '+c.title+', '+c.sub+'.')});
+  $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=dealFor(p);refreshWalk()});
+  $('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(p==='vox')return;if(p==='key'){pickKey(dealKeys()[1]);return}if(p==='pack'){pickPack(dealPacks()[1]);return}const c=deal(p,true);c.wild=1;pickCard(c);sgtSay(rnd(DICE)+' '+c.title+', '+c.sub+'.')});
   $('#wedit').addEventListener('click',()=>editSheet(WALK[S.walk.step]));
   $('#wplayb').addEventListener('click',()=>{ensureAudio();if(!S.playing)start();S.wPlay=!S.wPlay;refreshWalk()});
   $('#wtap').addEventListener('click',tapSheet);
@@ -91,8 +92,9 @@ function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=
   $('#wundo').addEventListener('click',()=>{const p=WALK[S.walk.step];undoPart(p);drawKnobs(p)});
   $('#wab').addEventListener('click',()=>{const p=WALK[S.walk.step];abPart(p);drawKnobs(p)});
   $('#wnext').addEventListener('click',()=>{if(S.walk.step<WALK.length-1)goStep(S.walk.step+1);else finish()})}
-function goStep(i){S.walk.step=i;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=p==='key'?dealKeys():dealFit(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
-function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key');
+const dealFor=p=>p==='key'?dealKeys():p==='pack'?dealPacks():dealFit(p);
+function goStep(i){S.walk.step=i;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
+function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack');
   [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k<i)});if(i===0||$('#wsteps').children[i])$('#wsteps').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
   if(!$('#wsay').textContent)sgtSay(sgtText||SGT[p].hi,sgtBtns);
   const col=COL[p]||COL.vox;$('#walk').style.setProperty('--c',col);
@@ -100,8 +102,8 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   if(T){if($('#wknobs').dataset.k!==p+i)drawKnobs(p)}else{$('#wknobs').dataset.k='';const box=$('#wcards');box.textContent='';
    if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','','HOOK '+(k+1)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
      let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)})}
-   else{if(!S.walk.cards[p])S.walk.cards[p]=p==='key'?dealKeys():dealFit(p);S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
-     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):pickCard(c));box.append(b)})}}
+   else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
+     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})}}
   ['#wimp','#wundo','#wab'].forEach(id=>$(id).hidden=!T||p==='feel'||p==='sample');$('#wundo').hidden=!T;$('#wab').hidden=!T;
   $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p);$('#wdeal').hidden=$('#wdice').hidden=p==='vox'||T;$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
@@ -255,8 +257,8 @@ function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spe
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
-function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});return JSON.parse(JSON.stringify(o))}
+const SONG_KEYS=['pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
 function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.mode='hook';closeSheet();sizeLater();toast('Loaded "'+x.name+'"');saveSoon()}
 function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','MY SONGS'));

@@ -43,7 +43,7 @@ const MOVES={
 function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
 function blockPlan(k,v){const B=BLOCKS[k],P=[];
   for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
-  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);return P}
+  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);packPlan(P,k,v||0);return P}
 /* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
    so a repeat never sounds like a copy-paste, but the same song always varies the same way. */
 const VARY={
@@ -80,9 +80,9 @@ function applyLive(b){const L=S.live;
 /* how full a block is: its parts, plus one if it carries the hook */
 const blockEnergy=k=>BLOCKS[k].parts.length+(BLOCKS[k].moves.some(m=>m[1]==='hook')?1:0);
 /* the block that will play next, without moving the song on */
-function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto)return SONG[(S.songPos+1)%SONG.length];return S.blk}
+function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto){const F=songOrder();return F[(S.songPos+1)%F.length]}return S.blk}
 /* which block comes after this one */
 function nextBlock(){if(S.qBlk!=null){const k=S.qBlk;S.qBlk=null;return k}
-  if(S.auto){S.songPos=(S.songPos+1)%SONG.length;return SONG[S.songPos]}return S.blk}
+  if(S.auto){const F=songOrder();S.songPos=(S.songPos+1)%F.length;return F[S.songPos]}return S.blk}
 function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.pbar=0;S.auto=false;return}
   if(k===S.blk&&S.qBlk==null)return;S.qBlk=k;S.auto=false}

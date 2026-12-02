@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.159';
+const VERSION='0.160';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -21,7 +21,7 @@ const CH=[{off:0,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:3,t:[0,4,7,11],v:[4,7,1
  {off:0,t:[0,5,7,10],v:[5,7,10,14],n:'7sus4'},{off:5,t:[0,4,7,10],v:[4,10,14,21],n:'13'},{off:8,t:[0,4,7,9],v:[4,7,9,14],n:'6/9'},{off:7,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:2,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:9,t:[0,3,7,10],v:[3,7,10,17],n:'m11'}];
 const PL=['drums','perc','bass','chank','keys','lead','hstr'];
 const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOX'};
-const COL={key:'#e8c547',seed:'#e8c547',drums:'#e8c547',perc:'#f3a712',bass:'#e4572e',chank:'#2fa89a',keys:'#a297e0',lead:'#a7c957',hstr:'#e889a8',vox:'#f3e6d0'};
+const COL={key:'#e8c547',seed:'#e8c547',drums:'#e8c547',perc:'#f3a712',bass:'#e4572e',chank:'#2fa89a',keys:'#a297e0',lead:'#a7c957',hstr:'#e889a8',pack:'#f3e6d0',vox:'#f3e6d0'};
 const ERA={disco:{swing:.56,bpm:118,lead:'riff',htone:'filter',btone:'round',keys:'rhodes',kit:'707',bass:'chic',le:.15},space:{swing:.54,bpm:108,lead:'arp',htone:'pwm',btone:'moog',keys:'pad',kit:'808',bass:'moog',le:.45},house:{swing:.58,bpm:124,lead:'acid',htone:'stab',btone:'fm',keys:'piano',kit:'909',bass:'octave',le:.2}};
 function applyScale(){const sc=(SCALES[S.scale]||SCALES.aeolian).s;SCALE.splice(0,7,...sc);const st=i=>sc[i%7]+12*Math.floor(i/7);
   [0,2,3,4,5,6].forEach((d,k)=>{const r=st(d),t=[0,st(d+2)-r,st(d+4)-r,st(d+6)-r];let n9=st(d+8)-r;if(n9===13)n9=17;
