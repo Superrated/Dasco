@@ -16,7 +16,9 @@ function ratePool(p,tab){
   if(p==='perc')return PERC_VAR.map((x,i)=>({id:'perc/pat/'+PERC_NAMES[i],name:PERC_NAMES[i].toUpperCase(),use:()=>{P.spec={pv:i,cb:true};P.dens=.7;re()}}));
   /* v0.179: the bass page rates the lines that are in the library NOW (it used to play an older candidate pool) */
   if(p==='bass')return BASS_STYLES.flatMap(st=>BASS_LIB[st].map((line,k)=>({id:'bass/pat/L-'+st+'-'+(k+1),name:BASS_NAMES[st]+' '+(k+1),line,use:()=>{P.spec={style:st,line:k,kn:{busy:.5,push:0,walk:0,len:1,oct:0}};P.dens=.6;S.bassStyle=st;re()}})));
-  if(p==='keys')return VIBES.map(v=>({id:'keys/pat/'+v.n,name:v.n+' · '+v.s,use:()=>{S.slots=v.c.slice();PL.forEach(q=>dropCache(q));dirty()}}));
+  /* v0.180: the chord page rates two things: the chord MOODS (which chords), then the chord RHYTHMS (how they are played) */
+  if(p==='keys')return VIBES.map(v=>({id:'keys/pat/'+v.n,name:v.n+' · '+v.s,use:()=>{S.slots=v.c.slice();PL.forEach(q=>dropCache(q));dirty()}}))
+   .concat((KEYS_LIB[keysKind()]||KEYS_LIB.rhodes).map((L,i)=>({id:'keys/pat/RHYTHM-'+(KEYS_LIB[keysKind()]?keysKind():'rhodes')+'-'+(i+1),name:'RHYTHM '+(i+1)+(L.length>32?' · 4 bars':' · 1 bar'),use:()=>{P.spec={...(P.spec||{}),l:i};P.dens=.55;re()}})));
   if(p==='chank')return GTR_LIB.map((g,i)=>({id:'chank/pat/'+GTR_NAMES[i],name:GTR_NAMES[i],use:()=>{P.spec={g:i};P.dens=.7;re()}}));
   if(p==='lead')return HOOK_LIB.map((H,i)=>({id:'lead/pat/'+H.n,name:H.n+' · '+H.d,use:()=>{P.spec={kind:'riff',hook:i};S.hookKind='riff';S.leadDbl=H.dbl||0;re()}}));
   if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:(i+.5)/STR_STYLES.length};P.spec={style:st};re()}}));
