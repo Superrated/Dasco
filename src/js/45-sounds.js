@@ -24,7 +24,7 @@ const SUSTAIN=new Set(['pad','strings']);
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */
 const STRAT={b:.88,mb:.7,damp:.78,ring:.16,mute:.035,st:.27};
 const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
- tele:{g:{b:.95,mb:.78,damp:.82,ring:.13,mute:.03,st:.3},hp:380,pk:[3400,7],lp:9000},
+ tele:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500},
  jazz:{g:{b:.6,mb:.5,damp:.7,ring:.22,mute:.04,st:.25},hp:180,pk:[1200,3],lp:3800},
  muted:{g:{b:.8,mb:.62,damp:.75,ring:.07,mute:.022,st:.27},hp:320,pk:[2400,4],lp:6500},
  wah:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step'},
@@ -54,7 +54,7 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 const TRIM={drums:{'606':2,'707':-1,'808':-4,'909':-2.5,CR78:3.5,LINN:1,DMX:-1,LIVE:3.5,ROOM:3,SP12:-1,NUDISCO:-2,FRENCH:-2.5,LOFI:-1},
  perc:{'808':-1.5,bongos:3,timbales:4,agogo:4,claves:6,cabasa:2,tamb:1,syndrum:-2.5},
  bass:{round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
- chank:{strat:1.5,tele:1,jazz:1,muted:2,wah:1.5,env:1,octave:2},
+ chank:{strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
  keys:{piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
  lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,strings:7,piano:3.5,guitar:7,vibes:1},
  hstr:{philly:12,juno:8,violins:6,solina:-2,obx:-3,orch:-2}};

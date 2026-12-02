@@ -43,7 +43,7 @@ function gtrVoicing(ci,sus){const v=gtrP().voicing;
   if(v==='oct'){const n=gtrFrag(ci),top=n.at(-1);return[top-12,top]}
   const n=gtrFrag(ci,sus);if(!sus)gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
 function chankHit(t,notes,kind,up,vel){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8);if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
-  const wm=wahMode();if(wm==='env'&&M.wahF){M.wahF.frequency.setValueAtTime(2800,t);M.wahF.frequency.setTargetAtTime(450,t+.004,.07)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
+  const wm=wahMode();if(wm==='env'&&M.wahF){M.wahF.frequency.setValueAtTime(2300,t);M.wahF.frequency.setTargetAtTime(800,t+.004,.05)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
   if(acc){g.gain.setTargetAtTime(vv*.5,t+.02,.03);g.gain.setTargetAtTime(0,t+.11,.04)}else g.gain.setTargetAtTime(0,t+.012,.016);
   const hp=BQ('highpass',320),pr=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pr.gain.value=6;
   const voi=notes.map(m=>m<62?m+12:m).sort((a,b)=>a-b),ord=up?voi.slice().reverse():voi;
@@ -65,10 +65,10 @@ function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.
   if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
   if(MI){const k=(o.vel||(stab?.07:.05))/(stab?.07:.05);const pad=E==='pad';
    miPost(stab?{t,ev:'str',notes,a:o.forceStr?strAtt(.006):.006,d:.15,s:.5,r:.12,reg:o.reg??.5,gain:1.25*k,len:Math.max(len,.12),fall:0}:{t,ev:'str',notes,a:o.a??(pad?.45:o.swell?.35:.14),d:pad?1:.4,s:.9,r:pad?.8:.38,reg:o.reg??(pad?.25:.42),gain:k,len,fall:o.fall?1:0});return}
-  const pad=E==='pad',att=stab?.012:(pad?.4:.14),rel=stab?.12:(pad?.7:.38),end=t+Math.max(len,att)+rel*3+.2;
-  const f=BQ('lowpass',stab?4200:(pad?1100:3000),.6);
+  const pad=E==='pad',att=stab?.012:(pad?.22:.14),rel=stab?.12:(pad?.5:.38),end=t+Math.max(len,att)+rel*3+.2;
+  const f=BQ('lowpass',stab?4200:(pad?2000:3000),.6);
   if(stab){f.frequency.setValueAtTime(5200,t);f.frequency.setTargetAtTime(1800,t+.02,.1)}
-  else if(pad){const l=osc('sine',.13,t),lg=G(500);l.connect(lg).connect(f.frequency);l.start(t);l.stop(end)}
+  else if(pad){const l=osc('sine',.13,t),lg=G(700);l.connect(lg).connect(f.frequency);l.start(t);l.stop(end)}
   const hs=BQ('highshelf',5000);hs.gain.value=-6;
   const g=G(0),pk=o.vel||(stab?.07:.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setTargetAtTime(0,t+Math.max(len,att),rel/3);
   const vib=osc('sine',5.1,t),vg=G(0);vg.gain.setValueAtTime(0,t+.25);vg.gain.linearRampToValueAtTime(stab?0:5,t+.8);vib.connect(vg);vib.start(t);vib.stop(end);

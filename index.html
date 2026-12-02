@@ -901,7 +901,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.173';
+const VERSION='0.175';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -957,7 +957,7 @@ function MT(part,t,notes,len,vel){if(!MREC||t<MREC.t0-.01)return;const a=Array.i
 /* ===== 10-state.js ===== */
 /* ---------- state ---------- */
 const S={bpm:118,era:'disco',key:9,playing:false,mode:'hook',sel:'bass',
-  seed:[],slots:[0,2,0,2],lpf:{},auto:false,songPos:0,kit:null,bassStyle:null,hookKind:null,bassTone:null,hookTone:null,grit:.3,pgrit:{},pspace:{},players:{},bassMode:'finger',wah:false,pump:.3,
+  seed:[],slots:[0,2,0,2],lpf:{},auto:false,songPos:0,kit:null,bassStyle:null,hookKind:null,bassTone:null,hookTone:null,grit:.3,pgrit:{},pspace:{},players:{},bassMode:'finger',wah:false,pump:.12,
   fx:{fl:0,ph:0,fi:0,ec:0,rv:0,target:'all'},plan:null,pbar:0,qChord:null,editSlot:null,stopSlot:0,
   vox:[0,1,2,3].map(i=>({buf:null,tune:0,stut:false,echo:false,loop:0,worn:0})),loose:.3,walk:{step:0,cards:{},cur:{}},qCard:null,bassFollow:true,scale:'aeolian',hookEvery:4,swing:null,vamp:0,blk:0,qBlk:null,songPos:0,live:{},curBar:null,keysSound:null,hsOct:false,light:false,
   vstep:0,abs:0,voff:0,nextT:0,fillEnd:-1,latch:false,tab:'fx',ui:{s:-1,bar:0,v:0},kickFlash:0};
@@ -999,24 +999,24 @@ function accents(seed){return seed.map((h,s)=>h&&(s%4===0||!seed[(s+31)%32]))}
 const DRUM_T={
  disco:[{n:'PHILLY',k:'9...9...9...9...',ch:'7...7...7...7...',oh:'..9...9...9...9.',sn:'....9.......9...',gh:'..........3.....',sw:.54},
   {n:'SIXTEENS',k:'9...9...9...96..',ch:'8484848484848484',sn:'....9.......9...',gh:'...............3',sw:.54},
-  {n:'LUSH',k:'9...9...9...9...',ch:'74.474.474.474.4',oh:'..8...8...8...8.',sn:'....9.......9...',cp:'....6.......6...',sw:.55},
+  {n:'LUSH',k:'9...9...9...9...9...9...9...9..69...9...9...9...9...9...9...9...',ch:'74.474.474.474.4',oh:'..8...8...8...8.',sn:'....9.......9...',cp:'....6.......6...',gh:'..........3...............3...............3............3..3...3.',sw:.55},
   {n:'LIVE HATS',k:'9...9...9...9...',ph:'5...............5...5...5...5...',ch:'..7.7.7.7.7.............',ho:'............8...',oh:'..............9...8...8...8...9.',sn:'....9.......9...',sw:.53},
-  {n:'LOOSE',k:'9...9...9...9...',ch:'6.5.6.5.6.5.6.5.',sn:'....9.......9.......9......49...',cp:'....6.......6...',oh:'..............7.',sw:.5},
+  {n:'LOOSE',k:'9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',ch:'6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6...',sn:'....9.......9.......9......49...',cp:'....6.......6...',oh:'..............7.',gh:'.......3...............3..3............3...............3.....3.3',sw:.5},
   {n:'RIDE',k:'9...9...9...9...',rd:'7.5.7.5.7.5.7.5.',ph:'....6.......6...',sn:'....9.......9...',gh:'.......3.......3',sw:.54},
   {n:'POST-DISCO',k:'9...6...9...6.5.',ch:'9...9...9...9...',sn:'....9.......9...',cp:'....8.......8...',rs:'............7...',sw:.62,cf:-9},
   {n:'TOM GROOVE',k:'9...9...9...9...',oh:'..9...9...9...9.',sn:'....9.......9...',rim:'.5.5..5..5.5..5.',sw:.55}],
  space:[{n:'COSMIC',k:'9.......9.......',oh:'9...9...9...9...',ch:'..7...7...7...7.',sn:'....8.......8...',cp:'....8.......8...',lz:'9...............................',sw:.52,cf:-6},
   {n:'MUNICH',k:'9...9...9...9...',oh:'..8...8...8...8.',sn:'....8.......8...',sw:.5},
-  {n:'MOTORIK',k:'9...9...9...9...',ch:'7535753575357535',cp:'....9.......9...',sn:'............3...',sw:.5},
+  {n:'MOTORIK',k:'9...9...9...9...9...9...9...9.6.9...9...9...9...9...9..69...9...',ch:'7535753575357535',cp:'....9.......9...',sn:'............3...',rim:'..........4...........4...4...............4...........4...4..4..',sw:.5},
   {n:'BALEARIC',k:'9.....6.9...9...9...9...9...9.5.',ch:'6.4.6.4.6.4.6.4.',oh:'..7.......7.....',cp:'....9.......9...',sw:.55},
   {n:'DRIFT',k:'9.......9...9...',ch:'5.3.5.3.5.3.5.3.',oh:'......6.......6.',cp:'....9.......9...',lz:'................9...............',sw:.53},
-  {n:'STARGATE',k:'9...9...9...9...',ch:'6363636363636363',cp:'....8.......8...',rim:'..4...4...4...4.',sw:.52},
+  {n:'STARGATE',k:'9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.7.',ch:'6363636363636363',cp:'....8.......8...',rim:'..4...4...4...4...4...4...4..44...4...4...4...4...4..4..4..4..4.',sw:.52},
   {n:'ORBIT',k:'9..6..9.9...9...',ch:'5.5.5.5.5.5.5.5.',oh:'..7.......7.....',cp:'....9.......9...',sw:.54}],
  house:[{n:'PARIS 909',k:'9...9...9...9...9...9...9...9.5.',ch:'5757575757575757',oh:'..8...8...8...8.',sn:'....9.......9...',cp:'....9.......9...',sw:.62,cf:-6},
-  {n:'NU-DISCO',k:'9...9...9...9...',ch:'5.3.5.3.5.3.5.3.',oh:'..7...7...7...7.',sn:'....8.......8...',cp:'....9.......9...',sw:.56,cf:16},
+  {n:'NU-DISCO',k:'9...9...9...9...9...9...9.6.9...9...9...9...9...9...9...9...9..6',ch:'5.3.5.3.5.3.5.3.',oh:'..7...7...7...7.',sn:'....8.......8...',cp:'....9.......9...',gh:'.......3.2.............3.2.............3.2.............3.2...3.2',sw:.56,cf:16},
   {n:'LAID BACK',k:'9.......9.....5.',ch:'6.4.6.4.6.4.6.4.',oh:'..............7.',sn:'....9.......9...',cp:'....7.......7...',sw:.55},
-  {n:'JACK',k:'9...9...9...9...',oh:'..9...9...9...9.',cp:'....9.......9...',ch:'4.2.4.2.4.2.4.2.',sw:.58},
-  {n:'GARAGE',k:'9...9...9...9...',ch:'7.3.7.3.7.3.7.3.',oh:'..9...9...9...9.',cp:'....9.......9...',sn:'....6.......6...',sw:.6},
+  {n:'JACK',k:'9...9...9...9...9...9...9.7.9...9...9...9...9...9...9...9...9.99',oh:'..9...9...9...9.',cp:'....9.......9...',ch:'4.2.4.2.4.2.4.2.',sw:.58},
+  {n:'GARAGE',k:'9...9...9...9...9...9...9...9..79...9...9...9...9...9.7.9...9...',ch:'7.3.7.3.7.3.7.3.',oh:'..9...9...9...9.',cp:'....9.......9...',sn:'....6.......6...',gh:'...3......3........3......3..3.....3......3........3...3..3.....',sw:.6},
   {n:'DEEP',k:'9...9...9...9...',ch:'..5...5...5...5.',oh:'..8.......8.....',cp:'....9.......9...',rim:'.......5.......5',sw:.58},
   {n:'GHETTO',k:'9..69...9..69...',ch:'6.6.6.6.6.6.6.6.',cp:'....9.......9..7',sw:.56}]};
 /* every beat in one list, for Sgt. Groove's cards: index -> template (with its era) */
@@ -1024,13 +1024,13 @@ const DRUM_ALL=Object.entries(DRUM_T).flatMap(([era,L])=>L.map(T=>({...T,era})))
 /* v0.148: 10 more beats. Added after the first 22 so saved songs keep pointing at the same beat. */
 const DRUM_X={
  disco:[{n:'BOOGIE',k:'9...9...9..69...',ch:'7.5.7.5.7.5.7.5.',sn:'....9.......9...',gh:'.3.....3..3....3',sw:.58},
-  {n:'STRUT',k:'9...9...9...9...',ch:'8.8.8.8.8.8.8.8.',oh:'..............9.',sn:'....9.......9...',cp:'....7.......7...',rim:'...5......5.....',sw:.56},
+  {n:'STRUT',k:'9...9...9...9...9...9...96..9...9...9...9...9...9...9...9...96..',ch:'8.8.8.8.8.8.8.8.',oh:'..............9...............9...............9.......9.......9.',sn:'....9.......9...',cp:'....7.......7...',rim:'...5......5.....',sw:.56},
   {n:'SHUFFLE FUNK',k:'9...9..69...9.6.',ch:'7575757575757575',sn:'....9.......9...',gh:'.......4.4.....4',sw:.6}],
  space:[{n:'NEBULA',k:'9...9...9...9...',ch:'..6...6...6...6.',ph:'6.4.6.4.6.4.6.4.',cp:'....9.......9...',lz:'..............................9.',sw:.52},
   {n:'VOYAGER',k:'9...9...9...9...',oh:'..8...8...8...8.',ch:'5454545454545454',sn:'....8.......8...',rs:'............................7...',sw:.5},
-  {n:'PULSAR',k:'9...9...9...9...',ch:'9.5.9.5.9.5.9.5.',cp:'....9.......9...',rim:'...4..4....4..4.',sw:.5}],
+  {n:'PULSAR',k:'9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..79...',ch:'9.5.9.5.9.5.9.5.',cp:'....9.......9...',rim:'...4..4....4..4....4..4...4..4.....4..4....4..4....4..4..4.4.4.4',sw:.5}],
  house:[{n:'WAREHOUSE',k:'9...9...9...9...',ch:'..6...6...6...6.',oh:'..9.......9.....',cp:'....9.......9...',rd:'5.5.5.5.5.5.5.5.',sw:.57},
-  {n:'FILTER HOUSE',k:'9...9...9...9...',ch:'7373737373737373',oh:'..8...8...8...8.',cp:'....9.......9...',sn:'....5.......5...',sw:.6,cf:8},
+  {n:'FILTER HOUSE',k:'9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',ch:'7373737373737373',oh:'..8...8...8...8...8...8...8...8...8...8...8...8...8...8...8..8..',cp:'....9.......9...',sn:'....5.......5...',sw:.6,cf:8},
   {n:'SHUFFLE HOUSE',k:'9...9...9...9...',ch:'6.46.46.46.46.4.',oh:'..7...7...7...7.',cp:'....9.......9...',sw:.64},
   {n:'TRIBAL',k:'9...9...9...9...',rim:'..5..5...5..5.5.',ch:'5.5.5.5.5.5.5.5.',cp:'....9.......9...',oh:'..............8.',sw:.58}]};
 Object.entries(DRUM_X).forEach(([era,L])=>L.forEach(T=>{DRUM_T[era].push(T);DRUM_ALL.push({...T,era})}));
@@ -1042,81 +1042,81 @@ const STR_STYLES=['swell','stab','offbeat','trem','ost','line','falls','held','s
 /* written disco hooks: [step, scale degree (0 = key root, 7 = an octave up), length in 16ths] over 2 bars, with room to breathe.
    snd: the lead tones that suit the phrase. The hook plays once every 2, 4 or 8 bars (S.hookEvery). */
 const HOOK_LIB=[
- {n:'OCTAVE CALL',d:'root and octave, strutting',ev:[[0,7,2],[3,0,1],[6,7,2],[10,6,2],[28,4,2]],snd:['stab','supersaw','juno']},
- {n:'STRING RUN',d:'a 16th run up into the one',ev:[[0,4,6],[24,0,1],[25,1,1],[26,2,1],[27,3,1],[28,4,4]],snd:['supersaw','juno']},
- {n:'FALLING STABS',d:'offbeat stabs walking down',ev:[[2,9,1],[6,7,1],[10,6,1],[14,4,2]],snd:['stab','sync','fmpluck']},
- {n:'ITALO PULSE',d:'driving 8ths, then a leap',ev:[[0,4,1],[2,4,1],[4,6,1],[6,4,1],[8,7,2],[12,6,3]],snd:['oct','moog','juno']},
- {n:'SPACE ECHO',d:'three notes, the echo does the rest',ev:[[0,4,4],[6,7,6],[24,6,4]],snd:['juno','fmpluck','chip']},
+ {n:'OCTAVE CALL',d:'root and octave, strutting',ev:[[0,7,2,'a'],[3,0,1],[6,7,2],[10,6,2],[28,4,2]],snd:['stab','supersaw','juno']},
+ {n:'STRING RUN',d:'a 16th run up into the one',ev:[[0,4,6,'a'],[24,0,1],[25,1,1],[26,2,1],[27,3,1],[28,4,4]],snd:['supersaw','juno']},
+ {n:'FALLING STABS',d:'offbeat stabs walking down',ev:[[2,9,1],[6,7,1],[10,6,1],[14,4,2,'a']],snd:['stab','sync','fmpluck']},
+ {n:'ITALO PULSE',d:'driving 8ths, then a leap',ev:[[0,4,1],[2,4,1],[4,6,1],[6,4,1],[8,7,2],[12,6,3,'a']],snd:['oct','moog','juno']},
+ {n:'SPACE ECHO',d:'three notes, the echo does the rest',ev:[[0,4,4],[6,7,6,'a'],[24,6,4]],snd:['juno','fmpluck','chip']},
  {n:'WHISTLE TOP',d:'one high note that hangs',ev:[[0,11,8],[12,9,3]],snd:['chip','supersaw']},
- {n:'CALL & RESPONSE',d:'question in bar 1, answer in bar 2',ev:[[0,0,1],[2,2,1],[4,4,3],[16,7,1],[18,6,1],[20,4,4]],snd:['stab','supersaw','moog']},
- {n:'SYNCO RIFF',d:'pushed, off the beat',ev:[[3,4,1],[6,4,1],[10,6,1],[11,7,4]],snd:['sync','fmpluck','oct']},
- {n:'BLUE SLIDE',d:'falls down the minor scale',ev:[[0,4,2],[4,3,1],[6,2,1],[8,0,5]],snd:['moog','chip','pwm']},
- {n:'HOUSE STAB',d:'one note, all rhythm',ev:[[2,4,1],[5,4,1],[10,4,1],[13,4,1]],snd:['stab','fmpluck','sync']},
- {n:'FRENCH LOOP',d:'a filtered loop that turns around',ev:[[0,0,1],[3,0,1],[6,7,1],[10,6,1],[13,4,2]],snd:['oct','juno','pwm']},
+ {n:'CALL & RESPONSE',d:'question in bar 1, answer in bar 2',ev:[[2,0,1],[4,2,1],[6,4,3],[18,7,1],[20,6,1],[22,4,4,'a']],snd:['stab','supersaw','moog']},
+ {n:'SYNCO RIFF',d:'pushed, off the beat',ev:[[3,4,1],[6,4,1],[10,6,1],[11,7,4,'a']],snd:['sync','fmpluck','oct']},
+ {n:'BLUE SLIDE',d:'falls down the minor scale',ev:[[0,4,2],[4,3,1],[6,2,1],[8,0,5,'a']],snd:['moog','chip','pwm']},
+ {n:'HOUSE STAB',d:'one note, all rhythm',ev:[[2,4,1,'a'],[5,4,1],[10,4,1],[13,4,1]],snd:['stab','fmpluck','sync']},
+ {n:'FRENCH LOOP',d:'a filtered loop that turns around',ev:[[0,0,1],[3,0,1],[6,7,1],[10,6,1],[13,4,2,'a']],snd:['oct','juno','pwm']},
  {n:'THE LONG NOTE',d:'two held notes, pure tension',ev:[[0,4,12],[24,2,8]],snd:['supersaw','juno','chip']},
  /* these follow the chords: the numbers are chord tones (0 root, 1 third, 2 fifth, 3 seventh, 4 octave, 5 tenth...) */
- {n:'FUNK RIFF',d:'moves with every chord',mode:'chord',ev:[[0,4,1],[2,4,1],[3,2,1],[6,4,2],[10,3,1],[12,2,2]],snd:['sync','fmpluck','stab']},
- {n:'CHORD CLIMB',d:'walks up through each chord',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,3],[16,1,1],[18,2,1],[20,4,1],[22,5,3]],snd:['fmpluck','pwm']},
- {n:'BRASS HITS',d:'two punches and a fall',mode:'chord',ev:[[2,5,1],[4,5,2],[14,4,1],[15,3,1],[16,2,3]],snd:['stab','supersaw']},
- {n:'TOP LINE',d:'the seventh that falls to the fifth',mode:'chord',ev:[[0,3,6],[8,2,6],[16,3,6],[24,1,6]],snd:['supersaw','juno','pwm']},
- {n:'GUITAR OCTAVES',d:'a single-note guitar line',mode:'chord',ev:[[0,4,1],[3,4,1],[5,3,1],[7,2,1],[10,4,1],[12,5,2]],snd:['sync','fmpluck']},
- {n:'POLICE LIGHTS',d:'two notes, back and forth',mode:'chord',ev:[[0,4,2],[4,2,2],[8,4,2],[12,2,2]],snd:['chip','oct','fmpluck']},
+ {n:'FUNK RIFF',d:'moves with every chord',mode:'chord',ev:[[0,4,1],[2,4,1],[3,2,1],[6,4,2,'a'],[10,3,1],[12,2,2]],snd:['sync','fmpluck','stab']},
+ {n:'CHORD CLIMB',d:'walks up through each chord',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,3],[16,1,1],[18,2,1],[20,4,1],[22,5,3,'a']],snd:['fmpluck','pwm']},
+ {n:'BRASS HITS',d:'two punches and a fall',mode:'chord',ev:[[2,5,1],[4,5,2],[14,4,1],[15,3,1],[16,2,3,'a']],snd:['stab','supersaw']},
+ {n:'TOP LINE',d:'the seventh that falls to the fifth',mode:'chord',ev:[[0,3,6,'a'],[8,2,6],[16,3,6],[24,1,6]],snd:['supersaw','juno','pwm']},
+ {n:'GUITAR OCTAVES',d:'a single-note guitar line',mode:'chord',ev:[[0,4,1],[3,4,1],[5,3,1],[7,2,1],[10,4,1],[12,5,2,'a']],snd:['sync','fmpluck']},
+ {n:'POLICE LIGHTS',d:'two notes, back and forth',mode:'chord',ev:[[2,4,2,'a'],[6,2,2],[10,4,2],[14,2,2]],snd:['chip','oct','fmpluck']},
  /* arps through the chord */
- {n:'PULSE ARP',d:'16th arp up the chord, hypnotic',mode:'chord',ev:[[0,0,1],[1,1,1],[2,2,1],[3,4,1],[4,0,1],[5,1,1],[6,2,1],[7,4,1],[8,0,1],[9,1,1],[10,2,1],[11,4,1],[12,0,1],[13,1,1],[14,2,1],[15,4,1]],snd:['moog','oct','pwm']},
- {n:'UP & DOWN',d:'8th arp up and back down',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,1],[8,5,1],[10,4,1],[12,2,1],[14,1,1],[16,0,1],[18,1,1],[20,2,1],[22,4,1],[24,5,1],[26,4,1],[28,2,1],[30,1,1]],snd:['pwm','supersaw','sync']},
- {n:'OCTAVE BOUNCE',d:'root jumping octaves in 16ths',mode:'chord',ev:[[0,0,1],[1,4,1],[2,0,1],[3,4,1],[4,0,1],[5,4,1],[6,0,1],[7,4,1],[8,0,1],[9,4,1],[10,0,1],[11,4,1],[12,2,1],[13,6,1],[14,2,1],[15,6,1]],snd:['oct','reese','moog']},
- {n:'BROKEN CHORD',d:'skipping arp with gaps',mode:'chord',ev:[[0,0,1],[3,2,1],[4,4,1],[7,1,1],[8,2,1],[11,4,1],[12,5,1],[14,2,1]],snd:['fmbrass','pwm','supersaw']},
- {n:'TRANCE GATE',d:'one chord tone, gated 16ths',mode:'chord',ev:[[0,4,1],[1,4,1],[3,4,1],[4,4,1],[6,4,1],[7,4,1],[9,4,1],[10,4,1],[12,2,1],[13,2,1],[15,2,1]],snd:['supersaw','ravesaw','filter']},
- {n:'DOWN SPIRAL',d:'arp falling from the top',mode:'chord',ev:[[0,6,1],[1,5,1],[2,4,1],[3,2,1],[4,6,1],[5,5,1],[6,4,1],[7,2,1],[8,5,1],[9,4,1],[10,2,1],[11,1,1],[12,4,1],[13,2,1],[14,1,1],[15,0,1]],snd:['sync','pwm','moog']},
- {n:'TRIPLET ARP',d:'three-note arp across the beat',mode:'chord',ev:[[0,0,1],[1,2,1],[2,4,1],[3,0,1],[4,2,1],[5,4,1],[6,0,1],[7,2,1],[8,4,1],[9,0,1],[10,2,1],[11,4,1],[12,1,1],[13,2,1],[14,4,1],[15,5,1]],snd:['reese','oct','supersaw']},
- {n:'SLOW ARP',d:'quarter notes, wide and slow',mode:'chord',ev:[[0,0,3],[4,2,3],[8,4,3],[12,5,3],[16,4,3],[20,2,3],[24,1,3],[28,2,3]],snd:['supersaw','pwm','reese']},
+ {n:'PULSE ARP',d:'16th arp up the chord, hypnotic',mode:'chord',ev:[[0,0,1],[1,1,1],[2,2,1],[3,4,1,'a'],[4,0,1],[5,1,1],[6,2,1],[7,4,1],[8,0,1],[9,1,1],[10,2,1],[11,4,1],[12,0,1],[13,1,1],[14,2,1],[15,4,1]],snd:['moog','oct','pwm']},
+ {n:'UP & DOWN',d:'8th arp up and back down',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,1],[8,5,1,'a'],[10,4,1],[12,2,1],[14,1,1],[16,0,1],[18,1,1],[20,2,1],[22,4,1],[24,5,1],[26,4,1],[28,2,1],[30,1,1]],snd:['pwm','supersaw','sync']},
+ {n:'OCTAVE BOUNCE',d:'root jumping octaves in 16ths',mode:'chord',ev:[[0,0,1,'a'],[1,4,1],[2,0,1],[3,4,1],[4,0,1],[5,4,1],[6,0,1],[7,4,1],[10,0,1],[11,4,1],[14,2,1],[15,6,1],[16,0,1,'a'],[17,4,1],[18,0,1],[19,4,1],[20,0,1],[21,4,1],[22,0,1],[23,4,1],[26,0,1],[27,4,1],[32,0,1,'a'],[33,4,1],[34,0,1],[35,4,1],[36,0,1],[37,4,1],[38,0,1],[39,4,1],[42,0,1],[43,4,1],[46,2,1],[47,6,1],[48,0,1,'a'],[49,4,1],[50,0,1],[51,4,1],[52,0,1],[53,4,1],[54,0,1],[55,4,1],[56,2,1],[57,6,1],[58,2,1],[59,6,1],[60,4,1],[61,6,1],[62,4,4,'a']],snd:['oct','reese','moog']},
+ {n:'BROKEN CHORD',d:'skipping arp with gaps',mode:'chord',ev:[[0,0,1],[3,2,1],[4,4,1],[7,1,1],[8,2,1],[11,4,1],[12,5,1,'a'],[14,2,1]],snd:['fmbrass','pwm','supersaw']},
+ {n:'TRANCE GATE',d:'one chord tone, gated 16ths',mode:'chord',ev:[[0,4,1,'a'],[1,4,1],[3,4,1],[4,4,1],[6,4,1],[7,4,1],[9,4,1],[10,4,1],[12,2,1],[13,2,1],[15,2,1]],snd:['supersaw','ravesaw','filter']},
+ {n:'DOWN SPIRAL',d:'arp falling from the top',mode:'chord',ev:[[0,6,1],[1,5,1],[2,4,1],[3,2,1],[8,5,1],[9,4,1],[10,2,1],[11,1,1],[16,6,1],[17,5,1],[18,4,1],[19,2,1],[24,4,1],[25,2,1],[26,1,1],[27,0,4,'a'],[32,6,1],[33,5,1],[34,4,1],[35,2,1],[40,5,1],[41,4,1],[42,2,1],[43,1,1],[48,6,1],[49,5,1],[50,4,1],[51,2,1],[52,5,1],[53,4,1],[54,2,1],[55,1,1],[56,4,1],[57,2,1],[58,1,1],[59,0,4,'a']],snd:['sync','pwm','moog']},
+ {n:'TRIPLET ARP',d:'three-note arp across the beat',mode:'chord',ev:[[0,0,1],[1,2,1],[2,4,1],[3,0,1],[4,2,1],[5,4,1],[6,0,1],[7,2,1],[8,4,1],[9,0,1],[10,2,1],[11,4,1],[12,1,1],[13,2,1],[14,4,1],[15,5,1,'a']],snd:['reese','oct','supersaw']},
+ {n:'SLOW ARP',d:'quarter notes, wide and slow',mode:'chord',ev:[[0,0,3],[4,2,3],[8,4,3],[12,5,3,'a'],[16,4,3],[20,2,3],[24,1,3],[28,2,3]],snd:['supersaw','pwm','reese']},
  /* the powerful ones: low, held, rhythmic */
- {n:'ANTHEM',d:'big held root, then a leap up',mode:'chord',ev:[[0,0,6],[8,4,4],[14,3,2],[16,2,8],[26,1,4]],snd:['supersaw','reese','ravesaw']},
- {n:'POWER STABS',d:'four hits on the root and fifth',mode:'chord',ev:[[0,0,2],[3,2,1],[6,0,2],[10,4,2]],snd:['ravesaw','fmbrass','supersaw']},
- {n:'DROP RIFF',d:'heavy 8ths that fall at the end',ev:[[0,0,1],[2,0,1],[4,7,2],[8,0,1],[10,0,1],[12,4,1],[14,3,2]],snd:['reese','ravesaw','sync']},
- {n:'SIREN',d:'two long notes a step apart',ev:[[0,4,8],[8,5,8],[16,4,8],[24,3,8]],snd:['supersaw','sync','pwm']},
- {n:'NIGHT DRIVE',d:'driving root octaves',mode:'chord',ev:[[0,0,1],[2,4,1],[4,0,1],[6,4,1],[8,0,1],[10,4,1],[12,2,1],[14,3,1]],snd:['oct','reese','moog']},
- {n:'HORN SECTION',d:'brassy fall, soul style',mode:'chord',ev:[[2,4,2],[5,4,1],[6,3,3],[16,2,2],[19,2,1],[20,1,4]],snd:['fmbrass','stab','supersaw']},
- {n:'BASS HOOK',d:'low and moving, a second bassline',ev:[[0,0,2],[3,2,1],[6,4,2],[10,2,1],[12,0,3]],snd:['reese','moog','ravesaw']},
- {n:'CHORD PUMP',d:'chord stab on every offbeat',mode:'chord',ev:[[2,4,1],[6,4,1],[10,4,1],[14,4,1],[18,4,1],[22,4,1],[26,4,1],[30,4,1]],snd:['stab','filter','fmbrass']},
- {n:'RISE UP',d:'climbs a whole octave over two bars',ev:[[0,0,2],[4,1,2],[8,2,2],[12,3,2],[16,4,2],[20,5,2],[24,6,2],[28,7,4]],snd:['supersaw','sync','pwm']},
- {n:'STUTTER',d:'one note, chopped',ev:[[0,4,1],[1,4,1],[3,4,1],[6,4,2],[16,4,1],[17,4,1],[19,4,1],[22,3,2]],snd:['ravesaw','filter','stab']},
- {n:'MOTHERSHIP',d:'slow, huge, space disco',mode:'chord',ev:[[0,0,12],[16,1,6],[24,2,8]],snd:['supersaw','pwm','reese']},
- {n:'GUITAR LICK',d:'syncopated blues lick',ev:[[0,4,1],[3,3,1],[4,2,1],[6,0,2],[10,2,1],[11,3,1],[12,4,3]],snd:['sync','fmbrass','moog']},
- {n:'TWO PILLARS',d:'two notes, a fifth apart',mode:'chord',ev:[[0,0,4],[4,2,4],[8,0,4],[12,2,4]],snd:['reese','supersaw','oct']},
- {n:'HANDS UP',d:'the rave answer phrase',ev:[[0,4,1],[2,4,1],[4,5,2],[8,4,1],[10,2,1],[12,0,3],[16,4,1],[18,4,1],[20,5,2],[24,7,4]],snd:['supersaw','ravesaw','sync']},
+ {n:'ANTHEM',d:'big held root, then a leap up',mode:'chord',ev:[[0,0,6],[8,4,4],[14,3,2],[16,2,8,'a'],[26,1,4]],snd:['supersaw','reese','ravesaw']},
+ {n:'POWER STABS',d:'four hits on the root and fifth',mode:'chord',ev:[[0,0,2],[3,2,1],[6,0,2],[10,4,2,'a']],snd:['ravesaw','fmbrass','supersaw']},
+ {n:'DROP RIFF',d:'heavy 8ths that fall at the end',ev:[[0,0,1],[2,0,1],[4,7,2,'a'],[8,0,1],[10,0,1],[12,4,1],[14,3,2]],snd:['reese','ravesaw','sync']},
+ {n:'SIREN',d:'two long notes a step apart',ev:[[0,4,8],[8,5,6],[16,4,8],[26,3,6,'s'],[32,4,8],[40,5,6],[48,6,8,'a'],[56,5,4,'s'],[60,4,4]],snd:['supersaw','sync','pwm']},
+ {n:'NIGHT DRIVE',d:'driving root octaves',mode:'chord',ev:[[2,0,1],[4,4,1,'a'],[6,0,1],[8,4,1],[10,0,1],[12,4,1],[14,2,1],[16,3,1]],snd:['oct','reese','moog']},
+ {n:'HORN SECTION',d:'brassy fall, soul style',mode:'chord',ev:[[2,4,2],[5,4,1],[6,3,3],[16,2,2],[19,2,1],[20,1,4,'a']],snd:['fmbrass','stab','supersaw']},
+ {n:'BASS HOOK',d:'low and moving, a second bassline',ev:[[0,0,2],[3,2,1],[6,4,2],[10,2,1],[12,0,3,'a']],snd:['reese','moog','ravesaw']},
+ {n:'CHORD PUMP',d:'chord stab on every offbeat',mode:'chord',ev:[[2,4,1,'a'],[6,4,1],[10,4,1],[14,4,1],[18,4,1],[22,4,1],[26,4,1],[30,4,1]],snd:['stab','filter','fmbrass']},
+ {n:'RISE UP',d:'climbs a whole octave over two bars',ev:[[0,0,2],[4,1,2],[8,2,2],[12,3,2],[16,4,2],[20,5,2],[24,6,2],[28,7,4,'a']],snd:['supersaw','sync','pwm']},
+ {n:'STUTTER',d:'one note, chopped',ev:[[0,4,1],[1,4,1],[3,4,1],[6,4,2,'a'],[16,4,1],[17,4,1],[19,4,1],[22,3,2]],snd:['ravesaw','filter','stab']},
+ {n:'MOTHERSHIP',d:'slow, huge, space disco',mode:'chord',ev:[[0,0,12,'a'],[16,1,6],[24,2,8]],snd:['supersaw','pwm','reese']},
+ {n:'GUITAR LICK',d:'syncopated blues lick',ev:[[0,4,1],[3,3,1],[4,2,1],[6,0,2],[10,2,1],[11,3,1],[12,4,3,'a']],snd:['sync','fmbrass','moog']},
+ {n:'TWO PILLARS',d:'two notes, a fifth apart',mode:'chord',ev:[[0,0,4,'a'],[6,2,4],[16,0,4,'a'],[22,2,2],[26,2,4],[32,0,4,'a'],[38,2,4],[48,0,2,'a'],[51,2,2],[54,0,2],[58,2,6]],snd:['reese','supersaw','oct']},
+ {n:'HANDS UP',d:'the rave answer phrase',ev:[[0,4,1],[2,4,1],[4,5,2],[8,4,1],[10,2,1],[12,0,3],[16,4,1],[18,4,1],[20,5,2],[24,7,4,'a']],snd:['supersaw','ravesaw','sync']},
  {n:'DUB CHORD',d:'one chord stab, echoing',mode:'chord',ev:[[0,4,2],[20,4,2]],snd:['stab','filter','fmbrass']},
- {n:'WALKER',d:'scale steps down, then up',ev:[[0,7,2],[4,6,2],[8,5,2],[12,4,2],[16,3,2],[20,4,2],[24,5,2],[28,7,2]],snd:['moog','reese','fmbrass']},
- {n:'TRIPLE HIT',d:'three hits and a held note',mode:'chord',ev:[[0,4,1],[2,4,1],[4,4,1],[6,2,6],[16,4,1],[18,4,1],[20,4,1],[22,3,6]],snd:['fmbrass','ravesaw','stab']},
- {n:'LOW CALL',d:'a low question, a high answer',ev:[[0,0,3],[4,2,3],[16,7,3],[20,9,3]],snd:['reese','supersaw','oct']},
+ {n:'WALKER',d:'scale steps down, then up',ev:[[2,7,2,'a'],[6,6,2],[10,5,2],[14,4,2],[18,3,2],[22,4,2],[26,5,2],[30,7,2]],snd:['moog','reese','fmbrass']},
+ {n:'TRIPLE HIT',d:'three hits and a held note',mode:'chord',ev:[[2,4,1],[3,4,1],[4,4,1,'a'],[6,2,6],[18,4,1],[19,4,1],[20,4,1,'a'],[22,3,6],[34,4,1],[35,4,1],[36,4,1,'a'],[38,2,6],[50,4,1],[51,4,1],[52,4,1,'a'],[54,5,2],[58,6,6,'a']],snd:['fmbrass','ravesaw','stab']},
+ {n:'LOW CALL',d:'a low question, a high answer',ev:[[0,0,3],[4,2,3],[16,7,3],[20,9,3,'a']],snd:['reese','supersaw','oct']},
  /* research-based (v0.137): pedal-point, short riffs, gap fillers, glides, fourths, 8-step sequences, echo stabs */
- {n:'PEDAL TRILL',d:'one held note, short notes dancing above it',ev:[[0,4,14],[2,7,1],[6,6,1],[10,7,1],[13,9,1],[16,4,14],[18,7,1],[22,6,1],[26,5,1],[29,6,1]],snd:['moog','voxhum','bleep']},
- {n:'BLEEP RIFF',d:'bright bleeps that keep coming back home',ev:[[0,7,1],[2,7,1],[4,6,1],[6,7,2],[10,4,1],[12,5,1],[14,7,2],[18,6,1],[20,4,2]],snd:['bleep','chip','wah']},
+ {n:'PEDAL TRILL',d:'one held note, short notes dancing above it',ev:[[0,4,14,'a'],[2,7,1],[6,6,1],[10,7,1],[13,9,1],[16,4,14],[18,7,1],[22,6,1],[26,5,1],[29,6,1]],snd:['moog','voxhum','bleep']},
+ {n:'BLEEP RIFF',d:'bright bleeps that keep coming back home',ev:[[0,7,1],[2,7,1],[4,6,1],[6,7,2,'a'],[10,4,1],[12,5,1],[14,7,2],[18,6,1],[20,4,2]],snd:['bleep','chip','wah']},
  {n:'FOURTHS RIFF',d:'a gritty riff doubled a fourth up',dbl:5,ev:[[0,0,2],[3,0,1],[6,2,1],[8,3,2],[12,2,1],[14,0,1],[16,0,2],[19,0,1],[22,4,1],[24,3,2],[28,2,1],[30,0,1]],snd:['fourths','sync','wah']},
  {n:'WAH FUNK',d:'bouncy, accented, with slides',ev:[[0,0,1,'a'],[2,7,1,'s'],[3,0,1],[6,2,1,'a'],[8,3,1],[10,4,1,'s'],[11,2,1],[14,0,2,'a']],snd:['wah','moog','talk']},
- {n:'GAP FILLER',d:'answers in the gaps, leaves room for a vocal',ev:[[8,4,1],[10,6,1],[12,7,3],[24,6,1],[26,4,1],[28,2,3]],snd:['wah','bleep','fmpluck']},
- {n:'SHORT & SHARP',d:'very short notes, all about the rhythm',ev:[[0,4,.5],[3,4,.5],[6,6,.5],[8,7,.5],[11,6,.5],[14,4,.5],[16,4,.5],[19,4,.5],[22,7,.5],[24,9,.5],[27,7,.5],[30,6,.5]],snd:['bleep','fmpluck','stab']},
- {n:'GLIDE LINE',d:'swooping lead with portamento',ev:[[0,0,3],[4,4,3,'s'],[8,7,6,'s'],[16,6,3],[20,4,3,'s'],[24,2,6,'s']],snd:['moog','wah','talk']},
- {n:'SEQUENCE 8',d:'8-step sequencer, root octave fifth',mode:'chord',ev:[[0,0,1],[2,4,1],[4,2,1],[6,4,1],[8,0,1],[10,4,1],[12,3,1],[14,4,1],[16,0,1],[18,4,1],[20,2,1],[22,4,1],[24,0,1],[26,4,1],[28,5,1],[30,4,1]],snd:['harp','oct','moog']},
- {n:'ECHO STAB',d:'sparse stabs, the delay fills the rest',ev:[[0,4,1],[10,4,1],[16,6,1],[26,4,1]],snd:['voxhum','stab','harp']},
- {n:'HIGH HOLD',d:'a long high note with a tiny answer',ev:[[0,9,10],[12,7,1],[14,8,2],[16,9,12],[28,10,1],[30,9,2]],snd:['voxhum','supersaw','talk']},
+ {n:'GAP FILLER',d:'answers in the gaps, leaves room for a vocal',ev:[[8,4,1],[10,6,1],[12,7,3,'a'],[24,6,1],[26,4,1],[28,2,3]],snd:['wah','bleep','fmpluck']},
+ {n:'SHORT & SHARP',d:'very short notes, all about the rhythm',ev:[[0,4,0.5],[3,4,0.5],[6,6,0.5],[8,7,0.5],[11,6,0.5],[14,4,0.5],[16,4,0.5],[19,4,0.5],[22,7,0.5],[24,9,0.5,'a'],[27,7,0.5],[30,6,0.5]],snd:['bleep','fmpluck','stab']},
+ {n:'GLIDE LINE',d:'swooping lead with portamento',ev:[[0,0,3],[4,4,3,'s'],[8,7,6,'sa'],[16,6,3],[20,4,3,'s'],[24,2,6,'s']],snd:['moog','wah','talk']},
+ {n:'SEQUENCE 8',d:'8-step sequencer, root octave fifth',mode:'chord',ev:[[0,0,1],[2,4,1],[4,2,1],[6,4,1],[8,0,1],[10,4,1],[12,3,1],[14,4,1],[16,0,1],[18,4,1],[20,2,1],[22,4,1],[24,0,1],[26,4,1],[28,5,1,'a'],[30,4,1]],snd:['harp','oct','moog']},
+ {n:'ECHO STAB',d:'sparse stabs, the delay fills the rest',ev:[[2,4,1],[12,4,1],[18,6,1,'a'],[28,4,1]],snd:['voxhum','stab','harp']},
+ {n:'HIGH HOLD',d:'a long high note with a tiny answer',ev:[[0,9,10],[12,7,1],[14,8,2],[16,9,12,'a'],[28,10,1],[30,9,2]],snd:['voxhum','supersaw','talk']},
  /* v0.148: 10 more */
- {n:'SPACE LADDER',d:'climbs the scale in 8ths, then hangs',ev:[[0,0,1],[2,1,1],[4,2,1],[6,3,1],[8,4,1],[10,5,1],[12,6,1],[14,7,6]],snd:['juno','supersaw','pwm']},
- {n:'DOUBLE TAP',d:'two quick notes, a gap, two more',ev:[[0,4,1],[1,4,1],[8,6,1],[9,6,1],[16,4,1],[17,4,1],[24,7,2],[26,6,2]],snd:['stab','sync','fmpluck']},
- {n:'SWOOP',d:'slides up and down, then soars',ev:[[0,4,4,'s'],[4,7,4,'s'],[8,4,4,'s'],[16,4,4,'s'],[20,8,6,'s']],snd:['moog','ravesaw','reese']},
- {n:'HORN BLAST',d:'short brass shots on the and',ev:[[2,7,1],[6,7,1],[7,9,2],[18,7,1],[22,6,1],[23,4,3]],snd:['fmbrass','stab','oct']},
- {n:'MOON WALK',d:'walks down slowly in half notes',ev:[[0,9,4],[8,8,4],[16,7,4],[24,6,6]],snd:['supersaw','pwm','juno']},
- {n:'BOUNCE BACK',d:'root, octave, then a step up',ev:[[0,0,1],[2,7,1],[4,0,1],[6,7,1],[8,1,1],[10,8,1],[12,2,2]],snd:['oct','sync','bleep']},
- {n:'TALK BACK',d:'a short phrase, repeated with a twist',ev:[[0,4,1],[2,6,1],[4,4,2],[16,4,1],[18,6,1],[20,7,3]],snd:['talk','wah','voxhum']},
- {n:'STARLIGHT',d:'high plucks that sparkle',ev:[[0,11,1],[3,9,1],[6,11,1],[10,12,2],[16,11,1],[19,9,1],[22,7,2]],snd:['chip','fmpluck','bleep','harp']},
+ {n:'SPACE LADDER',d:'climbs the scale in 8ths, then hangs',ev:[[0,0,1],[2,1,1],[4,2,1],[6,3,1],[8,4,1],[10,5,1],[12,6,1],[14,7,6,'a']],snd:['juno','supersaw','pwm']},
+ {n:'DOUBLE TAP',d:'two quick notes, a gap, two more',ev:[[0,4,1],[1,4,1],[8,6,1],[9,6,1],[16,4,1],[17,4,1],[24,7,2,'a'],[26,6,2]],snd:['stab','sync','fmpluck']},
+ {n:'SWOOP',d:'slides up and down, then soars',ev:[[0,4,4,'s'],[4,7,4,'s'],[8,4,4,'s'],[16,4,4,'s'],[20,8,6,'sa']],snd:['moog','ravesaw','reese']},
+ {n:'HORN BLAST',d:'short brass shots on the and',ev:[[2,7,1],[6,7,1],[7,9,2],[18,7,1],[22,6,1],[23,4,3,'a']],snd:['fmbrass','stab','oct']},
+ {n:'MOON WALK',d:'walks down slowly in half notes',ev:[[2,9,4],[10,8,4],[18,7,4],[26,6,6],[34,9,4],[42,8,4],[50,7,2],[54,6,2],[58,4,6,'s']],snd:['supersaw','pwm','juno']},
+ {n:'BOUNCE BACK',d:'root, octave, then a step up',ev:[[2,0,1],[4,7,1,'a'],[7,0,1],[10,7,2],[18,1,1],[20,8,1,'a'],[23,1,1],[26,8,2],[34,0,1],[36,7,1,'a'],[39,0,1],[42,7,2],[50,2,1],[52,9,1,'a'],[55,7,1],[58,4,4]],snd:['oct','sync','bleep']},
+ {n:'TALK BACK',d:'a short phrase, repeated with a twist',ev:[[0,4,1],[2,6,1],[3,4,2,'a'],[18,4,1],[20,6,1],[21,7,3,'a'],[32,4,1],[34,6,1],[35,4,2,'a'],[50,7,1],[52,6,1],[54,4,1],[55,2,1],[58,4,4,'s']],snd:['talk','wah','voxhum']},
+ {n:'STARLIGHT',d:'high plucks that sparkle',ev:[[0,11,1],[3,9,1],[6,11,1],[10,12,2,'a'],[16,11,1],[19,9,1],[22,7,2]],snd:['chip','fmpluck','bleep','harp']},
  {n:'FILTER RISE',d:'one long note that opens up',ev:[[0,4,12,'a'],[16,4,4],[20,6,8,'a']],snd:['filter','reese','ravesaw']},
- {n:'FOURTHS CHANT',d:'parallel fourths, like a chant',ev:[[0,4,2],[4,3,2],[8,4,2],[12,2,4],[16,4,2],[20,3,2],[24,0,6]],snd:['fourths','fmbrass','pwm']}];
+ {n:'FOURTHS CHANT',d:'parallel fourths, like a chant',ev:[[0,4,2],[4,3,2],[8,4,2],[12,2,4],[16,4,2],[20,3,2],[24,0,6,'a']],snd:['fourths','fmbrass','pwm']}];
 /* percussion velocity maps */
 const PERC_T={sh:'4383438343834383',hi:'...7..6....7.5..',lo:'......8.......8.',tb:'....8.......8...'};
 const PERC_VAR=[PERC_T,{sh:'6262626262626262',hi:'..7...7...7...7.',lo:'.......8.......8',tb:'....7.......7...'},
- {sh:'8.5.8.5.8.5.8.5.',hi:'.6.6...6.6...6..',lo:'....8.......8...',tb:'..6...6...6...6.'},{sh:'4343434343434343',hi:'...8.....8...8..',lo:'.....7.......7..',tb:'........8.......'},
+ {sh:'8.5.8.5.8.5.8.5.',hi:'.6.6...6.6...6..',lo:'....8.......8...',tb:'..6...6...6...6.'},{rest:1,sh:'4...4...4...4...',hi:'...8.....8.........8.........8.....8.....8.........8..8..8...8.8',lo:'.....7...............7.......7.......7...............7.....7....',tb:'........8.......'},
  {sh:'7.4.7.4.7.4.7.4.',hi:'7..7..7...7..7..',lo:'..8.....8.......',tb:'....9.......9...'},{sh:'5363536353635363',hi:'......7.......7.',lo:'...6.......6....',tb:'..5...5...5...5.'},
- {sh:'6363636363636363',hi:'.4..8..4.4..8...',lo:'............8.7.',tb:'....7.......7...'},{sh:'5.3.5.3.5.3.5.3.',hi:'8.5.7.5.8.5.7.55',lo:'......7.......7.',tb:'........7.......'},
+ {rest:1,sh:'6.3.6.3.6.3.6.3.',hi:'.4..8..4.4..8....4..8..4....8....4..8..4.4..8....4..8..4.48.8.8.',lo:'............8.7...........8.................8.7.......7.....8.7.',tb:'....7.......7...'},{rest:1,sh:'5.3.5.3.5.3.5.3.',hi:'8.5.7...8.5.7.......7.5.8.5.7.558.5.7...8.5.7...8.5.7.5.8.5.7575',lo:'......7.......7.',tb:'........7.......'},
  {sh:'6262626262626262',hi:'...6.......6....',lo:'......7.......7.',cb:'9..9..9.........'+'....8.8.........',tb:'....7.......7...'},
  /* v0.148: 7 more */
  {sh:'8484848484848484',hi:'..7..7....7..7..',lo:'9.......9.......',tb:'....8.......8...'},
@@ -1125,36 +1125,41 @@ const PERC_VAR=[PERC_T,{sh:'6262626262626262',hi:'..7...7...7...7.',lo:'.......8
  {sh:'5.5.5.5.5.5.5.5.',tb:'9.6.9.6.9.6.9.6.',lo:'......7.......7.',tbAll:1},
  {sh:'6363636363636363',hi:'....7.......7...',lo:'......8.......8.',cb:'9..7..9...7.9...'},
  {sh:'6.3.6.3.6.3.6.3.',hi:'7..7..7.7..7..7.',lo:'..8.......8.....'},
- {sh:'6...6...6...6...',hi:'......7.........',lo:'..........8.....',tb:'........9.......'}];
+ {rest:1,hi:'..7..7....................7..7....7..7............7..7....7.77..',lo:'........8.......8.......................8...............8.....8.',cb:'..7...7...7...7.'}];
 /* bass lines, relative to the chord (format in parseBass below). 64 lines (v0.135): Wim's 22 KEEPs from the first rating rounds,
    plus 42 lines written to the research rules (Basslines section of the Underground Disco doc). Lines with steps 32-63 are full 4-bar lines. */
 const BASS_LIB={
  chic:["0 0 2 A,3 0 1,6 o 1,8 5 1,10 0 1,12 b 1,14 o 1,16 0 2 A,19 0 1,22 o 1,24 5 1,26 0 1,28 3 1,30 5 1,31 <0 1","0 0 1 A,2 0 1,4 o 1,7 b 1,10 5 1,12 o 1,14 3 1,16 0 1 A,18 0 1,20 o 1,23 b 1,26 5 1,28 3 1,30 0 1,31 <0 1","0 0 1 A,2 0 1 5,4 o 1 q,6 x,8 0 2 A,12 b 1,14 5 1,15 0 2 An,18 0 1 5,20 o 1 q,22 x,24 3 1,26 4 1,28 5 1 /,30 <<0 1,31 <0 1","0 0 2 A,4 0 2,8 0 2 A,12 0 1 4,14 o 1,15 x,16 0 1 A,18 o 1 6,19 x,20 b 2,22 5 1,24 3 2 A,27 4 1,28 5 2,30 ^0 1,31 x","0 0 1 A,2 0 1 5,4 0 2 A,8 o 1,10 x,12 0 1 A,14 5 1,15 0 2 An,18 0 1 5,20 o 1 q,22 x,24 b 1,26 5 1,28 0 2 A,30 <0 1,31 x,32 0 1 A,34 0 1 5,36 0 2 A,40 o 1,42 x,44 0 1 A,46 5 1,47 0 2 An,50 0 1 5,52 2 1,54 3 1,56 4 1,58 5 1 /,60 6 1,62 <<0 1,63 <0 1","0 0 2 A,2 o 1 5,4 0 2 A,6 o 1 5,8 0 2 A,10 x,11 0 1 5,12 3 2 A,14 5 1,15 0 1 n,16 0 2 A,18 o 1 5,20 b 2,22 5 1,24 4 2 A,26 3 1,27 2 1,28 0 2 A,30 ^0 1,31 x"],
  funk:["0 0 3 A,3 x,4 0 2,7 o 2 A,10 5 2,12 b 3,16 0 3 A,19 x,20 0 2,23 o 2 A,26 4 2,28 5 3,31 <0 1","0 0 2 A,3 0 1 q,6 b 4 A/,10 o 2,12 5 4,16 0 2 A,19 0 1 q,22 b 4 A/,26 o 2,28 3 2,30 <0 2","0 l 1 A,1 o 1 p,2 x,3 l 1,4 o 1 p,5 x,6 0 1 q,7 b 1,8 l 1 A,9 o 1 p,10 x,11 5 1,12 o 1 p,14 b 1,15 <0 1,16 l 1 A,17 o 1 p,18 x,19 l 1,20 o 1 p,21 x,22 0 1 q,23 b 1,24 l 1 A,25 o 1 p,26 x,27 4 1,28 5 1 /,30 3 1,31 <0 1","0 0 1 A,1 x,3 0 1,4 x,6 o 1,8 x,9 0 1,11 5 1,12 x,14 3 1,16 0 1 A,17 x,19 0 1,20 x,22 o 1,24 x,25 0 1,27 4 1,28 x,30 3 1,31 <0 1","0 0 1 A,3 o 1 6,4 x,6 0 1,7 m 1 /,8 3 2 A,11 0 1 q,12 x,14 5 1,15 <<0 1,16 0 1 A,19 o 1 6,20 x,22 0 1,23 m 1 /,24 3 1 A,26 5 1,27 6 1,28 b 2,30 <0 1,31 x","0 0 1 A,2 x,3 0 1 7,5 o 1 A,6 x,8 b 1,9 o 1,10 0 1 A,12 x,13 5 1,14 <0 1,15 0 1 n,16 0 1 A,18 x,19 0 1 7,21 o 1 A,22 x,24 5 1,26 4 1,27 m 1 /,28 3 1,30 2 1,31 <0 1"],
- octave:["0 0 2 A,2 o 2,4 0 2 q,6 o 2,8 0 2 A,10 o 2,12 0 2 q,14 o 2,16 0 2 A,18 o 2,20 0 2 q,22 o 2,24 0 2 A,26 o 2,28 5 2,30 <0 2","0 0 1 A,2 o 1 p,4 0 1 q,6 o 1,8 0 1 A,10 o 1 p,12 0 1 q,14 o 1,15 x,16 0 1 A,18 o 1 p,20 0 1 q,22 o 1,24 0 1 A,26 o 1 p,28 5 1,30 <0 1","0 0 1 A,2 o 1,4 0 1,6 o 1,8 0 1,10 o 1,12 0 1,14 o 1,16 0 1 A,18 o 1,20 0 1,22 o 1,24 0 1,26 o 1,28 5 1,30 o 1,31 <0 1","0 0 2 A,2 o 1,3 o 1 5,4 0 2 A,6 o 1,7 o 1 5,8 0 2 A,10 o 1,11 o 1 5,12 0 2 A,14 b 1,15 <0 1,16 0 2 A,18 o 1,19 o 1 5,20 0 2 A,22 o 1,23 o 1 5,24 5 2 A,26 o 1,27 5 1 5,28 3 2,30 <<0 1,31 <0 1","0 o 1 A,2 0 2,4 o 1 A,6 0 2,8 o 1 A,10 0 2,12 o 1 A,14 0 1,15 b 1 q,16 o 1 A,18 0 2,20 o 1 A,22 0 2,24 o 1 A,26 5 2,28 b 1 A,30 0 1,31 <0 1","0 0 1 A,2 o 1,3 0 1 5,4 o 1 A,6 0 1,8 0 1 A,10 o 1,11 <<5 1,12 <5 1,13 5 1,14 o 1,15 <0 1,16 0 1 A,18 o 1,19 0 1 5,20 o 1 A,22 0 1,24 3 1 A,26 o 1,27 4 1,28 5 1 A,30 <<0 1,31 <0 1"],
+ octave:["0 0 2 A,2 o 1,3 o 1 q,4 0 2 q,6 o 2,8 0 2 A,10 o 1,11 o 1 q,12 0 2 q,14 o 2,16 0 2 A,18 o 1,19 o 1 q,20 0 2 q,22 o 2,24 0 2 A,26 o 2,28 5 2,30 o 1,31 <0 1,32 0 2 A,34 o 1,35 o 1 q,36 0 2 q,38 o 2,40 0 2 A,42 o 1,43 o 1 q,44 0 2 q,46 o 2,48 0 2 A,50 o 1,51 o 1 q,52 0 2 q,54 o 2,56 0 1 A,57 x,58 o 1,59 5 1,60 b 1,61 o 1,62 5 1,63 <0 1","0 0 1 A,2 o 1 p,4 0 1 q,6 o 1,8 0 1 A,10 o 1 p,12 0 1 q,14 o 1,15 x,16 0 1 A,18 o 1 p,20 0 1 q,22 o 1,24 0 1 A,26 o 1 p,28 5 1,30 <0 1","0 0 1 A,2 o 1,4 0 1,6 o 1,8 0 1,10 o 1,12 0 1,14 o 1,16 0 1 A,18 o 1,20 0 1,22 o 1,24 0 1,26 o 1,28 5 1,30 o 1,31 <0 1","0 0 2 A,2 o 1,3 o 1 5,4 0 2 A,6 o 1,7 o 1 5,8 0 2 A,10 o 1,11 o 1 5,12 0 2 A,14 b 1,15 <0 1,16 0 2 A,18 o 1,19 o 1 5,20 0 2 A,22 o 1,23 o 1 5,24 5 2 A,26 o 1,27 5 1 5,28 3 2,30 <<0 1,31 <0 1","0 o 1 A,2 0 2,4 o 1 A,6 0 2,8 o 1 A,10 0 2,12 o 1 A,14 0 1,15 b 1 q,16 o 1 A,18 0 2,20 o 1 A,22 0 2,24 o 1 A,26 5 2,28 b 1 A,30 0 1,31 <0 1","0 0 1 A,2 o 1,3 0 1 5,4 o 1 A,6 0 1,8 0 1 A,10 o 1,11 <<5 1,12 <5 1,13 5 1,14 o 1,15 <0 1,16 0 1 A,18 o 1,19 0 1 5,20 o 1 A,22 0 1,24 3 1 A,26 o 1,27 4 1,28 5 1 A,30 <<0 1,31 <0 1"],
  italo:["0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1","0 0 1 A,1 o 1 5,2 0 1 6,3 o 1 5,4 0 1 A,5 o 1 5,6 5 1 6,7 o 1 5,8 0 1 A,9 o 1 5,10 0 1 6,11 o 1 5,12 0 1 A,13 o 1 5,14 b 1 6,15 o 1 5,16 0 1 A,17 o 1 5,18 0 1 6,19 o 1 5,20 0 1 A,21 o 1 5,22 5 1 6,23 o 1 5,24 0 1 A,25 o 1 5,26 0 1 6,27 o 1 5,28 3 1 A,29 5 1 5,30 o 1 6,31 b 1 5","0 0 1 A,1 0 1 4,2 o 1,3 o 1 5,4 0 1 A,5 0 1 4,6 o 1,7 o 1 5,8 0 1 A,9 0 1 4,10 o 1,11 o 1 5,12 0 1 A,13 0 1 4,14 o 1,15 o 1 5,16 0 1 A,17 0 1 4,18 o 1,19 o 1 5,20 0 1 A,21 0 1 4,22 o 1,23 o 1 5,24 0 1 A,25 0 1 4,26 o 1,27 o 1 5,28 0 1 A,29 0 1 4,30 o 1,31 o 1 5,32 0 1 A,33 0 1 4,34 o 1,35 o 1 5,36 0 1 A,37 0 1 4,38 o 1,39 o 1 5,40 0 1 A,41 0 1 4,42 o 1,43 o 1 5,44 0 1 A,45 0 1 4,46 o 1,47 o 1 5,48 0 1 A,49 0 1 4,50 o 1,51 o 1 5,52 0 1 A,53 0 1 4,54 o 1,55 o 1 5,56 0 1 A,57 0 1 4,58 o 1,59 o 1 5,60 3 1 A,61 5 1 5,62 b 1,63 <0 1","0 o 1 A,1 o 1 5,2 0 1,3 0 1 4,4 o 1 A,5 o 1 5,6 0 1,7 0 1 4,8 o 1 A,9 o 1 5,10 0 1,11 0 1 4,12 o 1 A,13 o 1 5,14 0 1,15 0 1 4,16 o 1 A,17 o 1 5,18 0 1,19 0 1 4,20 o 1 A,21 o 1 5,22 0 1,23 0 1 4,24 o 1 A,25 o 1 5,26 0 1,27 0 1 4,28 o 1 A,29 o 1 5,30 0 1,31 0 1 4","0 0 1 A,2 o 1,3 o 1 4,4 0 1 A,6 o 1,8 0 1 A,10 o 1,11 5 1 4,12 0 1 A,14 o 1,15 <0 1,16 0 1 A,18 o 1,19 o 1 4,20 0 1 A,22 o 1,24 0 1 A,26 o 1,27 b 1 4,28 5 1 A,30 o 1,31 <0 1"],
- one:["0 0 4 A,4 0 4,8 0 4 A,12 0 4,16 0 4 A,20 0 4,24 0 4 A,28 5 4","0 0 2 A,2 0 1 q,4 0 2 A,6 0 1 q,8 0 2 A,10 0 1 q,12 0 2 A,14 0 1 q,16 0 2 A,18 0 1 q,20 0 2 A,22 0 1 q,24 0 2 A,26 0 1 q,28 5 2 A,30 0 1 q","0 l 1 A,1 0 1,2 o 1,3 0 1,4 l 1,5 0 1,6 o 1,7 0 1,8 l 1,9 0 1,10 o 1,11 0 1,12 l 1,13 0 1,14 o 1,15 0 1,16 l 1 A,17 0 1,18 o 1,19 0 1,20 l 1,21 0 1,22 o 1,23 0 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1","0 0 3 A,4 0 2 6,8 0 3 A,12 0 2 6,14 x,16 0 3 A,20 0 2 6,24 0 3 A,28 o 1 5,30 0 1 6","0 0 1 A,2 0 1 6,6 0 1 6,8 0 1 A,10 0 1 6,12 0 1 4,14 0 1 6,16 0 1 A,18 0 1 6,22 0 1 6,24 0 1 A,26 0 1 6,28 o 1 5,30 0 1 6"],
+ one:["0 0 2 A,3 0 1 q,4 0 2,7 0 1 q,8 0 2 A,11 0 1 q,12 0 2,14 0 1 q,16 0 2 A,19 0 1 q,20 0 2,23 0 1 q,24 0 2 A,27 0 1 q,28 0 1,30 5 1,31 0 1 An,32 0 2,35 0 1 q,36 0 2,39 0 1 q,40 0 2 A,43 0 1 q,44 0 2,46 0 1 q,48 0 2 A,51 0 1 q,52 0 2,55 0 1 q,56 0 1 A,57 x,58 o 1,60 5 1,61 x,62 b 1,63 <0 1","0 0 2 A,2 0 1 q,4 0 2 A,6 0 1 q,8 0 2 A,10 0 1 q,12 0 2 A,15 0 1 q,16 0 2 A,18 0 1 q,20 0 2 A,22 0 1 q,24 0 2 A,26 0 1 q,29 0 1,30 o 1 A,32 0 2 A,34 0 1 q,36 0 2 A,38 0 1 q,40 0 2 A,42 0 1 q,44 0 2 A,47 0 1 q,48 0 2 A,50 0 1 q,52 0 2 A,55 o 1,56 0 2 A,58 0 1 q,60 5 2 A,62 b 1,63 <0 1","0 l 1 A,1 0 1,2 o 1,3 0 1,4 l 1,5 0 1,6 o 1,7 0 1,8 l 1,9 0 1,10 o 1,11 0 1,12 l 1,13 0 1,14 o 1,15 0 1,16 l 1 A,17 0 1,18 o 1,19 0 1,20 l 1,21 0 1,22 o 1,23 0 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1","0 0 3 A,3 x,4 0 1,6 0 2,8 0 3 A,11 x,12 0 1,14 0 2,16 0 3 A,19 x,20 0 1,22 0 2,24 0 3 A,27 x,28 0 1,30 0 1,31 0 1 An,32 0 2,35 x,36 0 1,38 0 2,40 0 3 A,43 x,44 0 1,46 0 2,48 0 3 A,51 x,52 0 1,54 0 2,56 0 1 A,58 0 1,59 o 1,61 5 1,63 <0 1","0 0 1 A,2 0 1 q,3 0 1,6 0 1,8 0 1 A,10 0 1 q,11 0 1,14 0 1,16 0 1 A,18 0 1 q,19 0 1,22 0 1,24 0 1 A,26 0 1 q,27 0 1,30 o 1,32 0 1 A,34 0 1 q,35 0 1,38 0 1,40 0 1 A,42 0 1 q,43 0 1,46 0 1,48 0 1 A,50 0 1 q,51 0 1,54 0 1,56 0 1 A,57 0 1 q,58 o 1,59 0 1,60 5 1,62 b 1,63 <0 1"],
  moog:["0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 4 2 A,26 5 2,28 b 2,30 o 2 /","0 0 1 A,2 o 1,4 5 1 A,6 b 1,8 0 1 A,10 o 1,12 5 1 A,14 b 1 q,16 0 1 A,18 o 1,20 5 1 A,22 b 1,24 4 1 A,26 5 1,28 b 1 A,30 o 1 /","0 0 1 A,2 0 1 6,4 o 1,6 5 1 6,8 b 1 A,10 o 1 6,12 5 1,14 0 1 6,16 0 1 A,18 0 1 6,20 o 1,22 5 1 6,24 4 1 A,26 5 1 6,28 b 1,30 o 1 6","0 0 1 A,2 o 1 6,4 0 1,6 o 1 6,8 3 1 A,10 o 1 6,12 5 1,14 o 1 6,16 0 1 A,18 o 1 6,20 0 1,22 o 1 6,24 b 1 A,26 o 1 6,28 5 1,30 3 1 6","0 0 1 A,2 o 1 6,4 5 1,6 o 1 6,8 0 1 A,10 o 1 6,12 5 1,14 b 1 6,16 0 1 A,18 o 1 6,20 5 1,22 o 1 6,24 0 1 A,26 o 1 6,28 b 1,30 5 1 6,32 0 1 A,34 o 1 6,36 5 1,38 o 1 6,40 3 1 A,42 o 1 6,44 5 1,46 b 1 6,48 4 1 A,50 o 1 6,52 5 1,54 o 1 6,56 b 1 A,58 o 1 6,60 5 1,62 3 1 6","0 0 1 A,2 o 1 6,4 b 1,6 o 1 6,8 5 1 A,10 o 1 6,12 3 1,14 o 1 6,16 0 1 A,18 o 1 6,20 b 1,22 o 1 6,24 5 1 A,26 4 1 6,28 3 1,30 2 1 6"],
- offbeat:["2 0 1,6 0 1,10 0 1,14 0 1,18 0 1,22 0 1,26 o 1,30 0 1","2 0 2 A,6 0 2,10 0 2 A,14 b 1,15 <0 1,18 0 2 A,22 0 2,26 o 2 A,30 5 2","2 0 2 A,6 b 2 6,10 0 2 A,14 b 2 6,18 0 2 A,22 b 2 6,26 0 2 A,30 5 1 6,31 <0 1","2 0 2 A,6 0 2,10 0 2 A,14 0 1,15 0 1 An,18 0 2 A,22 0 2,26 o 2 A,30 b 1,31 <0 1","2 0 2 A,6 5 2 6,10 0 2 A,14 5 2 6,18 0 2 A,22 5 2 6,26 0 2 A,30 5 2 6,34 0 2 A,38 b 2 6,42 0 2 A,46 b 2 6,50 0 2 A,54 b 2 6,58 o 2 A,62 <0 2"],
- smooth:["0 0 2 A,2 3 2,4 5 2 A,6 b 2,8 o 2 A,10 b 2,12 5 2,14 3 2 q,16 0 2 A,18 2 2 q,20 3 2,22 5 2,24 6 2 A,26 5 2,28 4 2,30 <0 2","0 0 2 A,3 3 1,5 5 1,7 b 1,9 o 1,11 b 1,13 5 1,15 3 1,16 0 2 A,19 3 1,21 5 1,23 4 1,25 3 1,29 b 1,31 <0 1","0 0 2 A,2 3 2,4 5 2,6 b 2,8 o 2 A,10 b 2,12 5 2,14 3 2,16 0 2 A,18 3 2,20 5 2,22 b 2,24 o 2 A,26 5 2,28 3 2,30 ^^0 1,31 ^0 1","0 0 3 A,3 5 1,4 b 4 /,8 o 3 A,11 b 1,12 5 4 /,16 0 3 A,19 3 1,20 5 4 /,24 6 2 A,26 5 2,28 3 2 /,30 2 1,31 <0 1","0 0 4 A,4 3 4,8 5 4 A,12 b 4,16 o 4 A,20 b 4,24 5 4 A,28 ^0 4,32 0 4 A,36 3 4,40 5 4 A,44 6 4,48 b 4 A,52 6 4,56 5 4 A,60 <0 4"],
- dub:["0 l 8 A,10 0 4 /,16 l 8 A,26 5 4 /,30 <0 2","0 0 6 A,8 0 2 q,10 o 2 p,16 0 6 A,24 5 2,26 b 4","0 0 6 A,8 o 1 q,10 0 4 /,16 0 6 A,24 b 2,26 5 4 /,30 <0 2","0 l 8 A,10 0 2 /,12 5 2,16 l 8 A,26 b 4 /,32 l 8 A,42 0 2 /,44 3 2,48 4 6 A,56 5 4 /,60 b 2,62 <0 2","0 0 4 A,6 0 1 q,8 o 2 /,12 x,16 0 4 A,22 b 1 q,24 5 4 /,30 <0 2"],
+ offbeat:["2 0 1,6 0 1,10 0 1,14 0 1,18 0 1,22 0 1,26 0 1,29 0 1 q,30 o 1,34 0 1,38 0 1,42 0 1,46 0 1,50 0 1,54 0 1,58 0 1,59 0 1 q,62 5 1,63 <0 1","2 0 2 A,6 0 2,10 0 2 A,14 b 1,15 <0 1,18 0 2 A,22 0 2,26 o 2 A,30 5 2","2 0 2 A,6 b 2 6,10 0 2 A,14 b 2 6,18 0 2 A,22 b 2 6,26 0 2 A,30 5 1 6,31 <0 1","2 0 2 A,6 0 2,10 0 2 A,14 0 1,15 0 1 An,18 0 2 A,22 0 2,26 o 2 A,30 b 1,31 <0 1","2 0 2 A,6 5 2 6,10 0 2 A,14 b 1,18 0 2 A,22 5 2 6,26 0 2 A,29 o 1,31 0 1 q,34 0 2 A,38 5 2 6,42 0 2 A,46 b 1,50 0 2 A,54 5 2 6,58 0 1 A,59 o 1,62 b 1,63 <0 1"],
+ smooth:["0 0 2 A,2 3 2,4 5 2 A,6 b 2,8 o 2 A,10 b 2,12 5 1,13 x,14 3 2 q,16 0 2 A,18 2 2 q,20 3 2,22 5 2,24 6 2 A,26 5 2,28 4 2,30 3 1,31 0 1 An,34 3 2,36 5 2 A,38 b 2,40 o 2 A,42 b 2,44 5 1,45 x,46 3 2 q,48 0 2 A,50 3 2,52 5 2,55 b 1,56 o 2 A,58 b 1,59 5 1,60 4 1,61 3 1,62 2 1,63 <0 1","0 0 2 A,3 3 1,5 5 1,7 b 1,9 o 1,11 b 1,13 5 1,15 3 1,16 0 2 A,19 3 1,21 5 1,23 4 1,25 3 1,29 b 1,31 <0 1","0 0 2 A,2 3 2,4 5 2,6 b 2,8 o 2 A,10 b 2,12 5 2,14 3 2,16 0 2 A,18 3 2,20 5 2,22 b 2,24 o 2 A,26 5 2,28 3 2,30 ^^0 1,31 ^0 1","0 0 3 A,3 5 1,4 b 4 /,8 o 3 A,11 b 1,12 5 4 /,16 0 3 A,19 3 1,20 5 4 /,24 6 2 A,26 5 2,28 3 2 /,30 2 1,31 <0 1","0 0 3 A,3 3 1,4 5 2,6 3 2,8 0 3 A,11 5 1,12 b 2,14 5 2,16 0 3 A,19 3 1,20 5 2,22 b 2,24 o 3 A,27 b 1,28 5 2,30 3 2,32 0 3 A,35 3 1,36 5 2,38 3 2,40 0 3 A,43 5 1,44 b 2,46 5 2,48 0 3 A,51 3 1,52 5 2,54 3 2,56 4 2 A,58 5 1,59 x,60 b 1,61 5 1,62 o 1,63 <0 1"],
+ dub:["0 l 8 A,10 0 3 /,13 x,16 l 8 A,26 5 4 /,31 0 1 qn,32 l 8 A,42 0 3 /,45 x,46 o 1 q,48 l 6 A,55 x,56 0 2,58 b 2 /,60 5 2,62 <0 2","0 0 6 A,8 0 1 q,10 o 2 p,13 x,16 0 6 A,23 x,24 5 2,26 b 4,32 0 6 A,40 0 1 q,42 o 2 p,45 x,48 0 6 A,56 0 1 q,58 o 1 p,59 5 1,61 b 1,62 5 1,63 <0 1","0 0 6 A,8 o 1 q,10 0 4 /,16 0 6 A,23 x,24 b 2,26 5 4 /,31 0 1 qn,32 0 5,40 o 1 q,42 0 4 /,48 0 6 A,56 o 1 q,58 5 2 /,60 b 1,61 x,62 <0 2","0 l 8 A,10 0 2 /,12 5 2,16 l 8 A,26 b 4 /,32 l 8 A,42 0 2 /,44 3 2,48 4 6 A,56 5 4 /,60 b 2,62 <0 2","0 0 4 A,6 0 1 q,8 o 2 /,12 x,13 0 1 q,16 0 4 A,22 b 1 q,24 5 4 /,30 0 1 q,32 0 4 A,38 0 1 q,40 o 2 /,44 x,45 0 1 q,48 0 4 A,54 0 1 q,56 o 2 /,59 5 1,60 b 2,62 <0 2"],
  held:["0 0 10 A,10 o 2,12 5 4,16 0 10 A,26 3 2,28 4 2,30 <0 1","0 0 14 A,14 b 1 q,15 <0 1,16 0 12 A,28 5 2 /,30 3 2 /","0 0 16 A,16 0 14 A,30 <0 2,32 0 12 A,44 5 4 /,48 b 8 /,56 5 6 /,62 <0 2","0 l 12 A,12 0 4 /,16 l 12 A,28 b 4 /","0 0 6 A,6 0 2 3,8 o 8 /,16 0 6 A,22 0 2 3,24 3 6 /,30 <0 2"],
  evolve:["0 l 12 A,12 0 4 /,16 3 8 /,24 5 6 /,30 <0 2 /","0 0 6 A,6 2 2 /,8 3 8 /,16 5 6 /,22 4 2 /,24 3 8 /","0 0 8 A,8 5 8 /,16 b 8 /,24 o 6 /,30 b 2,32 0 8 A,40 3 8 /,48 5 8 /,56 4 4 /,60 3 2 /,62 <0 2","0 l 6 A,6 0 2 /,8 5 8 /,16 l 6 A,22 0 2 /,24 b 6 /,30 ^0 2","0 0 8 A,8 m 4 /,12 3 4 /,16 5 8 /,24 b 8 /,32 o 8 A,40 b 8 /,48 5 8 /,56 4 4 /,60 3 2 /,62 <0 2"],
  pulse:["0 0 8 A,8 0 8,16 0 8 A,24 b 4 /,28 5 4 /","0 0 8 A,8 5 8 /,16 0 8 A,24 b 8 /","0 0 16 A,16 0 16 A,32 4 16 A,48 5 12 A,60 <0 4","0 l 8 A,8 0 8,16 l 8 A,24 o 8","0 0 12 A,12 3 4 /,16 0 12 A,28 5 4 /"]};
 const BASS_TIER={"chic":6,"funk":6,"octave":6,"italo":5,"one":5,"moog":6,"offbeat":5,"smooth":5,"dub":5,"held":5,"evolve":5,"pulse":5};
 /* guitar: R rings, r rings on the top 3 strings only (partial chord), m palm-muted chop, d dead-string scratch, n single-note muted pop. Odd 16ths are upstrokes. */
-const GTR_LIB=['dmRmdmRmdmRmdmRm','mdRdmdmRdmRdmdmd','ddRdddRdddRdddRd','..R...R...R..dRd','R..d.dR..d.dR.dd','mRmRmRmRmRmRmRmR','d.Rd.dRd.dRd.dR.','R.mmR.mmR.mmR.mm','..Rd..Rd..Rd..Rd','mmRmmmRmmmRmmRmm',
- 'RdddRdddRdddRddd','ddrdddrdddrdddrd','rdrdddrdrdrdddrd','rddrddrdrddrddrd','n.nnd.n.n.nnd.nd','Rdd.rdd.Rdd.rd.d'];
+/* v0.175: every guitar card is a written 4-bar phrase (bars 1-3 groove, bar 2 answers, bar 4 turns around), with rests so the other parts get room */
+const GTR_LIB=['dmRmdmRmdmRmdmRmdmRmdmRmdmRmd.R.dmRmdmRmdmRmdmRmdmRmdmRmdmRmR.rd','m.R.m.mR.mR.m.m.m.R.m.mR.mR.m.R.m.R.m.mR.mR.m.m.m.R.m.mR..R.rdRd','d.Rd.dR.d.Rd.dR.d.Rd.dR.d.Rd.dddd.Rd.dR.d.Rd.dR.d.Rd.dR.R..R.ddd','..R...R...R...R...R...R...R..dR...R...R...R...R...R...R..R....Rd','R..d.dR..d.dR....R.d.dR..d.d..R.R..d.dR..d.dR...R..d.dR...R..rdd','mRmR..mRmR..mRm.mRmR..mRmR..R.R.mRmR..mRmR..mRm.mRmR..mR..rRmRmR','d..d..R.d..d..R.d..d..R.d.dd..R.d..d..R.d..d..R.d..d..R..R.R.ddd','R.mmR.mmR.mmR.mmR.mmR.mm..mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmRmRm','..r.d.r...r.d.r...r.d.r...r.dRr...r.d.r...r.d.r...r.d.r..dr.R.R.','mmRmmmRm....mRmmmmRmmmRm..R.mRmmmmRmmmRm....mRmmmmRmmmRmR.R.R.dd','R.dd.d.d..dd.d.dR.dd.d.d..dd.dR.R.dd.d.d..dd.d.dR.dd.d.dR.dd.ddd','ddrd..rd..rd..rd..rd..rd..rdddrdddrd..rd..rd..rd..rd..rd.rr...rd','rr......rr......rr....rr........rr......rr......rr......rr..rdrd','r..r..r.r..r..r.r..r..r.r..r..rdr..r..r.r..r..r.r..r..r.rdrdrdr.','n.nn..n.n.nn..n.n.nn..n...nnd.ndn.nn..n.n.nn..n.n.nn..n.nnnn.n.n','R...r...R...r.d.R...r..rR...r...R...r...R...r.d.R...r...R.r.R.rd'];
 /* keys comping: stabs per 16th with velocity */
 const KEYS_LIB={rhodes:['..9...9...9...9.','..9..7....9..7..','9.....7...9.....','..9.....9.9.....','9.....9...9...7.','.....9.......9..'],piano:['..9..9....9..9..','9..9..9...9..9..','..9...9..7..9...','9.9...9.9.9...9.','..99..9...99..9.','9...9..9..9...9.'],
  clav:['..9.7..9..9.7.9.','9..7..9.7.9..7..','.9.9..9..9.9..9.','.99..9.9.99..9.9','9.9.9..99.9.9..9','..9..99...9..99.'],brass:['..9.......9.....','9.........9..9..','......9.......9.','9...........9...','....9.......9.9.','9.....9.........']};
 KEYS_LIB.rhodes.push('...9..9....9...9','..7...9...7...9.','9.....7.........','......9.......9.');KEYS_LIB.piano.push('.9.9..9..9.9..9.','..9.9...9.9...99','..9..9..9..9...9');
 KEYS_LIB.clav.push('.9.79.9..9.79.9.','9.7..97.9.7..979');KEYS_LIB.brass.push('..............9.','9.....9.......9.');
+/* v0.175: written 4-bar comps (bar 2 answers, bar 4 turns around) */
+KEYS_LIB.rhodes.push('..9...9...9...9...9..7....9....7..9...9...9...9...9..7...9..7.9.','9.....7...9.......9.....9.9.....9.....7...9.......9..7..9...9..7','..9..7....9..7.......9.......9....9..7....9..7....9...9..7.9...9','......9...9..7....9.......9...........9...9..7....9...9...99..7.');
+KEYS_LIB.piano.push('..9..9....9..9..9..9..9...9..9....9..9....9..9....9..9..9..9...9','9..9..9...9.......9...9..7..9...9..9..9...9.......99..9...99..99','..9...9..7..9.....9...9.....9..9..9...9..7..9...9.9...9.9.9..9.9');
+KEYS_LIB.clav.push('..9.7..9..9.7.9..9.9..9..9.7..9...9.7..9..9.7.9.9..7..9.7.99.979','9..7..9.7.9..7....9..99...9..99.9..7..9.7.9..7...99..9.9.99.9.97');
+KEYS_LIB.brass.push('..9.......9...........9.......9...9.......9.....9.....9.....9.9.','9...........9.................9.9...........9.......9.......9.99');
 KEYS_LIB.wurli=KEYS_LIB.dxep=KEYS_LIB.vibes=KEYS_LIB.rhodes;KEYS_LIB.organ=KEYS_LIB.piano;
 
 const GEN={
- drums(seed,d,r){const sp=spec('drums'),T=sp&&sp.tpl!=null?DRUM_ALL[sp.tpl]:pick(r,DRUM_T[S.era]),a=accents(seed),p=[];
-  for(let s=0;s<32;s++){const e={k:vel(T.k,s)};
+ drums(seed,d,r){const sp=spec('drums'),T=sp&&sp.tpl!=null?DRUM_ALL[sp.tpl]:pick(r,DRUM_T[S.era]),a=accents(seed),p=[],N4=Object.values(T).some(q=>typeof q==='string'&&q.length>32)?64:32;
+  for(let s=0;s<N4;s++){const e={k:vel(T.k,s)};
    if(T.sn)e.sn=vel(T.sn,s);if(T.cp)e.cp=vel(T.cp,s);if(d>.15&&T.oh)e.oh=vel(T.oh,s);
    if(d>.25){if(T.ph)e.ph=vel(T.ph,s);if(T.ho)e.ho=vel(T.ho,s);if(T.rd)e.rd=vel(T.rd,s)}if(d>.2){if(T.rs)e.rs=vel(T.rs,s);if(T.lz)e.lz=vel(T.lz,s)}
    if(T.ch&&d>.3){const v=vel(T.ch,s);if(v&&(d>.62||s%2===0))e.ch=v}
@@ -1164,23 +1169,23 @@ const GEN={
    if(sp){if(sp.oh===false)delete e.oh;if(sp.cs==='clap'){if(e.sn&&!e.cp)e.cp=e.sn;delete e.sn}else if(sp.cs==='snare'){if(e.cp&&!e.sn)e.sn=e.cp;delete e.cp}
     if(sp.gh===false)delete e.gh;else if(sp.gh&&!e.k&&!e.sn&&(s%16===7||s%16===15))e.gh=.3}
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
- perc(seed,d,r){const a=accents(seed),p=[];
-  for(let s=0;s<32;s++){const e={};
-   const PT=PERC_VAR[(spec('perc')&&spec('perc').pv)||0]||PERC_T;if(d>.2)e.sh=vel(PT.sh,s);
-   if(d>.15&&(vel(PT.hi,s)||(seed[s]&&s%2===1&&!a[s])))e.hi=vel(PT.hi,s)||.65;
+ perc(seed,d,r){const a=accents(seed),p=[],PT=PERC_VAR[(spec('perc')&&spec('perc').pv)||0]||PERC_T,N4=PT.rest?64:32;
+  for(let s=0;s<N4;s++){const e={};
+   if(d>.2)e.sh=vel(PT.sh,s);
+   if(d>.15&&(vel(PT.hi,s)||(!PT.rest&&seed[s]&&s%2===1&&!a[s])))e.hi=vel(PT.hi,s)||.65;
    if(d>.15&&vel(PT.lo,s))e.lo=vel(PT.lo,s);
    if(PT.cb){if(d>.3&&!(spec('perc')&&spec('perc').cb===false))e.cb=vel(PT.cb,s)}else if(d>.35&&a[s]&&s%4!==0&&!(spec('perc')&&spec('perc').cb===false))e.cb=s%8===6?.9:.7;
    if(d>.6||(PT.tbAll&&d>.25))e.tb=vel(PT.tb,s);
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];return parseBass(line,d)},
- chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),p=Array(32).fill(null);
-  for(let s=0;s<32;s++){const k=g[s%16];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
+ chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
+  for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
    p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)}}
   return p},
  keys(seed,d,r){const kk=keysKind(),p=Array(32).fill(null);
   if(SUSTAIN.has(kk)){p[0]={len:15,fall:kk==='strings'&&r()<.4?1:0};p[16]={len:15,fall:kk==='strings'&&r()<.6?1:0};return p}
-  const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),L=sp&&sp.l!=null?lib[sp.l%lib.length]:pick(r,lib);
-  for(let s=0;s<32;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v}}
+  const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),four=lib.filter(q=>q.length>32),L=sp&&sp.l!=null?(sp.l>=1000&&four.length?four[sp.l%four.length]:lib[sp.l%lib.length]):pick(r,lib);
+  if(L.length>32)p.length=64,p.fill(null);for(let s=0;s<p.length;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v}}
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);
   /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
@@ -1189,7 +1194,7 @@ const GEN={
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
-  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];H.ev.forEach(([s,i,len,fl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
+  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];if(H.ev.some(e=>e[0]>=32)){p.length=64;p.fill(null)}H.ev.forEach(([s,i,len,fl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
   const mo=sp&&sp.mo!=null?MOTIFS[sp.mo]:pick(r,MOTIFS),hits=[];for(let s=0;s<12;s++)if(seed[s]&&(s%2===0||d>.6))hits.push(s);
   while(hits.length<mo.length)hits.push(Math.min(11,(hits.at(-1)??-3)+3));
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
@@ -1605,7 +1610,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.resume().catch(()=>{});
   /* master: glue compressor, tape, then a limiter (M.comp) */
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
-  M.master=G(.38);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
+  /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */M.master=G(.2);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
   M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=1.5;M.tapeLP.disconnect();M.tapeLP.connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
@@ -1618,18 +1623,18 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
    M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start()}
    let n=M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);if(SND_SHAPE[p])n=shapeNodes(p,n);if(HPF[p])n=n.connect(BQ('highpass',HPF[p],.6));
    if(p==='drums'){const pc=ctx.createDynamicsCompressor();pc.threshold.value=-32;pc.ratio.value=8;pc.attack.value=.002;pc.release.value=.09;pc.knee.value=4;M.drumPar=G(.42);M.drumParIn=pc;M.drumPar.connect(M.cut||M.musicBus);pc.connect(M.drumPar)}
-   if(p==='bass'){const lo=BQ('peaking',90,.9),pr=BQ('peaking',700,1),cp=ctx.createDynamicsCompressor();lo.gain.value=2.5;pr.gain.value=2;cp.threshold.value=-20;cp.ratio.value=4;cp.attack.value=.006;cp.release.value=.14;cp.knee.value=6;
-    M.bassMove=BQ('lowpass',20000,1.2);M.bassDuck=G(1);M.bassSub=G(1);M.bassSub.connect(lo);n=n.connect(lo).connect(pr).connect(cp).connect(M.bassMove).connect(M.bassDuck)}
+   if(p==='bass'){const lo=BQ('peaking',90,.9),pr=BQ('peaking',700,1),cp=ctx.createDynamicsCompressor();lo.gain.value=2.5;pr.gain.value=.75;/* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */M.bassPr=pr;M.bassLo=lo;cp.threshold.value=-20;cp.ratio.value=4;cp.attack.value=.006;cp.release.value=.14;cp.knee.value=6;
+    M.bassMove=BQ('lowpass',20000,1.2);M.bassDuck=G(1);M.bassSub=G(1);M.bassSub.connect(lo);n=n.connect(lo).connect(pr).connect(cp).connect(M.bassMove).connect(M.bassDuck).connect(G(.89))}
    if(PAN[p]!=null&&ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=PAN[p];n=n.connect(pn)}M.post[p]=n;if(p==='drums')n.connect(M.drumParIn);n.connect(p==='drums'||p==='perc'?M.cut:M.pump)});M.bassIn=G(1.6);M.bassSh=ctx.createWaveShaper();{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}M.bassSh.curve=c}M.bassIn.connect(M.bassSh).connect(M.bass);M.kickSh=ctx.createWaveShaper();M.kickSh.curve=M.bassSh.curve;M.kickOut=G(.85);M.kickSh.connect(M.kickOut).connect(M.drums);
   M.ensIn=G(1);M.ensOut=G(1);M.ensIn.connect(M.ensOut);[[.007,.53],[.011,.81],[.015,1.23]].forEach(([d,r])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0022);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.55);M.ensIn.connect(dl).connect(wg).connect(M.ensOut)});M.ensOut.connect(M.keys);{const l=osc('sine',.32,0),lg=G(700);l.connect(lg);l.start();let pr=M.ensOut;for(let i=0;i<4;i++){const a=BQ('allpass',800,.6);lg.connect(a.frequency);pr.connect(a);pr=a}M.keysPh=G(0);pr.connect(M.keysPh).connect(M.keys)}
   M.chankIn=G(1);{/* a clean guitar compressor evens out the strings and brings up the muted strums */const gc=DC(-22,4,6,.015,.12),mk=G(1.0);/* v0.171: 15 ms attack lets the pick's snap through before it clamps (research: slow attack for funk cleans) */M.chankIn.connect(gc).connect(mk).connect(M.chank)}{const dl=ctx.createDelay(.05);dl.delayTime.value=.006;const l=osc('sine',.7,0),lg=G(.0015);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.45);M.chankIn.connect(dl).connect(wg).connect(M.chank);M.gChD=lg;M.gChW=wg}
-  M.room=ctx.createConvolver();M.room.buffer=makeIR(.5,.004,.35,7000,2400);M.roomSend=G(.16);M.roomSend.connect(M.room).connect(M.drums);M.vox=G(.9);M.vox.connect(M.musicBus);M.BG={drums:.85,perc:.53,bass:.88,chank:1.5,keys:1.5,lead:2.2,hstr:.85};
+  M.room=ctx.createConvolver();M.room.buffer=makeIR(.5,.004,.35,7000,2400);M.roomSend=G(.16);M.roomSend.connect(M.room).connect(M.drums);M.vox=G(.9);M.vox.connect(M.musicBus);/* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them */M.BG={drums:.85,perc:.53,bass:.88,chank:1.68,keys:1.9,lead:2.2,hstr:1.25};
   const mkPan=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);return p};
-  M.hatBus=mkPan(.15,M.drums);M.hatBus.channelCount=2;{const hb=G(1.7);hb.connect(M.hatBus);M.hatIn=hb}M.bgL=mkPan(-.4,M.perc);M.bgR=mkPan(.4,M.perc);M.cbBus=mkPan(.22,M.perc);M.tbBus=mkPan(-.28,M.perc);M.shk=G(1);M.shk.connect(mkPan(-.32,M.perc));
+  M.hatBus=mkPan(.15,M.drums);M.hatBus.channelCount=2;{const hb=G(1.7);hb.connect(M.hatBus);M.hatIn=hb}/* v0.174: percussion panned wide (genre doc); the shaker alternates hard left and right */M.bgL=mkPan(-.65,M.perc);M.bgR=mkPan(.65,M.perc);M.cbBus=mkPan(.45,M.perc);M.tbBus=mkPan(-.5,M.perc);M.shk=G(1);M.shk.connect(mkPan(0,M.perc));
   M.rhodes=G(1);{const rp=mkPan(0,M.keys);if(rp.pan){const l=osc('sine',3.2,0),lg=G(.22);l.connect(lg).connect(rp.pan);l.start()}M.rhodes.connect(rp)}
   M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);M.miLead=G(.55);M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
-  [[.009,.31,-.5],[.013,.47,.5]].forEach(([d,r,pn])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0025);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.4),pp=mkPan(pn,M.lead);M.miLead.connect(dl).connect(wg).connect(pp)});M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(M.drums);
+  [[.009,.31,-.5],[.013,.47,.5]].forEach(([d,r,pn])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0025);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.4),pp=mkPan(pn,M.lead);M.miLead.connect(dl).connect(wg).connect(pp)});M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
   M.strEcho=G(0);M.miStr.connect(M.strEcho);
   M.bEchoD=ctx.createDelay(1);M.bassEcho=G(0);{const bp=mkPan(.55,M.bass);M.bassIn.connect(M.bEchoD);M.bEchoD.connect(M.bassEcho).connect(bp)}
   M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
@@ -1661,9 +1666,9 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   {M.lPP=G(0);const dl=ctx.createDelay(2),dr=ctx.createDelay(2),fb=G(.38),lp=BQ('lowpass',4000,.6),pl=mkPan(-.75,M.musicBus),pr=mkPan(.75,M.musicBus);M.lead.connect(M.lPP);M.lPP.connect(lp);lp.connect(dl);lp.connect(dr);dl.connect(pl);dr.connect(pr);dl.connect(fb);fb.connect(lp);M.lppL=dl;M.lppR=dr}
   M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
   M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn()}
-function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt():0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
+function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
 function setTempoNodes(){if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
-function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*3;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(16000-g*7000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
+function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(16000-g*7000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
 const held={};
 function setFx(n,v,tc){if(!ctx)return;const t=ctx.currentTime;tc=tc||.03;
   if(n==='fl'){M.flWet.gain.setTargetAtTime(v*.9,t,tc);M.flFb.gain.setTargetAtTime(.2+.6*v,t,tc)}
@@ -1773,8 +1778,8 @@ const KITX={
  'ROOM':{k:[2.1,1.15,.018,.14],kn:.4,kc:2500,s:[200,175,.06,.45],sn:.2,sh:400,sl:5000,snm:.8,c:[1100,.2],h:[1.2,.02,.4,.15,5000],room:.45,roomLen:.35,t:[1.15,.28]},
  'SP12':{k:[3,1.08,.015,.2],ksat:1.8,s:[210,180,.05,.6],sn:.12,c:[1150,.16],h:[1.6,.02,.2,.35,6000],bits:12},
  /* contemporary */
- NUDISCO:{k:[3.4,1,.012,.28],kn:.35,ksat:1.8,s:[200,170,.06,.5],sn:.14,sl:9000,sh:1500,c:[1300,.2],h:[1.8,.025,.22,.4,7500]},
- FRENCH:{k:[3,1.05,.02,.22],kn:.3,ksat:2.6,s:[190,165,.06,.55],sn:.13,sl:6500,sh:900,snm:.9,c:[1000,.24],h:[1.3,.03,.3,.25,6000],sat:1.8,bits:12},
+ NUDISCO:{k:[3.4,1,.012,.11],kn:.35,ksat:1.8,s:[200,170,.06,.5],sn:.14,sl:9000,sh:1500,c:[1300,.2],h:[1.8,.025,.22,.4,7500]},
+ FRENCH:{k:[3,1.05,.02,.085],kn:.3,ksat:2.6,s:[190,165,.06,.55],sn:.13,sl:6500,sh:900,snm:.9,c:[1000,.24],h:[1.3,.03,.3,.25,6000],sat:1.8,bits:12},
  LOFI:{k:[2.2,1,.015,.2],kn:.25,ksat:1.5,s:[210,180,.05,.5],sn:.12,sl:5000,sh:700,c:[1100,.17],h:[1.2,.02,.2,.2,5000],room:.2,roomLen:.2,bits:10,hold:3},
  MINIMAL:{k:[4,1.1,.008,.15],kn:.5,ksat:1.4,s:[300,260,.025,.3],sn:.05,sl:9000,sh:2500,c:[1600,.07],h:[2.4,.006,.06,.6,9000],t:[1.2,.1]}};
 function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=S.key;
@@ -1801,7 +1806,7 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
     if(X.sat)for(const k in K)K[k]=DSP.norm(DSP.sat(K[k],X.sat),.9);
     if(X.bits)for(const k in K)K[k]=DSP.crush(K[k],X.bits,X.hold||2);
   }else if(name==='808'){
-    K.kick=DSP.norm(DSP.sat(DSP.mix([DSP.env(DSP.tone(N(1.4),kf*2.2,kf,.012),t=>Math.exp(-t/.38)),1],[DSP.env(DSP.hp(DSP.noise(N(.004)),3000),t=>1-t/.004),.3]),1.25),.95);
+    K.kick=DSP.norm(DSP.sat(DSP.mix([DSP.env(DSP.tone(N(1.4),kf*2.2,kf,.012),t=>Math.exp(-t/.135)),1],[DSP.env(DSP.hp(DSP.noise(N(.004)),3000),t=>1-t/.004),.3]),1.25),.95);
     K.snare=DSP.norm(DSP.mix([DSP.env(DSP.tone(N(.25),190,182,.02),t=>Math.exp(-t/.08)),.55],[DSP.env(DSP.tone(N(.25),335,330,.02),t=>Math.exp(-t/.05)),.4],[DSP.env(DSP.hp(DSP.bp(DSP.noise(N(.3)),6000,.6),1500),t=>Math.exp(-t/.11)),.75]),.9);
     K.clap=clap(1050,.16);
     K.rim=DSP.norm(DSP.env(DSP.bp(DSP.mix([DSP.tone(N(.06),1667,1667,1),.7],[DSP.tone(N(.06),455,455,1),.6]),1700,2),t=>Math.exp(-t/.009)),.8);
@@ -1811,7 +1816,7 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
     K.congaL=conga(pcNear(key,55),.16);K.congaH=conga(pcNear(key,62),.12);
     K.cb=cowbell();K.sh=shaker();K.tb=tamb(0);K.crash=crash(0);
   }else if(name==='909'){
-    const body=DSP.env(DSP.tone(N(.8),kf*5.5,kf*1.05,.018),t=>Math.exp(-t/.26));
+    const body=DSP.env(DSP.tone(N(.8),kf*5.5,kf*1.05,.018),t=>Math.exp(-t/.11));
     K.kick=DSP.norm(DSP.sat(DSP.mix([body,1],[DSP.env(DSP.lp(DSP.noise(N(.006)),7000),t=>1-t/.006),.35],[DSP.env(DSP.tone(N(.01),2200,1200,.002,'tri'),t=>1-t/.01),.25]),1.8),.95);
     K.snare=DSP.norm(DSP.mix([DSP.env(DSP.tone(N(.25),260,185,.02,'tri'),t=>Math.exp(-t/.06)),.6],[DSP.env(DSP.tone(N(.25),440,330,.02,'tri'),t=>Math.exp(-t/.04)),.35],[DSP.env(DSP.hp(DSP.lp(DSP.noise(N(.35)),8000),1200),t=>Math.exp(-t/.15)),.8]),.9);
     K.clap=clap(1250,.22);
@@ -1955,7 +1960,7 @@ function gtrVoicing(ci,sus){const v=gtrP().voicing;
   if(v==='oct'){const n=gtrFrag(ci),top=n.at(-1);return[top-12,top]}
   const n=gtrFrag(ci,sus);if(!sus)gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
 function chankHit(t,notes,kind,up,vel){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8);if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
-  const wm=wahMode();if(wm==='env'&&M.wahF){M.wahF.frequency.setValueAtTime(2800,t);M.wahF.frequency.setTargetAtTime(450,t+.004,.07)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
+  const wm=wahMode();if(wm==='env'&&M.wahF){M.wahF.frequency.setValueAtTime(2300,t);M.wahF.frequency.setTargetAtTime(800,t+.004,.05)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
   if(acc){g.gain.setTargetAtTime(vv*.5,t+.02,.03);g.gain.setTargetAtTime(0,t+.11,.04)}else g.gain.setTargetAtTime(0,t+.012,.016);
   const hp=BQ('highpass',320),pr=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pr.gain.value=6;
   const voi=notes.map(m=>m<62?m+12:m).sort((a,b)=>a-b),ord=up?voi.slice().reverse():voi;
@@ -1977,10 +1982,10 @@ function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.
   if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
   if(MI){const k=(o.vel||(stab?.07:.05))/(stab?.07:.05);const pad=E==='pad';
    miPost(stab?{t,ev:'str',notes,a:o.forceStr?strAtt(.006):.006,d:.15,s:.5,r:.12,reg:o.reg??.5,gain:1.25*k,len:Math.max(len,.12),fall:0}:{t,ev:'str',notes,a:o.a??(pad?.45:o.swell?.35:.14),d:pad?1:.4,s:.9,r:pad?.8:.38,reg:o.reg??(pad?.25:.42),gain:k,len,fall:o.fall?1:0});return}
-  const pad=E==='pad',att=stab?.012:(pad?.4:.14),rel=stab?.12:(pad?.7:.38),end=t+Math.max(len,att)+rel*3+.2;
-  const f=BQ('lowpass',stab?4200:(pad?1100:3000),.6);
+  const pad=E==='pad',att=stab?.012:(pad?.22:.14),rel=stab?.12:(pad?.5:.38),end=t+Math.max(len,att)+rel*3+.2;
+  const f=BQ('lowpass',stab?4200:(pad?2000:3000),.6);
   if(stab){f.frequency.setValueAtTime(5200,t);f.frequency.setTargetAtTime(1800,t+.02,.1)}
-  else if(pad){const l=osc('sine',.13,t),lg=G(500);l.connect(lg).connect(f.frequency);l.start(t);l.stop(end)}
+  else if(pad){const l=osc('sine',.13,t),lg=G(700);l.connect(lg).connect(f.frequency);l.start(t);l.stop(end)}
   const hs=BQ('highshelf',5000);hs.gain.value=-6;
   const g=G(0),pk=o.vel||(stab?.07:.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setTargetAtTime(0,t+Math.max(len,att),rel/3);
   const vib=osc('sine',5.1,t),vg=G(0);vg.gain.setValueAtTime(0,t+.25);vg.gain.linearRampToValueAtTime(stab?0:5,t+.8);vib.connect(vg);vib.start(t);vib.stop(end);
@@ -2099,7 +2104,7 @@ const SUSTAIN=new Set(['pad','strings']);
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */
 const STRAT={b:.88,mb:.7,damp:.78,ring:.16,mute:.035,st:.27};
 const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
- tele:{g:{b:.95,mb:.78,damp:.82,ring:.13,mute:.03,st:.3},hp:380,pk:[3400,7],lp:9000},
+ tele:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500},
  jazz:{g:{b:.6,mb:.5,damp:.7,ring:.22,mute:.04,st:.25},hp:180,pk:[1200,3],lp:3800},
  muted:{g:{b:.8,mb:.62,damp:.75,ring:.07,mute:.022,st:.27},hp:320,pk:[2400,4],lp:6500},
  wah:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step'},
@@ -2129,7 +2134,7 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 const TRIM={drums:{'606':2,'707':-1,'808':-4,'909':-2.5,CR78:3.5,LINN:1,DMX:-1,LIVE:3.5,ROOM:3,SP12:-1,NUDISCO:-2,FRENCH:-2.5,LOFI:-1},
  perc:{'808':-1.5,bongos:3,timbales:4,agogo:4,claves:6,cabasa:2,tamb:1,syndrum:-2.5},
  bass:{round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
- chank:{strat:1.5,tele:1,jazz:1,muted:2,wah:1.5,env:1,octave:2},
+ chank:{strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
  keys:{piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
  lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,strings:7,piano:3.5,guitar:7,vibes:1},
  hstr:{philly:12,juno:8,violins:6,solina:-2,obx:-3,orch:-2}};
@@ -2324,13 +2329,19 @@ const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'t
 
 /* ---------- cards ---------- */
 const rnd=a=>a[Math.floor(Math.random()*a.length)];const pickSnd=(p,era)=>era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
-function deal(p,wild){const out=[],used=new Set();
-  for(let k=0;k<(wild?1:4);k++){let c,tries=0;do{c=card(p,wild||k>=2);tries++}while(used.has(c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title)&&tries<20);used.add(c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title);out.push(c)}return wild?out[0]:out}
+/* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
+   A deal of four tries to hold four different roles, so the choices feel different. */
+const TAG_T={drums:[13,10.5],bass:[9,4],keys:[3.8,2.5],chank:[11,6.5],perc:[12.5,9],lead:[5,2],hstr:[8,4]};
+function cardTag(c){let pat;try{pat=previewPat(c)}catch(e){return ''}if(!pat||!pat.length)return '';let n=0,odd=0;pat.forEach((e,s)=>{if(e&&Object.keys(e).length){n++;if(s%2)odd++}});if(!n)return '';
+  const per=n/(pat.length/16),T=TAG_T[c.p]||[8,3],sy=odd/n;if(c.p!=='drums'&&c.p!=='perc'&&c.p!=='chank'?sy>=.22:sy>=.42)return 'PUSHED';return per>=T[0]?'BUSY':per<=T[1]?'SPARSE':'STEADY'}
+function deal(p,wild){const out=[],used=new Set(),tags=new Set();const id=c=>c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title;
+  for(let k=0;k<(wild?1:4);k++){let c,best=null,tries=0;do{c=card(p,wild||k>=2);c.tag=cardTag(c);tries++;if(!used.has(id(c))&&!best)best=c}while((used.has(id(c))||(!wild&&tags.has(c.tag)))&&tries<24);
+   if(used.has(id(c))||tags.has(c.tag))c=best||c;used.add(id(c));tags.add(c.tag);if(c.tag)c.sub=c.sub+' · '+c.tag;out.push(c)}return wild?out[0]:out}
 function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=id=>(SOUNDS[p].find(x=>x[0]===id)||[0,id])[1];
   if(p==='drums'){const pool=DRUM_ALL.map((T,i)=>[T,i]).filter(([T])=>free||T.era===S.era),[T,i]=rnd(pool);c.f={tpl:i,oh:true,cs:'both',gh:true};c.dens=.6;c.title=T.n+' BEAT';c.sub='on a '+sn(c.snd)}
   else if(p==='bass'){const wst=()=>{let t=Math.random()*BASS_STYLES.reduce((a,s)=>a+BASS_TIER[s],0);for(const s of BASS_STYLES){t-=BASS_TIER[s];if(t<0)return s}return 'chic'},st=free?wst():(Math.random()<.3?bassStyle():wst()),n=BASS_LIB[st].length;const art=rnd([['normal',1],['legato',1.25],['legato',1.25]]);
    const lng=st==='evolve'||st==='pulse'||st==='held';c.f={style:st,line:bassLinePick(st,Math.random),kn:lng?{busy:.5,push:0,walk:0,len:1,oct:0,move:rnd([.35,.55,.75])}:{busy:.5,push:0,walk:0,len:art[1],oct:0}};if(lng)art[0]='evolving';c.dens=.6;c.title=BASS_NAMES[st]+(n>1?' '+(c.f.line+1):'');c.sub=sn(c.snd)+' · '+art[0]}
-  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,l:Math.floor(Math.random()*3)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
+  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,l:Math.random()<.65?1000+Math.floor(Math.random()*12):Math.floor(Math.random()*840)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
   else if(p==='chank'){const g=Math.floor(Math.random()*GTR_LIB.length);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}
   else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=PERC_NAMES[c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
@@ -2692,7 +2703,8 @@ const morphKit=p=>{const P=S.players[p];return P&&P.mor&&P.mor.m>.02&&P.mor.snd!
 S.feel=S.feel||{};
 const feelMs=k=>(S.feel&&S.feel[k])||0;
 const feelT=k=>feelMs(k)/1000;
-const human=()=>(S.feel&&S.feel.human)||0;
+/* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves */
+const human=()=>S.feel&&S.feel.human!=null?S.feel.human:.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
 S.lanes=S.lanes||{};
@@ -3098,9 +3110,9 @@ const PLAY={
   if(S.abs<S.fillEnd)tomHit(t,['tomH','tomH','tomM','tomL'][Math.min(3,3-(S.fillEnd-S.abs-1))],.9)},
  perc(x){const e=x.pat('perc')[x.s]||{},tp=x.t+x.f('perc')+x.sw+x.jit();
   /* the 16th tambourine: accents on the 8ths, heaviest on 2 and 4 */
-  {const tl=kn('perc','tamb',.55);if(tl>.03&&!(x.s%2===1&&busy16(x))){const bs=x.s%16,acc=bs%8===4?1:bs%2===0?.72:.45;tamb16(x.t+x.f('perc')+(x.s%2?x.sw:0)+x.jit()*.6,tl*acc*x.hv(),x.s%2===1)}}
+  {const tl=kn('perc','tamb',.55);if(tl>.03&&!(x.s%2===1&&(busy16(x)||percRest()))){const bs=x.s%16,acc=bs%8===4?1:bs%2===0?.72:.45;tamb16(x.t+x.f('perc')+(x.s%2?x.sw:0)+x.jit()*.6,tl*acc*x.hv(),x.s%2===1)}}
   const ck=kn('perc','conga',1),sh=kn('perc','shk',1),cw=kn('perc','cow',1);if(e.hi)bongo(tp,true,ck*e.hi*x.hv());/* perc velocities come from the maps in 20-parts.js */if(e.lo)bongo(tp,false,ck*e.lo*x.hv());if(e.cb)cowbell(tp,cw*x.hv());
-  if(e.sh)shaker(x.t+x.f('perc')+x.sw+x.jit(),sh*e.sh*x.hv(),x.s%2?.55:-.55);if(e.tb)tamb(tp,e.tb*x.hv())},
+  if(e.sh)shaker(x.t+x.f('perc')+x.sw+x.jit(),sh*e.sh*x.hv(),x.s%2?.75:-.75);if(e.tb)tamb(tp,e.tb*x.hv())},
  bass(x){const st=bassStyle(),ci=S.bassFollow===false?S.slots[0]:x.ci,nci=S.bassFollow===false?S.slots[0]:x.nci;
   /* PULSE: the long notes pump in 8ths (deeper on the beat), MOVE sets how deep */
   if(st==='pulse'&&M.bassDuck&&x.s%2===0){const dp=.45+kn('bass','move',.5)*.45,t0=x.t+x.f('bass');M.bassDuck.gain.cancelScheduledValues(t0);M.bassDuck.gain.setTargetAtTime(1-dp*(x.s%4===0?1:.7),t0,.004);M.bassDuck.gain.setTargetAtTime(1,t0+.012,x.d*.55)}
@@ -3128,7 +3140,7 @@ const PLAY={
   /* a stab on the last 16th of a bar already plays the next chord (Daft Punk, Kerri Chandler) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
- lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2)return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;
+ lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
@@ -3172,6 +3184,9 @@ function vlead(n){n=n.slice().sort((a,b)=>a-b);const prev=S._kv;let best=n,bd=1e
     const dd=prev&&prev.length===v.length?v.reduce((a,m,i)=>a+Math.abs(m-prev[i]),0):Math.abs(mid-64);if(dd<bd){bd=dd;best=v}}}
   S._kv=best;return best}
 /* v0.173 groove: only one part drives the 16ths. When the guitar (on) or the shaker already run 16ths, the tambourine plays 8ths. */
+/* v0.175: a written 4-bar hook plays its whole phrase (its rests are written in) */
+function hook4(){const sp=S.players.lead&&S.players.lead.spec;return !!(sp&&sp.kind==='riff'&&sp.hook!=null&&HOOK_LIB[sp.hook%HOOK_LIB.length].ev.some(e=>e[0]>=32))}
+const percRest=()=>{const sp=S.players.perc&&S.players.perc.spec;return !!(sp&&(PERC_VAR[sp.pv||0]||{}).rest)};
 function busy16(x){const k=S.abs>>4;if(x._b16k===k)return x._b16;let g=0,sh=0;const gp=x.on('chank')?x.pat('chank'):null,pp=x.pat('perc');
   for(let i=0;i<16;i++){const s=(x.s&~15)+i;if(gp&&gp[s])g++;if(pp[s]&&pp[s].sh)sh++}x._b16k=k;return x._b16=g>=9||sh>=9}
 /* v0.173 groove: the keys stay above the bass. Notes under the bass's top note go up an octave (floor A3 to C4). */

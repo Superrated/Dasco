@@ -38,13 +38,19 @@ const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'t
 
 /* ---------- cards ---------- */
 const rnd=a=>a[Math.floor(Math.random()*a.length)];const pickSnd=(p,era)=>era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
-function deal(p,wild){const out=[],used=new Set();
-  for(let k=0;k<(wild?1:4);k++){let c,tries=0;do{c=card(p,wild||k>=2);tries++}while(used.has(c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title)&&tries<20);used.add(c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title);out.push(c)}return wild?out[0]:out}
+/* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
+   A deal of four tries to hold four different roles, so the choices feel different. */
+const TAG_T={drums:[13,10.5],bass:[9,4],keys:[3.8,2.5],chank:[11,6.5],perc:[12.5,9],lead:[5,2],hstr:[8,4]};
+function cardTag(c){let pat;try{pat=previewPat(c)}catch(e){return ''}if(!pat||!pat.length)return '';let n=0,odd=0;pat.forEach((e,s)=>{if(e&&Object.keys(e).length){n++;if(s%2)odd++}});if(!n)return '';
+  const per=n/(pat.length/16),T=TAG_T[c.p]||[8,3],sy=odd/n;if(c.p!=='drums'&&c.p!=='perc'&&c.p!=='chank'?sy>=.22:sy>=.42)return 'PUSHED';return per>=T[0]?'BUSY':per<=T[1]?'SPARSE':'STEADY'}
+function deal(p,wild){const out=[],used=new Set(),tags=new Set();const id=c=>c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title;
+  for(let k=0;k<(wild?1:4);k++){let c,best=null,tries=0;do{c=card(p,wild||k>=2);c.tag=cardTag(c);tries++;if(!used.has(id(c))&&!best)best=c}while((used.has(id(c))||(!wild&&tags.has(c.tag)))&&tries<24);
+   if(used.has(id(c))||tags.has(c.tag))c=best||c;used.add(id(c));tags.add(c.tag);if(c.tag)c.sub=c.sub+' · '+c.tag;out.push(c)}return wild?out[0]:out}
 function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=id=>(SOUNDS[p].find(x=>x[0]===id)||[0,id])[1];
   if(p==='drums'){const pool=DRUM_ALL.map((T,i)=>[T,i]).filter(([T])=>free||T.era===S.era),[T,i]=rnd(pool);c.f={tpl:i,oh:true,cs:'both',gh:true};c.dens=.6;c.title=T.n+' BEAT';c.sub='on a '+sn(c.snd)}
   else if(p==='bass'){const wst=()=>{let t=Math.random()*BASS_STYLES.reduce((a,s)=>a+BASS_TIER[s],0);for(const s of BASS_STYLES){t-=BASS_TIER[s];if(t<0)return s}return 'chic'},st=free?wst():(Math.random()<.3?bassStyle():wst()),n=BASS_LIB[st].length;const art=rnd([['normal',1],['legato',1.25],['legato',1.25]]);
    const lng=st==='evolve'||st==='pulse'||st==='held';c.f={style:st,line:bassLinePick(st,Math.random),kn:lng?{busy:.5,push:0,walk:0,len:1,oct:0,move:rnd([.35,.55,.75])}:{busy:.5,push:0,walk:0,len:art[1],oct:0}};if(lng)art[0]='evolving';c.dens=.6;c.title=BASS_NAMES[st]+(n>1?' '+(c.f.line+1):'');c.sub=sn(c.snd)+' · '+art[0]}
-  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,l:Math.floor(Math.random()*3)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
+  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,l:Math.random()<.65?1000+Math.floor(Math.random()*12):Math.floor(Math.random()*840)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
   else if(p==='chank'){const g=Math.floor(Math.random()*GTR_LIB.length);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}
   else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=PERC_NAMES[c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;

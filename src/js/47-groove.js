@@ -92,7 +92,8 @@ const morphKit=p=>{const P=S.players[p];return P&&P.mor&&P.mor.m>.02&&P.mor.snd!
 S.feel=S.feel||{};
 const feelMs=k=>(S.feel&&S.feel[k])||0;
 const feelT=k=>feelMs(k)/1000;
-const human=()=>(S.feel&&S.feel.human)||0;
+/* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves */
+const human=()=>S.feel&&S.feel.human!=null?S.feel.human:.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
 S.lanes=S.lanes||{};

@@ -31,8 +31,8 @@ const KITX={
  'ROOM':{k:[2.1,1.15,.018,.14],kn:.4,kc:2500,s:[200,175,.06,.45],sn:.2,sh:400,sl:5000,snm:.8,c:[1100,.2],h:[1.2,.02,.4,.15,5000],room:.45,roomLen:.35,t:[1.15,.28]},
  'SP12':{k:[3,1.08,.015,.2],ksat:1.8,s:[210,180,.05,.6],sn:.12,c:[1150,.16],h:[1.6,.02,.2,.35,6000],bits:12},
  /* contemporary */
- NUDISCO:{k:[3.4,1,.012,.28],kn:.35,ksat:1.8,s:[200,170,.06,.5],sn:.14,sl:9000,sh:1500,c:[1300,.2],h:[1.8,.025,.22,.4,7500]},
- FRENCH:{k:[3,1.05,.02,.22],kn:.3,ksat:2.6,s:[190,165,.06,.55],sn:.13,sl:6500,sh:900,snm:.9,c:[1000,.24],h:[1.3,.03,.3,.25,6000],sat:1.8,bits:12},
+ NUDISCO:{k:[3.4,1,.012,.11],kn:.35,ksat:1.8,s:[200,170,.06,.5],sn:.14,sl:9000,sh:1500,c:[1300,.2],h:[1.8,.025,.22,.4,7500]},
+ FRENCH:{k:[3,1.05,.02,.085],kn:.3,ksat:2.6,s:[190,165,.06,.55],sn:.13,sl:6500,sh:900,snm:.9,c:[1000,.24],h:[1.3,.03,.3,.25,6000],sat:1.8,bits:12},
  LOFI:{k:[2.2,1,.015,.2],kn:.25,ksat:1.5,s:[210,180,.05,.5],sn:.12,sl:5000,sh:700,c:[1100,.17],h:[1.2,.02,.2,.2,5000],room:.2,roomLen:.2,bits:10,hold:3},
  MINIMAL:{k:[4,1.1,.008,.15],kn:.5,ksat:1.4,s:[300,260,.025,.3],sn:.05,sl:9000,sh:2500,c:[1600,.07],h:[2.4,.006,.06,.6,9000],t:[1.2,.1]}};
 function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=S.key;
@@ -59,7 +59,7 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
     if(X.sat)for(const k in K)K[k]=DSP.norm(DSP.sat(K[k],X.sat),.9);
     if(X.bits)for(const k in K)K[k]=DSP.crush(K[k],X.bits,X.hold||2);
   }else if(name==='808'){
-    K.kick=DSP.norm(DSP.sat(DSP.mix([DSP.env(DSP.tone(N(1.4),kf*2.2,kf,.012),t=>Math.exp(-t/.38)),1],[DSP.env(DSP.hp(DSP.noise(N(.004)),3000),t=>1-t/.004),.3]),1.25),.95);
+    K.kick=DSP.norm(DSP.sat(DSP.mix([DSP.env(DSP.tone(N(1.4),kf*2.2,kf,.012),t=>Math.exp(-t/.135)),1],[DSP.env(DSP.hp(DSP.noise(N(.004)),3000),t=>1-t/.004),.3]),1.25),.95);
     K.snare=DSP.norm(DSP.mix([DSP.env(DSP.tone(N(.25),190,182,.02),t=>Math.exp(-t/.08)),.55],[DSP.env(DSP.tone(N(.25),335,330,.02),t=>Math.exp(-t/.05)),.4],[DSP.env(DSP.hp(DSP.bp(DSP.noise(N(.3)),6000,.6),1500),t=>Math.exp(-t/.11)),.75]),.9);
     K.clap=clap(1050,.16);
     K.rim=DSP.norm(DSP.env(DSP.bp(DSP.mix([DSP.tone(N(.06),1667,1667,1),.7],[DSP.tone(N(.06),455,455,1),.6]),1700,2),t=>Math.exp(-t/.009)),.8);
@@ -69,7 +69,7 @@ function renderKit(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),K={},key=
     K.congaL=conga(pcNear(key,55),.16);K.congaH=conga(pcNear(key,62),.12);
     K.cb=cowbell();K.sh=shaker();K.tb=tamb(0);K.crash=crash(0);
   }else if(name==='909'){
-    const body=DSP.env(DSP.tone(N(.8),kf*5.5,kf*1.05,.018),t=>Math.exp(-t/.26));
+    const body=DSP.env(DSP.tone(N(.8),kf*5.5,kf*1.05,.018),t=>Math.exp(-t/.11));
     K.kick=DSP.norm(DSP.sat(DSP.mix([body,1],[DSP.env(DSP.lp(DSP.noise(N(.006)),7000),t=>1-t/.006),.35],[DSP.env(DSP.tone(N(.01),2200,1200,.002,'tri'),t=>1-t/.01),.25]),1.8),.95);
     K.snare=DSP.norm(DSP.mix([DSP.env(DSP.tone(N(.25),260,185,.02,'tri'),t=>Math.exp(-t/.06)),.6],[DSP.env(DSP.tone(N(.25),440,330,.02,'tri'),t=>Math.exp(-t/.04)),.35],[DSP.env(DSP.hp(DSP.lp(DSP.noise(N(.35)),8000),1200),t=>Math.exp(-t/.15)),.8]),.9);
     K.clap=clap(1250,.22);
