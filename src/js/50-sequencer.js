@@ -97,7 +97,7 @@ const PLAY={
   if(S.abs<S.fillEnd)tomHit(t,['tomH','tomH','tomM','tomL'][Math.min(3,3-(S.fillEnd-S.abs-1))],.9)},
  perc(x){const e=x.pat('perc')[x.s]||{},tp=x.t+x.f('perc')+x.sw+x.jit();
   /* the 16th tambourine: accents on the 8ths, heaviest on 2 and 4 */
-  {const tl=kn('perc','tamb',.55);if(tl>.03){const bs=x.s%16,acc=bs%8===4?1:bs%2===0?.72:.45;tamb16(x.t+x.f('perc')+(x.s%2?x.sw:0)+x.jit()*.6,tl*acc*x.hv(),x.s%2===1)}}
+  {const tl=kn('perc','tamb',.55);if(tl>.03&&!(x.s%2===1&&busy16(x))){const bs=x.s%16,acc=bs%8===4?1:bs%2===0?.72:.45;tamb16(x.t+x.f('perc')+(x.s%2?x.sw:0)+x.jit()*.6,tl*acc*x.hv(),x.s%2===1)}}
   const ck=kn('perc','conga',1),sh=kn('perc','shk',1),cw=kn('perc','cow',1);if(e.hi)bongo(tp,true,ck*e.hi*x.hv());/* perc velocities come from the maps in 20-parts.js */if(e.lo)bongo(tp,false,ck*e.lo*x.hv());if(e.cb)cowbell(tp,cw*x.hv());
   if(e.sh)shaker(x.t+x.f('perc')+x.sw+x.jit(),sh*e.sh*x.hv(),x.s%2?.55:-.55);if(e.tb)tamb(tp,e.tb*x.hv())},
  bass(x){const st=bassStyle(),ci=S.bassFollow===false?S.slots[0]:x.ci,nci=S.bassFollow===false?S.slots[0]:x.nci;
@@ -117,7 +117,7 @@ const PLAY={
   /* EVOLVE: every long note opens its filter and closes it again; MOVE sets how far */
   if(st==='evolve'&&M.bassMove){const mv=kn('bass','move',.5),t0=x.t,L=e.len*x.d,lo=220+mv*120,hi=lo*Math.pow(2,1+mv*3.5);M.bassMove.frequency.cancelScheduledValues(t0);M.bassMove.frequency.setValueAtTime(lo,t0);M.bassMove.frequency.exponentialRampToValueAtTime(hi,t0+L*.55);M.bassMove.frequency.exponentialRampToValueAtTime(lo*1.3,t0+L*.98)}
   else if(M.bassMove&&x.s===0)M.bassMove.frequency.setTargetAtTime(20000,x.t,.05);
-  const gl=kn('bass','glide',0)>((x.s*37)%100)/100;bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw*.5+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
+  const gl=kn('bass','glide',0)>((x.s*37)%100)/100;{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
  chank(x){const e=x.pat('chank')[x.s];if(!e)return;const ci=x.turn&&x.bs>=14?x.nci:x.ci;const k=e.k||(e.acc?'R':'m'),sus=k==='R'&&x.bs===14&&x.bar%2===1&&CH[ci].t[1]===3;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci,sus),k,e.up,(e.v||1)*x.hv())},
  keys(x){const kk=keysKind(),stabby=!SUSTAIN.has(kk);
   /* chord push: in bar 4 the next chord arrives an 8th early */
@@ -126,15 +126,15 @@ const PLAY={
   const e=x.pat('keys')[x.s];let cc=x.ci;
   /* a stab on the last 16th of a bar already plays the next chord (Daft Punk, Kerri Chandler) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
-  if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t)+x.f('keys'),voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv})}},
- lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2)return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead'),pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;
+  if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
+ lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2)return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
   else if(e.c!=null)LN(t,chordTone(ci,e.c,55),e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1});
   else{let m=leadPitch(e);if(!e.fix&&(bs%4===0||(e.len||1)>=3)){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
    LN(t+(e.dt||0)*d,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
- hstr(x){const {t,d,ci,b}=x;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
+ hstr(x){const {d,ci,b}=x,t=x.t+x.sw;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
 
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
 function strNotes(ci,w){let n=chordNotes(ci,67,true).slice(1).sort((a,b)=>a-b);if(w>.33&&n.length>2){n[1]-=12;n.sort((a,b)=>a-b)}if(w>.66)n=[n[0]-12,...n,n.at(-1)+12];return n}
@@ -170,5 +170,10 @@ function vlead(n){n=n.slice().sort((a,b)=>a-b);const prev=S._kv;let best=n,bd=1e
    for(const sh of[-12,0,12]){const v=c.map(m=>m+sh),mid=(v[0]+v.at(-1))/2;if(mid<56||mid>74)continue;
     const dd=prev&&prev.length===v.length?v.reduce((a,m,i)=>a+Math.abs(m-prev[i]),0):Math.abs(mid-64);if(dd<bd){bd=dd;best=v}}}
   S._kv=best;return best}
+/* v0.173 groove: only one part drives the 16ths. When the guitar (on) or the shaker already run 16ths, the tambourine plays 8ths. */
+function busy16(x){const k=S.abs>>4;if(x._b16k===k)return x._b16;let g=0,sh=0;const gp=x.on('chank')?x.pat('chank'):null,pp=x.pat('perc');
+  for(let i=0;i<16;i++){const s=(x.s&~15)+i;if(gp&&gp[s])g++;if(pp[s]&&pp[s].sh)sh++}x._b16k=k;return x._b16=g>=9||sh>=9}
+/* v0.173 groove: the keys stay above the bass. Notes under the bass's top note go up an octave (floor A3 to C4). */
+function keysFloor(n){const fl=Math.max(57,Math.min(60,(S.bassHi||52)+1));const o=n.map(m=>m<fl?m+12:m).sort((a,b)=>a-b);return o.filter((m,i)=>o.indexOf(m)===i)}
 function voiceNotes(n,inv,open){n=n.slice().sort((a,b)=>a-b);const k=inv===3?2:inv||0;for(let i=0;i<k;i++)n.push(n.shift()+12);n.sort((a,b)=>a-b);
   if(open&&n.length>2){const i=n.length-2;n[i]-=12;n.sort((a,b)=>a-b)}if(inv===3)n=n.map(m=>m+5>79?m:m+(n[0]<55?12:0));return n}
