@@ -214,7 +214,9 @@ const GEN={
   for(let s=0;s<32;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v}}
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);
-  if(k==='arp'){const step=d>.5?1:2;for(let s=0;s<32;s+=step)p[s]={arp:(s/step)%4,len:step};return p}
+  /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
+  if(k==='arp'){const R=arpRate(d);let n=0;if(R==='trip'){for(let i=0;i<24;i++){const pos=i*4/3,s=Math.floor(pos);p[s]={arp:n++,len:4/3,dt:pos-s}}return p}
+   const step=R==='8'?2:1;for(let s=0;s<32;s+=step)p[s]={arp:n++,len:step};return p}
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
@@ -288,7 +290,18 @@ function bassOff(tone,ci){const t=CH[ci].t;return tone==='o'?12:tone==='3'?t[1]:
 const leadBase=()=>pcNear(S.key,57);
 function chordTone(ci,c,base){const t=CH[ci].t,root=pcNear((S.key+CH[ci].off)%12,base||62);return root+t[((c%4)+4)%4]+12*Math.floor(c/4)}
 const leadPitch=e=>e.m!=null?e.m:e.mo!=null?leadBase()+12+e.mo:e.ac!=null?pcNear(S.key,45)+e.ac:leadBase()+SCALE[e.i%7]+12*Math.floor(e.i/7);
-function arpPitch(e,ci,s){const tones=chordNotes(ci,55);const up=(s%16)>=8?12:0;return tones[e.arp%tones.length]+up}
+/* ARP knobs on the HOOK step: SHAPE (the order the chord notes come in), RATE, RANGE (how many octaves it climbs) */
+const ARP_SHAPES=['up','down','up & down','in from the edges','random'],ARP_RATES=['8','16','trip'],ARP_RATE_NAME={'8':'8ths','16':'16ths',trip:'triplets'};
+const arpShape=()=>ARP_SHAPES[Math.min(4,Math.floor(kn('lead','arpShape',0)*5))];
+const arpRate=d=>{const v=kn('lead','arpRate',null);return v==null?(d>.5?'16':'8'):ARP_RATES[Math.min(2,Math.floor(v*3))]};
+const arpRange=()=>1+Math.min(2,Math.floor(kn('lead','arpRange',.5)*3));
+function arpPitch(e,ci,s){const base=chordNotes(ci,55),R=arpRange(),full=[];for(let o=0;o<R;o++)base.forEach(m=>full.push(m+12*o));const L=full.length,n=e.arp,sh=arpShape();let i;
+  if(sh==='down')i=L-1-n%L;else if(sh==='up & down'){const P=Math.max(1,2*L-2),q=n%P;i=q<L?q:P-q}
+  else if(sh==='in from the edges'){const q=n%L;i=q%2===0?q/2:L-1-(q-1)/2}
+  else if(sh==='random')i=Math.floor(rng(n*7919+ci*131+((s||0)>>4)*17)()*L);else i=n%L;
+  return full[Math.max(0,Math.min(L-1,i))]}
+/* switch the hook between its written hook and the arp, keeping which hook it was */
+function toggleArp(){const P=S.players.lead;if(hookKind()==='arp'){S.hookKind=P.prevKind&&P.prevKind!=='arp'?P.prevKind:'riff';if(P.spec)P.spec.kind=S.hookKind}else{P.prevKind=hookKind();S.hookKind='arp';P.spec={...(P.spec||{}),kind:'arp'}}P.kept=false;regen('lead');saveSoon()}
 
 /* interlock and busyness: parts make room for each other; at most 4 busy parts at once */
 const hits=pat=>(pat||[]).filter(e=>e&&Object.keys(e).length).length;

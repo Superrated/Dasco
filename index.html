@@ -874,7 +874,7 @@ registerProcessor('disco-engine', DiscoEngine);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.160';
+const VERSION='0.161';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1156,7 +1156,9 @@ const GEN={
   for(let s=0;s<32;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v}}
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);
-  if(k==='arp'){const step=d>.5?1:2;for(let s=0;s<32;s+=step)p[s]={arp:(s/step)%4,len:step};return p}
+  /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
+  if(k==='arp'){const R=arpRate(d);let n=0;if(R==='trip'){for(let i=0;i<24;i++){const pos=i*4/3,s=Math.floor(pos);p[s]={arp:n++,len:4/3,dt:pos-s}}return p}
+   const step=R==='8'?2:1;for(let s=0;s<32;s+=step)p[s]={arp:n++,len:step};return p}
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
@@ -1230,7 +1232,18 @@ function bassOff(tone,ci){const t=CH[ci].t;return tone==='o'?12:tone==='3'?t[1]:
 const leadBase=()=>pcNear(S.key,57);
 function chordTone(ci,c,base){const t=CH[ci].t,root=pcNear((S.key+CH[ci].off)%12,base||62);return root+t[((c%4)+4)%4]+12*Math.floor(c/4)}
 const leadPitch=e=>e.m!=null?e.m:e.mo!=null?leadBase()+12+e.mo:e.ac!=null?pcNear(S.key,45)+e.ac:leadBase()+SCALE[e.i%7]+12*Math.floor(e.i/7);
-function arpPitch(e,ci,s){const tones=chordNotes(ci,55);const up=(s%16)>=8?12:0;return tones[e.arp%tones.length]+up}
+/* ARP knobs on the HOOK step: SHAPE (the order the chord notes come in), RATE, RANGE (how many octaves it climbs) */
+const ARP_SHAPES=['up','down','up & down','in from the edges','random'],ARP_RATES=['8','16','trip'],ARP_RATE_NAME={'8':'8ths','16':'16ths',trip:'triplets'};
+const arpShape=()=>ARP_SHAPES[Math.min(4,Math.floor(kn('lead','arpShape',0)*5))];
+const arpRate=d=>{const v=kn('lead','arpRate',null);return v==null?(d>.5?'16':'8'):ARP_RATES[Math.min(2,Math.floor(v*3))]};
+const arpRange=()=>1+Math.min(2,Math.floor(kn('lead','arpRange',.5)*3));
+function arpPitch(e,ci,s){const base=chordNotes(ci,55),R=arpRange(),full=[];for(let o=0;o<R;o++)base.forEach(m=>full.push(m+12*o));const L=full.length,n=e.arp,sh=arpShape();let i;
+  if(sh==='down')i=L-1-n%L;else if(sh==='up & down'){const P=Math.max(1,2*L-2),q=n%P;i=q<L?q:P-q}
+  else if(sh==='in from the edges'){const q=n%L;i=q%2===0?q/2:L-1-(q-1)/2}
+  else if(sh==='random')i=Math.floor(rng(n*7919+ci*131+((s||0)>>4)*17)()*L);else i=n%L;
+  return full[Math.max(0,Math.min(L-1,i))]}
+/* switch the hook between its written hook and the arp, keeping which hook it was */
+function toggleArp(){const P=S.players.lead;if(hookKind()==='arp'){S.hookKind=P.prevKind&&P.prevKind!=='arp'?P.prevKind:'riff';if(P.spec)P.spec.kind=S.hookKind}else{P.prevKind=hookKind();S.hookKind='arp';P.spec={...(P.spec||{}),kind:'arp'}}P.kept=false;regen('lead');saveSoon()}
 
 /* interlock and busyness: parts make room for each other; at most 4 busy parts at once */
 const hits=pat=>(pat||[]).filter(e=>e&&Object.keys(e).length).length;
@@ -2322,6 +2335,10 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   else if(p==='chank'){busy();add('RING',()=>(kn(p,'ring',1)-.4)/1.6,v=>{setKn(p,'ring',.4+v*1.6);applySounds()},v=>v<.3?'choked':v<.6?'normal':'ringing');
    add('WAH',()=>kn(p,'wah',0),v=>{setKn(p,'wah',v);setWah()},v=>v<.05?'off':Math.round(v*100)+'%');add('BRIGHT',()=>kn(p,'bright',.5),v=>{setKn(p,'bright',v);applySounds()},v=>v<.35?'warm':v<.65?'normal':'bright')}
   else if(p==='perc'){busy();lvl('conga','CONGAS');add('TAMB',()=>kn(p,'tamb',.55),v=>setKn(p,'tamb',v),v=>v<.03?'off':v<.4?'soft':v<.75?'shaking':'loud');lvl('cow','COWBELL')}
+  else if(p==='lead'&&hookKind()==='arp'){
+   add('SHAPE',()=>kn(p,'arpShape',0),v=>setKn(p,'arpShape',v),v=>ARP_SHAPES[Math.min(4,Math.floor(v*5))]);
+   add('RATE',()=>kn(p,'arpRate',.5),v=>{const was=arpRate(.5);setKn(p,'arpRate',v);if(arpRate(.5)!==was){S.players.lead.kept=false;regen('lead')}},v=>ARP_RATE_NAME[ARP_RATES[Math.min(2,Math.floor(v*3))]]);
+   add('RANGE',()=>kn(p,'arpRange',.5),v=>setKn(p,'arpRange',v),v=>{const r=1+Math.min(2,Math.floor(v*3));return r+(r>1?' octaves':' octave')});oct()}
   else if(p==='lead'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
    sh('busy','BUSY',.5,v=>v<.2?'bare':v<.42?'calm':v<.58?'as written':'ornate');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
    sh('vary','VARY',.3,v=>v<.2?'repeat':v<.6?'answer':v<.8?'lift':'turn around');oct()}
@@ -2344,6 +2361,7 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
    lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='LOOP '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
   if(p==='keys'){const sb=el('button','kevery',SPLITS[S.split||0]);sb.addEventListener('click',()=>{S.split=((S.split||0)+1)%SPLITS.length;sb.textContent=SPLITS[S.split];sgtSay(S.split?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');saveSoon()});chips.append(sb)}
   if(p==='lead'){const pb=el('button','kevery',S.penta?'PENTA':'ALL NOTES');pb.addEventListener('click',()=>{S.penta=!S.penta;pb.textContent=S.penta?'PENTA':'ALL NOTES';sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});chips.append(pb)}
+  if(p==='lead'){const ab=el('button','kevery'+(hookKind()==='arp'?' on':''),hookKind()==='arp'?'ARP ON':'ARP');ab.addEventListener('click',()=>{ensureAudio();toggleArp();sgtSay(hookKind()==='arp'?'Arp on. Turn SHAPE, RATE and RANGE to make it yours.':'Back to the written hook.');drawKnobs(p)});chips.append(ab)}
   if(p==='lead'){const DB=[0,12,7,5],DN={0:'SINGLE',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH'},db=el('button','kevery',DN[S.leadDbl||0]);db.addEventListener('click',()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];db.textContent=DN[S.leadDbl];sgtSay(S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()});chips.append(db)}
   if(p==='lead'){const eb=el('button','kevery','EVERY '+(S.hookEvery||4));eb.addEventListener('click',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;eb.textContent='EVERY '+S.hookEvery;sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});chips.append(eb)}
   if(p!=='key'){const L=S.lanes&&S.lanes[p],rec=S.recMv&&S.recMv.p===p,rb=el('button','krec'+(rec?' on':L?' has':''),rec?'● REC…':L?'● MOVES ✕':'● REC');
@@ -2943,7 +2961,7 @@ const PLAY={
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t)+x.f('keys'),voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv})}},
  lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2)return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead'),pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;
-  if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
+  if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,leadPitch(e),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
   else if(e.c!=null)LN(t,chordTone(ci,e.c,55),e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1});
