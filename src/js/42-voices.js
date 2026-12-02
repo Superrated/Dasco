@@ -19,7 +19,7 @@ function subNote(t,m,len,o){if(!M.bassSub||o.ghost||bassTone()==='sub')return nu
   if(o.slide&&M.subO&&M.subEnd>t){M.subO.frequency.setTargetAtTime(f,t,.03);if(len!=null){M.subG.gain.setTargetAtTime(0,t+len,.03);M.subEnd=t+len+.2;try{M.subO.stop(t+len+.3)}catch(e){}}return{stop(at){M.subG&&M.subG.gain.setTargetAtTime(0,at,.03)}}}
   const o2=osc('sine',f,t),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);if(len!=null)g.gain.setTargetAtTime(0,t+len,.035);o2.connect(g).connect(M.bassSub);o2.start(t);
   const end=len!=null?t+len+.3:t+30;o2.stop(end);M.subO=o2;M.subG=g;M.subEnd=end;return{stop(at){g.gain.setTargetAtTime(0,at,.035);try{o2.stop(at+.3)}catch(e){}}}}
-function bassNote(t,m,len,o){o=o||{};m=drift(m,t,.5);if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
+function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);m=drift(m,t,.5);if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
   const saw=osc('sawtooth',f0,t),sub=osc('sine',f0,t),src=ctx.createBufferSource();src.buffer=ksSteel(m,bm.b,bm.bl);
   if(o.slide&&M.lastBass&&M.lastBass!==m){const fp=mtof(M.lastBass);[saw,sub].forEach(x=>{x.frequency.setValueAtTime(fp,t);x.frequency.exponentialRampToValueAtTime(f0,t+.08)});src.playbackRate.setValueAtTime(fp/f0,t);src.playbackRate.exponentialRampToValueAtTime(1,t+.08)}
   M.lastBass=m;const bf=BQ('lowpass',Math.min(9000,f0*(o.ghost?2:bm.open)),bm.q);bf.frequency.setTargetAtTime(f0*2.2,t+.005,o.ghost?.02:.07);
@@ -78,7 +78,7 @@ const HOOK_INST={section:(t,m,l)=>brassChord(t,[m,m+12],l,.085),piano:(t,m,l)=>p
 const HOOK_DBL={juno:-12,moog:-12,sine:12};
 function gtrLine(t,m,len){[m,m+12].forEach((n,i)=>{const s=ctx.createBufferSource();s.buffer=ksSteel(n,.9,.15);const hp=BQ('highpass',250,.7),pk=BQ('peaking',2400,1.2),g=G(0);pk.gain.value=5;
   g.gain.setValueAtTime(i?.11:.16,t);g.gain.setTargetAtTime(0,t+Math.max(len,.12),.05);s.connect(hp).connect(pk).connect(g).connect(M.lead);s.start(t+i*.004);s.stop(t+len+.5)})}
-function leadNote(t,m,len,slide,op){op=op||{};const kind=op.kind||hookTone();m=drift(m,t);
+function leadNote(t,m,len,slide,op){op=op||{};if(window.NLOG)NLOG.push(['lead',m,S.ciNow,S.bsNow]);const kind=op.kind||hookTone();m=drift(m,t);
   const dbl=op.kind==='arp'||op.kind==='acid'?0:(S.leadDbl||0);
   if(HOOK_SYN[kind]){HOOK_SYN[kind](t,m,len==null?.4:len);if(dbl)HOOK_SYN[kind](t,m+dbl,len==null?.4:len);return{stop(){}}}
   if(HOOK_INST[kind]){M._dest=M.lead;try{HOOK_INST[kind](t,m,len==null?.4:len);if(dbl)HOOK_INST[kind](t,m+dbl,len==null?.4:len)}finally{M._dest=null}return{stop(){}}}
