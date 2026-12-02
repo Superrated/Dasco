@@ -85,7 +85,14 @@ function packFill(f,t,bs,d){const k=bs-12;if(bs<10)return;
 /* ---------- the PACK step of the walk: four cards, each a pack ---------- */
 function dealPacks(){const cur=curPack(),pool=PACKS.filter(p=>p!==cur),out=cur?[cur]:[];while(out.length<4&&pool.length)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   return out.map(p=>({p:'pack',pk:p.id,title:p.n,sub:p.d,rs:rint()}))}
-function packPrev(c){const p=PACK_BY[c.pk],r=el('span','wprev ptxt');r.textContent=BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]+' · '+FORM_NAME[p.form]+' · '+STORY_NAME[PACK_STORY[p.id]];return r}
+/* the pack card preview: the song as bars (taller = more playing), the story as a gold line (higher = brighter, wider or fuller), and one line of text */
+function storyAt(st,pr,blk){if(st==='brighten')return pr;if(st==='openMix')return blk===7?.35:Math.min(1,pr*2.5);if(st==='strings')return pr;if(st==='creep')return Math.min(1,pr*1.6);if(st==='space')return pr;return .7+.3*pr}
+function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[p.form],n=F.length,W=100,H=30,box=el('span','wprev pstory');
+  let svg='<svg viewBox="0 0 '+W+' '+(H+2)+'" preserveAspectRatio="none" aria-hidden="true">';
+  F.forEach((k,i)=>{const h=Math.max(2,blockEnergy(k)/7*(H-6));svg+='<rect x="'+(i*W/n+.4).toFixed(2)+'" y="'+(H-h).toFixed(1)+'" width="'+(W/n-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" fill="rgba(243,230,208,'+(k===5?.12:.22)+')"/>'});
+  let d='';F.forEach((k,i)=>{const x=(i+.5)*W/n,y=H-2-storyAt(st,n>1?i/(n-1):0,k)*(H-6);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)});
+  svg+='<path d="'+d+'" fill="none" stroke="#e8c547" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+  box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]+' · '+FORM_NAME[p.form]));return box}
 const PACK_ERA={munich:'space',italo:'space',odyssey:'space',balearic:'space',afro:'space',paris:'house',garage:'house',jack:'house',minimal:'house',gospel:'house'};
 function pickPack(c){ensureAudio();S.pack=c.pk;S.era=PACK_ERA[c.pk]||'disco';S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   /* a taster: one second of build into its drop */
