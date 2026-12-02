@@ -1,10 +1,20 @@
 # Disco Dasco
 
-Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.155
+Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.156
 
 `index.html` in the repo root is the built app (same as `dist/index.html`).
 
 A two-step disco groovebox. **Step 1 (Hook):** tap a rhythm, and seven parts grow from it. **Step 2 (Track):** the hook becomes eight 8-bar blocks you jump between (or AUTO plays them as a song), steered with live moves.
+
+## Install on your phone
+
+Phone app: https://superrated.github.io/Dasco/ (GitHub Pages, from `main`, root folder).
+
+- **iPhone (Safari):** open the link, tap Share, then *Add to Home Screen*.
+- **Android (Chrome):** open the link, tap the menu (three dots), then *Install app*.
+
+It works offline after the first visit. Updates arrive the next time you open it with internet.
+Files for this: `manifest.webmanifest`, `sw.js` (offline cache, written by the build), `icons/`, `.nojekyll`.
 
 ## Build
 

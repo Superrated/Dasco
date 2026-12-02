@@ -19,4 +19,9 @@ h=h.replace('<!--MI-START--><script type="text/plain" id="mi-src"></script><!--M
 os.makedirs(os.path.join(here,'dist'),exist_ok=True)
 open(os.path.join(here,'dist','index.html'),'w').write(h)
 open(os.path.join(here,'dist','mi-worklet.js'),'w').write(w)
-print('built',len(h))
+ver=re.search(r"VERSION='([^']+)'",js).group(1)
+sw=rd('src','sw.js').replace('__VERSION__',ver)
+for d in ('dist',''):
+  open(os.path.join(here,d,'sw.js'),'w').write(sw)
+open(os.path.join(here,'index.html'),'w').write(h)
+print('built',len(h),'v'+ver)

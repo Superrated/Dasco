@@ -54,3 +54,5 @@ if(S.hookKind&&!HOOK_KINDS.includes(S.hookKind))S.hookKind=null;
 S.mode='walk';buildUI();wire();goStep(0);refresh();sizeCanvases();requestAnimationFrame(loop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeCanvases);
 dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+/* installable app: register the offline cache when served from a real website (GitHub Pages). Inside a Claude artifact this quietly does nothing. */
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
