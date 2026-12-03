@@ -201,18 +201,18 @@ function str4(st,p,r){const q=p.concat(p.map(e=>e?{...e}:null)),clr=(a,b)=>{for(
    line(){clr(32,64);let i=(p[26]&&p[26].i)||11;[34,38,42,50,54,58].forEach((s,k)=>{i=clamp(i+pick(r,[-1,1,1,0,2]),7,14);q[s]={t:'line',i,len:k%3===2?6:4,slide:k&&r()<.3?1:0}})}};
   (W[st]||W.line)();return q}
 const GEN={
- drums(seed,d,r){const sp=spec('drums'),T=sp&&sp.tpl!=null?DRUM_ALL[sp.tpl]:pick(r,DRUM_T[S.era]),a=accents(seed),p=[],N4=Object.values(T).some(q=>typeof q==='string'&&q.length>32)?64:32;
+ drums(seed,d,r){const sp=spec('drums'),T=sp&&sp.ownT?sp.ownT:sp&&sp.tpl!=null?DRUM_ALL[sp.tpl]:pick(r,DRUM_T[S.era]),own=!!(sp&&sp.ownT),a=accents(seed),p=[],N4=Object.values(T).some(q=>typeof q==='string'&&q.length>32)?64:32;
   for(let s=0;s<N4;s++){const e={k:vel(T.k,s)};
    if(T.sn)e.sn=vel(T.sn,s);if(T.cp)e.cp=vel(T.cp,s);if(d>.15&&T.oh)e.oh=vel(T.oh,s);
    if(d>.25){if(T.ph)e.ph=vel(T.ph,s);if(T.ho)e.ho=vel(T.ho,s);if(T.rd)e.rd=vel(T.rd,s)}if(d>.2){if(T.rs)e.rs=vel(T.rs,s);if(T.lz)e.lz=vel(T.lz,s)}
    if(T.ch&&d>.3){const v=vel(T.ch,s);if(v&&(d>.62||s%2===0))e.ch=v}
    if(d>.5&&T.gh)e.gh=vel(T.gh,s);if(d>.3&&T.rim)e.rim=vel(T.rim,s);
-   if(d>.4&&seed[s]&&!e.k&&!e.sn&&!e.cp)e.rim=a[s]?.85:.55;
-   if(s===30&&!e.oh&&d>.3)e.oh=.7;
+   if(!own&&d>.4&&seed[s]&&!e.k&&!e.sn&&!e.cp)e.rim=a[s]?.85:.55;
+   if(!own&&s===30&&!e.oh&&d>.3)e.oh=.7;
    if(sp){if(sp.oh===false)delete e.oh;if(sp.cs==='clap'){if(e.sn&&!e.cp)e.cp=e.sn;delete e.sn}else if(sp.cs==='snare'){if(e.cp&&!e.sn)e.sn=e.cp;delete e.cp}
     if(sp.gh===false)delete e.gh;else if(sp.gh&&!e.k&&!e.sn&&(s%16===7||s%16===15))e.gh=.3}
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
- perc(seed,d,r){const a=accents(seed),p=[],PT=PERC_VAR[(spec('perc')&&spec('perc').pv)||0]||PERC_T,N4=Object.values(PT).some(q=>typeof q==='string'&&q.length>32)?64:32;
+ perc(seed,d,r){const a=accents(seed),p=[],PT=spec('perc')&&spec('perc').ownT?{...spec('perc').ownT,rest:1}:PERC_VAR[(spec('perc')&&spec('perc').pv)||0]||PERC_T,N4=Object.values(PT).some(q=>typeof q==='string'&&q.length>32)?64:32;
   for(let s=0;s<N4;s++){const e={};
    if(d>.2)e.sh=vel(PT.sh,s);
    if(d>.15&&(vel(PT.hi,s)||(!PT.rest&&seed[s]&&s%2===1&&!a[s])))e.hi=vel(PT.hi,s)||.65;
@@ -221,7 +221,7 @@ const GEN={
    if(d>.6||(PT.tbAll&&d>.25))e.tb=vel(PT.tb,s);
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.own?sp.own:sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];/* v0.216: sp.own = a line you wrote */return parseBass(line,d)},
- chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
+ chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
   for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
    p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)}}
   return p},
@@ -243,7 +243,7 @@ const GEN={
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
- hstr(seed,d,r){let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
+ hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);so.ownEv.forEach(([st,i,len])=>{if(st<64)q[st]={t:'line',i:7+i,len}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
   const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}

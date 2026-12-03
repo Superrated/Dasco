@@ -11,7 +11,7 @@ async function libItems(tab){
     del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name)}));
   if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
     use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
-  if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+O.ev.length+' notes',
+  if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS'],['drums','BEAT'],['perc','PERC'],['chank','GUITAR'],['hstr','STRINGS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+(O.rows?Object.values(O.rows).reduce((a,x)=>a+x.length,0):O.ev.length)+' notes',
     use:()=>{if(p==='lead')mineUse(O);else mineApply(p,O);if(!S.playing)start();closeSheet();refreshWalk();saveSoon();sgtSay(O.n+' is playing on the '+w.toLowerCase()+' layer.')},
     ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n)}))});return out}
   if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),

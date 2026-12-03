@@ -11,7 +11,7 @@ function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.
 
 /* ---------- PICK: the library, KEEP first, then MAYBE, then the rest; DROP left out. Hooks grouped by role. Pages of 7, no scrolling ---------- */
 function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='maybe'?1:2;
-  let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');if(p==='bass'||p==='keys')pool=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)})).concat(pool);
+  let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');if(p!=='lead')pool=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)})).concat(pool);
   if(p==='lead'){const roles=[...new Set(HOOK_LIB.filter(H=>!H.del).map(H=>H.own?'MINE':H.r||'HOOK'))],role=roles.includes(S.mineRole)?S.mineRole:roles[0];
    const rs=el('div','mineroles');roles.forEach(r=>{const x=btn(r,()=>{S.mineRole=r;S.minePg=0;mineSheet(p,'pick')});if(r===role)x.classList.add('on');rs.append(x)});b.append(rs);
    pool=pool.filter(x=>{const H=HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id);return H&&!H.del&&(H.own?'MINE':H.r||'HOOK')===role})}
@@ -26,7 +26,7 @@ function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='
 /* ---------- WRITE: one bar at a time on 16 big tiles. ▲▼ moves a note (hooks and bass: only notes that fit; chords: softer/harder), TAP + SWIPE plays one in ----------
    Hooks are HOOK_LIB entries (ev: [step, chord note, length]). Bass lines and chord rhythms are kept in dd_mine2 and played through spec.own. */
 const MINE2_KEY='dd_mine2';let MINE2={bass:[],keys:[]};try{MINE2={bass:[],keys:[],...(JSON.parse(localStorage.getItem(MINE2_KEY))||{})}}catch(e){}
-const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own&&!H.del):MINE2[p]||[];
+const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own&&!H.del):MINE2[p]||(MINE2[p]=[]);
 function mine2Store(){try{localStorage.setItem(MINE2_KEY,JSON.stringify(MINE2))}catch(e){toast('Could not save here')}}
 /* bass: a ladder of notes that fit any chord, low to high */
 const BLAD=['l','0','3','4','5','6','b','o'],BLADN={l:'R↓',0:'R',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑'};
@@ -40,15 +40,39 @@ const MINE_W={
   make:from=>{const O={n:'MY BASS '+(MINE2.bass.length+1),ev:[]};if(from){/* start from the line you hear now */const pat=S.players.bass&&regenPat('bass');if(pat)pat.forEach((e,s)=>{if(e&&!e.ghost&&!e.ap&&s<64){const k=BLAD.indexOf(e.tone);if(k>=0)O.ev.push([s,k,Math.max(1,Math.min(16,e.len||1))])}})}MINE2.bass.push(O);return O},
   apply:O=>mineApply('bass',O),store:()=>mine2Store(),line:O=>O.ev.map(([s,k,l])=>s+' '+BLAD[k]+' '+l+(s%16===0?' A':'')).join(',')||'0 0 1',
   play:(e,ci)=>{try{bassNote(ctx.currentTime+.01,bassRoot(ci)+bassOff(BLAD[e[1]],ci),Math.min(.5,e[2]*sd()),{v:.9})}catch(x){}}},
- keys:{word:'CHORD RHYTHM',max:2,def:2,get:()=>{const sp=S.players.keys&&S.players.keys.spec;return sp&&sp.ownN?MINE2.keys.find(O=>O.n===sp.ownN)||null:null},
+ keys:{word:'CHORD RHYTHM',noLen:1,max:2,def:2,get:()=>{const sp=S.players.keys&&S.players.keys.spec;return sp&&sp.ownN?MINE2.keys.find(O=>O.n===sp.ownN)||null:null},
   name:e=>['soft','mid','HARD'][e[1]],h:e=>(e[1]+1)/3,
   make:from=>{const O={n:'MY CHORDS '+(MINE2.keys.length+1),ev:[]};if(from){const pat=regenPat('keys');if(pat)pat.forEach((e,s)=>{if(e&&s<64)O.ev.push([s,e.v>.85?2:e.v>.6?1:0,1])})}MINE2.keys.push(O);return O},
   apply:O=>mineApply('keys',O),store:()=>mine2Store(),line:O=>{const a=Array(64).fill('.');O.ev.forEach(([s,v])=>{if(s<64)a[s]='579'[v]});return a.join('')},
   play:(e,ci)=>{try{keysNote(ctx.currentTime+.01,chordNotes(ci,55),.25,{})}catch(x){}}}};
+/* v0.228 drums, percussion, guitar and strings */
+const VEL3=['soft','mid','HARD'],velCh=v=>'579'[v],chV=x=>x>.85?2:x>.6?1:0;
+const tplOf=(O,keys,extra)=>{const T={...(extra||{})};keys.forEach(k=>{const a=Array(64).fill('.');((O.rows||{})[k]||[]).forEach(([s,v])=>{if(s<64)a[s]=velCh(v)});T[k]=a.join('')});return T};
+const rowsFrom=(p,keys)=>{const R={};keys.forEach(k=>R[k]=[]);const pat=regenPat(p);if(pat)pat.forEach((e,s)=>{if(!e||s>=64)return;keys.forEach(k=>{if(e[k])R[k].push([s,chV(e[k]),1])})});return R};
+const GL=['m','d','n','r','R'],GLN={m:'MUTE',d:'SCRATCH',n:'POP',r:'HALF',R:'RING'};
+Object.assign(MINE_W,{
+ drums:{word:'BEAT',rows:[['k','KICK'],['sn','SNARE'],['cp','CLAP'],['ch','HAT'],['oh','OPEN']],noLen:1,max:2,def:2,name:e=>VEL3[e[1]],h:e=>(e[1]+1)/3,
+  get:()=>{const sp=S.players.drums&&S.players.drums.spec;return sp&&sp.ownN?(MINE2.drums||[]).find(O=>O.n===sp.ownN)||null:null},
+  make:from=>{MINE2.drums=MINE2.drums||[];const O={n:'MY BEAT '+(MINE2.drums.length+1),rows:from?rowsFrom('drums',['k','sn','cp','ch','oh']):{},ev:[]};MINE2.drums.push(O);return O},
+  apply:O=>mineApply('drums',O),store:()=>mine2Store(),tpl:O=>tplOf(O,['k','sn','cp','ch','oh']),
+  play:(e)=>{try{const t=ctx.currentTime+.01,v=.5+e[1]*.25,r=S.mineRow||'k';if(r==='k')kick(t,v);else if(r==='sn')snare(t,v);else if(r==='cp')clap(t,v);else hat(t,r==='oh',v)}catch(x){}}},
+ perc:{word:'PERCUSSION',rows:[['hi','HIGH'],['lo','LOW'],['sh','SHAKER'],['cb','BELL'],['tb','TAMB']],noLen:1,max:2,def:1,name:e=>VEL3[e[1]],h:e=>(e[1]+1)/3,
+  get:()=>{const sp=S.players.perc&&S.players.perc.spec;return sp&&sp.ownN?(MINE2.perc||[]).find(O=>O.n===sp.ownN)||null:null},
+  make:from=>{MINE2.perc=MINE2.perc||[];const O={n:'MY PERC '+(MINE2.perc.length+1),rows:from?rowsFrom('perc',['hi','lo','sh','cb','tb']):{},ev:[]};MINE2.perc.push(O);return O},
+  apply:O=>mineApply('perc',O),store:()=>mine2Store(),tpl:O=>tplOf(O,['hi','lo','sh','cb','tb'],{tbAll:1}),
+  play:(e)=>{try{const t=ctx.currentTime+.01,v=.5+e[1]*.25,r=S.mineRow||'hi';if(r==='hi'||r==='lo')bongo(t,r==='hi',v);else if(r==='sh')shaker(t,v);else if(r==='cb')cowbell(t,v);else tamb(t,v)}catch(x){}}},
+ chank:{word:'GUITAR',noLen:1,max:GL.length-1,def:4,name:e=>GLN[GL[e[1]]],h:e=>(e[1]+1)/GL.length,
+  get:()=>{const sp=S.players.chank&&S.players.chank.spec;return sp&&sp.ownN?(MINE2.chank||[]).find(O=>O.n===sp.ownN)||null:null},
+  make:from=>{MINE2.chank=MINE2.chank||[];const O={n:'MY GUITAR '+(MINE2.chank.length+1),ev:[]};if(from){const pat=regenPat('chank');if(pat)pat.forEach((e,s)=>{if(e&&s<64){const k=GL.indexOf(e.k);if(k>=0)O.ev.push([s,k,1])}})}MINE2.chank.push(O);return O},
+  apply:O=>mineApply('chank',O),store:()=>mine2Store(),line:O=>{const a=Array(64).fill('.');O.ev.forEach(([s,k])=>{if(s<64)a[s]=GL[k]});return a.join('')},play:()=>{}},
+ hstr:{word:'STRING LINE',max:9,def:4,name:e=>{try{return nn(((S.key+SCALE[(7+e[1])%7])%12+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/9,
+  get:()=>{const sp=S.players.hstr&&S.players.hstr.spec;return sp&&sp.ownN?(MINE2.hstr||[]).find(O=>O.n===sp.ownN)||null:null},
+  make:from=>{MINE2.hstr=MINE2.hstr||[];const O={n:'MY STRINGS '+(MINE2.hstr.length+1),ev:[]};if(from){const pat=regenPat('hstr');if(pat)pat.forEach((e,s)=>{if(e&&s<64&&e.t==='line'&&e.i!=null)O.ev.push([s,Math.max(0,Math.min(9,e.i-7)),Math.max(1,Math.min(16,e.len||2))])})}MINE2.hstr.push(O);return O},
+  apply:O=>mineApply('hstr',O),store:()=>mine2Store(),play:(e,ci)=>{try{hsNote(ctx.currentTime+.01,hsPitch({t:'line',i:7+e[1]},ci),Math.min(.8,e[2]*sd()),false)}catch(x){}}}});
 /* the pattern the player makes right now (for START FROM WHAT I HAVE) */
 function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){return null}}
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
-  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
+  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='hstr')P.spec={ownEv:O.ev.map(e=>e.slice()),ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
   S.walk.cur[p]={p,title:O.n,sub:'yours',rs:-1};dropCache(p);regen(p);dirty()}
 function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
   S.walk.cur.lead={p:'lead',title:H.n,sub:'yours',rs:-1};dropCache('lead');regen('lead');dirty()}
@@ -56,8 +80,10 @@ function mineCur(){return MINE_W.lead.get()}
 function mineWrite(b,p){const W=MINE_W[p],O=W.get();
   if(!O){b.append(el('p','','Write your own '+W.word.toLowerCase()+'. Start from the one you hear now, or from nothing.'),
     row(btn('START FROM WHAT I HAVE',()=>{const X=W.make(true);W.store();W.apply(X);if(!S.playing)start();mineSheet(p,'write')},'gold'),btn('START EMPTY',()=>{const X=W.make(false);W.store();W.apply(X);if(!S.playing)start();mineSheet(p,'write')})),row(btn('CLOSE',closeSheet)));return}
+  /* v0.228: drums and percussion have one lane per sound; pick the lane, then write it like any other part */
+  let rw=null;if(W.rows){rw=W.rows.some(x=>x[0]===S.mineRow)?S.mineRow:W.rows[0][0];O.rows=O.rows||{};O.ev=O.rows[rw]||(O.rows[rw]=[])}
   const bar=S.mineBar||0,sel=S.mineStep;S.mineUndo=S.mineUndo||[];
-  const at=s=>O.ev.find(e=>e[0]===s),snap=()=>{S.mineUndo.push(JSON.stringify(O.ev));if(S.mineUndo.length>40)S.mineUndo.shift()},redraw=()=>mineSheet(p,'write'),re=()=>{W.store();W.apply(O)},
+  const at=s=>O.ev.find(e=>e[0]===s),snap=()=>{S.mineUndo.push(JSON.stringify(O.ev));if(S.mineUndo.length>40)S.mineUndo.shift()},redraw=()=>mineSheet(p,'write'),re=()=>{if(rw)O.rows[rw]=O.ev;W.store();W.apply(O)},
    ciAt=s=>S.slots[Math.floor(s/16)%4],hear=s=>{const e=at(s);if(e&&ctx)try{W.play(e,ciAt(s))}catch(x){}};
   const ci=S.slots[bar%4];
   b.append(row(btn('◀',()=>{S.mineBar=(bar+3)%4;S.mineStep=null;redraw()}),el('span','minepg','BAR '+(bar+1)+' / 4 · '+chordName(ci)),btn('▶',()=>{S.mineBar=(bar+1)%4;S.mineStep=null;redraw()})));
@@ -66,15 +92,16 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
    if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
    t.addEventListener('click',()=>{if(e){S.mineStep=sel===s?null:s;hear(s)}else{snap();const prev=O.ev.filter(x=>x[0]<s).sort((a,c)=>c[0]-a[0])[0];O.ev.push([s,prev?prev[1]:W.def,1]);O.ev.sort((a,c)=>a[0]-c[0]);S.mineStep=s;re();hear(s)}redraw()});g.append(t)}
   b.append(g);
+  if(W.rows){b.classList.add('rowsmode');const rr=el('div','frow minerows');W.rows.forEach(([k,l])=>{const x=btn(l,()=>{S.mineRow=k;S.mineStep=null;S.mineUndo=[];redraw()});if(k===rw)x.classList.add('on');if((O.rows[k]||[]).length)x.classList.add('has');rr.append(x)});b.append(rr)}
   const E=sel!=null?at(sel):null,ed=f=>()=>{if(!E)return;snap();f(E);re();hear(E[0]);redraw()};
-  b.append(row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold mbig'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold mbig'),...(p==='keys'?[]:[btn('LONGER',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORTER',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))])));
+  b.append(row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold mbig'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold mbig'),...(W.noLen?[]:[btn('LONGER',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORTER',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))])));
   b.append(row(btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}),btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()})));
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
   const inBar=k=>O.ev.filter(x=>Math.floor(x[0]/16)===k),put=k=>{O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==k).concat(S.mineClip.map(([s,c,l])=>[k*16+s,c,l]));O.ev.sort((a,c)=>a[0]-c[0])},clip=S.mineClip&&S.mineClipP===p;
   b.append(row(btn('COPY',()=>{S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;toast('Bar '+(bar+1)+' copied. Go to another bar and tap PASTE.');redraw()}),
    btn(clip?'PASTE ◂'+(S.mineClipB+1):'PASTE',()=>{if(!clip){toast('COPY a bar first');return}snap();put(bar);S.mineStep=null;re();redraw()},clip?'on':''),
    btn('TO ALL BARS',()=>{snap();S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;[0,1,2,3].forEach(k=>{if(k!==bar)put(k)});re();toast('Bar '+(bar+1)+' copied to all 4 bars.');redraw()})));
-  const pad=el('button','minepad');pad.append(el('b','','TAP + SWIPE'),el('small','',p==='keys'?'tap in rhythm while it plays · slide up for harder hits':'tap in rhythm while it plays · slide up/down for higher/lower'));let y0=null,E2=null,c0=0;
+  const pad=el('button','minepad');pad.append(el('b','','TAP + SWIPE'),el('small','',p==='keys'||W.rows?'tap in rhythm while it plays · slide up for harder hits':'tap in rhythm while it plays · slide up/down for higher/lower'));let y0=null,E2=null,c0=0;
   pad.addEventListener('pointerdown',e=>{ensureAudio();if(!S.playing){start();toast('Playing. Tap along!');return}const s=((S.ui.s%64)+64)%64;snap();let x=at(s);if(!x){const prev=O.ev.filter(q=>q[0]<s).sort((a,c)=>c[0]-a[0])[0];x=[s,prev?prev[1]:W.def,1];O.ev.push(x);O.ev.sort((a,c)=>a[0]-c[0])}
    E2=x;c0=x[1];y0=e.clientY;try{pad.setPointerCapture(e.pointerId)}catch(q){}S.mineBar=Math.floor(s/16);S.mineStep=s;re();hear(s);pad.classList.add('on')});
   pad.addEventListener('pointermove',e=>{if(y0==null||!E2)return;const c=Math.max(0,Math.min(W.max,c0+Math.round((y0-e.clientY)/26)));if(c!==E2[1]){E2[1]=c;re();hear(E2[0])}});

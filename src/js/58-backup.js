@@ -25,13 +25,13 @@ async function backupAll(){try{toast('Packing your backup...');const all=await l
   const enc=new TextEncoder();files.unshift({name:'backup.json',data:enc.encode(JSON.stringify(meta))});
   files.push({name:'CREDITS.txt',data:enc.encode('Disco Dasco backup, '+new Date().toLocaleString()+'\n\nSamples from records, with their artists and licences:\n\n'+(credits.length?credits.join('\n'):'(none)')+'\n')});
   const stamp=new Date().toISOString().slice(0,10),name='disco-dasco-backup-'+stamp+'.zip';await saveFile(makeZip(files),name);
-  sgtSay('Backup saved: '+name+'. '+meta.grooves.length+' grooves, '+(meta.cards.hooks.filter(h=>!h.del).length+(meta.cards.more.bass||[]).length+(meta.cards.more.keys||[]).length)+' cards, '+meta.loops.length+' loops, '+meta.vocals.length+' vocals.')}
+  sgtSay('Backup saved: '+name+'. '+meta.grooves.length+' grooves, '+(meta.cards.hooks.filter(h=>!h.del).length+Object.values(meta.cards.more).reduce((a,x)=>a+(x||[]).length,0))+' cards, '+meta.loops.length+' loops, '+meta.vocals.length+' vocals.')}
  catch(e){toast(e&&e.code==='declined'?'Not saved':'Could not make the backup here')}}
 function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,application/zip';f.addEventListener('change',async()=>{const file=f.files&&f.files[0];if(!file)return;ensureAudio();
   try{const Z=readZip(await file.arrayBuffer()),meta=JSON.parse(new TextDecoder().decode(Z['backup.json']));let n=0;
    const G=crateList();(meta.grooves||[]).forEach(g=>{if(!G.some(x=>x.name===g.name)){G.push(g);n++}});try{localStorage.setItem(CRATE_KEY,JSON.stringify(G.slice(0,80)))}catch(e){}
    (meta.cards&&meta.cards.hooks||[]).forEach(H=>{if(!H.del&&!HOOK_LIB.some(x=>x.own&&x.n===H.n)){H.own=1;HOOK_LIB.push(H);n++}});mineStore();
-   ['bass','keys'].forEach(p=>((meta.cards&&meta.cards.more&&meta.cards.more[p])||[]).forEach(O=>{if(!MINE2[p].some(x=>x.n===O.n)){MINE2[p].push(O);n++}}));mine2Store();
+   Object.keys((meta.cards&&meta.cards.more)||{}).forEach(p=>(meta.cards.more[p]||[]).forEach(O=>{MINE2[p]=MINE2[p]||[];if(!MINE2[p].some(x=>x.n===O.n)){MINE2[p].push(O);n++}}));mine2Store();
    const R=rateLoad();Object.entries(meta.ratings||{}).forEach(([k,v])=>{if(R[k]==null)R[k]=v});rateSave(R);
    const have=(await loopAll()).map(v=>(v.kind||'')+v.name),db=await smpDB();
    for(const [list,kind] of [[meta.loops||[],''],[meta.vocals||[],'vox']]){for(const m of list){if(have.includes(kind+m.name)||!Z[m.file])continue;const ab=Z[m.file].slice().buffer,au=await ctx.decodeAudioData(ab),L=au.getChannelData(0).slice(),R2=(au.numberOfChannels>1?au.getChannelData(1):au.getChannelData(0)).slice();
