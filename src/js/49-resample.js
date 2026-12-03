@@ -96,6 +96,10 @@ function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('disc
 function smpPack(){const b=SMP.buf;return {L:b.getChannelData(0).slice(),R:b.getChannelData(1).slice(),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,cL:SMP.clean.L,cR:SMP.clean.R,title:SMP.title,src:SMP.src||null,from:SMP.from||null,credit:SMP.credit||null}}
 function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.title=v.title||'';SMP.src=v.src||null;SMP.from=v.from||null;SMP.credit=v.credit||null;if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true)}
 async function smpStore(){if(!SMP)return;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').put(smpPack(),'loop')}catch(e){}}
+/* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
+let SMP_PREV=null;
+async function smpForget(){SMP_PREV=SMP?{buf:SMP,on:S.smp.on}:null;SMP=null;S.smp.on=false;S.smpSolo=false;S.smpPadPat=null;S.smpView=null;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').delete('loop')}catch(e){}}
+function smpBack(){if(!SMP_PREV)return;SMP=SMP_PREV.buf;S.smp.on=SMP_PREV.on;SMP_PREV=null;try{smpApply()}catch(e){}smpStore()}
 async function smpRestore(){try{const db=await smpDB();const v=await new Promise((res,rej)=>{const q=db.transaction('smp').objectStore('smp').get('loop');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
   if(v&&ctx&&!SMP)smpUnpack(v)}catch(e){}}
 
