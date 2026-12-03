@@ -471,3 +471,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wsteps button.swapped{text-decoration:line-through;text-decoration-thickness:2px;opacity:.75;position:relative}
 #wsteps button.swapped::after{content:'LOOP';position:absolute;top:-4px;right:-2px;font-size:8px;line-height:1;padding:2px 3px;border-radius:4px;background:#e9b949;color:#1d1316;text-decoration:none;font-weight:800}
 #wknobs .srow-fix button.krep{flex-grow:1.7}
+#wknobs button.ksolo{background:#4fb3a9!important;color:#1d1316!important;border-color:#4fb3a9!important}

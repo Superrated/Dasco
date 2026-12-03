@@ -79,7 +79,7 @@ function smpMix(){return SMP_MIX[smpMixI()][0]}function smpMixL(){return SMP_MIX
 function smpMixSet(k){const i=SMP_MIX.findIndex(x=>x[0]===k);setKn('sample','mix',Math.max(0,i)/(SMP_MIX.length-1))}
 function smpRep(){const m=smpMix();return SMP_REP.some(x=>x[0]===m)?m:null}
 function smpRepName(){const x=SMP_REP.find(y=>y[0]===smpRep());return x?x[1]:'NONE'}
-function smpPartOn(p){if(!smpOn())return true;const m=smpMix();if(m==='full')return true;if(m==='alone')return false;if(m==='dp')return p==='drums'||p==='perc';if(m==='kick')return p==='drums';return p!==m}
+function smpPartOn(p){if(!smpOn())return true;if(S.smpSolo)return false;const m=smpMix();if(m==='full')return true;if(m==='alone')return false;if(m==='dp')return p==='drums'||p==='perc';if(m==='kick')return p==='drums';return p!==m}
 const smpKickOnly=()=>smpOn()&&smpMix()==='kick';
 
 /* keep the sample in this browser */
@@ -96,7 +96,7 @@ function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP
   for(let x=0;x<W;x++){let m=0;const i0=Math.floor(x/W*n);for(let i=i0;i<i0+step&&i<n;i+=4)m=Math.max(m,Math.abs(a[i]));const h=m*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
   g.globalAlpha=1;for(let s=0;s<32;s++){g.fillStyle=s%16===0?'rgba(243,230,208,.35)':s%4===0?'rgba(243,230,208,.15)':'rgba(243,230,208,.05)';g.fillRect(s/32*W,0,Math.max(1,d*.6),H)}
   if(smpLen()<32){const a0=smpStart(),LN=smpLen();g.fillStyle='rgba(0,0,0,.55)';for(let s=0;s<32;s++){const inn=((s-a0+32)%32)<LN;if(!inn)g.fillRect(s/32*W,0,W/32+1,H)}g.fillStyle='#e9b949';g.fillRect(a0/32*W,0,2*d,H)}
-  {const rp=smpMix()!=='full',t=S.smp.on?smpMixL().toUpperCase():'LOOP OFF';g.font=`700 ${10*d}px 'Barlow Condensed',sans-serif`;const tw=g.measureText(t).width;g.fillStyle='rgba(29,19,22,.8)';g.fillRect(W-tw-12*d,2*d,tw+10*d,14*d);g.fillStyle=rp&&S.smp.on?'#e9b949':'#f3e6d0';g.textBaseline='middle';g.fillText(t,W-tw-7*d,9*d)}
+  {const rp=smpMix()!=='full',t=S.smp.on?(S.smpSolo?'SOLO':smpMixL().toUpperCase()):'LOOP OFF';g.font=`700 ${10*d}px 'Barlow Condensed',sans-serif`;const tw=g.measureText(t).width;g.fillStyle='rgba(29,19,22,.8)';g.fillRect(W-tw-12*d,2*d,tw+10*d,14*d);g.fillStyle=rp&&S.smp.on?'#e9b949':'#f3e6d0';g.textBaseline='middle';g.fillText(t,W-tw-7*d,9*d)}
   if(S.playing&&S.smp.on&&S.ui.s>=0){const ord=CHOPS[chopIdx()][1](),o=ord[S.ui.s%32],sl=o<0?-1:(smpStart()+o%smpLen())%32;g.fillStyle='rgba(243,230,208,.25)';g.fillRect(sl/32*W,0,W/32,H);g.fillStyle='#f3e6d0';g.fillRect((S.ui.s%32)/32*W,0,2*d,H)}}
 
 /* ---------- CRATE DIG: pull 2 bars from a free (Creative Commons / public domain) recording on the Internet Archive ----------
