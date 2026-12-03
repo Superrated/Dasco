@@ -66,7 +66,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   if(b&&x.bs===12){if(b.powerDown)powerDown(t,4*d);if(b.stutter)gateChop(t,4*d)}
   /* one beat of silence and a lone snare before a drop */
   if(b&&b.hush&&x.bs>=12){if(x.bs===12){snare(t,1);if(b.dub)dubThrow(t,x.ci)}advance(t,x,false);return}
-  x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);return i>=0&&i<=S.walk.step&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
+  x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);/* v1.0: everything you already picked keeps playing when you jump back to an earlier step */return i>=0&&(i<=S.walk.step||!!S.walk.cur[p])&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
    if(p==='lead')return !!b.hook;if(p==='hstr')return !!b.strings;if(p==='bass')return b.parts.includes(p)&&!b.bassOut;return b.parts.includes(p)};
   x.pat=p=>patFor(p,track&&b&&b.groove==='B'?'B':'A');x.f=feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
