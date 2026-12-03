@@ -28,10 +28,13 @@ function wire(){
   ['touchend','click','pointerup'].forEach(n=>document.addEventListener(n,()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})},{passive:true}));
   window.addEventListener('resize',sizeCanvases);document.addEventListener('contextmenu',e=>e.preventDefault())}
 
-if(!load()){initState();S.mode='walk';S.walk={step:0,cards:{},cur:{}}}
+const LOADED=load();if(!LOADED){initState();S.mode='walk';S.walk={step:0,cards:{},cur:{}}}
 applyScale();refreshB();
 if(S.hookKind&&!HOOK_KINDS.includes(S.hookKind))S.hookKind=null;
-S.mode='walk';buildUI();wire();goStep(0);refresh();sizeCanvases();requestAnimationFrame(loop);
+S.mode='walk';buildUI();wire();
+/* v1.0: the app always opens on a blank groove. The last one is parked: MENU → BRING BACK returns it */
+{const had=Object.keys((S.walk&&S.walk.cur)||{}).some(k=>k!=='bpm'&&k!=='key');if(LOADED){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),smpOn:!!(S.smp&&S.smp.on),at:Date.now()}))}catch(e){}if(had)setTimeout(()=>toast('Fresh groove! Your last one: MENU → ↶ BRING BACK'),1200)}newLoop(true)}
+goStep(0);refresh();sizeCanvases();requestAnimationFrame(loop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeCanvases);
 dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
 /* installable app: register the offline cache when served from a real website (GitHub Pages). Inside a Claude artifact this quietly does nothing. */

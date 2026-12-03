@@ -65,8 +65,9 @@ async def settings_survive_a_reload(b, url):
     pg = await page(b, url)
     await pg.evaluate("()=>{S.penta=true;S.dense=false;S.pack='paris';S.leadDbl=7;saveSoon()}"); await pg.wait_for_timeout(800)
     await pg.reload(); await pg.wait_for_timeout(600)
-    r = await pg.evaluate('()=>[S.penta,S.dense,S.pack,S.leadDbl]')
-    check(r == [True, False, 'paris', 7], f'after reload {r}')
+    # v1.0: the app opens on a blank groove; the last one comes back with BRING BACK
+    r = await pg.evaluate('()=>{bringBack();return [S.penta,S.dense,S.pack,S.leadDbl]}')
+    check(r == [True, False, 'paris', 7], f'after reload + bring back {r}')
 
 @test
 async def packs_transitions(b, url):

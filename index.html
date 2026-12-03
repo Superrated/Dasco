@@ -3138,7 +3138,7 @@ function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv
   g.clearRect(0,0,W,W);g.save();g.beginPath();g.arc(cx,cy,R,0,6.283);g.clip();g.fillStyle='#4a3a40';g.fillRect(0,0,W,W);const cols=['#e4572e','#f3a712','#e8c547','#2fa89a','#a297e0','#e889a8'];
   for(let la=-9;la<=9;la++){const y=cy+la*R/9.5,rw=Math.sqrt(Math.max(0,R*R-(la*R/9.5)**2));for(let lo=0;lo<22;lo++){const ph=(lo/22*Math.PI+rot)%Math.PI,x=cx-Math.cos(ph)*rw,wd=Math.max(1,Math.sin(ph)*rw*.15),sh=Math.sin(ph*3+la*1.7+Math.floor(rot*2));
    g.fillStyle=sh>.8?'#f3e6d0':cols[(la+lo+30)%6];g.globalAlpha=.5+.4*Math.max(0,sh);g.fillRect(x-wd/2,y-R/22,wd,R/11)}}g.restore();g.globalAlpha=1}
-function newLoop(){const keepEra=S.era;if(typeof smpForget==='function')smpForget();S.bpmSet=false;S.pumpSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
+function newLoop(startup){const keepEra=S.era;if(typeof smpForget==='function')smpForget(startup);S.bpmSet=false;S.pumpSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
   S.bassStyle=S.hookKind=null;/* v1.0: a new groove starts from scratch: every sound, the pack, swing, tempo, scale and the vocals reset too */S.kit=S.percSnd=S.bassTone=S.gtrSnd=S.keysSound=S.hookTone=S.strSnd=null;S.pack=null;S.swing=null;S.leadDbl=0;S.scale='aeolian';S.bpm=118;S.hist={};S.voxPlan=null;S.vox.forEach(v=>{v.buf=null;v.bufR=null;v.bufT=null;v.credit=null});S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.loopName='';S.era='disco';S.key=9;S.pump=.12;try{applyScale();setTempoNodes();applySounds();if(ctx)kit()}catch(e){}regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
 
 /* ---------- the crate: saved loops in this browser ---------- */
@@ -3229,7 +3229,7 @@ function newGrooveAsk(){let sure=false;sheet(b=>{const nm=el('input');nm.classNa
    row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newGrooveGo()}),'gold'),just),row(btn('CANCEL',closeSheet)))})}
 /* v0.236 safety: the groove you leave is kept, so ↶ BRING BACK can restore it once */
 function newGrooveGo(){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),at:Date.now()}))}catch(e){}newLoop();toast('New groove! Changed your mind? MENU → ↶ BRING BACK')}
-function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack();
+function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack(x.smpOn);
   applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;enterTrack();saveSoon();toast('Your groove is back')}
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
@@ -3576,8 +3576,11 @@ function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.ti
 async function smpStore(){if(!SMP)return;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').put(smpPack(),'loop')}catch(e){}}
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV=null;
-async function smpForget(){SMP_PREV={buf:SMP,on:S.smp.on,vox:S.vox.map(v=>({...v}))};SMP=null;S.smp.on=false;S.smpSolo=false;S.smpPadPat=null;S.smpView=null;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').delete('loop')}catch(e){}}
-function smpBack(){if(!SMP_PREV)return;const P=SMP_PREV;SMP_PREV=null;P.vox.forEach((v,i)=>{if(S.vox[i])Object.assign(S.vox[i],{buf:v.buf,bufR:v.bufR,bufT:v.bufT,credit:v.credit})});if(!P.buf)return;SMP=P.buf;S.smp.on=P.on;try{smpApply()}catch(e){}smpStore()}
+async function smpForget(startup){SMP_PREV={buf:SMP,on:S.smp.on,vox:S.vox.map(v=>({...v}))};SMP=null;S.smp.on=false;S.smpSolo=false;S.smpPadPat=null;S.smpView=null;
+  /* at app start the old loop is not loaded yet: park it as 'prev' in the browser so BRING BACK can still find it */
+  try{const db=await smpDB(),os=()=>db.transaction('smp','readwrite').objectStore('smp');if(startup){const v=await new Promise(res=>{const q=db.transaction('smp').objectStore('smp').get('loop');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});if(v)os().put(v,'prev');else os().delete('prev')}else os().delete('prev');os().delete('loop')}catch(e){}}
+function smpBack(on){const P=SMP_PREV;SMP_PREV=null;if(P)P.vox.forEach((v,i)=>{if(S.vox[i]&&v.buf)Object.assign(S.vox[i],{buf:v.buf,bufR:v.bufR,bufT:v.bufT,credit:v.credit})});
+  if(!P||!P.buf){(async()=>{try{ensureAudio();const db=await smpDB();const v=await new Promise(res=>{const q=db.transaction('smp').objectStore('smp').get('prev');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});if(!v)return;smpUnpack(v);S.smp.on=on!==false;db.transaction('smp','readwrite').objectStore('smp').delete('prev');try{smpApply()}catch(e){}smpStore();refresh()}catch(e){}})();return}SMP=P.buf;S.smp.on=P.on;try{smpApply()}catch(e){}smpStore()}
 async function smpRestore(){try{const db=await smpDB();const v=await new Promise((res,rej)=>{const q=db.transaction('smp').objectStore('smp').get('loop');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
   if(v&&ctx&&!SMP)smpUnpack(v)}catch(e){}}
 
@@ -4618,10 +4621,13 @@ function wire(){
   ['touchend','click','pointerup'].forEach(n=>document.addEventListener(n,()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})},{passive:true}));
   window.addEventListener('resize',sizeCanvases);document.addEventListener('contextmenu',e=>e.preventDefault())}
 
-if(!load()){initState();S.mode='walk';S.walk={step:0,cards:{},cur:{}}}
+const LOADED=load();if(!LOADED){initState();S.mode='walk';S.walk={step:0,cards:{},cur:{}}}
 applyScale();refreshB();
 if(S.hookKind&&!HOOK_KINDS.includes(S.hookKind))S.hookKind=null;
-S.mode='walk';buildUI();wire();goStep(0);refresh();sizeCanvases();requestAnimationFrame(loop);
+S.mode='walk';buildUI();wire();
+/* v1.0: the app always opens on a blank groove. The last one is parked: MENU → BRING BACK returns it */
+{const had=Object.keys((S.walk&&S.walk.cur)||{}).some(k=>k!=='bpm'&&k!=='key');if(LOADED){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),smpOn:!!(S.smp&&S.smp.on),at:Date.now()}))}catch(e){}if(had)setTimeout(()=>toast('Fresh groove! Your last one: MENU → ↶ BRING BACK'),1200)}newLoop(true)}
+goStep(0);refresh();sizeCanvases();requestAnimationFrame(loop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizeCanvases);
 dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
 /* installable app: register the offline cache when served from a real website (GitHub Pages). Inside a Claude artifact this quietly does nothing. */

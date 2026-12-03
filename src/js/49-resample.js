@@ -98,8 +98,11 @@ function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.ti
 async function smpStore(){if(!SMP)return;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').put(smpPack(),'loop')}catch(e){}}
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV=null;
-async function smpForget(){SMP_PREV={buf:SMP,on:S.smp.on,vox:S.vox.map(v=>({...v}))};SMP=null;S.smp.on=false;S.smpSolo=false;S.smpPadPat=null;S.smpView=null;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').delete('loop')}catch(e){}}
-function smpBack(){if(!SMP_PREV)return;const P=SMP_PREV;SMP_PREV=null;P.vox.forEach((v,i)=>{if(S.vox[i])Object.assign(S.vox[i],{buf:v.buf,bufR:v.bufR,bufT:v.bufT,credit:v.credit})});if(!P.buf)return;SMP=P.buf;S.smp.on=P.on;try{smpApply()}catch(e){}smpStore()}
+async function smpForget(startup){SMP_PREV={buf:SMP,on:S.smp.on,vox:S.vox.map(v=>({...v}))};SMP=null;S.smp.on=false;S.smpSolo=false;S.smpPadPat=null;S.smpView=null;
+  /* at app start the old loop is not loaded yet: park it as 'prev' in the browser so BRING BACK can still find it */
+  try{const db=await smpDB(),os=()=>db.transaction('smp','readwrite').objectStore('smp');if(startup){const v=await new Promise(res=>{const q=db.transaction('smp').objectStore('smp').get('loop');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});if(v)os().put(v,'prev');else os().delete('prev')}else os().delete('prev');os().delete('loop')}catch(e){}}
+function smpBack(on){const P=SMP_PREV;SMP_PREV=null;if(P)P.vox.forEach((v,i)=>{if(S.vox[i]&&v.buf)Object.assign(S.vox[i],{buf:v.buf,bufR:v.bufR,bufT:v.bufT,credit:v.credit})});
+  if(!P||!P.buf){(async()=>{try{ensureAudio();const db=await smpDB();const v=await new Promise(res=>{const q=db.transaction('smp').objectStore('smp').get('prev');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)});if(!v)return;smpUnpack(v);S.smp.on=on!==false;db.transaction('smp','readwrite').objectStore('smp').delete('prev');try{smpApply()}catch(e){}smpStore();refresh()}catch(e){}})();return}SMP=P.buf;S.smp.on=P.on;try{smpApply()}catch(e){}smpStore()}
 async function smpRestore(){try{const db=await smpDB();const v=await new Promise((res,rej)=>{const q=db.transaction('smp').objectStore('smp').get('loop');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
   if(v&&ctx&&!SMP)smpUnpack(v)}catch(e){}}
 
