@@ -524,6 +524,11 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .mbig{font-size:20px!important}
 .minepad{width:100%;min-height:76px;margin:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #e9b949;color:#e9b949;background:transparent}.minepad small{font-size:10.5px;opacity:.75;text-transform:none;letter-spacing:0}.minepad.on{background:rgba(233,185,73,.2)}
 #box.minebox .frow button{font-size:12px;padding:0 6px}#box.minebox .frow .mbig{font-size:20px!important}
+/* v0.217 LIBRARY */
+#box.libbox .libtabs{display:flex;gap:4px;margin:0 0 8px}#box.libbox .libtabs button{flex:1;min-height:34px;font-size:11.5px;padding:0 2px}#box.libbox .libtabs button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+.liblist{display:flex;flex-direction:column;gap:5px;margin:4px 0}.librow{display:flex;gap:5px;align-items:stretch}.librow .libname{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:4px 10px;min-height:42px}
+.librow .libname b{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.librow .libname small{font-size:10.5px;opacity:.7;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.librow>button:not(.libname){flex:none;width:46px;padding:0}.librow .libsure{width:64px!important;background:#e4573d;color:#1d1316;border-color:#e4573d}.librow input{flex:1;min-width:0}
 
 </style>
 </head>
@@ -1080,7 +1085,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.216';
+const VERSION='0.217';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -2703,7 +2708,7 @@ function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=
   $('#wnext').addEventListener('click',()=>{if(S.walk.step<WALK.length-1)goStep(S.walk.step+1);else finish()})}
 const dealFor0=p=>p==='key'?dealKeys():p==='pack'?dealPacks():SOUNDS[p]?dealFit(p):[];
 /* v0.212: your saved loops are hook cards too. Sometimes one is dealt among the hooks; picking it loads the loop in place of the hook */
-let LOOP_LIST=[];async function refreshLoops(){try{LOOP_LIST=await loopAll()}catch(e){LOOP_LIST=[]}}setTimeout(refreshLoops,1500);
+let LOOP_LIST=[];async function refreshLoops(){try{LOOP_LIST=(await loopAll()).filter(v=>v.kind!=='vox')}catch(e){LOOP_LIST=[]}}setTimeout(refreshLoops,1500);
 function loopCard(v){return {p:'lead',loop:1,lid:v.id,title:String(v.name||'MY LOOP').toUpperCase().slice(0,24),sub:'your loop'+(v.credit&&!v.credit.file?' · '+v.credit.artist:''),_pv:el('span','wprev lpv','◉ SAMPLE LOOP')}}
 function dealFor(p){const c=dealFor0(p);if(p==='lead'&&LOOP_LIST.length&&c.length&&Math.random()<.35)c[c.length-1]=loopCard(rnd(LOOP_LIST));
   /* v0.216: your own bass lines and chord rhythms are dealt now and then too */if((p==='bass'||p==='keys')&&typeof mineOwn==='function'){const L=mineOwn(p).filter(O=>O.ev.length>2);if(L.length&&c.length&&Math.random()<.3){const O=rnd(L);c[c.length-1]={p,mine:1,mn:O.n,title:O.n,sub:'written by you',_pv:el('span','wprev lpv','★ YOURS')}}}return c}
@@ -2714,7 +2719,7 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   const col=COL[p]||COL.vox;$('#walk').style.setProperty('--c',col);
   $('#wcards').hidden=T;$('#wknobs').hidden=!T;$('#wtweaks').hidden=true;
   if(T){if($('#wknobs').dataset.k!==p+i)drawKnobs(p)}else{$('#wknobs').dataset.k='';const box=$('#wcards');box.textContent='';
-   if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','','HOOK '+(k+1)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
+   if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','',(v.name||'HOOK '+(k+1)).toUpperCase().slice(0,18)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
      let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)})}
    else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=c.mine?!!(S.players[p].spec&&S.players[p].spec.ownN===c.mn&&!off):c.loop?!!(SMP&&SMP.lid===c.lid&&S.smp.on):!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
      const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
@@ -3380,7 +3385,7 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
 async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
 /* v0.198: SAVE LOOP asks for a name and checks it is not taken */
 function loopDefName(){return (SMP.title||(SMP.src&&SMP.src!=='band'?'My '+smpSrcName().toLowerCase()+' loop':'My band loop')).slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'')}
-function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}sheet(async b=>{const all=await loopAll(),names=all.map(v=>v.name);
+function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}sheet(async b=>{const all=(await loopAll()).filter(v=>v.kind!=='vox'),names=all.map(v=>v.name);
   const nm=el('input');nm.type='text';nm.maxLength=40;nm.className='sname';nm.placeholder='Loop name';nm.value=freeName(loopDefName(),names);const ask=el('div','');
   const go=btn('SAVE LOOP',()=>nameCheck(nm.value.trim()||loopDefName(),names,ask,async(n,rep)=>{if(rep)for(const v of all)if(v.name===n)await loopDel(v.id);if(await loopSave(n)){closeSheet();after&&after()}}),'gold');
   b.append(el('h2','','NAME YOUR LOOP'),nm,ask,row(go,btn('CANCEL',closeSheet)));setTimeout(()=>{try{nm.focus();nm.select()}catch(e){}},50)})}
@@ -3470,7 +3475,7 @@ function vcutSheet(){const src=vcutSrc();if(!src){sgtSay('Nothing to cut yet. Sa
   rw(['▶ PLAY',()=>{}],['SNAP TO WORD',()=>{const w=Math.round(sr*.25);let best=V.s,bv=0;for(let i=Math.max(1,V.s-w);i<Math.min(n,V.s+w);i+=64){const d=Math.abs(A[i])-Math.abs(A[i-64]||0);if(d>bv){bv=d;best=i-64}}V.s=best}]);
   const send=btn('SEND TO A VOX PAD',()=>{stopPv();const len=V.e-V.s,out=ctx.createBuffer(1,len,sr),o=out.getChannelData(0);for(let i=0;i<len;i++)o[i]=(A[V.s+i]+B[V.s+i])*.5;
    const f=Math.min(Math.floor(sr*.006),len>>2);for(let i=0;i<f;i++){o[i]*=i/f;o[len-1-i]*=i/f}let k=S.vox.findIndex(v=>!v.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
-   S.vox[k].buf=normBuf(out);S.vox[k].bufR=null;S.vox[k].credit=SMP&&SMP.credit||null;playVox(k,ctx.currentTime+.03);closeSheet();sgtSay('Your cut ('+(len/sr).toFixed(2)+' s) is on VOX pad '+(k+1)+'. Find it on the VOCALS step.');saveSoon()},'gold');
+   S.vox[k].buf=normBuf(out);S.vox[k].bufR=null;S.vox[k].credit=SMP&&SMP.credit||null;{const nm=(SMP&&SMP.credit&&!SMP.credit.file?SMP.credit.title:SMP&&SMP.title||'Vocal')+' '+(V.s/sr).toFixed(1)+'s';S.vox[k].name=nm;voxSave(S.vox[k].buf,nm,SMP&&SMP.credit)}playVox(k,ctx.currentTime+.03);closeSheet();sgtSay('Your cut ('+(len/sr).toFixed(2)+' s) is on vocal pad '+(k+1)+' and kept in LIBRARY → VOCALS.');saveSoon()},'gold');
   b.append(row(send,btn('CLOSE',()=>{stopPv();closeSheet()})));redraw()})}
 
 /* v0.213 BUILD: one tap sweeps the loop's filter open over 8 bars (closed and muffled, then wide open for the drop) */
@@ -3732,7 +3737,7 @@ function stripUp(quiet){if(!liveNote)return;try{liveNote.h.stop(ctx.currentTime)
    Own hooks are HOOK_LIB entries with own:1. They are kept in this browser (dd_mine), show up in PICK, and the dealer can deal them like any hook. */
 const MINE_KEY='dd_mine';
 function mineLoad(){let L=[];try{L=JSON.parse(localStorage.getItem(MINE_KEY))||[]}catch(e){}L.forEach(H=>{H.own=1;if(!HOOK_LIB.some(x=>x.own&&x.n===H.n))HOOK_LIB.push(H)})}
-function mineStore(){try{localStorage.setItem(MINE_KEY,JSON.stringify(HOOK_LIB.filter(H=>H.own).map(({n,r,d,mode,ev,snd,echo})=>({n,r,d,mode,ev,snd,echo}))))}catch(e){toast('Could not save here')}}
+function mineStore(){try{localStorage.setItem(MINE_KEY,JSON.stringify(HOOK_LIB.filter(H=>H.own).map(({n,r,d,mode,ev,snd,echo,del})=>({n,r,d,mode,ev,snd,echo,del}))))}catch(e){toast('Could not save here')}}
 mineLoad();
 function mineCard(p){const b=el('button','wcard wmine');b.append(el('b','','MINE'),el('small','',p==='lead'?'pick from the library, or write your own':MINE_W[p]?'pick from the library, or write your own':'pick from the library'));b.addEventListener('click',()=>{ensureAudio();mineSheet(p)});return b}
 function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.mineTab=tab;sheet(b=>{b.classList.add('minebox');
@@ -3742,9 +3747,9 @@ function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.
 /* ---------- PICK: the library, KEEP first, then MAYBE, then the rest; DROP left out. Hooks grouped by role. Pages of 7, no scrolling ---------- */
 function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='maybe'?1:2;
   let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');if(p==='bass'||p==='keys')pool=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)})).concat(pool);
-  if(p==='lead'){const roles=[...new Set(HOOK_LIB.map(H=>H.own?'MINE':H.r||'HOOK'))],role=roles.includes(S.mineRole)?S.mineRole:roles[0];
+  if(p==='lead'){const roles=[...new Set(HOOK_LIB.filter(H=>!H.del).map(H=>H.own?'MINE':H.r||'HOOK'))],role=roles.includes(S.mineRole)?S.mineRole:roles[0];
    const rs=el('div','mineroles');roles.forEach(r=>{const x=btn(r,()=>{S.mineRole=r;S.minePg=0;mineSheet(p,'pick')});if(r===role)x.classList.add('on');rs.append(x)});b.append(rs);
-   pool=pool.filter(x=>{const H=HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id);return H&&(H.own?'MINE':H.r||'HOOK')===role})}
+   pool=pool.filter(x=>{const H=HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id);return H&&!H.del&&(H.own?'MINE':H.r||'HOOK')===role})}
   pool.sort((a,c)=>rank(a)-rank(c));const per=6,pages=Math.max(1,Math.ceil(pool.length/per)),pg=Math.min(S.minePg||0,pages-1);
   const list=el('div','minelist');pool.slice(pg*per,pg*per+per).forEach(x=>{const r=R[x.id],it=el('button','mineitem'+(S.mineSel===x.id?' sel':''));
    it.append(el('b','',x.name.split(' · ')[0]),el('small','',(r==='keep'?'★ ':r==='maybe'?'☆ ':'')+x.name.split(' · ').slice(1).join(' · ')));
@@ -3756,14 +3761,14 @@ function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='
 /* ---------- WRITE: one bar at a time on 16 big tiles. ▲▼ moves a note (hooks and bass: only notes that fit; chords: softer/harder), TAP + SWIPE plays one in ----------
    Hooks are HOOK_LIB entries (ev: [step, chord note, length]). Bass lines and chord rhythms are kept in dd_mine2 and played through spec.own. */
 const MINE2_KEY='dd_mine2';let MINE2={bass:[],keys:[]};try{MINE2={bass:[],keys:[],...(JSON.parse(localStorage.getItem(MINE2_KEY))||{})}}catch(e){}
-const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own):MINE2[p]||[];
+const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own&&!H.del):MINE2[p]||[];
 function mine2Store(){try{localStorage.setItem(MINE2_KEY,JSON.stringify(MINE2))}catch(e){toast('Could not save here')}}
 /* bass: a ladder of notes that fit any chord, low to high */
 const BLAD=['l','0','3','4','5','6','b','o'],BLADN={l:'R↓',0:'R',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑'};
 const MINE_W={
  lead:{word:'HOOK',max:9,def:4,get:()=>{const sp=S.players.lead&&S.players.lead.spec;const H=sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null;return H&&H.own?H:null},
   name:(e,ci)=>{try{return nn(((chordTone(ci,e[1],50)%12)+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/9,
-  make:from=>{const n=mineOwn('lead').length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
+  make:from=>{const n=HOOK_LIB.filter(H=>H.own).length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
   apply:H=>mineUse(H),store:()=>mineStore(),play:(e,ci)=>leadNote(ctx.currentTime+.01,chordTone(ci,e[1],50)+12*kn('lead','oct',0),Math.min(.6,e[2]*sd()),false,{})},
  bass:{word:'BASSLINE',max:BLAD.length-1,def:1,get:()=>{const sp=S.players.bass&&S.players.bass.spec;return sp&&sp.ownN?MINE2.bass.find(O=>O.n===sp.ownN)||null:null},
   name:(e,ci)=>BLADN[BLAD[e[1]]]+' '+nn(((S.key+CH[ci].off+bassOff(BLAD[e[1]],ci))%12+12)%12),h:e=>e[1]/(BLAD.length-1),
@@ -3804,7 +3809,100 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
    E2=x;c0=x[1];y0=e.clientY;try{pad.setPointerCapture(e.pointerId)}catch(q){}S.mineBar=Math.floor(s/16);S.mineStep=s;re();hear(s);pad.classList.add('on')});
   pad.addEventListener('pointermove',e=>{if(y0==null||!E2)return;const c=Math.max(0,Math.min(W.max,c0+Math.round((y0-e.clientY)/26)));if(c!==E2[1]){E2[1]=c;re();hear(E2[0])}});
   const up=()=>{if(y0==null)return;y0=null;E2=null;pad.classList.remove('on');redraw()};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);pad.style.touchAction='none';
-  b.append(pad,row(btn('DONE',()=>{W.store();closeSheet();refreshWalk();sgtSay(O.n+' is saved. Find it under MINE → PICK.')},'gold')))}
+  b.append(pad,row(btn('DONE · NAME IT',()=>mineNameSheet(p,O),'gold')))}
+/* v0.217: name your card when you are done (names must be unique per layer) */
+function mineNameSheet(p,O){sheet(b=>{const W=MINE_W[p],inp=el('input');inp.className='sname';inp.maxLength=28;inp.value=O.n;const ask=el('div','');
+  b.append(el('h2','','NAME YOUR '+W.word),el('p','','This name shows on the card, in MINE → PICK and in the LIBRARY.'),inp,ask,
+   row(btn('SAVE',()=>{const n=inp.value.trim()||O.n,taken=mineOwn(p).filter(q=>q!==O).map(q=>q.n);if(taken.includes(n)){ask.textContent='There is already one called "'+n+'". Pick another name.';return}
+    mineRename(p,O,n);W.store();closeSheet();refreshWalk();sgtSay('"'+n+'" is saved. Find it under MINE → PICK, or in the LIBRARY.')},'gold'),btn('BACK',()=>mineSheet(p,'write'))));setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)})}
+/* ===== 57-library.js ===== */
+/* ---------- v0.217 LIBRARY: one place for everything you saved. Four tabs: GROOVES (a whole groove with its arrangement), LOOPS (samples),
+   CARDS (hooks, bass lines and chord rhythms you wrote), VOCALS (vocal cuts). Every row: tap the name to use it, ✎ rename, ✕ delete (tap twice). Pages of 6, no scrolling. ---------- */
+const LIB_TABS=[['grooves','GROOVES'],['loops','LOOPS'],['cards','CARDS'],['vocals','VOCALS']];
+function libTabs(on,after){const s=el('div','seg libtabs');LIB_TABS.forEach(([k,l])=>{const x=btn(l,()=>libSheet(k,after));if(k===on)x.classList.add('on');s.append(x)});return s}
+function libSheet(tab,after){tab=tab==='songs'?'grooves':tab||S.libTab||'grooves';S.libTab=tab;if(S.libPgTab!==tab){S.libPg=0;S.libPgTab=tab}S.libDel=null;S.libRen=null;libDraw(tab,after)}
+function crateSheet(){libSheet('grooves')}
+function loopSheet(after){libSheet('loops',after)}
+async function libItems(tab){
+  if(tab==='grooves')return crateList().map((x,i)=>({key:'g'+x.name,name:x.name,info:x.date?new Date(x.date).toLocaleDateString():'',
+    use:()=>{crateLoad(i);closeSheet()},ren:n=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.name=n;if(S.loopName===x.name)S.loopName=n;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},
+    del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name)}));
+  if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
+    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+  if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+O.ev.length+' notes',
+    use:()=>{if(p==='lead')mineUse(O);else mineApply(p,O);if(!S.playing)start();closeSheet();refreshWalk();saveSoon();sgtSay(O.n+' is playing on the '+w.toLowerCase()+' layer.')},
+    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n)}))});return out}
+  if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
+    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+  return []}
+async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');b.append(el('h2','','LIBRARY'),libTabs(tab,after));
+  if(tab==='grooves'){const nm=el('input');nm.placeholder='Name this groove';nm.value=S.loopName||'';nm.className='sname';const ask=el('div','');
+   const L=crateList(),sv=btn('SAVE',()=>nameCheck(nm.value.trim()||('Groove '+(L.length+1)),L.map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');libSheet('grooves',after)}),'gold');b.append(row(nm,sv),ask)}
+  const wait=el('p','minehint','Loading...');b.append(wait);const items=await libItems(tab);wait.remove();
+  const per=6,pages=Math.max(1,Math.ceil(items.length/per)),pg=Math.min(S.libPg||0,pages-1);
+  if(!items.length)b.append(el('p','',{grooves:'No grooves yet. Name the one that is playing and tap SAVE: it keeps every part, sound, knob and the arrangement.',loops:'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',cards:'No cards of your own yet. Tap MINE → WRITE on the hook, bass or chords step.',vocals:'No vocals yet. On SAMPLE IT, CUT A VOCAL saves each cut here.'}[tab]));
+  const list=el('div','liblist');items.slice(pg*per,pg*per+per).forEach(it=>{const r=el('div','librow');
+   if(S.libRen===it.key){const inp=el('input');inp.className='sname';inp.value=it.name;inp.maxLength=40;const ok=btn('OK',async()=>{const n=inp.value.trim();if(!n||n===it.name){S.libRen=null;libDraw(tab,after);return}if(it.names().includes(n)){toast('That name is taken');return}await it.ren(n);S.libRen=null;libDraw(tab,after)},'gold');
+    r.append(inp,ok);setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)}
+   else{const u=el('button','libname');u.append(el('b','',it.name),el('small','',it.info||''));u.addEventListener('click',()=>{ensureAudio();it.use()});
+    const rn=btn('✎',()=>{S.libRen=it.key;S.libDel=null;libDraw(tab,after)});rn.title='Rename';
+    const dl=btn(S.libDel===it.key?'SURE?':'✕',async()=>{if(S.libDel!==it.key){S.libDel=it.key;libDraw(tab,after);return}await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');libDraw(tab,after)},S.libDel===it.key?'libsure':'');dl.title='Delete';r.append(u,rn,dl)}
+   list.append(r)});b.append(list);
+  b.append(row(btn('⬇ BACKUP ALL',()=>backupAll()),btn('⬆ RESTORE',()=>restoreAll(()=>libDraw(tab,after)))));
+  b.append(row(btn('◀',()=>{S.libPg=Math.max(0,pg-1);libDraw(tab,after)}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.libPg=Math.min(pages-1,pg+1);libDraw(tab,after)}),btn('CLOSE',()=>{closeSheet();after&&after()},'gold')))})}
+/* change one saved loop or vocal in the browser's storage */
+async function libPut(id,v){try{const db=await smpDB(),o={...v};delete o.id;await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(o,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});try{refreshLoops()}catch(e){}}catch(e){toast('Could not save here')}}
+/* vocals: every cut you send to a pad is also kept in the library */
+async function voxSave(buf,name,credit){try{const db=await smpDB(),d=buf.getChannelData(0),v={kind:'vox',name:name.slice(0,40),L:d.slice(),R:d.slice(),sr:buf.sampleRate,credit:credit||null,at:Date.now()};
+  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+function voxPut(v){const b=ctx.createBuffer(1,v.L.length,v.sr);b.getChannelData(0).set(v.L);let k=S.vox.findIndex(q=>!q.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
+  S.vox[k].buf=b;S.vox[k].bufR=null;S.vox[k].name=v.name;S.vox[k].credit=v.credit||null;try{playVox(k,ctx.currentTime+.03)}catch(e){}try{refreshWalk()}catch(e){}return k}
+/* cards: rename and delete. A deleted hook keeps its place (empty) so songs that point at hooks by number stay right */
+function mineRename(p,O,n){const old=O.n;O.n=n;if(S.walk.cur[p]&&S.walk.cur[p].title===old)S.walk.cur[p].title=n;const sp=S.players[p]&&S.players[p].spec;if(sp&&sp.ownN===old)sp.ownN=n;
+  if(p==='lead')mineStore();else mine2Store();try{refreshWalk()}catch(e){}saveSoon()}
+function mineDelete(p,O){if(p==='lead'){O.del=1;O.ev=[];mineStore()}else{MINE2[p]=MINE2[p].filter(q=>q!==O);mine2Store()}try{refreshWalk()}catch(e){}}
+/* ===== 58-backup.js ===== */
+/* ---------- v0.217 BACKUP ALL / RESTORE: one zip with every groove, card, rating, loop and vocal you saved ----------
+   The zip holds backup.json (grooves, cards, ratings, the info of each loop and vocal), loops/*.wav, vocals/*.wav and CREDITS.txt.
+   RESTORE adds what is in a backup zip; things you already have (same name) are kept as they are. */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+/* a plain (stored, not compressed) zip: audio does not shrink much anyway, and it opens everywhere */
+function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<25)|((d.getMonth()+1)<<21)|(d.getDate()<<16)|(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  files.forEach(f=>{const nm=enc.encode(f.name),data=f.data,crc=crc32(data),h=new DataView(new ArrayBuffer(30));
+   h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(10,dt,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+   parts.push(new Uint8Array(h.buffer),nm,data);const c=new DataView(new ArrayBuffer(46));
+   c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint32(12,dt,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+   cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length});
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+function readZip(buf){const v=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder(),out={};let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('not a zip');
+  let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);for(let i=0;i<n;i++){const meth=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),name=dec.decode(u.subarray(p+46,p+46+nl));
+   const lnl=v.getUint16(lo+26,true),lxl=v.getUint16(lo+28,true),ds=lo+30+lnl+lxl;if(meth===0)out[name]=u.subarray(ds,ds+size);p+=46+nl+xl+cl}return out}
+const safeName=s=>String(s||'untitled').replace(/[^a-z0-9 _.-]+/gi,'').trim().slice(0,40)||'untitled';
+const toI16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++)o[i]=Math.max(-32768,Math.min(32767,Math.round(a[i]*32767)));return o};
+async function backupAll(){try{toast('Packing your backup...');const all=await loopAll(),files=[],used=new Set(),uniq=(dir,n)=>{let f=dir+'/'+safeName(n),k=2,g=f;while(used.has(g+'.wav'))g=f+' '+k++;used.add(g+'.wav');return g+'.wav'};
+  const meta={app:'Disco Dasco',version:VERSION,date:new Date().toISOString(),grooves:crateList(),cards:{hooks:JSON.parse(localStorage.getItem(MINE_KEY)||'[]'),more:JSON.parse(localStorage.getItem(MINE2_KEY)||'{}')},ratings:rateLoad(),loops:[],vocals:[]},credits=[];
+  for(const v of all){const isV=v.kind==='vox',file=uniq(isV?'vocals':'loops',v.name),wav=new Uint8Array(await makeWav([toI16(v.L)],[toI16(v.R||v.L)],v.sr).arrayBuffer());files.push({name:file,data:wav});
+   const m={file,name:v.name,bpm:v.bpm,kroot:v.kroot,title:v.title,src:v.src,from:v.from,credit:v.credit||null,at:v.at||v.id};(isV?meta.vocals:meta.loops).push(m);
+   if(v.credit&&!v.credit.file)credits.push(v.name+': '+creditFull(v.credit))}
+  const enc=new TextEncoder();files.unshift({name:'backup.json',data:enc.encode(JSON.stringify(meta))});
+  files.push({name:'CREDITS.txt',data:enc.encode('Disco Dasco backup, '+new Date().toLocaleString()+'\n\nSamples from records, with their artists and licences:\n\n'+(credits.length?credits.join('\n'):'(none)')+'\n')});
+  const stamp=new Date().toISOString().slice(0,10),name='disco-dasco-backup-'+stamp+'.zip';await saveFile(makeZip(files),name);
+  sgtSay('Backup saved: '+name+'. '+meta.grooves.length+' grooves, '+(meta.cards.hooks.filter(h=>!h.del).length+(meta.cards.more.bass||[]).length+(meta.cards.more.keys||[]).length)+' cards, '+meta.loops.length+' loops, '+meta.vocals.length+' vocals.')}
+ catch(e){toast(e&&e.code==='declined'?'Not saved':'Could not make the backup here')}}
+function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,application/zip';f.addEventListener('change',async()=>{const file=f.files&&f.files[0];if(!file)return;ensureAudio();
+  try{const Z=readZip(await file.arrayBuffer()),meta=JSON.parse(new TextDecoder().decode(Z['backup.json']));let n=0;
+   const G=crateList();(meta.grooves||[]).forEach(g=>{if(!G.some(x=>x.name===g.name)){G.push(g);n++}});try{localStorage.setItem(CRATE_KEY,JSON.stringify(G.slice(0,80)))}catch(e){}
+   (meta.cards&&meta.cards.hooks||[]).forEach(H=>{if(!H.del&&!HOOK_LIB.some(x=>x.own&&x.n===H.n)){H.own=1;HOOK_LIB.push(H);n++}});mineStore();
+   ['bass','keys'].forEach(p=>((meta.cards&&meta.cards.more&&meta.cards.more[p])||[]).forEach(O=>{if(!MINE2[p].some(x=>x.n===O.n)){MINE2[p].push(O);n++}}));mine2Store();
+   const R=rateLoad();Object.entries(meta.ratings||{}).forEach(([k,v])=>{if(R[k]==null)R[k]=v});rateSave(R);
+   const have=(await loopAll()).map(v=>(v.kind||'')+v.name),db=await smpDB();
+   for(const [list,kind] of [[meta.loops||[],''],[meta.vocals||[],'vox']]){for(const m of list){if(have.includes(kind+m.name)||!Z[m.file])continue;const ab=Z[m.file].slice().buffer,au=await ctx.decodeAudioData(ab),L=au.getChannelData(0).slice(),R2=(au.numberOfChannels>1?au.getChannelData(1):au.getChannelData(0)).slice();
+     const v={name:m.name,L,R:R2,sr:au.sampleRate,bpm:m.bpm,kroot:m.kroot,title:m.title,src:m.src,from:m.from,credit:m.credit,cL:L,cR:R2,at:Date.now()+n,...(kind?{kind}:{})};
+     await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=res});n++}}
+   try{refreshLoops()}catch(e){}sgtSay('Restored '+n+' things from '+file.name+'. What you already had stayed as it was.');after&&after()}
+  catch(e){sgtSay('That file is not a Disco Dasco backup (or it is damaged).')}});f.click()}
 /* ===== 60-ui.js ===== */
 /* ---------- UI ---------- */
 let tmo;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),2400)}

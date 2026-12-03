@@ -162,7 +162,7 @@ async def modes_mixer_library(b, url):
     await pg.click('#bMix'); rows = await pg.evaluate("document.querySelectorAll('#box .mixrow').length"); await pg.evaluate('closeSheet()')
     await pg.click('#modes button[data-m=save]'); tabs = await pg.evaluate("[...document.querySelectorAll('#box .libtabs button')].map(b=>b.textContent).join('/')")
     await pg.evaluate('closeSheet()'); await pg.click('#modes button[data-m=walk]'); m2 = await pg.evaluate('S.mode')
-    check([m1, rows, tabs, m2] == ['track', 7, 'SONGS/LOOPS', 'walk'], f'{[m1, rows, tabs, m2]}')
+    check([m1, rows, tabs, m2] == ['track', 7, 'GROOVES/LOOPS/CARDS/VOCALS', 'walk'], f'{[m1, rows, tabs, m2]}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 # ---------------------------------------------------------------- runner

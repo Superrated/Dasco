@@ -2,7 +2,7 @@
    Own hooks are HOOK_LIB entries with own:1. They are kept in this browser (dd_mine), show up in PICK, and the dealer can deal them like any hook. */
 const MINE_KEY='dd_mine';
 function mineLoad(){let L=[];try{L=JSON.parse(localStorage.getItem(MINE_KEY))||[]}catch(e){}L.forEach(H=>{H.own=1;if(!HOOK_LIB.some(x=>x.own&&x.n===H.n))HOOK_LIB.push(H)})}
-function mineStore(){try{localStorage.setItem(MINE_KEY,JSON.stringify(HOOK_LIB.filter(H=>H.own).map(({n,r,d,mode,ev,snd,echo})=>({n,r,d,mode,ev,snd,echo}))))}catch(e){toast('Could not save here')}}
+function mineStore(){try{localStorage.setItem(MINE_KEY,JSON.stringify(HOOK_LIB.filter(H=>H.own).map(({n,r,d,mode,ev,snd,echo,del})=>({n,r,d,mode,ev,snd,echo,del}))))}catch(e){toast('Could not save here')}}
 mineLoad();
 function mineCard(p){const b=el('button','wcard wmine');b.append(el('b','','MINE'),el('small','',p==='lead'?'pick from the library, or write your own':MINE_W[p]?'pick from the library, or write your own':'pick from the library'));b.addEventListener('click',()=>{ensureAudio();mineSheet(p)});return b}
 function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.mineTab=tab;sheet(b=>{b.classList.add('minebox');
@@ -12,9 +12,9 @@ function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.
 /* ---------- PICK: the library, KEEP first, then MAYBE, then the rest; DROP left out. Hooks grouped by role. Pages of 7, no scrolling ---------- */
 function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='maybe'?1:2;
   let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');if(p==='bass'||p==='keys')pool=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)})).concat(pool);
-  if(p==='lead'){const roles=[...new Set(HOOK_LIB.map(H=>H.own?'MINE':H.r||'HOOK'))],role=roles.includes(S.mineRole)?S.mineRole:roles[0];
+  if(p==='lead'){const roles=[...new Set(HOOK_LIB.filter(H=>!H.del).map(H=>H.own?'MINE':H.r||'HOOK'))],role=roles.includes(S.mineRole)?S.mineRole:roles[0];
    const rs=el('div','mineroles');roles.forEach(r=>{const x=btn(r,()=>{S.mineRole=r;S.minePg=0;mineSheet(p,'pick')});if(r===role)x.classList.add('on');rs.append(x)});b.append(rs);
-   pool=pool.filter(x=>{const H=HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id);return H&&(H.own?'MINE':H.r||'HOOK')===role})}
+   pool=pool.filter(x=>{const H=HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id);return H&&!H.del&&(H.own?'MINE':H.r||'HOOK')===role})}
   pool.sort((a,c)=>rank(a)-rank(c));const per=6,pages=Math.max(1,Math.ceil(pool.length/per)),pg=Math.min(S.minePg||0,pages-1);
   const list=el('div','minelist');pool.slice(pg*per,pg*per+per).forEach(x=>{const r=R[x.id],it=el('button','mineitem'+(S.mineSel===x.id?' sel':''));
    it.append(el('b','',x.name.split(' · ')[0]),el('small','',(r==='keep'?'★ ':r==='maybe'?'☆ ':'')+x.name.split(' · ').slice(1).join(' · ')));
@@ -26,14 +26,14 @@ function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='
 /* ---------- WRITE: one bar at a time on 16 big tiles. ▲▼ moves a note (hooks and bass: only notes that fit; chords: softer/harder), TAP + SWIPE plays one in ----------
    Hooks are HOOK_LIB entries (ev: [step, chord note, length]). Bass lines and chord rhythms are kept in dd_mine2 and played through spec.own. */
 const MINE2_KEY='dd_mine2';let MINE2={bass:[],keys:[]};try{MINE2={bass:[],keys:[],...(JSON.parse(localStorage.getItem(MINE2_KEY))||{})}}catch(e){}
-const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own):MINE2[p]||[];
+const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own&&!H.del):MINE2[p]||[];
 function mine2Store(){try{localStorage.setItem(MINE2_KEY,JSON.stringify(MINE2))}catch(e){toast('Could not save here')}}
 /* bass: a ladder of notes that fit any chord, low to high */
 const BLAD=['l','0','3','4','5','6','b','o'],BLADN={l:'R↓',0:'R',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑'};
 const MINE_W={
  lead:{word:'HOOK',max:9,def:4,get:()=>{const sp=S.players.lead&&S.players.lead.spec;const H=sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null;return H&&H.own?H:null},
   name:(e,ci)=>{try{return nn(((chordTone(ci,e[1],50)%12)+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/9,
-  make:from=>{const n=mineOwn('lead').length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
+  make:from=>{const n=HOOK_LIB.filter(H=>H.own).length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
   apply:H=>mineUse(H),store:()=>mineStore(),play:(e,ci)=>leadNote(ctx.currentTime+.01,chordTone(ci,e[1],50)+12*kn('lead','oct',0),Math.min(.6,e[2]*sd()),false,{})},
  bass:{word:'BASSLINE',max:BLAD.length-1,def:1,get:()=>{const sp=S.players.bass&&S.players.bass.spec;return sp&&sp.ownN?MINE2.bass.find(O=>O.n===sp.ownN)||null:null},
   name:(e,ci)=>BLADN[BLAD[e[1]]]+' '+nn(((S.key+CH[ci].off+bassOff(BLAD[e[1]],ci))%12+12)%12),h:e=>e[1]/(BLAD.length-1),
@@ -74,4 +74,9 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
    E2=x;c0=x[1];y0=e.clientY;try{pad.setPointerCapture(e.pointerId)}catch(q){}S.mineBar=Math.floor(s/16);S.mineStep=s;re();hear(s);pad.classList.add('on')});
   pad.addEventListener('pointermove',e=>{if(y0==null||!E2)return;const c=Math.max(0,Math.min(W.max,c0+Math.round((y0-e.clientY)/26)));if(c!==E2[1]){E2[1]=c;re();hear(E2[0])}});
   const up=()=>{if(y0==null)return;y0=null;E2=null;pad.classList.remove('on');redraw()};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);pad.style.touchAction='none';
-  b.append(pad,row(btn('DONE',()=>{W.store();closeSheet();refreshWalk();sgtSay(O.n+' is saved. Find it under MINE → PICK.')},'gold')))}
+  b.append(pad,row(btn('DONE · NAME IT',()=>mineNameSheet(p,O),'gold')))}
+/* v0.217: name your card when you are done (names must be unique per layer) */
+function mineNameSheet(p,O){sheet(b=>{const W=MINE_W[p],inp=el('input');inp.className='sname';inp.maxLength=28;inp.value=O.n;const ask=el('div','');
+  b.append(el('h2','','NAME YOUR '+W.word),el('p','','This name shows on the card, in MINE → PICK and in the LIBRARY.'),inp,ask,
+   row(btn('SAVE',()=>{const n=inp.value.trim()||O.n,taken=mineOwn(p).filter(q=>q!==O).map(q=>q.n);if(taken.includes(n)){ask.textContent='There is already one called "'+n+'". Pick another name.';return}
+    mineRename(p,O,n);W.store();closeSheet();refreshWalk();sgtSay('"'+n+'" is saved. Find it under MINE → PICK, or in the LIBRARY.')},'gold'),btn('BACK',()=>mineSheet(p,'write'))));setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)})}

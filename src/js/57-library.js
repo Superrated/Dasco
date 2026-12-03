@@ -1,0 +1,45 @@
+/* ---------- v0.217 LIBRARY: one place for everything you saved. Four tabs: GROOVES (a whole groove with its arrangement), LOOPS (samples),
+   CARDS (hooks, bass lines and chord rhythms you wrote), VOCALS (vocal cuts). Every row: tap the name to use it, ✎ rename, ✕ delete (tap twice). Pages of 6, no scrolling. ---------- */
+const LIB_TABS=[['grooves','GROOVES'],['loops','LOOPS'],['cards','CARDS'],['vocals','VOCALS']];
+function libTabs(on,after){const s=el('div','seg libtabs');LIB_TABS.forEach(([k,l])=>{const x=btn(l,()=>libSheet(k,after));if(k===on)x.classList.add('on');s.append(x)});return s}
+function libSheet(tab,after){tab=tab==='songs'?'grooves':tab||S.libTab||'grooves';S.libTab=tab;if(S.libPgTab!==tab){S.libPg=0;S.libPgTab=tab}S.libDel=null;S.libRen=null;libDraw(tab,after)}
+function crateSheet(){libSheet('grooves')}
+function loopSheet(after){libSheet('loops',after)}
+async function libItems(tab){
+  if(tab==='grooves')return crateList().map((x,i)=>({key:'g'+x.name,name:x.name,info:x.date?new Date(x.date).toLocaleDateString():'',
+    use:()=>{crateLoad(i);closeSheet()},ren:n=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.name=n;if(S.loopName===x.name)S.loopName=n;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},
+    del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name)}));
+  if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
+    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+  if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+O.ev.length+' notes',
+    use:()=>{if(p==='lead')mineUse(O);else mineApply(p,O);if(!S.playing)start();closeSheet();refreshWalk();saveSoon();sgtSay(O.n+' is playing on the '+w.toLowerCase()+' layer.')},
+    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n)}))});return out}
+  if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
+    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+  return []}
+async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');b.append(el('h2','','LIBRARY'),libTabs(tab,after));
+  if(tab==='grooves'){const nm=el('input');nm.placeholder='Name this groove';nm.value=S.loopName||'';nm.className='sname';const ask=el('div','');
+   const L=crateList(),sv=btn('SAVE',()=>nameCheck(nm.value.trim()||('Groove '+(L.length+1)),L.map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');libSheet('grooves',after)}),'gold');b.append(row(nm,sv),ask)}
+  const wait=el('p','minehint','Loading...');b.append(wait);const items=await libItems(tab);wait.remove();
+  const per=6,pages=Math.max(1,Math.ceil(items.length/per)),pg=Math.min(S.libPg||0,pages-1);
+  if(!items.length)b.append(el('p','',{grooves:'No grooves yet. Name the one that is playing and tap SAVE: it keeps every part, sound, knob and the arrangement.',loops:'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',cards:'No cards of your own yet. Tap MINE → WRITE on the hook, bass or chords step.',vocals:'No vocals yet. On SAMPLE IT, CUT A VOCAL saves each cut here.'}[tab]));
+  const list=el('div','liblist');items.slice(pg*per,pg*per+per).forEach(it=>{const r=el('div','librow');
+   if(S.libRen===it.key){const inp=el('input');inp.className='sname';inp.value=it.name;inp.maxLength=40;const ok=btn('OK',async()=>{const n=inp.value.trim();if(!n||n===it.name){S.libRen=null;libDraw(tab,after);return}if(it.names().includes(n)){toast('That name is taken');return}await it.ren(n);S.libRen=null;libDraw(tab,after)},'gold');
+    r.append(inp,ok);setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)}
+   else{const u=el('button','libname');u.append(el('b','',it.name),el('small','',it.info||''));u.addEventListener('click',()=>{ensureAudio();it.use()});
+    const rn=btn('✎',()=>{S.libRen=it.key;S.libDel=null;libDraw(tab,after)});rn.title='Rename';
+    const dl=btn(S.libDel===it.key?'SURE?':'✕',async()=>{if(S.libDel!==it.key){S.libDel=it.key;libDraw(tab,after);return}await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');libDraw(tab,after)},S.libDel===it.key?'libsure':'');dl.title='Delete';r.append(u,rn,dl)}
+   list.append(r)});b.append(list);
+  b.append(row(btn('⬇ BACKUP ALL',()=>backupAll()),btn('⬆ RESTORE',()=>restoreAll(()=>libDraw(tab,after)))));
+  b.append(row(btn('◀',()=>{S.libPg=Math.max(0,pg-1);libDraw(tab,after)}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.libPg=Math.min(pages-1,pg+1);libDraw(tab,after)}),btn('CLOSE',()=>{closeSheet();after&&after()},'gold')))})}
+/* change one saved loop or vocal in the browser's storage */
+async function libPut(id,v){try{const db=await smpDB(),o={...v};delete o.id;await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(o,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});try{refreshLoops()}catch(e){}}catch(e){toast('Could not save here')}}
+/* vocals: every cut you send to a pad is also kept in the library */
+async function voxSave(buf,name,credit){try{const db=await smpDB(),d=buf.getChannelData(0),v={kind:'vox',name:name.slice(0,40),L:d.slice(),R:d.slice(),sr:buf.sampleRate,credit:credit||null,at:Date.now()};
+  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+function voxPut(v){const b=ctx.createBuffer(1,v.L.length,v.sr);b.getChannelData(0).set(v.L);let k=S.vox.findIndex(q=>!q.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
+  S.vox[k].buf=b;S.vox[k].bufR=null;S.vox[k].name=v.name;S.vox[k].credit=v.credit||null;try{playVox(k,ctx.currentTime+.03)}catch(e){}try{refreshWalk()}catch(e){}return k}
+/* cards: rename and delete. A deleted hook keeps its place (empty) so songs that point at hooks by number stay right */
+function mineRename(p,O,n){const old=O.n;O.n=n;if(S.walk.cur[p]&&S.walk.cur[p].title===old)S.walk.cur[p].title=n;const sp=S.players[p]&&S.players[p].spec;if(sp&&sp.ownN===old)sp.ownN=n;
+  if(p==='lead')mineStore();else mine2Store();try{refreshWalk()}catch(e){}saveSoon()}
+function mineDelete(p,O){if(p==='lead'){O.del=1;O.ev=[];mineStore()}else{MINE2[p]=MINE2[p].filter(q=>q!==O);mine2Store()}try{refreshWalk()}catch(e){}}

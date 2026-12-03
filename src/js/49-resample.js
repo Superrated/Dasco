@@ -196,7 +196,7 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
 async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
 /* v0.198: SAVE LOOP asks for a name and checks it is not taken */
 function loopDefName(){return (SMP.title||(SMP.src&&SMP.src!=='band'?'My '+smpSrcName().toLowerCase()+' loop':'My band loop')).slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'')}
-function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}sheet(async b=>{const all=await loopAll(),names=all.map(v=>v.name);
+function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}sheet(async b=>{const all=(await loopAll()).filter(v=>v.kind!=='vox'),names=all.map(v=>v.name);
   const nm=el('input');nm.type='text';nm.maxLength=40;nm.className='sname';nm.placeholder='Loop name';nm.value=freeName(loopDefName(),names);const ask=el('div','');
   const go=btn('SAVE LOOP',()=>nameCheck(nm.value.trim()||loopDefName(),names,ask,async(n,rep)=>{if(rep)for(const v of all)if(v.name===n)await loopDel(v.id);if(await loopSave(n)){closeSheet();after&&after()}}),'gold');
   b.append(el('h2','','NAME YOUR LOOP'),nm,ask,row(go,btn('CANCEL',closeSheet)));setTimeout(()=>{try{nm.focus();nm.select()}catch(e){}},50)})}
@@ -286,7 +286,7 @@ function vcutSheet(){const src=vcutSrc();if(!src){sgtSay('Nothing to cut yet. Sa
   rw(['▶ PLAY',()=>{}],['SNAP TO WORD',()=>{const w=Math.round(sr*.25);let best=V.s,bv=0;for(let i=Math.max(1,V.s-w);i<Math.min(n,V.s+w);i+=64){const d=Math.abs(A[i])-Math.abs(A[i-64]||0);if(d>bv){bv=d;best=i-64}}V.s=best}]);
   const send=btn('SEND TO A VOX PAD',()=>{stopPv();const len=V.e-V.s,out=ctx.createBuffer(1,len,sr),o=out.getChannelData(0);for(let i=0;i<len;i++)o[i]=(A[V.s+i]+B[V.s+i])*.5;
    const f=Math.min(Math.floor(sr*.006),len>>2);for(let i=0;i<f;i++){o[i]*=i/f;o[len-1-i]*=i/f}let k=S.vox.findIndex(v=>!v.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
-   S.vox[k].buf=normBuf(out);S.vox[k].bufR=null;S.vox[k].credit=SMP&&SMP.credit||null;playVox(k,ctx.currentTime+.03);closeSheet();sgtSay('Your cut ('+(len/sr).toFixed(2)+' s) is on VOX pad '+(k+1)+'. Find it on the VOCALS step.');saveSoon()},'gold');
+   S.vox[k].buf=normBuf(out);S.vox[k].bufR=null;S.vox[k].credit=SMP&&SMP.credit||null;{const nm=(SMP&&SMP.credit&&!SMP.credit.file?SMP.credit.title:SMP&&SMP.title||'Vocal')+' '+(V.s/sr).toFixed(1)+'s';S.vox[k].name=nm;voxSave(S.vox[k].buf,nm,SMP&&SMP.credit)}playVox(k,ctx.currentTime+.03);closeSheet();sgtSay('Your cut ('+(len/sr).toFixed(2)+' s) is on vocal pad '+(k+1)+' and kept in LIBRARY → VOCALS.');saveSoon()},'gold');
   b.append(row(send,btn('CLOSE',()=>{stopPv();closeSheet()})));redraw()})}
 
 /* v0.213 BUILD: one tap sweeps the loop's filter open over 8 bars (closed and muffled, then wide open for the drop) */
