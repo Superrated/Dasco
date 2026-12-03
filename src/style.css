@@ -597,3 +597,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs .optrow .kbig{flex:2 1 0!important}#wknobs .optrow .ksmall{flex:1 1 0!important;opacity:.85}
 #wknobs:has(.srcrow.nosmp) #roll{max-height:46px}
 .srcbig i{font-style:normal;font-size:17px;line-height:1}.srcrow .srcbig{gap:1px!important}
+
+#expbar{position:fixed;left:0;right:0;top:0;height:18px;z-index:60;background:rgba(20,14,16,.92);pointer-events:none}#expbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#e4572e,#e8c547);transition:width .4s linear}#expbar span{position:relative;display:block;text-align:center;font-size:11px;line-height:18px;letter-spacing:.12em;font-weight:700;color:#fff;mix-blend-mode:difference}
