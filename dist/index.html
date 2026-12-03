@@ -966,9 +966,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
   bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
   /* v0.191 Plaits strings (strings layer, polyphonic, through the strings ensemble) */
-  pstr: { va: 1, h: .515, t: .0, m: .05, tE: 0, cut: 2.2, env: 1, q: .6, a: .35, d: .6, sus: .85, vib: .1 },
-  pstrhi: { va: 1, h: .53, t: .08, m: .02, tE: 0, cut: 3.2, env: 1.5, q: .5, a: .18, d: .5, sus: .8, vib: .12 },
-  pbrsec: { va: 1, h: .52, t: .45, m: .2, tE: .15, cut: 1.8, env: 3, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
+  pstr: { va: 1, h: .515, t: .25, m: .85, tE: 0, cut: 2.4, env: 1, q: .6, a: .35, d: .6, sus: .85, vib: .1 },
+  pstrhi: { va: 1, h: .53, t: .2, m: .9, tE: 0, cut: 3.4, env: 1.5, q: .5, a: .18, d: .5, sus: .8, vib: .12 },
+  pbrsec: { va: 1, h: .52, t: .45, m: .6, tE: .15, cut: 1.8, env: 3, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
   pfmstr: { pfm: 1, h: .235, t: .22, m: .64, tE: .1, cut: 3, env: .5, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
   /* v0.196 hook sounds: 7 VA + 4 FM */
   vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
@@ -1043,7 +1043,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
-  idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
+  idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; /* v0.223: the Plaits strings count too (they went silent after one block) */ for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
     const c = this.chank; if (c.q.length || c.nz > 0) return false; for (const v of c.st) if (v.hz) return false;
     for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage) return false;
     for (const v of this.lead) if (v.env.stage) return false; return this.ensIdle >= 6000; }
@@ -1087,7 +1087,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.222';
+const VERSION='0.223';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -2420,7 +2420,7 @@ const SOUNDS={
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['wahphase','WAH PHASE'],['phasechorus','PHASE CHORUS'],['envphase','ENV PHASE'],['telephase','TELE PHASE']],
  keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','SYNC STAB']],
  lead:[['talk','TALK BOX'],['supersaw','BIG SUPERSAW'],['stab','HOUSE STAB'],['piano','PIANO'],['rhodes','RHODES'],['vabrass','SYNC BRASS'],['vasaw','VA SAWS'],['vasync','SYNC LEAD'],['vaoct','VA OCTAVE'],['vamini','MINI LEAD'],['vaobstab','POLY STAB'],['vasquare','ITALO SQUARE'],['vawhistle','SYNTH WHISTLE'],['vapluck','JUNO PLUCK'],['vafat','FAT SAW'],['vaspace','SPACE PAD'],['fmpiano','FM PIANO'],['fmbell','FM BELL'],['fmstab','FM STAB'],['fmhorn','FM HORN'],['fmclav','FM CLAV'],['fmmarimba','FM MARIMBA'],['fmorgan','FM ORGAN'],['fmvibes','FM VIBES']],
- hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS']]};/* the Plaits string voices (pstr...) are built but not listed yet: their levels still need fixing */
+ hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS'],['pstr','VA STRINGS'],['pstrhi','VA HIGH STRINGS'],['pbrsec','VA BRASS SECTION'],['pfmstr','FM STRINGS']]};/* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
 const gtrKind=()=>S.gtrSnd||'strat';
 const strKind=()=>S.strSnd||{disco:'philly',space:'juno',house:'solina'}[S.era];
@@ -2473,7 +2473,7 @@ const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:
  chank:{wahphase:0.5,phasechorus:-0.3,envphase:1,telephase:1.8,strat:1.5,tele:5.1,jazz:1,muted:2,wah:-0.9,env:2.2,octave:2,phase:1.3,twelve:1.7},
  keys:{fmep:-4.9,fmclav:4.1,vapoly:1.1,vasyncs:3.8,piano:2.5,organ:8.5,brass:7,pad:0.3,strings:1.8,dxep:-3,vibes:-2.3,clav:5.1},
  lead:{wah:-4.5,fourths:0.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:4.7,fmbrass:-1.8,filter:-0.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-0.5,moog:-3.5,oct:1,section:9,vabrass:3.5,vasaw:9,vasync:5.8,vaoct:4.6,fmpiano:0.4,fmbell:6.5,fmstab:9.9,fmhorn:-0.1,strings:7,piano:6,rhodes:2.7,guitar:7,vibes:3,vamini:6.3,vaobstab:8,vasquare:9.3,vawhistle:11.3,vapluck:9,vafat:4.6,vaspace:6.8,fmclav:10,fmmarimba:9.5,fmorgan:1.7,fmvibes:2.3},
- /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:3.8,philly:5.7,obx:2.2,juno:4.8,polysix:4.7,violins:4.6,pizz:4.9,orch:4.2,harp:5,glass:4}};
+ /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:3.8,philly:5.7,obx:2.2,juno:4.8,polysix:4.7,violins:4.6,pizz:4.9,orch:4.2,harp:5,glass:4,pstr:6.9,pstrhi:9.9,pbrsec:7,pfmstr:4.6}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */
 function applySounds(){if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});

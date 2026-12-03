@@ -384,9 +384,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
   bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
   /* v0.191 Plaits strings (strings layer, polyphonic, through the strings ensemble) */
-  pstr: { va: 1, h: .515, t: .0, m: .05, tE: 0, cut: 2.2, env: 1, q: .6, a: .35, d: .6, sus: .85, vib: .1 },
-  pstrhi: { va: 1, h: .53, t: .08, m: .02, tE: 0, cut: 3.2, env: 1.5, q: .5, a: .18, d: .5, sus: .8, vib: .12 },
-  pbrsec: { va: 1, h: .52, t: .45, m: .2, tE: .15, cut: 1.8, env: 3, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
+  pstr: { va: 1, h: .515, t: .25, m: .85, tE: 0, cut: 2.4, env: 1, q: .6, a: .35, d: .6, sus: .85, vib: .1 },
+  pstrhi: { va: 1, h: .53, t: .2, m: .9, tE: 0, cut: 3.4, env: 1.5, q: .5, a: .18, d: .5, sus: .8, vib: .12 },
+  pbrsec: { va: 1, h: .52, t: .45, m: .6, tE: .15, cut: 1.8, env: 3, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
   pfmstr: { pfm: 1, h: .235, t: .22, m: .64, tE: .1, cut: 3, env: .5, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
   /* v0.196 hook sounds: 7 VA + 4 FM */
   vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
@@ -461,7 +461,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
-  idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
+  idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; /* v0.223: the Plaits strings count too (they went silent after one block) */ for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
     const c = this.chank; if (c.q.length || c.nz > 0) return false; for (const v of c.st) if (v.hz) return false;
     for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage) return false;
     for (const v of this.lead) if (v.env.stage) return false; return this.ensIdle >= 6000; }
