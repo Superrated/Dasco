@@ -35,9 +35,9 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','SAVE opens the LIBRARY: SONGS keeps whole songs, LOOPS your samples. REC TRACK (on PLAY) records your playing: save it as a WAV (the sound) and a MIDI file (every note, one track per part).'),
    el('p','','SWING: 50% is straight, 56% is disco, 58% is a deep house shuffle. MIXER (on PLAY) shows every part with ON, SOLO and its level.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
-   el('p','','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'),
+   devAbout(),
    installRow(),
-   row(btn('RATE ALL',()=>rateSheet()),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -117,3 +117,9 @@ function takeSheet(wav,mid,nNotes){sheet(b=>{const a=el('audio');a.controls=true
   const cr=typeof SMP!=='undefined'&&SMP&&SMP.credit&&!SMP.credit.file&&S.smp.on?SMP.credit:null,crp=cr?el('p','kcredit','Uses a sample: '+creditFull(cr)+' Credit the artist when you share it.'):null;
   b.append(el('h2','','YOUR TAKE'),a,msg,...(crp?[crp,row(btn('COPY CREDIT',async e=>{try{await navigator.clipboard.writeText('Sample: '+creditFull(cr));e.target.textContent='COPIED'}catch(x){}}))]:[]),row(btn('SAVE WAV',sv(wav,'wav'),'gold'),btn('SAVE MIDI',sv(mid,'mid'),'gold')),row(btn('CLOSE',()=>{a.pause();closeSheet()})))})}
 
+
+/* v0.224 DEV MODE: rating is for the maker only. Secret: tap the 'Disco Dasco 0.xxx' line in SETTINGS 7 times (or open the app with ?dev in the address) */
+const isDev=()=>{try{return localStorage.getItem('dd_dev')==='1'}catch(e){return false}};
+try{if(/[?&]dev\b/.test(location.search))localStorage.setItem('dd_dev','1')}catch(e){}
+function devAbout(){const p=el('p','devline','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'+(isDev()?' · DEV':''));let n=0,tm;
+  p.addEventListener('click',()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);if(n>=7){n=0;try{localStorage.setItem('dd_dev',isDev()?'0':'1')}catch(e){}toast(isDev()?'Dev mode on: RATE is back':'Dev mode off');closeSheet();try{refreshWalk()}catch(e){}}});return p}

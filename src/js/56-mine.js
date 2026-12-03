@@ -20,7 +20,7 @@ function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='
    it.append(el('b','',x.name.split(' · ')[0]),el('small','',(r==='keep'?'★ ':r==='maybe'?'☆ ':'')+x.name.split(' · ').slice(1).join(' · ')));
    it.addEventListener('click',()=>{ensureAudio();const P=S.players[p];if(P&&P.mute){P.mute=false}if(S.mineSel===x.id){S.walk.cur[p]={p,title:x.name.split(' · ')[0],sub:'my pick',rs:-1};S.mineSel=null;closeSheet();refreshWalk();saveSoon();sgtSay('Yours now: '+x.name.split(' · ')[0]+'.');return}
     S.mineSel=x.id;x.use();if(!S.playing)start();mineSheet(p,'pick')});list.append(it)});b.append(list);
-  b.append(el('p','minehint','Tap to hear it, tap again to use it. ★ = you rated it KEEP.'));
+  b.append(el('p','minehint','Tap to hear it, tap again to use it.'+(isDev()?' ★ = you rated it KEEP.':'')));
   b.append(row(btn('◀',()=>{S.minePg=Math.max(0,pg-1);mineSheet(p,'pick')}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.minePg=Math.min(pages-1,pg+1);mineSheet(p,'pick')}),btn('CLOSE',closeSheet,'gold')))}
 
 /* ---------- WRITE: one bar at a time on 16 big tiles. ▲▼ moves a note (hooks and bass: only notes that fit; chords: softer/harder), TAP + SWIPE plays one in ----------
