@@ -105,7 +105,7 @@ const PACK_ERA={munich:'space',italo:'space',odyssey:'space',balearic:'space',af
 /* tempo per pack, from the Underground Disco doc: disco house 120-128, nu-disco ~121, Paris/filter house 111-125,
    Moroder 126.5, boogie 100-115, loose disco 110-118, Norwegian cosmic slower (~96-108) */
 const PACK_BPM={philly:116,munich:126,paris:120,garage:122,balearic:108,rink:112,italo:121,jack:124,dub:112,mirror:118,odyssey:104,minimal:124,gospel:122,afro:116,radio:120,tape:110};
-function pickPack(c){ensureAudio();if(S.playing){stop();S.tasterResume=1}S.pack=c.pk;S.era=PACK_ERA[c.pk]||'disco';if(PACK_BPM[c.pk]){S.bpm=PACK_BPM[c.pk];setTempoNodes();if(typeof refresh==='function')refresh()}S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
+function pickPack(c){ensureAudio();if(S.playing){stop();S.tasterResume=1}S.pack=c.pk;/* v0.227: each pack brings its own pump (house packs breathe more, classic disco less); you can still change PUMP on the KEY step */if(PACK_PUMP[c.pk]!=null)S.pump=PACK_PUMP[c.pk];S.era=PACK_ERA[c.pk]||'disco';if(PACK_BPM[c.pk]){S.bpm=PACK_BPM[c.pk];setTempoNodes();if(typeof refresh==='function')refresh()}S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   packTaster(p);
   sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. Hear it all in the TRACK step.');refreshWalk();saveSoon()}
 
@@ -123,3 +123,5 @@ function packTaster(p){if(!ctx)return;const d=60/(PACK_BPM[p.id]||S.bpm)/4,t0=ct
    if([0,3,6,8,10,14].includes(s))try{bassNote(t,root+(s===6||s===14?12:0)-(dr==='octDrop'?0:0),d*1.6,{v:.9})}catch(e){}
    if(s===2||s===10)try{keysNote(t,chordNotes(s<8?ci:ci2,55),d*1.5,{})}catch(e){}}
   if(S.tasterResume){S.tasterResume=0;setTimeout(()=>{if(!S.playing)start()},(32*d+.3)*1000)}}
+
+const PACK_PUMP={philly:.12,mirror:.12,gospel:.22,rink:.18,radio:.25,munich:.3,italo:.3,odyssey:.2,balearic:.12,afro:.2,dub:.22,tape:.25,paris:.55,garage:.35,jack:.42,minimal:.45};

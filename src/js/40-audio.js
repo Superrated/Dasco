@@ -18,7 +18,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   /* v0.178 width (genre doc): guitar left, keys a little right, strings right */const HPF={perc:120,chank:220,keys:200,lead:180,hstr:240},PAN={chank:-.5,keys:.25,lead:.05,hstr:.5};
   /* channel strip per part: GRIT (tape-style drive), low-pass with a slow drift, high-pass, place in the stereo field, SPACE sends (echo and plate) */
   M.lpf={};M.post={};M.drv={};M.drvOut={};PL.forEach(p=>{M[p]=G(1);M.drv[p]=ctx.createWaveShaper();M.drvOut[p]=G(1);setDrive(p);
-   M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start()}
+   M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start();(M.driftL=M.driftL||{})[p]=l}
    let n=M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);if(SND_SHAPE[p])n=shapeNodes(p,n);if(HPF[p])n=n.connect(BQ('highpass',HPF[p],.6));
    if(p==='drums'){const pc=ctx.createDynamicsCompressor();pc.threshold.value=-32;pc.ratio.value=8;pc.attack.value=.002;pc.release.value=.09;pc.knee.value=4;M.drumPar=G(.42);M.drumParIn=pc;M.drumPar.connect(M.cut||M.musicBus);pc.connect(M.drumPar)}
    if(p==='bass'){const lo=BQ('peaking',90,.9),pr=BQ('peaking',700,1),cp=ctx.createDynamicsCompressor();lo.gain.value=2.5;pr.gain.value=.75;/* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */M.bassPr=pr;M.bassLo=lo;cp.threshold.value=-20;cp.ratio.value=4;cp.attack.value=.006;cp.release.value=.14;cp.knee.value=6;
@@ -33,7 +33,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.room=ctx.createConvolver();M.room.buffer=makeIR(.5,.004,.35,7000,2400);M.roomSend=G(.16);M.roomSend.connect(M.room).connect(M.drums);M.vox=G(.9);M.vox.connect(M.musicBus);/* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them *//* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */M.BG={drums:.425,perc:.265,bass:.44,chank:.41,keys:.91,lead:.9,hstr:.59}/* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */;
   const mkPan=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);return p};
   M.hatBus=mkPan(.15,M.drums);M.hatBus.channelCount=2;{const hb=G(1.7);hb.connect(M.hatBus);M.hatIn=hb}/* v0.174: percussion panned wide (genre doc); the shaker alternates hard left and right */M.bgL=mkPan(-.65,M.perc);M.bgR=mkPan(.65,M.perc);M.cbBus=mkPan(.45,M.perc);M.tbBus=mkPan(-.5,M.perc);M.shk=G(1);M.shk.connect(mkPan(0,M.perc));
-  M.rhodes=G(1);{const rp=mkPan(0,M.keys);if(rp.pan){const l=osc('sine',3.2,0),lg=G(.22);l.connect(lg).connect(rp.pan);l.start()}M.rhodes.connect(rp)}
+  M.rhodes=G(1);{const rp=mkPan(0,M.keys);if(rp.pan){const l=osc('sine',3.2,0),lg=G(.35);l.connect(lg).connect(rp.pan);l.start();M.rhodesLfo=l}M.rhodes.connect(rp)}
   M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);/* v0.185: the Plaits keys voices */M.miKeys=G(1);M.miKeys.connect(M.keys);/* v0.191: the strings layer's own output goes into the strings channel (it used to land in the keys) */M.miHs=G(.9);M.miHs.connect(M.hstr);M.miLead=G(.55);M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
   [[.009,.31,-.5],[.013,.47,.5]].forEach(([d,r,pn])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0025);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.4),pp=mkPan(pn,M.lead);M.miLead.connect(dl).connect(wg).connect(pp)});M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
@@ -72,7 +72,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
   M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn()}
 function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
-function setTempoNodes(){if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
+function setTempoNodes(){try{syncMotion()}catch(e){}if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
 function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(18500-g*5000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
 const held={};
 function setFx(n,v,tc){if(!ctx)return;const t=ctx.currentTime;tc=tc||.03;
@@ -91,7 +91,7 @@ function noiseSrc(t,dur){const n=ctx.createBufferSource();n.buffer=M.noise;n.loo
 /* bass duck on every kick: how low it dips (gain), how long it stays down (s), how fast it comes back (time constant) */
 /* measured v0.154: below 110 Hz the kick is 4-9 dB above every bass sound, so a light duck is enough. DEEP SUB sits within 4 dB: it ducks deeper. */
 const DUCK={g:.72,hold:.02,rel:.07,sub:{g:.5,hold:.045,rel:.08}};
-function pumpAt(t){try{smpPumpAt(t)}catch(e){}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
+function pumpAt(t){try{smpPumpAt(t)}catch(e){}/* v0.227: shakers duck under the kick too, so they breathe with it */if(M.shk){M.shk.gain.cancelScheduledValues(t);M.shk.gain.setTargetAtTime(.5,t,.003);M.shk.gain.setTargetAtTime(1,t+.025,.07)}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 const GRIT_DEF={drums:.12,perc:.08,bass:.15,chank:.12,keys:.15,lead:.15,hstr:.1};
@@ -149,3 +149,7 @@ function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx||S.light)return;M
   const load=i=>i>=urls.length?Promise.reject():c.audioWorklet.addModule(urls[i]).catch(()=>load(i+1));
   load(0).then(()=>{if(c!==ctx||!M.out)return;const n=new AudioWorkletNode(c,'dasco-tpl',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
     M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}try{M.air.disconnect(M.comp)}catch(e){}M.air.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}
+
+/* v0.227 MOVEMENT in time with the song: the Rhodes autopan moves in quarter notes (left-right over 2 beats), the slow filter drifts on guitar, keys, hook and strings take 4, 8, 8 and 16 bars */
+function syncMotion(){if(!ctx)return;const bps=S.bpm/60,t=ctx.currentTime;if(M.rhodesLfo)M.rhodesLfo.frequency.setTargetAtTime(bps/2,t,.1);
+  const bars={chank:4,keys:8,lead:8,hstr:16};if(M.driftL)for(const p in M.driftL)M.driftL[p].frequency.setTargetAtTime(bps/(4*(bars[p]||8)),t,.1)}
