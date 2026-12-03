@@ -28,7 +28,7 @@ const chopIdx=()=>Math.min(CHOPS.length-1,Math.floor(smpK('chop',0)*CHOPS.length
 
 /* the loop's own channel: two low-pass stages (24 dB) with resonance, a phaser, the pump */
 function smpChain(){if(M.smpIn)return;M.smpIn=G(1);M.smpF1=BQ('lowpass',20000,.7);M.smpF2=BQ('lowpass',20000,.7);M.smpPump=G(1);M.smpOut=G(1);
-  M.smpPhW=G(0);const l=osc('sine',.35,0),lg=G(1200);l.connect(lg);l.start();let pr=M.smpF2;const aps=[];for(let i=0;i<4;i++){const a=BQ('allpass',900,.5);lg.connect(a.frequency);pr.connect(a);pr=a}
+  M.smpPhW=G(0);const l=osc('sine',.35,0),lg=G(1500);l.connect(lg);l.start();M.smpPhL=l;let pr=M.smpF2;const aps=[];for(let i=0;i<4;i++){const a=BQ('allpass',900,.5);lg.connect(a.frequency);pr.connect(a);pr=a}
   M.smpIn.connect(M.smpF1).connect(M.smpF2).connect(M.smpPump);pr.connect(M.smpPhW).connect(M.smpPump);M.smpPump.connect(M.smpOut).connect(M.musicBus);smpApply()}
 /* v0.190 FILTER TYPE (low / band / high pass) and SWEEP (the filter moves by itself, in time: 4 bars down to 1 beat) */
 const SMP_FT=[['lowpass','LOW PASS'],['bandpass','BAND PASS'],['highpass','HIGH PASS']],smpFT=()=>SMP_FT[Math.min(2,Math.floor(smpK('ftype',0)*3))];
@@ -40,6 +40,12 @@ function smpApply(){try{markSwap()}catch(e){}if(!M.smpIn)return;const t=ctx.curr
   {const sw=smpSW()[0];if(!M.smpLfo){M.smpLfo=osc('sine',1,0);M.smpLfoG=G(0);M.smpLfo.connect(M.smpLfoG);M.smpLfoG.connect(M.smpF1.detune);M.smpLfoG.connect(M.smpF2.detune);M.smpLfo.start()}
    M.smpLfo.frequency.setTargetAtTime(sw?S.bpm/60/sw:.1,t,.02);M.smpLfoG.gain.setTargetAtTime(sw?2400:0,t,.05)}
   {const full=smpMix()==='full'&&!(SMP&&SMP.src&&SMP.src!=='band');if(!M.smpLC){M.smpLC=BQ('highpass',20,.7);try{M.smpOut.disconnect()}catch(e){}M.smpOut.connect(M.smpLC).connect(M.musicBus)}M.smpLC.frequency.setTargetAtTime(full?190:20,t,.05)}
+  /* v0.232: the phaser sweeps in time (one slow jet-plane pass every 2 bars), VINYL adds crackle, wow and flutter */
+  if(M.smpPhL)M.smpPhL.frequency.setTargetAtTime(S.bpm/60/8,t,.05);
+  {const v=smpK('vinyl',0);if(!M.smpWowG){M.smpWowG=G(0);const w=osc('sine',.55,0),wg=G(1),f=osc('sine',6.3,0),fg=G(.18);w.connect(wg).connect(M.smpWowG);f.connect(fg).connect(M.smpWowG);w.start();f.start();
+    const n=ctx.sampleRate*4,nb=ctx.createBuffer(1,n,ctx.sampleRate),d=nb.getChannelData(0);for(let i=0;i<n;i++){d[i]=Math.random()<.0006?(Math.random()*2-1)*(Math.random()<.2?1:.35):0}for(let i=1;i<n;i++)d[i]+=d[i-1]*.35;
+    const ns=ctx.createBufferSource();ns.buffer=nb;ns.loop=true;M.smpCrk=G(0);const hp=BQ('highpass',1800,.7);ns.connect(hp).connect(M.smpCrk).connect(M.smpPump);ns.start()}
+   M.smpWowG.gain.setTargetAtTime(v*22,t,.05);M.smpCrk.gain.setTargetAtTime(S.smp.on?v*.35:0,t,.05)}
   M.smpPhW.gain.setTargetAtTime(smpK('phaser',0)*.9,t,.03);M.smpOut.gain.setTargetAtTime(1.15*Math.pow(10,((smpK('level',.6)-.6)*30)/20),t,.03)}
 
 /* record 2 bars of the band, starting on the next bar */
@@ -62,12 +68,16 @@ function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.lengt
 const SMP_LEN=[[32,'2 BARS'],[16,'1 BAR'],[8,'½ BAR'],[4,'1 BEAT']];
 function smpLen(){return S.smpLen||32}function smpLenName(){return (SMP_LEN.find(x=>x[0]===smpLen())||SMP_LEN[0])[1]}
 function smpStart(){return smpLen()>=32?0:((S.smpStart||0)%32+32)%32}
-function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16===0)smpBuildBar();const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1,LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
+function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16===0)smpBuildBar();
+  /* v0.232 BEAT REPEAT: the last 2 beats of the next bar repeat the slice on beat 3, in 8ths, 16ths or 32nds */
+  if(S.smpRpt){const R=S.smpRpt;if(R.bar==null&&x.s%16===0)R.bar=Math.floor(S.ui.s/16)>=0?x.s>>4:0;if(R.bar!=null){const s16=x.s%16;if((x.s>>4)===R.bar&&s16>=8){const st=Math.floor(x.s/16)*16+8,rr=R.rate;if(rr>=1&&(s16-8)%rr!==0)return;smpHit(st%32,x.t,rr>=1?rr*x.d:x.d/2);if(rr<1)smpHit(st%32,x.t+x.d/2,x.d/2);if(s16===15){S.smpRpt=null;try{const b=document.querySelector('#wknobs .krpt');if(b)b.classList.remove('on')}catch(e){}}return}if((x.s>>4)!==R.bar&&x.s%16===0&&R.bar!=null&&(x.s>>4)>R.bar)S.smpRpt=null}}
+  /* v0.232 CHOP PADS: a recorded pad pattern replaces the chop order */
+  if(S.smpPadPat&&S.smpPadOn){const s=x.s%32,k=S.smpPadPat[s];if(k!=null&&SMP.pads&&SMP.pads[k])smpHitAt(SMP.pads[k],x.t,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1,LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
   const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
   if(s>0&&Q(s)===Q(s-1)+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]>=0&&Q(s+k)===Q(s+k-1)+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
   const buf=rev?SMP.rev:SMP.buf,sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
   src.buffer=buf;src.playbackRate.value=rate;const off=(rev?31-Q(s)-(k-1):Q(s))*sl;g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(1,x.t+.002);g.gain.setValueAtTime(1,x.t+dur-.003);g.gain.linearRampToValueAtTime(0,x.t+dur);
-  src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
+  if(M.smpWowG)M.smpWowG.connect(src.detune);src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   /* v0.214: the loop's pump is triggered by the kick itself (see pumpAt), the same sidechain as the band */}
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
 const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='track'||!S.curBar||S.curBar.smp!==false);/* v0.211: in the blocks, only in bars where the loop is in */
@@ -295,3 +305,19 @@ function smpBuildBar(){const B=S.smpBuild;B.i++;const k=Math.min(1,B.i/B.n);setK
 
 /* v0.214: duck the loop under each kick, same timing as the band's pump; the loop's PUMP knob sets how deep */
 function smpPumpAt(t){if(!M.smpPump||!smpOn())return;const d=smpK('pump',.5);if(d<.02)return;M.smpPump.gain.cancelScheduledValues(t);M.smpPump.gain.setTargetAtTime(1-d*.8,t,.004);M.smpPump.gain.setTargetAtTime(1,t+.03,.06+.1*d)}
+
+/* v0.232 helpers: play one 16th-slice (beat repeat) or a chop-pad slice at a time */
+function smpHit(slice,t,dur){if(!SMP)return;const buf=SMP.buf,sl=buf.duration/32,rate=sl/sd()*Math.pow(2,smpSemi()/12),src=ctx.createBufferSource(),g=G(0);src.buffer=buf;src.playbackRate.value=rate;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.002);g.gain.setValueAtTime(1,t+dur-.004);g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g).connect(M.smpIn);src.start(t,slice*sl,dur*rate+.01);src.stop(t+dur+.02)}
+function smpHitAt(i0,t,len){if(!SMP)return;const buf=SMP.buf,sr=buf.sampleRate,rate=(buf.duration/32)/sd()*Math.pow(2,smpSemi()/12),dur=Math.min(len/sr/rate,4*sd()),src=ctx.createBufferSource(),g=G(0);src.buffer=buf;src.playbackRate.value=rate;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.002);g.gain.setValueAtTime(1,t+dur-.006);g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g).connect(M.smpIn);src.start(t,i0/sr,dur*rate+.01);src.stop(t+dur+.02)}
+function smpRepeatGo(rate){ensureAudio();if(!S.playing)start();S.smpRpt={rate,bar:null};sgtSay('Beat repeat on the next bar: the last 2 beats stutter in '+(rate===2?'8ths':rate===1?'16ths':'32nds')+'.')}
+/* CHOP PADS: the loop cut where its hits are (up to 8 pads, at the strongest attacks), so each pad is one musical hit */
+function smpFindPads(){const d=SMP.buf.getChannelData(0),n=d.length,w=Math.floor(SMP.buf.sampleRate*.01),E=[];for(let i=0;i<n;i+=w){let s=0;for(let j=i;j<i+w&&j<n;j++)s+=d[j]*d[j];E.push(s)}
+  const on=[];for(let k=2;k<E.length;k++){const f=E[k]-(E[k-1]+E[k-2])/2;if(f>0)on.push([f,k*w])}on.sort((a,b)=>b[0]-a[0]);const minGap=n/24,pick=[0];
+  for(const [,i] of on){if(pick.length>=8)break;if(pick.every(q=>Math.abs(q-i)>minGap))pick.push(i)}pick.sort((a,b)=>a-b);
+  while(pick.length<8){/* not enough hits: fill the widest gaps */let bi=0,bw=0;for(let k=0;k<pick.length;k++){const e=(pick[k+1]??n)-pick[k];if(e>bw){bw=e;bi=k}}pick.splice(bi+1,0,pick[bi]+Math.floor(bw/2))}
+  SMP.pads=pick;return pick}
+function smpPadTap(k){ensureAudio();if(!SMP)return;if(!SMP.pads)smpFindPads();const now=ctx.currentTime;if(!S.playing){smpHitAt(SMP.pads[k],now+.01,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}
+  if(S.smpPadRec){/* write the tap into the pattern on the nearest 16th */const s=((Math.round((now-S.nextT)/sd())+S.vstep)%32+32)%32;S.smpPadPat=S.smpPadPat||Array(32).fill(null);S.smpPadPat[s]=k;S.smpPadOn=true}
+  smpHitAt(SMP.pads[k],now+.01,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k])}

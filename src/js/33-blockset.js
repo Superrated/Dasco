@@ -15,11 +15,14 @@ const BS_GROUPS=[
  ['trans','INTO NEXT',[['auto','AUTO'],['cut','HARD CUT'],['filter','FILTER OUT'],['echo','ECHO OUT'],['fade','FADE']]],
  ['rep','REPEAT',[['auto','AS THE FORM'],['1','1×'],['2','2×'],['3','3×']]]];
 const blkSet=id=>(S.blkSet&&S.blkSet[id])||{};
+/* v0.232: what a block already plays, before your changes (so PARTS shows the truth) */
+function blkDefOn(k,p){const B=BLOCKS[k],mv=n=>B.moves.some(m=>m[1]===n);if(p==='lead')return mv('hook');if(p==='hstr')return mv('strings');if(p==='smp')return !!SMP&&smpInBlk(k);
+  if(p==='vox'){if(!S.vox.some(q=>q.buf))return false;const was=S.mode;S.mode='track';try{const P=BLOCKS[k]&&blockPlanRaw(k);return P.some(x=>voxFires(x).length||x.vox)}catch(e){return false}finally{S.mode=was}}return B.parts.includes(p)}
 const blkChanged=id=>Object.keys(blkSet(id)).some(k=>k==='mute'?Object.keys(blkSet(id).mute||{}).length:blkSet(id)[k]!=='auto');
 /* apply one block's settings to its 8 planned bars */
 function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).length)return;const L=P.length-1,at=i=>P[Math.max(0,Math.min(L,i))];
   /* PARTS: off or thin (thin = every other bar; vocals: every 4th bar only) */
-  const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
+  const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='on'){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line';if(p==='vox')b.voxForce=true}if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true;if(mu[p]==='thin'&&i%2===0){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line'}}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
   if(X.vox&&X.vox!=='auto'&&mu.vox!=='off')P.forEach(b=>b.voxMode=X.vox);
   if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);
   if(X.bass==='lastout')at(L).bassOut=true;else if(X.bass==='oct')P.forEach(b=>b.bassOct=-12);else if(X.bass==='late')P.forEach((b,i)=>{if(i<4)b.bassOut=true});else if(X.bass==='off')P.forEach(b=>b.bassOut=true);
@@ -37,8 +40,8 @@ function blkPanel(){const box=$('#blkPanel');if(!box)return;box.textContent='';c
   const head=el('div','bshead');head.append(el('b','',B.name+' · settings'),btn('▶ PLAY IT',()=>{ensureAudio();pickBlock(k);if(!S.playing)start();refresh()},'gold'),...(blkChanged(B.id)?[btn('RESET',()=>{delete S.blkSet[B.id];blkRedo();})]:[]));box.append(head);
   const tabs=el('div','bstabs');BS_GROUPS.forEach(([id,l])=>{const x=btn(l,()=>{S.bsGroup=id;blkPanel()});if(id===g)x.classList.add('on');const v=id==='parts'?Object.keys(X.mute||{}).length:X[id]&&X[id]!=='auto';if(v)x.classList.add('has');tabs.append(x)});box.append(tabs);
   const opts=el('div','bsopts');
-  if(g==='parts'){const mu=X.mute||{};BS_PARTS.forEach(([p,l])=>{const st=mu[p]||'auto',x=btn(l+(st==='off'?' · OFF':st==='thin'?' · THIN':''),()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx={auto:'off',off:'thin',thin:'auto'}[st];if(nx==='auto')delete Y.mute[p];else Y.mute[p]=nx;blkRedo()});
-    x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bsauto');opts.append(x)});opts.append(el('p','minehint','Tap a part: playing → OFF → THIN (every other bar) → playing.'))}
+  if(g==='parts'){const mu=X.mute||{};BS_PARTS.forEach(([p,l])=>{const def=blkDefOn(k,p)?'on':'off',st=mu[p]||def,x=btn(l+(st==='off'?' · OFF':st==='thin'?' · THIN':' · ON'),()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx=(def==='on'?{on:'off',off:'thin',thin:'on'}:{off:'on',on:'thin',thin:'off'})[st];if(nx===def)delete Y.mute[p];else Y.mute[p]=nx;blkRedo()});
+    x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bson');if(mu[p])x.classList.add('bschg');opts.append(x)});opts.append(el('p','minehint','Shows what this block plays. Tap to switch: ON, OFF or THIN (every other bar). Gold edge = changed by you.'))}
   else{const G=BS_GROUPS.find(x=>x[0]===g);if(G[2].length>9)opts.classList.add('bs4');G[2].forEach(([v,l])=>{const x=btn(l,()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};if(v==='auto')delete Y[g];else Y[g]=v;blkRedo()});if((X[g]||'auto')===v)x.classList.add('on');opts.append(x)})}
   box.append(opts)}
 /* re-plan after a change: the block you hear picks it up at its next bar 1 */

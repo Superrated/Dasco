@@ -2,10 +2,11 @@
    Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar.
    The loop keeps playing with every part you have reached so far (50-sequencer.js, x.on).
    To add a card type: extend deal() for that part. To change his lines: edit SGT. */
-const WALK=['key','drums','bass','keys','chank','perc','lead','hstr','vox','sample','feel','pack'];
-const WLABEL={key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS',sample:'SAMPLE IT',feel:'FEEL',pack:'PACK'};
+const WALK=['bpm','key','drums','bass','keys','chank','perc','lead','hstr','vox','sample','feel','pack'];
+const WLABEL={bpm:'TEMPO',key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS',sample:'SAMPLE IT',feel:'FEEL',pack:'PACK'};
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT={
+ bpm:{hi:'Step one, recruit: how fast do we dance? Pick a tempo. Tap a card to hear it!',ok:['That is the pace. Hup!','Feet are moving already.']},
  key:{hi:'First things first, recruit: pick a key and a scale. Tap a card to hear it!',ok:['Good ear, soldier.','That key will do nicely. Hup!']},
  drums:{hi:'Atten-HUT! Every groove starts with the drums. Pick a beat card, recruit!',ok:['Four on the floor! That is an ORDER!','Kick like you mean it, soldier!','Now THAT is a beat. Hup!']},
  bass:{hi:'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',ok:['Low end secured!','That bass is marching in line. Good.','Bass and drums, locked. At ease... almost.']},
@@ -67,7 +68,7 @@ function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);if(c.p==='keys'&&S.walk.step>=1)askFollow();else sgtSay(rnd(SGT[c.p].ok));
   S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
-function pickCard(c){ensureAudio();if(c.mine){const O=mineOwn(c.p).find(x=>x.n===c.mn);if(O){mineApply(c.p,O);if(!S.playing)start();refreshWalk();saveSoon()}return}if(c.loop){const v=LOOP_LIST.find(x=>x.id===c.lid);if(!v){sgtSay('That loop is gone from MY LOOPS.');return}if(SMP&&SMP.lid===c.lid&&S.smp.on){goStep(WALK.indexOf('sample'));return}loopLoad(v);SMP.lid=c.lid;smpMixSet('lead');S.smp.on=true;S.smpView='play';sgtSay('Your loop '+v.name+' takes the hook. Tap it again to shape it on SAMPLE IT.');refreshWalk();saveSoon();return}const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
+function pickCard(c){ensureAudio();if(c.p==='bpm'){pickBpm(c);return}if(c.mine){const O=mineOwn(c.p).find(x=>x.n===c.mn);if(O){mineApply(c.p,O);if(!S.playing)start();refreshWalk();saveSoon()}return}if(c.loop){const v=LOOP_LIST.find(x=>x.id===c.lid);if(!v){sgtSay('That loop is gone from MY LOOPS.');return}if(SMP&&SMP.lid===c.lid&&S.smp.on){goStep(WALK.indexOf('sample'));return}loopLoad(v);SMP.lid=c.lid;smpMixSet('lead');S.smp.on=true;S.smpView='play';sgtSay('Your loop '+v.name+' takes the hook. Tap it again to shape it on SAMPLE IT.');refreshWalk();saveSoon();return}const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
   if(S.players[c.p]&&S.players[c.p].mute){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
 
 /* ---------- Sgt. Groove ---------- */
@@ -92,7 +93,7 @@ function markSwap(){const on0=typeof smpOn==='function'&&smpOn();[...$('#wsteps'
 function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=>{const b=el('button','',WLABEL[p]);b.style.setProperty('--c',COL[p]||COL.vox);b.addEventListener('click',()=>goStep(i));st.append(b)});
 
   $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=dealFor(p);refreshWalk()});
-  $('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(p==='vox')return;if(p==='key'){pickKey(dealKeys()[1]);return}if(p==='pack'){pickPack(dealPacks()[1]);return}const c=deal(p,true);c.wild=1;pickCard(c);sgtSay(rnd(DICE)+' '+c.title+', '+c.sub+'.')});
+  $('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(p==='vox')return;if(p==='bpm'){pickBpm(rnd(dealBpm()));return}if(p==='key'){pickKey(dealKeys()[1]);return}if(p==='pack'){pickPack(dealPacks()[1]);return}const c=deal(p,true);c.wild=1;pickCard(c);sgtSay(rnd(DICE)+' '+c.title+', '+c.sub+'.')});
   $('#wedit').addEventListener('click',()=>editSheet(WALK[S.walk.step]));
   $('#wplayb').addEventListener('click',()=>{ensureAudio();if(!S.playing)start();S.wPlay=!S.wPlay;refreshWalk()});
   $('#wtap').addEventListener('click',tapSheet);
@@ -103,14 +104,14 @@ function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=
   $('#wundo').addEventListener('click',()=>{const p=WALK[S.walk.step];undoPart(p);drawKnobs(p)});
   $('#wab').addEventListener('click',()=>{const p=WALK[S.walk.step];abPart(p);drawKnobs(p)});
   $('#wnext').addEventListener('click',()=>{if(S.walk.step<WALK.length-1)goStep(S.walk.step+1);else finish()})}
-const dealFor0=p=>p==='key'?dealKeys():p==='pack'?dealPacks():SOUNDS[p]?dealFit(p):[];
+const dealFor0=p=>p==='bpm'?dealBpm():p==='key'?dealKeys():p==='pack'?dealPacks():SOUNDS[p]?dealFit(p):[];
 /* v0.212: your saved loops are hook cards too. Sometimes one is dealt among the hooks; picking it loads the loop in place of the hook */
 let LOOP_LIST=[];async function refreshLoops(){try{LOOP_LIST=(await loopAll()).filter(v=>v.kind!=='vox')}catch(e){LOOP_LIST=[]}}setTimeout(refreshLoops,1500);
 function loopCard(v){return {p:'lead',loop:1,lid:v.id,title:String(v.name||'MY LOOP').toUpperCase().slice(0,24),sub:'your loop'+(v.credit&&!v.credit.file?' · '+v.credit.artist:''),_pv:el('span','wprev lpv','◉ SAMPLE LOOP')}}
 function dealFor(p){const c=dealFor0(p);if(p==='lead'&&LOOP_LIST.length&&c.length&&Math.random()<.35)c[c.length-1]=loopCard(rnd(LOOP_LIST));
   /* v0.216: your own bass lines and chord rhythms are dealt now and then too */if(p!=='lead'&&typeof MINE_W!=='undefined'&&MINE_W[p]){const L=mineOwn(p).filter(O=>O.ev.length>2);if(L.length&&c.length&&Math.random()<.3){const O=rnd(L);c[c.length-1]={p,mine:1,mn:O.n,title:O.n,sub:'written by you',_pv:el('span','wprev lpv','★ YOURS')}}}return c}
 function goStep(i){S.walk.step=i;if(WALK[i]!=='sample')S.smpSolo=false;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
-function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack');
+function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack'&&p!=='bpm');
   [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k<i)});markSwap();if(i===0||$('#wsteps').children[i])$('#wsteps').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
   if(!$('#wsay').textContent)sgtSay(sgtText||SGT[p].hi,sgtBtns);
   const col=COL[p]||COL.vox;$('#walk').style.setProperty('--c',col);
@@ -120,13 +121,13 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
      let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)});
      /* v0.230: one card to place your vocals in the song */{const n=S.vox.filter(q=>q.buf).length,b=el('button','wcard wmine');b.append(el('b','','IN THE SONG'),el('small','',n?'where each vocal plays: tap to arrange':'load a vocal first, then arrange it here'));b.addEventListener('click',()=>voxPlanSheet());box.append(b)}}
    else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=c.mine?!!(S.players[p].spec&&S.players[p].spec.ownN===c.mn&&!off):c.loop?!!(SMP&&SMP.lid===c.lid&&S.smp.on):!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
-     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
+     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='bpm'?(c._pv||(c._pv=bpmPrev(c.bpm))):p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
     /* v0.182: NONE, leave this layer out of the groove (no bassline, no percussion...). Picking any card brings it back. */
     if(PL.includes(p)){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
      b.addEventListener('click',()=>{ensureAudio();S.players[p].mute=!off;S.qCard=null;dirty();saveSoon();refreshWalk()});box.append(b);box.append(mineCard(p))}}}
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
-  $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=$('#wdice').hidden=p==='vox'||T;$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
+  $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=$('#wdice').hidden=p==='vox'||p==='bpm'||T;$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
   if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
   $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
@@ -158,7 +159,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    add('HUMAN',()=>human(),v=>{S.feel.human=v},v=>v<.05?'machine':v<.4?'loose':'drunk');return K}
   if(p==='sample'){/* v0.206: knobs in two pages, SOUND and GROOVE */const sk=(k,l,d,show,pg)=>{add(l,()=>smpK(k,d),v=>{setKn('sample',k,v);if(ctx)smpApply()},show);K[K.length-1].pg=pg},pg=x=>{K[K.length-1].pg=x};
    sk('filter','FILTER',1,v=>{const hz=80*Math.pow(2,v*8);return hz>=1000?(hz/1000).toFixed(1)+'k':Math.round(hz)+''},'sound');sk('res','RES',.3,v=>Math.round(v*100)+'%','sound');
-   sk('ftype','TYPE',0,()=>smpFT()[1],'sound');sk('sweep','SWEEP',0,()=>smpSW()[1],'sound');sk('phaser','PHASER',0,v=>v<.05?'off':Math.round(v*100)+'%','sound');
+   sk('ftype','TYPE',0,()=>smpFT()[1],'sound');sk('sweep','SWEEP',0,()=>smpSW()[1],'sound');sk('phaser','PHASER',0,v=>v<.05?'off':Math.round(v*100)+'%','sound');sk('vinyl','VINYL',0,v=>v<.05?'off':Math.round(v*100)+'%','sound');
    add('CHOP',()=>smpK('chop',0),v=>{setKn('sample','chop',v)},()=>CHOPS[chopIdx()][0]);pg('groove');
    add('LENGTH',()=>SMP_LEN.findIndex(x=>x[0]===smpLen())/(SMP_LEN.length-1),v=>{S.smpLen=SMP_LEN[Math.round(v*(SMP_LEN.length-1))][0]},()=>smpLenName().toLowerCase());pg('groove');
    add('PITCH',()=>smpK('pitch',.5),v=>setKn('sample','pitch',v),v=>{const st=Math.round(v*24-12);return st===0?'original':(st>0?'+':'')+st+' st'});pg('groove');
@@ -224,7 +225,7 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
    const tb=el('button','',P.mor?'→ '+P.mor.title+' ▸':'→ NEXT CARD ▸');tb.addEventListener('click',()=>{const c=morphTarget(p,true);if(c){tb.textContent='→ '+c.title+' ▸';setMorph(p,inp.value/100)}});
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
    mr.append(el('b','','MORPH'),inp,tb);if(SHOW_MORPH)box.append(mr)}
-  if(p==='sample'){if(smpView()==='get')return;box.append(smpTabs(p));if((S.smpPage||'sound')==='tools'){box.append(smpTools(p));return}if((S.smpPage||'sound')==='sound'){const bb=el('button','ksmp kbuild'+(S.smpBuild?' on':''),S.smpBuild?'▲ BUILDING… bar '+(S.smpBuild.i+1)+' / 8 (tap to stop)':'▲ BUILD UP · 8 BARS');bb.addEventListener('click',()=>{ensureAudio();if(!S.playing)start();smpBuildGo();drawKnobs(p)});box.append(bb)}}
+  if(p==='sample'){if(smpView()==='get')return;box.append(smpTabs(p));if((S.smpPage||'sound')==='tools'){box.append(S.smpPadsView?smpPadsUI(p):smpTools(p));return}if(S.smpPage==='groove'){const RR=[[2,'8THS'],[1,'16THS'],[.5,'32NDS']],ri=S.smpRptRate??1,rw=el('div','srow2'),rb=el('button','ksmp kgo krpt'+(S.smpRpt?' on':''),'⟲ BEAT REPEAT');rb.addEventListener('click',()=>{smpRepeatGo(ri);rb.classList.add('on')});const rr=el('button','ksmp kset',RR.find(x=>x[0]===ri)[1]+' ▸');rr.addEventListener('click',()=>{const i=RR.findIndex(x=>x[0]===ri);S.smpRptRate=RR[(i+1)%3][0];drawKnobs(p)});rw.append(rb,rr);box.append(rw)}if((S.smpPage||'sound')==='sound'){const bb=el('button','ksmp kbuild'+(S.smpBuild?' on':''),S.smpBuild?'▲ BUILDING… bar '+(S.smpBuild.i+1)+' / 8 (tap to stop)':'▲ BUILD UP · 8 BARS');bb.addEventListener('click',()=>{ensureAudio();if(!S.playing)start();smpBuildGo();drawKnobs(p)});box.append(bb)}}
   const grid=el('div','kgrid');
   knobsFor(p).filter(K=>!K.hidden&&(p!=='sample'||K.pg===(S.smpPage||'sound'))).forEach(K=>{const w=el('div','knob'),dial=el('div','dial'),val=el('small');let v=clamp(K.get(),0,1);const show=()=>{dial.style.setProperty('--v',v);val.textContent=K.show(v)};
    if(S.lanes&&S.lanes[p]&&S.lanes[p][K.l])w.classList.add('auto');
@@ -276,7 +277,7 @@ function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv
   g.clearRect(0,0,W,W);g.save();g.beginPath();g.arc(cx,cy,R,0,6.283);g.clip();g.fillStyle='#4a3a40';g.fillRect(0,0,W,W);const cols=['#e4572e','#f3a712','#e8c547','#2fa89a','#a297e0','#e889a8'];
   for(let la=-9;la<=9;la++){const y=cy+la*R/9.5,rw=Math.sqrt(Math.max(0,R*R-(la*R/9.5)**2));for(let lo=0;lo<22;lo++){const ph=(lo/22*Math.PI+rot)%Math.PI,x=cx-Math.cos(ph)*rw,wd=Math.max(1,Math.sin(ph)*rw*.15),sh=Math.sin(ph*3+la*1.7+Math.floor(rot*2));
    g.fillStyle=sh>.8?'#f3e6d0':cols[(la+lo+30)%6];g.globalAlpha=.5+.4*Math.max(0,sh);g.fillRect(x-wd/2,y-R/22,wd,R/11)}}g.restore();g.globalAlpha=1}
-function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
+function newLoop(){const keepEra=S.era;S.bpmSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
   S.bassStyle=S.hookKind=null;S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.loopName='';S.era=keepEra;regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
 
 /* ---------- the crate: saved loops in this browser ---------- */
@@ -356,4 +357,24 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  if(DIG&&SMP.from==='rec')a('NEW SLICE',()=>{diceDig();redo()});
  a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));
  const L=S.lanes&&S.lanes.sample,rec=S.recMv&&S.recMv.p==='sample';a(rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS',()=>{if(S.recMv)return;if(L)clearMoves('sample');else recMoves('sample');redo()},rec||!!L);
- a('MY LOOPS',()=>loopSheet(redo));return g}
+ a('CHOP PADS',()=>{S.smpPadsView=true;redo()});a('MY LOOPS',()=>loopSheet(redo));return g}
+
+/* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */
+const BPMS=[[100,'BOOGIE','slow and funky'],[108,'COSMIC','spacey float'],[116,'CLASSIC DISCO','the live-band pace'],[120,'NU-DISCO','smooth modern disco'],[124,'FRENCH HOUSE','filter house sweet spot'],[127,'PEAK TIME','machine and warehouse']];
+function dealBpm(){return BPMS.map(([b,n,d])=>({p:'bpm',bpm:b,title:b+' BPM',sub:n.toLowerCase()+' · '+d,rs:b}))}
+function pickBpm(c){ensureAudio();S.bpm=c.bpm;S.bpmSet=true;setTempoNodes();S.walk.cur.bpm=c;if(!S.playing)start();sgtSay(rnd(SGT.bpm.ok)+' '+c.bpm+' BPM: '+c.sub+'.');try{refresh()}catch(e){}refreshWalk();saveSoon()}
+
+/* v0.232 NEW GROOVE: one tap from anywhere. Offers to save the one you have first */
+function newGrooveAsk(){sheet(b=>{const nm=el('input');nm.className='sname';nm.placeholder='Name this groove';nm.value=S.loopName||'';const ask=el('div','');
+  b.append(el('h2','','NEW GROOVE'),el('p','','Start fresh from the tempo. Keep the one you have?'),nm,ask,
+   row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newLoop()}),'gold'),btn('JUST START NEW',()=>{closeSheet();newLoop()})),row(btn('CANCEL',closeSheet)))})}
+
+/* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
+function smpPadsUI(p){const g=el('div','smppads'),redo=()=>drawKnobs(p);if(!SMP.pads)smpFindPads();
+  for(let k=0;k<8;k++){const b=el('button','spad'+(S.smpPadPat&&S.smpPadPat.includes(k)?' used':''),String(k+1));b.addEventListener('pointerdown',e=>{e.preventDefault();smpPadTap(k);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120)});g.append(b)}
+  const r=el('div','srow2'),mk=(t,f,c)=>{const b=el('button','ksmp '+(c||'kset'),t);b.addEventListener('click',f);r.append(b)};
+  mk(S.smpPadRec?'● REC ON':'● REC',()=>{S.smpPadRec=!S.smpPadRec;if(S.smpPadRec){if(!S.playing)start();S.smpPadPat=S.smpPadPat||Array(32).fill(null);S.smpPadOn=true;sgtSay('Recording: tap the pads in time. Each tap lands on the nearest 16th and loops.')}redo()},S.smpPadRec?'kgo':'kset');
+  mk(S.smpPadOn?'PATTERN ON':'PATTERN OFF',()=>{S.smpPadOn=!S.smpPadOn;redo()},S.smpPadOn?'kset on':'kset');mk('CLEAR',()=>{S.smpPadPat=null;S.smpPadOn=false;redo()});mk('◂ BACK',()=>{S.smpPadsView=false;S.smpPadRec=false;redo()});
+  const w=el('div','smppadwrap');w.append(g,r);return w}
+
+function bpmPrev(b){const r=el('span','wprev');const n=Math.round((b-90)/4);for(let s=0;s<16;s++){const i=el('i');const on=s%4===0||(s%2===0&&n>4);i.style.height=(on?(s%4===0?100:55):8)+'%';i.style.opacity=on?1:.15;r.append(i)}return r}

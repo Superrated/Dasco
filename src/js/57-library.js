@@ -64,6 +64,7 @@ function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mut
    if((r==='hook'&&(id==='hook'||id==='peak')&&i%2===0)||(r==='answer'&&(id==='hook'||id==='peak')&&i%2===1)||(r==='drop'&&i===0&&(id==='hook'||id==='peak'||id==='grvB'))||
       (r==='break'&&id==='break'&&i%2===0)||(r==='intro'&&(id==='intro'||id==='outro')&&i%4===2)||(r==='every'&&['grvA','grvB','hook','peak'].includes(id)&&i%4===0))out.push(k)});
   /* v0.231: the block's VOCALS setting: only the HOOK vocal, or a last-bar echo throw / reversed vocal into the next block */
+  if(b.voxForce&&!out.length&&i%2===0){const k=S.vox.findIndex(q=>q.buf);if(k>=0)out.push(k)}
   if(b.voxMode==='hookonly')return out.filter(k=>voxRole(k)==='hook');if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))out.push(k)}return out}
 function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCALS IN THE SONG'),el('p','','Tap a role to change it. The song does the rest. ▶ plays the vocal.'));const L=el('div','liblist');
   S.vox.forEach((q,k)=>{const r=el('div','librow'),R=VOX_ROLES.find(x=>x[0]===voxRole(k));

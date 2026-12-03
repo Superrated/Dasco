@@ -39,7 +39,7 @@ async def walk_all_steps(b, url):
     n = await pg.evaluate('''async()=>{ensureAudio();S.mode='walk';refresh();const w=ms=>new Promise(r=>setTimeout(r,ms));
       for(let i=0;i<WALK.length;i++){goStep(i);await w(120);const c=[...document.querySelectorAll('#wcards button')];if(c[1]){c[1].click();await w(200);c[1].click();await w(200)}
         S.wTweak=true;refreshWalk();await w(120);S.wTweak=false}stop();return WALK.length}''')
-    check(n == 12, f'expected 12 walk steps, got {n}')
+    check(n == 13, f'expected 13 walk steps, got {n}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
