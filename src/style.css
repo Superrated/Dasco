@@ -544,3 +544,9 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .tourlead{color:#e9b949;font-weight:700}
 #box.menubox{gap:8px}#box.menubox>button{min-height:46px;font-size:14px;width:100%}
 .librow>button.liblock{width:40px!important}.librow>button.liblock.on{border-color:#e9b949}.librow>button.libdis{opacity:.3}.librow>button:not(.libname){width:40px}
+/* audit fixes: no text under 11 px, nothing cut off */
+.knob b,.knob small,#wtools button,.wprev small,.wcard small,#bForm,.kevery,.kchips button,#wknobs .slab,.kgrid .knob small{font-size:11px!important}
+#wknobs:has(.ksmp) .knob b,#wknobs:has(.ksmp) .knob small{font-size:11px!important}
+.voxfx button{font-size:11px!important;padding:0 2px!important;min-width:0}
+.librow>button.kset{width:auto!important;padding:0 10px}
+#wknobs .smppadwrap .srow2{flex-wrap:wrap}#wknobs .smppadwrap .srow2 button{flex:1 1 30%}

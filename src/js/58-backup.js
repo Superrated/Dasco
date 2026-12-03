@@ -39,3 +39,39 @@ function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,appl
      await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=res});n++}}
    try{refreshLoops()}catch(e){}sgtSay('Restored '+n+' things from '+file.name+'. What you already had stayed as it was.');after&&after()}
   catch(e){sgtSay('That file is not a Disco Dasco backup (or it is damaged).')}});f.click()}
+
+/* ---------- v1.0 EXPORT ALL: mix + one WAV per layer (stems) + MIDI + info, in one zip, from one pass ----------
+   Every layer is tapped at the same moment, so all files have the same length and line up in any music program. */
+function crc32Up(c,u){c=c^0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+/* a zip from parts that are already Blobs (with their size and crc), so nothing big is held as one array */
+function makeZipParts(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<25)|((d.getMonth()+1)<<21)|(d.getDate()<<16)|(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  files.forEach(f=>{const nm=enc.encode(f.name),h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(10,dt,true);h.setUint32(14,f.crc,true);h.setUint32(18,f.size,true);h.setUint32(22,f.size,true);h.setUint16(26,nm.length,true);
+   parts.push(new Uint8Array(h.buffer),nm,f.blob);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(12,dt,true);c.setUint32(16,f.crc,true);c.setUint32(20,f.size,true);c.setUint32(24,f.size,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+f.size});
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+function fileOf(name,u8){return {name,blob:new Blob([u8]),size:u8.length,crc:crc32(u8)}}
+/* a stem: exactly N frames, so the WAV header is known up front and the zip checksum runs along while recording */
+function stemTap(node,t0,sr,N){const n=N*4,h=new DataView(new ArrayBuffer(44)),w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');h.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,sr,true);h.setUint32(28,sr*4,true);h.setUint16(32,4,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n,true);
+  const hu=new Uint8Array(h.buffer),st={chunks:[hu],crc:crc32Up(0,hu),size:44};
+  const rn=new AudioWorkletNode(ctx,'dd-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',processorOptions:{t0,n:N}}),mute=G(0);node.connect(rn);rn.connect(mute).connect(ctx.destination);
+  st.end=new Promise(res=>{rn.port.onmessage=e=>{if(e.data.end){try{node.disconnect(rn)}catch(x){}rn.disconnect();res();return}const L=e.data.L,R=e.data.R,o=new Int16Array(L.length*2);for(let i=0;i<L.length;i++){o[2*i]=Math.max(-32768,Math.min(32767,Math.round(L[i]*32767)));o[2*i+1]=Math.max(-32768,Math.min(32767,Math.round(R[i]*32767)))}
+   const u=new Uint8Array(o.buffer);st.crc=crc32Up(st.crc,u);st.chunks.push(new Blob([u]));st.size+=u.length}});
+  st.stop=()=>rn.port.postMessage('stop');st.file=name=>{if(st.size<44+n){const pad=new Uint8Array(44+n-st.size);st.crc=crc32Up(st.crc,pad);st.chunks.push(new Blob([pad]));st.size=44+n}return {name,blob:new Blob(st.chunks),size:st.size,crc:st.crc}};return st}
+let EXPA=null;
+function exportAllAsk(){const L=songSecs(),m=Math.floor(L/60)+':'+String(Math.round(L%60)).padStart(2,'0'),b8=8*4*60/S.bpm;sheet(b=>{b.append(el('h2','','EXPORT'),el('p','','One zip with the whole mix, a WAV per layer (stems: drums, bass, chords…, vocals, loop), the MIDI notes and an info file. It records in real time: keep the app open.'),
+  btn('⬇ WHOLE SONG · '+m,()=>{closeSheet();exportAllGo('song')},'gold'),btn('⬇ 8-BAR LOOP · '+Math.round(b8)+' s',()=>{closeSheet();exportAllGo('loop')}),row(btn('CANCEL',closeSheet)))})}
+function exportAllGo(kind){ensureAudio();if(EXPA)return;if(rec)stopRec();if(S.playing)stop();
+  if(kind==='song'){S.mode='track';try{buildBlocks()}catch(e){}const F=songOrder();S.auto=true;S.songPos=0;S.blk=F[0];S.visit=0;S.plan=blockPlan(F[0],0);S.pbar=0;S.qBlk=null;S.live={};refresh()}
+  const len=(kind==='song'?songSecs():8*4*60/S.bpm)+(kind==='song'?2.5:0),sr=ctx.sampleRate;start();
+  setTimeout(()=>{const t0=ctx.currentTime+.05,src=[['mix',M.out],...PL.map(p=>[{drums:'drums',perc:'perc',bass:'bass',chank:'guitar',keys:'chords',lead:'hook',hstr:'strings'}[p],M.post[p]]),['vocals',M.vox],...(SMP?[['loop',M.smpOut]]:[])].filter(x=>x[1]);
+   const NF=Math.round(len*sr),taps=src.map(([n,node])=>[n,stemTap(node,t0,sr,NF)]);MREC={t0,ev:[]};EXPA={t0,len,taps,kind};const tick=async()=>{if(!EXPA)return;const done=ctx.currentTime-t0,left=Math.max(0,len-done);$('#bRec').hidden=S.mode!=='track';$('#bRec').textContent='■ '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');
+     if(done<len){setTimeout(tick,500);return}const E=EXPA;EXPA=null;taps.forEach(([,t])=>t.stop());stop();sgtSay('Packing your export...');await Promise.all(taps.map(([,t])=>t.end));
+     const ev=MREC?MREC.ev.filter(e=>e[1]<t0+len):[];MREC=null;const mid=new Uint8Array(await makeMidi(ev,t0,S.bpm).arrayBuffer());const enc=new TextEncoder();
+     const info='Disco Dasco '+VERSION+' export\n'+new Date().toLocaleString()+'\n\nTempo: '+S.bpm+' BPM\nKey: '+keyLabel()+'\nPack: '+(curPack()?curPack().n:'none')+'\nLength: '+(kind==='song'?(FORMS.find(x=>x[0]===formOf())||['',''])[1]:'8-bar loop')+'\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n'+(SMP&&SMP.credit&&!SMP.credit.file?'\nSample: '+creditFull(SMP.credit)+'\n':'');
+     const files=taps.map(([n,t])=>t.file((n==='mix'?'':'stems/')+n+'.wav'));files.push(fileOf('song.mid',mid),fileOf('info.txt',enc.encode(info)));
+     const name='disco-dasco-'+(kind==='song'?'song':'loop')+'-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.zip',zip=makeZipParts(files);$('#bRec').textContent='● REC TRACK';$('#bRec').hidden=true;exportDone(zip,name,files[0])};tick()},80);
+  sgtSay(kind==='song'?'Exporting the whole song with stems. Hands off, enjoy the show!':'Exporting 8 bars with stems...')}
+/* after the export: SAVE the zip, SHARE it (the phone's share menu), or share just the mix */
+function exportDone(zip,name,mix){sheet(b=>{const msg=el('p','','Ready: '+name+' ('+(zip.size/1048576).toFixed(1)+' MB). It holds mix.wav, a stems folder, song.mid and info.txt.');
+  const share=async(blob,nm)=>{try{const f=new File([blob],nm,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Disco Dasco'});msg.textContent='Shared.'}else msg.textContent='Sharing files is not possible in this browser. Use SAVE.'}catch(e){if(e&&e.name!=='AbortError')msg.textContent='Could not share here. Use SAVE.'}};
+  b.append(el('h2','','YOUR EXPORT'),msg,btn('⬇ SAVE ZIP',async()=>{try{await saveFile(zip,name);msg.textContent='Saved '+name}catch(e){msg.textContent=e&&e.code==='declined'?'Not saved.':'Could not save here.'}},'gold'),
+   btn('SHARE ZIP',()=>share(zip,name)),btn('SHARE JUST THE MIX',()=>share(mix.blob,name.replace('.zip','.wav'))),row(btn('CLOSE',closeSheet)))})}

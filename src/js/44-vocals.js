@@ -22,7 +22,7 @@ function wornIn(kind,t,dur,dest,src){if(!kind)return dest;const sh=ctx.createWav
    (a hard, modern snap) with grain overlap-add, so the timing stays. VOCODER: 14 bands; your voice's loudness in each band opens
    the same band of a choir of saws playing the chord. TALKBOX: a single bright synth voice that sings your melody (snapped to the scale),
    shaped by your voice through 10 bands. */
-const VOX_FX=[['none','NONE'],['tune','AUTO-TUNE'],['vocoder','VOCODER'],['talkbox','TALKBOX']];
+const VOX_FX=[['none','NONE'],['tune','TUNE'],['vocoder','VOCODER'],['talkbox','TALKBOX']];
 function voxPitch(buf){if(buf._f0)return buf._f0;const sr=buf.sampleRate,d=buf.getChannelData(0),ds=2,x=[];for(let i=0;i<d.length;i+=ds)x.push(d[i]);const r=sr/ds,hop=Math.round(r*.01),W=Math.round(r*.04),lo=Math.floor(r/500),hi=Math.ceil(r/70),out=[];
   for(let s=0;s+W+hi<x.length;s+=hop){let e=0;for(let i=0;i<W;i++)e+=x[s+i]*x[s+i];if(e/W<1e-5){out.push(0);continue}let best=0,bl=0;
    for(let l=lo;l<=hi;l++){let c=0,n1=0,n2=0;for(let i=0;i<W;i+=2){c+=x[s+i]*x[s+i+l];n1+=x[s+i]*x[s+i];n2+=x[s+i+l]*x[s+i+l]}const v=c/Math.sqrt(n1*n2+1e-12);if(v>best){best=v;bl=l}}

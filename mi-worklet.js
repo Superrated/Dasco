@@ -499,4 +499,11 @@ class DdRec extends AudioWorkletProcessor {
     for (let k = 0; k < a.length && this.n < this.N; k++) { if ((f0 + k) / sampleRate < this.t0) continue; this.L[this.n] = a[k]; this.R[this.n] = b[k]; this.n++; }
     if (this.n >= this.N) { this.done = true; this.port.postMessage({ L: this.L, R: this.R }, [this.L.buffer, this.R.buffer]); return false; } return true; } }
 registerProcessor('dd-rec', DdRec);
+/* v1.0 stems: a tap that streams its input in 1-second chunks from frame t0 until told to stop (so long songs never sit in one huge buffer) */
+class DdTap extends AudioWorkletProcessor {
+  constructor(o) { super(); this.t0 = o.processorOptions.t0; this.N = o.processorOptions.n || 1e12; this.got = 0; this.C = Math.round(sampleRate); this.L = new Float32Array(this.C); this.R = new Float32Array(this.C); this.n = 0; this.stop = false; this.port.onmessage = e => { if (e.data === 'stop') this.stop = true; }; }
+  flush() { if (this.n) { const L = this.L.slice(0, this.n), R = this.R.slice(0, this.n); this.port.postMessage({ L, R }, [L.buffer, R.buffer]); } this.n = 0; }
+  process(ins) { if (this.stop || this.got >= this.N) { this.flush(); this.port.postMessage({ end: true }); return false; } const i = ins[0], f0 = currentFrame; if (!i || !i.length) { /* silence still counts, so every stem keeps the same length */ for (let k = 0; k < 128; k++) { if ((f0 + k) / sampleRate < this.t0) continue; if (this.got >= this.N) break; this.L[this.n] = 0; this.R[this.n] = 0; this.got++; if (++this.n >= this.C) this.flush(); } return true; }
+    const a = i[0], b = i[1] || a; for (let k = 0; k < a.length; k++) { if ((f0 + k) / sampleRate < this.t0) continue; if (this.got >= this.N) break; this.got++; this.L[this.n] = a[k]; this.R[this.n] = b[k]; if (++this.n >= this.C) this.flush(); } return true; } }
+registerProcessor('dd-tap', DdTap);
 

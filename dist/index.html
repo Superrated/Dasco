@@ -561,6 +561,12 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .tourlead{color:#e9b949;font-weight:700}
 #box.menubox{gap:8px}#box.menubox>button{min-height:46px;font-size:14px;width:100%}
 .librow>button.liblock{width:40px!important}.librow>button.liblock.on{border-color:#e9b949}.librow>button.libdis{opacity:.3}.librow>button:not(.libname){width:40px}
+/* audit fixes: no text under 11 px, nothing cut off */
+.knob b,.knob small,#wtools button,.wprev small,.wcard small,#bForm,.kevery,.kchips button,#wknobs .slab,.kgrid .knob small{font-size:11px!important}
+#wknobs:has(.ksmp) .knob b,#wknobs:has(.ksmp) .knob small{font-size:11px!important}
+.voxfx button{font-size:11px!important;padding:0 2px!important;min-width:0}
+.librow>button.kset{width:auto!important;padding:0 10px}
+#wknobs .smppadwrap .srow2{flex-wrap:wrap}#wknobs .smppadwrap .srow2 button{flex:1 1 30%}
 
 </style>
 </head>
@@ -1115,6 +1121,13 @@ class DdRec extends AudioWorkletProcessor {
     for (let k = 0; k < a.length && this.n < this.N; k++) { if ((f0 + k) / sampleRate < this.t0) continue; this.L[this.n] = a[k]; this.R[this.n] = b[k]; this.n++; }
     if (this.n >= this.N) { this.done = true; this.port.postMessage({ L: this.L, R: this.R }, [this.L.buffer, this.R.buffer]); return false; } return true; } }
 registerProcessor('dd-rec', DdRec);
+/* v1.0 stems: a tap that streams its input in 1-second chunks from frame t0 until told to stop (so long songs never sit in one huge buffer) */
+class DdTap extends AudioWorkletProcessor {
+  constructor(o) { super(); this.t0 = o.processorOptions.t0; this.N = o.processorOptions.n || 1e12; this.got = 0; this.C = Math.round(sampleRate); this.L = new Float32Array(this.C); this.R = new Float32Array(this.C); this.n = 0; this.stop = false; this.port.onmessage = e => { if (e.data === 'stop') this.stop = true; }; }
+  flush() { if (this.n) { const L = this.L.slice(0, this.n), R = this.R.slice(0, this.n); this.port.postMessage({ L, R }, [L.buffer, R.buffer]); } this.n = 0; }
+  process(ins) { if (this.stop || this.got >= this.N) { this.flush(); this.port.postMessage({ end: true }); return false; } const i = ins[0], f0 = currentFrame; if (!i || !i.length) { /* silence still counts, so every stem keeps the same length */ for (let k = 0; k < 128; k++) { if ((f0 + k) / sampleRate < this.t0) continue; if (this.got >= this.N) break; this.L[this.n] = 0; this.R[this.n] = 0; this.got++; if (++this.n >= this.C) this.flush(); } return true; }
+    const a = i[0], b = i[1] || a; for (let k = 0; k < a.length; k++) { if ((f0 + k) / sampleRate < this.t0) continue; if (this.got >= this.N) break; this.got++; this.L[this.n] = a[k]; this.R[this.n] = b[k]; if (++this.n >= this.C) this.flush(); } return true; } }
+registerProcessor('dd-tap', DdTap);
 
 
 </script>
@@ -2548,7 +2561,7 @@ function wornIn(kind,t,dur,dest,src){if(!kind)return dest;const sh=ctx.createWav
    (a hard, modern snap) with grain overlap-add, so the timing stays. VOCODER: 14 bands; your voice's loudness in each band opens
    the same band of a choir of saws playing the chord. TALKBOX: a single bright synth voice that sings your melody (snapped to the scale),
    shaped by your voice through 10 bands. */
-const VOX_FX=[['none','NONE'],['tune','AUTO-TUNE'],['vocoder','VOCODER'],['talkbox','TALKBOX']];
+const VOX_FX=[['none','NONE'],['tune','TUNE'],['vocoder','VOCODER'],['talkbox','TALKBOX']];
 function voxPitch(buf){if(buf._f0)return buf._f0;const sr=buf.sampleRate,d=buf.getChannelData(0),ds=2,x=[];for(let i=0;i<d.length;i+=ds)x.push(d[i]);const r=sr/ds,hop=Math.round(r*.01),W=Math.round(r*.04),lo=Math.floor(r/500),hi=Math.ceil(r/70),out=[];
   for(let s=0;s+W+hi<x.length;s+=hop){let e=0;for(let i=0;i<W;i++)e+=x[s+i]*x[s+i];if(e/W<1e-5){out.push(0);continue}let best=0,bl=0;
    for(let l=lo;l<=hi;l++){let c=0,n1=0,n2=0;for(let i=0;i<W;i+=2){c+=x[s+i]*x[s+i+l];n1+=x[s+i]*x[s+i];n2+=x[s+i+l]*x[s+i+l]}const v=c/Math.sqrt(n1*n2+1e-12);if(v>best){best=v;bl=l}}
@@ -4230,6 +4243,42 @@ function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,appl
      await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=res});n++}}
    try{refreshLoops()}catch(e){}sgtSay('Restored '+n+' things from '+file.name+'. What you already had stayed as it was.');after&&after()}
   catch(e){sgtSay('That file is not a Disco Dasco backup (or it is damaged).')}});f.click()}
+
+/* ---------- v1.0 EXPORT ALL: mix + one WAV per layer (stems) + MIDI + info, in one zip, from one pass ----------
+   Every layer is tapped at the same moment, so all files have the same length and line up in any music program. */
+function crc32Up(c,u){c=c^0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+/* a zip from parts that are already Blobs (with their size and crc), so nothing big is held as one array */
+function makeZipParts(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<25)|((d.getMonth()+1)<<21)|(d.getDate()<<16)|(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  files.forEach(f=>{const nm=enc.encode(f.name),h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(10,dt,true);h.setUint32(14,f.crc,true);h.setUint32(18,f.size,true);h.setUint32(22,f.size,true);h.setUint16(26,nm.length,true);
+   parts.push(new Uint8Array(h.buffer),nm,f.blob);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(12,dt,true);c.setUint32(16,f.crc,true);c.setUint32(20,f.size,true);c.setUint32(24,f.size,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+f.size});
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+function fileOf(name,u8){return {name,blob:new Blob([u8]),size:u8.length,crc:crc32(u8)}}
+/* a stem: exactly N frames, so the WAV header is known up front and the zip checksum runs along while recording */
+function stemTap(node,t0,sr,N){const n=N*4,h=new DataView(new ArrayBuffer(44)),w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');h.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,sr,true);h.setUint32(28,sr*4,true);h.setUint16(32,4,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n,true);
+  const hu=new Uint8Array(h.buffer),st={chunks:[hu],crc:crc32Up(0,hu),size:44};
+  const rn=new AudioWorkletNode(ctx,'dd-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',processorOptions:{t0,n:N}}),mute=G(0);node.connect(rn);rn.connect(mute).connect(ctx.destination);
+  st.end=new Promise(res=>{rn.port.onmessage=e=>{if(e.data.end){try{node.disconnect(rn)}catch(x){}rn.disconnect();res();return}const L=e.data.L,R=e.data.R,o=new Int16Array(L.length*2);for(let i=0;i<L.length;i++){o[2*i]=Math.max(-32768,Math.min(32767,Math.round(L[i]*32767)));o[2*i+1]=Math.max(-32768,Math.min(32767,Math.round(R[i]*32767)))}
+   const u=new Uint8Array(o.buffer);st.crc=crc32Up(st.crc,u);st.chunks.push(new Blob([u]));st.size+=u.length}});
+  st.stop=()=>rn.port.postMessage('stop');st.file=name=>{if(st.size<44+n){const pad=new Uint8Array(44+n-st.size);st.crc=crc32Up(st.crc,pad);st.chunks.push(new Blob([pad]));st.size=44+n}return {name,blob:new Blob(st.chunks),size:st.size,crc:st.crc}};return st}
+let EXPA=null;
+function exportAllAsk(){const L=songSecs(),m=Math.floor(L/60)+':'+String(Math.round(L%60)).padStart(2,'0'),b8=8*4*60/S.bpm;sheet(b=>{b.append(el('h2','','EXPORT'),el('p','','One zip with the whole mix, a WAV per layer (stems: drums, bass, chords…, vocals, loop), the MIDI notes and an info file. It records in real time: keep the app open.'),
+  btn('⬇ WHOLE SONG · '+m,()=>{closeSheet();exportAllGo('song')},'gold'),btn('⬇ 8-BAR LOOP · '+Math.round(b8)+' s',()=>{closeSheet();exportAllGo('loop')}),row(btn('CANCEL',closeSheet)))})}
+function exportAllGo(kind){ensureAudio();if(EXPA)return;if(rec)stopRec();if(S.playing)stop();
+  if(kind==='song'){S.mode='track';try{buildBlocks()}catch(e){}const F=songOrder();S.auto=true;S.songPos=0;S.blk=F[0];S.visit=0;S.plan=blockPlan(F[0],0);S.pbar=0;S.qBlk=null;S.live={};refresh()}
+  const len=(kind==='song'?songSecs():8*4*60/S.bpm)+(kind==='song'?2.5:0),sr=ctx.sampleRate;start();
+  setTimeout(()=>{const t0=ctx.currentTime+.05,src=[['mix',M.out],...PL.map(p=>[{drums:'drums',perc:'perc',bass:'bass',chank:'guitar',keys:'chords',lead:'hook',hstr:'strings'}[p],M.post[p]]),['vocals',M.vox],...(SMP?[['loop',M.smpOut]]:[])].filter(x=>x[1]);
+   const NF=Math.round(len*sr),taps=src.map(([n,node])=>[n,stemTap(node,t0,sr,NF)]);MREC={t0,ev:[]};EXPA={t0,len,taps,kind};const tick=async()=>{if(!EXPA)return;const done=ctx.currentTime-t0,left=Math.max(0,len-done);$('#bRec').hidden=S.mode!=='track';$('#bRec').textContent='■ '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');
+     if(done<len){setTimeout(tick,500);return}const E=EXPA;EXPA=null;taps.forEach(([,t])=>t.stop());stop();sgtSay('Packing your export...');await Promise.all(taps.map(([,t])=>t.end));
+     const ev=MREC?MREC.ev.filter(e=>e[1]<t0+len):[];MREC=null;const mid=new Uint8Array(await makeMidi(ev,t0,S.bpm).arrayBuffer());const enc=new TextEncoder();
+     const info='Disco Dasco '+VERSION+' export\n'+new Date().toLocaleString()+'\n\nTempo: '+S.bpm+' BPM\nKey: '+keyLabel()+'\nPack: '+(curPack()?curPack().n:'none')+'\nLength: '+(kind==='song'?(FORMS.find(x=>x[0]===formOf())||['',''])[1]:'8-bar loop')+'\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n'+(SMP&&SMP.credit&&!SMP.credit.file?'\nSample: '+creditFull(SMP.credit)+'\n':'');
+     const files=taps.map(([n,t])=>t.file((n==='mix'?'':'stems/')+n+'.wav'));files.push(fileOf('song.mid',mid),fileOf('info.txt',enc.encode(info)));
+     const name='disco-dasco-'+(kind==='song'?'song':'loop')+'-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.zip',zip=makeZipParts(files);$('#bRec').textContent='● REC TRACK';$('#bRec').hidden=true;exportDone(zip,name,files[0])};tick()},80);
+  sgtSay(kind==='song'?'Exporting the whole song with stems. Hands off, enjoy the show!':'Exporting 8 bars with stems...')}
+/* after the export: SAVE the zip, SHARE it (the phone's share menu), or share just the mix */
+function exportDone(zip,name,mix){sheet(b=>{const msg=el('p','','Ready: '+name+' ('+(zip.size/1048576).toFixed(1)+' MB). It holds mix.wav, a stems folder, song.mid and info.txt.');
+  const share=async(blob,nm)=>{try{const f=new File([blob],nm,{type:blob.type||'application/octet-stream'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Disco Dasco'});msg.textContent='Shared.'}else msg.textContent='Sharing files is not possible in this browser. Use SAVE.'}catch(e){if(e&&e.name!=='AbortError')msg.textContent='Could not share here. Use SAVE.'}};
+  b.append(el('h2','','YOUR EXPORT'),msg,btn('⬇ SAVE ZIP',async()=>{try{await saveFile(zip,name);msg.textContent='Saved '+name}catch(e){msg.textContent=e&&e.code==='declined'?'Not saved.':'Could not save here.'}},'gold'),
+   btn('SHARE ZIP',()=>share(zip,name)),btn('SHARE JUST THE MIX',()=>share(mix.blob,name.replace('.zip','.wav'))),row(btn('CLOSE',closeSheet)))})}
 /* ===== 60-ui.js ===== */
 /* ---------- UI ---------- */
 let tmo;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),2400)}
@@ -4408,7 +4457,7 @@ function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span'
   const mkIn=(txt,cap,id)=>{const l=el('label','fbtn',txt);const inp=el('input');inp.type='file';inp.accept=cap?'video/*':'audio/*,video/*';inp.id=id;if(cap)inp.setAttribute('capture','user');l.htmlFor=id;
    inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;st.textContent='Reading the sound...';try{const dec=await clipAudio(f,ms=>{st.textContent='Reading the sound... '+ms+' s'});const t=trimBuf(dec);if(!t)throw 0;v.buf=t;v.name=f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);try{voxSave(t,v.name,null)}catch(e){}st.textContent='Loaded, '+t.duration.toFixed(1)+' s. Silence is trimmed for you.';playVox(i,ctx.currentTime+.05);refresh()}catch(e){st.textContent='No sound could be read from that clip. Try again, or pick an mp3, m4a, wav or a video.'}});l.append(inp);return l};
   const up=()=>{tv.textContent=(v.tune>0?'+':'')+v.tune+' st';bs.classList.toggle('on',v.stut);be.classList.toggle('on',v.echo);brv.classList.toggle('on',!!v.rev);bsp.classList.toggle('on',!!v.space);bro.classList.toggle('on',!!v.robot);[...lp.children].forEach(x=>x.classList.toggle('on',+x.dataset.l===v.loop));[...wn.children].forEach((x,k)=>x.classList.toggle('on',v.worn===k))};
-  const fxr=el('div','seg');VOX_FX.forEach(([k,n])=>{const x=btn(n,()=>{ensureAudio();v.fx=k;[...fxr.children].forEach(c=>c.classList.toggle('on',c===x));if(v.buf)playVox(i,ctx.currentTime+.05);saveSoon()});x.style.minHeight='38px';x.style.fontSize='11px';if((v.fx||'none')===k)x.classList.add('on');fxr.append(x)});
+  const fxr=el('div','seg voxfx');VOX_FX.forEach(([k,n])=>{const x=btn(n,()=>{ensureAudio();v.fx=k;[...fxr.children].forEach(c=>c.classList.toggle('on',c===x));if(v.buf)playVox(i,ctx.currentTime+.05);saveSoon()});x.style.minHeight='38px';x.style.fontSize='11px';if((v.fx||'none')===k)x.classList.add('on');fxr.append(x)});
   const wn=el('div','seg');WORN.forEach((n,k)=>{const x=btn(n,()=>{v.worn=k;up();playVox(i,ctx.currentTime+.02)});x.style.minHeight='42px';wn.append(x)});
   const bs=btn('STUTTER',()=>{v.stut=!v.stut;up()}),be=btn('ECHO THROW',()=>{v.echo=!v.echo;up()}),brv=btn('REVERSE',()=>{v.rev=!v.rev;up();playVox(i,ctx.currentTime+.02)}),bsp=btn('SPACE',()=>{v.space=!v.space;up();playVox(i,ctx.currentTime+.02)}),bro=btn('ROBOT',()=>{v.robot=!v.robot;up();playVox(i,ctx.currentTime+.02)});
   const lp=el('div','seg');[[0,'ONE SHOT'],[1,'1 BAR'],[2,'2 BARS'],[4,'4 BARS']].forEach(([n,t])=>{const x=btn(t,()=>{v.loop=n;up()});x.dataset.l=n;x.style.minHeight='42px';lp.append(x)});
@@ -4420,7 +4469,7 @@ function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span'
   meter.hidden=true;
   b.append(el('h2','','VOCAL '+(i+1)),st,row(rb),meter,row(mkIn('CAMERA',true,'vxRec'),mkIn('FILE',false,'vxFile'),btn('FROM LIBRARY',()=>voxLibPick(i))),
    row(lab('TUNE'),btn('−',()=>{v.tune=clamp(v.tune-1,-12,12);up()}),tv,btn('+',()=>{v.tune=clamp(v.tune+1,-12,12);up()})),row(bs,be,brv,bsp),row(lab('VOICE'),fxr),row(lab('WORN'),wn),row(lab('REPEAT'),lp),
-   row(btn('PLAY',()=>playVox(i,ctx.currentTime+.02)),btn('NORMALIZE',()=>{if(!v.buf)return;v.buf=normBuf(v.buf);v.bufR=null;st.textContent='Normalized to full level.';playVox(i,ctx.currentTime+.02)})),row(btn('CLEAR',()=>{v.buf=null;v.bufR=null;st.textContent='Empty.'}),btn('DONE',closeSheet,'gold')));up()})}
+   row(btn('▶',()=>playVox(i,ctx.currentTime+.02)),btn('LOUDER',()=>{if(!v.buf)return;v.buf=normBuf(v.buf);v.bufR=null;v.bufT=null;st.textContent='Normalized to full level.';playVox(i,ctx.currentTime+.02)}),btn('CLEAR',()=>{v.buf=null;v.bufR=null;v.bufT=null;st.textContent='Empty.'}),btn('DONE',closeSheet,'gold')));up()})}
 /* record the performance: REC captures the sound as a WAV file (the clean, uncompressed sound after the master limiter)
    and every note as a MIDI file, one track per part, for other music apps. Samples and vocals are only in the WAV. */
 let rec=null,dlP=null;
@@ -4541,7 +4590,7 @@ const TOUR=[['BUILD','Make a groove, one layer at a time.','Pick a TEMPO and a K
  ['MENU','Keep and share your music.','＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG records the whole track as WAV. The LIBRARY keeps your grooves, loops, own cards and vocals. BACKUP ALL makes one zip with everything.']];
 function tourSheet(i){i=i||0;const [h,s,p]=TOUR[i];sheet(b=>{b.append(el('h2','',(i+1)+' / 3 · '+h),el('p','tourlead',s),el('p','',p),row(...(i<2?[btn('SKIP',()=>{tourDone();closeSheet()}),btn('NEXT ▸',()=>tourSheet(i+1),'gold')]:[btn("LET'S GROOVE",()=>{tourDone();closeSheet()},'gold')])))})}
 function tourDone(){try{localStorage.setItem('dd_tour','1')}catch(e){}}
-setTimeout(()=>{try{if(navigator.webdriver||localStorage.getItem('dd_tour'))return;window.TOUR_ON=1;tourSheet(0)}catch(e){}},900);
+setTimeout(()=>{try{if(navigator.webdriver||localStorage.getItem('dd_tour'))return;window.TOUR_ON=1;tourDone();tourSheet(0)}catch(e){}},900);
 /* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
 setTimeout(()=>{try{if(standalone()||navigator.webdriver||localStorage.getItem('dd_inst_never')||window.TOUR_ON)return;if(!$('#sheet').hidden)return;
   sheet(b=>{b.append(el('h2','','GET DISCO DASCO AS AN APP'),el('p','','Its own icon, full screen, works offline. Free, no store needed.'),installRow(),
