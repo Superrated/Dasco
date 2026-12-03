@@ -388,6 +388,18 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   pstrhi: { va: 1, h: .53, t: .08, m: .02, tE: 0, cut: 3.2, env: 1.5, q: .5, a: .18, d: .5, sus: .8, vib: .12 },
   pbrsec: { va: 1, h: .52, t: .45, m: .2, tE: .15, cut: 1.8, env: 3, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
   pfmstr: { pfm: 1, h: .235, t: .22, m: .64, tE: .1, cut: 3, env: .5, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
+  /* v0.196 hook sounds: 7 VA + 4 FM */
+  vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
+  vaobstab: { va: 1, h: .525, t: .1, m: .5, tE: .1, cut: 1.8, env: 5, q: .7, a: .002, d: .25, sus: .2, vib: 0 },
+  vasquare: { va: 1, h: .5, t: .0, m: .0, tE: 0, cut: 3, env: 2, q: .5, a: .003, d: .3, sus: .65, vib: .08 },
+  vawhistle: { va: 1, h: .5, t: .0, m: .0, tE: 0, cut: 1.05, env: .5, q: .5, a: .04, d: .3, sus: .9, vib: .22 },
+  vapluck: { va: 1, h: .51, t: .15, m: .4, tE: .2, cut: 1.3, env: 8, q: 1.6, a: .001, d: .18, sus: 0, vib: 0 },
+  vafat: { va: 1, h: .5, t: .3, m: .9, tE: .1, cut: 2, env: 3, q: .8, a: .005, d: .4, sus: .75, vib: .06 },
+  vaspace: { va: 1, h: .51, t: .0, m: .7, tE: 0, cut: 1.4, env: 1, q: .5, a: .12, d: .5, sus: .85, vib: .1 },
+  fmclav: { pfm: 1, h: .622, t: .6, m: .6, tE: .3, cut: 6, env: 2, q: .7, a: .001, d: .2, sus: .08, vib: 0 },
+  fmmarimba: { pfm: 1, h: .756, t: .35, m: .1, tE: .4, cut: 9, env: 0, q: .5, a: .001, d: .3, sus: 0, vib: 0 },
+  fmorgan: { pfm: 1, h: .48, t: .25, m: .15, tE: 0, cut: 6, env: 0, q: .5, a: .005, d: .2, sus: 1, vib: .05 },
+  fmvibes: { pfm: 1, h: .654, t: .22, m: .2, tE: .3, cut: 9, env: 0, q: .5, a: .002, d: 1.3, sus: 0, vib: .06 },
   fmhorn: { pfm: 1, h: .235, t: .42, m: .66, tE: .25, cut: 3, env: 3, q: .7, a: .03, d: .4, sus: .75, vib: .07 } };
 class LeadVoice {
   constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
