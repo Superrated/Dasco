@@ -83,3 +83,26 @@ function drumUp(K,name,sr,X){const U=DRUM_UP[name];if(!U||S.drumsV2===false)retu
   if(U.s){const b=PLAITS.snareDrum(sr,{hz:U.s.hz,tone:U.s.tone,decay:U.s.decay,snappy:U.s.snappy},.45);const n=N(.004);/* a short stick click on top */for(let i=0;i<n;i++)b[i]+=(Math.random()*2-1)*.35*(1-i/n);K.snare=sc(fx(DSP.norm(fade(b),.9)),K.snare,.15)}
   if(U.h){K.ch=sc(fx(DSP.norm(fade(PLAITS.hiHat(sr,{hz:U.h.hz,tone:U.h.tone,decay:U.h.chd,noise:U.h.noise},.15)),.5)),K.ch,.15);K.oh=sc(fx(DSP.norm(fade(PLAITS.hiHat(sr,{hz:U.h.hz,tone:U.h.tone,decay:U.h.ohd,noise:U.h.noise},.8)),.5)),K.oh,.4)}
   if(U.c){let c=clapModel(sr,U.c[0],U.c[1]);if(X&&X.cg){const p=new Float32Array(Math.max(c.length,N(.5)));p.set(c);c=DSP.norm(DSP.gate(p,X.cg,.55),.9)}K.clap=sc(fx(c),K.clap,.15)}}
+
+/* ---------- v0.225 PERCUSSION after Plaits' MODAL and PARTICLE engines (MIT, Emilie Gillet) ----------
+   modal: a struck resonator. A bank of decaying partials, spread like Plaits' Resonator::ComputeStructure (stretch grows by
+   STIFFNESS each partial; below 0 the partials squeeze together like a membrane, above 0 they spread like a bar or bell),
+   higher partials lose Q faster (BRIGHTNESS), the strike POSITION sets each partial's level (cos pattern), plus a short
+   mallet: a burst of noise whose brightness follows how hard you hit. Every hit is rendered a little differently.
+   particles: random dust (Plaits' particle engine) through resonant bandpass filters: shakers, cabasa, tambourine jingles. */
+PLAITS.modal=function(sr,o){const len=Math.floor(sr*(o.len||o.decay*5)),a=new Float32Array(len),n=o.modes||16,rnd=()=>Math.random();
+  let stiff=o.stiff,stretch=1,harm=0,amp,q=1;const parts=[];
+  for(let k=0;k<n;k++){harm+=1;const fr=o.f*harm*stretch;if(fr>sr*.45)break;stretch+=stiff;stiff*=stiff<0?.93:.98;
+   amp=Math.abs(Math.cos(Math.PI*(k+1)*(o.pos??.25)))*Math.pow(o.bright??.5,k*.6)/(1+k*.15);
+   const dec=o.decay*q*(o.fall?Math.pow(o.f/fr,o.fall):1);q*=o.qloss??.85;parts.push([fr*(1+(rnd()-.5)*.004),amp,dec,rnd()*6.283])}
+  const bend=o.bend||0,bt=o.bendT||.02;
+  parts.forEach(([fr,am,dec,ph])=>{let p=ph;for(let i=0;i<len;i++){const t=i/sr,b=bend?1+bend*Math.exp(-t/bt):1;p+=2*Math.PI*fr*b/sr;a[i]+=Math.sin(p)*am*Math.exp(-t/dec)}});
+  /* the mallet / hand: a short, filtered noise burst */
+  const ml=Math.floor(sr*(o.mallet||.004));let lp=0;const c=o.click??.4,lpk=Math.min(.95,(o.clickHz||3000)/sr*6.3);for(let i=0;i<ml&&i<len;i++){lp+=(Math.random()*2-1-lp)*lpk;a[i]+=lp*c*(1-i/ml)}
+  const f=Math.floor(sr*.002);for(let i=0;i<f;i++)a[i]*=i/f;return a};
+PLAITS.particles=function(sr,o){const len=Math.floor(sr*o.len),a=new Float32Array(len),bands=o.bands||[[6000,4]];
+  const st=bands.map(()=>[0,0]);
+  for(let i=0;i<len;i++){const t=i/sr,env=Math.min(1,t/(o.att||.005))*Math.exp(-t/o.decay),dens=o.density*(o.densEnv?env:1);
+   const x=Math.random()<dens/sr*1000?(Math.random()*2-1):0;let y=0;
+   bands.forEach(([fc,q,g],k)=>{const w=2*Math.sin(Math.PI*Math.min(.45,fc/sr)),s=st[k];const hp=x+ (Math.random()*2-1)*(o.hiss||0)-s[0]-s[1]/q;s[1]+=w*hp;s[0]+=w*s[1];y+=s[1]*(g??1)});
+   a[i]=y*env}return a};

@@ -58,7 +58,7 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 /* v0.195 levels re-matched: every sound measured on the same pattern, then set to the middle of its part */
 const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:-2.9,LIVE:3.5,ROOM:3,SP12:-3.4,NUDISCO:-2,FRENCH:-2.5,LOFI:-2.7,P808:1.2,PDISCO:2.8},
- perc:{'808':-1.5,bongos:4.1,timbales:2.0,agogo:4,claves:7.7,cabasa:2,tamb:1,syndrum:-2.5,'727':1.1,congas:-1.7},
+ perc:{'808':-3,bongos:6,timbales:4.8,agogo:2.6,claves:7,cabasa:1.7,tamb:.3,syndrum:-2.8,'727':1.9,congas:1.3},
  bass:{vabass:1.6,vasyncb:4.5,plfm:2.5,round:-1,steel:5.3,slap:5.2,moog:2,saw:4.6,taurus:1.5,sub:-4.9,boogie:0.5,sh101:2,obx:2,muted:6.9,sync:2.5,odyssey:4.6,fm:-1.1},
  chank:{wahphase:0.5,phasechorus:-0.3,envphase:1,telephase:1.8,strat:1.5,tele:5.1,jazz:1,muted:2,wah:-0.9,env:2.2,octave:2,phase:1.3,twelve:1.7},
  keys:{fmep:-4.9,fmclav:4.1,vapoly:1.1,vasyncs:3.8,piano:2.5,organ:8.5,brass:7,pad:0.3,strings:1.8,dxep:-3,vibes:-2.3,clav:5.1},
@@ -80,17 +80,25 @@ function renderPerc(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),f=m=>440
   const drum=(m,dec,sweep,nz,tau)=>{const fr=f(m);return DSP.norm(DSP.mix([DSP.env(DSP.tone(N(dec*4),fr*sweep,fr,tau||.012),t=>Math.exp(-t/dec)),1],[DSP.env(DSP.bp(DSP.noise(N(.03)),2500,1.2),t=>Math.exp(-t/.004)),nz]),.9)};
   const bell=(fr,dec,parts)=>{const n=N(dec*5),a=new Float32Array(n);parts.forEach(([r,g,d])=>{for(let i=0;i<n;i++)a[i]+=Math.sin(2*Math.PI*fr*r*i/sr)*g*Math.exp(-i/sr/(dec*d))});return DSP.norm(a,.8)};
   const sh=(hp,a,d,len)=>DSP.norm(DSP.env(DSP.hp(DSP.noise(N(len)),hp),t=>Math.min(1,t/a)*Math.exp(-t/d)),.7);
-  if(name==='congas'){K.congaH=drum(64,.22,1.06,.5);K.congaL=drum(57,.3,1.05,.3)}
-  else if(name==='bongos'){K.congaH=drum(74,.07,1.15,.4);K.congaL=drum(69,.09,1.12,.35)}
+  /* v0.225: the hand and wood sounds are struck resonators (Plaits' modal engine), shakers and jingles are particles */
+  const MD=(m,o)=>DSP.norm(PLAITS.modal(sr,{f:f(m),...o}),.9),PT=o=>DSP.norm(PLAITS.particles(sr,o),.8);
+  const conga=(m,o)=>MD(m,{stiff:-.035,decay:.16,qloss:.72,bright:.55,pos:.18,bend:.06,bendT:.012,click:.6,clickHz:2500,mallet:.005,len:.6,...o});
+  if(name==='congas'){K.congaH=conga(64,{decay:.13});K.congaL=conga(57,{decay:.2});K.sh=PT({len:.12,decay:.035,att:.004,density:9,bands:[[7200,3],[9800,4,.6]],hiss:.04})}
+  else if(name==='bongos'){K.congaH=conga(74,{decay:.06,bright:.65,click:.8,bend:.09,len:.35});K.congaL=conga(69,{decay:.08,bright:.6,click:.7,bend:.08,len:.4})}
   else if(name==='808'){K.congaH=drum(62,.17,1.02,0);K.congaL=drum(55,.22,1.02,0);K.sh=sh(7000,.001,.012,.08)}
-  else if(name==='timbales'){const tb=m=>DSP.norm(DSP.mix([drum(m,.2,1.02,.6,.005),1],[bell(f(m),.18,[[1.47,.5,1],[2.09,.35,.8],[2.7,.25,.6]]),.5]),.9);K.congaH=tb(72);K.congaL=tb(65);
-   K.cb=DSP.norm(DSP.env(DSP.bp(DSP.metal(N(.3),[800,1200]),3000,.8),t=>Math.exp(-t/.08)),.8)}
-  else if(name==='agogo'){const ag=m=>bell(f(m),.18,[[1,1,1],[2.76,.4,.45],[5.4,.2,.2]]);K.congaH=ag(81);K.congaL=ag(76);K.cb=ag(81)}
-  else if(name==='claves'){K.congaH=DSP.norm(DSP.env(DSP.tone(N(.1),2500,2500,1),t=>Math.exp(-t/.025)),.8);
-   K.congaL=DSP.norm(DSP.mix([DSP.env(DSP.tone(N(.12),880,800,.01),t=>Math.exp(-t/.04)),1],[DSP.env(DSP.bp(DSP.noise(N(.03)),900,2),t=>Math.exp(-t/.006)),.3]),.8);
-   K.cb=DSP.norm(DSP.env(DSP.tone(N(.1),1250,1200,.01),t=>Math.exp(-t/.035)),.8)}
-  else if(name==='cabasa'){K.sh=DSP.norm(DSP.mix([sh(5000,.015,.06,.2),1],[DSP.env(DSP.metal(N(.2),[4100,5600,7300]),t=>Math.exp(-t/.03)),.15]),.7);K.tb=sh(4500,.02,.15,.4)}
-  else if(name==='tamb'){K.sh=DSP.norm(DSP.env(DSP.hp(DSP.mix([DSP.metal(N(.15),[3100,4400,5700,7300]),.7],[DSP.noise(N(.15)),.4]),5000),t=>Math.exp(-t/.03)),.7)}
+  else if(name==='timbales'){/* metal shells: a stiffer, ringing head with a bright stick, and a modal cowbell */
+   const tb=m=>MD(m,{stiff:.012,decay:.22,qloss:.8,bright:.75,pos:.31,bend:.03,click:.7,clickHz:6000,mallet:.003,len:.9});K.congaH=tb(72);K.congaL=tb(65);
+   K.cb=MD(81,{stiff:.18,decay:.09,qloss:.9,bright:.8,pos:.4,modes:8,click:.35,clickHz:5000,mallet:.002,len:.45})}
+  else if(name==='agogo'){const ag=(m,d)=>MD(m,{stiff:.35,decay:d,qloss:.75,bright:.7,pos:.13,modes:6,click:.25,clickHz:7000,mallet:.0015,len:.8});K.congaH=ag(81,.16);K.congaL=ag(76,.18);K.cb=ag(84,.12)}
+  else if(name==='claves'){/* hard wood: few partials far apart, very short */
+   K.congaH=MD(91,{stiff:.6,decay:.03,qloss:.6,bright:.5,pos:.22,modes:4,click:.4,clickHz:8000,mallet:.001,len:.15});
+   K.congaL=MD(79,{stiff:.45,decay:.045,qloss:.55,bright:.45,pos:.3,modes:5,click:.5,clickHz:4000,mallet:.0015,len:.2});
+   K.cb=MD(86,{stiff:.5,decay:.035,qloss:.6,bright:.55,pos:.27,modes:4,click:.45,clickHz:6000,mallet:.001,len:.18})}
+  else if(name==='cabasa'){/* beads on metal: dense dust through high bands */
+   K.sh=PT({len:.18,decay:.05,att:.012,density:24,densEnv:1,bands:[[5200,2.5],[7600,3,.8],[10400,4,.5]],hiss:.08});K.tb=PT({len:.35,decay:.12,att:.02,density:18,densEnv:1,bands:[[4800,2],[7000,3,.7]],hiss:.06})}
+  else if(name==='tamb'){/* jingles: sparse metal dust through ringing bands, plus the slap of the frame */
+   K.sh=DSP.norm(DSP.mix([PT({len:.3,decay:.07,att:.002,density:6,bands:[[3900,22],[5650,25,.8],[7400,28,.6],[9200,30,.4]]}),1],[MD(62,{stiff:-.02,decay:.02,qloss:.6,bright:.4,modes:6,click:.3,len:.08}),.25]),.75);
+   K.tb=PT({len:.45,decay:.16,att:.004,density:5,bands:[[3900,26],[5650,28,.8],[7400,30,.6]]})}
   else if(name==='syndrum'){K.congaH=drum(69,.3,2,0,.12);K.congaL=drum(62,.35,2,0,.12);K.cb=drum(81,.15,1.5,0,.05)}
   return K}
 
