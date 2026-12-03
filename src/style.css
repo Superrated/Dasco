@@ -492,3 +492,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs .volrow{align-items:center;gap:8px;padding:0 4px}#wknobs .volrow b{font-size:11px;letter-spacing:.08em;opacity:.8}#wknobs .volrow input{flex:1;accent-color:#e9b949;min-width:0}#wknobs .volrow small{font-size:11px;min-width:44px;text-align:right;opacity:.8}
 .blk .blkloop{position:absolute;top:6px;right:6px;z-index:2;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.06em;padding:3px 5px;border-radius:5px;border:1px solid rgba(233,185,73,.5);color:rgba(233,185,73,.6)}
 .blk .blkloop.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+.wprev.lpv{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#e9b949;border:1px dashed rgba(233,185,73,.6);border-radius:6px}
