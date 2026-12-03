@@ -352,7 +352,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  a(SMP.mangled?'MANGLE AGAIN':'MANGLE',()=>{mangleLoop();redo()},!!SMP.mangled);if(SMP.mangled)a('CLEAN',()=>{cleanLoop();redo()});
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  if(DIG&&SMP.from==='rec')a('NEW SLICE',()=>{diceDig();redo()});
- a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));
+ a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));a('⬇ WAV',()=>smpWav());
  const L=S.lanes&&S.lanes.sample,rec=S.recMv&&S.recMv.p==='sample';a(rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS',()=>{if(S.recMv)return;if(L)clearMoves('sample');else recMoves('sample');redo()},rec||!!L);
  a('CHOP PADS',()=>{S.smpPadsView=true;redo()});a('MY LOOPS',()=>loopSheet(redo));return g}
 

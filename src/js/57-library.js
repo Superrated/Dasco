@@ -8,14 +8,14 @@ function loopSheet(after){libSheet('loops',after)}
 async function libItems(tab){
   if(tab==='grooves')return crateList().map((x,i)=>({key:'g'+x.name,name:x.name,info:x.date?new Date(x.date).toLocaleDateString():'',
     use:()=>{crateLoad(i);closeSheet()},ren:n=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.name=n;if(S.loopName===x.name)S.loopName=n;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},
-    del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name)}));
+    del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name),lock:!!x.lock,setLock:on=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.lock=on;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}}}));
   if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
-    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name),lock:!!v.lock,setLock:on=>libPut(v.id,{...v,lock:on})}))}
   if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS'],['drums','BEAT'],['perc','PERC'],['chank','GUITAR'],['hstr','STRINGS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+(O.rows?Object.values(O.rows).reduce((a,x)=>a+x.length,0):O.ev.length)+' notes',
     use:()=>{if(p==='lead')mineUse(O);else mineApply(p,O);if(!S.playing)start();closeSheet();refreshWalk();saveSoon();sgtSay(O.n+' is playing on the '+w.toLowerCase()+' layer.')},
-    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n)}))});return out}
+    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n),lock:!!O.lock,setLock:on=>{O.lock=on;if(p==='lead')mineStore();else mine2Store()}}))});return out}
   if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
-    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name),lock:!!v.lock,setLock:on=>libPut(v.id,{...v,lock:on})}))}
   return []}
 async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');b.append(el('h2','','LIBRARY'),libTabs(tab,after));
   if(tab==='grooves'){const nm=el('input');nm.placeholder='Name this groove';nm.value=S.loopName||'';nm.className='sname';const ask=el('div','');
@@ -28,7 +28,8 @@ async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');b.ap
     r.append(inp,ok);setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)}
    else{const u=el('button','libname');u.append(el('b','',it.name),el('small','',it.info||''));u.addEventListener('click',()=>{ensureAudio();it.use()});
     const rn=btn('✎',()=>{S.libRen=it.key;S.libDel=null;libDraw(tab,after)});rn.title='Rename';
-    const dl=btn(S.libDel===it.key?'SURE?':'✕',async()=>{if(S.libDel!==it.key){S.libDel=it.key;libDraw(tab,after);return}await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');libDraw(tab,after)},S.libDel===it.key?'libsure':'');dl.title='Delete';r.append(u,rn,dl)}
+    const lk=btn(it.lock?'🔒':'🔓',async()=>{await it.setLock(!it.lock);S.libDel=null;toast(it.lock?'Unlocked: it can be deleted again':'Locked: it cannot be deleted');libDraw(tab,after)},it.lock?'liblock on':'liblock');lk.title=it.lock?'Locked: tap to unlock':'Lock it so it cannot be deleted';
+    const dl=btn(S.libDel===it.key?'SURE?':'✕',async()=>{if(it.lock){toast('Locked. Tap 🔒 first to unlock it.');return}if(S.libDel!==it.key){S.libDel=it.key;libDraw(tab,after);return}await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');libDraw(tab,after)},S.libDel===it.key?'libsure':'');dl.title='Delete';if(it.lock)dl.classList.add('libdis');r.append(u,rn,lk,dl)}
    list.append(r)});b.append(list);
   b.append(row(btn('⬇ BACKUP ALL',()=>backupAll()),btn('⬆ RESTORE',()=>restoreAll(()=>libDraw(tab,after)))));
   b.append(row(btn('◀',()=>{S.libPg=Math.max(0,pg-1);libDraw(tab,after)}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.libPg=Math.min(pages-1,pg+1);libDraw(tab,after)}),btn('CLOSE',()=>{closeSheet();after&&after()},'gold')))})}

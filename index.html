@@ -560,6 +560,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #songTabs button{padding:0 6px!important;font-size:11px!important}#bar2{gap:6px}
 .tourlead{color:#e9b949;font-weight:700}
 #box.menubox{gap:8px}#box.menubox>button{min-height:46px;font-size:14px;width:100%}
+.librow>button.liblock{width:40px!important}.librow>button.liblock.on{border-color:#e9b949}.librow>button.libdis{opacity:.3}.librow>button:not(.libname){width:40px}
 
 </style>
 </head>
@@ -3149,7 +3150,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  a(SMP.mangled?'MANGLE AGAIN':'MANGLE',()=>{mangleLoop();redo()},!!SMP.mangled);if(SMP.mangled)a('CLEAN',()=>{cleanLoop();redo()});
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  if(DIG&&SMP.from==='rec')a('NEW SLICE',()=>{diceDig();redo()});
- a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));
+ a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));a('⬇ WAV',()=>smpWav());
  const L=S.lanes&&S.lanes.sample,rec=S.recMv&&S.recMv.p==='sample';a(rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS',()=>{if(S.recMv)return;if(L)clearMoves('sample');else recMoves('sample');redo()},rec||!!L);
  a('CHOP PADS',()=>{S.smpPadsView=true;redo()});a('MY LOOPS',()=>loopSheet(redo));return g}
 
@@ -3623,10 +3624,20 @@ function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}she
   const nm=el('input');nm.type='text';nm.maxLength=40;nm.className='sname';nm.placeholder='Loop name';nm.value=freeName(loopDefName(),names);const ask=el('div','');
   const go=btn('SAVE LOOP',()=>nameCheck(nm.value.trim()||loopDefName(),names,ask,async(n,rep)=>{if(rep)for(const v of all)if(v.name===n)await loopDel(v.id);if(await loopSave(n)){closeSheet();after&&after()}}),'gold');
   b.append(el('h2','','NAME YOUR LOOP'),nm,ask,row(go,btn('CANCEL',closeSheet)));setTimeout(()=>{try{nm.focus();nm.select()}catch(e){}},50)})}
-async function loopSave(name){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=name||loopDefName();v.genre=DIG?DIG.genre:'';v.at=Date.now();
+async function loopSave(name){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=name||loopDefName();v.genre=DIG?DIG.genre:'';v.at=Date.now();v.set=smpRecipe();
   await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved "'+v.name+'" to MY LOOPS.');try{refreshLoops()}catch(e){};return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
 async function loopDel(id){setTimeout(()=>{try{refreshLoops()}catch(e){}},300);try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
-function loopLoad(v){ensureAudio();smpUnpack(v);S.smpView='play';SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name)}
+function loopLoad(v){ensureAudio();smpUnpack(v);S.smpView='play';SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;if(v.set)smpRecipeApply(v.set);S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name+(v.set?', with all its settings.':'.'))}
+/* v1.0 RECIPE: a saved loop keeps every setting, so it comes back exactly as you left it */
+function smpRecipe(){return {kn:JSON.parse(JSON.stringify((S.kn&&S.kn.sample)||{})),len:S.smpLen||32,start:S.smpStart||0,key:S.smpKey,pads:SMP&&SMP.pads?SMP.pads.slice():null,padPat:S.smpPadPat?S.smpPadPat.slice():null,padOn:!!S.smpPadOn,padKey:!!S.smpPadKey,
+  dig:DIG&&SMP&&SMP.from==='rec'?{st:DIG.st,bpm:DIG.bpm,url:DIG.credit&&DIG.credit.url}:null}}
+function smpRecipeApply(R){S.kn=S.kn||{};S.kn.sample=JSON.parse(JSON.stringify(R.kn||{}));S.smpLen=R.len||32;S.smpStart=R.start||0;if(R.key!=null)S.smpKey=R.key;if(R.pads&&SMP)SMP.pads=R.pads.slice();S.smpPadPat=R.padPat?R.padPat.slice():null;S.smpPadOn=!!R.padOn;S.smpPadKey=!!R.padKey;try{smpApply()}catch(e){}try{if(S.mode==='walk'&&WALK[S.walk.step]==='sample')drawKnobs('sample')}catch(e){}}
+/* ⬇ WAV: 2 bars of the loop exactly as you hear it (filter, chop, pitch, effects), recorded from the loop's own output and saved as a file */
+function smpWav(){if(!SMP){sgtSay('Nothing to save yet.');return}ensureAudio();if(!S.playing)start();if(!S.smp.on)S.smp.on=true;smpChain();const sr=ctx.sampleRate,t0=nextBarTime(),N=Math.round(32*sd()*sr),node=M.smpOut;
+  const done=(L,R)=>{const i16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++)o[i]=Math.max(-32768,Math.min(32767,Math.round(a[i]*32767)));return o};const nm=(SMP.title||'loop').replace(/[^a-z0-9 _-]+/gi,'').trim().slice(0,32)||'loop';
+   saveFile(makeWav([i16(L)],[i16(R)],sr),'disco-dasco-'+nm+'.wav').then(()=>sgtSay('Saved: '+nm+'.wav')).catch(e=>sgtSay(e&&e.code==='declined'?'Not saved.':'Could not save the file here.'))};
+  try{const rn=new AudioWorkletNode(ctx,'dd-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',processorOptions:{t0,n:N}}),mute=G(0);node.connect(rn);rn.connect(mute).connect(ctx.destination);
+   rn.port.onmessage=e=>{try{node.disconnect(rn)}catch(x){}rn.disconnect();done(e.data.L,e.data.R)};sgtSay('Recording 2 bars of your loop as it sounds...')}catch(e){sgtSay('The WAV recorder needs the full app (the sound engine did not start).')}}
 /* loopSheet: see 57-library.js */
 
 /* ---------- ADJUST: fix the cut by hand when beat detection gets it wrong ---------- */
@@ -4111,14 +4122,14 @@ function loopSheet(after){libSheet('loops',after)}
 async function libItems(tab){
   if(tab==='grooves')return crateList().map((x,i)=>({key:'g'+x.name,name:x.name,info:x.date?new Date(x.date).toLocaleDateString():'',
     use:()=>{crateLoad(i);closeSheet()},ren:n=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.name=n;if(S.loopName===x.name)S.loopName=n;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},
-    del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name)}));
+    del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name),lock:!!x.lock,setLock:on=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.lock=on;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}}}));
   if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
-    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name),lock:!!v.lock,setLock:on=>libPut(v.id,{...v,lock:on})}))}
   if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS'],['drums','BEAT'],['perc','PERC'],['chank','GUITAR'],['hstr','STRINGS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+(O.rows?Object.values(O.rows).reduce((a,x)=>a+x.length,0):O.ev.length)+' notes',
     use:()=>{if(p==='lead')mineUse(O);else mineApply(p,O);if(!S.playing)start();closeSheet();refreshWalk();saveSoon();sgtSay(O.n+' is playing on the '+w.toLowerCase()+' layer.')},
-    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n)}))});return out}
+    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n),lock:!!O.lock,setLock:on=>{O.lock=on;if(p==='lead')mineStore();else mine2Store()}}))});return out}
   if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
-    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
+    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name),lock:!!v.lock,setLock:on=>libPut(v.id,{...v,lock:on})}))}
   return []}
 async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');b.append(el('h2','','LIBRARY'),libTabs(tab,after));
   if(tab==='grooves'){const nm=el('input');nm.placeholder='Name this groove';nm.value=S.loopName||'';nm.className='sname';const ask=el('div','');
@@ -4131,7 +4142,8 @@ async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');b.ap
     r.append(inp,ok);setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)}
    else{const u=el('button','libname');u.append(el('b','',it.name),el('small','',it.info||''));u.addEventListener('click',()=>{ensureAudio();it.use()});
     const rn=btn('✎',()=>{S.libRen=it.key;S.libDel=null;libDraw(tab,after)});rn.title='Rename';
-    const dl=btn(S.libDel===it.key?'SURE?':'✕',async()=>{if(S.libDel!==it.key){S.libDel=it.key;libDraw(tab,after);return}await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');libDraw(tab,after)},S.libDel===it.key?'libsure':'');dl.title='Delete';r.append(u,rn,dl)}
+    const lk=btn(it.lock?'🔒':'🔓',async()=>{await it.setLock(!it.lock);S.libDel=null;toast(it.lock?'Unlocked: it can be deleted again':'Locked: it cannot be deleted');libDraw(tab,after)},it.lock?'liblock on':'liblock');lk.title=it.lock?'Locked: tap to unlock':'Lock it so it cannot be deleted';
+    const dl=btn(S.libDel===it.key?'SURE?':'✕',async()=>{if(it.lock){toast('Locked. Tap 🔒 first to unlock it.');return}if(S.libDel!==it.key){S.libDel=it.key;libDraw(tab,after);return}await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');libDraw(tab,after)},S.libDel===it.key?'libsure':'');dl.title='Delete';if(it.lock)dl.classList.add('libdis');r.append(u,rn,lk,dl)}
    list.append(r)});b.append(list);
   b.append(row(btn('⬇ BACKUP ALL',()=>backupAll()),btn('⬆ RESTORE',()=>restoreAll(()=>libDraw(tab,after)))));
   b.append(row(btn('◀',()=>{S.libPg=Math.max(0,pg-1);libDraw(tab,after)}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.libPg=Math.min(pages-1,pg+1);libDraw(tab,after)}),btn('CLOSE',()=>{closeSheet();after&&after()},'gold')))})}

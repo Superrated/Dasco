@@ -543,3 +543,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #songTabs button{padding:0 6px!important;font-size:11px!important}#bar2{gap:6px}
 .tourlead{color:#e9b949;font-weight:700}
 #box.menubox{gap:8px}#box.menubox>button{min-height:46px;font-size:14px;width:100%}
+.librow>button.liblock{width:40px!important}.librow>button.liblock.on{border-color:#e9b949}.librow>button.libdis{opacity:.3}.librow>button:not(.libname){width:40px}
