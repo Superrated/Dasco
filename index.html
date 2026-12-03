@@ -558,6 +558,8 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v0.237: nothing smaller than 11 px */
 #wknobs .srow-opt button,#wknobs .kfp,#blkPanel .bstabs button,#blkPanel .bsopts.bs4 button,.mineroles button,.minerows button,#wknobs .srcbig small,.mineitem small,.librow .libname small,#blkPanel .bsopts button,#songView .mstpre button,.mtile small,.minepad small,#wknobs .srow2 button{font-size:11px!important}
 #songTabs button{padding:0 6px!important;font-size:11px!important}#bar2{gap:6px}
+.tourlead{color:#e9b949;font-weight:700}
+#box.menubox{gap:8px}#box.menubox>button{min-height:46px;font-size:14px;width:100%}
 
 </style>
 </head>
@@ -1118,7 +1120,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.242';
+const VERSION='1.0';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -4362,7 +4364,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
    devAbout(),
    installRow(),
-   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT SONG',()=>exportAsk(),'gold')),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT SONG',()=>exportAsk(),'gold')),row(btn('HOW IT WORKS',()=>tourSheet(0))),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -4458,6 +4460,11 @@ function exportAsk(){const L=songSecs(),m=Math.floor(L/60)+':'+String(Math.round
 function exportGo(){ensureAudio();if(rec)stopRec();if(S.playing)stop();S.mode='track';try{buildBlocks()}catch(e){}const F=songOrder();S.auto=true;S.songPos=0;S.blk=F[0];S.visit=0;S.plan=blockPlan(F[0],0);S.pbar=0;S.qBlk=null;S.live={};refresh();
   const L=songSecs()+2.5;setTimeout(()=>{toggleRec();EXP={t0:ctx.currentTime,L};const tick=()=>{if(!EXP)return;if(!rec){EXP=null;return}const done=ctx.currentTime-EXP.t0;if(done>=EXP.L){EXP=null;stopRec();stop();return}
    const left=Math.max(0,EXP.L-done);$('#bRec').textContent='■ '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');setTimeout(tick,500)};tick()},60);sgtSay('Exporting your song: it plays all the way through. Hands off, enjoy the show!')}
+
+/* v1.0 MENU: big buttons only, one screen */
+function menuSheet(){sheet(b=>{const prev=(()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})();b.classList.add('menubox');
+  b.append(el('h2','','MENU'),btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT SONG',()=>exportAsk(),'gold'),btn('LIBRARY',()=>libSheet('grooves')),
+   ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>tourSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('CLOSE',closeSheet))})}
 /* ===== 80-main.js ===== */
 /* ---------- wiring ---------- */
 function sizeLater(){requestAnimationFrame(()=>{sizeCanvases();refresh()})}
@@ -4474,7 +4481,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.playing
 function wire(){
   $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():start()});
   $('#bSet').addEventListener('click',setSheet);
-  $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else libSheet('songs')});
+  $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click',()=>newGrooveAsk());
   $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});
@@ -4516,8 +4523,15 @@ function installRow(){if(standalone())return el('p','','Installed as an app. It 
   return row(b)}
 /* when the installed app has fetched a newer version, say so once */
 try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>toast('A new version of Disco Dasco is ready. Reopen the app to use it.'))}catch(e){}
+/* v1.0 HOW IT WORKS: three screens on the first visit (and in the MENU any time) */
+const TOUR=[['BUILD','Make a groove, one layer at a time.','Pick a TEMPO and a KEY, then one card per layer: drums, bass, chords and so on. Tap a card to hear it, tap again to tweak it. SOLO hears one layer alone. MINE: pick from the library or write your own. NONE leaves a layer out.'],
+ ['SONG','Turn your groove into a track.','PLAY SONG plays it from start to end. The button next to it sets the length (3 to 12 minutes). Tap a block to shape it: which parts play, filter, build-ups, endings. MIX sets the levels and the sound of the whole track.'],
+ ['MENU','Keep and share your music.','＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG records the whole track as WAV. The LIBRARY keeps your grooves, loops, own cards and vocals. BACKUP ALL makes one zip with everything.']];
+function tourSheet(i){i=i||0;const [h,s,p]=TOUR[i];sheet(b=>{b.append(el('h2','',(i+1)+' / 3 · '+h),el('p','tourlead',s),el('p','',p),row(...(i<2?[btn('SKIP',()=>{tourDone();closeSheet()}),btn('NEXT ▸',()=>tourSheet(i+1),'gold')]:[btn("LET'S GROOVE",()=>{tourDone();closeSheet()},'gold')])))})}
+function tourDone(){try{localStorage.setItem('dd_tour','1')}catch(e){}}
+setTimeout(()=>{try{if(navigator.webdriver||localStorage.getItem('dd_tour'))return;window.TOUR_ON=1;tourSheet(0)}catch(e){}},900);
 /* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
-setTimeout(()=>{try{if(standalone()||navigator.webdriver||localStorage.getItem('dd_inst_never'))return;if(!$('#sheet').hidden)return;
+setTimeout(()=>{try{if(standalone()||navigator.webdriver||localStorage.getItem('dd_inst_never')||window.TOUR_ON)return;if(!$('#sheet').hidden)return;
   sheet(b=>{b.append(el('h2','','GET DISCO DASCO AS AN APP'),el('p','','Its own icon, full screen, works offline. Free, no store needed.'),installRow(),
    row(btn('NOT NOW',closeSheet),btn('NEVER ASK',()=>{try{localStorage.setItem('dd_inst_never','1')}catch(e){}closeSheet()})))})}catch(e){}},1500);
 

@@ -2,11 +2,17 @@
 
 A disco, space disco and house groovebox, by Superrated.
 
-Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.242
+Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v1.0
 
 `index.html` in the repo root is the built app (same as `dist/index.html`).
 
-A two-step disco groovebox. **Step 1 (Hook):** tap a rhythm, and seven parts grow from it. **Step 2 (Track):** the hook becomes eight 8-bar blocks you jump between (or AUTO plays them as a song), steered with live moves.
+A groovebox for disco, space disco, French and disco house, made for the phone.
+
+- **BUILD:** pick a tempo and a key, then one card per layer (drums, bass, chords, guitar, perc, hook, strings). Every layer also has NONE and MINE: pick any pattern from the library or write your own on big tiles. Add vocals (record, load a file, AUTO-TUNE, VOCODER, TALKBOX), sample a loop (from your song, a free record with credits, or a WAV file), set the feel, pick a pack.
+- **SONG:** your groove as a song (8 lengths, 3 to 12 minutes). Tap a block to shape it: parts, vocals, filter, bass, drums, hook, build-up, ending, into next, repeat. MIX sets the levels and the sound of the whole track.
+- **MENU:** new groove, export the whole song (WAV + MIDI), the library (grooves, loops, cards, vocals), backup to a zip.
+
+Sound engines include ports of Mutable Instruments Plaits (MIT licence, Emilie Gillet): drums, VA, FM, modal and particle percussion.
 
 ## Tests
 

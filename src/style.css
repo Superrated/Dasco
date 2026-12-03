@@ -541,3 +541,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v0.237: nothing smaller than 11 px */
 #wknobs .srow-opt button,#wknobs .kfp,#blkPanel .bstabs button,#blkPanel .bsopts.bs4 button,.mineroles button,.minerows button,#wknobs .srcbig small,.mineitem small,.librow .libname small,#blkPanel .bsopts button,#songView .mstpre button,.mtile small,.minepad small,#wknobs .srow2 button{font-size:11px!important}
 #songTabs button{padding:0 6px!important;font-size:11px!important}#bar2{gap:6px}
+.tourlead{color:#e9b949;font-weight:700}
+#box.menubox{gap:8px}#box.menubox>button{min-height:46px;font-size:14px;width:100%}

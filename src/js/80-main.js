@@ -13,7 +13,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.playing
 function wire(){
   $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():start()});
   $('#bSet').addEventListener('click',setSheet);
-  $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else libSheet('songs')});
+  $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click',()=>newGrooveAsk());
   $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});
@@ -55,7 +55,14 @@ function installRow(){if(standalone())return el('p','','Installed as an app. It 
   return row(b)}
 /* when the installed app has fetched a newer version, say so once */
 try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>toast('A new version of Disco Dasco is ready. Reopen the app to use it.'))}catch(e){}
+/* v1.0 HOW IT WORKS: three screens on the first visit (and in the MENU any time) */
+const TOUR=[['BUILD','Make a groove, one layer at a time.','Pick a TEMPO and a KEY, then one card per layer: drums, bass, chords and so on. Tap a card to hear it, tap again to tweak it. SOLO hears one layer alone. MINE: pick from the library or write your own. NONE leaves a layer out.'],
+ ['SONG','Turn your groove into a track.','PLAY SONG plays it from start to end. The button next to it sets the length (3 to 12 minutes). Tap a block to shape it: which parts play, filter, build-ups, endings. MIX sets the levels and the sound of the whole track.'],
+ ['MENU','Keep and share your music.','＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG records the whole track as WAV. The LIBRARY keeps your grooves, loops, own cards and vocals. BACKUP ALL makes one zip with everything.']];
+function tourSheet(i){i=i||0;const [h,s,p]=TOUR[i];sheet(b=>{b.append(el('h2','',(i+1)+' / 3 · '+h),el('p','tourlead',s),el('p','',p),row(...(i<2?[btn('SKIP',()=>{tourDone();closeSheet()}),btn('NEXT ▸',()=>tourSheet(i+1),'gold')]:[btn("LET'S GROOVE",()=>{tourDone();closeSheet()},'gold')])))})}
+function tourDone(){try{localStorage.setItem('dd_tour','1')}catch(e){}}
+setTimeout(()=>{try{if(navigator.webdriver||localStorage.getItem('dd_tour'))return;window.TOUR_ON=1;tourSheet(0)}catch(e){}},900);
 /* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
-setTimeout(()=>{try{if(standalone()||navigator.webdriver||localStorage.getItem('dd_inst_never'))return;if(!$('#sheet').hidden)return;
+setTimeout(()=>{try{if(standalone()||navigator.webdriver||localStorage.getItem('dd_inst_never')||window.TOUR_ON)return;if(!$('#sheet').hidden)return;
   sheet(b=>{b.append(el('h2','','GET DISCO DASCO AS AN APP'),el('p','','Its own icon, full screen, works offline. Free, no store needed.'),installRow(),
    row(btn('NOT NOW',closeSheet),btn('NEVER ASK',()=>{try{localStorage.setItem('dd_inst_never','1')}catch(e){}closeSheet()})))})}catch(e){}},1500);
