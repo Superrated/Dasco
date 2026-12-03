@@ -55,7 +55,7 @@ function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp
    let i0=Math.round((t0-tb)*sr);if(i0>=a.length)return;i0=Math.max(0,i0);for(let i=i0;i<a.length&&n<N;i++,n++){L[n]=a[i];R[n]=b[i]}
    if(n>=N){sp.disconnect();try{node.disconnect(sp)}catch(err){}done(L,R)}}}
 function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.length,sr);buf.getChannelData(0).set(L);buf.getChannelData(1).set(R);const rev=ctx.createBuffer(2,L.length,sr);
-  for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L:L.slice(),R:R.slice()};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||'',src:(keepClean&&SMP&&SMP.src)||null,from:(keepClean&&SMP&&SMP.from)||null};smpChain()}
+  for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L:L.slice(),R:R.slice()};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||'',src:(keepClean&&SMP&&SMP.src)||null,from:(keepClean&&SMP&&SMP.from)||null,credit:(keepClean&&SMP&&SMP.credit)||null};smpChain()}
 
 /* played every 16th by the sequencer: runs of following slices play as one piece, so a straight loop is seamless */
 /* v0.199 LENGTH + START: the loop can be cut to 1 bar, half a bar or 1 beat, starting anywhere (tap the wave) */
@@ -80,8 +80,8 @@ const smpKickOnly=()=>smpOn()&&smpK('band',.8)<.35;
 
 /* keep the sample in this browser */
 function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('discodasco',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('smp'))d.createObjectStore('smp');if(!d.objectStoreNames.contains('crate'))d.createObjectStore('crate')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
-function smpPack(){const b=SMP.buf;return {L:b.getChannelData(0).slice(),R:b.getChannelData(1).slice(),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,cL:SMP.clean.L,cR:SMP.clean.R,title:SMP.title,src:SMP.src||null,from:SMP.from||null}}
-function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.title=v.title||'';SMP.src=v.src||null;SMP.from=v.from||null;if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true)}
+function smpPack(){const b=SMP.buf;return {L:b.getChannelData(0).slice(),R:b.getChannelData(1).slice(),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,cL:SMP.clean.L,cR:SMP.clean.R,title:SMP.title,src:SMP.src||null,from:SMP.from||null,credit:SMP.credit||null}}
+function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.title=v.title||'';SMP.src=v.src||null;SMP.from=v.from||null;SMP.credit=v.credit||null;if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true)}
 async function smpStore(){if(!SMP)return;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').put(smpPack(),'loop')}catch(e){}}
 async function smpRestore(){try{const db=await smpDB();const v=await new Promise((res,rej)=>{const q=db.transaction('smp').objectStore('smp').get('loop');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
   if(v&&ctx&&!SMP)smpUnpack(v)}catch(e){}}
@@ -116,7 +116,7 @@ function digSlice(){if(!DIG)return false;const buf=DIG.buf,sr=buf.sampleRate,N=M
 function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));const st=DIG.st;
   const L=buf.getChannelData(0).slice(st,st+N),R=(buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)).slice(st,st+N);
   let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));if(pk>1e-3){const g=.9/pk;for(let i=0;i<N;i++){L[i]*=g;R[i]*=g}}
-  smpSet(L,R,sr,DIG.bpm,DIG.kroot);SMP.title=DIG.title;SMP.from='rec';S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
+  smpSet(L,R,sr,DIG.bpm,DIG.kroot);SMP.title=DIG.title;SMP.from='rec';SMP.credit=DIG.credit||null;S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
 function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const ok=digSlice();if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
 async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]),[gname,terms]=digGenre();
   sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
@@ -128,8 +128,8 @@ async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Pro
     const f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
     const ab=await to(fetch('https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
     const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
-    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;DIG={buf,title:String(d.title||d.identifier),genre:gname};digAnalyse(DIG);digSlice();
-    sgtSay('Dug up: '+DIG.title.slice(0,50)+' ('+Math.round(DIG.bpm)+' BPM, free licence). Fitted to your tempo and key.');return true}
+    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';DIG={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};digAnalyse(DIG);digSlice();
+    sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,90)+'. '+Math.round(DIG.bpm)+' BPM, fitted to your tempo and key. Tap the title above for the full credit.');return true}
    throw new Error('no usable file')}
   catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
 
@@ -199,7 +199,7 @@ async function loopSave(name){if(!SMP){sgtSay('Nothing to save yet.');return fal
 async function loopDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
 function loopLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name)}
 function loopSheet(after){sheet(async b=>{b.append(el('h2','','LIBRARY'),libTabs('loops',after));const p=el('p','','Loading...');b.append(p);const all=await loopAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
-  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')),x=el('button','','✕');ld.addEventListener('click',()=>{loopLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await loopDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
+  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:'')),x=el('button','','✕');ld.addEventListener('click',()=>{loopLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await loopDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
   const d=el('button','gold','DONE');d.addEventListener('click',closeSheet);b.append(d)})}
 
 /* ---------- ADJUST: fix the cut by hand when beat detection gets it wrong ---------- */
@@ -239,6 +239,16 @@ function smpImport(after){const f=el('input');f.type='file';f.accept='audio/*,.w
     let bars=0,bpm=S.bpm,best=1e9;if(dur<=24)for(const n of [1,2,4,8]){const b=n*4*60/dur;if(b>=80&&b<=150&&Math.abs(b-S.bpm)<best){best=Math.abs(b-S.bpm);bars=n;bpm=b}}
     const barN=bars?Math.round(A.length/bars):Math.round(4*60/S.bpm*sr),N=2*barN,L=new Float32Array(N),R=new Float32Array(N);
     for(let i=0;i<N;i++){const j=bars===1?i%barN:i;L[i]=j<A.length?A[j]:0;R[i]=j<B.length?B[j]:0}
-    smpSet(L,R,sr,bpm,null);SMP.title=file.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);SMP.src=null;SMP.from='file';smpApply();S.smp.on=true;smpStore();if(!S.playing)start();
+    smpSet(L,R,sr,bpm,null);SMP.title=file.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);SMP.src=null;SMP.from='file';SMP.credit={artist:'',title:file.name,file:1};smpApply();S.smp.on=true;smpStore();if(!S.playing)start();
     sgtSay(bars?'Got it: '+bars+(bars>1?' bars':' bar')+' at '+Math.round(bpm)+' BPM, fitted to your groove.':'Long file: took its first 2 bars.');refreshWalk();saveSoon();after&&after()}
    catch(err){sgtSay('Could not read that file. Try a WAV or MP3.')}});f.click()}
+
+/* v0.199 CREDITS: every record sample keeps who made it, the licence and the link, and shows it wherever the loop is used */
+function licName(u){u=String(u||'');if(!u)return 'free licence';if(/publicdomain|\/zero\//i.test(u))return 'Public domain';const m=u.match(/licenses\/([a-z-]+)\/([\d.]+)/i);return m?'CC '+m[1].toUpperCase()+' '+m[2]:'Creative Commons'}
+function creditLine(c){if(!c)return '';if(c.file)return 'Your file: '+c.title;return '"'+c.title+'" by '+c.artist+(c.year?' ('+c.year+')':'')}
+function creditFull(c){if(!c||c.file)return creditLine(c);return creditLine(c)+(c.album&&c.album!==c.title?', from "'+c.album+'"':'')+'. '+licName(c.license)+'. '+c.url}
+function creditSheet(){const c=SMP&&SMP.credit;if(!c){sgtSay('This loop is from your own song: all yours.');return}sheet(b=>{b.append(el('h2','','CREDIT'));
+  if(c.file){b.append(el('p','','From your file "'+c.title+'". If it is someone else\'s music, credit them when you share your track.'))}
+  else{b.append(el('p','','"'+c.title+'"'),el('p','','by '+c.artist+(c.year?' · '+c.year:'')),...(c.album&&c.album!==c.title?[el('p','','from "'+c.album+'"')]:[]),el('p','','Licence: '+licName(c.license)));
+   const a=el('a','',c.url);a.href=c.url;a.target='_blank';a.rel='noopener';b.append(a,el('p','','Credit the artist when you share a track that uses this sample. BY licences ask for that, SA asks you to share under the same licence, NC means no commercial use.'))}
+  const cp=btn('COPY CREDIT',async()=>{try{await navigator.clipboard.writeText('Sample: '+creditFull(c));cp.textContent='COPIED'}catch(e){cp.textContent='COPY FAILED'}},'gold');b.append(row(cp,btn('CLOSE',closeSheet)))})}

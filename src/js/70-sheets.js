@@ -30,7 +30,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('h3','','3. PLAY THE TRACK'),
    el('p','','Nine blocks, from intro to peak. Tap one and it takes over at the next 4-bar line. AUTO plays the whole song, and repeats change a little each time. The moves act on the next bars: tap a lit one again to cancel it. FX: hold a pad and drag, let go and it snaps back; LATCH keeps it.'),
    el('h3','','SAMPLE IT'),
-   el('p','','Sample 2 bars of your band, or DIG A RECORD (free recordings; inside Claude this may be blocked). ADJUST fixes the cut, MANGLE remixes it, KEY MATCH tunes it, TO VOX turns 2 beats into a vocal hit, SAVE keeps (with a name), SWAP picks which part the loop replaces, LENGTH shortens it (tap the wave to set its start), 📁 WAV FILE loads your own sound, 🎤 hunts for vocals in a record, it.'),
+   el('p','','Sample 2 bars of your band, or DIG A RECORD (free recordings; inside Claude this may be blocked). ADJUST fixes the cut, MANGLE remixes it, KEY MATCH tunes it, TO VOX turns 2 beats into a vocal hit, SAVE keeps (with a name), SWAP picks which part the loop replaces, LENGTH shortens it (tap the wave to set its start), 📁 WAV FILE loads your own sound, 🎤 hunts for vocals in a record, the gold line under SAMPLE IT credits the artist (tap it for the licence and link), it.'),
    el('h3','','KEEP IT'),
    el('p','','SAVE opens the LIBRARY: SONGS keeps whole songs, LOOPS your samples. REC TRACK (on PLAY) records your playing: save it as a WAV (the sound) and a MIDI file (every note, one track per part).'),
    el('p','','SWING: 50% is straight, 56% is disco, 58% is a deep house shuffle. MIXER (on PLAY) shows every part with ON, SOLO and its level.'),
@@ -114,5 +114,6 @@ async function saveFile(blob,name){const d=await dlP;if(d){await d.save({filenam
 function takeSheet(wav,mid,nNotes){sheet(b=>{const a=el('audio');a.controls=true;a.src=URL.createObjectURL(wav);const stamp=new Date().toISOString().slice(0,16).replace(/[-:T]/g,''),base='disco-dasco-'+stamp;
   const msg=el('p','','Listen back, then save. WAV is the sound ('+(wav.size/1048576).toFixed(1)+' MB). MIDI is every note ('+nNotes+'), one track per part, to open in another music app.');
   const sv=(blob,ext)=>async()=>{try{await saveFile(blob,base+'.'+ext);msg.textContent='Saved '+base+'.'+ext}catch(e){msg.textContent=e&&e.code==='declined'?'Not saved.':'Could not save here. Try the installed app or a normal browser.'}};
-  b.append(el('h2','','YOUR TAKE'),a,msg,row(btn('SAVE WAV',sv(wav,'wav'),'gold'),btn('SAVE MIDI',sv(mid,'mid'),'gold')),row(btn('CLOSE',()=>{a.pause();closeSheet()})))})}
+  const cr=typeof SMP!=='undefined'&&SMP&&SMP.credit&&!SMP.credit.file&&S.smp.on?SMP.credit:null,crp=cr?el('p','kcredit','Uses a sample: '+creditFull(cr)+' Credit the artist when you share it.'):null;
+  b.append(el('h2','','YOUR TAKE'),a,msg,...(crp?[crp,row(btn('COPY CREDIT',async e=>{try{await navigator.clipboard.writeText('Sample: '+creditFull(cr));e.target.textContent='COPIED'}catch(x){}}))]:[]),row(btn('SAVE WAV',sv(wav,'wav'),'gold'),btn('SAVE MIDI',sv(mid,'mid'),'gold')),row(btn('CLOSE',()=>{a.pause();closeSheet()})))})}
 
