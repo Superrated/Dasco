@@ -472,3 +472,19 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wsteps button.swapped::after{content:'LOOP';position:absolute;top:-4px;right:-2px;font-size:8px;line-height:1;padding:2px 3px;border-radius:4px;background:#e9b949;color:#1d1316;text-decoration:none;font-weight:800}
 #wknobs .srow-fix button.krep{flex-grow:1.7}
 #wknobs button.ksolo{background:#4fb3a9!important;color:#1d1316!important;border-color:#4fb3a9!important}
+/* v0.206 SAMPLE IT tidy: big sources, plain settings, gold actions */
+#wknobs .srow2{display:flex;gap:6px;margin:0 0 6px}
+#wknobs .srow2 button{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:38px;font-size:12px;letter-spacing:.03em;padding:0 6px}
+#wknobs .srcbig{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px!important;gap:2px}
+#wknobs .srcbig b{font-size:13px;font-weight:800}#wknobs .srcbig small{font-size:10px;opacity:.75;font-weight:500;text-transform:none;letter-spacing:0}
+#wknobs .kset{background:transparent!important;border:1px solid var(--line)!important;color:#f3e6d0!important}
+#wknobs .kset.on{border-color:#f3e6d0!important;background:rgba(243,230,208,.12)!important}
+#wknobs .kgo{background:#e9b949!important;border-color:#e9b949!important;color:#1d1316!important;font-weight:800}
+#wknobs .optrow .kset:first-child{flex-grow:1.6}
+#wknobs .kloop{background:transparent;border:1px solid #e9b949!important;color:#e9b949!important;font-weight:800}
+#wknobs .kloop.on{background:#e9b949!important;color:#1d1316!important}
+#wknobs .smptabs{display:flex;gap:4px;margin:6px 0}#wknobs .smptabs button{flex:1;min-height:32px;font-size:12px}
+#wknobs .smptools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start}#wknobs .smptools button{min-height:40px;font-size:12px}
+#wknobs:has(.srow2) #roll{flex:1 1 60px;min-height:56px;max-height:150px;height:auto}
+#wknobs:has(.smptabs) .kgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none}
+#wknobs:has(.srcrow) #roll{max-height:70px}
