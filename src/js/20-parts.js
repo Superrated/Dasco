@@ -357,7 +357,7 @@ const SHAPE={
  keys(base,salt){const P=S.players.keys,r=rng((P.rs||1)+211+salt*19),b=kn('keys','busy',.5),push=kn('keys','push',0),chop=kn('keys','chop',0),voice=kn('keys','voice',.15);
   let o=base.map(e=>e?{...e}:null);const sus=SUSTAIN.has(keysKind());
   if(b<.5){const t=(.5-b)*2;let first={0:0,1:0};for(let s=0;s<32;s++){if(!o[s])continue;const bar=s>>4;if(!first[bar]){first[bar]=1;continue}if(r()<t*1.1)o[s]=null}stretch(o,sus?16:t>.5?6:2)}
-  else{const t=(b-.5)*2;for(let s=0;s<32;s++){if(o[s])continue;if((s%4===2&&r()<t*.75)||(s%2===1&&o[s-1]&&r()<t*.45)||(s%4===3&&t>.6&&r()<t*.35))o[s]={len:1,stab:1,v:.55+.3*r()}}if(sus)stretch(o,4)}
+  else{const t=(b-.5)*2;for(let s=0;s<32;s++){if(o[s])continue;if((s%4===2&&r()<t*.75)||(s%2===1&&o[s-1]&&r()<t*.45)||(s%4===3&&t>.6&&r()<t*.35))o[s]={len:1,stab:1,v:.55+.3*r()}}if(sus)stretch(o,16)}/* v0.226: pads hold to the next chord (they were cut to 1 beat) */
   if(push>.05){for(let s=31;s>=1;s--){const e=o[s];if(!e)continue;if(s%4===0&&(!o[s-1]||(o[s-1].v||1)<.7)&&r()<push*(s%16===0?.6:.75)){o[s-1]={...e,v:Math.min(1,(e.v||.8)+.1)};o[s]=null}}}
   if(chop>.05){const reps=chop<.35?2:chop<.65?3:4,gate=1-chop*.6;for(let s=31;s>=0;s--){const e=o[s];if(!e||r()>.35+chop*.65)continue;e.len=Math.max(.35,(e.len||1)*gate);e.stab=1;
     for(let k=1;k<reps&&s+k<32;k++)if(!o[s+k])o[s+k]={len:.5,stab:1,v:(e.v||.8)*(1-.15*k),chop:1}}}
