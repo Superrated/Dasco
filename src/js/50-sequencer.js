@@ -40,7 +40,7 @@ function barStart(t,x){evoTick(t,16*x.d);
   if(PK&&S.transit!==false&&(S.pbar===4||(S.qBlk!=null&&S.pbar===3))){const nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk),r=rng(S.blk*13+nk*7+(S.visits&&S.visits[S.blk]||0)*31);
     if(S.qBlk!=null&&S.pbar===3){if(up>0){S.landDrop=PK.drop[0];b.fill=b.fill||PK.fill[0]}else if(up<0){b.hush=true}}
     else if(up>0)packBuild(PK,b,r);else if(up<0)packDown(PK,b,r)}}
-  if(PK){if(b.revIn)revSnare(t+16*x.d,.9);if(b.strRun)strRun(t,x.d);if(b.wash)washBuild(t,b.wash*16*x.d);if(b.boom)subBoom(t)}
+  if(PK){if(b.revIn)revSnare(t+16*x.d,.9);if(b.strRun)strRun(t,x.d);if(b.wash)washBuild(t,b.wash*16*x.d);if(b.boom)subBoom(t);if(b.clapStack){clap(t,1);clap(t+.011,.8);clap(t+.024,.6)}if(b.voxHit){const k=S.vox.findIndex(q=>q.buf);if(k>=0)playVox(k,t)}}
   if(!PK&&(S.pbar===7||(S.qBlk!=null&&S.pbar===3))&&S.transit!==false){const nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk);
     if(up>0){if(!b.riser&&!b.hush)b.riser=1;revSnare(t+16*x.d,.9);S.land=true}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
@@ -79,10 +79,11 @@ const PLAY={
  drums(x){if(smpOn()){x.kickOnly=smpKickOnly()}const {t,s,bs,bar,b,d}=x,e=(x.kickOnly?{k:(x.pat('drums')[s]||{}).k}:x.pat('drums')[s])||{},kname=kitName(),on=x.on('drums');
   /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
   const tomFill=b?b.tomFill:bar%8===7,snFill=b?false:bar%16===15,pick=x.turn&&!tomFill&&!snFill;
-  if(on){if(e.k&&!(b&&b.noKick))kick(t,e.k);
-   const hk=b&&b.noHat?0:kn('drums','hat',1),sk=kn('drums','sn',1);const fh=x.f('hat'),fs=x.f('sn');if(e.oh)hat(t+fh+x.sw*.5+x.jit(),true,hk*e.oh*(kname==='808'?.8:1)*x.hv());if(e.ch)hat(t+fh+x.sw+x.jit(),false,hk*e.ch*x.hv());
+  if(on){/* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */const hT=b&&b.halfTime;
+   if(e.k&&!(b&&(b.noKick||b.hatsOnly||(hT&&bs!==0&&bs!==8))))kick(t,e.k);if(b&&b.crash4&&bs%4===0)crash(t,bs===12?.75:.5);if(hT&&bs===8&&!b.hatsOnly)snare(t+x.f('sn'),kn('drums','sn',1)*.95);
+   const hk=b&&b.noHat?0:kn('drums','hat',1),sk=kn('drums','sn',1);const fh=x.f('hat'),fs=x.f('sn');if(e.oh&&!(b&&b.thin))hat(t+fh+x.sw*.5+x.jit(),true,hk*e.oh*(kname==='808'?.8:1)*x.hv());if(e.ch)hat(t+fh+x.sw+x.jit(),false,hk*e.ch*x.hv());
    if(kname==='707'&&e.ch&&S.players.perc.dens>.5)tamb(t+x.sw+x.jit(),.5*x.hv());
-   if(!(b&&b.roll)){if(e.sn)snare(t+fs+x.jit()*.3,sk*e.sn*(kname==='909'?.85:1));if(e.cp)clap(t+fs+clapOff()+x.jit()*.3,sk*e.cp,kname==='909'?(Math.random()*.6-.3):0);if((e.cp||e.sn)&&M.bassDuck&&bassStyle()!=='pulse'){M.bassDuck.gain.setTargetAtTime(.84,t+fs,.003);M.bassDuck.gain.setTargetAtTime(1,t+fs+.02,.06)}if(e.gh)snare(t+fs+x.jit(),e.gh)}
+   if(!(b&&(b.roll||b.thin||b.hatsOnly||hT))){if(e.sn)snare(t+fs+x.jit()*.3,sk*e.sn*(kname==='909'?.85:1));if(e.cp)clap(t+fs+clapOff()+x.jit()*.3,sk*e.cp,kname==='909'?(Math.random()*.6-.3):0);if((e.cp||e.sn)&&M.bassDuck&&bassStyle()!=='pulse'){M.bassDuck.gain.setTargetAtTime(.84,t+fs,.003);M.bassDuck.gain.setTargetAtTime(1,t+fs+.02,.06)}if(e.gh)snare(t+fs+x.jit(),e.gh)}
    if(e.ph)hatX(t+fh+x.jit(),'ph',hk*e.ph*x.hv());if(e.ho)hatX(t+fh+x.sw+x.jit(),'ho',hk*e.ho*x.hv());if(e.rd)ride(t+fh+x.sw+x.jit(),hk*e.rd*x.hv());
    if(e.rs)revSnare(t+fs,sk*e.rs);if(e.lz)pew(t);
    /* a soft crash on the 1 after a tom fill, as a drummer would */
