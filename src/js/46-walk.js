@@ -197,7 +197,7 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
   if(p==='lead'){const ab=el('button','kevery'+(hookKind()==='arp'?' on':''),hookKind()==='arp'?'ARP ON':'ARP');ab.addEventListener('click',()=>{ensureAudio();toggleArp();sgtSay(hookKind()==='arp'?'Arp on. Turn SHAPE, RATE and RANGE to make it yours.':'Back to the written hook.');drawKnobs(p)});chips.append(ab)}
   if(p==='lead'){const DB=[0,12,7,5],DN={0:'SINGLE',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH'},db=el('button','kevery',DN[S.leadDbl||0]);db.addEventListener('click',()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];db.textContent=DN[S.leadDbl];sgtSay(S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()});chips.append(db)}
   if(p==='lead'){const eb=el('button','kevery','EVERY '+(S.hookEvery||4));eb.addEventListener('click',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;eb.textContent='EVERY '+S.hookEvery;sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});chips.append(eb)}
-  if(p!=='key'){const L=S.lanes&&S.lanes[p],rec=S.recMv&&S.recMv.p===p,rb=el('button','krec'+(rec?' on':L?' has':''),rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS');
+  if(p!=='key'){const L=S.lanes&&S.lanes[p],rec=S.recMv&&S.recMv.p===p,rb=el('button','krec'+(rec?' on':L?' has':''),rec?'● REC…':L?'● MOVES ✕':p==='sample'?'● REC':'● REC KNOBS');
    rb.addEventListener('click',()=>{if(S.recMv)return;if(S.lanes&&S.lanes[p])clearMoves(p);else recMoves(p);drawKnobs(p)});chips.append(rb)}
   if(p==='sample'){const rb2=el('button','ksmp'+(S.smpRec?' on':''),S.smpRec?'● REC…':'● SAMPLE');rb2.addEventListener('click',()=>{sampleIt();drawKnobs(p)});chips.append(rb2);
    /* v0.191 FROM: sample the whole band or one part. While a one-part loop plays, that part steps out of the band */
@@ -211,12 +211,12 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
     if(SMP.mangled){const cl=el('button','ksmp','CLEAN');cl.addEventListener('click',()=>{cleanLoop();drawKnobs(p)});chips.append(cl)}
     if(SMP.kroot!=null){const kb=el('button','ksmp'+(S.smpKey!==false?' on':''),S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH OFF');kb.addEventListener('click',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Record tuned from '+keyMatchName()+' to your key.':'Record in its own key ('+keyMatchName()+').');drawKnobs(p);saveSoon()});chips.append(kb)}
     const vb=el('button','ksmp','TO VOX');vb.addEventListener('click',()=>loopToVox());chips.append(vb);
-    const sv=el('button','ksmp','SAVE LOOP');sv.addEventListener('click',()=>loopSave());chips.append(sv)}
+    const rb=el('button','ksmp'+(smpRep()?' on':''),'SWAP '+smpRepName());rb.title='Which part the loop replaces';rb.addEventListener('click',()=>{const i=SMP_REP.findIndex(x=>x[0]===(S.smpRep||'auto'));S.smpRep=SMP_REP[(i+1)%SMP_REP.length][0];sgtSay(smpRep()?'The loop now replaces the '+SMP_REP.find(x=>x[0]===smpRep())[1].toLowerCase()+'. The rest of the band keeps playing.':'The loop plays over the band.');saveSoon();drawKnobs(p)});chips.append(rb);const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>loopNameSheet(()=>drawKnobs(p)));chips.append(sv)}
    if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Loop on, over the band. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
   box.append(head);
   /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
-  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE|REC…|FROM |DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
+  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE|REC…|FROM |DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN|SWAP/],['USE',/.*/]],
     rows=G.map(([n])=>{const r=el('div','kchips srow srow-'+n.toLowerCase());r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
   else if(chips.children.length)box.append(chips);
   if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);if(ROLL_EDIT.has(p)){rollEdit(rc,p);box.append(el('p','rhint','Tap to add a note · tap a note to remove it · drag it up or down · hold to lock it, then RE-ROLL keeps it'))}requestAnimationFrame(sizeRoll)}
@@ -267,9 +267,9 @@ function finish(){ensureAudio();if(!S.playing)start();const t=S.playing?nextBarT
   const ov=$('#reveal');ov.hidden=false;const name=el('input');name.type='text';name.maxLength=28;name.placeholder='Name your groove';name.value=S.loopName||'';
   const box=$('#revbox');box.textContent='';const msg=el('p','','Ladies and gentlemen... your groove! Sgt. Groove is very proud. Very relaxed. Very funky.');
   const after=el('div','frow');after.hidden=true;
-  const save=btn('SAVE TO CRATE',()=>{S.loopName=name.value.trim()||('Groove '+new Date().toLocaleDateString());crateSave(S.loopName);msg.textContent='"'+S.loopName+'" is in the crate. Now what, cool cat?';save.hidden=true;after.hidden=false},'gold');
+  const ask=el('div','');const save=btn('SAVE TO CRATE',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in the crate. Now what, cool cat?';save.hidden=true;after.hidden=false})},'gold');
   after.append(btn('NEW LOOP',()=>{ov.hidden=true;newLoop()}),btn('TO THE BLOCKS',()=>{ov.hidden=true;S.mode='track';S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});refresh();sizeLater()}));
-  box.append(el('h2','','YOUR GROOVE'),msg,name,row(save,btn('KEEP TWEAKING',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
+  box.append(el('h2','','YOUR GROOVE'),msg,name,ask,row(save,btn('KEEP TWEAKING',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
 let revealT0=0;
 function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv=$('#revball'),g=cv.getContext('2d'),W=cv.width,R=W*.42,cx=W/2,cy=W/2,t=(now-revealT0)/1000,rot=t*.9;
   g.clearRect(0,0,W,W);g.save();g.beginPath();g.arc(cx,cy,R,0,6.283);g.clip();g.fillStyle='#4a3a40';g.fillRect(0,0,W,W);const cols=['#e4572e','#f3a712','#e8c547','#2fa89a','#a297e0','#e889a8'];
@@ -284,10 +284,14 @@ function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}
 /* everything a song needs (the same list load() restores), minus the step you were on */
 const SONG_KEYS=['pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
+/* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
+function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
+function nameCheck(n,names,box,save){box.textContent='';if(!names.includes(n)){save(n,false);return}
+  const q=el('p','','There is already one called "'+n+'".'),r=el('div','frow');r.append(btn('REPLACE',()=>{box.textContent='';save(n,true)}),btn('KEEP BOTH',()=>{box.textContent='';save(freeName(n,names),false)},'gold'));box.append(q,r)}
 function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
 function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
 function crateSheet(){sheet(b=>{const L=crateList();b.append(el('h2','','LIBRARY'),libTabs('songs'));
-  const nm=el('input');nm.placeholder='Song name';nm.value=S.loopName||'';nm.className='sname';const sv=btn('SAVE THIS SONG',()=>{const n=nm.value.trim()||('Song '+(L.length+1));S.loopName=n;crateSave(n);toast('Saved "'+n+'"');crateSheet()},'gold');b.append(row(nm,sv));
+  const nm=el('input');nm.placeholder='Song name';nm.value=S.loopName||'';nm.className='sname';const ask=el('div','');const sv=btn('SAVE THIS SONG',()=>nameCheck(nm.value.trim()||('Song '+(L.length+1)),L.map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');crateSheet()}),'gold');b.append(row(nm,sv),ask);
   if(!L.length)b.append(el('p','','No songs yet. Save the one that is playing now: it keeps every part, sound and knob.'));
   L.forEach((x,i)=>{const r=row(el('span','val',x.name),btn('LOAD',()=>crateLoad(i),'gold'),btn('DELETE',()=>{const M2=crateList();M2.splice(i,1);try{localStorage.setItem(CRATE_KEY,JSON.stringify(M2))}catch(e){}crateSheet()}));b.append(r)});
   b.append(row(btn('CLOSE',closeSheet)))})}

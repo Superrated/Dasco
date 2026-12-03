@@ -46,10 +46,14 @@ function smpApply(){if(!M.smpIn)return;const t=ctx.currentTime,ft=smpFT()[0],q=.
 const SMP_SRC=[['band','BAND'],['keys','CHORDS'],['chank','GUITAR'],['hstr','STRINGS'],['lead','HOOK'],['drums','DRUMS'],['perc','PERC'],['bass','BASS']];
 const smpSrcName=()=>(SMP_SRC.find(x=>x[0]===(S.smpSrc||'band'))||SMP_SRC[0])[1];
 function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp.on=false;const sr=ctx.sampleRate,t0=nextBarTime(),N=Math.round(32*sd()*sr),L=new Float32Array(N),R=new Float32Array(N);let n=0;
-  const src=S.smpSrc||'band',node=src==='band'?M.master:M.post[src];if(src!=='band'&&S.players[src]&&S.players[src].mute){sgtSay(smpSrcName()+' is not playing. Pick a card for it first, or sample FROM another part.');return}const sp=ctx.createScriptProcessor(4096,2,2),mute=G(0);node.connect(sp);sp.connect(mute).connect(ctx.destination);S.smpRec=true;sgtSay('Recording 2 bars of '+(src==='band'?'your band':'the '+smpSrcName().toLowerCase())+'... hold still!');refreshWalk();
-  sp.onaudioprocess=e=>{const tb=e.playbackTime??ctx.currentTime,a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;
+  const src=S.smpSrc||'band',node=src==='band'?M.master:M.post[src];if(src!=='band'&&S.players[src]&&S.players[src].mute){sgtSay(smpSrcName()+' is not playing. Pick a card for it first, or sample FROM another part.');return}const done=(L,R)=>{S.smpRec=false;smpSet(L,R,sr,S.bpm,null);SMP.src=src;smpApply();S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();saveSoon()};
+  /* v0.198: record in the audio worklet, frame-exact. Old way (ScriptProcessor) hears its input two buffers late, so its start point was ~0.19 s early */
+  if(MI){try{const rn=new AudioWorkletNode(ctx,'dd-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',processorOptions:{t0,n:N}}),mute=G(0);node.connect(rn);rn.connect(mute).connect(ctx.destination);S.smpRec=true;sgtSay('Recording 2 bars of '+(src==='band'?'your band':'the '+smpSrcName().toLowerCase())+'... hold still!');refreshWalk();
+   rn.port.onmessage=e=>{try{node.disconnect(rn)}catch(err){}rn.disconnect();done(e.data.L,e.data.R)};return}catch(e){}}
+  const BS=4096,sp=ctx.createScriptProcessor(BS,2,2),mute=G(0);node.connect(sp);sp.connect(mute).connect(ctx.destination);S.smpRec=true;sgtSay('Recording 2 bars of '+(src==='band'?'your band':'the '+smpSrcName().toLowerCase())+'... hold still!');refreshWalk();
+  sp.onaudioprocess=e=>{const tb=(e.playbackTime??ctx.currentTime)-2*BS/sr,a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;
    let i0=Math.round((t0-tb)*sr);if(i0>=a.length)return;i0=Math.max(0,i0);for(let i=i0;i<a.length&&n<N;i++,n++){L[n]=a[i];R[n]=b[i]}
-   if(n>=N){sp.disconnect();try{node.disconnect(sp)}catch(err){}S.smpRec=false;smpSet(L,R,sr,S.bpm,null);SMP.src=src;smpApply();S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();saveSoon()}}}
+   if(n>=N){sp.disconnect();try{node.disconnect(sp)}catch(err){}done(L,R)}}}
 function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.length,sr);buf.getChannelData(0).set(L);buf.getChannelData(1).set(R);const rev=ctx.createBuffer(2,L.length,sr);
   for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L:L.slice(),R:R.slice()};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||'',src:(keepClean&&SMP&&SMP.src)||null};smpChain()}
 
@@ -63,7 +67,11 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();const s=x.s%32,ord=CHOP
   if(x.s%4===0){const d=smpK('pump',.5);if(d>.02){M.smpPump.gain.setTargetAtTime(1-d*.8,x.t,.004);M.smpPump.gain.setTargetAtTime(1,x.t+.02,x.d*.9)}}}
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
 const smpOn=()=>S.smp.on&&SMP;
-function smpPartOn(p){if(!smpOn())return true;if(SMP.src&&SMP.src!=='band'&&p===SMP.src)return false;/* a one-part loop replaces that part */const b=smpK('band',.8);if(b>=.65)return true;if(b<.05)return false;if(p==='drums')return true;return b>=.35&&p==='perc'}
+/* v0.198: SWAP picks which part the loop replaces. AUTO = the part it was sampled from (nothing for a band loop) */
+const SMP_REP=[['auto','AUTO'],['none','NONE'],['bass','BASS'],['lead','HOOK'],['keys','CHORDS'],['chank','GUITAR'],['hstr','STRINGS'],['drums','DRUMS'],['perc','PERC']];
+function smpRep(){const r=S.smpRep||'auto';return r==='auto'?(SMP&&SMP.src&&SMP.src!=='band'?SMP.src:null):r==='none'?null:r}
+function smpRepName(){const r=S.smpRep||'auto';return r==='auto'?(smpRep()?SMP_REP.find(x=>x[0]===smpRep())[1]:'NONE'):SMP_REP.find(x=>x[0]===r)[1]}
+function smpPartOn(p){if(!smpOn())return true;const rp=smpRep();if(rp&&p===rp)return false;/* the loop replaces that one part */if(rp)return true;const b=smpK('band',.8);if(b>=.65)return true;if(b<.05)return false;if(p==='drums')return true;return b>=.35&&p==='perc'}
 const smpKickOnly=()=>smpOn()&&smpK('band',.8)<.35;
 
 /* keep the sample in this browser */
@@ -167,8 +175,14 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */
 async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
-async function loopSave(){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=(SMP.title||'My band loop').slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'');v.genre=DIG?DIG.genre:'';v.at=Date.now();
-  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved to MY LOOPS.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
+/* v0.198: SAVE LOOP asks for a name and checks it is not taken */
+function loopDefName(){return (SMP.title||(SMP.src&&SMP.src!=='band'?'My '+smpSrcName().toLowerCase()+' loop':'My band loop')).slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'')}
+function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}sheet(async b=>{const all=await loopAll(),names=all.map(v=>v.name);
+  const nm=el('input');nm.type='text';nm.maxLength=40;nm.className='sname';nm.placeholder='Loop name';nm.value=freeName(loopDefName(),names);const ask=el('div','');
+  const go=btn('SAVE LOOP',()=>nameCheck(nm.value.trim()||loopDefName(),names,ask,async(n,rep)=>{if(rep)for(const v of all)if(v.name===n)await loopDel(v.id);if(await loopSave(n)){closeSheet();after&&after()}}),'gold');
+  b.append(el('h2','','NAME YOUR LOOP'),nm,ask,row(go,btn('CANCEL',closeSheet)));setTimeout(()=>{try{nm.focus();nm.select()}catch(e){}},50)})}
+async function loopSave(name){if(!SMP){sgtSay('Nothing to save yet.');return false}try{const db=await smpDB(),v=smpPack();v.name=name||loopDefName();v.genre=DIG?DIG.genre:'';v.at=Date.now();
+  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved "'+v.name+'" to MY LOOPS.');return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
 async function loopDel(id){try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
 function loopLoad(v){ensureAudio();smpUnpack(v);SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name)}
 function loopSheet(after){sheet(async b=>{b.append(el('h2','','LIBRARY'),libTabs('loops',after));const p=el('p','','Loading...');b.append(p);const all=await loopAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';

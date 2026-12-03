@@ -492,3 +492,11 @@ class DiscoEngine extends AudioWorkletProcessor {
   }
 }
 registerProcessor('disco-engine', DiscoEngine);
+/* v0.198 sample recorder: starts on the exact frame of a bar, so the sample's start point is spot on */
+class DdRec extends AudioWorkletProcessor {
+  constructor(o) { super(); const p = o.processorOptions; this.t0 = p.t0; this.N = p.n; this.L = new Float32Array(this.N); this.R = new Float32Array(this.N); this.n = 0; this.done = false; }
+  process(ins) { if (this.done) return false; const i = ins[0]; if (!i || !i.length) return true; const a = i[0], b = i[1] || a, f0 = currentFrame;
+    for (let k = 0; k < a.length && this.n < this.N; k++) { if ((f0 + k) / sampleRate < this.t0) continue; this.L[this.n] = a[k]; this.R[this.n] = b[k]; this.n++; }
+    if (this.n >= this.N) { this.done = true; this.port.postMessage({ L: this.L, R: this.R }, [this.L.buffer, this.R.buffer]); return false; } return true; } }
+registerProcessor('dd-rec', DdRec);
+
