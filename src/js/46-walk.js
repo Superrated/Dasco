@@ -29,7 +29,7 @@ const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV
  {n:'DORIAN STRUT',s:'i7 – IV13',c:[0,8,0,8]},{n:'SUS CHORUS',s:'i7 – i sus – i7 – IV13',c:[0,7,0,8]},{n:'MINOR TO MAJOR',s:'i – ♭VII – iv – IV',c:[0,5,2,6]},
  {n:'SUNSET LOOP',s:'i – III – v – IV',c:[0,1,3,6]},{n:'COSMIC SIXTH',s:'VI6 – ♭VII',c:[9,5,9,5]},{n:'PEDAL DEEP',s:'i – v – ii',c:[0,3,11,3]},
  {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]},
- {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STARDUST',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
+ {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STAR GLOW',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
 const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
 const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSHED RING','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','CHICKEN SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','UPSTROKES'];
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',

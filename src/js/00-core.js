@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='0.238';
+const VERSION='0.239';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -17,7 +17,7 @@ const SCALES={aeolian:{n:'MINOR',d:'classic, moody',s:[0,2,3,5,7,8,10]},dorian:{
  phrygian:{n:'PHRYGIAN',d:'dark, a Spanish edge',s:[0,1,3,5,7,8,10]},harmonic:{n:'HARMONIC MINOR',d:'Italo drama',s:[0,2,3,5,7,8,11]},
  mixolydian:{n:'MIXOLYDIAN',d:'sunny funk',s:[0,2,4,5,7,9,10]},ionian:{n:'MAJOR',d:'happy, uplifting',s:[0,2,4,5,7,9,11]}};
 const CH=[{off:0,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:3,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:5,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:7,t:[0,3,7,10],v:[3,7,10,17],n:'m11'},{off:8,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:10,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:5,t:[0,4,7,10],v:[4,7,10,14],n:'9'},
- /* colour chords from the research: i 7sus4 (Good Times), IV13 (Nile Rodgers' A13), VI6 (Inspector Norse), major V7 (soul turnaround), Dorian ii m9 (Kerri Chandler) */
+ /* colour chords from the research: i 7sus4, IV13, VI6, major V7 (soul turnaround), Dorian ii m9 */
  {off:0,t:[0,5,7,10],v:[5,7,10,14],n:'7sus4'},{off:5,t:[0,4,7,10],v:[4,10,14,21],n:'13'},{off:8,t:[0,4,7,9],v:[4,7,9,14],n:'6/9'},{off:7,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:2,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:9,t:[0,3,7,10],v:[3,7,10,17],n:'m11'}];
 const PL=['drums','perc','bass','chank','keys','lead','hstr'];
 const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOX'};

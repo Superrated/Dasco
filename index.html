@@ -1118,7 +1118,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.238';
+const VERSION='0.239';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1136,7 +1136,7 @@ const SCALES={aeolian:{n:'MINOR',d:'classic, moody',s:[0,2,3,5,7,8,10]},dorian:{
  phrygian:{n:'PHRYGIAN',d:'dark, a Spanish edge',s:[0,1,3,5,7,8,10]},harmonic:{n:'HARMONIC MINOR',d:'Italo drama',s:[0,2,3,5,7,8,11]},
  mixolydian:{n:'MIXOLYDIAN',d:'sunny funk',s:[0,2,4,5,7,9,10]},ionian:{n:'MAJOR',d:'happy, uplifting',s:[0,2,4,5,7,9,11]}};
 const CH=[{off:0,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:3,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:5,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:7,t:[0,3,7,10],v:[3,7,10,17],n:'m11'},{off:8,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:10,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:5,t:[0,4,7,10],v:[4,7,10,14],n:'9'},
- /* colour chords from the research: i 7sus4 (Good Times), IV13 (Nile Rodgers' A13), VI6 (Inspector Norse), major V7 (soul turnaround), Dorian ii m9 (Kerri Chandler) */
+ /* colour chords from the research: i 7sus4, IV13, VI6, major V7 (soul turnaround), Dorian ii m9 */
  {off:0,t:[0,5,7,10],v:[5,7,10,14],n:'7sus4'},{off:5,t:[0,4,7,10],v:[4,10,14,21],n:'13'},{off:8,t:[0,4,7,9],v:[4,7,9,14],n:'6/9'},{off:7,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:2,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:9,t:[0,3,7,10],v:[3,7,10,17],n:'m11'}];
 const PL=['drums','perc','bass','chank','keys','lead','hstr'];
 const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOX'};
@@ -1264,7 +1264,7 @@ const STR_STYLES=['swell','stab','offbeat','trem','ost','line','falls','held','s
    Bar 2 answers bar 1, bar 4 turns around, and every card leaves room. Each comes with its own sounds and echo, and in three versions (main, sparse, busy). */
 const HOOK_LIB=[
  /* v0.194: 8 cards per role, grouped: STAB, RIFF, ARP, LINE, CALL, MELODY. MELODY notes may carry a 5th value: scale steps up or down from that chord note */
- {n:'CHIC STAB',r:'STAB',d:'offbeat chord hits, Chic style',mode:'chord',ev:[[6,4,1,'a'],[14,4,1],[22,4,1,'a'],[27,4,1],[30,5,1],[38,4,1,'a'],[46,4,1],[54,4,1,'a'],[58,5,1],[62,6,1,'a']],snd:['stab','vaobstab','fmstab'],echo:0.15},
+ {n:'STRUT STAB',r:'STAB',d:'offbeat chord hits, classic disco style',mode:'chord',ev:[[6,4,1,'a'],[14,4,1],[22,4,1,'a'],[27,4,1],[30,5,1],[38,4,1,'a'],[46,4,1],[54,4,1,'a'],[58,5,1],[62,6,1,'a']],snd:['stab','vaobstab','fmstab'],echo:0.15},
  {n:'FRENCH CHOP',r:'STAB',d:'a chopped chord, French house',mode:'chord',ev:[[0,2,1],[1,2,1],[3,2,1,'a'],[6,2,1],[9,2,1],[11,2,1,'a'],[14,2,1],[16,3,1],[17,3,1],[19,3,1,'a'],[22,3,1],[25,3,1],[27,3,1,'a'],[32,2,1],[33,2,1],[35,2,1,'a'],[38,2,1],[41,2,1],[43,2,1,'a'],[46,2,1],[48,2,1],[49,2,1],[51,2,1,'a'],[54,4,1],[56,4,1],[58,5,1,'a'],[60,5,1],[62,6,1]],snd:['vapluck','stab','vaobstab'],echo:0.1},
  {n:'PUSHED HITS',r:'STAB',d:'hits a 16th before the beat',mode:'chord',ev:[[3,4,1,'a'],[7,4,1],[11,3,1],[19,4,1,'a'],[23,4,1],[27,5,1],[30,4,1],[35,4,1,'a'],[39,4,1],[43,3,1],[51,4,1,'a'],[55,5,1],[57,6,1],[59,5,1],[61,4,1],[63,3,1]],snd:['vaobstab','stab','fmstab'],echo:0.12},
  {n:'BRASS FALL',r:'STAB',d:'a brass hit that falls away',mode:'chord',ev:[[0,6,2,'a'],[4,5,1],[6,4,1],[24,6,2,'a'],[28,5,1],[30,4,1],[32,6,2,'a'],[36,5,1],[38,4,1],[48,6,2,'a'],[52,5,1],[54,4,1],[56,6,2,'a'],[60,7,1],[62,6,1,'a']],snd:['vabrass','fmhorn','vaobstab'],echo:0.2},
@@ -1280,7 +1280,7 @@ const HOOK_LIB=[
  {n:'SKIP RIFF',r:'RIFF',d:'skips between root and fifth',mode:'chord',ev:[[0,0,1],[3,2,1],[6,2,1,'a'],[8,1,1],[11,0,1],[14,2,1],[16,0,1],[19,2,1],[22,3,1,'a'],[24,2,1],[27,1,1],[30,0,1],[32,0,1],[35,2,1],[38,2,1,'a'],[40,1,1],[43,0,1],[46,2,1],[48,0,1],[51,2,1],[54,2,1,'a'],[56,3,1],[58,4,1],[60,5,2,'a']],snd:['vamini','fmclav','vapluck'],echo:0.05},
  {n:'SLAP POPS',r:'RIFF',d:'octave pops, slap style',mode:'chord',ev:[[0,0,1,'a'],[3,4,1],[4,0,1],[6,1,1],[8,2,1,'a'],[11,1,1],[12,0,1],[16,0,1,'a'],[19,4,1],[20,0,1],[22,1,1],[24,3,1,'a'],[27,2,1],[28,1,1],[32,0,1,'a'],[35,4,1],[36,0,1],[38,1,1],[40,2,1,'a'],[43,1,1],[44,0,1],[48,0,1,'a'],[51,4,1],[52,0,1],[54,2,1],[56,3,1,'a'],[58,4,1],[60,5,1],[62,6,1,'a']],snd:['fmclav','vapluck','fmstab'],echo:0},
  {n:'WAH RIFF',r:'RIFF',d:'a quick 16th riff, wah-guitar style',mode:'chord',ev:[[0,0,1,'a'],[1,0,1],[3,2,1],[4,1,1],[6,0,1],[8,2,1,'a'],[9,2,1],[11,3,1],[12,2,1],[16,0,1,'a'],[17,0,1],[19,2,1],[20,1,1],[22,0,1],[24,3,1,'a'],[25,3,1],[27,4,1],[28,3,1],[32,0,1,'a'],[33,0,1],[35,2,1],[36,1,1],[38,0,1],[40,2,1,'a'],[41,2,1],[43,3,1],[44,2,1],[48,0,1,'a'],[49,0,1],[51,2,1],[52,3,1],[54,4,1,'a'],[56,5,1],[58,4,1],[60,3,1],[62,2,1]],snd:['fmclav','vamini','vasync'],echo:0.05},
- {n:'MORODER ARP',r:'ARP',d:'the 16th-note sequencer arp',mode:'chord',ev:[[0,0,1],[1,4,1],[2,2,1],[3,4,1],[4,0,1],[5,4,1],[6,2,1],[7,4,1],[8,0,1],[9,4,1],[10,2,1],[11,4,1],[12,0,1],[13,4,1],[14,2,1],[15,4,1],[16,0,1],[17,4,1],[18,2,1],[19,4,1],[20,0,1],[21,4,1],[22,2,1],[23,4,1],[24,1,1],[25,5,1],[26,3,1],[27,5,1],[28,1,1],[29,5,1],[30,3,1],[31,5,1],[32,0,1],[33,4,1],[34,2,1],[35,4,1],[36,0,1],[37,4,1],[38,2,1],[39,4,1],[40,0,1],[41,4,1],[42,2,1],[43,4,1],[44,0,1],[45,4,1],[46,2,1],[47,4,1],[48,0,1],[49,4,1],[50,2,1],[51,4,1],[52,0,1],[53,4,1],[54,2,1],[55,4,1],[56,2,1],[57,6,1],[58,4,1],[59,6,1],[60,3,1],[61,7,1],[62,5,1],[63,7,1]],snd:['vasaw','vapluck','vasquare'],echo:0.25},
+ {n:'MACHINE ARP',r:'ARP',d:'the 16th-note sequencer arp',mode:'chord',ev:[[0,0,1],[1,4,1],[2,2,1],[3,4,1],[4,0,1],[5,4,1],[6,2,1],[7,4,1],[8,0,1],[9,4,1],[10,2,1],[11,4,1],[12,0,1],[13,4,1],[14,2,1],[15,4,1],[16,0,1],[17,4,1],[18,2,1],[19,4,1],[20,0,1],[21,4,1],[22,2,1],[23,4,1],[24,1,1],[25,5,1],[26,3,1],[27,5,1],[28,1,1],[29,5,1],[30,3,1],[31,5,1],[32,0,1],[33,4,1],[34,2,1],[35,4,1],[36,0,1],[37,4,1],[38,2,1],[39,4,1],[40,0,1],[41,4,1],[42,2,1],[43,4,1],[44,0,1],[45,4,1],[46,2,1],[47,4,1],[48,0,1],[49,4,1],[50,2,1],[51,4,1],[52,0,1],[53,4,1],[54,2,1],[55,4,1],[56,2,1],[57,6,1],[58,4,1],[59,6,1],[60,3,1],[61,7,1],[62,5,1],[63,7,1]],snd:['vasaw','vapluck','vasquare'],echo:0.25},
  {n:'SPACE ARP',r:'ARP',d:'8ths climbing the chord',mode:'chord',ev:[[0,0,1],[2,1,1],[4,2,1],[6,4,1],[8,5,1],[10,6,1],[12,4,1],[14,2,1],[16,1,1],[18,2,1],[20,4,1],[22,5,1],[24,6,1],[26,4,1],[28,2,1],[30,1,1],[32,0,1],[34,1,1],[36,2,1],[38,4,1],[40,5,1],[42,6,1],[44,4,1],[46,2,1],[48,0,1],[50,1,1],[52,2,1],[54,4,1],[56,5,1],[58,6,1],[60,7,1],[62,8,1,'a']],snd:['vasaw','fmvibes','vaspace'],echo:0.3},
  {n:'BROKEN ARP',r:'ARP',d:'a skipping arp with gaps',mode:'chord',ev:[[0,0,1],[3,2,1],[4,4,1],[7,1,1],[8,2,1],[11,4,1],[12,5,1,'a'],[14,2,1],[16,0,1],[19,2,1],[20,4,1],[23,1,1],[24,4,1],[27,5,1],[28,6,1,'a'],[30,4,1],[32,0,1],[35,2,1],[36,4,1],[39,1,1],[40,2,1],[43,4,1],[44,5,1,'a'],[46,2,1],[48,0,1],[51,2,1],[52,4,1],[55,5,1],[56,6,1,'a'],[58,5,1],[60,4,1],[62,2,1]],snd:['vapluck','fmmarimba','vasaw'],echo:0.2},
  {n:'BELL ARP',r:'ARP',d:'a bell figure that answers',mode:'chord',ev:[[0,4,1],[3,5,1],[6,6,1,'a'],[10,5,1],[12,4,1],[16,4,1],[19,5,1],[22,7,1,'a'],[26,6,1],[28,5,1],[32,4,1],[35,5,1],[38,6,1,'a'],[42,5,1],[44,4,1],[48,4,1],[51,5,1],[54,6,1],[56,7,1,'a'],[58,6,1],[60,5,1],[62,4,1]],snd:['fmbell','fmvibes','fmmarimba'],echo:0.35},
@@ -1784,7 +1784,7 @@ function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[form
   box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]));return box}
 const PACK_ERA={munich:'space',italo:'space',odyssey:'space',balearic:'space',afro:'space',paris:'house',garage:'house',jack:'house',minimal:'house',gospel:'house'};
 /* tempo per pack, from the Underground Disco doc: disco house 120-128, nu-disco ~121, Paris/filter house 111-125,
-   Moroder 126.5, boogie 100-115, loose disco 110-118, Norwegian cosmic slower (~96-108) */
+   Munich-style machine disco ~126, boogie 100-115, loose disco 110-118, cosmic slower (~96-108) */
 const PACK_BPM={philly:116,munich:126,paris:120,garage:122,balearic:108,rink:112,italo:121,jack:124,dub:112,mirror:118,odyssey:104,minimal:124,gospel:122,afro:116,radio:120,tape:110};
 function pickPack(c){ensureAudio();if(S.playing){stop();S.tasterResume=1}S.pack=c.pk;/* v0.227: each pack brings its own pump (house packs breathe more, classic disco less); you can still change PUMP on the KEY step */if(PACK_PUMP[c.pk]!=null&&!S.pumpSet)S.pump=PACK_PUMP[c.pk];S.era=PACK_ERA[c.pk]||'disco';if(PACK_BPM[c.pk]&&!S.bpmSet){S.bpm=PACK_BPM[c.pk];setTempoNodes();if(typeof refresh==='function')refresh()}S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   packTaster(p);
@@ -2695,7 +2695,7 @@ const HOOK_SYN={
  /* PWM: a pulse wave whose width drifts, made from a saw minus a delayed copy of itself */
  pwm(t,m,len){const f=mtof(m),end=t+len+.5,out=hookAmp(t,len,.01,.13,.75,.1),lp=BQ('lowpass',f*5,.9);lp.connect(out);
   [-6,6].forEach(c=>{const o=osc('sawtooth',f,t);o.detune.value=c;const d=ctx.createDelay(.05);d.delayTime.value=.5/f;const l=osc('sine',.8,t),lg=G(.32/f);l.connect(lg).connect(d.delayTime);const inv=G(-1);o.connect(lp);o.connect(d).connect(inv).connect(lp);[o,l].forEach(x=>{x.start(t);x.stop(end)})})},
- /* FM pluck: bright two-operator pluck, Todd Terje style */
+ /* FM pluck: bright two-operator pluck, cosmic-disco style */
  fmpluck(t,m,len){const f=mtof(m),end=t+Math.max(len,.3)+.8,c=osc('sine',f,t),mo=osc('sine',f*2,t),mg=G(0);mg.gain.setValueAtTime(f*6,t);mg.gain.setTargetAtTime(f*.4,t+.001,.07);mo.connect(mg).connect(c.frequency);
   const g=G(0);g.gain.setValueAtTime(.2,t);g.gain.setTargetAtTime(0,t+.002,.28);g.gain.setTargetAtTime(0,t+Math.max(len,.1),.06);const sub=osc('sine',f/2,t),sg=G(.3);sub.connect(sg).connect(g);c.connect(g).connect(M.lead);[c,mo,sub].forEach(o=>{o.start(t);o.stop(end)})},
  /* chip: a square lead crushed to 4 bits, with a late vibrato */
@@ -2794,7 +2794,7 @@ const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV
  {n:'DORIAN STRUT',s:'i7 – IV13',c:[0,8,0,8]},{n:'SUS CHORUS',s:'i7 – i sus – i7 – IV13',c:[0,7,0,8]},{n:'MINOR TO MAJOR',s:'i – ♭VII – iv – IV',c:[0,5,2,6]},
  {n:'SUNSET LOOP',s:'i – III – v – IV',c:[0,1,3,6]},{n:'COSMIC SIXTH',s:'VI6 – ♭VII',c:[9,5,9,5]},{n:'PEDAL DEEP',s:'i – v – ii',c:[0,3,11,3]},
  {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]},
- {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STARDUST',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
+ {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STAR GLOW',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
 const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
 const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSHED RING','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','CHICKEN SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','UPSTROKES'];
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
@@ -3816,7 +3816,7 @@ const PLAY={
   if(e.ghost){const dr=x.on('drums')&&x.pat('drums')[x.s];if(dr&&(dr.cp||dr.sn))return}
   /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
   const push=e.nx||(x.bs===15&&(e.tone==='0'||e.tone==='o'||e.tone==='l')),cc=push?nci:ci;
-  /* sequencer styles keep one fixed shape and move it with the chord root, like Moroder's Moog */
+  /* sequencer styles keep one fixed shape and move it with the chord root, like the classic Munich sequencer */
   const shp=SEQ_BASS.includes(st)?S.slots[0]:cc;
   if(e.ap!=null){const c2=push||x.bs>=12?nci:ci;m=bassRoot(c2)+bassOff(e.ap,c2)+(e.dir||-1)}else if(e.ln)m=nci!==ci?bassRoot(nci)-1:bassRoot(ci)+11;else if(e.lnTo!=null)m=bassRoot(ci)-1;else if(e.tone!=null){m=bassRoot(cc)+bassOff(e.tone,shp);if(e.tone==='2'||e.tone==='6')m=snap(m)}else m=snap(bassRoot(cc)+e.off);
   /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
@@ -3832,7 +3832,7 @@ const PLAY={
   if(x.turn&&stabby&&x.bs>=14){if(x.bs===14&&x.nci!==x.ci){S.pushed=x.bar+1;keysNote(x.t+x.f('keys')+x.sw,chordNotes(x.nci,55),2*x.d,{stab:1,vel:.085})}if(x.nci!==x.ci)return}
   if(stabby&&x.s%16===0&&S.pushed===x.bar)return;
   const e=x.pat('keys')[x.s];let cc=x.ci;
-  /* a stab on the last 16th of a bar already plays the next chord (Daft Punk, Kerri Chandler) */
+  /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
  lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;

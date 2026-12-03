@@ -112,7 +112,7 @@ const PLAY={
   if(e.ghost){const dr=x.on('drums')&&x.pat('drums')[x.s];if(dr&&(dr.cp||dr.sn))return}
   /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
   const push=e.nx||(x.bs===15&&(e.tone==='0'||e.tone==='o'||e.tone==='l')),cc=push?nci:ci;
-  /* sequencer styles keep one fixed shape and move it with the chord root, like Moroder's Moog */
+  /* sequencer styles keep one fixed shape and move it with the chord root, like the classic Munich sequencer */
   const shp=SEQ_BASS.includes(st)?S.slots[0]:cc;
   if(e.ap!=null){const c2=push||x.bs>=12?nci:ci;m=bassRoot(c2)+bassOff(e.ap,c2)+(e.dir||-1)}else if(e.ln)m=nci!==ci?bassRoot(nci)-1:bassRoot(ci)+11;else if(e.lnTo!=null)m=bassRoot(ci)-1;else if(e.tone!=null){m=bassRoot(cc)+bassOff(e.tone,shp);if(e.tone==='2'||e.tone==='6')m=snap(m)}else m=snap(bassRoot(cc)+e.off);
   /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
@@ -128,7 +128,7 @@ const PLAY={
   if(x.turn&&stabby&&x.bs>=14){if(x.bs===14&&x.nci!==x.ci){S.pushed=x.bar+1;keysNote(x.t+x.f('keys')+x.sw,chordNotes(x.nci,55),2*x.d,{stab:1,vel:.085})}if(x.nci!==x.ci)return}
   if(stabby&&x.s%16===0&&S.pushed===x.bar)return;
   const e=x.pat('keys')[x.s];let cc=x.ci;
-  /* a stab on the last 16th of a bar already plays the next chord (Daft Punk, Kerri Chandler) */
+  /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
  lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;

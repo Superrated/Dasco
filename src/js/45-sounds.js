@@ -155,7 +155,7 @@ const HOOK_SYN={
  /* PWM: a pulse wave whose width drifts, made from a saw minus a delayed copy of itself */
  pwm(t,m,len){const f=mtof(m),end=t+len+.5,out=hookAmp(t,len,.01,.13,.75,.1),lp=BQ('lowpass',f*5,.9);lp.connect(out);
   [-6,6].forEach(c=>{const o=osc('sawtooth',f,t);o.detune.value=c;const d=ctx.createDelay(.05);d.delayTime.value=.5/f;const l=osc('sine',.8,t),lg=G(.32/f);l.connect(lg).connect(d.delayTime);const inv=G(-1);o.connect(lp);o.connect(d).connect(inv).connect(lp);[o,l].forEach(x=>{x.start(t);x.stop(end)})})},
- /* FM pluck: bright two-operator pluck, Todd Terje style */
+ /* FM pluck: bright two-operator pluck, cosmic-disco style */
  fmpluck(t,m,len){const f=mtof(m),end=t+Math.max(len,.3)+.8,c=osc('sine',f,t),mo=osc('sine',f*2,t),mg=G(0);mg.gain.setValueAtTime(f*6,t);mg.gain.setTargetAtTime(f*.4,t+.001,.07);mo.connect(mg).connect(c.frequency);
   const g=G(0);g.gain.setValueAtTime(.2,t);g.gain.setTargetAtTime(0,t+.002,.28);g.gain.setTargetAtTime(0,t+Math.max(len,.1),.06);const sub=osc('sine',f/2,t),sg=G(.3);sub.connect(sg).connect(g);c.connect(g).connect(M.lead);[c,mo,sub].forEach(o=>{o.start(t);o.stop(end)})},
  /* chip: a square lead crushed to 4 bits, with a late vibrato */
