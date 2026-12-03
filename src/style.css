@@ -550,3 +550,40 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .voxfx button{font-size:11px!important;padding:0 2px!important;min-width:0}
 .librow>button.kset{width:auto!important;padding:0 10px}
 #wknobs .smppadwrap .srow2{flex-wrap:wrap}#wknobs .smppadwrap .srow2 button{flex:1 1 30%}
+
+/* ---------- v1.0 wide screens: tablet and desktop in landscape ----------
+   Phones keep the one-column layout. From 900 px wide (and at least 520 px high) the app uses the width:
+   BUILD = Sgt. Groove, tweaks, tools and BACK/NEXT on the left, the cards big on the right (3 across).
+   SONG  = the blocks on the left, the block settings next to them on the right. MIX uses the full width. */
+@media (orientation:landscape) and (min-width:900px) and (min-height:520px){
+  #app{max-width:1280px;padding:12px 22px 14px;gap:8px}
+  header h1{font-size:34px}
+  #walk{display:grid;grid-template-columns:clamp(300px,28%,360px) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:16px;row-gap:10px}
+  #wsteps{grid-column:1/-1;grid-row:1}
+  #wsteps button{flex:1 1 0;min-height:36px;font-size:12px}
+  #wsgtrow{grid-column:1;grid-row:2;flex-direction:column;align-items:stretch;gap:10px}
+  #wsgtrow #sgt{align-self:center;width:96px!important;height:96px!important}
+  #wsay{font-size:15px;line-height:1.35}
+  #wtweaks{grid-column:1;grid-row:3;align-content:flex-start;overflow:hidden}
+  #wtools{grid-column:1;grid-row:4;flex-wrap:wrap}
+  #wtools button{flex:1 1 40%;min-height:44px;font-size:12px}
+  #wnav{grid-column:1;grid-row:5}
+  #wnav button{min-height:54px;font-size:15px}
+  #wcards,#wknobs{grid-column:2;grid-row:2/6}
+  #wplay{grid-column:2;grid-row:2}
+  #walk:has(#wplay:not([hidden])) #wcards,#walk:has(#wplay:not([hidden])) #wknobs{grid-row:3/6}
+  #wcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  #track{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:18px;row-gap:10px}
+  #blkHead{grid-column:1;grid-row:1}
+  #blocks{grid-column:1;grid-row:2;gap:10px}
+  #blkPanel{grid-column:2;grid-row:1/3;overflow:hidden;align-self:start}
+  #songView,#punch{grid-column:1/-1;grid-row:1/3}
+  #sheet .box{max-width:640px}
+  #wsteps{gap:5px}
+  #wsteps button{flex:1 1 auto;white-space:nowrap;padding:0 6px}
+  .wcard{padding:14px 14px 12px}
+  .wcard b{font-size:22px}
+  .wcard small{font-size:13px}
+  .wcard .wprev{max-height:140px!important;flex:0 1 140px}
+}
+.wcard .wtap{font-size:11px}
