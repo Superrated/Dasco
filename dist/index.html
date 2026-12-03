@@ -1062,7 +1062,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.208';
+const VERSION='0.209';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -2733,7 +2733,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    add('CHOP',()=>smpK('chop',0),v=>{setKn('sample','chop',v)},()=>CHOPS[chopIdx()][0]);pg('groove');
    add('LENGTH',()=>SMP_LEN.findIndex(x=>x[0]===smpLen())/(SMP_LEN.length-1),v=>{S.smpLen=SMP_LEN[Math.round(v*(SMP_LEN.length-1))][0]},()=>smpLenName().toLowerCase());pg('groove');
    add('PITCH',()=>smpK('pitch',.5),v=>setKn('sample','pitch',v),v=>{const st=Math.round(v*24-12);return st===0?'original':(st>0?'+':'')+st+' st'});pg('groove');
-   sk('pump','PUMP',.5,v=>Math.round(v*100)+'%','groove');sk('mix','BAND',0,()=>smpMixL(),'groove');return K}
+   sk('pump','PUMP',.5,v=>Math.round(v*100)+'%','groove');sk('mix','BAND',.2,()=>smpMixL(),'groove');return K}
   if(p==='key'){add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');
    add('PUMP',()=>S.pump,v=>{S.pump=v},v=>Math.round(v*100)+'%');add('TAPE',()=>S.grit,v=>{S.grit=v;setGrit()},v=>Math.round(v*100)+'%');return K}
   if(p==='drums'){busy();add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes();$('#bSet').textContent=S.bpm+' '+keyLabel()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');lvl('hat','HATS')}
@@ -3202,7 +3202,7 @@ function smpApply(){try{markSwap()}catch(e){}if(!M.smpIn)return;const t=ctx.curr
 const SMP_SRC=[['band','BAND'],['keys','CHORDS'],['chank','GUITAR'],['hstr','STRINGS'],['lead','HOOK'],['drums','DRUMS'],['perc','PERC'],['bass','BASS']];
 const smpSrcName=()=>(SMP_SRC.find(x=>x[0]===(S.smpSrc||'band'))||SMP_SRC[0])[1];
 function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp.on=false;const sr=ctx.sampleRate,t0=nextBarTime(),N=Math.round(32*sd()*sr),L=new Float32Array(N),R=new Float32Array(N);let n=0;
-  const src=S.smpSrc||'band',node=src==='band'?M.master:M.post[src];if(src!=='band'&&S.players[src]&&S.players[src].mute){sgtSay(smpSrcName()+' is not playing. Pick a card for it first, or sample FROM another part.');return}const done=(L,R)=>{S.smpRec=false;smpSet(L,R,sr,S.bpm,null);SMP.src=src;SMP.from='song';S.smpView='play';smpMixSet(src==='band'?'full':src);smpApply();S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();saveSoon()};
+  const src=S.smpSrc||'band',node=src==='band'?M.master:M.post[src];if(src!=='band'&&S.players[src]&&S.players[src].mute){sgtSay(smpSrcName()+' is not playing. Pick a card for it first, or sample FROM another part.');return}const done=(L,R)=>{S.smpRec=false;smpSet(L,R,sr,S.bpm,null);SMP.src=src;SMP.from='song';S.smpView='play';smpMixSet(src==='band'?'lead':src);smpApply();S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();saveSoon()};
   /* v0.198: record in the audio worklet, frame-exact. Old way (ScriptProcessor) hears its input two buffers late, so its start point was ~0.19 s early */
   if(MI){try{const rn=new AudioWorkletNode(ctx,'dd-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',processorOptions:{t0,n:N}}),mute=G(0);node.connect(rn);rn.connect(mute).connect(ctx.destination);S.smpRec=true;sgtSay('Recording 2 bars of '+(src==='band'?'your band':'the '+smpSrcName().toLowerCase())+'... hold still!');refreshWalk();
    rn.port.onmessage=e=>{try{node.disconnect(rn)}catch(err){}rn.disconnect();done(e.data.L,e.data.R)};return}catch(e){}}
@@ -3230,7 +3230,7 @@ const smpOn=()=>S.smp.on&&SMP;
 /* v0.203 BAND knob: one control for what plays with the loop. Full band on top, the band minus one part (the loop replaces it), or less and less band */
 const SMP_MIX=[['full','full band'],['bass','no bass'],['lead','no hook'],['keys','no chords'],['chank','no guitar'],['hstr','no strings'],['perc','no perc'],['drums','no drums'],['dp','drums + loop'],['kick','kick + loop'],['alone','loop alone']];
 const SMP_REP=SMP_MIX.slice(1,8).map(([k,n])=>[k,n.slice(3).toUpperCase()]);
-function smpMixI(){return Math.max(0,Math.min(SMP_MIX.length-1,Math.round(smpK('mix',0)*(SMP_MIX.length-1))))}
+function smpMixI(){return Math.max(0,Math.min(SMP_MIX.length-1,Math.round(smpK('mix',.2)*(SMP_MIX.length-1))))}
 function smpMix(){return SMP_MIX[smpMixI()][0]}function smpMixL(){return SMP_MIX[smpMixI()][1]}
 function smpMixSet(k){const i=SMP_MIX.findIndex(x=>x[0]===k);setKn('sample','mix',Math.max(0,i)/(SMP_MIX.length-1))}
 function smpRep(){const m=smpMix();return SMP_REP.some(x=>x[0]===m)?m:null}
@@ -3290,7 +3290,7 @@ async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Pro
     const f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
     const ab=await to(fetch('https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
     const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
-    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';FULLSRC=null;DIG={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};digAnalyse(DIG);digSlice();
+    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';FULLSRC=null;DIG={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};digAnalyse(DIG);digSlice();smpMixSet('lead');
     sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,90)+'. '+Math.round(DIG.bpm)+' BPM, fitted to your tempo and key. Tap the title above for the full credit.');return true}
    throw new Error('no usable file')}
   catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
@@ -3401,7 +3401,7 @@ function smpImport(after){const f=el('input');f.type='file';f.accept='audio/*,.w
     let bars=0,bpm=S.bpm,best=1e9;if(dur<=24)for(const n of [1,2,4,8]){const b=n*4*60/dur;if(b>=80&&b<=150&&Math.abs(b-S.bpm)<best){best=Math.abs(b-S.bpm);bars=n;bpm=b}}
     const barN=bars?Math.round(A.length/bars):Math.round(4*60/S.bpm*sr),N=2*barN,L=new Float32Array(N),R=new Float32Array(N);
     for(let i=0;i<N;i++){const j=bars===1?i%barN:i;L[i]=j<A.length?A[j]:0;R[i]=j<B.length?B[j]:0}
-    smpSet(L,R,sr,bpm,null);SMP.title=file.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);SMP.src=null;SMP.from='file';S.smpView='play';FULLSRC={buf:au,title:SMP.title};SMP.credit={artist:'',title:file.name,file:1};smpApply();S.smp.on=true;smpStore();if(!S.playing)start();
+    smpSet(L,R,sr,bpm,null);SMP.title=file.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);SMP.src=null;SMP.from='file';S.smpView='play';smpMixSet('lead');FULLSRC={buf:au,title:SMP.title};SMP.credit={artist:'',title:file.name,file:1};smpApply();S.smp.on=true;smpStore();if(!S.playing)start();
     sgtSay(bars?'Got it: '+bars+(bars>1?' bars':' bar')+' at '+Math.round(bpm)+' BPM, fitted to your groove.':'Long file: took its first 2 bars.');refreshWalk();saveSoon();after&&after()}
    catch(err){sgtSay('Could not read that file. Try a WAV or MP3.')}});f.click()}
 

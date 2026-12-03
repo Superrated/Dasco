@@ -156,7 +156,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    add('CHOP',()=>smpK('chop',0),v=>{setKn('sample','chop',v)},()=>CHOPS[chopIdx()][0]);pg('groove');
    add('LENGTH',()=>SMP_LEN.findIndex(x=>x[0]===smpLen())/(SMP_LEN.length-1),v=>{S.smpLen=SMP_LEN[Math.round(v*(SMP_LEN.length-1))][0]},()=>smpLenName().toLowerCase());pg('groove');
    add('PITCH',()=>smpK('pitch',.5),v=>setKn('sample','pitch',v),v=>{const st=Math.round(v*24-12);return st===0?'original':(st>0?'+':'')+st+' st'});pg('groove');
-   sk('pump','PUMP',.5,v=>Math.round(v*100)+'%','groove');sk('mix','BAND',0,()=>smpMixL(),'groove');return K}
+   sk('pump','PUMP',.5,v=>Math.round(v*100)+'%','groove');sk('mix','BAND',.2,()=>smpMixL(),'groove');return K}
   if(p==='key'){add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');
    add('PUMP',()=>S.pump,v=>{S.pump=v},v=>Math.round(v*100)+'%');add('TAPE',()=>S.grit,v=>{S.grit=v;setGrit()},v=>Math.round(v*100)+'%');return K}
   if(p==='drums'){busy();add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes();$('#bSet').textContent=S.bpm+' '+keyLabel()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');lvl('hat','HATS')}
