@@ -62,7 +62,7 @@ function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.lengt
 const SMP_LEN=[[32,'2 BARS'],[16,'1 BAR'],[8,'½ BAR'],[4,'1 BEAT']];
 function smpLen(){return S.smpLen||32}function smpLenName(){return (SMP_LEN.find(x=>x[0]===smpLen())||SMP_LEN[0])[1]}
 function smpStart(){return smpLen()>=32?0:((S.smpStart||0)%32+32)%32}
-function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1,LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
+function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16===0)smpBuildBar();const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1,LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
   const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
   if(s>0&&Q(s)===Q(s-1)+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]>=0&&Q(s+k)===Q(s+k-1)+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
   const buf=rev?SMP.rev:SMP.buf,sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
@@ -288,3 +288,7 @@ function vcutSheet(){const src=vcutSrc();if(!src){sgtSay('Nothing to cut yet. Sa
    const f=Math.min(Math.floor(sr*.006),len>>2);for(let i=0;i<f;i++){o[i]*=i/f;o[len-1-i]*=i/f}let k=S.vox.findIndex(v=>!v.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
    S.vox[k].buf=normBuf(out);S.vox[k].bufR=null;S.vox[k].credit=SMP&&SMP.credit||null;playVox(k,ctx.currentTime+.03);closeSheet();sgtSay('Your cut ('+(len/sr).toFixed(2)+' s) is on VOX pad '+(k+1)+'. Find it on the VOCALS step.');saveSoon()},'gold');
   b.append(row(send,btn('CLOSE',()=>{stopPv();closeSheet()})));redraw()})}
+
+/* v0.213 BUILD: one tap sweeps the loop's filter open over 8 bars (closed and muffled, then wide open for the drop) */
+function smpBuildGo(){if(S.smpBuild){S.smpBuild=null;setKn('sample','filter',1);smpApply();sgtSay('Build cancelled, filter open.');return}S.smpBuild={i:0,n:8};setKn('sample','filter',.3);smpApply();sgtSay('Building up over 8 bars... then it opens for the drop!')}
+function smpBuildBar(){const B=S.smpBuild;B.i++;const k=Math.min(1,B.i/B.n);setKn('sample','filter',.3+.7*k*k);if(ctx)smpApply();if(B.i>=B.n){S.smpBuild=null;setKn('sample','filter',1);sgtSay('And... open! Drop time.')}try{const bb=document.querySelector('#wknobs .kbuild');if(bb){bb.textContent=S.smpBuild?'▲ BUILDING… bar '+(S.smpBuild.i+1)+' / 8 (tap to stop)':'▲ BUILD UP · 8 BARS';bb.classList.toggle('on',!!S.smpBuild)}}catch(e){}}
