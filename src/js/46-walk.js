@@ -69,7 +69,7 @@ function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c
   setSnd(c.p,c.snd);regen(c.p);if(c.p==='keys'&&S.walk.step>=1)askFollow();else sgtSay(rnd(SGT[c.p].ok));
   S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
 function pickCard(c){ensureAudio();if(c.p==='bpm'){pickBpm(c);return}if(c.mine){const O=mineOwn(c.p).find(x=>x.n===c.mn);if(O){mineApply(c.p,O);if(!S.playing)start();refreshWalk();saveSoon()}return}if(c.loop){const v=LOOP_LIST.find(x=>x.id===c.lid);if(!v){sgtSay('That loop is gone from MY LOOPS.');return}if(SMP&&SMP.lid===c.lid&&S.smp.on){goStep(WALK.indexOf('sample'));return}loopLoad(v);SMP.lid=c.lid;smpMixSet('lead');S.smp.on=true;S.smpView='play';sgtSay('Your loop '+v.name+' takes the hook. Tap it again to shape it on SAMPLE IT.');refreshWalk();saveSoon();return}const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
-  if(S.players[c.p]&&S.players[c.p].mute){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
+  /* the KEYS switch stays off while you pick progressions */if(S.players[c.p]&&S.players[c.p].mute&&c.p!=='keys'){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
 
 /* ---------- Sgt. Groove ---------- */
 let sgtText='',sgtBtns=null;
@@ -94,7 +94,7 @@ function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=
 
   $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=dealFor(p);refreshWalk()});
   /* v0.235: SOLO instead of SURPRISE ME: hear only this layer while you pick its card (tap again, or leave the step, to bring the band back) */
-  $('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(!PL.includes(p))return;ensureAudio();walkSolo(S.walkSolo===p?null:p);if(S.walkSolo&&!S.playing)start();refreshWalk()});
+  $('#wkmute').addEventListener('click',()=>{ensureAudio();if(S.walkSolo)walkSolo(null);S.players.keys.mute=!S.players.keys.mute;dirty();saveSoon();refreshWalk();toast(S.players.keys.mute?'Keys off. The chords still guide the bass and hook.':'Keys back on.')});$('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(!PL.includes(p))return;ensureAudio();walkSolo(S.walkSolo===p?null:p);if(S.walkSolo&&!S.playing)start();refreshWalk()});
   $('#wedit').addEventListener('click',()=>editSheet(WALK[S.walk.step]));
   $('#wplayb').addEventListener('click',()=>{ensureAudio();if(!S.playing)start();S.wPlay=!S.wPlay;refreshWalk()});
   $('#wtap').addEventListener('click',tapSheet);
@@ -125,11 +125,12 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
    else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=c.mine?!!(S.players[p].spec&&S.players[p].spec.ownN===c.mn&&!off):c.loop?!!(SMP&&SMP.lid===c.lid&&S.smp.on):!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
      const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='bpm'?(c._pv||(c._pv=bpmPrev(c.bpm))):p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
     /* v0.182: NONE, leave this layer out of the groove (no bassline, no percussion...). Picking any card brings it back. */
-    if(PL.includes(p)){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
-     b.addEventListener('click',()=>{ensureAudio();S.players[p].mute=!off;S.qCard=null;dirty();saveSoon();refreshWalk()});box.append(b);box.append(mineCard(p))}}}
+    /* v1.0: CHORDS has no NONE card: the cards choose the progression, the KEYS ON/OFF button (next to SOLO) mutes the chord sound and keeps the progression */
+    if(PL.includes(p)){if(p!=='keys'){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
+     b.addEventListener('click',()=>{ensureAudio();S.players[p].mute=!off;S.qCard=null;dirty();saveSoon();refreshWalk()});box.append(b)}box.append(mineCard(p))}}}
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
-  $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
+  $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';{const km=$('#wkmute'),off=S.players.keys.mute&&!(S.walkSolo&&S.walkSoloSave&&'keys' in S.walkSoloSave&&!S.walkSoloSave.keys);km.hidden=p!=='keys';km.textContent=off?'🔇 KEYS OFF':'🔊 KEYS ON';km.classList.toggle('on',off)}$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
   if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
   $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}

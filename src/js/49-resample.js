@@ -79,7 +79,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
   if(M.smpWowG)M.smpWowG.connect(src.detune);src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   /* v0.214: the loop's pump is triggered by the kick itself (see pumpAt), the same sidechain as the band */}
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
-const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='walk'||S.walk.smpOk||S.walk.step>=WALK.indexOf('sample'))&&(S.mode!=='track'||(S.curBar?S.curBar.smp!==false:smpInBlk(S.blk)));/* v0.211: in the blocks, only in bars where the loop is in */
+const smpOn=()=>S.smp.on&&SMP&&!S.walkSolo/* v1.0: any SOLO (a card step or the pattern writer) silences the loop too */&&(S.mode!=='walk'||S.walk.smpOk||S.walk.step>=WALK.indexOf('sample'))&&(S.mode!=='track'||(S.curBar?S.curBar.smp!==false:smpInBlk(S.blk)));/* v0.211: in the blocks, only in bars where the loop is in */
 /* v0.203 BAND knob: one control for what plays with the loop. Full band on top, the band minus one part (the loop replaces it), or less and less band */
 const SMP_MIX=[['full','nothing'],['bass','the bass'],['lead','the hook'],['keys','the chords'],['chank','the guitar'],['hstr','the strings'],['perc','the perc'],['drums','the drums'],['dp','all but drums'],['kick','all but the kick'],['alone','everything']];
 const SMP_REP=SMP_MIX.slice(1,8).map(([k,n])=>[k,n.slice(4).toUpperCase()]);

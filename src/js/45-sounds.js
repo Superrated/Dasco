@@ -51,7 +51,8 @@ const STRP={pstr:{pk:'pstr',a:.3},pstrhi:{pk:'pstrhi',a:.2,oct:1},pbrsec:{pk:'pb
  violins:{reg:.5,a:.18,oct:1,hsP:{a:.09,reg:.65,vib:.28,g:2.3}},
  pizz:{reg:.5,a:.14,stab:(t,ci,n)=>n.forEach((m,i)=>pluckNote(t+i*.006,m,.55,.985,.45,.09)),line:(t,m)=>pluckNote(t,m,.55,.985,.45,.12)},
  orch:{reg:.62,a:.14,stab:(t,ci)=>orchHit(t,ci)},
- harp:{reg:.5,a:.2,stab:(t,ci)=>{const pcs=chordNotes(ci,48,true).map(x=>x%12);let k=0;for(let m=55;m<=86;m++)if(pcs.includes(m%12))pluckNote(t+.032*k++,m,.7,.999,1.6,.07)},line:(t,m)=>pluckNote(t,m,.7,.999,1.6,.1)},
+ /* v1.0 harp: a clean, exactly tuned pluck (was a noisy plucked-noise loop that went out of tune up high); the chord is a soft upward sweep over about 2 octaves */
+ harp:{reg:.5,a:.2,stab:(t,ci)=>{const pcs=chordNotes(ci,48,true).map(x=>x%12);let k=0;for(let m=60;m<=84;m++)if(pcs.includes(m%12))harpNote(t+.055*k++,m,.028,1.8)},line:(t,m)=>harpNote(t,m,.04,2.2)},
  glass:{reg:.6,a:.14,stab:(t,ci,n)=>n.forEach(m=>bellNote(t,m+12,.05)),line:(t,m)=>bellNote(t,m,.07)}};
 const strP=()=>STRP[strKind()]||STRP.solina;
 
@@ -133,6 +134,11 @@ function brassChord(t,notes,len,vel){const pk=vel*.3;
 const KEYFN={wurli:wurliChord,dxep:dxChord,clav:clavChord,organ:organChord,vibes:vibesChord,brass:brassChord};
 
 /* ---------- one-shot voices for the string presets ---------- */
+/* harp string: triangle body + a quiet octave, a fast pluck and a ring that darkens as it fades, exactly in tune */
+function harpNote(t,m,vel,secs){const f=mtof(m),o1=osc('triangle',f,t),o2=osc('sine',f*2,t),g2=G(.22),lp=BQ('lowpass',Math.min(11000,f*9),.5),g=G(0);
+  lp.frequency.setValueAtTime(Math.min(11000,f*9),t);lp.frequency.exponentialRampToValueAtTime(Math.max(500,f*2.2),t+secs*.5);
+  o1.connect(lp);o2.connect(g2).connect(lp);lp.connect(g).connect(M.hstr);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.003);g.gain.setTargetAtTime(0,t+.003,secs*.28);
+  o1.start(t);o2.start(t);o1.stop(t+secs);o2.stop(t+secs)}
 function pluckNote(t,m,bright,loss,secs,vel){const s=ctx.createBufferSource();s.buffer=ks(m,bright,loss,secs);const g=G(vel),lp=BQ('lowpass',3500,.6);s.connect(lp).connect(g).connect(M.hstr);s.start(t);s.stop(t+secs)}
 function bellNote(t,m,vel){const fr=mtof(m),c=osc('sine',fr,t),mo=osc('sine',fr*3.5,t),mg=G(0),g=G(0);mg.gain.setValueAtTime(fr*2.5,t);mg.gain.setTargetAtTime(fr*.2,t,.3);mo.connect(mg).connect(c.frequency);
   g.gain.setValueAtTime(vel,t);g.gain.setTargetAtTime(0,t,.6);c.connect(g).connect(M.hstr);[c,mo].forEach(o=>{o.start(t);o.stop(t+2.5)})}
