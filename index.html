@@ -485,6 +485,9 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs .srow-opt button{font-size:9px;letter-spacing:-.01em;padding:0 1px}
 .kcredit{color:#e9b949!important;cursor:pointer;text-decoration:underline dotted;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
 #box p.kcredit{white-space:normal;font-size:12px;cursor:default;text-decoration:none}
+#wsteps button.swapped{text-decoration:line-through;text-decoration-thickness:2px;opacity:.75;position:relative}
+#wsteps button.swapped::after{content:'LOOP';position:absolute;top:-4px;right:-2px;font-size:8px;line-height:1;padding:2px 3px;border-radius:4px;background:#e9b949;color:#1d1316;text-decoration:none;font-weight:800}
+#wknobs .srow-fix button.krep{flex-grow:1.7}
 
 </style>
 </head>
@@ -1041,7 +1044,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.201';
+const VERSION='0.202';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -2643,6 +2646,8 @@ function drawSgt(){const cv=$('#sgt');if(!cv)return;const g=cv.getContext('2d'),
   C(40,19,4,'#e8c547');g.restore()}
 
 /* ---------- the screen ---------- */
+/* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge */
+function markSwap(){const r=typeof smpOn==='function'&&smpOn()?smpRep():null;[...$('#wsteps').children].forEach((b,k)=>{const on=WALK[k]===r;b.classList.toggle('swapped',on);b.title=on?'Replaced by the sample loop':''})}
 function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=>{const b=el('button','',WLABEL[p]);b.style.setProperty('--c',COL[p]||COL.vox);b.addEventListener('click',()=>goStep(i));st.append(b)});
 
   $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=dealFor(p);refreshWalk()});
@@ -2660,7 +2665,7 @@ function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=
 const dealFor=p=>p==='key'?dealKeys():p==='pack'?dealPacks():SOUNDS[p]?dealFit(p):[];
 function goStep(i){S.walk.step=i;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
 function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack');
-  [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k<i)});if(i===0||$('#wsteps').children[i])$('#wsteps').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
+  [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k<i)});markSwap();if(i===0||$('#wsteps').children[i])$('#wsteps').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
   if(!$('#wsay').textContent)sgtSay(sgtText||SGT[p].hi,sgtBtns);
   const col=COL[p]||COL.vox;$('#walk').style.setProperty('--c',col);
   $('#wcards').hidden=T;$('#wknobs').hidden=!T;$('#wtweaks').hidden=true;
@@ -2742,8 +2747,8 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   add('LEVEL',()=>(kn(p,'db',0)+12)/18,v=>{setKn(p,'db',Math.round(-12+v*18));if(ctx)applySounds()},()=>(kn(p,'db',0)>0?'+':'')+kn(p,'db',0)+' dB');
   K.push({l:'MORPH',hidden:1,get:()=>S.players[p].mor?S.players[p].mor.m:0,set:v=>setMorph(p,v),show:v=>''});return K}
 const SHOW_MORPH=false;
-function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+S.walk.step;const cur=S.walk.cur[p];
-  const head=el('div','khead'),kt=el('div','kt'),chips=el('div','kchips');head.append(kt);kt.append(el('b','',p==='key'?'GROOVE SETTINGS':p==='feel'?'THE FEEL':p==='sample'?'SAMPLE IT':'TWEAK THIS'),el('small','',p==='sample'?(SMP?(SMP.credit?'ⓘ '+creditLine(SMP.credit):S.smp.on?'your band, resampled · '+CHOPS[chopIdx()][0]:'sample ready, switched off'):'record 2 bars of your band'):p==='feel'?'push a part ahead or lay it back':p==='key'?nn(S.key)+' '+SCALES[S.scale].n+' · tempo, swing, pump and tape':(cur?cur.title+' · ':'')+sndName(p)));
+function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textContent='';box.dataset.k=p+S.walk.step;const cur=S.walk.cur[p];
+  const head=el('div','khead'),kt=el('div','kt'),chips=el('div','kchips');head.append(kt);kt.append(el('b','',p==='key'?'GROOVE SETTINGS':p==='feel'?'THE FEEL':p==='sample'?'SAMPLE IT':'TWEAK THIS'),el('small','',p==='sample'?(SMP?(SMP.credit?'ⓘ '+creditLine(SMP.credit):S.smp.on?(smpRep()?'loop replaces the '+smpRepName().toLowerCase():'loop plays on top of the band')+' · '+CHOPS[chopIdx()][0]:'sample ready, switched off'):'record 2 bars of your band'):p==='feel'?'push a part ahead or lay it back':p==='key'?nn(S.key)+' '+SCALES[S.scale].n+' · tempo, swing, pump and tape':(cur?cur.title+' · ':'')+sndName(p)));
   if(p==='sample'&&SMP&&SMP.credit){const sm=kt.querySelector('small');if(sm){sm.classList.add('kcredit');sm.addEventListener('click',creditSheet)}}
   if(p==='bass'||p==='lead'){const LN=[32,16,8,4],NM={32:'FULL',16:'1 BAR',8:'HALF BAR',4:'1 BEAT'},lb=el('button','kevery','LOOP '+NM[kn(p,'loop',32)]);
    lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='LOOP '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
@@ -2771,12 +2776,12 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
     if(SMP.mangled){const cl=el('button','ksmp','CLEAN');cl.addEventListener('click',()=>{cleanLoop();drawKnobs(p)});chips.append(cl)}
     if(SMP.kroot!=null){const kb=el('button','ksmp'+(S.smpKey!==false?' on':''),S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH OFF');kb.addEventListener('click',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Record tuned from '+keyMatchName()+' to your key.':'Record in its own key ('+keyMatchName()+').');drawKnobs(p);saveSoon()});chips.append(kb)}
     const vb=el('button','ksmp','TO VOX');vb.addEventListener('click',()=>loopToVox());chips.append(vb);
-    const lb=el('button','ksmp'+(smpLen()<32?' on':''),smpLenName());lb.title='Loop length. Tap the wave to move the start';lb.addEventListener('click',()=>{const i=SMP_LEN.findIndex(x=>x[0]===smpLen());S.smpLen=SMP_LEN[(i+1)%SMP_LEN.length][0];sgtSay(smpLen()<32?'Shorter loop: '+smpLenName().toLowerCase()+'. Tap the wave to pick where it starts.':'Full 2 bars again.');saveSoon();drawKnobs(p)});chips.append(lb);const rb=el('button','ksmp'+(smpRep()?' on':''),'SWAP '+smpRepName());rb.title='Which part the loop replaces';rb.addEventListener('click',()=>{const i=SMP_REP.findIndex(x=>x[0]===(S.smpRep||'auto'));S.smpRep=SMP_REP[(i+1)%SMP_REP.length][0];sgtSay(smpRep()?'The loop now replaces the '+SMP_REP.find(x=>x[0]===smpRep())[1].toLowerCase()+'. The rest of the band keeps playing.':'The loop plays over the band.');saveSoon();drawKnobs(p)});chips.append(rb);const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>loopNameSheet(()=>drawKnobs(p)));chips.append(sv)}
+    const lb=el('button','ksmp'+(smpLen()<32?' on':''),smpLenName());lb.title='Loop length. Tap the wave to move the start';lb.addEventListener('click',()=>{const i=SMP_LEN.findIndex(x=>x[0]===smpLen());S.smpLen=SMP_LEN[(i+1)%SMP_LEN.length][0];sgtSay(smpLen()<32?'Shorter loop: '+smpLenName().toLowerCase()+'. Tap the wave to pick where it starts.':'Full 2 bars again.');saveSoon();drawKnobs(p)});chips.append(lb);const rb=el('button','ksmp krep'+(smpRep()?' on':''),smpRep()?'REPLACES '+smpRepName():'ON TOP');rb.title='Which part the loop replaces';rb.addEventListener('click',()=>{const i=SMP_REP.findIndex(x=>x[0]===(S.smpRep||'auto'));S.smpRep=SMP_REP[(i+1)%SMP_REP.length][0];sgtSay(smpRep()?'The loop now replaces the '+SMP_REP.find(x=>x[0]===smpRep())[1].toLowerCase()+' (crossed out above). The rest of the band keeps playing.':'The loop plays on top of the full band.');saveSoon();drawKnobs(p);markSwap()});chips.append(rb);const sv=el('button','ksmp','SAVE');sv.addEventListener('click',()=>loopNameSheet(()=>drawKnobs(p)));chips.append(sv)}
    if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Loop on, over the band. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
   box.append(head);
   /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
-  if(p==='sample'&&chips.children.length){const G=[['GET',/^$/,'get'],['',/^$/,'opt'],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN|SWAP|LENGTH|BAR|BEAT/],['USE',/.*/]],
+  if(p==='sample'&&chips.children.length){const G=[['GET',/^$/,'get'],['',/^$/,'opt'],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN|REPLACES|ON TOP|BAR|BEAT/],['USE',/.*/]],
     rows=G.map(([n,,k])=>{const r=el('div','kchips srow srow-'+(k||n.toLowerCase()));r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re,k])=>k?c.dataset.row===k:re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
   else if(chips.children.length)box.append(chips);
   if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);if(ROLL_EDIT.has(p)){rollEdit(rc,p);box.append(el('p','rhint','Tap to add a note · tap a note to remove it · drag it up or down · hold to lock it, then RE-ROLL keeps it'))}requestAnimationFrame(sizeRoll)}
@@ -3197,7 +3202,7 @@ const smpOn=()=>S.smp.on&&SMP;
 /* v0.198: SWAP picks which part the loop replaces. AUTO = the part it was sampled from (nothing for a band loop) */
 const SMP_REP=[['auto','AUTO'],['none','NONE'],['bass','BASS'],['lead','HOOK'],['keys','CHORDS'],['chank','GUITAR'],['hstr','STRINGS'],['drums','DRUMS'],['perc','PERC']];
 function smpRep(){const r=S.smpRep||'auto';return r==='auto'?(SMP&&SMP.src&&SMP.src!=='band'?SMP.src:null):r==='none'?null:r}
-function smpRepName(){const r=S.smpRep||'auto';return r==='auto'?(smpRep()?SMP_REP.find(x=>x[0]===smpRep())[1]:'NONE'):SMP_REP.find(x=>x[0]===r)[1]}
+function smpRepName(){const x=SMP_REP.find(y=>y[0]===smpRep());return x?x[1]:'NONE'}
 function smpPartOn(p){if(!smpOn())return true;const rp=smpRep();if(rp&&p===rp)return false;/* the loop replaces that one part */if(rp)return true;const b=smpK('band',.8);if(b>=.65)return true;if(b<.05)return false;if(p==='drums')return true;return b>=.35&&p==='perc'}
 const smpKickOnly=()=>smpOn()&&smpK('band',.8)<.35;
 
@@ -3215,6 +3220,7 @@ function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP
   for(let x=0;x<W;x++){let m=0;const i0=Math.floor(x/W*n);for(let i=i0;i<i0+step&&i<n;i+=4)m=Math.max(m,Math.abs(a[i]));const h=m*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
   g.globalAlpha=1;for(let s=0;s<32;s++){g.fillStyle=s%16===0?'rgba(243,230,208,.35)':s%4===0?'rgba(243,230,208,.15)':'rgba(243,230,208,.05)';g.fillRect(s/32*W,0,Math.max(1,d*.6),H)}
   if(smpLen()<32){const a0=smpStart(),LN=smpLen();g.fillStyle='rgba(0,0,0,.55)';for(let s=0;s<32;s++){const inn=((s-a0+32)%32)<LN;if(!inn)g.fillRect(s/32*W,0,W/32+1,H)}g.fillStyle='#e9b949';g.fillRect(a0/32*W,0,2*d,H)}
+  {const rp=smpRep(),t=S.smp.on?(rp?'REPLACES THE '+SMP_REP.find(x=>x[0]===rp)[1]:'ON TOP OF THE BAND'):'LOOP OFF';g.font=`700 ${10*d}px 'Barlow Condensed',sans-serif`;const tw=g.measureText(t).width;g.fillStyle='rgba(29,19,22,.8)';g.fillRect(W-tw-12*d,2*d,tw+10*d,14*d);g.fillStyle=rp&&S.smp.on?'#e9b949':'#f3e6d0';g.textBaseline='middle';g.fillText(t,W-tw-7*d,9*d)}
   if(S.playing&&S.smp.on&&S.ui.s>=0){const ord=CHOPS[chopIdx()][1](),o=ord[S.ui.s%32],sl=o<0?-1:(smpStart()+o%smpLen())%32;g.fillStyle='rgba(243,230,208,.25)';g.fillRect(sl/32*W,0,W/32,H);g.fillStyle='#f3e6d0';g.fillRect((S.ui.s%32)/32*W,0,2*d,H)}}
 
 /* ---------- CRATE DIG: pull 2 bars from a free (Creative Commons / public domain) recording on the Internet Archive ----------

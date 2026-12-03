@@ -468,3 +468,6 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs .srow-opt button{font-size:9px;letter-spacing:-.01em;padding:0 1px}
 .kcredit{color:#e9b949!important;cursor:pointer;text-decoration:underline dotted;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
 #box p.kcredit{white-space:normal;font-size:12px;cursor:default;text-decoration:none}
+#wsteps button.swapped{text-decoration:line-through;text-decoration-thickness:2px;opacity:.75;position:relative}
+#wsteps button.swapped::after{content:'LOOP';position:absolute;top:-4px;right:-2px;font-size:8px;line-height:1;padding:2px 3px;border-radius:4px;background:#e9b949;color:#1d1316;text-decoration:none;font-weight:800}
+#wknobs .srow-fix button.krep{flex-grow:1.7}
