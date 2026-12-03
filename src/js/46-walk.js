@@ -17,7 +17,7 @@ const SGT={
  pack:{hi:'Last pick, recruit: how does your song move? Each pack brings its own fills, builds and drops, and the song length.',ok:['Now that is an arrangement.','The floor approves.','Build it, drop it.']},
  hstr:{hi:'Strings, my friend. Just a little sparkle on top. Easy does it.',ok:['Smoooth.','Silk sheets, baby.']},
  vox:{hi:'Vocals. Load a clip or film one with RECORD. Or skip ahead, cool cat.',ok:['Sweet voice.']},
- sample:{hi:'Sample your band or dig a record. Then filter it, chop it, pump it.',ok:['Filter it! Filter it!','Ooh, French.']},
+ sample:{hi:'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',ok:['Filter it! Filter it!','Ooh, French.']},
  feel:{hi:'Last thing, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket... then FINISH.',ok:['Oh, that pocket.','Now it breathes.','Funky. Very funky.']}};
 const DICE=['Sgt. Groove rolls the dice!','Trust the dog.','Wild card! Do not ask me why.','I found this one under the couch.'];
 const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV9',c:[0,6,0,6]},{n:'ITALO DRAMA',s:'i – VI – VII – i',c:[0,4,5,0]},{n:'DEEP GROOVE',s:'i – ♭VII',c:[0,5,0,5]},
@@ -338,15 +338,16 @@ function smpTop(p){const R=[],redo=()=>drawKnobs(p),act=(t,f,c)=>{const b=el('bu
 const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=el('input'),val=el('small');inp.type='range';inp.min=0;inp.max=100;const sh=()=>{const db=Math.round((smpK('level',.6)-.6)*30);val.textContent=(db>0?'+':'')+db+' dB'};inp.value=Math.round(smpK('level',.6)*100);sh();
   inp.addEventListener('input',()=>{ensureAudio();setKn('sample','level',inp.value/100);if(ctx)smpApply();sh()});inp.addEventListener('change',saveSoon);inp.addEventListener('dblclick',()=>{inp.value=60;setKn('sample','level',.6);if(ctx)smpApply();sh()});r.append(lab,inp,val);return r};
  if(smpView()==='get'){const pk=smpPick();
-  const src=(k,ic,t,sub)=>{const b=el('button','ksmp srcbig src-'+k+(pk===k?' on':''));b.append(el('b','',ic+' '+t),el('small','',sub));b.addEventListener('click',()=>{S.smpPick=k;redo()});return b};
-  R.push(rowOf('srcrow',src('song','🎚','MY SONG','your groove'),src('rec','💿','RECORD','crate digger'),src('file','📁','WAV FILE','from your phone')));
-  if(pk==='song')R.push(rowOf('optrow',act('PART: '+smpSrcName()+' ▸',()=>{const i=SMP_SRC.findIndex(x=>x[0]===(S.smpSrc||'band'));S.smpSrc=SMP_SRC[(i+1)%SMP_SRC.length][0];saveSoon();redo()},'kset'),
-    act(S.smpRec?'● RECORDING…':'● SAMPLE 2 BARS',()=>{sampleIt();redo()},'kgo')));
+  const src=(k,ic,t,sub)=>{const b=el('button','ksmp srcbig src-'+k+(pk===k?' on':''));b.append(el('i','',ic),el('b','',t),el('small','',sub));b.addEventListener('click',()=>{S.smpPick=k;redo()});return b};
+  /* v1.0: four ways to get a loop, side by side; SAVED = your loop library */
+  R.push(rowOf('srcrow'+(SMP?'':' nosmp'),src('song','🎚','MY SONG','your groove'),src('rec','💿','RECORD','crate digger'),src('file','📁','WAV FILE','from phone'),src('lib','📚','SAVED','my loops')));
+  if(pk==='song')R.push(rowOf('optrow',act(S.smpRec?'● RECORDING…':'● SAMPLE 2 BARS',()=>{sampleIt();redo()},'kgo kbig'),act('FROM: '+smpSrcName()+' ▸',()=>{const i=SMP_SRC.findIndex(x=>x[0]===(S.smpSrc||'band'));S.smpSrc=SMP_SRC[(i+1)%SMP_SRC.length][0];saveSoon();redo()},'kset ksmall')));
   if(pk==='rec')R.push(rowOf('optrow',act('KIND: '+({'DISCO & FUNK':'FUNK','GOSPEL & BLUES':'BLUES','ROCK & PSYCH':'ROCK','ELECTRONIC':'SYNTH','ORCHESTRA':'ORCH'}[digGenre()[0]]||digGenre()[0])+' ▸',()=>{S.digG=((S.digG||0)+1)%DIG_GENRES.length;saveSoon();redo()},'kset'),
     act(S.digVox?'VOCALS ✓':'VOCALS',()=>{S.digVox=!S.digVox;sgtSay(S.digVox?'Vocal hunt on: the dig looks for the part with a voice.':'Vocal hunt off: any part of the record.');saveSoon();redo()},'kset'+(S.digVox?' on':'')),
     act(S.digging?'DIGGING…':'DIG ▸',async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}},'kgo')));
   if(pk==='file')R.push(rowOf('optrow',act('CHOOSE A FILE ▸',()=>smpImport(redo),'kgo')));
-  R.push(rowOf('optrow',act('MY LOOPS',()=>loopSheet(redo),'kset'),...(SMP?[act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob]:[])));if(SMP)R.push(volRow());return R}
+  if(pk==='lib')R.push(rowOf('optrow',act('PICK A SAVED LOOP ▸',()=>loopSheet(redo),'kgo')));
+  if(SMP)R.push(rowOf('optrow',act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob));if(SMP)R.push(volRow());return R}
  R.push(rowOf('playrow',act('↺ NEW',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset'),...(DIG&&SMP.from==='rec'?[act('✂ ADJUST CUT',()=>adjustSheet(redo),'kgo')]:[]),ob));R.push(volRow());return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','RHYTHM'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};

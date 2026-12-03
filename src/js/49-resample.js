@@ -104,7 +104,7 @@ async function smpRestore(){try{const db=await smpDB();const v=await new Promise
   if(v&&ctx&&!SMP)smpUnpack(v)}catch(e){}}
 
 /* the waveform on the SAMPLE IT page, with the slices and the playhead */
-function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP){g.fillStyle='#bfae9a';g.textAlign='center';g.fillText(S.smpRec?'RECORDING…':S.digging?'DIGGING…':smpPick()==='rec'?'TAP DIG FOR A RECORD':smpPick()==='file'?'CHOOSE A FILE FROM YOUR PHONE':'TAP SAMPLE 2 BARS',W/2,H/2);g.textAlign='left';return}
+function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP){g.fillStyle='#bfae9a';g.textAlign='center';g.fillText(S.smpRec?'RECORDING…':S.digging?'DIGGING…':smpPick()==='rec'?'TAP DIG: A RANDOM RECORD, CREDITED':smpPick()==='file'?'CHOOSE A WAV FILE FROM YOUR PHONE':smpPick()==='lib'?'PICK ONE OF YOUR SAVED LOOPS':'SAMPLE 2 BARS OF YOUR GROOVE, ON THE BEAT',W/2,H/2);g.textAlign='left';return}
   const a=SMP.buf.getChannelData(0),n=a.length,col=COL.vox,step=Math.max(1,Math.floor(n/W));g.fillStyle=col;g.globalAlpha=S.smp.on?.85:.35;
   for(let x=0;x<W;x++){let m=0;const i0=Math.floor(x/W*n);for(let i=i0;i<i0+step&&i<n;i+=4)m=Math.max(m,Math.abs(a[i]));const h=m*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
   g.globalAlpha=1;for(let s=0;s<32;s++){g.fillStyle=s%16===0?'rgba(243,230,208,.35)':s%4===0?'rgba(243,230,208,.15)':'rgba(243,230,208,.05)';g.fillRect(s/32*W,0,Math.max(1,d*.6),H)}
