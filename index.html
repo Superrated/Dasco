@@ -553,6 +553,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #songView .songmix .mixrow button{min-height:30px;font-size:11px;padding:0}#songView .mixh{margin:6px 0 0;font-size:12px;letter-spacing:.1em;color:#e9b949}
 #songView .mstpre button{flex:1;min-width:0;font-size:10.5px;padding:0 2px;min-height:34px}#songView .mstpre button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 #songView .mstrow{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center}#songView .mstrow b{font-size:11.5px}#songView .mstrow input{accent-color:#e9b949;width:100%}
+#bNew{min-width:0;padding:0 10px;font-size:12px;white-space:nowrap}
 
 </style>
 </head>
@@ -568,6 +569,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
   <div id="bar2">
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">PLAY</button><button data-m="save">SAVE</button></div>
     <div class="seg" id="songTabs" hidden><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
+    <button id="bNew" title="Start a new groove">＋ NEW</button>
     <button id="bMix" hidden>MIXER</button>
     <button id="bRec" hidden>● REC TRACK</button>
     
@@ -1112,7 +1114,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.235';
+const VERSION='0.236';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -3125,9 +3127,14 @@ function dealBpm(){return BPMS.map(([b,n,d])=>({p:'bpm',bpm:b,title:b+' BPM',sub
 function pickBpm(c){ensureAudio();S.bpm=c.bpm;S.bpmSet=true;setTempoNodes();S.walk.cur.bpm=c;if(!S.playing)start();sgtSay(rnd(SGT.bpm.ok)+' '+c.bpm+' BPM: '+c.sub+'.');try{refresh()}catch(e){}refreshWalk();saveSoon()}
 
 /* v0.232 NEW GROOVE: one tap from anywhere. Offers to save the one you have first */
-function newGrooveAsk(){sheet(b=>{const nm=el('input');nm.className='sname';nm.placeholder='Name this groove';nm.value=S.loopName||'';const ask=el('div','');
-  b.append(el('h2','','NEW GROOVE'),el('p','','Start fresh from the tempo. Keep the one you have?'),nm,ask,
-   row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newLoop()}),'gold'),btn('JUST START NEW',()=>{closeSheet();newLoop()})),row(btn('CANCEL',closeSheet)))})}
+function newGrooveAsk(){let sure=false;sheet(b=>{const nm=el('input');nm.className='sname';nm.placeholder='Name this groove';nm.value=S.loopName||'';const ask=el('div','');
+  const just=btn('JUST START NEW',()=>{if(!sure){sure=true;just.textContent='SURE? TAP AGAIN';just.classList.add('libsure');return}closeSheet();newGrooveGo()});
+  b.append(el('h2','','NEW GROOVE'),el('p','','Start fresh from the tempo. Save the one you have first? (Either way you can bring it back once with ↶ in the menu.)'),nm,ask,
+   row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newGrooveGo()}),'gold'),just),row(btn('CANCEL',closeSheet)))})}
+/* v0.236 safety: the groove you leave is kept, so ↶ BRING BACK can restore it once */
+function newGrooveGo(){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),at:Date.now()}))}catch(e){}newLoop();toast('New groove! Changed your mind? MENU → ↶ BRING BACK')}
+function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}
+  applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;enterTrack();saveSoon();toast('Your groove is back')}
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
 function smpPadsUI(p){const g=el('div','smppads'),redo=()=>drawKnobs(p);if(!SMP.pads)smpFindPads();
@@ -4215,7 +4222,7 @@ function buildPads(){const pads=$('#pads');pads.textContent='';
 function drawFx(){if(S.tab!=='fx')return;const sc=curScene();document.querySelectorAll('.fx').forEach(p=>{const n=p.dataset.n;const v=held[n]?(S.fxNow&&S.fxNow[n])||0:sc[n]||0;const l=p.firstChild;
   if(n==='fi'){l.style.height=Math.abs(v)*50+'%';l.style.bottom=v>=0?'50%':(50-Math.abs(v)*50)+'%'}else l.style.height=v*100+'%'})}
 /* three modes (v0.165): BUILD (the walkthrough), PLAY (the track), SAVE (the library sheet). The old hook screen is gone. */
-function refresh(){if(S.mode==='hook')S.mode='walk';const walk=S.mode==='walk',track=S.mode==='track';$('#walk').hidden=!walk;$('#track').hidden=!track;$('#bRec').hidden=true;$('#bMix').hidden=true;$('#songTabs').hidden=!track;songTabsUI();$('#deck').hidden=walk||track;/* v0.231: song mode shapes the arrangement, no live pads */$('#bar2').hidden=false;
+function refresh(){if(S.mode==='hook')S.mode='walk';const walk=S.mode==='walk',track=S.mode==='track';$('#walk').hidden=!walk;$('#track').hidden=!track;$('#bRec').hidden=true;$('#bMix').hidden=true;$('#songTabs').hidden=!track;$('#bNew').hidden=track;songTabsUI();$('#deck').hidden=walk||track;/* v0.231: song mode shapes the arrangement, no live pads */$('#bar2').hidden=false;
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));if(walk)refreshWalk();
   $('#bPlay').textContent=S.playing?'STOP':'PLAY';$('#bPlay').className=S.playing?'on':'gold';
   $('#bSet').textContent=S.bpm+' '+keyLabel();
@@ -4340,7 +4347,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
    devAbout(),
    installRow(),
-   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT SONG',()=>exportAsk(),'gold')),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT SONG',()=>exportAsk(),'gold')),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -4453,6 +4460,7 @@ function wire(){
   $('#bSet').addEventListener('click',setSheet);
   $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else libSheet('songs')});
   $('#bMix').addEventListener('click',mixSheet);
+  $('#bNew').addEventListener('click',()=>newGrooveAsk());
   $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});
   $('#bForm').addEventListener('click',()=>formSheet());
   $('#bAuto').addEventListener('click',()=>{S.auto=!S.auto;if(S.auto){S.songPos=Math.max(0,songOrder().indexOf(S.blk));S.qBlk=null}toast(S.auto?'AUTO: the blocks play as a song':'AUTO off: the block loops');refresh();saveSoon()});

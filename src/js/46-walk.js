@@ -366,9 +366,14 @@ function dealBpm(){return BPMS.map(([b,n,d])=>({p:'bpm',bpm:b,title:b+' BPM',sub
 function pickBpm(c){ensureAudio();S.bpm=c.bpm;S.bpmSet=true;setTempoNodes();S.walk.cur.bpm=c;if(!S.playing)start();sgtSay(rnd(SGT.bpm.ok)+' '+c.bpm+' BPM: '+c.sub+'.');try{refresh()}catch(e){}refreshWalk();saveSoon()}
 
 /* v0.232 NEW GROOVE: one tap from anywhere. Offers to save the one you have first */
-function newGrooveAsk(){sheet(b=>{const nm=el('input');nm.className='sname';nm.placeholder='Name this groove';nm.value=S.loopName||'';const ask=el('div','');
-  b.append(el('h2','','NEW GROOVE'),el('p','','Start fresh from the tempo. Keep the one you have?'),nm,ask,
-   row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newLoop()}),'gold'),btn('JUST START NEW',()=>{closeSheet();newLoop()})),row(btn('CANCEL',closeSheet)))})}
+function newGrooveAsk(){let sure=false;sheet(b=>{const nm=el('input');nm.className='sname';nm.placeholder='Name this groove';nm.value=S.loopName||'';const ask=el('div','');
+  const just=btn('JUST START NEW',()=>{if(!sure){sure=true;just.textContent='SURE? TAP AGAIN';just.classList.add('libsure');return}closeSheet();newGrooveGo()});
+  b.append(el('h2','','NEW GROOVE'),el('p','','Start fresh from the tempo. Save the one you have first? (Either way you can bring it back once with ↶ in the menu.)'),nm,ask,
+   row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newGrooveGo()}),'gold'),just),row(btn('CANCEL',closeSheet)))})}
+/* v0.236 safety: the groove you leave is kept, so ↶ BRING BACK can restore it once */
+function newGrooveGo(){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),at:Date.now()}))}catch(e){}newLoop();toast('New groove! Changed your mind? MENU → ↶ BRING BACK')}
+function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}
+  applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;enterTrack();saveSoon();toast('Your groove is back')}
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
 function smpPadsUI(p){const g=el('div','smppads'),redo=()=>drawKnobs(p);if(!SMP.pads)smpFindPads();
