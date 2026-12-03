@@ -1118,7 +1118,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.237';
+const VERSION='0.238';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1887,7 +1887,7 @@ const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUIT
 const BS_GROUPS=[
  ['parts','PARTS'],
  ['vox','VOCALS',[['auto','AS PLANNED'],['none','NO VOCALS'],['hookonly','HOOK VOCAL ONLY'],['chop','CHOPPED'],['echo','ECHO THROW'],['rev','REVERSED INTO NEXT']]],
- ['filt','FILTER',[['auto','AUTO'],['open','OPEN'],['closed','MUFFLED'],['up','OPENS UP'],['down','CLOSES DOWN'],['wobble','WOBBLE']]],
+ ['filt','FILTER',[['auto','AUTO'],['open','OPEN'],['closed','MUFFLED'],['up','OPENS UP'],['down','CLOSES DOWN'],['wobble','WOBBLE'],['hpup','HIGH-PASS UP'],['hpdown','HIGH-PASS DOWN'],['hpthin','THIN (HIGH-PASS)']]],
  ['bass','BASS',[['auto','AUTO'],['lastout','OUT LAST BAR'],['oct','OCTAVE DOWN'],['late','ENTERS HALFWAY'],['off','OUT']]],
  ['drums','DRUMS',[['auto','FULL'],['thin','THIN'],['hats','HATS ONLY'],['half','HALF TIME'],['nokick','NO KICK'],['four','KICK ONLY']]],
  ['hook','HOOK',[['auto','AUTO'],['off','OFF'],['on','ON'],['alt','EVERY OTHER BAR'],['oct','OCTAVE UP'],['bloom','BLOOM: LONGER + OPENS + REVERB']]],
@@ -1905,7 +1905,7 @@ function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).lengt
   /* PARTS: off or thin (thin = every other bar; vocals: every 4th bar only) */
   const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='on'){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line';if(p==='vox')b.voxForce=true}if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true;if(mu[p]==='thin'&&i%2===0){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line'}}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
   if(X.vox&&X.vox!=='auto'&&mu.vox!=='off')P.forEach(b=>b.voxMode=X.vox);
-  if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);
+  if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);else if(X.filt==='hpup')P.forEach((b,i)=>{b.hp=i/L;b.hpTo=(i+1)/L});else if(X.filt==='hpdown')P.forEach((b,i)=>{b.hp=1-i/L;b.hpTo=1-(i+1)/L});else if(X.filt==='hpthin')P.forEach(b=>{b.hp=.55;b.hpTo=.55});
   if(X.bass==='lastout')at(L).bassOut=true;else if(X.bass==='oct')P.forEach(b=>b.bassOct=-12);else if(X.bass==='late')P.forEach((b,i)=>{if(i<4)b.bassOut=true});else if(X.bass==='off')P.forEach(b=>b.bassOut=true);
   if(X.drums==='thin')P.forEach(b=>b.thin=true);else if(X.drums==='hats')P.forEach(b=>b.hatsOnly=true);else if(X.drums==='half')P.forEach(b=>b.halfTime=true);else if(X.drums==='nokick')P.forEach(b=>b.noKick=true);else if(X.drums==='four')P.forEach(b=>b.kickOnly=true);
   if(X.hook==='off')P.forEach(b=>b.hook=false);else if(X.hook==='on')P.forEach(b=>b.hook=true);else if(X.hook==='alt')P.forEach((b,i)=>b.hook=i%2===0);else if(X.hook==='oct')P.forEach(b=>{b.hook=true;b.hookOct=true});else if(X.hook==='bloom')P.forEach((b,i)=>{b.hook=true;b.bloom=i/L});
@@ -1940,7 +1940,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */M.master=G(.2);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
-  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=3;/* v0.185: +3 dB, the top end still measured dull */M.tapeLP.disconnect();M.mBass=BQ('lowshelf',110,.7);M.mBass.gain.value=0;M.tapeLP.connect(M.mBass).connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
+  M.sweepHP=BQ('highpass',20,.7);M.master.connect(M.sweepHP).connect(monoLows(M.glue));/* v0.238: the high-pass sweep for the block FILTER options */M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=3;/* v0.185: +3 dB, the top end still measured dull */M.tapeLP.disconnect();M.mBass=BQ('lowshelf',110,.7);M.mBass.gain.value=0;M.tapeLP.connect(M.mBass).connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-4;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
@@ -3721,7 +3721,7 @@ function nextBarTime(){if(!S.playing)return ctx.currentTime+.5;return S.nextT+((
 function start(){ensureAudio();if(S.playing)return;S.playing=true;keepAwake(true);S.nextT=ctx.currentTime+.08;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
   if(S.mode==='track'){if(S.auto){const F=songOrder();let i=F.indexOf(S.blk);if(i<0||S.songEnded)i=0;S.songEnded=false;S.songPos=i;S.blk=F[i]}S.plan=blockPlan(S.blk);S.pbar=-1;S.qBlk=null}
   applyScene(S.fx,.02);uiQ.length=0;refresh()}
-function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);refresh();dirty()}
+function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);if(ctx&&M.sweepHP)M.sweepHP.frequency.setTargetAtTime(20,ctx.currentTime,.05);refresh();dirty()}
 const sweepHz=v=>Math.min(20000,260*Math.pow(2,v*6.3));
 
 /* what happens on the first 16th of a bar */
@@ -3748,6 +3748,7 @@ function barStart(t,x){evoTick(t,16*x.d);
   if(!PK&&(S.pbar===7||(S.qBlk!=null&&S.pbar===3))&&S.transit!==false){const nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk);
     if(up>0){if(!b.riser&&!b.hush)b.riser=1;revSnare(t+16*x.d,.9);S.land=true}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
+  if(M.sweepHP){const hz=v=>20*Math.pow(60,v||0);M.sweepHP.frequency.setValueAtTime(hz(b.hp),t);M.sweepHP.frequency.linearRampToValueAtTime(hz(b.hpTo??nb.hp),t+16*x.d)}
   M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);
   {const F=voxFires(b);F.forEach(k=>{const q=S.vox[k],o={stut:q.stut,echo:q.echo,rev:q.rev};if(b.voxMode==='chop')q.stut=true;if(b.voxMode==='echo'&&b.i===7)q.echo=true;if(b.voxMode==='rev'&&b.i===7)q.rev=true;playVox(k,t);Object.assign(q,o)});

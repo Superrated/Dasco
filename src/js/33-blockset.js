@@ -6,7 +6,7 @@ const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUIT
 const BS_GROUPS=[
  ['parts','PARTS'],
  ['vox','VOCALS',[['auto','AS PLANNED'],['none','NO VOCALS'],['hookonly','HOOK VOCAL ONLY'],['chop','CHOPPED'],['echo','ECHO THROW'],['rev','REVERSED INTO NEXT']]],
- ['filt','FILTER',[['auto','AUTO'],['open','OPEN'],['closed','MUFFLED'],['up','OPENS UP'],['down','CLOSES DOWN'],['wobble','WOBBLE']]],
+ ['filt','FILTER',[['auto','AUTO'],['open','OPEN'],['closed','MUFFLED'],['up','OPENS UP'],['down','CLOSES DOWN'],['wobble','WOBBLE'],['hpup','HIGH-PASS UP'],['hpdown','HIGH-PASS DOWN'],['hpthin','THIN (HIGH-PASS)']]],
  ['bass','BASS',[['auto','AUTO'],['lastout','OUT LAST BAR'],['oct','OCTAVE DOWN'],['late','ENTERS HALFWAY'],['off','OUT']]],
  ['drums','DRUMS',[['auto','FULL'],['thin','THIN'],['hats','HATS ONLY'],['half','HALF TIME'],['nokick','NO KICK'],['four','KICK ONLY']]],
  ['hook','HOOK',[['auto','AUTO'],['off','OFF'],['on','ON'],['alt','EVERY OTHER BAR'],['oct','OCTAVE UP'],['bloom','BLOOM: LONGER + OPENS + REVERB']]],
@@ -24,7 +24,7 @@ function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).lengt
   /* PARTS: off or thin (thin = every other bar; vocals: every 4th bar only) */
   const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='on'){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line';if(p==='vox')b.voxForce=true}if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true;if(mu[p]==='thin'&&i%2===0){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line'}}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
   if(X.vox&&X.vox!=='auto'&&mu.vox!=='off')P.forEach(b=>b.voxMode=X.vox);
-  if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);
+  if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);else if(X.filt==='hpup')P.forEach((b,i)=>{b.hp=i/L;b.hpTo=(i+1)/L});else if(X.filt==='hpdown')P.forEach((b,i)=>{b.hp=1-i/L;b.hpTo=1-(i+1)/L});else if(X.filt==='hpthin')P.forEach(b=>{b.hp=.55;b.hpTo=.55});
   if(X.bass==='lastout')at(L).bassOut=true;else if(X.bass==='oct')P.forEach(b=>b.bassOct=-12);else if(X.bass==='late')P.forEach((b,i)=>{if(i<4)b.bassOut=true});else if(X.bass==='off')P.forEach(b=>b.bassOut=true);
   if(X.drums==='thin')P.forEach(b=>b.thin=true);else if(X.drums==='hats')P.forEach(b=>b.hatsOnly=true);else if(X.drums==='half')P.forEach(b=>b.halfTime=true);else if(X.drums==='nokick')P.forEach(b=>b.noKick=true);else if(X.drums==='four')P.forEach(b=>b.kickOnly=true);
   if(X.hook==='off')P.forEach(b=>b.hook=false);else if(X.hook==='on')P.forEach(b=>b.hook=true);else if(X.hook==='alt')P.forEach((b,i)=>b.hook=i%2===0);else if(X.hook==='oct')P.forEach(b=>{b.hook=true;b.hookOct=true});else if(X.hook==='bloom')P.forEach((b,i)=>{b.hook=true;b.bloom=i/L});
