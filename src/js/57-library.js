@@ -43,3 +43,12 @@ function voxPut(v){const b=ctx.createBuffer(1,v.L.length,v.sr);b.getChannelData(
 function mineRename(p,O,n){const old=O.n;O.n=n;if(S.walk.cur[p]&&S.walk.cur[p].title===old)S.walk.cur[p].title=n;const sp=S.players[p]&&S.players[p].spec;if(sp&&sp.ownN===old)sp.ownN=n;
   if(p==='lead')mineStore();else mine2Store();try{refreshWalk()}catch(e){}saveSoon()}
 function mineDelete(p,O){if(p==='lead'){O.del=1;O.ev=[];mineStore()}else{MINE2[p]=MINE2[p].filter(q=>q!==O);mine2Store()}try{refreshWalk()}catch(e){}}
+
+/* v0.218: on a vocal pad, FROM LIBRARY picks one of your saved vocals (cuts and recordings). Tap to hear, tap again to load it on this pad */
+async function voxLibPick(i,pg){pg=pg||0;const all=(await loopAll()).filter(v=>v.kind==='vox'),per=6,pages=Math.max(1,Math.ceil(all.length/per));pg=Math.min(pg,pages-1);
+  sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCAL '+(i+1)+' · FROM LIBRARY'));
+   if(!all.length)b.append(el('p','','No saved vocals yet. Recordings on a pad and cuts from SAMPLE IT → CUT A VOCAL are kept in the library.'));
+   const list=el('div','liblist');all.slice(pg*per,pg*per+per).forEach(v=>{const r=el('div','librow'),u=el('button','libname'+(S.voxSel===v.id?' sel':''));u.append(el('b','',v.name),el('small','',(v.L.length/v.sr).toFixed(1)+' s'+(S.voxSel===v.id?' · tap again to load':'')));
+    u.addEventListener('click',()=>{ensureAudio();if(S.voxSel===v.id){S.voxSel=null;const b2=ctx.createBuffer(1,v.L.length,v.sr);b2.getChannelData(0).set(v.L);const q=S.vox[i];q.buf=b2;q.bufR=null;q.name=v.name;q.credit=v.credit||null;try{playVox(i,ctx.currentTime+.03)}catch(e){}try{refresh()}catch(e){}voxSheet(i);return}
+     S.voxSel=v.id;try{const b2=ctx.createBuffer(1,v.L.length,v.sr);b2.getChannelData(0).set(v.L);const s=ctx.createBufferSource();s.buffer=b2;s.connect(M.master||ctx.destination);s.start()}catch(e){}voxLibPick(i,pg)});r.append(u);list.append(r)});
+   b.append(list,row(btn('◀',()=>voxLibPick(i,Math.max(0,pg-1))),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>voxLibPick(i,Math.min(pages-1,pg+1))),btn('BACK',()=>voxSheet(i),'gold')))})}
