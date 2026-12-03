@@ -537,3 +537,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #songView .mstpre button{flex:1;min-width:0;font-size:10.5px;padding:0 2px;min-height:34px}#songView .mstpre button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 #songView .mstrow{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center}#songView .mstrow b{font-size:11.5px}#songView .mstrow input{accent-color:#e9b949;width:100%}
 #bNew{min-width:0;padding:0 10px;font-size:12px;white-space:nowrap}
+#blkInfo::after{content:none!important}
+/* v0.237: nothing smaller than 11 px */
+#wknobs .srow-opt button,#wknobs .kfp,#blkPanel .bstabs button,#blkPanel .bsopts.bs4 button,.mineroles button,.minerows button,#wknobs .srcbig small,.mineitem small,.librow .libname small,#blkPanel .bsopts button,#songView .mstpre button,.mtile small,.minepad small,#wknobs .srow2 button{font-size:11px!important}
+#songTabs button{padding:0 6px!important;font-size:11px!important}#bar2{gap:6px}

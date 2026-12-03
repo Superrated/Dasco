@@ -11,8 +11,8 @@ const CORE=['drums','perc','bass','chank','keys'];
 const BLOCKS=[
  {id:'intro', name:'INTRO',   parts:['drums'],                       groove:'A',sweep:[1,1],   moves:[[0,'kickHP',4],[7,'tomFill']]},
  {id:'ride',  name:'RIDE',    parts:['drums','perc','bass'],         groove:'A',sweep:[.7,1],  moves:[[3,'dub'],[7,'bassOut',1]]},
- {id:'grvA',  name:'GROOVE A',parts:CORE,                            groove:'A',sweep:[1,1],   moves:[[0,'stab'],[6,'hatDrop'],[7,'dub']]},
- {id:'grvB',  name:'GROOVE B',parts:CORE,                            groove:'B',sweep:[1,1],   moves:[[0,'sweep',8],[7,'tomFill']]},
+ {id:'grvA',  name:'VERSE A',parts:CORE,                            groove:'A',sweep:[1,1],   moves:[[0,'stab'],[6,'hatDrop'],[7,'dub']]},
+ {id:'grvB',  name:'VERSE B',parts:CORE,                            groove:'B',sweep:[1,1],   moves:[[0,'sweep',8],[7,'tomFill']]},
  {id:'hook',  name:'HOOK',    parts:CORE,                            groove:'A',sweep:[1,1],   moves:[[0,'crash'],[0,'hook',8],[7,'dub']]},
  {id:'break', name:'BREAK',   parts:['perc','keys'],                 groove:'A',sweep:[.45,.9],moves:[[0,'strings',4,'swell'],[2,'vox',2],[4,'riser',4],[4,'roll',4],[7,'hush']]},
  {id:'peak',  name:'PEAK',    parts:CORE,                            groove:'B',sweep:[1,1],   moves:[[0,'crash'],[0,'hook',8],[0,'strings',8,'line'],[4,'vox',4],[7,'tomFill']]},

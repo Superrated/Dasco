@@ -10,9 +10,9 @@ const BS_GROUPS=[
  ['bass','BASS',[['auto','AUTO'],['lastout','OUT LAST BAR'],['oct','OCTAVE DOWN'],['late','ENTERS HALFWAY'],['off','OUT']]],
  ['drums','DRUMS',[['auto','FULL'],['thin','THIN'],['hats','HATS ONLY'],['half','HALF TIME'],['nokick','NO KICK'],['four','KICK ONLY']]],
  ['hook','HOOK',[['auto','AUTO'],['off','OFF'],['on','ON'],['alt','EVERY OTHER BAR'],['oct','OCTAVE UP'],['bloom','BLOOM: LONGER + OPENS + REVERB']]],
- ['build','BUILD-UP',[['auto','PACK'],['none','NONE'],['riser','RISER'],['snareBuild','SNARE ROLL'],['kickDrop','KICK DROP'],['sweepUp','FILTER OPENS'],['stripDown','STRIP TO HATS'],['crash4','CRASH ON EVERY BEAT'],['hookTease','HOOK TEASE'],['stringSwell','STRING SWELL'],['halfTime','HALF TIME'],['lighten','BEAT THINS OUT']]],
+ ['build','BUILD',[['auto','PACK'],['none','NONE'],['riser','RISER'],['snareBuild','SNARE ROLL'],['kickDrop','KICK DROP'],['sweepUp','FILTER OPENS'],['stripDown','STRIP TO HATS'],['crash4','CRASH ON EVERY BEAT'],['hookTease','HOOK TEASE'],['stringSwell','STRING SWELL'],['halfTime','HALF TIME'],['lighten','BEAT THINS OUT']]],
  ['end','ENDING',[['auto','PACK'],['tom','TOM FILL'],['roll','SNARE ROLL'],['clap','CLAP ROLL'],['kick','KICK DROP'],['crash4','CRASH ON EVERY BEAT'],['gap','SILENCE GAP'],['riser','RISER'],['rev','REVERSE CYMBAL']]],
- ['trans','INTO NEXT',[['auto','AUTO'],['cut','HARD CUT'],['filter','FILTER OUT'],['echo','ECHO OUT'],['fade','FADE']]],
+ ['trans','NEXT',[['auto','AUTO'],['cut','HARD CUT'],['filter','FILTER OUT'],['echo','ECHO OUT'],['fade','FADE']]],
  ['rep','REPEAT',[['auto','AS THE FORM'],['1','1×'],['2','2×'],['3','3×']]]];
 const blkSet=id=>(S.blkSet&&S.blkSet[id])||{};
 /* v0.232: what a block already plays, before your changes (so PARTS shows the truth) */

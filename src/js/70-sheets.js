@@ -78,7 +78,7 @@ function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span'
     try{st.textContent='Starting the microphone...';await micStart(s=>{st.textContent='● Recording... '+s.toFixed(1)+' s (tap STOP)'},pk=>{mfill.style.width=Math.min(100,pk*140)+'%'});rb.textContent='■ STOP';rb.classList.add('rec');meter.hidden=false;
      micRec.autoStop=()=>rb.click()}catch(e){st.textContent='The microphone is blocked here (Claude artifacts may not allow it). Use CAMERA (only the sound is kept) or PICK A FILE, like a voice memo.';toast('Microphone not available')}},'gold');
   meter.hidden=true;
-  b.append(el('h2','','VOCAL HOOK '+(i+1)),st,row(rb),meter,row(mkIn('CAMERA',true,'vxRec'),mkIn('FILE',false,'vxFile'),btn('FROM LIBRARY',()=>voxLibPick(i))),
+  b.append(el('h2','','VOCAL '+(i+1)),st,row(rb),meter,row(mkIn('CAMERA',true,'vxRec'),mkIn('FILE',false,'vxFile'),btn('FROM LIBRARY',()=>voxLibPick(i))),
    row(lab('TUNE'),btn('−',()=>{v.tune=clamp(v.tune-1,-12,12);up()}),tv,btn('+',()=>{v.tune=clamp(v.tune+1,-12,12);up()})),row(bs,be),row(brv,bsp,bro),row(lab('WORN'),wn),row(lab('REPEAT'),lp),
    row(btn('PLAY',()=>playVox(i,ctx.currentTime+.02)),btn('NORMALIZE',()=>{if(!v.buf)return;v.buf=normBuf(v.buf);v.bufR=null;st.textContent='Normalized to full level.';playVox(i,ctx.currentTime+.02)})),row(btn('CLEAR',()=>{v.buf=null;v.bufR=null;st.textContent='Empty.'}),btn('DONE',closeSheet,'gold')));up()})}
 /* record the performance: REC captures the sound as a WAV file (the clean, uncompressed sound after the master limiter)

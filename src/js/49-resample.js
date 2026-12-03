@@ -34,7 +34,6 @@ function smpChain(){if(M.smpIn)return;M.smpIn=G(1);M.smpF1=BQ('lowpass',20000,.7
 const SMP_FT=[['lowpass','LOW PASS'],['bandpass','BAND PASS'],['highpass','HIGH PASS']],smpFT=()=>SMP_FT[Math.min(2,Math.floor(smpK('ftype',0)*3))];
 const SMP_SW=[[0,'off'],[16,'4 bars'],[8,'2 bars'],[4,'1 bar'],[2,'half bar'],[1,'1 beat']],smpSW=()=>SMP_SW[Math.min(5,Math.floor(smpK('sweep',0)*6))];
 /* BAND: how much of the band plays with the loop. 0 = the loop alone, up to the whole band on top (the loop then loses its low end so the bass stays clean) */
-/* v0.203: SMP_BAND replaced by SMP_MIX (the BAND knob) */
 function smpApply(){try{markSwap()}catch(e){}if(!M.smpIn)return;const t=ctx.currentTime,ft=smpFT()[0],q=.7+smpK('res',.3)*14;let hz=80*Math.pow(2,smpK('filter',1)*8);if(ft==='highpass')hz=Math.max(30,hz/16);
   [M.smpF1,M.smpF2].forEach((f,i)=>{if(f.type!==ft)f.type=ft;f.frequency.setTargetAtTime(Math.min(20000,hz),t,.02);f.Q.setTargetAtTime(ft==='bandpass'?Math.max(1,q*.5):(i?q:.7+q*.3),t,.02)});
   {const sw=smpSW()[0];if(!M.smpLfo){M.smpLfo=osc('sine',1,0);M.smpLfoG=G(0);M.smpLfo.connect(M.smpLfoG);M.smpLfoG.connect(M.smpF1.detune);M.smpLfoG.connect(M.smpF2.detune);M.smpLfo.start()}
@@ -82,8 +81,8 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
 const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='track'||!S.curBar||S.curBar.smp!==false);/* v0.211: in the blocks, only in bars where the loop is in */
 /* v0.203 BAND knob: one control for what plays with the loop. Full band on top, the band minus one part (the loop replaces it), or less and less band */
-const SMP_MIX=[['full','full band'],['bass','no bass'],['lead','no hook'],['keys','no chords'],['chank','no guitar'],['hstr','no strings'],['perc','no perc'],['drums','no drums'],['dp','drums + loop'],['kick','kick + loop'],['alone','loop alone']];
-const SMP_REP=SMP_MIX.slice(1,8).map(([k,n])=>[k,n.slice(3).toUpperCase()]);
+const SMP_MIX=[['full','nothing'],['bass','the bass'],['lead','the hook'],['keys','the chords'],['chank','the guitar'],['hstr','the strings'],['perc','the perc'],['drums','the drums'],['dp','all but drums'],['kick','all but the kick'],['alone','everything']];
+const SMP_REP=SMP_MIX.slice(1,8).map(([k,n])=>[k,n.slice(4).toUpperCase()]);
 function smpMixI(){return Math.max(0,Math.min(SMP_MIX.length-1,Math.round(smpK('mix',.2)*(SMP_MIX.length-1))))}
 function smpMix(){return SMP_MIX[smpMixI()][0]}function smpMixL(){return SMP_MIX[smpMixI()][1]}
 function smpMixSet(k){const i=SMP_MIX.findIndex(x=>x[0]===k);setKn('sample','mix',Math.max(0,i)/(SMP_MIX.length-1))}
@@ -106,7 +105,7 @@ function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP
   for(let x=0;x<W;x++){let m=0;const i0=Math.floor(x/W*n);for(let i=i0;i<i0+step&&i<n;i+=4)m=Math.max(m,Math.abs(a[i]));const h=m*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
   g.globalAlpha=1;for(let s=0;s<32;s++){g.fillStyle=s%16===0?'rgba(243,230,208,.35)':s%4===0?'rgba(243,230,208,.15)':'rgba(243,230,208,.05)';g.fillRect(s/32*W,0,Math.max(1,d*.6),H)}
   if(smpLen()<32){const a0=smpStart(),LN=smpLen();g.fillStyle='rgba(0,0,0,.55)';for(let s=0;s<32;s++){const inn=((s-a0+32)%32)<LN;if(!inn)g.fillRect(s/32*W,0,W/32+1,H)}g.fillStyle='#e9b949';g.fillRect(a0/32*W,0,2*d,H)}
-  {const rp=smpMix()!=='full',t=S.smp.on?(S.smpSolo?'SOLO':smpMixL().toUpperCase()):'LOOP OFF';g.font=`700 ${10*d}px 'Barlow Condensed',sans-serif`;const tw=g.measureText(t).width;g.fillStyle='rgba(29,19,22,.8)';g.fillRect(W-tw-12*d,2*d,tw+10*d,14*d);g.fillStyle=rp&&S.smp.on?'#e9b949':'#f3e6d0';g.textBaseline='middle';g.fillText(t,W-tw-7*d,9*d)}
+  {const rp=smpMix()!=='full',t=S.smp.on?(S.smpSolo?'SOLO':smpMix()==='full'?'ON TOP':'REPLACES '+smpMixL().toUpperCase()):'LOOP OFF';g.font=`700 ${10*d}px 'Barlow Condensed',sans-serif`;const tw=g.measureText(t).width;g.fillStyle='rgba(29,19,22,.8)';g.fillRect(W-tw-12*d,2*d,tw+10*d,14*d);g.fillStyle=rp&&S.smp.on?'#e9b949':'#f3e6d0';g.textBaseline='middle';g.fillText(t,W-tw-7*d,9*d)}
   {const t2=smpLenName()+(smpLen()<32?' · from beat '+(Math.floor(smpStart()/4)+1)+(smpStart()%4?'.'+(smpStart()%4+1):''):'')+(SMP.from==='rec'&&SMP.credit?' · '+String(SMP.credit.artist).slice(0,24):'');const tw2=g.measureText(t2).width;g.fillStyle='rgba(29,19,22,.8)';g.fillRect(2*d,2*d,tw2+10*d,14*d);g.fillStyle='#f3e6d0';g.fillText(t2,7*d,9*d)}
   if(S.playing&&S.smp.on&&S.ui.s>=0){const ord=CHOPS[chopIdx()][1](),o=ord[S.ui.s%32],sl=o<0?-1:(smpStart()+o%smpLen())%32;g.fillStyle='rgba(243,230,208,.25)';g.fillRect(sl/32*W,0,W/32,H);g.fillStyle='#f3e6d0';g.fillRect((S.ui.s%32)/32*W,0,2*d,H)}}
 
@@ -214,9 +213,7 @@ async function loopSave(name){if(!SMP){sgtSay('Nothing to save yet.');return fal
   await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)});sgtSay('Saved "'+v.name+'" to MY LOOPS.');try{refreshLoops()}catch(e){};return true}catch(e){sgtSay('Could not save here: this browser blocks storage.');return false}}
 async function loopDel(id){setTimeout(()=>{try{refreshLoops()}catch(e){}},300);try{const db=await smpDB();await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}
 function loopLoad(v){ensureAudio();smpUnpack(v);S.smpView='play';SMP.mangled=v.cL&&v.name.includes('(')?'saved':null;S.smp.on=true;smpStore();if(!S.playing)start();sgtSay('Loaded: '+v.name)}
-function loopSheet(after){sheet(async b=>{b.append(el('h2','','LIBRARY'),libTabs('loops',after));const p=el('p','','Loading...');b.append(p);const all=await loopAll();p.textContent=all.length?'Tap a loop to load it. Saved in this browser.':'Empty. Tap SAVE on the SAMPLE IT page to keep a loop.';
-  all.forEach(v=>{const r=el('div','crow'),ld=el('button','',v.name+(v.bpm?' · '+Math.round(v.bpm):'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:'')),x=el('button','','✕');ld.addEventListener('click',()=>{loopLoad(v);closeSheet();after&&after()});x.addEventListener('click',async()=>{await loopDel(v.id);r.remove()});r.append(ld,x);b.append(r)});
-  const d=el('button','gold','DONE');d.addEventListener('click',closeSheet);b.append(d)})}
+/* loopSheet: see 57-library.js */
 
 /* ---------- ADJUST: fix the cut by hand when beat detection gets it wrong ---------- */
 function digPeaks(W){if(DIG.peaks&&DIG.peaks.length===W)return DIG.peaks;const a=DIG.buf.getChannelData(0),n=a.length,p=new Float32Array(W),st=Math.max(1,Math.floor(n/W/64));
@@ -242,8 +239,7 @@ function adjustSheet(after){if(!DIG){sgtSay('ADJUST works on a dug record. Dig o
   const d=el('button','gold','DONE');d.addEventListener('click',()=>{closeSheet();after&&after()});b.append(d);redraw()})}
 
 /* LIBRARY (v0.165): one sheet with two tabs, SONGS (whole songs) and LOOPS (sampled 2-bar loops) */
-function libTabs(on,after){const s=el('div','seg libtabs');[['songs','SONGS'],['loops','LOOPS']].forEach(([k,l])=>{const x=btn(l,()=>k==='songs'?crateSheet():loopSheet(after));if(k===on)x.classList.add('on');s.append(x)});return s}
-function libSheet(tab,after){tab==='loops'?loopSheet(after):crateSheet()}
+/* libTabs, libSheet: see 57-library.js */
 
 /* v0.199: tap the wave on SAMPLE IT to set where a short loop starts (snaps to 16ths) */
 document.addEventListener('pointerdown',e=>{const c=e.target;if(!c||c.id!=='roll'||S.mode!=='walk'||WALK[S.walk.step]!=='sample'||!SMP)return;const r=c.getBoundingClientRect();
@@ -255,7 +251,7 @@ function smpImport(after){const f=el('input');f.type='file';f.accept='audio/*,.w
     let bars=0,bpm=S.bpm,best=1e9;if(dur<=24)for(const n of [1,2,4,8]){const b=n*4*60/dur;if(b>=80&&b<=150&&Math.abs(b-S.bpm)<best){best=Math.abs(b-S.bpm);bars=n;bpm=b}}
     const barN=bars?Math.round(A.length/bars):Math.round(4*60/S.bpm*sr),N=2*barN,L=new Float32Array(N),R=new Float32Array(N);
     for(let i=0;i<N;i++){const j=bars===1?i%barN:i;L[i]=j<A.length?A[j]:0;R[i]=j<B.length?B[j]:0}
-    smpSet(L,R,sr,bpm,null);SMP.title=file.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);SMP.src=null;SMP.from='file';S.smpView='play';smpMixSet('lead');FULLSRC={buf:au,title:SMP.title};SMP.credit={artist:'',title:file.name,file:1};smpApply();S.smp.on=true;smpStore();if(!S.playing)start();
+    let kr=null;try{const s0=Math.floor(Math.max(0,A.length/2-8*sr));kr=detectKey(A,sr,s0,Math.min(A.length,s0+16*sr))}catch(e){}smpSet(L,R,sr,bpm,kr);SMP.title=file.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);SMP.src=null;SMP.from='file';S.smpView='play';smpMixSet('lead');FULLSRC={buf:au,title:SMP.title};SMP.credit={artist:'',title:file.name,file:1};smpApply();S.smp.on=true;smpStore();if(!S.playing)start();
     sgtSay(bars?'Got it: '+bars+(bars>1?' bars':' bar')+' at '+Math.round(bpm)+' BPM, fitted to your groove.':'Long file: took its first 2 bars.');refreshWalk();saveSoon();after&&after()}
    catch(err){sgtSay('Could not read that file. Try a WAV or MP3.')}});f.click()}
 
