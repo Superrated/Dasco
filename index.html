@@ -1087,7 +1087,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.221';
+const VERSION='0.222';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1669,7 +1669,7 @@ const PACKS=[
  {id:'paris',n:'PARIS FILTER',d:'French house: everything behind a filter that opens, stutter drops',fill:['pickup','hatRoll'],build:['sweepUp','hookTease','lighten'],drop:['filterSlam','clapStack'],down:['stutter','gap'],mid:['kickDrop','thin'],brk:'chordsOnly',form:'dj'},
  {id:'garage',n:'NIGHT GARAGE',d:'deep house: hat and clap rolls, a sub boom on the drop',fill:['hatRoll','clapRoll','rimRoll'],build:['snareBuild','revSnare','lighten'],drop:['boom','crash'],down:['gap','thinOut'],mid:['thin','hatsOnly'],brk:'chordsOnly',form:'classic'},
  {id:'balearic',n:'COSMIC BALEARIC',d:'slow and spacey: reverb swells, power-downs, beatless breaks',fill:['conga','cowbell'],build:['washBuild','stringSwell','halfTime'],drop:['crash','filterSlam'],down:['powerDown','dub'],mid:['halfTime','none'],brk:'beatless',form:'long'},
- {id:'rink',n:'ROLLER RINK',d:'funky boogie: tom fills, clap rolls, short and bouncy',fill:['tom','clapRoll','cowbell'],build:['snareBuild','crash4'],drop:['crash','stab','clapStack'],down:['gap'],mid:['none','thin'],brk:'discoBreak',form:'short'},
+ {id:'rink',n:'ROLLER RINK',d:'funky boogie: tom fills, clap rolls, short and bouncy',fill:['tom','clapRoll','cowbell'],build:['snareBuild','revSnare'],drop:['crash','stab','clapStack'],down:['gap'],mid:['none','thin'],brk:'discoBreak',form:'short'},
  {id:'italo',n:'ITALO NIGHTS',d:'lasers and risers, the bass drops an octave on the peak',fill:['laser','tom'],build:['riser','sweepUp','hookTease'],drop:['octDrop','crash'],down:['gap','powerDown'],mid:['kickDrop','none'],brk:'sequencer',form:'classic'},
  {id:'jack',n:'WAREHOUSE JACK',d:'raw house: kick rolls, kick drops, a sub boom in the silence',fill:['kickRoll','clapRoll','rimRoll'],build:['kickDrop','snareBuild','stripDown'],drop:['boom','clapStack'],down:['gap','thinOut'],mid:['kickDrop','hatsOnly','thin'],brk:'percBass',form:'dj'},
  {id:'dub',n:'DUB DISCO',d:'echo throws everywhere, long and hypnotic',fill:['conga','pickup','rimRoll'],build:['washBuild','halfTime'],drop:['crash','voxHit'],down:['dub'],mid:['halfTime','hatsOnly'],brk:'percBass',form:'long'},
@@ -1678,7 +1678,7 @@ const PACKS=[
  {id:'minimal',n:'MINIMAL DISCO',d:'techy and tight: kick rolls, filter slams, stutters',fill:['hatRoll','kickRoll','rimRoll'],build:['kickDrop','sweepUp','stripDown'],drop:['filterSlam'],down:['stutter','gap','thinOut'],mid:['kickDrop','hatsOnly','thin'],brk:'percBass',form:'dj'},
  {id:'gospel',n:'GOSPEL HOUSE',d:'clap rolls, string runs, big stabs and a key change',fill:['clapRoll','pickup'],build:['snareBuild','strRun','crash4'],drop:['stab','crash','voxHit'],down:['gap'],mid:['thin','none'],brk:'chordsOnly',form:'classic',sig:'keyUp'},
  {id:'afro',n:'AFRO COSMIC',d:'conga fills, percussion breaks, dub throws',fill:['conga','tom','cowbell'],build:['washBuild','snareBuild','lighten'],drop:['crash','voxHit'],down:['dub'],mid:['hatsOnly','halfTime'],brk:'congaBreak',form:'long'},
- {id:'radio',n:'RADIO EDIT',d:'short and to the point: pickups, risers, crashes',fill:['pickup','tom'],build:['riser','crash4','hookTease'],drop:['crash','clapStack'],down:['gap'],mid:['none'],brk:'discoBreak',form:'short'},
+ {id:'radio',n:'RADIO EDIT',d:'short and to the point: pickups, risers, crashes',fill:['pickup','tom'],build:['riser','hookTease'],drop:['crash','clapStack'],down:['gap'],mid:['none'],brk:'discoBreak',form:'short'},
  {id:'tape',n:'TAPE DISCO',d:'lo-fi: power-downs, stutters, reverb swells',fill:['pickup','conga'],build:['washBuild','halfTime','lighten'],drop:['filterSlam','crash'],down:['powerDown','stutter'],mid:['halfTime','thin'],brk:'bassAlone',form:'classic'}];
 const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
 const curPack=()=>S.pack&&PACK_BY[S.pack]||null;
