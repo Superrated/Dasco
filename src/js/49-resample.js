@@ -68,7 +68,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
   const buf=rev?SMP.rev:SMP.buf,sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
   src.buffer=buf;src.playbackRate.value=rate;const off=(rev?31-Q(s)-(k-1):Q(s))*sl;g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(1,x.t+.002);g.gain.setValueAtTime(1,x.t+dur-.003);g.gain.linearRampToValueAtTime(0,x.t+dur);
   src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
-  if(x.s%4===0){const d=smpK('pump',.5);if(d>.02){M.smpPump.gain.setTargetAtTime(1-d*.8,x.t,.004);M.smpPump.gain.setTargetAtTime(1,x.t+.02,x.d*.9)}}}
+  /* v0.214: the loop's pump is triggered by the kick itself (see pumpAt), the same sidechain as the band */}
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
 const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='track'||!S.curBar||S.curBar.smp!==false);/* v0.211: in the blocks, only in bars where the loop is in */
 /* v0.203 BAND knob: one control for what plays with the loop. Full band on top, the band minus one part (the loop replaces it), or less and less band */
@@ -292,3 +292,6 @@ function vcutSheet(){const src=vcutSrc();if(!src){sgtSay('Nothing to cut yet. Sa
 /* v0.213 BUILD: one tap sweeps the loop's filter open over 8 bars (closed and muffled, then wide open for the drop) */
 function smpBuildGo(){if(S.smpBuild){S.smpBuild=null;setKn('sample','filter',1);smpApply();sgtSay('Build cancelled, filter open.');return}S.smpBuild={i:0,n:8};setKn('sample','filter',.3);smpApply();sgtSay('Building up over 8 bars... then it opens for the drop!')}
 function smpBuildBar(){const B=S.smpBuild;B.i++;const k=Math.min(1,B.i/B.n);setKn('sample','filter',.3+.7*k*k);if(ctx)smpApply();if(B.i>=B.n){S.smpBuild=null;setKn('sample','filter',1);sgtSay('And... open! Drop time.')}try{const bb=document.querySelector('#wknobs .kbuild');if(bb){bb.textContent=S.smpBuild?'▲ BUILDING… bar '+(S.smpBuild.i+1)+' / 8 (tap to stop)':'▲ BUILD UP · 8 BARS';bb.classList.toggle('on',!!S.smpBuild)}}catch(e){}}
+
+/* v0.214: duck the loop under each kick, same timing as the band's pump; the loop's PUMP knob sets how deep */
+function smpPumpAt(t){if(!M.smpPump||!smpOn())return;const d=smpK('pump',.5);if(d<.02)return;M.smpPump.gain.cancelScheduledValues(t);M.smpPump.gain.setTargetAtTime(1-d*.8,t,.004);M.smpPump.gain.setTargetAtTime(1,t+.03,.06+.1*d)}

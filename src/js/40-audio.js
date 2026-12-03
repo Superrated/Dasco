@@ -91,7 +91,7 @@ function noiseSrc(t,dur){const n=ctx.createBufferSource();n.buffer=M.noise;n.loo
 /* bass duck on every kick: how low it dips (gain), how long it stays down (s), how fast it comes back (time constant) */
 /* measured v0.154: below 110 Hz the kick is 4-9 dB above every bass sound, so a light duck is enough. DEEP SUB sits within 4 dB: it ducks deeper. */
 const DUCK={g:.72,hold:.02,rel:.07,sub:{g:.5,hold:.045,rel:.08}};
-function pumpAt(t){const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
+function pumpAt(t){try{smpPumpAt(t)}catch(e){}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 const GRIT_DEF={drums:.12,perc:.08,bass:.15,chank:.12,keys:.15,lead:.15,hstr:.1};
