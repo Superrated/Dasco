@@ -330,7 +330,7 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
   inp.addEventListener('input',()=>{ensureAudio();setKn('sample','level',inp.value/100);if(ctx)smpApply();sh()});inp.addEventListener('change',saveSoon);inp.addEventListener('dblclick',()=>{inp.value=60;setKn('sample','level',.6);if(ctx)smpApply();sh()});r.append(lab,inp,val);return r};
  if(smpView()==='get'){const pk=smpPick();
   const src=(k,ic,t,sub)=>{const b=el('button','ksmp srcbig src-'+k+(pk===k?' on':''));b.append(el('b','',ic+' '+t),el('small','',sub));b.addEventListener('click',()=>{S.smpPick=k;redo()});return b};
-  R.push(rowOf('srcrow',src('song','🎚','MY SONG','your groove'),src('rec','💿','RECORD','free records'),src('file','📁','WAV FILE','from your phone')));
+  R.push(rowOf('srcrow',src('song','🎚','MY SONG','your groove'),src('rec','💿','RECORD','crate digger'),src('file','📁','WAV FILE','from your phone')));
   if(pk==='song')R.push(rowOf('optrow',act('PART: '+smpSrcName()+' ▸',()=>{const i=SMP_SRC.findIndex(x=>x[0]===(S.smpSrc||'band'));S.smpSrc=SMP_SRC[(i+1)%SMP_SRC.length][0];saveSoon();redo()},'kset'),
     act(S.smpRec?'● RECORDING…':'● SAMPLE 2 BARS',()=>{sampleIt();redo()},'kgo')));
   if(pk==='rec')R.push(rowOf('optrow',act('KIND: '+({'DISCO & FUNK':'FUNK','GOSPEL & BLUES':'BLUES','ROCK & PSYCH':'ROCK','ELECTRONIC':'SYNTH','ORCHESTRA':'ORCH'}[digGenre()[0]]||digGenre()[0])+' ▸',()=>{S.digG=((S.digG||0)+1)%DIG_GENRES.length;saveSoon();redo()},'kset'),
