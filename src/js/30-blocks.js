@@ -63,7 +63,7 @@ const planLen=()=>8;
 /* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
    Elements: the rhythm section (drums, perc, bass) = 1, comping (guitar or stab keys) = 1, a pad (sustained keys), the lead (hook OR vocal), the strings.
    A vocal bar mutes the hook (call and response); above 4 the strings sit out first, then the pad. */
-function thinBar(b){if(S.dense===false)return b;const voxOn=b.vox&&S.vox.some(q=>q.buf);if(voxOn&&b.hook)b.hook=false;
+function thinBar(b){if(S.dense===false)return b;const voxOn=(b.vox&&S.vox.some(q=>q.buf))||(typeof voxFires==='function'&&voxFires(b).length>0);if(voxOn&&b.hook)b.hook=false;
   const has=p=>b.parts.includes(p),padKeys=has('keys')&&SUSTAIN.has(keysKind()),comp=has('chank')||(has('keys')&&!padKeys);
   let n=(has('drums')||has('perc')||has('bass')?1:0)+(comp?1:0)+(padKeys?1:0)+(b.hook||voxOn?1:0)+(b.strings?1:0);
   if(n>4&&b.strings){b.strings=false;n--}if(n>4&&padKeys){b.parts=b.parts.filter(p=>p!=='keys');n--}return b}
