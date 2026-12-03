@@ -30,7 +30,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('h3','','3. PLAY THE TRACK'),
    el('p','','Nine blocks, from intro to peak. Tap one and it takes over at the next 4-bar line. AUTO plays the whole song, and repeats change a little each time. The moves act on the next bars: tap a lit one again to cancel it. FX: hold a pad and drag, let go and it snaps back; LATCH keeps it.'),
    el('h3','','SAMPLE IT'),
-   el('p','','Sample 2 bars of your band, or DIG A RECORD (free recordings; inside Claude this may be blocked). ADJUST fixes the cut, MANGLE remixes it, KEY MATCH tunes it, TO VOX turns 2 beats into a vocal hit, SAVE keeps (with a name), SWAP picks which part the loop replaces, it.'),
+   el('p','','Sample 2 bars of your band, or DIG A RECORD (free recordings; inside Claude this may be blocked). ADJUST fixes the cut, MANGLE remixes it, KEY MATCH tunes it, TO VOX turns 2 beats into a vocal hit, SAVE keeps (with a name), SWAP picks which part the loop replaces, LENGTH shortens it (tap the wave to set its start), 📁 WAV FILE loads your own sound, 🎤 hunts for vocals in a record, it.'),
    el('h3','','KEEP IT'),
    el('p','','SAVE opens the LIBRARY: SONGS keeps whole songs, LOOPS your samples. REC TRACK (on PLAY) records your playing: save it as a WAV (the sound) and a MIDI file (every note, one track per part).'),
    el('p','','SWING: 50% is straight, 56% is disco, 58% is a deep house shuffle. MIXER (on PLAY) shows every part with ON, SOLO and its level.'),
