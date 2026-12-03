@@ -1118,7 +1118,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.241';
+const VERSION='0.242';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1352,7 +1352,7 @@ const BASS_LIB={
 const BASS_TIER={"chic":9,"funk":10,"octave":10,"italo":6,"one":8,"moog":6,"offbeat":4,"dub":7,"evolve":4};
 /* guitar: R rings, r rings on the top 3 strings only (partial chord), m palm-muted chop, d dead-string scratch, n single-note muted pop. Odd 16ths are upstrokes. */
 /* v0.175: every guitar card is a written 4-bar phrase (bars 1-3 groove, bar 2 answers, bar 4 turns around), with rests so the other parts get room */
-const GTR_LIB=['dmRmdmRmdmRmdmRmdmRmdmRmdmRmd.R.dmRmdmRmdmRmdmRmdmRmdmRmdmRmR.rd','m.R.m.mR.mR.m.m.m.R.m.mR.mR.m.R.m.R.m.mR.mR.m.m.m.R.m.mR..R.rdRd','d.Rd.dR.d.Rd.dR.d.Rd.dR.d.Rd.dddd.Rd.dR.d.Rd.dR.d.Rd.dR.R..R.ddd','.R..dmR..R..dmR..R..dmR..R..d.Rd.R..dmR..R..dmR..R..dmR.R.R.dRdR','m.mRm..Rm.mRm..Rm.mRm..Rm.mRm.dRm.mRm..Rm.mRm..Rm.mRm..RdRdRm.RR','mRmR..mRmR..mRm.mRmR..mRmR..R.R.mRmR..mRmR..mRm.mRmR..mR..rRmRmR','d..d..R.d..d..R.d..d..R.d.dd..R.d..d..R.d..d..R.d..d..R..R.R.ddd','R.mmR.mmR.mmR.mmR.mmR.mm..mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmRmRm','..r.d.r...r.d.r...r.d.r...r.dRr...r.d.r...r.d.r...r.d.r..dr.R.R.','mmRmmmRm....mRmmmmRmmmRm..R.mRmmmmRmmmRm....mRmmmmRmmmRmR.R.R.dd','d.Rm.dRmd.Rm.dR.d.Rm.dRmd.Rm.RR.d.Rm.dRmd.Rm.dR.d.Rm.dRmdRdRdRdR','ddrd..rd..rd..rd..rd..rd..rdddrdddrd..rd..rd..rd..rd..rd.rr...rd','rr......rr......rr....rr........rr......rr......rr......rr..rdrd','r..r..r.r..r..r.r..r..r.r..r..rdr..r..r.r..r..r.r..r..r.rdrdrdr.','n.nn..n.n.nn..n.n.nn..n...nnd.ndn.nn..n.n.nn..n.n.nn..n.nnnn.n.n','.r.R.r...r.R.r...r.R.r...r.R.rdr.r.R.r...r.R.r...r.R.r..dr.RdrRd'];
+const GTR_LIB=['dmRmdmRmdmRmdmRmdmRmdmRmdmRmd.R.dmRmdmRmdmRmdmRmdmRmdmRmdmRmR.rd','m.R.m.mR.mR.m.m.m.R.m.mR.mR.m.R.m.R.m.mR.mR.m.m.m.R.m.mR..R.rdRd','d.Rd.dR.d.Rd.dR.d.Rd.dR.d.Rd.dddd.Rd.dR.d.Rd.dR.d.Rd.dR.R..R.ddd','.R..dmR..R..dmR..R..dmR..R..d.Rd.R..dmR..R..dmR..R..dmR.R.R.dRdR','m.mRm..Rm.mRm..Rm.mRm..Rm.mRm.dRm.mRm..Rm.mRm..Rm.mRm..RdRdRm.RR','mRmR..mRmR..mRm.mRmR..mRmR..R.R.mRmR..mRmR..mRm.mRmR..mR..rRmRmR','d..d..R.d..d..R.d..d..R.d.dd..R.d..d..R.d..d..R.d..d..R..R.R.ddd','R.mmR.mmR.mmR.mmR.mmR.mm..mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmR.mmRmRm','..r.d.r...r.d.r...r.d.r...r.dRr...r.d.r...r.d.r...r.d.r..dr.R.R.','mmRmmmRm....mRmmmmRmmmRm..R.mRmmmmRmmmRm....mRmmmmRmmmRmR.R.R.dd','d.Rm.dRmd.Rm.dR.d.Rm.dRmd.Rm.RR.d.Rm.dRmd.Rm.dR.d.Rm.dRmdRdRdRdR','ddrd..rd..rd..rd..rd..rd..rdddrdddrd..rd..rd..rd..rd..rd.rr...rd','rr......rr......rr....rr........rr......rr......rr......rr..rdrd','r..r..r.r..r..r.r..r..r.r..r..rdr..r..r.r..r..r.r..r..r.rdrdrdr.','n.nn..n.n.nn..n.n.nn..n...nnd.ndn.nn..n.n.nn..n.n.nn..n.nnnn.n.n','.r.R.r...r.R.r...r.R.r...r.R.rdr.r.R.r...r.R.r...r.R.r..dr.RdrRd','dmdmRmdmdmdmRmdmdmdmRmdmdmdRdmRmdmdmRmdmdmdmRmdmdmdmRmdmdRdR.R.d','..n...n...n...n...n...n...n.n.n...n...n...n...n...n...n...n.nnn.','.dRd.dmd.dRd.dmd.dRd.dmd.dRdRd.d.dRd.dmd.dRd.dmd.dRd.dmd.R..R.dd','R..m..R..m.dR...R..m..R..m.dR.r.R..m..R..m.dR...R..m..R..mR.r.d.','..r...r...r..rr...r...r...r..r.r..r...r...r..rr...r...r...rR..R.','nmnmnmnmnmnmnmnmnmnmnmnmnmnRnmnmnmnmnmnmnmnmnmnmnmnmnmnmnmnRnRnR','R.......dmdmR...R.......dmdmR.r.R.......dmdmR...R.......dmdmRR.R','d.d.R.d.d.d.R.d.d.d.R.d.d.dRR.d.d.d.R.d.d.d.R.d.d.d.R.d.d.dRR.Rd'];
 /* keys comping: stabs per 16th with velocity */
 const KEYS_LIB={rhodes:['..9...9...9...9.','..9..7....9..7..','9.....7...9.....','..9.....9.9.....','9.....9...9...7.','.....9.......9..'],piano:['..9..9....9..9..','9..9..9...9..9..','..9...9..7..9...','9.9...9.9.9...9.','..99..9...99..9.','9...9..9..9...9.'],
  clav:['..9.7..9..9.7.9.','9..7..9.7.9..7..','.9.9..9..9.9..9.','.99..9.9.99..9.9','9.9.9..99.9.9..9','..9..99...9..99.'],brass:['..9.......9.....','9.........9..9..','......9.......9.','9...........9...','....9.......9.9.','9.....9.........']};
@@ -1972,7 +1972,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
    M.chankPost.connect(hp).connect(pk).connect(lp);lp.connect(M.wahDry).connect(M.chankIn);lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
    /* guitar phaser (Phase 90 style), off unless a preset turns it on */
-   M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(900);pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
+   M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(1100);M.gPhL=pl;pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
   M.fxIn=G(1);M.dDry=G(0);M.dFx=G(1);M.mDry=G(0);M.mFx=G(1);
   M.drumBus.connect(M.dDry).connect(M.master);M.drumBus.connect(M.dFx).connect(M.fxIn);
   M.musicBus.connect(M.mDry).connect(M.master);
@@ -2081,7 +2081,7 @@ function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx||S.light)return;M
     M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}try{M.air.disconnect(M.comp)}catch(e){}M.air.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}
 
 /* v0.227 MOVEMENT in time with the song: the Rhodes autopan moves in quarter notes (left-right over 2 beats), the slow filter drifts on guitar, keys, hook and strings take 4, 8, 8 and 16 bars */
-function syncMotion(){if(!ctx)return;const bps=S.bpm/60,t=ctx.currentTime;if(M.rhodesLfo)M.rhodesLfo.frequency.setTargetAtTime(bps/2,t,.1);
+function syncMotion(){if(!ctx)return;const bps=S.bpm/60,t=ctx.currentTime;if(M.gPhL)M.gPhL.frequency.setTargetAtTime(bps/8,t,.1);/* v0.242: the guitar phaser sweeps once every 2 bars, in time */if(M.rhodesLfo)M.rhodesLfo.frequency.setTargetAtTime(bps/2,t,.1);
   const bars={chank:4,keys:8,lead:8,hstr:16};if(M.driftL)for(const p in M.driftL)M.driftL[p].frequency.setTargetAtTime(bps/(4*(bars[p]||8)),t,.1)}
 /* ===== 41-drums.js ===== */
 /* ---------- drum machines: TR-808, TR-909, TR-707/727 ----------
@@ -2409,13 +2409,13 @@ function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,
 let gtrLast=null;
 function gtrFrag(ci,sus){const rp=(S.key+CH[ci].off)%12,iv=CH[ci].v.slice(),pcs=iv.map(t=>(rp+t)%12);if(sus){const t3=CH[ci].t[1];pcs[pcs.indexOf((rp+t3)%12)]=(rp+5)%12}
   const all=[];for(let m=64;m<=84;m++)if(pcs.includes(((m%12)+12)%12))all.push(m);let best=null,bc=1e9;
-  for(let i=0;i+2<all.length;i++){const f=[all[i],all[i+1],all[i+2]];if(f[2]-f[0]>12||f[2]<70||f[2]>81)continue;const c=gtrLast?f.reduce((a,m,k)=>a+Math.abs(m-gtrLast[k]),0):Math.abs(f[2]-76);if(c<bc){bc=c;best=f}}
+  for(let i=0;i+2<all.length;i++){const f=[all[i],all[i+1],all[i+2]];if(f[2]-f[0]>10||f[2]<73||f[2]>84)continue;/* v0.242: tight triads high on the neck, top note near the 2nd string, smooth moves */const c=(gtrLast?f.reduce((a,m,k)=>a+Math.abs(m-gtrLast[k]),0):0)+Math.abs(f[2]-78)*.6;if(c<bc){bc=c;best=f}}
   return best||chordNotes(ci,67).slice(-3)}
 function gtrVoicing(ci,sus){const v=gtrP().voicing;
   if(v==='oct'){const n=gtrFrag(ci),top=n.at(-1);return[top-12,top]}
   const n=gtrFrag(ci,sus);if(!sus)gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
 function chankHit(t,notes,kind,up,vel){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8);if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
-  const wm=wahMode();if(wm==='env'&&M.wahF){M.wahF.frequency.setValueAtTime(2300,t);M.wahF.frequency.setTargetAtTime(800,t+.004,.05)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
+  const wm=wahMode();if(wm==='env'&&M.wahF){/* v0.242: hard strokes open the wah further and close slower, muted chops just flick it */const hard=(kind==='R'||kind==='r'?1:kind==='n'?.7:.45)*(vel??1);M.wahF.frequency.cancelScheduledValues(t);M.wahF.frequency.setValueAtTime(650,t);M.wahF.frequency.linearRampToValueAtTime(900+1900*hard,t+.012);M.wahF.frequency.setTargetAtTime(620,t+.02,.03+.07*hard)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(kind==='m'||kind==='d')notes=notes.slice().sort((a,b)=>a-b).slice(-2);/* muted chops on the top two strings, like a real disco player */if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
   if(acc){g.gain.setTargetAtTime(vv*.5,t+.02,.03);g.gain.setTargetAtTime(0,t+.11,.04)}else g.gain.setTargetAtTime(0,t+.012,.016);
   const hp=BQ('highpass',320),pr=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pr.gain.value=6;
   const voi=notes.map(m=>m<62?m+12:m).sort((a,b)=>a-b),ord=up?voi.slice().reverse():voi;
@@ -2826,7 +2826,7 @@ const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV
  {n:'SOUL TURN',s:'i – iv – V7 – i',c:[0,2,10,0]},{n:'TWO-FIVE',s:'ii – V7 – i – i',c:[11,10,0,0]},{n:'SUS FLOAT',s:'i sus – i – i sus – VI6',c:[7,0,7,9]},{n:'VOYAGE',s:'i – vi m11 – VI – ♭VII',c:[0,12,4,5]},
  {n:'MIDNIGHT SOUL',s:'ii m9 – V7 – i – VI6',c:[11,10,0,9]},{n:'STAR GLOW',s:'VI – i sus – IV13 – i',c:[4,7,8,0]}];
 const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
-const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSHED RING','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','CHICKEN SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','UPSTROKES'];
+const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSHED RING','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','CHICKEN SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','UPSTROKES','SIXTEENTH SCRATCH','OFFBEAT POP','FUNK SCRATCH','STRUT','HALF-CHORD SKANK','MUTED ARP','RING & RUSH','EIGHTH SCRATCH'];
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
  bloom:'slow bloom',pushed:'pushed hits',dotted:'dotted hits',clave:'clave hits',answer:'answer line',climb:'climbing line',descend:'falling line',octpulse:'octave pulse',
  tremrise:'tremolo rise',tremgate:'gated tremolo',rain:'rain falls',offfalls:'offbeat falls',swellhit:'swell + hit',fastost:'fast ostinato',slowost:'slow ostinato',

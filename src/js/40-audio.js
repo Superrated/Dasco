@@ -42,7 +42,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
    M.chankPost.connect(hp).connect(pk).connect(lp);lp.connect(M.wahDry).connect(M.chankIn);lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
    /* guitar phaser (Phase 90 style), off unless a preset turns it on */
-   M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(900);pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
+   M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(1100);M.gPhL=pl;pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
   M.fxIn=G(1);M.dDry=G(0);M.dFx=G(1);M.mDry=G(0);M.mFx=G(1);
   M.drumBus.connect(M.dDry).connect(M.master);M.drumBus.connect(M.dFx).connect(M.fxIn);
   M.musicBus.connect(M.mDry).connect(M.master);
@@ -151,5 +151,5 @@ function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx||S.light)return;M
     M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}try{M.air.disconnect(M.comp)}catch(e){}M.air.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}
 
 /* v0.227 MOVEMENT in time with the song: the Rhodes autopan moves in quarter notes (left-right over 2 beats), the slow filter drifts on guitar, keys, hook and strings take 4, 8, 8 and 16 bars */
-function syncMotion(){if(!ctx)return;const bps=S.bpm/60,t=ctx.currentTime;if(M.rhodesLfo)M.rhodesLfo.frequency.setTargetAtTime(bps/2,t,.1);
+function syncMotion(){if(!ctx)return;const bps=S.bpm/60,t=ctx.currentTime;if(M.gPhL)M.gPhL.frequency.setTargetAtTime(bps/8,t,.1);/* v0.242: the guitar phaser sweeps once every 2 bars, in time */if(M.rhodesLfo)M.rhodesLfo.frequency.setTargetAtTime(bps/2,t,.1);
   const bars={chank:4,keys:8,lead:8,hstr:16};if(M.driftL)for(const p in M.driftL)M.driftL[p].frequency.setTargetAtTime(bps/(4*(bars[p]||8)),t,.1)}
