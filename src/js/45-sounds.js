@@ -56,12 +56,13 @@ const STRP={pstr:{pk:'pstr',a:.3},pstrhi:{pk:'pstrhi',a:.2,oct:1},pbrsec:{pk:'pb
 const strP=()=>STRP[strKind()]||STRP.solina;
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
-const TRIM={drums:{'606':2,'707':-1,'808':-4,'909':-2.5,CR78:3.5,LINN:1,DMX:-1,LIVE:3.5,ROOM:3,SP12:-1,NUDISCO:-2,FRENCH:-2.5,LOFI:-1},
- perc:{'808':-1.5,bongos:3,timbales:4,agogo:4,claves:6,cabasa:2,tamb:1,syndrum:-2.5},
- bass:{vabass:5,vasyncb:4.5,plfm:2.5,round:-1,steel:4,slap:4,moog:2,saw:2,taurus:1.5,sub:-2.5,boogie:.5,sh101:2,obx:2,muted:4.5,sync:2.5,odyssey:2.5},
- chank:{wahphase:1.5,phasechorus:1.5,envphase:1,telephase:1.8,strat:1.5,tele:1.8,jazz:1,muted:2,wah:1.5,env:1,octave:2},
- keys:{fmep:-2.5,fmclav:-1,vapoly:-2.5,vasyncs:6,piano:2.5,organ:8.5,brass:7,pad:7,strings:3.5,dxep:-3,vibes:-1},
- lead:{wah:-4.5,fourths:.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:3.5,fmbrass:-1.8,filter:-.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-.5,moog:-3.5,oct:1,section:9,vabrass:6.5,vasaw:9,vasync:8.5,vaoct:6,fmpiano:3,fmbell:6.5,fmstab:7,fmhorn:1.5,strings:7,piano:6,rhodes:5,guitar:7,vibes:3},
+/* v0.195 levels re-matched: every sound measured on the same pattern, then set to the middle of its part */
+const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:-2.9,LIVE:3.5,ROOM:3,SP12:-3.4,NUDISCO:-2,FRENCH:-2.5,LOFI:-2.7,P808:1.2,PDISCO:2.8},
+ perc:{'808':-1.5,bongos:4.1,timbales:2.0,agogo:4,claves:7.7,cabasa:2,tamb:1,syndrum:-2.5,'727':1.1,congas:-1.7},
+ bass:{vabass:1.6,vasyncb:4.5,plfm:2.5,round:-1,steel:5.3,slap:5.2,moog:2,saw:4.6,taurus:1.5,sub:-4.9,boogie:0.5,sh101:2,obx:2,muted:6.9,sync:2.5,odyssey:4.6,fm:-1.1},
+ chank:{wahphase:0.5,phasechorus:-0.3,envphase:1,telephase:1.8,strat:1.5,tele:5.1,jazz:1,muted:2,wah:-0.9,env:2.2,octave:2,phase:1.3,twelve:1.7},
+ keys:{fmep:-4.9,fmclav:4.1,vapoly:1.1,vasyncs:3.8,piano:2.5,organ:8.5,brass:7,pad:0.3,strings:1.8,dxep:-3,vibes:-2.3,clav:5.1},
+ lead:{wah:-4.5,fourths:0.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:4.7,fmbrass:-1.8,filter:-0.5,stab:-1,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-0.5,moog:-3.5,oct:1,section:9,vabrass:6.5,vasaw:9,vasync:8.5,vaoct:6,fmpiano:1.8,fmbell:6.5,fmstab:9.9,fmhorn:1.5,strings:7,piano:6,rhodes:2.7,guitar:7,vibes:3},
  /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:3.8,philly:5.7,obx:2.2,juno:4.8,polysix:4.7,violins:4.6,pizz:4.9,orch:4.2,harp:5,glass:4}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */
