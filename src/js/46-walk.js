@@ -199,7 +199,9 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
   if(p==='lead'){const eb=el('button','kevery','EVERY '+(S.hookEvery||4));eb.addEventListener('click',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;eb.textContent='EVERY '+S.hookEvery;sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});chips.append(eb)}
   if(p!=='key'){const L=S.lanes&&S.lanes[p],rec=S.recMv&&S.recMv.p===p,rb=el('button','krec'+(rec?' on':L?' has':''),rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS');
    rb.addEventListener('click',()=>{if(S.recMv)return;if(S.lanes&&S.lanes[p])clearMoves(p);else recMoves(p);drawKnobs(p)});chips.append(rb)}
-  if(p==='sample'){const rb2=el('button','ksmp'+(S.smpRec?' on':''),S.smpRec?'● RECORDING…':'● SAMPLE 2 BARS');rb2.addEventListener('click',()=>{sampleIt();drawKnobs(p)});chips.append(rb2);
+  if(p==='sample'){const rb2=el('button','ksmp'+(S.smpRec?' on':''),S.smpRec?'● REC…':'● SAMPLE');rb2.addEventListener('click',()=>{sampleIt();drawKnobs(p)});chips.append(rb2);
+   /* v0.191 FROM: sample the whole band or one part. While a one-part loop plays, that part steps out of the band */
+   {const fb=el('button','ksmp','FROM '+smpSrcName());fb.addEventListener('click',()=>{const i=SMP_SRC.findIndex(x=>x[0]===(S.smpSrc||'band'));S.smpSrc=SMP_SRC[(i+1)%SMP_SRC.length][0];saveSoon();drawKnobs(p)});chips.append(fb)}
    const dg=el('button','ksmp'+(S.digging?' on':''),S.digging?'DIGGING…':'DIG A RECORD');dg.addEventListener('click',async()=>{if(S.digging)return;S.digging=true;drawKnobs(p);try{await crateDig()}finally{S.digging=false;drawKnobs(p)}});chips.append(dg);
    const gb=el('button','ksmp',digGenre()[0]);gb.addEventListener('click',()=>{S.digG=((S.digG||0)+1)%DIG_GENRES.length;gb.textContent=digGenre()[0];saveSoon()});chips.append(gb);
    const db=el('button','ksmp','DICE');db.addEventListener('click',()=>{diceDig();drawKnobs(p)});chips.append(db);
@@ -214,7 +216,7 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
   box.append(head);
   /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
-  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
+  if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE|REC…|FROM |DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
     rows=G.map(([n])=>{const r=el('div','kchips srow srow-'+n.toLowerCase());r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
   else if(chips.children.length)box.append(chips);
   if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);if(ROLL_EDIT.has(p)){rollEdit(rc,p);box.append(el('p','rhint','Tap to add a note · tap a note to remove it · drag it up or down · hold to lock it, then RE-ROLL keeps it'))}requestAnimationFrame(sizeRoll)}
