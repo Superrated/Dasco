@@ -488,3 +488,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs:has(.srow2) #roll{flex:1 1 60px;min-height:56px;max-height:150px;height:auto}
 #wknobs:has(.smptabs) .kgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none}
 #wknobs:has(.srcrow) #roll{max-height:70px}
+#wknobs .kloop.ksolo{background:#4fb3a9!important;border-color:#4fb3a9!important;color:#1d1316!important}
