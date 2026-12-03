@@ -547,6 +547,12 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v0.232 chop pads */
 #wknobs .smppadwrap{display:flex;flex-direction:column;gap:6px;flex:1}#wknobs .smppads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1}
 #wknobs .spad{min-height:56px;font-size:18px;font-weight:800;border:2px solid #e9b949;color:#e9b949;background:rgba(233,185,73,.08);touch-action:none}#wknobs .spad.used{background:rgba(233,185,73,.22)}#wknobs .spad.hit{background:#e9b949;color:#1d1316}
+/* v0.234 song tabs + mix */
+#songTabs button{min-width:0;padding:0 10px;font-size:12px}#songView{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+#songView .songmix .mixrow{display:grid;grid-template-columns:72px 1fr 54px;gap:8px;align-items:center;min-height:34px}#songView .songmix .mixrow b{font-size:11.5px;color:var(--c)}#songView .songmix input{accent-color:var(--c);width:100%}
+#songView .songmix .mixrow button{min-height:30px;font-size:11px;padding:0}#songView .mixh{margin:6px 0 0;font-size:12px;letter-spacing:.1em;color:#e9b949}
+#songView .mstpre button{flex:1;min-width:0;font-size:10.5px;padding:0 2px;min-height:34px}#songView .mstpre button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+#songView .mstrow{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center}#songView .mstrow b{font-size:11.5px}#songView .mstrow input{accent-color:#e9b949;width:100%}
 
 </style>
 </head>
@@ -561,6 +567,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
   </header>
   <div id="bar2">
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">PLAY</button><button data-m="save">SAVE</button></div>
+    <div class="seg" id="songTabs" hidden><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
     <button id="bMix" hidden>MIXER</button>
     <button id="bRec" hidden>● REC TRACK</button>
     
@@ -581,6 +588,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
       <div id="blocks"></div>
       <div id="moves" hidden></div>
       <div id="blkPanel"></div>
+      <div id="songView" hidden></div>
       <div id="punch" hidden></div>
     </section>
   </div>
@@ -1104,7 +1112,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.233';
+const VERSION='0.234';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1926,7 +1934,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */M.master=G(.2);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
   M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
-  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=3;/* v0.185: +3 dB, the top end still measured dull */M.tapeLP.disconnect();M.tapeLP.connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
+  M.master.connect(monoLows(M.glue));M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=3;/* v0.185: +3 dB, the top end still measured dull */M.tapeLP.disconnect();M.mBass=BQ('lowshelf',110,.7);M.mBass.gain.value=0;M.tapeLP.connect(M.mBass).connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
   M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
   const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
   M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-4;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
@@ -1986,7 +1994,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   {const hp=BQ('highpass',380,.6),g=G(.45);M.plate.connect(hp).connect(g).connect(M.musicBus);M.plSend={};M.ecSend={};PL.forEach(p=>{if(p==='bass')return;M.plSend[p]=G(0);M.ecSend[p]=G(0);M.post[p].connect(M.plSend[p]).connect(M.plate)});setSpace()}
   {M.lPP=G(0);const dl=ctx.createDelay(2),dr=ctx.createDelay(2),fb=G(.38),lp=BQ('lowpass',4000,.6),pl=mkPan(-.75,M.musicBus),pr=mkPan(.75,M.musicBus);M.lead.connect(M.lPP);M.lPP.connect(lp);lp.connect(dl);lp.connect(dr);dl.connect(pl);dr.connect(pr);dl.connect(fb);fb.connect(lp);M.lppL=dl;M.lppR=dr}
   M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
-  M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn()}
+  M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn();try{applyMaster()}catch(e){}}
 function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
 function setTempoNodes(){try{syncMotion()}catch(e){}if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
 function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(18500-g*5000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
@@ -3035,7 +3043,7 @@ function newLoop(){const keepEra=S.era;S.bpmSet=false;S.blkSet={};S.plan=null;S.
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['blkSet','voxPlan','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+const SONG_KEYS=['mst','voxDb','blkSet','voxPlan','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
@@ -4173,7 +4181,7 @@ function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,appl
 /* ===== 60-ui.js ===== */
 /* ---------- UI ---------- */
 let tmo;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),2400)}
-let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,form:S.form,voxPlan:S.voxPlan,blkSet:S.blkSet,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
+let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,form:S.form,voxPlan:S.voxPlan,blkSet:S.blkSet,mst:S.mst,voxDb:S.voxDb,songView:S.songView,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
 function load(){try{const o=JSON.parse(localStorage.getItem('discodasco1'));if(!o||!o.players||!o.players.lead||o.seed.length!==32)return false;
   ['pack','digG','smpKey','penta','dense','leadDbl','split','vint','smp','feel','lanes','kn','scale','hookEvery','pgrit','pspace','walk','bassFollow','loopName','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','light','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'].forEach(k=>{if(o[k]!=null)S[k]=o[k]});PL.forEach(p=>{if(!S.players[p]){S.players[p]={pat:[],dens:DEFDENS[p],rs:rint(),lock:false,mute:false,kept:false};S.players[p].pat=GEN[p](S.seed,S.players[p].dens,rng(S.players[p].rs))}});S.savedV=o.versions;if(!o.v115){S.lpf={}}if(!o.v131&&S.lpf){delete S.lpf.drums;delete S.lpf.perc}if(!o.v116){S.pgrit={};if(S.grit>=.35)S.grit=.3}return true}catch(e){return false}}
 let tilesDirty=true;function dirty(){tilesDirty=true}
@@ -4203,7 +4211,7 @@ function buildPads(){const pads=$('#pads');pads.textContent='';
 function drawFx(){if(S.tab!=='fx')return;const sc=curScene();document.querySelectorAll('.fx').forEach(p=>{const n=p.dataset.n;const v=held[n]?(S.fxNow&&S.fxNow[n])||0:sc[n]||0;const l=p.firstChild;
   if(n==='fi'){l.style.height=Math.abs(v)*50+'%';l.style.bottom=v>=0?'50%':(50-Math.abs(v)*50)+'%'}else l.style.height=v*100+'%'})}
 /* three modes (v0.165): BUILD (the walkthrough), PLAY (the track), SAVE (the library sheet). The old hook screen is gone. */
-function refresh(){if(S.mode==='hook')S.mode='walk';const walk=S.mode==='walk',track=S.mode==='track';$('#walk').hidden=!walk;$('#track').hidden=!track;$('#bRec').hidden=!track;$('#bMix').hidden=!track;$('#deck').hidden=walk||track;/* v0.231: song mode shapes the arrangement, no live pads */$('#bar2').hidden=false;
+function refresh(){if(S.mode==='hook')S.mode='walk';const walk=S.mode==='walk',track=S.mode==='track';$('#walk').hidden=!walk;$('#track').hidden=!track;$('#bRec').hidden=true;$('#bMix').hidden=true;$('#songTabs').hidden=!track;songTabsUI();$('#deck').hidden=walk||track;/* v0.231: song mode shapes the arrangement, no live pads */$('#bar2').hidden=false;
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));if(walk)refreshWalk();
   $('#bPlay').textContent=S.playing?'STOP':'PLAY';$('#bPlay').className=S.playing?'on':'gold';
   $('#bSet').textContent=S.bpm+' '+keyLabel();
@@ -4259,6 +4267,35 @@ function mixSheet(){ensureAudio();sheet(b=>{b.append(el('h2','','MIXER'));const 
     const lv=el('input');lv.type='range';lv.min=-12;lv.max=6;lv.step=.5;lv.value=kn(p,'db',0);const v=el('span','val',(kn(p,'db',0)>0?'+':'')+kn(p,'db',0)+' dB');
     lv.addEventListener('input',()=>{setKn(p,'db',+lv.value);v.textContent=(+lv.value>0?'+':'')+lv.value+' dB';applySounds();saveSoon()});
     r.append(el('b','',LABEL[p]),m,s,lv,v);rows.append(r)})};draw();b.append(rows,row(btn('DONE',closeSheet,'gold')))})}
+
+/* ---------- v0.234 SONG MODE: three tabs. ARRANGE (blocks + block settings), MIX (a level, ON/OFF and SOLO per part), MASTER (the sound of the whole track) ---------- */
+function songTabsUI(){const v=S.songView||'arr',T=$('#songTabs');if(!T)return;[...T.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));const arr=v==='arr'||S.mode!=='track';
+  $('#blocks').hidden=!arr;$('#blkPanel').hidden=!arr;$('#songView').hidden=arr;if(!arr)songViewDraw()}
+function songViewDraw(){const box=$('#songView');box.textContent='';if(S.songView!=='arr')mixView(box)}
+const MIXP=[...PL,'smp','vox'];const MIXL={smp:'LOOP',vox:'VOCALS'};
+function mixDb(p){return p==='smp'?Math.round((smpK('level',.6)-.6)*30*2)/2:p==='vox'?(S.voxDb||0):kn(p,'db',0)}
+function mixSet(p,db){if(p==='smp'){setKn('sample','level',.6+db/30);if(ctx)smpApply()}else if(p==='vox'){S.voxDb=db;if(M.vox)M.vox.gain.setTargetAtTime(.9*Math.pow(10,db/20),ctx.currentTime,.03)}else{setKn(p,'db',db);applySounds()}saveSoon()}
+function mixView(box){const rows=el('div','mixrows songmix');
+  MIXP.forEach(p=>{const r=el('div','mixrow');r.style.setProperty('--c',COL[p]||COL.vox);const isP=PL.includes(p),P=isP?S.players[p]:null,off=isP?P.mute:p==='smp'?!S.smp.on:!!S.voxMute;
+   const m=btn(off?'OFF':'ON',()=>{if(isP)P.mute=!P.mute;else if(p==='smp')S.smp.on=!S.smp.on;else{S.voxMute=!S.voxMute;if(M.vox)M.vox.gain.setTargetAtTime(S.voxMute?0:.9*Math.pow(10,(S.voxDb||0)/20),ctx.currentTime,.03)}if(isP)dirty();saveSoon();songViewDraw()});m.className=off?'mute':'on';
+   const lv=el('input');lv.type='range';lv.min=-12;lv.max=6;lv.step=.5;lv.value=mixDb(p);
+   lv.addEventListener('input',()=>{ensureAudio();mixSet(p,+lv.value)});lv.addEventListener('dblclick',()=>{lv.value=0;mixSet(p,0)});
+   r.append(el('b','',MIXL[p]||LABEL[p]),lv,m);rows.append(r)});
+  /* the whole track: one sound to pick, and how loud */
+  const pr=el('div','frow mstpre');MST_PRE.forEach(([n,V])=>{const on=Object.entries(V).every(([k,x])=>Math.abs(mst(k)-x)<.01);const b=btn(n,()=>{ensureAudio();Object.entries(V).forEach(([k,x])=>mstSet(k,x));toast('Sound: '+n);songViewDraw()});if(on)b.classList.add('on');pr.append(b)});
+  const lr=el('div','mixrow mstrow'),ll=el('input');ll.type='range';ll.min=0;ll.max=1;ll.step=.01;ll.value=mst('loud');ll.addEventListener('input',()=>{ensureAudio();mstSet('loud',+ll.value);songViewDraw.k&&0});lr.append(el('b','','LOUDNESS'),ll);
+  box.append(rows,el('h3','mixh','THE WHOLE TRACK'),pr,lr)}
+/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
+const MST_PRE=[['PUNCHY',{loud:.5,bass:.5,air:.55,width:.5,tape:.3,pump:.25}],['WARM',{loud:.45,bass:.65,air:.35,width:.45,tape:.55,pump:.2}],['CLUB',{loud:.68,bass:.68,air:.55,width:.4,tape:.35,pump:.4}],['RADIO',{loud:.8,bass:.5,air:.7,width:.55,tape:.3,pump:.2}],['OPEN',{loud:.35,bass:.45,air:.6,width:.65,tape:.15,pump:.15}]];
+const MST_K=[['loud','LOUDNESS',v=>(v>=.5?'+':'')+((v-.5)*12).toFixed(1)+' dB'],['bass','LOW END',v=>(v>=.5?'+':'')+((v-.5)*12).toFixed(1)+' dB'],['air','AIR',v=>(v>=.5?'+':'')+((v-.5)*10).toFixed(1)+' dB'],['width','WIDTH',v=>Math.round(v*200)+'%'],['tape','TAPE',v=>Math.round(v*100)+'%'],['pump','PUMP',v=>Math.round(v*100)+'%']];
+function mst(k){const d={loud:.5,bass:.5,air:.5,width:.5};if(k==='tape')return S.grit??.3;if(k==='pump')return S.pump??.2;return (S.mst&&S.mst[k]!=null)?S.mst[k]:d[k]}
+function mstSet(k,v){if(k==='tape'){S.grit=v;setGrit()}else if(k==='pump')S.pump=v;else{S.mst=S.mst||{};S.mst[k]=v}applyMaster();saveSoon()}
+function applyMaster(){if(!ctx||!M.master)return;const t=ctx.currentTime;M.master.gain.setTargetAtTime(.2*Math.pow(10,(mst('loud')-.5)*12/20),t,.05);if(M.mBass)M.mBass.gain.setTargetAtTime((mst('bass')-.5)*12,t,.05);if(M.air)M.air.gain.setTargetAtTime(3+(mst('air')-.5)*10,t,.05);if(M.widen)M.widen.gain.setTargetAtTime(.3*mst('width')/.5,t,.05)}
+function masterView(box){const pr=el('div','frow mstpre');MST_PRE.forEach(([n,V])=>{const on=Object.entries(V).every(([k,x])=>Math.abs(mst(k)-x)<.01);const b=btn(n,()=>{ensureAudio();Object.entries(V).forEach(([k,x])=>mstSet(k,x));toast('Master: '+n);songViewDraw()});if(on)b.classList.add('on');pr.append(b)});
+  box.append(el('p','minehint','Start from a sound, then fine-tune. Double tap a slider for 50%.'),pr);const rows=el('div','mixrows');
+  MST_K.forEach(([k,l,f])=>{const r=el('div','mixrow mstrow'),lv=el('input');lv.type='range';lv.min=0;lv.max=1;lv.step=.01;lv.value=mst(k);const vv=el('span','val',f(mst(k)));
+   lv.addEventListener('input',()=>{ensureAudio();mstSet(k,+lv.value);vv.textContent=f(+lv.value)});lv.addEventListener('dblclick',()=>{lv.value=.5;mstSet(k,.5);vv.textContent=f(.5)});r.append(el('b','',l),lv,vv);rows.append(r)});
+  box.append(rows,row(btn('⬇ EXPORT SONG',()=>exportAsk(),'gold'),btn(rec?'■ STOP REC':'● REC BY HAND',()=>{toggleRec();songViewDraw()})))}
 /* ===== 70-sheets.js ===== */
 /* ---------- sheets ---------- */
 function sheet(build){const b=$('#box');b.textContent='';build(b);$('#sheet').hidden=false}
@@ -4412,6 +4449,7 @@ function wire(){
   $('#bSet').addEventListener('click',setSheet);
   $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else libSheet('songs')});
   $('#bMix').addEventListener('click',mixSheet);
+  $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});
   $('#bForm').addEventListener('click',()=>formSheet());
   $('#bAuto').addEventListener('click',()=>{S.auto=!S.auto;if(S.auto){S.songPos=Math.max(0,songOrder().indexOf(S.blk));S.qBlk=null}toast(S.auto?'AUTO: the blocks play as a song':'AUTO off: the block loops');refresh();saveSoon()});
   function applyIf(){if(ctx)applyScene(curScene(),.1)}

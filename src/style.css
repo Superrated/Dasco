@@ -530,3 +530,9 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v0.232 chop pads */
 #wknobs .smppadwrap{display:flex;flex-direction:column;gap:6px;flex:1}#wknobs .smppads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1}
 #wknobs .spad{min-height:56px;font-size:18px;font-weight:800;border:2px solid #e9b949;color:#e9b949;background:rgba(233,185,73,.08);touch-action:none}#wknobs .spad.used{background:rgba(233,185,73,.22)}#wknobs .spad.hit{background:#e9b949;color:#1d1316}
+/* v0.234 song tabs + mix */
+#songTabs button{min-width:0;padding:0 10px;font-size:12px}#songView{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+#songView .songmix .mixrow{display:grid;grid-template-columns:72px 1fr 54px;gap:8px;align-items:center;min-height:34px}#songView .songmix .mixrow b{font-size:11.5px;color:var(--c)}#songView .songmix input{accent-color:var(--c);width:100%}
+#songView .songmix .mixrow button{min-height:30px;font-size:11px;padding:0}#songView .mixh{margin:6px 0 0;font-size:12px;letter-spacing:.1em;color:#e9b949}
+#songView .mstpre button{flex:1;min-width:0;font-size:10.5px;padding:0 2px;min-height:34px}#songView .mstpre button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+#songView .mstrow{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center}#songView .mstrow b{font-size:11.5px}#songView .mstrow input{accent-color:#e9b949;width:100%}
