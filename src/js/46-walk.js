@@ -279,7 +279,7 @@ function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv
   for(let la=-9;la<=9;la++){const y=cy+la*R/9.5,rw=Math.sqrt(Math.max(0,R*R-(la*R/9.5)**2));for(let lo=0;lo<22;lo++){const ph=(lo/22*Math.PI+rot)%Math.PI,x=cx-Math.cos(ph)*rw,wd=Math.max(1,Math.sin(ph)*rw*.15),sh=Math.sin(ph*3+la*1.7+Math.floor(rot*2));
    g.fillStyle=sh>.8?'#f3e6d0':cols[(la+lo+30)%6];g.globalAlpha=.5+.4*Math.max(0,sh);g.fillRect(x-wd/2,y-R/22,wd,R/11)}}g.restore();g.globalAlpha=1}
 function newLoop(){const keepEra=S.era;if(typeof smpForget==='function')smpForget();S.bpmSet=false;S.pumpSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
-  S.bassStyle=S.hookKind=null;S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.loopName='';S.era=keepEra;regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
+  S.bassStyle=S.hookKind=null;/* v1.0: a new groove starts from scratch: every sound, the pack, swing, tempo, scale and the vocals reset too */S.kit=S.percSnd=S.bassTone=S.gtrSnd=S.keysSound=S.hookTone=S.strSnd=null;S.pack=null;S.swing=null;S.leadDbl=0;S.scale='aeolian';S.bpm=118;S.hist={};S.voxPlan=null;S.vox.forEach(v=>{v.buf=null;v.bufR=null;v.bufT=null;v.credit=null});S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.loopName='';S.era='disco';S.key=9;S.pump=.12;try{applyScale();setTempoNodes();applySounds();if(ctx)kit()}catch(e){}regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
 
 /* ---------- the crate: saved loops in this browser ---------- */
 const CRATE_KEY='discodasco_crate';
