@@ -1061,7 +1061,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.206';
+const VERSION='0.207';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -2912,12 +2912,12 @@ function smpTop(p){const R=[],redo=()=>drawKnobs(p),act=(t,f,c)=>{const b=el('bu
   if(pk==='file')R.push(rowOf('optrow',act('CHOOSE A FILE ▸',()=>smpImport(redo),'kgo')));
   R.push(rowOf('optrow',act('MY LOOPS',()=>loopSheet(redo),'kset'),...(SMP?[act('BACK TO MY LOOP ▸',()=>{S.smpView='play';redo()},'kset')]:[])));return R}
  const st=!S.smp.on?0:S.smpSolo?2:1,ob=act(['LOOP OFF','LOOP ON','SOLO'][st],()=>{ensureAudio();const n=(st+1)%3;S.smp.on=n>0;S.smpSolo=n===2;if(n&&!S.playing)start();sgtSay(['Back to the live band.','Loop on, with the band. Filter time!','Solo: only the loop. Tune it in, then tap again.'][n]);redo();saveSoon()},'kloop'+(st===2?' on ksolo':st?' on':''));
- R.push(rowOf('playrow',act('↺ NEW SAMPLE',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset'),ob));return R}
+ R.push(rowOf('playrow',act('↺ NEW',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset'),...(DIG&&SMP.from==='rec'?[act('✂ ADJUST CUT',()=>adjustSheet(redo),'kgo')]:[]),ob));return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','GROOVE'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};
  a(SMP.mangled?'MANGLE AGAIN':'MANGLE',()=>{mangleLoop();redo()},!!SMP.mangled);if(SMP.mangled)a('CLEAN',()=>{cleanLoop();redo()});
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Record tuned from '+keyMatchName()+' to your key.':'Record in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
- if(DIG&&SMP.from==='rec'){a('NEW SLICE',()=>{diceDig();redo()});a('ADJUST CUT',()=>adjustSheet(redo))}
+ if(DIG&&SMP.from==='rec')a('NEW SLICE',()=>{diceDig();redo()});
  a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));
  const L=S.lanes&&S.lanes.sample,rec=S.recMv&&S.recMv.p==='sample';a(rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS',()=>{if(S.recMv)return;if(L)clearMoves('sample');else recMoves('sample');redo()},rec||!!L);
  a('MY LOOPS',()=>loopSheet(redo));return g}
