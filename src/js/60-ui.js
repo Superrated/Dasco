@@ -69,7 +69,7 @@ function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k
    b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));
 if(blkChanged(B.id))b.classList.add('bsset');if((S.selBlk??S.blk)===k)b.classList.add('bssel');b.addEventListener('click',()=>{ensureAudio();S.selBlk=k;if(!S.playing)pickBlock(k);buildBlocks();blkPanel();saveSoon()});g.append(b)});try{blkPanel()}catch(e){}}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
-  {const fb=$('#bForm');if(fb)fb.textContent=(FORMS.find(x=>x[0]===formOf())||['','LENGTH'])[1]+' '+formMins(formOf())}
+  {const lb=$('#bLoop');if(lb){lb.hidden=!SMP;lb.innerHTML='LOOP<br>'+(S.smpWhole===false?'HOOK PARTS':'WHOLE SONG')}}{const fb=$('#bForm');if(fb)fb.textContent=(FORMS.find(x=>x[0]===formOf())||['','LENGTH'])[1]+' '+formMins(formOf())}
   $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack='';$('#blkInfo').textContent=(curPack()?curPack().n:'no pack yet')+(S.playing?' · bar '+(pb+1)+'/8':'')+(S.auto&&S.playing?' · block '+(S.songPos+1)+'/'+songOrder().length:S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:'');
   $('#bAuto').classList.toggle('on',S.auto);$('#bAuto').textContent=S.auto?'■ SONG ON':'▶ PLAY SONG';
   document.querySelectorAll('.blk').forEach(b=>{const i=+b.dataset.k;b.classList.toggle('now',i===k);b.classList.toggle('q',i===S.qBlk);b.querySelector('.fill').style.width=i===k&&S.playing?((pb+1)/8*100)+'%':'0'});
@@ -106,4 +106,4 @@ function mst(k){const d={loud:.5,bass:.5,air:.5,width:.5};if(k==='tape')return S
 function mstSet(k,v){if(k==='tape'){S.grit=v;setGrit()}else if(k==='pump'){S.pump=v;S.pumpSet=true}else{S.mst=S.mst||{};S.mst[k]=v}applyMaster();saveSoon()}
 function applyMaster(){if(!ctx||!M.master)return;const t=ctx.currentTime;M.master.gain.setTargetAtTime(.2*Math.pow(10,(mst('loud')-.5)*12/20),t,.05);if(M.mBass)M.mBass.gain.setTargetAtTime((mst('bass')-.5)*12,t,.05);if(M.air)M.air.gain.setTargetAtTime(3+(mst('air')-.5)*10,t,.05);if(M.widen)M.widen.gain.setTargetAtTime(.3*mst('width')/.5,t,.05)}
 /* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
-function PERSIST_X(){return [...new Set([...SONG_KEYS,'songView','smpPadKey','smpRptRate','bpmSet','pumpSet','voxMute'])]}
+function PERSIST_X(){return [...new Set([...SONG_KEYS,'songView','smpPadKey','smpRptRate','bpmSet','pumpSet','voxMute','smpWhole'])]}

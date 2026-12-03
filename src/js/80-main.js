@@ -17,7 +17,7 @@ function wire(){
 
   $('#bNew').addEventListener('click',()=>newGrooveAsk());
   $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});
-  $('#bForm').addEventListener('click',()=>formSheet());
+  $('#bForm').addEventListener('click',()=>formSheet());$('#bLoop').addEventListener('click',()=>{S.smpWhole=S.smpWhole===false;try{S.plan=blockPlan(S.blk,S.visit||0);if(S.curBar)S.curBar.smp=smpInBlk(S.blk);buildBlocks();blkPanel()}catch(e){}refresh();saveSoon();toast(S.smpWhole?'The loop plays through the whole song':'The loop plays only in the hook parts')});
   $('#bAuto').addEventListener('click',()=>{ensureAudio();S.auto=!S.auto;if(S.auto){const F=songOrder();if(S.playing)stop();S.songPos=0;S.blk=F[0];S.visit=0;S.plan=blockPlan(F[0],0);S.pbar=0;S.qBlk=null;start()}toast(S.auto?'Playing the whole song from the top':'Song off: the block you pick loops');refresh();saveSoon()});
   function applyIf(){if(ctx)applyScene(curScene(),.1)}
   $('#bRec').addEventListener('click',toggleRec);

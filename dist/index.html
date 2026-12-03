@@ -605,6 +605,10 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 }
 .wcard .wtap{font-size:11px}
 
+#bLoop{grid-column:3;grid-row:1/3;min-height:44px;font-size:11px;padding:0 6px;line-height:1.15;max-width:84px;white-space:normal}
+#blkHead:has(#bLoop:not([hidden])) #bAuto{grid-column:4!important}
+#blkHead:has(#bLoop:not([hidden])){grid-template-columns:1fr auto auto auto!important}
+
 </style>
 </head>
 <body>
@@ -636,7 +640,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div>
     </section>
     <section id="track" hidden>
-      <div id="blkHead"><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bForm">LENGTH</button><button id="bAuto">PLAY SONG</button></div>
+      <div id="blkHead"><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bForm">LENGTH</button><button id="bLoop" hidden>LOOP</button><button id="bAuto">PLAY SONG</button></div>
       <div id="blocks"></div>
       <div id="moves" hidden></div>
       <div id="blkPanel"></div>
@@ -1682,7 +1686,8 @@ const MOVES={
 function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
 /* v0.211: the sample loop has its own place in the arrangement. Default: it plays where the hook would (it replaces the hook), in GROOVE B and the BREAK. Tap LOOP on a block to change it */
 const SMP_BLK_DEF=['grvB','hook','break','peak'];
-function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=null?!!o:SMP_BLK_DEF.includes(id)}
+/* v1.0: LOOP in SONG mode: WHOLE SONG (default) plays the loop in every block, HOOK PARTS only where the hook would. A block's own LOOP ON/OFF still wins */
+function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=null?!!o:S.smpWhole!==false||SMP_BLK_DEF.includes(id)}
 function blockPlanRaw(k){const B=BLOCKS[k],P=[];for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:1});B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));return P}
 function blockPlan(k,v){const B=BLOCKS[k],P=[];
   for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,smp:smpInBlk(k),parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
@@ -1727,7 +1732,7 @@ function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto){const F=songOrder()
 /* which block comes after this one */
 function nextBlock(){if(S.qBlk!=null){const k=S.qBlk;S.qBlk=null;return k}
   if(S.auto){const F=songOrder();S.songPos=(S.songPos+1)%F.length;return F[S.songPos]}return S.blk}
-function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.pbar=0;S.auto=false;if(S.mode==='track'&&S.songView==='mix'&&typeof songViewDraw==='function')songViewDraw();return}
+function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.curBar=null;S.pbar=0;S.auto=false;if(S.mode==='track'&&S.songView==='mix'&&typeof songViewDraw==='function')songViewDraw();return}
   if(k===S.blk&&S.qBlk==null)return;S.qBlk=k;S.auto=false}
 /* ===== 31-packs.js ===== */
 /* ---------- ARRANGEMENT PACKS (v0.160) ----------
@@ -3544,7 +3549,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
   if(M.smpWowG)M.smpWowG.connect(src.detune);src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   /* v0.214: the loop's pump is triggered by the kick itself (see pumpAt), the same sidechain as the band */}
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
-const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='track'||!S.curBar||S.curBar.smp!==false);/* v0.211: in the blocks, only in bars where the loop is in */
+const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='track'||(S.curBar?S.curBar.smp!==false:smpInBlk(S.blk)));/* v0.211: in the blocks, only in bars where the loop is in */
 /* v0.203 BAND knob: one control for what plays with the loop. Full band on top, the band minus one part (the loop replaces it), or less and less band */
 const SMP_MIX=[['full','nothing'],['bass','the bass'],['lead','the hook'],['keys','the chords'],['chank','the guitar'],['hstr','the strings'],['perc','the perc'],['drums','the drums'],['dp','all but drums'],['kick','all but the kick'],['alone','everything']];
 const SMP_REP=SMP_MIX.slice(1,8).map(([k,n])=>[k,n.slice(4).toUpperCase()]);
@@ -4395,7 +4400,7 @@ function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k
    b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));
 if(blkChanged(B.id))b.classList.add('bsset');if((S.selBlk??S.blk)===k)b.classList.add('bssel');b.addEventListener('click',()=>{ensureAudio();S.selBlk=k;if(!S.playing)pickBlock(k);buildBlocks();blkPanel();saveSoon()});g.append(b)});try{blkPanel()}catch(e){}}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
-  {const fb=$('#bForm');if(fb)fb.textContent=(FORMS.find(x=>x[0]===formOf())||['','LENGTH'])[1]+' '+formMins(formOf())}
+  {const lb=$('#bLoop');if(lb){lb.hidden=!SMP;lb.innerHTML='LOOP<br>'+(S.smpWhole===false?'HOOK PARTS':'WHOLE SONG')}}{const fb=$('#bForm');if(fb)fb.textContent=(FORMS.find(x=>x[0]===formOf())||['','LENGTH'])[1]+' '+formMins(formOf())}
   $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack='';$('#blkInfo').textContent=(curPack()?curPack().n:'no pack yet')+(S.playing?' · bar '+(pb+1)+'/8':'')+(S.auto&&S.playing?' · block '+(S.songPos+1)+'/'+songOrder().length:S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:'');
   $('#bAuto').classList.toggle('on',S.auto);$('#bAuto').textContent=S.auto?'■ SONG ON':'▶ PLAY SONG';
   document.querySelectorAll('.blk').forEach(b=>{const i=+b.dataset.k;b.classList.toggle('now',i===k);b.classList.toggle('q',i===S.qBlk);b.querySelector('.fill').style.width=i===k&&S.playing?((pb+1)/8*100)+'%':'0'});
@@ -4432,7 +4437,7 @@ function mst(k){const d={loud:.5,bass:.5,air:.5,width:.5};if(k==='tape')return S
 function mstSet(k,v){if(k==='tape'){S.grit=v;setGrit()}else if(k==='pump'){S.pump=v;S.pumpSet=true}else{S.mst=S.mst||{};S.mst[k]=v}applyMaster();saveSoon()}
 function applyMaster(){if(!ctx||!M.master)return;const t=ctx.currentTime;M.master.gain.setTargetAtTime(.2*Math.pow(10,(mst('loud')-.5)*12/20),t,.05);if(M.mBass)M.mBass.gain.setTargetAtTime((mst('bass')-.5)*12,t,.05);if(M.air)M.air.gain.setTargetAtTime(3+(mst('air')-.5)*10,t,.05);if(M.widen)M.widen.gain.setTargetAtTime(.3*mst('width')/.5,t,.05)}
 /* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
-function PERSIST_X(){return [...new Set([...SONG_KEYS,'songView','smpPadKey','smpRptRate','bpmSet','pumpSet','voxMute'])]}
+function PERSIST_X(){return [...new Set([...SONG_KEYS,'songView','smpPadKey','smpRptRate','bpmSet','pumpSet','voxMute','smpWhole'])]}
 /* ===== 70-sheets.js ===== */
 /* ---------- sheets ---------- */
 function sheet(build){const b=$('#box');b.textContent='';build(b);$('#sheet').hidden=false}
@@ -4594,7 +4599,7 @@ function wire(){
 
   $('#bNew').addEventListener('click',()=>newGrooveAsk());
   $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});
-  $('#bForm').addEventListener('click',()=>formSheet());
+  $('#bForm').addEventListener('click',()=>formSheet());$('#bLoop').addEventListener('click',()=>{S.smpWhole=S.smpWhole===false;try{S.plan=blockPlan(S.blk,S.visit||0);if(S.curBar)S.curBar.smp=smpInBlk(S.blk);buildBlocks();blkPanel()}catch(e){}refresh();saveSoon();toast(S.smpWhole?'The loop plays through the whole song':'The loop plays only in the hook parts')});
   $('#bAuto').addEventListener('click',()=>{ensureAudio();S.auto=!S.auto;if(S.auto){const F=songOrder();if(S.playing)stop();S.songPos=0;S.blk=F[0];S.visit=0;S.plan=blockPlan(F[0],0);S.pbar=0;S.qBlk=null;start()}toast(S.auto?'Playing the whole song from the top':'Song off: the block you pick loops');refresh();saveSoon()});
   function applyIf(){if(ctx)applyScene(curScene(),.1)}
   $('#bRec').addEventListener('click',toggleRec);

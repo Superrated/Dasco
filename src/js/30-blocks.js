@@ -43,7 +43,8 @@ const MOVES={
 function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
 /* v0.211: the sample loop has its own place in the arrangement. Default: it plays where the hook would (it replaces the hook), in GROOVE B and the BREAK. Tap LOOP on a block to change it */
 const SMP_BLK_DEF=['grvB','hook','break','peak'];
-function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=null?!!o:SMP_BLK_DEF.includes(id)}
+/* v1.0: LOOP in SONG mode: WHOLE SONG (default) plays the loop in every block, HOOK PARTS only where the hook would. A block's own LOOP ON/OFF still wins */
+function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=null?!!o:S.smpWhole!==false||SMP_BLK_DEF.includes(id)}
 function blockPlanRaw(k){const B=BLOCKS[k],P=[];for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:1});B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));return P}
 function blockPlan(k,v){const B=BLOCKS[k],P=[];
   for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,smp:smpInBlk(k),parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
@@ -88,5 +89,5 @@ function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto){const F=songOrder()
 /* which block comes after this one */
 function nextBlock(){if(S.qBlk!=null){const k=S.qBlk;S.qBlk=null;return k}
   if(S.auto){const F=songOrder();S.songPos=(S.songPos+1)%F.length;return F[S.songPos]}return S.blk}
-function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.pbar=0;S.auto=false;if(S.mode==='track'&&S.songView==='mix'&&typeof songViewDraw==='function')songViewDraw();return}
+function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.curBar=null;S.pbar=0;S.auto=false;if(S.mode==='track'&&S.songView==='mix'&&typeof songViewDraw==='function')songViewDraw();return}
   if(k===S.blk&&S.qBlk==null)return;S.qBlk=k;S.auto=false}
