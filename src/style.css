@@ -494,3 +494,15 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .blk .blkloop.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 .wprev.lpv{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:.08em;color:#e9b949;border:1px dashed rgba(233,185,73,.6);border-radius:6px}
 #wknobs .kbuild{width:100%;min-height:34px;margin:0 0 6px;font-size:12px;font-weight:800;background:transparent;border:1px solid #e9b949;color:#e9b949}#wknobs .kbuild.on{background:#e9b949;color:#1d1316}
+/* v0.215 MINE */
+.wcard.wmine{border-style:dashed!important;border-color:#e9b949!important}.wcard.wmine b{color:#e9b949}
+#box.minebox h2{margin:0 0 6px}.minetabs,.mineroles{display:flex;gap:4px;margin:0 0 8px;flex-wrap:wrap}.minetabs button{flex:1;min-height:34px}.mineroles button{flex:1 1 22%;min-height:28px;font-size:10.5px;padding:0 4px}
+.minetabs button.on,.mineroles button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+.minelist{display:flex;flex-direction:column;gap:5px}.mineitem{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:40px;padding:4px 10px}.mineitem b{font-size:13px}.mineitem small{font-size:10.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mineitem.sel{border-color:#e9b949;background:rgba(233,185,73,.15)}.minehint{font-size:11px;opacity:.7;margin:6px 0}.minepg{flex:1;text-align:center;align-self:center;font-size:12px;letter-spacing:.06em}
+.minegrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0}
+.mtile{position:relative;min-height:54px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden}.mtile.beat{border-color:rgba(243,230,208,.45)}
+.mtile i{position:absolute;left:0;right:0;bottom:0;background:rgba(233,185,73,.35)}.mtile b{position:relative;font-size:11px;margin-bottom:3px}.mtile small{position:absolute;top:2px;right:3px;font-size:9px;opacity:.8}
+.mtile.on{border-color:#e9b949}.mtile.hold{background:rgba(233,185,73,.12)}.mtile.sel{outline:2px solid #f3e6d0;outline-offset:-2px}
+.mbig{font-size:20px!important}
+.minepad{width:100%;min-height:76px;margin:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #e9b949;color:#e9b949;background:transparent}.minepad small{font-size:10.5px;opacity:.75;text-transform:none;letter-spacing:0}.minepad.on{background:rgba(233,185,73,.2)}
