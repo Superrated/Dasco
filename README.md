@@ -2,7 +2,7 @@
 
 A disco, space disco and house groovebox, by Superrated.
 
-Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.203
+Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v0.204
 
 `index.html` in the repo root is the built app (same as `dist/index.html`).
 
