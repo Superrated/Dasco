@@ -41,8 +41,11 @@ const MOVES={
  /* a micro-break: the hats sit out one bar so the ear resets */
  hatDrop:(P,at)=>span(P,at,1,b=>b.noHat=true)};
 function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
+/* v0.211: the sample loop has its own place in the arrangement. Default: it plays where the hook would (it replaces the hook), in GROOVE B and the BREAK. Tap LOOP on a block to change it */
+const SMP_BLK_DEF=['grvB','hook','break','peak'];
+function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=null?!!o:SMP_BLK_DEF.includes(id)}
 function blockPlan(k,v){const B=BLOCKS[k],P=[];
-  for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
+  for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,smp:smpInBlk(k),parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
   B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);packPlan(P,k,v||0);return P}
 /* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
    so a repeat never sounds like a copy-paste, but the same song always varies the same way. */
@@ -74,7 +77,7 @@ function applyLive(b){const L=S.live;
   for(const id of Object.keys(L)){
    if(id==='sweep'){const w=L.sweep,h=w.n/2,k=w.i<h?w.i/h:1-(w.i-h)/h;b.sweep=Math.min(b.sweep,1-.62*k);if(++w.i>=w.n)delete L.sweep;continue}
    if(id==='kickDrop')b.noKick=true;else if(id==='bassOut')b.bassOut=true;else if(id==='hook')b.hook=true;
-   else if(id==='strings')b.strings=b.strings||'line';else if(id==='vox')b.vox=L.vox%2===0;else if(id==='groove')b.groove=b.groove==='A'?'B':'A';
+   else if(id==='strings')b.strings=b.strings||'line';else if(id==='vox')b.vox=L.vox%2===0;else if(id==='smp')b.smp=!smpInBlk(b.blk);else if(id==='groove')b.groove=b.groove==='A'?'B':'A';
    if(--L[id]<=0)delete L[id]}
   return b}
 /* how full a block is: its parts, plus one if it carries the hook */

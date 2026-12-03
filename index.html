@@ -507,6 +507,8 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs:has(.srcrow) #roll{max-height:70px}
 #wknobs .kloop.ksolo{background:#4fb3a9!important;border-color:#4fb3a9!important;color:#1d1316!important}
 #wknobs .volrow{align-items:center;gap:8px;padding:0 4px}#wknobs .volrow b{font-size:11px;letter-spacing:.08em;opacity:.8}#wknobs .volrow input{flex:1;accent-color:#e9b949;min-width:0}#wknobs .volrow small{font-size:11px;min-width:44px;text-align:right;opacity:.8}
+.blk .blkloop{position:absolute;top:6px;right:6px;z-index:2;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.06em;padding:3px 5px;border-radius:5px;border:1px solid rgba(233,185,73,.5);color:rgba(233,185,73,.6)}
+.blk .blkloop.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 
 </style>
 </head>
@@ -1063,7 +1065,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.210';
+const VERSION='0.211';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1572,8 +1574,11 @@ const MOVES={
  /* a micro-break: the hats sit out one bar so the ear resets */
  hatDrop:(P,at)=>span(P,at,1,b=>b.noHat=true)};
 function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
+/* v0.211: the sample loop has its own place in the arrangement. Default: it plays where the hook would (it replaces the hook), in GROOVE B and the BREAK. Tap LOOP on a block to change it */
+const SMP_BLK_DEF=['grvB','hook','break','peak'];
+function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=null?!!o:SMP_BLK_DEF.includes(id)}
 function blockPlan(k,v){const B=BLOCKS[k],P=[];
-  for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
+  for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,smp:smpInBlk(k),parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
   B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);packPlan(P,k,v||0);return P}
 /* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
    so a repeat never sounds like a copy-paste, but the same song always varies the same way. */
@@ -1605,7 +1610,7 @@ function applyLive(b){const L=S.live;
   for(const id of Object.keys(L)){
    if(id==='sweep'){const w=L.sweep,h=w.n/2,k=w.i<h?w.i/h:1-(w.i-h)/h;b.sweep=Math.min(b.sweep,1-.62*k);if(++w.i>=w.n)delete L.sweep;continue}
    if(id==='kickDrop')b.noKick=true;else if(id==='bassOut')b.bassOut=true;else if(id==='hook')b.hook=true;
-   else if(id==='strings')b.strings=b.strings||'line';else if(id==='vox')b.vox=L.vox%2===0;else if(id==='groove')b.groove=b.groove==='A'?'B':'A';
+   else if(id==='strings')b.strings=b.strings||'line';else if(id==='vox')b.vox=L.vox%2===0;else if(id==='smp')b.smp=!smpInBlk(b.blk);else if(id==='groove')b.groove=b.groove==='A'?'B':'A';
    if(--L[id]<=0)delete L[id]}
   return b}
 /* how full a block is: its parts, plus one if it carries the hook */
@@ -2837,7 +2842,7 @@ function finish(){ensureAudio();if(!S.playing)start();const t=S.playing?nextBarT
   const box=$('#revbox');box.textContent='';const msg=el('p','','Ladies and gentlemen... your groove! Sgt. Groove is very proud. Very relaxed. Very funky.');
   const after=el('div','frow');after.hidden=true;
   const ask=el('div','');const save=btn('SAVE TO CRATE',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in the crate. Now what, cool cat?';save.hidden=true;after.hidden=false})},'gold');
-  after.append(btn('NEW LOOP',()=>{ov.hidden=true;newLoop()}),btn('TO THE BLOCKS',()=>{ov.hidden=true;S.mode='track';S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});refresh();sizeLater()}));
+  after.append(btn('NEW LOOP',()=>{ov.hidden=true;newLoop()}),btn('TO THE BLOCKS',()=>{ov.hidden=true;S.mode='track';try{buildBlocks()}catch(e){}S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});refresh();sizeLater()}));
   box.append(el('h2','','YOUR GROOVE'),msg,name,ask,row(save,btn('KEEP TWEAKING',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
 let revealT0=0;
 function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv=$('#revball'),g=cv.getContext('2d'),W=cv.width,R=W*.42,cx=W/2,cy=W/2,t=(now-revealT0)/1000,rot=t*.9;
@@ -2851,7 +2856,7 @@ function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spe
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+const SONG_KEYS=['smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
@@ -3229,7 +3234,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();const s=x.s%32,ord=CHOP
   src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   if(x.s%4===0){const d=smpK('pump',.5);if(d>.02){M.smpPump.gain.setTargetAtTime(1-d*.8,x.t,.004);M.smpPump.gain.setTargetAtTime(1,x.t+.02,x.d*.9)}}}
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
-const smpOn=()=>S.smp.on&&SMP;
+const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='track'||!S.curBar||S.curBar.smp!==false);/* v0.211: in the blocks, only in bars where the loop is in */
 /* v0.203 BAND knob: one control for what plays with the loop. Full band on top, the band minus one part (the loop replaces it), or less and less band */
 const SMP_MIX=[['full','full band'],['bass','no bass'],['lead','no hook'],['keys','no chords'],['chank','no guitar'],['hstr','no strings'],['perc','no perc'],['drums','no drums'],['dp','drums + loop'],['kick','kick + loop'],['alone','loop alone']];
 const SMP_REP=SMP_MIX.slice(1,8).map(([k,n])=>[k,n.slice(3).toUpperCase()]);
@@ -3765,7 +3770,8 @@ const BLK_ORDER=[0,1,8,2,3,4,5,6,7];
 function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k)=>{const b=el('button','blk');b.dataset.k=k;b.style.order=BLK_ORDER.indexOf(k);
    const parts=el('span','bp');['drums','perc','bass','chank','keys'].forEach(p=>{const i=el('i');i.style.background=B.parts.includes(p)?COL[p]:'transparent';parts.append(i)});
    const ex=B.moves.some(m=>m[1]==='hook')?'+ HOOK':B.moves.some(m=>m[1]==='kickDrop'||m[1]==='roll')?'NO KICK':B.groove==='B'?'GROOVE B':'';
-   b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));b.addEventListener('click',()=>{ensureAudio();pickBlock(k);refresh();saveSoon()});g.append(b)})}
+   b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));
+   if(SMP){const lp=el('i','blkloop'+(smpInBlk(k)?' on':''),'LOOP');lp.title='Does the sample loop play in this block? Tap to switch';lp.addEventListener('click',e=>{e.stopPropagation();S.smpBlk=S.smpBlk||{};S.smpBlk[B.id]=!smpInBlk(k);if(S.plan&&S.blk===k)S.plan.forEach(x=>x.smp=smpInBlk(k));buildBlocks();refresh();saveSoon()});b.append(lp)}b.addEventListener('click',()=>{ensureAudio();pickBlock(k);refresh();saveSoon()});g.append(b)})}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
   $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack=(S.auto?'SONG '+(S.songPos+1)+'/'+songOrder().length+' · ':'')+(curPack()?curPack().n:'NO PACK YET');$('#blkInfo').textContent=(S.playing?'bar '+(pb+1)+' / 8':'stopped')+(S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:S.auto?' · song '+(S.songPos+1)+' / '+SONG.length:' · looping');
   $('#bAuto').classList.toggle('on',S.auto);
@@ -3773,7 +3779,7 @@ function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?
   document.querySelectorAll('#moves button').forEach(b=>{const v=S.live[b.dataset.m];b.classList.toggle('on',!!v);b.lastChild.textContent=v?(typeof v==='object'?(v.n-v.i):v)+' bars':''})}
 
 /* go to PLAY: the blocks, starting from the current one */
-function enterTrack(){S.mode='track';if(!S.plan){S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]})}refresh();sizeLater();saveSoon()}
+function enterTrack(){S.mode='track';try{buildBlocks()}catch(e){}if(!S.plan){S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]})}refresh();sizeLater();saveSoon()}
 /* the simple MIXER: mute, solo and level for every part */
 function mixSheet(){ensureAudio();sheet(b=>{b.append(el('h2','','MIXER'));const rows=el('div','mixrows');
   const draw=()=>{rows.textContent='';PL.forEach(p=>{const P=S.players[p],r=el('div','mixrow');r.style.setProperty('--c',COL[p]);

@@ -259,7 +259,7 @@ function finish(){ensureAudio();if(!S.playing)start();const t=S.playing?nextBarT
   const box=$('#revbox');box.textContent='';const msg=el('p','','Ladies and gentlemen... your groove! Sgt. Groove is very proud. Very relaxed. Very funky.');
   const after=el('div','frow');after.hidden=true;
   const ask=el('div','');const save=btn('SAVE TO CRATE',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in the crate. Now what, cool cat?';save.hidden=true;after.hidden=false})},'gold');
-  after.append(btn('NEW LOOP',()=>{ov.hidden=true;newLoop()}),btn('TO THE BLOCKS',()=>{ov.hidden=true;S.mode='track';S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});refresh();sizeLater()}));
+  after.append(btn('NEW LOOP',()=>{ov.hidden=true;newLoop()}),btn('TO THE BLOCKS',()=>{ov.hidden=true;S.mode='track';try{buildBlocks()}catch(e){}S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});refresh();sizeLater()}));
   box.append(el('h2','','YOUR GROOVE'),msg,name,ask,row(save,btn('KEEP TWEAKING',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
 let revealT0=0;
 function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv=$('#revball'),g=cv.getContext('2d'),W=cv.width,R=W*.42,cx=W/2,cy=W/2,t=(now-revealT0)/1000,rot=t*.9;
@@ -273,7 +273,7 @@ function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spe
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+const SONG_KEYS=['smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}

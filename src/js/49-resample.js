@@ -70,7 +70,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();const s=x.s%32,ord=CHOP
   src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   if(x.s%4===0){const d=smpK('pump',.5);if(d>.02){M.smpPump.gain.setTargetAtTime(1-d*.8,x.t,.004);M.smpPump.gain.setTargetAtTime(1,x.t+.02,x.d*.9)}}}
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
-const smpOn=()=>S.smp.on&&SMP;
+const smpOn=()=>S.smp.on&&SMP&&(S.mode!=='track'||!S.curBar||S.curBar.smp!==false);/* v0.211: in the blocks, only in bars where the loop is in */
 /* v0.203 BAND knob: one control for what plays with the loop. Full band on top, the band minus one part (the loop replaces it), or less and less band */
 const SMP_MIX=[['full','full band'],['bass','no bass'],['lead','no hook'],['keys','no chords'],['chank','no guitar'],['hstr','no strings'],['perc','no perc'],['drums','no drums'],['dp','drums + loop'],['kick','kick + loop'],['alone','loop alone']];
 const SMP_REP=SMP_MIX.slice(1,8).map(([k,n])=>[k,n.slice(3).toUpperCase()]);
