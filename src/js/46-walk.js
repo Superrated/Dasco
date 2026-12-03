@@ -269,10 +269,10 @@ function tapSheet(){ensureAudio();sheet(b=>{const pad=el('div','tappad','TAP');p
 function finish(){ensureAudio();if(!S.playing)start();const t=S.playing?nextBarTime():ctx.currentTime+.1;crash(t,1);stringStab(t,S.slots[0]);
   const ov=$('#reveal');ov.hidden=false;const name=el('input');name.type='text';name.maxLength=28;name.placeholder='Name your groove';name.value=S.loopName||'';
   const box=$('#revbox');box.textContent='';const msg=el('p','','Ladies and gentlemen... your groove! Sgt. Groove is very proud. Very relaxed. Very funky.');
-  const after=el('div','frow');after.hidden=true;
-  const ask=el('div','');const save=btn('SAVE TO LIBRARY',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in your LIBRARY. Now what, cool cat?';save.hidden=true;after.hidden=false})},'gold');
-  after.append(btn('NEW LOOP',()=>{ov.hidden=true;newLoop()}),btn('TO THE BLOCKS',()=>{ov.hidden=true;S.mode='track';try{buildBlocks()}catch(e){}S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]});refresh();sizeLater()}));
-  box.append(el('h2','','YOUR GROOVE'),msg,name,ask,row(save,btn('KEEP TWEAKING',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
+  const after=el('div','frow');/* v1.0: saving is optional: SONG and NEW GROOVE are there right away */
+  const ask=el('div','');const save=btn('SAVE IT',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in your LIBRARY. Now what, cool cat?';save.hidden=true})},);
+  after.append(btn('＋ NEW GROOVE',()=>{ov.hidden=true;newGrooveGo()}),btn('TO SONG ▸',()=>{ov.hidden=true;S.plan=null;enterTrack();sizeLater()},'gold'));
+  box.append(el('h2','','YOUR GROOVE'),msg,name,ask,row(save,btn('TWEAK MORE',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
 let revealT0=0;
 function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv=$('#revball'),g=cv.getContext('2d'),W=cv.width,R=W*.42,cx=W/2,cy=W/2,t=(now-revealT0)/1000,rot=t*.9;
   g.clearRect(0,0,W,W);g.save();g.beginPath();g.arc(cx,cy,R,0,6.283);g.clip();g.fillStyle='#4a3a40';g.fillRect(0,0,W,W);const cols=['#e4572e','#f3a712','#e8c547','#2fa89a','#a297e0','#e889a8'];
