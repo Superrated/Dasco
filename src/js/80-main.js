@@ -52,3 +52,7 @@ function installRow(){if(standalone())return el('p','','Installed as an app. It 
   return row(b)}
 /* when the installed app has fetched a newer version, say so once */
 try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>toast('A new version of Disco Dasco is ready. Reopen the app to use it.'))}catch(e){}
+/* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
+setTimeout(()=>{try{if(standalone()||navigator.webdriver||localStorage.getItem('dd_inst_never'))return;if(!$('#sheet').hidden)return;
+  sheet(b=>{b.append(el('h2','','GET DISCO DASCO AS AN APP'),el('p','','Its own icon, full screen, works offline. Free, no store needed.'),installRow(),
+   row(btn('NOT NOW',closeSheet),btn('NEVER ASK',()=>{try{localStorage.setItem('dd_inst_never','1')}catch(e){}closeSheet()})))})}catch(e){}},1500);
