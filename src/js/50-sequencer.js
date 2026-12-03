@@ -131,7 +131,7 @@ const PLAY={
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
-  else if(e.c!=null)LN(t,chordTone(ci,e.c,50),e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1});
+  else if(e.c!=null)LN(t,scStep(chordTone(ci,e.c,50),e.sd),e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1});
   else{let m=leadPitch(e)-(e.i!=null?12:0);/* v0.177: written hooks sit an octave lower */if(!e.fix&&(bs%4===0||(e.len||1)>=3)){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
    LN(t+(e.dt||0)*d,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
  hstr(x){const {d,ci,b}=x,t=x.t+x.sw;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
@@ -174,6 +174,8 @@ function vlead(n){n=n.slice().sort((a,b)=>a-b);const prev=S._kv;let best=n,bd=1e
 /* v0.175: a written 4-bar hook plays its whole phrase (its rests are written in) */
 function hook4(){const sp=S.players.lead&&S.players.lead.spec;return !!(sp&&sp.kind==='riff'&&sp.hook!=null&&HOOK_LIB[sp.hook%HOOK_LIB.length].ev.some(e=>e[0]>=32))}
 const percRest=()=>{const sp=S.players.perc&&S.players.perc.spec;return !!(sp&&(PERC_VAR[sp.pv||0]||{}).rest)};
+/* v0.193: move a note n steps up or down the song's scale (melody passing notes) */
+function scStep(m,n){if(!n)return m;const pcs=SCALE.map(x=>(x+S.key)%12),d=n>0?1:-1;for(let k=0;k<Math.abs(n);k++){m+=d;let g=0;while(!pcs.includes(((m%12)+12)%12)&&g++<3)m+=d}return m}
 function busy16(x){const k=S.abs>>4;if(x._b16k===k)return x._b16;let g=0,sh=0;const gp=x.on('chank')?x.pat('chank'):null,pp=x.pat('perc');
   for(let i=0;i<16;i++){const s=(x.s&~15)+i;if(gp&&gp[s])g++;if(pp[s]&&pp[s].sh)sh++}x._b16k=k;return x._b16=g>=9||sh>=9}
 /* v0.173 groove: the keys stay above the bass. Notes under the bass's top note go up an octave (floor A3 to C4). */
