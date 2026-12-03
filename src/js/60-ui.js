@@ -81,20 +81,24 @@ function enterTrack(){if(S.walkSolo)walkSolo(null);S.mode='track';try{buildBlock
 /* ---------- v0.234 SONG MODE: three tabs. ARRANGE (blocks + block settings), MIX (a level, ON/OFF and SOLO per part), MASTER (the sound of the whole track) ---------- */
 function songTabsUI(){const v=S.songView||'arr',T=$('#songTabs');if(!T)return;[...T.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));const arr=v==='arr'||S.mode!=='track';
   $('#blocks').hidden=!arr;$('#blkPanel').hidden=!arr;$('#songView').hidden=arr;if(!arr)songViewDraw()}
+function voxGainNow(){if(ctx&&M.vox)M.vox.gain.setTargetAtTime(S.voxMute?0:.9*Math.pow(10,(S.voxDb||0)/20),ctx.currentTime,.03)}
 function songViewDraw(){const box=$('#songView');box.textContent='';if(S.songView!=='arr')mixView(box)}
 const MIXP=[...PL,'smp','vox'];const MIXL={smp:'LOOP',vox:'VOCALS'};
 function mixDb(p){return p==='smp'?Math.round((smpK('level',.6)-.6)*30*2)/2:p==='vox'?(S.voxDb||0):kn(p,'db',0)}
 function mixSet(p,db){if(p==='smp'){setKn('sample','level',.6+db/30);if(ctx)smpApply()}else if(p==='vox'){S.voxDb=db;if(M.vox)M.vox.gain.setTargetAtTime(.9*Math.pow(10,db/20),ctx.currentTime,.03)}else{setKn(p,'db',db);applySounds()}saveSoon()}
 function mixView(box){const rows=el('div','mixrows songmix');
-  MIXP.forEach(p=>{const r=el('div','mixrow');r.style.setProperty('--c',COL[p]||COL.vox);const isP=PL.includes(p),P=isP?S.players[p]:null,off=isP?P.mute:p==='smp'?!S.smp.on:!!S.voxMute;
-   const m=btn(off?'OFF':'ON',()=>{if(isP)P.mute=!P.mute;else if(p==='smp')S.smp.on=!S.smp.on;else{S.voxMute=!S.voxMute;if(M.vox)M.vox.gain.setTargetAtTime(S.voxMute?0:.9*Math.pow(10,(S.voxDb||0)/20),ctx.currentTime,.03)}if(isP)dirty();saveSoon();songViewDraw()});m.className=off?'mute':'on';
+  MIXP.forEach(p=>{const r=el('div','mixrow');r.style.setProperty('--c',COL[p]||COL.vox);const isP=PL.includes(p),P=isP?S.players[p]:null,k=S.blk,B=BLOCKS[k],X=B?blkSet(B.id):{},def=B&&blkDefOn(k,p)?'on':'off',st=(X.mute||{})[p]||def;
+   /* v1.0: ON/OFF here is the mute of the block that is playing now (the same switch as PARTS in its settings): it acts right away and the next block keeps its own. A part left out with a NONE card turns on everywhere */
+   const off=(isP?P.mute:p==='smp'?!S.smp.on:!!S.voxMute)||st!=='on';
+   const m=btn(off?'OFF':'ON',()=>{ensureAudio();if(isP&&P.mute){P.mute=false;dirty()}else if(p==='smp'&&!S.smp.on)S.smp.on=true;else if(p==='vox'&&S.voxMute){S.voxMute=false;voxGainNow()}
+     else if(B){S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx=st==='on'?'off':'on';if(nx===def)delete Y.mute[p];else Y.mute[p]=nx;blkRedo()}saveSoon();songViewDraw()});m.className=off?'mute':'on';
    const lv=el('input');lv.type='range';lv.min=-12;lv.max=6;lv.step=.5;lv.value=mixDb(p);
    lv.addEventListener('input',()=>{ensureAudio();mixSet(p,+lv.value)});lv.addEventListener('dblclick',()=>{lv.value=0;mixSet(p,0)});
    r.append(el('b','',MIXL[p]||LABEL[p]),lv,m);rows.append(r)});
   /* the whole track: one sound to pick, and how loud */
   const pr=el('div','frow mstpre');MST_PRE.forEach(([n,V])=>{const on=Object.entries(V).every(([k,x])=>Math.abs(mst(k)-x)<.01);const b=btn(n,()=>{ensureAudio();Object.entries(V).forEach(([k,x])=>mstSet(k,x));toast('Sound: '+n);songViewDraw()});if(on)b.classList.add('on');pr.append(b)});
   const lr=el('div','mixrow mstrow'),ll=el('input');ll.type='range';ll.min=0;ll.max=1;ll.step=.01;ll.value=mst('loud');ll.addEventListener('input',()=>{ensureAudio();mstSet('loud',+ll.value);songViewDraw.k&&0});lr.append(el('b','','LOUDNESS'),ll);
-  box.append(rows,el('h3','mixh','THE WHOLE TRACK'),pr,lr)}
+  const Bn=BLOCKS[S.blk];box.append(el('p','minehint','ON / OFF = this part in '+(Bn?Bn.name:'this block')+' (the block playing now). Other blocks keep their own.'),rows,el('h3','mixh','THE WHOLE TRACK'),pr,lr)}
 /* MASTER: five sounds to start from, then six sliders. 50% is neutral */
 const MST_PRE=[['PUNCHY',{loud:.5,bass:.5,air:.55,width:.5,tape:.3,pump:.25}],['WARM',{loud:.45,bass:.65,air:.35,width:.45,tape:.55,pump:.2}],['CLUB',{loud:.68,bass:.68,air:.55,width:.4,tape:.35,pump:.4}],['RADIO',{loud:.8,bass:.5,air:.7,width:.55,tape:.3,pump:.2}],['OPEN',{loud:.35,bass:.45,air:.6,width:.65,tape:.15,pump:.15}]];
 const MST_K=[['loud','LOUDNESS',v=>(v>=.5?'+':'')+((v-.5)*12).toFixed(1)+' dB'],['bass','LOW END',v=>(v>=.5?'+':'')+((v-.5)*12).toFixed(1)+' dB'],['air','AIR',v=>(v>=.5?'+':'')+((v-.5)*10).toFixed(1)+' dB'],['width','WIDTH',v=>Math.round(v*200)+'%'],['tape','TAPE',v=>Math.round(v*100)+'%'],['pump','PUMP',v=>Math.round(v*100)+'%']];

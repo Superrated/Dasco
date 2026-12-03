@@ -88,5 +88,5 @@ function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto){const F=songOrder()
 /* which block comes after this one */
 function nextBlock(){if(S.qBlk!=null){const k=S.qBlk;S.qBlk=null;return k}
   if(S.auto){const F=songOrder();S.songPos=(S.songPos+1)%F.length;return F[S.songPos]}return S.blk}
-function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.pbar=0;S.auto=false;return}
+function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.pbar=0;S.auto=false;if(S.mode==='track'&&S.songView==='mix'&&typeof songViewDraw==='function')songViewDraw();return}
   if(k===S.blk&&S.qBlk==null)return;S.qBlk=k;S.auto=false}
