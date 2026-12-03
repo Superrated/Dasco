@@ -69,6 +69,11 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
   const E=sel!=null?at(sel):null,ed=f=>()=>{if(!E)return;snap();f(E);re();hear(E[0]);redraw()};
   b.append(row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold mbig'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold mbig'),...(p==='keys'?[]:[btn('LONGER',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORTER',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))])));
   b.append(row(btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}),btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()})));
+  /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
+  const inBar=k=>O.ev.filter(x=>Math.floor(x[0]/16)===k),put=k=>{O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==k).concat(S.mineClip.map(([s,c,l])=>[k*16+s,c,l]));O.ev.sort((a,c)=>a[0]-c[0])},clip=S.mineClip&&S.mineClipP===p;
+  b.append(row(btn('COPY',()=>{S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;toast('Bar '+(bar+1)+' copied. Go to another bar and tap PASTE.');redraw()}),
+   btn(clip?'PASTE ◂'+(S.mineClipB+1):'PASTE',()=>{if(!clip){toast('COPY a bar first');return}snap();put(bar);S.mineStep=null;re();redraw()},clip?'on':''),
+   btn('TO ALL BARS',()=>{snap();S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;[0,1,2,3].forEach(k=>{if(k!==bar)put(k)});re();toast('Bar '+(bar+1)+' copied to all 4 bars.');redraw()})));
   const pad=el('button','minepad');pad.append(el('b','','TAP + SWIPE'),el('small','',p==='keys'?'tap in rhythm while it plays · slide up for harder hits':'tap in rhythm while it plays · slide up/down for higher/lower'));let y0=null,E2=null,c0=0;
   pad.addEventListener('pointerdown',e=>{ensureAudio();if(!S.playing){start();toast('Playing. Tap along!');return}const s=((S.ui.s%64)+64)%64;snap();let x=at(s);if(!x){const prev=O.ev.filter(q=>q[0]<s).sort((a,c)=>c[0]-a[0])[0];x=[s,prev?prev[1]:W.def,1];O.ev.push(x);O.ev.sort((a,c)=>a[0]-c[0])}
    E2=x;c0=x[1];y0=e.clientY;try{pad.setPointerCapture(e.pointerId)}catch(q){}S.mineBar=Math.floor(s/16);S.mineStep=s;re();hear(s);pad.classList.add('on')});

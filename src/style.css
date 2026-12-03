@@ -512,3 +512,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .liblist{display:flex;flex-direction:column;gap:5px;margin:4px 0}.librow{display:flex;gap:5px;align-items:stretch}.librow .libname{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:4px 10px;min-height:42px}
 .librow .libname b{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.librow .libname small{font-size:10.5px;opacity:.7;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .librow>button:not(.libname){flex:none;width:46px;padding:0}.librow .libsure{width:64px!important;background:#e4573d;color:#1d1316;border-color:#e4573d}.librow input{flex:1;min-width:0}
+.mtile{min-height:46px}.minepad{min-height:58px;margin:4px 0}#box.minebox .frow{margin-top:4px}#box.minebox .frow button{min-height:40px}
