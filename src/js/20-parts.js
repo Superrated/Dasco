@@ -243,7 +243,7 @@ const GEN={
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
- hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);so.ownEv.forEach(([st,i,len])=>{if(st<64)q[st]={t:'line',i:7+i,len}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
+ hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len])=>{if(st<64)q[st]={t:'line',i:off+i,len}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
   const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}

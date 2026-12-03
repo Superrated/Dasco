@@ -1493,7 +1493,7 @@ const GEN={
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
- hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);so.ownEv.forEach(([st,i,len])=>{if(st<64)q[st]={t:'line',i:7+i,len}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
+ hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len])=>{if(st<64)q[st]={t:'line',i:off+i,len}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
   const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}
@@ -4096,6 +4096,8 @@ function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='
    Hooks are HOOK_LIB entries (ev: [step, chord note, length]). Bass lines and chord rhythms are kept in dd_mine2 and played through spec.own. */
 const MINE2_KEY='dd_mine2';let MINE2={bass:[],keys:[]};try{MINE2={bass:[],keys:[],...(JSON.parse(localStorage.getItem(MINE2_KEY))||{})}}catch(e){}
 const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own&&!H.del):MINE2[p]||(MINE2[p]=[]);
+/* string lines written before v1.0 used 10 steps from scale note 7: move them onto the new 15-step range so they sound the same */
+(MINE2.hstr||[]).forEach(O=>{if(O.v!==2){O.ev.forEach(e=>{e[1]+=5});O.v=2}});
 function mine2Store(){try{localStorage.setItem(MINE2_KEY,JSON.stringify(MINE2))}catch(e){toast('Could not save here')}}
 /* bass: a ladder of notes that fit any chord, low to high */
 const BLAD=['l','0','3','4','5','6','b','o'],BLADN={l:'R↓',0:'R',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑'};
@@ -4134,14 +4136,15 @@ Object.assign(MINE_W,{
   get:()=>{const sp=S.players.chank&&S.players.chank.spec;return sp&&sp.ownN?(MINE2.chank||[]).find(O=>O.n===sp.ownN)||null:null},
   make:from=>{MINE2.chank=MINE2.chank||[];const O={n:'MY GUITAR '+(MINE2.chank.length+1),ev:[]};if(from){const pat=regenPat('chank');if(pat)pat.forEach((e,s)=>{if(e&&s<64){const k=GL.indexOf(e.k);if(k>=0)O.ev.push([s,k,1])}})}MINE2.chank.push(O);return O},
   apply:O=>mineApply('chank',O),store:()=>mine2Store(),line:O=>{const a=Array(64).fill('.');O.ev.forEach(([s,k])=>{if(s<64)a[s]=GL[k]});return a.join('')},play:()=>{}},
- hstr:{word:'STRING LINE',max:9,def:4,name:e=>{try{return nn(((S.key+SCALE[(7+e[1])%7])%12+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/9,
+ /* v1.0: string lines span 2 octaves (15 steps), reaching lower than before; step 0 = scale note 2 */
+ hstr:{word:'STRING LINE',max:14,def:9,name:e=>{try{return nn(((S.key+SCALE[(2+e[1])%7])%12+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/14,
   get:()=>{const sp=S.players.hstr&&S.players.hstr.spec;return sp&&sp.ownN?(MINE2.hstr||[]).find(O=>O.n===sp.ownN)||null:null},
-  make:from=>{MINE2.hstr=MINE2.hstr||[];const O={n:'MY STRINGS '+(MINE2.hstr.length+1),ev:[]};if(from){const pat=regenPat('hstr');if(pat)pat.forEach((e,s)=>{if(e&&s<64&&e.t==='line'&&e.i!=null)O.ev.push([s,Math.max(0,Math.min(9,e.i-7)),Math.max(1,Math.min(16,e.len||2))])})}MINE2.hstr.push(O);return O},
-  apply:O=>mineApply('hstr',O),store:()=>mine2Store(),play:(e,ci)=>{try{hsNote(ctx.currentTime+.01,hsPitch({t:'line',i:7+e[1]},ci),Math.min(.8,e[2]*sd()),false)}catch(x){}}}});
+  make:from=>{MINE2.hstr=MINE2.hstr||[];const O={n:'MY STRINGS '+(MINE2.hstr.length+1),ev:[],v:2};if(from){const pat=regenPat('hstr');if(pat)pat.forEach((e,s)=>{if(e&&s<64&&e.t==='line'&&e.i!=null)O.ev.push([s,Math.max(0,Math.min(14,e.i-2)),Math.max(1,Math.min(16,e.len||2))])})}MINE2.hstr.push(O);return O},
+  apply:O=>mineApply('hstr',O),store:()=>mine2Store(),play:(e,ci)=>{try{hsNote(ctx.currentTime+.01,hsPitch({t:'line',i:2+e[1]},ci),Math.min(.8,e[2]*sd()),false)}catch(x){}}}});
 /* the pattern the player makes right now (for START FROM WHAT I HAVE) */
 function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){return null}}
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
-  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='hstr')P.spec={ownEv:O.ev.map(e=>e.slice()),ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
+  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='hstr')P.spec={ownEv:O.ev.map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
   S.walk.cur[p]={p,title:O.n,sub:'yours',rs:-1};dropCache(p);regen(p);dirty()}
 function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
   S.walk.cur.lead={p:'lead',title:H.n,sub:'yours',rs:-1};dropCache('lead');regen('lead');dirty()}
@@ -4175,7 +4178,8 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
    E2=x;c0=x[1];y0=e.clientY;try{pad.setPointerCapture(e.pointerId)}catch(q){}S.mineBar=Math.floor(s/16);S.mineStep=s;re();hear(s);pad.classList.add('on')});
   pad.addEventListener('pointermove',e=>{if(y0==null||!E2)return;const c=Math.max(0,Math.min(W.max,c0+Math.round((y0-e.clientY)/26)));if(c!==E2[1]){E2[1]=c;re();hear(E2[0])}});
   const up=()=>{if(y0==null)return;y0=null;E2=null;pad.classList.remove('on');redraw()};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);pad.style.touchAction='none';
-  b.append(pad,row(btn('DONE · NAME IT',()=>mineNameSheet(p,O),'gold')))}
+  /* v1.0: SOLO hears only the part you are writing; DONE turns it off again */
+  const solo=S.walkSolo===p;b.append(pad,row(btn(solo?'SOLO ON':'SOLO',()=>{ensureAudio();walkSolo(solo?null:p);if(!S.playing)start();redraw()},solo?'on':''),btn('DONE · NAME IT',()=>{if(S.walkSolo)walkSolo(null);mineNameSheet(p,O)},'gold')))}
 /* v0.217: name your card when you are done (names must be unique per layer) */
 function mineNameSheet(p,O){sheet(b=>{const W=MINE_W[p],inp=el('input');inp.className='sname';inp.maxLength=28;inp.value=O.n;const ask=el('div','');
   b.append(el('h2','','NAME YOUR '+W.word),el('p','','This name shows on the card, in MINE → PICK and in the LIBRARY.'),inp,ask,
