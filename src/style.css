@@ -437,3 +437,16 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 
 /* v0.182 NONE card */
 .wcard.wnone{opacity:.75;border-style:dashed}.wcard.wnone.on{opacity:1}
+
+/* v0.190 SAMPLE IT fits one screen: smaller buttons, a waveform that gives way, 10 knobs in two rows of five */
+#wknobs:has(.ksmp){gap:5px}
+#wknobs:has(.ksmp) .khead small{display:none}#wknobs:has(.ksmp) .khead b{font-size:18px}#wknobs:has(.ksmp) .khead button{min-height:34px}
+#wknobs:has(.ksmp) .srow{row-gap:5px}#wknobs:has(.ksmp) .srow button{min-height:32px;height:32px;padding:0 6px;font-size:11px}
+#wknobs:has(.ksmp) #roll{flex:1 1 30px;min-height:28px;height:auto;max-height:90px}
+#wknobs:has(.ksmp) .kgrid{flex:none;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;gap:4px}
+#wknobs:has(.ksmp) .knob{min-height:0;padding:4px 1px;gap:1px;border-radius:10px}#wknobs:has(.ksmp) .knob:nth-child(n+5){background:var(--panel)}#wknobs:has(.ksmp) .knob:nth-child(n+6){background:#2e2126}
+#wknobs:has(.ksmp) .dial{width:36px;height:36px}#wknobs:has(.ksmp) .dial::after{height:9px;transform-origin:50% 12px;top:5px}
+#wknobs:has(.ksmp) .knob b{font-size:9.5px;letter-spacing:.04em}#wknobs:has(.ksmp) .knob small{font-size:9.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#wknobs:has(.ksmp) .khead{display:none!important}
+#wknobs .srow-use{flex-wrap:nowrap!important}
+#wknobs .srow-use button{flex:1 1 auto;min-width:0;white-space:nowrap;font-size:10px;letter-spacing:.02em;padding:0 4px}

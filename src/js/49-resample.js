@@ -10,6 +10,18 @@ const CHOPS=[['straight',b=>Array.from({length:32},(_,i)=>i)],
  ['beat stutter',b=>[0,1,2,3,0,1,2,3,8,9,10,11,12,13,14,15,16,17,18,19,16,17,18,19,24,25,26,27,28,29,30,31]],
  ['french chop',b=>[0,1,2,3,0,1,2,3,4,5,4,5,6,7,6,7,16,17,18,19,16,17,18,19,20,21,20,21,22,23,22,23]],
  ['roll',b=>[...Array.from({length:24},(_,i)=>i),24,25,24,25,24,24,24,24]],
+ /* v0.190: more chops. -1 is a rest (silence on that 16th) */
+ ['one-beat loop',b=>[...[0,1,2,3],...[0,1,2,3],...[0,1,2,3],...[0,1,2,3],...[16,17,18,19],...[16,17,18,19],...[16,17,18,19],...[16,17,18,19]]],
+ ['gated 8ths',b=>Array.from({length:32},(_,i)=>i%2?-1:i)],
+ ['dub gate',b=>Array.from({length:32},(_,i)=>i%8<4?i:-1)],
+ ['skip the 2',b=>Array.from({length:32},(_,i)=>(i%16>=4&&i%16<8)?-1:i)],
+ ['3-3-2 stabs',b=>{const o=[];for(let h=0;h<2;h++)for(const [st,n] of [[0,3],[3,3],[6,2],[8,3],[11,3],[14,2]])for(let k=0;k<n;k++)o.push(k===0?h*16+st:k<2?h*16+st+k:-1);return o}],
+ ['bar swap',b=>[...Array.from({length:16},(_,i)=>16+i),...Array.from({length:16},(_,i)=>i)]],
+ ['call & answer',b=>[...r8(0),...r8(8),...r8(0),...[0,1,2,3,0,1,2,3]]],
+ ['shuffle slices',b=>[0,1,8,9,4,5,12,13,2,3,10,11,6,7,14,15,16,17,24,25,20,21,28,29,18,19,26,27,22,23,30,31]],
+ ['end roll',b=>[...Array.from({length:24},(_,i)=>i),24,25,26,27,24,25,24,24]],
+ ['build roll',b=>[...r8(0),...r8(8),0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,0]],
+ ['beat flip',b=>[4,5,6,7,0,1,2,3,12,13,14,15,8,9,10,11,20,21,22,23,16,17,18,19,28,29,30,31,24,25,26,27]],
  ['reverse',b=>Array.from({length:32},(_,i)=>i)]];
 function r8(a){return Array.from({length:8},(_,i)=>a+i)}
 const chopIdx=()=>Math.min(CHOPS.length-1,Math.floor(smpK('chop',0)*CHOPS.length));
@@ -18,8 +30,16 @@ const chopIdx=()=>Math.min(CHOPS.length-1,Math.floor(smpK('chop',0)*CHOPS.length
 function smpChain(){if(M.smpIn)return;M.smpIn=G(1);M.smpF1=BQ('lowpass',20000,.7);M.smpF2=BQ('lowpass',20000,.7);M.smpPump=G(1);M.smpOut=G(1);
   M.smpPhW=G(0);const l=osc('sine',.35,0),lg=G(1200);l.connect(lg);l.start();let pr=M.smpF2;const aps=[];for(let i=0;i<4;i++){const a=BQ('allpass',900,.5);lg.connect(a.frequency);pr.connect(a);pr=a}
   M.smpIn.connect(M.smpF1).connect(M.smpF2).connect(M.smpPump);pr.connect(M.smpPhW).connect(M.smpPump);M.smpPump.connect(M.smpOut).connect(M.musicBus);smpApply()}
-function smpApply(){if(!M.smpIn)return;const t=ctx.currentTime,hz=80*Math.pow(2,smpK('filter',1)*8),q=.7+smpK('res',.3)*14;
-  [M.smpF1,M.smpF2].forEach((f,i)=>{f.frequency.setTargetAtTime(Math.min(20000,hz),t,.02);f.Q.setTargetAtTime(i?q:.7+q*.3,t,.02)});
+/* v0.190 FILTER TYPE (low / band / high pass) and SWEEP (the filter moves by itself, in time: 4 bars down to 1 beat) */
+const SMP_FT=[['lowpass','LOW PASS'],['bandpass','BAND PASS'],['highpass','HIGH PASS']],smpFT=()=>SMP_FT[Math.min(2,Math.floor(smpK('ftype',0)*3))];
+const SMP_SW=[[0,'off'],[16,'4 bars'],[8,'2 bars'],[4,'1 bar'],[2,'half bar'],[1,'1 beat']],smpSW=()=>SMP_SW[Math.min(5,Math.floor(smpK('sweep',0)*6))];
+/* BAND: how much of the band plays with the loop. 0 = the loop alone, up to the whole band on top (the loop then loses its low end so the bass stays clean) */
+const SMP_BAND=[[.05,'loop only'],[.35,'kick + loop'],[.65,'drums + loop'],[2,'full band']],smpBandL=()=>SMP_BAND.find(b=>smpK('band',.8)<b[0])[1];
+function smpApply(){if(!M.smpIn)return;const t=ctx.currentTime,ft=smpFT()[0],q=.7+smpK('res',.3)*14;let hz=80*Math.pow(2,smpK('filter',1)*8);if(ft==='highpass')hz=Math.max(30,hz/16);
+  [M.smpF1,M.smpF2].forEach((f,i)=>{if(f.type!==ft)f.type=ft;f.frequency.setTargetAtTime(Math.min(20000,hz),t,.02);f.Q.setTargetAtTime(ft==='bandpass'?Math.max(1,q*.5):(i?q:.7+q*.3),t,.02)});
+  {const sw=smpSW()[0];if(!M.smpLfo){M.smpLfo=osc('sine',1,0);M.smpLfoG=G(0);M.smpLfo.connect(M.smpLfoG);M.smpLfoG.connect(M.smpF1.detune);M.smpLfoG.connect(M.smpF2.detune);M.smpLfo.start()}
+   M.smpLfo.frequency.setTargetAtTime(sw?S.bpm/60/sw:.1,t,.02);M.smpLfoG.gain.setTargetAtTime(sw?2400:0,t,.05)}
+  {const full=smpK('band',.8)>=.65;if(!M.smpLC){M.smpLC=BQ('highpass',20,.7);try{M.smpOut.disconnect()}catch(e){}M.smpOut.connect(M.smpLC).connect(M.musicBus)}M.smpLC.frequency.setTargetAtTime(full?190:20,t,.05)}
   M.smpPhW.gain.setTargetAtTime(smpK('phaser',0)*.9,t,.03);M.smpOut.gain.setTargetAtTime(1.15*Math.pow(10,((smpK('level',.6)-.6)*30)/20),t,.03)}
 
 /* record 2 bars of the band, starting on the next bar */
@@ -32,17 +52,17 @@ function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.lengt
   for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L:L.slice(),R:R.slice()};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||''};smpChain()}
 
 /* played every 16th by the sequencer: runs of following slices play as one piece, so a straight loop is seamless */
-function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1;
+function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1;if(ord[s]<0){S.smpRun=0;return}
   const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
-  if(s>0&&ord[s]===ord[s-1]+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]===ord[s+k-1]+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
+  if(s>0&&ord[s]===ord[s-1]+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]>=0&&ord[s+k]===ord[s+k-1]+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
   const buf=rev?SMP.rev:SMP.buf,sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
   src.buffer=buf;src.playbackRate.value=rate;const off=(rev?31-ord[s]-(k-1):ord[s])*sl;g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(1,x.t+.002);g.gain.setValueAtTime(1,x.t+dur-.003);g.gain.linearRampToValueAtTime(0,x.t+dur);
   src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   if(x.s%4===0){const d=smpK('pump',.5);if(d>.02){M.smpPump.gain.setTargetAtTime(1-d*.8,x.t,.004);M.smpPump.gain.setTargetAtTime(1,x.t+.02,x.d*.9)}}}
-/* while the sample plays it replaces the band; drums stay on top at the DRUMS level (kick only below half) */
+/* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */
 const smpOn=()=>S.smp.on&&SMP;
-function smpPartOn(p){if(!smpOn())return true;if(p!=='drums')return false;return smpK('drums',.6)>.05}
-const smpKickOnly=()=>smpOn()&&smpK('drums',.6)<.5;
+function smpPartOn(p){if(!smpOn())return true;const b=smpK('band',.8);if(b>=.65)return true;if(b<.05)return false;if(p==='drums')return true;return b>=.35&&p==='perc'}
+const smpKickOnly=()=>smpOn()&&smpK('band',.8)<.35;
 
 /* keep the sample in this browser */
 function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('discodasco',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('smp'))d.createObjectStore('smp');if(!d.objectStoreNames.contains('crate'))d.createObjectStore('crate')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}

@@ -16,7 +16,7 @@ const SGT={
  pack:{hi:'Last pick, recruit: how does your song move? Each pack brings its own fills, builds and drops, and the song length.',ok:['Now that is an arrangement.','The floor approves.','Build it, drop it.']},
  hstr:{hi:'Strings, my friend. Just a little sparkle on top. Easy does it.',ok:['Smoooth.','Silk sheets, baby.']},
  vox:{hi:'Vocals. Load a clip or film one with RECORD. Or skip ahead, cool cat.',ok:['Sweet voice.']},
- sample:{hi:'Now the secret weapon, baby: sample your own band. Hit SAMPLE 2 BARS, then filter it, chop it, pump it. That is disco house.',ok:['Filter it! Filter it!','Ooh, French.']},
+ sample:{hi:'Sample your band or dig a record. Then filter it, chop it, pump it.',ok:['Filter it! Filter it!','Ooh, French.']},
  feel:{hi:'Last thing, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket... then FINISH.',ok:['Oh, that pocket.','Now it breathes.','Funky. Very funky.']}};
 const DICE=['Sgt. Groove rolls the dice!','Trust the dog.','Wild card! Do not ask me why.','I found this one under the couch.'];
 const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV9',c:[0,6,0,6]},{n:'ITALO DRAMA',s:'i – VI – VII – i',c:[0,4,5,0]},{n:'DEEP GROOVE',s:'i – ♭VII',c:[0,5,0,5]},
@@ -152,7 +152,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    sk('filter','FILTER',1,v=>{const hz=80*Math.pow(2,v*8);return hz>=1000?(hz/1000).toFixed(1)+'k':Math.round(hz)+''});sk('res','RES',.3,v=>Math.round(v*100)+'%');
    sk('pump','PUMP',.5,v=>Math.round(v*100)+'%');add('CHOP',()=>smpK('chop',0),v=>{setKn('sample','chop',v)},()=>CHOPS[chopIdx()][0]);
    sk('phaser','PHASER',0,v=>v<.05?'off':Math.round(v*100)+'%');add('PITCH',()=>smpK('pitch',.5),v=>setKn('sample','pitch',v),v=>{const st=Math.round(v*24-12);return st===0?'original':(st>0?'+':'')+st+' st'});
-   sk('drums','DRUMS',.6,v=>v<.05?'off':v<.5?'kick only':'full kit');sk('level','LEVEL',.6,v=>((v-.6)*30>0?'+':'')+Math.round((v-.6)*30)+' dB');return K}
+   sk('ftype','TYPE',0,()=>smpFT()[1]);sk('sweep','SWEEP',0,()=>smpSW()[1]);sk('band','BAND',.8,()=>smpBandL());sk('level','LEVEL',.6,v=>((v-.6)*30>0?'+':'')+Math.round((v-.6)*30)+' dB');return K}
   if(p==='key'){add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');
    add('PUMP',()=>S.pump,v=>{S.pump=v},v=>Math.round(v*100)+'%');add('TAPE',()=>S.grit,v=>{S.grit=v;setGrit()},v=>Math.round(v*100)+'%');return K}
   if(p==='drums'){busy();add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes();$('#bSet').textContent=S.bpm+' '+keyLabel()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');lvl('hat','HATS')}
@@ -210,12 +210,12 @@ function drawKnobs(p){const box=$('#wknobs');box.textContent='';box.dataset.k=p+
     if(SMP.kroot!=null){const kb=el('button','ksmp'+(S.smpKey!==false?' on':''),S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH OFF');kb.addEventListener('click',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Record tuned from '+keyMatchName()+' to your key.':'Record in its own key ('+keyMatchName()+').');drawKnobs(p);saveSoon()});chips.append(kb)}
     const vb=el('button','ksmp','TO VOX');vb.addEventListener('click',()=>loopToVox());chips.append(vb);
     const sv=el('button','ksmp','SAVE LOOP');sv.addEventListener('click',()=>loopSave());chips.append(sv)}
-   if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Sample on. Band off. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
+   if(SMP){const ob=el('button',S.smp.on?'on':'',S.smp.on?'LOOP ON':'LOOP OFF');ob.addEventListener('click',()=>{ensureAudio();S.smp.on=!S.smp.on;sgtSay(S.smp.on?'Loop on, over the band. Filter time!':'Back to the live band.');drawKnobs(p);saveSoon()});chips.append(ob)}}
   if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
   box.append(head);
   /* SAMPLE IT has many buttons: sort them into three labelled rows so each one stays readable */
   if(p==='sample'&&chips.children.length){const G=[['GET',/SAMPLE 2|RECORDING|DIG|DICE|MY LOOPS|& |JAZZ|LATIN|AFRO|BLUES|ELECTRONIC|ORCHESTRA|ROCK|WORLD|VOICES/],['FIX',/ADJUST|KEY MATCH|MANGLE|CLEAN/],['USE',/.*/]],
-    rows=G.map(([n])=>{const r=el('div','kchips srow');r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
+    rows=G.map(([n])=>{const r=el('div','kchips srow srow-'+n.toLowerCase());r.append(el('span','slab',n));return r});[...chips.children].forEach(c=>{const i=G.findIndex(([,re])=>re.test(c.textContent));rows[i].append(c)});rows.forEach(r=>{if(r.children.length>1)box.append(r)})}
   else if(chips.children.length)box.append(chips);
   if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);if(ROLL_EDIT.has(p)){rollEdit(rc,p);box.append(el('p','rhint','Tap to add a note · tap a note to remove it · drag it up or down · hold to lock it, then RE-ROLL keeps it'))}requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
