@@ -533,6 +533,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs .kchips:has(> .kfp){flex-wrap:nowrap;gap:4px}#wknobs .kfp{flex:1 1 0;min-width:0;font-size:10.5px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #box.minebox.rowsmode .mtile{min-height:40px}#box.minebox.rowsmode .minepad{min-height:46px}.minerows button{font-size:10.5px!important;padding:0 2px!important;min-height:34px!important}.minerows button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}.minerows button.has:not(.on){border-color:rgba(233,185,73,.6)}
 #box.minebox>*{flex-shrink:0}#box.minebox.rowsmode .mtile{min-height:36px}#box.minebox.rowsmode .minepad small{display:none}#box.minebox.rowsmode .minepad{min-height:40px}#box.minebox.rowsmode .frow button{min-height:36px}#box.minebox.rowsmode h2{margin:0 0 4px}
+#blkHead{grid-template-columns:1fr auto auto!important}#bForm{grid-column:2;grid-row:1/3;min-height:44px;font-size:10.5px;padding:0 6px;max-width:92px;line-height:1.15;white-space:normal}#bAuto{grid-column:3!important}
 
 </style>
 </head>
@@ -563,7 +564,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div>
     </section>
     <section id="track" hidden>
-      <div id="blkHead"><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bAuto">AUTO</button></div>
+      <div id="blkHead"><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bForm">LENGTH</button><button id="bAuto">AUTO</button></div>
       <div id="blocks"></div>
       <div id="moves"></div>
       <div id="punch" hidden></div>
@@ -1089,7 +1090,7 @@ registerProcessor('dd-rec', DdRec);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION='0.228';
+const VERSION='0.229';
 {const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
 const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -1657,12 +1658,25 @@ function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.pbar=0;S.auto
    - form:  the song's length and order of blocks (SONG_FORMS)
    - sig:   an optional signature move (keyUp: the peak jumps up a whole tone the second time round)
    Without a pack, the v0.151 transitions (riser up, gap down) stay as they were. */
+/* v0.229 SONG LENGTH: separate from the pack. 8 forms from a radio edit to a 12-minute DJ cut (blocks of 8 bars; minutes depend on the tempo) */
 const SONG_FORMS={
+ radio:[0,8,2,4,3,4,5,6,6,4,7],
+ club:[0,0,1,8,2,3,4,4,5,5,6,6,3,4,6,7,7],
  classic:[0,0,1,1,8,8,2,2,3,3,4,4,5,6,6,3,3,6,6,7,7],
- long:[0,0,0,1,1,1,8,8,2,2,2,3,3,4,4,5,5,6,6,3,3,6,6,6,7,7,7],
- short:[0,1,8,2,3,4,4,5,6,6,3,6,7],
- dj:[0,0,0,0,1,1,8,2,2,3,4,4,5,6,6,3,3,6,6,1,1,0,0]};
-const FORM_NAME={classic:'about 5 min',long:'long, about 7 min',short:'short, about 3 min',dj:'DJ intro and outro'};
+ extended:[0,0,0,1,1,1,8,8,2,2,2,3,3,4,4,5,5,6,6,3,3,6,6,6,7,7,7],
+ dj:[0,0,0,0,1,1,8,8,2,2,3,3,4,4,5,5,6,6,3,3,4,6,6,2,1,1,0,0,0,0],
+ twobreak:[0,0,1,1,8,8,2,2,3,3,4,4,5,5,6,6,2,2,3,3,4,4,5,5,6,6,6,3,3,1,1,7,7,7],
+ hypnotic:[0,0,0,1,1,1,1,8,8,2,2,2,2,3,3,3,3,4,4,5,5,5,6,6,6,3,3,3,2,2,1,1,1,0,0,0,7,7],
+ djcut:[0,0,0,0,1,1,1,1,8,8,8,2,2,2,2,3,3,3,3,4,4,4,5,5,5,6,6,6,6,3,3,3,4,4,6,6,2,2,1,1,1,0,0,0,0],
+ long:[0,0,0,1,1,1,8,8,2,2,2,3,3,4,4,5,5,6,6,3,3,6,6,6,7,7,7],short:[0,1,8,2,3,4,4,5,6,6,3,6,7]};
+const FORMS=[['radio','RADIO EDIT','straight to the hook, one break'],['club','CLUB EDIT','short intro, one break, two peaks'],['classic','CLASSIC','the full disco story'],['extended','EXTENDED','longer grooves before every change'],
+ ['dj','DJ EDIT','long beat-only intro and outro to mix in and out'],['twobreak','TWO BREAKS','the whole story twice, with two breakdowns'],['hypnotic','HYPNOTIC','long, slow-moving grooves, French-house style'],['djcut','DJ CUT','the long version: about 12 minutes at club tempo']];
+const FORM_NAME={radio:'radio edit',club:'club edit',classic:'classic',extended:'extended',dj:'DJ edit',twobreak:'two breaks',hypnotic:'hypnotic',djcut:'DJ cut',long:'extended',short:'radio edit'};
+const formOf=()=>SONG_FORMS[S.form]?S.form:'classic';
+const formMins=k=>{const n=SONG_FORMS[k].length*8*4*60/(S.bpm||120);return Math.floor(n/60)+':'+String(Math.round(n%60)).padStart(2,'0')};
+function formSheet(){sheet(b=>{b.append(el('h2','','SONG LENGTH'),el('p','','How long AUTO plays your song. Times are at '+S.bpm+' BPM.'));const L=el('div','liblist');
+  FORMS.forEach(([k,n,d])=>{const x=el('button','libname'+(formOf()===k?' sel':''));x.append(el('b','',n+' · '+formMins(k)),el('small','',d));x.addEventListener('click',()=>{S.form=k;S.songPos=Math.max(0,SONG_FORMS[k].indexOf(S.blk));saveSoon();try{refresh()}catch(e){}closeSheet();toast(n+': '+formMins(k))});L.append(x)});
+  b.append(L,row(btn('CLOSE',closeSheet)))})}
 const BRK_PARTS={discoBreak:['drums','perc','bass'],sequencer:['perc','bass','lead'],beatless:['keys','hstr'],chordsOnly:['keys'],percBass:['perc','bass'],
  congaBreak:['perc'],bassAlone:['bass','perc']};
 const PACKS=[
@@ -1684,7 +1698,7 @@ const PACKS=[
  {id:'tape',n:'TAPE DISCO',d:'lo-fi: power-downs, stutters, reverb swells',fill:['pickup','conga'],build:['washBuild','halfTime','lighten'],drop:['filterSlam','crash'],down:['powerDown','stutter'],mid:['halfTime','thin'],brk:'bassAlone',form:'classic'}];
 const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
 const curPack=()=>S.pack&&PACK_BY[S.pack]||null;
-const songOrder=()=>SONG_FORMS[(curPack()||{}).form||'classic'];
+const songOrder=()=>SONG_FORMS[formOf()];
 const BUILD_NAME={crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
 const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',crash:'crash',octDrop:'bass octave down',filterSlam:'filter slam',boom:'sub boom'};
 
@@ -1744,12 +1758,12 @@ function dealPacks(){const cur=curPack(),pool=PACKS.filter(p=>p!==cur),out=cur?[
   return out.map(p=>({p:'pack',pk:p.id,title:p.n,sub:p.d,rs:rint()}))}
 /* the pack card preview: the song as bars (taller = more playing), the story as a gold line (higher = brighter, wider or fuller), and one line of text */
 function storyAt(st,pr,blk){if(st==='brighten')return pr;if(st==='openMix')return blk===7?.35:Math.min(1,pr*2.5);if(st==='strings')return pr;if(st==='creep')return Math.min(1,pr*1.6);if(st==='space')return pr;return .7+.3*pr}
-function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[p.form],n=F.length,W=100,H=30,box=el('span','wprev pstory');
+function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[formOf()],n=F.length,W=100,H=30,box=el('span','wprev pstory');
   let svg='<svg viewBox="0 0 '+W+' '+(H+2)+'" preserveAspectRatio="none" aria-hidden="true">';
   F.forEach((k,i)=>{const h=Math.max(2,blockEnergy(k)/7*(H-6));svg+='<rect x="'+(i*W/n+.4).toFixed(2)+'" y="'+(H-h).toFixed(1)+'" width="'+(W/n-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" fill="rgba(243,230,208,'+(k===5?.12:.22)+')"/>'});
   let d='';F.forEach((k,i)=>{const x=(i+.5)*W/n,y=H-2-storyAt(st,n>1?i/(n-1):0,k)*(H-6);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)});
   svg+='<path d="'+d+'" fill="none" stroke="#e8c547" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
-  box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]+' · '+FORM_NAME[p.form]));return box}
+  box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]));return box}
 const PACK_ERA={munich:'space',italo:'space',odyssey:'space',balearic:'space',afro:'space',paris:'house',garage:'house',jack:'house',minimal:'house',gospel:'house'};
 /* tempo per pack, from the Underground Disco doc: disco house 120-128, nu-disco ~121, Paris/filter house 111-125,
    Moroder 126.5, boogie 100-115, loose disco 110-118, Norwegian cosmic slower (~96-108) */
@@ -2948,7 +2962,7 @@ function newLoop(){const keepEra=S.era;PL.forEach(p=>{const P=S.players[p];P.spe
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+const SONG_KEYS=['form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
@@ -4015,7 +4029,7 @@ function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,appl
 /* ===== 60-ui.js ===== */
 /* ---------- UI ---------- */
 let tmo;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),2400)}
-let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
+let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,form:S.form,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
 function load(){try{const o=JSON.parse(localStorage.getItem('discodasco1'));if(!o||!o.players||!o.players.lead||o.seed.length!==32)return false;
   ['pack','digG','smpKey','penta','dense','leadDbl','split','vint','smp','feel','lanes','kn','scale','hookEvery','pgrit','pspace','walk','bassFollow','loopName','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','light','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'].forEach(k=>{if(o[k]!=null)S[k]=o[k]});PL.forEach(p=>{if(!S.players[p]){S.players[p]={pat:[],dens:DEFDENS[p],rs:rint(),lock:false,mute:false,kept:false};S.players[p].pat=GEN[p](S.seed,S.players[p].dens,rng(S.players[p].rs))}});S.savedV=o.versions;if(!o.v115){S.lpf={}}if(!o.v131&&S.lpf){delete S.lpf.drums;delete S.lpf.perc}if(!o.v116){S.pgrit={};if(S.grit>=.35)S.grit=.3}return true}catch(e){return false}}
 let tilesDirty=true;function dirty(){tilesDirty=true}
@@ -4085,6 +4099,7 @@ function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k
    b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));
    if(SMP){const lp=el('i','blkloop'+(smpInBlk(k)?' on':''),'LOOP');lp.title='Does the sample loop play in this block? Tap to switch';lp.addEventListener('click',e=>{e.stopPropagation();S.smpBlk=S.smpBlk||{};S.smpBlk[B.id]=!smpInBlk(k);if(S.plan&&S.blk===k)S.plan.forEach(x=>x.smp=smpInBlk(k));buildBlocks();refresh();saveSoon()});b.append(lp)}b.addEventListener('click',()=>{ensureAudio();pickBlock(k);refresh();saveSoon()});g.append(b)})}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
+  {const fb=$('#bForm');if(fb)fb.textContent=(FORMS.find(x=>x[0]===formOf())||['','LENGTH'])[1]+' '+formMins(formOf())}
   $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack=(S.auto?'SONG '+(S.songPos+1)+'/'+songOrder().length+' · ':'')+(curPack()?curPack().n:'NO PACK YET');$('#blkInfo').textContent=(S.playing?'bar '+(pb+1)+' / 8':'stopped')+(S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:S.auto?' · song '+(S.songPos+1)+' / '+SONG.length:' · looping');
   $('#bAuto').classList.toggle('on',S.auto);
   document.querySelectorAll('.blk').forEach(b=>{const i=+b.dataset.k;b.classList.toggle('now',i===k);b.classList.toggle('q',i===S.qBlk);b.querySelector('.fill').style.width=i===k&&S.playing?((pb+1)/8*100)+'%':'0'});
@@ -4244,6 +4259,7 @@ function wire(){
   $('#bSet').addEventListener('click',setSheet);
   $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else libSheet('songs')});
   $('#bMix').addEventListener('click',mixSheet);
+  $('#bForm').addEventListener('click',()=>formSheet());
   $('#bAuto').addEventListener('click',()=>{S.auto=!S.auto;if(S.auto){S.songPos=Math.max(0,songOrder().indexOf(S.blk));S.qBlk=null}toast(S.auto?'AUTO: the blocks play as a song':'AUTO off: the block loops');refresh();saveSoon()});
   function applyIf(){if(ctx)applyScene(curScene(),.1)}
   $('#bRec').addEventListener('click',toggleRec);

@@ -8,12 +8,25 @@
    - form:  the song's length and order of blocks (SONG_FORMS)
    - sig:   an optional signature move (keyUp: the peak jumps up a whole tone the second time round)
    Without a pack, the v0.151 transitions (riser up, gap down) stay as they were. */
+/* v0.229 SONG LENGTH: separate from the pack. 8 forms from a radio edit to a 12-minute DJ cut (blocks of 8 bars; minutes depend on the tempo) */
 const SONG_FORMS={
+ radio:[0,8,2,4,3,4,5,6,6,4,7],
+ club:[0,0,1,8,2,3,4,4,5,5,6,6,3,4,6,7,7],
  classic:[0,0,1,1,8,8,2,2,3,3,4,4,5,6,6,3,3,6,6,7,7],
- long:[0,0,0,1,1,1,8,8,2,2,2,3,3,4,4,5,5,6,6,3,3,6,6,6,7,7,7],
- short:[0,1,8,2,3,4,4,5,6,6,3,6,7],
- dj:[0,0,0,0,1,1,8,2,2,3,4,4,5,6,6,3,3,6,6,1,1,0,0]};
-const FORM_NAME={classic:'about 5 min',long:'long, about 7 min',short:'short, about 3 min',dj:'DJ intro and outro'};
+ extended:[0,0,0,1,1,1,8,8,2,2,2,3,3,4,4,5,5,6,6,3,3,6,6,6,7,7,7],
+ dj:[0,0,0,0,1,1,8,8,2,2,3,3,4,4,5,5,6,6,3,3,4,6,6,2,1,1,0,0,0,0],
+ twobreak:[0,0,1,1,8,8,2,2,3,3,4,4,5,5,6,6,2,2,3,3,4,4,5,5,6,6,6,3,3,1,1,7,7,7],
+ hypnotic:[0,0,0,1,1,1,1,8,8,2,2,2,2,3,3,3,3,4,4,5,5,5,6,6,6,3,3,3,2,2,1,1,1,0,0,0,7,7],
+ djcut:[0,0,0,0,1,1,1,1,8,8,8,2,2,2,2,3,3,3,3,4,4,4,5,5,5,6,6,6,6,3,3,3,4,4,6,6,2,2,1,1,1,0,0,0,0],
+ long:[0,0,0,1,1,1,8,8,2,2,2,3,3,4,4,5,5,6,6,3,3,6,6,6,7,7,7],short:[0,1,8,2,3,4,4,5,6,6,3,6,7]};
+const FORMS=[['radio','RADIO EDIT','straight to the hook, one break'],['club','CLUB EDIT','short intro, one break, two peaks'],['classic','CLASSIC','the full disco story'],['extended','EXTENDED','longer grooves before every change'],
+ ['dj','DJ EDIT','long beat-only intro and outro to mix in and out'],['twobreak','TWO BREAKS','the whole story twice, with two breakdowns'],['hypnotic','HYPNOTIC','long, slow-moving grooves, French-house style'],['djcut','DJ CUT','the long version: about 12 minutes at club tempo']];
+const FORM_NAME={radio:'radio edit',club:'club edit',classic:'classic',extended:'extended',dj:'DJ edit',twobreak:'two breaks',hypnotic:'hypnotic',djcut:'DJ cut',long:'extended',short:'radio edit'};
+const formOf=()=>SONG_FORMS[S.form]?S.form:'classic';
+const formMins=k=>{const n=SONG_FORMS[k].length*8*4*60/(S.bpm||120);return Math.floor(n/60)+':'+String(Math.round(n%60)).padStart(2,'0')};
+function formSheet(){sheet(b=>{b.append(el('h2','','SONG LENGTH'),el('p','','How long AUTO plays your song. Times are at '+S.bpm+' BPM.'));const L=el('div','liblist');
+  FORMS.forEach(([k,n,d])=>{const x=el('button','libname'+(formOf()===k?' sel':''));x.append(el('b','',n+' · '+formMins(k)),el('small','',d));x.addEventListener('click',()=>{S.form=k;S.songPos=Math.max(0,SONG_FORMS[k].indexOf(S.blk));saveSoon();try{refresh()}catch(e){}closeSheet();toast(n+': '+formMins(k))});L.append(x)});
+  b.append(L,row(btn('CLOSE',closeSheet)))})}
 const BRK_PARTS={discoBreak:['drums','perc','bass'],sequencer:['perc','bass','lead'],beatless:['keys','hstr'],chordsOnly:['keys'],percBass:['perc','bass'],
  congaBreak:['perc'],bassAlone:['bass','perc']};
 const PACKS=[
@@ -35,7 +48,7 @@ const PACKS=[
  {id:'tape',n:'TAPE DISCO',d:'lo-fi: power-downs, stutters, reverb swells',fill:['pickup','conga'],build:['washBuild','halfTime','lighten'],drop:['filterSlam','crash'],down:['powerDown','stutter'],mid:['halfTime','thin'],brk:'bassAlone',form:'classic'}];
 const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
 const curPack=()=>S.pack&&PACK_BY[S.pack]||null;
-const songOrder=()=>SONG_FORMS[(curPack()||{}).form||'classic'];
+const songOrder=()=>SONG_FORMS[formOf()];
 const BUILD_NAME={crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
 const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',crash:'crash',octDrop:'bass octave down',filterSlam:'filter slam',boom:'sub boom'};
 
@@ -95,12 +108,12 @@ function dealPacks(){const cur=curPack(),pool=PACKS.filter(p=>p!==cur),out=cur?[
   return out.map(p=>({p:'pack',pk:p.id,title:p.n,sub:p.d,rs:rint()}))}
 /* the pack card preview: the song as bars (taller = more playing), the story as a gold line (higher = brighter, wider or fuller), and one line of text */
 function storyAt(st,pr,blk){if(st==='brighten')return pr;if(st==='openMix')return blk===7?.35:Math.min(1,pr*2.5);if(st==='strings')return pr;if(st==='creep')return Math.min(1,pr*1.6);if(st==='space')return pr;return .7+.3*pr}
-function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[p.form],n=F.length,W=100,H=30,box=el('span','wprev pstory');
+function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[formOf()],n=F.length,W=100,H=30,box=el('span','wprev pstory');
   let svg='<svg viewBox="0 0 '+W+' '+(H+2)+'" preserveAspectRatio="none" aria-hidden="true">';
   F.forEach((k,i)=>{const h=Math.max(2,blockEnergy(k)/7*(H-6));svg+='<rect x="'+(i*W/n+.4).toFixed(2)+'" y="'+(H-h).toFixed(1)+'" width="'+(W/n-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" fill="rgba(243,230,208,'+(k===5?.12:.22)+')"/>'});
   let d='';F.forEach((k,i)=>{const x=(i+.5)*W/n,y=H-2-storyAt(st,n>1?i/(n-1):0,k)*(H-6);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)});
   svg+='<path d="'+d+'" fill="none" stroke="#e8c547" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
-  box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]+' · '+FORM_NAME[p.form]));return box}
+  box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]));return box}
 const PACK_ERA={munich:'space',italo:'space',odyssey:'space',balearic:'space',afro:'space',paris:'house',garage:'house',jack:'house',minimal:'house',gospel:'house'};
 /* tempo per pack, from the Underground Disco doc: disco house 120-128, nu-disco ~121, Paris/filter house 111-125,
    Moroder 126.5, boogie 100-115, loose disco 110-118, Norwegian cosmic slower (~96-108) */
