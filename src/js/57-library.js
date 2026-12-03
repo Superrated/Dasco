@@ -59,10 +59,12 @@ async function voxLibPick(i,pg){pg=pg||0;const all=(await loopAll()).filter(v=>v
 const VOX_ROLES=[['hook','HOOK','every other bar of the hook and peak'],['answer','ANSWER','between the HOOK vocal, call and response'],['drop','DROP','one shot on each drop'],['break','BREAK','in the breakdown'],['intro','INTRO/OUTRO','sparse, at the start and end'],['every','EVERY 4 BARS','through all the grooves'],['off','OFF','not in the song']];
 const VOX_DEF=['hook','break','drop','answer'];
 const voxRole=i=>(S.voxPlan&&S.voxPlan[i])||VOX_DEF[i]||'off';
-function voxFires(b){if(!b||S.mode!=='track')return[];const id=b.secId,i=b.i||0,out=[];
+function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mute.vox&&!b.voxThin))return[];const id=b.secId,i=b.i||0,out=[];if(b.voxThin&&i%4!==0)return[];
   S.vox.forEach((q,k)=>{if(!q.buf)return;const r=voxRole(k);
    if((r==='hook'&&(id==='hook'||id==='peak')&&i%2===0)||(r==='answer'&&(id==='hook'||id==='peak')&&i%2===1)||(r==='drop'&&i===0&&(id==='hook'||id==='peak'||id==='grvB'))||
-      (r==='break'&&id==='break'&&i%2===0)||(r==='intro'&&(id==='intro'||id==='outro')&&i%4===2)||(r==='every'&&['grvA','grvB','hook','peak'].includes(id)&&i%4===0))out.push(k)});return out}
+      (r==='break'&&id==='break'&&i%2===0)||(r==='intro'&&(id==='intro'||id==='outro')&&i%4===2)||(r==='every'&&['grvA','grvB','hook','peak'].includes(id)&&i%4===0))out.push(k)});
+  /* v0.231: the block's VOCALS setting: only the HOOK vocal, or a last-bar echo throw / reversed vocal into the next block */
+  if(b.voxMode==='hookonly')return out.filter(k=>voxRole(k)==='hook');if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))out.push(k)}return out}
 function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCALS IN THE SONG'),el('p','','Tap a role to change it. The song does the rest. ▶ plays the vocal.'));const L=el('div','liblist');
   S.vox.forEach((q,k)=>{const r=el('div','librow'),R=VOX_ROLES.find(x=>x[0]===voxRole(k));
    if(!q.buf){const ld=el('button','libname');ld.append(el('b','','VOCAL '+(k+1)+' · empty'),el('small','','tap to record, or load one from the library'));ld.addEventListener('click',()=>voxSheet(k));const lib=btn('LIBRARY',()=>voxLibPick(k));lib.className='kset';r.append(ld,lib);L.append(r);return}

@@ -517,3 +517,12 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.minebox.rowsmode .mtile{min-height:40px}#box.minebox.rowsmode .minepad{min-height:46px}.minerows button{font-size:10.5px!important;padding:0 2px!important;min-height:34px!important}.minerows button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}.minerows button.has:not(.on){border-color:rgba(233,185,73,.6)}
 #box.minebox>*{flex-shrink:0}#box.minebox.rowsmode .mtile{min-height:36px}#box.minebox.rowsmode .minepad small{display:none}#box.minebox.rowsmode .minepad{min-height:40px}#box.minebox.rowsmode .frow button{min-height:36px}#box.minebox.rowsmode h2{margin:0 0 4px}
 #blkHead{grid-template-columns:1fr auto auto!important}#bForm{grid-column:2;grid-row:1/3;min-height:44px;font-size:10.5px;padding:0 6px;max-width:92px;line-height:1.15;white-space:normal}#bAuto{grid-column:3!important}
+/* v0.231 block settings */
+#blkPanel{display:flex;flex-direction:column;gap:6px;margin-top:6px;min-height:0}
+#blkPanel .bshead{display:flex;gap:6px;align-items:center}#blkPanel .bshead b{flex:1;font-size:13px;letter-spacing:.05em;color:#e9b949}#blkPanel .bshead button{min-height:32px;font-size:11px;padding:0 10px}
+#blkPanel .bstabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#blkPanel .bstabs button{min-height:30px;font-size:9.5px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#blkPanel .bstabs button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}#blkPanel .bstabs button.has:not(.on){border-color:#e9b949;color:#e9b949}
+#blkPanel .bsopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#blkPanel .bsopts button{min-height:36px;font-size:10.5px;padding:0 3px;line-height:1.1}
+#blkPanel .bsopts button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}#blkPanel .bsopts .bsoff{opacity:.5;text-decoration:line-through}#blkPanel .bsopts .bsthin{border-style:dashed;color:#e9b949}#blkPanel .bsopts p{grid-column:1/-1;margin:0}
+.blk.bsset::before{content:'';position:absolute;left:6px;bottom:6px;width:7px;height:7px;border-radius:50%;background:#e9b949;z-index:2}.blk.bssel{outline:2px solid #e9b949;outline-offset:-2px}
+#blkPanel .bsopts.bs4{grid-template-columns:repeat(4,minmax(0,1fr))}#blkPanel .bsopts.bs4 button{font-size:9.5px;min-height:34px}

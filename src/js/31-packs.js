@@ -48,7 +48,7 @@ const PACKS=[
  {id:'tape',n:'TAPE DISCO',d:'lo-fi: power-downs, stutters, reverb swells',fill:['pickup','conga'],build:['washBuild','halfTime','lighten'],drop:['filterSlam','crash'],down:['powerDown','stutter'],mid:['halfTime','thin'],brk:'bassAlone',form:'classic'}];
 const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
 const curPack=()=>S.pack&&PACK_BY[S.pack]||null;
-const songOrder=()=>SONG_FORMS[formOf()];
+const songOrder=()=>repOrder(SONG_FORMS[formOf()]);
 const BUILD_NAME={crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
 const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',crash:'crash',octDrop:'bass octave down',filterSlam:'filter slam',boom:'sub boom'};
 
@@ -60,19 +60,8 @@ function packPlan(P,k,v){const pk=curPack();if(!pk)return;const r=rng(k*61+v*17+
   P.forEach(b=>{if(b.tomFill&&b.parts.includes('drums')){const f=pk.fill[Math.floor(r()*pk.fill.length)];b.tomFill=f==='tom';if(f==='snareRoll')b.roll=.7;else if(f!=='tom')b.fill=f}})}
 /* the song goes UP: the build lands on the bars before the switch (decided 4 bars ahead), the drop on bar 1 of the new block */
 function packBuild(pk,b,r){const id=pk.build[Math.floor(r()*pk.build.length)],P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:P[i];
-  if(id==='riser'){at(6).riser=2}
-  else if(id==='revSnare'){at(7).revIn=true;at(6).riser=at(6).riser||2}
-  else if(id==='sweepUp'){for(let i=4;i<8;i++)at(i).sweep=Math.min(at(i).sweep,.42+.14*(i-4))}
-  else if(id==='strRun'){at(7).strRun=true}
-  else if(id==='snareBuild'){at(6).roll=.45;at(7).roll=.95;at(7).tomFill=false;at(7).fill=null}
-  else if(id==='kickDrop'){at(6).noKick=true;at(7).noKick=true}
-  else if(id==='washBuild'){at(6).wash=2}
-  /* v0.221 */else if(id==='crash4'){at(7).crash4=true;at(6).roll=at(6).roll||.35}
-  else if(id==='lighten'){at(4).thin=at(5).thin=true;at(6).thin=at(7).thin=true;at(7).noKick=true}
-  else if(id==='stripDown'){at(5).thin=true;at(6).hatsOnly=at(7).hatsOnly=true;at(6).riser=at(6).riser||2}
-  else if(id==='halfTime'){at(6).halfTime=at(7).halfTime=true}
-  else if(id==='hookTease'){for(let i=4;i<8;i++){at(i).hook=true;at(i).sweep=Math.min(at(i).sweep,.38+.12*(i-4))}}
-  else if(id==='stringSwell'){at(6).strings=at(7).strings='swell'}
+  const own=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).build;if(own&&own!=='auto'){S.landDrop=pk.drop[Math.floor(r()*pk.drop.length)];S.lastBuild=own;return}/* v0.231: the block's own BUILD-UP choice wins */
+  applyBuild(id,at);
   S.landDrop=pk.drop[Math.floor(r()*pk.drop.length)];S.lastBuild=id}
 /* the song goes DOWN: something happens on the last beat */
 function packDown(pk,b,r){const id=pk.down[Math.floor(r()*pk.down.length)],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
@@ -138,3 +127,21 @@ function packTaster(p){if(!ctx)return;const d=60/(PACK_BPM[p.id]||S.bpm)/4,t0=ct
   if(S.tasterResume){S.tasterResume=0;setTimeout(()=>{if(!S.playing)start()},(32*d+.3)*1000)}}
 
 const PACK_PUMP={philly:.12,mirror:.12,gospel:.22,rink:.18,radio:.25,munich:.3,italo:.3,odyssey:.2,balearic:.12,afro:.2,dub:.22,tape:.25,paris:.55,garage:.35,jack:.42,minimal:.45};
+
+/* v0.231: the build-up moves, shared by the packs and the block settings */
+function applyBuild(id,at){
+
+  if(id==='riser'){at(6).riser=2}
+  else if(id==='revSnare'){at(7).revIn=true;at(6).riser=at(6).riser||2}
+  else if(id==='sweepUp'){for(let i=4;i<8;i++)at(i).sweep=Math.min(at(i).sweep,.42+.14*(i-4))}
+  else if(id==='strRun'){at(7).strRun=true}
+  else if(id==='snareBuild'){at(6).roll=.45;at(7).roll=.95;at(7).tomFill=false;at(7).fill=null}
+  else if(id==='kickDrop'){at(6).noKick=true;at(7).noKick=true}
+  else if(id==='washBuild'){at(6).wash=2}
+  /* v0.221 */else if(id==='crash4'){at(7).crash4=true;at(6).roll=at(6).roll||.35}
+  else if(id==='lighten'){at(4).thin=at(5).thin=true;at(6).thin=at(7).thin=true;at(7).noKick=true}
+  else if(id==='stripDown'){at(5).thin=true;at(6).hatsOnly=at(7).hatsOnly=true;at(6).riser=at(6).riser||2}
+  else if(id==='halfTime'){at(6).halfTime=at(7).halfTime=true}
+  else if(id==='hookTease'){for(let i=4;i<8;i++){at(i).hook=true;at(i).sweep=Math.min(at(i).sweep,.38+.12*(i-4))}}
+  else if(id==='stringSwell'){at(6).strings=at(7).strings='swell'}
+}

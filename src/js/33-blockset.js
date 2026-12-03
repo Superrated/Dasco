@@ -1,0 +1,45 @@
+/* ---------- v0.231 BLOCK SETTINGS: shape each block of the song. Tap a block, pick a group, pick an option. ----------
+   Everything starts at AUTO (what the block, the pack and the song form already do). Your choices are kept per block in S.blkSet[block id]
+   and applied when the block's 8 bars are planned (blockPlan → blkApply). The vocal roles from the VOCALS step stay as they are:
+   the VOCALS group here only says how they behave inside this block. */
+const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','LOOP'],['vox','VOCALS']];
+const BS_GROUPS=[
+ ['parts','PARTS'],
+ ['vox','VOCALS',[['auto','AS PLANNED'],['none','NO VOCALS'],['hookonly','HOOK VOCAL ONLY'],['chop','CHOPPED'],['echo','ECHO THROW'],['rev','REVERSED INTO NEXT']]],
+ ['filt','FILTER',[['auto','AUTO'],['open','OPEN'],['closed','MUFFLED'],['up','OPENS UP'],['down','CLOSES DOWN'],['wobble','WOBBLE']]],
+ ['bass','BASS',[['auto','AUTO'],['lastout','OUT LAST BAR'],['oct','OCTAVE DOWN'],['late','ENTERS HALFWAY'],['off','OUT']]],
+ ['drums','DRUMS',[['auto','FULL'],['thin','THIN'],['hats','HATS ONLY'],['half','HALF TIME'],['nokick','NO KICK'],['four','KICK ONLY']]],
+ ['hook','HOOK',[['auto','AUTO'],['off','OFF'],['on','ON'],['alt','EVERY OTHER BAR'],['oct','OCTAVE UP'],['bloom','BLOOM: LONGER + OPENS + REVERB']]],
+ ['build','BUILD-UP',[['auto','PACK'],['none','NONE'],['riser','RISER'],['snareBuild','SNARE ROLL'],['kickDrop','KICK DROP'],['sweepUp','FILTER OPENS'],['stripDown','STRIP TO HATS'],['crash4','CRASH ON EVERY BEAT'],['hookTease','HOOK TEASE'],['stringSwell','STRING SWELL'],['halfTime','HALF TIME'],['lighten','BEAT THINS OUT']]],
+ ['end','ENDING',[['auto','PACK'],['tom','TOM FILL'],['roll','SNARE ROLL'],['clap','CLAP ROLL'],['kick','KICK DROP'],['crash4','CRASH ON EVERY BEAT'],['gap','SILENCE GAP'],['riser','RISER'],['rev','REVERSE CYMBAL']]],
+ ['trans','INTO NEXT',[['auto','AUTO'],['cut','HARD CUT'],['filter','FILTER OUT'],['echo','ECHO OUT'],['fade','FADE']]],
+ ['rep','REPEAT',[['auto','AS THE FORM'],['1','1×'],['2','2×'],['3','3×']]]];
+const blkSet=id=>(S.blkSet&&S.blkSet[id])||{};
+const blkChanged=id=>Object.keys(blkSet(id)).some(k=>k==='mute'?Object.keys(blkSet(id).mute||{}).length:blkSet(id)[k]!=='auto');
+/* apply one block's settings to its 8 planned bars */
+function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).length)return;const L=P.length-1,at=i=>P[Math.max(0,Math.min(L,i))];
+  /* PARTS: off or thin (thin = every other bar; vocals: every 4th bar only) */
+  const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
+  if(X.vox&&X.vox!=='auto'&&mu.vox!=='off')P.forEach(b=>b.voxMode=X.vox);
+  if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);
+  if(X.bass==='lastout')at(L).bassOut=true;else if(X.bass==='oct')P.forEach(b=>b.bassOct=-12);else if(X.bass==='late')P.forEach((b,i)=>{if(i<4)b.bassOut=true});else if(X.bass==='off')P.forEach(b=>b.bassOut=true);
+  if(X.drums==='thin')P.forEach(b=>b.thin=true);else if(X.drums==='hats')P.forEach(b=>b.hatsOnly=true);else if(X.drums==='half')P.forEach(b=>b.halfTime=true);else if(X.drums==='nokick')P.forEach(b=>b.noKick=true);else if(X.drums==='four')P.forEach(b=>b.kickOnly=true);
+  if(X.hook==='off')P.forEach(b=>b.hook=false);else if(X.hook==='on')P.forEach(b=>b.hook=true);else if(X.hook==='alt')P.forEach((b,i)=>b.hook=i%2===0);else if(X.hook==='oct')P.forEach(b=>{b.hook=true;b.hookOct=true});else if(X.hook==='bloom')P.forEach((b,i)=>{b.hook=true;b.bloom=i/L});
+  if(X.build&&X.build!=='auto'&&X.build!=='none'){S._bsBuild=1;try{applyBuild(X.build,at)}finally{S._bsBuild=0}}
+  if(X.end&&X.end!=='auto'){const b=at(L);b.tomFill=false;b.fill=null;b.roll=0;if(X.end==='tom')b.tomFill=true;else if(X.end==='roll'){at(L-1).roll=.45;b.roll=.95}else if(X.end==='clap')b.fill='clapRoll';else if(X.end==='kick')b.noKick=true;
+   else if(X.end==='crash4')b.crash4=true;else if(X.end==='gap')b.hush=true;else if(X.end==='riser')at(L-1).riser=2;else if(X.end==='rev')b.revIn=true}
+  if(X.trans==='cut')at(L).hush=true;else if(X.trans==='filter'){at(L-1).sweep=Math.min(at(L-1).sweep,.6);at(L).sweep=.3}else if(X.trans==='echo'){at(L).hush=true;at(L).dub=true}else if(X.trans==='fade')at(L).powerDown=true;
+  P.forEach(b=>b.blkSet=1)}
+/* the song order with REPEAT applied: each run of the same block becomes 1, 2 or 3 of it */
+function repOrder(F){const out=[];for(let i=0;i<F.length;){let j=i;while(j<F.length&&F[j]===F[i])j++;const r=blkSet(BLOCKS[F[i]].id).rep,n=r&&r!=='auto'?+r:j-i;for(let q=0;q<n;q++)out.push(F[i]);i=j}return out}
+/* ---------- the panel under the blocks ---------- */
+function blkPanel(){const box=$('#blkPanel');if(!box)return;box.textContent='';const k=S.selBlk??S.blk,B=BLOCKS[k];if(!B)return;const X=blkSet(B.id),g=S.bsGroup||'parts';
+  const head=el('div','bshead');head.append(el('b','',B.name+' · settings'),btn('▶ PLAY IT',()=>{ensureAudio();pickBlock(k);if(!S.playing)start();refresh()},'gold'),...(blkChanged(B.id)?[btn('RESET',()=>{delete S.blkSet[B.id];blkRedo();})]:[]));box.append(head);
+  const tabs=el('div','bstabs');BS_GROUPS.forEach(([id,l])=>{const x=btn(l,()=>{S.bsGroup=id;blkPanel()});if(id===g)x.classList.add('on');const v=id==='parts'?Object.keys(X.mute||{}).length:X[id]&&X[id]!=='auto';if(v)x.classList.add('has');tabs.append(x)});box.append(tabs);
+  const opts=el('div','bsopts');
+  if(g==='parts'){const mu=X.mute||{};BS_PARTS.forEach(([p,l])=>{const st=mu[p]||'auto',x=btn(l+(st==='off'?' · OFF':st==='thin'?' · THIN':''),()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx={auto:'off',off:'thin',thin:'auto'}[st];if(nx==='auto')delete Y.mute[p];else Y.mute[p]=nx;blkRedo()});
+    x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bsauto');opts.append(x)});opts.append(el('p','minehint','Tap a part: playing → OFF → THIN (every other bar) → playing.'))}
+  else{const G=BS_GROUPS.find(x=>x[0]===g);if(G[2].length>9)opts.classList.add('bs4');G[2].forEach(([v,l])=>{const x=btn(l,()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};if(v==='auto')delete Y[g];else Y[g]=v;blkRedo()});if((X[g]||'auto')===v)x.classList.add('on');opts.append(x)})}
+  box.append(opts)}
+/* re-plan after a change: the block you hear picks it up at its next bar 1 */
+function blkRedo(){if(S.plan&&S.plan[0]&&S.plan[0].blk!=null){const k=S.plan[0].blk;S.plan=blockPlan(k,S.visit||0)}try{buildBlocks()}catch(e){}blkPanel();saveSoon()}

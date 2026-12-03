@@ -46,7 +46,8 @@ function barStart(t,x){evoTick(t,16*x.d);
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
   M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);
-  {const F=voxFires(b);F.forEach(k=>playVox(k,t));if(b.vox&&!F.length){const v=S.vox.find((q,i)=>q.buf&&i===(S.abs>>5)%4)||S.vox.find(q=>q.buf);if(v)playVox(S.vox.indexOf(v),t)}}/* v0.230: the vocal plan places each vocal; live VOCALS still fires one */
+  {const F=voxFires(b);F.forEach(k=>{const q=S.vox[k],o={stut:q.stut,echo:q.echo,rev:q.rev};if(b.voxMode==='chop')q.stut=true;if(b.voxMode==='echo'&&b.i===7)q.echo=true;if(b.voxMode==='rev'&&b.i===7)q.rev=true;playVox(k,t);Object.assign(q,o)});
+  /* v0.231 HOOK BLOOM: over the block the hook notes grow longer, its filter opens and its reverb grows */{const k=b.bloom;S.hookLenMul=k!=null?1+2.5*k:1;if(M.plSend&&M.plSend.lead){const base=M.plBase??(M.plBase=M.plSend.lead.gain.value);M.plSend.lead.gain.setTargetAtTime(k!=null?base+.55*k:base,t,.3)}if(M.lpf&&M.lpf.lead&&k!=null)M.lpf.lead.frequency.setTargetAtTime(900+11000*k*k,t,.4);else if(M.lpf&&M.lpf.lead&&S._bloomWas)M.lpf.lead.frequency.setTargetAtTime(lpfEff('lead'),t,.3);S._bloomWas=k!=null}if(b.vox&&!F.length){const v=S.vox.find((q,i)=>q.buf&&i===(S.abs>>5)%4)||S.vox.find(q=>q.buf);if(v)playVox(S.vox.indexOf(v),t)}}/* v0.230: the vocal plan places each vocal; live VOCALS still fires one */
   if(S.blockFresh&&b.parts.includes('keys')&&S.pbar===0)pullDown(t,x.ci);S.blockFresh=false}
 
 function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
@@ -60,10 +61,11 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   /* bar 4 of every 4 is the turnaround: drum pickup, bass walk-up, chords pushed early */
   x.turn=(track?S.pbar%4===3:x.bar%4===3);
   if(M.kickHP)M.kickHP.frequency.setTargetAtTime(b&&b.kickHP?180:20,t,.05);
+  if(b&&b.wobble&&x.bs%4===0&&M.sweepLP){M.sweepLP.frequency.setTargetAtTime(x.bs%8===0?700:9000,t,x.d*1.2)}
   if(b&&x.bs===12){if(b.powerDown)powerDown(t,4*d);if(b.stutter)gateChop(t,4*d)}
   /* one beat of silence and a lone snare before a drop */
   if(b&&b.hush&&x.bs>=12){if(x.bs===12){snare(t,1);if(b.dub)dubThrow(t,x.ci)}advance(t,x,false);return}
-  x.on=p=>{if(!smpPartOn(p))return false;if(S.mode==='walk'){const i=WALK.indexOf(p);return i>=0&&i<=S.walk.step&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
+  x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);return i>=0&&i<=S.walk.step&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
    if(p==='lead')return !!b.hook;if(p==='hstr')return !!b.strings;if(p==='bass')return b.parts.includes(p)&&!b.bassOut;return b.parts.includes(p)};
   x.pat=p=>patFor(p,track&&b&&b.groove==='B'?'B':'A');x.f=feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
@@ -76,7 +78,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
 function advance(t,x,k){uiQ.push({t,s:x.s,bar:x.bar,v:S.vstep,k,pbar:S.pbar,blk:S.blk});S.lastT=t;S.lastAbs=S.abs;S.vstep++;S.abs++}
 
 const PLAY={
- drums(x){if(smpOn()){x.kickOnly=smpKickOnly()}const {t,s,bs,bar,b,d}=x,e=(x.kickOnly?{k:(x.pat('drums')[s]||{}).k}:x.pat('drums')[s])||{},kname=kitName(),on=x.on('drums');
+ drums(x){if(smpOn()){x.kickOnly=smpKickOnly()}if(x.b&&x.b.kickOnly)x.kickOnly=true;const {t,s,bs,bar,b,d}=x,e=(x.kickOnly?{k:(x.pat('drums')[s]||{}).k}:x.pat('drums')[s])||{},kname=kitName(),on=x.on('drums');
   /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
   const tomFill=b?b.tomFill:bar%8===7,snFill=b?false:bar%16===15,pick=x.turn&&!tomFill&&!snFill;
   if(on){/* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */const hT=b&&b.halfTime;

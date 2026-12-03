@@ -92,7 +92,7 @@ const HOOK_INST={/* v0.177: instrument hooks double an octave BELOW the note, no
 const HOOK_DBL={juno:-12,moog:-12,sine:12};
 function gtrLine(t,m,len){MT('chank',t,[m,m+12],len||.2,.8);[m,m+12].forEach((n,i)=>{const s=ctx.createBufferSource();s.buffer=ksSteel(n,.9,.15);const hp=BQ('highpass',250,.7),pk=BQ('peaking',2400,1.2),g=G(0);pk.gain.value=5;
   g.gain.setValueAtTime(i?.11:.16,t);g.gain.setTargetAtTime(0,t+Math.max(len,.12),.05);s.connect(hp).connect(pk).connect(g).connect(M.lead);s.start(t+i*.004);s.stop(t+len+.5)})}
-function leadNote(t,m,len,slide,op){op=op||{};if(window.NLOG)NLOG.push(['lead',m,S.ciNow,S.bsNow]);MT('lead',t,m,len||.3,op.vel??.9);if(!slide)attOn('lead',t);const kind=op.kind||hookTone();m=drift(m,t);
+function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&&len!=null)len*=S.hookLenMul;if(window.NLOG)NLOG.push(['lead',m,S.ciNow,S.bsNow]);MT('lead',t,m,len||.3,op.vel??.9);if(!slide)attOn('lead',t);const kind=op.kind||hookTone();m=drift(m,t);
   const dbl=op.kind==='arp'||op.kind==='acid'?0:(S.leadDbl||0);
   if(HOOK_SYN[kind]){HOOK_SYN[kind](t,m,len==null?.4:len);if(dbl)HOOK_SYN[kind](t,m+dbl,len==null?.4:len);return{stop(){}}}
   if(HOOK_INST[kind]){M._dest=M.lead;try{HOOK_INST[kind](t,m,len==null?.4:len);if(dbl)HOOK_INST[kind](t,m+dbl,len==null?.4:len)}finally{M._dest=null}return{stop(){}}}
