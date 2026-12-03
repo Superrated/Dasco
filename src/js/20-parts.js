@@ -220,14 +220,14 @@ const GEN={
    if(PT.cb){if(d>.3&&!(spec('perc')&&spec('perc').cb===false))e.cb=vel(PT.cb,s)}else if(d>.35&&a[s]&&s%4!==0&&!(spec('perc')&&spec('perc').cb===false))e.cb=s%8===6?.9:.7;
    if(d>.6||(PT.tbAll&&d>.25))e.tb=vel(PT.tb,s);
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
- bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];return parseBass(line,d)},
+ bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.own?sp.own:sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];/* v0.216: sp.own = a line you wrote */return parseBass(line,d)},
  chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
   for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
    p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)}}
   return p},
  keys(seed,d,r){const kk=keysKind(),p=Array(32).fill(null);
   if(SUSTAIN.has(kk)){p[0]={len:15,fall:kk==='strings'&&r()<.4?1:0};p[16]={len:15,fall:kk==='strings'&&r()<.6?1:0};return p}
-  const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),four=lib.filter(q=>q.length>32),L=sp&&sp.l!=null?(sp.l>=1000&&four.length?four[sp.l%four.length]:lib[sp.l%lib.length]):pick(r,lib);
+  const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),four=lib.filter(q=>q.length>32),L=sp&&sp.own?sp.own:sp&&sp.l!=null?(sp.l>=1000&&four.length?four[sp.l%four.length]:lib[sp.l%lib.length]):pick(r,lib);
   if(L.length>32)p.length=64,p.fill(null);for(let s=0;s<p.length;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v}}
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);

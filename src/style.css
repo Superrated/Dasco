@@ -506,3 +506,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .mtile.on{border-color:#e9b949}.mtile.hold{background:rgba(233,185,73,.12)}.mtile.sel{outline:2px solid #f3e6d0;outline-offset:-2px}
 .mbig{font-size:20px!important}
 .minepad{width:100%;min-height:76px;margin:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #e9b949;color:#e9b949;background:transparent}.minepad small{font-size:10.5px;opacity:.75;text-transform:none;letter-spacing:0}.minepad.on{background:rgba(233,185,73,.2)}
+#box.minebox .frow button{font-size:12px;padding:0 6px}#box.minebox .frow .mbig{font-size:20px!important}
