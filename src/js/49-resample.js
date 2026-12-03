@@ -309,7 +309,9 @@ function smpPumpAt(t){if(!M.smpPump||!smpOn())return;const d=smpK('pump',.5);if(
 /* v0.232 helpers: play one 16th-slice (beat repeat) or a chop-pad slice at a time */
 function smpHit(slice,t,dur){if(!SMP)return;const buf=SMP.buf,sl=buf.duration/32,rate=sl/sd()*Math.pow(2,smpSemi()/12),src=ctx.createBufferSource(),g=G(0);src.buffer=buf;src.playbackRate.value=rate;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.002);g.gain.setValueAtTime(1,t+dur-.004);g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g).connect(M.smpIn);src.start(t,slice*sl,dur*rate+.01);src.stop(t+dur+.02)}
-function smpHitAt(i0,t,len){if(!SMP)return;const buf=SMP.buf,sr=buf.sampleRate,rate=(buf.duration/32)/sd()*Math.pow(2,smpSemi()/12),dur=Math.min(len/sr/rate,4*sd()),src=ctx.createBufferSource(),g=G(0);src.buffer=buf;src.playbackRate.value=rate;
+/* v0.233: FOLLOW CHORDS moves each pad hit with the chord under it (relative to your first chord) */
+function padSemi(t){if(!S.smpPadKey)return 0;const bar=Math.floor(((S.vstep||0)+Math.max(0,Math.round((t-(S.nextT||t))/sd())))/16)%4,ci=S.slots[bar],c0=S.slots[0];let d=((CH[ci].off-CH[c0].off)%12+12)%12;if(d>6)d-=12;return d}
+function smpHitAt(i0,t,len){if(!SMP)return;const buf=SMP.buf,sr=buf.sampleRate,rate=(buf.duration/32)/sd()*Math.pow(2,(smpSemi()+padSemi(t))/12),dur=Math.min(len/sr/rate,4*sd()),src=ctx.createBufferSource(),g=G(0);src.buffer=buf;src.playbackRate.value=rate;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.002);g.gain.setValueAtTime(1,t+dur-.006);g.gain.linearRampToValueAtTime(0,t+dur);src.connect(g).connect(M.smpIn);src.start(t,i0/sr,dur*rate+.01);src.stop(t+dur+.02)}
 function smpRepeatGo(rate){ensureAudio();if(!S.playing)start();S.smpRpt={rate,bar:null};sgtSay('Beat repeat on the next bar: the last 2 beats stutter in '+(rate===2?'8ths':rate===1?'16ths':'32nds')+'.')}
 /* CHOP PADS: the loop cut where its hits are (up to 8 pads, at the strongest attacks), so each pad is one musical hit */
