@@ -94,7 +94,7 @@ function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=
 
   $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=dealFor(p);refreshWalk()});
   /* v0.235: SOLO instead of SURPRISE ME: hear only this layer while you pick its card (tap again, or leave the step, to bring the band back) */
-  $('#wkmute').addEventListener('click',()=>{ensureAudio();if(S.walkSolo)walkSolo(null);S.players.keys.mute=!S.players.keys.mute;dirty();saveSoon();refreshWalk();toast(S.players.keys.mute?'Keys off. The chords still guide the bass and hook.':'Keys back on.')});$('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(!PL.includes(p))return;ensureAudio();walkSolo(S.walkSolo===p?null:p);if(S.walkSolo&&!S.playing)start();refreshWalk()});
+  $('#wdice').addEventListener('click',()=>{const p=WALK[S.walk.step];if(!PL.includes(p))return;ensureAudio();walkSolo(S.walkSolo===p?null:p);if(S.walkSolo&&!S.playing)start();refreshWalk()});
   $('#wedit').addEventListener('click',()=>editSheet(WALK[S.walk.step]));
   $('#wplayb').addEventListener('click',()=>{ensureAudio();if(!S.playing)start();S.wPlay=!S.wPlay;refreshWalk()});
   $('#wtap').addEventListener('click',tapSheet);
@@ -127,10 +127,13 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
     /* v0.182: NONE, leave this layer out of the groove (no bassline, no percussion...). Picking any card brings it back. */
     /* v1.0: CHORDS has no NONE card: the cards choose the progression, the KEYS ON/OFF button (next to SOLO) mutes the chord sound and keeps the progression */
     if(PL.includes(p)){if(p!=='keys'){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
-     b.addEventListener('click',()=>{ensureAudio();S.players[p].mute=!off;S.qCard=null;dirty();saveSoon();refreshWalk()});box.append(b)}box.append(mineCard(p))}}}
+     b.addEventListener('click',()=>{ensureAudio();S.players[p].mute=!off;S.qCard=null;dirty();saveSoon();refreshWalk()});box.append(b)}box.append(mineCard(p));
+     /* v1.0 CHORDS MUTE: the sixth card on CHORDS. Silences the chord sound, the progression keeps guiding bass, hook and strings */
+     if(p==='keys'){const km=el('button','wcard wnone'+(off?' on':''));km.append(el('b','','CHORDS MUTE'),el('small','',off?'muted · the chords still guide the band · tap to hear them':'silence the chords, keep the progression'));
+      km.addEventListener('click',()=>{ensureAudio();if(S.walkSolo)walkSolo(null);S.players.keys.mute=!off;dirty();saveSoon();refreshWalk()});box.append(km)}}}}
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
-  $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';{const km=$('#wkmute'),off=S.players.keys.mute&&!(S.walkSolo&&S.walkSoloSave&&'keys' in S.walkSoloSave&&!S.walkSoloSave.keys);km.hidden=p!=='keys';km.textContent=off?'🔇 KEYS OFF':'🔊 KEYS ON';km.classList.toggle('on',off)}$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
+  $('#wedit').hidden=!EDIT[p]||!T;$('#wplayb').hidden=!(T&&(p==='bass'||p==='lead'));$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
   if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
   $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
