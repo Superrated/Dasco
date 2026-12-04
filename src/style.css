@@ -602,3 +602,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 
 /* five-button rows in sheets (e.g. the vocal sheet): tighter so all labels fit on small phones */
 #box .frow:has(> button:nth-child(5)) button{padding:0 3px!important;font-size:12px!important;min-width:0;letter-spacing:.02em}
+
+#box .vrole{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:42px;padding:4px 10px}#box .vrole b{font-size:15px}#box .vrole small{font-size:11px;opacity:.8}

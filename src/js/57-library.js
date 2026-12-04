@@ -76,3 +76,8 @@ function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','',
    rb.addEventListener('click',()=>{const j=VOX_ROLES.findIndex(x=>x[0]===voxRole(k));S.voxPlan=S.voxPlan||S.vox.map((_,i)=>voxRole(i));S.voxPlan[k]=VOX_ROLES[(j+1)%VOX_ROLES.length][0];saveSoon();voxPlanSheet()});
    const pl=btn('▶',()=>{ensureAudio();playVox(k,ctx.currentTime+.02)});r.append(rb,pl);L.append(r)});
   b.append(L,el('p','minehint','Tip: two vocals on HOOK and ANSWER talk to each other.'),row(btn('DONE',closeSheet,'gold')))})}
+
+/* v1.0 the groove (before song mode) plays each vocal by its ROLE, in a 4-bar mini version of the song: one vocal per bar, never two at once */
+function voxGrooveFires(bar){const c=bar%4,out=[];S.vox.forEach((q,k)=>{if(!q.buf)return;const r=voxRole(k);
+  if((r==='hook'&&c%2===0)||(r==='answer'&&c%2===1)||((r==='drop'||r==='every')&&c===0)||(r==='break'&&bar%8===2)||(r==='intro'&&bar%8===6))out.push(k)});
+  const PRI=['drop','hook','answer','break','every','intro'];return out.sort((a,b)=>PRI.indexOf(voxRole(a))-PRI.indexOf(voxRole(b))).slice(0,1)}

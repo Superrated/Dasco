@@ -74,7 +74,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   if(S.padErase)padEraseStep(x);
   for(const p of PL)if(PLAY[p]&&(x.on(p)||(p==='drums'&&b)))PLAY[p](x);
   if(b&&b.dub&&x.bs===12)dubThrow(t,x.ci);
-  if(!track)S.vox.forEach((q,i)=>{if(q.buf&&q.loop&&S.vstep%(q.loop*16)===0)playVox(i,t)});
+  if(!track&&S.vstep%16===0)voxGrooveFires(S.vstep/16|0).filter(k=>voxRole(k)==='drop'||!S.vox.some((q,j)=>j!==k&&q.liveEnd>t+.08)).forEach(k=>playVox(k,t));
   advance(t,x,x.on('drums')&&x.s%4===0&&!(b&&b.noKick))}
 function advance(t,x,k){uiQ.push({t,s:x.s,bar:x.bar,v:S.vstep,k,pbar:S.pbar,blk:S.blk});S.lastT=t;S.lastAbs=S.abs;S.vstep++;S.abs++}
 
