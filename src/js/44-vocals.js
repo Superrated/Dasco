@@ -2,7 +2,7 @@ function playVox(i,t){const v=S.vox[i];if(!v.buf||!ctx)return;if(v.rev&&!v.bufR)
   const rate=Math.pow(2,v.tune/12),dur=BUF.duration/rate*(v.stut?1.6:1);const g=G(1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
   S.vox.forEach((q,j)=>{if(j===i||!q.liveG||!(q.liveEnd>t))return;try{q.liveG.gain.cancelScheduledValues(t);q.liveG.gain.setTargetAtTime(0,t,.007)}catch(e){}(q.live||[]).forEach(src=>{try{src.stop(t+.06)}catch(e){}});q.liveEnd=t});
-  v.liveG=g;v.liveEnd=t+dur;let dest=wornIn(v.worn,t,dur,M.vox);
+  v.liveG=g;v.liveEnd=t+dur;let dest=vfx(v,t,dur,wornIn(v.worn,t,dur,M.vox));
   /* ROBOT: ring modulation at a low pitch, a classic vocoder-ish robot voice */
   /* v0.241: VOCODER and TALKBOX take your voice as the shape of a synth */
   /* v1.0: only the vocoded sound is heard and sent to SPACE / ECHO (the plain voice used to leak through there); level matched to a plain vocal */
@@ -69,3 +69,22 @@ function voxTrimSheet(i){const v=S.vox[i];if(!v||!v.buf){sgtSay('Record or load 
   const cut=()=>{const len=V.e-V.s,o=ctx.createBuffer(1,len,sr),d=o.getChannelData(0),f=Math.min(len>>2,Math.round(sr*.006));d.set(A.subarray(V.s,V.e));for(let k=0;k<f;k++){d[k]*=k/f;d[len-1-k]*=k/f}return o};
   const play=()=>{stopPv();const s2=ctx.createBufferSource();s2.buffer=cut();s2.connect(M.vox);s2.start();pv=s2};
   b.append(row(btn('▶',play),btn('UNDO',()=>{V.s=0;V.e=n;draw()}),btn('CANCEL',()=>{stopPv();voxSheet(i)}),btn('KEEP',()=>{stopPv();if(!v.bufOrig)v.bufOrig=v.buf;if(V.s===0&&V.e===n){v.buf=v.bufOrig;v.bufOrig=null;v.trim=null}else{v.buf=cut();v.trim=[V.s,V.e]}v.bufR=null;v.bufT=null;saveSoon();voxSheet(i)},'gold')));draw()})}
+
+/* ---------- v1.0 vocal effects you switch on and combine: FILTER, PHASER, DOUBLE (inline) and SWELL (a reverse reverb that rises into the vocal) ---------- */
+function vfx(v,t,dur,dest){let d=dest;
+  if(v.vfilt){const f=BQ('lowpass',380,2.2);f.frequency.setValueAtTime(380,t);f.frequency.exponentialRampToValueAtTime(15000,t+Math.max(.4,dur*.9));f.connect(d);d=f}
+  if(v.phas){const pin=G(1),out=G(1),dry=G(.62),wet=G(.62),lfo=osc('sine',S.bpm/240,t),lg=G(900);let n=pin;const aps=[0,1,2,3].map(()=>BQ('allpass',1200,.7));aps.forEach(a=>{n=n.connect(a);lfo.connect(lg);lg.connect(a.frequency)});
+   pin.connect(dry).connect(out);n.connect(wet).connect(out);out.connect(d);lfo.start(t);lfo.stop(t+dur+.5);d=pin}
+  if(v.dbl&&ctx.createStereoPanner){const pin=G(1),pl=ctx.createStereoPanner(),pr=ctx.createStereoPanner(),dl=ctx.createDelay(.1),l=osc('sine',.31,t),lg=G(.0016),gd=G(.75);pl.pan.value=-.3;pr.pan.value=.4;dl.delayTime.value=.024;l.connect(lg).connect(dl.delayTime);
+   pin.connect(pl).connect(d);pin.connect(dl).connect(gd).connect(pr).connect(d);l.start(t);l.stop(t+dur+.5);d=pin}
+  return d}
+/* SWELL: reverb of the vocal's first moment, played backwards so it rises into the line. Made once per vocal, then cached */
+function swellPrep(v){const BUF=v.buf;if(!BUF)return null;if(v._sw&&v._sw.src===BUF)return v._sw.buf;if(v._swP&&v._swP.src===BUF)return null;
+  const sr=BUF.sampleRate,head=Math.min(BUF.length,Math.round(sr*.7)),tail=2.2,oc=new OfflineAudioContext(2,Math.round(sr*(head/sr+tail)),sr),src=oc.createBufferSource(),cv=oc.createConvolver(),ir=oc.createBuffer(2,Math.round(sr*tail),sr);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/sr*2.6)}const hb=oc.createBuffer(1,head,sr);hb.getChannelData(0).set(BUF.getChannelData(0).subarray(0,head));src.buffer=hb;cv.buffer=ir;src.connect(cv).connect(oc.destination);src.start();
+  v._swP={src:BUF};oc.startRendering().then(r=>{const L=Math.min(r.length,Math.round(sr*1.6)),o=ctx.createBuffer(2,L,sr);let pk=0;for(let c=0;c<2;c++){const a=r.getChannelData(c),b=o.getChannelData(c);for(let i=0;i<L;i++){b[i]=a[L-1-i];pk=Math.max(pk,Math.abs(b[i]))}}
+   const g=pk>1e-4?.45/pk:1;for(let c=0;c<2;c++){const b=o.getChannelData(c);for(let i=0;i<L;i++)b[i]*=g*Math.min(1,i/(L*.6))}v._sw={src:BUF,buf:o}}).catch(()=>{});return null}
+/* play the swell so it ends exactly where the vocal starts */
+function playSwell(v,tEnd){const b=swellPrep(v);if(!b||!ctx)return;const now=ctx.currentTime,st=tEnd-b.duration,s=ctx.createBufferSource();s.buffer=b;s.connect(M.vox);if(st>=now)s.start(st);else if(tEnd-now>.05)s.start(now,now-st)}
+/* preview a vocal with its swell in front of it */
+function voxPreview(i){const v=S.vox[i];if(!v||!v.buf)return;const now=ctx.currentTime+.05;if(v.swell){const b=swellPrep(v);if(b){playSwell(v,now+b.duration);playVox(i,now+b.duration);return}}playVox(i,now)}

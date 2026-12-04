@@ -2609,7 +2609,7 @@ function playVox(i,t){const v=S.vox[i];if(!v.buf||!ctx)return;if(v.rev&&!v.bufR)
   const rate=Math.pow(2,v.tune/12),dur=BUF.duration/rate*(v.stut?1.6:1);const g=G(1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
   S.vox.forEach((q,j)=>{if(j===i||!q.liveG||!(q.liveEnd>t))return;try{q.liveG.gain.cancelScheduledValues(t);q.liveG.gain.setTargetAtTime(0,t,.007)}catch(e){}(q.live||[]).forEach(src=>{try{src.stop(t+.06)}catch(e){}});q.liveEnd=t});
-  v.liveG=g;v.liveEnd=t+dur;let dest=wornIn(v.worn,t,dur,M.vox);
+  v.liveG=g;v.liveEnd=t+dur;let dest=vfx(v,t,dur,wornIn(v.worn,t,dur,M.vox));
   /* ROBOT: ring modulation at a low pitch, a classic vocoder-ish robot voice */
   /* v0.241: VOCODER and TALKBOX take your voice as the shape of a synth */
   /* v1.0: only the vocoded sound is heard and sent to SPACE / ECHO (the plain voice used to leak through there); level matched to a plain vocal */
@@ -2676,6 +2676,25 @@ function voxTrimSheet(i){const v=S.vox[i];if(!v||!v.buf){sgtSay('Record or load 
   const cut=()=>{const len=V.e-V.s,o=ctx.createBuffer(1,len,sr),d=o.getChannelData(0),f=Math.min(len>>2,Math.round(sr*.006));d.set(A.subarray(V.s,V.e));for(let k=0;k<f;k++){d[k]*=k/f;d[len-1-k]*=k/f}return o};
   const play=()=>{stopPv();const s2=ctx.createBufferSource();s2.buffer=cut();s2.connect(M.vox);s2.start();pv=s2};
   b.append(row(btn('▶',play),btn('UNDO',()=>{V.s=0;V.e=n;draw()}),btn('CANCEL',()=>{stopPv();voxSheet(i)}),btn('KEEP',()=>{stopPv();if(!v.bufOrig)v.bufOrig=v.buf;if(V.s===0&&V.e===n){v.buf=v.bufOrig;v.bufOrig=null;v.trim=null}else{v.buf=cut();v.trim=[V.s,V.e]}v.bufR=null;v.bufT=null;saveSoon();voxSheet(i)},'gold')));draw()})}
+
+/* ---------- v1.0 vocal effects you switch on and combine: FILTER, PHASER, DOUBLE (inline) and SWELL (a reverse reverb that rises into the vocal) ---------- */
+function vfx(v,t,dur,dest){let d=dest;
+  if(v.vfilt){const f=BQ('lowpass',380,2.2);f.frequency.setValueAtTime(380,t);f.frequency.exponentialRampToValueAtTime(15000,t+Math.max(.4,dur*.9));f.connect(d);d=f}
+  if(v.phas){const pin=G(1),out=G(1),dry=G(.62),wet=G(.62),lfo=osc('sine',S.bpm/240,t),lg=G(900);let n=pin;const aps=[0,1,2,3].map(()=>BQ('allpass',1200,.7));aps.forEach(a=>{n=n.connect(a);lfo.connect(lg);lg.connect(a.frequency)});
+   pin.connect(dry).connect(out);n.connect(wet).connect(out);out.connect(d);lfo.start(t);lfo.stop(t+dur+.5);d=pin}
+  if(v.dbl&&ctx.createStereoPanner){const pin=G(1),pl=ctx.createStereoPanner(),pr=ctx.createStereoPanner(),dl=ctx.createDelay(.1),l=osc('sine',.31,t),lg=G(.0016),gd=G(.75);pl.pan.value=-.3;pr.pan.value=.4;dl.delayTime.value=.024;l.connect(lg).connect(dl.delayTime);
+   pin.connect(pl).connect(d);pin.connect(dl).connect(gd).connect(pr).connect(d);l.start(t);l.stop(t+dur+.5);d=pin}
+  return d}
+/* SWELL: reverb of the vocal's first moment, played backwards so it rises into the line. Made once per vocal, then cached */
+function swellPrep(v){const BUF=v.buf;if(!BUF)return null;if(v._sw&&v._sw.src===BUF)return v._sw.buf;if(v._swP&&v._swP.src===BUF)return null;
+  const sr=BUF.sampleRate,head=Math.min(BUF.length,Math.round(sr*.7)),tail=2.2,oc=new OfflineAudioContext(2,Math.round(sr*(head/sr+tail)),sr),src=oc.createBufferSource(),cv=oc.createConvolver(),ir=oc.createBuffer(2,Math.round(sr*tail),sr);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/sr*2.6)}const hb=oc.createBuffer(1,head,sr);hb.getChannelData(0).set(BUF.getChannelData(0).subarray(0,head));src.buffer=hb;cv.buffer=ir;src.connect(cv).connect(oc.destination);src.start();
+  v._swP={src:BUF};oc.startRendering().then(r=>{const L=Math.min(r.length,Math.round(sr*1.6)),o=ctx.createBuffer(2,L,sr);let pk=0;for(let c=0;c<2;c++){const a=r.getChannelData(c),b=o.getChannelData(c);for(let i=0;i<L;i++){b[i]=a[L-1-i];pk=Math.max(pk,Math.abs(b[i]))}}
+   const g=pk>1e-4?.45/pk:1;for(let c=0;c<2;c++){const b=o.getChannelData(c);for(let i=0;i<L;i++)b[i]*=g*Math.min(1,i/(L*.6))}v._sw={src:BUF,buf:o}}).catch(()=>{});return null}
+/* play the swell so it ends exactly where the vocal starts */
+function playSwell(v,tEnd){const b=swellPrep(v);if(!b||!ctx)return;const now=ctx.currentTime,st=tEnd-b.duration,s=ctx.createBufferSource();s.buffer=b;s.connect(M.vox);if(st>=now)s.start(st);else if(tEnd-now>.05)s.start(now,now-st)}
+/* preview a vocal with its swell in front of it */
+function voxPreview(i){const v=S.vox[i];if(!v||!v.buf)return;const now=ctx.currentTime+.05;if(v.swell){const b=swellPrep(v);if(b){playSwell(v,now+b.duration);playVox(i,now+b.duration);return}}playVox(i,now)}
 /* ===== 45-sounds.js ===== */
 /* ---------- sound presets: 10 per part ----------
    SOUNDS lists them as [id, name]. sndId(part) gives the current one, setSnd(part, id) switches.
@@ -3959,6 +3978,7 @@ function barStart(t,x){evoTick(t,16*x.d);
   if(M.sweepHP){const hz=v=>20*Math.pow(60,v||0);M.sweepHP.frequency.setValueAtTime(hz(b.hp),t);M.sweepHP.frequency.linearRampToValueAtTime(hz(b.hpTo??nb.hp),t+16*x.d)}
   M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);
+  /* SWELL: the next bar's vocal gets its reverse swell now, ending on its downbeat */if(nb&&S.mode==='track'){const tn=t+16*x.d;voxFires(nb).filter(k=>S.vox[k].swell&&(voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>tn+.08))).slice(0,1).forEach(k=>playSwell(S.vox[k],tn))}
   {const F=voxFires(b).filter(k=>voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>t+.08))/* and it waits while another vocal is still singing (a DROP vocal may cut in) */;F.forEach(k=>{const q=S.vox[k],o={stut:q.stut,echo:q.echo,rev:q.rev};if(b.voxMode==='chop')q.stut=true;if(b.voxMode==='echo'&&b.i===7)q.echo=true;if(b.voxMode==='rev'&&b.i===7)q.rev=true;playVox(k,t);Object.assign(q,o)});
   /* v0.231 HOOK BLOOM: over the block the hook notes grow longer, its filter opens and its reverb grows */{const k=b.bloom;S.hookLenMul=k!=null?1+2.5*k:1;if(M.plSend&&M.plSend.lead){const base=M.plBase??(M.plBase=M.plSend.lead.gain.value);M.plSend.lead.gain.setTargetAtTime(k!=null?base+.55*k:base,t,.3)}if(M.lpf&&M.lpf.lead&&k!=null)M.lpf.lead.frequency.setTargetAtTime(900+11000*k*k,t,.4);else if(M.lpf&&M.lpf.lead&&S._bloomWas)M.lpf.lead.frequency.setTargetAtTime(lpfEff('lead'),t,.3);S._bloomWas=k!=null}if(b.vox&&!F.length){const v=S.vox.find((q,i)=>q.buf&&i===(S.abs>>5)%4)||S.vox.find(q=>q.buf);if(v)playVox(S.vox.indexOf(v),t)}}/* v0.230: the vocal plan places each vocal; live VOCALS still fires one */
   if(S.blockFresh&&b.parts.includes('keys')&&S.pbar===0)pullDown(t,x.ci);S.blockFresh=false}
@@ -3986,6 +4006,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   if(S.padErase)padEraseStep(x);
   for(const p of PL)if(PLAY[p]&&(x.on(p)||(p==='drums'&&b)))PLAY[p](x);
   if(b&&b.dub&&x.bs===12)dubThrow(t,x.ci);
+  if(!track&&S.vstep%16===0){const tn=t+16*x.d;voxGrooveFires((S.vstep/16|0)+1).filter(k=>S.vox[k].swell&&(voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>tn+.08))).forEach(k=>playSwell(S.vox[k],tn))}
   if(!track&&S.vstep%16===0)voxGrooveFires(S.vstep/16|0).filter(k=>voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>t+.08)).forEach(k=>playVox(k,t));
   advance(t,x,x.on('drums')&&x.s%4===0&&!(b&&b.noKick))}
 function advance(t,x,k){uiQ.push({t,s:x.s,bar:x.bar,v:S.vstep,k,pbar:S.pbar,blk:S.blk});S.lastT=t;S.lastAbs=S.abs;S.vstep++;S.abs++}
@@ -4636,10 +4657,10 @@ function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span'
   /* RECORD opens the phone camera (Claude blocks the microphone in artifacts); only the sound of the clip is kept */
   const mkIn=(txt,cap,id)=>{const l=el('label','fbtn',txt);const inp=el('input');inp.type='file';inp.accept=cap?'video/*':'audio/*,video/*';inp.id=id;if(cap)inp.setAttribute('capture','user');l.htmlFor=id;
    inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;st.textContent='Reading the sound...';try{const dec=await clipAudio(f,ms=>{st.textContent='Reading the sound... '+ms+' s'});const t=trimBuf(dec);if(!t)throw 0;v.buf=t;v.name=f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);try{voxSave(t,v.name,null)}catch(e){}st.textContent='Loaded, '+t.duration.toFixed(1)+' s. Silence is trimmed for you.';playVox(i,ctx.currentTime+.05);refresh()}catch(e){st.textContent='No sound could be read from that clip. Try again, or pick an mp3, m4a, wav or a video.'}});l.append(inp);return l};
-  const up=()=>{tv.textContent=(v.tune>0?'+':'')+v.tune+' st';bs.classList.toggle('on',v.stut);be.classList.toggle('on',v.echo);brv.classList.toggle('on',!!v.rev);bsp.classList.toggle('on',!!v.space);bro.classList.toggle('on',!!v.robot);{const R=VOX_ROLES.find(r=>r[0]===voxRole(i))||VOX_ROLES[0],auto=!(S.voxManual&&S.voxManual[i]);rl.innerHTML='';rl.append(el('b','',R[1]+(auto?' · AUTO':'')+' ▸'),el('small','',R[2]))}[...wn.children].forEach((x,k)=>x.classList.toggle('on',v.worn===k))};
+  const up=()=>{tv.textContent=(v.tune>0?'+':'')+v.tune+' st';bs.classList.toggle('on',v.stut);be.classList.toggle('on',v.echo);brv.classList.toggle('on',!!v.rev);bsp.classList.toggle('on',!!v.space);bfl.classList.toggle('on',!!v.vfilt);bph.classList.toggle('on',!!v.phas);bsw.classList.toggle('on',!!v.swell);bdb.classList.toggle('on',!!v.dbl);bro.classList.toggle('on',!!v.robot);{const R=VOX_ROLES.find(r=>r[0]===voxRole(i))||VOX_ROLES[0],auto=!(S.voxManual&&S.voxManual[i]);rl.innerHTML='';rl.append(el('b','',R[1]+(auto?' · AUTO':'')+' ▸'),el('small','',R[2]))}[...wn.children].forEach((x,k)=>x.classList.toggle('on',v.worn===k))};
   const fxr=el('div','seg voxfx');VOX_FX.forEach(([k,n])=>{const x=btn(n,()=>{ensureAudio();v.fx=k;[...fxr.children].forEach(c=>c.classList.toggle('on',c===x));if(v.buf)playVox(i,ctx.currentTime+.05);saveSoon()});x.style.minHeight='38px';x.style.fontSize='11px';if((v.fx||'none')===k)x.classList.add('on');fxr.append(x)});
   const wn=el('div','seg');WORN.forEach((n,k)=>{const x=btn(n,()=>{v.worn=k;up();playVox(i,ctx.currentTime+.02)});x.style.minHeight='42px';wn.append(x)});
-  const bs=btn('STUTTER',()=>{v.stut=!v.stut;up()}),be=btn('ECHO THROW',()=>{v.echo=!v.echo;up()}),brv=btn('REVERSE',()=>{v.rev=!v.rev;up();playVox(i,ctx.currentTime+.02)}),bsp=btn('SPACE',()=>{v.space=!v.space;up();playVox(i,ctx.currentTime+.02)}),bro=btn('ROBOT',()=>{v.robot=!v.robot;up();playVox(i,ctx.currentTime+.02)});
+  const bs=btn('STUTTER',()=>{v.stut=!v.stut;up()}),be=btn('ECHO THROW',()=>{v.echo=!v.echo;up()}),brv=btn('REVERSE',()=>{v.rev=!v.rev;up();playVox(i,ctx.currentTime+.02)}),bsp=btn('SPACE',()=>{v.space=!v.space;up();playVox(i,ctx.currentTime+.02)}),bro=btn('ROBOT',()=>{v.robot=!v.robot;up();playVox(i,ctx.currentTime+.02)}),bfl=btn('FILTER',()=>{v.vfilt=!v.vfilt;up();voxPreview(i)}),bph=btn('PHASER',()=>{v.phas=!v.phas;up();voxPreview(i)}),bsw=btn('SWELL',()=>{v.swell=!v.swell;if(v.swell)swellPrep(v);up();setTimeout(()=>voxPreview(i),v.swell?250:0)}),bdb=btn('DOUBLE',()=>{v.dbl=!v.dbl;up();voxPreview(i)});
   /* v1.0: one setting for when a vocal plays: its ROLE. The groove plays it in a 4-bar mini version, the song in the full arrangement */
   const lp=el('div','seg'),rl=btn('',()=>{S.voxPlan=S.voxPlan||S.vox.map((_,k)=>voxRole(k));S.voxManual=S.voxManual||[];const man=S.voxManual[i],j=VOX_ROLES.findIndex(r=>r[0]===voxRole(i));/* the cycle ends with AUTO: back to the preset */if(man&&j===VOX_ROLES.length-1){S.voxManual[i]=false}else{S.voxPlan[i]=VOX_ROLES[(j+1)%VOX_ROLES.length][0];S.voxManual[i]=true}saveSoon();up()});rl.className='vrole';lp.append(rl);
   const meter=el('div','vmeter'),mfill=el('i');meter.append(mfill);
@@ -4649,8 +4670,8 @@ function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span'
      micRec.autoStop=()=>rb.click()}catch(e){st.textContent='The microphone is blocked here (Claude artifacts may not allow it). Use CAMERA (only the sound is kept) or PICK A FILE, like a voice memo.';toast('Microphone not available')}},'gold');
   meter.hidden=true;
   b.append(el('h2','','VOCAL '+(i+1)),st,row(rb),meter,row(mkIn('CAMERA',true,'vxRec'),mkIn('FILE',false,'vxFile'),btn('FROM LIBRARY',()=>voxLibPick(i))),
-   row(lab('TUNE'),btn('−',()=>{v.tune=clamp(v.tune-1,-12,12);up()}),tv,btn('+',()=>{v.tune=clamp(v.tune+1,-12,12);up()})),row(bs,be,brv,bsp),row(lab('VOICE'),fxr),row(lab('WORN'),wn),row(lab('WHEN'),lp),
-   row(btn('▶',()=>playVox(i,ctx.currentTime+.02)),btn('✂ TRIM',()=>voxTrimSheet(i)),btn('LOUDER',()=>{if(!v.buf)return;v.buf=normBuf(v.buf);v.bufR=null;v.bufT=null;st.textContent='Normalized to full level.';playVox(i,ctx.currentTime+.02)}),btn('CLEAR',()=>{if(S.voxManual)S.voxManual[i]=false;v.buf=null;v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;st.textContent='Empty.'}),btn('DONE',closeSheet,'gold')));up()})}
+   row(lab('TUNE'),btn('−',()=>{v.tune=clamp(v.tune-1,-12,12);up()}),tv,btn('+',()=>{v.tune=clamp(v.tune+1,-12,12);up()})),row(bs,be,brv,bsp),row(bfl,bph,bsw,bdb),row(lab('VOICE'),fxr),row(lab('WORN'),wn),row(lab('WHEN'),lp),
+   row(btn('▶',()=>voxPreview(i)),btn('✂ TRIM',()=>voxTrimSheet(i)),btn('LOUDER',()=>{if(!v.buf)return;v.buf=normBuf(v.buf);v.bufR=null;v.bufT=null;st.textContent='Normalized to full level.';playVox(i,ctx.currentTime+.02)}),btn('CLEAR',()=>{if(S.voxManual)S.voxManual[i]=false;v.buf=null;v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;st.textContent='Empty.'}),btn('DONE',closeSheet,'gold')));up()})}
 /* record the performance: REC captures the sound as a WAV file (the clean, uncompressed sound after the master limiter)
    and every note as a MIDI file, one track per part, for other music apps. Samples and vocals are only in the WAV. */
 let rec=null,dlP=null;
