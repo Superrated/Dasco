@@ -56,12 +56,12 @@ function trimBuf(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChanne
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec=null;
-async function micStart(onTick,onLevel){if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});await new Promise(r=>setTimeout(r,120));
+async function micStart(onTick,onLevel){/* v1.0: the band pauses while you record and comes back by itself afterwards */const wasPlaying=S.playing;if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});await new Promise(r=>setTimeout(r,120));
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const src=ctx.createMediaStreamSource(stream),sp=ctx.createScriptProcessor(4096,1,1),mute=G(0),parts=[],max=ctx.sampleRate*12;let n=0;
   sp.onaudioprocess=e=>{if(n>=max)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));parts.push(a);n+=a.length;let pk=0;for(const x of a)pk=Math.max(pk,Math.abs(x));onLevel&&onLevel(pk);if(n>=max&&micRec)micRec.autoStop&&micRec.autoStop()};
   src.connect(sp).connect(mute).connect(ctx.destination);const t0=Date.now(),iv=setInterval(()=>onTick&&onTick((Date.now()-t0)/1000),200);
-  micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
+  micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
 /* peak-normalize a vocal to -1 dBFS */
 function normBuf(buf){const d=buf.getChannelData(0);let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<1e-4)return buf;const g=.89/pk,out=ctx.createBuffer(1,d.length,buf.sampleRate),o=out.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=d[i]*g;return out}
 function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span','val');const st=el('p','',v.buf?'Loaded, '+v.buf.duration.toFixed(1)+' s. Silence is trimmed for you.':'Empty. Tap ● REC MIC and sing or say your line (the music stops while you record). If the mic is blocked, CAMERA films a clip and keeps only the sound, or pick a voice memo. Up to 8 seconds is used.');
