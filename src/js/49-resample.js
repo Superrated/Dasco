@@ -121,9 +121,10 @@ function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP
    Claude artifacts may block other websites; then it says so. */
 const DIG_GENRES=[['DISCO & FUNK','disco OR funk OR soul OR boogie'],['JAZZ','jazz OR swing OR bebop OR fusion'],['LATIN','latin OR salsa OR samba OR bossa OR cumbia OR mambo'],
  ['AFRO','afrobeat OR highlife OR african OR afro'],['GOSPEL & BLUES','gospel OR blues OR spiritual'],['ELECTRONIC','electronic OR synth OR house OR techno OR ambient'],
- ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['VOICES','spoken OR speech OR radio OR choir']];
+ ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['SPEECH & CHOIR','spoken OR speech OR radio OR choir']];
 let DIG=null; /* the last record: {buf, title} */
-const digGenre=()=>DIG_GENRES[(S.digG||0)%DIG_GENRES.length];
+/* S.digG = -1 means ANY CRATE: a random genre on every dig */
+const digGenre=()=>S.digG===-1?DIG_GENRES[(S._anyG=(S._anyG??Math.floor(Math.random()*9)))%DIG_GENRES.length]:DIG_GENRES[(S.digG||0)%DIG_GENRES.length],digCrateName=()=>S.digG===-1?'ANY CRATE':digGenre()[0],digSingOn=()=>!!S.digVox&&digGenre()[0]!=='SPEECH & CHOIR';
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
 function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.numberOfChannels>1?buf.getChannelData(1):A,n=buf.length,hop=Math.round(sr*.05),F=Math.floor(n/hop);
@@ -133,7 +134,7 @@ function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.
   for(let f0=0;f0+W<F;f0+=beat){let eb=0,em=0,es=0,v=0,prev=0;for(let f=f0;f<f0+W;f++){eb+=band[f];em+=mid[f];es+=side[f];const x=Math.sqrt(band[f]);v+=Math.abs(x-prev);prev=x}
    if(em/W<avg*.35)continue;const sc=(eb/(em+1e-9))*(em/(em+es+1e-9))*(v/(Math.sqrt(eb/W)*W+1e-9));if(sc>best){best=sc;bf=f0}}return bf*hop}
 function digSlice(){if(!DIG)return false;const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;
-  if(S.digVox){if(DIG.vox==null||DIG.voxN!==N){DIG.vox=vocalSpot(buf,N);DIG.voxN=N;DIG.voxTry=0}DIG.voxTry=(DIG.voxTry||0)+1;const j=DIG.voxTry>1?Math.round((Math.random()-.5)*4)*Math.round(60/DIG.bpm*sr):0;DIG.st=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,DIG.vox+j)),Math.round(60/DIG.bpm*sr));return digCut()}/* v1.0: the first dig takes the steadiest loop of the record, DICE then walks through the next best ones before trying random spots */const F=findLoops();DIG.fi=(DIG.fi??-1)+1;if(F[DIG.fi]){DIG.st=F[DIG.fi].s;return digCut()}DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
+  if(digSingOn()){if(DIG.vox==null||DIG.voxN!==N){DIG.vox=vocalSpot(buf,N);DIG.voxN=N;DIG.voxTry=0}DIG.voxTry=(DIG.voxTry||0)+1;const j=DIG.voxTry>1?Math.round((Math.random()-.5)*4)*Math.round(60/DIG.bpm*sr):0;DIG.st=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,DIG.vox+j)),Math.round(60/DIG.bpm*sr));return digCut()}/* v1.0: the first dig takes the steadiest loop of the record, DICE then walks through the next best ones before trying random spots */const F=findLoops();DIG.fi=(DIG.fi??-1)+1;if(F[DIG.fi]){DIG.st=F[DIG.fi].s;return digCut()}DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));const st=DIG.st;
   const L=buf.getChannelData(0).slice(st,st+N),R=(buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)).slice(st,st+N);
@@ -141,7 +142,7 @@ function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*
   smpSet(L,R,sr,DIG.bpm,DIG.kroot);SMP.title=DIG.title;SMP.from='rec';S.smpView='play';SMP.credit=DIG.credit||null;S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
 function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const ok=digSlice();if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
 async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]),[gname,terms]=digGenre();
-  sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
+  if(S.digG===-1)S._anyG=null;sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
   try{const era='',qOf=e=>'mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)'+(e?' AND year:['+e+']':''),find=async(e,pg)=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(qOf(e))+'&fl[]=identifier&fl[]=title&rows=50&page='+pg+'&output=json';const res=await to(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
    let docs=await find(era,era?1:1+Math.floor(Math.random()*4));if(!docs.length)throw new Error('empty');
    for(let tries=0;tries<4;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
@@ -364,3 +365,9 @@ const smpKeep=()=>S.smpKeep!==false;
 function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const want=32*sd(),src=SMP.buf;if(Math.abs(src.duration-want)<.002)return rev?SMP.rev:SMP.buf;
   const k=SMP.kp;if(!k||k.src!==src||Math.abs(k.want-want)>.002){const [l,r2]=wsola(src.getChannelData(0),src.getChannelData(1),want/src.duration),b=ctx.createBuffer(2,l.length,src.sampleRate),rb=ctx.createBuffer(2,l.length,src.sampleRate);
    b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}
+
+/* v1.0 CRATE menu: big genre tiles; tapping one picks the crate and digs right away */
+function digCrateSheet(after){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH & CHOIR':'🗣'};
+  sheet(b=>{b.append(el('h3','','PICK A CRATE'),el('p','','Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
+   const tile=(k,lab,icon)=>{const x=el('button','cratetile'+((S.digG??0)===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
+   DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');b.append(g,row(btn('CLOSE',closeSheet)))})}

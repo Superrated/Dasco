@@ -604,3 +604,13 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box .frow:has(> button:nth-child(5)) button{padding:0 3px!important;font-size:12px!important;min-width:0;letter-spacing:.02em}
 
 #box .vrole{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:42px;padding:4px 10px}#box .vrole b{font-size:15px}#box .vrole small{font-size:11px;opacity:.8}
+
+/* v1.0 crate digging first */
+#wknobs .digrow .kdig{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px}#wknobs .kdig b{font-size:20px;letter-spacing:.06em}#wknobs .kdig small{font-size:12px;opacity:.85}
+#wknobs .ksing{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}#wknobs .ksing b{font-size:12px;letter-spacing:.02em;white-space:normal}#wknobs .ksing small{font-size:11px;opacity:.8;text-transform:none;white-space:normal;letter-spacing:0}#wknobs .ksing{padding:2px 4px!important}
+#wknobs .orow{align-items:center}#wknobs .orow .olab{font-size:12px;opacity:.7;letter-spacing:.06em;white-space:nowrap;padding:0 4px}#wknobs .orow .ksmall{min-height:34px!important;font-size:12px!important}
+.crategrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}.cratetile{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;text-align:left}.cratetile i{font-style:normal;font-size:22px}.cratetile b{font-size:15px;letter-spacing:.04em}
+#wknobs:has(.digrow.nosmp) #roll{max-height:46px}
+#wknobs .prec button{white-space:normal!important;line-height:1.1;font-size:12px!important;padding:2px 4px!important}
+#wknobs .smptabs{flex-shrink:0;min-height:34px}@media (max-height:700px){#wknobs:has(.prec) #roll{max-height:50px}}
+#wknobs .smptabs{flex:0 0 auto!important;max-height:46px}

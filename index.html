@@ -622,6 +622,16 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 
 #box .vrole{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:42px;padding:4px 10px}#box .vrole b{font-size:15px}#box .vrole small{font-size:11px;opacity:.8}
 
+/* v1.0 crate digging first */
+#wknobs .digrow .kdig{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:62px}#wknobs .kdig b{font-size:20px;letter-spacing:.06em}#wknobs .kdig small{font-size:12px;opacity:.85}
+#wknobs .ksing{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}#wknobs .ksing b{font-size:12px;letter-spacing:.02em;white-space:normal}#wknobs .ksing small{font-size:11px;opacity:.8;text-transform:none;white-space:normal;letter-spacing:0}#wknobs .ksing{padding:2px 4px!important}
+#wknobs .orow{align-items:center}#wknobs .orow .olab{font-size:12px;opacity:.7;letter-spacing:.06em;white-space:nowrap;padding:0 4px}#wknobs .orow .ksmall{min-height:34px!important;font-size:12px!important}
+.crategrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}.cratetile{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;text-align:left}.cratetile i{font-style:normal;font-size:22px}.cratetile b{font-size:15px;letter-spacing:.04em}
+#wknobs:has(.digrow.nosmp) #roll{max-height:46px}
+#wknobs .prec button{white-space:normal!important;line-height:1.1;font-size:12px!important;padding:2px 4px!important}
+#wknobs .smptabs{flex-shrink:0;min-height:34px}@media (max-height:700px){#wknobs:has(.prec) #roll{max-height:50px}}
+#wknobs .smptabs{flex:0 0 auto!important;max-height:46px}
+
 </style>
 </head>
 <body>
@@ -3230,29 +3240,33 @@ function drawPocket(g,W,H,L,d){const rows=[['HATS','hat','drums'],['SNARE','sn',
 
 /* ---------- v0.206 SAMPLE IT, tidied: two views (GET A SAMPLE / PLAY WITH IT), options only for the chosen source, tabs for SOUND / GROOVE / TOOLS ---------- */
 function smpView(){return !SMP||S.smpView==='get'?'get':'play'}
-function smpPick(){return S.smpPick||(SMP&&SMP.from)||'song'}
+function smpPick(){return S.smpPick||(SMP&&SMP.from)||'rec'}
 function smpTop(p){const R=[],redo=()=>drawKnobs(p),act=(t,f,c)=>{const b=el('button','ksmp '+(c||''),t);b.addEventListener('click',f);return b},rowOf=(cls,...xs)=>{const r=el('div','srow2 '+cls);r.append(...xs);return r};
  const st=!S.smp.on?0:S.smpSolo?2:1,ob=act(['LOOP OFF','LOOP ON','SOLO'][st],()=>{ensureAudio();const n=(st+1)%3;S.smp.on=n>0;S.smpSolo=n===2;if(n&&!S.playing)start();sgtSay(['Back to the live band.','Loop on, with the band. Filter time!','Solo: only the loop. Tune it in, then tap again.'][n]);redo();saveSoon()},'kloop'+(st===2?' on ksolo':st?' on':''));
 const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=el('input'),val=el('small');inp.type='range';inp.min=0;inp.max=100;const sh=()=>{const db=Math.round((smpK('level',.6)-.6)*30);val.textContent=(db>0?'+':'')+db+' dB'};inp.value=Math.round(smpK('level',.6)*100);sh();
   inp.addEventListener('input',()=>{ensureAudio();setKn('sample','level',inp.value/100);if(ctx)smpApply();sh()});inp.addEventListener('change',saveSoon);inp.addEventListener('dblclick',()=>{inp.value=60;setKn('sample','level',.6);if(ctx)smpApply();sh()});r.append(lab,inp,val);return r};
  if(smpView()==='get'){const pk=smpPick();
   const src=(k,ic,t,sub)=>{const b=el('button','ksmp srcbig src-'+k+(pk===k?' on':''));b.append(el('i','',ic),el('b','',t),el('small','',sub));b.addEventListener('click',()=>{S.smpPick=k;redo()});return b};
-  /* v1.0: four ways to get a loop, side by side; SAVED = your loop library */
-  R.push(rowOf('srcrow'+(SMP?'':' nosmp'),src('song','🎚','MY SONG','your groove'),src('rec','💿','RECORD','crate digger'),src('file','📁','WAV FILE','from phone'),src('lib','📚','SAVED','my loops')));
+  /* v1.0: CRATE DIGGING is the main way in: one big DIG button, the crate menu and the singing switch; the other sources sit small underneath */
+  const digGo=async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}};
+  const other=(k,t)=>act(t,()=>{S.smpPick=k;redo()},'kset ksmall'+(pk===k?' on':''));
+  if(pk==='rec'){const big=act('',digGo,'kgo kbig kdig'+(SMP?'':' nosmp'));big.append(el('b','',S.digging?'DIGGING…':'💿 DIG A RECORD'),el('small','','from the '+digCrateName()+' crate'));R.push(rowOf('digrow'+(SMP?'':' nosmp'),big));
+   const cr=act('CRATE: '+digCrateName()+' ▾',()=>digCrateSheet(redo),'kset');const sing=digGenre()[0]==='SPEECH & CHOIR'?null:act('',()=>{S.digVox=!S.digVox;sgtSay(S.digVox?'Grab the singing: the dig loops the part where someone sings.':'Off: the dig takes the steadiest groove of the record.');saveSoon();redo()},'kset ksing'+(S.digVox?' on':''));
+   if(sing)sing.append(el('b','','🎤 GRAB THE SINGING'+(S.digVox?' ✓':'')),el('small','','loop the part where someone sings'));R.push(rowOf('optrow',cr,...(sing?[sing]:[])))}
+  else R.push(rowOf('optrow',act('💿 BACK TO DIGGING',()=>{S.smpPick='rec';redo()},'kset')));
+  R.push(rowOf('optrow orow',el('span','olab','or use:'),other('song','MY SONG'),other('file','WAV FILE'),other('lib','SAVED')));
   if(pk==='song')R.push(rowOf('optrow',act(S.smpRec?'● RECORDING…':'● SAMPLE 2 BARS',()=>{sampleIt();redo()},'kgo kbig'),act('FROM: '+smpSrcName()+' ▸',()=>{const i=SMP_SRC.findIndex(x=>x[0]===(S.smpSrc||'band'));S.smpSrc=SMP_SRC[(i+1)%SMP_SRC.length][0];saveSoon();redo()},'kset ksmall')));
-  if(pk==='rec')R.push(rowOf('optrow',act('KIND: '+({'DISCO & FUNK':'FUNK','GOSPEL & BLUES':'BLUES','ROCK & PSYCH':'ROCK','ELECTRONIC':'SYNTH','ORCHESTRA':'ORCH'}[digGenre()[0]]||digGenre()[0])+' ▸',()=>{S.digG=((S.digG||0)+1)%DIG_GENRES.length;saveSoon();redo()},'kset'),
-    act(S.digVox?'VOCALS ✓':'VOCALS',()=>{S.digVox=!S.digVox;sgtSay(S.digVox?'Vocal hunt on: the dig looks for the part with a voice.':'Vocal hunt off: any part of the record.');saveSoon();redo()},'kset'+(S.digVox?' on':'')),
-    act(S.digging?'DIGGING…':'DIG ▸',async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}},'kgo')));
   if(pk==='file')R.push(rowOf('optrow',act('CHOOSE A FILE ▸',()=>smpImport(redo),'kgo')));
   if(pk==='lib')R.push(rowOf('optrow',act('PICK A SAVED LOOP ▸',()=>loopSheet(redo),'kgo')));
   if(SMP)R.push(rowOf('optrow',act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob));if(SMP)R.push(volRow());return R}
+ if(DIG&&SMP.from==='rec'){R.push(rowOf('playrow prec',act('🎲 ANOTHER LOOP',()=>{diceDig();redo()},'kset'),act(S.digging?'DIGGING…':'💿 ANOTHER RECORD',async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}},'kset'),act('✂ ADJUST',()=>adjustSheet(redo),'kgo'),ob));R.push(volRow());return R}
  R.push(rowOf('playrow',act('↺ NEW',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset'),...(DIG&&SMP.from==='rec'?[act('✂ ADJUST CUT',()=>adjustSheet(redo),'kgo')]:[]),ob));R.push(volRow());return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','RHYTHM'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};
  a(SMP.mangled?'MANGLE AGAIN':'MANGLE',()=>{mangleLoop();redo()},!!SMP.mangled);if(SMP.mangled)a('CLEAN',()=>{cleanLoop();redo()});
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
- if(DIG&&SMP.from==='rec')a('NEW SLICE',()=>{diceDig();redo()});
+ a('↺ OTHER SOURCE',()=>{S.smpView='get';S.smpSolo=false;redo()});
  a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));a('⬇ WAV',()=>smpWav());
  const L=S.lanes&&S.lanes.sample,rec=S.recMv&&S.recMv.p==='sample';a(rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS',()=>{if(S.recMv)return;if(L)clearMoves('sample');else recMoves('sample');redo()},rec||!!L);
  a('CHOP PADS',()=>{S.smpPadsView=true;redo()});a('MY LOOPS',()=>loopSheet(redo));return g}
@@ -3639,9 +3653,10 @@ function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP
    Claude artifacts may block other websites; then it says so. */
 const DIG_GENRES=[['DISCO & FUNK','disco OR funk OR soul OR boogie'],['JAZZ','jazz OR swing OR bebop OR fusion'],['LATIN','latin OR salsa OR samba OR bossa OR cumbia OR mambo'],
  ['AFRO','afrobeat OR highlife OR african OR afro'],['GOSPEL & BLUES','gospel OR blues OR spiritual'],['ELECTRONIC','electronic OR synth OR house OR techno OR ambient'],
- ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['VOICES','spoken OR speech OR radio OR choir']];
+ ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['SPEECH & CHOIR','spoken OR speech OR radio OR choir']];
 let DIG=null; /* the last record: {buf, title} */
-const digGenre=()=>DIG_GENRES[(S.digG||0)%DIG_GENRES.length];
+/* S.digG = -1 means ANY CRATE: a random genre on every dig */
+const digGenre=()=>S.digG===-1?DIG_GENRES[(S._anyG=(S._anyG??Math.floor(Math.random()*9)))%DIG_GENRES.length]:DIG_GENRES[(S.digG||0)%DIG_GENRES.length],digCrateName=()=>S.digG===-1?'ANY CRATE':digGenre()[0],digSingOn=()=>!!S.digVox&&digGenre()[0]!=='SPEECH & CHOIR';
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
 function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.numberOfChannels>1?buf.getChannelData(1):A,n=buf.length,hop=Math.round(sr*.05),F=Math.floor(n/hop);
@@ -3651,7 +3666,7 @@ function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.
   for(let f0=0;f0+W<F;f0+=beat){let eb=0,em=0,es=0,v=0,prev=0;for(let f=f0;f<f0+W;f++){eb+=band[f];em+=mid[f];es+=side[f];const x=Math.sqrt(band[f]);v+=Math.abs(x-prev);prev=x}
    if(em/W<avg*.35)continue;const sc=(eb/(em+1e-9))*(em/(em+es+1e-9))*(v/(Math.sqrt(eb/W)*W+1e-9));if(sc>best){best=sc;bf=f0}}return bf*hop}
 function digSlice(){if(!DIG)return false;const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;
-  if(S.digVox){if(DIG.vox==null||DIG.voxN!==N){DIG.vox=vocalSpot(buf,N);DIG.voxN=N;DIG.voxTry=0}DIG.voxTry=(DIG.voxTry||0)+1;const j=DIG.voxTry>1?Math.round((Math.random()-.5)*4)*Math.round(60/DIG.bpm*sr):0;DIG.st=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,DIG.vox+j)),Math.round(60/DIG.bpm*sr));return digCut()}/* v1.0: the first dig takes the steadiest loop of the record, DICE then walks through the next best ones before trying random spots */const F=findLoops();DIG.fi=(DIG.fi??-1)+1;if(F[DIG.fi]){DIG.st=F[DIG.fi].s;return digCut()}DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
+  if(digSingOn()){if(DIG.vox==null||DIG.voxN!==N){DIG.vox=vocalSpot(buf,N);DIG.voxN=N;DIG.voxTry=0}DIG.voxTry=(DIG.voxTry||0)+1;const j=DIG.voxTry>1?Math.round((Math.random()-.5)*4)*Math.round(60/DIG.bpm*sr):0;DIG.st=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,DIG.vox+j)),Math.round(60/DIG.bpm*sr));return digCut()}/* v1.0: the first dig takes the steadiest loop of the record, DICE then walks through the next best ones before trying random spots */const F=findLoops();DIG.fi=(DIG.fi??-1)+1;if(F[DIG.fi]){DIG.st=F[DIG.fi].s;return digCut()}DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));const st=DIG.st;
   const L=buf.getChannelData(0).slice(st,st+N),R=(buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)).slice(st,st+N);
@@ -3659,7 +3674,7 @@ function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*
   smpSet(L,R,sr,DIG.bpm,DIG.kroot);SMP.title=DIG.title;SMP.from='rec';S.smpView='play';SMP.credit=DIG.credit||null;S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
 function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const ok=digSlice();if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
 async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]),[gname,terms]=digGenre();
-  sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
+  if(S.digG===-1)S._anyG=null;sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
   try{const era='',qOf=e=>'mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)'+(e?' AND year:['+e+']':''),find=async(e,pg)=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(qOf(e))+'&fl[]=identifier&fl[]=title&rows=50&page='+pg+'&output=json';const res=await to(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
    let docs=await find(era,era?1:1+Math.floor(Math.random()*4));if(!docs.length)throw new Error('empty');
    for(let tries=0;tries<4;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
@@ -3882,6 +3897,12 @@ const smpKeep=()=>S.smpKeep!==false;
 function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const want=32*sd(),src=SMP.buf;if(Math.abs(src.duration-want)<.002)return rev?SMP.rev:SMP.buf;
   const k=SMP.kp;if(!k||k.src!==src||Math.abs(k.want-want)>.002){const [l,r2]=wsola(src.getChannelData(0),src.getChannelData(1),want/src.duration),b=ctx.createBuffer(2,l.length,src.sampleRate),rb=ctx.createBuffer(2,l.length,src.sampleRate);
    b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}
+
+/* v1.0 CRATE menu: big genre tiles; tapping one picks the crate and digs right away */
+function digCrateSheet(after){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH & CHOIR':'🗣'};
+  sheet(b=>{b.append(el('h3','','PICK A CRATE'),el('p','','Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
+   const tile=(k,lab,icon)=>{const x=el('button','cratetile'+((S.digG??0)===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
+   DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');b.append(g,row(btn('CLOSE',closeSheet)))})}
 /* ===== 50-sequencer.js ===== */
 /* ---------- transport and sequencer ----------
    Every 16th note schedStep() builds a small context (x) and asks each part in PLAY to play its step.
