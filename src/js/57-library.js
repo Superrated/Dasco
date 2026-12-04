@@ -63,10 +63,15 @@ const /* v1.0 AUTO roles: by how many vocals you have, in slot order: 1 = HOOK, 
    A role you pick yourself (WHEN or the vocal plan) stays; the others keep following the preset */
 voxAuto=i=>{const filled=S.vox.map((q,k)=>q.buf?k:-1).filter(k=>k>=0),r=filled.indexOf(i);return r<0?(VOX_DEF[i]||'off'):['hook','answer','drop','break'][r]||'every'},
 voxRole=i=>(S.voxManual&&S.voxManual[i]&&S.voxPlan&&S.voxPlan[i])||voxAuto(i);
+/* v1.0 LENGTH-AWARE vocals: how many bars a vocal lasts, and the hook/answer cycle that fits them without cutting anyone off */
+const pow2up=n=>n<=1?1:n<=2?2:n<=4?4:n<=8?8:16;
+function voxBars(k){const q=S.vox[k];if(!q||!q.buf)return 1;const rate=Math.pow(2,(q.tune||0)/12),d=q.buf.duration/rate*(q.stut?1.6:1);return Math.max(1,Math.ceil(d/(4*60/S.bpm)-.05))}
+function voxCycle(){const h=S.vox.findIndex((q,k)=>q.buf&&voxRole(k)==='hook'),a=S.vox.findIndex((q,k)=>q.buf&&voxRole(k)==='answer'),Lh=h>=0?voxBars(h):1,La=a>=0?voxBars(a):0;return {C:Math.max(2,Math.min(16,pow2up(Lh+La))),Lh}}
+function voxSpacing(k){return Math.max(4,pow2up(voxBars(k)))}
 function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mute.vox&&!b.voxThin))return[];const id=b.secId,i=b.i||0,out=[];if(b.voxThin&&i%4!==0)return[];
   S.vox.forEach((q,k)=>{if(!q.buf)return;const r=voxRole(k);
-   if((r==='hook'&&(id==='hook'||id==='peak')&&i%2===0)||(r==='answer'&&(id==='hook'||id==='peak')&&i%2===1)||(r==='drop'&&i===0&&(id==='hook'||id==='peak'||id==='grvB'))||
-      (r==='break'&&id==='break'&&i%2===0)||(r==='intro'&&(id==='intro'||id==='outro')&&i%4===2)||(r==='every'&&['grvA','grvB','hook','peak'].includes(id)&&i%4===0))out.push(k)});
+   const Y=voxCycle(),hp=id==='hook'||id==='peak';if((r==='hook'&&hp&&i%Y.C===0)||(r==='answer'&&hp&&i%Y.C===Y.Lh)||(r==='drop'&&i===0&&(hp||id==='grvB'))||
+      (r==='break'&&id==='break'&&i%Math.max(2,pow2up(voxBars(k)))===0)||(r==='intro'&&(id==='intro'||id==='outro')&&i%voxSpacing(k)===2)||(r==='every'&&['grvA','grvB','hook','peak'].includes(id)&&i%voxSpacing(k)===0))out.push(k)});
   /* v0.231: the block's VOCALS setting: only the HOOK vocal, or a last-bar echo throw / reversed vocal into the next block */
   if(b.voxForce&&!out.length&&i%2===0){const k=S.vox.findIndex(q=>q.buf);if(k>=0)out.push(k)}
   let res=out;if(b.voxMode==='hookonly')res=out.filter(k=>voxRole(k)==='hook');else if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))res=out.concat(k)}
@@ -82,5 +87,5 @@ function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','',
 
 /* v1.0 the groove (before song mode) plays each vocal by its ROLE, in a 4-bar mini version of the song: one vocal per bar, never two at once */
 function voxGrooveFires(bar){const c=bar%4,out=[];S.vox.forEach((q,k)=>{if(!q.buf)return;const r=voxRole(k);
-  if((r==='hook'&&c%2===0)||(r==='answer'&&c%2===1)||((r==='drop'||r==='every')&&c===0)||(r==='break'&&bar%8===2)||(r==='intro'&&bar%8===6))out.push(k)});
+  const Y=voxCycle(),sp=voxSpacing(k),lo=Math.max(8,sp*2);if((r==='hook'&&bar%Y.C===0)||(r==='answer'&&bar%Y.C===Y.Lh)||((r==='drop'||r==='every')&&bar%sp===0)||(r==='break'&&bar%lo===2)||(r==='intro'&&bar%lo===lo-2))out.push(k)});
   const PRI=['drop','hook','answer','break','every','intro'];return out.sort((a,b)=>PRI.indexOf(voxRole(a))-PRI.indexOf(voxRole(b))).slice(0,1)}
