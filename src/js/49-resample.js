@@ -367,7 +367,7 @@ function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const wa
    b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}
 
 /* v1.0 CRATE menu: big genre tiles; tapping one picks the crate and digs right away */
-function digCrateSheet(after){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH & CHOIR':'🗣'};
-  sheet(b=>{b.append(el('h3','','PICK A CRATE'),el('p','','Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
+function digCrateSheet(after,again){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH & CHOIR':'🗣'};
+  sheet(b=>{b.append(el('h3','',again?'ANOTHER RECORD':'PICK A CRATE'),el('p','',again?'Same crate (lit up) or a new one: tap it and it digs straight away.':'Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
    const tile=(k,lab,icon)=>{const x=el('button','cratetile'+((S.digG??0)===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
    DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');b.append(g,row(btn('CLOSE',closeSheet)))})}

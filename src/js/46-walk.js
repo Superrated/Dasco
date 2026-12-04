@@ -355,7 +355,7 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
   if(pk==='file')R.push(rowOf('optrow',act('CHOOSE A FILE ▸',()=>smpImport(redo),'kgo')));
   if(pk==='lib')R.push(rowOf('optrow',act('PICK A SAVED LOOP ▸',()=>loopSheet(redo),'kgo')));
   if(SMP)R.push(rowOf('optrow',act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob));if(SMP)R.push(volRow());return R}
- if(DIG&&SMP.from==='rec'){R.push(rowOf('playrow prec',act('🎲 ANOTHER LOOP',()=>{diceDig();redo()},'kset'),act(S.digging?'DIGGING…':'💿 ANOTHER RECORD',async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}},'kset'),act('✂ ADJUST',()=>adjustSheet(redo),'kgo'),ob));R.push(volRow());return R}
+ if(DIG&&SMP.from==='rec'){R.push(rowOf('playrow prec',act('🎲 ANOTHER LOOP',()=>{diceDig();redo()},'kset'),act(S.digging?'DIGGING…':'💿 ANOTHER RECORD ▾',()=>{if(S.digging)return;digCrateSheet(redo,true)},'kset'),act('✂ ADJUST',()=>adjustSheet(redo),'kgo'),ob));R.push(volRow());return R}
  R.push(rowOf('playrow',act('↺ NEW',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset'),...(DIG&&SMP.from==='rec'?[act('✂ ADJUST CUT',()=>adjustSheet(redo),'kgo')]:[]),ob));R.push(volRow());return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','RHYTHM'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};
