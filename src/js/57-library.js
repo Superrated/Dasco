@@ -66,7 +66,9 @@ function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mut
       (r==='break'&&id==='break'&&i%2===0)||(r==='intro'&&(id==='intro'||id==='outro')&&i%4===2)||(r==='every'&&['grvA','grvB','hook','peak'].includes(id)&&i%4===0))out.push(k)});
   /* v0.231: the block's VOCALS setting: only the HOOK vocal, or a last-bar echo throw / reversed vocal into the next block */
   if(b.voxForce&&!out.length&&i%2===0){const k=S.vox.findIndex(q=>q.buf);if(k>=0)out.push(k)}
-  if(b.voxMode==='hookonly')return out.filter(k=>voxRole(k)==='hook');if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))out.push(k)}return out}
+  let res=out;if(b.voxMode==='hookonly')res=out.filter(k=>voxRole(k)==='hook');else if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))res=out.concat(k)}
+  /* v1.0 ONE VOCAL AT A TIME in the song: at most one vocal per bar, picked by role (drop, then hook, answer, break, every, intro) */
+  const PRI=['drop','hook','answer','break','every','intro'];return res.sort((a,c)=>PRI.indexOf(voxRole(a))-PRI.indexOf(voxRole(c))).slice(0,1)}
 function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCALS IN THE SONG'),el('p','','Tap a role to change it. The song does the rest. ▶ plays the vocal.'));const L=el('div','liblist');
   S.vox.forEach((q,k)=>{const r=el('div','librow'),R=VOX_ROLES.find(x=>x[0]===voxRole(k));
    if(!q.buf){const ld=el('button','libname');ld.append(el('b','','VOCAL '+(k+1)+' · empty'),el('small','','tap to record, or load one from the library'));ld.addEventListener('click',()=>voxSheet(k));const lib=btn('LIBRARY',()=>voxLibPick(k));lib.className='kset';r.append(ld,lib);L.append(r);return}
