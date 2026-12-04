@@ -133,7 +133,7 @@ function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.
   for(let f0=0;f0+W<F;f0+=beat){let eb=0,em=0,es=0,v=0,prev=0;for(let f=f0;f<f0+W;f++){eb+=band[f];em+=mid[f];es+=side[f];const x=Math.sqrt(band[f]);v+=Math.abs(x-prev);prev=x}
    if(em/W<avg*.35)continue;const sc=(eb/(em+1e-9))*(em/(em+es+1e-9))*(v/(Math.sqrt(eb/W)*W+1e-9));if(sc>best){best=sc;bf=f0}}return bf*hop}
 function digSlice(){if(!DIG)return false;const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;
-  if(S.digVox){if(DIG.vox==null||DIG.voxN!==N){DIG.vox=vocalSpot(buf,N);DIG.voxN=N;DIG.voxTry=0}DIG.voxTry=(DIG.voxTry||0)+1;const j=DIG.voxTry>1?Math.round((Math.random()-.5)*4)*Math.round(60/DIG.bpm*sr):0;DIG.st=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,DIG.vox+j)),Math.round(60/DIG.bpm*sr));return digCut()}DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
+  if(S.digVox){if(DIG.vox==null||DIG.voxN!==N){DIG.vox=vocalSpot(buf,N);DIG.voxN=N;DIG.voxTry=0}DIG.voxTry=(DIG.voxTry||0)+1;const j=DIG.voxTry>1?Math.round((Math.random()-.5)*4)*Math.round(60/DIG.bpm*sr):0;DIG.st=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,DIG.vox+j)),Math.round(60/DIG.bpm*sr));return digCut()}/* v1.0: the first dig takes the steadiest loop of the record, DICE then walks through the next best ones before trying random spots */const F=findLoops();DIG.fi=(DIG.fi??-1)+1;if(F[DIG.fi]){DIG.st=F[DIG.fi].s;return digCut()}DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));const st=DIG.st;
   const L=buf.getChannelData(0).slice(st,st+N),R=(buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)).slice(st,st+N);
@@ -142,9 +142,8 @@ function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*
 function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const ok=digSlice();if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
 async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]),[gname,terms]=digGenre();
   sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
-  try{const q='mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)';
-   const page=1+Math.floor(Math.random()*4),u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(q)+'&fl[]=identifier&fl[]=title&rows=50&page='+page+'&output=json';
-   const res=await to(fetch(u),15000).then(r=>r.json()),docs=(res.response&&res.response.docs)||[];if(!docs.length)throw new Error('empty');
+  try{const era='',qOf=e=>'mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)'+(e?' AND year:['+e+']':''),find=async(e,pg)=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(qOf(e))+'&fl[]=identifier&fl[]=title&rows=50&page='+pg+'&output=json';const res=await to(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
+   let docs=await find(era,era?1:1+Math.floor(Math.random()*4));if(!docs.length)throw new Error('empty');
    for(let tries=0;tries<4;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
     const meta=await to(fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier)),15000).then(r=>r.json());
     const f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
@@ -336,3 +335,20 @@ function smpFindPads(){const d=SMP.buf.getChannelData(0),n=d.length,w=Math.floor
 function smpPadTap(k){ensureAudio();if(!SMP)return;if(!SMP.pads)smpFindPads();const now=ctx.currentTime;if(!S.playing){smpHitAt(SMP.pads[k],now+.01,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}
   if(S.smpPadRec){/* write the tap into the pattern on the nearest 16th */const s=((Math.round((now-S.nextT)/sd())+S.vstep)%32+32)%32;S.smpPadPat=S.smpPadPat||Array(32).fill(null);S.smpPadPat[s]=k;S.smpPadOn=true}
   smpHitAt(SMP.pads[k],now+.01,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k])}
+
+/* ---------- v1.0 FIND LOOPS: scan the whole dug record for the 3 steadiest 2-bar stretches ----------
+   A good loop has its strongest hits on the beat grid and no gaps or breakdowns inside. */
+function findLoops(){if(!DIG)return [];if(DIG.found&&DIG.foundBpm===DIG.bpm)return DIG.found;const buf=DIG.buf,sr=buf.sampleRate,a=buf.getChannelData(0),hop=Math.round(sr*.005),beat=60/DIG.bpm*sr,N=Math.round(8*beat);if(buf.length<N*1.2)return [];
+  const E=onsetEnv(a,0,a.length,hop),F=E.length,bf=beat/hop,R=new Float32Array(Math.ceil(a.length/hop));for(let f=0;f<R.length;f++){let e=0;const i0=f*hop;for(let j=i0;j<i0+hop&&j<a.length;j+=4)e+=a[j]*a[j];R[f]=e}
+  const pk=f=>{let m=0;for(let d=-2;d<=2;d++){const k=Math.round(f)+d;if(k>=0&&k<F)m=Math.max(m,E[k])}return m};const cands=[];
+  for(let s=0;s+N<a.length;s+=Math.round(beat/2)){const f0=s/hop;let on=0,all=0,cnt=0;for(let b=0;b<8;b++)on+=pk(f0+b*bf);for(let f=Math.floor(f0);f<Math.floor(f0+8*bf)&&f<F;f++){all+=E[f];cnt++}
+   const hits=[...Array(8)].map((_,b)=>pk(f0+b*bf)),hm=Math.max(...hits);if(hits.filter(h=>h>=hm*.25).length<7)continue;const grid=on/8/(all/Math.max(1,cnt)+1e-9);let mn=1e9,mx=0;for(let b=0;b<8;b++){let e=0;for(let f=Math.floor(f0+b*bf);f<Math.floor(f0+(b+1)*bf)&&f<R.length;f++)e+=R[f];mn=Math.min(mn,e);mx=Math.max(mx,e)}
+   const steady=mx>0?mn/mx:0;if(steady<.25||mx<1e-6)continue;cands.push({s,score:grid*(.5+steady)})}
+  cands.sort((x,y)=>y.score-x.score);const out=[];for(const c of cands){if(out.every(o=>Math.abs(o.s-c.s)>N))out.push(c);if(out.length===3)break}
+  out.forEach(o=>o.s=onsetSnap(buf,Math.max(0,Math.floor(o.s-beat/4)),Math.round(beat/2)));DIG.found=out;DIG.foundBpm=DIG.bpm;return out}
+function findLoopsSheet(after){if(!DIG){sgtSay('FIND LOOPS works on a dug record. Dig one first.');return}ensureAudio();const L=findLoops(),sr=DIG.buf.sampleRate,mmss=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+  sheet(b=>{b.append(el('h3','','FIND LOOPS'),el('p','',L.length?'The 3 steadiest 2-bar stretches in this record. Tap one to hear it in your groove.':'No steady stretch found in this record. Dig another one.'));
+   const cv=el('canvas','dview');cv.width=600;cv.height=60;b.append(cv);const draw=()=>{const g=cv.getContext('2d'),W=cv.width,H=cv.height,n=DIG.buf.length,p=digPeaks(W),N=8*60/DIG.bpm*sr;g.fillStyle='#261a1f';g.fillRect(0,0,W,H);g.fillStyle='#bfae9a';for(let x=0;x<W;x++){const h=p[x]*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
+    L.forEach((o,i)=>{g.fillStyle=Math.abs(o.s-DIG.st)<sr*.05?'rgba(232,197,71,.6)':'rgba(47,168,154,.45)';g.fillRect(o.s/n*W,0,Math.max(3,N/n*W),H);g.fillStyle='#fff';g.font='bold 16px sans-serif';g.fillText(String(i+1),o.s/n*W+3,16)})};
+   const bs=el('div','frow');L.forEach((o,i)=>{const x=btn('LOOP '+(i+1)+' · '+mmss(o.s/sr),()=>{DIG.st=o.s;digCut();SMP.mangled=null;if(!S.playing)start();[...bs.children].forEach(c=>c.classList.remove('on'));x.classList.add('on');draw();after&&after()});if(Math.abs(o.s-DIG.st)<sr*.05)x.classList.add('on');bs.append(x)});b.append(bs);
+   b.append(row(btn('DONE',()=>{closeSheet();after&&after()},'gold')));draw()})}
