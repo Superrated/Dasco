@@ -59,7 +59,10 @@ async function voxLibPick(i,pg){pg=pg||0;const all=(await loopAll()).filter(v=>v
    BREAK: the breakdown · INTRO/OUTRO: sparse, for DJs · EVERY 4 BARS: through all the grooves · OFF */
 const VOX_ROLES=[['hook','HOOK','every other bar of the hook and peak'],['answer','ANSWER','between the HOOK vocal, call and response'],['drop','DROP','one shot on each drop'],['break','BREAK','in the breakdown'],['intro','INTRO/OUTRO','sparse, at the start and end'],['every','EVERY 4 BARS','through all the grooves'],['off','OFF','not in the song']];
 const VOX_DEF=['hook','break','drop','answer'];
-const voxRole=i=>(S.voxPlan&&S.voxPlan[i])||VOX_DEF[i]||'off';
+const /* v1.0 AUTO roles: by how many vocals you have, in slot order: 1 = HOOK, 2 = HOOK + ANSWER, 3 = + DROP, 4 = + BREAK.
+   A role you pick yourself (WHEN or the vocal plan) stays; the others keep following the preset */
+voxAuto=i=>{const filled=S.vox.map((q,k)=>q.buf?k:-1).filter(k=>k>=0),r=filled.indexOf(i);return r<0?(VOX_DEF[i]||'off'):['hook','answer','drop','break'][r]||'every'},
+voxRole=i=>(S.voxManual&&S.voxManual[i]&&S.voxPlan&&S.voxPlan[i])||voxAuto(i);
 function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mute.vox&&!b.voxThin))return[];const id=b.secId,i=b.i||0,out=[];if(b.voxThin&&i%4!==0)return[];
   S.vox.forEach((q,k)=>{if(!q.buf)return;const r=voxRole(k);
    if((r==='hook'&&(id==='hook'||id==='peak')&&i%2===0)||(r==='answer'&&(id==='hook'||id==='peak')&&i%2===1)||(r==='drop'&&i===0&&(id==='hook'||id==='peak'||id==='grvB'))||
@@ -73,7 +76,7 @@ function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','',
   S.vox.forEach((q,k)=>{const r=el('div','librow'),R=VOX_ROLES.find(x=>x[0]===voxRole(k));
    if(!q.buf){const ld=el('button','libname');ld.append(el('b','','VOCAL '+(k+1)+' · empty'),el('small','','tap to record, or load one from the library'));ld.addEventListener('click',()=>voxSheet(k));const lib=btn('LIBRARY',()=>voxLibPick(k));lib.className='kset';r.append(ld,lib);L.append(r);return}
    const rb=el('button','libname');rb.append(el('b','',(q.name||'VOCAL '+(k+1)).slice(0,22)+' → '+R[1]),el('small','',R[2]));
-   rb.addEventListener('click',()=>{const j=VOX_ROLES.findIndex(x=>x[0]===voxRole(k));S.voxPlan=S.voxPlan||S.vox.map((_,i)=>voxRole(i));S.voxPlan[k]=VOX_ROLES[(j+1)%VOX_ROLES.length][0];saveSoon();voxPlanSheet()});
+   rb.addEventListener('click',()=>{const j=VOX_ROLES.findIndex(x=>x[0]===voxRole(k));S.voxPlan=S.voxPlan||S.vox.map((_,i)=>voxRole(i));S.voxPlan[k]=VOX_ROLES[(j+1)%VOX_ROLES.length][0];(S.voxManual=S.voxManual||[])[k]=true;saveSoon();voxPlanSheet()});
    const pl=btn('▶',()=>{ensureAudio();playVox(k,ctx.currentTime+.02)});r.append(rb,pl);L.append(r)});
   b.append(L,el('p','minehint','Tip: two vocals on HOOK and ANSWER talk to each other.'),row(btn('DONE',closeSheet,'gold')))})}
 
