@@ -74,7 +74,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
   if(S.smpPadPat&&S.smpPadOn){const s=x.s%32,k=S.smpPadPat[s];if(k!=null&&SMP.pads&&SMP.pads[k])smpHitAt(SMP.pads[k],x.t,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1,LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
   const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
   if(s>0&&Q(s)===Q(s-1)+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]>=0&&Q(s+k)===Q(s+k-1)+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
-  const buf=rev?SMP.rev:SMP.buf,sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
+  const buf=smpPlayBuf(rev),sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
   src.buffer=buf;src.playbackRate.value=rate;const off=(rev?31-Q(s)-(k-1):Q(s))*sl;g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(1,x.t+.002);g.gain.setValueAtTime(1,x.t+dur-.003);g.gain.linearRampToValueAtTime(0,x.t+dur);
   if(M.smpWowG)M.smpWowG.connect(src.detune);src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   /* v0.214: the loop's pump is triggered by the kick itself (see pumpAt), the same sidechain as the band */}
@@ -174,7 +174,7 @@ function detectKey(a,sr,s0,s1){const f=Math.max(1,Math.round(sr/5500)),r=sr/f,n=
 function digAnalyse(D){const b=D.buf,sr=b.sampleRate,a=b.getChannelData(0);D.bpm=detectBpm(b);const s0=Math.floor(Math.max(0,a.length/2-8*sr));D.kroot=detectKey(a,sr,s0,Math.min(a.length,s0+16*sr))}
 const grooveRoot=()=>(S.key+((S.scale==='ionian'||S.scale==='mixolydian')?9:0))%12;
 /* total pitch shift in semitones on top of the tempo fit: PITCH knob + key match */
-function smpSemi(){let s=Math.round(smpK('pitch',.5)*24-12);if(SMP&&SMP.kroot!=null&&S.smpKey!==false){const tempoSemi=12*Math.log2((SMP.buf.duration/32)/sd());let d=grooveRoot()-SMP.kroot-tempoSemi;d=((d%12)+18)%12-6;s+=d}return s}
+function smpSemi(){let s=Math.round(smpK('pitch',.5)*24-12);if(SMP&&SMP.kroot!=null&&S.smpKey!==false){const tempoSemi=smpKeep()?0:12*Math.log2((SMP.buf.duration/32)/sd());let d=grooveRoot()-SMP.kroot-tempoSemi;d=((d%12)+18)%12-6;s+=d}return s}
 function keyMatchName(){if(!SMP||SMP.kroot==null)return null;const nm=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];return nm[SMP.kroot]+'m'}
 
 /* ---------- MANGLE: one tap = a random mangle of the clean loop. CLEAN brings it back. ---------- */
@@ -352,3 +352,15 @@ function findLoopsSheet(after){if(!DIG){sgtSay('FIND LOOPS works on a dug record
     L.forEach((o,i)=>{g.fillStyle=Math.abs(o.s-DIG.st)<sr*.05?'rgba(232,197,71,.6)':'rgba(47,168,154,.45)';g.fillRect(o.s/n*W,0,Math.max(3,N/n*W),H);g.fillStyle='#fff';g.font='bold 16px sans-serif';g.fillText(String(i+1),o.s/n*W+3,16)})};
    const bs=el('div','frow');L.forEach((o,i)=>{const x=btn('LOOP '+(i+1)+' · '+mmss(o.s/sr),()=>{DIG.st=o.s;digCut();SMP.mangled=null;if(!S.playing)start();[...bs.children].forEach(c=>c.classList.remove('on'));x.classList.add('on');draw();after&&after()});if(Math.abs(o.s-DIG.st)<sr*.05)x.classList.add('on');bs.append(x)});b.append(bs);
    b.append(row(btn('DONE',()=>{closeSheet();after&&after()},'gold')));draw()})}
+
+/* ---------- v1.0 KEEP PITCH: stretch the loop in time to your tempo (WSOLA), so it keeps its own pitch ----------
+   Each 43 ms grain is placed where it best continues the previous one; the loop wraps around, so the stretched loop is seamless too. */
+function wsola(L,R,ratio){const N=L.length,M=Math.round(N*ratio),W=2048,Hs=512,Ha=Hs/ratio,tol=384,rd=(a,i)=>a[((i%N)+N)%N];
+  const oL=new Float32Array(M),oR=new Float32Array(M),nm=new Float32Array(M),win=new Float32Array(W);for(let j=0;j<W;j++)win[j]=.5-.5*Math.cos(2*Math.PI*j/W);let prev=0;
+  for(let k=0;k*Hs<M;k++){const nom=Math.round(k*Ha);let best=nom;if(k>0){const ref=prev+Hs;let bc=-1e18;for(let d=-tol;d<=tol;d+=8){const c=nom+d;let sc=0;for(let j=0;j<W/2;j+=8)sc+=rd(L,c+j)*rd(L,ref+j)+rd(R,c+j)*rd(R,ref+j);if(sc>bc){bc=sc;best=c}}}
+   const o=k*Hs;for(let j=0;j<W;j++){const q=(o+j)%M,w=win[j];oL[q]+=w*rd(L,best+j);oR[q]+=w*rd(R,best+j);nm[q]+=w}prev=best}
+  for(let i=0;i<M;i++){const n=nm[i]>1e-3?nm[i]:1;oL[i]/=n;oR[i]/=n}return [oL,oR]}
+const smpKeep=()=>S.smpKeep!==false;
+function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const want=32*sd(),src=SMP.buf;if(Math.abs(src.duration-want)<.002)return rev?SMP.rev:SMP.buf;
+  const k=SMP.kp;if(!k||k.src!==src||Math.abs(k.want-want)>.002){const [l,r2]=wsola(src.getChannelData(0),src.getChannelData(1),want/src.duration),b=ctx.createBuffer(2,l.length,src.sampleRate),rb=ctx.createBuffer(2,l.length,src.sampleRate);
+   b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}

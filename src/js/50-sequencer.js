@@ -14,7 +14,7 @@ const SPLITS=['1 CHORD / BAR','SPLIT BAR 4','SPLIT 2 + 4','SPLIT ALL'];
 function splitBar(b){const m=S.split||0;return m===3||(m===2&&b%2===1)||(m===1&&b===3)}
 const uiQ=[];
 function nextBarTime(){if(!S.playing)return ctx.currentTime+.5;return S.nextT+((16-S.vstep%16)%16)*sd()}
-function start(){ensureAudio();if(S.playing)return;S.playing=true;keepAwake(true);S.nextT=ctx.currentTime+.08;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
+function start(){ensureAudio();if(S.playing)return;/* KEEP PITCH: stretch the loop before the first beat, not during it */try{if(SMP&&typeof smpPlayBuf==='function')smpPlayBuf(false)}catch(e){}S.playing=true;keepAwake(true);S.nextT=ctx.currentTime+.08;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
   if(S.mode==='track'){if(S.auto){const F=songOrder();let i=F.indexOf(S.blk);if(i<0||S.songEnded)i=0;S.songEnded=false;S.songPos=i;S.blk=F[i]}S.plan=blockPlan(S.blk);S.pbar=-1;S.qBlk=null}
   applyScene(S.fx,.02);uiQ.length=0;refresh()}
 function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);if(ctx&&M.sweepHP)M.sweepHP.frequency.setTargetAtTime(20,ctx.currentTime,.05);refresh();dirty()}

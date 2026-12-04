@@ -2071,7 +2071,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
   M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn();try{applyMaster()}catch(e){}}
 function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
-function setTempoNodes(){try{syncMotion()}catch(e){}if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
+function setTempoNodes(){if(typeof smpPlayBuf==='function'&&SMP&&ctx)setTimeout(()=>{try{smpPlayBuf(false)}catch(e){}},0);try{syncMotion()}catch(e){}if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
 function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(18500-g*5000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
 const held={};
 function setFx(n,v,tc){if(!ctx)return;const t=ctx.currentTime;tc=tc||.03;
@@ -3246,6 +3246,7 @@ function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove'
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};
  a(SMP.mangled?'MANGLE AGAIN':'MANGLE',()=>{mangleLoop();redo()},!!SMP.mangled);if(SMP.mangled)a('CLEAN',()=>{cleanLoop();redo()});
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
+ a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
  if(DIG&&SMP.from==='rec')a('NEW SLICE',()=>{diceDig();redo()});
  a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));a('⬇ WAV',()=>smpWav());
  const L=S.lanes&&S.lanes.sample,rec=S.recMv&&S.recMv.p==='sample';a(rec?'● REC…':L?'● MOVES ✕':'● REC KNOBS',()=>{if(S.recMv)return;if(L)clearMoves('sample');else recMoves('sample');redo()},rec||!!L);
@@ -3586,7 +3587,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
   if(S.smpPadPat&&S.smpPadOn){const s=x.s%32,k=S.smpPadPat[s];if(k!=null&&SMP.pads&&SMP.pads[k])smpHitAt(SMP.pads[k],x.t,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}const s=x.s%32,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1,LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
   const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
   if(s>0&&Q(s)===Q(s-1)+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]>=0&&Q(s+k)===Q(s+k-1)+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
-  const buf=rev?SMP.rev:SMP.buf,sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
+  const buf=smpPlayBuf(rev),sl=buf.duration/32,rate=(buf.duration/32)/sd()*Math.pow(2,semi/12),dur=k*x.d,src=ctx.createBufferSource(),g=G(0);
   src.buffer=buf;src.playbackRate.value=rate;const off=(rev?31-Q(s)-(k-1):Q(s))*sl;g.gain.setValueAtTime(0,x.t);g.gain.linearRampToValueAtTime(1,x.t+.002);g.gain.setValueAtTime(1,x.t+dur-.003);g.gain.linearRampToValueAtTime(0,x.t+dur);
   if(M.smpWowG)M.smpWowG.connect(src.detune);src.connect(g).connect(M.smpIn);src.start(x.t,Math.max(0,off),dur*rate+.01);src.stop(x.t+dur+.02);
   /* v0.214: the loop's pump is triggered by the kick itself (see pumpAt), the same sidechain as the band */}
@@ -3686,7 +3687,7 @@ function detectKey(a,sr,s0,s1){const f=Math.max(1,Math.round(sr/5500)),r=sr/f,n=
 function digAnalyse(D){const b=D.buf,sr=b.sampleRate,a=b.getChannelData(0);D.bpm=detectBpm(b);const s0=Math.floor(Math.max(0,a.length/2-8*sr));D.kroot=detectKey(a,sr,s0,Math.min(a.length,s0+16*sr))}
 const grooveRoot=()=>(S.key+((S.scale==='ionian'||S.scale==='mixolydian')?9:0))%12;
 /* total pitch shift in semitones on top of the tempo fit: PITCH knob + key match */
-function smpSemi(){let s=Math.round(smpK('pitch',.5)*24-12);if(SMP&&SMP.kroot!=null&&S.smpKey!==false){const tempoSemi=12*Math.log2((SMP.buf.duration/32)/sd());let d=grooveRoot()-SMP.kroot-tempoSemi;d=((d%12)+18)%12-6;s+=d}return s}
+function smpSemi(){let s=Math.round(smpK('pitch',.5)*24-12);if(SMP&&SMP.kroot!=null&&S.smpKey!==false){const tempoSemi=smpKeep()?0:12*Math.log2((SMP.buf.duration/32)/sd());let d=grooveRoot()-SMP.kroot-tempoSemi;d=((d%12)+18)%12-6;s+=d}return s}
 function keyMatchName(){if(!SMP||SMP.kroot==null)return null;const nm=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];return nm[SMP.kroot]+'m'}
 
 /* ---------- MANGLE: one tap = a random mangle of the clean loop. CLEAN brings it back. ---------- */
@@ -3864,6 +3865,18 @@ function findLoopsSheet(after){if(!DIG){sgtSay('FIND LOOPS works on a dug record
     L.forEach((o,i)=>{g.fillStyle=Math.abs(o.s-DIG.st)<sr*.05?'rgba(232,197,71,.6)':'rgba(47,168,154,.45)';g.fillRect(o.s/n*W,0,Math.max(3,N/n*W),H);g.fillStyle='#fff';g.font='bold 16px sans-serif';g.fillText(String(i+1),o.s/n*W+3,16)})};
    const bs=el('div','frow');L.forEach((o,i)=>{const x=btn('LOOP '+(i+1)+' · '+mmss(o.s/sr),()=>{DIG.st=o.s;digCut();SMP.mangled=null;if(!S.playing)start();[...bs.children].forEach(c=>c.classList.remove('on'));x.classList.add('on');draw();after&&after()});if(Math.abs(o.s-DIG.st)<sr*.05)x.classList.add('on');bs.append(x)});b.append(bs);
    b.append(row(btn('DONE',()=>{closeSheet();after&&after()},'gold')));draw()})}
+
+/* ---------- v1.0 KEEP PITCH: stretch the loop in time to your tempo (WSOLA), so it keeps its own pitch ----------
+   Each 43 ms grain is placed where it best continues the previous one; the loop wraps around, so the stretched loop is seamless too. */
+function wsola(L,R,ratio){const N=L.length,M=Math.round(N*ratio),W=2048,Hs=512,Ha=Hs/ratio,tol=384,rd=(a,i)=>a[((i%N)+N)%N];
+  const oL=new Float32Array(M),oR=new Float32Array(M),nm=new Float32Array(M),win=new Float32Array(W);for(let j=0;j<W;j++)win[j]=.5-.5*Math.cos(2*Math.PI*j/W);let prev=0;
+  for(let k=0;k*Hs<M;k++){const nom=Math.round(k*Ha);let best=nom;if(k>0){const ref=prev+Hs;let bc=-1e18;for(let d=-tol;d<=tol;d+=8){const c=nom+d;let sc=0;for(let j=0;j<W/2;j+=8)sc+=rd(L,c+j)*rd(L,ref+j)+rd(R,c+j)*rd(R,ref+j);if(sc>bc){bc=sc;best=c}}}
+   const o=k*Hs;for(let j=0;j<W;j++){const q=(o+j)%M,w=win[j];oL[q]+=w*rd(L,best+j);oR[q]+=w*rd(R,best+j);nm[q]+=w}prev=best}
+  for(let i=0;i<M;i++){const n=nm[i]>1e-3?nm[i]:1;oL[i]/=n;oR[i]/=n}return [oL,oR]}
+const smpKeep=()=>S.smpKeep!==false;
+function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const want=32*sd(),src=SMP.buf;if(Math.abs(src.duration-want)<.002)return rev?SMP.rev:SMP.buf;
+  const k=SMP.kp;if(!k||k.src!==src||Math.abs(k.want-want)>.002){const [l,r2]=wsola(src.getChannelData(0),src.getChannelData(1),want/src.duration),b=ctx.createBuffer(2,l.length,src.sampleRate),rb=ctx.createBuffer(2,l.length,src.sampleRate);
+   b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}
 /* ===== 50-sequencer.js ===== */
 /* ---------- transport and sequencer ----------
    Every 16th note schedStep() builds a small context (x) and asks each part in PLAY to play its step.
@@ -3881,7 +3894,7 @@ const SPLITS=['1 CHORD / BAR','SPLIT BAR 4','SPLIT 2 + 4','SPLIT ALL'];
 function splitBar(b){const m=S.split||0;return m===3||(m===2&&b%2===1)||(m===1&&b===3)}
 const uiQ=[];
 function nextBarTime(){if(!S.playing)return ctx.currentTime+.5;return S.nextT+((16-S.vstep%16)%16)*sd()}
-function start(){ensureAudio();if(S.playing)return;S.playing=true;keepAwake(true);S.nextT=ctx.currentTime+.08;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
+function start(){ensureAudio();if(S.playing)return;/* KEEP PITCH: stretch the loop before the first beat, not during it */try{if(SMP&&typeof smpPlayBuf==='function')smpPlayBuf(false)}catch(e){}S.playing=true;keepAwake(true);S.nextT=ctx.currentTime+.08;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
   if(S.mode==='track'){if(S.auto){const F=songOrder();let i=F.indexOf(S.blk);if(i<0||S.songEnded)i=0;S.songEnded=false;S.songPos=i;S.blk=F[i]}S.plan=blockPlan(S.blk);S.pbar=-1;S.qBlk=null}
   applyScene(S.fx,.02);uiQ.length=0;refresh()}
 function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);if(ctx&&M.sweepHP)M.sweepHP.frequency.setTargetAtTime(20,ctx.currentTime,.05);refresh();dirty()}
@@ -4506,7 +4519,7 @@ function mst(k){const d={loud:.5,bass:.5,air:.5,width:.5};if(k==='tape')return S
 function mstSet(k,v){if(k==='tape'){S.grit=v;setGrit()}else if(k==='pump'){S.pump=v;S.pumpSet=true}else{S.mst=S.mst||{};S.mst[k]=v}applyMaster();saveSoon()}
 function applyMaster(){if(!ctx||!M.master)return;const t=ctx.currentTime;M.master.gain.setTargetAtTime(.2*Math.pow(10,(mst('loud')-.5)*12/20),t,.05);if(M.mBass)M.mBass.gain.setTargetAtTime((mst('bass')-.5)*12,t,.05);if(M.air)M.air.gain.setTargetAtTime(3+(mst('air')-.5)*10,t,.05);if(M.widen)M.widen.gain.setTargetAtTime(.3*mst('width')/.5,t,.05)}
 /* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
-function PERSIST_X(){return [...new Set([...SONG_KEYS,'songView','smpPadKey','smpRptRate','bpmSet','pumpSet','voxMute','smpWhole'])]}
+function PERSIST_X(){return [...new Set([...SONG_KEYS,'songView','smpPadKey','smpRptRate','bpmSet','pumpSet','voxMute','smpWhole','smpKeep'])]}
 /* ===== 70-sheets.js ===== */
 /* ---------- sheets ---------- */
 function sheet(build){const b=$('#box');b.textContent='';build(b);$('#sheet').hidden=false}
