@@ -614,3 +614,6 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs .prec button{white-space:normal!important;line-height:1.1;font-size:12px!important;padding:2px 4px!important}
 #wknobs .smptabs{flex-shrink:0;min-height:34px}@media (max-height:700px){#wknobs:has(.prec) #roll{max-height:50px}}
 #wknobs .smptabs{flex:0 0 auto!important;max-height:46px}
+
+/* v1.0 the loop button's SOLO state stands out: hot pink, glowing, headphones */
+#wknobs .kloop.ksolo{background:#e889a8!important;color:#2a1d22!important;border-color:#e889a8!important;font-weight:800;box-shadow:0 0 0 3px rgba(232,137,168,.3),0 0 18px rgba(232,137,168,.6);animation:solopulse 1.6s ease-in-out infinite}@keyframes solopulse{50%{box-shadow:0 0 0 3px rgba(232,137,168,.15),0 0 8px rgba(232,137,168,.3)}}@media (prefers-reduced-motion:reduce){#wknobs .kloop.ksolo{animation:none}}
