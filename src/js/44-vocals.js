@@ -11,7 +11,7 @@ function playVox(i,t){const v=S.vox[i];if(!v.buf||!ctx)return;if(v.rev&&!v.bufR)
   if(v.space&&M.plate){const sg=G(.9);wet.connect(sg).connect(M.plate)}if(v.echo){const eg=G(.55);wet.connect(eg).connect(M.echoIn)}
   const mk=(at,d)=>{const s=ctx.createBufferSource();s.buffer=BUF;s.playbackRate.value=rate;if(v.worn===1){const l=osc('sine',.7,at),lg=G(.006*rate);l.connect(lg).connect(s.playbackRate);l.start(at);l.stop(at+dur+.2)}s.connect(g);if(d)s.start(at,0,d);else s.start(at);v.live.push(s)};
   if(v.stut){const sl=60/S.bpm/2;for(let k=0;k<3;k++)mk(t+k*sl,sl*.9);mk(t+3*sl)}else mk(t);v.flash=performance.now();
-  if(M.chank){const base=partGain('chank');M.chank.gain.setTargetAtTime(base*.5,t,.02);M.chank.gain.setTargetAtTime(base,t+dur,.1)}}
+  /* v1.0 room for the vocal: guitar, chords, strings and hook step back a little while it sings */[['chank',.5],['keys',.72],['hstr',.72],['lead',.78]].forEach(([p,k])=>{if(!M[p])return;const base=partGain(p);M[p].gain.setTargetAtTime(base*k,t,.03);M[p].gain.setTargetAtTime(base,t+dur,.12)})}
 /* worn texture for vocal hooks: 1 tape, 2 radio, 3 old TV */
 const WORN=['CLEAN','TAPE','RADIO','TV'];
 function wornIn(kind,t,dur,dest,src){if(!kind)return dest;const sh=ctx.createWaveShaper();sh.curve=M.bassSh.curve;
