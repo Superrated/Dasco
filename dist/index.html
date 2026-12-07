@@ -733,6 +733,10 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* strings style list: four groups, three columns, no pattern strip, fits a 360 px phone without scrolling */
 #box.strbox .strgrp{font-size:10px;letter-spacing:.14em;opacity:.6;margin:5px 0 0;font-weight:700}#box.strbox .rhygrid{margin:3px 0 4px}#box.strbox .rhygrid button{min-height:30px}#box.strbox .rhygrid b{font-size:10px}
 
+/* v1.0 MY GROOVES: one name button and one ⋯ per row; ask rows for rename and delete */
+.librow .libmore{flex:none;min-width:44px;font-size:18px}.librow .libask{flex:1;min-width:0;align-self:center;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.librow .libname.sel{border-color:#e9b949;background:#3d2a30}.librow .libname.sel b{color:#e9b949}
+
 </style>
 </head>
 <body>
@@ -3865,7 +3869,7 @@ function finish(){ensureAudio();if(!S.playing)start();const t=S.playing?nextBarT
   const ov=$('#reveal');ov.hidden=false;const name=el('input');name.type='text';name.maxLength=28;name.placeholder='Name your groove';name.value=S.loopName||'';
   const box=$('#revbox');box.textContent='';const msg=el('p','','Ladies and gentlemen... your groove! Sgt. Groove is very proud. Very relaxed. Very funky.');
   const after=el('div','frow');/* v1.0: saving is optional: SONG and NEW GROOVE are there right away */
-  const ask=el('div','');const save=btn('SAVE IT',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in your LIBRARY. Now what, cool cat?';save.hidden=true})},);
+  const ask=el('div','');const save=btn('SAVE IT',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in MY GROOVES. Now what, cool cat?';save.hidden=true})},);
   after.append(btn('＋ NEW GROOVE',()=>{ov.hidden=true;newGrooveGo()}),btn('TO SONG ▸',()=>{ov.hidden=true;S.plan=null;enterTrack();sizeLater()},'gold'));
   box.append(el('h2','','YOUR GROOVE'),msg,name,ask,row(save,btn('TWEAK MORE',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
 let revealT0=0;
@@ -3886,11 +3890,11 @@ function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
 function nameCheck(n,names,box,save){box.textContent='';if(!names.includes(n)){save(n,false);return}
   const q=el('p','','There is already one called "'+n+'".'),r=el('div','frow');r.append(btn('REPLACE',()=>{box.textContent='';save(n,true)}),btn('KEEP BOTH',()=>{box.textContent='';save(freeName(n,names),false)},'gold'));box.append(q,r)}
-function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
+function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});/* v1.0: no limit of 40 (it dropped the oldest groove without a word); the loop and vocals are saved with the groove */if(crateWrite(L)){try{grooveAudioSave(name).then(()=>auSweep())}catch(e){}}}
 /* v1.0 strings pass: a groove saved before it (no strV) keeps the strings it was made with: the darker filter, its old level and the run at the end.
    It lives in the groove's own knobs, so a new groove starts with the new strings */
 function strKeepOld(o){if(!o||o.strV===2)return o;o.strV=2;if(!(o.players&&o.players.hstr&&o.players.hstr.spec))return o;o.kn=o.kn||{};const k=o.kn.hstr=o.kn.hstr||{};k.v1=1;if(k.runs==null)k.runs=.2;if(k.db==null)k.db=5;return o}
-function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
+function crateLoad(i){const x=crateList()[i];if(!x)return;grooveApply(x);try{grooveAudioLoad(x)}catch(e){}closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
 /* crateSheet: see 57-library.js */
 
 /* ---------- piano roll on the tweak page: the 2 bars as they will play, with the playhead ---------- */
@@ -3991,7 +3995,7 @@ function newGrooveAsk(){let sure=false;sheet(b=>{const nm=el('input');nm.classNa
    row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newGrooveGo()}),'gold'),just),row(btn('CANCEL',closeSheet)))})}
 /* v0.236 safety: the groove you leave is kept, so ↶ BRING BACK can restore it once */
 function newGrooveGo(){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),at:Date.now()}))}catch(e){}newLoop();toast('New groove! Changed your mind? MENU → ↶ BRING BACK')}
-function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack(x.smpOn);
+function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}/* v1.0: after opening another groove from MY GROOVES, the one you left comes back with exactly its own loop and vocals (none included) */if(typeof LIB_UNDO!=='undefined'&&LIB_UNDO){const U=LIB_UNDO;LIB_UNDO=null;SMP=U.smp;S.smp.on=!!U.on&&!!SMP;U.vox.forEach((v,i)=>{if(S.vox[i])Object.assign(S.vox[i],{buf:null,bufR:null,bufT:null,credit:null},v)});try{smpApply()}catch(e){}smpSlotSync()}else if(typeof smpBack==='function')smpBack(x.smpOn);
   applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;enterTrack();saveSoon();toast('Your groove is back')}
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
@@ -4329,8 +4333,8 @@ function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp
   sp.onaudioprocess=e=>{const tb=(e.playbackTime??ctx.currentTime)-2*BS/sr,a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;
    let i0=Math.round((t0-tb)*sr);if(i0>=a.length)return;i0=Math.max(0,i0);for(let i=i0;i<a.length&&n<N;i++,n++){L[n]=a[i];R[n]=b[i]}
    if(n>=N){sp.disconnect();try{node.disconnect(sp)}catch(err){}done(L,R)}}}
-function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.length,sr);buf.getChannelData(0).set(L);buf.getChannelData(1).set(R);const rev=ctx.createBuffer(2,L.length,sr);
-  for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L:L.slice(),R:R.slice()};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||'',src:(keepClean&&SMP&&SMP.src)||null,from:(keepClean&&SMP&&SMP.from)||null,credit:(keepClean&&SMP&&SMP.credit)||null};smpChain()}
+function smpSet(L,R,sr,bpm,kroot,keepClean){/* v1.0: loops are mono (your choice): half the storage, and what you hear is exactly what is saved */if(R&&R!==L){const Mo=new Float32Array(L.length);for(let i=0;i<Mo.length;i++)Mo[i]=(L[i]+R[i])*.5;L=Mo;R=Mo}else R=L;const buf=ctx.createBuffer(2,L.length,sr);buf.getChannelData(0).set(L);buf.getChannelData(1).set(R);const rev=ctx.createBuffer(2,L.length,sr);
+  for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L,R};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||'',src:(keepClean&&SMP&&SMP.src)||null,from:(keepClean&&SMP&&SMP.from)||null,credit:(keepClean&&SMP&&SMP.credit)||null};smpChain()}
 
 /* played every 16th by the sequencer: runs of following slices play as one piece, so a straight loop is seamless */
 /* v0.199 LENGTH + START: the loop can be cut to 1 bar, half a bar or 1 beat, starting anywhere (tap the wave) */
@@ -4362,9 +4366,13 @@ function smpPartOn(p){if(!smpOn())return true;if(S.smpSolo)return false;const m=
 const smpKickOnly=()=>smpOn()&&smpMix()==='kick';
 
 /* keep the sample in this browser */
-function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('discodasco',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('smp'))d.createObjectStore('smp');if(!d.objectStoreNames.contains('crate'))d.createObjectStore('crate')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
-function smpPack(){const b=SMP.buf;return {L:b.getChannelData(0).slice(),R:b.getChannelData(1).slice(),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,cL:SMP.clean.L,cR:SMP.clean.R,title:SMP.title,src:SMP.src||null,from:SMP.from||null,credit:SMP.credit||null,bars:SMP.bars||2}}
-function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.title=v.title||'';SMP.src=v.src||null;SMP.from=v.from||null;SMP.credit=v.credit||null;if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true);SMP.bars=v.bars||2}
+/* v1.0 SMALL AUDIO: every loop and vocal is stored as ONE channel of 16-bit numbers (it was two channels of 32-bit, twice over for loops: an 8 times saving).
+   auCompact makes that form for storing, auExpand turns a stored record (new or old) back into what the app plays. */
+function auCompact(v){const o={...v},L=v.L,R=v.R;if(!(L instanceof Int16Array)){const n=L.length,q=new Int16Array(n),two=R&&R!==L&&R.length===n;for(let i=0;i<n;i++){const x=two?(L[i]+R[i])*.5:L[i];q[i]=Math.max(-32768,Math.min(32767,Math.round(x*32767)))}o.L=q}delete o.R;delete o.cL;delete o.cR;delete o.id;o.i16=1;return o}
+function auExpand(v){if(!v||!v.i16||!(v.L instanceof Int16Array))return v;const n=v.L.length,f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=v.L[i]/32767;return {...v,L:f,R:f}}
+function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('discodasco',3);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('smp'))d.createObjectStore('smp');if(!d.objectStoreNames.contains('crate'))d.createObjectStore('crate');/* v1.0: the loop and vocals that belong to a saved groove */if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function smpPack(){const b=SMP.buf;return auCompact({L:b.getChannelData(0),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,title:SMP.title,src:SMP.src||null,from:SMP.from||null,credit:SMP.credit||null,bars:SMP.bars||2,kind2:SMP.kind||null})}
+function smpUnpack(v,keep){v=auExpand(v);smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);if(v.kind2)SMP.kind=v.kind2;SMP.title=v.title||'';SMP.src=v.src||null;SMP.from=v.from||null;SMP.credit=v.credit||null;if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true);SMP.bars=v.bars||2}
 async function smpStore(){if(!SMP)return;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').put(smpPack(),'loop')}catch(e){}}
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV=null;
@@ -4526,7 +4534,7 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
   sgtSay('2 beats sent to VOX slot '+(i+1)+'. Find it on the VOX step.');return i}
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */
-async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
+async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...auExpand(c.value)});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
 /* v0.198: SAVE LOOP asks for a name and checks it is not taken */
 function loopDefName(){return (SMP.title||(SMP.src&&SMP.src!=='band'?'My '+smpSrcName().toLowerCase()+' loop':'My band loop')).slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'')}
 function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}sheet(async b=>{const all=(await loopAll()).filter(v=>v.kind!=='vox'),names=all.map(v=>v.name);
@@ -5163,45 +5171,107 @@ function mineNameSheet(p,O){sheet(b=>{const W=MINE_W[p],inp=el('input');inp.clas
    row(btn('SAVE',()=>{const n=inp.value.trim()||O.n,taken=mineOwn(p).filter(q=>q!==O).map(q=>q.n);if(taken.includes(n)){ask.textContent='There is already one called "'+n+'". Pick another name.';return}
     mineRename(p,O,n);W.store();closeSheet();refreshWalk();sgtSay('"'+n+'" is saved. Find it under MINE → PICK, or in the LIBRARY.')},'gold'),btn('BACK',()=>mineSheet(p,'write'))));setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)})}
 /* ===== 57-library.js ===== */
-/* ---------- v0.217 LIBRARY: one place for everything you saved. Four tabs: GROOVES (a whole groove with its arrangement), LOOPS (samples),
-   CARDS (hooks, bass lines and chord rhythms you wrote), VOCALS (vocal cuts). Every row: tap the name to use it, ✎ rename, ✕ delete (tap twice). Pages of 6, no scrolling. ---------- */
-const LIB_TABS=[['grooves','GROOVES'],['loops','LOOPS'],['cards','CARDS'],['vocals','VOCALS']];
+/* ---------- v1.0 MY GROOVES: the library, made simple ----------
+   One list: your grooves. A groove is the whole thing now: every setting AND its sample loop and vocals (they used to be left out).
+   Tap a groove to hear it, tap it again (or OPEN) to open it. The groove you were working on is tucked away meanwhile: closing the list
+   brings it straight back, and after opening another one MENU → ↶ BRING BACK returns it. One ⋯ button per row holds RENAME and DELETE.
+   Loops, vocals and patterns you wrote are picked where you use them (SAMPLE IT, a vocal pad, MINE); OTHER SAVED THINGS lists them for tidying up.
+   No limit of 40 any more: when the browser's storage is full the app says so instead of dropping the oldest groove. ---------- */
+const LIB_TABS=[['loops','LOOPS'],['vocals','VOCALS'],['cards','PATTERNS']];
 function libTabs(on,after){const s=el('div','seg libtabs');LIB_TABS.forEach(([k,l])=>{const x=btn(l,()=>libSheet(k,after));if(k===on)x.classList.add('on');s.append(x)});return s}
-function libSheet(tab,after){tab=tab==='songs'?'grooves':tab||S.libTab||'grooves';S.libTab=tab;if(S.libPgTab!==tab){S.libPg=0;S.libPgTab=tab}S.libDel=null;S.libRen=null;libDraw(tab,after)}
+function libSheet(tab,after){tab=tab==='songs'?'grooves':tab||'grooves';S.libTab=tab;if(S.libPgTab!==tab){S.libPg=0;S.libPgTab=tab}S.libDel=null;S.libRen=null;S.libMore=null;libDraw(tab,after)}
 function crateSheet(){libSheet('grooves')}
 function loopSheet(after){libSheet('loops',after)}
+/* "today", "yesterday" or "3 Dec" */
+function dayWord(ts){if(!ts)return '';const d=new Date(ts),n=new Date(),day=x=>Math.floor((x.getTime()-x.getTimezoneOffset()*60000)/864e5),k=day(n)-day(d);if(k===0)return 'today';if(k===1)return 'yesterday';return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+(d.getFullYear()!==n.getFullYear()?' '+d.getFullYear():'')}
+function grooveInfo(x){const s=x.s||{},bits=[];if(s.bpm)bits.push(s.bpm+' BPM');if(s.key!=null)bits.push(NOTE_S[((s.key%12)+12)%12]+((s.scale==='ionian'||s.scale==='mixolydian'||s.scale==='lydian')?'':'m'));
+  const pk=s.pack&&(PACK_BY[s.pack]||PACK_BY[PACK_ALIAS[s.pack]]);if(pk)bits.push(pk.n.charAt(0)+pk.n.slice(1).toLowerCase());const dw=dayWord(x.date);if(dw)bits.push(dw);return bits.join(' · ')}
+function crateWrite(L){try{localStorage.setItem(CRATE_KEY,JSON.stringify(L));return true}catch(e){toast('Storage is full. MENU → BACKUP, then delete a few grooves.');return false}}
+
+/* ----- the audio of a groove: its loop and vocals, stored once each (the same loop in five grooves takes the room of one) ----- */
+function auHash(q){let h=2166136261>>>0;const st=Math.max(1,Math.floor(q.length/8192));for(let i=0;i<q.length;i+=st){h^=q[i]&0xffff;h=Math.imul(h,16777619)>>>0}return 'a'+h.toString(36)+'_'+q.length.toString(36)}
+async function auPut(rec){const id=auHash(rec.L),db=await smpDB();await new Promise((res,rej)=>{const t=db.transaction('audio','readwrite');t.objectStore('audio').put(rec,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});return id}
+async function auGet(id){try{const db=await smpDB();return await new Promise(res=>{const q=db.transaction('audio').objectStore('audio').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+/* forget audio no saved groove points at any more */
+async function auSweep(){try{const used=new Set();crateList().forEach(x=>{if(x.au){if(x.au.loop)used.add(x.au.loop);(x.au.vox||[]).forEach(v=>v&&used.add(v))}});const db=await smpDB(),t=db.transaction('audio','readwrite'),st=t.objectStore('audio'),q=st.openKeyCursor();q.onsuccess=()=>{const c=q.result;if(c){if(!used.has(c.key))st.delete(c.key);c.continue()}}}catch(e){}}
+const VOX_PAD_KEYS=q=>{const o={};for(const k in q){const t=typeof q[k];if(t==='number'||t==='string'||t==='boolean')o[k]=q[k]}return o};
+/* after a groove is saved: put its loop and vocals next to it */
+async function grooveAudioSave(name){try{const au={loop:null,vox:[]};
+   if(SMP){const rec=smpPack();rec.set=smpRecipe();rec.on=!!S.smp.on;au.loop=await auPut(rec)}
+   for(let i=0;i<S.vox.length;i++){const q=S.vox[i];if(q&&q.buf){const rec=auCompact({L:q.buf.getChannelData(0),sr:q.buf.sampleRate,name:q.name||'',credit:q.credit||null});rec.pad=VOX_PAD_KEYS(q);au.vox[i]=await auPut(rec)}else au.vox[i]=null}
+   const L=crateList(),y=L.find(x=>x.name===name);if(y){y.au=au;crateWrite(L)}}catch(e){}}
+/* bring a groove's loop and vocals back. A groove saved before this update has no audio list: then what is loaded stays as it is */
+async function grooveAudioLoad(x){if(!x.au||!ctx)return;const au=x.au;
+  if(au.loop){const rec=await auGet(au.loop);if(rec){smpUnpack(rec);if(rec.set)smpRecipeApply(rec.set);S.smp.on=rec.on!==false;try{smpApply()}catch(e){}}}else{SMP=null;S.smp.on=false;S.smpSolo=false;S.smpView=null}
+  smpSlotSync();
+  for(let i=0;i<S.vox.length;i++){const q=S.vox[i],id=(au.vox||[])[i];q.buf=null;q.bufR=null;q.bufT=null;q.bufOrig=null;q.trim=null;q.credit=null;q.name='';
+   if(id){const rec=auExpand(await auGet(id));if(rec){const b=ctx.createBuffer(1,rec.L.length,rec.sr);b.getChannelData(0).set(rec.L);Object.assign(q,rec.pad||{});q.buf=b;q.name=rec.name||q.name||'';q.credit=rec.credit||null}}}
+  try{refresh()}catch(e){}}
+/* put a saved groove's settings into the app (no screen change) */
+function grooveApply(x){const st=JSON.parse(JSON.stringify(x.s));Object.assign(S,typeof strKeepOld==='function'?strKeepOld(st):st);S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;S.selAt=null;S.selBlk=null;S.qBlk=null}
+
+/* ----- listen first: the groove you are on is tucked away while you try another ----- */
+let LIB_TUCK=null,LIB_UNDO=null;
+/* the working loop in the browser follows what is loaded: stored when there is one, cleared when there is none (else an old loop came back after a reload) */
+async function smpSlotSync(){if(SMP){smpStore();return}try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').delete('loop')}catch(e){}}
+function grooveTuck(){if(LIB_TUCK)return;LIB_TUCK={s:snapshot(),name:S.loopName,smp:SMP,on:S.smp.on,vox:S.vox.map(v=>({...v})),mode:S.mode,was:S.playing}}
+function grooveUntuck(){const T=LIB_TUCK;LIB_TUCK=null;S.libPrev=null;if(!T)return;if(S.playing)stop();Object.assign(S,JSON.parse(JSON.stringify(T.s)));S.loopName=T.name;SMP=T.smp;S.smp.on=T.on;T.vox.forEach((v,i)=>{if(S.vox[i])Object.assign(S.vox[i],v)});
+  S.mode=T.mode;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;S.selAt=null;try{smpApply()}catch(e){}smpSlotSync();try{buildBlocks()}catch(e){}refresh();saveSoon()}
+async function groovePreview(x){ensureAudio();grooveTuck();if(S.playing)stop();grooveApply(x);await grooveAudioLoad(x);S.libPrev=x.name;
+  /* hear the full band: the HOOK block on repeat, whatever screen you came from */
+  S.mode='track';S.auto=false;S.blk=4;S.plan=blockPlan(4,0);S.pbar=0;start()}
+function grooveOpen(x){const T=LIB_TUCK;LIB_TUCK=null;S.libPrev=null;
+  /* the groove you left can come back once: MENU → ↶ BRING BACK */
+  if(T){try{localStorage.setItem('dd_prev',JSON.stringify({name:T.name||'',s:T.s,at:Date.now(),smpOn:T.on}))}catch(e){}LIB_UNDO={smp:T.smp,on:T.on,vox:T.vox}}
+  if(S.playing)stop();S.mode='walk';closeSheet();enterTrack();toast('Opened "'+x.name+'"');saveSoon()}
+
 async function libItems(tab){
-  if(tab==='grooves')return crateList().map((x,i)=>({key:'g'+x.name,name:x.name,info:x.date?new Date(x.date).toLocaleDateString():'',
-    use:()=>{crateLoad(i);closeSheet()},ren:n=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.name=n;if(S.loopName===x.name)S.loopName=n;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},
-    del:()=>{const L=crateList().filter(q=>q.name!==x.name);try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}},names:()=>crateList().map(q=>q.name),lock:!!x.lock,setLock:on=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.lock=on;try{localStorage.setItem(CRATE_KEY,JSON.stringify(L))}catch(e){}}}));
-  if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
-    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name),lock:!!v.lock,setLock:on=>libPut(v.id,{...v,lock:on})}))}
+  if(tab==='grooves')return crateList().map(x=>({key:'g'+x.name,name:x.name,info:grooveInfo(x),groove:x,
+    ren:n=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.name=n;if(S.loopName===x.name)S.loopName=n;crateWrite(L)},
+    del:()=>{crateWrite(crateList().filter(q=>q.name!==x.name));auSweep()},names:()=>crateList().map(q=>q.name)}));
+  if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),hear:v,
+    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
   if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS'],['drums','BEAT'],['perc','PERC'],['chank','GUITAR'],['hstr','STRINGS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+(O.rows?Object.values(O.rows).reduce((a,x)=>a+x.length,0):O.ev.length)+' notes',
     use:()=>{if(p==='lead')mineUse(O);else mineApply(p,O);if(!S.playing)start();closeSheet();refreshWalk();saveSoon();sgtSay(O.n+' is playing on the '+w.toLowerCase()+' layer.')},
-    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n),lock:!!O.lock,setLock:on=>{O.lock=on;if(p==='lead')mineStore();else mine2Store()}}))});return out}
-  if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),
-    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name),lock:!!v.lock,setLock:on=>libPut(v.id,{...v,lock:on})}))}
+    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n)}))});return out}
+  if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),hear:v,
+    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
   return []}
-async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');b.append(el('h2','','LIBRARY'),libTabs(tab,after));
-  if(tab==='grooves'){const nm=el('input');nm.placeholder='Name this groove';nm.value=S.loopName||'';nm.className='sname';const ask=el('div','');
-   const L=crateList(),sv=btn('SAVE',()=>nameCheck(nm.value.trim()||('Groove '+(L.length+1)),L.map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');libSheet('grooves',after)}),'gold');b.append(row(nm,sv),ask)}
+let LIB_HEAR=null;function libHearStop(){if(LIB_HEAR){try{LIB_HEAR.stop()}catch(e){}LIB_HEAR=null}}
+function libHear(v){libHearStop();try{ensureAudio();const b=ctx.createBuffer(1,v.L.length,v.sr);b.getChannelData(0).set(v.L);const s=ctx.createBufferSource();s.buffer=b;s.connect(M.master||ctx.destination);s.start();LIB_HEAR=s}catch(e){}}
+function libClose(after){libHearStop();if(LIB_TUCK)grooveUntuck();closeSheet();after&&after()}
+async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');const G=tab==='grooves',re=()=>libDraw(tab,after);
+  b.append(el('h2','',G?'MY GROOVES':'OTHER SAVED THINGS'));if(!G)b.append(libTabs(tab,after));
   const wait=el('p','minehint','Loading...');b.append(wait);const items=await libItems(tab);wait.remove();
   const per=6,pages=Math.max(1,Math.ceil(items.length/per)),pg=Math.min(S.libPg||0,pages-1);
-  if(!items.length)b.append(el('p','',{grooves:'No grooves yet. Name the one that is playing and tap SAVE: it keeps every part, sound, knob and the arrangement.',loops:'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',cards:'No cards of your own yet. Tap MINE → WRITE on the hook, bass or chords step.',vocals:'No vocals yet. On SAMPLE IT, CUT A VOCAL saves each cut here.'}[tab]));
+  if(!items.length)b.append(el('p','',{grooves:'Nothing saved yet. MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',loops:'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',cards:'No patterns of your own yet. Tap MINE → WRITE on a step.',vocals:'No vocals yet. Recordings on a vocal pad and cuts from SAMPLE IT are kept here.'}[tab]));
+  else if(G)b.append(el('p','minehint',S.libPrev?'Playing "'+S.libPrev+'". Tap it again to open it, or go back to the groove you were on.':'Tap a groove to hear it. Your own groove waits until you choose.'));
   const list=el('div','liblist');items.slice(pg*per,pg*per+per).forEach(it=>{const r=el('div','librow');
-   if(S.libRen===it.key){const inp=el('input');inp.className='sname';inp.value=it.name;inp.maxLength=40;const ok=btn('OK',async()=>{const n=inp.value.trim();if(!n||n===it.name){S.libRen=null;libDraw(tab,after);return}if(it.names().includes(n)){toast('That name is taken');return}await it.ren(n);S.libRen=null;libDraw(tab,after)},'gold');
+   if(S.libRen===it.key){const inp=el('input');inp.className='sname';inp.value=it.name;inp.maxLength=40;const ok=btn('OK',async()=>{const n=inp.value.trim();if(!n||n===it.name){S.libRen=null;re();return}if(it.names().includes(n)){toast('That name is taken');return}await it.ren(n);if(S.libPrev===it.name)S.libPrev=n;S.libRen=null;re()},'gold');
     r.append(inp,ok);setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)}
-   else{const u=el('button','libname');u.append(el('b','',it.name),el('small','',it.info||''));u.addEventListener('click',()=>{ensureAudio();it.use()});
-    const rn=btn('✎',()=>{S.libRen=it.key;S.libDel=null;libDraw(tab,after)});rn.title='Rename';
-    const lk=btn(it.lock?'🔒':'🔓',async()=>{await it.setLock(!it.lock);S.libDel=null;toast(it.lock?'Unlocked: it can be deleted again':'Locked: it cannot be deleted');libDraw(tab,after)},it.lock?'liblock on':'liblock');lk.title=it.lock?'Locked: tap to unlock':'Lock it so it cannot be deleted';
-    const dl=btn(S.libDel===it.key?'SURE?':'✕',async()=>{if(it.lock){toast('Locked. Tap 🔒 first to unlock it.');return}if(S.libDel!==it.key){S.libDel=it.key;libDraw(tab,after);return}await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');libDraw(tab,after)},S.libDel===it.key?'libsure':'');dl.title='Delete';if(it.lock)dl.classList.add('libdis');r.append(u,rn,lk,dl)}
+   else if(S.libDel===it.key){const q=el('span','libask','Delete "'+it.name+'"?');r.append(q,btn('YES, DELETE',async()=>{if(G&&S.libPrev===it.name)grooveUntuck();await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');re()},'libsure'),btn('NO',()=>{S.libDel=null;re()}))}
+   else if(S.libMore===it.key){r.append(el('span','libask',it.name),btn('✎ RENAME',()=>{S.libMore=null;S.libRen=it.key;re()}),btn('✕ DELETE',()=>{S.libMore=null;S.libDel=it.key;re()}),btn('←',()=>{S.libMore=null;re()}))}
+   else{const on=G?S.libPrev===it.name:S.libSel===it.key,u=el('button','libname'+(on?' sel':''));u.append(el('b','',(on&&G?'▶ ':'')+it.name),el('small','',on?(G?'tap again to open':'tap again to use it'):(it.info||'')));
+    u.addEventListener('click',async()=>{ensureAudio();
+      if(G){if(S.libPrev===it.name){grooveOpen(it.groove);return}await groovePreview(it.groove);re();return}
+      if(it.hear&&S.libSel!==it.key){S.libSel=it.key;libHear(it.hear);re();return}libHearStop();S.libSel=null;it.use()});
+    const mo=btn('⋯',()=>{S.libMore=it.key;S.libDel=null;S.libRen=null;re()},'libmore');mo.title='Rename or delete';mo.setAttribute('aria-label','Rename or delete '+it.name);r.append(u,mo)}
    list.append(r)});b.append(list);
-  b.append(row(btn('⬇ BACKUP ALL',()=>backupAll()),btn('⬆ RESTORE',()=>restoreAll(()=>libDraw(tab,after)))));
-  b.append(row(btn('◀',()=>{S.libPg=Math.max(0,pg-1);libDraw(tab,after)}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.libPg=Math.min(pages-1,pg+1);libDraw(tab,after)}),btn('CLOSE',()=>{closeSheet();after&&after()},'gold')))})}
+  if(G&&S.libPrev){const x=crateList().find(q=>q.name===S.libPrev);b.append(row(btn('✓ OPEN IT',()=>{if(x)grooveOpen(x)},'gold'),btn('↶ BACK TO MINE',()=>{grooveUntuck();re()})))}
+  else if(G)b.append(row(btn('LOOPS, VOCALS, PATTERNS ▸',()=>libSheet('loops',after))));
+  const nav=[btn('◀',()=>{S.libPg=Math.max(0,pg-1);re()}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.libPg=Math.min(pages-1,pg+1);re()})];
+  if(!G&&!after)nav.push(btn('◂ GROOVES',()=>{libHearStop();libSheet('grooves')}));nav.push(btn('CLOSE',()=>libClose(after),'gold'));b.append(row(...nav))})}
+/* MENU → SAVE THIS GROOVE */
+function grooveSaveSheet(){sheet(b=>{const nm=el('input');nm.placeholder='Name this groove';nm.value=S.loopName||'';nm.className='sname';nm.maxLength=40;const ask=el('div',''),L=crateList();
+  b.append(el('h2','','SAVE THIS GROOVE'),el('p','','Keeps every part, sound and knob, the arrangement, and its sample loop and vocals.'),nm,ask,
+   row(btn('SAVE',()=>nameCheck(nm.value.trim()||('Groove '+(L.length+1)),L.map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet()}),'gold'),btn('CANCEL',closeSheet)));setTimeout(()=>{try{nm.focus()}catch(e){}},60)})}
+/* MENU → BACKUP: everything you saved in one file, and back again */
+function backupSheet(){sheet(b=>{b.append(el('h2','','BACKUP'),el('p','','One zip file with all your grooves, loops, vocals and patterns. Keep it somewhere safe; RESTORE reads it back and leaves what you already have alone.'),
+  row(btn('⬇ BACKUP ALL',()=>backupAll(),'gold'),btn('⬆ RESTORE',()=>restoreAll(()=>{}))),row(btn('CLOSE',closeSheet)))})}
 /* change one saved loop or vocal in the browser's storage */
-async function libPut(id,v){try{const db=await smpDB(),o={...v};delete o.id;await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(o,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});try{refreshLoops()}catch(e){}}catch(e){toast('Could not save here')}}
+async function libPut(id,v){try{const db=await smpDB(),o=auCompact(v);await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(o,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});try{refreshLoops()}catch(e){}}catch(e){toast('Could not save here')}}
 /* vocals: every cut you send to a pad is also kept in the library */
-async function voxSave(buf,name,credit){try{const db=await smpDB(),d=buf.getChannelData(0),v={kind:'vox',name:name.slice(0,40),L:d.slice(),R:d.slice(),sr:buf.sampleRate,credit:credit||null,at:Date.now()};
+async function voxSave(buf,name,credit){try{const db=await smpDB(),d=buf.getChannelData(0),v=auCompact({kind:'vox',name:name.slice(0,40),L:d,sr:buf.sampleRate,credit:credit||null,at:Date.now()});
   await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
 function voxPut(v){const b=ctx.createBuffer(1,v.L.length,v.sr);b.getChannelData(0).set(v.L);let k=S.vox.findIndex(q=>!q.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
   S.vox[k].buf=b;S.vox[k].bufR=null;S.vox[k].name=v.name;S.vox[k].credit=v.credit||null;try{playVox(k,ctx.currentTime+.03)}catch(e){}try{refreshWalk()}catch(e){}return k}
@@ -5286,13 +5356,13 @@ async function backupAll(){try{toast('Packing your backup...');const all=await l
  catch(e){toast(e&&e.code==='declined'?'Not saved':'Could not make the backup here')}}
 function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,application/zip';f.addEventListener('change',async()=>{const file=f.files&&f.files[0];if(!file)return;ensureAudio();
   try{const Z=readZip(await file.arrayBuffer()),meta=JSON.parse(new TextDecoder().decode(Z['backup.json']));let n=0;
-   const G=crateList();(meta.grooves||[]).forEach(g=>{if(!G.some(x=>x.name===g.name)){G.push(g);n++}});try{localStorage.setItem(CRATE_KEY,JSON.stringify(G.slice(0,80)))}catch(e){}
+   const G=crateList();(meta.grooves||[]).forEach(g=>{if(!G.some(x=>x.name===g.name)){G.push(g);n++}});crateWrite(G);
    (meta.cards&&meta.cards.hooks||[]).forEach(H=>{if(!H.del&&!HOOK_LIB.some(x=>x.own&&x.n===H.n)){H.own=1;HOOK_LIB.push(H);n++}});mineStore();
    Object.keys((meta.cards&&meta.cards.more)||{}).forEach(p=>(meta.cards.more[p]||[]).forEach(O=>{MINE2[p]=MINE2[p]||[];if(!MINE2[p].some(x=>x.n===O.n)){MINE2[p].push(O);n++}}));mine2Store();
    const R=rateLoad();Object.entries(meta.ratings||{}).forEach(([k,v])=>{if(R[k]==null)R[k]=v});rateSave(R);
    const have=(await loopAll()).map(v=>(v.kind||'')+v.name),db=await smpDB();
    for(const [list,kind] of [[meta.loops||[],''],[meta.vocals||[],'vox']]){for(const m of list){if(have.includes(kind+m.name)||!Z[m.file])continue;const ab=Z[m.file].slice().buffer,au=await ctx.decodeAudioData(ab),L=au.getChannelData(0).slice(),R2=(au.numberOfChannels>1?au.getChannelData(1):au.getChannelData(0)).slice();
-     const v={name:m.name,L,R:R2,sr:au.sampleRate,bpm:m.bpm,kroot:m.kroot,title:m.title,src:m.src,from:m.from,credit:m.credit,cL:L,cR:R2,at:Date.now()+n,...(kind?{kind}:{})};
+     const v=auCompact({name:m.name,L,R:R2,sr:au.sampleRate,bpm:m.bpm,kroot:m.kroot,title:m.title,src:m.src,from:m.from,credit:m.credit,at:Date.now()+n,...(kind?{kind}:{})});
      await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=res});n++}}
    try{refreshLoops()}catch(e){}sgtSay('Restored '+n+' things from '+file.name+'. What you already had stayed as it was.');after&&after()}
   catch(e){sgtSay('That file is not a Disco Dasco backup (or it is damaged).')}});f.click()}
@@ -5488,11 +5558,11 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('h3','','5. THE SONG'),
    el('p','','ARRANGE: tap a block to hear it and change its settings (parts, vocals, filter, bass, drums, build, ending). LENGTH picks a 3 to 12 minute form, LOOP picks where the sample plays, PLAY SONG plays it all. MIX: levels and ON/OFF for the block playing, plus the sound of the whole track: style, loudness, pump, grit, vintage and density guard.'),
    el('h3','','6. KEEP IT'),
-   el('p','','MENU, EXPORT: the whole song, or an 8-bar loop with every part as its own WAV, plus MIDI; then SAVE or SHARE. LIBRARY keeps grooves, loops, cards and vocals (lock them so they cannot be deleted). BRING BACK returns your last groove.'),
+   el('p','','MENU, EXPORT: the whole song, or an 8-bar loop with every part as its own WAV, plus MIDI; then SAVE or SHARE. SAVE THIS GROOVE keeps everything, its loop and vocals too; MY GROOVES lists them: tap one to hear it, tap again to open it. BACKUP makes one zip with everything. BRING BACK returns your last groove.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
    devAbout(),
    installRow(),
-   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT',()=>exportAllAsk(),'gold')),row(btn('HOW IT WORKS',()=>tourSheet(0))),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT',()=>exportAllAsk(),'gold')),row(btn('HOW IT WORKS',()=>tourSheet(0))),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('MY GROOVES',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -5613,7 +5683,7 @@ function exportGo(){ensureAudio();if(rec)stopRec();if(S.playing)stop();S.mode='t
 
 /* v1.0 MENU: big buttons only, one screen */
 function menuSheet(){sheet(b=>{const prev=(()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})();b.classList.add('menubox');
-  b.append(el('h2','','MENU'),btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT',()=>exportAllAsk(),'gold'),btn('LIBRARY',()=>libSheet('grooves')),
+  b.append(el('h2','','MENU'),row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('💾 SAVE THIS GROOVE',()=>grooveSaveSheet(),'gold')),btn('MY GROOVES',()=>libSheet('grooves')),btn('⬇ EXPORT',()=>exportAllAsk()),btn('BACKUP',()=>backupSheet()),
    ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>tourSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('CLOSE',closeSheet))})}
 /* ===== 80-main.js ===== */
 /* ---------- wiring ---------- */
@@ -5681,7 +5751,7 @@ try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.ser
 /* v1.0 HOW IT WORKS: three screens on the first visit (and in the MENU any time) */
 const TOUR=[['BUILD','Make a groove, one layer at a time.','Pick a TEMPO and a KEY, then one card per layer: drums, bass, chords and so on. Tap a card to hear it, tap again to tweak it. SOLO hears one layer alone. MINE: pick from the library or write your own. NONE leaves a layer out.'],
  ['SONG','Turn your groove into a track.','PLAY SONG plays it from start to end. The button next to it sets the length (3 to 12 minutes). Tap a block to shape it: which parts play, filter, build-ups, endings. MIX sets the levels and the sound of the whole track.'],
- ['MENU','Keep and share your music.','＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG records the whole track as WAV. The LIBRARY keeps your grooves, loops, own cards and vocals. BACKUP ALL makes one zip with everything.']];
+ ['MENU','Keep and share your music.','＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG records the whole track as WAV. SAVE THIS GROOVE keeps a groove with its loop and vocals; MY GROOVES lets you hear one before you open it. BACKUP makes one zip with everything.']];
 function tourSheet(i){i=i||0;const [h,s,p]=TOUR[i];sheet(b=>{b.append(el('h2','',(i+1)+' / 3 · '+h),el('p','tourlead',s),el('p','',p),row(...(i<2?[btn('SKIP',()=>{tourDone();closeSheet()}),btn('NEXT ▸',()=>tourSheet(i+1),'gold')]:[btn("LET'S GROOVE",()=>{tourDone();closeSheet()},'gold')])))})}
 function tourDone(){try{localStorage.setItem('dd_tour','1')}catch(e){}}
 setTimeout(()=>{try{if(navigator.webdriver||localStorage.getItem('dd_tour'))return;window.TOUR_ON=1;tourDone();tourSheet(0)}catch(e){}},900);

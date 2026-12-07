@@ -29,13 +29,13 @@ async function backupAll(){try{toast('Packing your backup...');const all=await l
  catch(e){toast(e&&e.code==='declined'?'Not saved':'Could not make the backup here')}}
 function restoreAll(after){const f=el('input');f.type='file';f.accept='.zip,application/zip';f.addEventListener('change',async()=>{const file=f.files&&f.files[0];if(!file)return;ensureAudio();
   try{const Z=readZip(await file.arrayBuffer()),meta=JSON.parse(new TextDecoder().decode(Z['backup.json']));let n=0;
-   const G=crateList();(meta.grooves||[]).forEach(g=>{if(!G.some(x=>x.name===g.name)){G.push(g);n++}});try{localStorage.setItem(CRATE_KEY,JSON.stringify(G.slice(0,80)))}catch(e){}
+   const G=crateList();(meta.grooves||[]).forEach(g=>{if(!G.some(x=>x.name===g.name)){G.push(g);n++}});crateWrite(G);
    (meta.cards&&meta.cards.hooks||[]).forEach(H=>{if(!H.del&&!HOOK_LIB.some(x=>x.own&&x.n===H.n)){H.own=1;HOOK_LIB.push(H);n++}});mineStore();
    Object.keys((meta.cards&&meta.cards.more)||{}).forEach(p=>(meta.cards.more[p]||[]).forEach(O=>{MINE2[p]=MINE2[p]||[];if(!MINE2[p].some(x=>x.n===O.n)){MINE2[p].push(O);n++}}));mine2Store();
    const R=rateLoad();Object.entries(meta.ratings||{}).forEach(([k,v])=>{if(R[k]==null)R[k]=v});rateSave(R);
    const have=(await loopAll()).map(v=>(v.kind||'')+v.name),db=await smpDB();
    for(const [list,kind] of [[meta.loops||[],''],[meta.vocals||[],'vox']]){for(const m of list){if(have.includes(kind+m.name)||!Z[m.file])continue;const ab=Z[m.file].slice().buffer,au=await ctx.decodeAudioData(ab),L=au.getChannelData(0).slice(),R2=(au.numberOfChannels>1?au.getChannelData(1):au.getChannelData(0)).slice();
-     const v={name:m.name,L,R:R2,sr:au.sampleRate,bpm:m.bpm,kroot:m.kroot,title:m.title,src:m.src,from:m.from,credit:m.credit,cL:L,cR:R2,at:Date.now()+n,...(kind?{kind}:{})};
+     const v=auCompact({name:m.name,L,R:R2,sr:au.sampleRate,bpm:m.bpm,kroot:m.kroot,title:m.title,src:m.src,from:m.from,credit:m.credit,at:Date.now()+n,...(kind?{kind}:{})});
      await new Promise(res=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=res});n++}}
    try{refreshLoops()}catch(e){}sgtSay('Restored '+n+' things from '+file.name+'. What you already had stayed as it was.');after&&after()}
   catch(e){sgtSay('That file is not a Disco Dasco backup (or it is damaged).')}});f.click()}

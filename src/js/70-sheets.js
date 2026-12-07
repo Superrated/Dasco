@@ -31,11 +31,11 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('h3','','5. THE SONG'),
    el('p','','ARRANGE: tap a block to hear it and change its settings (parts, vocals, filter, bass, drums, build, ending). LENGTH picks a 3 to 12 minute form, LOOP picks where the sample plays, PLAY SONG plays it all. MIX: levels and ON/OFF for the block playing, plus the sound of the whole track: style, loudness, pump, grit, vintage and density guard.'),
    el('h3','','6. KEEP IT'),
-   el('p','','MENU, EXPORT: the whole song, or an 8-bar loop with every part as its own WAV, plus MIDI; then SAVE or SHARE. LIBRARY keeps grooves, loops, cards and vocals (lock them so they cannot be deleted). BRING BACK returns your last groove.'),
+   el('p','','MENU, EXPORT: the whole song, or an 8-bar loop with every part as its own WAV, plus MIDI; then SAVE or SHARE. SAVE THIS GROOVE keeps everything, its loop and vocals too; MY GROOVES lists them: tap one to hear it, tap again to open it. BACKUP makes one zip with everything. BRING BACK returns your last groove.'),
    el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
    devAbout(),
    installRow(),
-   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT',()=>exportAllAsk(),'gold')),row(btn('HOW IT WORKS',()=>tourSheet(0))),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('LIBRARY',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT',()=>exportAllAsk(),'gold')),row(btn('HOW IT WORKS',()=>tourSheet(0))),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('MY GROOVES',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -156,5 +156,5 @@ function exportGo(){ensureAudio();if(rec)stopRec();if(S.playing)stop();S.mode='t
 
 /* v1.0 MENU: big buttons only, one screen */
 function menuSheet(){sheet(b=>{const prev=(()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})();b.classList.add('menubox');
-  b.append(el('h2','','MENU'),btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT',()=>exportAllAsk(),'gold'),btn('LIBRARY',()=>libSheet('grooves')),
+  b.append(el('h2','','MENU'),row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('💾 SAVE THIS GROOVE',()=>grooveSaveSheet(),'gold')),btn('MY GROOVES',()=>libSheet('grooves')),btn('⬇ EXPORT',()=>exportAllAsk()),btn('BACKUP',()=>backupSheet()),
    ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>tourSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('CLOSE',closeSheet))})}

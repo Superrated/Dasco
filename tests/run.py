@@ -214,13 +214,31 @@ async def sound_knobs_and_evolve(b, url):
 
 @test
 async def modes_mixer_library(b, url):
-    """BUILD / PLAY / SAVE tabs, the MIXER sheet and the LIBRARY tabs work."""
+    """BUILD / PLAY / SAVE tabs, the MIXER sheet, MY GROOVES and the other saved things work."""
     pg = await page(b, url)
     await pg.click('#modes button[data-m=track]'); m1 = await pg.evaluate('S.mode')
     await pg.click('#songTabs button[data-v=mix]'); rows = await pg.evaluate("document.querySelectorAll('#songView .songmix .mixrow').length"); await pg.click('#songTabs button[data-v=arr]')
-    await pg.click('#modes button[data-m=save]'); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>b.textContent==='LIBRARY').click()"); tabs = await pg.evaluate("[...document.querySelectorAll('#box .libtabs button')].map(b=>b.textContent).join('/')")
+    await pg.click('#modes button[data-m=save]'); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>b.textContent==='MY GROOVES').click()"); await pg.wait_for_timeout(300); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>/LOOPS, VOCALS/.test(b.textContent)).click()"); await pg.wait_for_timeout(300); tabs = await pg.evaluate("[...document.querySelectorAll('#box .libtabs button')].map(b=>b.textContent).join('/')")
     await pg.evaluate('closeSheet()'); await pg.click('#modes button[data-m=walk]'); m2 = await pg.evaluate('S.mode')
-    check([m1, rows, tabs, m2] == ['track', 9, 'GROOVES/LOOPS/CARDS/VOCALS', 'walk'], f'{[m1, rows, tabs, m2]}')
+    check([m1, rows, tabs, m2] == ['track', 9, 'LOOPS/VOCALS/PATTERNS', 'walk'], f'{[m1, rows, tabs, m2]}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def groove_keeps_its_loop_and_vocals(b, url):
+    """MY GROOVES: a saved groove brings its loop and vocals back; listening first leaves your own groove alone; audio is stored small (mono, 16-bit)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);S.bpm=124;setTempoNodes();
+      goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);stop();const n=SMP.buf.length;
+      const vb=ctx.createBuffer(1,24000,48000);vb.getChannelData(0).fill(.3);S.vox[1].buf=vb;S.vox[1].stut=true;crateSave('A');await w(900);
+      const db=await smpDB(),au=await new Promise(r=>{const o=[];const q=db.transaction('audio').objectStore('audio').openCursor();q.onsuccess=()=>{const c=q.result;if(c){o.push([c.value.L.constructor.name,c.value.L.byteLength,!!c.value.R]);c.continue()}else r(o)}});
+      SMP=null;S.smp.on=false;S.vox[1].buf=null;S.vox[1].stut=false;S.bpm=110;crateSave('B');await w(600);const sig=()=>[S.bpm,!!SMP,SMP?SMP.buf.length===n:null,!!S.vox[1].buf,S.vox[1].stut];
+      libSheet('grooves');await w(400);const rowA=()=>[...document.querySelectorAll('#box .librow .libname')].find(x=>x.textContent.startsWith('A')||x.textContent.startsWith('▶ A'));
+      const until=async f=>{for(let i=0;i<60&&!f();i++)await w(100)},backBtn=()=>[...document.querySelectorAll('#box button')].find(x=>/BACK TO MINE/.test(x.textContent));
+      rowA().click();await until(backBtn);await w(300);const prev=sig();backBtn().click();await until(()=>!backBtn()&&rowA());await w(300);const back=sig();
+      rowA().click();await until(backBtn);await w(300);rowA().click();await until(()=>$('#sheet').hidden);await w(300);const open=sig().concat([$('#sheet').hidden]);stop();bringBack();await w(500);const undo=sig();stop();return {au,prev,back,open,undo,bytes:n*2}}''')
+    check(all(a[0] == 'Int16Array' and not a[2] for a in r['au']) and len(r['au']) == 2 and max(a[1] for a in r['au']) == r['bytes'], f"stored audio {r['au']} (loop should be {r['bytes']} bytes)")
+    check(r['prev'] == [124, True, True, True, True] and r['back'] == [110, False, None, False, False], f"listen {r['prev']} / back {r['back']}")
+    check(r['open'] == [124, True, True, True, True, True] and r['undo'] == [110, False, None, False, False], f"open {r['open']} / undo {r['undo']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 # ---------------------------------------------------------------- runner

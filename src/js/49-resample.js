@@ -84,8 +84,8 @@ function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp
   sp.onaudioprocess=e=>{const tb=(e.playbackTime??ctx.currentTime)-2*BS/sr,a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a;
    let i0=Math.round((t0-tb)*sr);if(i0>=a.length)return;i0=Math.max(0,i0);for(let i=i0;i<a.length&&n<N;i++,n++){L[n]=a[i];R[n]=b[i]}
    if(n>=N){sp.disconnect();try{node.disconnect(sp)}catch(err){}done(L,R)}}}
-function smpSet(L,R,sr,bpm,kroot,keepClean){const buf=ctx.createBuffer(2,L.length,sr);buf.getChannelData(0).set(L);buf.getChannelData(1).set(R);const rev=ctx.createBuffer(2,L.length,sr);
-  for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L:L.slice(),R:R.slice()};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||'',src:(keepClean&&SMP&&SMP.src)||null,from:(keepClean&&SMP&&SMP.from)||null,credit:(keepClean&&SMP&&SMP.credit)||null};smpChain()}
+function smpSet(L,R,sr,bpm,kroot,keepClean){/* v1.0: loops are mono (your choice): half the storage, and what you hear is exactly what is saved */if(R&&R!==L){const Mo=new Float32Array(L.length);for(let i=0;i<Mo.length;i++)Mo[i]=(L[i]+R[i])*.5;L=Mo;R=Mo}else R=L;const buf=ctx.createBuffer(2,L.length,sr);buf.getChannelData(0).set(L);buf.getChannelData(1).set(R);const rev=ctx.createBuffer(2,L.length,sr);
+  for(let c=0;c<2;c++){const s=buf.getChannelData(c),d=rev.getChannelData(c);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}const cl=keepClean&&SMP?SMP.clean:{L,R};SMP={buf,rev,bpm:bpm||S.bpm,kroot:kroot==null?null:kroot,clean:cl,title:(keepClean&&SMP&&SMP.title)||'',src:(keepClean&&SMP&&SMP.src)||null,from:(keepClean&&SMP&&SMP.from)||null,credit:(keepClean&&SMP&&SMP.credit)||null};smpChain()}
 
 /* played every 16th by the sequencer: runs of following slices play as one piece, so a straight loop is seamless */
 /* v0.199 LENGTH + START: the loop can be cut to 1 bar, half a bar or 1 beat, starting anywhere (tap the wave) */
@@ -117,9 +117,13 @@ function smpPartOn(p){if(!smpOn())return true;if(S.smpSolo)return false;const m=
 const smpKickOnly=()=>smpOn()&&smpMix()==='kick';
 
 /* keep the sample in this browser */
-function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('discodasco',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('smp'))d.createObjectStore('smp');if(!d.objectStoreNames.contains('crate'))d.createObjectStore('crate')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
-function smpPack(){const b=SMP.buf;return {L:b.getChannelData(0).slice(),R:b.getChannelData(1).slice(),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,cL:SMP.clean.L,cR:SMP.clean.R,title:SMP.title,src:SMP.src||null,from:SMP.from||null,credit:SMP.credit||null,bars:SMP.bars||2}}
-function smpUnpack(v,keep){smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);SMP.title=v.title||'';SMP.src=v.src||null;SMP.from=v.from||null;SMP.credit=v.credit||null;if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true);SMP.bars=v.bars||2}
+/* v1.0 SMALL AUDIO: every loop and vocal is stored as ONE channel of 16-bit numbers (it was two channels of 32-bit, twice over for loops: an 8 times saving).
+   auCompact makes that form for storing, auExpand turns a stored record (new or old) back into what the app plays. */
+function auCompact(v){const o={...v},L=v.L,R=v.R;if(!(L instanceof Int16Array)){const n=L.length,q=new Int16Array(n),two=R&&R!==L&&R.length===n;for(let i=0;i<n;i++){const x=two?(L[i]+R[i])*.5:L[i];q[i]=Math.max(-32768,Math.min(32767,Math.round(x*32767)))}o.L=q}delete o.R;delete o.cL;delete o.cR;delete o.id;o.i16=1;return o}
+function auExpand(v){if(!v||!v.i16||!(v.L instanceof Int16Array))return v;const n=v.L.length,f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=v.L[i]/32767;return {...v,L:f,R:f}}
+function smpDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('discodasco',3);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('smp'))d.createObjectStore('smp');if(!d.objectStoreNames.contains('crate'))d.createObjectStore('crate');/* v1.0: the loop and vocals that belong to a saved groove */if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function smpPack(){const b=SMP.buf;return auCompact({L:b.getChannelData(0),sr:b.sampleRate,bpm:SMP.bpm,kroot:SMP.kroot,title:SMP.title,src:SMP.src||null,from:SMP.from||null,credit:SMP.credit||null,bars:SMP.bars||2,kind2:SMP.kind||null})}
+function smpUnpack(v,keep){v=auExpand(v);smpSet(v.cL||v.L,v.cR||v.R,v.sr,v.bpm,v.kroot);if(v.kind2)SMP.kind=v.kind2;SMP.title=v.title||'';SMP.src=v.src||null;SMP.from=v.from||null;SMP.credit=v.credit||null;if(v.cL)smpSet(v.L,v.R,v.sr,v.bpm,v.kroot,true);SMP.bars=v.bars||2}
 async function smpStore(){if(!SMP)return;try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').put(smpPack(),'loop')}catch(e){}}
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV=null;
@@ -281,7 +285,7 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
   sgtSay('2 beats sent to VOX slot '+(i+1)+'. Find it on the VOX step.');return i}
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */
-async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...c.value});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
+async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...auExpand(c.value)});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
 /* v0.198: SAVE LOOP asks for a name and checks it is not taken */
 function loopDefName(){return (SMP.title||(SMP.src&&SMP.src!=='band'?'My '+smpSrcName().toLowerCase()+' loop':'My band loop')).slice(0,40)+(SMP.mangled?' ('+SMP.mangled.toLowerCase()+')':'')}
 function loopNameSheet(after){if(!SMP){sgtSay('Nothing to save yet.');return}sheet(async b=>{const all=(await loopAll()).filter(v=>v.kind!=='vox'),names=all.map(v=>v.name);

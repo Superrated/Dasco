@@ -338,7 +338,7 @@ function finish(){ensureAudio();if(!S.playing)start();const t=S.playing?nextBarT
   const ov=$('#reveal');ov.hidden=false;const name=el('input');name.type='text';name.maxLength=28;name.placeholder='Name your groove';name.value=S.loopName||'';
   const box=$('#revbox');box.textContent='';const msg=el('p','','Ladies and gentlemen... your groove! Sgt. Groove is very proud. Very relaxed. Very funky.');
   const after=el('div','frow');/* v1.0: saving is optional: SONG and NEW GROOVE are there right away */
-  const ask=el('div','');const save=btn('SAVE IT',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in your LIBRARY. Now what, cool cat?';save.hidden=true})},);
+  const ask=el('div','');const save=btn('SAVE IT',()=>{nameCheck(name.value.trim()||('Groove '+new Date().toLocaleDateString()),crateList().map(x=>x.name),ask,n=>{S.loopName=n;name.value=n;crateSave(n);msg.textContent='"'+n+'" is in MY GROOVES. Now what, cool cat?';save.hidden=true})},);
   after.append(btn('＋ NEW GROOVE',()=>{ov.hidden=true;newGrooveGo()}),btn('TO SONG ▸',()=>{ov.hidden=true;S.plan=null;enterTrack();sizeLater()},'gold'));
   box.append(el('h2','','YOUR GROOVE'),msg,name,ask,row(save,btn('TWEAK MORE',()=>{ov.hidden=true;S.mode='walk';refresh();sizeLater()})),after);revealT0=performance.now()}
 let revealT0=0;
@@ -359,11 +359,11 @@ function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
 function nameCheck(n,names,box,save){box.textContent='';if(!names.includes(n)){save(n,false);return}
   const q=el('p','','There is already one called "'+n+'".'),r=el('div','frow');r.append(btn('REPLACE',()=>{box.textContent='';save(n,true)}),btn('KEEP BOTH',()=>{box.textContent='';save(freeName(n,names),false)},'gold'));box.append(q,r)}
-function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
+function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});/* v1.0: no limit of 40 (it dropped the oldest groove without a word); the loop and vocals are saved with the groove */if(crateWrite(L)){try{grooveAudioSave(name).then(()=>auSweep())}catch(e){}}}
 /* v1.0 strings pass: a groove saved before it (no strV) keeps the strings it was made with: the darker filter, its old level and the run at the end.
    It lives in the groove's own knobs, so a new groove starts with the new strings */
 function strKeepOld(o){if(!o||o.strV===2)return o;o.strV=2;if(!(o.players&&o.players.hstr&&o.players.hstr.spec))return o;o.kn=o.kn||{};const k=o.kn.hstr=o.kn.hstr||{};k.v1=1;if(k.runs==null)k.runs=.2;if(k.db==null)k.db=5;return o}
-function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
+function crateLoad(i){const x=crateList()[i];if(!x)return;grooveApply(x);try{grooveAudioLoad(x)}catch(e){}closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
 /* crateSheet: see 57-library.js */
 
 /* ---------- piano roll on the tweak page: the 2 bars as they will play, with the playhead ---------- */
@@ -464,7 +464,7 @@ function newGrooveAsk(){let sure=false;sheet(b=>{const nm=el('input');nm.classNa
    row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newGrooveGo()}),'gold'),just),row(btn('CANCEL',closeSheet)))})}
 /* v0.236 safety: the groove you leave is kept, so ↶ BRING BACK can restore it once */
 function newGrooveGo(){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),at:Date.now()}))}catch(e){}newLoop();toast('New groove! Changed your mind? MENU → ↶ BRING BACK')}
-function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack(x.smpOn);
+function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}/* v1.0: after opening another groove from MY GROOVES, the one you left comes back with exactly its own loop and vocals (none included) */if(typeof LIB_UNDO!=='undefined'&&LIB_UNDO){const U=LIB_UNDO;LIB_UNDO=null;SMP=U.smp;S.smp.on=!!U.on&&!!SMP;U.vox.forEach((v,i)=>{if(S.vox[i])Object.assign(S.vox[i],{buf:null,bufR:null,bufT:null,credit:null},v)});try{smpApply()}catch(e){}smpSlotSync()}else if(typeof smpBack==='function')smpBack(x.smpOn);
   applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;enterTrack();saveSoon();toast('Your groove is back')}
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
