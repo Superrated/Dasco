@@ -48,7 +48,7 @@ function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=nu
 function blockPlanRaw(k){const B=BLOCKS[k],P=[];for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:1});B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));return P}
 function blockPlan(k,v){const B=BLOCKS[k],P=[];
   for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,smp:smpInBlk(k),parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
-  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);packPlan(P,k,v||0);try{packMove(P,k,v||0)}catch(e){}try{blkApply(P,k)}catch(e){}return P}
+  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);packPlan(P,k,v||0);try{packMove(P,k,v||0);packWild(P,k,v||0)}catch(e){}try{blkApply(P,k)}catch(e){}return P}
 /* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
    so a repeat never sounds like a copy-paste, but the same song always varies the same way. */
 const VARY={

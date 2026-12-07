@@ -103,16 +103,44 @@ const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',cr
 const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookRest'},philly:{stagger:['bass','chank','keys','hstr'],move:'percJoin'},
  munich:{leave:'kick',move:'hatDrop'},italo:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookOct'},cosmic:{leave:'kick',throw:'dub',stagger:['perc','bass','keys'],move:'percJoin'},
  garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'}};
+/* v1.1 SIGNATURE MOVES ("a bit wild"): one or two moves per pack that no other pack has.
+   paris:  the filter slams shut on bar 8 of a groove and whooshes open into the next one; the whole mix stutters on the last beat before the HOOK or PEAK
+   modern: a fake drop: the first PEAK lands without kick and bass for one bar, then really drops on bar 2; a stutter before it
+   philly: a string run up into every other groove block and a string stab to land on
+   munich: the bass jumps up an octave for bars 7-8 every other block; in a build the lows are filtered away bar by bar
+   italo:  laser volleys mid-block and in the builds; the mix stutters on the way down into the BREAK
+   cosmic: every other block spaces out: bars 7-8 drop to the hats in a rising reverb; the BREAK ends on a tape stop
+   garage: a sub boom opens every HOOK and PEAK; every other groove ends with one bar of only drums and bass
+   jack:   a stutter ends every other groove; bar 4 of the PEAK loses its kick to a whistle
+   rink:   a bass solo: bar 8 of every other block is only bass and percussion; a crash on every beat of the bar before the HOOK or PEAK */
+function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const id=pk.id,odd=v%2===1,grv=k===2||k===3,b7=P[7],solo=(b,parts)=>{b.parts=parts;b.hook=false;b.strings=null;b.tomFill=false;b.fill=null};
+  if(id==='paris'){if(grv&&odd){P[6].sweep=Math.min(P[6].sweep,.6);b7.sweep=Math.min(b7.sweep,.3)}}
+  else if(id==='philly'){if((grv||k===4)&&odd)b7.strRun=true;if((grv||k===4)&&v>0&&!odd)P[0].stab=true}
+  else if(id==='munich'){if((grv||k===6)&&odd){P[6].bassOct=12;b7.bassOct=12}}
+  else if(id==='italo'){if((grv||k===4)&&odd&&!P[3].tomFill)P[3].fill='laser'}
+  else if(id==='cosmic'){if(grv&&odd){P[6].hatsOnly=b7.hatsOnly=true;P[6].wash=2}if(k===5)b7.powerDown=true}
+  else if(id==='garage'){if(k===4||k===6)P[0].boom=true;if(grv&&odd)solo(b7,['drums','bass'])}
+  else if(id==='jack'){if(grv&&odd)b7.stutter=true;if(k===6){P[3].noKick=true;P[3].whistle=true}}
+  else if(id==='rink'){if((grv||k===4)&&odd)solo(b7,['bass','perc'])}}
+/* the wild part of a staged build (bars 5-8 before the HOOK or PEAK) */
+function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=pk.id,x7=at(7);if(!x7)return;
+  if(id==='paris'||id==='modern'){if(!x7.hush)x7.stutter=true}
+  else if(id==='munich'){for(let i=4;i<8;i++){const x=at(i);if(x)x.hp=.15*(i-3)}}
+  else if(id==='italo'){if(!x7.tomFill&&!x7.roll)x7.fill='laser'}
+  else if(id==='rink'){x7.crash4=true}}
 const packMv=()=>{const pk=curPack();return pk&&S.packMoves!==false&&PACK_MOVES[pk.id]||null};
 /* the build in stages, and the transition extras, on the last bars of a block (at(i) = bar i of the block) */
 function packStages(at,big,up){const Mv=packMv();if(!Mv)return;const x7=at(7);if(!x7)return;
   if(big){if(Mv.leave==='bass'||Mv.leave==='both')for(let i=4;i<8;i++){const x=at(i);if(x)x.bassOut=true}
    if(Mv.leave==='kick'||Mv.leave==='both')for(let i=6;i<8;i++){const x=at(i);if(x)x.noKick=true}
-   if(Mv.gap&&!x7.hush)x7.gap8=true}
+   if(Mv.gap&&!x7.hush)x7.gap8=true;packWildBuild(at)}
   if(up&&Mv.rev)x7.revIn=true;
   if(big){if(Mv.throw==='hook')x7.throwHook=true;else if(Mv.throw==='dub'&&!x7.hush)x7.dub=true}}
 /* after the BREAK: the band returns one part per bar */
-function packStagger(prev,P){const Mv=packMv();if(!Mv||!Mv.stagger||prev!==5||!P||!P[0]||P[0].blk===5)return;
+function packStagger(prev,P){const Mv=packMv(),pk=curPack();if(!Mv||!P||!P[0])return;
+  /* modern's fake drop: the first PEAK lands without kick and bass, the real drop is bar 2 */
+  if(pk.id==='modern'&&P[0].blk===6&&prev!==6&&(S.visits&&S.visits[6]||1)===1&&P[1]){P[0].noKick=true;P[0].bassOut=true;P[1].crash=true;P[1].boom=true}
+  if(!Mv.stagger||prev!==5||P[0].blk===5)return;
   Mv.stagger.forEach((p,j)=>{for(let i=0;i<=j&&i<4;i++){const b=P[i];if(!b)continue;b.parts=b.parts.filter(q=>q!==p);if(p==='hstr')b.strings=null;if(p==='bass')b.bassOut=true}})}
 /* the small change inside repeated groove blocks (v = how often this block has played before) */
 function packMove(P,k,v){const Mv=packMv();if(!Mv||!Mv.move||![2,3,4,6].includes(k))return;const m=Mv.move,odd=v%2===1,cut=(b,p)=>{b.parts=b.parts.filter(q=>q!==p)};
@@ -151,7 +179,7 @@ function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:
   const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);packStages(at,big||nk===4||nk===6,true);/* v1.1: every step up into the HOOK or the PEAK is staged */S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if((PACK_PARTY[pk.id]||{}).whistle){const x=at(7);if(x)x.whistle=true}{const Z=PACK_A11[pk.id]||{},x=at(7);if(x&&Z.chime&&(big||nk===5))x.chime=true;if(x&&Z.timp&&big)x.timp=true}if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk,b,r){const nk=typeof peekNext==='function'?peekNext():null,id=(nk!==5&&pk.down[1])||pk.down[0],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
-  {const Mv=packMv();if(Mv&&Mv.throw==='hook')B.throwHook=true}
+  {const Mv=packMv();if(Mv&&Mv.throw==='hook'&&(nk===5||nk===7))B.throwHook=true;if(Mv&&pk.id==='italo'&&nk===5)B.stutter=true}
   B.tomFill=false;B.fill=null;B.dub=false;/* the pack decides whether the echo throw is there */if(id==='gap')B.hush=true;else if(id==='dub'){B.hush=true;B.dub=true}else if(id==='powerDown')B.powerDown=true;else if(id==='stutter')B.stutter=true;else if(id==='thinOut'){B.thin=true;B.noKick=true}
   else if(id==='filterDown'){for(let i=S.pbar;i<8;i++){const x=i===S.pbar?b:P[i];if(x)x.sweep=Math.min(x.sweep,1-.68*(i-3)/4)}}}
 /* bar 1 of the new block */
