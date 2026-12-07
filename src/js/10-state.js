@@ -2,7 +2,7 @@
 const S={bpm:118,era:'disco',key:9,playing:false,mode:'hook',sel:'bass',
   seed:[],slots:[0,2,0,2],lpf:{},auto:false,songPos:0,kit:null,bassStyle:null,hookKind:null,bassTone:null,hookTone:null,grit:.3,pgrit:{},pspace:{},players:{},bassMode:'finger',wah:false,pump:.12,
   fx:{fl:0,ph:0,fi:0,ec:0,rv:0,target:'all'},plan:null,pbar:0,qChord:null,editSlot:null,stopSlot:0,
-  vox:[0,1,2,3].map(i=>({buf:null,tune:0,stut:false,echo:false,loop:0,worn:0})),loose:.3,walk:{step:0,cards:{},cur:{}},qCard:null,bassFollow:true,strV:2,scale:'aeolian',hookEvery:4,swing:null,vamp:0,blk:0,qBlk:null,songPos:0,live:{},curBar:null,keysSound:null,hsOct:false,light:false,
+  vox:[0,1,2,3].map(i=>({buf:null,tune:0,stut:false,echo:false,loop:0,worn:0})),loose:.3,walk:{step:0,cards:{},cur:{}},qCard:null,bassFollow:true,strV:2,bassV:2,scale:'aeolian',hookEvery:4,swing:null,vamp:0,blk:0,qBlk:null,songPos:0,live:{},curBar:null,keysSound:null,hsOct:false,light:false,
   vstep:0,abs:0,voff:0,nextT:0,fillEnd:-1,latch:false,tab:'fx',ui:{s:-1,bar:0,v:0},kickFlash:0};
 const DEFSEED=[0,3,6,10,12,16,19,22,26,28,30];
 const DEFDENS={drums:.6,perc:.45,bass:.55,chank:.6,keys:.4,lead:.45,hstr:.35};

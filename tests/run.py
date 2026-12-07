@@ -33,6 +33,18 @@ async def page(b, url, w=390, h=844, clear=True):
 # ---------------------------------------------------------------- the tests
 
 @test
+async def bass_register_matches_the_records(b, url):
+    """The bass key note sits between G1 and F#2 in every key, no root goes below E1, and an old groove in G-B keeps its octave."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{const k0=S.key,t=[];let lo=99;for(let k=0;k<12;k++){S.key=k;t.push(bassTonic());lo=Math.min(lo,...CH.map((c,i)=>bassRoot(i)))}S.key=k0;
+      const a=bassKeepOld({key:9,players:{bass:{spec:{b:1}}}}),d=bassKeepOld({key:2,players:{bass:{spec:{b:1}}}}),f=bassKeepOld({key:9,bassV:2,players:{bass:{spec:{b:1}}}});
+      return {min:Math.min(...t),max:Math.max(...t),lo,a:a.kn.bass.oct,d:d.kn||null,f:f.kn||null}}''')
+    check(r['min'] == 31 and r['max'] == 42, f"key note range {r['min']}..{r['max']}")
+    check(r['lo'] >= 28, f"lowest root {r['lo']}")
+    check(r['a'] == 1 and r['d'] is None and r['f'] is None, f"old-groove rule: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def strings_styles_and_old_grooves(b, url):
     """All 32 string styles write a 4-bar pattern; a groove saved before the strings pass keeps its darker strings, a new one does not."""
     pg = await page(b, url)
@@ -162,6 +174,25 @@ async def dig_ahead_variety_and_stash(b, url):
     ids = r['ids']
     check(len(set(ids[:3])) == 3 and r['seen'] >= 3, f"records repeat: {ids}")
     check(r['st'] == 1 and r['back'] and ids[3] == ids[1], f"stash: {r['st']} back {r['back']} {ids}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def card_pass_deals_and_old_numbers(b, url):
+    """CARD PASS: retired cards are never dealt, new patterns are, and old saved numbers still give the old pattern."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const bad=[],seen={bass:new Set(),keys:new Set(),g:new Set(),gl:new Set()};
+      for(let k=0;k<1500;k++){let c=card('bass',true);if((BASS_SKIP[c.f.style]||[]).includes(c.f.line))bad.push('bass '+c.title);seen.bass.add(c.f.style+c.f.line);
+        c=card('keys',true);if(c.f.l<3000)bad.push('keys l '+c.f.l);else{const A=keysAll(c.snd),i=(c.f.l-3000)%A.length;if((KEYS_SKIP[c.snd]||[]).includes(i))bad.push('keys '+c.snd+i);if(i>=(KEYS_LIB[c.snd]||KEYS_LIB.piano).length)seen.keys.add(c.snd+i)}
+        c=card('chank',true);if(c.f.line!=null){if(GTR_LINE_SKIP.includes(c.f.line))bad.push('line '+c.title);seen.gl.add(c.f.line)}else{if(GTR_SKIP.includes(c.f.g))bad.push('gtr '+c.title);seen.g.add(c.f.g)}
+        c=card('lead',false);if(c.f.kind==='riff'&&!hookDealOk(c.f.hook))bad.push('hook '+c.title);c=card('hstr',true);if(STR_SKIP.includes(c.f.style))bad.push('str '+c.title)}
+      const old=[];for(const k of ['rhodes','piano','clav','brass']){const lib=KEYS_LIB[k],four=lib.filter(q=>q.length>32);for(const l of [0,5,13,77,839,1000,1003,1011])old.push(keysRhy(k,l)===(l>=1000?four[l%four.length]:lib[l%lib.length]))}
+      const titles=new Set();HOOK_LIB.forEach((H,i)=>{if(hookDealOk(i)&&!H.own){if(titles.has(H.n))bad.push('dup hook '+H.n);titles.add(H.n)}});
+      const pats=[];for(const st of Object.keys(BASS_ADD))for(let i=BASS_N0[st];i<BASS_LIB[st].length;i++){const c={p:'bass',rs:7,snd:SOUNDS.bass[0][0],f:{style:st,line:i,kn:{busy:.5,push:0,walk:0,len:1,oct:0}},dens:.6},pat=previewPat(c);pats.push(pat.filter(e=>e&&Object.keys(e).length).length/(pat.length/16))}
+      return {bad:bad.slice(0,6),newBass:[...seen.bass].filter(x=>{const st=x.replace(/\\d+$/,'');return BASS_N0[st]!=null&&+x.slice(st.length)>=BASS_N0[st]}).length,newKeys:seen.keys.size,newG:seen.g.has(24)&&seen.g.has(25),newL:seen.gl.has(6)&&seen.gl.has(7),old:old.every(Boolean),names:GTR_NAMES.length===GTR_LIB.length,pats}}''')
+    check(not r['bad'], f"retired cards dealt: {r['bad']}")
+    check(r['newBass'] >= 9 and r['newKeys'] >= 12 and r['newG'] and r['newL'], f"new patterns dealt: bass {r['newBass']} keys {r['newKeys']} guitar {r['newG']} lines {r['newL']}")
+    check(r['old'] and r['names'], f"old chord rhythm numbers changed ({r['old']}) or guitar names off ({r['names']})")
+    check(all(2 <= x <= 13 for x in r['pats']), f"new bass lines notes per bar: {r['pats']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

@@ -796,3 +796,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v1.0 dug record row: 3 CUTS · ADJUST · STASH · ANOTHER */
 .sseg.digrow2{grid-template-columns:repeat(4,minmax(0,1fr))}.sseg.digrow2 button:last-child{border-color:#e9b949!important}
 .cratetile.stt b{font-size:12.5px;white-space:nowrap}
+/* v1.0 the rhythm picker holds more rhythms: one-line names, lower tiles */
+#box.rhybox .rhy3 b{font-size:10px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#box.rhybox .rhy3 button{min-height:40px}
