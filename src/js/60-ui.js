@@ -64,7 +64,7 @@ function loop(now){frame++;if(ctx&&S.playing){let ch=false;while(uiQ.length&&uiQ
 /* the blocks show in song order (GUITAR IN sits between RIDE and GROOVE A), three by three */
 const BLK_ORDER=[0,1,8,2,3,4,5,6,7];
 function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k)=>{const b=el('button','blk');b.dataset.k=k;b.style.order=BLK_ORDER.indexOf(k);
-   const parts=el('span','bp');['drums','perc','bass','chank','keys'].forEach(p=>{const i=el('i');i.style.background=B.parts.includes(p)?COL[p]:'transparent';parts.append(i)});
+   const parts=el('span','bp');['drums','perc','bass','chank','keys'].forEach(p=>{const i=el('i');i.style.background=(typeof packParts==='function'?packParts(k):B.parts).includes(p)?COL[p]:'transparent';parts.append(i)});
    const ex=B.moves.some(m=>m[1]==='hook')?'+ HOOK':B.moves.some(m=>m[1]==='kickDrop'||m[1]==='roll')?'NO KICK':B.groove==='B'?'VARIATION':'';
    b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));
 if(blkChanged(B.id))b.classList.add('bsset');if((S.selBlk??S.blk)===k)b.classList.add('bssel');b.addEventListener('click',()=>{ensureAudio();S.selBlk=k;if(!S.playing)pickBlock(k);buildBlocks();blkPanel();saveSoon()});g.append(b)});try{blkPanel()}catch(e){}}

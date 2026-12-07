@@ -83,6 +83,8 @@ Files in `src/js/` are joined in name order, so the number prefix is the load or
 
 **Add a beat or a bass line:** add a string to `DRUM_T[era]` or `BASS_LIB[style]` in `20-parts.js`. Digits are velocities; bass letters are chord tones (`0` root, `o` octave, `3` third, `5` fifth, `b` seventh, `L` leading note, `-` hold).
 
+**Add or change a pack:** `PACKS` in `31-packs.js`. A pack is one song recipe for one style: tempo, pump and swing, one fill, one build-up and one landing (plus the big versions for the way into the PEAK), one way down, what the BREAK is made of, and what INTRO, RIDE and OUTRO play (`blk`). The numbers come from the reference songs in the Song Analyzer corpus; the comment at the top of the file lists them.
+
 **Add a move:** add a function to `MOVES` that marks the bars it touches, read the mark in `50-sequencer.js` (`barStart` or a `PLAY` function). For a live button, add it to `LIVE` and handle it in `applyLive()`.
 
 **Add a part:** add its name to `PL` and `COL` (`00-core.js`), a generator to `GEN` (`20-parts.js`), a player to `PLAY` (`50-sequencer.js`), a voice (`42-voices.js`).

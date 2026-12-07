@@ -17,7 +17,7 @@ const BS_GROUPS=[
 const blkSet=id=>(S.blkSet&&S.blkSet[id])||{};
 /* v0.232: what a block already plays, before your changes (so PARTS shows the truth) */
 function blkDefOn(k,p){const B=BLOCKS[k],mv=n=>B.moves.some(m=>m[1]===n);if(p==='lead')return mv('hook');if(p==='hstr')return mv('strings');if(p==='smp')return !!SMP&&smpInBlk(k);
-  if(p==='vox'){if(!S.vox.some(q=>q.buf))return false;const was=S.mode;S.mode='track';try{const P=BLOCKS[k]&&blockPlanRaw(k);return P.some(x=>voxFires(x).length||x.vox)}catch(e){return false}finally{S.mode=was}}return B.parts.includes(p)}
+  if(p==='vox'){if(!S.vox.some(q=>q.buf))return false;const was=S.mode;S.mode='track';try{const P=BLOCKS[k]&&blockPlanRaw(k);return P.some(x=>voxFires(x).length||x.vox)}catch(e){return false}finally{S.mode=was}}return (typeof packParts==='function'?packParts(k):B.parts).includes(p)}
 const blkChanged=id=>Object.keys(blkSet(id)).some(k=>k==='mute'?Object.keys(blkSet(id).mute||{}).length:blkSet(id)[k]!=='auto');
 /* apply one block's settings to its 8 planned bars */
 function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).length)return;const L=P.length-1,at=i=>P[Math.max(0,Math.min(L,i))];

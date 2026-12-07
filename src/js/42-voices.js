@@ -40,8 +40,10 @@ function gtrFrag(ci,sus){const rp=(S.key+CH[ci].off)%12,iv=CH[ci].v.slice(),pcs=
   for(let i=0;i+2<all.length;i++){const f=[all[i],all[i+1],all[i+2]];if(f[2]-f[0]>10||f[2]<73||f[2]>84)continue;/* v0.242: tight triads high on the neck, top note near the 2nd string, smooth moves */const c=(gtrLast?f.reduce((a,m,k)=>a+Math.abs(m-gtrLast[k]),0):0)+Math.abs(f[2]-78)*.6;if(c<bc){bc=c;best=f}}
   return best||chordNotes(ci,67).slice(-3)}
 /* v1.0 SHAPES: AUTO (from the guitar), 9THS (the 9th instead of the root, silky), OCTAVES, SUS (a sus4 flick on every other beat) */
-const GTR_SHAPES=['auto','9th','oct','sus'],GTR_SHAPE_N={auto:'SHAPES: AUTO','9th':'SHAPES: 9THS',oct:'SHAPES: OCTAVES',sus:'SHAPES: SUS FLICKS'};
+const GTR_SHAPES=['auto','9th','oct','sus','hold'],GTR_SHAPE_N={auto:'SHAPES: AUTO','9th':'SHAPES: 9THS',oct:'SHAPES: OCTAVES',sus:'SHAPES: SUS FLICKS',hold:'SHAPES: HOLD'};
 function gtrVoicing(ci,sus){const gv=S.gtrShape&&S.gtrShape!=='auto'?S.gtrShape:null,v=gv==='oct'?'oct':gv?null:gtrP().voicing;
+  /* HOLD: the guitar stays on the first chord's shape while the chords move underneath (hypnotic). A note that would rub a semitone above a note of the chord underneath steps down onto that note */
+  if(gv==='hold'){const sv=gtrLast;gtrLast=null;const h=gtrFrag(S.slots[0]);gtrLast=sv;const rp=(S.key+CH[ci].off)%12,ct=CH[ci].v.map(t=>(rp+t)%12),pc=m=>((m%12)+12)%12;return h.map(m=>!ct.includes(pc(m))&&ct.includes(pc(m-1))?m-1:m)}
   if(gv==='sus'&&((S.abs>>2)&1))sus=true;
   if(gv==='9th'){const n=gtrFrag(ci,sus),rp=(S.key+CH[ci].off)%12;let k=n.findIndex(m=>((m%12)+12)%12===rp);if(k<0)k=0;const o=n.slice();o[k]=n[k]+(((rp+2-n[k])%12+12)%12);return o.sort((a,b)=>a-b)}
   if(v==='oct'){const n=gtrFrag(ci),top=n.at(-1);return[top-12,top]}

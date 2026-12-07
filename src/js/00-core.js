@@ -54,7 +54,7 @@ function chordNotes(ci,base,full){const rp=(S.key+CH[ci].off)%12;return (full?CH
 
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const VAMPS={disco:[[0,2,0,2],[0,5,0,5],[0,6,0,6],[0,4,5,0]],space:[[0,4,5,0],[0,0,5,5],[0,6,0,6],[0,2,0,2]],house:[[0,6,0,6],[0,0,2,2],[0,5,0,5],[0,4,5,0]]};
-const swing=()=>S.swing!=null?S.swing:ERA[S.era].swing;
+const swing=()=>{if(S.swing!=null)return S.swing;const pk=typeof curPack==='function'&&curPack();return pk&&pk.swing||ERA[S.era].swing};
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */
 let MREC=null;

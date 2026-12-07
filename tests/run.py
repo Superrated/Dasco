@@ -47,7 +47,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 32, 'keys': 40, 'perc': 27, 'lead': 68, 'hstr': 32, 'bass': 83, 'packs': 16}
+    want = {'drums': 32, 'keys': 40, 'perc': 27, 'lead': 68, 'hstr': 32, 'bass': 83, 'packs': 9}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -71,7 +71,7 @@ async def settings_survive_a_reload(b, url):
 
 @test
 async def packs_transitions(b, url):
-    """All 16 packs: plan a build into the HOOK and a drop into the BREAK without errors."""
+    """All packs: plan a build into the HOOK and a drop into the BREAK without errors."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();const out=[];for(const P of PACKS){S.pack=P.id;S.mode='track';S.auto=true;const F=songOrder();
         S.blk=3;S.plan=blockPlan(3,0);S.pbar=4;const b={...S.plan[4]};packBuild(P,b,rng(1));const up=S.landDrop;S.landDrop=null;
