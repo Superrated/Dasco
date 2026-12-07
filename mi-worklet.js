@@ -426,17 +426,78 @@ class LeadVoice {
     return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }
 }
 
+/* ---------- v1.0 hook engine: two layers per sound, unison spread in stereo, a 4-pole ladder filter with drive,
+   velocity on the filter, a little analog drift per note, an optional talk-box vowel filter ---------- */
+const blep = (t, dt) => { if (t < dt) { const x = t / dt; return x + x - x * x - 1; } if (t > 1 - dt) { const x = (t - 1) / dt; return x * x + x + x + 1; } return 0; };
+const ftanh = x => { if (x > 3) return 1; if (x < -3) return -1; const x2 = x * x; return x * (27 + x2) / (27 + 9 * x2); };
+class Ladder {
+  constructor() { this.s1 = this.s2 = this.s3 = this.s4 = 0; this.g = 0.1; this.k = 0; this.dr = 1; }
+  set(fn, res, drive) { this.g = Math.min(0.92, 1 - Math.exp(-2 * Math.PI * Math.min(fn, 0.45))); this.k = res * 3.9; this.dr = 1 + drive * 3; }
+  run(x) { const u = ftanh((x - this.k * this.s4) * this.dr) / Math.sqrt(this.dr), g = this.g;
+    this.s1 += g * (u - this.s1); this.s2 += g * (this.s1 - this.s2); this.s3 += g * (this.s2 - this.s3); this.s4 += g * (this.s3 - this.s4);
+    return this.s4 * (1 + this.k * 0.45); }
+}
+const VOWEL = { u: [300, 870, 0.6], o: [470, 900, 0.7], a: [740, 1150, 0.9], e: [450, 1900, 0.8] };
+class HookVoice {
+  constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf();
+    this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; }
+  on(m, vel, P, slide, layer) { this.P = P; this.vel = vel; this.layer = layer == null ? 1 : layer; this.target = mtoh(m);
+    if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((P.gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
+    this.glide = P.gl ? 1 - Math.exp(-1 / (P.gl * 0.35 * SR)) : 1; if (!this.env.stage || !P.gl) this.hz = this.target; this.age = 0;
+    const d = P.drift || 0; this.dc = Math.pow(2, (Math.random() - 0.5) * d * 12 / 1200); this.dcut = 1 + (Math.random() - 0.5) * d * 0.25;
+    if (!this.env.stage) { for (let i = 0; i < 12; i++) { this.ph[i] = Math.random(); this.sp[i] = 0; } this.fl.s1 = this.fl.s2 = this.fl.s3 = this.fl.s4 = 0; this.fr.s1 = this.fr.s2 = this.fr.s3 = this.fr.s4 = 0; }
+    this.env.on(P.a, P.d, P.s, P.r || 0.15); this.fenv.on(P.fa || 0.002, P.fd || 0.3, P.fs || 0, P.r || 0.15);
+    this.velCut = Math.pow(2, (P.vel || 0) * (vel - 0.75)); }
+  off() { this.env.off(); this.fenv.off(); }
+  osc(L, k, f, i) { // one oscillator of a layer, f = normalized frequency
+    let t = this.ph[i] + f; if (t >= 1) t -= 1; this.ph[i] = t; const w = L.w;
+    if (w === 'saw') return 2 * t - 1 - blep(t, f);
+    if (w === 'sq') { const pw = L.pwN; let v = t < pw ? 1 : -1; v += blep(t, f); let t2 = t + 1 - pw; if (t2 >= 1) t2 -= 1; v -= blep(t2, f); return v * 0.8; }
+    if (w === 'tri') return (t < 0.5 ? 4 * t - 1 : 3 - 4 * t);
+    if (w === 'sin') return SINE[Math.floor(t * 4096)];
+    if (w === 'fm') { let mp = this.sp[i] + f * L.fr; mp -= Math.floor(mp); this.sp[i] = mp; let p = t + SINE[Math.floor(mp * 4096)] * this.fmI * L.fi / 6.283; p -= Math.floor(p); return SINE[Math.floor(p * 4096)]; }
+    if (w === 'sync') { let s = this.sp[i] + f * this.syR; if (t < f) s = t * this.syR; s -= Math.floor(s); this.sp[i] = s; return 2 * s - 1; }
+    return Math.random() * 2 - 1;
+  }
+  tick() { if (!this.env.stage) { this.l = this.r = 0; return; } const P = this.P; this.age++;
+    if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
+    const fe = this.fenv.tick();
+    if ((this.cnt++ & 15) === 0) {
+      this.lfo += 16 * (P.vr || 5.2) / SR; if (this.lfo >= 1) this.lfo -= 1;
+      const vd = (P.vib || 0) * Math.min(1, Math.max(0, (this.age / SR - (P.vd || 0.25)) * 2.5));
+      this.f0 = this.hz * this.dc * Math.pow(2, vd * SINE[Math.floor(this.lfo * 4096)] / 12) / SR;
+      const lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
+      const cut = (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, (P.fe || 0) * fe) * this.velCut * this.dcut * lf / SR;
+      this.fl.set(cut, P.res || 0, P.drv || 0); this.fr.set(cut, P.res || 0, P.drv || 0);
+      this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
+      if (P.vow) { const A = VOWEL[P.vow[0]], B = VOWEL[P.vow[1]], m = Math.min(1, fe); this.v1.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v2.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v3.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v4.set((A[1] + (B[1] - A[1]) * m) / SR, 8); }
+    }
+    const f0 = this.f0; let L = 0, R = 0, oi = 0;
+    for (let li = 0; li < P.L.length; li++) { const Ly = P.L[li]; const g = Ly.g * (li ? this.layer : 1); if (!g) { oi += Ly.u; continue; }
+      if (Ly.w === 'sq') Ly.pwN = (Ly.pw || 0.5) + (Ly.pwm || 0) * SINE[Math.floor(((this.age / SR * 0.7 + li * 0.3) % 1) * 4096)];
+      const fl = f0 * Ly.mul;
+      for (let k = 0; k < Ly.u; k++) { const x = this.osc(Ly, k, Math.min(0.45, fl * Ly.dm[k]), oi++) * g; L += x * Ly.pl[k]; R += x * Ly.pr[k]; } }
+    let ol = this.fl.run(L), or = this.fr.run(R);
+    if (P.vow) { ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + ol * 0.15; or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + or * 0.15; }
+    const a = this.env.tick() * this.vel * (P.out || 0.3);
+    this.l = ol * a; this.r = or * a; }
+}
+/* turns a preset from the page into what the voice needs (unison detune and pan per oscillator) */
+function hookPrep(P) { P.L.forEach(Ly => { Ly.u = Ly.u || 1; Ly.mul = Math.pow(2, (Ly.o || 0) / 12); const det = Ly.det || 0, w = (Ly.wid == null ? 0.7 : Ly.wid) * 0.6; /* v1.0: kept narrower so the mix stays as wide as the reference songs */
+  const offs = Ly.u === 1 ? [0] : Ly.u === 2 ? [-0.5, 0.5] : [-1, 0, 1]; Ly.dm = offs.map(o => Math.pow(2, o * det / 1200));
+  Ly.pl = offs.map(o => Math.sqrt(0.5 * (1 - o * w)) / Math.sqrt(Ly.u)); Ly.pr = offs.map(o => Math.sqrt(0.5 * (1 + o * w)) / Math.sqrt(Ly.u)); }); return P; }
+
 /* ---------- processor ---------- */
 class DiscoEngine extends AudioWorkletProcessor {
   constructor() {
     super(); this.q = []; this.frame = 0;
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
-    this.hs = new StrVoice(); this.hs2 = new StrVoice(); this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
+    this.hs = new StrVoice(); this.hs2 = new StrVoice(); this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.hkP = {}; this.hkLayer = 1; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 12 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
     this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
-  cfg(m) { if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.strCut, this.strQ); this.s2R.set(this.strCut, this.strQ); }
+  cfg(m) { if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.strCut, this.strQ); this.s2R.set(this.strCut, this.strQ); }
   strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus) {
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
       v.on(m, a, d, s, r, reg, gain, false); v.vibDepth = 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0;
@@ -460,18 +521,22 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'lead') { let v = this.lead[this.li]; if (!e.slide) { this.li = (this.li + 1) % 2; v = this.lead[this.li]; } v.on(e.m, e.vel, e.kind || this.leadKind, e.slide, e.cut); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; let v2 = null;
       if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
+    else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = this.hv[(this.hvi + j) % 6]; if (!c.env.stage) { best = c; this.hvi = (this.hvi + j + 1) % 6; break; } } if (!best) { best = this.hv[this.hvi]; this.hvi = (this.hvi + 1) % 6; } return best; };
+      let v; if (e.slide && this.hvLast && this.hvLast.env.stage) v = this.hvLast; else v = pick(); v.on(e.m, e.vel, P, e.slide, this.hkLayer); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
+      if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * 0.55, P, false, this.hkLayer); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
+      if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
     else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
     else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
-    else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
+    else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); }
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
   idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; /* v0.223: the Plaits strings count too (they went silent after one block) */ for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
     const c = this.chank; if (c.q.length || c.nz > 0 || c.pk > 0) return false; for (const v of c.st) if (v.hz) return false;
     for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage) return false;
-    for (const v of this.lead) if (v.env.stage) return false; return this.ensIdle >= 6000; }
+    for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
-    const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
+    const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oL2 = outputs[3][1] || null, oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
     const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
@@ -490,7 +555,7 @@ class DiscoEngine extends AudioWorkletProcessor {
       if (this.ensIdle < 6000) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
       if (this.lfoAmt && (f & 63) === 0) { this.lfo += 64 * 0.13 / SR; const c = this.strCut * Math.pow(2, this.lfoAmt * Math.sin(2 * Math.PI * this.lfo)); this.slpL.set(c, this.strQ); this.slpR.set(c, this.strQ); this.s2L.set(c, this.strQ); this.s2R.set(c, this.strQ); }
       oS[0][i] = l; oS[1][i] = r;
-      let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } oL[i] = ld;
+      let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; for (let j = 0; j < 6; j++) { const v = this.hv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
       this.frame++;
     }
     return true;
