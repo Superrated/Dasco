@@ -1568,6 +1568,35 @@ const HOOK_OLD=HOOK_LIB.length;HOOK_LIB.push({"n": "OFFBEAT SHOTS", "r": "STAB",
  {"n": "GOSPEL ROLLS", "r": "PIANO", "d": "rolled chords with little pushes, churchy", "mode": "chord", "ev": [[0, 0, 4, "ra"], [6, 0, 2, "h"], [10, 1, 2, "h"], [12, 0, 4, "r"], [16, 0, 4, "ra"], [22, 0, 2, "h"], [26, 1, 2, "h"], [28, 0, 4, "r"], [32, 0, 4, "ra"], [38, 0, 2, "h"], [42, 1, 2, "h"], [44, 0, 4, "r"], [48, 0, 4, "ra"], [54, 0, 2, "h"], [58, 1, 2, "h"], [60, 0, 4, "r"]], "snd": ["piano", "rhodes", "stab"], "echo": 0.1},
  {"n": "HOUSE PIANO STABS", "r": "PIANO", "d": "the classic house piano bounce", "mode": "chord", "ev": [[0, 0, 2, "ha"], [3, 0, 1, "h"], [6, 0, 2, "h"], [10, 1, 2, "ha"], [14, 0, 2, "h"], [16, 0, 2, "ha"], [19, 0, 1, "h"], [22, 0, 2, "h"], [26, 1, 2, "ha"], [30, 0, 2, "h"], [32, 0, 2, "ha"], [35, 0, 1, "h"], [38, 0, 2, "h"], [42, 1, 2, "ha"], [46, 0, 2, "h"], [48, 0, 2, "ha"], [51, 0, 1, "h"], [54, 0, 2, "h"], [58, 1, 2, "ha"], [62, 0, 2, "h"]], "snd": ["piano", "rhodes", "stab"], "echo": 0.05});const HOOK_NEW=HOOK_LIB.length-HOOK_OLD;
 function hookOf(sp){if(!sp||sp.hook==null)return null;if(sp.hookN){const h=HOOK_LIB.find(x=>x.n===sp.hookN&&!x.del);if(h)return h}let i=sp.hook;if(i>=HOOK_OLD&&!sp.hookN)i+=HOOK_NEW;return HOOK_LIB[i%HOOK_LIB.length]}
+/* v1.0 SPACE HOOKS (role CALL): short phrases with gaps, written from the 23 reference songs (about 6 notes per 2 bars, notes on the 16ths after the beat)
+   and the hook-writing rules: leave space between notes, short notes make the rhythm pop, an answer phrase fills the gap, repeat the rhythm and change one note. */
+{const B=(b1,b2,b3,b4)=>[b1,b2,b3||b1,b4].flatMap((b,i)=>b.map(([s,c,l,f])=>[i*16+s,c,l,f||''])),SP=[
+ ['ONE-TWO ANSWER','a call in bar 1, the answer in bar 2',B([[2,4,1,'a'],[3,5,2],[6,4,1]],[[10,2,1],[11,4,3,'a']],null,[[8,5,1],[10,6,1,'a'],[11,4,2],[14,2,1]]),.3],
+ ['SLOW SIGNAL','two long notes, lots of air',B([[0,4,6,'a'],[7,5,2]],[[2,6,4],[8,4,6]],null,[[2,6,2],[6,5,2],[10,4,4,'a']]),.35],
+ ['PUSHED THIRDS','every note lands a 16th before the beat',B([[3,2,1,'a'],[7,2,1],[13,4,2]],[[7,5,1],[11,4,2,'a']],null,[[3,2,1],[7,4,1],[11,5,1,'a'],[14,6,2]]),.25],
+ ['BLEEP PAIRS','quick double notes, bleepy disco',B([[0,4,1,'a'],[1,4,1],[6,6,1],[8,5,1]],[[2,4,1],[3,2,1]],null,[[0,4,1],[1,4,1],[6,6,1],[8,7,1,'a'],[10,6,1],[12,4,1]]),.2],
+ ['GAP FILLER','only plays in the gaps: bar 2 and bar 4',B([],[[9,4,1,'a'],[10,5,1],[12,6,2],[14,4,2]],[],[[9,4,1,'a'],[10,5,1],[12,7,1],[13,6,1],[14,4,2]]),.35],
+ ['AFTER THE BEAT','every note just after the kick',B([[1,4,1,'a'],[5,4,1],[9,5,2]],[[1,4,1],[5,2,1],[9,4,3,'a']],null,[[1,4,1],[5,5,1],[9,6,1,'a'],[13,5,2]]),.25],
+ ['THREE-NOTE MOTIF','same rhythm, one note changes',B([[2,4,1],[4,5,1,'a'],[6,4,2]],[[2,4,1],[4,6,1,'a'],[6,5,2]],null,[[2,4,1],[4,7,1,'a'],[6,6,1],[8,5,2]]),.3],
+ ['DOTTED SPACE','dotted notes with room around them',B([[0,4,2,'a'],[6,5,1],[12,4,2]],[[2,2,1],[8,4,2]],null,[[0,4,2,'a'],[6,5,1],[9,6,1],[12,7,2,'a']]),.3],
+ ['LATE STAB','one hit that answers the bass',B([[7,4,1,'a']],[[6,4,1],[7,5,1,'a']],null,[[7,4,1,'a'],[10,5,1],[13,6,1,'a']]),.45],
+ ['WHISTLE TUNE','a slow tune you can whistle',B([[0,4,3,'a'],[4,5,2],[8,6,4]],[[4,5,2],[8,4,6]],null,[[0,4,2],[3,5,1],[4,6,3,'a'],[10,5,2],[14,4,2]]),.3]];
+ SP.forEach(([n,d,ev,echo])=>HOOK_LIB.push({n,r:'CALL',d,mode:'chord',ev,snd:[],echo}))}
+/* v1.0 sounds per role: every hook suggests 3 sounds that suit its job, and all 24 sounds get used */
+const HOOK_SND={STAB:['polystab','widestab','p5brass','obbrass','frenchfilter','junopluck'],RIFF:['minilead','frenchfilter','synclead','italosq','lofisq','sublead','talkbox','acidline'],
+ ARP:['moroder','bleep','junopluck','nupluck','acidline','dxbell','lfosaw'],LINE:['whistle','spacelead','supersaw','voxsynth','synclead','lfosaw'],
+ CALL:['talkbox','voxsynth','polystab','obbrass','whistle','italosq','bleep','sublead'],MELODY:['minilead','italosq','supersaw','voxsynth','sublead','whistle','spacelead'],PIANO:['glasskeys','pluckbell','dxbell','nupluck','junopluck']};
+HOOK_LIB.forEach((H,i)=>{const L=HOOK_SND[H.r];if(L&&!H.own)H.snd=[0,1,2].map(k=>L[(i+k*3)%L.length])});
+/* v1.0 A + B: RIFF, MELODY and ARP hooks breathe (the reference songs play about 6 notes per 2 bars and leave 40% of the beats empty).
+   Per 2 bars only the strongest notes stay (accents, the first note of a bar, long notes, notes off the beat); bar 4's turnaround is kept whole.
+   Then up to 2 notes per 2 bars jump a 16th ahead of the beat (an accented push), the funk syncopation of disco. */
+{const T={RIFF:7,MELODY:8,ARP:10};HOOK_LIB.forEach(H=>{const t=T[H.r];if(!t||H.own)return;const N=H.ev.some(e=>e[0]>=32)?64:32,turn=N-8;let ev=H.ev.map(e=>e.slice());
+  const out=[];for(let w=0;w<N;w+=32){const win=ev.filter(e=>e[0]>=w&&e[0]<w+32&&e[0]<turn),keep=ev.filter(e=>e[0]>=w&&e[0]<w+32&&e[0]>=turn);
+   const sc=(e,k)=>{const s=e[0];let v=0;if((e[3]||'').includes('a'))v+=20;if(s%16===0)v+=15;v+=e[2]*3;if(s%2===1)v+=6;if(k>0&&win[k-1][1]!==e[1])v+=4;return v};
+   let kept=win.length>t?win.map((e,k)=>[sc(e,k),k,e]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,t).sort((a,b)=>a[1]-b[1]).map(x=>x[2]):win;
+   let moved=0;kept.forEach((e,k)=>{const s=e[0];if(moved<2&&s%4===0&&s%16!==0&&k%2===1&&!kept.some(x=>x[0]===s-1)&&!(k>0&&kept[k-1][0]+kept[k-1][2]>s-1)){e[0]=s-1;e[2]=e[2]+1;if(!(e[3]||'').includes('a'))e[3]=(e[3]||'')+'a';moved++}});
+   out.push(...kept,...keep)}
+  H.ev=out.sort((a,b)=>a[0]-b[0])})}
 
 /* percussion velocity maps */
 const PERC_T={"sh":"43834383438343834.8.4.8.4.8.4.8.43834383438343834.8.4.8.43834383","hi":"......6...............6........................................5","lo":"......8.......8.......8...............8.......8.......8.......8.","tb":"....8.......8..."};
