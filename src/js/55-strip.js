@@ -11,7 +11,7 @@ const padCount=()=>S.sel==='bass'?6:8;
 /* where the playhead is, in 16ths (with the fraction), and which chord is under it */
 function padPos(){if(!S.playing||!ctx)return null;return S.lastAbs+(ctx.currentTime-S.lastT)/sd()}
 function padChord(pos){if(pos==null)return [S.slots[0],S.slots[1]];const vs=((Math.round(pos)+S.voff)%64+64)%64,c=S.slots[Math.floor(vs/16)%4],n=S.slots[(Math.floor(vs/16)+1)%4];
-  return S.bassFollow===false&&S.sel==='bass'?[S.slots[0],S.slots[0]]:[c,n]}
+  return !bassFollows()&&S.sel==='bass'?[S.slots[0],S.slots[0]]:[c,n]}
 /* the note a pad plays right now */
 function padPitch(i,pos){const [ci,nci]=padChord(pos);
   if(S.sel==='bass'){const code=BASS_PADS[i][1];return (code==='L'?bassRoot(nci)-1:bassRoot(ci)+bassOff(code,ci))+12*kn('bass','oct',0)}

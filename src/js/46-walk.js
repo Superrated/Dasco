@@ -318,7 +318,7 @@ const ROLL_ROWS={drums:[['KICK',e=>e.k],['SNARE',e=>e.sn||e.gh||e.rs],['CLAP',e=
 function sizeRoll(){const c=$('#roll');if(!c)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
 function rollNotes(p,src){const pat=src||patFor(p,'A'),out=[];const ci=s=>S.slots[(s>>4)%4],nci=s=>S.slots[((s>>4)+1)%4];
   for(let s=0;s<64;s++){const e=pat[s];if(!e)continue;const c=ci(s),L0=out.length;
-   if(p==='bass'){const b=S.bassFollow===false?S.slots[0]:c,m=e.ap!=null?(()=>{const c2=s%16>=12?(S.bassFollow===false?b:nci(s)):b;return bassRoot(c2)+bassOff(e.ap,c2)-1})():e.ln?bassRoot(S.bassFollow===false?b:nci(s))-1:e.tone!=null?bassRoot(b)+bassOff(e.tone,b):e.off!=null?snap(bassRoot(b)+e.off):bassRoot(b)-1;out.push({s,len:(e.len||1),m:m+12*kn('bass','oct',0),v:e.ghost?.4:1})}
+   if(p==='bass'){const b=!bassFollows()?S.slots[0]:c,m=e.ap!=null?(()=>{const c2=s%16>=12?(!bassFollows()?b:nci(s)):b;return bassRoot(c2)+bassOff(e.ap,c2)-1})():e.ln?bassRoot(!bassFollows()?b:nci(s))-1:e.tone!=null?bassRoot(b)+bassOff(e.tone,b):e.off!=null?snap(bassRoot(b)+e.off):bassRoot(b)-1;out.push({s,len:(e.len||1),m:m+12*kn('bass','oct',0),v:e.ghost?.4:1})}
    else if(p==='lead'){const m=e.c!=null?chordTone(c,e.c,55):e.arp!=null?arpPitch(e,c,s):e.mo!=null?snap(pcNear((S.key+CH[c].off)%12,60)+e.mo):leadPitch(e);out.push({s,len:(e.len||1),m:m+12*kn('lead','oct',0),v:1})}
    else if(p==='keys')voiceNotes(chordNotes(c,55),e.inv,e.open).forEach(m=>out.push({s,len:e.len||1,m,v:e.v||.8}));
    else if(p==='chank')gtrVoicing(c).forEach(m=>out.push({s,len:e.k==='R'?1.6:.6,m,v:e.k==='R'?1:e.k==='m'?.6:.3}));

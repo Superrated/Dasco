@@ -106,7 +106,7 @@ const PLAY={
   {const tl=kn('perc','tamb',.55);if(tl>.03&&!(x.s%2===1&&(busy16(x)||percRest()))){const bs=x.s%16,acc=bs%8===4?1:bs%2===0?.72:.45;tamb16(x.t+x.f('perc')+(x.s%2?x.sw:0)+x.jit()*.6,tl*acc*x.hv(),x.s%2===1)}}
   const ck=kn('perc','conga',1),sh=kn('perc','shk',1),cw=kn('perc','cow',1);if(e.hi)bongo(tp,true,ck*e.hi*x.hv());/* perc velocities come from the maps in 20-parts.js */if(e.lo)bongo(tp,false,ck*e.lo*x.hv());if(e.cb)cowbell(tp,cw*x.hv());
   if(e.sh)shaker(x.t+x.f('perc')+x.sw+x.jit(),sh*e.sh*x.hv(),x.s%2?.75:-.75);if(e.tb)tamb(tp,e.tb*x.hv())},
- bass(x){const st=bassStyle(),ci=S.bassFollow===false?S.slots[0]:x.ci,nci=S.bassFollow===false?S.slots[0]:x.nci;
+ bass(x){const st=bassStyle(),ci=!bassFollows()?S.slots[0]:x.ci,nci=!bassFollows()?S.slots[0]:x.nci;
   /* PULSE: the long notes pump in 8ths (deeper on the beat), MOVE sets how deep */
   if(st==='pulse'&&M.bassDuck&&x.s%2===0){const dp=.45+kn('bass','move',.5)*.45,t0=x.t+x.f('bass');M.bassDuck.gain.cancelScheduledValues(t0);M.bassDuck.gain.setTargetAtTime(1-dp*(x.s%4===0?1:.7),t0,.004);M.bassDuck.gain.setTargetAtTime(1,t0+.012,x.d*.55)}
   const e=x.pat('bass')[x.s];if(!e)return;let m;

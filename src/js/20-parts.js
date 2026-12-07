@@ -237,7 +237,7 @@ const GEN={
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
-  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];if(H.ev.some(e=>e[0]>=32)){p.length=64;p.fill(null)}H.ev.forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
+  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];if(H.ev.some(e=>e[0]>=32)||(H.bars&&H.bars<4)){p.length=64;p.fill(null)}evLoop(H.ev,H.bars).forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
   const mo=sp&&sp.mo!=null?MOTIFS[sp.mo]:pick(r,MOTIFS),hits=[];for(let s=0;s<12;s++)if(seed[s]&&(s%2===0||d>.6))hits.push(s);
   while(hits.length<mo.length)hits.push(Math.min(11,(hits.at(-1)??-3)+3));
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
@@ -294,6 +294,8 @@ const GEN={
    x dead note, <0 a semitone below the root, <<0 two below, ^0 a semitone above. flags: A accent, q quiet, 1-9 exact loudness, / slide in,
    p pop, n take the NEXT chord (a pushed note), + late, - early */
 /* v1.0 note velocity in the writer: 0 ghost, 1 soft, 2 mid, 3 accent (kept as the 6th value of a written note) */
+/* v1.0: a written line can be 1, 2 or 4 bars long; shorter lines repeat to fill the 4 bars */
+function evLoop(ev,bars){if(!bars||bars>=4)return ev;const L=bars*16,o=[];ev.forEach(e=>{if(e[0]<L)for(let k=0;k<64;k+=L){const c=e.slice();c[0]=e[0]+k;o.push(c)}});return o.sort((a,b)=>a[0]-b[0])}
 const VEL_GAIN=[.35,.6,.9,1.15],VEL_NAME=['GHOST','SOFT','MID','ACCENT'];
 function parseBass(line,d){const toks=line.split(',').map(t=>t.trim().split(' ')),N=toks.some(t=>+t[0]>=32)?64:32,p=Array(N).fill(null);d=d==null?.6:d;
   toks.forEach(([st,tone,len,fl])=>{const s0=+st,s=Math.floor(s0+1e-6),f=fl||'';let e;

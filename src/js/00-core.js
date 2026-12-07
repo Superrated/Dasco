@@ -37,6 +37,9 @@ const nn=pc=>nnFor(pc,S.key,S.scale);
 const keyLabel=()=>nn(S.key)+({aeolian:'m',ionian:' maj',dorian:' dor',phrygian:' phr',harmonic:' hm',mixolydian:' mix'}[S.scale]||'m');
 const chordName=i=>nn((S.key+CH[i].off)%12)+CH[i].n;
 /* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */
+/* v1.0: the bass follows the chords only once you picked chords (and said FOLLOW); before that it stays on the home chord */
+const bassFollows=()=>S.bassFollow!==false&&!!(S.walk&&S.walk.cur&&S.walk.cur.keys);
+const bassCi=bar=>bassFollows()?S.slots[bar%4]:S.slots[0];
 const bassRoot=i=>{const t=36+((S.key%12)+12)%12,pc=((S.key+CH[i].off)%12+12)%12;let m=t+((pc-t)%12+12)%12;if(m-t>6)m-=12;return m};
 const bassBase=()=>40+((S.key-4+12)%12);
 const pentAt=i=>PENT[i%5]+12*Math.floor(i/5);

@@ -21,7 +21,7 @@ function rollFind(p,h){const pat=rollPat(p),Lp=pat.length;
   const N=rollNotes(p);for(const n of N){if(h.s>=n.s&&h.s<n.s+Math.max(1,Math.ceil(n.len))&&Math.abs(n.m-h.m)<=(p==='keys'||p==='chank'?24:1))return n.s%Lp}return -1}
 /* write a pitch into a note, in the part's own way */
 function rollSetPitch(p,i,m,s){const pat=rollPat(p),e=pat[i];if(!e)return;const ci=S.slots[(s>>4)%4];
-  if(p==='bass'){const mm=snap(m-12*kn('bass','oct',0)),b=S.bassFollow===false?S.slots[0]:ci;pat[i]={len:e.len||2,off:mm-bassRoot(b),fix:1,lock:e.lock,acc:e.acc}}
+  if(p==='bass'){const mm=snap(m-12*kn('bass','oct',0)),b=!bassFollows()?S.slots[0]:ci;pat[i]={len:e.len||2,off:mm-bassRoot(b),fix:1,lock:e.lock,acc:e.acc}}
   else if(p==='lead'){const want=snap(m-12*kn('lead','oct',0)),base=leadBase();let best=0,bd=99;for(let k=-14;k<=28;k++){const v=base+SCALE[((k%7)+7)%7]+12*Math.floor(k/7);if(Math.abs(v-want)<bd){bd=Math.abs(v-want);best=k}}
    pat[i]={i:best,len:e.len||2,fix:1,lock:e.lock}}}
 function rollAdd(p,h){const pat=rollPat(p),Lp=pat.length,i=h.s%Lp;
