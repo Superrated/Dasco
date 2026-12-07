@@ -124,7 +124,7 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 /* v0.195 levels re-matched: every sound measured on the same pattern, then set to the middle of its part */
 const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:-2.9,LIVE:3.5,ROOM:3,SP12:-3.4,NUDISCO:-2,FRENCH:-2.5,LOFI:-2.7,P808:1.2,PDISCO:2.8},
- perc:{'808':-3,bongos:6,timbales:4.8,agogo:2.6,claves:7,cabasa:1.7,tamb:.3,syndrum:-2.8,'727':1.9,congas:1.3,triangle:12,guiro:13,snaps:12,vibra:10,gclaps:11,whistle:5},
+ perc:{'808':-3,bongos:6,timbales:4.8,agogo:2.6,claves:7,cabasa:-2,tamb:.3,syndrum:-2.8,'727':1.9,congas:1.3,triangle:6,guiro:8,snaps:8,vibra:6.5,gclaps:7,whistle:2}/* v1.1 by ear: the guiro was too upfront. Measured: guiro, triangle, snaps, vibraslap and group claps peaked 6-8 dB over the conga sets (at full scale): guiro -5 dB, triangle -6, snaps -4, vibra -3.5, group claps -4, cabasa -3.7, whistle -3 */,
  bass:{vabass:1.6,vasyncb:4.5,plfm:2.5,round:-1,steel:6.8,slap:6.7,moog:2,saw:4.6,taurus:1.5,sub:-4.9,boogie:0.5,sh101:2,obx:2,muted:8.9,sync:2.5,odyssey:4.6,fm:-1.1},
  chank:{wahphase:3.0,phasechorus:2.2,envphase:3.5,telephase:4.3,strat:4.0,tele:7.6,jazz:3.5,muted:4.5,wah:1.6,env:4.7,octave:4.5,phase:3.8,twelve:4.2},
  keys:{fmep:-6.4,fmclav:4.1,vapoly:-0.4,vasyncs:3.8,piano:4,organ:8.5,brass:7,pad:-2.7,strings:-2.2,dxep:-3,vibes:-2.3,clav:5.1},

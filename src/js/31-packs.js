@@ -39,30 +39,30 @@ function formSheet(){sheet(b=>{b.append(el('h2','','SONG LENGTH'),el('p','','How
 const BRK_PARTS={discoBreak:['drums','perc','bass'],sequencer:['perc','bass','lead'],beatless:['keys','hstr'],chordsOnly:['keys'],percBass:['perc','bass'],
  congaBreak:['perc'],drumBreak:['drums','perc'],bassAlone:['bass','perc'],filterLoop:['chank','keys'],hookBreak:['perc','keys','lead'],melody:['keys','lead'],topsOnly:['drums','perc']};
 const PACKS=[
- {id:'paris',map:'I2 R1 G2 A2 H2 K1 P2 B2 h1 k1 P3 O2',n:'PARIS FILTER',d:'filter house: the loop behind a filter that opens, short builds, the kick drops out',era:'house',pump:.5,swing:.59,
+ {id:'paris',map:'I1 R1 G1 A2 H2 P1 K1 P2 B2 h1 k1 P3 O2',n:'PARIS FILTER',d:'filter house: the loop behind a filter that opens, short builds, the kick drops out',era:'house',pump:.5,swing:.59,
   fill:['hatRoll','pickup'],fillRate:.5,build:['sweepRiser','loopShrink'],drop:['crash','clapStack'],down:['filterDown','filterDown'],mid:'kickDrop',brk:'filterLoop',form:'dj',
   blk:{intro:{parts:['drums','chank'],sweep:[.5,.62]},ride:{parts:['drums','perc','chank'],sweep:[.55,.72]},gtrIn:{sweep:[.62,.82]},grvA:{sweep:[.72,.92]},grvB:{sweep:[.66,1]},break:{sweep:[.3,.85]},outro:{parts:['drums','perc','chank'],sweep:[.9,.4]}}},
- {id:'modern',map:'I1 R2 G1 H2 K1 A2 b1 K2 P3 O1',n:'MODERN DISCO',d:'today\'s disco: the hook teased up front, snare-roll builds, a short song',era:'disco',pump:.3,swing:.54,
+ {id:'modern',map:'I1 R1 G1 H2 A1 P1 K1 A2 b1 K1 P3 O1',n:'MODERN DISCO',d:'today\'s disco: the hook teased up front, snare-roll builds, a short song',era:'disco',pump:.3,swing:.54,
   fill:['pickup','hatRoll'],fillRate:.5,build:['sweepUp','rollRiser'],drop:['crash','clapStack'],down:['gap','gap'],mid:'thin',brk:'hookBreak',form:'club',
   blk:{intro:{parts:['drums','chank'],sweep:[.45,.75],set:{hook:true}},ride:{parts:['drums','perc','chank']}}},
- {id:'philly',map:'I1 R1 G1 A2 B2 H2 K1 R1 G1 P3 O2',n:'PHILLY STRINGS',d:'classic disco: tom fills, string runs, a drum break, a key change at the end',era:'disco',pump:.12,swing:.52,
+ {id:'philly',map:'I1 R1 A2 H2 P1 B2 K1 r1 g1 h1 P3 O2',n:'PHILLY STRINGS',d:'classic disco: tom fills, string runs, a drum break, a key change at the end',era:'disco',pump:.12,swing:.52,
   fill:['tom','pickup'],fillRate:1,build:['strRun','crash4'],drop:['stab','stab'],down:['gap','dub'],mid:'none',brk:'drumBreak',form:'classic',sig:'keyUp',
   blk:{intro:{parts:['drums','perc']}}},
- {id:'munich',map:'I2 R3 A2 B2 H2 K1 A2 P3 O3',n:'MUNICH MACHINE',d:'machine disco: the sequencer bass starts alone, the filter opens, long and hypnotic',era:'space',pump:.3,swing:.5,
+ {id:'munich',map:'I1 R2 A2 H2 P1 B2 K1 A2 P3 O2',n:'MUNICH MACHINE',d:'machine disco: the sequencer bass starts alone, the filter opens, long and hypnotic',era:'space',pump:.3,swing:.5,
   fill:['snareRoll','laser'],fillRate:.5,build:['sweepUp','sweepRiser'],drop:['crash','octDrop'],down:['powerDown','thinOut'],mid:'hatsOnly',brk:'sequencer',form:'hypnotic',
   blk:{intro:{parts:['drums','bass'],sweep:[.35,.75],set:{hatsOnly:true}},outro:{parts:['drums','bass'],sweep:[.9,.4]}}},
- {id:'italo',map:'I1 R1 A1 H1 a1 h1 B1 K1 H1 a1 P2 O1',n:'ITALO NIGHTS',d:'synth disco: toms and lasers, risers, the bass drops an octave on the peak',era:'space',pump:.3,swing:.5,
+ {id:'italo',map:'I1 A1 H1 P1 a1 h1 B1 K1 H1 a1 P2 O1',n:'ITALO NIGHTS',d:'synth disco: toms and lasers, risers, the bass drops an octave on the peak',era:'space',pump:.3,swing:.5,
   fill:['tom','laser'],fillRate:.75,build:['riser','rollRiser'],drop:['crash','octDrop'],down:['gap','powerDown'],mid:'none',brk:'melody',form:'classic',
   blk:{intro:{parts:['drums','keys'],sweep:[.5,.8]}}},
- {id:'cosmic',map:'I2 R2 G2 A3 B2 H2 K2 P3 O3',n:'COSMIC SLOW',d:'slow and spacey: congas, reverb swells, echo throws, a beatless break',era:'space',pump:.15,swing:.54,
+ {id:'cosmic',map:'I1 R1 G1 A2 H2 P1 B2 K2 H1 P3 O2',n:'COSMIC SLOW',d:'slow and spacey: congas, reverb swells, echo throws, a beatless break',era:'space',pump:.15,swing:.54,
   fill:['conga','cowbell'],fillRate:.75,build:['stringSwell','washBuild'],drop:['crash','boom'],down:['dub','powerDown'],mid:'halfTime',brk:'beatless',form:'extended',
   blk:{intro:{parts:['perc','keys'],sweep:[.5,.8]},outro:{parts:['perc','keys'],sweep:[.9,.5]}}},
- {id:'garage',map:'I2 R1 G1 A2 H2 B2 K1 r1 a1 P3 O2',n:'NIGHT GARAGE',d:'deep house: chords before the bass, hat and clap rolls, a sub boom on the peak',era:'house',pump:.35,swing:.6,
+ {id:'garage',map:'I1 R1 G1 A2 H2 P1 B2 K1 r1 a1 P3 O2',n:'NIGHT GARAGE',d:'deep house: chords before the bass, hat and clap rolls, a sub boom on the peak',era:'house',pump:.35,swing:.6,
   fill:['hatRoll','clapRoll'],fillRate:.5,build:['lighten','snareBuild'],drop:['crash','boom'],down:['gap','thinOut'],mid:'thin',brk:'chordsOnly',form:'extended',
   blk:{ride:{parts:['drums','perc','keys']}}},
- {id:'jack',map:'I2 R2 A2 B2 K1 A1 H2 k1 P2 r1 O2',n:'WAREHOUSE JACK',d:'raw house: kick rolls, the kick drops out, a break of hats and percussion',era:'house',pump:.42,swing:.56,
+ {id:'jack',map:'I1 R1 A2 H1 P1 B2 K1 A1 H2 k1 P2 r1 O2',n:'WAREHOUSE JACK',d:'raw house: kick rolls, the kick drops out, a break of hats and percussion',era:'house',pump:.42,swing:.56,
   fill:['kickRoll','rimRoll'],fillRate:.5,build:['kickDrop','stripDown'],drop:['clapStack','boom'],down:['thinOut','gap'],mid:'kickDrop',brk:'topsOnly',form:'dj'},
- {id:'rink',map:'I1 G1 A2 H2 B1 K1 H1 P2 O1',n:'ROLLER BOOGIE',d:'funky boogie: the bass up front, clap rolls and tom fills, short and bouncy',era:'disco',pump:.18,swing:.57,
+ {id:'rink',map:'I1 G1 A1 H2 P1 B1 K1 H1 P2 O1',n:'ROLLER BOOGIE',d:'funky boogie: the bass up front, clap rolls and tom fills, short and bouncy',era:'disco',pump:.18,swing:.57,
   fill:['clapRoll','tom'],fillRate:1,build:['revSnare','snareBuild'],drop:['crash','stab'],down:['gap','gap'],mid:'none',brk:'bassAlone',form:'club',
   blk:{intro:{parts:['drums','bass']}}}];
 /* packs from before the rework live on as the pack that took over their style, so saved songs keep working */
@@ -77,6 +77,8 @@ function packParts(k){const B=BLOCKS[k],pk=curPack();if(!pk)return B.parts;if(k=
    classic disco: build up to the full band, break down to drums and percussion, then the bass comes back, then the guitar, then everything (the classic disco-mix break).
    Italo: a real verse and hook song, sections of 4 and 8 bars that keep swapping, one instrumental break, the hook again. machine disco: long, few changes, one break.
    deep house: a long percussion intro, a full song, and after the break the parts come back in steps. jack: beat-first, the hook rare, short breaks. */
+/* v1.1 the songs waited too long for the full sound (the first PEAK came at 50-75% of the song): every map now has a shorter intro and a first, short PEAK right after the first HOOK,
+   at about a third of the song; the BREAK and the long PEAK still come after it */
 const MAP_CODE={I:0,R:1,G:8,A:2,B:3,H:4,K:5,P:6,O:7},_poCache={};
 function packOrder(pk,form){pk=pk===undefined?curPack():pk;form=form||formOf();const base=SONG_FORMS[form];if(!pk||!pk.map)return base;const key=pk.id+'|'+form;if(_poCache[key])return _poCache[key];
   let segs=pk.map.split(' ').map(x=>({k:MAP_CODE[x[0].toUpperCase()],n:+x.slice(1),min:x[0]===x[0].toUpperCase()?1:0}));

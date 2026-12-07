@@ -136,9 +136,13 @@ function hatX(t,kind,vel){MT('drums',t,kind==='ph'?44:46,.1,vel);if(M.oh){try{M.
 function ride(t,vel){hit('rd',t,vel*.39,.28,M.hatIn||M.hatBus)}
 function revSnare(t,vel){const b=kit().rs;if(!b)return;const s=ctx.createBufferSource();s.buffer=b;const g=G(vel*.4*(KITGAIN[kitName()]||1)),st=t-b.duration,now=ctx.currentTime;
   s.connect(g).connect(M.drums);g.connect(M.roomSend);if(st>=now)s.start(st);else s.start(now,Math.min(b.duration-.01,now-st))}
-function snare(t,vel){hit('snare',t,vel*.64,0,M.drums,true);if(M.snSend&&vel>.3){hit.inner=1;try{hit('snare',t,vel*.64*.5,0,M.snSend)}finally{hit.inner=0}}}
+/* v1.1 by ear: some kits had the snare and clap too upfront and too wide. Measured against each kit's own kick: the hot ones come down so the snare sits about 9.5 dB and the clap about 9 dB under the kick;
+   the clap's second layer sits closer to the middle (pan 0.3 -> 0.15) and both send a third less to the long plate reverb */
+const KIT_BACK={'606':[-1,-2.2],'808':[-1,-2.2],'909':[-2.1,-3.2],LINN:[-1.8,-1.9],LIVE:[-1.8,0],NUDISCO:[-2.1,0],LOFI:[-1.2,0],PDISCO:[-.9,0],'707':[0,-.5],FRENCH:[0,-.6]};
+const kitBack=i=>{let id='';try{id=sndId('drums')}catch(e){}const k=KIT_BACK[id];return k?Math.pow(10,k[i]/20):1};
+function snare(t,vel){vel*=kitBack(0);hit('snare',t,vel*.64,0,M.drums,true);if(M.snSend&&vel>.3){hit.inner=1;try{hit('snare',t,vel*.64*.33,0,M.snSend)}finally{hit.inner=0}}}
 /* v0.178 genre doc: a doubled clap a hair after the beat (flam), a little to one side, and the backbeat gets its own big reverb against the dry kick */
-function clap(t,vel,pan){hit('clap',t,vel*.6,pan||0,M.drums,true);hit.inner=1;try{hit('clap',t+.019,vel*.6*.55,(pan||0)+(Math.random()<.5?.3:-.3),M.drums,true);if(M.snSend)hit('clap',t,vel*.6*.5,0,M.snSend)}finally{hit.inner=0}}
+function clap(t,vel,pan){vel*=kitBack(1);hit('clap',t,vel*.6,pan||0,M.drums,true);hit.inner=1;try{hit('clap',t+.019,vel*.6*.55,(pan||0)+(Math.random()<.5?.15:-.15),M.drums,true);if(M.snSend)hit('clap',t,vel*.6*.33,0,M.snSend)}finally{hit.inner=0}}
 function cowbell(t,vel){hit('cb',t,vel*.45,.5,M.perc)}
 function shaker(t,vel,pan){hit('sh',t,vel*.5,pan==null?-.3:pan,M.shk)}
 function tamb(t,vel){hit('tb',t,vel*.4,-.5,M.perc)}
