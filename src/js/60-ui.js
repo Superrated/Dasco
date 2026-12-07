@@ -88,6 +88,19 @@ function songViewDraw(){const box=$('#songView');box.textContent='';if(S.songVie
 const MIXP=[...PL,'smp','vox'];const MIXL={smp:'LOOP',vox:'VOCALS'};
 function mixDb(p){return p==='smp'?Math.round((smpK('level',.6)-.6)*30*2)/2:p==='vox'?(S.voxDb||0):kn(p,'db',0)}
 function mixSet(p,db){if(p==='smp'){setKn('sample','level',.6+db/30);if(ctx)smpApply()}else if(p==='vox'){S.voxDb=db;if(M.vox)M.vox.gain.setTargetAtTime(.9*Math.pow(10,db/20),ctx.currentTime,.03)}else{setKn(p,'db',db);applySounds()}saveSoon()}
+/* v1.1 THE MIXER: one screen for every part, opened from MIXER ▸ on a tweak screen and from SONG > MIX.
+   Each part: LEVEL (dB, the same level as SONG > MIX), FILTER, GRIT and SPACE or ECHO (the knobs that used to sit on each part's MIX page). */
+function mixerSheet(focus){sheet(b=>{b.classList.add('mixerbox');b.append(el('h2','','MIXER'));const g=el('div','mixer');
+  g.append(el('span','mxh',''),...['LEVEL','FILTER','GRIT','SPACE'].map(l=>el('span','mxh',l)));
+  MIXP.forEach(p=>{const nm=el('b','mxn'+(p===focus?' on':''),MIXL[p]||LABEL[p]);nm.style.setProperty('--c',COL[p]||COL.vox);g.append(nm);
+   const lv=el('input');lv.type='range';lv.min=-12;lv.max=6;lv.step=.5;lv.value=mixDb(p);lv.title='LEVEL';lv.style.setProperty('--c',COL[p]||COL.vox);
+   lv.addEventListener('input',()=>{ensureAudio();mixSet(p,+lv.value)});lv.addEventListener('dblclick',()=>{lv.value=0;mixSet(p,0)});g.append(lv);
+   if(!PL.includes(p)){g.append(el('span'),el('span'),el('span'));return}
+   const was=(S.kPg||{})[p];S.kPg={...(S.kPg||{}),[p]:'mix'};let K=[];try{K=knobsFor(p)}catch(e){}S.kPg[p]=was;if(was==null)delete S.kPg[p];
+   ['FILTER','GRIT',['SPACE','ECHO']].forEach(l=>{const k=K.find(x=>Array.isArray(l)?l.includes(x.l):x.l===l);if(!k){g.append(el('span'));return}
+    const i=el('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=clamp(k.get(),0,1);i.title=k.l;i.style.setProperty('--c',COL[p]);
+    i.addEventListener('input',()=>{ensureAudio();k.set(+i.value);saveSoon()});g.append(i)})});
+  b.append(g,el('p','minehint','LEVEL is the same slider as in SONG > MIX. Double-tap a level to reset it.'),row(btn('DONE',()=>{closeSheet();try{refresh()}catch(e){}},'gold')))})}
 function mixView(box){const rows=el('div','mixrows songmix');
   MIXP.forEach(p=>{const r=el('div','mixrow');r.style.setProperty('--c',COL[p]||COL.vox);const isP=PL.includes(p),P=isP?S.players[p]:null,k=S.blk,B=BLOCKS[k],X=B?blkSet(B.id):{},def=B&&blkDefOn(k,p)?'on':'off',st=(X.mute||{})[p]||def;
    /* v1.0: ON/OFF here is the mute of the block that is playing now (the same switch as PARTS in its settings): it acts right away and the next block keeps its own. A part left out with a NONE card turns on everywhere */
@@ -100,7 +113,7 @@ function mixView(box){const rows=el('div','mixrows songmix');
   /* the whole track: one sound to pick, and how loud */
   const pr=el('div','frow mstpre');MST_PRE.forEach(([n,V])=>{const on=Object.entries(V).every(([k,x])=>Math.abs(mst(k)-x)<.01);const b=btn(n,()=>{ensureAudio();Object.entries(V).forEach(([k,x])=>mstSet(k,x));toast('Sound: '+n);songViewDraw()});if(on)b.classList.add('on');pr.append(b)});
   const lr=el('div','mixrow mstrow'),ll=el('input');ll.type='range';ll.min=0;ll.max=1;ll.step=.01;ll.value=mst('loud');ll.addEventListener('input',()=>{ensureAudio();mstSet('loud',+ll.value);songViewDraw.k&&0});lr.append(el('b','','LOUDNESS'),ll);
-  box.append(el('p','minehint mixhint','ON / OFF: only in '+tileNameOf(S.blk)+', the part of the song playing now'),rows,el('h3','mixh','THE WHOLE TRACK'),pr,lr,...mixFeel())}
+  box.append(el('p','minehint mixhint','ON / OFF: only in '+tileNameOf(S.blk)+', the part of the song playing now'),rows,row(btn('MIXER: FILTER · GRIT · SPACE ▸',()=>{ensureAudio();mixerSheet()})),el('h3','mixh','THE WHOLE TRACK'),pr,lr,...mixFeel())}
 /* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
 function mixFeel(){const sl=(lab,get,set)=>{const r=el('div','mixrow mstrow'),i=el('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=get();i.addEventListener('input',()=>{ensureAudio();set(+i.value);saveSoon()});r.append(el('b','',lab),i);return r};
   const d=el('div','mixrow mstrow dgrow'),db=btn(S.dense===false?'OFF':'ON',()=>{S.dense=S.dense===false;db.textContent=S.dense===false?'OFF':'ON';db.className=S.dense===false?'mute':'on';saveSoon()});db.className=S.dense===false?'mute':'on';d.append(el('b','','DENSITY GUARD'),el('small','dgh','max 4 parts at once'),db);

@@ -75,15 +75,46 @@ function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c
   if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=hookOf(c.f);S.leadDbl=H.dbl||0}
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);/* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
-  if(c.p==='keys'&&S.walk.cur.bass&&!S.askedFollow){S.askedFollow=true;saveSoon();askFollow()}else sgtSay(rnd(SGT[c.p].ok));
+  if(c.p==='keys'&&S.walk.cur.bass&&!S.askedFollow){S.askedFollow=true;saveSoon();askFollow()}else{S.walk.cur[c.p]=c;sgtSay(bandTip(c.p)||(c.title?c.title.charAt(0)+c.title.slice(1).toLowerCase()+'. ':'')+rnd(SGT[c.p].ok))}
   S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
 function pickCard(c){ensureAudio();if(c.p==='bpm'){pickBpm(c);return}if(c.mine){const O=mineOwn(c.p).find(x=>x.n===c.mn);if(O){mineApply(c.p,O);if(!S.playing)start();refreshWalk();saveSoon()}return}if(c.loop){const v=LOOP_LIST.find(x=>x.id===c.lid);if(!v){sgtSay('That loop is gone from MY LOOPS.');return}if(SMP&&SMP.lid===c.lid&&S.smp.on){goStep(WALK.indexOf('sample'));return}loopLoad(v);SMP.lid=c.lid;smpMixSet('lead');S.smp.on=true;S.smpView='play';sgtSay('Your loop '+v.name+' takes the hook. Tap it again to shape it on SAMPLE IT.');refreshWalk();saveSoon();return}const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
-  /* the KEYS switch stays off while you pick progressions */if(S.players[c.p]&&S.players[c.p].mute&&c.p!=='keys'){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
+  /* the KEYS switch stays off while you pick progressions */if(S.players[c.p]&&S.players[c.p].mute&&c.p!=='keys'){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();const t=bandTip(c.p)||tweakLine(c.p);if(t)sgtSay(t);return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
 
 /* ---------- Sgt. Groove ---------- */
 let sgtText='',sgtBtns=null;
 function sgtSay(t,btns){sgtText=t;sgtBtns=btns||null;const b=$('#wsay');if(!b)return;b.textContent=t;if(btns){const r=el('div','wbtns');btns.forEach(([l,fn])=>{const x=el('button','',l);x.addEventListener('click',fn);r.append(x)});b.append(r)}
   b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+/* v1.1 SGT. GROOVE'S LINES. Four rules: never stale (always about the screen you are on), react to what you just did
+   (name the card, sound or knob and say what it does), listen to the whole band (one useful tip when parts clash or something is missing),
+   short and in character: drill sergeant on the first steps, laid-back DJ on the last. At least three lines per situation. */
+const sgtDJ=()=>S.walk&&S.walk.step>=WALK.indexOf('perc');
+const SGT_OPEN={drill:['Copy that.','Roger, recruit.','Noted, soldier.','At ease.'],dj:['Mmm.','Nice.','Smooth.','Oh yes.']};
+const KNOB_D={BUSY:'More notes, more motion; fewer notes, more room for the others.',PUSH:'Pushed notes land just before the beat and pull the groove forward.',WALK:'Walking notes step between the chord tones.',
+ OCTAVE:'Lower sits under the band, higher cuts through.',MOVE:'How much the line changes over the bars.',PLUCK:'How hard the filter snaps open on each note: the disco pew.',LENGTH:'Short notes bounce, long notes sing.',
+ SLIDE:'Notes glide into each other.',WEIGHT:'More or less low end under the line.',FILTER:'Darker or brighter. Closed sits back, open jumps out.',GRIT:'A bit of dirt makes it sound like tape and real gear.',
+ ECHO:'Echo fills the gaps between the notes.',SPACE:'Room around the sound. Less is tighter, more is dreamier.',LEVEL:'How loud this part sits in the band.',CHOP:'Cuts the chords into shorter hits.',
+ VOICE:'How the chord notes are spread: close and warm, or wide and open.',ATTACK:'How fast each note starts: soft swell or sharp hit.',TONE:'The colour of the sound.',EVOLVE:'The sound slowly changes over the song.',
+ RING:'How long the strings ring after each stroke.',WAH:'The wah opens and closes with the strokes.',FILLS:'Little runs at the end of a phrase.',CHORUS:'Thickens the sound, slightly wobbly.',PHASER:'That swirling 70s whoosh.',
+ DOUBLE:'A second take on the other side. Wider and fatter.',PICK:'Soft fingers or a hard, bright pick.',VARY:'How much the hook changes each time round.',WOW:'How far the filter jumps open on each note.',GLIDE:'Notes slide into the next one.',
+ LAYER:'A second layer under the main sound.',RUNS:'Quick runs into the next phrase.',WIDTH:'Narrow in the middle or wide across the speakers.',MOTION:'Still lines or big gestures.',HATS:'How loud the hi-hats sit.',
+ CONGAS:'How loud the hand drums sit.',TAMB:'How much tambourine shakes along.',COWBELL:'More cowbell. Always a valid answer.',SHAPE:'The order the arp plays the notes.',RATE:'How fast the arp runs.',RANGE:'How many octaves the arp climbs.'};
+const TWEAK_L={drums:['Drum shop is open, recruit. Turn a knob and you hear it right away.','Shape the beat. BUSY adds ghost notes, HATS sets the hi-hats.','Your beat, your rules. RE-ROLL if you want another take.'],
+ bass:['Bass shop. BUSY for more notes, SLIDE on the SOUND page for that rubber feel.','The low end is yours. REPEATS makes a short line loop round.','Shape the bassline. Less is often more down here.'],
+ keys:['Chords on the bench. CHOP cuts them into stabs, VOICE spreads them out.','Tap a chord name to swap it. CHORDS CHANGE sets how fast they move.','Shape the chords. Keep them out of the bass and the guitar\'s way.'],
+ chank:['Guitar time. WAH for the chew, STRUM ▾ for a new rhythm.','Shape the chank. WITH THE CHORDS decides if it moves or holds.','The guitar is yours. RING short for funk, long for shimmer.'],
+ perc:['Percussion. Turn up the congas, the tambourine or the cowbell.','Shape the shakers and drums. BUSY adds more hits.','Percussion is the sparkle. Keep it light under a busy beat.'],
+ lead:['The hook is yours. PLAYS sets how often it comes round.','Shape the hook. DOUBLED makes it fatter, ARP turns it into a run.','Hook shop. Keep it short and sweet.'],
+ hstr:['Strings on the bench. STYLE ▾ for a different move.','Shape the strings. WIDTH spreads them across the speakers.','Keep the strings light. They should frame the hook, not fight it.']};
+function tweakLine(p){const L=TWEAK_L[p];return L?rnd(L):null}
+function knobLine(p,l,v){const d=KNOB_D[l];if(!d)return l+' '+v+'.';const o=rnd(SGT_OPEN[sgtDJ()?'dj':'drill']);return rnd([l+': '+v+'. '+d,o+' '+l+' set to '+v+'. '+d,d+' Now: '+v+'.'])}
+/* listens to the whole band: one tip when parts clash or something is missing (null when all is well) */
+function bandTip(p){const cur=S.walk.cur||{},P=S.players,on=q=>!!cur[q]&&P[q]&&!P[q].mute,dj=sgtDJ();
+  if((p==='bass'||p==='chank')&&on('bass')&&on('chank')&&P.bass.dens>.62&&P.chank.dens>.62)return rnd(dj?['Bass and guitar are both talking at once. Turn BUSY down on one of them.','Two busy parts in the low mids. Let one of them breathe: BUSY down.','Bass and guitar are crowding each other. Calm one down and the groove opens up.']:['Bass and guitar are both talking at once, recruit. Turn BUSY down on one of them.','Two busy parts, one dance floor. BUSY down on bass or guitar, soldier.','Too much chatter down there. One of them needs to calm down. BUSY, recruit.']);
+  if((p==='lead'||p==='hstr')&&on('lead')&&on('hstr'))return rnd(['Strings are playing too. Let the hook lead, they can answer.','Hook and strings both want the spotlight. Pick a sparse string style and let the hook sing.','Two melodies at once. Keep one of them quiet, or the song will tell you itself.']);
+  if((p==='keys'||p==='bass')&&on('keys')&&on('bass')&&S.bassFollow===false)return rnd(['The chords move, the bass holds the root. Hypnotic. Or switch WITH THE CHORDS on the bass screen.','Bass is staying put while the chords change. On purpose? Then keep it.','Chords are moving, the bass is not. Flip WITH THE CHORDS on the bass if it rubs.']);
+  if(['vox','sample','feel','pack'].includes(p)&&!cur.lead&&!S.tipHook){S.tipHook=1;return rnd(['No hook yet. A groove without a hook is a dance without a name. HOOK is one tap back.','Still no hook. Fine for a deep groove, but the song will feel empty at the peak.','The hook step is empty. Go back to HOOK when you want something to hum.'])}
+  if((p==='feel'||p==='pack')&&S.vox&&S.vox.some(v=>v.buf)&&!S.tipVox){S.tipVox=1;return rnd(['Your vocal is loaded. In SONG, WHEN decides where it sings.','The vocal is in. Check WHEN on the vocal pad so it sings at the right moments.','Vocal ready. Place it in the song with WHEN, or let AUTO do it.'])}
+  return null}
 function askFollow(){sgtSay('Chords changed! Should the bass follow the chords, or stay on the root?',[['FOLLOW',()=>{S.bassFollow=true;sgtSay('The bass follows. Smart.');saveSoon()}],['STAY ON ROOT',()=>{S.bassFollow=false;sgtSay('Bass holds the fort. Hypnotic!');saveSoon()}]])}
 /* the dog: flat 70s style, sergeant cap and shades, bobbing on the kick */
 function drawSgt(){const cv=$('#sgt');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,k=W/80,bob=(S.kickFlash||0)*3*k;g.clearRect(0,0,W,W);g.save();g.translate(0,bob);
@@ -164,7 +195,7 @@ function keyPrev(c){const r=el('span','wprev kbprev'),k=c.key??S.key,sc=(SCALES[
 /* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
 /* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
 function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SOUND · '+(WLABEL[p]||p).toUpperCase()));const g=el('div','sndgrid');
-  SOUNDS[p].forEach(([id,n])=>{const x=btn(n,()=>{ensureAudio();pushHist(p);setSnd(p,id);if(ctx)applySounds();if(!S.playing)start();saveSoon();$('#wknobs').dataset.k='';sndSheet(p)});if(id===sndId(p))x.classList.add('on');g.append(x)});
+  SOUNDS[p].forEach(([id,n])=>{const x=btn(n,()=>{ensureAudio();pushHist(p);setSnd(p,id);if(ctx)applySounds();if(!S.playing)start();saveSoon();$('#wknobs').dataset.k='';sgtSay(rnd([n+' it is.',n+'. Listen to it with the band, not alone.',sgtDJ()?'Ah, '+n+'. Lovely.':n+'. Good choice, recruit.']));sndSheet(p)});if(id===sndId(p))x.classList.add('on');g.append(x)});
   b.append(g,el('p','minehint','Tap a sound to hear it in your groove.'),row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
 /* ---------- strings: the style list ---------- */
 const STR_GROUPS=[['SWELLS',['swell','bloom','susrep','swellhit','swelldrop','callswell']],['HITS',['stab','twostabs','offbeat','pushed','dotted','clave','quarter','roll']],
@@ -257,7 +288,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   add('LEVEL',()=>(kn(p,'db',0)+12)/18,v=>{setKn(p,'db',Math.round(-12+v*18));if(ctx)applySounds()},()=>(kn(p,'db',0)>0?'+':'')+kn(p,'db',0)+' dB');
   K.push({l:'MORPH',hidden:1,get:()=>S.players[p].mor?S.players[p].mor.m:0,set:v=>setMorph(p,v),show:v=>''});return K}
 const SHOW_MORPH=false;
-function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textContent='';box.dataset.k=p+S.walk.step;const cur=S.walk.cur[p];
+function drawKnobs(p){try{markSwap()}catch(e){}if(S.kPg&&S.kPg[p]==='mix')S.kPg[p]='notes';const box=$('#wknobs');box.textContent='';box.dataset.k=p+S.walk.step;const cur=S.walk.cur[p];
   const head=el('div','khead'),kt=el('div','kt'),chips=el('div','kchips');head.append(kt);kt.append(el('b','',p==='key'?'GROOVE SETTINGS':p==='feel'?'THE FEEL':p==='sample'?'SAMPLE IT':'TWEAK THIS'),el('small','',p==='sample'?(SMP?(SMP.credit?'ⓘ '+creditLine(SMP.credit):S.smp.on?'replaces '+smpMixL()+' · '+CHOPS[chopIdx()][0]:'sample ready, switched off'):'record 2 bars of your band'):p==='feel'?'push a part ahead or lay it back':p==='key'?nn(S.key)+' '+SCALES[S.scale].n+' · tempo, swing, pump and tape':p==='hstr'&&strStyleNow()?STR_NAMES[strStyleNow()].toUpperCase()+' · '+sndName(p):(cur?cur.title+' · ':'')+sndName(p)));
   if(p==='sample'&&SMP&&SMP.credit){const sm=kt.querySelector('small');if(sm){sm.classList.add('kcredit');sm.addEventListener('click',creditSheet)}}
   /* v1.1 the buttons above the roll, three looks: RE-ROLL (an action, always first), settings (name above, value below, gold when on) and lists (▾) */
@@ -268,7 +299,7 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
    sgtSay(n===4?'Each chord holds for 2 bars. An 8-bar journey, very deep.':n?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');dropCache('keys');saveSoon()});tools.append(sb);
    if(!SUSTAIN.has(keysKind()))tools.append(kchip('menu','','RHYTHM',()=>{ensureAudio();rhythmSheet()}))}
   if(p==='bass'){const has=!!(S.walk.cur&&S.walk.cur.keys),fo=S.bassFollow!==false;
-   tools.append(kchip('cyc',has?'WITH THE CHORDS':'PICK CHORDS FIRST',!has?'ONE NOTE':fo?'FOLLOWS':'STAYS ON ROOT',()=>{if(!has){sgtSay('Pick chords first. Until then the bass stays on the home chord.');return}S.bassFollow=!fo;dropCache('bass');sgtSay(S.bassFollow?'The bass follows the chords.':'The bass holds the root. Hypnotic.');saveSoon();drawKnobs(p)},has&&fo))}
+   tools.append(kchip('cyc',has?'WITH THE CHORDS':'NO CHORDS YET',!has?'ONE NOTE':fo?'FOLLOWS':'STAYS ON ROOT',()=>{if(!has){sgtSay('Pick chords first. Until then the bass stays on the home chord.');return}S.bassFollow=!fo;dropCache('bass');sgtSay(S.bassFollow?'The bass follows the chords.':'The bass holds the root. Hypnotic.');saveSoon();drawKnobs(p)},has&&fo))}
   /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES, AMP and WITH THE CHORDS */
   if(p==='chank'){tools.append(kchip('menu','','STRUM',()=>{ensureAudio();strumSheet()}));
    const shv=()=>(GTR_SHAPE_N[S.gtrShape]||GTR_SHAPE_N.auto).replace(/^SHAPES: /,''),vb=kchip('cyc','CHORD SHAPES',shv(),()=>{S.gtrShape=GTR_SHAPES[(GTR_SHAPES.indexOf(S.gtrShape||'auto')+1)%GTR_SHAPES.length];kset(vb,shv());saveSoon();drawRoll()});tools.append(vb);
@@ -297,13 +328,13 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
    mr.append(el('b','','MORPH'),inp,tb);if(SHOW_MORPH)box.append(mr)}
   if(p==='sample'){if(smpView()==='get')return;if(S.smpPicking&&DIG&&SMP&&SMP.from==='rec')return;box.append(smpTabs(p));if((S.smpPage||'sound')==='tools'){box.append(smpTools(p));return}if(S.smpPage==='groove'){box.append(chopGrid(p));const RR=[[2,'8THS'],[1,'16THS'],[.5,'32NDS']],ri=S.smpRptRate??1,rw=el('div','srow2'),rb=el('button','ksmp kgo krpt'+(S.smpRpt?' on':''),'⟲ BEAT REPEAT');rb.addEventListener('click',()=>{smpRepeatGo(ri);rb.classList.add('on')});const rr=el('button','ksmp kset',RR.find(x=>x[0]===ri)[1]+' ▸');rr.addEventListener('click',()=>{const i=RR.findIndex(x=>x[0]===ri);S.smpRptRate=RR[(i+1)%3][0];drawKnobs(p)});const tw=el('button','ksmp kset'+(chopTurn()?' on':''),chopTurn()?'CHOP: AT THE TURN':'CHOP: ALWAYS');tw.addEventListener('click',()=>{S.kn=S.kn||{};S.kn.sample={...(S.kn.sample||{}),chopTurn:!chopTurn()};sgtSay(chopTurn()?'The loop plays straight; your chop only comes in on bars 7 and 8.':'The chop plays all the time.');saveSoon();drawKnobs(p)});rw.append(tw,rb,rr);box.append(rw)}/* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */S.smpBuild=null;}
-  if(SND_SHAPE[p]){const t=el('div','seg smptabs ktabs'),cur=(S.kPg||{})[p]||'notes';[['notes','NOTES'],['sound','SOUND'],['mix','MIX']].forEach(([k,l])=>{const b=btn(l,()=>{S.kPg={...(S.kPg||{}),[p]:k};drawKnobs(p)});if(cur===k)b.classList.add('on');t.append(b)});box.append(t)}
+  if(SND_SHAPE[p]){const t=el('div','seg smptabs ktabs'),cur=(S.kPg||{})[p]||'notes';[['notes','NOTES'],['sound','SOUND'],['mix','MIXER ▸']].forEach(([k,l])=>{const b=btn(l,()=>{if(k==='mix'){ensureAudio();mixerSheet(p);return}S.kPg={...(S.kPg||{}),[p]:k};drawKnobs(p)});if(cur===k)b.classList.add('on');t.append(b)});box.append(t)}
   const grid=el('div','kgrid');
   knobsFor(p).filter(K=>!K.hidden&&(p!=='sample'||K.pg===(S.smpPage||'sound'))).forEach(K=>{const w=el('div','knob'),dial=el('div','dial'),val=el('small');let v=clamp(K.get(),0,1);const show=()=>{dial.style.setProperty('--v',v);val.textContent=K.show(v)};
    if(S.lanes&&S.lanes[p]&&S.lanes[p][K.l])w.classList.add('auto');
    let y0=null,v0=0,lastTap=0;dial.addEventListener('pointerdown',e=>{ensureAudio();pushHist(p);dial.setPointerCapture(e.pointerId);y0=e.clientY;v0=v;const now=performance.now();if(now-lastTap<300){K.set(.5);v=clamp(K.get(),0,1);show();saveSoon()}lastTap=now});
    dial.addEventListener('pointermove',e=>{if(y0==null)return;const nv=clamp(v0+(y0-e.clientY)/160,0,1);if(Math.abs(nv-v)<.004)return;v=nv;K.set(v);recWrite(p,K.l,v);if(S.recMv)w.classList.add('auto');show()});
-   const up=()=>{if(y0==null)return;y0=null;v=clamp(K.get(),0,1);show();saveSoon()};dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up);
+   const up=()=>{if(y0==null)return;y0=null;v=clamp(K.get(),0,1);show();saveSoon();if(PL.includes(p)){const t=(K.l==='BUSY'&&bandTip(p))||knobLine(p,K.l,K.show(v));sgtSay(t)}};dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up);
    w.append(dial,el('b','',K.l),val);show();grid.append(w)});box.append(grid)}
 /* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
 function kchip(kind,cap,val,fn,on){const b=el('button','kevery k'+kind+(on?' on':''));if(kind==='act')b.textContent=val;else if(kind==='menu')b.textContent=val+' ▾';else b.append(el('small','',cap),el('b','',val));b.addEventListener('click',fn);return b}

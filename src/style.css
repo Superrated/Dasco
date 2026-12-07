@@ -773,3 +773,15 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* B9 the density guard switch reads like the ON / OFF buttons above it */
 #songView .dgrow button.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
 #songView .dgrow button.mute{opacity:1;color:var(--dim);border-color:var(--line)}
+/* ===== v1.1 PHASE 2 ===== */
+/* C1 the mixer: one row per part, four sliders */
+.mixerbox .mixer{display:grid;grid-template-columns:76px repeat(4,minmax(0,1fr));gap:6px 6px;align-items:center}
+.mixerbox .mxh{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--dim);text-align:center}
+.mixerbox .mxn{font-size:12px;letter-spacing:.04em;color:var(--c);border-left:3px solid var(--c);padding-left:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixerbox .mxn.on{background:rgba(243,230,208,.1);border-radius:0 6px 6px 0}
+.mixerbox input[type=range]{width:100%;min-width:0;accent-color:var(--c);height:30px;margin:0}
+/* C4 four doors, then the groups behind a door */
+#blkPanel .bsdoors{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#blkPanel .bsdoors button{min-height:36px;font-size:11px!important}
+#blkPanel .bssub{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-top:4px}
+#blkPanel .bssub button{min-height:30px;font-size:11px!important}
