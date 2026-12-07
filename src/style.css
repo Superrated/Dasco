@@ -655,20 +655,21 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.rhybox .rhygrid.rhy3{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#box.rhybox .rhy3 button{min-height:46px;padding:3px 4px}#box.rhybox .rhy3 b{font-size:11px}.rhyv i.hl{background:rgba(233,185,73,.45)}#box.rhybox .rhygrid button.on .rhyv i.hl{background:rgba(29,19,22,.45)}
 #box.strumbox h2{margin-bottom:2px}#box.strumbox .rhygrid{gap:4px;margin:6px 0 8px}#box.strumbox .rhygrid button{min-height:38px;gap:3px;padding:2px 3px}#box.strumbox .rhyv{height:7px}#box.strumbox .rhygrid b{font-size:11px;line-height:1.05}
 
-/* v1.0 SONG STRIP: the real order of the song, full width above the block tiles. The pack name under the title opens the pack sheet */
-#songStrip{display:flex;flex-direction:column;gap:3px;height:clamp(58px,8.6vh,76px);flex:none}
-#songStrip .ssrow{flex:1;min-width:0;min-height:0;display:flex;gap:2px}
-#songStrip .ssrun{position:relative;overflow:hidden;flex:1 1 0;min-width:0;min-height:0;height:100%;padding:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;border-radius:7px;border:1px solid transparent;background:color-mix(in srgb,var(--hue) 38%,#241a1e);color:#f3e6d0}
-#songStrip .ssrun i{position:relative;z-index:1;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.03em;white-space:nowrap;line-height:1}
-#songStrip .ssrun small{position:relative;z-index:1;font-size:9.5px;line-height:1;opacity:.75}
-#songStrip .ssrun .ssfill{position:absolute;left:0;top:0;bottom:0;width:0;background:#e9b949;opacity:.5}
-#songStrip .ssrun.sel{border-color:rgba(243,230,208,.8)}
-#songStrip .ssrun.now{border-color:#e9b949;color:#fff}
-.blk{border-top:3px solid var(--hue,var(--line))}.blk.unused{opacity:.55}
-#blkInfo{cursor:pointer;justify-self:start;border:1px solid rgba(233,185,73,.7);border-radius:999px;padding:3px 9px;color:#e9b949!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#blkInfo::after{content:'  ›'}
-@media (prefers-reduced-motion:no-preference){#songStrip .ssrun .ssfill{transition:width .2s linear}}
-/* the pack sheet: arrows to switch packs, four moments to hear */
+/* v1.0 SONG SCREEN: the tiles are the song, in playing order. One line (pack · length) above them opens the pack + length sheet */
+#blkHead{display:flex!important;gap:6px;align-items:stretch}
+#blkName,#blkInfo,#bForm,#bAuto{display:none!important}
+#songLine{flex:1;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border:1px solid rgba(233,185,73,.7);border-radius:10px;background:transparent;color:#e9b949;font-size:12.5px;letter-spacing:.06em;text-align:left}
+#songLine span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#songLine i{font-style:normal;font-size:16px}
+#blocks .blk{border-top:3px solid var(--hue,var(--line));min-height:0;padding:7px 8px 7px;justify-content:center;gap:6px}
+#blocks .blk b{font-size:clamp(11px,3.5vw,15px);white-space:normal;overflow:visible;text-overflow:clip;line-height:1.05;max-width:100%}
+#blocks .blk em{position:absolute;right:7px;bottom:6px;min-height:0;font-size:11px;color:var(--dim)}
+#blocks .blk.twin{outline:1px dashed rgba(243,230,208,.55);outline-offset:-2px}
+#blocks .blk.bsset::before{left:auto;right:7px;top:7px;bottom:auto}
+#blkPanel .bshead button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}#blkPanel .bshead button.has{border-color:#e9b949;color:#e9b949}
+@media (max-height:720px) and (max-width:560px){#blkPanel .bsopts p.minehint{display:none}}
+/* the pack + length sheet */
 .aphead{display:flex;align-items:center;gap:8px}.aphead h2{flex:1;text-align:center}.aphead button{min-height:40px;min-width:44px;font-size:20px}
-.apgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.apgrid button{min-height:48px;font-size:11.5px;padding:0 6px}
-/* short phones: the song strip needs the room, so the block tiles drop their count (the strip shows it) and the settings hint goes */
-@media (max-height:720px) and (max-width:560px){#songStrip{height:52px}#blocks .blk small{display:none}#blocks .blk{padding:5px 8px 5px;justify-content:center;gap:4px}#blkPanel .bsopts p.minehint{display:none}}
+.apgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.apgrid button{min-height:44px;font-size:11.5px;padding:0 6px}
+#sheet h3.aph{margin:2px 0 0;font-size:11.5px;letter-spacing:.1em;color:var(--dim);font-weight:700}
+.aplen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.aplen button{min-height:42px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.aplen button b{font-size:9.5px;letter-spacing:.03em;font-weight:700;line-height:1.05}.aplen button small{font-size:10px;opacity:.8}.aplen button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}

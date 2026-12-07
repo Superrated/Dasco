@@ -13,7 +13,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.playing
 /* v1.0: a short buzz on every tap of a button or card (Android; iPhones ignore it) */
 document.addEventListener('pointerdown',e=>{if(navigator.vibrate&&e.target.closest&&e.target.closest('button,.wcard,a.go'))try{navigator.vibrate(8)}catch(x){}},{passive:true});
 function wire(){
-  $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():start()});
+  $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():(S.mode==='track'&&typeof songPlaySel==='function'?songPlaySel():start())});/* v1.0: on the SONG screen PLAY plays the song from the selected tile */
   $('#bSet').addEventListener('click',setSheet);
   $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
 

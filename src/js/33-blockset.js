@@ -36,12 +36,15 @@ function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).lengt
 /* the song order with REPEAT applied: each run of the same block becomes 1, 2 or 3 of it */
 function repOrder(F){const out=[];for(let i=0;i<F.length;){let j=i;while(j<F.length&&F[j]===F[i])j++;const r=blkSet(BLOCKS[F[i]].id).rep,n=r&&r!=='auto'?+r:j-i;for(let q=0;q<n;q++)out.push(F[i]);i=j}return out}
 /* ---------- the panel under the blocks ---------- */
-function blkPanel(){const box=$('#blkPanel');if(!box)return;box.textContent='';const k=S.selBlk??S.blk,B=BLOCKS[k];if(!B)return;const X=blkSet(B.id),g=S.bsGroup||'parts';
-  const head=el('div','bshead');head.append(el('b','',B.name+' · settings'),btn('▶ PLAY IT',()=>{ensureAudio();pickBlock(k);if(!S.playing)start();refresh()},'gold'),...(blkChanged(B.id)?[btn('RESET',()=>{delete S.blkSet[B.id];blkRedo();})]:[]));box.append(head);
-  const tabs=el('div','bstabs');BS_GROUPS.forEach(([id,l])=>{const x=btn(l,()=>{S.bsGroup=id;blkPanel()});if(id===g)x.classList.add('on');const v=id==='parts'?Object.keys(X.mute||{}).length:X[id]&&X[id]!=='auto';if(v)x.classList.add('has');tabs.append(x)});box.append(tabs);
+function blkPanel(){const box=$('#blkPanel');if(!box)return;box.textContent='';const k=S.selBlk??S.blk,B=BLOCKS[k];if(!B)return;const X=blkSet(B.id),g=S.bsMore?(S.bsGroup||'parts'):'parts';
+  /* v1.0: PARTS is what you see; LOOP keeps this block going; MORE opens the other settings */
+  const head=el('div','bshead'),twins=typeof songRuns==='function'?songRuns().filter(q=>q.k===k).length:1,more=Object.keys(X).some(q=>q!=='mute'&&X[q]!=='auto');
+  const lp=btn('↻ LOOP TILE',()=>loopBlkToggle());if(S.loopBlk)lp.classList.add('on');const mb=btn(S.bsMore?'LESS':'MORE',()=>{S.bsMore=!S.bsMore;blkPanel()});if(more&&!S.bsMore)mb.classList.add('has');
+  head.append(el('b','',(S.selName||B.name)+(S.bsMore?'':' · parts')),lp,mb,...(blkChanged(B.id)?[btn('RESET',()=>{delete S.blkSet[B.id];blkRedo();})]:[]));box.append(head);
+  const tabs=el('div','bstabs');BS_GROUPS.forEach(([id,l])=>{const x=btn(l,()=>{S.bsGroup=id;blkPanel()});if(id===g)x.classList.add('on');const v=id==='parts'?Object.keys(X.mute||{}).length:X[id]&&X[id]!=='auto';if(v)x.classList.add('has');tabs.append(x)});if(S.bsMore)box.append(tabs);
   const opts=el('div','bsopts');
   if(g==='parts'){const mu=X.mute||{};BS_PARTS.forEach(([p,l])=>{const def=blkDefOn(k,p)?'on':'off',st=mu[p]||def,x=btn(l+(st==='off'?' · OFF':st==='thin'?' · THIN':' · ON'),()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx=(def==='on'?{on:'off',off:'thin',thin:'on'}:{off:'on',on:'thin',thin:'off'})[st];if(nx===def)delete Y.mute[p];else Y.mute[p]=nx;blkRedo()});
-    x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bson');if(mu[p])x.classList.add('bschg');opts.append(x)});opts.append(el('p','minehint','Shows what this block plays. Tap to switch: ON, OFF or THIN (every other bar). Gold edge = changed by you.'))}
+    x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bson');if(mu[p])x.classList.add('bschg');opts.append(x)});opts.append(el('p','minehint',''+(twins>1?'The dashed tile'+(twins>2?'s are':' is')+' this same block: a change here changes '+(twins>2?'them all':'both')+'. ':'')+'Tap a part: ON, OFF or THIN (every other bar).'))}
   else{const G=BS_GROUPS.find(x=>x[0]===g);if(G[2].length>9)opts.classList.add('bs4');G[2].forEach(([v,l])=>{const x=btn(l,()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};if(v==='auto')delete Y[g];else Y[g]=v;blkRedo()});if((X[g]||'auto')===v)x.classList.add('on');opts.append(x)})}
   box.append(opts)}
 /* re-plan after a change: the block you hear picks it up at its next bar 1 */
