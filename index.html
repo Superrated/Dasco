@@ -3544,15 +3544,16 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:-2.9,LIVE:3.5,ROOM:3,SP12:-3.4,NUDISCO:-2,FRENCH:-2.5,LOFI:-2.7,P808:1.2,PDISCO:2.8},
  perc:{'808':-3,bongos:6,timbales:4.8,agogo:2.6,claves:7,cabasa:1.7,tamb:.3,syndrum:-2.8,'727':1.9,congas:1.3,triangle:12,guiro:13,snaps:12,vibra:10,gclaps:11,whistle:5},
  bass:{vabass:1.6,vasyncb:4.5,plfm:2.5,round:-1,steel:6.8,slap:6.7,moog:2,saw:4.6,taurus:1.5,sub:-4.9,boogie:0.5,sh101:2,obx:2,muted:8.9,sync:2.5,odyssey:4.6,fm:-1.1},
- chank:{wahphase:0.5,phasechorus:-0.3,envphase:1,telephase:1.8,strat:1.5,tele:5.1,jazz:1,muted:2,wah:-0.9,env:2.2,octave:2,phase:1.3,twelve:1.7},
+ chank:{wahphase:3.0,phasechorus:2.2,envphase:3.5,telephase:4.3,strat:4.0,tele:7.6,jazz:3.5,muted:4.5,wah:1.6,env:4.7,octave:4.5,phase:3.8,twelve:4.2},
  keys:{fmep:-6.4,fmclav:4.1,vapoly:-0.4,vasyncs:3.8,piano:4,organ:8.5,brass:7,pad:-2.7,strings:-2.2,dxep:-3,vibes:-2.3,clav:5.1},
  lead:{wah:-4.5,fourths:0.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:4.7,fmbrass:-1.8,filter:-0.5,stab:-3.2,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-0.5,moog:-3.5,oct:1,section:9,vabrass:3.5,vasaw:9,vasync:5.8,vaoct:4.6,fmpiano:0.4,fmbell:6.5,fmstab:9.9,fmhorn:-0.1,strings:7,piano:2.6,rhodes:0.2,guitar:7,vibes:3,vamini:3.3,vaobstab:10,vasquare:9.3,vawhistle:11.3,vapluck:9,vafat:4.6,vaspace:8.8,fmclav:12.7,fmmarimba:11.1,fmorgan:1.7,fmvibes:3.8},
- /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:3.8,philly:5.7,obx:2.2,juno:4.8,polysix:4.7,violins:4.6,pizz:4.9,orch:4.2,harp:5,glass:4,pstr:6.9,pstrhi:9.9,pbrsec:7,pfmstr:4.6}};
+ /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:1.3,philly:3.2,obx:0.7,juno:3.3,polysix:3.2,violins:2.1,pizz:3.4,orch:1.7,harp:-1.5,glass:2.5,pstr:5.4,pstrhi:7.4,pbrsec:5.5,pfmstr:3.1}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */
+/* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */
 const STR_BODY=['philly','violins','pstr','pstrhi','pizz'];
-function strBody(){if(!M.hsBody)return;const on=STR_BODY.includes(sndId('hstr')),t=ctx.currentTime;[2,-1.5,2.5,-2.5].forEach((g,i)=>M.hsBody[i].gain.setTargetAtTime(on?g:0,t,.05))}
+function strBody(){if(!M.hsBody)return;const on=STR_BODY.includes(sndId('hstr')),t=ctx.currentTime;[2,-1.5,1,-3].forEach((g,i)=>M.hsBody[i].gain.setTargetAtTime(on?g:0,t,.05))}
 function applySounds(){try{applyTone('hstr')}catch(e){}if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();hookFx();strBody();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
   /* v1.0 WARMER: keep the strings' fundamental (low cut lower), a softer presence peak */M.gHP.frequency.setTargetAtTime(P.hp*GW.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+GW.pk+(gPickV()-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
   {const pu0=P.pu||[.2,-.35],pu=[pu0[0],pu0[1]*GW.pu],db=kn('chank','dbl',P.dbl??.22);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
