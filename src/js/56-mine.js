@@ -51,7 +51,7 @@ const MINE_W={
   make:from=>{const O={n:'MY BASS '+(MINE2.bass.length+1),ev:[],bv:2};if(from){/* start from the line you hear now */const pat=S.players.bass&&regenPat('bass');if(pat)pat.forEach((e,s)=>{if(e&&!e.ghost&&s<64){const k=e.ap!=null?BLEAD:BLAD.indexOf(e.tone);if(k>=0)O.ev.push([s,k,Math.max(1,Math.min(16,e.len||1))])}})}MINE2.bass.push(O);return O},
   vel:1,apply:O=>mineApply('bass',O),store:()=>mine2Store(),line:O=>{const ev=evLoop(O.ev,O.bars).slice().sort((a,c)=>a[0]-c[0]),next=s=>{const n=ev.filter(q=>q[1]!==BLEAD);return n.find(q=>q[0]>s)||n[0]};return ev.map(q=>{const [s,k,l]=q;const t=k===BLEAD?'<'+(next(s)?BLAD[next(s)[1]]:'0'):BLAD[k];const vl=q[5],fl=vl==null?(s%16===0&&k!==BLEAD?'A':''):['g','5','','A'][vl];return s+' '+t+' '+l+(fl?' '+fl:'')}).join(',')||'0 0 1'},
   play:(e,ci)=>{try{bassNote(ctx.currentTime+.01,e[1]===BLEAD?bassRoot(ci)-1:bassRoot(ci)+bassOff(BLAD[e[1]],ci),Math.min(.5,e[2]*sd()),{v:.9})}catch(x){}}},
- keys:{word:'CHORD RHYTHM',noLen:1,max:2,def:2,get:()=>{const sp=S.players.keys&&S.players.keys.spec;return sp&&sp.ownN?MINE2.keys.find(O=>O.n===sp.ownN)||null:null},
+ keys:{word:'CHORD RHYTHM',max:2,def:2,get:()=>{const sp=S.players.keys&&S.players.keys.spec;return sp&&sp.ownN?MINE2.keys.find(O=>O.n===sp.ownN)||null:null},
   name:e=>['soft','mid','HARD'][e[1]],h:e=>(e[1]+1)/3,
   make:from=>{const O={n:'MY CHORDS '+(MINE2.keys.length+1),ev:[]};if(from){const pat=regenPat('keys');if(pat)pat.forEach((e,s)=>{if(e&&s<64)O.ev.push([s,e.v>.85?2:e.v>.6?1:0,1])})}MINE2.keys.push(O);return O},
   apply:O=>mineApply('keys',O),store:()=>mine2Store(),line:O=>{const a=Array(64).fill('.');evLoop(O.ev,O.bars).forEach(([s,v])=>{if(s<64)a[s]='579'[v]});return a.join('')},
@@ -84,7 +84,7 @@ Object.assign(MINE_W,{
 /* the pattern the player makes right now (for START FROM WHAT I HAVE) */
 function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){return null}}
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
-  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='hstr')P.spec={ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
+  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='keys')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownLen:evLoop(O.ev,O.bars).filter(e=>e[2]>1).map(e=>[e[0],e[2]])};else if(p==='hstr')P.spec={ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
   S.walk.cur[p]={p,title:O.n,sub:'yours',rs:-1};dropCache(p);regen(p);dirty()}
 function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i,hookN:H.n};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
   S.walk.cur.lead={p:'lead',title:H.n,sub:'yours',rs:-1};dropCache('lead');regen('lead');dirty()}
@@ -109,7 +109,7 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
   /* v1.0 LIVE: play the part on pads while the groove runs. ● REC writes what you play into this card */
   const liveB=btn(S.mineLive?'✏ GRID':'🎹 LIVE',()=>{ensureAudio();S.mineLive=!S.mineLive;S.mineRec=false;S.mineStep=null;redraw()},'gold');
   if(S.mineLive){b.append(row(liveB,el('span','minepg mlivepos','BAR '+(bar+1)+' · '+mineChordLab(p,bar))));mineLive(b,p,W,O,rw,snap);bottom();return}
-  const nav=row(btn('◀',()=>{S.mineBar=(bar+NB-1)%NB;S.mineStep=null;redraw()}),el('span','minepg',(NB>1?'BAR '+(bar+1)+' / '+NB:'1 BAR')+' · '+mineChordLab(p,bar)),btn('▶',()=>{S.mineBar=(bar+1)%NB;S.mineStep=null;redraw()}),liveB);nav.classList.add('minenav');b.append(nav);
+  const nav=row(btn('◀',()=>{S.mineBar=(bar+NB-1)%NB;S.mineStep=null;redraw()}),(p==='keys'?(()=>{const x=btn((NB>1?'BAR '+(bar+1)+' / '+NB:'1 BAR')+' · '+mineChordLab(p,bar)+' ▾',()=>{const k=S.chordRate===2?Math.floor(bar/2)%4:bar%4;slotSheet(k,()=>mineSheet('keys','write'))});x.className='minepg mchordb';return x})():el('span','minepg',(NB>1?'BAR '+(bar+1)+' / '+NB:'1 BAR')+' · '+mineChordLab(p,bar))),btn('▶',()=>{S.mineBar=(bar+1)%NB;S.mineStep=null;redraw()}),liveB);nav.classList.add('minenav');b.append(nav);
   const g=el('div','minegrid');for(let k=0;k<16;k++){const s=bar*16+k,e=at(s),hold=!e&&O.ev.find(x=>x[0]<s&&x[0]+x[2]>s&&Math.floor(x[0]/16)===bar);
    const t=el('button','mtile'+(e?' on':'')+(e&&W.vel&&e[5]!=null?' v'+e[5]:'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
    if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
@@ -133,7 +133,7 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
     if(!E&&p==='bass'&&!O.ev.some(x=>Math.floor(x[0]/16)===bar)){const ST={'PUMP':[[0,1,1],[2,1,1],[4,1,1],[6,1,1],[8,1,1],[10,1,1],[12,1,1],[14,1,1]],'OCTAVE':[[0,1,1],[2,8,1],[4,1,1],[6,8,1],[8,1,1],[10,8,1],[12,1,1],[14,8,1]],
       'ROOT-5':[[0,1,3],[4,5,2],[8,1,3],[12,5,2]],'WALK':[[0,1,3],[4,3,3],[8,5,3],[12,7,3]],'OFFBEAT':[[2,1,1],[6,1,1],[10,1,1],[14,1,1]]};
      const sr=row(...Object.entries(ST).map(([n,v])=>btn(n,()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar).concat(v.map(([s,k,l])=>[bar*16+s,k,l]));O.ev.sort((a,c)=>a[0]-c[0]);re();toast(n+' in bar '+(bar+1)+'. Tap any note to change it.');redraw()})));sr.classList.add('mstamps');b.append(sr)}
-    else b.append(el('p','minehint',E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
+    else b.append(el('p','minehint',p==='keys'?(E?'SOFT · MID · HARD: how hard it plays. LONG holds the chord.':'Tap a square for a chord hit. Tap the bar name to change its chord.'):E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
    const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),...(W.vel?[btn(E?VEL_NAME[E[5]??2]:'VEL',ed(e=>{e[5]=((e[5]??2)+1)%4}),E&&E[5]!=null&&E[5]!==2?'on':'')]:[]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
