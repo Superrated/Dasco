@@ -50,14 +50,14 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
   if(S.pbar>=8||(S.qBlk!=null&&S.pbar===4)){S.pbar=0;S.prevBlk=S.blk;S.blk=nextBlock();
    /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
    if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);try{packStagger(S.prevBlk,S.plan)}catch(e){}S.blockFresh=true;if(S.mode==='track'&&S.songView==='mix')setTimeout(()=>songViewDraw(),120);
-   if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}if(S.landEpic){if(S.plan[0]&&S.blk!==5){/* after modern's fake drop the hit lands on bar 2 */const tg=S.plan[0].noKick&&S.plan[0].bassOut&&S.plan[1]?S.plan[1]:S.plan[0];S.plan.forEach(q=>q.ridePk=true)}S.landEpic=null}
+   if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}if(S.landEpic){if(S.plan[0]&&S.blk!==5){S.plan.forEach(q=>q.ridePk=true)}S.landEpic=null}
    const pk=curPack(),kx=blkSet(BLOCKS[S.blk].id).key;if(kx==='up')keyLift(true);else if(kx==='home')keyLift(false);else if(pk&&pk.sig==='keyUp')keyLift(S.blk===6&&S.visits[6]>=2||(S.keyLift&&S.blk!==7&&S.blk!==0&&S.blk!==5))}
   const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;
   /* TRANSITIONS: the last bar of a block looks at the next block. Going up: a riser and a reverse snare into a crash.
      Going down: one beat of silence with an echo throw, so the drop lands. A fill already in that bar wins. */
   if(S.pbar===0&&S.land){if(!b.crash)b.crash=true;S.land=false}
   const PK=curPack();
-  if(PK&&S.transit!==false&&(S.pbar===4||(S.qBlk!=null&&S.pbar===3))){const nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk),r=rng(S.blk*13+nk*7+(S.visits&&S.visits[S.blk]||0)*31);
+  if(PK&&S.transit!==false&&(S.pbar===4||(S.qBlk!=null&&S.pbar===3))){const nk=peekNext();if(nk!==S.blk){/* v1.1: the way into the PEAK always counts as going up (in ROLLER BOOGIE the hook and the peak have the same number of parts, so its big build never played) */const up=nk===6&&S.blk!==5?Math.max(1,blockEnergy(nk)-blockEnergy(S.blk)):blockEnergy(nk)-blockEnergy(S.blk),r=rng(S.blk*13+nk*7+(S.visits&&S.visits[S.blk]||0)*31);
     if(S.qBlk!=null&&S.pbar===3){if(up>0){S.landDrop=PK.drop[0];b.fill=b.fill||PK.fill[0]}else if(up<0){b.hush=true}}
     else if(up>0)packBuild(PK,b,r);else if(up<0)packDown(PK,b,r)}}
   if(PK){if(b.revIn)revSnare(t+16*x.d,.9);if(b.strRun)strRun(t,x.d);if(b.wash)washBuild(t,b.wash*16*x.d);if(b.boom)subBoom(t);if(b.clapStack){clap(t,1);clap(t+.011,.8);clap(t+.024,.6)}if(b.voxHit){const k=S.vox.findIndex(q=>q.buf);if(k>=0)playVox(k,t)}}
@@ -66,6 +66,8 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
   if(M.sweepHP){const hz=v=>20*Math.pow(60,v||0);M.sweepHP.frequency.setValueAtTime(hz(b.hp),t);M.sweepHP.frequency.linearRampToValueAtTime(hz(b.hpTo??nb.hp),t+16*x.d)}
   fxBar(b,t);M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
+  /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
+  if(b.eswell)try{playStr({t:'swell',len:15},t,x.d,x.ci)}catch(e){}
   /* v1.1 echo throw: the hook's last notes of the block fly off into the echo */
   if(b.throwHook&&M.lPP){const g=M.lPP.gain,base=kn('lead','echo',.2)*.42;g.cancelScheduledValues(t);g.setValueAtTime(base,t+8*x.d);g.linearRampToValueAtTime(Math.max(base,.8),t+11*x.d);g.setTargetAtTime(base,t+16.5*x.d,.45)}
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);

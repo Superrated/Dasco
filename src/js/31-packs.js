@@ -107,13 +107,13 @@ const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leav
  garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'}};
 /* v1.1 SIGNATURE MOVES ("a bit wild"): one or two moves per pack that no other pack has.
    paris:  the filter slams shut on bar 8 of a groove and whooshes open into the next one; the whole mix stutters on the last beat before the HOOK or PEAK
-   modern: a fake drop: the first PEAK lands without kick and bass for one bar, then really drops on bar 2; a stutter before it
+   modern: a held-back drop: the first PEAK lands without the bass for one bar, then the bass slams in on bar 2 with a sub boom; a stutter before it
    philly: a string run up into every other groove block and a string stab to land on
    munich: the bass jumps up an octave for bars 7-8 every other block; in a build the lows are filtered away bar by bar
    italo:  laser volleys mid-block and in the builds; the mix stutters on the way down into the BREAK
    cosmic: every other block spaces out: bars 7-8 drop to the hats in a rising reverb; the BREAK ends on a tape stop
    garage: a sub boom opens every HOOK and PEAK; every other groove ends with one bar of only drums and bass
-   jack:   a stutter ends every other groove; bar 4 of the PEAK loses its kick to a whistle
+   jack:   a stutter ends every other groove; in bar 4 of the PEAK the hats make way for a whistle (the kick stays)
    rink:   a bass solo: bar 8 of every other block is only bass and percussion; a crash on every beat of the bar before the HOOK or PEAK */
 function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const id=pk.id,odd=v%2===1,grv=k===2||k===3,b7=P[7],solo=(b,parts)=>{b.parts=parts;b.hook=false;b.strings=null;b.tomFill=false;b.fill=null};
   if(id==='paris'){if(grv&&odd){P[6].sweep=Math.min(P[6].sweep,.6);b7.sweep=Math.min(b7.sweep,.3)}}
@@ -122,7 +122,7 @@ function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const
   else if(id==='italo'){if((grv||k===4)&&odd&&!P[3].tomFill)P[3].fill='laser'}
   else if(id==='cosmic'){if(grv&&odd){P[6].hatsOnly=b7.hatsOnly=true;P[6].wash=2}if(k===5)b7.powerDown=true}
   else if(id==='garage'){if(k===4||k===6)P[0].boom=true;if(grv&&odd)solo(b7,['drums','bass'])}
-  else if(id==='jack'){if(grv&&odd)b7.stutter=true;if(k===6){P[3].noKick=true;P[3].whistle=true}}
+  else if(id==='jack'){if(grv&&odd)b7.stutter=true;if(k===6){P[3].noHat=true;P[3].whistle=true}}
   else if(id==='rink'){if((grv||k===4)&&odd)solo(b7,['bass','perc'])}}
 /* the wild part of a staged build (bars 5-8 before the HOOK or PEAK) */
 function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=pk.id,x7=at(7);if(!x7)return;
@@ -134,7 +134,7 @@ function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=
    Only for the big build (into the PEAK, or out of the BREAK into the HOOK), over its last 4 bars:
    roll:   a drum roll that doubles up: quarter notes in bar 6, 8ths in bar 7, 16ths in bar 8 (clap, snare, kick, hat, toms climbing from low to high, or congas)
    filter: the low-pass opens over the 4 bars (filter house)      hp: the lows are filtered away bar by bar (house)
-   swell:  the strings swell      run: a string run up in bar 8      timp / chime: timpani roll, chime shimmer (classic disco)
+   swell:  a string swell in bars 7 and 8 (played by the pack, also without a strings part)      run: a string run up in bar 8      timp / chime: timpani roll, chime shimmer (classic disco)
    stab4:  a string stab on every beat of bar 8      laser: laser volley at the end      wash: a rising reverb
    kickOut: the kick leaves for bars 7-8      rev: a reverse cymbal into the drop
    The drop is the pack's own landing (crash, clap stack, stab or boom) with the full band; the ride cymbal comes in for the block after.
@@ -145,7 +145,7 @@ const PACK_EPIC={paris:{roll:'clap',filter:1,kickOut:1,rev:1},modern:{noRiser:1,
 function packEpic(at){const pk=curPack();if(!pk||!packMv())return;const E=PACK_EPIC[pk.id];if(!E)return;const x7=at(7);if(!x7)return;S.landEpic='ride';
   for(let i=4;i<8;i++){const x=at(i);if(!x)continue;
    if(E.noRiser)x.riser=0;if(E.roll&&i>=5){x.eroll={k:E.roll,st:i-4};x.roll=0;if(i===7){x.tomFill=false;x.fill=null}}
-   if(E.filter)x.sweep=Math.min(x.sweep,.35+.2*(i-4));if(E.hp)x.hp=Math.max(x.hp||0,.16*(i-3));if(E.swell)x.strings='swell';if(E.kickOut&&i>=6)x.noKick=true}
+   if(E.filter)x.sweep=Math.min(x.sweep,.35+.2*(i-4));if(E.hp)x.hp=Math.max(x.hp||0,.16*(i-3));if(E.swell&&i>=6)x.eswell=true;if(E.kickOut&&i>=6)x.noKick=true}
   if(E.run)x7.strRun=true;if(E.timp)x7.timp=true;if(E.chime)x7.chime=true;if(E.stab4)x7.stab4=true;if(E.laser&&!x7.fill)x7.fill='laser';if(E.rev)x7.revIn=true;if(E.wash){const x6=at(6);if(x6)x6.wash=2}}
 /* the doubling drum roll, one step at a time */
 function epicRoll(e,t,bs){const on=e.st<=1?bs%4===0:e.st===2?bs%2===0:true;if(!on)return;const v=(.3+.17*e.st)*(.7+.3*bs/15),k=e.k;
@@ -161,8 +161,8 @@ function packStages(at,big,up,epic){const Mv=packMv();if(!Mv)return;const x7=at(
   if(big){if(Mv.throw==='hook')x7.throwHook=true;else if(Mv.throw==='dub'&&!x7.hush)x7.dub=true}}
 /* after the BREAK: the band returns one part per bar */
 function packStagger(prev,P){const Mv=packMv(),pk=curPack();if(!Mv||!P||!P[0])return;
-  /* modern's fake drop: the first PEAK lands without kick and bass, the real drop is bar 2 */
-  if(pk.id==='modern'&&P[0].blk===6&&prev!==6&&(S.visits&&S.visits[6]||1)===1&&P[1]){P[0].noKick=true;P[0].bassOut=true;P[1].crash=true;P[1].boom=true}
+  /* modern's held-back drop: the first PEAK lands without the bass, which slams in on bar 2 */
+  if(pk.id==='modern'&&P[0].blk===6&&prev!==6&&(S.visits&&S.visits[6]||1)===1&&P[1]){/* softened: the kick stays, only the bass waits one bar */P[0].bassOut=true;P[1].boom=true}
   if(!Mv.stagger||prev!==5||P[0].blk===5)return;
   Mv.stagger.forEach((p,j)=>{for(let i=0;i<=j&&i<4;i++){const b=P[i];if(!b)continue;b.parts=b.parts.filter(q=>q!==p);if(p==='hstr')b.strings=null;if(p==='bass')b.bassOut=true}})}
 /* the small change inside repeated groove blocks (v = how often this block has played before) */
