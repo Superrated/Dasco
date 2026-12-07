@@ -97,9 +97,11 @@ function drawSgt(){const cv=$('#sgt');if(!cv)return;const g=cv.getContext('2d'),
   C(40,19,4,'#e8c547');g.restore()}
 
 /* ---------- the screen ---------- */
+/* v1.1: the strip fades out at an edge only where there are more steps to scroll to */
+function stepFade(){const st=$('#wsteps');if(!st)return;st.classList.toggle('fl',st.scrollLeft>4);st.classList.toggle('fr',st.scrollLeft+st.clientWidth<st.scrollWidth-4)}
 /* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge */
 function markSwap(){const on0=typeof smpOn==='function'&&smpOn();[...$('#wsteps').children].forEach((b,k)=>{const on=on0&&PL.includes(WALK[k])&&!smpPartOn(WALK[k]);b.classList.toggle('swapped',on);b.title=on?'Replaced by the sample loop':''})}
-function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=>{const b=el('button','',WLABEL[p]);b.style.setProperty('--c',COL[p]||COL.vox);b.addEventListener('click',()=>goStep(i));st.append(b)});
+function buildWalk(){const st=$('#wsteps');st.textContent='';WALK.forEach((p,i)=>{const b=el('button','',WLABEL[p]);b.style.setProperty('--c',COL[p]||COL.vox);b.addEventListener('click',()=>goStep(i));st.append(b)});st.addEventListener('scroll',stepFade,{passive:true});
 
   $('#wdeal').addEventListener('click',()=>{const p=WALK[S.walk.step];S.walk.cards[p]=dealFor(p);refreshWalk()});
   /* v0.235: SOLO instead of SURPRISE ME: hear only this layer while you pick its card (tap again, or leave the step, to bring the band back) */
@@ -124,7 +126,7 @@ function dealFor(p){const c=dealFor0(p);/* v0.237: one loop per groove, chosen o
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
 function goStep(i){if(S.walkSolo)walkSolo(null);S.walk.step=i;if(WALK[i]==='sample')S.walk.smpOk=true;if(WALK[i]!=='sample')S.smpSolo=false;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
 function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack'&&p!=='bpm');
-  [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k!==i&&(k<i||!!S.walk.cur[WALK[k]]))});markSwap();if(i===0||$('#wsteps').children[i])$('#wsteps').children[i].scrollIntoView({block:'nearest',inline:'nearest'});
+  [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k!==i&&(k<i||!!S.walk.cur[WALK[k]]))});markSwap();{const st=$('#wsteps'),b=st.children[i];if(b){const x=b.offsetLeft-(st.clientWidth-b.offsetWidth)/2;st.scrollTo({left:Math.max(0,x),behavior:st._seen?'smooth':'auto'});st._seen=1}const wc=$('#wcount');if(wc)wc.textContent=(i+1)+' / '+WALK.length;setTimeout(stepFade,350)}
   if(!$('#wsay').textContent)sgtSay(sgtText||SGT[p].hi,sgtBtns);
   const col=COL[p]||COL.vox;$('#walk').style.setProperty('--c',col);
   $('#wcards').hidden=T;$('#wknobs').hidden=!T;$('#wtweaks').hidden=true;
@@ -147,14 +149,18 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   $('#wedit').hidden=p==='keys'||!(EDIT[p]||MINE_W[p])||!T;$('#wplayb').hidden=true;S.wPlay=false;$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
   if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
-  $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
+  $('#wback').disabled=i===0&&!T;{const nx=$('#wnext');nx.textContent='';if(i<WALK.length-1){nx.append('NEXT',el('span','nxp',': '+WLABEL[WALK[i+1]]),' ▸')}else nx.textContent='FINISH ▸'}}
 /* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
 function dealKeys(){const ids=Object.keys(SCALES),out=[],used=new Set(),W=[['dorian',28],['aeolian',28],['ionian',18],['mixolydian',14],['harmonic',7],['phrygian',5]],pickSc=()=>{let t=Math.random()*100;for(const [s,w] of W){t-=w;if(t<0)return s}return 'aeolian'};
   const ROOTS=[4,5,6,7,8,9,9,2,0,10,11,1];let guard=0;while(out.length<5&&guard++<200){const sc=out.length===0&&!used.size?S.scale:pickSc(),k=out.length===0?S.key:(Math.random()<.75?rnd([4,5,7,9,9,2]):rnd(ROOTS)),id=k+sc;if(used.has(id))continue;used.add(id);
   out.push({p:'key',key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc),rs:rint()})}
   /* v1.0: more major keys: at least one sunny card (MAJOR or MIXOLYDIAN) in every deal, on a classic major-key root */
   if(!out.some(c=>c.scale==='ionian'||c.scale==='mixolydian')){const sc=Math.random()<.6?'ionian':'mixolydian',k=rnd([0,2,5,7,9,3]),c=out[out.length-1];Object.assign(c,{key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc)})}return out}
-function keyPrev(c){const r=el('span','wprev'),sc=SCALES[c.scale].s;for(let s=0;s<15;s++){const d=s<8?s:14-s,i=el('i');i.style.height=(12+(sc[d%7]+12*Math.floor(d/7))*7)+'%';r.append(i)}return r}
+function keyPrev(c){const r=el('span','wprev kbprev'),k=c.key??S.key,sc=(SCALES[c.scale]||SCALES.aeolian).s.map(x=>(x+k)%12),WH=[0,2,4,5,7,9,11],BL=[[1,1],[3,2],[6,4],[8,5],[10,6]];
+  const fill=pc=>pc===k%12?'var(--gold)':sc.includes(pc)?'#f3e6d0':'#3a2a30',ink=pc=>pc===k%12?'var(--gold)':sc.includes(pc)?'#2a1d22':'#120b0e';
+  let s='<svg viewBox="0 0 70 40" preserveAspectRatio="xMidYMax meet" aria-hidden="true">';WH.forEach((pc,i)=>{s+='<rect x="'+(i*10+.5)+'" y=".5" width="9" height="39" rx="1.5" fill="'+fill(pc)+'" stroke="#120b0e" stroke-width=".8"/>'});
+  BL.forEach(([pc,at])=>{s+='<rect x="'+(at*10-3.2)+'" y=".5" width="6.4" height="24" rx="1" fill="'+(sc.includes(pc)||pc===k%12?(pc===k%12?'var(--gold)':'#c9b89f'):'#120b0e')+'" stroke="#120b0e" stroke-width=".8"/>'});
+  r.innerHTML=s+'</svg>';return r}
 /* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
 /* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
 function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SOUND · '+(WLABEL[p]||p).toUpperCase()));const g=el('div','sndgrid');
@@ -220,7 +226,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    sk('pump','PUMP',.5,v=>Math.round(v*100)+'%','groove');return K}
   if(p==='key'){add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');
    add('PUMP',()=>S.pump,v=>{S.pump=v;S.pumpSet=true},v=>Math.round(v*100)+'%');add('TAPE',()=>S.grit,v=>{S.grit=v;setGrit()},v=>Math.round(v*100)+'%');return K}
-  if(p==='drums'){busy();add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes();$('#bSet').textContent=S.bpm+' '+keyLabel()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>Math.round(swing()*100)+'%');lvl('hat','HATS')}
+  if(p==='drums'){busy();lvl('hat','HATS')}
   else if(p==='bass'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
    {sh('busy','BUSY',.5,v=>v<.2?'sparse':v<.42?'calm':v<.58?'as written':v<.8?'busy':'very busy');sh('push','PUSH',0,v=>v<.05?'on the beat':v<.5?'pushed':'syncopated');
    if(['evolve','pulse','held'].includes(bassStyle()))sh('move','MOVE',.5,v=>v<.25?'still':v<.55?'drifting':'evolving');else sh('walk','WALK',0,v=>v<.05?'roots':v<.5?'moving':'walking')}oct()}
@@ -254,30 +260,27 @@ const SHOW_MORPH=false;
 function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textContent='';box.dataset.k=p+S.walk.step;const cur=S.walk.cur[p];
   const head=el('div','khead'),kt=el('div','kt'),chips=el('div','kchips');head.append(kt);kt.append(el('b','',p==='key'?'GROOVE SETTINGS':p==='feel'?'THE FEEL':p==='sample'?'SAMPLE IT':'TWEAK THIS'),el('small','',p==='sample'?(SMP?(SMP.credit?'ⓘ '+creditLine(SMP.credit):S.smp.on?'replaces '+smpMixL()+' · '+CHOPS[chopIdx()][0]:'sample ready, switched off'):'record 2 bars of your band'):p==='feel'?'push a part ahead or lay it back':p==='key'?nn(S.key)+' '+SCALES[S.scale].n+' · tempo, swing, pump and tape':p==='hstr'&&strStyleNow()?STR_NAMES[strStyleNow()].toUpperCase()+' · '+sndName(p):(cur?cur.title+' · ':'')+sndName(p)));
   if(p==='sample'&&SMP&&SMP.credit){const sm=kt.querySelector('small');if(sm){sm.classList.add('kcredit');sm.addEventListener('click',creditSheet)}}
-  if(p==='bass'||p==='lead'){const LN=[32,16,8,4],NM={32:'ALL BARS',16:'1 BAR',8:'½ BAR',4:'1 BEAT'},lb=el('button','kevery','🔁 '+NM[kn(p,'loop',32)]);
-   lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='🔁 '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
-  if(p==='keys'){const RT=[...SPLITS,'1 CHORD / 2 BARS'],cur=()=>S.chordRate===2?4:(S.split||0),sb=el('button','kevery',RT[cur()]);sb.addEventListener('click',()=>{const n=(cur()+1)%RT.length;if(n===4){S.chordRate=2;S.split=0}else{S.chordRate=1;S.split=n}sb.textContent=RT[n];
-   sgtSay(n===4?'Each chord holds for 2 bars. An 8-bar journey, very deep.':n?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');dropCache('keys');saveSoon()});chips.append(sb)}
-  if(p==='lead'){const pb=el('button','kevery',S.penta?'PENTA':'ALL NOTES');pb.addEventListener('click',()=>{S.penta=!S.penta;pb.textContent=S.penta?'PENTA':'ALL NOTES';sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});chips.append(pb)}
-  /* v1.0 GUITAR: STRUM ▾ (all strums in a list), SHAPES (chord shapes) and AMP, each one tap */
-  if(p==='chank'){const sb=el('button','kevery','STRUM ▾');sb.addEventListener('click',()=>{ensureAudio();strumSheet()});chips.append(sb);
-   const vb=el('button','kevery',GTR_SHAPE_N[S.gtrShape]||GTR_SHAPE_N.auto);vb.addEventListener('click',()=>{S.gtrShape=GTR_SHAPES[(GTR_SHAPES.indexOf(S.gtrShape||'auto')+1)%GTR_SHAPES.length];vb.textContent=GTR_SHAPE_N[S.gtrShape];saveSoon();drawRoll()});chips.append(vb);
-   const ab=el('button','kevery',gtrAmp().n);ab.addEventListener('click',()=>{const K=Object.keys(GTR_AMPS);S.gtrAmp=K[(K.indexOf(S.gtrAmp||'desk')+1)%K.length];ab.textContent=gtrAmp().n;if(ctx)applySounds();saveSoon()});chips.append(ab);
-   /* v1.0 FOLLOWS CHORDS / HOLDS ONE CHORD: the same switch the bass has, lit when following */
-   {const fo=gtrFollows(),fb=el('button','kevery'+(fo?' on':''),fo?'FOLLOWS CHORDS':'HOLDS ONE CHORD');
-    fb.addEventListener('click',()=>{S.gtrFollow=!fo;sgtSay(S.gtrFollow?'The guitar moves with the chords.':'The guitar sits on one chord while the others move. Hypnotic.');saveSoon();drawKnobs(p);drawRoll()});chips.append(fb)}}
-  /* v1.0 STRINGS: STYLE ▾ (all 32 moves in a list) and, for the styles with written lines, NEW TAKE (another written line) */
-  if(p==='hstr'){const sb=el('button','kevery','STYLE ▾');sb.addEventListener('click',()=>{ensureAudio();strStyleSheet()});chips.append(sb);
-   if(STR_TAKES.has(strStyleNow())){const nt=el('button','kevery','NEW TAKE');nt.addEventListener('click',()=>{ensureAudio();const P=S.players.hstr;pushHist('hstr');P.rs=rint();P.mor=null;dropCache('hstr');regenKeep('hstr');saveSoon();drawRoll();toast('Another line in the same style.')});chips.append(nt)}}
-  if(ROLL_EDIT.has(p)){const rr=el('button','kevery','RE-ROLL');rr.addEventListener('click',()=>{ensureAudio();reRoll(p)});chips.append(rr)}
-  /* v1.0: RHYTHM ▾ swaps only the chords' rhythm; the progression and the sound stay */
-  if(p==='keys'&&!SUSTAIN.has(keysKind())){const rb=el('button','kevery','RHYTHM ▾');rb.addEventListener('click',()=>{ensureAudio();rhythmSheet()});chips.append(rb)}
-  /* v1.0: the bass FOLLOWS the chords or STAYS ON THE ROOT; before you pick chords it stays on the home chord */
-  if(p==='bass'){const has=!!(S.walk.cur&&S.walk.cur.keys),fo=S.bassFollow!==false,fb=el('button','kevery'+(has&&fo?' on':''),!has?'ROOT · NO CHORDS YET':fo?'FOLLOWS CHORDS':'STAYS ON ROOT');
-   fb.addEventListener('click',()=>{if(!has){sgtSay('Pick chords first. Until then the bass stays on the home chord.');return}S.bassFollow=!fo;dropCache('bass');sgtSay(S.bassFollow?'The bass follows the chords.':'The bass holds the root. Hypnotic.');saveSoon();drawKnobs(p)});chips.append(fb)}
-  if(p==='lead'){const ab=el('button','kevery'+(hookKind()==='arp'?' on':''),hookKind()==='arp'?'ARP ON':'ARP');ab.addEventListener('click',()=>{ensureAudio();toggleArp();sgtSay(hookKind()==='arp'?'Arp on. Turn SHAPE, RATE and RANGE to make it yours.':'Back to the written hook.');drawKnobs(p)});chips.append(ab)}
-  if(p==='lead'){const DB=[0,12,7,5,-12],DN={0:'SINGLE',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH','-12':'+ LOW OCTAVE'},db=el('button','kevery',DN[S.leadDbl||0]);db.addEventListener('click',()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];db.textContent=DN[S.leadDbl];sgtSay(S.leadDbl===-12?'Low octave. On piano hooks the left hand plays the root.':S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()});chips.append(db)}
-  if(p==='lead'){const eb=el('button','kevery','EVERY '+(S.hookEvery||4));eb.addEventListener('click',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;eb.textContent='EVERY '+S.hookEvery;sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});chips.append(eb)}
+  /* v1.1 the buttons above the roll, three looks: RE-ROLL (an action, always first), settings (name above, value below, gold when on) and lists (▾) */
+  const tools=chips,band=PL.includes(p);if(band)tools.classList.add('ktools');
+  if(ROLL_EDIT.has(p)||(p==='hstr'&&STR_TAKES.has(strStyleNow()))){tools.append(kchip('act','','↻ RE-ROLL',()=>{ensureAudio();if(p==='hstr'){const P=S.players.hstr;pushHist('hstr');P.rs=rint();P.mor=null;dropCache('hstr');regenKeep('hstr');saveSoon();drawRoll();sgtTip('reroll',p)}else{reRoll(p);sgtTip('reroll',p)}}))}
+  if(p==='bass'||p==='lead'){const LN=[32,16,8,4],NM={32:'ALL BARS',16:'1 BAR',8:'½ BAR',4:'1 BEAT'};const lb=kchip('cyc','REPEATS',NM[kn(p,'loop',32)],()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);kset(lb,NM[nx],nx!==32);sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()},kn(p,'loop',32)!==32);tools.append(lb)}
+  if(p==='keys'){const RT=[...SPLITS,'1 CHORD / 2 BARS'],cur=()=>S.chordRate===2?4:(S.split||0);const sb=kchip('cyc','CHORDS CHANGE',RT[cur()],()=>{const n=(cur()+1)%RT.length;if(n===4){S.chordRate=2;S.split=0}else{S.chordRate=1;S.split=n}kset(sb,RT[n]);
+   sgtSay(n===4?'Each chord holds for 2 bars. An 8-bar journey, very deep.':n?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');dropCache('keys');saveSoon()});tools.append(sb);
+   if(!SUSTAIN.has(keysKind()))tools.append(kchip('menu','','RHYTHM',()=>{ensureAudio();rhythmSheet()}))}
+  if(p==='bass'){const has=!!(S.walk.cur&&S.walk.cur.keys),fo=S.bassFollow!==false;
+   tools.append(kchip('cyc',has?'WITH THE CHORDS':'PICK CHORDS FIRST',!has?'ONE NOTE':fo?'FOLLOWS':'STAYS ON ROOT',()=>{if(!has){sgtSay('Pick chords first. Until then the bass stays on the home chord.');return}S.bassFollow=!fo;dropCache('bass');sgtSay(S.bassFollow?'The bass follows the chords.':'The bass holds the root. Hypnotic.');saveSoon();drawKnobs(p)},has&&fo))}
+  /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES, AMP and WITH THE CHORDS */
+  if(p==='chank'){tools.append(kchip('menu','','STRUM',()=>{ensureAudio();strumSheet()}));
+   const shv=()=>(GTR_SHAPE_N[S.gtrShape]||GTR_SHAPE_N.auto).replace(/^SHAPES: /,''),vb=kchip('cyc','CHORD SHAPES',shv(),()=>{S.gtrShape=GTR_SHAPES[(GTR_SHAPES.indexOf(S.gtrShape||'auto')+1)%GTR_SHAPES.length];kset(vb,shv());saveSoon();drawRoll()});tools.append(vb);
+   const amv=()=>gtrAmp().n.replace(/^AMP: /,''),ab=kchip('cyc','AMP',amv(),()=>{const K=Object.keys(GTR_AMPS);S.gtrAmp=K[(K.indexOf(S.gtrAmp||'desk')+1)%K.length];kset(ab,amv());if(ctx)applySounds();saveSoon()});tools.append(ab);
+   {const fo=gtrFollows();tools.append(kchip('cyc','WITH THE CHORDS',fo?'FOLLOWS':'HOLDS ONE',()=>{S.gtrFollow=!fo;sgtSay(S.gtrFollow?'The guitar moves with the chords.':'The guitar sits on one chord while the others move. Hypnotic.');saveSoon();drawKnobs(p);drawRoll()},fo))}}
+  /* STRINGS: STYLE ▾ (all moves in a list); RE-ROLL (first) brings another written line for the styles that have them */
+  if(p==='hstr')tools.append(kchip('menu','','STYLE',()=>{ensureAudio();strStyleSheet()}));
+  if(p==='lead'){const pb=kchip('cyc','NOTES',S.penta?'5 (PENTA)':'ALL 7',()=>{S.penta=!S.penta;kset(pb,S.penta?'5 (PENTA)':'ALL 7');sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});tools.append(pb);
+   const arp=hookKind()==='arp';tools.append(kchip('cyc','ARP',arp?'ON':'OFF',()=>{ensureAudio();toggleArp();sgtSay(hookKind()==='arp'?'Arp on. Turn SHAPE, RATE and RANGE to make it yours.':'Back to the written hook.');drawKnobs(p)},arp));
+   const DB=[0,12,7,5,-12],DN={0:'NO',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH','-12':'+ LOW OCTAVE'},db=kchip('cyc','DOUBLED',DN[S.leadDbl||0],()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];kset(db,DN[S.leadDbl],!!S.leadDbl);sgtSay(S.leadDbl===-12?'Low octave. On piano hooks the left hand plays the root.':S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()},!!S.leadDbl);tools.append(db);
+   const eb=kchip('cyc','PLAYS','EVERY '+(S.hookEvery||4)+' BARS',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;kset(eb,'EVERY '+S.hookEvery+' BARS');sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});tools.append(eb)}
+  if(band)tools.classList.add('kc'+Math.min(3,tools.children.length));
   /* v0.220: FEEL presets (ms: minus = ahead of the beat, plus = laid back) */
   if(p==='feel'){const FP=[['TIGHT','On the grid. Clean and punchy.',{hat:0,sn:0,bass:0,chank:0,keys:0,perc:0,lead:0,human:.05}],['LIVE','Like a live band: hats push, snare and keys sit back.',{hat:-4,sn:6,bass:3,chank:-5,keys:5,perc:-3,lead:4,human:.25}],
     ['LAZY','Everything leans back. Lazy and heavy.',{hat:2,sn:12,bass:8,chank:10,keys:8,perc:4,lead:8,human:.2}],['PUSHED','Rushing forward. Urgent, peak time.',{hat:-7,sn:-2,bass:-4,chank:-8,keys:-4,perc:-6,lead:-3,human:.15}],['DRUNK','Loose and swaying. Use with care!',{hat:-8,sn:16,bass:6,chank:-10,keys:12,perc:-6,lead:10,human:.55}]];
@@ -288,7 +291,7 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
   box.append(head);
   if(smpRows)smpRows.forEach(r=>box.append(r));
   else if(chips.children.length)box.append(chips);
-  if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);/* v1.0: the roll only shows the part; write your own notes in MINE → WRITE */requestAnimationFrame(sizeRoll)}
+  if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','CHORDS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);/* v1.0: the roll only shows the part; write your own notes in MINE → WRITE */requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
    const tb=el('button','',P.mor?'→ '+P.mor.title+' ▸':'→ NEXT CARD ▸');tb.addEventListener('click',()=>{const c=morphTarget(p,true);if(c){tb.textContent='→ '+c.title+' ▸';setMorph(p,inp.value/100)}});
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
@@ -302,6 +305,11 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
    dial.addEventListener('pointermove',e=>{if(y0==null)return;const nv=clamp(v0+(y0-e.clientY)/160,0,1);if(Math.abs(nv-v)<.004)return;v=nv;K.set(v);recWrite(p,K.l,v);if(S.recMv)w.classList.add('auto');show()});
    const up=()=>{if(y0==null)return;y0=null;v=clamp(K.get(),0,1);show();saveSoon()};dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up);
    w.append(dial,el('b','',K.l),val);show();grid.append(w)});box.append(grid)}
+/* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
+function kchip(kind,cap,val,fn,on){const b=el('button','kevery k'+kind+(on?' on':''));if(kind==='act')b.textContent=val;else if(kind==='menu')b.textContent=val+' ▾';else b.append(el('small','',cap),el('b','',val));b.addEventListener('click',fn);return b}
+function sgtTip(kind,p,x){try{const L=SGT_TIPS[kind];if(!L)return;const f=typeof L==='function'?L(p,x):L;const a=Array.isArray(f)?f:[f];if(a.length)sgtSay(a[Math.floor(Math.random()*a.length)])}catch(e){}}
+const SGT_TIPS={reroll:['Same idea, new take. Keep rolling till it grooves.','Fresh take, same job. Like it? Keep it.','Rolled. Listen for one bar before you judge.']};
+function kset(b,val,on){const x=b.querySelector('b');if(x)x.textContent=val;else b.textContent=val;if(on!=null)b.classList.toggle('on',!!on)}
 /* a small picture of the card's rhythm: one bar per 16th */
 function preview(c){const pat=previewPat(c);
   const r=el('span','wprev');

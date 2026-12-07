@@ -17,25 +17,10 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
   const adv=el('details','adv'),sm=el('summary','','PHONE AUDIO');adv.append(sm,row(lab('ENGINE'),eng),el('p','','RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'),row(btn('RESET AUDIO',()=>{closeSheet();resetAudio()},'gold')),el('p','','Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.'));
   b.append(el('h2','','SETTINGS'),row(lab('TEMPO'),btn('−',()=>{S.bpm=clamp(S.bpm-1,90,134);up()}),bv,btn('+',()=>{S.bpm=clamp(S.bpm+1,90,134);up()})),
    row(lab('KEY'),btn('−',()=>keyCh(-1)),kv,btn('+',()=>keyCh(1))),row(ll,lr,swv),adv,
-   el('h2','','HOW IT WORKS'),
-   el('p','','Three tabs at the top: BUILD makes the groove, SONG turns it into a full track, MENU has a new groove, export, your library and settings.'),
-   el('h3','','1. BUILD YOUR GROOVE'),
-   el('p','','Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. DEAL AGAIN brings new cards, SOLO plays one part alone, MINE lets you write your own. On CHORDS, CHORDS MUTE silences the chords but keeps the progression.'),
-   el('p','','TWEAK: the knobs shape the part. The roll shows what it plays: faint notes are yours, bright ones are added by BUSY or WALK. 🔁 repeats all bars, 1 bar, half a bar or 1 beat. ● REC MOVES records your knob turns for 4 bars. ✏ WRITE opens the writer: tap notes in the grid, or play them on the 🎹 LIVE pads.'),
-   el('h3','','2. VOCALS'),
-   el('p','','Record or load up to 4 vocals. WHEN sets each one\'s role (HOOK, ANSWER, DROP and more); AUTO picks them for you by how many you have. Add effects like FILTER, PHASER, SWELL, DOUBLE, VOCODER or TALKBOX, and TRIM a take. Only one vocal sings at a time.'),
-   el('h3','','3. SAMPLE IT'),
-   el('p','','DIG A RECORD from a crate (the original artist is always credited), turn on GRAB THE SINGING for a sung part, or use MY SONG, a WAV FILE or a SAVED loop. ADJUST fixes the cut, KEEP PITCH keeps its key at your tempo. The loop button goes LOOP ON, SOLO, LOOP OFF.'),
-   el('h3','','4. PICK A PACK'),
-   el('p','','The last card decides how your song moves: fills, build-ups, drops, the break, and how the sound slowly changes.'),
-   el('h3','','5. THE SONG'),
-   el('p','','ARRANGE: tap a block to hear it and change its settings (parts, vocals, filter, bass, drums, build, ending). LENGTH picks a 3 to 12 minute form, LOOP picks where the sample plays, PLAY SONG plays it all. MIX: levels and ON/OFF for the block playing, plus the sound of the whole track: style, loudness, pump, grit, vintage and density guard.'),
-   el('h3','','6. KEEP IT'),
-   el('p','','MENU, EXPORT: the whole song, or an 8-bar loop with every part as its own WAV, plus MIDI; then SAVE or SHARE. SAVE THIS GROOVE keeps everything, its loop and vocals too; MY GROOVES lists them: tap one to hear it, tap again to open it. BACKUP makes one zip with everything. BRING BACK returns your last groove.'),
-   el('p','','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
    devAbout(),
    installRow(),
-   row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('⬇ EXPORT',()=>exportAllAsk(),'gold')),row(btn('HOW IT WORKS',()=>tourSheet(0))),...((()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})()?[row(btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()}))]:[]),row(...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('MY GROOVES',()=>libSheet('songs')),btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+   el('p','minehint','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
+   row(btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
 async function clipAudio(file,tick){const ab=await file.arrayBuffer();
   try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
@@ -154,7 +139,18 @@ function exportGo(){ensureAudio();if(rec)stopRec();if(S.playing)stop();S.mode='t
   const L=songSecs()+2.5;setTimeout(()=>{toggleRec();EXP={t0:ctx.currentTime,L};const tick=()=>{if(!EXP)return;if(!rec){EXP=null;return}const done=ctx.currentTime-EXP.t0;if(done>=EXP.L){EXP=null;stopRec();stop();return}
    const left=Math.max(0,EXP.L-done);$('#bRec').textContent='■ '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');setTimeout(tick,500)};tick()},60);sgtSay('Exporting your song: it plays all the way through. Hands off, enjoy the show!')}
 
+/* v1.1 HOW IT WORKS: one topic per page, BACK / NEXT, never scrolls */
+const HELP=[['THE THREE TABS','Build, song, menu.','BUILD makes the groove, one layer at a time. SONG turns it into a full track. MENU keeps and shares it: save, your grooves, export, backup, settings.'],
+ ['BUILD YOUR GROOVE','One card per layer.','Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one layer alone, MINE lets you pick from the library or write your own, NONE leaves a layer out.'],
+ ['TWEAK A PART','Buttons on top, knobs below.','↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name sits on top, the value below, gold means it is on. A button with ▾ opens a list. SOUND ▾ picks the instrument. The roll shows what the part plays; ✏ WRITE lets you change the notes. UNDO takes a step back.'],
+ ['VOCALS','Up to four.','Record or load a vocal on a pad. STYLE gives it a sound (filter, phaser, vocoder, talkbox and more), WHEN decides where it sings in the song. AUTO places them for you.'],
+ ['SAMPLE IT','A loop from a record or your own song.','DIG A RECORD picks a cut from a crate, the original artist always credited. Or use your own song, a WAV file or a saved loop. The loop can play on top of the band or replace one part.'],
+ ['PICK A PACK','How your song moves.','The last card is the pack: it decides the fills, build-ups, drops, the break and how the sound slowly changes over the song. Your tempo stays yours.'],
+ ['THE SONG','The tiles are your song.','The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length. MIX sets the levels and the sound of the whole track.'],
+ ['KEEP IT','Save, export, back up.','SAVE THIS GROOVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.']];
+function helpSheet(i){i=clamp(i||0,0,HELP.length-1);const [h,s,p]=HELP[i];sheet(b=>{b.classList.add('helpbox');b.append(el('h2','',h),el('p','helphow',(i+1)+' / '+HELP.length),el('p','tourlead',s),el('p','',p),
+  row(btn(i?'◂ BACK':'CLOSE',()=>i?helpSheet(i-1):closeSheet()),i<HELP.length-1?btn('NEXT ▸',()=>helpSheet(i+1),'gold'):btn('DONE',closeSheet,'gold')))})}
 /* v1.0 MENU: big buttons only, one screen */
 function menuSheet(){sheet(b=>{const prev=(()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})();b.classList.add('menubox');
   b.append(el('h2','','MENU'),row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('💾 SAVE THIS GROOVE',()=>grooveSaveSheet(),'gold')),btn('MY GROOVES',()=>libSheet('grooves')),btn('⬇ EXPORT',()=>exportAllAsk()),btn('BACKUP',()=>backupSheet()),
-   ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>tourSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('CLOSE',closeSheet))})}
+   ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>helpSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('CLOSE',closeSheet))})}

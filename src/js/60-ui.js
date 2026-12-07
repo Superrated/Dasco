@@ -29,7 +29,7 @@ function buildPads(){const pads=$('#pads');pads.textContent='';
 function drawFx(){if(S.tab!=='fx')return;const sc=curScene();document.querySelectorAll('.fx').forEach(p=>{const n=p.dataset.n;const v=held[n]?(S.fxNow&&S.fxNow[n])||0:sc[n]||0;const l=p.firstChild;
   if(n==='fi'){l.style.height=Math.abs(v)*50+'%';l.style.bottom=v>=0?'50%':(50-Math.abs(v)*50)+'%'}else l.style.height=v*100+'%'})}
 /* three modes (v0.165): BUILD (the walkthrough), PLAY (the track), SAVE (the library sheet). The old hook screen is gone. */
-function refresh(){if(S.mode==='hook')S.mode='walk';const walk=S.mode==='walk',track=S.mode==='track';$('#walk').hidden=!walk;$('#track').hidden=!track;$('#bRec').hidden=true;$('#bMix').hidden=true;$('#songTabs').hidden=!track;$('#bNew').hidden=track;songTabsUI();$('#deck').hidden=walk||track;/* v0.231: song mode shapes the arrangement, no live pads */$('#bar2').hidden=false;
+function refresh(){if(S.mode==='hook')S.mode='walk';const walk=S.mode==='walk',track=S.mode==='track';$('#walk').hidden=!walk;$('#track').hidden=!track;$('#bRec').hidden=true;$('#bMix').hidden=true;$('#songTabs').hidden=!track;$('#bNew').hidden=true;songTabsUI();$('#deck').hidden=walk||track;/* v0.231: song mode shapes the arrangement, no live pads */$('#bar2').hidden=false;
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));if(walk)refreshWalk();
   $('#bPlay').textContent=S.playing?'STOP':'PLAY';$('#bPlay').className=S.playing?'on':'gold';
   $('#bSet').textContent=S.bpm+' '+keyLabel();
@@ -100,7 +100,7 @@ function mixView(box){const rows=el('div','mixrows songmix');
   /* the whole track: one sound to pick, and how loud */
   const pr=el('div','frow mstpre');MST_PRE.forEach(([n,V])=>{const on=Object.entries(V).every(([k,x])=>Math.abs(mst(k)-x)<.01);const b=btn(n,()=>{ensureAudio();Object.entries(V).forEach(([k,x])=>mstSet(k,x));toast('Sound: '+n);songViewDraw()});if(on)b.classList.add('on');pr.append(b)});
   const lr=el('div','mixrow mstrow'),ll=el('input');ll.type='range';ll.min=0;ll.max=1;ll.step=.01;ll.value=mst('loud');ll.addEventListener('input',()=>{ensureAudio();mstSet('loud',+ll.value);songViewDraw.k&&0});lr.append(el('b','','LOUDNESS'),ll);
-  const Bn=BLOCKS[S.blk];box.append(el('p','minehint mixhint','ON / OFF: only in '+(Bn?Bn.name:'this block')+', the block playing now'),rows,el('h3','mixh','THE WHOLE TRACK'),pr,lr,...mixFeel())}
+  box.append(el('p','minehint mixhint','ON / OFF: only in '+tileNameOf(S.blk)+', the part of the song playing now'),rows,el('h3','mixh','THE WHOLE TRACK'),pr,lr,...mixFeel())}
 /* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
 function mixFeel(){const sl=(lab,get,set)=>{const r=el('div','mixrow mstrow'),i=el('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=get();i.addEventListener('input',()=>{ensureAudio();set(+i.value);saveSoon()});r.append(el('b','',lab),i);return r};
   const d=el('div','mixrow mstrow dgrow'),db=btn(S.dense===false?'OFF':'ON',()=>{S.dense=S.dense===false;db.textContent=S.dense===false?'OFF':'ON';db.className=S.dense===false?'mute':'on';saveSoon()});db.className=S.dense===false?'mute':'on';d.append(el('b','','DENSITY GUARD'),el('small','dgh','max 4 parts at once'),db);

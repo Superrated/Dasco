@@ -19,12 +19,18 @@ function songTilesBuild(){const g=$('#blocks');if(!g)return;g.textContent='';con
   if(S.selAt==null||!runs.some(r=>r.at===S.selAt))S.selAt=(runs.find(r=>r.k===(S.selBlk??S.blk))||runs[0]).at;
   const sel=runs.find(r=>r.at===S.selAt);S.selBlk=sel.k;S.selName=names[runs.indexOf(sel)];
   runs.forEach((r,j)=>{const B=BLOCKS[r.k],b=el('button','blk');b.dataset.k=r.k;b.dataset.at=r.at;b.dataset.n=r.n;b.style.setProperty('--hue',BLK_HUE[B.id]||'#8d8791');
-    const parts=el('span','bp');['drums','perc','bass','chank','keys'].forEach(q=>{const i=el('i');i.style.background=packParts(r.k).includes(q)?COL[q]:'transparent';parts.append(i)});
+    const parts=el('span','bp bpl');tileParts(r.k).forEach(([q,l])=>{const i=el('i','',l);i.style.background=q==='smp'?'#f3e6d0':q==='vox'?COL.vox:COL[q];parts.append(i)});
     b.append(el('b','',names[j]),parts,el('em','',r.n>1?'×'+r.n:''),el('span','fill'));b.setAttribute('aria-label',names[j]+', '+r.n+(r.n>1?' blocks':' block'));
     if(blkChanged(B.id))b.classList.add('bsset');if(r.at===S.selAt)b.classList.add('bssel');else if(r.k===sel.k)b.classList.add('twin');
     b.addEventListener('click',()=>{ensureAudio();S.selAt=r.at;S.selBlk=r.k;if(S.playing)songPlaySel();else pickBlock(r.k);songTilesBuild();blkPanel();saveSoon()});g.append(b)});
   {const L=$('#songLine');if(L&&!L._on){L._on=1;L.addEventListener('click',()=>packSheet())}}
   try{blkPanel()}catch(e){}songTilesTick()}
+/* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, S strings, L loop, V vocals */
+const TILE_L=[['drums','D'],['perc','P'],['bass','B'],['chank','G'],['keys','C'],['lead','H'],['hstr','S'],['smp','L'],['vox','V']];
+function tileParts(k){const core=packParts(k);let P=null;try{P=blockPlan(k)}catch(e){}const any=f=>!!(P&&P.some(f));
+  return TILE_L.filter(([q])=>q==='lead'?any(b=>b.hook):q==='hstr'?any(b=>b.strings):q==='smp'?any(b=>b.smp)&&typeof smpOn==='function'&&!!SMP:q==='vox'?any(b=>b.vox)&&S.vox.some(v=>v.buf):core.includes(q))}
+/* v1.1 the name a block has on its tile (CHORDS IN, BREAK...), for the block playing or selected */
+function tileNameOf(k){try{const runs=songRuns(),names=runNames(runs),pos=S.playing&&S.auto?S.songPos||0:S.selAt;let j=runs.findIndex(r=>r.k===k&&pos>=r.at&&pos<r.at+r.n);if(j<0)j=runs.findIndex(r=>r.k===k);return j<0?BLOCKS[k].name:names[j]}catch(e){return BLOCKS[k]?BLOCKS[k].name:'this block'}}
 /* every screen refresh: which tile plays, how far through it, and the pack · length line */
 function songTilesTick(){const on=S.playing&&S.mode==='track',pos=S.songPos||0,pb=clamp((S.ui&&S.ui.pbar)||0,0,7),cur=(S.ui&&S.ui.blk)??S.blk;
   document.querySelectorAll('#blocks .blk').forEach(b=>{const at=+b.dataset.at,n=+b.dataset.n,now=on&&(S.auto?pos>=at&&pos<at+n:+b.dataset.k===cur&&at===S.selAt);b.classList.toggle('now',now);

@@ -719,3 +719,57 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v1.0 MY GROOVES: one name button and one ⋯ per row; ask rows for rename and delete */
 .librow .libmore{flex:none;min-width:44px;font-size:18px}.librow .libask{flex:1;min-width:0;align-self:center;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .librow .libname.sel{border-color:#e9b949;background:#3d2a30}.librow .libname.sel b{color:#e9b949}
+
+/* ===== v1.1 PHASE 1: simpler, roomier BUILD screens =====
+   B6 the buttons above the roll come in three looks, all 40 px high:
+      ↻ RE-ROLL  an action, gold outline, always first
+      settings   name above, value below; gold when the setting is on
+      lists ▾    dashed edge: opens a list
+   B1/B2 the knobs and buttons keep their size, the roll takes whatever is left (tall phones: no gap; short phones: no overlap)
+   On short portrait screens Sgt. Groove gets one compact row and the two bottom rows share one line. */
+#wknobs .ktools{display:grid!important;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#wknobs .ktools.kc1{grid-template-columns:1fr}#wknobs .ktools.kc2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#wknobs .ktools button{min-height:40px;min-width:0!important;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+#wknobs .ktools .kact{color:var(--gold);border-color:rgba(233,185,73,.65);letter-spacing:.08em}
+#wknobs .ktools .kcyc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
+#wknobs .ktools .kcyc small{font-size:11px;letter-spacing:.05em;color:var(--dim);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#wknobs .ktools .kcyc b{font-size:12px;letter-spacing:.04em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#wknobs .ktools .kcyc.on{background:var(--gold);border-color:var(--gold);color:#2a1d22}
+#wknobs .ktools .kcyc.on small{color:#5a4128}
+#wknobs .ktools .kmenu{border-style:dashed;border-color:rgba(243,230,208,.45)}
+#wknobs .ktabs{max-height:none!important;min-height:40px}#wknobs .ktabs button{min-height:40px}
+#wknobs .kchips.srow{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px}
+#wknobs .kchips.srow button{min-height:40px;flex:1 1 0!important;min-width:0!important}
+#wknobs:has(.ktools)>*:not(#roll){flex-shrink:0}
+#wknobs:has(.ktools) #roll{flex:1 1 0;height:auto;min-height:100px;max-height:none}
+#wbot{display:contents}
+@media (max-height:740px) and (orientation:portrait){
+ #walk:has(#wknobs:not([hidden])) #sgt{width:34px;height:34px}
+ #walk:has(#wknobs:not([hidden])) #wsay{font-size:12.5px;min-height:0;line-height:1.25;padding-top:5px;padding-bottom:5px}
+ #walk:has(#wknobs:not([hidden])) #wbot{display:flex;gap:5px;flex:none}
+ #walk:has(#wknobs:not([hidden])) #wbot>div{display:contents}
+ #walk:has(#wknobs:not([hidden])) #wbot button{min-height:44px;flex:1 1 0;min-width:0;padding:0 3px;font-size:11px}
+ #walk:has(#wknobs:not([hidden])) #wnext{flex:1.5 1 0}
+ #walk:has(#wknobs:not([hidden])) #wnext .nxp{display:none}
+ #wknobs:has(.ktools) .knob{min-height:0;padding:4px 2px 5px}
+ #wknobs:has(.ktools) .dial{width:38px;height:38px}
+ #wknobs:has(.ktools){gap:6px}
+ #wknobs .ktools button,#wknobs .kchips.srow button,#wknobs .ktabs button{min-height:38px}#wknobs .ktabs{min-height:38px}
+}
+/* B4 the step strip: current step centred, soft fade only where more steps hide, a counter on the right */
+#wstepsrow{display:flex;align-items:center;gap:6px;flex:none;grid-column:1/-1;grid-row:1;min-width:0}
+#wstepsrow #wsteps{flex:1 1 0;min-width:0;grid-column:auto;grid-row:auto}
+#wsteps.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent)}
+#wsteps.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px);mask-image:linear-gradient(90deg,transparent,#000 34px)}
+#wsteps.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(90deg,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
+#wcount{flex:none;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--dim);white-space:nowrap;padding:0 2px 0 4px}
+/* B5 key cards: a one-octave keyboard, scale notes lit, the home note gold */
+.kbprev{align-items:stretch!important}.kbprev svg{width:100%;height:100%;max-height:120px;display:block}
+/* B3 HOW IT WORKS pages */
+.helpbox .helphow{font-size:12px;letter-spacing:.08em;color:var(--dim);margin:-4px 0 6px}
+/* B10 song tiles: the parts that play as letters, in their colours */
+#blocks .blk .bpl{display:flex;flex-wrap:wrap;gap:2px;max-width:100%}
+#blocks .blk .bpl i{width:auto;height:auto;min-width:13px;padding:1px 2px;border:0;border-radius:3px;font-style:normal;font-size:11px;font-weight:800;line-height:1.15;color:#1d1316;text-align:center}
+/* B9 the density guard switch reads like the ON / OFF buttons above it */
+#songView .dgrow button.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
+#songView .dgrow button.mute{opacity:1;color:var(--dim);border-color:var(--line)}

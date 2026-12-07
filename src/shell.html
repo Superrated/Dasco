@@ -30,21 +30,21 @@
   <div id="bar2">
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button><button data-m="save">MENU</button></div>
     <div class="seg" id="songTabs" hidden><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
-    <button id="bNew" title="Start a new groove">＋ NEW</button>
+    <button id="bNew" title="Start a new groove" hidden>＋ NEW</button>
     <button id="bMix" hidden>MIXER</button>
     <button id="bRec" hidden>● REC TRACK</button>
     
   </div>
   <div id="stage">
     <section id="walk" hidden>
-      <div id="wsteps"></div>
+      <div id="wstepsrow"><div id="wsteps"></div><span id="wcount" aria-label="Step">1 / 13</span></div>
       <div id="wsgtrow"><canvas id="sgt" width="128" height="128" aria-label="Sgt. Groove, the disco dog"></canvas><div id="wsay"></div></div>
       <div id="wcards"></div>
       <div id="wknobs" hidden></div>
       <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
       <div id="wtweaks"></div>
-      <div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">DEAL AGAIN</button><button id="wdice">SOLO</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wrate">RATE ALL</button><button id="wcardsb">◂ CARDS</button></div>
-      <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div>
+      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wrate">RATE ALL</button><button id="wcardsb">◂ CARDS</button></div>
+      <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div></div>
     </section>
     <section id="track" hidden>
       <div id="blkHead"><button id="songLine" aria-label="Pack and song length"><span>CHOOSE A PACK</span><i>›</i></button><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bForm">LENGTH</button><button id="bLoop" hidden>LOOP</button><button id="bAuto">PLAY SONG</button></div>
