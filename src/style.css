@@ -793,3 +793,6 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs:has(.chopgrid) .chopgrid{flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);overflow:hidden}
 #wknobs:has(.chopgrid) .chopgrid button{min-height:0}
 #wknobs:has(.chopgrid)>.kgrid,#wknobs:has(.chopgrid)>.srow2{flex:none}
+/* v1.0 dug record row: 3 CUTS · ADJUST · STASH · ANOTHER */
+.sseg.digrow2{grid-template-columns:repeat(4,minmax(0,1fr))}.sseg.digrow2 button:last-child{border-color:#e9b949!important}
+.cratetile.stt b{font-size:12.5px;white-space:nowrap}

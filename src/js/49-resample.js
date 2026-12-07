@@ -203,24 +203,67 @@ function digCut(){const buf=DIG.buf,sr=buf.sampleRate,kind=DIG.kind||'loop',A=bu
   /* v1.0: the key is measured on these two bars, not on the middle of the record */let kr=DIG.kr;if(kr==null||DIG.krSt!==DIG.st){try{kr=keyOfChroma(chromaOf(A,sr,DIG.st,DIG.st+N)).kr}catch(e){kr=DIG.kroot}DIG.kr=kr;DIG.krSt=DIG.st}
   smpSet(L,R,sr,bpm,kr);SMP.title=DIG.title;SMP.from='rec';SMP.kind=kind;S.smpView='play';SMP.credit=DIG.credit||null;S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
 function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const C=digCands(),ok=digPick(((DIG.ci??-1)+1)%Math.max(1,C.length));if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
-async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]),[gname,terms]=digGenre();
-  if(S.digG===-1)S._anyG=null;sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
-  /* v1.0: the most-played free records of the crate first (better recordings than a random pick), smaller files (faster), and a record is only kept
-     when it fits: a steady beat within 8% of your tempo, or no beat at all (then it becomes a stab or a held chord). The closest miss is kept as a fallback. */
-  try{const qOf=()=>'mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)',find=async pg=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(qOf())+'&fl[]=identifier&fl[]=title&sort[]='+encodeURIComponent('downloads desc')+'&rows=50&page='+pg+'&output=json';const res=await to(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
-   let docs=await find(1+Math.floor(Math.random()*6));if(!docs.length)docs=await find(1);if(!docs.length)throw new Error('empty');let fallback=null,got=null;
-   const recScore=D=>D.beatless?.55:clamp(1-D.stretch/.08,0,1)*.45+clamp(1-Math.abs(keyShift(D.kroot))/6,0,1)*.3+clamp(D.conf/3,0,1)*.25;
-   for(let tries=0;tries<7&&!got;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
-    const meta=await to(fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier)),15000).then(r=>r.json());
-    let f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)>8e5&&(+x.size||0)<14e6);if(!f.length)f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
-    const ab=await to(fetch('https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
-    const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
-    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
-    const D={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};
-    DIG=D;digAnalyse(D);D.score=recScore(D);if((!D.beatless&&D.stretch>.08)||D.score<.68){if(!fallback||D.score>fallback.score)fallback=D;sgtSay(!D.beatless&&D.stretch>.08?'That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...':Math.abs(keyShift(D.kroot))>2?'That one sits in another key. Digging on...':'That beat is not steady enough. Digging on...');continue}got=D}
-   if(!got)got=fallback;if(!got)throw new Error('no usable file');DIG=got;FULLSRC=null;digCands();S.smpPicking=true;/* v1.1 while you pick a cut you hear the record alone */S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;S.smp.on=true;digPick(0);smpMixSet('lead');
-   sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,80)+'. '+(DIG.beatless?'No steady beat, so I cut it as a stab, a held chord and a phrase.':Math.round(DIG.bpm)+' BPM.')+' Three cuts to try: tap one to hear it, KEEP when it fits.');return true}
-  catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
+/* ---------- v1.0 DIG AHEAD ----------
+   A dig is split in three: digFetch finds and judges one record (no sound, nothing changes), digShow puts it in the groove,
+   digAhead fetches the next one in the background while you listen, so ANOTHER answers at once.
+   The app remembers every record it served (never twice), the tempo of every record it touched (misfits are skipped without a download,
+   known fits come first) and where it last looked (a shuffled bag of search pages and orders, so two finds in a row come from different corners). */
+const DUG_KEY='discodasco_dug',DUGBPM_KEY='discodasco_dugbpm',STASH_KEY='discodasco_stash',lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}},lsPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const dugSeen=()=>lsGet(DUG_KEY,[]),dugMark=id=>{if(!id)return;const a=dugSeen().filter(x=>x!==id);a.push(id);lsPut(DUG_KEY,a.slice(-400))};
+const dugKnown=()=>lsGet(DUGBPM_KEY,{}),dugKnow=(id,D)=>{if(!id)return;const k=dugKnown();k[id]=[Math.round(D.bpm*10)/10,D.beatless?1:0];const ks=Object.keys(k);if(ks.length>600)for(const x of ks.slice(0,ks.length-600))delete k[x];lsPut(DUGBPM_KEY,k)};
+let DIG_Q=null,DIG_RECENT=[];const DIG_SORTS=['downloads desc','month desc','avg_rating desc'],digTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+function digBag(key,make){const B=(digBag.b=digBag.b||{});if(!B[key]||!B[key].length){const a=make();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.length>1&&digBag.last&&digBag.last[key]===String(a[a.length-1]))a.unshift(a.pop());B[key]=a}const v=B[key].pop();(digBag.last=digBag.last||{})[key]=String(v);return v}
+/* which crate this dig uses: the picked one, or with ANY CRATE the next from a shuffled round of all crates */
+const digGi=()=>S.digG===-1?digBag('any',()=>DIG_GENRES.map((_,i)=>i)):(S.digG||0)%DIG_GENRES.length;
+const digRecScore=D=>D.beatless?.55:clamp(1-D.stretch/.08,0,1)*.45+clamp(1-Math.abs(keyShift(D.kroot))/6,0,1)*.3+clamp(D.conf/3,0,1)*.25,digFits=D=>!!D&&(D.beatless||D.stretch<=.08)&&D.score>=.68;
+/* a record is judged while another one may be playing: DIG is swapped in only for the (blocking) analysis steps, with a breath in between */
+async function digJudge(D){const step=f=>{const keep=DIG;DIG=D;try{f()}finally{DIG=keep}};step(()=>{digAnalyse(D);D.score=digRecScore(D)});await new Promise(r=>setTimeout(r,0));step(()=>digCands());D.at={bpm:S.bpm,root:grooveRoot()};
+  /* the loop is mono anyway: keeping the record mono halves its memory, so the next record can wait beside it */
+  if(D.buf.numberOfChannels>1){const b=D.buf,m=ctx.createBuffer(1,b.length,b.sampleRate),o=m.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<o.length;i++)o[i]=(l[i]+r[i])*.5;D.buf=m;D.peaks=null}return D}
+async function digLoad(id,fname,gname,title){const meta=await digTO(fetch('https://archive.org/metadata/'+encodeURIComponent(id)),15000).then(r=>r.json()),F=meta.files||[],mp3=(lo,hi)=>F.filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)>lo&&(+x.size||0)<hi);
+  let f=mp3(1e6,9e6);if(!f.length)f=mp3(8e5,14e6);if(!f.length)f=mp3(0,25e6);const pickF=(fname&&F.find(x=>x.name===fname))||f[Math.floor(Math.random()*f.length)];if(!pickF)return null;
+  const ab=await digTO(fetch('https://archive.org/download/'+encodeURIComponent(id)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
+  const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
+  if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)return null;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
+  const D={buf,id,file:pickF.name,title:String(title||one(md.title)||id),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(id),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+id}};
+  await digJudge(D);dugKnow(id,D);return D}
+/* find one fitting record in crate gi. quiet = in the background (Sgt. Groove stays silent). Returns the record, or the closest miss marked .loose */
+async function digFetch(gi,quiet){const [gname,terms]=DIG_GENRES[gi],say=t=>{if(!quiet)sgtSay(t)},who=d=>String(Array.isArray(d.creator)?d.creator[0]:d.creator||'').toLowerCase();
+  const q='mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)',find=async(sort,pg)=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(q)+'&fl[]=identifier&fl[]=title&fl[]=creator&sort[]='+encodeURIComponent(sort)+'&rows=50&page='+pg+'&output=json';const res=await digTO(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
+  const [sort,pg]=digBag('s'+gi,()=>{const a=[];for(const s of DIG_SORTS)for(let p=1;p<=6;p++)a.push([s,p]);return a});let docs=[];try{docs=await find(sort,pg)}catch(e){}
+  if(docs.length<5)docs=await find('downloads desc',1+Math.floor(Math.random()*6));if(!docs.length)docs=await find('downloads desc',1);if(!docs.length)throw new Error('empty');
+  const seen=new Set(dugSeen()),known=dugKnown(),fitK=d=>{const k=known[d.identifier];return !k?0:(k[1]||Math.abs(k[0]/S.bpm-1)<=.08)?1:-1};
+  let pool=docs.filter(d=>!seen.has(d.identifier)&&fitK(d)>=0);if(pool.length<3)pool=docs.filter(d=>fitK(d)>=0);if(!pool.length)pool=docs.slice();
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  /* records already known to fit your tempo first, and nobody who was served in the last few finds */pool.sort((x,y)=>(fitK(y)-(DIG_RECENT.includes(who(y))?2:0))-(fitK(x)-(DIG_RECENT.includes(who(x))?2:0)));
+  let fallback=null,loaded=0,err=null;for(let t=0;t<Math.min(8,pool.length);t++){const d=pool[t];let D=null;try{D=await digLoad(d.identifier,null,gname,d.title)}catch(e){err=e;continue}if(!D)continue;loaded++;D.who=who(d);
+   if(digFits(D))return D;if(!fallback||D.score>fallback.score)fallback=D;say(!D.beatless&&D.stretch>.08?'That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...':Math.abs(keyShift(D.kroot))>2?'That one sits in another key. Digging on...':'That beat is not steady enough. Digging on...')}
+  if(!fallback&&!loaded&&err)throw err;if(fallback)fallback.loose=true;return fallback}
+/* which part the cut takes over, heard from the cut itself: a stab or held chord is CHORDS, a phrase is the HOOK; a loop with no clear notes goes
+   on top of the band (NOTHING), one whose main note keeps moving is a HOOK, one that stays put is CHORDS */
+function digRole(){try{const kind=DIG.kind||'loop';if(kind==='stab'||kind==='held')return 'keys';if(kind==='phrase')return 'lead';const a=DIG.buf.getChannelData(0),sr=DIG.buf.sampleRate,beat=Math.round(60/DIG.bpm*sr),s=Math.floor(DIG.st);
+  if(keyOfChroma(chromaOf(a,sr,s,s+8*beat)).conf<1.12)return 'full';const top=[];for(let b=0;b<8;b++){const c=chromaOf(a,sr,s+b*beat,s+(b+1)*beat);let m=0;for(let i=1;i<12;i++)if(c[i]>c[m])m=i;top.push(m)}
+  let moves=0;for(let b=1;b<8;b++)if(top[b]!==top[b-1])moves++;return moves>=4?'lead':'keys'}catch(e){return 'lead'}}
+const ROLE_SAY={full:'it sits on top of the band',lead:'it takes over the hook',keys:'it takes over the chords'};
+/* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
+function digShow(D,how){if(!D.at||D.at.bpm!==S.bpm||D.at.root!==grooveRoot()){D.stretch=Math.abs(D.bpm/S.bpm-1);D.cands=null;D.at={bpm:S.bpm,root:grooveRoot()}}
+  DIG=D;FULLSRC=null;dugMark(D.id);if(D.who){DIG_RECENT.push(D.who);DIG_RECENT=DIG_RECENT.slice(-5)}digCands();S.smpPicking=false;S.smpSolo=false;S.smp.on=true;digPick(0);const role=digRole();smpMixSet(role);try{smpApply()}catch(e){}
+  sgtSay((how==='stash'?'From your stash: ':D.loose?'Closest I could find: ':'Dug up: ')+creditLine(D.credit).slice(0,80)+'. '+(D.beatless?'No steady beat, so it plays as a '+((DIG.kind||'stab')==='held'?'held chord':DIG.kind||'stab')+'; ':'Best cut is playing with the band; ')+ROLE_SAY[role]+'. THE 3 CUTS has the others.');return true}
+const digSaver=()=>{try{return !!(navigator.connection&&navigator.connection.saveData)}catch(e){return false}};
+function digAhead(){if(DIG_Q||digSaver()||(typeof navigator!=='undefined'&&navigator.onLine===false))return;const q={key:S.digG??0,bpm:S.bpm,done:false,D:null};q.p=digFetch(digGi(),true).then(D=>{q.D=D;q.done=true;return D},()=>{q.done=true;return null});DIG_Q=q}
+const digLocked=()=>{sgtSay(typeof navigator!=='undefined'&&navigator.onLine===false?'No internet right now, so the crates are closed. Your stash and your saved loops still work.':'The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here')};
+async function crateDig(){ensureAudio();const q=DIG_Q;DIG_Q=null;let D=null;
+  if(q&&q.key===(S.digG??0)){if(!q.done)sgtSay('The next record is already on its way...');D=await q.p;if(D){D.stretch=Math.abs(D.bpm/S.bpm-1);if(!D.beatless&&D.stretch>.08)D=null}}
+  if(!D){sgtSay('Digging through the '+(S.digG===-1?'crates':digCrateName().toLowerCase()+' crate')+'...');try{D=await digFetch(digGi(),false)}catch(e){digLocked();return false}}
+  if(!D){sgtSay('Nothing usable came out of that corner of the crate. Dig again.');return false}digShow(D);digAhead();return true}
+/* ---------- STASH: up to 12 records you want to cut again later. Only a pointer is kept (a few bytes); the record is fetched again when you open it ---------- */
+const stashAll=()=>lsGet(STASH_KEY,[]),stashHas=id=>!!id&&stashAll().some(x=>x.id===id);
+function stashToggle(){if(!DIG||!DIG.id){sgtSay('Only a dug record can go in the stash.');return false}let a=stashAll();if(stashHas(DIG.id)){a=a.filter(x=>x.id!==DIG.id);lsPut(STASH_KEY,a);sgtSay('Out of your stash.');return false}
+  if(a.length>=12){sgtSay('Your stash is full: twelve records. Take one out first.');return false}a.push({id:DIG.id,file:DIG.file,g:DIG.genre,y:(DIG.credit&&DIG.credit.year)||'',bpm:Math.round(DIG.bpm),bl:DIG.beatless?1:0,t:String(DIG.title||'').slice(0,80)});lsPut(STASH_KEY,a);sgtSay('Stashed. This record waits in MY STASH, under the crates, so you can cut it again any time.');return true}
+async function stashDig(x){ensureAudio();sgtSay('Pulling that record from your stash...');try{const D=await digLoad(x.id,x.file,x.g,x.t);if(!D)throw new Error('gone');digShow(D,'stash');return true}catch(e){digLocked();return false}}
+function stashSheet(after){const A=stashAll();sheet(b=>{b.append(el('h3','','MY STASH'),el('p','',A.length?'Records you kept. Tap one to cut it again (it needs internet).':'Nothing stashed yet. Dig a record and tap ☆ STASH to keep it here.'));const g=el('div','crategrid');
+   A.forEach(x=>{const t=el('button','cratetile stt'+(DIG&&DIG.id===x.id?' on':''));t.append(el('i','',CRATE_IC[x.g]||'💿'),el('b','',(x.bl?'FREE':x.bpm+' BPM')+(x.y?' · '+x.y:'')));t.setAttribute('aria-label',x.g+', '+(x.bl?'no steady beat':x.bpm+' BPM')+(x.y?', '+x.y:''));t.addEventListener('click',async()=>{closeSheet();if(S.digging)return;S.digging=true;after&&after();try{await stashDig(x)}finally{S.digging=false;after&&after()}});g.append(t)});
+   b.append(g,row(btn('CLOSE',closeSheet)))})}
 
 /* ---------- TEMPO FIT + KEY MATCH ----------
    Each 16th slice plays at (slice length / your 16th): the loop always locks to your BPM, like a turntable pitch fader.
@@ -453,10 +496,11 @@ function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const wa
    b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}
 
 /* v1.0 CRATE menu: big genre tiles; tapping one picks the crate and digs right away */
-function digCrateSheet(after,again){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH':'🗣','CHOIR':'🎶'};
+const CRATE_IC={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH':'🗣','CHOIR':'🎶'};
+function digCrateSheet(after,again){const ic=CRATE_IC;
   sheet(b=>{b.append(el('h3','',again?'ANOTHER RECORD':'PICK A CRATE'),el('p','',again?'Same crate (lit up) or a new one: tap it and it digs straight away.':'Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
    const tile=(k,lab,icon)=>{const x=el('button','cratetile'+((S.digG??0)===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
-   DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');b.append(g,row(btn('CLOSE',closeSheet)))})}
+   DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');const n=stashAll().length;b.append(g,n?row(btn('★ MY STASH ('+n+')',()=>{closeSheet();stashSheet(after)}),btn('CLOSE',closeSheet)):row(btn('CLOSE',closeSheet)))})}
 
 /* ---------- v1.0 SAMPLE IT screen pieces ---------- */
 /* CHOP PICKER (RHYTHM page): one tile per chop with a small picture of it. Left to right is the two bars; the height of each bar is

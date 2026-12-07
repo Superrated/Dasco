@@ -23,7 +23,7 @@ function wavMono(q,sr){const n=q.length,u=new Uint8Array(44+n*2),d=new DataView(
 function wavRead(u){try{const d=new DataView(u.buffer,u.byteOffset,u.byteLength),tag=o=>String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]);if(tag(0)!=='RIFF'||tag(8)!=='WAVE')return null;let o=12,ch=1,sr=44100,bits=16;
   while(o+8<=u.length){const id=tag(o),len=d.getUint32(o+4,true);if(id==='fmt '){ch=d.getUint16(o+10,true);sr=d.getUint32(o+12,true);bits=d.getUint16(o+22,true)}else if(id==='data'){if(bits!==16)return null;const n=Math.floor(Math.min(len,u.length-o-8)/(2*ch)),q=new Int16Array(n);for(let i=0;i<n;i++)q[i]=d.getInt16(o+8+i*2*ch,true);return {L:q,sr}}o+=8+len+(len&1)}return null}catch(e){return null}}
 async function backupAll(){try{toast('Packing your backup...');const all=await loopAll(),files=[],used=new Set(),uniq=(dir,n)=>{let f=dir+'/'+safeName(n),k=2,g=f;while(used.has(g+'.wav'))g=f+' '+k++;used.add(g+'.wav');return g+'.wav'};
-  const meta={app:'Disco Dasco',version:VERSION,date:new Date().toISOString(),grooves:crateList(),cards:{hooks:JSON.parse(localStorage.getItem(MINE_KEY)||'[]'),more:JSON.parse(localStorage.getItem(MINE2_KEY)||'{}')},ratings:rateLoad(),loops:[],vocals:[]},credits=[];
+  const meta={app:'Disco Dasco',version:VERSION,date:new Date().toISOString(),grooves:crateList(),cards:{hooks:JSON.parse(localStorage.getItem(MINE_KEY)||'[]'),more:JSON.parse(localStorage.getItem(MINE2_KEY)||'{}')},ratings:rateLoad(),stash:stashAll(),loops:[],vocals:[]},credits=[];
   for(const v of all){const isV=v.kind==='vox',file=uniq(isV?'vocals':'loops',v.name),wav=new Uint8Array(await makeWav([toI16(v.L)],[toI16(v.R||v.L)],v.sr).arrayBuffer());files.push({name:file,data:wav});
    const m={file,name:v.name,bpm:v.bpm,kroot:v.kroot,title:v.title,src:v.src,from:v.from,credit:v.credit||null,at:v.at||v.id};(isV?meta.vocals:meta.loops).push(m);
    if(v.credit&&!v.credit.file)credits.push(v.name+': '+creditFull(v.credit))}
@@ -41,6 +41,7 @@ async function restoreFrom(zipBuf,fname,after){ensureAudio();const file={name:fn
    (meta.cards&&meta.cards.hooks||[]).forEach(H=>{if(!H.del&&!HOOK_LIB.some(x=>x.own&&x.n===H.n)){H.own=1;HOOK_LIB.push(H);n++}});mineStore();
    Object.keys((meta.cards&&meta.cards.more)||{}).forEach(p=>(meta.cards.more[p]||[]).forEach(O=>{MINE2[p]=MINE2[p]||[];if(!MINE2[p].some(x=>x.n===O.n)){MINE2[p].push(O);n++}}));mine2Store();
    const R=rateLoad();Object.entries(meta.ratings||{}).forEach(([k,v])=>{if(R[k]==null)R[k]=v});rateSave(R);
+   {const st=stashAll();(meta.stash||[]).forEach(x=>{if(x&&x.id&&st.length<12&&!st.some(y=>y.id===x.id))st.push(x)});lsPut(STASH_KEY,st)}
    const have=(await loopAll()).map(v=>(v.kind||'')+v.name),db=await smpDB();
    for(const [list,kind] of [[meta.loops||[],''],[meta.vocals||[],'vox']]){for(const m of list){if(have.includes(kind+m.name)||!Z[m.file])continue;const ab=Z[m.file].slice().buffer,au=await ctx.decodeAudioData(ab),L=au.getChannelData(0).slice(),R2=(au.numberOfChannels>1?au.getChannelData(1):au.getChannelData(0)).slice();
      const v=auCompact({name:m.name,L,R:R2,sr:au.sampleRate,bpm:m.bpm,kroot:m.kroot,title:m.title,src:m.src,from:m.from,credit:m.credit,at:Date.now()+n,...(kind?{kind}:{})});
