@@ -36,7 +36,7 @@ const hkMap=id=>HOOK2[id]?id:HOOK_MAP[id]||'minilead';
 Object.keys(HOOK2).forEach(k=>{LPMUL.lead[k]=Math.min(5.5,HOOK2[k].lp*1.4)});
 /* chorus, plate and LAYER for the hook sound playing now */
 function hookFx(){const P=HOOK2[hookTone()];if(!P||!ctx)return;const t=ctx.currentTime;if(M.hkCho)M.hkCho.gain.setTargetAtTime(kn('lead','chorus',P.cho)*.55,t,.05);if(M.hkPl)M.hkPl.gain.setTargetAtTime(P.pl*.5,t,.05);
- miPost({ev:'cfg',hkLayer:kn('lead','layer',1)});setLPF('lead')}
+ miPost({ev:'cfg',hkLayer:kn('lead','layer',1),hkMod:{cut:1,fe:kn('lead','wow',.5)*2,drv:0,gl:Math.pow(kn('lead','glide',0),1.5)*.3}});setLPF('lead')}
 
 /* ---------- sound presets: 10 per part ----------
    SOUNDS lists them as [id, name]. sndId(part) gives the current one, setSnd(part, id) switches.

@@ -9,8 +9,8 @@ const SND_SHAPE={bass:1,lead:1,keys:1,hstr:1,chank:1};
 const EVO_MODES=['off','breathe','open up','wander'];
 const TONE_WORDS={bass:['round','snappy'],lead:['smooth','wild'],keys:['mellow','bright'],chank:['warm','spiky'],hstr:['silky','bowed']};
 const attSecs=p=>{if(p==='bass'||p==='chank')return 0;const v=kn(p,'att',0);return v<.04?0:v*v*.6};
-const toneT=p=>p==='bass'||p==='chank'?0:(kn(p,'tone',.5)-.5)*2;
-const evoMode=p=>EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
+const toneT=p=>p==='bass'||p==='chank'||p==='lead'?0:(kn(p,'tone',.5)-.5)*2;
+const evoMode=p=>p==='lead'?'off':EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
 /* the part's channel gets an attack gain and a two-band tilt after its filter */
 /* v1.0 BASS SOUND KNOBS: PLUCK (the filter snaps open on every note and closes again: the disco "pew"),
    LENGTH (staccato to legato), SLIDE (how many notes glide into the next) and WEIGHT (more or less low end). */
@@ -60,11 +60,14 @@ function sndKnobs(p,add){
    add('LENGTH',()=>(kn(p,'len',1)-.1)/2.9,v=>setKn(p,'len',.1+v*2.9),v=>v<.06?'staccato':v<.2?'short':v<.4?'as written':v<.7?'long':'legato');
    add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');
    add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'natural':v<.85?'heavy':'huge');return}
-  /* v1.0 HOOK SOUND: LAYER (blend the second layer in or out), CHORUS (Juno-style), LENGTH and TONE */
-  if(p==='lead'){const P=HOOK2[hookTone()]||{};add('LAYER',()=>kn(p,'layer',1),v=>{setKn(p,'layer',v);hookFx()},v=>v<.05?'off':v<.5?'a little':v<.9?'blended':'full');
-   add('CHORUS',()=>kn(p,'chorus',P.cho||0),v=>{setKn(p,'chorus',v);hookFx()},v=>v<.03?'off':v<.35?'subtle':v<.65?'Juno':'deep');
-   add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');
-   const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');return}
+  /* v1.0 HOOK SOUND: WOW (how far the filter jumps open on each note), GLIDE (notes slide into each other),
+     LAYER (blend the second layer in or out) and CHORUS (Juno-style). Brightness and grit are FILTER and GRIT on the MIX tab.
+     They change the notes that are already ringing too */
+  if(p==='lead'){const P=HOOK2[hookTone()]||{},k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);hookFx()},show);
+   k('wow','WOW',.5,v=>v<.05?'flat':v<.4?'soft':v<.6?'as made':v<.85?'bouncy':'wah');
+   k('glide','GLIDE',0,v=>v<.03?'as made':v<.4?'a slide':v<.75?'slidey':'big swoops');
+   k('layer','LAYER',1,v=>v<.05?'off':v<.5?'a little':v<.9?'blended':'full');
+   k('chorus','CHORUS',P.cho||0,v=>v<.03?'off':v<.35?'subtle':v<.65?'Juno':'deep');return}
   if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
   if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');
   const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');
