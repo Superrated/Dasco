@@ -12,7 +12,8 @@ const MICFG={disco:{strCut:7000,hsCut:10000,ens:[.6,.55],lfo:0},space:{strCut:26
 function miCfg(){if(!MI)return;MI.port.postMessage(Object.assign({ev:'cfg',lead:ERA[S.era].lead,hkP:HOOK2},MICFG[S.era]));applySounds()}
 /* gentle low-pass per part: defaults darker for the melodic parts */
 const LPF_DEF={drums:16000,perc:12000,bass:1200,chank:2800,keys:2400,lead:2000,hstr:7500};/* v1.0: strings open to 7.5 kHz (was 3 kHz): the silk of disco strings lives above 4 kHz */
-const lpfHz=p=>(S.lpf&&S.lpf[p])||LPF_DEF[p];const lpfToV=hz=>Math.round(100*Math.log(hz/250)/Math.log(72));const vToLpf=v=>Math.round(250*Math.pow(72,v/100));
+/* a groove saved before the strings pass keeps its darker strings (kn.hstr.v1, see strKeepOld) */
+const lpfHz=p=>(S.lpf&&S.lpf[p])||(p==='hstr'&&S.kn&&S.kn.hstr&&S.kn.hstr.v1?3000:LPF_DEF[p]);const lpfToV=hz=>Math.round(100*Math.log(hz/250)/Math.log(72));const vToLpf=v=>Math.round(250*Math.pow(72,v/100));
 /* the brightest presets get a darker filter on top */
 const LPMUL={drums:{'909':.8,CR78:.8,'606':.85,SP12:.9},perc:{agogo:.8,claves:.8,tamb:.85},bass:{saw:.7,steel:.85,slap:.9,fm:.85},chank:{tele:.8,twelve:.85,env:1.2,wah:1.2},
  keys:{brass:.6,clav:.8,dxep:.8,organ:.75,wurli:.9},lead:{saw:.6,square:.6,brass:.6,moog:.7,oct:.65,bell:.75,juno:.8,section:1.7,piano:1.9,guitar:1.8,rhodes:1.6,vibes:1.9,strings:1.3,supersaw:2.2,filter:2.2,pwm:1.6,fmpluck:1.8,chip:2,sync:1.6,stab:1.8,reese:1.6,ravesaw:1.8,fmbrass:2.2},hstr:{obx:.75,polysix:.85,glass:.9,orch:.9}};

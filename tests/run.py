@@ -33,6 +33,20 @@ async def page(b, url, w=390, h=844, clear=True):
 # ---------------------------------------------------------------- the tests
 
 @test
+async def strings_styles_and_old_grooves(b, url):
+    """All 32 string styles write a 4-bar pattern; a groove saved before the strings pass keeps its darker strings, a new one does not."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const bad=[];for(const st of STR_STYLES){const P=S.players.hstr;P.spec={style:st};P.rs=rint();dropCache('hstr');regen('hstr');const n=(P.pat||[]).filter(Boolean).length;if(!P.pat||P.pat.length!==64||n<1)bad.push(st+':'+(P.pat&&P.pat.length)+':'+n)}
+      const old=strKeepOld({players:{hstr:{spec:{style:'swell'}}}}),fresh=strKeepOld({strV:2,players:{hstr:{spec:{style:'swell'}}}}),none=strKeepOld({players:{hstr:{spec:null}}});
+      S.kn={hstr:old.kn.hstr};const dark=lpfHz('hstr');S.kn={};const bright=lpfHz('hstr');
+      return {bad,old:old.kn.hstr,fresh:fresh.kn||null,none:none.kn||null,dark,bright,groups:STR_GROUPS.reduce((a,g)=>a+g[1].length,0),named:STR_STYLES.every(st=>STR_NAMES[st])}}''')
+    check(r['bad'] == [], f"styles without a 4-bar pattern: {r['bad']}")
+    check(r['old'] == {'v1': 1, 'runs': 0.2, 'db': 5} and r['fresh'] is None and r['none'] is None, f"old-groove rule: {r}")
+    check(r['dark'] == 3000 and r['bright'] == 7500, f"filter {r['dark']} / {r['bright']}")
+    check(r['groups'] == 32 and r['named'], 'style list does not cover all 32 styles')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def strings_every_sound_survives_a_stab(b, url):
     """Every strings sound plays a stab, a hit, a swell and a line without stopping the voice engine."""
     pg = await page(b, url)

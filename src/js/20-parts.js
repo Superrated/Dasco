@@ -314,7 +314,18 @@ const STR_WRITTEN={
  answer:[[[16,9,2],[18,10,2,1],[20,11,2,1],[22,12,8,1],[48,11,2],[50,12,2,1],[52,13,2,1],[54,14,8,1]],
   [[20,13,2],[22,12,2,1],[24,11,6,1],[52,12,2],[54,11,2,1],[56,10,2,1],[58,9,6,1]],
   [[24,10,2],[26,12,2],[28,11,4],[50,11,2],[52,13,2],[54,12,2],[56,14,8,1]]],
- held:[[[0,11,15],[16,11,14,1],[32,12,15,1],[48,13,10,1]],[[0,12,15],[16,11,14,1],[32,12,15],[48,10,12,1]],[[0,9,30],[32,11,15,1],[48,12,12,1]]]};
+ held:[[[0,11,15],[16,11,14,1],[32,12,15,1],[48,13,10,1]],[[0,12,15],[16,11,14,1],[32,12,15],[48,10,12,1]],[[0,9,30],[32,11,15,1],[48,12,12,1]]],
+ climb:[[[0,7,4],[4,8,4,1],[8,9,8,1],[16,9,4],[20,10,4,1],[24,11,8,1],[32,11,4],[36,12,4,1],[40,13,8,1],[48,13,4],[52,14,12,1]],
+  [[0,7,6],[6,9,6,1],[12,10,4,1],[16,9,6],[22,11,6,1],[28,12,4,1],[32,11,6],[38,13,6,1],[44,14,4,1],[48,14,14]],
+  [[2,7,2],[4,8,2],[6,9,2],[8,10,8,1],[18,9,2],[20,10,2],[22,11,2],[24,12,8,1],[34,11,2],[36,12,2],[38,13,2],[40,14,8,1],[50,13,4],[54,14,10,1]]],
+ descend:[[[0,14,4],[4,13,4,1],[8,12,8,1],[16,12,4],[20,11,4,1],[24,10,8,1],[32,10,4],[36,9,4,1],[40,8,8,1],[48,9,4],[52,7,12,1]],
+  [[0,14,6],[6,12,6,1],[12,11,4,1],[16,13,6],[22,11,6,1],[28,10,4,1],[32,12,6],[38,10,6,1],[44,9,4,1],[48,7,14]],
+  [[2,14,2],[4,13,2],[6,12,2],[8,11,8,1],[18,13,2],[20,12,2],[22,11,2],[24,10,8,1],[34,12,2],[36,11,2],[38,10,2],[40,9,8,1],[50,9,4],[54,7,10,1]]]};
+/* v1.0 WRITTEN OSTINATOS: 4 bars, one character per note slot (ost = 8ths, fastost = 16ths, slowost = quarters). 0-5 = which note of the chord, . = a rest */
+const STR_OST={ost:[2,1.8,['024202420242024.02420242024542..','4212421.4212421.4212421.42124245','0.24.2.40.24.2..0.24.2.40.245.4.','02.402.402.4024.02.402.45.4.2.0.']],
+ fastost:[1,1.1,['02420242024202..02420242024202..02420242024202..0242024502454...','012101210121012.012101210121012.012101210121012.0121012102124.4.','42024202420242..42024202420242..42024202420242..4202420245420...']],
+ slowost:[4,3.4,['0242024202420245','4321432143214324','042404240424042.']]};
+function strOst(st,r){const [mult,len,L]=STR_OST[st],w=pick(r,L),q=Array(64).fill(null);[...w].forEach((c,k)=>{if(c!=='.'&&k*mult<64)q[k*mult]={t:'ost',c:+c,len}});return q}
 function strWritten(st,r,stab){const L=pick(r,STR_WRITTEN[st]),q=Array(64).fill(null);L.forEach(([s,i,len,sl])=>{q[s]={t:'line',i,len,slide:sl?1:0}});if(stab)q[0]={t:'stab'};if(st==='held')q[60]={t:'fall'};return q}
 const GEN={
  drums(seed,d,r){const sp=spec('drums'),T=sp&&sp.ownT?sp.ownT:sp&&sp.tpl!=null?DRUM_ALL[sp.tpl]:pick(r,DRUM_T[S.era]),own=!!(sp&&sp.ownT),a=accents(seed),p=[],N4=Object.values(T).some(q=>typeof q==='string'&&q.length>32)?64:32;
@@ -380,16 +391,15 @@ const GEN={
   else if(st==='dotted'){[0,3,16,19].forEach((s,k)=>{p[s]={t:'hit',v:k%2?.75:1}})}
   else if(st==='clave'){[0,3,6,10,12,16,19,22,26,28].forEach((s,k)=>{p[s]={t:'hit',v:s%16===0?1:.7}})}
   else if(st==='answer')p=strWritten('answer',r)
-  else if(st==='climb'){for(let k=0;k<8;k++)p[k*4]={t:'line',i:7+k,len:4,slide:k?1:0}}
-  else if(st==='descend'){for(let k=0;k<8;k++)p[k*4]={t:'line',i:14-k,len:4,slide:k?1:0}}
+  else if(st==='climb')p=strWritten('climb',r)
+  else if(st==='descend')p=strWritten('descend',r)
   else if(st==='octpulse'){for(let s=0;s<32;s+=2)if(s%16<12)p[s]={t:'line',i:s%4?14:7,len:1}}
   else if(st==='tremrise'){for(let s=0;s<32;s++)p[s]={t:'trem',v:.25+.75*s/31}}
   else if(st==='tremgate'){for(let s=0;s<32;s++)if(s%4<2)p[s]={t:'trem',v:s%8===0?1:.7}}
   else if(st==='rain'){for(let s=0;s<32;s+=2)if(s%16<12)p[s]={t:'drip',v:s%8===0?1:.85-.04*(s%16)}}
   else if(st==='offfalls'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'drip',v:k%2?.75:.95}})}
   else if(st==='swellhit'){p[0]={t:'swell',len:12};p[14]={t:'hit'};p[16]={t:'swell',len:12};p[30]={t:'hit'}}
-  else if(st==='fastost'){const c=pick(r,[[0,2,4,2],[0,1,2,1],[4,2,0,2]]);for(let s=0;s<32;s++)if(s%16<14)p[s]={t:'ost',c:c[s%4]}}
-  else if(st==='slowost'){const c=pick(r,[[0,2,4,2],[4,3,2,1],[0,4,2,4]]);for(let s=0;s<32;s+=4)p[s]={t:'ost',c:c[(s/4)%4]}}
+  else if(st==='fastost'||st==='slowost'||st==='ost')p=strOst(st,r)
   else if(st==='twostabs'){p[0]={t:'stab'};p[16]={t:'stab'}}
   else if(st==='roll'){p[0]={t:'stab'};p[16]={t:'hit',v:.8};[26,27,28,29,30,31].forEach((s,k)=>{p[s]={t:'hit',v:.75+k*.05}})}
   else if(st==='runs'){for(let k=0;k<4;k++){p[12+k]={t:'run',i:7+k};p[28+k]={t:'run',i:9+k}}p[0]={t:'stab'}}
@@ -398,7 +408,6 @@ const GEN={
   else if(st==='quarter'){for(let s=0;s<28;s+=4)p[s]={t:'hit',v:s%16===0?1:s%8===4?.75:.55}}
   else if(st==='discooct'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'line',i:k%2?14:7,len:2}})}
   else if(st==='callswell'){p[0]={t:'stab'};[4,6,8].forEach((s,k)=>{p[s]={t:'line',i:11+k,len:2}});p[16]={t:'swell',len:14}}
-  else if(st==='ost'){const c=pick(r,[[0,2,4,2],[4,2,1,2],[0,1,2,4],[4,3,2,1],[0,4,0,4],[2,4,5,4]]);for(let s=0;s<32;s+=2)p[s]={t:'ost',c:c[(s/2)%4]}}
   else p=strWritten('line',r,true);
   if(p.length<64)p=str4(st,p,r);
   /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */

@@ -163,7 +163,7 @@ function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SO
 /* ---------- strings: the style list ---------- */
 const STR_GROUPS=[['SWELLS',['swell','bloom','susrep','swellhit','swelldrop','callswell']],['HITS',['stab','twostabs','offbeat','pushed','dotted','clave','quarter','roll']],
  ['LINES',['line','held','answer','counter','climb','descend','discooct','octpulse','runs']],['MOVING',['trem','tremrise','tremgate','ost','fastost','slowost','falls','offfalls','rain']]];
-const STR_TAKES=new Set(['line','held','answer','counter','ost','fastost','slowost']);
+const STR_TAKES=new Set(['line','held','answer','counter','climb','descend','ost','fastost','slowost']);
 function strStyleNow(){const P=S.players.hstr;if(!P||!P.spec||P.spec.ownEv)return null;const k=kn('hstr','style',null);if(k!=null)return STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(k*STR_STYLES.length))];return P.spec.style||null}
 function strStyleSheet(){sheet(b=>{b.classList.add('rhybox','strumbox','strbox');const cur=strStyleNow();b.append(el('h2','','STRINGS STYLE'),el('p','minehint','Same sound: only what the strings play changes.'));
   STR_GROUPS.forEach(([name,list])=>{b.append(el('h3','strgrp',name));const g=el('div','rhygrid rhy3');list.forEach(st=>{const x=el('button',st===cur?'on':'');x.append(el('b','',STR_NAMES[st].toUpperCase()));
@@ -347,20 +347,23 @@ function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv
   for(let la=-9;la<=9;la++){const y=cy+la*R/9.5,rw=Math.sqrt(Math.max(0,R*R-(la*R/9.5)**2));for(let lo=0;lo<22;lo++){const ph=(lo/22*Math.PI+rot)%Math.PI,x=cx-Math.cos(ph)*rw,wd=Math.max(1,Math.sin(ph)*rw*.15),sh=Math.sin(ph*3+la*1.7+Math.floor(rot*2));
    g.fillStyle=sh>.8?'#f3e6d0':cols[(la+lo+30)%6];g.globalAlpha=.5+.4*Math.max(0,sh);g.fillRect(x-wd/2,y-R/22,wd,R/11)}}g.restore();g.globalAlpha=1}
 function newLoop(startup){const keepEra=S.era;if(typeof smpForget==='function')smpForget(startup);S.bpmSet=false;S.pumpSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
-  S.bassStyle=S.hookKind=null;/* v1.0: a new groove starts from scratch: every sound, the pack, swing, tempo, scale and the vocals reset too */S.kit=S.percSnd=S.bassTone=S.gtrSnd=S.keysSound=S.hookTone=S.strSnd=null;S.pack=null;S.swing=null;S.leadDbl=0;S.scale='aeolian';S.bpm=118;S.hist={};S.voxPlan=null;S.vox.forEach(v=>{v.buf=null;v.bufR=null;v.bufT=null;v.credit=null});S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.loopName='';S.era='disco';S.key=9;S.pump=.12;try{applyScale();setTempoNodes();applySounds();if(ctx)kit()}catch(e){}regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
+  S.bassStyle=S.hookKind=null;/* v1.0: a new groove starts from scratch: every sound, the pack, swing, tempo, scale and the vocals reset too */S.kit=S.percSnd=S.bassTone=S.gtrSnd=S.keysSound=S.hookTone=S.strSnd=null;S.pack=null;S.swing=null;S.leadDbl=0;S.scale='aeolian';S.bpm=118;S.hist={};S.voxPlan=null;S.vox.forEach(v=>{v.buf=null;v.bufR=null;v.bufT=null;v.credit=null});S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.strV=2;S.loopName='';S.era='disco';S.key=9;S.pump=.12;try{applyScale();setTempoNodes();applySounds();if(ctx)kit()}catch(e){}regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
 
 /* ---------- the crate: saved loops in this browser ---------- */
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['chordRate','gtrShape','gtrAmp','mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','gtrFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+const SONG_KEYS=['chordRate','gtrShape','gtrAmp','mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','gtrFollow','strV','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
 function nameCheck(n,names,box,save){box.textContent='';if(!names.includes(n)){save(n,false);return}
   const q=el('p','','There is already one called "'+n+'".'),r=el('div','frow');r.append(btn('REPLACE',()=>{box.textContent='';save(n,true)}),btn('KEEP BOTH',()=>{box.textContent='';save(freeName(n,names),false)},'gold'));box.append(q,r)}
 function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
-function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
+/* v1.0 strings pass: a groove saved before it (no strV) keeps the strings it was made with: the darker filter, its old level and the run at the end.
+   It lives in the groove's own knobs, so a new groove starts with the new strings */
+function strKeepOld(o){if(!o||o.strV===2)return o;o.strV=2;if(!(o.players&&o.players.hstr&&o.players.hstr.spec))return o;o.kn=o.kn||{};const k=o.kn.hstr=o.kn.hstr||{};k.v1=1;if(k.runs==null)k.runs=.2;if(k.db==null)k.db=5;return o}
+function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
 /* crateSheet: see 57-library.js */
 
 /* ---------- piano roll on the tweak page: the 2 bars as they will play, with the playhead ---------- */
@@ -461,7 +464,7 @@ function newGrooveAsk(){let sure=false;sheet(b=>{const nm=el('input');nm.classNa
    row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newGrooveGo()}),'gold'),just),row(btn('CANCEL',closeSheet)))})}
 /* v0.236 safety: the groove you leave is kept, so ↶ BRING BACK can restore it once */
 function newGrooveGo(){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),at:Date.now()}))}catch(e){}newLoop();toast('New groove! Changed your mind? MENU → ↶ BRING BACK')}
-function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack(x.smpOn);
+function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack(x.smpOn);
   applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;enterTrack();saveSoon();toast('Your groove is back')}
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */

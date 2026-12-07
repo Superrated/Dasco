@@ -1212,9 +1212,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
   /* v0.191 Plaits strings (strings layer, polyphonic, through the strings ensemble) */
   /* v1.0: the four string voices open up (they were filtered at about 3x the note, which left a dull organ pad) */
-  pstr: { va: 1, h: .515, t: .25, m: .85, tE: 0, cut: 10, env: 2, q: .6, a: .35, d: .6, sus: .85, vib: .1 },
+  pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 11, env: 2, q: .6, a: .35, d: .6, sus: .85, vib: .1 },
   pstrhi: { va: 1, h: .53, t: .2, m: .9, tE: 0, cut: 11, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .12 },
-  pbrsec: { va: 1, h: .52, t: .45, m: .6, tE: .15, cut: 3.2, env: 6, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
+  pbrsec: { va: 1, h: .52, t: .36, m: .6, tE: .15, cut: 4, env: 6, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
   pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
   /* v0.196 hook sounds: 7 VA + 4 FM */
   vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
@@ -1320,7 +1320,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     super(); this.q = []; this.frame = 0;
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
     this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice()]; this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
-    this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 12 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
+    this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
     this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
@@ -1336,7 +1336,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
     else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len);
     else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw);
-    else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 12; v.on(m, e.vel, e.kind, false, e.cm || 1); if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
+    else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
     else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       for (let k = 0; k < 2; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a; v.on(e.m, a0 * (1.5 + 0.7 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.38 + 0.06 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.06 * (k + 1)), H.g * 0.5 * (e.vel != null ? e.vel : 1), true); v.vibDepth = H.vib * (e.vs || 1) * (0.8 + 0.35 * k); v.vibRate = 4.6 + 1.2 * k; v.vibPh = 0.37 * (k + 1); v.det = k ? -0.08 : 0.07; v.pan = k ? 0.88 : 0.4; v.ttl = this.hs.ttl; }
@@ -1378,7 +1378,7 @@ class DiscoEngine extends AudioWorkletProcessor {
       for (let j = 0; j < 10; j++) { const v = this.str[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(v.fall ? 7 : 0, 0.35); } const x = v.tick(); if (v.bus) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
       for (let h = 0; h < 4; h++) { const v = h === 0 ? this.hs : h === 1 ? this.hs2 : h === 2 ? this.hk : this.hk2; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); if (h < 2) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
       for (let j = 0; j < 2; j++) { const v = this.hsx[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); l2 += x * (1 - v.pan); r2 += x * v.pan; }
-      for (let j = 0; j < 12; j++) { const v = this.ps[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick() * 0.5; l2 += x * (1 - v.pan); r2 += x * v.pan; }
+      for (let j = 0; j < 18; j++) { const v = this.ps[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick() * 0.5; l2 += x * (1 - v.pan); r2 += x * v.pan; }
       if (oH) { if (l2 !== 0 || r2 !== 0) this.ens2Idle = 0; else this.ens2Idle++; if (this.ens2Idle < 6000) { this.ens2.tick(l2, r2); oH[0][i] = this.s2L.lp(this.ens2.ol); oH[1][i] = this.s2R.lp(this.ens2.or); } else { oH[0][i] = 0; oH[1][i] = 0; } } else { l += l2; r += r2; }
       if (l !== 0 || r !== 0) this.ensIdle = 0; else this.ensIdle++;
       if (this.ensIdle < 6000) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
@@ -1477,7 +1477,7 @@ function MT(part,t,notes,len,vel){if(!MREC||t<MREC.t0-.01)return;const a=Array.i
 const S={bpm:118,era:'disco',key:9,playing:false,mode:'hook',sel:'bass',
   seed:[],slots:[0,2,0,2],lpf:{},auto:false,songPos:0,kit:null,bassStyle:null,hookKind:null,bassTone:null,hookTone:null,grit:.3,pgrit:{},pspace:{},players:{},bassMode:'finger',wah:false,pump:.12,
   fx:{fl:0,ph:0,fi:0,ec:0,rv:0,target:'all'},plan:null,pbar:0,qChord:null,editSlot:null,stopSlot:0,
-  vox:[0,1,2,3].map(i=>({buf:null,tune:0,stut:false,echo:false,loop:0,worn:0})),loose:.3,walk:{step:0,cards:{},cur:{}},qCard:null,bassFollow:true,scale:'aeolian',hookEvery:4,swing:null,vamp:0,blk:0,qBlk:null,songPos:0,live:{},curBar:null,keysSound:null,hsOct:false,light:false,
+  vox:[0,1,2,3].map(i=>({buf:null,tune:0,stut:false,echo:false,loop:0,worn:0})),loose:.3,walk:{step:0,cards:{},cur:{}},qCard:null,bassFollow:true,strV:2,scale:'aeolian',hookEvery:4,swing:null,vamp:0,blk:0,qBlk:null,songPos:0,live:{},curBar:null,keysSound:null,hsOct:false,light:false,
   vstep:0,abs:0,voff:0,nextT:0,fillEnd:-1,latch:false,tab:'fx',ui:{s:-1,bar:0,v:0},kickFlash:0};
 const DEFSEED=[0,3,6,10,12,16,19,22,26,28,30];
 const DEFDENS={drums:.6,perc:.45,bass:.55,chank:.6,keys:.4,lead:.45,hstr:.35};
@@ -1801,7 +1801,18 @@ const STR_WRITTEN={
  answer:[[[16,9,2],[18,10,2,1],[20,11,2,1],[22,12,8,1],[48,11,2],[50,12,2,1],[52,13,2,1],[54,14,8,1]],
   [[20,13,2],[22,12,2,1],[24,11,6,1],[52,12,2],[54,11,2,1],[56,10,2,1],[58,9,6,1]],
   [[24,10,2],[26,12,2],[28,11,4],[50,11,2],[52,13,2],[54,12,2],[56,14,8,1]]],
- held:[[[0,11,15],[16,11,14,1],[32,12,15,1],[48,13,10,1]],[[0,12,15],[16,11,14,1],[32,12,15],[48,10,12,1]],[[0,9,30],[32,11,15,1],[48,12,12,1]]]};
+ held:[[[0,11,15],[16,11,14,1],[32,12,15,1],[48,13,10,1]],[[0,12,15],[16,11,14,1],[32,12,15],[48,10,12,1]],[[0,9,30],[32,11,15,1],[48,12,12,1]]],
+ climb:[[[0,7,4],[4,8,4,1],[8,9,8,1],[16,9,4],[20,10,4,1],[24,11,8,1],[32,11,4],[36,12,4,1],[40,13,8,1],[48,13,4],[52,14,12,1]],
+  [[0,7,6],[6,9,6,1],[12,10,4,1],[16,9,6],[22,11,6,1],[28,12,4,1],[32,11,6],[38,13,6,1],[44,14,4,1],[48,14,14]],
+  [[2,7,2],[4,8,2],[6,9,2],[8,10,8,1],[18,9,2],[20,10,2],[22,11,2],[24,12,8,1],[34,11,2],[36,12,2],[38,13,2],[40,14,8,1],[50,13,4],[54,14,10,1]]],
+ descend:[[[0,14,4],[4,13,4,1],[8,12,8,1],[16,12,4],[20,11,4,1],[24,10,8,1],[32,10,4],[36,9,4,1],[40,8,8,1],[48,9,4],[52,7,12,1]],
+  [[0,14,6],[6,12,6,1],[12,11,4,1],[16,13,6],[22,11,6,1],[28,10,4,1],[32,12,6],[38,10,6,1],[44,9,4,1],[48,7,14]],
+  [[2,14,2],[4,13,2],[6,12,2],[8,11,8,1],[18,13,2],[20,12,2],[22,11,2],[24,10,8,1],[34,12,2],[36,11,2],[38,10,2],[40,9,8,1],[50,9,4],[54,7,10,1]]]};
+/* v1.0 WRITTEN OSTINATOS: 4 bars, one character per note slot (ost = 8ths, fastost = 16ths, slowost = quarters). 0-5 = which note of the chord, . = a rest */
+const STR_OST={ost:[2,1.8,['024202420242024.02420242024542..','4212421.4212421.4212421.42124245','0.24.2.40.24.2..0.24.2.40.245.4.','02.402.402.4024.02.402.45.4.2.0.']],
+ fastost:[1,1.1,['02420242024202..02420242024202..02420242024202..0242024502454...','012101210121012.012101210121012.012101210121012.0121012102124.4.','42024202420242..42024202420242..42024202420242..4202420245420...']],
+ slowost:[4,3.4,['0242024202420245','4321432143214324','042404240424042.']]};
+function strOst(st,r){const [mult,len,L]=STR_OST[st],w=pick(r,L),q=Array(64).fill(null);[...w].forEach((c,k)=>{if(c!=='.'&&k*mult<64)q[k*mult]={t:'ost',c:+c,len}});return q}
 function strWritten(st,r,stab){const L=pick(r,STR_WRITTEN[st]),q=Array(64).fill(null);L.forEach(([s,i,len,sl])=>{q[s]={t:'line',i,len,slide:sl?1:0}});if(stab)q[0]={t:'stab'};if(st==='held')q[60]={t:'fall'};return q}
 const GEN={
  drums(seed,d,r){const sp=spec('drums'),T=sp&&sp.ownT?sp.ownT:sp&&sp.tpl!=null?DRUM_ALL[sp.tpl]:pick(r,DRUM_T[S.era]),own=!!(sp&&sp.ownT),a=accents(seed),p=[],N4=Object.values(T).some(q=>typeof q==='string'&&q.length>32)?64:32;
@@ -1867,16 +1878,15 @@ const GEN={
   else if(st==='dotted'){[0,3,16,19].forEach((s,k)=>{p[s]={t:'hit',v:k%2?.75:1}})}
   else if(st==='clave'){[0,3,6,10,12,16,19,22,26,28].forEach((s,k)=>{p[s]={t:'hit',v:s%16===0?1:.7}})}
   else if(st==='answer')p=strWritten('answer',r)
-  else if(st==='climb'){for(let k=0;k<8;k++)p[k*4]={t:'line',i:7+k,len:4,slide:k?1:0}}
-  else if(st==='descend'){for(let k=0;k<8;k++)p[k*4]={t:'line',i:14-k,len:4,slide:k?1:0}}
+  else if(st==='climb')p=strWritten('climb',r)
+  else if(st==='descend')p=strWritten('descend',r)
   else if(st==='octpulse'){for(let s=0;s<32;s+=2)if(s%16<12)p[s]={t:'line',i:s%4?14:7,len:1}}
   else if(st==='tremrise'){for(let s=0;s<32;s++)p[s]={t:'trem',v:.25+.75*s/31}}
   else if(st==='tremgate'){for(let s=0;s<32;s++)if(s%4<2)p[s]={t:'trem',v:s%8===0?1:.7}}
   else if(st==='rain'){for(let s=0;s<32;s+=2)if(s%16<12)p[s]={t:'drip',v:s%8===0?1:.85-.04*(s%16)}}
   else if(st==='offfalls'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'drip',v:k%2?.75:.95}})}
   else if(st==='swellhit'){p[0]={t:'swell',len:12};p[14]={t:'hit'};p[16]={t:'swell',len:12};p[30]={t:'hit'}}
-  else if(st==='fastost'){const c=pick(r,[[0,2,4,2],[0,1,2,1],[4,2,0,2]]);for(let s=0;s<32;s++)if(s%16<14)p[s]={t:'ost',c:c[s%4]}}
-  else if(st==='slowost'){const c=pick(r,[[0,2,4,2],[4,3,2,1],[0,4,2,4]]);for(let s=0;s<32;s+=4)p[s]={t:'ost',c:c[(s/4)%4]}}
+  else if(st==='fastost'||st==='slowost'||st==='ost')p=strOst(st,r)
   else if(st==='twostabs'){p[0]={t:'stab'};p[16]={t:'stab'}}
   else if(st==='roll'){p[0]={t:'stab'};p[16]={t:'hit',v:.8};[26,27,28,29,30,31].forEach((s,k)=>{p[s]={t:'hit',v:.75+k*.05}})}
   else if(st==='runs'){for(let k=0;k<4;k++){p[12+k]={t:'run',i:7+k};p[28+k]={t:'run',i:9+k}}p[0]={t:'stab'}}
@@ -1885,7 +1895,6 @@ const GEN={
   else if(st==='quarter'){for(let s=0;s<28;s+=4)p[s]={t:'hit',v:s%16===0?1:s%8===4?.75:.55}}
   else if(st==='discooct'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'line',i:k%2?14:7,len:2}})}
   else if(st==='callswell'){p[0]={t:'stab'};[4,6,8].forEach((s,k)=>{p[s]={t:'line',i:11+k,len:2}});p[16]={t:'swell',len:14}}
-  else if(st==='ost'){const c=pick(r,[[0,2,4,2],[4,2,1,2],[0,1,2,4],[4,3,2,1],[0,4,0,4],[2,4,5,4]]);for(let s=0;s<32;s+=2)p[s]={t:'ost',c:c[(s/2)%4]}}
   else p=strWritten('line',r,true);
   if(p.length<64)p=str4(st,p,r);
   /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */
@@ -3036,7 +3045,7 @@ function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
   /* v0.191 Plaits strings on the strings layer */
-  if((o.forceStr||o.swell)&&MI&&strP().pk){miPost({t,ev:'ps',notes,len:Math.max(len,stab?.16:len),kind:strP().pk,vel:Math.min(1.6,(o.vel||.07)/.07)*(stab?.9:.75)*(o.lv||1),a:o.swell?o.a:(o.trem?0:attSecs('hstr')),cm:strCm()});return}
+  if((o.forceStr||o.swell)&&MI&&strP().pk){if(o.swell&&strP().sh)miPost({t,ev:'ps',notes:notes.map(m=>m+12),len,kind:strP().pk,vel:.75*(o.lv||1)*strP().sh,a:o.a,cm:strCm()});miPost({t,ev:'ps',notes,len:Math.max(len,stab?.16:len),kind:strP().pk,vel:Math.min(1.6,(o.vel||.07)/.07)*(stab?.9:.75)*(o.lv||1),a:o.swell?o.a:(o.trem?0:attSecs('hstr')),cm:strCm()});return}
   /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
   if(PKEYS[E]&&MI){miPost({t,ev:'pk',notes,len:Math.max(len,stab?.18:len),kind:PKEYS[E],vel:Math.min(1.6,(o.vel||.07)/.07)*.42});return}
   if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
@@ -3117,7 +3126,8 @@ const MICFG={disco:{strCut:7000,hsCut:10000,ens:[.6,.55],lfo:0},space:{strCut:26
 function miCfg(){if(!MI)return;MI.port.postMessage(Object.assign({ev:'cfg',lead:ERA[S.era].lead,hkP:HOOK2},MICFG[S.era]));applySounds()}
 /* gentle low-pass per part: defaults darker for the melodic parts */
 const LPF_DEF={drums:16000,perc:12000,bass:1200,chank:2800,keys:2400,lead:2000,hstr:7500};/* v1.0: strings open to 7.5 kHz (was 3 kHz): the silk of disco strings lives above 4 kHz */
-const lpfHz=p=>(S.lpf&&S.lpf[p])||LPF_DEF[p];const lpfToV=hz=>Math.round(100*Math.log(hz/250)/Math.log(72));const vToLpf=v=>Math.round(250*Math.pow(72,v/100));
+/* a groove saved before the strings pass keeps its darker strings (kn.hstr.v1, see strKeepOld) */
+const lpfHz=p=>(S.lpf&&S.lpf[p])||(p==='hstr'&&S.kn&&S.kn.hstr&&S.kn.hstr.v1?3000:LPF_DEF[p]);const lpfToV=hz=>Math.round(100*Math.log(hz/250)/Math.log(72));const vToLpf=v=>Math.round(250*Math.pow(72,v/100));
 /* the brightest presets get a darker filter on top */
 const LPMUL={drums:{'909':.8,CR78:.8,'606':.85,SP12:.9},perc:{agogo:.8,claves:.8,tamb:.85},bass:{saw:.7,steel:.85,slap:.9,fm:.85},chank:{tele:.8,twelve:.85,env:1.2,wah:1.2},
  keys:{brass:.6,clav:.8,dxep:.8,organ:.75,wurli:.9},lead:{saw:.6,square:.6,brass:.6,moog:.7,oct:.65,bell:.75,juno:.8,section:1.7,piano:1.9,guitar:1.8,rhodes:1.6,vibes:1.9,strings:1.3,supersaw:2.2,filter:2.2,pwm:1.6,fmpluck:1.8,chip:2,sync:1.6,stab:1.8,reese:1.6,ravesaw:1.8,fmbrass:2.2},hstr:{obx:.75,polysix:.85,glass:.9,orch:.9}};
@@ -3316,7 +3326,8 @@ const wahAmt=()=>{const w=kn('chank','wah',0);return S.wah||gtrP().wah?1:w>.55?1
 const gPickV=()=>kn('chank','pick',kn('chank','bright',.5));
 
 /* ---------- string presets: registration (organ-like to brassy), attack, ensemble, the high line, and special stabs ---------- */
-const STRP={pstr:{pk:'pstr',a:.3},pstrhi:{pk:'pstrhi',a:.2,oct:1},pbrsec:{pk:'pbrsec',a:.08},pfmstr:{pk:'pfmstr',a:.25},solina:{reg:.62,a:.14},
+/* sh = sheen: held chords on the four soft/glassy voices are doubled an octave up at this level (one saw per note is all fundamental; the string machines get their brightness the same way) */
+const STRP={pstr:{pk:'pstr',a:.3,sh:1},pstrhi:{pk:'pstrhi',a:.2,oct:1,sh:.6},pbrsec:{pk:'pbrsec',a:.08,sh:.9},pfmstr:{pk:'pfmstr',a:.25,sh:.7},solina:{reg:.62,a:.14},
  philly:{reg:.45,a:.2,ens:[.4,.3],hsP:{a:.12,reg:.6,vib:.26,g:2.2}},
  /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */
  obx:{reg:.6,a:.05,hsP:{a:.03,reg:.58,vib:.08,g:2}},
@@ -3333,7 +3344,7 @@ const STRP={pstr:{pk:'pstr',a:.3},pstrhi:{pk:'pstrhi',a:.2,oct:1},pbrsec:{pk:'pb
  glass:{reg:.6,a:.14,stab:(t,ci,n,g)=>n.forEach(m=>bellNote(t,m+12,.05*g)),line:(t,m,len,g)=>bellNote(t,m,.07*g),
   swell:(t,ci,secs,g)=>{const n=strSwellNotes(ci),st=Math.max(.18,sd()*2),k=Math.max(2,Math.round(secs/st));for(let i=0;i<k;i++)bellNote(t+i*st,n[i%n.length]+12,.045*g*(.3+.7*i/(k-1)))}}};
 /* v1.0 LEVELS: every strings sound is matched per kind of move (dB, measured in the browser on the strings channel): sw = swells, li = lines, hi = hits and stabs */
-const STR_LV={solina:{sw:-5.1,li:-2.7,hi:-3.8},philly:{sw:-5.7,li:-5.1,hi:-4.4},obx:{sw:-3,li:-1.2,hi:-2.7},juno:{sw:-4.4,li:-4.6,hi:-4.7},polysix:{sw:-4.9,li:-3.9,hi:-4.4},violins:{sw:-4.2,li:-5.1,hi:-2.3},pizz:{sw:0.8,li:2,hi:-0.3},orch:{sw:-4.4,li:-3.2,hi:-17.5},harp:{sw:-0.1,li:7.3,hi:-1.2},glass:{sw:0.1,li:1,hi:-5.8},pstr:{sw:-4.6,li:1.8,hi:-4.7},pstrhi:{sw:-4,li:1.5,hi:-7.4},pbrsec:{sw:-3.9,li:3.1,hi:-5.1},pfmstr:{sw:-5.6,li:2.5,hi:-1.6}};
+const STR_LV={solina:{sw:-5.1,li:-2.7,hi:-3.8},philly:{sw:-5.7,li:-5.1,hi:-4.4},obx:{sw:-3,li:-1.2,hi:-2.7},juno:{sw:-4.4,li:-4.6,hi:-4.7},polysix:{sw:-4.9,li:-3.9,hi:-4.4},violins:{sw:-4.2,li:-5.1,hi:-2.3},pizz:{sw:0.8,li:2,hi:-0.3},orch:{sw:-4.4,li:-3.2,hi:-17.5},harp:{sw:-0.1,li:7.3,hi:-1.2},glass:{sw:0.1,li:1,hi:-5.8},pstr:{sw:-6.6,li:2.8,hi:-3.2},pstrhi:{sw:-5,li:1.5,hi:-7.4},pbrsec:{sw:-6.2,li:3.1,hi:-7},pfmstr:{sw:-6.3,li:2.5,hi:-1.6}};
 const strLv=k=>Math.pow(10,(((STR_LV[strKind()]||{})[k])||0)/20);
 /* swell chords sit a little higher than before (less low-mid mud) */
 const strSwellNotes=ci=>chordNotes(ci,64);
@@ -3679,7 +3690,7 @@ function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SO
 /* ---------- strings: the style list ---------- */
 const STR_GROUPS=[['SWELLS',['swell','bloom','susrep','swellhit','swelldrop','callswell']],['HITS',['stab','twostabs','offbeat','pushed','dotted','clave','quarter','roll']],
  ['LINES',['line','held','answer','counter','climb','descend','discooct','octpulse','runs']],['MOVING',['trem','tremrise','tremgate','ost','fastost','slowost','falls','offfalls','rain']]];
-const STR_TAKES=new Set(['line','held','answer','counter','ost','fastost','slowost']);
+const STR_TAKES=new Set(['line','held','answer','counter','climb','descend','ost','fastost','slowost']);
 function strStyleNow(){const P=S.players.hstr;if(!P||!P.spec||P.spec.ownEv)return null;const k=kn('hstr','style',null);if(k!=null)return STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(k*STR_STYLES.length))];return P.spec.style||null}
 function strStyleSheet(){sheet(b=>{b.classList.add('rhybox','strumbox','strbox');const cur=strStyleNow();b.append(el('h2','','STRINGS STYLE'),el('p','minehint','Same sound: only what the strings play changes.'));
   STR_GROUPS.forEach(([name,list])=>{b.append(el('h3','strgrp',name));const g=el('div','rhygrid rhy3');list.forEach(st=>{const x=el('button',st===cur?'on':'');x.append(el('b','',STR_NAMES[st].toUpperCase()));
@@ -3863,20 +3874,23 @@ function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv
   for(let la=-9;la<=9;la++){const y=cy+la*R/9.5,rw=Math.sqrt(Math.max(0,R*R-(la*R/9.5)**2));for(let lo=0;lo<22;lo++){const ph=(lo/22*Math.PI+rot)%Math.PI,x=cx-Math.cos(ph)*rw,wd=Math.max(1,Math.sin(ph)*rw*.15),sh=Math.sin(ph*3+la*1.7+Math.floor(rot*2));
    g.fillStyle=sh>.8?'#f3e6d0':cols[(la+lo+30)%6];g.globalAlpha=.5+.4*Math.max(0,sh);g.fillRect(x-wd/2,y-R/22,wd,R/11)}}g.restore();g.globalAlpha=1}
 function newLoop(startup){const keepEra=S.era;if(typeof smpForget==='function')smpForget(startup);S.bpmSet=false;S.pumpSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
-  S.bassStyle=S.hookKind=null;/* v1.0: a new groove starts from scratch: every sound, the pack, swing, tempo, scale and the vocals reset too */S.kit=S.percSnd=S.bassTone=S.gtrSnd=S.keysSound=S.hookTone=S.strSnd=null;S.pack=null;S.swing=null;S.leadDbl=0;S.scale='aeolian';S.bpm=118;S.hist={};S.voxPlan=null;S.vox.forEach(v=>{v.buf=null;v.bufR=null;v.bufT=null;v.credit=null});S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.loopName='';S.era='disco';S.key=9;S.pump=.12;try{applyScale();setTempoNodes();applySounds();if(ctx)kit()}catch(e){}regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
+  S.bassStyle=S.hookKind=null;/* v1.0: a new groove starts from scratch: every sound, the pack, swing, tempo, scale and the vocals reset too */S.kit=S.percSnd=S.bassTone=S.gtrSnd=S.keysSound=S.hookTone=S.strSnd=null;S.pack=null;S.swing=null;S.leadDbl=0;S.scale='aeolian';S.bpm=118;S.hist={};S.voxPlan=null;S.vox.forEach(v=>{v.buf=null;v.bufR=null;v.bufT=null;v.credit=null});S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.strV=2;S.loopName='';S.era='disco';S.key=9;S.pump=.12;try{applyScale();setTempoNodes();applySounds();if(ctx)kit()}catch(e){}regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
 
 /* ---------- the crate: saved loops in this browser ---------- */
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['chordRate','gtrShape','gtrAmp','mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','gtrFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+const SONG_KEYS=['chordRate','gtrShape','gtrAmp','mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','gtrFollow','strV','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
 function nameCheck(n,names,box,save){box.textContent='';if(!names.includes(n)){save(n,false);return}
   const q=el('p','','There is already one called "'+n+'".'),r=el('div','frow');r.append(btn('REPLACE',()=>{box.textContent='';save(n,true)}),btn('KEEP BOTH',()=>{box.textContent='';save(freeName(n,names),false)},'gold'));box.append(q,r)}
 function crateSave(name){const L=crateList().filter(x=>x.name!==name);L.unshift({name,date:Date.now(),s:snapshot()});try{localStorage.setItem(CRATE_KEY,JSON.stringify(L.slice(0,40)))}catch(e){toast('The crate is full')}}
-function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
+/* v1.0 strings pass: a groove saved before it (no strV) keeps the strings it was made with: the darker filter, its old level and the run at the end.
+   It lives in the groove's own knobs, so a new groove starts with the new strings */
+function strKeepOld(o){if(!o||o.strV===2)return o;o.strV=2;if(!(o.players&&o.players.hstr&&o.players.hstr.spec))return o;o.kn=o.kn||{};const k=o.kn.hstr=o.kn.hstr||{};k.v1=1;if(k.runs==null)k.runs=.2;if(k.db==null)k.db=5;return o}
+function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;closeSheet();enterTrack();toast('Loaded "'+x.name+'"');saveSoon()}
 /* crateSheet: see 57-library.js */
 
 /* ---------- piano roll on the tweak page: the 2 bars as they will play, with the playhead ---------- */
@@ -3977,7 +3991,7 @@ function newGrooveAsk(){let sure=false;sheet(b=>{const nm=el('input');nm.classNa
    row(btn('SAVE IT, THEN NEW',()=>nameCheck(nm.value.trim()||('Groove '+(crateList().length+1)),crateList().map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet();newGrooveGo()}),'gold'),just),row(btn('CANCEL',closeSheet)))})}
 /* v0.236 safety: the groove you leave is kept, so ↶ BRING BACK can restore it once */
 function newGrooveGo(){try{localStorage.setItem('dd_prev',JSON.stringify({name:S.loopName||'',s:snapshot(),at:Date.now()}))}catch(e){}newLoop();toast('New groove! Changed your mind? MENU → ↶ BRING BACK')}
-function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,JSON.parse(JSON.stringify(x.s)));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack(x.smpOn);
+function bringBack(){let x=null;try{x=JSON.parse(localStorage.getItem('dd_prev'))}catch(e){}if(!x)return;Object.assign(S,strKeepOld(JSON.parse(JSON.stringify(x.s))));S.loopName=x.name;try{localStorage.removeItem('dd_prev')}catch(e){}if(typeof smpBack==='function')smpBack(x.smpOn);
   applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;enterTrack();saveSoon();toast('Your groove is back')}
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
@@ -4853,7 +4867,7 @@ function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.
   else if(e.t==='trem'){if(SP.stab)SP.stab(t,ci,n,.6*(e.v||1)*HI);else keysNote(t,n,d*1.15,{forceStr:1,stab:1,trem:1,reg:SP.reg,vel:.05*(e.v||1),lv:HI})}
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
   else if(e.t==='swell'){if(SP.swell)SP.swell(t,ci,e.len*d*kn('hstr','len',1),SW);else keysNote(t,strSwellNotes(ci),e.len*d,{forceStr:1,swell:1,reg:SP.reg,a:(SP.a||.14)*(.6+mo*3),lv:SW})}
-  else if(e.t==='ost')hsNote(t,chordTone(ci,e.c)+12,d*1.6,0);
+  else if(e.t==='ost')hsNote(t,chordTone(ci,e.c)+12,d*(e.len||1.6),0);
   else if(e.t==='run')hsNote(t,pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),d*.9,0);
   else if(e.t==='fall')pullDown(t,ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */
@@ -5326,8 +5340,8 @@ function exportCancel(){const E=EXPA;if(!E)return;expBar(null);EXPA=null;MREC=nu
 /* ===== 60-ui.js ===== */
 /* ---------- UI ---------- */
 let tmo;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),2400)}
-let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,smpOk:S.walk.smpOk,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,form:S.form,voxPlan:S.voxPlan,blkSet:S.blkSet,mst:S.mst,voxDb:S.voxDb,songView:S.songView,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;PERSIST_X().forEach(k=>{if(S[k]!==undefined&&o[k]===undefined)o[k]=S[k]});localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
-function load(){try{const o=JSON.parse(localStorage.getItem('discodasco1'));if(!o||!o.players||!o.players.lead||o.seed.length!==32)return false;
+let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const o={lpf:S.lpf,bassTone:S.bassTone,hookTone:S.hookTone,kit:S.kit,bassStyle:S.bassStyle,hookKind:S.hookKind,grit:S.grit,swing:S.swing,vamp:S.vamp,v115:1,v116:1,v131:1,strV:2,vint:S.vint,smp:{on:S.smp.on},feel:S.feel,lanes:S.lanes,kn:S.kn,scale:S.scale,hookEvery:S.hookEvery,pgrit:S.pgrit,pspace:S.pspace,percSnd:S.percSnd,walk:{step:S.walk.step,smpOk:S.walk.smpOk,cur:Object.fromEntries(Object.entries(S.walk.cur).map(([k,c])=>[k,{...c,_pv:undefined}])),cards:{}},bassFollow:S.bassFollow,loopName:S.loopName,gtrSnd:S.gtrSnd,strSnd:S.strSnd,blk:S.blk,form:S.form,voxPlan:S.voxPlan,blkSet:S.blkSet,mst:S.mst,voxDb:S.voxDb,songView:S.songView,auto:S.auto,keysSound:S.keysSound,hsOct:S.hsOct,light:S.light,bpm:S.bpm,era:S.era,key:S.key,seed:S.seed,slots:S.slots,players:S.players,bassMode:S.bassMode,wah:S.wah,pump:S.pump,fx:S.fx,cur:S.cur,};['digG','smpKey','penta','dense','leadDbl','split','pack','loose'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;PERSIST_X().forEach(k=>{if(S[k]!==undefined&&o[k]===undefined)o[k]=S[k]});localStorage.setItem('discodasco1',JSON.stringify(o))}catch(e){}},500)}
+function load(){try{const o=JSON.parse(localStorage.getItem('discodasco1'));if(!o||!o.players||!o.players.lead||o.seed.length!==32)return false;strKeepOld(o);S.strV=2;
   ['pack','digG','smpKey','penta','dense','leadDbl','split','vint','smp','feel','kn','askedFollow','chordRate','gtrShape','gtrAmp','gtrFollow','scale','hookEvery','pgrit','pspace','walk','bassFollow','loopName','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','light','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf',...PERSIST_X()].forEach(k=>{if(o[k]!=null)S[k]=o[k]});PL.forEach(p=>{if(!S.players[p]){S.players[p]={pat:[],dens:DEFDENS[p],rs:rint(),lock:false,mute:false,kept:false};S.players[p].pat=GEN[p](S.seed,S.players[p].dens,rng(S.players[p].rs))}});S.savedV=o.versions;if(!o.v115){S.lpf={}}if(!o.v131&&S.lpf){delete S.lpf.drums;delete S.lpf.perc}if(!o.v116){S.pgrit={};if(S.grit>=.35)S.grit=.3}return true}catch(e){return false}}
 let tilesDirty=true;function dirty(){tilesDirty=true}
 const cvs={};

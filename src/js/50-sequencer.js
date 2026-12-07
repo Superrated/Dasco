@@ -162,7 +162,7 @@ function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.
   else if(e.t==='trem'){if(SP.stab)SP.stab(t,ci,n,.6*(e.v||1)*HI);else keysNote(t,n,d*1.15,{forceStr:1,stab:1,trem:1,reg:SP.reg,vel:.05*(e.v||1),lv:HI})}
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
   else if(e.t==='swell'){if(SP.swell)SP.swell(t,ci,e.len*d*kn('hstr','len',1),SW);else keysNote(t,strSwellNotes(ci),e.len*d,{forceStr:1,swell:1,reg:SP.reg,a:(SP.a||.14)*(.6+mo*3),lv:SW})}
-  else if(e.t==='ost')hsNote(t,chordTone(ci,e.c)+12,d*1.6,0);
+  else if(e.t==='ost')hsNote(t,chordTone(ci,e.c)+12,d*(e.len||1.6),0);
   else if(e.t==='run')hsNote(t,pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),d*.9,0);
   else if(e.t==='fall')pullDown(t,ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */

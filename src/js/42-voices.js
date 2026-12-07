@@ -75,7 +75,7 @@ function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
   /* v0.191 Plaits strings on the strings layer */
-  if((o.forceStr||o.swell)&&MI&&strP().pk){miPost({t,ev:'ps',notes,len:Math.max(len,stab?.16:len),kind:strP().pk,vel:Math.min(1.6,(o.vel||.07)/.07)*(stab?.9:.75)*(o.lv||1),a:o.swell?o.a:(o.trem?0:attSecs('hstr')),cm:strCm()});return}
+  if((o.forceStr||o.swell)&&MI&&strP().pk){if(o.swell&&strP().sh)miPost({t,ev:'ps',notes:notes.map(m=>m+12),len,kind:strP().pk,vel:.75*(o.lv||1)*strP().sh,a:o.a,cm:strCm()});miPost({t,ev:'ps',notes,len:Math.max(len,stab?.16:len),kind:strP().pk,vel:Math.min(1.6,(o.vel||.07)/.07)*(stab?.9:.75)*(o.lv||1),a:o.swell?o.a:(o.trem?0:attSecs('hstr')),cm:strCm()});return}
   /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
   if(PKEYS[E]&&MI){miPost({t,ev:'pk',notes,len:Math.max(len,stab?.18:len),kind:PKEYS[E],vel:Math.min(1.6,(o.vel||.07)/.07)*.42});return}
   if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
