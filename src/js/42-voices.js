@@ -40,14 +40,17 @@ function gtrFrag(ci,sus){const rp=(S.key+CH[ci].off)%12,iv=CH[ci].v.slice(),pcs=
   for(let i=0;i+2<all.length;i++){const f=[all[i],all[i+1],all[i+2]];if(f[2]-f[0]>10||f[2]<73||f[2]>84)continue;/* v0.242: tight triads high on the neck, top note near the 2nd string, smooth moves */const c=(gtrLast?f.reduce((a,m,k)=>a+Math.abs(m-gtrLast[k]),0):0)+Math.abs(f[2]-78)*.6;if(c<bc){bc=c;best=f}}
   return best||chordNotes(ci,67).slice(-3)}
 /* v1.0 SHAPES: AUTO (from the guitar), 9THS (the 9th instead of the root, silky), OCTAVES, SUS (a sus4 flick on every other beat) */
-const GTR_SHAPES=['auto','9th','oct','sus','hold'],GTR_SHAPE_N={auto:'SHAPES: AUTO','9th':'SHAPES: 9THS',oct:'SHAPES: OCTAVES',sus:'SHAPES: SUS FLICKS',hold:'SHAPES: HOLD'};
-function gtrVoicing(ci,sus){const gv=S.gtrShape&&S.gtrShape!=='auto'?S.gtrShape:null,v=gv==='oct'?'oct':gv?null:gtrP().voicing;
-  /* HOLD: the guitar stays on the first chord's shape while the chords move underneath (hypnotic). A note that would rub a semitone above a note of the chord underneath steps down onto that note */
-  if(gv==='hold'){const sv=gtrLast;gtrLast=null;const h=gtrFrag(S.slots[0]);gtrLast=sv;const rp=(S.key+CH[ci].off)%12,ct=CH[ci].v.map(t=>(rp+t)%12),pc=m=>((m%12)+12)%12;return h.map(m=>!ct.includes(pc(m))&&ct.includes(pc(m-1))?m-1:m)}
+const GTR_SHAPES=['auto','9th','oct','sus'],GTR_SHAPE_N={auto:'SHAPES: AUTO','9th':'SHAPES: 9THS',oct:'SHAPES: OCTAVES',sus:'SHAPES: SUS FLICKS'};
+/* FOLLOWS CHORDS / HOLDS ONE CHORD (S.gtrFollow, same idea as the bass): when holding, the guitar stays on the first chord's shape while the chords move
+   underneath (hypnotic). A note that would rub a semitone above a note of the chord underneath steps down onto that note. Works with every SHAPE */
+const gtrFollows=()=>S.gtrFollow!==false;
+function gtrBase(ci,sus){if(gtrFollows())return gtrFrag(ci,sus);const sv=gtrLast;gtrLast=null;const h=gtrFrag(S.slots[0],sus);gtrLast=sv;return h.map(m=>gtrHoldFix(m,ci))}
+function gtrHoldFix(m,ci){const rp=(S.key+CH[ci].off)%12,ct=CH[ci].v.map(t=>(rp+t)%12),pc=x=>((x%12)+12)%12;return !ct.includes(pc(m))&&ct.includes(pc(m-1))?m-1:m}
+function gtrVoicing(ci,sus){const gv=S.gtrShape&&S.gtrShape!=='auto'&&S.gtrShape!=='hold'?S.gtrShape:null,v=gv==='oct'?'oct':gv?null:gtrP().voicing;
   if(gv==='sus'&&((S.abs>>2)&1))sus=true;
-  if(gv==='9th'){const n=gtrFrag(ci,sus),rp=(S.key+CH[ci].off)%12;let k=n.findIndex(m=>((m%12)+12)%12===rp);if(k<0)k=0;const o=n.slice();o[k]=n[k]+(((rp+2-n[k])%12+12)%12);return o.sort((a,b)=>a-b)}
-  if(v==='oct'){const n=gtrFrag(ci),top=n.at(-1);return[top-12,top]}
-  const n=gtrFrag(ci,sus);if(!sus)gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
+  if(gv==='9th'){const n=gtrBase(ci,sus),rp=(S.key+CH[gtrFollows()?ci:S.slots[0]].off)%12;let k=n.findIndex(m=>((m%12)+12)%12===rp);if(k<0)k=0;const o=n.slice();o[k]=n[k]+(((rp+2-n[k])%12+12)%12);return o.sort((a,b)=>a-b)}
+  if(v==='oct'){const n=gtrBase(ci),top=n.at(-1);return[top-12,top]}
+  const n=gtrBase(ci,sus);if(!sus&&gtrFollows())gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
 function chankHit(t,notes,kind,up,vel,len){/* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */const ghost=kind==='g';if(ghost){if(!MI)return;kind='d'}
   /* v1.0 BODY: a full ringing chord also catches the string below the three-note shape, so accents have weight while the chops stay small */if((kind==='R'||kind===true)&&notes.length===3&&GW.body)notes=[notes[1]-12,...notes];
   if(!ghost){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8)}if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
