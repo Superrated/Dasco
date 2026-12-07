@@ -121,7 +121,7 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
      Parts with more than 11 steps (strings) keep ▲ ▼. Any note can also be dragged up or down on its tile. */
    const lad=W.max<=10;if(lad){b.classList.add('ladmode');const L=el('div','mladder'+(E?'':' nosel'));L.style.setProperty('--n',W.max+1);
     for(let k=0;k<=W.max;k++){const nm=W.name([0,k,1],ci).split(' '),x=el('button',(E&&E[1]===k?'on':'')+(W.spicy&&W.spicy(k,ci)?' spicy':''));x.append(el('b','',nm[0]),...(nm[1]?[el('small','',nm[1])]:[]));
-     x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);b.append(el('p','minehint',E?'Tap a step above to change the note. Tap the note again to delete it.':'Tap a square to add a note. Tap a note to pick it.'))}
+     x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);b.append(el('p','minehint',E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
    const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
@@ -164,6 +164,7 @@ function mineLive(b,p,W,O,rw,snap){const rows=W.rows,keys=rows?rows.map(x=>x[0])
   const erOff=()=>{erasing=false;er.classList.remove('on')};er.addEventListener('pointerup',erOff);er.addEventListener('pointercancel',erOff);er.addEventListener('pointerleave',erOff);
   const un=btn('UNDO PASS',()=>{const u=U.pop();if(!u){toast('Nothing to undo yet');return}const j=JSON.parse(u);O.ev=j.ev;if(j.rows)O.rows=j.rows;if(rows)O.rows[rw]=O.rows[rw]||[];commit();toast('Last pass undone')});
   const r=row(rec,er,un);r.classList.add('mlivectl');b.append(r);
+  const hint=el('p','minehint',S.mineRec?'Recording: every round adds what you play.':'Tap ● REC, then play the pads. Hold ERASE to wipe.');b.append(hint);rec.addEventListener('click',()=>{hint.textContent=S.mineRec?'Recording: every round adds what you play.':'Tap ● REC, then play the pads. Hold ERASE to wipe.'});
   const pos=b.querySelector('.mlivepos');
   /* playhead, chord names on the pads, and ERASE follow the groove while this screen is open */
   const tick=()=>{if(!document.body.contains(lane))return;const st=mineLiveStep();[...lane.children].forEach((c,i)=>c.classList.toggle('ph',i===st));

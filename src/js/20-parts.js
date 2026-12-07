@@ -352,6 +352,7 @@ function nudge(p){const P=S.players[p];const cand=GEN[p](S.seed,P.dens,rng(rint(
    kn(part, name, default) reads a knob (46-walk.js). Seeded, so the same knob setting always gives the same line. */
 /* v1.0: while you write a part (MINE → WRITE is open) it plays exactly as written; once you close the writer, BUSY, PUSH and WALK work on it again */
 const mineOwnSpec=p=>{const sp=S.players[p]&&S.players[p].spec;return !!(sp&&sp.ownN)&&S.mineWriting===p};
+const mineOwnSpecAny=p=>{const sp=S.players[p]&&S.players[p].spec;return !!(sp&&sp.ownN)&&S.mineWriting!==p};
 function mineWritingEnd(){const p=S.mineWriting;if(!p)return;S.mineWriting=null;try{regen(p);dirty()}catch(e){}}
 function shapeIt(p){const P=S.players[p];if(!SHAPE[p]||P.kept||mineOwnSpec(p))return;P.base=P.pat;P.baseB=P.patB;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB,1)}
 function reshape(p){const P=S.players[p];if(!SHAPE[p]||P.kept||!P.base||mineOwnSpec(p))return;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB||P.base,1);balance(p);dirty()}
