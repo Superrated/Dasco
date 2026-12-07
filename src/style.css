@@ -687,3 +687,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #sheet h3.aph{margin:2px 0 0;font-size:11.5px;letter-spacing:.1em;color:var(--dim);font-weight:700}
 .aplen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.aplen button{min-height:42px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .aplen button b{font-size:9.5px;letter-spacing:.03em;font-weight:700;line-height:1.05}.aplen button small{font-size:10px;opacity:.8}.aplen button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+
+/* v1.0 tempo cards: one pulsing dot on the picked card */
+.wpulse{display:block;width:16px;height:16px;border-radius:50%;background:#e9b949;margin-top:auto;animation:wpulse linear infinite}
+@keyframes wpulse{0%{transform:scale(1.3);opacity:1}25%{transform:scale(.85);opacity:.4}100%{transform:scale(.85);opacity:.4}}

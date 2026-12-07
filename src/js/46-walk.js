@@ -134,7 +134,7 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
      b.addEventListener('click',()=>{ensureAudio();if(v.buf)playVox(k,ctx.currentTime+.02);else voxSheet(k,'get')});if(v.buf){const ed=el('span','wedit','✎');ed.addEventListener('click',ev=>{ev.stopPropagation();voxSheet(k)});b.append(ed)}box.append(b)});
      /* v0.230: one card to place your vocals in the song */{const n=S.vox.filter(q=>q.buf).length,b=el('button','wcard wmine');b.append(el('b','','IN THE SONG'),el('small','',n?'where each vocal plays: tap to arrange':'load a vocal first, then arrange it here'));b.addEventListener('click',()=>voxPlanSheet());box.append(b)}}
    else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);if(p==='key'&&!S.walk.cards.key.some(c=>c.own))S.walk.cards.key.push(ownKeyCard());const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=c.mine?!!(S.players[p].spec&&S.players[p].spec.ownN===c.mn&&!off):c.loop?!!(SMP&&SMP.lid===c.lid&&S.smp.on):!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
-     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',cardSub(c)),p==='bpm'?(c._pv||(c._pv=bpmPrev(c.bpm))):p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?(c.own?keyOwnSheet(c):pickKey(c)):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
+     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',p==='bpm'&&c.short?c.short:cardSub(c)),p==='bpm'?(on?bpmPulse(c.bpm):el('span')):p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack'&&p!=='bpm')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?(c.own?keyOwnSheet(c):pickKey(c)):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
     /* v0.182: NONE, leave this layer out of the groove (no bassline, no percussion...). Picking any card brings it back. */
     /* v1.0: CHORDS has no NONE card: the cards choose the progression, the KEYS ON/OFF button (next to SOLO) mutes the chord sound and keeps the progression */
     if(PL.includes(p)){if(p!=='keys'){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
@@ -428,7 +428,9 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */
 const BPMS=[[100,'BOOGIE','slow and funky'],[108,'COSMIC','spacey float'],[116,'CLASSIC DISCO','the live-band pace'],[120,'NU-DISCO','smooth modern disco'],[124,'FRENCH HOUSE','filter house sweet spot'],[127,'PEAK TIME','machine and warehouse']];
-function dealBpm(){return BPMS.map(([b,n,d])=>({p:'bpm',bpm:b,title:b+' BPM',sub:n.toLowerCase()+' · '+d,rs:b}))}
+function dealBpm(){return BPMS.map(([b,n,d])=>({p:'bpm',bpm:b,title:b+' BPM',sub:n.toLowerCase()+' · '+d,short:n.toLowerCase(),rs:b}))}
+/* v1.0 calmer tempo cards: just the tempo and its style; only the picked card pulses, on the beat */
+function bpmPulse(bpm){const i=el('span','wpulse');i.style.animationDuration=(60/bpm).toFixed(3)+'s';return i}
 function pickBpm(c){ensureAudio();S.bpm=c.bpm;S.bpmSet=true;setTempoNodes();S.walk.cur.bpm=c;if(!S.playing)start();sgtSay(rnd(SGT.bpm.ok)+' '+c.bpm+' BPM: '+c.sub+'.');try{refresh()}catch(e){}refreshWalk();saveSoon()}
 
 /* v0.232 NEW GROOVE: one tap from anywhere. Offers to save the one you have first */
