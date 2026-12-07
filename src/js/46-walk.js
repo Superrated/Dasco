@@ -351,7 +351,7 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
    if(sing)sing.append(el('b','','🎤 GRAB THE SINGING'+(S.digVox?' ✓':'')),el('small','','loop the part where someone sings'));R.push(rowOf('optrow',cr,...(sing?[sing]:[])))}
   else R.push(rowOf('optrow',act('💿 BACK TO DIGGING',()=>{S.smpPick='rec';redo()},'kset')));
   R.push(rowOf('optrow orow',el('span','olab','or use:'),other('song','MY SONG'),other('file','WAV FILE'),other('lib','SAVED')));
-  if(pk==='song')R.push(rowOf('optrow',act(S.smpRec?'● RECORDING…':'● SAMPLE 2 BARS',()=>{sampleIt();redo()},'kgo kbig'),act('FROM: '+smpSrcName()+' ▸',()=>{const i=SMP_SRC.findIndex(x=>x[0]===(S.smpSrc||'band'));S.smpSrc=SMP_SRC[(i+1)%SMP_SRC.length][0];saveSoon();redo()},'kset ksmall')));
+  if(pk==='song')R.push(rowOf('optrow',act(S.smpRec?'● RECORDING…':'● SAMPLE '+progBars()+' BARS',()=>{sampleIt();redo()},'kgo kbig'),act('FROM: '+smpSrcName()+' ▸',()=>{const i=SMP_SRC.findIndex(x=>x[0]===(S.smpSrc||'band'));S.smpSrc=SMP_SRC[(i+1)%SMP_SRC.length][0];saveSoon();redo()},'kset ksmall')));
   if(pk==='file')R.push(rowOf('optrow',act('CHOOSE A FILE ▸',()=>smpImport(redo),'kgo')));
   if(pk==='lib')R.push(rowOf('optrow',act('PICK A SAVED LOOP ▸',()=>loopSheet(redo),'kgo')));
   if(SMP)R.push(rowOf('optrow',act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob));if(SMP)R.push(volRow());return R}

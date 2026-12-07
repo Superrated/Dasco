@@ -207,7 +207,7 @@ const GEN={
    if(d>.25){if(T.ph)e.ph=vel(T.ph,s);if(T.ho)e.ho=vel(T.ho,s);if(T.rd)e.rd=vel(T.rd,s)}if(d>.2){if(T.rs)e.rs=vel(T.rs,s);if(T.lz)e.lz=vel(T.lz,s)}
    if(T.ch&&d>.3){const v=vel(T.ch,s);if(v&&(d>.62||s%2===0))e.ch=v}
    if(d>.5&&T.gh)e.gh=vel(T.gh,s);if(d>.3&&T.rim)e.rim=vel(T.rim,s);
-   if(!own&&d>.4&&seed[s]&&!e.k&&!e.sn&&!e.cp)e.rim=a[s]?.85:.55;
+   if(!own&&d>.4&&seed[s%32]&&!e.k&&!e.sn&&!e.cp)e.rim=a[s%32]?.85:.55;
    if(!own&&s===30&&!e.oh&&d>.3)e.oh=.7;
    if(sp){if(sp.oh===false)delete e.oh;if(sp.cs==='clap'){if(e.sn&&!e.cp)e.cp=e.sn;delete e.sn}else if(sp.cs==='snare'){if(e.cp&&!e.sn)e.sn=e.cp;delete e.cp}
     if(sp.gh===false)delete e.gh;else if(sp.gh&&!e.k&&!e.sn&&(s%16===7||s%16===15))e.gh=.3}
@@ -215,7 +215,7 @@ const GEN={
  perc(seed,d,r){const a=accents(seed),p=[],PT=spec('perc')&&spec('perc').ownT?{...spec('perc').ownT,rest:1}:PERC_VAR[(spec('perc')&&spec('perc').pv)||0]||PERC_T,N4=Object.values(PT).some(q=>typeof q==='string'&&q.length>32)?64:32;
   for(let s=0;s<N4;s++){const e={};
    if(d>.2)e.sh=vel(PT.sh,s);
-   if(d>.15&&(vel(PT.hi,s)||(!PT.rest&&seed[s]&&s%2===1&&!a[s])))e.hi=vel(PT.hi,s)||.65;
+   if(d>.15&&(vel(PT.hi,s)||(!PT.rest&&seed[s%32]&&s%2===1&&!a[s%32])))e.hi=vel(PT.hi,s)||.65;
    if(d>.15&&vel(PT.lo,s))e.lo=vel(PT.lo,s);
    if(PT.cb){if(d>.3&&!(spec('perc')&&spec('perc').cb===false))e.cb=vel(PT.cb,s)}else if(d>.35&&a[s]&&s%4!==0&&!(spec('perc')&&spec('perc').cb===false))e.cb=s%8===6?.9:.7;
    if(d>.6||(PT.tbAll&&d>.25))e.tb=vel(PT.tb,s);
