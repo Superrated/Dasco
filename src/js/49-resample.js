@@ -25,10 +25,20 @@ const CHOPS=[['straight',b=>Array.from({length:32},(_,i)=>i)],
  ['reverse',b=>Array.from({length:32},(_,i)=>i)],
  /* v1.0 rework: two chops house producers reach for first. They come after 'reverse' so loops saved before keep their chop */
  ['offbeat stabs',b=>Array.from({length:32},(_,i)=>i%4>=2?i:-1)],
- ['bar hits',b=>Array.from({length:32},(_,i)=>i%16<4?i:-1)]];
+ ['bar hits',b=>Array.from({length:32},(_,i)=>i%16<4?i:-1)],
+ /* v1.0 research pass: the filter-house move of looping the first two beats and only then letting the phrase finish */
+ ['hold + release',b=>[0,1,0,1,0,1,6,7].flatMap(q=>[0,1,2,3].map(i=>q*4+i))]];
 /* the chop picker (RHYTHM page): the chops that are musically useful, in the order of the grid. [chop name, label on the tile] */
-const CHOP_PICK=[['straight','STRAIGHT'],['half-bar repeat','HALF-BAR LOOP'],['one-beat loop','1-BEAT LOOP'],['beat stutter','STUTTER'],['french chop','FRENCH CHOP'],['offbeat stabs','OFFBEAT STABS'],
- ['3-3-2 stabs','3-3-2'],['skip the 2','SKIP THE 2'],['call & answer','CALL + ANSWER'],['bar hits','BAR HITS'],['end roll','END ROLL'],['reverse','REVERSE']];
+/* Chosen against how disco and filter house records are really chopped (research, Dec 2026):
+   - the untouched loop is the default, and short loops of a beat or two are the main building block (row 1, LOOP IT);
+   - the famous flips work on whole beats: beats put in another order, a beat stuttered, the sample reversed (row 2, FLIP IT);
+   - the rest of the groove comes from silence: the loop gated to the offbeats, to stabs, to one hit per bar (row 3, GATE IT).
+   Chops that only shuffled 16ths around (they break the feel of the sample) are no longer offered. [chop name, label, family] */
+const CHOP_PICK=[['straight','STRAIGHT','loop'],['half-bar repeat','HALF-BAR','loop'],['one-beat loop','ONE BEAT','loop'],['hold + release','HOLD+GO','loop'],
+ ['beat flip','BEAT SWAP','flip'],['beat stutter','STUTTER','flip'],['french chop','FRENCH CHOP','flip'],['reverse','REVERSE','flip'],
+ ['offbeat stabs','OFFBEATS','gate'],['3-3-2 stabs','3-3-2','gate'],['bar hits','BAR HITS','gate'],['end roll','END ROLL','gate']];
+/* WHEN the chop plays: all the time, or only at the turn (the last 2 bars of every 8). On records the stutter edit is punctuation: the loop runs untouched and the chop marks the end of the phrase */
+const chopTurn=()=>!!(S.kn&&S.kn.sample&&S.kn.sample.chopTurn),chopNow=()=>!chopTurn()||Math.floor((S.abs||0)/32)%4===3;
 const CHOP_OLD=17;/* how many chops the old CHOP knob stepped through */
 function r8(a){return Array.from({length:8},(_,i)=>a+i)}
 const chopIdx=()=>{const n=S.kn&&S.kn.sample&&S.kn.sample.chopN;if(n){const i=CHOPS.findIndex(c=>c[0]===n);if(i>=0)return i}return Math.min(CHOP_OLD-1,Math.floor(smpK('chop',0)*CHOP_OLD))},chopRev=()=>CHOPS[chopIdx()][0]==='reverse';
@@ -86,7 +96,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
   /* v0.232 BEAT REPEAT: the last 2 beats of the next bar repeat the slice on beat 3, in 8ths, 16ths or 32nds */
   if(S.smpRpt){const R=S.smpRpt;if(R.bar==null&&x.s%16===0)R.bar=Math.floor(S.ui.s/16)>=0?x.s>>4:0;if(R.bar!=null){const s16=x.s%16;if((x.s>>4)===R.bar&&s16>=8){const st=Math.floor(x.s/16)*16+8,rr=R.rate;if(rr>=1&&(s16-8)%rr!==0)return;smpHit(st%32,x.t,rr>=1?rr*x.d:x.d/2);if(rr<1)smpHit(st%32,x.t+x.d/2,x.d/2);if(s16===15){S.smpRpt=null;try{const b=document.querySelector('#wknobs .krpt');if(b)b.classList.remove('on')}catch(e){}}return}if((x.s>>4)!==R.bar&&x.s%16===0&&R.bar!=null&&(x.s>>4)>R.bar)S.smpRpt=null}}
   /* v0.232 CHOP PADS: a recorded pad pattern replaces the chop order */
-  if(S.smpPadPat&&S.smpPadOn){const s=x.s%32,k=S.smpPadPat[s];if(k!=null&&SMP.pads&&SMP.pads[k])smpHitAt(SMP.pads[k],x.t,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}const B=smpB();if(B===2&&x.s%2)return;const s=((x.s%(32*B))/B)|0,ord=CHOPS[chopIdx()][1](),rev=chopRev(),LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
+  if(S.smpPadPat&&S.smpPadOn){const s=x.s%32,k=S.smpPadPat[s];if(k!=null&&SMP.pads&&SMP.pads[k])smpHitAt(SMP.pads[k],x.t,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}const B=smpB();if(B===2&&x.s%2)return;const s=((x.s%(32*B))/B)|0,cn=chopNow(),ord=cn?CHOPS[chopIdx()][1]():CHOPS[0][1](),rev=cn&&chopRev(),LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
   const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
   if(s>0&&Q(s)===Q(s-1)+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]>=0&&Q(s+k)===Q(s+k-1)+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
   const buf=smpPlayBuf(rev),sl=buf.duration/32,rate=(buf.duration/32)/(sd()*B)*Math.pow(2,semi/12),dur=k*x.d*B,src=ctx.createBufferSource(),g=G(0);
@@ -441,7 +451,7 @@ function digCrateSheet(after,again){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷
 /* ---------- v1.0 SAMPLE IT screen pieces ---------- */
 /* CHOP PICKER (RHYTHM page): one tile per chop with a small picture of it. Left to right is the two bars; the height of each bar is
    which part of the loop plays there (a ramp = straight through, a sawtooth = a repeat, a gap = silence) */
-function chopGrid(p){const g=el('div','chopgrid'),cur=CHOPS[chopIdx()][0];CHOP_PICK.forEach(([n,l])=>{const C=CHOPS.find(c=>c[0]===n);if(!C)return;const ord=C[1](),b=el('button','ksmp choptile'+(cur===n?' on':''));
+function chopGrid(p){const g=el('div','chopgrid'),cur=CHOPS[chopIdx()][0];CHOP_PICK.forEach(([n,l,fam])=>{const C=CHOPS.find(c=>c[0]===n);if(!C)return;const ord=C[1](),b=el('button','ksmp choptile fam-'+fam+(cur===n?' on':''));
   let svg='<svg viewBox="0 0 32 8" preserveAspectRatio="none" aria-hidden="true">';for(let i=0;i<32;i++){const o=ord[i];if(o<0)continue;const v=n==='reverse'?31-o:o,h=1.2+(v/31)*6.6;svg+='<rect x="'+(i+.12)+'" y="'+(8-h).toFixed(2)+'" width=".76" height="'+h.toFixed(2)+'"/>'}
   b.innerHTML=svg+'</svg>';b.append(el('b','',l));b.addEventListener('click',()=>{ensureAudio();chopSet(n);if(!S.playing)start();drawKnobs(p)});g.append(b)});return g}
 /* what the loop does in the band: every choice of the old REPLACES knob, as a list */

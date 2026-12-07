@@ -711,3 +711,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
  #wknobs:has(.sseg) .volrow{margin-bottom:0}#wknobs:has(.sseg){gap:5px}.choptile{padding:3px 4px 2px;gap:2px}.choptile svg{height:11px}.chopgrid{gap:4px}#wknobs:has(.chopgrid) .knob{min-height:0;padding:3px 1px}
  #walk:has(.sseg) #wsgtrow{display:none}.smptools h4.toolh{margin:0}}
 @media (max-height:720px) and (max-width:560px){#wknobs .smptools{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}#wknobs .smptools button{min-height:34px!important;font-size:9.5px!important;padding:0 2px!important}}
+/* chop picker families: LOOP IT (teal), FLIP IT (orange), GATE IT (purple) */
+.choptile.fam-loop{border-top:2px solid #3fa7a0}.choptile.fam-flip{border-top:2px solid #e8743b}.choptile.fam-gate{border-top:2px solid #a79be0}

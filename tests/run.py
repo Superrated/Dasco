@@ -118,7 +118,7 @@ async def sample_it_cuts_and_chops(b, url):
       DIG={buf:pad,title:'p',genre:'CHOIR',credit:{artist:'a',title:'p',url:'u'}};digAnalyse(DIG);const P=digCands().map(c=>c.kind);const ok=digPick(0);const dur=Math.abs(SMP.buf.duration-8*60/S.bpm)<.01;stop();
       return {C,beat,cards,tiles,chop,role,mix,P,pad:[DIG.beatless,ok,dur,SMP.kind]}}''')
     check(r['beat'][0] is False and r['beat'][2] and len(r['C']) >= 2 and all(c[0] == 'loop' and c[1] for c in r['C']), f"beat record: {r['beat']} {r['C']}")
-    check(r['cards'] == len(r['C']) and r['tiles'] == 12 and r['chop'] == 'french chop', f"cards {r['cards']} tiles {r['tiles']} chop {r['chop']}")
+    check(r['cards'] == len(r['C']) and r['tiles'] == 12 and r['chop'] == 'beat flip', f"cards {r['cards']} tiles {r['tiles']} chop {r['chop']}")
     check(r['role'][:3] == ['NOTHING', 'HOOK', 'CHORDS'] and r['mix'] == 'full', f"role {r['role']} {r['mix']}")
     check(r['P'] == ['stab', 'held', 'phrase'] and r['pad'] == [True, True, True, 'stab'], f"pad record: {r['P']} {r['pad']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
