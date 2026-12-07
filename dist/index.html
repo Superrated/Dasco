@@ -5226,7 +5226,12 @@ function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?
   document.querySelectorAll('#moves button').forEach(b=>{const v=S.live[b.dataset.m];b.classList.toggle('on',!!v);b.lastChild.textContent=v?(typeof v==='object'?(v.n-v.i):v)+' bars':''})}
 
 /* go to PLAY: the blocks, starting from the current one */
-function enterTrack(){if(S.walkSolo)walkSolo(null);S.mode='track';try{buildBlocks()}catch(e){}if(!S.plan){S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]})}refresh();sizeLater();saveSoon()}
+function enterTrack(){if(S.walkSolo)walkSolo(null);const fresh=S.mode!=='track';S.mode='track';
+  /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
+  if(fresh){try{const F=songOrder();S.selAt=0;S.selBlk=F[0];S.loopBlk=false;S.qBlk=null;if(!S.playing){S.blk=F[0];S.songPos=0;S.plan=null}}catch(e){}}
+  try{buildBlocks()}catch(e){}if(!S.plan){S.plan=blockPlan(S.blk);S.pbar=0;S.curBar=applyLive({...S.plan[0]})}
+  if(fresh&&S.playing){try{songJump(0)}catch(e){}}
+  refresh();sizeLater();saveSoon()}
 /* the simple MIXER: mute, solo and level for every part */
 /* ---------- v0.234 SONG MODE: three tabs. ARRANGE (blocks + block settings), MIX (a level, ON/OFF and SOLO per part), MASTER (the sound of the whole track) ---------- */
 function songTabsUI(){const v=S.songView||'arr',T=$('#songTabs');if(!T)return;[...T.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));const arr=v==='arr'||S.mode!=='track';
