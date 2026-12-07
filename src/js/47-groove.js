@@ -96,7 +96,7 @@ const feelT=k=>feelMs(k)/1000;
 const human=()=>S.feel&&S.feel.human!=null?S.feel.human:.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
-S.lanes=S.lanes||{};
+S.lanes={};S.recMv=null;/* v1.0: knob automation is gone; recorded moves from older saves are not played */
 const PAT_KNOBS=new Set(['BUSY','PUSH','WALK','VARY','CHOP','VOICE','STYLE','RUNS','OCTAVE','TEMPO','SWING','HATS']);
 function recMoves(p){ensureAudio();if(!S.playing)start();S.recMv={p,from:null};sgtSay('Recording your moves for 4 bars... turn some knobs!');refreshWalk()}
 function recWrite(p,label,v){const R=S.recMv;if(!R||R.p!==p||!S.playing)return;const s=((S.ui.v??0)%64+64)%64;if(R.from==null)R.from=S.ui.v||0;
@@ -104,7 +104,7 @@ function recWrite(p,label,v){const R=S.recMv;if(!R||R.p!==p||!S.playing)return;c
 function recTick(){const R=S.recMv;if(!R||R.from==null||!S.playing)return;if((S.ui.v||0)-R.from>=64){S.recMv=null;sgtSay('Got it. Your moves now loop every 4 bars.');refreshWalk();saveSoon()}}
 function clearMoves(p){delete S.lanes[p];S.lastLane&&delete S.lastLane[p];sgtSay('Moves cleared.');refreshWalk();saveSoon()}
 /* called every 16th by the sequencer: replay the lanes (pattern knobs only on the downbeat of a bar) */
-function playLanes(step){const L=S.lanes;if(!L)return;S.lastLane=S.lastLane||{};
+function playLanes(step){return;const L=S.lanes;if(!L)return;S.lastLane=S.lastLane||{};
   for(const p in L){if(S.recMv&&S.recMv.p===p)continue;const K=knobsFor(p),LL=S.lastLane[p]||(S.lastLane[p]={});
    for(const label in L[p]){const lane=L[p][label];let v=null;for(let k=0;k<64&&v==null;k++){const s=(step-k+64)%64;if(lane[s]!=null)v=lane[s]}
     if(v==null||LL[label]===v)continue;if(PAT_KNOBS.has(label)&&step%16!==0)continue;const kb=K.find(x=>x.l===label);if(kb){kb.set(v);LL[label]=v}}}}

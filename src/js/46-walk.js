@@ -123,8 +123,8 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
    if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','',(v.name||'VOCAL '+(k+1)).toUpperCase().slice(0,18)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
      let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)});
      /* v0.230: one card to place your vocals in the song */{const n=S.vox.filter(q=>q.buf).length,b=el('button','wcard wmine');b.append(el('b','','IN THE SONG'),el('small','',n?'where each vocal plays: tap to arrange':'load a vocal first, then arrange it here'));b.addEventListener('click',()=>voxPlanSheet());box.append(b)}}
-   else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=c.mine?!!(S.players[p].spec&&S.players[p].spec.ownN===c.mn&&!off):c.loop?!!(SMP&&SMP.lid===c.lid&&S.smp.on):!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
-     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='bpm'?(c._pv||(c._pv=bpmPrev(c.bpm))):p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?pickKey(c):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
+   else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);if(p==='key'&&!S.walk.cards.key.some(c=>c.own))S.walk.cards.key.push(ownKeyCard());const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=c.mine?!!(S.players[p].spec&&S.players[p].spec.ownN===c.mn&&!off):c.loop?!!(SMP&&SMP.lid===c.lid&&S.smp.on):!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
+     const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',c.sub),p==='bpm'?(c._pv||(c._pv=bpmPrev(c.bpm))):p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?(c.own?keyOwnSheet(c):pickKey(c)):p==='pack'?pickPack(c):pickCard(c));box.append(b)})
     /* v0.182: NONE, leave this layer out of the groove (no bassline, no percussion...). Picking any card brings it back. */
     /* v1.0: CHORDS has no NONE card: the cards choose the progression, the KEYS ON/OFF button (next to SOLO) mutes the chord sound and keeps the progression */
     if(PL.includes(p)){if(p!=='keys'){const b=el('button','wcard wnone'+(off?' on':''));b.append(el('b','','NONE'),el('small','',off?'this layer is out · tap a card to bring it back':'leave this layer out'));
@@ -143,6 +143,17 @@ function dealKeys(){const ids=Object.keys(SCALES),out=[],used=new Set(),W=[['dor
   const ROOTS=[4,5,6,7,8,9,9,2,0,10,11,1];let guard=0;while(out.length<5&&guard++<200){const sc=out.length===0&&!used.size?S.scale:pickSc(),k=out.length===0?S.key:(Math.random()<.75?rnd([4,5,7,9,9,2]):rnd(ROOTS)),id=k+sc;if(used.has(id))continue;used.add(id);
   out.push({p:'key',key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc),rs:rint()})}return out}
 function keyPrev(c){const r=el('span','wprev'),sc=SCALES[c.scale].s;for(let s=0;s<15;s++){const d=s<8?s:14-s,i=el('i');i.style.height=(12+(sc[d%7]+12*Math.floor(d/7))*7)+'%';r.append(i)}return r}
+/* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
+/* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
+function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SOUND · '+(WLABEL[p]||p).toUpperCase()));const g=el('div','sndgrid');
+  SOUNDS[p].forEach(([id,n])=>{const x=btn(n,()=>{ensureAudio();pushHist(p);setSnd(p,id);if(ctx)applySounds();if(!S.playing)start();saveSoon();$('#wknobs').dataset.k='';sndSheet(p)});if(id===sndId(p))x.classList.add('on');g.append(x)});
+  b.append(g,el('p','minehint','Tap a sound to hear it in your groove.'),row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
+function ownKeyCard(){return {p:'key',own:1,key:S.key,scale:S.scale,title:'✋ MY OWN',sub:'any key, any scale',rs:-7}}
+function keyOwnSheet(c){sheet(b=>{b.classList.add('keyown');const set=(k,sc)=>{c.key=k;c.scale=sc;c.sub=nnFor(k,k,sc)+' '+SCALES[sc].n+' · '+camelot(k,sc);delete c._pv;pickKey(c);keyOwnSheet(c)};
+  b.append(el('h2','','MY OWN KEY'),el('p','minehint','Tap a note, then a scale. You hear it right away.'));
+  const ng=el('div','konotes');[0,1,2,3,4,5,6,7,8,9,10,11].forEach(k=>{const x=btn(nnFor(k,k,c.scale),()=>set(k,c.scale));if(k===c.key)x.classList.add('on');ng.append(x)});b.append(ng);
+  const sg=el('div','koscales');Object.entries(SCALES).forEach(([id,o])=>{const x=el('button',id===c.scale?'on':'');x.append(el('b','',o.n),el('small','',o.d));x.addEventListener('click',()=>set(c.key,id));sg.append(x)});b.append(sg);
+  b.append(row(btn('DONE',()=>{closeSheet();refreshWalk()},'gold')))})}
 function pickKey(c){ensureAudio();S.key=c.key;S.scale=c.scale;applyScale();setTempoNodes();if(ctx)setTimeout(kit,200);S.walk.cur.key=c;
   const base=pcNear(c.key,60),sc=SCALES[c.scale].s,t0=ctx.currentTime+.05,st=60/S.bpm/2;
   for(let s=0;s<15;s++){const d=s<8?s:14-s,m=base+sc[d%7]+12*Math.floor(d/7);rhodesChord(t0+s*st,[m],st*.9,.09)}
@@ -221,10 +232,9 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
   if(p==='feel'){const FP=[['TIGHT','On the grid. Clean and punchy.',{hat:0,sn:0,bass:0,chank:0,keys:0,perc:0,lead:0,human:.05}],['LIVE','Like a live band: hats push, snare and keys sit back.',{hat:-4,sn:6,bass:3,chank:-5,keys:5,perc:-3,lead:4,human:.25}],
     ['LAZY','Everything leans back. Lazy and heavy.',{hat:2,sn:12,bass:8,chank:10,keys:8,perc:4,lead:8,human:.2}],['PUSHED','Rushing forward. Urgent, peak time.',{hat:-7,sn:-2,bass:-4,chank:-8,keys:-4,perc:-6,lead:-3,human:.15}],['DRUNK','Loose and swaying. Use with care!',{hat:-8,sn:16,bass:6,chank:-10,keys:12,perc:-6,lead:10,human:.55}]];
    FP.forEach(([n,d,v])=>{const on=S.feel&&Object.entries(v).every(([k,x])=>Math.abs((S.feel[k]??(k==='human'?null:0))-x)<.01);const x=el('button','kevery kfp'+(on?' on':''),n);x.addEventListener('click',()=>{S.feel={...(S.feel||{}),...v};sgtSay(n+': '+d);saveSoon();drawKnobs(p)});chips.append(x)})}
-  if(p!=='key'&&p!=='sample'&&p!=='feel'){const L=S.lanes&&S.lanes[p],rec=S.recMv&&S.recMv.p===p,rb=el('button','krec'+(rec?' on':L?' has':''),rec?'● REC…':L?'● MOVES ✕':p==='sample'?'● REC':'● REC MOVES');
-   rb.addEventListener('click',()=>{if(S.recMv)return;if(S.lanes&&S.lanes[p])clearMoves(p);else recMoves(p);drawKnobs(p)});chips.append(rb)}
+  /* v1.0: ● REC MOVES (knob automation) removed: too fiddly */
   const smpRows=p==='sample'?smpTop(p):null;
-  if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▸');sb.addEventListener('click',()=>{ensureAudio();pushHist(p);nextSnd(p);if(ctx)applySounds();sgtSay(sndName(p)+'. '+rnd(['Fancy.','Ooh.','Groovy.','Copy that.']));drawKnobs(p);saveSoon()});head.append(sb)}
+  if(p!=='key'&&p!=='feel'&&p!=='sample'){const sb=el('button','','SOUND ▾');sb.addEventListener('click',()=>{ensureAudio();sndSheet(p)});head.append(sb)}
   box.append(head);
   if(smpRows)smpRows.forEach(r=>box.append(r));
   else if(chips.children.length)box.append(chips);
@@ -371,7 +381,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
  a('↺ OTHER SOURCE',()=>{S.smpView='get';S.smpSolo=false;redo()});
  a('CUT A VOCAL',()=>vcutSheet());a('SAVE LOOP',()=>loopNameSheet(redo));a('⬇ WAV',()=>smpWav());
- const L=S.lanes&&S.lanes.sample,rec=S.recMv&&S.recMv.p==='sample';a(rec?'● REC…':L?'● MOVES ✕':'● REC MOVES',()=>{if(S.recMv)return;if(L)clearMoves('sample');else recMoves('sample');redo()},rec||!!L);
+
  a('CHOP PADS',()=>{S.smpPadsView=true;redo()});a('MY LOOPS',()=>loopSheet(redo));return g}
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */
@@ -397,7 +407,10 @@ function smpPadsUI(p){const g=el('div','smppads'),redo=()=>drawKnobs(p);if(!SMP.
   mk(S.smpPadOn?'PATTERN ON':'PATTERN OFF',()=>{S.smpPadOn=!S.smpPadOn;redo()},S.smpPadOn?'kset on':'kset');mk('CLEAR',()=>{S.smpPadPat=null;S.smpPadOn=false;redo()});mk(S.smpPadKey?'FOLLOW CHORDS ✓':'FOLLOW CHORDS',()=>{S.smpPadKey=!S.smpPadKey;sgtSay(S.smpPadKey?'The pads now move with your chords, so a riff follows the progression.':'The pads play as they are.');saveSoon();redo()},S.smpPadKey?'kset on':'kset');mk('◂ BACK',()=>{S.smpPadsView=false;S.smpPadRec=false;redo()});
   const w=el('div','smppadwrap');w.append(g,r);return w}
 
-function bpmPrev(b){const r=el('span','wprev');const n=Math.round((b-90)/4);for(let s=0;s<16;s++){const i=el('i');const on=s%4===0||(s%2===0&&n>4);i.style.height=(on?(s%4===0?100:55):8)+'%';i.style.opacity=on?1:.15;r.append(i)}return r}
+/* v1.0: a basic kick pattern (four on the floor) that pulses at the card's own tempo */
+function bpmPrev(b){const r=el('span','wprev bpmpv');r.dataset.bpm=b;for(let s=0;s<16;s++){const i=el('i',s%4===0?'bk':'');i.style.height=(s%4===0?100:8)+'%';r.append(i)}bpmTick();return r}
+let bpmRaf=0;function bpmTick(){if(bpmRaf)return;const go=()=>{const L=[...document.querySelectorAll('.bpmpv')];if(!L.length){bpmRaf=0;return}const t=performance.now()/1000;
+  L.forEach(r=>{const b=+r.dataset.bpm,beat=Math.floor(t*b/60)%4,ph=(t*b/60)%1;if(r._b===beat&&ph>.25&&r._off)return;r._b=beat;r._off=ph>.25;[...r.children].forEach((c,k)=>{if(k%4)return;c.classList.toggle('hit',k/4===beat&&ph<=.25)})});bpmRaf=requestAnimationFrame(go)};bpmRaf=requestAnimationFrame(go)}
 
 function walkSolo(p){if(S.walkSolo){PL.forEach(q=>{if(S.walkSoloSave&&q in S.walkSoloSave)S.players[q].mute=S.walkSoloSave[q]});S.walkSolo=null;S.walkSoloSave=null}
   if(p){S.walkSoloSave=Object.fromEntries(PL.map(q=>[q,S.players[q].mute]));PL.forEach(q=>{if(q!==p)S.players[q].mute=true});S.players[p].mute=false;S.walkSolo=p}dirty()}

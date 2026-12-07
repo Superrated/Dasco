@@ -16,8 +16,8 @@ const evoMode=p=>EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
    LENGTH (staccato to legato), SLIDE (how many notes glide into the next) and WEIGHT (more or less low end). */
 function pluckOn(p,t){const f=M.pk&&M.pk[p];if(!f)return;const v=kn(p,'pluck',0);try{f.frequency.cancelScheduledValues(t);f.Q.cancelScheduledValues(t);
   if(v<.03){f.frequency.setValueAtTime(20000,t);f.Q.setValueAtTime(.7,t);return}
-  const close=3600*Math.pow(1-v,2)+230,peak=Math.min(14000,close*7+1800);f.Q.setValueAtTime(.8+v*7,t);f.frequency.setValueAtTime(peak,t);f.frequency.setTargetAtTime(close,t+.004,.035+.06*v)}catch(e){}}
-function applyWeight(p){if(M.wt&&M.wt[p])M.wt[p].gain.value=(kn(p,'weight',.5)-.5)*18}
+  const close=2600*Math.pow(1-v,2.2)+140,peak=Math.min(16000,close*9+2500);f.Q.setValueAtTime(.8+v*7.5,t);f.frequency.setValueAtTime(peak,t);f.frequency.setTargetAtTime(close,t+.004,.03+.11*v)}catch(e){}}
+function applyWeight(p){if(M.wt&&M.wt[p])M.wt[p].gain.value=(kn(p,'weight',.5)-.5)*28}
 function shapeNodes(p,n){if(p==='bass'){M.pk=M.pk||{};M.wt=M.wt||{};M.pk[p]=BQ('lowpass',20000,.7);M.wt[p]=BQ('lowshelf',180,.7);applyWeight(p);n=n.connect(M.pk[p]).connect(M.wt[p])}M.att=M.att||{};M.tLo=M.tLo||{};M.tHi=M.tHi||{};M.att[p]=G(1);M.tLo[p]=BQ('lowshelf',220,.7);M.tHi[p]=BQ('highshelf',2600,.7);applyTone(p);
   return n.connect(M.att[p]).connect(M.tLo[p]).connect(M.tHi[p])}
 function applyTone(p){if(!M.tLo||!M.tLo[p]||p==='hstr')return;const t=toneT(p);M.tLo[p].gain.value=-t*5;M.tHi[p].gain.value=t*7}
@@ -54,8 +54,8 @@ function evoTick(t,barDur){if(!M.lpf)return;const pk=curPack(),st=pk&&PACK_STORY
 /* the SOUND KNOBS page of a part's tweak screen */
 function sndKnobs(p,add){
   if(p==='bass'){add('PLUCK',()=>kn(p,'pluck',0),v=>setKn(p,'pluck',v),v=>v<.03?'off':v<.35?'soft':v<.7?'plucky':'squelch');
-   add('LENGTH',()=>(kn(p,'len',1)-.25)/2,v=>setKn(p,'len',.25+v*2),v=>v<.12?'staccato':v<.3?'short':v<.45?'as written':v<.7?'long':'legato');
-   add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.35?'a few':v<.75?'lots':'every note');
+   add('LENGTH',()=>(kn(p,'len',1)-.1)/2.9,v=>setKn(p,'len',.1+v*2.9),v=>v<.06?'staccato':v<.2?'short':v<.4?'as written':v<.7?'long':'legato');
+   add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');
    add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'natural':v<.85?'heavy':'huge');return}
   if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
   if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');

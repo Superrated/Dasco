@@ -639,3 +639,9 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #wknobs:has(.ktabs) .kgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
 .mtile.v0{opacity:.45}.mtile.v1{opacity:.72}.mtile.v3{box-shadow:inset 0 0 0 2px #f3e6d0}.mtile.v3 b{font-weight:800}
 #box .mtools button.gold{flex:.55;padding:0 2px}#box .mtools button{padding:0 3px}
+.bpmpv i{opacity:.15}.bpmpv i.bk{opacity:.4;transition:opacity .08s}.bpmpv i.bk.hit{opacity:1;background:#e9b949}
+#box.keyown .konotes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0}#box.keyown .konotes button{min-height:44px;font-size:14px;padding:0}
+#box.keyown .koscales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 10px}#box.keyown .koscales button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 4px}
+#box.keyown .koscales b{font-size:13px}#box.keyown .koscales small{font-size:11px;opacity:.75;letter-spacing:0;text-transform:none}#box.keyown button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+#box.sndbox .sndgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}#box.sndbox .sndgrid button{min-height:40px;font-size:11px;padding:2px 3px;line-height:1.1;white-space:normal;letter-spacing:.04em}
+#box.sndbox .sndgrid button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}

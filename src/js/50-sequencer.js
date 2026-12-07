@@ -118,12 +118,12 @@ const PLAY={
   const shp=SEQ_BASS.includes(st)?S.slots[0]:cc;
   if(e.ap!=null){const c2=push||x.bs>=12?nci:ci;m=bassRoot(c2)+bassOff(e.ap,c2)+(e.dir||-1)}else if(e.ln)m=nci!==ci?bassRoot(nci)-1:bassRoot(ci)+11;else if(e.lnTo!=null)m=bassRoot(ci)-1;else if(e.tone!=null){m=bassRoot(cc)+bassOff(e.tone,shp);if(e.tone==='2'||e.tone==='6')m=snap(m)}else m=snap(bassRoot(cc)+e.off);
   /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
-  if(x.bs%4===0&&!e.fix&&e.ap==null&&!e.ln&&e.lnTo==null){const ct=chordNotes(cc,48,true).map(q=>((q%12)+12)%12),pc=((m%12)+12)%12;if(!ct.includes(pc)&&ct.includes((pc+11)%12))m-=1}
+  if(x.bs%4===0&&!e.fix&&e.ap==null&&!e.ln&&e.lnTo==null&&!(S.players.bass.spec&&S.players.bass.spec.ownN)){/* v1.0: a line you wrote keeps the notes you picked (the orange dot warns you) */const ct=chordNotes(cc,48,true).map(q=>((q%12)+12)%12),pc=((m%12)+12)%12;if(!ct.includes(pc)&&ct.includes((pc+11)%12))m-=1}
   if(M.bassEcho)M.bassEcho.gain.setValueAtTime(kn('bass','echo',st==='moog'?.5:0),x.t);
   /* EVOLVE: every long note opens its filter and closes it again; MOVE sets how far */
   if(st==='evolve'&&M.bassMove){const mv=kn('bass','move',.5),t0=x.t,L=e.len*x.d,lo=220+mv*120,hi=lo*Math.pow(2,1+mv*3.5);M.bassMove.frequency.cancelScheduledValues(t0);M.bassMove.frequency.setValueAtTime(lo,t0);M.bassMove.frequency.exponentialRampToValueAtTime(hi,t0+L*.55);M.bassMove.frequency.exponentialRampToValueAtTime(lo*1.3,t0+L*.98)}
   else if(M.bassMove&&x.s===0)M.bassMove.frequency.setTargetAtTime(20000,x.t,.05);
-  const gl=kn('bass','glide',0)>((x.s*37)%100)/100;{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
+  const gl=Math.pow(kn('bass','glide',0),2)*.85>((x.s*37)%100)/100;/* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
  chank(x){const e=x.pat('chank')[x.s];if(!e)return;const ci=x.turn&&x.bs>=14?x.nci:x.ci;const k=e.k||(e.acc?'R':'m'),sus=k==='R'&&x.bs===14&&x.bar%2===1&&CH[ci].t[1]===3;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci,sus),k,e.up,(e.v||1)*x.hv())},
  keys(x){const kk=keysKind(),stabby=!SUSTAIN.has(kk);
   /* chord push: in bar 4 the next chord arrives an 8th early */
