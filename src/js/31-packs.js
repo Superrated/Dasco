@@ -89,15 +89,16 @@ function packOrder(pk,form){pk=pk===undefined?curPack():pk;form=form||formOf();c
   while(sum<N&&guard-->0){const c=segs.slice().sort((a,b)=>(b.want-b.c)-(a.want-a.c))[0];c.c++;sum++}
   const out=[];segs.forEach(x=>{for(let i=0;i<x.c;i++)out.push(x.k)});return _poCache[key]=out}
 const songOrder=()=>repOrder(packOrder());
-const BUILD_NAME={loopShrink:'the loop gets shorter and shorter',sweepRiser:'filter opens + riser',bigFilter:'filter opens, kick out',rollRiser:'snare roll + riser',crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
+const BUILD_NAME={chime:'chime shimmer',timp:'timpani roll',loopShrink:'the loop gets shorter and shorter',sweepRiser:'filter opens + riser',bigFilter:'filter opens, kick out',rollRiser:'snare roll + riser',crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
 const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',crash:'crash',octDrop:'bass octave down',filterSlam:'filter slam',boom:'sub boom'};
 
 /* plan time: the pack re-casts the block (parts, filter), remakes the BREAK with its own way out, lets the beat breathe on repeats and places its fills */
 /* v1.1 A1 the pack's effect story: a flanger sweep on the big build into the PEAK, a slow phaser over the BREAK, phased hats in the grooves */
+const PACK_A11={modern:{chime:1},cosmic:{chime:1},garage:{ride:1},jack:{ride:1},philly:{ride:1,timp:1}};
 const PACK_PARTY={philly:{brk:1},rink:{brk:1,land:1},jack:{whistle:1},modern:{land:1}};
 const PACK_FX={paris:{build:'flanger',groove:'hatsph'},munich:{build:'flanger'},italo:{build:'flanger'},cosmic:{brk:'phaser'},jack:{groove:'hatsph'},modern:{brk:'phaserLite'}};
 function fxMark(P,kind){if(kind==='flanger')P.forEach((b,i)=>{b.fx='flanger';b.fxAmt=.15+.85*i/(P.length-1)});else if(kind==='phaser')P.forEach(b=>{b.fx='phaser';b.fxAmt=.7});else if(kind==='phaserLite')P.forEach(b=>{b.fx='phaser';b.fxAmt=.35});else if(kind==='hatsph')P.forEach(b=>{b.fx='hatsph';b.fxAmt=.75})}
-function packPlan(P,k,v){const pk=curPack();if(!pk)return;{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove);const Y=PACK_PARTY[pk.id]||{};if(k===5&&Y.brk)P.forEach(b=>b.clapAlong=true);if(k===6&&Y.land){P[0].clapLand=true;P[1].clapLand=true}}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
+function packPlan(P,k,v){const pk=curPack();if(!pk)return;{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove);const Z=PACK_A11[pk.id]||{};if(k===6&&Z.ride)P.forEach(b=>b.ridePk=true);const Y=PACK_PARTY[pk.id]||{};if(k===5&&Y.brk)P.forEach(b=>b.clapAlong=true);if(k===6&&Y.land){P[0].clapLand=true;P[1].clapLand=true}}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
   if(o){if(o.parts&&k!==5)P.forEach(b=>b.parts=o.parts.slice());if(o.sweep)P.forEach((b,i)=>b.sweep=Math.min(b.sweep,o.sweep[0]+(o.sweep[1]-o.sweep[0])*i/7));if(o.set)P.forEach(b=>Object.assign(b,o.set))}
   if(k===5&&BRK_PARTS[pk.brk]){P.forEach(b=>{b.parts=BRK_PARTS[pk.brk].slice();if(b.parts.includes('lead'))b.hook=true;if(pk.brk==='beatless')b.strings=b.strings||'swell';if(pk.brk==='topsOnly')b.noKick=true;
     /* the block's stock riser + snare roll make way for the pack's own big build */b.riser=0;b.roll=0});
@@ -117,7 +118,7 @@ function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:
   S.landDrop=(big&&pk.drop[1])||pk.drop[0];
   const own=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).build;if(own&&own!=='auto'){S.lastBuild=own;return}/* v0.231: the block's own BUILD-UP choice wins */
   if(P[0]&&P[0].pkBuild&&(P[0].pkBuild!=='none'||nk===5)){S.lastBuild=P[0].pkBuild;if(nk===5)S.landDrop=null;return}/* the BREAK already carries its build */
-  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if((PACK_PARTY[pk.id]||{}).whistle){const x=at(7);if(x)x.whistle=true}if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
+  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if((PACK_PARTY[pk.id]||{}).whistle){const x=at(7);if(x)x.whistle=true}{const Z=PACK_A11[pk.id]||{},x=at(7);if(x&&Z.chime&&(big||nk===5))x.chime=true;if(x&&Z.timp&&big)x.timp=true}if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk,b,r){const nk=typeof peekNext==='function'?peekNext():null,id=(nk!==5&&pk.down[1])||pk.down[0],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
   B.tomFill=false;B.fill=null;B.dub=false;/* the pack decides whether the echo throw is there */if(id==='gap')B.hush=true;else if(id==='dub'){B.hush=true;B.dub=true}else if(id==='powerDown')B.powerDown=true;else if(id==='stutter')B.stutter=true;else if(id==='thinOut'){B.thin=true;B.noKick=true}
@@ -204,5 +205,6 @@ function applyBuild(id,at){
   else if(id==='hookTease'){for(let i=4;i<8;i++){at(i).hook=true;at(i).sweep=Math.min(at(i).sweep,.38+.12*(i-4))}}
   else if(id==='stringSwell'){at(6).strings=at(7).strings='swell'}
   /* v1.1 A2 the loop repeats 1 bar, 1/2, 1/4, 1/8 into the drop (no loop loaded: the filter build with the kick out) */
+  else if(id==='chime'){at(7).chime=true}else if(id==='timp'){at(7).timp=true;at(7).roll=0}
   else if(id==='loopShrink'){if(typeof SMP!=='undefined'&&SMP&&S.smp&&S.smp.on){[16,8,4,2].forEach((n,j)=>{const x=at(4+j);x.loopRpt=n;x.smp=true});for(let i=4;i<8;i++)at(i).sweep=Math.min(at(i).sweep,.6+.1*(i-4))}else applyBuild('bigFilter',at)}
 }

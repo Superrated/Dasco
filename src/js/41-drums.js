@@ -24,6 +24,8 @@ const CYM808=[205.3,304.4,369.6,522.7,540,800];
    sn snare noise decay, c clap [band Hz, tail], h hats [metal ratio, closed decay, open decay, metal vs noise, high-pass], room gated room, bits sample crunch */
 const KITX={
  /* v0.178: kick, snare and hats from the Plaits drum models (41-plaits.js); claps, toms and the rest stay Disco Dasco's */
+ /* v1.1 ITALO: an 808-style kick, a noisy synth snare and synthetic toms with a big pitch sweep */
+ 'ITALO':{k:[2.8,1.05,.012,.14],ksat:1.2,s:[190,160,.04,.5],sn:.34,sl:8500,sh:1300,c:[1150,.16],h:[2.0,.012,.12,.6,8000],t:[1.95,.32]},
  'P808':{k:[2.6,1.05,.012,.11],s:[250,200,.04,.5],sn:.09,sh:1800,c:[1200,.14],h:[2.2,.012,.11,.75,8000],pl:{k:{tone:.55,decay:.52,afm:.6,sfm:.3,len:.6},s:{hz:185,tone:.4,decay:.45,snappy:.6,len:.35},h:{hz:400,tone:.72,chd:.26,ohd:.62,noise:.15}}},
  'PDISCO':{k:[3.2,1.1,.015,.16],s:[200,180,.05,.6],sn:.16,sl:7000,sh:900,c:[1100,.18],h:[1.5,.03,.3,.3,6000],pl:{k:{tone:.42,decay:.4,afm:.75,sfm:.15,len:.4},s:{hz:215,tone:.8,decay:.55,snappy:.5,len:.4},h:{hz:470,tone:.82,chd:.2,ohd:.55,noise:.3}}},
  '606':{k:[2.6,1.05,.012,.11],kn:.15,s:[250,200,.04,.5],sn:.09,sh:1800,c:[1200,.12],h:[2.2,.012,.11,.75,8000]},
