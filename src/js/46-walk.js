@@ -406,7 +406,7 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
   const digGo=async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}};
   const other=(k,t)=>act(t,()=>{S.smpPick=k;redo()},'kset ksmall'+(pk===k?' on':''));
   if(pk==='rec'){const big=act('',digGo,'kgo kbig kdig'+(SMP?'':' nosmp'));big.append(el('b','',S.digging?'DIGGING…':'💿 DIG A RECORD'),el('small','','from the '+digCrateName()+' crate'));R.push(rowOf('digrow'+(SMP?'':' nosmp'),big));
-   const cr=act('CRATE: '+digCrateName()+' ▾',()=>digCrateSheet(redo),'kset');const sing=digGenre()[0]==='SPEECH & CHOIR'?null:act('',()=>{S.digVox=!S.digVox;sgtSay(S.digVox?'Grab the singing: the dig loops the part where someone sings.':'Off: the dig takes the steadiest groove of the record.');saveSoon();redo()},'kset ksing'+(S.digVox?' on':''));
+   const cr=act('CRATE: '+digCrateName()+' ▾',()=>digCrateSheet(redo),'kset');const sing=VOICE_CRATES.includes(digGenre()[0])?null:act('',()=>{S.digVox=!S.digVox;sgtSay(S.digVox?'Grab the singing: the dig loops the part where someone sings.':'Off: the dig takes the steadiest groove of the record.');saveSoon();redo()},'kset ksing'+(S.digVox?' on':''));
    if(sing)sing.append(el('b','','🎤 GRAB THE SINGING'+(S.digVox?' ✓':'')),el('small','','loop the part where someone sings'));R.push(rowOf('optrow',cr,...(sing?[sing]:[])))}
   else R.push(rowOf('optrow',act('💿 BACK TO DIGGING',()=>{S.smpPick='rec';redo()},'kset')));
   R.push(rowOf('optrow orow',el('span','olab','or use:'),other('song','MY SONG'),other('file','WAV FILE'),other('lib','SAVED')));

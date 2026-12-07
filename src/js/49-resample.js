@@ -58,7 +58,7 @@ const progBars=()=>2;
 /* the next start of a 2- or 4-bar phrase, so a sampled loop lines up with the chords */
 function nextPhraseTime(bars){if(!S.playing)return ctx.currentTime+.5;const L=16*bars;return S.nextT+((L-S.vstep%L)%L)*sd()}
 function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp.on=false;const BARS=progBars(),sr=ctx.sampleRate,t0=nextPhraseTime(4),N=Math.round(16*BARS*sd()*sr),L=new Float32Array(N),R=new Float32Array(N);let n=0;
-  const src=S.smpSrc||'band',node=src==='band'?M.master:M.post[src];if(src!=='band'&&S.players[src]&&S.players[src].mute){sgtSay(smpSrcName()+' is not playing. Pick a card for it first, or sample FROM another part.');return}const done=(L,R)=>{S.smpRec=false;smpSet(L,R,sr,S.bpm,null);SMP.bars=BARS;SMP.src=src;SMP.from='song';S.smpView='play';smpMixSet(src==='band'?'lead':src);smpApply();S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();saveSoon()};
+  const src=S.smpSrc||'band',node=src==='band'?M.master:M.post[src];if(src!=='band'&&S.players[src]&&S.players[src].mute){sgtSay(smpSrcName()+' is not playing. Pick a card for it first, or sample FROM another part.');return}const done=(L,R)=>{S.smpRec=false;smpSet(L,R,sr,S.bpm,null);SMP.bars=BARS;SMP.src=src;SMP.from='song';S.smpView='play';smpMixSet(src==='band'?'lead':src);smpApply();S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();/* v1.0 fix: the panel kept saying RECORDING after the take was in */try{if(S.mode==='walk'&&WALK[S.walk.step]==='sample')drawKnobs('sample')}catch(e){}saveSoon()};
   /* v0.198: record in the audio worklet, frame-exact. Old way (ScriptProcessor) hears its input two buffers late, so its start point was ~0.19 s early */
   if(MI){try{const rn=new AudioWorkletNode(ctx,'dd-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',processorOptions:{t0,n:N}}),mute=G(0);node.connect(rn);rn.connect(mute).connect(ctx.destination);S.smpRec=true;sgtSay('Recording '+BARS+' bars of '+(src==='band'?'your band':'the '+smpSrcName().toLowerCase())+'... hold still!');refreshWalk();
    rn.port.onmessage=e=>{try{node.disconnect(rn)}catch(err){}rn.disconnect();done(e.data.L,e.data.R)};return}catch(e){}}
@@ -128,10 +128,12 @@ function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP
    Claude artifacts may block other websites; then it says so. */
 const DIG_GENRES=[['DISCO & FUNK','disco OR funk OR soul OR boogie'],['JAZZ','jazz OR swing OR bebop OR fusion'],['LATIN','latin OR salsa OR samba OR bossa OR cumbia OR mambo'],
  ['AFRO','afrobeat OR highlife OR african OR afro'],['GOSPEL & BLUES','gospel OR blues OR spiritual'],['ELECTRONIC','electronic OR synth OR house OR techno OR ambient'],
- ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['SPEECH & CHOIR','spoken OR speech OR radio OR choir']];
+ ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['SPEECH','spoken OR speech OR radio OR poetry OR sermon'],
+ /* v1.0: the choir has its own crate (it used to share one with speech) */
+ ['CHOIR','choir OR choral OR chorale OR chorus OR acappella OR chant']];
 let DIG=null; /* the last record: {buf, title} */
 /* S.digG = -1 means ANY CRATE: a random genre on every dig */
-const digGenre=()=>S.digG===-1?DIG_GENRES[(S._anyG=(S._anyG??Math.floor(Math.random()*9)))%DIG_GENRES.length]:DIG_GENRES[(S.digG||0)%DIG_GENRES.length],digCrateName=()=>S.digG===-1?'ANY CRATE':digGenre()[0],digSingOn=()=>!!S.digVox&&digGenre()[0]!=='SPEECH & CHOIR';
+const digGenre=()=>S.digG===-1?DIG_GENRES[(S._anyG=(S._anyG??Math.floor(Math.random()*9)))%DIG_GENRES.length]:DIG_GENRES[(S.digG||0)%DIG_GENRES.length],digCrateName=()=>S.digG===-1?'ANY CRATE':digGenre()[0],VOICE_CRATES=['SPEECH','CHOIR'],digSingOn=()=>!!S.digVox&&!VOICE_CRATES.includes(digGenre()[0]);
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
 function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.numberOfChannels>1?buf.getChannelData(1):A,n=buf.length,hop=Math.round(sr*.05),F=Math.floor(n/hop);
@@ -374,7 +376,7 @@ function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const wa
    b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}
 
 /* v1.0 CRATE menu: big genre tiles; tapping one picks the crate and digs right away */
-function digCrateSheet(after,again){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH & CHOIR':'🗣'};
+function digCrateSheet(after,again){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH':'🗣','CHOIR':'🎶'};
   sheet(b=>{b.append(el('h3','',again?'ANOTHER RECORD':'PICK A CRATE'),el('p','',again?'Same crate (lit up) or a new one: tap it and it digs straight away.':'Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
    const tile=(k,lab,icon)=>{const x=el('button','cratetile'+((S.digG??0)===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
    DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');b.append(g,row(btn('CLOSE',closeSheet)))})}
