@@ -821,6 +821,11 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .liblist>.libname b{font-size:13px}.liblist>.libname small{font-size:11px;opacity:.7}
 small{font-size:11px}
 
+/* v1.0 MARKS (dev mode): the flag in the header and its sheet */
+#bMark{flex:none;min-width:38px;min-height:38px;padding:0 6px;font-size:16px;color:var(--gold)}
+.markgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 6px}.markgrid button{min-height:38px;font-size:12px;padding:0 4px}.markgrid button.on{outline:2px solid var(--gold,#e8c547)}.markgrid button.dim{opacity:.45}
+.markinfo{font-size:12px;color:var(--gold);margin:0 0 4px;min-height:16px}.marktext{width:100%;height:42vh;box-sizing:border-box;background:#1d1316;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;font-family:inherit}
+
 </style>
 </head>
 <body>
@@ -829,7 +834,7 @@ small{font-size:11px}
   <header>
     <canvas id="ball" width="68" height="68"></canvas>
     <h1>DISCO DASCO<small id="ver" hidden></small></h1>
-    <button id="bSet" aria-label="Tempo, key and help">118 Am</button>
+    <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
     <button id="bPlay" class="gold">PLAY</button>
   </header>
   <div id="bar2">
@@ -2615,7 +2620,7 @@ function sndKnobs(p,add){
    add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');
    add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'natural':v<.85?'heavy':'huge');return}
   /* v1.0 HOOK SOUND: WOW (how far the filter jumps open on each note), GLIDE (notes slide into each other),
-     LAYER (blend the second layer in or out) and CHORUS (Juno-style). Brightness and grit are FILTER and GRIT on the MIX tab.
+     LAYER (blend the second layer in or out) and CHORUS (Juno-style). FILTER sits in front of them on this page; GRIT and CHORUS are on the MIX tab.
      They change the notes that are already ringing too */
   if(p==='lead'){const P=HOOK2[hookTone()]||{},k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);hookFx()},show);
    k('wow','WOW',.5,v=>v<.05?'flat':v<.4?'soft':v<.6?'as made':v<.85?'bouncy':'wah');
@@ -4069,14 +4074,18 @@ const kn=(p,k,d)=>S.kn&&S.kn[p]&&S.kn[p][k]!=null?S.kn[p][k]:d;
 const setKn=(p,k,v)=>{S.kn=S.kn||{};S.kn[p]=S.kn[p]||{};S.kn[p][k]=v};
 const regenKeep=p=>{const P=S.players[p];P.kept=false;regen(p);if(S.qCard&&S.qCard.p===p)S.qCard.dens=P.dens;dirty()};
 const step3=(v,a)=>a[Math.min(a.length-1,Math.floor(v*a.length))];
+const SND_TO_MIX={bass:'WEIGHT',lead:'CHORUS',chank:'CHORUS',keys:'TONE',hstr:'TONE'};let KN_MIXER=false;/* the mixer screen asks for the MIX page with FILTER in it */
 function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.push({l,get,set,show});
   const busy=()=>add('BUSY',()=>P.dens,v=>{P.dens=v;regenKeep(p)},v=>v<.35?'calm':v<.7?'grooving':'busy');
   const oct=()=>add('OCTAVE',()=>(kn(p,'oct',0)+1)/2,v=>setKn(p,'oct',step3(v,[-1,0,1])),v=>['low','mid','high'][Math.min(2,Math.floor(v*3))]);
   const len=()=>add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.3?'short':v<.6?'normal':'long');
   const glide=()=>add('GLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),kAmt);
   const lvl=(k,l)=>add(l,()=>kn(p,k,1)/1.6,v=>setKn(p,k,v*1.6),kLvl);
-  /* v1.0: three pages of 4: NOTES (what it plays), SOUND (how the notes sound), MIX (filter, grit, echo, level) */
-  const kpg=SND_SHAPE[p]?((S.kPg||{})[p]||'notes'):null;if(kpg==='sound'){sndKnobs(p,add);return K}
+  /* v1.0: three pages of 4: NOTES (what it plays), SOUND (filter first, then how the notes sound), MIX (grit, echo, level) */
+  const kpg=SND_SHAPE[p]?((S.kPg||{})[p]||'notes'):null;
+  /* v1.0: FILTER is the first knob of the SOUND page; the knob it replaces there (SND_TO_MIX) sits on the MIX page in its place */
+  const filt=()=>add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz<700?'closed':hz<1800?'dark':hz<4500?'warm':hz<10000?'bright':'open'});
+  if(kpg==='sound'){filt();sndKnobs(p,add);const i=K.findIndex(k=>k.l===SND_TO_MIX[p]);if(i>0)K.splice(i,1);return K}
   /* v1.1 MOVE page (chords only): PHASER and TREMOLO for electric pianos, WAH for clavinets, each off at zero */
   if(kpg==='move'&&p==='keys'&&keysMoves()){const pc=kAmt,mk=(id,l)=>add(l,()=>kn(p,id,0),v=>{setKn(p,id,v);try{keysMove()}catch(e){}},pc);if(KM_EP.has(keysKind())){mk('kph','PHASER');mk('ktrem','TREMOLO')}else mk('kwah','WAH');return K}
   if(p==='feel'){const fk=(k,l)=>add(l,()=>(feelMs(k)+25)/50,v=>{S.feel[k]=Math.round(v*50-25)},()=>{const ms=feelMs(k);return ms===0?'on time':ms<0?(-ms)+' ms ahead':ms+' ms back'});
@@ -4114,7 +4123,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big gestures')}
   /* the sound, for every part */
   if(kpg==='notes')return K;if(kpg==='mix')K.length=0;
-  add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz<700?'closed':hz<1800?'dark':hz<4500?'warm':hz<10000?'bright':'open'});
+  if(kpg==='mix'&&!KN_MIXER){const T=[];sndKnobs(p,(l,get,set,show)=>T.push({l,get,set,show}));const m=T.find(k=>k.l===SND_TO_MIX[p]);if(m)K.push(m);else filt()}else filt();
   add('GRIT',()=>gritOf(p),v=>{S.pgrit[p]=v;if(ctx)setDrive(p)},v=>kWord(v,KW.grit));
   if(p==='lead')add('ECHO',()=>kn(p,'echo',.2),v=>{setKn(p,'echo',v);applySounds()},v=>v<.03?'off':v<.35?'a touch':v<.7?'ping-pong':'drenched');
   else if(p==='bass')add('ECHO',()=>kn(p,'echo',bassStyle()==='moog'?.5:0),v=>setKn(p,'echo',v),v=>v<.03?'off':v<.4?'a touch':v<.7?'sequencer':'deep');
@@ -5868,6 +5877,51 @@ function exportDone(zip,name,mix){expBar(null);sheet(b=>{const msg=el('p','','Re
 
 /* tapping the ■ timer during an export stops it and throws it away */
 function exportCancel(){const E=EXPA;if(!E)return;expBar(null);EXPA=null;MREC=null;E.taps.forEach(([,t])=>t.stop());stop();$('#bRec').textContent='● REC SONG';$('#bRec').hidden=true;sgtSay('Export stopped.')}
+/* ===== 59-marks.js ===== */
+/* ---------- v1.0 MARKS (dev mode only): one tap on the flag while it plays, pick the part and what is wrong with it.
+   Each mark remembers what was playing at the moment of the tap (pattern, sound, kit, key, tempo, pack, block, knobs).
+   COPY LIST gives the whole list as text, to paste into a chat. Dev mode: tap the about line in MENU seven times. ---------- */
+const MARK_KEY='dd_marks';
+const MARK_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['keys','CHORDS'],['chank','GUITAR'],['lead','HOOK'],['hstr','STRINGS'],['vox','VOCALS'],['mix','WHOLE MIX']];
+const MARK_WHAT=[['loud','TOO LOUD'],['quiet','TOO QUIET'],['cheesy','CHEESY'],['busy','TOO BUSY'],['harsh','HARSH'],['dull','DULL'],['great','GREAT']];
+function markList(){try{return JSON.parse(localStorage.getItem(MARK_KEY))||[]}catch(e){return[]}}
+function markSaveList(L){try{localStorage.setItem(MARK_KEY,JSON.stringify(L.slice(-300)))}catch(e){}}
+/* what is playing right now, for every part */
+function markSnap(){const o={t:(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))(new Date()),bpm:S.bpm,key:keyLabel(),mode:S.mode,parts:{}};
+  try{const pk=curPack();if(pk)o.pack=pk.n}catch(e){}
+  try{if(S.mode==='track'){o.blk=String(S.blk);o.bar=S.pbar}}catch(e){}
+  PL.forEach(p=>{const P=S.players[p]||{},c=S.walk&&S.walk.cur&&S.walk.cur[p],x={};
+    try{x.snd=sndName(p)}catch(e){}if(c&&c.title)x.pat=c.title;if(P.mute)x.off=1;
+    try{const k=S.kn&&S.kn[p];if(k&&Object.keys(k).length)x.kn=Object.fromEntries(Object.entries(k).map(([a,v])=>[a,typeof v==='number'?Math.round(v*100)/100:v]))}catch(e){}
+    try{if(S.lpf&&S.lpf[p]!=null)x.filt=Math.round(S.lpf[p])}catch(e){}
+    o.parts[p]=x});
+  return o}
+function markAdd(snap,p,what){const L=markList(),m={t:snap.t,p,what,bpm:snap.bpm,key:snap.key,mode:snap.mode};
+  if(snap.pack)m.pack=snap.pack;if(snap.blk!=null){m.blk=snap.blk;m.bar=snap.bar}
+  if(snap.parts[p])Object.assign(m,snap.parts[p]);else m.band=Object.fromEntries(PL.filter(q=>!snap.parts[q].off).map(q=>[q,(snap.parts[q].pat?snap.parts[q].pat+' / ':'')+(snap.parts[q].snd||'')]));
+  L.push(m);markSaveList(L);toast('Marked: '+markName(p)+' '+markWord(what).toLowerCase())}
+const markName=p=>(MARK_PARTS.find(x=>x[0]===p)||[0,p])[1];
+const markWord=w=>(MARK_WHAT.find(x=>x[0]===w)||[0,w])[1];
+function markText(){const L=markList();let out='DISCO DASCO MARKS ('+L.length+')\n';
+  L.forEach((m,i)=>{out+='\n'+(i+1)+'. '+markName(m.p)+': '+markWord(m.what)+'\n   ';
+    const b=[];if(m.pat)b.push('pattern '+m.pat);if(m.snd)b.push('sound '+m.snd);if(m.off)b.push('(part was off)');
+    b.push(m.bpm+' bpm',m.key);if(m.pack)b.push('pack '+m.pack);if(m.blk!=null)b.push('block '+m.blk+' bar '+m.bar);else b.push(m.mode==='track'?'song':'build');
+    if(m.filt!=null)b.push('filter '+m.filt+' Hz');if(m.kn)b.push('knobs '+Object.entries(m.kn).map(([a,v])=>a+'='+v).join(' '));
+    if(m.band)b.push('band: '+Object.entries(m.band).map(([a,v])=>markName(a)+' = '+v).join('; '));
+    out+=b.join(' · ')+'\n   '+m.t+'\n'});return out}
+let markP=null;
+function markSheet(snap){snap=snap||markSnap();
+  if(!markP){const st=S.mode==='walk'&&typeof WALK!=='undefined'?WALK[S.walk.step]:null;markP=MARK_PARTS.some(x=>x[0]===st)?st:'mix'}
+  sheet(b=>{b.append(el('h2','','MARK WHAT YOU HEAR'),el('p','minehint','1. Which part?'));
+    const g=el('div','markgrid');MARK_PARTS.forEach(([p,l])=>{const x=btn(l,()=>{markP=p;markSheet(snap)});if(p===markP)x.classList.add('on');if(snap.parts[p]&&snap.parts[p].off)x.classList.add('dim');g.append(x)});b.append(g);
+    const s=snap.parts[markP];b.append(el('p','markinfo',s?((s.pat?s.pat+' · ':'')+(s.snd||'')):'everything together'));
+    b.append(el('p','minehint','2. What about it?'));
+    const w=el('div','markgrid');MARK_WHAT.forEach(([k,l])=>{const x=btn(l,()=>{markAdd(snap,markP,k);closeSheet()},k==='great'?'gold':'');w.append(x)});b.append(w);
+    const n=markList().length;
+    b.append(row(btn('COPY LIST ('+n+')',()=>markCopy()),btn('CLEAR',()=>{if(!n)return;sheet(c=>{c.append(el('h2','','CLEAR ALL '+n+' MARKS?'),row(btn('YES, CLEAR',()=>{markSaveList([]);toast('Marks cleared');closeSheet()}),btn('NO',()=>markSheet(snap),'gold')))})}),btn('CLOSE',closeSheet)))})}
+function markCopy(){const t=markText(),show=()=>sheet(b=>{b.append(el('h2','','YOUR MARKS'),el('p','minehint','Select all, copy, and paste it into the chat.'));const a=el('textarea','marktext');a.value=t;a.readOnly=true;b.append(a,row(btn('CLOSE',closeSheet,'gold')));setTimeout(()=>{try{a.focus();a.select()}catch(e){}},50)});
+  try{navigator.clipboard.writeText(t).then(()=>{toast('Copied. Paste it into the chat.');closeSheet()},show)}catch(e){show()}}
+function markBtn(){const b=$('#bMark');if(b)b.hidden=!isDev()}
 /* ===== 60-ui.js ===== */
 /* ---------- UI ---------- */
 let tmo;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tmo);tmo=setTimeout(()=>t.classList.remove('show'),2400)}
@@ -5967,7 +6021,7 @@ function mixerSheet(focus){sheet(b=>{b.classList.add('mixerbox');b.append(el('h2
    const lv=el('input');lv.type='range';lv.min=-12;lv.max=6;lv.step=.5;lv.value=mixDb(p);lv.title='LEVEL';lv.style.setProperty('--c',COL[p]||COL.vox);
    lv.addEventListener('input',()=>{ensureAudio();mixSet(p,+lv.value)});lv.addEventListener('dblclick',()=>{lv.value=0;mixSet(p,0)});g.append(lv);
    if(!PL.includes(p)){g.append(el('span'),el('span'),el('span'));return}
-   const was=(S.kPg||{})[p];S.kPg={...(S.kPg||{}),[p]:'mix'};let K=[];try{K=knobsFor(p)}catch(e){}S.kPg[p]=was;if(was==null)delete S.kPg[p];
+   const was=(S.kPg||{})[p];S.kPg={...(S.kPg||{}),[p]:'mix'};let K=[];KN_MIXER=true;try{K=knobsFor(p)}catch(e){}KN_MIXER=false;S.kPg[p]=was;if(was==null)delete S.kPg[p];
    ['FILTER','GRIT',['SPACE','ECHO']].forEach(l=>{const k=K.find(x=>Array.isArray(l)?l.includes(x.l):x.l===l);if(!k){g.append(el('span'));return}
     const i=el('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=clamp(k.get(),0,1);i.title=k.l;i.style.setProperty('--c',COL[p]);
     i.addEventListener('input',()=>{ensureAudio();k.set(+i.value);saveSoon()});g.append(i)})});
@@ -6131,7 +6185,7 @@ function takeSheet(wav,mid,nNotes){sheet(b=>{const a=el('audio');a.controls=true
 const isDev=()=>{try{return localStorage.getItem('dd_dev')==='1'}catch(e){return false}};
 try{if(/[?&]dev\b/.test(location.search))localStorage.setItem('dd_dev','1')}catch(e){}
 function devAbout(){const p=el('p','devline','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'+(isDev()?' · DEV':''));let n=0,tm;
-  p.addEventListener('click',()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);if(n>=7){n=0;try{localStorage.setItem('dd_dev',isDev()?'0':'1')}catch(e){}toast(isDev()?'Dev mode on: RATE is back':'Dev mode off');closeSheet();try{refreshWalk()}catch(e){}}});return p}
+  p.addEventListener('click',()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);if(n>=7){n=0;try{localStorage.setItem('dd_dev',isDev()?'0':'1')}catch(e){}toast(isDev()?'Dev mode on: RATE and the ⚑ mark button':'Dev mode off');try{markBtn()}catch(e){}closeSheet();try{refreshWalk()}catch(e){}}});return p}
 
 /* v0.233 EXPORT SONG: plays the whole song from the top (its LENGTH, with AUTO) and records it to WAV + MIDI in real time */
 let EXP=null;
@@ -6174,7 +6228,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.playing
 document.addEventListener('pointerdown',e=>{if(navigator.vibrate&&e.target.closest&&e.target.closest('button,.wcard,a.go'))try{navigator.vibrate(8)}catch(x){}},{passive:true});
 function wire(){
   $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():(S.mode==='track'&&typeof songPlaySel==='function'?songPlaySel():start())});/* v1.0: on the SONG screen PLAY plays the song from the selected tile */
-  $('#bSet').addEventListener('click',setSheet);
+  $('#bSet').addEventListener('click',setSheet);$('#bMark').addEventListener('click',()=>{const sn=markSnap();markP=null;markSheet(sn)});markBtn();
   $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click',()=>newGrooveAsk());

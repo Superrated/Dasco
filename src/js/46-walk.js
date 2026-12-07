@@ -251,14 +251,18 @@ const kn=(p,k,d)=>S.kn&&S.kn[p]&&S.kn[p][k]!=null?S.kn[p][k]:d;
 const setKn=(p,k,v)=>{S.kn=S.kn||{};S.kn[p]=S.kn[p]||{};S.kn[p][k]=v};
 const regenKeep=p=>{const P=S.players[p];P.kept=false;regen(p);if(S.qCard&&S.qCard.p===p)S.qCard.dens=P.dens;dirty()};
 const step3=(v,a)=>a[Math.min(a.length-1,Math.floor(v*a.length))];
+const SND_TO_MIX={bass:'WEIGHT',lead:'CHORUS',chank:'CHORUS',keys:'TONE',hstr:'TONE'};let KN_MIXER=false;/* the mixer screen asks for the MIX page with FILTER in it */
 function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.push({l,get,set,show});
   const busy=()=>add('BUSY',()=>P.dens,v=>{P.dens=v;regenKeep(p)},v=>v<.35?'calm':v<.7?'grooving':'busy');
   const oct=()=>add('OCTAVE',()=>(kn(p,'oct',0)+1)/2,v=>setKn(p,'oct',step3(v,[-1,0,1])),v=>['low','mid','high'][Math.min(2,Math.floor(v*3))]);
   const len=()=>add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.3?'short':v<.6?'normal':'long');
   const glide=()=>add('GLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),kAmt);
   const lvl=(k,l)=>add(l,()=>kn(p,k,1)/1.6,v=>setKn(p,k,v*1.6),kLvl);
-  /* v1.0: three pages of 4: NOTES (what it plays), SOUND (how the notes sound), MIX (filter, grit, echo, level) */
-  const kpg=SND_SHAPE[p]?((S.kPg||{})[p]||'notes'):null;if(kpg==='sound'){sndKnobs(p,add);return K}
+  /* v1.0: three pages of 4: NOTES (what it plays), SOUND (filter first, then how the notes sound), MIX (grit, echo, level) */
+  const kpg=SND_SHAPE[p]?((S.kPg||{})[p]||'notes'):null;
+  /* v1.0: FILTER is the first knob of the SOUND page; the knob it replaces there (SND_TO_MIX) sits on the MIX page in its place */
+  const filt=()=>add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz<700?'closed':hz<1800?'dark':hz<4500?'warm':hz<10000?'bright':'open'});
+  if(kpg==='sound'){filt();sndKnobs(p,add);const i=K.findIndex(k=>k.l===SND_TO_MIX[p]);if(i>0)K.splice(i,1);return K}
   /* v1.1 MOVE page (chords only): PHASER and TREMOLO for electric pianos, WAH for clavinets, each off at zero */
   if(kpg==='move'&&p==='keys'&&keysMoves()){const pc=kAmt,mk=(id,l)=>add(l,()=>kn(p,id,0),v=>{setKn(p,id,v);try{keysMove()}catch(e){}},pc);if(KM_EP.has(keysKind())){mk('kph','PHASER');mk('ktrem','TREMOLO')}else mk('kwah','WAH');return K}
   if(p==='feel'){const fk=(k,l)=>add(l,()=>(feelMs(k)+25)/50,v=>{S.feel[k]=Math.round(v*50-25)},()=>{const ms=feelMs(k);return ms===0?'on time':ms<0?(-ms)+' ms ahead':ms+' ms back'});
@@ -296,7 +300,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big gestures')}
   /* the sound, for every part */
   if(kpg==='notes')return K;if(kpg==='mix')K.length=0;
-  add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz<700?'closed':hz<1800?'dark':hz<4500?'warm':hz<10000?'bright':'open'});
+  if(kpg==='mix'&&!KN_MIXER){const T=[];sndKnobs(p,(l,get,set,show)=>T.push({l,get,set,show}));const m=T.find(k=>k.l===SND_TO_MIX[p]);if(m)K.push(m);else filt()}else filt();
   add('GRIT',()=>gritOf(p),v=>{S.pgrit[p]=v;if(ctx)setDrive(p)},v=>kWord(v,KW.grit));
   if(p==='lead')add('ECHO',()=>kn(p,'echo',.2),v=>{setKn(p,'echo',v);applySounds()},v=>v<.03?'off':v<.35?'a touch':v<.7?'ping-pong':'drenched');
   else if(p==='bass')add('ECHO',()=>kn(p,'echo',bassStyle()==='moog'?.5:0),v=>setKn(p,'echo',v),v=>v<.03?'off':v<.4?'a touch':v<.7?'sequencer':'deep');

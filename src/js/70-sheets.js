@@ -130,7 +130,7 @@ function takeSheet(wav,mid,nNotes){sheet(b=>{const a=el('audio');a.controls=true
 const isDev=()=>{try{return localStorage.getItem('dd_dev')==='1'}catch(e){return false}};
 try{if(/[?&]dev\b/.test(location.search))localStorage.setItem('dd_dev','1')}catch(e){}
 function devAbout(){const p=el('p','devline','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'+(isDev()?' · DEV':''));let n=0,tm;
-  p.addEventListener('click',()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);if(n>=7){n=0;try{localStorage.setItem('dd_dev',isDev()?'0':'1')}catch(e){}toast(isDev()?'Dev mode on: RATE is back':'Dev mode off');closeSheet();try{refreshWalk()}catch(e){}}});return p}
+  p.addEventListener('click',()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);if(n>=7){n=0;try{localStorage.setItem('dd_dev',isDev()?'0':'1')}catch(e){}toast(isDev()?'Dev mode on: RATE and the ⚑ mark button':'Dev mode off');try{markBtn()}catch(e){}closeSheet();try{refreshWalk()}catch(e){}}});return p}
 
 /* v0.233 EXPORT SONG: plays the whole song from the top (its LENGTH, with AUTO) and records it to WAV + MIDI in real time */
 let EXP=null;

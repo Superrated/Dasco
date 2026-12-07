@@ -63,7 +63,7 @@ function sndKnobs(p,add){
    add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');
    add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'natural':v<.85?'heavy':'huge');return}
   /* v1.0 HOOK SOUND: WOW (how far the filter jumps open on each note), GLIDE (notes slide into each other),
-     LAYER (blend the second layer in or out) and CHORUS (Juno-style). Brightness and grit are FILTER and GRIT on the MIX tab.
+     LAYER (blend the second layer in or out) and CHORUS (Juno-style). FILTER sits in front of them on this page; GRIT and CHORUS are on the MIX tab.
      They change the notes that are already ringing too */
   if(p==='lead'){const P=HOOK2[hookTone()]||{},k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);hookFx()},show);
    k('wow','WOW',.5,v=>v<.05?'flat':v<.4?'soft':v<.6?'as made':v<.85?'bouncy':'wah');

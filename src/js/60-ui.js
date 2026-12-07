@@ -96,7 +96,7 @@ function mixerSheet(focus){sheet(b=>{b.classList.add('mixerbox');b.append(el('h2
    const lv=el('input');lv.type='range';lv.min=-12;lv.max=6;lv.step=.5;lv.value=mixDb(p);lv.title='LEVEL';lv.style.setProperty('--c',COL[p]||COL.vox);
    lv.addEventListener('input',()=>{ensureAudio();mixSet(p,+lv.value)});lv.addEventListener('dblclick',()=>{lv.value=0;mixSet(p,0)});g.append(lv);
    if(!PL.includes(p)){g.append(el('span'),el('span'),el('span'));return}
-   const was=(S.kPg||{})[p];S.kPg={...(S.kPg||{}),[p]:'mix'};let K=[];try{K=knobsFor(p)}catch(e){}S.kPg[p]=was;if(was==null)delete S.kPg[p];
+   const was=(S.kPg||{})[p];S.kPg={...(S.kPg||{}),[p]:'mix'};let K=[];KN_MIXER=true;try{K=knobsFor(p)}catch(e){}KN_MIXER=false;S.kPg[p]=was;if(was==null)delete S.kPg[p];
    ['FILTER','GRIT',['SPACE','ECHO']].forEach(l=>{const k=K.find(x=>Array.isArray(l)?l.includes(x.l):x.l===l);if(!k){g.append(el('span'));return}
     const i=el('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=clamp(k.get(),0,1);i.title=k.l;i.style.setProperty('--c',COL[p]);
     i.addEventListener('input',()=>{ensureAudio();k.set(+i.value);saveSoon()});g.append(i)})});
