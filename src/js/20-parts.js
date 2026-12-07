@@ -304,7 +304,9 @@ function parseBass(line,d){const toks=line.split(',').map(t=>t.trim().split(' ')
    const dt=(s0-s)+(f.includes('+')?.22:0)-(f.includes('-')?.22:0);if(Math.abs(dt)>1e-3)e.dt=dt;
    if(d<.3&&!e.acc&&s%4!==0)return;if(s>=0&&s<N)p[s]=e});return p}
 /* bass tone letter -> semitones above the chord root */
-function bassOff(tone,ci){const t=CH[ci].t;return tone==='o'?12:tone==='3'?t[1]:tone==='5'?t[2]:tone==='b'?t[3]:tone==='4'?5:tone==='2'?2:tone==='6'?9:tone==='l'?-12:tone==='h'?19:tone==='m'?3:tone==='d'?6:0}
+/* v1.0: 2, 4 and 6 are the key's own notes between the chord notes (never out of key). A chord rooted outside the key keeps the plain distances */
+function bassScaleStep(ci,want,alt){const r=CH[ci].off%12;if(!SCALE.includes(r))return want;const ds=SCALE.map(x=>((x-r)%12+12)%12);return ds.includes(want)?want:ds.includes(alt)?alt:want}
+function bassOff(tone,ci){const t=CH[ci].t;return tone==='o'?12:tone==='3'?t[1]:tone==='5'?t[2]:tone==='b'?t[3]:tone==='4'?bassScaleStep(ci,5,6):tone==='2'?bassScaleStep(ci,2,1):tone==='6'?bassScaleStep(ci,9,8):tone==='l'?-12:tone==='h'?19:tone==='m'?3:tone==='d'?6:0}
 const leadBase=()=>pcNear(S.key,57);
 function chordTone(ci,c,base){const t=CH[ci].t,root=pcNear((S.key+CH[ci].off)%12,base||62);return root+t[((c%4)+4)%4]+12*Math.floor(c/4)}
 const leadPitch=e=>e.m!=null?e.m:e.mo!=null?leadBase()+12+e.mo:e.ac!=null?pcNear(S.key,45)+e.ac:leadBase()+SCALE[e.i%7]+12*Math.floor(e.i/7);
