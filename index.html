@@ -3812,7 +3812,7 @@ const dealFor0=p=>p==='bpm'?dealBpm():p==='key'?dealKeys():p==='pack'?dealPacks(
 let LOOP_LIST=[];async function refreshLoops(){try{LOOP_LIST=(await loopAll()).filter(v=>v.kind!=='vox')}catch(e){LOOP_LIST=[]}}setTimeout(refreshLoops,1500);
 function loopCard(v){return {p:'lead',loop:1,lid:v.id,title:String(v.name||'MY LOOP').toUpperCase().slice(0,24),sub:'your loop'+(v.credit&&!v.credit.file?' · '+v.credit.artist:''),_pv:el('span','wprev lpv','◉ SAMPLE LOOP')}}
 function dealFor(p){const c=dealFor0(p);/* v0.237: one loop per groove, chosen on SAMPLE IT, so saved loops are no longer dealt among the hooks */
-  /* v0.216: your own bass lines and chord rhythms are dealt now and then too */if(p!=='lead'&&typeof MINE_W!=='undefined'&&MINE_W[p]){const L=mineOwn(p).filter(O=>O.ev.length>2);if(L.length&&c.length&&Math.random()<.3){const O=rnd(L);c[c.length-1]={p,mine:1,mn:O.n,title:O.n,sub:'written by you',_pv:el('span','wprev lpv','★ YOURS')}}}return c}
+  /* v0.216: your own bass lines and chord rhythms are dealt now and then too */if(p!=='lead'&&typeof MINE_W!=='undefined'&&MINE_W[p]){const L=mineOwn(p).filter(O=>O.ev.length>2);if(L.length&&c.length&&Math.random()<.3){const O=rnd(L);c[c.length-1]={p,mine:1,mn:O.n,title:O.n,sub:'★ written by you',f:mineSpec(p,O),dens:MINE_W[p].tpl?.95:(S.players[p].dens||.6),rs:1}}}return c}
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
 function goStep(i){if(S.walkSolo)walkSolo(null);S.walk.step=i;if(WALK[i]==='sample')S.walk.smpOk=true;if(WALK[i]!=='sample')S.smpSolo=false;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
 function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack'&&p!=='bpm');
@@ -5279,8 +5279,11 @@ Object.assign(MINE_W,{
   vel:1,apply:O=>mineApply('hstr',O),store:()=>mine2Store(),play:(e,ci)=>{try{hsNote(ctx.currentTime+.01,hsPitch({t:'line',i:2+e[1]},ci),Math.min(.8,e[2]*sd()),false)}catch(x){}}}});
 /* the pattern the player makes right now (for START FROM WHAT I HAVE) */
 function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){return null}}
+/* the part settings that play one of your own patterns (also used to draw its MINE card) */
+function mineSpec(p,O){const P=S.players[p],W=MINE_W[p];if(p==='bass')return {...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};if(W.tpl)return {ownT:W.tpl(O),ownN:O.n};if(p==='chank')return {...(P.spec||{}),own:W.line(O),ownN:O.n,ownVel:evLoop(O.ev,O.bars).filter(e=>e[5]!=null).map(e=>[e[0],e[5]])};
+ if(p==='keys')return {...(P.spec||{}),own:W.line(O),ownN:O.n,ownLen:evLoop(O.ev,O.bars).filter(e=>e[2]>1).map(e=>[e[0],e[2]])};if(p==='hstr')return {ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};return {...(P.spec||{}),own:W.line(O),ownN:O.n}}
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
-  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='chank')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownVel:evLoop(O.ev,O.bars).filter(e=>e[5]!=null).map(e=>[e[0],e[5]])};else if(p==='keys')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownLen:evLoop(O.ev,O.bars).filter(e=>e[2]>1).map(e=>[e[0],e[2]])};else if(p==='hstr')P.spec={ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
+  P.spec=mineSpec(p,O);if(W.tpl)P.dens=.95;
   S.walk.cur[p]={p,title:O.n,sub:'yours',rs:-1};dropCache(p);regen(p);dirty()}
 function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i,hookN:H.n};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
   S.walk.cur.lead={p:'lead',title:H.n,sub:'yours',rs:-1};dropCache('lead');regen('lead');dirty()}

@@ -85,8 +85,11 @@ Object.assign(MINE_W,{
   vel:1,apply:O=>mineApply('hstr',O),store:()=>mine2Store(),play:(e,ci)=>{try{hsNote(ctx.currentTime+.01,hsPitch({t:'line',i:2+e[1]},ci),Math.min(.8,e[2]*sd()),false)}catch(x){}}}});
 /* the pattern the player makes right now (for START FROM WHAT I HAVE) */
 function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){return null}}
+/* the part settings that play one of your own patterns (also used to draw its MINE card) */
+function mineSpec(p,O){const P=S.players[p],W=MINE_W[p];if(p==='bass')return {...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};if(W.tpl)return {ownT:W.tpl(O),ownN:O.n};if(p==='chank')return {...(P.spec||{}),own:W.line(O),ownN:O.n,ownVel:evLoop(O.ev,O.bars).filter(e=>e[5]!=null).map(e=>[e[0],e[5]])};
+ if(p==='keys')return {...(P.spec||{}),own:W.line(O),ownN:O.n,ownLen:evLoop(O.ev,O.bars).filter(e=>e[2]>1).map(e=>[e[0],e[2]])};if(p==='hstr')return {ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};return {...(P.spec||{}),own:W.line(O),ownN:O.n}}
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
-  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='chank')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownVel:evLoop(O.ev,O.bars).filter(e=>e[5]!=null).map(e=>[e[0],e[5]])};else if(p==='keys')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownLen:evLoop(O.ev,O.bars).filter(e=>e[2]>1).map(e=>[e[0],e[2]])};else if(p==='hstr')P.spec={ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
+  P.spec=mineSpec(p,O);if(W.tpl)P.dens=.95;
   S.walk.cur[p]={p,title:O.n,sub:'yours',rs:-1};dropCache(p);regen(p);dirty()}
 function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i,hookN:H.n};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
   S.walk.cur.lead={p:'lead',title:H.n,sub:'yours',rs:-1};dropCache('lead');regen('lead');dirty()}
