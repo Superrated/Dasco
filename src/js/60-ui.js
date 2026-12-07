@@ -63,16 +63,13 @@ function loop(now){frame++;if(ctx&&S.playing){let ch=false;while(uiQ.length&&uiQ
    One button per block, with the parts that play shown as coloured ticks. The playing block fills up bar by bar. */
 /* the blocks show in song order (GUITAR IN sits between RIDE and GROOVE A), three by three */
 const BLK_ORDER=[0,1,8,2,3,4,5,6,7];
-function buildBlocks(){const g=$('#blocks');g.textContent='';BLOCKS.forEach((B,k)=>{const b=el('button','blk');b.dataset.k=k;b.style.order=BLK_ORDER.indexOf(k);
-   const parts=el('span','bp');['drums','perc','bass','chank','keys'].forEach(p=>{const i=el('i');i.style.background=(typeof packParts==='function'?packParts(k):B.parts).includes(p)?COL[p]:'transparent';parts.append(i)});
-   const ex=B.moves.some(m=>m[1]==='hook')?'+ HOOK':B.moves.some(m=>m[1]==='kickDrop'||m[1]==='roll')?'NO KICK':B.groove==='B'?'VARIATION':'';
-   b.append(el('small','',String(BLK_ORDER.indexOf(k)+1)),el('b','',B.name),parts,el('em','',ex),el('span','fill'));
-if(blkChanged(B.id))b.classList.add('bsset');if((S.selBlk??S.blk)===k)b.classList.add('bssel');b.addEventListener('click',()=>{ensureAudio();S.selBlk=k;if(!S.playing)pickBlock(k);buildBlocks();blkPanel();saveSoon()});g.append(b)});try{blkPanel()}catch(e){}try{songStripDraw()}catch(e){}}
+/* v1.0: the tiles are the song, in playing order (34-songstrip.js) */
+function buildBlocks(){try{songTilesBuild()}catch(e){console.warn(e)}}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
   {const lb=$('#bLoop');if(lb){lb.hidden=!SMP;lb.innerHTML='LOOP<br>'+(S.smpWhole===false?'HOOK PARTS':'WHOLE SONG')}}{const fb=$('#bForm');if(fb)fb.textContent=(FORMS.find(x=>x[0]===formOf())||['','LENGTH'])[1]+' '+formMins(formOf())}
   $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack='';$('#blkInfo').textContent=(curPack()?curPack().n:'CHOOSE A PACK')+(!S.auto&&S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:'');/* v1.0: the pack name opens the pack sheet; the song strip shows where you are */
   $('#bAuto').classList.toggle('on',S.auto);$('#bAuto').textContent=S.auto?'■ SONG ON':'▶ PLAY SONG';
-  document.querySelectorAll('.blk').forEach(b=>{const i=+b.dataset.k;b.classList.toggle('now',i===k);b.classList.toggle('q',i===S.qBlk);b.querySelector('.fill').style.width=i===k&&S.playing?((pb+1)/8*100)+'%':'0'});try{songStripDraw()}catch(e){}
+  try{songTilesTick()}catch(e){}
   document.querySelectorAll('#moves button').forEach(b=>{const v=S.live[b.dataset.m];b.classList.toggle('on',!!v);b.lastChild.textContent=v?(typeof v==='object'?(v.n-v.i):v)+' bars':''})}
 
 /* go to PLAY: the blocks, starting from the current one */

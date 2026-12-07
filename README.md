@@ -9,7 +9,7 @@ Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v1
 A groovebox for disco, space disco, French and disco house, made for the phone.
 
 - **BUILD:** pick a tempo and a key, then one card per layer (drums, bass, chords, guitar, perc, hook, strings). Every layer also has NONE and MINE: pick any pattern from the library or write your own on big tiles. Add vocals (record, load a file, AUTO-TUNE, VOCODER, TALKBOX), sample a loop (from your song, a free record with credits, or a WAV file), set the feel, pick a pack.
-- **SONG:** your groove as a song (8 lengths, 3 to 12 minutes). Tap a block to shape it: parts, vocals, filter, bass, drums, hook, build-up, ending, into next, repeat. MIX sets the levels and the sound of the whole track.
+- **SONG:** your groove as a song. The tiles are the song in playing order; the line above them picks the pack and the length (8 lengths, 3 to 12 minutes). Tap a tile to switch its parts on and off (MORE: vocals, filter, bass, drums, hook, build-up, ending, into next, repeat). PLAY plays from the selected tile, LOOP TILE keeps one block going. MIX sets the levels and the sound of the whole track.
 - **MENU:** new groove, export the whole song (WAV + MIDI), the library (grooves, loops, cards, vocals), backup to a zip.
 
 Sound engines include ports of Mutable Instruments Plaits (MIT licence, Emilie Gillet): drums, VA, FM, modal and particle percussion. The guitar is a Plaits/Rings string model plucked by a pick built from the Rings plucker and the Elements plectrum.
@@ -51,7 +51,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), FEEL timing |
 | `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
 | `src/js/31-packs.js` | **Song packs:** `PACKS` (one song recipe per style), each pack's song map (`map`, fitted to the chosen length by `packOrder`), build-ups, landings, fills, the pack card preview |
-| `src/js/34-songstrip.js` | **Song strip** above the block tiles (the real order of the song, tap to jump: `songJump`) and the **pack sheet** (tap the pack name: switch packs, hear the four moments) |
+| `src/js/34-songstrip.js` | **The song screen:** the tiles are the song in playing order (`songTilesBuild`, names from `runNames`), PLAY from the selected tile or LOOP TILE (`songPlaySel`), jump (`songJump`), and the pack + length sheet (`packSheet`) |
 | `src/js/40-audio.js` | Audio graph: buses, per-part low-pass, music sweep filter, effects, tape grit |
 | `src/js/41-drums.js` | TR-808 / 909 / 707 drum machines rendered to one-shots; `hit()` and drum wrappers |
 | `src/js/42-voices.js` | Bass, guitar, chords (Rhodes, piano, pad, strings), hook, string line voices |
