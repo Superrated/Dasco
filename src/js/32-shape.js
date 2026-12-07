@@ -8,8 +8,8 @@
 const SND_SHAPE={bass:1,lead:1,keys:1,hstr:1,chank:1};
 const EVO_MODES=['off','breathe','open up','wander'];
 const TONE_WORDS={bass:['round','snappy'],lead:['smooth','wild'],keys:['mellow','bright'],chank:['warm','spiky'],hstr:['silky','bowed']};
-const attSecs=p=>{if(p==='bass')return 0;const v=kn(p,'att',0);return v<.04?0:v*v*.6};
-const toneT=p=>p==='bass'?0:(kn(p,'tone',.5)-.5)*2;
+const attSecs=p=>{if(p==='bass'||p==='chank')return 0;const v=kn(p,'att',0);return v<.04?0:v*v*.6};
+const toneT=p=>p==='bass'||p==='chank'?0:(kn(p,'tone',.5)-.5)*2;
 const evoMode=p=>EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
 /* the part's channel gets an attack gain and a two-band tilt after its filter */
 /* v1.0 BASS SOUND KNOBS: PLUCK (the filter snaps open on every note and closes again: the disco "pew"),
@@ -42,7 +42,7 @@ function storyCents(p,pr,st){if(pr==null||!st)return 0;
   if(st==='creep')return p==='perc'?-2000+2000*Math.min(1,pr*1.6):p==='chank'?-800+800*pr:0;
   if(st==='gentle')return p==='drums'?0:-600*(1-pr);return 0}
 /* the knob's own movement, in cents */
-function knobCents(p,bar){const m=p==='bass'?'off':evoMode(p);if(m==='off')return 0;
+function knobCents(p,bar){const m=p==='bass'||p==='chank'?'off':evoMode(p);if(m==='off')return 0;
   if(m==='breathe')return 1100*Math.sin(2*Math.PI*bar/4)-250;
   if(m==='open up'){const pos=S.mode==='track'?Math.max(0,S.pbar)/7:(bar%8)/7;return -2400+2400*pos}
   S.wan[p]=clamp((S.wan[p]||0)+(Math.random()-.5)*900,-1800,900);return S.wan[p]}
@@ -53,6 +53,9 @@ function evoTick(t,barDur){if(!M.lpf)return;const pk=curPack(),st=pk&&PACK_STORY
 
 /* the SOUND KNOBS page of a part's tweak screen */
 function sndKnobs(p,add){
+  /* v1.0 GUITAR SOUND: CHORUS, PHASER, DOUBLE (second take on the right) and PICK (soft fingers to a hard, bright pick) */
+  if(p==='chank'){const P=gtrP(),k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);applySounds()},show),pc=v=>v<.03?'off':Math.round(v*100)+'%';
+   k('chorus','CHORUS',P.ch?P.ch[1]:.45,pc);k('phaser','PHASER',P.ph||0,pc);k('dbl','DOUBLE',P.dbl??.55,v=>v<.03?'off':v<.4?'subtle':v<.75?'wide':'huge');k('pick','PICK',kn(p,'bright',.5),v=>v<.3?'fingers':v<.65?'pick':'hard pick');return}
   if(p==='bass'){add('PLUCK',()=>kn(p,'pluck',0),v=>setKn(p,'pluck',v),v=>v<.03?'off':v<.35?'soft':v<.7?'plucky':'squelch');
    add('LENGTH',()=>(kn(p,'len',1)-.1)/2.9,v=>setKn(p,'len',.1+v*2.9),v=>v<.06?'staccato':v<.2?'short':v<.4?'as written':v<.7?'long':'legato');
    add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');
