@@ -825,6 +825,10 @@ small{font-size:11px}
 #bMark{flex:none;min-width:38px;min-height:38px;padding:0 6px;font-size:16px;color:var(--gold)}
 .markgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 6px}.markgrid button{min-height:38px;font-size:12px;padding:0 4px}.markgrid button.on{outline:2px solid var(--gold,#e8c547)}.markgrid button.dim{opacity:.45}
 .markinfo{font-size:12px;color:var(--gold);margin:0 0 4px;min-height:16px}.marktext{width:100%;height:42vh;box-sizing:border-box;background:#1d1316;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;font-family:inherit}
+/* v1.0 RHYTHM page of SAMPLE IT: the chop tiles always get their full height (3 rows); the wave gives up its room instead */
+#wknobs:has(.chopgrid) .chopgrid{flex:0 0 auto;grid-auto-rows:34px;overflow:visible}
+#wknobs:has(.chopgrid) #roll{flex:1 1 34px;min-height:28px;max-height:110px;height:auto}
+@media (max-height:680px){#wknobs:has(.chopgrid) .chopgrid{grid-auto-rows:21px}#wknobs:has(.chopgrid) .choptile svg{display:none}}
 
 </style>
 </head>
@@ -4760,14 +4764,20 @@ function drawSample(g,W,H,L,d){g.fillStyle='#261a1f';g.fillRect(0,0,W,H);if(!SMP
 /* ---------- CRATE DIG: pull 2 bars from a free (Creative Commons / public domain) recording on the Internet Archive ----------
    Pick a genre, DIG a record, then DICE for another 2 bars of the same record. Keyless Advanced Search + Metadata APIs.
    Claude artifacts may block other websites; then it says so. */
-const DIG_GENRES=[['DISCO & FUNK','disco OR funk OR soul OR boogie'],['JAZZ','jazz OR swing OR bebop OR fusion'],['LATIN','latin OR salsa OR samba OR bossa OR cumbia OR mambo'],
- ['AFRO','afrobeat OR highlife OR african OR afro'],['GOSPEL & BLUES','gospel OR blues OR spiritual'],['ELECTRONIC','electronic OR synth OR house OR techno OR ambient'],
- ['ORCHESTRA','orchestra OR strings OR symphony OR classical'],['ROCK & PSYCH','rock OR psychedelic OR garage'],['WORLD','world OR folk OR ethnic OR traditional'],['SPEECH','spoken OR speech OR radio OR poetry OR sermon'],
- /* v1.0: the choir has its own crate (it used to share one with speech) */
- ['CHOIR','choir OR choral OR chorale OR chorus OR acappella OR chant']];
+/* v1.0 CRATES, tuned to what disco house and French house producers sample: late-70s / early-80s disco, boogie, funk and soul first,
+   then jazz-funk, Latin and Afro grooves, gospel, the strings of film and library records, and synth / Italo. Two voice crates (speech, choir) come last.
+   Gone: rock & psych, world & folk, blues, swing & bebop, techno & ambient, symphonies. Latin and Afro share a crate.
+   The music crates come first (DIG_MUSIC of them): ANY CRATE picks among those only. */
+const DIG_GENRES=[['DISCO & BOOGIE','disco OR boogie OR "nu disco" OR "italo disco" OR "disco house" OR "french house"'],['FUNK & SOUL','funk OR soul OR "p-funk" OR motown OR "rhythm and blues" OR "r&b"'],
+ ['JAZZ-FUNK','jazz OR fusion OR "jazz funk" OR "jazz-funk" OR "soul jazz" OR "acid jazz"'],['LATIN & AFRO','latin OR salsa OR samba OR bossa OR afrobeat OR highlife OR afro OR "latin jazz"'],
+ ['GOSPEL','gospel OR spiritual OR "gospel music"'],['STRINGS & FILM','orchestra OR strings OR soundtrack OR "library music" OR "easy listening" OR "film music"'],
+ ['SYNTH & ITALO','synth OR synthpop OR italo OR electro OR "new wave" OR synthwave OR electronic'],
+ ['SPEECH','spoken OR speech OR radio OR poetry OR sermon'],['CHOIR','choir OR choral OR chorale OR chorus OR acappella OR chant']],DIG_MUSIC=7;
+/* S.digG: -1 = ANY CRATE, 100+i = crate i of the list above. 0..10 are the crates of older grooves (DIG_OLD maps them to today's) */
+const DIG_OLD=[0,2,3,3,4,6,5,1,3,7,8],digIx=()=>{const g=S.digG;return g===-1?-1:g>=100?(g-100)%DIG_GENRES.length:DIG_OLD[g||0]??0};
 let DIG=null; /* the last record: {buf, title} */
 /* S.digG = -1 means ANY CRATE: a random genre on every dig */
-const digGenre=()=>S.digG===-1?DIG_GENRES[(S._anyG=(S._anyG??Math.floor(Math.random()*9)))%DIG_GENRES.length]:DIG_GENRES[(S.digG||0)%DIG_GENRES.length],digCrateName=()=>S.digG===-1?'ANY CRATE':digGenre()[0],VOICE_CRATES=['SPEECH','CHOIR'],digSingOn=()=>!!S.digVox&&!VOICE_CRATES.includes(digGenre()[0]);
+const digGenre=()=>S.digG===-1?DIG_GENRES[(S._anyG=(S._anyG??Math.floor(Math.random()*DIG_MUSIC)))%DIG_MUSIC]:DIG_GENRES[digIx()],digCrateName=()=>S.digG===-1?'ANY CRATE':digGenre()[0],VOICE_CRATES=['SPEECH','CHOIR'],digSingOn=()=>!!S.digVox&&!VOICE_CRATES.includes(digGenre()[0]);
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
 function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.numberOfChannels>1?buf.getChannelData(1):A,n=buf.length,hop=Math.round(sr*.05),F=Math.floor(n/hop);
@@ -4824,7 +4834,7 @@ const dugKnown=()=>lsGet(DUGBPM_KEY,{}),dugKnow=(id,D)=>{if(!id)return;const k=d
 let DIG_Q=null,DIG_RECENT=[];const DIG_SORTS=['downloads desc','month desc','avg_rating desc'],digTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 function digBag(key,make){const B=(digBag.b=digBag.b||{});if(!B[key]||!B[key].length){const a=make();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(a.length>1&&digBag.last&&digBag.last[key]===String(a[a.length-1]))a.unshift(a.pop());B[key]=a}const v=B[key].pop();(digBag.last=digBag.last||{})[key]=String(v);return v}
 /* which crate this dig uses: the picked one, or with ANY CRATE the next from a shuffled round of all crates */
-const digGi=()=>S.digG===-1?digBag('any',()=>DIG_GENRES.map((_,i)=>i)):(S.digG||0)%DIG_GENRES.length;
+const digGi=()=>S.digG===-1?digBag('any',()=>DIG_GENRES.slice(0,DIG_MUSIC).map((_,i)=>i)):digIx();
 const digRecScore=D=>D.beatless?.55:clamp(1-D.stretch/.08,0,1)*.45+clamp(1-Math.abs(keyShift(D.kroot))/6,0,1)*.3+clamp(D.conf/3,0,1)*.25,digFits=D=>!!D&&(D.beatless||D.stretch<=.08)&&D.score>=.68;
 /* a record is judged while another one may be playing: DIG is swapped in only for the (blocking) analysis steps, with a breath in between */
 async function digJudge(D){const step=f=>{const keep=DIG;DIG=D;try{f()}finally{DIG=keep}};step(()=>{digAnalyse(D);D.score=digRecScore(D)});await new Promise(r=>setTimeout(r,0));step(()=>digCands());D.at={bpm:S.bpm,root:grooveRoot()};
@@ -4857,8 +4867,8 @@ function digRole(){try{const kind=DIG.kind||'loop';if(kind==='stab'||kind==='hel
 const ROLE_SAY={full:'it sits on top of the band',lead:'it takes over the hook',keys:'it takes over the chords'};
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
 function digShow(D,how){if(!D.at||D.at.bpm!==S.bpm||D.at.root!==grooveRoot()){D.stretch=Math.abs(D.bpm/S.bpm-1);D.cands=null;D.at={bpm:S.bpm,root:grooveRoot()}}
-  DIG=D;FULLSRC=null;dugMark(D.id);if(D.who){DIG_RECENT.push(D.who);DIG_RECENT=DIG_RECENT.slice(-5)}digCands();S.smpPicking=false;S.smpSolo=false;S.smp.on=true;digPick(0);const role=digRole();smpMixSet(role);try{smpApply()}catch(e){}
-  sgtSay((how==='stash'?'From your stash: ':D.loose?'Closest I could find: ':'Dug up: ')+creditLine(D.credit).slice(0,80)+'. '+(D.beatless?'No steady beat, so it plays as a '+((DIG.kind||'stab')==='held'?'held chord':DIG.kind||'stab')+'; ':'Best cut is playing with the band; ')+ROLE_SAY[role]+'. THE 3 CUTS has the others.');return true}
+  DIG=D;FULLSRC=null;dugMark(D.id);if(D.who){DIG_RECENT.push(D.who);DIG_RECENT=DIG_RECENT.slice(-5)}const C3=digCands(),pk=how!=='stash'&&C3&&C3.length>1;/* v1.0: a fresh dig opens on its 3 cuts, soloed, so you choose first; a stashed one comes back as you kept it */S.smpPicking=pk;S.smpSoloWas=false;S.smpSolo=pk;S.smp.on=true;digPick(0);const role=digRole();smpMixSet(role);try{smpApply()}catch(e){}
+  sgtSay((how==='stash'?'From your stash: ':D.loose?'Closest I could find: ':'Dug up: ')+creditLine(D.credit).slice(0,80)+'. '+(D.beatless?'No steady beat, so it plays as a '+((DIG.kind||'stab')==='held'?'held chord':DIG.kind||'stab')+'; '+ROLE_SAY[role]+(pk?'. Its 3 cuts are below: tap one to hear it, then KEEP THIS ONE':''):pk?'Three cuts from it: tap one to hear it, then KEEP THIS ONE':'Best cut is playing with the band; '+ROLE_SAY[role])+'.');return true}
 const digSaver=()=>{try{return !!(navigator.connection&&navigator.connection.saveData)}catch(e){return false}};
 function digAhead(){if(DIG_Q||digSaver()||(typeof navigator!=='undefined'&&navigator.onLine===false))return;const q={key:S.digG??0,bpm:S.bpm,done:false,D:null};q.p=digFetch(digGi(),true).then(D=>{q.D=D;q.done=true;return D},()=>{q.done=true;return null});DIG_Q=q}
 const digLocked=()=>{sgtSay(typeof navigator!=='undefined'&&navigator.onLine===false?'No internet right now, so the crates are closed. Your stash and your saved loops still work.':'The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here')};
@@ -4905,7 +4915,7 @@ function downbeatShift(buf,st,beat){const a=buf.getChannelData(0),sr=buf.sampleR
     sc+=dist(chromaOf(a,sr,t-beat,t),chromaOf(a,sr,t,t+beat));const e=onsetEnv(a,Math.max(0,t-hop*6),Math.min(a.length,t+hop*10),hop),all=onsetEnv(a,Math.max(0,t-Math.round(beat*2)),Math.min(a.length,t+Math.round(beat*2)),hop);sc+=.5*Math.max(0,...e)/(Math.max(1e-9,...all))}
    if(sc>best*1.08){best=sc;bk=k}}return Math.round(st+bk*beat)}
 /* v1.0: tempo with a confidence, the key of the whole record as a fallback, and whether the record has a beat at all */
-const BEAT_CONF=1.9,SOFT_CRATES=['SPEECH','CHOIR','ORCHESTRA'];
+const BEAT_CONF=1.9,SOFT_CRATES=['SPEECH','CHOIR','STRINGS & FILM'];
 function digAnalyse(D){const b=D.buf,sr=b.sampleRate,a=b.getChannelData(0);D.bpm=detectBpm(b);D.conf=detectBpm.conf||0;const s0=Math.floor(Math.max(0,a.length/2-8*sr));D.kroot=detectKey(a,sr,s0,Math.min(a.length,s0+16*sr));
   D.found=null;D.cands=null;{const nl=findLoops().length,soft=SOFT_CRATES.includes(D.genre);/* a beat counts when steady 2-bar stretches exist (two of them, and a clearer tempo, in the choir, speech and orchestra crates) */D.beatless=nl<(soft?2:1)||D.conf<(soft?BEAT_CONF*1.5:BEAT_CONF)}D.stretch=Math.abs(D.bpm/S.bpm-1)}
 const grooveRoot=()=>(S.key+((S.scale==='ionian'||S.scale==='mixolydian')?9:0))%12;
@@ -5106,10 +5116,10 @@ function smpPlayBuf(rev){if(!SMP||!smpKeep())return rev?SMP.rev:SMP.buf;const wa
    b.getChannelData(0).set(l);b.getChannelData(1).set(r2);rb.getChannelData(0).set(l.slice().reverse());rb.getChannelData(1).set(r2.slice().reverse());SMP.kp={src,want,buf:b,rev:rb}}return rev?SMP.kp.rev:SMP.kp.buf}
 
 /* v1.0 CRATE menu: big genre tiles; tapping one picks the crate and digs right away */
-const CRATE_IC={'DISCO & FUNK':'🪩','JAZZ':'🎷','LATIN':'🪇','AFRO':'🥁','GOSPEL & BLUES':'🎹','ELECTRONIC':'🎛','ORCHESTRA':'🎻','ROCK & PSYCH':'🎸','WORLD':'🌍','SPEECH':'🗣','CHOIR':'🎶'};
+const CRATE_IC={'DISCO & BOOGIE':'🪩','FUNK & SOUL':'🎸','JAZZ-FUNK':'🎷','LATIN & AFRO':'🪇','GOSPEL':'🎹','STRINGS & FILM':'🎻','SYNTH & ITALO':'🎛','SPEECH':'🗣','CHOIR':'🎶'};
 function digCrateSheet(after,again){const ic=CRATE_IC;
   sheet(b=>{b.append(el('h3','',again?'ANOTHER RECORD':'PICK A CRATE'),el('p','',again?'Same crate (lit up) or a new one: tap it and it digs straight away.':'Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
-   const tile=(k,lab,icon)=>{const x=el('button','cratetile'+((S.digG??0)===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
+   const tile=(k,lab,icon)=>{const x=el('button','cratetile'+(digIx()===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k<0?-1:100+k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
    DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');const n=stashAll().length;b.append(g,n?row(btn('★ MY STASH ('+n+')',()=>{closeSheet();stashSheet(after)}),btn('CLOSE',closeSheet)):row(btn('CLOSE',closeSheet)))})}
 
 /* ---------- v1.0 SAMPLE IT screen pieces ---------- */

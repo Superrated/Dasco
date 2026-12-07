@@ -157,7 +157,7 @@ async def sample_it_cuts_and_chops(b, url):
 
 @test
 async def dig_ahead_variety_and_stash(b, url):
-    """CRATE DIG (the record site is faked): the first find plays with the band, the next record is fetched ahead so ANOTHER is instant, no record comes twice, a record can be stashed and pulled back."""
+    """CRATE DIG (the record site is faked): a fresh find opens on its 3 cuts (soloed) and KEEP THIS ONE brings the band back, the next record is fetched ahead so ANOTHER is instant, no record comes twice, a record can be stashed and pulled back."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);
       const L=SMP.buf.getChannelData(0),sr=SMP.buf.sampleRate,n=L.length,reps=12,u=new Uint8Array(44+n*reps*2),d=new DataView(u.buffer),W=(o,t)=>{for(let i=0;i<t.length;i++)u[o+i]=t.charCodeAt(i)};stop();
@@ -167,14 +167,15 @@ async def dig_ahead_variety_and_stash(b, url):
       window.fetch=x=>{x=String(x);if(x.includes('advancedsearch')){searches++;return J({response:{docs:Array.from({length:20},(_,i)=>({identifier:'rec'+i,title:'T'+i,creator:'C'+i}))}})}
         if(x.includes('/metadata/'))return J({files:[{name:'a.mp3',size:2e6}],metadata:{title:'T',creator:'C',year:'1978'}});if(x.includes('/download/')){loads.push(x.split('/download/')[1].split('/')[0]);return J({})}return real(x)};
       localStorage.removeItem('discodasco_dug');localStorage.removeItem('discodasco_stash');S.digG=0;
-      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const row=[...document.querySelectorAll('.sseg.digrow2 button')].map(x=>x.textContent);
+      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const cands=document.querySelectorAll('.cand').length;[...document.querySelectorAll('button')].find(x=>x.textContent.includes('KEEP THIS ONE')).click();const kept={pick:!!S.smpPicking,solo:!!S.smpSolo};drawKnobs('sample');const row=[...document.querySelectorAll('.sseg.digrow2 button')].map(x=>x.textContent);
       for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);const ahead=!!(DIG_Q&&DIG_Q.D),nLoads=loads.length;
       const t0=performance.now();const ok2=await crateDig();const fast=performance.now()-t0,id2=DIG.id,noNew=loads.length===nLoads;
       stashToggle();const st=stashAll().length;for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);await crateDig();const id3=DIG.id;
       const back=await stashDig(stashAll()[0]);const id4=DIG.id;stop();window.fetch=real;
-      return {ok1,ok2,first,row,ahead,fast,noNew,ids:[id1,id2,id3,id4],st,back,seen:dugSeen().length,searches}}''')
+      return {ok1,ok2,first,cands,kept,row,ahead,fast,noNew,ids:[id1,id2,id3,id4],st,back,seen:dugSeen().length,searches}}''')
     f = r['first']
-    check(r['ok1'] and f == {'pick': False, 'solo': False, 'on': True, 'mono': 1, 'role': f['role'], 'from': 'rec'} and f['role'] in ('full', 'lead', 'keys'), f"first find: {f}")
+    check(r['ok1'] and f == {'pick': True, 'solo': True, 'on': True, 'mono': 1, 'role': f['role'], 'from': 'rec'} and f['role'] in ('full', 'lead', 'keys'), f"first find: {f}")
+    check(r['cands'] == 3 and r['kept'] == {'pick': False, 'solo': False}, f"a fresh dig opens on its 3 cuts, KEEP brings the band back: {r['cands']} {r['kept']}")
     check(len(r['row']) == 4 and 'ANOTHER' in r['row'][3] and 'STASH' in r['row'][2], f"row {r['row']}")
     check(r['ahead'] and r['ok2'] and r['noNew'] and r['fast'] < 1500, f"dig ahead: ready {r['ahead']}, second dig took {r['fast']:.0f} ms, no new download {r['noNew']}")
     ids = r['ids']
