@@ -45,7 +45,7 @@ function reRoll(p){const P=S.players[p];if(!P)return;pushHist(p);const old=(P.pa
   dropCache(p);dirty();saveSoon();drawRoll();toast(locked.length?'New take, '+locked.length+' locked note'+(locked.length>1?'s':'')+' kept':'New take. Hold a note on the roll to lock it.')}
 
 /* ---------- CHORD SLOTS on the CHORDS step: tap a slot, pick a chord that fits the key ---------- */
-const CH_MOOD=['home','bright','soft','moody','lifted','push','sunny','floating','soulful','dreamy','tension','jazzy','deep'];
+const CH_MOOD=['home','bright','soft','moody','lifted','push','sunny','floating','soulful','dreamy','tension','jazzy','deep','gospel'];
 function slotSheet(k,after){ensureAudio();sheet(b=>{b.append(el('h2','','CHORD '+(k+1)),el('p','','Every chord here fits the key. Tap one to hear it and put it in slot '+(k+1)+'.'));
   const g=el('div','chgrid');CH.forEach((c,i)=>{const x=btn('',()=>{S.slots[k]=i;try{pianoChord(ctx.currentTime+.02,chordNotes(i,60),.9,.08)}catch(e){}dirty();saveSoon();[...g.children].forEach((y,j)=>y.classList.toggle('on',j===i))});
    x.append(el('b','',chordName(i)),el('small','',CH_MOOD[i]||''));if(S.slots[k]===i)x.classList.add('on');g.append(x)});
