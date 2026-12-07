@@ -304,9 +304,9 @@ function parseBass(line,d){const toks=line.split(',').map(t=>t.trim().split(' ')
    const dt=(s0-s)+(f.includes('+')?.22:0)-(f.includes('-')?.22:0);if(Math.abs(dt)>1e-3)e.dt=dt;
    if(d<.3&&!e.acc&&s%4!==0)return;if(s>=0&&s<N)p[s]=e});return p}
 /* bass tone letter -> semitones above the chord root */
-/* v1.0: 2, 4 and 6 are the key's own notes between the chord notes (never out of key). A chord rooted outside the key keeps the plain distances */
+/* v1.0: 2 and 6 are the key's own notes; 4 is the plain 4th (the 11th, soft over minor chords), or the key's raised 4th over a major chord so it does not rub against the 3rd. between the chord notes (never out of key). A chord rooted outside the key keeps the plain distances */
 function bassScaleStep(ci,want,alt){const r=CH[ci].off%12;if(!SCALE.includes(r))return want;const ds=SCALE.map(x=>((x-r)%12+12)%12);return ds.includes(want)?want:ds.includes(alt)?alt:want}
-function bassOff(tone,ci){const t=CH[ci].t;return tone==='o'?12:tone==='3'?t[1]:tone==='5'?t[2]:tone==='b'?t[3]:tone==='4'?bassScaleStep(ci,5,6):tone==='2'?bassScaleStep(ci,2,1):tone==='6'?bassScaleStep(ci,9,8):tone==='l'?-12:tone==='h'?19:tone==='m'?3:tone==='d'?6:0}
+function bassOff(tone,ci){const t=CH[ci].t;return tone==='o'?12:tone==='3'?t[1]:tone==='5'?t[2]:tone==='b'?t[3]:tone==='4'?(CH[ci].t[1]===4?bassScaleStep(ci,6,5):5):tone==='2'?bassScaleStep(ci,2,1):tone==='6'?bassScaleStep(ci,9,8):tone==='l'?-12:tone==='h'?19:tone==='m'?3:tone==='d'?6:0}
 const leadBase=()=>pcNear(S.key,57);
 function chordTone(ci,c,base){const t=CH[ci].t,root=pcNear((S.key+CH[ci].off)%12,base||62);return root+t[((c%4)+4)%4]+12*Math.floor(c/4)}
 const leadPitch=e=>e.m!=null?e.m:e.mo!=null?leadBase()+12+e.mo:e.ac!=null?pcNear(S.key,45)+e.ac:leadBase()+SCALE[e.i%7]+12*Math.floor(e.i/7);
@@ -350,8 +350,10 @@ function nudge(p){const P=S.players[p];const cand=GEN[p](S.seed,P.dens,rng(rint(
 /* ---------- shaping: the bass and hook knobs rewrite the card's line ----------
    The card's own line is kept in P.base (and P.baseB for groove B); the knobs turn it into P.pat.
    kn(part, name, default) reads a knob (46-walk.js). Seeded, so the same knob setting always gives the same line. */
-function shapeIt(p){const P=S.players[p];if(!SHAPE[p]||P.kept)return;P.base=P.pat;P.baseB=P.patB;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB,1)}
-function reshape(p){const P=S.players[p];if(!SHAPE[p]||P.kept||!P.base)return;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB||P.base,1);balance(p);dirty()}
+/* v1.0: a part you wrote yourself (MINE) plays exactly as written: BUSY, PUSH and WALK do not rewrite it */
+const mineOwnSpec=p=>{const sp=S.players[p]&&S.players[p].spec;return !!(sp&&sp.ownN)};
+function shapeIt(p){const P=S.players[p];if(!SHAPE[p]||P.kept||mineOwnSpec(p))return;P.base=P.pat;P.baseB=P.patB;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB,1)}
+function reshape(p){const P=S.players[p];if(!SHAPE[p]||P.kept||!P.base||mineOwnSpec(p))return;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB||P.base,1);balance(p);dirty()}
 const relen=(o,max)=>{const N=o.length;for(let s=0;s<N;s++){if(!o[s])continue;let g=1;while(g<max&&s+g<N&&!o[s+g])g++;o[s].len=Math.max(1,Math.min(o[s].len>g?g:o[s].len,g))}return o};
 const stretch=(o,max)=>{const N=o.length;for(let s=0;s<N;s++){if(!o[s])continue;let g=1;while(g<max&&s+g<N&&!o[s+g])g++;o[s].len=g}return o};
 const SHAPE={
