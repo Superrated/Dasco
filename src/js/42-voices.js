@@ -104,7 +104,7 @@ const HOOK_DBL={juno:-12,moog:-12,sine:12};
 function gtrLine(t,m,len){MT('chank',t,[m,m+12],len||.2,.8);[m,m+12].forEach((n,i)=>{const s=ctx.createBufferSource();s.buffer=ksSteel(n,.9,.15);const hp=BQ('highpass',250,.7),pk=BQ('peaking',2400,1.2),g=G(0);pk.gain.value=5;
   g.gain.setValueAtTime(i?.11:.16,t);g.gain.setTargetAtTime(0,t+Math.max(len,.12),.05);s.connect(hp).connect(pk).connect(g).connect(M.lead);s.start(t+i*.004);s.stop(t+len+.5)})}
 function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&&len!=null)len*=S.hookLenMul;if(window.NLOG)NLOG.push(['lead',m,S.ciNow,S.bsNow]);MT('lead',t,m,len||.3,op.vel??.9);if(!slide)attOn('lead',t);const hk=hkMap(op.kind||hookTone());m=drift(m,t);
-  const dbl=op.kind==='arp'||op.kind==='acid'?0:(S.leadDbl||0);
+  const dbl=op.kind==='arp'||op.kind==='acid'||op.nodbl?0:(S.leadDbl||0);
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if(MI&&HOOK2[hk]){const id=++miId;miPost({t,ev:'hook2',m,vel:op.vel||.9,kind:hk,slide:!!slide,len,id,dbl:dbl||0});M.lastLead=m;return{stop(at){miPost({t:at,ev:'leadOff',id})}}}
   const kind=HOOK2[hk]?HOOK2[hk].fb:hk;

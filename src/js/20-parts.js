@@ -163,15 +163,27 @@ function hookOf(sp){if(!sp||sp.hook==null)return null;if(sp.hookN){const h=HOOK_
  ['LATE STAB','one hit that answers the bass',B([[7,4,1,'a']],[[6,4,1],[7,5,1,'a']],null,[[7,4,1,'a'],[10,5,1],[13,6,1,'a']]),.45],
  ['WHISTLE TUNE','a slow tune you can whistle',B([[0,4,3,'a'],[4,5,2],[8,6,4]],[[4,5,2],[8,4,6]],null,[[0,4,2],[3,5,1],[4,6,3,'a'],[10,5,2],[14,4,2]]),.3]];
  SP.forEach(([n,d,ev,echo])=>HOOK_LIB.push({n,r:'CALL',d,mode:'chord',ev,snd:[],echo}))}
+/* v1.0 PIANO hooks from the house-piano research: the Chicago loop (chords on the beat, some nudged 1-3 16ths early, the 3rd chord longer), the Italo triplet feel,
+   the disco comp on the half beats either side of the kick, a 2-bar montuno with octaves, a gospel push into the bar, a sparse one-bar stab loop */
+{const B=(b1,b2,b3,b4)=>[b1,b2,b3||b1,b4].flatMap((b,i)=>b.map(([s,c,l,f])=>[i*16+s,c,l,f==null?'h':f])),PN=[
+ ['CHICAGO NUDGE','chords on the beat, some nudged early, the house anthem way',B([[0,0,1],[4,0,1],[8,1,2],[11,0,1],[14,1,1]],[[2,1,1],[5,0,2],[11,0,1]],null,[[0,0,1],[4,1,1],[8,2,2],[11,1,1],[14,2,1]])],
+ ['ITALO TRIPLETS','a rolling three-against-four piano, Italo house',B([[0,0,2],[3,0,2],[6,1,2],[10,0,2],[13,1,2]],[[0,0,2],[3,1,2],[6,0,2]],null,[[0,0,2],[3,1,2],[6,2,2],[10,1,2],[13,2,2]])],
+ ['EITHER SIDE','chords just before and after the kick, disco style',B([[2,0,1],[6,0,1],[14,1,1]],[[2,0,1],[6,1,1],[11,0,1],[14,0,1]],null,[[2,0,1],[6,1,1],[10,2,1],[14,1,1]])],
+ ['MONTUNO','a 2-bar Latin pattern with octaves and chords',B([[2,0,1],[4,4,1,''],[6,0,1],[10,1,1],[14,4,1,'']],[[0,4,1,''],[2,0,1],[6,1,1],[8,4,1,''],[12,0,1]],null,[[2,1,1],[4,5,1,''],[6,1,1],[10,2,1],[14,6,1,'']])],
+ ['GOSPEL PUSH','a held chord, then a push into the next bar',B([[0,0,4],[7,1,1],[10,0,2],[15,1,3]],[[6,0,1],[10,1,2],[13,4,1,''],[14,5,1,'']],null,[[0,0,4],[7,1,1],[10,2,2],[12,5,1,''],[13,6,1,''],[14,4,2,'']])],
+ ['MOVE STAB','one short loop, two stabs a bar',B([[2,0,1],[8,0,2]],[[2,0,1],[8,1,2]],null,[[2,1,1],[8,2,2],[13,1,1]])]];
+ PN.forEach(([n,d,ev])=>HOOK_LIB.push({n,r:'PIANO',d,mode:'chord',ev,snd:[],echo:.15}))}
 /* v1.0 sounds per role: every hook suggests 3 sounds that suit its job, and all 24 sounds get used */
 const HOOK_SND={STAB:['polystab','widestab','p5brass','obbrass','frenchfilter','junopluck'],RIFF:['minilead','frenchfilter','synclead','italosq','lofisq','sublead','talkbox','acidline'],
  ARP:['moroder','bleep','junopluck','nupluck','acidline','dxbell','lfosaw'],LINE:['whistle','spacelead','supersaw','voxsynth','synclead','lfosaw'],
  CALL:['talkbox','voxsynth','polystab','obbrass','whistle','italosq','bleep','sublead'],MELODY:['minilead','italosq','supersaw','voxsynth','sublead','whistle','spacelead'],PIANO:['glasskeys','pluckbell','dxbell','nupluck','junopluck']};
 HOOK_LIB.forEach((H,i)=>{const L=HOOK_SND[H.r];if(L&&!H.own)H.snd=[0,1,2].map(k=>L[(i+k*3)%L.length])});
+/* piano hooks always offer the HOUSE PIANO first */
+HOOK_LIB.forEach(H=>{if(H.r==='PIANO'&&!H.own)H.snd=['housepiano',...H.snd.filter(x=>x!=='housepiano').slice(0,2)]});
 /* v1.0 A + B: RIFF, MELODY and ARP hooks breathe (the reference songs play about 6 notes per 2 bars and leave 40% of the beats empty).
    Per 2 bars only the strongest notes stay (accents, the first note of a bar, long notes, notes off the beat); bar 4's turnaround is kept whole.
    Then up to 2 notes per 2 bars jump a 16th ahead of the beat (an accented push), the funk syncopation of disco. */
-{const T={RIFF:7,MELODY:8,ARP:10};HOOK_LIB.forEach(H=>{const t=T[H.r];if(!t||H.own)return;const N=H.ev.some(e=>e[0]>=32)?64:32,turn=N-8;let ev=H.ev.map(e=>e.slice());
+{const T={RIFF:7,MELODY:8,ARP:10},T2={'TWO-HAND BOUNCE':8,'OCTAVE LICK':8};HOOK_LIB.forEach(H=>{const t=T2[H.n]||T[H.r];if(!t||H.own)return;const N=H.ev.some(e=>e[0]>=32)?64:32,turn=N-8;let ev=H.ev.map(e=>e.slice());
   const out=[];for(let w=0;w<N;w+=32){const win=ev.filter(e=>e[0]>=w&&e[0]<w+32&&e[0]<turn),keep=ev.filter(e=>e[0]>=w&&e[0]<w+32&&e[0]>=turn);
    const sc=(e,k)=>{const s=e[0];let v=0;if((e[3]||'').includes('a'))v+=20;if(s%16===0)v+=15;v+=e[2]*3;if(s%2===1)v+=6;if(k>0&&win[k-1][1]!==e[1])v+=4;return v};
    let kept=win.length>t?win.map((e,k)=>[sc(e,k),k,e]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,t).sort((a,b)=>a[1]-b[1]).map(x=>x[2]):win;
@@ -330,7 +342,7 @@ const GEN={
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
-  const sp=spec('lead');if(sp&&sp.hook!=null){const H=hookOf(sp);if(H.ev.some(e=>e[0]>=32)||(H.bars&&H.bars<4)){p.length=64;p.fill(null)}evLoop(H.ev,H.bars).forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
+  const sp=spec('lead');if(sp&&sp.hook!=null){const H=hookOf(sp);if(H.ev.some(e=>e[0]>=32)||(H.bars&&H.bars<4)){p.length=64;p.fill(null)}evLoop(H.ev,H.bars).forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(H.r==='PIANO')e.pi=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
   const mo=sp&&sp.mo!=null?MOTIFS[sp.mo]:pick(r,MOTIFS),hits=[];for(let s=0;s<12;s++)if(seed[s]&&(s%2===0||d>.6))hits.push(s);
   while(hits.length<mo.length)hits.push(Math.min(11,(hits.at(-1)??-3)+3));
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));

@@ -2,6 +2,7 @@
    L = the two layers: w wave (saw, sq pulse, tri, sin, fm, sync, noise), o octave shift in semitones, u unison voices, det detune in cents, wid stereo spread, g level, pw/pwm pulse width, fr/fi/fie FM ratio/index/index envelope.
    cut filter Hz at middle C, kt key tracking, res resonance, drv drive, fe/fa/fd/fs filter envelope (octaves, attack, decay, sustain), a d s r amp envelope,
    vel velocity on the filter, vib/vd/vr vibrato, gl glide, drift analog drift, cho chorus, pl plate, lp how far the hook's low-pass opens, fb the old sound used when the engine can't run.
+   ev even velocity (house piano), hol the hollow middle of a house piano.
    Research: Minimoog glide leads, Prophet-5 brass (filter envelope snaps open then clamps), OB-X micro detune, Juno-60 chorus (BBD, 0.5 Hz), Kraftwerk's LFO on the filter, hard sync swept by an envelope, layering at a few cents for width. */
 const HOOK2={
  minilead:{n:'MINI LEAD',era:'c',out:0.552,L:[{w:'saw',u:2,det:8,wid:.2,g:.8},{w:'sq',o:-12,g:.5}],cut:900,kt:.6,res:.35,drv:.4,fe:2.2,fa:.003,fd:.35,fs:.3,a:.005,d:.4,s:.85,r:.12,vel:.8,vib:.12,vd:.3,gl:.06,drift:.5,cho:.1,pl:.15,lp:3,fb:'moog'},
@@ -27,9 +28,10 @@ const HOOK2={
  glasskeys:{n:'GLASS KEYS',era:'m',out:0.424,L:[{w:'fm',fr:1,fi:1.2,fie:1.8,g:.7},{w:'fm',o:12,fr:14,fi:.5,fie:2,g:.18}],cut:8000,kt:.2,fd:.4,a:.001,d:.9,s:.25,r:.4,vel:.4,drift:.2,cho:.45,pl:.35,lp:3.5,fb:'rhodes'},
  sublead:{n:'SAW + SUB',era:'m',out:0.521,L:[{w:'saw',u:2,det:6,wid:.3,g:.7},{w:'sin',o:-12,g:.55}],cut:1600,kt:.5,res:.2,drv:.4,fe:1.2,fd:.3,fs:.5,a:.003,d:.3,s:.85,r:.1,vib:.08,gl:.05,drift:.3,cho:.15,pl:.15,lp:3,fb:'saw'},
  spacelead:{n:'SPACE LEAD',era:'m',out:0.703,L:[{w:'saw',u:3,det:16,wid:.9,g:.55},{w:'sq',o:12,pw:.3,pwm:.15,g:.25}],cut:1800,kt:.4,res:.25,drv:.1,fe:.6,fa:.25,fd:.8,fs:.6,a:.12,d:.6,s:.85,r:.6,vib:.12,vd:.4,vr:4.8,drift:.4,cho:.6,pl:.6,lp:3,fb:'juno'},
+ housepiano:{n:'HOUSE PIANO',era:'c',out:.95,L:[{w:'fm',fr:1,fi:2.2,fie:2.5,u:2,det:5,wid:.5,g:.65},{w:'fm',o:12,fr:3,fi:.9,fie:2.5,g:.3}],cut:9000,kt:.2,fa:.001,fd:.22,fs:0,a:.001,d:1,s:0,r:.2,ev:1,hol:.9,drift:.2,cho:.35,pl:.3,lp:4,fb:'piano'},
  bleep:{n:'BLEEP',era:'m',out:0.533,L:[{w:'sq',pw:.125,g:.7},{w:'sin',o:24,g:.15}],cut:5000,kt:.4,res:.1,fe:1.2,fd:.1,fs:.2,a:.001,d:.12,s:.3,r:.06,vel:.4,drift:.1,cho:.2,pl:.3,lp:3,fb:'bleep'}};
 /* old hook sounds -> the nearest new one (old songs and cards keep working) */
-const HOOK_MAP={talk:'talkbox',stab:'polystab',piano:'glasskeys',rhodes:'glasskeys',vabrass:'obbrass',vasaw:'minilead',vasync:'synclead',vaoct:'italosq',vamini:'minilead',vaobstab:'polystab',vasquare:'italosq',vawhistle:'whistle',vapluck:'junopluck',vafat:'frenchfilter',vaspace:'spacelead',
+const HOOK_MAP={talk:'talkbox',stab:'polystab',piano:'housepiano',rhodes:'glasskeys',vabrass:'obbrass',vasaw:'minilead',vasync:'synclead',vaoct:'italosq',vamini:'minilead',vaobstab:'polystab',vasquare:'italosq',vawhistle:'whistle',vapluck:'junopluck',vafat:'frenchfilter',vaspace:'spacelead',
  fmpiano:'glasskeys',fmbell:'dxbell',fmstab:'widestab',fmhorn:'p5brass',fmclav:'nupluck',fmmarimba:'pluckbell',fmorgan:'lofisq',fmvibes:'pluckbell',wah:'talkbox',fourths:'polystab',voxhum:'voxsynth',harp:'pluckbell',reese:'sublead',ravesaw:'supersaw',fmbrass:'p5brass',filter:'frenchfilter',pwm:'junopluck',
  fmpluck:'nupluck',chip:'bleep',sync:'synclead',juno:'junopluck',moog:'minilead',oct:'italosq',section:'obbrass',strings:'spacelead',guitar:'nupluck',vibes:'pluckbell',saw:'minilead',square:'italosq',brass:'p5brass',bell:'dxbell',sine:'whistle',pluck:'nupluck',clav:'nupluck',organ:'lofisq',acid:'acidline',arp:'moroder'};
 const hkMap=id=>HOOK2[id]?id:HOOK_MAP[id]||'minilead';

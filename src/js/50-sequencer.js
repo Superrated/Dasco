@@ -135,14 +135,19 @@ const PLAY={
   /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
- lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||lg,o);const {t,d,bs,ci}=x;
+ lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||(lg&&!(o&&o.nodbl)),o);const {t,d,bs,ci}=x;
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
   else if(e.c!=null){const m0=scStep(chordTone(ci,e.c,50),e.sd),o={kind:hookTone(),vel:e.vl!=null?VEL_GAIN[e.vl]:e.acc?1.15:1};
    /* v0.195 piano licks: g = a grace note sliding in from a scale step below; h = a full chord; r = the chord rolled bottom to top */
    if(e.g)LN(t-.045,scStep(m0,-1),.04,0,{...o,vel:.7});
-   if(e.h||e.r){[0,1,2].forEach(k=>LN(t+(e.r?k*.028:0),scStep(chordTone(ci,e.c+k,50),k?0:e.sd),e.len*d*.9,0,{...o,vel:o.vel*(k?.85:1)}))}
+   /* v1.0 piano chords: spread like a house pianist (the bottom note an octave apart, the top two close), the inversion that moves least from the last chord,
+      even loudness; with + LOW OCTAVE the left hand adds the root an octave under */
+   if((e.h||e.r)&&e.pi){const C=inv=>[0,1,2].map(k=>chordTone(ci,e.c+inv+k,57));let bi=0,bd=1e9;for(let inv=0;inv<3;inv++){const top=C(inv)[2],dd=Math.abs(top-(M.pnTop||67))+(top>74||top<60?6:0);if(dd<bd){bd=dd;bi=inv}}
+    const N=C(bi);M.pnTop=N[2];const ns=[N[0]-12,N[1],N[2]];if(S.leadDbl===-12)ns.unshift(chordTone(ci,0,N[0]-24));const ov={...o,vel:Math.min(1,o.vel)*.95,nodbl:1};
+    ns.forEach((m,k)=>LN(t+(e.r?k*.028:0),m,e.len*d*.9,0,{...ov,vel:ov.vel*(k===0&&ns.length>3?.7:1)}))}
+   else if(e.h||e.r){[0,1,2].forEach(k=>LN(t+(e.r?k*.028:0),scStep(chordTone(ci,e.c+k,50),k?0:e.sd),e.len*d*.9,0,{...o,vel:o.vel*(k?.85:1)}))}
    else LN(t,m0,e.len*d*.9*(e.vl===0?.35:1),e.slide,o)}
   else{let m=leadPitch(e)-(e.i!=null?12:0);/* v0.177: written hooks sit an octave lower */if(!e.fix&&(bs%4===0||(e.len||1)>=3)){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
    LN(t+(e.dt||0)*d,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
