@@ -6,6 +6,6 @@
 Setup once: `pip install playwright && python3 -m playwright install chromium`
 
 What is checked: every walkthrough step without errors, card library sizes, MY SONGS save/load,
-settings surviving a reload, all 16 packs, piano-roll edit + lock + re-roll, WAV and MIDI export,
+settings surviving a reload, all packs, piano-roll edit + lock + re-roll, WAV and MIDI export,
 the -1 dB limiter ceiling, no strong-beat note clashes in random songs, and phone layouts at
 360, 390 and 430 px wide.
