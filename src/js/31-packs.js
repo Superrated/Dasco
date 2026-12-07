@@ -94,9 +94,10 @@ const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',cr
 
 /* plan time: the pack re-casts the block (parts, filter), remakes the BREAK with its own way out, lets the beat breathe on repeats and places its fills */
 /* v1.1 A1 the pack's effect story: a flanger sweep on the big build into the PEAK, a slow phaser over the BREAK, phased hats in the grooves */
+const PACK_PARTY={philly:{brk:1},rink:{brk:1,land:1},jack:{whistle:1},modern:{land:1}};
 const PACK_FX={paris:{build:'flanger',groove:'hatsph'},munich:{build:'flanger'},italo:{build:'flanger'},cosmic:{brk:'phaser'},jack:{groove:'hatsph'},modern:{brk:'phaserLite'}};
 function fxMark(P,kind){if(kind==='flanger')P.forEach((b,i)=>{b.fx='flanger';b.fxAmt=.15+.85*i/(P.length-1)});else if(kind==='phaser')P.forEach(b=>{b.fx='phaser';b.fxAmt=.7});else if(kind==='phaserLite')P.forEach(b=>{b.fx='phaser';b.fxAmt=.35});else if(kind==='hatsph')P.forEach(b=>{b.fx='hatsph';b.fxAmt=.75})}
-function packPlan(P,k,v){const pk=curPack();if(!pk)return;{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove)}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
+function packPlan(P,k,v){const pk=curPack();if(!pk)return;{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove);const Y=PACK_PARTY[pk.id]||{};if(k===5&&Y.brk)P.forEach(b=>b.clapAlong=true);if(k===6&&Y.land){P[0].clapLand=true;P[1].clapLand=true}}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
   if(o){if(o.parts&&k!==5)P.forEach(b=>b.parts=o.parts.slice());if(o.sweep)P.forEach((b,i)=>b.sweep=Math.min(b.sweep,o.sweep[0]+(o.sweep[1]-o.sweep[0])*i/7));if(o.set)P.forEach(b=>Object.assign(b,o.set))}
   if(k===5&&BRK_PARTS[pk.brk]){P.forEach(b=>{b.parts=BRK_PARTS[pk.brk].slice();if(b.parts.includes('lead'))b.hook=true;if(pk.brk==='beatless')b.strings=b.strings||'swell';if(pk.brk==='topsOnly')b.noKick=true;
     /* the block's stock riser + snare roll make way for the pack's own big build */b.riser=0;b.roll=0});
@@ -116,7 +117,7 @@ function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:
   S.landDrop=(big&&pk.drop[1])||pk.drop[0];
   const own=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).build;if(own&&own!=='auto'){S.lastBuild=own;return}/* v0.231: the block's own BUILD-UP choice wins */
   if(P[0]&&P[0].pkBuild&&(P[0].pkBuild!=='none'||nk===5)){S.lastBuild=P[0].pkBuild;if(nk===5)S.landDrop=null;return}/* the BREAK already carries its build */
-  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
+  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if((PACK_PARTY[pk.id]||{}).whistle){const x=at(7);if(x)x.whistle=true}if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk,b,r){const nk=typeof peekNext==='function'?peekNext():null,id=(nk!==5&&pk.down[1])||pk.down[0],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
   B.tomFill=false;B.fill=null;B.dub=false;/* the pack decides whether the echo throw is there */if(id==='gap')B.hush=true;else if(id==='dub'){B.hush=true;B.dub=true}else if(id==='powerDown')B.powerDown=true;else if(id==='stutter')B.stutter=true;else if(id==='thinOut'){B.thin=true;B.noKick=true}

@@ -37,7 +37,7 @@ function barStart(t,x){evoTick(t,16*x.d);
    /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
    if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);S.blockFresh=true;if(S.mode==='track'&&S.songView==='mix')setTimeout(()=>songViewDraw(),120);
    if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}
-   const pk=curPack();if(pk&&pk.sig==='keyUp')keyLift(S.blk===6&&S.visits[6]>=2||(S.keyLift&&S.blk!==7&&S.blk!==0&&S.blk!==5))}
+   const pk=curPack(),kx=blkSet(BLOCKS[S.blk].id).key;if(kx==='up')keyLift(true);else if(kx==='home')keyLift(false);else if(pk&&pk.sig==='keyUp')keyLift(S.blk===6&&S.visits[6]>=2||(S.keyLift&&S.blk!==7&&S.blk!==0&&S.blk!==5))}
   const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;
   /* TRANSITIONS: the last bar of a block looks at the next block. Going up: a riser and a reverse snare into a crash.
      Going down: one beat of silence with an echo throw, so the drop lands. A fill already in that bar wins. */
@@ -62,7 +62,10 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   const x={t,d,track,s:S.vstep%64,bs:S.vstep%16,bar:Math.floor(S.vstep/16)};
   x.ci=slotAt(x.bar);x.nci=slotAt(x.bar+1);
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
-  if(S.chordRate!==2&&splitBar(x.bar%4)&&x.bs>=8){x.ci=x.nci;x.nci=S.slots[(x.bar+2)%4]}S.ciNow=x.ci;S.bsNow=x.bs;
+  if(S.chordRate!==2&&splitBar(x.bar%4)&&x.bs>=8){x.ci=x.nci;x.nci=S.slots[(x.bar+2)%4]}/* v1.1 A6 TURNAROUND: every 8th bar plays the V chord, back into bar 1. PASSING CHORD: the last beat before a change slides in from a half step below */
+  if(S.turnaround&&x.bar%8===7){if(x.bs<12||!S.passing)x.ci=10;x.nci=slotAt(x.bar+1)}
+  if(S.passing&&x.bs>=12&&x.nci!==x.ci){const nc=CH[x.nci];CH[14]=CH[14]||{n:'pass'};CH[14].off=(nc.off+11)%12;CH[14].t=nc.t;CH[14].v=nc.v;CH[14].n=nc.n;x.ci=14}
+  S.ciNow=x.ci;S.bsNow=x.bs;
   if(x.bs===0)barStart(t,x);
   playLanes(x.s);smpStep(x);
   x.b=track?S.curBar:null;const b=x.b;
@@ -71,6 +74,9 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   if(M.kickHP)M.kickHP.frequency.setTargetAtTime(b&&b.kickHP?180:20,t,.05);
   if(b&&b.wobble&&x.bs%4===0&&M.sweepLP){M.sweepLP.frequency.setTargetAtTime(x.bs%8===0?700:9000,t,x.d*1.2)}
   if(b&&x.bs===12){if(b.powerDown)powerDown(t,4*d);if(b.stutter)gateChop(t,4*d)}
+  /* v1.1 A7 the party: group claps on 2 and 4, a whistle call before the drop */
+  if(b&&(b.clapAlong||b.clapLand)&&(x.bs===4||x.bs===12))partyHit('gclaps','congaH',t,1,0);
+  if(b&&b.whistle&&[8,10,12,13].includes(x.bs))partyHit('whistle',x.bs===12?'congaL':'congaH',t,x.bs===13?.7:1,.3)
   /* one beat of silence and a lone snare before a drop */
   if(b&&b.hush&&x.bs>=12){if(x.bs===12){snare(t,1);if(b.dub)dubThrow(t,x.ci)}advance(t,x,false);return}
   x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);/* v1.0: everything you already picked keeps playing when you jump back to an earlier step */return i>=0&&(i<=S.walk.step||!!S.walk.cur[p])&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
@@ -129,8 +135,10 @@ const PLAY={
   /* EVOLVE: every long note opens its filter and closes it again; MOVE sets how far */
   if(st==='evolve'&&M.bassMove){const mv=kn('bass','move',.5),t0=x.t,L=e.len*x.d,lo=220+mv*120,hi=lo*Math.pow(2,1+mv*3.5);M.bassMove.frequency.cancelScheduledValues(t0);M.bassMove.frequency.setValueAtTime(lo,t0);M.bassMove.frequency.exponentialRampToValueAtTime(hi,t0+L*.55);M.bassMove.frequency.exponentialRampToValueAtTime(lo*1.3,t0+L*.98)}
   else if(M.bassMove&&x.s===0)M.bassMove.frequency.setTargetAtTime(20000,x.t,.05);
-  const gl=Math.pow(kn('bass','glide',0),2)*.85>((x.s*37)%100)/100;/* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
- chank(x){/* v1.0 FILLS: the last beat of every 4th or 8th bar gets a fill: double-time scratches into a ring */{const fv=kn('chank','fills',.4),fe=fv<.2?0:fv<.6?8:4;if(fe&&x.bs>=12&&x.bar%fe===fe-1&&S.mineWriting!=='chank'){const ci=x.ci,v=gtrVoicing(ci),t=x.t+x.f('chank')+x.sw,h=x.hv();if(x.bs<14){chankHit(t,v,'d',false,.8*h);chankHit(t+x.d/2,v,'d',true,.65*h)}else if(x.bs===14)chankHit(t,v,'R',false,h);else chankHit(t,v,'m',true,.7*h);return}}
+  const gl=Math.pow(kn('bass','glide',0),2)*.85>((x.s*37)%100)/100;/* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e);
+  /* v1.1 A4 DOUBLES BASS: the guitar plays the bass riff one or two octaves up, muted and picked */
+  if(S.gtrDbl&&!e.ghost&&x.on&&x.on('chank')){let gm=m+12*kn('bass','oct',0);while(gm<52)gm+=12;chankHit(x.t+x.f('chank')+x.sw+(e.dt||0)*x.d,[gm],'l',x.s%2,.85*x.hv(),Math.min(e.len*x.d*.75,x.d*1.5))}},
+ chank(x){if(S.gtrDbl)return;/* v1.0 FILLS: the last beat of every 4th or 8th bar gets a fill: double-time scratches into a ring */{const fv=kn('chank','fills',.4),fe=fv<.2?0:fv<.6?8:4;if(fe&&x.bs>=12&&x.bar%fe===fe-1&&S.mineWriting!=='chank'){const ci=x.ci,v=gtrVoicing(ci),t=x.t+x.f('chank')+x.sw,h=x.hv();if(x.bs<14){chankHit(t,v,'d',false,.8*h);chankHit(t+x.d/2,v,'d',true,.65*h)}else if(x.bs===14)chankHit(t,v,'R',false,h);else chankHit(t,v,'m',true,.7*h);return}}
   const e=x.pat('chank')[x.s];if(!e){/* v1.0 GHOSTS: a real rhythm hand keeps swinging in 16ths. On an empty 16th right next to a stroke it now and then brushes the muted strings, very quietly. More with a looser FEEL */
    const Pt=x.pat('chank'),N=Pt.length,pv=Pt[(x.s+N-1)%N],nx=Pt[(x.s+1)%N],nb=pv||nx;if(nb&&nb.ln==null&&S.mineWriting!=='chank'&&Math.random()<GW.ghost*(.6+1.2*human()))chankHit(x.t+x.f('chank')+x.sw+x.jit()*.6,gtrVoicing(x.ci),'g',x.s%2,.2+.14*Math.random());return}if(e.ln!=null){const cl=x.turn&&x.bs>=14?x.nci:x.ci;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.4,[gtrFollows()?chordTone(cl,e.ln,52):gtrHoldFix(chordTone(S.slots[0],e.ln,52),cl)],'l',e.up,(e.v||1)*x.hv(),(e.len||1)*x.d*.95*kn('chank','ring',1));return}const ci=x.turn&&x.bs>=14?x.nci:x.ci;const k=e.k||(e.acc?'R':'m'),sus=k==='R'&&x.bs===14&&x.bar%2===1&&CH[ci].t[1]===3;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci,sus),k,e.up,(e.v||1)*x.hv())},
  keys(x){const kk=keysKind(),stabby=!SUSTAIN.has(kk);

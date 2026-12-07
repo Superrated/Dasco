@@ -78,7 +78,7 @@ function voxSheet(i,tab){ensureAudio();const v=S.vox[i];S.voxTab=tab||S.voxTab||
    else{const sw=(f,l)=>{const x=btn(l,()=>{v[f]=!v[f];v.sty='custom';if(f==='swell'&&v[f])swellPrep(v);saveSoon();voxSheet(i,'style');play()});if(v[f])x.classList.add('on');return x};
     const wn=el('div','seg');WORN.forEach((n,k)=>{const x=btn(n,()=>{v.worn=k;v.sty='custom';voxSheet(i,'style');play()});if((v.worn||0)===k)x.classList.add('on');wn.append(x)});
     const fx=el('div','seg');VOX_FX.forEach(([k,n])=>{const x=btn(k==='tune'?'AUTO-TUNE':n,()=>{v.fx=k;v.sty='custom';voxSheet(i,'style');play()});if((v.fx||'none')===k)x.classList.add('on');fx.append(x)});
-    b.append(row(sw('echo','ECHO'),sw('space','SPACE'),sw('dbl','DOUBLE')),row(sw('phas','PHASER'),sw('swell','SWELL'),sw('vfilt','FILTER')),row(sw('stut','STUTTER'),sw('rev','REVERSE'),sw('robot','ROBOT')),el('p','vlab','VOICE'),row(fx),el('p','vlab','WORN'),row(wn))}
+    b.append(row(sw('echo','ECHO'),sw('space','SPACE'),sw('dbl','DOUBLE')),row(sw('phas','PHASER'),sw('swell','SWELL'),sw('vfilt','FILTER'),sw('stack','STACK')),row(sw('stut','STUTTER'),sw('rev','REVERSE'),sw('robot','ROBOT')),el('p','vlab','VOICE'),row(fx),el('p','vlab','WORN'),row(wn))}
    const pv=el('span','val',(v.tune>0?'+':'')+(v.tune||0)+' st');
    b.append(row(lab('PITCH'),btn('−',()=>{v.tune=clamp((v.tune||0)-1,-12,12);v.bufT=null;voxSheet(i,'style');play()}),pv,btn('+',()=>{v.tune=clamp((v.tune||0)+1,-12,12);v.bufT=null;voxSheet(i,'style');play()})),
     row(btn(more?'◂ PRESETS':'MORE ▸',()=>{S.voxMore=!more;voxSheet(i,'style')})))}

@@ -47,7 +47,7 @@ function hookFx(){const P=HOOK2[hookTone()];if(!P||!ctx)return;const t=ctx.curre
    To add a preset: add it to SOUNDS and give it a recipe in the matching table below. */
 const SOUNDS={
  drums:[['808','TR-808'],['909','TR-909'],['707','TR-707'],['606','TR-606'],['CR78','CR-78'],['LINN','LINNDRUM'],['DMX','DMX'],['LIVE','LIVE KIT'],['ROOM','BIG ROOM'],['SP12','SP-1200'],['NUDISCO','NU-DISCO'],['FRENCH','FRENCH TOUCH'],['LOFI','LO-FI HOUSE'],['MINIMAL','MINIMAL'],['P808','PLAITS 808'],['PDISCO','PLAITS DISCO']],
- perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM']],
+ perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM'],['triangle','TRIANGLE'],['guiro','GUIRO'],['snaps','FINGER SNAPS'],['vibra','VIBRASLAP'],['gclaps','GROUP CLAPS'],['whistle','WHISTLE']],
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB'],['vabass','VA BASS'],['vasyncb','SYNC BASS'],['plfm','PLAITS FM BASS']],
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['wahphase','WAH PHASE'],['phasechorus','PHASE CHORUS'],['envphase','ENV PHASE'],['telephase','TELE PHASE']],
  keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','SYNC STAB']],
@@ -168,7 +168,17 @@ function renderPerc(name){const sr=ctx.sampleRate,N=s=>Math.floor(sr*s),f=m=>440
    K.sh=DSP.norm(DSP.mix([PT({len:.3,decay:.07,att:.002,density:6,bands:[[3900,22],[5650,25,.8],[7400,28,.6],[9200,30,.4]]}),1],[MD(62,{stiff:-.02,decay:.02,qloss:.6,bright:.4,modes:6,click:.3,len:.08}),.25]),.75);
    K.tb=PT({len:.45,decay:.16,att:.004,density:5,bands:[[3900,26],[5650,28,.8],[7400,30,.6]]})}
   else if(name==='syndrum'){K.congaH=drum(69,.3,2,0,.12);K.congaL=drum(62,.35,2,0,.12);K.cb=drum(81,.15,1.5,0,.05)}
+  /* v1.1 A7 new sets, all synthesized */
+  else if(name==='triangle'){const tri=(dec)=>bell(2650,dec,[[1,1,1],[2.76,.5,.7],[5.4,.3,.5],[8.93,.16,.35]]);K.cb=tri(.7);K.congaH=tri(.06);K.congaL=tri(.18);K.sh=tri(.04)}
+  else if(name==='guiro'){const tk=DSP.env(DSP.bp(DSP.noise(N(.012)),3300,3),t=>Math.exp(-t/.0016)),scr=(len,rate)=>{const a=new Float32Array(N(len+.02));for(let s=0;s<len;s+=1/rate){const o=Math.floor(s*sr),g=.2+.8*Math.sin(Math.PI*s/len);for(let i=0;i<tk.length&&o+i<a.length;i++)a[o+i]+=tk[i]*g}return DSP.norm(a,.7)};
+   K.sh=scr(.09,95);K.tb=scr(.22,70);K.congaH=scr(.06,110);K.congaL=scr(.16,60)}
+  else if(name==='snaps'){const snap=(fc,dec)=>DSP.norm(DSP.mix([DSP.env(DSP.bp(DSP.noise(N(.05)),fc,2.2),t=>Math.exp(-t/dec)),1],[DSP.env(DSP.tone(N(.03),1150,1100,.002),t=>Math.exp(-t/.006)),.25]),.85);K.congaH=snap(2600,.009);K.congaL=snap(2000,.012);K.sh=snap(3200,.006)}
+  else if(name==='vibra'){const rat=(len,g0)=>{const a=new Float32Array(N(len+.05));let s=0,iv=.018;const ck=DSP.env(DSP.bp(DSP.noise(N(.008)),2600,4),t=>Math.exp(-t/.0018));while(s<len){const o=Math.floor(s*sr),g=g0*Math.exp(-s/(len*.45));for(let i=0;i<ck.length&&o+i<a.length;i++)a[o+i]+=ck[i]*g;s+=iv;iv*=1.035}return DSP.norm(a,.75)};K.cb=rat(.9,1);K.congaH=rat(.35,1);K.congaL=rat(.55,1)}
+  else if(name==='gclaps'){const crowd=(n,spread,warm)=>{const a=new Float32Array(N(spread+.09));for(let k=0;k<n;k++){const o=Math.floor(Math.random()*spread*sr),g=.45+.55*Math.random(),fc=warm+Math.random()*1500,c=DSP.env(DSP.bp(DSP.noise(N(.05)),fc,1.3),t=>Math.exp(-t/(.008+.006*Math.random())));for(let i=0;i<c.length&&o+i<a.length;i++)a[o+i]+=c[i]*g}return DSP.norm(a,.85)};K.congaH=crowd(14,.028,900);K.congaL=crowd(9,.022,700);K.cb=crowd(20,.035,1000)}
+  else if(name==='whistle'){const wh=(fr,len)=>{const n=N(len),a=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/sr,fl=Math.sin(2*Math.PI*31*t);ph+=2*Math.PI*fr*(1+.01*fl)/sr;const env=Math.min(1,t/.012)*Math.min(1,Math.max(0,len-t)/.03);a[i]=(Math.sin(ph)*.9+(Math.random()*2-1)*.05)*env*(.72+.28*fl)}return DSP.norm(a,.55)};K.congaH=wh(3050,.16);K.congaL=wh(2560,.2);K.cb=wh(2800,.38)}
   return K}
+/* v1.1 one hit from any percussion set, on the percussion bus (the party moves use it) */
+function partyHit(set,v,t,vel,pan){if(!ctx||!M.perc)return;try{const K=percKitBy(set),b=K[v];if(!b)return;const s=ctx.createBufferSource(),g=G(.55*(vel||1));s.buffer=b;let out=g;if(pan&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}s.connect(g);out.connect(M.perc);s.start(t)}catch(e){}}
 
 /* ---------- keyboard voices (Rhodes and piano are in 42-voices.js) ---------- */
 function bus(name,make){if(!M[name])M[name]=make();return M[name]}

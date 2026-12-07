@@ -4,9 +4,11 @@
    the VOCALS group here only says how they behave inside this block. */
 const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','LOOP'],['vox','VOCALS']];
 /* v1.1 the ten groups sit behind four doors */
-const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','fx','bass','drums']],['io','IN AND OUT',['build','end','trans']],['rep','REPEAT',['rep']]];
+const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','fx','party','bass','drums']],['io','IN AND OUT',['build','end','trans','key']],['rep','REPEAT',['rep']]];
 const doorOf=g=>BS_DOORS.find(d=>d[2].includes(g))||BS_DOORS[0];
 const BS_GROUPS=[
+ ['key','KEY',[['auto','PACK'],['up','UP A WHOLE TONE'],['home','HOME KEY']]],
+ ['party','PARTY',[['auto','PACK'],['clap','CLAP-ALONG'],['whistle','WHISTLE'],['off','OFF']]],
  ['fx','FX',[['auto','PACK'],['flanger','FLANGER SWEEP'],['phaser','PHASER'],['hatsph','PHASED HATS'],['off','OFF']]],
  ['parts','PARTS'],
  ['vox','VOCALS',[['auto','AS PLANNED'],['none','NO VOCALS'],['hookonly','HOOK VOCAL ONLY'],['chop','CHOPPED'],['echo','ECHO THROW'],['rev','REVERSED INTO NEXT']]],
@@ -28,6 +30,7 @@ function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).lengt
   /* PARTS: off or thin (thin = every other bar; vocals: every 4th bar only) */
   const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='on'){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line';if(p==='vox')b.voxForce=true}if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true;if(mu[p]==='thin'&&i%2===0){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line'}}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
   if(X.vox&&X.vox!=='auto'&&mu.vox!=='off')P.forEach(b=>b.voxMode=X.vox);
+  if(X.party==='off')P.forEach(b=>{b.clapAlong=b.clapLand=b.whistle=false});else if(X.party==='clap')P.forEach(b=>{b.clapAlong=true});else if(X.party==='whistle'){P[3].whistle=true;P[P.length-1].whistle=true}
   if(X.fx==='off')P.forEach(b=>{b.fx=null});else if(X.fx&&X.fx!=='auto')fxMark(P,X.fx);
   if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);else if(X.filt==='hpup')P.forEach((b,i)=>{b.hp=i/L;b.hpTo=(i+1)/L});else if(X.filt==='hpdown')P.forEach((b,i)=>{b.hp=1-i/L;b.hpTo=1-(i+1)/L});else if(X.filt==='hpthin')P.forEach(b=>{b.hp=.55;b.hpTo=.55});
   if(X.bass==='lastout')at(L).bassOut=true;else if(X.bass==='oct')P.forEach(b=>b.bassOct=-12);else if(X.bass==='late')P.forEach((b,i)=>{if(i<4)b.bassOut=true});else if(X.bass==='off')P.forEach(b=>b.bassOut=true);
@@ -48,7 +51,7 @@ function blkPanel(){const box=$('#blkPanel');if(!box)return;box.textContent='';c
   head.append(el('b','',(S.selName||B.name)+(S.bsMore?'':' · parts')),lp,mb,...(blkChanged(B.id)?[btn('RESET',()=>{delete S.blkSet[B.id];blkRedo();})]:[]));box.append(head);
   const chg=id=>id==='parts'?Object.keys(X.mute||{}).length:X[id]&&X[id]!=='auto',D=doorOf(g);
   const tabs=el('div','bstabs bsdoors');BS_DOORS.forEach(([id,l,gs])=>{const x=btn(l,()=>{S.bsGroup=gs[0];blkPanel()});if(id===D[0])x.classList.add('on');if(gs.some(chg))x.classList.add('has');tabs.append(x)});
-  if(S.bsMore){box.append(tabs);if(D[2].length>1){const sub=el('div','bstabs bssub');D[2].forEach(id=>{const G=BS_GROUPS.find(x=>x[0]===id);const x=btn(G[1],()=>{S.bsGroup=id;blkPanel()});if(id===g)x.classList.add('on');if(chg(id))x.classList.add('has');sub.append(x)});box.append(sub)}}
+  if(S.bsMore){box.append(tabs);if(D[2].length>1){const sub=el('div','bstabs bssub');sub.style.gridTemplateColumns='repeat('+D[2].length+',minmax(0,1fr))';D[2].forEach(id=>{const G=BS_GROUPS.find(x=>x[0]===id);const x=btn(G[1],()=>{S.bsGroup=id;blkPanel()});if(id===g)x.classList.add('on');if(chg(id))x.classList.add('has');sub.append(x)});box.append(sub)}}
   const opts=el('div','bsopts');
   if(g==='parts'){const mu=X.mute||{};BS_PARTS.forEach(([p,l])=>{const def=blkDefOn(k,p)?'on':'off',st=mu[p]||def,x=btn(l+(st==='off'?' · OFF':st==='thin'?' · THIN':' · ON'),()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx=(def==='on'?{on:'off',off:'thin',thin:'on'}:{off:'on',on:'thin',thin:'off'})[st];if(nx===def)delete Y.mute[p];else Y.mute[p]=nx;blkRedo()});
     x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bson');if(mu[p])x.classList.add('bschg');opts.append(x)});opts.append(el('p','minehint',''+(twins>1?'The dashed tile'+(twins>2?'s are':' is')+' this same block: a change here changes '+(twins>2?'them all':'both')+'. ':'')+'Tap a part: ON, OFF or THIN (every other bar).'))}
