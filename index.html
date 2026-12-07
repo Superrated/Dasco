@@ -4651,7 +4651,9 @@ const CHOPS=[['straight',b=>Array.from({length:32},(_,i)=>i)],
  ['offbeat stabs',b=>Array.from({length:32},(_,i)=>i%4>=2?i:-1)],
  ['bar hits',b=>Array.from({length:32},(_,i)=>i%16<4?i:-1)],
  /* v1.0 research pass: the filter-house move of looping the first two beats and only then letting the phrase finish */
- ['hold + release',b=>[0,1,0,1,0,1,6,7].flatMap(q=>[0,1,2,3].map(i=>q*4+i))]];
+ ['hold + release',b=>[0,1,0,1,0,1,6,7].flatMap(q=>[0,1,2,3].map(i=>q*4+i))],
+ /* v1.0: the loop started one beat later: same sound, another groove (the oldest sampler trick) */
+ ['start on 2',b=>Array.from({length:32},(_,i)=>(i+4)%32)]];
 /* the chop picker (RHYTHM page): the chops that are musically useful, in the order of the grid. [chop name, label on the tile] */
 /* Chosen against how disco and filter house records are really chopped (research, Dec 2026):
    - the untouched loop is the default, and short loops of a beat or two are the main building block (row 1, LOOP IT);
@@ -4660,7 +4662,8 @@ const CHOPS=[['straight',b=>Array.from({length:32},(_,i)=>i)],
    Chops that only shuffled 16ths around (they break the feel of the sample) are no longer offered. [chop name, label, family] */
 const CHOP_PICK=[['straight','STRAIGHT','loop'],['half-bar repeat','HALF-BAR','loop'],['one-beat loop','ONE BEAT','loop'],['hold + release','HOLD+GO','loop'],
  ['beat flip','BEAT SWAP','flip'],['beat stutter','STUTTER','flip'],['french chop','FRENCH CHOP','flip'],['reverse','REVERSE','flip'],
- ['offbeat stabs','OFFBEATS','gate'],['3-3-2 stabs','3-3-2','gate'],['bar hits','BAR HITS','gate'],['end roll','END ROLL','gate']];
+ /* v1.0 row 3: two more ways to turn the loop round (START ON 2, BAR SWAP) took the place of 3-3-2 and BAR HITS, which only cut holes in a full loop */
+ ['start on 2','START ON 2','flip'],['bar swap','BAR SWAP','flip'],['offbeat stabs','OFFBEATS','gate'],['end roll','END ROLL','gate']];
 /* WHEN the chop plays: all the time, or only at the turn (the last 2 bars of every 8). On records the stutter edit is punctuation: the loop runs untouched and the chop marks the end of the phrase */
 const chopTurn=()=>!!(S.kn&&S.kn.sample&&S.kn.sample.chopTurn),chopNow=()=>!chopTurn()||Math.floor((S.abs||0)/32)%4===3;
 const CHOP_OLD=17;/* how many chops the old CHOP knob stepped through */
@@ -5153,7 +5156,7 @@ function digCrateSheet(after,again){const ic=CRATE_IC;
 /* CHOP PICKER (RHYTHM page): one tile per chop with a small picture of it. Left to right is the two bars; the height of each bar is
    which part of the loop plays there (a ramp = straight through, a sawtooth = a repeat, a gap = silence) */
 /* v1.1 what each chop does, said by Sgt. Groove when you tap it */
-const CHOP_SAY={straight:'Straight: the loop plays as it is.','half-bar repeat':'Half-bar: the first half of each bar repeats. Tighter, more hypnotic.','one-beat loop':'One beat: a single beat loops round and round. Pure trance.','hold + release':'Hold and go: it holds one beat, then lets the loop run.',
+const CHOP_SAY={'start on 2':'Start on 2: the loop starts one beat later. Same sound, a whole new groove.','bar swap':'Bar swap: the second bar plays first.',straight:'Straight: the loop plays as it is.','half-bar repeat':'Half-bar: the first half of each bar repeats. Tighter, more hypnotic.','one-beat loop':'One beat: a single beat loops round and round. Pure trance.','hold + release':'Hold and go: it holds one beat, then lets the loop run.',
  'beat flip':'Beat swap: two beats trade places. Same sound, new groove.','beat stutter':'Stutter: little repeats that hiccup at the end of the bar.','french chop':'French chop: the loop is cut and rearranged, filter-house style.',reverse:'Reverse: the loop plays backwards.',
  'offbeat stabs':'Offbeats: only short hits between the beats, like a house stab.','3-3-2 stabs':'3-3-2: three, three, two. The classic pushed rhythm.','bar hits':'Bar hits: one hit at the start of each bar, lots of air.','end roll':'End roll: the loop rolls faster at the end of the phrase.'};
 function chopGrid(p){const g=el('div','chopgrid'),cur=CHOPS[chopIdx()][0];CHOP_PICK.forEach(([n,l,fam])=>{const C=CHOPS.find(c=>c[0]===n);if(!C)return;const ord=C[1](),b=el('button','ksmp choptile fam-'+fam+(cur===n?' on':''));
