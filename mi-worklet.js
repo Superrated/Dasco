@@ -291,7 +291,7 @@ class BassVoice {
 }
 class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ring, m palm-muted, d dead (fret-hand muted scratch)
   constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; v.plk = v.pl = new Plucker(); v.plk.rs = 777 + i * 9131; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
-    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27, pos: 0.2, pnz: 0.25, pgain: 0.42 }; }
+    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27, pos: 0.2, pnz: 0.25, pgain: 0.42, bend: 1, tune: 1 }; this.cents = [-3, 2, -1.5, 3, -2]; /* no guitar is perfectly in tune with itself */ }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
   strum(notes, kind, up, vel, frame, len) {
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
@@ -314,17 +314,18 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
       const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb * 0.86; v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
       /* PICK (Rings plucker + Elements plectrum): where the pick lands moves a little on every stroke and sits nearer the bridge on upstrokes; muted and dead strokes are scrapier and let go sooner. pos 0 = the old noise-burst pluck */
       v.pl = G.pos > 0 ? v.plk : null; if (v.pl) { v.pos = clamp(G.pos + (this.rnd() - 0.5) * 0.06 - (e.up ? 0.03 : 0), 0.05, 0.6); v.pnz = (G.pnz != null ? G.pnz : 0.25) * (R ? 1 : D ? 2.6 : 1.5); v.phold = R ? 0.002 : D ? 0.0006 : 0.0012; v.pgain = (G.pgain != null ? G.pgain : 1) * (D ? 0.7 : 1); }
-      v.lossT = Math.exp(-1 / ((R ? (G.sus || 0.9) : D ? 0.006 : 0.04) * hz)); /* v1.0: a ringing string sustains like an electric guitar */ v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
+      v.lossT = Math.exp(-1 / ((R ? (G.sus || 0.9) : D ? 0.006 : 0.04) * hz)); /* v1.0: a ringing string sustains like an electric guitar */
+      /* BEND: a string picked hard starts a few cents sharp and settles in about 40 ms (the pick stretches it) */ v.fb = hz * Math.pow(2, this.cents[e.k] * (G.tune || 0) / 1200) / SR; v.bend = (G.bend || 0) * (R ? 0.004 : 0.002) * Math.min(1, e.v); v.wasR = R; v.f0 = v.fb * (1 + v.bend); v.pluck(v.f0, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
       v.muteAt = frame + Math.round((R ? (e.ringT != null ? e.ringT : G.ring) : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
     let l = 0, r = 0;
-    for (let k = 0; k < 5; k++) { const v = this.st[k]; if (!v.hz) continue; if (v.muteAt && frame >= v.muteAt) { v.lossT = Math.exp(-1 / (0.012 * v.hz)); v.muteAt = 0; }
+    for (let k = 0; k < 5; k++) { const v = this.st[k]; if (!v.hz) continue; if (v.muteAt && frame >= v.muteAt) { v.lossT = Math.exp(-1 / (0.012 * v.hz)); v.muteAt = 0; /* the fretting hand landing on a ringing string makes a tiny 'tk' */ if (v.wasR && this.nz <= 0) { this.nz = Math.round(0.005 * SR); this.nzA = 0.05 * (v.g || 1); } }
       const x = (v.tick() + (v.aux || 0) * 0.25) * (v.g || 1); l += x * (1 - this.pan[k]); r += x * this.pan[k];
       if (!v.muteAt && v.rem === 0 && Math.abs(x) < 1e-4) { if (++v.quiet > 2048) { v.hz = 0; v.quiet = 0; v.s.reset(); } } else v.quiet = 0; }
     if (this.pk > 0) { this.pk--; const c = this.pkF.bp(2 * this.rnd() - 1) * this.pkA; this.pkA *= 0.982; l += c * 0.5; r += c * 0.5; }
     if (this.nz > 0) { this.nz--; const n = this.nzF.bp(2 * this.rnd() - 1) * this.nzA; this.nzA *= 0.9993; l += n * 0.5; r += n * 0.5; }
     this.l = l; this.r = r;
   }
-  setup(n) { for (const v of this.st) if (v.hz) v.setup(n); }
+  setup(n) { for (const v of this.st) if (v.hz) { if (v.bend > 1e-5) { v.f0 = v.fb * (1 + v.bend); v.bend *= 0.93; } v.setup(n); } }
 }
 class StrVoice { // rings string-synth voice: fundamental + 2 octaves
   constructor() { this.o = [new SSO(), new SSO(), new SSO()]; this.env = new Env(); this.amp = new Float32Array(6); this.hz = 220; this.target = 220; this.bend = 0; this.bendT = 0; this.bk = 0; this.vib = 0; this.vibPh = Math.random(); this.age = 0; this.pan = 0.5; this.gain = 1; this.vibDepth = 0; }

@@ -43,9 +43,10 @@ const gtrP=()=>GTRP[gtrKind()]||GTRP.strat;
 /* v1.0 WARMTH after the spectrogram check against a real guitar: hp = low-cut factor, pk = presence peak (dB), b = string brightness, pick = click, pu = pickup comb, sus = string sustain */
 /* PICK MODEL (Rings plucker + Elements plectrum, in mi-worklet.js): pos = where the pick lands (0 = at the bridge, thin and twangy; .5 = warm and round;
    0 switches back to the old noise-burst pluck), pnz = how much pick scrape sits next to the pluck, pgain = pluck level (matched to the old pluck). A rig can set its own g.pos */
-const GW={hp:.55,pk:-2.5,b:.4,mb:.75,damp:.77,st:.55,pick:.6,pu:.65,sus:.9,pos:.2,pnz:.25,pgain:.42};
+const GW={hp:.55,pk:-2.5,b:.4,mb:.75,damp:.77,st:.55,pick:.6,pu:.65,sus:.9,pos:.2,pnz:.25,pgain:.42,/* funk pass: ghost = how often the hand brushes the strings between strokes (0 = never), body = full chords catch a 4th lower string (0 = off), bend = hard-picked strings start a touch sharp, tune = strings a few cents out with each other */ghost:.3,body:1,bend:1,tune:1};
+/* funk pass: the desk and the Jazz Chorus are driven a little harder (some bite) and scooped less (more body in the low mids) */
 /* v1.0 AMP: CLEAN DESK (the sound so far), JAZZ CHORUS (glassy, chorus built in), TWEED (warm and a little dirty). out = level trim so all three sit the same */
-const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:1.25,scoop:-3,pres:3,lp:5200,out:1},jc:{n:'AMP: JAZZ CHORUS',pre:.9,scoop:-4,pres:4.5,lp:6800,out:1.4,ch:.6},tweed:{n:'AMP: TWEED',pre:2.6,scoop:1.5,pres:1,lp:4000,out:.52}};
+const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:1.55,scoop:-1.5,pres:3,lp:5200,out:.9},jc:{n:'AMP: JAZZ CHORUS',pre:1.05,scoop:-3,pres:4.5,lp:6800,out:1.3,ch:.6},tweed:{n:'AMP: TWEED',pre:2.6,scoop:1.5,pres:1,lp:4000,out:.52}};
 const gtrAmp=()=>GTR_AMPS[S.gtrAmp]||GTR_AMPS.desk;
 /* v1.0 WAH knob: off, SWEEP (slow wah, more as you turn), SYNC (opens and closes with every stroke: wakka-wakka) */
 const wahMode=()=>{const w=kn('chank','wah',0);return S.wah?'step':(gtrP().wah||(w>.55?'sync':w>.04?'step':null))};
@@ -82,7 +83,7 @@ function applySounds(){if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();i
   {const pu0=P.pu||[.2,-.35],pu=[pu0[0],pu0[1]*GW.pu],db=kn('chank','dbl',P.dbl??.35);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
   {const AM=gtrAmp();if(M.gPre){M.gPre.gain.setTargetAtTime(AM.pre,t,.03);M.gScoop.gain.setTargetAtTime(AM.scoop,t,.03);M.gPres.gain.setTargetAtTime(AM.pres,t,.03);M.gLP1.frequency.setTargetAtTime(AM.lp,t,.03);if(M.gPost)M.gPost.gain.setTargetAtTime(.6*AM.out,t,.03)}}
   {const ph=kn('chank','phaser',P.ph||0),ch=kn('chank','chorus',Math.max(P.ch?P.ch[1]:.45,gtrAmp().ch||0));M.gPhW.gain.setTargetAtTime(ph,t,.03);M.gChD.gain.setTargetAtTime(P.ch&&kn('chank','chorus',null)==null?P.ch[0]:.001+.004*ch,t,.03);M.gChW.gain.setTargetAtTime(ch,t,.03)}setWah();
-  const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b*GW.b+(gPickV()-.5)*.2,.15,.99),mb:P.g.mb*GW.mb,damp:P.g.damp*GW.damp,st:P.g.st*GW.st,pos:P.g.pos??GW.pos,pnz:GW.pnz,pgain:GW.pgain,pick:(.25+1.5*gPickV())*GW.pick,sus:GW.sus},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
+  const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b*GW.b+(gPickV()-.5)*.2,.15,.99),mb:P.g.mb*GW.mb,damp:P.g.damp*GW.damp,st:P.g.st*GW.st,pos:P.g.pos??GW.pos,pnz:GW.pnz,pgain:GW.pgain,bend:GW.bend,tune:GW.tune,pick:(.25+1.5*gPickV())*GW.pick,sus:GW.sus},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
 
 /* ---------- percussion sets (rendered once per key, like the drum kits) ---------- */
 const PERC_V=new Set(['congaH','congaL','cb','sh','tb']);const PKITS={};
