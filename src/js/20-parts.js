@@ -333,11 +333,13 @@ const GEN={
    if(T.sn)e.sn=vel(T.sn,s);if(T.cp)e.cp=vel(T.cp,s);if(d>.15&&T.oh)e.oh=vel(T.oh,s);
    if(d>.25){if(T.ph)e.ph=vel(T.ph,s);if(T.ho)e.ho=vel(T.ho,s);if(T.rd)e.rd=vel(T.rd,s)}if(d>.2){if(T.rs)e.rs=vel(T.rs,s);if(T.lz)e.lz=vel(T.lz,s)}
    if(T.ch&&d>.3){const v=vel(T.ch,s);if(v&&(d>.62||s%2===0))e.ch=v}
-   if(d>.5&&T.gh)e.gh=vel(T.gh,s);if(d>.3&&T.rim)e.rim=vel(T.rim,s);
-   if(!own&&d>.4&&seed[s%32]&&!e.k&&!e.sn&&!e.cp)e.rim=a[s%32]?.85:.55;
-   if(!own&&s===30&&!e.oh&&d>.3)e.oh=.7;
+   /* v1.1 26 reference songs: about 3.5 closed hats and 2.7 open hats a bar (ours had 2 and 4.3). Open hats only on the and of 2 and 4 (all four offbeats only when busy), the others and the empty 8ths become closed hats */
+   if(!own&&e.oh&&s%8===2&&d<.75){e.ch=Math.max(e.ch||0,.62);delete e.oh}
+   if(!own&&d>.3&&s%2===0&&!e.oh&&!e.ch)e.ch=s%4===0?.5:.4;
+   if(d>.6&&T.gh&&s%16>=8)e.gh=vel(T.gh,s);/* v1.1 template ghosts only in the second half of the bar, and only when busy */if(d>.3&&T.rim)e.rim=vel(T.rim,s);
+   /* v1.1 snare/clap ran at 6.4 hits a bar against 3.9 in real songs: the seed rim shots are now at most one a bar, and no extra open hat at the end of the loop */if(!own&&d>.4&&seed[s%32]&&s%16===10&&!e.k&&!e.sn&&!e.cp)e.rim=a[s%32]?.7:.5;
    if(sp){if(sp.oh===false)delete e.oh;if(sp.cs==='clap'){if(e.sn&&!e.cp)e.cp=e.sn;delete e.sn}else if(sp.cs==='snare'){if(e.cp&&!e.sn)e.sn=e.cp;delete e.cp}
-    if(sp.gh===false)delete e.gh;else if(sp.gh&&!e.k&&!e.sn&&(s%16===7||s%16===15))e.gh=.3}
+    if(sp.gh===false)delete e.gh;else if(sp.gh&&!e.k&&!e.sn&&s%32===31)e.gh=.3/* v1.1: one ghost into the next loop, not two a bar */}
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
  perc(seed,d,r){const a=accents(seed),p=[],sq=spec('perc'),al=sq&&sq.main&&!sq.ownT?new Set([...PERC_G[sq.main],...(sq.help?PERC_G[sq.help]:[])]):null,PT=spec('perc')&&spec('perc').ownT?{...spec('perc').ownT,rest:1}:PERC_VAR[(spec('perc')&&spec('perc').pv)||0]||PERC_T,N4=Object.values(PT).some(q=>typeof q==='string'&&q.length>32)?64:32;
   for(let s=0;s<N4;s++){const e={};
