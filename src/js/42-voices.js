@@ -107,7 +107,7 @@ function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&
 /* high mono string line */
 function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
   for(let x=m-3;x<=m+3;x++){if(ct.includes(((x%12)+12)%12)&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
-function hsNote(t,m,len,slide){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8);m=drift(m,t);bowNoise(t,len||.4,.8);const SP=strP();if(SP.line){SP.line(t,m,len);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:[m],len:len||.4,kind:SP.pk,vel:.85});return}if(MI){miPost({t,ev:'hs',m,len,oct:!!(S.hsOct||SP.oct),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
+function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);bowNoise(t,len||.4,.8);const SP=strP();if(SP.line){SP.line(t,m,len);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:[m],len:len||.4,kind:SP.pk,vel:.85*(vel??1)});return}if(MI){miPost({t,ev:'hs',m,len,vel:vel??null,oct:!!(S.hsOct||SP.oct),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
   const end=t+len+.5,f=BQ('lowpass',3200,.7),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.08);g.gain.setTargetAtTime(0,t+len,.12);
   const vib=osc('sine',5.2,t),vg=G(0);vg.gain.setValueAtTime(0,t+.3);vg.gain.linearRampToValueAtTime(12,t+.8);vib.connect(vg);vib.start(t);vib.stop(end);
   (S.hsOct?[m,m+12]:[m]).forEach(n=>[-7,7].forEach(dt=>{const o=osc('sawtooth',mtof(n),t);o.detune.value=dt;vg.connect(o.detune);o.connect(f);o.start(t);o.stop(end)}));f.connect(g).connect(M.ensIn)}

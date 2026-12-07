@@ -237,13 +237,13 @@ const GEN={
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
-  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];if(H.ev.some(e=>e[0]>=32)){p.length=64;p.fill(null)}H.ev.forEach(([s,i,len,fl,sd])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(fl&&fl.includes('h'))e.h=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
+  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];if(H.ev.some(e=>e[0]>=32)){p.length=64;p.fill(null)}H.ev.forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
   const mo=sp&&sp.mo!=null?MOTIFS[sp.mo]:pick(r,MOTIFS),hits=[];for(let s=0;s<12;s++)if(seed[s]&&(s%2===0||d>.6))hits.push(s);
   while(hits.length<mo.length)hits.push(Math.min(11,(hits.at(-1)??-3)+3));
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
- hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len])=>{if(st<64)q[st]={t:'line',i:off+i,len}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
+ hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len,,,vl])=>{if(st<64){q[st]={t:'line',i:off+i,len};if(vl!=null)q[st].vl=vl}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
   const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}
@@ -293,12 +293,15 @@ const GEN={
    steps 32-63 make it a 4-bar line. tone: 0 root, o octave, l low octave, h 10th, 3/5/b chord tones, 2 4 6 scale, m minor 3rd, d flat 5th (blue notes),
    x dead note, <0 a semitone below the root, <<0 two below, ^0 a semitone above. flags: A accent, q quiet, 1-9 exact loudness, / slide in,
    p pop, n take the NEXT chord (a pushed note), + late, - early */
+/* v1.0 note velocity in the writer: 0 ghost, 1 soft, 2 mid, 3 accent (kept as the 6th value of a written note) */
+const VEL_GAIN=[.35,.6,.9,1.15],VEL_NAME=['GHOST','SOFT','MID','ACCENT'];
 function parseBass(line,d){const toks=line.split(',').map(t=>t.trim().split(' ')),N=toks.some(t=>+t[0]>=32)?64:32,p=Array(N).fill(null);d=d==null?.6:d;
   toks.forEach(([st,tone,len,fl])=>{const s0=+st,s=Math.floor(s0+1e-6),f=fl||'';let e;
    const ap=/^([<^]+)(.+)$/.exec(tone);
    if(tone==='x')e={tone:'0',len:1,ghost:1,v:.42};
    else if(ap)e={ap:ap[2],dir:(ap[1][0]==='^'?1:-1)*ap[1].length,len:+len||1,v:.7};
    else e={tone,len:+len||1,v:f.includes('A')?1:f.includes('q')?.5:.78};
+   if(f.includes('g')){e.ghost=1;e.v=.42}
    if(f.includes('A'))e.acc=1;if(f.includes('/'))e.slide=1;if(f.includes('p')){e.pop=1;e.acc=1;e.v=1}if(f.includes('n'))e.nx=1;
    const dg=/[1-9]/.exec(f);if(dg)e.v=+dg[0]/9;
    const dt=(s0-s)+(f.includes('+')?.22:0)-(f.includes('-')?.22:0);if(Math.abs(dt)>1e-3)e.dt=dt;

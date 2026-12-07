@@ -654,6 +654,8 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .mladder button{letter-spacing:0}.mladder b,.mladder small{letter-spacing:0}
 .mladder button{position:relative}.mladder button.spicy::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#f08a3c}
 #wknobs:has(.ktabs) .kgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+.mtile.v0{opacity:.45}.mtile.v1{opacity:.72}.mtile.v3{box-shadow:inset 0 0 0 2px #f3e6d0}.mtile.v3 b{font-weight:800}
+#box .mtools button.gold{flex:.55;padding:0 2px}#box .mtools button{padding:0 3px}
 
 </style>
 </head>
@@ -1154,7 +1156,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus);
     else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
-    else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g, true); this.hs.vibDepth = H.vib; this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
+    else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * (e.vel != null ? e.vel : 1), true); this.hs.vibDepth = H.vib; this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
     else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); }
     else if (ev === 'hk') { const ttl = e.len != null ? Math.round(e.len * SR) : 0;
@@ -1527,13 +1529,13 @@ const GEN={
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
-  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];if(H.ev.some(e=>e[0]>=32)){p.length=64;p.fill(null)}H.ev.forEach(([s,i,len,fl,sd])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(fl&&fl.includes('h'))e.h=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
+  const sp=spec('lead');if(sp&&sp.hook!=null){const H=HOOK_LIB[sp.hook%HOOK_LIB.length];if(H.ev.some(e=>e[0]>=32)){p.length=64;p.fill(null)}H.ev.forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
   const mo=sp&&sp.mo!=null?MOTIFS[sp.mo]:pick(r,MOTIFS),hits=[];for(let s=0;s<12;s++)if(seed[s]&&(s%2===0||d>.6))hits.push(s);
   while(hits.length<mo.length)hits.push(Math.min(11,(hits.at(-1)??-3)+3));
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
- hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len])=>{if(st<64)q[st]={t:'line',i:off+i,len}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
+ hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len,,,vl])=>{if(st<64){q[st]={t:'line',i:off+i,len};if(vl!=null)q[st].vl=vl}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
   const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}
@@ -1583,12 +1585,15 @@ const GEN={
    steps 32-63 make it a 4-bar line. tone: 0 root, o octave, l low octave, h 10th, 3/5/b chord tones, 2 4 6 scale, m minor 3rd, d flat 5th (blue notes),
    x dead note, <0 a semitone below the root, <<0 two below, ^0 a semitone above. flags: A accent, q quiet, 1-9 exact loudness, / slide in,
    p pop, n take the NEXT chord (a pushed note), + late, - early */
+/* v1.0 note velocity in the writer: 0 ghost, 1 soft, 2 mid, 3 accent (kept as the 6th value of a written note) */
+const VEL_GAIN=[.35,.6,.9,1.15],VEL_NAME=['GHOST','SOFT','MID','ACCENT'];
 function parseBass(line,d){const toks=line.split(',').map(t=>t.trim().split(' ')),N=toks.some(t=>+t[0]>=32)?64:32,p=Array(N).fill(null);d=d==null?.6:d;
   toks.forEach(([st,tone,len,fl])=>{const s0=+st,s=Math.floor(s0+1e-6),f=fl||'';let e;
    const ap=/^([<^]+)(.+)$/.exec(tone);
    if(tone==='x')e={tone:'0',len:1,ghost:1,v:.42};
    else if(ap)e={ap:ap[2],dir:(ap[1][0]==='^'?1:-1)*ap[1].length,len:+len||1,v:.7};
    else e={tone,len:+len||1,v:f.includes('A')?1:f.includes('q')?.5:.78};
+   if(f.includes('g')){e.ghost=1;e.v=.42}
    if(f.includes('A'))e.acc=1;if(f.includes('/'))e.slide=1;if(f.includes('p')){e.pop=1;e.acc=1;e.v=1}if(f.includes('n'))e.nx=1;
    const dg=/[1-9]/.exec(f);if(dg)e.v=+dg[0]/9;
    const dt=(s0-s)+(f.includes('+')?.22:0)-(f.includes('-')?.22:0);if(Math.abs(dt)>1e-3)e.dt=dt;
@@ -2599,7 +2604,7 @@ function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&
 /* high mono string line */
 function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
   for(let x=m-3;x<=m+3;x++){if(ct.includes(((x%12)+12)%12)&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
-function hsNote(t,m,len,slide){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8);m=drift(m,t);bowNoise(t,len||.4,.8);const SP=strP();if(SP.line){SP.line(t,m,len);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:[m],len:len||.4,kind:SP.pk,vel:.85});return}if(MI){miPost({t,ev:'hs',m,len,oct:!!(S.hsOct||SP.oct),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
+function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);bowNoise(t,len||.4,.8);const SP=strP();if(SP.line){SP.line(t,m,len);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:[m],len:len||.4,kind:SP.pk,vel:.85*(vel??1)});return}if(MI){miPost({t,ev:'hs',m,len,vel:vel??null,oct:!!(S.hsOct||SP.oct),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
   const end=t+len+.5,f=BQ('lowpass',3200,.7),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.08);g.gain.setTargetAtTime(0,t+len,.12);
   const vib=osc('sine',5.2,t),vg=G(0);vg.gain.setValueAtTime(0,t+.3);vg.gain.linearRampToValueAtTime(12,t+.8);vib.connect(vg);vib.start(t);vib.stop(end);
   (S.hsOct?[m,m+12]:[m]).forEach(n=>[-7,7].forEach(dt=>{const o=osc('sawtooth',mtof(n),t);o.detune.value=dt;vg.connect(o.detune);o.connect(f);o.start(t);o.stop(end)}));f.connect(g).connect(M.ensIn)}
@@ -4118,11 +4123,11 @@ const PLAY={
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
   else if(e.mo!=null){const m=snap(pcNear((S.key+CH[ci].off)%12,60)+e.mo);LN(t,m,e.len*d*.85,e.slide,{kind:hookTone()})}
-  else if(e.c!=null){const m0=scStep(chordTone(ci,e.c,50),e.sd),o={kind:hookTone(),vel:e.acc?1.15:1};
+  else if(e.c!=null){const m0=scStep(chordTone(ci,e.c,50),e.sd),o={kind:hookTone(),vel:e.vl!=null?VEL_GAIN[e.vl]:e.acc?1.15:1};
    /* v0.195 piano licks: g = a grace note sliding in from a scale step below; h = a full chord; r = the chord rolled bottom to top */
    if(e.g)LN(t-.045,scStep(m0,-1),.04,0,{...o,vel:.7});
    if(e.h||e.r){[0,1,2].forEach(k=>LN(t+(e.r?k*.028:0),scStep(chordTone(ci,e.c+k,50),k?0:e.sd),e.len*d*.9,0,{...o,vel:o.vel*(k?.85:1)}))}
-   else LN(t,m0,e.len*d*.9,e.slide,o)}
+   else LN(t,m0,e.len*d*.9*(e.vl===0?.35:1),e.slide,o)}
   else{let m=leadPitch(e)-(e.i!=null?12:0);/* v0.177: written hooks sit an octave lower */if(!e.fix&&(bs%4===0||(e.len||1)>=3)){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
    LN(t+(e.dt||0)*d,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
  hstr(x){const {d,ci,b}=x,t=x.t+x.sw;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
@@ -4138,7 +4143,7 @@ function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.
   else if(e.t==='fall')pullDown(t,ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */
   else if(e.t==='drip'){const top=chordNotes(ci,72).at(-1);hsNote(t,top,d*.9,0);hsNote(t+d,top-(SCALE.includes(((top-1-S.key)%12+12)%12)?1:2),d*.7,1)}
-  else if(e.t==='line')hsNote(t,hsPitch(e,ci)+(w>.66?12:0),e.len*d*.95,e.slide)}
+  else if(e.t==='line')hsNote(t,hsPitch(e,ci)+(w>.66?12:0),e.len*d*.95*(e.vl===0?.35:1),e.slide,e.vl!=null?VEL_GAIN[e.vl]:undefined)}
 
 /* dub throw: a clap and a rim shot thrown into a long echo tail at the end of a phrase */
 function dubThrow(t,ci){hit('clap',t,.7,-.2,M.echoIn);hit('rim',t+sd()*3,.5,.3,M.echoIn);
@@ -4275,13 +4280,13 @@ const MINE_W={
  lead:{word:'HOOK',max:9,def:4,get:()=>{const sp=S.players.lead&&S.players.lead.spec;const H=sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null;return H&&H.own?H:null},
   name:(e,ci)=>{try{return nn(((chordTone(ci,e[1],50)%12)+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/9,
   make:from=>{const n=HOOK_LIB.filter(H=>H.own).length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
-  apply:H=>mineUse(H),store:()=>mineStore(),play:(e,ci)=>leadNote(ctx.currentTime+.01,chordTone(ci,e[1],50)+12*kn('lead','oct',0),Math.min(.6,e[2]*sd()),false,{})},
+  vel:1,apply:H=>mineUse(H),store:()=>mineStore(),play:(e,ci)=>leadNote(ctx.currentTime+.01,chordTone(ci,e[1],50)+12*kn('lead','oct',0),Math.min(.6,e[2]*sd()),false,{})},
  bass:{word:'BASSLINE',max:BLAD.length-1,def:1,get:()=>{const sp=S.players.bass&&S.players.bass.spec;return sp&&sp.ownN?MINE2.bass.find(O=>O.n===sp.ownN)||null:null},
   name:(e,ci)=>e[1]===BLEAD?'→':BLADN[BLAD[e[1]]]+' '+nn(mineBassPc(e[1],ci)),
   /* SPICY: the note is not in the chord and sits a half step above a chord note: it rubs (fine as a passing note) */
   spicy:(k,ci)=>{if(k===BLEAD)return false;const pc=mineBassPc(k,ci),rp=(S.key+CH[ci].off)%12,ct=CH[ci].t.map(t=>(rp+t)%12),ext=CH[ci].v.map(t=>(rp+t)%12);return !ct.includes(pc)&&!ext.includes(pc)&&ct.some(q=>(q+1)%12===pc)},h:e=>e[1]/(BLAD.length-1),
   make:from=>{const O={n:'MY BASS '+(MINE2.bass.length+1),ev:[],bv:2};if(from){/* start from the line you hear now */const pat=S.players.bass&&regenPat('bass');if(pat)pat.forEach((e,s)=>{if(e&&!e.ghost&&s<64){const k=e.ap!=null?BLEAD:BLAD.indexOf(e.tone);if(k>=0)O.ev.push([s,k,Math.max(1,Math.min(16,e.len||1))])}})}MINE2.bass.push(O);return O},
-  apply:O=>mineApply('bass',O),store:()=>mine2Store(),line:O=>{const ev=O.ev.slice().sort((a,c)=>a[0]-c[0]),next=s=>{const n=ev.filter(q=>q[1]!==BLEAD);return n.find(q=>q[0]>s)||n[0]};return ev.map(([s,k,l])=>{const t=k===BLEAD?'<'+(next(s)?BLAD[next(s)[1]]:'0'):BLAD[k];return s+' '+t+' '+l+(s%16===0&&k!==BLEAD?' A':'')}).join(',')||'0 0 1'},
+  vel:1,apply:O=>mineApply('bass',O),store:()=>mine2Store(),line:O=>{const ev=O.ev.slice().sort((a,c)=>a[0]-c[0]),next=s=>{const n=ev.filter(q=>q[1]!==BLEAD);return n.find(q=>q[0]>s)||n[0]};return ev.map(([s,k,l])=>{const t=k===BLEAD?'<'+(next(s)?BLAD[next(s)[1]]:'0'):BLAD[k];const vl=O.ev.find(q=>q[0]===s)[5],fl=vl==null?(s%16===0&&k!==BLEAD?'A':''):['g','5','','A'][vl];return s+' '+t+' '+l+(fl?' '+fl:'')}).join(',')||'0 0 1'},
   play:(e,ci)=>{try{bassNote(ctx.currentTime+.01,e[1]===BLEAD?bassRoot(ci)-1:bassRoot(ci)+bassOff(BLAD[e[1]],ci),Math.min(.5,e[2]*sd()),{v:.9})}catch(x){}}},
  keys:{word:'CHORD RHYTHM',noLen:1,max:2,def:2,get:()=>{const sp=S.players.keys&&S.players.keys.spec;return sp&&sp.ownN?MINE2.keys.find(O=>O.n===sp.ownN)||null:null},
   name:e=>['soft','mid','HARD'][e[1]],h:e=>(e[1]+1)/3,
@@ -4312,7 +4317,7 @@ Object.assign(MINE_W,{
  hstr:{word:'STRING LINE',max:14,def:9,name:e=>{try{return nn(((S.key+SCALE[(2+e[1])%7])%12+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/14,
   get:()=>{const sp=S.players.hstr&&S.players.hstr.spec;return sp&&sp.ownN?(MINE2.hstr||[]).find(O=>O.n===sp.ownN)||null:null},
   make:from=>{MINE2.hstr=MINE2.hstr||[];const O={n:'MY STRINGS '+(MINE2.hstr.length+1),ev:[],v:2};if(from){const pat=regenPat('hstr');if(pat)pat.forEach((e,s)=>{if(e&&s<64&&e.t==='line'&&e.i!=null)O.ev.push([s,Math.max(0,Math.min(14,e.i-2)),Math.max(1,Math.min(16,e.len||2))])})}MINE2.hstr.push(O);return O},
-  apply:O=>mineApply('hstr',O),store:()=>mine2Store(),play:(e,ci)=>{try{hsNote(ctx.currentTime+.01,hsPitch({t:'line',i:2+e[1]},ci),Math.min(.8,e[2]*sd()),false)}catch(x){}}}});
+  vel:1,apply:O=>mineApply('hstr',O),store:()=>mine2Store(),play:(e,ci)=>{try{hsNote(ctx.currentTime+.01,hsPitch({t:'line',i:2+e[1]},ci),Math.min(.8,e[2]*sd()),false)}catch(x){}}}});
 /* the pattern the player makes right now (for START FROM WHAT I HAVE) */
 function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){return null}}
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
@@ -4339,7 +4344,7 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
   if(S.mineLive){b.append(row(liveB,el('span','minepg mlivepos','BAR '+(bar+1)+' · '+chordName(ci))));mineLive(b,p,W,O,rw,snap);bottom();return}
   const nav=row(btn('◀',()=>{S.mineBar=(bar+3)%4;S.mineStep=null;redraw()}),el('span','minepg','BAR '+(bar+1)+' / 4 · '+chordName(ci)),btn('▶',()=>{S.mineBar=(bar+1)%4;S.mineStep=null;redraw()}),liveB);nav.classList.add('minenav');b.append(nav);
   const g=el('div','minegrid');for(let k=0;k<16;k++){const s=bar*16+k,e=at(s),hold=!e&&O.ev.find(x=>x[0]<s&&x[0]+x[2]>s&&Math.floor(x[0]/16)===bar);
-   const t=el('button','mtile'+(e?' on':'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
+   const t=el('button','mtile'+(e?' on':'')+(e&&W.vel&&e[5]!=null?' v'+e[5]:'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
    if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
    if(e&&!W.rows){let y0=null,k0=0,moved=false;t.style.touchAction='none';
     t.addEventListener('pointerdown',ev=>{y0=ev.clientY;k0=e[1];moved=false;try{t.setPointerCapture(ev.pointerId)}catch(x){}});
@@ -4357,7 +4362,7 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
    const lad=W.max<=10;if(lad){b.classList.add('ladmode');const L=el('div','mladder'+(E?'':' nosel'));L.style.setProperty('--n',W.max+1);
     for(let k=0;k<=W.max;k++){const nm=W.name([0,k,1],ci).split(' '),x=el('button',(E&&E[1]===k?'on':'')+(W.spicy&&W.spicy(k,ci)?' spicy':''));x.append(el('b','',nm[0]),...(nm[1]?[el('small','',nm[1])]:[]));
      x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);b.append(el('p','minehint',E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
-   const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
+   const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),...(W.vel?[btn(E?VEL_NAME[E[5]??2]:'VEL',ed(e=>{e[5]=((e[5]??2)+1)%4}),E&&E[5]!=null&&E[5]!==2?'on':'')]:[]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
   const inBar=k=>O.ev.filter(x=>Math.floor(x[0]/16)===k),put=k=>{O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==k).concat(S.mineClip.map(([s,c,l])=>[k*16+s,c,l]));O.ev.sort((a,c)=>a[0]-c[0])},clip=S.mineClip&&S.mineClipP===p;
