@@ -178,6 +178,8 @@ const HOOK_SND={STAB:['polystab','widestab','p5brass','obbrass','frenchfilter','
  ARP:['moroder','bleep','junopluck','nupluck','acidline','dxbell','lfosaw'],LINE:['whistle','spacelead','supersaw','voxsynth','synclead','lfosaw'],
  CALL:['talkbox','voxsynth','polystab','obbrass','whistle','italosq','bleep','sublead'],MELODY:['minilead','italosq','supersaw','voxsynth','sublead','whistle','spacelead'],PIANO:['glasskeys','pluckbell','dxbell','nupluck','junopluck']};
 HOOK_LIB.forEach((H,i)=>{const L=HOOK_SND[H.r];if(L&&!H.own)H.snd=[0,1,2].map(k=>L[(i+k*3)%L.length])});
+/* v1.1 by ear: HORN SHOTS and AFTER THE BEAT were too upfront and cheesy: both play about an octave lower now and without the accents */
+HOOK_LIB.forEach(H=>{if(H.n==='HORN SHOTS'||H.n==='AFTER THE BEAT')H.ev=H.ev.map(e=>[e[0],Math.max(0,e[1]-3),e[2],(e[3]||'').replace('a','')])});
 /* piano hooks always offer the HOUSE PIANO first */
 HOOK_LIB.forEach(H=>{if(H.r==='PIANO'&&!H.own)H.snd=['housepiano',...H.snd.filter(x=>x!=='housepiano').slice(0,2)]});
 /* v1.0 A + B: RIFF, MELODY and ARP hooks breathe (the reference songs play about 6 notes per 2 bars and leave 40% of the beats empty).
