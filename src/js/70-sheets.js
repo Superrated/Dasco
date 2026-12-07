@@ -155,4 +155,4 @@ function helpSheet(i){i=clamp(i||0,0,HELP.length-1);const [h,s,p]=HELP[i];sheet(
 /* v1.0 MENU: big buttons only, one screen */
 function menuSheet(){sheet(b=>{const prev=(()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})();b.classList.add('menubox');
   b.append(el('h2','','MENU'),row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('💾 SAVE THIS GROOVE',()=>grooveSaveSheet(),'gold')),btn('MY GROOVES',()=>libSheet('grooves')),btn('⬇ EXPORT',()=>exportAllAsk()),btn('BACKUP',()=>backupSheet()),
-   ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>helpSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet())]:[]),btn('CLOSE',closeSheet))})}
+   ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>helpSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet()),btn('TEST OPENVERSE',()=>ovTest())]:[]),btn('CLOSE',closeSheet))})}
