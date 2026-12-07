@@ -4251,9 +4251,9 @@ const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own&&!H.del):MINE2[p]||(MINE2[p
 (MINE2.hstr||[]).forEach(O=>{if(O.v!==2){O.ev.forEach(e=>{e[1]+=5});O.v=2}});
 function mine2Store(){try{localStorage.setItem(MINE2_KEY,JSON.stringify(MINE2))}catch(e){toast('Could not save here')}}
 /* bass: a ladder of notes that fit any chord, low to high */
-/* v1.0: 11 steps. 9 = the 2nd/9th (kept in the scale), 5↑ = the 5th above the octave, → = a lead-in: always a half step
+/* v1.0: 11 steps. 2 = the step above the root (kept in the scale), 5↑ = the 5th above the octave, → = a lead-in: always a half step
    below the note that comes next, so it slides into it, also across a chord change */
-const BLAD=['l','0','2','3','4','5','6','b','o','h','>'],BLADN={l:'R↓',0:'R',2:'9',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑',h:'5↑','>':'→'},BLEAD=10;
+const BLAD=['l','0','2','3','4','5','6','b','o','h','>'],BLADN={l:'R↓',0:'R',2:'2',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑',h:'5↑','>':'→'},BLEAD=10;
 /* bass lines written before v1.0 used the 8-step ladder: move them onto the new one */
 (MINE2.bass||[]).forEach(O=>{if(O.bv!==2){O.ev.forEach(e=>{if(e[1]>=2)e[1]+=1});O.bv=2}});
 const MINE_W={
