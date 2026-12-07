@@ -3,7 +3,8 @@
 const RATE_KEY='dd_rate_all',RATE_OLD='dd_rate_bass';
 const RATE_STEPS=['key','drums','bass','keys','chank','perc','lead','hstr'];
 const RATE_LABEL={key:'SCALE',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS'};
-const PERC_NAMES=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell','samba','afro bell','shaker drive','tambourine drive','cowbell funk','calypso','half-time'];
+const PERC_NAMES=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell','samba','afro bell','shaker drive','tambourine drive','cowbell funk','calypso','half-time',
+ 'before the snare','snare pickups','answer hits','after the kick','late hits','bongo runs','son clave','timbale cuts','agogo two-tone','cabasa 16ths','syndrum drops'];
 function rateLoad(){let R={};try{R=JSON.parse(localStorage.getItem(RATE_KEY))||{}}catch(e){}
   try{const O=JSON.parse(localStorage.getItem(RATE_OLD))||{};if(!R.__v182)for(const id in O)if(!R['bass/pat/'+id])R['bass/pat/'+id]=O[id]}catch(e){}return rateMigrate182(rateMigrate181(R))}
 /* v0.181: the bass library was rebuilt from Wim's ratings. Ratings of the lines that stayed move to their new numbers; the dropped lines' ratings go. */

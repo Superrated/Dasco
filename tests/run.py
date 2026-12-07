@@ -47,7 +47,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 32, 'keys': 40, 'perc': 16, 'lead': 68, 'hstr': 32, 'bass': 83, 'packs': 16}
+    want = {'drums': 32, 'keys': 40, 'perc': 27, 'lead': 68, 'hstr': 32, 'bass': 83, 'packs': 16}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -167,6 +167,20 @@ async def modes_mixer_library(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 # ---------------------------------------------------------------- runner
+
+@test
+async def perc_cards(b, url):
+    """Perc cards: pattern fits the sound, one main voice (+1 helper), cowbell rare, thinner congas."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();let cb=0,bad=[],hits=0,n=0;
+      for(let k=0;k<200;k++){const c=card('perc',true);if(c.f.cb)cb++;
+        const F=PERC_FIT[c.f.pv];if(F&&!(c.f.pv>=16&&c.f.pv<=20)&&!F.includes(c.snd))bad.push('fit '+c.snd+' '+c.f.pv);
+        applyCard(c);const p=GEN.perc([...Array(32)].map(()=>0),c.dens,Math.random);const keys=new Set();p.forEach(e=>Object.keys(e).forEach(x=>keys.add(x)));
+        const al=new Set([...PERC_G[c.f.main],...(c.f.help?PERC_G[c.f.help]:[])]);for(const x of keys)if(!al.has(x))bad.push('voice '+x+' '+c.title);
+        if(c.f.main==='hand'){hits+=p.slice(0,32).filter(e=>e.hi||e.lo).length;n++}}
+      return {cb,bad:bad.slice(0,5),avg:hits/n}}''')
+    check(not r['bad'], r['bad']); check(r['cb'] < 80, f"cowbell on {r['cb']}/200"); check(r['avg'] < 7, f"congas {r['avg']:.1f} per 2 bars")
+    check(not pg.errs, pg.errs)
 
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
