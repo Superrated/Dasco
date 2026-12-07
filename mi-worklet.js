@@ -263,8 +263,10 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
     this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
-  strum(notes, kind, up, vel, frame) {
+  strum(notes, kind, up, vel, frame, len) {
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
+    /* v1.0 LINE note: one string that rings for its own length (single-note lines) */
+    let ringT = null; if (kind === 'l') { notes = [notes[notes.length - 1]]; kind = 'R'; ringT = Math.max(0.06, Math.min(1.2, len || 0.2)); vel *= 1.6; }
     if (kind === 'n') { notes = [notes[notes.length - 1]]; kind = 'm'; vel *= 2.1; } else if (kind === 'r') { notes = notes.slice(-3); kind = 'R'; }
     let ord = up ? notes.slice().reverse() : notes; if (up && kind !== 'R') ord = ord.slice(0, 3); // upstrokes catch the top strings
     /* v0.188 STRUM: a harder stroke is a faster sweep; upstrokes are quicker and lighter; every string lands a little unevenly;
@@ -272,7 +274,7 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     const base = (kind === 'R' ? 0.0085 : kind === 'm' ? 0.0055 : 0.0035) * (up ? 0.72 : 1) * (1.2 - 0.35 * Math.min(1, vel));
     let at = frame;
     if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28 }); at += Math.round(base * 0.9 * SR); }
-    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv }); });
+    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv, ringT }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
     /* v1.0 PICK: a 3 ms bright click of the plectrum on the strings, harder on full strums */
     this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel * (this.G.pick != null ? this.G.pick : 1);
@@ -280,8 +282,8 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   tick(frame) {
     if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
       const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb * 0.86; v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
-      v.lossT = Math.exp(-1 / ((R ? 0.26 : D ? 0.006 : 0.04) * hz)); v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
-      v.muteAt = frame + Math.round((R ? G.ring : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
+      v.lossT = Math.exp(-1 / ((R ? (G.sus || 0.9) : D ? 0.006 : 0.04) * hz)); /* v1.0: a ringing string sustains like an electric guitar */ v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
+      v.muteAt = frame + Math.round((R ? (e.ringT != null ? e.ringT : G.ring) : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
     let l = 0, r = 0;
     for (let k = 0; k < 5; k++) { const v = this.st[k]; if (!v.hz) continue; if (v.muteAt && frame >= v.muteAt) { v.lossT = Math.exp(-1 / (0.012 * v.hz)); v.muteAt = 0; }
       const x = (v.tick() + (v.aux || 0) * 0.25) * (v.g || 1); l += x * (1 - this.pan[k]); r += x * this.pan[k];
@@ -444,7 +446,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     const ev = e.ev;
     if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
-    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame);
+    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len);
     else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus);
     else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);

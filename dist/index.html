@@ -989,8 +989,10 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
     this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
-  strum(notes, kind, up, vel, frame) {
+  strum(notes, kind, up, vel, frame, len) {
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
+    /* v1.0 LINE note: one string that rings for its own length (single-note lines) */
+    let ringT = null; if (kind === 'l') { notes = [notes[notes.length - 1]]; kind = 'R'; ringT = Math.max(0.06, Math.min(1.2, len || 0.2)); vel *= 1.6; }
     if (kind === 'n') { notes = [notes[notes.length - 1]]; kind = 'm'; vel *= 2.1; } else if (kind === 'r') { notes = notes.slice(-3); kind = 'R'; }
     let ord = up ? notes.slice().reverse() : notes; if (up && kind !== 'R') ord = ord.slice(0, 3); // upstrokes catch the top strings
     /* v0.188 STRUM: a harder stroke is a faster sweep; upstrokes are quicker and lighter; every string lands a little unevenly;
@@ -998,7 +1000,7 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     const base = (kind === 'R' ? 0.0085 : kind === 'm' ? 0.0055 : 0.0035) * (up ? 0.72 : 1) * (1.2 - 0.35 * Math.min(1, vel));
     let at = frame;
     if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28 }); at += Math.round(base * 0.9 * SR); }
-    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv }); });
+    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv, ringT }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
     /* v1.0 PICK: a 3 ms bright click of the plectrum on the strings, harder on full strums */
     this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel * (this.G.pick != null ? this.G.pick : 1);
@@ -1006,8 +1008,8 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   tick(frame) {
     if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
       const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb * 0.86; v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
-      v.lossT = Math.exp(-1 / ((R ? 0.26 : D ? 0.006 : 0.04) * hz)); v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
-      v.muteAt = frame + Math.round((R ? G.ring : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
+      v.lossT = Math.exp(-1 / ((R ? (G.sus || 0.9) : D ? 0.006 : 0.04) * hz)); /* v1.0: a ringing string sustains like an electric guitar */ v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
+      v.muteAt = frame + Math.round((R ? (e.ringT != null ? e.ringT : G.ring) : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
     let l = 0, r = 0;
     for (let k = 0; k < 5; k++) { const v = this.st[k]; if (!v.hz) continue; if (v.muteAt && frame >= v.muteAt) { v.lossT = Math.exp(-1 / (0.012 * v.hz)); v.muteAt = 0; }
       const x = (v.tick() + (v.aux || 0) * 0.25) * (v.g || 1); l += x * (1 - this.pan[k]); r += x * this.pan[k];
@@ -1170,7 +1172,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     const ev = e.ev;
     if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
-    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame);
+    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len);
     else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus);
     else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
@@ -1572,7 +1574,7 @@ const GEN={
    if(d>.6||(PT.tbAll&&d>.25))e.tb=vel(PT.tb,s);
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.own?sp.own:sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];/* v0.216: sp.own = a line you wrote */return parseBass(line,d)},
- chank(seed,d,r){{const sl=spec('chank');if(sl&&sl.line!=null&&!sl.own){const Ln=GTR_LINES[sl.line%GTR_LINES.length],q=Array(64).fill(null);for(let bar=0;bar<4;bar++)(bar===3?Ln.a:Ln.b).forEach(([s,c])=>{if(d<.3&&s%4)return;q[bar*16+s]={k:'n',ln:c,up:s%2,v:s%4===0?.95:s%2?.7:.82}});return q}}const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
+ chank(seed,d,r){{const sl=spec('chank');if(sl&&sl.line!=null&&!sl.own){const Ln=GTR_LINES[sl.line%GTR_LINES.length],q=Array(64).fill(null);for(let bar=0;bar<4;bar++){const B=bar===3?Ln.a:Ln.b;B.forEach(([s,c],i)=>{if(d<.3&&s%4)return;const nx=i+1<B.length?B[i+1][0]:16;q[bar*16+s]={k:'n',ln:c,len:Math.max(1,Math.min(4,nx-s)),up:s%2,v:s%4===0?.95:s%2?.7:.82}})}return q}}const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
   for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
    p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)};/* v1.0: strokes you wrote keep their VEL */if(sp&&sp.own&&sp.ownVel){const q=sp.ownVel.find(x=>x[0]===s%g.length);if(q)p[s].v*=VEL_GAIN[q[1]]/.9}}
   return p},
@@ -2147,7 +2149,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.chankIn=G(1);{/* a clean guitar compressor evens out the strings and brings up the muted strums */const gc=DC(-30,7,6,.006,.09),mk=G(.34);M.gComp=gc;M.gMk=mk;/* v1.0: squashed harder, like the Dyna Comp on disco records: every chick equally loud and plucky *//* v0.171: 15 ms attack lets the pick's snap through before it clamps (research: slow attack for funk cleans) *//* v0.188 AMP + CABINET: a light valve-style drive (a little asymmetric, so it adds even harmonics), then a speaker cabinet:
    cut the boom below 90 Hz, scoop the boxy mids, lift the presence, and roll off the fizz above 5 kHz like a 12-inch speaker */
   const amp=ctx.createWaveShaper();{const c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1,y=1.7*x+.12*x*x;c[i]=Math.tanh(y)/Math.tanh(1.7)}amp.curve=c;amp.oversample='2x'}
-  const pre=G(1.25),cHP=BQ('highpass',90,.7),cScoop=BQ('peaking',450,1),cPres=BQ('peaking',2300,1.2),cLP1=BQ('lowpass',5200,.7),cLP2=BQ('lowpass',6800,.5),post=G(.25);cScoop.gain.value=-3;cPres.gain.value=3;
+  const pre=G(1.25),cHP=BQ('highpass',90,.7),cScoop=BQ('peaking',450,1),cPres=BQ('peaking',2300,1.2),cLP1=BQ('lowpass',5200,.7),cLP2=BQ('lowpass',6800,.5),post=G(.6);cScoop.gain.value=-3;cPres.gain.value=3;
   M.gAmp=amp;M.gPre=pre;M.gScoop=cScoop;M.gPres=cPres;M.gLP1=cLP1;M.chankIn.connect(gc).connect(mk).connect(pre).connect(amp).connect(cHP).connect(cScoop).connect(cPres).connect(cLP1).connect(cLP2).connect(post);
    /* v1.0 DOUBLE: like two takes on a record: the guitar sits a bit left, a second copy 21 ms later with a slow pitch wobble sits right */
    {const sp=(v)=>{if(!ctx.createStereoPanner)return M.chank;const q=ctx.createStereoPanner();q.pan.value=v;q.connect(M.chank);return q};M.gPost=post;const pL=sp(0),pR=sp(0),dd=ctx.createDelay(.05);dd.delayTime.value=.021;
@@ -2612,8 +2614,8 @@ function gtrVoicing(ci,sus){const gv=S.gtrShape&&S.gtrShape!=='auto'?S.gtrShape:
   if(gv==='9th'){const n=gtrFrag(ci,sus),rp=(S.key+CH[ci].off)%12;let k=n.findIndex(m=>((m%12)+12)%12===rp);if(k<0)k=0;const o=n.slice();o[k]=n[k]+(((rp+2-n[k])%12+12)%12);return o.sort((a,b)=>a-b)}
   if(v==='oct'){const n=gtrFrag(ci),top=n.at(-1);return[top-12,top]}
   const n=gtrFrag(ci,sus);if(!sus)gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
-function chankHit(t,notes,kind,up,vel){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8);if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
-  const wm=wahMode();if(wm==='env'&&M.wahF){/* v0.242: hard strokes open the wah further and close slower, muted chops just flick it */const hard=(kind==='R'||kind==='r'?1:kind==='n'?.7:.45)*(vel??1);M.wahF.frequency.cancelScheduledValues(t);M.wahF.frequency.setValueAtTime(650,t);M.wahF.frequency.linearRampToValueAtTime(900+1900*hard,t+.012);M.wahF.frequency.setTargetAtTime(620,t+.02,.03+.07*hard)}else if(wm==='sync'&&M.wahF){/* v1.0 SYNC wah: down strokes open it, up strokes close it, in time with the 16ths */const f=M.wahF.frequency;f.cancelScheduledValues(t);f.setValueAtTime(up?2300:520,t);f.linearRampToValueAtTime(up?520:2300,t+sd()*.9)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(kind==='m'||kind==='d')notes=notes.slice().sort((a,b)=>a-b).slice(-2);/* muted chops on the top two strings, like a real disco player */if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
+function chankHit(t,notes,kind,up,vel,len){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8);if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
+  const wm=wahMode();if(wm==='env'&&M.wahF){/* v0.242: hard strokes open the wah further and close slower, muted chops just flick it */const hard=(kind==='R'||kind==='r'?1:kind==='n'?.7:.45)*(vel??1);M.wahF.frequency.cancelScheduledValues(t);M.wahF.frequency.setValueAtTime(650,t);M.wahF.frequency.linearRampToValueAtTime(900+1900*hard,t+.012);M.wahF.frequency.setTargetAtTime(620,t+.02,.03+.07*hard)}else if(wm==='sync'&&M.wahF){/* v1.0 SYNC wah: down strokes open it, up strokes close it, in time with the 16ths */const f=M.wahF.frequency;f.cancelScheduledValues(t);f.setValueAtTime(up?2300:520,t);f.linearRampToValueAtTime(up?520:2300,t+sd()*.9)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(kind==='m'||kind==='d')notes=notes.slice().sort((a,b)=>a-b).slice(-2);/* muted chops on the top two strings, like a real disco player */if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel,len});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
   if(acc){g.gain.setTargetAtTime(vv*.5,t+.02,.03);g.gain.setTargetAtTime(0,t+.11,.04)}else g.gain.setTargetAtTime(0,t+.012,.016);
   const hp=BQ('highpass',320),pr=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pr.gain.value=6;
   const voi=notes.map(m=>m<62?m+12:m).sort((a,b)=>a-b),ord=up?voi.slice().reverse():voi;
@@ -2852,8 +2854,10 @@ const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500,pu:[.22,-.45]},
  twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve',pu:[.18,-.4]},
  octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct',pu:[.5,.3],dbl:.4}};
 const gtrP=()=>GTRP[gtrKind()]||GTRP.strat;
+/* v1.0 WARMTH after the spectrogram check against a real guitar: hp = low-cut factor, pk = presence peak (dB), b = string brightness, pick = click, pu = pickup comb, sus = string sustain */
+const GW={hp:.55,pk:-2.5,b:.4,mb:.75,damp:.77,st:.55,pick:.6,pu:.65,sus:.9};
 /* v1.0 AMP: CLEAN DESK (the sound so far), JAZZ CHORUS (glassy, chorus built in), TWEED (warm and a little dirty). out = level trim so all three sit the same */
-const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:1.25,scoop:-3,pres:3,lp:5200,out:1},jc:{n:'AMP: JAZZ CHORUS',pre:.9,scoop:-4,pres:4.5,lp:6800,out:1.05,ch:.6},tweed:{n:'AMP: TWEED',pre:2.6,scoop:1.5,pres:1,lp:4000,out:.52}};
+const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:1.25,scoop:-3,pres:3,lp:5200,out:1},jc:{n:'AMP: JAZZ CHORUS',pre:.9,scoop:-4,pres:4.5,lp:6800,out:1.4,ch:.6},tweed:{n:'AMP: TWEED',pre:2.6,scoop:1.5,pres:1,lp:4000,out:.52}};
 const gtrAmp=()=>GTR_AMPS[S.gtrAmp]||GTR_AMPS.desk;
 /* v1.0 WAH knob: off, SWEEP (slow wah, more as you turn), SYNC (opens and closes with every stroke: wakka-wakka) */
 const wahMode=()=>{const w=kn('chank','wah',0);return S.wah?'step':(gtrP().wah||(w>.55?'sync':w>.04?'step':null))};
@@ -2886,11 +2890,11 @@ const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */
 function applySounds(){if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
-  M.gHP.frequency.setTargetAtTime(P.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+(gPickV()-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
-  {const pu=P.pu||[.2,-.35],db=kn('chank','dbl',P.dbl??.55);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
-  {const AM=gtrAmp();if(M.gPre){M.gPre.gain.setTargetAtTime(AM.pre,t,.03);M.gScoop.gain.setTargetAtTime(AM.scoop,t,.03);M.gPres.gain.setTargetAtTime(AM.pres,t,.03);M.gLP1.frequency.setTargetAtTime(AM.lp,t,.03);if(M.gPost)M.gPost.gain.setTargetAtTime(.25*AM.out,t,.03)}}
+  /* v1.0 WARMER: keep the strings' fundamental (low cut lower), a softer presence peak */M.gHP.frequency.setTargetAtTime(P.hp*GW.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+GW.pk+(gPickV()-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
+  {const pu0=P.pu||[.2,-.35],pu=[pu0[0],pu0[1]*GW.pu],db=kn('chank','dbl',P.dbl??.55);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
+  {const AM=gtrAmp();if(M.gPre){M.gPre.gain.setTargetAtTime(AM.pre,t,.03);M.gScoop.gain.setTargetAtTime(AM.scoop,t,.03);M.gPres.gain.setTargetAtTime(AM.pres,t,.03);M.gLP1.frequency.setTargetAtTime(AM.lp,t,.03);if(M.gPost)M.gPost.gain.setTargetAtTime(.6*AM.out,t,.03)}}
   {const ph=kn('chank','phaser',P.ph||0),ch=kn('chank','chorus',Math.max(P.ch?P.ch[1]:.45,gtrAmp().ch||0));M.gPhW.gain.setTargetAtTime(ph,t,.03);M.gChD.gain.setTargetAtTime(P.ch&&kn('chank','chorus',null)==null?P.ch[0]:.001+.004*ch,t,.03);M.gChW.gain.setTargetAtTime(ch,t,.03)}setWah();
-  const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b+(gPickV()-.5)*.2,.3,.99),pick:.25+1.5*gPickV()},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
+  const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b*GW.b+(gPickV()-.5)*.2,.15,.99),mb:P.g.mb*GW.mb,damp:P.g.damp*GW.damp,st:P.g.st*GW.st,pick:(.25+1.5*gPickV())*GW.pick,sus:GW.sus},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
 
 /* ---------- percussion sets (rendered once per key, like the drum kits) ---------- */
 const PERC_V=new Set(['congaH','congaL','cb','sh','tb']);const PKITS={};
@@ -3266,7 +3270,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   else if(p==='keys'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
    sh('busy','BUSY',.5,v=>v<.2?'one hit':v<.42?'calm':v<.58?'as written':v<.8?'comping':'busy');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
    sh('chop','CHOP',0,v=>v<.05?'off':v<.35?'doubles':v<.65?'triplets':'stutter');sh('voice','VOICE',.15,v=>v<.2?'close':v<.45?'inversions':v<.7?'open':'high & wide')}
-  else if(p==='chank'){busy();add('RING',()=>(kn(p,'ring',1)-.4)/1.6,v=>{setKn(p,'ring',.4+v*1.6);applySounds()},v=>v<.3?'choked':v<.6?'normal':'ringing');
+  else if(p==='chank'){busy();add('RING',()=>(kn(p,'ring',1)-.4)/3.6,v=>{setKn(p,'ring',.4+v*3.6);applySounds()},v=>v<.08?'choked':v<.25?'normal':v<.6?'ringing':'long');
    add('WAH',()=>kn(p,'wah',0),v=>{setKn(p,'wah',v);setWah()},v=>v<.05?'off':v<=.55?'sweep '+Math.round(v/.55*100)+'%':'sync');add('FILLS',()=>kn(p,'fills',.4),v=>setKn(p,'fills',v),v=>v<.2?'off':v<.6?'every 8 bars':'every 4 bars')}
   else if(p==='perc'){busy();lvl('conga','CONGAS');add('TAMB',()=>kn(p,'tamb',.55),v=>setKn(p,'tamb',v),v=>v<.03?'off':v<.4?'soft':v<.75?'shaking':'loud');lvl('cow','COWBELL')}
   else if(p==='lead'&&hookKind()==='arp'){
@@ -3405,7 +3409,7 @@ function rollNotes(p,src){const pat=src||patFor(p,'A'),out=[];const ci=s=>slotAt
    if(p==='bass'){const b=!bassFollows()?S.slots[0]:c,m=e.ap!=null?(()=>{const c2=s%16>=12?(!bassFollows()?b:nci(s)):b;return bassRoot(c2)+bassOff(e.ap,c2)-1})():e.ln?bassRoot(!bassFollows()?b:nci(s))-1:e.tone!=null?bassRoot(b)+bassOff(e.tone,b):e.off!=null?snap(bassRoot(b)+e.off):bassRoot(b)-1;out.push({s,len:(e.len||1),m:m+12*kn('bass','oct',0),v:e.ghost?.4:1})}
    else if(p==='lead'){const m=e.c!=null?chordTone(c,e.c,55):e.arp!=null?arpPitch(e,c,s):e.mo!=null?snap(pcNear((S.key+CH[c].off)%12,60)+e.mo):leadPitch(e);out.push({s,len:(e.len||1),m:m+12*kn('lead','oct',0),v:1})}
    else if(p==='keys')voiceNotes(chordNotes(c,55),e.inv,e.open).forEach(m=>out.push({s,len:e.len||1,m,v:e.v||.8}));
-   else if(p==='chank'&&e.ln!=null)out.push({s,len:.6,m:chordTone(c,e.ln,64),v:.9});
+   else if(p==='chank'&&e.ln!=null)out.push({s,len:e.len||1,m:chordTone(c,e.ln,52),v:.9});
    else if(p==='chank')gtrVoicing(c).forEach(m=>out.push({s,len:e.k==='R'?1.6:.6,m,v:e.k==='R'?1:e.k==='m'?.6:.3}));
    else if(p==='hstr'){const w=kn('hstr','width',.3);if(e.t==='stab'||e.t==='hit'||e.t==='trem')strNotes(c,w).forEach(m=>out.push({s,len:e.t==='trem'?.6:1,m,v:e.t==='trem'?.5:1}));else if(e.t==='swell')chordNotes(c,60).forEach(m=>out.push({s,len:e.len||12,m,v:.6}));
     else if(e.t==='ost')out.push({s,len:1.6,m:chordTone(c,e.c)+12,v:1});else if(e.t==='run')out.push({s,len:1,m:pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),v:.9});else if(e.t==='line')out.push({s,len:e.len||4,m:hsPitch(e,c),v:1})}
@@ -4242,7 +4246,7 @@ const PLAY={
   else if(M.bassMove&&x.s===0)M.bassMove.frequency.setTargetAtTime(20000,x.t,.05);
   const gl=Math.pow(kn('bass','glide',0),2)*.85>((x.s*37)%100)/100;/* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e)},
  chank(x){/* v1.0 FILLS: the last beat of every 4th or 8th bar gets a fill: double-time scratches into a ring */{const fv=kn('chank','fills',.4),fe=fv<.2?0:fv<.6?8:4;if(fe&&x.bs>=12&&x.bar%fe===fe-1&&S.mineWriting!=='chank'){const ci=x.ci,v=gtrVoicing(ci),t=x.t+x.f('chank')+x.sw,h=x.hv();if(x.bs<14){chankHit(t,v,'d',false,.8*h);chankHit(t+x.d/2,v,'d',true,.65*h)}else if(x.bs===14)chankHit(t,v,'R',false,h);else chankHit(t,v,'m',true,.7*h);return}}
-  const e=x.pat('chank')[x.s];if(!e)return;if(e.ln!=null){const cl=x.turn&&x.bs>=14?x.nci:x.ci;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.4,[chordTone(cl,e.ln,64)],'n',e.up,(e.v||1)*x.hv());return}const ci=x.turn&&x.bs>=14?x.nci:x.ci;const k=e.k||(e.acc?'R':'m'),sus=k==='R'&&x.bs===14&&x.bar%2===1&&CH[ci].t[1]===3;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci,sus),k,e.up,(e.v||1)*x.hv())},
+  const e=x.pat('chank')[x.s];if(!e)return;if(e.ln!=null){const cl=x.turn&&x.bs>=14?x.nci:x.ci;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.4,[chordTone(cl,e.ln,52)],'l',e.up,(e.v||1)*x.hv(),(e.len||1)*x.d*.95*kn('chank','ring',1));return}const ci=x.turn&&x.bs>=14?x.nci:x.ci;const k=e.k||(e.acc?'R':'m'),sus=k==='R'&&x.bs===14&&x.bar%2===1&&CH[ci].t[1]===3;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci,sus),k,e.up,(e.v||1)*x.hv())},
  keys(x){const kk=keysKind(),stabby=!SUSTAIN.has(kk);
   /* chord push: in bar 4 the next chord arrives an 8th early */
   if(x.turn&&stabby&&x.bs>=14){if(x.bs===14&&x.nci!==x.ci){S.pushed=x.bar+1;keysNote(x.t+x.f('keys')+x.sw,chordNotes(x.nci,55),2*x.d,{stab:1,vel:.085})}if(x.nci!==x.ci)return}

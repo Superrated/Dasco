@@ -40,8 +40,10 @@ const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500,pu:[.22,-.45]},
  twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve',pu:[.18,-.4]},
  octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct',pu:[.5,.3],dbl:.4}};
 const gtrP=()=>GTRP[gtrKind()]||GTRP.strat;
+/* v1.0 WARMTH after the spectrogram check against a real guitar: hp = low-cut factor, pk = presence peak (dB), b = string brightness, pick = click, pu = pickup comb, sus = string sustain */
+const GW={hp:.55,pk:-2.5,b:.4,mb:.75,damp:.77,st:.55,pick:.6,pu:.65,sus:.9};
 /* v1.0 AMP: CLEAN DESK (the sound so far), JAZZ CHORUS (glassy, chorus built in), TWEED (warm and a little dirty). out = level trim so all three sit the same */
-const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:1.25,scoop:-3,pres:3,lp:5200,out:1},jc:{n:'AMP: JAZZ CHORUS',pre:.9,scoop:-4,pres:4.5,lp:6800,out:1.05,ch:.6},tweed:{n:'AMP: TWEED',pre:2.6,scoop:1.5,pres:1,lp:4000,out:.52}};
+const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:1.25,scoop:-3,pres:3,lp:5200,out:1},jc:{n:'AMP: JAZZ CHORUS',pre:.9,scoop:-4,pres:4.5,lp:6800,out:1.4,ch:.6},tweed:{n:'AMP: TWEED',pre:2.6,scoop:1.5,pres:1,lp:4000,out:.52}};
 const gtrAmp=()=>GTR_AMPS[S.gtrAmp]||GTR_AMPS.desk;
 /* v1.0 WAH knob: off, SWEEP (slow wah, more as you turn), SYNC (opens and closes with every stroke: wakka-wakka) */
 const wahMode=()=>{const w=kn('chank','wah',0);return S.wah?'step':(gtrP().wah||(w>.55?'sync':w>.04?'step':null))};
@@ -74,11 +76,11 @@ const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */
 function applySounds(){if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
-  M.gHP.frequency.setTargetAtTime(P.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+(gPickV()-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
-  {const pu=P.pu||[.2,-.35],db=kn('chank','dbl',P.dbl??.55);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
-  {const AM=gtrAmp();if(M.gPre){M.gPre.gain.setTargetAtTime(AM.pre,t,.03);M.gScoop.gain.setTargetAtTime(AM.scoop,t,.03);M.gPres.gain.setTargetAtTime(AM.pres,t,.03);M.gLP1.frequency.setTargetAtTime(AM.lp,t,.03);if(M.gPost)M.gPost.gain.setTargetAtTime(.25*AM.out,t,.03)}}
+  /* v1.0 WARMER: keep the strings' fundamental (low cut lower), a softer presence peak */M.gHP.frequency.setTargetAtTime(P.hp*GW.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+GW.pk+(gPickV()-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
+  {const pu0=P.pu||[.2,-.35],pu=[pu0[0],pu0[1]*GW.pu],db=kn('chank','dbl',P.dbl??.55);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
+  {const AM=gtrAmp();if(M.gPre){M.gPre.gain.setTargetAtTime(AM.pre,t,.03);M.gScoop.gain.setTargetAtTime(AM.scoop,t,.03);M.gPres.gain.setTargetAtTime(AM.pres,t,.03);M.gLP1.frequency.setTargetAtTime(AM.lp,t,.03);if(M.gPost)M.gPost.gain.setTargetAtTime(.6*AM.out,t,.03)}}
   {const ph=kn('chank','phaser',P.ph||0),ch=kn('chank','chorus',Math.max(P.ch?P.ch[1]:.45,gtrAmp().ch||0));M.gPhW.gain.setTargetAtTime(ph,t,.03);M.gChD.gain.setTargetAtTime(P.ch&&kn('chank','chorus',null)==null?P.ch[0]:.001+.004*ch,t,.03);M.gChW.gain.setTargetAtTime(ch,t,.03)}setWah();
-  const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b+(gPickV()-.5)*.2,.3,.99),pick:.25+1.5*gPickV()},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
+  const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b*GW.b+(gPickV()-.5)*.2,.15,.99),mb:P.g.mb*GW.mb,damp:P.g.damp*GW.damp,st:P.g.st*GW.st,pick:(.25+1.5*gPickV())*GW.pick,sus:GW.sus},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
 
 /* ---------- percussion sets (rendered once per key, like the drum kits) ---------- */
 const PERC_V=new Set(['congaH','congaL','cb','sh','tb']);const PKITS={};

@@ -255,7 +255,7 @@ const GEN={
    if(d>.6||(PT.tbAll&&d>.25))e.tb=vel(PT.tb,s);
    for(const k in e)if(!e[k])delete e[k];p.push(e)}return p},
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.own?sp.own:sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];/* v0.216: sp.own = a line you wrote */return parseBass(line,d)},
- chank(seed,d,r){{const sl=spec('chank');if(sl&&sl.line!=null&&!sl.own){const Ln=GTR_LINES[sl.line%GTR_LINES.length],q=Array(64).fill(null);for(let bar=0;bar<4;bar++)(bar===3?Ln.a:Ln.b).forEach(([s,c])=>{if(d<.3&&s%4)return;q[bar*16+s]={k:'n',ln:c,up:s%2,v:s%4===0?.95:s%2?.7:.82}});return q}}const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
+ chank(seed,d,r){{const sl=spec('chank');if(sl&&sl.line!=null&&!sl.own){const Ln=GTR_LINES[sl.line%GTR_LINES.length],q=Array(64).fill(null);for(let bar=0;bar<4;bar++){const B=bar===3?Ln.a:Ln.b;B.forEach(([s,c],i)=>{if(d<.3&&s%4)return;const nx=i+1<B.length?B[i+1][0]:16;q[bar*16+s]={k:'n',ln:c,len:Math.max(1,Math.min(4,nx-s)),up:s%2,v:s%4===0?.95:s%2?.7:.82}})}return q}}const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
   for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
    p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)};/* v1.0: strokes you wrote keep their VEL */if(sp&&sp.own&&sp.ownVel){const q=sp.ownVel.find(x=>x[0]===s%g.length);if(q)p[s].v*=VEL_GAIN[q[1]]/.9}}
   return p},
