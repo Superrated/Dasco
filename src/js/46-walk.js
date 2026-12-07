@@ -23,6 +23,16 @@ const SGT={
  sample:{hi:'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',ok:['Filter it! Filter it!','Ooh, French.']},
  feel:{hi:'Last thing, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket... then FINISH.',ok:['Oh, that pocket.','Now it breathes.','Funky. Very funky.']}};
 const DICE=['Sgt. Groove rolls the dice!','Trust the dog.','Wild card! Do not ask me why.','I found this one under the couch.'];
+/* v1.1 CHORD MEMORY cards: one chord shape slid to every root (CHORD SHAPE: PARALLEL), a stab rhythm and a sound that suit it.
+   Progressions with roots that move in steps and leaps, so the sliding shape is heard; short stabs, never long pads. */
+const MEM_CARDS=[{n:'MEMORY STAB',s:'one shape on the offbeats',c:[0,4,5,4],own:'..9...9...9...9.',snd:'piano'},
+ {n:'ORGAN MEMORY',s:'organ stabs on the and of 2 and 4',c:[0,5,4,5],own:'......9.....9.7.',snd:'organ'},
+ {n:'FRENCH SLIDE',s:'one stab sliding down the scale',c:[0,5,4,3],own:'9..9..9...9..9..',snd:'vasyncs'},
+ {n:'PUSHED MEMORY',s:'pushed stabs, very 90s',c:[0,2,4,5],own:'..9..9....9..9.7',snd:'piano'},
+ {n:'DEEP MEMORY',s:'two hits, lots of air',c:[0,0,4,5],own:'9.....9.........',snd:'dxep'},
+ {n:'BRASS MEMORY',s:'one brass shape, hit hard',c:[0,4,2,5],own:'9...9..9..9...9.',snd:'brass'}];
+function memCard(){const m=rnd(MEM_CARDS),snd=SOUNDS.keys.some(x=>x[0]===m.snd)?m.snd:'piano',nm=(SOUNDS.keys.find(x=>x[0]===snd)||[0,snd])[1];
+  return {p:'keys',rs:rint(),snd,f:{chords:m.c.slice(),rate:1,own:m.own,par:true},dens:.55,title:m.n,sub:m.s+' · chord memory · '+nm,mem:1}}
 const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV9',c:[0,6,0,6]},{n:'ITALO DRAMA',s:'i – VI – VII – i',c:[0,4,5,0]},{n:'DEEP GROOVE',s:'i – ♭VII',c:[0,5,0,5]},
  {n:'ONE-CHORD TRANCE',s:'i all night',c:[0,0,0,0]},{n:'CITY NIGHTS',s:'i – III – iv – v',c:[0,1,2,3]},{n:'LATE NIGHT',s:'i – i – iv – iv',c:[0,0,2,2]},{n:'SPACE LIFT',s:'i – VI – ♭VII – ♭VII',c:[0,4,5,5]},
  {n:'UPLIFT',s:'iv – v – i – i',c:[2,3,0,0]},{n:'FRENCH FILTER',s:'VI – VII – i – i',c:[4,5,0,0]},
@@ -71,11 +81,11 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='hstr'){const st=rnd(STR_STYLES);c.f={style:st};c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
-  if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1}
+  if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1;S.parallel=!!c.f.par}
   if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=hookOf(c.f);S.leadDbl=H.dbl||0}
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);/* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
-  if(c.p==='keys'&&S.walk.cur.bass&&!S.askedFollow){S.askedFollow=true;saveSoon();askFollow()}else{S.walk.cur[c.p]=c;sgtSay(bandTip(c.p)||(c.title?c.title.charAt(0)+c.title.slice(1).toLowerCase()+'. ':'')+rnd(SGT[c.p].ok))}
+  if(c.p==='keys'&&S.walk.cur.bass&&!S.askedFollow){S.askedFollow=true;saveSoon();askFollow()}else{S.walk.cur[c.p]=c;sgtSay(bandTip(c.p)||(c.mem?rnd(['Chord memory! One shape, slid to every chord. Pure 90s house.','One chord shape on every root, like an old sampler. Listen to it rub a little.','Memory stab. Same shape, new root, every bar.']):'')||(c.title?c.title.charAt(0)+c.title.slice(1).toLowerCase()+'. ':'')+rnd(SGT[c.p].ok))}
   S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
 function pickCard(c){ensureAudio();if(c.p==='bpm'){pickBpm(c);return}if(c.mine){const O=mineOwn(c.p).find(x=>x.n===c.mn);if(O){mineApply(c.p,O);if(!S.playing)start();refreshWalk();saveSoon()}return}if(c.loop){const v=LOOP_LIST.find(x=>x.id===c.lid);if(!v){sgtSay('That loop is gone from MY LOOPS.');return}if(SMP&&SMP.lid===c.lid&&S.smp.on){goStep(WALK.indexOf('sample'));return}loopLoad(v);SMP.lid=c.lid;smpMixSet('lead');S.smp.on=true;S.smpView='play';sgtSay('Your loop '+v.name+' takes the hook. Tap it again to shape it on SAMPLE IT.');refreshWalk();saveSoon();return}const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
   /* the KEYS switch stays off while you pick progressions */if(S.players[c.p]&&S.players[c.p].mute&&c.p!=='keys'){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();const t=bandTip(c.p)||tweakLine(c.p);if(t)sgtSay(t);return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
