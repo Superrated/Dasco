@@ -626,3 +626,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #songView .mixhint{font-size:11px;margin:2px 0}@media (max-height:700px){#songView .songmix .mixrow{min-height:25px}#songView .songmix .mixrow button{min-height:23px}#songView .mstpre button{min-height:28px}#songView .mixh{margin-top:2px}}
 #songView .dgrow{display:flex!important;align-items:center;gap:8px}#songView .dgrow b{white-space:nowrap}#songView .dgrow button{flex:0 0 54px}
 #box .mtools button{padding:0 3px!important;font-size:12px!important;min-width:0}
+#box .mtools.nosel button:not(:last-child),#box .mtools.nosel button{opacity:.55}

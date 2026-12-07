@@ -98,16 +98,16 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
   if(W.rows){b.classList.add('rowsmode');const rr=el('div','frow minerows');W.rows.forEach(([k,l])=>{const x=btn(l,()=>{S.mineRow=k;S.mineStep=null;S.mineUndo=[];redraw()});if(k===rw)x.classList.add('on');if((O.rows[k]||[]).length)x.classList.add('has');rr.append(x)});b.append(rr)}
   const E=sel!=null?at(sel):null,ed=f=>()=>{if(!E)return;snap();f(E);re();hear(E[0]);redraw()};
   if(W.rows)b.append(row(btn('▲ LOUDER',ed(e=>{e[1]=Math.min(W.max,e[1]+1)})),btn('▼ SOFTER',ed(e=>{e[1]=Math.max(0,e[1]-1)}))));
-  else b.append(row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold mbig'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold mbig'),...(W.noLen?[]:[btn('LONGER',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORTER',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))])));
+  /* v1.0 melodic parts: one compact row to change the selected note (tap a note to select it) */
+  else{const r=row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold'),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
-  if(!W.rows)b.append(row(btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}),btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()})));
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
   const inBar=k=>O.ev.filter(x=>Math.floor(x[0]/16)===k),put=k=>{O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==k).concat(S.mineClip.map(([s,c,l])=>[k*16+s,c,l]));O.ev.sort((a,c)=>a[0]-c[0])},clip=S.mineClip&&S.mineClipP===p;
   const tools=[btn('COPY',()=>{S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;toast('Bar '+(bar+1)+' copied. Go to another bar and tap PASTE.');redraw()}),
    btn(clip?'PASTE ◂'+(S.mineClipB+1):'PASTE',()=>{if(!clip){toast('COPY a bar first');return}snap();put(bar);S.mineStep=null;re();redraw()},clip?'on':''),
    btn('TO ALL BARS',()=>{snap();S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;[0,1,2,3].forEach(k=>{if(k!==bar)put(k)});re();toast('Bar '+(bar+1)+' copied to all 4 bars.');redraw()})];
   /* beat grids: UNDO, CLEAR, COPY, PASTE and TO ALL in one row; melodic parts keep two rows */
-  if(W.rows){tools[2].textContent='TO ALL';clrB.textContent='CLEAR';const r=row(undoB,clrB,...tools);r.classList.add('mtools');b.append(r)}else b.append(row(...tools));
+  {tools[2].textContent='TO ALL';clrB.textContent='CLEAR';const r=row(undoB,clrB,...tools);r.classList.add('mtools');b.append(r)}
   /* v1.0: SOLO hears only the part you are writing; DONE turns it off again */
   const solo=S.walkSolo===p,lp=S.barLoop!=null;if(lp)S.barLoop=bar;
   b.append(row(btn(solo?'SOLO ON':'SOLO',()=>{ensureAudio();walkSolo(solo?null:p);if(!S.playing)start();redraw()},solo?'on':''),btn(lp?'🔁 BAR '+(bar+1)+' ON':'🔁 THIS BAR',()=>{ensureAudio();S.barLoop=lp?null:bar;if(!S.playing)start();redraw()},lp?'on':''),btn('DONE',()=>{if(S.walkSolo)walkSolo(null);S.barLoop=null;mineNameSheet(p,O)},'gold')))}
