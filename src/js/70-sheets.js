@@ -39,12 +39,12 @@ function trimBuf(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChanne
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec=null;
-async function micStart(onTick,onLevel){/* v1.0: the band pauses while you record and comes back by itself afterwards */const wasPlaying=S.playing;if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});await new Promise(r=>setTimeout(r,120));
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+async function micStart(onTick,onLevel){/* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */const wasPlaying=false;if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setValueAtTime(0,ctx.currentTime)}await new Promise(r=>setTimeout(r,350));
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){if(M.out)M.out.gain.setTargetAtTime(1,ctx.currentTime,.02);throw e}
   const src=ctx.createMediaStreamSource(stream),sp=ctx.createScriptProcessor(4096,1,1),mute=G(0),parts=[],max=ctx.sampleRate*12;let n=0;
   sp.onaudioprocess=e=>{if(n>=max)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));parts.push(a);n+=a.length;let pk=0;for(const x of a)pk=Math.max(pk,Math.abs(x));onLevel&&onLevel(pk);if(n>=max&&micRec)micRec.autoStop&&micRec.autoStop()};
   src.connect(sp).connect(mute).connect(ctx.destination);const t0=Date.now(),iv=setInterval(()=>onTick&&onTick((Date.now()-t0)/1000),200);
-  micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
+  micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setTargetAtTime(1,ctx.currentTime+.05,.02)}if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
 /* peak-normalize a vocal to -1 dBFS */
 /* v1.0: normBuf now means auto loudness (it used to push the peak to full level) */
 function normBuf(buf){return autoLoud(buf)}

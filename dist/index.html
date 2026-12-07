@@ -806,6 +806,10 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 @media (max-height:740px) and (orientation:portrait){#wknobs:has(.kchips.srow) #roll{min-height:56px}#wknobs:has(.kchips.srow) .kchips.srow .slab{display:none}}
 #wtools #wfollow.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
 #wtools #wgfollow.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
+/* v1.1 SAMPLE IT, RHYTHM tab: the chop tiles give way so the knob row below always shows in full (taller fonts on Android clipped it) */
+#wknobs:has(.chopgrid) .chopgrid{flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);overflow:hidden}
+#wknobs:has(.chopgrid) .chopgrid button{min-height:0}
+#wknobs:has(.chopgrid)>.kgrid,#wknobs:has(.chopgrid)>.srow2{flex:none}
 
 </style>
 </head>
@@ -3835,7 +3839,7 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
       km.addEventListener('click',()=>{ensureAudio();if(S.walkSolo)walkSolo(null);S.players.keys.mute=!off;dirty();saveSoon();refreshWalk()});box.append(km)}}}}
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
-  $('#wedit').hidden=p==='keys'||!(EDIT[p]||MINE_W[p])||!T;$('#wplayb').hidden=true;S.wPlay=false;$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);{/* v1.1 BASS FOLLOWS CHORDS: always visible on the BASS and CHORDS card screens */const fb=$('#wfollow'),fo=S.bassFollow!==false;fb.hidden=!(['bass','keys'].includes(p)&&!T);fb.textContent=fo?'BASS FOLLOWS CHORDS':'BASS STAYS ON ROOT';fb.classList.toggle('on',fo);/* the same for the guitar: follows, holds one chord, or doubles the bass */const gb=$('#wgfollow'),gm=S.gtrDbl?'dbl':gtrFollows()?'fol':'hold';gb.hidden=!(['chank','keys'].includes(p)&&!T);gb.textContent=gm==='dbl'?'GUITAR DOUBLES BASS':gm==='fol'?'GUITAR FOLLOWS CHORDS':'GUITAR HOLDS ONE CHORD';gb.classList.toggle('on',gm!=='hold')}$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
+  $('#wedit').hidden=p==='keys'||!(EDIT[p]||MINE_W[p])||!T;$('#wplayb').hidden=true;S.wPlay=false;$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);{/* v1.1 BASS FOLLOWS CHORDS: always visible on the BASS and CHORDS card screens */const fb=$('#wfollow'),fo=S.bassFollow!==false;fb.hidden=!(['bass','keys'].includes(p)&&!T);fb.textContent=fo?'BASS FOLLOWS CHORDS':'BASS STAYS ON ROOT';fb.classList.toggle('on',fo);/* the same for the guitar: follows, holds one chord, or doubles the bass */const gb=$('#wgfollow'),gm=S.gtrDbl?'dbl':gtrFollows()?'fol':'hold';gb.hidden=!(p==='chank'&&!T);gb.textContent=gm==='dbl'?'GUITAR DOUBLES BASS':gm==='fol'?'GUITAR FOLLOWS CHORDS':'GUITAR HOLDS ONE CHORD';gb.classList.toggle('on',gm!=='hold')}$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
   if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
   $('#wback').disabled=i===0&&!T;{const nx=$('#wnext');nx.textContent='';if(i<WALK.length-1){nx.append('NEXT',el('span','nxp',': '+WLABEL[WALK[i+1]]),' ▸')}else nx.textContent='FINISH ▸'}}
@@ -5794,12 +5798,12 @@ function trimBuf(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChanne
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec=null;
-async function micStart(onTick,onLevel){/* v1.0: the band pauses while you record and comes back by itself afterwards */const wasPlaying=S.playing;if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});await new Promise(r=>setTimeout(r,120));
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+async function micStart(onTick,onLevel){/* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */const wasPlaying=false;if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setValueAtTime(0,ctx.currentTime)}await new Promise(r=>setTimeout(r,350));
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){if(M.out)M.out.gain.setTargetAtTime(1,ctx.currentTime,.02);throw e}
   const src=ctx.createMediaStreamSource(stream),sp=ctx.createScriptProcessor(4096,1,1),mute=G(0),parts=[],max=ctx.sampleRate*12;let n=0;
   sp.onaudioprocess=e=>{if(n>=max)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));parts.push(a);n+=a.length;let pk=0;for(const x of a)pk=Math.max(pk,Math.abs(x));onLevel&&onLevel(pk);if(n>=max&&micRec)micRec.autoStop&&micRec.autoStop()};
   src.connect(sp).connect(mute).connect(ctx.destination);const t0=Date.now(),iv=setInterval(()=>onTick&&onTick((Date.now()-t0)/1000),200);
-  micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
+  micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setTargetAtTime(1,ctx.currentTime+.05,.02)}if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
 /* peak-normalize a vocal to -1 dBFS */
 /* v1.0: normBuf now means auto loudness (it used to push the peak to full level) */
 function normBuf(buf){return autoLoud(buf)}

@@ -789,3 +789,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 @media (max-height:740px) and (orientation:portrait){#wknobs:has(.kchips.srow) #roll{min-height:56px}#wknobs:has(.kchips.srow) .kchips.srow .slab{display:none}}
 #wtools #wfollow.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
 #wtools #wgfollow.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
+/* v1.1 SAMPLE IT, RHYTHM tab: the chop tiles give way so the knob row below always shows in full (taller fonts on Android clipped it) */
+#wknobs:has(.chopgrid) .chopgrid{flex:1 1 0;min-height:0;grid-auto-rows:minmax(0,1fr);overflow:hidden}
+#wknobs:has(.chopgrid) .chopgrid button{min-height:0}
+#wknobs:has(.chopgrid)>.kgrid,#wknobs:has(.chopgrid)>.srow2{flex:none}
