@@ -263,8 +263,8 @@ function editSheet(p){const E=EDIT[p];if(!E)return;ensureAudio();pushHist(p);let
     for(let s=0;s<16;s++){const st=bar*16+s,val=E.get(P.pat[st]||(p==='drums'||p==='perc'?{}:null),v),c=el('button',val?'on':'');c.style.setProperty('--c',COL[p]);c.style.setProperty('--v',typeof val==='number'?val:val?1:0);
      c.append(el('small','',String(s/4+1|0)+(s%4?'.'+(s%4+1):'')),el('b','',E.lab(val)));if(s%4===0)c.classList.add('beat');
      c.addEventListener('click',()=>{const cur=E.get(P.pat[st]||(p==='drums'||p==='perc'?{}:null),v),nx=E.cyc(cur);P.pat[st]=E.set(P.pat[st]?{...P.pat[st]}:(p==='drums'||p==='perc'?{}:null),v,nx);P.patB=P.pat;P.kept=true;dropCache(p);dirty();saveSoon();draw()});grid.append(c)}};
-   E.voices.forEach(([k,l],i)=>{const x=btn(l,()=>{vi=i;draw()});tabs.append(x)});['BAR 1','BAR 2'].forEach((l,i)=>bars.append(btn(l,()=>{bar=i;draw()})));
-   b.append(el('h2','','EDIT '+WLABEL[p]),tabs,grid,row(bars,btn('CLEAR',()=>{const v=E.voices[vi][0];for(let s=0;s<32;s++)P.pat[s]=E.set(P.pat[s]?{...P.pat[s]}:(p==='drums'||p==='perc'?{}:null),v,E.voices.length>1?0:'');P.patB=P.pat;P.kept=true;dropCache(p);dirty();draw()}),btn('DONE',closeSheet,'gold')));
+   E.voices.forEach(([k,l],i)=>{const x=btn(l,()=>{vi=i;draw()});tabs.append(x)});/* v1.0: a 4-bar card shows all 4 bars, so your edits reach bars 3 and 4 too */(P.pat.length>=64?['1','2','3','4']:['BAR 1','BAR 2']).forEach((l,i)=>bars.append(btn(l,()=>{bar=i;draw()})));
+   b.append(el('h2','','EDIT '+WLABEL[p]),tabs,grid,row(bars,btn('CLEAR',()=>{const v=E.voices[vi][0];for(let s=0;s<P.pat.length;s++)P.pat[s]=E.set(P.pat[s]?{...P.pat[s]}:(p==='drums'||p==='perc'?{}:null),v,E.voices.length>1?0:'');P.patB=P.pat;P.kept=true;dropCache(p);dirty();draw()}),btn('DONE',closeSheet,'gold')));
    if(!S.playing)start();draw()})}
 /* tap a rhythm: optional, steers the cards (rim accents, congas, hook rhythm) */
 function tapSheet(){ensureAudio();sheet(b=>{const pad=el('div','tappad','TAP');pad.addEventListener('pointerdown',e=>{e.preventDefault();seedTap();pad.classList.remove('hit');void pad.offsetWidth;pad.classList.add('hit')});

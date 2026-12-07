@@ -66,7 +66,7 @@ function abPart(p){if(!S.alt[p]){sgtSay('Change something first, then flip A/B t
 
 /* ---------- SGT. IMPROVISES: small twists that keep the feel ---------- */
 function improvise(p){pushHist(p);const P=S.players[p],r=Math.random,ri=n=>Math.floor(r()*n);
-  const twist=(pat,n,fn)=>{const o=pat.map(e=>e?{...e}:null);for(let k=0;k<n;k++)fn(o,ri(32));return o};
+  const twist=(pat,n,fn)=>{const o=pat.map(e=>e?{...e}:null);for(let k=0;k<n*(o.length>=64?2:1);k++)fn(o,ri(o.length>=64?64:32));return o};/* v1.0: on a 4-bar card IMPROVISE touches all 4 bars (with as many changes per bar as before) */
   if(p==='drums'||p==='perc'||p==='chank'){P.pat=twist(P.pat,3,(o,s)=>{
     if(p==='drums'){const e=o[s]||{};const opt=pick(r,['gh','rim','oh','k']);if(opt==='k'&&s%4===0)return;if(e[opt])delete e[opt];else e[opt]=opt==='gh'?.35:opt==='rim'?.6:opt==='oh'?.8:.7;o[s]=e}
     else if(p==='perc'){const e=o[s]||{};const opt=pick(r,['hi','lo','cb']);if(e[opt])delete e[opt];else e[opt]=.6+.3*r();o[s]=e}

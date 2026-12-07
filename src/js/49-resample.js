@@ -53,10 +53,11 @@ const smpSrcName=()=>(SMP_SRC.find(x=>x[0]===(S.smpSrc||'band'))||SMP_SRC[0])[1]
 /* v1.0 4-BAR LOOPS: a loop is 2 or 4 bars (SMP.bars). It is always cut into 32 slices; in a 4-bar loop each slice lasts an 8th note, so chops, pads, LENGTH and START all keep working */
 const smpB=()=>SMP&&SMP.bars===4?2:1,smpSpan=()=>32*sd()*smpB();
 /* bars needed to hold your whole chord progression: 4 if bars 3-4 differ from bars 1-2, else 2 */
-const progBars=()=>(S.slots&&S.slots.length>=4&&(S.slots[2]!==S.slots[0]||S.slots[3]!==S.slots[1]))?4:2;
+/* sampling stays at 2 bars max (your choice); it starts on the first bar of the progression so it lines up with chords 1 and 2 */
+const progBars=()=>2;
 /* the next start of a 2- or 4-bar phrase, so a sampled loop lines up with the chords */
 function nextPhraseTime(bars){if(!S.playing)return ctx.currentTime+.5;const L=16*bars;return S.nextT+((L-S.vstep%L)%L)*sd()}
-function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp.on=false;const BARS=progBars(),sr=ctx.sampleRate,t0=nextPhraseTime(BARS),N=Math.round(16*BARS*sd()*sr),L=new Float32Array(N),R=new Float32Array(N);let n=0;
+function sampleIt(){ensureAudio();if(!S.playing)start();if(S.smpRec)return;S.smp.on=false;const BARS=progBars(),sr=ctx.sampleRate,t0=nextPhraseTime(4),N=Math.round(16*BARS*sd()*sr),L=new Float32Array(N),R=new Float32Array(N);let n=0;
   const src=S.smpSrc||'band',node=src==='band'?M.master:M.post[src];if(src!=='band'&&S.players[src]&&S.players[src].mute){sgtSay(smpSrcName()+' is not playing. Pick a card for it first, or sample FROM another part.');return}const done=(L,R)=>{S.smpRec=false;smpSet(L,R,sr,S.bpm,null);SMP.bars=BARS;SMP.src=src;SMP.from='song';S.smpView='play';smpMixSet(src==='band'?'lead':src);smpApply();S.smp.on=true;smpStore();sgtSay('Got it! Now that is a disco sample. Play with FILTER and CHOP.');refreshWalk();saveSoon()};
   /* v0.198: record in the audio worklet, frame-exact. Old way (ScriptProcessor) hears its input two buffers late, so its start point was ~0.19 s early */
   if(MI){try{const rn=new AudioWorkletNode(ctx,'dd-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit',processorOptions:{t0,n:N}}),mute=G(0);node.connect(rn);rn.connect(mute).connect(ctx.destination);S.smpRec=true;sgtSay('Recording '+BARS+' bars of '+(src==='band'?'your band':'the '+smpSrcName().toLowerCase())+'... hold still!');refreshWalk();
