@@ -78,7 +78,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   if(!track&&S.vstep%16===0){const tn=t+16*x.d;voxGrooveFires((S.vstep/16|0)+1).filter(k=>S.vox[k].swell&&(voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>tn+.08))).forEach(k=>playSwell(S.vox[k],tn))}
   if(!track&&S.vstep%16===0)voxGrooveFires(S.vstep/16|0).filter(k=>voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>t+.08)).forEach(k=>playVox(k,t));
   advance(t,x,x.on('drums')&&x.s%4===0&&!(b&&b.noKick))}
-function advance(t,x,k){uiQ.push({t,s:x.s,bar:x.bar,v:S.vstep,k,pbar:S.pbar,blk:S.blk});S.lastT=t;S.lastAbs=S.abs;S.vstep++;S.abs++}
+function advance(t,x,k){uiQ.push({t,s:x.s,bar:x.bar,v:S.vstep,k,pbar:S.pbar,blk:S.blk});S.lastT=t;S.lastAbs=S.abs;S.vstep++;S.abs++;/* v1.0 THIS BAR: while writing a pattern, the groove repeats only the bar you are editing */if(S.barLoop!=null&&S.mode!=='track'&&S.vstep%16===0)S.vstep=S.vstep-S.vstep%64+S.barLoop*16}
 
 const PLAY={
  drums(x){if(smpOn()){x.kickOnly=smpKickOnly()}if(x.b&&x.b.kickOnly)x.kickOnly=true;const {t,s,bs,bar,b,d}=x,e=(x.kickOnly?{k:(x.pat('drums')[s]||{}).k}:x.pat('drums')[s])||{},kname=kitName(),on=x.on('drums');

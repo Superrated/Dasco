@@ -93,24 +93,24 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
   const g=el('div','minegrid');for(let k=0;k<16;k++){const s=bar*16+k,e=at(s),hold=!e&&O.ev.find(x=>x[0]<s&&x[0]+x[2]>s&&Math.floor(x[0]/16)===bar);
    const t=el('button','mtile'+(e?' on':'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
    if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
-   t.addEventListener('click',()=>{if(e){S.mineStep=sel===s?null:s;hear(s)}else{snap();const prev=O.ev.filter(x=>x[0]<s).sort((a,c)=>c[0]-a[0])[0];O.ev.push([s,prev?prev[1]:W.def,1]);O.ev.sort((a,c)=>a[0]-c[0]);S.mineStep=s;re();hear(s)}redraw()});g.append(t)}
+   t.addEventListener('click',()=>{if(e&&W.rows){snap();O.ev=O.ev.filter(x=>x!==e);if(S.mineStep===s)S.mineStep=null;re();redraw();return}if(e){S.mineStep=sel===s?null:s;hear(s)}else{snap();const prev=O.ev.filter(x=>x[0]<s).sort((a,c)=>c[0]-a[0])[0];O.ev.push([s,prev?prev[1]:W.def,1]);O.ev.sort((a,c)=>a[0]-c[0]);S.mineStep=s;re();hear(s)}redraw()});g.append(t)}
   b.append(g);
   if(W.rows){b.classList.add('rowsmode');const rr=el('div','frow minerows');W.rows.forEach(([k,l])=>{const x=btn(l,()=>{S.mineRow=k;S.mineStep=null;S.mineUndo=[];redraw()});if(k===rw)x.classList.add('on');if((O.rows[k]||[]).length)x.classList.add('has');rr.append(x)});b.append(rr)}
   const E=sel!=null?at(sel):null,ed=f=>()=>{if(!E)return;snap();f(E);re();hear(E[0]);redraw()};
-  b.append(row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold mbig'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold mbig'),...(W.noLen?[]:[btn('LONGER',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORTER',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))])));
-  b.append(row(btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}),btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()})));
+  if(W.rows)b.append(row(btn('▲ LOUDER',ed(e=>{e[1]=Math.min(W.max,e[1]+1)})),btn('▼ SOFTER',ed(e=>{e[1]=Math.max(0,e[1]-1)}))));
+  else b.append(row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold mbig'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold mbig'),...(W.noLen?[]:[btn('LONGER',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORTER',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))])));
+  const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
+  if(!W.rows)b.append(row(btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}),btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()})));
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
   const inBar=k=>O.ev.filter(x=>Math.floor(x[0]/16)===k),put=k=>{O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==k).concat(S.mineClip.map(([s,c,l])=>[k*16+s,c,l]));O.ev.sort((a,c)=>a[0]-c[0])},clip=S.mineClip&&S.mineClipP===p;
-  b.append(row(btn('COPY',()=>{S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;toast('Bar '+(bar+1)+' copied. Go to another bar and tap PASTE.');redraw()}),
+  const tools=[btn('COPY',()=>{S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;toast('Bar '+(bar+1)+' copied. Go to another bar and tap PASTE.');redraw()}),
    btn(clip?'PASTE ◂'+(S.mineClipB+1):'PASTE',()=>{if(!clip){toast('COPY a bar first');return}snap();put(bar);S.mineStep=null;re();redraw()},clip?'on':''),
-   btn('TO ALL BARS',()=>{snap();S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;[0,1,2,3].forEach(k=>{if(k!==bar)put(k)});re();toast('Bar '+(bar+1)+' copied to all 4 bars.');redraw()})));
-  const pad=el('button','minepad');pad.append(el('b','','TAP + SWIPE'),el('small','',p==='keys'||W.rows?'tap in rhythm while it plays · slide up for harder hits':'tap in rhythm while it plays · slide up/down for higher/lower'));let y0=null,E2=null,c0=0;
-  pad.addEventListener('pointerdown',e=>{ensureAudio();if(!S.playing){start();toast('Playing. Tap along!');return}const s=((S.ui.s%64)+64)%64;snap();let x=at(s);if(!x){const prev=O.ev.filter(q=>q[0]<s).sort((a,c)=>c[0]-a[0])[0];x=[s,prev?prev[1]:W.def,1];O.ev.push(x);O.ev.sort((a,c)=>a[0]-c[0])}
-   E2=x;c0=x[1];y0=e.clientY;try{pad.setPointerCapture(e.pointerId)}catch(q){}S.mineBar=Math.floor(s/16);S.mineStep=s;re();hear(s);pad.classList.add('on')});
-  pad.addEventListener('pointermove',e=>{if(y0==null||!E2)return;const c=Math.max(0,Math.min(W.max,c0+Math.round((y0-e.clientY)/26)));if(c!==E2[1]){E2[1]=c;re();hear(E2[0])}});
-  const up=()=>{if(y0==null)return;y0=null;E2=null;pad.classList.remove('on');redraw()};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);pad.style.touchAction='none';
+   btn('TO ALL BARS',()=>{snap();S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;[0,1,2,3].forEach(k=>{if(k!==bar)put(k)});re();toast('Bar '+(bar+1)+' copied to all 4 bars.');redraw()})];
+  /* beat grids: UNDO, CLEAR, COPY, PASTE and TO ALL in one row; melodic parts keep two rows */
+  if(W.rows){tools[2].textContent='TO ALL';clrB.textContent='CLEAR';const r=row(undoB,clrB,...tools);r.classList.add('mtools');b.append(r)}else b.append(row(...tools));
   /* v1.0: SOLO hears only the part you are writing; DONE turns it off again */
-  const solo=S.walkSolo===p;b.append(pad,row(btn(solo?'SOLO ON':'SOLO',()=>{ensureAudio();walkSolo(solo?null:p);if(!S.playing)start();redraw()},solo?'on':''),btn('DONE · NAME IT',()=>{if(S.walkSolo)walkSolo(null);mineNameSheet(p,O)},'gold')))}
+  const solo=S.walkSolo===p,lp=S.barLoop!=null;if(lp)S.barLoop=bar;
+  b.append(row(btn(solo?'SOLO ON':'SOLO',()=>{ensureAudio();walkSolo(solo?null:p);if(!S.playing)start();redraw()},solo?'on':''),btn(lp?'🔁 BAR '+(bar+1)+' ON':'🔁 THIS BAR',()=>{ensureAudio();S.barLoop=lp?null:bar;if(!S.playing)start();redraw()},lp?'on':''),btn('DONE',()=>{if(S.walkSolo)walkSolo(null);S.barLoop=null;mineNameSheet(p,O)},'gold')))}
 /* v0.217: name your card when you are done (names must be unique per layer) */
 function mineNameSheet(p,O){sheet(b=>{const W=MINE_W[p],inp=el('input');inp.className='sname';inp.maxLength=28;inp.value=O.n;const ask=el('div','');
   b.append(el('h2','','NAME YOUR '+W.word),el('p','','This name shows on the card, in MINE → PICK and in the LIBRARY.'),inp,ask,
