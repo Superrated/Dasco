@@ -93,6 +93,8 @@ const SMP_LEN=[[32,'2 BARS'],[16,'1 BAR'],[8,'½ BAR'],[4,'1 BEAT']];
 function smpLen(){return S.smpLen||32}function smpLenName(){const n=smpLen()*(SMP&&SMP.bars===4?2:1);return n>=64?'4 BARS':n>=32?'2 BARS':n>=16?'1 BAR':n>=8?'½ BAR':'1 BEAT'}
 function smpStart(){return smpLen()>=32?0:((S.smpStart||0)%32+32)%32}
 function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16===0)smpBuildBar();
+  /* v1.1 LOOP SHRINKS (a build): the loop's first bar repeats in shorter and shorter pieces: 1 bar, 1/2, 1/4, 1/8 */
+  if(S.mode==='track'&&S.curBar&&S.curBar.loopRpt){const L=S.curBar.loopRpt,s16=x.s%16;if(s16%L===0)smpHit(0,x.t,L*x.d);return}
   /* v0.232 BEAT REPEAT: the last 2 beats of the next bar repeat the slice on beat 3, in 8ths, 16ths or 32nds */
   if(S.smpRpt){const R=S.smpRpt;if(R.bar==null&&x.s%16===0)R.bar=Math.floor(S.ui.s/16)>=0?x.s>>4:0;if(R.bar!=null){const s16=x.s%16;if((x.s>>4)===R.bar&&s16>=8){const st=Math.floor(x.s/16)*16+8,rr=R.rate;if(rr>=1&&(s16-8)%rr!==0)return;smpHit(st%32,x.t,rr>=1?rr*x.d:x.d/2);if(rr<1)smpHit(st%32,x.t+x.d/2,x.d/2);if(s16===15){S.smpRpt=null;try{const b=document.querySelector('#wknobs .krpt');if(b)b.classList.remove('on')}catch(e){}}return}if((x.s>>4)!==R.bar&&x.s%16===0&&R.bar!=null&&(x.s>>4)>R.bar)S.smpRpt=null}}
   /* v0.232 CHOP PADS: a recorded pad pattern replaces the chop order */

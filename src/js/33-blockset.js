@@ -4,16 +4,17 @@
    the VOCALS group here only says how they behave inside this block. */
 const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','LOOP'],['vox','VOCALS']];
 /* v1.1 the ten groups sit behind four doors */
-const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','bass','drums']],['io','IN AND OUT',['build','end','trans']],['rep','REPEAT',['rep']]];
+const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','fx','bass','drums']],['io','IN AND OUT',['build','end','trans']],['rep','REPEAT',['rep']]];
 const doorOf=g=>BS_DOORS.find(d=>d[2].includes(g))||BS_DOORS[0];
 const BS_GROUPS=[
+ ['fx','FX',[['auto','PACK'],['flanger','FLANGER SWEEP'],['phaser','PHASER'],['hatsph','PHASED HATS'],['off','OFF']]],
  ['parts','PARTS'],
  ['vox','VOCALS',[['auto','AS PLANNED'],['none','NO VOCALS'],['hookonly','HOOK VOCAL ONLY'],['chop','CHOPPED'],['echo','ECHO THROW'],['rev','REVERSED INTO NEXT']]],
  ['filt','FILTER',[['auto','AUTO'],['open','OPEN'],['closed','MUFFLED'],['up','OPENS UP'],['down','CLOSES DOWN'],['wobble','WOBBLE'],['hpup','HIGH-PASS UP'],['hpdown','HIGH-PASS DOWN'],['hpthin','THIN (HIGH-PASS)']]],
  ['bass','BASS',[['auto','AUTO'],['lastout','OUT LAST BAR'],['oct','OCTAVE DOWN'],['late','ENTERS HALFWAY'],['off','OUT']]],
  ['drums','DRUMS',[['auto','FULL'],['thin','THIN'],['hats','HATS ONLY'],['half','HALF TIME'],['nokick','NO KICK'],['four','KICK ONLY']]],
  ['hook','HOOK',[['auto','AUTO'],['off','OFF'],['on','ON'],['alt','EVERY OTHER BAR'],['oct','OCTAVE UP'],['bloom','BLOOM: LONGER + OPENS + REVERB']]],
- ['build','BUILD',[['auto','PACK'],['none','NONE'],['riser','RISER'],['snareBuild','SNARE ROLL'],['kickDrop','KICK DROP'],['sweepUp','FILTER OPENS'],['stripDown','STRIP TO HATS'],['crash4','CRASH ON EVERY BEAT'],['hookTease','HOOK TEASE'],['stringSwell','STRING SWELL'],['halfTime','HALF TIME'],['lighten','BEAT THINS OUT']]],
+ ['build','BUILD',[['auto','PACK'],['none','NONE'],['loopShrink','LOOP SHRINKS'],['riser','RISER'],['snareBuild','SNARE ROLL'],['kickDrop','KICK DROP'],['sweepUp','FILTER OPENS'],['stripDown','STRIP TO HATS'],['crash4','CRASH ON EVERY BEAT'],['hookTease','HOOK TEASE'],['stringSwell','STRING SWELL'],['halfTime','HALF TIME'],['lighten','BEAT THINS OUT']]],
  ['end','ENDING',[['auto','PACK'],['tom','TOM FILL'],['roll','SNARE ROLL'],['clap','CLAP ROLL'],['kick','KICK DROP'],['crash4','CRASH ON EVERY BEAT'],['gap','SILENCE GAP'],['riser','RISER'],['rev','REVERSE CYMBAL']]],
  ['trans','NEXT',[['auto','AUTO'],['cut','HARD CUT'],['filter','FILTER OUT'],['echo','ECHO OUT'],['fade','FADE']]],
  ['rep','REPEAT',[['auto','AS THE FORM'],['1','1×'],['2','2×'],['3','3×']]]];
@@ -27,6 +28,7 @@ function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).lengt
   /* PARTS: off or thin (thin = every other bar; vocals: every 4th bar only) */
   const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='on'){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line';if(p==='vox')b.voxForce=true}if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true;if(mu[p]==='thin'&&i%2===0){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line'}}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
   if(X.vox&&X.vox!=='auto'&&mu.vox!=='off')P.forEach(b=>b.voxMode=X.vox);
+  if(X.fx==='off')P.forEach(b=>{b.fx=null});else if(X.fx&&X.fx!=='auto')fxMark(P,X.fx);
   if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);else if(X.filt==='hpup')P.forEach((b,i)=>{b.hp=i/L;b.hpTo=(i+1)/L});else if(X.filt==='hpdown')P.forEach((b,i)=>{b.hp=1-i/L;b.hpTo=1-(i+1)/L});else if(X.filt==='hpthin')P.forEach(b=>{b.hp=.55;b.hpTo=.55});
   if(X.bass==='lastout')at(L).bassOut=true;else if(X.bass==='oct')P.forEach(b=>b.bassOct=-12);else if(X.bass==='late')P.forEach((b,i)=>{if(i<4)b.bassOut=true});else if(X.bass==='off')P.forEach(b=>b.bassOut=true);
   if(X.drums==='thin')P.forEach(b=>b.thin=true);else if(X.drums==='hats')P.forEach(b=>b.hatsOnly=true);else if(X.drums==='half')P.forEach(b=>b.halfTime=true);else if(X.drums==='nokick')P.forEach(b=>b.noKick=true);else if(X.drums==='four')P.forEach(b=>b.kickOnly=true);
@@ -50,7 +52,7 @@ function blkPanel(){const box=$('#blkPanel');if(!box)return;box.textContent='';c
   const opts=el('div','bsopts');
   if(g==='parts'){const mu=X.mute||{};BS_PARTS.forEach(([p,l])=>{const def=blkDefOn(k,p)?'on':'off',st=mu[p]||def,x=btn(l+(st==='off'?' · OFF':st==='thin'?' · THIN':' · ON'),()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx=(def==='on'?{on:'off',off:'thin',thin:'on'}:{off:'on',on:'thin',thin:'off'})[st];if(nx===def)delete Y.mute[p];else Y.mute[p]=nx;blkRedo()});
     x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bson');if(mu[p])x.classList.add('bschg');opts.append(x)});opts.append(el('p','minehint',''+(twins>1?'The dashed tile'+(twins>2?'s are':' is')+' this same block: a change here changes '+(twins>2?'them all':'both')+'. ':'')+'Tap a part: ON, OFF or THIN (every other bar).'))}
-  else{const G=BS_GROUPS.find(x=>x[0]===g);if(G[2].length>9)opts.classList.add('bs4');G[2].forEach(([v,l])=>{const x=btn(l,()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};if(v==='auto')delete Y[g];else Y[g]=v;blkRedo()});if((X[g]||'auto')===v)x.classList.add('on');opts.append(x)})}
+  else{const G=BS_GROUPS.find(x=>x[0]===g);if(G[2].length>9)opts.classList.add('bs4');G[2].filter(([v])=>v!=='loopShrink'||(typeof SMP!=='undefined'&&!!SMP)).forEach(([v,l])=>{const x=btn(l,()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};if(v==='auto')delete Y[g];else Y[g]=v;blkRedo()});if((X[g]||'auto')===v)x.classList.add('on');opts.append(x)})}
   box.append(opts)}
 /* re-plan after a change: the block you hear picks it up at its next bar 1 */
 function blkRedo(){if(S.plan&&S.plan[0]&&S.plan[0].blk!=null){const k=S.plan[0].blk;S.plan=blockPlan(k,S.visit||0)}try{buildBlocks()}catch(e){}blkPanel();saveSoon()}

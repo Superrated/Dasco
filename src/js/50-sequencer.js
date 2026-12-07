@@ -20,6 +20,12 @@ function start(){ensureAudio();if(S.playing)return;/* KEEP PITCH: stretch the lo
 function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);if(ctx&&M.sweepHP)M.sweepHP.frequency.setTargetAtTime(20,ctx.currentTime,.05);refresh();dirty()}
 const sweepHz=v=>Math.min(20000,260*Math.pow(2,v*6.3));
 
+/* v1.1 A3 CHORD MEMORY: the first chord's shape, slid to each new root (the house chord-memory stab) */
+function parShape(ci){const c0=S.slots[0],sh=chordNotes(c0,55),r0=(S.key+CH[c0].off)%12,r=(S.key+CH[ci].off)%12;let d=((r-r0)%12+12)%12;if(d>6)d-=12;return sh.map(m=>m+d)}
+/* v1.1 A1 the effects a bar asks for: flanger and phaser on the whole mix, a phaser on the drum tops only. Bars without an effect bring it back to zero */
+function fxBar(b,t){if(!ctx||!M.flWet)return;const v=b&&b.fx?b.fxAmt??.7:0,k=b&&b.fx,tc=.25;
+  M.flWet.gain.setTargetAtTime(k==='flanger'?v*.9:0,t,tc);M.flFb.gain.setTargetAtTime(k==='flanger'?.2+.6*v:.2,t,tc);M.phWet.gain.setTargetAtTime(k==='phaser'?v*.9:0,t,tc);
+  if(k==='hatsph'&&!M.hph)hatPhaserInit();if(M.hph){M.hph.wet.gain.setTargetAtTime(k==='hatsph'?v*.8:0,t,.05);M.hph.lfo.frequency.setValueAtTime(1/(16*sd()),t)}}
 /* what happens on the first 16th of a bar */
 function barStart(t,x){evoTick(t,16*x.d);
   if(!x.track&&S.qCard){const c=S.qCard;S.qCard=null;applyCard(c)}
@@ -45,7 +51,7 @@ function barStart(t,x){evoTick(t,16*x.d);
     if(up>0){if(!b.riser&&!b.hush)b.riser=1;revSnare(t+16*x.d,.9);S.land=true}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
   if(M.sweepHP){const hz=v=>20*Math.pow(60,v||0);M.sweepHP.frequency.setValueAtTime(hz(b.hp),t);M.sweepHP.frequency.linearRampToValueAtTime(hz(b.hpTo??nb.hp),t+16*x.d)}
-  M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
+  fxBar(b,t);M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);
   /* SWELL: the next bar's vocal gets its reverse swell now, ending on its downbeat */if(nb&&S.mode==='track'){const tn=t+16*x.d;voxFires(nb).filter(k=>S.vox[k].swell&&(voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>tn+.08))).slice(0,1).forEach(k=>playSwell(S.vox[k],tn))}
   {const F=voxFires(b).filter(k=>voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>t+.08))/* and it waits while another vocal is still singing (a DROP vocal may cut in) */;F.forEach(k=>{const q=S.vox[k],o={stut:q.stut,echo:q.echo,rev:q.rev};if(b.voxMode==='chop')q.stut=true;if(b.voxMode==='echo'&&b.i===7)q.echo=true;if(b.voxMode==='rev'&&b.i===7)q.rev=true;playVox(k,t);Object.assign(q,o)});
@@ -134,7 +140,7 @@ const PLAY={
   const e=x.pat('keys')[x.s];let cc=x.ci;
   /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
-  if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
+  if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(S.parallel?parShape(cc):voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
  lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||(lg&&!(o&&o.nodbl)),o);const {t,d,bs,ci}=x;
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});

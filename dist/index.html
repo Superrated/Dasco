@@ -2234,7 +2234,7 @@ const BRK_PARTS={discoBreak:['drums','perc','bass'],sequencer:['perc','bass','le
  congaBreak:['perc'],drumBreak:['drums','perc'],bassAlone:['bass','perc'],filterLoop:['chank','keys'],hookBreak:['perc','keys','lead'],melody:['keys','lead'],topsOnly:['drums','perc']};
 const PACKS=[
  {id:'paris',map:'I2 R1 G2 A2 H2 K1 P2 B2 h1 k1 P3 O2',n:'PARIS FILTER',d:'filter house: the loop behind a filter that opens, short builds, the kick drops out',era:'house',pump:.5,swing:.59,
-  fill:['hatRoll','pickup'],fillRate:.5,build:['sweepRiser','bigFilter'],drop:['crash','clapStack'],down:['filterDown','filterDown'],mid:'kickDrop',brk:'filterLoop',form:'dj',
+  fill:['hatRoll','pickup'],fillRate:.5,build:['sweepRiser','loopShrink'],drop:['crash','clapStack'],down:['filterDown','filterDown'],mid:'kickDrop',brk:'filterLoop',form:'dj',
   blk:{intro:{parts:['drums','chank'],sweep:[.5,.62]},ride:{parts:['drums','perc','chank'],sweep:[.55,.72]},gtrIn:{sweep:[.62,.82]},grvA:{sweep:[.72,.92]},grvB:{sweep:[.66,1]},break:{sweep:[.3,.85]},outro:{parts:['drums','perc','chank'],sweep:[.9,.4]}}},
  {id:'modern',map:'I1 R2 G1 H2 K1 A2 b1 K2 P3 O1',n:'MODERN DISCO',d:'today\'s disco: the hook teased up front, snare-roll builds, a short song',era:'disco',pump:.3,swing:.54,
   fill:['pickup','hatRoll'],fillRate:.5,build:['sweepUp','rollRiser'],drop:['crash','clapStack'],down:['gap','gap'],mid:'thin',brk:'hookBreak',form:'club',
@@ -2283,11 +2283,14 @@ function packOrder(pk,form){pk=pk===undefined?curPack():pk;form=form||formOf();c
   while(sum<N&&guard-->0){const c=segs.slice().sort((a,b)=>(b.want-b.c)-(a.want-a.c))[0];c.c++;sum++}
   const out=[];segs.forEach(x=>{for(let i=0;i<x.c;i++)out.push(x.k)});return _poCache[key]=out}
 const songOrder=()=>repOrder(packOrder());
-const BUILD_NAME={sweepRiser:'filter opens + riser',bigFilter:'filter opens, kick out',rollRiser:'snare roll + riser',crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
+const BUILD_NAME={loopShrink:'the loop gets shorter and shorter',sweepRiser:'filter opens + riser',bigFilter:'filter opens, kick out',rollRiser:'snare roll + riser',crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
 const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',crash:'crash',octDrop:'bass octave down',filterSlam:'filter slam',boom:'sub boom'};
 
 /* plan time: the pack re-casts the block (parts, filter), remakes the BREAK with its own way out, lets the beat breathe on repeats and places its fills */
-function packPlan(P,k,v){const pk=curPack();if(!pk)return;const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
+/* v1.1 A1 the pack's effect story: a flanger sweep on the big build into the PEAK, a slow phaser over the BREAK, phased hats in the grooves */
+const PACK_FX={paris:{build:'flanger',groove:'hatsph'},munich:{build:'flanger'},italo:{build:'flanger'},cosmic:{brk:'phaser'},jack:{groove:'hatsph'},modern:{brk:'phaserLite'}};
+function fxMark(P,kind){if(kind==='flanger')P.forEach((b,i)=>{b.fx='flanger';b.fxAmt=.15+.85*i/(P.length-1)});else if(kind==='phaser')P.forEach(b=>{b.fx='phaser';b.fxAmt=.7});else if(kind==='phaserLite')P.forEach(b=>{b.fx='phaser';b.fxAmt=.35});else if(kind==='hatsph')P.forEach(b=>{b.fx='hatsph';b.fxAmt=.75})}
+function packPlan(P,k,v){const pk=curPack();if(!pk)return;{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove)}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
   if(o){if(o.parts&&k!==5)P.forEach(b=>b.parts=o.parts.slice());if(o.sweep)P.forEach((b,i)=>b.sweep=Math.min(b.sweep,o.sweep[0]+(o.sweep[1]-o.sweep[0])*i/7));if(o.set)P.forEach(b=>Object.assign(b,o.set))}
   if(k===5&&BRK_PARTS[pk.brk]){P.forEach(b=>{b.parts=BRK_PARTS[pk.brk].slice();if(b.parts.includes('lead'))b.hook=true;if(pk.brk==='beatless')b.strings=b.strings||'swell';if(pk.brk==='topsOnly')b.noKick=true;
     /* the block's stock riser + snare roll make way for the pack's own big build */b.riser=0;b.roll=0});
@@ -2307,7 +2310,7 @@ function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:
   S.landDrop=(big&&pk.drop[1])||pk.drop[0];
   const own=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).build;if(own&&own!=='auto'){S.lastBuild=own;return}/* v0.231: the block's own BUILD-UP choice wins */
   if(P[0]&&P[0].pkBuild&&(P[0].pkBuild!=='none'||nk===5)){S.lastBuild=P[0].pkBuild;if(nk===5)S.landDrop=null;return}/* the BREAK already carries its build */
-  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id}
+  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk,b,r){const nk=typeof peekNext==='function'?peekNext():null,id=(nk!==5&&pk.down[1])||pk.down[0],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
   B.tomFill=false;B.fill=null;B.dub=false;/* the pack decides whether the echo throw is there */if(id==='gap')B.hush=true;else if(id==='dub'){B.hush=true;B.dub=true}else if(id==='powerDown')B.powerDown=true;else if(id==='stutter')B.stutter=true;else if(id==='thinOut'){B.thin=true;B.noKick=true}
@@ -2393,6 +2396,8 @@ function applyBuild(id,at){
   else if(id==='halfTime'){at(6).halfTime=at(7).halfTime=true}
   else if(id==='hookTease'){for(let i=4;i<8;i++){at(i).hook=true;at(i).sweep=Math.min(at(i).sweep,.38+.12*(i-4))}}
   else if(id==='stringSwell'){at(6).strings=at(7).strings='swell'}
+  /* v1.1 A2 the loop repeats 1 bar, 1/2, 1/4, 1/8 into the drop (no loop loaded: the filter build with the kick out) */
+  else if(id==='loopShrink'){if(typeof SMP!=='undefined'&&SMP&&S.smp&&S.smp.on){[16,8,4,2].forEach((n,j)=>{const x=at(4+j);x.loopRpt=n;x.smp=true});for(let i=4;i<8;i++)at(i).sweep=Math.min(at(i).sweep,.6+.1*(i-4))}else applyBuild('bigFilter',at)}
 }
 /* ===== 32-shape.js ===== */
 /* ---------- SOUND KNOBS (v0.166): ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings ----------
@@ -2478,16 +2483,17 @@ function sndKnobs(p,add){
    the VOCALS group here only says how they behave inside this block. */
 const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','LOOP'],['vox','VOCALS']];
 /* v1.1 the ten groups sit behind four doors */
-const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','bass','drums']],['io','IN AND OUT',['build','end','trans']],['rep','REPEAT',['rep']]];
+const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','fx','bass','drums']],['io','IN AND OUT',['build','end','trans']],['rep','REPEAT',['rep']]];
 const doorOf=g=>BS_DOORS.find(d=>d[2].includes(g))||BS_DOORS[0];
 const BS_GROUPS=[
+ ['fx','FX',[['auto','PACK'],['flanger','FLANGER SWEEP'],['phaser','PHASER'],['hatsph','PHASED HATS'],['off','OFF']]],
  ['parts','PARTS'],
  ['vox','VOCALS',[['auto','AS PLANNED'],['none','NO VOCALS'],['hookonly','HOOK VOCAL ONLY'],['chop','CHOPPED'],['echo','ECHO THROW'],['rev','REVERSED INTO NEXT']]],
  ['filt','FILTER',[['auto','AUTO'],['open','OPEN'],['closed','MUFFLED'],['up','OPENS UP'],['down','CLOSES DOWN'],['wobble','WOBBLE'],['hpup','HIGH-PASS UP'],['hpdown','HIGH-PASS DOWN'],['hpthin','THIN (HIGH-PASS)']]],
  ['bass','BASS',[['auto','AUTO'],['lastout','OUT LAST BAR'],['oct','OCTAVE DOWN'],['late','ENTERS HALFWAY'],['off','OUT']]],
  ['drums','DRUMS',[['auto','FULL'],['thin','THIN'],['hats','HATS ONLY'],['half','HALF TIME'],['nokick','NO KICK'],['four','KICK ONLY']]],
  ['hook','HOOK',[['auto','AUTO'],['off','OFF'],['on','ON'],['alt','EVERY OTHER BAR'],['oct','OCTAVE UP'],['bloom','BLOOM: LONGER + OPENS + REVERB']]],
- ['build','BUILD',[['auto','PACK'],['none','NONE'],['riser','RISER'],['snareBuild','SNARE ROLL'],['kickDrop','KICK DROP'],['sweepUp','FILTER OPENS'],['stripDown','STRIP TO HATS'],['crash4','CRASH ON EVERY BEAT'],['hookTease','HOOK TEASE'],['stringSwell','STRING SWELL'],['halfTime','HALF TIME'],['lighten','BEAT THINS OUT']]],
+ ['build','BUILD',[['auto','PACK'],['none','NONE'],['loopShrink','LOOP SHRINKS'],['riser','RISER'],['snareBuild','SNARE ROLL'],['kickDrop','KICK DROP'],['sweepUp','FILTER OPENS'],['stripDown','STRIP TO HATS'],['crash4','CRASH ON EVERY BEAT'],['hookTease','HOOK TEASE'],['stringSwell','STRING SWELL'],['halfTime','HALF TIME'],['lighten','BEAT THINS OUT']]],
  ['end','ENDING',[['auto','PACK'],['tom','TOM FILL'],['roll','SNARE ROLL'],['clap','CLAP ROLL'],['kick','KICK DROP'],['crash4','CRASH ON EVERY BEAT'],['gap','SILENCE GAP'],['riser','RISER'],['rev','REVERSE CYMBAL']]],
  ['trans','NEXT',[['auto','AUTO'],['cut','HARD CUT'],['filter','FILTER OUT'],['echo','ECHO OUT'],['fade','FADE']]],
  ['rep','REPEAT',[['auto','AS THE FORM'],['1','1×'],['2','2×'],['3','3×']]]];
@@ -2501,6 +2507,7 @@ function blkApply(P,k){const B=BLOCKS[k],X=blkSet(B.id);if(!Object.keys(X).lengt
   /* PARTS: off or thin (thin = every other bar; vocals: every 4th bar only) */
   const mu=X.mute||{};P.forEach((b,i)=>{b.mute=b.mute||{};for(const p in mu){if(mu[p]==='on'){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line';if(p==='vox')b.voxForce=true}if(mu[p]==='off'||(mu[p]==='thin'&&i%2===1&&p!=='vox'))b.mute[p]=true;if(mu[p]==='thin'&&i%2===0){if(CORE.includes(p)&&!b.parts.includes(p))b.parts=b.parts.concat(p);if(p==='lead')b.hook=true;if(p==='hstr')b.strings=b.strings||'line'}}if(mu.vox==='thin')b.voxThin=true;if(mu.vox==='off')b.voxMode='none';if(mu.smp==='off')b.smp=false;if(mu.smp==='on')b.smp=true});
   if(X.vox&&X.vox!=='auto'&&mu.vox!=='off')P.forEach(b=>b.voxMode=X.vox);
+  if(X.fx==='off')P.forEach(b=>{b.fx=null});else if(X.fx&&X.fx!=='auto')fxMark(P,X.fx);
   if(X.filt==='open')P.forEach(b=>b.sweep=1);else if(X.filt==='closed')P.forEach(b=>b.sweep=.38);else if(X.filt==='up')P.forEach((b,i)=>b.sweep=.32+.68*i/L);else if(X.filt==='down')P.forEach((b,i)=>b.sweep=1-.62*i/L);else if(X.filt==='wobble')P.forEach(b=>b.wobble=true);else if(X.filt==='hpup')P.forEach((b,i)=>{b.hp=i/L;b.hpTo=(i+1)/L});else if(X.filt==='hpdown')P.forEach((b,i)=>{b.hp=1-i/L;b.hpTo=1-(i+1)/L});else if(X.filt==='hpthin')P.forEach(b=>{b.hp=.55;b.hpTo=.55});
   if(X.bass==='lastout')at(L).bassOut=true;else if(X.bass==='oct')P.forEach(b=>b.bassOct=-12);else if(X.bass==='late')P.forEach((b,i)=>{if(i<4)b.bassOut=true});else if(X.bass==='off')P.forEach(b=>b.bassOut=true);
   if(X.drums==='thin')P.forEach(b=>b.thin=true);else if(X.drums==='hats')P.forEach(b=>b.hatsOnly=true);else if(X.drums==='half')P.forEach(b=>b.halfTime=true);else if(X.drums==='nokick')P.forEach(b=>b.noKick=true);else if(X.drums==='four')P.forEach(b=>b.kickOnly=true);
@@ -2524,7 +2531,7 @@ function blkPanel(){const box=$('#blkPanel');if(!box)return;box.textContent='';c
   const opts=el('div','bsopts');
   if(g==='parts'){const mu=X.mute||{};BS_PARTS.forEach(([p,l])=>{const def=blkDefOn(k,p)?'on':'off',st=mu[p]||def,x=btn(l+(st==='off'?' · OFF':st==='thin'?' · THIN':' · ON'),()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};Y.mute=Y.mute||{};const nx=(def==='on'?{on:'off',off:'thin',thin:'on'}:{off:'on',on:'thin',thin:'off'})[st];if(nx===def)delete Y.mute[p];else Y.mute[p]=nx;blkRedo()});
     x.classList.add(st==='off'?'bsoff':st==='thin'?'bsthin':'bson');if(mu[p])x.classList.add('bschg');opts.append(x)});opts.append(el('p','minehint',''+(twins>1?'The dashed tile'+(twins>2?'s are':' is')+' this same block: a change here changes '+(twins>2?'them all':'both')+'. ':'')+'Tap a part: ON, OFF or THIN (every other bar).'))}
-  else{const G=BS_GROUPS.find(x=>x[0]===g);if(G[2].length>9)opts.classList.add('bs4');G[2].forEach(([v,l])=>{const x=btn(l,()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};if(v==='auto')delete Y[g];else Y[g]=v;blkRedo()});if((X[g]||'auto')===v)x.classList.add('on');opts.append(x)})}
+  else{const G=BS_GROUPS.find(x=>x[0]===g);if(G[2].length>9)opts.classList.add('bs4');G[2].filter(([v])=>v!=='loopShrink'||(typeof SMP!=='undefined'&&!!SMP)).forEach(([v,l])=>{const x=btn(l,()=>{S.blkSet=S.blkSet||{};const Y=S.blkSet[B.id]=S.blkSet[B.id]||{};if(v==='auto')delete Y[g];else Y[g]=v;blkRedo()});if((X[g]||'auto')===v)x.classList.add('on');opts.append(x)})}
   box.append(opts)}
 /* re-plan after a change: the block you hear picks it up at its next bar 1 */
 function blkRedo(){if(S.plan&&S.plan[0]&&S.plan[0].blk!=null){const k=S.plan[0].blk;S.plan=blockPlan(k,S.visit||0)}try{buildBlocks()}catch(e){}blkPanel();saveSoon()}
@@ -2678,6 +2685,10 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   {M.lPP=G(0);const dl=ctx.createDelay(2),dr=ctx.createDelay(2),fb=G(.38),lp=BQ('lowpass',4000,.6),pl=mkPan(-.75,M.musicBus),pr=mkPan(.75,M.musicBus);M.lead.connect(M.lPP);M.lPP.connect(lp);lp.connect(dl);lp.connect(dr);dl.connect(pl);dr.connect(pr);dl.connect(fb);fb.connect(lp);M.lppL=dl;M.lppR=dr}
   M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
   M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn();try{applyMaster()}catch(e){}}
+/* v1.1 PHASED HATS: the drums and percussion above 5 kHz through a 4-stage phaser that sweeps once per bar, added on top */
+function hatPhaserInit(){if(!ctx||M.hph||!M.post||!M.post.drums)return;const hp=BQ('highpass',5200,.7),hp2=BQ('highpass',5200,.7),wet=G(0),lfo=osc('sine',1/(16*sd()),0),dep=G(2400),ap=[];
+  lfo.connect(dep);let prev=hp2;for(let i=0;i<4;i++){const a=BQ('allpass',3200,.7);dep.connect(a.frequency);prev.connect(a);prev=a;ap.push(a)}
+  M.post.drums.connect(hp);if(M.post.perc)M.post.perc.connect(hp);hp.connect(hp2);prev.connect(wet).connect(M.cut);M.hph={wet,lfo,ap}}
 function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
 function setTempoNodes(){if(typeof smpPlayBuf==='function'&&SMP&&ctx)setTimeout(()=>{try{smpPlayBuf(false)}catch(e){}},0);try{syncMotion()}catch(e){}if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
 function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(18500-g*5000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
@@ -3905,7 +3916,8 @@ function drawKnobs(p){try{markSwap()}catch(e){}if(S.kPg&&S.kPg[p]==='mix')S.kPg[
   if(p==='bass'||p==='lead'){const LN=[32,16,8,4],NM={32:'ALL BARS',16:'1 BAR',8:'½ BAR',4:'1 BEAT'};const lb=kchip('cyc','REPEATS',NM[kn(p,'loop',32)],()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);kset(lb,NM[nx],nx!==32);sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()},kn(p,'loop',32)!==32);tools.append(lb)}
   if(p==='keys'){const RT=[...SPLITS,'1 CHORD / 2 BARS'],cur=()=>S.chordRate===2?4:(S.split||0);const sb=kchip('cyc','CHORDS CHANGE',RT[cur()],()=>{const n=(cur()+1)%RT.length;if(n===4){S.chordRate=2;S.split=0}else{S.chordRate=1;S.split=n}kset(sb,RT[n]);
    sgtSay(n===4?'Each chord holds for 2 bars. An 8-bar journey, very deep.':n?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');dropCache('keys');saveSoon()});tools.append(sb);
-   if(!SUSTAIN.has(keysKind()))tools.append(kchip('menu','','RHYTHM',()=>{ensureAudio();rhythmSheet()}))}
+   if(!SUSTAIN.has(keysKind()))tools.append(kchip('menu','','RHYTHM',()=>{ensureAudio();rhythmSheet()}));
+   const pv=kchip('cyc','CHORD SHAPE',S.parallel?'PARALLEL':'VOICED',()=>{S.parallel=!S.parallel;kset(pv,S.parallel?'PARALLEL':'VOICED',S.parallel);sgtSay(S.parallel?rnd(['Chord memory! One shape, slid up and down. Pure house.','Parallel chords. The same stab on every root, like an old sampler.','One chord shape for every chord. That is the classic house stab.']):'Back to voiced chords: each one finds its own smooth shape.');saveSoon()},S.parallel);tools.append(pv)}
   if(p==='bass'){const has=!!(S.walk.cur&&S.walk.cur.keys),fo=S.bassFollow!==false;
    tools.append(kchip('cyc',has?'WITH THE CHORDS':'NO CHORDS YET',!has?'ONE NOTE':fo?'FOLLOWS':'STAYS ON ROOT',()=>{if(!has){sgtSay('Pick chords first. Until then the bass stays on the home chord.');return}S.bassFollow=!fo;dropCache('bass');sgtSay(S.bassFollow?'The bass follows the chords.':'The bass holds the root. Hypnotic.');saveSoon();drawKnobs(p)},has&&fo))}
   /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES, AMP and WITH THE CHORDS */
@@ -4458,6 +4470,8 @@ const SMP_LEN=[[32,'2 BARS'],[16,'1 BAR'],[8,'½ BAR'],[4,'1 BEAT']];
 function smpLen(){return S.smpLen||32}function smpLenName(){const n=smpLen()*(SMP&&SMP.bars===4?2:1);return n>=64?'4 BARS':n>=32?'2 BARS':n>=16?'1 BAR':n>=8?'½ BAR':'1 BEAT'}
 function smpStart(){return smpLen()>=32?0:((S.smpStart||0)%32+32)%32}
 function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16===0)smpBuildBar();
+  /* v1.1 LOOP SHRINKS (a build): the loop's first bar repeats in shorter and shorter pieces: 1 bar, 1/2, 1/4, 1/8 */
+  if(S.mode==='track'&&S.curBar&&S.curBar.loopRpt){const L=S.curBar.loopRpt,s16=x.s%16;if(s16%L===0)smpHit(0,x.t,L*x.d);return}
   /* v0.232 BEAT REPEAT: the last 2 beats of the next bar repeat the slice on beat 3, in 8ths, 16ths or 32nds */
   if(S.smpRpt){const R=S.smpRpt;if(R.bar==null&&x.s%16===0)R.bar=Math.floor(S.ui.s/16)>=0?x.s>>4:0;if(R.bar!=null){const s16=x.s%16;if((x.s>>4)===R.bar&&s16>=8){const st=Math.floor(x.s/16)*16+8,rr=R.rate;if(rr>=1&&(s16-8)%rr!==0)return;smpHit(st%32,x.t,rr>=1?rr*x.d:x.d/2);if(rr<1)smpHit(st%32,x.t+x.d/2,x.d/2);if(s16===15){S.smpRpt=null;try{const b=document.querySelector('#wknobs .krpt');if(b)b.classList.remove('on')}catch(e){}}return}if((x.s>>4)!==R.bar&&x.s%16===0&&R.bar!=null&&(x.s>>4)>R.bar)S.smpRpt=null}}
   /* v0.232 CHOP PADS: a recorded pad pattern replaces the chop order */
@@ -4849,6 +4863,12 @@ function start(){ensureAudio();if(S.playing)return;/* KEEP PITCH: stretch the lo
 function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);if(ctx&&M.sweepHP)M.sweepHP.frequency.setTargetAtTime(20,ctx.currentTime,.05);refresh();dirty()}
 const sweepHz=v=>Math.min(20000,260*Math.pow(2,v*6.3));
 
+/* v1.1 A3 CHORD MEMORY: the first chord's shape, slid to each new root (the house chord-memory stab) */
+function parShape(ci){const c0=S.slots[0],sh=chordNotes(c0,55),r0=(S.key+CH[c0].off)%12,r=(S.key+CH[ci].off)%12;let d=((r-r0)%12+12)%12;if(d>6)d-=12;return sh.map(m=>m+d)}
+/* v1.1 A1 the effects a bar asks for: flanger and phaser on the whole mix, a phaser on the drum tops only. Bars without an effect bring it back to zero */
+function fxBar(b,t){if(!ctx||!M.flWet)return;const v=b&&b.fx?b.fxAmt??.7:0,k=b&&b.fx,tc=.25;
+  M.flWet.gain.setTargetAtTime(k==='flanger'?v*.9:0,t,tc);M.flFb.gain.setTargetAtTime(k==='flanger'?.2+.6*v:.2,t,tc);M.phWet.gain.setTargetAtTime(k==='phaser'?v*.9:0,t,tc);
+  if(k==='hatsph'&&!M.hph)hatPhaserInit();if(M.hph){M.hph.wet.gain.setTargetAtTime(k==='hatsph'?v*.8:0,t,.05);M.hph.lfo.frequency.setValueAtTime(1/(16*sd()),t)}}
 /* what happens on the first 16th of a bar */
 function barStart(t,x){evoTick(t,16*x.d);
   if(!x.track&&S.qCard){const c=S.qCard;S.qCard=null;applyCard(c)}
@@ -4874,7 +4894,7 @@ function barStart(t,x){evoTick(t,16*x.d);
     if(up>0){if(!b.riser&&!b.hush)b.riser=1;revSnare(t+16*x.d,.9);S.land=true}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
   if(M.sweepHP){const hz=v=>20*Math.pow(60,v||0);M.sweepHP.frequency.setValueAtTime(hz(b.hp),t);M.sweepHP.frequency.linearRampToValueAtTime(hz(b.hpTo??nb.hp),t+16*x.d)}
-  M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
+  fxBar(b,t);M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);
   /* SWELL: the next bar's vocal gets its reverse swell now, ending on its downbeat */if(nb&&S.mode==='track'){const tn=t+16*x.d;voxFires(nb).filter(k=>S.vox[k].swell&&(voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>tn+.08))).slice(0,1).forEach(k=>playSwell(S.vox[k],tn))}
   {const F=voxFires(b).filter(k=>voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>t+.08))/* and it waits while another vocal is still singing (a DROP vocal may cut in) */;F.forEach(k=>{const q=S.vox[k],o={stut:q.stut,echo:q.echo,rev:q.rev};if(b.voxMode==='chop')q.stut=true;if(b.voxMode==='echo'&&b.i===7)q.echo=true;if(b.voxMode==='rev'&&b.i===7)q.rev=true;playVox(k,t);Object.assign(q,o)});
@@ -4963,7 +4983,7 @@ const PLAY={
   const e=x.pat('keys')[x.s];let cc=x.ci;
   /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
-  if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
+  if(e){const kv=kn('keys','vel',1);keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),keysFloor(S.parallel?parShape(cc):voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open)),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
  lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>leadNote(t+x.f('lead')+x.sw,pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0),len*ll,sl||(lg&&!(o&&o.nodbl)),o);const {t,d,bs,ci}=x;
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
