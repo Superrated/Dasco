@@ -193,6 +193,9 @@ BASS_LIB.evolve.push('0 0 8 A,8 5 6 /,14 <0 2 /,16 0 8 A,24 b 6 /,30 o 2 /,32 0 
  '0 l 4 A,4 0 4 /,8 3 4 /,12 5 4 /,16 l 4 A,20 0 4 /,24 5 4 /,28 o 4 /,32 l 4 A,36 0 4 /,40 3 4 /,44 5 4 /,48 l 4 A,52 o 4 /,56 b 4 /,60 5 2 /,62 <0 2',
  '0 l 14 A,14 x,16 l 14 A,30 <0 2 /,32 l 6 A,38 x,40 0 6 /,46 x,48 l 8 A,56 5 4 /,60 b 2 /,62 <0 2',
  '0 l 2 A,2 o 6 /,8 l 2 A,10 0 4 /,14 x,16 l 2 A,18 o 6 /,24 5 4 /,28 b 2 /,30 <0 2,32 l 2 A,34 o 6 /,40 l 2 A,42 0 4 /,46 x,48 l 2 A,50 o 6 /,56 b 4 /,60 5 2,62 <0 2 /');
+/* v1.0 HELD chord rhythms (with lengths): in RHYTHM ▾ and now and then on a card */
+const KEYS_HELD=[{n:'HELD',own:'9...............',len:[[0,16]]},{n:'HELD + PUSH',own:'9.............7.',len:[[0,14],[14,2]]},{n:'TWO HOLDS',own:'9.......7.......',len:[[0,8],[8,8]]},
+ {n:'LONG + STAB',own:'9.....7...9.....',len:[[0,6]]},{n:'OFFBEAT HOLDS',own:'..9.......9.....',len:[[2,6],[10,6]]}];
 KEYS_LIB.rhodes.push('...9..9....9...9','..7...9...7...9.','9.....7.........','......9.......9.');KEYS_LIB.piano.push('.9.9..9..9.9..9.','..9.9...9.9...99','..9..9..9..9...9');
 KEYS_LIB.clav.push('.9.79.9..9.79.9.','9.7..97.9.7..979');KEYS_LIB.brass.push('..............9.','9.....9.......9.');
 /* v0.175: written 4-bar comps (bar 2 answers, bar 4 turns around) */
@@ -252,7 +255,7 @@ const GEN={
  keys(seed,d,r){const kk=keysKind(),p=Array(32).fill(null);
   if(SUSTAIN.has(kk)){p[0]={len:15,fall:kk==='strings'&&r()<.4?1:0};p[16]={len:15,fall:kk==='strings'&&r()<.6?1:0};return p}
   const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),four=lib.filter(q=>q.length>32),L=sp&&sp.own?sp.own:sp&&sp.l!=null?(sp.l>=1000&&four.length?four[sp.l%four.length]:lib[sp.l%lib.length]):pick(r,lib);
-  if(L.length>32)p.length=64,p.fill(null);for(let s=0;s<p.length;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v};/* v1.0: chords you wrote keep their lengths (LONG holds the chord) */if(sp&&sp.own){const q=sp.ownLen&&sp.ownLen.find(x=>x[0]===s);p[s].len=q?q[1]:1;if(p[s].len>2)p[s].stab=0}}
+  if(L.length>32)p.length=64,p.fill(null);for(let s=0;s<p.length;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v};/* v1.0: chords you wrote keep their lengths (LONG holds the chord) */if(sp&&sp.own){const q=sp.ownLen&&sp.ownLen.find(x=>x[0]===s%L.length);p[s].len=q?q[1]:1;if(p[s].len>2)p[s].stab=0}}
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);
   /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */

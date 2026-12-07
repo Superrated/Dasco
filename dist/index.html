@@ -669,6 +669,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.rhybox .rhygrid b{font-size:12px}.rhyv{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;width:100%;height:10px}.rhyv i{background:rgba(243,230,208,.15);border-radius:1px}.rhyv i.h{background:#e9b949}
 #box.rhybox .rhygrid button.on{background:#e9b949;color:#1d1316}#box.rhybox .rhygrid button.on .rhyv i.h{background:#1d1316}
 #box .mchordb{flex:1.6;min-width:0;font-size:12px;letter-spacing:.04em;padding:0 4px;border-color:rgba(233,185,73,.5)}
+#box.rhybox .rhygrid.rhy3{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#box.rhybox .rhy3 button{min-height:46px;padding:3px 4px}#box.rhybox .rhy3 b{font-size:11px}.rhyv i.hl{background:rgba(233,185,73,.45)}#box.rhybox .rhygrid button.on .rhyv i.hl{background:rgba(29,19,22,.45)}
 
 </style>
 </head>
@@ -1505,6 +1506,9 @@ BASS_LIB.evolve.push('0 0 8 A,8 5 6 /,14 <0 2 /,16 0 8 A,24 b 6 /,30 o 2 /,32 0 
  '0 l 4 A,4 0 4 /,8 3 4 /,12 5 4 /,16 l 4 A,20 0 4 /,24 5 4 /,28 o 4 /,32 l 4 A,36 0 4 /,40 3 4 /,44 5 4 /,48 l 4 A,52 o 4 /,56 b 4 /,60 5 2 /,62 <0 2',
  '0 l 14 A,14 x,16 l 14 A,30 <0 2 /,32 l 6 A,38 x,40 0 6 /,46 x,48 l 8 A,56 5 4 /,60 b 2 /,62 <0 2',
  '0 l 2 A,2 o 6 /,8 l 2 A,10 0 4 /,14 x,16 l 2 A,18 o 6 /,24 5 4 /,28 b 2 /,30 <0 2,32 l 2 A,34 o 6 /,40 l 2 A,42 0 4 /,46 x,48 l 2 A,50 o 6 /,56 b 4 /,60 5 2,62 <0 2 /');
+/* v1.0 HELD chord rhythms (with lengths): in RHYTHM ▾ and now and then on a card */
+const KEYS_HELD=[{n:'HELD',own:'9...............',len:[[0,16]]},{n:'HELD + PUSH',own:'9.............7.',len:[[0,14],[14,2]]},{n:'TWO HOLDS',own:'9.......7.......',len:[[0,8],[8,8]]},
+ {n:'LONG + STAB',own:'9.....7...9.....',len:[[0,6]]},{n:'OFFBEAT HOLDS',own:'..9.......9.....',len:[[2,6],[10,6]]}];
 KEYS_LIB.rhodes.push('...9..9....9...9','..7...9...7...9.','9.....7.........','......9.......9.');KEYS_LIB.piano.push('.9.9..9..9.9..9.','..9.9...9.9...99','..9..9..9..9...9');
 KEYS_LIB.clav.push('.9.79.9..9.79.9.','9.7..97.9.7..979');KEYS_LIB.brass.push('..............9.','9.....9.......9.');
 /* v0.175: written 4-bar comps (bar 2 answers, bar 4 turns around) */
@@ -1564,7 +1568,7 @@ const GEN={
  keys(seed,d,r){const kk=keysKind(),p=Array(32).fill(null);
   if(SUSTAIN.has(kk)){p[0]={len:15,fall:kk==='strings'&&r()<.4?1:0};p[16]={len:15,fall:kk==='strings'&&r()<.6?1:0};return p}
   const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),four=lib.filter(q=>q.length>32),L=sp&&sp.own?sp.own:sp&&sp.l!=null?(sp.l>=1000&&four.length?four[sp.l%four.length]:lib[sp.l%lib.length]):pick(r,lib);
-  if(L.length>32)p.length=64,p.fill(null);for(let s=0;s<p.length;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v};/* v1.0: chords you wrote keep their lengths (LONG holds the chord) */if(sp&&sp.own){const q=sp.ownLen&&sp.ownLen.find(x=>x[0]===s);p[s].len=q?q[1]:1;if(p[s].len>2)p[s].stab=0}}
+  if(L.length>32)p.length=64,p.fill(null);for(let s=0;s<p.length;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v};/* v1.0: chords you wrote keep their lengths (LONG holds the chord) */if(sp&&sp.own){const q=sp.ownLen&&sp.ownLen.find(x=>x[0]===s%L.length);p[s].len=q?q[1]:1;if(p[s].len>2)p[s].stab=0}}
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);
   /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
@@ -3021,7 +3025,7 @@ function breath(t,dest,vel){const n=noiseSrc(t,.12),bp=BQ('bandpass',1500,1),g=G
 const WALK=['bpm','key','drums','bass','keys','chank','perc','lead','hstr','vox','sample','feel','pack'];
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort=i=>{const n=chordName(i),m=/^[A-G][#♯b♭]?(m(?!aj))?/.exec(n);return m?m[0]:n};
-function cardSub(c){if(c.p==='keys'&&c.f&&Array.isArray(c.f.chords)){const rest=String(c.sub||'').split(' · ').slice(1).join(' · ');return c.f.chords.map(chShort).join(' · ')+(c.f.rate===2?' · 2 BARS EACH':'')+(rest?' · '+rest:'')}return c.sub}
+function cardSub(c){if(c.p==='keys'&&c.f&&Array.isArray(c.f.chords)){const rest=String(c.sub||'').split(' · ').slice(1).join(' · ');return c.f.chords.map(chShort).join(' · ')+(c.f.rate===2?' · 2 BARS EACH':'')+(c.f.heldN?' · '+c.f.heldN:'')+(rest?' · '+rest:'')}return c.sub}
 const WLABEL={bpm:'TEMPO',key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS',sample:'SAMPLE IT',feel:'FEEL',pack:'PACK'};
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT={
@@ -3078,7 +3082,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   if(p==='drums'){const pool=DRUM_ALL.map((T,i)=>[T,i]).filter(([T])=>free||T.era===S.era),[T,i]=rnd(pool);c.f={tpl:i,oh:true,cs:'both',gh:true};c.dens=.6;c.title=T.n+' BEAT';c.sub='on a '+sn(c.snd)}
   else if(p==='bass'){const wst=()=>{let t=Math.random()*BASS_STYLES.reduce((a,s)=>a+BASS_TIER[s],0);for(const s of BASS_STYLES){t-=BASS_TIER[s];if(t<0)return s}return 'chic'},st=free?wst():(Math.random()<.3?bassStyle():wst()),n=BASS_LIB[st].length;const art=rnd([['normal',1],['legato',1.25],['legato',1.25]]);
    const lng=st==='evolve'||st==='pulse'||st==='held';c.f={style:st,line:bassLinePick(st,Math.random),kn:lng?{busy:.5,push:0,walk:0,len:1,oct:0,move:rnd([.35,.55,.75])}:{busy:.5,push:0,walk:0,len:art[1],oct:0}};if(lng)art[0]='evolving';c.dens=.6;c.title=BASS_NAMES[st]+(n>1?' '+(c.f.line+1):'');c.sub=sn(c.snd)+' · '+art[0]}
-  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,rate:!v.c.some((x,i)=>x===v.c[(i+1)%4])&&Math.random()<.3?2:1,l:Math.random()<.65?1000+Math.floor(Math.random()*12):Math.floor(Math.random()*840)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
+  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,rate:!v.c.some((x,i)=>x===v.c[(i+1)%4])&&Math.random()<.3?2:1,l:Math.random()<.65?1000+Math.floor(Math.random()*12):Math.floor(Math.random()*840)};c.dens=.55;if(Math.random()<.15&&!SUSTAIN.has(c.snd)){const h=rnd(KEYS_HELD);c.f.own=h.own;c.f.ownLen=h.len;c.f.heldN=h.n}c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
   else if(p==='chank'){const g=Math.floor(Math.random()*GTR_LIB.length);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}
   else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=PERC_NAMES[c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
@@ -3159,7 +3163,7 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
       km.addEventListener('click',()=>{ensureAudio();if(S.walkSolo)walkSolo(null);S.players.keys.mute=!off;dirty();saveSoon();refreshWalk()});box.append(km)}}}}
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden=true;$('#wab').hidden=true;$('#wundo').hidden=!T||p==='feel'||p==='sample';
-  $('#wedit').hidden=!(EDIT[p]||MINE_W[p])||!T;$('#wplayb').hidden=true;S.wPlay=false;$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
+  $('#wedit').hidden=p==='keys'||!(EDIT[p]||MINE_W[p])||!T;$('#wplayb').hidden=true;S.wPlay=false;$('#wtap').hidden=p!=='drums'||T;$('#wrate').hidden=!RATE_STEPS.includes(p)||!isDev();$('#wdeal').hidden=p==='vox'||p==='bpm'||T;$('#wdice').hidden=!PL.includes(p);$('#wdice').classList.toggle('on',S.walkSolo===p);$('#wdice').textContent=S.walkSolo===p?'SOLO ON':'SOLO';$('#wcardsb').hidden=true;$('#wback').textContent=T&&p!=='feel'&&p!=='sample'?'◂ CARDS':'◂ BACK';
   $('#wplayb').classList.toggle('on',!!S.wPlay);const pl=T&&(p==='bass'||p==='lead')&&S.wPlay;$('#wplay').hidden=!pl;$('#walk').classList.toggle('playing',pl);
   if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
   $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
@@ -3174,10 +3178,13 @@ function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SO
   SOUNDS[p].forEach(([id,n])=>{const x=btn(n,()=>{ensureAudio();pushHist(p);setSnd(p,id);if(ctx)applySounds();if(!S.playing)start();saveSoon();$('#wknobs').dataset.k='';sndSheet(p)});if(id===sndId(p))x.classList.add('on');g.append(x)});
   b.append(g,el('p','minehint','Tap a sound to hear it in your groove.'),row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
 function rhyName(L){const b=L.slice(0,16),h=[...b].map((c,s)=>c!=='.'?s:-1).filter(s=>s>=0);if(h.length<=2)return 'SPARSE';if(h.every(s=>s%4===2))return 'OFFBEAT';if(h.length>=7)return 'BUSY';if(h.some(s=>s%2===1))return 'SYNCOPATED';return 'STABS'}
-function rhythmSheet(){sheet(b=>{b.classList.add('rhybox');const lib=KEYS_LIB[keysKind()]||KEYS_LIB.piano,P=S.players.keys,cur=P.spec&&P.spec.l!=null&&P.spec.l<1000?P.spec.l%lib.length:-1,seen={};
+function rhythmSheet(){sheet(b=>{b.classList.add('rhybox');const lib=KEYS_LIB[keysKind()]||KEYS_LIB.piano,P=S.players.keys,cur=P.spec&&!P.spec.heldN&&!P.spec.own&&P.spec.l!=null&&P.spec.l<1000?P.spec.l%lib.length:-1,seen={};
   b.append(el('h2','','CHORD RHYTHM'),el('p','minehint','Same chords, same sound: only the rhythm changes.'));const g=el('div','rhygrid');
   lib.forEach((L,i)=>{const n0=rhyName(L);seen[n0]=(seen[n0]||0)+1;const x=el('button',i===cur?'on':''),v=el('span','rhyv');for(let s=0;s<16;s++){const c=el('i');if(L[s]&&L[s]!=='.')c.className='h';v.append(c)}
-   x.append(el('b','',n0+' '+seen[n0]),v);x.addEventListener('click',()=>{ensureAudio();pushHist('keys');P.spec={...(P.spec||{}),l:i};delete P.spec.own;delete P.spec.ownN;P.mor=null;P.kept=false;dropCache('keys');regen('keys');dirty();if(!S.playing)start();saveSoon();rhythmSheet()});g.append(x)});
+   x.append(el('b','',n0+' '+seen[n0]),v);x.addEventListener('click',()=>{ensureAudio();pushHist('keys');P.spec={...(P.spec||{}),l:i};delete P.spec.own;delete P.spec.ownN;delete P.spec.ownLen;delete P.spec.heldN;P.mor=null;P.kept=false;dropCache('keys');regen('keys');dirty();if(!S.playing)start();saveSoon();rhythmSheet()});g.append(x)});
+  KEYS_HELD.forEach(h=>{const x=el('button',P.spec&&P.spec.heldN===h.n?'on':''),v=el('span','rhyv');for(let s=0;s<16;s++){const c=el('i'),on=h.own[s]!=='.',hold=h.len.some(([a,l])=>s>a&&s<a+l);if(on)c.className='h';else if(hold)c.className='hl';v.append(c)}
+   x.append(el('b','',h.n),v);x.addEventListener('click',()=>{ensureAudio();pushHist('keys');P.spec={...(P.spec||{}),own:h.own,ownLen:h.len,heldN:h.n};delete P.spec.ownN;P.mor=null;P.kept=false;dropCache('keys');regen('keys');dirty();if(!S.playing)start();saveSoon();rhythmSheet()});g.append(x)});
+  if(g.children.length>14)g.classList.add('rhy3');
   b.append(g,row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
 function ownKeyCard(){return {p:'key',own:1,key:S.key,scale:S.scale,title:'✋ MY OWN',sub:'any key, any scale',rs:-7}}
 function keyOwnSheet(c){sheet(b=>{b.classList.add('keyown');const set=(k,sc)=>{c.key=k;c.scale=sc;c.sub=nnFor(k,k,sc)+' '+SCALES[sc].n+' · '+camelot(k,sc);delete c._pv;pickKey(c);keyOwnSheet(c)};
@@ -4327,9 +4334,11 @@ const MINE_KEY='dd_mine';
 function mineLoad(){let L=[];try{L=JSON.parse(localStorage.getItem(MINE_KEY))||[]}catch(e){}L.forEach(H=>{H.own=1;if(!HOOK_LIB.some(x=>x.own&&x.n===H.n))HOOK_LIB.push(H)})}
 function mineStore(){try{localStorage.setItem(MINE_KEY,JSON.stringify(HOOK_LIB.filter(H=>H.own).map(({n,r,d,mode,ev,snd,echo,del,bars})=>({n,r,d,mode,ev,snd,echo,del,bars}))))}catch(e){toast('Could not save here')}}
 mineLoad();
-function mineCard(p){const b=el('button','wcard wmine');b.append(el('b','','MINE'),el('small','',p==='lead'?'pick from the library, or write your own':MINE_W[p]?'pick from the library, or write your own':'pick from the library'));b.addEventListener('click',()=>{ensureAudio();mineSheet(p)});return b}
-function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.mineTab=tab;sheet(b=>{b.classList.add('minebox');
-  const seg=el('div','seg minetabs');[['pick','PICK'],...(MINE_W[p]?[['write','WRITE']]:[])].forEach(([k,l])=>{const x=btn(l,()=>mineSheet(p,k));if(k===tab)x.classList.add('on');seg.append(x)});
+function mineCard(p){const b=el('button','wcard wmine');b.append(el('b','','MINE'),el('small','',p==='lead'?'pick from the library, or write your own':mineCanWrite(p)?'pick from the library, or write your own':'pick from the library'));b.addEventListener('click',()=>{ensureAudio();mineSheet(p)});return b}
+/* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (your saved chord rhythms stay under PICK) */
+const mineCanWrite=p=>!!MINE_W[p]&&p!=='keys';
+function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!mineCanWrite(p))tab='pick';S.mineTab=tab;sheet(b=>{b.classList.add('minebox');
+  const seg=el('div','seg minetabs');[['pick','PICK'],...(mineCanWrite(p)?[['write','WRITE']]:[])].forEach(([k,l])=>{const x=btn(l,()=>mineSheet(p,k));if(k===tab)x.classList.add('on');seg.append(x)});
   b.append(el('h2','','MINE · '+(WLABEL[p]||p).toUpperCase()),seg);if(tab==='pick'){if(S.mineWriting)mineWritingEnd();minePick(b,p)}else mineWrite(b,p)})}
 
 /* ---------- PICK: the library, KEEP first, then MAYBE, then the rest; DROP left out. Hooks grouped by role. Pages of 7, no scrolling ---------- */

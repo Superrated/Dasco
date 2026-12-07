@@ -4,9 +4,11 @@ const MINE_KEY='dd_mine';
 function mineLoad(){let L=[];try{L=JSON.parse(localStorage.getItem(MINE_KEY))||[]}catch(e){}L.forEach(H=>{H.own=1;if(!HOOK_LIB.some(x=>x.own&&x.n===H.n))HOOK_LIB.push(H)})}
 function mineStore(){try{localStorage.setItem(MINE_KEY,JSON.stringify(HOOK_LIB.filter(H=>H.own).map(({n,r,d,mode,ev,snd,echo,del,bars})=>({n,r,d,mode,ev,snd,echo,del,bars}))))}catch(e){toast('Could not save here')}}
 mineLoad();
-function mineCard(p){const b=el('button','wcard wmine');b.append(el('b','','MINE'),el('small','',p==='lead'?'pick from the library, or write your own':MINE_W[p]?'pick from the library, or write your own':'pick from the library'));b.addEventListener('click',()=>{ensureAudio();mineSheet(p)});return b}
-function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.mineTab=tab;sheet(b=>{b.classList.add('minebox');
-  const seg=el('div','seg minetabs');[['pick','PICK'],...(MINE_W[p]?[['write','WRITE']]:[])].forEach(([k,l])=>{const x=btn(l,()=>mineSheet(p,k));if(k===tab)x.classList.add('on');seg.append(x)});
+function mineCard(p){const b=el('button','wcard wmine');b.append(el('b','','MINE'),el('small','',p==='lead'?'pick from the library, or write your own':mineCanWrite(p)?'pick from the library, or write your own':'pick from the library'));b.addEventListener('click',()=>{ensureAudio();mineSheet(p)});return b}
+/* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (your saved chord rhythms stay under PICK) */
+const mineCanWrite=p=>!!MINE_W[p]&&p!=='keys';
+function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!mineCanWrite(p))tab='pick';S.mineTab=tab;sheet(b=>{b.classList.add('minebox');
+  const seg=el('div','seg minetabs');[['pick','PICK'],...(mineCanWrite(p)?[['write','WRITE']]:[])].forEach(([k,l])=>{const x=btn(l,()=>mineSheet(p,k));if(k===tab)x.classList.add('on');seg.append(x)});
   b.append(el('h2','','MINE · '+(WLABEL[p]||p).toUpperCase()),seg);if(tab==='pick'){if(S.mineWriting)mineWritingEnd();minePick(b,p)}else mineWrite(b,p)})}
 
 /* ---------- PICK: the library, KEEP first, then MAYBE, then the rest; DROP left out. Hooks grouped by role. Pages of 7, no scrolling ---------- */
