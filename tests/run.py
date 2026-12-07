@@ -148,9 +148,9 @@ async def pads_record_erase_undo(b, url):
 async def sound_knobs_and_evolve(b, url):
     """SOUND KNOBS: attack swells the channel, EVOLVE moves the filter, a pack story changes over the song."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();PL.forEach(q=>S.players[q].mute=q!=='bass');S.mode='track';pickBlock(6);refresh();start();await w(600);
-      setKn('bass','att',.9);let mn=1;for(let i=0;i<30;i++){mn=Math.min(mn,M.att.bass.gain.value);await w(30)}setKn('bass','att',0);
-      setKn('bass','evo',.3);const d=new Set();for(let i=0;i<12;i++){d.add(Math.round(M.lpf.bass.detune.value));await w(500)}setKn('bass','evo',0);stop();
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();PL.forEach(q=>S.players[q].mute=q!=='keys');S.mode='track';pickBlock(6);refresh();start();await w(600);
+      setKn('keys','att',.9);let mn=1;for(let i=0;i<90;i++){mn=Math.min(mn,M.att.keys.gain.value);await w(30)}setKn('keys','att',0);
+      setKn('keys','evo',.3);const d=new Set();for(let i=0;i<12;i++){d.add(Math.round(M.lpf.keys.detune.value));await w(500)}setKn('keys','evo',0);stop();
       S.pack='paris';S.mode='track';S.auto=true;S.songPos=0;S.blk=songOrder()[0];const a=storyCents('keys',songProg(),'openMix');return [mn<.5,d.size>2,a<-1000]}''')
     check(r == [True, True, True], f'attack/evolve/story {r}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')

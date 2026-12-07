@@ -1933,11 +1933,17 @@ function applyBuild(id,at){
 const SND_SHAPE={bass:1,lead:1,keys:1,hstr:1,chank:1};
 const EVO_MODES=['off','breathe','open up','wander'];
 const TONE_WORDS={bass:['round','snappy'],lead:['smooth','wild'],keys:['mellow','bright'],chank:['warm','spiky'],hstr:['silky','bowed']};
-const attSecs=p=>{const v=kn(p,'att',0);return v<.04?0:v*v*.6};
-const toneT=p=>(kn(p,'tone',.5)-.5)*2;
+const attSecs=p=>{if(p==='bass')return 0;const v=kn(p,'att',0);return v<.04?0:v*v*.6};
+const toneT=p=>p==='bass'?0:(kn(p,'tone',.5)-.5)*2;
 const evoMode=p=>EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
 /* the part's channel gets an attack gain and a two-band tilt after its filter */
-function shapeNodes(p,n){M.att=M.att||{};M.tLo=M.tLo||{};M.tHi=M.tHi||{};M.att[p]=G(1);M.tLo[p]=BQ('lowshelf',220,.7);M.tHi[p]=BQ('highshelf',2600,.7);applyTone(p);
+/* v1.0 BASS SOUND KNOBS: PLUCK (the filter snaps open on every note and closes again: the disco "pew"),
+   LENGTH (staccato to legato), SLIDE (how many notes glide into the next) and WEIGHT (more or less low end). */
+function pluckOn(p,t){const f=M.pk&&M.pk[p];if(!f)return;const v=kn(p,'pluck',0);try{f.frequency.cancelScheduledValues(t);f.Q.cancelScheduledValues(t);
+  if(v<.03){f.frequency.setValueAtTime(20000,t);f.Q.setValueAtTime(.7,t);return}
+  const close=3600*Math.pow(1-v,2)+230,peak=Math.min(14000,close*7+1800);f.Q.setValueAtTime(.8+v*7,t);f.frequency.setValueAtTime(peak,t);f.frequency.setTargetAtTime(close,t+.004,.035+.06*v)}catch(e){}}
+function applyWeight(p){if(M.wt&&M.wt[p])M.wt[p].gain.value=(kn(p,'weight',.5)-.5)*18}
+function shapeNodes(p,n){if(p==='bass'){M.pk=M.pk||{};M.wt=M.wt||{};M.pk[p]=BQ('lowpass',20000,.7);M.wt[p]=BQ('lowshelf',180,.7);applyWeight(p);n=n.connect(M.pk[p]).connect(M.wt[p])}M.att=M.att||{};M.tLo=M.tLo||{};M.tHi=M.tHi||{};M.att[p]=G(1);M.tLo[p]=BQ('lowshelf',220,.7);M.tHi[p]=BQ('highshelf',2600,.7);applyTone(p);
   return n.connect(M.att[p]).connect(M.tLo[p]).connect(M.tHi[p])}
 function applyTone(p){if(!M.tLo||!M.tLo[p]||p==='hstr')return;const t=toneT(p);M.tLo[p].gain.value=-t*5;M.tHi[p].gain.value=t*7}
 /* a note starts: with ATTACK up, the part's channel swells in */
@@ -1961,7 +1967,7 @@ function storyCents(p,pr,st){if(pr==null||!st)return 0;
   if(st==='creep')return p==='perc'?-2000+2000*Math.min(1,pr*1.6):p==='chank'?-800+800*pr:0;
   if(st==='gentle')return p==='drums'?0:-600*(1-pr);return 0}
 /* the knob's own movement, in cents */
-function knobCents(p,bar){const m=evoMode(p);if(m==='off')return 0;
+function knobCents(p,bar){const m=p==='bass'?'off':evoMode(p);if(m==='off')return 0;
   if(m==='breathe')return 1100*Math.sin(2*Math.PI*bar/4)-250;
   if(m==='open up'){const pos=S.mode==='track'?Math.max(0,S.pbar)/7:(bar%8)/7;return -2400+2400*pos}
   S.wan[p]=clamp((S.wan[p]||0)+(Math.random()-.5)*900,-1800,900);return S.wan[p]}
@@ -1972,6 +1978,10 @@ function evoTick(t,barDur){if(!M.lpf)return;const pk=curPack(),st=pk&&PACK_STORY
 
 /* the SOUND KNOBS page of a part's tweak screen */
 function sndKnobs(p,add){
+  if(p==='bass'){add('PLUCK',()=>kn(p,'pluck',0),v=>setKn(p,'pluck',v),v=>v<.03?'off':v<.35?'soft':v<.7?'plucky':'squelch');
+   add('LENGTH',()=>(kn(p,'len',1)-.25)/2,v=>setKn(p,'len',.25+v*2),v=>v<.12?'staccato':v<.3?'short':v<.45?'as written':v<.7?'long':'legato');
+   add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.35?'a few':v<.75?'lots':'every note');
+   add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'natural':v<.85?'heavy':'huge');return}
   if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
   if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');
   const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');
@@ -2489,7 +2499,7 @@ function subNote(t,m,len,o){if(!M.bassSub||o.ghost||bassTone()==='sub')return nu
   if(o.slide&&M.subO&&M.subEnd>t){M.subO.frequency.setTargetAtTime(f,t,.03);if(len!=null){M.subG.gain.setTargetAtTime(0,t+len,.03);M.subEnd=t+len+.2;try{M.subO.stop(t+len+.3)}catch(e){}}return{stop(at){M.subG&&M.subG.gain.setTargetAtTime(0,at,.03)}}}
   const o2=osc('sine',f,t),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);if(len!=null)g.gain.setTargetAtTime(0,t+len,.035);o2.connect(g).connect(M.bassSub);o2.start(t);
   const end=len!=null?t+len+.3:t+30;o2.stop(end);M.subO=o2;M.subG=g;M.subEnd=end;return{stop(at){g.gain.setTargetAtTime(0,at,.035);try{o2.stop(at+.3)}catch(e){}}}}
-function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);MT('bass',t,m,len||.2,o.v??1);if(!o.slide)attOn('bass',t);m=drift(m,t,.5);if(MI&&PBASS[bassTone()]){miPost({t,ev:'pb',m,vel:(o.v??1)*(o.acc?1.08:1)*(o.ghost?.45:1)*2.7,kind:PBASS[bassTone()],slide:!!o.slide,len:len==null?.25:(o.ghost?.045:len)});return{stop(){}}}if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
+function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);MT('bass',t,m,len||.2,o.v??1);if(!o.slide)attOn('bass',t);if(!o.ghost&&!o.slide)pluckOn('bass',t);m=drift(m,t,.5);if(MI&&PBASS[bassTone()]){miPost({t,ev:'pb',m,vel:(o.v??1)*(o.acc?1.08:1)*(o.ghost?.45:1)*2.7,kind:PBASS[bassTone()],slide:!!o.slide,len:len==null?.25:(o.ghost?.045:len)});return{stop(){}}}if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
   const saw=osc('sawtooth',f0,t),sub=osc('sine',f0,t),src=ctx.createBufferSource();src.buffer=ksSteel(m,bm.b,bm.bl);
   if(o.slide&&M.lastBass&&M.lastBass!==m){const fp=mtof(M.lastBass);[saw,sub].forEach(x=>{x.frequency.setValueAtTime(fp,t);x.frequency.exponentialRampToValueAtTime(f0,t+.08)});src.playbackRate.setValueAtTime(fp/f0,t);src.playbackRate.exponentialRampToValueAtTime(1,t+.08)}
   M.lastBass=m;const bf=BQ('lowpass',Math.min(9000,f0*(o.ghost?2:bm.open)),bm.q);bf.frequency.setTargetAtTime(f0*2.2,t+.005,o.ghost?.02:.07);
@@ -3169,7 +3179,7 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
   box.append(head);
   if(smpRows)smpRows.forEach(r=>box.append(r));
   else if(chips.children.length)box.append(chips);
-  if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);if(ROLL_EDIT.has(p)){rollEdit(rc,p);box.append(el('p','rhint','Tap to add a note · tap a note to remove it · drag it up or down · hold to lock it, then RE-ROLL keeps it'))}requestAnimationFrame(sizeRoll)}
+  if(p==='keys'){const sr=el('div','kchips srow');sr.append(el('span','slab','SLOTS'));S.slots.forEach((ci,k)=>{const x=el('button','kevery',chordName(ci));x.addEventListener('click',()=>slotSheet(k,()=>drawKnobs(p)));sr.append(x)});box.append(sr)}if(p!=='key'){const rc=el('canvas');rc.id='roll';box.append(rc);/* v1.0: the roll only shows the part; write your own notes in MINE → WRITE */requestAnimationFrame(sizeRoll)}
   if(p!=='key'&&p!=='feel'&&p!=='sample'&&S.walk.cards[p]&&S.walk.cards[p].length>1){const P=S.players[p],mr=el('div','kmorph'),inp=el('input');inp.type='range';inp.min=0;inp.max=100;inp.value=Math.round((P.mor?P.mor.m:0)*100);
    const tb=el('button','',P.mor?'→ '+P.mor.title+' ▸':'→ NEXT CARD ▸');tb.addEventListener('click',()=>{const c=morphTarget(p,true);if(c){tb.textContent='→ '+c.title+' ▸';setMorph(p,inp.value/100)}});
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
@@ -4677,7 +4687,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','Three tabs at the top: BUILD makes the groove, SONG turns it into a full track, MENU has a new groove, export, your library and settings.'),
    el('h3','','1. BUILD YOUR GROOVE'),
    el('p','','Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. DEAL AGAIN brings new cards, SOLO plays one part alone, MINE lets you write your own. On CHORDS, CHORDS MUTE silences the chords but keeps the progression.'),
-   el('p','','TWEAK: the knobs shape the part. On the roll: tap to add a note, tap a note to remove it, drag it up or down, hold it to lock it. RE-ROLL makes a new take and keeps your locked notes. PLAY IT opens pads to play bass or hook yourself: REC adds every pass, hold ERASE to wipe, UNDO PASS takes back a round.'),
+   el('p','','TWEAK: the knobs shape the part. The roll shows what the part plays. RE-ROLL makes a new take. To write your own notes, use the MINE card → WRITE. PLAY IT opens pads to play bass or hook yourself: REC adds every pass, hold ERASE to wipe, UNDO PASS takes back a round.'),
    el('h3','','2. VOCALS'),
    el('p','','Record or load up to 4 vocals. WHEN sets each one\'s role (HOOK, ANSWER, DROP and more); AUTO picks them for you by how many you have. Add effects like FILTER, PHASER, SWELL, DOUBLE, VOCODER or TALKBOX, and TRIM a take. Only one vocal sings at a time.'),
    el('h3','','3. SAMPLE IT'),

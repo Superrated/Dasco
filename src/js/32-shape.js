@@ -8,11 +8,17 @@
 const SND_SHAPE={bass:1,lead:1,keys:1,hstr:1,chank:1};
 const EVO_MODES=['off','breathe','open up','wander'];
 const TONE_WORDS={bass:['round','snappy'],lead:['smooth','wild'],keys:['mellow','bright'],chank:['warm','spiky'],hstr:['silky','bowed']};
-const attSecs=p=>{const v=kn(p,'att',0);return v<.04?0:v*v*.6};
-const toneT=p=>(kn(p,'tone',.5)-.5)*2;
+const attSecs=p=>{if(p==='bass')return 0;const v=kn(p,'att',0);return v<.04?0:v*v*.6};
+const toneT=p=>p==='bass'?0:(kn(p,'tone',.5)-.5)*2;
 const evoMode=p=>EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
 /* the part's channel gets an attack gain and a two-band tilt after its filter */
-function shapeNodes(p,n){M.att=M.att||{};M.tLo=M.tLo||{};M.tHi=M.tHi||{};M.att[p]=G(1);M.tLo[p]=BQ('lowshelf',220,.7);M.tHi[p]=BQ('highshelf',2600,.7);applyTone(p);
+/* v1.0 BASS SOUND KNOBS: PLUCK (the filter snaps open on every note and closes again: the disco "pew"),
+   LENGTH (staccato to legato), SLIDE (how many notes glide into the next) and WEIGHT (more or less low end). */
+function pluckOn(p,t){const f=M.pk&&M.pk[p];if(!f)return;const v=kn(p,'pluck',0);try{f.frequency.cancelScheduledValues(t);f.Q.cancelScheduledValues(t);
+  if(v<.03){f.frequency.setValueAtTime(20000,t);f.Q.setValueAtTime(.7,t);return}
+  const close=3600*Math.pow(1-v,2)+230,peak=Math.min(14000,close*7+1800);f.Q.setValueAtTime(.8+v*7,t);f.frequency.setValueAtTime(peak,t);f.frequency.setTargetAtTime(close,t+.004,.035+.06*v)}catch(e){}}
+function applyWeight(p){if(M.wt&&M.wt[p])M.wt[p].gain.value=(kn(p,'weight',.5)-.5)*18}
+function shapeNodes(p,n){if(p==='bass'){M.pk=M.pk||{};M.wt=M.wt||{};M.pk[p]=BQ('lowpass',20000,.7);M.wt[p]=BQ('lowshelf',180,.7);applyWeight(p);n=n.connect(M.pk[p]).connect(M.wt[p])}M.att=M.att||{};M.tLo=M.tLo||{};M.tHi=M.tHi||{};M.att[p]=G(1);M.tLo[p]=BQ('lowshelf',220,.7);M.tHi[p]=BQ('highshelf',2600,.7);applyTone(p);
   return n.connect(M.att[p]).connect(M.tLo[p]).connect(M.tHi[p])}
 function applyTone(p){if(!M.tLo||!M.tLo[p]||p==='hstr')return;const t=toneT(p);M.tLo[p].gain.value=-t*5;M.tHi[p].gain.value=t*7}
 /* a note starts: with ATTACK up, the part's channel swells in */
@@ -36,7 +42,7 @@ function storyCents(p,pr,st){if(pr==null||!st)return 0;
   if(st==='creep')return p==='perc'?-2000+2000*Math.min(1,pr*1.6):p==='chank'?-800+800*pr:0;
   if(st==='gentle')return p==='drums'?0:-600*(1-pr);return 0}
 /* the knob's own movement, in cents */
-function knobCents(p,bar){const m=evoMode(p);if(m==='off')return 0;
+function knobCents(p,bar){const m=p==='bass'?'off':evoMode(p);if(m==='off')return 0;
   if(m==='breathe')return 1100*Math.sin(2*Math.PI*bar/4)-250;
   if(m==='open up'){const pos=S.mode==='track'?Math.max(0,S.pbar)/7:(bar%8)/7;return -2400+2400*pos}
   S.wan[p]=clamp((S.wan[p]||0)+(Math.random()-.5)*900,-1800,900);return S.wan[p]}
@@ -47,6 +53,10 @@ function evoTick(t,barDur){if(!M.lpf)return;const pk=curPack(),st=pk&&PACK_STORY
 
 /* the SOUND KNOBS page of a part's tweak screen */
 function sndKnobs(p,add){
+  if(p==='bass'){add('PLUCK',()=>kn(p,'pluck',0),v=>setKn(p,'pluck',v),v=>v<.03?'off':v<.35?'soft':v<.7?'plucky':'squelch');
+   add('LENGTH',()=>(kn(p,'len',1)-.25)/2,v=>setKn(p,'len',.25+v*2),v=>v<.12?'staccato':v<.3?'short':v<.45?'as written':v<.7?'long':'legato');
+   add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.35?'a few':v<.75?'lots':'every note');
+   add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'natural':v<.85?'heavy':'huge');return}
   if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
   if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');
   const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');

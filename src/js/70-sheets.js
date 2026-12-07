@@ -21,7 +21,7 @@ function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');cons
    el('p','','Three tabs at the top: BUILD makes the groove, SONG turns it into a full track, MENU has a new groove, export, your library and settings.'),
    el('h3','','1. BUILD YOUR GROOVE'),
    el('p','','Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. DEAL AGAIN brings new cards, SOLO plays one part alone, MINE lets you write your own. On CHORDS, CHORDS MUTE silences the chords but keeps the progression.'),
-   el('p','','TWEAK: the knobs shape the part. On the roll: tap to add a note, tap a note to remove it, drag it up or down, hold it to lock it. RE-ROLL makes a new take and keeps your locked notes. PLAY IT opens pads to play bass or hook yourself: REC adds every pass, hold ERASE to wipe, UNDO PASS takes back a round.'),
+   el('p','','TWEAK: the knobs shape the part. The roll shows what the part plays. RE-ROLL makes a new take. To write your own notes, use the MINE card → WRITE. PLAY IT opens pads to play bass or hook yourself: REC adds every pass, hold ERASE to wipe, UNDO PASS takes back a round.'),
    el('h3','','2. VOCALS'),
    el('p','','Record or load up to 4 vocals. WHEN sets each one\'s role (HOOK, ANSWER, DROP and more); AUTO picks them for you by how many you have. Add effects like FILTER, PHASER, SWELL, DOUBLE, VOCODER or TALKBOX, and TRIM a take. Only one vocal sings at a time.'),
    el('h3','','3. SAMPLE IT'),
