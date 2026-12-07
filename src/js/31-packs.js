@@ -64,7 +64,13 @@ const PACKS=[
   fill:['kickRoll','rimRoll'],fillRate:.5,build:['kickDrop','stripDown'],drop:['clapStack','boom'],down:['thinOut','gap'],mid:'kickDrop',brk:'topsOnly',form:'dj'},
  {id:'rink',map:'I1 G1 A1 H2 P1 B1 K1 H1 P2 O1',n:'ROLLER BOOGIE',d:'funky boogie: the bass up front, clap rolls and tom fills, short and bouncy',era:'disco',pump:.18,swing:.57,
   fill:['clapRoll','tom'],fillRate:1,build:['revSnare','snareBuild'],drop:['crash','stab'],down:['gap','gap'],mid:'none',brk:'bassAlone',form:'club',
-  blk:{intro:{parts:['drums','bass']}}}];
+  blk:{intro:{parts:['drums','bass']}}},
+ /* v1.0 SUNSET DISCO, from an arrangement breakdown of a recent nu-disco hit (120 BPM): a string stab and a kick without its lows to open, then one new part per section
+    (the chords, then the bass, then the guitar), a short first break, a breakdown without the kick where the toms come back, a build of snare fills that get denser
+    with a string stab on top, and the hook saved for the drop. The verses play without the hook; the PEAK is where it lands. */
+ {id:'sunset',map:'I1 R1 A2 P1 k1 B2 K1 P3 O1',n:'SUNSET DISCO',d:'sunny nu-disco: one part at a time, tom and snare builds, the hook saved for the drop',era:'disco',pump:.45,swing:.53,
+  fill:['tom','pickup'],fillRate:.6,build:['sweepUp','snareBuild'],drop:['crash','stab'],down:['gap','filterDown'],mid:'thin',form:'club',
+  blk:{intro:{parts:['drums'],sweep:[.6,.85]},ride:{parts:['drums','perc','keys'],sweep:[.7,1]},grvA:{parts:['drums','perc','bass','keys']},grvB:{parts:['drums','perc','bass','keys','chank']},outro:{parts:['drums','perc','keys'],sweep:[1,.5]}}}];
 /* packs from before the rework live on as the pack that took over their style, so saved songs keep working */
 const PACK_ALIAS={mirror:'philly',gospel:'garage',minimal:'jack',odyssey:'cosmic',balearic:'cosmic',afro:'cosmic',dub:'cosmic',tape:'paris',radio:'modern'};
 const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
@@ -104,7 +110,7 @@ const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',cr
             hookOct (the hook jumps an octave in the second half), percJoin (percussion only joins halfway), hatDrop (the hats sit out bar 5), chordsOut (no chords for the first 2 bars every other time) */
 const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookRest'},philly:{stagger:['bass','chank','keys','hstr'],move:'percJoin'},
  munich:{leave:'kick',move:'hatDrop'},italo:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookOct'},cosmic:{leave:'kick',throw:'dub',stagger:['perc','bass','keys'],move:'percJoin'},
- garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'}};
+ garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'},sunset:{leave:'kick',gap:1,rev:1,throw:'dub',move:'percJoin'}};
 /* v1.1 SIGNATURE MOVES ("a bit wild"): one or two moves per pack that no other pack has.
    paris:  the filter slams shut on bar 8 of a groove and whooshes open into the next one; the whole mix stutters on the last beat before the HOOK or PEAK
    modern: a held-back drop: the first PEAK lands without the bass for one bar, then the bass slams in on bar 2 with a sub boom; a stutter before it
@@ -114,7 +120,8 @@ const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leav
    cosmic: every other block spaces out: bars 7-8 drop to the hats in a rising reverb; the BREAK ends on a tape stop
    garage: a sub boom opens every HOOK and PEAK; every other groove ends with one bar of only drums and bass
    jack:   a stutter ends every other groove; in bar 4 of the PEAK the hats make way for a whistle (the kick stays)
-   rink:   a bass solo: bar 8 of every other block is only bass and percussion; a crash on every beat of the bar before the HOOK or PEAK */
+   rink:   a bass solo: bar 8 of every other block is only bass and percussion; a crash on every beat of the bar before the HOOK or PEAK
+   sunset: a string stab opens the song and every PEAK; the toms answer in bar 4 and bar 8 of the BREAK; one chime shimmer, once in the whole song (the first VERSE B) */
 function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const id=pk.id,odd=v%2===1,grv=k===2||k===3,b7=P[7],solo=(b,parts)=>{b.parts=parts;b.hook=false;b.strings=null;b.tomFill=false;b.fill=null};
   if(id==='paris'){if(grv&&odd){P[6].sweep=Math.min(P[6].sweep,.6);b7.sweep=Math.min(b7.sweep,.3)}}
   else if(id==='philly'){if((grv||k===4)&&odd)b7.strRun=true;if((grv||k===4)&&v>0&&!odd)P[0].stab=true}
@@ -123,7 +130,8 @@ function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const
   else if(id==='cosmic'){if(grv&&odd){P[6].hatsOnly=b7.hatsOnly=true;P[6].wash=2}if(k===5)b7.powerDown=true}
   else if(id==='garage'){if(k===4||k===6)P[0].boom=true;if(grv&&odd)solo(b7,['drums','bass'])}
   else if(id==='jack'){if(grv&&odd)b7.stutter=true;if(k===6){P[3].noHat=true;P[3].whistle=true}}
-  else if(id==='rink'){if((grv||k===4)&&odd)solo(b7,['bass','perc'])}}
+  else if(id==='rink'){if((grv||k===4)&&odd)solo(b7,['bass','perc'])}
+  else if(id==='sunset'){if(k===0||k===6)P[0].stab=true;if(k===5){if(P[3])P[3].tomFill=true;if(!b7.hush)b7.tomFill=true}if(k===3&&v===0&&P[4])P[4].chime=true}}
 /* the wild part of a staged build (bars 5-8 before the HOOK or PEAK) */
 function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=pk.id,x7=at(7);if(!x7)return;
   if(id==='paris'||id==='modern'){if(!x7.hush)x7.stutter=true}
@@ -141,7 +149,7 @@ function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=
    noRiser: the disco packs lose the noise riser of their normal build; the house and synth packs keep theirs. */
 const PACK_EPIC={paris:{roll:'clap',filter:1,kickOut:1,rev:1},modern:{noRiser:1,roll:'snare',swell:1,kickOut:1,rev:1},philly:{noRiser:1,roll:'tom',swell:1,run:1,timp:1,chime:1},
  munich:{roll:'tom',hp:1,kickOut:1,laser:1},italo:{roll:'tom',stab4:1,laser:1,rev:1},cosmic:{noRiser:1,roll:'conga',swell:1,wash:1,kickOut:1},
- garage:{roll:'hat',hp:1,kickOut:1,rev:1},jack:{roll:'kick',hp:1},rink:{noRiser:1,roll:'conga',stab4:1,swell:1}};
+ garage:{roll:'hat',hp:1,kickOut:1,rev:1},jack:{roll:'kick',hp:1},rink:{noRiser:1,roll:'conga',stab4:1,swell:1},sunset:{roll:'snare',stab4:1,swell:1,kickOut:1,rev:1}};
 function packEpic(at){const pk=curPack();if(!pk||!packMv())return;const E=PACK_EPIC[pk.id];if(!E)return;const x7=at(7);if(!x7)return;S.landEpic='ride';
   for(let i=4;i<8;i++){const x=at(i);if(!x)continue;
    if(E.noRiser)x.riser=0;if(E.roll&&i>=5){x.eroll={k:E.roll,st:i-4};x.roll=0;if(i===7){x.tomFill=false;x.fill=null}}
