@@ -40,7 +40,7 @@ function padUndo(){const p=S.sel,st=S.padUndo[p];if(!st||!st.length){toast('Noth
 /* ERASE: while held, the sequencer wipes this part's note at every step it reaches */
 function padEraseStep(x){const p=S.padErase;if(!p||!S.players[p])return;const P=S.players[p],L=P.pat.length||32,k=x.s%L;if(P.pat[k]){P.pat[k]=null;P.patB=P.pat;dropCache(p);dirty()}}
 function padCtl(){if($('#padctl'))return;const c=el('div','');c.id='padctl';
-  const rec=btn('● REC NOTES',()=>{ensureAudio();S.padRec=!S.padRec;if(S.padRec&&!S.playing)start();S.padPass=null;rec.classList.toggle('on',S.padRec);rec.textContent=S.padRec?'● RECORDING':'● REC NOTES';
+  const rec=btn('● REC',()=>{ensureAudio();S.padRec=!S.padRec;if(S.padRec&&!S.playing)start();S.padPass=null;rec.classList.toggle('on',S.padRec);rec.textContent=S.padRec?'● REC ON':'● REC';
    toast(S.padRec?'Recording: every pass adds what you play':'Recording off')});rec.className='prec';
   const er=btn('ERASE',()=>{});er.title='Hold: wipes the notes the playhead passes';er.className='perase';
   const on=()=>{ensureAudio();if(!S.playing)start();padSnapshot(S.sel);S.padErase=S.sel;er.classList.add('on')},off=()=>{if(!S.padErase)return;S.padErase=null;er.classList.remove('on');saveSoon()};
