@@ -102,13 +102,23 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
   const g=el('div','minegrid');for(let k=0;k<16;k++){const s=bar*16+k,e=at(s),hold=!e&&O.ev.find(x=>x[0]<s&&x[0]+x[2]>s&&Math.floor(x[0]/16)===bar);
    const t=el('button','mtile'+(e?' on':'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
    if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
-   t.addEventListener('click',()=>{if(e&&W.rows){snap();O.ev=O.ev.filter(x=>x!==e);if(S.mineStep===s)S.mineStep=null;re();redraw();return}if(e){S.mineStep=sel===s?null:s;hear(s)}else{snap();const prev=O.ev.filter(x=>x[0]<s).sort((a,c)=>c[0]-a[0])[0];O.ev.push([s,prev?prev[1]:W.def,1]);O.ev.sort((a,c)=>a[0]-c[0]);S.mineStep=s;re();hear(s)}redraw()});g.append(t)}
+   if(e&&!W.rows){let y0=null,k0=0,moved=false;t.style.touchAction='none';
+    t.addEventListener('pointerdown',ev=>{y0=ev.clientY;k0=e[1];moved=false;try{t.setPointerCapture(ev.pointerId)}catch(x){}});
+    t.addEventListener('pointermove',ev=>{if(y0==null)return;const dy=y0-ev.clientY;if(!moved&&Math.abs(dy)<10)return;if(!moved){moved=true;snap();S.mineStep=s}
+     const k=Math.max(0,Math.min(W.max,k0+Math.round(dy/16)));if(k!==e[1]){e[1]=k;const lb=t.querySelector('b'),f=t.querySelector('i');if(lb)lb.textContent=W.name(e,ci);if(f)f.style.height=(15+W.h(e)*80)+'%';hear(s)}});
+    const end=()=>{if(y0==null)return;y0=null;if(moved){t.dataset.drag='1';re();setTimeout(redraw,0)}};t.addEventListener('pointerup',end);t.addEventListener('pointercancel',end)}
+   t.addEventListener('click',()=>{if(t.dataset.drag)return;if(e&&W.rows){snap();O.ev=O.ev.filter(x=>x!==e);if(S.mineStep===s)S.mineStep=null;re();redraw();return}if(e){S.mineStep=sel===s?null:s;hear(s)}else{snap();const prev=O.ev.filter(x=>x[0]<s).sort((a,c)=>c[0]-a[0])[0];O.ev.push([s,prev?prev[1]:W.def,1]);O.ev.sort((a,c)=>a[0]-c[0]);S.mineStep=s;re();hear(s)}redraw()});g.append(t)}
   b.append(g);
   if(W.rows){b.classList.add('rowsmode');const rr=el('div','frow minerows');W.rows.forEach(([k,l])=>{const x=btn(l,()=>{S.mineRow=k;S.mineStep=null;S.mineUndo=[];redraw()});if(k===rw)x.classList.add('on');if((O.rows[k]||[]).length)x.classList.add('has');rr.append(x)});b.append(rr)}
   const E=sel!=null?at(sel):null,ed=f=>()=>{if(!E)return;snap();f(E);re();hear(E[0]);redraw()};
   if(W.rows)b.append(row(btn('▲ LOUDER',ed(e=>{e[1]=Math.min(W.max,e[1]+1)})),btn('▼ SOFTER',ed(e=>{e[1]=Math.max(0,e[1]-1)}))));
   /* v1.0 melodic parts: one compact row to change the selected note (tap a note to select it) */
-  else{const r=row(btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold'),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
+  else{/* v1.0 NOTE BAR: every step in one row with its note name for this chord; tap one to set the selected note.
+     Parts with more than 11 steps (strings) keep ▲ ▼. Any note can also be dragged up or down on its tile. */
+   const lad=W.max<=10;if(lad){b.classList.add('ladmode');const L=el('div','mladder'+(E?'':' nosel'));L.style.setProperty('--n',W.max+1);
+    for(let k=0;k<=W.max;k++){const nm=W.name([0,k,1],ci).split(' '),x=el('button',E&&E[1]===k?'on':'');x.append(el('b','',nm[0]),...(nm[1]?[el('small','',nm[1])]:[]));
+     x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L)}
+   const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
   const inBar=k=>O.ev.filter(x=>Math.floor(x[0]/16)===k),put=k=>{O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==k).concat(S.mineClip.map(([s,c,l])=>[k*16+s,c,l]));O.ev.sort((a,c)=>a[0]-c[0])},clip=S.mineClip&&S.mineClipP===p;
