@@ -174,9 +174,37 @@ function hookOf(sp){if(!sp||sp.hook==null)return null;if(sp.hookN){const h=HOOK_
  ['MOVE STAB','one short loop, two stabs a bar',B([[2,0,1],[8,0,2]],[[2,0,1],[8,1,2]],null,[[2,1,1],[8,2,2],[13,1,1]])]];
  PN.forEach(([n,d,ev])=>HOOK_LIB.push({n,r:'PIANO',d,mode:'chord',ev,snd:[],echo:.15}))}
 /* v1.0 sounds per role: every hook suggests 3 sounds that suit its job, and all 24 sounds get used */
-const HOOK_SND={STAB:['polystab','widestab','p5brass','obbrass','frenchfilter','junopluck'],RIFF:['minilead','frenchfilter','synclead','italosq','lofisq','sublead','talkbox','acidline'],
- ARP:['moroder','bleep','junopluck','nupluck','acidline','dxbell','lfosaw'],LINE:['whistle','spacelead','supersaw','voxsynth','synclead','lfosaw'],
- CALL:['talkbox','voxsynth','polystab','obbrass','whistle','italosq','bleep','sublead'],MELODY:['minilead','italosq','supersaw','voxsynth','sublead','whistle','spacelead'],PIANO:['glasskeys','pluckbell','dxbell','nupluck','junopluck']};
+/* v1.0 CHOP hooks: played like a chopped vocal. One or two short notes, repeated, with gaps and small jumps: rhythm over melody, the way most current house hooks work.
+   Written as 4 bars of 16ths: a digit is the note (scale steps above the chord's root, 7 = an octave up), a dot is silence. A note after a gap gets the accent. */
+/* both kinds are written in scale steps above the chord's root (0 root, 2 third, 4 fifth, 6 seventh, 7 the octave). A hook note is a chord tone (4 per octave)
+   plus scale steps on top, so hkDeg turns one into the other */
+const hkDeg=(i,d,len,acc)=>{const r=((d%7)+7)%7,c=4*Math.floor(d/7)+(r>>1),sd=r===6?0:r&1,e=[i,c,len||1,acc?'a':''];if(sd)e.push(sd);else if(!acc)e.pop();return e};
+{const chop=(n,d,str)=>{const ev=[];for(let i=0;i<64;i++){const c=str[i];if(!c||c==='.')continue;const gap=i<2||(str[i-1]==='.'&&str[i-2]==='.');ev.push(hkDeg(i,+c,1,gap))}HOOK_LIB.push({n,r:'CHOP',d,mode:'chord',ev,echo:.2,nf:1})};
+ chop('CHOP IT','a stuttered note with a jump at the end','0.00..4.0.00..7.0.00..4.0.0.4.7.0.00..4.0.00..7.0.00..4...7.7.4.');
+ chop('ONE NOTE','one note, all rhythm','4.44.4..4.44.4.44.44.4..4.4..4..4.44.4..4.44.4.44.44.4....4.44.4');
+ chop('OCTAVE HICCUP','low and high trading places','0..7..0.7..0..7.0..7..0.7.7.0...0..7..0.7..0..7.0..7..7.4..7..0.');
+ chop('LATE CHOP','it waits, then answers the beat','..4.4..4..4.4.7...4.4..4......76..4.4..4..4.4.7...4.4..4..7.6.4.');
+ chop('PING PONG','two notes bouncing','7.4.7.4...7.4.2.7.4.7.4...7.4...7.4.7.4...7.4.2.7.4.7.4.2.4.7...');
+ chop('STAMMER','short bursts and long gaps','000.....44.4....000.....7.7.....000.....44.4....000.....7.74.4..');
+ chop('ANSWER CHOP','a chop, then its echo lower down','4.4.....6.6.....4.4.....2.2.4...4.4.....6.6.....4.4.....7.6.4.2.');
+ chop('GAP CHOP','three hits and a hole','4..4..4.....7.4.4..4..4.........4..4..4.....7.4.4..4..4...7..4..')}
+/* v1.0 fancy ARP hooks: full running arps (they skip the thinning the other arps get). Each one is written by a small rule */
+{const arp=(n,d,fn,echo)=>{const ev=[];for(let i=0;i<64;i++){const r=fn(i,i%16,Math.floor(i/16));if(r==null)continue;const [deg,len,acc]=Array.isArray(r)?r:[r,1,0];ev.push(hkDeg(i,deg,len,acc))}HOOK_LIB.push({n,r:'ARP',d,mode:'chord',ev,echo:echo||.25,full:1,nf:1})};
+ const UP=[0,2,4,6,7,9,11],DN=[11,9,7,6,4,2,0];
+ arp('CASCADE','a waterfall of 16ths from high up',(i,s,b)=>b===3&&s>=8?[[7,4,2,0,4,2,0,0][s-8],1,s===8]:[[11,9,7,4,9,7,4,2,7,4,2,0,4,2,0,0][s],1,s%4===0],.3);
+ arp('LONG CLIMB','up an octave and a half and back down',(i,s,b)=>{const k=i%14,d=k<7?UP[k]:DN[k-7];return [d,1,k===0||k===7]},.25);
+ arp('THREE AGAINST FOUR','a 3-note figure that keeps shifting over the beat',(i,s,b)=>b===3&&s>=12?[[7,4,2,0][s-12],1,s===12]:[[0,4,7][i%3],1,i%3===0],.3);
+ arp('BROKEN OCTAVES','octaves that walk up the chord',(i,s,b)=>{const base=[0,2,4,2][Math.floor(s/4)]+(b===3?2:0);return [s%2?base+7:base,1,s%4===0]},.2);
+ arp('PEDAL ARP','a high note that stays while the low ones climb',(i,s,b)=>s%2?[7,1,0]:[[0,2,4,6,4,2,0,2][s/2]+(b%2?0:0),1,s%8===0],.25);
+ arp('GLASS RAIN','every third 16th, high and echoing',(i,s,b)=>i%3?null:[[9,7,11,7,11,9,7,4][Math.floor(i/3)%8],2,i%12===0],.5);
+ arp('OFFBEAT RUN','a run that skips every beat, so it pumps',(i,s,b)=>s%4===0?null:[[0,4,7,4,7,9,7,4][(i-Math.floor(i/4)-1)%8]+(b===3&&s>8?2:0),1,s%4===2],.25);
+ arp('ROLL AND HOLD','a fast roll up, then one long note',(i,s,b)=>s<4?[[0,2,4,7][s],1,s===0]:s===4?[[9,7,11,9][b],8,1]:s>=14?[[4,7][s-14],1,0]:null,.35)}
+const HOOK_SND={STAB:['polystab','widestab','p5brass','obbrass','frenchfilter','junopluck','lofistab','garageorgan'],RIFF:['minilead','frenchfilter','garageorgan','italosq','lofisq','sublead','talkbox','acidline'],
+ ARP:['moroder','kalimba','junopluck','nupluck','acidline','dxbell','tapekeys'],LINE:['tapekeys','spacelead','supersaw','voxsynth','minilead','sublead'],
+ CALL:['talkbox','voxsynth','polystab','obbrass','garageorgan','italosq','kalimba','sublead'],MELODY:['minilead','italosq','supersaw','voxsynth','sublead','tapekeys','spacelead'],PIANO:['glasskeys','pluckbell','dxbell','nupluck','junopluck'],
+ CHOP:['voxsynth','garageorgan','talkbox','lofistab','nupluck','kalimba']};
+/* v1.0 bug fix: every ARP card keeps its shape. Notes used to be lifted above middle C one by one, which folded an arp's low and high octave onto the same note (MACHINE ARP in A minor played one note over and over) */
+HOOK_LIB.forEach(H=>{if(H.r==='ARP'&&!H.own)H.nf=1;/* the sequencer arp runs in full 16ths again: thinned, it was one note */if(H.n==='MACHINE ARP'&&!H.own)H.full=1});
 HOOK_LIB.forEach((H,i)=>{const L=HOOK_SND[H.r];if(L&&!H.own)H.snd=[0,1,2].map(k=>L[(i+k*3)%L.length])});
 /* v1.1 by ear: HORN SHOTS and AFTER THE BEAT were too upfront and cheesy: both play about an octave lower now and without the accents */
 HOOK_LIB.forEach(H=>{if(H.n==='HORN SHOTS'||H.n==='AFTER THE BEAT')H.ev=H.ev.map(e=>[e[0],Math.max(0,e[1]-3),e[2],(e[3]||'').replace('a','')])});
@@ -185,7 +213,7 @@ HOOK_LIB.forEach(H=>{if(H.r==='PIANO'&&!H.own)H.snd=['housepiano',...H.snd.filte
 /* v1.0 A + B: RIFF, MELODY and ARP hooks breathe (the reference songs play about 6 notes per 2 bars and leave 40% of the beats empty).
    Per 2 bars only the strongest notes stay (accents, the first note of a bar, long notes, notes off the beat); bar 4's turnaround is kept whole.
    Then up to 2 notes per 2 bars jump a 16th ahead of the beat (an accented push), the funk syncopation of disco. */
-{const T={RIFF:7,MELODY:8,ARP:10},T2={'TWO-HAND BOUNCE':8,'OCTAVE LICK':8};HOOK_LIB.forEach(H=>{const t=T2[H.n]||T[H.r];if(!t||H.own)return;const N=H.ev.some(e=>e[0]>=32)?64:32,turn=N-8;let ev=H.ev.map(e=>e.slice());
+{const T={RIFF:7,MELODY:8,ARP:10},T2={'TWO-HAND BOUNCE':8,'OCTAVE LICK':8};HOOK_LIB.forEach(H=>{const t=T2[H.n]||T[H.r];if(!t||H.own||H.full)return;const N=H.ev.some(e=>e[0]>=32)?64:32,turn=N-8;let ev=H.ev.map(e=>e.slice());
   const out=[];for(let w=0;w<N;w+=32){const win=ev.filter(e=>e[0]>=w&&e[0]<w+32&&e[0]<turn),keep=ev.filter(e=>e[0]>=w&&e[0]<w+32&&e[0]>=turn);
    const sc=(e,k)=>{const s=e[0];let v=0;if((e[3]||'').includes('a'))v+=20;if(s%16===0)v+=15;v+=e[2]*3;if(s%2===1)v+=6;if(k>0&&win[k-1][1]!==e[1])v+=4;return v};
    let kept=win.length>t?win.map((e,k)=>[sc(e,k),k,e]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,t).sort((a,b)=>a[1]-b[1]).map(x=>x[2]):win;
@@ -401,7 +429,7 @@ const GEN={
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
-  const sp=spec('lead');if(sp&&sp.hook!=null){const H=hookOf(sp);if(H.ev.some(e=>e[0]>=32)||(H.bars&&H.bars<4)){p.length=64;p.fill(null)}evLoop(H.ev,H.bars).forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(H.r==='PIANO')e.pi=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
+  const sp=spec('lead');if(sp&&sp.hook!=null){const H=hookOf(sp);if(H.ev.some(e=>e[0]>=32)||(H.bars&&H.bars<4)){p.length=64;p.fill(null)}evLoop(H.ev,H.bars).forEach(([s,i,len,fl,sd,vl])=>{const e=H.mode==='chord'?{c:i,len}:{i:i+3,len};if(sd)e.sd=sd;if(vl!=null)e.vl=vl;if(fl&&fl.includes('h'))e.h=1;if(H.r==='PIANO')e.pi=1;if(H.nf)e.nf=1;if(fl&&fl.includes('r'))e.r=1;if(fl&&fl.includes('g'))e.g=1;if(fl&&fl.includes('s'))e.slide=1;if(fl&&fl.includes('a'))e.acc=1;p[s]=e});return p}
   const mo=sp&&sp.mo!=null?MOTIFS[sp.mo]:pick(r,MOTIFS),hits=[];for(let s=0;s<12;s++)if(seed[s]&&(s%2===0||d>.6))hits.push(s);
   while(hits.length<mo.length)hits.push(Math.min(11,(hits.at(-1)??-3)+3));
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));

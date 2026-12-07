@@ -7,17 +7,14 @@
 const HOOK2={flute:{n:'FLUTE',era:'c',out:0.44,L:[{w:'sin',g:.88},{w:'noise',g:.09}],cut:5200,kt:.3,res:0,a:.07,d:.3,s:.86,r:.18,vib:.24,vd:.35,vr:5.2,gl:.04,drift:.25,cho:.1,pl:.22,lp:3,fb:'sine'},
  minilead:{n:'MINI LEAD',era:'c',out:0.552,L:[{w:'saw',u:2,det:8,wid:.2,g:.8},{w:'sq',o:-12,g:.5}],cut:900,kt:.6,res:.35,drv:.4,fe:2.2,fa:.003,fd:.35,fs:.3,a:.005,d:.4,s:.85,r:.12,vel:.8,vib:.12,vd:.3,gl:.06,drift:.5,cho:.1,pl:.15,lp:3,fb:'moog'},
  /* by ear (Dec 2026): it was too loud and too sharp. Now about 4 dB down, a darker filter that only opens on the attack, a shorter sync sweep, and a plain saw beside it for body */
- synclead:{n:'SYNC LEAD',era:'c',out:0.58,L:[{w:'sync',g:.6},{w:'saw',det:6,g:.45}],sy:1.5,sye:.9,cut:1400,kt:.5,res:.2,drv:.2,fe:1.2,fa:.002,fd:.25,fs:.25,a:.004,d:.3,s:.75,r:.12,vel:.5,vib:.1,gl:.03,drift:.4,cho:.3,pl:.2,lp:4,fb:'sync'},
  p5brass:{n:'PROPHET BRASS',era:'c',out:0.515,L:[{w:'saw',u:2,det:7,wid:.5,g:.8},{w:'sq',pw:.35,g:.45}],cut:500,kt:.5,res:.1,drv:.25,fe:3,fa:.06,fd:.45,fs:.35,a:.04,d:.5,s:.8,r:.2,vel:1,vib:.06,drift:.5,cho:.25,pl:.25,lp:3.5,fb:'brass'},
  obbrass:{n:'OB BRASS',era:'c',out:0.509,L:[{w:'saw',u:3,det:12,wid:.6,g:.8},{w:'saw',o:-12,g:.4}],cut:650,kt:.5,res:.05,drv:.5,fe:2.6,fa:.05,fd:.5,fs:.45,a:.03,d:.5,s:.85,r:.25,vel:.9,vib:.05,drift:.8,cho:.35,pl:.25,lp:3.5,fb:'brass'},
  junopluck:{n:'JUNO PLUCK',era:'c',out:0.599,L:[{w:'sq',pw:.45,pwm:.15,g:.8},{w:'sq',o:-12,g:.45}],cut:700,kt:.7,res:.3,drv:.1,fe:3.2,fa:.001,fd:.2,fs:0,a:.001,d:.35,s:0,r:.18,vel:.8,drift:.3,cho:.7,pl:.2,lp:3.5,fb:'juno'},
  italosq:{n:'ITALO SQUARE',era:'c',out:0.4,L:[{w:'sq',u:2,det:6,wid:.4,g:.7},{w:'sq',o:12,pw:.3,g:.3}],cut:2400,kt:.6,res:.1,drv:.2,fe:1,fa:.001,fd:.25,fs:.5,a:.002,d:.3,s:.7,r:.15,vel:.5,vib:.06,drift:.3,cho:.55,pl:.35,lp:3,fb:'square'},
- whistle:{n:'SYNTH WHISTLE',era:'c',out:0.444,L:[{w:'sin',g:.9},{w:'tri',o:12,g:.12}],cut:6000,kt:.3,res:0,a:.04,d:.3,s:.9,r:.2,vib:.28,vd:.2,vr:5.6,gl:.09,drift:.2,cho:.15,pl:.3,lp:3,fb:'sine'},
  moroder:{n:'MORODER SEQ',era:'c',out:1.371,L:[{w:'saw',g:.85},{w:'sq',o:-12,g:.35}],cut:450,kt:.8,res:.55,drv:.3,fe:3.5,fa:.001,fd:.14,fs:.05,a:.001,d:.18,s:.15,r:.08,vel:1,drift:.3,cho:0,pl:.15,lp:3.5,fb:'pluck'},
  dxbell:{n:'DX BELL',era:'c',out:0.807,L:[{w:'fm',fr:3.5,fi:2.2,fie:2.5,g:.7},{w:'sin',o:12,g:.25}],cut:9000,kt:.2,res:0,fd:.6,a:.001,d:1.1,s:0,r:.5,vel:.3,drift:.2,cho:.3,pl:.4,lp:4,fb:'fmbell'},
  talkbox:{n:'TALK BOX',era:'c',out:0.095,L:[{w:'saw',g:.8},{w:'sq',pw:.3,g:.4}],vow:['u','a'],cut:5000,kt:.2,drv:.6,fe:1,fa:.05,fd:.35,fs:.4,a:.01,d:.3,s:.85,r:.1,vib:.1,vd:.3,gl:.05,drift:.3,cho:.1,pl:.15,lp:3,fb:'talk'},
  polystab:{n:'POLY STAB',era:'c',out:1.141,L:[{w:'saw',u:2,det:10,wid:.7,g:.75},{w:'sq',o:12,pw:.4,g:.25}],cut:800,kt:.5,res:.2,drv:.3,fe:3,fa:.001,fd:.16,fs:.05,a:.001,d:.22,s:0,r:.12,vel:.9,drift:.6,cho:.45,pl:.35,lp:3.5,fb:'stab'},
- lfosaw:{n:'LFO SAW',era:'c',out:0.672,L:[{w:'saw',g:.8},{w:'saw',o:-12,g:.35}],flfo:1,flr:3.2,cut:1100,kt:.5,res:.45,drv:.2,fe:.5,fd:.4,fs:.5,a:.005,d:.3,s:.85,r:.15,drift:.3,cho:.2,pl:.25,lp:3,fb:'saw'},
  frenchfilter:{n:'FRENCH FILTER',era:'m',out:0.703,L:[{w:'saw',u:3,det:14,wid:.5,g:.75},{w:'saw',o:-12,g:.35}],cut:1200,kt:.5,res:.4,drv:.75,fe:1.6,fa:.002,fd:.3,fs:.3,a:.002,d:.3,s:.8,r:.12,vel:.8,drift:.4,cho:.2,pl:.15,lp:3.5,fb:'filter'},
  supersaw:{n:'BIG SUPERSAW',era:'m',out:0.656,L:[{w:'saw',u:3,det:22,wid:.9,g:.6},{w:'saw',o:12,u:3,det:30,wid:1,g:.35}],cut:5000,kt:.3,res:.05,drv:.2,fe:.4,fd:.4,fs:.6,a:.01,d:.4,s:.85,r:.25,vel:.4,drift:.3,cho:.3,pl:.35,lp:3,fb:'supersaw'},
  nupluck:{n:'NU PLUCK',era:'m',out:1.064,L:[{w:'saw',u:2,det:9,wid:.6,g:.7},{w:'sin',o:12,g:.35}],cut:600,kt:.7,res:.25,drv:.2,fe:3.6,fa:.001,fd:.16,fs:0,a:.001,d:.3,s:0,r:.2,vel:.8,drift:.3,cho:.4,pl:.4,lp:3.5,fb:'pluck'},
@@ -30,11 +27,19 @@ const HOOK2={flute:{n:'FLUTE',era:'c',out:0.44,L:[{w:'sin',g:.88},{w:'noise',g:.
  sublead:{n:'SAW + SUB',era:'m',out:0.521,L:[{w:'saw',u:2,det:6,wid:.3,g:.7},{w:'sin',o:-12,g:.55}],cut:1600,kt:.5,res:.2,drv:.4,fe:1.2,fd:.3,fs:.5,a:.003,d:.3,s:.85,r:.1,vib:.08,gl:.05,drift:.3,cho:.15,pl:.15,lp:3,fb:'saw'},
  spacelead:{n:'SPACE LEAD',era:'m',out:0.703,L:[{w:'saw',u:3,det:16,wid:.9,g:.55},{w:'sq',o:12,pw:.3,pwm:.15,g:.25}],cut:1800,kt:.4,res:.25,drv:.1,fe:.6,fa:.25,fd:.8,fs:.6,a:.12,d:.6,s:.85,r:.6,vib:.12,vd:.4,vr:4.8,drift:.4,cho:.6,pl:.6,lp:3,fb:'juno'},
  housepiano:{n:'HOUSE PIANO',era:'c',out:.95,L:[{w:'fm',fr:1,fi:2.2,fie:2.5,u:2,det:5,wid:.5,g:.65},{w:'fm',o:12,fr:3,fi:.9,fie:2.5,g:.3}],cut:9000,kt:.2,fa:.001,fd:.22,fs:0,a:.001,d:1,s:0,r:.2,ev:1,hol:.9,drift:.2,cho:.35,pl:.3,lp:4,fb:'piano'},
- bleep:{n:'BLEEP',era:'m',out:0.533,L:[{w:'sq',pw:.125,g:.7},{w:'sin',o:24,g:.15}],cut:5000,kt:.4,res:.1,fe:1.2,fd:.1,fs:.2,a:.001,d:.12,s:.3,r:.06,vel:.4,drift:.1,cho:.2,pl:.3,lp:3,fb:'bleep'}};
+ /* v1.0 four contemporary sounds took the place of SYNC LEAD, SYNTH WHISTLE, LFO SAW and BLEEP:
+    GARAGE ORGAN (the hollow, bouncy organ of the 90s revival: a sine with its octave and twelfth, a key click, a short bounce),
+    LO-FI STAB (two detuned saws a fifth apart behind a dark, driven filter that snaps open: a sampled disco chord gone dusty),
+    TAPE KEYS (soft keys with a slow wobble and a lot of drift, like a worn cassette),
+    KALIMBA (a sine with a short, bell-like tine on top: the woody pluck of afro and melodic house) */
+ garageorgan:{n:'GARAGE ORGAN',era:'m',out:.57,L:[{w:'fm',fr:2,fi:.5,g:.75},{w:'sin',o:19,g:.26}],cut:6000,kt:.2,res:0,fe:.6,fa:.001,fd:.05,fs:0,a:.001,d:.22,s:.5,r:.07,vel:.2,drift:.15,cho:.25,pl:.2,lp:3.5,fb:'square'},
+ lofistab:{n:'LO-FI STAB',era:'m',out:.64,L:[{w:'saw',u:2,det:16,wid:.5,g:.65},{w:'saw',o:7,g:.42}],cut:700,kt:.4,res:.3,drv:.7,fe:1.8,fa:.002,fd:.22,fs:.15,a:.002,d:.35,s:.5,r:.18,vel:.6,drift:1,cho:.5,pl:.3,lp:2.5,fb:'filter'},
+ tapekeys:{n:'TAPE KEYS',era:'m',out:.53,L:[{w:'tri',g:.75},{w:'fm',o:12,fr:1,fi:.8,fie:1.5,g:.25}],cut:1800,kt:.4,res:.05,fe:.8,fd:.5,fs:.3,a:.006,d:.8,s:.4,r:.35,vel:.4,vib:.16,vd:0,vr:.9,drift:1,cho:.5,pl:.3,lp:2.5,fb:'rhodes'},
+ kalimba:{n:'KALIMBA',era:'m',out:.72,L:[{w:'sin',g:.8},{w:'fm',o:12,fr:2.76,fi:1.4,fie:3,g:.3}],cut:7000,kt:.2,fd:.1,a:.001,d:.3,s:0,r:.25,vel:.5,drift:.15,cho:.2,pl:.35,lp:3.5,fb:'pluck'}};
 /* old hook sounds -> the nearest new one (old songs and cards keep working) */
-const HOOK_MAP={talk:'talkbox',stab:'polystab',piano:'housepiano',rhodes:'glasskeys',vabrass:'obbrass',vasaw:'minilead',vasync:'synclead',vaoct:'italosq',vamini:'minilead',vaobstab:'polystab',vasquare:'italosq',vawhistle:'whistle',vapluck:'junopluck',vafat:'frenchfilter',vaspace:'spacelead',
+const HOOK_MAP={synclead:'minilead',whistle:'spacelead',lfosaw:'frenchfilter',bleep:'lofisq',talk:'talkbox',stab:'polystab',piano:'housepiano',rhodes:'glasskeys',vabrass:'obbrass',vasaw:'minilead',vasync:'minilead',vaoct:'italosq',vamini:'minilead',vaobstab:'polystab',vasquare:'italosq',vawhistle:'spacelead',vapluck:'junopluck',vafat:'frenchfilter',vaspace:'spacelead',
  fmpiano:'glasskeys',fmbell:'dxbell',fmstab:'widestab',fmhorn:'p5brass',fmclav:'nupluck',fmmarimba:'pluckbell',fmorgan:'lofisq',fmvibes:'pluckbell',wah:'talkbox',fourths:'polystab',voxhum:'voxsynth',harp:'pluckbell',reese:'sublead',ravesaw:'supersaw',fmbrass:'p5brass',filter:'frenchfilter',pwm:'junopluck',
- fmpluck:'nupluck',chip:'bleep',sync:'synclead',juno:'junopluck',moog:'minilead',oct:'italosq',section:'obbrass',strings:'spacelead',guitar:'nupluck',vibes:'pluckbell',saw:'minilead',square:'italosq',brass:'p5brass',bell:'dxbell',sine:'whistle',pluck:'nupluck',clav:'nupluck',organ:'lofisq',acid:'acidline',arp:'moroder'};
+ fmpluck:'nupluck',chip:'lofisq',sync:'minilead',juno:'junopluck',moog:'minilead',oct:'italosq',section:'obbrass',strings:'spacelead',guitar:'nupluck',vibes:'pluckbell',saw:'minilead',square:'italosq',brass:'p5brass',bell:'dxbell',sine:'spacelead',pluck:'nupluck',clav:'nupluck',organ:'lofisq',acid:'acidline',arp:'moroder'};
 const hkMap=id=>HOOK2[id]?id:HOOK_MAP[id]||'minilead';
 Object.keys(HOOK2).forEach(k=>{LPMUL.lead[k]=Math.min(5.5,HOOK2[k].lp*1.4)});
 /* chorus, plate and LAYER for the hook sound playing now */

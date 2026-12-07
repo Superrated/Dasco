@@ -301,7 +301,9 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   /* the sound, for every part */
   if(kpg==='notes')return K;if(kpg==='mix')K.length=0;
   if(kpg==='mix'&&!KN_MIXER){const T=[];sndKnobs(p,(l,get,set,show)=>T.push({l,get,set,show}));const m=T.find(k=>k.l===SND_TO_MIX[p]);if(m)K.push(m);else filt()}else filt();
-  add('GRIT',()=>gritOf(p),v=>{S.pgrit[p]=v;if(ctx)setDrive(p)},v=>kWord(v,KW.grit));
+  /* v1.0 the hook's MIX page has PUMP where GRIT was (GRIT for the hook stays on the mixer screen) */
+  if(p==='lead'&&kpg==='mix'&&!KN_MIXER)add('PUMP',()=>kn(p,'pump',.3),v=>setKn(p,'pump',v),v=>kWord(v,KW.pump));
+  else add('GRIT',()=>gritOf(p),v=>{S.pgrit[p]=v;if(ctx)setDrive(p)},v=>kWord(v,KW.grit));
   if(p==='lead')add('ECHO',()=>kn(p,'echo',.2),v=>{setKn(p,'echo',v);applySounds()},v=>v<.03?'off':v<.35?'a touch':v<.7?'ping-pong':'drenched');
   else if(p==='bass')add('ECHO',()=>kn(p,'echo',bassStyle()==='moog'?.5:0),v=>setKn(p,'echo',v),v=>v<.03?'off':v<.4?'a touch':v<.7?'sequencer':'deep');
   else add('SPACE',()=>spaceOf(p),v=>{S.pspace[p]=v;if(ctx)setSpace()},v=>kWord(v,KW.space));
