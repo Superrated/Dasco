@@ -70,10 +70,6 @@ function sndKnobs(p,add){
    k('glide','GLIDE',0,v=>v<.03?'as made':v<.4?'a slide':v<.75?'slidey':'big swoops');
    k('layer','LAYER',1,v=>v<.05?'off':v<.5?'a little':v<.9?'blended':'full');
    k('chorus','CHORUS',P.cho||0,v=>v<.03?'off':v<.35?'subtle':v<.65?'Juno':'deep');return}
-  /* v1.1 A10 MOVING KEYS: electric pianos get PHASER and TREMOLO, clavinets get WAH (off at zero) */
-  if(p==='keys'&&(KM_EP.has(keysKind())||KM_CLAV.has(keysKind()))){const pc=v=>v<.03?'off':Math.round(v*100)+'%',mk=(id,l)=>add(l,()=>kn(p,id,0),v=>{setKn(p,id,v);try{keysMove()}catch(e){}},pc);const W=TONE_WORDS[p];
-   if(KM_EP.has(keysKind())){add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');mk('kph','PHASER');mk('ktrem','TREMOLO')}
-   else{add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');mk('kwah','WAH')}return}
   if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>p==='hstr'?(v<.04?'as made':v<.35?'soft bow':v<.7?'slow bow':'big swell'):v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
   if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');
   const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');
