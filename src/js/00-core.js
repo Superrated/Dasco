@@ -44,8 +44,12 @@ const bassFollows=()=>S.bassFollow!==false&&!!(S.walk&&S.walk.cur&&S.walk.cur.ke
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 const slotAt=bar=>S.chordRate===2?S.slots[Math.floor(bar/2)%4]:S.slots[((bar%4)+4)%4];
 const bassCi=bar=>bassFollows()?slotAt(bar):S.slots[0];
-const bassRoot=i=>{const t=36+((S.key%12)+12)%12,pc=((S.key+CH[i].off)%12+12)%12;let m=t+((pc-t)%12+12)%12;if(m-t>6)m-=12;return m};
-const bassBase=()=>40+((S.key-4+12)%12);
+/* v1.1 BASS REGISTER, from 23 reference songs (Song Analyzer): their basses centre on A1 to A#1 and mostly sit between A1 and D2.
+   The key note used to sit between C2 and B2, so in G, G#, A, A# and B the bass played a full octave above the records.
+   Now the key note sits between G1 and F#2: those five keys drop an octave, the other seven stay where they were. Nothing goes below E1 */
+const bassTonic=()=>31+(((S.key-7)%12)+12)%12;
+const bassRoot=i=>{const t=bassTonic(),pc=((S.key+CH[i].off)%12+12)%12;let m=t+((pc-t)%12+12)%12;if(m-t>6)m-=12;if(m<28)m+=12;return m};
+const bassBase=()=>bassTonic();
 const pentAt=i=>PENT[i%5]+12*Math.floor(i/5);
 function snap(m){const pc=((m-S.key)%12+12)%12;return SCALE.includes(pc)?m:m-1}
 function nearestRoot(m){let best=m,bd=99;for(let x=m-6;x<=m+6;x++){if(((x-S.key)%12+12)%12===0&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}

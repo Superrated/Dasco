@@ -33,6 +33,18 @@ async def page(b, url, w=390, h=844, clear=True):
 # ---------------------------------------------------------------- the tests
 
 @test
+async def bass_register_matches_the_records(b, url):
+    """The bass key note sits between G1 and F#2 in every key, no root goes below E1, and an old groove in G-B keeps its octave."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{const k0=S.key,t=[];let lo=99;for(let k=0;k<12;k++){S.key=k;t.push(bassTonic());lo=Math.min(lo,...CH.map((c,i)=>bassRoot(i)))}S.key=k0;
+      const a=bassKeepOld({key:9,players:{bass:{spec:{b:1}}}}),d=bassKeepOld({key:2,players:{bass:{spec:{b:1}}}}),f=bassKeepOld({key:9,bassV:2,players:{bass:{spec:{b:1}}}});
+      return {min:Math.min(...t),max:Math.max(...t),lo,a:a.kn.bass.oct,d:d.kn||null,f:f.kn||null}}''')
+    check(r['min'] == 31 and r['max'] == 42, f"key note range {r['min']}..{r['max']}")
+    check(r['lo'] >= 28, f"lowest root {r['lo']}")
+    check(r['a'] == 1 and r['d'] is None and r['f'] is None, f"old-groove rule: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def strings_styles_and_old_grooves(b, url):
     """All 32 string styles write a 4-bar pattern; a groove saved before the strings pass keeps its darker strings, a new one does not."""
     pg = await page(b, url)
