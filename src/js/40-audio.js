@@ -20,6 +20,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.lpf={};M.post={};M.drv={};M.drvOut={};PL.forEach(p=>{M[p]=G(1);M.drv[p]=ctx.createWaveShaper();M.drvOut[p]=G(1);setDrive(p);
    M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start();(M.driftL=M.driftL||{})[p]=l}
    let n=M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);if(SND_SHAPE[p])n=shapeNodes(p,n);if(HPF[p])n=n.connect(BQ('highpass',HPF[p],.6));
+   /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */if(p==='keys'){const dp=BQ('peaking',500,1);dp.gain.value=-2;n=n.connect(dp)}
    /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */if(['chank','keys','lead'].includes(p)){const sh=BQ('highshelf',4500,.7);sh.gain.value=p==='lead'?1.5:2.5;n=n.connect(sh)}
    if(p==='drums'){const pc=ctx.createDynamicsCompressor();pc.threshold.value=-32;pc.ratio.value=8;pc.attack.value=.002;pc.release.value=.09;pc.knee.value=4;M.drumPar=G(.42);M.drumParIn=pc;M.drumPar.connect(M.cut||M.musicBus);pc.connect(M.drumPar)}
    if(p==='bass'){const lo=BQ('peaking',90,.9),pr=BQ('peaking',700,1),cp=ctx.createDynamicsCompressor();lo.gain.value=2.5;pr.gain.value=.75;/* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */M.bassPr=pr;M.bassLo=lo;cp.threshold.value=-20;cp.ratio.value=4;cp.attack.value=.006;cp.release.value=.14;cp.knee.value=6;
@@ -102,7 +103,7 @@ function applyScene(sc,tc){FXN.forEach(n=>{if(!held[n])setFx(n,sc[n]||0,tc)});se
 function noiseSrc(t,dur){const n=ctx.createBufferSource();n.buffer=M.noise;n.loop=true;n.start(t,Math.random()*.5);n.stop(t+dur);return n}
 /* bass duck on every kick: how low it dips (gain), how long it stays down (s), how fast it comes back (time constant) */
 /* measured v0.154: below 110 Hz the kick is 4-9 dB above every bass sound, so a light duck is enough. DEEP SUB sits within 4 dB: it ducks deeper. */
-const DUCK={g:.72,hold:.02,rel:.07,sub:{g:.5,hold:.045,rel:.08}};
+const DUCK={g:.5,hold:.035,rel:.08,sub:{g:.38,hold:.05,rel:.09}};/* v1.1 deeper: -6 dB (deep sub -8.4 dB), held a bit longer, so kick and bass stop fighting below 150 Hz */
 function pumpAt(t){try{smpPumpAt(t)}catch(e){}/* v0.227: shakers duck under the kick too, so they breathe with it */if(M.shk){M.shk.gain.cancelScheduledValues(t);M.shk.gain.setTargetAtTime(.5,t,.003);M.shk.gain.setTargetAtTime(1,t+.025,.07)}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */

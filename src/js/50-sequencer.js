@@ -114,7 +114,7 @@ const PLAY={
   const tomFill=b?b.tomFill:bar%8===7,snFill=b?false:bar%16===15,pick=x.turn&&!tomFill&&!snFill;
   if(on){/* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */const hT=b&&b.halfTime;
    if(e.k&&!(b&&(b.noKick||b.hatsOnly||(hT&&bs!==0&&bs!==8))))kick(t,e.k);if(b&&b.crash4&&bs%4===0)crash(t,bs===12?.75:.5);if(hT&&bs===8&&!b.hatsOnly)snare(t+x.f('sn'),kn('drums','sn',1)*.95);
-   const hk=b&&b.noHat?0:kn('drums','hat',1),sk=kn('drums','sn',1);const fh=x.f('hat'),fs=x.f('sn');if(e.oh&&!(b&&b.thin))hat(t+fh+x.sw*.5+x.jit(),true,hk*e.oh*(kname==='808'?.8:1)*x.hv());if(e.ch)hat(t+fh+x.sw+x.jit(),false,hk*e.ch*x.hv());
+   const hk=b&&b.noHat?0:kn('drums','hat',1)*.79,/* v1.1 hats -2 dB */sk=kn('drums','sn',1);const fh=x.f('hat'),fs=x.f('sn');if(e.oh&&!(b&&b.thin))hat(t+fh+x.sw*.5+x.jit(),true,hk*e.oh*(kname==='808'?.8:1)*x.hv());if(e.ch)hat(t+fh+x.sw+x.jit(),false,hk*e.ch*x.hv());
    if(kname==='707'&&e.ch&&S.players.perc.dens>.5)tamb(t+x.sw+x.jit(),.5*x.hv());
    if(!(b&&(b.roll||b.thin||b.hatsOnly||hT))){if(e.sn)snare(t+fs+x.jit()*.3,sk*e.sn*(kname==='909'?.85:1));if(e.cp)clap(t+fs+clapOff()+x.jit()*.3,sk*e.cp,kname==='909'?(Math.random()*.6-.3):0);if((e.cp||e.sn)&&M.bassDuck&&bassStyle()!=='pulse'){M.bassDuck.gain.setTargetAtTime(.84,t+fs,.003);M.bassDuck.gain.setTargetAtTime(1,t+fs+.02,.06)}if(e.gh)snare(t+fs+x.jit(),e.gh)}
    if(e.ph)hatX(t+fh+x.jit(),'ph',hk*e.ph*x.hv());if(e.ho)hatX(t+fh+x.sw+x.jit(),'ho',hk*e.ho*x.hv());if(e.rd)ride(t+fh+x.sw+x.jit(),hk*e.rd*x.hv());
