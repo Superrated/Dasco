@@ -19,7 +19,7 @@ const SGT={
  lead:{hi:'The hook, baby. Short, sweet, stuck in their heads all week.',ok:['Ooh, that one is catchy.','Hummable. Whistle-able. Dance-able.']},
  pack:{hi:'Last pick, recruit: how does your song move? Each pack brings its own fills, builds and drops, and the song length.',ok:['Now that is an arrangement.','The floor approves.','Build it, drop it.']},
  hstr:{hi:'Strings, my friend. Just a little sparkle on top. Easy does it.',ok:['Smoooth.','Silk sheets, baby.']},
- vox:{hi:'Vocals. Load a clip or film one with RECORD. Or skip ahead, cool cat.',ok:['Sweet voice.']},
+ vox:{hi:'Vocals. Tap a pad to record or load one, ✎ to style it. Or skip ahead, cool cat.',ok:['Sweet voice.']},
  sample:{hi:'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',ok:['Filter it! Filter it!','Ooh, French.']},
  feel:{hi:'Last thing, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket... then FINISH.',ok:['Oh, that pocket.','Now it breathes.','Funky. Very funky.']}};
 const DICE=['Sgt. Groove rolls the dice!','Trust the dog.','Wild card! Do not ask me why.','I found this one under the couch.'];
@@ -129,8 +129,9 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   const col=COL[p]||COL.vox;$('#walk').style.setProperty('--c',col);
   $('#wcards').hidden=T;$('#wknobs').hidden=!T;$('#wtweaks').hidden=true;
   if(T){if($('#wknobs').dataset.k!==p+i)drawKnobs(p)}else{$('#wknobs').dataset.k='';const box=$('#wcards');box.textContent='';
-   if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','',(v.name||'VOCAL '+(k+1)).toUpperCase().slice(0,18)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · tap to fire, hold to edit':'tap to load or record'));
-     let lp;b.addEventListener('pointerdown',()=>{lp=setTimeout(()=>{lp=null;voxSheet(k)},520)});b.addEventListener('pointerup',()=>{if(!lp)return;clearTimeout(lp);if(v.buf){ensureAudio();playVox(k,ctx.currentTime+.02)}else voxSheet(k)});box.append(b)});
+   if(p==='vox'){S.vox.forEach((v,k)=>{const b=el('button','wcard'+(v.buf?' on':''));b.append(el('b','',(v.name||'VOCAL '+(k+1)).toUpperCase().slice(0,18)),el('small','',v.buf?v.buf.duration.toFixed(1)+' s · '+(VOX_ROLES.find(r=>r[0]===voxRole(k))||[0,''])[1]+' · tap to play':'tap to record or load'));
+     /* v1.0: tap plays it, the ✎ corner button edits it (no more long press) */
+     b.addEventListener('click',()=>{ensureAudio();if(v.buf)playVox(k,ctx.currentTime+.02);else voxSheet(k,'get')});if(v.buf){const ed=el('span','wedit','✎');ed.addEventListener('click',ev=>{ev.stopPropagation();voxSheet(k)});b.append(ed)}box.append(b)});
      /* v0.230: one card to place your vocals in the song */{const n=S.vox.filter(q=>q.buf).length,b=el('button','wcard wmine');b.append(el('b','','IN THE SONG'),el('small','',n?'where each vocal plays: tap to arrange':'load a vocal first, then arrange it here'));b.addEventListener('click',()=>voxPlanSheet());box.append(b)}}
    else{if(!S.walk.cards[p])S.walk.cards[p]=dealFor(p);if(p==='key'&&!S.walk.cards.key.some(c=>c.own))S.walk.cards.key.push(ownKeyCard());const off=PL.includes(p)&&S.players[p]&&S.players[p].mute;S.walk.cards[p].forEach(c=>{const cur=S.walk.cur[p],on=c.mine?!!(S.players[p].spec&&S.players[p].spec.ownN===c.mn&&!off):c.loop?!!(SMP&&SMP.lid===c.lid&&S.smp.on):!off&&cur&&cur.title===c.title&&cur.sub===c.sub&&cur.rs===c.rs;
      const b=el('button','wcard'+(on?' on':'')+(S.qCard===c?' q':''));b.append(el('b','',c.title),el('small','',cardSub(c)),p==='bpm'?(c._pv||(c._pv=bpmPrev(c.bpm))):p==='key'?(c._pv||(c._pv=keyPrev(c))):p==='pack'?(c._pv||(c._pv=packPrev(c))):(c._pv||(c._pv=preview(c))));if((on||S.qCard===c)&&p!=='key'&&p!=='pack')b.append(el('em','wtap','TAP AGAIN TO TWEAK'));b.addEventListener('click',()=>p==='key'?(c.own?keyOwnSheet(c):pickKey(c)):p==='pack'?pickPack(c):pickCard(c));box.append(b)})

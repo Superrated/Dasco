@@ -672,3 +672,14 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 .apgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.apgrid button{min-height:48px;font-size:11.5px;padding:0 6px}
 /* short phones: the song strip needs the room, so the block tiles drop their count (the strip shows it) and the settings hint goes */
 @media (max-height:720px) and (max-width:560px){#songStrip{height:52px}#blocks .blk small{display:none}#blocks .blk{padding:5px 8px 5px;justify-content:center;gap:4px}#blkPanel .bsopts p.minehint{display:none}}
+
+/* v1.0 vocal screen: tabs, preset grid, edit corner on the vocal cards */
+#box .vtabs{flex:none;margin:2px 0 4px}
+.vtabs button{min-height:36px;font-size:12px}
+.vstyles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+.vstyles button{min-height:40px;font-size:12px}
+.vstyles button.on{background:linear-gradient(180deg,var(--violet),#5b21d6)}
+.vrec{min-height:54px;font-size:15px}
+#box .vlab{font-size:11px;opacity:.75;margin:2px 0 0;line-height:1.2}
+.wcard .wedit{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);font-size:16px}
+.wcard{position:relative}

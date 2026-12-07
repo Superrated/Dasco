@@ -50,7 +50,7 @@ async function clipAudio(file,tick){const ab=await file.arrayBuffer();
 function trimBuf(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels,mono=new Float32Array(n);for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=d[i]/ch}
   let pk=0;for(let i=0;i<n;i++){const a=Math.abs(mono[i]);if(a>pk)pk=a}if(pk<.001)return null;const th=pk*.06;let a=0,z=n-1;while(a<n&&Math.abs(mono[a])<th)a++;while(z>a&&Math.abs(mono[z])<th)z--;
   a=Math.max(0,a-Math.floor(sr*.008));z=Math.min(n-1,z+Math.floor(sr*.12),a+sr*8);const len=z-a+1,out=ctx.createBuffer(1,len,sr),o=out.getChannelData(0);for(let i=0;i<len;i++)o[i]=mono[a+i]*.9/pk;
-  const f=Math.min(len,Math.floor(sr*.004));for(let i=0;i<f;i++){o[i]*=i/f;o[len-1-i]*=i/f}return out}
+  const f=Math.min(len,Math.floor(sr*.004));for(let i=0;i<f;i++){o[i]*=i/f;o[len-1-i]*=i/f}return autoLoud(out)}
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec=null;
@@ -61,26 +61,47 @@ async function micStart(onTick,onLevel){/* v1.0: the band pauses while you recor
   src.connect(sp).connect(mute).connect(ctx.destination);const t0=Date.now(),iv=setInterval(()=>onTick&&onTick((Date.now()-t0)/1000),200);
   micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
 /* peak-normalize a vocal to -1 dBFS */
-function normBuf(buf){const d=buf.getChannelData(0);let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<1e-4)return buf;const g=.89/pk,out=ctx.createBuffer(1,d.length,buf.sampleRate),o=out.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=d[i]*g;return out}
-function voxSheet(i){ensureAudio();const v=S.vox[i];sheet(b=>{const tv=el('span','val');const st=el('p','',v.buf?'Loaded, '+v.buf.duration.toFixed(1)+' s. Silence is trimmed for you.':'Empty. Tap ● REC MIC and sing or say your line (the music stops while you record). If the mic is blocked, CAMERA films a clip and keeps only the sound, or pick a voice memo. Up to 8 seconds is used.');
-  /* RECORD opens the phone camera (Claude blocks the microphone in artifacts); only the sound of the clip is kept */
-  const mkIn=(txt,cap,id)=>{const l=el('label','fbtn',txt);const inp=el('input');inp.type='file';inp.accept=cap?'video/*':'audio/*,video/*';inp.id=id;if(cap)inp.setAttribute('capture','user');l.htmlFor=id;
-   inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;st.textContent='Reading the sound...';try{const dec=await clipAudio(f,ms=>{st.textContent='Reading the sound... '+ms+' s'});const t=trimBuf(dec);if(!t)throw 0;v.buf=t;v.name=f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40);try{voxSave(t,v.name,null)}catch(e){}st.textContent='Loaded, '+t.duration.toFixed(1)+' s. Silence is trimmed for you.';playVox(i,ctx.currentTime+.05);refresh()}catch(e){st.textContent='No sound could be read from that clip. Try again, or pick an mp3, m4a, wav or a video.'}});l.append(inp);return l};
-  const up=()=>{tv.textContent=(v.tune>0?'+':'')+v.tune+' st';bs.classList.toggle('on',v.stut);be.classList.toggle('on',v.echo);brv.classList.toggle('on',!!v.rev);bsp.classList.toggle('on',!!v.space);bfl.classList.toggle('on',!!v.vfilt);bph.classList.toggle('on',!!v.phas);bsw.classList.toggle('on',!!v.swell);bdb.classList.toggle('on',!!v.dbl);bro.classList.toggle('on',!!v.robot);{const R=VOX_ROLES.find(r=>r[0]===voxRole(i))||VOX_ROLES[0],auto=!(S.voxManual&&S.voxManual[i]);rl.innerHTML='';rl.append(el('b','',R[1]+(auto?' · AUTO':'')+' ▸'),el('small','',R[2]))}[...wn.children].forEach((x,k)=>x.classList.toggle('on',v.worn===k))};
-  const fxr=el('div','seg voxfx');VOX_FX.forEach(([k,n])=>{const x=btn(n,()=>{ensureAudio();v.fx=k;[...fxr.children].forEach(c=>c.classList.toggle('on',c===x));if(v.buf)playVox(i,ctx.currentTime+.05);saveSoon()});x.style.minHeight='38px';x.style.fontSize='11px';if((v.fx||'none')===k)x.classList.add('on');fxr.append(x)});
-  const wn=el('div','seg');WORN.forEach((n,k)=>{const x=btn(n,()=>{v.worn=k;up();playVox(i,ctx.currentTime+.02)});x.style.minHeight='42px';wn.append(x)});
-  const bs=btn('STUTTER',()=>{v.stut=!v.stut;up()}),be=btn('ECHO THROW',()=>{v.echo=!v.echo;up()}),brv=btn('REVERSE',()=>{v.rev=!v.rev;up();playVox(i,ctx.currentTime+.02)}),bsp=btn('SPACE',()=>{v.space=!v.space;up();playVox(i,ctx.currentTime+.02)}),bro=btn('ROBOT',()=>{v.robot=!v.robot;up();playVox(i,ctx.currentTime+.02)}),bfl=btn('FILTER',()=>{v.vfilt=!v.vfilt;up();voxPreview(i)}),bph=btn('PHASER',()=>{v.phas=!v.phas;up();voxPreview(i)}),bsw=btn('SWELL',()=>{v.swell=!v.swell;if(v.swell)swellPrep(v);up();setTimeout(()=>voxPreview(i),v.swell?250:0)}),bdb=btn('DOUBLE',()=>{v.dbl=!v.dbl;up();voxPreview(i)});
-  /* v1.0: one setting for when a vocal plays: its ROLE. The groove plays it in a 4-bar mini version, the song in the full arrangement */
-  const lp=el('div','seg'),rl=btn('',()=>{S.voxPlan=S.voxPlan||S.vox.map((_,k)=>voxRole(k));S.voxManual=S.voxManual||[];const man=S.voxManual[i],j=VOX_ROLES.findIndex(r=>r[0]===voxRole(i));/* the cycle ends with AUTO: back to the preset */if(man&&j===VOX_ROLES.length-1){S.voxManual[i]=false}else{S.voxPlan[i]=VOX_ROLES[(j+1)%VOX_ROLES.length][0];S.voxManual[i]=true}saveSoon();up()});rl.className='vrole';lp.append(rl);
-  const meter=el('div','vmeter'),mfill=el('i');meter.append(mfill);
-  const rb=btn('● REC MIC',async()=>{if(micRec){const raw=micRec.stop();rb.textContent='● REC MIC';rb.classList.remove('rec');meter.hidden=true;if(!raw){st.textContent='Nothing was recorded.';return}
-     const t=trimBuf(raw);if(!t){st.textContent='Too quiet, nothing was kept. Sing a bit closer to the phone.';return}v.buf=t;v.bufR=null;st.textContent='Recorded, '+t.duration.toFixed(1)+' s. Trimmed and normalized.';{const nm='Recording '+new Date().toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});v.name=nm;try{voxSave(t,nm,null)}catch(e){}}playVox(i,ctx.currentTime+.05);refresh();return}
-    try{st.textContent='Starting the microphone...';await micStart(s=>{st.textContent='● Recording... '+s.toFixed(1)+' s (tap STOP)'},pk=>{mfill.style.width=Math.min(100,pk*140)+'%'});rb.textContent='■ STOP';rb.classList.add('rec');meter.hidden=false;
-     micRec.autoStop=()=>rb.click()}catch(e){st.textContent='The microphone is blocked here (Claude artifacts may not allow it). Use CAMERA (only the sound is kept) or PICK A FILE, like a voice memo.';toast('Microphone not available')}},'gold');
-  meter.hidden=true;
-  b.append(el('h2','','VOCAL '+(i+1)),st,row(rb),meter,row(mkIn('CAMERA',true,'vxRec'),mkIn('FILE',false,'vxFile'),btn('FROM LIBRARY',()=>voxLibPick(i))),
-   row(lab('TUNE'),btn('−',()=>{v.tune=clamp(v.tune-1,-12,12);up()}),tv,btn('+',()=>{v.tune=clamp(v.tune+1,-12,12);up()})),row(bs,be,brv,bsp),row(bfl,bph,bsw,bdb),row(lab('VOICE'),fxr),row(lab('WORN'),wn),row(lab('WHEN'),lp),
-   row(btn('▶',()=>voxPreview(i)),btn('✂ TRIM',()=>voxTrimSheet(i)),btn('LOUDER',()=>{if(!v.buf)return;v.buf=normBuf(v.buf);v.bufR=null;v.bufT=null;st.textContent='Normalized to full level.';playVox(i,ctx.currentTime+.02)}),btn('CLEAR',()=>{if(S.voxManual)S.voxManual[i]=false;v.buf=null;v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;st.textContent='Empty.'}),btn('DONE',closeSheet,'gold')));up()})}
+/* v1.0: normBuf now means auto loudness (it used to push the peak to full level) */
+function normBuf(buf){return autoLoud(buf)}
+function normBufPeak(buf){const d=buf.getChannelData(0);let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<1e-4)return buf;const g=.89/pk,out=ctx.createBuffer(1,d.length,buf.sampleRate),o=out.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=d[i]*g;return out}
+/* v1.0 VOCAL SCREEN in 3 tabs that never scroll: GET (record or load, trim, clear), STYLE (one-tap sound presets + PITCH; MORE for the single switches), WHEN (its role in the song) */
+const VOX_STY=[['clean','CLEAN',{}],['radio','RADIO',{worn:2}],['dub','DUB THROW',{echo:true,space:true}],['dreamy','DREAMY',{dbl:true,space:true,phas:true}],['swell','REVERSE SWELL',{swell:true,space:true}],
+ ['stutter','STUTTER CHOP',{stut:true,echo:true}],['tune','AUTO-TUNE',{fx:'tune',dbl:true}],['vocoder','VOCODER',{fx:'vocoder',space:true}],['talkbox','TALKBOX',{fx:'talkbox'}],['robot','ROBOT',{robot:true,worn:1}]];
+const VOX_FLAGS=['echo','space','dbl','phas','swell','rev','stut','robot','vfilt'];
+function voxStyApply(v,k){const P=(VOX_STY.find(s=>s[0]===k)||VOX_STY[0])[2];VOX_FLAGS.forEach(f=>v[f]=false);v.fx='none';v.worn=0;Object.assign(v,P);v.sty=k;if(v.swell)swellPrep(v)}
+/* auto loudness: every vocal is set to the same loudness (RMS of the sung part, not just the loudest peak), with the peaks kept under -0.5 dB */
+function autoLoud(buf){if(!buf)return buf;const d=buf.getChannelData(0),sr=buf.sampleRate,w=Math.max(1,Math.round(sr*.05));let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<1e-4)return buf;
+  const E=[];for(let i=0;i<d.length;i+=w){let e=0;const z=Math.min(d.length,i+w);for(let j=i;j<z;j++)e+=d[j]*d[j];E.push(e/(z-i))}const mx=Math.max(...E),use=E.filter(e=>e>mx*3e-5),rms=Math.sqrt(use.reduce((a,b)=>a+b,0)/Math.max(1,use.length));
+  const g=Math.min(.158/Math.max(rms,1e-6),.94/pk),out=ctx.createBuffer(1,d.length,sr),o=out.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=d[i]*g;return out}
+function voxSheet(i,tab){ensureAudio();const v=S.vox[i];S.voxTab=tab||S.voxTab||(v.buf?'style':'get');if(!v.buf&&S.voxTab!=='get')S.voxTab='get';
+ sheet(b=>{const T=S.voxTab,go=t=>{S.voxTab=t;voxSheet(i)},play=()=>{if(v.buf)voxPreview(i)};
+  const tabs=el('div','seg ktabs vtabs');[['get','GET'],['style','STYLE'],['when','WHEN']].forEach(([k,l])=>{const x=btn(l,()=>go(k));if(T===k)x.classList.add('on');if(k!=='get'&&!v.buf)x.disabled=true;tabs.append(x)});
+  b.append(el('h2','','VOCAL '+(i+1)+(v.name?' · '+v.name.toUpperCase().slice(0,16):'')),tabs);
+  if(T==='get'){const st=el('p','',v.buf?'Loaded, '+v.buf.duration.toFixed(1)+' s. Trimmed and set to the right loudness for you.':'Tap REC and sing or say your line. Up to 8 seconds.');
+   const got=(t,name)=>{v.buf=autoLoud(t);v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.name=name;try{voxSave(v.buf,name,null)}catch(e){}playVox(i,ctx.currentTime+.05);refresh();voxSheet(i,'get')};
+   const mkIn=(txt,cap,id)=>{const l=el('label','fbtn',txt);const inp=el('input');inp.type='file';inp.accept=cap?'video/*':'audio/*,video/*';inp.id=id;if(cap)inp.setAttribute('capture','user');l.htmlFor=id;
+    inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;st.textContent='Reading the sound...';try{const dec=await clipAudio(f,ms=>{st.textContent='Reading the sound... '+ms+' s'});const t=trimBuf(dec);if(!t)throw 0;got(t,f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40))}catch(e){st.textContent='No sound could be read from that clip. Try an mp3, m4a, wav or a video.'}});l.append(inp);return l};
+   const meter=el('div','vmeter'),mfill=el('i');meter.append(mfill);meter.hidden=true;
+   const rb=btn('● REC',async()=>{if(micRec){const raw=micRec.stop();rb.textContent='● REC';rb.classList.remove('rec');meter.hidden=true;if(!raw){st.textContent='Nothing was recorded.';return}
+     const t=trimBuf(raw);if(!t){st.textContent='Too quiet, nothing was kept. Sing a bit closer to the phone.';return}got(t,'Recording '+new Date().toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));return}
+    try{st.textContent='Starting the microphone...';await micStart(s=>{st.textContent='● Recording... '+s.toFixed(1)+' s (tap STOP)'},pk=>{mfill.style.width=Math.min(100,pk*140)+'%'});rb.textContent='■ STOP';rb.classList.add('rec');meter.hidden=false;micRec.autoStop=()=>rb.click()}
+    catch(e){st.textContent='The microphone is blocked here. Use CAMERA (only the sound is kept), FILE or LIBRARY below.';toast('Microphone not available')}},'gold');rb.classList.add('vrec');
+   b.append(st,row(rb),meter,el('p','vlab','OTHER WAYS'),row(mkIn('CAMERA',true,'vxRec'),mkIn('FILE',false,'vxFile'),btn('LIBRARY',()=>voxLibPick(i))));
+   if(v.buf)b.append(row(btn('✂ TRIM',()=>voxTrimSheet(i)),btn('CLEAR',()=>{if(S.voxManual)S.voxManual[i]=false;v.buf=null;v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.name=null;refresh();voxSheet(i,'get')})))}
+  else if(T==='style'){const more=!!S.voxMore;
+   if(!more){const g=el('div','vstyles');VOX_STY.forEach(([k,l])=>{const x=btn(l,()=>{voxStyApply(v,k);saveSoon();voxSheet(i,'style');setTimeout(play,k==='swell'?250:0)});if((v.sty||(VOX_FLAGS.some(f=>v[f])||(v.fx&&v.fx!=='none')||v.worn?'custom':'clean'))===k)x.classList.add('on');g.append(x)});b.append(g)}
+   else{const sw=(f,l)=>{const x=btn(l,()=>{v[f]=!v[f];v.sty='custom';if(f==='swell'&&v[f])swellPrep(v);saveSoon();voxSheet(i,'style');play()});if(v[f])x.classList.add('on');return x};
+    const wn=el('div','seg');WORN.forEach((n,k)=>{const x=btn(n,()=>{v.worn=k;v.sty='custom';voxSheet(i,'style');play()});if((v.worn||0)===k)x.classList.add('on');wn.append(x)});
+    const fx=el('div','seg');VOX_FX.forEach(([k,n])=>{const x=btn(k==='tune'?'AUTO-TUNE':n,()=>{v.fx=k;v.sty='custom';voxSheet(i,'style');play()});if((v.fx||'none')===k)x.classList.add('on');fx.append(x)});
+    b.append(row(sw('echo','ECHO'),sw('space','SPACE'),sw('dbl','DOUBLE')),row(sw('phas','PHASER'),sw('swell','SWELL'),sw('vfilt','FILTER')),row(sw('stut','STUTTER'),sw('rev','REVERSE'),sw('robot','ROBOT')),el('p','vlab','VOICE'),row(fx),el('p','vlab','WORN'),row(wn))}
+   const pv=el('span','val',(v.tune>0?'+':'')+(v.tune||0)+' st');
+   b.append(row(lab('PITCH'),btn('−',()=>{v.tune=clamp((v.tune||0)-1,-12,12);v.bufT=null;voxSheet(i,'style');play()}),pv,btn('+',()=>{v.tune=clamp((v.tune||0)+1,-12,12);v.bufT=null;voxSheet(i,'style');play()})),
+    row(btn(more?'◂ PRESETS':'MORE ▸',()=>{S.voxMore=!more;voxSheet(i,'style')})))}
+  else{const cur=voxRole(i),auto=!(S.voxManual&&S.voxManual[i]),g=el('div','vstyles');
+   const ab=btn('AUTO',()=>{if(S.voxManual)S.voxManual[i]=false;saveSoon();voxSheet(i,'when')});if(auto)ab.classList.add('on');g.append(ab);
+   VOX_ROLES.forEach(([k,l])=>{const x=btn(l,()=>{S.voxPlan=S.voxPlan||S.vox.map((_,j)=>voxRole(j));S.voxPlan[i]=k;(S.voxManual=S.voxManual||[])[i]=true;saveSoon();voxSheet(i,'when')});if(!auto&&cur===k)x.classList.add('on');g.append(x)});
+   const R=VOX_ROLES.find(r=>r[0]===cur)||VOX_ROLES[0];b.append(g,el('p','vlab',(auto?'AUTO picks '+R[1]+': ':R[1]+': ')+R[2]+'.'))}
+  b.append(row(btn('▶',play),btn('DONE',closeSheet,'gold')))})}
 /* record the performance: REC captures the sound as a WAV file (the clean, uncompressed sound after the master limiter)
    and every note as a MIDI file, one track per part, for other music apps. Samples and vocals are only in the WAV. */
 let rec=null,dlP=null;

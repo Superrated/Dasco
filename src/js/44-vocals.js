@@ -68,7 +68,7 @@ function voxTrimSheet(i){const v=S.vox[i];if(!v||!v.buf){sgtSay('Record or load 
   cv.addEventListener('pointermove',e=>{if(!drag)return;V[drag]=at(e);fix();draw()});cv.addEventListener('pointerup',()=>{drag=null});
   const cut=()=>{const len=V.e-V.s,o=ctx.createBuffer(1,len,sr),d=o.getChannelData(0),f=Math.min(len>>2,Math.round(sr*.006));d.set(A.subarray(V.s,V.e));for(let k=0;k<f;k++){d[k]*=k/f;d[len-1-k]*=k/f}return o};
   const play=()=>{stopPv();const s2=ctx.createBufferSource();s2.buffer=cut();s2.connect(M.vox);s2.start();pv=s2};
-  b.append(row(btn('▶',play),btn('UNDO',()=>{V.s=0;V.e=n;draw()}),btn('CANCEL',()=>{stopPv();voxSheet(i)}),btn('KEEP',()=>{stopPv();if(!v.bufOrig)v.bufOrig=v.buf;if(V.s===0&&V.e===n){v.buf=v.bufOrig;v.bufOrig=null;v.trim=null}else{v.buf=cut();v.trim=[V.s,V.e]}v.bufR=null;v.bufT=null;saveSoon();voxSheet(i)},'gold')));draw()})}
+  b.append(row(btn('▶',play),btn('UNDO',()=>{V.s=0;V.e=n;draw()}),btn('CANCEL',()=>{stopPv();voxSheet(i,'get')}),btn('KEEP',()=>{stopPv();if(!v.bufOrig)v.bufOrig=v.buf;if(V.s===0&&V.e===n){v.buf=v.bufOrig;v.bufOrig=null;v.trim=null}else{v.buf=autoLoud(cut());v.trim=[V.s,V.e]}v.bufR=null;v.bufT=null;saveSoon();voxSheet(i,'get')},'gold')));draw()})}
 
 /* ---------- v1.0 vocal effects you switch on and combine: FILTER, PHASER, DOUBLE (inline) and SWELL (a reverse reverb that rises into the vocal) ---------- */
 function vfx(v,t,dur,dest){let d=dest;

@@ -50,9 +50,9 @@ async function voxLibPick(i,pg){pg=pg||0;const all=(await loopAll()).filter(v=>v
   sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCAL '+(i+1)+' · FROM LIBRARY'));
    if(!all.length)b.append(el('p','','No saved vocals yet. Recordings on a pad and cuts from SAMPLE IT → CUT A VOCAL are kept in the library.'));
    const list=el('div','liblist');all.slice(pg*per,pg*per+per).forEach(v=>{const r=el('div','librow'),u=el('button','libname'+(S.voxSel===v.id?' sel':''));u.append(el('b','',v.name),el('small','',(v.L.length/v.sr).toFixed(1)+' s'+(S.voxSel===v.id?' · tap again to load':'')));
-    u.addEventListener('click',()=>{ensureAudio();if(S.voxSel===v.id){S.voxSel=null;const b2=ctx.createBuffer(1,v.L.length,v.sr);b2.getChannelData(0).set(v.L);const q=S.vox[i];q.buf=b2;q.bufR=null;q.name=v.name;q.credit=v.credit||null;try{playVox(i,ctx.currentTime+.03)}catch(e){}try{refresh()}catch(e){}voxSheet(i);return}
+    u.addEventListener('click',()=>{ensureAudio();if(S.voxSel===v.id){S.voxSel=null;const b2=ctx.createBuffer(1,v.L.length,v.sr);b2.getChannelData(0).set(v.L);const q=S.vox[i];q.buf=autoLoud(b2);q.bufOrig=null;q.trim=null;q.bufT=null;q.bufR=null;q.name=v.name;q.credit=v.credit||null;try{playVox(i,ctx.currentTime+.03)}catch(e){}try{refresh()}catch(e){}voxSheet(i,'get');return}
      S.voxSel=v.id;try{const b2=ctx.createBuffer(1,v.L.length,v.sr);b2.getChannelData(0).set(v.L);const s=ctx.createBufferSource();s.buffer=b2;s.connect(M.master||ctx.destination);s.start()}catch(e){}voxLibPick(i,pg)});r.append(u);list.append(r)});
-   b.append(list,row(btn('◀',()=>voxLibPick(i,Math.max(0,pg-1))),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>voxLibPick(i,Math.min(pages-1,pg+1))),btn('BACK',()=>voxSheet(i),'gold')))})}
+   b.append(list,row(btn('◀',()=>voxLibPick(i,Math.max(0,pg-1))),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>voxLibPick(i,Math.min(pages-1,pg+1))),btn('BACK',()=>voxSheet(i,'get'),'gold')))})}
 
 /* ---------- v0.230 VOCAL PLAN: ease over control. Each vocal gets one role; the song places it. ----------
    HOOK: every other bar of HOOK and PEAK · ANSWER: the bars in between (call and response with a HOOK vocal) · DROP: bar 1 of HOOK, GROOVE B and PEAK
@@ -77,11 +77,11 @@ function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mut
   let res=out;if(b.voxMode==='hookonly')res=out.filter(k=>voxRole(k)==='hook');else if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))res=out.concat(k)}
   /* v1.0 ONE VOCAL AT A TIME in the song: at most one vocal per bar, picked by role (drop, then hook, answer, break, every, intro) */
   const PRI=['drop','hook','answer','break','every','intro'];return res.sort((a,c)=>PRI.indexOf(voxRole(a))-PRI.indexOf(voxRole(c))).slice(0,1)}
-function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCALS IN THE SONG'),el('p','','Tap a role to change it. The song does the rest. ▶ plays the vocal.'));const L=el('div','liblist');
+function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCALS IN THE SONG'),el('p','','Which vocal plays where. Tap one to pick its role. ▶ plays it.'));const L=el('div','liblist');
   S.vox.forEach((q,k)=>{const r=el('div','librow'),R=VOX_ROLES.find(x=>x[0]===voxRole(k));
-   if(!q.buf){const ld=el('button','libname');ld.append(el('b','','VOCAL '+(k+1)+' · empty'),el('small','','tap to record, or load one from the library'));ld.addEventListener('click',()=>voxSheet(k));const lib=btn('LIBRARY',()=>voxLibPick(k));lib.className='kset';r.append(ld,lib);L.append(r);return}
+   if(!q.buf){const ld=el('button','libname');ld.append(el('b','','VOCAL '+(k+1)+' · empty'),el('small','','tap to record, or load one from the library'));ld.addEventListener('click',()=>voxSheet(k,'get'));const lib=btn('LIBRARY',()=>voxLibPick(k));lib.className='kset';r.append(ld,lib);L.append(r);return}
    const rb=el('button','libname');rb.append(el('b','',(q.name||'VOCAL '+(k+1)).slice(0,22)+' → '+R[1]),el('small','',R[2]));
-   rb.addEventListener('click',()=>{const j=VOX_ROLES.findIndex(x=>x[0]===voxRole(k));S.voxPlan=S.voxPlan||S.vox.map((_,i)=>voxRole(i));S.voxPlan[k]=VOX_ROLES[(j+1)%VOX_ROLES.length][0];(S.voxManual=S.voxManual||[])[k]=true;saveSoon();voxPlanSheet()});
+   rb.addEventListener('click',()=>voxSheet(k,'when'));
    const pl=btn('▶',()=>{ensureAudio();playVox(k,ctx.currentTime+.02)});r.append(rb,pl);L.append(r)});
   b.append(L,el('p','minehint','Tip: two vocals on HOOK and ANSWER talk to each other.'),row(btn('DONE',closeSheet,'gold')))})}
 
