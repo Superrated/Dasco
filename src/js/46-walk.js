@@ -169,7 +169,7 @@ function loopCard(v){return {p:'lead',loop:1,lid:v.id,title:String(v.name||'MY L
 function dealFor(p){const c=dealFor0(p);/* v0.237: one loop per groove, chosen on SAMPLE IT, so saved loops are no longer dealt among the hooks */
   /* v0.216: your own bass lines and chord rhythms are dealt now and then too */if(p!=='lead'&&typeof MINE_W!=='undefined'&&MINE_W[p]){const L=mineOwn(p).filter(O=>O.ev.length>2);if(L.length&&c.length&&Math.random()<.3){const O=rnd(L);c[c.length-1]={p,mine:1,mn:O.n,title:O.n,sub:'★ written by you',f:mineSpec(p,O),dens:MINE_W[p].tpl?.95:(S.players[p].dens||.6),rs:1}}}return c}
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
-function goStep(i){if(S.walkSolo)walkSolo(null);S.walk.step=i;if(WALK[i]==='sample')S.walk.smpOk=true;if(WALK[i]!=='sample')S.smpSolo=false;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
+function goStep(i){if(S.walkSolo)walkSolo(null);S.walk.step=i;/* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */if(WALK[i]==='sample'&&typeof ctx!=='undefined'&&ctx&&!SMP&&smpPick()==='rec'){try{digAhead()}catch(e){}}if(WALK[i]==='sample')S.walk.smpOk=true;if(WALK[i]!=='sample')S.smpSolo=false;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
 function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack'&&p!=='bpm');
   [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k!==i&&(k<i||!!S.walk.cur[WALK[k]]))});markSwap();{const st=$('#wsteps'),b=st.children[i];if(b){const x=b.offsetLeft-(st.clientWidth-b.offsetWidth)/2;st.scrollTo({left:Math.max(0,x),behavior:st._seen?'smooth':'auto'});st._seen=1}const wc=$('#wcount');if(wc)wc.textContent=(i+1)+' / '+WALK.length;setTimeout(stepFade,350)}
   if(!$('#wsay').textContent)sgtSay(sgtText||SGT[p].hi,sgtBtns);
@@ -504,11 +504,14 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
  const seg=(cls,items)=>{const r=el('div','srow2 sseg '+cls);items.forEach(([t,on,f])=>r.append(act(t,f,'kset'+(on?' on':''))));return r};
  const setSt=n=>{ensureAudio();S.smp.on=n>0;S.smpSolo=n===2;if(n&&!S.playing)start();try{smpApply()}catch(e){}sgtSay(['Back to the live band.','Loop on, with the band.','Solo: only the loop. Tune it in, then tap ON.'][n]);redo();saveSoon()};
  const setRole=k=>{smpMixSet(k);try{smpApply()}catch(e){}saveSoon();redo();sgtSay(k==='full'?'The loop plays on top of the whole band. Last step: shape it with SOUND, RHYTHM and TOOLS.':'The loop takes over that part. Last step: shape it with SOUND (filter), RHYTHM (chop it) and TOOLS (save it).')},mx=smpMix(),other=!['full','lead','keys'].includes(mx);
- {const oo=seg('onoff',[['OFF',st===0,()=>setSt(0)],['ON',st===1,()=>setSt(1)],['🎧 SOLO',st===2,()=>setSt(2)]]);oo.append(act('↺ NEW',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset knew'));R.push(oo)}
- {const rr=seg('role',[['NOTHING',mx==='full',()=>setRole('full')],['HOOK',mx==='lead',()=>setRole('lead')],['CHORDS',mx==='keys',()=>setRole('keys')],[other?smpMixL().replace(/^the /,'').toUpperCase()+' ▾':'OTHER ▾',other,()=>smpRoleSheet(redo)]]);rr.prepend(el('span','olab','REPLACES'));R.push(rr)}
-  /* v1.0 a dug record: its cut tools sit right here (the three cuts, fine-tuning, the stash) and ANOTHER digs the next record of the same crate at once */
+ /* v1.0 tidy: two rows instead of three. Row 1 is how the loop plays (OFF / ON / SOLO) and the part it replaces, as one button that opens the list.
+    Row 2 is where the loop comes from: ANOTHER RECORD first, then the record's 3 cuts and the stash; a loop of your own gets NEW LOOP there.
+    ADJUST THE CUT and OTHER SOURCE moved to TOOLS */
+ const newLoop=()=>{S.smpView='get';S.smpSolo=false;redo()};
+ {const oo=seg('onoff',[['OFF',st===0,()=>setSt(0)],['ON',st===1,()=>setSt(1)],['🎧 SOLO',st===2,()=>setSt(2)]]);const rb=act('',()=>smpRoleSheet(redo),'kset krole');rb.append(el('small','','REPLACES'),el('b','',(mx==='full'?'NOTHING':smpMixL().replace(/^the /,'').toUpperCase())+' ▾'));oo.append(rb);R.push(oo)}
  if(dug){const go=async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}},has=stashHas(DIG.id);
-  R.push(seg('digrow2',[['◂ 3 CUTS',false,()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()}],['✂ ADJUST',false,()=>adjustSheet(redo)],[has?'★ STASHED':'☆ STASH',has,()=>{stashToggle();redo()}],[S.digging?'DIGGING…':'💿 ANOTHER',false,go]]))}
+  R.push(seg('digrow2',[[S.digging?'DIGGING…':'💿 ANOTHER RECORD',false,go],['◂ ITS 3 CUTS',false,()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()}],[has?'★ STASHED':'☆ STASH',has,()=>{stashToggle();redo()}]]))}
+ else R.push(seg('digrow2 own',[['↺ NEW LOOP',false,newLoop]]));
  R.push(volRow());return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','RHYTHM'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};
@@ -517,7 +520,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  const head=t=>g.append(el('h4','toolh',t));head('CHANGE THE LOOP');
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
- a('CUT A VOCAL',()=>vcutSheet());head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
+ a('CUT A VOCAL',()=>vcutSheet());if(DIG&&SMP.from==='rec'){a('✂ ADJUST THE CUT',()=>adjustSheet(redo));a('↺ OTHER SOURCE',()=>{S.smpView='get';S.smpSolo=false;S.smpPage='sound';redo()})}head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */
 const BPMS=[[100,'BOOGIE','slow and funky'],[108,'COSMIC','spacey float'],[116,'CLASSIC DISCO','the live-band pace'],[120,'NU-DISCO','smooth modern disco'],[124,'FRENCH HOUSE','filter house sweet spot'],[127,'PEAK TIME','machine and warehouse']];

@@ -826,9 +826,16 @@ small{font-size:11px}
 .markgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 6px}.markgrid button{min-height:38px;font-size:12px;padding:0 4px}.markgrid button.on{outline:2px solid var(--gold,#e8c547)}.markgrid button.dim{opacity:.45}
 .markinfo{font-size:12px;color:var(--gold);margin:0 0 4px;min-height:16px}.marktext{width:100%;height:42vh;box-sizing:border-box;background:#1d1316;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;font-family:inherit}
 /* v1.0 RHYTHM page of SAMPLE IT: the chop tiles always get their full height (3 rows); the wave gives up its room instead */
-#wknobs:has(.chopgrid) .chopgrid{flex:0 0 auto;grid-auto-rows:34px;overflow:visible}
+#wknobs:has(.chopgrid) .chopgrid{flex:0 0 auto;grid-auto-rows:44px;overflow:visible}
+@media (max-height:720px){#wknobs:has(.chopgrid) .chopgrid{grid-auto-rows:34px}}
 #wknobs:has(.chopgrid) #roll{flex:1 1 34px;min-height:28px;max-height:110px;height:auto}
 @media (max-height:680px){#wknobs:has(.chopgrid) .chopgrid{grid-auto-rows:21px}#wknobs:has(.chopgrid) .choptile svg{display:none}}
+/* v1.0 tidy SAMPLE IT: row 1 = OFF / ON / SOLO joined as one switch + the REPLACES button; row 2 = the record (ANOTHER RECORD is the wide one) */
+.sseg.onoff{grid-template-columns:repeat(3,minmax(0,.8fr)) minmax(0,1.5fr);gap:0 4px}
+.sseg.onoff button:nth-child(1){border-radius:12px 0 0 12px!important;margin-right:-4px}.sseg.onoff button:nth-child(2){border-radius:0!important;margin-right:-4px}.sseg.onoff button:nth-child(3){border-radius:0 12px 12px 0!important}
+.sseg .krole{display:flex;align-items:center;justify-content:center;gap:6px}.sseg .krole small{font-size:11px;color:var(--dim);letter-spacing:.05em}.sseg .krole b{font-size:11px;color:var(--gold)}
+.sseg.digrow2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.sseg.digrow2 button:last-child{border-color:var(--line)!important}.sseg.digrow2 button:first-child{border-color:#e9b949!important}
+.sseg.digrow2.own{grid-template-columns:minmax(0,1fr)}.sseg.digrow2.own button:first-child{border-style:dashed!important;border-color:var(--line)!important}
 
 </style>
 </head>
@@ -3996,7 +4003,7 @@ function loopCard(v){return {p:'lead',loop:1,lid:v.id,title:String(v.name||'MY L
 function dealFor(p){const c=dealFor0(p);/* v0.237: one loop per groove, chosen on SAMPLE IT, so saved loops are no longer dealt among the hooks */
   /* v0.216: your own bass lines and chord rhythms are dealt now and then too */if(p!=='lead'&&typeof MINE_W!=='undefined'&&MINE_W[p]){const L=mineOwn(p).filter(O=>O.ev.length>2);if(L.length&&c.length&&Math.random()<.3){const O=rnd(L);c[c.length-1]={p,mine:1,mn:O.n,title:O.n,sub:'★ written by you',f:mineSpec(p,O),dens:MINE_W[p].tpl?.95:(S.players[p].dens||.6),rs:1}}}return c}
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
-function goStep(i){if(S.walkSolo)walkSolo(null);S.walk.step=i;if(WALK[i]==='sample')S.walk.smpOk=true;if(WALK[i]!=='sample')S.smpSolo=false;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
+function goStep(i){if(S.walkSolo)walkSolo(null);S.walk.step=i;/* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */if(WALK[i]==='sample'&&typeof ctx!=='undefined'&&ctx&&!SMP&&smpPick()==='rec'){try{digAhead()}catch(e){}}if(WALK[i]==='sample')S.walk.smpOk=true;if(WALK[i]!=='sample')S.smpSolo=false;S.wPlay=false;S.wTweak=false;const p=WALK[i];if(p!=='vox'&&p!=='feel'&&p!=='sample'&&!S.walk.cards[p])S.walk.cards[p]=dealFor(p);sgtSay(SGT[p].hi);refreshWalk();saveSoon()}
 function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T=p==='feel'||p==='sample'||(!!S.wTweak&&p!=='vox'&&p!=='key'&&p!=='pack'&&p!=='bpm');
   [...$('#wsteps').children].forEach((b,k)=>{if(k>=WALK.length)return;b.classList.toggle('on',k===i);b.classList.toggle('done',k!==i&&(k<i||!!S.walk.cur[WALK[k]]))});markSwap();{const st=$('#wsteps'),b=st.children[i];if(b){const x=b.offsetLeft-(st.clientWidth-b.offsetWidth)/2;st.scrollTo({left:Math.max(0,x),behavior:st._seen?'smooth':'auto'});st._seen=1}const wc=$('#wcount');if(wc)wc.textContent=(i+1)+' / '+WALK.length;setTimeout(stepFade,350)}
   if(!$('#wsay').textContent)sgtSay(sgtText||SGT[p].hi,sgtBtns);
@@ -4331,11 +4338,14 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
  const seg=(cls,items)=>{const r=el('div','srow2 sseg '+cls);items.forEach(([t,on,f])=>r.append(act(t,f,'kset'+(on?' on':''))));return r};
  const setSt=n=>{ensureAudio();S.smp.on=n>0;S.smpSolo=n===2;if(n&&!S.playing)start();try{smpApply()}catch(e){}sgtSay(['Back to the live band.','Loop on, with the band.','Solo: only the loop. Tune it in, then tap ON.'][n]);redo();saveSoon()};
  const setRole=k=>{smpMixSet(k);try{smpApply()}catch(e){}saveSoon();redo();sgtSay(k==='full'?'The loop plays on top of the whole band. Last step: shape it with SOUND, RHYTHM and TOOLS.':'The loop takes over that part. Last step: shape it with SOUND (filter), RHYTHM (chop it) and TOOLS (save it).')},mx=smpMix(),other=!['full','lead','keys'].includes(mx);
- {const oo=seg('onoff',[['OFF',st===0,()=>setSt(0)],['ON',st===1,()=>setSt(1)],['🎧 SOLO',st===2,()=>setSt(2)]]);oo.append(act('↺ NEW',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset knew'));R.push(oo)}
- {const rr=seg('role',[['NOTHING',mx==='full',()=>setRole('full')],['HOOK',mx==='lead',()=>setRole('lead')],['CHORDS',mx==='keys',()=>setRole('keys')],[other?smpMixL().replace(/^the /,'').toUpperCase()+' ▾':'OTHER ▾',other,()=>smpRoleSheet(redo)]]);rr.prepend(el('span','olab','REPLACES'));R.push(rr)}
-  /* v1.0 a dug record: its cut tools sit right here (the three cuts, fine-tuning, the stash) and ANOTHER digs the next record of the same crate at once */
+ /* v1.0 tidy: two rows instead of three. Row 1 is how the loop plays (OFF / ON / SOLO) and the part it replaces, as one button that opens the list.
+    Row 2 is where the loop comes from: ANOTHER RECORD first, then the record's 3 cuts and the stash; a loop of your own gets NEW LOOP there.
+    ADJUST THE CUT and OTHER SOURCE moved to TOOLS */
+ const newLoop=()=>{S.smpView='get';S.smpSolo=false;redo()};
+ {const oo=seg('onoff',[['OFF',st===0,()=>setSt(0)],['ON',st===1,()=>setSt(1)],['🎧 SOLO',st===2,()=>setSt(2)]]);const rb=act('',()=>smpRoleSheet(redo),'kset krole');rb.append(el('small','','REPLACES'),el('b','',(mx==='full'?'NOTHING':smpMixL().replace(/^the /,'').toUpperCase())+' ▾'));oo.append(rb);R.push(oo)}
  if(dug){const go=async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}},has=stashHas(DIG.id);
-  R.push(seg('digrow2',[['◂ 3 CUTS',false,()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()}],['✂ ADJUST',false,()=>adjustSheet(redo)],[has?'★ STASHED':'☆ STASH',has,()=>{stashToggle();redo()}],[S.digging?'DIGGING…':'💿 ANOTHER',false,go]]))}
+  R.push(seg('digrow2',[[S.digging?'DIGGING…':'💿 ANOTHER RECORD',false,go],['◂ ITS 3 CUTS',false,()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()}],[has?'★ STASHED':'☆ STASH',has,()=>{stashToggle();redo()}]]))}
+ else R.push(seg('digrow2 own',[['↺ NEW LOOP',false,newLoop]]));
  R.push(volRow());return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','RHYTHM'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};
@@ -4344,7 +4354,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  const head=t=>g.append(el('h4','toolh',t));head('CHANGE THE LOOP');
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
- a('CUT A VOCAL',()=>vcutSheet());head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
+ a('CUT A VOCAL',()=>vcutSheet());if(DIG&&SMP.from==='rec'){a('✂ ADJUST THE CUT',()=>adjustSheet(redo));a('↺ OTHER SOURCE',()=>{S.smpView='get';S.smpSolo=false;S.smpPage='sound';redo()})}head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */
 const BPMS=[[100,'BOOGIE','slow and funky'],[108,'COSMIC','spacey float'],[116,'CLASSIC DISCO','the live-band pace'],[120,'NU-DISCO','smooth modern disco'],[124,'FRENCH HOUSE','filter house sweet spot'],[127,'PEAK TIME','machine and warehouse']];
@@ -4840,10 +4850,14 @@ const digRecScore=D=>D.beatless?.55:clamp(1-D.stretch/.08,0,1)*.45+clamp(1-Math.
 async function digJudge(D){const step=f=>{const keep=DIG;DIG=D;try{f()}finally{DIG=keep}};step(()=>{digAnalyse(D);D.score=digRecScore(D)});await new Promise(r=>setTimeout(r,0));step(()=>digCands());D.at={bpm:S.bpm,root:grooveRoot()};
   /* the loop is mono anyway: keeping the record mono halves its memory, so the next record can wait beside it */
   if(D.buf.numberOfChannels>1){const b=D.buf,m=ctx.createBuffer(1,b.length,b.sampleRate),o=m.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<o.length;i++)o[i]=(l[i]+r[i])*.5;D.buf=m;D.peaks=null}return D}
+const DIG_PART=1800000;
 async function digLoad(id,fname,gname,title){const meta=await digTO(fetch('https://archive.org/metadata/'+encodeURIComponent(id)),15000).then(r=>r.json()),F=meta.files||[],mp3=(lo,hi)=>F.filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)>lo&&(+x.size||0)<hi);
-  let f=mp3(1e6,9e6);if(!f.length)f=mp3(8e5,14e6);if(!f.length)f=mp3(0,25e6);const pickF=(fname&&F.find(x=>x.name===fname))||f[Math.floor(Math.random()*f.length)];if(!pickF)return null;
-  const ab=await digTO(fetch('https://archive.org/download/'+encodeURIComponent(id)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
-  const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
+  let f=mp3(1e6,9e6);if(!f.length)f=mp3(8e5,14e6);if(!f.length)f=mp3(0,25e6);f.sort((x,y)=>(+x.size||0)-(+y.size||0));/* v1.0 faster digs: one of the smaller half of the files */const pickF=(fname&&F.find(x=>x.name===fname))||f[Math.floor(Math.random()*Math.max(1,Math.ceil(f.length/2)))];if(!pickF)return null;
+  /* v1.0 faster digs: only the first DIG_PART bytes of a big file are fetched (about a minute and a half of music); a cut-off MP3 still decodes.
+     If the site refuses a part, or the part does not decode, the whole file is fetched as before. A stashed record (fname) is always fetched whole, so its cut is still there */
+  const url='https://archive.org/download/'+encodeURIComponent(id)+'/'+encodeURIComponent(pickF.name),dec=ab=>new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
+  let buf=null,part=false;if(!fname&&(+pickF.size||0)>DIG_PART*1.3){try{const r=await digTO(fetch(url,{headers:{Range:'bytes=0-'+(DIG_PART-1)}}),20000);if(r.ok!==false){buf=await dec(await r.arrayBuffer());part=true}}catch(e){buf=null}}
+  if(!buf)buf=await dec(await digTO(fetch(url).then(r=>r.arrayBuffer()),30000));
   if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)return null;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
   const D={buf,id,file:pickF.name,title:String(title||one(md.title)||id),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(id),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+id}};
   await digJudge(D);dugKnow(id,D);return D}
@@ -4856,8 +4870,11 @@ async function digFetch(gi,quiet){const [gname,terms]=DIG_GENRES[gi],say=t=>{if(
   let pool=docs.filter(d=>!seen.has(d.identifier)&&fitK(d)>=0);if(pool.length<3)pool=docs.filter(d=>fitK(d)>=0);if(!pool.length)pool=docs.slice();
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   /* records already known to fit your tempo first, and nobody who was served in the last few finds */pool.sort((x,y)=>(fitK(y)-(DIG_RECENT.includes(who(y))?2:0))-(fitK(x)-(DIG_RECENT.includes(who(x))?2:0)));
-  let fallback=null,loaded=0,err=null;for(let t=0;t<Math.min(8,pool.length);t++){const d=pool[t];let D=null;try{D=await digLoad(d.identifier,null,gname,d.title)}catch(e){err=e;continue}if(!D)continue;loaded++;D.who=who(d);
-   if(digFits(D))return D;if(!fallback||D.score>fallback.score)fallback=D;say(!D.beatless&&D.stretch>.08?'That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...':Math.abs(keyShift(D.kroot))>2?'That one sits in another key. Digging on...':'That beat is not steady enough. Digging on...')}
+  /* v1.0 faster digs: two records are fetched side by side and the first one that fits wins (one at a time on a data-saver connection) */
+  let fallback=null,loaded=0,err=null;const W=digSaver()?1:2,miss=D=>say(!D.beatless&&D.stretch>.08?'That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...':Math.abs(keyShift(D.kroot))>2?'That one sits in another key. Digging on...':'That beat is not steady enough. Digging on...');
+  for(let t=0;t<Math.min(8,pool.length);t+=W){const ds=pool.slice(t,Math.min(8,t+W));
+   const hit=await new Promise(res=>{let left=ds.length;ds.forEach(d=>{digLoad(d.identifier,null,gname,d.title).then(D=>{if(!D)return;loaded++;D.who=who(d);if(digFits(D)){res(D);return}if(!fallback||D.score>fallback.score)fallback=D;miss(D)},e=>{err=e}).finally(()=>{if(--left===0)res(null)})})});
+   if(hit)return hit}
   if(!fallback&&!loaded&&err)throw err;if(fallback)fallback.loose=true;return fallback}
 /* which part the cut takes over, heard from the cut itself: a stab or held chord is CHORDS, a phrase is the HOOK; a loop with no clear notes goes
    on top of the band (NOTHING), one whose main note keeps moving is a HOOK, one that stays put is CHORDS */

@@ -809,6 +809,13 @@ small{font-size:11px}
 .markgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0 0 6px}.markgrid button{min-height:38px;font-size:12px;padding:0 4px}.markgrid button.on{outline:2px solid var(--gold,#e8c547)}.markgrid button.dim{opacity:.45}
 .markinfo{font-size:12px;color:var(--gold);margin:0 0 4px;min-height:16px}.marktext{width:100%;height:42vh;box-sizing:border-box;background:#1d1316;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;font-family:inherit}
 /* v1.0 RHYTHM page of SAMPLE IT: the chop tiles always get their full height (3 rows); the wave gives up its room instead */
-#wknobs:has(.chopgrid) .chopgrid{flex:0 0 auto;grid-auto-rows:34px;overflow:visible}
+#wknobs:has(.chopgrid) .chopgrid{flex:0 0 auto;grid-auto-rows:44px;overflow:visible}
+@media (max-height:720px){#wknobs:has(.chopgrid) .chopgrid{grid-auto-rows:34px}}
 #wknobs:has(.chopgrid) #roll{flex:1 1 34px;min-height:28px;max-height:110px;height:auto}
 @media (max-height:680px){#wknobs:has(.chopgrid) .chopgrid{grid-auto-rows:21px}#wknobs:has(.chopgrid) .choptile svg{display:none}}
+/* v1.0 tidy SAMPLE IT: row 1 = OFF / ON / SOLO joined as one switch + the REPLACES button; row 2 = the record (ANOTHER RECORD is the wide one) */
+.sseg.onoff{grid-template-columns:repeat(3,minmax(0,.8fr)) minmax(0,1.5fr);gap:0 4px}
+.sseg.onoff button:nth-child(1){border-radius:12px 0 0 12px!important;margin-right:-4px}.sseg.onoff button:nth-child(2){border-radius:0!important;margin-right:-4px}.sseg.onoff button:nth-child(3){border-radius:0 12px 12px 0!important}
+.sseg .krole{display:flex;align-items:center;justify-content:center;gap:6px}.sseg .krole small{font-size:11px;color:var(--dim);letter-spacing:.05em}.sseg .krole b{font-size:11px;color:var(--gold)}
+.sseg.digrow2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.sseg.digrow2 button:last-child{border-color:var(--line)!important}.sseg.digrow2 button:first-child{border-color:#e9b949!important}
+.sseg.digrow2.own{grid-template-columns:minmax(0,1fr)}.sseg.digrow2.own button:first-child{border-style:dashed!important;border-color:var(--line)!important}

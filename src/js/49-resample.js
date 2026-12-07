@@ -226,10 +226,14 @@ const digRecScore=D=>D.beatless?.55:clamp(1-D.stretch/.08,0,1)*.45+clamp(1-Math.
 async function digJudge(D){const step=f=>{const keep=DIG;DIG=D;try{f()}finally{DIG=keep}};step(()=>{digAnalyse(D);D.score=digRecScore(D)});await new Promise(r=>setTimeout(r,0));step(()=>digCands());D.at={bpm:S.bpm,root:grooveRoot()};
   /* the loop is mono anyway: keeping the record mono halves its memory, so the next record can wait beside it */
   if(D.buf.numberOfChannels>1){const b=D.buf,m=ctx.createBuffer(1,b.length,b.sampleRate),o=m.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<o.length;i++)o[i]=(l[i]+r[i])*.5;D.buf=m;D.peaks=null}return D}
+const DIG_PART=1800000;
 async function digLoad(id,fname,gname,title){const meta=await digTO(fetch('https://archive.org/metadata/'+encodeURIComponent(id)),15000).then(r=>r.json()),F=meta.files||[],mp3=(lo,hi)=>F.filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)>lo&&(+x.size||0)<hi);
-  let f=mp3(1e6,9e6);if(!f.length)f=mp3(8e5,14e6);if(!f.length)f=mp3(0,25e6);const pickF=(fname&&F.find(x=>x.name===fname))||f[Math.floor(Math.random()*f.length)];if(!pickF)return null;
-  const ab=await digTO(fetch('https://archive.org/download/'+encodeURIComponent(id)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
-  const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
+  let f=mp3(1e6,9e6);if(!f.length)f=mp3(8e5,14e6);if(!f.length)f=mp3(0,25e6);f.sort((x,y)=>(+x.size||0)-(+y.size||0));/* v1.0 faster digs: one of the smaller half of the files */const pickF=(fname&&F.find(x=>x.name===fname))||f[Math.floor(Math.random()*Math.max(1,Math.ceil(f.length/2)))];if(!pickF)return null;
+  /* v1.0 faster digs: only the first DIG_PART bytes of a big file are fetched (about a minute and a half of music); a cut-off MP3 still decodes.
+     If the site refuses a part, or the part does not decode, the whole file is fetched as before. A stashed record (fname) is always fetched whole, so its cut is still there */
+  const url='https://archive.org/download/'+encodeURIComponent(id)+'/'+encodeURIComponent(pickF.name),dec=ab=>new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
+  let buf=null,part=false;if(!fname&&(+pickF.size||0)>DIG_PART*1.3){try{const r=await digTO(fetch(url,{headers:{Range:'bytes=0-'+(DIG_PART-1)}}),20000);if(r.ok!==false){buf=await dec(await r.arrayBuffer());part=true}}catch(e){buf=null}}
+  if(!buf)buf=await dec(await digTO(fetch(url).then(r=>r.arrayBuffer()),30000));
   if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)return null;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
   const D={buf,id,file:pickF.name,title:String(title||one(md.title)||id),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(id),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+id}};
   await digJudge(D);dugKnow(id,D);return D}
@@ -242,8 +246,11 @@ async function digFetch(gi,quiet){const [gname,terms]=DIG_GENRES[gi],say=t=>{if(
   let pool=docs.filter(d=>!seen.has(d.identifier)&&fitK(d)>=0);if(pool.length<3)pool=docs.filter(d=>fitK(d)>=0);if(!pool.length)pool=docs.slice();
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   /* records already known to fit your tempo first, and nobody who was served in the last few finds */pool.sort((x,y)=>(fitK(y)-(DIG_RECENT.includes(who(y))?2:0))-(fitK(x)-(DIG_RECENT.includes(who(x))?2:0)));
-  let fallback=null,loaded=0,err=null;for(let t=0;t<Math.min(8,pool.length);t++){const d=pool[t];let D=null;try{D=await digLoad(d.identifier,null,gname,d.title)}catch(e){err=e;continue}if(!D)continue;loaded++;D.who=who(d);
-   if(digFits(D))return D;if(!fallback||D.score>fallback.score)fallback=D;say(!D.beatless&&D.stretch>.08?'That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...':Math.abs(keyShift(D.kroot))>2?'That one sits in another key. Digging on...':'That beat is not steady enough. Digging on...')}
+  /* v1.0 faster digs: two records are fetched side by side and the first one that fits wins (one at a time on a data-saver connection) */
+  let fallback=null,loaded=0,err=null;const W=digSaver()?1:2,miss=D=>say(!D.beatless&&D.stretch>.08?'That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...':Math.abs(keyShift(D.kroot))>2?'That one sits in another key. Digging on...':'That beat is not steady enough. Digging on...');
+  for(let t=0;t<Math.min(8,pool.length);t+=W){const ds=pool.slice(t,Math.min(8,t+W));
+   const hit=await new Promise(res=>{let left=ds.length;ds.forEach(d=>{digLoad(d.identifier,null,gname,d.title).then(D=>{if(!D)return;loaded++;D.who=who(d);if(digFits(D)){res(D);return}if(!fallback||D.score>fallback.score)fallback=D;miss(D)},e=>{err=e}).finally(()=>{if(--left===0)res(null)})})});
+   if(hit)return hit}
   if(!fallback&&!loaded&&err)throw err;if(fallback)fallback.loose=true;return fallback}
 /* which part the cut takes over, heard from the cut itself: a stab or held chord is CHORDS, a phrase is the HOOK; a loop with no clear notes goes
    on top of the band (NOTHING), one whose main note keeps moving is a HOOK, one that stays put is CHORDS */
