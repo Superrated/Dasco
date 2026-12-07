@@ -50,7 +50,7 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
   if(S.pbar>=8||(S.qBlk!=null&&S.pbar===4)){S.pbar=0;S.prevBlk=S.blk;S.blk=nextBlock();
    /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
    if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);try{packStagger(S.prevBlk,S.plan)}catch(e){}S.blockFresh=true;if(S.mode==='track'&&S.songView==='mix')setTimeout(()=>songViewDraw(),120);
-   if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}
+   if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}if(S.landEpic){if(S.plan[0]&&S.blk!==5){/* after modern's fake drop the hit lands on bar 2 */const tg=S.plan[0].noKick&&S.plan[0].bassOut&&S.plan[1]?S.plan[1]:S.plan[0];tg.epicDrop=S.landEpic;S.plan.forEach(q=>q.ridePk=true)}S.landEpic=null}
    const pk=curPack(),kx=blkSet(BLOCKS[S.blk].id).key;if(kx==='up')keyLift(true);else if(kx==='home')keyLift(false);else if(pk&&pk.sig==='keyUp')keyLift(S.blk===6&&S.visits[6]>=2||(S.keyLift&&S.blk!==7&&S.blk!==0&&S.blk!==5))}
   const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;
   /* TRANSITIONS: the last bar of a block looks at the next block. Going up: a riser and a reverse snare into a crash.
@@ -66,6 +66,7 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
   if(M.sweepHP){const hz=v=>20*Math.pow(60,v||0);M.sweepHP.frequency.setValueAtTime(hz(b.hp),t);M.sweepHP.frequency.linearRampToValueAtTime(hz(b.hpTo??nb.hp),t+16*x.d)}
   fxBar(b,t);M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
+  if(b.epic&&S.pbar===4)epicBuild(b.epic,t,16*x.d,x.ci);if(b.epicDrop)epicDrop(b.epicDrop,t);
   /* v1.1 echo throw: the hook's last notes of the block fly off into the echo */
   if(b.throwHook&&M.lPP){const g=M.lPP.gain,base=kn('lead','echo',.2)*.42;g.cancelScheduledValues(t);g.setValueAtTime(base,t+8*x.d);g.linearRampToValueAtTime(Math.max(base,.8),t+11*x.d);g.setTargetAtTime(base,t+16.5*x.d,.45)}
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);
@@ -91,7 +92,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   if(b&&b.wobble&&x.bs%4===0&&M.sweepLP){M.sweepLP.frequency.setTargetAtTime(x.bs%8===0?700:9000,t,x.d*1.2)}
   if(b&&x.bs===12){if(b.powerDown)powerDown(t,4*d);if(b.stutter)gateChop(t,4*d)}
   /* v1.1 A11 chime shimmer, timpani roll, ride on the peak */
-  if(b&&b.chime&&x.bs===0)chimeSweep(t);if(b&&b.timp&&x.bs===0)timpRoll(t,16*d*.97);if(b&&b.ridePk&&x.bs%2===0&&!b.hush)hit('rd',t+x.sw*(x.bs%4===2?1:0),x.bs%4===2?.55:.4,.3,M.drums);
+  if(b&&b.chime&&x.bs===0)chimeSweep(t);if(b&&b.timp&&x.bs===0)timpRoll(t,16*d*.97);if(b&&b.ridePk&&x.bs%2===0&&!b.hush)hit('rd',t,x.bs%4===2?.55:.4,.3,M.drums)/* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */;
   /* v1.1 A7 the party: group claps on 2 and 4, a whistle call before the drop */
   if(b&&(b.clapAlong||b.clapLand)&&(x.bs===4||x.bs===12))partyHit('gclaps','congaH',t,1,0);
   if(b&&b.whistle&&[8,10,12,13].includes(x.bs))partyHit('whistle',x.bs===12?'congaL':'congaH',t,x.bs===13?.7:1,.3)

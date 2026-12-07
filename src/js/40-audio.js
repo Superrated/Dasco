@@ -129,7 +129,7 @@ function resetAudio(keep,quiet){const was=S.playing;if(was)stop();try{dropMI()}c
   for(const k in M)delete M[k];if(!keep){for(const k in KITS)delete KITS[k];for(const k in PKITS)delete PKITS[k];ksCache.clear()}
   ensureAudio();if(was&&!quiet)setTimeout(start,250);if(!quiet)toast('Audio reset')}
 /* STOP: fade out, then start the sound engine fresh (sample buffers are kept, so it is quick). Clears any stutter or stuck notes. */
-function stopAndReset(){stop();if(!ctx)return;try{M.master.gain.setTargetAtTime(0,ctx.currentTime,.03)}catch(e){}clearTimeout(S.rsT);S.rsT=setTimeout(()=>{if(!S.playing)resetAudio(true,true)},160)}
+function stopAndReset(){S.landEpic=null;stop();if(!ctx)return;try{M.master.gain.setTargetAtTime(0,ctx.currentTime,.03)}catch(e){}clearTimeout(S.rsT);S.rsT=setTimeout(()=>{if(!S.playing)resetAudio(true,true)},160)}
 /* coming back to the app: wake the audio up */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
 
