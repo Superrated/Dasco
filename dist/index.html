@@ -4247,17 +4247,21 @@ const mineOwn=p=>p==='lead'?HOOK_LIB.filter(H=>H.own&&!H.del):MINE2[p]||(MINE2[p
 (MINE2.hstr||[]).forEach(O=>{if(O.v!==2){O.ev.forEach(e=>{e[1]+=5});O.v=2}});
 function mine2Store(){try{localStorage.setItem(MINE2_KEY,JSON.stringify(MINE2))}catch(e){toast('Could not save here')}}
 /* bass: a ladder of notes that fit any chord, low to high */
-const BLAD=['l','0','3','4','5','6','b','o'],BLADN={l:'R↓',0:'R',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑'};
+/* v1.0: 11 steps. 9 = the 2nd/9th (kept in the scale), 5↑ = the 5th above the octave, → = a lead-in: always a half step
+   below the note that comes next, so it slides into it, also across a chord change */
+const BLAD=['l','0','2','3','4','5','6','b','o','h','>'],BLADN={l:'R↓',0:'R',2:'9',3:'3',4:'4',5:'5',6:'6',b:'7',o:'R↑',h:'5↑','>':'→'},BLEAD=10;
+/* bass lines written before v1.0 used the 8-step ladder: move them onto the new one */
+(MINE2.bass||[]).forEach(O=>{if(O.bv!==2){O.ev.forEach(e=>{if(e[1]>=2)e[1]+=1});O.bv=2}});
 const MINE_W={
  lead:{word:'HOOK',max:9,def:4,get:()=>{const sp=S.players.lead&&S.players.lead.spec;const H=sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null;return H&&H.own?H:null},
   name:(e,ci)=>{try{return nn(((chordTone(ci,e[1],50)%12)+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/9,
   make:from=>{const n=HOOK_LIB.filter(H=>H.own).length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
   apply:H=>mineUse(H),store:()=>mineStore(),play:(e,ci)=>leadNote(ctx.currentTime+.01,chordTone(ci,e[1],50)+12*kn('lead','oct',0),Math.min(.6,e[2]*sd()),false,{})},
  bass:{word:'BASSLINE',max:BLAD.length-1,def:1,get:()=>{const sp=S.players.bass&&S.players.bass.spec;return sp&&sp.ownN?MINE2.bass.find(O=>O.n===sp.ownN)||null:null},
-  name:(e,ci)=>BLADN[BLAD[e[1]]]+' '+nn(((S.key+CH[ci].off+bassOff(BLAD[e[1]],ci))%12+12)%12),h:e=>e[1]/(BLAD.length-1),
-  make:from=>{const O={n:'MY BASS '+(MINE2.bass.length+1),ev:[]};if(from){/* start from the line you hear now */const pat=S.players.bass&&regenPat('bass');if(pat)pat.forEach((e,s)=>{if(e&&!e.ghost&&!e.ap&&s<64){const k=BLAD.indexOf(e.tone);if(k>=0)O.ev.push([s,k,Math.max(1,Math.min(16,e.len||1))])}})}MINE2.bass.push(O);return O},
-  apply:O=>mineApply('bass',O),store:()=>mine2Store(),line:O=>O.ev.map(([s,k,l])=>s+' '+BLAD[k]+' '+l+(s%16===0?' A':'')).join(',')||'0 0 1',
-  play:(e,ci)=>{try{bassNote(ctx.currentTime+.01,bassRoot(ci)+bassOff(BLAD[e[1]],ci),Math.min(.5,e[2]*sd()),{v:.9})}catch(x){}}},
+  name:(e,ci)=>e[1]===BLEAD?'→':BLADN[BLAD[e[1]]]+' '+nn(((S.key+CH[ci].off+bassOff(BLAD[e[1]],ci))%12+12)%12),h:e=>e[1]/(BLAD.length-1),
+  make:from=>{const O={n:'MY BASS '+(MINE2.bass.length+1),ev:[],bv:2};if(from){/* start from the line you hear now */const pat=S.players.bass&&regenPat('bass');if(pat)pat.forEach((e,s)=>{if(e&&!e.ghost&&s<64){const k=e.ap!=null?BLEAD:BLAD.indexOf(e.tone);if(k>=0)O.ev.push([s,k,Math.max(1,Math.min(16,e.len||1))])}})}MINE2.bass.push(O);return O},
+  apply:O=>mineApply('bass',O),store:()=>mine2Store(),line:O=>{const ev=O.ev.slice().sort((a,c)=>a[0]-c[0]),next=s=>{const n=ev.filter(q=>q[1]!==BLEAD);return n.find(q=>q[0]>s)||n[0]};return ev.map(([s,k,l])=>{const t=k===BLEAD?'<'+(next(s)?BLAD[next(s)[1]]:'0'):BLAD[k];return s+' '+t+' '+l+(s%16===0&&k!==BLEAD?' A':'')}).join(',')||'0 0 1'},
+  play:(e,ci)=>{try{bassNote(ctx.currentTime+.01,e[1]===BLEAD?bassRoot(ci)-1:bassRoot(ci)+bassOff(BLAD[e[1]],ci),Math.min(.5,e[2]*sd()),{v:.9})}catch(x){}}},
  keys:{word:'CHORD RHYTHM',noLen:1,max:2,def:2,get:()=>{const sp=S.players.keys&&S.players.keys.spec;return sp&&sp.ownN?MINE2.keys.find(O=>O.n===sp.ownN)||null:null},
   name:e=>['soft','mid','HARD'][e[1]],h:e=>(e[1]+1)/3,
   make:from=>{const O={n:'MY CHORDS '+(MINE2.keys.length+1),ev:[]};if(from){const pat=regenPat('keys');if(pat)pat.forEach((e,s)=>{if(e&&s<64)O.ev.push([s,e.v>.85?2:e.v>.6?1:0,1])})}MINE2.keys.push(O);return O},
@@ -4335,17 +4339,17 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
    REC: every pass adds what you play (overdub). Hold ERASE: notes the playhead passes are wiped. UNDO PASS: back one round. */
 function mineLiveStep(){if(!S.playing||!ctx||S.ui.s==null||S.ui.s<0)return null;let s=S.ui.s+Math.round((ctx.currentTime-S.ui.t)/sd());
   if(S.barLoop!=null){const b0=S.barLoop*16;s=b0+((s-b0)%16+16)%16}return (s%64+64)%64}
-function mineLive(b,p,W,O,rw,snap){const rows=W.rows,keys=rows?rows.map(x=>x[0]):[...Array(W.max+1).keys()],cols=keys.length<=5?keys.length:keys.length===8?4:5;
+function mineLive(b,p,W,O,rw,snap){const rows=W.rows,keys=rows?rows.map(x=>x[0]):[...Array(W.max+1).keys()],cols=keys.length<=5?keys.length:keys.length===8||keys.length===11?4:5;
   const all=()=>rows?Object.values(O.rows||{}).flat():O.ev,commit=()=>{if(rows)O.ev=O.rows[rw]||[];W.store();W.apply(O);paint()};
   const lane=el('div','mlane');for(let i=0;i<64;i++)lane.append(el('i'));b.append(lane);
   const paint=()=>{const on=new Set(all().map(e=>e[0]));[...lane.children].forEach((c,i)=>c.classList.toggle('on',on.has(i)))};paint();
   /* high notes on the top row, like a keyboard turned on its side; drum pads keep their order */
-  let order=keys.slice();if(!rows){const ch=[];for(let i=0;i<order.length;i+=cols)ch.push(order.slice(i,i+cols));order=ch.reverse().flat()}
+  let order=keys.slice();if(!rows){const ch=[];for(let i=0;i<order.length;i+=cols)ch.push(order.slice(i,i+cols));order=ch.reverse().flatMap(r=>r.length<cols?[...r,...Array(cols-r.length).fill(null)]:r)}
   const pads=el('div','mpads');pads.style.setProperty('--c',cols);let held=null,lastPass=null,lastCi=-1;
   const passId=()=>Math.floor(S.abs/(S.barLoop!=null?16:64)),undoSnap=()=>JSON.stringify({ev:O.ev,rows:O.rows||null});
   S.mineLiveUndo=S.mineLiveUndo&&S.mineLiveUndo.o===O?S.mineLiveUndo:{o:O,st:[]};const U=S.mineLiveUndo.st;
   const label=(k,ci)=>rows?rows.find(x=>x[0]===k)[1]:W.name([0,k,1],ci);
-  order.forEach(k=>{const x=el('button','mpad');x.dataset.k=k;x.textContent=label(k,S.slots[0]);
+  order.forEach(k=>{if(k==null){pads.append(el('span'));return}const x=el('button','mpad');x.dataset.k=k;x.textContent=label(k,S.slots[0]);
    x.addEventListener('pointerdown',ev=>{ev.preventDefault();ensureAudio();try{x.setPointerCapture(ev.pointerId)}catch(e){}x.classList.add('hit');
     const st=mineLiveStep(),ci=S.slots[Math.floor((st==null?0:st)/16)%4];
     if(rows){S.mineRow=k;try{W.play([0,2,1])}catch(e){}}else try{W.play([0,k,4],ci)}catch(e){}
@@ -4365,7 +4369,7 @@ function mineLive(b,p,W,O,rw,snap){const rows=W.rows,keys=rows?rows.map(x=>x[0])
   const pos=b.querySelector('.mlivepos');
   /* playhead, chord names on the pads, and ERASE follow the groove while this screen is open */
   const tick=()=>{if(!document.body.contains(lane))return;const st=mineLiveStep();[...lane.children].forEach((c,i)=>c.classList.toggle('ph',i===st));
-   if(st!=null){const bi=Math.floor(st/16),ci=S.slots[bi%4];if(ci!==lastCi){lastCi=ci;if(pos)pos.textContent='BAR '+(bi+1)+' · '+chordName(ci);if(!rows)[...pads.children].forEach(c=>c.textContent=label(+c.dataset.k,ci))}
+   if(st!=null){const bi=Math.floor(st/16),ci=S.slots[bi%4];if(ci!==lastCi){lastCi=ci;if(pos)pos.textContent='BAR '+(bi+1)+' · '+chordName(ci);if(!rows)[...pads.querySelectorAll('.mpad')].forEach(c=>c.textContent=label(+c.dataset.k,ci))}
     if(erasing&&st!==lastEr){lastEr=st;const n=all().length;if(rows)Object.keys(O.rows||{}).forEach(k=>O.rows[k]=O.rows[k].filter(e=>e[0]!==st));else O.ev=O.ev.filter(e=>e[0]!==st);if(all().length!==n)commit()}}
    requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 /* v0.217: name your card when you are done (names must be unique per layer) */
