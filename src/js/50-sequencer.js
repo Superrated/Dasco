@@ -35,7 +35,13 @@ function keysMove(t){if(!ctx||!M.post||!M.post.keys||!M.keys)return;const kk=key
    const tl=osc('sine',5,0),tg=G(0);tl.connect(tg).connect(M.keys.gain);const wl=osc('sine',2,0),wd=G(900),bp=BQ('bandpass',1100,4),wW=G(0);wl.connect(wd).connect(bp.frequency);M.post.keys.connect(bp);bp.connect(wW).connect(dest);M.kmv={phW,tl,tg,wl,wW}}
   const K=M.kmv,tt=t||ctx.currentTime;K.phW.gain.setTargetAtTime(ph*.9,tt,.05);K.tg.gain.setTargetAtTime(tr*.5*(typeof partGain==='function'?partGain('keys'):.5),tt,.05);K.tl.frequency.setValueAtTime(1/(sd()*2.5),tt);K.wl.frequency.setValueAtTime(1/(sd()*2),tt);K.wW.gain.setTargetAtTime(wa*1.6,tt,.05)}
 /* v1.1 A3 CHORD MEMORY: the first chord's shape, slid to each new root (the house chord-memory stab) */
-function parShape(ci){const c0=S.slots[0],sh=chordNotes(c0,55),r0=(S.key+CH[c0].off)%12,r=(S.key+CH[ci].off)%12;let d=((r-r0)%12+12)%12;if(d>6)d-=12;return sh.map(m=>m+d)}
+/* chord memory: the shape of the first chord on the root of every chord. v1.0 by ear: the shape now slides along the SCALE (every note moves the same number
+   of scale steps), so it stays in key. Slid in exact semitones, as an old sampler does, a minor shape landed on major chords and rubbed against the bass, guitar, strings and hook.
+   A chord whose root is not in the scale still gets the exact shape */
+function parShape(ci){const c0=S.slots[0],sh=chordNotes(c0,55),r0=(S.key+CH[c0].off)%12,r=(S.key+CH[ci].off)%12;let d=((r-r0)%12+12)%12;if(d>6)d-=12;
+  const sc=(SCALES[S.scale]||{}).s,pcOf=m=>((m-S.key)%12+12)%12;if(!sc||sc.length!==7)return sh.map(m=>m+d);const g0=sc.indexOf(pcOf(r0)),g1=sc.indexOf(pcOf(r));if(g0<0||g1<0)return sh.map(m=>m+d);
+  let dd=g1-g0;if(d<0&&dd>0)dd-=7;else if(d>0&&dd<0)dd+=7;
+  return sh.map(m=>{let pc=pcOf(m),off=0,g=sc.indexOf(pc);while(g<0&&off<3){off++;g=sc.indexOf((pc-off+12)%12)}if(g<0)return m+d;const n=7*Math.floor((m-off-S.key)/12)+g+dd;return S.key+12*Math.floor(n/7)+sc[((n%7)+7)%7]+off})}
 /* v1.1 A1 the effects a bar asks for: flanger and phaser on the whole mix, a phaser on the drum tops only. Bars without an effect bring it back to zero */
 function fxBar(b,t){if(!ctx||!M.flWet)return;const v=b&&b.fx?b.fxAmt??.7:0,k=b&&b.fx,tc=.25;
   M.flWet.gain.setTargetAtTime(k==='flanger'?v*.9:0,t,tc);M.flFb.gain.setTargetAtTime(k==='flanger'?.2+.6*v:.2,t,tc);M.phWet.gain.setTargetAtTime(k==='phaser'?v*.9:0,t,tc);
