@@ -8,14 +8,14 @@ async function initMI(){if(MI||S.light||!ctx||!ctx.audioWorklet||!window.AudioWo
   try{const n=new AudioWorkletNode(ctx,'disco-engine',{numberOfInputs:0,numberOfOutputs:6,outputChannelCount:[1,2,2,2,1,2]});
    n.connect(M.miBass,0);n.connect(M.chankPost,1);n.connect(M.miStr,2);n.connect(M.miLead,3);if(M.miKeys)n.connect(M.miKeys,4);if(M.miHs)n.connect(M.miHs,5);MI=n;miCfg()}catch(e){MI=null}}
 function dropMI(){if(MI){try{MI.port.postMessage({t:0,ev:'panic'});MI.disconnect()}catch(e){}MI=null}}
-const MICFG={disco:{strCut:7000,ens:[.6,.55],lfo:0},space:{strCut:2600,ens:[.85,.85],lfo:.8},house:{strCut:6000,ens:[.5,.4],lfo:0}};
+const MICFG={disco:{strCut:7000,hsCut:10000,ens:[.6,.55],lfo:0},space:{strCut:2600,hsCut:5200,ens:[.85,.85],lfo:.8},house:{strCut:6000,hsCut:9000,ens:[.5,.4],lfo:0}};/* hsCut: the strings layer's own filter, brighter than the chords' string pad */
 function miCfg(){if(!MI)return;MI.port.postMessage(Object.assign({ev:'cfg',lead:ERA[S.era].lead,hkP:HOOK2},MICFG[S.era]));applySounds()}
 /* gentle low-pass per part: defaults darker for the melodic parts */
-const LPF_DEF={drums:16000,perc:12000,bass:1200,chank:2800,keys:2400,lead:2000,hstr:3000};
+const LPF_DEF={drums:16000,perc:12000,bass:1200,chank:2800,keys:2400,lead:2000,hstr:7500};/* v1.0: strings open to 7.5 kHz (was 3 kHz): the silk of disco strings lives above 4 kHz */
 const lpfHz=p=>(S.lpf&&S.lpf[p])||LPF_DEF[p];const lpfToV=hz=>Math.round(100*Math.log(hz/250)/Math.log(72));const vToLpf=v=>Math.round(250*Math.pow(72,v/100));
 /* the brightest presets get a darker filter on top */
 const LPMUL={drums:{'909':.8,CR78:.8,'606':.85,SP12:.9},perc:{agogo:.8,claves:.8,tamb:.85},bass:{saw:.7,steel:.85,slap:.9,fm:.85},chank:{tele:.8,twelve:.85,env:1.2,wah:1.2},
- keys:{brass:.6,clav:.8,dxep:.8,organ:.75,wurli:.9},lead:{saw:.6,square:.6,brass:.6,moog:.7,oct:.65,bell:.75,juno:.8,section:1.7,piano:1.9,guitar:1.8,rhodes:1.6,vibes:1.9,strings:1.3,supersaw:2.2,filter:2.2,pwm:1.6,fmpluck:1.8,chip:2,sync:1.6,stab:1.8,reese:1.6,ravesaw:1.8,fmbrass:2.2},hstr:{obx:.6,polysix:.75,glass:.8,orch:.8}};
+ keys:{brass:.6,clav:.8,dxep:.8,organ:.75,wurli:.9},lead:{saw:.6,square:.6,brass:.6,moog:.7,oct:.65,bell:.75,juno:.8,section:1.7,piano:1.9,guitar:1.8,rhodes:1.6,vibes:1.9,strings:1.3,supersaw:2.2,filter:2.2,pwm:1.6,fmpluck:1.8,chip:2,sync:1.6,stab:1.8,reese:1.6,ravesaw:1.8,fmbrass:2.2},hstr:{obx:.75,polysix:.85,glass:.9,orch:.9}};
 const lpfEff=p=>Math.round(lpfHz(p)*((LPMUL[p]||{})[sndId(p)]||1));
 function setLPF(p){if(M.lpf&&M.lpf[p])M.lpf[p].frequency.setTargetAtTime(lpfEff(p),ctx.currentTime,.03)}
 const keysKind=()=>S.keysSound||ERA[S.era].keys;

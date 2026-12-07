@@ -52,7 +52,7 @@ const SOUNDS={
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['wahphase','WAH PHASE'],['phasechorus','PHASE CHORUS'],['envphase','ENV PHASE'],['telephase','TELE PHASE']],
  keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','SYNC STAB']],
  lead:Object.entries(HOOK2).map(([k,v])=>[k,v.n]),
- hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS'],['pstr','VA STRINGS'],['pstrhi','VA HIGH STRINGS'],['pbrsec','VA BRASS SECTION'],['pfmstr','FM STRINGS']]};/* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
+ hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS'],['pstr','SOFT STRINGS'],['pstrhi','SOFT HIGH STRINGS'],['pbrsec','BRASS SECTION'],['pfmstr','GLASSY STRINGS']]};/* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
 const gtrKind=()=>S.gtrSnd||'strat';
 const strKind=()=>S.strSnd||{disco:'philly',space:'juno',house:'solina'}[S.era];
@@ -99,15 +99,25 @@ const gPickV=()=>kn('chank','pick',kn('chank','bright',.5));
 /* ---------- string presets: registration (organ-like to brassy), attack, ensemble, the high line, and special stabs ---------- */
 const STRP={pstr:{pk:'pstr',a:.3},pstrhi:{pk:'pstrhi',a:.2,oct:1},pbrsec:{pk:'pbrsec',a:.08},pfmstr:{pk:'pfmstr',a:.25},solina:{reg:.62,a:.14},
  philly:{reg:.45,a:.2,ens:[.4,.3],hsP:{a:.12,reg:.6,vib:.26,g:2.2}},
- obx:{reg:.85,a:.05,hsP:{a:.03,reg:.92,vib:.08,g:2}},
+ /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */
+ obx:{reg:.6,a:.05,hsP:{a:.03,reg:.58,vib:.08,g:2}},
  juno:{reg:.55,a:.25,ens:[.85,.85],hsP:{a:.1,reg:.7,vib:.05,g:2.2}},
- polysix:{reg:.72,a:.12,ens:[.7,.6],hsP:{a:.06,reg:.8,vib:.1,g:2.1}},
+ polysix:{reg:.64,a:.12,ens:[.7,.6],hsP:{a:.06,reg:.66,vib:.1,g:2.1}},
  violins:{reg:.5,a:.18,oct:1,hsP:{a:.09,reg:.65,vib:.28,g:2.3}},
- pizz:{reg:.5,a:.14,stab:(t,ci,n)=>n.forEach((m,i)=>pluckNote(t+i*.006,m,.55,.985,.45,.09)),line:(t,m)=>pluckNote(t,m,.55,.985,.45,.12)},
- orch:{reg:.62,a:.14,stab:(t,ci)=>orchHit(t,ci)},
+ /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */
+ pizz:{reg:.5,a:.14,stab:(t,ci,n,g)=>n.forEach((m,i)=>pluckNote(t+i*.006,m,.55,.985,.45,.09*g)),line:(t,m,len,g)=>pluckNote(t,m,.55,.985,.45,.12*g),
+  swell:(t,ci,secs,g)=>{const n=strSwellNotes(ci),st=Math.max(.09,sd()),k=Math.max(2,Math.round(secs/st));for(let i=0;i<k;i++)n.forEach((m,j)=>pluckNote(t+i*st+j*.004,m+12,.5,.985,.3,.05*g*(.35+.65*i/(k-1))))}},
+ orch:{reg:.62,a:.14,stab:(t,ci,n,g)=>orchHit(t,ci,g)},
  /* v1.0 harp: a clean, exactly tuned pluck (was a noisy plucked-noise loop that went out of tune up high); the chord is a soft upward sweep over about 2 octaves */
- harp:{reg:.5,a:.2,stab:(t,ci)=>{const pcs=chordNotes(ci,48,true).map(x=>x%12);let k=0;for(let m=60;m<=84;m++)if(pcs.includes(m%12))harpNote(t+.055*k++,m,.028,1.8)},line:(t,m)=>harpNote(t,m,.04,2.2)},
- glass:{reg:.6,a:.14,stab:(t,ci,n)=>n.forEach(m=>bellNote(t,m+12,.05)),line:(t,m)=>bellNote(t,m,.07)}};
+ harp:{reg:.5,a:.2,stab:(t,ci,n,g)=>{const pcs=chordNotes(ci,48,true).map(x=>x%12);let k=0;for(let m=60;m<=84;m++)if(pcs.includes(m%12))harpNote(t+.055*k++,m,.028*g,1.8)},line:(t,m,len,g)=>harpNote(t,m,.04*g,2.2),
+  swell:(t,ci,secs,g)=>{const pcs=chordNotes(ci,48,true).map(x=>x%12),up=[];for(let m=57;m<=88;m++)if(pcs.includes(m%12))up.push(m);const seq=[...up,...up.slice(1,-1).reverse()],st=Math.max(.05,secs/seq.length);seq.forEach((m,i)=>harpNote(t+i*st,m,.03*g*(.55+.45*Math.sin(Math.PI*i/(seq.length-1))),1.6))}},
+ glass:{reg:.6,a:.14,stab:(t,ci,n,g)=>n.forEach(m=>bellNote(t,m+12,.05*g)),line:(t,m,len,g)=>bellNote(t,m,.07*g),
+  swell:(t,ci,secs,g)=>{const n=strSwellNotes(ci),st=Math.max(.18,sd()*2),k=Math.max(2,Math.round(secs/st));for(let i=0;i<k;i++)bellNote(t+i*st,n[i%n.length]+12,.045*g*(.3+.7*i/(k-1)))}}};
+/* v1.0 LEVELS: every strings sound is matched per kind of move (dB, measured in the browser on the strings channel): sw = swells, li = lines, hi = hits and stabs */
+const STR_LV={solina:{sw:-5.1,li:-2.7,hi:-3.8},philly:{sw:-5.7,li:-5.1,hi:-4.4},obx:{sw:-3,li:-1.2,hi:-2.7},juno:{sw:-4.4,li:-4.6,hi:-4.7},polysix:{sw:-4.9,li:-3.9,hi:-4.4},violins:{sw:-4.2,li:-5.1,hi:-2.3},pizz:{sw:0.8,li:2,hi:-0.3},orch:{sw:-4.4,li:-3.2,hi:-17.5},harp:{sw:-0.1,li:7.3,hi:-1.2},glass:{sw:0.1,li:1,hi:-5.8},pstr:{sw:-4.6,li:1.8,hi:-4.7},pstrhi:{sw:-4,li:1.5,hi:-7.4},pbrsec:{sw:-3.9,li:3.1,hi:-5.1},pfmstr:{sw:-5.6,li:2.5,hi:-1.6}};
+const strLv=k=>Math.pow(10,(((STR_LV[strKind()]||{})[k])||0)/20);
+/* swell chords sit a little higher than before (less low-mid mud) */
+const strSwellNotes=ci=>chordNotes(ci,64);
 const strP=()=>STRP[strKind()]||STRP.solina;
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
@@ -121,7 +131,7 @@ const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:
  /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:3.8,philly:5.7,obx:2.2,juno:4.8,polysix:4.7,violins:4.6,pizz:4.9,orch:4.2,harp:5,glass:4,pstr:6.9,pstrhi:9.9,pbrsec:7,pfmstr:4.6}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
 /* push the current presets into the audio graph and the engine */
-function applySounds(){if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();hookFx();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
+function applySounds(){try{applyTone('hstr')}catch(e){}if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();hookFx();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
   /* v1.0 WARMER: keep the strings' fundamental (low cut lower), a softer presence peak */M.gHP.frequency.setTargetAtTime(P.hp*GW.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+GW.pk+(gPickV()-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
   {const pu0=P.pu||[.2,-.35],pu=[pu0[0],pu0[1]*GW.pu],db=kn('chank','dbl',P.dbl??.35);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
   {const AM=gtrAmp();if(M.gPre){M.gPre.gain.setTargetAtTime(AM.pre,t,.03);M.gScoop.gain.setTargetAtTime(AM.scoop,t,.03);M.gPres.gain.setTargetAtTime(AM.pres,t,.03);M.gLP1.frequency.setTargetAtTime(AM.lp,t,.03);if(M.gPost)M.gPost.gain.setTargetAtTime(.6*AM.out,t,.03)}}
@@ -199,11 +209,11 @@ function pluckNote(t,m,bright,loss,secs,vel){const s=ctx.createBufferSource();s.
 function bellNote(t,m,vel){const fr=mtof(m),c=osc('sine',fr,t),mo=osc('sine',fr*3.5,t),mg=G(0),g=G(0);mg.gain.setValueAtTime(fr*2.5,t);mg.gain.setTargetAtTime(fr*.2,t,.3);mo.connect(mg).connect(c.frequency);
   g.gain.setValueAtTime(vel,t);g.gain.setTargetAtTime(0,t,.6);c.connect(g).connect(M.hstr);[c,mo].forEach(o=>{o.start(t);o.stop(t+2.5)})}
 /* orchestra hit: brass and strings on the chord, a noise burst and a timpani, all at once */
-function orchHit(t,ci){const notes=chordNotes(ci,55,true),f=BQ('lowpass',6000,.7),g=G(0);f.frequency.setValueAtTime(6000,t);f.frequency.setTargetAtTime(1500,t+.02,.12);
-  g.gain.setValueAtTime(.09,t);g.gain.setTargetAtTime(0,t+.04,.14);f.connect(g).connect(M.hstr);
+function orchHit(t,ci,lv){lv=lv??1;const notes=chordNotes(ci,55,true),f=BQ('lowpass',6000,.7),g=G(0);f.frequency.setValueAtTime(6000,t);f.frequency.setTargetAtTime(1500,t+.02,.12);
+  const out=G(lv);out.connect(M.hstr);g.gain.setValueAtTime(.09,t);g.gain.setTargetAtTime(0,t+.04,.14);f.connect(g).connect(out);
   [...notes,notes[0]+12,notes[0]-12].forEach(m=>[-9,9].forEach(dt=>{const o=osc('sawtooth',mtof(m),t);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+.8)}));
-  const n=noiseSrc(t,.06),nb=BQ('bandpass',1000,.8),ng=G(.15);ng.gain.setTargetAtTime(0,t,.02);n.connect(nb).connect(ng).connect(M.hstr);
-  const ti=osc('sine',mtof(notes[0]-24),t),tg=G(.3);tg.gain.setTargetAtTime(0,t,.25);ti.connect(tg).connect(M.hstr);ti.start(t);ti.stop(t+1.2)}
+  const n=noiseSrc(t,.06),nb=BQ('bandpass',1000,.8),ng=G(.15);ng.gain.setTargetAtTime(0,t,.02);n.connect(nb).connect(ng).connect(out);
+  const ti=osc('sine',mtof(notes[0]-24),t),tg=G(.3);tg.gain.setTargetAtTime(0,t,.25);ti.connect(tg).connect(out);ti.start(t);ti.stop(t+1.2)}
 
 /* ---------- contemporary hook synths (nu-disco, French house, indie dance), played on the hook channel ---------- */
 function hookAmp(t,len,a,peak,sus,rel){const g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setTargetAtTime(peak*sus,t+a,.12);g.gain.setTargetAtTime(0,t+Math.max(len,a+.02),rel);g.connect(M.lead);return g}

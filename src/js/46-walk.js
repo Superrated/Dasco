@@ -55,7 +55,7 @@ const pickSnd=(p,era)=>p==='chank'&&Math.random()<.7?rnd(GTR_FAV):era&&Math.rand
 const TAG_T={drums:[13,10.5],bass:[9,4],keys:[3.8,2.5],chank:[11,6.5],perc:[12.5,9],lead:[5,2],hstr:[8,4]};
 function cardTag(c){let pat;try{pat=previewPat(c)}catch(e){return ''}if(!pat||!pat.length)return '';let n=0,odd=0;pat.forEach((e,s)=>{if(e&&Object.keys(e).length){n++;if(s%2)odd++}});if(!n)return '';
   const per=n/(pat.length/16),T=TAG_T[c.p]||[8,3],sy=odd/n;if(c.p!=='drums'&&c.p!=='perc'&&c.p!=='chank'?sy>=.22:sy>=.42)return 'PUSHED';return per>=T[0]?'BUSY':per<=T[1]?'SPARSE':'STEADY'}
-function deal(p,wild){const out=[],used=new Set(),tags=new Set();const id=c=>c.p==='perc'||c.p==='hstr'?c.title+c.sub:c.title;
+function deal(p,wild){const out=[],used=new Set(),tags=new Set();const id=c=>c.p==='perc'?c.title+c.sub:c.title;/* strings: four different moves per deal */
   for(let k=0;k<(wild?1:5);k++){let c,best=null,tries=0;do{c=card(p,wild||k>=2);c.tag=cardTag(c);tries++;if(!used.has(id(c))&&!best)best=c}while((used.has(id(c))||(!wild&&tags.has(c.tag)))&&tries<24);
    if(used.has(id(c))||tags.has(c.tag))c=best||c;used.add(id(c));tags.add(c.tag);if(c.tag)c.sub=c.sub+' · '+c.tag;out.push(c)}return wild?out[0]:out}
 function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=id=>(SOUNDS[p].find(x=>x[0]===id)||[0,id])[1];
@@ -68,7 +68,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
    if(k==='riff'){const ok=HOOK_LIB.map((H,i)=>i).filter(i=>!HOOK_LIB[i].own||HOOK_LIB[i].ev.length>3),h=ok[Math.floor(Math.random()*ok.length)],H=HOOK_LIB[h];c.f={kind:'riff',hook:h,hookN:H.n,kn:{echo:H.echo??.2}};c.snd=free?rnd(SOUNDS.lead)[0]:hkMap(rnd(H.snd));c.title=H.n;c.sub=(H.r?H.r.toLowerCase()+' · ':'')+H.d+' · '+sn(c.snd)}
    else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=k==='arp'?rnd(['juno','pluck','bell']):'square';c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
-  else if(p==='hstr'){const st=rnd(STR_STYLES);c.f={style:st};c.dens=.5;c.title=sn(c.snd);c.sub=STR_NAMES[st]}
+  else if(p==='hstr'){const st=rnd(STR_STYLES);c.f={style:st};c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
   if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1}
@@ -160,6 +160,15 @@ function keyPrev(c){const r=el('span','wprev'),sc=SCALES[c.scale].s;for(let s=0;
 function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SOUND · '+(WLABEL[p]||p).toUpperCase()));const g=el('div','sndgrid');
   SOUNDS[p].forEach(([id,n])=>{const x=btn(n,()=>{ensureAudio();pushHist(p);setSnd(p,id);if(ctx)applySounds();if(!S.playing)start();saveSoon();$('#wknobs').dataset.k='';sndSheet(p)});if(id===sndId(p))x.classList.add('on');g.append(x)});
   b.append(g,el('p','minehint','Tap a sound to hear it in your groove.'),row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
+/* ---------- strings: the style list ---------- */
+const STR_GROUPS=[['SWELLS',['swell','bloom','susrep','swellhit','swelldrop','callswell']],['HITS',['stab','twostabs','offbeat','pushed','dotted','clave','quarter','roll']],
+ ['LINES',['line','held','answer','counter','climb','descend','discooct','octpulse','runs']],['MOVING',['trem','tremrise','tremgate','ost','fastost','slowost','falls','offfalls','rain']]];
+const STR_TAKES=new Set(['line','held','answer','counter','ost','fastost','slowost']);
+function strStyleNow(){const P=S.players.hstr;if(!P||!P.spec||P.spec.ownEv)return null;const k=kn('hstr','style',null);if(k!=null)return STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(k*STR_STYLES.length))];return P.spec.style||null}
+function strStyleSheet(){sheet(b=>{b.classList.add('rhybox','strumbox','strbox');const cur=strStyleNow();b.append(el('h2','','STRINGS STYLE'),el('p','minehint','Same sound: only what the strings play changes.'));
+  STR_GROUPS.forEach(([name,list])=>{b.append(el('h3','strgrp',name));const g=el('div','rhygrid rhy3');list.forEach(st=>{const x=el('button',st===cur?'on':'');x.append(el('b','',STR_NAMES[st].toUpperCase()));
+    x.addEventListener('click',()=>{ensureAudio();const P=S.players.hstr;pushHist('hstr');if(S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.spec={style:st};P.mor=null;P.kept=false;dropCache('hstr');regen('hstr');dirty();if(!S.playing)start();saveSoon();strStyleSheet()});g.append(x)});b.append(g)});
+  b.append(row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
 function strumSheet(){sheet(b=>{b.classList.add('rhybox','strumbox');const P=S.players.chank,cur=P.spec&&P.spec.g!=null&&!P.spec.own&&P.spec.line==null?P.spec.g%GTR_LIB.length:-1;
   b.append(el('h2','','STRUM'),el('p','minehint','Same chords, same sound: only the strum changes.'));const g=el('div','rhygrid rhy3');
   GTR_LIB.forEach((L,i)=>{const x=el('button',i===cur?'on':''),v=el('span','rhyv');for(let s=0;s<16;s++){const c=el('i'),k=L[s%L.length];if(k==='R'||k==='r')c.className='h';else if(k&&k!=='.')c.className='hl';v.append(c)}
@@ -228,11 +237,10 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   else if(p==='lead'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
    sh('busy','BUSY',.5,v=>v<.2?'bare':v<.42?'calm':v<.58?'as written':'ornate');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
    sh('vary','VARY',.3,v=>v<.2?'repeat':v<.6?'answer':v<.8?'lift':'turn around');oct()}
-  else if(p==='hstr'){const cur=()=>{const k=kn(p,'style',null);if(k!=null)return k;const st=(P.spec&&P.spec.style)||'stab';return (STR_STYLES.indexOf(st)+.5)/STR_STYLES.length};
-   add('STYLE',cur,v=>{setKn(p,'style',v);regenKeep(p)},v=>STR_NAMES[STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(v*STR_STYLES.length))]]);
-   add('RUNS',()=>kn(p,'runs',.2),v=>{setKn(p,'runs',v);regenKeep(p)},v=>v<.15?'none':v<.6?'runs':v<.85?'more runs':'runs + falls');
-   add('WIDTH',()=>kn(p,'width',.3),v=>setKn(p,'width',v),v=>v<.33?'close':v<.66?'open':'wide');
-   add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big swells')}
+  else if(p==='hstr'){/* v1.0: STYLE is a tap list now (STYLE ▾), it was 32 styles on one knob */
+   add('RUNS',()=>kn(p,'runs',0),v=>{setKn(p,'runs',v);regenKeep(p)},v=>v<.15?'none':v<.5?'one run up':v<.6?'longer run':v<.85?'two runs':'runs + a fall');
+   add('WIDTH',()=>kn(p,'width',.3),v=>{setKn(p,'width',v);drawRoll()},v=>v<.33?'close':v<.66?'open + octave':'wide + octave');
+   add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big gestures')}
   /* the sound, for every part */
   if(kpg==='notes')return K;if(kpg==='mix')K.length=0;
   add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz>=1000?(hz/1000).toFixed(1)+'k':hz+''});
@@ -244,7 +252,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   K.push({l:'MORPH',hidden:1,get:()=>S.players[p].mor?S.players[p].mor.m:0,set:v=>setMorph(p,v),show:v=>''});return K}
 const SHOW_MORPH=false;
 function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textContent='';box.dataset.k=p+S.walk.step;const cur=S.walk.cur[p];
-  const head=el('div','khead'),kt=el('div','kt'),chips=el('div','kchips');head.append(kt);kt.append(el('b','',p==='key'?'GROOVE SETTINGS':p==='feel'?'THE FEEL':p==='sample'?'SAMPLE IT':'TWEAK THIS'),el('small','',p==='sample'?(SMP?(SMP.credit?'ⓘ '+creditLine(SMP.credit):S.smp.on?'replaces '+smpMixL()+' · '+CHOPS[chopIdx()][0]:'sample ready, switched off'):'record 2 bars of your band'):p==='feel'?'push a part ahead or lay it back':p==='key'?nn(S.key)+' '+SCALES[S.scale].n+' · tempo, swing, pump and tape':(cur?cur.title+' · ':'')+sndName(p)));
+  const head=el('div','khead'),kt=el('div','kt'),chips=el('div','kchips');head.append(kt);kt.append(el('b','',p==='key'?'GROOVE SETTINGS':p==='feel'?'THE FEEL':p==='sample'?'SAMPLE IT':'TWEAK THIS'),el('small','',p==='sample'?(SMP?(SMP.credit?'ⓘ '+creditLine(SMP.credit):S.smp.on?'replaces '+smpMixL()+' · '+CHOPS[chopIdx()][0]:'sample ready, switched off'):'record 2 bars of your band'):p==='feel'?'push a part ahead or lay it back':p==='key'?nn(S.key)+' '+SCALES[S.scale].n+' · tempo, swing, pump and tape':p==='hstr'&&strStyleNow()?STR_NAMES[strStyleNow()].toUpperCase()+' · '+sndName(p):(cur?cur.title+' · ':'')+sndName(p)));
   if(p==='sample'&&SMP&&SMP.credit){const sm=kt.querySelector('small');if(sm){sm.classList.add('kcredit');sm.addEventListener('click',creditSheet)}}
   if(p==='bass'||p==='lead'){const LN=[32,16,8,4],NM={32:'ALL BARS',16:'1 BAR',8:'½ BAR',4:'1 BEAT'},lb=el('button','kevery','🔁 '+NM[kn(p,'loop',32)]);
    lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='🔁 '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
@@ -258,6 +266,9 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
    /* v1.0 FOLLOWS CHORDS / HOLDS ONE CHORD: the same switch the bass has, lit when following */
    {const fo=gtrFollows(),fb=el('button','kevery'+(fo?' on':''),fo?'FOLLOWS CHORDS':'HOLDS ONE CHORD');
     fb.addEventListener('click',()=>{S.gtrFollow=!fo;sgtSay(S.gtrFollow?'The guitar moves with the chords.':'The guitar sits on one chord while the others move. Hypnotic.');saveSoon();drawKnobs(p);drawRoll()});chips.append(fb)}}
+  /* v1.0 STRINGS: STYLE ▾ (all 32 moves in a list) and, for the styles with written lines, NEW TAKE (another written line) */
+  if(p==='hstr'){const sb=el('button','kevery','STYLE ▾');sb.addEventListener('click',()=>{ensureAudio();strStyleSheet()});chips.append(sb);
+   if(STR_TAKES.has(strStyleNow())){const nt=el('button','kevery','NEW TAKE');nt.addEventListener('click',()=>{ensureAudio();const P=S.players.hstr;pushHist('hstr');P.rs=rint();P.mor=null;dropCache('hstr');regenKeep('hstr');saveSoon();drawRoll();toast('Another line in the same style.')});chips.append(nt)}}
   if(ROLL_EDIT.has(p)){const rr=el('button','kevery','RE-ROLL');rr.addEventListener('click',()=>{ensureAudio();reRoll(p)});chips.append(rr)}
   /* v1.0: RHYTHM ▾ swaps only the chords' rhythm; the progression and the sound stay */
   if(p==='keys'&&!SUSTAIN.has(keysKind())){const rb=el('button','kevery','RHYTHM ▾');rb.addEventListener('click',()=>{ensureAudio();rhythmSheet()});chips.append(rb)}
@@ -362,7 +373,7 @@ function rollNotes(p,src){const pat=src||patFor(p,'A'),out=[];const ci=s=>slotAt
    else if(p==='keys')voiceNotes(chordNotes(c,55),e.inv,e.open).forEach(m=>out.push({s,len:e.len||1,m,v:e.v||.8}));
    else if(p==='chank'&&e.ln!=null)out.push({s,len:e.len||1,m:gtrFollows()?chordTone(c,e.ln,52):gtrHoldFix(chordTone(S.slots[0],e.ln,52),c),v:.9});
    else if(p==='chank')gtrVoicing(c).forEach(m=>out.push({s,len:e.k==='R'?1.6:.6,m,v:e.k==='R'?1:e.k==='m'?.6:.3}));
-   else if(p==='hstr'){const w=kn('hstr','width',.3);if(e.t==='stab'||e.t==='hit'||e.t==='trem')strNotes(c,w).forEach(m=>out.push({s,len:e.t==='trem'?.6:1,m,v:e.t==='trem'?.5:1}));else if(e.t==='swell')chordNotes(c,60).forEach(m=>out.push({s,len:e.len||12,m,v:.6}));
+   else if(p==='hstr'){const w=kn('hstr','width',.3);if(e.t==='stab'||e.t==='hit'||e.t==='trem')strNotes(c,w).forEach(m=>out.push({s,len:e.t==='trem'?.6:1,m,v:e.t==='trem'?.5:1}));else if(e.t==='swell')strSwellNotes(c).forEach(m=>out.push({s,len:e.len||12,m,v:.6}));
     else if(e.t==='ost')out.push({s,len:1.6,m:chordTone(c,e.c)+12,v:1});else if(e.t==='run')out.push({s,len:1,m:pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),v:.9});else if(e.t==='line')out.push({s,len:e.len||4,m:hsPitch(e,c),v:1})}
    if(e.lock)for(let k=L0;k<out.length;k++)out[k].lock=1}
   return out}

@@ -75,12 +75,12 @@ function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
   /* v0.191 Plaits strings on the strings layer */
-  if((o.forceStr||o.swell)&&MI&&strP().pk){miPost({t,ev:'ps',notes,len:Math.max(len,stab?.16:len),kind:strP().pk,vel:Math.min(1.6,(o.vel||.07)/.07)*(stab?.9:.75)});return}
+  if((o.forceStr||o.swell)&&MI&&strP().pk){miPost({t,ev:'ps',notes,len:Math.max(len,stab?.16:len),kind:strP().pk,vel:Math.min(1.6,(o.vel||.07)/.07)*(stab?.9:.75)*(o.lv||1),a:o.swell?o.a:(o.trem?0:attSecs('hstr')),cm:strCm()});return}
   /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
   if(PKEYS[E]&&MI){miPost({t,ev:'pk',notes,len:Math.max(len,stab?.18:len),kind:PKEYS[E],vel:Math.min(1.6,(o.vel||.07)/.07)*.42});return}
   if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
   if(MI){const k=(o.vel||(stab?.07:.05))/(stab?.07:.05);const pad=E==='pad';
-   const bus=(o.forceStr||o.swell)?1:0;miPost(stab?{t,ev:'str',bus,notes,a:o.forceStr?strAtt(.006):.006,d:.15,s:.5,r:.12,reg:o.reg??.5,gain:1.25*k,len:Math.max(len,.12),fall:0}:{t,ev:'str',bus,notes,a:o.a??(pad?.45:o.swell?.35:.14),d:pad?1:.4,s:.9,r:pad?.8:.38,reg:o.reg??(pad?.25:.42),gain:k,len,fall:o.fall?1:0});return}
+   const bus=(o.forceStr||o.swell)?1:0;const LV=o.lv||1;miPost(stab?{t,ev:'str',bus,notes,a:o.trem?.02:o.forceStr?strAtt(.006):.006,d:.15,s:o.trem?.8:.5,r:o.trem?.07:.12,reg:o.reg??.5,gain:1.25*k*LV,len:Math.max(len,.12),fall:0}:{t,ev:'str',bus,notes,a:o.a??(pad?.45:o.swell?.35:.14),d:pad?1:.4,s:.9,r:pad?.8:.38,reg:o.reg??(pad?.25:.42),gain:k*LV,len,fall:o.fall?1:0,sw:o.swell&&o.forceStr?1:0});return}
   const pad=E==='pad',att=stab?.012:(pad?.22:.14),rel=stab?.12:(pad?.5:.38),end=t+Math.max(len,att)+rel*3+.2;
   const f=BQ('lowpass',stab?4200:(pad?2000:3000),.6);
   if(stab){f.frequency.setValueAtTime(5200,t);f.frequency.setTargetAtTime(1800,t+.02,.1)}
@@ -121,7 +121,9 @@ function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&
 /* high mono string line */
 function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
   for(let x=m-3;x<=m+3;x++){if(ct.includes(((x%12)+12)%12)&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
-function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);bowNoise(t,len||.4,.8);const SP=strP();if(SP.line){SP.line(t,m,len);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:[m],len:len||.4,kind:SP.pk,vel:.85*(vel??1)});return}if(MI){miPost({t,ev:'hs',m,len,vel:vel??null,oct:!!(S.hsOct||SP.oct),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
+function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);const SP=strP(),LI=strLv('li'),wd=kn('hstr','width',.3)>.33,mo=kn('hstr','motion',.3);if(!SP.line)bowNoise(t,len||.4,.8*LI);/* no bow hiss on plucked or struck sounds */
+  /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
+  if(SP.line){attOn('hstr',t);SP.line(t,m,len,(vel??1)*LI);if(wd)SP.line(t,m+12,len,(vel??1)*LI*.6);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:wd?[m,m+12]:[m],len:len||.4,kind:SP.pk,vel:.85*(vel??1)*LI*(wd?.8:1),a:attSecs('hstr'),cm:strCm()});return}if(MI){miPost({t,ev:'hs',m,len,vel:(vel??1)*LI,vs:.4+2*mo,oct:!!(S.hsOct||SP.oct||wd),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
   const end=t+len+.5,f=BQ('lowpass',3200,.7),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.08);g.gain.setTargetAtTime(0,t+len,.12);
   const vib=osc('sine',5.2,t),vg=G(0);vg.gain.setValueAtTime(0,t+.3);vg.gain.linearRampToValueAtTime(12,t+.8);vib.connect(vg);vib.start(t);vib.stop(end);
   (S.hsOct?[m,m+12]:[m]).forEach(n=>[-7,7].forEach(dt=>{const o=osc('sawtooth',mtof(n),t);o.detune.value=dt;vg.connect(o.detune);o.connect(f);o.start(t);o.stop(end)}));f.connect(g).connect(M.ensIn)}

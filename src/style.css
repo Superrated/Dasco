@@ -713,3 +713,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 @media (max-height:720px) and (max-width:560px){#wknobs .smptools{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}#wknobs .smptools button{min-height:34px!important;font-size:9.5px!important;padding:0 2px!important}}
 /* chop picker families: LOOP IT (teal), FLIP IT (orange), GATE IT (purple) */
 .choptile.fam-loop{border-top:2px solid #3fa7a0}.choptile.fam-flip{border-top:2px solid #e8743b}.choptile.fam-gate{border-top:2px solid #a79be0}
+/* strings style list: four groups, three columns, no pattern strip, fits a 360 px phone without scrolling */
+#box.strbox .strgrp{font-size:10px;letter-spacing:.14em;opacity:.6;margin:5px 0 0;font-weight:700}#box.strbox .rhygrid{margin:3px 0 4px}#box.strbox .rhygrid button{min-height:30px}#box.strbox .rhygrid b{font-size:10px}

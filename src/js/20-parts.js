@@ -301,6 +301,21 @@ function str4(st,p,r){const q=p.concat(p.map(e=>e?{...e}:null)),clr=(a,b)=>{for(
    ost(){clr(58,64);hits([60])},
    line(){clr(32,64);let i=(p[26]&&p[26].i)||11;[34,38,42,50,54,58].forEach((s,k)=>{i=clamp(i+pick(r,[-1,1,1,0,2]),7,14);q[s]={t:'line',i,len:k%3===2?6:4,slide:k&&r()<.3?1:0}})}};
   (W[st]||W.line)();return q}
+/* v1.0 WRITTEN STRING LINES (were random walks). [step, scale degree (7 = the key note an octave up), length in 16ths, slide] over 4 bars.
+   Each note still lands on the nearest note of the chord, so a line follows the progression. A card picks one of the lines for its style. */
+const STR_WRITTEN={
+ line:[[[2,9,4],[6,10,4],[10,11,6],[18,12,4],[22,11,4],[26,9,6],[34,9,4],[38,10,4],[42,12,6],[50,13,4,1],[54,12,4],[58,11,6]],
+  [[2,13,6],[10,12,6],[18,11,6],[26,10,6],[34,13,6],[42,12,4],[46,11,4],[50,10,8,1],[60,11,4]],
+  [[2,11,2],[4,12,2],[6,11,6],[18,9,2],[20,10,2],[22,9,6],[34,11,2],[36,12,2],[38,13,6],[50,12,2],[52,11,2],[54,10,8,1]],
+  [[2,7,2],[4,14,10,1],[18,13,4],[22,12,8],[34,7,2],[36,14,10,1],[50,13,4],[54,11,4],[58,12,6]]],
+ counter:[[[3,11,2],[7,12,2],[11,10,3],[19,11,2],[23,12,2],[27,13,3],[35,11,2],[39,12,2],[43,10,3],[51,13,2],[55,12,2],[59,11,4]],
+  [[3,9,2],[7,9,2],[11,11,3],[19,10,2],[23,10,2],[27,12,3],[35,9,2],[39,11,2],[43,12,3],[51,13,2],[55,11,2],[59,10,4]],
+  [[6,12,2],[11,11,2],[14,10,2],[22,11,2],[27,10,2],[30,9,2],[38,12,2],[43,11,2],[46,10,2],[51,11,2],[54,12,2],[59,13,4]]],
+ answer:[[[16,9,2],[18,10,2,1],[20,11,2,1],[22,12,8,1],[48,11,2],[50,12,2,1],[52,13,2,1],[54,14,8,1]],
+  [[20,13,2],[22,12,2,1],[24,11,6,1],[52,12,2],[54,11,2,1],[56,10,2,1],[58,9,6,1]],
+  [[24,10,2],[26,12,2],[28,11,4],[50,11,2],[52,13,2],[54,12,2],[56,14,8,1]]],
+ held:[[[0,11,15],[16,11,14,1],[32,12,15,1],[48,13,10,1]],[[0,12,15],[16,11,14,1],[32,12,15],[48,10,12,1]],[[0,9,30],[32,11,15,1],[48,12,12,1]]]};
+function strWritten(st,r,stab){const L=pick(r,STR_WRITTEN[st]),q=Array(64).fill(null);L.forEach(([s,i,len,sl])=>{q[s]={t:'line',i,len,slide:sl?1:0}});if(stab)q[0]={t:'stab'};if(st==='held')q[60]={t:'fall'};return q}
 const GEN={
  drums(seed,d,r){const sp=spec('drums'),T=sp&&sp.ownT?sp.ownT:sp&&sp.tpl!=null?DRUM_ALL[sp.tpl]:pick(r,DRUM_T[S.era]),own=!!(sp&&sp.ownT),a=accents(seed),p=[],N4=Object.values(T).some(q=>typeof q==='string'&&q.length>32)?64:32;
   for(let s=0;s<N4;s++){const e={k:vel(T.k,s)};
@@ -352,41 +367,42 @@ const GEN={
   const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}
-  else if(st==='offbeat'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'hit',v:k%2?.7:1}})}
+  /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
+  else if(st==='offbeat'){[2,6,10,18,22,26,30].forEach((s,k)=>{p[s]={t:'hit',v:k===2||k===6?1:.7}})}
   else if(st==='trem'){for(let s=0;s<32;s++)if(s%16<12)p[s]={t:'trem',v:s%4===0?1:.6}}
   /* research: fast falling notes on every beat, high octave notes held through the chord changes, a long swell with quick repeats on top */
   else if(st==='falls'){[0,4,8,12,16,20,24,28].forEach((s,k)=>{p[s]={t:'drip',v:k%4===0?1:.8}})}
-  else if(st==='held'){const i=pick(r,[11,12]);p[0]={t:'line',i,len:15};p[16]={t:'line',i:i+pick(r,[0,0,-1,1]),len:14,slide:1}}
+  else if(st==='held')p=strWritten('held',r)
   else if(st==='susrep'){p[0]={t:'swell',len:15};for(let s=2;s<32;s+=2)if(s!==16)p[s]={t:'trem',v:s%4===2?.8:.55};p[16]={t:'swell',len:15}}
   /* v0.148: 23 more styles, built from the same string moves */
   else if(st==='bloom'){p[0]={t:'swell',len:30}}
   else if(st==='pushed'){[6,14,22,30].forEach((s,k)=>{p[s]={t:'hit',v:k%2?1:.75}})}
   else if(st==='dotted'){[0,3,16,19].forEach((s,k)=>{p[s]={t:'hit',v:k%2?.75:1}})}
   else if(st==='clave'){[0,3,6,10,12,16,19,22,26,28].forEach((s,k)=>{p[s]={t:'hit',v:s%16===0?1:.7}})}
-  else if(st==='answer'){let i=pick(r,[9,10,11]);[16,18,20,22].forEach((s,k)=>{p[s]={t:'line',i:i+k,len:k===3?8:2,slide:k?1:0}})}
+  else if(st==='answer')p=strWritten('answer',r)
   else if(st==='climb'){for(let k=0;k<8;k++)p[k*4]={t:'line',i:7+k,len:4,slide:k?1:0}}
   else if(st==='descend'){for(let k=0;k<8;k++)p[k*4]={t:'line',i:14-k,len:4,slide:k?1:0}}
-  else if(st==='octpulse'){for(let s=0;s<32;s+=2)p[s]={t:'line',i:s%4?14:7,len:1}}
-  else if(st==='tremrise'){for(let s=0;s<32;s++)p[s]={t:'trem',v:.3+.7*(s%16)/15}}
+  else if(st==='octpulse'){for(let s=0;s<32;s+=2)if(s%16<12)p[s]={t:'line',i:s%4?14:7,len:1}}
+  else if(st==='tremrise'){for(let s=0;s<32;s++)p[s]={t:'trem',v:.25+.75*s/31}}
   else if(st==='tremgate'){for(let s=0;s<32;s++)if(s%4<2)p[s]={t:'trem',v:s%8===0?1:.7}}
-  else if(st==='rain'){for(let s=0;s<32;s+=2)p[s]={t:'drip',v:s%8===0?1:.65}}
+  else if(st==='rain'){for(let s=0;s<32;s+=2)if(s%16<12)p[s]={t:'drip',v:s%8===0?1:.85-.04*(s%16)}}
   else if(st==='offfalls'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'drip',v:k%2?.75:.95}})}
   else if(st==='swellhit'){p[0]={t:'swell',len:12};p[14]={t:'hit'};p[16]={t:'swell',len:12};p[30]={t:'hit'}}
-  else if(st==='fastost'){const c=pick(r,[[0,2,4,2],[0,1,2,1],[4,2,0,2]]);for(let s=0;s<32;s++)p[s]={t:'ost',c:c[s%4]}}
+  else if(st==='fastost'){const c=pick(r,[[0,2,4,2],[0,1,2,1],[4,2,0,2]]);for(let s=0;s<32;s++)if(s%16<14)p[s]={t:'ost',c:c[s%4]}}
   else if(st==='slowost'){const c=pick(r,[[0,2,4,2],[4,3,2,1],[0,4,2,4]]);for(let s=0;s<32;s+=4)p[s]={t:'ost',c:c[(s/4)%4]}}
   else if(st==='twostabs'){p[0]={t:'stab'};p[16]={t:'stab'}}
   else if(st==='roll'){p[0]={t:'stab'};p[16]={t:'hit',v:.8};[26,27,28,29,30,31].forEach((s,k)=>{p[s]={t:'hit',v:.75+k*.05}})}
   else if(st==='runs'){for(let k=0;k<4;k++){p[12+k]={t:'run',i:7+k};p[28+k]={t:'run',i:9+k}}p[0]={t:'stab'}}
   else if(st==='swelldrop'){p[0]={t:'swell',len:12};p[12]={t:'fall'};p[16]={t:'swell',len:12};p[28]={t:'fall'}}
-  else if(st==='counter'){let i=pick(r,[10,11,12]);[3,7,11,19,23,27].forEach((s,k)=>{i=clamp(i+pick(r,[-1,1,0,2,-2]),7,14);p[s]={t:'line',i,len:2}})}
-  else if(st==='quarter'){for(let s=0;s<32;s+=4)p[s]={t:'hit',v:s%16===0?1:.6}}
+  else if(st==='counter')p=strWritten('counter',r)
+  else if(st==='quarter'){for(let s=0;s<28;s+=4)p[s]={t:'hit',v:s%16===0?1:s%8===4?.75:.55}}
   else if(st==='discooct'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'line',i:k%2?14:7,len:2}})}
   else if(st==='callswell'){p[0]={t:'stab'};[4,6,8].forEach((s,k)=>{p[s]={t:'line',i:11+k,len:2}});p[16]={t:'swell',len:14}}
   else if(st==='ost'){const c=pick(r,[[0,2,4,2],[4,2,1,2],[0,1,2,4],[4,3,2,1],[0,4,0,4],[2,4,5,4]]);for(let s=0;s<32;s+=2)p[s]={t:'ost',c:c[(s/2)%4]}}
-  else{let i=pick(r,[10,11,12]);p[0]={t:'stab'};[2,6,10,18,22,26].forEach((s,k)=>{i=clamp(i+pick(r,[-1,-1,1,0,2]),7,14);p[s]={t:'line',i,len:k%3===2?6:4,slide:k&&r()<.3?1:0}})}
-  p=str4(st,p,r);
+  else p=strWritten('line',r,true);
+  if(p.length<64)p=str4(st,p,r);
   /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */
-  const run=kn('hstr','runs',.2);if(run>.15){const n=run<.5?4:6;for(let k=0;k<n;k++)p[64-n+k]={t:'run',i:7+k};if(run>.6){const m=4;for(let k=0;k<m;k++)p[32-m+k]={t:'run',i:9+k}}}
+  const run=kn('hstr','runs',0);/* v1.0: off unless you turn RUNS up (every card used to end on the same run) */if(run>.15){const n=run<.5?4:6;for(let k=0;k<n;k++)p[64-n+k]={t:'run',i:7+k};if(run>.6){const m=4;for(let k=0;k<m;k++)p[32-m+k]={t:'run',i:9+k}}}
   if(run>.85)p[60]={t:'fall'};
   return p}
 };

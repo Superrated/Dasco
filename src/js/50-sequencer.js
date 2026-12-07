@@ -155,10 +155,13 @@ const PLAY={
 
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
 function strNotes(ci,w){let n=chordNotes(ci,67,true).slice(1).sort((a,b)=>a-b);if(w>.33&&n.length>2){n[1]-=12;n.sort((a,b)=>a-b)}if(w>.66)n=[n[0]-12,...n,n.at(-1)+12];return n}
-function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.3),SP=strP(),n=strNotes(ci,w);if(!SP.stab&&(e.t==='swell'||e.t==='hit'||e.t==='stab'))bowNoise(t,e.t==='swell'?e.len*d:.2,e.t==='swell'?.7:1);
+function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.3),SP=strP(),n=strNotes(ci,w),HI=strLv('hi'),SW=strLv('sw');if(!SP.stab&&(e.t==='swell'||e.t==='hit'||e.t==='stab'))bowNoise(t,e.t==='swell'?e.len*d:.2,e.t==='swell'?.7:1);
   if(e.t==='stab')stringStab(t,ci,n,.3+mo*.6);
-  else if(e.t==='hit'||e.t==='trem'){if(SP.stab)SP.stab(t,ci,n);else keysNote(t,n,e.t==='hit'?.14:.07,{forceStr:1,stab:1,reg:SP.reg,vel:(e.t==='hit'?.08:.05)*(e.v||1)})}
-  else if(e.t==='swell')keysNote(t,chordNotes(ci,60),e.len*d,{forceStr:1,swell:1,reg:SP.reg,a:(SP.a||.14)*(.6+mo*3)});
+  else if(e.t==='hit'){if(SP.stab){attOn('hstr',t);SP.stab(t,ci,n,(e.v||1)*HI)}else keysNote(t,n,.08+.2*mo,{/* MOTION: short jabs to longer bowed chords */forceStr:1,stab:1,reg:SP.reg,vel:.08*(e.v||1),lv:HI})}
+  /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
+  else if(e.t==='trem'){if(SP.stab)SP.stab(t,ci,n,.6*(e.v||1)*HI);else keysNote(t,n,d*1.15,{forceStr:1,stab:1,trem:1,reg:SP.reg,vel:.05*(e.v||1),lv:HI})}
+  /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
+  else if(e.t==='swell'){if(SP.swell)SP.swell(t,ci,e.len*d*kn('hstr','len',1),SW);else keysNote(t,strSwellNotes(ci),e.len*d,{forceStr:1,swell:1,reg:SP.reg,a:(SP.a||.14)*(.6+mo*3),lv:SW})}
   else if(e.t==='ost')hsNote(t,chordTone(ci,e.c)+12,d*1.6,0);
   else if(e.t==='run')hsNote(t,pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),d*.9,0);
   else if(e.t==='fall')pullDown(t,ci);
