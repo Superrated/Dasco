@@ -84,9 +84,10 @@ const gtrP=()=>GTRP[gtrKind()]||GTRP.strat;
 /* PICK MODEL (Rings plucker + Elements plectrum, in mi-worklet.js): pos = where the pick lands (0 = at the bridge, thin and twangy; .5 = warm and round;
    0 switches back to the old noise-burst pluck), pnz = how much pick scrape sits next to the pluck, pgain = pluck level (matched to the old pluck). A rig can set its own g.pos */
 const GW={hp:.55,pk:-2.5,b:.4,mb:.75,damp:.77,st:.55,pick:.6,pu:.65,sus:.9,pos:.2,pnz:.25,pgain:.42,/* funk pass: ghost = how often the hand brushes the strings between strokes (0 = never), body = full chords catch a 4th lower string (0 = off), bend = hard-picked strings start a touch sharp, tune = strings a few cents out with each other */ghost:.3,body:1,bend:1,tune:1};
-/* funk pass: the desk and the Jazz Chorus are driven a little harder (some bite) and scooped less (more body in the low mids) */
+/* dirt pass: measured, the amp stage was running so quietly that it never bent the sound at all (peaks at a third of full level, the body ten times lower).
+   pre is now about 3x higher: loud strokes and full chords break up a little, quiet scratches stay clean. out re-matched by measurement. Scooped less = more body */
 /* v1.0 AMP: CLEAN DESK (the sound so far), JAZZ CHORUS (glassy, chorus built in), TWEED (warm and a little dirty). out = level trim so all three sit the same */
-const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:1.55,scoop:-1.5,pres:3,lp:5200,out:.9},jc:{n:'AMP: JAZZ CHORUS',pre:1.05,scoop:-3,pres:4.5,lp:6800,out:1.3,ch:.6},tweed:{n:'AMP: TWEED',pre:2.6,scoop:1.5,pres:1,lp:4000,out:.52}};
+const GTR_AMPS={desk:{n:'AMP: CLEAN DESK',pre:6.5,scoop:-1.5,pres:3,lp:5200,out:.23},jc:{n:'AMP: JAZZ CHORUS',pre:4,scoop:-3,pres:4.5,lp:6800,out:.38},tweed:{n:'AMP: TWEED',pre:12,scoop:1.5,pres:1,lp:4000,out:.14}};
 const gtrAmp=()=>GTR_AMPS[S.gtrAmp]||GTR_AMPS.desk;
 /* v1.0 WAH knob: off, SWEEP (slow wah, more as you turn), SYNC (opens and closes with every stroke: wakka-wakka) */
 const wahMode=()=>{const w=kn('chank','wah',0);return S.wah?'step':(gtrP().wah||(w>.55?'sync':w>.04?'step':null))};
