@@ -47,9 +47,9 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
   if(!x.track)return;
   S.pbar++;
   /* a queued block takes over on the next 4-bar line; otherwise the block loops or AUTO moves on */
-  if(S.pbar>=8||(S.qBlk!=null&&S.pbar===4)){S.pbar=0;S.blk=nextBlock();
+  if(S.pbar>=8||(S.qBlk!=null&&S.pbar===4)){S.pbar=0;S.prevBlk=S.blk;S.blk=nextBlock();
    /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
-   if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);S.blockFresh=true;if(S.mode==='track'&&S.songView==='mix')setTimeout(()=>songViewDraw(),120);
+   if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);try{packStagger(S.prevBlk,S.plan)}catch(e){}S.blockFresh=true;if(S.mode==='track'&&S.songView==='mix')setTimeout(()=>songViewDraw(),120);
    if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}
    const pk=curPack(),kx=blkSet(BLOCKS[S.blk].id).key;if(kx==='up')keyLift(true);else if(kx==='home')keyLift(false);else if(pk&&pk.sig==='keyUp')keyLift(S.blk===6&&S.visits[6]>=2||(S.keyLift&&S.blk!==7&&S.blk!==0&&S.blk!==5))}
   const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;
@@ -66,6 +66,8 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
     else if(up<0&&!b.hush&&!b.tomFill&&!b.riser){b.hush=true;b.dub=true}}}
   if(M.sweepHP){const hz=v=>20*Math.pow(60,v||0);M.sweepHP.frequency.setValueAtTime(hz(b.hp),t);M.sweepHP.frequency.linearRampToValueAtTime(hz(b.hpTo??nb.hp),t+16*x.d)}
   fxBar(b,t);M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep),t);M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep,S.live.sweep?b.sweep:1)),t+16*x.d);
+  /* v1.1 echo throw: the hook's last notes of the block fly off into the echo */
+  if(b.throwHook&&M.lPP){const g=M.lPP.gain,base=kn('lead','echo',.2)*.42;g.cancelScheduledValues(t);g.setValueAtTime(base,t+8*x.d);g.linearRampToValueAtTime(Math.max(base,.8),t+11*x.d);g.setTargetAtTime(base,t+16.5*x.d,.45)}
   if(b.crash)crash(t,1);if(b.stab)stringStab(t,x.ci);if(b.riser)riser(t,t+b.riser*16*x.d);
   /* SWELL: the next bar's vocal gets its reverse swell now, ending on its downbeat */if(nb&&S.mode==='track'){const tn=t+16*x.d;voxFires(nb).filter(k=>S.vox[k].swell&&(voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>tn+.08))).slice(0,1).forEach(k=>playSwell(S.vox[k],tn))}
   {const F=voxFires(b).filter(k=>voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>t+.08))/* and it waits while another vocal is still singing (a DROP vocal may cut in) */;F.forEach(k=>{const q=S.vox[k],o={stut:q.stut,echo:q.echo,rev:q.rev};if(b.voxMode==='chop')q.stut=true;if(b.voxMode==='echo'&&b.i===7)q.echo=true;if(b.voxMode==='rev'&&b.i===7)q.rev=true;playVox(k,t);Object.assign(q,o)});
@@ -94,6 +96,8 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   if(b&&(b.clapAlong||b.clapLand)&&(x.bs===4||x.bs===12))partyHit('gclaps','congaH',t,1,0);
   if(b&&b.whistle&&[8,10,12,13].includes(x.bs))partyHit('whistle',x.bs===12?'congaL':'congaH',t,x.bs===13?.7:1,.3)
   /* one beat of silence and a lone snare before a drop */
+  /* v1.1 stage 3 of the big build: half a beat of silence right before the drop */
+  if(b&&b.gap8&&x.bs>=14){advance(t,x,false);return}
   if(b&&b.hush&&x.bs>=12){if(x.bs===12){snare(t,1);if(b.dub)dubThrow(t,x.ci)}advance(t,x,false);return}
   x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);/* v1.0: everything you already picked keeps playing when you jump back to an earlier step */return i>=0&&(i<=S.walk.step||!!S.walk.cur[p])&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
    if(p==='lead')return !!b.hook;if(p==='hstr')return !!b.strings;if(p==='bass')return b.parts.includes(p)&&!b.bassOut;return b.parts.includes(p)};

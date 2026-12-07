@@ -92,6 +92,36 @@ const songOrder=()=>repOrder(packOrder());
 const BUILD_NAME={chime:'chime shimmer',timp:'timpani roll',loopShrink:'the loop gets shorter and shorter',sweepRiser:'filter opens + riser',bigFilter:'filter opens, kick out',rollRiser:'snare roll + riser',crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
 const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',crash:'crash',octDrop:'bass octave down',filterSlam:'filter slam',boom:'sub boom'};
 
+/* v1.1 PACK MOVES: every pack gets its own way of building, changing and moving, so the packs sound more different from each other.
+   leave:   what drops out for a build into the HOOK or the PEAK (stage 1): 'bass' (bars 5-8), 'kick' (bars 7-8) or 'both'. Stage 2 is the pack's own build. Live-band packs keep everybody in
+   gap:     stage 3, half a beat of silence right before the drop (machine and live-band packs play straight through)
+   rev:     a reverse swell sucks into every step up
+   throw:   'hook' = the hook's last notes fly off into the echo at a block change; 'dub' = a clap-and-rim echo throw
+   stagger: after the BREAK the band comes back one part per bar, in this order (the classic disco-mix return); other packs slam back in
+   move:    the one small change inside repeated groove blocks: filterDip (the filter ducks mid-block), hookRest (the hook rests 2 bars every other time),
+            hookOct (the hook jumps an octave in the second half), percJoin (percussion only joins halfway), hatDrop (the hats sit out bar 5), chordsOut (no chords for the first 2 bars every other time) */
+const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookRest'},philly:{stagger:['bass','chank','keys','hstr'],move:'percJoin'},
+ munich:{leave:'kick',move:'hatDrop'},italo:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookOct'},cosmic:{leave:'kick',throw:'dub',stagger:['perc','bass','keys'],move:'percJoin'},
+ garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'}};
+const packMv=()=>{const pk=curPack();return pk&&S.packMoves!==false&&PACK_MOVES[pk.id]||null};
+/* the build in stages, and the transition extras, on the last bars of a block (at(i) = bar i of the block) */
+function packStages(at,big,up){const Mv=packMv();if(!Mv)return;const x7=at(7);if(!x7)return;
+  if(big){if(Mv.leave==='bass'||Mv.leave==='both')for(let i=4;i<8;i++){const x=at(i);if(x)x.bassOut=true}
+   if(Mv.leave==='kick'||Mv.leave==='both')for(let i=6;i<8;i++){const x=at(i);if(x)x.noKick=true}
+   if(Mv.gap&&!x7.hush)x7.gap8=true}
+  if(up&&Mv.rev)x7.revIn=true;
+  if(big){if(Mv.throw==='hook')x7.throwHook=true;else if(Mv.throw==='dub'&&!x7.hush)x7.dub=true}}
+/* after the BREAK: the band returns one part per bar */
+function packStagger(prev,P){const Mv=packMv();if(!Mv||!Mv.stagger||prev!==5||!P||!P[0]||P[0].blk===5)return;
+  Mv.stagger.forEach((p,j)=>{for(let i=0;i<=j&&i<4;i++){const b=P[i];if(!b)continue;b.parts=b.parts.filter(q=>q!==p);if(p==='hstr')b.strings=null;if(p==='bass')b.bassOut=true}})}
+/* the small change inside repeated groove blocks (v = how often this block has played before) */
+function packMove(P,k,v){const Mv=packMv();if(!Mv||!Mv.move||![2,3,4,6].includes(k))return;const m=Mv.move,odd=v%2===1,cut=(b,p)=>{b.parts=b.parts.filter(q=>q!==p)};
+  if(m==='filterDip'){if(P[3])P[3].sweep=Math.min(P[3].sweep,.72);if(P[4])P[4].sweep=Math.min(P[4].sweep,.58)}
+  else if(m==='hookRest'){if(odd&&k!==6)for(let i=4;i<6;i++)P[i].hook=false}
+  else if(m==='hookOct'){if(odd)for(let i=4;i<8;i++)if(P[i].hook)P[i].hookOct=true}
+  else if(m==='percJoin'){if(!odd&&k!==6)for(let i=0;i<4;i++)cut(P[i],'perc')}
+  else if(m==='hatDrop'){if(!P[4].tomFill)P[4].noHat=true}
+  else if(m==='chordsOut'){if(odd&&k!==6)for(let i=0;i<2;i++)cut(P[i],'keys')}}
 /* plan time: the pack re-casts the block (parts, filter), remakes the BREAK with its own way out, lets the beat breathe on repeats and places its fills */
 /* v1.1 A1 the pack's effect story: a flanger sweep on the big build into the PEAK, a slow phaser over the BREAK, phased hats in the grooves */
 const PACK_A11={modern:{chime:1},cosmic:{chime:1},garage:{ride:1},jack:{ride:1},philly:{ride:1,timp:1}};
@@ -107,7 +137,7 @@ function packPlan(P,k,v){const pk=curPack();if(!pk)return;{const F=PACK_FX[pk.id
    const nx=S.auto&&S.playing&&typeof peekNext==='function'?peekNext():6,own=blkSet(B.id).build;
    if(nx===5){P[7].hush=false;P.forEach(b=>b.pkBuild='none')}
    else if(nx!==6&&nx!==4){P[7].hush=false;P[7].tomFill=true}
-   else if(!own||own==='auto'){const id=pk.build[1]||pk.build[0];applyBuild(id,i=>P[i]);P.forEach(b=>b.pkBuild=id)}}
+   else if(!own||own==='auto'){const id=pk.build[1]||pk.build[0];applyBuild(id,i=>P[i]);packStages(i=>P[i],true,true);P.forEach(b=>b.pkBuild=id)}}
   /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again */
   if([2,3,4,6].includes(k)&&v>0&&pk.mid&&pk.mid!=='none'){const mv=Array.isArray(pk.mid)?pk.mid[0]:pk.mid,bar=v%2?3:5;if(mv!=='none'&&P[bar]&&P[bar].parts.includes('drums')&&!P[bar].tomFill){if(mv==='kickDrop')P[bar].noKick=true;else P[bar][mv]=true}}
   /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
@@ -118,9 +148,10 @@ function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:
   S.landDrop=(big&&pk.drop[1])||pk.drop[0];
   const own=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).build;if(own&&own!=='auto'){S.lastBuild=own;return}/* v0.231: the block's own BUILD-UP choice wins */
   if(P[0]&&P[0].pkBuild&&(P[0].pkBuild!=='none'||nk===5)){S.lastBuild=P[0].pkBuild;if(nk===5)S.landDrop=null;return}/* the BREAK already carries its build */
-  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if((PACK_PARTY[pk.id]||{}).whistle){const x=at(7);if(x)x.whistle=true}{const Z=PACK_A11[pk.id]||{},x=at(7);if(x&&Z.chime&&(big||nk===5))x.chime=true;if(x&&Z.timp&&big)x.timp=true}if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
+  const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);packStages(at,big||nk===4||nk===6,true);/* v1.1: every step up into the HOOK or the PEAK is staged */S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if((PACK_PARTY[pk.id]||{}).whistle){const x=at(7);if(x)x.whistle=true}{const Z=PACK_A11[pk.id]||{},x=at(7);if(x&&Z.chime&&(big||nk===5))x.chime=true;if(x&&Z.timp&&big)x.timp=true}if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk,b,r){const nk=typeof peekNext==='function'?peekNext():null,id=(nk!==5&&pk.down[1])||pk.down[0],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
+  {const Mv=packMv();if(Mv&&Mv.throw==='hook')B.throwHook=true}
   B.tomFill=false;B.fill=null;B.dub=false;/* the pack decides whether the echo throw is there */if(id==='gap')B.hush=true;else if(id==='dub'){B.hush=true;B.dub=true}else if(id==='powerDown')B.powerDown=true;else if(id==='stutter')B.stutter=true;else if(id==='thinOut'){B.thin=true;B.noKick=true}
   else if(id==='filterDown'){for(let i=S.pbar;i<8;i++){const x=i===S.pbar?b:P[i];if(x)x.sweep=Math.min(x.sweep,1-.68*(i-3)/4)}}}
 /* bar 1 of the new block */

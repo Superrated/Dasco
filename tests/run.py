@@ -329,6 +329,28 @@ async def perc_cards(b, url):
     check(not r['bad'], r['bad']); check(r['cb'] < 80, f"cowbell on {r['cb']}/200"); check(r['avg'] < 7, f"congas {r['avg']:.1f} per 2 bars")
     check(not pg.errs, pg.errs)
 
+@test
+async def pack_moves(b, url):
+    """PACK MOVES: every pack builds in its own stages, throws, staggers and moves; nothing errors over a whole song."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const out={};
+      for(const pk of PACKS){setPack(pk.id);S.mode='track';S.auto=true;S.visits={};const F=songOrder(),sum={gap:0,bassOut:0,noKick:0,rev:0,throwHook:0,dub:0,stag:0,move:0,n:F.length};let prev=null;
+        for(let i=0;i<F.length;i++){S.songPos=i;S.blk=F[i];S.visits[F[i]]=(S.visits[F[i]]||0)+1;const v=S.visits[F[i]]-1;S.plan=blockPlan(F[i],v);const raw=JSON.stringify(blockPlanRaw(F[i]).map(b=>b.parts));
+          const before=S.plan.map(b=>b.parts.length).join();packStagger(prev,S.plan);if(S.plan.map(b=>b.parts.length).join()!==before)sum.stag++;
+          S.pbar=4;const b={...S.plan[4]},nk=peekNext();if(nk!==S.blk){const up=blockEnergy(nk)-blockEnergy(S.blk);if(up>0)packBuild(pk,b,rng(1));else if(up<0)packDown(pk,b,rng(1))}
+          const x=S.plan[7];if(x.gap8)sum.gap++;if(S.plan[5].bassOut)sum.bassOut++;if(x.noKick)sum.noKick++;if(x.revIn)sum.rev++;if(x.throwHook)sum.throwHook++;if(x.dub)sum.dub++;
+          if(S.plan[4].noHat||S.plan[4].sweep<.6||S.plan.some(q=>q.hookOct)||S.plan[0].parts.length!==S.plan[5].parts.length)sum.move++;prev=F[i]}
+        out[pk.id]=sum}return out}''')
+    M = {k: v for k, v in r.items()}
+    print('   ', {k: {a: c for a, c in v.items() if c} for k, v in M.items()})
+    check(M['paris']['gap'] >= 1 and M['paris']['noKick'] >= 1, f"paris {M['paris']}")
+    check(M['modern']['bassOut'] >= 1 and M['modern']['throwHook'] >= 1, f"modern {M['modern']}")
+    check(M['philly']['gap'] == 0 and M['philly']['stag'] >= 1, f"philly {M['philly']}")
+    check(M['munich']['gap'] == 0, f"munich {M['munich']}")
+    check(M['cosmic']['stag'] >= 1, f"cosmic {M['cosmic']}")
+    check(all(v['move'] >= 1 for v in M.values()), f"moves {M}")
+    check(not pg.errs, pg.errs)
+
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
