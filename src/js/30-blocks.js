@@ -83,7 +83,7 @@ function applyLive(b){const L=S.live;
    if(--L[id]<=0)delete L[id]}
   return b}
 /* how full a block is: its parts, plus one if it carries the hook */
-const blockEnergy=k=>BLOCKS[k].parts.length+(BLOCKS[k].moves.some(m=>m[1]==='hook')?1:0);
+const blockEnergy=k=>(typeof packParts==='function'?packParts(k):BLOCKS[k].parts).length+(BLOCKS[k].moves.some(m=>m[1]==='hook')?1:0);
 /* the block that will play next, without moving the song on */
 function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto){const F=songOrder();return F[(S.songPos+1)%F.length]}return S.blk}
 /* which block comes after this one */

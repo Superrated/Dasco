@@ -6,6 +6,8 @@
    - build: [the normal build-up, the big one into the PEAK]     drop: [normal landing, the big landing]
    - down:  [into the BREAK, into the OUTRO]      mid: the one way the beat breathes inside a repeated block
    - brk:   what the BREAK is made of              blk: what INTRO, RIDE and OUTRO play, and filter positions per block
+   - map:   the song's own order of blocks, taken from arrangement breakdowns of real tracks in that style and fitted to the length you chose
+            (letter = block, number = how many in a medium song, small letter = left out when the song is short)
    - sig:   an optional signature move (keyUp: the peak jumps up a whole tone the second time round)
    WHERE THE NUMBERS COME FROM: 23 reference songs through the Song Analyzer (14 filter/disco house, 6 modern disco, 3 classic disco)
    plus genre research for the styles the corpus does not cover (machine disco, Italo, cosmic, garage, jack, boogie).
@@ -35,32 +37,32 @@ function formSheet(){sheet(b=>{b.append(el('h2','','SONG LENGTH'),el('p','','How
   FORMS.forEach(([k,n,d])=>{const x=el('button','libname'+(formOf()===k?' sel':''));x.append(el('b','',n+' · '+formMins(k)),el('small','',d));x.addEventListener('click',()=>{S.form=k;S.songPos=Math.max(0,SONG_FORMS[k].indexOf(S.blk));saveSoon();try{refresh()}catch(e){}closeSheet();toast(n+': '+formMins(k))});L.append(x)});
   b.append(L,row(btn('CLOSE',closeSheet)))})}
 const BRK_PARTS={discoBreak:['drums','perc','bass'],sequencer:['perc','bass','lead'],beatless:['keys','hstr'],chordsOnly:['keys'],percBass:['perc','bass'],
- congaBreak:['perc'],bassAlone:['bass','perc'],filterLoop:['chank','keys'],hookBreak:['perc','keys','lead'],melody:['keys','lead'],topsOnly:['drums','perc']};
+ congaBreak:['perc'],drumBreak:['drums','perc'],bassAlone:['bass','perc'],filterLoop:['chank','keys'],hookBreak:['perc','keys','lead'],melody:['keys','lead'],topsOnly:['drums','perc']};
 const PACKS=[
- {id:'paris',n:'PARIS FILTER',d:'filter house: the loop behind a filter that opens, short builds, the kick drops out',era:'house',pump:.5,swing:.59,
+ {id:'paris',map:'I2 R1 G2 A2 H2 K1 P2 B2 h1 k1 P3 O2',n:'PARIS FILTER',d:'filter house: the loop behind a filter that opens, short builds, the kick drops out',era:'house',pump:.5,swing:.59,
   fill:['hatRoll','pickup'],fillRate:.5,build:['sweepRiser','bigFilter'],drop:['crash','clapStack'],down:['filterDown','filterDown'],mid:'kickDrop',brk:'filterLoop',form:'dj',
   blk:{intro:{parts:['drums','chank'],sweep:[.5,.62]},ride:{parts:['drums','perc','chank'],sweep:[.55,.72]},gtrIn:{sweep:[.62,.82]},grvA:{sweep:[.72,.92]},grvB:{sweep:[.66,1]},break:{sweep:[.3,.85]},outro:{parts:['drums','perc','chank'],sweep:[.9,.4]}}},
- {id:'modern',n:'MODERN DISCO',d:'today\'s disco: the hook teased up front, snare-roll builds, a short song',era:'disco',pump:.3,swing:.54,
+ {id:'modern',map:'I1 R2 G1 H2 K1 A2 b1 K2 P3 O1',n:'MODERN DISCO',d:'today\'s disco: the hook teased up front, snare-roll builds, a short song',era:'disco',pump:.3,swing:.54,
   fill:['pickup','hatRoll'],fillRate:.5,build:['sweepUp','rollRiser'],drop:['crash','clapStack'],down:['gap','gap'],mid:'thin',brk:'hookBreak',form:'club',
   blk:{intro:{parts:['drums','chank'],sweep:[.45,.75],set:{hook:true}},ride:{parts:['drums','perc','chank']}}},
- {id:'philly',n:'PHILLY STRINGS',d:'classic disco: tom fills, string runs, a drum break, a key change at the end',era:'disco',pump:.12,swing:.52,
-  fill:['tom','pickup'],fillRate:1,build:['strRun','crash4'],drop:['stab','stab'],down:['gap','dub'],mid:'none',brk:'discoBreak',form:'classic',sig:'keyUp',
+ {id:'philly',map:'I1 R1 G1 A2 B2 H2 K1 R1 G1 P3 O2',n:'PHILLY STRINGS',d:'classic disco: tom fills, string runs, a drum break, a key change at the end',era:'disco',pump:.12,swing:.52,
+  fill:['tom','pickup'],fillRate:1,build:['strRun','crash4'],drop:['stab','stab'],down:['gap','dub'],mid:'none',brk:'drumBreak',form:'classic',sig:'keyUp',
   blk:{intro:{parts:['drums','perc']}}},
- {id:'munich',n:'MUNICH MACHINE',d:'machine disco: the sequencer bass starts alone, the filter opens, long and hypnotic',era:'space',pump:.3,swing:.5,
+ {id:'munich',map:'I2 R3 A2 B2 H2 K1 A2 P3 O3',n:'MUNICH MACHINE',d:'machine disco: the sequencer bass starts alone, the filter opens, long and hypnotic',era:'space',pump:.3,swing:.5,
   fill:['snareRoll','laser'],fillRate:.5,build:['sweepUp','sweepRiser'],drop:['crash','octDrop'],down:['powerDown','thinOut'],mid:'hatsOnly',brk:'sequencer',form:'hypnotic',
   blk:{intro:{parts:['drums','bass'],sweep:[.35,.75],set:{hatsOnly:true}},outro:{parts:['drums','bass'],sweep:[.9,.4]}}},
- {id:'italo',n:'ITALO NIGHTS',d:'synth disco: toms and lasers, risers, the bass drops an octave on the peak',era:'space',pump:.3,swing:.5,
+ {id:'italo',map:'I1 R1 A1 H1 a1 h1 B1 K1 H1 a1 P2 O1',n:'ITALO NIGHTS',d:'synth disco: toms and lasers, risers, the bass drops an octave on the peak',era:'space',pump:.3,swing:.5,
   fill:['tom','laser'],fillRate:.75,build:['riser','rollRiser'],drop:['crash','octDrop'],down:['gap','powerDown'],mid:'none',brk:'melody',form:'classic',
   blk:{intro:{parts:['drums','keys'],sweep:[.5,.8]}}},
- {id:'cosmic',n:'COSMIC SLOW',d:'slow and spacey: congas, reverb swells, echo throws, a beatless break',era:'space',pump:.15,swing:.54,
+ {id:'cosmic',map:'I2 R2 G2 A3 B2 H2 K2 P3 O3',n:'COSMIC SLOW',d:'slow and spacey: congas, reverb swells, echo throws, a beatless break',era:'space',pump:.15,swing:.54,
   fill:['conga','cowbell'],fillRate:.75,build:['stringSwell','washBuild'],drop:['crash','boom'],down:['dub','powerDown'],mid:'halfTime',brk:'beatless',form:'extended',
   blk:{intro:{parts:['perc','keys'],sweep:[.5,.8]},outro:{parts:['perc','keys'],sweep:[.9,.5]}}},
- {id:'garage',n:'NIGHT GARAGE',d:'deep house: chords before the bass, hat and clap rolls, a sub boom on the peak',era:'house',pump:.35,swing:.6,
+ {id:'garage',map:'I2 R1 G1 A2 H2 B2 K1 r1 a1 P3 O2',n:'NIGHT GARAGE',d:'deep house: chords before the bass, hat and clap rolls, a sub boom on the peak',era:'house',pump:.35,swing:.6,
   fill:['hatRoll','clapRoll'],fillRate:.5,build:['lighten','snareBuild'],drop:['crash','boom'],down:['gap','thinOut'],mid:'thin',brk:'chordsOnly',form:'extended',
   blk:{ride:{parts:['drums','perc','keys']}}},
- {id:'jack',n:'WAREHOUSE JACK',d:'raw house: kick rolls, the kick drops out, a break of hats and percussion',era:'house',pump:.42,swing:.56,
+ {id:'jack',map:'I2 R2 A2 B2 K1 A1 H2 k1 P2 r1 O2',n:'WAREHOUSE JACK',d:'raw house: kick rolls, the kick drops out, a break of hats and percussion',era:'house',pump:.42,swing:.56,
   fill:['kickRoll','rimRoll'],fillRate:.5,build:['kickDrop','stripDown'],drop:['clapStack','boom'],down:['thinOut','gap'],mid:'kickDrop',brk:'topsOnly',form:'dj'},
- {id:'rink',n:'ROLLER BOOGIE',d:'funky boogie: the bass up front, clap rolls and tom fills, short and bouncy',era:'disco',pump:.18,swing:.57,
+ {id:'rink',map:'I1 G1 A2 H2 B1 K1 H1 P2 O1',n:'ROLLER BOOGIE',d:'funky boogie: the bass up front, clap rolls and tom fills, short and bouncy',era:'disco',pump:.18,swing:.57,
   fill:['clapRoll','tom'],fillRate:1,build:['revSnare','snareBuild'],drop:['crash','stab'],down:['gap','gap'],mid:'none',brk:'bassAlone',form:'club',
   blk:{intro:{parts:['drums','bass']}}}];
 /* packs from before the rework live on as the pack that took over their style, so saved songs keep working */
@@ -69,7 +71,24 @@ const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
 const curPack=()=>S.pack&&(PACK_BY[S.pack]||PACK_BY[PACK_ALIAS[S.pack]])||null;
 /* the parts a block plays under the current pack (the pack can re-cast INTRO, RIDE, OUTRO and the BREAK) */
 function packParts(k){const B=BLOCKS[k],pk=curPack();if(!pk)return B.parts;if(k===5&&BRK_PARTS[pk.brk])return BRK_PARTS[pk.brk];const o=pk.blk&&pk.blk[B.id];return o&&o.parts||B.parts}
-const songOrder=()=>repOrder(SONG_FORMS[formOf()]);
+/* SONG MAPS: every pack tells the song's story in its own order. Sources (arrangement breakdowns of real tracks, per style):
+   modern disco: a 4-bar intro, the loop first, the bass only after about 20 bars, a short break a third of the way in, the main break at 60%, the peak after it, a short ending.
+   filter house: the loop from bar one, the bass later, a break around 40% and a second one around 65% (your reference songs), the kick and bass dropping out for a few bars in between.
+   classic disco: build up to the full band, break down to drums and percussion, then the bass comes back, then the guitar, then everything (the classic disco-mix break).
+   Italo: a real verse and hook song, sections of 4 and 8 bars that keep swapping, one instrumental break, the hook again. machine disco: long, few changes, one break.
+   deep house: a long percussion intro, a full song, and after the break the parts come back in steps. jack: beat-first, the hook rare, short breaks. */
+const MAP_CODE={I:0,R:1,G:8,A:2,B:3,H:4,K:5,P:6,O:7},_poCache={};
+function packOrder(pk,form){pk=pk===undefined?curPack():pk;form=form||formOf();const base=SONG_FORMS[form];if(!pk||!pk.map)return base;const key=pk.id+'|'+form;if(_poCache[key])return _poCache[key];
+  let segs=pk.map.split(' ').map(x=>({k:MAP_CODE[x[0].toUpperCase()],n:+x.slice(1),min:x[0]===x[0].toUpperCase()?1:0}));
+  /* TWO BREAKS tells the story twice (unless the pack already has two breaks); the DJ lengths get long ends to mix in and out */
+  if(form==='twobreak'&&segs.filter(x=>x.k===5).length<2){const body=segs.slice(1,-1);segs=[segs[0],...body,...body.map(x=>({...x})),segs[segs.length-1]]}
+  if(form==='dj'||form==='djcut'){segs[0].n*=2;segs[segs.length-1].n*=2}
+  const N=base.length,tot=segs.reduce((a,x)=>a+x.n,0);segs.forEach(x=>{x.want=x.n*N/tot;x.c=Math.max(x.min,Math.round(x.want))});
+  let sum=segs.reduce((a,x)=>a+x.c,0),guard=200;
+  while(sum>N&&guard-->0){const c=segs.filter(x=>x.c>x.min).sort((a,b)=>(b.c-b.want)-(a.c-a.want))[0];if(!c)break;c.c--;sum--}
+  while(sum<N&&guard-->0){const c=segs.slice().sort((a,b)=>(b.want-b.c)-(a.want-a.c))[0];c.c++;sum++}
+  const out=[];segs.forEach(x=>{for(let i=0;i<x.c;i++)out.push(x.k)});return _poCache[key]=out}
+const songOrder=()=>repOrder(packOrder());
 const BUILD_NAME={sweepRiser:'filter opens + riser',bigFilter:'filter opens, kick out',rollRiser:'snare roll + riser',crash4:'crash on every beat',lighten:'the beat thins out',stripDown:'stripped to the hats',halfTime:'half time',hookTease:'hook teased behind a filter',stringSwell:'string swell',strRun:'string run',riser:'riser',sweepUp:'filter opens',kickDrop:'kick drop',snareBuild:'snare roll',revSnare:'reverse snare',washBuild:'reverb swell'};
 const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',crash:'crash',octDrop:'bass octave down',filterSlam:'filter slam',boom:'sub boom'};
 
@@ -78,17 +97,22 @@ function packPlan(P,k,v){const pk=curPack();if(!pk)return;const r=rng(k*61+v*17+
   if(o){if(o.parts&&k!==5)P.forEach(b=>b.parts=o.parts.slice());if(o.sweep)P.forEach((b,i)=>b.sweep=Math.min(b.sweep,o.sweep[0]+(o.sweep[1]-o.sweep[0])*i/7));if(o.set)P.forEach(b=>Object.assign(b,o.set))}
   if(k===5&&BRK_PARTS[pk.brk]){P.forEach(b=>{b.parts=BRK_PARTS[pk.brk].slice();if(b.parts.includes('lead'))b.hook=true;if(pk.brk==='beatless')b.strings=b.strings||'swell';if(pk.brk==='topsOnly')b.noKick=true;
     /* the block's stock riser + snare roll make way for the pack's own big build */b.riser=0;b.roll=0});
-   const own=blkSet(B.id).build;if(!own||own==='auto'){const id=pk.build[1]||pk.build[0];applyBuild(id,i=>P[i]);P.forEach(b=>b.pkBuild=id)}}
+   /* what comes after this break? Another break block: nothing happens yet. The HOOK or the PEAK: the pack's big build.
+      Anything smaller (the band coming back one part at a time): no build, just a fill into it. */
+   const nx=S.auto&&S.playing&&typeof peekNext==='function'?peekNext():6,own=blkSet(B.id).build;
+   if(nx===5){P[7].hush=false;P.forEach(b=>b.pkBuild='none')}
+   else if(nx!==6&&nx!==4){P[7].hush=false;P[7].tomFill=true}
+   else if(!own||own==='auto'){const id=pk.build[1]||pk.build[0];applyBuild(id,i=>P[i]);P.forEach(b=>b.pkBuild=id)}}
   /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again */
   if([2,3,4,6].includes(k)&&v>0&&pk.mid&&pk.mid!=='none'){const mv=Array.isArray(pk.mid)?pk.mid[0]:pk.mid,bar=v%2?3:5;if(mv!=='none'&&P[bar]&&P[bar].parts.includes('drums')&&!P[bar].tomFill){if(mv==='kickDrop')P[bar].noKick=true;else P[bar][mv]=true}}
   /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
   P.forEach(b=>{if(b.tomFill&&b.parts.includes('drums')){if(r()>(pk.fillRate??1)){b.tomFill=false;return}const f=b.i===7?pk.fill[0]:(pk.fill[1]||pk.fill[0]);b.tomFill=f==='tom';if(f==='snareRoll')b.roll=.7;else if(f!=='tom')b.fill=f}})}
 /* the song goes UP: the build lands on the bars before the switch (decided 4 bars ahead), the drop on bar 1 of the new block.
    One build and one landing per pack; the big ones are kept for the way into the PEAK and out of the BREAK */
-function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:P[i],nk=typeof peekNext==='function'?peekNext():null,big=nk===6||S.blk===5;
+function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:P[i],nk=typeof peekNext==='function'?peekNext():null,big=nk===6||(S.blk===5&&nk===4);
   S.landDrop=(big&&pk.drop[1])||pk.drop[0];
   const own=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).build;if(own&&own!=='auto'){S.lastBuild=own;return}/* v0.231: the block's own BUILD-UP choice wins */
-  if(P[0]&&P[0].pkBuild){S.lastBuild=P[0].pkBuild;return}/* the BREAK already carries its build */
+  if(P[0]&&P[0].pkBuild&&(P[0].pkBuild!=='none'||nk===5)){S.lastBuild=P[0].pkBuild;if(nk===5)S.landDrop=null;return}/* the BREAK already carries its build */
   const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);S.lastBuild=id}
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk,b,r){const nk=typeof peekNext==='function'?peekNext():null,id=(nk!==5&&pk.down[1])||pk.down[0],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
@@ -125,14 +149,16 @@ function dealPacks(){const cur=curPack(),pool=PACKS.filter(p=>p!==cur),out=cur?[
   return out.map(p=>({p:'pack',pk:p.id,title:p.n,sub:p.d,rs:rint()}))}
 /* the pack card preview: the song as bars (taller = more playing), the story as a gold line (higher = brighter, wider or fuller), and one line of text */
 function storyAt(st,pr,blk){if(st==='brighten')return pr;if(st==='openMix')return blk===7?.35:Math.min(1,pr*2.5);if(st==='strings')return pr;if(st==='creep')return Math.min(1,pr*1.6);if(st==='space')return pr;return .7+.3*pr}
-function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=SONG_FORMS[formOf()],n=F.length,W=100,H=30,box=el('span','wprev pstory');
+function packPrev(c){const p=PACK_BY[c.pk],st=PACK_STORY[p.id],F=packOrder(p),n=F.length,W=100,H=30,box=el('span','wprev pstory');
   let svg='<svg viewBox="0 0 '+W+' '+(H+2)+'" preserveAspectRatio="none" aria-hidden="true">';
   F.forEach((k,i)=>{const h=Math.max(2,blockEnergy(k)/7*(H-6));svg+='<rect x="'+(i*W/n+.4).toFixed(2)+'" y="'+(H-h).toFixed(1)+'" width="'+(W/n-.8).toFixed(2)+'" height="'+h.toFixed(1)+'" fill="rgba(243,230,208,'+(k===5?.12:.22)+')"/>'});
   let d='';F.forEach((k,i)=>{const x=(i+.5)*W/n,y=H-2-storyAt(st,n>1?i/(n-1):0,k)*(H-6);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)});
   svg+='<path d="'+d+'" fill="none" stroke="#e8c547" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
   box.innerHTML=svg;box.append(el('small','',STORY_NAME[st]+' · '+BUILD_NAME[p.build[0]]+' → '+DROP_NAME[p.drop[0]]));return box}
 const PACK_ERA=Object.fromEntries(PACKS.map(p=>[p.id,p.era]));
-function pickPack(c){ensureAudio();if(S.playing){stop();S.tasterResume=1}S.pack=c.pk;/* v0.227: each pack brings its own pump (house packs breathe more, classic disco less); you can still change PUMP on the KEY step */if(PACK_PUMP[c.pk]!=null&&!S.pumpSet)S.pump=PACK_PUMP[c.pk];S.era=PACK_ERA[c.pk]||'disco';if(typeof refresh==='function')refresh();S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
+/* choosing a pack: its pump (unless you set PUMP yourself) and its era of default sounds. Never the tempo, never the song length */
+function setPack(id){S.pack=id;if(PACK_PUMP[id]!=null&&!S.pumpSet)S.pump=PACK_PUMP[id];S.era=PACK_ERA[id]||'disco';for(const k in _poCache)delete _poCache[k]}
+function pickPack(c){ensureAudio();if(S.playing){stop();S.tasterResume=1}setPack(c.pk);if(typeof refresh==='function')refresh();S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   packTaster(p);
   sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. Hear it all in the TRACK step.');refreshWalk();saveSoon()}
 

@@ -50,6 +50,8 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/46-walk.js` | **Groove Walk:** Sgt. Groove, the steps (`WALK`, starting with the KEY step), cards (`deal`/`card`/`applyCard`, `dealKeys`), the TWEAK THIS knobs (`knobsFor`, values in `S.kn`), the piano roll (`drawRoll`), editors (`EDIT`), the reveal and the crate |
 | `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), FEEL timing |
 | `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
+| `src/js/31-packs.js` | **Song packs:** `PACKS` (one song recipe per style), each pack's song map (`map`, fitted to the chosen length by `packOrder`), build-ups, landings, fills, the pack card preview |
+| `src/js/34-songstrip.js` | **Song strip** above the block tiles (the real order of the song, tap to jump: `songJump`) and the **pack sheet** (tap the pack name: switch packs, hear the four moments) |
 | `src/js/40-audio.js` | Audio graph: buses, per-part low-pass, music sweep filter, effects, tape grit |
 | `src/js/41-drums.js` | TR-808 / 909 / 707 drum machines rendered to one-shots; `hit()` and drum wrappers |
 | `src/js/42-voices.js` | Bass, guitar, chords (Rhodes, piano, pad, strings), hook, string line voices |
