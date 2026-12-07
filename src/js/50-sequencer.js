@@ -82,7 +82,7 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
   /* v0.231 HOOK BLOOM: over the block the hook notes grow longer, its filter opens and its reverb grows */{const k=b.bloom;S.hookLenMul=k!=null?1+2.5*k:1;if(M.plSend&&M.plSend.lead){const base=M.plBase??(M.plBase=M.plSend.lead.gain.value);M.plSend.lead.gain.setTargetAtTime(k!=null?base+.55*k:base,t,.3)}if(M.lpf&&M.lpf.lead&&k!=null)M.lpf.lead.frequency.setTargetAtTime(900+11000*k*k,t,.4);else if(M.lpf&&M.lpf.lead&&S._bloomWas)M.lpf.lead.frequency.setTargetAtTime(lpfEff('lead'),t,.3);S._bloomWas=k!=null}if(b.vox&&!F.length){const v=S.vox.find((q,i)=>q.buf&&i===(S.abs>>5)%4)||S.vox.find(q=>q.buf);if(v)playVox(S.vox.indexOf(v),t)}}/* v0.230: the vocal plan places each vocal; live VOCALS still fires one */
   if(S.blockFresh&&b.parts.includes('keys')&&S.pbar===0)pullDown(t,x.ci);S.blockFresh=false}
 
-function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
+function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;/* the engine's tempo (for the WOBBLE bass) follows whatever changed it */if(schedStep.bpm!==S.bpm){schedStep.bpm=S.bpm;try{miPost({ev:'cfg',bpm:S.bpm})}catch(e){}}
   const x={t,d,track,s:S.vstep%64,bs:S.vstep%16,bar:Math.floor(S.vstep/16)};
   x.ci=slotAt(x.bar);x.nci=slotAt(x.bar+1);
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */

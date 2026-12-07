@@ -11,7 +11,7 @@ const BASS_STYLES=['chic','funk','octave','italo','one','moog','offbeat','after'
 /* pick a line: the first BASS_TIER lines of a style (KEEPs + research lines) 4 times out of 5 */
 function bassLinePick(st,rf){const n=(typeof BASS_N0!=='undefined'&&BASS_N0[st])||(BASS_LIB[st]||BASS_LIB.chic).length,t=BASS_TIER[st]||n;return rf()<.8||t>=n?Math.floor(rf()*t):t+Math.floor(rf()*(n-t))}
 const HOOK_KINDS=['riff','arp','acid'];const BASS_TONES=['round','moog','fm','steel'];const HOOK_TONES=['strings','juno','bell','pluck','square','saw'];
-const bassTone=()=>S.bassTone||ERA[S.era].btone;const hookTone=()=>hkMap(S.hookTone||ERA[S.era].htone);
+/* v1.0: SYNC BASS made way for WOBBLE BASS; grooves saved with it get the new one */const bassTone=()=>{const t=S.bassTone||ERA[S.era].btone;return t==='vasyncb'?'wobble':t};const hookTone=()=>hkMap(S.hookTone||ERA[S.era].htone);
 const BASS_OLD={electro:'funk',acid:'funk',sparse:'dub',pedal:'one',funk16:'funk',long:'dub',gallop:'octave',smooth:'funk',held:'dub',pulse:'one'};
 const bassStyle=()=>{const s=S.bassStyle||ERA[S.era].bass;return BASS_OLD[s]||s};
 const hookKind=()=>S.hookKind||ERA[S.era].lead;

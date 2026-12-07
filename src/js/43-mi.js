@@ -9,7 +9,7 @@ async function initMI(){if(MI||S.light||!ctx||!ctx.audioWorklet||!window.AudioWo
    n.connect(M.miBass,0);n.connect(M.chankPost,1);n.connect(M.miStr,2);n.connect(M.miLead,3);if(M.miKeys)n.connect(M.miKeys,4);if(M.miHs)n.connect(M.miHs,5);MI=n;miCfg()}catch(e){MI=null}}
 function dropMI(){if(MI){try{MI.port.postMessage({t:0,ev:'panic'});MI.disconnect()}catch(e){}MI=null}}
 const MICFG={disco:{strCut:7000,hsCut:10000,ens:[.6,.55],lfo:0},space:{strCut:2600,hsCut:5200,ens:[.85,.85],lfo:.8},house:{strCut:6000,hsCut:9000,ens:[.5,.4],lfo:0}};/* hsCut: the strings layer's own filter, brighter than the chords' string pad */
-function miCfg(){if(!MI)return;MI.port.postMessage(Object.assign({ev:'cfg',lead:ERA[S.era].lead,hkP:HOOK2},MICFG[S.era]));applySounds()}
+function miCfg(){if(!MI)return;MI.port.postMessage(Object.assign({ev:'cfg',bpm:S.bpm,lead:ERA[S.era].lead,hkP:HOOK2},MICFG[S.era]));applySounds()}
 /* gentle low-pass per part: defaults darker for the melodic parts */
 const LPF_DEF={drums:16000,perc:12000,bass:1200,chank:2800,keys:2400,lead:2000,hstr:4800};/* v1.1: eased to 4.8 kHz: at 7.5 kHz the strings sat too far forward and edgy *//* v1.0: strings open to 7.5 kHz (was 3 kHz): the silk of disco strings lives above 4 kHz */
 /* a groove saved before the strings pass keeps its darker strings (kn.hstr.v1, see strKeepOld) */

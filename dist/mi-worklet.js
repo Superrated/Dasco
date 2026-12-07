@@ -211,13 +211,14 @@ class Env {
 /* ---------- voices ---------- */
 const BASSM = { finger: { b: .35, st: .3, damp: .78, open: 5, q: .8, top: .42, v: .55 }, pick: { b: .62, st: .32, damp: .8, open: 8, q: 1.1, top: .55, v: .52 }, slap: { b: .9, st: .36, damp: .82, open: 14, q: 2.6, top: .68, v: .5 } };
 /* bass envelopes per tone: attack, decay, sustain, filter-envelope decay */
-const BENV = { sh101: [.002, .18, .45, .09], boogie: [.004, .35, .7, .16], obx: [.008, .4, .75, .35], muted: [.002, .12, .2, .05], sync: [.003, .3, .6, .25], odyssey: [.003, .3, .6, .2], round: [.006, .3, .65, .1], steel: [.003, .3, .65, .1], moog: [.003, .3, .65, .18], fm: [.003, .18, .45, .1], saw: [.003, .25, .6, .2], juno: [.004, .35, .7, .22], organ: [.004, .1, 1, .05], taurus: [.012, .6, .7, .45], sub: [.004, .35, .85, .08] };
+let BPM = 120; /* the groove's tempo, sent with cfg: the WOBBLE bass locks its filter to it */
+const BENV = { wobble: [.004, .4, .85, .25], sh101: [.002, .18, .45, .09], boogie: [.004, .35, .7, .16], obx: [.008, .4, .75, .35], muted: [.002, .12, .2, .05], sync: [.003, .3, .6, .25], odyssey: [.003, .3, .6, .2], round: [.006, .3, .65, .1], steel: [.003, .3, .65, .1], moog: [.003, .3, .65, .18], fm: [.003, .18, .45, .1], saw: [.003, .25, .6, .2], juno: [.004, .35, .7, .22], organ: [.004, .1, 1, .05], taurus: [.012, .6, .7, .45], sub: [.004, .35, .85, .08] };
 class BassVoice {
   constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; }
   on(m, vel, mode, slide, ghost, tone) {
     if (tone) this.tone = tone; const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
     if (slide && this.env.stage) { this.slide = true; return; }
-    this.slide = false; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
+    this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
     this.sv.bright = P.b; this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
   }
   off() { this.env.off(); this.sv.lossT = Math.exp(-1 / (0.03 * this.hz)); }
@@ -268,6 +269,12 @@ class BassVoice {
       if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (3 + 5 * fe)), 0.6);
       const x = this.osc.tick(f0, 0.35, 1.0) * 0.6 + this.osc2.tick(f0 * 0.5, 0.5, 1.0) * 0.5;
       return (this.f.lp(x) + sub * 0.25) * e * this.vel * 0.55; }
+    if (T === 'wobble') { /* v1.0 WOBBLE: a saw with a square an octave down through a resonant filter that closes and opens again every 8th note, locked to the tempo.
+         It starts open on every note (so short notes still speak) and wobbles while a note is held */
+      this.wph = (this.wph || 0) + BPM / 30 / SR; const l = 0.5 + 0.5 * Math.cos(6.2831853 * this.wph);
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.5 + 8 * l + 3 * fe)); this.f.set(c, 1.5); this.f2.set(c, 0.8); }
+      const x = this.osc.tick(f0, 0.5, 0.5) * 0.8 + this.osc2.tick(f0 * 0.5, 0.5, 1.0) * 0.45;
+      return (Math.tanh(this.f2.lp(this.f.lp(x)) * 1.5) * 0.7 + sub * 0.4) * e * this.vel * 0.6; }
     if (T === 'organ') { /* M1-style house organ bass: drawbar sines 1, 2, 3, 4 with a key click */
       this.op = this.op || [0, 0, 0]; let y = sub; const dr = [0.55, 0.3, 0.22];
       for (let k = 0; k < 3; k++) { this.op[k] += f0 * (k + 2); this.op[k] -= Math.floor(this.op[k]); y += SINE[Math.floor(this.op[k] * 4096)] * dr[k]; }
@@ -537,7 +544,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
-  cfg(m) { if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+  cfg(m) { if (m.bpm) BPM = m.bpm; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
   strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw) {
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
       v.on(m, a, d, s, r, reg, gain, false); v.vibDepth = 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw ? 1 : 0;
