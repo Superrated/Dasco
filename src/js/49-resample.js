@@ -179,13 +179,16 @@ function loudSpots(buf,W,n){const a=buf.getChannelData(0),hop=Math.max(1,Math.ro
 function digCands(){if(!DIG)return [];if(DIG.cands&&DIG.candsBpm===DIG.bpm)return DIG.cands;const buf=DIG.buf,sr=buf.sampleRate,a=buf.getChannelData(0),beat=60/DIG.bpm*sr,N=Math.round(8*beat),N2=Math.round(8*60/S.bpm*sr),out=[];
   const keyAt=(s,len)=>keyOfChroma(chromaOf(a,sr,s,s+len)),kfit=k=>{const d=Math.abs(keyShift(k.kr));return clamp(1-d/6,0,1)*clamp((k.conf-1)/.6,.35,1)+(1-clamp((k.conf-1)/.6,.35,1))*.5};
   if(!DIG.beatless){const tf=clamp(1-(DIG.stretch-.02)/.14,0,1),L=findLoops(),top=L.length?L[0].score:1;
-   L.slice(0,2).forEach((o,i)=>{const s=downbeatShift(buf,o.s,beat),k=keyAt(s,N);out.push({kind:'loop',name:'LOOP '+(i+1),s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:clamp(.45+.55*(top>0?o.score/top:0),0,1)*clamp(DIG.conf/3,.5,1)}})});
+   /* v1.1 judge every cut also on loudness against the whole record (no thin breakdowns) and on its place (no intros, no fade-outs) */
+   const rms=(s,n)=>{let e=0,c=0;for(let i=s;i<Math.min(a.length,s+n);i+=16){e+=a[i]*a[i];c++}return Math.sqrt(e/Math.max(1,c))},med=(()=>{const v=[];for(let s=0;s+N<a.length;s+=N)v.push(rms(s,N));v.sort((x,y)=>x-y);return v[Math.floor(v.length*.6)]||1e-6})(),
+    place=s=>s<a.length*.07||s+N>a.length*.92?.6:1,body=s=>clamp(rms(s,N)/med,.35,1.1);
+   L.slice(0,5).forEach((o,i)=>{const s=downbeatShift(buf,o.s,beat);if(out.some(q=>Math.abs(q.s-s)<N/2))return;const k=keyAt(s,N);out.push({kind:'loop',name:'LOOP',s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:clamp(.45+.55*(top>0?o.score/top:0),0,1)*clamp(DIG.conf/3,.5,1)*place(s)*Math.min(1,body(s))}})});
    try{const vs=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,vocalSpot(buf,N))),Math.round(beat)),s=downbeatShift(buf,vs,beat),k=keyAt(s,N);if(out.every(o=>Math.abs(o.s-s)>N/2))out.push({kind:'loop',name:'SINGING',s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:.5*clamp(DIG.conf/3,.5,1)}})}catch(e){}
-   if(out.length<3&&L[2]){const o=L[2],s=downbeatShift(buf,o.s,beat),k=keyAt(s,N);out.push({kind:'loop',name:'LOOP '+(out.filter(x=>x.name.startsWith('LOOP')).length+1),s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:clamp(.45+.55*(top>0?o.score/top:0),0,1)*clamp(DIG.conf/3,.5,1)}})}}
+   if(false&&L[2]){const o=L[2],s=downbeatShift(buf,o.s,beat),k=keyAt(s,N);out.push({kind:'loop',name:'LOOP '+(out.filter(x=>x.name.startsWith('LOOP')).length+1),s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:clamp(.45+.55*(top>0?o.score/top:0),0,1)*clamp(DIG.conf/3,.5,1)}})}}
   if(DIG.beatless||!out.length){const sp=loudSpots(buf,Math.round(sr*.6),2),mk=(kind,name,s,len)=>{s=Math.max(0,Math.min(buf.length-N2,Math.round(s)));const k=keyAt(s,len);out.push({kind,name,s,kr:k.kr,fit:{tempo:1,key:kfit(k),groove:.5}})};
    if(sp[0])mk('stab','STAB',sp[0].s,Math.round(sr*.6));if(sp[1]||sp[0])mk('held','HELD CHORD',(sp[1]||sp[0]).s,N2);
    try{DIG.bpm=DIG.bpm||S.bpm;mk('phrase','PHRASE',vocalSpot(buf,N2),N2)}catch(e){}}
-  out.forEach(o=>o.fit.all=.4*o.fit.tempo+.35*o.fit.key+.25*o.fit.groove);DIG.cands=out.slice(0,3);DIG.candsBpm=DIG.bpm;return DIG.cands}
+  out.forEach(o=>o.fit.all=.4*o.fit.tempo+.35*o.fit.key+.25*o.fit.groove);if(!DIG.beatless){out.sort((x,y)=>y.fit.all-x.fit.all);let n=0;out.forEach(o=>{if(o.name==='LOOP'||o.name.startsWith('LOOP '))o.name='LOOP '+(++n)})}DIG.cands=out.slice(0,3);DIG.candsBpm=DIG.bpm;return DIG.cands}
 /* load candidate i into the groove */
 function digPick(i){const C=digCands(),c=C[i];if(!c)return false;DIG.ci=i;DIG.st=c.s;DIG.kind=c.kind;DIG.kr=c.kr;DIG.krSt=c.s;return digCut()}
 function digSlice(){return digPick(0)}
@@ -206,14 +209,15 @@ async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Pro
      when it fits: a steady beat within 8% of your tempo, or no beat at all (then it becomes a stab or a held chord). The closest miss is kept as a fallback. */
   try{const qOf=()=>'mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)',find=async pg=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(qOf())+'&fl[]=identifier&fl[]=title&sort[]='+encodeURIComponent('downloads desc')+'&rows=50&page='+pg+'&output=json';const res=await to(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
    let docs=await find(1+Math.floor(Math.random()*6));if(!docs.length)docs=await find(1);if(!docs.length)throw new Error('empty');let fallback=null,got=null;
-   for(let tries=0;tries<5&&!got;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
+   const recScore=D=>D.beatless?.55:clamp(1-D.stretch/.08,0,1)*.45+clamp(1-Math.abs(keyShift(D.kroot))/6,0,1)*.3+clamp(D.conf/3,0,1)*.25;
+   for(let tries=0;tries<7&&!got;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
     const meta=await to(fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier)),15000).then(r=>r.json());
     let f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)>8e5&&(+x.size||0)<14e6);if(!f.length)f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
     const ab=await to(fetch('https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
     const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
     if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
     const D={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};
-    DIG=D;digAnalyse(D);if(!D.beatless&&D.stretch>.08){if(!fallback||D.stretch<fallback.stretch)fallback=D;sgtSay('That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...');continue}got=D}
+    DIG=D;digAnalyse(D);D.score=recScore(D);if((!D.beatless&&D.stretch>.08)||D.score<.68){if(!fallback||D.score>fallback.score)fallback=D;sgtSay(!D.beatless&&D.stretch>.08?'That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...':Math.abs(keyShift(D.kroot))>2?'That one sits in another key. Digging on...':'That beat is not steady enough. Digging on...');continue}got=D}
    if(!got)got=fallback;if(!got)throw new Error('no usable file');DIG=got;FULLSRC=null;digCands();S.smpPicking=true;/* v1.1 while you pick a cut you hear the record alone */S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;S.smp.on=true;digPick(0);smpMixSet('lead');
    sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,80)+'. '+(DIG.beatless?'No steady beat, so I cut it as a stab, a held chord and a phrase.':Math.round(DIG.bpm)+' BPM.')+' Three cuts to try: tap one to hear it, KEEP when it fits.');return true}
   catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
@@ -457,9 +461,13 @@ function digCrateSheet(after,again){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷
 /* ---------- v1.0 SAMPLE IT screen pieces ---------- */
 /* CHOP PICKER (RHYTHM page): one tile per chop with a small picture of it. Left to right is the two bars; the height of each bar is
    which part of the loop plays there (a ramp = straight through, a sawtooth = a repeat, a gap = silence) */
+/* v1.1 what each chop does, said by Sgt. Groove when you tap it */
+const CHOP_SAY={straight:'Straight: the loop plays as it is.','half-bar repeat':'Half-bar: the first half of each bar repeats. Tighter, more hypnotic.','one-beat loop':'One beat: a single beat loops round and round. Pure trance.','hold + release':'Hold and go: it holds one beat, then lets the loop run.',
+ 'beat flip':'Beat swap: two beats trade places. Same sound, new groove.','beat stutter':'Stutter: little repeats that hiccup at the end of the bar.','french chop':'French chop: the loop is cut and rearranged, filter-house style.',reverse:'Reverse: the loop plays backwards.',
+ 'offbeat stabs':'Offbeats: only short hits between the beats, like a house stab.','3-3-2 stabs':'3-3-2: three, three, two. The classic pushed rhythm.','bar hits':'Bar hits: one hit at the start of each bar, lots of air.','end roll':'End roll: the loop rolls faster at the end of the phrase.'};
 function chopGrid(p){const g=el('div','chopgrid'),cur=CHOPS[chopIdx()][0];CHOP_PICK.forEach(([n,l,fam])=>{const C=CHOPS.find(c=>c[0]===n);if(!C)return;const ord=C[1](),b=el('button','ksmp choptile fam-'+fam+(cur===n?' on':''));
   let svg='<svg viewBox="0 0 32 8" preserveAspectRatio="none" aria-hidden="true">';for(let i=0;i<32;i++){const o=ord[i];if(o<0)continue;const v=n==='reverse'?31-o:o,h=1.2+(v/31)*6.6;svg+='<rect x="'+(i+.12)+'" y="'+(8-h).toFixed(2)+'" width=".76" height="'+h.toFixed(2)+'"/>'}
-  b.innerHTML=svg+'</svg>';b.append(el('b','',l));b.addEventListener('click',()=>{ensureAudio();chopSet(n);if(!S.playing)start();drawKnobs(p)});g.append(b)});return g}
+  b.innerHTML=svg+'</svg>';b.append(el('b','',l));b.addEventListener('click',()=>{ensureAudio();chopSet(n);if(!S.playing)start();if(CHOP_SAY[n])sgtSay(CHOP_SAY[n]);drawKnobs(p)});g.append(b)});return g}
 /* what the loop does in the band: every choice of the old REPLACES knob, as a list */
 function smpRoleSheet(after){sheet(b=>{b.append(el('h2','','WHAT THE LOOP REPLACES'),el('p','','The loop takes the place of a part of your band, or plays on top of everything.'));const L=el('div','rolegrid');
   SMP_MIX.forEach(([k,n])=>{const x=btn(k==='full'?'ON TOP (NOTHING)':n.toUpperCase(),()=>{smpMixSet(k);try{smpApply()}catch(e){}saveSoon();closeSheet();after&&after()});if(smpMix()===k)x.classList.add('on');L.append(x)});b.append(L,row(btn('CLOSE',closeSheet)))})}

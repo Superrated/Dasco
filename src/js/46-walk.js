@@ -484,7 +484,7 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
   if(pk==='lib')R.push(rowOf('optrow',act('PICK A SAVED LOOP ▸',()=>loopSheet(redo),'kgo')));
   if(SMP)R.push(rowOf('optrow',act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob));if(SMP)R.push(volRow());return R}
  /* v1.0: a dug record first shows its three cuts with a fit meter (tap to hear, tap again or KEEP to take it); then the loop's own controls */
- const dug=!!(DIG&&SMP.from==='rec'),keep=()=>{S.smpPicking=false;S.smpSolo=!!S.smpSoloWas;sgtSay('Kept. The band is back. Now shape it: SOUND, RHYTHM and TOOLS.');redo()};
+ const dug=!!(DIG&&SMP.from==='rec'),keep=()=>{S.smpPicking=false;S.smpSolo=!!S.smpSoloWas;sgtSay('Kept, the band is back. Next: under REPLACES, pick the part the loop takes over, so they do not clash.');redo()};
  if(dug&&S.smpPicking){const C=digCands(),cr=el('div','srow2 candrow');
   C.forEach((c,i)=>{const b=el('button','ksmp cand'+(DIG.ci===i?' on':'')),m=el('span','fitm');[['TEMPO',c.fit.tempo],['KEY',c.fit.key],['GROOVE',c.fit.groove]].forEach(([l,v])=>{const ln=el('span','fitl'),bar=el('i');bar.style.setProperty('--v',Math.round(clamp(v,0,1)*100)+'%');ln.append(el('small','',l),bar);m.append(ln)});
    b.append(el('b','',c.name),m,el('em','fitw '+(c.fit.all>=.72?'g':c.fit.all>=.5?'o':'l'),fitWord(c.fit.all)));b.setAttribute('aria-label',c.name+', '+fitWord(c.fit.all).toLowerCase());
@@ -492,9 +492,9 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
   R.push(cr,rowOf('playrow',act('✓ KEEP THIS ONE',keep,'kgo'),act(S.digging?'DIGGING…':'💿 ANOTHER RECORD ▾',()=>{if(S.digging)return;digCrateSheet(redo,true)},'kset')));return R}
  const seg=(cls,items)=>{const r=el('div','srow2 sseg '+cls);items.forEach(([t,on,f])=>r.append(act(t,f,'kset'+(on?' on':''))));return r};
  const setSt=n=>{ensureAudio();S.smp.on=n>0;S.smpSolo=n===2;if(n&&!S.playing)start();try{smpApply()}catch(e){}sgtSay(['Back to the live band.','Loop on, with the band.','Solo: only the loop. Tune it in, then tap ON.'][n]);redo();saveSoon()};
- const setRole=k=>{smpMixSet(k);try{smpApply()}catch(e){}saveSoon();redo()},mx=smpMix(),other=!['full','lead','keys'].includes(mx);
+ const setRole=k=>{smpMixSet(k);try{smpApply()}catch(e){}saveSoon();redo();sgtSay(k==='full'?'The loop plays on top of the whole band. Last step: shape it with SOUND, RHYTHM and TOOLS.':'The loop takes over that part. Last step: shape it with SOUND (filter), RHYTHM (chop it) and TOOLS (save it).')},mx=smpMix(),other=!['full','lead','keys'].includes(mx);
  {const oo=seg('onoff',[['OFF',st===0,()=>setSt(0)],['ON',st===1,()=>setSt(1)],['🎧 SOLO',st===2,()=>setSt(2)]]);oo.append(act('↺ NEW',()=>{S.smpView='get';S.smpSolo=false;redo()},'kset knew'));R.push(oo)}
- {const rr=seg('role',[['NOTHING',mx==='full',()=>setRole('full')],['HOOK',mx==='lead',()=>setRole('lead')],['CHORDS',mx==='keys',()=>setRole('keys')],[other?smpMixL().replace(/^the /,'').toUpperCase()+' ▾':'OTHER ▾',other,()=>smpRoleSheet(redo)]]);rr.prepend(el('span','olab','replaces:'));R.push(rr)}
+ {const rr=seg('role',[['NOTHING',mx==='full',()=>setRole('full')],['HOOK',mx==='lead',()=>setRole('lead')],['CHORDS',mx==='keys',()=>setRole('keys')],[other?smpMixL().replace(/^the /,'').toUpperCase()+' ▾':'OTHER ▾',other,()=>smpRoleSheet(redo)]]);rr.prepend(el('span','olab','REPLACES'));R.push(rr)}
  R.push(volRow());return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','RHYTHM'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
 function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,on)=>{const b=el('button','ksmp kset'+(on?' on':''),t);b.addEventListener('click',f);g.append(b)};
