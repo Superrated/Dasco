@@ -817,5 +817,5 @@ small{font-size:11px}
 .sseg.onoff{grid-template-columns:repeat(3,minmax(0,.8fr)) minmax(0,1.5fr);gap:0 4px}
 .sseg.onoff button:nth-child(1){border-radius:12px 0 0 12px!important;margin-right:-4px}.sseg.onoff button:nth-child(2){border-radius:0!important;margin-right:-4px}.sseg.onoff button:nth-child(3){border-radius:0 12px 12px 0!important}
 .sseg .krole{display:flex;align-items:center;justify-content:center;gap:6px}.sseg .krole small{font-size:11px;color:var(--dim);letter-spacing:.05em}.sseg .krole b{font-size:11px;color:var(--gold)}
-.sseg.digrow2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.sseg.digrow2 button:last-child{border-color:var(--line)!important}.sseg.digrow2 button:first-child{border-color:#e9b949!important}
+.sseg.digrow2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 40px}.sseg.digrow2 button:last-child{font-size:16px!important}.sseg.digrow2 button:last-child{border-color:var(--line)!important}.sseg.digrow2 button:first-child{border-color:#e9b949!important}
 .sseg.digrow2.own{grid-template-columns:minmax(0,1fr)}.sseg.digrow2.own button:first-child{border-style:dashed!important;border-color:var(--line)!important}

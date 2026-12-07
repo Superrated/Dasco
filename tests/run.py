@@ -176,7 +176,7 @@ async def dig_ahead_variety_and_stash(b, url):
     f = r['first']
     check(r['ok1'] and f == {'pick': True, 'solo': True, 'on': True, 'mono': 1, 'role': f['role'], 'from': 'rec'} and f['role'] in ('full', 'lead', 'keys'), f"first find: {f}")
     check(r['cands'] == 3 and r['kept'] == {'pick': False, 'solo': False}, f"a fresh dig opens on its 3 cuts, KEEP brings the band back: {r['cands']} {r['kept']}")
-    check(len(r['row']) == 3 and 'ANOTHER' in r['row'][0] and 'CUTS' in r['row'][1] and 'STASH' in r['row'][2], f"row {r['row']}")
+    check(len(r['row']) == 4 and 'ANOTHER' in r['row'][0] and 'CUTS' in r['row'][1] and 'ADJUST' in r['row'][2] and r['row'][3] in '☆★', f"row {r['row']}")
     check(r['ahead'] and r['ok2'] and r['noNew'] and r['fast'] < 1500, f"dig ahead: ready {r['ahead']}, second dig took {r['fast']:.0f} ms, no new download {r['noNew']}")
     ids = r['ids']
     check(len(set(ids[:3])) == 3 and r['seen'] >= 3, f"records repeat: {ids}")

@@ -506,11 +506,11 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
  const setRole=k=>{smpMixSet(k);try{smpApply()}catch(e){}saveSoon();redo();sgtSay(k==='full'?'The loop plays on top of the whole band. Last step: shape it with SOUND, RHYTHM and TOOLS.':'The loop takes over that part. Last step: shape it with SOUND (filter), RHYTHM (chop it) and TOOLS (save it).')},mx=smpMix(),other=!['full','lead','keys'].includes(mx);
  /* v1.0 tidy: two rows instead of three. Row 1 is how the loop plays (OFF / ON / SOLO) and the part it replaces, as one button that opens the list.
     Row 2 is where the loop comes from: ANOTHER RECORD first, then the record's 3 cuts and the stash; a loop of your own gets NEW LOOP there.
-    ADJUST THE CUT and OTHER SOURCE moved to TOOLS */
+    ADJUST sits on row 2 (a dug cut often needs a nudge); the stash is the star; OTHER SOURCE is on TOOLS */
  const newLoop=()=>{S.smpView='get';S.smpSolo=false;redo()};
  {const oo=seg('onoff',[['OFF',st===0,()=>setSt(0)],['ON',st===1,()=>setSt(1)],['🎧 SOLO',st===2,()=>setSt(2)]]);const rb=act('',()=>smpRoleSheet(redo),'kset krole');rb.append(el('small','','REPLACES'),el('b','',(mx==='full'?'NOTHING':smpMixL().replace(/^the /,'').toUpperCase())+' ▾'));oo.append(rb);R.push(oo)}
  if(dug){const go=async()=>{if(S.digging)return;S.digging=true;redo();try{await crateDig()}finally{S.digging=false;redo()}},has=stashHas(DIG.id);
-  R.push(seg('digrow2',[[S.digging?'DIGGING…':'💿 ANOTHER RECORD',false,go],['◂ ITS 3 CUTS',false,()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()}],[has?'★ STASHED':'☆ STASH',has,()=>{stashToggle();redo()}]]))}
+  R.push(seg('digrow2',[[S.digging?'DIGGING…':'💿 ANOTHER',false,go],['◂ 3 CUTS',false,()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()}],['✂ ADJUST',false,()=>adjustSheet(redo)],[has?'★':'☆',has,()=>{stashToggle();sgtSay(stashHas(DIG.id)?'Stashed. You find it under MY STASH in the crate list.':'Out of the stash.');redo()}]]));R[R.length-1].lastChild.setAttribute('aria-label',has?'Stashed. Tap to take it out of the stash':'Stash this record')}
  else R.push(seg('digrow2 own',[['↺ NEW LOOP',false,newLoop]]));
  R.push(volRow());return R}
 function smpTabs(p){const t=el('div','seg smptabs');[['sound','SOUND'],['groove','RHYTHM'],['tools','TOOLS']].forEach(([k,l])=>{const b=btn(l,()=>{S.smpPage=k;drawKnobs(p)});if((S.smpPage||'sound')===k)b.classList.add('on');t.append(b)});return t}
@@ -520,7 +520,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  const head=t=>g.append(el('h4','toolh',t));head('CHANGE THE LOOP');
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
- a('CUT A VOCAL',()=>vcutSheet());if(DIG&&SMP.from==='rec'){a('✂ ADJUST THE CUT',()=>adjustSheet(redo));a('↺ OTHER SOURCE',()=>{S.smpView='get';S.smpSolo=false;S.smpPage='sound';redo()})}head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
+ a('CUT A VOCAL',()=>vcutSheet());if(DIG&&SMP.from==='rec'){a('↺ OTHER SOURCE',()=>{S.smpView='get';S.smpSolo=false;S.smpPage='sound';redo()})}head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */
 const BPMS=[[100,'BOOGIE','slow and funky'],[108,'COSMIC','spacey float'],[116,'CLASSIC DISCO','the live-band pace'],[120,'NU-DISCO','smooth modern disco'],[124,'FRENCH HOUSE','filter house sweet spot'],[127,'PEAK TIME','machine and warehouse']];
