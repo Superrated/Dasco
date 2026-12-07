@@ -68,7 +68,7 @@ function stemTap(node,t0,sr,N){const n=N*4,h=new DataView(new ArrayBuffer(44)),w
    const u=new Uint8Array(o.buffer);st.crc=crc32Up(st.crc,u);st.chunks.push(new Blob([u]));st.size+=u.length}});
   st.stop=()=>rn.port.postMessage('stop');st.file=name=>{if(st.size<44+n){const pad=new Uint8Array(44+n-st.size);st.crc=crc32Up(st.crc,pad);st.chunks.push(new Blob([pad]));st.size=44+n}return {name,blob:new Blob(st.chunks),size:st.size,crc:st.crc}};return st}
 let EXPA=null;
-function exportAllAsk(){const L=songSecs(),m=Math.floor(L/60)+':'+String(Math.round(L%60)).padStart(2,'0'),b8=8*4*60/S.bpm;sheet(b=>{b.append(el('h2','','EXPORT'),el('p','','WHOLE SONG: the mix, the MIDI notes and an info file. 8-BAR LOOP: the same, plus a WAV per layer (stems: drums, bass, chords…) for remixing. Records in real time: keep the app open.'),
+function exportAllAsk(){const L=songSecs(),m=Math.floor(L/60)+':'+String(Math.round(L%60)).padStart(2,'0'),b8=8*4*60/S.bpm;sheet(b=>{b.append(el('h2','','EXPORT'),el('p','','WHOLE SONG: the mix, the MIDI notes and an info file. 8-BAR LOOP: the same, plus a WAV per part (stems: drums, bass, chords…) for remixing. Records in real time: keep the app open.'),
   btn('⬇ WHOLE SONG · '+m,()=>{closeSheet();exportAllGo('song')},'gold'),btn('⬇ 8-BAR LOOP · '+Math.round(b8)+' s',()=>{closeSheet();exportAllGo('loop')}),row(btn('CANCEL',closeSheet)))})}
 function exportAllGo(kind){ensureAudio();if(EXPA)return;if(rec)stopRec();if(S.playing)stop();
   if(kind==='song'){S.mode='track';try{buildBlocks()}catch(e){}const F=songOrder();S.auto=true;S.songPos=0;S.blk=F[0];S.visit=0;S.plan=blockPlan(F[0],0);S.pbar=0;S.qBlk=null;S.live={};refresh()}
@@ -79,7 +79,7 @@ function exportAllGo(kind){ensureAudio();if(EXPA)return;if(rec)stopRec();if(S.pl
      const ev=MREC?MREC.ev.filter(e=>e[1]<t0+len):[];MREC=null;const mid=new Uint8Array(await makeMidi(ev,t0,S.bpm).arrayBuffer());const enc=new TextEncoder();
      const info='Disco Dasco '+VERSION+' export\n'+new Date().toLocaleString()+'\n\nTempo: '+S.bpm+' BPM\nKey: '+keyLabel()+'\nPack: '+(curPack()?curPack().n:'none')+'\nLength: '+(kind==='song'?(FORMS.find(x=>x[0]===formOf())||['',''])[1]:'8-bar loop')+'\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n'+(SMP&&SMP.credit&&!SMP.credit.file?'\nSample: '+creditFull(SMP.credit)+'\n':'');
      const files=taps.map(([n,t])=>t.file((n==='mix'?'':'stems/')+n+'.wav'));files.push(fileOf('song.mid',mid),fileOf('info.txt',enc.encode(info)));
-     const name='disco-dasco-'+(kind==='song'?'song':'loop')+'-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.zip',zip=makeZipParts(files);$('#bRec').textContent='● REC TRACK';$('#bRec').hidden=true;exportDone(zip,name,files[0])};tick()},80);
+     const name='disco-dasco-'+(kind==='song'?'song':'loop')+'-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.zip',zip=makeZipParts(files);$('#bRec').textContent='● REC SONG';$('#bRec').hidden=true;exportDone(zip,name,files[0])};tick()},80);
   sgtSay(kind==='song'?'Exporting the whole song. Hands off, enjoy the show!':'Exporting 8 bars with stems...')}
 /* after the export: SAVE the zip, SHARE it (the phone's share menu), or share just the mix */
 /* v1.0: a progress bar across the top of the screen while an export records */
@@ -90,4 +90,4 @@ function exportDone(zip,name,mix){expBar(null);sheet(b=>{const msg=el('p','','Re
    btn('SHARE ZIP',()=>share(zip,name)),btn('SHARE JUST THE MIX',()=>share(mix.blob,name.replace('.zip','.wav'))),row(btn('CLOSE',closeSheet)))})}
 
 /* tapping the ■ timer during an export stops it and throws it away */
-function exportCancel(){const E=EXPA;if(!E)return;expBar(null);EXPA=null;MREC=null;E.taps.forEach(([,t])=>t.stop());stop();$('#bRec').textContent='● REC TRACK';$('#bRec').hidden=true;sgtSay('Export stopped.')}
+function exportCancel(){const E=EXPA;if(!E)return;expBar(null);EXPA=null;MREC=null;E.taps.forEach(([,t])=>t.stop());stop();$('#bRec').textContent='● REC SONG';$('#bRec').hidden=true;sgtSay('Export stopped.')}

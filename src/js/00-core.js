@@ -22,7 +22,7 @@ const CH=[{off:0,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:3,t:[0,4,7,11],v:[4,7,1
  /* v1.0: the minor iv (the gospel chord): the IV turning minor */
  {off:5,t:[0,3,7,10],v:[3,7,10,14],n:'m9'}];
 const PL=['drums','perc','bass','chank','keys','lead','hstr'];
-const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOX'};
+const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS'};
 const COL={key:'#e8c547',seed:'#e8c547',drums:'#e8c547',perc:'#f3a712',bass:'#e4572e',chank:'#2fa89a',keys:'#a297e0',lead:'#a7c957',hstr:'#e889a8',pack:'#f3e6d0',vox:'#f3e6d0'};
 const ERA={disco:{swing:.56,bpm:118,lead:'riff',htone:'vapluck',btone:'round',keys:'rhodes',kit:'707',bass:'chic',le:.15},space:{swing:.54,bpm:108,lead:'arp',htone:'supersaw',btone:'moog',keys:'pad',kit:'808',bass:'moog',le:.45},house:{swing:.58,bpm:124,lead:'acid',htone:'stab',btone:'fm',keys:'piano',kit:'909',bass:'octave',le:.2}};
 function applyScale(){const sc=(SCALES[S.scale]||SCALES.aeolian).s;SCALE.splice(0,7,...sc);const st=i=>sc[i%7]+12*Math.floor(i/7);
@@ -64,3 +64,12 @@ const swing=()=>{if(S.swing!=null)return S.swing;const pk=typeof curPack==='func
 let MREC=null;
 const GM_DRUM={kick:36,snare:38,clap:39,rim:37,rd:51,crash:49,tomL:45,tomM:47,tomH:50,cb:56,sh:70,tb:54,congaH:62,congaL:64},PERC_GM=new Set(['cb','sh','tb','congaH','congaL']);
 function MT(part,t,notes,len,vel){if(!MREC||t<MREC.t0-.01)return;const a=Array.isArray(notes)?notes:[notes];for(const m of a)if(isFinite(m))MREC.ev.push([part,t,Math.round(m),Math.max(.03,len||.2),vel==null?.8:vel])}
+
+/* v1.1 knob values in words everywhere: a value picks a word from a list (the first word is for 'off / zero') */
+const kWord=(v,W)=>v<.03?W[0]:W[1+Math.min(W.length-2,Math.floor(v*(W.length-1)))];
+const KW={amt:['off','a touch','some','a lot','full'],res:['flat','soft','ringing','sharp','whistling'],pump:['off','gentle','breathing','pumping','heavy'],tape:['clean','warm','worn','crunchy','wrecked'],
+ grit:['clean','warm','gritty','dirty','fuzzy'],space:['dry','small room','room','hall','far away'],filt:['closed','dark','warm','bright','open'],width:['mono','narrow','normal','wide','very wide']};
+const kAmt=v=>kWord(v,KW.amt);
+const kDb=d=>d<=-9?'very quiet':d<=-4?'quieter':d<0?'a bit down':d<.5?'as made':d<=3?'a bit up':d<=6?'louder':'very loud';
+const kLvl=v=>v<.03?'off':v<.4?'soft':v<.56?'a bit down':v<.7?'as made':v<.85?'louder':'up front';
+const kSwing=s=>s<.515?'straight':s<.545?'a little':s<.585?'swung':'heavy';

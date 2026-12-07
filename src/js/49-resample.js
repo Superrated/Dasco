@@ -331,7 +331,7 @@ function loopToVox(){if(!SMP){sgtSay('Nothing to send yet. Sample or dig first.'
   const out=ctx.createBuffer(1,n,sr),o=out.getChannelData(0),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<n;i++)o[i]=(l[st+i]+r[st+i])*.5;
   const fade=Math.floor(sr*.006);for(let i=0;i<fade;i++){o[i]*=i/fade;o[n-1-i]*=i/fade}
   let i=S.vox.findIndex(v=>!v.buf);if(i<0){i=(S.voxNext||0)%S.vox.length;S.voxNext=i+1}S.vox[i].buf=normBuf(out);S.vox[i].bufR=null;playVox(i,ctx.currentTime+.03);
-  sgtSay('2 beats sent to VOX slot '+(i+1)+'. Find it on the VOX step.');return i}
+  sgtSay('2 beats sent to vocal pad '+(i+1)+'. Find it on the VOCALS step.');return i}
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */
 async function loopAll(){try{const db=await smpDB();return await new Promise((res,rej)=>{const st=db.transaction('crate').objectStore('crate'),out=[];const q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){out.push({id:c.key,...auExpand(c.value)});c.continue()}else res(out.sort((a,b)=>b.id-a.id))};q.onerror=()=>rej(q.error)})}catch(e){return []}}
@@ -402,9 +402,9 @@ function licName(u){u=String(u||'');if(!u)return 'free licence';if(/publicdomain
 function creditLine(c){if(!c)return '';if(c.file)return 'Your file: '+c.title;return '"'+c.title+'" by '+c.artist+(c.year?' ('+c.year+')':'')}
 function creditFull(c){if(!c||c.file)return creditLine(c);return creditLine(c)+(c.album&&c.album!==c.title?', from "'+c.album+'"':'')+'. '+licName(c.license)+'. '+c.url}
 function creditSheet(){const c=SMP&&SMP.credit;if(!c){sgtSay('This loop is from your own song: all yours.');return}sheet(b=>{b.append(el('h2','','CREDIT'));
-  if(c.file){b.append(el('p','','From your file "'+c.title+'". If it is someone else\'s music, credit them when you share your track.'))}
+  if(c.file){b.append(el('p','','From your file "'+c.title+'". If it is someone else\'s music, credit them when you share your song.'))}
   else{b.append(el('p','','"'+c.title+'"'),el('p','','by '+c.artist+(c.year?' · '+c.year:'')),...(c.album&&c.album!==c.title?[el('p','','from "'+c.album+'"')]:[]),el('p','','Licence: '+licName(c.license)));
-   const a=el('a','',c.url);a.href=c.url;a.target='_blank';a.rel='noopener';b.append(a,el('p','','Credit the artist when you share a track that uses this sample. BY licences ask for that, SA asks you to share under the same licence, NC means no commercial use.'))}
+   const a=el('a','',c.url);a.href=c.url;a.target='_blank';a.rel='noopener';b.append(a,el('p','','Credit the artist when you share a song that uses this sample. BY licences ask for that, SA asks you to share under the same licence, NC means no commercial use.'))}
   const cp=btn('COPY CREDIT',async()=>{try{await navigator.clipboard.writeText('Sample: '+creditFull(c));cp.textContent='COPIED'}catch(e){cp.textContent='COPY FAILED'}},'gold');b.append(row(cp,btn('CLOSE',closeSheet)))})}
 
 /* v0.204 VOCAL CUT: pick any piece of the record, file or loop with a free start and end (no bars, no tempo fitting) and send it to a VOX pad */
@@ -432,7 +432,7 @@ function vcutSheet(){const src=vcutSrc();if(!src){sgtSay('Nothing to cut yet. Sa
   const rw=(...xs)=>{const r=el('div','arow');xs.forEach(([t,f])=>{const x=el('button','',t);x.addEventListener('click',()=>{f();clamp();W0=win();redraw();play()});r.append(x)});b.append(r)};
   rw(['◀ START',()=>V.s-=sr*.01],['START ▶',()=>V.s+=sr*.01],['◀ END',()=>V.e-=sr*.01],['END ▶',()=>V.e+=sr*.01]);
   rw(['▶ PLAY',()=>{}],['SNAP TO WORD',()=>{const w=Math.round(sr*.25);let best=V.s,bv=0;for(let i=Math.max(1,V.s-w);i<Math.min(n,V.s+w);i+=64){const d=Math.abs(A[i])-Math.abs(A[i-64]||0);if(d>bv){bv=d;best=i-64}}V.s=best}]);
-  const send=btn('SEND TO A VOX PAD',()=>{stopPv();const len=V.e-V.s,out=ctx.createBuffer(1,len,sr),o=out.getChannelData(0);for(let i=0;i<len;i++)o[i]=(A[V.s+i]+B[V.s+i])*.5;
+  const send=btn('SEND TO A VOCAL PAD',()=>{stopPv();const len=V.e-V.s,out=ctx.createBuffer(1,len,sr),o=out.getChannelData(0);for(let i=0;i<len;i++)o[i]=(A[V.s+i]+B[V.s+i])*.5;
    const f=Math.min(Math.floor(sr*.006),len>>2);for(let i=0;i<f;i++){o[i]*=i/f;o[len-1-i]*=i/f}let k=S.vox.findIndex(v=>!v.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
    S.vox[k].buf=normBuf(out);S.vox[k].bufR=null;S.vox[k].credit=SMP&&SMP.credit||null;{const nm=(SMP&&SMP.credit&&!SMP.credit.file?SMP.credit.title:SMP&&SMP.title||'Vocal')+' '+(V.s/sr).toFixed(1)+'s';S.vox[k].name=nm;voxSave(S.vox[k].buf,nm,SMP&&SMP.credit)}playVox(k,ctx.currentTime+.03);closeSheet();sgtSay('Your cut ('+(len/sr).toFixed(2)+' s) is on vocal pad '+(k+1)+' and kept in LIBRARY → VOCALS.');saveSoon()},'gold');
   b.append(row(send,btn('CLOSE',()=>{stopPv();closeSheet()})));redraw()})}

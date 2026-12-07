@@ -7,7 +7,7 @@ function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.addEventListener('cl
 function lab(t){const l=el('label','',t);return l}
 function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');const up=()=>{bv.textContent=S.bpm+' BPM';kv.textContent=nn(S.key)+' '+(SCALES[S.scale]||SCALES.aeolian).n.toLowerCase();setTempoNodes();saveSoon()};
   const pr=el('input');pr.type='range';pr.id='pumpR';pr.min=0;pr.max=100;pr.value=Math.round(S.pump*100);pr.addEventListener('input',()=>{S.pump=pr.value/100;saveSoon()});const pl=lab('PUMP');pl.htmlFor='pumpR';
-  const swv=el('span','val'),swu=()=>{swv.textContent=Math.round(swing()*100)+'%'};const lr=el('input');lr.type='range';lr.id='swingR';lr.min=50;lr.max=62;lr.value=Math.round(swing()*100);lr.addEventListener('input',()=>{S.swing=lr.value/100;swu();saveSoon()});const ll=lab('SWING');ll.htmlFor='swingR';swu();
+  const swv=el('span','val'),swu=()=>{swv.textContent=kSwing(swing())};const lr=el('input');lr.type='range';lr.id='swingR';lr.min=50;lr.max=62;lr.value=Math.round(swing()*100);lr.addEventListener('input',()=>{S.swing=lr.value/100;swu();saveSoon()});const ll=lab('SWING');ll.htmlFor='swingR';swu();
   const gr=el('input');gr.type='range';gr.id='gritR';gr.min=0;gr.max=100;gr.value=Math.round(S.grit*100);gr.addEventListener('input',()=>{S.grit=gr.value/100;setGrit();saveSoon()});const gl=lab('GRIT');gl.htmlFor='gritR';
   const vi=el('input');vi.type='range';vi.id='vintR';vi.min=0;vi.max=100;vi.value=Math.round(vint()*100);vi.addEventListener('input',()=>{S.vint=vi.value/100;if(ctx)vinylLevel();saveSoon()});const vl=lab('VINTAGE');vl.htmlFor='vintR';
   const eng=el('div','seg');[['RICH',false],['LIGHT',true]].forEach(([t,v])=>{const x=btn(t,()=>{S.light=v;if(v)dropMI();else initMI();[...eng.children].forEach(c=>c.classList.toggle('on',c.textContent===(S.light?'LIGHT':'RICH')));saveSoon()});x.style.minHeight='42px';x.classList.toggle('on',S.light===v);eng.append(x)});
@@ -101,7 +101,7 @@ function toggleRec(){ensureAudio();if(EXPA){exportCancel();return}if(rec){stopRe
   $('#bRec').classList.add('on');$('#bRec').textContent='■ STOP REC';if(!S.playing)start();toast('Recording: WAV + MIDI')}
 function stopRec(){if(!rec)return;const r=rec;rec=null;try{(M.out||M.comp).disconnect(r.sp)}catch(e){}try{r.sp.disconnect()}catch(e){}
   const tEnd=ctx.currentTime,ev=MREC?MREC.ev.filter(e=>e[1]<tEnd):[],t0=MREC?MREC.t0:r.t0;MREC=null;
-  $('#bRec').classList.remove('on');$('#bRec').textContent='● REC TRACK';
+  $('#bRec').classList.remove('on');$('#bRec').textContent='● REC SONG';
   const wav=makeWav(r.L,r.R,r.sr),mid=makeMidi(ev,t0,r.bpm);takeSheet(wav,mid,ev.length)}
 /* 16-bit stereo WAV */
 function makeWav(L,R,sr){const n=L.reduce((a,x)=>a+x.length,0),buf=new ArrayBuffer(44+n*4),v=new DataView(buf);const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
@@ -142,8 +142,8 @@ function exportGo(){ensureAudio();if(rec)stopRec();if(S.playing)stop();S.mode='t
    const left=Math.max(0,EXP.L-done);$('#bRec').textContent='■ '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');setTimeout(tick,500)};tick()},60);sgtSay('Exporting your song: it plays all the way through. Hands off, enjoy the show!')}
 
 /* v1.1 HOW IT WORKS: one topic per page, BACK / NEXT, never scrolls */
-const HELP=[['THE THREE TABS','Build, song, menu.','BUILD makes the groove, one layer at a time. SONG turns it into a full track. MENU keeps and shares it: save, your grooves, export, backup, settings.'],
- ['BUILD YOUR GROOVE','One card per layer.','Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one layer alone, MINE lets you pick from the library or write your own, NONE leaves a layer out.'],
+const HELP=[['THE THREE TABS','Build, song, menu.','BUILD makes the groove, one part at a time. SONG turns it into a full song. MENU keeps and shares it: save, your grooves, export, backup, settings.'],
+ ['BUILD YOUR GROOVE','One card per part.','Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a layer out.'],
  ['TWEAK A PART','Buttons on top, knobs below.','↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name sits on top, the value below, gold means it is on. A button with ▾ opens a list. SOUND ▾ picks the instrument. The roll shows what the part plays; ✏ WRITE lets you change the notes. UNDO takes a step back.'],
  ['VOCALS','Up to four.','Record or load a vocal on a pad. STYLE gives it a sound (filter, phaser, vocoder, talkbox and more), WHEN decides where it sings in the song. AUTO places them for you.'],
  ['SAMPLE IT','A loop from a record or your own song.','DIG A RECORD picks a cut from a crate, the original artist always credited. Or use your own song, a WAV file or a saved loop. The loop can play on top of the band or replace one part.'],

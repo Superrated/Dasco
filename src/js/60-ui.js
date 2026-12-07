@@ -67,7 +67,7 @@ const BLK_ORDER=[0,1,8,2,3,4,5,6,7];
 function buildBlocks(){try{songTilesBuild()}catch(e){console.warn(e)}}
 function refreshBlocks(){const k=S.playing?(S.ui.blk??S.blk):S.blk,pb=S.playing?clamp(S.ui.pbar,0,7):0,B=BLOCKS[k];
   {const lb=$('#bLoop');if(lb){lb.hidden=!SMP;lb.innerHTML='LOOP<br>'+(S.smpWhole===false?'HOOK PARTS':'WHOLE SONG')}}{const fb=$('#bForm');if(fb)fb.textContent=(FORMS.find(x=>x[0]===formOf())||['','LENGTH'])[1]+' '+formMins(formOf())}
-  $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack='';$('#blkInfo').textContent=(curPack()?curPack().n:'CHOOSE A PACK')+(!S.auto&&S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:'');/* v1.0: the pack name opens the pack sheet; the song strip shows where you are */
+  $('#blkName').textContent=B.name;$('#blkInfo').dataset.pack='';$('#blkInfo').textContent=(curPack()?curPack().n:'PICK A PACK')+(!S.auto&&S.qBlk!=null?' · next: '+BLOCKS[S.qBlk].name:'');/* v1.0: the pack name opens the pack sheet; the song strip shows where you are */
   $('#bAuto').classList.toggle('on',S.auto);$('#bAuto').textContent=S.auto?'■ SONG ON':'▶ PLAY SONG';
   try{songTilesTick()}catch(e){}
   document.querySelectorAll('#moves button').forEach(b=>{const v=S.live[b.dataset.m];b.classList.toggle('on',!!v);b.lastChild.textContent=v?(typeof v==='object'?(v.n-v.i):v)+' bars':''})}
@@ -113,7 +113,7 @@ function mixView(box){const rows=el('div','mixrows songmix');
   /* the whole track: one sound to pick, and how loud */
   const pr=el('div','frow mstpre');MST_PRE.forEach(([n,V])=>{const on=Object.entries(V).every(([k,x])=>Math.abs(mst(k)-x)<.01);const b=btn(n,()=>{ensureAudio();Object.entries(V).forEach(([k,x])=>mstSet(k,x));toast('Sound: '+n);songViewDraw()});if(on)b.classList.add('on');pr.append(b)});
   const lr=el('div','mixrow mstrow'),ll=el('input');ll.type='range';ll.min=0;ll.max=1;ll.step=.01;ll.value=mst('loud');ll.addEventListener('input',()=>{ensureAudio();mstSet('loud',+ll.value);songViewDraw.k&&0});lr.append(el('b','','LOUDNESS'),ll);
-  box.append(el('p','minehint mixhint','ON / OFF: only in '+tileNameOf(S.blk)+', the part of the song playing now'),rows,row(btn('MIXER: FILTER · GRIT · SPACE ▸',()=>{ensureAudio();mixerSheet()})),el('h3','mixh','THE WHOLE TRACK'),pr,lr,...mixFeel())}
+  box.append(el('p','minehint mixhint','ON / OFF: only in '+tileNameOf(S.blk)+', the block playing now'),rows,row(btn('MIXER: FILTER · GRIT · SPACE ▸',()=>{ensureAudio();mixerSheet()})),el('h3','mixh','THE WHOLE SONG'),pr,lr,...mixFeel())}
 /* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
 function mixFeel(){const sl=(lab,get,set)=>{const r=el('div','mixrow mstrow'),i=el('input');i.type='range';i.min=0;i.max=1;i.step=.01;i.value=get();i.addEventListener('input',()=>{ensureAudio();set(+i.value);saveSoon()});r.append(el('b','',lab),i);return r};
   const d=el('div','mixrow mstrow dgrow'),db=btn(S.dense===false?'OFF':'ON',()=>{S.dense=S.dense===false;db.textContent=S.dense===false?'OFF':'ON';db.className=S.dense===false?'mute':'on';saveSoon()});db.className=S.dense===false?'mute':'on';d.append(el('b','','DENSITY GUARD'),el('small','dgh','max 4 parts at once'),db);
@@ -121,7 +121,7 @@ function mixFeel(){const sl=(lab,get,set)=>{const r=el('div','mixrow mstrow'),i=
   return [tri,d]}
 /* MASTER: five sounds to start from, then six sliders. 50% is neutral */
 const MST_PRE=[['PUNCHY',{loud:.5,bass:.5,air:.55,width:.5,tape:.3,pump:.25}],['WARM',{loud:.45,bass:.65,air:.35,width:.45,tape:.55,pump:.2}],['CLUB',{loud:.68,bass:.68,air:.55,width:.4,tape:.35,pump:.4}],['RADIO',{loud:.8,bass:.5,air:.7,width:.55,tape:.3,pump:.2}],['OPEN',{loud:.35,bass:.45,air:.6,width:.65,tape:.15,pump:.15}]];
-const MST_K=[['loud','LOUDNESS',v=>(v>=.5?'+':'')+((v-.5)*12).toFixed(1)+' dB'],['bass','LOW END',v=>(v>=.5?'+':'')+((v-.5)*12).toFixed(1)+' dB'],['air','AIR',v=>(v>=.5?'+':'')+((v-.5)*10).toFixed(1)+' dB'],['width','WIDTH',v=>Math.round(v*200)+'%'],['tape','TAPE',v=>Math.round(v*100)+'%'],['pump','PUMP',v=>Math.round(v*100)+'%']];
+const MST_K=[['loud','LOUDNESS',v=>kDb((v-.5)*12)],['bass','LOW END',v=>{const d=(v-.5)*12;return d<-3?'thin':d<-.5?'lighter':d<.5?'as made':d<3?'fuller':'heavy'}],['air','AIR',v=>{const d=(v-.5)*10;return d<-2.5?'dark':d<-.5?'softer':d<.5?'as made':d<2.5?'brighter':'airy'}],['width','WIDTH',v=>kWord(v,KW.width)],['tape','TAPE',v=>kWord(v,KW.tape)],['pump','PUMP',v=>kWord(v,KW.pump)]];
 function mst(k){const d={loud:.5,bass:.5,air:.5,width:.5};if(k==='tape')return S.grit??.3;if(k==='pump')return S.pump??.2;return (S.mst&&S.mst[k]!=null)?S.mst[k]:d[k]}
 function mstSet(k,v){if(k==='tape'){S.grit=v;setGrit()}else if(k==='pump'){S.pump=v;S.pumpSet=true}else{S.mst=S.mst||{};S.mst[k]=v}applyMaster();saveSoon()}
 function applyMaster(){if(!ctx||!M.master)return;const t=ctx.currentTime;/* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */M.master.gain.setTargetAtTime(.28*Math.pow(10,(mst('loud')-.5)*12/20),t,.05);if(M.mBass)M.mBass.gain.setTargetAtTime((mst('bass')-.5)*12-2,t,.05);/* v1.0 reference check (23 songs): the top end measured ~3.5 dB hot, so the AIR centre is 0 dB now (was +3) */if(M.air)M.air.gain.setTargetAtTime((mst('air')-.5)*10-5,t,.05);if(M.widen)M.widen.gain.setTargetAtTime(.3*mst('width')/.5,t,.05)}

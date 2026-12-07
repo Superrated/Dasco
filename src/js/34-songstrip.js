@@ -35,7 +35,7 @@ function tileNameOf(k){try{const runs=songRuns(),names=runNames(runs),pos=S.play
 function songTilesTick(){const on=S.playing&&S.mode==='track',pos=S.songPos||0,pb=clamp((S.ui&&S.ui.pbar)||0,0,7),cur=(S.ui&&S.ui.blk)??S.blk;
   document.querySelectorAll('#blocks .blk').forEach(b=>{const at=+b.dataset.at,n=+b.dataset.n,now=on&&(S.auto?pos>=at&&pos<at+n:+b.dataset.k===cur&&at===S.selAt);b.classList.toggle('now',now);
     b.lastChild.style.width=now?((S.auto?(pos-at+(pb+1)/8)/n:(pb+1)/8)*100)+'%':'0'});
-  const L=$('#songLine');if(L){const pk=curPack(),f=formOf(),t=(pk?pk.n:'CHOOSE A PACK')+' · '+(FORMS.find(x=>x[0]===f)||['','SONG'])[1]+' '+formMins(f);if(L.firstChild.textContent!==t)L.firstChild.textContent=t}}
+  const L=$('#songLine');if(L){const pk=curPack(),f=formOf(),t=(pk?pk.n:'PICK A PACK')+' · '+(FORMS.find(x=>x[0]===f)||['','SONG'])[1]+' '+formMins(f);if(L.firstChild.textContent!==t)L.firstChild.textContent=t}}
 /* PLAY: the song from the selected tile, or with LOOP on just that block, round and round */
 function songPlaySel(){const runs=songRuns(),r=runs.find(x=>x.at===S.selAt)||runs[0];clearTimeout(_audT);
   if(S.loopBlk){if(S.playing)stop();S.mode='track';S.auto=false;pickBlock(r.k);start()}else songJump(r.at)}
