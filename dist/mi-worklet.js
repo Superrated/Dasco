@@ -331,7 +331,7 @@ class StrVoice { // rings string-synth voice: fundamental + 2 octaves
   constructor() { this.o = [new SSO(), new SSO(), new SSO()]; this.env = new Env(); this.amp = new Float32Array(6); this.hz = 220; this.target = 220; this.bend = 0; this.bendT = 0; this.bk = 0; this.vib = 0; this.vibPh = Math.random(); this.age = 0; this.pan = 0.5; this.gain = 1; this.vibDepth = 0; this.vibRate = 5.2; this.det = 0; this.sw = 0; this.lpz = 0; }
   on(m, a, d, s, r, reg, gain, glide) { this.sw = 0; this.lpz = 0; this.target = mtoh(m); if (!glide || !this.env.stage) this.hz = this.target; this.glide = glide ? 1 - Math.exp(-1 / (0.06 * SR)) : 1; this.env.on(a, d, s, r); registration(reg, this.amp); this.gain = gain; this.bend = 0; this.bendT = 0; this.age = 0; }
   off(fallSemis, fallTime) { this.env.off(); if (fallSemis) { this.bendT = -fallSemis; this.bk = 1 - Math.exp(-1 / (fallTime * SR / 3)); } }
-  tick() { if (!this.env.stage) return 0; this.age++;
+  tick() { if (!this.env.stage) return 0; if (this.wait > 0) { this.wait--; return 0; } this.age++;
     if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
     if (this.bendT !== this.bend) this.bend += (this.bendT - this.bend) * this.bk;
     this.vibPh += this.vibRate / SR; if (this.vibPh >= 1) this.vibPh -= 1;
@@ -532,7 +532,7 @@ class DiscoEngine extends AudioWorkletProcessor {
   constructor() {
     super(); this.q = []; this.frame = 0;
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
-    this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice()]; this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
+    this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
     this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
@@ -552,9 +552,10 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
     else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
-      for (let k = 0; k < 2; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a; v.on(e.m, a0 * (1.5 + 0.7 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.38 + 0.06 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.06 * (k + 1)), H.g * 0.5 * (e.vel != null ? e.vel : 1), true); v.vibDepth = H.vib * (e.vs || 1) * (0.8 + 0.35 * k); v.vibRate = 4.6 + 1.2 * k; v.vibPh = 0.37 * (k + 1); v.det = k ? -0.08 : 0.07; v.pan = k ? 0.88 : 0.4; v.ttl = this.hs.ttl; }
+      /* v1.0 SECTION: 4 more players, each a little out of tune (a new random few cents every note), a little late (0-30 ms), with its own vibrato speed and depth and its own seat left to right */
+      for (let k = 0; k < 4; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage; v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
       if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
-    else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); this.hsx[0].off(); this.hsx[1].off(); }
+    else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
     else if (ev === 'hk') { const ttl = e.len != null ? Math.round(e.len * SR) : 0;
       this.hk.on(e.m, 0.012, 0.25, 0.75, 0.18, 0.58, 1.7, !!e.slide); this.hk.vibDepth = 0.08; this.hk.pan = 0.44; this.hk.ttl = ttl;
       this.hk2.on(e.m + 12, 0.012, 0.25, 0.75, 0.18, 0.66, 1.0, !!e.slide); this.hk2.vibDepth = 0.08; this.hk2.pan = 0.58; this.hk2.ttl = ttl; }
@@ -569,12 +570,12 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
     else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
     else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
-    else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx[0].off(); this.hsx[1].off(); }
+    else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
   idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; /* v0.223: the Plaits strings count too (they went silent after one block) */ for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
     const c = this.chank; if (c.q.length || c.nz > 0 || c.pk > 0) return false; for (const v of c.st) if (v.hz) return false;
-    for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage || this.hsx[0].env.stage || this.hsx[1].env.stage) return false;
+    for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage || this.hsx.some(v => v.env.stage)) return false;
     for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
     const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oL2 = outputs[3][1] || null, oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
@@ -590,7 +591,7 @@ class DiscoEngine extends AudioWorkletProcessor {
       let l = 0, r = 0, l2 = 0, r2 = 0;
       for (let j = 0; j < 10; j++) { const v = this.str[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(v.fall ? 7 : 0, 0.35); } const x = v.tick(); if (v.bus) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
       for (let h = 0; h < 4; h++) { const v = h === 0 ? this.hs : h === 1 ? this.hs2 : h === 2 ? this.hk : this.hk2; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); if (h < 2) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
-      for (let j = 0; j < 2; j++) { const v = this.hsx[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); l2 += x * (1 - v.pan); r2 += x * v.pan; }
+      for (let j = 0; j < 4; j++) { const v = this.hsx[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); l2 += x * (1 - v.pan); r2 += x * v.pan; }
       for (let j = 0; j < 18; j++) { const v = this.ps[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick() * 0.5; l2 += x * (1 - v.pan); r2 += x * v.pan; }
       if (oH) { if (l2 !== 0 || r2 !== 0) this.ens2Idle = 0; else this.ens2Idle++; if (this.ens2Idle < 6000) { this.ens2.tick(l2, r2); oH[0][i] = this.s2L.lp(this.ens2.ol); oH[1][i] = this.s2R.lp(this.ens2.or); } else { oH[0][i] = 0; oH[1][i] = 0; } } else { l += l2; r += r2; }
       if (l !== 0 || r !== 0) this.ensIdle = 0; else this.ensIdle++;
