@@ -175,7 +175,7 @@ class SSO {
 }
 /* rings string synth registrations (fundamental, octave, two octaves; square + saw each) */
 const REG = [[1,0,0,0,0,0],[1,1,0,0,0,0],[1,0,1,0,0,0],[1,.1,0,0,1,0],[1,.5,1,0,1,0],[1,1,1,1,1,1],[0,1,1,1,1,0],[0,.5,1,0,1,0],[0,0,1,0,1,0],[0,0,0,0,1,0],[0,0,0,0,0,1]];
-function registration(r, out) { r *= 10 - 0.001; const i = Math.floor(r), f = r - i; let tot = 0; for (let k = 0; k < 6; k++) { out[k] = REG[i][k] + (REG[i + 1][k] - REG[i][k]) * f; tot += out[k]; } for (let k = 0; k < 6; k++) out[k] /= tot; }
+function registration(r, out) { r = r >= 0 && r <= 1 ? r : 0.6; /* never trust the caller: a missing value used to stop the engine */ r *= 10 - 0.001; const i = Math.floor(r), f = r - i; let tot = 0; for (let k = 0; k < 6; k++) { out[k] = REG[i][k] + (REG[i + 1][k] - REG[i][k]) * f; tot += out[k]; } for (let k = 0; k < 6; k++) out[k] /= tot; }
 
 /* rings::Ensemble (three modulated taps per side) */
 class Ensemble {
@@ -577,7 +577,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
-      while (this.q.length && this.q[0].t <= tNow) this.apply(this.q.shift());
+      while (this.q.length && this.q[0].t <= tNow) { try { this.apply(this.q.shift()); } catch (e) { /* one bad note must never silence the whole band */ } }
       const f = this.frame;
       if (this.bassOffAt && f >= this.bassOffAt) { this.bass.off(); this.bassOffAt = 0; }
       { const v = this.pb; let pbx = 0; if (v.env.stage) { if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } pbx = v.tick(); } oB[i] = this.bass.tick() + pbx; }

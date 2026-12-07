@@ -33,6 +33,16 @@ async def page(b, url, w=390, h=844, clear=True):
 # ---------------------------------------------------------------- the tests
 
 @test
+async def strings_every_sound_survives_a_stab(b, url):
+    """Every strings sound plays a stab, a hit, a swell and a line without stopping the voice engine."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));await w(500);if(!MI)return ['no engine'];const errs=[];MI.onprocessorerror=e=>errs.push(String(e.message||e));
+      for(const [id] of SOUNDS.hstr){S.strSnd=id;applySounds();const t=ctx.currentTime+.05;stringStab(t,0);for(const k of ['hit','trem','swell','line','ost','run','drip','fall'])playStr({t:k,len:4,i:9,c:1},t+.1,.12,0);await w(260)}
+      await w(300);return errs}''')
+    check(r == [], f'voice engine errors: {r[:2]}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def walk_all_steps(b, url):
     """Every walkthrough step: pick a card, open its tweak page, no errors."""
     pg = await page(b, url)

@@ -154,7 +154,9 @@ function swoopAt(t0,t1,notes){const f=BQ('lowpass',1200,.6),g=G(0);f.frequency.s
   f.connect(g).connect(M.ensIn)}
 /* string stab with an echo throw: the signpost from the case studies */
 function stringStab(t,ci,nn,ec){MT('hstr',t,nn||chordNotes(ci,67),.3,.8);const notes=nn||chordNotes(ci,67,true).slice(1),SP=strP();ec=ec??.7;if(SP.stab){SP.stab(t,ci,notes);if(M.strEcho){M.strEcho.gain.setValueAtTime(ec*.7,t);M.strEcho.gain.setTargetAtTime(0,t+.2,.05)}return}
-  if(MI)miPost({t,ev:'str',notes,a:.003,d:.12,s:.25,r:.22,reg:SP.reg,gain:1.5,len:.16,fall:0});
+  /* v1.0 fix: the VA/FM string sounds have no registration; sending the stab without one stopped the whole voice engine. They now play the stab with their own voice */
+  if(MI&&SP.pk)miPost({t,ev:'ps',notes,len:.16,kind:SP.pk,vel:1.15});
+  else if(MI)miPost({t,ev:'str',notes,a:.003,d:.12,s:.25,r:.22,reg:SP.reg??.62,gain:1.5,len:.16,fall:0});
   else keysNote(t,notes,.16,{stab:1,vel:.09});
   if(M.strEcho){M.strEcho.gain.setValueAtTime(ec,t);M.strEcho.gain.setTargetAtTime(0,t+.2,.05)}}
 
