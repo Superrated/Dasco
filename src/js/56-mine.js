@@ -40,9 +40,9 @@ const BLAD=['l','0','2','3','4','5','6','b','o','h','>'],BLADN={l:'R↓',0:'R',2
 /* bass lines written before v1.0 used the 8-step ladder: move them onto the new one */
 (MINE2.bass||[]).forEach(O=>{if(O.bv!==2){O.ev.forEach(e=>{if(e[1]>=2)e[1]+=1});O.bv=2}});
 const MINE_W={
- lead:{word:'HOOK',max:9,def:4,get:()=>{const sp=S.players.lead&&S.players.lead.spec;const H=sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null;return H&&H.own?H:null},
+ lead:{word:'HOOK',max:9,def:4,get:()=>{const sp=S.players.lead&&S.players.lead.spec;const H=sp&&sp.hook!=null?hookOf(sp):null;return H&&H.own?H:null},
   name:(e,ci)=>{try{return nn(((chordTone(ci,e[1],50)%12)+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/9,
-  make:from=>{const n=HOOK_LIB.filter(H=>H.own).length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?HOOK_LIB[sp.hook%HOOK_LIB.length]:null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
+  make:from=>{const n=HOOK_LIB.filter(H=>H.own).length+1,sp=S.players.lead.spec,F=from&&sp&&sp.hook!=null?hookOf(sp):null,H={n:'MY HOOK '+n,r:'MINE',d:'written by you',mode:'chord',ev:F&&F.mode==='chord'?F.ev.map(e=>e.slice()):[],snd:F?F.snd.slice():['vapluck','vasquare','fmclav'],echo:F?F.echo??.2:.2,own:1};HOOK_LIB.push(H);return H},
   vel:1,apply:H=>mineUse(H),store:()=>mineStore(),play:(e,ci)=>leadNote(ctx.currentTime+.01,chordTone(ci,e[1],50)+12*kn('lead','oct',0),Math.min(.6,e[2]*sd()),false,{})},
  bass:{word:'BASSLINE',max:BLAD.length-1,def:1,get:()=>{const sp=S.players.bass&&S.players.bass.spec;return sp&&sp.ownN?MINE2.bass.find(O=>O.n===sp.ownN)||null:null},
   name:(e,ci)=>e[1]===BLEAD?'→':BLADN[BLAD[e[1]]]+' '+nn(mineBassPc(e[1],ci)),
@@ -86,7 +86,7 @@ function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){ret
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
   if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='hstr')P.spec={ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
   S.walk.cur[p]={p,title:O.n,sub:'yours',rs:-1};dropCache(p);regen(p);dirty()}
-function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
+function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i,hookN:H.n};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
   S.walk.cur.lead={p:'lead',title:H.n,sub:'yours',rs:-1};dropCache('lead');regen('lead');dirty()}
 function mineCur(){return MINE_W.lead.get()}
 /* the pitch class the bass really plays for a ladder step (same rule as the sequencer) */

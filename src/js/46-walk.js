@@ -61,13 +61,13 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='chank'){const g=Math.floor(Math.random()*GTR_LIB.length);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}
   else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=PERC_NAMES[c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
-   if(k==='riff'){const ok=HOOK_LIB.map((H,i)=>i).filter(i=>!HOOK_LIB[i].own||HOOK_LIB[i].ev.length>3),h=ok[Math.floor(Math.random()*ok.length)],H=HOOK_LIB[h];c.f={kind:'riff',hook:h,kn:{echo:H.echo??.2}};c.snd=free?rnd(SOUNDS.lead)[0]:rnd(H.snd);c.title=H.n;c.sub=(H.r?H.r.toLowerCase()+' · ':'')+H.d+' · '+sn(c.snd)}
+   if(k==='riff'){const ok=HOOK_LIB.map((H,i)=>i).filter(i=>!HOOK_LIB[i].own||HOOK_LIB[i].ev.length>3),h=ok[Math.floor(Math.random()*ok.length)],H=HOOK_LIB[h];c.f={kind:'riff',hook:h,hookN:H.n,kn:{echo:H.echo??.2}};c.snd=free?rnd(SOUNDS.lead)[0]:rnd(H.snd);c.title=H.n;c.sub=(H.r?H.r.toLowerCase()+' · ':'')+H.d+' · '+sn(c.snd)}
    else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=k==='arp'?rnd(['juno','pluck','bell']):'square';c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
   else if(p==='hstr'){const st=rnd(STR_STYLES);c.f={style:st};c.dens=.5;c.title=sn(c.snd);c.sub=STR_NAMES[st]}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
   if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1}
-  if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=HOOK_LIB[c.f.hook%HOOK_LIB.length];S.leadDbl=H.dbl||0}
+  if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=hookOf(c.f);S.leadDbl=H.dbl||0}
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);/* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
   if(c.p==='keys'&&S.walk.cur.bass&&!S.askedFollow){S.askedFollow=true;saveSoon();askFollow()}else sgtSay(rnd(SGT[c.p].ok));

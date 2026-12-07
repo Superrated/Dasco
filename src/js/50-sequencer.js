@@ -182,7 +182,7 @@ function vlead(n){n=n.slice().sort((a,b)=>a-b);const prev=S._kv;let best=n,bd=1e
   S._kv=best;return best}
 /* v0.173 groove: only one part drives the 16ths. When the guitar (on) or the shaker already run 16ths, the tambourine plays 8ths. */
 /* v0.175: a written 4-bar hook plays its whole phrase (its rests are written in) */
-function hook4(){const sp=S.players.lead&&S.players.lead.spec;return !!(sp&&sp.kind==='riff'&&sp.hook!=null&&HOOK_LIB[sp.hook%HOOK_LIB.length].ev.some(e=>e[0]>=32))}
+function hook4(){const sp=S.players.lead&&S.players.lead.spec;return !!(sp&&sp.kind==='riff'&&sp.hook!=null&&hookOf(sp).ev.some(e=>e[0]>=32))}
 const percRest=()=>{const sp=S.players.perc&&S.players.perc.spec;return !!(sp&&(PERC_VAR[sp.pv||0]||{}).rest)};
 /* v0.193: move a note n steps up or down the song's scale (melody passing notes) */
 function scStep(m,n){if(!n)return m;const pcs=SCALE.map(x=>(x+S.key)%12),d=n>0?1:-1;for(let k=0;k<Math.abs(n);k++){m+=d;let g=0;while(!pcs.includes(((m%12)+12)%12)&&g++<3)m+=d}return m}
