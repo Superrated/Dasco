@@ -241,6 +241,20 @@ async def groove_keeps_its_loop_and_vocals(b, url):
     check(r['open'] == [124, True, True, True, True, True] and r['undo'] == [110, False, None, False, False], f"open {r['open']} / undo {r['undo']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+@test
+async def backup_holds_groove_audio(b, url):
+    """BACKUP: the loop and vocal inside a saved groove go into the zip and come back exactly after everything is wiped."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);
+      goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);stop();const n=SMP.buf.length,first=Math.round(SMP.buf.getChannelData(0)[1234]*32767);
+      const vb=ctx.createBuffer(1,24000,48000);vb.getChannelData(0).fill(.3);S.vox[2].buf=vb;S.vox[2].echo=true;crateSave('Keeper');await w(900);
+      let zip=null;saveFile=async(blob)=>{zip=blob};await backupAll();const size=zip.size,buf=await zip.arrayBuffer();
+      localStorage.removeItem(CRATE_KEY);const db=await smpDB();await new Promise(r=>{const t=db.transaction('audio','readwrite');t.objectStore('audio').clear();t.oncomplete=r});SMP=null;S.smp.on=false;S.vox[2].buf=null;S.vox[2].echo=false;
+      await restoreFrom(buf,'t.zip');await w(300);const G=crateList();crateLoad(0);await w(900);stop();
+      return {size,grooves:G.map(x=>x.name),loop:!!SMP&&SMP.buf.length===n&&Math.abs(Math.round(SMP.buf.getChannelData(0)[1234]*32767)-first)<=1,vox:!!S.vox[2].buf&&S.vox[2].buf.length===24000&&S.vox[2].echo===true}}''')
+    check(r['grooves'] == ['Keeper'] and r['loop'] and r['vox'], f'after restore: {r}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 # ---------------------------------------------------------------- runner
 
 @test
