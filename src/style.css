@@ -787,3 +787,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #blkPanel .bssub button{min-height:30px;font-size:11px!important}
 /* the chords screen carries one more row (its chords), so its roll may shrink further on short phones */
 @media (max-height:740px) and (orientation:portrait){#wknobs:has(.kchips.srow) #roll{min-height:56px}#wknobs:has(.kchips.srow) .kchips.srow .slab{display:none}}
+#wtools #wfollow.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
+#wtools #wgfollow.on{background:var(--gold);color:#2a1d22;border-color:var(--gold)}
