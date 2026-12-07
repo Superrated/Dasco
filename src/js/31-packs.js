@@ -128,28 +128,27 @@ function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=
   else if(id==='munich'){for(let i=4;i<8;i++){const x=at(i);if(x)x.hp=.15*(i-3)}}
   else if(id==='italo'){if(!x7.tomFill&&!x7.roll)x7.fill='laser'}
   else if(id==='rink'){x7.crash4=true}}
-/* v1.1 EPIC BUILDS, after Orbitron 9000's risers and drop hits. Only for the big build (into the PEAK, or out of the BREAK into the HOOK), over its last 4 bars:
-   'pump' = Orbitron's noise riser: white noise climbing from 500 Hz to 9 kHz that pumps on every beat
-   'shep' = Orbitron's Shepard climb: the chord gliding up two octaves while blips speed up from 8ths to 16ths to 32nds
-   both with a rising high-pass on the whole mix (the lows thin out), the kick dropping first and the percussion after it, a reverb swell over the last 2 bars,
-   and a drop hit on bar 1: a snare explosion with a noise down-sweep and a sub boom; the ride cymbal comes in for the block after.
-   Philly stays a live band: its strings swell instead. */
-const PACK_EPIC={paris:'pump',modern:'pump',garage:'pump',jack:'pump',rink:'pump',munich:'shep',italo:'shep',cosmic:'shep',philly:'strings'};
-function packEpic(at){const pk=curPack();if(!pk||!packMv())return;const kind=PACK_EPIC[pk.id];if(!kind)return;const x4=at(4)||at(S.pbar);if(!x4)return;
-  if(kind==='strings'){for(let i=4;i<8;i++){const x=at(i);if(x)x.strings='swell'}const x6=at(6);if(x6)x6.wash=2;return}
-  x4.epic=kind;S.landEpic=kind;for(let i=4;i<8;i++){const x=at(i);if(!x)continue;x.hp=Math.max(x.hp||0,.18*(i-3));if(i>=6)x.noKick=true;if(i===7)x.parts=x.parts.filter(q=>q!=='perc')}}
-function epicBuild(kind,t,bar,ci){if(!ctx||!M.master)return;const T=t+4*bar,beat=bar/4,out=G(1);out.connect(M.master);
-  if(kind==='pump'){const n=noiseSrc(t,4*bar+.2),f=BQ('bandpass',500,1.2),g=G(0),pm=G(1);f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(9000,T);
-   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.3,T);g.gain.setTargetAtTime(0,T,.02);for(let k=0;k<16;k++){const bt=t+k*beat;pm.gain.setValueAtTime(.12,bt);pm.gain.linearRampToValueAtTime(1,bt+beat*.8)}
-   n.connect(f).connect(g).connect(pm).connect(out)}
-  else{const notes=chordNotes(ci,48,true).slice(0,3),lp=BQ('lowpass',500,.7),g=G(0);lp.frequency.setValueAtTime(500,t);lp.frequency.exponentialRampToValueAtTime(6500,T);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.045,T);g.gain.setTargetAtTime(0,T,.03);
-   notes.forEach((m,j)=>{for(let o=0;o<2;o++){const os=osc('sawtooth',mtof(m+12*o),t);os.detune.value=(j-1)*8;os.frequency.setValueAtTime(mtof(m+12*o),t);os.frequency.exponentialRampToValueAtTime(mtof(m+12*o+24),T);os.connect(lp);os.start(t);os.stop(T+.15)}});lp.connect(g).connect(out);
-   const mkP=v=>{if(!ctx.createStereoPanner)return out;const q=ctx.createStereoPanner();q.pan.value=v;q.connect(out);return q},pL=mkP(-.6),pR=mkP(.6);
-   let bt=t,i=0;while(bt<T-.01){const p=(bt-t)/(4*bar),stp=p<.5?beat/2:p<.8?beat/4:beat/8,os=osc('square',mtof(notes[i%3]+24+12*Math.floor(p*2)),bt),bg=G(0),pn=i%2?pR:pL;
-    bg.gain.setValueAtTime(.02+.05*p,bt);bg.gain.exponentialRampToValueAtTime(.0005,bt+Math.min(.09,stp*.9));os.connect(bg).connect(pn);os.start(bt);os.stop(bt+.1);i++;bt+=stp}}
-  try{washBuild(t+2*bar,2*bar)}catch(e){}}
-function epicDrop(kind,t){if(!ctx||!M.master)return;const n=noiseSrc(t,1.6),f=BQ('bandpass',9000,.9),g=G(0);f.frequency.setValueAtTime(9000,t);f.frequency.exponentialRampToValueAtTime(250,t+1.3);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+1.4);
-  n.connect(f).connect(g).connect(M.master);try{snare(t,1);clap(t+.012,.8);crash(t,1);subBoom(t)}catch(e){}}
+/* v1.1 EPIC BUILDS, the idea of Orbitron 9000's launch (a build that keeps growing, then a clear drop) made from what disco and house records use.
+   Only for the big build (into the PEAK, or out of the BREAK into the HOOK), over its last 4 bars:
+   roll:   a drum roll that doubles up: quarter notes in bar 6, 8ths in bar 7, 16ths in bar 8 (clap, snare, kick, hat, toms climbing from low to high, or congas)
+   filter: the low-pass opens over the 4 bars (filter house)      hp: the lows are filtered away bar by bar (house)
+   swell:  the strings swell      run: a string run up in bar 8      timp / chime: timpani roll, chime shimmer (classic disco)
+   stab4:  a string stab on every beat of bar 8      laser: laser volley at the end      wash: a rising reverb
+   kickOut: the kick leaves for bars 7-8      rev: a reverse cymbal into the drop
+   The drop is the pack's own landing (crash, clap stack, stab or boom) with the full band; the ride cymbal comes in for the block after.
+   noRiser: the disco packs lose the noise riser of their normal build; the house and synth packs keep theirs. */
+const PACK_EPIC={paris:{roll:'clap',filter:1,kickOut:1,rev:1},modern:{noRiser:1,roll:'snare',swell:1,kickOut:1,rev:1},philly:{noRiser:1,roll:'tom',swell:1,run:1,timp:1,chime:1},
+ munich:{roll:'tom',hp:1,kickOut:1,laser:1},italo:{roll:'tom',stab4:1,laser:1,rev:1},cosmic:{noRiser:1,roll:'conga',swell:1,wash:1,kickOut:1},
+ garage:{roll:'hat',hp:1,kickOut:1,rev:1},jack:{roll:'kick',hp:1},rink:{noRiser:1,roll:'conga',stab4:1,swell:1}};
+function packEpic(at){const pk=curPack();if(!pk||!packMv())return;const E=PACK_EPIC[pk.id];if(!E)return;const x7=at(7);if(!x7)return;S.landEpic='ride';
+  for(let i=4;i<8;i++){const x=at(i);if(!x)continue;
+   if(E.noRiser)x.riser=0;if(E.roll&&i>=5){x.eroll={k:E.roll,st:i-4};x.roll=0;if(i===7){x.tomFill=false;x.fill=null}}
+   if(E.filter)x.sweep=Math.min(x.sweep,.35+.2*(i-4));if(E.hp)x.hp=Math.max(x.hp||0,.16*(i-3));if(E.swell)x.strings='swell';if(E.kickOut&&i>=6)x.noKick=true}
+  if(E.run)x7.strRun=true;if(E.timp)x7.timp=true;if(E.chime)x7.chime=true;if(E.stab4)x7.stab4=true;if(E.laser&&!x7.fill)x7.fill='laser';if(E.rev)x7.revIn=true;if(E.wash){const x6=at(6);if(x6)x6.wash=2}}
+/* the doubling drum roll, one step at a time */
+function epicRoll(e,t,bs){const on=e.st<=1?bs%4===0:e.st===2?bs%2===0:true;if(!on)return;const v=(.3+.17*e.st)*(.7+.3*bs/15),k=e.k;
+  if(k==='clap')clap(t,v);else if(k==='snare')snare(t,v);else if(k==='kick')kick(t,v*.9);else if(k==='hat')hat(t,false,v);else if(k==='conga')bongo(t,bs%4<2,v);
+  else if(k==='tom')tomHit(t,['tomL','tomM','tomH'][Math.min(2,Math.floor(((e.st-1)*16+bs)/16))],v)}
 const packMv=()=>{const pk=curPack();return pk&&S.packMoves!==false&&PACK_MOVES[pk.id]||null};
 /* the build in stages, and the transition extras, on the last bars of a block (at(i) = bar i of the block) */
 function packStages(at,big,up,epic){const Mv=packMv();if(!Mv)return;const x7=at(7);if(!x7)return;if(epic)packEpic(at);
