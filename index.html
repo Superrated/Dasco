@@ -644,6 +644,10 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #songView .dgrow{display:flex!important;align-items:center;gap:8px}#songView .dgrow b{white-space:nowrap}#songView .dgrow button{flex:0 0 54px}
 #box .mtools button{padding:0 3px!important;font-size:12px!important;min-width:0}
 #box .mtools.nosel button:not(:last-child),#box .mtools.nosel button{opacity:.55}
+.minenav>button:last-child{flex:0 0 auto;padding:0 10px;font-size:12px}.minenav>span{flex:1.6;text-align:center}
+.mlane{display:grid;grid-template-columns:repeat(64,1fr);gap:1px;height:16px;margin:6px 0}.mlane i{background:rgba(243,230,208,.1);border-radius:1px}.mlane i:nth-child(16n+1){box-shadow:-1px 0 0 rgba(243,230,208,.6)}.mlane i.on{background:#e9b949}.mlane i.ph{background:#f3e6d0}
+.mpads{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:6px;margin:4px 0;touch-action:none}.mpad{min-height:52px;font-size:13px;font-weight:700;padding:0 2px;user-select:none;-webkit-user-select:none;touch-action:none}.mpad.hit{background:#e9b949;color:#1d1316}
+.mlivectl .prec{color:var(--red);border-color:rgba(228,87,46,.5)}.mlivectl .prec.on{background:var(--red);color:#fff7ec;animation:blink .6s steps(2) infinite}.mlivectl .perase{touch-action:none;user-select:none;-webkit-user-select:none}.mlivectl .perase.on{background:var(--ink);color:#2a1d22}
 
 </style>
 </head>
@@ -4291,7 +4295,12 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
   const at=s=>O.ev.find(e=>e[0]===s),snap=()=>{S.mineUndo.push(JSON.stringify(O.ev));if(S.mineUndo.length>40)S.mineUndo.shift()},redraw=()=>mineSheet(p,'write'),re=()=>{if(rw)O.rows[rw]=O.ev;W.store();W.apply(O)},
    ciAt=s=>S.slots[Math.floor(s/16)%4],hear=s=>{const e=at(s);if(e&&ctx)try{W.play(e,ciAt(s))}catch(x){}};
   const ci=S.slots[bar%4];
-  b.append(row(btn('◀',()=>{S.mineBar=(bar+3)%4;S.mineStep=null;redraw()}),el('span','minepg','BAR '+(bar+1)+' / 4 · '+chordName(ci)),btn('▶',()=>{S.mineBar=(bar+1)%4;S.mineStep=null;redraw()})));
+  const bottom=()=>{const solo=S.walkSolo===p,lp=S.barLoop!=null;if(lp)S.barLoop=bar;
+   b.append(row(btn(solo?'SOLO ON':'SOLO',()=>{ensureAudio();walkSolo(solo?null:p);if(!S.playing)start();redraw()},solo?'on':''),btn(lp?'🔁 BAR '+(bar+1)+' ON':'🔁 THIS BAR',()=>{ensureAudio();S.barLoop=lp?null:bar;if(!S.playing)start();redraw()},lp?'on':''),btn('DONE',()=>{if(S.walkSolo)walkSolo(null);S.barLoop=null;S.mineRec=false;S.mineLive=false;mineNameSheet(p,O)},'gold')))};
+  /* v1.0 LIVE: play the part on pads while the groove runs. ● REC writes what you play into this card */
+  const liveB=btn(S.mineLive?'✏ GRID':'🎹 LIVE',()=>{ensureAudio();S.mineLive=!S.mineLive;S.mineRec=false;S.mineStep=null;redraw()},'gold');
+  if(S.mineLive){b.append(row(liveB,el('span','minepg mlivepos','BAR '+(bar+1)+' · '+chordName(ci))));mineLive(b,p,W,O,rw,snap);bottom();return}
+  const nav=row(btn('◀',()=>{S.mineBar=(bar+3)%4;S.mineStep=null;redraw()}),el('span','minepg','BAR '+(bar+1)+' / 4 · '+chordName(ci)),btn('▶',()=>{S.mineBar=(bar+1)%4;S.mineStep=null;redraw()}),liveB);nav.classList.add('minenav');b.append(nav);
   const g=el('div','minegrid');for(let k=0;k<16;k++){const s=bar*16+k,e=at(s),hold=!e&&O.ev.find(x=>x[0]<s&&x[0]+x[2]>s&&Math.floor(x[0]/16)===bar);
    const t=el('button','mtile'+(e?' on':'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
    if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
@@ -4311,8 +4320,44 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();
   /* beat grids: UNDO, CLEAR, COPY, PASTE and TO ALL in one row; melodic parts keep two rows */
   {tools[2].textContent='TO ALL';clrB.textContent='CLEAR';const r=row(undoB,clrB,...tools);r.classList.add('mtools');b.append(r)}
   /* v1.0: SOLO hears only the part you are writing; DONE turns it off again */
-  const solo=S.walkSolo===p,lp=S.barLoop!=null;if(lp)S.barLoop=bar;
-  b.append(row(btn(solo?'SOLO ON':'SOLO',()=>{ensureAudio();walkSolo(solo?null:p);if(!S.playing)start();redraw()},solo?'on':''),btn(lp?'🔁 BAR '+(bar+1)+' ON':'🔁 THIS BAR',()=>{ensureAudio();S.barLoop=lp?null:bar;if(!S.playing)start();redraw()},lp?'on':''),btn('DONE',()=>{if(S.walkSolo)walkSolo(null);S.barLoop=null;mineNameSheet(p,O)},'gold')))}
+  bottom()}
+/* v1.0 LIVE pads for the writer. The step under the playhead is where a note lands (rounded to the nearest 16th).
+   REC: every pass adds what you play (overdub). Hold ERASE: notes the playhead passes are wiped. UNDO PASS: back one round. */
+function mineLiveStep(){if(!S.playing||!ctx||S.ui.s==null||S.ui.s<0)return null;let s=S.ui.s+Math.round((ctx.currentTime-S.ui.t)/sd());
+  if(S.barLoop!=null){const b0=S.barLoop*16;s=b0+((s-b0)%16+16)%16}return (s%64+64)%64}
+function mineLive(b,p,W,O,rw,snap){const rows=W.rows,keys=rows?rows.map(x=>x[0]):[...Array(W.max+1).keys()],cols=keys.length<=5?keys.length:keys.length===8?4:5;
+  const all=()=>rows?Object.values(O.rows||{}).flat():O.ev,commit=()=>{if(rows)O.ev=O.rows[rw]||[];W.store();W.apply(O);paint()};
+  const lane=el('div','mlane');for(let i=0;i<64;i++)lane.append(el('i'));b.append(lane);
+  const paint=()=>{const on=new Set(all().map(e=>e[0]));[...lane.children].forEach((c,i)=>c.classList.toggle('on',on.has(i)))};paint();
+  /* high notes on the top row, like a keyboard turned on its side; drum pads keep their order */
+  let order=keys.slice();if(!rows){const ch=[];for(let i=0;i<order.length;i+=cols)ch.push(order.slice(i,i+cols));order=ch.reverse().flat()}
+  const pads=el('div','mpads');pads.style.setProperty('--c',cols);let held=null,lastPass=null,lastCi=-1;
+  const passId=()=>Math.floor(S.abs/(S.barLoop!=null?16:64)),undoSnap=()=>JSON.stringify({ev:O.ev,rows:O.rows||null});
+  S.mineLiveUndo=S.mineLiveUndo&&S.mineLiveUndo.o===O?S.mineLiveUndo:{o:O,st:[]};const U=S.mineLiveUndo.st;
+  const label=(k,ci)=>rows?rows.find(x=>x[0]===k)[1]:W.name([0,k,1],ci);
+  order.forEach(k=>{const x=el('button','mpad');x.dataset.k=k;x.textContent=label(k,S.slots[0]);
+   x.addEventListener('pointerdown',ev=>{ev.preventDefault();ensureAudio();try{x.setPointerCapture(ev.pointerId)}catch(e){}x.classList.add('hit');
+    const st=mineLiveStep(),ci=S.slots[Math.floor((st==null?0:st)/16)%4];
+    if(rows){S.mineRow=k;try{W.play([0,2,1])}catch(e){}}else try{W.play([0,k,4],ci)}catch(e){}
+    held={x,t:ctx.currentTime,e:null};if(!S.mineRec||st==null)return;
+    if(lastPass!==passId()){lastPass=passId();U.push(undoSnap());if(U.length>30)U.shift()}
+    if(rows){O.rows=O.rows||{};O.rows[k]=(O.rows[k]||[]).filter(e=>e[0]!==st).concat([[st,2,1]]).sort((a,c)=>a[0]-c[0])}
+    else{const e=[st,k,1];O.ev=O.ev.filter(q=>q[0]!==st).concat([e]).sort((a,c)=>a[0]-c[0]);held.e=e}commit()});
+   const up=()=>{x.classList.remove('hit');if(!held||held.x!==x)return;const h=held;held=null;
+    if(h.e&&!W.noLen){h.e[2]=Math.max(1,Math.min(16,Math.round((ctx.currentTime-h.t)/sd())));commit()}};
+   x.addEventListener('pointerup',up);x.addEventListener('pointercancel',up);pads.append(x)});b.append(pads);
+  const rec=btn(S.mineRec?'● REC ON':'● REC',()=>{ensureAudio();S.mineRec=!S.mineRec;lastPass=null;if(S.mineRec&&!S.playing)start();rec.classList.toggle('on',S.mineRec);rec.textContent=S.mineRec?'● REC ON':'● REC'},'prec'+(S.mineRec?' on':''));
+  let erasing=false,lastEr=-1;const er=btn('HOLD ERASE',()=>{});er.className='perase';
+  er.addEventListener('pointerdown',ev=>{ev.preventDefault();ensureAudio();if(!S.playing)start();erasing=true;lastEr=-1;er.classList.add('on');U.push(undoSnap())});
+  const erOff=()=>{erasing=false;er.classList.remove('on')};er.addEventListener('pointerup',erOff);er.addEventListener('pointercancel',erOff);er.addEventListener('pointerleave',erOff);
+  const un=btn('UNDO PASS',()=>{const u=U.pop();if(!u){toast('Nothing to undo yet');return}const j=JSON.parse(u);O.ev=j.ev;if(j.rows)O.rows=j.rows;if(rows)O.rows[rw]=O.rows[rw]||[];commit();toast('Last pass undone')});
+  const r=row(rec,er,un);r.classList.add('mlivectl');b.append(r);
+  const pos=b.querySelector('.mlivepos');
+  /* playhead, chord names on the pads, and ERASE follow the groove while this screen is open */
+  const tick=()=>{if(!document.body.contains(lane))return;const st=mineLiveStep();[...lane.children].forEach((c,i)=>c.classList.toggle('ph',i===st));
+   if(st!=null){const bi=Math.floor(st/16),ci=S.slots[bi%4];if(ci!==lastCi){lastCi=ci;if(pos)pos.textContent='BAR '+(bi+1)+' · '+chordName(ci);if(!rows)[...pads.children].forEach(c=>c.textContent=label(+c.dataset.k,ci))}
+    if(erasing&&st!==lastEr){lastEr=st;const n=all().length;if(rows)Object.keys(O.rows||{}).forEach(k=>O.rows[k]=O.rows[k].filter(e=>e[0]!==st));else O.ev=O.ev.filter(e=>e[0]!==st);if(all().length!==n)commit()}}
+   requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 /* v0.217: name your card when you are done (names must be unique per layer) */
 function mineNameSheet(p,O){sheet(b=>{const W=MINE_W[p],inp=el('input');inp.className='sname';inp.maxLength=28;inp.value=O.n;const ask=el('div','');
   b.append(el('h2','','NAME YOUR '+W.word),el('p','','This name shows on the card, in MINE → PICK and in the LIBRARY.'),inp,ask,
