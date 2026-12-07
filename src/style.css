@@ -618,3 +618,10 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v1.0 the loop button's SOLO state stands out: hot pink, glowing, headphones */
 #wknobs .kloop.ksolo{background:#e889a8!important;color:#2a1d22!important;border-color:#e889a8!important;font-weight:800;box-shadow:0 0 0 3px rgba(232,137,168,.3),0 0 18px rgba(232,137,168,.6);animation:solopulse 1.6s ease-in-out infinite}@keyframes solopulse{50%{box-shadow:0 0 0 3px rgba(232,137,168,.15),0 0 8px rgba(232,137,168,.3)}}@media (prefers-reduced-motion:reduce){#wknobs .kloop.ksolo{animation:none}}
 #wplay button{white-space:normal!important;line-height:1.1}
+#songView .dgh{flex:1;font-size:11px;opacity:.7;text-align:left;padding-left:6px}
+/* MIX fits one screen: slimmer part rows, PUMP / GRIT / VINTAGE side by side, a small DENSITY GUARD switch */
+#songView .songmix .mixrow{min-height:28px}#songView .songmix .mixrow button{min-height:26px}#songView .mixrows{gap:3px}
+#songView .mixtri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}#songView .mixmini{display:flex;flex-direction:column;gap:2px}#songView .mixmini b{font-size:11px;letter-spacing:.06em;color:#e9b949}#songView .mixmini input{width:100%}
+#songView .mstrow{min-height:28px!important}#songView .mstrow button{min-height:26px!important;width:54px}
+#songView .mixhint{font-size:11px;margin:2px 0}@media (max-height:700px){#songView .songmix .mixrow{min-height:25px}#songView .songmix .mixrow button{min-height:23px}#songView .mstpre button{min-height:28px}#songView .mixh{margin-top:2px}}
+#songView .dgrow{display:flex!important;align-items:center;gap:8px}#songView .dgrow b{white-space:nowrap}#songView .dgrow button{flex:0 0 54px}
