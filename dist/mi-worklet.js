@@ -3,7 +3,8 @@
 
  The string model, state-variable filter, variable-shape oscillator,
  string-machine oscillator and ensemble below are JavaScript ports of
- code from Mutable Instruments Plaits, Rings and stmlib:
+ code from Mutable Instruments Plaits, Rings and stmlib; the guitar pick
+ is built from the Rings plucker and the Elements plectrum exciter:
 
    Copyright 2014-2016 Emilie Gillet (emilie.o.gillet@gmail.com)
 
@@ -92,17 +93,46 @@ class MIString {
   }
 }
 
-/* plaits::StringVoice: noise-burst exciter through an SVF into the string */
+/* The pick. Built from rings::Plucker and elements::Exciter::ProcessPlectrum, adapted for a guitar:
+   - Elements' plectrum: the pick first pushes the string a little the wrong way, holds it, then lets go (one sharp impulse).
+   - Rings' plucker: a very short noise burst (the scrape of the pick) and a comb filter set by WHERE on the string the pick lands.
+   Disco Dasco's change: Rings feeds the comb back (a ringing, resonant colour); here it is a plain subtract-the-echo comb,
+   which leaves the gaps in the harmonics that a real pick position leaves (pick at 1/5 of the string: every 5th harmonic is weak). */
+class Plucker {
+  constructor() { this.comb = new DelayLine(256); this.rem = 0; this.cp = 8; this.cg = 0; this.hold = 0; this.imp = 0; this.amp = 0; this.nz = 0; this.len = 0; this.rs = 22222; }
+  rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
+  /* f0 = pitch / sample rate, pos = pick position (0 bridge .. 1 middle), amp = impulse level, noise = scrape energy next to the impulse (1 = equal), holdS = samples the pick holds the string */
+  trigger(f0, pos, amp, noise, holdS) {
+    const ratio = pos * 0.9 + 0.05; let cp = ratio / f0; this.rem = Math.floor(cp); this.nz = amp * noise * Math.sqrt(3 / Math.max(1, cp)); while (cp >= 255) cp *= 0.5; this.cp = Math.max(2, cp);
+    this.cg = -0.85; this.amp = amp; this.imp = -amp * (0.05 + 0.2 * this.rnd()); this.hold = Math.max(1, Math.round(holdS));
+    this.len = Math.max(this.hold, this.rem) + Math.ceil(this.cp) + 96; this.comb.reset();
+  }
+  tick() {
+    let x = this.imp; this.imp = 0;
+    if (this.rem > 0) { this.rem--; x += this.nz * (2 * this.rnd() - 1); }
+    if (this.hold > 0 && --this.hold === 0) x += this.amp;
+    const y = x + this.cg * this.comb.read(this.cp); this.comb.write(x); return y;
+  }
+}
+
+/* plaits::StringVoice: an exciter through an SVF into the string.
+   Exciter = the plaits noise burst (bass), or the Plucker above when pos is set (guitar). */
 class StringVoice {
-  constructor() { this.s = new MIString(); this.ex = new Svf(); this.rem = 0; this.f0 = 0.01; this.bright = 0.5; this.damping = 0.7; this.structure = 0.3; this.accent = 0.8; this.pend = false; this.lossT = 1; this.exT = 0; this.aux = 0; }
+  constructor() { this.s = new MIString(); this.ex = new Svf(); this.rem = 0; this.f0 = 0.01; this.bright = 0.5; this.damping = 0.7; this.structure = 0.3; this.accent = 0.8; this.pend = false; this.lossT = 1; this.exT = 0; this.aux = 0; this.pl = null; this.pos = 0.2; this.pnz = 0.25; this.phold = 0.002; this.pgain = 1; }
   pluck(f0, accent) { this.f0 = f0; this.accent = accent; this.pend = true; }
   setup(n) {
     const b = this.bright + 0.25 * this.accent * (1 - this.bright), d = this.damping + 0.25 * this.accent * (1 - this.damping);
-    if (this.pend) { this.pend = false; const f = 4 * this.f0; const cut = Math.min(f * semis((b * (2 - b) - 0.5) * 72), 0.499); this.ex.set(cut, 0.5); this.rem = Math.floor(1 / this.f0); }
+    if (this.pend) { this.pend = false; const f = 4 * this.f0; const cut = Math.min(f * semis((b * (2 - b) - 0.5) * 72), 0.499); this.ex.set(cut, 0.5);
+      if (this.pl) { this.rem = 0; /* impulse level follows the string length, so low and high strings come out equally loud (the noise burst did this by lasting one period) */
+        this.pl.trigger(this.f0, this.pos, this.pgain * Math.sqrt(1 / this.f0), this.pnz, this.phold * SR); this.exT = this.pl.len; }
+      else this.rem = Math.floor(1 / this.f0); }
     const st = this.structure, nl = st < 0.24 ? (st - 0.24) * 4.166 : (st > 0.26 ? (st - 0.26) * 1.35135 : 0);
     this.s.setup(this.f0, nl, b, d, n);
   }
-  tick() { let x = 0; if (this.rem > 0) { this.rem--; x = 2 * Math.random() - 1; this.exT = 96; } if (this.exT > 0) { this.exT--; x = this.ex.lp(x); } else x = 0; this.aux = x; this.s.loss += (this.lossT - this.s.loss) * 0.01; return this.s.tick(x); }
+  tick() { let x = 0;
+    if (this.pl) { if (this.exT > 0) { this.exT--; x = this.ex.lp(this.pl.tick()); } }
+    else { if (this.rem > 0) { this.rem--; x = 2 * Math.random() - 1; this.exT = 96; } if (this.exT > 0) { this.exT--; x = this.ex.lp(x); } else x = 0; }
+    this.aux = x; this.s.loss += (this.lossT - this.s.loss) * 0.01; return this.s.tick(x); }
 }
 
 /* stmlib polyBLEP helpers */
@@ -260,8 +290,8 @@ class BassVoice {
   }
 }
 class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ring, m palm-muted, d dead (fret-hand muted scratch)
-  constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
-    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
+  constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; v.plk = v.pl = new Plucker(); v.plk.rs = 777 + i * 9131; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
+    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27, pos: 0.2, pnz: 0.25, pgain: 0.42 }; }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
   strum(notes, kind, up, vel, frame, len) {
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
@@ -274,7 +304,7 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     const base = (kind === 'R' ? 0.0085 : kind === 'm' ? 0.0055 : 0.0035) * (up ? 0.72 : 1) * (1.2 - 0.35 * Math.min(1, vel));
     let at = frame;
     if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28 }); at += Math.round(base * 0.9 * SR); }
-    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv, ringT }); });
+    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv, ringT, up }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
     /* v1.0 PICK: a 3 ms bright click of the plectrum on the strings, harder on full strums */
     this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel * (this.G.pick != null ? this.G.pick : 1);
@@ -282,6 +312,8 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   tick(frame) {
     if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
       const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb * 0.86; v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
+      /* PICK (Rings plucker + Elements plectrum): where the pick lands moves a little on every stroke and sits nearer the bridge on upstrokes; muted and dead strokes are scrapier and let go sooner. pos 0 = the old noise-burst pluck */
+      v.pl = G.pos > 0 ? v.plk : null; if (v.pl) { v.pos = clamp(G.pos + (this.rnd() - 0.5) * 0.06 - (e.up ? 0.03 : 0), 0.05, 0.6); v.pnz = (G.pnz != null ? G.pnz : 0.25) * (R ? 1 : D ? 2.6 : 1.5); v.phold = R ? 0.002 : D ? 0.0006 : 0.0012; v.pgain = (G.pgain != null ? G.pgain : 1) * (D ? 0.7 : 1); }
       v.lossT = Math.exp(-1 / ((R ? (G.sus || 0.9) : D ? 0.006 : 0.04) * hz)); /* v1.0: a ringing string sustains like an electric guitar */ v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
       v.muteAt = frame + Math.round((R ? (e.ringT != null ? e.ringT : G.ring) : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
     let l = 0, r = 0;

@@ -12,7 +12,7 @@ A groovebox for disco, space disco, French and disco house, made for the phone.
 - **SONG:** your groove as a song (8 lengths, 3 to 12 minutes). Tap a block to shape it: parts, vocals, filter, bass, drums, hook, build-up, ending, into next, repeat. MIX sets the levels and the sound of the whole track.
 - **MENU:** new groove, export the whole song (WAV + MIDI), the library (grooves, loops, cards, vocals), backup to a zip.
 
-Sound engines include ports of Mutable Instruments Plaits (MIT licence, Emilie Gillet): drums, VA, FM, modal and particle percussion.
+Sound engines include ports of Mutable Instruments Plaits (MIT licence, Emilie Gillet): drums, VA, FM, modal and particle percussion. The guitar is a Plaits/Rings string model plucked by a pick built from the Rings plucker and the Elements plectrum.
 
 ## Tests
 
