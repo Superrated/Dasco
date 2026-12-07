@@ -261,7 +261,7 @@ class BassVoice {
 }
 class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ring, m palm-muted, d dead (fret-hand muted scratch)
   constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
-    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
+    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
   strum(notes, kind, up, vel, frame) {
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
@@ -274,16 +274,19 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28 }); at += Math.round(base * 0.9 * SR); }
     ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
+    /* v1.0 PICK: a 3 ms bright click of the plectrum on the strings, harder on full strums */
+    this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel;
   }
   tick(frame) {
     if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
-      const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb; v.damping = R ? G.damp : 0.6; v.s.loss = 1;
+      const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb * 0.86; v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
       v.lossT = Math.exp(-1 / ((R ? 0.26 : D ? 0.006 : 0.04) * hz)); v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
       v.muteAt = frame + Math.round((R ? G.ring : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
     let l = 0, r = 0;
     for (let k = 0; k < 5; k++) { const v = this.st[k]; if (!v.hz) continue; if (v.muteAt && frame >= v.muteAt) { v.lossT = Math.exp(-1 / (0.012 * v.hz)); v.muteAt = 0; }
       const x = (v.tick() + (v.aux || 0) * 0.25) * (v.g || 1); l += x * (1 - this.pan[k]); r += x * this.pan[k];
       if (!v.muteAt && v.rem === 0 && Math.abs(x) < 1e-4) { if (++v.quiet > 2048) { v.hz = 0; v.quiet = 0; v.s.reset(); } } else v.quiet = 0; }
+    if (this.pk > 0) { this.pk--; const c = this.pkF.bp(2 * this.rnd() - 1) * this.pkA; this.pkA *= 0.982; l += c * 0.5; r += c * 0.5; }
     if (this.nz > 0) { this.nz--; const n = this.nzF.bp(2 * this.rnd() - 1) * this.nzA; this.nzA *= 0.9993; l += n * 0.5; r += n * 0.5; }
     this.l = l; this.r = r;
   }
@@ -462,7 +465,7 @@ class DiscoEngine extends AudioWorkletProcessor {
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
   idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; /* v0.223: the Plaits strings count too (they went silent after one block) */ for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
-    const c = this.chank; if (c.q.length || c.nz > 0) return false; for (const v of c.st) if (v.hz) return false;
+    const c = this.chank; if (c.q.length || c.nz > 0 || c.pk > 0) return false; for (const v of c.st) if (v.hz) return false;
     for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage) return false;
     for (const v of this.lead) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {

@@ -986,7 +986,7 @@ class BassVoice {
 }
 class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ring, m palm-muted, d dead (fret-hand muted scratch)
   constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
-    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
+    this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 }; }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
   strum(notes, kind, up, vel, frame) {
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
@@ -999,16 +999,19 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28 }); at += Math.round(base * 0.9 * SR); }
     ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
+    /* v1.0 PICK: a 3 ms bright click of the plectrum on the strings, harder on full strums */
+    this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel;
   }
   tick(frame) {
     if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
-      const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb; v.damping = R ? G.damp : 0.6; v.s.loss = 1;
+      const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb * 0.86; v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
       v.lossT = Math.exp(-1 / ((R ? 0.26 : D ? 0.006 : 0.04) * hz)); v.f0 = hz / SR; v.pluck(hz / SR, Math.min(1, (R ? 0.95 : D ? 0.5 : 0.62) * e.v)); v.quiet = 0; v.setup(128);
       v.muteAt = frame + Math.round((R ? G.ring : D ? 0.009 : G.mute) * SR); v.hz = hz; v.g = D ? 0.55 * e.v : e.v; this.q.splice(j, 1); } }
     let l = 0, r = 0;
     for (let k = 0; k < 5; k++) { const v = this.st[k]; if (!v.hz) continue; if (v.muteAt && frame >= v.muteAt) { v.lossT = Math.exp(-1 / (0.012 * v.hz)); v.muteAt = 0; }
       const x = (v.tick() + (v.aux || 0) * 0.25) * (v.g || 1); l += x * (1 - this.pan[k]); r += x * this.pan[k];
       if (!v.muteAt && v.rem === 0 && Math.abs(x) < 1e-4) { if (++v.quiet > 2048) { v.hz = 0; v.quiet = 0; v.s.reset(); } } else v.quiet = 0; }
+    if (this.pk > 0) { this.pk--; const c = this.pkF.bp(2 * this.rnd() - 1) * this.pkA; this.pkA *= 0.982; l += c * 0.5; r += c * 0.5; }
     if (this.nz > 0) { this.nz--; const n = this.nzF.bp(2 * this.rnd() - 1) * this.nzA; this.nzA *= 0.9993; l += n * 0.5; r += n * 0.5; }
     this.l = l; this.r = r;
   }
@@ -1187,7 +1190,7 @@ class DiscoEngine extends AudioWorkletProcessor {
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
   idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; /* v0.223: the Plaits strings count too (they went silent after one block) */ for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
-    const c = this.chank; if (c.q.length || c.nz > 0) return false; for (const v of c.st) if (v.hz) return false;
+    const c = this.chank; if (c.q.length || c.nz > 0 || c.pk > 0) return false; for (const v of c.st) if (v.hz) return false;
     for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage) return false;
     for (const v of this.lead) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
@@ -2130,11 +2133,14 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
     M.bassMove=BQ('lowpass',20000,1.2);M.bassDuck=G(1);M.bassSub=G(1);M.bassSub.connect(lo);n=n.connect(lo).connect(pr).connect(cp).connect(M.bassMove).connect(M.bassDuck).connect(G(.89))}
    if(PAN[p]!=null&&ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=PAN[p];n=n.connect(pn)}M.post[p]=n;if(p==='drums')n.connect(M.drumParIn);n.connect(p==='drums'||p==='perc'?M.cut:M.pump)});/* v0.176: the bass hit its shaper at +2 dB and came out almost square (crest 4.7 dB). Half the level in. */M.bassIn=G(.8);M.bassSh=ctx.createWaveShaper();{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}M.bassSh.curve=c}M.bassIn.connect(M.bassSh).connect(M.bass);M.kickSh=ctx.createWaveShaper();M.kickSh.curve=M.bassSh.curve;M.kickOut=G(.85);M.kickSh.connect(M.kickOut).connect(M.drums);
   M.ensIn=G(1);M.ensOut=G(1);M.ensIn.connect(M.ensOut);[[.007,.53],[.011,.81],[.015,1.23]].forEach(([d,r])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0022);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.55);M.ensIn.connect(dl).connect(wg).connect(M.ensOut)});M.ensOut.connect(M.keys);{const l=osc('sine',.32,0),lg=G(700);l.connect(lg);l.start();let pr=M.ensOut;for(let i=0;i<4;i++){const a=BQ('allpass',800,.6);lg.connect(a.frequency);pr.connect(a);pr=a}M.keysPh=G(0);pr.connect(M.keysPh).connect(M.keys)}
-  M.chankIn=G(1);{/* a clean guitar compressor evens out the strings and brings up the muted strums */const gc=DC(-22,4,6,.015,.12),mk=G(1.0);/* v0.171: 15 ms attack lets the pick's snap through before it clamps (research: slow attack for funk cleans) *//* v0.188 AMP + CABINET: a light valve-style drive (a little asymmetric, so it adds even harmonics), then a speaker cabinet:
+  M.chankIn=G(1);{/* a clean guitar compressor evens out the strings and brings up the muted strums */const gc=DC(-30,7,6,.006,.09),mk=G(.34);M.gComp=gc;M.gMk=mk;/* v1.0: squashed harder, like the Dyna Comp on disco records: every chick equally loud and plucky *//* v0.171: 15 ms attack lets the pick's snap through before it clamps (research: slow attack for funk cleans) *//* v0.188 AMP + CABINET: a light valve-style drive (a little asymmetric, so it adds even harmonics), then a speaker cabinet:
    cut the boom below 90 Hz, scoop the boxy mids, lift the presence, and roll off the fizz above 5 kHz like a 12-inch speaker */
   const amp=ctx.createWaveShaper();{const c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1,y=1.7*x+.12*x*x;c[i]=Math.tanh(y)/Math.tanh(1.7)}amp.curve=c;amp.oversample='2x'}
-  const pre=G(1.25),cHP=BQ('highpass',90,.7),cScoop=BQ('peaking',450,1),cPres=BQ('peaking',2300,1.2),cLP1=BQ('lowpass',5200,.7),cLP2=BQ('lowpass',6800,.5),post=G(.28);cScoop.gain.value=-3;cPres.gain.value=3;
-  M.gAmp=amp;M.chankIn.connect(gc).connect(mk).connect(pre).connect(amp).connect(cHP).connect(cScoop).connect(cPres).connect(cLP1).connect(cLP2).connect(post).connect(M.chank)}{const dl=ctx.createDelay(.05);dl.delayTime.value=.006;const l=osc('sine',.7,0),lg=G(.0015);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.45);M.chankIn.connect(dl).connect(wg).connect(M.chank);M.gChD=lg;M.gChW=wg}
+  const pre=G(1.25),cHP=BQ('highpass',90,.7),cScoop=BQ('peaking',450,1),cPres=BQ('peaking',2300,1.2),cLP1=BQ('lowpass',5200,.7),cLP2=BQ('lowpass',6800,.5),post=G(.25);cScoop.gain.value=-3;cPres.gain.value=3;
+  M.gAmp=amp;M.chankIn.connect(gc).connect(mk).connect(pre).connect(amp).connect(cHP).connect(cScoop).connect(cPres).connect(cLP1).connect(cLP2).connect(post);
+   /* v1.0 DOUBLE: like two takes on a record: the guitar sits a bit left, a second copy 21 ms later with a slow pitch wobble sits right */
+   {const sp=(v)=>{if(!ctx.createStereoPanner)return M.chank;const q=ctx.createStereoPanner();q.pan.value=v;q.connect(M.chank);return q};M.gPost=post;const pL=sp(0),pR=sp(0),dd=ctx.createDelay(.05);dd.delayTime.value=.021;
+    const lf=osc('sine',.23,0),lg=G(.0007);lf.connect(lg).connect(dd.delayTime);lf.start();const dg=G(0);post.connect(pL);post.connect(dd).connect(dg).connect(pR);M.gDblG=dg;M.gPanL=pL;M.gPanR=pR}}{const dl=ctx.createDelay(.05);dl.delayTime.value=.006;const l=osc('sine',.7,0),lg=G(.0015);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.45);/* v1.0: the chorus now sits after the compressor and amp, like a pedal into the desk */M.gPost.connect(dl).connect(wg).connect(M.chank);M.gChD=lg;M.gChW=wg}
   M.room=ctx.createConvolver();M.room.buffer=makeIR(.5,.004,.35,7000,2400);M.roomSend=G(.16);M.roomSend.connect(M.room).connect(M.drums);M.vox=G(.9);/* v1.0 VOCAL POLISH, always on: rumble cut, gentle compression so every word sits level, a little presence, softer S-sounds */{const hp=BQ('highpass',100,.7),cp=ctx.createDynamicsCompressor(),pr=BQ('peaking',3200,.9),ds=BQ('highshelf',7500,.7),mk=G(1);cp.threshold.value=-22;cp.ratio.value=3.5;cp.attack.value=.005;cp.release.value=.12;cp.knee.value=6;pr.gain.value=3;ds.gain.value=-3;mk.gain.value=1.26;M.voxComp=cp;M.voxMake=mk;M.vox.connect(hp).connect(cp).connect(pr).connect(ds).connect(mk).connect(M.musicBus)}/* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them *//* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */M.BG={drums:.425,perc:.265,bass:.44,chank:.41,keys:.91,lead:.9,hstr:.59}/* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */;
   const mkPan=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);return p};
   M.hatBus=mkPan(.15,M.drums);M.hatBus.channelCount=2;{const hb=G(1.7);hb.connect(M.hatBus);M.hatIn=hb}/* v0.174: percussion panned wide (genre doc); the shaker alternates hard left and right */M.bgL=mkPan(-.65,M.perc);M.bgR=mkPan(.65,M.perc);M.cbBus=mkPan(.45,M.perc);M.tbBus=mkPan(-.5,M.perc);M.shk=G(1);M.shk.connect(mkPan(0,M.perc));
@@ -2145,7 +2151,9 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   M.strEcho=G(0);M.miStr.connect(M.strEcho);/* open hats sit left of the closed ones */if(ctx.createStereoPanner){const op=ctx.createStereoPanner();op.pan.value=-.45;M.ohIn=G(1.7);M.ohIn.connect(op).connect(M.drums)}
   M.bEchoD=ctx.createDelay(1);M.bassEcho=G(0);{const bp=mkPan(.55,M.bass);M.bassIn.connect(M.bEchoD);M.bEchoD.connect(M.bassEcho).connect(bp)}
   M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
-   M.chankPost.connect(hp).connect(pk).connect(lp);lp.connect(M.wahDry).connect(M.chankIn);lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
+   /* v1.0 PICKUP: a short comb filter, like where the pickup sits under the strings: bridge = thin and twangy, neck = round and warm */
+   {const co=G(1),cd=ctx.createDelay(.01),cg=G(0);M.chankPost.connect(co);M.chankPost.connect(cd).connect(cg).connect(co);M.gPuD=cd;M.gPuG=cg;co.connect(hp)}
+   hp.connect(pk).connect(lp);lp.connect(M.wahDry).connect(M.chankIn);lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
    /* guitar phaser (Phase 90 style), off unless a preset turns it on */
    M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(1100);M.gPhL=pl;pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
   M.fxIn=G(1);M.dDry=G(0);M.dFx=G(1);M.mDry=G(0);M.mFx=G(1);
@@ -2812,9 +2820,10 @@ const SUSTAIN=new Set(['pad','strings']);
 
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */
 const STRAT={b:.88,mb:.7,damp:.78,ring:.16,mute:.035,st:.27};
-const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
- tele:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500},
- jazz:{g:{b:.6,mb:.5,damp:.7,ring:.22,mute:.04,st:.25},hp:180,pk:[1200,3],lp:3800},
+/* v1.0: pu = pickup comb [delay ms, amount] (minus = bridge-like thin, plus = neck-like warm); dbl = double-track level */
+const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500,pu:[.22,-.45]},
+ tele:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500,pu:[.14,-.55]},
+ jazz:{g:{b:.6,mb:.5,damp:.7,ring:.22,mute:.04,st:.25},hp:180,pk:[1200,3],lp:3800,pu:[.6,.35],dbl:.35},
  muted:{g:{b:.8,mb:.62,damp:.75,ring:.07,mute:.022,st:.27},hp:320,pk:[2400,4],lp:6500},
  wah:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step'},
  env:{g:{...STRAT,b:.92},hp:300,pk:[2600,4],lp:8000,wah:'env'},
@@ -2825,8 +2834,8 @@ const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
  envphase:{g:{...STRAT,b:.9},hp:300,pk:[2600,4],lp:8000,wah:'env',ph:.6},
  telephase:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500,ph:.85},
  chorus:{g:{...STRAT,b:.85,ring:.2},hp:280,pk:[2600,4],lp:7000,ch:[.0045,.85]},
- twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve'},
- octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct'}};
+ twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve',pu:[.18,-.4]},
+ octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct',pu:[.5,.3],dbl:.4}};
 const gtrP=()=>GTRP[gtrKind()]||GTRP.strat;
 const wahMode=()=>S.wah?'step':(gtrP().wah||(kn('chank','wah',0)>.04?'step':null));
 const wahAmt=()=>S.wah||gtrP().wah?1:kn('chank','wah',0);
@@ -2858,6 +2867,7 @@ const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0)
 /* push the current presets into the audio graph and the engine */
 function applySounds(){if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
   M.gHP.frequency.setTargetAtTime(P.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+(kn('chank','bright',.5)-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
+  {const pu=P.pu||[.2,-.35],db=P.dbl??.55;if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
   M.gPhW.gain.setTargetAtTime(P.ph||0,t,.03);M.gChD.gain.setTargetAtTime(P.ch?P.ch[0]:.0015,t,.03);M.gChW.gain.setTargetAtTime(P.ch?P.ch[1]:.45,t,.03);setWah();
   const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b+(kn('chank','bright',.5)-.5)*.2,.3,.99)},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
 

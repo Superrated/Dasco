@@ -23,9 +23,10 @@ const SUSTAIN=new Set(['pad','strings']);
 
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */
 const STRAT={b:.88,mb:.7,damp:.78,ring:.16,mute:.035,st:.27};
-const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
- tele:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500},
- jazz:{g:{b:.6,mb:.5,damp:.7,ring:.22,mute:.04,st:.25},hp:180,pk:[1200,3],lp:3800},
+/* v1.0: pu = pickup comb [delay ms, amount] (minus = bridge-like thin, plus = neck-like warm); dbl = double-track level */
+const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500,pu:[.22,-.45]},
+ tele:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500,pu:[.14,-.55]},
+ jazz:{g:{b:.6,mb:.5,damp:.7,ring:.22,mute:.04,st:.25},hp:180,pk:[1200,3],lp:3800,pu:[.6,.35],dbl:.35},
  muted:{g:{b:.8,mb:.62,damp:.75,ring:.07,mute:.022,st:.27},hp:320,pk:[2400,4],lp:6500},
  wah:{g:STRAT,hp:300,pk:[2600,4],lp:7500,wah:'step'},
  env:{g:{...STRAT,b:.92},hp:300,pk:[2600,4],lp:8000,wah:'env'},
@@ -36,8 +37,8 @@ const GTRP={strat:{g:STRAT,hp:300,pk:[2600,5],lp:7500},
  envphase:{g:{...STRAT,b:.9},hp:300,pk:[2600,4],lp:8000,wah:'env',ph:.6},
  telephase:{g:{b:.93,mb:.76,damp:.8,ring:.15,mute:.03,st:.3},hp:320,pk:[2900,5],lp:8500,ph:.85},
  chorus:{g:{...STRAT,b:.85,ring:.2},hp:280,pk:[2600,4],lp:7000,ch:[.0045,.85]},
- twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve'},
- octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct'}};
+ twelve:{g:{...STRAT,b:.92,ring:.2,st:.29},hp:300,pk:[3000,5],lp:9000,ch:[.003,.6],voicing:'twelve',pu:[.18,-.4]},
+ octave:{g:{b:.75,mb:.6,damp:.8,ring:.18,mute:.05,st:.27},hp:200,pk:[1800,3],lp:5000,voicing:'oct',pu:[.5,.3],dbl:.4}};
 const gtrP=()=>GTRP[gtrKind()]||GTRP.strat;
 const wahMode=()=>S.wah?'step':(gtrP().wah||(kn('chank','wah',0)>.04?'step':null));
 const wahAmt=()=>S.wah||gtrP().wah?1:kn('chank','wah',0);
@@ -69,6 +70,7 @@ const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0)
 /* push the current presets into the audio graph and the engine */
 function applySounds(){if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
   M.gHP.frequency.setTargetAtTime(P.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+(kn('chank','bright',.5)-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
+  {const pu=P.pu||[.2,-.35],db=P.dbl??.55;if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
   M.gPhW.gain.setTargetAtTime(P.ph||0,t,.03);M.gChD.gain.setTargetAtTime(P.ch?P.ch[0]:.0015,t,.03);M.gChW.gain.setTargetAtTime(P.ch?P.ch[1]:.45,t,.03);setWah();
   const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b+(kn('chank','bright',.5)-.5)*.2,.3,.99)},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
 
