@@ -9,7 +9,7 @@
 /* v0.181: WALKING, LONG ROOTS and PULSE PUMP were dropped in Wim's ratings; old saves map them to the nearest kept style */
 const BASS_STYLES=['chic','funk','octave','italo','one','moog','offbeat','after','dub','evolve'];
 /* pick a line: the first BASS_TIER lines of a style (KEEPs + research lines) 4 times out of 5 */
-function bassLinePick(st,rf){const n=(BASS_LIB[st]||BASS_LIB.chic).length,t=BASS_TIER[st]||n;return rf()<.8||t>=n?Math.floor(rf()*t):t+Math.floor(rf()*(n-t))}
+function bassLinePick(st,rf){const n=(typeof BASS_N0!=='undefined'&&BASS_N0[st])||(BASS_LIB[st]||BASS_LIB.chic).length,t=BASS_TIER[st]||n;return rf()<.8||t>=n?Math.floor(rf()*t):t+Math.floor(rf()*(n-t))}
 const HOOK_KINDS=['riff','arp','acid'];const BASS_TONES=['round','moog','fm','steel'];const HOOK_TONES=['strings','juno','bell','pluck','square','saw'];
 const bassTone=()=>S.bassTone||ERA[S.era].btone;const hookTone=()=>hkMap(S.hookTone||ERA[S.era].htone);
 const BASS_OLD={electro:'funk',acid:'funk',sparse:'dub',pedal:'one',funk16:'funk',long:'dub',gallop:'octave',smooth:'funk',held:'dub',pulse:'one'};
@@ -278,6 +278,34 @@ KEYS_LIB.piano.push('..9..9....9..9..9..9..9...9..9....9..9....9..9....9..9..9..
 KEYS_LIB.clav.push('..9.7..9..9.7.9..9.9..9..9.7..9...9.7..9..9.7.9.9..7..9.7.99.979','9..7..9.7.9..7....9..99...9..99.9..7..9.7.9..7...99..9.9.99.9.97');
 KEYS_LIB.brass.push('..9.......9...........9.......9...9.......9.....9.....9.....9.9.','9...........9.................9.9...........9.......9.......9.99');
 KEYS_LIB.wurli=KEYS_LIB.dxep=KEYS_LIB.vibes=KEYS_LIB.fmep=KEYS_LIB.rhodes;KEYS_LIB.fmclav=KEYS_LIB.clav;KEYS_LIB.vapoly=KEYS_LIB.vasyncs=KEYS_LIB.brass;KEYS_LIB.organ=KEYS_LIB.piano;
+/* ---------- v1.0 CARD PASS: every melodic deck measured (notes per bar, air, bars that repeat, look-alikes) and the weak cards dealt with.
+   Nothing is removed or renumbered, so saved grooves keep playing what they played: weak cards are only no longer DEALT (the *_SKIP lists),
+   and the new patterns are added at the end. ---------- */
+/* BASS: new lines for the styles that were look-alikes or wall-to-wall. OCTAVE DISCO gets four rhythms of its own, ITALO three with air in them,
+   MOOG two syncopated sequences, OFFBEAT HOUSE a pushed one and a long-note one */
+const BASS_N0={},BASS_ADD={"octave": ["0 0 2 A,3 o 1,6 o 1,8 0 2 A,11 o 1,14 o 1,16 0 2 A,19 o 1,22 o 1,24 5 2 A,27 o 1,30 5 1,32 0 2 A,35 o 1,38 o 1,40 0 2 A,43 o 1,46 o 1,48 0 2 A,51 o 1,54 o 1,56 0 1 A,58 o 1,59 5 1,60 b 1,62 5 1,63 <0 1", "0 0 3 A,6 o 1 p,10 o 2,14 o 1 p,16 0 3 A,22 o 1 p,26 5 2,29 o 1 p,32 0 3 A,38 o 1 p,42 o 2,46 o 1 p,48 0 3 A,54 o 1 p,56 0 2 A,58 o 1,60 b 1,61 5 1,62 4 1,63 <0 1", "0 0 2 A,2 o 1,4 0 2,6 o 1,10 o 2,14 o 1,16 0 2 A,23 o 1,24 5 2 A,26 o 1,30 b 2,32 0 2 A,34 o 1,36 0 2,38 o 1,42 o 2,46 o 1,48 0 2 A,55 o 1,56 5 1 A,57 x,58 o 1,60 5 1,61 b 1,62 o 1,63 <0 1", "0 0 2 A,2 o 1,7 0 1 q,8 0 2 A,10 o 1,13 o 1,15 0 1 q,16 0 2 A,18 o 1,23 0 1 q,24 5 2 A,26 o 1,29 5 1,30 b 1,32 0 2 A,34 o 1,39 0 1 q,40 0 2 A,42 o 1,45 o 1,47 0 1 q,48 0 2 A,50 o 1,55 0 1 q,56 3 2 A,58 o 1,60 4 1,61 5 1,62 b 1,63 <0 1"], "italo": ["0 0 2 A,2 o 1,3 o 1 5,4 0 2 A,6 o 1,7 o 1 5,8 0 2 A,10 o 1,11 o 1 5,12 0 2 A,16 0 2 A,18 o 1,19 o 1 5,20 0 2 A,22 o 1,23 o 1 5,24 5 2 A,26 o 1,27 o 1 5,28 5 2 A,32 0 2 A,34 o 1,35 o 1 5,36 0 2 A,38 o 1,39 o 1 5,40 0 2 A,42 o 1,43 o 1 5,44 0 2 A,48 0 2 A,50 o 1,51 o 1 5,52 0 2 A,54 o 1,55 o 1 5,56 3 2 A,58 o 1,59 o 1 5,60 4 1 A,61 5 1,62 b 1,63 <0 1", "0 0 1 A,2 o 1,3 0 1 5,4 0 1 A,6 o 1,8 0 1 A,10 o 1,11 0 1 5,12 0 1 A,14 o 1,16 0 1 A,18 o 1,19 0 1 5,20 0 1 A,22 o 1,24 5 1 A,26 o 1,27 5 1 5,28 5 1 A,30 o 1,32 0 1 A,34 o 1,35 0 1 5,36 0 1 A,38 o 1,40 0 1 A,42 o 1,43 0 1 5,44 0 1 A,46 o 1,48 0 1 A,50 o 1,51 0 1 5,52 0 1 A,54 o 1,56 3 1 A,58 o 1,59 3 1 5,60 4 1 A,61 5 1,62 b 1,63 <0 1", "0 0 1 A,1 0 1 5,2 o 1,4 0 1 A,5 0 1 5,6 o 1,8 0 1 A,9 0 1 5,10 o 1,12 0 1 A,14 o 1,16 0 1 A,17 0 1 5,18 o 1,20 0 1 A,21 0 1 5,22 o 1,24 5 1 A,25 5 1 5,26 o 1,28 0 1 A,30 o 1,32 0 1 A,33 0 1 5,34 o 1,36 0 1 A,37 0 1 5,38 o 1,40 0 1 A,41 0 1 5,42 o 1,44 0 1 A,46 o 1,48 0 1 A,49 0 1 5,50 o 1,52 0 1 A,53 0 1 5,54 o 1,56 3 1 A,57 3 1 5,58 o 1,60 5 1 A,61 b 1,62 o 1,63 <0 1"], "moog": ["0 0 1 A,3 o 1 6,4 5 1,6 b 1 6,8 0 1 A,11 o 1 6,12 5 1,14 3 1 6,16 0 1 A,19 o 1 6,20 b 1,22 5 1 6,24 3 1 A,27 o 1 6,28 4 1,30 5 1 6", "0 0 2 A,3 5 1 6,6 o 1,8 b 2 A,11 5 1 6,14 o 1 6,16 0 2 A,19 5 1 6,22 o 1,24 3 2 A,27 4 1 6,30 5 1 6"], "offbeat": ["2 0 2 A,6 0 1,7 0 1 q,10 0 2 A,14 o 1,18 0 2 A,22 0 1,26 5 2 A,29 0 1 q,30 b 1,34 0 2 A,38 0 1,39 0 1 q,42 0 2 A,46 o 1,50 0 2 A,54 0 1,58 5 2 A,61 0 1 q,62 5 1,63 <0 1", "2 0 3 A,10 o 2 A,14 0 1,18 0 3 A,26 5 2 A,29 x,30 o 1,34 0 3 A,42 o 2 A,46 0 1,50 0 3 A,58 5 2 A,61 x,62 b 1,63 <0 1"]};
+Object.keys(BASS_ADD).forEach(st=>{BASS_N0[st]=BASS_LIB[st].length;BASS_LIB[st].push(...BASS_ADD[st])});
+/* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
+const BASS_SKIP={octave:[1,2,3,6,7,8,9],italo:[1,2,3],moog:[1,2,4,5],offbeat:[0,5,7],after:[2,5],one:[6]};
+function bassDealLine(st){const lib=BASS_LIB[st]||BASS_LIB.chic,skip=BASS_SKIP[st]||[],t=BASS_TIER[st]||lib.length,n0=BASS_N0[st]||lib.length,ok=lib.map((_,i)=>i).filter(i=>!skip.includes(i)),main=ok.filter(i=>i<t||i>=n0),P=Math.random()<.8&&main.length?main:ok;return P[Math.floor(Math.random()*P.length)]}
+/* CHORD RHYTHMS: four more 4-bar rhythms per sound family (bar 2 answers, bar 4 turns around). They live beside KEYS_LIB and are reached with l = 3000 + index,
+   so the old numbers (l below 1000 = any rhythm, 1000+ = a 4-bar one) still mean what they meant */
+const KEYS_NEW={"rhodes": ["9..9......9.......9...9......9..9..9......9.......9..9....9..7.9", "...9..9.....9.....9.......9..9.....9..9.....9.....9...9..7..9.9.", "......9..7........9.........9.........9..7........9...9...9.7...", "9.....9....9....9.....9...9.....9.....9....9....9..9..9...9..9.."], "piano": ["9..9....9..9......9..9....9...9.9..9....9..9......9..9..9.9..9.9", "..9..9...9..9.....9..9....9..9....9..9...9..9...9..9..9..9..9.99", "9...9.9...9.9.....9...9.9.....9.9...9.9...9.9.....9.9...9.9.9..9", "..9.......9..9........9...9.......9.......9..9....9..9....9.9.9."], "clav": ["9..7..9.....9.7...9.7.....9..7..9..7..9.....9.7...9.7..9..9.7.99", "..9..7.9....9....9....9..7..9.....9..7.9....9....9.7..9..9.7.9.7", "9.7...9.7.9.......9.7...9.7...9.9.7...9.7.9.......9.7..97.9.7.9.", "...9.7..9.....9.9.....7..9.7.......9.7..9.....9.9..7..9.79..7.97"], "brass": ["9.....9...9.......9.......9..9..9.....9...9.......9...9...9.9.9.", "..9...9......9....9...9...9.......9...9......9..9..9..9...9..9..", "9..9......9...........9..9......9..9......9.......9..9..9...9.9.", "...9..9.......9...9.......9..9.....9..9.......9.9.....9..9..9.99"]};
+KEYS_NEW.wurli=KEYS_NEW.dxep=KEYS_NEW.vibes=KEYS_NEW.fmep=KEYS_NEW.rhodes;KEYS_NEW.fmclav=KEYS_NEW.clav;KEYS_NEW.vapoly=KEYS_NEW.vasyncs=KEYS_NEW.brass;KEYS_NEW.organ=KEYS_NEW.piano;
+const keysAll=k=>(KEYS_LIB[k]||KEYS_LIB.piano).concat(KEYS_NEW[k]||KEYS_NEW.piano);
+function keysRhy(kk,l){if(l>=3000){const A=keysAll(kk);return A[(l-3000)%A.length]}const lib=KEYS_LIB[kk]||KEYS_LIB.piano,four=lib.filter(q=>q.length>32);return l>=1000&&four.length?four[l%four.length]:lib[l%lib.length]}
+/* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
+const KEYS_SKIP={clav:[7],fmclav:[7],brass:[6],vapoly:[6],vasyncs:[6]};
+function keysDealL(snd){const A=keysAll(snd),skip=KEYS_SKIP[snd]||[],ok=A.map((_,i)=>i).filter(i=>!skip.includes(i)),four=ok.filter(i=>A[i].length>32),one=ok.filter(i=>A[i].length<=32),P=Math.random()<.6&&four.length?four:one.length?one:ok;return 3000+P[Math.floor(Math.random()*P.length)]}
+/* GUITAR: two cards with air (STAB & SPACE, LATE SKANK) and two single-note lines with rests; MUTED ARP (the same 16 notes as PEDAL 16THS) and FUNK PICK (the same rhythm as OCTAVE PLUCK) are no longer dealt */
+GTR_LIB.push("R..m..R.....m.R...R..m..R.....rdR..m..R.....m.R...R..m..R.R.dRd.","....r.....r.d.r.....r..m..r...r.....r.....r.d.r.....r..m..R.R.rd");
+GTR_LINES.push({n:'PUSH & ANSWER',b:[[0,0],[3,2],[6,4],[10,2],[13,4]],a:[[0,0],[3,2],[6,4],[8,5],[10,4],[12,3],[14,2]]},{n:'LAZY THIRDS',b:[[2,1],[6,2],[9,1],[14,0]],a:[[2,1],[6,2],[9,4],[11,3],[12,2],[14,1]]});
+const GTR_SKIP=[21],GTR_LINE_SKIP=[2],dealIdx=(n,skip)=>{const ok=[];for(let i=0;i<n;i++)if(!skip.includes(i))ok.push(i);return ok[Math.floor(Math.random()*ok.length)]};
+/* HOOKS: a hook that is in the library twice is dealt once; FIFTH BOUNCE (WAH RIFF's rhythm), SLAP POPS (FUNK RIFF's) and PUSH STAB (one note, every bar the same) rest */
+const HOOK_REST=['FIFTH BOUNCE','SLAP POPS','PUSH STAB'];
+function hookDealOk(i){const H=HOOK_LIB[i];if(H.own)return H.ev.length>3;if(HOOK_REST.includes(H.n))return false;for(let k=0;k<i;k++)if(!HOOK_LIB[k].own&&HOOK_LIB[k].n===H.n)return false;return true}
+/* STRINGS: OFFBEAT FALLS and QUARTER HITS (the rhythm of DISCO OCTAVES and FALLS) are no longer dealt */
+const STR_SKIP=['offfalls','quarter'];
 
 /* v0.175: every string style is a written 4-bar phrase. Bars 1-2 are the style, bars 3-4 are written per style: an answer, a build or a turnaround. */
 function str4(st,p,r){const q=p.concat(p.map(e=>e?{...e}:null)),clr=(a,b)=>{for(let s=a;s<b;s++)q[s]=null},hits=(a,v)=>a.forEach((s,k)=>{q[s]={t:'hit',v:v||(k===a.length-1?1:.75)}});
@@ -323,7 +351,8 @@ const STR_WRITTEN={
   [[2,14,2],[4,13,2],[6,12,2],[8,11,8,1],[18,13,2],[20,12,2],[22,11,2],[24,10,8,1],[34,12,2],[36,11,2],[38,10,2],[40,9,8,1],[50,9,4],[54,7,10,1]]]};
 /* v1.0 WRITTEN OSTINATOS: 4 bars, one character per note slot (ost = 8ths, fastost = 16ths, slowost = quarters). 0-5 = which note of the chord, . = a rest */
 const STR_OST={ost:[2,1.8,['024202420242024.02420242024542..','4212421.4212421.4212421.42124245','0.24.2.40.24.2..0.24.2.40.245.4.','02.402.402.4024.02.402.45.4.2.0.']],
- fastost:[1,1.1,['02420242024202..02420242024202..02420242024202..0242024502454...','012101210121012.012101210121012.012101210121012.0121012102124.4.','42024202420242..42024202420242..42024202420242..4202420245420...']],
+ /* v1.0: bursts of 16ths with a breath after each (it ran through 14 of every 16 steps) */
+ fastost:[1,1.1,['0242024202......0242024202......0242024202......02420245024.4...','01210121........0121012101......01210121........012101210212.4..','4202420242......42024202........4202420242......420242024542....']],
  slowost:[4,3.4,['0242024202420245','4321432143214324','042404240424042.']]};
 function strOst(st,r){const [mult,len,L]=STR_OST[st],w=pick(r,L),q=Array(64).fill(null);[...w].forEach((c,k)=>{if(c!=='.'&&k*mult<64)q[k*mult]={t:'ost',c:+c,len}});return q}
 function strWritten(st,r,stab){const L=pick(r,STR_WRITTEN[st]),q=Array(64).fill(null);L.forEach(([s,i,len,sl])=>{q[s]={t:'line',i,len,slide:sl?1:0}});if(stab)q[0]={t:'stab'};if(st==='held')q[60]={t:'fall'};return q}
@@ -360,7 +389,7 @@ const GEN={
   return p},
  keys(seed,d,r){const kk=keysKind(),p=Array(32).fill(null);
   if(SUSTAIN.has(kk)){p[0]={len:15,fall:kk==='strings'&&r()<.4?1:0};p[16]={len:15,fall:kk==='strings'&&r()<.6?1:0};return p}
-  const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),four=lib.filter(q=>q.length>32),L=sp&&sp.own?sp.own:sp&&sp.l!=null?(sp.l>=1000&&four.length?four[sp.l%four.length]:lib[sp.l%lib.length]):pick(r,lib);
+  const lib=KEYS_LIB[kk]||KEYS_LIB.piano,sp=spec('keys'),L=sp&&sp.own?sp.own:sp&&sp.l!=null?keysRhy(kk,sp.l):pick(r,lib);
   if(L.length>32)p.length=64,p.fill(null);for(let s=0;s<p.length;s++){const v=vel(L,s);if(!v)continue;if(d<.35&&s%8!==2&&s%8!==6)continue;p[s]={len:kk==='piano'&&r()<.25?2:1,stab:1,v};/* v1.0: chords you wrote keep their lengths (LONG holds the chord) */if(sp&&sp.own){const q=sp.ownLen&&sp.ownLen.find(x=>x[0]===s%L.length);p[s].len=q?q[1]:1;if(p[s].len>2)p[s].stab=0}}
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);
@@ -382,7 +411,7 @@ const GEN={
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}
   /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
   else if(st==='offbeat'){[2,6,10,18,22,26,30].forEach((s,k)=>{p[s]={t:'hit',v:k===2||k===6?1:.7}})}
-  else if(st==='trem'){for(let s=0;s<32;s++)if(s%16<12)p[s]={t:'trem',v:s%4===0?1:.6}}
+  /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */else if(st==='trem'){for(let s=0;s<32;s++)if(s%16<8)p[s]={t:'trem',v:s%4===0?1:.6}}
   /* research: fast falling notes on every beat, high octave notes held through the chord changes, a long swell with quick repeats on top */
   else if(st==='falls'){[0,4,8,12,16,20,24,28].forEach((s,k)=>{p[s]={t:'drip',v:k%4===0?1:.8}})}
   else if(st==='held')p=strWritten('held',r)
