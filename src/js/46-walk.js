@@ -160,7 +160,8 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
   const len=()=>add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.3?'short':v<.6?'normal':'long');
   const glide=()=>add('GLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>Math.round(v*100)+'%');
   const lvl=(k,l)=>add(l,()=>kn(p,k,1)/1.6,v=>setKn(p,k,v*1.6),v=>Math.round(v*160)+'%');
-  if(S.kSnd===p&&SND_SHAPE[p]){sndKnobs(p,add);return K}
+  /* v1.0: three pages of 4: NOTES (what it plays), SOUND (how the notes sound), MIX (filter, grit, echo, level) */
+  const kpg=SND_SHAPE[p]?((S.kPg||{})[p]||'notes'):null;if(kpg==='sound'){sndKnobs(p,add);return K}
   if(p==='feel'){const fk=(k,l)=>add(l,()=>(feelMs(k)+25)/50,v=>{S.feel[k]=Math.round(v*50-25)},()=>{const ms=feelMs(k);return ms===0?'on time':ms<0?(-ms)+' ms ahead':ms+' ms back'});
    fk('hat','HATS');fk('sn','SNARE');fk('bass','BASS');fk('chank','GUITAR');fk('keys','CHORDS');fk('perc','PERC');fk('lead','HOOK');
    add('HUMAN',()=>human(),v=>{S.feel.human=v},v=>v<.05?'machine':v<.4?'loose':'drunk');return K}
@@ -196,6 +197,7 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    add('WIDTH',()=>kn(p,'width',.3),v=>setKn(p,'width',v),v=>v<.33?'close':v<.66?'open':'wide');
    add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big swells')}
   /* the sound, for every part */
+  if(kpg==='notes')return K;if(kpg==='mix')K.length=0;
   add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz>=1000?(hz/1000).toFixed(1)+'k':hz+''});
   add('GRIT',()=>gritOf(p),v=>{S.pgrit[p]=v;if(ctx)setDrive(p)},v=>Math.round(v*100)+'%');
   if(p==='lead')add('ECHO',()=>kn(p,'echo',.2),v=>{setKn(p,'echo',v);applySounds()},v=>v<.03?'off':v<.35?'a touch':v<.7?'ping-pong':'drenched');
@@ -211,7 +213,6 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
    lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='🔁 '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
   if(p==='keys'){const sb=el('button','kevery',SPLITS[S.split||0]);sb.addEventListener('click',()=>{S.split=((S.split||0)+1)%SPLITS.length;sb.textContent=SPLITS[S.split];sgtSay(S.split?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');saveSoon()});chips.append(sb)}
   if(p==='lead'){const pb=el('button','kevery',S.penta?'PENTA':'ALL NOTES');pb.addEventListener('click',()=>{S.penta=!S.penta;pb.textContent=S.penta?'PENTA':'ALL NOTES';sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});chips.append(pb)}
-  if(SND_SHAPE[p]){const sk=el('button','kevery'+(S.kSnd===p?' on':''),S.kSnd===p?'◂ PART KNOBS':'SOUND KNOBS');sk.addEventListener('click',()=>{S.kSnd=S.kSnd===p?null:p;drawKnobs(p)});chips.append(sk)}
   if(ROLL_EDIT.has(p)){const rr=el('button','kevery','RE-ROLL');rr.addEventListener('click',()=>{ensureAudio();reRoll(p)});chips.append(rr)}
   if(p==='lead'){const ab=el('button','kevery'+(hookKind()==='arp'?' on':''),hookKind()==='arp'?'ARP ON':'ARP');ab.addEventListener('click',()=>{ensureAudio();toggleArp();sgtSay(hookKind()==='arp'?'Arp on. Turn SHAPE, RATE and RANGE to make it yours.':'Back to the written hook.');drawKnobs(p)});chips.append(ab)}
   if(p==='lead'){const DB=[0,12,7,5],DN={0:'SINGLE',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH'},db=el('button','kevery',DN[S.leadDbl||0]);db.addEventListener('click',()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];db.textContent=DN[S.leadDbl];sgtSay(S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()});chips.append(db)}
@@ -233,6 +234,7 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
    mr.append(el('b','','MORPH'),inp,tb);if(SHOW_MORPH)box.append(mr)}
   if(p==='sample'){if(smpView()==='get')return;box.append(smpTabs(p));if((S.smpPage||'sound')==='tools'){box.append(S.smpPadsView?smpPadsUI(p):smpTools(p));return}if(S.smpPage==='groove'){const RR=[[2,'8THS'],[1,'16THS'],[.5,'32NDS']],ri=S.smpRptRate??1,rw=el('div','srow2'),rb=el('button','ksmp kgo krpt'+(S.smpRpt?' on':''),'⟲ BEAT REPEAT');rb.addEventListener('click',()=>{smpRepeatGo(ri);rb.classList.add('on')});const rr=el('button','ksmp kset',RR.find(x=>x[0]===ri)[1]+' ▸');rr.addEventListener('click',()=>{const i=RR.findIndex(x=>x[0]===ri);S.smpRptRate=RR[(i+1)%3][0];drawKnobs(p)});rw.append(rb,rr);box.append(rw)}/* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */S.smpBuild=null;}
+  if(SND_SHAPE[p]){const t=el('div','seg smptabs ktabs'),cur=(S.kPg||{})[p]||'notes';[['notes','NOTES'],['sound','SOUND'],['mix','MIX']].forEach(([k,l])=>{const b=btn(l,()=>{S.kPg={...(S.kPg||{}),[p]:k};drawKnobs(p)});if(cur===k)b.classList.add('on');t.append(b)});box.append(t)}
   const grid=el('div','kgrid');
   knobsFor(p).filter(K=>!K.hidden&&(p!=='sample'||K.pg===(S.smpPage||'sound'))).forEach(K=>{const w=el('div','knob'),dial=el('div','dial'),val=el('small');let v=clamp(K.get(),0,1);const show=()=>{dial.style.setProperty('--v',v);val.textContent=K.show(v)};
    if(S.lanes&&S.lanes[p]&&S.lanes[p][K.l])w.classList.add('auto');

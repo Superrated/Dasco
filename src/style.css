@@ -636,3 +636,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.minebox.ladmode .mtile{min-height:40px}
 .mladder button{letter-spacing:0}.mladder b,.mladder small{letter-spacing:0}
 .mladder button{position:relative}.mladder button.spicy::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#f08a3c}
+#wknobs:has(.ktabs) .kgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
