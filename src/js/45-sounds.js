@@ -124,7 +124,7 @@ const strP=()=>STRP[strKind()]||STRP.solina;
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 /* v0.195 levels re-matched: every sound measured on the same pattern, then set to the middle of its part */
 const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:-2.9,LIVE:3.5,ROOM:3,SP12:-3.4,NUDISCO:-2,FRENCH:-2.5,LOFI:-2.7,P808:1.2,PDISCO:2.8},
- perc:{'808':-3,bongos:6,timbales:4.8,agogo:2.6,claves:7,cabasa:1.7,tamb:.3,syndrum:-2.8,'727':1.9,congas:1.3},
+ perc:{'808':-3,bongos:6,timbales:4.8,agogo:2.6,claves:7,cabasa:1.7,tamb:.3,syndrum:-2.8,'727':1.9,congas:1.3,triangle:12,guiro:13,snaps:12,vibra:10,gclaps:11,whistle:5},
  bass:{vabass:1.6,vasyncb:4.5,plfm:2.5,round:-1,steel:6.8,slap:6.7,moog:2,saw:4.6,taurus:1.5,sub:-4.9,boogie:0.5,sh101:2,obx:2,muted:8.9,sync:2.5,odyssey:4.6,fm:-1.1},
  chank:{wahphase:0.5,phasechorus:-0.3,envphase:1,telephase:1.8,strat:1.5,tele:5.1,jazz:1,muted:2,wah:-0.9,env:2.2,octave:2,phase:1.3,twelve:1.7},
  keys:{fmep:-6.4,fmclav:4.1,vapoly:-0.4,vasyncs:3.8,piano:4,organ:8.5,brass:7,pad:-2.7,strings:-2.2,dxep:-3,vibes:-2.3,clav:5.1},
@@ -134,9 +134,9 @@ const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0)
 /* push the current presets into the audio graph and the engine */
 function applySounds(){try{applyTone('hstr')}catch(e){}if(!ctx||!M.gHP)return;const t=ctx.currentTime,P=gtrP();hookFx();if(M.lPP)M.lPP.gain.setTargetAtTime(kn('lead','echo',.2)*.42,t,.05);if(M.keysPh)M.keysPh.gain.setTargetAtTime(({strings:.75,pad:.4,rhodes:.3,wurli:.25})[keysKind()]||0,t,.05);PL.forEach(p=>{M[p].gain.setTargetAtTime(partGain(p),t,.05);setLPF(p)});
   /* v1.0 WARMER: keep the strings' fundamental (low cut lower), a softer presence peak */M.gHP.frequency.setTargetAtTime(P.hp*GW.hp,t,.03);M.gPk.frequency.setTargetAtTime(P.pk[0],t,.03);M.gPk.gain.setTargetAtTime(P.pk[1]+GW.pk+(gPickV()-.5)*14,t,.03);M.gLP.frequency.setTargetAtTime(P.lp,t,.03);
-  {const pu0=P.pu||[.2,-.35],pu=[pu0[0],pu0[1]*GW.pu],db=kn('chank','dbl',P.dbl??.35);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
+  {const pu0=P.pu||[.2,-.35],pu=[pu0[0],pu0[1]*GW.pu],db=kn('chank','dbl',P.dbl??.22);if(M.gPuD){M.gPuD.delayTime.setTargetAtTime(pu[0]/1000,t,.02);M.gPuG.gain.setTargetAtTime(pu[1],t,.02)}if(M.gDblG){M.gDblG.gain.setTargetAtTime(db,t,.05);if(M.gPanL.pan){M.gPanL.pan.setTargetAtTime(-.32*Math.min(1,db*1.8),t,.05);M.gPanR.pan.setTargetAtTime(.5,t,.05)}}}
   {const AM=gtrAmp();if(M.gPre){M.gPre.gain.setTargetAtTime(AM.pre,t,.03);M.gScoop.gain.setTargetAtTime(AM.scoop,t,.03);M.gPres.gain.setTargetAtTime(AM.pres,t,.03);M.gLP1.frequency.setTargetAtTime(AM.lp,t,.03);if(M.gPost)M.gPost.gain.setTargetAtTime(.6*AM.out,t,.03)}}
-  {const ph=kn('chank','phaser',P.ph||0),ch=kn('chank','chorus',Math.max(P.ch?P.ch[1]:.45,gtrAmp().ch||0));M.gPhW.gain.setTargetAtTime(ph,t,.03);M.gChD.gain.setTargetAtTime(P.ch&&kn('chank','chorus',null)==null?P.ch[0]:.001+.004*ch,t,.03);M.gChW.gain.setTargetAtTime(ch,t,.03)}setWah();
+  {const ph=kn('chank','phaser',P.ph||0),ch=kn('chank','chorus',Math.max(P.ch?P.ch[1]:.12,gtrAmp().ch||0));M.gPhW.gain.setTargetAtTime(ph,t,.03);M.gChD.gain.setTargetAtTime(P.ch&&kn('chank','chorus',null)==null?P.ch[0]:.001+.004*ch,t,.03);M.gChW.gain.setTargetAtTime(ch,t,.03)}setWah();
   const SP=strP();miPost({ev:'cfg',gtr:{...P.g,ring:P.g.ring*kn('chank','ring',1),b:clamp(P.g.b*GW.b+(gPickV()-.5)*.2,.15,.99),mb:P.g.mb*GW.mb,damp:P.g.damp*GW.damp,st:P.g.st*GW.st,pos:P.g.pos??GW.pos,pnz:GW.pnz,pgain:GW.pgain,bend:GW.bend,tune:GW.tune,pick:(.25+1.5*gPickV())*GW.pick,sus:GW.sus},hsP:SP.hsP||{a:.07,reg:.75,vib:.18,g:2.2},ens:SP.ens||MICFG[S.era].ens})}
 
 /* ---------- percussion sets (rendered once per key, like the drum kits) ---------- */
