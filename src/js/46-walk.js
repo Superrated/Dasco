@@ -484,7 +484,7 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
   if(pk==='lib')R.push(rowOf('optrow',act('PICK A SAVED LOOP ▸',()=>loopSheet(redo),'kgo')));
   if(SMP)R.push(rowOf('optrow',act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob));if(SMP)R.push(volRow());return R}
  /* v1.0: a dug record first shows its three cuts with a fit meter (tap to hear, tap again or KEEP to take it); then the loop's own controls */
- const dug=!!(DIG&&SMP.from==='rec'),keep=()=>{S.smpPicking=false;sgtSay('Kept. Now shape it: SOUND, RHYTHM and TOOLS.');redo()};
+ const dug=!!(DIG&&SMP.from==='rec'),keep=()=>{S.smpPicking=false;S.smpSolo=!!S.smpSoloWas;sgtSay('Kept. The band is back. Now shape it: SOUND, RHYTHM and TOOLS.');redo()};
  if(dug&&S.smpPicking){const C=digCands(),cr=el('div','srow2 candrow');
   C.forEach((c,i)=>{const b=el('button','ksmp cand'+(DIG.ci===i?' on':'')),m=el('span','fitm');[['TEMPO',c.fit.tempo],['KEY',c.fit.key],['GROOVE',c.fit.groove]].forEach(([l,v])=>{const ln=el('span','fitl'),bar=el('i');bar.style.setProperty('--v',Math.round(clamp(v,0,1)*100)+'%');ln.append(el('small','',l),bar);m.append(ln)});
    b.append(el('b','',c.name),m,el('em','fitw '+(c.fit.all>=.72?'g':c.fit.all>=.5?'o':'l'),fitWord(c.fit.all)));b.setAttribute('aria-label',c.name+', '+fitWord(c.fit.all).toLowerCase());
@@ -503,7 +503,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  const head=t=>g.append(el('h4','toolh',t));head('CHANGE THE LOOP');
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
- if(DIG&&SMP.from==='rec'){a('◂ THE 3 CUTS',()=>{S.smpPicking=true;redo()});a('✂ ADJUST THE CUT',()=>adjustSheet(redo))}
+ if(DIG&&SMP.from==='rec'){a('◂ THE 3 CUTS',()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()});a('✂ ADJUST THE CUT',()=>adjustSheet(redo))}
  a('CUT A VOCAL',()=>vcutSheet());head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */

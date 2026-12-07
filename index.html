@@ -4130,7 +4130,7 @@ const volRow=()=>{const r=el('div','srow2 volrow'),lab=el('b','','VOLUME'),inp=e
   if(pk==='lib')R.push(rowOf('optrow',act('PICK A SAVED LOOP ▸',()=>loopSheet(redo),'kgo')));
   if(SMP)R.push(rowOf('optrow',act('MY LOOP ▸',()=>{S.smpView='play';redo()},'kset'),ob));if(SMP)R.push(volRow());return R}
  /* v1.0: a dug record first shows its three cuts with a fit meter (tap to hear, tap again or KEEP to take it); then the loop's own controls */
- const dug=!!(DIG&&SMP.from==='rec'),keep=()=>{S.smpPicking=false;sgtSay('Kept. Now shape it: SOUND, RHYTHM and TOOLS.');redo()};
+ const dug=!!(DIG&&SMP.from==='rec'),keep=()=>{S.smpPicking=false;S.smpSolo=!!S.smpSoloWas;sgtSay('Kept. The band is back. Now shape it: SOUND, RHYTHM and TOOLS.');redo()};
  if(dug&&S.smpPicking){const C=digCands(),cr=el('div','srow2 candrow');
   C.forEach((c,i)=>{const b=el('button','ksmp cand'+(DIG.ci===i?' on':'')),m=el('span','fitm');[['TEMPO',c.fit.tempo],['KEY',c.fit.key],['GROOVE',c.fit.groove]].forEach(([l,v])=>{const ln=el('span','fitl'),bar=el('i');bar.style.setProperty('--v',Math.round(clamp(v,0,1)*100)+'%');ln.append(el('small','',l),bar);m.append(ln)});
    b.append(el('b','',c.name),m,el('em','fitw '+(c.fit.all>=.72?'g':c.fit.all>=.5?'o':'l'),fitWord(c.fit.all)));b.setAttribute('aria-label',c.name+', '+fitWord(c.fit.all).toLowerCase());
@@ -4149,7 +4149,7 @@ function smpTools(p){const g=el('div','smptools'),redo=()=>drawKnobs(p),a=(t,f,o
  const head=t=>g.append(el('h4','toolh',t));head('CHANGE THE LOOP');
  if(SMP.kroot!=null)a(S.smpKey!==false?'KEY MATCH ✓':'KEY MATCH',()=>{S.smpKey=S.smpKey===false;sgtSay(S.smpKey?'Loop tuned from '+keyMatchName()+' to your key.':'Loop in its own key ('+keyMatchName()+').');redo();saveSoon()},S.smpKey!==false);
  a(smpKeep()?'KEEP PITCH ✓':'KEEP PITCH',()=>{S.smpKeep=!smpKeep();sgtSay(smpKeep()?'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.':'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.');redo();saveSoon()},smpKeep());
- if(DIG&&SMP.from==='rec'){a('◂ THE 3 CUTS',()=>{S.smpPicking=true;redo()});a('✂ ADJUST THE CUT',()=>adjustSheet(redo))}
+ if(DIG&&SMP.from==='rec'){a('◂ THE 3 CUTS',()=>{S.smpPicking=true;S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;redo()});a('✂ ADJUST THE CUT',()=>adjustSheet(redo))}
  a('CUT A VOCAL',()=>vcutSheet());head('KEEP THE LOOP');a('SAVE LOOP',()=>loopNameSheet(redo));a('MY LOOPS',()=>loopSheet(redo));a('⬇ WAV',()=>smpWav());return g}
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */
@@ -4634,7 +4634,7 @@ async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Pro
     if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
     const D={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};
     DIG=D;digAnalyse(D);if(!D.beatless&&D.stretch>.08){if(!fallback||D.stretch<fallback.stretch)fallback=D;sgtSay('That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...');continue}got=D}
-   if(!got)got=fallback;if(!got)throw new Error('no usable file');DIG=got;FULLSRC=null;digCands();S.smpPicking=true;digPick(0);smpMixSet('lead');
+   if(!got)got=fallback;if(!got)throw new Error('no usable file');DIG=got;FULLSRC=null;digCands();S.smpPicking=true;/* v1.1 while you pick a cut you hear the record alone */S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;S.smp.on=true;digPick(0);smpMixSet('lead');
    sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,80)+'. '+(DIG.beatless?'No steady beat, so I cut it as a stab, a held chord and a phrase.':Math.round(DIG.bpm)+' BPM.')+' Three cuts to try: tap one to hear it, KEEP when it fits.');return true}
   catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
 

@@ -214,7 +214,7 @@ async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Pro
     if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
     const D={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};
     DIG=D;digAnalyse(D);if(!D.beatless&&D.stretch>.08){if(!fallback||D.stretch<fallback.stretch)fallback=D;sgtSay('That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...');continue}got=D}
-   if(!got)got=fallback;if(!got)throw new Error('no usable file');DIG=got;FULLSRC=null;digCands();S.smpPicking=true;digPick(0);smpMixSet('lead');
+   if(!got)got=fallback;if(!got)throw new Error('no usable file');DIG=got;FULLSRC=null;digCands();S.smpPicking=true;/* v1.1 while you pick a cut you hear the record alone */S.smpSoloWas=!!S.smpSolo;S.smpSolo=true;S.smp.on=true;digPick(0);smpMixSet('lead');
    sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,80)+'. '+(DIG.beatless?'No steady beat, so I cut it as a stab, a held chord and a phrase.':Math.round(DIG.bpm)+' BPM.')+' Three cuts to try: tap one to hear it, KEEP when it fits.');return true}
   catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
 
