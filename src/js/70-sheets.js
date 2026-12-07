@@ -1,6 +1,6 @@
 /* ---------- sheets ---------- */
 function sheet(build){const b=$('#box');b.textContent='';build(b);$('#sheet').hidden=false}
-function closeSheet(){$('#sheet').hidden=true;S.barLoop=null;refresh()}
+function closeSheet(){$('#sheet').hidden=true;S.barLoop=null;if(S.mineWriting)mineWritingEnd();refresh()}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 function row(...kids){const r=el('div','frow');r.append(...kids);return r}
 function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.addEventListener('click',fn);return b}

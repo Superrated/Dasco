@@ -350,8 +350,9 @@ function nudge(p){const P=S.players[p];const cand=GEN[p](S.seed,P.dens,rng(rint(
 /* ---------- shaping: the bass and hook knobs rewrite the card's line ----------
    The card's own line is kept in P.base (and P.baseB for groove B); the knobs turn it into P.pat.
    kn(part, name, default) reads a knob (46-walk.js). Seeded, so the same knob setting always gives the same line. */
-/* v1.0: a part you wrote yourself (MINE) plays exactly as written: BUSY, PUSH and WALK do not rewrite it */
-const mineOwnSpec=p=>{const sp=S.players[p]&&S.players[p].spec;return !!(sp&&sp.ownN)};
+/* v1.0: while you write a part (MINE → WRITE is open) it plays exactly as written; once you close the writer, BUSY, PUSH and WALK work on it again */
+const mineOwnSpec=p=>{const sp=S.players[p]&&S.players[p].spec;return !!(sp&&sp.ownN)&&S.mineWriting===p};
+function mineWritingEnd(){const p=S.mineWriting;if(!p)return;S.mineWriting=null;try{regen(p);dirty()}catch(e){}}
 function shapeIt(p){const P=S.players[p];if(!SHAPE[p]||P.kept||mineOwnSpec(p))return;P.base=P.pat;P.baseB=P.patB;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB,1)}
 function reshape(p){const P=S.players[p];if(!SHAPE[p]||P.kept||!P.base||mineOwnSpec(p))return;P.pat=SHAPE[p](P.base,0);P.patB=SHAPE[p](P.baseB||P.base,1);balance(p);dirty()}
 const relen=(o,max)=>{const N=o.length;for(let s=0;s<N;s++){if(!o[s])continue;let g=1;while(g<max&&s+g<N&&!o[s+g])g++;o[s].len=Math.max(1,Math.min(o[s].len>g?g:o[s].len,g))}return o};
