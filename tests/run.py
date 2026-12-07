@@ -105,6 +105,25 @@ async def packs_song_maps_and_strip(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def sample_it_cuts_and_chops(b, url):
+    """SAMPLE IT: a made-up record with a beat gives three cuts with fit scores, a made-up pad becomes stab / held chord / phrase; chop picker and role switch work."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);
+      const B={L:SMP.buf.getChannelData(0).slice(),sr:SMP.buf.sampleRate},n=B.L.length;stop();
+      const rec=ctx.createBuffer(2,n*12,Math.round(B.sr*1.04));for(let c=0;c<2;c++){const d=rec.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=B.L[(i+Math.round(n/8))%n]}
+      DIG={buf:rec,title:'t',genre:'DISCO & FUNK',credit:{artist:'a',title:'t',url:'u'}};digAnalyse(DIG);const C=digCands().map(c=>[c.kind,isFinite(c.fit.all)]);const beat=[DIG.beatless,Math.round(DIG.bpm),DIG.stretch<.08];S.smpPicking=true;digPick(0);drawKnobs('sample');const cards=document.querySelectorAll('.cand').length;
+      S.smpPicking=false;S.smpPage='groove';drawKnobs('sample');const tiles=document.querySelectorAll('.choptile').length;document.querySelectorAll('.choptile')[4].click();const chop=CHOPS[chopIdx()][0];
+      const role=[...document.querySelectorAll('.sseg.role button')].map(x=>x.textContent);document.querySelectorAll('.sseg.role button')[0].click();const mix=smpMix();stop();
+      const sr=44100,pad=ctx.createBuffer(2,sr*30,sr);for(let c=0;c<2;c++){const d=pad.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr;d[i]=.1*(.5+.5*Math.sin(t))*(Math.sin(2*Math.PI*220*t)+Math.sin(2*Math.PI*261.63*t)+Math.sin(2*Math.PI*329.63*t))}}
+      DIG={buf:pad,title:'p',genre:'CHOIR',credit:{artist:'a',title:'p',url:'u'}};digAnalyse(DIG);const P=digCands().map(c=>c.kind);const ok=digPick(0);const dur=Math.abs(SMP.buf.duration-8*60/S.bpm)<.01;stop();
+      return {C,beat,cards,tiles,chop,role,mix,P,pad:[DIG.beatless,ok,dur,SMP.kind]}}''')
+    check(r['beat'][0] is False and r['beat'][2] and len(r['C']) >= 2 and all(c[0] == 'loop' and c[1] for c in r['C']), f"beat record: {r['beat']} {r['C']}")
+    check(r['cards'] == len(r['C']) and r['tiles'] == 12 and r['chop'] == 'french chop', f"cards {r['cards']} tiles {r['tiles']} chop {r['chop']}")
+    check(r['role'][:3] == ['NOTHING', 'HOOK', 'CHORDS'] and r['mix'] == 'full', f"role {r['role']} {r['mix']}")
+    check(r['P'] == ['stab', 'held', 'phrase'] and r['pad'] == [True, True, True, 'stab'], f"pad record: {r['P']} {r['pad']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def roll_edit_lock_reroll(b, url):
     """Piano roll: add a bass note, lock it, re-roll keeps it."""
     pg = await page(b, url)

@@ -691,3 +691,23 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 /* v1.0 tempo cards: one pulsing dot on the picked card */
 .wpulse{display:block;width:16px;height:16px;border-radius:50%;background:#e9b949;margin-top:auto;animation:wpulse linear infinite}
 @keyframes wpulse{0%{transform:scale(1.3);opacity:1}25%{transform:scale(.85);opacity:.4}100%{transform:scale(.85);opacity:.4}}
+/* v1.0 SAMPLE IT rework: three cuts with a fit meter, OFF/ON/SOLO, the role switch, the chop picker, tools in two groups */
+.candrow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cand{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:0;padding:7px 7px 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left}
+.cand b{font-size:12px;letter-spacing:.05em;color:var(--ink)}.cand.on{border-color:#e9b949!important;box-shadow:inset 0 0 0 1px #e9b949;background:#3d2a30!important;color:var(--ink)!important}.cand.on b{color:#e9b949}
+.fitm{display:flex;flex-direction:column;gap:3px}.fitl{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:4px}.fitl small{font-size:8.5px;letter-spacing:.06em;color:var(--dim)}
+.fitl i{position:relative;height:5px;border-radius:3px;background:rgba(243,230,208,.14);overflow:hidden}.fitl i::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--v,0%);background:#3fa7a0;border-radius:3px}
+.cand .fitw{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.07em}.fitw.g{color:#3fa7a0}.fitw.o{color:#e9b949}.fitw.l{color:#e8743b}
+.sseg{display:grid!important;gap:4px}.sseg.onoff{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.9fr)}.sseg .knew{border-style:dashed!important}.sseg.role{grid-template-columns:auto 1fr 1fr 1.15fr 1.1fr;align-items:center}.sseg.role .olab{font-size:10.5px;color:var(--dim);padding-right:2px}
+.sseg button{min-height:34px!important;font-size:10px!important;padding:0 2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sseg button.on{background:#e9b949!important;color:#1d1316!important;border-color:#e9b949!important}
+.chopgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.choptile{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:0;padding:5px 5px 4px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.choptile svg{width:100%;height:18px;display:block}.choptile svg rect{fill:#bfae9a}.choptile b{font-size:8.5px;letter-spacing:.04em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.choptile.on{border-color:#e9b949;background:#3d2a30}.choptile.on svg rect{fill:#e9b949}.choptile.on b{color:#e9b949}
+.smptools h4.toolh{grid-column:1/-1;margin:2px 0 0;font-size:10.5px;letter-spacing:.1em;color:var(--dim);font-weight:700}
+.rolegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.rolegrid button{min-height:38px;font-size:10.5px}.rolegrid button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+/* short phones: the loop's switches, the wave and a whole knob page must fit without scrolling */
+@media (max-height:720px) and (max-width:560px){#wknobs:has(.sseg) #roll{flex:1 1 30px;min-height:30px;max-height:40px}#wknobs:has(.sseg) .srow2{margin-bottom:4px}.sseg button{min-height:30px!important}
+ #wknobs:has(.sseg) .volrow{margin-bottom:0}#wknobs:has(.sseg){gap:5px}.choptile{padding:3px 4px 2px;gap:2px}.choptile svg{height:11px}.chopgrid{gap:4px}#wknobs:has(.chopgrid) .knob{min-height:0;padding:3px 1px}
+ #walk:has(.sseg) #wsgtrow{display:none}.smptools h4.toolh{margin:0}}
+@media (max-height:720px) and (max-width:560px){#wknobs .smptools{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}#wknobs .smptools button{min-height:34px!important;font-size:9.5px!important;padding:0 2px!important}}

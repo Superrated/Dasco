@@ -22,9 +22,17 @@ const CHOPS=[['straight',b=>Array.from({length:32},(_,i)=>i)],
  ['end roll',b=>[...Array.from({length:24},(_,i)=>i),24,25,26,27,24,25,24,24]],
  ['build roll',b=>[...r8(0),...r8(8),0,1,0,1,0,1,0,1,0,0,0,0,0,0,0,0]],
  ['beat flip',b=>[4,5,6,7,0,1,2,3,12,13,14,15,8,9,10,11,20,21,22,23,16,17,18,19,28,29,30,31,24,25,26,27]],
- ['reverse',b=>Array.from({length:32},(_,i)=>i)]];
+ ['reverse',b=>Array.from({length:32},(_,i)=>i)],
+ /* v1.0 rework: two chops house producers reach for first. They come after 'reverse' so loops saved before keep their chop */
+ ['offbeat stabs',b=>Array.from({length:32},(_,i)=>i%4>=2?i:-1)],
+ ['bar hits',b=>Array.from({length:32},(_,i)=>i%16<4?i:-1)]];
+/* the chop picker (RHYTHM page): the chops that are musically useful, in the order of the grid. [chop name, label on the tile] */
+const CHOP_PICK=[['straight','STRAIGHT'],['half-bar repeat','HALF-BAR LOOP'],['one-beat loop','1-BEAT LOOP'],['beat stutter','STUTTER'],['french chop','FRENCH CHOP'],['offbeat stabs','OFFBEAT STABS'],
+ ['3-3-2 stabs','3-3-2'],['skip the 2','SKIP THE 2'],['call & answer','CALL + ANSWER'],['bar hits','BAR HITS'],['end roll','END ROLL'],['reverse','REVERSE']];
+const CHOP_OLD=17;/* how many chops the old CHOP knob stepped through */
 function r8(a){return Array.from({length:8},(_,i)=>a+i)}
-const chopIdx=()=>Math.min(CHOPS.length-1,Math.floor(smpK('chop',0)*CHOPS.length));
+const chopIdx=()=>{const n=S.kn&&S.kn.sample&&S.kn.sample.chopN;if(n){const i=CHOPS.findIndex(c=>c[0]===n);if(i>=0)return i}return Math.min(CHOP_OLD-1,Math.floor(smpK('chop',0)*CHOP_OLD))},chopRev=()=>CHOPS[chopIdx()][0]==='reverse';
+function chopSet(name){S.kn=S.kn||{};S.kn.sample={...(S.kn.sample||{}),chopN:name};saveSoon()}
 
 /* the loop's own channel: two low-pass stages (24 dB) with resonance, a phaser, the pump */
 function smpChain(){if(M.smpIn)return;M.smpIn=G(1);M.smpF1=BQ('lowpass',20000,.7);M.smpF2=BQ('lowpass',20000,.7);M.smpPump=G(1);M.smpOut=G(1);
@@ -38,7 +46,7 @@ function smpApply(){try{markSwap()}catch(e){}if(!M.smpIn)return;const t=ctx.curr
   [M.smpF1,M.smpF2].forEach((f,i)=>{if(f.type!==ft)f.type=ft;f.frequency.setTargetAtTime(Math.min(20000,hz),t,.02);f.Q.setTargetAtTime(ft==='bandpass'?Math.max(1,q*.5):(i?q:.7+q*.3),t,.02)});
   {const sw=smpSW()[0];if(!M.smpLfo){M.smpLfo=osc('sine',1,0);M.smpLfoG=G(0);M.smpLfo.connect(M.smpLfoG);M.smpLfoG.connect(M.smpF1.detune);M.smpLfoG.connect(M.smpF2.detune);M.smpLfo.start()}
    M.smpLfo.frequency.setTargetAtTime(sw?S.bpm/60/sw:.1,t,.02);M.smpLfoG.gain.setTargetAtTime(sw?2400:0,t,.05)}
-  {const full=smpMix()==='full'&&!(SMP&&SMP.src&&SMP.src!=='band');if(!M.smpLC){M.smpLC=BQ('highpass',20,.7);try{M.smpOut.disconnect()}catch(e){}M.smpOut.connect(M.smpLC).connect(M.musicBus)}M.smpLC.frequency.setTargetAtTime(full?190:20,t,.05)}
+  {/* v1.0: the loop loses its low end whenever your bass plays with it (it used to only when the loop sat on top of the whole band) */const full=!['bass','alone','dp','kick'].includes(smpMix())&&!S.smpSolo&&!(S.players.bass&&S.players.bass.mute)&&!(SMP&&SMP.src&&SMP.src!=='band');if(!M.smpLC){M.smpLC=BQ('highpass',20,.7);try{M.smpOut.disconnect()}catch(e){}M.smpOut.connect(M.smpLC).connect(M.musicBus)}M.smpLC.frequency.setTargetAtTime(full?190:20,t,.05)}
   /* v0.232: the phaser sweeps in time (one slow jet-plane pass every 2 bars), VINYL adds crackle, wow and flutter */
   if(M.smpPhL)M.smpPhL.frequency.setTargetAtTime(S.bpm/60/8,t,.05);
   {const v=smpK('vinyl',0);if(!M.smpWowG){M.smpWowG=G(0);const w=osc('sine',.55,0),wg=G(1),f=osc('sine',6.3,0),fg=G(.18);w.connect(wg).connect(M.smpWowG);f.connect(fg).connect(M.smpWowG);w.start();f.start();
@@ -78,7 +86,7 @@ function smpStep(x){if(!S.smp.on||!SMP)return;smpChain();if(S.smpBuild&&x.s%16==
   /* v0.232 BEAT REPEAT: the last 2 beats of the next bar repeat the slice on beat 3, in 8ths, 16ths or 32nds */
   if(S.smpRpt){const R=S.smpRpt;if(R.bar==null&&x.s%16===0)R.bar=Math.floor(S.ui.s/16)>=0?x.s>>4:0;if(R.bar!=null){const s16=x.s%16;if((x.s>>4)===R.bar&&s16>=8){const st=Math.floor(x.s/16)*16+8,rr=R.rate;if(rr>=1&&(s16-8)%rr!==0)return;smpHit(st%32,x.t,rr>=1?rr*x.d:x.d/2);if(rr<1)smpHit(st%32,x.t+x.d/2,x.d/2);if(s16===15){S.smpRpt=null;try{const b=document.querySelector('#wknobs .krpt');if(b)b.classList.remove('on')}catch(e){}}return}if((x.s>>4)!==R.bar&&x.s%16===0&&R.bar!=null&&(x.s>>4)>R.bar)S.smpRpt=null}}
   /* v0.232 CHOP PADS: a recorded pad pattern replaces the chop order */
-  if(S.smpPadPat&&S.smpPadOn){const s=x.s%32,k=S.smpPadPat[s];if(k!=null&&SMP.pads&&SMP.pads[k])smpHitAt(SMP.pads[k],x.t,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}const B=smpB();if(B===2&&x.s%2)return;const s=((x.s%(32*B))/B)|0,ord=CHOPS[chopIdx()][1](),rev=chopIdx()===CHOPS.length-1,LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
+  if(S.smpPadPat&&S.smpPadOn){const s=x.s%32,k=S.smpPadPat[s];if(k!=null&&SMP.pads&&SMP.pads[k])smpHitAt(SMP.pads[k],x.t,(SMP.pads[k+1]??SMP.buf.length)-SMP.pads[k]);return}const B=smpB();if(B===2&&x.s%2)return;const s=((x.s%(32*B))/B)|0,ord=CHOPS[chopIdx()][1](),rev=chopRev(),LN=smpLen(),ST=smpStart(),Q=i=>ord[i]<0?-1:(ST+ord[i]%LN)%32;if(ord[s]<0){S.smpRun=0;return}
   const semi=smpSemi(),cut=Math.abs(semi)>.05?4:16;
   if(s>0&&Q(s)===Q(s-1)+1&&S.smpRun>0){S.smpRun--;return}let k=1;while(s+k<32&&ord[s+k]>=0&&Q(s+k)===Q(s+k-1)+1&&(s+k)%cut!==0)k++;S.smpRun=k-1;
   const buf=smpPlayBuf(rev),sl=buf.duration/32,rate=(buf.duration/32)/(sd()*B)*Math.pow(2,semi/12),dur=k*x.d*B,src=ctx.createBufferSource(),g=G(0);
@@ -142,26 +150,56 @@ function vocalSpot(buf,N){const sr=buf.sampleRate,A=buf.getChannelData(0),B=buf.
   const W=Math.max(1,Math.round(N/hop)),beat=Math.max(1,Math.round(60/DIG.bpm*sr/hop));let all=0;for(let f=0;f<F;f++)all+=mid[f];const avg=all/F;let best=-1,bf=0;
   for(let f0=0;f0+W<F;f0+=beat){let eb=0,em=0,es=0,v=0,prev=0;for(let f=f0;f<f0+W;f++){eb+=band[f];em+=mid[f];es+=side[f];const x=Math.sqrt(band[f]);v+=Math.abs(x-prev);prev=x}
    if(em/W<avg*.35)continue;const sc=(eb/(em+1e-9))*(em/(em+es+1e-9))*(v/(Math.sqrt(eb/W)*W+1e-9));if(sc>best){best=sc;bf=f0}}return bf*hop}
-function digSlice(){if(!DIG)return false;const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;
-  if(digSingOn()){if(DIG.vox==null||DIG.voxN!==N){DIG.vox=vocalSpot(buf,N);DIG.voxN=N;DIG.voxTry=0}DIG.voxTry=(DIG.voxTry||0)+1;const j=DIG.voxTry>1?Math.round((Math.random()-.5)*4)*Math.round(60/DIG.bpm*sr):0;DIG.st=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,DIG.vox+j)),Math.round(60/DIG.bpm*sr));return digCut()}/* v1.0: the first dig takes the steadiest loop of the record, DICE then walks through the next best ones before trying random spots */const F=findLoops();DIG.fi=(DIG.fi??-1)+1;if(F[DIG.fi]){DIG.st=F[DIG.fi].s;return digCut()}DIG.st=onsetSnap(buf,Math.floor((.08+Math.random()*.8)*(buf.length-N*1.2)),Math.round(60/DIG.bpm*sr));return digCut()}
+/* ---------- v1.0 THREE CANDIDATES with a fit score ----------
+   A record with a beat gives its two steadiest loops (each moved to its real beat 1) and the stretch where someone sings.
+   A record without a steady beat (choir, strings, speech) is not forced into a loop: it gives a STAB on beat 1 of every bar,
+   a HELD chord over the two bars, and a free PHRASE. Those play at their own speed and are only tuned to your key.
+   Each candidate carries three scores from 0 to 1: tempo (how little it must be stretched), key (how little it must be shifted,
+   measured on its own two bars) and groove (how firmly its hits sit on the beat). */
+const fitWord=f=>f>=.72?'GREAT FIT':f>=.5?'GOOD FIT':'LOOSE FIT';
+function keyShift(kr){let d=grooveRoot()-kr;return ((d%12)+18)%12-6}
+function loudSpots(buf,W,n){const a=buf.getChannelData(0),hop=Math.max(1,Math.round(W/4)),out=[];for(let s=Math.round(a.length*.06);s+W<a.length*.94;s+=hop){let e=0;for(let i=s;i<s+W;i+=8)e+=a[i]*a[i];out.push({s,e})}
+  out.sort((x,y)=>y.e-x.e);const pick=[];for(const o of out){if(pick.every(q=>Math.abs(q.s-o.s)>W*3))pick.push(o);if(pick.length===n)break}return pick}
+function digCands(){if(!DIG)return [];if(DIG.cands&&DIG.candsBpm===DIG.bpm)return DIG.cands;const buf=DIG.buf,sr=buf.sampleRate,a=buf.getChannelData(0),beat=60/DIG.bpm*sr,N=Math.round(8*beat),N2=Math.round(8*60/S.bpm*sr),out=[];
+  const keyAt=(s,len)=>keyOfChroma(chromaOf(a,sr,s,s+len)),kfit=k=>{const d=Math.abs(keyShift(k.kr));return clamp(1-d/6,0,1)*clamp((k.conf-1)/.6,.35,1)+(1-clamp((k.conf-1)/.6,.35,1))*.5};
+  if(!DIG.beatless){const tf=clamp(1-(DIG.stretch-.02)/.14,0,1),L=findLoops(),top=L.length?L[0].score:1;
+   L.slice(0,2).forEach((o,i)=>{const s=downbeatShift(buf,o.s,beat),k=keyAt(s,N);out.push({kind:'loop',name:'LOOP '+(i+1),s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:clamp(.45+.55*(top>0?o.score/top:0),0,1)*clamp(DIG.conf/3,.5,1)}})});
+   try{const vs=onsetSnap(buf,Math.max(0,Math.min(buf.length-N,vocalSpot(buf,N))),Math.round(beat)),s=downbeatShift(buf,vs,beat),k=keyAt(s,N);if(out.every(o=>Math.abs(o.s-s)>N/2))out.push({kind:'loop',name:'SINGING',s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:.5*clamp(DIG.conf/3,.5,1)}})}catch(e){}
+   if(out.length<3&&L[2]){const o=L[2],s=downbeatShift(buf,o.s,beat),k=keyAt(s,N);out.push({kind:'loop',name:'LOOP '+(out.filter(x=>x.name.startsWith('LOOP')).length+1),s,kr:k.kr,fit:{tempo:tf,key:kfit(k),groove:clamp(.45+.55*(top>0?o.score/top:0),0,1)*clamp(DIG.conf/3,.5,1)}})}}
+  if(DIG.beatless||!out.length){const sp=loudSpots(buf,Math.round(sr*.6),2),mk=(kind,name,s,len)=>{s=Math.max(0,Math.min(buf.length-N2,Math.round(s)));const k=keyAt(s,len);out.push({kind,name,s,kr:k.kr,fit:{tempo:1,key:kfit(k),groove:.5}})};
+   if(sp[0])mk('stab','STAB',sp[0].s,Math.round(sr*.6));if(sp[1]||sp[0])mk('held','HELD CHORD',(sp[1]||sp[0]).s,N2);
+   try{DIG.bpm=DIG.bpm||S.bpm;mk('phrase','PHRASE',vocalSpot(buf,N2),N2)}catch(e){}}
+  out.forEach(o=>o.fit.all=.4*o.fit.tempo+.35*o.fit.key+.25*o.fit.groove);DIG.cands=out.slice(0,3);DIG.candsBpm=DIG.bpm;return DIG.cands}
+/* load candidate i into the groove */
+function digPick(i){const C=digCands(),c=C[i];if(!c)return false;DIG.ci=i;DIG.st=c.s;DIG.kind=c.kind;DIG.kr=c.kr;DIG.krSt=c.s;return digCut()}
+function digSlice(){return digPick(0)}
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
-function digCut(){const buf=DIG.buf,sr=buf.sampleRate,N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));const st=DIG.st;
-  const L=buf.getChannelData(0).slice(st,st+N),R=(buf.numberOfChannels>1?buf.getChannelData(1):buf.getChannelData(0)).slice(st,st+N);
+function digCut(){const buf=DIG.buf,sr=buf.sampleRate,kind=DIG.kind||'loop',A=buf.getChannelData(0),B=buf.numberOfChannels>1?buf.getChannelData(1):A;let L,R,bpm=DIG.bpm,N;
+  if(kind==='loop'){N=Math.round(8*60/DIG.bpm*sr);if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));L=A.slice(DIG.st,DIG.st+N);R=B.slice(DIG.st,DIG.st+N)}
+  else{/* no beat to fit: the sound keeps its own speed. Two bars at YOUR tempo are filled with it: a short hit on beat 1 of each bar (STAB), or one long piece (HELD CHORD, PHRASE) */
+   N=Math.round(8*60/S.bpm*sr);bpm=S.bpm;if(buf.length<N)return false;DIG.st=Math.max(0,Math.min(buf.length-N,Math.round(DIG.st)));L=new Float32Array(N);R=new Float32Array(N);const st=DIG.st,fi=Math.round(sr*.012);
+   if(kind==='stab'){const len=Math.min(Math.round(N/2*.44),Math.round(sr*.9)),fo=Math.round(len*.45);for(const o of [0,Math.round(N/2)])for(let i=0;i<len;i++){const g=Math.min(1,i/fi)*Math.min(1,(len-i)/fo);L[o+i]=A[st+i]*g;R[o+i]=B[st+i]*g}}
+   else{const fo=Math.round(sr*.12);for(let i=0;i<N;i++){const g=Math.min(1,i/fi)*Math.min(1,(N-i)/fo);L[i]=A[st+i]*g;R[i]=B[st+i]*g}}}
   let pk=0;for(let i=0;i<N;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));if(pk>1e-3){const g=.9/pk;for(let i=0;i<N;i++){L[i]*=g;R[i]*=g}}
-  smpSet(L,R,sr,DIG.bpm,DIG.kroot);SMP.title=DIG.title;SMP.from='rec';S.smpView='play';SMP.credit=DIG.credit||null;S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
-function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const ok=digSlice();if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
+  /* v1.0: the key is measured on these two bars, not on the middle of the record */let kr=DIG.kr;if(kr==null||DIG.krSt!==DIG.st){try{kr=keyOfChroma(chromaOf(A,sr,DIG.st,DIG.st+N)).kr}catch(e){kr=DIG.kroot}DIG.kr=kr;DIG.krSt=DIG.st}
+  smpSet(L,R,sr,bpm,kr);SMP.title=DIG.title;SMP.from='rec';SMP.kind=kind;S.smpView='play';SMP.credit=DIG.credit||null;S.smp.on=true;smpStore();if(!S.playing)start();refreshWalk();saveSoon();return true}
+function diceDig(){if(!DIG){sgtSay('Dig a record first, then roll the dice for another slice of it.');return false}const C=digCands(),ok=digPick(((DIG.ci??-1)+1)%Math.max(1,C.length));if(ok)sgtSay('New slice of '+DIG.title.slice(0,50)+'. Roll again if it does not groove.');return ok}
 async function crateDig(){ensureAudio();const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]),[gname,terms]=digGenre();
   if(S.digG===-1)S._anyG=null;sgtSay('Digging through the '+gname.toLowerCase()+' crate...');
-  try{const era='',qOf=e=>'mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)'+(e?' AND year:['+e+']':''),find=async(e,pg)=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(qOf(e))+'&fl[]=identifier&fl[]=title&rows=50&page='+pg+'&output=json';const res=await to(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
-   let docs=await find(era,era?1:1+Math.floor(Math.random()*4));if(!docs.length)throw new Error('empty');
-   for(let tries=0;tries<4;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
+  /* v1.0: the most-played free records of the crate first (better recordings than a random pick), smaller files (faster), and a record is only kept
+     when it fits: a steady beat within 8% of your tempo, or no beat at all (then it becomes a stab or a held chord). The closest miss is kept as a fallback. */
+  try{const qOf=()=>'mediatype:audio AND subject:('+terms+') AND licenseurl:(*creativecommons* OR *publicdomain*)',find=async pg=>{const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(qOf())+'&fl[]=identifier&fl[]=title&sort[]='+encodeURIComponent('downloads desc')+'&rows=50&page='+pg+'&output=json';const res=await to(fetch(u),15000).then(r=>r.json());return (res.response&&res.response.docs)||[]};
+   let docs=await find(1+Math.floor(Math.random()*6));if(!docs.length)docs=await find(1);if(!docs.length)throw new Error('empty');let fallback=null,got=null;
+   for(let tries=0;tries<5&&!got;tries++){const d=docs[Math.floor(Math.random()*docs.length)];
     const meta=await to(fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier)),15000).then(r=>r.json());
-    const f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
+    let f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)>8e5&&(+x.size||0)<14e6);if(!f.length)f=(meta.files||[]).filter(x=>/mp3$/i.test(x.name)&&(+x.size||0)<25e6);if(!f.length)continue;const pickF=f[Math.floor(Math.random()*f.length)];
     const ab=await to(fetch('https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+encodeURIComponent(pickF.name)).then(r=>r.arrayBuffer()),30000);
     const buf=await new Promise((ok,no)=>{const pr=ctx.decodeAudioData(ab,ok,no);if(pr&&pr.catch)pr.catch(no)});
-    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';FULLSRC=null;DIG={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};digAnalyse(DIG);digSlice();smpMixSet('lead');
-    sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,90)+'. '+Math.round(DIG.bpm)+' BPM, fitted to your tempo and key. Tap the title above for the full credit.');return true}
-   throw new Error('no usable file')}
+    if(buf.length<Math.round(32*sd()*buf.sampleRate)*1.5)continue;const md=meta.metadata||{},one=x=>Array.isArray(x)?x.join(', '):x?String(x):'';
+    const D={buf,title:String(d.title||d.identifier),genre:gname,credit:{artist:one(pickF.artist||pickF.creator||md.creator)||'Unknown artist',title:one(pickF.title)||one(md.title)||String(d.identifier),album:one(md.title),year:one(md.year||md.date).slice(0,4),license:one(md.licenseurl),url:'https://archive.org/details/'+d.identifier}};
+    DIG=D;digAnalyse(D);if(!D.beatless&&D.stretch>.08){if(!fallback||D.stretch<fallback.stretch)fallback=D;sgtSay('That one runs at '+Math.round(D.bpm)+' BPM, too far from your '+S.bpm+'. Digging on...');continue}got=D}
+   if(!got)got=fallback;if(!got)throw new Error('no usable file');DIG=got;FULLSRC=null;digCands();S.smpPicking=true;digPick(0);smpMixSet('lead');
+   sgtSay('Dug up: '+creditLine(DIG.credit).slice(0,80)+'. '+(DIG.beatless?'No steady beat, so I cut it as a stab, a held chord and a phrase.':Math.round(DIG.bpm)+' BPM.')+' Three cuts to try: tap one to hear it, KEEP when it fits.');return true}
   catch(e){sgtSay('The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.');toast('Crate dig not available here');return false}}
 
 /* ---------- TEMPO FIT + KEY MATCH ----------
@@ -172,16 +210,31 @@ function onsetEnv(a,s0,s1,hop){const env=[],hist=[];let lp=0,lp2=0;const k=.02;f
   const ref=hist.length?Math.max(...hist):e;env.push(Math.max(0,e-ref*1.05));hist.push(e);if(hist.length>5)hist.shift()}return env}
 function detectBpm(buf){const sr=buf.sampleRate,a=buf.getChannelData(0),hop=Math.round(sr*.01),s0=Math.floor(Math.max(0,a.length/2-12*sr)),s1=Math.min(a.length,s0+24*sr),env=onsetEnv(a,s0,s1,hop);
   let best=-1,bpm=120;for(let b=80;b<=160;b+=.5){const lag=6000/b;let c=0,n=0;for(let i=0;i+2*lag+1<env.length;i++,n++)c+=env[i]*(Math.max(env[Math.floor(i+lag)],env[Math.ceil(i+lag)])+.5*Math.max(env[Math.floor(i+2*lag)],env[Math.ceil(i+2*lag)]));c/=Math.max(1,n);if(c>best){best=c;bpm=b}}
+  /* v1.0: how sure is that tempo? The best beat spacing against the average of all spacings tried: a steady beat stands far out, a choir does not */
+  let sum=0,cnt=0;for(let b=80;b<=160;b+=2){const lag=6000/b;let c=0,n=0;for(let i=0;i+lag+1<env.length;i+=2,n++)c+=env[i]*Math.max(env[Math.floor(i+lag)],env[Math.ceil(i+lag)]);sum+=c/Math.max(1,n);cnt++}
+  {const lag=6000/bpm;let c=0,n=0;for(let i=0;i+lag+1<env.length;i+=2,n++)c+=env[i]*Math.max(env[Math.floor(i+lag)],env[Math.ceil(i+lag)]);detectBpm.conf=sum>0?(c/Math.max(1,n))/(sum/cnt):0}
   return [bpm,bpm*2,bpm/2].sort((x,y)=>Math.abs(Math.log(x/S.bpm))-Math.abs(Math.log(y/S.bpm)))[0]}
 /* move the cut to the strongest hit within one beat, so the loop starts on a beat */
 function onsetSnap(buf,st,beat){const a=buf.getChannelData(0),hop=Math.round(buf.sampleRate*.005),env=onsetEnv(a,Math.max(0,st),Math.min(a.length,st+beat),hop);let bi=0;env.forEach((v,i)=>{if(v>env[bi])bi=i});return Math.max(0,st+bi*hop-hop)}
 const KK_MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17],KK_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
 /* key of a stretch of audio: Goertzel energy of every note from G2 to B5, folded into 12 pitch classes, matched to major/minor profiles */
-function detectKey(a,sr,s0,s1){const f=Math.max(1,Math.round(sr/5500)),r=sr/f,n=Math.floor((s1-s0)/f),x=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<f;j++)s+=a[s0+i*f+j]||0;x[i]=s/f}
-  const ch=new Array(12).fill(0);for(let m=43;m<=83;m++){const w=2*Math.PI*440*Math.pow(2,(m-69)/12)/r,c=2*Math.cos(w);let p1=0,p2=0;for(let i=0;i<n;i++){const p=x[i]+c*p1-p2;p2=p1;p1=p}ch[m%12]+=Math.sqrt(Math.max(0,p1*p1+p2*p2-c*p1*p2))}
-  const corr=(prof,root)=>{let s=0;for(let i=0;i<12;i++)s+=prof[i]*ch[(root+i)%12];return s};let best=-1,kr=0;
-  for(let k=0;k<12;k++){const mi=corr(KK_MIN,k),ma=corr(KK_MAJ,k);if(mi>best){best=mi;kr=k}if(ma>best){best=ma;kr=(k+9)%12}}return kr}
-function digAnalyse(D){const b=D.buf,sr=b.sampleRate,a=b.getChannelData(0);D.bpm=detectBpm(b);const s0=Math.floor(Math.max(0,a.length/2-8*sr));D.kroot=detectKey(a,sr,s0,Math.min(a.length,s0+16*sr))}
+/* v1.0: the 12 pitch classes of a stretch of audio, and the key they point at (with how clearly) */
+function chromaOf(a,sr,s0,s1){s0=Math.max(0,Math.floor(s0));s1=Math.min(a.length,Math.floor(s1));const f=Math.max(1,Math.round(sr/5500)),r=sr/f,n=Math.max(0,Math.floor((s1-s0)/f)),x=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<f;j++)s+=a[s0+i*f+j]||0;x[i]=s/f}
+  const ch=new Array(12).fill(0);for(let m=43;m<=83;m++){const w=2*Math.PI*440*Math.pow(2,(m-69)/12)/r,c=2*Math.cos(w);let p1=0,p2=0;for(let i=0;i<n;i++){const p=x[i]+c*p1-p2;p2=p1;p1=p}ch[m%12]+=Math.sqrt(Math.max(0,p1*p1+p2*p2-c*p1*p2))}return ch}
+function keyOfChroma(ch){const corr=(prof,root)=>{let s=0;for(let i=0;i<12;i++)s+=prof[i]*ch[(root+i)%12];return s};let best=-1,kr=0,all=0;
+  for(let k=0;k<12;k++){const mi=corr(KK_MIN,k),ma=corr(KK_MAJ,k);all+=mi+ma;if(mi>best){best=mi;kr=k}if(ma>best){best=ma;kr=(k+9)%12}}return {kr,conf:all>0?best/(all/24):0}}
+function detectKey(a,sr,s0,s1){return keyOfChroma(chromaOf(a,sr,s0,s1)).kr}
+/* v1.0 BEAT 1: a cut that starts on a beat can still start on beat 2, 3 or 4. The bar line is where the harmony changes and the low end hits hardest:
+   try the four possible starts and keep the one whose two bar lines show the biggest change of notes plus the strongest low hit */
+function downbeatShift(buf,st,beat){const a=buf.getChannelData(0),sr=buf.sampleRate,N=Math.round(8*beat),hop=Math.round(sr*.005);let best=-1,bk=0;
+  const dist=(x,y)=>{let sx=0,sy=0,d=0;for(let i=0;i<12;i++){sx+=x[i];sy+=y[i]}for(let i=0;i<12;i++)d+=Math.abs(x[i]/(sx+1e-9)-y[i]/(sy+1e-9));return d};
+  for(let k=0;k<4;k++){const s=Math.round(st+k*beat);if(s+N>a.length)break;let sc=0;for(const j of [0,4]){const t=Math.round(s+j*beat);if(t-beat<0)continue;
+    sc+=dist(chromaOf(a,sr,t-beat,t),chromaOf(a,sr,t,t+beat));const e=onsetEnv(a,Math.max(0,t-hop*6),Math.min(a.length,t+hop*10),hop),all=onsetEnv(a,Math.max(0,t-Math.round(beat*2)),Math.min(a.length,t+Math.round(beat*2)),hop);sc+=.5*Math.max(0,...e)/(Math.max(1e-9,...all))}
+   if(sc>best*1.08){best=sc;bk=k}}return Math.round(st+bk*beat)}
+/* v1.0: tempo with a confidence, the key of the whole record as a fallback, and whether the record has a beat at all */
+const BEAT_CONF=1.9,SOFT_CRATES=['SPEECH','CHOIR','ORCHESTRA'];
+function digAnalyse(D){const b=D.buf,sr=b.sampleRate,a=b.getChannelData(0);D.bpm=detectBpm(b);D.conf=detectBpm.conf||0;const s0=Math.floor(Math.max(0,a.length/2-8*sr));D.kroot=detectKey(a,sr,s0,Math.min(a.length,s0+16*sr));
+  D.found=null;D.cands=null;{const nl=findLoops().length,soft=SOFT_CRATES.includes(D.genre);/* a beat counts when steady 2-bar stretches exist (two of them, and a clearer tempo, in the choir, speech and orchestra crates) */D.beatless=nl<(soft?2:1)||D.conf<(soft?BEAT_CONF*1.5:BEAT_CONF)}D.stretch=Math.abs(D.bpm/S.bpm-1)}
 const grooveRoot=()=>(S.key+((S.scale==='ionian'||S.scale==='mixolydian')?9:0))%12;
 /* total pitch shift in semitones on top of the tempo fit: PITCH knob + key match */
 function smpSemi(){let s=Math.round(smpK('pitch',.5)*24-12);if(SMP&&SMP.kroot!=null&&S.smpKey!==false){const tempoSemi=smpKeep()?0:12*Math.log2((SMP.buf.duration/32)/(sd()*smpB()));let d=grooveRoot()-SMP.kroot-tempoSemi;d=((d%12)+18)%12-6;s+=d}return s}
@@ -232,7 +285,7 @@ function loopLoad(v){ensureAudio();smpUnpack(v);S.smpView='play';SMP.mangled=v.c
 /* v1.0 RECIPE: a saved loop keeps every setting, so it comes back exactly as you left it */
 function smpRecipe(){return {kn:JSON.parse(JSON.stringify((S.kn&&S.kn.sample)||{})),len:S.smpLen||32,start:S.smpStart||0,key:S.smpKey,pads:SMP&&SMP.pads?SMP.pads.slice():null,padPat:S.smpPadPat?S.smpPadPat.slice():null,padOn:!!S.smpPadOn,padKey:!!S.smpPadKey,
   dig:DIG&&SMP&&SMP.from==='rec'?{st:DIG.st,bpm:DIG.bpm,url:DIG.credit&&DIG.credit.url}:null}}
-function smpRecipeApply(R){S.kn=S.kn||{};S.kn.sample=JSON.parse(JSON.stringify(R.kn||{}));S.smpLen=R.len||32;S.smpStart=R.start||0;if(R.key!=null)S.smpKey=R.key;if(R.pads&&SMP)SMP.pads=R.pads.slice();S.smpPadPat=R.padPat?R.padPat.slice():null;S.smpPadOn=!!R.padOn;S.smpPadKey=!!R.padKey;try{smpApply()}catch(e){}try{if(S.mode==='walk'&&WALK[S.walk.step]==='sample')drawKnobs('sample')}catch(e){}}
+function smpRecipeApply(R){S.kn=S.kn||{};S.kn.sample=JSON.parse(JSON.stringify(R.kn||{}));S.smpLen=R.len||32;S.smpStart=R.start||0;if(R.key!=null)S.smpKey=R.key;if(R.pads&&SMP)SMP.pads=R.pads.slice();S.smpPadPat=R.padPat?R.padPat.slice():null;S.smpPadOn=false;/* v1.0: chop pads are gone from the screen, so a saved pad pattern no longer takes over */S.smpPadKey=!!R.padKey;try{smpApply()}catch(e){}try{if(S.mode==='walk'&&WALK[S.walk.step]==='sample')drawKnobs('sample')}catch(e){}}
 /* ⬇ WAV: 2 bars of the loop exactly as you hear it (filter, chop, pitch, effects), recorded from the loop's own output and saved as a file */
 function smpWav(){if(!SMP){sgtSay('Nothing to save yet.');return}ensureAudio();if(!S.playing)start();if(!S.smp.on)S.smp.on=true;smpChain();const sr=ctx.sampleRate,t0=nextPhraseTime(SMP.bars===4?4:2),N=Math.round(smpSpan()*sr),node=M.smpOut;
   const done=(L,R)=>{const i16=a=>{const o=new Int16Array(a.length);for(let i=0;i<a.length;i++)o[i]=Math.max(-32768,Math.min(32767,Math.round(a[i]*32767)));return o};const nm=(SMP.title||'loop').replace(/[^a-z0-9 _-]+/gi,'').trim().slice(0,32)||'loop';
@@ -351,11 +404,15 @@ function smpPadTap(k){ensureAudio();if(!SMP)return;if(!SMP.pads)smpFindPads();co
 function findLoops(){if(!DIG)return [];if(DIG.found&&DIG.foundBpm===DIG.bpm)return DIG.found;const buf=DIG.buf,sr=buf.sampleRate,a=buf.getChannelData(0),hop=Math.round(sr*.005),beat=60/DIG.bpm*sr,N=Math.round(8*beat);if(buf.length<N*1.2)return [];
   const E=onsetEnv(a,0,a.length,hop),F=E.length,bf=beat/hop,R=new Float32Array(Math.ceil(a.length/hop));for(let f=0;f<R.length;f++){let e=0;const i0=f*hop;for(let j=i0;j<i0+hop&&j<a.length;j+=4)e+=a[j]*a[j];R[f]=e}
   const pk=f=>{let m=0;for(let d=-2;d<=2;d++){const k=Math.round(f)+d;if(k>=0&&k<F)m=Math.max(m,E[k])}return m};const cands=[];
-  for(let s=0;s+N<a.length;s+=Math.round(beat/2)){const f0=s/hop;let on=0,all=0,cnt=0;for(let b=0;b<8;b++)on+=pk(f0+b*bf);for(let f=Math.floor(f0);f<Math.floor(f0+8*bf)&&f<F;f++){all+=E[f];cnt++}
-   const hits=[...Array(8)].map((_,b)=>pk(f0+b*bf)),hm=Math.max(...hits);if(hits.filter(h=>h>=hm*.25).length<7)continue;const grid=on/8/(all/Math.max(1,cnt)+1e-9);let mn=1e9,mx=0;for(let b=0;b<8;b++){let e=0;for(let f=Math.floor(f0+b*bf);f<Math.floor(f0+(b+1)*bf)&&f<R.length;f++)e+=R[f];mn=Math.min(mn,e);mx=Math.max(mx,e)}
+  /* v1.0 fix: the beat of a record does not start at sample 0. Each stretch is first slid along (up to one beat) until its 8 beat lines
+     sit on the hits; before, only two fixed positions were tried, so most real loops were missed. Stretches with no hits at all no longer count */
+  let gmax=0;for(let f=0;f<F;f++)if(E[f]>gmax)gmax=E[f];
+  for(let s0=0;s0+N+beat<a.length;s0+=Math.round(beat)){let bd=0,bon=-1;for(let d=0;d<bf;d+=2){let on=0;for(let b=0;b<8;b++)on+=pk(s0/hop+d+b*bf);if(on>bon){bon=on;bd=d}}
+   const s=Math.round(s0+bd*hop),f0=s/hop;let on=bon,all=0,cnt=0;for(let f=Math.floor(f0);f<Math.floor(f0+8*bf)&&f<F;f++){all+=E[f];cnt++}
+   const hits=[...Array(8)].map((_,b)=>pk(f0+b*bf)),hm=Math.max(...hits);if(hm<gmax*.08||hits.filter(h=>h>=hm*.25).length<7)continue;const grid=on/8/(all/Math.max(1,cnt)+1e-9);let mn=1e9,mx=0;for(let b=0;b<8;b++){let e=0;for(let f=Math.floor(f0+b*bf);f<Math.floor(f0+(b+1)*bf)&&f<R.length;f++)e+=R[f];mn=Math.min(mn,e);mx=Math.max(mx,e)}
    const steady=mx>0?mn/mx:0;if(steady<.25||mx<1e-6)continue;cands.push({s,score:grid*(.5+steady)})}
   cands.sort((x,y)=>y.score-x.score);const out=[];for(const c of cands){if(out.every(o=>Math.abs(o.s-c.s)>N))out.push(c);if(out.length===3)break}
-  out.forEach(o=>o.s=onsetSnap(buf,Math.max(0,Math.floor(o.s-beat/4)),Math.round(beat/2)));DIG.found=out;DIG.foundBpm=DIG.bpm;return out}
+  /* the stretch already sits on the beat: only settle on the exact hit, a few milliseconds either way */out.forEach(o=>o.s=onsetSnap(buf,Math.max(0,Math.floor(o.s-sr*.012)),Math.round(sr*.036)));DIG.found=out;DIG.foundBpm=DIG.bpm;return out}
 function findLoopsSheet(after){if(!DIG){sgtSay('FIND LOOPS works on a dug record. Dig one first.');return}ensureAudio();const L=findLoops(),sr=DIG.buf.sampleRate,mmss=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
   sheet(b=>{b.append(el('h3','','FIND LOOPS'),el('p','',L.length?'The 3 steadiest 2-bar stretches in this record. Tap one to hear it in your groove.':'No steady stretch found in this record. Dig another one.'));
    const cv=el('canvas','dview');cv.width=600;cv.height=60;b.append(cv);const draw=()=>{const g=cv.getContext('2d'),W=cv.width,H=cv.height,n=DIG.buf.length,p=digPeaks(W),N=8*60/DIG.bpm*sr;g.fillStyle='#261a1f';g.fillRect(0,0,W,H);g.fillStyle='#bfae9a';for(let x=0;x<W;x++){const h=p[x]*H*.9;g.fillRect(x,H/2-h/2,1,Math.max(1,h))}
@@ -380,3 +437,13 @@ function digCrateSheet(after,again){const ic={'DISCO & FUNK':'🪩','JAZZ':'🎷
   sheet(b=>{b.append(el('h3','',again?'ANOTHER RECORD':'PICK A CRATE'),el('p','',again?'Same crate (lit up) or a new one: tap it and it digs straight away.':'Tap a crate: it digs a record from it straight away.'));const g=el('div','crategrid');
    const tile=(k,lab,icon)=>{const x=el('button','cratetile'+((S.digG??0)===k?' on':''));x.append(el('i','',icon),el('b','',lab));x.addEventListener('click',async()=>{S.digG=k;S._anyG=null;saveSoon();closeSheet();after&&after();if(S.digging)return;S.digging=true;after&&after();try{await crateDig()}finally{S.digging=false;after&&after()}});g.append(x)};
    DIG_GENRES.forEach(([n],k)=>tile(k,n,ic[n]||'💿'));tile(-1,'ANY CRATE','🎲');b.append(g,row(btn('CLOSE',closeSheet)))})}
+
+/* ---------- v1.0 SAMPLE IT screen pieces ---------- */
+/* CHOP PICKER (RHYTHM page): one tile per chop with a small picture of it. Left to right is the two bars; the height of each bar is
+   which part of the loop plays there (a ramp = straight through, a sawtooth = a repeat, a gap = silence) */
+function chopGrid(p){const g=el('div','chopgrid'),cur=CHOPS[chopIdx()][0];CHOP_PICK.forEach(([n,l])=>{const C=CHOPS.find(c=>c[0]===n);if(!C)return;const ord=C[1](),b=el('button','ksmp choptile'+(cur===n?' on':''));
+  let svg='<svg viewBox="0 0 32 8" preserveAspectRatio="none" aria-hidden="true">';for(let i=0;i<32;i++){const o=ord[i];if(o<0)continue;const v=n==='reverse'?31-o:o,h=1.2+(v/31)*6.6;svg+='<rect x="'+(i+.12)+'" y="'+(8-h).toFixed(2)+'" width=".76" height="'+h.toFixed(2)+'"/>'}
+  b.innerHTML=svg+'</svg>';b.append(el('b','',l));b.addEventListener('click',()=>{ensureAudio();chopSet(n);if(!S.playing)start();drawKnobs(p)});g.append(b)});return g}
+/* what the loop does in the band: every choice of the old REPLACES knob, as a list */
+function smpRoleSheet(after){sheet(b=>{b.append(el('h2','','WHAT THE LOOP REPLACES'),el('p','','The loop takes the place of a part of your band, or plays on top of everything.'));const L=el('div','rolegrid');
+  SMP_MIX.forEach(([k,n])=>{const x=btn(k==='full'?'ON TOP (NOTHING)':n.toUpperCase(),()=>{smpMixSet(k);try{smpApply()}catch(e){}saveSoon();closeSheet();after&&after()});if(smpMix()===k)x.classList.add('on');L.append(x)});b.append(L,row(btn('CLOSE',closeSheet)))})}
