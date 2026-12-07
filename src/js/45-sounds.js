@@ -115,7 +115,7 @@ const STRP={pstr:{pk:'pstr',a:.3,sh:1},pstrhi:{pk:'pstrhi',a:.2,oct:1,sh:.6},pbr
  glass:{reg:.6,a:.14,stab:(t,ci,n,g)=>n.forEach(m=>bellNote(t,m+12,.05*g)),line:(t,m,len,g)=>bellNote(t,m,.07*g),
   swell:(t,ci,secs,g)=>{const n=strSwellNotes(ci),st=Math.max(.18,sd()*2),k=Math.max(2,Math.round(secs/st));for(let i=0;i<k;i++)bellNote(t+i*st,n[i%n.length]+12,.045*g*(.3+.7*i/(k-1)))}}};
 /* v1.0 LEVELS: every strings sound is matched per kind of move (dB, measured in the browser on the strings channel): sw = swells, li = lines, hi = hits and stabs */
-const STR_LV={solina:{sw:-5.1,li:-2.7,hi:-3.8},philly:{sw:-5.7,li:-5.1,hi:-4.4},obx:{sw:-3,li:-1.2,hi:-2.7},juno:{sw:-4.4,li:-4.6,hi:-4.7},polysix:{sw:-4.9,li:-3.9,hi:-4.4},violins:{sw:-4.2,li:-5.1,hi:-2.3},pizz:{sw:0.8,li:2,hi:-0.3},orch:{sw:-4.4,li:-3.2,hi:-17.5},harp:{sw:-0.1,li:7.3,hi:-1.2},glass:{sw:0.1,li:1,hi:-5.8},pstr:{sw:-6.6,li:2.8,hi:-3.2},pstrhi:{sw:-5,li:1.5,hi:-7.4},pbrsec:{sw:-6.2,li:3.1,hi:-7},pfmstr:{sw:-6.3,li:2.5,hi:-1.6}};
+const STR_LV={solina:{sw:-5.1,li:-2.7,hi:-3.8},philly:{sw:-5.7,li:-5.1,hi:-4.4},obx:{sw:-3,li:-1.2,hi:-2.7},juno:{sw:-4.4,li:-4.6,hi:-4.7},polysix:{sw:-4.9,li:-3.9,hi:-4.4},violins:{sw:-4.2,li:-5.1,hi:-2.3},pizz:{sw:0.8,li:2,hi:-0.3},orch:{sw:-4.4,li:-3.2,hi:-17.5},harp:{sw:-0.1,li:7.3,hi:-1.2},glass:{sw:-3.5,li:-2.5,hi:-8.8},pstr:{sw:-6.6,li:2.8,hi:-3.2},pstrhi:{sw:-5,li:1.5,hi:-7.4},pbrsec:{sw:-6.2,li:3.1,hi:-7},pfmstr:{sw:-6.3,li:2.5,hi:-1.6}};
 const strLv=k=>Math.pow(10,(((STR_LV[strKind()]||{})[k])||0)/20);
 /* swell chords sit a little higher than before (less low-mid mud) */
 const strSwellNotes=ci=>chordNotes(ci,64);
