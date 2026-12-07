@@ -250,7 +250,7 @@ const GEN={
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.own?sp.own:sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];/* v0.216: sp.own = a line you wrote */return parseBass(line,d)},
  chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
   for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
-   p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)}}
+   p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)};/* v1.0: strokes you wrote keep their VEL */if(sp&&sp.own&&sp.ownVel){const q=sp.ownVel.find(x=>x[0]===s%g.length);if(q)p[s].v*=VEL_GAIN[q[1]]/.9}}
   return p},
  keys(seed,d,r){const kk=keysKind(),p=Array(32).fill(null);
   if(SUSTAIN.has(kk)){p[0]={len:15,fall:kk==='strings'&&r()<.4?1:0};p[16]={len:15,fall:kk==='strings'&&r()<.6?1:0};return p}

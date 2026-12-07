@@ -1566,7 +1566,7 @@ const GEN={
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.own?sp.own:sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];/* v0.216: sp.own = a line you wrote */return parseBass(line,d)},
  chank(seed,d,r){const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
   for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
-   p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)}}
+   p[s]={k,up:s%2,v:k==='R'?1:k==='r'?.92:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.7:.85):(s%2?.6:.75)};/* v1.0: strokes you wrote keep their VEL */if(sp&&sp.own&&sp.ownVel){const q=sp.ownVel.find(x=>x[0]===s%g.length);if(q)p[s].v*=VEL_GAIN[q[1]]/.9}}
   return p},
  keys(seed,d,r){const kk=keysKind(),p=Array(32).fill(null);
   if(SUSTAIN.has(kk)){p[0]={len:15,fall:kk==='strings'&&r()<.4?1:0};p[16]={len:15,fall:kk==='strings'&&r()<.6?1:0};return p}
@@ -4414,10 +4414,10 @@ Object.assign(MINE_W,{
   make:from=>{MINE2.perc=MINE2.perc||[];const O={n:'MY PERC '+(MINE2.perc.length+1),rows:from?rowsFrom('perc',['hi','lo','sh','cb','tb']):{},ev:[]};MINE2.perc.push(O);return O},
   apply:O=>mineApply('perc',O),store:()=>mine2Store(),tpl:O=>tplOf(O,['hi','lo','sh','cb','tb'],{tbAll:1}),
   play:(e)=>{try{const t=ctx.currentTime+.01,v=.5+e[1]*.25,r=S.mineRow||'hi';if(r==='hi'||r==='lo')bongo(t,r==='hi',v);else if(r==='sh')shaker(t,v);else if(r==='cb')cowbell(t,v);else tamb(t,v)}catch(x){}}},
- chank:{word:'GUITAR',noLen:1,max:GL.length-1,def:4,name:e=>GLN[GL[e[1]]],h:e=>(e[1]+1)/GL.length,
+ chank:{word:'GUITAR',short:e=>({m:'MUTE',d:'SCR',n:'POP',r:'HALF',R:'RING'})[GL[e[1]]],noLen:1,max:GL.length-1,def:4,name:e=>GLN[GL[e[1]]],h:e=>(e[1]+1)/GL.length,
   get:()=>{const sp=S.players.chank&&S.players.chank.spec;return sp&&sp.ownN?(MINE2.chank||[]).find(O=>O.n===sp.ownN)||null:null},
   make:from=>{MINE2.chank=MINE2.chank||[];const O={n:'MY GUITAR '+(MINE2.chank.length+1),ev:[]};if(from){const pat=regenPat('chank');if(pat)pat.forEach((e,s)=>{if(e&&s<64){const k=GL.indexOf(e.k);if(k>=0)O.ev.push([s,k,1])}})}MINE2.chank.push(O);return O},
-  apply:O=>mineApply('chank',O),store:()=>mine2Store(),line:O=>{const a=Array(64).fill('.');evLoop(O.ev,O.bars).forEach(([s,k])=>{if(s<64)a[s]=GL[k]});return a.join('')},play:()=>{}},
+  vel:1,apply:O=>mineApply('chank',O),store:()=>mine2Store(),line:O=>{const a=Array(64).fill('.');evLoop(O.ev,O.bars).forEach(([s,k])=>{if(s<64)a[s]=GL[k]});return a.join('')},play:(e,ci)=>{try{chankHit(ctx.currentTime+.01,gtrVoicing(ci),GL[e[1]],false,e[5]!=null?VEL_GAIN[e[5]]/.9:1)}catch(x){}}},
  /* v1.0: string lines span 2 octaves (15 steps), reaching lower than before; step 0 = scale note 2 */
  hstr:{word:'STRING LINE',max:14,def:9,name:e=>{try{return nn(((S.key+SCALE[(2+e[1])%7])%12+12)%12)}catch(x){return ''+e[1]}},h:e=>e[1]/14,
   get:()=>{const sp=S.players.hstr&&S.players.hstr.spec;return sp&&sp.ownN?(MINE2.hstr||[]).find(O=>O.n===sp.ownN)||null:null},
@@ -4426,7 +4426,7 @@ Object.assign(MINE_W,{
 /* the pattern the player makes right now (for START FROM WHAT I HAVE) */
 function regenPat(p){try{const P=S.players[p];return P&&P.pat||null}catch(e){return null}}
 function mineApply(p,O){const P=S.players[p],W=MINE_W[p];P.mute=false;P.mor=null;P.kept=false;
-  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='keys')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownLen:evLoop(O.ev,O.bars).filter(e=>e[2]>1).map(e=>[e[0],e[2]])};else if(p==='hstr')P.spec={ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
+  if(p==='bass')P.spec={...(P.spec||{}),style:bassStyle(),own:W.line(O),ownN:O.n};else if(W.tpl){P.spec={ownT:W.tpl(O),ownN:O.n};P.dens=.95}else if(p==='chank')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownVel:evLoop(O.ev,O.bars).filter(e=>e[5]!=null).map(e=>[e[0],e[5]])};else if(p==='keys')P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n,ownLen:evLoop(O.ev,O.bars).filter(e=>e[2]>1).map(e=>[e[0],e[2]])};else if(p==='hstr')P.spec={ownEv:evLoop(O.ev,O.bars).map(e=>e.slice()),ownV:2,ownN:O.n};else P.spec={...(P.spec||{}),own:W.line(O),ownN:O.n};
   S.walk.cur[p]={p,title:O.n,sub:'yours',rs:-1};dropCache(p);regen(p);dirty()}
 function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'riff',hook:i,hookN:H.n};P.mute=false;P.mor=null;P.kept=false;S.hookKind='riff';S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};
   S.walk.cur.lead={p:'lead',title:H.n,sub:'yours',rs:-1};dropCache('lead');regen('lead');dirty()}
@@ -4454,7 +4454,7 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
   const nav=row(btn('◀',()=>{S.mineBar=(bar+NB-1)%NB;S.mineStep=null;redraw()}),(p==='keys'?(()=>{const x=btn((NB>1?'BAR '+(bar+1)+' / '+NB:'1 BAR')+' · '+mineChordLab(p,bar)+' ▾',()=>{const k=S.chordRate===2?Math.floor(bar/2)%4:bar%4;slotSheet(k,()=>mineSheet('keys','write'))});x.className='minepg mchordb';return x})():el('span','minepg',(NB>1?'BAR '+(bar+1)+' / '+NB:'1 BAR')+' · '+mineChordLab(p,bar))),btn('▶',()=>{S.mineBar=(bar+1)%NB;S.mineStep=null;redraw()}),liveB);nav.classList.add('minenav');b.append(nav);
   const g=el('div','minegrid');for(let k=0;k<16;k++){const s=bar*16+k,e=at(s),hold=!e&&O.ev.find(x=>x[0]<s&&x[0]+x[2]>s&&Math.floor(x[0]/16)===bar);
    const t=el('button','mtile'+(e?' on':'')+(e&&W.vel&&e[5]!=null?' v'+e[5]:'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
-   if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
+   if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',(W.short||W.name)(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
    if(e&&!W.rows){let y0=null,k0=0,moved=false;t.style.touchAction='none';
     t.addEventListener('pointerdown',ev=>{y0=ev.clientY;k0=e[1];moved=false;try{t.setPointerCapture(ev.pointerId)}catch(x){}});
     t.addEventListener('pointermove',ev=>{if(y0==null)return;const dy=y0-ev.clientY;if(!moved&&Math.abs(dy)<10)return;if(!moved){moved=true;snap();S.mineStep=s}
@@ -4472,10 +4472,11 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
     for(let k=0;k<=W.max;k++){const nm=W.name([0,k,1],ci).split(' '),x=el('button',(E&&E[1]===k?'on':'')+(W.spicy&&W.spicy(k,ci)?' spicy':''));x.append(el('b','',nm[0]),...(nm[1]?[el('small','',nm[1])]:[]));
      x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);
     /* v1.0 STAMPS: on an empty bass bar, one tap fills it with a classic figure (steps: 1 R, 3 the 3rd, 5 the 5th, 7 the 7th, 8 R↑) */
-    if(!E&&p==='bass'&&!O.ev.some(x=>Math.floor(x[0]/16)===bar)){const ST={'PUMP':[[0,1,1],[2,1,1],[4,1,1],[6,1,1],[8,1,1],[10,1,1],[12,1,1],[14,1,1]],'OCTAVE':[[0,1,1],[2,8,1],[4,1,1],[6,8,1],[8,1,1],[10,8,1],[12,1,1],[14,8,1]],
+    const GST={'CHIC':[...Array(16).keys()].map(s=>[s,s===4||s===12?4:s===10?2:0,1]),'SCRATCH':[...Array(16).keys()].map(s=>s===4||s===12?[s,1,1,,,3]:[s,1,1]),'OFFBEAT':[[2,4,1],[6,4,1],[10,4,1],[14,4,1]],'PUSH':[[0,4,1,,,3],[2,0,1],[3,0,1],[6,0,1],[7,4,1],[10,0,1],[11,0,1],[14,3,1]]};
+    if(!E&&(p==='bass'||p==='chank')&&!O.ev.some(x=>Math.floor(x[0]/16)===bar)){const ST=p==='chank'?GST:{'PUMP':[[0,1,1],[2,1,1],[4,1,1],[6,1,1],[8,1,1],[10,1,1],[12,1,1],[14,1,1]],'OCTAVE':[[0,1,1],[2,8,1],[4,1,1],[6,8,1],[8,1,1],[10,8,1],[12,1,1],[14,8,1]],
       'ROOT-5':[[0,1,3],[4,5,2],[8,1,3],[12,5,2]],'WALK':[[0,1,3],[4,3,3],[8,5,3],[12,7,3]],'OFFBEAT':[[2,1,1],[6,1,1],[10,1,1],[14,1,1]]};
-     const sr=row(...Object.entries(ST).map(([n,v])=>btn(n,()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar).concat(v.map(([s,k,l])=>[bar*16+s,k,l]));O.ev.sort((a,c)=>a[0]-c[0]);re();toast(n+' in bar '+(bar+1)+'. Tap any note to change it.');redraw()})));sr.classList.add('mstamps');b.append(sr)}
-    else b.append(el('p','minehint',p==='keys'?(E?'SOFT · MID · HARD: how hard it plays. LONG holds the chord.':'Tap a square for a chord hit. Tap the bar name to change its chord.'):E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
+     const sr=row(...Object.entries(ST).map(([n,v])=>btn(n,()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar).concat(v.map(e=>{const c=e.slice();c[0]=bar*16+e[0];return c}));O.ev.sort((a,c)=>a[0]-c[0]);re();toast(n+' in bar '+(bar+1)+'. Tap any note to change it.');redraw()})));sr.classList.add('mstamps');b.append(sr)}
+    else b.append(el('p','minehint',p==='chank'?(E?'MUTE chick · SCRATCH scrape · POP top note · HALF short chord · RING full chord. VEL: how hard.':'Tap a square for a stroke.'):p==='keys'?(E?'SOFT · MID · HARD: how hard it plays. LONG holds the chord.':'Tap a square for a chord hit. Tap the bar name to change its chord.'):E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
    const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),...(W.vel?[btn(E?VEL_NAME[E[5]??2]:'VEL',ed(e=>{e[5]=((e[5]??2)+1)%4}),E&&E[5]!=null&&E[5]!==2?'on':'')]:[]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
