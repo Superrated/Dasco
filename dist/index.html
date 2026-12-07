@@ -5203,7 +5203,8 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   S.ciNow=x.ci;S.bsNow=x.bs;
   if(x.bs===0)barStart(t,x);
   playLanes(x.s);smpStep(x);
-  x.b=track?S.curBar:null;const b=x.b;
+  /* v1.1 fix: right after a block is picked or a groove is loaded the current bar can still be empty for a step; the plan's own bar is used then (it threw "cannot read 'parts' of null" and that step was lost) */
+  x.b=track?(S.curBar||S.plan[S.pbar]||S.plan[0]||null):null;const b=x.b;
   /* bar 4 of every 4 is the turnaround: drum pickup, bass walk-up, chords pushed early */
   x.turn=(track?S.pbar%4===3:x.bar%4===3);
   if(M.kickHP)M.kickHP.frequency.setTargetAtTime(b&&b.kickHP?180:20,t,.05);
@@ -5220,7 +5221,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   /* v1.1 stage 3 of the big build: half a beat of silence right before the drop */
   if(b&&b.gap8&&x.bs>=14){advance(t,x,false);return}
   if(b&&b.hush&&x.bs>=12){if(x.bs===12){snare(t,1);if(b.dub)dubThrow(t,x.ci)}advance(t,x,false);return}
-  x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);/* v1.0: everything you already picked keeps playing when you jump back to an earlier step */return i>=0&&(i<=S.walk.step||!!S.walk.cur[p])&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;
+  x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);/* v1.0: everything you already picked keeps playing when you jump back to an earlier step */return i>=0&&(i<=S.walk.step||!!S.walk.cur[p])&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;if(!b)return true;
    if(p==='lead')return !!b.hook;if(p==='hstr')return !!b.strings;if(p==='bass')return b.parts.includes(p)&&!b.bassOut;return b.parts.includes(p)};
   x.pat=p=>patFor(p,track&&b&&b.groove==='B'?'B':'A');x.f=feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */

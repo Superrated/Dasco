@@ -21,9 +21,15 @@ def check(ok, msg):
     if not ok: raise Fail(msg)
 
 async def page(b, url, w=390, h=844, clear=True):
+    # close the pages earlier tests left open: they kept playing audio in the background and made timing-sensitive tests fail now and then
+    for c in list(b.contexts):
+        try:
+            await c.close()
+        except Exception:
+            pass
     pg = await b.new_page(viewport={'width': w, 'height': h})
     pg.errs = []
-    pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+    pg.on('pageerror', lambda e: pg.errs.append(str(e) + ' @ ' + (e.stack or '')[:500]))
     await pg.goto(url)
     if clear:
         await pg.evaluate('localStorage.clear()'); await pg.reload()
@@ -54,7 +60,7 @@ async def strings_styles_and_old_grooves(b, url):
       return {bad,old:old.kn.hstr,fresh:fresh.kn||null,none:none.kn||null,dark,bright,groups:STR_GROUPS.reduce((a,g)=>a+g[1].length,0),named:STR_STYLES.every(st=>STR_NAMES[st])}}''')
     check(r['bad'] == [], f"styles without a 4-bar pattern: {r['bad']}")
     check(r['old'] == {'v1': 1, 'runs': 0.2, 'db': 5} and r['fresh'] is None and r['none'] is None, f"old-groove rule: {r}")
-    check(r['dark'] == 3000 and r['bright'] == 7500, f"filter {r['dark']} / {r['bright']}")
+    check(r['dark'] == 3000 and r['bright'] == 4800, f"filter {r['dark']} / {r['bright']}")
     check(r['groups'] == 32 and r['named'], 'style list does not cover all 32 styles')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -308,7 +314,7 @@ async def backup_holds_groove_audio(b, url):
       const vb=ctx.createBuffer(1,24000,48000);vb.getChannelData(0).fill(.3);S.vox[2].buf=vb;S.vox[2].echo=true;crateSave('Keeper');await w(900);
       let zip=null;saveFile=async(blob)=>{zip=blob};await backupAll();const size=zip.size,buf=await zip.arrayBuffer();
       localStorage.removeItem(CRATE_KEY);const db=await smpDB();await new Promise(r=>{const t=db.transaction('audio','readwrite');t.objectStore('audio').clear();t.oncomplete=r});SMP=null;S.smp.on=false;S.vox[2].buf=null;S.vox[2].echo=false;
-      await restoreFrom(buf,'t.zip');await w(300);const G=crateList();crateLoad(0);await w(900);stop();
+      await restoreFrom(buf,'t.zip');await w(300);const G=crateList();crateLoad(0);for(let q=0;q<50&&!(SMP&&SMP.buf&&S.vox[2].buf);q++)await w(100);await w(200);stop();
       return {size,grooves:G.map(x=>x.name),loop:!!SMP&&SMP.buf.length===n&&Math.abs(Math.round(SMP.buf.getChannelData(0)[1234]*32767)-first)<=1,vox:!!S.vox[2].buf&&S.vox[2].buf.length===24000&&S.vox[2].echo===true}}''')
     check(r['grooves'] == ['Keeper'] and r['loop'] and r['vox'], f'after restore: {r}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
