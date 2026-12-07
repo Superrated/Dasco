@@ -645,3 +645,4 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.keyown .koscales b{font-size:13px}#box.keyown .koscales small{font-size:11px;opacity:.75;letter-spacing:0;text-transform:none}#box.keyown button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 #box.sndbox .sndgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}#box.sndbox .sndgrid button{min-height:40px;font-size:11px;padding:2px 3px;line-height:1.1;white-space:normal;letter-spacing:.04em}
 #box.sndbox .sndgrid button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+#box .mtools6{gap:4px}#box .mtools6 button{padding:0 2px;letter-spacing:.04em;font-size:11px}

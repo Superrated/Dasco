@@ -662,6 +662,7 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.keyown .koscales b{font-size:13px}#box.keyown .koscales small{font-size:11px;opacity:.75;letter-spacing:0;text-transform:none}#box.keyown button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 #box.sndbox .sndgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}#box.sndbox .sndgrid button{min-height:40px;font-size:11px;padding:2px 3px;line-height:1.1;white-space:normal;letter-spacing:.04em}
 #box.sndbox .sndgrid button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
+#box .mtools6{gap:4px}#box .mtools6 button{padding:0 2px;letter-spacing:.04em;font-size:11px}
 
 </style>
 </head>
@@ -4394,11 +4395,11 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
   const inBar=k=>O.ev.filter(x=>Math.floor(x[0]/16)===k),put=k=>{O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==k).concat(S.mineClip.map(([s,c,l])=>[k*16+s,c,l]));O.ev.sort((a,c)=>a[0]-c[0])},clip=S.mineClip&&S.mineClipP===p;
   const tools=[btn('COPY',()=>{S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;toast('Bar '+(bar+1)+' copied. Go to another bar and tap PASTE.');redraw()}),
    btn(clip?'PASTE ◂'+(S.mineClipB+1):'PASTE',()=>{if(!clip){toast('COPY a bar first');return}snap();put(bar);S.mineStep=null;re();redraw()},clip?'on':''),
-   btn('TO ALL BARS',()=>{snap();S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;[0,1,2,3].forEach(k=>{if(k!==bar)put(k)});re();toast('Bar '+(bar+1)+' copied to all 4 bars.');redraw()})];
+   btn('TO ALL BARS',()=>{snap();S.mineClip=inBar(bar).map(([s,c,l])=>[s-bar*16,c,l]);S.mineClipP=p;S.mineClipB=bar;[...Array(O.bars||4).keys()].forEach(k=>{if(k!==bar)put(k)});re();toast('Bar '+(bar+1)+' copied to the other bars.');redraw()})];
   /* beat grids: UNDO, CLEAR, COPY, PASTE and TO ALL in one row; melodic parts keep two rows */
   /* v1.0: LENGTH: 4, 2 or 1 bar; a shorter line repeats (the notes in later bars are kept, just not played) */
   const lenB=btn(NB===1?'1 BAR':NB+' BARS',()=>{snap();O.bars=NB===4?2:NB===2?1:4;if(O.bars===4)delete O.bars;S.mineStep=null;re();toast(O.bars?'Your line is now '+O.bars+(O.bars===1?' bar':' bars')+' long and repeats.':'Your line is 4 bars long again.');redraw()},NB<4?'on':'');
-  {clrB.textContent='CLEAR';const r=row(undoB,clrB,tools[0],tools[1],lenB);r.classList.add('mtools');b.append(r)}
+  {clrB.textContent='CLEAR';tools[2].textContent='TO ALL';const r=row(undoB,clrB,tools[0],tools[1],tools[2],lenB);r.classList.add('mtools6');r.classList.add('mtools');b.append(r)}
   /* v1.0: SOLO hears only the part you are writing; DONE turns it off again */
   bottom()}
 /* v1.0 LIVE pads for the writer. The step under the playhead is where a note lands (rounded to the nearest 16th).
