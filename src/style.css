@@ -655,19 +655,20 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.rhybox .rhygrid.rhy3{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#box.rhybox .rhy3 button{min-height:46px;padding:3px 4px}#box.rhybox .rhy3 b{font-size:11px}.rhyv i.hl{background:rgba(233,185,73,.45)}#box.rhybox .rhygrid button.on .rhyv i.hl{background:rgba(29,19,22,.45)}
 #box.strumbox h2{margin-bottom:2px}#box.strumbox .rhygrid{gap:4px;margin:6px 0 8px}#box.strumbox .rhygrid button{min-height:38px;gap:3px;padding:2px 3px}#box.strumbox .rhyv{height:7px}#box.strumbox .rhygrid b{font-size:11px;line-height:1.05}
 
-/* v1.0 SONG STRIP: the real order of the song, above the block tiles; PACK opens the pack sheet */
-#songStrip{display:flex;gap:6px;align-items:stretch;height:30px;flex:none}
-#songStrip .sspack{flex:none;min-height:0;height:30px;padding:0 10px;font-size:10.5px;letter-spacing:.08em;border:1px solid #e9b949;color:#e9b949;background:transparent;border-radius:8px}
-#songStrip .ssrow{flex:1;min-width:0;display:flex;gap:2px}
-#songStrip .ssrun{position:relative;overflow:hidden;flex:1 1 0;min-width:0;min-height:0;height:30px;padding:0;border-radius:5px;border:1px solid transparent;background:color-mix(in srgb,var(--hue) 34%,#241a1e);color:#f3e6d0}
-#songStrip .ssrun i{position:relative;z-index:1;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.04em;white-space:nowrap}
-#songStrip .ssrun .ssfill{position:absolute;left:0;top:0;bottom:0;width:0;background:#e9b949;opacity:.55}
-#songStrip .ssrun.sel{border-color:rgba(243,230,208,.75)}
+/* v1.0 SONG STRIP: the real order of the song, full width above the block tiles. The pack name under the title opens the pack sheet */
+#songStrip{display:flex;flex-direction:column;gap:3px;height:clamp(58px,8.6vh,76px);flex:none}
+#songStrip .ssrow{flex:1;min-width:0;min-height:0;display:flex;gap:2px}
+#songStrip .ssrun{position:relative;overflow:hidden;flex:1 1 0;min-width:0;min-height:0;height:100%;padding:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;border-radius:7px;border:1px solid transparent;background:color-mix(in srgb,var(--hue) 38%,#241a1e);color:#f3e6d0}
+#songStrip .ssrun i{position:relative;z-index:1;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.03em;white-space:nowrap;line-height:1}
+#songStrip .ssrun small{position:relative;z-index:1;font-size:9.5px;line-height:1;opacity:.75}
+#songStrip .ssrun .ssfill{position:absolute;left:0;top:0;bottom:0;width:0;background:#e9b949;opacity:.5}
+#songStrip .ssrun.sel{border-color:rgba(243,230,208,.8)}
 #songStrip .ssrun.now{border-color:#e9b949;color:#fff}
 .blk{border-top:3px solid var(--hue,var(--line))}.blk.unused{opacity:.55}
+#blkInfo{cursor:pointer;justify-self:start;border:1px solid rgba(233,185,73,.7);border-radius:999px;padding:3px 9px;color:#e9b949!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#blkInfo::after{content:'  ›'}
 @media (prefers-reduced-motion:no-preference){#songStrip .ssrun .ssfill{transition:width .2s linear}}
-/* the pack sheet: arrows to switch packs, four moments to hear and rate */
+/* the pack sheet: arrows to switch packs, four moments to hear */
 .aphead{display:flex;align-items:center;gap:8px}.aphead h2{flex:1;text-align:center}.aphead button{min-height:40px;min-width:44px;font-size:20px}
-.aprow{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.62fr));gap:5px}.aprow button{min-height:42px;font-size:10.5px;padding:0 3px}
-.aprow .apr.on.keep{background:#3fa7a0;border-color:#3fa7a0;color:#12201f}.aprow .apr.on.maybe{background:#e9b949;border-color:#e9b949;color:#1d1316}.aprow .apr.on.drop{background:#e8743b;border-color:#e8743b;color:#1d1316}
-#sheet textarea.ratebox{width:100%;font-size:11px;background:#1d1316;color:#f3e6d0;border:1px solid var(--line);border-radius:8px;padding:6px}
+.apgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.apgrid button{min-height:48px;font-size:11.5px;padding:0 6px}
+/* short phones: the song strip needs the room, so the block tiles drop their count (the strip shows it) and the settings hint goes */
+@media (max-height:720px) and (max-width:560px){#songStrip{height:52px}#blocks .blk small{display:none}#blocks .blk{padding:5px 8px 5px;justify-content:center;gap:4px}#blkPanel .bsopts p.minehint{display:none}}

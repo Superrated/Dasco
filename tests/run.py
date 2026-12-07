@@ -88,7 +88,7 @@ async def packs_song_maps_and_strip(b, url):
         if(F.length!==N||F[0]!==0||F[F.length-1]!==7||!F.includes(5)||!F.includes(6)||F.indexOf(6)<F.indexOf(5)&&P.id!=='x'&&F.lastIndexOf(6)<F.indexOf(5))bad.push(P.id+'/'+f+':'+F.join(''));
         if(audAt('down')<0||audAt('up')<0||audAt('bass')<0)bad.push(P.id+'/'+f+' moments')}
       setPack('paris');S.form='classic';enterTrack();S.songView='arr';songTabsUI();refresh();const runs=document.querySelectorAll('#songStrip .ssrun').length;
-      $('#songStrip .sspack').click();const rows=document.querySelectorAll('.aprow').length;closeSheet();return {bad,runs,rows,want:songRuns().length}}''')
+      $('#blkInfo').click();const rows=document.querySelectorAll('.apgrid .apmom').length;closeSheet();return {bad,runs,rows,want:songRuns().length}}''')
     check(not r['bad'], f"bad song orders: {r['bad'][:4]}")
     check(r['runs'] == r['want'] and r['runs'] > 6, f"strip shows {r['runs']} runs, song has {r['want']}")
     check(r['rows'] == 4, f"pack sheet has {r['rows']} moments")
