@@ -91,7 +91,9 @@ function mineUse(H){const i=HOOK_LIB.indexOf(H),P=S.players.lead;P.spec={kind:'r
 function mineCur(){return MINE_W.lead.get()}
 /* the pitch class the bass really plays for a ladder step (same rule as the sequencer) */
 /* the chord a bar of this part is played over (the bass stays on the home chord until it follows the chords) */
-const mineCi=(p,bar)=>p==='bass'?bassCi(bar):S.slots[bar%4];
+const mineCi=(p,bar)=>p==='bass'?bassCi(bar):slotAt(bar);
+/* with 2 bars per chord a 4-bar line plays twice per progression: the bar label shows both chords */
+const mineChordLab=(p,bar)=>chordName(mineCi(p,bar))+(S.chordRate===2&&(p!=='bass'||bassFollows())?' / '+chShort(mineCi(p,bar+4)):'');
 function mineBassPc(k,ci){const t=BLAD[k];let m=48+S.key+CH[ci].off+bassOff(t,ci);if(t==='2'||t==='6')m=snap(m);return ((m%12)+12)%12}
 function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.mineWriting=p;try{regen(p)}catch(e){}}
   if(!O){b.append(el('p','','Write your own '+W.word.toLowerCase()+'. Start from the one you hear now, or from nothing.'),
@@ -106,8 +108,8 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
    b.append(row(btn(solo?'SOLO ON':'SOLO',()=>{ensureAudio();walkSolo(solo?null:p);if(!S.playing)start();redraw()},solo?'on':''),btn(lp?'🔁 BAR '+(bar+1)+' ON':'🔁 THIS BAR',()=>{ensureAudio();S.barLoop=lp?null:bar;if(!S.playing)start();redraw()},lp?'on':''),btn('DONE',()=>{if(S.walkSolo)walkSolo(null);S.barLoop=null;S.mineRec=false;S.mineLive=false;mineWritingEnd();mineNameSheet(p,O)},'gold')))};
   /* v1.0 LIVE: play the part on pads while the groove runs. ● REC writes what you play into this card */
   const liveB=btn(S.mineLive?'✏ GRID':'🎹 LIVE',()=>{ensureAudio();S.mineLive=!S.mineLive;S.mineRec=false;S.mineStep=null;redraw()},'gold');
-  if(S.mineLive){b.append(row(liveB,el('span','minepg mlivepos','BAR '+(bar+1)+' · '+chordName(ci))));mineLive(b,p,W,O,rw,snap);bottom();return}
-  const nav=row(btn('◀',()=>{S.mineBar=(bar+NB-1)%NB;S.mineStep=null;redraw()}),el('span','minepg',(NB>1?'BAR '+(bar+1)+' / '+NB:'1 BAR')+' · '+chordName(ci)),btn('▶',()=>{S.mineBar=(bar+1)%NB;S.mineStep=null;redraw()}),liveB);nav.classList.add('minenav');b.append(nav);
+  if(S.mineLive){b.append(row(liveB,el('span','minepg mlivepos','BAR '+(bar+1)+' · '+mineChordLab(p,bar))));mineLive(b,p,W,O,rw,snap);bottom();return}
+  const nav=row(btn('◀',()=>{S.mineBar=(bar+NB-1)%NB;S.mineStep=null;redraw()}),el('span','minepg',(NB>1?'BAR '+(bar+1)+' / '+NB:'1 BAR')+' · '+mineChordLab(p,bar)),btn('▶',()=>{S.mineBar=(bar+1)%NB;S.mineStep=null;redraw()}),liveB);nav.classList.add('minenav');b.append(nav);
   const g=el('div','minegrid');for(let k=0;k<16;k++){const s=bar*16+k,e=at(s),hold=!e&&O.ev.find(x=>x[0]<s&&x[0]+x[2]>s&&Math.floor(x[0]/16)===bar);
    const t=el('button','mtile'+(e?' on':'')+(e&&W.vel&&e[5]!=null?' v'+e[5]:'')+(hold?' hold':'')+(sel===s?' sel':'')+(k%4===0?' beat':''));
    if(e){const f=el('i');f.style.height=(15+W.h(e)*80)+'%';t.append(f,el('b','',W.name(e,ci)),...(e[2]>1?[el('small','',e[2]+'')]:[]))}
@@ -180,7 +182,7 @@ function mineLive(b,p,W,O,rw,snap){const rows=W.rows,keys=rows?rows.map(x=>x[0])
   const pos=b.querySelector('.mlivepos');
   /* playhead, chord names on the pads, and ERASE follow the groove while this screen is open */
   const tick=()=>{if(!document.body.contains(lane))return;const st=mineLiveStep();[...lane.children].forEach((c,i)=>c.classList.toggle('ph',i===st));
-   if(st!=null){const bi=Math.floor(st/16),ci=mineCi(p,bi);if(ci!==lastCi){lastCi=ci;if(pos)pos.textContent='BAR '+(bi+1)+' · '+chordName(ci);if(!rows)[...pads.querySelectorAll('.mpad')].forEach(c=>c.textContent=label(+c.dataset.k,ci))}
+   if(st!=null){const bi=Math.floor(st/16),ci=mineCi(p,bi);if(ci!==lastCi){lastCi=ci;if(pos)pos.textContent='BAR '+(bi+1)+' · '+mineChordLab(p,bi);if(!rows)[...pads.querySelectorAll('.mpad')].forEach(c=>c.textContent=label(+c.dataset.k,ci))}
     if(erasing&&st!==lastEr){lastEr=st;const se=st%LL();const n=all().length;if(rows)Object.keys(O.rows||{}).forEach(k=>O.rows[k]=O.rows[k].filter(e=>e[0]!==se));else O.ev=O.ev.filter(e=>e[0]!==se);if(all().length!==n)commit()}}
    requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 /* v0.217: name your card when you are done (names must be unique per layer) */

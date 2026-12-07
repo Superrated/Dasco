@@ -5,7 +5,7 @@
 const WALK=['bpm','key','drums','bass','keys','chank','perc','lead','hstr','vox','sample','feel','pack'];
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort=i=>{const n=chordName(i),m=/^[A-G][#♯b♭]?(m(?!aj))?/.exec(n);return m?m[0]:n};
-function cardSub(c){if(c.p==='keys'&&c.f&&Array.isArray(c.f.chords)){const rest=String(c.sub||'').split(' · ').slice(1).join(' · ');return c.f.chords.map(chShort).join(' · ')+(rest?' · '+rest:'')}return c.sub}
+function cardSub(c){if(c.p==='keys'&&c.f&&Array.isArray(c.f.chords)){const rest=String(c.sub||'').split(' · ').slice(1).join(' · ');return c.f.chords.map(chShort).join(' · ')+(c.f.rate===2?' · 2 BARS EACH':'')+(rest?' · '+rest:'')}return c.sub}
 const WLABEL={bpm:'TEMPO',key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS',sample:'SAMPLE IT',feel:'FEEL',pack:'PACK'};
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT={
@@ -57,7 +57,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   if(p==='drums'){const pool=DRUM_ALL.map((T,i)=>[T,i]).filter(([T])=>free||T.era===S.era),[T,i]=rnd(pool);c.f={tpl:i,oh:true,cs:'both',gh:true};c.dens=.6;c.title=T.n+' BEAT';c.sub='on a '+sn(c.snd)}
   else if(p==='bass'){const wst=()=>{let t=Math.random()*BASS_STYLES.reduce((a,s)=>a+BASS_TIER[s],0);for(const s of BASS_STYLES){t-=BASS_TIER[s];if(t<0)return s}return 'chic'},st=free?wst():(Math.random()<.3?bassStyle():wst()),n=BASS_LIB[st].length;const art=rnd([['normal',1],['legato',1.25],['legato',1.25]]);
    const lng=st==='evolve'||st==='pulse'||st==='held';c.f={style:st,line:bassLinePick(st,Math.random),kn:lng?{busy:.5,push:0,walk:0,len:1,oct:0,move:rnd([.35,.55,.75])}:{busy:.5,push:0,walk:0,len:art[1],oct:0}};if(lng)art[0]='evolving';c.dens=.6;c.title=BASS_NAMES[st]+(n>1?' '+(c.f.line+1):'');c.sub=sn(c.snd)+' · '+art[0]}
-  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,l:Math.random()<.65?1000+Math.floor(Math.random()*12):Math.floor(Math.random()*840)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
+  else if(p==='keys'){const v=rnd(VIBES);c.f={chords:v.c,rate:!v.c.some((x,i)=>x===v.c[(i+1)%4])&&Math.random()<.3?2:1,l:Math.random()<.65?1000+Math.floor(Math.random()*12):Math.floor(Math.random()*840)};c.dens=.55;c.title=v.n;c.sub=v.s+' · '+sn(c.snd)}
   else if(p==='chank'){const g=Math.floor(Math.random()*GTR_LIB.length);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}
   else if(p==='perc'){c.dens=rnd([.35,.55,.75]);c.f={cb:Math.random()<.6,pv:Math.floor(Math.random()*PERC_VAR.length)};c.title=sn(c.snd);c.sub=PERC_NAMES[c.f.pv]+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')+(c.f.cb?' + cowbell':'')}
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
@@ -66,7 +66,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='hstr'){const st=rnd(STR_STYLES);c.f={style:st};c.dens=.5;c.title=sn(c.snd);c.sub=STR_NAMES[st]}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
-  if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice()}
+  if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1}
   if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=HOOK_LIB[c.f.hook%HOOK_LIB.length];S.leadDbl=H.dbl||0}
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);/* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
@@ -232,7 +232,8 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
   if(p==='sample'&&SMP&&SMP.credit){const sm=kt.querySelector('small');if(sm){sm.classList.add('kcredit');sm.addEventListener('click',creditSheet)}}
   if(p==='bass'||p==='lead'){const LN=[32,16,8,4],NM={32:'ALL BARS',16:'1 BAR',8:'½ BAR',4:'1 BEAT'},lb=el('button','kevery','🔁 '+NM[kn(p,'loop',32)]);
    lb.addEventListener('click',()=>{pushHist(p);const cur=kn(p,'loop',32),nx=LN[(LN.indexOf(cur)+1)%LN.length];setKn(p,'loop',nx);dropCache(p);lb.textContent='🔁 '+NM[nx];sgtSay(nx===32?'Full line again.':nx===4?'One beat, round and round. Hypnotic!':'Shorter loop. Tighter groove.');saveSoon()});chips.append(lb)}
-  if(p==='keys'){const sb=el('button','kevery',SPLITS[S.split||0]);sb.addEventListener('click',()=>{S.split=((S.split||0)+1)%SPLITS.length;sb.textContent=SPLITS[S.split];sgtSay(S.split?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');saveSoon()});chips.append(sb)}
+  if(p==='keys'){const RT=[...SPLITS,'1 CHORD / 2 BARS'],cur=()=>S.chordRate===2?4:(S.split||0),sb=el('button','kevery',RT[cur()]);sb.addEventListener('click',()=>{const n=(cur()+1)%RT.length;if(n===4){S.chordRate=2;S.split=0}else{S.chordRate=1;S.split=n}sb.textContent=RT[n];
+   sgtSay(n===4?'Each chord holds for 2 bars. An 8-bar journey, very deep.':n?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');dropCache('keys');saveSoon()});chips.append(sb)}
   if(p==='lead'){const pb=el('button','kevery',S.penta?'PENTA':'ALL NOTES');pb.addEventListener('click',()=>{S.penta=!S.penta;pb.textContent=S.penta?'PENTA':'ALL NOTES';sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});chips.append(pb)}
   if(ROLL_EDIT.has(p)){const rr=el('button','kevery','RE-ROLL');rr.addEventListener('click',()=>{ensureAudio();reRoll(p)});chips.append(rr)}
   /* v1.0: RHYTHM ▾ swaps only the chords' rhythm; the progression and the sound stay */
@@ -318,7 +319,7 @@ function newLoop(startup){const keepEra=S.era;if(typeof smpForget==='function')s
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+const SONG_KEYS=['chordRate','mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}
@@ -331,7 +332,7 @@ function crateLoad(i){const x=crateList()[i];if(!x)return;Object.assign(S,JSON.p
 /* ---------- piano roll on the tweak page: the 2 bars as they will play, with the playhead ---------- */
 const ROLL_ROWS={drums:[['KICK',e=>e.k],['SNARE',e=>e.sn||e.gh||e.rs],['CLAP',e=>e.cp],['HAT',e=>e.ch||e.ph],['OPEN',e=>e.oh||e.ho],['RIDE',e=>e.rd||e.rim]],perc:[['HI',e=>e.hi],['LO',e=>e.lo],['BELL',e=>e.cb],['SHAKE',e=>e.sh],['TAMB',e=>e.tb]]};
 function sizeRoll(){const c=$('#roll');if(!c)return;const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
-function rollNotes(p,src){const pat=src||patFor(p,'A'),out=[];const ci=s=>S.slots[(s>>4)%4],nci=s=>S.slots[((s>>4)+1)%4];
+function rollNotes(p,src){const pat=src||patFor(p,'A'),out=[];const ci=s=>slotAt(s>>4),nci=s=>slotAt((s>>4)+1);
   for(let s=0;s<64;s++){const e=pat[s];if(!e)continue;const c=ci(s),L0=out.length;
    if(p==='bass'){const b=!bassFollows()?S.slots[0]:c,m=e.ap!=null?(()=>{const c2=s%16>=12?(!bassFollows()?b:nci(s)):b;return bassRoot(c2)+bassOff(e.ap,c2)-1})():e.ln?bassRoot(!bassFollows()?b:nci(s))-1:e.tone!=null?bassRoot(b)+bassOff(e.tone,b):e.off!=null?snap(bassRoot(b)+e.off):bassRoot(b)-1;out.push({s,len:(e.len||1),m:m+12*kn('bass','oct',0),v:e.ghost?.4:1})}
    else if(p==='lead'){const m=e.c!=null?chordTone(c,e.c,55):e.arp!=null?arpPitch(e,c,s):e.mo!=null?snap(pcNear((S.key+CH[c].off)%12,60)+e.mo):leadPitch(e);out.push({s,len:(e.len||1),m:m+12*kn('lead','oct',0),v:1})}
@@ -359,7 +360,7 @@ function drawRoll(){const cv=$('#roll');if(!cv||!cv.width)return;const p=WALK[S.
      if(N.every(n=>mine.has(n.s+':'+n.m)))mine=null;else{g.font=`700 ${10*d}px 'Barlow Condensed',sans-serif`;g.textAlign='right';g.fillStyle='#e9b949';g.fillText('+ ADDED',W-4*d,9*d);const aw=g.measureText('+ ADDED').width;g.fillStyle='rgba(243,230,208,.7)';g.fillText('YOURS ·',W-10*d-aw,9*d);g.textAlign='left'}}catch(x){mine=null}}
     N.forEach(n=>{const add=mine&&!mine.has(n.s+':'+n.m);g.globalAlpha=mine?(add?1:.6):.4+.6*n.v;g.fillStyle=add?'#e9b949':col;g.fillRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d));if(n.lock){g.globalAlpha=1;g.strokeStyle='#f3e6d0';g.lineWidth=1.5*d;g.strokeRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d))}});g.globalAlpha=1}}
   /* v1.0: the chords' roll names each bar's chord */
-  if(p==='keys'){g.font=`700 ${11*d}px 'Barlow Condensed',sans-serif`;g.textAlign='left';g.textBaseline='top';for(let k=0;k<4;k++){const n=chordName(S.slots[k]);g.fillStyle='rgba(29,20,24,.75)';g.fillRect(X(k*16)+2*d,2*d,g.measureText(n).width+6*d,13*d);g.fillStyle='#f3e6d0';g.fillText(n,X(k*16)+5*d,3*d)}g.textBaseline='middle'}
+  if(p==='keys'){g.font=`700 ${11*d}px 'Barlow Condensed',sans-serif`;g.textAlign='left';g.textBaseline='top';for(let k=0;k<4;k++){const n=chordName(slotAt(k))+(S.chordRate===2?' / '+chShort(slotAt(k+4)):'');g.fillStyle='rgba(29,20,24,.75)';g.fillRect(X(k*16)+2*d,2*d,g.measureText(n).width+6*d,13*d);g.fillStyle='#f3e6d0';g.fillText(n,X(k*16)+5*d,3*d)}g.textBaseline='middle'}
   if(S.playing&&S.ui.s>=0){g.fillStyle='#f3e6d0';g.fillRect(X(S.ui.s%64),0,Math.max(2,1.5*d),H)}}
 
 /* the pocket: one beat, zoomed in. Each part sits early or late by its FEEL offset; the haze shows the HUMAN looseness */

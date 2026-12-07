@@ -54,9 +54,9 @@ function barStart(t,x){evoTick(t,16*x.d);
 
 function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;
   const x={t,d,track,s:S.vstep%64,bs:S.vstep%16,bar:Math.floor(S.vstep/16)};
-  x.ci=S.slots[x.bar%4];x.nci=S.slots[(x.bar+1)%4];
+  x.ci=slotAt(x.bar);x.nci=slotAt(x.bar+1);
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
-  if(splitBar(x.bar%4)&&x.bs>=8){x.ci=x.nci;x.nci=S.slots[(x.bar+2)%4]}S.ciNow=x.ci;S.bsNow=x.bs;
+  if(S.chordRate!==2&&splitBar(x.bar%4)&&x.bs>=8){x.ci=x.nci;x.nci=S.slots[(x.bar+2)%4]}S.ciNow=x.ci;S.bsNow=x.bs;
   if(x.bs===0)barStart(t,x);
   playLanes(x.s);smpStep(x);
   x.b=track?S.curBar:null;const b=x.b;
