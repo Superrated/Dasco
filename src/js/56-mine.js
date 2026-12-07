@@ -11,7 +11,10 @@ function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.
 
 /* ---------- PICK: the library, KEEP first, then MAYBE, then the rest; DROP left out. Hooks grouped by role. Pages of 7, no scrolling ---------- */
 function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='maybe'?1:2;
-  let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');if(p!=='lead')pool=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)})).concat(pool);
+  let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');
+  /* v1.0: your own lines first; the library sits behind its own tab */
+  if(p!=='lead'){const own=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)}));if(own.length){const lib=!!S.minePickLib;
+   const rs=el('div','mineroles');[['MINE ('+own.length+')',false],['LIBRARY',true]].forEach(([l,v])=>{const x=btn(l,()=>{S.minePickLib=v;S.minePg=0;mineSheet(p,'pick')});if(lib===v)x.classList.add('on');rs.append(x)});b.append(rs);pool=lib?pool:own}}
   if(p==='lead'){const roles=[...new Set(HOOK_LIB.filter(H=>!H.del).map(H=>H.own?'MINE':H.r||'HOOK'))],role=roles.includes(S.mineRole)?S.mineRole:roles[0];
    const rs=el('div','mineroles');roles.forEach(r=>{const x=btn(r,()=>{S.mineRole=r;S.minePg=0;mineSheet(p,'pick')});if(r===role)x.classList.add('on');rs.append(x)});b.append(rs);
    pool=pool.filter(x=>{const H=HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id);return H&&!H.del&&(H.own?'MINE':H.r||'HOOK')===role})}
@@ -123,7 +126,12 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
      Parts with more than 11 steps (strings) keep ▲ ▼. Any note can also be dragged up or down on its tile. */
    const lad=W.max<=10;if(lad){b.classList.add('ladmode');const L=el('div','mladder'+(E?'':' nosel'));L.style.setProperty('--n',W.max+1);
     for(let k=0;k<=W.max;k++){const nm=W.name([0,k,1],ci).split(' '),x=el('button',(E&&E[1]===k?'on':'')+(W.spicy&&W.spicy(k,ci)?' spicy':''));x.append(el('b','',nm[0]),...(nm[1]?[el('small','',nm[1])]:[]));
-     x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);b.append(el('p','minehint',E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
+     x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);
+    /* v1.0 STAMPS: on an empty bass bar, one tap fills it with a classic figure (steps: 1 R, 3 the 3rd, 5 the 5th, 7 the 7th, 8 R↑) */
+    if(!E&&p==='bass'&&!O.ev.some(x=>Math.floor(x[0]/16)===bar)){const ST={'PUMP':[[0,1,1],[2,1,1],[4,1,1],[6,1,1],[8,1,1],[10,1,1],[12,1,1],[14,1,1]],'OCTAVE':[[0,1,1],[2,8,1],[4,1,1],[6,8,1],[8,1,1],[10,8,1],[12,1,1],[14,8,1]],
+      'ROOT-5':[[0,1,3],[4,5,2],[8,1,3],[12,5,2]],'WALK':[[0,1,3],[4,3,3],[8,5,3],[12,7,3]],'OFFBEAT':[[2,1,1],[6,1,1],[10,1,1],[14,1,1]]};
+     const sr=row(...Object.entries(ST).map(([n,v])=>btn(n,()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar).concat(v.map(([s,k,l])=>[bar*16+s,k,l]));O.ev.sort((a,c)=>a[0]-c[0]);re();toast(n+' in bar '+(bar+1)+'. Tap any note to change it.');redraw()})));sr.classList.add('mstamps');b.append(sr)}
+    else b.append(el('p','minehint',E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
    const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),...(W.vel?[btn(E?VEL_NAME[E[5]??2]:'VEL',ed(e=>{e[5]=((e[5]??2)+1)%4}),E&&E[5]!=null&&E[5]!==2?'on':'')]:[]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */

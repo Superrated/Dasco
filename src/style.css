@@ -646,3 +646,5 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.sndbox .sndgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}#box.sndbox .sndgrid button{min-height:40px;font-size:11px;padding:2px 3px;line-height:1.1;white-space:normal;letter-spacing:.04em}
 #box.sndbox .sndgrid button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 #box .mtools6{gap:4px}#box .mtools6 button{padding:0 2px;letter-spacing:.04em;font-size:11px}
+#box .mstamps{gap:4px;margin:2px 0 6px}#box .mstamps button{min-height:34px;font-size:11px;padding:0 1px;letter-spacing:0;color:#e9b949;border-color:rgba(233,185,73,.45)}
+#box .mstamps button{flex:1 1 auto;min-width:0}

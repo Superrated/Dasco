@@ -663,6 +663,8 @@ details.adv{margin:12px 0;border:1px solid var(--line);border-radius:10px;paddin
 #box.sndbox .sndgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}#box.sndbox .sndgrid button{min-height:40px;font-size:11px;padding:2px 3px;line-height:1.1;white-space:normal;letter-spacing:.04em}
 #box.sndbox .sndgrid button.on{background:#e9b949;color:#1d1316;border-color:#e9b949}
 #box .mtools6{gap:4px}#box .mtools6 button{padding:0 2px;letter-spacing:.04em;font-size:11px}
+#box .mstamps{gap:4px;margin:2px 0 6px}#box .mstamps button{min-height:34px;font-size:11px;padding:0 1px;letter-spacing:0;color:#e9b949;border-color:rgba(233,185,73,.45)}
+#box .mstamps button{flex:1 1 auto;min-width:0}
 
 </style>
 </head>
@@ -3207,6 +3209,9 @@ function drawKnobs(p){try{markSwap()}catch(e){}const box=$('#wknobs');box.textCo
   if(p==='keys'){const sb=el('button','kevery',SPLITS[S.split||0]);sb.addEventListener('click',()=>{S.split=((S.split||0)+1)%SPLITS.length;sb.textContent=SPLITS[S.split];sgtSay(S.split?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');saveSoon()});chips.append(sb)}
   if(p==='lead'){const pb=el('button','kevery',S.penta?'PENTA':'ALL NOTES');pb.addEventListener('click',()=>{S.penta=!S.penta;pb.textContent=S.penta?'PENTA':'ALL NOTES';sgtSay(S.penta?'Pentatonic. Five safe notes, pure funk.':'All seven notes of the scale.');saveSoon()});chips.append(pb)}
   if(ROLL_EDIT.has(p)){const rr=el('button','kevery','RE-ROLL');rr.addEventListener('click',()=>{ensureAudio();reRoll(p)});chips.append(rr)}
+  /* v1.0: the bass FOLLOWS the chords or STAYS ON THE ROOT; before you pick chords it stays on the home chord */
+  if(p==='bass'){const has=!!(S.walk.cur&&S.walk.cur.keys),fo=S.bassFollow!==false,fb=el('button','kevery'+(has&&fo?' on':''),!has?'ROOT · NO CHORDS YET':fo?'FOLLOWS CHORDS':'STAYS ON ROOT');
+   fb.addEventListener('click',()=>{if(!has){sgtSay('Pick chords first. Until then the bass stays on the home chord.');return}S.bassFollow=!fo;dropCache('bass');sgtSay(S.bassFollow?'The bass follows the chords.':'The bass holds the root. Hypnotic.');saveSoon();drawKnobs(p)});chips.append(fb)}
   if(p==='lead'){const ab=el('button','kevery'+(hookKind()==='arp'?' on':''),hookKind()==='arp'?'ARP ON':'ARP');ab.addEventListener('click',()=>{ensureAudio();toggleArp();sgtSay(hookKind()==='arp'?'Arp on. Turn SHAPE, RATE and RANGE to make it yours.':'Back to the written hook.');drawKnobs(p)});chips.append(ab)}
   if(p==='lead'){const DB=[0,12,7,5],DN={0:'SINGLE',12:'+ OCTAVE',7:'+ FIFTH',5:'+ FOURTH'},db=el('button','kevery',DN[S.leadDbl||0]);db.addEventListener('click',()=>{S.leadDbl=DB[(DB.indexOf(S.leadDbl||0)+1)%DB.length];db.textContent=DN[S.leadDbl];sgtSay(S.leadDbl===5?'Parallel fourths. Gritty French riff energy!':S.leadDbl===7?'Fifths. Big and bold.':S.leadDbl===12?'Octaves. Fat and clear.':'Single line. Clean.');saveSoon()});chips.append(db)}
   if(p==='lead'){const eb=el('button','kevery','EVERY '+(S.hookEvery||4));eb.addEventListener('click',()=>{const e=S.hookEvery||4;S.hookEvery=e===2?4:e===4?8:2;eb.textContent='EVERY '+S.hookEvery;sgtSay(S.hookEvery===8?'Rare as a disco ball in daylight. Classy.':S.hookEvery===2?'Hook on repeat! Bold move.':'Once every 4 bars. Perfect.');saveSoon()});chips.append(eb)}
@@ -3322,7 +3327,7 @@ function drawRoll(){const cv=$('#roll');if(!cv||!cv.width)return;const p=WALK[S.
      g.fillStyle=blk?'#1d1418':'#e9dcc6';g.fillRect(0,Y(m),L*.6,rh-.5);if(inS){g.fillStyle='rgba(243,230,208,.045)';g.fillRect(L,Y(m),W-L,rh)}
      if(pc===S.key%12){g.fillStyle='#bfae9a';g.fillText(nn(pc),L*.64,Y(m)+rh/2)}}
     /* v1.0: a line you wrote: your notes faint, the notes BUSY / WALK / PUSH add in bright gold */
-    let mine=null;if(mineOwnSpecAny(p)){try{const P=S.players[p],ck=p+'|'+(P.spec.own||JSON.stringify(P.spec.ownEv||''))+'|'+S.key+S.scale+S.slots.join()+kn(p,'oct',0);if(!ROLL_MINE||ROLL_MINE.k!==ck){let R=GEN[p](S.seed,P.dens,rng(P.rs));if(R.length<64)R=R.concat(R);ROLL_MINE={k:ck,set:new Set(rollNotes(p,R).map(n=>n.s+':'+n.m))}}mine=ROLL_MINE.set;
+    let mine=null;if(mineOwnSpecAny(p)){try{const P=S.players[p],ck=p+'|'+bassFollows()+'|'+(P.spec.own||JSON.stringify(P.spec.ownEv||''))+'|'+S.key+S.scale+S.slots.join()+kn(p,'oct',0);if(!ROLL_MINE||ROLL_MINE.k!==ck){let R=GEN[p](S.seed,P.dens,rng(P.rs));if(R.length<64)R=R.concat(R);ROLL_MINE={k:ck,set:new Set(rollNotes(p,R).map(n=>n.s+':'+n.m))}}mine=ROLL_MINE.set;
      if(N.every(n=>mine.has(n.s+':'+n.m)))mine=null;else{g.font=`700 ${10*d}px 'Barlow Condensed',sans-serif`;g.textAlign='right';g.fillStyle='#e9b949';g.fillText('+ ADDED',W-4*d,9*d);const aw=g.measureText('+ ADDED').width;g.fillStyle='rgba(243,230,208,.7)';g.fillText('YOURS ·',W-10*d-aw,9*d);g.textAlign='left'}}catch(x){mine=null}}
     N.forEach(n=>{const add=mine&&!mine.has(n.s+':'+n.m);g.globalAlpha=mine?(add?1:.6):.4+.6*n.v;g.fillStyle=add?'#e9b949':col;g.fillRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d));if(n.lock){g.globalAlpha=1;g.strokeStyle='#f3e6d0';g.lineWidth=1.5*d;g.strokeRect(X(n.s)+d,Y(n.m)+.5,Math.max(sw*n.len-2*d,2*d),Math.max(rh-1,2*d))}});g.globalAlpha=1}}
   if(S.playing&&S.ui.s>=0){g.fillStyle='#f3e6d0';g.fillRect(X(S.ui.s%64),0,Math.max(2,1.5*d),H)}}
@@ -4276,7 +4281,10 @@ function mineSheet(p,tab){tab=tab||S.mineTab||'pick';if(!MINE_W[p])tab='pick';S.
 
 /* ---------- PICK: the library, KEEP first, then MAYBE, then the rest; DROP left out. Hooks grouped by role. Pages of 7, no scrolling ---------- */
 function minePick(b,p){const R=rateLoad(),rank=x=>R[x.id]==='keep'?0:R[x.id]==='maybe'?1:2;
-  let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');if(p!=='lead')pool=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)})).concat(pool);
+  let pool=ratePool(p,'pat').filter(x=>R[x.id]!=='drop');
+  /* v1.0: your own lines first; the library sits behind its own tab */
+  if(p!=='lead'){const own=mineOwn(p).map(O=>({id:p+'/mine/'+O.n,name:O.n+' · written by you',use:()=>mineApply(p,O)}));if(own.length){const lib=!!S.minePickLib;
+   const rs=el('div','mineroles');[['MINE ('+own.length+')',false],['LIBRARY',true]].forEach(([l,v])=>{const x=btn(l,()=>{S.minePickLib=v;S.minePg=0;mineSheet(p,'pick')});if(lib===v)x.classList.add('on');rs.append(x)});b.append(rs);pool=lib?pool:own}}
   if(p==='lead'){const roles=[...new Set(HOOK_LIB.filter(H=>!H.del).map(H=>H.own?'MINE':H.r||'HOOK'))],role=roles.includes(S.mineRole)?S.mineRole:roles[0];
    const rs=el('div','mineroles');roles.forEach(r=>{const x=btn(r,()=>{S.mineRole=r;S.minePg=0;mineSheet(p,'pick')});if(r===role)x.classList.add('on');rs.append(x)});b.append(rs);
    pool=pool.filter(x=>{const H=HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id);return H&&!H.del&&(H.own?'MINE':H.r||'HOOK')===role})}
@@ -4388,7 +4396,12 @@ function mineWrite(b,p){const W=MINE_W[p],O=W.get();if(O&&S.mineWriting!==p){S.m
      Parts with more than 11 steps (strings) keep ▲ ▼. Any note can also be dragged up or down on its tile. */
    const lad=W.max<=10;if(lad){b.classList.add('ladmode');const L=el('div','mladder'+(E?'':' nosel'));L.style.setProperty('--n',W.max+1);
     for(let k=0;k<=W.max;k++){const nm=W.name([0,k,1],ci).split(' '),x=el('button',(E&&E[1]===k?'on':'')+(W.spicy&&W.spicy(k,ci)?' spicy':''));x.append(el('b','',nm[0]),...(nm[1]?[el('small','',nm[1])]:[]));
-     x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);b.append(el('p','minehint',E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
+     x.addEventListener('click',()=>{if(!E){toast('Tap a note in the grid first');return}snap();E[1]=k;re();hear(E[0]);redraw()});L.append(x)}b.append(L);
+    /* v1.0 STAMPS: on an empty bass bar, one tap fills it with a classic figure (steps: 1 R, 3 the 3rd, 5 the 5th, 7 the 7th, 8 R↑) */
+    if(!E&&p==='bass'&&!O.ev.some(x=>Math.floor(x[0]/16)===bar)){const ST={'PUMP':[[0,1,1],[2,1,1],[4,1,1],[6,1,1],[8,1,1],[10,1,1],[12,1,1],[14,1,1]],'OCTAVE':[[0,1,1],[2,8,1],[4,1,1],[6,8,1],[8,1,1],[10,8,1],[12,1,1],[14,8,1]],
+      'ROOT-5':[[0,1,3],[4,5,2],[8,1,3],[12,5,2]],'WALK':[[0,1,3],[4,3,3],[8,5,3],[12,7,3]],'OFFBEAT':[[2,1,1],[6,1,1],[10,1,1],[14,1,1]]};
+     const sr=row(...Object.entries(ST).map(([n,v])=>btn(n,()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar).concat(v.map(([s,k,l])=>[bar*16+s,k,l]));O.ev.sort((a,c)=>a[0]-c[0]);re();toast(n+' in bar '+(bar+1)+'. Tap any note to change it.');redraw()})));sr.classList.add('mstamps');b.append(sr)}
+    else b.append(el('p','minehint',E?'Tap a step above to change it. Tap the note again to delete.':'Tap a square to add a note.'))}
    const r=row(...(lad?[]:[btn('▲',ed(e=>{e[1]=Math.min(W.max,e[1]+1)}),'gold'),btn('▼',ed(e=>{e[1]=Math.max(0,e[1]-1)}),'gold')]),...(W.noLen?[]:[btn('LONG',ed(e=>{e[2]=Math.min(16,e[2]*2)})),btn('SHORT',ed(e=>{e[2]=Math.max(1,e[2]>>1)}))]),...(W.vel?[btn(E?VEL_NAME[E[5]??2]:'VEL',ed(e=>{e[5]=((e[5]??2)+1)%4}),E&&E[5]!=null&&E[5]!==2?'on':'')]:[]),btn('DELETE',()=>{if(!E)return;snap();O.ev=O.ev.filter(x=>x!==E);S.mineStep=null;re();redraw()}));r.classList.add('mtools');if(!E)r.classList.add('nosel');b.append(r)}
   const undoB=btn('UNDO',()=>{const u=S.mineUndo.pop();if(u){O.ev=JSON.parse(u);re();redraw()}}),clrB=btn('CLEAR BAR',()=>{snap();O.ev=O.ev.filter(x=>Math.floor(x[0]/16)!==bar);S.mineStep=null;re();redraw()});
   /* v0.219: copy a bar: COPY, go to another bar with ◀ ▶, PASTE. TO ALL fills the other three bars with this one */
