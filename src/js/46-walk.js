@@ -149,9 +149,11 @@ function refreshWalk(){if(S.mode!=='walk')return;const i=S.walk.step,p=WALK[i],T
   if(pl){S.sel=p;$('#strip').style.setProperty('--c',col);buildGrid()}
   $('#wback').disabled=i===0&&!T;$('#wnext').textContent=i<WALK.length-1?'NEXT: '+WLABEL[WALK[i+1]]+' ▸':'FINISH ▸'}
 /* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
-function dealKeys(){const ids=Object.keys(SCALES),out=[],used=new Set(),W=[['dorian',35],['aeolian',35],['mixolydian',10],['harmonic',8],['phrygian',6],['ionian',6]],pickSc=()=>{let t=Math.random()*100;for(const [s,w] of W){t-=w;if(t<0)return s}return 'aeolian'};
+function dealKeys(){const ids=Object.keys(SCALES),out=[],used=new Set(),W=[['dorian',28],['aeolian',28],['ionian',18],['mixolydian',14],['harmonic',7],['phrygian',5]],pickSc=()=>{let t=Math.random()*100;for(const [s,w] of W){t-=w;if(t<0)return s}return 'aeolian'};
   const ROOTS=[4,5,6,7,8,9,9,2,0,10,11,1];let guard=0;while(out.length<5&&guard++<200){const sc=out.length===0&&!used.size?S.scale:pickSc(),k=out.length===0?S.key:(Math.random()<.75?rnd([4,5,7,9,9,2]):rnd(ROOTS)),id=k+sc;if(used.has(id))continue;used.add(id);
-  out.push({p:'key',key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc),rs:rint()})}return out}
+  out.push({p:'key',key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc),rs:rint()})}
+  /* v1.0: more major keys: at least one sunny card (MAJOR or MIXOLYDIAN) in every deal, on a classic major-key root */
+  if(!out.some(c=>c.scale==='ionian'||c.scale==='mixolydian')){const sc=Math.random()<.6?'ionian':'mixolydian',k=rnd([0,2,5,7,9,3]),c=out[out.length-1];Object.assign(c,{key:k,scale:sc,title:nnFor(k,k,sc)+' '+SCALES[sc].n,sub:SCALES[sc].d+' · '+camelot(k,sc)})}return out}
 function keyPrev(c){const r=el('span','wprev'),sc=SCALES[c.scale].s;for(let s=0;s<15;s++){const d=s<8?s:14-s,i=el('i');i.style.height=(12+(sc[d%7]+12*Math.floor(d/7))*7)+'%';r.append(i)}return r}
 /* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
 /* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
