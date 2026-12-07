@@ -55,7 +55,7 @@ function evoTick(t,barDur){if(!M.lpf)return;const pk=curPack(),st=pk&&PACK_STORY
 function sndKnobs(p,add){
   /* v1.0 GUITAR SOUND: CHORUS, PHASER, DOUBLE (second take on the right) and PICK (soft fingers to a hard, bright pick) */
   if(p==='chank'){const P=gtrP(),k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);applySounds()},show),pc=v=>v<.03?'off':Math.round(v*100)+'%';
-   k('chorus','CHORUS',P.ch?P.ch[1]:.45,pc);k('phaser','PHASER',P.ph||0,pc);k('dbl','DOUBLE',P.dbl??.55,v=>v<.03?'off':v<.4?'subtle':v<.75?'wide':'huge');k('pick','PICK',kn(p,'bright',.5),v=>v<.3?'fingers':v<.65?'pick':'hard pick');return}
+   k('chorus','CHORUS',P.ch?P.ch[1]:.45,pc);k('phaser','PHASER',P.ph||0,pc);k('dbl','DOUBLE',P.dbl??.35,v=>v<.03?'off':v<.4?'subtle':v<.75?'wide':'huge');k('pick','PICK',kn(p,'bright',.5),v=>v<.3?'fingers':v<.65?'pick':'hard pick');return}
   if(p==='bass'){add('PLUCK',()=>kn(p,'pluck',0),v=>setKn(p,'pluck',v),v=>v<.03?'off':v<.35?'soft':v<.7?'plucky':'squelch');
    add('LENGTH',()=>(kn(p,'len',1)-.1)/2.9,v=>setKn(p,'len',.1+v*2.9),v=>v<.06?'staccato':v<.2?'short':v<.4?'as written':v<.7?'long':'legato');
    add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');

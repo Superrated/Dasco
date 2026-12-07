@@ -38,7 +38,7 @@ VIBES.push({n:'ITALO STAIRS',s:'i – VII – VI – V',c:[0,5,4,10]},{n:'MIDNIG
  {n:'SOUL TURNAROUND',s:'ii – V – i – VI',c:[11,10,0,4]},{n:'PHILLY CIRCLE',s:'VI – ii – V – i',c:[4,11,10,0]},
  {n:'GOSPEL LIFT',s:'i – IV – iv – V',c:[0,6,13,10]},{n:'CHURCH STEPS',s:'VI – IV13 – iv – i',c:[4,8,13,0]},
  {n:'RISE UP',s:'i – III – VI – VII',c:[0,1,4,5]},{n:'SUNRISE',s:'i – iv – III – VII',c:[0,2,1,5]});
-const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
+const BASS_NAMES={chic:'STRUT GROOVE',funk:'TIGHT FUNK',italo:'ITALO OCTAVES',octave:'OCTAVE DISCO',one:'ONE-NOTE PUMP',moog:'MOOG SEQUENCE',offbeat:'OFFBEAT HOUSE',after:'AFTER THE KICK',smooth:'WALKING',dub:'DUB HOLD',held:'LONG ROOTS',evolve:'EVOLVING',pulse:'PULSE PUMP'};
 const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSHED RING','RING BOUNCE','GHOST SCRATCH','GALLOP','OFFBEAT RING','CHOP LINE','CHICKEN SCRATCH','ON THE AND','DOUBLE STABS','THREE-THREE-TWO','SINGLE-NOTE POPS','UPSTROKES','SIXTEENTH SCRATCH','OFFBEAT POP','FUNK SCRATCH','STRUT','HALF-CHORD SKANK','MUTED ARP','RING & RUSH','EIGHTH SCRATCH'];
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
  bloom:'slow bloom',pushed:'pushed hits',dotted:'dotted hits',clave:'clave hits',answer:'answer line',climb:'climbing line',descend:'falling line',octpulse:'octave pulse',
