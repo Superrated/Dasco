@@ -1360,18 +1360,51 @@ function dubThrow(t, ci) {
 function clockTick() {
   if (!S.playing || !ctx) return;
   const now = ctx.currentTime,
-    ahead = document.hidden ? 1.2 : 0.3;
+    ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.6 : 0.3;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
-    S.vstep += miss;
-    S.abs += miss;
-    S.nextT += miss * sd();
-  } /* the phone froze: skip, don't pile up late notes */
+    if (miss >= 8) {
+      /* v1.112: a long freeze (app switch, locked phone): come back in on the next downbeat, not mid-bar */
+      const j = (16 - ((S.vstep + miss) % 16)) % 16;
+      S.vstep += miss + j;
+      S.abs += miss + j;
+      S.nextT = now + 0.06;
+    } else {
+      S.vstep += miss;
+      S.abs += miss;
+      S.nextT += miss * sd();
+    } /* the phone froze: skip, don't pile up late notes */
+  }
+  /* v1.112: plan the next 0.3 s at once, but anything further ahead (going to the background) a few steps per tick,
+     so switching apps doesn't cause a burst of work right when the phone is busiest */
+  let n = 0;
   while (S.nextT < now + ahead) {
+    if (n >= 3 && S.nextT > now + 0.3) break;
     schedStep(S.nextT);
     S.nextT += sd();
+    n++;
   }
 }
+/* v1.112: coming back to the app: wake the audio and give the planner extra room for 1.5 s while the screen redraws */
+function clockWake() {
+  if (!ctx) return;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  clockTick.calmT = ctx.currentTime + 1.5;
+  clockTick();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) clockWake();
+});
+window.addEventListener('pageshow', clockWake);
+window.addEventListener('focus', clockWake);
+/* iPhones can leave the audio 'interrupted' after a call or another app; the next tap wakes it */
+document.addEventListener(
+  'pointerdown',
+  () => {
+    if (ctx && S.playing && ctx.state !== 'running') clockWake();
+  },
+  { passive: true }
+);
 (function () {
   let ok = false;
   try {

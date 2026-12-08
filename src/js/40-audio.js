@@ -1020,10 +1020,7 @@ function stopAndReset() {
     if (!S.playing) resetAudio(true, true);
   }, 160);
 }
-/* coming back to the app: wake the audio up */
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-});
+/* coming back to the app: see clockWake in 50-sequencer.js */
 
 /* reverb impulses that behave like hardware: early reflections, a pre-delay, and a tail whose highs die faster than its lows.
    sec length, pre pre-delay, er early-reflection level, hi starting brightness (Hz), lo brightness at the end (Hz) */
