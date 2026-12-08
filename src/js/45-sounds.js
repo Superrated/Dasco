@@ -1481,7 +1481,8 @@ function applySounds() {
   {
     const AM = gtrAmp();
     if (M.gPre) {
-      M.gPre.gain.setTargetAtTime(AM.pre, t, 0.03);
+      const dr = Math.pow(2, (kn('chank', 'drive', 0.5) - 0.5) * 3.4);
+      M.gPre.gain.setTargetAtTime(AM.pre * dr, t, 0.03);
       M.gScoop.gain.setTargetAtTime(AM.scoop, t, 0.03);
       M.gPres.gain.setTargetAtTime(AM.pres, t, 0.03);
       const cab = P.cab || 1;
@@ -1489,7 +1490,7 @@ function applySounds() {
       if (M.gLP2) M.gLP2.frequency.setTargetAtTime(Math.min(18000, (AM.lp2 || 6800) * cab), t, 0.03);
       const cv = gtrCurve(AM.curve);
       if (cv && M.gAmp.curve !== cv) M.gAmp.curve = cv;
-      if (M.gPost) M.gPost.gain.setTargetAtTime(0.6 * AM.out, t, 0.03);
+      if (M.gPost) M.gPost.gain.setTargetAtTime((0.6 * AM.out) / Math.pow(dr, dr < 1 ? 0.45 : 0.13) /* measured: level within 1 dB across DRIVE */, t, 0.03);
     }
   }
   {

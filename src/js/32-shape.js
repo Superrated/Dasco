@@ -196,8 +196,9 @@ function sndKnobs(p, add) {
       pc = kAmt;
     k('chorus', 'CHORUS', P.ch ? P.ch[1] : 0.45, pc);
     k('phaser', 'PHASER', P.ph || 0, pc);
-    k('dbl', 'DOUBLE', P.dbl ?? 0.35, v => (v < 0.03 ? 'off' : v < 0.4 ? 'subtle' : v < 0.75 ? 'wide' : 'huge'));
     k('pick', 'PICK', kn(p, 'bright', 0.5), v => (v < 0.3 ? 'fingers' : v < 0.65 ? 'pick' : 'hard pick'));
+    /* v1.165 DRIVE took DOUBLE's place (still four knobs; each sound keeps its own double): how hard the guitar hits its amp, clean to dirty, the level stays put */
+    k('drive', 'DRIVE', 0.5, v => (v < 0.15 ? 'clean' : v < 0.4 ? 'warm' : v < 0.6 ? 'as made' : v < 0.85 ? 'crunch' : 'dirty'));
     return;
   }
   if (p === 'bass') {

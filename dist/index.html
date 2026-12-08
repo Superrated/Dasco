@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.164';
+const VERSION = '1.165';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15408,8 +15408,9 @@ function sndKnobs(p, add) {
       pc = kAmt;
     k('chorus', 'CHORUS', P.ch ? P.ch[1] : 0.45, pc);
     k('phaser', 'PHASER', P.ph || 0, pc);
-    k('dbl', 'DOUBLE', P.dbl ?? 0.35, v => (v < 0.03 ? 'off' : v < 0.4 ? 'subtle' : v < 0.75 ? 'wide' : 'huge'));
     k('pick', 'PICK', kn(p, 'bright', 0.5), v => (v < 0.3 ? 'fingers' : v < 0.65 ? 'pick' : 'hard pick'));
+    /* v1.165 DRIVE took DOUBLE's place (still four knobs; each sound keeps its own double): how hard the guitar hits its amp, clean to dirty, the level stays put */
+    k('drive', 'DRIVE', 0.5, v => (v < 0.15 ? 'clean' : v < 0.4 ? 'warm' : v < 0.6 ? 'as made' : v < 0.85 ? 'crunch' : 'dirty'));
     return;
   }
   if (p === 'bass') {
@@ -23612,7 +23613,8 @@ function applySounds() {
   {
     const AM = gtrAmp();
     if (M.gPre) {
-      M.gPre.gain.setTargetAtTime(AM.pre, t, 0.03);
+      const dr = Math.pow(2, (kn('chank', 'drive', 0.5) - 0.5) * 3.4);
+      M.gPre.gain.setTargetAtTime(AM.pre * dr, t, 0.03);
       M.gScoop.gain.setTargetAtTime(AM.scoop, t, 0.03);
       M.gPres.gain.setTargetAtTime(AM.pres, t, 0.03);
       const cab = P.cab || 1;
@@ -23620,7 +23622,7 @@ function applySounds() {
       if (M.gLP2) M.gLP2.frequency.setTargetAtTime(Math.min(18000, (AM.lp2 || 6800) * cab), t, 0.03);
       const cv = gtrCurve(AM.curve);
       if (cv && M.gAmp.curve !== cv) M.gAmp.curve = cv;
-      if (M.gPost) M.gPost.gain.setTargetAtTime(0.6 * AM.out, t, 0.03);
+      if (M.gPost) M.gPost.gain.setTargetAtTime((0.6 * AM.out) / Math.pow(dr, dr < 1 ? 0.45 : 0.13) /* measured: level within 1 dB across DRIVE */, t, 0.03);
     }
   }
   {
