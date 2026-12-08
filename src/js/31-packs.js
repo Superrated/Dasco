@@ -1296,9 +1296,11 @@ function packPrev(c) {
       (W / n - 0.8).toFixed(2) +
       '" height="' +
       h.toFixed(1) +
-      '" fill="rgba(243,230,208,' +
-      (k === 5 ? 0.12 : 0.22) +
-      ')"/>';
+      '" fill="' +
+      (BLK_HUE[BLOCKS[k].id] || '#8d8791') +
+      '" fill-opacity="' +
+      (k === 5 ? 0.45 : 0.75) +
+      '"/>';
   });
   let d = '';
   F.forEach((k, i) => {
@@ -1311,7 +1313,14 @@ function packPrev(c) {
     d +
     '" fill="none" stroke="#e8c547" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
   box.innerHTML = svg;
-  box.append(el('small', '', STORY_NAME[st] + ' · ' + BUILD_NAME[p.build[0]] + ' → ' + DROP_NAME[p.drop[0]]));
+  /* v1.135 the card shows the song in its section colours and the pack's three most distinctive tricks */
+  const tg = el('span', 'packtags pkmini');
+  packTags(p.id)
+    .filter(t => t !== 'HOOK GROWS' && t !== 'PACK MOVES OFF')
+    .slice(0, 3)
+    .forEach(t => tg.append(el('span', '', t)));
+  if (!tg.childNodes.length) tg.append(el('span', '', STORY_NAME[st]));
+  box.append(tg);
   return box;
 }
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));

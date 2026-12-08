@@ -275,6 +275,13 @@ function audPlay(m) {
 function packTags(id) {
   if (S.packMoves === false) return ['PACK MOVES OFF'];
   const L = [];
+  /* v1.135 the signature tricks first: they are what makes a pack different (the cards show the first three) */
+  if (PACK_SOLO[id]) L.push('SOLO');
+  if (PACK_KEYUP[id] || (PACK_BY[id] && PACK_BY[id].sig === 'keyUp')) L.push('KEY UP');
+  if (PACK_FALSE[id]) L.push('FALSE DROP');
+  if (PACK_TEASE[id]) L.push('BASS TEASE');
+  if (PACK_ECHOOUT[id]) L.push('ECHO OUT');
+  if (PACK_TRANS[id]) L.push(PACK_TRANS[id] === 'stop' ? 'FULL STOP' : PACK_TRANS[id] === 'rev' ? 'REVERSE CRASH' : 'STOP + CRASH');
   if (PACK_VAMP[id]) L.push('NEW CHORDS');
   if (PACK_BASSBRK[id]) L.push('BASS BREAK');
   if (PACK_STRIP[id]) L.push('KICK + HOOK');
@@ -283,7 +290,6 @@ function packTags(id) {
   if (PACK_AIR[id]) L.push('BRIGHT');
   if (PACK_FLY[id]) L.push('FLY-IN');
   if (BREAK_MEL[id]) L.push('BREAK MELODY');
-  L.push('HOOK GROWS');
   return L;
 }
 function packSheet() {

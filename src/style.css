@@ -5720,3 +5720,18 @@ header:has(#bMark:not([hidden])) #ball {
 /* v1.1 what's new */
 .newlist p{margin:0 0 7px;font-size:13px;line-height:1.35}
 .newlist b{color:var(--gold,#e8c547);letter-spacing:.05em}
+
+/* v1.135 the trick chips on a pack card: small, one line */
+.pkmini {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.pkmini span {
+  font-size: 8.5px !important;
+  padding: 1px 5px !important;
+  white-space: nowrap;
+}

@@ -2,7 +2,9 @@
    Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
-const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song'];
+const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove'];
+/* v1.135 GROOVES: 15 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
+const RATE_GROOVES = 'dd_rate_grooves';
 /* v1.123 a note per item (what to change), kept next to the ratings and copied with them */
 const RATE_NOTES = 'dd_rate_notes';
 const rateNotes = () => {
@@ -21,7 +23,8 @@ const RATE_LABEL = {
   perc: 'PERC',
   lead: 'HOOK',
   hstr: 'STRINGS',
-  song: 'SONG'
+  song: 'SONG',
+  groove: 'GROOVES'
 };
 const PERC_NAMES = [
   'classic',
@@ -131,6 +134,52 @@ function rateSave(R) {
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
 function ratePool(p, tab) {
   /* v1.123 SONG: every section of the song on the pack that is picked (SECTIONS), or every pack (PACKS) */
+  if (p === 'groove') {
+    let G = {};
+    try {
+      G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
+    } catch (e) {
+      quiet(e);
+    }
+    return Array.from({ length: 15 }, (_, i) => ({
+      id: 'groove/pat/' + (i + 1),
+      name: 'GROOVE ' + (i + 1) + (G[i + 1] ? ' · ' + G[i + 1].pack.toUpperCase() : ''),
+      use: () => {
+        const r0 = Math.random;
+        let s = 1000 + i * 7919;
+        Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+        const info = { cards: {} };
+        try {
+          if (S.playing) stop();
+          S.mode = 'walk';
+          S.plan = null;
+          const pk = PACKS[i % PACKS.length];
+          setPack(pk.id);
+          info.pack = pk.id;
+          const bc = dealBpm();
+          pickBpm(bc[0]);
+          const kc = dealKeys();
+          pickKey(kc[0]);
+          info.bpm = S.bpm;
+          info.key = kc[0].title;
+          ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'].forEach(q => {
+            const c = dealFit(q)[0];
+            applyCard(c);
+            info.cards[q] = c.title + ' / ' + sndId(q);
+          });
+          S.walk.step = WALK.length - 1;
+        } finally {
+          Math.random = r0;
+        }
+        G[i + 1] = info;
+        try {
+          localStorage.setItem(RATE_GROOVES, JSON.stringify(G));
+        } catch (e) {
+          quiet(e);
+        }
+      }
+    }));
+  }
   if (p === 'song') {
     if (tab === 'snd') return PACKS.map(pk => ({ id: 'song/snd/' + pk.id, name: pk.n, use: () => setPack(pk.id) }));
     const pkn = (curPack() || {}).n || 'NO PACK';
@@ -316,6 +365,26 @@ function rateText() {
           '\n';
     })
   );
+  {
+    let G = {};
+    try {
+      G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
+    } catch (e) {
+      quiet(e);
+    }
+    const rated = Object.keys(R0).filter(k => k.startsWith('groove/pat/') && /^g\d+$/.test(R0[k]));
+    if (rated.length)
+      out +=
+        '\nGROOVE RATINGS (out of 10)\n' +
+        rated
+          .map(k => {
+            const n = k.split('/')[2],
+              g = G[n] || {};
+            return 'GROOVE ' + n + ': ' + R0[k].slice(1) + '/10 · ' + (g.pack || '') + ' ' + (g.bpm || '') + ' ' + (g.key || '') + ' · ' + Object.entries(g.cards || {}).map(([p, c]) => p + ': ' + c).join(' | ');
+          })
+          .join('\n') +
+        '\n';
+  }
   const N = rateNotes(),
     ks = Object.keys(N);
   if (ks.length) out += '\nNOTES\n' + ks.map(k => k.replace('/pat/', ' ').replace('/snd/', ' sound ') + ': ' + N[k]).join('\n') + '\n';
@@ -430,6 +499,7 @@ function rateSheet(p) {
         .filter(([t]) => t === 'pat' || rateP === 'song' || (SOUNDS[rateP] || []).length)
         .map(([t, l]) => {
           if (rateP === 'song') l = t === 'pat' ? 'SECTIONS' : 'PACKS';
+          if (rateP === 'groove') l = 'GROOVES';
           const bt = btn(l, () => {
             rateTab = t;
             rateI = -1;
@@ -497,7 +567,9 @@ function rateSheet(p) {
       b.append(pic);
     }
     b.append(
-      row(mk('DROP', 'drop', 'rdrop'), mk('MAYBE', 'maybe', ''), mk('KEEP', 'keep', 'gold')),
+      rateP === 'groove'
+        ? row(...[2, 4, 6, 8, 10].map(n => mk(String(n), 'g' + n, n >= 8 ? 'gold' : n <= 2 ? 'rdrop' : '')))
+        : row(mk('DROP', 'drop', 'rdrop'), mk('MAYBE', 'maybe', ''), mk('KEEP', 'keep', 'gold')),
       row(
         btn('◂ PREV', () => go(-1)),
         btn('NEXT ▸', () => go(1))
