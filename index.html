@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.163';
+const VERSION = '1.164';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -23129,13 +23129,16 @@ const SUSTAIN = new Set(['pad', 'strings']);
 const STRAT = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 };
 /* v1.0: pu = pickup comb [delay ms, amount] (minus = bridge-like thin, plus = neck-like warm); dbl = double-track level */
 const GTRP = {
-  strat: { g: STRAT, hp: 300, pk: [2600, 5], lp: 7500, pu: [0.22, -0.45] },
+  /* v1.164 the guitar sounds sounded alike: the amp's speaker roll-off (one for all) hid their differences. cab = how bright the speaker is per sound,
+     the tele twangs (pick near the bridge), the strat quacks, the muted one is dark and chunky, WAH goes wakka-wakka with every stroke */
+  strat: { g: { ...STRAT, pos: 0.2 }, hp: 300, pk: [2600, 6], lp: 7500, pu: [0.22, -0.45], cab: 1.3 },
   tele: {
-    g: { b: 0.93, mb: 0.76, damp: 0.8, ring: 0.15, mute: 0.03, st: 0.3, pos: 0.14 },
-    hp: 320,
-    pk: [2900, 5],
+    g: { b: 0.95, mb: 0.78, damp: 0.8, ring: 0.15, mute: 0.03, st: 0.3, pos: 0.07 },
+    hp: 360,
+    pk: [3300, 7],
     lp: 8500,
-    pu: [0.14, -0.55]
+    pu: [0.14, -0.55],
+    cab: 1.45
   },
   jazz: {
     g: { b: 0.6, mb: 0.5, damp: 0.7, ring: 0.22, mute: 0.04, st: 0.25, pos: 0.34 },
@@ -23143,12 +23146,13 @@ const GTRP = {
     pk: [1200, 3],
     lp: 3800,
     pu: [0.6, 0.35],
-    dbl: 0.35
+    dbl: 0.35,
+    cab: 0.8
   },
-  muted: { g: { b: 0.8, mb: 0.62, damp: 0.75, ring: 0.07, mute: 0.022, st: 0.27 }, hp: 320, pk: [2400, 4], lp: 6500 },
-  wah: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, wah: 'step' },
-  env: { g: { ...STRAT, b: 0.92 }, hp: 300, pk: [2600, 4], lp: 8000, wah: 'env' },
-  phase: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, ph: 0.9 },
+  muted: { g: { b: 0.74, mb: 0.6, damp: 0.72, ring: 0.04, mute: 0.018, st: 0.27, pos: 0.3 }, hp: 260, pk: [1800, 4], lp: 6500, cab: 0.7 },
+  wah: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, wah: 'sync', cab: 1.25 },
+  env: { g: { ...STRAT, b: 0.92 }, hp: 300, pk: [2600, 4], lp: 8000, wah: 'env', cab: 1.3 },
+  phase: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, ph: 1, cab: 1.15 },
   /* v0.185: more effected guitars, since Wim kept WAH and PHASE 90 */
   wahphase: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, wah: 'step', ph: 0.7 },
   phasechorus: { g: { ...STRAT, b: 0.86, ring: 0.18 }, hp: 280, pk: [2600, 4], lp: 7500, ph: 0.8, ch: [0.004, 0.7] },
@@ -23160,7 +23164,7 @@ const GTRP = {
     lp: 8500,
     ph: 0.85
   },
-  chorus: { g: { ...STRAT, b: 0.85, ring: 0.2 }, hp: 280, pk: [2600, 4], lp: 7000, ch: [0.0045, 0.85] },
+  chorus: { g: { ...STRAT, b: 0.85, ring: 0.2 }, hp: 280, pk: [2600, 4], lp: 7000, ch: [0.0045, 0.95], cab: 1.25 },
   twelve: {
     g: { ...STRAT, b: 0.92, ring: 0.2, st: 0.29 },
     hp: 300,
@@ -23168,6 +23172,7 @@ const GTRP = {
     lp: 9000,
     ch: [0.003, 0.6],
     voicing: 'twelve',
+    cab: 1.5,
     pu: [0.18, -0.4]
   },
   octave: {
@@ -23403,13 +23408,15 @@ const TRIM = {
     envphase: 3.5,
     telephase: 4.3,
     strat: 4.0,
-    tele: 7.6,
-    jazz: 3.5,
-    muted: 4.5,
-    wah: 1.6,
+    /* v1.164 re-matched after each sound got its own speaker brightness */
+    tele: 7.1,
+    jazz: 6.2,
+    muted: 7.3,
+    wah: 6.1,
     env: 4.7,
     octave: 4.5,
-    phase: 3.8,
+    phase: 3.2,
+    chorus: 5.6,
     twelve: 4.2
   },
   /* by ear (Dec 2026): chords were sometimes too loud. Measured on the same stabs, five sounds stood above the rest: CLAVINET -4, FM CLAV -3.5, SYNC STAB -2, M1 ORGAN -1.5, FM E.PIANO -1.2 dB */
@@ -23608,8 +23615,9 @@ function applySounds() {
       M.gPre.gain.setTargetAtTime(AM.pre, t, 0.03);
       M.gScoop.gain.setTargetAtTime(AM.scoop, t, 0.03);
       M.gPres.gain.setTargetAtTime(AM.pres, t, 0.03);
-      M.gLP1.frequency.setTargetAtTime(AM.lp, t, 0.03);
-      if (M.gLP2) M.gLP2.frequency.setTargetAtTime(AM.lp2 || 6800, t, 0.03);
+      const cab = P.cab || 1;
+      M.gLP1.frequency.setTargetAtTime(Math.min(16000, AM.lp * cab), t, 0.03);
+      if (M.gLP2) M.gLP2.frequency.setTargetAtTime(Math.min(18000, (AM.lp2 || 6800) * cab), t, 0.03);
       const cv = gtrCurve(AM.curve);
       if (cv && M.gAmp.curve !== cv) M.gAmp.curve = cv;
       if (M.gPost) M.gPost.gain.setTargetAtTime(0.6 * AM.out, t, 0.03);
