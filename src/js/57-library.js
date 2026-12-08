@@ -953,6 +953,9 @@ function voxCycle() {
 function voxSpacing(k) {
   return Math.max(4, pow2up(voxBars(k)));
 }
+/* v1.127 THE VOCAL STORY (inside the plan you picked, no new buttons): a short tease early on (a word or two into the echo, chopped in
+   PARIS and JACK), the full line once the first time the HOOK comes, every time in the PEAK (a little choir in PHILLY) */
+const voxStory = () => S.packMoves !== false && S.mode === 'track';
 function voxFires(b) {
   if (!b || S.mode !== 'track' || b.voxMode === 'none' || (b.mute && b.mute.vox && !b.voxThin)) return [];
   const id = b.secId,
@@ -965,7 +968,7 @@ function voxFires(b) {
     const Y = voxCycle(),
       hp = id === 'hook' || id === 'peak';
     if (
-      (r === 'hook' && hp && i % Y.C === 0) ||
+      (r === 'hook' && hp && i % Y.C === 0 && !(voxStory() && id === 'hook' && ((S.visits || {})[S.blk] || 1) <= 1 && i > 0)) ||
       (r === 'answer' && hp && i % Y.C === Y.Lh) ||
       (r === 'drop' && i === 0 && (hp || id === 'grvB')) ||
       (r === 'break' && id === 'break' && i % Math.max(2, pow2up(voxBars(k))) === 0) ||

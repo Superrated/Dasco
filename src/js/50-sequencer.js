@@ -457,9 +457,30 @@ function barStart(t, x) {
     const F = voxFires(b).filter(
       k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08)
     ); /* and it waits while another vocal is still singing (a DROP vocal may cut in) */
+    /* v1.127 the tease */
+    if (!F.length && voxStory() && (b.secId === 'intro' || b.secId === 'grvA') && b.i === 6 && !S.vox.some(q => q.liveEnd > t)) {
+      const k = S.vox.findIndex((q, j) => q.buf && voxRole(j) === 'hook');
+      if (k >= 0) {
+        const q = S.vox[k],
+          o = { stut: q.stut, echo: q.echo };
+        q.echo = true;
+        if (S.pack === 'paris' || S.pack === 'jack') q.stut = true;
+        playVox(k, t);
+        Object.assign(q, o);
+        const cut = t + (2 * 60) / S.bpm;
+        try {
+          q.liveG.gain.setTargetAtTime(0, cut, 0.03);
+          (q.live || []).forEach(s => s.stop(cut + 0.2));
+        } catch (e) {
+          quiet(e);
+        }
+        q.liveEnd = cut;
+      }
+    }
     F.forEach(k => {
       const q = S.vox[k],
-        o = { stut: q.stut, echo: q.echo, rev: q.rev };
+        o = { stut: q.stut, echo: q.echo, rev: q.rev, canon: q.canon };
+      if (voxStory() && b.secId === 'peak' && S.pack === 'philly' && voxRole(k) === 'hook') q.canon = true;
       if (b.voxMode === 'chop') q.stut = true;
       if (b.voxMode === 'echo' && b.i === 7) q.echo = true;
       if (b.voxMode === 'rev' && b.i === 7) q.rev = true;
