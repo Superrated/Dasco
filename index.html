@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.013';
+const VERSION = '1.014';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -17454,6 +17454,42 @@ const RR = [
   [1.004, 0.97],
   [0.997, 1.01]
 ];
+/* v1.014 TUNED KICK: every kit's kick had a fixed pitch between A and B, whatever the key. Now the kick is retuned to the key's root, or its fifth
+   when that is closer, by 3 semitones at most (more would change its length and punch). The acoustic kits (LIVE, ROOM) have no clear pitch and stay as they are */
+const KICK_UNTUNED = { LIVE: 1, ROOM: 1 };
+function kickHz(b) {
+  if (b._hz !== undefined) return b._hz;
+  const d = b.getChannelData(0),
+    sr = b.sampleRate,
+    a = Math.floor(sr * 0.06),
+    z = Math.min(d.length, Math.floor(sr * 0.22)),
+    zc = [];
+  for (let i = a + 1; i < z; i++) if (d[i - 1] < 0 && d[i] >= 0) zc.push(i);
+  const f = zc.length > 2 ? (sr * (zc.length - 1)) / (zc[zc.length - 1] - zc[0]) : 0;
+  b._hz = f > 30 && f < 120 ? f : 0;
+  return b._hz;
+}
+function kickRate(b) {
+  if (KICK_UNTUNED[kitName()] || S.kickTune === false) return 1;
+  const f = kickHz(b);
+  if (!f) return 1;
+  const m = 69 + 12 * Math.log2(f / 440),
+    root = ((S.key % 12) + 12) % 12;
+  let best = 0,
+    bc = 1e9;
+  [
+    [root, 0],
+    [(root + 7) % 12, 0.6]
+  ].forEach(([pc, pen]) => {
+    let d = (((pc - m) % 12) + 12) % 12;
+    if (d > 6) d -= 12;
+    if (Math.abs(d) <= 3.1 && Math.abs(d) + pen < bc) {
+      bc = Math.abs(d) + pen;
+      best = d;
+    }
+  });
+  return Math.pow(2, best / 12);
+}
 function hit(name, t, vel, pan, bus, room) {
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
   const isP = PERC_V.has(name),
@@ -17481,6 +17517,7 @@ function hit(name, t, vel, pan, bus, room) {
   s.buffer = b;
   const q = RR[rr++ % 5];
   if (name !== 'kick') s.playbackRate.value = q[0];
+  else s.playbackRate.value = kickRate(b);
   const g = G(vel * q[1] * (KITGAIN[kitName()] || 1));
   s.connect(g);
   const B = bus || M.drums;
