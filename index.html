@@ -7067,7 +7067,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.189';
+const VERSION = '1.190';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -38033,10 +38033,20 @@ function hookVar(x) {
 }
 /* the clock: plans the next notes every 25 ms. It ticks from a background worker (an idea from Orbitron 9000), because the browser
    slows normal timers to once a second when the screen locks or you switch apps. While hidden it also plans further ahead. */
+/* v1.190 extra safety: before heavy screen work (saving, opening SONG) the planner gets 2 s of extra room */
+function clockCalm(sec) {
+  if (ctx) clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + (sec || 2));
+  try {
+    clockTick();
+  } catch (e) {
+    quiet(e);
+  }
+}
 function clockTick() {
   if (!S.playing || !ctx) return;
   const now = ctx.currentTime,
-    ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.6 : 0.3;
+    /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
+    ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
     if (miss >= 8) {
@@ -38055,7 +38065,7 @@ function clockTick() {
      so switching apps doesn't cause a burst of work right when the phone is busiest */
   let n = 0;
   while (S.nextT < now + ahead) {
-    if (n >= 3 && S.nextT > now + 0.3) break;
+    if (n >= 3 && S.nextT > now + 0.45) break;
     schedStep(S.nextT);
     S.nextT += sd();
     n++;
@@ -41474,6 +41484,7 @@ async function libDraw(tab, after) {
 }
 /* MENU → SAVE THIS GROOVE */
 function grooveSaveSheet() {
+  clockCalm(2.5);
   sheet(b => {
     const nm = el('input');
     nm.placeholder = 'Name this groove';
@@ -41497,6 +41508,7 @@ function grooveSaveSheet() {
               ask,
               n => {
                 S.loopName = n;
+                clockCalm(2.5);
                 crateSave(n);
                 toast('Saved "' + n + '"');
                 closeSheet();
@@ -43215,6 +43227,7 @@ let saveT;
 function saveSoon() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
+    clockCalm(1);
     try {
       const o = {
         lpf: S.lpf,
@@ -43691,6 +43704,7 @@ function refreshBlocks() {
 
 /* go to PLAY: the blocks, starting from the current one */
 function enterTrack() {
+  clockCalm(2.5);
   if (S.walkSolo) walkSolo(null);
   const fresh = S.mode !== 'track';
   S.mode = 'track';
@@ -44460,6 +44474,34 @@ function trimBuf(buf) {
   }
   return autoLoud(out);
 }
+/* v1.190 MIC CHOICE: AUTO (the phone decides), PHONE (the built-in mic, so Bluetooth earbuds keep playing in music quality) or EARBUDS (the headset mic).
+   Kept in this browser (dd_mic). If the chosen mic is not there, the phone's own pick is used */
+const MIC_MODES = ['auto', 'phone', 'buds'],
+  MIC_NAME = { auto: '🎙 MIC: AUTO', phone: '🎙 MIC: PHONE', buds: '🎙 MIC: EARBUDS' },
+  MIC_BT = /bluetooth|headset|hands-?free|airpods|buds|sco|wireless|bt /i;
+const micMode = () => {
+  try {
+    return localStorage.getItem('dd_mic') || 'auto';
+  } catch (e) {
+    return 'auto';
+  }
+};
+async function micPickId() {
+  const m = micMode();
+  if (m === 'auto' || !navigator.mediaDevices.enumerateDevices) return null;
+  try {
+    const L = (await navigator.mediaDevices.enumerateDevices()).filter(
+      d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications'
+    );
+    const bt = L.filter(d => MIC_BT.test(d.label)),
+      ph = L.filter(d => !MIC_BT.test(d.label));
+    const d = m === 'buds' ? bt[0] : ph[0];
+    return d ? d.deviceId : null;
+  } catch (e) {
+    quiet(e);
+    return null;
+  }
+}
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec = null;
@@ -44483,9 +44525,11 @@ async function micStart(onTick, onLevel) {
   await new Promise(r => setTimeout(r, 350));
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-    });
+    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      id = await micPickId();
+    stream = await navigator.mediaDevices
+      .getUserMedia({ audio: id ? { ...raw, deviceId: { exact: id } } : raw })
+      .catch(() => navigator.mediaDevices.getUserMedia({ audio: raw }));
   } catch (e) {
     if (M.out) M.out.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
     throw e;
@@ -45098,9 +45142,24 @@ function voxSheet(i, tab) {
           : 'Without headphones the band stays quiet while you sing. The ball shows the beat.';
       });
       if (S.voxPhones) hb.classList.add('on');
+      const mb = btn(MIC_NAME[micMode()], () => {
+        const nx = MIC_MODES[(MIC_MODES.indexOf(micMode()) + 1) % MIC_MODES.length];
+        try {
+          localStorage.setItem('dd_mic', nx);
+        } catch (e) {
+          quiet(e);
+        }
+        mb.textContent = MIC_NAME[nx];
+        st.textContent =
+          nx === 'phone'
+            ? 'The phone mic records. Bluetooth earbuds keep the band in full quality.'
+            : nx === 'buds'
+              ? 'The earbuds mic records (sounds thinner, like a phone call).'
+              : 'The phone picks the mic.';
+      });
       b.append(
         st,
-        row(rb, hb),
+        row(rb, hb, mb),
         ball,
         el('p', 'vlab', 'OTHER WAYS'),
         row(

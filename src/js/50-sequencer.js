@@ -1605,10 +1605,20 @@ function hookVar(x) {
 }
 /* the clock: plans the next notes every 25 ms. It ticks from a background worker (an idea from Orbitron 9000), because the browser
    slows normal timers to once a second when the screen locks or you switch apps. While hidden it also plans further ahead. */
+/* v1.190 extra safety: before heavy screen work (saving, opening SONG) the planner gets 2 s of extra room */
+function clockCalm(sec) {
+  if (ctx) clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + (sec || 2));
+  try {
+    clockTick();
+  } catch (e) {
+    quiet(e);
+  }
+}
 function clockTick() {
   if (!S.playing || !ctx) return;
   const now = ctx.currentTime,
-    ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.6 : 0.3;
+    /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
+    ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
     if (miss >= 8) {
@@ -1627,7 +1637,7 @@ function clockTick() {
      so switching apps doesn't cause a burst of work right when the phone is busiest */
   let n = 0;
   while (S.nextT < now + ahead) {
-    if (n >= 3 && S.nextT > now + 0.3) break;
+    if (n >= 3 && S.nextT > now + 0.45) break;
     schedStep(S.nextT);
     S.nextT += sd();
     n++;

@@ -11,6 +11,7 @@ let saveT;
 function saveSoon() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
+    clockCalm(1);
     try {
       const o = {
         lpf: S.lpf,
@@ -487,6 +488,7 @@ function refreshBlocks() {
 
 /* go to PLAY: the blocks, starting from the current one */
 function enterTrack() {
+  clockCalm(2.5);
   if (S.walkSolo) walkSolo(null);
   const fresh = S.mode !== 'track';
   S.mode = 'track';

@@ -672,6 +672,7 @@ async function libDraw(tab, after) {
 }
 /* MENU → SAVE THIS GROOVE */
 function grooveSaveSheet() {
+  clockCalm(2.5);
   sheet(b => {
     const nm = el('input');
     nm.placeholder = 'Name this groove';
@@ -695,6 +696,7 @@ function grooveSaveSheet() {
               ask,
               n => {
                 S.loopName = n;
+                clockCalm(2.5);
                 crateSave(n);
                 toast('Saved "' + n + '"');
                 closeSheet();

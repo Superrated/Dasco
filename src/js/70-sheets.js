@@ -348,6 +348,34 @@ function trimBuf(buf) {
   }
   return autoLoud(out);
 }
+/* v1.190 MIC CHOICE: AUTO (the phone decides), PHONE (the built-in mic, so Bluetooth earbuds keep playing in music quality) or EARBUDS (the headset mic).
+   Kept in this browser (dd_mic). If the chosen mic is not there, the phone's own pick is used */
+const MIC_MODES = ['auto', 'phone', 'buds'],
+  MIC_NAME = { auto: '🎙 MIC: AUTO', phone: '🎙 MIC: PHONE', buds: '🎙 MIC: EARBUDS' },
+  MIC_BT = /bluetooth|headset|hands-?free|airpods|buds|sco|wireless|bt /i;
+const micMode = () => {
+  try {
+    return localStorage.getItem('dd_mic') || 'auto';
+  } catch (e) {
+    return 'auto';
+  }
+};
+async function micPickId() {
+  const m = micMode();
+  if (m === 'auto' || !navigator.mediaDevices.enumerateDevices) return null;
+  try {
+    const L = (await navigator.mediaDevices.enumerateDevices()).filter(
+      d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications'
+    );
+    const bt = L.filter(d => MIC_BT.test(d.label)),
+      ph = L.filter(d => !MIC_BT.test(d.label));
+    const d = m === 'buds' ? bt[0] : ph[0];
+    return d ? d.deviceId : null;
+  } catch (e) {
+    quiet(e);
+    return null;
+  }
+}
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec = null;
@@ -371,9 +399,11 @@ async function micStart(onTick, onLevel) {
   await new Promise(r => setTimeout(r, 350));
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-    });
+    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      id = await micPickId();
+    stream = await navigator.mediaDevices
+      .getUserMedia({ audio: id ? { ...raw, deviceId: { exact: id } } : raw })
+      .catch(() => navigator.mediaDevices.getUserMedia({ audio: raw }));
   } catch (e) {
     if (M.out) M.out.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
     throw e;
@@ -986,9 +1016,24 @@ function voxSheet(i, tab) {
           : 'Without headphones the band stays quiet while you sing. The ball shows the beat.';
       });
       if (S.voxPhones) hb.classList.add('on');
+      const mb = btn(MIC_NAME[micMode()], () => {
+        const nx = MIC_MODES[(MIC_MODES.indexOf(micMode()) + 1) % MIC_MODES.length];
+        try {
+          localStorage.setItem('dd_mic', nx);
+        } catch (e) {
+          quiet(e);
+        }
+        mb.textContent = MIC_NAME[nx];
+        st.textContent =
+          nx === 'phone'
+            ? 'The phone mic records. Bluetooth earbuds keep the band in full quality.'
+            : nx === 'buds'
+              ? 'The earbuds mic records (sounds thinner, like a phone call).'
+              : 'The phone picks the mic.';
+      });
       b.append(
         st,
-        row(rb, hb),
+        row(rb, hb, mb),
         ball,
         el('p', 'vlab', 'OTHER WAYS'),
         row(
