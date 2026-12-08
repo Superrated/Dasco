@@ -1348,7 +1348,7 @@ const TRIM = {
     organ: 7,
     brass: 7,
     pad: -2.7,
-    choir: -3.7 /* v1.170 matched to the pad */,
+    choir: -1.1 /* v1.170 matched to the pad */,
     strings: -2.2,
     dxep: -3,
     vibes: -2.3,
