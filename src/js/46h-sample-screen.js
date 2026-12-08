@@ -490,7 +490,7 @@ const BPMS = [
   [108, 'COSMIC', 'spacey float'],
   [116, 'CLASSIC DISCO', 'the live-band pace'],
   [120, 'NU-DISCO', 'smooth modern disco'],
-  [124, 'FRENCH HOUSE', 'filter house sweet spot'],
+  [124, 'FRENCH TOUCH', 'filter house sweet spot'],
   [127, 'PEAK TIME', 'machine and warehouse']
 ];
 function dealBpm() {
@@ -513,6 +513,12 @@ function pickBpm(c) {
   ensureAudio();
   S.bpm = c.bpm;
   S.bpmSet = true;
+  /* v1.184 the tempo card's style sets the sound world for the cards that follow */
+  try {
+    worldFromBpm(c.bpm);
+  } catch (e) {
+    quiet(e);
+  }
   setTempoNodes();
   S.walk.cur.bpm = c;
   if (!S.playing) start();

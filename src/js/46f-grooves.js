@@ -50,6 +50,7 @@ const SONG_KEYS = [
   'smpSrc',
   'digVox',
   'pack',
+  'world',
   'digG',
   'smpKey',
   'penta',

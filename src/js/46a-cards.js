@@ -160,6 +160,7 @@ function memCard() {
 }
 /* v1.1 26 reference songs: 77% of their chords are minor 7ths. Cards built from minor-7th chords now come up more often (weight = minor chords squared) */
 function vibePick() {
+  const WV = (worldNow() || {}).vibes || [];
   const W = VIBES.map(v => {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
     /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
@@ -167,7 +168,7 @@ function vibePick() {
     const sc = (SCALES[S.scale] || SCALES.aeolian).s,
       clash = v.c.some(i => i >= 7 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
     if (clash) return 0;
-    return k * k + 3; /* v1.102: +3 (was +0.5), so every progression still comes up now and then */
+    return (k * k + 3) * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1); /* v1.102: +3 (was +0.5), so every progression still comes up now and then. v1.184: the world's own progressions 4x as often */
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < VIBES.length; i++) {
@@ -334,45 +335,101 @@ function keysSndDeal() {
 /* v1.157 (switched on in v1.182, after the grooves still sounded incoherent with the preview bug fixed) SOUND WORLDS (Wim's groove ratings: "sounds good on their own, but not coherent"). A groove's sounds now come from one world,
    so the kit, bass, chords, guitar, percussion, hook and strings belong together. The world follows the pack once one is picked,
    before that the drum kit. Sounds Wim found cheesy or off are no longer dealt (they stay in the SOUND lists to pick by hand). */
+/* v1.184 SIX SOUND WORLDS, invisible: the TEMPO card you pick (it already names a style) chooses the world; a pack, once picked, overrides it.
+   Three cards in four take their sound from the world, one in four is free. Chord progressions and drum kits lean the same way.
+   Nothing is locked: every sound and pattern can still come up */
 const WORLDS = {
     live: {
       drums: ['LIVE', 'ROOM', 'PDISCO', 'NUDISCO'],
-      perc: ['congas', 'bongos', 'tamb', 'timbales', 'cabasa', 'triangle', 'claves'],
-      bass: ['round', 'steel', 'slap', 'muted', 'boogie'],
-      chank: ['strat', 'tele', 'jazz', 'muted', 'wah', 'chorus', 'phase', 'wahphase'],
-      keys: ['rhodes', 'wurli', 'piano', 'clav', 'organ', 'strings', 'dxep'],
-      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'flute', 'dxclav', 'dxclav3', 'tapekeys', 'glasskeys', 'p5brass', 'dxhammond', 'dxtrumpet', 'obbrass'],
-      hstr: ['philly', 'violins', 'pstr', 'harp', 'solina', 'pstrhi', 'spicc', 'marimba']
+      perc: ['congas', 'bongos', 'tamb', 'timbales', 'cabasa'],
+      bass: ['round', 'slap', 'steel', 'muted'],
+      chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
+      keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav'],
+      hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
+      vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
+    },
+    boogie: {
+      drums: ['DMX', 'LINN', '707', 'NUDISCO'],
+      perc: ['gclaps', 'snaps', 'tamb', 'cabasa', '727'],
+      bass: ['moog', 'obx', 'boogie', 'odyssey', 'slap'],
+      chank: ['env', 'envphase', 'muted', 'strat', 'telephase'],
+      keys: ['clav', 'vapoly', 'fmep', 'brass', 'rhodes'],
+      lead: ['talkbox', 'polystab', 'p5brass', 'widestab', 'minilead', 'junopluck', 'dxclav3'],
+      hstr: ['polysix', 'obx', 'pbrsec', 'solina'],
+      vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS']
     },
     italo: {
-      drums: ['LINN', 'DMX', '707', '808', 'CR78', 'ITALO'],
-      perc: ['syndrum', '727', '808', 'claves', 'snaps', 'tamb'],
-      bass: ['saw', 'moog', 'seq', 'sh101', 'juno', 'odyssey', 'obx', 'boogie'],
-      chank: ['env', 'envphase', 'phase', 'muted', 'phasechorus'],
-      keys: ['vapoly', 'vasyncs', 'pad', 'strings', 'bitstr', 'rhodes', 'choir'],
-      lead: ['italosq', 'moroder', 'polystab', 'junopluck', 'lofisq', 'spacelead', 'widestab', 'nupluck', 'dxfullstr', 'obbrass', 'minilead'],
-      hstr: ['juno', 'polysix', 'solina', 'glass', 'pfmstr', 'celesta', 'obx']
+      drums: ['LINN', '808', 'ITALO', 'DMX', '707'],
+      perc: ['syndrum', '808', '727', 'claves'],
+      bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
+      chank: ['muted', 'env', 'phasechorus'],
+      keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
+      lead: ['italosq', 'moroder', 'lofisq', 'spacelead', 'polystab', 'minilead', 'obbrass'],
+      hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
+      vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
+    },
+    cosmic: {
+      drums: ['CR78', 'NUDISCO', 'PDISCO', '606', 'LOFI'],
+      perc: ['congas', 'bongos', 'cabasa', 'claves', 'triangle'],
+      bass: ['round', 'juno', 'sub', 'odyssey'],
+      chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
+      keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
+      lead: ['flute', 'glasskeys', 'tapekeys', 'pluckbell', 'nupluck', 'spacelead', 'dxbell'],
+      hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
+      vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
     french: {
-      drums: ['909', 'FRENCH', 'SP12', 'LOFI', 'MINIMAL', 'P808', '606'],
-      perc: ['tamb', '727', 'snaps', 'gclaps', 'congas', 'cabasa'],
-      bass: ['muted', 'round', 'juno', 'sub', 'fm', 'vabass', 'steel'],
-      chank: ['phase', 'wah', 'wahphase', 'phasechorus', 'telephase', 'envphase', 'muted'],
-      keys: ['piano', 'm1piano', 'organ', 'rhodes', 'fmep', 'squelch', 'wurli', 'vasyncs'],
-      lead: ['frenchfilter', 'lofistab', 'lofisq', 'talkbox', 'nupluck', 'glasskeys', 'tapekeys', 'polystab', 'dxclav', 'housepiano', 'dxhammond'],
-      hstr: ['philly', 'pstr', 'solina', 'juno', 'polysix', 'pfmstr', 'marimba', 'harp']
+      drums: ['909', 'FRENCH', 'SP12', 'LOFI', 'MINIMAL'],
+      perc: ['tamb', 'snaps', '727', 'cabasa'],
+      bass: ['muted', 'round', 'fm', 'juno', 'steel'],
+      chank: ['phase', 'wahphase', 'telephase', 'wah', 'muted'],
+      keys: ['m1piano', 'organ', 'piano', 'rhodes', 'squelch', 'vasyncs'],
+      lead: ['frenchfilter', 'lofistab', 'lofisq', 'talkbox', 'housepiano', 'dxclav', 'nupluck'],
+      hstr: ['philly', 'pstr', 'solina', 'pfmstr'],
+      vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP']
+    },
+    ny: {
+      drums: ['909', '808', 'P808', 'MINIMAL', 'SP12'],
+      perc: ['gclaps', 'snaps', '727', 'tamb', 'cabasa'],
+      bass: ['sub', 'organ', 'vabass', 'fm', 'juno'],
+      chank: ['muted', 'jazz', 'phase'],
+      keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir'],
+      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'voxsynth', 'polystab'],
+      hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
+      vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT']
     }
   },
-  PACK_WORLD = { philly: 'live', rink: 'live', sunset: 'live', modern: 'live', munich: 'italo', italo: 'italo', cosmic: 'italo', paris: 'french', garage: 'french', jack: 'french', plateau: 'french' },
+  /* the tempo cards name a style: that style is the world (two of them can go two ways) */
+  BPM_WORLD = { 100: ['boogie'], 108: ['cosmic'], 116: ['live'], 120: ['boogie', 'italo'], 124: ['french'], 127: ['ny', 'italo'] },
+  PACK_WORLD = { philly: 'live', rink: 'live', modern: 'boogie', sunset: 'cosmic', cosmic: 'cosmic', munich: 'italo', italo: 'italo', paris: 'french', plateau: 'french', garage: 'ny', jack: 'ny' },
+  /* v1.184 the scales each world leans on (out of 100) */
+  WORLD_SCALES = {
+    live: { dorian: 35, aeolian: 20, ionian: 20, mixolydian: 20, harmonic: 3, phrygian: 2 },
+    boogie: { mixolydian: 30, dorian: 30, ionian: 25, aeolian: 12, harmonic: 2, phrygian: 1 },
+    italo: { aeolian: 40, harmonic: 35, phrygian: 12, dorian: 10, ionian: 3, mixolydian: 0 },
+    cosmic: { dorian: 30, ionian: 25, aeolian: 20, mixolydian: 15, phrygian: 5, harmonic: 5 },
+    french: { dorian: 35, aeolian: 35, mixolydian: 12, ionian: 10, phrygian: 5, harmonic: 3 },
+    ny: { aeolian: 35, dorian: 35, phrygian: 10, mixolydian: 10, ionian: 5, harmonic: 5 }
+  },
+  WORLD_ERA = { live: 'disco', boogie: 'disco', cosmic: 'space', italo: 'space', french: 'house', ny: 'house' },
   KIT_WORLD = {},
   /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt */
   DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
-Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => (KIT_WORLD[k] = w)));
-const worldNow = () => WORLDS[(S.pack && PACK_WORLD[S.pack]) || KIT_WORLD[sndId('drums')]] || null;
+Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
+const worldId = () => (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
+  worldNow = () => WORLDS[worldId()] || null;
+/* the tempo card picked: set the world (and the era that goes with it, so beats and defaults match) */
+function worldFromBpm(bpm) {
+  const L = BPM_WORLD[bpm] || null;
+  if (!L) return;
+  S.world = rnd(L);
+  S.era = WORLD_ERA[S.world] || S.era;
+}
 /* the sounds of list L that fit this groove's world, never a banned one; falls back to the list itself */
 function worldPick(p, L) {
   const W = worldNow(),
-    ok = L.filter(x => !DEAL_BAN.has(x) && !false),
+    ok = L.filter(x => !DEAL_BAN.has(x)),
     inW = W && W[p] ? ok.filter(x => W[p].includes(x)) : [];
   return rnd(inW.length ? inW : ok.length ? ok : L);
 }
@@ -384,13 +441,12 @@ const pickSnd0 = (p, era) =>
       : era && Math.random() < 0.5
         ? sndId(p)
         : rnd(SOUNDS[p])[0];
-/* the world decides three times in four (the drum kit itself is free: it sets the world); a banned sound is swapped */
+/* the world decides three times in four; a banned sound is swapped */
 const pickSnd = (p, era) => {
   const W = worldNow();
-  if (p !== 'drums' && W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
-  if (p === 'drums' && S.pack && W && Math.random() < 0.75) return rnd(W.drums);
+  if (W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
   const s = pickSnd0(p, era);
-  return DEAL_BAN.has(s) || false ? worldPick(p, SOUNDS[p].map(x => x[0])) : s;
+  return DEAL_BAN.has(s) ? worldPick(p, SOUNDS[p].map(x => x[0])) : s;
 };
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
@@ -626,7 +682,19 @@ function card(p, free) {
       }
       const H = HOOK_LIB[h];
       c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
-      c.snd = free ? worldPick('lead', SOUNDS.lead.map(x => x[0])) : hkMap(worldPick('lead', (H.snd || []).map(hkMap)));
+      {
+        /* v1.184 the hook's own sound list, narrowed to the world; when they share none, the world's hook sounds three times in four */
+        const W = worldNow(),
+          own = (H.snd || []).map(hkMap),
+          both = W ? own.filter(x => W.lead.includes(x)) : [];
+        c.snd = free
+          ? worldPick('lead', SOUNDS.lead.map(x => x[0]))
+          : both.length
+            ? rnd(both)
+            : W && Math.random() < 0.75
+              ? rnd(W.lead)
+              : hkMap(worldPick('lead', own));
+      }
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
       )

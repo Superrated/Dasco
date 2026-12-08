@@ -421,7 +421,11 @@ function dealKeys() {
       ['harmonic', 7],
       ['phrygian', 5]
     ],
-    pickSc = () => {
+    /* v1.184 the sound world leans the scales too: three parts world, one part the usual mix */
+    wid = typeof worldId === 'function' ? worldId() : null,
+    WS = WORLD_SCALES[wid];
+  if (WS) W.forEach(x => (x[1] = 0.75 * (WS[x[0]] || 0) + 0.25 * x[1]));
+  const pickSc = () => {
       let t = Math.random() * 100;
       for (const [s, w] of W) {
         t -= w;
@@ -432,7 +436,7 @@ function dealKeys() {
   const ROOTS = [4, 5, 6, 7, 8, 9, 9, 2, 0, 10, 11, 1];
   let guard = 0;
   while (out.length < 5 && guard++ < 200) {
-    const sc = out.length === 0 && !used.size ? S.scale : pickSc(),
+    const sc = out.length === 0 && !used.size && (!WS || WS[S.scale] >= 20) ? S.scale : pickSc(),
       k = out.length === 0 ? S.key : Math.random() < 0.75 ? rnd([4, 5, 7, 9, 9, 2]) : rnd(ROOTS),
       id = k + sc;
     if (used.has(id)) continue;
@@ -447,7 +451,8 @@ function dealKeys() {
     });
   }
   /* v1.0: more major keys: at least one sunny card (MAJOR or MIXOLYDIAN) in every deal, on a classic major-key root */
-  if (!out.some(c => c.scale === 'ionian' || c.scale === 'mixolydian')) {
+  /* v1.184 a dark world (italo, NY) skips this most of the time */
+  if (!out.some(c => c.scale === 'ionian' || c.scale === 'mixolydian') && (!WS || WS.ionian + WS.mixolydian >= 20 || Math.random() < 0.25)) {
     const sc = Math.random() < 0.6 ? 'ionian' : 'mixolydian',
       k = rnd([0, 2, 5, 7, 9, 3]),
       c = out[out.length - 1];

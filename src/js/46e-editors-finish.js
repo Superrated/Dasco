@@ -311,6 +311,7 @@ function newLoop(startup) {
     S.strSnd =
       null;
   S.pack = null;
+  S.world = null;
   S.swing = null;
   S.leadDbl = 0;
   S.scale = 'aeolian';

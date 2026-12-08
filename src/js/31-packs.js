@@ -1273,6 +1273,15 @@ function dealPacks() {
   const cur = curPack(),
     pool = PACKS.filter(p => p !== cur),
     out = cur ? [cur] : [];
+  /* v1.184 the packs of your groove's sound world come first */
+  const wid = typeof worldId === 'function' ? worldId() : null,
+    mine = pool.filter(p => wid && PACK_WORLD[p.id] === wid);
+  mine.forEach(p => {
+    if (out.length < 5) {
+      out.push(p);
+      pool.splice(pool.indexOf(p), 1);
+    }
+  });
   while (out.length < 5 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   return out.map(p => ({ p: 'pack', pk: p.id, title: p.n, sub: p.d, rs: rint() }));
 }
