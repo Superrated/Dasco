@@ -270,6 +270,7 @@ function packExtras(id) {
   L.push('the hook grows through the song');
   if (PACK_BASSBRK[id]) L.push('a break where the bass plays alone');
   if (PACK_HAND[id]) L.push('it rides the filters by hand');
+  if (PACK_AIR[id]) L.push('a brighter, modern sound');
   return 'On its own: ' + L.join(', ') + '. ';
 }
 function packSheet() {

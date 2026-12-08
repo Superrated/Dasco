@@ -406,6 +406,42 @@ function pianoChord(t, notes, len, vel) {
     .connect(ng)
     .connect(M._dest || M.keys);
 }
+/* 8-BIT STRINGS (v1.013): the grainy string stab of an early 8-bit sampler (late-80s Detroit): a bright ensemble of saws, a fast bowed attack and a short fall,
+   then crushed to a few amplitude steps (the grain) and darkened like a low sample rate */
+let bitCurve = null;
+function bitStrChord(t, notes, len, vel) {
+  const pk = (vel || 0.07) * 0.5,
+    out = M._dest || M.keys,
+    g = G(0),
+    pre = G(2.2),
+    cr = ctx.createWaveShaper(),
+    post = G(0.42),
+    lp = BQ('lowpass', 5200, 0.8),
+    hp = BQ('highpass', 180, 0.7);
+  if (!bitCurve) {
+    bitCurve = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) {
+      const x = i / 1023.5 - 1,
+        y = Math.tanh(1.4 * x) / Math.tanh(1.4);
+      bitCurve[i] = Math.round(y * 14) / 14;
+    }
+  }
+  cr.curve = bitCurve;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(pk, t + 0.012);
+  g.gain.setTargetAtTime(pk * 0.55, t + 0.03, 0.12);
+  g.gain.setTargetAtTime(0, t + Math.max(len, 0.16), 0.06);
+  notes.forEach(m => {
+    [-9, -3, 4, 10].forEach((ct, j) => {
+      const o = osc('sawtooth', mtof(m) * Math.pow(2, ct / 1200), t),
+        og = G(0.25);
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(t + Math.max(len, 0.16) + 0.5);
+    });
+  });
+  g.connect(hp).connect(pre).connect(cr).connect(post).connect(lp).connect(out);
+}
 /* M1 PIANO: the bright, hard piano of 90s piano house. Compared with HOUSE PIANO: a harder hammer, twelve partials that ring longer, a strong 2nd and 3rd with a thinner 4th
    (the hollow, slightly honky middle of the classic workstation piano), two layers a few cents apart and spread left and right, and the top note doubled an octave up, quietly */
 function m1PianoChord(t, notes, len, vel) {
@@ -481,6 +517,10 @@ function keysNote(t, notes, len, o) {
     stab = !!o.stab;
   if (E === 'piano') {
     pianoChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
+    return;
+  }
+  if (E === 'bitstr') {
+    bitStrChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
     return;
   }
   if (E === 'm1piano') {

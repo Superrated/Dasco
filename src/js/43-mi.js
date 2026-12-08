@@ -77,7 +77,7 @@ const LPMUL = {
   perc: { agogo: 0.8, claves: 0.8, tamb: 0.85 },
   bass: { saw: 0.7, steel: 0.85, slap: 0.9, fm: 0.85 },
   chank: { tele: 0.8, twelve: 0.85, env: 1.2, wah: 1.2 },
-  keys: { m1piano: 2.4, brass: 0.6, clav: 0.8, dxep: 0.8, organ: 0.75, wurli: 0.9 },
+  keys: { m1piano: 2.4, bitstr: 2, brass: 0.6, clav: 0.8, dxep: 0.8, organ: 0.75, wurli: 0.9 },
   lead: {
     saw: 0.6,
     square: 0.6,
@@ -105,7 +105,10 @@ const LPMUL = {
   },
   hstr: { obx: 0.75, polysix: 0.85, glass: 0.9, orch: 0.9 }
 };
-const lpfEff = p => Math.round(lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1));
+/* v1.013 AIR: the contemporary packs sound brighter than the classic ones (the 2019-2023 disco and house hits are shinier): chords, hook, strings and guitar open their filters further */
+const PACK_AIR = { modern: 1.55, garage: 1.4 },
+  packAir = p => (S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank') ? PACK_AIR[S.pack] : 1);
+const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
 function setLPF(p) {
   if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfEff(p), ctx.currentTime, 0.03);
 }

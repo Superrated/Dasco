@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.012';
+const VERSION = '1.013';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -13846,6 +13846,7 @@ function setPack(id) {
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
+  if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
 }
 function pickPack(c) {
   ensureAudio();
@@ -15189,6 +15190,7 @@ function packExtras(id) {
   L.push('the hook grows through the song');
   if (PACK_BASSBRK[id]) L.push('a break where the bass plays alone');
   if (PACK_HAND[id]) L.push('it rides the filters by hand');
+  if (PACK_AIR[id]) L.push('a brighter, modern sound');
   return 'On its own: ' + L.join(', ') + '. ';
 }
 function packSheet() {
@@ -18707,6 +18709,42 @@ function pianoChord(t, notes, len, vel) {
     .connect(ng)
     .connect(M._dest || M.keys);
 }
+/* 8-BIT STRINGS (v1.013): the grainy string stab of an early 8-bit sampler (late-80s Detroit): a bright ensemble of saws, a fast bowed attack and a short fall,
+   then crushed to a few amplitude steps (the grain) and darkened like a low sample rate */
+let bitCurve = null;
+function bitStrChord(t, notes, len, vel) {
+  const pk = (vel || 0.07) * 0.5,
+    out = M._dest || M.keys,
+    g = G(0),
+    pre = G(2.2),
+    cr = ctx.createWaveShaper(),
+    post = G(0.42),
+    lp = BQ('lowpass', 5200, 0.8),
+    hp = BQ('highpass', 180, 0.7);
+  if (!bitCurve) {
+    bitCurve = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) {
+      const x = i / 1023.5 - 1,
+        y = Math.tanh(1.4 * x) / Math.tanh(1.4);
+      bitCurve[i] = Math.round(y * 14) / 14;
+    }
+  }
+  cr.curve = bitCurve;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(pk, t + 0.012);
+  g.gain.setTargetAtTime(pk * 0.55, t + 0.03, 0.12);
+  g.gain.setTargetAtTime(0, t + Math.max(len, 0.16), 0.06);
+  notes.forEach(m => {
+    [-9, -3, 4, 10].forEach((ct, j) => {
+      const o = osc('sawtooth', mtof(m) * Math.pow(2, ct / 1200), t),
+        og = G(0.25);
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(t + Math.max(len, 0.16) + 0.5);
+    });
+  });
+  g.connect(hp).connect(pre).connect(cr).connect(post).connect(lp).connect(out);
+}
 /* M1 PIANO: the bright, hard piano of 90s piano house. Compared with HOUSE PIANO: a harder hammer, twelve partials that ring longer, a strong 2nd and 3rd with a thinner 4th
    (the hollow, slightly honky middle of the classic workstation piano), two layers a few cents apart and spread left and right, and the top note doubled an octave up, quietly */
 function m1PianoChord(t, notes, len, vel) {
@@ -18782,6 +18820,10 @@ function keysNote(t, notes, len, o) {
     stab = !!o.stab;
   if (E === 'piano') {
     pianoChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
+    return;
+  }
+  if (E === 'bitstr') {
+    bitStrChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
     return;
   }
   if (E === 'm1piano') {
@@ -19379,7 +19421,7 @@ const LPMUL = {
   perc: { agogo: 0.8, claves: 0.8, tamb: 0.85 },
   bass: { saw: 0.7, steel: 0.85, slap: 0.9, fm: 0.85 },
   chank: { tele: 0.8, twelve: 0.85, env: 1.2, wah: 1.2 },
-  keys: { m1piano: 2.4, brass: 0.6, clav: 0.8, dxep: 0.8, organ: 0.75, wurli: 0.9 },
+  keys: { m1piano: 2.4, bitstr: 2, brass: 0.6, clav: 0.8, dxep: 0.8, organ: 0.75, wurli: 0.9 },
   lead: {
     saw: 0.6,
     square: 0.6,
@@ -19407,7 +19449,10 @@ const LPMUL = {
   },
   hstr: { obx: 0.75, polysix: 0.85, glass: 0.9, orch: 0.9 }
 };
-const lpfEff = p => Math.round(lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1));
+/* v1.013 AIR: the contemporary packs sound brighter than the classic ones (the 2019-2023 disco and house hits are shinier): chords, hook, strings and guitar open their filters further */
+const PACK_AIR = { modern: 1.55, garage: 1.4 },
+  packAir = p => (S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank') ? PACK_AIR[S.pack] : 1);
+const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
 function setLPF(p) {
   if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfEff(p), ctx.currentTime, 0.03);
 }
@@ -20992,6 +21037,7 @@ const SOUNDS = {
     ['dxep', 'DX E.PIANO'],
     ['piano', 'HOUSE PIANO'],
     ['m1piano', 'M1 PIANO'],
+    ['bitstr', '8-BIT STRINGS'],
     ['clav', 'CLAVINET'],
     ['organ', 'M1 ORGAN'],
     ['vibes', 'VIBES'],
@@ -21333,6 +21379,7 @@ const TRIM = {
     squelch: -9.5,
     piano: 4,
     m1piano: 7.3,
+    bitstr: 5.5,
     organ: 7,
     brass: 7,
     pad: -2.7,
@@ -22701,6 +22748,8 @@ const MEM_CARDS = [
   { n: 'BRASS MEMORY', s: 'one brass shape, hit hard', c: [0, 4, 2, 5], own: '9...9..9..9...9.', snd: 'brass' },
   /* v1.005 PIANO HOUSE (np: voiced chords, not one sliding shape): the bright workstation piano on the 3-3-2 riff of late-80s and 90s piano house, and a pushed anthem version */
   { n: 'PIANO HOUSE', s: 'bright piano on the 3-3-2 riff', c: [0, 4, 5, 4], own: '9..9..9.9..9..9.', snd: 'm1piano', np: 1 },
+  /* v1.013 a Detroit string stab: fast, pushed hits on the 8-bit strings */
+  { n: 'STRING STABS', s: 'grainy 8-bit strings, fast and pushed', c: [0, 5, 4, 3], own: '9..9.9..9..9.99.', snd: 'bitstr', np: 1 },
   { n: 'PIANO ANTHEM', s: 'pushed piano, hands in the air', c: [0, 2, 4, 5], own: '9..9..9...9..9.7', snd: 'm1piano', np: 1 },
   /* v1.0 DEEP BREATH (np: not a chord-memory card): one chord for all four bars; soft hits on 1, 2 and 3, the main stab on the and of 3, one more on the and of 4,
     and a little push at the end of bar 2. The rhythm of the chord on a deep house record we measured */
@@ -22877,7 +22926,7 @@ const KEYS_FAM = [
   ['organ'],
   ['clav', 'fmclav'],
   ['brass', 'vapoly', 'vasyncs', 'squelch'],
-  ['pad', 'strings']
+  ['pad', 'strings', 'bitstr']
 ];
 let keysFamLast = [];
 function keysSndDeal() {
@@ -36212,6 +36261,9 @@ async function grooveAudioLoad(x) {
 function grooveApply(x) {
   const st = JSON.parse(JSON.stringify(x.s));
   flagsClear();
+  setTimeout(() => {
+    if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
+  }, 0);
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;

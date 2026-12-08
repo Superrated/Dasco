@@ -1213,6 +1213,7 @@ function setPack(id) {
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
+  if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
 }
 function pickPack(c) {
   ensureAudio();
