@@ -263,3 +263,159 @@ function slotSheet(k, after) {
     );
   });
 }
+
+/* ---------- v1.016 HOOKS OF YOUR OWN ----------
+   NEW NOTES: the hook keeps its rhythm and gets a new melody. Strong beats take a chord note (so the melody follows the chords), the notes in between
+   step to a neighbour in the scale, the first half asks (it ends on the third or fifth) and the second half answers (it ends on the root), and the third
+   bar repeats the first bar's notes: a hook is short and repeats.
+   HUM IT: four clicks and your starting note, then you hum or sing two bars. Every 16th is pitch-tracked, snapped to the key and turned into hook notes. */
+function hookNewNotes() {
+  const P = S.players.lead;
+  if (!P) return;
+  pushHist('lead');
+  const old = patFor('lead', 'A').slice(),
+    Lp = old.length,
+    R = Math.random,
+    pos = old.map((e, i) => (e ? i : -1)).filter(i => i >= 0);
+  if (!pos.length) return;
+  const half = Lp / 2,
+    pat = Array(Lp).fill(null),
+    firstBar = {};
+  let c = R() < 0.5 ? 2 : 0;
+  pos.forEach((i, n) => {
+    const e = old[i],
+      strong = i % 4 === 0,
+      bar = Math.floor(i / 16) % 4,
+      inBar = i % 16,
+      lastA = pos.filter(q => q < half).at(-1) === i,
+      lastB = n === pos.length - 1;
+    let note;
+    if (bar === 2 && firstBar[inBar]) note = { ...firstBar[inBar] };
+    else if (lastA) note = { c: R() < 0.5 ? 1 : 2 };
+    else if (lastB) note = { c: R() < 0.5 ? 0 : 4 };
+    else if (strong || R() < 0.55) {
+      let step = R() < 0.75 ? (R() < 0.5 ? -1 : 1) : R() < 0.5 ? -2 : 2;
+      if (c + step < 0 || c + step > 4) step = -step;
+      c += step;
+      note = { c };
+    } else note = { c, sd: R() < 0.5 ? 1 : -1 };
+    if (bar === 0) firstBar[inBar] = note;
+    pat[i] = { ...note, len: e.len || 1, acc: e.acc };
+  });
+  P.pat = pat;
+  P.patB = pat;
+  P.kept = true;
+  dropCache('lead');
+  dirty();
+  saveSoon();
+  drawRoll();
+}
+function hookFromHum(buf) {
+  const P = S.players.lead,
+    f0 = voxPitch(buf),
+    sd = 60 / S.bpm / 4,
+    d = buf.getChannelData(0),
+    sr = buf.sampleRate,
+    lead0 = 0.12,
+    steps = [];
+  for (let s = 0; s < 32; s++) {
+    const a = lead0 + s * sd,
+      fr = [];
+    for (let k = Math.floor(a / 0.01); k < Math.floor((a + sd) / 0.01); k++) if (f0[k]) fr.push(hzMidi(f0[k]));
+    let e = 0;
+    const i0 = Math.floor(a * sr),
+      i1 = Math.min(d.length, Math.floor((a + sd) * sr));
+    for (let i = i0; i < i1; i++) e += d[i] * d[i];
+    fr.sort((x, y) => x - y);
+    const n = Math.max(1, Math.floor((a + sd) / 0.01) - Math.floor(a / 0.01));
+    steps.push({ m: fr.length * 2 >= n ? fr[fr.length >> 1] : null, e: e / Math.max(1, i1 - i0) });
+  }
+  const voiced = steps.filter(x => x.m != null);
+  if (voiced.length < 3) return 0;
+  const med = voiced.map(x => x.m).sort((x, y) => x - y)[voiced.length >> 1],
+    base = leadBase(),
+    shift = 12 * Math.round((base + 7 - med) / 12),
+    toStep = m => {
+      let best = 0,
+        bd = 99;
+      for (let k = -14; k <= 28; k++) {
+        const v = base + SCALE[((k % 7) + 7) % 7] + 12 * Math.floor(k / 7);
+        if (Math.abs(v - (m + shift)) < bd) {
+          bd = Math.abs(v - (m + shift));
+          best = k;
+        }
+      }
+      return best;
+    },
+    phrase = Array(32).fill(null);
+  let cur = -1;
+  for (let s = 0; s < 32; s++) {
+    const x = steps[s],
+      prev = s ? steps[s - 1] : null;
+    if (x.m == null) {
+      cur = -1;
+      continue;
+    }
+    const k = toStep(x.m),
+      onset = cur < 0 || phrase[cur].i !== k || (prev && x.e > prev.e * 2.2);
+    if (onset) {
+      phrase[s] = { i: k, len: 1, fix: 1 };
+      cur = s;
+    } else phrase[cur].len++;
+  }
+  const Lp = (P.pat && P.pat.length) || 64,
+    pat = Array(Lp).fill(null);
+  for (let s = 0; s < Lp; s++) pat[s] = phrase[s % 32] ? { ...phrase[s % 32] } : null;
+  pushHist('lead');
+  P.pat = pat;
+  P.patB = pat;
+  P.kept = true;
+  dropCache('lead');
+  dirty();
+  saveSoon();
+  drawRoll();
+  return phrase.filter(Boolean).length;
+}
+function humSheet() {
+  sheet(b => {
+    const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum or sing your hook for 2 bars.'),
+      ball = el('div', 'vball');
+    ball.hidden = true;
+    let busy = false;
+    const rb = btn(
+      '🎤 HUM',
+      async () => {
+        if (busy) {
+          if (voxRun) voxRun.cancel();
+          return;
+        }
+        busy = true;
+        rb.textContent = '✕ CANCEL';
+        try {
+          if (S.playing) stop();
+          await voxGuided(st, ball, (buf, cancelled) => {
+            busy = false;
+            rb.textContent = '🎤 AGAIN';
+            if (cancelled) {
+              st.textContent = 'Cancelled. Tap HUM to try again.';
+              return;
+            }
+            const n = buf ? hookFromHum(buf) : 0;
+            if (!n) {
+              st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
+              return;
+            }
+            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or fix notes on the roll.';
+            if (!S.playing) start();
+          });
+        } catch (e) {
+          busy = false;
+          rb.textContent = '🎤 HUM';
+          st.textContent = 'The microphone is blocked here.';
+        }
+      },
+      'gold'
+    );
+    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, btn('DONE', closeSheet)));
+  });
+}

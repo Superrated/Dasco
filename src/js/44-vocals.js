@@ -230,6 +230,7 @@ function voxPitch(buf) {
     }
     let best = 0,
       bl = 0;
+    const V = [];
     for (let l = lo; l <= hi; l++) {
       let c = 0,
         n1 = 0,
@@ -240,11 +241,18 @@ function voxPitch(buf) {
         n2 += x[s + i + l] * x[s + i + l];
       }
       const v = c / Math.sqrt(n1 * n2 + 1e-12);
+      V[l] = v;
       if (v > best) {
         best = v;
         bl = l;
       }
     }
+    /* v1.016 the shortest period that fits almost as well wins: two or three periods fit a steady note just as well, which read as an octave or a twelfth too low */
+    for (let l = lo + 1; l < bl; l++)
+      if (V[l] >= best * 0.9 && V[l] >= V[l - 1] && V[l] >= (V[l + 1] ?? 0)) {
+        bl = l;
+        break;
+      }
     out.push(best > 0.55 ? r / bl : 0);
   }
   for (let i = 1; i < out.length - 1; i++) {

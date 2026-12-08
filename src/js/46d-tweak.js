@@ -533,6 +533,19 @@ function drawKnobs(p) {
       })
     );
   }
+  if (p === 'lead')
+    tools.append(
+      kchip('act', '', '♪ NEW NOTES', () => {
+        ensureAudio();
+        hookNewNotes();
+        if (!S.playing) start();
+        sgtSay('Same rhythm, new notes. Theory: a hook asks in bar 2 and answers in bar 4.');
+      }),
+      kchip('act', '', '🎤 HUM IT', () => {
+        ensureAudio();
+        humSheet();
+      })
+    );
   if (p === 'bass' || p === 'lead') {
     const LN = [32, 16, 8, 4],
       NM = { 32: 'ALL BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
