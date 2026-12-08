@@ -280,7 +280,8 @@ const BASS_TIER = {
   offbeat: 4,
   dub: 7,
   evolve: 4,
-  after: 11
+  after: 11,
+  bounce: 8
 };
 /* guitar: R rings, r rings on the top 3 strings only (partial chord), m palm-muted chop, d dead-string scratch, n single-note muted pop. Odd 16ths are upstrokes. */
 /* v0.175: every guitar card is a written 4-bar phrase (bars 1-3 groove, bar 2 answers, bar 4 turns around), with rests so the other parts get room */
@@ -521,6 +522,20 @@ BASS_LIB.after = [
   '1 0 1 A,2 5 2,5 0 1 A,6 0 2,9 0 1 A,10 0 2,13 0 2 A,17 0 1 A,20 o 2,22 o 2,24 o 2,26 o 2,28 o 2,30 o 2,33 0 1 A,34 5 2,37 0 1 A,38 0 2,41 0 1 A,42 0 2,45 0 2 A,49 5 1 A,52 b 2,54 b 2,56 o 2,58 o 2,60 5 2,62 <0 2',
   '1 0 2 A,5 0 2 A,9 0 1 A,14 5 1,17 0 1 A,21 0 1 A,22 0 1,25 0 1 A,26 5 1,29 0 1 A,30 o 1,33 0 2 A,37 0 2 A,41 0 1 A,46 5 1,49 5 1 A,53 5 1 A,54 5 1,57 b 1 A,58 o 1,61 5 1 A,62 <0 1',
   '4 0 1 A,5 o 1 A,7 0 1 q,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,17 0 1 A,21 0 1 A,24 o 2,26 o 2,29 0 1 A,30 5 2,36 0 1 A,37 o 1 A,39 0 1 q,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,49 5 1 A,53 5 1 A,56 b 2,58 o 2,61 5 1 A,62 <0 2'
+];
+/* v1.017 HOUSE BOUNCE, from measuring a 2014 deep-house hit (123 BPM): the kick plays every beat and the bass never does. It fills the gaps between the kicks
+   with 1 to 3 short notes (on the e, the and and the a), so kick and bass bounce as one instrument. Eight lines written to that rule (none copied from the record):
+   1 STEPS walks the scale, 2 AND-A root then octave, 3 E-AND two notes right after the kick, 4 ROLLER three notes every gap, 5 OCTAVE POP popped octaves,
+   6 MINOR WALK sixth and seventh walking down, 7 SKIP syncopated, 8 ANSWER low bar then high bar */
+BASS_LIB.bounce = [
+  '1 0 1,2 0 1 A,3 0 1 6,5 3 1,6 5 1 A,7 3 1 6,9 5 2,11 5 1 6,13 4 1,14 3 1 A,15 2 1 6,17 o 2,19 o 1 6,21 5 2,23 3 1 6,26 0 1 A,27 0 1 6,30 b 2 A,33 0 1,34 0 1 A,35 0 1 6,37 3 1,38 5 1 A,39 3 1 6,41 5 2,43 5 1 6,45 4 1,46 3 1 A,47 2 1 6,49 0 1,50 0 1 A,51 0 1 6,53 3 1,54 5 1 A,55 3 1 6,57 5 1,58 o 1 A,59 5 1 6,61 4 1,62 3 1 A,63 <0 1 q',
+  '2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q',
+  '1 0 1,2 0 2 A,5 o 1,6 0 2 A,9 0 1,10 0 2 A,13 5 1,14 b 2 A,17 0 1,18 0 2 A,21 o 1,22 0 2 A,25 3 1,26 3 2 A,29 5 1,30 o 2 A,33 0 1,34 0 2 A,37 o 1,38 0 2 A,41 0 1,42 0 2 A,45 5 1,46 b 2 A,49 0 1,50 0 2 A,53 o 1,54 0 2 A,57 5 1,58 5 2 A,61 b 1,62 5 1 A,63 <0 1 q',
+  '1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q',
+  '2 0 1 A,3 o 1 p,7 o 1 p,10 0 1 A,11 o 1 p,14 5 1 A,15 o 1 p,18 0 1 A,19 o 1 p,23 o 1 p,26 0 1 A,27 o 1 p,30 b 1 A,31 o 1 p,34 0 1 A,35 o 1 p,39 o 1 p,42 0 1 A,43 o 1 p,46 5 1 A,47 o 1 p,50 0 1 A,51 o 1 p,54 5 1 A,55 o 1 p,58 b 1 A,59 o 1 p,62 4 1 A,63 <0 1 q',
+  '2 0 1 A,3 b 1 6,6 6 2 A,10 5 2 A,13 4 1,14 3 2 A,18 0 1 A,19 o 1 6,22 b 2 A,26 6 2 A,29 5 1,30 4 2 A,34 0 1 A,35 b 1 6,38 6 2 A,42 5 2 A,45 4 1,46 3 2 A,50 0 1 A,51 o 1 6,54 b 1 A,55 6 1 6,58 5 1 A,59 4 1 6,61 3 1,62 2 1 A,63 <0 1 q',
+  '1 0 3,6 0 1 A,7 o 1 6,11 0 1 6,14 5 2 A,18 0 2 A,21 0 2,23 o 1 6,27 5 1 6,29 b 3,33 0 3,38 0 1 A,39 o 1 6,43 0 1 6,46 5 2 A,50 0 2 A,53 0 2,55 o 1 6,58 5 1 A,59 b 1 6,62 o 1 A,63 <0 1 q',
+  '1 0 1,2 0 2 A,6 0 2 A,9 0 1,10 0 2 A,14 5 2 A,17 o 1,18 o 2 A,22 o 2 A,25 b 1,26 b 2 A,30 5 2 A,33 0 1,34 0 2 A,38 0 2 A,41 0 1,42 0 2 A,46 5 2 A,49 o 1,50 o 2 A,54 o 2 A,57 5 1,58 5 2 A,62 b 1 A,63 <0 1 q'
 ];
 /* v1.0 HELD chord rhythms (with lengths): in RHYTHM ▾ and now and then on a card */
 const KEYS_HELD = [
