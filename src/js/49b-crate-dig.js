@@ -320,9 +320,6 @@ function digPick(i) {
   DIG.krSt = c.s;
   return digCut();
 }
-function digSlice() {
-  return digPick(0);
-}
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut() {
   const buf = DIG.buf,
@@ -399,16 +396,6 @@ function digCut() {
   refreshWalk();
   saveSoon();
   return true;
-}
-function diceDig() {
-  if (!DIG) {
-    sgtSay('Dig a record first, then roll the dice for another slice of it.');
-    return false;
-  }
-  const C = digCands(),
-    ok = digPick(((DIG.ci ?? -1) + 1) % Math.max(1, C.length));
-  if (ok) sgtSay('New slice of ' + DIG.title.slice(0, 50) + '. Roll again if it does not groove.');
-  return ok;
 }
 /* ---------- v1.0 DIG AHEAD ----------
    A dig is split in three: digFetch finds and judges one record (no sound, nothing changes), digShow puts it in the groove,

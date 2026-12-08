@@ -1224,6 +1224,38 @@ function drawKnobs(p) {
     }
     /* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */ S.smpBuild = null;
   }
+  /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
+     The buttons themselves move into the sheet, so they work exactly as before */
+  if (p === 'lead' && !simpleView()) {
+    const KEEP = /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/,
+      more = [...chips.children].filter(c => !KEEP.test(c.textContent));
+    if (more.length > 1) {
+      more.forEach(c => c.remove());
+      chips.append(
+        kchip('menu', '', '⋯ MORE', () =>
+          sheet(b => {
+            const g = el('div', 'kchips kmore');
+            more.forEach(c => g.append(c));
+            b.append(
+              el('h2', '', 'HOOK · MORE'),
+              el('p', 'minehint', 'The value sits under the name. Tap to change it.'),
+              g,
+              row(
+                btn(
+                  'DONE',
+                  () => {
+                    closeSheet();
+                    drawKnobs(p);
+                  },
+                  'gold'
+                )
+              )
+            );
+          })
+        )
+      );
+    }
+  }
   if (simpleView()) [...chips.children].forEach(c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent)));
   if (KPAGED(p) && !simpleView()) {
     const t = el('div', 'seg smptabs ktabs'),

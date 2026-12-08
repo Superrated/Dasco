@@ -5752,3 +5752,39 @@ header:has(#bMark:not([hidden])) #ball {
   font-weight: 700;
   flex: 2 1 auto;
 }
+/* v1.206 the hook's MORE sheet: its buttons in a grid of three */
+#box .kchips.kmore {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+#box .kchips.kmore button {
+  min-height: 48px;
+}
+#box .kmore .kcyc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
+}
+#box .kmore .kcyc small {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  font-weight: 600;
+}
+#box .kmore .kcyc b {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+#box .kmore .kcyc.on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #2a1d22;
+}
+#box .kmore .kcyc.on small {
+  color: #5a4128;
+}

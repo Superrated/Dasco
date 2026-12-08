@@ -167,26 +167,6 @@ function bandTip(p) {
   }
   return null;
 }
-function askFollow() {
-  sgtSay('Chords changed! Should the bass follow the chords, or stay on the root?', [
-    [
-      'FOLLOW',
-      () => {
-        S.bassFollow = true;
-        sgtSay('The bass follows. Smart.');
-        saveSoon();
-      }
-    ],
-    [
-      'STAY ON ROOT',
-      () => {
-        S.bassFollow = false;
-        sgtSay('Bass holds the fort. Hypnotic!');
-        saveSoon();
-      }
-    ]
-  ]);
-}
 /* the dog: flat 70s style, sergeant cap and shades, bobbing on the kick */
 function drawSgt() {
   const cv = $('#sgt');

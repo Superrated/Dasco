@@ -1,3 +1,4 @@
+const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
 /* ---------- sheets ---------- */
 function sheet(build) {
   const b = $('#box');
@@ -591,17 +592,6 @@ async function voxGuided(st, ball, done) {
 function normBuf(buf) {
   return autoLoud(buf);
 }
-function normBufPeak(buf) {
-  const d = buf.getChannelData(0);
-  let pk = 0;
-  for (const x of d) pk = Math.max(pk, Math.abs(x));
-  if (pk < 1e-4) return buf;
-  const g = 0.89 / pk,
-    out = ctx.createBuffer(1, d.length, buf.sampleRate),
-    o = out.getChannelData(0);
-  for (let i = 0; i < d.length; i++) o[i] = d[i] * g;
-  return out;
-}
 /* v1.0 VOCAL SCREEN in 3 tabs that never scroll: GET (record or load, trim, clear), STYLE (one-tap sound presets + PITCH; MORE for the single switches), WHEN (its role in the song) */
 const VOX_STY = [
   ['clean', 'CLEAN', {}],
@@ -616,7 +606,6 @@ const VOX_STY = [
   ['robot', 'ROBOT', { robot: true, worn: 1 }]
 ];
 /* v1.1 the presets shown first; the rest stay one tap away under MORE */
-const VOX_MAIN = ['clean', 'dub', 'dreamy', 'swell', 'tune', 'vocoder'];
 /* v1.140 the 8 sound cards on STYLE (older looks above still load from saved grooves and the library) */
 VOX_STY.push(
   ['tuned', 'TUNED', { fx: 'tune', dbl: true, space: true, lvl: 1.12 }],
@@ -728,7 +717,6 @@ async function perfSheet() {
   /* v1.199 the app opens on a blank groove: then the test plays a full one (every part, heavy sounds) and puts yours back afterwards */
   const cur = (S.walk && S.walk.cur) || {},
     empty = !PL.some(p => cur[p]),
-    keepG = empty ? null : { s: snapshot(), name: S.loopName || '' },
     blank = empty ? { s: snapshot(), name: S.loopName || '' } : null;
   if (empty) {
     ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
@@ -1385,13 +1373,6 @@ const MIDI_PARTS = [
   ['hstr', 'Strings', 4]
 ];
 /* v1.015 key signature for the MIDI file: sharps (+) or flats (-) of the key, and whether it is minor */
-const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
-function midiKeySig() {
-  const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
-    pc = ((S.key % 12) + 12) % 12,
-    sf = KEY_SF[minor ? (pc + 3) % 12 : pc];
-  return [sf & 255, minor ? 1 : 0];
-}
 function makeMidi(ev, t0, bpm, marks) {
   const PPQ = 480,
     tk = t => Math.max(0, Math.round((((t - t0) * bpm) / 60) * PPQ)),
@@ -1598,83 +1579,8 @@ function devAbout() {
 }
 
 /* v0.233 EXPORT SONG: plays the whole song from the top (its LENGTH, with AUTO) and records it to WAV + MIDI in real time */
-let EXP = null;
 function songSecs() {
   return (songOrder().length * 8 * 4 * 60) / S.bpm;
-}
-function exportAsk() {
-  const L = songSecs(),
-    m = Math.floor(L / 60) + ':' + String(Math.round(L % 60)).padStart(2, '0');
-  sheet(b => {
-    b.append(
-      el('h2', '', 'EXPORT SONG'),
-      el(
-        'p',
-        '',
-        'Plays your whole song from the start (' +
-          (FORMS.find(x => x[0] === formOf()) || ['', ''])[1] +
-          ', ' +
-          m +
-          ') and records it as WAV and MIDI. It records in real time, so keep the app open and the screen on until it is done.'
-      ),
-      row(
-        btn(
-          'START',
-          () => {
-            closeSheet();
-            exportGo();
-          },
-          'gold'
-        ),
-        btn('CANCEL', closeSheet)
-      )
-    );
-  });
-}
-function exportGo() {
-  ensureAudio();
-  if (rec) stopRec();
-  if (S.playing) stop();
-  S.mode = 'track';
-  try {
-    buildBlocks();
-  } catch (e) {
-    quiet(e);
-  }
-  const F = songOrder();
-  S.auto = true;
-  S.songPos = 0;
-  S.blk = F[0];
-  S.visit = 0;
-  S.plan = blockPlan(F[0], 0);
-  S.pbar = 0;
-  S.qBlk = null;
-  S.live = {};
-  refresh();
-  const L = songSecs() + 2.5;
-  setTimeout(() => {
-    toggleRec();
-    EXP = { t0: ctx.currentTime, L };
-    const tick = () => {
-      if (!EXP) return;
-      if (!rec) {
-        EXP = null;
-        return;
-      }
-      const done = ctx.currentTime - EXP.t0;
-      if (done >= EXP.L) {
-        EXP = null;
-        stopRec();
-        stop();
-        return;
-      }
-      const left = Math.max(0, EXP.L - done);
-      $('#bRec').textContent = '■ ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
-      setTimeout(tick, 500);
-    };
-    tick();
-  }, 60);
-  sgtSay('Exporting your song: it plays all the way through. Hands off, enjoy the show!');
 }
 
 /* v1.1 HOW IT WORKS: one topic per page, BACK / NEXT, never scrolls */
@@ -1771,4 +1677,11 @@ function menuSheet() {
       btn('CLOSE', closeSheet)
     );
   });
+}
+
+function midiKeySig() {
+  const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
+    pc = ((S.key % 12) + 12) % 12,
+    sf = KEY_SF[minor ? (pc + 3) % 12 : pc];
+  return [sf & 255, minor ? 1 : 0];
 }

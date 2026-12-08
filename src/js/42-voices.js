@@ -932,6 +932,8 @@ const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
   };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
+  /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
+  if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
   if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);

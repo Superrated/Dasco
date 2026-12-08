@@ -100,22 +100,19 @@ function flPlay(p, x) {
     }
   }
 }
-/* HOOK ORNAMENTS on a "runs" hook card: a long note now and then gets a grace note from below, or a quick turn (note, step above, note) */
-{
-  const lead0 = leadNote;
-  leadNote = function (t, m, len, slide, op) {
-    op = op || {};
-    const d = sd();
-    if (!op.orn && !slide && flCard('lead') && len > d * 2.5 && ctx && Math.random() < 0.22) {
-      const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
-      if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
-        lead0(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);
-        return lead0(t, m, len, true, op);
-      }
-      lead0(t, m, d * 0.5, false, op);
-      lead0(t + d * 0.5, scStep(m, 1), d * 0.45, true, o);
-      return lead0(t + d, m, len - d, true, { ...op, nodbl: 1 });
-    }
-    return lead0(t, m, len, slide, op);
-  };
+/* HOOK ORNAMENTS on a "runs" hook card: a long note now and then gets a grace note from below, or a quick turn (note, step above, note).
+   leadNote asks this first; it returns true when it played the note itself (every note it plays is marked orn, so it never ornaments twice) */
+function flOrnament(t, m, len, slide, op) {
+  const d = sd();
+  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= 0.22) return false;
+  const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
+  if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
+    leadNote(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);
+    leadNote(t, m, len, true, { ...op, orn: 1 });
+    return true;
+  }
+  leadNote(t, m, d * 0.5, false, { ...op, orn: 1 });
+  leadNote(t + d * 0.5, scStep(m, 1), d * 0.45, true, o);
+  leadNote(t + d, m, len - d, true, { ...op, orn: 1, nodbl: 1 });
+  return true;
 }

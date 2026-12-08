@@ -555,13 +555,6 @@ const PAT_KNOBS = new Set([
   'SWING',
   'HATS'
 ]);
-function recMoves(p) {
-  ensureAudio();
-  if (!S.playing) start();
-  S.recMv = { p, from: null };
-  sgtSay('Recording your moves for 4 bars... turn some knobs!');
-  refreshWalk();
-}
 function recWrite(p, label, v) {
   const R = S.recMv;
   if (!R || R.p !== p || !S.playing) return;
@@ -580,13 +573,6 @@ function recTick() {
     refreshWalk();
     saveSoon();
   }
-}
-function clearMoves(p) {
-  delete S.lanes[p];
-  S.lastLane && delete S.lastLane[p];
-  sgtSay('Moves cleared.');
-  refreshWalk();
-  saveSoon();
 }
 /* called every 16th by the sequencer: replay the lanes (pattern knobs only on the downbeat of a bar) */
 function playLanes(step) {

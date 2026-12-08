@@ -1296,27 +1296,6 @@ function riser(t0, t1) {
   n.connect(f).connect(lp).connect(g).connect(M.keys);
   if (M.plate) g.connect(G(0.5)).connect(M.plate);
 }
-function swoopAt(t0, t1, notes) {
-  const f = BQ('lowpass', 1200, 0.6),
-    g = G(0);
-  f.frequency.setValueAtTime(1200, t0);
-  f.frequency.exponentialRampToValueAtTime(5000, t1);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(0.06, t1);
-  g.gain.setTargetAtTime(0, t1 + 0.12, 0.14);
-  notes.forEach(m => {
-    [-11, 0, 12].forEach(dt => {
-      const o = osc('sawtooth', mtof(m) / 2, t0);
-      o.detune.value = dt;
-      o.frequency.exponentialRampToValueAtTime(mtof(m), t1);
-      const sg = G(0.34);
-      o.connect(sg).connect(f);
-      o.start(t0);
-      o.stop(t1 + 0.9);
-    });
-  });
-  f.connect(g).connect(M.ensIn);
-}
 /* string stab with an echo throw: the signpost from the case studies */
 function stringStab(t, ci, nn, ec) {
   const notes = rubGuard('hstr', t, nn || chordNotes(ci, 67, true).slice(1), ci);

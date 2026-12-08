@@ -75,8 +75,6 @@ const LPF_DEF = {
 }; /* v1.1: eased to 4.8 kHz: at 7.5 kHz the strings sat too far forward and edgy */ /* v1.0: strings open to 7.5 kHz (was 3 kHz): the silk of disco strings lives above 4 kHz */
 /* a groove saved before the strings pass keeps its darker strings (kn.hstr.v1, see strKeepOld) */
 const lpfHz = p => (S.lpf && S.lpf[p]) || (p === 'hstr' && S.kn && S.kn.hstr && S.kn.hstr.v1 ? 3000 : LPF_DEF[p]);
-const lpfToV = hz => Math.round((100 * Math.log(hz / 250)) / Math.log(72));
-const vToLpf = v => Math.round(250 * Math.pow(72, v / 100));
 /* the brightest presets get a darker filter on top */
 const LPMUL = {
   drums: { 909: 0.8, CR78: 0.8, 606: 0.85, SP12: 0.9 },

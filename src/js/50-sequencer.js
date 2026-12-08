@@ -1,3 +1,4 @@
+const SPLITS = ['1 CHORD / BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL'];
 /* ---------- transport and sequencer ----------
    Every 16th note schedStep() builds a small context (x) and asks each part in PLAY to play its step.
    Hook step: all unmuted parts loop the hook; chords change per bar over 4 bars, bar 4 is the turnaround.
@@ -20,7 +21,6 @@ function clapOff() {
   return T && T.cf != null ? T.cf / 1000 : 0.011;
 }
 /* which bars get two chords: 0 none, 1 bar 4, 2 bars 2 and 4, 3 every bar */
-const SPLITS = ['1 CHORD / BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL'];
 function splitBar(b) {
   const m = S.split || 0;
   return m === 3 || (m === 2 && b % 2 === 1) || (m === 1 && b === 3);

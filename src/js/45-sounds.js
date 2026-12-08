@@ -996,11 +996,6 @@ function setSnd(p, id) {
   else S.strSnd = id;
   applySounds();
 }
-function nextSnd(p) {
-  const L = SOUNDS[p],
-    i = L.findIndex(x => x[0] === sndId(p));
-  setSnd(p, L[(i + 1) % L.length][0]);
-}
 const SUSTAIN = new Set(['pad', 'strings', 'choir']);
 
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */

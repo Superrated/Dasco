@@ -766,6 +766,66 @@ function mixView(box) {
   );
 }
 /* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
+/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
+const MST_PRE = [
+  ['PUNCHY', { loud: 0.5, bass: 0.5, air: 0.55, width: 0.5, tape: 0.3, pump: 0.25 }],
+  ['WARM', { loud: 0.45, bass: 0.65, air: 0.35, width: 0.45, tape: 0.55, pump: 0.2 }],
+  ['CLUB', { loud: 0.68, bass: 0.68, air: 0.55, width: 0.4, tape: 0.35, pump: 0.4 }],
+  ['RADIO', { loud: 0.8, bass: 0.5, air: 0.7, width: 0.55, tape: 0.3, pump: 0.2 }],
+  ['OPEN', { loud: 0.35, bass: 0.45, air: 0.6, width: 0.65, tape: 0.15, pump: 0.15 }]
+];
+function mst(k) {
+  const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
+  if (k === 'tape') return S.grit ?? 0.3;
+  if (k === 'pump') return S.pump ?? 0.2;
+  return S.mst && S.mst[k] != null ? S.mst[k] : d[k];
+}
+function mstSet(k, v) {
+  if (k === 'tape') {
+    S.grit = v;
+    setGrit();
+  } else if (k === 'pump') {
+    S.pump = v;
+    S.pumpSet = true;
+  } else {
+    S.mst = S.mst || {};
+    S.mst[k] = v;
+  }
+  applyMaster();
+  saveSoon();
+}
+function applyMaster() {
+  if (!ctx || !M.master) return;
+  const t = ctx.currentTime;
+  /* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */ M.master.gain.setTargetAtTime(
+    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12) / 20),
+    t,
+    0.05
+  );
+  if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2, t, 0.05);
+  /* v1.0 reference check (23 songs): the top end measured ~3.5 dB hot, so the AIR centre is 0 dB now (was +3) */ if (
+    M.air
+  )
+    M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);
+  if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
+}
+/* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
+function PERSIST_X() {
+  return [
+    ...new Set([
+      ...SONG_KEYS,
+      'songView',
+      'smpPadKey',
+      'smpRptRate',
+      'bpmSet',
+      'pumpSet',
+      'voxMute',
+      'smpWhole',
+      'smpKeep'
+    ])
+  ];
+}
+
 function mixFeel() {
   const sl = (lab, get, set) => {
     const r = el('div', 'mixrow mstrow'),
@@ -835,85 +895,4 @@ function mixFeel() {
     tri.append(c);
   });
   return [tri, d];
-}
-/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
-const MST_PRE = [
-  ['PUNCHY', { loud: 0.5, bass: 0.5, air: 0.55, width: 0.5, tape: 0.3, pump: 0.25 }],
-  ['WARM', { loud: 0.45, bass: 0.65, air: 0.35, width: 0.45, tape: 0.55, pump: 0.2 }],
-  ['CLUB', { loud: 0.68, bass: 0.68, air: 0.55, width: 0.4, tape: 0.35, pump: 0.4 }],
-  ['RADIO', { loud: 0.8, bass: 0.5, air: 0.7, width: 0.55, tape: 0.3, pump: 0.2 }],
-  ['OPEN', { loud: 0.35, bass: 0.45, air: 0.6, width: 0.65, tape: 0.15, pump: 0.15 }]
-];
-const MST_K = [
-  ['loud', 'LOUDNESS', v => kDb((v - 0.5) * 12)],
-  [
-    'bass',
-    'LOW END',
-    v => {
-      const d = (v - 0.5) * 12;
-      return d < -3 ? 'thin' : d < -0.5 ? 'lighter' : d < 0.5 ? 'as made' : d < 3 ? 'fuller' : 'heavy';
-    }
-  ],
-  [
-    'air',
-    'AIR',
-    v => {
-      const d = (v - 0.5) * 10;
-      return d < -2.5 ? 'dark' : d < -0.5 ? 'softer' : d < 0.5 ? 'as made' : d < 2.5 ? 'brighter' : 'airy';
-    }
-  ],
-  ['width', 'WIDTH', v => kWord(v, KW.width)],
-  ['tape', 'TAPE', v => kWord(v, KW.tape)],
-  ['pump', 'PUMP', v => kWord(v, KW.pump)]
-];
-function mst(k) {
-  const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
-  if (k === 'tape') return S.grit ?? 0.3;
-  if (k === 'pump') return S.pump ?? 0.2;
-  return S.mst && S.mst[k] != null ? S.mst[k] : d[k];
-}
-function mstSet(k, v) {
-  if (k === 'tape') {
-    S.grit = v;
-    setGrit();
-  } else if (k === 'pump') {
-    S.pump = v;
-    S.pumpSet = true;
-  } else {
-    S.mst = S.mst || {};
-    S.mst[k] = v;
-  }
-  applyMaster();
-  saveSoon();
-}
-function applyMaster() {
-  if (!ctx || !M.master) return;
-  const t = ctx.currentTime;
-  /* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */ M.master.gain.setTargetAtTime(
-    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12) / 20),
-    t,
-    0.05
-  );
-  if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2, t, 0.05);
-  /* v1.0 reference check (23 songs): the top end measured ~3.5 dB hot, so the AIR centre is 0 dB now (was +3) */ if (
-    M.air
-  )
-    M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);
-  if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
-}
-/* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
-function PERSIST_X() {
-  return [
-    ...new Set([
-      ...SONG_KEYS,
-      'songView',
-      'smpPadKey',
-      'smpRptRate',
-      'bpmSet',
-      'pumpSet',
-      'voxMute',
-      'smpWhole',
-      'smpKeep'
-    ])
-  ];
 }

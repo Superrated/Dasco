@@ -369,16 +369,6 @@ const NEW_12 = [
   ['VOCALS & LOOPS', 'Pick the MIC. The sound stays full after recording. SOLO on the loop picks.'],
   ['SMOOTHER', 'Lighter on phones, faster exports, and a hiccup no longer runs away with the tempo.']
 ];
-const NEW_11 = [
-  ['HOOKS', 'FM CLAV, BRASS, TRUMPET, STRINGS and STRING MACHINE. Push and gap cards. Accents, glides, an echo that fits the hook.'],
-  ['SONGS', 'A break melody from your hook, false drops, a solo, key changes, bass teases, reversed crashes, echo-out endings.'],
-  ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
-  ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
-  ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
-  ['VOCALS', '8 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
-  ['CRATES', 'OLD 78s from the Library of Congress and A CAPPELLAS from ccMixter.'],
-  ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
-];
 setTimeout(() => {
   try {
     if (navigator.webdriver || localStorage.getItem('dd_new14')) return;

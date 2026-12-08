@@ -5771,6 +5771,42 @@ header:has(#bMark:not([hidden])) #ball {
   font-weight: 700;
   flex: 2 1 auto;
 }
+/* v1.206 the hook's MORE sheet: its buttons in a grid of three */
+#box .kchips.kmore {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+#box .kchips.kmore button {
+  min-height: 48px;
+}
+#box .kmore .kcyc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.1;
+}
+#box .kmore .kcyc small {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  font-weight: 600;
+}
+#box .kmore .kcyc b {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+#box .kmore .kcyc.on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #2a1d22;
+}
+#box .kmore .kcyc.on small {
+  color: #5a4128;
+}
 
 </style>
 </head>
@@ -7068,7 +7104,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.205';
+const VERSION = '1.206';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -7313,21 +7349,9 @@ const bassRoot = i => {
   return m;
 };
 const bassBase = () => bassTonic();
-const pentAt = i => PENT[i % 5] + 12 * Math.floor(i / 5);
 function snap(m) {
   const pc = (((m - S.key) % 12) + 12) % 12;
   return SCALE.includes(pc) ? m : m - 1;
-}
-function nearestRoot(m) {
-  let best = m,
-    bd = 99;
-  for (let x = m - 6; x <= m + 6; x++) {
-    if ((((x - S.key) % 12) + 12) % 12 === 0 && Math.abs(x - m) < bd) {
-      bd = Math.abs(x - m);
-      best = x;
-    }
-  }
-  return best;
 }
 function chordNotes(ci, base, full) {
   const rp = (S.key + CH[ci].off) % 12;
@@ -7365,26 +7389,6 @@ function pedalTop(v) {
   return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
-const VAMPS = {
-  disco: [
-    [0, 2, 0, 2],
-    [0, 5, 0, 5],
-    [0, 6, 0, 6],
-    [0, 4, 5, 0]
-  ],
-  space: [
-    [0, 4, 5, 0],
-    [0, 0, 5, 5],
-    [0, 6, 0, 6],
-    [0, 2, 0, 2]
-  ],
-  house: [
-    [0, 6, 0, 6],
-    [0, 0, 2, 2],
-    [0, 5, 0, 5],
-    [0, 4, 5, 0]
-  ]
-};
 const swing = () => {
   if (S.swing != null) return S.swing;
   const pk = typeof curPack === 'function' && curPack();
@@ -7614,8 +7618,6 @@ function bassLinePick(st, rf) {
   return rf() < 0.8 || t >= n ? Math.floor(rf() * t) : t + Math.floor(rf() * (n - t));
 }
 const HOOK_KINDS = ['riff', 'arp', 'acid'];
-const BASS_TONES = ['round', 'moog', 'fm', 'steel'];
-const HOOK_TONES = ['strings', 'juno', 'bell', 'pluck', 'square', 'saw'];
 /* v1.0: SYNC BASS made way for WOBBLE BASS; grooves saved with it get the new one */ const bassTone = () => {
   const t = S.bassTone || ERA[S.era].btone;
   return t === 'vasyncb' ? 'wobble' : t;
@@ -7638,15 +7640,6 @@ const bassStyle = () => {
   return BASS_OLD[s] || s;
 };
 const hookKind = () => S.hookKind || ERA[S.era].lead;
-const PART_JOB = {
-  drums:
-    'A classic beat for the era, played with real dynamics. Your seed adds rim accents. KIT switches 808, 909 and 707.',
-  perc: "Shaker with a real push-pull feel, congas that stay out of the guitar's way, cowbell on your seed accents.",
-  chank:
-    'Tight funk 16ths: ringing chords, muted chops and dead-string scratches, down and up strokes. WAH toggles the wah.',
-  keys: 'Rhodes, house piano, pad or string machine, comping around the guitar. The 4th bar pushes the next chord early.',
-  hstr: 'Signposts: an echoed string stab on bar 1, a one-chord swell, a high line that answers the hook.'
-};
 const vel = (str, s) => {
   const c = str && str[s % str.length];
   return c && c !== '.' ? +c / 9 : 0;
@@ -7985,18 +7978,6 @@ const MOTIFS = [
   [0, 3, 0, 12],
   [12],
   [7, 12, 7]
-];
-const MOTIF_NAMES = [
-  'OCTAVE POP',
-  'RISING THREE',
-  'FALLING THREE',
-  'CALL & ANSWER',
-  'STEP DANCE',
-  'HIGH STAB',
-  'REPEATER',
-  'BOUNCE',
-  'ONE NOTE',
-  'FIFTH JUMP'
 ];
 const spec = p => (S.players[p] && S.players[p].spec) || null;
 const STR_STYLES = [
@@ -13499,7 +13480,6 @@ function varyPlan(P, k, v) {
   [a, b].forEach(id => VARY[id](P));
   P.forEach(x => (x.vary = a + '+' + b));
 }
-const planLen = () => 8;
 /* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
    Elements: the rhythm section (drums, perc, bass) = 1, comping (guitar or stab keys) = 1, a pad (sustained keys), the lead (hook OR vocal), the strings.
    A vocal bar mutes the hook (call and response); above 4 the strings sit out first, then the pad. */
@@ -13538,18 +13518,6 @@ const LIVE = [
   ['vox', 'VOCALS', 4],
   ['groove', 'A/B', 8]
 ];
-function liveMove(id, bars) {
-  const L = S.live;
-  if (id === 'dub') {
-    if (S.playing) dubThrow(ctx.currentTime + 0.02, S.slots[S.ui.bar % 4]);
-    return;
-  }
-  if (L[id]) {
-    delete L[id];
-    return;
-  } /* tap again to cancel */
-  L[id] = id === 'sweep' ? { i: 0, n: bars } : bars;
-}
 function applyLive(b) {
   const L = S.live;
   for (const id of Object.keys(L)) {
@@ -13661,18 +13629,6 @@ const FORMS = [
   ['hypnotic', 'HYPNOTIC', 'long, slow-moving grooves, French-house style'],
   ['djcut', 'DJ CUT', 'the long version: about 12 minutes at club tempo']
 ];
-const FORM_NAME = {
-  radio: 'radio edit',
-  club: 'club edit',
-  classic: 'classic',
-  extended: 'extended',
-  dj: 'DJ edit',
-  twobreak: 'two breaks',
-  hypnotic: 'hypnotic',
-  djcut: 'DJ cut',
-  long: 'extended',
-  short: 'radio edit'
-};
 const formOf = () => (SONG_FORMS[S.form] ? S.form : 'classic');
 const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
@@ -14079,36 +14035,6 @@ function quickStart(out, form) {
 }
 /* v1.142 S.revOrder: the short review song of RATE ALL › SONGS plays instead */
 const songOrder = () => S.revOrder || repOrder(packOrder());
-const BUILD_NAME = {
-  chime: 'chime shimmer',
-  timp: 'timpani roll',
-  loopShrink: 'the loop gets shorter and shorter',
-  sweepRiser: 'filter opens + riser',
-  bigFilter: 'filter opens, kick out',
-  rollRiser: 'snare break + riser',
-  crash4: 'crash on every beat',
-  lighten: 'the beat thins out',
-  stripDown: 'stripped to the hats',
-  halfTime: 'half time',
-  hookTease: 'hook teased behind a filter',
-  stringSwell: 'string swell',
-  strRun: 'string run',
-  riser: 'riser',
-  sweepUp: 'filter opens',
-  kickDrop: 'kick drop',
-  snareBuild: 'snare break',
-  revSnare: 'reverse snare',
-  washBuild: 'reverb swell'
-};
-const DROP_NAME = {
-  clapStack: 'clap stack',
-  voxHit: 'vocal hit',
-  stab: 'string stab',
-  crash: 'crash',
-  octDrop: 'bass octave down',
-  filterSlam: 'filter slam',
-  boom: 'sub boom'
-};
 
 /* v1.1 PACK MOVES: every pack gets its own way of building, changing and moving, so the packs sound more different from each other.
    leave:   what drops out for a build into the HOOK or the PEAK (stage 1): 'bass' (bars 5-8), 'kick' (bars 7-8) or 'both'. Stage 2 is the pack's own build. Live-band packs keep everybody in
@@ -19387,27 +19313,6 @@ function riser(t0, t1) {
   n.connect(f).connect(lp).connect(g).connect(M.keys);
   if (M.plate) g.connect(G(0.5)).connect(M.plate);
 }
-function swoopAt(t0, t1, notes) {
-  const f = BQ('lowpass', 1200, 0.6),
-    g = G(0);
-  f.frequency.setValueAtTime(1200, t0);
-  f.frequency.exponentialRampToValueAtTime(5000, t1);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(0.06, t1);
-  g.gain.setTargetAtTime(0, t1 + 0.12, 0.14);
-  notes.forEach(m => {
-    [-11, 0, 12].forEach(dt => {
-      const o = osc('sawtooth', mtof(m) / 2, t0);
-      o.detune.value = dt;
-      o.frequency.exponentialRampToValueAtTime(mtof(m), t1);
-      const sg = G(0.34);
-      o.connect(sg).connect(f);
-      o.start(t0);
-      o.stop(t1 + 0.9);
-    });
-  });
-  f.connect(g).connect(M.ensIn);
-}
 /* string stab with an echo throw: the signpost from the case studies */
 function stringStab(t, ci, nn, ec) {
   const notes = rubGuard('hstr', t, nn || chordNotes(ci, 67, true).slice(1), ci);
@@ -20947,6 +20852,8 @@ const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
   };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
+  /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
+  if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
   if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
@@ -21381,8 +21288,6 @@ const LPF_DEF = {
 }; /* v1.1: eased to 4.8 kHz: at 7.5 kHz the strings sat too far forward and edgy */ /* v1.0: strings open to 7.5 kHz (was 3 kHz): the silk of disco strings lives above 4 kHz */
 /* a groove saved before the strings pass keeps its darker strings (kn.hstr.v1, see strKeepOld) */
 const lpfHz = p => (S.lpf && S.lpf[p]) || (p === 'hstr' && S.kn && S.kn.hstr && S.kn.hstr.v1 ? 3000 : LPF_DEF[p]);
-const lpfToV = hz => Math.round((100 * Math.log(hz / 250)) / Math.log(72));
-const vToLpf = v => Math.round(250 * Math.pow(72, v / 100));
 /* the brightest presets get a darker filter on top */
 const LPMUL = {
   drums: { 909: 0.8, CR78: 0.8, 606: 0.85, SP12: 0.9 },
@@ -21660,7 +21565,6 @@ function playVox(i, t) {
   });
 }
 /* worn texture for vocal hooks: 1 tape, 2 radio, 3 old TV */
-const WORN = ['CLEAN', 'TAPE', 'RADIO', 'TV'];
 function wornIn(kind, t, dur, dest, src) {
   if (!kind) return dest;
   const sh = ctx.createWaveShaper();
@@ -21701,22 +21605,6 @@ function wornIn(kind, t, dur, dest, src) {
    (a hard, modern snap) with grain overlap-add, so the timing stays. VOCODER: 14 bands; your voice's loudness in each band opens
    the same band of a choir of saws playing the chord. TALKBOX: a single bright synth voice that sings your melody (snapped to the scale),
    shaped by your voice through 10 bands. */
-const VOX_FX = [
-  ['none', 'NONE'],
-  ['tune', 'TUNE'],
-  ['vocoder', 'VOCODER'],
-  ['talkbox', 'TALKBOX'],
-  ['hook', 'HOOK TUNE'],
-  ['harm', 'HARMONY'],
-  ['diva', 'DIVA'],
-  ['chop', 'CHOPS']
-];
-const VOX_TIPS = {
-  hook: "HOOK TUNE: your voice snaps to the notes the hook plays, not the whole key. Sing close to the hook's tune and it locks on hard. Play the groove a bar first so I can hear the hook.",
-  harm: 'HARMONY: a second you sings a third above, on the right. Long, slow notes sound best; fast words get messy.',
-  diva: 'DIVA: your take a fourth up and tuned, with your own vowels kept. Sing low and relaxed; DIVA lifts it. Add SPACE for the big room.',
-  chop: 'CHOPS: your take cut at each syllable and played as a riff. Short words work best: "hey", "oh", "yeah", "come on".'
-};
 /* v1.139 the hook's own notes: the note names the hook plays most (at least 3). Too few hook notes heard yet, or no hook: the key */
 function hookPcs() {
   const H = S._hkPc,
@@ -23586,11 +23474,6 @@ function setSnd(p, id) {
   } else if (p === 'lead') S.hookTone = id;
   else S.strSnd = id;
   applySounds();
-}
-function nextSnd(p) {
-  const L = SOUNDS[p],
-    i = L.findIndex(x => x[0] === sndId(p));
-  setSnd(p, L[(i + 1) % L.length][0]);
 }
 const SUSTAIN = new Set(['pad', 'strings', 'choir']);
 
@@ -26435,26 +26318,6 @@ function bandTip(p) {
   }
   return null;
 }
-function askFollow() {
-  sgtSay('Chords changed! Should the bass follow the chords, or stay on the root?', [
-    [
-      'FOLLOW',
-      () => {
-        S.bassFollow = true;
-        sgtSay('The bass follows. Smart.');
-        saveSoon();
-      }
-    ],
-    [
-      'STAY ON ROOT',
-      () => {
-        S.bassFollow = false;
-        sgtSay('Bass holds the fort. Hypnotic!');
-        saveSoon();
-      }
-    ]
-  ]);
-}
 /* the dog: flat 70s style, sergeant cap and shades, bobbing on the kick */
 function drawSgt() {
   const cv = $('#sgt');
@@ -26643,18 +26506,6 @@ async function refreshLoops() {
   }
 }
 setTimeout(refreshLoops, 1500);
-function loopCard(v) {
-  return {
-    p: 'lead',
-    loop: 1,
-    lid: v.id,
-    title: String(v.name || 'MY LOOP')
-      .toUpperCase()
-      .slice(0, 24),
-    sub: 'your loop' + (v.credit && !v.credit.file ? ' · ' + v.credit.artist : ''),
-    _pv: el('span', 'wprev lpv', '◉ SAMPLE LOOP')
-  };
-}
 function dealFor(p) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   const c =
@@ -28578,6 +28429,38 @@ function drawKnobs(p) {
     }
     /* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */ S.smpBuild = null;
   }
+  /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
+     The buttons themselves move into the sheet, so they work exactly as before */
+  if (p === 'lead' && !simpleView()) {
+    const KEEP = /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/,
+      more = [...chips.children].filter(c => !KEEP.test(c.textContent));
+    if (more.length > 1) {
+      more.forEach(c => c.remove());
+      chips.append(
+        kchip('menu', '', '⋯ MORE', () =>
+          sheet(b => {
+            const g = el('div', 'kchips kmore');
+            more.forEach(c => g.append(c));
+            b.append(
+              el('h2', '', 'HOOK · MORE'),
+              el('p', 'minehint', 'The value sits under the name. Tap to change it.'),
+              g,
+              row(
+                btn(
+                  'DONE',
+                  () => {
+                    closeSheet();
+                    drawKnobs(p);
+                  },
+                  'gold'
+                )
+              )
+            );
+          })
+        )
+      );
+    }
+  }
   if (simpleView()) [...chips.children].forEach(c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent)));
   if (KPAGED(p) && !simpleView()) {
     const t = el('div', 'seg smptabs ktabs'),
@@ -30453,115 +30336,8 @@ function bringBack() {
 }
 
 /* v0.232 CHOP PADS: the loop cut at its hits onto 8 big pads. Tap to play; REC writes your taps into a new pattern that loops */
-function smpPadsUI(p) {
-  const g = el('div', 'smppads'),
-    redo = () => drawKnobs(p);
-  if (!SMP.pads) smpFindPads();
-  for (let k = 0; k < 8; k++) {
-    const b = el('button', 'spad' + (S.smpPadPat && S.smpPadPat.includes(k) ? ' used' : ''), String(k + 1));
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      smpPadTap(k);
-      b.classList.add('hit');
-      setTimeout(() => b.classList.remove('hit'), 120);
-    });
-    g.append(b);
-  }
-  const r = el('div', 'srow2'),
-    mk = (t, f, c) => {
-      const b = el('button', 'ksmp ' + (c || 'kset'), t);
-      b.addEventListener('click', f);
-      r.append(b);
-    };
-  mk(
-    S.smpPadRec ? '● REC ON' : '● REC',
-    () => {
-      S.smpPadRec = !S.smpPadRec;
-      if (S.smpPadRec) {
-        if (!S.playing) start();
-        S.smpPadPat = S.smpPadPat || Array(32).fill(null);
-        S.smpPadOn = true;
-        sgtSay('Recording: tap the pads in time. Each tap lands on the nearest 16th and loops.');
-      }
-      redo();
-    },
-    S.smpPadRec ? 'kgo' : 'kset'
-  );
-  mk(
-    S.smpPadOn ? 'PATTERN ON' : 'PATTERN OFF',
-    () => {
-      S.smpPadOn = !S.smpPadOn;
-      redo();
-    },
-    S.smpPadOn ? 'kset on' : 'kset'
-  );
-  mk('CLEAR', () => {
-    S.smpPadPat = null;
-    S.smpPadOn = false;
-    redo();
-  });
-  mk(
-    S.smpPadKey ? 'FOLLOW CHORDS ✓' : 'FOLLOW CHORDS',
-    () => {
-      S.smpPadKey = !S.smpPadKey;
-      sgtSay(
-        S.smpPadKey
-          ? 'The pads now move with your chords, so a riff follows the progression.'
-          : 'The pads play as they are.'
-      );
-      saveSoon();
-      redo();
-    },
-    S.smpPadKey ? 'kset on' : 'kset'
-  );
-  mk('◂ BACK', () => {
-    S.smpPadsView = false;
-    S.smpPadRec = false;
-    redo();
-  });
-  const w = el('div', 'smppadwrap');
-  w.append(g, r);
-  return w;
-}
 
 /* v1.0: a basic kick pattern (four on the floor) that pulses at the card's own tempo */
-function bpmPrev(b) {
-  const r = el('span', 'wprev bpmpv');
-  r.dataset.bpm = b;
-  for (let s = 0; s < 16; s++) {
-    const i = el('i', s % 4 === 0 ? 'bk' : '');
-    i.style.height = (s % 4 === 0 ? 100 : 8) + '%';
-    r.append(i);
-  }
-  bpmTick();
-  return r;
-}
-let bpmRaf = 0;
-function bpmTick() {
-  if (bpmRaf) return;
-  const go = () => {
-    const L = [...document.querySelectorAll('.bpmpv')];
-    if (!L.length) {
-      bpmRaf = 0;
-      return;
-    }
-    const t = performance.now() / 1000;
-    L.forEach(r => {
-      const b = +r.dataset.bpm,
-        beat = Math.floor((t * b) / 60) % 4,
-        ph = ((t * b) / 60) % 1;
-      if (r._b === beat && ph > 0.25 && r._off) return;
-      r._b = beat;
-      r._off = ph > 0.25;
-      [...r.children].forEach((c, k) => {
-        if (k % 4) return;
-        c.classList.toggle('hit', k / 4 === beat && ph <= 0.25);
-      });
-    });
-    bpmRaf = requestAnimationFrame(go);
-  };
-  bpmRaf = requestAnimationFrame(go);
-}
 
 function walkSolo(p) {
   if (S.walkSolo) {
@@ -30646,11 +30422,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum two bars, they become the hook.'],
-    ['ARP', 'ARP turns the hook into rolling chord notes.'],
-    ['DOUBLED', 'DOUBLED adds a second line an octave apart.'],
-    ['PLAYS', 'PLAYS: how often the hook comes round.'],
-    ['ANSWER', 'ANSWER: bar 2 asks, bar 4 answers.'],
-    ['FOLLOWS', 'FOLLOWS: the hook plays its own line, or the bass riff.'],
+    ['⋯ MORE', '⋯ MORE: arp, doubling, answer, how often it plays.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [
@@ -31309,13 +31081,6 @@ const PAT_KNOBS = new Set([
   'SWING',
   'HATS'
 ]);
-function recMoves(p) {
-  ensureAudio();
-  if (!S.playing) start();
-  S.recMv = { p, from: null };
-  sgtSay('Recording your moves for 4 bars... turn some knobs!');
-  refreshWalk();
-}
 function recWrite(p, label, v) {
   const R = S.recMv;
   if (!R || R.p !== p || !S.playing) return;
@@ -31334,13 +31099,6 @@ function recTick() {
     refreshWalk();
     saveSoon();
   }
-}
-function clearMoves(p) {
-  delete S.lanes[p];
-  S.lastLane && delete S.lastLane[p];
-  sgtSay('Moves cleared.');
-  refreshWalk();
-  saveSoon();
 }
 /* called every 16th by the sequencer: replay the lanes (pattern knobs only on the downbeat of a bar) */
 function playLanes(step) {
@@ -32218,172 +31976,6 @@ function rateGroovePartsUI(gid) {
 function rateTake() {
   rateSnapTake();
 }
-/* ===== 48-ratepool.js ===== */
-/* the rating screen: the 42 research-based lines (N = v0.132, R = v0.135). The first rounds (sets A, B, C) are done; their KEEPs are in BASS_LIB. */
-const RATE_POOL = [
-  {
-    id: 'N-chic-1',
-    style: 'chic',
-    line: '0 0 1 A,2 0 1 5,4 o 1 q,6 x,8 0 2 A,12 b 1,14 5 1,15 0 2 An,18 0 1 5,20 o 1 q,22 x,24 3 1,26 4 1,28 5 1 /,30 <<0 1,31 <0 1'
-  },
-  {
-    id: 'N-chic-2',
-    style: 'chic',
-    line: '0 0 2 A,4 0 2,8 0 2 A,12 0 1 4,14 o 1,15 x,16 0 1 A,18 o 1 6,19 x,20 b 2,22 5 1,24 3 2 A,27 4 1,28 5 2,30 ^0 1,31 x'
-  },
-  {
-    id: 'N-funk-1',
-    style: 'funk',
-    line: '0 0 1 A,3 o 1 6,4 x,6 0 1,7 m 1 /,8 3 2 A,11 0 1 q,12 x,14 5 1,15 <<0 1,16 0 1 A,19 o 1 6,20 x,22 0 1,23 m 1 /,24 3 1 A,26 5 1,27 6 1,28 b 2,30 <0 1,31 x'
-  },
-  {
-    id: 'N-funk-2',
-    style: 'funk',
-    line: '0 0 1 A,2 x,3 0 1 7,5 o 1 A,6 x,8 b 1,9 o 1,10 0 1 A,12 x,13 5 1,14 <0 1,15 0 1 n,16 0 1 A,18 x,19 0 1 7,21 o 1 A,22 x,24 5 1,26 4 1,27 m 1 /,28 3 1,30 2 1,31 <0 1'
-  },
-  {
-    id: 'N-octave-1',
-    style: 'octave',
-    line: '0 0 2 A,2 o 1,3 o 1 5,4 0 2 A,6 o 1,7 o 1 5,8 0 2 A,10 o 1,11 o 1 5,12 0 2 A,14 b 1,15 <0 1,16 0 2 A,18 o 1,19 o 1 5,20 0 2 A,22 o 1,23 o 1 5,24 5 2 A,26 o 1,27 5 1 5,28 3 2,30 <<0 1,31 <0 1'
-  },
-  {
-    id: 'N-octave-2',
-    style: 'octave',
-    line: '0 o 1 A,2 0 2,4 o 1 A,6 0 2,8 o 1 A,10 0 2,12 o 1 A,14 0 1,15 b 1 q,16 o 1 A,18 0 2,20 o 1 A,22 0 2,24 o 1 A,26 5 2,28 b 1 A,30 0 1,31 <0 1'
-  },
-  {
-    id: 'N-italo-1',
-    style: 'italo',
-    line: '0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1'
-  },
-  {
-    id: 'N-italo-2',
-    style: 'italo',
-    line: '0 0 1 A,1 o 1 5,2 0 1 6,3 o 1 5,4 0 1 A,5 o 1 5,6 5 1 6,7 o 1 5,8 0 1 A,9 o 1 5,10 0 1 6,11 o 1 5,12 0 1 A,13 o 1 5,14 b 1 6,15 o 1 5,16 0 1 A,17 o 1 5,18 0 1 6,19 o 1 5,20 0 1 A,21 o 1 5,22 5 1 6,23 o 1 5,24 0 1 A,25 o 1 5,26 0 1 6,27 o 1 5,28 3 1 A,29 5 1 5,30 o 1 6,31 b 1 5'
-  },
-  {
-    id: 'N-one-1',
-    style: 'one',
-    line: '0 0 3 A,4 0 2 6,8 0 3 A,12 0 2 6,14 x,16 0 3 A,20 0 2 6,24 0 3 A,28 o 1 5,30 0 1 6'
-  },
-  {
-    id: 'N-one-2',
-    style: 'one',
-    line: '0 0 1 A,2 0 1 6,6 0 1 6,8 0 1 A,10 0 1 6,12 0 1 4,14 0 1 6,16 0 1 A,18 0 1 6,22 0 1 6,24 0 1 A,26 0 1 6,28 o 1 5,30 0 1 6'
-  },
-  {
-    id: 'N-moog-1',
-    style: 'moog',
-    line: '0 0 1 A,2 0 1 6,4 o 1,6 5 1 6,8 b 1 A,10 o 1 6,12 5 1,14 0 1 6,16 0 1 A,18 0 1 6,20 o 1,22 5 1 6,24 4 1 A,26 5 1 6,28 b 1,30 o 1 6'
-  },
-  {
-    id: 'N-moog-2',
-    style: 'moog',
-    line: '0 0 1 A,2 o 1 6,4 0 1,6 o 1 6,8 3 1 A,10 o 1 6,12 5 1,14 o 1 6,16 0 1 A,18 o 1 6,20 0 1,22 o 1 6,24 b 1 A,26 o 1 6,28 5 1,30 3 1 6'
-  },
-  {
-    id: 'N-moog-3',
-    style: 'moog',
-    line: '0 0 1 A,2 o 1 6,4 5 1,6 o 1 6,8 0 1 A,10 o 1 6,12 5 1,14 b 1 6,16 0 1 A,18 o 1 6,20 5 1,22 o 1 6,24 0 1 A,26 o 1 6,28 b 1,30 5 1 6,32 0 1 A,34 o 1 6,36 5 1,38 o 1 6,40 3 1 A,42 o 1 6,44 5 1,46 b 1 6,48 4 1 A,50 o 1 6,52 5 1,54 o 1 6,56 b 1 A,58 o 1 6,60 5 1,62 3 1 6'
-  },
-  {
-    id: 'N-offbeat-1',
-    style: 'offbeat',
-    line: '2 0 2 A,6 0 2,10 0 2 A,14 b 1,15 <0 1,18 0 2 A,22 0 2,26 o 2 A,30 5 2'
-  },
-  {
-    id: 'N-offbeat-2',
-    style: 'offbeat',
-    line: '2 0 2 A,6 b 2 6,10 0 2 A,14 b 2 6,18 0 2 A,22 b 2 6,26 0 2 A,30 5 1 6,31 <0 1'
-  },
-  {
-    id: 'N-smooth-1',
-    style: 'smooth',
-    line: '0 0 2 A,2 3 2,4 5 2,6 b 2,8 o 2 A,10 b 2,12 5 2,14 3 2,16 0 2 A,18 3 2,20 5 2,22 b 2,24 o 2 A,26 5 2,28 3 2,30 ^^0 1,31 ^0 1'
-  },
-  {
-    id: 'N-smooth-2',
-    style: 'smooth',
-    line: '0 0 3 A,3 5 1,4 b 4 /,8 o 3 A,11 b 1,12 5 4 /,16 0 3 A,19 3 1,20 5 4 /,24 6 2 A,26 5 2,28 3 2 /,30 2 1,31 <0 1'
-  },
-  { id: 'N-dub-1', style: 'dub', line: '0 0 6 A,8 o 1 q,10 0 4 /,16 0 6 A,24 b 2,26 5 4 /,30 <0 2' },
-  {
-    id: 'N-dub-2',
-    style: 'dub',
-    line: '0 l 8 A,10 0 2 /,12 5 2,16 l 8 A,26 b 4 /,32 l 8 A,42 0 2 /,44 3 2,48 4 6 A,56 5 4 /,60 b 2,62 <0 2'
-  },
-  {
-    id: 'N-evolve-1',
-    style: 'evolve',
-    line: '0 0 8 A,8 5 8 /,16 b 8 /,24 o 6 /,30 b 2,32 0 8 A,40 3 8 /,48 5 8 /,56 4 4 /,60 3 2 /,62 <0 2'
-  },
-  { id: 'N-evolve-2', style: 'evolve', line: '0 l 6 A,6 0 2 /,8 5 8 /,16 l 6 A,22 0 2 /,24 b 6 /,30 ^0 2' },
-  { id: 'N-held-1', style: 'held', line: '0 0 14 A,14 b 1 q,15 <0 1,16 0 12 A,28 5 2 /,30 3 2 /' },
-  { id: 'N-pulse-1', style: 'pulse', line: '0 0 8 A,8 0 8,16 0 8 A,24 b 4 /,28 5 4 /' },
-  {
-    id: 'R-italo-1',
-    style: 'italo',
-    line: '0 0 1 A,1 0 1 4,2 o 1,3 o 1 5,4 0 1 A,5 0 1 4,6 o 1,7 o 1 5,8 0 1 A,9 0 1 4,10 o 1,11 o 1 5,12 0 1 A,13 0 1 4,14 o 1,15 o 1 5,16 0 1 A,17 0 1 4,18 o 1,19 o 1 5,20 0 1 A,21 0 1 4,22 o 1,23 o 1 5,24 0 1 A,25 0 1 4,26 o 1,27 o 1 5,28 0 1 A,29 0 1 4,30 o 1,31 o 1 5,32 0 1 A,33 0 1 4,34 o 1,35 o 1 5,36 0 1 A,37 0 1 4,38 o 1,39 o 1 5,40 0 1 A,41 0 1 4,42 o 1,43 o 1 5,44 0 1 A,45 0 1 4,46 o 1,47 o 1 5,48 0 1 A,49 0 1 4,50 o 1,51 o 1 5,52 0 1 A,53 0 1 4,54 o 1,55 o 1 5,56 0 1 A,57 0 1 4,58 o 1,59 o 1 5,60 3 1 A,61 5 1 5,62 b 1,63 <0 1'
-  },
-  {
-    id: 'R-italo-2',
-    style: 'italo',
-    line: '0 o 1 A,1 o 1 5,2 0 1,3 0 1 4,4 o 1 A,5 o 1 5,6 0 1,7 0 1 4,8 o 1 A,9 o 1 5,10 0 1,11 0 1 4,12 o 1 A,13 o 1 5,14 0 1,15 0 1 4,16 o 1 A,17 o 1 5,18 0 1,19 0 1 4,20 o 1 A,21 o 1 5,22 0 1,23 0 1 4,24 o 1 A,25 o 1 5,26 0 1,27 0 1 4,28 o 1 A,29 o 1 5,30 0 1,31 0 1 4'
-  },
-  {
-    id: 'R-italo-3',
-    style: 'italo',
-    line: '0 0 1 A,2 o 1,3 o 1 4,4 0 1 A,6 o 1,8 0 1 A,10 o 1,11 5 1 4,12 0 1 A,14 o 1,15 <0 1,16 0 1 A,18 o 1,19 o 1 4,20 0 1 A,22 o 1,24 0 1 A,26 o 1,27 b 1 4,28 5 1 A,30 o 1,31 <0 1'
-  },
-  {
-    id: 'R-offbeat-1',
-    style: 'offbeat',
-    line: '2 0 2 A,6 0 2,10 0 2 A,14 0 1,15 0 1 An,18 0 2 A,22 0 2,26 o 2 A,30 b 1,31 <0 1'
-  },
-  {
-    id: 'R-offbeat-2',
-    style: 'offbeat',
-    line: '2 0 2 A,6 5 2 6,10 0 2 A,14 5 2 6,18 0 2 A,22 5 2 6,26 0 2 A,30 5 2 6,34 0 2 A,38 b 2 6,42 0 2 A,46 b 2 6,50 0 2 A,54 b 2 6,58 o 2 A,62 <0 2'
-  },
-  { id: 'R-held-1', style: 'held', line: '0 0 16 A,16 0 14 A,30 <0 2,32 0 12 A,44 5 4 /,48 b 8 /,56 5 6 /,62 <0 2' },
-  { id: 'R-held-2', style: 'held', line: '0 l 12 A,12 0 4 /,16 l 12 A,28 b 4 /' },
-  { id: 'R-held-3', style: 'held', line: '0 0 6 A,6 0 2 3,8 o 8 /,16 0 6 A,22 0 2 3,24 3 6 /,30 <0 2' },
-  { id: 'R-pulse-1', style: 'pulse', line: '0 0 8 A,8 5 8 /,16 0 8 A,24 b 8 /' },
-  { id: 'R-pulse-2', style: 'pulse', line: '0 0 16 A,16 0 16 A,32 4 16 A,48 5 12 A,60 <0 4' },
-  { id: 'R-pulse-3', style: 'pulse', line: '0 l 8 A,8 0 8,16 l 8 A,24 o 8' },
-  { id: 'R-pulse-4', style: 'pulse', line: '0 0 12 A,12 3 4 /,16 0 12 A,28 5 4 /' },
-  {
-    id: 'R-chic-1',
-    style: 'chic',
-    line: '0 0 1 A,2 0 1 5,4 0 2 A,8 o 1,10 x,12 0 1 A,14 5 1,15 0 2 An,18 0 1 5,20 o 1 q,22 x,24 b 1,26 5 1,28 0 2 A,30 <0 1,31 x,32 0 1 A,34 0 1 5,36 0 2 A,40 o 1,42 x,44 0 1 A,46 5 1,47 0 2 An,50 0 1 5,52 2 1,54 3 1,56 4 1,58 5 1 /,60 6 1,62 <<0 1,63 <0 1'
-  },
-  {
-    id: 'R-chic-2',
-    style: 'chic',
-    line: '0 0 2 A,2 o 1 5,4 0 2 A,6 o 1 5,8 0 2 A,10 x,11 0 1 5,12 3 2 A,14 5 1,15 0 1 n,16 0 2 A,18 o 1 5,20 b 2,22 5 1,24 4 2 A,26 3 1,27 2 1,28 0 2 A,30 ^0 1,31 x'
-  },
-  {
-    id: 'R-smooth-1',
-    style: 'smooth',
-    line: '0 0 4 A,4 3 4,8 5 4 A,12 b 4,16 o 4 A,20 b 4,24 5 4 A,28 ^0 4,32 0 4 A,36 3 4,40 5 4 A,44 6 4,48 b 4 A,52 6 4,56 5 4 A,60 <0 4'
-  },
-  { id: 'R-dub-1', style: 'dub', line: '0 0 4 A,6 0 1 q,8 o 2 /,12 x,16 0 4 A,22 b 1 q,24 5 4 /,30 <0 2' },
-  {
-    id: 'R-evolve-1',
-    style: 'evolve',
-    line: '0 0 8 A,8 m 4 /,12 3 4 /,16 5 8 /,24 b 8 /,32 o 8 A,40 b 8 /,48 5 8 /,56 4 4 /,60 3 2 /,62 <0 2'
-  },
-  {
-    id: 'R-moog-1',
-    style: 'moog',
-    line: '0 0 1 A,2 o 1 6,4 b 1,6 o 1 6,8 5 1 A,10 o 1 6,12 3 1,14 o 1 6,16 0 1 A,18 o 1 6,20 b 1,22 o 1 6,24 5 1 A,26 4 1 6,28 3 1,30 2 1 6'
-  },
-  {
-    id: 'R-octave-1',
-    style: 'octave',
-    line: '0 0 1 A,2 o 1,3 0 1 5,4 o 1 A,6 0 1,8 0 1 A,10 o 1,11 <<5 1,12 <5 1,13 5 1,14 o 1,15 <0 1,16 0 1 A,18 o 1,19 0 1 5,20 o 1 A,22 0 1,24 3 1 A,26 o 1,27 4 1,28 5 1 A,30 <<0 1,31 <0 1'
-  }
-];
 /* ===== 48-rolledit.js ===== */
 /* ---------- RE-ROLL, CHORD SLOTS AND HOOKS OF YOUR OWN ----------
    The piano roll is view-only (tapping it never edited reliably on a phone): notes are changed in MINE › WRITE, with NEW NOTES or with HUM IT.
@@ -32844,9 +32436,6 @@ const CHOP_PICK = [
 const chopTurn = () => !!(S.kn && S.kn.sample && S.kn.sample.chopTurn),
   chopNow = () => !chopTurn() || Math.floor((S.abs || 0) / 32) % 4 === 3;
 const CHOP_OLD = 17; /* how many chops the old CHOP knob stepped through */
-function r8(a) {
-  return Array.from({ length: 8 }, (_, i) => a + i);
-}
 const chopIdx = () => {
     const n = S.kn && S.kn.sample && S.kn.sample.chopN;
     if (n) {
@@ -33443,7 +33032,6 @@ const SMP_MIX = [
   ['kick', 'all but the kick'],
   ['alone', 'everything']
 ];
-const SMP_REP = SMP_MIX.slice(1, 8).map(([k, n]) => [k, n.slice(4).toUpperCase()]);
 function smpMixI() {
   return Math.max(0, Math.min(SMP_MIX.length - 1, Math.round(smpK('mix', 0.2) * (SMP_MIX.length - 1))));
 }
@@ -33456,14 +33044,6 @@ function smpMixL() {
 function smpMixSet(k) {
   const i = SMP_MIX.findIndex(x => x[0] === k);
   setKn('sample', 'mix', Math.max(0, i) / (SMP_MIX.length - 1));
-}
-function smpRep() {
-  const m = smpMix();
-  return SMP_REP.some(x => x[0] === m) ? m : null;
-}
-function smpRepName() {
-  const x = SMP_REP.find(y => y[0] === smpRep());
-  return x ? x[1] : 'NONE';
 }
 function smpPartOn(p) {
   if (!smpOn()) return true;
@@ -33741,6 +33321,10 @@ function drawSample(g, W, H, L, d) {
     g.fillStyle = '#f3e6d0';
     g.fillRect(((S.ui.s % 32) / 32) * W, 0, 2 * d, H);
   }
+}
+
+function r8(a) {
+  return Array.from({ length: 8 }, (_, i) => a + i);
 }
 /* ===== 49b-crate-dig.js ===== */
 /* ---------- CRATE DIG: pull 2 bars from a free (Creative Commons / public domain) recording on the Internet Archive ----------
@@ -34065,9 +33649,6 @@ function digPick(i) {
   DIG.krSt = c.s;
   return digCut();
 }
-function digSlice() {
-  return digPick(0);
-}
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut() {
   const buf = DIG.buf,
@@ -34144,16 +33725,6 @@ function digCut() {
   refreshWalk();
   saveSoon();
   return true;
-}
-function diceDig() {
-  if (!DIG) {
-    sgtSay('Dig a record first, then roll the dice for another slice of it.');
-    return false;
-  }
-  const C = digCands(),
-    ok = digPick(((DIG.ci ?? -1) + 1) % Math.max(1, C.length));
-  if (ok) sgtSay('New slice of ' + DIG.title.slice(0, 50) + '. Roll again if it does not groove.');
-  return ok;
 }
 /* ---------- v1.0 DIG AHEAD ----------
    A dig is split in three: digFetch finds and judges one record (no sound, nothing changes), digShow puts it in the groove,
@@ -35003,218 +34574,6 @@ function keyMatchName() {
 }
 /* ===== 49d-loop-tools.js ===== */
 /* ---------- MANGLE: one tap = a random mangle of the clean loop. CLEAN brings it back. ---------- */
-function biq(x, type, f0, q, sr) {
-  const w = (2 * Math.PI * f0) / sr,
-    al = Math.sin(w) / (2 * q),
-    cw = Math.cos(w);
-  let b0, b1, b2;
-  const a0 = 1 + al,
-    a1 = -2 * cw,
-    a2 = 1 - al;
-  if (type === 'lp') {
-    b0 = (1 - cw) / 2;
-    b1 = 1 - cw;
-    b2 = b0;
-  } else if (type === 'hp') {
-    b0 = (1 + cw) / 2;
-    b1 = -(1 + cw);
-    b2 = b0;
-  } else {
-    b0 = al;
-    b1 = 0;
-    b2 = -al;
-  }
-  let x1 = 0,
-    x2 = 0,
-    y1 = 0,
-    y2 = 0;
-  for (let i = 0; i < x.length; i++) {
-    const v = x[i],
-      y = (b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
-    x2 = x1;
-    x1 = v;
-    y2 = y1;
-    y1 = y;
-    x[i] = y;
-  }
-}
-function mapSlices(L, R, order) {
-  const n = L.length,
-    sl = Math.floor(n / 32),
-    oL = new Float32Array(n),
-    oR = new Float32Array(n);
-  for (let s = 0; s < 32; s++) {
-    const src = order[s] * sl;
-    oL.set(L.subarray(src, src + sl), s * sl);
-    oR.set(R.subarray(src, src + sl), s * sl);
-  }
-  return [oL, oR];
-}
-const MANGLES = [
-  [
-    'STUTTER',
-    (L, R) => {
-      const o = [...Array(32).keys()];
-      [12, 28].forEach(b => {
-        for (let i = 0; i < 4; i++) o[b + i] = b;
-      });
-      o[30] = o[31] = 28;
-      return mapSlices(L, R, o);
-    }
-  ],
-  [
-    'BEAT SHUFFLE',
-    (L, R) => {
-      const bt = [0, 1, 2, 3, 4, 5, 6, 7];
-      for (let i = 7; i > 1; i--) {
-        const j = 1 + Math.floor(Math.random() * i);
-        [bt[i], bt[j]] = [bt[j], bt[i]];
-      }
-      return mapSlices(
-        L,
-        R,
-        bt.flatMap(b => [0, 1, 2, 3].map(i => b * 4 + i))
-      );
-    }
-  ],
-  [
-    'BACKSPIN',
-    (L, R) => {
-      const n = L.length,
-        bl = Math.floor(n / 8);
-      [3, 7].forEach(b => {
-        L.subarray(b * bl, (b + 1) * bl).reverse();
-        R.subarray(b * bl, (b + 1) * bl).reverse();
-      });
-      return [L, R];
-    }
-  ],
-  [
-    '33 RPM',
-    (L, R) => {
-      const n = L.length,
-        oL = new Float32Array(n),
-        oR = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        oL[i] = L[i >> 1];
-        oR[i] = R[i >> 1];
-      }
-      return [oL, oR];
-    }
-  ],
-  [
-    '45 RPM',
-    (L, R) => {
-      const n = L.length,
-        oL = new Float32Array(n),
-        oR = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        const j = (i * 2) % n;
-        oL[i] = L[j];
-        oR[i] = R[j];
-      }
-      return [oL, oR];
-    }
-  ],
-  [
-    'ONLY LOWS',
-    (L, R, sr) => {
-      [L, R].forEach(x => {
-        biq(x, 'lp', 220, 0.7, sr);
-        biq(x, 'lp', 220, 0.7, sr);
-      });
-      return [L, R];
-    }
-  ],
-  [
-    'ONLY MIDS',
-    (L, R, sr) => {
-      [L, R].forEach(x => {
-        biq(x, 'bp', 900, 0.8, sr);
-      });
-      return [L, R];
-    }
-  ],
-  [
-    'ONLY HIGHS',
-    (L, R, sr) => {
-      [L, R].forEach(x => {
-        biq(x, 'hp', 4500, 0.7, sr);
-        biq(x, 'hp', 4500, 0.7, sr);
-      });
-      return [L, R];
-    }
-  ],
-  [
-    'TAPE STOP',
-    (L, R) => {
-      const n = L.length,
-        st = Math.floor((n * 7) / 8),
-        len = n - st,
-        oL = L.slice(),
-        oR = R.slice();
-      let ph = st;
-      for (let i = st; i < n; i++) {
-        const sp = 1 - (i - st) / len;
-        ph += sp;
-        const j = Math.min(n - 1, Math.floor(ph));
-        oL[i] = L[j] * sp;
-        oR[i] = R[j] * sp;
-      }
-      return [oL, oR];
-    }
-  ],
-  [
-    'CRUSH',
-    (L, R) => {
-      const q = 16;
-      [L, R].forEach(x => {
-        let h = 0;
-        for (let i = 0; i < x.length; i++) {
-          if (i % 6 === 0) h = Math.round(x[i] * q) / q;
-          x[i] = h;
-        }
-      });
-      return [L, R];
-    }
-  ]
-];
-function mangleLoop() {
-  if (!SMP) {
-    sgtSay('Sample or dig something first, then mangle it.');
-    return;
-  }
-  const sr = SMP.buf.sampleRate;
-  let L = SMP.clean.L.slice(),
-    R = SMP.clean.R.slice();
-  const pick = [];
-  let a = Math.floor(Math.random() * MANGLES.length);
-  if (a === S.lastMangle) a = (a + 1) % MANGLES.length;
-  pick.push(a);
-  S.lastMangle = a;
-  if (Math.random() < 0.35) {
-    let b = Math.floor(Math.random() * MANGLES.length);
-    if (b !== a) pick.push(b);
-  }
-  pick.forEach(i => {
-    [L, R] = MANGLES[i][1](L, R, sr);
-  });
-  let pk = 0;
-  for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
-  if (pk > 1e-3) {
-    const g = 0.9 / pk;
-    for (let i = 0; i < L.length; i++) {
-      L[i] *= g;
-      R[i] *= g;
-    }
-  }
-  smpSet(L, R, sr, SMP.bpm, SMP.kroot, true);
-  SMP.mangled = pick.map(i => MANGLES[i][0]).join(' + ');
-  S.smp.on = true;
-  if (!S.playing) start();
-  smpStore();
-  sgtSay('Mangled: ' + SMP.mangled + '. Tap again for another, CLEAN to undo.');
-}
 function cleanLoop() {
   if (!SMP || !SMP.mangled) return;
   const c = SMP.clean;
@@ -35225,38 +34584,6 @@ function cleanLoop() {
 }
 
 /* ---------- TO VOX: 2 beats from the playhead (or beat 1) into a vocal slot ---------- */
-function loopToVox() {
-  if (!SMP) {
-    sgtSay('Nothing to send yet. Sample or dig first.');
-    return -1;
-  }
-  const b = SMP.buf,
-    sr = b.sampleRate,
-    sl = b.length / 32,
-    s0 = S.playing && S.ui.s >= 0 ? Math.floor((S.ui.s % 32) / 4) * 4 : 0,
-    n = Math.floor(sl * 8),
-    st = Math.floor(Math.min(s0, 24) * sl);
-  const out = ctx.createBuffer(1, n, sr),
-    o = out.getChannelData(0),
-    l = b.getChannelData(0),
-    r = b.getChannelData(1);
-  for (let i = 0; i < n; i++) o[i] = (l[st + i] + r[st + i]) * 0.5;
-  const fade = Math.floor(sr * 0.006);
-  for (let i = 0; i < fade; i++) {
-    o[i] *= i / fade;
-    o[n - 1 - i] *= i / fade;
-  }
-  let i = S.vox.findIndex(v => !v.buf);
-  if (i < 0) {
-    i = (S.voxNext || 0) % S.vox.length;
-    S.voxNext = i + 1;
-  }
-  S.vox[i].buf = normBuf(out);
-  S.vox[i].bufR = null;
-  playVox(i, ctx.currentTime + 0.03);
-  sgtSay('2 beats sent to vocal pad ' + (i + 1) + '. Find it on the VOCALS step.');
-  return i;
-}
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */
 async function loopAll() {
@@ -36039,19 +35366,6 @@ function vcutSheet() {
 }
 
 /* v0.213 BUILD: one tap sweeps the loop's filter open over 8 bars (closed and muffled, then wide open for the drop) */
-function smpBuildGo() {
-  if (S.smpBuild) {
-    S.smpBuild = null;
-    setKn('sample', 'filter', 1);
-    smpApply();
-    sgtSay('Build cancelled, filter open.');
-    return;
-  }
-  S.smpBuild = { i: 0, n: 8 };
-  setKn('sample', 'filter', 0.3);
-  smpApply();
-  sgtSay('Building up over 8 bars... then it opens for the drop!');
-}
 function smpBuildBar() {
   const B = S.smpBuild;
   B.i++;
@@ -36143,62 +35457,6 @@ function smpRepeatGo(rate) {
   );
 }
 /* CHOP PADS: the loop cut where its hits are (up to 8 pads, at the strongest attacks), so each pad is one musical hit */
-function smpFindPads() {
-  const d = SMP.buf.getChannelData(0),
-    n = d.length,
-    w = Math.floor(SMP.buf.sampleRate * 0.01),
-    E = [];
-  for (let i = 0; i < n; i += w) {
-    let s = 0;
-    for (let j = i; j < i + w && j < n; j++) s += d[j] * d[j];
-    E.push(s);
-  }
-  const on = [];
-  for (let k = 2; k < E.length; k++) {
-    const f = E[k] - (E[k - 1] + E[k - 2]) / 2;
-    if (f > 0) on.push([f, k * w]);
-  }
-  on.sort((a, b) => b[0] - a[0]);
-  const minGap = n / 24,
-    pick = [0];
-  for (const [, i] of on) {
-    if (pick.length >= 8) break;
-    if (pick.every(q => Math.abs(q - i) > minGap)) pick.push(i);
-  }
-  pick.sort((a, b) => a - b);
-  while (pick.length < 8) {
-    /* not enough hits: fill the widest gaps */ let bi = 0,
-      bw = 0;
-    for (let k = 0; k < pick.length; k++) {
-      const e = (pick[k + 1] ?? n) - pick[k];
-      if (e > bw) {
-        bw = e;
-        bi = k;
-      }
-    }
-    pick.splice(bi + 1, 0, pick[bi] + Math.floor(bw / 2));
-  }
-  SMP.pads = pick;
-  return pick;
-}
-function smpPadTap(k) {
-  ensureAudio();
-  if (!SMP) return;
-  if (!SMP.pads) smpFindPads();
-  const now = ctx.currentTime;
-  if (!S.playing) {
-    smpHitAt(SMP.pads[k], now + 0.01, (SMP.pads[k + 1] ?? SMP.buf.length) - SMP.pads[k]);
-    return;
-  }
-  if (S.smpPadRec) {
-    /* write the tap into the pattern on the nearest 16th */ const s =
-      (((Math.round((now - S.nextT) / sd()) + S.vstep) % 32) + 32) % 32;
-    S.smpPadPat = S.smpPadPat || Array(32).fill(null);
-    S.smpPadPat[s] = k;
-    S.smpPadOn = true;
-  }
-  smpHitAt(SMP.pads[k], now + 0.01, (SMP.pads[k + 1] ?? SMP.buf.length) - SMP.pads[k]);
-}
 /* ===== 49f-find-loops-screen.js ===== */
 /* ---------- v1.0 FIND LOOPS: scan the whole dug record for the 3 steadiest 2-bar stretches ----------
    A good loop has its strongest hits on the beat grid and no gaps or breakdowns inside. */
@@ -36283,83 +35541,6 @@ function findLoops() {
   DIG.found = out;
   DIG.foundBpm = DIG.bpm;
   return out;
-}
-function findLoopsSheet(after) {
-  if (!DIG) {
-    sgtSay('FIND LOOPS works on a dug record. Dig one first.');
-    return;
-  }
-  ensureAudio();
-  const L = findLoops(),
-    sr = DIG.buf.sampleRate,
-    mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
-  sheet(b => {
-    b.append(
-      el('h3', '', 'FIND LOOPS'),
-      el(
-        'p',
-        '',
-        L.length
-          ? 'The 3 steadiest 2-bar stretches in this record. Tap one to hear it in your groove.'
-          : 'No steady stretch found in this record. Dig another one.'
-      )
-    );
-    const cv = el('canvas', 'dview');
-    cv.width = 600;
-    cv.height = 60;
-    b.append(cv);
-    const draw = () => {
-      const g = cv.getContext('2d'),
-        W = cv.width,
-        H = cv.height,
-        n = DIG.buf.length,
-        p = digPeaks(W),
-        N = ((8 * 60) / DIG.bpm) * sr;
-      g.fillStyle = '#261a1f';
-      g.fillRect(0, 0, W, H);
-      g.fillStyle = '#bfae9a';
-      for (let x = 0; x < W; x++) {
-        const h = p[x] * H * 0.9;
-        g.fillRect(x, H / 2 - h / 2, 1, Math.max(1, h));
-      }
-      L.forEach((o, i) => {
-        g.fillStyle = Math.abs(o.s - DIG.st) < sr * 0.05 ? 'rgba(232,197,71,.6)' : 'rgba(47,168,154,.45)';
-        g.fillRect((o.s / n) * W, 0, Math.max(3, (N / n) * W), H);
-        g.fillStyle = '#fff';
-        g.font = 'bold 16px sans-serif';
-        g.fillText(String(i + 1), (o.s / n) * W + 3, 16);
-      });
-    };
-    const bs = el('div', 'frow');
-    L.forEach((o, i) => {
-      const x = btn('LOOP ' + (i + 1) + ' · ' + mmss(o.s / sr), () => {
-        DIG.st = o.s;
-        digCut();
-        SMP.mangled = null;
-        if (!S.playing) start();
-        [...bs.children].forEach(c => c.classList.remove('on'));
-        x.classList.add('on');
-        draw();
-        after && after();
-      });
-      if (Math.abs(o.s - DIG.st) < sr * 0.05) x.classList.add('on');
-      bs.append(x);
-    });
-    b.append(bs);
-    b.append(
-      row(
-        btn(
-          'DONE',
-          () => {
-            closeSheet();
-            after && after();
-          },
-          'gold'
-        )
-      )
-    );
-    draw();
-  });
 }
 
 /* ---------- v1.0 KEEP PITCH: stretch the loop in time to your tempo (WSOLA), so it keeps its own pitch ----------
@@ -36705,6 +35886,7 @@ function voxSSGet(v, soft) {
   return null;
 }
 /* ===== 50-sequencer.js ===== */
+const SPLITS = ['1 CHORD / BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL'];
 /* ---------- transport and sequencer ----------
    Every 16th note schedStep() builds a small context (x) and asks each part in PLAY to play its step.
    Hook step: all unmuted parts loop the hook; chords change per bar over 4 bars, bar 4 is the turnaround.
@@ -36727,7 +35909,6 @@ function clapOff() {
   return T && T.cf != null ? T.cf / 1000 : 0.011;
 }
 /* which bars get two chords: 0 none, 1 bar 4, 2 bars 2 and 4, 3 every bar */
-const SPLITS = ['1 CHORD / BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL'];
 function splitBar(b) {
   const m = S.split || 0;
   return m === 3 || (m === 2 && b % 2 === 1) || (m === 1 && b === 3);
@@ -38691,24 +37872,21 @@ function flPlay(p, x) {
     }
   }
 }
-/* HOOK ORNAMENTS on a "runs" hook card: a long note now and then gets a grace note from below, or a quick turn (note, step above, note) */
-{
-  const lead0 = leadNote;
-  leadNote = function (t, m, len, slide, op) {
-    op = op || {};
-    const d = sd();
-    if (!op.orn && !slide && flCard('lead') && len > d * 2.5 && ctx && Math.random() < 0.22) {
-      const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
-      if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
-        lead0(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);
-        return lead0(t, m, len, true, op);
-      }
-      lead0(t, m, d * 0.5, false, op);
-      lead0(t + d * 0.5, scStep(m, 1), d * 0.45, true, o);
-      return lead0(t + d, m, len - d, true, { ...op, nodbl: 1 });
-    }
-    return lead0(t, m, len, slide, op);
-  };
+/* HOOK ORNAMENTS on a "runs" hook card: a long note now and then gets a grace note from below, or a quick turn (note, step above, note).
+   leadNote asks this first; it returns true when it played the note itself (every note it plays is marked orn, so it never ornaments twice) */
+function flOrnament(t, m, len, slide, op) {
+  const d = sd();
+  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= 0.22) return false;
+  const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
+  if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
+    leadNote(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);
+    leadNote(t, m, len, true, { ...op, orn: 1 });
+    return true;
+  }
+  leadNote(t, m, d * 0.5, false, { ...op, orn: 1 });
+  leadNote(t + d * 0.5, scStep(m, 1), d * 0.45, true, o);
+  leadNote(t + d, m, len - d, true, { ...op, orn: 1, nodbl: 1 });
+  return true;
 }
 /* ===== 55-strip.js ===== */
 /* ---------- PADS: play your own bass and hook (v0.164, replaces the scale strip) ----------
@@ -39646,8 +38824,7 @@ const MINE_W = {
 };
 const SKIND = ['NOTE', 'STAB', 'SWELL', 'TREM', 'FALL'];
 /* v0.228 drums, percussion, guitar and strings */
-const VEL3 = ['soft', 'mid', 'HARD'],
-  velCh = v => '579'[v],
+const velCh = v => '579'[v],
   chV = x => (x > 0.85 ? 2 : x > 0.6 ? 1 : 0);
 const tplOf = (O, keys, extra) => {
   const T = { ...(extra || {}) };
@@ -39994,9 +39171,6 @@ function mineUse(H) {
   dropCache('lead');
   regen('lead');
   dirty();
-}
-function mineCur() {
-  return MINE_W.lead.get();
 }
 /* the pitch class the bass really plays for a ladder step (same rule as the sequencer) */
 /* the chord a bar of this part is played over (the bass stays on the home chord until it follows the chords) */
@@ -44508,6 +43682,66 @@ function mixView(box) {
   );
 }
 /* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
+/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
+const MST_PRE = [
+  ['PUNCHY', { loud: 0.5, bass: 0.5, air: 0.55, width: 0.5, tape: 0.3, pump: 0.25 }],
+  ['WARM', { loud: 0.45, bass: 0.65, air: 0.35, width: 0.45, tape: 0.55, pump: 0.2 }],
+  ['CLUB', { loud: 0.68, bass: 0.68, air: 0.55, width: 0.4, tape: 0.35, pump: 0.4 }],
+  ['RADIO', { loud: 0.8, bass: 0.5, air: 0.7, width: 0.55, tape: 0.3, pump: 0.2 }],
+  ['OPEN', { loud: 0.35, bass: 0.45, air: 0.6, width: 0.65, tape: 0.15, pump: 0.15 }]
+];
+function mst(k) {
+  const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
+  if (k === 'tape') return S.grit ?? 0.3;
+  if (k === 'pump') return S.pump ?? 0.2;
+  return S.mst && S.mst[k] != null ? S.mst[k] : d[k];
+}
+function mstSet(k, v) {
+  if (k === 'tape') {
+    S.grit = v;
+    setGrit();
+  } else if (k === 'pump') {
+    S.pump = v;
+    S.pumpSet = true;
+  } else {
+    S.mst = S.mst || {};
+    S.mst[k] = v;
+  }
+  applyMaster();
+  saveSoon();
+}
+function applyMaster() {
+  if (!ctx || !M.master) return;
+  const t = ctx.currentTime;
+  /* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */ M.master.gain.setTargetAtTime(
+    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12) / 20),
+    t,
+    0.05
+  );
+  if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2, t, 0.05);
+  /* v1.0 reference check (23 songs): the top end measured ~3.5 dB hot, so the AIR centre is 0 dB now (was +3) */ if (
+    M.air
+  )
+    M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);
+  if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
+}
+/* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
+function PERSIST_X() {
+  return [
+    ...new Set([
+      ...SONG_KEYS,
+      'songView',
+      'smpPadKey',
+      'smpRptRate',
+      'bpmSet',
+      'pumpSet',
+      'voxMute',
+      'smpWhole',
+      'smpKeep'
+    ])
+  ];
+}
+
 function mixFeel() {
   const sl = (lab, get, set) => {
     const r = el('div', 'mixrow mstrow'),
@@ -44578,88 +43812,8 @@ function mixFeel() {
   });
   return [tri, d];
 }
-/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
-const MST_PRE = [
-  ['PUNCHY', { loud: 0.5, bass: 0.5, air: 0.55, width: 0.5, tape: 0.3, pump: 0.25 }],
-  ['WARM', { loud: 0.45, bass: 0.65, air: 0.35, width: 0.45, tape: 0.55, pump: 0.2 }],
-  ['CLUB', { loud: 0.68, bass: 0.68, air: 0.55, width: 0.4, tape: 0.35, pump: 0.4 }],
-  ['RADIO', { loud: 0.8, bass: 0.5, air: 0.7, width: 0.55, tape: 0.3, pump: 0.2 }],
-  ['OPEN', { loud: 0.35, bass: 0.45, air: 0.6, width: 0.65, tape: 0.15, pump: 0.15 }]
-];
-const MST_K = [
-  ['loud', 'LOUDNESS', v => kDb((v - 0.5) * 12)],
-  [
-    'bass',
-    'LOW END',
-    v => {
-      const d = (v - 0.5) * 12;
-      return d < -3 ? 'thin' : d < -0.5 ? 'lighter' : d < 0.5 ? 'as made' : d < 3 ? 'fuller' : 'heavy';
-    }
-  ],
-  [
-    'air',
-    'AIR',
-    v => {
-      const d = (v - 0.5) * 10;
-      return d < -2.5 ? 'dark' : d < -0.5 ? 'softer' : d < 0.5 ? 'as made' : d < 2.5 ? 'brighter' : 'airy';
-    }
-  ],
-  ['width', 'WIDTH', v => kWord(v, KW.width)],
-  ['tape', 'TAPE', v => kWord(v, KW.tape)],
-  ['pump', 'PUMP', v => kWord(v, KW.pump)]
-];
-function mst(k) {
-  const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
-  if (k === 'tape') return S.grit ?? 0.3;
-  if (k === 'pump') return S.pump ?? 0.2;
-  return S.mst && S.mst[k] != null ? S.mst[k] : d[k];
-}
-function mstSet(k, v) {
-  if (k === 'tape') {
-    S.grit = v;
-    setGrit();
-  } else if (k === 'pump') {
-    S.pump = v;
-    S.pumpSet = true;
-  } else {
-    S.mst = S.mst || {};
-    S.mst[k] = v;
-  }
-  applyMaster();
-  saveSoon();
-}
-function applyMaster() {
-  if (!ctx || !M.master) return;
-  const t = ctx.currentTime;
-  /* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */ M.master.gain.setTargetAtTime(
-    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12) / 20),
-    t,
-    0.05
-  );
-  if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2, t, 0.05);
-  /* v1.0 reference check (23 songs): the top end measured ~3.5 dB hot, so the AIR centre is 0 dB now (was +3) */ if (
-    M.air
-  )
-    M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);
-  if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
-}
-/* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
-function PERSIST_X() {
-  return [
-    ...new Set([
-      ...SONG_KEYS,
-      'songView',
-      'smpPadKey',
-      'smpRptRate',
-      'bpmSet',
-      'pumpSet',
-      'voxMute',
-      'smpWhole',
-      'smpKeep'
-    ])
-  ];
-}
 /* ===== 70-sheets.js ===== */
+const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
 /* ---------- sheets ---------- */
 function sheet(build) {
   const b = $('#box');
@@ -45253,17 +44407,6 @@ async function voxGuided(st, ball, done) {
 function normBuf(buf) {
   return autoLoud(buf);
 }
-function normBufPeak(buf) {
-  const d = buf.getChannelData(0);
-  let pk = 0;
-  for (const x of d) pk = Math.max(pk, Math.abs(x));
-  if (pk < 1e-4) return buf;
-  const g = 0.89 / pk,
-    out = ctx.createBuffer(1, d.length, buf.sampleRate),
-    o = out.getChannelData(0);
-  for (let i = 0; i < d.length; i++) o[i] = d[i] * g;
-  return out;
-}
 /* v1.0 VOCAL SCREEN in 3 tabs that never scroll: GET (record or load, trim, clear), STYLE (one-tap sound presets + PITCH; MORE for the single switches), WHEN (its role in the song) */
 const VOX_STY = [
   ['clean', 'CLEAN', {}],
@@ -45278,7 +44421,6 @@ const VOX_STY = [
   ['robot', 'ROBOT', { robot: true, worn: 1 }]
 ];
 /* v1.1 the presets shown first; the rest stay one tap away under MORE */
-const VOX_MAIN = ['clean', 'dub', 'dreamy', 'swell', 'tune', 'vocoder'];
 /* v1.140 the 8 sound cards on STYLE (older looks above still load from saved grooves and the library) */
 VOX_STY.push(
   ['tuned', 'TUNED', { fx: 'tune', dbl: true, space: true, lvl: 1.12 }],
@@ -45390,7 +44532,6 @@ async function perfSheet() {
   /* v1.199 the app opens on a blank groove: then the test plays a full one (every part, heavy sounds) and puts yours back afterwards */
   const cur = (S.walk && S.walk.cur) || {},
     empty = !PL.some(p => cur[p]),
-    keepG = empty ? null : { s: snapshot(), name: S.loopName || '' },
     blank = empty ? { s: snapshot(), name: S.loopName || '' } : null;
   if (empty) {
     ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
@@ -46047,13 +45188,6 @@ const MIDI_PARTS = [
   ['hstr', 'Strings', 4]
 ];
 /* v1.015 key signature for the MIDI file: sharps (+) or flats (-) of the key, and whether it is minor */
-const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
-function midiKeySig() {
-  const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
-    pc = ((S.key % 12) + 12) % 12,
-    sf = KEY_SF[minor ? (pc + 3) % 12 : pc];
-  return [sf & 255, minor ? 1 : 0];
-}
 function makeMidi(ev, t0, bpm, marks) {
   const PPQ = 480,
     tk = t => Math.max(0, Math.round((((t - t0) * bpm) / 60) * PPQ)),
@@ -46260,83 +45394,8 @@ function devAbout() {
 }
 
 /* v0.233 EXPORT SONG: plays the whole song from the top (its LENGTH, with AUTO) and records it to WAV + MIDI in real time */
-let EXP = null;
 function songSecs() {
   return (songOrder().length * 8 * 4 * 60) / S.bpm;
-}
-function exportAsk() {
-  const L = songSecs(),
-    m = Math.floor(L / 60) + ':' + String(Math.round(L % 60)).padStart(2, '0');
-  sheet(b => {
-    b.append(
-      el('h2', '', 'EXPORT SONG'),
-      el(
-        'p',
-        '',
-        'Plays your whole song from the start (' +
-          (FORMS.find(x => x[0] === formOf()) || ['', ''])[1] +
-          ', ' +
-          m +
-          ') and records it as WAV and MIDI. It records in real time, so keep the app open and the screen on until it is done.'
-      ),
-      row(
-        btn(
-          'START',
-          () => {
-            closeSheet();
-            exportGo();
-          },
-          'gold'
-        ),
-        btn('CANCEL', closeSheet)
-      )
-    );
-  });
-}
-function exportGo() {
-  ensureAudio();
-  if (rec) stopRec();
-  if (S.playing) stop();
-  S.mode = 'track';
-  try {
-    buildBlocks();
-  } catch (e) {
-    quiet(e);
-  }
-  const F = songOrder();
-  S.auto = true;
-  S.songPos = 0;
-  S.blk = F[0];
-  S.visit = 0;
-  S.plan = blockPlan(F[0], 0);
-  S.pbar = 0;
-  S.qBlk = null;
-  S.live = {};
-  refresh();
-  const L = songSecs() + 2.5;
-  setTimeout(() => {
-    toggleRec();
-    EXP = { t0: ctx.currentTime, L };
-    const tick = () => {
-      if (!EXP) return;
-      if (!rec) {
-        EXP = null;
-        return;
-      }
-      const done = ctx.currentTime - EXP.t0;
-      if (done >= EXP.L) {
-        EXP = null;
-        stopRec();
-        stop();
-        return;
-      }
-      const left = Math.max(0, EXP.L - done);
-      $('#bRec').textContent = '■ ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
-      setTimeout(tick, 500);
-    };
-    tick();
-  }, 60);
-  sgtSay('Exporting your song: it plays all the way through. Hands off, enjoy the show!');
 }
 
 /* v1.1 HOW IT WORKS: one topic per page, BACK / NEXT, never scrolls */
@@ -46433,6 +45492,13 @@ function menuSheet() {
       btn('CLOSE', closeSheet)
     );
   });
+}
+
+function midiKeySig() {
+  const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
+    pc = ((S.key % 12) + 12) % 12,
+    sf = KEY_SF[minor ? (pc + 3) % 12 : pc];
+  return [sf & 255, minor ? 1 : 0];
 }
 /* ===== 80-main.js ===== */
 /* ---------- wiring ---------- */
@@ -46805,16 +45871,6 @@ const NEW_12 = [
   ['WRITE & HUM', '🎯 FIT moves notes that rub onto the chords. ◂ ▸ move a note.'],
   ['VOCALS & LOOPS', 'Pick the MIC. The sound stays full after recording. SOLO on the loop picks.'],
   ['SMOOTHER', 'Lighter on phones, faster exports, and a hiccup no longer runs away with the tempo.']
-];
-const NEW_11 = [
-  ['HOOKS', 'FM CLAV, BRASS, TRUMPET, STRINGS and STRING MACHINE. Push and gap cards. Accents, glides, an echo that fits the hook.'],
-  ['SONGS', 'A break melody from your hook, false drops, a solo, key changes, bass teases, reversed crashes, echo-out endings.'],
-  ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
-  ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
-  ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
-  ['VOCALS', '8 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
-  ['CRATES', 'OLD 78s from the Library of Congress and A CAPPELLAS from ccMixter.'],
-  ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];
 setTimeout(() => {
   try {

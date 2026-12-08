@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.205';
+const VERSION = '1.206';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -244,21 +244,9 @@ const bassRoot = i => {
   return m;
 };
 const bassBase = () => bassTonic();
-const pentAt = i => PENT[i % 5] + 12 * Math.floor(i / 5);
 function snap(m) {
   const pc = (((m - S.key) % 12) + 12) % 12;
   return SCALE.includes(pc) ? m : m - 1;
-}
-function nearestRoot(m) {
-  let best = m,
-    bd = 99;
-  for (let x = m - 6; x <= m + 6; x++) {
-    if ((((x - S.key) % 12) + 12) % 12 === 0 && Math.abs(x - m) < bd) {
-      bd = Math.abs(x - m);
-      best = x;
-    }
-  }
-  return best;
 }
 function chordNotes(ci, base, full) {
   const rp = (S.key + CH[ci].off) % 12;
@@ -296,26 +284,6 @@ function pedalTop(v) {
   return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
-const VAMPS = {
-  disco: [
-    [0, 2, 0, 2],
-    [0, 5, 0, 5],
-    [0, 6, 0, 6],
-    [0, 4, 5, 0]
-  ],
-  space: [
-    [0, 4, 5, 0],
-    [0, 0, 5, 5],
-    [0, 6, 0, 6],
-    [0, 2, 0, 2]
-  ],
-  house: [
-    [0, 6, 0, 6],
-    [0, 0, 2, 2],
-    [0, 5, 0, 5],
-    [0, 4, 5, 0]
-  ]
-};
 const swing = () => {
   if (S.swing != null) return S.swing;
   const pk = typeof curPack === 'function' && curPack();

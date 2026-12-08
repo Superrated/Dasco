@@ -77,7 +77,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/49a-sampler.js` | **SAMPLE IT:** chops, the loop player (`smpStep`), `sampleIt`, storage |
 | `src/js/49b-crate-dig.js` | Crate digging: the three cuts, `digFetch` finds and judges one record without touching the groove, `digShow` puts it in (best cut with the band, part chosen by `digRole`), `digAhead` fetches the next record in the background (`DIG_Q`) so ANOTHER is instant. Served records (`discodasco_dug`), record tempos (`discodasco_dugbpm`) and the stash (`discodasco_stash`, `stashToggle`/`stashSheet`) live in localStorage. |
 | `src/js/49c-tempo-key.js` | Tempo and key detection (`detectBpm`, `chromaOf`, `detectKey`, `downbeatShift`) |
-| `src/js/49d-loop-tools.js` | Mangle, loop to vocal, saved loops, WAV export of a loop |
+| `src/js/49d-loop-tools.js` | Saved loops, WAV export of a loop |
 | `src/js/49e-adjust-vocal-cut.js` | ADJUST THE CUT, import, credits, the vocal cut sheet, pads |
 | `src/js/49f-find-loops-screen.js` | FIND LOOPS, keep-pitch stretch (`wsola`), the crate sheet, the chop picker |
 | `mi-worklet.js` (DX section) | six-operator FM engine ported from Plaits 1.2 (`DXVoice`, `dxUnpack`); hook sounds with `dx` patches in `HOOK2` use it |

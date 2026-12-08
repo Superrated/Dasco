@@ -45,18 +45,6 @@ const FORMS = [
   ['hypnotic', 'HYPNOTIC', 'long, slow-moving grooves, French-house style'],
   ['djcut', 'DJ CUT', 'the long version: about 12 minutes at club tempo']
 ];
-const FORM_NAME = {
-  radio: 'radio edit',
-  club: 'club edit',
-  classic: 'classic',
-  extended: 'extended',
-  dj: 'DJ edit',
-  twobreak: 'two breaks',
-  hypnotic: 'hypnotic',
-  djcut: 'DJ cut',
-  long: 'extended',
-  short: 'radio edit'
-};
 const formOf = () => (SONG_FORMS[S.form] ? S.form : 'classic');
 const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
@@ -463,36 +451,6 @@ function quickStart(out, form) {
 }
 /* v1.142 S.revOrder: the short review song of RATE ALL › SONGS plays instead */
 const songOrder = () => S.revOrder || repOrder(packOrder());
-const BUILD_NAME = {
-  chime: 'chime shimmer',
-  timp: 'timpani roll',
-  loopShrink: 'the loop gets shorter and shorter',
-  sweepRiser: 'filter opens + riser',
-  bigFilter: 'filter opens, kick out',
-  rollRiser: 'snare break + riser',
-  crash4: 'crash on every beat',
-  lighten: 'the beat thins out',
-  stripDown: 'stripped to the hats',
-  halfTime: 'half time',
-  hookTease: 'hook teased behind a filter',
-  stringSwell: 'string swell',
-  strRun: 'string run',
-  riser: 'riser',
-  sweepUp: 'filter opens',
-  kickDrop: 'kick drop',
-  snareBuild: 'snare break',
-  revSnare: 'reverse snare',
-  washBuild: 'reverb swell'
-};
-const DROP_NAME = {
-  clapStack: 'clap stack',
-  voxHit: 'vocal hit',
-  stab: 'string stab',
-  crash: 'crash',
-  octDrop: 'bass octave down',
-  filterSlam: 'filter slam',
-  boom: 'sub boom'
-};
 
 /* v1.1 PACK MOVES: every pack gets its own way of building, changing and moving, so the packs sound more different from each other.
    leave:   what drops out for a build into the HOOK or the PEAK (stage 1): 'bass' (bars 5-8), 'kick' (bars 7-8) or 'both'. Stage 2 is the pack's own build. Live-band packs keep everybody in

@@ -246,7 +246,6 @@ function varyPlan(P, k, v) {
   [a, b].forEach(id => VARY[id](P));
   P.forEach(x => (x.vary = a + '+' + b));
 }
-const planLen = () => 8;
 /* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
    Elements: the rhythm section (drums, perc, bass) = 1, comping (guitar or stab keys) = 1, a pad (sustained keys), the lead (hook OR vocal), the strings.
    A vocal bar mutes the hook (call and response); above 4 the strings sit out first, then the pad. */
@@ -285,18 +284,6 @@ const LIVE = [
   ['vox', 'VOCALS', 4],
   ['groove', 'A/B', 8]
 ];
-function liveMove(id, bars) {
-  const L = S.live;
-  if (id === 'dub') {
-    if (S.playing) dubThrow(ctx.currentTime + 0.02, S.slots[S.ui.bar % 4]);
-    return;
-  }
-  if (L[id]) {
-    delete L[id];
-    return;
-  } /* tap again to cancel */
-  L[id] = id === 'sweep' ? { i: 0, n: bars } : bars;
-}
 function applyLive(b) {
   const L = S.live;
   for (const id of Object.keys(L)) {

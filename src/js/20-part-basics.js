@@ -15,8 +15,6 @@ function bassLinePick(st, rf) {
   return rf() < 0.8 || t >= n ? Math.floor(rf() * t) : t + Math.floor(rf() * (n - t));
 }
 const HOOK_KINDS = ['riff', 'arp', 'acid'];
-const BASS_TONES = ['round', 'moog', 'fm', 'steel'];
-const HOOK_TONES = ['strings', 'juno', 'bell', 'pluck', 'square', 'saw'];
 /* v1.0: SYNC BASS made way for WOBBLE BASS; grooves saved with it get the new one */ const bassTone = () => {
   const t = S.bassTone || ERA[S.era].btone;
   return t === 'vasyncb' ? 'wobble' : t;
@@ -39,15 +37,6 @@ const bassStyle = () => {
   return BASS_OLD[s] || s;
 };
 const hookKind = () => S.hookKind || ERA[S.era].lead;
-const PART_JOB = {
-  drums:
-    'A classic beat for the era, played with real dynamics. Your seed adds rim accents. KIT switches 808, 909 and 707.',
-  perc: "Shaker with a real push-pull feel, congas that stay out of the guitar's way, cowbell on your seed accents.",
-  chank:
-    'Tight funk 16ths: ringing chords, muted chops and dead-string scratches, down and up strokes. WAH toggles the wah.',
-  keys: 'Rhodes, house piano, pad or string machine, comping around the guitar. The 4th bar pushes the next chord early.',
-  hstr: 'Signposts: an echoed string stab on bar 1, a one-chord swell, a high line that answers the hook.'
-};
 const vel = (str, s) => {
   const c = str && str[s % str.length];
   return c && c !== '.' ? +c / 9 : 0;
@@ -386,18 +375,6 @@ const MOTIFS = [
   [0, 3, 0, 12],
   [12],
   [7, 12, 7]
-];
-const MOTIF_NAMES = [
-  'OCTAVE POP',
-  'RISING THREE',
-  'FALLING THREE',
-  'CALL & ANSWER',
-  'STEP DANCE',
-  'HIGH STAB',
-  'REPEATER',
-  'BOUNCE',
-  'ONE NOTE',
-  'FIFTH JUMP'
 ];
 const spec = p => (S.players[p] && S.players[p].spec) || null;
 const STR_STYLES = [

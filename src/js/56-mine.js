@@ -694,8 +694,7 @@ const MINE_W = {
 };
 const SKIND = ['NOTE', 'STAB', 'SWELL', 'TREM', 'FALL'];
 /* v0.228 drums, percussion, guitar and strings */
-const VEL3 = ['soft', 'mid', 'HARD'],
-  velCh = v => '579'[v],
+const velCh = v => '579'[v],
   chV = x => (x > 0.85 ? 2 : x > 0.6 ? 1 : 0);
 const tplOf = (O, keys, extra) => {
   const T = { ...(extra || {}) };
@@ -1042,9 +1041,6 @@ function mineUse(H) {
   dropCache('lead');
   regen('lead');
   dirty();
-}
-function mineCur() {
-  return MINE_W.lead.get();
 }
 /* the pitch class the bass really plays for a ladder step (same rule as the sequencer) */
 /* the chord a bar of this part is played over (the bass stays on the home chord until it follows the chords) */

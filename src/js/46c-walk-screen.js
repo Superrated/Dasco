@@ -135,18 +135,6 @@ async function refreshLoops() {
   }
 }
 setTimeout(refreshLoops, 1500);
-function loopCard(v) {
-  return {
-    p: 'lead',
-    loop: 1,
-    lid: v.id,
-    title: String(v.name || 'MY LOOP')
-      .toUpperCase()
-      .slice(0, 24),
-    sub: 'your loop' + (v.credit && !v.credit.file ? ' · ' + v.credit.artist : ''),
-    _pv: el('span', 'wprev lpv', '◉ SAMPLE LOOP')
-  };
-}
 function dealFor(p) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   const c =

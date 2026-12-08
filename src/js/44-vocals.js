@@ -229,7 +229,6 @@ function playVox(i, t) {
   });
 }
 /* worn texture for vocal hooks: 1 tape, 2 radio, 3 old TV */
-const WORN = ['CLEAN', 'TAPE', 'RADIO', 'TV'];
 function wornIn(kind, t, dur, dest, src) {
   if (!kind) return dest;
   const sh = ctx.createWaveShaper();
@@ -270,22 +269,6 @@ function wornIn(kind, t, dur, dest, src) {
    (a hard, modern snap) with grain overlap-add, so the timing stays. VOCODER: 14 bands; your voice's loudness in each band opens
    the same band of a choir of saws playing the chord. TALKBOX: a single bright synth voice that sings your melody (snapped to the scale),
    shaped by your voice through 10 bands. */
-const VOX_FX = [
-  ['none', 'NONE'],
-  ['tune', 'TUNE'],
-  ['vocoder', 'VOCODER'],
-  ['talkbox', 'TALKBOX'],
-  ['hook', 'HOOK TUNE'],
-  ['harm', 'HARMONY'],
-  ['diva', 'DIVA'],
-  ['chop', 'CHOPS']
-];
-const VOX_TIPS = {
-  hook: "HOOK TUNE: your voice snaps to the notes the hook plays, not the whole key. Sing close to the hook's tune and it locks on hard. Play the groove a bar first so I can hear the hook.",
-  harm: 'HARMONY: a second you sings a third above, on the right. Long, slow notes sound best; fast words get messy.',
-  diva: 'DIVA: your take a fourth up and tuned, with your own vowels kept. Sing low and relaxed; DIVA lifts it. Add SPACE for the big room.',
-  chop: 'CHOPS: your take cut at each syllable and played as a riff. Short words work best: "hey", "oh", "yeah", "come on".'
-};
 /* v1.139 the hook's own notes: the note names the hook plays most (at least 3). Too few hook notes heard yet, or no hook: the key */
 function hookPcs() {
   const H = S._hkPc,

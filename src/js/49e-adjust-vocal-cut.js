@@ -559,19 +559,6 @@ function vcutSheet() {
 }
 
 /* v0.213 BUILD: one tap sweeps the loop's filter open over 8 bars (closed and muffled, then wide open for the drop) */
-function smpBuildGo() {
-  if (S.smpBuild) {
-    S.smpBuild = null;
-    setKn('sample', 'filter', 1);
-    smpApply();
-    sgtSay('Build cancelled, filter open.');
-    return;
-  }
-  S.smpBuild = { i: 0, n: 8 };
-  setKn('sample', 'filter', 0.3);
-  smpApply();
-  sgtSay('Building up over 8 bars... then it opens for the drop!');
-}
 function smpBuildBar() {
   const B = S.smpBuild;
   B.i++;
@@ -663,59 +650,3 @@ function smpRepeatGo(rate) {
   );
 }
 /* CHOP PADS: the loop cut where its hits are (up to 8 pads, at the strongest attacks), so each pad is one musical hit */
-function smpFindPads() {
-  const d = SMP.buf.getChannelData(0),
-    n = d.length,
-    w = Math.floor(SMP.buf.sampleRate * 0.01),
-    E = [];
-  for (let i = 0; i < n; i += w) {
-    let s = 0;
-    for (let j = i; j < i + w && j < n; j++) s += d[j] * d[j];
-    E.push(s);
-  }
-  const on = [];
-  for (let k = 2; k < E.length; k++) {
-    const f = E[k] - (E[k - 1] + E[k - 2]) / 2;
-    if (f > 0) on.push([f, k * w]);
-  }
-  on.sort((a, b) => b[0] - a[0]);
-  const minGap = n / 24,
-    pick = [0];
-  for (const [, i] of on) {
-    if (pick.length >= 8) break;
-    if (pick.every(q => Math.abs(q - i) > minGap)) pick.push(i);
-  }
-  pick.sort((a, b) => a - b);
-  while (pick.length < 8) {
-    /* not enough hits: fill the widest gaps */ let bi = 0,
-      bw = 0;
-    for (let k = 0; k < pick.length; k++) {
-      const e = (pick[k + 1] ?? n) - pick[k];
-      if (e > bw) {
-        bw = e;
-        bi = k;
-      }
-    }
-    pick.splice(bi + 1, 0, pick[bi] + Math.floor(bw / 2));
-  }
-  SMP.pads = pick;
-  return pick;
-}
-function smpPadTap(k) {
-  ensureAudio();
-  if (!SMP) return;
-  if (!SMP.pads) smpFindPads();
-  const now = ctx.currentTime;
-  if (!S.playing) {
-    smpHitAt(SMP.pads[k], now + 0.01, (SMP.pads[k + 1] ?? SMP.buf.length) - SMP.pads[k]);
-    return;
-  }
-  if (S.smpPadRec) {
-    /* write the tap into the pattern on the nearest 16th */ const s =
-      (((Math.round((now - S.nextT) / sd()) + S.vstep) % 32) + 32) % 32;
-    S.smpPadPat = S.smpPadPat || Array(32).fill(null);
-    S.smpPadPat[s] = k;
-    S.smpPadOn = true;
-  }
-  smpHitAt(SMP.pads[k], now + 0.01, (SMP.pads[k + 1] ?? SMP.buf.length) - SMP.pads[k]);
-}

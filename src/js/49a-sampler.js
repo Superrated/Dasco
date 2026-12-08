@@ -131,9 +131,6 @@ const CHOP_PICK = [
 const chopTurn = () => !!(S.kn && S.kn.sample && S.kn.sample.chopTurn),
   chopNow = () => !chopTurn() || Math.floor((S.abs || 0) / 32) % 4 === 3;
 const CHOP_OLD = 17; /* how many chops the old CHOP knob stepped through */
-function r8(a) {
-  return Array.from({ length: 8 }, (_, i) => a + i);
-}
 const chopIdx = () => {
     const n = S.kn && S.kn.sample && S.kn.sample.chopN;
     if (n) {
@@ -730,7 +727,6 @@ const SMP_MIX = [
   ['kick', 'all but the kick'],
   ['alone', 'everything']
 ];
-const SMP_REP = SMP_MIX.slice(1, 8).map(([k, n]) => [k, n.slice(4).toUpperCase()]);
 function smpMixI() {
   return Math.max(0, Math.min(SMP_MIX.length - 1, Math.round(smpK('mix', 0.2) * (SMP_MIX.length - 1))));
 }
@@ -743,14 +739,6 @@ function smpMixL() {
 function smpMixSet(k) {
   const i = SMP_MIX.findIndex(x => x[0] === k);
   setKn('sample', 'mix', Math.max(0, i) / (SMP_MIX.length - 1));
-}
-function smpRep() {
-  const m = smpMix();
-  return SMP_REP.some(x => x[0] === m) ? m : null;
-}
-function smpRepName() {
-  const x = SMP_REP.find(y => y[0] === smpRep());
-  return x ? x[1] : 'NONE';
 }
 function smpPartOn(p) {
   if (!smpOn()) return true;
@@ -1028,4 +1016,8 @@ function drawSample(g, W, H, L, d) {
     g.fillStyle = '#f3e6d0';
     g.fillRect(((S.ui.s % 32) / 32) * W, 0, 2 * d, H);
   }
+}
+
+function r8(a) {
+  return Array.from({ length: 8 }, (_, i) => a + i);
 }
