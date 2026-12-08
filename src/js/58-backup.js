@@ -633,7 +633,10 @@ async function exportFast(kind) {
     wall0 = performance.now();
   let ok = false,
     taps = null;
-  const t0 = 0.05;
+  /* v1.132 SEAMLESS LOOPS: an 8-bar loop is rendered after 8 bars of lead-in, so it starts with the reverb and echo tails the loop
+     itself leaves behind and clicks no more when a DAW loops it (it used to start from silence and end mid-tail) */
+  const pre = kind === 'song' ? 0 : len,
+    t0 = 0.05 + pre;
   OFFBUSY = true;
   OFFSTOP = false;
   let halted = null;
@@ -658,7 +661,7 @@ async function exportFast(kind) {
     }
     ctx = null;
     for (const k in M) delete M[k];
-    OFFCTX = new OfflineAudioContext(2, Math.ceil((len + 0.3) * sr), sr);
+    OFFCTX = new OfflineAudioContext(2, Math.ceil((pre + len + 0.3) * sr), sr);
     ensureAudio();
     if (!S.light && !(await waitFor(() => MI, 5000))) throw new Error('engine not ready');
     if (S.light) {
@@ -696,10 +699,21 @@ async function exportFast(kind) {
         node.connect(g);
         node = g;
       }
+      /* v1.132 loops: a 1.5 ms fade at both ends, so the seam is click-free whatever phase the waves are in */
+      if (pre) {
+        const fg = G(0),
+          e = 0.0015;
+        node.connect(fg);
+        fg.gain.setValueAtTime(0, t0);
+        fg.gain.linearRampToValueAtTime(1, t0 + e);
+        fg.gain.setValueAtTime(1, t0 + len - e);
+        fg.gain.linearRampToValueAtTime(0, t0 + len);
+        node = fg;
+      }
       return [n, stemTap(node, t0, sr, NF)];
     });
     MREC = { t0, ev: [] };
-    for (let t = STEP; t < len + 0.25; t += STEP) {
+    for (let t = STEP; t < pre + len + 0.25; t += STEP) {
       const tt = t;
       OFFCTX.suspend(tt)
         .then(() => {
@@ -712,7 +726,7 @@ async function exportFast(kind) {
           } catch (e) {
             quiet(e);
           }
-          expBar(Math.min(1, tt / len), true);
+          expBar(Math.min(1, tt / (pre + len)), true);
           OFFCTX.resume();
         })
         .catch(() => {});
