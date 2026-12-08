@@ -205,6 +205,8 @@ const HOOK_SND={STAB:['polystab','widestab','p5brass','obbrass','frenchfilter','
  ARP:['moroder','kalimba','junopluck','nupluck','acidline','dxbell','tapekeys'],LINE:['tapekeys','spacelead','supersaw','voxsynth','minilead','sublead'],
  CALL:['talkbox','voxsynth','polystab','obbrass','garageorgan','italosq','kalimba','sublead'],MELODY:['minilead','italosq','supersaw','voxsynth','sublead','tapekeys','spacelead'],PIANO:['glasskeys','pluckbell','dxbell','nupluck','junopluck'],
  CHOP:['voxsynth','garageorgan','talkbox','lofistab','nupluck','kalimba']};
+/* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the events only draw the card) */
+HOOK_LIB.push({n:'BASS SHADOW',r:'RIFF',d:'the hook plays the bass riff, up high',mode:'chord',shadow:1,ev:[[0,0,2],[6,0,1],[8,2,2],[14,0,1],[16,0,2],[22,0,1],[24,2,2],[30,1,1]]});
 /* v1.0 bug fix: every ARP card keeps its shape. Notes used to be lifted above middle C one by one, which folded an arp's low and high octave onto the same note (MACHINE ARP in A minor played one note over and over) */
 HOOK_LIB.forEach(H=>{if(H.r==='ARP'&&!H.own)H.nf=1;/* the sequencer arp runs in full 16ths again: thinned, it was one note */if(H.n==='MACHINE ARP'&&!H.own)H.full=1});
 HOOK_LIB.forEach((H,i)=>{const L=HOOK_SND[H.r];if(L&&!H.own)H.snd=[0,1,2].map(k=>L[(i+k*3)%L.length])});

@@ -53,7 +53,7 @@ function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{
   {M.hkCho=G(0);const lfo=osc('sine',.5,0),lp=BQ('lowpass',8000,.5);M.miLead.connect(M.hkCho).connect(lp);[[1,-1],[-1,1]].forEach(([sg,pn])=>{const dl=ctx.createDelay(.03);dl.delayTime.value=.0035;const lg=G(.0017*sg);lfo.connect(lg).connect(dl.delayTime);lp.connect(dl).connect(mkPan(pn,M.lead))});lfo.start()}
   M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
   M.strEcho=G(0);M.miStr.connect(M.strEcho);/* open hats sit left of the closed ones */if(ctx.createStereoPanner){const op=ctx.createStereoPanner();op.pan.value=-.45;M.ohIn=G(1.7);M.ohIn.connect(op).connect(M.drums)}
-  M.bEchoD=ctx.createDelay(1);M.bassEcho=G(0);{const bp=mkPan(.55,M.bass);M.bassIn.connect(M.bEchoD);M.bEchoD.connect(M.bassEcho).connect(bp)}
+  M.bEchoD=ctx.createDelay(1);M.bassEcho=G(0);{const bp=mkPan(.55,M.bass);/* only the bright part of the echo goes to the side: the low end stays in the middle */const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=240;M.bassIn.connect(M.bEchoD);M.bEchoD.connect(hp).connect(M.bassEcho).connect(bp)}
   M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
    /* v1.0 PICKUP: a short comb filter, like where the pickup sits under the strings: bridge = thin and twangy, neck = round and warm */
    {const co=G(1),cd=ctx.createDelay(.01),cg=G(0);M.chankPost.connect(co);M.chankPost.connect(cd).connect(cg).connect(co);M.gPuD=cd;M.gPuG=cg;co.connect(hp)}

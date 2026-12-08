@@ -212,7 +212,7 @@ class Env {
 const BASSM = { finger: { b: .35, st: .3, damp: .78, open: 5, q: .8, top: .42, v: .55 }, pick: { b: .62, st: .32, damp: .8, open: 8, q: 1.1, top: .55, v: .52 }, slap: { b: .9, st: .36, damp: .82, open: 14, q: 2.6, top: .68, v: .5 } };
 /* bass envelopes per tone: attack, decay, sustain, filter-envelope decay */
 let BPM = 120; /* the groove's tempo, sent with cfg: the WOBBLE bass locks its filter to it */
-const BENV = { wobble: [.004, .4, .85, .25], sh101: [.002, .18, .45, .09], boogie: [.004, .35, .7, .16], obx: [.008, .4, .75, .35], muted: [.002, .12, .2, .05], sync: [.003, .3, .6, .25], odyssey: [.003, .3, .6, .2], round: [.006, .3, .65, .1], steel: [.003, .3, .65, .1], moog: [.003, .3, .65, .18], fm: [.003, .18, .45, .1], saw: [.003, .25, .6, .2], juno: [.004, .35, .7, .22], organ: [.004, .1, 1, .05], taurus: [.012, .6, .7, .45], sub: [.004, .35, .85, .08] };
+const BENV = { seq: [.002, .16, .4, .08], wobble: [.004, .4, .85, .25], sh101: [.002, .18, .45, .09], boogie: [.004, .35, .7, .16], obx: [.008, .4, .75, .35], muted: [.002, .12, .2, .05], sync: [.003, .3, .6, .25], odyssey: [.003, .3, .6, .2], round: [.006, .3, .65, .1], steel: [.003, .3, .65, .1], moog: [.003, .3, .65, .18], fm: [.003, .18, .45, .1], saw: [.003, .25, .6, .2], juno: [.004, .35, .7, .22], organ: [.004, .1, 1, .05], taurus: [.012, .6, .7, .45], sub: [.004, .35, .85, .08] };
 class BassVoice {
   constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; }
   on(m, vel, mode, slide, ghost, tone) {
@@ -251,6 +251,10 @@ class BassVoice {
       if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.3 + 10 * fe)), 3.6);
       const x = this.osc.tick(f0, 0.5, 0.5) + (Math.random() * 2 - 1) * 0.04 * fe;
       return (this.f.lp(x) * 0.55 + sub * 0.4) * e * this.vel * 0.65; }
+    if (T === 'seq') { /* SEQUENCER BASS: a bright saw with a square an octave up through a 24 dB filter with a very fast envelope: every note clicks open and shuts again */
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.2 + 16 * fe * fe)); this.f.set(c, 1.6); this.f2.set(c, 0.75); }
+      const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 2.004, 0.5, 1.0) * 0.3;
+      return (this.f2.lp(this.f.lp(x)) * 0.7 + sub * 0.35) * e * this.vel * 0.55; }
     if (T === 'moog') { /* saw + square through a 24 dB low-pass with a filter envelope */
       if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.4 + 9 * fe)); this.f.set(c, 0.75); this.f2.set(c, 0.75); }
       const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 1.003, 0.5, 1.0) * 0.6;
