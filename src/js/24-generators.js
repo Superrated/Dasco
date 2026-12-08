@@ -672,28 +672,31 @@ function balance(pk) {
     free = p => p !== pk && !P[p].kept && !P[p].lock;
   const ring = s => g[s] && g[s].k === 'R';
   /* congas and cowbell stay off the guitar's ringing chords; Rhodes and piano stabs too */
-  /* v1.176 (Wim: picking guitar cards made the chords disappear): a guitar that rings on many steps used to remove nearly every
-     chord stab. Now the chords give way on at most a third of their hits, and every other clash at most */
-  for (const which of ['pat', 'patB'])
-    ['perc', 'keys'].forEach(p => {
-      if (!free(p) || !P[p][which]) return;
-      const tot = P[p][which].filter(Boolean).length;
-      let cut = 0,
-        k = 0;
-      P[p][which] = P[p][which].map((e, s) => {
+  /* v1.177 no more removing chord stabs where the guitar rings (Wim). Congas and cowbell still stay off the guitar's ringing chords.
+     ROLE SWAP instead: when the guitar is busy (rings a lot, or strums most 16ths), a stab chord card plays held chords (two per bar)
+     under it, the disco way. The chords also stay under the guitar's register and duck a little on a clash (see keysNote and the guitar) */
+  for (const which of ['pat', 'patB']) {
+    if (free('perc') && P.perc[which])
+      P.perc[which] = P.perc[which].map((e, s) => {
         if (!e || !ring(s)) return e;
-        if (p === 'keys') {
-          if (!(e.stab && s % 4 !== 0)) return e;
-          if (k++ % 2 || cut >= tot / 3) return e;
-          cut++;
-          return null;
-        }
         const o = { ...e };
         delete o.cb;
         delete o.hi;
         return o;
       });
-    });
+  }
+  {
+    const rings = g.filter(e => e && (e.k === 'R' || e.k === 'r')).length,
+      hitsG = g.filter(Boolean).length,
+      busyG = !P.chank.mute && (rings >= 14 || hitsG >= 26);
+    S.gtrBusy = busyG;
+    if (busyG && free('keys') && !SUSTAIN.has(keysKind()))
+      for (const which of ['pat', 'patB']) {
+        const K = P.keys[which];
+        if (!K || !K.some(Boolean)) continue;
+        P.keys[which] = K.map((e, s) => (s % 8 === 0 ? { len: 7, v: 0.8 } : null));
+      }
+  }
   /* v1.0: busy drum hats (16ths) -> the shaker drops to 8ths and the tambourine to beats 2 and 4, so they don't fight the hats */
   const dh = (P.drums.pat || []).slice(0, 32).filter(e => e && (e.ch || e.ph || e.ho)).length;
   if (dh >= 12 && free('perc'))

@@ -201,7 +201,8 @@ function ensureAudio() {
       const dp = BQ('peaking', 500, 1);
       dp.gain.value = -2;
       M.keysBody = BQ('peaking', 230, 0.9);
-      n = n.connect(dp).connect(M.keysBody);
+      M.keysDuck = G(1);
+      n = n.connect(dp).connect(M.keysBody).connect(M.keysDuck);
     }
     /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
       ['chank', 'keys', 'lead'].includes(p)

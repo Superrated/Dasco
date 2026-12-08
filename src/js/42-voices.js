@@ -510,6 +510,10 @@ function keysNote(t, notes, len, o) {
   if (Array.isArray(notes) && notes.length > 1) {
     const str = o && (o.forceStr || o.swell);
     if (!str && !(o && o.noCap)) notes = underHook(notes);
+    /* v1.177 REGISTER: with the guitar playing, the chords stay at or below C5, under the guitar's chords */
+    if (!str && S.players.chank && !S.players.chank.mute && (S.players.chank.pat || []).some(Boolean)) {
+      notes = [...new Set(notes.map(m => (m > 72 ? m - 12 : m)))].sort((a, b) => a - b);
+    }
     notes = rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow);
   }
   {

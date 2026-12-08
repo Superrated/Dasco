@@ -1191,6 +1191,13 @@ const PLAY = {
       if (L != null && gv.some(m => Math.abs(m - L) <= 5)) vg *= 0.6;
     }
     chankHit(tg, gv, k2, e.up, vg);
+    /* v1.177 DUCK: a guitar stroke on a chord stab pushes the chords down 3.5 dB for a moment (instead of removing them) */
+    if (k2 !== 'm' && M.keysDuck && Math.abs(keysStabT - tg) < x.d * 0.6) {
+      const kg = M.keysDuck.gain;
+      kg.cancelScheduledValues(tg);
+      kg.setTargetAtTime(0.67, tg, 0.004);
+      kg.setTargetAtTime(1, tg + 0.06, 0.05);
+    }
   },
   keys(x) {
     if (togOn(x)) return;

@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.176';
+const VERSION = '1.177';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -12826,28 +12826,31 @@ function balance(pk) {
     free = p => p !== pk && !P[p].kept && !P[p].lock;
   const ring = s => g[s] && g[s].k === 'R';
   /* congas and cowbell stay off the guitar's ringing chords; Rhodes and piano stabs too */
-  /* v1.176 (Wim: picking guitar cards made the chords disappear): a guitar that rings on many steps used to remove nearly every
-     chord stab. Now the chords give way on at most a third of their hits, and every other clash at most */
-  for (const which of ['pat', 'patB'])
-    ['perc', 'keys'].forEach(p => {
-      if (!free(p) || !P[p][which]) return;
-      const tot = P[p][which].filter(Boolean).length;
-      let cut = 0,
-        k = 0;
-      P[p][which] = P[p][which].map((e, s) => {
+  /* v1.177 no more removing chord stabs where the guitar rings (Wim). Congas and cowbell still stay off the guitar's ringing chords.
+     ROLE SWAP instead: when the guitar is busy (rings a lot, or strums most 16ths), a stab chord card plays held chords (two per bar)
+     under it, the disco way. The chords also stay under the guitar's register and duck a little on a clash (see keysNote and the guitar) */
+  for (const which of ['pat', 'patB']) {
+    if (free('perc') && P.perc[which])
+      P.perc[which] = P.perc[which].map((e, s) => {
         if (!e || !ring(s)) return e;
-        if (p === 'keys') {
-          if (!(e.stab && s % 4 !== 0)) return e;
-          if (k++ % 2 || cut >= tot / 3) return e;
-          cut++;
-          return null;
-        }
         const o = { ...e };
         delete o.cb;
         delete o.hi;
         return o;
       });
-    });
+  }
+  {
+    const rings = g.filter(e => e && (e.k === 'R' || e.k === 'r')).length,
+      hitsG = g.filter(Boolean).length,
+      busyG = !P.chank.mute && (rings >= 14 || hitsG >= 26);
+    S.gtrBusy = busyG;
+    if (busyG && free('keys') && !SUSTAIN.has(keysKind()))
+      for (const which of ['pat', 'patB']) {
+        const K = P.keys[which];
+        if (!K || !K.some(Boolean)) continue;
+        P.keys[which] = K.map((e, s) => (s % 8 === 0 ? { len: 7, v: 0.8 } : null));
+      }
+  }
   /* v1.0: busy drum hats (16ths) -> the shaker drops to 8ths and the tambourine to beats 2 and 4, so they don't fight the hats */
   const dh = (P.drums.pat || []).slice(0, 32).filter(e => e && (e.ch || e.ph || e.ho)).length;
   if (dh >= 12 && free('perc'))
@@ -16698,7 +16701,8 @@ function ensureAudio() {
       const dp = BQ('peaking', 500, 1);
       dp.gain.value = -2;
       M.keysBody = BQ('peaking', 230, 0.9);
-      n = n.connect(dp).connect(M.keysBody);
+      M.keysDuck = G(1);
+      n = n.connect(dp).connect(M.keysBody).connect(M.keysDuck);
     }
     /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
       ['chank', 'keys', 'lead'].includes(p)
@@ -20435,6 +20439,10 @@ function keysNote(t, notes, len, o) {
   if (Array.isArray(notes) && notes.length > 1) {
     const str = o && (o.forceStr || o.swell);
     if (!str && !(o && o.noCap)) notes = underHook(notes);
+    /* v1.177 REGISTER: with the guitar playing, the chords stay at or below C5, under the guitar's chords */
+    if (!str && S.players.chank && !S.players.chank.mute && (S.players.chank.pat || []).some(Boolean)) {
+      notes = [...new Set(notes.map(m => (m > 72 ? m - 12 : m)))].sort((a, b) => a - b);
+    }
     notes = rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow);
   }
   {
@@ -28830,6 +28838,7 @@ const SESSION_KEYS = [
   'bsNow',
   'chordsSet',
   'voxSilent',
+  'gtrBusy',
   'ciNow',
   'curBar',
   'dealSeen',
@@ -37300,6 +37309,13 @@ const PLAY = {
       if (L != null && gv.some(m => Math.abs(m - L) <= 5)) vg *= 0.6;
     }
     chankHit(tg, gv, k2, e.up, vg);
+    /* v1.177 DUCK: a guitar stroke on a chord stab pushes the chords down 3.5 dB for a moment (instead of removing them) */
+    if (k2 !== 'm' && M.keysDuck && Math.abs(keysStabT - tg) < x.d * 0.6) {
+      const kg = M.keysDuck.gain;
+      kg.cancelScheduledValues(tg);
+      kg.setTargetAtTime(0.67, tg, 0.004);
+      kg.setTargetAtTime(1, tg + 0.06, 0.05);
+    }
   },
   keys(x) {
     if (togOn(x)) return;
