@@ -362,13 +362,15 @@ const micMode = () => {
 };
 async function micPickId() {
   const m = micMode();
-  if (m === 'auto' || !navigator.mediaDevices.enumerateDevices) return null;
+  if (!navigator.mediaDevices.enumerateDevices) return null;
   try {
     const L = (await navigator.mediaDevices.enumerateDevices()).filter(
       d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications'
     );
     const bt = L.filter(d => MIC_BT.test(d.label)),
       ph = L.filter(d => !MIC_BT.test(d.label));
+    /* v1.195 AUTO: with Bluetooth earbuds connected, the phone's own mic (better sound, and the earbuds can stay in music quality) */
+    if (m === 'auto' && !bt.length) return null;
     const d = m === 'buds' ? bt[0] : ph[0];
     return d ? d.deviceId : null;
   } catch (e) {
@@ -439,20 +441,16 @@ async function micStart(onTick, onLevel) {
       src.disconnect();
       stream.getTracks().forEach(t => t.stop());
       micRec = null;
-      /* v1.189 after the mic, phones (above all with Bluetooth earbuds) can keep the sound in call quality: thin and tinny.
-         A quick suspend and resume of the audio engine reopens the output in music quality */
-      try {
-        setTimeout(() => {
-          if (micRec || !ctx) return;
-          ctx
-            .suspend()
-            .then(() => new Promise(r => setTimeout(r, 120)))
-            .then(() => ctx.resume())
-            .catch(quiet);
-        }, 60);
-      } catch (e) {
-        quiet(e);
-      }
+      /* v1.195 after the mic, phones with Bluetooth earbuds stay in call quality (thin, tinny) as long as the same sound engine lives.
+         A short pause and resume (v1.189) was not enough: the sound engine is now rebuilt fresh (samples and drum kits are kept, about half a second) */
+      setTimeout(() => {
+        if (micRec || !ctx) return;
+        try {
+          resetAudio(true, true);
+        } catch (e) {
+          quiet(e);
+        }
+      }, 400);
       if (M.out) {
         M.out.gain.cancelScheduledValues(ctx.currentTime);
         M.out.gain.setTargetAtTime(1, ctx.currentTime + 0.05, 0.02);
@@ -1091,7 +1089,7 @@ function voxSheet(i, tab) {
             ? 'The phone mic records. Bluetooth earbuds keep the band in full quality.'
             : nx === 'buds'
               ? 'The earbuds mic records (sounds thinner, like a phone call).'
-              : 'The phone picks the mic.';
+              : 'AUTO: with Bluetooth earbuds on, the phone mic records.';
       });
       b.append(
         st,
