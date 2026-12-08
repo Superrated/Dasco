@@ -204,9 +204,11 @@ function smpSemi() {
   let s = Math.round(smpK('pitch', 0.5) * 24 - 12);
   if (SMP && SMP.kroot != null && S.smpKey !== false) {
     const tempoSemi = smpKeep() ? 0 : 12 * Math.log2(SMP.buf.duration / 32 / (sd() * smpB()));
-    let d = grooveRoot() - SMP.kroot - tempoSemi;
+    /* v1.147 KEY UP lifts the loop 2 semitones from where it sat (it used to be able to wrap and drop 10 instead) */
+    const lift = S.keyLift || 0;
+    let d = grooveRoot() - lift - SMP.kroot - tempoSemi;
     d = (((d % 12) + 18) % 12) - 6;
-    s += d;
+    s += d + lift;
   }
   return s;
 }

@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.146';
+const VERSION = '1.147';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -32066,7 +32066,13 @@ function smpStep(x) {
   }
   const semi = smpSemi() + (cn && CHOPS[chopIdx()][0] === 'flip' ? flipSemi(s) : 0),
     /* v1.111 KEEP PITCH: a copy rendered in the right key and tempo (Signalsmith Stretch, 49g-stretch.js) plays at its own speed */
-    ssb = smpSSGet(rev, semi),
+    ssb0 = smpSSGet(rev, semi);
+  /* v1.147 no glitch mid-bar: the clean (stretched) copy only takes over at the start of a bar, and a new shift is fetched ahead every bar */
+  if (s % 16 === 0) {
+    S.smpUseSS = !!ssb0;
+    if (s === 0 && smpKeep()) smpSSGet(false, smpSemi() + (S.keyLift ? -2 : 2));
+  } else if (!ssb0) S.smpUseSS = false;
+  const ssb = S.smpUseSS ? ssb0 : null,
     cut = Math.abs(semi) > 0.05 && !ssb ? 4 : 16;
   if (s > 0 && Q(s) === Q(s - 1) + 1 && S.smpRun > 0) {
     S.smpRun--;
@@ -33652,9 +33658,11 @@ function smpSemi() {
   let s = Math.round(smpK('pitch', 0.5) * 24 - 12);
   if (SMP && SMP.kroot != null && S.smpKey !== false) {
     const tempoSemi = smpKeep() ? 0 : 12 * Math.log2(SMP.buf.duration / 32 / (sd() * smpB()));
-    let d = grooveRoot() - SMP.kroot - tempoSemi;
+    /* v1.147 KEY UP lifts the loop 2 semitones from where it sat (it used to be able to wrap and drop 10 instead) */
+    const lift = S.keyLift || 0;
+    let d = grooveRoot() - lift - SMP.kroot - tempoSemi;
     d = (((d % 12) + 18) % 12) - 6;
-    s += d;
+    s += d + lift;
   }
   return s;
 }
@@ -35308,6 +35316,9 @@ function smpSSWarm() {
     if (!SMP || !smpKeep()) return;
     const base = smpSemi();
     smpSSGet(false, base);
+    /* v1.147 the KEY UP shift too, ready before the peak needs it */
+    if (!S.keyLift) smpSSGet(false, base + 2);
+    else smpSSGet(false, base - 2);
     if (typeof flipSemi === 'function' && chopNow() && CHOPS[chopIdx()][0] === 'flip')
       for (let s = 0; s < 32; s += 2) smpSSGet(false, base + flipSemi(s));
   } catch (e) {

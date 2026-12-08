@@ -519,7 +519,13 @@ function smpStep(x) {
   }
   const semi = smpSemi() + (cn && CHOPS[chopIdx()][0] === 'flip' ? flipSemi(s) : 0),
     /* v1.111 KEEP PITCH: a copy rendered in the right key and tempo (Signalsmith Stretch, 49g-stretch.js) plays at its own speed */
-    ssb = smpSSGet(rev, semi),
+    ssb0 = smpSSGet(rev, semi);
+  /* v1.147 no glitch mid-bar: the clean (stretched) copy only takes over at the start of a bar, and a new shift is fetched ahead every bar */
+  if (s % 16 === 0) {
+    S.smpUseSS = !!ssb0;
+    if (s === 0 && smpKeep()) smpSSGet(false, smpSemi() + (S.keyLift ? -2 : 2));
+  } else if (!ssb0) S.smpUseSS = false;
+  const ssb = S.smpUseSS ? ssb0 : null,
     cut = Math.abs(semi) > 0.05 && !ssb ? 4 : 16;
   if (s > 0 && Q(s) === Q(s - 1) + 1 && S.smpRun > 0) {
     S.smpRun--;

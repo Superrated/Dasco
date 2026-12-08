@@ -63,6 +63,9 @@ function smpSSWarm() {
     if (!SMP || !smpKeep()) return;
     const base = smpSemi();
     smpSSGet(false, base);
+    /* v1.147 the KEY UP shift too, ready before the peak needs it */
+    if (!S.keyLift) smpSSGet(false, base + 2);
+    else smpSSGet(false, base - 2);
     if (typeof flipSemi === 'function' && chopNow() && CHOPS[chopIdx()][0] === 'flip')
       for (let s = 0; s < 32; s += 2) smpSSGet(false, base + flipSemi(s));
   } catch (e) {
