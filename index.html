@@ -2932,7 +2932,7 @@ function noiseSrc(t,dur){const n=ctx.createBufferSource();n.buffer=M.noise;n.loo
 /* measured v0.154: below 110 Hz the kick is 4-9 dB above every bass sound, so a light duck is enough. DEEP SUB sits within 4 dB: it ducks deeper. */
 const DUCK={g:.5,hold:.035,rel:.08,sub:{g:.38,hold:.05,rel:.09}};/* v1.1 deeper: -6 dB (deep sub -8.4 dB), held a bit longer, so kick and bass stop fighting below 150 Hz */
 /* v1.0 PUMP per part: hook, chords, strings and guitar each duck under the kick by their own amount, on top of the band's pump (as on current disco house records, where every pad and pluck has its own ducking). The number is where each PUMP knob starts */
-const PUMP_OWN={lead:.3,keys:.2,hstr:.25,chank:.1};
+const PUMP_OWN={lead:.3,keys:.15,hstr:.19,chank:.07};/* by ear: chords, strings and guitar a tad lower than they started */
 function pumpAt(t){try{smpPumpAt(t)}catch(e){}/* v0.227: shakers duck under the kick too, so they breathe with it */if(M.shk){M.shk.gain.cancelScheduledValues(t);M.shk.gain.setTargetAtTime(.5,t,.003);M.shk.gain.setTargetAtTime(1,t+.025,.07)}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.pPump&&typeof kn==='function')for(const p in PUMP_OWN){const hp=kn(p,'pump',PUMP_OWN[p]),g=M.pPump[p];if(g&&hp>0){g.gain.setTargetAtTime(1-hp*.75,t,.004);g.gain.setTargetAtTime(1,t+.035,.09)}}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
