@@ -1127,8 +1127,8 @@ const PLAY = {
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
     const e = x.pat('lead')[x.s];
     if (!e) return;
-    /* v1.116 GAP HOOKS: skip a note that lands on a chord hit or the 16th after it */
-    if (hookDodge() && x.on && x.on('keys') && !(S.players.keys && S.players.keys.mute)) {
+    /* v1.116 GAP HOOKS: skip a note that lands on a chord hit or the 16th after it (v1.119: accented notes always play, so the hook never vanishes) */
+    if (!e.acc && hookDodge() && x.on && x.on('keys') && !(S.players.keys && S.players.keys.mute)) {
       const K = x.pat('keys'),
         n = (K && K.length) || 64;
       if (K && (K[x.s % n] || K[(x.s + n - 1) % n])) return;

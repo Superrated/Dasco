@@ -647,6 +647,25 @@ function toggleArp() {
 /* interlock and busyness: parts make room for each other; at most 4 busy parts at once */
 const hits = pat => (pat || []).filter(e => e && Object.keys(e).length).length;
 const BUSY_AT = { drums: 99, perc: 20, bass: 14, chank: 14, keys: 9, lead: 9, hstr: 5 };
+/* v1.119 SILENT HOOK fix: thinning a busy hook kept only notes on the beat or the third 8th, and a hook written on the off-16ths
+   (HIGH WHISTLE, GAP FILLER) lost every note. Now: keep the accents and the first note of every phrase, keep at least half
+   the notes (3 at the least), and fill up with the on-beat notes before the rest. */
+function thinHook(pat) {
+  if (!pat) return pat;
+  const idx = [];
+  pat.forEach((e, s) => e && idx.push(s));
+  const keep = new Set(idx.filter(s => pat[s].acc || s % 4 === 0 || s % 8 === 6 || !pat[(s + pat.length - 1) % pat.length]));
+  const need = Math.max(3, Math.ceil(idx.length / 2));
+  for (const s of idx) {
+    if (keep.size >= need) break;
+    if (s % 2 === 0) keep.add(s);
+  }
+  for (const s of idx) {
+    if (keep.size >= need) break;
+    keep.add(s);
+  }
+  return pat.map((e, s) => (e && keep.has(s) ? e : null));
+}
 function balance(pk) {
   const P = S.players,
     g = P.chank.pat || [],
@@ -683,6 +702,10 @@ function balance(pk) {
   for (const p of ['perc', 'keys', 'lead']) {
     if (busy().length <= 4) break;
     if (!free(p)) continue;
+    if (p === 'lead') {
+      P.lead.pat = thinHook(P.lead.pat);
+      continue;
+    }
     P[p].pat = P[p].pat.map((e, s) =>
       e && s % 4 !== 0 && s % 8 !== 6 ? (p === 'perc' && e.sh ? { sh: e.sh } : null) : e
     );
