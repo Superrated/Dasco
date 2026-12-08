@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.139';
+const VERSION = '1.140';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -43569,6 +43569,33 @@ const VOX_STY = [
 ];
 /* v1.1 the presets shown first; the rest stay one tap away under MORE */
 const VOX_MAIN = ['clean', 'dub', 'dreamy', 'swell', 'tune', 'vocoder'];
+/* v1.140 the 8 sound cards on STYLE (older looks above still load from saved grooves and the library) */
+VOX_STY.push(
+  ['tuned', 'TUNED', { fx: 'tune', dbl: true, space: true }],
+  ['diva', 'DIVA', { fx: 'diva', dbl: true, space: true }],
+  ['harmony', 'HARMONY', { fx: 'harm', space: true }],
+  ['chops', 'CHOPS', { fx: 'chop', echo: true }],
+  ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
+  ['radio2', 'RADIO', { worn: 2, echo: true }]
+);
+const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
+  VOX_CARD_TIPS = {
+    clean: 'CLEAN: just your voice, made to sit in the mix.',
+    tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
+    diva: 'DIVA: your take a fourth up and in tune, but still you. Sing low and relaxed.',
+    harmony: 'HARMONY: a second you sings a third above. Long, slow notes sound best.',
+    chops: 'CHOPS: your take cut at each syllable and played as a riff. Short words chop best: "hey", "oh", "yeah".',
+    robot2: 'ROBOT: your voice plays the chords like a vocoder. Speak or sing in rhythm; the notes come from the chords.',
+    dreamy: 'DREAMY: doubled, swirling and far away. Great for breaks and soft lines.',
+    radio2: 'RADIO: an old small speaker with an echo. Good for a short shout or a spoken line.'
+  },
+  VOX_TUNE_TIPS = {
+    off: 'Tuning off: your voice as you sang it.',
+    fix: 'GENTLE: nudges off notes into the key. You still sound human.',
+    hard: '',
+    auto: 'HARD: snaps every note into the key, the classic robot tune.',
+    hook: "TO HOOK: snaps to the notes the hook plays. Play the groove a bar first so I hear the hook."
+  };
 const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt', 'canon'];
 function voxStyApply(v, k) {
   const P = (VOX_STY.find(s => s[0] === k) || VOX_STY[0])[2];
@@ -43789,27 +43816,51 @@ function voxSheet(i, tab) {
           )
         );
     } else if (T === 'style') {
-      const more = !!S.voxMore;
-      if (!more) {
+      /* v1.140 STYLE is 8 big sound cards, one tap each. FINE TUNE holds only TUNING, PITCH, ECHO, SPACE and the start and end (TRIM) */
+      const fine = !!S.voxMore;
+      if (!fine) {
         const g = el('div', 'vstyles');
-        VOX_STY.filter(([k]) => VOX_MAIN.includes(k) || k === v.sty).forEach(([k, l]) => {
-          const x = btn(l, () => {
-            voxStyApply(v, k);
-            saveSoon();
-            voxSheet(i, 'style');
-            setTimeout(play, k === 'swell' ? 250 : 0);
-          });
-          if ((v.sty || (VOX_FLAGS.some(f => v[f]) || (v.fx && v.fx !== 'none') || v.worn ? 'custom' : 'clean')) === k)
-            x.classList.add('on');
+        VOX_CARDS.forEach(k => {
+          const l = VOX_STY.find(x => x[0] === k)[1],
+            x = btn(l, () => {
+              voxStyApply(v, k);
+              saveSoon();
+              if (k === 'diva' || k === 'harmony') voxSSMode(v, k === 'diva' ? 'diva' : 'harm');
+              if (k === 'harmony' || k === 'chops' || k === 'tuned') voxSSGet(v);
+              sgtSay(VOX_CARD_TIPS[k]);
+              voxSheet(i, 'style');
+              play();
+            });
+          if (v.sty === k || (!v.sty && k === 'clean')) x.classList.add('on');
           g.append(x);
         });
-        b.append(g);
+        b.append(g, row(btn('FINE TUNE ▸', () => ((S.voxMore = true), voxSheet(i, 'style')))));
       } else {
+        const tunable = !v.fx || ['none', 'tune', 'hook'].includes(v.fx),
+          cur = v.fx === 'hook' ? 'hook' : v.fx === 'tune' ? 'auto' : v.fix ? 'fix' : 'off',
+          tg = el('div', 'seg');
+        [
+          ['off', 'OFF'],
+          ['fix', 'GENTLE'],
+          ['auto', 'HARD'],
+          ['hook', 'TO HOOK']
+        ].forEach(([k, l]) => {
+          const x = btn(l, () => {
+            v.fix = k === 'fix';
+            v.fx = k === 'auto' ? 'tune' : k === 'hook' ? 'hook' : 'none';
+            if (k === 'hook') voxSSMode(v, 'hook');
+            sgtSay(VOX_TUNE_TIPS[k]);
+            saveSoon();
+            voxSheet(i, 'style');
+            play();
+          });
+          if (cur === k) x.classList.add('on');
+          if (!tunable) x.disabled = true;
+          tg.append(x);
+        });
         const sw = (f, l) => {
           const x = btn(l, () => {
             v[f] = !v[f];
-            v.sty = 'custom';
-            if (f === 'swell' && v[f]) swellPrep(v);
             saveSoon();
             voxSheet(i, 'style');
             play();
@@ -43817,72 +43868,26 @@ function voxSheet(i, tab) {
           if (v[f]) x.classList.add('on');
           return x;
         };
-        const wn = el('div', 'seg');
-        WORN.forEach((n, k) => {
-          const x = btn(n, () => {
-            v.worn = k;
-            v.sty = 'custom';
-            voxSheet(i, 'style');
-            play();
-          });
-          if ((v.worn || 0) === k) x.classList.add('on');
-          wn.append(x);
-        });
-        const fx = el('div', 'seg'),
-          fx2 = el('div', 'seg');
-        VOX_FX.forEach(([k, n], j) => {
-          const x = btn(k === 'tune' ? 'AUTO-TUNE' : n, () => {
-            v.fx = k;
-            v.sty = 'custom';
-            /* v1.139 the new voices render in the background straight away, and Sgt. Groove says how to sing for them */
-            if (k === 'hook' || k === 'harm' || k === 'diva') voxSSMode(v, k);
-            if (k === 'harm' || k === 'chop') voxSSGet(v);
-            if (VOX_TIPS[k]) sgtSay(VOX_TIPS[k]);
-            voxSheet(i, 'style');
-            play();
-          });
-          if ((v.fx || 'none') === k) x.classList.add('on');
-          (j < 4 ? fx : fx2).append(x);
-        });
+        const step = d => () => {
+          v.tune = clamp((v.tune || 0) + d, -12, 12);
+          v.bufT = null;
+          saveSoon();
+          voxSheet(i, 'style');
+          play();
+        };
         b.append(
-          row(sw('echo', 'ECHO'), sw('space', 'SPACE'), sw('dbl', 'DOUBLE')),
-          row(sw('phas', 'PHASER'), sw('swell', 'SWELL'), sw('vfilt', 'FILTER'), sw('stack', 'STACK')),
-          row(sw('stut', 'STUTTER'), sw('rev', 'REVERSE'), sw('robot', 'ROBOT'), sw('fix', 'KEY FIX')),
-          el('p', 'vlab', 'VOICE'),
-          row(fx),
-          row(fx2),
-          el('p', 'vlab', 'WORN'),
-          row(wn)
-        );
-      }
-      const pv = el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st');
-      if (more)
-        b.append(
+          el('p', 'vlab', tunable ? 'TUNING' : 'TUNING: already part of this sound'),
+          tunable ? row(tg) : el('span'),
+          el('p', 'vlab', 'PITCH'),
+          row(btn('−', step(-1)), el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st'), btn('+', step(1))),
+          el('p', 'vlab', 'ROOM'),
+          row(sw('echo', 'ECHO'), sw('space', 'SPACE')),
           row(
-            lab('PITCH'),
-            btn('−', () => {
-              v.tune = clamp((v.tune || 0) - 1, -12, 12);
-              v.bufT = null;
-              voxSheet(i, 'style');
-              play();
-            }),
-            pv,
-            btn('+', () => {
-              v.tune = clamp((v.tune || 0) + 1, -12, 12);
-              v.bufT = null;
-              voxSheet(i, 'style');
-              play();
-            })
+            btn('✂ START & END', () => voxTrimSheet(i)),
+            btn('◂ SOUNDS', () => ((S.voxMore = false), voxSheet(i, 'style')))
           )
         );
-      b.append(
-        row(
-          btn(more ? '◂ PRESETS' : 'MORE: ALL EFFECTS, PITCH ▸', () => {
-            S.voxMore = !more;
-            voxSheet(i, 'style');
-          })
-        )
-      );
+      }
     } else {
       const cur = voxRole(i),
         auto = !(S.voxManual && S.voxManual[i]),
