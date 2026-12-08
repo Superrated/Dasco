@@ -32,7 +32,7 @@ function buildWalk() {
     dropCache('bass');
     sgtSay(
       S.bassFollow !== false
-        ? S.walk.cur.keys
+        ? chordsPicked()
           ? 'The bass follows the chords.'
           : 'The bass will follow the chords as soon as you pick some.'
         : 'The bass holds the root. Hypnotic.'

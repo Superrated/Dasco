@@ -676,6 +676,17 @@ KEYS_NEW.fmclav = KEYS_NEW.clav;
 KEYS_NEW.vapoly = KEYS_NEW.vasyncs = KEYS_NEW.brass;
 KEYS_NEW.organ = KEYS_NEW.piano;
 const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_NEW.piano);
+/* v1.005 can PUSH move anything in this rhythm? It needs a chord on the one of a bar with a free (or soft) 16th before it */
+function keysPushable(kk, l) {
+  if (l == null) return false;
+  const q = keysRhy(kk, l);
+  for (let b = 0; b < q.length / 16; b++) {
+    const s = b * 16,
+      pv = (s - 1 + q.length) % q.length;
+    if (q[s] && q[s] !== '.' && (!q[pv] || q[pv] === '.' || +q[pv] < 7)) return true;
+  }
+  return false;
+}
 function keysRhy(kk, l) {
   if (l >= 3000) {
     const A = keysAll(kk);

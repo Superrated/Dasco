@@ -44,6 +44,7 @@ function saveSoon() {
           cards: {}
         },
         bassFollow: S.bassFollow,
+        chordsSet: S.chordsSet,
         loopName: S.loopName,
         gtrSnd: S.gtrSnd,
         strSnd: S.strSnd,

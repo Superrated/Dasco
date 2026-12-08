@@ -679,7 +679,7 @@ function drawKnobs(p) {
     }
   }
   if (p === 'bass') {
-    const has = !!(S.walk.cur && S.walk.cur.keys),
+    const has = chordsPicked(),
       fo = S.bassFollow !== false;
     tools.append(
       kchip(

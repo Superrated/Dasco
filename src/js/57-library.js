@@ -224,6 +224,8 @@ function grooveApply(x) {
   const st = JSON.parse(JSON.stringify(x.s));
   flagsClear();
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
+    st.chordsSet !== false;
   S.loopName = x.name;
   applyScale();
   refreshB();
