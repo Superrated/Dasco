@@ -6909,7 +6909,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.112';
+const VERSION = '1.113';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16325,6 +16325,7 @@ function ensureAudio() {
       n.connect(M.pPump[p]).connect(M.pump);
     } else n.connect(p === 'drums' ? M.cut : p === 'perc' ? monoLows(M.cut) : M.pump); /* v1.105 the percussion's lows in mono: they sat wide and thinned out on mono systems */
   });
+  bpBuild();
   /* v0.176: the bass hit its shaper at +2 dB and came out almost square (crest 4.7 dB). Half the level in. */ M.bassIn =
     G(0.8);
   M.bassSh = ctx.createWaveShaper();
@@ -17266,12 +17267,99 @@ function hookRide(t) {
   HR.l = HR.k = HR.nl = HR.nk = 0;
 }
 /* v1.105 TOP LIFT: dB of extra top per pack, and +2 dB top and +0.6 dB level in the PEAK blocks */
+/* v1.113 BARBER POLE: a frequency shifter in the style of Mutable Instruments Warps. The sound is split into two copies 90 degrees apart
+   (two chains of allpass filters, Olli Niemitalo's coefficients), each multiplied by a slow sine and cosine, so every frequency moves
+   up by the same few tenths of a hertz. Mixed back with the dry sound that gives notches that sweep one way forever, the endless phaser;
+   a short feedback loop makes it ring. Left shifts down and right shifts up, so it also spreads wide.
+   Built from plain Web Audio nodes, so the fast export renders it too. Chords, hook and guitar each have a send; packs and blocks set them (bpSet). */
+const BP_A = [0.6923878, 0.9360654322959, 0.988229522686, 0.9987488452737],
+  BP_B = [0.4021921162426, 0.856171088242, 0.9722909545651, 0.9952884791278],
+  BP_PARTS = ['keys', 'lead', 'chank'];
+function bpBuild() {
+  M.bpSend = {};
+  M.bpIn = G(1);
+  const chain = (co, n) => {
+    co.forEach(a => {
+      const a2 = a * a;
+      n = n.connect(ctx.createIIRFilter([a2, 0, -1], [1, 0, -a2]));
+    });
+    return n;
+  };
+  const dl = ctx.createDelay(0.01);
+  dl.delayTime.value = 1 / ctx.sampleRate;
+  const I = chain(BP_A, M.bpIn).connect(dl) /* the one-sample delay sits on this chain */,
+    Q = chain(BP_B, M.bpIn),
+    mk = cos => {
+      const o = ctx.createOscillator();
+      if (cos) o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, 1]), new Float32Array([0, 0])));
+      o.frequency.value = 0.2;
+      o.start(0);
+      return o;
+    };
+  M.bpCos = mk(true);
+  M.bpSin = mk(false);
+  const ic = G(0),
+    qs = G(0),
+    neg = G(-1),
+    L = G(1),
+    R = G(1),
+    mg = ctx.createChannelMerger(2);
+  M.bpCos.connect(ic.gain);
+  M.bpSin.connect(qs.gain);
+  I.connect(ic);
+  Q.connect(qs);
+  ic.connect(L);
+  ic.connect(R);
+  qs.connect(neg).connect(L); /* left: down */
+  qs.connect(R); /* right: up */
+  L.connect(mg, 0, 0);
+  R.connect(mg, 0, 1);
+  M.bpOut = G(1);
+  mg.connect(M.bpOut);
+  /* the ring: a little of the shifted sound goes round again (mono, so the loop stays stable) */
+  M.bpFb = G(0.3);
+  const fd = ctx.createDelay(0.05);
+  fd.delayTime.value = 0.006;
+  ic.connect(fd).connect(M.bpFb).connect(M.bpIn);
+  M.bpOut.connect(M.pump);
+  BP_PARTS.forEach(p => {
+    if (!M.post[p]) return;
+    M.bpSend[p] = G(0);
+    M.post[p].connect(M.bpSend[p]).connect(M.bpIn);
+  });
+}
+/* which packs use it, on which parts and how much (0..1); the block scales it: full in the break, half in intro and outro, a touch elsewhere */
+const PACK_BP = {
+  cosmic: { keys: 0.55, lead: 0.35 },
+  paris: { chank: 0.5, keys: 0.3 },
+  modern: { keys: 0.45 },
+  plateau: { keys: 0.5, chank: 0.3 },
+  munich: { lead: 0.3 },
+  sunset: { chank: 0.35 }
+};
+function bpSet(t) {
+  if (!M.bpSend) return;
+  const tt = t || ctx.currentTime,
+    pk = PACK_BP[S.pack] || {},
+    id = S.mode === 'track' ? (BLOCKS[S.blk] || {}).id : null,
+    f = !id ? 0.4 : id === 'break' ? 1 : id === 'intro' || id === 'outro' ? 0.6 : id === 'peak' ? 0.15 : 0.3;
+  BP_PARTS.forEach(p => M.bpSend[p] && M.bpSend[p].gain.setTargetAtTime((pk[p] || 0) * f, tt, 0.5));
+  /* in the break it sinks slowly; elsewhere it climbs */
+  const hz = id === 'break' ? -0.12 : 0.22;
+  M.bpCos.frequency.setTargetAtTime(hz, tt, 0.3);
+  M.bpSin.frequency.setTargetAtTime(hz, tt, 0.3);
+}
 const PACK_TOP = { italo: 3, sunset: 3 };
 function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,
     tt = t || ctx.currentTime;
   M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0), tt, 0.4);
+  try {
+    bpSet(tt);
+  } catch (e) {
+    quiet(e);
+  }
   M.peakGain.gain.setTargetAtTime(peak ? 1.07 : 1, tt, 0.4);
 }
 /* ===== 41-drums.js ===== */
