@@ -67,7 +67,9 @@ function detectBpm(buf) {
       c += env[i] * Math.max(env[Math.floor(i + lag)], env[Math.ceil(i + lag)]);
     detectBpm.conf = sum > 0 ? c / Math.max(1, n) / (sum / cnt) : 0;
   }
-  return [bpm, bpm * 2, bpm / 2].sort((x, y) => Math.abs(Math.log(x / S.bpm)) - Math.abs(Math.log(y / S.bpm)))[0];
+  /* v1.148 old records (78s, jazz, gospel, film strings, anything before 1965) are more likely 75 BPM than 150: a fast reading counts as further away */
+  const far = x => Math.abs(Math.log(x / S.bpm)) + (detectBpm.old && x > 132 ? 0.22 : 0);
+  return [bpm, bpm * 2, bpm / 2].sort((x, y) => far(x) - far(y))[0];
 }
 /* move the cut to the strongest hit within one beat, so the loop starts on a beat */
 function onsetSnap(buf, st, beat) {
@@ -184,7 +186,9 @@ function digAnalyse(D) {
   const b = D.buf,
     sr = b.sampleRate,
     a = b.getChannelData(0);
+  detectBpm.old = /78s|JAZZ|GOSPEL|STRINGS/.test(D.genre || '') || (+((D.credit && D.credit.year) || 0) > 1800 && +D.credit.year < 1965);
   D.bpm = detectBpm(b);
+  detectBpm.old = false;
   D.conf = detectBpm.conf || 0;
   const s0 = Math.floor(Math.max(0, a.length / 2 - 8 * sr));
   D.kroot = detectKey(a, sr, s0, Math.min(a.length, s0 + 16 * sr));

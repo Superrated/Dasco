@@ -470,13 +470,15 @@ function digBag(key, make) {
 }
 /* which crate this dig uses: the picked one, or with ANY CRATE the next from a shuffled round of all crates */
 const digGi = () => (S.digG === -1 ? digBag('any', () => DIG_GENRES.slice(0, DIG_MUSIC).map((_, i) => i)) : digIx());
-const digRecScore = D =>
+/* v1.148 RELAXED: with KEEP PITCH (clean time stretch) a record may be 15% off your tempo (8% without), and the key counts less: KEY MATCH tunes it */
+const digTol = () => (typeof ssOk === 'function' && ssOk() && smpKeep() ? 0.15 : 0.08),
+  digRecScore = D =>
     D.beatless
       ? 0.55
-      : clamp(1 - D.stretch / 0.08, 0, 1) * 0.45 +
-        clamp(1 - Math.abs(keyShift(D.kroot)) / 6, 0, 1) * 0.3 +
-        clamp(D.conf / 3, 0, 1) * 0.25,
-  digFits = D => !!D && (D.beatless || D.stretch <= 0.08) && D.score >= 0.68;
+      : clamp(1 - D.stretch / digTol(), 0, 1) * 0.45 +
+        clamp(1 - Math.abs(keyShift(D.kroot)) / 8, 0, 1) * 0.15 +
+        clamp(D.conf / 3, 0, 1) * 0.4,
+  digFits = D => !!D && (D.beatless || D.stretch <= digTol()) && D.score >= 0.6;
 /* a record is judged while another one may be playing: DIG is swapped in only for the (blocking) analysis steps, with a breath in between */
 async function digJudge(D) {
   const step = f => {
@@ -728,7 +730,7 @@ async function digFetch(gi, bg) {
     known = dugKnown(),
     fitK = d => {
       const k = known[d.identifier];
-      return !k ? 0 : k[1] || Math.abs(k[0] / S.bpm - 1) <= 0.08 ? 1 : -1;
+      return !k ? 0 : k[1] || Math.abs(k[0] / S.bpm - 1) <= digTol() ? 1 : -1;
     };
   let pool = docs.filter(d => !seen.has(d.identifier) && fitK(d) >= 0);
   if (pool.length < 3) pool = docs.filter(d => fitK(d) >= 0);
@@ -747,7 +749,7 @@ async function digFetch(gi, bg) {
   const W = digSaver() ? 1 : 2,
     miss = D =>
       say(
-        !D.beatless && D.stretch > 0.08
+        !D.beatless && D.stretch > digTol()
           ? 'That one runs at ' + Math.round(D.bpm) + ' BPM, too far from your ' + S.bpm + '. Digging on...'
           : Math.abs(keyShift(D.kroot)) > 2
             ? 'That one sits in another key. Digging on...'
@@ -819,6 +821,8 @@ const ROLE_SAY = {
 };
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
 function digShow(D, how) {
+  /* v1.148 a new record always starts with KEY MATCH on */
+  S.smpKey = true;
   if (!D.at || D.at.bpm !== S.bpm || D.at.root !== grooveRoot()) {
     D.stretch = Math.abs(D.bpm / S.bpm - 1);
     D.cands = null;
@@ -906,7 +910,7 @@ async function crateDig() {
     D = await q.p;
     if (D) {
       D.stretch = Math.abs(D.bpm / S.bpm - 1);
-      if (!D.beatless && D.stretch > 0.08) D = null;
+      if (!D.beatless && D.stretch > digTol()) D = null;
     }
   }
   if (!D) {

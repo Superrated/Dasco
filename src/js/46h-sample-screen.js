@@ -246,8 +246,40 @@ function smpTop(p) {
       });
       cr.append(b);
     });
+    /* v1.148 FINE TUNE right on the pick page: record tempo, nudge the start, KEY MATCH */
+    const fix = f => () => {
+      f();
+      digCut();
+      SMP.mangled = null;
+      saveSoon();
+      redo();
+    };
+    const fine = [
+      rowOf(
+        'playrow',
+        act('− BPM', fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))),
+        act(DIG.bpm.toFixed(1) + ' BPM ⇄', fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))),
+        act('+ BPM', fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5))))
+      ),
+      rowOf(
+        'playrow',
+        act('◂ NUDGE', fix(() => (DIG.st = Math.max(0, DIG.st - DIG.buf.sampleRate * 0.01)))),
+        act(
+          S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
+          () => {
+            S.smpKey = S.smpKey === false;
+            sgtSay(S.smpKey ? 'Tuned to your key.' : 'In its own key.');
+            saveSoon();
+            redo();
+          },
+          S.smpKey !== false ? 'on' : ''
+        ),
+        act('NUDGE ▸', fix(() => (DIG.st = Math.min(DIG.buf.length - 1, DIG.st + DIG.buf.sampleRate * 0.01))))
+      )
+    ];
     R.push(
       cr,
+      ...fine,
       rowOf(
         'playrow',
         act('✓ KEEP THIS ONE', keep, 'kgo'),

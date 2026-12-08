@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.147';
+const VERSION = '1.148';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -29123,8 +29123,40 @@ function smpTop(p) {
       });
       cr.append(b);
     });
+    /* v1.148 FINE TUNE right on the pick page: record tempo, nudge the start, KEY MATCH */
+    const fix = f => () => {
+      f();
+      digCut();
+      SMP.mangled = null;
+      saveSoon();
+      redo();
+    };
+    const fine = [
+      rowOf(
+        'playrow',
+        act('− BPM', fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))),
+        act(DIG.bpm.toFixed(1) + ' BPM ⇄', fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))),
+        act('+ BPM', fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5))))
+      ),
+      rowOf(
+        'playrow',
+        act('◂ NUDGE', fix(() => (DIG.st = Math.max(0, DIG.st - DIG.buf.sampleRate * 0.01)))),
+        act(
+          S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
+          () => {
+            S.smpKey = S.smpKey === false;
+            sgtSay(S.smpKey ? 'Tuned to your key.' : 'In its own key.');
+            saveSoon();
+            redo();
+          },
+          S.smpKey !== false ? 'on' : ''
+        ),
+        act('NUDGE ▸', fix(() => (DIG.st = Math.min(DIG.buf.length - 1, DIG.st + DIG.buf.sampleRate * 0.01))))
+      )
+    ];
     R.push(
       cr,
+      ...fine,
       rowOf(
         'playrow',
         act('✓ KEEP THIS ONE', keep, 'kgo'),
@@ -31767,8 +31799,13 @@ function smpApply() {
       M.smpLfoG.connect(M.smpF2.detune);
       M.smpLfo.start();
     }
-    M.smpLfo.frequency.setTargetAtTime(sw ? S.bpm / 60 / sw : 0.1, t, 0.02);
-    M.smpLfoG.gain.setTargetAtTime(sw ? 2400 : 0, t, 0.05);
+    /* v1.148 the free-running wobble is gone: smpSweep moves the filter in time with the bars (see smpStep) */
+    M.smpLfoG.gain.setTargetAtTime(0, t, 0.05);
+    if (!sw)
+      [M.smpF1, M.smpF2].forEach(f => {
+        f.detune.cancelScheduledValues(t);
+        f.detune.setTargetAtTime(0, t, 0.05);
+      });
   }
   {
     /* v1.0: the loop loses its low end whenever your bass plays with it (it used to only when the loop sat on top of the whole band) */ const full =
@@ -32006,9 +32043,35 @@ function smpLenName() {
 function smpStart() {
   return smpLen() >= 32 ? 0 : (((S.smpStart || 0) % 32) + 32) % 32;
 }
+/* v1.148 SWEEP, refined: locked to the bars. Each period the filter starts closed, opens smoothly (log-shaped, like a hand on the knob)
+   up to where FILTER is set at the middle, and closes again. LOW PASS opens from about 200 Hz, HIGH PASS thins out and comes back, BAND PASS travels. */
+function smpSweep(x) {
+  const sw = smpSW()[0];
+  if (!sw || !M.smpF1 || x.s % (sw * 4)) return;
+  const ft = smpFT()[0],
+    per = sw * (60 / S.bpm),
+    top = Math.min(20000, 80 * Math.pow(2, smpK('filter', 1) * 8)),
+    dep =
+      ft === 'lowpass' ? Math.min(5400, Math.max(1200, 1200 * Math.log2(top / 200))) : ft === 'highpass' ? 3600 : 3000,
+    N = 64,
+    c = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const u = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+    c[i] = ft === 'lowpass' ? -dep * (1 - u) : ft === 'highpass' ? dep * u : dep * (u - 0.5);
+  }
+  [M.smpF1, M.smpF2].forEach(f => {
+    try {
+      f.detune.cancelScheduledValues(x.t);
+      f.detune.setValueCurveAtTime(c, x.t, per * 0.999);
+    } catch (e) {
+      quiet(e);
+    }
+  });
+}
 function smpStep(x) {
   if (!S.smp.on || !SMP) return;
   smpChain();
+  smpSweep(x);
   if (S.smpBuild && x.s % 16 === 0) smpBuildBar();
   /* v1.1 LOOP SHRINKS (a build): the loop's first bar repeats in shorter and shorter pieces: 1 bar, 1/2, 1/4, 1/8 */
   if (S.mode === 'track' && S.curBar && S.curBar.loopRpt) {
@@ -32896,13 +32959,15 @@ function digBag(key, make) {
 }
 /* which crate this dig uses: the picked one, or with ANY CRATE the next from a shuffled round of all crates */
 const digGi = () => (S.digG === -1 ? digBag('any', () => DIG_GENRES.slice(0, DIG_MUSIC).map((_, i) => i)) : digIx());
-const digRecScore = D =>
+/* v1.148 RELAXED: with KEEP PITCH (clean time stretch) a record may be 15% off your tempo (8% without), and the key counts less: KEY MATCH tunes it */
+const digTol = () => (typeof ssOk === 'function' && ssOk() && smpKeep() ? 0.15 : 0.08),
+  digRecScore = D =>
     D.beatless
       ? 0.55
-      : clamp(1 - D.stretch / 0.08, 0, 1) * 0.45 +
-        clamp(1 - Math.abs(keyShift(D.kroot)) / 6, 0, 1) * 0.3 +
-        clamp(D.conf / 3, 0, 1) * 0.25,
-  digFits = D => !!D && (D.beatless || D.stretch <= 0.08) && D.score >= 0.68;
+      : clamp(1 - D.stretch / digTol(), 0, 1) * 0.45 +
+        clamp(1 - Math.abs(keyShift(D.kroot)) / 8, 0, 1) * 0.15 +
+        clamp(D.conf / 3, 0, 1) * 0.4,
+  digFits = D => !!D && (D.beatless || D.stretch <= digTol()) && D.score >= 0.6;
 /* a record is judged while another one may be playing: DIG is swapped in only for the (blocking) analysis steps, with a breath in between */
 async function digJudge(D) {
   const step = f => {
@@ -33154,7 +33219,7 @@ async function digFetch(gi, bg) {
     known = dugKnown(),
     fitK = d => {
       const k = known[d.identifier];
-      return !k ? 0 : k[1] || Math.abs(k[0] / S.bpm - 1) <= 0.08 ? 1 : -1;
+      return !k ? 0 : k[1] || Math.abs(k[0] / S.bpm - 1) <= digTol() ? 1 : -1;
     };
   let pool = docs.filter(d => !seen.has(d.identifier) && fitK(d) >= 0);
   if (pool.length < 3) pool = docs.filter(d => fitK(d) >= 0);
@@ -33173,7 +33238,7 @@ async function digFetch(gi, bg) {
   const W = digSaver() ? 1 : 2,
     miss = D =>
       say(
-        !D.beatless && D.stretch > 0.08
+        !D.beatless && D.stretch > digTol()
           ? 'That one runs at ' + Math.round(D.bpm) + ' BPM, too far from your ' + S.bpm + '. Digging on...'
           : Math.abs(keyShift(D.kroot)) > 2
             ? 'That one sits in another key. Digging on...'
@@ -33245,6 +33310,8 @@ const ROLE_SAY = {
 };
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
 function digShow(D, how) {
+  /* v1.148 a new record always starts with KEY MATCH on */
+  S.smpKey = true;
   if (!D.at || D.at.bpm !== S.bpm || D.at.root !== grooveRoot()) {
     D.stretch = Math.abs(D.bpm / S.bpm - 1);
     D.cands = null;
@@ -33332,7 +33399,7 @@ async function crateDig() {
     D = await q.p;
     if (D) {
       D.stretch = Math.abs(D.bpm / S.bpm - 1);
-      if (!D.beatless && D.stretch > 0.08) D = null;
+      if (!D.beatless && D.stretch > digTol()) D = null;
     }
   }
   if (!D) {
@@ -33521,7 +33588,9 @@ function detectBpm(buf) {
       c += env[i] * Math.max(env[Math.floor(i + lag)], env[Math.ceil(i + lag)]);
     detectBpm.conf = sum > 0 ? c / Math.max(1, n) / (sum / cnt) : 0;
   }
-  return [bpm, bpm * 2, bpm / 2].sort((x, y) => Math.abs(Math.log(x / S.bpm)) - Math.abs(Math.log(y / S.bpm)))[0];
+  /* v1.148 old records (78s, jazz, gospel, film strings, anything before 1965) are more likely 75 BPM than 150: a fast reading counts as further away */
+  const far = x => Math.abs(Math.log(x / S.bpm)) + (detectBpm.old && x > 132 ? 0.22 : 0);
+  return [bpm, bpm * 2, bpm / 2].sort((x, y) => far(x) - far(y))[0];
 }
 /* move the cut to the strongest hit within one beat, so the loop starts on a beat */
 function onsetSnap(buf, st, beat) {
@@ -33638,7 +33707,9 @@ function digAnalyse(D) {
   const b = D.buf,
     sr = b.sampleRate,
     a = b.getChannelData(0);
+  detectBpm.old = /78s|JAZZ|GOSPEL|STRINGS/.test(D.genre || '') || (+((D.credit && D.credit.year) || 0) > 1800 && +D.credit.year < 1965);
   D.bpm = detectBpm(b);
+  detectBpm.old = false;
   D.conf = detectBpm.conf || 0;
   const s0 = Math.floor(Math.max(0, a.length / 2 - 8 * sr));
   D.kroot = detectKey(a, sr, s0, Math.min(a.length, s0 + 16 * sr));

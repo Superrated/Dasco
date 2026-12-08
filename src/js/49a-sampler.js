@@ -220,8 +220,13 @@ function smpApply() {
       M.smpLfoG.connect(M.smpF2.detune);
       M.smpLfo.start();
     }
-    M.smpLfo.frequency.setTargetAtTime(sw ? S.bpm / 60 / sw : 0.1, t, 0.02);
-    M.smpLfoG.gain.setTargetAtTime(sw ? 2400 : 0, t, 0.05);
+    /* v1.148 the free-running wobble is gone: smpSweep moves the filter in time with the bars (see smpStep) */
+    M.smpLfoG.gain.setTargetAtTime(0, t, 0.05);
+    if (!sw)
+      [M.smpF1, M.smpF2].forEach(f => {
+        f.detune.cancelScheduledValues(t);
+        f.detune.setTargetAtTime(0, t, 0.05);
+      });
   }
   {
     /* v1.0: the loop loses its low end whenever your bass plays with it (it used to only when the loop sat on top of the whole band) */ const full =
@@ -459,9 +464,35 @@ function smpLenName() {
 function smpStart() {
   return smpLen() >= 32 ? 0 : (((S.smpStart || 0) % 32) + 32) % 32;
 }
+/* v1.148 SWEEP, refined: locked to the bars. Each period the filter starts closed, opens smoothly (log-shaped, like a hand on the knob)
+   up to where FILTER is set at the middle, and closes again. LOW PASS opens from about 200 Hz, HIGH PASS thins out and comes back, BAND PASS travels. */
+function smpSweep(x) {
+  const sw = smpSW()[0];
+  if (!sw || !M.smpF1 || x.s % (sw * 4)) return;
+  const ft = smpFT()[0],
+    per = sw * (60 / S.bpm),
+    top = Math.min(20000, 80 * Math.pow(2, smpK('filter', 1) * 8)),
+    dep =
+      ft === 'lowpass' ? Math.min(5400, Math.max(1200, 1200 * Math.log2(top / 200))) : ft === 'highpass' ? 3600 : 3000,
+    N = 64,
+    c = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const u = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+    c[i] = ft === 'lowpass' ? -dep * (1 - u) : ft === 'highpass' ? dep * u : dep * (u - 0.5);
+  }
+  [M.smpF1, M.smpF2].forEach(f => {
+    try {
+      f.detune.cancelScheduledValues(x.t);
+      f.detune.setValueCurveAtTime(c, x.t, per * 0.999);
+    } catch (e) {
+      quiet(e);
+    }
+  });
+}
 function smpStep(x) {
   if (!S.smp.on || !SMP) return;
   smpChain();
+  smpSweep(x);
   if (S.smpBuild && x.s % 16 === 0) smpBuildBar();
   /* v1.1 LOOP SHRINKS (a build): the loop's first bar repeats in shorter and shorter pieces: 1 bar, 1/2, 1/4, 1/8 */
   if (S.mode === 'track' && S.curBar && S.curBar.loopRpt) {
