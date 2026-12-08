@@ -718,23 +718,27 @@ function advance(t, x, k) {
    on top, so the drop lands on the hook you know. JACK and PLATEAU keep their breaks raw. PACK MOVES off switches it off.
    [sound, how loud, style] arp = ITALO: the hook's notes pulse in 8ths, an octave apart */
 const BREAK_MEL = {
-  philly: ['dxstrings', 0.75],
-  paris: ['housepiano', 0.7],
-  cosmic: ['spacelead', 0.65],
+  philly: ['dxstrings', 0.75, 'half'],
+  paris: ['housepiano', 0.7, 'sparse'],
+  cosmic: ['spacelead', 0.65, 'half'],
   italo: ['moroder', 0.7, 'arp'],
-  munich: ['solinalead', 0.7],
-  modern: ['dxepiano', 0.7],
-  sunset: ['solinalead', 0.65],
-  garage: ['dxepiano', 0.7],
-  rink: ['dxstrings', 0.7]
+  munich: ['solinalead', 0.7, 'half'],
+  modern: ['dxepiano', 0.7, 'first'],
+  sunset: ['solinalead', 0.65, 'sparse'],
+  garage: ['dxepiano', 0.7, 'first'],
+  rink: ['dxstrings', 0.7, 'half']
 };
+/* v1.124 the packs tell it differently: half = the hook at half speed; sparse = only its accents and phrase starts;
+   first = one long note per bar, the hook's first; arp = half speed with an 8th pulse. The BREAK knob: SHORT no melody, LIGHT just a hint (first) */
 function breakMel(x) {
   const B = BREAK_MEL[S.pack];
   if (!x.track || !B || S.packMoves === false || (BLOCKS[S.blk] || {}).id !== 'break') return;
   if (x.on && x.on('lead')) return;
-  const P = S.players.lead;
-  if (!P || P.mute || !P.spec) return;
-  const pb = Math.max(0, S.pbar || 0),
+  const P = S.players.lead,
+    bk = pkKn('brk');
+  if (!P || P.mute || !P.spec || bk === 0) return;
+  const style = bk === 1 ? 'first' : B[2] || 'half',
+    pb = Math.max(0, S.pbar || 0),
     keep = [S.hookTone, S.hookEvery, S.hkVelMul];
   try {
     S.hookEvery = 1;
@@ -746,6 +750,22 @@ function breakMel(x) {
     }
     S.hookTone = B[0];
     S.hkVelMul = B[1];
+    const L = x.pat('lead');
+    if (style === 'sparse' || style === 'first') {
+      const e = L[x.s];
+      if (!e) return;
+      const b0 = Math.floor(x.s / 16) * 16;
+      if (style === 'first') {
+        if (L.slice(b0, x.s).some(Boolean)) return;
+        const x2 = Object.create(x);
+        x2.d = x.d * 4;
+        PLAY.lead(x2);
+        return;
+      }
+      if (!(e.acc || !L[(x.s + L.length - 1) % L.length])) return;
+      PLAY.lead(x);
+      return;
+    }
     if (x.bs % 2) return;
     const src = ((pb * 16 + x.bs) >> 1) % 64,
       x2 = Object.create(x);
@@ -753,9 +773,8 @@ function breakMel(x) {
     x2.bs = src % 16;
     x2.bar = Math.floor(src / 16);
     x2.d = x.d * 2;
-    const had = x.pat('lead')[src];
-    if (had) PLAY.lead(x2);
-    else if (B[2] === 'arp' && M.lastLead)
+    if (L[src]) PLAY.lead(x2);
+    else if (style === 'arp' && M.lastLead)
       leadNote(x.t + x.sw, M.lastLead + ((x.bs / 2) % 2 ? 12 : 0), x.d * 0.9, 0, { kind: B[0], vel: 0.75, nodbl: 1 });
   } finally {
     [S.hookTone, S.hookEvery, S.hkVelMul] = keep;

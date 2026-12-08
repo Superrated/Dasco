@@ -855,6 +855,19 @@ function lastPeakNext() {
   while (F[j] === 6) j++;
   return F[i] === 6 && F[S.songPos] !== 6 && !F.slice(j).includes(6);
 }
+/* v1.124 PACK KNOBS: four chips on the pack sheet, five steps each, the middle one = the pack as it was. Kept per pack (S.pkKn).
+   VIBE: brightness and space. BREAK: how full or empty the break gets, and how much of the break melody plays.
+   BUILD: how big the rise into the HOOK and the PEAK is. MOVES: how many fills and small drop-outs. Every step sounds right. */
+const PK_KN = [
+  ['vibe', 'VIBE', ['SOFT', 'MELLOW', 'AS PACK', 'HOT', 'WILD']],
+  ['brk', 'BREAK', ['SHORT', 'LIGHT', 'AS PACK', 'DEEP', 'EMPTY']],
+  ['build', 'BUILD', ['NONE', 'SMALL', 'AS PACK', 'BIG', 'HUGE']],
+  ['moves', 'MOVES', ['STEADY', 'FEW', 'AS PACK', 'MORE', 'LOTS']]
+];
+function pkKn(k) {
+  const o = S.pkKn && S.pkKn[S.pack];
+  return o && o[k] != null ? o[k] : 2;
+}
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
@@ -942,8 +955,28 @@ function packPlan(P, k, v) {
       P.forEach(b => (b.pkBuild = id));
     }
   }
-  /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again */
-  if ([2, 3, 4, 6].includes(k) && v > 0 && pk.mid && pk.mid !== 'none') {
+  /* v1.124 BREAK knob: SHORT keeps bass and guitar in, DEEP drops the percussion, EMPTY leaves only chords, strings and the melody */
+  if (k === 5 && S.packMoves !== false) {
+    const bk = pkKn('brk');
+    if (bk === 0) P.forEach(b => (b.parts = [...new Set([...b.parts, 'bass', 'chank'])]));
+    else if (bk === 3) P.forEach(b => (b.parts = b.parts.filter(q => q !== 'perc')));
+    else if (bk === 4)
+      P.forEach(b => {
+        b.parts = b.parts.filter(q => q === 'keys' || q === 'lead' || q === 'hstr');
+        b.strings = b.strings || 'swell';
+      });
+  }
+  /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again
+     (v1.124 MOVES: STEADY none, MORE also the first time round, LOTS a second one) */
+  const mvK = S.packMoves === false ? 2 : pkKn('moves');
+  if (mvK === 4 && [2, 3, 4, 6].includes(k) && pk.mid && pk.mid !== 'none') {
+    const mv = Array.isArray(pk.mid) ? pk.mid[pk.mid.length - 1] : pk.mid;
+    if (mv !== 'none' && P[1] && P[1].parts.includes('drums') && !P[1].tomFill) {
+      if (mv === 'kickDrop') P[1].noKick = true;
+      else P[1][mv] = true;
+    }
+  }
+  if (mvK > 0 && [2, 3, 4, 6].includes(k) && (v > 0 || mvK >= 3) && pk.mid && pk.mid !== 'none') {
     const mv = Array.isArray(pk.mid) ? pk.mid[0] : pk.mid,
       bar = v % 2 ? 3 : 5;
     if (mv !== 'none' && P[bar] && P[bar].parts.includes('drums') && !P[bar].tomFill) {
@@ -961,7 +994,7 @@ function packPlan(P, k, v) {
   /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
   P.forEach(b => {
     if (b.tomFill && b.parts.includes('drums')) {
-      if (r() > (pk.fillRate ?? 1)) {
+      if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK]) {
         b.tomFill = false;
         return;
       }
@@ -979,7 +1012,8 @@ function packBuild(pk, b, r) {
   if (!P) return;
   const at = i => (i === S.pbar ? b : P[i]),
     nk = typeof peekNext === 'function' ? peekNext() : null,
-    big = nk === 6 || (S.blk === 5 && nk === 4);
+    bu = S.packMoves === false ? 2 : pkKn('build'),
+    big = bu >= 3 || (bu === 2 && (nk === 6 || (S.blk === 5 && nk === 4)));
   S.landDrop = (big && pk.drop[1]) || pk.drop[0];
   const own = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).build;
   if (own && own !== 'auto') {
@@ -996,10 +1030,14 @@ function packBuild(pk, b, r) {
     S.lastBuild = 'kickHook';
     return;
   }
+  if (bu === 0) {
+    S.lastBuild = 'none';
+    return;
+  } /* v1.124 BUILD: NONE */
   const id = (big && pk.build[1]) || pk.build[0];
   applyBuild(id, at);
   packOpen(at, pk);
-  packStages(at, big || nk === 4 || nk === 6, true, big);
+  packStages(at, big || nk === 4 || nk === 6, bu !== 1, big);
   packTame(at, pk);
   markBloom(at);
   /* v1.1: every step up into the HOOK or the PEAK is staged */ S.lastBuild = id;

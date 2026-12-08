@@ -366,8 +366,38 @@ function packSheet() {
       x.append(el('b', '', n), el('small', '', formMins(k)));
       lg.append(x);
     });
+    /* v1.124 the four pack knobs */
+    const kr = el('div', 'pkknobs');
+    kr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0';
+    PK_KN.forEach(([k, cap, W]) => {
+      const ch = kchip(
+        'cyc',
+        cap,
+        W[pkKn(k)],
+        () => {
+          S.pkKn = S.pkKn || {};
+          const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
+          o[k] = (pkKn(k) + 1) % 5;
+          kset(ch, W[o[k]], o[k] !== 2);
+          S.plan = null;
+          saveSoon();
+          try {
+            buildBlocks();
+            topLiftSet();
+          } catch (e) {
+            quiet(e);
+          }
+        },
+        pkKn(k) !== 2
+      );
+      const sm = ch.querySelector('small');
+      if (sm) sm.style.cssText = 'display:block;font-size:9px;opacity:.75;letter-spacing:.08em';
+      ch.style.padding = '6px 2px';
+      kr.append(ch);
+    });
     b.append(
       g,
+      kr,
       el('h3', 'aph', 'SONG LENGTH · at ' + S.bpm + ' BPM'),
       lg,
       row(

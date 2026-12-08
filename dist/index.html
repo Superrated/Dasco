@@ -7032,7 +7032,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.123';
+const VERSION = '1.124';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -14385,6 +14385,19 @@ function lastPeakNext() {
   while (F[j] === 6) j++;
   return F[i] === 6 && F[S.songPos] !== 6 && !F.slice(j).includes(6);
 }
+/* v1.124 PACK KNOBS: four chips on the pack sheet, five steps each, the middle one = the pack as it was. Kept per pack (S.pkKn).
+   VIBE: brightness and space. BREAK: how full or empty the break gets, and how much of the break melody plays.
+   BUILD: how big the rise into the HOOK and the PEAK is. MOVES: how many fills and small drop-outs. Every step sounds right. */
+const PK_KN = [
+  ['vibe', 'VIBE', ['SOFT', 'MELLOW', 'AS PACK', 'HOT', 'WILD']],
+  ['brk', 'BREAK', ['SHORT', 'LIGHT', 'AS PACK', 'DEEP', 'EMPTY']],
+  ['build', 'BUILD', ['NONE', 'SMALL', 'AS PACK', 'BIG', 'HUGE']],
+  ['moves', 'MOVES', ['STEADY', 'FEW', 'AS PACK', 'MORE', 'LOTS']]
+];
+function pkKn(k) {
+  const o = S.pkKn && S.pkKn[S.pack];
+  return o && o[k] != null ? o[k] : 2;
+}
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
@@ -14472,8 +14485,28 @@ function packPlan(P, k, v) {
       P.forEach(b => (b.pkBuild = id));
     }
   }
-  /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again */
-  if ([2, 3, 4, 6].includes(k) && v > 0 && pk.mid && pk.mid !== 'none') {
+  /* v1.124 BREAK knob: SHORT keeps bass and guitar in, DEEP drops the percussion, EMPTY leaves only chords, strings and the melody */
+  if (k === 5 && S.packMoves !== false) {
+    const bk = pkKn('brk');
+    if (bk === 0) P.forEach(b => (b.parts = [...new Set([...b.parts, 'bass', 'chank'])]));
+    else if (bk === 3) P.forEach(b => (b.parts = b.parts.filter(q => q !== 'perc')));
+    else if (bk === 4)
+      P.forEach(b => {
+        b.parts = b.parts.filter(q => q === 'keys' || q === 'lead' || q === 'hstr');
+        b.strings = b.strings || 'swell';
+      });
+  }
+  /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again
+     (v1.124 MOVES: STEADY none, MORE also the first time round, LOTS a second one) */
+  const mvK = S.packMoves === false ? 2 : pkKn('moves');
+  if (mvK === 4 && [2, 3, 4, 6].includes(k) && pk.mid && pk.mid !== 'none') {
+    const mv = Array.isArray(pk.mid) ? pk.mid[pk.mid.length - 1] : pk.mid;
+    if (mv !== 'none' && P[1] && P[1].parts.includes('drums') && !P[1].tomFill) {
+      if (mv === 'kickDrop') P[1].noKick = true;
+      else P[1][mv] = true;
+    }
+  }
+  if (mvK > 0 && [2, 3, 4, 6].includes(k) && (v > 0 || mvK >= 3) && pk.mid && pk.mid !== 'none') {
     const mv = Array.isArray(pk.mid) ? pk.mid[0] : pk.mid,
       bar = v % 2 ? 3 : 5;
     if (mv !== 'none' && P[bar] && P[bar].parts.includes('drums') && !P[bar].tomFill) {
@@ -14491,7 +14524,7 @@ function packPlan(P, k, v) {
   /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
   P.forEach(b => {
     if (b.tomFill && b.parts.includes('drums')) {
-      if (r() > (pk.fillRate ?? 1)) {
+      if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK]) {
         b.tomFill = false;
         return;
       }
@@ -14509,7 +14542,8 @@ function packBuild(pk, b, r) {
   if (!P) return;
   const at = i => (i === S.pbar ? b : P[i]),
     nk = typeof peekNext === 'function' ? peekNext() : null,
-    big = nk === 6 || (S.blk === 5 && nk === 4);
+    bu = S.packMoves === false ? 2 : pkKn('build'),
+    big = bu >= 3 || (bu === 2 && (nk === 6 || (S.blk === 5 && nk === 4)));
   S.landDrop = (big && pk.drop[1]) || pk.drop[0];
   const own = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).build;
   if (own && own !== 'auto') {
@@ -14526,10 +14560,14 @@ function packBuild(pk, b, r) {
     S.lastBuild = 'kickHook';
     return;
   }
+  if (bu === 0) {
+    S.lastBuild = 'none';
+    return;
+  } /* v1.124 BUILD: NONE */
   const id = (big && pk.build[1]) || pk.build[0];
   applyBuild(id, at);
   packOpen(at, pk);
-  packStages(at, big || nk === 4 || nk === 6, true, big);
+  packStages(at, big || nk === 4 || nk === 6, bu !== 1, big);
   packTame(at, pk);
   markBloom(at);
   /* v1.1: every step up into the HOOK or the PEAK is staged */ S.lastBuild = id;
@@ -16228,8 +16266,38 @@ function packSheet() {
       x.append(el('b', '', n), el('small', '', formMins(k)));
       lg.append(x);
     });
+    /* v1.124 the four pack knobs */
+    const kr = el('div', 'pkknobs');
+    kr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0';
+    PK_KN.forEach(([k, cap, W]) => {
+      const ch = kchip(
+        'cyc',
+        cap,
+        W[pkKn(k)],
+        () => {
+          S.pkKn = S.pkKn || {};
+          const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
+          o[k] = (pkKn(k) + 1) % 5;
+          kset(ch, W[o[k]], o[k] !== 2);
+          S.plan = null;
+          saveSoon();
+          try {
+            buildBlocks();
+            topLiftSet();
+          } catch (e) {
+            quiet(e);
+          }
+        },
+        pkKn(k) !== 2
+      );
+      const sm = ch.querySelector('small');
+      if (sm) sm.style.cssText = 'display:block;font-size:9px;opacity:.75;letter-spacing:.08em';
+      ch.style.padding = '6px 2px';
+      kr.append(ch);
+    });
     b.append(
       g,
+      kr,
       el('h3', 'aph', 'SONG LENGTH · at ' + S.bpm + ' BPM'),
       lg,
       row(
@@ -16965,6 +17033,7 @@ function ensureAudio() {
   {
     const hp = BQ('highpass', 380, 0.6),
       g = G(0.45);
+    M.plateOut = g;
     M.plate.connect(hp).connect(g).connect(M.musicBus);
     M.plSend = {};
     M.ecSend = {};
@@ -17609,7 +17678,10 @@ function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,
     tt = t || ctx.currentTime;
-  M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0), tt, 0.4);
+  const vi = typeof pkKn === 'function' ? pkKn('vibe') - 2 : 0; /* v1.124 VIBE: -2 SOFT .. +2 WILD: darker and drier, or brighter and bigger */
+  M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2, tt, 0.4);
+  if (M.plateOut) M.plateOut.gain.setTargetAtTime(0.45 * (1 + 0.22 * vi), tt, 0.4);
+  if (M.echoOut) M.echoOut.gain.setTargetAtTime(0.8 * (1 + 0.18 * vi), tt, 0.4);
   try {
     bpSet(tt);
   } catch (e) {
@@ -34982,23 +35054,27 @@ function advance(t, x, k) {
    on top, so the drop lands on the hook you know. JACK and PLATEAU keep their breaks raw. PACK MOVES off switches it off.
    [sound, how loud, style] arp = ITALO: the hook's notes pulse in 8ths, an octave apart */
 const BREAK_MEL = {
-  philly: ['dxstrings', 0.75],
-  paris: ['housepiano', 0.7],
-  cosmic: ['spacelead', 0.65],
+  philly: ['dxstrings', 0.75, 'half'],
+  paris: ['housepiano', 0.7, 'sparse'],
+  cosmic: ['spacelead', 0.65, 'half'],
   italo: ['moroder', 0.7, 'arp'],
-  munich: ['solinalead', 0.7],
-  modern: ['dxepiano', 0.7],
-  sunset: ['solinalead', 0.65],
-  garage: ['dxepiano', 0.7],
-  rink: ['dxstrings', 0.7]
+  munich: ['solinalead', 0.7, 'half'],
+  modern: ['dxepiano', 0.7, 'first'],
+  sunset: ['solinalead', 0.65, 'sparse'],
+  garage: ['dxepiano', 0.7, 'first'],
+  rink: ['dxstrings', 0.7, 'half']
 };
+/* v1.124 the packs tell it differently: half = the hook at half speed; sparse = only its accents and phrase starts;
+   first = one long note per bar, the hook's first; arp = half speed with an 8th pulse. The BREAK knob: SHORT no melody, LIGHT just a hint (first) */
 function breakMel(x) {
   const B = BREAK_MEL[S.pack];
   if (!x.track || !B || S.packMoves === false || (BLOCKS[S.blk] || {}).id !== 'break') return;
   if (x.on && x.on('lead')) return;
-  const P = S.players.lead;
-  if (!P || P.mute || !P.spec) return;
-  const pb = Math.max(0, S.pbar || 0),
+  const P = S.players.lead,
+    bk = pkKn('brk');
+  if (!P || P.mute || !P.spec || bk === 0) return;
+  const style = bk === 1 ? 'first' : B[2] || 'half',
+    pb = Math.max(0, S.pbar || 0),
     keep = [S.hookTone, S.hookEvery, S.hkVelMul];
   try {
     S.hookEvery = 1;
@@ -35010,6 +35086,22 @@ function breakMel(x) {
     }
     S.hookTone = B[0];
     S.hkVelMul = B[1];
+    const L = x.pat('lead');
+    if (style === 'sparse' || style === 'first') {
+      const e = L[x.s];
+      if (!e) return;
+      const b0 = Math.floor(x.s / 16) * 16;
+      if (style === 'first') {
+        if (L.slice(b0, x.s).some(Boolean)) return;
+        const x2 = Object.create(x);
+        x2.d = x.d * 4;
+        PLAY.lead(x2);
+        return;
+      }
+      if (!(e.acc || !L[(x.s + L.length - 1) % L.length])) return;
+      PLAY.lead(x);
+      return;
+    }
     if (x.bs % 2) return;
     const src = ((pb * 16 + x.bs) >> 1) % 64,
       x2 = Object.create(x);
@@ -35017,9 +35109,8 @@ function breakMel(x) {
     x2.bs = src % 16;
     x2.bar = Math.floor(src / 16);
     x2.d = x.d * 2;
-    const had = x.pat('lead')[src];
-    if (had) PLAY.lead(x2);
-    else if (B[2] === 'arp' && M.lastLead)
+    if (L[src]) PLAY.lead(x2);
+    else if (style === 'arp' && M.lastLead)
       leadNote(x.t + x.sw, M.lastLead + ((x.bs / 2) % 2 ? 12 : 0), x.d * 0.9, 0, { kind: B[0], vel: 0.75, nodbl: 1 });
   } finally {
     [S.hookTone, S.hookEvery, S.hkVelMul] = keep;

@@ -719,6 +719,7 @@ function ensureAudio() {
   {
     const hp = BQ('highpass', 380, 0.6),
       g = G(0.45);
+    M.plateOut = g;
     M.plate.connect(hp).connect(g).connect(M.musicBus);
     M.plSend = {};
     M.ecSend = {};
@@ -1363,7 +1364,10 @@ function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,
     tt = t || ctx.currentTime;
-  M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0), tt, 0.4);
+  const vi = typeof pkKn === 'function' ? pkKn('vibe') - 2 : 0; /* v1.124 VIBE: -2 SOFT .. +2 WILD: darker and drier, or brighter and bigger */
+  M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2, tt, 0.4);
+  if (M.plateOut) M.plateOut.gain.setTargetAtTime(0.45 * (1 + 0.22 * vi), tt, 0.4);
+  if (M.echoOut) M.echoOut.gain.setTargetAtTime(0.8 * (1 + 0.18 * vi), tt, 0.4);
   try {
     bpSet(tt);
   } catch (e) {
