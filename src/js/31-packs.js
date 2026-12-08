@@ -252,7 +252,7 @@ const PACKS = [
     id: 'jack',
     map: 'I1 R1 A2 H1 P1 B2 K.5 A1 H2 P2 r1 O2',
     n: 'WAREHOUSE JACK',
-    d: 'raw house: kick rolls, the kick drops out, a break of hats and percussion',
+    d: 'raw house: kick rolls, the kick drops out, a bass break with hats and percussion',
     era: 'house',
     pump: 0.42,
     swing: 0.56,
@@ -776,7 +776,7 @@ const PACK_HAND = {
 };
 /* BASS BREAK (v1.007): in these packs the BREAK strips the song to the bass alone, then the band comes back one part at a time:
    bass, then hats, then guitar, then chords and the kick. The bass never stops (the classic disco breakdown, and the long break of late-90s filter house) */
-const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1 };
+const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1, jack: 1 }; /* v1.102 jack: the break keeps its percussion */
 const packBassBrk = () => {
   const pk = curPack();
   return !!(pk && S.packMoves !== false && PACK_BASSBRK[pk.id]);
@@ -787,6 +787,7 @@ function bassBreak(P) {
   P.forEach((b, i) => {
     const st = Math.min(3, Math.floor((i * 4) / n));
     b.parts = steps[st].slice();
+    if (st >= 1 && curPack() && curPack().id === 'jack') b.parts.push('perc');
     b.hatsOnly = st === 1 || st === 2;
     b.kickOnly = false;
     b.noKick = st < 3 ? true : b.noKick;
@@ -815,7 +816,7 @@ function handPlan(P, k, pk) {
     b.hand = { p, a: +at(i / n).toFixed(3), z: +at((i + 1) / n).toFixed(3) };
   });
 }
-const PACK_VAMP = { munich: 1, italo: 1, rink: 1, sunset: 1, philly: 1, modern: 1, cosmic: 1 },
+const PACK_VAMP = { munich: 1, italo: 1, rink: 1, sunset: 1, philly: 1, modern: 1, cosmic: 1, plateau: 1 },
   PACK_STRIP = { munich: 1, italo: 1, rink: 1, garage: 1 };
 /* BIG FINISH: in these packs the strings double the hook an octave up through the last PEAK (slow hooks only: a fast arp on strings turns to mush) */
 const PACK_STRDBL = { philly: 1, sunset: 1, rink: 1, italo: 1 };

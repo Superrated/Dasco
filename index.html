@@ -6437,7 +6437,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.101';
+const VERSION = '1.102';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -13049,7 +13049,7 @@ const PACKS = [
     id: 'jack',
     map: 'I1 R1 A2 H1 P1 B2 K.5 A1 H2 P2 r1 O2',
     n: 'WAREHOUSE JACK',
-    d: 'raw house: kick rolls, the kick drops out, a break of hats and percussion',
+    d: 'raw house: kick rolls, the kick drops out, a bass break with hats and percussion',
     era: 'house',
     pump: 0.42,
     swing: 0.56,
@@ -13573,7 +13573,7 @@ const PACK_HAND = {
 };
 /* BASS BREAK (v1.007): in these packs the BREAK strips the song to the bass alone, then the band comes back one part at a time:
    bass, then hats, then guitar, then chords and the kick. The bass never stops (the classic disco breakdown, and the long break of late-90s filter house) */
-const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1 };
+const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1, jack: 1 }; /* v1.102 jack: the break keeps its percussion */
 const packBassBrk = () => {
   const pk = curPack();
   return !!(pk && S.packMoves !== false && PACK_BASSBRK[pk.id]);
@@ -13584,6 +13584,7 @@ function bassBreak(P) {
   P.forEach((b, i) => {
     const st = Math.min(3, Math.floor((i * 4) / n));
     b.parts = steps[st].slice();
+    if (st >= 1 && curPack() && curPack().id === 'jack') b.parts.push('perc');
     b.hatsOnly = st === 1 || st === 2;
     b.kickOnly = false;
     b.noKick = st < 3 ? true : b.noKick;
@@ -13612,7 +13613,7 @@ function handPlan(P, k, pk) {
     b.hand = { p, a: +at(i / n).toFixed(3), z: +at((i + 1) / n).toFixed(3) };
   });
 }
-const PACK_VAMP = { munich: 1, italo: 1, rink: 1, sunset: 1, philly: 1, modern: 1, cosmic: 1 },
+const PACK_VAMP = { munich: 1, italo: 1, rink: 1, sunset: 1, philly: 1, modern: 1, cosmic: 1, plateau: 1 },
   PACK_STRIP = { munich: 1, italo: 1, rink: 1, garage: 1 };
 /* BIG FINISH: in these packs the strings double the hook an octave up through the last PEAK (slow hooks only: a fast arp on strings turns to mush) */
 const PACK_STRDBL = { philly: 1, sunset: 1, rink: 1, italo: 1 };
@@ -23125,7 +23126,7 @@ function memCard() {
 function vibePick() {
   const W = VIBES.map(v => {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
-    return k * k + 0.5;
+    return k * k + 3; /* v1.102: +3 (was +0.5), so every progression still comes up now and then */
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < VIBES.length; i++) {
@@ -23293,7 +23294,6 @@ const pickSnd = (p, era) =>
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
 const TAG_T = {
-  drums: [13, 10.5],
   bass: [9, 4],
   keys: [3.8, 2.5],
   chank: [11, 6.5],
@@ -23301,6 +23301,18 @@ const TAG_T = {
   lead: [5, 2],
   hstr: [8, 4]
 };
+/* v1.102 DRUM FEEL: the beats all have about the same number of hits, so the count-based tag said SPARSE on nearly every beat card.
+   A beat card says its feel instead: where the kick goes and how much swing */
+function drumFeel(c, pat) {
+  const T = DRUM_ALL[c.f.tpl] || {},
+    k = [];
+  pat.slice(0, 16).forEach((e, s) => e && e.k && k.push(s));
+  const four = [0, 4, 8, 12].every(s => k.includes(s));
+  if (!four) return k.length >= 3 ? 'BROKEN' : 'HALF-TIME';
+  if (k.length > 4) return 'KICK SKIPS';
+  const sw = T.sw || 0.5;
+  return sw >= 0.58 ? 'SHUFFLE' : sw <= 0.52 ? 'STRAIGHT' : 'LIGHT SWING';
+}
 function cardTag(c) {
   let pat;
   try {
@@ -23309,6 +23321,7 @@ function cardTag(c) {
     return '';
   }
   if (!pat || !pat.length) return '';
+  if (c.p === 'drums') return drumFeel(c, pat);
   let n = 0,
     odd = 0;
   pat.forEach((e, s) => {
@@ -28092,6 +28105,7 @@ const dropCache = p => {
 };
 
 /* ---------- cards that fit what you already have ---------- */
+const HOOK_FRESH = ['CHORD TOP', 'ONE NOTE PUSH', 'ONE NOTE STAB', 'ONE NOTE GALLOP', 'BASS SHADOW'];
 const WARM_BASS = [
   'vabass',
   'plfm',
@@ -28212,15 +28226,27 @@ function dealFit(p) {
     C.at(-1);
   out.push(wild);
   if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) out[out.length - 1] = memCard();
+  /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
+  if (p === 'lead' && !out.some(c => HOOK_FRESH.includes(c.title)) && Math.random() < 0.1) {
+    for (let t = 0; t < 400; t++) {
+      const c = card('lead', false);
+      if (HOOK_FRESH.includes(c.title) && !out.some(o => o.title === c.title)) {
+        out[out.length - 1] = c;
+        break;
+      }
+    }
+  }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* five cards (v0.183), five different sounds */
   const snds = new Set();
   out.forEach(c => {
-    if (p === 'bass' && !WARM_BASS.includes(c.snd))
+    /* v1.102: the warm basses lead, but the other basses (SEQUENCER, WOBBLE, ITALO SAW, DX, ORGAN, JUNO, SLAP) get dealt too, about 1 card in 4;
+       HOUSE BOUNCE keeps its own short house bass */
+    if (p === 'bass' && !WARM_BASS.includes(c.snd) && c.f.style !== 'bounce' && Math.random() < 0.55)
       ((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
         (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
     if (snds.has(c.snd)) {
-      const free = (p === 'bass' ? WARM_BASS : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
+      const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
       if (free.length) {
         c.snd = rnd(free);
         const nm = SOUNDS[p].find(x => x[0] === c.snd)[1];
@@ -28230,6 +28256,16 @@ function dealFit(p) {
     }
     snds.add(c.snd);
   });
+  /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
+  if (p === 'drums')
+    out.forEach(c => {
+      try {
+        const f = drumFeel(c, previewPat(c));
+        if (f && !c.sub.includes(f)) c.sub += ' · ' + f;
+      } catch (e) {
+        quiet(e);
+      }
+    });
   return out;
 }
 
@@ -42230,14 +42266,15 @@ const NEW_11 = [
   ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
   ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
   ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish.'],
+  ['CARDS', 'Every bass sound gets dealt, beats show their feel (SHUFFLE, BROKEN…), new hook cards come up more.'],
   ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone.'],
   ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],
   ['EXPORT', 'The MIDI file carries the key and every section, ready for your DAW.']
 ];
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new11')) return;
-    localStorage.setItem('dd_new11', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new11b')) return;
+    localStorage.setItem('dd_new11b', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
       b.append(el('h2', '', "WHAT'S NEW IN 1.1"));

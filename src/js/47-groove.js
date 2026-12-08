@@ -98,6 +98,7 @@ const dropCache = p => {
 };
 
 /* ---------- cards that fit what you already have ---------- */
+const HOOK_FRESH = ['CHORD TOP', 'ONE NOTE PUSH', 'ONE NOTE STAB', 'ONE NOTE GALLOP', 'BASS SHADOW'];
 const WARM_BASS = [
   'vabass',
   'plfm',
@@ -218,15 +219,27 @@ function dealFit(p) {
     C.at(-1);
   out.push(wild);
   if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) out[out.length - 1] = memCard();
+  /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
+  if (p === 'lead' && !out.some(c => HOOK_FRESH.includes(c.title)) && Math.random() < 0.1) {
+    for (let t = 0; t < 400; t++) {
+      const c = card('lead', false);
+      if (HOOK_FRESH.includes(c.title) && !out.some(o => o.title === c.title)) {
+        out[out.length - 1] = c;
+        break;
+      }
+    }
+  }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* five cards (v0.183), five different sounds */
   const snds = new Set();
   out.forEach(c => {
-    if (p === 'bass' && !WARM_BASS.includes(c.snd))
+    /* v1.102: the warm basses lead, but the other basses (SEQUENCER, WOBBLE, ITALO SAW, DX, ORGAN, JUNO, SLAP) get dealt too, about 1 card in 4;
+       HOUSE BOUNCE keeps its own short house bass */
+    if (p === 'bass' && !WARM_BASS.includes(c.snd) && c.f.style !== 'bounce' && Math.random() < 0.55)
       ((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
         (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
     if (snds.has(c.snd)) {
-      const free = (p === 'bass' ? WARM_BASS : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
+      const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
       if (free.length) {
         c.snd = rnd(free);
         const nm = SOUNDS[p].find(x => x[0] === c.snd)[1];
@@ -236,6 +249,16 @@ function dealFit(p) {
     }
     snds.add(c.snd);
   });
+  /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
+  if (p === 'drums')
+    out.forEach(c => {
+      try {
+        const f = drumFeel(c, previewPat(c));
+        if (f && !c.sub.includes(f)) c.sub += ' · ' + f;
+      } catch (e) {
+        quiet(e);
+      }
+    });
   return out;
 }
 

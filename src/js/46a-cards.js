@@ -162,7 +162,7 @@ function memCard() {
 function vibePick() {
   const W = VIBES.map(v => {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
-    return k * k + 0.5;
+    return k * k + 3; /* v1.102: +3 (was +0.5), so every progression still comes up now and then */
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < VIBES.length; i++) {
@@ -330,7 +330,6 @@ const pickSnd = (p, era) =>
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
 const TAG_T = {
-  drums: [13, 10.5],
   bass: [9, 4],
   keys: [3.8, 2.5],
   chank: [11, 6.5],
@@ -338,6 +337,18 @@ const TAG_T = {
   lead: [5, 2],
   hstr: [8, 4]
 };
+/* v1.102 DRUM FEEL: the beats all have about the same number of hits, so the count-based tag said SPARSE on nearly every beat card.
+   A beat card says its feel instead: where the kick goes and how much swing */
+function drumFeel(c, pat) {
+  const T = DRUM_ALL[c.f.tpl] || {},
+    k = [];
+  pat.slice(0, 16).forEach((e, s) => e && e.k && k.push(s));
+  const four = [0, 4, 8, 12].every(s => k.includes(s));
+  if (!four) return k.length >= 3 ? 'BROKEN' : 'HALF-TIME';
+  if (k.length > 4) return 'KICK SKIPS';
+  const sw = T.sw || 0.5;
+  return sw >= 0.58 ? 'SHUFFLE' : sw <= 0.52 ? 'STRAIGHT' : 'LIGHT SWING';
+}
 function cardTag(c) {
   let pat;
   try {
@@ -346,6 +357,7 @@ function cardTag(c) {
     return '';
   }
   if (!pat || !pat.length) return '';
+  if (c.p === 'drums') return drumFeel(c, pat);
   let n = 0,
     odd = 0;
   pat.forEach((e, s) => {

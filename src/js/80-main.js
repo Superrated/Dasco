@@ -362,14 +362,15 @@ const NEW_11 = [
   ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
   ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
   ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish.'],
+  ['CARDS', 'Every bass sound gets dealt, beats show their feel (SHUFFLE, BROKEN…), new hook cards come up more.'],
   ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone.'],
   ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],
   ['EXPORT', 'The MIDI file carries the key and every section, ready for your DAW.']
 ];
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new11')) return;
-    localStorage.setItem('dd_new11', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new11b')) return;
+    localStorage.setItem('dd_new11b', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
       b.append(el('h2', '', "WHAT'S NEW IN 1.1"));
