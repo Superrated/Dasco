@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.137';
+const VERSION = '1.138';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -32154,7 +32154,12 @@ const DIG_GENRES = [
     ['STRINGS & FILM', 'orchestra OR strings OR soundtrack OR "library music" OR "easy listening" OR "film music"'],
     ['SYNTH & ITALO', 'synth OR synthpop OR italo OR electro OR "new wave" OR synthwave OR electronic'],
     ['SPEECH', 'spoken OR speech OR radio OR poetry OR sermon'],
-    ['CHOIR', 'choir OR choral OR chorale OR chorus OR acappella OR chant']
+    ['CHOIR', 'choir OR choral OR chorale OR chorus OR acappella OR chant'],
+    /* v1.138 two crates from other free sources (a third field names the source):
+       OLD 78s: the Library of Congress National Jukebox, 1900-1925 shellac (public domain), the same records Citizen DJ serves.
+       A CAPPELLAS: ccMixter, Creative Commons vocals made to be remixed (no "no derivatives" licences). Credits go with the cut. */
+    ['OLD 78s', 'fox trot|one-step|jazz band|dance orchestra|rag|blues|shimmy|novelty orchestra|band', 'loc'],
+    ['A CAPPELLAS', 'acappella', 'ccm']
   ],
   DIG_MUSIC = 7;
 /* S.digG: -1 = ANY CRATE, 100+i = crate i of the list above. 0..10 are the crates of older grooves (DIG_OLD maps them to today's) */
@@ -32170,7 +32175,7 @@ const digGenre = () =>
       ? DIG_GENRES[(S._anyG = S._anyG ?? Math.floor(Math.random() * DIG_MUSIC)) % DIG_MUSIC]
       : DIG_GENRES[digIx()],
   digCrateName = () => (S.digG === -1 ? 'ANY CRATE' : digGenre()[0]),
-  VOICE_CRATES = ['SPEECH', 'CHOIR'],
+  VOICE_CRATES = ['SPEECH', 'CHOIR', 'A CAPPELLAS'],
   digSingOn = () => !!S.digVox && !VOICE_CRATES.includes(digGenre()[0]);
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
@@ -32644,7 +32649,98 @@ async function digJudge(D) {
   return D;
 }
 const DIG_PART = 1800000;
-async function digLoad(id, fname, gname, title) {
+const digDecode = ab =>
+  new Promise((ok, no) => {
+    const pr = ctx.decodeAudioData(ab, ok, no);
+    if (pr && pr.catch) pr.catch(no);
+  });
+/* v1.138: a record from the Library of Congress or ccMixter. fname = the mp3 address (kept in the stash), ext = the credit */
+async function digLoadExt(id, fname, gname, title, ext) {
+  ext = ext || {};
+  let url = fname || ext.mp3;
+  if (!url && ext.src === 'loc') {
+    const it = await digTO(fetch('https://www.loc.gov/item/' + encodeURIComponent(ext.item) + '/?fo=json&at=resources,item'), 15000).then(r => r.json());
+    const all = digMp3s(it.resources || it);
+    url = all.find(u => /tile\.loc\.gov/.test(u)) || all[0];
+    if (!ext.year && it.item && it.item.date) ext.year = String(it.item.date).slice(0, 4);
+  }
+  if (!url) return null;
+  url = url.replace(/^http:/, 'https:');
+  let buf = null;
+  if (!fname) {
+    try {
+      const r = await digTO(fetch(url, { headers: { Range: 'bytes=0-' + (DIG_PART - 1) } }), 20000);
+      if (r.ok !== false) buf = await digDecode(await r.arrayBuffer());
+    } catch (e) {
+      buf = null;
+    }
+  }
+  if (!buf) buf = await digDecode(await digTO(fetch(url).then(r => r.arrayBuffer()), 30000));
+  if (buf.length < Math.round(32 * sd() * buf.sampleRate) * 1.5 && ext.src !== 'loc') return null;
+  if (buf.length < Math.round(8 * sd() * buf.sampleRate)) return null;
+  const D = {
+    buf,
+    id,
+    file: url,
+    ext: 1,
+    title: String(title || ext.title || id),
+    genre: gname,
+    credit: { artist: ext.artist || 'Unknown artist', title: ext.title || String(title || id), album: '', year: ext.year || '', license: ext.license || '', url: ext.url || '' }
+  };
+  await digJudge(D);
+  dugKnow(id, D);
+  return D;
+}
+/* v1.138 other sources: deep-find every .mp3 address in a JSON answer */
+const digMp3s = (o, out = []) => {
+  if (typeof o === 'string') {
+    if (/^https?:\/\/[^\s]+\.mp3$/i.test(o)) out.push(o);
+  } else if (o && typeof o === 'object') for (const k in o) digMp3s(o[k], out);
+  return out;
+};
+const LOC_ITEM = x => String(x.id || x.url || '').match(/item\/([^\/?#]+)/);
+/* one search page from the Library of Congress National Jukebox, or ccMixter: [{identifier, title, creator, licenseurl, ext}] */
+async function digFindExt(src, terms) {
+  if (src === 'loc') {
+    const qs = terms.split('|'),
+      q = qs[Math.floor(Math.random() * qs.length)],
+      u = 'https://www.loc.gov/collections/national-jukebox/?fo=json&at=results,pagination&c=50&dates=1900/1925&q=' + encodeURIComponent(q) + '&sp=' + (1 + Math.floor(Math.random() * 4));
+    const res = await digTO(fetch(u), 15000).then(r => r.json());
+    return (res.results || [])
+      .map(x => {
+        const m = LOC_ITEM(x);
+        if (!m) return null;
+        const who = [].concat(x.contributor_names || x.contributor || [])[0] || '';
+        return {
+          identifier: 'loc:' + m[1],
+          title: String(x.title || m[1]),
+          creator: String(who),
+          licenseurl: 'public domain',
+          ext: { src, item: m[1], artist: String(who), title: String(x.title || m[1]), year: String(x.date || '').slice(0, 4), license: 'Public domain (Library of Congress)', url: 'https://www.loc.gov/item/' + m[1] + '/' }
+        };
+      })
+      .filter(Boolean);
+  }
+  const u = 'https://ccmixter.org/api/query?f=json&tags=' + encodeURIComponent(terms) + '&sort=rank&ord=desc&limit=40&offset=' + 40 * Math.floor(Math.random() * 8);
+  const res = await digTO(fetch(u), 15000).then(r => r.json());
+  return (Array.isArray(res) ? res : [])
+    .map(x => {
+      const lic = String(x.license_url || ''),
+        mp3 = (x.files || []).filter(f => /mp3$/i.test(String(f.download_url || f.file_name || '')));
+      if (/-nd([\/-]|$)/i.test(lic) || !mp3.length) return null;
+      mp3.sort((a, b) => (+a.file_rawsize || +a.file_filesize || 0) - (+b.file_rawsize || +b.file_filesize || 0));
+      return {
+        identifier: 'ccm:' + x.upload_id,
+        title: String(x.upload_name || ''),
+        creator: String(x.user_real_name || x.user_name || ''),
+        licenseurl: lic,
+        ext: { src, mp3: mp3[0].download_url, artist: String(x.user_real_name || x.user_name || 'Unknown artist'), title: String(x.upload_name || ''), year: String(x.upload_date || '').slice(0, 4), license: lic || String(x.license_name || ''), url: String(x.file_page_url || 'https://ccmixter.org/files/' + (x.user_name || '') + '/' + x.upload_id) }
+      };
+    })
+    .filter(Boolean);
+}
+async function digLoad(id, fname, gname, title, ext) {
+  if (/^(loc|ccm):/.test(id)) return digLoadExt(id, fname, gname, title, ext);
   const meta = await digTO(fetch('https://archive.org/metadata/' + encodeURIComponent(id)), 15000).then(r => r.json()),
     F = meta.files || [],
     mp3 = (lo, hi) => F.filter(x => /mp3$/i.test(x.name) && (+x.size || 0) > lo && (+x.size || 0) < hi);
@@ -32708,7 +32804,7 @@ async function digLoad(id, fname, gname, title) {
 }
 /* find one fitting record in crate gi. quiet = in the background (Sgt. Groove stays silent). Returns the record, or the closest miss marked .loose */
 async function digFetch(gi, quiet) {
-  const [gname, terms] = DIG_GENRES[gi],
+  const [gname, terms, src] = DIG_GENRES[gi],
     say = t => {
       if (!quiet) sgtSay(t);
     },
@@ -32735,13 +32831,19 @@ async function digFetch(gi, quiet) {
     return a;
   });
   let docs = [];
-  try {
-    docs = await find(sort, pg);
-  } catch (e) {
-    quiet(e);
+  if (src) {
+    say(src === 'loc' ? 'Digging 100-year-old 78s at the Library of Congress: free to use, crackle included.' : 'Digging ccMixter for a cappellas: free vocals made for remixing. Credits stay with the cut.');
+    docs = await digFindExt(src, terms);
+    if (docs.length < 5) docs = docs.concat(await digFindExt(src, terms).catch(() => []));
+  } else {
+    try {
+      docs = await find(sort, pg);
+    } catch (e) {
+      quiet(e);
+    }
+    if (docs.length < 5) docs = await find('downloads desc', 1 + Math.floor(Math.random() * 6));
+    if (!docs.length) docs = await find('downloads desc', 1);
   }
-  if (docs.length < 5) docs = await find('downloads desc', 1 + Math.floor(Math.random() * 6));
-  if (!docs.length) docs = await find('downloads desc', 1);
   if (!docs.length) throw new Error('empty');
   const seen = new Set(dugSeen()),
     known = dugKnown(),
@@ -32777,7 +32879,7 @@ async function digFetch(gi, quiet) {
     const hit = await new Promise(res => {
       let left = ds.length;
       ds.forEach(d => {
-        digLoad(d.identifier, null, gname, d.title)
+        digLoad(d.identifier, null, gname, d.title, d.ext)
           .then(
             D => {
               if (!D) return;
@@ -32969,7 +33071,8 @@ function stashToggle() {
     y: (DIG.credit && DIG.credit.year) || '',
     bpm: Math.round(DIG.bpm),
     bl: DIG.beatless ? 1 : 0,
-    t: String(DIG.title || '').slice(0, 80)
+    t: String(DIG.title || '').slice(0, 80),
+    cr: DIG.ext ? DIG.credit : undefined
   });
   lsPut(STASH_KEY, a);
   sgtSay('Stashed. This record waits in MY STASH, under the crates, so you can cut it again any time.');
@@ -32979,7 +33082,7 @@ async function stashDig(x) {
   ensureAudio();
   sgtSay('Pulling that record from your stash...');
   try {
-    const D = await digLoad(x.id, x.file, x.g, x.t);
+    const D = await digLoad(x.id, x.file, x.g, x.t, x.cr ? { ...x.cr, src: x.id.slice(0, 3) } : null);
     if (!D) throw new Error('gone');
     digShow(D, 'stash');
     return true;
@@ -34685,7 +34788,9 @@ const CRATE_IC = {
   'STRINGS & FILM': '🎻',
   'SYNTH & ITALO': '🎛',
   SPEECH: '🗣',
-  CHOIR: '🎶'
+  CHOIR: '🎶',
+  'OLD 78s': '📻',
+  'A CAPPELLAS': '🎤'
 };
 function digCrateSheet(after, again) {
   const ic = CRATE_IC;

@@ -240,7 +240,9 @@ const CRATE_IC = {
   'STRINGS & FILM': '🎻',
   'SYNTH & ITALO': '🎛',
   SPEECH: '🗣',
-  CHOIR: '🎶'
+  CHOIR: '🎶',
+  'OLD 78s': '📻',
+  'A CAPPELLAS': '🎤'
 };
 function digCrateSheet(after, again) {
   const ic = CRATE_IC;
