@@ -287,6 +287,40 @@ async def mine_writes_what_the_cards_play(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def fast_export_matches_real_time(b, url):
+    """EXPORT renders faster than real time on an offline copy of the engine. The 8-bar stems must match a real-time recording of the same groove
+    (level within 3 dB, same length), the mix must not clip, and the live engine must be back afterwards. This is also the app's sound check."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(1500);
+ const grab=()=>new Promise(res=>{window.exportPack=async(taps,t0,len,kind)=>{const o={};for(const [n,t] of taps){const f=t.file(n),ab=await f.blob.arrayBuffer(),d=new Int16Array(ab,44),N=d.length;let s=0,pk=0,first=-1;for(let i=0;i<N;i++){const v=d[i]/32768;s+=v*v;if(Math.abs(v)>pk)pk=Math.abs(v);if(first<0&&Math.abs(v)>.01)first=i}o[n]={rms:+(10*Math.log10(s/N+1e-12)).toFixed(1),peak:+pk.toFixed(3),first:+(first/2/44100).toFixed(3),secs:+(N/2/ctx.sampleRate).toFixed(2)}}MREC=null;res(o)}});
+ const out={};let g=grab();const t0=performance.now();let err=null;await exportFast('loop').catch(e=>{err=String(e)});out.fastErr=err;if(!err){out.fast=await g;out.fastTook=+((performance.now()-t0)/1000).toFixed(1);out.last=exportFast.last}
+ out.liveBack={state:ctx&&ctx.state,off:!!OFFCTX,mi:!!MI};await w(800);
+ g=grab();const t1=performance.now();exportSlow('loop');out.slow=await g;out.slowTook=+((performance.now()-t1)/1000).toFixed(1);stop();return out}''')
+    check(r['fastErr'] is None and r['liveBack'] == {'state': 'running', 'off': False, 'mi': True}, f"fast render: {r['fastErr']} live engine {r['liveBack']}")
+    f, s = r['fast'], r['slow']
+    check(set(f) == set(s) and all(abs(f[k]['secs'] - s[k]['secs']) < .05 for k in f), f"stems differ: {list(f)} vs {list(s)}")
+    off = {k: (f[k]['rms'], s[k]['rms']) for k in f if s[k]['rms'] > -60 and abs(f[k]['rms'] - s[k]['rms']) > 3}
+    check(not off, f"stem levels differ more than 3 dB (fast, real time): {off}")
+    check(f['mix']['peak'] < .999 and -16 < f['mix']['rms'] < -7, f"mix level: peak {f['mix']['peak']} rms {f['mix']['rms']}")
+    check(all(f[k]['rms'] > -55 for k in ('drums', 'bass', 'chords', 'hook')), f"a main part is silent: { {k: f[k]['rms'] for k in f} }")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def feel_page_drag_swing_compare(b, url):
+    """FEEL: the six buttons fit without sideways scrolling, a part is dragged in the picture, SWING and BAND are knobs, HEAR WITHOUT plays dead on the grid."""
+    pg = await page(b, url)
+    await pg.evaluate("()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);goStep(WALK.indexOf('feel'));stop()}")
+    await pg.wait_for_timeout(400)
+    bb = await (await pg.query_selector('#roll')).bounding_box()
+    y = bb['y'] + bb['height'] * (2.5 / 7); x0 = bb['x'] + bb['width'] / 2
+    await pg.mouse.move(x0, y); await pg.mouse.down(); await pg.mouse.move(x0 + 40, y, steps=4); await pg.mouse.up(); await pg.wait_for_timeout(250)
+    r = await pg.evaluate('''()=>{stop();const c=document.querySelector('.kfpgrid'),B=t=>[...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.trim().startsWith(t));const bass=S.feel.bass,ms1=feelMs('bass');B('HEAR WITHOUT').click();stop();const off=feelMs('bass'),hu=human();B('WITHOUT: ON').click();stop();
+      return {bass,ms1,off,hu,back:feelMs('bass'),btns:c.children.length,scroll:c.scrollWidth>c.clientWidth+1,knobs:[...document.querySelectorAll('#wknobs .kn b,#wknobs .knob b,#wknobs b')].map(x=>x.textContent).filter(t=>['SWING','HUMAN','BAND'].includes(t)),page:document.documentElement.scrollHeight>innerHeight+1}}''')
+    check(r['bass'] > 3 and r['ms1'] == r['bass'] and r['off'] == 0 and r['hu'] == 0 and r['back'] == r['bass'], f"drag and compare: {r}")
+    check(r['btns'] == 6 and not r['scroll'] and not r['page'] and r['knobs'] == ['SWING', 'HUMAN', 'BAND'], f"layout: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def roll_edit_lock_reroll(b, url):
     """Piano roll: add a bass note, lock it, re-roll keeps it."""
     pg = await page(b, url)

@@ -1,5 +1,8 @@
 # Disco Dasco
 
+> **Publishing rule (from v1.001):** the version goes up by .001 with every publish. Run `python3 build.py --bump` once, right before you commit the build you publish (it edits `VERSION` in `src/js/00-core.js`). Pull first, so two chats do not hand out the same number.
+
+
 A disco, space disco and house groovebox, by Superrated.
 
 Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v1.0
@@ -104,3 +107,8 @@ Every update bumps `VERSION` in `00-core.js` by 0.001.
 ## License
 
 Copyright © 2026 Superrated. Disco Dasco is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0): free to use, change and share for noncommercial purposes. See [LICENSE.md](LICENSE.md). The Mutable Instruments voice ports stay under their MIT licence.
+
+
+## Fast export, fonts (v1.001)
+- **EXPORT renders faster than real time.** `exportFast` (in `src/js/58-backup.js`) swaps the live engine for an `OfflineAudioContext` (`OFFCTX`, see `ensureAudio`), lets the normal sequencer plan the notes at pause points every 0.12 s of song time, records the same stem taps and then rebuilds the live engine. If it fails, `exportSlow` records in real time. The test `fast_export_matches_real_time` compares both and doubles as a sound check (levels, clipping, silent parts).
+- **Fonts are bundled.** `src/fonts/*.woff2` (Barlow Condensed and Shrikhand, SIL Open Font License 1.1) are inlined by `build.py`, so the page needs no font server.

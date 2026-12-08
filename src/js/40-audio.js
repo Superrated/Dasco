@@ -4,8 +4,10 @@ let ctx=null;const M={};
 function G(v){const g=ctx.createGain();g.gain.value=v;return g}
 function BQ(type,f,q){const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b}
 function osc(type,f,t){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);return o}
-function ensureAudio(){if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{});return}
-  const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC({latencyHint:'playback'});ctx.resume().catch(()=>{});
+/* v1.001 FAST EXPORT: while OFFCTX is set the whole engine is built on an offline context (it renders as fast as the phone can, not in real time) */
+let OFFCTX=null;
+function ensureAudio(){if(ctx){if(!OFFCTX&&ctx.state!=='running')ctx.resume().catch(()=>{});return}
+  const AC=window.AudioContext||window.webkitAudioContext;if(OFFCTX)ctx=OFFCTX;else{ctx=new AC({latencyHint:'playback'});ctx.resume().catch(()=>{})}
   /* master: glue compressor, tape, then a limiter (M.comp) */
   const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */M.master=G(.28);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
