@@ -1,4 +1,4 @@
-function playVox(i,t){const v=S.vox[i];if(!v.buf||!ctx)return;if(v.rev&&!v.bufR){const d=v.buf.getChannelData(0),r=ctx.createBuffer(1,d.length,v.buf.sampleRate),o=r.getChannelData(0);for(let k=0;k<d.length;k++)o[k]=d[d.length-1-k];v.bufR=r}const BUF=v.fx==='tune'&&!v.rev?voxTuned(v):v.rev?v.bufR:v.buf;if(v.live)v.live.forEach(s=>{try{s.stop(t)}catch(e){}});v.live=[];
+function playVox(i,t){const v=S.vox[i];if(!v.buf||!ctx)return;if(v.rev&&!v.bufR){const d=v.buf.getChannelData(0),r=ctx.createBuffer(1,d.length,v.buf.sampleRate),o=r.getChannelData(0);for(let k=0;k<d.length;k++)o[k]=d[d.length-1-k];v.bufR=r}const BUF=v.fx==='tune'&&!v.rev?voxTuned(v):v.rev?v.bufR:v.fix?voxTuned(v,true):v.buf;if(v.live)v.live.forEach(s=>{try{s.stop(t)}catch(e){}});v.live=[];
   const rate=Math.pow(2,v.tune/12),dur=BUF.duration/rate*(v.stut?1.6:1);const g=G(1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
   S.vox.forEach((q,j)=>{if(j===i||!q.liveG||!(q.liveEnd>t))return;try{q.liveG.gain.cancelScheduledValues(t);q.liveG.gain.setTargetAtTime(0,t,.007)}catch(e){}(q.live||[]).forEach(src=>{try{src.stop(t+.06)}catch(e){}});q.liveEnd=t});
@@ -36,10 +36,11 @@ function voxPitch(buf){if(buf._f0)return buf._f0;const sr=buf.sampleRate,d=buf.g
   for(let i=1;i<out.length-1;i++){if(out[i]&&out[i-1]&&out[i+1]){const a=[out[i-1],out[i],out[i+1]].sort((p,q)=>p-q);out[i]=a[1]}}return buf._f0=out}
 const hzMidi=f=>69+12*Math.log2(f/440),midiHz=m=>440*Math.pow(2,(m-69)/12);
 function snapScale(m){const pcs=SCALE.map(s=>(S.key+s)%12);let best=Math.round(m),bd=99;for(let k=Math.floor(m)-2;k<=Math.ceil(m)+2;k++){if(!pcs.includes(((k%12)+12)%12))continue;const dd=Math.abs(k-m);if(dd<bd){bd=dd;best=k}}return best}
-function voxTuned(v){const buf=v.buf;if(v.bufT&&v.bufT._src===buf)return v.bufT;const sr=buf.sampleRate,d=buf.getChannelData(0),f0=voxPitch(buf),hop=Math.round(sr*.01),G2=Math.round(sr*.04),out=new Float32Array(d.length+G2),norm=new Float32Array(d.length+G2);
-  for(let k=0;k*hop<d.length;k++){const c=k*hop,f=f0[k]||0;let ratio=1;if(f){const m=hzMidi(f);ratio=Math.pow(2,(snapScale(m)-m)/12)}
+/* soft = KEY FIX: the pitch is nudged most of the way to the nearest note of the key and glides there, so it stays a human voice (the full AUTO-TUNE jumps) */
+function voxTuned(v,soft){const buf=v.buf,ck=soft?'bufF':'bufT';if(v[ck]&&v[ck]._src===buf)return v[ck];let cs=0;const sr=buf.sampleRate,d=buf.getChannelData(0),f0=voxPitch(buf),hop=Math.round(sr*.01),G2=Math.round(sr*.04),out=new Float32Array(d.length+G2),norm=new Float32Array(d.length+G2);
+  for(let k=0;k*hop<d.length;k++){const c=k*hop,f=f0[k]||0;let ratio=1;if(f){const m=hzMidi(f);if(soft){cs+=((snapScale(m)-m)*.75-cs)*.3;ratio=Math.pow(2,cs/12)}else ratio=Math.pow(2,(snapScale(m)-m)/12)}else if(soft)cs*=.8;
    for(let i=0;i<G2;i++){const w=.5-.5*Math.cos(2*Math.PI*i/G2),pos=c+(i-G2/2)*ratio;const p0=Math.floor(pos);if(p0<0||p0+1>=d.length)continue;const fr=pos-p0,val=d[p0]*(1-fr)+d[p0+1]*fr,o=c-G2/2+i;if(o<0||o>=out.length)continue;out[o]+=val*w;norm[o]+=w}}
-  const b=ctx.createBuffer(1,d.length,sr),o=b.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=norm[i]>1e-3?out[i]/norm[i]:0;b._src=buf;v.bufT=b;return b}
+  const b=ctx.createBuffer(1,d.length,sr),o=b.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=norm[i]>1e-3?out[i]/norm[i]:0;b._src=buf;v[ck]=b;return b}
 /* the band vocoder: mod = your voice, car = the synth; returns the node to send your voice into */
 /* v1.0 vocoder: 16 evenly spaced bands with steep (two-stage) filters on both the voice and the synth, a smooth but quick level follower per band,
    and a lift of the voice's top end first so consonants cut through. Your voice shapes the synth; the synth gives the notes. */

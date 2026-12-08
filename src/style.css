@@ -385,6 +385,7 @@ input[type=range]{accent-color:var(--orange)}
 .rsteps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.rsteps button{flex:1 1 22%;padding:8px 4px;font-size:12px}.rsteps button.on,#box .row button.on{outline:2px solid var(--gold,#e8c547)}
 
 /* vocal mic recorder */
+.vball{width:30px;height:30px;border-radius:50%;background:#8a8170;margin:10px auto 12px;will-change:transform}.vball.sing{background:#e4572e}
 .vmeter{height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;margin:4px 0 8px}.vmeter i{display:block;height:100%;width:0;background:#e4572e;transition:width .08s}#box button.rec{background:#e4572e;color:#fff}
 
 #box .fbtn{flex:1;text-align:center;padding:12px 6px;font-size:13px}

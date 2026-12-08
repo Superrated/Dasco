@@ -139,6 +139,20 @@ function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mut
   let res=out;if(b.voxMode==='hookonly')res=out.filter(k=>voxRole(k)==='hook');else if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))res=out.concat(k)}
   /* v1.0 ONE VOCAL AT A TIME in the song: at most one vocal per bar, picked by role (drop, then hook, answer, break, every, intro) */
   const PRI=['drop','hook','answer','break','every','intro'];return res.sort((a,c)=>PRI.indexOf(voxRole(a))-PRI.indexOf(voxRole(c))).slice(0,1)}
+/* VOCAL PLANS: one tap arranges one take over the whole song. The take is copied into free vocal slots (never over a vocal you recorded or loaded yourself),
+   each copy with its own sound and its own place in the song. Picking another plan replaces the copies of the last one. */
+const VOX_PLANS=[['one','ONE LINE, WHOLE SONG','clean in the chorus, echo in the break, chopped on the drops, dreamy at the start',[['hook',null],['break','dub'],['drop','stutter'],['intro','dreamy']]],
+ ['call','CALL AND ANSWER','you sing, a robot voice answers',[['hook',null],['answer','vocoder']]],
+ ['chorus','JUST THE CHORUS','only in the hook and the peak',[['hook',null]]],
+ ['robot','ROBOT DISCO','vocoder in the chorus, talkbox in the break',[['hook','vocoder'],['break','talkbox']]]];
+function voxPlanApply(i,id){const P=VOX_PLANS.find(q=>q[0]===id),src=S.vox[i];if(!P||!src||!src.buf)return 0;S.voxPlan=S.voxPlan||S.vox.map((_,j)=>voxRole(j));S.voxManual=S.voxManual||[];
+  S.vox.forEach((q,k)=>{if(k!==i&&q.plan){q.buf=null;q.bufOrig=null;q.trim=null;q.bufR=null;q.bufT=null;q.bufF=null;q.name=null;q.plan=false;S.voxManual[k]=false}});
+  const free=S.vox.map((q,k)=>k).filter(k=>k!==i&&!S.vox[k].buf);let n=0;
+  P[3].forEach(([role,sty],j)=>{const k=j===0?i:free.shift();if(k==null)return;const q=S.vox[k];if(j>0)Object.assign(q,{buf:src.buf,bufOrig:null,trim:null,bufR:null,bufT:null,bufF:null,name:src.name,plan:true,fix:src.fix,tune:src.tune||0});
+   if(sty)voxStyApply(q,sty);else if(j>0)voxStyApply(q,'clean');S.voxPlan[k]=role;S.voxManual[k]=true;n++});src.planId=id;return n}
+function voxPlans(i){sheet(b=>{b.append(el('h2','','VOCAL PLAN'),el('p','','One tap puts your line in the right places of the song.'));const g=el('div','vstyles');
+  VOX_PLANS.forEach(([id,n,d])=>{const x=btn(n,()=>{const k=voxPlanApply(i,id);saveSoon();refresh();closeSheet();toast(n+': '+d+(k<VOX_PLANS.find(q=>q[0]===id)[3].length?' (some slots were taken)':''));if(typeof sgtSay==='function')sgtSay('Plan set. Hear it in SONG mode.')});if(S.vox[i].planId===id)x.classList.add('on');g.append(x)});
+  b.append(g,row(btn('◂ BACK',()=>voxSheet(i,'get')),btn('DONE',closeSheet,'gold')))})}
 function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCALS IN THE SONG'),el('p','','Which vocal plays where. Tap one to pick its role. ▶ plays it.'));const L=el('div','liblist');
   S.vox.forEach((q,k)=>{const r=el('div','librow'),R=VOX_ROLES.find(x=>x[0]===voxRole(k));
    if(!q.buf){const ld=el('button','libname');ld.append(el('b','','VOCAL '+(k+1)+' · empty'),el('small','','tap to record, or load one from the library'));ld.addEventListener('click',()=>voxSheet(k,'get'));const lib=btn('LIBRARY',()=>voxLibPick(k));lib.className='kset';r.append(ld,lib);L.append(r);return}

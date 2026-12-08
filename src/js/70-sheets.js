@@ -41,10 +41,25 @@ function trimBuf(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChanne
 let micRec=null;
 async function micStart(onTick,onLevel){/* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */const wasPlaying=false;if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setValueAtTime(0,ctx.currentTime)}await new Promise(r=>setTimeout(r,350));
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){if(M.out)M.out.gain.setTargetAtTime(1,ctx.currentTime,.02);throw e}
-  const src=ctx.createMediaStreamSource(stream),sp=ctx.createScriptProcessor(4096,1,1),mute=G(0),parts=[],max=ctx.sampleRate*12;let n=0;
-  sp.onaudioprocess=e=>{if(n>=max)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));parts.push(a);n+=a.length;let pk=0;for(const x of a)pk=Math.max(pk,Math.abs(x));onLevel&&onLevel(pk);if(n>=max&&micRec)micRec.autoStop&&micRec.autoStop()};
+  const src=ctx.createMediaStreamSource(stream),sp=ctx.createScriptProcessor(4096,1,1),mute=G(0),parts=[],max=ctx.sampleRate*12;let n=0,t0c=null;
+  sp.onaudioprocess=e=>{if(n>=max)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));if(t0c==null)t0c=ctx.currentTime-a.length/ctx.sampleRate;parts.push(a);n+=a.length;let pk=0;for(const x of a)pk=Math.max(pk,Math.abs(x));onLevel&&onLevel(pk);if(n>=max&&micRec)micRec.autoStop&&micRec.autoStop()};
   src.connect(sp).connect(mute).connect(ctx.destination);const t0=Date.now(),iv=setInterval(()=>onTick&&onTick((Date.now()-t0)/1000),200);
-  micRec={stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setTargetAtTime(1,ctx.currentTime+.05,.02)}if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
+  micRec={get t0(){return t0c},stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setTargetAtTime(1,ctx.currentTime+.05,.02)}if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
+/* GUIDED RECORDING: one tap. Four clicks and your starting note (the key's home note), then you sing for 2 bars while a ball bounces on the beat.
+   Without headphones the band stays silent while you sing (nothing leaks into the microphone); with HEADPHONES on, the groove plays along.
+   Only what you sang after the count-in is kept. cancel() stops it early. */
+function voxBeep(t,f,len,g,type){const o=ctx.createOscillator(),a=ctx.createGain();o.type=type||'square';o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.004);a.gain.setValueAtTime(g,t+Math.max(.01,len-.03));a.gain.linearRampToValueAtTime(0,t+len);o.connect(a).connect(ctx.destination);o.start(t);o.stop(t+len+.02)}
+let voxRun=null;try{S.voxPhones=localStorage.getItem('dd_phones')==='1'}catch(e){}
+async function voxGuided(st,ball,done){const bl=60/S.bpm,hp=!!S.voxPhones,BARS=2;let dead=false,raf=0,tm=0;
+  await micStart(null,null);if(!micRec)return;
+  const t0=ctx.currentTime+.3,tS=t0+4*bl,tE=tS+BARS*4*bl;let m=60+((S.key%12)+12)%12;if(m>67)m-=12;
+  for(let k=0;k<4;k++)voxBeep(t0+k*bl,k===0?1600:1100,.035,.22);voxBeep(t0,440*Math.pow(2,(m-69)/12),bl*3.5,.1,'triangle');
+  const fin=keep=>{if(dead)return;dead=true;cancelAnimationFrame(raf);clearTimeout(tm);voxRun=null;ball.hidden=true;if(hp&&S.playing)stop();const t0r=micRec&&micRec.t0,raw=micRec?micRec.stop():null;if(!keep){done(null,true);return}
+   if(!raw||t0r==null){done(null);return}const sr=raw.sampleRate,a=Math.max(0,Math.floor((tS-.12-t0r)*sr));if(a>=raw.length-sr*.2){done(null);return}const cut=ctx.createBuffer(1,raw.length-a,sr);cut.getChannelData(0).set(raw.getChannelData(0).subarray(a));done(cut)};
+  if(hp)tm=setTimeout(()=>{if(dead)return;try{M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setValueAtTime(1,ctx.currentTime);start()}catch(e){}},Math.max(0,(tS-ctx.currentTime-.08)*1000));
+  ball.hidden=false;const tick=()=>{if(dead)return;const now=ctx.currentTime;if(now>=tE+.25){fin(true);return}const ph=(((now-t0)%bl)+bl)%bl/bl;ball.style.transform='scale('+(1+.7*Math.exp(-ph*5)).toFixed(3)+')';
+   if(now<tS){const k=Math.max(1,Math.min(4,Math.floor((now-t0)/bl)+1));st.textContent=now<t0?'Get ready...':'Listen: '+k+' of 4. That note is your start.';ball.classList.remove('sing')}else{st.textContent='♪ SING! Bar '+Math.min(BARS,Math.floor((now-tS)/(4*bl))+1)+' of '+BARS;ball.classList.add('sing')}raf=requestAnimationFrame(tick)};tick();
+  voxRun={cancel(){fin(false)}}}
 /* peak-normalize a vocal to -1 dBFS */
 /* v1.0: normBuf now means auto loudness (it used to push the peak to full level) */
 function normBuf(buf){return autoLoud(buf)}
@@ -64,23 +79,25 @@ function voxSheet(i,tab){ensureAudio();const v=S.vox[i];S.voxTab=tab||S.voxTab||
  sheet(b=>{const T=S.voxTab,go=t=>{S.voxTab=t;voxSheet(i)},play=()=>{if(v.buf)voxPreview(i)};
   const tabs=el('div','seg ktabs vtabs');[['get','GET'],['style','STYLE'],['when','WHEN']].forEach(([k,l])=>{const x=btn(l,()=>go(k));if(T===k)x.classList.add('on');if(k!=='get'&&!v.buf)x.disabled=true;tabs.append(x)});
   b.append(el('h2','','VOCAL '+(i+1)+(v.name?' · '+v.name.toUpperCase().slice(0,16):'')),tabs);
-  if(T==='get'){const st=el('p','',v.buf?'Loaded, '+v.buf.duration.toFixed(1)+' s. Trimmed and set to the right loudness for you.':'Tap REC and sing or say your line. Up to 8 seconds.');
-   const got=(t,name)=>{v.buf=autoLoud(t);v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.name=name;try{voxSave(v.buf,name,null)}catch(e){}playVox(i,ctx.currentTime+.05);refresh();voxSheet(i,'get')};
+  if(T==='get'){const st=el('p','',v.buf?(S.voxJust===i?'Got it! You hear it in the groove. Not happy? Tap AGAIN.':'Loaded, '+v.buf.duration.toFixed(1)+' s. Trimmed and set to the right loudness for you.'):'Tap REC. Four clicks and your starting note, then sing for 2 bars.');
+   const got=(t,name,rec)=>{v.buf=autoLoud(t);v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.bufF=null;v.plan=false;v.name=name;/* a sung take gets the gentle KEY FIX and is heard in the groove straight away */if(rec){v.fix=true;S.voxJust=i}try{voxSave(v.buf,name,null)}catch(e){}if(rec&&!S.playing)start();else playVox(i,ctx.currentTime+.05);refresh();voxSheet(i,'get')};
    const mkIn=(txt,cap,id)=>{const l=el('label','fbtn',txt);const inp=el('input');inp.type='file';inp.accept=cap?'video/*':'audio/*,video/*';inp.id=id;if(cap)inp.setAttribute('capture','user');l.htmlFor=id;
     inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;st.textContent='Reading the sound...';try{const dec=await clipAudio(f,ms=>{st.textContent='Reading the sound... '+ms+' s'});const t=trimBuf(dec);if(!t)throw 0;got(t,f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40))}catch(e){st.textContent='No sound could be read from that clip. Try an mp3, m4a, wav or a video.'}});l.append(inp);return l};
    const meter=el('div','vmeter'),mfill=el('i');meter.append(mfill);meter.hidden=true;
-   const rb=btn('● REC',async()=>{if(micRec){const raw=micRec.stop();rb.textContent='● REC';rb.classList.remove('rec');meter.hidden=true;if(!raw){st.textContent='Nothing was recorded.';return}
-     const t=trimBuf(raw);if(!t){st.textContent='Too quiet, nothing was kept. Sing a bit closer to the phone.';return}got(t,'Recording '+new Date().toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}));return}
-    try{st.textContent='Starting the microphone...';await micStart(s=>{st.textContent='● Recording... '+s.toFixed(1)+' s (tap STOP)'},pk=>{mfill.style.width=Math.min(100,pk*140)+'%'});rb.textContent='■ STOP';rb.classList.add('rec');meter.hidden=false;micRec.autoStop=()=>rb.click()}
+   const ball=el('div','vball');ball.hidden=true;
+   const rb=btn(v.buf?'● AGAIN':'● REC',async()=>{if(voxRun){voxRun.cancel();return}
+    try{st.textContent='Starting the microphone...';rb.textContent='✕ CANCEL';rb.classList.add('rec');await voxGuided(st,ball,(buf,cancelled)=>{rb.textContent=v.buf?'● AGAIN':'● REC';rb.classList.remove('rec');if(cancelled){st.textContent='Cancelled. Tap REC to try again.';return}
+      const t=buf&&trimBuf(buf);if(!t){st.textContent='Too quiet, nothing was kept. Sing a bit closer to the phone.';return}got(t,'Recording '+new Date().toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),true)})}
     catch(e){S.micBlocked=true;voxSheet(i,'get');toast('Microphone blocked here: use CAMERA (only the sound is kept), FILE or LIBRARY')}},'gold');rb.classList.add('vrec');
-   b.append(st,row(rb),meter,el('p','vlab','OTHER WAYS'),row(...(S.micBlocked?[mkIn('CAMERA',true,'vxRec')]:[]),mkIn('FILE',false,'vxFile'),btn('LIBRARY',()=>voxLibPick(i))));
-   if(v.buf)b.append(row(btn('✂ TRIM',()=>voxTrimSheet(i)),btn('CLEAR',()=>{if(S.voxManual)S.voxManual[i]=false;v.buf=null;v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.name=null;refresh();voxSheet(i,'get')})))}
+   const hb=btn(S.voxPhones?'🎧 HEADPHONES: ON':'🎧 HEADPHONES: OFF',()=>{S.voxPhones=!S.voxPhones;try{localStorage.setItem('dd_phones',S.voxPhones?'1':'')}catch(e){}hb.textContent=S.voxPhones?'🎧 HEADPHONES: ON':'🎧 HEADPHONES: OFF';hb.classList.toggle('on',!!S.voxPhones);st.textContent=S.voxPhones?'With headphones the band plays along while you sing.':'Without headphones the band stays quiet while you sing. The ball shows the beat.'});if(S.voxPhones)hb.classList.add('on');
+   b.append(st,row(rb,hb),ball,el('p','vlab','OTHER WAYS'),row(...(S.micBlocked?[mkIn('CAMERA',true,'vxRec')]:[]),mkIn('FILE',false,'vxFile'),btn('LIBRARY',()=>voxLibPick(i))));
+   if(v.buf)b.append(row(btn('★ PLAN',()=>voxPlans(i),'gold'),btn('✂ TRIM',()=>voxTrimSheet(i)),btn('CLEAR',()=>{if(S.voxManual)S.voxManual[i]=false;v.buf=null;v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.name=null;refresh();voxSheet(i,'get')})))}
   else if(T==='style'){const more=!!S.voxMore;
    if(!more){const g=el('div','vstyles');VOX_STY.filter(([k])=>VOX_MAIN.includes(k)||k===v.sty).forEach(([k,l])=>{const x=btn(l,()=>{voxStyApply(v,k);saveSoon();voxSheet(i,'style');setTimeout(play,k==='swell'?250:0)});if((v.sty||(VOX_FLAGS.some(f=>v[f])||(v.fx&&v.fx!=='none')||v.worn?'custom':'clean'))===k)x.classList.add('on');g.append(x)});b.append(g)}
    else{const sw=(f,l)=>{const x=btn(l,()=>{v[f]=!v[f];v.sty='custom';if(f==='swell'&&v[f])swellPrep(v);saveSoon();voxSheet(i,'style');play()});if(v[f])x.classList.add('on');return x};
     const wn=el('div','seg');WORN.forEach((n,k)=>{const x=btn(n,()=>{v.worn=k;v.sty='custom';voxSheet(i,'style');play()});if((v.worn||0)===k)x.classList.add('on');wn.append(x)});
     const fx=el('div','seg');VOX_FX.forEach(([k,n])=>{const x=btn(k==='tune'?'AUTO-TUNE':n,()=>{v.fx=k;v.sty='custom';voxSheet(i,'style');play()});if((v.fx||'none')===k)x.classList.add('on');fx.append(x)});
-    b.append(row(sw('echo','ECHO'),sw('space','SPACE'),sw('dbl','DOUBLE')),row(sw('phas','PHASER'),sw('swell','SWELL'),sw('vfilt','FILTER'),sw('stack','STACK')),row(sw('stut','STUTTER'),sw('rev','REVERSE'),sw('robot','ROBOT')),el('p','vlab','VOICE'),row(fx),el('p','vlab','WORN'),row(wn))}
+    b.append(row(sw('echo','ECHO'),sw('space','SPACE'),sw('dbl','DOUBLE')),row(sw('phas','PHASER'),sw('swell','SWELL'),sw('vfilt','FILTER'),sw('stack','STACK')),row(sw('stut','STUTTER'),sw('rev','REVERSE'),sw('robot','ROBOT'),sw('fix','KEY FIX')),el('p','vlab','VOICE'),row(fx),el('p','vlab','WORN'),row(wn))}
    const pv=el('span','val',(v.tune>0?'+':'')+(v.tune||0)+' st');
    if(more)b.append(row(lab('PITCH'),btn('−',()=>{v.tune=clamp((v.tune||0)-1,-12,12);v.bufT=null;voxSheet(i,'style');play()}),pv,btn('+',()=>{v.tune=clamp((v.tune||0)+1,-12,12);v.bufT=null;voxSheet(i,'style');play()})));
    b.append(row(btn(more?'◂ PRESETS':'MORE: ALL EFFECTS, PITCH ▸',()=>{S.voxMore=!more;voxSheet(i,'style')})))}
