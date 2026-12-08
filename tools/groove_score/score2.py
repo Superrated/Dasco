@@ -113,22 +113,31 @@ def excellence(info):
         # the hook's role decides what is normal: arpeggios, chops and piano riffs are busy by nature (DOC: arps and sequences repeat all track long)
         role = info.get('leadRole') or ROLES.get(info.get('cards', {}).get('lead', '').split(' / ')[0], '')
         busy_ok = role in ('ARP', 'CHOP', 'PIANO')
-        # (REF ~6 notes per 2 bars; DOC short, repeating, leaves room)
-        X['hook_notes'] = bell(len(hon) / 8, 2, 16 if busy_ok else 5, 1.2)
-        # (REF the hooks leave ~40% of the beats empty)
+        # (WIM, v1.119: "I like arps and piano, they should be busy") arps and piano parts span chords: a wide range,
+        # jumps between chord tones, and hits shared with the bass are their nature, not a fault
+        wide = role in ('ARP', 'PIANO')
+        # (REF ~6 notes per 2 bars; DOC short, repeating, leaves room) a LINE is a few long notes, a STAB a run of hits
+        lo = 1 if role == 'LINE' else 2
+        hi = 16 if busy_ok else 8 if role == 'STAB' else 5
+        X['hook_notes'] = bell(len(hon) / 8, lo, hi, 1.2)
+        # (REF the hooks leave ~40% of the beats empty) stabs may hit on a steady grid, so they need less air
         beats = {k // 4 for k in hon}
-        X['hook_space'] = 1.0 if busy_ok else bell(1 - len(beats) / 32, 0.3, 0.8, 0.15)
-        # (LIT Burgoyne: range neither too big nor too small)
+        X['hook_space'] = 1.0 if busy_ok else bell(1 - len(beats) / 32, 0.15 if role == 'STAB' else 0.3, 0.8, 0.15)
+        # (LIT Burgoyne: range neither too big nor too small) measured on the top line: a chord's lower notes are not the melody
+        top = {}
+        for n in H: top[n[1]] = max(top.get(n[1], -1), n[2])
+        T = sorted(top.items())
         rg = []
         for u in range(4):
-            un = [n[2] for n in H if u * 32 <= n[1] < u * 32 + 32]
+            un = [m for k, m in T if u * 32 <= k < u * 32 + 32]
             if un: rg.append(max(un) - min(un))
         pr = float(np.median(rg))  # per 2-bar phrase: a hook that follows the chords moves, its phrase stays compact
-        X['hook_range'] = bell(pr, 3, 14, 4)
-        # (LIT Burgoyne: conventional small melodic steps)
-        hp = [n[2] for n in H]
+        X['hook_range'] = bell(pr, 3, 26, 6) if wide else bell(pr, 3, 14, 4)
+        # (LIT Burgoyne: conventional small melodic steps) for arps and piano a chord-tone leap (up to a 5th, an octave, two octaves) is a step
+        hp = [m for _, m in T]
         iv = [abs(b - a) for a, b in zip(hp, hp[1:])]
-        X['hook_steps'] = bell(sum(1 for i in iv if i <= 5 or i == 12) / max(1, len(iv)), 0.75, 1, 0.15) if iv else 0.6
+        stp = (lambda i: i <= 7 or i in (12, 24)) if wide else (lambda i: i <= 5 or i == 12)
+        X['hook_steps'] = bell(sum(1 for i in iv if stp(i)) / max(1, len(iv)), 0.75, 1, 0.15) if iv else 0.6
         # (DOC + LIT: a motif repeated, changing one or two notes) compare each 2-bar unit with the first
         def U(u, L):
             un = [n for n in H if u * L <= n[1] < u * L + L]
@@ -141,7 +150,7 @@ def excellence(info):
         s = max(s2, s4)  # a 2-bar or a 4-bar motif, whichever the hook is
         X['hook_repeat_vary'] = bell(s, 0.55, 0.95, 0.15)
         # (DOC + LIT call and response: the hook plays in the gaps of the bass)
-        X['hook_in_gaps'] = bell(sum(1 for k in hon if k not in {n[1] for n in B}) / len(hon), 0.55, 1, 0.2)
+        X['hook_in_gaps'] = bell(sum(1 for k in hon if k not in {n[1] for n in B}) / len(hon), 0.3 if wide else 0.55, 1, 0.2)
     else:
         for k in ['hook_notes', 'hook_space', 'hook_range', 'hook_steps', 'hook_repeat_vary', 'hook_in_gaps']: X[k] = 0.4
     # ---------- THE BAND ----------
