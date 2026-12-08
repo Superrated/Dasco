@@ -325,6 +325,7 @@ function newLoop(startup) {
   });
   S.slots = [0, 2, 0, 2];
   S.walk = { step: 0, cards: {}, cur: {} };
+  S.chordsSet = false;
   S.kn = {};
   S.strV = 2;
   S.bassV = 2;

@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.008';
+const VERSION = '1.009';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -6563,7 +6563,10 @@ const keyLabel = () =>
 const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */
 /* v1.0: the bass follows the chords only once you picked chords (and said FOLLOW); before that it stays on the home chord */
-const bassFollows = () => S.bassFollow !== false && !!(S.walk && S.walk.cur && S.walk.cur.keys);
+/* v1.005: chords count as picked when a chords card was picked in this groove OR the groove was saved with chords (S.chordsSet).
+   A saved groove did not remember this, so an opened groove played its bass on the home chord under every chord change */
+const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
+const bassFollows = () => S.bassFollow !== false && chordsPicked();
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;
@@ -10731,6 +10734,17 @@ KEYS_NEW.fmclav = KEYS_NEW.clav;
 KEYS_NEW.vapoly = KEYS_NEW.vasyncs = KEYS_NEW.brass;
 KEYS_NEW.organ = KEYS_NEW.piano;
 const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_NEW.piano);
+/* v1.005 can PUSH move anything in this rhythm? It needs a chord on the one of a bar with a free (or soft) 16th before it */
+function keysPushable(kk, l) {
+  if (l == null) return false;
+  const q = keysRhy(kk, l);
+  for (let b = 0; b < q.length / 16; b++) {
+    const s = b * 16,
+      pv = (s - 1 + q.length) % q.length;
+    if (q[s] && q[s] !== '.' && (!q[pv] || q[pv] === '.' || +q[pv] < 7)) return true;
+  }
+  return false;
+}
 function keysRhy(kk, l) {
   if (l >= 3000) {
     const A = keysAll(kk);
@@ -22847,8 +22861,8 @@ function card(p, free) {
       c.f.top = R() < 0.45 ? rnd(['arch', 'rise', 'fall', 'wave']) : null;
       if (c.f.top) c.f.kn.voice = vo > 0.45 ? 0.55 : 0.15;
       c.f.pass = stab && R() < 0.18;
-      /* v1.004 PUSH: on records the chords often land a 16th before the beat; about a third of the stab cards now come pushed */
-      if (stab && !c.f.heldN && R() < 0.33) c.f.kn.push = 0.45;
+      /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
+      if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
@@ -23379,7 +23393,7 @@ function buildWalk() {
     dropCache('bass');
     sgtSay(
       S.bassFollow !== false
-        ? S.walk.cur.keys
+        ? chordsPicked()
           ? 'The bass follows the chords.'
           : 'The bass will follow the chords as soon as you pick some.'
         : 'The bass holds the root. Hypnotic.'
@@ -24830,7 +24844,7 @@ function drawKnobs(p) {
     }
   }
   if (p === 'bass') {
-    const has = !!(S.walk.cur && S.walk.cur.keys),
+    const has = chordsPicked(),
       fo = S.bassFollow !== false;
     tools.append(
       kchip(
@@ -25784,6 +25798,7 @@ function newLoop(startup) {
   });
   S.slots = [0, 2, 0, 2];
   S.walk = { step: 0, cards: {}, cur: {} };
+  S.chordsSet = false;
   S.kn = {};
   S.strV = 2;
   S.bassV = 2;
@@ -25903,6 +25918,7 @@ function snapshot() {
     if (S[k] !== undefined) o[k] = S[k];
   });
   o.key = (S.key - (S.keyLift || 0) + 12) % 12;
+  o.chordsSet = chordsPicked();
   return JSON.parse(JSON.stringify(o));
 }
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
@@ -36041,6 +36057,8 @@ function grooveApply(x) {
   const st = JSON.parse(JSON.stringify(x.s));
   flagsClear();
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
+    st.chordsSet !== false;
   S.loopName = x.name;
   applyScale();
   refreshB();
@@ -38305,6 +38323,7 @@ function saveSoon() {
           cards: {}
         },
         bassFollow: S.bassFollow,
+        chordsSet: S.chordsSet,
         loopName: S.loopName,
         gtrSnd: S.gtrSnd,
         strSnd: S.strSnd,
@@ -40654,6 +40673,7 @@ if (!LOADED) {
   initState();
   S.mode = 'walk';
   S.walk = { step: 0, cards: {}, cur: {} };
+  S.chordsSet = false;
 }
 applyScale();
 refreshB();

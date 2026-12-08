@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.008';
+const VERSION = '1.009';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -170,7 +170,10 @@ const keyLabel = () =>
 const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */
 /* v1.0: the bass follows the chords only once you picked chords (and said FOLLOW); before that it stays on the home chord */
-const bassFollows = () => S.bassFollow !== false && !!(S.walk && S.walk.cur && S.walk.cur.keys);
+/* v1.005: chords count as picked when a chords card was picked in this groove OR the groove was saved with chords (S.chordsSet).
+   A saved groove did not remember this, so an opened groove played its bass on the home chord under every chord change */
+const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
+const bassFollows = () => S.bassFollow !== false && chordsPicked();
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;

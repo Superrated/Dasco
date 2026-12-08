@@ -348,7 +348,16 @@ async def parts_play_in_different_places(b, url):
       o.cards=cards;o.pushes=pushes;o.late=late;return o}''')
     check(r['lane'] == [79, 83, 86, 90] and r['noLane'] == [67, 71, 74, 78], f"strings lane: {r['lane']} / {r['noLane']}")
     check(r['lead'] == 74 and r['leadFar'] is None, f"hook lookup: {r['lead']} {r['leadFar']}")
-    check(r['cards'] >= 6 and r['pushes'] >= 3, f"pushed chord cards: {r['cards']} cards, {r['pushes']} pushed hits")
+    check(r['cards'] >= 6 and r['pushes'] >= r['cards'] // 2, f"pushed chord cards: {r['cards']} cards, {r['pushes']} pushed hits")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def saved_groove_bass_follows_chords(b, url):
+    """v1.005: a groove opened from MY GROOVES keeps its bass on the chords (it used to stay on the home chord until a chords card was tapped)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);S.slots=[0,3,5,4];const snap=JSON.stringify(snapshot());const before=bassFollows();
+      newLoop();const fresh=bassFollows();grooveApply({s:JSON.parse(snap),name:'x'});const after=bassFollows();const old=JSON.parse(snap);delete old.chordsSet;newLoop();grooveApply({s:old,name:'y'});return {before,fresh,after,old:bassFollows()}}''')
+    check(r == {'before': True, 'fresh': False, 'after': True, 'old': True}, f"bass follows: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

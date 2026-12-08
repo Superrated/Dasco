@@ -181,6 +181,7 @@ if (!LOADED) {
   initState();
   S.mode = 'walk';
   S.walk = { step: 0, cards: {}, cur: {} };
+  S.chordsSet = false;
 }
 applyScale();
 refreshB();

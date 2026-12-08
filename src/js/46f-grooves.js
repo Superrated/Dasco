@@ -97,6 +97,7 @@ function snapshot() {
     if (S[k] !== undefined) o[k] = S[k];
   });
   o.key = (S.key - (S.keyLift || 0) + 12) % 12;
+  o.chordsSet = chordsPicked();
   return JSON.parse(JSON.stringify(o));
 }
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
