@@ -830,3 +830,7 @@ header{gap:6px}header #modes{flex:1 1 0;min-width:0}header #modes button{min-wid
 @media (max-width:400px){header #modes button{font-size:11px;letter-spacing:.03em}#bSet{padding:0 6px}#bPlay{min-width:50px}}
 header:has(#bMark:not([hidden])) #ball{display:none}
 @media (max-width:340px){header #ball{display:none}}
+/* v1.0 MINE: three tabs, a foot row with UNDO and DONE, a two-row note bar for strings, loudness shown on drum tiles too */
+.minetabs button{font-size:12px;padding:0 4px;letter-spacing:.04em}#box .minefoot{gap:4px}#box .minefoot button{padding:0 6px;font-size:12px;min-width:0}#box .minefoot button.gold{flex:1.2}#box .minefoot .minepg{flex:.8}
+.mladder.two button{min-height:32px}.mladder.two{gap:3px;margin:4px 0}
+.mpads .mpad{letter-spacing:0;padding-left:2px;padding-right:2px}
