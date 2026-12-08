@@ -772,6 +772,7 @@ function soloStep(x, snd) {
     len = last ? x.d * 6 : x.d * (beat ? 1.8 : 0.9);
   leadNote(x.t + x.sw, m, len, Math.random() < 0.15, { kind: snd, vel: beat ? 1 : 0.82, nodbl: 1 });
 }
+const DRUM_DISCO = { philly: 1, munich: 1, italo: 1, rink: 1, sunset: 1, cosmic: 1, modern: 1 };
 const BREAK_MEL = {
   philly: ['dxstrings', 0.75, 'half'],
   paris: ['housepiano', 0.7, 'sparse'],
@@ -875,6 +876,20 @@ const PLAY = {
           M.bassDuck.gain.setTargetAtTime(1, t + fs + 0.02, 0.06);
         }
         if (e.gh) snare(t + fs + x.jit(), e.gh);
+      }
+      /* v1.127 DRUMS BY SECTION, on any beat (yours too; it only adds hits where your pattern has none):
+         PEAK: disco packs a ride on the 8ths, house packs an open hat on every offbeat;
+         GROOVE B: disco packs ghost snares before 2 and 4, house packs quiet in-between 16th hats */
+      if (x.track && b && S.packMoves !== false && !x.kickOnly && !(b.hatsOnly || b.thin || b.roll)) {
+        const sec = (BLOCKS[S.blk] || {}).id,
+          disco = DRUM_DISCO[S.pack];
+        if (sec === 'peak') {
+          if (disco && bs % 2 === 0 && !b.ridePk) hit('rd', t + fh, bs % 4 === 2 ? 0.5 : 0.36, 0.3, M.drums);
+          if (!disco && bs % 4 === 2 && !e.oh) hat(t + fh + x.jit(), true, hk * 0.45 * x.hv());
+        } else if (sec === 'grvB') {
+          if (disco && (bs === 3 || bs === 11) && !e.sn && !e.cp && !e.gh) snare(t + fs + x.jit(), sk * 0.16);
+          if (!disco && bs % 2 === 1 && !e.ch && !e.oh) hat(t + fh + x.sw + x.jit(), false, hk * 0.28 * x.hv());
+        }
       }
       if (e.ph) hatX(t + fh + x.jit(), 'ph', hk * e.ph * x.hv());
       if (e.ho) hatX(t + fh + x.sw + x.jit(), 'ho', hk * e.ho * x.hv());
