@@ -17,7 +17,45 @@ const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TON
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
   !!SND_SHAPE[p] || p === 'drums' || p === 'perc';
+/* v1.023 SIMPLE / FULL view. SIMPLE: one page of four knobs per layer (FILTER, the two main pattern knobs, LEVEL) and only the main chips.
+   FULL: everything. A first start opens in SIMPLE; anyone who used the app before keeps FULL. The switch is in SETTINGS */
+let VIEW = null;
+try {
+  VIEW = localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') ? 'full' : 'simple');
+} catch (e) {
+  VIEW = 'full';
+}
+const simpleView = () => VIEW === 'simple';
+function setView(v) {
+  VIEW = v;
+  try {
+    localStorage.setItem('dd_view', v);
+  } catch (e) {}
+}
+const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN/;
 function knobsFor(p) {
+  if (simpleView() && KPAGED(p) && !knobsFor.inner) {
+    const pg = S.kPg,
+      page = k => {
+        S.kPg = { ...(pg || {}), [p]: k };
+        return knobsFor(p);
+      };
+    let A = [],
+      B = [],
+      C = [];
+    knobsFor.inner = 1;
+    try {
+      A = page('notes');
+      B = SND_SHAPE[p] ? page('sound') : [];
+      C = page('mix');
+    } finally {
+      S.kPg = pg;
+      knobsFor.inner = 0;
+    }
+    const f = B.find(k => k.l === 'FILTER'),
+      l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
+    return [f, A[0], A[1], f ? null : A[2], l].filter(Boolean).slice(0, 4);
+  }
   const P = S.players[p],
     K = [];
   const add = (l, get, set, show) => K.push({ l, get, set, show });
@@ -1092,7 +1130,8 @@ function drawKnobs(p) {
     }
     /* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */ S.smpBuild = null;
   }
-  if (KPAGED(p)) {
+  if (simpleView()) [...chips.children].forEach(c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent)));
+  if (KPAGED(p) && !simpleView()) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';
     [

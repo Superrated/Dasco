@@ -187,6 +187,28 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       row(lab('BAND ENDING'), be),
+      row(
+        lab('VIEW'),
+        (() => {
+          const sg = el('div', 'seg');
+          [
+            ['simple', 'SIMPLE'],
+            ['full', 'FULL']
+          ].forEach(([k, l]) => {
+            const x = btn(l, () => {
+              setView(k);
+              [...sg.children].forEach(c => c.classList.toggle('on', c === x));
+              toast(k === 'simple' ? 'SIMPLE: one page of knobs and the main buttons per layer' : 'FULL: every knob page and every button');
+              try {
+                if (S.wTweak) refreshWalk();
+              } catch (e) {}
+            });
+            if (VIEW === k) x.classList.add('on');
+            sg.append(x);
+          });
+          return sg;
+        })()
+      ),
       adv,
       devAbout(),
       installRow(),
