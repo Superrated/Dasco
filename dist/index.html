@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.175';
+const VERSION = '1.176';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -12826,12 +12826,22 @@ function balance(pk) {
     free = p => p !== pk && !P[p].kept && !P[p].lock;
   const ring = s => g[s] && g[s].k === 'R';
   /* congas and cowbell stay off the guitar's ringing chords; Rhodes and piano stabs too */
+  /* v1.176 (Wim: picking guitar cards made the chords disappear): a guitar that rings on many steps used to remove nearly every
+     chord stab. Now the chords give way on at most a third of their hits, and every other clash at most */
   for (const which of ['pat', 'patB'])
     ['perc', 'keys'].forEach(p => {
       if (!free(p) || !P[p][which]) return;
+      const tot = P[p][which].filter(Boolean).length;
+      let cut = 0,
+        k = 0;
       P[p][which] = P[p][which].map((e, s) => {
         if (!e || !ring(s)) return e;
-        if (p === 'keys') return e.stab && s % 4 !== 0 ? null : e;
+        if (p === 'keys') {
+          if (!(e.stab && s % 4 !== 0)) return e;
+          if (k++ % 2 || cut >= tot / 3) return e;
+          cut++;
+          return null;
+        }
         const o = { ...e };
         delete o.cb;
         delete o.hi;
@@ -16562,7 +16572,7 @@ function ensureAudio() {
   M.master.connect(M.subCut1).connect(M.subCut2).connect(M.sweepHP).connect(monoLows(M.glue));
   /* v1.174 TAPE: a head bump (+1.5 dB around 95 Hz) and a slightly softer top, the record sound */
   M.tapeBump = BQ('peaking', 95, 0.9);
-  M.tapeBump.gain.value = 0.8;
+  M.tapeBump.gain.value = 0.5;
   M.tapeLP.frequency.value = 14000;
   /* v0.238: the high-pass sweep for the block FILTER options */ M.glue
     .connect(M.wow)
@@ -17171,7 +17181,7 @@ function ensureAudio() {
      ROOM: four short early reflections (11-29 ms, darkened) around chords, strings, hook and guitar, as if played in a room */
   {
     const ny = DC(-34, 8, 6, 0.006, 0.16);
-    M.nyWet = G(0.17); /* v1.175 Wim: too much, about half */
+    M.nyWet = G(0.12); /* v1.175 Wim: too much, about half */
     M.musicBus.connect(ny).connect(M.nyWet).connect(M.master);
     const h1 = BQ('highpass', 150, 0.7),
       l1 = BQ('lowpass', 600, 0.7),
@@ -17183,12 +17193,12 @@ function ensureAudio() {
       c[i] = Math.tanh(3 * x + 0.15 * x * x) / Math.tanh(3);
     }
     sh.curve = c;
-    M.warmWet = G(0.06);
+    M.warmWet = G(0.04);
     M.musicBus.connect(h1).connect(l1).connect(G(2.2)).connect(sh).connect(h2).connect(M.warmWet).connect(M.master);
     const rin = G(1),
       rlp = BQ('lowpass', 3800, 0.6),
       rhp = BQ('highpass', 250, 0.6);
-    M.roomWet = G(0.55);
+    M.roomWet = G(0.4);
     rin.connect(rhp).connect(rlp);
     [
       [0.011, -0.7, 0.5],
@@ -17214,6 +17224,7 @@ function ensureAudio() {
       ['lead', 0.16],
       ['chank', 0.14]
     ].forEach(([p, g]) => M.post[p] && M.post[p].connect(G(g)).connect(rin));
+    mixLabApply();
   }
   // jet flanger
   M.flSum = G(1);
@@ -44451,6 +44462,100 @@ const VOX_TIPS_PAGES = [
     ]
   ]
 ];
+/* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
+   COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */
+const MIXLAB = [
+  ['ny', 'NEW YORK', 0.12, 0.5, v => (v * 100).toFixed(0) + '%'],
+  ['warm', 'WARMTH', 0.04, 0.2, v => (v * 100).toFixed(0) + '%'],
+  ['room', 'ROOM', 0.4, 1.5, v => (v * 100).toFixed(0) + '%'],
+  ['tape', 'TAPE BUMP', 0.5, 3, v => v.toFixed(1) + ' dB']
+];
+const mixLabGet = () => {
+  let o = {};
+  try {
+    o = JSON.parse(localStorage.getItem('dd_mixlab') || '{}');
+  } catch (e) {
+    quiet(e);
+  }
+  return o;
+};
+function mixLabApply() {
+  if (!ctx || !M.nyWet) return;
+  const o = mixLabGet(),
+    off = !!o.off,
+    v = k => (off ? 0 : o[k] ?? MIXLAB.find(x => x[0] === k)[2]),
+    t = ctx.currentTime;
+  M.nyWet.gain.setTargetAtTime(v('ny'), t, 0.05);
+  M.warmWet.gain.setTargetAtTime(v('warm'), t, 0.05);
+  M.roomWet.gain.setTargetAtTime(v('room'), t, 0.05);
+  if (M.tapeBump) M.tapeBump.gain.setTargetAtTime(v('tape'), t, 0.05);
+}
+function mixLabSheet() {
+  ensureAudio();
+  if (!S.playing) start();
+  sheet(b => {
+    const o = mixLabGet(),
+      save = () => {
+        try {
+          localStorage.setItem('dd_mixlab', JSON.stringify(o));
+        } catch (e) {
+          quiet(e);
+        }
+        mixLabApply();
+      };
+    b.append(el('h2', '', 'MIX LAB'), el('p', '', 'Move a slider while the groove plays. A/B compares with all four off.'));
+    MIXLAB.forEach(([k, l, d, mx, f]) => {
+      const cur = o[k] ?? d,
+        lab = el('p', 'vlab', l + ': ' + f(cur)),
+        r = el('input');
+      r.type = 'range';
+      r.min = 0;
+      r.max = mx;
+      r.step = mx / 100;
+      r.value = cur;
+      r.style.cssText = 'width:100%;margin:2px 0 8px';
+      r.addEventListener('input', () => {
+        o[k] = +r.value;
+        lab.textContent = l + ': ' + f(o[k]);
+        save();
+      });
+      b.append(lab, r);
+    });
+    const ab = btn(o.off ? 'A/B: ALL OFF' : 'A/B: ON', () => {
+      o.off = !o.off;
+      ab.textContent = o.off ? 'A/B: ALL OFF' : 'A/B: ON';
+      ab.classList.toggle('on', !o.off);
+      save();
+    });
+    if (!o.off) ab.classList.add('on');
+    b.append(
+      row(
+        ab,
+        btn('COPY', async () => {
+          const txt = 'MIX LAB ' + MIXLAB.map(([k, l, d, mx, f]) => l + ' ' + f(o[k] ?? d)).join(', ');
+          try {
+            await navigator.clipboard.writeText(txt);
+            toast('Copied. Paste it in the chat.');
+          } catch (e) {
+            toast(txt);
+          }
+        })
+      ),
+      row(
+        btn('RESET', () => {
+          try {
+            localStorage.removeItem('dd_mixlab');
+          } catch (e) {
+            quiet(e);
+          }
+          mixLabApply();
+          mixLabSheet();
+        }),
+        btn('DONE', closeSheet, 'gold')
+      )
+    );
+  });
+}
 function voxTipsSheet(i, pg) {
   pg = pg || 0;
   sheet(b => {
@@ -45277,7 +45382,7 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
-      ...(isDev() ? [btn('RATE ALL', () => rateSheet())] : []),
+      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('MIX LAB', () => mixLabSheet())] : []),
       btn('CLOSE', closeSheet)
     );
   });

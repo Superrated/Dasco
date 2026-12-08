@@ -674,6 +674,100 @@ const VOX_TIPS_PAGES = [
     ]
   ]
 ];
+/* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
+   COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */
+const MIXLAB = [
+  ['ny', 'NEW YORK', 0.12, 0.5, v => (v * 100).toFixed(0) + '%'],
+  ['warm', 'WARMTH', 0.04, 0.2, v => (v * 100).toFixed(0) + '%'],
+  ['room', 'ROOM', 0.4, 1.5, v => (v * 100).toFixed(0) + '%'],
+  ['tape', 'TAPE BUMP', 0.5, 3, v => v.toFixed(1) + ' dB']
+];
+const mixLabGet = () => {
+  let o = {};
+  try {
+    o = JSON.parse(localStorage.getItem('dd_mixlab') || '{}');
+  } catch (e) {
+    quiet(e);
+  }
+  return o;
+};
+function mixLabApply() {
+  if (!ctx || !M.nyWet) return;
+  const o = mixLabGet(),
+    off = !!o.off,
+    v = k => (off ? 0 : o[k] ?? MIXLAB.find(x => x[0] === k)[2]),
+    t = ctx.currentTime;
+  M.nyWet.gain.setTargetAtTime(v('ny'), t, 0.05);
+  M.warmWet.gain.setTargetAtTime(v('warm'), t, 0.05);
+  M.roomWet.gain.setTargetAtTime(v('room'), t, 0.05);
+  if (M.tapeBump) M.tapeBump.gain.setTargetAtTime(v('tape'), t, 0.05);
+}
+function mixLabSheet() {
+  ensureAudio();
+  if (!S.playing) start();
+  sheet(b => {
+    const o = mixLabGet(),
+      save = () => {
+        try {
+          localStorage.setItem('dd_mixlab', JSON.stringify(o));
+        } catch (e) {
+          quiet(e);
+        }
+        mixLabApply();
+      };
+    b.append(el('h2', '', 'MIX LAB'), el('p', '', 'Move a slider while the groove plays. A/B compares with all four off.'));
+    MIXLAB.forEach(([k, l, d, mx, f]) => {
+      const cur = o[k] ?? d,
+        lab = el('p', 'vlab', l + ': ' + f(cur)),
+        r = el('input');
+      r.type = 'range';
+      r.min = 0;
+      r.max = mx;
+      r.step = mx / 100;
+      r.value = cur;
+      r.style.cssText = 'width:100%;margin:2px 0 8px';
+      r.addEventListener('input', () => {
+        o[k] = +r.value;
+        lab.textContent = l + ': ' + f(o[k]);
+        save();
+      });
+      b.append(lab, r);
+    });
+    const ab = btn(o.off ? 'A/B: ALL OFF' : 'A/B: ON', () => {
+      o.off = !o.off;
+      ab.textContent = o.off ? 'A/B: ALL OFF' : 'A/B: ON';
+      ab.classList.toggle('on', !o.off);
+      save();
+    });
+    if (!o.off) ab.classList.add('on');
+    b.append(
+      row(
+        ab,
+        btn('COPY', async () => {
+          const txt = 'MIX LAB ' + MIXLAB.map(([k, l, d, mx, f]) => l + ' ' + f(o[k] ?? d)).join(', ');
+          try {
+            await navigator.clipboard.writeText(txt);
+            toast('Copied. Paste it in the chat.');
+          } catch (e) {
+            toast(txt);
+          }
+        })
+      ),
+      row(
+        btn('RESET', () => {
+          try {
+            localStorage.removeItem('dd_mixlab');
+          } catch (e) {
+            quiet(e);
+          }
+          mixLabApply();
+          mixLabSheet();
+        }),
+        btn('DONE', closeSheet, 'gold')
+      )
+    );
+  });
+}
 function voxTipsSheet(i, pg) {
   pg = pg || 0;
   sheet(b => {
@@ -1500,7 +1594,7 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
-      ...(isDev() ? [btn('RATE ALL', () => rateSheet())] : []),
+      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('MIX LAB', () => mixLabSheet())] : []),
       btn('CLOSE', closeSheet)
     );
   });

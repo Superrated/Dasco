@@ -672,12 +672,22 @@ function balance(pk) {
     free = p => p !== pk && !P[p].kept && !P[p].lock;
   const ring = s => g[s] && g[s].k === 'R';
   /* congas and cowbell stay off the guitar's ringing chords; Rhodes and piano stabs too */
+  /* v1.176 (Wim: picking guitar cards made the chords disappear): a guitar that rings on many steps used to remove nearly every
+     chord stab. Now the chords give way on at most a third of their hits, and every other clash at most */
   for (const which of ['pat', 'patB'])
     ['perc', 'keys'].forEach(p => {
       if (!free(p) || !P[p][which]) return;
+      const tot = P[p][which].filter(Boolean).length;
+      let cut = 0,
+        k = 0;
       P[p][which] = P[p][which].map((e, s) => {
         if (!e || !ring(s)) return e;
-        if (p === 'keys') return e.stab && s % 4 !== 0 ? null : e;
+        if (p === 'keys') {
+          if (!(e.stab && s % 4 !== 0)) return e;
+          if (k++ % 2 || cut >= tot / 3) return e;
+          cut++;
+          return null;
+        }
         const o = { ...e };
         delete o.cb;
         delete o.hi;
