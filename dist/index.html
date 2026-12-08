@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.151';
+const VERSION = '1.152';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -26708,7 +26708,7 @@ function knobsFor(p) {
     sk('res', 'RES', 0.3, v => kWord(v, KW.res), 'sound');
     sk('ftype', 'TYPE', 0, () => smpFT()[1], 'sound');
     sk('sweep', 'SWEEP', 0, () => smpSW()[1], 'sound');
-    sk('phaser', 'PHASER', 0, kAmt, 'sound');
+    sk('phaser', 'PHASER', 0, v => (v < 0.02 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'deep' : 'jet'), 'sound');
     sk('vinyl', 'VINYL', 0, kAmt, 'sound');
     /* v1.0: CHOP is a picker with pictures now (chopGrid), REPLACES sits above the wave as a switch */
     add(
@@ -31743,19 +31743,26 @@ function smpChain() {
   M.smpPump = G(1);
   M.smpOut = G(1);
   M.smpPhW = G(0);
+  /* v1.152 PHASER with more to it: six stages swept in octaves (detune), and a feedback loop that makes it ring as the knob goes up */
   const l = osc('sine', 0.35, 0),
-    lg = G(1500);
+    lg = G(1800);
   l.connect(lg);
   l.start();
   M.smpPhL = l;
-  let pr = M.smpF2;
-  const aps = [];
-  for (let i = 0; i < 4; i++) {
-    const a = BQ('allpass', 900, 0.5);
-    lg.connect(a.frequency);
+  M.smpPhD = lg;
+  const phIn = G(1);
+  M.smpPhFb = G(0);
+  let pr = phIn;
+  for (let i = 0; i < 6; i++) {
+    const a = BQ('allpass', 700 * (1 + i * 0.18), 0.6);
+    lg.connect(a.detune);
     pr.connect(a);
     pr = a;
   }
+  const fbd = ctx.createDelay(0.05);
+  fbd.delayTime.value = 0.003;
+  pr.connect(M.smpPhFb).connect(fbd).connect(phIn);
+  M.smpF2.connect(phIn);
   M.smpIn.connect(M.smpF1).connect(M.smpF2).connect(M.smpPump);
   pr.connect(M.smpPhW).connect(M.smpPump);
   M.smpPump.connect(M.smpOut).connect(M.musicBus);
@@ -31844,7 +31851,14 @@ function smpApply() {
     M.smpLC.frequency.setTargetAtTime(full ? 190 : 20, t, 0.05);
   }
   /* v0.232: the phaser sweeps in time (one slow jet-plane pass every 2 bars), VINYL adds crackle, wow and flutter */
-  if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / 8, t, 0.05);
+  /* PHASER styles along the knob: SOFT (a slow pass every 2 bars), DEEP (every bar, wider, a little ring), JET (every half bar, ringing, flanger-like) */
+  {
+    const v = smpK('phaser', 0),
+      st = v < 0.35 ? 0 : v < 0.7 ? 1 : 2;
+    if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / [8, 4, 2][st], t, 0.05);
+    if (M.smpPhD) M.smpPhD.gain.setTargetAtTime([1500, 2200, 2700][st], t, 0.05);
+    if (M.smpPhFb) M.smpPhFb.gain.setTargetAtTime([0, 0.35, 0.62][st] * (v > 0.02 ? 1 : 0), t, 0.05);
+  }
   {
     const v = smpK('vinyl', 0);
     if (!M.smpWowG) {
@@ -31875,7 +31889,10 @@ function smpApply() {
     M.smpWowG.gain.setTargetAtTime(v * 22, t, 0.05);
     M.smpCrk.gain.setTargetAtTime(S.smp.on ? v * 0.35 : 0, t, 0.05);
   }
-  M.smpPhW.gain.setTargetAtTime(smpK('phaser', 0) * 0.9, t, 0.03);
+  {
+    const v = smpK('phaser', 0);
+    M.smpPhW.gain.setTargetAtTime(v * 0.9 * (v < 0.35 ? 1 : v < 0.7 ? 0.8 : 0.55), t, 0.03);
+  }
   M.smpOut.gain.setTargetAtTime(1.15 * Math.pow(10, ((smpK('level', 0.6) - 0.6) * 30) / 20), t, 0.03);
 }
 
@@ -32984,14 +33001,14 @@ function digBag(key, make) {
 /* which crate this dig uses: the picked one, or with ANY CRATE the next from a shuffled round of all crates */
 const digGi = () => (S.digG === -1 ? digBag('any', () => DIG_GENRES.slice(0, DIG_MUSIC).map((_, i) => i)) : digIx());
 /* v1.148 RELAXED: with KEEP PITCH (clean time stretch) a record may be 15% off your tempo (8% without), and the key counts less: KEY MATCH tunes it */
-const digTol = () => (typeof ssOk === 'function' && ssOk() && smpKeep() ? 0.15 : 0.08),
+const digTol = () => (typeof ssOk === 'function' && ssOk() && smpKeep() ? 0.2 : 0.1),
   digRecScore = D =>
     D.beatless
       ? 0.55
       : clamp(1 - D.stretch / digTol(), 0, 1) * 0.45 +
         clamp(1 - Math.abs(keyShift(D.kroot)) / 8, 0, 1) * 0.15 +
         clamp(D.conf / 3, 0, 1) * 0.4,
-  digFits = D => !!D && (D.beatless || D.stretch <= digTol()) && D.score >= 0.6;
+  digFits = D => !!D && (D.beatless || D.stretch <= digTol()) && D.score >= 0.52;
 /* a record is judged while another one may be playing: DIG is swapped in only for the (blocking) analysis steps, with a breath in between */
 async function digJudge(D) {
   const step = f => {
@@ -33349,7 +33366,8 @@ function digShow(D, how) {
     DIG_RECENT = DIG_RECENT.slice(-5);
   }
   const C3 = digCands(),
-    pk = how !== 'stash' && C3 && C3.length > 1;
+    /* v1.152 even a single cut opens the pick page, so the fine tuning (BPM, BEAT, NUDGE, KEY) is always there first */
+    pk = how !== 'stash' && C3 && C3.length >= 1;
   /* v1.0: a fresh dig opens on its 3 cuts, soloed, so you choose first; a stashed one comes back as you kept it */ S.smpPicking =
     pk;
   S.smpSoloWas = false;

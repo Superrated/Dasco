@@ -158,19 +158,26 @@ function smpChain() {
   M.smpPump = G(1);
   M.smpOut = G(1);
   M.smpPhW = G(0);
+  /* v1.152 PHASER with more to it: six stages swept in octaves (detune), and a feedback loop that makes it ring as the knob goes up */
   const l = osc('sine', 0.35, 0),
-    lg = G(1500);
+    lg = G(1800);
   l.connect(lg);
   l.start();
   M.smpPhL = l;
-  let pr = M.smpF2;
-  const aps = [];
-  for (let i = 0; i < 4; i++) {
-    const a = BQ('allpass', 900, 0.5);
-    lg.connect(a.frequency);
+  M.smpPhD = lg;
+  const phIn = G(1);
+  M.smpPhFb = G(0);
+  let pr = phIn;
+  for (let i = 0; i < 6; i++) {
+    const a = BQ('allpass', 700 * (1 + i * 0.18), 0.6);
+    lg.connect(a.detune);
     pr.connect(a);
     pr = a;
   }
+  const fbd = ctx.createDelay(0.05);
+  fbd.delayTime.value = 0.003;
+  pr.connect(M.smpPhFb).connect(fbd).connect(phIn);
+  M.smpF2.connect(phIn);
   M.smpIn.connect(M.smpF1).connect(M.smpF2).connect(M.smpPump);
   pr.connect(M.smpPhW).connect(M.smpPump);
   M.smpPump.connect(M.smpOut).connect(M.musicBus);
@@ -259,7 +266,14 @@ function smpApply() {
     M.smpLC.frequency.setTargetAtTime(full ? 190 : 20, t, 0.05);
   }
   /* v0.232: the phaser sweeps in time (one slow jet-plane pass every 2 bars), VINYL adds crackle, wow and flutter */
-  if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / 8, t, 0.05);
+  /* PHASER styles along the knob: SOFT (a slow pass every 2 bars), DEEP (every bar, wider, a little ring), JET (every half bar, ringing, flanger-like) */
+  {
+    const v = smpK('phaser', 0),
+      st = v < 0.35 ? 0 : v < 0.7 ? 1 : 2;
+    if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / [8, 4, 2][st], t, 0.05);
+    if (M.smpPhD) M.smpPhD.gain.setTargetAtTime([1500, 2200, 2700][st], t, 0.05);
+    if (M.smpPhFb) M.smpPhFb.gain.setTargetAtTime([0, 0.35, 0.62][st] * (v > 0.02 ? 1 : 0), t, 0.05);
+  }
   {
     const v = smpK('vinyl', 0);
     if (!M.smpWowG) {
@@ -290,7 +304,10 @@ function smpApply() {
     M.smpWowG.gain.setTargetAtTime(v * 22, t, 0.05);
     M.smpCrk.gain.setTargetAtTime(S.smp.on ? v * 0.35 : 0, t, 0.05);
   }
-  M.smpPhW.gain.setTargetAtTime(smpK('phaser', 0) * 0.9, t, 0.03);
+  {
+    const v = smpK('phaser', 0);
+    M.smpPhW.gain.setTargetAtTime(v * 0.9 * (v < 0.35 ? 1 : v < 0.7 ? 0.8 : 0.55), t, 0.03);
+  }
   M.smpOut.gain.setTargetAtTime(1.15 * Math.pow(10, ((smpK('level', 0.6) - 0.6) * 30) / 20), t, 0.03);
 }
 

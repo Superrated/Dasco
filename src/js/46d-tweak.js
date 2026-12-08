@@ -221,7 +221,7 @@ function knobsFor(p) {
     sk('res', 'RES', 0.3, v => kWord(v, KW.res), 'sound');
     sk('ftype', 'TYPE', 0, () => smpFT()[1], 'sound');
     sk('sweep', 'SWEEP', 0, () => smpSW()[1], 'sound');
-    sk('phaser', 'PHASER', 0, kAmt, 'sound');
+    sk('phaser', 'PHASER', 0, v => (v < 0.02 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'deep' : 'jet'), 'sound');
     sk('vinyl', 'VINYL', 0, kAmt, 'sound');
     /* v1.0: CHOP is a picker with pictures now (chopGrid), REPLACES sits above the wave as a switch */
     add(

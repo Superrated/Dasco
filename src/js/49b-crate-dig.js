@@ -471,14 +471,14 @@ function digBag(key, make) {
 /* which crate this dig uses: the picked one, or with ANY CRATE the next from a shuffled round of all crates */
 const digGi = () => (S.digG === -1 ? digBag('any', () => DIG_GENRES.slice(0, DIG_MUSIC).map((_, i) => i)) : digIx());
 /* v1.148 RELAXED: with KEEP PITCH (clean time stretch) a record may be 15% off your tempo (8% without), and the key counts less: KEY MATCH tunes it */
-const digTol = () => (typeof ssOk === 'function' && ssOk() && smpKeep() ? 0.15 : 0.08),
+const digTol = () => (typeof ssOk === 'function' && ssOk() && smpKeep() ? 0.2 : 0.1),
   digRecScore = D =>
     D.beatless
       ? 0.55
       : clamp(1 - D.stretch / digTol(), 0, 1) * 0.45 +
         clamp(1 - Math.abs(keyShift(D.kroot)) / 8, 0, 1) * 0.15 +
         clamp(D.conf / 3, 0, 1) * 0.4,
-  digFits = D => !!D && (D.beatless || D.stretch <= digTol()) && D.score >= 0.6;
+  digFits = D => !!D && (D.beatless || D.stretch <= digTol()) && D.score >= 0.52;
 /* a record is judged while another one may be playing: DIG is swapped in only for the (blocking) analysis steps, with a breath in between */
 async function digJudge(D) {
   const step = f => {
@@ -836,7 +836,8 @@ function digShow(D, how) {
     DIG_RECENT = DIG_RECENT.slice(-5);
   }
   const C3 = digCands(),
-    pk = how !== 'stash' && C3 && C3.length > 1;
+    /* v1.152 even a single cut opens the pick page, so the fine tuning (BPM, BEAT, NUDGE, KEY) is always there first */
+    pk = how !== 'stash' && C3 && C3.length >= 1;
   /* v1.0: a fresh dig opens on its 3 cuts, soloed, so you choose first; a stashed one comes back as you kept it */ S.smpPicking =
     pk;
   S.smpSoloWas = false;
