@@ -7032,7 +7032,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.125';
+const VERSION = '1.126';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -14404,11 +14404,18 @@ function pkKn(k) {
    BASS TEASE: the two bars before the drop into the PEAK, only the bass, muffled; it opens on the drop (BUILD knob: off at NONE / SMALL).
    FALSE DROP: in the BREAK a rise, a cut... and the break goes on (MOVES knob: off at STEADY / FEW).
    SOLO: the second GROOVE B hands the hook's place to an improvised lead over the chords. */
-const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1 },
+const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1, modern: 1, paris: 1 },
   PACK_ECHOOUT = { cosmic: 1, paris: 1, modern: 1, plateau: 1, garage: 1 },
   PACK_TEASE = { jack: 1, garage: 1, modern: 1, paris: 1, rink: 1 },
   PACK_FALSE = { italo: 1, munich: 1, modern: 1, sunset: 1 },
-  PACK_SOLO = { philly: 'dxtrumpet', munich: 'minilead', rink: 'dxclav', italo: 'italosq' };
+  /* [sound, the layer it stands for]: if you muted or skipped that layer, the solo falls back on your hook's own sound */
+  PACK_SOLO = {
+    philly: ['dxstrings', 'hstr'],
+    rink: ['dxclav', 'chank'],
+    italo: ['moroder', 'lead'],
+    paris: ['frenchfilter', 'chank'],
+    munich: ['minilead', 'lead']
+  };
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
@@ -35064,7 +35071,12 @@ function schedStep(t) {
     quiet(e);
   }
   try {
-    if (x.track && x.b && x.b.soloLead) soloStep(x, x.b.soloLead);
+    if (x.track && x.b && x.b.soloLead) {
+      const [snd, lay] = x.b.soloLead,
+        L = S.players[lay],
+        here = L && !L.mute && !!L.spec;
+      soloStep(x, here ? snd : hookTone() || 'minilead');
+    }
   } catch (e) {
     quiet(e);
   }

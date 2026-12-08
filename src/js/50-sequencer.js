@@ -706,7 +706,12 @@ function schedStep(t) {
     quiet(e);
   }
   try {
-    if (x.track && x.b && x.b.soloLead) soloStep(x, x.b.soloLead);
+    if (x.track && x.b && x.b.soloLead) {
+      const [snd, lay] = x.b.soloLead,
+        L = S.players[lay],
+        here = L && !L.mute && !!L.spec;
+      soloStep(x, here ? snd : hookTone() || 'minilead');
+    }
   } catch (e) {
     quiet(e);
   }

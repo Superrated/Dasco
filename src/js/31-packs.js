@@ -873,11 +873,18 @@ function pkKn(k) {
    BASS TEASE: the two bars before the drop into the PEAK, only the bass, muffled; it opens on the drop (BUILD knob: off at NONE / SMALL).
    FALSE DROP: in the BREAK a rise, a cut... and the break goes on (MOVES knob: off at STEADY / FEW).
    SOLO: the second GROOVE B hands the hook's place to an improvised lead over the chords. */
-const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1 },
+const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1, modern: 1, paris: 1 },
   PACK_ECHOOUT = { cosmic: 1, paris: 1, modern: 1, plateau: 1, garage: 1 },
   PACK_TEASE = { jack: 1, garage: 1, modern: 1, paris: 1, rink: 1 },
   PACK_FALSE = { italo: 1, munich: 1, modern: 1, sunset: 1 },
-  PACK_SOLO = { philly: 'dxtrumpet', munich: 'minilead', rink: 'dxclav', italo: 'italosq' };
+  /* [sound, the layer it stands for]: if you muted or skipped that layer, the solo falls back on your hook's own sound */
+  PACK_SOLO = {
+    philly: ['dxstrings', 'hstr'],
+    rink: ['dxclav', 'chank'],
+    italo: ['moroder', 'lead'],
+    paris: ['frenchfilter', 'chank'],
+    munich: ['minilead', 'lead']
+  };
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
