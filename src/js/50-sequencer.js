@@ -942,11 +942,8 @@ const PLAY = {
       else if (tomFill && bs >= 12)
         tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
     }
-    if (b && b.roll) {
-      const vel = 0.25 + 0.6 * b.roll;
-      if (bs % 2 === 0 || b.roll > 0.5) snare(t, vel * (bs % 2 ? 0.7 : 1));
-      if (b.roll > 0.8 && bs >= 12) snare(t + d / 2, vel);
-    }
+    /* v1.185 no more 8ths-to-16ths snare rolls (Wim: kindergarten): a drummer's build instead, ghost notes then a syncopated break figure */
+    if (b && b.roll) buildFig(t, bs, b.roll, snare, x.jit);
     if (b && b.toms && S.seed[s % 32]) tomHit(t, s % 8 < 3 ? 'tomH' : s % 8 < 6 ? 'tomM' : 'tomL', 0.55);
     if (S.abs < S.fillEnd) tomHit(t, ['tomH', 'tomH', 'tomM', 'tomL'][Math.min(3, 3 - (S.fillEnd - S.abs - 1))], 0.9);
   },

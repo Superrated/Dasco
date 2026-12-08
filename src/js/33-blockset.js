@@ -126,7 +126,7 @@ const BS_GROUPS = [
       ['chime', 'CHIME SHIMMER'],
       ['timp', 'TIMPANI ROLL'],
       ['riser', 'RISER'],
-      ['snareBuild', 'SNARE ROLL'],
+      ['snareBuild', 'SNARE BREAK'],
       ['kickDrop', 'KICK DROP'],
       ['sweepUp', 'FILTER OPENS'],
       ['stripDown', 'STRIP TO HATS'],

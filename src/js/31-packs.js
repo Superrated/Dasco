@@ -441,7 +441,7 @@ const BUILD_NAME = {
   loopShrink: 'the loop gets shorter and shorter',
   sweepRiser: 'filter opens + riser',
   bigFilter: 'filter opens, kick out',
-  rollRiser: 'snare roll + riser',
+  rollRiser: 'snare break + riser',
   crash4: 'crash on every beat',
   lighten: 'the beat thins out',
   stripDown: 'stripped to the hats',
@@ -452,7 +452,7 @@ const BUILD_NAME = {
   riser: 'riser',
   sweepUp: 'filter opens',
   kickDrop: 'kick drop',
-  snareBuild: 'snare roll',
+  snareBuild: 'snare break',
   revSnare: 'reverse snare',
   washBuild: 'reverb swell'
 };
@@ -649,18 +649,39 @@ function packEpic(at) {
     if (x6) x6.wash = 2;
   }
 }
-/* the doubling drum roll, one step at a time */
+/* v1.185 BUILD FIGURES, no doubling grid rolls (8ths to 16ths was too kindergarten):
+   a light bar gets a few ghost notes off the beat, a strong bar a syncopated break figure a drummer would play, landing hard on the last 16th */
+const BFIG_GHOST = [3, 7, 10, 14],
+  BFIG_A = [2, 5, 7, 10, 12, 13, 15],
+  BFIG_B = [3, 6, 8, 11, 13, 14, 15],
+  BFIG_ACC = { 7: 0.85, 10: 0.8, 15: 1, 13: 0.8 };
+function buildFig(t, bs, amt, hit, jit) {
+  const j = jit ? jit() * 0.4 : 0;
+  if (amt < 0.6) {
+    if (BFIG_GHOST.includes(bs)) hit(t + j, 0.18 + 0.25 * amt);
+    return;
+  }
+  const F = S.seed && S.seed[3] ? BFIG_A : BFIG_B;
+  if (F.includes(bs)) hit(t + j, (0.35 + 0.4 * amt) * (BFIG_ACC[bs] || 0.6));
+}
+/* the pack's build accent (snare, clap, toms or congas): ghosts in the middle bars, the break figure in the last */
 function epicRoll(e, t, bs) {
-  const on = e.st <= 1 ? bs % 4 === 0 : e.st === 2 ? bs % 2 === 0 : true;
-  if (!on) return;
-  const v = (0.3 + 0.17 * e.st) * (0.7 + (0.3 * bs) / 15),
-    k = e.k;
-  if (k === 'clap') clap(t, v);
-  else if (k === 'snare') snare(t, v);
-  else if (k === 'kick') kick(t, v * 0.9);
-  else if (k === 'hat') hat(t, false, v);
-  else if (k === 'conga') bongo(t, bs % 4 < 2, v);
-  else if (k === 'tom') tomHit(t, ['tomL', 'tomM', 'tomH'][Math.min(2, Math.floor(((e.st - 1) * 16 + bs) / 16))], v);
+  const k = e.k,
+    amt = e.st >= 3 ? 0.9 : e.st === 2 ? 0.45 : 0;
+  if (!amt) return;
+  const hit =
+    k === 'clap'
+      ? (tt, v) => clap(tt, v)
+      : k === 'kick'
+        ? (tt, v) => kick(tt, v * 0.9)
+        : k === 'hat'
+          ? (tt, v) => hat(tt, false, v)
+          : k === 'conga'
+            ? (tt, v) => bongo(tt, bs % 4 < 2, v)
+            : k === 'tom'
+              ? (tt, v) => tomHit(tt, bs < 8 ? 'tomH' : bs < 13 ? 'tomM' : 'tomL', v)
+              : (tt, v) => snare(tt, v);
+  buildFig(t, bs, amt, hit);
 }
 const packMv = () => {
   const pk = curPack();
@@ -1404,7 +1425,7 @@ function packTaster(p) {
     if (half && s === 8) snare(t, 0.8);
     if (s >= 10) packFill(fl, t, s, d);
     if (bld === 'crash4' && s >= 8 && s % 4 === 0) crash(t, 0.5);
-    if (bld === 'snareBuild' && s >= 8) snare(t, 0.25 + 0.05 * (s - 8));
+    if (bld === 'snareBuild' && s >= 8) buildFig(t, s, 0.9, snare);
     if (bld === 'hookTease' && s % 4 === 0)
       try {
         leadNote(t, chordTone(ci, ((s / 4) % 3) + 4, 50), d * 2, false, {});
