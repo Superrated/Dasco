@@ -5754,6 +5754,23 @@ header:has(#bMark:not([hidden])) #ball {
   padding: 1px 5px !important;
   white-space: nowrap;
 }
+/* v1.187 EDIT is big: a gold bar across the picked card, and a wide gold WRITE button */
+.wcard .wtap.wtapbig {
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 0;
+  border-radius: 10px;
+}
+#wtools button#wedit.big {
+  background: var(--c);
+  color: #2a1d22;
+  font-weight: 700;
+  flex: 2 1 auto;
+}
 
 </style>
 </head>
@@ -7050,7 +7067,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.186';
+const VERSION = '1.188';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -20837,7 +20854,7 @@ function housePianoNote(t, m, len, vel) {
 const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
   LEAD_LAYER = {
     dxbrass: [-12, 0.32], dxtrumpet: [-12, 0.28], p5brass: [-12, 0.3], obbrass: [-12, 0.3], dxstrings: [12, 0.22], dxfullstr: [12, 0.2],
-    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.34], frenchfilter: [-12, 0.32],
+    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.16], frenchfilter: [-12, 0.32],
     supersaw: [-12, 0.3], sublead: [-12, 0.25], spacelead: [-12, 0.28], widestab: [-12, 0.3], polystab: [-12, 0.3],
     junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
     dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
@@ -22640,30 +22657,34 @@ const HOOK2 = {
     lp: 3.5,
     fb: 'juno'
   },
+  /* v1.188 ITALO SQUARE rebuilt (Wim: a toy synth): two detuned pulses that breathe (slow PWM), a detuned saw for bite, a square sub an octave down,
+     and a rounder resonant low-pass with a longer, softer sweep instead of the quick plip. A little glide between overlapping notes */
   italosq: {
     n: 'ITALO SQUARE',
     era: 'c',
-    out: 0.46 /* v1.168 more impact */,
+    out: 0.42,
     L: [
-      { w: 'sq', u: 2, det: 6, wid: 0.4, g: 0.7 },
-      { w: 'sq', o: 12, pw: 0.3, g: 0.3 }
+      { w: 'sq', u: 2, det: 9, wid: 0.55, pw: 0.42, pwm: 0.13, g: 0.6 },
+      { w: 'saw', u: 2, det: 14, wid: 0.7, g: 0.32 },
+      { w: 'sq', o: -12, pw: 0.5, g: 0.42 }
     ],
-    cut: 2400,
-    kt: 0.6,
-    res: 0.1,
-    drv: 0.4,
-    fe: 1,
-    fa: 0.001,
-    fd: 0.25,
-    fs: 0.5,
-    a: 0.002,
-    d: 0.3,
-    s: 0.7,
-    r: 0.15,
-    vel: 0.85,
-    vib: 0.06,
-    drift: 0.3,
-    cho: 0.55,
+    cut: 1250,
+    kt: 0.55,
+    res: 0.32,
+    drv: 0.55,
+    fe: 1.9,
+    fa: 0.004,
+    fd: 0.5,
+    fs: 0.4,
+    a: 0.004,
+    d: 0.45,
+    s: 0.75,
+    r: 0.2,
+    vel: 0.7,
+    vib: 0.07,
+    vd: 0.35,
+    drift: 0.45,
+    cho: 0.45,
     pl: 0.35,
     lp: 3,
     fb: 'square'
@@ -26026,6 +26047,11 @@ function pickCard(c) {
     pickBpm(c);
     return;
   }
+  try {
+    pickRemember(c);
+  } catch (e) {
+    quiet(e);
+  }
   if (c.mine) {
     const O = mineOwn(c.p).find(x => x.n === c.mn);
     if (O) {
@@ -26663,7 +26689,7 @@ function refreshWalk() {
               : !off && cur && cur.title === c.title && cur.sub === c.sub && cur.rs === c.rs;
         const b = el('button', 'wcard' + (on ? ' on' : '') + (S.qCard === c ? ' q' : ''));
         b.append(
-          el('b', '', c.title),
+          el('b', '', (c.fav ? '★ ' : '') + c.title),
           el('small', '', p === 'bpm' && c.short ? c.short : cardSub(c)),
           p === 'bpm'
             ? on
@@ -26675,8 +26701,8 @@ function refreshWalk() {
                 ? c._pv || (c._pv = packPrev(c))
                 : c._pv || (c._pv = preview(c))
         );
-        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm')
-          b.append(el('em', 'wtap', 'TAP AGAIN TO TWEAK'));
+        /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
+        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm') b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
         b.addEventListener('click', () =>
           p === 'key' ? (c.own ? keyOwnSheet(c) : pickKey(c)) : p === 'pack' ? pickPack(c) : pickCard(c)
         );
@@ -26733,6 +26759,7 @@ function refreshWalk() {
   $('#wab').hidden = true;
   $('#wundo').hidden = !T || p === 'feel' || p === 'sample';
   $('#wedit').hidden = p === 'keys' || !(EDIT[p] || MINE_W[p]) || !T;
+  $('#wedit').classList.add('big');
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
@@ -30713,12 +30740,40 @@ function fitScore(c, pat) {
 }
 /* deal: twelve candidates, the three that fit best plus one wild card */
 /* v1.0 DEAL MEMORY: a layer does not deal a card you saw in its last 2 deals (when there is enough to choose from) */
+/* v1.187 YOUR PICKS: the dealer remembers the cards you pick (pattern and sound, per layer) and deals them and their kind more often, marked ★ */
+const PICKS_KEY = 'dd_picks';
+let _picks = null;
+function picksGet() {
+  if (!_picks)
+    try {
+      _picks = JSON.parse(localStorage.getItem(PICKS_KEY)) || {};
+    } catch (e) {
+      _picks = {};
+    }
+  return _picks;
+}
+function pickRemember(c) {
+  if (!c || !c.p || c.mine || c.loop || c.p === 'bpm' || c.p === 'key' || c.p === 'pack' || rateFull) return;
+  const P = picksGet(),
+    L = (P[c.p] = P[c.p] || {});
+  [c.title, 'snd:' + c.snd].forEach(k => k && (L[k] = Math.min(9, (L[k] || 0) + 1)));
+  try {
+    localStorage.setItem(PICKS_KEY, JSON.stringify(P));
+  } catch (e) {
+    quiet(e);
+  }
+}
+function pickBonus(c) {
+  const L = picksGet()[c.p];
+  if (!L) return 0;
+  return 0.12 * Math.min(3, L[c.title] || 0) + 0.08 * Math.min(3, L['snd:' + c.snd] || 0);
+}
 function dealFit(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
   for (let k = 0; k < 22; k++) {
     const c = card(p, k >= 10);
-    c._score = fitScore(c, previewPat(c)) + Math.random() * 0.25;
+    c._score = fitScore(c, previewPat(c)) + Math.random() * 0.25 + pickBonus(c);
     C.push(c);
   }
   C.sort((a, b) => b._score - a._score);
@@ -30760,6 +30815,28 @@ function dealFit(p) {
     }
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
+  /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
+  if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
+    const c = out.find(c => c.f && !c.mem && c.f.chords);
+    if (c) {
+      c.f.col = rnd(['quartal', 'spread']);
+      c.sub = c.sub + ' · ' + c.f.col;
+    }
+  }
+  /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */
+  try {
+    const W = worldNow(),
+      sig = W && W[p] && W[p][0];
+    if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
+      const c = out[1] || out[0],
+        nm = SOUNDS[p].find(x => x[0] === sig)[1];
+      c.snd = sig;
+      if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
+      else if (p === 'drums') c.sub = 'on a ' + nm;
+    }
+  } catch (e) {
+    quiet(e);
+  }
   /* five cards (v0.183), five different sounds */
   const snds = new Set();
   out.forEach(c => {
@@ -30768,7 +30845,7 @@ function dealFit(p) {
     if (p === 'bass' && !WARM_BASS.includes(c.snd) && c.f.style !== 'bounce' && Math.random() < 0.55)
       ((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
         (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
-    if (snds.has(c.snd)) {
+    if (snds.has(c.snd) && !(c === out[1] && worldNow() && (worldNow()[p] || [])[0] === c.snd)) {
       const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
       if (free.length) {
         c.snd = rnd(free);
@@ -30779,6 +30856,7 @@ function dealFit(p) {
     }
     snds.add(c.snd);
   });
+  out.forEach(c => (c.fav = pickBonus(c) > 0.2));
   /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
   if (p === 'drums')
     out.forEach(c => {

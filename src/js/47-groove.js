@@ -196,12 +196,40 @@ function fitScore(c, pat) {
 }
 /* deal: twelve candidates, the three that fit best plus one wild card */
 /* v1.0 DEAL MEMORY: a layer does not deal a card you saw in its last 2 deals (when there is enough to choose from) */
+/* v1.187 YOUR PICKS: the dealer remembers the cards you pick (pattern and sound, per layer) and deals them and their kind more often, marked ★ */
+const PICKS_KEY = 'dd_picks';
+let _picks = null;
+function picksGet() {
+  if (!_picks)
+    try {
+      _picks = JSON.parse(localStorage.getItem(PICKS_KEY)) || {};
+    } catch (e) {
+      _picks = {};
+    }
+  return _picks;
+}
+function pickRemember(c) {
+  if (!c || !c.p || c.mine || c.loop || c.p === 'bpm' || c.p === 'key' || c.p === 'pack' || rateFull) return;
+  const P = picksGet(),
+    L = (P[c.p] = P[c.p] || {});
+  [c.title, 'snd:' + c.snd].forEach(k => k && (L[k] = Math.min(9, (L[k] || 0) + 1)));
+  try {
+    localStorage.setItem(PICKS_KEY, JSON.stringify(P));
+  } catch (e) {
+    quiet(e);
+  }
+}
+function pickBonus(c) {
+  const L = picksGet()[c.p];
+  if (!L) return 0;
+  return 0.12 * Math.min(3, L[c.title] || 0) + 0.08 * Math.min(3, L['snd:' + c.snd] || 0);
+}
 function dealFit(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
   for (let k = 0; k < 22; k++) {
     const c = card(p, k >= 10);
-    c._score = fitScore(c, previewPat(c)) + Math.random() * 0.25;
+    c._score = fitScore(c, previewPat(c)) + Math.random() * 0.25 + pickBonus(c);
     C.push(c);
   }
   C.sort((a, b) => b._score - a._score);
@@ -243,6 +271,28 @@ function dealFit(p) {
     }
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
+  /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
+  if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
+    const c = out.find(c => c.f && !c.mem && c.f.chords);
+    if (c) {
+      c.f.col = rnd(['quartal', 'spread']);
+      c.sub = c.sub + ' · ' + c.f.col;
+    }
+  }
+  /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */
+  try {
+    const W = worldNow(),
+      sig = W && W[p] && W[p][0];
+    if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
+      const c = out[1] || out[0],
+        nm = SOUNDS[p].find(x => x[0] === sig)[1];
+      c.snd = sig;
+      if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
+      else if (p === 'drums') c.sub = 'on a ' + nm;
+    }
+  } catch (e) {
+    quiet(e);
+  }
   /* five cards (v0.183), five different sounds */
   const snds = new Set();
   out.forEach(c => {
@@ -251,7 +301,7 @@ function dealFit(p) {
     if (p === 'bass' && !WARM_BASS.includes(c.snd) && c.f.style !== 'bounce' && Math.random() < 0.55)
       ((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
         (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
-    if (snds.has(c.snd)) {
+    if (snds.has(c.snd) && !(c === out[1] && worldNow() && (worldNow()[p] || [])[0] === c.snd)) {
       const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
       if (free.length) {
         c.snd = rnd(free);
@@ -262,6 +312,7 @@ function dealFit(p) {
     }
     snds.add(c.snd);
   });
+  out.forEach(c => (c.fav = pickBonus(c) > 0.2));
   /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
   if (p === 'drums')
     out.forEach(c => {

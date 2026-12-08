@@ -785,6 +785,11 @@ function pickCard(c) {
     pickBpm(c);
     return;
   }
+  try {
+    pickRemember(c);
+  } catch (e) {
+    quiet(e);
+  }
   if (c.mine) {
     const O = mineOwn(c.p).find(x => x.n === c.mn);
     if (O) {

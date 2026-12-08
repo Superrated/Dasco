@@ -297,7 +297,7 @@ function refreshWalk() {
               : !off && cur && cur.title === c.title && cur.sub === c.sub && cur.rs === c.rs;
         const b = el('button', 'wcard' + (on ? ' on' : '') + (S.qCard === c ? ' q' : ''));
         b.append(
-          el('b', '', c.title),
+          el('b', '', (c.fav ? '★ ' : '') + c.title),
           el('small', '', p === 'bpm' && c.short ? c.short : cardSub(c)),
           p === 'bpm'
             ? on
@@ -309,8 +309,8 @@ function refreshWalk() {
                 ? c._pv || (c._pv = packPrev(c))
                 : c._pv || (c._pv = preview(c))
         );
-        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm')
-          b.append(el('em', 'wtap', 'TAP AGAIN TO TWEAK'));
+        /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
+        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm') b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
         b.addEventListener('click', () =>
           p === 'key' ? (c.own ? keyOwnSheet(c) : pickKey(c)) : p === 'pack' ? pickPack(c) : pickCard(c)
         );
@@ -367,6 +367,7 @@ function refreshWalk() {
   $('#wab').hidden = true;
   $('#wundo').hidden = !T || p === 'feel' || p === 'sample';
   $('#wedit').hidden = p === 'keys' || !(EDIT[p] || MINE_W[p]) || !T;
+  $('#wedit').classList.add('big');
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;

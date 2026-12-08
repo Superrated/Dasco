@@ -5735,3 +5735,20 @@ header:has(#bMark:not([hidden])) #ball {
   padding: 1px 5px !important;
   white-space: nowrap;
 }
+/* v1.187 EDIT is big: a gold bar across the picked card, and a wide gold WRITE button */
+.wcard .wtap.wtapbig {
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 0;
+  border-radius: 10px;
+}
+#wtools button#wedit.big {
+  background: var(--c);
+  color: #2a1d22;
+  font-weight: 700;
+  flex: 2 1 auto;
+}

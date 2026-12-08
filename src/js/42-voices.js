@@ -845,7 +845,7 @@ function housePianoNote(t, m, len, vel) {
 const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
   LEAD_LAYER = {
     dxbrass: [-12, 0.32], dxtrumpet: [-12, 0.28], p5brass: [-12, 0.3], obbrass: [-12, 0.3], dxstrings: [12, 0.22], dxfullstr: [12, 0.2],
-    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.34], frenchfilter: [-12, 0.32],
+    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.16], frenchfilter: [-12, 0.32],
     supersaw: [-12, 0.3], sublead: [-12, 0.25], spacelead: [-12, 0.28], widestab: [-12, 0.3], polystab: [-12, 0.3],
     junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
     dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
