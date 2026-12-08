@@ -394,6 +394,8 @@ function ensureAudio() {
     cScoop.gain.value = -3;
     cPres.gain.value = 3;
     M.gAmp = amp;
+    M.gCurveSoft = amp.curve;
+    M.gLP2 = cLP2;
     M.gPre = pre;
     M.gScoop = cScoop;
     M.gPres = cPres;

@@ -800,7 +800,7 @@ function drawKnobs(p) {
     const amv = () => gtrAmp().n.replace(/^AMP: /, ''),
       ab = kchip('cyc', 'AMP', amv(), () => {
         const K = Object.keys(GTR_AMPS);
-        S.gtrAmp = K[(K.indexOf(S.gtrAmp || 'desk') + 1) % K.length];
+        S.gtrAmp = K[(K.indexOf(S.gtrAmp || GTR_AMP_RIG[S.gtrSnd || ''] || 'tube') + 1) % K.length];
         kset(ab, amv());
         if (ctx) applySounds();
         saveSoon();

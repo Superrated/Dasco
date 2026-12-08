@@ -1075,9 +1075,32 @@ const GW = {
 const GTR_AMPS = {
   desk: { n: 'AMP: CLEAN DESK', pre: 6.5, scoop: -1.5, pres: 3, lp: 5200, out: 0.23 },
   jc: { n: 'AMP: JAZZ CHORUS', pre: 4, scoop: -3, pres: 4.5, lp: 6800, out: 0.38 },
-  tweed: { n: 'AMP: TWEED', pre: 12, scoop: 1.5, pres: 1, lp: 4000, out: 0.14 }
+  tweed: { n: 'AMP: TWEED', pre: 12, scoop: 1.5, pres: 1, lp: 4000, out: 0.14 },
+  /* v1.121 TUBE CRUNCH (Wim: the guitar sounded too clean): a valve stage pushed into a lopsided curve (more even harmonics,
+     the loud strokes crunch, soft scratches stay clean) into a 12-inch cabinet: a steep roll-off above ~4.5 kHz takes the fizz away */
+  tube: { n: 'AMP: TUBE CRUNCH', pre: 9, scoop: -1, pres: 2.5, lp: 4400, lp2: 5000, out: 0.215, curve: 'tube' }
 };
-const gtrAmp = () => GTR_AMPS[S.gtrAmp] || GTR_AMPS.desk;
+/* the amp: the one you picked, else the card's own (clean jazz and chorus cards a JAZZ CHORUS, the rest TUBE CRUNCH) */
+const GTR_AMP_RIG = { jazz: 'jc', chorus: 'jc', phasechorus: 'jc' };
+const gtrAmp = () => GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube'];
+let gtrTubeCurve = null;
+function gtrCurve(kind) {
+  if (kind !== 'tube') return M.gCurveSoft;
+  if (!gtrTubeCurve) {
+    const c = new Float32Array(2048),
+      b = 0.18,
+      f = x => (x >= 0 ? Math.tanh(2.6 * x) : Math.tanh(1.6 * x) * 0.92);
+    let mx = 0;
+    for (let i = 0; i < 2048; i++) {
+      const x = i / 1023.5 - 1;
+      c[i] = f(x + b) - f(b);
+      mx = Math.max(mx, Math.abs(c[i]));
+    }
+    for (let i = 0; i < 2048; i++) c[i] /= mx;
+    gtrTubeCurve = c;
+  }
+  return gtrTubeCurve;
+}
 /* v1.0 WAH knob: off, SWEEP (slow wah, more as you turn), SYNC (opens and closes with every stroke: wakka-wakka) */
 const wahMode = () => {
   const w = kn('chank', 'wah', 0);
@@ -1421,6 +1444,9 @@ function applySounds() {
       M.gScoop.gain.setTargetAtTime(AM.scoop, t, 0.03);
       M.gPres.gain.setTargetAtTime(AM.pres, t, 0.03);
       M.gLP1.frequency.setTargetAtTime(AM.lp, t, 0.03);
+      if (M.gLP2) M.gLP2.frequency.setTargetAtTime(AM.lp2 || 6800, t, 0.03);
+      const cv = gtrCurve(AM.curve);
+      if (cv && M.gAmp.curve !== cv) M.gAmp.curve = cv;
       if (M.gPost) M.gPost.gain.setTargetAtTime(0.6 * AM.out, t, 0.03);
     }
   }
