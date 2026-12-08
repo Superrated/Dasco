@@ -1,92 +1,686 @@
-function playVox(i,t){const v=S.vox[i];if(!v.buf||!ctx)return;if(v.rev&&!v.bufR){const d=v.buf.getChannelData(0),r=ctx.createBuffer(1,d.length,v.buf.sampleRate),o=r.getChannelData(0);for(let k=0;k<d.length;k++)o[k]=d[d.length-1-k];v.bufR=r}const BUF=v.fx==='tune'&&!v.rev?voxTuned(v):v.rev?v.bufR:v.fix?voxTuned(v,true):v.buf;if(v.live)v.live.forEach(s=>{try{s.stop(t)}catch(e){}});v.live=[];
-  const rate=Math.pow(2,v.tune/12),dur=BUF.duration/rate*(v.stut?1.6:1);const g=G(1);
+function playVox(i, t) {
+  const v = S.vox[i];
+  if (!v.buf || !ctx) return;
+  if (v.rev && !v.bufR) {
+    const d = v.buf.getChannelData(0),
+      r = ctx.createBuffer(1, d.length, v.buf.sampleRate),
+      o = r.getChannelData(0);
+    for (let k = 0; k < d.length; k++) o[k] = d[d.length - 1 - k];
+    v.bufR = r;
+  }
+  const BUF = v.fx === 'tune' && !v.rev ? voxTuned(v) : v.rev ? v.bufR : v.fix ? voxTuned(v, true) : v.buf;
+  if (v.live)
+    v.live.forEach(s => {
+      try {
+        s.stop(t);
+      } catch (e) {}
+    });
+  v.live = [];
+  const rate = Math.pow(2, v.tune / 12),
+    dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1);
+  const g = G(1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
-  S.vox.forEach((q,j)=>{if(j===i||!q.liveG||!(q.liveEnd>t))return;try{q.liveG.gain.cancelScheduledValues(t);q.liveG.gain.setTargetAtTime(0,t,.007)}catch(e){}(q.live||[]).forEach(src=>{try{src.stop(t+.06)}catch(e){}});q.liveEnd=t});
-  v.liveG=g;v.liveEnd=t+dur;let dest=vfx(v,t,dur,wornIn(v.worn,t,dur,M.vox));
+  S.vox.forEach((q, j) => {
+    if (j === i || !q.liveG || !(q.liveEnd > t)) return;
+    try {
+      q.liveG.gain.cancelScheduledValues(t);
+      q.liveG.gain.setTargetAtTime(0, t, 0.007);
+    } catch (e) {}
+    (q.live || []).forEach(src => {
+      try {
+        src.stop(t + 0.06);
+      } catch (e) {}
+    });
+    q.liveEnd = t;
+  });
+  v.liveG = g;
+  v.liveEnd = t + dur;
+  let dest = vfx(v, t, dur, wornIn(v.worn, t, dur, M.vox));
   /* ROBOT: ring modulation at a low pitch, a classic vocoder-ish robot voice */
   /* v0.241: VOCODER and TALKBOX take your voice as the shape of a synth */
   /* v1.0: only the vocoded sound is heard and sent to SPACE / ECHO (the plain voice used to leak through there); level matched to a plain vocal */
-  let wet=g;if(v.fx==='vocoder'||v.fx==='talkbox'){const tb=v.fx==='talkbox',car=voxCarrier(v,t,dur,tb),proc=G(1);proc.connect(dest);if(tb){const dry=G(.03);g.connect(dry).connect(dest)}let to=proc;if(tb){const pk=BQ('peaking',1100,.8),cp=ctx.createDynamicsCompressor();pk.gain.value=4;cp.threshold.value=-24;cp.ratio.value=4;cp.attack.value=.003;cp.release.value=.08;to=G(1);to.connect(pk).connect(cp).connect(proc)}
-    const inp=tb?vocode(to,t,dur,car,22,TALK_G,{lo:140,hi:5200,env:11}):vocode(proc,t,dur,car,16,2.65);g.connect(inp);wet=proc}else
-  if(v.robot){const rm=G(0),ro=osc('sine',55*Math.pow(2,((S.key+3)%12)/12),t),dry=G(.25);ro.connect(rm.gain);ro.start(t);ro.stop(t+dur+.3);rm.connect(dest);dry.connect(dest);g.connect(dry);g.connect(rm)}else g.connect(dest);
-  if(v.space&&M.plate){const sg=G(.9);wet.connect(sg).connect(M.plate)}if(v.echo){const eg=G(.55);wet.connect(eg).connect(M.echoIn)}
-  const mk=(at,d)=>{/* v1.1 A5 STACK: the same take a third and a fifth up, in key, spread left and right */if(v.stack&&ctx.createStereoPanner){const sc=(SCALES[S.scale]||SCALES.aeolian).s;[[sc[2],-.6],[sc[4],.6]].forEach(([iv,pn])=>{const s2=ctx.createBufferSource(),pg=G(.42),pp=ctx.createStereoPanner();s2.buffer=BUF;s2.playbackRate.value=rate*Math.pow(2,iv/12);pp.pan.value=pn;s2.connect(pg).connect(pp).connect(g);if(d)s2.start(at,0,d);else s2.start(at);v.live.push(s2)})}
-   const s=ctx.createBufferSource();s.buffer=BUF;s.playbackRate.value=rate;if(v.worn===1){const l=osc('sine',.7,at),lg=G(.006*rate);l.connect(lg).connect(s.playbackRate);l.start(at);l.stop(at+dur+.2)}s.connect(g);if(d)s.start(at,0,d);else s.start(at);v.live.push(s)};
-  if(v.stut){const sl=60/S.bpm/2;for(let k=0;k<3;k++)mk(t+k*sl,sl*.9);mk(t+3*sl)}else mk(t);v.flash=performance.now();
-  /* v1.0 room for the vocal: guitar, chords, strings and hook step back a little while it sings */[['chank',.5],['keys',.72],['hstr',.72],['lead',.78]].forEach(([p,k])=>{if(!M[p])return;const base=partGain(p);M[p].gain.setTargetAtTime(base*k,t,.03);M[p].gain.setTargetAtTime(base,t+dur,.12)})}
+  let wet = g;
+  if (v.fx === 'vocoder' || v.fx === 'talkbox') {
+    const tb = v.fx === 'talkbox',
+      car = voxCarrier(v, t, dur, tb),
+      proc = G(1);
+    proc.connect(dest);
+    if (tb) {
+      const dry = G(0.03);
+      g.connect(dry).connect(dest);
+    }
+    let to = proc;
+    if (tb) {
+      const pk = BQ('peaking', 1100, 0.8),
+        cp = ctx.createDynamicsCompressor();
+      pk.gain.value = 4;
+      cp.threshold.value = -24;
+      cp.ratio.value = 4;
+      cp.attack.value = 0.003;
+      cp.release.value = 0.08;
+      to = G(1);
+      to.connect(pk).connect(cp).connect(proc);
+    }
+    const inp = tb
+      ? vocode(to, t, dur, car, 22, TALK_G, { lo: 140, hi: 5200, env: 11 })
+      : vocode(proc, t, dur, car, 16, 2.65);
+    g.connect(inp);
+    wet = proc;
+  } else if (v.robot) {
+    const rm = G(0),
+      ro = osc('sine', 55 * Math.pow(2, ((S.key + 3) % 12) / 12), t),
+      dry = G(0.25);
+    ro.connect(rm.gain);
+    ro.start(t);
+    ro.stop(t + dur + 0.3);
+    rm.connect(dest);
+    dry.connect(dest);
+    g.connect(dry);
+    g.connect(rm);
+  } else g.connect(dest);
+  if (v.space && M.plate) {
+    const sg = G(0.9);
+    wet.connect(sg).connect(M.plate);
+  }
+  if (v.echo) {
+    const eg = G(0.55);
+    wet.connect(eg).connect(M.echoIn);
+  }
+  const mk = (at, d) => {
+    /* v1.1 A5 STACK: the same take a third and a fifth up, in key, spread left and right */ if (
+      v.stack &&
+      ctx.createStereoPanner
+    ) {
+      const sc = (SCALES[S.scale] || SCALES.aeolian).s;
+      [
+        [sc[2], -0.6],
+        [sc[4], 0.6]
+      ].forEach(([iv, pn]) => {
+        const s2 = ctx.createBufferSource(),
+          pg = G(0.42),
+          pp = ctx.createStereoPanner();
+        s2.buffer = BUF;
+        s2.playbackRate.value = rate * Math.pow(2, iv / 12);
+        pp.pan.value = pn;
+        s2.connect(pg).connect(pp).connect(g);
+        if (d) s2.start(at, 0, d);
+        else s2.start(at);
+        v.live.push(s2);
+      });
+    }
+    const s = ctx.createBufferSource();
+    s.buffer = BUF;
+    s.playbackRate.value = rate;
+    if (v.worn === 1) {
+      const l = osc('sine', 0.7, at),
+        lg = G(0.006 * rate);
+      l.connect(lg).connect(s.playbackRate);
+      l.start(at);
+      l.stop(at + dur + 0.2);
+    }
+    s.connect(g);
+    if (d) s.start(at, 0, d);
+    else s.start(at);
+    v.live.push(s);
+  };
+  if (v.stut) {
+    const sl = 60 / S.bpm / 2;
+    for (let k = 0; k < 3; k++) mk(t + k * sl, sl * 0.9);
+    mk(t + 3 * sl);
+  } else mk(t);
+  v.flash = performance.now();
+  /* v1.0 room for the vocal: guitar, chords, strings and hook step back a little while it sings */ [
+    ['chank', 0.5],
+    ['keys', 0.72],
+    ['hstr', 0.72],
+    ['lead', 0.78]
+  ].forEach(([p, k]) => {
+    if (!M[p]) return;
+    const base = partGain(p);
+    M[p].gain.setTargetAtTime(base * k, t, 0.03);
+    M[p].gain.setTargetAtTime(base, t + dur, 0.12);
+  });
+}
 /* worn texture for vocal hooks: 1 tape, 2 radio, 3 old TV */
-const WORN=['CLEAN','TAPE','RADIO','TV'];
-function wornIn(kind,t,dur,dest,src){if(!kind)return dest;const sh=ctx.createWaveShaper();sh.curve=M.bassSh.curve;
-  if(kind===1){const lp=BQ('lowpass',5200,.7),g=G(.8);lp.connect(sh).connect(g).connect(dest);return lp}
-  if(kind===2){const hp=BQ('highpass',520,.8),lp=BQ('lowpass',2800,1.4),pre=G(2.5),g=G(.45);hp.connect(lp).connect(pre).connect(sh).connect(g).connect(dest);return hp}
-  const hp=BQ('highpass',330,.7),lp=BQ('lowpass',4800,.8),pk=BQ('peaking',1300,1);pk.gain.value=5;hp.connect(lp).connect(pk).connect(dest);
-  const n=noiseSrc(t,dur+.1),nh=BQ('highpass',2500),ng=G(.025);n.connect(nh).connect(ng).connect(dest);
-  const w=osc('sine',15600,t),wg=G(.004);w.connect(wg).connect(dest);w.start(t);w.stop(t+dur+.1);return hp}
+const WORN = ['CLEAN', 'TAPE', 'RADIO', 'TV'];
+function wornIn(kind, t, dur, dest, src) {
+  if (!kind) return dest;
+  const sh = ctx.createWaveShaper();
+  sh.curve = M.bassSh.curve;
+  if (kind === 1) {
+    const lp = BQ('lowpass', 5200, 0.7),
+      g = G(0.8);
+    lp.connect(sh).connect(g).connect(dest);
+    return lp;
+  }
+  if (kind === 2) {
+    const hp = BQ('highpass', 520, 0.8),
+      lp = BQ('lowpass', 2800, 1.4),
+      pre = G(2.5),
+      g = G(0.45);
+    hp.connect(lp).connect(pre).connect(sh).connect(g).connect(dest);
+    return hp;
+  }
+  const hp = BQ('highpass', 330, 0.7),
+    lp = BQ('lowpass', 4800, 0.8),
+    pk = BQ('peaking', 1300, 1);
+  pk.gain.value = 5;
+  hp.connect(lp).connect(pk).connect(dest);
+  const n = noiseSrc(t, dur + 0.1),
+    nh = BQ('highpass', 2500),
+    ng = G(0.025);
+  n.connect(nh).connect(ng).connect(dest);
+  const w = osc('sine', 15600, t),
+    wg = G(0.004);
+  w.connect(wg).connect(dest);
+  w.start(t);
+  w.stop(t + dur + 0.1);
+  return hp;
+}
 
 /* ---------- v0.241 VOICE EFFECTS per vocal pad: AUTO-TUNE, VOCODER, TALKBOX ----------
    Pitch is tracked once per vocal (autocorrelation, 10 ms steps). AUTO-TUNE snaps every frame to the nearest note of your scale
    (a hard, modern snap) with grain overlap-add, so the timing stays. VOCODER: 14 bands; your voice's loudness in each band opens
    the same band of a choir of saws playing the chord. TALKBOX: a single bright synth voice that sings your melody (snapped to the scale),
    shaped by your voice through 10 bands. */
-const VOX_FX=[['none','NONE'],['tune','TUNE'],['vocoder','VOCODER'],['talkbox','TALKBOX']];
-function voxPitch(buf){if(buf._f0)return buf._f0;const sr=buf.sampleRate,d=buf.getChannelData(0),ds=2,x=[];for(let i=0;i<d.length;i+=ds)x.push(d[i]);const r=sr/ds,hop=Math.round(r*.01),W=Math.round(r*.04),lo=Math.floor(r/500),hi=Math.ceil(r/70),out=[];
-  for(let s=0;s+W+hi<x.length;s+=hop){let e=0;for(let i=0;i<W;i++)e+=x[s+i]*x[s+i];if(e/W<1e-5){out.push(0);continue}let best=0,bl=0;
-   for(let l=lo;l<=hi;l++){let c=0,n1=0,n2=0;for(let i=0;i<W;i+=2){c+=x[s+i]*x[s+i+l];n1+=x[s+i]*x[s+i];n2+=x[s+i+l]*x[s+i+l]}const v=c/Math.sqrt(n1*n2+1e-12);if(v>best){best=v;bl=l}}
-   out.push(best>.55?r/bl:0)}
-  for(let i=1;i<out.length-1;i++){if(out[i]&&out[i-1]&&out[i+1]){const a=[out[i-1],out[i],out[i+1]].sort((p,q)=>p-q);out[i]=a[1]}}return buf._f0=out}
-const hzMidi=f=>69+12*Math.log2(f/440),midiHz=m=>440*Math.pow(2,(m-69)/12);
-function snapScale(m){const pcs=SCALE.map(s=>(S.key+s)%12);let best=Math.round(m),bd=99;for(let k=Math.floor(m)-2;k<=Math.ceil(m)+2;k++){if(!pcs.includes(((k%12)+12)%12))continue;const dd=Math.abs(k-m);if(dd<bd){bd=dd;best=k}}return best}
+const VOX_FX = [
+  ['none', 'NONE'],
+  ['tune', 'TUNE'],
+  ['vocoder', 'VOCODER'],
+  ['talkbox', 'TALKBOX']
+];
+function voxPitch(buf) {
+  if (buf._f0) return buf._f0;
+  const sr = buf.sampleRate,
+    d = buf.getChannelData(0),
+    ds = 2,
+    x = [];
+  for (let i = 0; i < d.length; i += ds) x.push(d[i]);
+  const r = sr / ds,
+    hop = Math.round(r * 0.01),
+    W = Math.round(r * 0.04),
+    lo = Math.floor(r / 500),
+    hi = Math.ceil(r / 70),
+    out = [];
+  for (let s = 0; s + W + hi < x.length; s += hop) {
+    let e = 0;
+    for (let i = 0; i < W; i++) e += x[s + i] * x[s + i];
+    if (e / W < 1e-5) {
+      out.push(0);
+      continue;
+    }
+    let best = 0,
+      bl = 0;
+    for (let l = lo; l <= hi; l++) {
+      let c = 0,
+        n1 = 0,
+        n2 = 0;
+      for (let i = 0; i < W; i += 2) {
+        c += x[s + i] * x[s + i + l];
+        n1 += x[s + i] * x[s + i];
+        n2 += x[s + i + l] * x[s + i + l];
+      }
+      const v = c / Math.sqrt(n1 * n2 + 1e-12);
+      if (v > best) {
+        best = v;
+        bl = l;
+      }
+    }
+    out.push(best > 0.55 ? r / bl : 0);
+  }
+  for (let i = 1; i < out.length - 1; i++) {
+    if (out[i] && out[i - 1] && out[i + 1]) {
+      const a = [out[i - 1], out[i], out[i + 1]].sort((p, q) => p - q);
+      out[i] = a[1];
+    }
+  }
+  return (buf._f0 = out);
+}
+const hzMidi = f => 69 + 12 * Math.log2(f / 440),
+  midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+function snapScale(m) {
+  const pcs = SCALE.map(s => (S.key + s) % 12);
+  let best = Math.round(m),
+    bd = 99;
+  for (let k = Math.floor(m) - 2; k <= Math.ceil(m) + 2; k++) {
+    if (!pcs.includes(((k % 12) + 12) % 12)) continue;
+    const dd = Math.abs(k - m);
+    if (dd < bd) {
+      bd = dd;
+      best = k;
+    }
+  }
+  return best;
+}
 /* soft = KEY FIX: the pitch is nudged most of the way to the nearest note of the key and glides there, so it stays a human voice (the full AUTO-TUNE jumps) */
-function voxTuned(v,soft){const buf=v.buf,ck=soft?'bufF':'bufT';if(v[ck]&&v[ck]._src===buf)return v[ck];let cs=0;const sr=buf.sampleRate,d=buf.getChannelData(0),f0=voxPitch(buf),hop=Math.round(sr*.01),G2=Math.round(sr*.04),out=new Float32Array(d.length+G2),norm=new Float32Array(d.length+G2);
-  for(let k=0;k*hop<d.length;k++){const c=k*hop,f=f0[k]||0;let ratio=1;if(f){const m=hzMidi(f);if(soft){cs+=((snapScale(m)-m)*.75-cs)*.3;ratio=Math.pow(2,cs/12)}else ratio=Math.pow(2,(snapScale(m)-m)/12)}else if(soft)cs*=.8;
-   for(let i=0;i<G2;i++){const w=.5-.5*Math.cos(2*Math.PI*i/G2),pos=c+(i-G2/2)*ratio;const p0=Math.floor(pos);if(p0<0||p0+1>=d.length)continue;const fr=pos-p0,val=d[p0]*(1-fr)+d[p0+1]*fr,o=c-G2/2+i;if(o<0||o>=out.length)continue;out[o]+=val*w;norm[o]+=w}}
-  const b=ctx.createBuffer(1,d.length,sr),o=b.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=norm[i]>1e-3?out[i]/norm[i]:0;b._src=buf;v[ck]=b;return b}
+function voxTuned(v, soft) {
+  const buf = v.buf,
+    ck = soft ? 'bufF' : 'bufT';
+  if (v[ck] && v[ck]._src === buf) return v[ck];
+  let cs = 0;
+  const sr = buf.sampleRate,
+    d = buf.getChannelData(0),
+    f0 = voxPitch(buf),
+    hop = Math.round(sr * 0.01),
+    G2 = Math.round(sr * 0.04),
+    out = new Float32Array(d.length + G2),
+    norm = new Float32Array(d.length + G2);
+  for (let k = 0; k * hop < d.length; k++) {
+    const c = k * hop,
+      f = f0[k] || 0;
+    let ratio = 1;
+    if (f) {
+      const m = hzMidi(f);
+      if (soft) {
+        cs += ((snapScale(m) - m) * 0.75 - cs) * 0.3;
+        ratio = Math.pow(2, cs / 12);
+      } else ratio = Math.pow(2, (snapScale(m) - m) / 12);
+    } else if (soft) cs *= 0.8;
+    for (let i = 0; i < G2; i++) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / G2),
+        pos = c + (i - G2 / 2) * ratio;
+      const p0 = Math.floor(pos);
+      if (p0 < 0 || p0 + 1 >= d.length) continue;
+      const fr = pos - p0,
+        val = d[p0] * (1 - fr) + d[p0 + 1] * fr,
+        o = c - G2 / 2 + i;
+      if (o < 0 || o >= out.length) continue;
+      out[o] += val * w;
+      norm[o] += w;
+    }
+  }
+  const b = ctx.createBuffer(1, d.length, sr),
+    o = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) o[i] = norm[i] > 1e-3 ? out[i] / norm[i] : 0;
+  b._src = buf;
+  v[ck] = b;
+  return b;
+}
 /* the band vocoder: mod = your voice, car = the synth; returns the node to send your voice into */
 /* v1.0 vocoder: 16 evenly spaced bands with steep (two-stage) filters on both the voice and the synth, a smooth but quick level follower per band,
    and a lift of the voice's top end first so consonants cut through. Your voice shapes the synth; the synth gives the notes. */
-const TALK_G=2.9;
-function vocode(dest,t,dur,carrier,nb,gain,o){o=o||{};const lo=o.lo||110,hi=o.hi||7600,r=Math.pow(hi/lo,1/nb),Q=1/(Math.sqrt(r)-1/Math.sqrt(r)),inp=G(1),pre=BQ('highshelf',2400,.7),out=G(gain);pre.gain.value=9;inp.connect(pre);out.connect(dest);
-  const abs=ctx.createWaveShaper(),c=new Float32Array(1025);for(let i=0;i<1025;i++)c[i]=Math.abs(i/512-1);abs.curve=c;
-  for(let k=0;k<nb;k++){const f=lo*Math.pow(r,k+.5),m1=BQ('bandpass',f,Q),m2=BQ('bandpass',f,Q),c1=BQ('bandpass',f,Q),c2=BQ('bandpass',f,Q),ab=ctx.createWaveShaper(),l1=BQ('lowpass',38,.6),l2=BQ('lowpass',38,.6),eg=G(o.env||6),vca=G(0);ab.curve=c;
-   pre.connect(m1).connect(m2).connect(ab).connect(l1).connect(l2).connect(eg).connect(vca.gain);carrier.connect(c1).connect(c2).connect(vca).connect(out)}return inp}
-function voxCarrier(v,t,dur,talk){const end=t+dur+.3,mix=G(talk?.5:.32);
-  if(talk){/* v1.0 fatter talkbox synth: two detuned saws, a square an octave down, lightly driven */const f0=voxPitch(v.buf),rate=Math.pow(2,(v.tune||0)/12),o=osc('sawtooth',220,t),o3=osc('sawtooth',220,t),o2=osc('square',110,t),g2=G(.3),sh=ctx.createWaveShaper(),dg=G(1.6);o3.detune.value=9;o.detune.value=-6;
-   {const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(1.8*x)}sh.curve=c}o.connect(dg);o3.connect(dg);o2.connect(g2).connect(dg);dg.connect(sh).connect(mix);let last=pcNear(S.key,57);
-   f0.forEach((f,k)=>{const at=t+k*.01/rate;if(at>end)return;let m=last;if(f){m=snapScale(hzMidi(f*rate));last=m}o.frequency.setTargetAtTime(midiHz(m),at,.008);o3.frequency.setTargetAtTime(midiHz(m),at,.008);o2.frequency.setTargetAtTime(midiHz(m)/2,at,.008)});[o,o2,o3].forEach(x=>{x.start(t);x.stop(end)})}
-  else{/* the synth plays the song's chords and moves with them bar by bar */const b0=Math.floor((S.vstep||0)/16),bl=4*60/S.bpm,nts=k=>{const ci=slotAt(b0+k)??S.slots[0];return chordNotes(ci,48).concat(chordNotes(ci,60)).slice(0,8)};const first=nts(0);
-   first.forEach((m,j)=>{const o=osc('sawtooth',midiHz(m),t);o.detune.value=(j%2?7:-7);for(let k=1;t+k*bl<end;k++){const nm=nts(k)[j];if(nm!=null)o.frequency.setValueAtTime(midiHz(nm),t+k*bl)}o.connect(mix);o.start(t);o.stop(end)});
-   const nz=ctx.createBufferSource(),n=ctx.sampleRate,nbuf=ctx.createBuffer(1,n,n),nd=nbuf.getChannelData(0);for(let i=0;i<n;i++)nd[i]=Math.random()*2-1;nz.buffer=nbuf;nz.loop=true;const hp=BQ('highpass',5000,.7),ng=G(.08);nz.connect(hp).connect(ng).connect(mix);nz.start(t);nz.stop(end)}
-  return mix}
+const TALK_G = 2.9;
+function vocode(dest, t, dur, carrier, nb, gain, o) {
+  o = o || {};
+  const lo = o.lo || 110,
+    hi = o.hi || 7600,
+    r = Math.pow(hi / lo, 1 / nb),
+    Q = 1 / (Math.sqrt(r) - 1 / Math.sqrt(r)),
+    inp = G(1),
+    pre = BQ('highshelf', 2400, 0.7),
+    out = G(gain);
+  pre.gain.value = 9;
+  inp.connect(pre);
+  out.connect(dest);
+  const abs = ctx.createWaveShaper(),
+    c = new Float32Array(1025);
+  for (let i = 0; i < 1025; i++) c[i] = Math.abs(i / 512 - 1);
+  abs.curve = c;
+  for (let k = 0; k < nb; k++) {
+    const f = lo * Math.pow(r, k + 0.5),
+      m1 = BQ('bandpass', f, Q),
+      m2 = BQ('bandpass', f, Q),
+      c1 = BQ('bandpass', f, Q),
+      c2 = BQ('bandpass', f, Q),
+      ab = ctx.createWaveShaper(),
+      l1 = BQ('lowpass', 38, 0.6),
+      l2 = BQ('lowpass', 38, 0.6),
+      eg = G(o.env || 6),
+      vca = G(0);
+    ab.curve = c;
+    pre.connect(m1).connect(m2).connect(ab).connect(l1).connect(l2).connect(eg).connect(vca.gain);
+    carrier.connect(c1).connect(c2).connect(vca).connect(out);
+  }
+  return inp;
+}
+function voxCarrier(v, t, dur, talk) {
+  const end = t + dur + 0.3,
+    mix = G(talk ? 0.5 : 0.32);
+  if (talk) {
+    /* v1.0 fatter talkbox synth: two detuned saws, a square an octave down, lightly driven */ const f0 = voxPitch(
+        v.buf
+      ),
+      rate = Math.pow(2, (v.tune || 0) / 12),
+      o = osc('sawtooth', 220, t),
+      o3 = osc('sawtooth', 220, t),
+      o2 = osc('square', 110, t),
+      g2 = G(0.3),
+      sh = ctx.createWaveShaper(),
+      dg = G(1.6);
+    o3.detune.value = 9;
+    o.detune.value = -6;
+    {
+      const c = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) {
+        const x = i / 512 - 1;
+        c[i] = Math.tanh(1.8 * x);
+      }
+      sh.curve = c;
+    }
+    o.connect(dg);
+    o3.connect(dg);
+    o2.connect(g2).connect(dg);
+    dg.connect(sh).connect(mix);
+    let last = pcNear(S.key, 57);
+    f0.forEach((f, k) => {
+      const at = t + (k * 0.01) / rate;
+      if (at > end) return;
+      let m = last;
+      if (f) {
+        m = snapScale(hzMidi(f * rate));
+        last = m;
+      }
+      o.frequency.setTargetAtTime(midiHz(m), at, 0.008);
+      o3.frequency.setTargetAtTime(midiHz(m), at, 0.008);
+      o2.frequency.setTargetAtTime(midiHz(m) / 2, at, 0.008);
+    });
+    [o, o2, o3].forEach(x => {
+      x.start(t);
+      x.stop(end);
+    });
+  } else {
+    /* the synth plays the song's chords and moves with them bar by bar */ const b0 = Math.floor((S.vstep || 0) / 16),
+      bl = (4 * 60) / S.bpm,
+      nts = k => {
+        const ci = slotAt(b0 + k) ?? S.slots[0];
+        return chordNotes(ci, 48).concat(chordNotes(ci, 60)).slice(0, 8);
+      };
+    const first = nts(0);
+    first.forEach((m, j) => {
+      const o = osc('sawtooth', midiHz(m), t);
+      o.detune.value = j % 2 ? 7 : -7;
+      for (let k = 1; t + k * bl < end; k++) {
+        const nm = nts(k)[j];
+        if (nm != null) o.frequency.setValueAtTime(midiHz(nm), t + k * bl);
+      }
+      o.connect(mix);
+      o.start(t);
+      o.stop(end);
+    });
+    const nz = ctx.createBufferSource(),
+      n = ctx.sampleRate,
+      nbuf = ctx.createBuffer(1, n, n),
+      nd = nbuf.getChannelData(0);
+    for (let i = 0; i < n; i++) nd[i] = Math.random() * 2 - 1;
+    nz.buffer = nbuf;
+    nz.loop = true;
+    const hp = BQ('highpass', 5000, 0.7),
+      ng = G(0.08);
+    nz.connect(hp).connect(ng).connect(mix);
+    nz.start(t);
+    nz.stop(end);
+  }
+  return mix;
+}
 
 /* v1.0 TRIM a vocal: drag START and END on the waveform, hear it, keep it. UNDO brings the full take back */
-function voxTrimSheet(i){const v=S.vox[i];if(!v||!v.buf){sgtSay('Record or load a vocal first.');return}ensureAudio();const buf=v.bufOrig||v.buf,sr=buf.sampleRate,n=buf.length,A=buf.getChannelData(0);
- const V={s:v.trim?v.trim[0]:0,e:v.trim?v.trim[1]:n};let pv=null;const stopPv=()=>{if(pv){try{pv.stop()}catch(e){}pv=null}};
- sheet(b=>{b.append(el('h3','','TRIM VOCAL '+(i+1)),el('p','','Drag the gold START and END lines. Tap ▶ to hear it.'));const cv=el('canvas','dview');cv.width=600;cv.height=150;b.append(cv);const info=el('p','val');b.append(info);
-  const draw=()=>{const g=cv.getContext('2d'),w=cv.width,h=cv.height;g.fillStyle='#261a1f';g.fillRect(0,0,w,h);g.fillStyle=COL.vox;for(let x=0;x<w;x++){const i0=Math.floor(x/w*n),i1=Math.floor((x+1)/w*n);let m=0;for(let k=i0;k<i1;k+=Math.max(1,(i1-i0)>>6))m=Math.max(m,Math.abs(A[k]));const hh=Math.min(h,m*h*1.1);g.fillRect(x,h/2-hh/2,1,Math.max(1,hh))}
-   const X=k=>k/n*w;g.fillStyle='rgba(20,12,14,.62)';g.fillRect(0,0,X(V.s),h);g.fillRect(X(V.e),0,w-X(V.e),h);g.fillStyle='#e9b949';g.fillRect(X(V.s)-1,0,3,h);g.fillRect(X(V.e)-1,0,3,h);g.font='bold 18px sans-serif';g.fillText('START',Math.min(w-60,X(V.s)+5),20);g.fillText('END',Math.max(2,X(V.e)-42),h-8);
-   info.textContent='Start '+(V.s/sr).toFixed(2)+' s · length '+((V.e-V.s)/sr).toFixed(2)+' s'};
-  let drag=null;const at=e=>{const r=cv.getBoundingClientRect();return Math.max(0,Math.min(n,(e.clientX-r.left)/r.width*n))};const fix=()=>{V.s=Math.round(Math.max(0,Math.min(V.s,n-sr*.05)));V.e=Math.round(Math.max(V.s+sr*.05,Math.min(n,V.e)))};
-  cv.addEventListener('pointerdown',e=>{const k=at(e);drag=Math.abs(k-V.s)<Math.abs(k-V.e)?'s':'e';V[drag]=k;fix();draw();try{cv.setPointerCapture(e.pointerId)}catch(x){}});
-  cv.addEventListener('pointermove',e=>{if(!drag)return;V[drag]=at(e);fix();draw()});cv.addEventListener('pointerup',()=>{drag=null});
-  const cut=()=>{const len=V.e-V.s,o=ctx.createBuffer(1,len,sr),d=o.getChannelData(0),f=Math.min(len>>2,Math.round(sr*.006));d.set(A.subarray(V.s,V.e));for(let k=0;k<f;k++){d[k]*=k/f;d[len-1-k]*=k/f}return o};
-  const play=()=>{stopPv();const s2=ctx.createBufferSource();s2.buffer=cut();s2.connect(M.vox);s2.start();pv=s2};
-  b.append(row(btn('▶',play),btn('UNDO',()=>{V.s=0;V.e=n;draw()}),btn('CANCEL',()=>{stopPv();voxSheet(i,'get')}),btn('KEEP',()=>{stopPv();if(!v.bufOrig)v.bufOrig=v.buf;if(V.s===0&&V.e===n){v.buf=v.bufOrig;v.bufOrig=null;v.trim=null}else{v.buf=autoLoud(cut());v.trim=[V.s,V.e]}v.bufR=null;v.bufT=null;saveSoon();voxSheet(i,'get')},'gold')));draw()})}
+function voxTrimSheet(i) {
+  const v = S.vox[i];
+  if (!v || !v.buf) {
+    sgtSay('Record or load a vocal first.');
+    return;
+  }
+  ensureAudio();
+  const buf = v.bufOrig || v.buf,
+    sr = buf.sampleRate,
+    n = buf.length,
+    A = buf.getChannelData(0);
+  const V = { s: v.trim ? v.trim[0] : 0, e: v.trim ? v.trim[1] : n };
+  let pv = null;
+  const stopPv = () => {
+    if (pv) {
+      try {
+        pv.stop();
+      } catch (e) {}
+      pv = null;
+    }
+  };
+  sheet(b => {
+    b.append(
+      el('h3', '', 'TRIM VOCAL ' + (i + 1)),
+      el('p', '', 'Drag the gold START and END lines. Tap ▶ to hear it.')
+    );
+    const cv = el('canvas', 'dview');
+    cv.width = 600;
+    cv.height = 150;
+    b.append(cv);
+    const info = el('p', 'val');
+    b.append(info);
+    const draw = () => {
+      const g = cv.getContext('2d'),
+        w = cv.width,
+        h = cv.height;
+      g.fillStyle = '#261a1f';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = COL.vox;
+      for (let x = 0; x < w; x++) {
+        const i0 = Math.floor((x / w) * n),
+          i1 = Math.floor(((x + 1) / w) * n);
+        let m = 0;
+        for (let k = i0; k < i1; k += Math.max(1, (i1 - i0) >> 6)) m = Math.max(m, Math.abs(A[k]));
+        const hh = Math.min(h, m * h * 1.1);
+        g.fillRect(x, h / 2 - hh / 2, 1, Math.max(1, hh));
+      }
+      const X = k => (k / n) * w;
+      g.fillStyle = 'rgba(20,12,14,.62)';
+      g.fillRect(0, 0, X(V.s), h);
+      g.fillRect(X(V.e), 0, w - X(V.e), h);
+      g.fillStyle = '#e9b949';
+      g.fillRect(X(V.s) - 1, 0, 3, h);
+      g.fillRect(X(V.e) - 1, 0, 3, h);
+      g.font = 'bold 18px sans-serif';
+      g.fillText('START', Math.min(w - 60, X(V.s) + 5), 20);
+      g.fillText('END', Math.max(2, X(V.e) - 42), h - 8);
+      info.textContent = 'Start ' + (V.s / sr).toFixed(2) + ' s · length ' + ((V.e - V.s) / sr).toFixed(2) + ' s';
+    };
+    let drag = null;
+    const at = e => {
+      const r = cv.getBoundingClientRect();
+      return Math.max(0, Math.min(n, ((e.clientX - r.left) / r.width) * n));
+    };
+    const fix = () => {
+      V.s = Math.round(Math.max(0, Math.min(V.s, n - sr * 0.05)));
+      V.e = Math.round(Math.max(V.s + sr * 0.05, Math.min(n, V.e)));
+    };
+    cv.addEventListener('pointerdown', e => {
+      const k = at(e);
+      drag = Math.abs(k - V.s) < Math.abs(k - V.e) ? 's' : 'e';
+      V[drag] = k;
+      fix();
+      draw();
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch (x) {}
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return;
+      V[drag] = at(e);
+      fix();
+      draw();
+    });
+    cv.addEventListener('pointerup', () => {
+      drag = null;
+    });
+    const cut = () => {
+      const len = V.e - V.s,
+        o = ctx.createBuffer(1, len, sr),
+        d = o.getChannelData(0),
+        f = Math.min(len >> 2, Math.round(sr * 0.006));
+      d.set(A.subarray(V.s, V.e));
+      for (let k = 0; k < f; k++) {
+        d[k] *= k / f;
+        d[len - 1 - k] *= k / f;
+      }
+      return o;
+    };
+    const play = () => {
+      stopPv();
+      const s2 = ctx.createBufferSource();
+      s2.buffer = cut();
+      s2.connect(M.vox);
+      s2.start();
+      pv = s2;
+    };
+    b.append(
+      row(
+        btn('▶', play),
+        btn('UNDO', () => {
+          V.s = 0;
+          V.e = n;
+          draw();
+        }),
+        btn('CANCEL', () => {
+          stopPv();
+          voxSheet(i, 'get');
+        }),
+        btn(
+          'KEEP',
+          () => {
+            stopPv();
+            if (!v.bufOrig) v.bufOrig = v.buf;
+            if (V.s === 0 && V.e === n) {
+              v.buf = v.bufOrig;
+              v.bufOrig = null;
+              v.trim = null;
+            } else {
+              v.buf = autoLoud(cut());
+              v.trim = [V.s, V.e];
+            }
+            v.bufR = null;
+            v.bufT = null;
+            saveSoon();
+            voxSheet(i, 'get');
+          },
+          'gold'
+        )
+      )
+    );
+    draw();
+  });
+}
 
 /* ---------- v1.0 vocal effects you switch on and combine: FILTER, PHASER, DOUBLE (inline) and SWELL (a reverse reverb that rises into the vocal) ---------- */
-function vfx(v,t,dur,dest){let d=dest;
-  if(v.vfilt){const f=BQ('lowpass',380,2.2);f.frequency.setValueAtTime(380,t);f.frequency.exponentialRampToValueAtTime(15000,t+Math.max(.4,dur*.9));f.connect(d);d=f}
-  if(v.phas){const pin=G(1),out=G(1),dry=G(.62),wet=G(.62),lfo=osc('sine',S.bpm/240,t),lg=G(900);let n=pin;const aps=[0,1,2,3].map(()=>BQ('allpass',1200,.7));aps.forEach(a=>{n=n.connect(a);lfo.connect(lg);lg.connect(a.frequency)});
-   pin.connect(dry).connect(out);n.connect(wet).connect(out);out.connect(d);lfo.start(t);lfo.stop(t+dur+.5);d=pin}
-  if(v.dbl&&ctx.createStereoPanner){const pin=G(1),pl=ctx.createStereoPanner(),pr=ctx.createStereoPanner(),dl=ctx.createDelay(.1),l=osc('sine',.31,t),lg=G(.0016),gd=G(.75);pl.pan.value=-.3;pr.pan.value=.4;dl.delayTime.value=.024;l.connect(lg).connect(dl.delayTime);
-   pin.connect(pl).connect(d);pin.connect(dl).connect(gd).connect(pr).connect(d);l.start(t);l.stop(t+dur+.5);d=pin}
-  return d}
+function vfx(v, t, dur, dest) {
+  let d = dest;
+  if (v.vfilt) {
+    const f = BQ('lowpass', 380, 2.2);
+    f.frequency.setValueAtTime(380, t);
+    f.frequency.exponentialRampToValueAtTime(15000, t + Math.max(0.4, dur * 0.9));
+    f.connect(d);
+    d = f;
+  }
+  if (v.phas) {
+    const pin = G(1),
+      out = G(1),
+      dry = G(0.62),
+      wet = G(0.62),
+      lfo = osc('sine', S.bpm / 240, t),
+      lg = G(900);
+    let n = pin;
+    const aps = [0, 1, 2, 3].map(() => BQ('allpass', 1200, 0.7));
+    aps.forEach(a => {
+      n = n.connect(a);
+      lfo.connect(lg);
+      lg.connect(a.frequency);
+    });
+    pin.connect(dry).connect(out);
+    n.connect(wet).connect(out);
+    out.connect(d);
+    lfo.start(t);
+    lfo.stop(t + dur + 0.5);
+    d = pin;
+  }
+  if (v.dbl && ctx.createStereoPanner) {
+    const pin = G(1),
+      pl = ctx.createStereoPanner(),
+      pr = ctx.createStereoPanner(),
+      dl = ctx.createDelay(0.1),
+      l = osc('sine', 0.31, t),
+      lg = G(0.0016),
+      gd = G(0.75);
+    pl.pan.value = -0.3;
+    pr.pan.value = 0.4;
+    dl.delayTime.value = 0.024;
+    l.connect(lg).connect(dl.delayTime);
+    pin.connect(pl).connect(d);
+    pin.connect(dl).connect(gd).connect(pr).connect(d);
+    l.start(t);
+    l.stop(t + dur + 0.5);
+    d = pin;
+  }
+  return d;
+}
 /* SWELL: reverb of the vocal's first moment, played backwards so it rises into the line. Made once per vocal, then cached */
-function swellPrep(v){const BUF=v.buf;if(!BUF)return null;if(v._sw&&v._sw.src===BUF)return v._sw.buf;if(v._swP&&v._swP.src===BUF)return null;
-  const sr=BUF.sampleRate,head=Math.min(BUF.length,Math.round(sr*.7)),tail=2.2,oc=new OfflineAudioContext(2,Math.round(sr*(head/sr+tail)),sr),src=oc.createBufferSource(),cv=oc.createConvolver(),ir=oc.createBuffer(2,Math.round(sr*tail),sr);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/sr*2.6)}const hb=oc.createBuffer(1,head,sr);hb.getChannelData(0).set(BUF.getChannelData(0).subarray(0,head));src.buffer=hb;cv.buffer=ir;src.connect(cv).connect(oc.destination);src.start();
-  v._swP={src:BUF};oc.startRendering().then(r=>{const L=Math.min(r.length,Math.round(sr*1.6)),o=ctx.createBuffer(2,L,sr);let pk=0;for(let c=0;c<2;c++){const a=r.getChannelData(c),b=o.getChannelData(c);for(let i=0;i<L;i++){b[i]=a[L-1-i];pk=Math.max(pk,Math.abs(b[i]))}}
-   const g=pk>1e-4?.45/pk:1;for(let c=0;c<2;c++){const b=o.getChannelData(c);for(let i=0;i<L;i++)b[i]*=g*Math.min(1,i/(L*.6))}v._sw={src:BUF,buf:o}}).catch(()=>{});return null}
+function swellPrep(v) {
+  const BUF = v.buf;
+  if (!BUF) return null;
+  if (v._sw && v._sw.src === BUF) return v._sw.buf;
+  if (v._swP && v._swP.src === BUF) return null;
+  const sr = BUF.sampleRate,
+    head = Math.min(BUF.length, Math.round(sr * 0.7)),
+    tail = 2.2,
+    oc = new OfflineAudioContext(2, Math.round(sr * (head / sr + tail)), sr),
+    src = oc.createBufferSource(),
+    cv = oc.createConvolver(),
+    ir = oc.createBuffer(2, Math.round(sr * tail), sr);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp((-i / sr) * 2.6);
+  }
+  const hb = oc.createBuffer(1, head, sr);
+  hb.getChannelData(0).set(BUF.getChannelData(0).subarray(0, head));
+  src.buffer = hb;
+  cv.buffer = ir;
+  src.connect(cv).connect(oc.destination);
+  src.start();
+  v._swP = { src: BUF };
+  oc.startRendering()
+    .then(r => {
+      const L = Math.min(r.length, Math.round(sr * 1.6)),
+        o = ctx.createBuffer(2, L, sr);
+      let pk = 0;
+      for (let c = 0; c < 2; c++) {
+        const a = r.getChannelData(c),
+          b = o.getChannelData(c);
+        for (let i = 0; i < L; i++) {
+          b[i] = a[L - 1 - i];
+          pk = Math.max(pk, Math.abs(b[i]));
+        }
+      }
+      const g = pk > 1e-4 ? 0.45 / pk : 1;
+      for (let c = 0; c < 2; c++) {
+        const b = o.getChannelData(c);
+        for (let i = 0; i < L; i++) b[i] *= g * Math.min(1, i / (L * 0.6));
+      }
+      v._sw = { src: BUF, buf: o };
+    })
+    .catch(() => {});
+  return null;
+}
 /* play the swell so it ends exactly where the vocal starts */
-function playSwell(v,tEnd){const b=swellPrep(v);if(!b||!ctx)return;const now=ctx.currentTime,st=tEnd-b.duration,s=ctx.createBufferSource();s.buffer=b;s.connect(M.vox);if(st>=now)s.start(st);else if(tEnd-now>.05)s.start(now,now-st)}
+function playSwell(v, tEnd) {
+  const b = swellPrep(v);
+  if (!b || !ctx) return;
+  const now = ctx.currentTime,
+    st = tEnd - b.duration,
+    s = ctx.createBufferSource();
+  s.buffer = b;
+  s.connect(M.vox);
+  if (st >= now) s.start(st);
+  else if (tEnd - now > 0.05) s.start(now, now - st);
+}
 /* preview a vocal with its swell in front of it */
-function voxPreview(i){const v=S.vox[i];if(!v||!v.buf)return;const now=ctx.currentTime+.05;if(v.swell){const b=swellPrep(v);if(b){playSwell(v,now+b.duration);playVox(i,now+b.duration);return}}playVox(i,now)}
+function voxPreview(i) {
+  const v = S.vox[i];
+  if (!v || !v.buf) return;
+  const now = ctx.currentTime + 0.05;
+  if (v.swell) {
+    const b = swellPrep(v);
+    if (b) {
+      playSwell(v, now + b.duration);
+      playVox(i, now + b.duration);
+      return;
+    }
+  }
+  playVox(i, now);
+}

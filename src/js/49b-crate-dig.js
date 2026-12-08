@@ -1,0 +1,878 @@
+/* ---------- CRATE DIG: pull 2 bars from a free (Creative Commons / public domain) recording on the Internet Archive ----------
+   Pick a genre, DIG a record, then DICE for another 2 bars of the same record. Keyless Advanced Search + Metadata APIs.
+   Claude artifacts may block other websites; then it says so. */
+/* v1.0 CRATES, tuned to what disco house and French house producers sample: late-70s / early-80s disco, boogie, funk and soul first,
+   then jazz-funk, Latin and Afro grooves, gospel, the strings of film and library records, and synth / Italo. Two voice crates (speech, choir) come last.
+   Gone: rock & psych, world & folk, blues, swing & bebop, techno & ambient, symphonies. Latin and Afro share a crate.
+   The music crates come first (DIG_MUSIC of them): ANY CRATE picks among those only. */
+const DIG_GENRES = [
+    ['DISCO & BOOGIE', 'disco OR boogie OR "nu disco" OR "italo disco" OR "disco house" OR "french house"'],
+    ['FUNK & SOUL', 'funk OR soul OR "p-funk" OR motown OR "rhythm and blues" OR "r&b"'],
+    ['JAZZ-FUNK', 'jazz OR fusion OR "jazz funk" OR "jazz-funk" OR "soul jazz" OR "acid jazz"'],
+    ['LATIN & AFRO', 'latin OR salsa OR samba OR bossa OR afrobeat OR highlife OR afro OR "latin jazz"'],
+    ['GOSPEL', 'gospel OR spiritual OR "gospel music"'],
+    ['STRINGS & FILM', 'orchestra OR strings OR soundtrack OR "library music" OR "easy listening" OR "film music"'],
+    ['SYNTH & ITALO', 'synth OR synthpop OR italo OR electro OR "new wave" OR synthwave OR electronic'],
+    ['SPEECH', 'spoken OR speech OR radio OR poetry OR sermon'],
+    ['CHOIR', 'choir OR choral OR chorale OR chorus OR acappella OR chant']
+  ],
+  DIG_MUSIC = 7;
+/* S.digG: -1 = ANY CRATE, 100+i = crate i of the list above. 0..10 are the crates of older grooves (DIG_OLD maps them to today's) */
+const DIG_OLD = [0, 2, 3, 3, 4, 6, 5, 1, 3, 7, 8],
+  digIx = () => {
+    const g = S.digG;
+    return g === -1 ? -1 : g >= 100 ? (g - 100) % DIG_GENRES.length : (DIG_OLD[g || 0] ?? 0);
+  };
+let DIG = null; /* the last record: {buf, title} */
+/* S.digG = -1 means ANY CRATE: a random genre on every dig */
+const digGenre = () =>
+    S.digG === -1
+      ? DIG_GENRES[(S._anyG = S._anyG ?? Math.floor(Math.random() * DIG_MUSIC)) % DIG_MUSIC]
+      : DIG_GENRES[digIx()],
+  digCrateName = () => (S.digG === -1 ? 'ANY CRATE' : digGenre()[0]),
+  VOICE_CRATES = ['SPEECH', 'CHOIR'],
+  digSingOn = () => !!S.digVox && !VOICE_CRATES.includes(digGenre()[0]);
+/* cut 2 bars at a random spot of the dug record and load them into the resampler */
+/* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
+function vocalSpot(buf, N) {
+  const sr = buf.sampleRate,
+    A = buf.getChannelData(0),
+    B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : A,
+    n = buf.length,
+    hop = Math.round(sr * 0.05),
+    F = Math.floor(n / hop);
+  const lp = fc => {
+      const k = Math.exp((-2 * Math.PI * fc) / sr);
+      return k;
+    },
+    k1 = lp(300),
+    k2 = lp(3400);
+  let y1 = 0,
+    y2 = 0;
+  const band = new Float32Array(F),
+    mid = new Float32Array(F),
+    side = new Float32Array(F);
+  for (let f = 0; f < F; f++) {
+    let eb = 0,
+      em = 0,
+      es = 0;
+    for (let i = f * hop; i < (f + 1) * hop; i++) {
+      const m = (A[i] + B[i]) * 0.5,
+        s = (A[i] - B[i]) * 0.5;
+      y1 = m + (y1 - m) * k1;
+      y2 = m + (y2 - m) * k2;
+      const bp = y2 - y1;
+      eb += bp * bp;
+      em += m * m;
+      es += s * s;
+    }
+    band[f] = eb;
+    mid[f] = em;
+    side[f] = es;
+  }
+  const W = Math.max(1, Math.round(N / hop)),
+    beat = Math.max(1, Math.round(((60 / DIG.bpm) * sr) / hop));
+  let all = 0;
+  for (let f = 0; f < F; f++) all += mid[f];
+  const avg = all / F;
+  let best = -1,
+    bf = 0;
+  for (let f0 = 0; f0 + W < F; f0 += beat) {
+    let eb = 0,
+      em = 0,
+      es = 0,
+      v = 0,
+      prev = 0;
+    for (let f = f0; f < f0 + W; f++) {
+      eb += band[f];
+      em += mid[f];
+      es += side[f];
+      const x = Math.sqrt(band[f]);
+      v += Math.abs(x - prev);
+      prev = x;
+    }
+    if (em / W < avg * 0.35) continue;
+    const sc = (eb / (em + 1e-9)) * (em / (em + es + 1e-9)) * (v / (Math.sqrt(eb / W) * W + 1e-9));
+    if (sc > best) {
+      best = sc;
+      bf = f0;
+    }
+  }
+  return bf * hop;
+}
+/* ---------- v1.0 THREE CANDIDATES with a fit score ----------
+   A record with a beat gives its two steadiest loops (each moved to its real beat 1) and the stretch where someone sings.
+   A record without a steady beat (choir, strings, speech) is not forced into a loop: it gives a STAB on beat 1 of every bar,
+   a HELD chord over the two bars, and a free PHRASE. Those play at their own speed and are only tuned to your key.
+   Each candidate carries three scores from 0 to 1: tempo (how little it must be stretched), key (how little it must be shifted,
+   measured on its own two bars) and groove (how firmly its hits sit on the beat). */
+const fitWord = f => (f >= 0.72 ? 'GREAT FIT' : f >= 0.5 ? 'GOOD FIT' : 'LOOSE FIT');
+function keyShift(kr) {
+  let d = grooveRoot() - kr;
+  return (((d % 12) + 18) % 12) - 6;
+}
+function loudSpots(buf, W, n) {
+  const a = buf.getChannelData(0),
+    hop = Math.max(1, Math.round(W / 4)),
+    out = [];
+  for (let s = Math.round(a.length * 0.06); s + W < a.length * 0.94; s += hop) {
+    let e = 0;
+    for (let i = s; i < s + W; i += 8) e += a[i] * a[i];
+    out.push({ s, e });
+  }
+  out.sort((x, y) => y.e - x.e);
+  const pick = [];
+  for (const o of out) {
+    if (pick.every(q => Math.abs(q.s - o.s) > W * 3)) pick.push(o);
+    if (pick.length === n) break;
+  }
+  return pick;
+}
+function digCands() {
+  if (!DIG) return [];
+  if (DIG.cands && DIG.candsBpm === DIG.bpm) return DIG.cands;
+  const buf = DIG.buf,
+    sr = buf.sampleRate,
+    a = buf.getChannelData(0),
+    beat = (60 / DIG.bpm) * sr,
+    N = Math.round(8 * beat),
+    N2 = Math.round(((8 * 60) / S.bpm) * sr),
+    out = [];
+  const keyAt = (s, len) => keyOfChroma(chromaOf(a, sr, s, s + len)),
+    kfit = k => {
+      const d = Math.abs(keyShift(k.kr));
+      return (
+        clamp(1 - d / 6, 0, 1) * clamp((k.conf - 1) / 0.6, 0.35, 1) + (1 - clamp((k.conf - 1) / 0.6, 0.35, 1)) * 0.5
+      );
+    };
+  if (!DIG.beatless) {
+    const tf = clamp(1 - (DIG.stretch - 0.02) / 0.14, 0, 1),
+      L = findLoops(),
+      top = L.length ? L[0].score : 1;
+    /* v1.1 judge every cut also on loudness against the whole record (no thin breakdowns) and on its place (no intros, no fade-outs) */
+    const rms = (s, n) => {
+        let e = 0,
+          c = 0;
+        for (let i = s; i < Math.min(a.length, s + n); i += 16) {
+          e += a[i] * a[i];
+          c++;
+        }
+        return Math.sqrt(e / Math.max(1, c));
+      },
+      med = (() => {
+        const v = [];
+        for (let s = 0; s + N < a.length; s += N) v.push(rms(s, N));
+        v.sort((x, y) => x - y);
+        return v[Math.floor(v.length * 0.6)] || 1e-6;
+      })(),
+      place = s => (s < a.length * 0.07 || s + N > a.length * 0.92 ? 0.6 : 1),
+      body = s => clamp(rms(s, N) / med, 0.35, 1.1);
+    L.slice(0, 5).forEach((o, i) => {
+      const cf = cutFit(buf, downbeatShift(buf, o.s, beat), DIG.bpm),
+        s = cf.st;
+      if (out.some(q => Math.abs(q.s - s) < N / 2)) return;
+      const k = keyAt(s, N);
+      out.push({
+        kind: 'loop',
+        name: 'LOOP',
+        s,
+        bpm: cf.bpm,
+        kr: k.kr,
+        fit: {
+          tempo: tf,
+          key: kfit(k),
+          groove:
+            clamp(0.45 + 0.55 * (top > 0 ? o.score / top : 0), 0, 1) *
+            clamp(DIG.conf / 3, 0.5, 1) *
+            place(s) *
+            Math.min(1, body(s))
+        }
+      });
+    });
+    /* v1.1 the SINGING cut is dropped: finding the sung part was too hit-and-miss */ if (false)
+      try {
+        const vs = onsetSnap(buf, Math.max(0, Math.min(buf.length - N, vocalSpot(buf, N))), Math.round(beat)),
+          s = downbeatShift(buf, vs, beat),
+          k = keyAt(s, N);
+        if (out.every(o => Math.abs(o.s - s) > N / 2))
+          out.push({
+            kind: 'loop',
+            name: 'SINGING',
+            s,
+            kr: k.kr,
+            fit: { tempo: tf, key: kfit(k), groove: 0.5 * clamp(DIG.conf / 3, 0.5, 1) }
+          });
+      } catch (e) {}
+    if (false && L[2]) {
+      const o = L[2],
+        s = downbeatShift(buf, o.s, beat),
+        k = keyAt(s, N);
+      out.push({
+        kind: 'loop',
+        name: 'LOOP ' + (out.filter(x => x.name.startsWith('LOOP')).length + 1),
+        s,
+        kr: k.kr,
+        fit: {
+          tempo: tf,
+          key: kfit(k),
+          groove: clamp(0.45 + 0.55 * (top > 0 ? o.score / top : 0), 0, 1) * clamp(DIG.conf / 3, 0.5, 1)
+        }
+      });
+    }
+  }
+  if (DIG.beatless || !out.length) {
+    const sp = loudSpots(buf, Math.round(sr * 0.6), 2),
+      mk = (kind, name, s, len) => {
+        s = Math.max(0, Math.min(buf.length - N2, Math.round(s)));
+        const k = keyAt(s, len);
+        out.push({ kind, name, s, kr: k.kr, fit: { tempo: 1, key: kfit(k), groove: 0.5 } });
+      };
+    if (sp[0]) mk('stab', 'STAB', sp[0].s, Math.round(sr * 0.6));
+    if (sp[1] || sp[0]) mk('held', 'HELD CHORD', (sp[1] || sp[0]).s, N2);
+    try {
+      DIG.bpm = DIG.bpm || S.bpm;
+      mk('phrase', 'PHRASE', vocalSpot(buf, N2), N2);
+    } catch (e) {}
+  }
+  out.forEach(o => (o.fit.all = 0.4 * o.fit.tempo + 0.35 * o.fit.key + 0.25 * o.fit.groove));
+  if (!DIG.beatless) {
+    out.sort((x, y) => y.fit.all - x.fit.all);
+    let n = 0;
+    out.forEach(o => {
+      if (o.name === 'LOOP' || o.name.startsWith('LOOP ')) o.name = 'LOOP ' + ++n;
+    });
+  }
+  DIG.cands = out.slice(0, 3);
+  DIG.candsBpm = DIG.bpm;
+  return DIG.cands;
+}
+/* v1.0 CUT FIT: the record's tempo is measured once, in the middle, but a band speeds up and slows down, and a start found a few beats away drifts.
+   So each loop cut is fitted on its own two bars: the start slides (up to 60 ms) and the tempo bends (up to 3.5 %) until the 8 beats and the off-beats
+   of the cut land on the hits of the record. It only moves when that is clearly better (12 %) than where it was. Returns the new start and tempo */
+function cutFit(buf, st, bpm) {
+  try {
+    const a = buf.getChannelData(0),
+      sr = buf.sampleRate,
+      beat = (60 / bpm) * sr,
+      hop = Math.round(sr * 0.004),
+      pad = Math.round(sr * 0.06),
+      s0 = Math.round(st - pad - 2 * hop),
+      s1 = Math.ceil(st + 8 * beat * 1.036 + pad + 2 * hop);
+    if (s0 < 0 || s1 > a.length) return { st, bpm };
+    const env = onsetEnv(a, s0, s1, hop),
+      ix = x => Math.round((x - s0) / hop),
+      at = x => {
+        const i = ix(x);
+        return Math.max(env[i - 1] || 0, env[i] || 0, env[i + 1] || 0);
+      };
+    const sc = (d, f) => {
+        let v = 0;
+        for (let k = 0; k <= 16; k++) v += (k % 2 ? 0.4 : k % 8 ? 1 : 1.5) * at(st + d + k * beat * 0.5 * f);
+        return v;
+      },
+      base = sc(0, 1);
+    if (!(base >= 0)) return { st, bpm };
+    let best = base,
+      bd = 0,
+      bf = 1;
+    for (let f = 0.965; f <= 1.0351; f += 0.0015)
+      for (let d = -pad; d <= pad; d += hop) {
+        const v = sc(d, f) * (1 - (0.12 * Math.abs(f - 1)) / 0.035) * (1 - (0.08 * Math.abs(d)) / pad);
+        if (v > best) {
+          best = v;
+          bd = d;
+          bf = f;
+        }
+      }
+    if (best < base * 1.12 || (bd === 0 && bf === 1)) return { st, bpm };
+    /* the exact hit: the strongest of the three frames around the new start, one frame of lead-in */ const i0 = ix(
+      st + bd
+    );
+    let im = i0;
+    for (const i of [i0 - 1, i0 + 1]) if ((env[i] || 0) > (env[im] || 0)) im = i;
+    return { st: Math.max(0, s0 + im * hop - hop), bpm: bpm / bf };
+  } catch (e) {
+    return { st, bpm };
+  }
+}
+/* load candidate i into the groove */
+function digPick(i) {
+  const C = digCands(),
+    c = C[i];
+  if (!c) return false;
+  DIG.ci = i;
+  DIG.st = c.s;
+  /* the cut's own tempo (cutFit); the three cuts stay as they are */ if (c.bpm && c.kind === 'loop') {
+    DIG.bpm = c.bpm;
+    DIG.candsBpm = c.bpm;
+  }
+  DIG.kind = c.kind;
+  DIG.kr = c.kr;
+  DIG.krSt = c.s;
+  return digCut();
+}
+function digSlice() {
+  return digPick(0);
+}
+/* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
+function digCut() {
+  const buf = DIG.buf,
+    sr = buf.sampleRate,
+    kind = DIG.kind || 'loop',
+    A = buf.getChannelData(0),
+    B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : A;
+  let L,
+    R,
+    bpm = DIG.bpm,
+    N;
+  if (kind === 'loop') {
+    N = Math.round(((8 * 60) / DIG.bpm) * sr);
+    if (buf.length < N) return false;
+    DIG.st = Math.max(0, Math.min(buf.length - N, Math.round(DIG.st)));
+    L = A.slice(DIG.st, DIG.st + N);
+    R = B.slice(DIG.st, DIG.st + N);
+  } else {
+    /* no beat to fit: the sound keeps its own speed. Two bars at YOUR tempo are filled with it: a short hit on beat 1 of each bar (STAB), or one long piece (HELD CHORD, PHRASE) */
+    N = Math.round(((8 * 60) / S.bpm) * sr);
+    bpm = S.bpm;
+    if (buf.length < N) return false;
+    DIG.st = Math.max(0, Math.min(buf.length - N, Math.round(DIG.st)));
+    L = new Float32Array(N);
+    R = new Float32Array(N);
+    const st = DIG.st,
+      fi = Math.round(sr * 0.012);
+    if (kind === 'stab') {
+      const len = Math.min(Math.round((N / 2) * 0.44), Math.round(sr * 0.9)),
+        fo = Math.round(len * 0.45);
+      for (const o of [0, Math.round(N / 2)])
+        for (let i = 0; i < len; i++) {
+          const g = Math.min(1, i / fi) * Math.min(1, (len - i) / fo);
+          L[o + i] = A[st + i] * g;
+          R[o + i] = B[st + i] * g;
+        }
+    } else {
+      const fo = Math.round(sr * 0.12);
+      for (let i = 0; i < N; i++) {
+        const g = Math.min(1, i / fi) * Math.min(1, (N - i) / fo);
+        L[i] = A[st + i] * g;
+        R[i] = B[st + i] * g;
+      }
+    }
+  }
+  let pk = 0;
+  for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+  if (pk > 1e-3) {
+    const g = 0.9 / pk;
+    for (let i = 0; i < N; i++) {
+      L[i] *= g;
+      R[i] *= g;
+    }
+  }
+  /* v1.0: the key is measured on these two bars, not on the middle of the record */ let kr = DIG.kr;
+  if (kr == null || DIG.krSt !== DIG.st) {
+    try {
+      kr = keyOfChroma(chromaOf(A, sr, DIG.st, DIG.st + N)).kr;
+    } catch (e) {
+      kr = DIG.kroot;
+    }
+    DIG.kr = kr;
+    DIG.krSt = DIG.st;
+  }
+  smpSet(L, R, sr, bpm, kr);
+  SMP.title = DIG.title;
+  SMP.from = 'rec';
+  SMP.kind = kind;
+  S.smpView = 'play';
+  SMP.credit = DIG.credit || null;
+  S.smp.on = true;
+  smpStore();
+  if (!S.playing) start();
+  refreshWalk();
+  saveSoon();
+  return true;
+}
+function diceDig() {
+  if (!DIG) {
+    sgtSay('Dig a record first, then roll the dice for another slice of it.');
+    return false;
+  }
+  const C = digCands(),
+    ok = digPick(((DIG.ci ?? -1) + 1) % Math.max(1, C.length));
+  if (ok) sgtSay('New slice of ' + DIG.title.slice(0, 50) + '. Roll again if it does not groove.');
+  return ok;
+}
+/* ---------- v1.0 DIG AHEAD ----------
+   A dig is split in three: digFetch finds and judges one record (no sound, nothing changes), digShow puts it in the groove,
+   digAhead fetches the next one in the background while you listen, so ANOTHER answers at once.
+   The app remembers every record it served (never twice), the tempo of every record it touched (misfits are skipped without a download,
+   known fits come first) and where it last looked (a shuffled bag of search pages and orders, so two finds in a row come from different corners). */
+const DUG_KEY = 'discodasco_dug',
+  DUGBPM_KEY = 'discodasco_dugbpm',
+  STASH_KEY = 'discodasco_stash',
+  lsGet = (k, d) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(k) || 'null');
+      return v == null ? d : v;
+    } catch (e) {
+      return d;
+    }
+  },
+  lsPut = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {}
+  };
+const dugSeen = () => lsGet(DUG_KEY, []),
+  dugMark = id => {
+    if (!id) return;
+    const a = dugSeen().filter(x => x !== id);
+    a.push(id);
+    lsPut(DUG_KEY, a.slice(-400));
+  };
+const dugKnown = () => lsGet(DUGBPM_KEY, {}),
+  dugKnow = (id, D) => {
+    if (!id) return;
+    const k = dugKnown();
+    k[id] = [Math.round(D.bpm * 10) / 10, D.beatless ? 1 : 0];
+    const ks = Object.keys(k);
+    if (ks.length > 600) for (const x of ks.slice(0, ks.length - 600)) delete k[x];
+    lsPut(DUGBPM_KEY, k);
+  };
+let DIG_Q = null,
+  DIG_RECENT = [];
+const DIG_SORTS = ['downloads desc', 'month desc', 'avg_rating desc'],
+  digTO = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), ms))]);
+function digBag(key, make) {
+  const B = (digBag.b = digBag.b || {});
+  if (!B[key] || !B[key].length) {
+    const a = make();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    if (a.length > 1 && digBag.last && digBag.last[key] === String(a[a.length - 1])) a.unshift(a.pop());
+    B[key] = a;
+  }
+  const v = B[key].pop();
+  (digBag.last = digBag.last || {})[key] = String(v);
+  return v;
+}
+/* which crate this dig uses: the picked one, or with ANY CRATE the next from a shuffled round of all crates */
+const digGi = () => (S.digG === -1 ? digBag('any', () => DIG_GENRES.slice(0, DIG_MUSIC).map((_, i) => i)) : digIx());
+const digRecScore = D =>
+    D.beatless
+      ? 0.55
+      : clamp(1 - D.stretch / 0.08, 0, 1) * 0.45 +
+        clamp(1 - Math.abs(keyShift(D.kroot)) / 6, 0, 1) * 0.3 +
+        clamp(D.conf / 3, 0, 1) * 0.25,
+  digFits = D => !!D && (D.beatless || D.stretch <= 0.08) && D.score >= 0.68;
+/* a record is judged while another one may be playing: DIG is swapped in only for the (blocking) analysis steps, with a breath in between */
+async function digJudge(D) {
+  const step = f => {
+    const keep = DIG;
+    DIG = D;
+    try {
+      f();
+    } finally {
+      DIG = keep;
+    }
+  };
+  step(() => {
+    digAnalyse(D);
+    D.score = digRecScore(D);
+  });
+  await new Promise(r => setTimeout(r, 0));
+  step(() => digCands());
+  D.at = { bpm: S.bpm, root: grooveRoot() };
+  /* the loop is mono anyway: keeping the record mono halves its memory, so the next record can wait beside it */
+  if (D.buf.numberOfChannels > 1) {
+    const b = D.buf,
+      m = ctx.createBuffer(1, b.length, b.sampleRate),
+      o = m.getChannelData(0),
+      l = b.getChannelData(0),
+      r = b.getChannelData(1);
+    for (let i = 0; i < o.length; i++) o[i] = (l[i] + r[i]) * 0.5;
+    D.buf = m;
+    D.peaks = null;
+  }
+  return D;
+}
+const DIG_PART = 1800000;
+async function digLoad(id, fname, gname, title) {
+  const meta = await digTO(fetch('https://archive.org/metadata/' + encodeURIComponent(id)), 15000).then(r => r.json()),
+    F = meta.files || [],
+    mp3 = (lo, hi) => F.filter(x => /mp3$/i.test(x.name) && (+x.size || 0) > lo && (+x.size || 0) < hi);
+  let f = mp3(1e6, 9e6);
+  if (!f.length) f = mp3(8e5, 14e6);
+  if (!f.length) f = mp3(0, 25e6);
+  f.sort((x, y) => (+x.size || 0) - (+y.size || 0));
+  /* v1.0 faster digs: one of the smaller half of the files */ const pickF =
+    (fname && F.find(x => x.name === fname)) || f[Math.floor(Math.random() * Math.max(1, Math.ceil(f.length / 2)))];
+  if (!pickF) return null;
+  /* v1.0 faster digs: only the first DIG_PART bytes of a big file are fetched (about a minute and a half of music); a cut-off MP3 still decodes.
+     If the site refuses a part, or the part does not decode, the whole file is fetched as before. A stashed record (fname) is always fetched whole, so its cut is still there */
+  const url = 'https://archive.org/download/' + encodeURIComponent(id) + '/' + encodeURIComponent(pickF.name),
+    dec = ab =>
+      new Promise((ok, no) => {
+        const pr = ctx.decodeAudioData(ab, ok, no);
+        if (pr && pr.catch) pr.catch(no);
+      });
+  let buf = null,
+    part = false;
+  if (!fname && (+pickF.size || 0) > DIG_PART * 1.3) {
+    try {
+      const r = await digTO(fetch(url, { headers: { Range: 'bytes=0-' + (DIG_PART - 1) } }), 20000);
+      if (r.ok !== false) {
+        buf = await dec(await r.arrayBuffer());
+        part = true;
+      }
+    } catch (e) {
+      buf = null;
+    }
+  }
+  if (!buf)
+    buf = await dec(
+      await digTO(
+        fetch(url).then(r => r.arrayBuffer()),
+        30000
+      )
+    );
+  if (buf.length < Math.round(32 * sd() * buf.sampleRate) * 1.5) return null;
+  const md = meta.metadata || {};
+  if (!fname && /-nd([\/-]|$)/i.test(String(md.licenseurl || ''))) return null;
+  const one = x => (Array.isArray(x) ? x.join(', ') : x ? String(x) : '');
+  const D = {
+    buf,
+    id,
+    file: pickF.name,
+    title: String(title || one(md.title) || id),
+    genre: gname,
+    credit: {
+      artist: one(pickF.artist || pickF.creator || md.creator) || 'Unknown artist',
+      title: one(pickF.title) || one(md.title) || String(id),
+      album: one(md.title),
+      year: one(md.year || md.date).slice(0, 4),
+      license: one(md.licenseurl),
+      url: 'https://archive.org/details/' + id
+    }
+  };
+  await digJudge(D);
+  dugKnow(id, D);
+  return D;
+}
+/* find one fitting record in crate gi. quiet = in the background (Sgt. Groove stays silent). Returns the record, or the closest miss marked .loose */
+async function digFetch(gi, quiet) {
+  const [gname, terms] = DIG_GENRES[gi],
+    say = t => {
+      if (!quiet) sgtSay(t);
+    },
+    who = d => String(Array.isArray(d.creator) ? d.creator[0] : d.creator || '').toLowerCase();
+  const q = 'mediatype:audio AND subject:(' + terms + ') AND licenseurl:(*creativecommons* OR *publicdomain*)',
+    find = async (sort, pg) => {
+      const u =
+        'https://archive.org/advancedsearch.php?q=' +
+        encodeURIComponent(q) +
+        '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&sort[]=' +
+        encodeURIComponent(sort) +
+        '&rows=50&page=' +
+        pg +
+        '&output=json';
+      const res = await digTO(fetch(u), 15000).then(r => r.json());
+      /* v1.0: records whose licence forbids making something new from them ("no derivatives") are left in the crate */ return (
+        (res.response && res.response.docs) ||
+        []
+      ).filter(d => !/-nd([\/-]|$)/i.test(String(d.licenseurl || '')));
+    };
+  const [sort, pg] = digBag('s' + gi, () => {
+    const a = [];
+    for (const s of DIG_SORTS) for (let p = 1; p <= 6; p++) a.push([s, p]);
+    return a;
+  });
+  let docs = [];
+  try {
+    docs = await find(sort, pg);
+  } catch (e) {}
+  if (docs.length < 5) docs = await find('downloads desc', 1 + Math.floor(Math.random() * 6));
+  if (!docs.length) docs = await find('downloads desc', 1);
+  if (!docs.length) throw new Error('empty');
+  const seen = new Set(dugSeen()),
+    known = dugKnown(),
+    fitK = d => {
+      const k = known[d.identifier];
+      return !k ? 0 : k[1] || Math.abs(k[0] / S.bpm - 1) <= 0.08 ? 1 : -1;
+    };
+  let pool = docs.filter(d => !seen.has(d.identifier) && fitK(d) >= 0);
+  if (pool.length < 3) pool = docs.filter(d => fitK(d) >= 0);
+  if (!pool.length) pool = docs.slice();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  /* records already known to fit your tempo first, and nobody who was served in the last few finds */ pool.sort(
+    (x, y) => fitK(y) - (DIG_RECENT.includes(who(y)) ? 2 : 0) - (fitK(x) - (DIG_RECENT.includes(who(x)) ? 2 : 0))
+  );
+  /* v1.0 faster digs: two records are fetched side by side and the first one that fits wins (one at a time on a data-saver connection) */
+  let fallback = null,
+    loaded = 0,
+    err = null;
+  const W = digSaver() ? 1 : 2,
+    miss = D =>
+      say(
+        !D.beatless && D.stretch > 0.08
+          ? 'That one runs at ' + Math.round(D.bpm) + ' BPM, too far from your ' + S.bpm + '. Digging on...'
+          : Math.abs(keyShift(D.kroot)) > 2
+            ? 'That one sits in another key. Digging on...'
+            : 'That beat is not steady enough. Digging on...'
+      );
+  for (let t = 0; t < Math.min(8, pool.length); t += W) {
+    const ds = pool.slice(t, Math.min(8, t + W));
+    const hit = await new Promise(res => {
+      let left = ds.length;
+      ds.forEach(d => {
+        digLoad(d.identifier, null, gname, d.title)
+          .then(
+            D => {
+              if (!D) return;
+              loaded++;
+              D.who = who(d);
+              if (digFits(D)) {
+                res(D);
+                return;
+              }
+              if (!fallback || D.score > fallback.score) fallback = D;
+              miss(D);
+            },
+            e => {
+              err = e;
+            }
+          )
+          .finally(() => {
+            if (--left === 0) res(null);
+          });
+      });
+    });
+    if (hit) return hit;
+  }
+  if (!fallback && !loaded && err) throw err;
+  if (fallback) fallback.loose = true;
+  return fallback;
+}
+/* which part the cut takes over, heard from the cut itself: a stab or held chord is CHORDS, a phrase is the HOOK; a loop with no clear notes goes
+   on top of the band (NOTHING), one whose main note keeps moving is a HOOK, one that stays put is CHORDS */
+function digRole() {
+  try {
+    const kind = DIG.kind || 'loop';
+    if (kind === 'stab' || kind === 'held') return 'keys';
+    if (kind === 'phrase') return 'lead';
+    const a = DIG.buf.getChannelData(0),
+      sr = DIG.buf.sampleRate,
+      beat = Math.round((60 / DIG.bpm) * sr),
+      s = Math.floor(DIG.st);
+    if (keyOfChroma(chromaOf(a, sr, s, s + 8 * beat)).conf < 1.12) return 'full';
+    const top = [];
+    for (let b = 0; b < 8; b++) {
+      const c = chromaOf(a, sr, s + b * beat, s + (b + 1) * beat);
+      let m = 0;
+      for (let i = 1; i < 12; i++) if (c[i] > c[m]) m = i;
+      top.push(m);
+    }
+    let moves = 0;
+    for (let b = 1; b < 8; b++) if (top[b] !== top[b - 1]) moves++;
+    return moves >= 4 ? 'lead' : 'keys';
+  } catch (e) {
+    return 'lead';
+  }
+}
+const ROLE_SAY = {
+  full: 'it sits on top of the band',
+  lead: 'it takes over the hook',
+  keys: 'it takes over the chords'
+};
+/* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
+function digShow(D, how) {
+  if (!D.at || D.at.bpm !== S.bpm || D.at.root !== grooveRoot()) {
+    D.stretch = Math.abs(D.bpm / S.bpm - 1);
+    D.cands = null;
+    D.at = { bpm: S.bpm, root: grooveRoot() };
+  }
+  DIG = D;
+  FULLSRC = null;
+  dugMark(D.id);
+  if (D.who) {
+    DIG_RECENT.push(D.who);
+    DIG_RECENT = DIG_RECENT.slice(-5);
+  }
+  const C3 = digCands(),
+    pk = how !== 'stash' && C3 && C3.length > 1;
+  /* v1.0: a fresh dig opens on its 3 cuts, soloed, so you choose first; a stashed one comes back as you kept it */ S.smpPicking =
+    pk;
+  S.smpSoloWas = false;
+  S.smpSolo = pk;
+  S.smp.on = true;
+  digPick(0);
+  const role = digRole();
+  smpMixSet(role);
+  try {
+    smpApply();
+  } catch (e) {}
+  sgtSay(
+    (how === 'stash' ? 'From your stash: ' : D.loose ? 'Closest I could find: ' : 'Dug up: ') +
+      creditLine(D.credit).slice(0, 80) +
+      '. ' +
+      (D.beatless
+        ? 'No steady beat, so it plays as a ' +
+          ((DIG.kind || 'stab') === 'held' ? 'held chord' : DIG.kind || 'stab') +
+          '; ' +
+          ROLE_SAY[role] +
+          (pk ? '. Its 3 cuts are below: tap one to hear it, then KEEP THIS ONE' : '')
+        : pk
+          ? 'Three cuts from it: tap one to hear it, then KEEP THIS ONE'
+          : 'Best cut is playing with the band; ' + ROLE_SAY[role]) +
+      '.'
+  );
+  return true;
+}
+const digSaver = () => {
+  try {
+    return !!(navigator.connection && navigator.connection.saveData);
+  } catch (e) {
+    return false;
+  }
+};
+function digAhead() {
+  if (DIG_Q || digSaver() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  const q = { key: S.digG ?? 0, bpm: S.bpm, done: false, D: null };
+  q.p = digFetch(digGi(), true).then(
+    D => {
+      q.D = D;
+      q.done = true;
+      return D;
+    },
+    () => {
+      q.done = true;
+      return null;
+    }
+  );
+  DIG_Q = q;
+}
+const digLocked = () => {
+  sgtSay(
+    typeof navigator !== 'undefined' && navigator.onLine === false
+      ? 'No internet right now, so the crates are closed. Your stash and your saved loops still work.'
+      : 'The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.'
+  );
+  toast('Crate dig not available here');
+};
+async function crateDig() {
+  ensureAudio();
+  const q = DIG_Q;
+  DIG_Q = null;
+  let D = null;
+  if (q && q.key === (S.digG ?? 0)) {
+    if (!q.done) sgtSay('The next record is already on its way...');
+    D = await q.p;
+    if (D) {
+      D.stretch = Math.abs(D.bpm / S.bpm - 1);
+      if (!D.beatless && D.stretch > 0.08) D = null;
+    }
+  }
+  if (!D) {
+    sgtSay('Digging through the ' + (S.digG === -1 ? 'crates' : digCrateName().toLowerCase() + ' crate') + '...');
+    try {
+      D = await digFetch(digGi(), false);
+    } catch (e) {
+      digLocked();
+      return false;
+    }
+  }
+  if (!D) {
+    sgtSay('Nothing usable came out of that corner of the crate. Dig again.');
+    return false;
+  }
+  digShow(D);
+  digAhead();
+  return true;
+}
+/* ---------- STASH: up to 12 records you want to cut again later. Only a pointer is kept (a few bytes); the record is fetched again when you open it ---------- */
+const stashAll = () => lsGet(STASH_KEY, []),
+  stashHas = id => !!id && stashAll().some(x => x.id === id);
+function stashToggle() {
+  if (!DIG || !DIG.id) {
+    sgtSay('Only a dug record can go in the stash.');
+    return false;
+  }
+  let a = stashAll();
+  if (stashHas(DIG.id)) {
+    a = a.filter(x => x.id !== DIG.id);
+    lsPut(STASH_KEY, a);
+    sgtSay('Out of your stash.');
+    return false;
+  }
+  if (a.length >= 12) {
+    sgtSay('Your stash is full: twelve records. Take one out first.');
+    return false;
+  }
+  a.push({
+    id: DIG.id,
+    file: DIG.file,
+    g: DIG.genre,
+    y: (DIG.credit && DIG.credit.year) || '',
+    bpm: Math.round(DIG.bpm),
+    bl: DIG.beatless ? 1 : 0,
+    t: String(DIG.title || '').slice(0, 80)
+  });
+  lsPut(STASH_KEY, a);
+  sgtSay('Stashed. This record waits in MY STASH, under the crates, so you can cut it again any time.');
+  return true;
+}
+async function stashDig(x) {
+  ensureAudio();
+  sgtSay('Pulling that record from your stash...');
+  try {
+    const D = await digLoad(x.id, x.file, x.g, x.t);
+    if (!D) throw new Error('gone');
+    digShow(D, 'stash');
+    return true;
+  } catch (e) {
+    digLocked();
+    return false;
+  }
+}
+function stashSheet(after) {
+  const A = stashAll();
+  sheet(b => {
+    b.append(
+      el('h3', '', 'MY STASH'),
+      el(
+        'p',
+        '',
+        A.length
+          ? 'Records you kept. Tap one to cut it again (it needs internet).'
+          : 'Nothing stashed yet. Dig a record and tap ☆ STASH to keep it here.'
+      )
+    );
+    const g = el('div', 'crategrid');
+    A.forEach(x => {
+      const t = el('button', 'cratetile stt' + (DIG && DIG.id === x.id ? ' on' : ''));
+      t.append(
+        el('i', '', CRATE_IC[x.g] || '💿'),
+        el('b', '', (x.bl ? 'FREE' : x.bpm + ' BPM') + (x.y ? ' · ' + x.y : ''))
+      );
+      t.setAttribute('aria-label', x.g + ', ' + (x.bl ? 'no steady beat' : x.bpm + ' BPM') + (x.y ? ', ' + x.y : ''));
+      t.addEventListener('click', async () => {
+        closeSheet();
+        if (S.digging) return;
+        S.digging = true;
+        after && after();
+        try {
+          await stashDig(x);
+        } finally {
+          S.digging = false;
+          after && after();
+        }
+      });
+      g.append(t);
+    });
+    b.append(g, row(btn('CLOSE', closeSheet)));
+  });
+}

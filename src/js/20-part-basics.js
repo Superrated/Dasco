@@ -1,0 +1,442 @@
+/* ---------- part writing ----------
+   Each part plays from a small library of real patterns (written as text, one character per 16th),
+   then the seed adds accents on top. Patterns are 2 bars (32 steps). balance() makes the parts interlock
+   and keeps the loop from getting too busy. The 4th bar turnaround (fill, bass walk-up, chord push)
+   is added at play time in 50-sequencer.js.
+
+   Velocity strings: '.' = nothing, '1'..'9' = velocity 0.11..1.
+   To add a beat: add an entry to DRUM_T[era]. To add a bass line: add one to BASS_LIB[style]. */
+/* v0.181: WALKING, LONG ROOTS and PULSE PUMP were dropped in Wim's ratings; old saves map them to the nearest kept style */
+const BASS_STYLES = ['chic', 'funk', 'octave', 'italo', 'one', 'moog', 'offbeat', 'after', 'dub', 'evolve'];
+/* pick a line: the first BASS_TIER lines of a style (KEEPs + research lines) 4 times out of 5 */
+function bassLinePick(st, rf) {
+  const n = (typeof BASS_N0 !== 'undefined' && BASS_N0[st]) || (BASS_LIB[st] || BASS_LIB.chic).length,
+    t = BASS_TIER[st] || n;
+  return rf() < 0.8 || t >= n ? Math.floor(rf() * t) : t + Math.floor(rf() * (n - t));
+}
+const HOOK_KINDS = ['riff', 'arp', 'acid'];
+const BASS_TONES = ['round', 'moog', 'fm', 'steel'];
+const HOOK_TONES = ['strings', 'juno', 'bell', 'pluck', 'square', 'saw'];
+/* v1.0: SYNC BASS made way for WOBBLE BASS; grooves saved with it get the new one */ const bassTone = () => {
+  const t = S.bassTone || ERA[S.era].btone;
+  return t === 'vasyncb' ? 'wobble' : t;
+};
+const hookTone = () => hkMap(S.hookTone || ERA[S.era].htone);
+const BASS_OLD = {
+  electro: 'funk',
+  acid: 'funk',
+  sparse: 'dub',
+  pedal: 'one',
+  funk16: 'funk',
+  long: 'dub',
+  gallop: 'octave',
+  smooth: 'funk',
+  held: 'dub',
+  pulse: 'one'
+};
+const bassStyle = () => {
+  const s = S.bassStyle || ERA[S.era].bass;
+  return BASS_OLD[s] || s;
+};
+const hookKind = () => S.hookKind || ERA[S.era].lead;
+const PART_JOB = {
+  drums:
+    'A classic beat for the era, played with real dynamics. Your seed adds rim accents. KIT switches 808, 909 and 707.',
+  perc: "Shaker with a real push-pull feel, congas that stay out of the guitar's way, cowbell on your seed accents.",
+  chank:
+    'Tight funk 16ths: ringing chords, muted chops and dead-string scratches, down and up strokes. WAH toggles the wah.',
+  keys: 'Rhodes, house piano, pad or string machine, comping around the guitar. The 4th bar pushes the next chord early.',
+  hstr: 'Signposts: an echoed string stab on bar 1, a one-chord swell, a high line that answers the hook.'
+};
+const vel = (str, s) => {
+  const c = str && str[s % str.length];
+  return c && c !== '.' ? +c / 9 : 0;
+};
+function accents(seed) {
+  return seed.map((h, s) => h && (s % 4 === 0 || !seed[(s + 31) % 32]));
+}
+
+/* drums: k kick, ch closed hat, oh open hat, sn snare, cp clap, rim, gh ghost snare. 16 chars repeat, 32 chars = two different bars */
+/* beats. Lanes (digit = loudness 1-9, 16 or 32 steps): k kick, sn snare, cp clap, gh ghost snare, ch closed hat, ph pedal hat,
+   ho half-open hat, oh open hat, rd ride, rim, rs reverse snare (swells INTO that step), lz laser zap.
+   sw = the swing this style is played with, cf = where the clap sits against the snare in ms (minus = rushed ahead, plus = a flam behind).
+   Sources: the Drums section of the Underground Disco doc (Earl Young, Tony Thompson, Attack Beat Dissected, MusicRadar). */
+const DRUM_T = {
+  disco: [
+    {
+      n: 'PHILLY',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.6.',
+      ch: '7...7...7...7...',
+      oh: '..9...9...9...9.',
+      sn: '....9.......9...',
+      gh: '..........3...............3....3..........3............3..3..3..',
+      sw: 0.54
+    },
+    {
+      n: 'SIXTEENS',
+      k: '9...9...9...96..9...9...9...9...9...9...9...96..9...9..69...96..',
+      ch: '8484848484848484',
+      sn: '....9.......9...',
+      gh: '...............................3.......................3.......3',
+      sw: 0.54
+    },
+    {
+      n: 'LUSH',
+      k: '9...9...9...9...9...9...9...9..69...9...9...9...9...9...9...9...',
+      ch: '74.474.474.474.4',
+      oh: '..8...8...8...8.',
+      sn: '....9.......9...',
+      cp: '....6.......6...',
+      gh: '..........3...............3...............3............3..3...3.',
+      sw: 0.55
+    },
+    {
+      n: 'LIVE HATS',
+      gh: '.......3...............3..3............3...............3.....3.3',
+      k: '9...9...9...9...9...9...9...9..69...9...9...9...9...9...96..9...',
+      ph: '5...............5...5...5...5...',
+      ch: '..7.7.7.7.7.............',
+      ho: '............8...',
+      oh: '..............9...8...8...8...9.',
+      sn: '....9.......9...',
+      sw: 0.53
+    },
+    {
+      n: 'LOOSE',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',
+      ch: '6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.6...',
+      sn: '....9.......9.......9......49...',
+      cp: '....6.......6...',
+      oh: '..............7.',
+      gh: '.......3...............3..3............3...............3.....3.3',
+      sw: 0.5
+    },
+    {
+      n: 'SATIN',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.6.',
+      ch: '7.5.7.5.7.5.7.5.',
+      oh: '..8...8...8...8.',
+      sn: '....9.......9...',
+      gh: '..........3............3..3...............3...............3..3..',
+      sw: 0.54
+    },
+    {
+      n: 'POST-DISCO',
+      k: '9...6...9...6.5.9...6...9...6...9...6...9...6.5.9...6...9..56.5.',
+      ch: '9...9...9...9...',
+      sn: '....9.......9...',
+      cp: '....8.......8...',
+      rs: '............7...',
+      sw: 0.62,
+      cf: -9
+    },
+    {
+      n: 'VELVET',
+      k: '9...9...9...9...9...9...9...9..69...9...9...9...9...9...96..9...',
+      ch: '6363636363636363',
+      oh: '..............8...............8...............8.......8.......8.',
+      sn: '....9.......9...',
+      cp: '....6.......6...',
+      sw: 0.55
+    }
+  ],
+  space: [
+    {
+      n: 'COSMIC',
+      k: '9.......9.......9.......9.....6.9.......9.......9.....6.9...6...',
+      oh: '9...9...9...9...',
+      ch: '..7...7...7...7.',
+      sn: '....8.......8...',
+      cp: '....8.......8...',
+      lz: '9...............................',
+      sw: 0.52,
+      cf: -6
+    },
+    {
+      n: 'MUNICH',
+      gh: '...............................3...........................3...3',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.9.',
+      oh: '..8...8...8...8.',
+      sn: '....8.......8...',
+      sw: 0.5
+    },
+    {
+      n: 'GLITTER',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.7.',
+      ch: '5.3.5.3.5.3.5.3.',
+      oh: '..9...9...9...9.',
+      cp: '....9.......9...',
+      sw: 0.5
+    },
+    {
+      n: 'BALEARIC',
+      k: '9.....6.9...9...9...9...9...9.5.9.....6.9...9...9...9...9..6..5.',
+      ch: '6.4.6.4.6.4.6.4.',
+      oh: '..7.......7.....',
+      cp: '....9.......9...',
+      sw: 0.55
+    },
+    {
+      n: 'DRIFT',
+      k: '9.......9...9...9.......9...9.6.9.......9...9...9.....6.9...9...',
+      ch: '5.3.5.3.5.3.5.3.',
+      oh: '......6.......6.',
+      cp: '....9.......9...',
+      lz: '................9...............',
+      sw: 0.53
+    },
+    {
+      n: 'STARGATE',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.7.',
+      ch: '6363636363636363',
+      cp: '....8.......8...',
+      rim: '..4...4...4...4...4...4...4..44...4...4...4...4...4..4..4..4..4.',
+      sw: 0.52
+    },
+    {
+      n: 'ORBIT',
+      k: '9..6..9.9...9...9..6..9.9...9.6.9..6..9.9...9...9..6..9.9..69...',
+      ch: '5.5.5.5.5.5.5.5.',
+      oh: '..7.......7.....',
+      cp: '....9.......9...',
+      sw: 0.54
+    }
+  ],
+  house: [
+    {
+      n: 'PARIS 909',
+      k: '9...9...9...9...9...9...9...9.5.9...9...9...9...9...9...9.5.9.5.',
+      ch: '5757575757575757',
+      oh: '..8...8...8...8.',
+      sn: '....9.......9...',
+      cp: '....9.......9...',
+      sw: 0.62,
+      cf: -6
+    },
+    {
+      n: 'NU-DISCO',
+      k: '9...9...9...9...9...9...9.6.9...9...9...9...9...9...9...9...9..6',
+      ch: '5.3.5.3.5.3.5.3.',
+      oh: '..7...7...7...7.',
+      sn: '....8.......8...',
+      cp: '....9.......9...',
+      gh: '.......3.2.............3.2.............3.2.............3.2...3.2',
+      sw: 0.56,
+      cf: 16
+    },
+    {
+      n: 'TUXEDO',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',
+      ch: '7...7...7...7...',
+      oh: '..9...9...9...9.',
+      sn: '....9.......9...',
+      cp: '....7.......7...',
+      sw: 0.56
+    },
+    {
+      n: 'JACK',
+      k: '9...9...9...9...9...9...9.7.9...9...9...9...9...9...9...9...9.99',
+      oh: '..9...9...9...9.',
+      cp: '....9.......9...',
+      ch: '4.2.4.2.4.2.4.2.',
+      sw: 0.58
+    },
+    {
+      n: 'GARAGE',
+      k: '9...9...9...9...9...9...9...9..79...9...9...9...9...9.7.9...9...',
+      ch: '7.3.7.3.7.3.7.3.',
+      oh: '..9...9...9...9.',
+      cp: '....9.......9...',
+      sn: '....6.......6...',
+      gh: '...3......3........3......3..3.....3......3........3...3..3.....',
+      sw: 0.6
+    },
+    {
+      n: 'DEEP',
+      k: '9...9...9...9...9...9...9...9..69...9...9...9...9...9...9.6.9...',
+      ch: '..5...5...5...5.',
+      oh: '..8.......8.....',
+      cp: '....9.......9...',
+      rim: '.......5.......5',
+      sw: 0.58
+    },
+    {
+      n: 'GHETTO',
+      k: '9..69...9..69...9..69...9...9...9..69...9..69...9..69...9..69.69',
+      ch: '6.6.6.6.6.6.6.6.',
+      cp: '....9.......9..7',
+      sw: 0.56
+    }
+  ]
+};
+/* every beat in one list, for Sgt. Groove's cards: index -> template (with its era) */
+const DRUM_ALL = Object.entries(DRUM_T).flatMap(([era, L]) => L.map(T => ({ ...T, era })));
+/* v0.148: 10 more beats. Added after the first 22 so saved songs keep pointing at the same beat. */
+const DRUM_X = {
+  disco: [
+    {
+      n: 'BOOGIE',
+      k: '9...9...9..69...9...9...9...9...9...9...9..69...9...9..69..69...',
+      ch: '7.5.7.5.7.5.7.5.',
+      sn: '....9.......9...',
+      gh: '.3.....3..3....3.3.....3..3......3.....3..3....3.3.....3..3..3.3',
+      sw: 0.58
+    },
+    {
+      n: 'STRUT',
+      k: '9...9...9...9...9...9...96..9...9...9...9...9...9...9...9...96..',
+      ch: '8.8.8.8.8.8.8.8.',
+      oh: '..............9...............9...............9.......9.......9.',
+      sn: '....9.......9...',
+      cp: '....7.......7...',
+      rim: '...5......5.....',
+      sw: 0.56
+    },
+    {
+      n: 'SHUFFLE FUNK',
+      k: '9...9..69...9.6.9...9...9...9.6.9...9..69...9.6.9...9..69..69.6.',
+      ch: '7575757575757575',
+      sn: '....9.......9...',
+      gh: '.......4.4.....4.........4.....4.......4.4.....4.4.....4.4.....4',
+      sw: 0.6
+    }
+  ],
+  space: [
+    {
+      n: 'NEBULA',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.....9.',
+      ch: '..6...6...6...6.',
+      ph: '6.4.6.4.6.4.6.4.',
+      cp: '....9.......9...',
+      lz: '..............................9.',
+      sw: 0.52
+    },
+    {
+      n: 'SKYLINE',
+      k: '9.......9.......9.......9...6...9.......9.......9.....6.9.......',
+      ch: '7.4.7.4.7.4.7.4.',
+      oh: '..7...7...7...7.',
+      sn: '....8.......8...',
+      cp: '....8.......8...',
+      sw: 0.52
+    },
+    {
+      n: 'SUNDOWN',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..79...',
+      ch: '8484848484848484',
+      oh: '..7...7...7...7.',
+      cp: '....9.......9...',
+      gh: '...............................3.......................3.......3',
+      sw: 0.5
+    }
+  ],
+  house: [
+    {
+      n: 'ROLLER',
+      k: '9...9...9...9...9...9...9...9..99...9...9...9...9...9...9..99...',
+      ch: '4.2.4.2.4.2.4.2.',
+      oh: '..9...9...9...9.',
+      cp: '....9.......9...',
+      sw: 0.58
+    },
+    {
+      n: 'FILTER HOUSE',
+      k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',
+      ch: '7373737373737373',
+      oh: '..8...8...8...8...8...8...8...8...8...8...8...8...8...8...8..8..',
+      cp: '....9.......9...',
+      sn: '....5.......5...',
+      sw: 0.6,
+      cf: 8
+    },
+    {
+      n: 'SHUFFLE HOUSE',
+      k: '9...9...9...9...9...9...9...9.7.9...9...9...9...9..7....9...9.7.',
+      ch: '6.46.46.46.46.4.',
+      oh: '..7...7...7...7.',
+      cp: '....9.......9...',
+      sw: 0.64
+    },
+    {
+      n: 'CHAMPAGNE',
+      k: '9...9...9...9...9...9...9...9.6.9...9...9...9...9...9...9.6.9...',
+      ch: '7373737373737373',
+      oh: '..8...8...8...8.',
+      cp: '....9.......9...',
+      sn: '....5.......5...',
+      gh: '.......3...............3...............3...............3..3.....',
+      sw: 0.6
+    }
+  ]
+};
+Object.entries(DRUM_X).forEach(([era, L]) =>
+  L.forEach(T => {
+    DRUM_T[era].push(T);
+    DRUM_ALL.push({ ...T, era });
+  })
+);
+const MOTIFS = [
+  [0, 12],
+  [7, 10, 12],
+  [12, 10, 7],
+  [0, 0, 12, 10],
+  [3, 5, 7, 5],
+  [12, 12, 10, 12],
+  [7, 7, 10],
+  [0, 3, 0, 12],
+  [12],
+  [7, 12, 7]
+];
+const MOTIF_NAMES = [
+  'OCTAVE POP',
+  'RISING THREE',
+  'FALLING THREE',
+  'CALL & ANSWER',
+  'STEP DANCE',
+  'HIGH STAB',
+  'REPEATER',
+  'BOUNCE',
+  'ONE NOTE',
+  'FIFTH JUMP'
+];
+const spec = p => (S.players[p] && S.players[p].spec) || null;
+const STR_STYLES = [
+  'swell',
+  'stab',
+  'offbeat',
+  'trem',
+  'ost',
+  'line',
+  'falls',
+  'held',
+  'susrep',
+  'bloom',
+  'pushed',
+  'dotted',
+  'clave',
+  'answer',
+  'climb',
+  'descend',
+  'octpulse',
+  'tremrise',
+  'tremgate',
+  'rain',
+  'offfalls',
+  'swellhit',
+  'fastost',
+  'slowost',
+  'twostabs',
+  'roll',
+  'runs',
+  'swelldrop',
+  'counter',
+  'quarter',
+  'discooct',
+  'callswell',
+  /* v1.0 styles added after the first 32 keep their own number: a STYLE knob value below 1 still means one of the first 32 */
+  'pedal'
+];
+const STR_N0 = 32,
+  strByK = k =>
+    STR_STYLES[k >= 1 ? Math.min(STR_STYLES.length - 1, Math.round(k)) : Math.min(STR_N0 - 1, Math.floor(k * STR_N0))],
+  strKOf = i => (i < STR_N0 ? (i + 0.5) / STR_N0 : i);

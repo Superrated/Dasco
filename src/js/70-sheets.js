@@ -1,177 +1,1318 @@
 /* ---------- sheets ---------- */
-function sheet(build){const b=$('#box');b.textContent='';build(b);$('#sheet').hidden=false}
-function closeSheet(){$('#sheet').hidden=true;S.barLoop=null;if(S.mineWriting)mineWritingEnd();/* v1.0 MINE: leaving the sheet keeps your work and throws away a pattern without notes */if(typeof mineClosed==='function')try{mineClosed()}catch(e){}refresh()}
-$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
-function row(...kids){const r=el('div','frow');r.append(...kids);return r}
-function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.addEventListener('click',fn);return b}
-function lab(t){const l=el('label','',t);return l}
-function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');const up=()=>{bv.textContent=S.bpm+' BPM';kv.textContent=nn(S.key)+' '+(SCALES[S.scale]||SCALES.aeolian).n.toLowerCase();setTempoNodes();saveSoon()};
-  const pr=el('input');pr.type='range';pr.id='pumpR';pr.min=0;pr.max=100;pr.value=Math.round(S.pump*100);pr.addEventListener('input',()=>{S.pump=pr.value/100;saveSoon()});const pl=lab('ALL PUMP');pl.htmlFor='pumpR';
-  const swv=el('span','val'),swu=()=>{swv.textContent=kSwing(swing())};const lr=el('input');lr.type='range';lr.id='swingR';lr.min=50;lr.max=62;lr.value=Math.round(swing()*100);lr.addEventListener('input',()=>{S.swing=lr.value/100;swu();saveSoon()});const ll=lab('SWING');ll.htmlFor='swingR';swu();
-  const gr=el('input');gr.type='range';gr.id='gritR';gr.min=0;gr.max=100;gr.value=Math.round(S.grit*100);gr.addEventListener('input',()=>{S.grit=gr.value/100;setGrit();saveSoon()});const gl=lab('ALL GRIT');gl.htmlFor='gritR';
-  const vi=el('input');vi.type='range';vi.id='vintR';vi.min=0;vi.max=100;vi.value=Math.round(vint()*100);vi.addEventListener('input',()=>{S.vint=vi.value/100;if(ctx)vinylLevel();saveSoon()});const vl=lab('VINTAGE');vl.htmlFor='vintR';
-  const eng=el('div','seg');[['RICH',false],['LIGHT',true]].forEach(([t,v])=>{const x=btn(t,()=>{S.light=v;if(v)dropMI();else initMI();[...eng.children].forEach(c=>c.classList.toggle('on',c.textContent===(S.light?'LIGHT':'RICH')));saveSoon()});x.style.minHeight='42px';x.classList.toggle('on',S.light===v);eng.append(x)});
-  /* BAND ENDING: how the whole band ends a phrase every 8th bar (it used to hide under the chords) */
-  const BV=['NONE','TURNAROUND','TOGETHER'],beCur=()=>S.togEnd||S.keysLift==='tog'?2:S.turnaround?1:0,be=btn(BV[beCur()],()=>{const n=(beCur()+1)%3;S.turnaround=n===1;S.togEnd=n===2;if(S.keysLift==='tog')S.keysLift=null;be.textContent=BV[n];be.classList.toggle('on',n>0);toast(n===1?'Every 8th bar the V chord pulls the band back to the top':n===2?'Every 8th bar bass and hook walk up together':'No band ending');saveSoon()});if(beCur()>0)be.classList.add('on');
-  const keyCh=d=>{S.key=(S.key+d+12)%12;if(ctx)setTimeout(kit,300);up()};
-  /* v0.165: the basics first; the sound tweaks fold away under ADVANCED */
-  /* v1.0: PUMP, GRIT, VINTAGE and DENSITY GUARD moved to SONG > MIX. Here only what is about your phone */
-  const adv=el('details','adv'),sm=el('summary','','PHONE AUDIO');adv.append(sm,row(lab('ENGINE'),eng),el('p','','RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'),row(btn('RESET AUDIO',()=>{closeSheet();resetAudio()},'gold')),el('p','','Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.'));
-  b.append(el('h2','','SETTINGS'),row(lab('TEMPO'),btn('−',()=>{S.bpm=clamp(S.bpm-1,90,134);up()}),bv,btn('+',()=>{S.bpm=clamp(S.bpm+1,90,134);up()})),
-   row(lab('KEY'),btn('−',()=>keyCh(-1)),kv,btn('+',()=>keyCh(1))),row(ll,lr,swv),row(lab('BAND ENDING'),be),adv,
-   devAbout(),
-   installRow(),
-   el('p','minehint','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),
-   row(btn('START OVER',()=>{try{localStorage.removeItem('discodasco1')}catch(e){}S.plan=null;S.pbar=0;S.blk=0;S.auto=false;S.live={};S.swing=null;S.slots=[0,2,0,2];initState();S.mode='hook';closeSheet();sizeLater()}),btn('CLOSE',closeSheet,'gold')));up()})}
+function sheet(build) {
+  const b = $('#box');
+  b.textContent = '';
+  build(b);
+  $('#sheet').hidden = false;
+}
+function closeSheet() {
+  $('#sheet').hidden = true;
+  S.barLoop = null;
+  if (S.mineWriting) mineWritingEnd();
+  /* v1.0 MINE: leaving the sheet keeps your work and throws away a pattern without notes */ if (
+    typeof mineClosed === 'function'
+  )
+    try {
+      mineClosed();
+    } catch (e) {}
+  refresh();
+}
+$('#sheet').addEventListener('click', e => {
+  if (e.target.id === 'sheet') closeSheet();
+});
+function row(...kids) {
+  const r = el('div', 'frow');
+  r.append(...kids);
+  return r;
+}
+function btn(txt, fn, cls) {
+  const b = el('button', cls || '', txt);
+  b.addEventListener('click', fn);
+  return b;
+}
+function lab(t) {
+  const l = el('label', '', t);
+  return l;
+}
+function setSheet() {
+  sheet(b => {
+    const bv = el('span', 'val'),
+      kv = el('span', 'val');
+    const up = () => {
+      bv.textContent = S.bpm + ' BPM';
+      kv.textContent = nn(S.key) + ' ' + (SCALES[S.scale] || SCALES.aeolian).n.toLowerCase();
+      setTempoNodes();
+      saveSoon();
+    };
+    const pr = el('input');
+    pr.type = 'range';
+    pr.id = 'pumpR';
+    pr.min = 0;
+    pr.max = 100;
+    pr.value = Math.round(S.pump * 100);
+    pr.addEventListener('input', () => {
+      S.pump = pr.value / 100;
+      saveSoon();
+    });
+    const pl = lab('ALL PUMP');
+    pl.htmlFor = 'pumpR';
+    const swv = el('span', 'val'),
+      swu = () => {
+        swv.textContent = kSwing(swing());
+      };
+    const lr = el('input');
+    lr.type = 'range';
+    lr.id = 'swingR';
+    lr.min = 50;
+    lr.max = 62;
+    lr.value = Math.round(swing() * 100);
+    lr.addEventListener('input', () => {
+      S.swing = lr.value / 100;
+      swu();
+      saveSoon();
+    });
+    const ll = lab('SWING');
+    ll.htmlFor = 'swingR';
+    swu();
+    const gr = el('input');
+    gr.type = 'range';
+    gr.id = 'gritR';
+    gr.min = 0;
+    gr.max = 100;
+    gr.value = Math.round(S.grit * 100);
+    gr.addEventListener('input', () => {
+      S.grit = gr.value / 100;
+      setGrit();
+      saveSoon();
+    });
+    const gl = lab('ALL GRIT');
+    gl.htmlFor = 'gritR';
+    const vi = el('input');
+    vi.type = 'range';
+    vi.id = 'vintR';
+    vi.min = 0;
+    vi.max = 100;
+    vi.value = Math.round(vint() * 100);
+    vi.addEventListener('input', () => {
+      S.vint = vi.value / 100;
+      if (ctx) vinylLevel();
+      saveSoon();
+    });
+    const vl = lab('VINTAGE');
+    vl.htmlFor = 'vintR';
+    const eng = el('div', 'seg');
+    [
+      ['RICH', false],
+      ['LIGHT', true]
+    ].forEach(([t, v]) => {
+      const x = btn(t, () => {
+        S.light = v;
+        if (v) dropMI();
+        else initMI();
+        [...eng.children].forEach(c => c.classList.toggle('on', c.textContent === (S.light ? 'LIGHT' : 'RICH')));
+        saveSoon();
+      });
+      x.style.minHeight = '42px';
+      x.classList.toggle('on', S.light === v);
+      eng.append(x);
+    });
+    /* BAND ENDING: how the whole band ends a phrase every 8th bar (it used to hide under the chords) */
+    const BV = ['NONE', 'TURNAROUND', 'TOGETHER'],
+      beCur = () => (S.togEnd || S.keysLift === 'tog' ? 2 : S.turnaround ? 1 : 0),
+      be = btn(BV[beCur()], () => {
+        const n = (beCur() + 1) % 3;
+        S.turnaround = n === 1;
+        S.togEnd = n === 2;
+        if (S.keysLift === 'tog') S.keysLift = null;
+        be.textContent = BV[n];
+        be.classList.toggle('on', n > 0);
+        toast(
+          n === 1
+            ? 'Every 8th bar the V chord pulls the band back to the top'
+            : n === 2
+              ? 'Every 8th bar bass and hook walk up together'
+              : 'No band ending'
+        );
+        saveSoon();
+      });
+    if (beCur() > 0) be.classList.add('on');
+    const keyCh = d => {
+      S.key = (S.key + d + 12) % 12;
+      if (ctx) setTimeout(kit, 300);
+      up();
+    };
+    /* v0.165: the basics first; the sound tweaks fold away under ADVANCED */
+    /* v1.0: PUMP, GRIT, VINTAGE and DENSITY GUARD moved to SONG > MIX. Here only what is about your phone */
+    const adv = el('details', 'adv'),
+      sm = el('summary', '', 'PHONE AUDIO');
+    adv.append(
+      sm,
+      row(lab('ENGINE'), eng),
+      el(
+        'p',
+        '',
+        'RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'
+      ),
+      row(
+        btn(
+          'RESET AUDIO',
+          () => {
+            closeSheet();
+            resetAudio();
+          },
+          'gold'
+        )
+      ),
+      el('p', '', 'Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.')
+    );
+    b.append(
+      el('h2', '', 'SETTINGS'),
+      row(
+        lab('TEMPO'),
+        btn('−', () => {
+          S.bpm = clamp(S.bpm - 1, 90, 134);
+          up();
+        }),
+        bv,
+        btn('+', () => {
+          S.bpm = clamp(S.bpm + 1, 90, 134);
+          up();
+        })
+      ),
+      row(
+        lab('KEY'),
+        btn('−', () => keyCh(-1)),
+        kv,
+        btn('+', () => keyCh(1))
+      ),
+      row(ll, lr, swv),
+      row(lab('BAND ENDING'), be),
+      adv,
+      devAbout(),
+      installRow(),
+      el(
+        'p',
+        'minehint',
+        'String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'
+      ),
+      row(
+        btn('START OVER', () => {
+          try {
+            localStorage.removeItem('discodasco1');
+          } catch (e) {}
+          S.plan = null;
+          S.pbar = 0;
+          S.blk = 0;
+          S.auto = false;
+          S.live = {};
+          S.swing = null;
+          S.slots = [0, 2, 0, 2];
+          initState();
+          S.mode = 'hook';
+          closeSheet();
+          sizeLater();
+        }),
+        btn('CLOSE', closeSheet, 'gold')
+      )
+    );
+    up();
+  });
+}
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
-async function clipAudio(file,tick){const ab=await file.arrayBuffer();
-  try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab.slice(0),res,rej);if(p&&p.catch)p.catch(rej)})}catch(e){}
-  const url=URL.createObjectURL(file),vd=document.createElement('video');vd.src=url;vd.playsInline=true;vd.preload='auto';
-  try{await new Promise((res,rej)=>{vd.onloadedmetadata=res;vd.onerror=rej;setTimeout(rej,8000)});
-   const src=ctx.createMediaElementSource(vd),sp=ctx.createScriptProcessor(4096,2,2),mute=G(0),parts=[];let n=0;const max=ctx.sampleRate*10;
-   sp.onaudioprocess=e=>{if(n>=max)return;const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a,m=new Float32Array(a.length);for(let k=0;k<a.length;k++)m[k]=(a[k]+b[k])/2;parts.push(m);n+=m.length};
-   src.connect(sp).connect(mute).connect(ctx.destination);const t0=Date.now(),iv=setInterval(()=>tick&&tick(((Date.now()-t0)/1000).toFixed(0)),500);
-   await vd.play();await new Promise(res=>{vd.onended=res;setTimeout(res,Math.min(10.5,(vd.duration||10)+.5)*1000)});vd.pause();clearInterval(iv);sp.disconnect();src.disconnect();
-   if(!n)throw 0;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}
-  finally{URL.revokeObjectURL(url)}}
-function trimBuf(buf){const sr=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels,mono=new Float32Array(n);for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)mono[i]+=d[i]/ch}
-  let pk=0;for(let i=0;i<n;i++){const a=Math.abs(mono[i]);if(a>pk)pk=a}if(pk<.001)return null;const th=pk*.06;let a=0,z=n-1;while(a<n&&Math.abs(mono[a])<th)a++;while(z>a&&Math.abs(mono[z])<th)z--;
-  a=Math.max(0,a-Math.floor(sr*.008));z=Math.min(n-1,z+Math.floor(sr*.12),a+sr*8);const len=z-a+1,out=ctx.createBuffer(1,len,sr),o=out.getChannelData(0);for(let i=0;i<len;i++)o[i]=mono[a+i]*.9/pk;
-  const f=Math.min(len,Math.floor(sr*.004));for(let i=0;i<f;i++){o[i]*=i/f;o[len-1-i]*=i/f}return autoLoud(out)}
+async function clipAudio(file, tick) {
+  const ab = await file.arrayBuffer();
+  try {
+    return await new Promise((res, rej) => {
+      const p = ctx.decodeAudioData(ab.slice(0), res, rej);
+      if (p && p.catch) p.catch(rej);
+    });
+  } catch (e) {}
+  const url = URL.createObjectURL(file),
+    vd = document.createElement('video');
+  vd.src = url;
+  vd.playsInline = true;
+  vd.preload = 'auto';
+  try {
+    await new Promise((res, rej) => {
+      vd.onloadedmetadata = res;
+      vd.onerror = rej;
+      setTimeout(rej, 8000);
+    });
+    const src = ctx.createMediaElementSource(vd),
+      sp = ctx.createScriptProcessor(4096, 2, 2),
+      mute = G(0),
+      parts = [];
+    let n = 0;
+    const max = ctx.sampleRate * 10;
+    sp.onaudioprocess = e => {
+      if (n >= max) return;
+      const a = e.inputBuffer.getChannelData(0),
+        b = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : a,
+        m = new Float32Array(a.length);
+      for (let k = 0; k < a.length; k++) m[k] = (a[k] + b[k]) / 2;
+      parts.push(m);
+      n += m.length;
+    };
+    src.connect(sp).connect(mute).connect(ctx.destination);
+    const t0 = Date.now(),
+      iv = setInterval(() => tick && tick(((Date.now() - t0) / 1000).toFixed(0)), 500);
+    await vd.play();
+    await new Promise(res => {
+      vd.onended = res;
+      setTimeout(res, Math.min(10.5, (vd.duration || 10) + 0.5) * 1000);
+    });
+    vd.pause();
+    clearInterval(iv);
+    sp.disconnect();
+    src.disconnect();
+    if (!n) throw 0;
+    const out = ctx.createBuffer(1, n, ctx.sampleRate),
+      o = out.getChannelData(0);
+    let at = 0;
+    for (const m of parts) {
+      o.set(m.subarray(0, Math.min(m.length, n - at)), at);
+      at += m.length;
+    }
+    return out;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function trimBuf(buf) {
+  const sr = buf.sampleRate,
+    n = buf.length,
+    ch = buf.numberOfChannels,
+    mono = new Float32Array(n);
+  for (let c = 0; c < ch; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < n; i++) mono[i] += d[i] / ch;
+  }
+  let pk = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Math.abs(mono[i]);
+    if (a > pk) pk = a;
+  }
+  if (pk < 0.001) return null;
+  const th = pk * 0.06;
+  let a = 0,
+    z = n - 1;
+  while (a < n && Math.abs(mono[a]) < th) a++;
+  while (z > a && Math.abs(mono[z]) < th) z--;
+  a = Math.max(0, a - Math.floor(sr * 0.008));
+  z = Math.min(n - 1, z + Math.floor(sr * 0.12), a + sr * 8);
+  const len = z - a + 1,
+    out = ctx.createBuffer(1, len, sr),
+    o = out.getChannelData(0);
+  for (let i = 0; i < len; i++) o[i] = (mono[a + i] * 0.9) / pk;
+  const f = Math.min(len, Math.floor(sr * 0.004));
+  for (let i = 0; i < f; i++) {
+    o[i] *= i / f;
+    o[len - 1 - i] *= i / f;
+  }
+  return autoLoud(out);
+}
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
-let micRec=null;
-async function micStart(onTick,onLevel){/* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */const wasPlaying=false;if(S.playing)stop();S.vox.forEach(q=>{if(q.live)q.live.forEach(s=>{try{s.stop()}catch(e){}})});if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setValueAtTime(0,ctx.currentTime)}await new Promise(r=>setTimeout(r,350));
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){if(M.out)M.out.gain.setTargetAtTime(1,ctx.currentTime,.02);throw e}
-  const src=ctx.createMediaStreamSource(stream),sp=ctx.createScriptProcessor(4096,1,1),mute=G(0),parts=[],max=ctx.sampleRate*12;let n=0,t0c=null;
-  sp.onaudioprocess=e=>{if(n>=max)return;const a=new Float32Array(e.inputBuffer.getChannelData(0));if(t0c==null)t0c=ctx.currentTime-a.length/ctx.sampleRate;parts.push(a);n+=a.length;let pk=0;for(const x of a)pk=Math.max(pk,Math.abs(x));onLevel&&onLevel(pk);if(n>=max&&micRec)micRec.autoStop&&micRec.autoStop()};
-  src.connect(sp).connect(mute).connect(ctx.destination);const t0=Date.now(),iv=setInterval(()=>onTick&&onTick((Date.now()-t0)/1000),200);
-  micRec={get t0(){return t0c},stop(){clearInterval(iv);sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());micRec=null;if(M.out){M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setTargetAtTime(1,ctx.currentTime+.05,.02)}if(wasPlaying)setTimeout(()=>{if(!S.playing)start()},150);if(!n)return null;const out=ctx.createBuffer(1,n,ctx.sampleRate),o=out.getChannelData(0);let at=0;for(const m of parts){o.set(m.subarray(0,Math.min(m.length,n-at)),at);at+=m.length}return out}};return micRec}
+let micRec = null;
+async function micStart(onTick, onLevel) {
+  /* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */ const wasPlaying = false;
+  if (S.playing) stop();
+  S.vox.forEach(q => {
+    if (q.live)
+      q.live.forEach(s => {
+        try {
+          s.stop();
+        } catch (e) {}
+      });
+  });
+  if (M.out) {
+    M.out.gain.cancelScheduledValues(ctx.currentTime);
+    M.out.gain.setValueAtTime(0, ctx.currentTime);
+  }
+  await new Promise(r => setTimeout(r, 350));
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+  } catch (e) {
+    if (M.out) M.out.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
+    throw e;
+  }
+  const src = ctx.createMediaStreamSource(stream),
+    sp = ctx.createScriptProcessor(4096, 1, 1),
+    mute = G(0),
+    parts = [],
+    max = ctx.sampleRate * 12;
+  let n = 0,
+    t0c = null;
+  sp.onaudioprocess = e => {
+    if (n >= max) return;
+    const a = new Float32Array(e.inputBuffer.getChannelData(0));
+    if (t0c == null) t0c = ctx.currentTime - a.length / ctx.sampleRate;
+    parts.push(a);
+    n += a.length;
+    let pk = 0;
+    for (const x of a) pk = Math.max(pk, Math.abs(x));
+    onLevel && onLevel(pk);
+    if (n >= max && micRec) micRec.autoStop && micRec.autoStop();
+  };
+  src.connect(sp).connect(mute).connect(ctx.destination);
+  const t0 = Date.now(),
+    iv = setInterval(() => onTick && onTick((Date.now() - t0) / 1000), 200);
+  micRec = {
+    get t0() {
+      return t0c;
+    },
+    stop() {
+      clearInterval(iv);
+      sp.disconnect();
+      src.disconnect();
+      stream.getTracks().forEach(t => t.stop());
+      micRec = null;
+      if (M.out) {
+        M.out.gain.cancelScheduledValues(ctx.currentTime);
+        M.out.gain.setTargetAtTime(1, ctx.currentTime + 0.05, 0.02);
+      }
+      if (wasPlaying)
+        setTimeout(() => {
+          if (!S.playing) start();
+        }, 150);
+      if (!n) return null;
+      const out = ctx.createBuffer(1, n, ctx.sampleRate),
+        o = out.getChannelData(0);
+      let at = 0;
+      for (const m of parts) {
+        o.set(m.subarray(0, Math.min(m.length, n - at)), at);
+        at += m.length;
+      }
+      return out;
+    }
+  };
+  return micRec;
+}
 /* GUIDED RECORDING: one tap. Four clicks and your starting note (the key's home note), then you sing for 2 bars while a ball bounces on the beat.
    Without headphones the band stays silent while you sing (nothing leaks into the microphone); with HEADPHONES on, the groove plays along.
    Only what you sang after the count-in is kept. cancel() stops it early. */
-function voxBeep(t,f,len,g,type){const o=ctx.createOscillator(),a=ctx.createGain();o.type=type||'square';o.frequency.value=f;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.004);a.gain.setValueAtTime(g,t+Math.max(.01,len-.03));a.gain.linearRampToValueAtTime(0,t+len);o.connect(a).connect(ctx.destination);o.start(t);o.stop(t+len+.02)}
-let voxRun=null;try{S.voxPhones=localStorage.getItem('dd_phones')==='1'}catch(e){}
-async function voxGuided(st,ball,done){const bl=60/S.bpm,hp=!!S.voxPhones,BARS=2;let dead=false,raf=0,tm=0;
-  await micStart(null,null);if(!micRec)return;
-  const t0=ctx.currentTime+.3,tS=t0+4*bl,tE=tS+BARS*4*bl;let m=60+((S.key%12)+12)%12;if(m>67)m-=12;
-  for(let k=0;k<4;k++)voxBeep(t0+k*bl,k===0?1600:1100,.035,.22);/* the starting note sounds in two octaves at once, so a low voice and a high voice both find it */voxBeep(t0,440*Math.pow(2,(m-69)/12),bl*3.5,.08,'triangle');voxBeep(t0,440*Math.pow(2,(m-81)/12),bl*3.5,.045,'sawtooth');
-  const fin=keep=>{if(dead)return;dead=true;cancelAnimationFrame(raf);clearTimeout(tm);voxRun=null;ball.hidden=true;if(hp&&S.playing)stop();const t0r=micRec&&micRec.t0,raw=micRec?micRec.stop():null;if(!keep){done(null,true);return}
-   if(!raw||t0r==null){done(null);return}const sr=raw.sampleRate,a=Math.max(0,Math.floor((tS-.12-t0r)*sr));if(a>=raw.length-sr*.2){done(null);return}const cut=ctx.createBuffer(1,raw.length-a,sr);cut.getChannelData(0).set(raw.getChannelData(0).subarray(a));done(cut)};
-  if(hp)tm=setTimeout(()=>{if(dead)return;try{M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setValueAtTime(1,ctx.currentTime);start()}catch(e){}},Math.max(0,(tS-ctx.currentTime-.08)*1000));
-  ball.hidden=false;const tick=()=>{if(dead)return;const now=ctx.currentTime;if(now>=tE+.25){fin(true);return}const ph=(((now-t0)%bl)+bl)%bl/bl;ball.style.transform='scale('+(1+.7*Math.exp(-ph*5)).toFixed(3)+')';
-   if(now<tS){const k=Math.max(1,Math.min(4,Math.floor((now-t0)/bl)+1));st.textContent=now<t0?'Get ready...':'Listen: '+k+' of 4. That note is your start.';ball.classList.remove('sing')}else{st.textContent='♪ SING! Bar '+Math.min(BARS,Math.floor((now-tS)/(4*bl))+1)+' of '+BARS;ball.classList.add('sing')}raf=requestAnimationFrame(tick)};tick();
-  voxRun={cancel(){fin(false)}}}
+function voxBeep(t, f, len, g, type) {
+  const o = ctx.createOscillator(),
+    a = ctx.createGain();
+  o.type = type || 'square';
+  o.frequency.value = f;
+  a.gain.setValueAtTime(0, t);
+  a.gain.linearRampToValueAtTime(g, t + 0.004);
+  a.gain.setValueAtTime(g, t + Math.max(0.01, len - 0.03));
+  a.gain.linearRampToValueAtTime(0, t + len);
+  o.connect(a).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + len + 0.02);
+}
+let voxRun = null;
+try {
+  S.voxPhones = localStorage.getItem('dd_phones') === '1';
+} catch (e) {}
+async function voxGuided(st, ball, done) {
+  const bl = 60 / S.bpm,
+    hp = !!S.voxPhones,
+    BARS = 2;
+  let dead = false,
+    raf = 0,
+    tm = 0;
+  await micStart(null, null);
+  if (!micRec) return;
+  const t0 = ctx.currentTime + 0.3,
+    tS = t0 + 4 * bl,
+    tE = tS + BARS * 4 * bl;
+  let m = 60 + (((S.key % 12) + 12) % 12);
+  if (m > 67) m -= 12;
+  for (let k = 0; k < 4; k++) voxBeep(t0 + k * bl, k === 0 ? 1600 : 1100, 0.035, 0.22);
+  /* the starting note sounds in two octaves at once, so a low voice and a high voice both find it */ voxBeep(
+    t0,
+    440 * Math.pow(2, (m - 69) / 12),
+    bl * 3.5,
+    0.08,
+    'triangle'
+  );
+  voxBeep(t0, 440 * Math.pow(2, (m - 81) / 12), bl * 3.5, 0.045, 'sawtooth');
+  const fin = keep => {
+    if (dead) return;
+    dead = true;
+    cancelAnimationFrame(raf);
+    clearTimeout(tm);
+    voxRun = null;
+    ball.hidden = true;
+    if (hp && S.playing) stop();
+    const t0r = micRec && micRec.t0,
+      raw = micRec ? micRec.stop() : null;
+    if (!keep) {
+      done(null, true);
+      return;
+    }
+    if (!raw || t0r == null) {
+      done(null);
+      return;
+    }
+    const sr = raw.sampleRate,
+      a = Math.max(0, Math.floor((tS - 0.12 - t0r) * sr));
+    if (a >= raw.length - sr * 0.2) {
+      done(null);
+      return;
+    }
+    const cut = ctx.createBuffer(1, raw.length - a, sr);
+    cut.getChannelData(0).set(raw.getChannelData(0).subarray(a));
+    done(cut);
+  };
+  if (hp)
+    tm = setTimeout(
+      () => {
+        if (dead) return;
+        try {
+          M.out.gain.cancelScheduledValues(ctx.currentTime);
+          M.out.gain.setValueAtTime(1, ctx.currentTime);
+          start();
+        } catch (e) {}
+      },
+      Math.max(0, (tS - ctx.currentTime - 0.08) * 1000)
+    );
+  ball.hidden = false;
+  const tick = () => {
+    if (dead) return;
+    const now = ctx.currentTime;
+    if (now >= tE + 0.25) {
+      fin(true);
+      return;
+    }
+    const ph = ((((now - t0) % bl) + bl) % bl) / bl;
+    ball.style.transform = 'scale(' + (1 + 0.7 * Math.exp(-ph * 5)).toFixed(3) + ')';
+    if (now < tS) {
+      const k = Math.max(1, Math.min(4, Math.floor((now - t0) / bl) + 1));
+      st.textContent = now < t0 ? 'Get ready...' : 'Listen: ' + k + ' of 4. That note is your start.';
+      ball.classList.remove('sing');
+    } else {
+      st.textContent = '♪ SING! Bar ' + Math.min(BARS, Math.floor((now - tS) / (4 * bl)) + 1) + ' of ' + BARS;
+      ball.classList.add('sing');
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+  voxRun = {
+    cancel() {
+      fin(false);
+    }
+  };
+}
 /* peak-normalize a vocal to -1 dBFS */
 /* v1.0: normBuf now means auto loudness (it used to push the peak to full level) */
-function normBuf(buf){return autoLoud(buf)}
-function normBufPeak(buf){const d=buf.getChannelData(0);let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<1e-4)return buf;const g=.89/pk,out=ctx.createBuffer(1,d.length,buf.sampleRate),o=out.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=d[i]*g;return out}
+function normBuf(buf) {
+  return autoLoud(buf);
+}
+function normBufPeak(buf) {
+  const d = buf.getChannelData(0);
+  let pk = 0;
+  for (const x of d) pk = Math.max(pk, Math.abs(x));
+  if (pk < 1e-4) return buf;
+  const g = 0.89 / pk,
+    out = ctx.createBuffer(1, d.length, buf.sampleRate),
+    o = out.getChannelData(0);
+  for (let i = 0; i < d.length; i++) o[i] = d[i] * g;
+  return out;
+}
 /* v1.0 VOCAL SCREEN in 3 tabs that never scroll: GET (record or load, trim, clear), STYLE (one-tap sound presets + PITCH; MORE for the single switches), WHEN (its role in the song) */
-const VOX_STY=[['clean','CLEAN',{}],['radio','RADIO',{worn:2}],['dub','DUB THROW',{echo:true,space:true}],['dreamy','DREAMY',{dbl:true,space:true,phas:true}],['swell','REVERSE SWELL',{swell:true,space:true}],
- ['stutter','STUTTER CHOP',{stut:true,echo:true}],['tune','AUTO-TUNE',{fx:'tune',dbl:true}],['vocoder','VOCODER',{fx:'vocoder',space:true}],['talkbox','TALKBOX',{fx:'talkbox'}],['robot','ROBOT',{robot:true,worn:1}]];
+const VOX_STY = [
+  ['clean', 'CLEAN', {}],
+  ['radio', 'RADIO', { worn: 2 }],
+  ['dub', 'DUB THROW', { echo: true, space: true }],
+  ['dreamy', 'DREAMY', { dbl: true, space: true, phas: true }],
+  ['swell', 'REVERSE SWELL', { swell: true, space: true }],
+  ['stutter', 'STUTTER CHOP', { stut: true, echo: true }],
+  ['tune', 'AUTO-TUNE', { fx: 'tune', dbl: true }],
+  ['vocoder', 'VOCODER', { fx: 'vocoder', space: true }],
+  ['talkbox', 'TALKBOX', { fx: 'talkbox' }],
+  ['robot', 'ROBOT', { robot: true, worn: 1 }]
+];
 /* v1.1 the presets shown first; the rest stay one tap away under MORE */
-const VOX_MAIN=['clean','dub','dreamy','swell','tune','vocoder'];
-const VOX_FLAGS=['echo','space','dbl','phas','swell','rev','stut','robot','vfilt'];
-function voxStyApply(v,k){const P=(VOX_STY.find(s=>s[0]===k)||VOX_STY[0])[2];VOX_FLAGS.forEach(f=>v[f]=false);v.fx='none';v.worn=0;Object.assign(v,P);v.sty=k;if(v.swell)swellPrep(v)}
+const VOX_MAIN = ['clean', 'dub', 'dreamy', 'swell', 'tune', 'vocoder'];
+const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt'];
+function voxStyApply(v, k) {
+  const P = (VOX_STY.find(s => s[0] === k) || VOX_STY[0])[2];
+  VOX_FLAGS.forEach(f => (v[f] = false));
+  v.fx = 'none';
+  v.worn = 0;
+  Object.assign(v, P);
+  v.sty = k;
+  if (v.swell) swellPrep(v);
+}
 /* auto loudness: every vocal is set to the same loudness (RMS of the sung part, not just the loudest peak), with the peaks kept under -0.5 dB */
-function autoLoud(buf){if(!buf)return buf;const d=buf.getChannelData(0),sr=buf.sampleRate,w=Math.max(1,Math.round(sr*.05));let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<1e-4)return buf;
-  const E=[];for(let i=0;i<d.length;i+=w){let e=0;const z=Math.min(d.length,i+w);for(let j=i;j<z;j++)e+=d[j]*d[j];E.push(e/(z-i))}const mx=Math.max(...E),use=E.filter(e=>e>mx*3e-5),rms=Math.sqrt(use.reduce((a,b)=>a+b,0)/Math.max(1,use.length));
-  const g=Math.min(.158/Math.max(rms,1e-6),.94/pk),out=ctx.createBuffer(1,d.length,sr),o=out.getChannelData(0);for(let i=0;i<d.length;i++)o[i]=d[i]*g;return out}
-function voxSheet(i,tab){ensureAudio();const v=S.vox[i];S.voxTab=tab||S.voxTab||(v.buf?'style':'get');if(!v.buf&&S.voxTab!=='get')S.voxTab='get';
- sheet(b=>{const T=S.voxTab,go=t=>{S.voxTab=t;voxSheet(i)},play=()=>{if(v.buf)voxPreview(i)};
-  const tabs=el('div','seg ktabs vtabs');[['get','GET'],['style','STYLE'],['when','WHEN']].forEach(([k,l])=>{const x=btn(l,()=>go(k));if(T===k)x.classList.add('on');if(k!=='get'&&!v.buf)x.disabled=true;tabs.append(x)});
-  b.append(el('h2','','VOCAL '+(i+1)+(v.name?' · '+v.name.toUpperCase().slice(0,16):'')),tabs);
-  if(T==='get'){const st=el('p','',v.buf?(S.voxJust===i?'Got it! You hear it in the groove. Not happy? Tap AGAIN.':'Loaded, '+v.buf.duration.toFixed(1)+' s. Trimmed and set to the right loudness for you.'):'Tap REC. Four clicks and your starting note (low and high), then sing for 2 bars.');
-   const got=(t,name,rec)=>{v.buf=autoLoud(t);v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.bufF=null;v.plan=false;v.name=name;/* a sung take gets the gentle KEY FIX and is heard in the groove straight away */if(rec){v.fix=true;S.voxJust=i}try{voxSave(v.buf,name,null)}catch(e){}if(rec&&!S.playing)start();else playVox(i,ctx.currentTime+.05);refresh();voxSheet(i,'get')};
-   const mkIn=(txt,cap,id)=>{const l=el('label','fbtn',txt);const inp=el('input');inp.type='file';inp.accept=cap?'video/*':'audio/*,video/*';inp.id=id;if(cap)inp.setAttribute('capture','user');l.htmlFor=id;
-    inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;st.textContent='Reading the sound...';try{const dec=await clipAudio(f,ms=>{st.textContent='Reading the sound... '+ms+' s'});const t=trimBuf(dec);if(!t)throw 0;got(t,f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40))}catch(e){st.textContent='No sound could be read from that clip. Try an mp3, m4a, wav or a video.'}});l.append(inp);return l};
-   const meter=el('div','vmeter'),mfill=el('i');meter.append(mfill);meter.hidden=true;
-   const ball=el('div','vball');ball.hidden=true;
-   const rb=btn(v.buf?'● AGAIN':'● REC',async()=>{if(voxRun){voxRun.cancel();return}
-    try{st.textContent='Starting the microphone...';rb.textContent='✕ CANCEL';rb.classList.add('rec');await voxGuided(st,ball,(buf,cancelled)=>{rb.textContent=v.buf?'● AGAIN':'● REC';rb.classList.remove('rec');if(cancelled){st.textContent='Cancelled. Tap REC to try again.';return}
-      const t=buf&&trimBuf(buf);if(!t){st.textContent='Too quiet, nothing was kept. Sing a bit closer to the phone.';return}got(t,'Recording '+new Date().toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),true)})}
-    catch(e){S.micBlocked=true;voxSheet(i,'get');toast('Microphone blocked here: use CAMERA (only the sound is kept), FILE or LIBRARY')}},'gold');rb.classList.add('vrec');
-   const hb=btn(S.voxPhones?'🎧 HEADPHONES: ON':'🎧 HEADPHONES: OFF',()=>{S.voxPhones=!S.voxPhones;try{localStorage.setItem('dd_phones',S.voxPhones?'1':'')}catch(e){}hb.textContent=S.voxPhones?'🎧 HEADPHONES: ON':'🎧 HEADPHONES: OFF';hb.classList.toggle('on',!!S.voxPhones);st.textContent=S.voxPhones?'With headphones the band plays along while you sing.':'Without headphones the band stays quiet while you sing. The ball shows the beat.'});if(S.voxPhones)hb.classList.add('on');
-   b.append(st,row(rb,hb),ball,el('p','vlab','OTHER WAYS'),row(...(S.micBlocked?[mkIn('CAMERA',true,'vxRec')]:[]),mkIn('FILE',false,'vxFile'),btn('LIBRARY',()=>voxLibPick(i))));
-   if(v.buf)b.append(row(btn('★ PLAN',()=>voxPlans(i),'gold'),btn('✂ TRIM',()=>voxTrimSheet(i)),btn('CLEAR',()=>{if(S.voxManual)S.voxManual[i]=false;v.buf=null;v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.name=null;refresh();voxSheet(i,'get')})))}
-  else if(T==='style'){const more=!!S.voxMore;
-   if(!more){const g=el('div','vstyles');VOX_STY.filter(([k])=>VOX_MAIN.includes(k)||k===v.sty).forEach(([k,l])=>{const x=btn(l,()=>{voxStyApply(v,k);saveSoon();voxSheet(i,'style');setTimeout(play,k==='swell'?250:0)});if((v.sty||(VOX_FLAGS.some(f=>v[f])||(v.fx&&v.fx!=='none')||v.worn?'custom':'clean'))===k)x.classList.add('on');g.append(x)});b.append(g)}
-   else{const sw=(f,l)=>{const x=btn(l,()=>{v[f]=!v[f];v.sty='custom';if(f==='swell'&&v[f])swellPrep(v);saveSoon();voxSheet(i,'style');play()});if(v[f])x.classList.add('on');return x};
-    const wn=el('div','seg');WORN.forEach((n,k)=>{const x=btn(n,()=>{v.worn=k;v.sty='custom';voxSheet(i,'style');play()});if((v.worn||0)===k)x.classList.add('on');wn.append(x)});
-    const fx=el('div','seg');VOX_FX.forEach(([k,n])=>{const x=btn(k==='tune'?'AUTO-TUNE':n,()=>{v.fx=k;v.sty='custom';voxSheet(i,'style');play()});if((v.fx||'none')===k)x.classList.add('on');fx.append(x)});
-    b.append(row(sw('echo','ECHO'),sw('space','SPACE'),sw('dbl','DOUBLE')),row(sw('phas','PHASER'),sw('swell','SWELL'),sw('vfilt','FILTER'),sw('stack','STACK')),row(sw('stut','STUTTER'),sw('rev','REVERSE'),sw('robot','ROBOT'),sw('fix','KEY FIX')),el('p','vlab','VOICE'),row(fx),el('p','vlab','WORN'),row(wn))}
-   const pv=el('span','val',(v.tune>0?'+':'')+(v.tune||0)+' st');
-   if(more)b.append(row(lab('PITCH'),btn('−',()=>{v.tune=clamp((v.tune||0)-1,-12,12);v.bufT=null;voxSheet(i,'style');play()}),pv,btn('+',()=>{v.tune=clamp((v.tune||0)+1,-12,12);v.bufT=null;voxSheet(i,'style');play()})));
-   b.append(row(btn(more?'◂ PRESETS':'MORE: ALL EFFECTS, PITCH ▸',()=>{S.voxMore=!more;voxSheet(i,'style')})))}
-  else{const cur=voxRole(i),auto=!(S.voxManual&&S.voxManual[i]),g=el('div','vstyles');
-   const ab=btn('AUTO',()=>{if(S.voxManual)S.voxManual[i]=false;saveSoon();voxSheet(i,'when')});if(auto)ab.classList.add('on');g.append(ab);
-   VOX_ROLES.forEach(([k,l])=>{const x=btn(l,()=>{S.voxPlan=S.voxPlan||S.vox.map((_,j)=>voxRole(j));S.voxPlan[i]=k;(S.voxManual=S.voxManual||[])[i]=true;saveSoon();voxSheet(i,'when')});if(!auto&&cur===k)x.classList.add('on');g.append(x)});
-   const R=VOX_ROLES.find(r=>r[0]===cur)||VOX_ROLES[0];b.append(g,el('p','vlab',(auto?'AUTO picks '+R[1]+': ':R[1]+': ')+R[2]+'.'))}
-  b.append(row(btn('▶',play),btn('DONE',closeSheet,'gold')))})}
+function autoLoud(buf) {
+  if (!buf) return buf;
+  const d = buf.getChannelData(0),
+    sr = buf.sampleRate,
+    w = Math.max(1, Math.round(sr * 0.05));
+  let pk = 0;
+  for (const x of d) pk = Math.max(pk, Math.abs(x));
+  if (pk < 1e-4) return buf;
+  const E = [];
+  for (let i = 0; i < d.length; i += w) {
+    let e = 0;
+    const z = Math.min(d.length, i + w);
+    for (let j = i; j < z; j++) e += d[j] * d[j];
+    E.push(e / (z - i));
+  }
+  const mx = Math.max(...E),
+    use = E.filter(e => e > mx * 3e-5),
+    rms = Math.sqrt(use.reduce((a, b) => a + b, 0) / Math.max(1, use.length));
+  const g = Math.min(0.158 / Math.max(rms, 1e-6), 0.94 / pk),
+    out = ctx.createBuffer(1, d.length, sr),
+    o = out.getChannelData(0);
+  for (let i = 0; i < d.length; i++) o[i] = d[i] * g;
+  return out;
+}
+function voxSheet(i, tab) {
+  ensureAudio();
+  const v = S.vox[i];
+  S.voxTab = tab || S.voxTab || (v.buf ? 'style' : 'get');
+  if (!v.buf && S.voxTab !== 'get') S.voxTab = 'get';
+  sheet(b => {
+    const T = S.voxTab,
+      go = t => {
+        S.voxTab = t;
+        voxSheet(i);
+      },
+      play = () => {
+        if (v.buf) voxPreview(i);
+      };
+    const tabs = el('div', 'seg ktabs vtabs');
+    [
+      ['get', 'GET'],
+      ['style', 'STYLE'],
+      ['when', 'WHEN']
+    ].forEach(([k, l]) => {
+      const x = btn(l, () => go(k));
+      if (T === k) x.classList.add('on');
+      if (k !== 'get' && !v.buf) x.disabled = true;
+      tabs.append(x);
+    });
+    b.append(el('h2', '', 'VOCAL ' + (i + 1) + (v.name ? ' · ' + v.name.toUpperCase().slice(0, 16) : '')), tabs);
+    if (T === 'get') {
+      const st = el(
+        'p',
+        '',
+        v.buf
+          ? S.voxJust === i
+            ? 'Got it! You hear it in the groove. Not happy? Tap AGAIN.'
+            : 'Loaded, ' + v.buf.duration.toFixed(1) + ' s. Trimmed and set to the right loudness for you.'
+          : 'Tap REC. Four clicks and your starting note (low and high), then sing for 2 bars.'
+      );
+      const got = (t, name, rec) => {
+        v.buf = autoLoud(t);
+        v.bufOrig = null;
+        v.trim = null;
+        v.bufR = null;
+        v.bufT = null;
+        v.bufF = null;
+        v.plan = false;
+        v.name = name;
+        /* a sung take gets the gentle KEY FIX and is heard in the groove straight away */ if (rec) {
+          v.fix = true;
+          S.voxJust = i;
+        }
+        try {
+          voxSave(v.buf, name, null);
+        } catch (e) {}
+        if (rec && !S.playing) start();
+        else playVox(i, ctx.currentTime + 0.05);
+        refresh();
+        voxSheet(i, 'get');
+      };
+      const mkIn = (txt, cap, id) => {
+        const l = el('label', 'fbtn', txt);
+        const inp = el('input');
+        inp.type = 'file';
+        inp.accept = cap ? 'video/*' : 'audio/*,video/*';
+        inp.id = id;
+        if (cap) inp.setAttribute('capture', 'user');
+        l.htmlFor = id;
+        inp.addEventListener('change', async () => {
+          const f = inp.files[0];
+          inp.value = '';
+          if (!f) return;
+          st.textContent = 'Reading the sound...';
+          try {
+            const dec = await clipAudio(f, ms => {
+              st.textContent = 'Reading the sound... ' + ms + ' s';
+            });
+            const t = trimBuf(dec);
+            if (!t) throw 0;
+            got(t, f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40));
+          } catch (e) {
+            st.textContent = 'No sound could be read from that clip. Try an mp3, m4a, wav or a video.';
+          }
+        });
+        l.append(inp);
+        return l;
+      };
+      const meter = el('div', 'vmeter'),
+        mfill = el('i');
+      meter.append(mfill);
+      meter.hidden = true;
+      const ball = el('div', 'vball');
+      ball.hidden = true;
+      const rb = btn(
+        v.buf ? '● AGAIN' : '● REC',
+        async () => {
+          if (voxRun) {
+            voxRun.cancel();
+            return;
+          }
+          try {
+            st.textContent = 'Starting the microphone...';
+            rb.textContent = '✕ CANCEL';
+            rb.classList.add('rec');
+            await voxGuided(st, ball, (buf, cancelled) => {
+              rb.textContent = v.buf ? '● AGAIN' : '● REC';
+              rb.classList.remove('rec');
+              if (cancelled) {
+                st.textContent = 'Cancelled. Tap REC to try again.';
+                return;
+              }
+              const t = buf && trimBuf(buf);
+              if (!t) {
+                st.textContent = 'Too quiet, nothing was kept. Sing a bit closer to the phone.';
+                return;
+              }
+              got(
+                t,
+                'Recording ' +
+                  new Date().toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+                true
+              );
+            });
+          } catch (e) {
+            S.micBlocked = true;
+            voxSheet(i, 'get');
+            toast('Microphone blocked here: use CAMERA (only the sound is kept), FILE or LIBRARY');
+          }
+        },
+        'gold'
+      );
+      rb.classList.add('vrec');
+      const hb = btn(S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF', () => {
+        S.voxPhones = !S.voxPhones;
+        try {
+          localStorage.setItem('dd_phones', S.voxPhones ? '1' : '');
+        } catch (e) {}
+        hb.textContent = S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF';
+        hb.classList.toggle('on', !!S.voxPhones);
+        st.textContent = S.voxPhones
+          ? 'With headphones the band plays along while you sing.'
+          : 'Without headphones the band stays quiet while you sing. The ball shows the beat.';
+      });
+      if (S.voxPhones) hb.classList.add('on');
+      b.append(
+        st,
+        row(rb, hb),
+        ball,
+        el('p', 'vlab', 'OTHER WAYS'),
+        row(
+          ...(S.micBlocked ? [mkIn('CAMERA', true, 'vxRec')] : []),
+          mkIn('FILE', false, 'vxFile'),
+          btn('LIBRARY', () => voxLibPick(i))
+        )
+      );
+      if (v.buf)
+        b.append(
+          row(
+            btn('★ PLAN', () => voxPlans(i), 'gold'),
+            btn('✂ TRIM', () => voxTrimSheet(i)),
+            btn('CLEAR', () => {
+              if (S.voxManual) S.voxManual[i] = false;
+              v.buf = null;
+              v.bufOrig = null;
+              v.trim = null;
+              v.bufR = null;
+              v.bufT = null;
+              v.name = null;
+              refresh();
+              voxSheet(i, 'get');
+            })
+          )
+        );
+    } else if (T === 'style') {
+      const more = !!S.voxMore;
+      if (!more) {
+        const g = el('div', 'vstyles');
+        VOX_STY.filter(([k]) => VOX_MAIN.includes(k) || k === v.sty).forEach(([k, l]) => {
+          const x = btn(l, () => {
+            voxStyApply(v, k);
+            saveSoon();
+            voxSheet(i, 'style');
+            setTimeout(play, k === 'swell' ? 250 : 0);
+          });
+          if ((v.sty || (VOX_FLAGS.some(f => v[f]) || (v.fx && v.fx !== 'none') || v.worn ? 'custom' : 'clean')) === k)
+            x.classList.add('on');
+          g.append(x);
+        });
+        b.append(g);
+      } else {
+        const sw = (f, l) => {
+          const x = btn(l, () => {
+            v[f] = !v[f];
+            v.sty = 'custom';
+            if (f === 'swell' && v[f]) swellPrep(v);
+            saveSoon();
+            voxSheet(i, 'style');
+            play();
+          });
+          if (v[f]) x.classList.add('on');
+          return x;
+        };
+        const wn = el('div', 'seg');
+        WORN.forEach((n, k) => {
+          const x = btn(n, () => {
+            v.worn = k;
+            v.sty = 'custom';
+            voxSheet(i, 'style');
+            play();
+          });
+          if ((v.worn || 0) === k) x.classList.add('on');
+          wn.append(x);
+        });
+        const fx = el('div', 'seg');
+        VOX_FX.forEach(([k, n]) => {
+          const x = btn(k === 'tune' ? 'AUTO-TUNE' : n, () => {
+            v.fx = k;
+            v.sty = 'custom';
+            voxSheet(i, 'style');
+            play();
+          });
+          if ((v.fx || 'none') === k) x.classList.add('on');
+          fx.append(x);
+        });
+        b.append(
+          row(sw('echo', 'ECHO'), sw('space', 'SPACE'), sw('dbl', 'DOUBLE')),
+          row(sw('phas', 'PHASER'), sw('swell', 'SWELL'), sw('vfilt', 'FILTER'), sw('stack', 'STACK')),
+          row(sw('stut', 'STUTTER'), sw('rev', 'REVERSE'), sw('robot', 'ROBOT'), sw('fix', 'KEY FIX')),
+          el('p', 'vlab', 'VOICE'),
+          row(fx),
+          el('p', 'vlab', 'WORN'),
+          row(wn)
+        );
+      }
+      const pv = el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st');
+      if (more)
+        b.append(
+          row(
+            lab('PITCH'),
+            btn('−', () => {
+              v.tune = clamp((v.tune || 0) - 1, -12, 12);
+              v.bufT = null;
+              voxSheet(i, 'style');
+              play();
+            }),
+            pv,
+            btn('+', () => {
+              v.tune = clamp((v.tune || 0) + 1, -12, 12);
+              v.bufT = null;
+              voxSheet(i, 'style');
+              play();
+            })
+          )
+        );
+      b.append(
+        row(
+          btn(more ? '◂ PRESETS' : 'MORE: ALL EFFECTS, PITCH ▸', () => {
+            S.voxMore = !more;
+            voxSheet(i, 'style');
+          })
+        )
+      );
+    } else {
+      const cur = voxRole(i),
+        auto = !(S.voxManual && S.voxManual[i]),
+        g = el('div', 'vstyles');
+      const ab = btn('AUTO', () => {
+        if (S.voxManual) S.voxManual[i] = false;
+        saveSoon();
+        voxSheet(i, 'when');
+      });
+      if (auto) ab.classList.add('on');
+      g.append(ab);
+      VOX_ROLES.forEach(([k, l]) => {
+        const x = btn(l, () => {
+          S.voxPlan = S.voxPlan || S.vox.map((_, j) => voxRole(j));
+          S.voxPlan[i] = k;
+          (S.voxManual = S.voxManual || [])[i] = true;
+          saveSoon();
+          voxSheet(i, 'when');
+        });
+        if (!auto && cur === k) x.classList.add('on');
+        g.append(x);
+      });
+      const R = VOX_ROLES.find(r => r[0] === cur) || VOX_ROLES[0];
+      b.append(g, el('p', 'vlab', (auto ? 'AUTO picks ' + R[1] + ': ' : R[1] + ': ') + R[2] + '.'));
+    }
+    b.append(row(btn('▶', play), btn('DONE', closeSheet, 'gold')));
+  });
+}
 /* record the performance: REC captures the sound as a WAV file (the clean, uncompressed sound after the master limiter)
    and every note as a MIDI file, one track per part, for other music apps. Samples and vocals are only in the WAV. */
-let rec=null,dlP=null;
-function toggleRec(){ensureAudio();if(EXPA){exportCancel();return}if(rec){stopRec();return}
-  const sr=ctx.sampleRate,sp=ctx.createScriptProcessor(4096,2,2),mute=G(0),L=[],R=[];let n=0;const MAXS=sr*60*12;
-  sp.onaudioprocess=e=>{if(!rec||n>=MAXS)return;const a=e.inputBuffer.getChannelData(0),b=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):a,la=new Int16Array(a.length),lb=new Int16Array(a.length);
-    for(let i=0;i<a.length;i++){la[i]=Math.max(-32768,Math.min(32767,Math.round(a[i]*32767)));lb[i]=Math.max(-32768,Math.min(32767,Math.round(b[i]*32767)))}L.push(la);R.push(lb);n+=a.length;if(n>=MAXS)stopRec()};
-  (M.out||M.comp).connect(sp);sp.connect(mute).connect(ctx.destination);
-  rec={sp,L,R,sr,t0:ctx.currentTime,bpm:S.bpm};MREC={t0:ctx.currentTime,ev:[]};
-  $('#bRec').classList.add('on');$('#bRec').textContent='■ STOP REC';if(!S.playing)start();toast('Recording: WAV + MIDI')}
-function stopRec(){if(!rec)return;const r=rec;rec=null;try{(M.out||M.comp).disconnect(r.sp)}catch(e){}try{r.sp.disconnect()}catch(e){}
-  const tEnd=ctx.currentTime,ev=MREC?MREC.ev.filter(e=>e[1]<tEnd):[],t0=MREC?MREC.t0:r.t0;MREC=null;
-  $('#bRec').classList.remove('on');$('#bRec').textContent='● REC SONG';
-  const wav=makeWav(r.L,r.R,r.sr),mid=makeMidi(ev,t0,r.bpm);takeSheet(wav,mid,ev.length)}
+let rec = null,
+  dlP = null;
+function toggleRec() {
+  ensureAudio();
+  if (EXPA) {
+    exportCancel();
+    return;
+  }
+  if (rec) {
+    stopRec();
+    return;
+  }
+  const sr = ctx.sampleRate,
+    sp = ctx.createScriptProcessor(4096, 2, 2),
+    mute = G(0),
+    L = [],
+    R = [];
+  let n = 0;
+  const MAXS = sr * 60 * 12;
+  sp.onaudioprocess = e => {
+    if (!rec || n >= MAXS) return;
+    const a = e.inputBuffer.getChannelData(0),
+      b = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : a,
+      la = new Int16Array(a.length),
+      lb = new Int16Array(a.length);
+    for (let i = 0; i < a.length; i++) {
+      la[i] = Math.max(-32768, Math.min(32767, Math.round(a[i] * 32767)));
+      lb[i] = Math.max(-32768, Math.min(32767, Math.round(b[i] * 32767)));
+    }
+    L.push(la);
+    R.push(lb);
+    n += a.length;
+    if (n >= MAXS) stopRec();
+  };
+  (M.out || M.comp).connect(sp);
+  sp.connect(mute).connect(ctx.destination);
+  rec = { sp, L, R, sr, t0: ctx.currentTime, bpm: S.bpm };
+  MREC = { t0: ctx.currentTime, ev: [] };
+  $('#bRec').classList.add('on');
+  $('#bRec').textContent = '■ STOP REC';
+  if (!S.playing) start();
+  toast('Recording: WAV + MIDI');
+}
+function stopRec() {
+  if (!rec) return;
+  const r = rec;
+  rec = null;
+  try {
+    (M.out || M.comp).disconnect(r.sp);
+  } catch (e) {}
+  try {
+    r.sp.disconnect();
+  } catch (e) {}
+  const tEnd = ctx.currentTime,
+    ev = MREC ? MREC.ev.filter(e => e[1] < tEnd) : [],
+    t0 = MREC ? MREC.t0 : r.t0;
+  MREC = null;
+  $('#bRec').classList.remove('on');
+  $('#bRec').textContent = '● REC SONG';
+  const wav = makeWav(r.L, r.R, r.sr),
+    mid = makeMidi(ev, t0, r.bpm);
+  takeSheet(wav, mid, ev.length);
+}
 /* 16-bit stereo WAV */
-function makeWav(L,R,sr){const n=L.reduce((a,x)=>a+x.length,0),buf=new ArrayBuffer(44+n*4),v=new DataView(buf);const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
-  w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
-  let o=44;for(let c=0;c<L.length;c++){const a=L[c],b=R[c];for(let i=0;i<a.length;i++){v.setInt16(o,a[i],true);v.setInt16(o+2,b[i],true);o+=4}}return new Blob([buf],{type:'audio/wav'})}
+function makeWav(L, R, sr) {
+  const n = L.reduce((a, x) => a + x.length, 0),
+    buf = new ArrayBuffer(44 + n * 4),
+    v = new DataView(buf);
+  const w = (o, str) => {
+    for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i));
+  };
+  w(0, 'RIFF');
+  v.setUint32(4, 36 + n * 4, true);
+  w(8, 'WAVE');
+  w(12, 'fmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 2, true);
+  v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 4, true);
+  v.setUint16(32, 4, true);
+  v.setUint16(34, 16, true);
+  w(36, 'data');
+  v.setUint32(40, n * 4, true);
+  let o = 44;
+  for (let c = 0; c < L.length; c++) {
+    const a = L[c],
+      b = R[c];
+    for (let i = 0; i < a.length; i++) {
+      v.setInt16(o, a[i], true);
+      v.setInt16(o + 2, b[i], true);
+      o += 4;
+    }
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
 /* standard MIDI file, type 1: a tempo track plus one track per part. Drums and percussion on channel 10 with General MIDI drum notes. */
-const MIDI_PARTS=[['drums','Drums',9],['perc','Percussion',9],['bass','Bass',0],['keys','Chords',1],['chank','Guitar',2],['lead','Hook',3],['hstr','Strings',4]];
-function makeMidi(ev,t0,bpm){const PPQ=480,tk=t=>Math.max(0,Math.round((t-t0)*bpm/60*PPQ)),vlq=x=>{const o=[x&127];while(x>>=7)o.unshift((x&127)|128);return o},
-  str=s=>[...unescape(encodeURIComponent(s))].map(c=>c.charCodeAt(0)),u32=x=>[x>>>24&255,x>>>16&255,x>>>8&255,x&255],trk=d=>[...str('MTrk'),...u32(d.length),...d];
-  const us=Math.round(60e6/bpm),tempo=[0,255,81,3,us>>16&255,us>>8&255,us&255,0,255,88,4,4,2,24,8,0,255,3,...vlq(11),...str('Disco Dasco'),0,255,47,0];const tracks=[trk(tempo)];
-  for(const [id,name,ch] of MIDI_PARTS){const E=ev.filter(e=>e[0]===id);if(!E.length)continue;const msgs=[];
-    for(const [,t,m,len,vel] of E){if(m<0||m>127)continue;const a=tk(t),b=Math.max(a+10,tk(t+len)),v=Math.max(1,Math.min(127,Math.round(vel*100)));msgs.push([a,1,[0x90|ch,m,v]],[b,0,[0x80|ch,m,0]])}
-    msgs.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);const d=[0,255,3,...vlq(str(name).length),...str(name)];let last=0;for(const [at,,b] of msgs){d.push(...vlq(at-last),...b);last=at}d.push(0,255,47,0);tracks.push(trk(d))}
-  const head=[...str('MThd'),0,0,0,6,0,1,0,tracks.length,PPQ>>8,PPQ&255];return new Blob([new Uint8Array([...head,...tracks.flat()])],{type:'audio/midi'})}
+const MIDI_PARTS = [
+  ['drums', 'Drums', 9],
+  ['perc', 'Percussion', 9],
+  ['bass', 'Bass', 0],
+  ['keys', 'Chords', 1],
+  ['chank', 'Guitar', 2],
+  ['lead', 'Hook', 3],
+  ['hstr', 'Strings', 4]
+];
+function makeMidi(ev, t0, bpm) {
+  const PPQ = 480,
+    tk = t => Math.max(0, Math.round((((t - t0) * bpm) / 60) * PPQ)),
+    vlq = x => {
+      const o = [x & 127];
+      while ((x >>= 7)) o.unshift((x & 127) | 128);
+      return o;
+    },
+    str = s => [...unescape(encodeURIComponent(s))].map(c => c.charCodeAt(0)),
+    u32 = x => [(x >>> 24) & 255, (x >>> 16) & 255, (x >>> 8) & 255, x & 255],
+    trk = d => [...str('MTrk'), ...u32(d.length), ...d];
+  const us = Math.round(60e6 / bpm),
+    tempo = [
+      0,
+      255,
+      81,
+      3,
+      (us >> 16) & 255,
+      (us >> 8) & 255,
+      us & 255,
+      0,
+      255,
+      88,
+      4,
+      4,
+      2,
+      24,
+      8,
+      0,
+      255,
+      3,
+      ...vlq(11),
+      ...str('Disco Dasco'),
+      0,
+      255,
+      47,
+      0
+    ];
+  const tracks = [trk(tempo)];
+  for (const [id, name, ch] of MIDI_PARTS) {
+    const E = ev.filter(e => e[0] === id);
+    if (!E.length) continue;
+    const msgs = [];
+    for (const [, t, m, len, vel] of E) {
+      if (m < 0 || m > 127) continue;
+      const a = tk(t),
+        b = Math.max(a + 10, tk(t + len)),
+        v = Math.max(1, Math.min(127, Math.round(vel * 100)));
+      msgs.push([a, 1, [0x90 | ch, m, v]], [b, 0, [0x80 | ch, m, 0]]);
+    }
+    msgs.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    const d = [0, 255, 3, ...vlq(str(name).length), ...str(name)];
+    let last = 0;
+    for (const [at, , b] of msgs) {
+      d.push(...vlq(at - last), ...b);
+      last = at;
+    }
+    d.push(0, 255, 47, 0);
+    tracks.push(trk(d));
+  }
+  const head = [...str('MThd'), 0, 0, 0, 6, 0, 1, 0, tracks.length, PPQ >> 8, PPQ & 255];
+  return new Blob([new Uint8Array([...head, ...tracks.flat()])], { type: 'audio/midi' });
+}
 /* save a file: through Claude's download permission inside the artifact, or a normal download everywhere else */
-async function saveFile(blob,name){const d=await dlP;if(d){await d.save({filename:name,data:blob});return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-function takeSheet(wav,mid,nNotes){sheet(b=>{const a=el('audio');a.controls=true;a.src=URL.createObjectURL(wav);const stamp=new Date().toISOString().slice(0,16).replace(/[-:T]/g,''),base='disco-dasco-'+stamp;
-  const msg=el('p','','Listen back, then save. WAV is the sound ('+(wav.size/1048576).toFixed(1)+' MB). MIDI is every note ('+nNotes+'), one track per part, to open in another music app.');
-  const sv=(blob,ext)=>async()=>{try{await saveFile(blob,base+'.'+ext);msg.textContent='Saved '+base+'.'+ext}catch(e){msg.textContent=e&&e.code==='declined'?'Not saved.':'Could not save here. Try the installed app or a normal browser.'}};
-  const cr=typeof SMP!=='undefined'&&SMP&&SMP.credit&&!SMP.credit.file&&S.smp.on?SMP.credit:null,crp=cr?el('p','kcredit','Uses a sample: '+creditFull(cr)+' Credit the artist when you share it.'):null;
-  b.append(el('h2','','YOUR TAKE'),a,msg,...(crp?[crp,row(btn('COPY CREDIT',async e=>{try{await navigator.clipboard.writeText('Sample: '+creditFull(cr));e.target.textContent='COPIED'}catch(x){}}))]:[]),row(btn('SAVE WAV',sv(wav,'wav'),'gold'),btn('SAVE MIDI',sv(mid,'mid'),'gold')),row(btn('CLOSE',()=>{a.pause();closeSheet()})))})}
-
+async function saveFile(blob, name) {
+  const d = await dlP;
+  if (d) {
+    await d.save({ filename: name, data: blob });
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 4000);
+}
+function takeSheet(wav, mid, nNotes) {
+  sheet(b => {
+    const a = el('audio');
+    a.controls = true;
+    a.src = URL.createObjectURL(wav);
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''),
+      base = 'disco-dasco-' + stamp;
+    const msg = el(
+      'p',
+      '',
+      'Listen back, then save. WAV is the sound (' +
+        (wav.size / 1048576).toFixed(1) +
+        ' MB). MIDI is every note (' +
+        nNotes +
+        '), one track per part, to open in another music app.'
+    );
+    const sv = (blob, ext) => async () => {
+      try {
+        await saveFile(blob, base + '.' + ext);
+        msg.textContent = 'Saved ' + base + '.' + ext;
+      } catch (e) {
+        msg.textContent =
+          e && e.code === 'declined' ? 'Not saved.' : 'Could not save here. Try the installed app or a normal browser.';
+      }
+    };
+    const cr = typeof SMP !== 'undefined' && SMP && SMP.credit && !SMP.credit.file && S.smp.on ? SMP.credit : null,
+      crp = cr
+        ? el('p', 'kcredit', 'Uses a sample: ' + creditFull(cr) + ' Credit the artist when you share it.')
+        : null;
+    b.append(
+      el('h2', '', 'YOUR TAKE'),
+      a,
+      msg,
+      ...(crp
+        ? [
+            crp,
+            row(
+              btn('COPY CREDIT', async e => {
+                try {
+                  await navigator.clipboard.writeText('Sample: ' + creditFull(cr));
+                  e.target.textContent = 'COPIED';
+                } catch (x) {}
+              })
+            )
+          ]
+        : []),
+      row(btn('SAVE WAV', sv(wav, 'wav'), 'gold'), btn('SAVE MIDI', sv(mid, 'mid'), 'gold')),
+      row(
+        btn('CLOSE', () => {
+          a.pause();
+          closeSheet();
+        })
+      )
+    );
+  });
+}
 
 /* v0.224 DEV MODE: rating is for the maker only. Secret: tap the 'Disco Dasco 0.xxx' line in SETTINGS 7 times (or open the app with ?dev in the address) */
-const isDev=()=>{try{return localStorage.getItem('dd_dev')==='1'}catch(e){return false}};
-try{if(/[?&]dev\b/.test(location.search))localStorage.setItem('dd_dev','1')}catch(e){}
-function devAbout(){const p=el('p','devline','Disco Dasco '+VERSION+' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.'+(isDev()?' · DEV':''));let n=0,tm;
-  p.addEventListener('click',()=>{n++;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);if(n>=7){n=0;try{localStorage.setItem('dd_dev',isDev()?'0':'1')}catch(e){}toast(isDev()?'Dev mode on: RATE and the ⚑ mark button':'Dev mode off');try{markBtn()}catch(e){}closeSheet();try{refreshWalk()}catch(e){}}});return p}
+const isDev = () => {
+  try {
+    return localStorage.getItem('dd_dev') === '1';
+  } catch (e) {
+    return false;
+  }
+};
+try {
+  if (/[?&]dev\b/.test(location.search)) localStorage.setItem('dd_dev', '1');
+} catch (e) {}
+function devAbout() {
+  const p = el(
+    'p',
+    'devline',
+    'Disco Dasco ' +
+      VERSION +
+      ' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.' +
+      (isDev() ? ' · DEV' : '')
+  );
+  let n = 0,
+    tm;
+  p.addEventListener('click', () => {
+    n++;
+    clearTimeout(tm);
+    tm = setTimeout(() => (n = 0), 1500);
+    if (n >= 7) {
+      n = 0;
+      try {
+        localStorage.setItem('dd_dev', isDev() ? '0' : '1');
+      } catch (e) {}
+      toast(isDev() ? 'Dev mode on: RATE and the ⚑ mark button' : 'Dev mode off');
+      try {
+        markBtn();
+      } catch (e) {}
+      closeSheet();
+      try {
+        refreshWalk();
+      } catch (e) {}
+    }
+  });
+  return p;
+}
 
 /* v0.233 EXPORT SONG: plays the whole song from the top (its LENGTH, with AUTO) and records it to WAV + MIDI in real time */
-let EXP=null;
-function songSecs(){return songOrder().length*8*4*60/S.bpm}
-function exportAsk(){const L=songSecs(),m=Math.floor(L/60)+':'+String(Math.round(L%60)).padStart(2,'0');sheet(b=>{b.append(el('h2','','EXPORT SONG'),el('p','','Plays your whole song from the start ('+(FORMS.find(x=>x[0]===formOf())||['',''])[1]+', '+m+') and records it as WAV and MIDI. It records in real time, so keep the app open and the screen on until it is done.'),
-  row(btn('START',()=>{closeSheet();exportGo()},'gold'),btn('CANCEL',closeSheet)))})}
-function exportGo(){ensureAudio();if(rec)stopRec();if(S.playing)stop();S.mode='track';try{buildBlocks()}catch(e){}const F=songOrder();S.auto=true;S.songPos=0;S.blk=F[0];S.visit=0;S.plan=blockPlan(F[0],0);S.pbar=0;S.qBlk=null;S.live={};refresh();
-  const L=songSecs()+2.5;setTimeout(()=>{toggleRec();EXP={t0:ctx.currentTime,L};const tick=()=>{if(!EXP)return;if(!rec){EXP=null;return}const done=ctx.currentTime-EXP.t0;if(done>=EXP.L){EXP=null;stopRec();stop();return}
-   const left=Math.max(0,EXP.L-done);$('#bRec').textContent='■ '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');setTimeout(tick,500)};tick()},60);sgtSay('Exporting your song: it plays all the way through. Hands off, enjoy the show!')}
+let EXP = null;
+function songSecs() {
+  return (songOrder().length * 8 * 4 * 60) / S.bpm;
+}
+function exportAsk() {
+  const L = songSecs(),
+    m = Math.floor(L / 60) + ':' + String(Math.round(L % 60)).padStart(2, '0');
+  sheet(b => {
+    b.append(
+      el('h2', '', 'EXPORT SONG'),
+      el(
+        'p',
+        '',
+        'Plays your whole song from the start (' +
+          (FORMS.find(x => x[0] === formOf()) || ['', ''])[1] +
+          ', ' +
+          m +
+          ') and records it as WAV and MIDI. It records in real time, so keep the app open and the screen on until it is done.'
+      ),
+      row(
+        btn(
+          'START',
+          () => {
+            closeSheet();
+            exportGo();
+          },
+          'gold'
+        ),
+        btn('CANCEL', closeSheet)
+      )
+    );
+  });
+}
+function exportGo() {
+  ensureAudio();
+  if (rec) stopRec();
+  if (S.playing) stop();
+  S.mode = 'track';
+  try {
+    buildBlocks();
+  } catch (e) {}
+  const F = songOrder();
+  S.auto = true;
+  S.songPos = 0;
+  S.blk = F[0];
+  S.visit = 0;
+  S.plan = blockPlan(F[0], 0);
+  S.pbar = 0;
+  S.qBlk = null;
+  S.live = {};
+  refresh();
+  const L = songSecs() + 2.5;
+  setTimeout(() => {
+    toggleRec();
+    EXP = { t0: ctx.currentTime, L };
+    const tick = () => {
+      if (!EXP) return;
+      if (!rec) {
+        EXP = null;
+        return;
+      }
+      const done = ctx.currentTime - EXP.t0;
+      if (done >= EXP.L) {
+        EXP = null;
+        stopRec();
+        stop();
+        return;
+      }
+      const left = Math.max(0, EXP.L - done);
+      $('#bRec').textContent = '■ ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
+      setTimeout(tick, 500);
+    };
+    tick();
+  }, 60);
+  sgtSay('Exporting your song: it plays all the way through. Hands off, enjoy the show!');
+}
 
 /* v1.1 HOW IT WORKS: one topic per page, BACK / NEXT, never scrolls */
-const HELP=[['THE THREE TABS','Build, song, menu.','BUILD makes the groove, one part at a time. SONG turns it into a full song. MENU keeps and shares it: save, your grooves, export, backup, settings.'],
- ['BUILD YOUR GROOVE','One card per part.','Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a layer out.'],
- ['TWEAK A PART','Buttons on top, knobs below.','↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name sits on top, the value below, gold means it is on. A button with ▾ opens a list. SOUND ▾ picks the instrument. The roll shows what the part plays; ✏ WRITE lets you change the notes. UNDO takes a step back.'],
- ['VOCALS','Up to four.','Record or load a vocal on a pad. STYLE gives it a sound (filter, phaser, vocoder, talkbox and more), WHEN decides where it sings in the song. AUTO places them for you.'],
- ['SAMPLE IT','A loop from a record or your own song.','DIG A RECORD picks a cut from a crate, the original artist always credited. Or use your own song, a WAV file or a saved loop. The loop can play on top of the band or replace one part.'],
- ['PICK A PACK','How your song moves.','The last card is the pack: it decides the fills, build-ups, drops, the break and how the sound slowly changes over the song. Your tempo stays yours.'],
- ['THE SONG','The tiles are your song.','The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length. MIX sets the levels and the sound of the whole track.'],
- ['KEEP IT','Save, export, back up.','SAVE THIS GROOVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.']];
-function helpSheet(i){i=clamp(i||0,0,HELP.length-1);const [h,s,p]=HELP[i];sheet(b=>{b.classList.add('helpbox');b.append(el('h2','',h),el('p','helphow',(i+1)+' / '+HELP.length),el('p','tourlead',s),el('p','',p),
-  row(btn(i?'◂ BACK':'CLOSE',()=>i?helpSheet(i-1):closeSheet()),i<HELP.length-1?btn('NEXT ▸',()=>helpSheet(i+1),'gold'):btn('DONE',closeSheet,'gold')))})}
+const HELP = [
+  [
+    'THE THREE TABS',
+    'Build, song, menu.',
+    'BUILD makes the groove, one part at a time. SONG turns it into a full song. MENU keeps and shares it: save, your grooves, export, backup, settings.'
+  ],
+  [
+    'BUILD YOUR GROOVE',
+    'One card per part.',
+    'Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a layer out.'
+  ],
+  [
+    'TWEAK A PART',
+    'Buttons on top, knobs below.',
+    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name sits on top, the value below, gold means it is on. A button with ▾ opens a list. SOUND ▾ picks the instrument. The roll shows what the part plays; ✏ WRITE lets you change the notes. UNDO takes a step back.'
+  ],
+  [
+    'VOCALS',
+    'Up to four.',
+    'Record or load a vocal on a pad. STYLE gives it a sound (filter, phaser, vocoder, talkbox and more), WHEN decides where it sings in the song. AUTO places them for you.'
+  ],
+  [
+    'SAMPLE IT',
+    'A loop from a record or your own song.',
+    'DIG A RECORD picks a cut from a crate, the original artist always credited. Or use your own song, a WAV file or a saved loop. The loop can play on top of the band or replace one part.'
+  ],
+  [
+    'PICK A PACK',
+    'How your song moves.',
+    'The last card is the pack: it decides the fills, build-ups, drops, the break and how the sound slowly changes over the song. Your tempo stays yours.'
+  ],
+  [
+    'THE SONG',
+    'The tiles are your song.',
+    'The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length. MIX sets the levels and the sound of the whole track.'
+  ],
+  [
+    'KEEP IT',
+    'Save, export, back up.',
+    'SAVE THIS GROOVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.'
+  ]
+];
+function helpSheet(i) {
+  i = clamp(i || 0, 0, HELP.length - 1);
+  const [h, s, p] = HELP[i];
+  sheet(b => {
+    b.classList.add('helpbox');
+    b.append(
+      el('h2', '', h),
+      el('p', 'helphow', i + 1 + ' / ' + HELP.length),
+      el('p', 'tourlead', s),
+      el('p', '', p),
+      row(
+        btn(i ? '◂ BACK' : 'CLOSE', () => (i ? helpSheet(i - 1) : closeSheet())),
+        i < HELP.length - 1 ? btn('NEXT ▸', () => helpSheet(i + 1), 'gold') : btn('DONE', closeSheet, 'gold')
+      )
+    );
+  });
+}
 /* v1.0 MENU: big buttons only, one screen */
-function menuSheet(){sheet(b=>{const prev=(()=>{try{return localStorage.getItem('dd_prev')}catch(e){return null}})();b.classList.add('menubox');
-  b.append(el('h2','','MENU'),row(btn('＋ NEW GROOVE',()=>newGrooveAsk(),'gold'),btn('💾 SAVE THIS GROOVE',()=>grooveSaveSheet(),'gold')),btn('MY GROOVES',()=>libSheet('grooves')),btn('⬇ EXPORT',()=>exportAllAsk()),btn('BACKUP',()=>backupSheet()),
-   ...(prev?[btn('↶ BRING BACK THE LAST GROOVE',()=>{closeSheet();bringBack()})]:[]),btn('HOW IT WORKS',()=>helpSheet(0)),btn('SETTINGS',()=>setSheet()),...(isDev()?[btn('RATE ALL',()=>rateSheet()),btn('TEST OPENVERSE',()=>ovTest())]:[]),btn('CLOSE',closeSheet))})}
+function menuSheet() {
+  sheet(b => {
+    const prev = (() => {
+      try {
+        return localStorage.getItem('dd_prev');
+      } catch (e) {
+        return null;
+      }
+    })();
+    b.classList.add('menubox');
+    b.append(
+      el('h2', '', 'MENU'),
+      row(
+        btn('＋ NEW GROOVE', () => newGrooveAsk(), 'gold'),
+        btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')
+      ),
+      btn('MY GROOVES', () => libSheet('grooves')),
+      btn('⬇ EXPORT', () => exportAllAsk()),
+      btn('BACKUP', () => backupSheet()),
+      ...(prev
+        ? [
+            btn('↶ BRING BACK THE LAST GROOVE', () => {
+              closeSheet();
+              bringBack();
+            })
+          ]
+        : []),
+      btn('HOW IT WORKS', () => helpSheet(0)),
+      btn('SETTINGS', () => setSheet()),
+      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('TEST OPENVERSE', () => ovTest())] : []),
+      btn('CLOSE', closeSheet)
+    );
+  });
+}

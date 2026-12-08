@@ -5,72 +5,289 @@
    EVOLVE: the sound moves on its own: breathe (slowly up and down over 4 bars), open up (brighter through each block),
            wander (slow random drift). It moves the part's filter, so it works with every sound.
    PACK STORIES: on top of that, the pack slowly changes the sound across the whole song (see PACK_STORY). */
-const SND_SHAPE={bass:1,lead:1,keys:1,hstr:1,chank:1};
-const EVO_MODES=['off','breathe','open up','wander'];
-const TONE_WORDS={bass:['round','snappy'],lead:['smooth','wild'],keys:['mellow','bright'],chank:['warm','spiky'],hstr:['silky','bowed']};
-const attSecs=p=>{if(p==='bass'||p==='chank')return 0;const v=kn(p,'att',0);return v<.04?0:v*v*.6};
-const toneT=p=>p==='bass'||p==='chank'||p==='lead'?0:(kn(p,'tone',.5)-.5)*2;
-const evoMode=p=>p==='lead'?'off':EVO_MODES[Math.min(3,Math.floor(kn(p,'evo',0)*4))];
+const SND_SHAPE = { bass: 1, lead: 1, keys: 1, hstr: 1, chank: 1 };
+const EVO_MODES = ['off', 'breathe', 'open up', 'wander'];
+const TONE_WORDS = {
+  bass: ['round', 'snappy'],
+  lead: ['smooth', 'wild'],
+  keys: ['mellow', 'bright'],
+  chank: ['warm', 'spiky'],
+  hstr: ['silky', 'bowed']
+};
+const attSecs = p => {
+  if (p === 'bass' || p === 'chank') return 0;
+  const v = kn(p, 'att', 0);
+  return v < 0.04 ? 0 : v * v * 0.6;
+};
+const toneT = p => (p === 'bass' || p === 'chank' || p === 'lead' ? 0 : (kn(p, 'tone', 0.5) - 0.5) * 2);
+const evoMode = p => (p === 'lead' ? 'off' : EVO_MODES[Math.min(3, Math.floor(kn(p, 'evo', 0) * 4))]);
 /* the part's channel gets an attack gain and a two-band tilt after its filter */
 /* v1.0 BASS SOUND KNOBS: PLUCK (the filter snaps open on every note and closes again: the disco "pew"),
    LENGTH (staccato to legato), SLIDE (how many notes glide into the next) and WEIGHT (more or less low end). */
-function pluckOn(p,t){const f=M.pk&&M.pk[p];if(!f)return;const v=kn(p,'pluck',0);try{f.frequency.cancelScheduledValues(t);f.Q.cancelScheduledValues(t);
-  if(v<.03){f.frequency.setValueAtTime(20000,t);f.Q.setValueAtTime(.7,t);return}
-  const close=2600*Math.pow(1-v,2.2)+140,peak=Math.min(16000,close*9+2500);f.Q.setValueAtTime(.8+v*7.5,t);f.frequency.setValueAtTime(peak,t);f.frequency.setTargetAtTime(close,t+.004,.03+.11*v)}catch(e){}}
-function applyWeight(p){if(M.wt&&M.wt[p])M.wt[p].gain.value=(kn(p,'weight',.5)-.5)*28}
-function shapeNodes(p,n){if(p==='bass'){M.pk=M.pk||{};M.wt=M.wt||{};M.pk[p]=BQ('lowpass',20000,.7);M.wt[p]=BQ('lowshelf',180,.7);applyWeight(p);n=n.connect(M.pk[p]).connect(M.wt[p])}M.att=M.att||{};M.tLo=M.tLo||{};M.tHi=M.tHi||{};M.att[p]=G(1);M.tLo[p]=BQ('lowshelf',220,.7);M.tHi[p]=BQ('highshelf',2600,.7);applyTone(p);
-  return n.connect(M.att[p]).connect(M.tLo[p]).connect(M.tHi[p])}
+function pluckOn(p, t) {
+  const f = M.pk && M.pk[p];
+  if (!f) return;
+  const v = kn(p, 'pluck', 0);
+  try {
+    f.frequency.cancelScheduledValues(t);
+    f.Q.cancelScheduledValues(t);
+    if (v < 0.03) {
+      f.frequency.setValueAtTime(20000, t);
+      f.Q.setValueAtTime(0.7, t);
+      return;
+    }
+    const close = 2600 * Math.pow(1 - v, 2.2) + 140,
+      peak = Math.min(16000, close * 9 + 2500);
+    f.Q.setValueAtTime(0.8 + v * 7.5, t);
+    f.frequency.setValueAtTime(peak, t);
+    f.frequency.setTargetAtTime(close, t + 0.004, 0.03 + 0.11 * v);
+  } catch (e) {}
+}
+function applyWeight(p) {
+  if (M.wt && M.wt[p]) M.wt[p].gain.value = (kn(p, 'weight', 0.5) - 0.5) * 28;
+}
+function shapeNodes(p, n) {
+  if (p === 'bass') {
+    M.pk = M.pk || {};
+    M.wt = M.wt || {};
+    M.pk[p] = BQ('lowpass', 20000, 0.7);
+    M.wt[p] = BQ('lowshelf', 180, 0.7);
+    applyWeight(p);
+    n = n.connect(M.pk[p]).connect(M.wt[p]);
+  }
+  M.att = M.att || {};
+  M.tLo = M.tLo || {};
+  M.tHi = M.tHi || {};
+  M.att[p] = G(1);
+  M.tLo[p] = BQ('lowshelf', 220, 0.7);
+  M.tHi[p] = BQ('highshelf', 2600, 0.7);
+  applyTone(p);
+  return n.connect(M.att[p]).connect(M.tLo[p]).connect(M.tHi[p]);
+}
 /* strings: the string-machine sounds take TONE inside each note; the plucked and struck ones (pizzicato, harp, glass, orchestra hit) take it on the channel, like the other parts */
-function applyTone(p){if(!M.tLo||!M.tLo[p])return;const t=p==='hstr'&&!strP().stab?0:toneT(p);M.tLo[p].gain.value=-t*5;M.tHi[p].gain.value=t*7}
+function applyTone(p) {
+  if (!M.tLo || !M.tLo[p]) return;
+  const t = p === 'hstr' && !strP().stab ? 0 : toneT(p);
+  M.tLo[p].gain.value = -t * 5;
+  M.tHi[p].gain.value = t * 7;
+}
 /* TONE and EVOLVE for the four soft/glassy string voices: a brightness factor on their filter */
-const strCm=()=>Math.pow(2,1.3*toneT('hstr')+((S.evoNow&&S.evoNow.hstr)||0));
+const strCm = () => Math.pow(2, 1.3 * toneT('hstr') + ((S.evoNow && S.evoNow.hstr) || 0));
 /* a note starts: with ATTACK up, the part's channel swells in */
-function attOn(p,t){const a=attSecs(p);if(!a||!M.att||!M.att[p])return;const g=M.att[p].gain;try{g.cancelScheduledValues(t);g.setValueAtTime(.03,t);g.linearRampToValueAtTime(1,t+a)}catch(e){}}
+function attOn(p, t) {
+  const a = attSecs(p);
+  if (!a || !M.att || !M.att[p]) return;
+  const g = M.att[p].gain;
+  try {
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(0.03, t);
+    g.linearRampToValueAtTime(1, t + a);
+  } catch (e) {}
+}
 /* strings: attack, length and tone go into each note */
-const strAtt=base=>Math.max(base,attSecs('hstr'));
-const strReg=base=>clamp(base+.3*toneT('hstr')+.25*((S.evoNow&&S.evoNow.hstr)||0),.05,.98);
+const strAtt = base => Math.max(base, attSecs('hstr'));
+const strReg = base => clamp(base + 0.3 * toneT('hstr') + 0.25 * ((S.evoNow && S.evoNow.hstr) || 0), 0.05, 0.98);
 
 /* ---------- EVOLVE, every bar ---------- */
-S.wan={};S.evoNow={};
-const PACK_STORY={philly:'strings',munich:'brighten',italo:'brighten',paris:'openMix',garage:'creep',jack:'creep',cosmic:'space',rink:'gentle',modern:'gentle',sunset:'gentle',plateau:'openMix'};
-const STORY_NAME={strings:'strings grow',brighten:'gets brighter',openMix:'opens up',creep:'percussion creeps in',space:'space grows',gentle:'warms up'};
+S.wan = {};
+S.evoNow = {};
+const PACK_STORY = {
+  philly: 'strings',
+  munich: 'brighten',
+  italo: 'brighten',
+  paris: 'openMix',
+  garage: 'creep',
+  jack: 'creep',
+  cosmic: 'space',
+  rink: 'gentle',
+  modern: 'gentle',
+  sunset: 'gentle',
+  plateau: 'openMix'
+};
+const STORY_NAME = {
+  strings: 'strings grow',
+  brighten: 'gets brighter',
+  openMix: 'opens up',
+  creep: 'percussion creeps in',
+  space: 'space grows',
+  gentle: 'warms up'
+};
 /* how far into the song we are (0..1): the AUTO song position, or where the block sits in song order */
-function songProg(){if(S.mode!=='track')return null;if(S.auto){const F=songOrder();return F.length>1?S.songPos/(F.length-1):0}return Math.max(0,BLK_ORDER.indexOf(S.blk))/8}
+function songProg() {
+  if (S.mode !== 'track') return null;
+  if (S.auto) {
+    const F = songOrder();
+    return F.length > 1 ? S.songPos / (F.length - 1) : 0;
+  }
+  return Math.max(0, BLK_ORDER.indexOf(S.blk)) / 8;
+}
 /* the pack's story: a filter offset in cents per part (and a growing room for 'space') */
-function storyCents(p,pr,st){if(pr==null||!st)return 0;
-  if(st==='brighten')return p==='lead'||p==='keys'||p==='chank'?-1800+2400*pr:0;
-  if(st==='openMix')return p==='drums'?0:S.blk===7?-1500:-2400*Math.max(0,1-pr*2.5);
-  if(st==='strings')return p==='hstr'?-1200+1800*pr:p==='keys'?-500+500*pr:0;
-  if(st==='creep')return p==='perc'?-2000+2000*Math.min(1,pr*1.6):p==='chank'?-800+800*pr:0;
-  if(st==='gentle')return p==='drums'?0:-600*(1-pr);return 0}
+function storyCents(p, pr, st) {
+  if (pr == null || !st) return 0;
+  if (st === 'brighten') return p === 'lead' || p === 'keys' || p === 'chank' ? -1800 + 2400 * pr : 0;
+  if (st === 'openMix') return p === 'drums' ? 0 : S.blk === 7 ? -1500 : -2400 * Math.max(0, 1 - pr * 2.5);
+  if (st === 'strings') return p === 'hstr' ? -1200 + 1800 * pr : p === 'keys' ? -500 + 500 * pr : 0;
+  if (st === 'creep') return p === 'perc' ? -2000 + 2000 * Math.min(1, pr * 1.6) : p === 'chank' ? -800 + 800 * pr : 0;
+  if (st === 'gentle') return p === 'drums' ? 0 : -600 * (1 - pr);
+  return 0;
+}
 /* the knob's own movement, in cents */
-function knobCents(p,bar){const m=p==='bass'||p==='chank'?'off':evoMode(p);if(m==='off')return 0;
-  if(m==='breathe')return 1100*Math.sin(2*Math.PI*bar/4)-250;
-  if(m==='open up'){const pos=S.mode==='track'?Math.max(0,S.pbar)/7:(bar%8)/7;return -2400+2400*pos}
-  S.wan[p]=clamp((S.wan[p]||0)+(Math.random()-.5)*900,-1800,900);return S.wan[p]}
-function evoTick(t,barDur){if(!M.lpf)return;const pk=curPack(),st=pk&&PACK_STORY[pk.id],pr=songProg(),bar=Math.floor(S.abs/16);
-  PL.forEach(p=>{if(p==='drums'||!M.lpf[p])return;const c=knobCents(p,bar)+storyCents(p,pr,st);S.evoNow[p]=clamp(c/2400,-1,1);
-   const d=M.lpf[p].detune;try{d.cancelScheduledValues(t);d.setValueAtTime(d.value,t);d.linearRampToValueAtTime(c,t+barDur)}catch(e){}});
-  if(M.roomSend){const base=M.roomBase0??(M.roomBase0=M.roomSend.gain.value),want=st==='space'&&pr!=null?base+.22*pr:base;if(Math.abs((M.roomBase??base)-want)>.01){M.roomBase=want;M.roomSend.gain.setTargetAtTime(want,t,1.5)}}}
+function knobCents(p, bar) {
+  const m = p === 'bass' || p === 'chank' ? 'off' : evoMode(p);
+  if (m === 'off') return 0;
+  if (m === 'breathe') return 1100 * Math.sin((2 * Math.PI * bar) / 4) - 250;
+  if (m === 'open up') {
+    const pos = S.mode === 'track' ? Math.max(0, S.pbar) / 7 : (bar % 8) / 7;
+    return -2400 + 2400 * pos;
+  }
+  S.wan[p] = clamp((S.wan[p] || 0) + (Math.random() - 0.5) * 900, -1800, 900);
+  return S.wan[p];
+}
+function evoTick(t, barDur) {
+  if (!M.lpf) return;
+  const pk = curPack(),
+    st = pk && PACK_STORY[pk.id],
+    pr = songProg(),
+    bar = Math.floor(S.abs / 16);
+  PL.forEach(p => {
+    if (p === 'drums' || !M.lpf[p]) return;
+    const c = knobCents(p, bar) + storyCents(p, pr, st);
+    S.evoNow[p] = clamp(c / 2400, -1, 1);
+    const d = M.lpf[p].detune;
+    try {
+      d.cancelScheduledValues(t);
+      d.setValueAtTime(d.value, t);
+      d.linearRampToValueAtTime(c, t + barDur);
+    } catch (e) {}
+  });
+  if (M.roomSend) {
+    const base = M.roomBase0 ?? (M.roomBase0 = M.roomSend.gain.value),
+      want = st === 'space' && pr != null ? base + 0.22 * pr : base;
+    if (Math.abs((M.roomBase ?? base) - want) > 0.01) {
+      M.roomBase = want;
+      M.roomSend.gain.setTargetAtTime(want, t, 1.5);
+    }
+  }
+}
 
 /* the SOUND KNOBS page of a part's tweak screen */
-function sndKnobs(p,add){
+function sndKnobs(p, add) {
   /* v1.0 GUITAR SOUND: CHORUS, PHASER, DOUBLE (second take on the right) and PICK (soft fingers to a hard, bright pick) */
-  if(p==='chank'){const P=gtrP(),k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);applySounds()},show),pc=kAmt;
-   k('chorus','CHORUS',P.ch?P.ch[1]:.45,pc);k('phaser','PHASER',P.ph||0,pc);k('dbl','DOUBLE',P.dbl??.35,v=>v<.03?'off':v<.4?'subtle':v<.75?'wide':'huge');k('pick','PICK',kn(p,'bright',.5),v=>v<.3?'fingers':v<.65?'pick':'hard pick');return}
-  if(p==='bass'){add('PLUCK',()=>kn(p,'pluck',0),v=>setKn(p,'pluck',v),v=>v<.03?'off':v<.35?'soft':v<.7?'plucky':'squelch');
-   add('LENGTH',()=>(kn(p,'len',1)-.1)/2.9,v=>setKn(p,'len',.1+v*2.9),v=>v<.06?'staccato':v<.2?'short':v<.4?'as made':v<.7?'long':'legato');
-   add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');
-   add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'as made':v<.85?'heavy':'huge');return}
+  if (p === 'chank') {
+    const P = gtrP(),
+      k = (id, l, d, show) =>
+        add(
+          l,
+          () => kn(p, id, d),
+          v => {
+            setKn(p, id, v);
+            applySounds();
+          },
+          show
+        ),
+      pc = kAmt;
+    k('chorus', 'CHORUS', P.ch ? P.ch[1] : 0.45, pc);
+    k('phaser', 'PHASER', P.ph || 0, pc);
+    k('dbl', 'DOUBLE', P.dbl ?? 0.35, v => (v < 0.03 ? 'off' : v < 0.4 ? 'subtle' : v < 0.75 ? 'wide' : 'huge'));
+    k('pick', 'PICK', kn(p, 'bright', 0.5), v => (v < 0.3 ? 'fingers' : v < 0.65 ? 'pick' : 'hard pick'));
+    return;
+  }
+  if (p === 'bass') {
+    add(
+      'PLUCK',
+      () => kn(p, 'pluck', 0),
+      v => setKn(p, 'pluck', v),
+      v => (v < 0.03 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'plucky' : 'squelch')
+    );
+    add(
+      'LENGTH',
+      () => (kn(p, 'len', 1) - 0.1) / 2.9,
+      v => setKn(p, 'len', 0.1 + v * 2.9),
+      v => (v < 0.06 ? 'staccato' : v < 0.2 ? 'short' : v < 0.4 ? 'as made' : v < 0.7 ? 'long' : 'legato')
+    );
+    add(
+      'SLIDE',
+      () => kn(p, 'glide', 0),
+      v => setKn(p, 'glide', v),
+      v => (v < 0.03 ? 'off' : v < 0.45 ? 'a few' : v < 0.8 ? 'some' : 'lots')
+    );
+    add(
+      'WEIGHT',
+      () => kn(p, 'weight', 0.5),
+      v => {
+        setKn(p, 'weight', v);
+        applyWeight(p);
+      },
+      v => (v < 0.3 ? 'thin' : v < 0.6 ? 'as made' : v < 0.85 ? 'heavy' : 'huge')
+    );
+    return;
+  }
   /* v1.0 HOOK SOUND: WOW (how far the filter jumps open on each note), GLIDE (notes slide into each other),
      LAYER (blend the second layer in or out) and CHORUS (Juno-style). FILTER sits in front of them on this page; GRIT and CHORUS are on the MIX tab.
      They change the notes that are already ringing too */
-  if(p==='lead'){const P=HOOK2[hookTone()]||{},k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);hookFx()},show);
-   k('wow','WOW',.5,v=>v<.05?'flat':v<.4?'soft':v<.6?'as made':v<.85?'bouncy':'wah');
-   k('glide','GLIDE',0,v=>v<.03?'as made':v<.4?'a slide':v<.75?'slidey':'big swoops');
-   k('layer','LAYER',1,v=>v<.05?'off':v<.5?'a little':v<.9?'blended':'full');
-   k('chorus','CHORUS',P.cho||0,v=>v<.03?'off':v<.35?'subtle':v<.65?'Juno':'deep');return}
-  if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>p==='hstr'?(v<.04?'as made':v<.35?'soft bow':v<.7?'slow bow':'big swell'):v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
-  if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as made':'long');
-  const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'as made');
-  add('EVOLVE',()=>kn(p,'evo',0),v=>setKn(p,'evo',v),v=>EVO_MODES[Math.min(3,Math.floor(v*4))])}
+  if (p === 'lead') {
+    const P = HOOK2[hookTone()] || {},
+      k = (id, l, d, show) =>
+        add(
+          l,
+          () => kn(p, id, d),
+          v => {
+            setKn(p, id, v);
+            hookFx();
+          },
+          show
+        );
+    k('wow', 'WOW', 0.5, v =>
+      v < 0.05 ? 'flat' : v < 0.4 ? 'soft' : v < 0.6 ? 'as made' : v < 0.85 ? 'bouncy' : 'wah'
+    );
+    k('glide', 'GLIDE', 0, v => (v < 0.03 ? 'as made' : v < 0.4 ? 'a slide' : v < 0.75 ? 'slidey' : 'big swoops'));
+    k('layer', 'LAYER', 1, v => (v < 0.05 ? 'off' : v < 0.5 ? 'a little' : v < 0.9 ? 'blended' : 'full'));
+    k('chorus', 'CHORUS', P.cho || 0, v => (v < 0.03 ? 'off' : v < 0.35 ? 'subtle' : v < 0.65 ? 'Juno' : 'deep'));
+    return;
+  }
+  if (p !== 'chank' || true)
+    add(
+      'ATTACK',
+      () => kn(p, 'att', 0),
+      v => setKn(p, 'att', v),
+      v =>
+        p === 'hstr'
+          ? v < 0.04
+            ? 'as made'
+            : v < 0.35
+              ? 'soft bow'
+              : v < 0.7
+                ? 'slow bow'
+                : 'big swell'
+          : v < 0.04
+            ? 'hard hit'
+            : v < 0.35
+              ? 'soft'
+              : v < 0.7
+                ? 'slow'
+                : 'big swell'
+    );
+  if (p !== 'chank')
+    add(
+      'LENGTH',
+      () => (kn(p, 'len', 1) - 0.3) / 1.3,
+      v => setKn(p, 'len', 0.3 + v * 1.3),
+      v => (v < 0.25 ? 'short' : v < 0.45 ? 'tight' : v < 0.65 ? 'as made' : 'long')
+    );
+  const W = TONE_WORDS[p];
+  add(
+    'TONE',
+    () => kn(p, 'tone', 0.5),
+    v => {
+      setKn(p, 'tone', v);
+      applyTone(p);
+    },
+    v => (v < 0.38 ? W[0] : v > 0.62 ? W[1] : 'as made')
+  );
+  add(
+    'EVOLVE',
+    () => kn(p, 'evo', 0),
+    v => setKn(p, 'evo', v),
+    v => EVO_MODES[Math.min(3, Math.floor(v * 4))]
+  );
+}

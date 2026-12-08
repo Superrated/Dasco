@@ -1,0 +1,217 @@
+/* ---------- TEMPO FIT + KEY MATCH ----------
+   Each 16th slice plays at (slice length / your 16th): the loop always locks to your BPM, like a turntable pitch fader.
+   KEY MATCH adds the shift that moves the record's key onto your groove's key (major keys count as their relative minor). */
+/* onset strength every hop: energy rise of the drums/bass band (low-passed, so held chords that wobble don't count) over the last 50 ms */
+function onsetEnv(a, s0, s1, hop) {
+  const env = [],
+    hist = [];
+  let lp = 0,
+    lp2 = 0;
+  const k = 0.02;
+  for (let i = s0; i + hop <= s1; i += hop) {
+    let e = 0;
+    for (let j = i; j < i + hop; j++) {
+      lp += k * (a[j] - lp);
+      lp2 += k * (lp - lp2);
+      e += lp2 * lp2;
+    }
+    e = Math.sqrt(e / hop);
+    const ref = hist.length ? Math.max(...hist) : e;
+    env.push(Math.max(0, e - ref * 1.05));
+    hist.push(e);
+    if (hist.length > 5) hist.shift();
+  }
+  return env;
+}
+function detectBpm(buf) {
+  const sr = buf.sampleRate,
+    a = buf.getChannelData(0),
+    hop = Math.round(sr * 0.01),
+    s0 = Math.floor(Math.max(0, a.length / 2 - 12 * sr)),
+    s1 = Math.min(a.length, s0 + 24 * sr),
+    env = onsetEnv(a, s0, s1, hop);
+  let best = -1,
+    bpm = 120;
+  for (let b = 80; b <= 160; b += 0.5) {
+    const lag = 6000 / b;
+    let c = 0,
+      n = 0;
+    for (let i = 0; i + 2 * lag + 1 < env.length; i++, n++)
+      c +=
+        env[i] *
+        (Math.max(env[Math.floor(i + lag)], env[Math.ceil(i + lag)]) +
+          0.5 * Math.max(env[Math.floor(i + 2 * lag)], env[Math.ceil(i + 2 * lag)]));
+    c /= Math.max(1, n);
+    if (c > best) {
+      best = c;
+      bpm = b;
+    }
+  }
+  /* v1.0: how sure is that tempo? The best beat spacing against the average of all spacings tried: a steady beat stands far out, a choir does not */
+  let sum = 0,
+    cnt = 0;
+  for (let b = 80; b <= 160; b += 2) {
+    const lag = 6000 / b;
+    let c = 0,
+      n = 0;
+    for (let i = 0; i + lag + 1 < env.length; i += 2, n++)
+      c += env[i] * Math.max(env[Math.floor(i + lag)], env[Math.ceil(i + lag)]);
+    sum += c / Math.max(1, n);
+    cnt++;
+  }
+  {
+    const lag = 6000 / bpm;
+    let c = 0,
+      n = 0;
+    for (let i = 0; i + lag + 1 < env.length; i += 2, n++)
+      c += env[i] * Math.max(env[Math.floor(i + lag)], env[Math.ceil(i + lag)]);
+    detectBpm.conf = sum > 0 ? c / Math.max(1, n) / (sum / cnt) : 0;
+  }
+  return [bpm, bpm * 2, bpm / 2].sort((x, y) => Math.abs(Math.log(x / S.bpm)) - Math.abs(Math.log(y / S.bpm)))[0];
+}
+/* move the cut to the strongest hit within one beat, so the loop starts on a beat */
+function onsetSnap(buf, st, beat) {
+  const a = buf.getChannelData(0),
+    hop = Math.round(buf.sampleRate * 0.005),
+    env = onsetEnv(a, Math.max(0, st), Math.min(a.length, st + beat), hop);
+  let bi = 0;
+  env.forEach((v, i) => {
+    if (v > env[bi]) bi = i;
+  });
+  return Math.max(0, st + bi * hop - hop);
+}
+const KK_MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17],
+  KK_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+/* key of a stretch of audio: Goertzel energy of every note from G2 to B5, folded into 12 pitch classes, matched to major/minor profiles */
+/* v1.0: the 12 pitch classes of a stretch of audio, and the key they point at (with how clearly) */
+function chromaOf(a, sr, s0, s1) {
+  s0 = Math.max(0, Math.floor(s0));
+  s1 = Math.min(a.length, Math.floor(s1));
+  const f = Math.max(1, Math.round(sr / 5500)),
+    r = sr / f,
+    n = Math.max(0, Math.floor((s1 - s0) / f)),
+    x = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let j = 0; j < f; j++) s += a[s0 + i * f + j] || 0;
+    x[i] = s / f;
+  }
+  const ch = new Array(12).fill(0);
+  for (let m = 43; m <= 83; m++) {
+    const w = (2 * Math.PI * 440 * Math.pow(2, (m - 69) / 12)) / r,
+      c = 2 * Math.cos(w);
+    let p1 = 0,
+      p2 = 0;
+    for (let i = 0; i < n; i++) {
+      const p = x[i] + c * p1 - p2;
+      p2 = p1;
+      p1 = p;
+    }
+    ch[m % 12] += Math.sqrt(Math.max(0, p1 * p1 + p2 * p2 - c * p1 * p2));
+  }
+  return ch;
+}
+function keyOfChroma(ch) {
+  const corr = (prof, root) => {
+    let s = 0;
+    for (let i = 0; i < 12; i++) s += prof[i] * ch[(root + i) % 12];
+    return s;
+  };
+  let best = -1,
+    kr = 0,
+    all = 0;
+  for (let k = 0; k < 12; k++) {
+    const mi = corr(KK_MIN, k),
+      ma = corr(KK_MAJ, k);
+    all += mi + ma;
+    if (mi > best) {
+      best = mi;
+      kr = k;
+    }
+    if (ma > best) {
+      best = ma;
+      kr = (k + 9) % 12;
+    }
+  }
+  return { kr, conf: all > 0 ? best / (all / 24) : 0 };
+}
+function detectKey(a, sr, s0, s1) {
+  return keyOfChroma(chromaOf(a, sr, s0, s1)).kr;
+}
+/* v1.0 BEAT 1: a cut that starts on a beat can still start on beat 2, 3 or 4. The bar line is where the harmony changes and the low end hits hardest:
+   try the four possible starts and keep the one whose two bar lines show the biggest change of notes plus the strongest low hit */
+function downbeatShift(buf, st, beat) {
+  const a = buf.getChannelData(0),
+    sr = buf.sampleRate,
+    N = Math.round(8 * beat),
+    hop = Math.round(sr * 0.005);
+  let best = -1,
+    bk = 0;
+  const dist = (x, y) => {
+    let sx = 0,
+      sy = 0,
+      d = 0;
+    for (let i = 0; i < 12; i++) {
+      sx += x[i];
+      sy += y[i];
+    }
+    for (let i = 0; i < 12; i++) d += Math.abs(x[i] / (sx + 1e-9) - y[i] / (sy + 1e-9));
+    return d;
+  };
+  for (let k = 0; k < 4; k++) {
+    const s = Math.round(st + k * beat);
+    if (s + N > a.length) break;
+    let sc = 0;
+    for (const j of [0, 4]) {
+      const t = Math.round(s + j * beat);
+      if (t - beat < 0) continue;
+      sc += dist(chromaOf(a, sr, t - beat, t), chromaOf(a, sr, t, t + beat));
+      const e = onsetEnv(a, Math.max(0, t - hop * 6), Math.min(a.length, t + hop * 10), hop),
+        all = onsetEnv(a, Math.max(0, t - Math.round(beat * 2)), Math.min(a.length, t + Math.round(beat * 2)), hop);
+      sc += (0.5 * Math.max(0, ...e)) / Math.max(1e-9, ...all);
+    }
+    if (sc > best * 1.08) {
+      best = sc;
+      bk = k;
+    }
+  }
+  return Math.round(st + bk * beat);
+}
+/* v1.0: tempo with a confidence, the key of the whole record as a fallback, and whether the record has a beat at all */
+const BEAT_CONF = 1.9,
+  SOFT_CRATES = ['SPEECH', 'CHOIR', 'STRINGS & FILM'];
+function digAnalyse(D) {
+  const b = D.buf,
+    sr = b.sampleRate,
+    a = b.getChannelData(0);
+  D.bpm = detectBpm(b);
+  D.conf = detectBpm.conf || 0;
+  const s0 = Math.floor(Math.max(0, a.length / 2 - 8 * sr));
+  D.kroot = detectKey(a, sr, s0, Math.min(a.length, s0 + 16 * sr));
+  D.found = null;
+  D.cands = null;
+  {
+    const nl = findLoops().length,
+      soft = SOFT_CRATES.includes(D.genre);
+    /* a beat counts when steady 2-bar stretches exist (two of them, and a clearer tempo, in the choir, speech and orchestra crates) */ D.beatless =
+      nl < (soft ? 2 : 1) || D.conf < (soft ? BEAT_CONF * 1.5 : BEAT_CONF);
+  }
+  D.stretch = Math.abs(D.bpm / S.bpm - 1);
+}
+const grooveRoot = () => (S.key + (S.scale === 'ionian' || S.scale === 'mixolydian' ? 9 : 0)) % 12;
+/* total pitch shift in semitones on top of the tempo fit: PITCH knob + key match */
+function smpSemi() {
+  let s = Math.round(smpK('pitch', 0.5) * 24 - 12);
+  if (SMP && SMP.kroot != null && S.smpKey !== false) {
+    const tempoSemi = smpKeep() ? 0 : 12 * Math.log2(SMP.buf.duration / 32 / (sd() * smpB()));
+    let d = grooveRoot() - SMP.kroot - tempoSemi;
+    d = (((d % 12) + 18) % 12) - 6;
+    s += d;
+  }
+  return s;
+}
+function keyMatchName() {
+  if (!SMP || SMP.kroot == null) return null;
+  const nm = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  return nm[SMP.kroot] + 'm';
+}

@@ -1,0 +1,354 @@
+/* ---------- piano roll on the tweak page: the 2 bars as they will play, with the playhead ---------- */
+const ROLL_ROWS = {
+  drums: [
+    ['KICK', e => e.k],
+    ['SNARE', e => e.sn || e.gh || e.rs],
+    ['CLAP', e => e.cp],
+    ['HAT', e => e.ch || e.ph],
+    ['OPEN', e => e.oh || e.ho],
+    ['RIDE', e => e.rd || e.rim]
+  ],
+  perc: [
+    ['HI', e => e.hi],
+    ['LO', e => e.lo],
+    ['BELL', e => e.cb],
+    ['SHAKE', e => e.sh],
+    ['TAMB', e => e.tb]
+  ]
+};
+function sizeRoll() {
+  const c = $('#roll');
+  if (!c) return;
+  const r = c.getBoundingClientRect(),
+    d = Math.min(2, devicePixelRatio || 1);
+  c.width = Math.round(r.width * d);
+  c.height = Math.round(r.height * d);
+}
+function rollNotes(p, src) {
+  const pat = src || patFor(p, 'A'),
+    out = [];
+  const ci = s => slotAt(s >> 4),
+    nci = s => slotAt((s >> 4) + 1);
+  for (let s = 0; s < 64; s++) {
+    const e = pat[s];
+    if (!e) continue;
+    const c = ci(s),
+      L0 = out.length;
+    if (p === 'bass') {
+      const b = !bassFollows() ? S.slots[0] : c,
+        m =
+          e.ap != null
+            ? (() => {
+                const c2 = s % 16 >= 12 ? (!bassFollows() ? b : nci(s)) : b;
+                return bassRoot(c2) + bassOff(e.ap, c2) - 1;
+              })()
+            : e.ln
+              ? bassRoot(!bassFollows() ? b : nci(s)) - 1
+              : e.tone != null
+                ? bassRoot(b) + bassOff(e.tone, b)
+                : e.off != null
+                  ? snap(bassRoot(b) + e.off)
+                  : bassRoot(b) - 1;
+      out.push({ s, len: e.len || 1, m: m + 12 * kn('bass', 'oct', 0), v: e.ghost ? 0.4 : 1 });
+    } else if (p === 'lead') {
+      const m =
+        e.c != null
+          ? chordTone(c, e.c, 55)
+          : e.arp != null
+            ? arpPitch(e, c, s)
+            : e.mo != null
+              ? snap(pcNear((S.key + CH[c].off) % 12, 60) + e.mo)
+              : leadPitch(e);
+      out.push({ s, len: e.len || 1, m: m + 12 * kn('lead', 'oct', 0), v: 1 });
+    } else if (p === 'keys')
+      voiceNotes(chordNotes(c, 55), e.inv, e.open).forEach(m => out.push({ s, len: e.len || 1, m, v: e.v || 0.8 }));
+    else if (p === 'chank' && e.ln != null)
+      out.push({
+        s,
+        len: e.len || 1,
+        m: gtrFollows() ? chordTone(c, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), c),
+        v: 0.9
+      });
+    else if (p === 'chank')
+      gtrVoicing(c).forEach(m =>
+        out.push({ s, len: e.k === 'R' ? 1.6 : 0.6, m, v: e.k === 'R' ? 1 : e.k === 'm' ? 0.6 : 0.3 })
+      );
+    else if (p === 'hstr') {
+      const w = kn('hstr', 'width', 0.3);
+      if (e.t === 'stab' || e.t === 'hit' || e.t === 'trem')
+        strNotes(c, w).forEach(m => out.push({ s, len: e.t === 'trem' ? 0.6 : 1, m, v: e.t === 'trem' ? 0.5 : 1 }));
+      else if (e.t === 'swell') strSwellNotes(c).forEach(m => out.push({ s, len: e.len || 12, m, v: 0.6 }));
+      else if (e.t === 'ost') out.push({ s, len: 1.6, m: chordTone(c, e.c) + 12, v: 1 });
+      else if (e.t === 'run')
+        out.push({ s, len: 1, m: pcNear(S.key, 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7), v: 0.9 });
+      else if (e.t === 'line') out.push({ s, len: e.len || 4, m: hsPitch(e, c), v: 1 });
+    }
+    if (e.lock) for (let k = L0; k < out.length; k++) out[k].lock = 1;
+  }
+  return out;
+}
+let ROLL_MINE = null;
+function drawRoll() {
+  const cv = $('#roll');
+  if (!cv || !cv.width) return;
+  const p = WALK[S.walk.step];
+  if (!S.players[p] && p !== 'feel' && p !== 'sample') return;
+  const g = cv.getContext('2d'),
+    W = cv.width,
+    H = cv.height,
+    d = W / cv.clientWidth,
+    L = 30 * d,
+    col = COL[p] || COL.vox;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#261a1f';
+  g.fillRect(0, 0, W, H);
+  const N64 = 64,
+    sw = (W - L) / N64,
+    X = s => L + s * sw;
+  for (let s = 0; s < N64; s += 4) {
+    g.fillStyle = s % 16 === 0 ? 'rgba(243,230,208,.16)' : 'rgba(243,230,208,.06)';
+    g.fillRect(X(s), 0, Math.max(1, d), H);
+  }
+  g.font = `600 ${11 * d}px 'Barlow Condensed',sans-serif`;
+  g.textBaseline = 'middle';
+  if (p === 'feel') {
+    drawPocket(g, W, H, L, d);
+    return;
+  }
+  if (p === 'sample') {
+    drawSample(g, W, H, L, d);
+    return;
+  }
+  if (ROLL_ROWS[p]) {
+    const R = ROLL_ROWS[p],
+      rh = H / R.length,
+      pat = patFor(p, 'A');
+    ROLLV = { p, rows: R.length };
+    R.forEach(([l, f], i) => {
+      g.fillStyle = '#bfae9a';
+      g.fillText(l, 3 * d, (i + 0.5) * rh);
+      for (let s = 0; s < N64; s++) {
+        const e = pat[s],
+          v = e ? f(e) || 0 : 0;
+        if (!v) continue;
+        g.globalAlpha = 0.35 + 0.65 * v;
+        g.fillStyle = col;
+        g.fillRect(X(s) + d, i * rh + rh * 0.18, sw - 2 * d, rh * 0.64);
+        if (e.lock) {
+          g.globalAlpha = 1;
+          g.strokeStyle = '#f3e6d0';
+          g.lineWidth = 1.5 * d;
+          g.strokeRect(X(s) + d, i * rh + rh * 0.18, sw - 2 * d, rh * 0.64);
+        }
+      }
+      g.globalAlpha = 1;
+    });
+  } else {
+    const N = rollNotes(p);
+    {
+      const base =
+        p === 'bass'
+          ? bassBase() + 12 * kn('bass', 'oct', 0)
+          : p === 'lead'
+            ? leadBase() + 12 + 12 * kn('lead', 'oct', 0)
+            : 60;
+      let lo = N.length ? Math.min(...N.map(n => n.m)) - 2 : base - 4,
+        hi = N.length ? Math.max(...N.map(n => n.m)) + 2 : base + 10;
+      if (hi - lo < 14) {
+        const c = (hi + lo) / 2;
+        lo = Math.floor(c - 7);
+        hi = lo + 14;
+      }
+      if (ROLLV.hold && ROLLV.p === p) {
+        lo = ROLLV.lo;
+        hi = ROLLV.hi;
+      }
+      ROLLV = { ...ROLLV, p, lo, hi, rows: 0 };
+      const rh = H / (hi - lo + 1),
+        Y = m => (hi - m) * rh;
+      for (let m = lo; m <= hi; m++) {
+        const pc = ((m % 12) + 12) % 12,
+          blk = [1, 3, 6, 8, 10].includes(pc),
+          inS = SCALE.includes((((m - S.key) % 12) + 12) % 12);
+        g.fillStyle = blk ? '#1d1418' : '#e9dcc6';
+        g.fillRect(0, Y(m), L * 0.6, rh - 0.5);
+        if (inS) {
+          g.fillStyle = 'rgba(243,230,208,.045)';
+          g.fillRect(L, Y(m), W - L, rh);
+        }
+        if (pc === S.key % 12) {
+          g.fillStyle = '#bfae9a';
+          g.fillText(nn(pc), L * 0.64, Y(m) + rh / 2);
+        }
+      }
+      /* v1.0: a line you wrote: your notes faint, the notes BUSY / WALK / PUSH add in bright gold */
+      let mine = null;
+      if (mineOwnSpecAny(p)) {
+        try {
+          const P = S.players[p],
+            ck =
+              p +
+              '|' +
+              bassFollows() +
+              '|' +
+              (P.spec.own || JSON.stringify(P.spec.ownEv || '')) +
+              '|' +
+              S.key +
+              S.scale +
+              S.slots.join() +
+              kn(p, 'oct', 0);
+          if (!ROLL_MINE || ROLL_MINE.k !== ck) {
+            let R = GEN[p](S.seed, P.dens, rng(P.rs));
+            if (R.length < 64) R = R.concat(R);
+            ROLL_MINE = { k: ck, set: new Set(rollNotes(p, R).map(n => n.s + ':' + n.m)) };
+          }
+          mine = ROLL_MINE.set;
+          if (N.every(n => mine.has(n.s + ':' + n.m))) mine = null;
+          else {
+            g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
+            g.textAlign = 'right';
+            g.fillStyle = '#e9b949';
+            g.fillText('+ ADDED', W - 4 * d, 9 * d);
+            const aw = g.measureText('+ ADDED').width;
+            g.fillStyle = 'rgba(243,230,208,.7)';
+            g.fillText('YOURS ·', W - 10 * d - aw, 9 * d);
+            g.textAlign = 'left';
+          }
+        } catch (x) {
+          mine = null;
+        }
+      }
+      N.forEach(n => {
+        const add = mine && !mine.has(n.s + ':' + n.m);
+        g.globalAlpha = mine ? (add ? 1 : 0.6) : 0.4 + 0.6 * n.v;
+        g.fillStyle = add ? '#e9b949' : col;
+        g.fillRect(X(n.s) + d, Y(n.m) + 0.5, Math.max(sw * n.len - 2 * d, 2 * d), Math.max(rh - 1, 2 * d));
+        if (n.lock) {
+          g.globalAlpha = 1;
+          g.strokeStyle = '#f3e6d0';
+          g.lineWidth = 1.5 * d;
+          g.strokeRect(X(n.s) + d, Y(n.m) + 0.5, Math.max(sw * n.len - 2 * d, 2 * d), Math.max(rh - 1, 2 * d));
+        }
+      });
+      g.globalAlpha = 1;
+    }
+  }
+  /* v1.0: the chords' roll names each bar's chord */
+  if (p === 'keys') {
+    g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
+    g.textAlign = 'left';
+    g.textBaseline = 'top';
+    for (let k = 0; k < 4; k++) {
+      const n = chordName(slotAt(k)) + (S.chordRate === 2 ? ' / ' + chShort(slotAt(k + 4)) : '');
+      g.fillStyle = 'rgba(29,20,24,.75)';
+      g.fillRect(X(k * 16) + 2 * d, 2 * d, g.measureText(n).width + 6 * d, 13 * d);
+      g.fillStyle = '#f3e6d0';
+      g.fillText(n, X(k * 16) + 5 * d, 3 * d);
+    }
+    g.textBaseline = 'middle';
+  }
+  if (S.playing && S.ui.s >= 0) {
+    g.fillStyle = '#f3e6d0';
+    g.fillRect(X(S.ui.s % 64), 0, Math.max(2, 1.5 * d), H);
+  }
+}
+
+/* the pocket: one beat, zoomed in. Each part sits early or late by its FEEL offset; the haze shows the HUMAN looseness */
+const FEEL_ROWS = [
+  ['HATS', 'hat', 'drums'],
+  ['SNARE', 'sn', 'drums'],
+  ['BASS', 'bass', 'bass'],
+  ['GUITAR', 'chank', 'chank'],
+  ['CHORDS', 'keys', 'keys'],
+  ['PERC', 'perc', 'perc'],
+  ['HOOK', 'lead', 'lead']
+];
+/* v1.001 the FEEL picture is the control: drag a part's marker left (ahead of the beat) or right (laid back). Near the middle it snaps to on time */
+function drawPocket(g, W, H, L, d) {
+  const rows = FEEL_ROWS,
+    rh = H / rows.length,
+    LL = 58 * d,
+    RR = W - 64 * d,
+    cx = (LL + RR) / 2,
+    scale = (RR - LL) / 2 / 25;
+  for (let i = 0; i < rows.length; i++) {
+    if (i % 2) {
+      g.fillStyle = 'rgba(243,230,208,.035)';
+      g.fillRect(0, i * rh, W, rh);
+    }
+  }
+  g.fillStyle = 'rgba(243,230,208,.3)';
+  g.fillRect(cx - d, 0, 2 * d, H);
+  [-20, -10, 10, 20].forEach(m => {
+    g.fillStyle = 'rgba(243,230,208,.08)';
+    g.fillRect(cx + m * scale, 0, d, H);
+  });
+  const hu = human();
+  rows.forEach(([l, k, col], i) => {
+    const y = i * rh,
+      ms = feelMs(k),
+      x = cx + ms * scale;
+    g.fillStyle = '#bfae9a';
+    g.textAlign = 'left';
+    g.fillText(l, 6 * d, y + rh / 2);
+    if (hu > 0.02) {
+      g.fillStyle = COL[col];
+      g.globalAlpha = 0.25;
+      g.fillRect(x - hu * 9 * scale, y + rh * 0.3, hu * 18 * scale, rh * 0.4);
+      g.globalAlpha = 1;
+    }
+    g.fillStyle = COL[col];
+    g.beginPath();
+    if (g.roundRect) g.roundRect(x - 7 * d, y + rh * 0.14, 14 * d, rh * 0.72, 5 * d);
+    else g.rect(x - 7 * d, y + rh * 0.14, 14 * d, rh * 0.72);
+    g.fill();
+    g.fillStyle = ms ? '#f3e6d0' : '#8d7f70';
+    g.textAlign = 'right';
+    g.fillText(ms === 0 ? 'on time' : ms < 0 ? -ms + ' ahead' : ms + ' back', W - 5 * d, y + rh / 2);
+  });
+  g.textAlign = 'left';
+}
+function feelDrag(cv) {
+  let on = false;
+  const set = ev => {
+    const r = cv.getBoundingClientRect(),
+      i = clamp(Math.floor((ev.clientY - r.top) / (r.height / FEEL_ROWS.length)), 0, FEEL_ROWS.length - 1),
+      LL = 58,
+      RR = r.width - 64,
+      cx = (LL + RR) / 2,
+      sc = (RR - LL) / 2 / 25;
+    let ms = clamp(Math.round((ev.clientX - r.left - cx) / sc), -25, 25);
+    if (Math.abs(ms) <= 1) ms = 0;
+    const k = FEEL_ROWS[feelDrag.row != null ? feelDrag.row : i][1];
+    S.feel = S.feel || {};
+    if (S.feel[k] !== ms) {
+      S.feel[k] = ms;
+      S.feelOff = false;
+      drawRoll();
+    }
+  };
+  cv.style.touchAction = 'none';
+  cv.addEventListener('pointerdown', ev => {
+    ensureAudio();
+    on = true;
+    try {
+      cv.setPointerCapture(ev.pointerId);
+    } catch (e) {}
+    const r = cv.getBoundingClientRect();
+    feelDrag.row = clamp(Math.floor((ev.clientY - r.top) / (r.height / FEEL_ROWS.length)), 0, FEEL_ROWS.length - 1);
+    set(ev);
+    if (!S.playing) start();
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (on) set(ev);
+  });
+  const end = () => {
+    if (!on) return;
+    on = false;
+    feelDrag.row = null;
+    saveSoon();
+    drawKnobs('feel');
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+}

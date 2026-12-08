@@ -1,141 +1,975 @@
-const curScene=()=>S.fx;
+const curScene = () => S.fx;
 /* ---------- audio ---------- */
-let ctx=null;const M={};
-function G(v){const g=ctx.createGain();g.gain.value=v;return g}
-function BQ(type,f,q){const b=ctx.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b}
-function osc(type,f,t){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);return o}
+let ctx = null;
+const M = {};
+function G(v) {
+  const g = ctx.createGain();
+  g.gain.value = v;
+  return g;
+}
+function BQ(type, f, q) {
+  const b = ctx.createBiquadFilter();
+  b.type = type;
+  b.frequency.value = f;
+  if (q) b.Q.value = q;
+  return b;
+}
+function osc(type, f, t) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  return o;
+}
 /* v1.001 FAST EXPORT: while OFFCTX is set the whole engine is built on an offline context (it renders as fast as the phone can, not in real time) */
-let OFFCTX=null;
-function ensureAudio(){if(ctx){if(!OFFCTX&&ctx.state!=='running')ctx.resume().catch(()=>{});return}
-  const AC=window.AudioContext||window.webkitAudioContext;if(OFFCTX)ctx=OFFCTX;else{ctx=new AC({latencyHint:'playback'});ctx.resume().catch(()=>{})}
+let OFFCTX = null;
+function ensureAudio() {
+  if (ctx) {
+    if (!OFFCTX && ctx.state !== 'running') ctx.resume().catch(() => {});
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (OFFCTX) ctx = OFFCTX;
+  else {
+    ctx = new AC({ latencyHint: 'playback' });
+    ctx.resume().catch(() => {});
+  }
   /* master: glue compressor, tape, then a limiter (M.comp) */
-  const DC=(th,ra,kn,at,re)=>{const c=ctx.createDynamicsCompressor();c.threshold.value=th;c.ratio.value=ra;c.knee.value=kn;c.attack.value=at;c.release.value=re;return c};
-  /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */M.master=G(.28);M.glue=DC(-11,2,8,.015,.25);M.comp=DC(-2,20,0,.002,.1);
-  M.tapeSh=ctx.createWaveShaper();M.tapeLP=BQ('lowpass',15000,.5);M.wow=ctx.createDelay(.05);M.wow.delayTime.value=.006;[[.55,.00028],[6.3,.00004]].forEach(([r,d])=>{const l=osc('sine',r,0),lg=G(d);l.connect(lg).connect(M.wow.delayTime);l.start()});
-  M.sweepHP=BQ('highpass',20,.7);M.master.connect(M.sweepHP).connect(monoLows(M.glue));/* v0.238: the high-pass sweep for the block FILTER options */M.glue.connect(M.wow).connect(M.tapeSh).connect(M.tapeLP).connect(M.comp);M.out=G(1);M.comp.connect(M.out);/* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */M.air=BQ('highshelf',9000,.7);M.air.gain.value=0;/* v0.185: +3 dB, the top end still measured dull */M.tapeLP.disconnect();M.mBass=BQ('lowshelf',110,.7);M.mBass.gain.value=-2;/* v1.0 mastering: the lows sat 3-4 dB too far above the mids and highs *//* v1.0 reference check: +2 dB of deep sub below ~55 Hz */M.mSub=BQ('lowshelf',55,.7);M.mSub.gain.value=2;/* v1.0 MASTERING, matched to the 23 reference songs:
+  const DC = (th, ra, kn, at, re) => {
+    const c = ctx.createDynamicsCompressor();
+    c.threshold.value = th;
+    c.ratio.value = ra;
+    c.knee.value = kn;
+    c.attack.value = at;
+    c.release.value = re;
+    return c;
+  };
+  /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */ M.master =
+    G(0.28);
+  M.glue = DC(-11, 2, 8, 0.015, 0.25);
+  M.comp = DC(-2, 20, 0, 0.002, 0.1);
+  M.tapeSh = ctx.createWaveShaper();
+  M.tapeLP = BQ('lowpass', 15000, 0.5);
+  M.wow = ctx.createDelay(0.05);
+  M.wow.delayTime.value = 0.006;
+  [
+    [0.55, 0.00028],
+    [6.3, 0.00004]
+  ].forEach(([r, d]) => {
+    const l = osc('sine', r, 0),
+      lg = G(d);
+    l.connect(lg).connect(M.wow.delayTime);
+    l.start();
+  });
+  M.sweepHP = BQ('highpass', 20, 0.7);
+  M.master.connect(M.sweepHP).connect(monoLows(M.glue));
+  /* v0.238: the high-pass sweep for the block FILTER options */ M.glue
+    .connect(M.wow)
+    .connect(M.tapeSh)
+    .connect(M.tapeLP)
+    .connect(M.comp);
+  M.out = G(1);
+  M.comp.connect(M.out);
+  /* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */ M.air = BQ(
+    'highshelf',
+    9000,
+    0.7
+  );
+  M.air.gain.value = 0;
+  /* v0.185: +3 dB, the top end still measured dull */ M.tapeLP.disconnect();
+  M.mBass = BQ('lowshelf', 110, 0.7);
+  M.mBass.gain.value = -2;
+  /* v1.0 mastering: the lows sat 3-4 dB too far above the mids and highs */ /* v1.0 reference check: +2 dB of deep sub below ~55 Hz */ M.mSub =
+    BQ('lowshelf', 55, 0.7);
+  M.mSub.gain.value = 2; /* v1.0 MASTERING, matched to the 23 reference songs:
      - mid/side: the sides 3 dB quieter between about 300 Hz and 3 kHz (the mix was 0.2-0.25 wide there, the references 0.12-0.15), +2 dB of side air above 8 kHz; the middle untouched
      - the lows 2 dB down (below 110 Hz), +1 dB around 500 Hz, +1.5 dB around 900 Hz, +2.5 dB of presence around 5 kHz, the air 5 dB down at the knob's centre
      - 1.2 dB more into the limiter: crest 11 dB -> about 9.5 dB, as dense as a mastered club track */
-  {const sp=ctx.createChannelSplitter(2),mg=ctx.createChannelMerger(2),mid=G(.5),side=G(.5),inv=G(-1),inv2=G(-1),seq=BQ('peaking',1000,.45),shi=BQ('highshelf',8000,.7);seq.gain.value=-3;shi.gain.value=2;
-   M.mMid=BQ('peaking',900,.6);M.mMid.gain.value=1.5;M.mLoMid=BQ('peaking',500,.9);M.mLoMid.gain.value=1;M.mPres=BQ('peaking',5000,.6);M.mPres.gain.value=2.5;M.mSub.connect(M.mLoMid).connect(M.mMid).connect(M.mPres).connect(sp);sp.connect(mid,0);sp.connect(mid,1);sp.connect(side,0);sp.connect(inv,1);inv.connect(side);side.connect(seq).connect(shi);
-   mid.connect(mg,0,0);mid.connect(mg,0,1);shi.connect(mg,0,0);shi.connect(inv2).connect(mg,0,1);M.msOut=mg;M.sideEQ=seq}
-  M.tapeLP.connect(M.mBass).connect(M.mSub);M.msOut.connect(M.air).connect(M.comp);M.out.connect(ctx.destination);tplSetup();
-  M.hiss=G(0);{const hb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),hd=hb.getChannelData(0);let y=0;for(let i=0;i<hd.length;i++){y+=.3*((Math.random()*2-1)-y);hd[i]=y}const hs=ctx.createBufferSource();hs.buffer=hb;hs.loop=true;hs.connect(M.hiss).connect(M.comp);hs.start()}
-  const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;M.noise=nb;
-  M.drumBus=G(1);M.musicBus=G(1);M.cut=G(1);M.pump=G(1);M.cut.connect(M.drumBus);M.sweepLP=BQ('lowpass',20000,.7);M.lmCut=BQ('peaking',320,.9);M.lmCut.gain.value=-4;M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
+  {
+    const sp = ctx.createChannelSplitter(2),
+      mg = ctx.createChannelMerger(2),
+      mid = G(0.5),
+      side = G(0.5),
+      inv = G(-1),
+      inv2 = G(-1),
+      seq = BQ('peaking', 1000, 0.45),
+      shi = BQ('highshelf', 8000, 0.7);
+    seq.gain.value = -3;
+    shi.gain.value = 2;
+    M.mMid = BQ('peaking', 900, 0.6);
+    M.mMid.gain.value = 1.5;
+    M.mLoMid = BQ('peaking', 500, 0.9);
+    M.mLoMid.gain.value = 1;
+    M.mPres = BQ('peaking', 5000, 0.6);
+    M.mPres.gain.value = 2.5;
+    M.mSub.connect(M.mLoMid).connect(M.mMid).connect(M.mPres).connect(sp);
+    sp.connect(mid, 0);
+    sp.connect(mid, 1);
+    sp.connect(side, 0);
+    sp.connect(inv, 1);
+    inv.connect(side);
+    side.connect(seq).connect(shi);
+    mid.connect(mg, 0, 0);
+    mid.connect(mg, 0, 1);
+    shi.connect(mg, 0, 0);
+    shi.connect(inv2).connect(mg, 0, 1);
+    M.msOut = mg;
+    M.sideEQ = seq;
+  }
+  M.tapeLP.connect(M.mBass).connect(M.mSub);
+  M.msOut.connect(M.air).connect(M.comp);
+  M.out.connect(ctx.destination);
+  tplSetup();
+  M.hiss = G(0);
+  {
+    const hb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate),
+      hd = hb.getChannelData(0);
+    let y = 0;
+    for (let i = 0; i < hd.length; i++) {
+      y += 0.3 * (Math.random() * 2 - 1 - y);
+      hd[i] = y;
+    }
+    const hs = ctx.createBufferSource();
+    hs.buffer = hb;
+    hs.loop = true;
+    hs.connect(M.hiss).connect(M.comp);
+    hs.start();
+  }
+  const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate),
+    nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  M.noise = nb;
+  M.drumBus = G(1);
+  M.musicBus = G(1);
+  M.cut = G(1);
+  M.pump = G(1);
+  M.cut.connect(M.drumBus);
+  M.sweepLP = BQ('lowpass', 20000, 0.7);
+  M.lmCut = BQ('peaking', 320, 0.9);
+  M.lmCut.gain.value = -4;
+  M.pump.connect(M.sweepLP).connect(M.lmCut).connect(M.musicBus);
   /* every part: its own low-pass (LPF slider), a high-pass so only kick and bass own the low end, and a fixed place in the stereo field */
-  /* v0.178 width (genre doc): guitar left, keys a little right, strings right */const HPF={perc:120,chank:220,keys:260,lead:180,hstr:240}/* v1.1 chords 200 -> 260 Hz: they buried the bass in the low mids */,PAN={chank:-.5,keys:.25,lead:.05,hstr:.5};
+  /* v0.178 width (genre doc): guitar left, keys a little right, strings right */ const HPF = {
+      perc: 120,
+      chank: 220,
+      keys: 260,
+      lead: 180,
+      hstr: 240
+    } /* v1.1 chords 200 -> 260 Hz: they buried the bass in the low mids */,
+    PAN = { chank: -0.5, keys: 0.25, lead: 0.05, hstr: 0.5 };
   /* channel strip per part: GRIT (tape-style drive), low-pass with a slow drift, high-pass, place in the stereo field, SPACE sends (echo and plate) */
-  M.lpf={};M.post={};M.drv={};M.drvOut={};PL.forEach(p=>{M[p]=G(1);M.drv[p]=ctx.createWaveShaper();M.drvOut[p]=G(1);setDrive(p);
-   M.lpf[p]=BQ('lowpass',lpfEff(p),.62);if(DRIFT[p]){const l=osc('sine',DRIFT[p][0],0),lg=G(DRIFT[p][1]);l.connect(lg).connect(M.lpf[p].detune);l.start();(M.driftL=M.driftL||{})[p]=l}
-   let n=M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);if(SND_SHAPE[p])n=shapeNodes(p,n);if(HPF[p])n=n.connect(BQ('highpass',HPF[p],.6));
-   /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */if(p==='keys'){const dp=BQ('peaking',500,1);dp.gain.value=-2;n=n.connect(dp)}
-   /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */if(['chank','keys','lead'].includes(p)){const sh=BQ('highshelf',4500,.7);sh.gain.value=p==='lead'?1.5:2.5;n=n.connect(sh);/* v1.1 26 reference songs: 500 Hz-2 kHz sat 7 dB lower in ours than in real tracks, so guitar, chords and hook sounded buried. +3 dB there */const md=BQ('peaking',1100,.7);md.gain.value=p==='keys'?2.5:3;n=n.connect(md)}
-   /* v1.1 the deep sub (20-60 Hz) was our loudest band, in real tracks 60-120 Hz is: sub -3.5 dB on bass, -2.5 dB on the drums (kick). Drums +2.5 dB: they had 15% of the energy, real tracks 40% */if(p==='bass'){const ls=BQ('lowshelf',60,.7);ls.gain.value=-3.5;n=n.connect(ls)}if(p==='drums'){const ls=BQ('lowshelf',55,.7);ls.gain.value=-2.5;{const kp=BQ('peaking',85,1);kp.gain.value=2;n=n.connect(ls).connect(kp).connect(G(1.33))}/* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */}if(p==='perc')n=n.connect(G(1.19));
-   if(p==='drums'){const pc=ctx.createDynamicsCompressor();pc.threshold.value=-32;pc.ratio.value=8;pc.attack.value=.002;pc.release.value=.09;pc.knee.value=4;M.drumPar=G(.42);M.drumParIn=pc;M.drumPar.connect(M.cut||M.musicBus);pc.connect(M.drumPar)}
-   if(p==='bass'){const lo=BQ('peaking',90,.9),pr=BQ('peaking',700,1),cp=ctx.createDynamicsCompressor();lo.gain.value=1;/* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */pr.gain.value=.75;/* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */M.bassPr=pr;M.bassLo=lo;cp.threshold.value=-20;cp.ratio.value=4;cp.attack.value=.006;cp.release.value=.14;cp.knee.value=6;
-    M.bassMove=BQ('lowpass',20000,1.2);M.bassDuck=G(1);M.bassSub=G(1);M.bassSub.connect(lo);const lm=BQ('peaking',250,1.1);lm.gain.value=-3;M.bassLM=lm;n=n.connect(lo).connect(lm).connect(pr).connect(cp).connect(M.bassMove).connect(M.bassDuck).connect(G(.53))/* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down *//* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */}
-   if(PAN[p]!=null&&ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=PAN[p];n=n.connect(pn)}M.post[p]=n;if(p==='drums')n.connect(M.drumParIn);/* v1.0 the hook has a pump of its own on top of the band's (its PUMP knob): it ducks a little deeper under every kick */if(PUMP_OWN[p]!=null){M.pPump=M.pPump||{};M.pPump[p]=G(1);if(p==='lead')M.leadPump=M.pPump[p];n.connect(M.pPump[p]).connect(M.pump)}else n.connect(p==='drums'||p==='perc'?M.cut:M.pump)});/* v0.176: the bass hit its shaper at +2 dB and came out almost square (crest 4.7 dB). Half the level in. */M.bassIn=G(.8);M.bassSh=ctx.createWaveShaper();{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8)}M.bassSh.curve=c}M.bassIn.connect(M.bassSh).connect(M.bass);M.kickSh=ctx.createWaveShaper();M.kickSh.curve=M.bassSh.curve;M.kickOut=G(.85);M.kickSh.connect(M.kickOut).connect(M.drums);
-  M.ensIn=G(1);M.ensOut=G(1);M.ensIn.connect(M.ensOut);[[.007,.53],[.011,.81],[.015,1.23]].forEach(([d,r])=>{const dl=ctx.createDelay(.05);dl.delayTime.value=d;const l=osc('sine',r,0),lg=G(.0022);l.connect(lg).connect(dl.delayTime);l.start();/* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer */const wg=G(.3);M.ensIn.connect(dl).connect(wg).connect(M.ensOut)});M.ensOut.connect(M.keys);{const l=osc('sine',.32,0),lg=G(700);l.connect(lg);l.start();let pr=M.ensOut;for(let i=0;i<4;i++){const a=BQ('allpass',800,.6);lg.connect(a.frequency);pr.connect(a);pr=a}M.keysPh=G(0);pr.connect(M.keysPh).connect(M.keys)}
-  M.chankIn=G(1);{/* a clean guitar compressor evens out the strings and brings up the muted strums */const gc=DC(-26,4.5,6,.006,.09),mk=G(.34);/* dirt pass: squashed less, so hard strokes stay harder than soft ones and hit the amp harder */M.gComp=gc;M.gMk=mk;/* v1.0: squashed harder, like the Dyna Comp on disco records: every chick equally loud and plucky *//* v0.171: 15 ms attack lets the pick's snap through before it clamps (research: slow attack for funk cleans) *//* v0.188 AMP + CABINET: a light valve-style drive (a little asymmetric, so it adds even harmonics), then a speaker cabinet:
+  M.lpf = {};
+  M.post = {};
+  M.drv = {};
+  M.drvOut = {};
+  PL.forEach(p => {
+    M[p] = G(1);
+    M.drv[p] = ctx.createWaveShaper();
+    M.drvOut[p] = G(1);
+    setDrive(p);
+    M.lpf[p] = BQ('lowpass', lpfEff(p), 0.62);
+    if (DRIFT[p]) {
+      const l = osc('sine', DRIFT[p][0], 0),
+        lg = G(DRIFT[p][1]);
+      l.connect(lg).connect(M.lpf[p].detune);
+      l.start();
+      (M.driftL = M.driftL || {})[p] = l;
+    }
+    let n = M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
+    if (SND_SHAPE[p]) n = shapeNodes(p, n);
+    if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
+    /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
+      const dp = BQ('peaking', 500, 1);
+      dp.gain.value = -2;
+      n = n.connect(dp);
+    }
+    /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
+      ['chank', 'keys', 'lead'].includes(p)
+    ) {
+      const sh = BQ('highshelf', 4500, 0.7);
+      sh.gain.value = p === 'lead' ? 1.5 : 2.5;
+      n = n.connect(sh);
+      /* v1.1 26 reference songs: 500 Hz-2 kHz sat 7 dB lower in ours than in real tracks, so guitar, chords and hook sounded buried. +3 dB there */ const md =
+        BQ('peaking', 1100, 0.7);
+      md.gain.value = p === 'keys' ? 2.5 : 3;
+      n = n.connect(md);
+    }
+    /* v1.1 the deep sub (20-60 Hz) was our loudest band, in real tracks 60-120 Hz is: sub -3.5 dB on bass, -2.5 dB on the drums (kick). Drums +2.5 dB: they had 15% of the energy, real tracks 40% */ if (
+      p === 'bass'
+    ) {
+      const ls = BQ('lowshelf', 60, 0.7);
+      ls.gain.value = -3.5;
+      n = n.connect(ls);
+    }
+    if (p === 'drums') {
+      const ls = BQ('lowshelf', 55, 0.7);
+      ls.gain.value = -2.5;
+      {
+        const kp = BQ('peaking', 85, 1);
+        kp.gain.value = 2;
+        n = n.connect(ls).connect(kp).connect(G(1.33));
+      } /* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */
+    }
+    if (p === 'perc') n = n.connect(G(1.19));
+    if (p === 'drums') {
+      const pc = ctx.createDynamicsCompressor();
+      pc.threshold.value = -32;
+      pc.ratio.value = 8;
+      pc.attack.value = 0.002;
+      pc.release.value = 0.09;
+      pc.knee.value = 4;
+      M.drumPar = G(0.42);
+      M.drumParIn = pc;
+      M.drumPar.connect(M.cut || M.musicBus);
+      pc.connect(M.drumPar);
+    }
+    if (p === 'bass') {
+      const lo = BQ('peaking', 90, 0.9),
+        pr = BQ('peaking', 700, 1),
+        cp = ctx.createDynamicsCompressor();
+      lo.gain.value = 1;
+      /* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */ pr.gain.value = 0.75;
+      /* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */ M.bassPr =
+        pr;
+      M.bassLo = lo;
+      cp.threshold.value = -20;
+      cp.ratio.value = 4;
+      cp.attack.value = 0.006;
+      cp.release.value = 0.14;
+      cp.knee.value = 6;
+      M.bassMove = BQ('lowpass', 20000, 1.2);
+      M.bassDuck = G(1);
+      M.bassSub = G(1);
+      M.bassSub.connect(lo);
+      const lm = BQ('peaking', 250, 1.1);
+      lm.gain.value = -3;
+      M.bassLM = lm;
+      n = n
+        .connect(lo)
+        .connect(lm)
+        .connect(pr)
+        .connect(cp)
+        .connect(M.bassMove)
+        .connect(M.bassDuck)
+        .connect(
+          G(0.53)
+        ); /* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down */ /* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */
+    }
+    if (PAN[p] != null && ctx.createStereoPanner) {
+      const pn = ctx.createStereoPanner();
+      pn.pan.value = PAN[p];
+      n = n.connect(pn);
+    }
+    M.post[p] = n;
+    if (p === 'drums') n.connect(M.drumParIn);
+    /* v1.0 the hook has a pump of its own on top of the band's (its PUMP knob): it ducks a little deeper under every kick */ if (
+      PUMP_OWN[p] != null
+    ) {
+      M.pPump = M.pPump || {};
+      M.pPump[p] = G(1);
+      if (p === 'lead') M.leadPump = M.pPump[p];
+      n.connect(M.pPump[p]).connect(M.pump);
+    } else n.connect(p === 'drums' || p === 'perc' ? M.cut : M.pump);
+  });
+  /* v0.176: the bass hit its shaper at +2 dB and came out almost square (crest 4.7 dB). Half the level in. */ M.bassIn =
+    G(0.8);
+  M.bassSh = ctx.createWaveShaper();
+  {
+    const c = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const x = i / 511.5 - 1;
+      c[i] = Math.tanh(1.8 * x) / Math.tanh(1.8);
+    }
+    M.bassSh.curve = c;
+  }
+  M.bassIn.connect(M.bassSh).connect(M.bass);
+  M.kickSh = ctx.createWaveShaper();
+  M.kickSh.curve = M.bassSh.curve;
+  M.kickOut = G(0.85);
+  M.kickSh.connect(M.kickOut).connect(M.drums);
+  M.ensIn = G(1);
+  M.ensOut = G(1);
+  M.ensIn.connect(M.ensOut);
+  [
+    [0.007, 0.53],
+    [0.011, 0.81],
+    [0.015, 1.23]
+  ].forEach(([d, r]) => {
+    const dl = ctx.createDelay(0.05);
+    dl.delayTime.value = d;
+    const l = osc('sine', r, 0),
+      lg = G(0.0022);
+    l.connect(lg).connect(dl.delayTime);
+    l.start();
+    /* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer */ const wg =
+      G(0.3);
+    M.ensIn.connect(dl).connect(wg).connect(M.ensOut);
+  });
+  M.ensOut.connect(M.keys);
+  {
+    const l = osc('sine', 0.32, 0),
+      lg = G(700);
+    l.connect(lg);
+    l.start();
+    let pr = M.ensOut;
+    for (let i = 0; i < 4; i++) {
+      const a = BQ('allpass', 800, 0.6);
+      lg.connect(a.frequency);
+      pr.connect(a);
+      pr = a;
+    }
+    M.keysPh = G(0);
+    pr.connect(M.keysPh).connect(M.keys);
+  }
+  M.chankIn = G(1);
+  {
+    /* a clean guitar compressor evens out the strings and brings up the muted strums */ const gc = DC(
+        -26,
+        4.5,
+        6,
+        0.006,
+        0.09
+      ),
+      mk = G(0.34);
+    /* dirt pass: squashed less, so hard strokes stay harder than soft ones and hit the amp harder */ M.gComp = gc;
+    M.gMk =
+      mk; /* v1.0: squashed harder, like the Dyna Comp on disco records: every chick equally loud and plucky */ /* v0.171: 15 ms attack lets the pick's snap through before it clamps (research: slow attack for funk cleans) */ /* v0.188 AMP + CABINET: a light valve-style drive (a little asymmetric, so it adds even harmonics), then a speaker cabinet:
    cut the boom below 90 Hz, scoop the boxy mids, lift the presence, and roll off the fizz above 5 kHz like a 12-inch speaker */
-  const amp=ctx.createWaveShaper();{const c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1,y=1.7*x+.3*x*x;c[i]=Math.tanh(y)/Math.tanh(1.7)}amp.curve=c;amp.oversample='4x'}/* dirt pass: more lopsided, like a valve (warm even harmonics) */
-  const pre=G(1.25),cHP=BQ('highpass',90,.7),cScoop=BQ('peaking',450,1),cPres=BQ('peaking',2300,1.2),cLP1=BQ('lowpass',5200,.7),cLP2=BQ('lowpass',6800,.5),post=G(.6);cScoop.gain.value=-3;cPres.gain.value=3;
-  M.gAmp=amp;M.gPre=pre;M.gScoop=cScoop;M.gPres=cPres;M.gLP1=cLP1;M.chankIn.connect(gc).connect(mk).connect(pre).connect(amp).connect(cHP).connect(cScoop).connect(cPres).connect(cLP1).connect(cLP2).connect(post);
-   /* v1.0 DOUBLE: like two takes on a record: the guitar sits a bit left, a second copy 21 ms later with a slow pitch wobble sits right */
-   {const sp=(v)=>{if(!ctx.createStereoPanner)return M.chank;const q=ctx.createStereoPanner();q.pan.value=v;q.connect(M.chank);return q};M.gPost=post;const pL=sp(0),pR=sp(0),dd=ctx.createDelay(.05);dd.delayTime.value=.021;
-    const lf=osc('sine',.23,0),lg=G(.0007);lf.connect(lg).connect(dd.delayTime);lf.start();const dg=G(0);post.connect(pL);post.connect(dd).connect(dg).connect(pR);M.gDblG=dg;M.gPanL=pL;M.gPanR=pR}}{const dl=ctx.createDelay(.05);dl.delayTime.value=.006;const l=osc('sine',.7,0),lg=G(.0015);l.connect(lg).connect(dl.delayTime);l.start();const wg=G(.45);/* v1.0: the chorus now sits after the compressor and amp, like a pedal into the desk */M.gPost.connect(dl).connect(wg).connect(M.chank);M.gChD=lg;M.gChW=wg}
-  M.room=ctx.createConvolver();M.room.buffer=makeRoomIR(.45,[6.5,4.8,3.1],.002,.5,irEnergy(makeIR(.5,.004,.35,7000,2400)));/* v1.0: a modelled drum room, about 6.5 x 4.8 m */M.roomSend=G(.16);M.roomSend.connect(M.room).connect(M.drums);M.vox=G(.9);/* v1.0 VOCAL POLISH, always on: rumble cut, gentle compression so every word sits level, a little presence, softer S-sounds */{const hp=BQ('highpass',100,.7),cp=ctx.createDynamicsCompressor(),pr=BQ('peaking',3200,.9),ds=BQ('highshelf',7500,.7),mk=G(1);cp.threshold.value=-22;cp.ratio.value=3.5;cp.attack.value=.005;cp.release.value=.12;cp.knee.value=6;pr.gain.value=3;ds.gain.value=-3;mk.gain.value=1.26;M.voxComp=cp;M.voxMake=mk;M.vox.connect(hp).connect(cp).connect(pr).connect(ds).connect(mk).connect(M.musicBus)}/* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them *//* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */M.BG={drums:.425,perc:.265,bass:.44,chank:.41,keys:.91,lead:.9,hstr:.59}/* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */;
-  const mkPan=(v,dest)=>{if(!ctx.createStereoPanner)return dest;const p=ctx.createStereoPanner();p.pan.value=v;p.connect(dest);return p};
-  M.hatBus=mkPan(.15,M.drums);M.hatBus.channelCount=2;{const hb=G(1.7);hb.connect(M.hatBus);M.hatIn=hb}/* v0.174: percussion panned wide (genre doc); the shaker alternates hard left and right *//* v1.0 reference check: the mids measured wider than real records, so percussion sits a bit closer */M.bgL=mkPan(-.45,M.perc);M.bgR=mkPan(.45,M.perc);M.cbBus=mkPan(.3,M.perc);M.tbBus=mkPan(-.35,M.perc);M.shk=G(1);M.shk.connect(mkPan(0,M.perc));
-  M.rhodes=G(1);{const rp=mkPan(0,M.keys);if(rp.pan){const l=osc('sine',3.2,0),lg=G(.35);l.connect(lg).connect(rp.pan);l.start();M.rhodesLfo=l}M.rhodes.connect(rp)}
-  M.miBass=G(.85);M.miBass.connect(M.bassIn);M.miStr=G(.9);M.miStr.connect(M.keys);/* v0.185: the Plaits keys voices */M.miKeys=G(1);M.miKeys.connect(M.keys);/* v0.191: the strings layer's own output goes into the strings channel (it used to land in the keys) */M.miHs=G(.9);/* v1.0 BODY: a violin section's wooden body, for the orchestral strings sounds only (strBody sets it): the air resonance around 280 Hz, less nasal 1.1 kHz, the bridge hill around 2.8 kHz, a softer top */M.hsBody=[BQ('peaking',280,1),BQ('peaking',1100,1.4),BQ('peaking',2800,1.1),BQ('highshelf',9000,.7)];M.hsBody.reduce((a,b)=>a.connect(b),M.miHs).connect(M.hstr);M.miLead=G(.55);M.miLead.connect(M.lead);
+    const amp = ctx.createWaveShaper();
+    {
+      const c = new Float32Array(2048);
+      for (let i = 0; i < 2048; i++) {
+        const x = i / 1023.5 - 1,
+          y = 1.7 * x + 0.3 * x * x;
+        c[i] = Math.tanh(y) / Math.tanh(1.7);
+      }
+      amp.curve = c;
+      amp.oversample = '4x';
+    } /* dirt pass: more lopsided, like a valve (warm even harmonics) */
+    const pre = G(1.25),
+      cHP = BQ('highpass', 90, 0.7),
+      cScoop = BQ('peaking', 450, 1),
+      cPres = BQ('peaking', 2300, 1.2),
+      cLP1 = BQ('lowpass', 5200, 0.7),
+      cLP2 = BQ('lowpass', 6800, 0.5),
+      post = G(0.6);
+    cScoop.gain.value = -3;
+    cPres.gain.value = 3;
+    M.gAmp = amp;
+    M.gPre = pre;
+    M.gScoop = cScoop;
+    M.gPres = cPres;
+    M.gLP1 = cLP1;
+    M.chankIn
+      .connect(gc)
+      .connect(mk)
+      .connect(pre)
+      .connect(amp)
+      .connect(cHP)
+      .connect(cScoop)
+      .connect(cPres)
+      .connect(cLP1)
+      .connect(cLP2)
+      .connect(post);
+    /* v1.0 DOUBLE: like two takes on a record: the guitar sits a bit left, a second copy 21 ms later with a slow pitch wobble sits right */
+    {
+      const sp = v => {
+        if (!ctx.createStereoPanner) return M.chank;
+        const q = ctx.createStereoPanner();
+        q.pan.value = v;
+        q.connect(M.chank);
+        return q;
+      };
+      M.gPost = post;
+      const pL = sp(0),
+        pR = sp(0),
+        dd = ctx.createDelay(0.05);
+      dd.delayTime.value = 0.021;
+      const lf = osc('sine', 0.23, 0),
+        lg = G(0.0007);
+      lf.connect(lg).connect(dd.delayTime);
+      lf.start();
+      const dg = G(0);
+      post.connect(pL);
+      post.connect(dd).connect(dg).connect(pR);
+      M.gDblG = dg;
+      M.gPanL = pL;
+      M.gPanR = pR;
+    }
+  }
+  {
+    const dl = ctx.createDelay(0.05);
+    dl.delayTime.value = 0.006;
+    const l = osc('sine', 0.7, 0),
+      lg = G(0.0015);
+    l.connect(lg).connect(dl.delayTime);
+    l.start();
+    const wg = G(0.45);
+    /* v1.0: the chorus now sits after the compressor and amp, like a pedal into the desk */ M.gPost
+      .connect(dl)
+      .connect(wg)
+      .connect(M.chank);
+    M.gChD = lg;
+    M.gChW = wg;
+  }
+  M.room = ctx.createConvolver();
+  M.room.buffer = makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400)));
+  /* v1.0: a modelled drum room, about 6.5 x 4.8 m */ M.roomSend = G(0.16);
+  M.roomSend.connect(M.room).connect(M.drums);
+  M.vox = G(0.9);
+  /* v1.0 VOCAL POLISH, always on: rumble cut, gentle compression so every word sits level, a little presence, softer S-sounds */ {
+    const hp = BQ('highpass', 100, 0.7),
+      cp = ctx.createDynamicsCompressor(),
+      pr = BQ('peaking', 3200, 0.9),
+      ds = BQ('highshelf', 7500, 0.7),
+      mk = G(1);
+    cp.threshold.value = -22;
+    cp.ratio.value = 3.5;
+    cp.attack.value = 0.005;
+    cp.release.value = 0.12;
+    cp.knee.value = 6;
+    pr.gain.value = 3;
+    ds.gain.value = -3;
+    mk.gain.value = 1.26;
+    M.voxComp = cp;
+    M.voxMake = mk;
+    M.vox.connect(hp).connect(cp).connect(pr).connect(ds).connect(mk).connect(M.musicBus);
+  }
+  /* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them */ /* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */ M.BG =
+    {
+      drums: 0.425,
+      perc: 0.265,
+      bass: 0.44,
+      chank: 0.41,
+      keys: 0.91,
+      lead: 0.9,
+      hstr: 0.59
+    }; /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
+  const mkPan = (v, dest) => {
+    if (!ctx.createStereoPanner) return dest;
+    const p = ctx.createStereoPanner();
+    p.pan.value = v;
+    p.connect(dest);
+    return p;
+  };
+  M.hatBus = mkPan(0.15, M.drums);
+  M.hatBus.channelCount = 2;
+  {
+    const hb = G(1.7);
+    hb.connect(M.hatBus);
+    M.hatIn = hb;
+  }
+  /* v0.174: percussion panned wide (genre doc); the shaker alternates hard left and right */ /* v1.0 reference check: the mids measured wider than real records, so percussion sits a bit closer */ M.bgL =
+    mkPan(-0.45, M.perc);
+  M.bgR = mkPan(0.45, M.perc);
+  M.cbBus = mkPan(0.3, M.perc);
+  M.tbBus = mkPan(-0.35, M.perc);
+  M.shk = G(1);
+  M.shk.connect(mkPan(0, M.perc));
+  M.rhodes = G(1);
+  {
+    const rp = mkPan(0, M.keys);
+    if (rp.pan) {
+      const l = osc('sine', 3.2, 0),
+        lg = G(0.35);
+      l.connect(lg).connect(rp.pan);
+      l.start();
+      M.rhodesLfo = l;
+    }
+    M.rhodes.connect(rp);
+  }
+  M.miBass = G(0.85);
+  M.miBass.connect(M.bassIn);
+  M.miStr = G(0.9);
+  M.miStr.connect(M.keys);
+  /* v0.185: the Plaits keys voices */ M.miKeys = G(1);
+  M.miKeys.connect(M.keys);
+  /* v0.191: the strings layer's own output goes into the strings channel (it used to land in the keys) */ M.miHs =
+    G(0.9);
+  /* v1.0 BODY: a violin section's wooden body, for the orchestral strings sounds only (strBody sets it): the air resonance around 280 Hz, less nasal 1.1 kHz, the bridge hill around 2.8 kHz, a softer top */ M.hsBody =
+    [BQ('peaking', 280, 1), BQ('peaking', 1100, 1.4), BQ('peaking', 2800, 1.1), BQ('highshelf', 9000, 0.7)];
+  M.hsBody.reduce((a, b) => a.connect(b), M.miHs).connect(M.hstr);
+  M.miLead = G(0.55);
+  M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
   /* v1.0 hook chorus, Juno-60 style: one slow LFO (0.5 Hz) sweeps two short delays in opposite directions, darkened like a BBD, one side left and one right. Its level comes from the hook sound (hookFx) */
-  {M.hkCho=G(0);const lfo=osc('sine',.5,0),lp=BQ('lowpass',8000,.5);M.miLead.connect(M.hkCho).connect(lp);[[1,-1],[-1,1]].forEach(([sg,pn])=>{const dl=ctx.createDelay(.03);dl.delayTime.value=.0035;const lg=G(.0017*sg);lfo.connect(lg).connect(dl.delayTime);lp.connect(dl).connect(mkPan(pn,M.lead))});lfo.start()}
-  M.kickHP=BQ('highpass',20,.7);M.kickHP.connect(G(.89)).connect(M.drums);
-  M.strEcho=G(0);M.miStr.connect(M.strEcho);/* open hats sit left of the closed ones */if(ctx.createStereoPanner){const op=ctx.createStereoPanner();op.pan.value=-.45;M.ohIn=G(1.7);M.ohIn.connect(op).connect(M.drums)}
-  M.bEchoD=ctx.createDelay(1);M.bassEcho=G(0);{const bp=mkPan(.55,M.bass);/* only the bright part of the echo goes to the side: the low end stays in the middle */const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=240;M.bassIn.connect(M.bEchoD);M.bEchoD.connect(hp).connect(M.bassEcho).connect(bp)}
-  M.chankPost=G(.4);{const hp=BQ('highpass',300,.7),pk=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pk.gain.value=5;M.wahF=BQ('bandpass',1200,3.5);M.wahDry=G(1);M.wahWet=G(0);M.gHP=hp;M.gPk=pk;M.gLP=lp;
-   /* v1.0 PICKUP: a short comb filter, like where the pickup sits under the strings: bridge = thin and twangy, neck = round and warm */
-   {const co=G(1),cd=ctx.createDelay(.01),cg=G(0);M.chankPost.connect(co);M.chankPost.connect(cd).connect(cg).connect(co);M.gPuD=cd;M.gPuG=cg;co.connect(hp)}
-   hp.connect(pk).connect(lp);lp.connect(M.wahDry).connect(M.chankIn);lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
-   /* guitar phaser (Phase 90 style), off unless a preset turns it on */
-   M.gPhW=G(0);const pl=osc('sine',.45,0),pg=G(1100);M.gPhL=pl;pl.connect(pg);pl.start();let pr=lp;for(let i=0;i<4;i++){const a=BQ('allpass',1100,.5);pg.connect(a.frequency);pr.connect(a);pr=a}pr.connect(M.gPhW).connect(M.chankIn)}
-  M.fxIn=G(1);M.dDry=G(0);M.dFx=G(1);M.mDry=G(0);M.mFx=G(1);
-  M.drumBus.connect(M.dDry).connect(M.master);M.drumBus.connect(M.dFx).connect(M.fxIn);
+  {
+    M.hkCho = G(0);
+    const lfo = osc('sine', 0.5, 0),
+      lp = BQ('lowpass', 8000, 0.5);
+    M.miLead.connect(M.hkCho).connect(lp);
+    [
+      [1, -1],
+      [-1, 1]
+    ].forEach(([sg, pn]) => {
+      const dl = ctx.createDelay(0.03);
+      dl.delayTime.value = 0.0035;
+      const lg = G(0.0017 * sg);
+      lfo.connect(lg).connect(dl.delayTime);
+      lp.connect(dl).connect(mkPan(pn, M.lead));
+    });
+    lfo.start();
+  }
+  M.kickHP = BQ('highpass', 20, 0.7);
+  M.kickHP.connect(G(0.89)).connect(M.drums);
+  M.strEcho = G(0);
+  M.miStr.connect(M.strEcho);
+  /* open hats sit left of the closed ones */ if (ctx.createStereoPanner) {
+    const op = ctx.createStereoPanner();
+    op.pan.value = -0.45;
+    M.ohIn = G(1.7);
+    M.ohIn.connect(op).connect(M.drums);
+  }
+  M.bEchoD = ctx.createDelay(1);
+  M.bassEcho = G(0);
+  {
+    const bp = mkPan(0.55, M.bass);
+    /* only the bright part of the echo goes to the side: the low end stays in the middle */ const hp =
+      ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 240;
+    M.bassIn.connect(M.bEchoD);
+    M.bEchoD.connect(hp).connect(M.bassEcho).connect(bp);
+  }
+  M.chankPost = G(0.4);
+  {
+    const hp = BQ('highpass', 300, 0.7),
+      pk = BQ('peaking', 2600, 1.2),
+      lp = BQ('lowpass', 7500);
+    pk.gain.value = 5;
+    M.wahF = BQ('bandpass', 1200, 3.5);
+    M.wahDry = G(1);
+    M.wahWet = G(0);
+    M.gHP = hp;
+    M.gPk = pk;
+    M.gLP = lp;
+    /* v1.0 PICKUP: a short comb filter, like where the pickup sits under the strings: bridge = thin and twangy, neck = round and warm */
+    {
+      const co = G(1),
+        cd = ctx.createDelay(0.01),
+        cg = G(0);
+      M.chankPost.connect(co);
+      M.chankPost.connect(cd).connect(cg).connect(co);
+      M.gPuD = cd;
+      M.gPuG = cg;
+      co.connect(hp);
+    }
+    hp.connect(pk).connect(lp);
+    lp.connect(M.wahDry).connect(M.chankIn);
+    lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
+    /* guitar phaser (Phase 90 style), off unless a preset turns it on */
+    M.gPhW = G(0);
+    const pl = osc('sine', 0.45, 0),
+      pg = G(1100);
+    M.gPhL = pl;
+    pl.connect(pg);
+    pl.start();
+    let pr = lp;
+    for (let i = 0; i < 4; i++) {
+      const a = BQ('allpass', 1100, 0.5);
+      pg.connect(a.frequency);
+      pr.connect(a);
+      pr = a;
+    }
+    pr.connect(M.gPhW).connect(M.chankIn);
+  }
+  M.fxIn = G(1);
+  M.dDry = G(0);
+  M.dFx = G(1);
+  M.mDry = G(0);
+  M.mFx = G(1);
+  M.drumBus.connect(M.dDry).connect(M.master);
+  M.drumBus.connect(M.dFx).connect(M.fxIn);
   M.musicBus.connect(M.mDry).connect(M.master);
   /* v0.185 WIDTH (fed from the effects output, so sweeps still apply): the side signal (left minus right) above 300 Hz is boosted, so guitar, keys and strings spread wider. The lows stay mono. */
-  {const sp=ctx.createChannelSplitter(2),side=G(1),neg=G(-1),hp=BQ('highpass',300,.7),hp2=BQ('highpass',300,.7),w=G(.3),wn=G(-1),mg=ctx.createChannelMerger(2);side.channelCount=1;side.channelCountMode='explicit';
-   M.wideIn=sp;sp.connect(side,0);sp.connect(neg,1);neg.connect(side);side.connect(hp).connect(hp2).connect(w);w.connect(mg,0,0);w.connect(wn).connect(mg,0,1);mg.connect(M.master);M.widen=w}M.musicBus.connect(M.mFx).connect(M.fxIn);
+  {
+    const sp = ctx.createChannelSplitter(2),
+      side = G(1),
+      neg = G(-1),
+      hp = BQ('highpass', 300, 0.7),
+      hp2 = BQ('highpass', 300, 0.7),
+      w = G(0.3),
+      wn = G(-1),
+      mg = ctx.createChannelMerger(2);
+    side.channelCount = 1;
+    side.channelCountMode = 'explicit';
+    M.wideIn = sp;
+    sp.connect(side, 0);
+    sp.connect(neg, 1);
+    neg.connect(side);
+    side.connect(hp).connect(hp2).connect(w);
+    w.connect(mg, 0, 0);
+    w.connect(wn).connect(mg, 0, 1);
+    mg.connect(M.master);
+    M.widen = w;
+  }
+  M.musicBus.connect(M.mFx).connect(M.fxIn);
   // jet flanger
-  M.flSum=G(1);M.flDelay=ctx.createDelay(.05);M.flDelay.delayTime.value=.004;M.flWet=G(0);M.flFb=G(.2);
-  M.fxIn.connect(M.flSum);M.fxIn.connect(M.flDelay);M.flDelay.connect(M.flWet).connect(M.flSum);M.flDelay.connect(M.flFb).connect(M.flDelay);
-  const l1=osc('sine',.28,0),l1g=G(.0026);l1.connect(l1g).connect(M.flDelay.delayTime);l1.start();
+  M.flSum = G(1);
+  M.flDelay = ctx.createDelay(0.05);
+  M.flDelay.delayTime.value = 0.004;
+  M.flWet = G(0);
+  M.flFb = G(0.2);
+  M.fxIn.connect(M.flSum);
+  M.fxIn.connect(M.flDelay);
+  M.flDelay.connect(M.flWet).connect(M.flSum);
+  M.flDelay.connect(M.flFb).connect(M.flDelay);
+  const l1 = osc('sine', 0.28, 0),
+    l1g = G(0.0026);
+  l1.connect(l1g).connect(M.flDelay.delayTime);
+  l1.start();
   // phaser
-  M.phSum=G(1);M.phWet=G(0);M.phFb=G(.45);M.flSum.connect(M.phSum);
-  const l2=osc('sine',.42,0),l2g=G(750);l2.connect(l2g);l2.start();let prev=M.flSum;M.ap=[];
-  for(let i=0;i<4;i++){const a=BQ('allpass',1100,.6);l2g.connect(a.frequency);prev.connect(a);prev=a;M.ap.push(a)}
-  prev.connect(M.phWet).connect(M.phSum);prev.connect(M.phFb).connect(M.ap[0]);
+  M.phSum = G(1);
+  M.phWet = G(0);
+  M.phFb = G(0.45);
+  M.flSum.connect(M.phSum);
+  const l2 = osc('sine', 0.42, 0),
+    l2g = G(750);
+  l2.connect(l2g);
+  l2.start();
+  let prev = M.flSum;
+  M.ap = [];
+  for (let i = 0; i < 4; i++) {
+    const a = BQ('allpass', 1100, 0.6);
+    l2g.connect(a.frequency);
+    prev.connect(a);
+    prev = a;
+    M.ap.push(a);
+  }
+  prev.connect(M.phWet).connect(M.phSum);
+  prev.connect(M.phFb).connect(M.ap[0]);
   // sweep filters
-  M.lp=BQ('lowpass',20000,.8);M.hp=BQ('highpass',20,.8);M.fxOut=G(1);M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);if(M.wideIn)M.fxOut.connect(M.wideIn);
+  M.lp = BQ('lowpass', 20000, 0.8);
+  M.hp = BQ('highpass', 20, 0.8);
+  M.fxOut = G(1);
+  M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);
+  if (M.wideIn) M.fxOut.connect(M.wideIn);
   // tape echo + spring-ish reverb
-  M.echoIn=G(1);M.echoSend=G(0);M.echo=ctx.createDelay(2);M.echoFb=G(.4);M.echoLp=BQ('lowpass',2800);M.echoOut=G(.8);
-  M.fxOut.connect(M.echoSend).connect(M.echoIn);M.echoIn.connect(M.echo);M.echo.connect(M.echoLp).connect(M.echoFb).connect(M.echo);M.echo.connect(M.echoOut).connect(M.master);
-  M.verbSend=G(0);M.verb=ctx.createConvolver();M.verb.buffer=makeRoomIR(2.2,[24,17,11],.02,.45,irEnergy(makeIR(2.6,.025,.8,9000,1500)));/* v1.0: a modelled hall, about 24 x 17 m */M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);/* v1.0: the strings always sit a little in the hall, like a real section on a stage */if(M.post&&M.post.hstr){M.hsHall=G(.1);M.post.hstr.connect(M.hsHall).connect(M.verb)}
+  M.echoIn = G(1);
+  M.echoSend = G(0);
+  M.echo = ctx.createDelay(2);
+  M.echoFb = G(0.4);
+  M.echoLp = BQ('lowpass', 2800);
+  M.echoOut = G(0.8);
+  M.fxOut.connect(M.echoSend).connect(M.echoIn);
+  M.echoIn.connect(M.echo);
+  M.echo.connect(M.echoLp).connect(M.echoFb).connect(M.echo);
+  M.echo.connect(M.echoOut).connect(M.master);
+  M.verbSend = G(0);
+  M.verb = ctx.createConvolver();
+  M.verb.buffer = makeRoomIR(2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500)));
+  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);
+  /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
+    M.hsHall = G(0.1);
+    M.post.hstr.connect(M.hsHall).connect(M.verb);
+  }
   /* space: slapback on the guitar (opposite side), a bright plate on chords, strings and hook */
-  {const sl=ctx.createDelay(.2);sl.delayTime.value=.095;const lp=BQ('lowpass',3500,.6),g=G(.2),pn=mkPan(.5,M.pump);M.chankIn.connect(sl).connect(lp).connect(g).connect(pn)}
-  M.plate=ctx.createConvolver();M.plate.buffer=makeIR(1.9,.012,.15,12000,3500);/* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */M.snSend=G(.6);M.snSend.connect(M.plate);
-  {const hp=BQ('highpass',380,.6),g=G(.45);M.plate.connect(hp).connect(g).connect(M.musicBus);M.plSend={};M.ecSend={};PL.forEach(p=>{if(p==='bass')return;M.plSend[p]=G(0);M.ecSend[p]=G(0);M.post[p].connect(M.plSend[p]).connect(M.plate)});setSpace();M.hkPl=G(0);M.miLead.connect(M.hkPl).connect(M.plate)}
-  {M.lPP=G(0);const dl=ctx.createDelay(2),dr=ctx.createDelay(2),fb=G(.38),lp=BQ('lowpass',4000,.6),pl=mkPan(-.75,M.musicBus),pr=mkPan(.75,M.musicBus);M.lead.connect(M.lPP);M.lPP.connect(lp);lp.connect(dl);lp.connect(dr);dl.connect(pl);dr.connect(pr);dl.connect(fb);fb.connect(lp);M.lppL=dl;M.lppR=dr}
-  M.leadEcho=G(ERA[S.era].le*.5);M.lead.connect(M.leadEcho).connect(M.echoIn);PL.forEach(p=>{if(M.ecSend[p])M.post[p].connect(M.ecSend[p]).connect(M.echoIn)});
-  M.strEcho.connect(M.echoIn);PL.forEach(p=>M[p].gain.value=M.BG[p]);setWah();setTempoNodes();setGrit();kit();applyScene(curScene(),.01);applySounds();initMI();smpRestore();vinylOn();try{applyMaster()}catch(e){}}
+  {
+    const sl = ctx.createDelay(0.2);
+    sl.delayTime.value = 0.095;
+    const lp = BQ('lowpass', 3500, 0.6),
+      g = G(0.2),
+      pn = mkPan(0.5, M.pump);
+    M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
+  }
+  M.plate = ctx.createConvolver();
+  M.plate.buffer = makeIR(1.9, 0.012, 0.15, 12000, 3500);
+  /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
+  M.snSend.connect(M.plate);
+  {
+    const hp = BQ('highpass', 380, 0.6),
+      g = G(0.45);
+    M.plate.connect(hp).connect(g).connect(M.musicBus);
+    M.plSend = {};
+    M.ecSend = {};
+    PL.forEach(p => {
+      if (p === 'bass') return;
+      M.plSend[p] = G(0);
+      M.ecSend[p] = G(0);
+      M.post[p].connect(M.plSend[p]).connect(M.plate);
+    });
+    setSpace();
+    M.hkPl = G(0);
+    M.miLead.connect(M.hkPl).connect(M.plate);
+  }
+  {
+    M.lPP = G(0);
+    const dl = ctx.createDelay(2),
+      dr = ctx.createDelay(2),
+      fb = G(0.38),
+      lp = BQ('lowpass', 4000, 0.6),
+      pl = mkPan(-0.75, M.musicBus),
+      pr = mkPan(0.75, M.musicBus);
+    M.lead.connect(M.lPP);
+    M.lPP.connect(lp);
+    lp.connect(dl);
+    lp.connect(dr);
+    dl.connect(pl);
+    dr.connect(pr);
+    dl.connect(fb);
+    fb.connect(lp);
+    M.lppL = dl;
+    M.lppR = dr;
+  }
+  M.leadEcho = G(ERA[S.era].le * 0.5);
+  M.lead.connect(M.leadEcho).connect(M.echoIn);
+  PL.forEach(p => {
+    if (M.ecSend[p]) M.post[p].connect(M.ecSend[p]).connect(M.echoIn);
+  });
+  M.strEcho.connect(M.echoIn);
+  PL.forEach(p => (M[p].gain.value = M.BG[p]));
+  setWah();
+  setTempoNodes();
+  setGrit();
+  kit();
+  applyScene(curScene(), 0.01);
+  applySounds();
+  initMI();
+  smpRestore();
+  vinylOn();
+  try {
+    applyMaster();
+  } catch (e) {}
+}
 /* v1.1 PHASED HATS: the drums and percussion above 5 kHz through a 4-stage phaser that sweeps once per bar, added on top */
-function hatPhaserInit(){if(!ctx||M.hph||!M.post||!M.post.drums)return;const hp=BQ('highpass',5200,.7),hp2=BQ('highpass',5200,.7),wet=G(0),lfo=osc('sine',1/(16*sd()),0),dep=G(2400),ap=[];
-  lfo.connect(dep);let prev=hp2;for(let i=0;i<4;i++){const a=BQ('allpass',3200,.7);dep.connect(a.frequency);prev.connect(a);prev=a;ap.push(a)}
-  M.post.drums.connect(hp);if(M.post.perc)M.post.perc.connect(hp);hp.connect(hp2);prev.connect(wet).connect(M.cut);M.hph={wet,lfo,ap}}
-function setWah(){if(!M.wahDry)return;const t=ctx.currentTime,w=wahMode()?wahAmt()*(wahMode()==='env'?.6:1):0;M.wahDry.gain.setTargetAtTime(1-w,t,.02);M.wahWet.gain.setTargetAtTime(2.2*w,t,.02)}
-function setTempoNodes(){try{miPost({ev:'cfg',bpm:S.bpm})}catch(e){}if(typeof smpPlayBuf==='function'&&SMP&&ctx)setTimeout(()=>{try{smpPlayBuf(false)}catch(e){}},0);try{syncMotion()}catch(e){}if(ctx){M.echo.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05);if(M.bEchoD)M.bEchoD.delayTime.setTargetAtTime(60/S.bpm/4,ctx.currentTime,.05);if(M.lppL){M.lppL.delayTime.setTargetAtTime(60/S.bpm/2,ctx.currentTime,.05);M.lppR.delayTime.setTargetAtTime(60/S.bpm*.75,ctx.currentTime,.05)}}}
-function setGrit(){if(!M.tapeSh)return;const g=S.grit,c=new Float32Array(1024),dr=1+g*.85;for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(dr*x+.08*g*x*x)/Math.tanh(dr)}M.tapeSh.curve=c;M.tapeLP.frequency.setTargetAtTime(18500-g*5000,ctx.currentTime,.05);M.hiss.gain.setTargetAtTime(g*.006,ctx.currentTime,.1)}
-const held={};
-function setFx(n,v,tc){if(!ctx)return;const t=ctx.currentTime;tc=tc||.03;
-  if(n==='fl'){M.flWet.gain.setTargetAtTime(v*.9,t,tc);M.flFb.gain.setTargetAtTime(.2+.6*v,t,tc)}
-  else if(n==='ph'){M.phWet.gain.setTargetAtTime(v*.9,t,tc)}
-  else if(n==='fi'){const lp=v<0?20000*Math.pow(.011,-v):20000,hp=v>0?20*Math.pow(160,v):20,q=.8+Math.abs(v)*5;
-   M.lp.frequency.setTargetAtTime(lp,t,tc);M.hp.frequency.setTargetAtTime(hp,t,tc);M.lp.Q.setTargetAtTime(v<0?q:.8,t,tc);M.hp.Q.setTargetAtTime(v>0?q:.8,t,tc)}
-  else if(n==='ec'){M.echoSend.gain.setTargetAtTime(v*.7,t,tc);M.echoFb.gain.setTargetAtTime(.35+.35*v,t,tc)}
-  else if(n==='rv'){M.verbSend.gain.setTargetAtTime(v*.8,t,tc)}
-  S.fxNow=S.fxNow||{};S.fxNow[n]=v}
-function setTarget(g){if(!ctx)return;const t=ctx.currentTime,d=g!=='music'?1:0,m=g!=='drums'?1:0;
-  M.dFx.gain.setTargetAtTime(d,t,.02);M.dDry.gain.setTargetAtTime(1-d,t,.02);M.mFx.gain.setTargetAtTime(m,t,.02);M.mDry.gain.setTargetAtTime(1-m,t,.02)}
-function applyScene(sc,tc){FXN.forEach(n=>{if(!held[n])setFx(n,sc[n]||0,tc)});setTarget(sc.target);drawFx()}
+function hatPhaserInit() {
+  if (!ctx || M.hph || !M.post || !M.post.drums) return;
+  const hp = BQ('highpass', 5200, 0.7),
+    hp2 = BQ('highpass', 5200, 0.7),
+    wet = G(0),
+    lfo = osc('sine', 1 / (16 * sd()), 0),
+    dep = G(2400),
+    ap = [];
+  lfo.connect(dep);
+  let prev = hp2;
+  for (let i = 0; i < 4; i++) {
+    const a = BQ('allpass', 3200, 0.7);
+    dep.connect(a.frequency);
+    prev.connect(a);
+    prev = a;
+    ap.push(a);
+  }
+  M.post.drums.connect(hp);
+  if (M.post.perc) M.post.perc.connect(hp);
+  hp.connect(hp2);
+  prev.connect(wet).connect(M.cut);
+  M.hph = { wet, lfo, ap };
+}
+function setWah() {
+  if (!M.wahDry) return;
+  const t = ctx.currentTime,
+    w = wahMode() ? wahAmt() * (wahMode() === 'env' ? 0.6 : 1) : 0;
+  M.wahDry.gain.setTargetAtTime(1 - w, t, 0.02);
+  M.wahWet.gain.setTargetAtTime(2.2 * w, t, 0.02);
+}
+function setTempoNodes() {
+  try {
+    miPost({ ev: 'cfg', bpm: S.bpm });
+  } catch (e) {}
+  if (typeof smpPlayBuf === 'function' && SMP && ctx)
+    setTimeout(() => {
+      try {
+        smpPlayBuf(false);
+      } catch (e) {}
+    }, 0);
+  try {
+    syncMotion();
+  } catch (e) {}
+  if (ctx) {
+    M.echo.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
+    if (M.bEchoD) M.bEchoD.delayTime.setTargetAtTime(60 / S.bpm / 4, ctx.currentTime, 0.05);
+    if (M.lppL) {
+      M.lppL.delayTime.setTargetAtTime(60 / S.bpm / 2, ctx.currentTime, 0.05);
+      M.lppR.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
+    }
+  }
+}
+function setGrit() {
+  if (!M.tapeSh) return;
+  const g = S.grit,
+    c = new Float32Array(1024),
+    dr = 1 + g * 0.85;
+  for (let i = 0; i < 1024; i++) {
+    const x = i / 511.5 - 1;
+    c[i] = Math.tanh(dr * x + 0.08 * g * x * x) / Math.tanh(dr);
+  }
+  M.tapeSh.curve = c;
+  M.tapeLP.frequency.setTargetAtTime(18500 - g * 5000, ctx.currentTime, 0.05);
+  M.hiss.gain.setTargetAtTime(g * 0.006, ctx.currentTime, 0.1);
+}
+const held = {};
+function setFx(n, v, tc) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  tc = tc || 0.03;
+  if (n === 'fl') {
+    M.flWet.gain.setTargetAtTime(v * 0.9, t, tc);
+    M.flFb.gain.setTargetAtTime(0.2 + 0.6 * v, t, tc);
+  } else if (n === 'ph') {
+    M.phWet.gain.setTargetAtTime(v * 0.9, t, tc);
+  } else if (n === 'fi') {
+    const lp = v < 0 ? 20000 * Math.pow(0.011, -v) : 20000,
+      hp = v > 0 ? 20 * Math.pow(160, v) : 20,
+      q = 0.8 + Math.abs(v) * 5;
+    M.lp.frequency.setTargetAtTime(lp, t, tc);
+    M.hp.frequency.setTargetAtTime(hp, t, tc);
+    M.lp.Q.setTargetAtTime(v < 0 ? q : 0.8, t, tc);
+    M.hp.Q.setTargetAtTime(v > 0 ? q : 0.8, t, tc);
+  } else if (n === 'ec') {
+    M.echoSend.gain.setTargetAtTime(v * 0.7, t, tc);
+    M.echoFb.gain.setTargetAtTime(0.35 + 0.35 * v, t, tc);
+  } else if (n === 'rv') {
+    M.verbSend.gain.setTargetAtTime(v * 0.8, t, tc);
+  }
+  S.fxNow = S.fxNow || {};
+  S.fxNow[n] = v;
+}
+function setTarget(g) {
+  if (!ctx) return;
+  const t = ctx.currentTime,
+    d = g !== 'music' ? 1 : 0,
+    m = g !== 'drums' ? 1 : 0;
+  M.dFx.gain.setTargetAtTime(d, t, 0.02);
+  M.dDry.gain.setTargetAtTime(1 - d, t, 0.02);
+  M.mFx.gain.setTargetAtTime(m, t, 0.02);
+  M.mDry.gain.setTargetAtTime(1 - m, t, 0.02);
+}
+function applyScene(sc, tc) {
+  FXN.forEach(n => {
+    if (!held[n]) setFx(n, sc[n] || 0, tc);
+  });
+  setTarget(sc.target);
+  drawFx();
+}
 
-function noiseSrc(t,dur){const n=ctx.createBufferSource();n.buffer=M.noise;n.loop=true;n.start(t,Math.random()*.5);n.stop(t+dur);return n}
+function noiseSrc(t, dur) {
+  const n = ctx.createBufferSource();
+  n.buffer = M.noise;
+  n.loop = true;
+  n.start(t, Math.random() * 0.5);
+  n.stop(t + dur);
+  return n;
+}
 /* bass duck on every kick: how low it dips (gain), how long it stays down (s), how fast it comes back (time constant) */
 /* measured v0.154: below 110 Hz the kick is 4-9 dB above every bass sound, so a light duck is enough. DEEP SUB sits within 4 dB: it ducks deeper. */
-const DUCK={g:.5,hold:.035,rel:.08,sub:{g:.38,hold:.05,rel:.09}};/* v1.1 deeper: -6 dB (deep sub -8.4 dB), held a bit longer, so kick and bass stop fighting below 150 Hz */
+const DUCK = {
+  g: 0.5,
+  hold: 0.035,
+  rel: 0.08,
+  sub: { g: 0.38, hold: 0.05, rel: 0.09 }
+}; /* v1.1 deeper: -6 dB (deep sub -8.4 dB), held a bit longer, so kick and bass stop fighting below 150 Hz */
 /* v1.0 PUMP per part: hook, chords, strings and guitar each duck under the kick by their own amount, on top of the band's pump (as on current disco house records, where every pad and pluck has its own ducking). The number is where each PUMP knob starts */
-const PUMP_OWN={lead:.3,keys:.15,hstr:.19,chank:.07};/* by ear: chords, strings and guitar a tad lower than they started */
-function pumpAt(t){try{smpPumpAt(t)}catch(e){}/* v0.227: shakers duck under the kick too, so they breathe with it */if(M.shk){M.shk.gain.cancelScheduledValues(t);M.shk.gain.setTargetAtTime(.5,t,.003);M.shk.gain.setTargetAtTime(1,t+.025,.07)}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.pPump&&typeof kn==='function')for(const p in PUMP_OWN){const hp=kn(p,'pump',PUMP_OWN[p]),g=M.pPump[p];if(g&&hp>0){g.gain.setTargetAtTime(1-hp*.75,t,.004);g.gain.setTargetAtTime(1,t+.035,.09)}}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;/* v1.0 the bass PUMP knob: half-way is the duck as it always was */M.bassDuck.gain.setTargetAtTime(Math.max(.05,1-(1-D.g)*2*(typeof kn==='function'?kn('bass','pump',.5):.5)),t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
+const PUMP_OWN = {
+  lead: 0.3,
+  keys: 0.15,
+  hstr: 0.19,
+  chank: 0.07
+}; /* by ear: chords, strings and guitar a tad lower than they started */
+function pumpAt(t) {
+  try {
+    smpPumpAt(t);
+  } catch (e) {}
+  /* v0.227: shakers duck under the kick too, so they breathe with it */ if (M.shk) {
+    M.shk.gain.cancelScheduledValues(t);
+    M.shk.gain.setTargetAtTime(0.5, t, 0.003);
+    M.shk.gain.setTargetAtTime(1, t + 0.025, 0.07);
+  }
+  const d = S.pump;
+  if (d > 0) {
+    M.pump.gain.setTargetAtTime(1 - d * 0.85, t, 0.004);
+    M.pump.gain.setTargetAtTime(1, t + 0.03, 0.08);
+  }
+  if (M.pPump && typeof kn === 'function')
+    for (const p in PUMP_OWN) {
+      const hp = kn(p, 'pump', PUMP_OWN[p]),
+        g = M.pPump[p];
+      if (g && hp > 0) {
+        g.gain.setTargetAtTime(1 - hp * 0.75, t, 0.004);
+        g.gain.setTargetAtTime(1, t + 0.035, 0.09);
+      }
+    }
+  if (M.bassDuck && bassStyle() !== 'pulse') {
+    const D = sndId('bass') === 'sub' ? DUCK.sub : DUCK;
+    /* v1.0 the bass PUMP knob: half-way is the duck as it always was */ M.bassDuck.gain.setTargetAtTime(
+      Math.max(0.05, 1 - (1 - D.g) * 2 * (typeof kn === 'function' ? kn('bass', 'pump', 0.5) : 0.5)),
+      t,
+      0.003
+    );
+    M.bassDuck.gain.setTargetAtTime(1, t + D.hold, D.rel);
+  }
+  if (M.shk) {
+    M.shk.gain.setTargetAtTime(0.25, t, 0.003);
+    M.shk.gain.setTargetAtTime(1, t + 0.02, 0.077);
+  }
+}
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
-const GRIT_DEF={drums:.12,perc:.08,bass:.15,chank:.12,keys:.15,lead:.15,hstr:.1};
-const SPACE_DEF={drums:.08,perc:.25,bass:0,chank:.3,keys:.4,lead:.5,hstr:.75};
-const DRIFT={chank:[.11,180],keys:[.07,260],lead:[.09,300],hstr:[.05,350]};
-const gritOf=p=>S.pgrit&&S.pgrit[p]!=null?S.pgrit[p]:GRIT_DEF[p];
-const spaceOf=p=>S.pspace&&S.pspace[p]!=null?S.pspace[p]:SPACE_DEF[p];
-function setDrive(p){if(!M.drv||!M.drv[p])return;const g=gritOf(p),k=1+g*2.5,c=new Float32Array(2048);
-  for(let i=0;i<2048;i++){const x=i/1023.5-1,y=x+.18*g*x*x;c[i]=Math.tanh(k*y)/Math.tanh(k)}M.drv[p].curve=c;M.drvOut[p].gain.value=2/(1+g*.4)}
-function setSpace(){if(!M.plSend)return;const t=ctx.currentTime;PL.forEach(p=>{if(!M.plSend[p])return;const v=spaceOf(p);M.plSend[p].gain.setTargetAtTime(v*.5,t,.05);M.ecSend[p].gain.setTargetAtTime(v*(p==='drums'?.15:.32),t,.05)})}
+const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.15, lead: 0.15, hstr: 0.1 };
+const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
+const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
+const gritOf = p => (S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : GRIT_DEF[p]);
+const spaceOf = p => (S.pspace && S.pspace[p] != null ? S.pspace[p] : SPACE_DEF[p]);
+function setDrive(p) {
+  if (!M.drv || !M.drv[p]) return;
+  const g = gritOf(p),
+    k = 1 + g * 2.5,
+    c = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) {
+    const x = i / 1023.5 - 1,
+      y = x + 0.18 * g * x * x;
+    c[i] = Math.tanh(k * y) / Math.tanh(k);
+  }
+  M.drv[p].curve = c;
+  M.drvOut[p].gain.value = 2 / (1 + g * 0.4);
+}
+function setSpace() {
+  if (!M.plSend) return;
+  const t = ctx.currentTime;
+  PL.forEach(p => {
+    if (!M.plSend[p]) return;
+    const v = spaceOf(p);
+    M.plSend[p].gain.setTargetAtTime(v * 0.5, t, 0.05);
+    M.ecSend[p].gain.setTargetAtTime(v * (p === 'drums' ? 0.15 : 0.32), t, 0.05);
+  });
+}
 
 /* RESET AUDIO: close the audio engine and start a fresh one (fixes stutter after the phone hiccups) */
-function resetAudio(keep,quiet){const was=S.playing;if(was)stop();try{dropMI()}catch(e){}try{if(ctx)ctx.close()}catch(e){}ctx=null;
-  for(const k in M)delete M[k];if(!keep){for(const k in KITS)delete KITS[k];for(const k in PKITS)delete PKITS[k];ksCache.clear()}
-  ensureAudio();if(was&&!quiet)setTimeout(start,250);if(!quiet)toast('Audio reset')}
+function resetAudio(keep, quiet) {
+  const was = S.playing;
+  if (was) stop();
+  try {
+    dropMI();
+  } catch (e) {}
+  try {
+    if (ctx) ctx.close();
+  } catch (e) {}
+  ctx = null;
+  for (const k in M) delete M[k];
+  if (!keep) {
+    for (const k in KITS) delete KITS[k];
+    for (const k in PKITS) delete PKITS[k];
+    ksCache.clear();
+  }
+  ensureAudio();
+  if (was && !quiet) setTimeout(start, 250);
+  if (!quiet) toast('Audio reset');
+}
 /* STOP: fade out, then start the sound engine fresh (sample buffers are kept, so it is quick). Clears any stutter or stuck notes. */
-function stopAndReset(){S.landEpic=null;stop();if(!ctx)return;try{M.master.gain.setTargetAtTime(0,ctx.currentTime,.03)}catch(e){}clearTimeout(S.rsT);S.rsT=setTimeout(()=>{if(!S.playing)resetAudio(true,true)},160)}
+function stopAndReset() {
+  S.landEpic = null;
+  stop();
+  if (!ctx) return;
+  try {
+    M.master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+  } catch (e) {}
+  clearTimeout(S.rsT);
+  S.rsT = setTimeout(() => {
+    if (!S.playing) resetAudio(true, true);
+  }, 160);
+}
 /* coming back to the app: wake the audio up */
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+});
 
 /* reverb impulses that behave like hardware: early reflections, a pre-delay, and a tail whose highs die faster than its lows.
    sec length, pre pre-delay, er early-reflection level, hi starting brightness (Hz), lo brightness at the end (Hz) */
@@ -143,30 +977,113 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&ctx.
    Early reflections from the walls, floor and ceiling of a box room (image sources up to 2 bounces, each bounce a bit duller),
    heard by two ears 17 cm apart, then a dense tail that builds up over the first ~40 ms and dies faster in the highs than in the lows
    (low, mid and high bands each with their own decay time). Scaled to the same energy as the old reverb so the levels stay put. */
-function makeRoomIR(rt,dim,pre,hiDamp,refE){const sr=ctx.sampleRate,n=Math.floor(sr*Math.min(rt*1.25,4)),ir=ctx.createBuffer(2,n,sr),[X,Y,Z]=dim,src=[X*.5,Y*.68,1.3],p0=Math.floor(sr*pre);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c),ear=[X*.5+(c?.085:-.085),Y*.3,1.2],rnd=()=>Math.random()*2-1;let first=1e9;
-   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let k=-1;k<=1;k++){const ord=Math.abs(i)+Math.abs(j)+Math.abs(k);if(!ord||ord>2)continue;
-    const im=[i*X+(i%2?X-src[0]:src[0]),j*Y+(j%2?Y-src[1]:src[1]),k*Z+(k%2?Z-src[2]:src[2])],dist=Math.hypot(im[0]-ear[0],im[1]-ear[1],im[2]-ear[2]),at=p0+Math.floor(dist/343*sr);if(at>=n)continue;first=Math.min(first,at);
-    const g=Math.pow(.78,ord)/Math.max(1,dist)*1.6,w=1+ord*2;for(let q=0;q<w&&at+q<n;q++)d[at+q]+=(c&&ord===1?.9:1)*g/w*(q?.6:1)}
-   const t0=Math.min(first,p0+Math.floor(sr*.012)),RT=[rt*1.15,rt,rt*hiDamp];let lo=0,hp=0,hx=0;
-   for(let i=t0;i<n;i++){const t=(i-t0)/sr,x=rnd();lo+=.06*(x-lo);hp=.65*(hp+x-hx);hx=x;const mid=x-lo-hp*.6;
-    const v=lo*1.6*Math.exp(-6.9*t/RT[0])+mid*.55*Math.exp(-6.9*t/RT[1])+hp*.35*Math.exp(-6.9*t/RT[2]);d[i]+=v*Math.min(1,t/.04)*.22}}
-  if(refE){let e=0;for(let c=0;c<2;c++)for(const v of ir.getChannelData(c))e+=v*v;const g=Math.sqrt(refE/Math.max(e,1e-12));for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}}
-  return ir}
-const irEnergy=ir=>{let e=0;for(let c=0;c<ir.numberOfChannels;c++)for(const v of ir.getChannelData(c))e+=v*v;return e};
-function makeIR(sec,pre,er,hi,lo){const sr=ctx.sampleRate,n=Math.floor(sr*sec),ir=ctx.createBuffer(2,n,sr),p0=Math.floor(sr*pre);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let y=0;
-   for(let i=p0;i<n;i++){const x=(i-p0)/(n-p0),fc=hi*Math.pow(lo/hi,x),a=1-Math.exp(-2*Math.PI*fc/sr);y+=a*((Math.random()*2-1)-y);d[i]=y*Math.pow(1-x,2.2)*Math.exp(-x*2.5)}
-   for(let k=0;k<9;k++){const at=p0+Math.floor(sr*(.002+Math.random()*.03));if(at<n)d[at]+=(Math.random()<.5?-1:1)*er*(1-k/10)}}
-  return ir}
+function makeRoomIR(rt, dim, pre, hiDamp, refE) {
+  const sr = ctx.sampleRate,
+    n = Math.floor(sr * Math.min(rt * 1.25, 4)),
+    ir = ctx.createBuffer(2, n, sr),
+    [X, Y, Z] = dim,
+    src = [X * 0.5, Y * 0.68, 1.3],
+    p0 = Math.floor(sr * pre);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c),
+      ear = [X * 0.5 + (c ? 0.085 : -0.085), Y * 0.3, 1.2],
+      rnd = () => Math.random() * 2 - 1;
+    let first = 1e9;
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++)
+        for (let k = -1; k <= 1; k++) {
+          const ord = Math.abs(i) + Math.abs(j) + Math.abs(k);
+          if (!ord || ord > 2) continue;
+          const im = [
+              i * X + (i % 2 ? X - src[0] : src[0]),
+              j * Y + (j % 2 ? Y - src[1] : src[1]),
+              k * Z + (k % 2 ? Z - src[2] : src[2])
+            ],
+            dist = Math.hypot(im[0] - ear[0], im[1] - ear[1], im[2] - ear[2]),
+            at = p0 + Math.floor((dist / 343) * sr);
+          if (at >= n) continue;
+          first = Math.min(first, at);
+          const g = (Math.pow(0.78, ord) / Math.max(1, dist)) * 1.6,
+            w = 1 + ord * 2;
+          for (let q = 0; q < w && at + q < n; q++) d[at + q] += (((c && ord === 1 ? 0.9 : 1) * g) / w) * (q ? 0.6 : 1);
+        }
+    const t0 = Math.min(first, p0 + Math.floor(sr * 0.012)),
+      RT = [rt * 1.15, rt, rt * hiDamp];
+    let lo = 0,
+      hp = 0,
+      hx = 0;
+    for (let i = t0; i < n; i++) {
+      const t = (i - t0) / sr,
+        x = rnd();
+      lo += 0.06 * (x - lo);
+      hp = 0.65 * (hp + x - hx);
+      hx = x;
+      const mid = x - lo - hp * 0.6;
+      const v =
+        lo * 1.6 * Math.exp((-6.9 * t) / RT[0]) +
+        mid * 0.55 * Math.exp((-6.9 * t) / RT[1]) +
+        hp * 0.35 * Math.exp((-6.9 * t) / RT[2]);
+      d[i] += v * Math.min(1, t / 0.04) * 0.22;
+    }
+  }
+  if (refE) {
+    let e = 0;
+    for (let c = 0; c < 2; c++) for (const v of ir.getChannelData(c)) e += v * v;
+    const g = Math.sqrt(refE / Math.max(e, 1e-12));
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < d.length; i++) d[i] *= g;
+    }
+  }
+  return ir;
+}
+const irEnergy = ir => {
+  let e = 0;
+  for (let c = 0; c < ir.numberOfChannels; c++) for (const v of ir.getChannelData(c)) e += v * v;
+  return e;
+};
+function makeIR(sec, pre, er, hi, lo) {
+  const sr = ctx.sampleRate,
+    n = Math.floor(sr * sec),
+    ir = ctx.createBuffer(2, n, sr),
+    p0 = Math.floor(sr * pre);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    let y = 0;
+    for (let i = p0; i < n; i++) {
+      const x = (i - p0) / (n - p0),
+        fc = hi * Math.pow(lo / hi, x),
+        a = 1 - Math.exp((-2 * Math.PI * fc) / sr);
+      y += a * (Math.random() * 2 - 1 - y);
+      d[i] = y * Math.pow(1 - x, 2.2) * Math.exp(-x * 2.5);
+    }
+    for (let k = 0; k < 9; k++) {
+      const at = p0 + Math.floor(sr * (0.002 + Math.random() * 0.03));
+      if (at < n) d[at] += (Math.random() < 0.5 ? -1 : 1) * er * (1 - k / 10);
+    }
+  }
+  return ir;
+}
 /* everything under 120 Hz in mono (the kick and bass stay centred, like on a record); above it stays stereo */
-function monoLows(dest){const inp=G(1),l1=BQ('lowpass',120,.707),l2=BQ('lowpass',120,.707),h1=BQ('highpass',120,.707),h2=BQ('highpass',120,.707),mono=G(1);
-  mono.channelCount=1;mono.channelCountMode='explicit';mono.channelInterpretation='speakers';inp.connect(l1).connect(l2).connect(mono).connect(dest);inp.connect(h1).connect(h2).connect(dest);return inp}
+function monoLows(dest) {
+  const inp = G(1),
+    l1 = BQ('lowpass', 120, 0.707),
+    l2 = BQ('lowpass', 120, 0.707),
+    h1 = BQ('highpass', 120, 0.707),
+    h2 = BQ('highpass', 120, 0.707),
+    mono = G(1);
+  mono.channelCount = 1;
+  mono.channelCountMode = 'explicit';
+  mono.channelInterpretation = 'speakers';
+  inp.connect(l1).connect(l2).connect(mono).connect(dest);
+  inp.connect(h1).connect(h2).connect(dest);
+  return inp;
+}
 
 /* ---------- the master limiter from Gliss: looks 3 ms ahead and catches true peaks (also the ones between samples) ----------
    The browser compressor before it reacts after a peak has started, so fast hits slipped through. This one sits last,
    just before the speakers and the recorder, with its ceiling at -1 dB. If the browser cannot run it, nothing changes. */
-const TPL_CODE=`
+const TPL_CODE = `
 class TPL extends AudioWorkletProcessor{
   constructor(){super();this.L=Math.round(sampleRate*.003);this.ceil=.89;this.rel=Math.exp(-1/(sampleRate*.08));
     this.buf=[new Float32Array(this.L+4),new Float32Array(this.L+4)];this.w=0;
@@ -184,12 +1101,54 @@ class TPL extends AudioWorkletProcessor{
       for(let c=0;c<O.length;c++){const B=this.buf[c%2],x=(I[c]||I[0])[i];const y=B[this.w];B[this.w]=x;O[c][i]=y*gs}this.w=(this.w+1)%L}
     if((this.cnt+=N)>=sampleRate*.1){this.port.postMessage(this.grMax);this.grMax=0;this.cnt=0}return true}}
 registerProcessor('dasco-tpl',TPL);`;
-function tplSetup(){if(!ctx||!ctx.audioWorklet||M.tplTry===ctx||S.light)return;M.tplTry=ctx;M.tpl=null;const c=ctx,urls=[];
-  try{urls.push('data:application/javascript;base64,'+btoa(TPL_CODE))}catch(e){}try{urls.push(URL.createObjectURL(new Blob([TPL_CODE],{type:'application/javascript'})))}catch(e){}
-  const load=i=>i>=urls.length?Promise.reject():c.audioWorklet.addModule(urls[i]).catch(()=>load(i+1));
-  load(0).then(()=>{if(c!==ctx||!M.out)return;const n=new AudioWorkletNode(c,'dasco-tpl',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
-    M.tplGR=0;n.port.onmessage=e=>{M.tplGR=Math.max(M.tplGR*.7,e.data)};try{M.comp.disconnect(M.out)}catch(e){}try{M.air.disconnect(M.comp)}catch(e){}M.air.connect(n);n.connect(M.out);M.tpl=n}).catch(()=>{})}
+function tplSetup() {
+  if (!ctx || !ctx.audioWorklet || M.tplTry === ctx || S.light) return;
+  M.tplTry = ctx;
+  M.tpl = null;
+  const c = ctx,
+    urls = [];
+  try {
+    urls.push('data:application/javascript;base64,' + btoa(TPL_CODE));
+  } catch (e) {}
+  try {
+    urls.push(URL.createObjectURL(new Blob([TPL_CODE], { type: 'application/javascript' })));
+  } catch (e) {}
+  const load = i => (i >= urls.length ? Promise.reject() : c.audioWorklet.addModule(urls[i]).catch(() => load(i + 1)));
+  load(0)
+    .then(() => {
+      if (c !== ctx || !M.out) return;
+      const n = new AudioWorkletNode(c, 'dasco-tpl', {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        channelCount: 2,
+        channelCountMode: 'explicit'
+      });
+      M.tplGR = 0;
+      n.port.onmessage = e => {
+        M.tplGR = Math.max(M.tplGR * 0.7, e.data);
+      };
+      try {
+        M.comp.disconnect(M.out);
+      } catch (e) {}
+      try {
+        M.air.disconnect(M.comp);
+      } catch (e) {}
+      M.air.connect(n);
+      n.connect(M.out);
+      M.tpl = n;
+    })
+    .catch(() => {});
+}
 
 /* v0.227 MOVEMENT in time with the song: the Rhodes autopan moves in quarter notes (left-right over 2 beats), the slow filter drifts on guitar, keys, hook and strings take 4, 8, 8 and 16 bars */
-function syncMotion(){if(!ctx)return;const bps=S.bpm/60,t=ctx.currentTime;if(M.gPhL)M.gPhL.frequency.setTargetAtTime(bps/8,t,.1);/* v0.242: the guitar phaser sweeps once every 2 bars, in time */if(M.rhodesLfo)M.rhodesLfo.frequency.setTargetAtTime(bps/2,t,.1);
-  const bars={chank:4,keys:8,lead:8,hstr:16};if(M.driftL)for(const p in M.driftL)M.driftL[p].frequency.setTargetAtTime(bps/(4*(bars[p]||8)),t,.1)}
+function syncMotion() {
+  if (!ctx) return;
+  const bps = S.bpm / 60,
+    t = ctx.currentTime;
+  if (M.gPhL) M.gPhL.frequency.setTargetAtTime(bps / 8, t, 0.1);
+  /* v0.242: the guitar phaser sweeps once every 2 bars, in time */ if (M.rhodesLfo)
+    M.rhodesLfo.frequency.setTargetAtTime(bps / 2, t, 0.1);
+  const bars = { chank: 4, keys: 8, lead: 8, hstr: 16 };
+  if (M.driftL) for (const p in M.driftL) M.driftL[p].frequency.setTargetAtTime(bps / (4 * (bars[p] || 8)), t, 0.1);
+}

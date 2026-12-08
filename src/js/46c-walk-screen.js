@@ -1,0 +1,803 @@
+/* ---------- the screen ---------- */
+/* v1.1: the strip fades out at an edge only where there are more steps to scroll to */
+function stepFade() {
+  const st = $('#wsteps');
+  if (!st) return;
+  st.classList.toggle('fl', st.scrollLeft > 4);
+  st.classList.toggle('fr', st.scrollLeft + st.clientWidth < st.scrollWidth - 4);
+}
+/* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge */
+function markSwap() {
+  const on0 = typeof smpOn === 'function' && smpOn();
+  [...$('#wsteps').children].forEach((b, k) => {
+    const on = on0 && PL.includes(WALK[k]) && !smpPartOn(WALK[k]);
+    b.classList.toggle('swapped', on);
+    b.title = on ? 'Replaced by the sample loop' : '';
+  });
+}
+function buildWalk() {
+  const st = $('#wsteps');
+  st.textContent = '';
+  WALK.forEach((p, i) => {
+    const b = el('button', '', WLABEL[p]);
+    b.style.setProperty('--c', COL[p] || COL.vox);
+    b.addEventListener('click', () => goStep(i));
+    st.append(b);
+  });
+  st.addEventListener('scroll', stepFade, { passive: true });
+
+  $('#wfollow').addEventListener('click', () => {
+    S.bassFollow = S.bassFollow === false;
+    S.askedFollow = true;
+    dropCache('bass');
+    sgtSay(
+      S.bassFollow !== false
+        ? S.walk.cur.keys
+          ? 'The bass follows the chords.'
+          : 'The bass will follow the chords as soon as you pick some.'
+        : 'The bass holds the root. Hypnotic.'
+    );
+    saveSoon();
+    refreshWalk();
+  });
+  $('#wgfollow').addEventListener('click', () => {
+    const gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
+    if (gm === 'fol') {
+      S.gtrFollow = false;
+      S.gtrDbl = false;
+    } else if (gm === 'hold') S.gtrDbl = true;
+    else {
+      S.gtrDbl = false;
+      S.gtrFollow = true;
+    }
+    sgtSay(
+      S.gtrDbl
+        ? 'The guitar plays the bass riff, up high.'
+        : S.gtrFollow
+          ? 'The guitar moves with the chords.'
+          : 'The guitar sits on one chord while the others move. Hypnotic.'
+    );
+    saveSoon();
+    refreshWalk();
+  });
+  $('#wdeal').addEventListener('click', () => {
+    const p = WALK[S.walk.step];
+    S.walk.cards[p] = dealFor(p);
+    refreshWalk();
+  });
+  /* v0.235: SOLO instead of SURPRISE ME: hear only this layer while you pick its card (tap again, or leave the step, to bring the band back) */
+  $('#wdice').addEventListener('click', () => {
+    const p = WALK[S.walk.step];
+    if (!PL.includes(p)) return;
+    ensureAudio();
+    walkSolo(S.walkSolo === p ? null : p);
+    if (S.walkSolo && !S.playing) start();
+    refreshWalk();
+  });
+  /* v1.0: one place to write notes: MINE → WRITE (grid + LIVE pads). Parts without a writer keep the old EDIT grid */
+  $('#wedit').addEventListener('click', () => {
+    const p = WALK[S.walk.step];
+    ensureAudio();
+    if (MINE_W[p]) {
+      S.mineLive = false;
+      mineSheet(p, 'write');
+    } else editSheet(p);
+  });
+  $('#wplayb').addEventListener('click', () => {
+    ensureAudio();
+    if (!S.playing) start();
+    S.wPlay = !S.wPlay;
+    refreshWalk();
+  });
+  $('#wtap').addEventListener('click', tapSheet);
+  $('#wrate').addEventListener('click', () => rateSheet());
+  $('#wcardsb').addEventListener('click', () => {
+    S.wTweak = false;
+    refreshWalk();
+  });
+  $('#wback').addEventListener('click', () => {
+    const p = WALK[S.walk.step];
+    if (S.wTweak && p !== 'vox' && p !== 'feel' && p !== 'sample') {
+      S.wTweak = false;
+      refreshWalk();
+    } else goStep(Math.max(0, S.walk.step - 1));
+  });
+  $('#wimp').addEventListener('click', () => {
+    ensureAudio();
+    if (!S.playing) start();
+    improvise(WALK[S.walk.step]);
+    drawKnobs(WALK[S.walk.step]);
+  });
+  $('#wundo').addEventListener('click', () => {
+    const p = WALK[S.walk.step];
+    undoPart(p);
+    drawKnobs(p);
+  });
+  $('#wab').addEventListener('click', () => {
+    const p = WALK[S.walk.step];
+    abPart(p);
+    drawKnobs(p);
+  });
+  $('#wnext').addEventListener('click', () => {
+    if (S.walk.step < WALK.length - 1) goStep(S.walk.step + 1);
+    else finish();
+  });
+}
+const dealFor0 = p =>
+  p === 'bpm' ? dealBpm() : p === 'key' ? dealKeys() : p === 'pack' ? dealPacks() : SOUNDS[p] ? dealFit(p) : [];
+/* v0.212: your saved loops are hook cards too. Sometimes one is dealt among the hooks; picking it loads the loop in place of the hook */
+let LOOP_LIST = [];
+async function refreshLoops() {
+  try {
+    LOOP_LIST = (await loopAll()).filter(v => v.kind !== 'vox');
+  } catch (e) {
+    LOOP_LIST = [];
+  }
+}
+setTimeout(refreshLoops, 1500);
+function loopCard(v) {
+  return {
+    p: 'lead',
+    loop: 1,
+    lid: v.id,
+    title: String(v.name || 'MY LOOP')
+      .toUpperCase()
+      .slice(0, 24),
+    sub: 'your loop' + (v.credit && !v.credit.file ? ' · ' + v.credit.artist : ''),
+    _pv: el('span', 'wprev lpv', '◉ SAMPLE LOOP')
+  };
+}
+function dealFor(p) {
+  const c =
+    dealFor0(
+      p
+    ); /* v0.237: one loop per groove, chosen on SAMPLE IT, so saved loops are no longer dealt among the hooks */
+  /* v0.216: your own bass lines and chord rhythms are dealt now and then too */ if (
+    p !== 'lead' &&
+    typeof MINE_W !== 'undefined' &&
+    MINE_W[p]
+  ) {
+    const L = mineOwn(p).filter(O => O.ev.length > 2);
+    if (L.length && c.length && Math.random() < 0.3) {
+      const O = rnd(L);
+      c[c.length - 1] = {
+        p,
+        mine: 1,
+        mn: O.n,
+        title: O.n,
+        sub: '★ written by you',
+        f: mineSpec(p, O),
+        dens: MINE_W[p].tpl ? 0.95 : S.players[p].dens || 0.6,
+        rs: 1
+      };
+    }
+  }
+  return c;
+}
+/* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
+function goStep(i) {
+  if (S.walkSolo) walkSolo(null);
+  S.walk.step = i;
+  /* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */ if (
+    WALK[i] === 'sample' &&
+    typeof ctx !== 'undefined' &&
+    ctx &&
+    !SMP &&
+    smpPick() === 'rec'
+  ) {
+    try {
+      digAhead();
+    } catch (e) {}
+  }
+  if (WALK[i] === 'sample') S.walk.smpOk = true;
+  if (WALK[i] !== 'sample') S.smpSolo = false;
+  S.wPlay = false;
+  S.wTweak = false;
+  const p = WALK[i];
+  if (p !== 'vox' && p !== 'feel' && p !== 'sample' && !S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
+  sgtSay(SGT[p].hi);
+  refreshWalk();
+  saveSoon();
+}
+function refreshWalk() {
+  if (S.mode !== 'walk') return;
+  const i = S.walk.step,
+    p = WALK[i],
+    T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm');
+  [...$('#wsteps').children].forEach((b, k) => {
+    if (k >= WALK.length) return;
+    b.classList.toggle('on', k === i);
+    b.classList.toggle('done', k !== i && (k < i || !!S.walk.cur[WALK[k]]));
+  });
+  markSwap();
+  {
+    const st = $('#wsteps'),
+      b = st.children[i];
+    if (b) {
+      const x = b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2;
+      st.scrollTo({ left: Math.max(0, x), behavior: st._seen ? 'smooth' : 'auto' });
+      st._seen = 1;
+    }
+    const wc = $('#wcount');
+    if (wc) wc.textContent = i + 1 + ' / ' + WALK.length;
+    setTimeout(stepFade, 350);
+  }
+  if (!$('#wsay').textContent) sgtSay(sgtText || SGT[p].hi, sgtBtns);
+  const col = COL[p] || COL.vox;
+  $('#walk').style.setProperty('--c', col);
+  $('#wcards').hidden = T;
+  $('#wknobs').hidden = !T;
+  $('#wtweaks').hidden = true;
+  if (T) {
+    if ($('#wknobs').dataset.k !== p + i) drawKnobs(p);
+  } else {
+    $('#wknobs').dataset.k = '';
+    const box = $('#wcards');
+    box.textContent = '';
+    if (p === 'vox') {
+      S.vox.forEach((v, k) => {
+        const b = el('button', 'wcard' + (v.buf ? ' on' : ''));
+        b.append(
+          el('b', '', (v.name || 'VOCAL ' + (k + 1)).toUpperCase().slice(0, 18)),
+          el(
+            'small',
+            '',
+            v.buf
+              ? v.buf.duration.toFixed(1) +
+                  ' s · ' +
+                  (VOX_ROLES.find(r => r[0] === voxRole(k)) || [0, ''])[1] +
+                  ' · tap to play'
+              : 'tap to record or load'
+          )
+        );
+        /* v1.0: tap plays it, the ✎ corner button edits it (no more long press) */
+        b.addEventListener('click', () => {
+          ensureAudio();
+          if (v.buf) playVox(k, ctx.currentTime + 0.02);
+          else voxSheet(k, 'get');
+        });
+        if (v.buf) {
+          const ed = el('span', 'wedit', '✎');
+          ed.addEventListener('click', ev => {
+            ev.stopPropagation();
+            voxSheet(k);
+          });
+          b.append(ed);
+        }
+        box.append(b);
+      });
+      /* v0.230: one card to place your vocals in the song */ {
+        const n = S.vox.filter(q => q.buf).length,
+          b = el('button', 'wcard wmine');
+        b.append(
+          el('b', '', 'IN THE SONG'),
+          el('small', '', n ? 'where each vocal plays: tap to arrange' : 'load a vocal first, then arrange it here')
+        );
+        b.addEventListener('click', () => voxPlanSheet());
+        box.append(b);
+      }
+    } else {
+      if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
+      if (p === 'key' && !S.walk.cards.key.some(c => c.own)) S.walk.cards.key.push(ownKeyCard());
+      const off = PL.includes(p) && S.players[p] && S.players[p].mute;
+      S.walk.cards[p].forEach(c => {
+        const cur = S.walk.cur[p],
+          on = c.mine
+            ? !!(S.players[p].spec && S.players[p].spec.ownN === c.mn && !off)
+            : c.loop
+              ? !!(SMP && SMP.lid === c.lid && S.smp.on)
+              : !off && cur && cur.title === c.title && cur.sub === c.sub && cur.rs === c.rs;
+        const b = el('button', 'wcard' + (on ? ' on' : '') + (S.qCard === c ? ' q' : ''));
+        b.append(
+          el('b', '', c.title),
+          el('small', '', p === 'bpm' && c.short ? c.short : cardSub(c)),
+          p === 'bpm'
+            ? on
+              ? bpmPulse(c.bpm)
+              : el('span')
+            : p === 'key'
+              ? c._pv || (c._pv = keyPrev(c))
+              : p === 'pack'
+                ? c._pv || (c._pv = packPrev(c))
+                : c._pv || (c._pv = preview(c))
+        );
+        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm')
+          b.append(el('em', 'wtap', 'TAP AGAIN TO TWEAK'));
+        b.addEventListener('click', () =>
+          p === 'key' ? (c.own ? keyOwnSheet(c) : pickKey(c)) : p === 'pack' ? pickPack(c) : pickCard(c)
+        );
+        box.append(b);
+      });
+      /* v0.182: NONE, leave this part out of the groove (no bassline, no percussion...). Picking any card brings it back. */
+      /* v1.0: CHORDS has no NONE card: the cards choose the progression, the KEYS ON/OFF button (next to SOLO) mutes the chord sound and keeps the progression */
+      if (PL.includes(p)) {
+        if (p !== 'keys') {
+          const b = el('button', 'wcard wnone' + (off ? ' on' : ''));
+          b.append(
+            el('b', '', 'NONE'),
+            el('small', '', off ? 'this part is out · tap a card to bring it back' : 'leave this part out')
+          );
+          b.addEventListener('click', () => {
+            ensureAudio();
+            S.players[p].mute = !off;
+            S.qCard = null;
+            dirty();
+            saveSoon();
+            refreshWalk();
+          });
+          box.append(b);
+        }
+        box.append(mineCard(p));
+        /* v1.0 CHORDS MUTE: the sixth card on CHORDS. Silences the chord sound, the progression keeps guiding bass, hook and strings */
+        if (p === 'keys') {
+          const km = el('button', 'wcard wnone' + (off ? ' on' : ''));
+          km.append(
+            el('b', '', 'CHORDS MUTE'),
+            el(
+              'small',
+              '',
+              off
+                ? 'muted · the chords still guide the band · tap to hear them'
+                : 'silence the chords, keep the progression'
+            )
+          );
+          km.addEventListener('click', () => {
+            ensureAudio();
+            if (S.walkSolo) walkSolo(null);
+            S.players.keys.mute = !off;
+            dirty();
+            saveSoon();
+            refreshWalk();
+          });
+          box.append(km);
+        }
+      }
+    }
+  }
+  /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
+  $('#wimp').hidden = true;
+  $('#wab').hidden = true;
+  $('#wundo').hidden = !T || p === 'feel' || p === 'sample';
+  $('#wedit').hidden = p === 'keys' || !(EDIT[p] || MINE_W[p]) || !T;
+  $('#wplayb').hidden = true;
+  S.wPlay = false;
+  $('#wtap').hidden = p !== 'drums' || T;
+  $('#wrate').hidden = !RATE_STEPS.includes(p) || !isDev();
+  $('#wdeal').hidden = p === 'vox' || p === 'bpm' || T;
+  $('#wdice').hidden = !PL.includes(p);
+  {
+    /* v1.1 BASS FOLLOWS CHORDS: always visible on the BASS and CHORDS card screens */ const fb = $('#wfollow'),
+      fo = S.bassFollow !== false;
+    fb.hidden = !(['bass', 'keys'].includes(p) && !T);
+    fb.textContent = fo ? 'BASS FOLLOWS CHORDS' : 'BASS STAYS ON ROOT';
+    fb.classList.toggle('on', fo);
+    /* the same for the guitar: follows, holds one chord, or doubles the bass */ const gb = $('#wgfollow'),
+      gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
+    gb.hidden = !(p === 'chank' && !T);
+    gb.textContent =
+      gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR FOLLOWS CHORDS' : 'GUITAR HOLDS ONE CHORD';
+    gb.classList.toggle('on', gm !== 'hold');
+  }
+  $('#wdice').classList.toggle('on', S.walkSolo === p);
+  $('#wdice').textContent = S.walkSolo === p ? 'SOLO ON' : 'SOLO';
+  $('#wcardsb').hidden = true;
+  $('#wback').textContent = T && p !== 'feel' && p !== 'sample' ? '◂ CARDS' : '◂ BACK';
+  $('#wplayb').classList.toggle('on', !!S.wPlay);
+  const pl = T && (p === 'bass' || p === 'lead') && S.wPlay;
+  $('#wplay').hidden = !pl;
+  $('#walk').classList.toggle('playing', pl);
+  if (pl) {
+    S.sel = p;
+    $('#strip').style.setProperty('--c', col);
+    buildGrid();
+  }
+  $('#wback').disabled = i === 0 && !T;
+  {
+    const nx = $('#wnext');
+    nx.textContent = '';
+    if (i < WALK.length - 1) {
+      nx.append('NEXT', el('span', 'nxp', ': ' + WLABEL[WALK[i + 1]]), ' ▸');
+    } else nx.textContent = 'FINISH ▸';
+  }
+}
+/* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
+function dealKeys() {
+  const ids = Object.keys(SCALES),
+    out = [],
+    used = new Set(),
+    W = [
+      ['dorian', 28],
+      ['aeolian', 28],
+      ['ionian', 18],
+      ['mixolydian', 14],
+      ['harmonic', 7],
+      ['phrygian', 5]
+    ],
+    pickSc = () => {
+      let t = Math.random() * 100;
+      for (const [s, w] of W) {
+        t -= w;
+        if (t < 0) return s;
+      }
+      return 'aeolian';
+    };
+  const ROOTS = [4, 5, 6, 7, 8, 9, 9, 2, 0, 10, 11, 1];
+  let guard = 0;
+  while (out.length < 5 && guard++ < 200) {
+    const sc = out.length === 0 && !used.size ? S.scale : pickSc(),
+      k = out.length === 0 ? S.key : Math.random() < 0.75 ? rnd([4, 5, 7, 9, 9, 2]) : rnd(ROOTS),
+      id = k + sc;
+    if (used.has(id)) continue;
+    used.add(id);
+    out.push({
+      p: 'key',
+      key: k,
+      scale: sc,
+      title: nnFor(k, k, sc) + ' ' + SCALES[sc].n,
+      sub: SCALES[sc].d + ' · ' + camelot(k, sc),
+      rs: rint()
+    });
+  }
+  /* v1.0: more major keys: at least one sunny card (MAJOR or MIXOLYDIAN) in every deal, on a classic major-key root */
+  if (!out.some(c => c.scale === 'ionian' || c.scale === 'mixolydian')) {
+    const sc = Math.random() < 0.6 ? 'ionian' : 'mixolydian',
+      k = rnd([0, 2, 5, 7, 9, 3]),
+      c = out[out.length - 1];
+    Object.assign(c, {
+      key: k,
+      scale: sc,
+      title: nnFor(k, k, sc) + ' ' + SCALES[sc].n,
+      sub: SCALES[sc].d + ' · ' + camelot(k, sc)
+    });
+  }
+  return out;
+}
+function keyPrev(c) {
+  const r = el('span', 'wprev kbprev'),
+    k = c.key ?? S.key,
+    sc = (SCALES[c.scale] || SCALES.aeolian).s.map(x => (x + k) % 12),
+    WH = [0, 2, 4, 5, 7, 9, 11],
+    BL = [
+      [1, 1],
+      [3, 2],
+      [6, 4],
+      [8, 5],
+      [10, 6]
+    ];
+  const fill = pc => (pc === k % 12 ? 'var(--gold)' : sc.includes(pc) ? '#f3e6d0' : '#3a2a30'),
+    ink = pc => (pc === k % 12 ? 'var(--gold)' : sc.includes(pc) ? '#2a1d22' : '#120b0e');
+  let s = '<svg viewBox="0 0 70 40" preserveAspectRatio="xMidYMax meet" aria-hidden="true">';
+  WH.forEach((pc, i) => {
+    s +=
+      '<rect x="' +
+      (i * 10 + 0.5) +
+      '" y=".5" width="9" height="39" rx="1.5" fill="' +
+      fill(pc) +
+      '" stroke="#120b0e" stroke-width=".8"/>';
+  });
+  BL.forEach(([pc, at]) => {
+    s +=
+      '<rect x="' +
+      (at * 10 - 3.2) +
+      '" y=".5" width="6.4" height="24" rx="1" fill="' +
+      (sc.includes(pc) || pc === k % 12 ? (pc === k % 12 ? 'var(--gold)' : '#c9b89f') : '#120b0e') +
+      '" stroke="#120b0e" stroke-width=".8"/>';
+  });
+  r.innerHTML = s + '</svg>';
+  return r;
+}
+/* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
+/* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
+function sndSheet(p) {
+  sheet(b => {
+    b.classList.add('sndbox');
+    b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
+    const g = el('div', 'sndgrid');
+    SOUNDS[p].forEach(([id, n]) => {
+      const x = btn(n, () => {
+        ensureAudio();
+        pushHist(p);
+        setSnd(p, id);
+        if (ctx) applySounds();
+        if (!S.playing) start();
+        saveSoon();
+        $('#wknobs').dataset.k = '';
+        sgtSay(
+          rnd([
+            n + ' it is.',
+            n + '. Listen to it with the band, not alone.',
+            sgtDJ() ? 'Ah, ' + n + '. Lovely.' : n + '. Good choice, recruit.'
+          ])
+        );
+        sndSheet(p);
+      });
+      if (id === sndId(p)) x.classList.add('on');
+      g.append(x);
+    });
+    b.append(
+      g,
+      el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
+      row(
+        btn(
+          'DONE',
+          () => {
+            closeSheet();
+            $('#wknobs').dataset.k = '';
+            refreshWalk();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+}
+/* ---------- strings: the style list ---------- */
+const STR_GROUPS = [
+  ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell']],
+  ['HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll']],
+  ['LINES', ['line', 'held', 'pedal', 'answer', 'counter', 'climb', 'descend', 'discooct', 'octpulse', 'runs']],
+  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'falls', 'offfalls', 'rain']]
+];
+const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost']);
+function strStyleNow() {
+  const P = S.players.hstr;
+  if (!P || !P.spec || P.spec.ownEv) return null;
+  const k = kn('hstr', 'style', null);
+  if (k != null) return strByK(k);
+  return P.spec.style || null;
+}
+function strStyleSheet() {
+  sheet(b => {
+    b.classList.add('rhybox', 'strumbox', 'strbox');
+    const cur = strStyleNow();
+    b.append(el('h2', '', 'STRINGS STYLE'), el('p', 'minehint', 'Same sound: only what the strings play changes.'));
+    STR_GROUPS.forEach(([name, list]) => {
+      b.append(el('h3', 'strgrp', name));
+      const g = el('div', 'rhygrid rhy3');
+      list.forEach(st => {
+        const x = el('button', st === cur ? 'on' : '');
+        x.append(el('b', '', STR_NAMES[st].toUpperCase()));
+        x.addEventListener('click', () => {
+          ensureAudio();
+          const P = S.players.hstr;
+          pushHist('hstr');
+          if (S.kn && S.kn.hstr) delete S.kn.hstr.style;
+          P.spec = { style: st };
+          P.mor = null;
+          P.kept = false;
+          dropCache('hstr');
+          regen('hstr');
+          dirty();
+          if (!S.playing) start();
+          saveSoon();
+          strStyleSheet();
+        });
+        g.append(x);
+      });
+      b.append(g);
+    });
+    b.append(
+      row(
+        btn(
+          'DONE',
+          () => {
+            closeSheet();
+            $('#wknobs').dataset.k = '';
+            refreshWalk();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+}
+function strumSheet() {
+  sheet(b => {
+    b.classList.add('rhybox', 'strumbox');
+    const P = S.players.chank,
+      cur = P.spec && P.spec.g != null && !P.spec.own && P.spec.line == null ? P.spec.g % GTR_LIB.length : -1;
+    b.append(el('h2', '', 'STRUM'), el('p', 'minehint', 'Same chords, same sound: only the strum changes.'));
+    const g = el('div', 'rhygrid rhy3');
+    GTR_LIB.forEach((L, i) => {
+      const x = el('button', i === cur ? 'on' : ''),
+        v = el('span', 'rhyv');
+      for (let s = 0; s < 16; s++) {
+        const c = el('i'),
+          k = L[s % L.length];
+        if (k === 'R' || k === 'r') c.className = 'h';
+        else if (k && k !== '.') c.className = 'hl';
+        v.append(c);
+      }
+      x.append(el('b', '', GTR_NAMES[i] || 'STRUM ' + (i + 1)), v);
+      x.addEventListener('click', () => {
+        ensureAudio();
+        pushHist('chank');
+        P.spec = { g: i };
+        P.mor = null;
+        P.kept = false;
+        dropCache('chank');
+        regen('chank');
+        dirty();
+        if (!S.playing) start();
+        saveSoon();
+        strumSheet();
+      });
+      g.append(x);
+    });
+    b.append(
+      g,
+      row(
+        btn(
+          'DONE',
+          () => {
+            closeSheet();
+            $('#wknobs').dataset.k = '';
+            refreshWalk();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+}
+function rhyName(L) {
+  const b = L.slice(0, 16),
+    h = [...b].map((c, s) => (c !== '.' ? s : -1)).filter(s => s >= 0);
+  if (h.length <= 2) return 'SPARSE';
+  if (h.every(s => s % 4 === 2)) return 'OFFBEAT';
+  if (h.length >= 7) return 'BUSY';
+  if (h.some(s => s % 2 === 1)) return 'SYNCOPATED';
+  return 'STABS';
+}
+function rhythmSheet() {
+  sheet(b => {
+    b.classList.add('rhybox');
+    const lib0 = KEYS_LIB[keysKind()] || KEYS_LIB.piano,
+      lib = keysAll(keysKind()),
+      P = S.players.keys,
+      pl = P.spec && !P.spec.heldN && !P.spec.own && P.spec.l != null ? P.spec.l : -1,
+      cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl)),
+      seen = {};
+    b.append(el('h2', '', 'CHORD RHYTHM'), el('p', 'minehint', 'Same chords, same sound: only the rhythm changes.'));
+    const g = el('div', 'rhygrid');
+    lib.forEach((L, i) => {
+      const n0 = rhyName(L);
+      seen[n0] = (seen[n0] || 0) + 1;
+      const x = el('button', i === cur ? 'on' : ''),
+        v = el('span', 'rhyv');
+      for (let s = 0; s < 16; s++) {
+        const c = el('i');
+        if (L[s] && L[s] !== '.') c.className = 'h';
+        v.append(c);
+      }
+      x.append(el('b', '', n0 + ' ' + seen[n0]), v);
+      x.addEventListener('click', () => {
+        ensureAudio();
+        pushHist('keys');
+        P.spec = { ...(P.spec || {}), l: i < lib0.length ? i : 3000 + i };
+        delete P.spec.own;
+        delete P.spec.ownN;
+        delete P.spec.ownLen;
+        delete P.spec.heldN;
+        P.mor = null;
+        P.kept = false;
+        dropCache('keys');
+        regen('keys');
+        dirty();
+        if (!S.playing) start();
+        saveSoon();
+        rhythmSheet();
+      });
+      g.append(x);
+    });
+    KEYS_HELD.forEach(h => {
+      const x = el('button', P.spec && P.spec.heldN === h.n ? 'on' : ''),
+        v = el('span', 'rhyv');
+      for (let s = 0; s < 16; s++) {
+        const c = el('i'),
+          on = h.own[s] !== '.',
+          hold = h.len.some(([a, l]) => s > a && s < a + l);
+        if (on) c.className = 'h';
+        else if (hold) c.className = 'hl';
+        v.append(c);
+      }
+      x.append(el('b', '', h.n), v);
+      x.addEventListener('click', () => {
+        ensureAudio();
+        pushHist('keys');
+        P.spec = { ...(P.spec || {}), own: h.own, ownLen: h.len, heldN: h.n };
+        delete P.spec.ownN;
+        P.mor = null;
+        P.kept = false;
+        dropCache('keys');
+        regen('keys');
+        dirty();
+        if (!S.playing) start();
+        saveSoon();
+        rhythmSheet();
+      });
+      g.append(x);
+    });
+    if (g.children.length > 14) g.classList.add('rhy3');
+    b.append(
+      g,
+      row(
+        btn(
+          'DONE',
+          () => {
+            closeSheet();
+            $('#wknobs').dataset.k = '';
+            refreshWalk();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+}
+function ownKeyCard() {
+  return { p: 'key', own: 1, key: S.key, scale: S.scale, title: '✋ MY OWN', sub: 'any key, any scale', rs: -7 };
+}
+function keyOwnSheet(c) {
+  sheet(b => {
+    b.classList.add('keyown');
+    const set = (k, sc) => {
+      c.key = k;
+      c.scale = sc;
+      c.sub = nnFor(k, k, sc) + ' ' + SCALES[sc].n + ' · ' + camelot(k, sc);
+      delete c._pv;
+      pickKey(c);
+      keyOwnSheet(c);
+    };
+    b.append(el('h2', '', 'MY OWN KEY'), el('p', 'minehint', 'Tap a note, then a scale. You hear it right away.'));
+    const ng = el('div', 'konotes');
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach(k => {
+      const x = btn(nnFor(k, k, c.scale), () => set(k, c.scale));
+      if (k === c.key) x.classList.add('on');
+      ng.append(x);
+    });
+    b.append(ng);
+    const sg = el('div', 'koscales');
+    Object.entries(SCALES).forEach(([id, o]) => {
+      const x = el('button', id === c.scale ? 'on' : '');
+      x.append(el('b', '', o.n), el('small', '', o.d));
+      x.addEventListener('click', () => set(c.key, id));
+      sg.append(x);
+    });
+    b.append(sg);
+    b.append(
+      row(
+        btn(
+          'DONE',
+          () => {
+            closeSheet();
+            refreshWalk();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+}
+function pickKey(c) {
+  ensureAudio();
+  S.key = c.key;
+  S.scale = c.scale;
+  applyScale();
+  setTempoNodes();
+  if (ctx) setTimeout(kit, 200);
+  S.walk.cur.key = c;
+  const base = pcNear(c.key, 60),
+    sc = SCALES[c.scale].s,
+    t0 = ctx.currentTime + 0.05,
+    st = 60 / S.bpm / 2;
+  for (let s = 0; s < 15; s++) {
+    const d = s < 8 ? s : 14 - s,
+      m = base + sc[d % 7] + 12 * Math.floor(d / 7);
+    rhodesChord(t0 + s * st, [m], st * 0.9, 0.09);
+  }
+  rhodesChord(t0 + 15 * st, [base, base + sc[2], base + sc[4], base + sc[6]], st * 4, 0.07);
+  sgtSay(c.title + '. ' + rnd(SGT.key.ok));
+  refresh();
+  saveSoon();
+}

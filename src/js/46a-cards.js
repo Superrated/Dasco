@@ -1,0 +1,675 @@
+/* ---------- Groove Walk: Sgt. Groove guides you through the hook, one part at a time ----------
+   Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar.
+   The loop keeps playing with every part you have reached so far (50-sequencer.js, x.on).
+   To add a card type: extend deal() for that part. To change his lines: edit SGT. */
+const WALK = ['bpm', 'key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'feel', 'pack'];
+/* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
+const chShort = i => {
+  const n = chordName(i),
+    m = /^[A-G][#♯b♭]?(m(?!aj))?/.exec(n);
+  return m ? m[0] : n;
+};
+function cardSub(c) {
+  if (c.p === 'keys' && c.f && Array.isArray(c.f.chords)) {
+    const rest = String(c.sub || '')
+      .split(' · ')
+      .slice(1)
+      .join(' · ');
+    return (
+      c.f.chords.map(chShort).join(' · ') +
+      (c.f.rate === 2 ? ' · 2 BARS EACH' : '') +
+      (c.f.heldN ? ' · ' + c.f.heldN : '') +
+      (rest ? ' · ' + rest : '')
+    );
+  }
+  return c.sub;
+}
+const WLABEL = {
+  bpm: 'TEMPO',
+  key: 'KEY',
+  drums: 'DRUMS',
+  bass: 'BASS',
+  keys: 'CHORDS',
+  chank: 'GUITAR',
+  perc: 'PERC',
+  lead: 'HOOK',
+  hstr: 'STRINGS',
+  vox: 'VOCALS',
+  sample: 'SAMPLE IT',
+  feel: 'FEEL',
+  pack: 'PACK'
+};
+/* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
+const SGT = {
+  bpm: {
+    hi: 'Step one, recruit: how fast do we dance? Pick a tempo. Tap a card to hear it!',
+    ok: ['That is the pace. Hup!', 'Feet are moving already.']
+  },
+  key: {
+    hi: 'Next, recruit: pick a key and a scale. Tap a card to hear it!',
+    ok: ['Good ear, soldier.', 'That key will do nicely. Hup!']
+  },
+  drums: {
+    hi: 'Atten-HUT! Every groove starts with the drums. Pick a beat card, recruit!',
+    ok: ['Four on the floor! That is an ORDER!', 'Kick like you mean it, soldier!', 'Now THAT is a beat. Hup!']
+  },
+  bass: {
+    hi: 'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',
+    ok: ['Low end secured!', 'That bass is marching in line. Good.', 'Bass and drums, locked. At ease... almost.']
+  },
+  keys: {
+    hi: 'Chords, corporal. Pick a vibe: moody, sunny, Italo drama...',
+    ok: ['Nice colours, soldier.', 'Ooh. That chord change. Carry on.']
+  },
+  chank: {
+    hi: 'Guitar time. Keep it TIGHT... and loose.',
+    ok: ['Chicka-chicka. Now we are talking.', 'That scratch! Okay, okay, I felt that.']
+  },
+  perc: {
+    hi: 'Percussion. Shakers, congas, cowbell. Permission to get funky: granted.',
+    ok: ['Oh yeah, feel that shuffle.', 'More cowbell? Sir, yes sir.']
+  },
+  lead: {
+    hi: 'The hook, baby. Short, sweet, stuck in their heads all week.',
+    ok: ['Ooh, that one is catchy.', 'Hummable. Whistle-able. Dance-able.']
+  },
+  pack: {
+    hi: 'Last pick, recruit: how does your song move? Each pack brings its own fills, builds and drops, and the song length.',
+    ok: ['Now that is an arrangement.', 'The floor approves.', 'Build it, drop it.']
+  },
+  hstr: {
+    hi: 'Strings, my friend. Just a little sparkle on top. Easy does it.',
+    ok: ['Smoooth.', 'Silk sheets, baby.']
+  },
+  vox: { hi: 'Vocals. Tap a pad to record or load one, ✎ to style it. Or skip ahead, cool cat.', ok: ['Sweet voice.'] },
+  sample: {
+    hi: 'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',
+    ok: ['Filter it! Filter it!', 'Ooh, French.']
+  },
+  feel: {
+    hi: 'Nearly there, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket.',
+    ok: ['Oh, that pocket.', 'Now it breathes.', 'Funky. Very funky.']
+  }
+};
+const DICE = [
+  'Sgt. Groove rolls the dice!',
+  'Trust the dog.',
+  'Wild card! Do not ask me why.',
+  'I found this one under the couch.'
+];
+/* v1.1 CHORD MEMORY cards: one chord shape slid to every root (CHORD SHAPE: PARALLEL), a stab rhythm and a sound that suit it.
+   Progressions with roots that move in steps and leaps, so the sliding shape is heard; short stabs, never long pads. */
+const MEM_CARDS = [
+  { n: 'MEMORY STAB', s: 'one shape on the offbeats', c: [0, 4, 5, 4], own: '..9...9...9...9.', snd: 'piano' },
+  { n: 'ORGAN MEMORY', s: 'organ stabs on the and of 2 and 4', c: [0, 5, 4, 5], own: '......9.....9.7.', snd: 'organ' },
+  { n: 'FRENCH SLIDE', s: 'one stab sliding down the scale', c: [0, 5, 4, 3], own: '9..9..9...9..9..', snd: 'vasyncs' },
+  { n: 'PUSHED MEMORY', s: 'pushed stabs, very 90s', c: [0, 2, 4, 5], own: '..9..9....9..9.7', snd: 'piano' },
+  { n: 'DEEP MEMORY', s: 'two hits, lots of air', c: [0, 0, 4, 5], own: '9.....9.........', snd: 'dxep' },
+  { n: 'BRASS MEMORY', s: 'one brass shape, hit hard', c: [0, 4, 2, 5], own: '9...9..9..9...9.', snd: 'brass' },
+  /* v1.0 DEEP BREATH (np: not a chord-memory card): one chord for all four bars; soft hits on 1, 2 and 3, the main stab on the and of 3, one more on the and of 4,
+    and a little push at the end of bar 2. The rhythm of the chord on a deep house record we measured */
+  {
+    n: 'DEEP BREATH',
+    s: 'one chord, the stab lands late',
+    c: [0, 0, 0, 0],
+    own: '4...4...4.9...7.4...4...4.9...78',
+    snd: 'squelch',
+    np: 1
+  }
+];
+function memCard() {
+  const m = rnd(MEM_CARDS),
+    snd = SOUNDS.keys.some(x => x[0] === m.snd) ? m.snd : 'piano',
+    nm = (SOUNDS.keys.find(x => x[0] === snd) || [0, snd])[1];
+  return {
+    p: 'keys',
+    rs: rint(),
+    snd,
+    f: { chords: m.c.slice(), rate: 1, own: m.own, par: !m.np },
+    dens: 0.55,
+    title: m.n,
+    sub: m.s + (m.np ? ' · ' : ' · chord memory · ') + nm,
+    mem: 1
+  };
+}
+/* v1.1 26 reference songs: 77% of their chords are minor 7ths. Cards built from minor-7th chords now come up more often (weight = minor chords squared) */
+function vibePick() {
+  const W = VIBES.map(v => {
+    const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
+    return k * k + 0.5;
+  });
+  let t = Math.random() * W.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < VIBES.length; i++) {
+    t -= W[i];
+    if (t < 0) return VIBES[i];
+  }
+  return VIBES[0];
+}
+const VIBES = [
+  { n: 'MOODY', s: 'i – iv', c: [0, 2, 0, 2] },
+  { n: 'SUNNY DORIAN', s: 'i9 – IV9', c: [0, 6, 0, 6] },
+  { n: 'ITALO DRAMA', s: 'i – VI – VII – i', c: [0, 4, 5, 0] },
+  { n: 'DEEP GROOVE', s: 'i – ♭VII', c: [0, 5, 0, 5] },
+  { n: 'ONE-CHORD TRANCE', s: 'i all night', c: [0, 0, 0, 0] },
+  { n: 'CITY NIGHTS', s: 'i – III – iv – v', c: [0, 1, 2, 3] },
+  { n: 'LATE NIGHT', s: 'i – i – iv – iv', c: [0, 0, 2, 2] },
+  { n: 'SPACE LIFT', s: 'i – VI – ♭VII – ♭VII', c: [0, 4, 5, 5] },
+  { n: 'UPLIFT', s: 'iv – v – i – i', c: [2, 3, 0, 0] },
+  { n: 'FRENCH FILTER', s: 'VI – VII – i – i', c: [4, 5, 0, 0] },
+  { n: 'MIDNIGHT DRIVE', s: 'i – VI – III – VII', c: [0, 4, 1, 5] },
+  { n: 'GOSPEL LIFT', s: 'iv – IV9 – i – i', c: [2, 6, 0, 0] },
+  { n: 'NEON', s: 'i – v – VI – iv', c: [0, 3, 4, 2] },
+  { n: 'SLOW BURN', s: 'i – i – i – VI', c: [0, 0, 0, 4] },
+  { n: 'ROOFTOP', s: 'III – VI – i – VII', c: [1, 4, 0, 5] },
+  { n: 'BOOGIE', s: 'i – IV9 – i – v', c: [0, 6, 0, 3] },
+  { n: 'COSMIC', s: 'VI – VI – i – i', c: [4, 4, 0, 0] },
+  { n: 'UPTOWN', s: 'i – III – VI – v', c: [0, 1, 4, 3] },
+  { n: 'DREAMER', s: 'VII – VI – i – i', c: [5, 4, 0, 0] },
+  { n: 'TENSION', s: 'i – v – i – v', c: [0, 3, 0, 3] },
+  { n: 'DORIAN STRUT', s: 'i7 – IV13', c: [0, 8, 0, 8] },
+  { n: 'SUS CHORUS', s: 'i7 – i sus – i7 – IV13', c: [0, 7, 0, 8] },
+  { n: 'MINOR TO MAJOR', s: 'i – ♭VII – iv – IV', c: [0, 5, 2, 6] },
+  { n: 'SUNSET LOOP', s: 'i – III – v – IV', c: [0, 1, 3, 6] },
+  { n: 'COSMIC SIXTH', s: 'VI6 – ♭VII', c: [9, 5, 9, 5] },
+  { n: 'PEDAL DEEP', s: 'i – v – ii', c: [0, 3, 11, 3] },
+  { n: 'SOUL TURN', s: 'i – iv – V7 – i', c: [0, 2, 10, 0] },
+  { n: 'TWO-FIVE', s: 'ii – V7 – i – i', c: [11, 10, 0, 0] },
+  { n: 'SUS FLOAT', s: 'i sus – i – i sus – VI6', c: [7, 0, 7, 9] },
+  { n: 'VOYAGE', s: 'i – vi m11 – VI – ♭VII', c: [0, 12, 4, 5] },
+  { n: 'MIDNIGHT SOUL', s: 'ii m9 – V7 – i – VI6', c: [11, 10, 0, 9] },
+  { n: 'STAR GLOW', s: 'VI – i sus – IV13 – i', c: [4, 7, 8, 0] }
+];
+/* v1.0: 8 more progressions for the gaps: descending Italo lines, soul turnarounds with the major V, gospel lifts (IV turning minor) and climbs to the relative major */
+VIBES.push(
+  { n: 'ITALO STAIRS', s: 'i – VII – VI – V', c: [0, 5, 4, 10] },
+  { n: 'MIDNIGHT RUN', s: 'i – VII – VI – VII', c: [0, 5, 4, 5] },
+  { n: 'SOUL TURNAROUND', s: 'ii – V – i – VI', c: [11, 10, 0, 4] },
+  { n: 'PHILLY CIRCLE', s: 'VI – ii – V – i', c: [4, 11, 10, 0] },
+  { n: 'GOSPEL LIFT', s: 'i – IV – iv – V', c: [0, 6, 13, 10] },
+  { n: 'CHURCH STEPS', s: 'VI – IV13 – iv – i', c: [4, 8, 13, 0] },
+  { n: 'RISE UP', s: 'i – III – VI – VII', c: [0, 1, 4, 5] },
+  { n: 'SUNRISE', s: 'i – iv – III – VII', c: [0, 2, 1, 5] }
+);
+const BASS_NAMES = {
+  chic: 'STRUT GROOVE',
+  funk: 'TIGHT FUNK',
+  italo: 'ITALO OCTAVES',
+  octave: 'OCTAVE DISCO',
+  one: 'ONE-NOTE PUMP',
+  moog: 'MOOG SEQUENCE',
+  offbeat: 'OFFBEAT HOUSE',
+  after: 'AFTER THE KICK',
+  smooth: 'WALKING',
+  dub: 'DUB HOLD',
+  held: 'LONG ROOTS',
+  evolve: 'EVOLVING',
+  pulse: 'PULSE PUMP'
+};
+const GTR_NAMES = [
+  'TIGHT 16THS',
+  'CHOP & RING',
+  'SCRATCH',
+  'E-STABS',
+  'PUSH THE ONE',
+  'RING BOUNCE',
+  'GHOST SCRATCH',
+  'GALLOP',
+  'OFFBEAT RING',
+  'CHOP LINE',
+  'AROUND THE BEAT',
+  'ON THE AND',
+  'DOUBLE STABS',
+  'THREE-THREE-TWO',
+  'SINGLE-NOTE POPS',
+  'UPSTROKES',
+  'ROLLING THREES',
+  'OFFBEAT POP',
+  'BACKBEAT CHUCK',
+  'STRUT',
+  'CLAVE STABS',
+  'MUTED ARP',
+  'RING & RUSH',
+  'EIGHTH SCRATCH',
+  'STAB & SPACE',
+  'LATE SKANK'
+];
+const STR_NAMES = {
+  swell: 'swell',
+  stab: 'stab + echo',
+  offbeat: 'offbeat hits',
+  trem: 'tremolo',
+  ost: 'ostinato',
+  line: 'high line',
+  falls: 'falls',
+  held: 'held octaves',
+  susrep: 'swell + repeats',
+  bloom: 'slow bloom',
+  pushed: 'pushed hits',
+  dotted: 'dotted hits',
+  clave: 'clave hits',
+  answer: 'answer line',
+  climb: 'climbing line',
+  descend: 'falling line',
+  octpulse: 'octave pulse',
+  tremrise: 'tremolo rise',
+  tremgate: 'gated tremolo',
+  rain: 'rain falls',
+  offfalls: 'offbeat falls',
+  swellhit: 'swell + hit',
+  fastost: 'fast ostinato',
+  slowost: 'slow ostinato',
+  twostabs: 'two stabs',
+  roll: 'roll into the one',
+  runs: 'scale runs',
+  swelldrop: 'swell + drop',
+  counter: 'counter line',
+  quarter: 'quarter hits',
+  discooct: 'disco octaves',
+  pedal: 'pedal + pickups',
+  callswell: 'call + swell'
+};
+
+/* ---------- cards ---------- */
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+/* v0.185: guitar cards favour the effected sounds Wim kept */
+const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
+/* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,
+   and 5 of the 14 chord sounds are mellow electric pianos. Now 1 card in 5 keeps your sound, the rest take a family that the last three cards did not use */
+const KEYS_FAM = [
+  ['rhodes', 'wurli', 'dxep', 'fmep', 'vibes'],
+  ['piano'],
+  ['organ'],
+  ['clav', 'fmclav'],
+  ['brass', 'vapoly', 'vasyncs', 'squelch'],
+  ['pad', 'strings']
+];
+let keysFamLast = [];
+function keysSndDeal() {
+  if (Math.random() < 0.2) return sndId('keys');
+  const F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i)),
+    i = rnd(F.length ? F : [0]);
+  keysFamLast.push(i);
+  if (keysFamLast.length > 3) keysFamLast.shift();
+  return rnd(KEYS_FAM[i]);
+}
+const pickSnd = (p, era) =>
+  p === 'keys' && era
+    ? keysSndDeal()
+    : p === 'chank' && Math.random() < 0.7
+      ? rnd(GTR_FAV)
+      : era && Math.random() < 0.5
+        ? sndId(p)
+        : rnd(SOUNDS[p])[0];
+/* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
+   A deal of four tries to hold four different roles, so the choices feel different. */
+const TAG_T = {
+  drums: [13, 10.5],
+  bass: [9, 4],
+  keys: [3.8, 2.5],
+  chank: [11, 6.5],
+  perc: [12.5, 9],
+  lead: [5, 2],
+  hstr: [8, 4]
+};
+function cardTag(c) {
+  let pat;
+  try {
+    pat = previewPat(c);
+  } catch (e) {
+    return '';
+  }
+  if (!pat || !pat.length) return '';
+  let n = 0,
+    odd = 0;
+  pat.forEach((e, s) => {
+    if (e && Object.keys(e).length) {
+      n++;
+      if (s % 2) odd++;
+    }
+  });
+  if (!n) return '';
+  const per = n / (pat.length / 16),
+    T = TAG_T[c.p] || [8, 3],
+    sy = odd / n;
+  if (c.p !== 'drums' && c.p !== 'perc' && c.p !== 'chank' ? sy >= 0.22 : sy >= 0.42) return 'PUSHED';
+  return per >= T[0] ? 'BUSY' : per <= T[1] ? 'SPARSE' : 'STEADY';
+}
+function deal(p, wild) {
+  const out = [],
+    used = new Set(),
+    tags = new Set();
+  const id = c => (c.p === 'perc' ? c.title + c.sub : c.title); /* strings: four different moves per deal */
+  for (let k = 0; k < (wild ? 1 : 5); k++) {
+    let c,
+      best = null,
+      tries = 0;
+    do {
+      c = card(p, wild || k >= 2);
+      c.tag = cardTag(c);
+      tries++;
+      if (!used.has(id(c)) && !best) best = c;
+    } while ((used.has(id(c)) || (!wild && tags.has(c.tag))) && tries < 24);
+    if (used.has(id(c)) || tags.has(c.tag)) c = best || c;
+    used.add(id(c));
+    tags.add(c.tag);
+    if (c.tag) c.sub = c.sub + ' · ' + c.tag;
+    out.push(c);
+  }
+  return wild ? out[0] : out;
+}
+function card(p, free) {
+  const c = { p, rs: rint(), snd: pickSnd(p, !free), f: {} };
+  const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
+  if (p === 'drums') {
+    const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => free || T.era === S.era),
+      [T, i] = rnd(pool);
+    c.f = { tpl: i, oh: true, cs: 'both', gh: true };
+    c.dens = 0.6;
+    c.title = T.n + ' BEAT';
+    c.sub = 'on a ' + sn(c.snd);
+  } else if (p === 'bass') {
+    const wst = () => {
+        let t = Math.random() * BASS_STYLES.reduce((a, s) => a + BASS_TIER[s], 0);
+        for (const s of BASS_STYLES) {
+          t -= BASS_TIER[s];
+          if (t < 0) return s;
+        }
+        return 'chic';
+      },
+      st = free ? wst() : Math.random() < 0.3 ? bassStyle() : wst(),
+      n = BASS_LIB[st].length;
+    const art = rnd([
+      ['normal', 1],
+      ['legato', 1.25],
+      ['legato', 1.25]
+    ]);
+    const lng = st === 'evolve' || st === 'pulse' || st === 'held';
+    c.f = {
+      style: st,
+      line: bassDealLine(st),
+      kn: lng
+        ? { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0, move: rnd([0.35, 0.55, 0.75]) }
+        : { busy: 0.5, push: 0, walk: 0, len: art[1], oct: 0 }
+    };
+    if (lng) art[0] = 'evolving';
+    c.dens = 0.6;
+    c.title = BASS_NAMES[st] + (n > 1 ? ' ' + (c.f.line + 1) : '');
+    c.sub = sn(c.snd) + ' · ' + art[0];
+  } else if (p === 'keys') {
+    const v = vibePick();
+    c.f = {
+      chords: v.c,
+      rate: !v.c.some((x, i) => x === v.c[(i + 1) % 4]) && Math.random() < 0.3 ? 2 : 1,
+      l: keysDealL(c.snd)
+    };
+    c.dens = 0.55;
+    if (Math.random() < 0.3 && !SUSTAIN.has(c.snd)) {
+      const h = rnd(KEYS_HELD);
+      c.f.own = h.own;
+      c.f.ownLen = h.len;
+      c.f.heldN = h.n;
+    }
+    /* v1.0 chord variety: every card deals its own voicing, and often a top line, a lift at the end of the phrase or slide-ins (see KEYS_TOPS in the sequencer) */
+    {
+      const R = Math.random,
+        stab = !SUSTAIN.has(c.snd),
+        vo = R() < 0.4 ? 0.15 : R() < 0.35 ? 0.3 : R() < 0.6 ? 0.55 : 0.8;
+      c.f.kn = { voice: vo };
+      c.f.top = R() < 0.45 ? rnd(['arch', 'rise', 'fall', 'wave']) : null;
+      if (c.f.top) c.f.kn.voice = vo > 0.45 ? 0.55 : 0.15;
+      c.f.pass = stab && R() < 0.18;
+      c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
+      c.f.tags = [
+        c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
+        c.f.pass ? 'slide-ins' : c.f.lift ? 'lift' : ''
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    c.title = v.n;
+    c.sub = v.s + ' · ' + sn(c.snd) + (c.f.tags ? ' · ' + c.f.tags : '');
+  } else if (p === 'chank') {
+    if (Math.random() < 0.25) {
+      const l = dealIdx(GTR_LINES.length, GTR_LINE_SKIP);
+      c.f = { line: l };
+      c.dens = 0.7;
+      c.title = GTR_LINES[l].n;
+      c.sub = 'single notes · ' + sn(c.snd);
+    } else {
+      const g = dealIdx(GTR_LIB.length, GTR_SKIP);
+      c.f = { g };
+      c.dens = 0.7;
+      c.title = GTR_NAMES[g];
+      c.sub = sn(c.snd);
+    }
+  } else if (p === 'perc') {
+    c.dens = rnd([0.35, 0.55, 0.75]);
+    /* v1.0: a pattern that fits the sound, one main voice + at most one helper, cowbell on 1 card in 5 */ const HAND =
+        ['727', 'congas', 'bongos', '808', 'timbales'],
+      acc = i => i >= 16 && i <= 20,
+      pool = PERC_VAR.map((_, i) => i).filter(
+        i => acc(i) || (PERC_FIT[i] ? PERC_FIT[i].includes(c.snd) : HAND.includes(c.snd))
+      ),
+      pv = rnd(pool.length ? pool : [16]),
+      main = PERC_MAIN[pv],
+      cb = Math.random() < 0.2;
+    const help =
+      cb && main !== 'bell'
+        ? 'bell'
+        : main === 'bell'
+          ? rnd(['hand', 'shaker', null])
+          : Math.random() < (acc(pv) ? 0.3 : 0.5)
+            ? main === 'hand'
+              ? 'shaker'
+              : 'hand'
+            : null;
+    c.f = { cb: main === 'bell' || help === 'bell', pv, main, help };
+    const word = m =>
+      m === 'hand'
+        ? sn(c.snd)
+        : m === 'shaker'
+          ? c.snd === 'tamb'
+            ? 'TAMBOURINE'
+            : c.snd === 'cabasa'
+              ? 'CABASA'
+              : 'SHAKER'
+          : 'COWBELL';
+    c.title = PERC_NAMES[pv].toUpperCase();
+    c.sub =
+      word(main) +
+      (help ? ' + ' + word(help).toLowerCase() : '') +
+      ' · ' +
+      (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
+  } else if (p === 'lead') {
+    const k = free && Math.random() < 0.3 ? rnd(['arp', 'acid']) : 'riff';
+    c.dens = 0.45;
+    if (k === 'riff') {
+      const ok = HOOK_LIB.map((H, i) => i).filter(hookDealOk),
+        h = ok[Math.floor(Math.random() * ok.length)],
+        H = HOOK_LIB[h];
+      c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
+      c.snd = free ? rnd(SOUNDS.lead)[0] : hkMap(rnd(H.snd));
+      /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
+        H.r === 'PIANO'
+      )
+        c.snd = Math.random() < 0.75 ? 'housepiano' : rnd(['glasskeys', 'pluckbell', 'dxbell']);
+      c.title = H.n;
+      c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
+    } else {
+      c.f = { kind: k };
+      c.dens = k === 'acid' ? 0.12 : 0.3;
+      c.snd = hkMap(k === 'arp' ? rnd(['juno', 'pluck', 'bell']) : 'square');
+      /* the sound's own name on the card, not its old id */ c.title = k === 'arp' ? 'SPACE ARP' : 'ACID LINE';
+      c.sub = (k === 'arp' ? 'rolling chord notes' : 'squelchy 303-style line') + ' · ' + sn(c.snd);
+    }
+  } else if (p === 'hstr') {
+    const st = rnd(STR_STYLES.filter(x => !STR_SKIP.includes(x)));
+    c.f = { style: st };
+    if (st === 'pedal') c.f.kn = { width: 0.5 };
+    /* the pedal line is doubled in octaves */ c.dens = 0.5;
+    /* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */ c.title =
+      STR_NAMES[st].toUpperCase();
+    c.sub = sn(c.snd);
+  }
+  return c;
+}
+function applyCard(c) {
+  const P = S.players[c.p];
+  P.mor = null;
+  dropCache(c.p);
+  if (c.f && c.f.kn) {
+    S.kn = S.kn || {};
+    S.kn[c.p] = { ...(S.kn[c.p] || {}), ...c.f.kn };
+  }
+  if (c.p === 'hstr' && S.kn && S.kn.hstr) delete S.kn.hstr.style;
+  P.kept = false;
+  P.lock = false;
+  P.spec = { ...c.f };
+  P.rs = c.rs;
+  P.dens = c.dens;
+  if (c.p === 'bass') S.bassStyle = c.f.style;
+  if (c.p === 'lead') S.hookKind = c.f.kind;
+  if (c.p === 'keys') {
+    S.slots = c.f.chords.slice();
+    S.chordRate = c.f.rate === 2 ? 2 : 1;
+    S.parallel = !!c.f.par;
+    /* v1.0 the card's own variety (cards from before it leave these as they are) */ if ('top' in c.f) {
+      S.keysTop = c.f.top || null;
+      S.passing = !!c.f.pass;
+      S.keysLift = c.f.lift || null;
+    }
+  }
+  if (c.p === 'lead') S.hookDbl = false;
+  if (c.p === 'lead' && c.f && c.f.hook != null) {
+    const H = hookOf(c.f);
+    S.leadDbl = H.dbl || 0;
+    S.hookDbl = !!H.shadow;
+  }
+  if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw)
+    S.swing = DRUM_ALL[c.f.tpl].sw;
+  setSnd(c.p, c.snd);
+  regen(c.p); /* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
+  if (false) {
+  } else {
+    S.walk.cur[c.p] = c;
+    sgtSay(
+      bandTip(c.p) ||
+        (c.mem
+          ? rnd([
+              'Chord memory! One shape, slid to every chord. Pure 90s house.',
+              'One chord shape on every root, like an old sampler, kept in your key.',
+              'Memory stab. Same shape, new root, every bar.'
+            ])
+          : '') ||
+        theoryBite(c.p) ||
+        (c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + rnd(SGT[c.p].ok)
+    );
+  }
+  S.walk.cur[c.p] = c;
+  dirty();
+  refreshWalk();
+  saveSoon();
+}
+function pickCard(c) {
+  ensureAudio();
+  if (c.p === 'bpm') {
+    pickBpm(c);
+    return;
+  }
+  if (c.mine) {
+    const O = mineOwn(c.p).find(x => x.n === c.mn);
+    if (O) {
+      mineApply(c.p, O);
+      if (!S.playing) start();
+      refreshWalk();
+      saveSoon();
+    }
+    return;
+  }
+  if (c.loop) {
+    const v = LOOP_LIST.find(x => x.id === c.lid);
+    if (!v) {
+      sgtSay('That loop is gone from MY LOOPS.');
+      return;
+    }
+    if (SMP && SMP.lid === c.lid && S.smp.on) {
+      goStep(WALK.indexOf('sample'));
+      return;
+    }
+    loopLoad(v);
+    SMP.lid = c.lid;
+    smpMixSet('lead');
+    S.smp.on = true;
+    S.smpView = 'play';
+    sgtSay('Your loop ' + v.name + ' takes the hook. Tap it again to shape it on SAMPLE IT.');
+    refreshWalk();
+    saveSoon();
+    return;
+  }
+  const cur = S.walk.cur[c.p],
+    again = S.qCard === c || (cur && cur.rs === c.rs && cur.title === c.title);
+  /* the KEYS switch stays off while you pick progressions */ if (
+    S.players[c.p] &&
+    S.players[c.p].mute &&
+    c.p !== 'keys'
+  ) {
+    S.players[c.p].mute = false;
+    dirty();
+  }
+  if (again) {
+    S.wTweak = true;
+    refreshWalk();
+    const t = bandTip(c.p) || tweakLine(c.p);
+    if (t) sgtSay(t);
+    return;
+  }
+  pushHist(c.p);
+  if (S.playing) S.qCard = c;
+  else {
+    applyCard(c);
+    start();
+  }
+  refreshWalk();
+}
+
+/* THEORY BITES: about one card pick in three, Sgt. Groove teaches one small piece of music theory about the part on screen (never the same one twice in a row) */
+const THEORY = {
+  drums: [
+    'Theory: four kicks a bar is four on the floor.',
+    'Theory: the open hat between the kicks is the offbeat.',
+    'Theory: swing plays every second 16th a bit late.'
+  ],
+  bass: [
+    "Theory: the bass plays the root, the chord's name note.",
+    'Theory: an octave is the same note, twice as high.',
+    'Theory: bass and kick share the low end.'
+  ],
+  keys: [
+    'Theory: a chord is notes stacked in thirds.',
+    'Theory: minor is moody, major is bright.',
+    'Theory: the 9th makes a chord sound rich.',
+    'Theory: a progression is a row of chords.'
+  ],
+  chank: ['Theory: disco guitar is rhythm first, notes second.', 'Theory: thin guitar chords leave room for the bass.'],
+  perc: ['Theory: accents between the beats are syncopation.', 'Theory: congas trade low and high tones.'],
+  lead: [
+    'Theory: most hooks use only three to five notes.',
+    'Theory: chord notes sound stable, the others add spice.',
+    'Theory: one phrase asks, the next one answers.'
+  ],
+  hstr: [
+    'Theory: a note held over changing chords is a pedal.',
+    'Theory: a pickup is a short run into the main note.',
+    "Theory: strings sit high, out of the band's way."
+  ]
+};
+function theoryBite(p) {
+  const L = THEORY[p];
+  if (!L || Math.random() > 0.33) return '';
+  let t;
+  do {
+    t = rnd(L);
+  } while (L.length > 1 && t === theoryBite.last);
+  theoryBite.last = t;
+  return t;
+}

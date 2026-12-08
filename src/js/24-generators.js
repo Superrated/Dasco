@@ -1,0 +1,994 @@
+const GEN = {
+  drums(seed, d, r) {
+    const sp = spec('drums'),
+      T = sp && sp.ownT ? sp.ownT : sp && sp.tpl != null ? DRUM_ALL[sp.tpl] : pick(r, DRUM_T[S.era]),
+      own = !!(sp && sp.ownT),
+      a = accents(seed),
+      p = [],
+      N4 = Object.values(T).some(q => typeof q === 'string' && q.length > 32) ? 64 : 32;
+    for (let s = 0; s < N4; s++) {
+      const e = { k: vel(T.k, s) };
+      if (T.sn) e.sn = vel(T.sn, s);
+      if (T.cp) e.cp = vel(T.cp, s);
+      if (d > 0.15 && T.oh) e.oh = vel(T.oh, s);
+      if (d > 0.25) {
+        if (T.ph) e.ph = vel(T.ph, s);
+        if (T.ho) e.ho = vel(T.ho, s);
+        if (T.rd) e.rd = vel(T.rd, s);
+      }
+      if (d > 0.2) {
+        if (T.rs) e.rs = vel(T.rs, s);
+        if (T.lz) e.lz = vel(T.lz, s);
+      }
+      if (T.ch && d > 0.3) {
+        const v = vel(T.ch, s);
+        if (v && (d > 0.62 || s % 2 === 0)) e.ch = v;
+      }
+      /* v1.1 26 reference songs: about 3.5 closed hats and 2.7 open hats a bar (ours had 2 and 4.3). Open hats only on the and of 2 and 4 (all four offbeats only when busy), the others and the empty 8ths become closed hats */
+      if (!own && e.oh && s % 8 === 2 && d < 0.75) {
+        e.ch = Math.max(e.ch || 0, 0.62);
+        delete e.oh;
+      }
+      if (!own && d > 0.3 && s % 2 === 0 && !e.oh && !e.ch) e.ch = s % 4 === 0 ? 0.5 : 0.4;
+      if (d > 0.6 && T.gh && s % 16 >= 8) e.gh = vel(T.gh, s);
+      /* v1.1 template ghosts only in the second half of the bar, and only when busy */ if (d > 0.3 && T.rim)
+        e.rim = vel(T.rim, s);
+      /* v1.1 snare/clap ran at 6.4 hits a bar against 3.9 in real songs: the seed rim shots are now at most one a bar, and no extra open hat at the end of the loop */ if (
+        !own &&
+        d > 0.4 &&
+        seed[s % 32] &&
+        s % 16 === 10 &&
+        !e.k &&
+        !e.sn &&
+        !e.cp
+      )
+        e.rim = a[s % 32] ? 0.7 : 0.5;
+      if (sp) {
+        if (sp.oh === false) delete e.oh;
+        if (sp.cs === 'clap') {
+          if (e.sn && !e.cp) e.cp = e.sn;
+          delete e.sn;
+        } else if (sp.cs === 'snare') {
+          if (e.cp && !e.sn) e.sn = e.cp;
+          delete e.cp;
+        }
+        if (sp.gh === false) delete e.gh;
+        else if (sp.gh && !e.k && !e.sn && s % 32 === 31)
+          e.gh = 0.3; /* v1.1: one ghost into the next loop, not two a bar */
+      }
+      for (const k in e) if (!e[k]) delete e[k];
+      p.push(e);
+    }
+    return p;
+  },
+  perc(seed, d, r) {
+    const a = accents(seed),
+      p = [],
+      sq = spec('perc'),
+      al = sq && sq.main && !sq.ownT ? new Set([...PERC_G[sq.main], ...(sq.help ? PERC_G[sq.help] : [])]) : null,
+      PT =
+        spec('perc') && spec('perc').ownT
+          ? { ...spec('perc').ownT, rest: 1 }
+          : PERC_VAR[(spec('perc') && spec('perc').pv) || 0] || PERC_T,
+      N4 = Object.values(PT).some(q => typeof q === 'string' && q.length > 32) ? 64 : 32;
+    for (let s = 0; s < N4; s++) {
+      const e = {};
+      if (d > 0.2) e.sh = vel(PT.sh, s);
+      if (d > 0.15 && (vel(PT.hi, s) || (!PT.rest && seed[s % 32] && s % 2 === 1 && !a[s % 32])))
+        e.hi = vel(PT.hi, s) || 0.65;
+      if (d > 0.15 && vel(PT.lo, s)) e.lo = vel(PT.lo, s);
+      if (PT.cb) {
+        if (d > 0.3 && !(spec('perc') && spec('perc').cb === false)) e.cb = vel(PT.cb, s);
+      } else if (d > 0.35 && a[s] && s % 4 !== 0 && !(spec('perc') && spec('perc').cb === false))
+        e.cb = s % 8 === 6 ? 0.9 : 0.7;
+      if (d > 0.6 || (PT.tbAll && d > 0.25)) e.tb = vel(PT.tb, s);
+      for (const k in e) if (!e[k] || (al && !al.has(k))) delete e[k];
+      p.push(e);
+    }
+    return p;
+  },
+  bass(seed, d, r) {
+    const lib = BASS_LIB[bassStyle()] || BASS_LIB.chic,
+      sp = spec('bass');
+    const line =
+      sp && sp.own ? sp.own : sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(bassStyle(), r)];
+    /* v0.216: sp.own = a line you wrote */ return parseBass(line, d);
+  },
+  chank(seed, d, r) {
+    {
+      const sl = spec('chank');
+      if (sl && sl.line != null && !sl.own) {
+        const Ln = GTR_LINES[sl.line % GTR_LINES.length],
+          q = Array(64).fill(null);
+        for (let bar = 0; bar < 4; bar++) {
+          const B = bar === 3 ? Ln.a : Ln.b;
+          B.forEach(([s, c], i) => {
+            if (d < 0.3 && s % 4) return;
+            const nx = i + 1 < B.length ? B[i + 1][0] : 16;
+            q[bar * 16 + s] = {
+              k: 'n',
+              ln: c,
+              len: Math.max(1, Math.min(4, nx - s)),
+              up: s % 2,
+              v: s % 4 === 0 ? 0.95 : s % 2 ? 0.7 : 0.82
+            };
+          });
+        }
+        return q;
+      }
+    }
+    const sp = spec('chank'),
+      g = sp && sp.own ? sp.own : sp && sp.g != null ? GTR_LIB[sp.g % GTR_LIB.length] : pick(r, GTR_LIB),
+      N = Math.max(32, g.length),
+      p = Array(N).fill(null);
+    for (let s = 0; s < N; s++) {
+      const k = g[s % g.length];
+      if (k === '.') continue;
+      if (d < 0.3 && k !== 'R' && k !== 'r') continue;
+      if (d < 0.6 && k === 'd' && s % 2) continue;
+      p[s] = {
+        k,
+        up: s % 2,
+        v:
+          k === 'R'
+            ? 0.92
+            : k === 'r'
+              ? 0.86
+              : k === 'n'
+                ? s % 2
+                  ? 0.75
+                  : 0.9
+                : k === 'm'
+                  ? s % 2
+                    ? 0.6
+                    : 0.74
+                  : s % 2
+                    ? 0.44
+                    : 0.56
+      };
+      /* v1.0 FUNK PASS: scratches and mutes sit further under the chords, so the accents pop */ /* v1.0: strokes you wrote keep their VEL */ if (
+        sp &&
+        sp.own &&
+        sp.ownVel
+      ) {
+        const q = sp.ownVel.find(x => x[0] === s % g.length);
+        if (q) p[s].v *= VEL_GAIN[q[1]] / 0.9;
+      }
+      /* v1.0: a single picked note you wrote (which chord note) */ if (sp && sp.own && sp.ownLn && k === 'n') {
+        const q = sp.ownLn.find(x => x[0] === s % g.length);
+        if (q) {
+          p[s].ln = q[1];
+          p[s].len = 2;
+        }
+      }
+    }
+    /* v1.0 ACCENTS (funk pass): the backbeat (2 and 4) is hit harder; a chord on an off 16th with air after it is a push and gets leaned on;
+     the chop right after a chord is softer (the hand relaxes); a chord on the one sits back a little. Strokes with their own VEL are left alone */
+    if (!(sp && sp.own && sp.ownVel))
+      for (let s = 0; s < N; s++) {
+        const e = p[s];
+        if (!e) continue;
+        const nx = p[(s + 1) % N],
+          pv = p[(s + N - 1) % N],
+          ring = e.k === 'R' || e.k === 'r';
+        let a = 1;
+        if (s % 8 === 4) a *= 1.12;
+        if (ring && s % 4 && !nx) a *= 1.1;
+        if (!ring && pv && (pv.k === 'R' || pv.k === 'r')) a *= 0.82;
+        if (ring && s % 16 === 0) a *= 0.94;
+        e.v = Math.min(1.1, e.v * a);
+      }
+    return p;
+  },
+  keys(seed, d, r) {
+    const kk = keysKind(),
+      p = Array(32).fill(null);
+    if (SUSTAIN.has(kk)) {
+      p[0] = { len: 15, fall: kk === 'strings' && r() < 0.4 ? 1 : 0 };
+      p[16] = { len: 15, fall: kk === 'strings' && r() < 0.6 ? 1 : 0 };
+      return p;
+    }
+    const lib = KEYS_LIB[kk] || KEYS_LIB.piano,
+      sp = spec('keys'),
+      L = sp && sp.own ? sp.own : sp && sp.l != null ? keysRhy(kk, sp.l) : pick(r, lib);
+    if (L.length > 32) ((p.length = 64), p.fill(null));
+    for (let s = 0; s < p.length; s++) {
+      const v = vel(L, s);
+      if (!v) continue;
+      if (d < 0.35 && s % 8 !== 2 && s % 8 !== 6) continue;
+      p[s] = { len: kk === 'piano' && r() < 0.25 ? 2 : 1, stab: 1, v };
+      /* v1.0: chords you wrote keep their lengths (LONG holds the chord) */ if (sp && sp.own) {
+        const q = sp.ownLen && sp.ownLen.find(x => x[0] === s % L.length);
+        p[s].len = q ? q[1] : 1;
+        if (p[s].len > 2) p[s].stab = 0;
+      }
+    }
+    return p;
+  },
+  lead(seed, d, r) {
+    const k = hookKind(),
+      p = Array(32).fill(null);
+    /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
+    if (k === 'arp') {
+      const R = arpRate(d),
+        am = spec('lead') && spec('lead').mask,
+        open = s => !am || am[s % 16] !== '.';
+      let n = 0;
+      if (R === 'trip') {
+        for (let i = 0; i < 24; i++) {
+          const pos = (i * 4) / 3,
+            s = Math.floor(pos);
+          if (open(s)) p[s] = { arp: n++, len: 4 / 3, dt: pos - s };
+        }
+        return p;
+      }
+      /* v1.0 ARP DESIGNER: spec.mask says which steps play (16 characters, . = rest) */ const step = R === '8' ? 2 : 1;
+      for (let s = 0; s < 32; s += step) if (open(s)) p[s] = { arp: n++, len: step };
+      return p;
+    }
+    if (k === 'acid') {
+      const set = [0, 3, 10, 5, 8, 12, 0, 15],
+        a = accents(seed);
+      let last = 0;
+      for (let s = 0; s < 32; s++) {
+        if (s % 16 === 0) continue;
+        if (!(seed[s] || r() < 0.35 + d * 0.5)) continue;
+        last = pick(r, set);
+        p[s] = { ac: last + (a[s] && r() < 0.4 ? 12 : 0), len: 1, acc: a[s] ? 1 : 0, slide: r() < 0.25 ? 1 : 0 };
+      }
+      return p;
+    }
+    /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
+    const sp = spec('lead');
+    if (sp && sp.hook != null) {
+      const H = hookOf(sp);
+      if (H.ev.some(e => e[0] >= 32) || (H.bars && H.bars < 4)) {
+        p.length = 64;
+        p.fill(null);
+      }
+      evLoop(H.ev, H.bars).forEach(([s, i, len, fl, sd, vl]) => {
+        const e = H.mode === 'chord' ? { c: i, len } : { i: i + 3, len };
+        if (sd) e.sd = sd;
+        if (vl != null) e.vl = vl;
+        if (fl && fl.includes('h')) e.h = 1;
+        if (H.r === 'PIANO') e.pi = 1;
+        if (H.nf) e.nf = 1;
+        if (fl && fl.includes('r')) e.r = 1;
+        if (fl && fl.includes('g')) e.g = 1;
+        if (fl && fl.includes('s')) e.slide = 1;
+        if (fl && fl.includes('a')) e.acc = 1;
+        p[s] = e;
+      });
+      return p;
+    }
+    const mo = sp && sp.mo != null ? MOTIFS[sp.mo] : pick(r, MOTIFS),
+      hits = [];
+    for (let s = 0; s < 12; s++) if (seed[s] && (s % 2 === 0 || d > 0.6)) hits.push(s);
+    while (hits.length < mo.length) hits.push(Math.min(11, (hits.at(-1) ?? -3) + 3));
+    const use = hits.slice(0, Math.max(mo.length, Math.round(2 + d * 3)));
+    use.forEach((s, k) => {
+      const g = Math.max(1, Math.min(3, (use[k + 1] ?? 12) - s));
+      p[s] = { mo: mo[k % mo.length], len: g };
+      p[s + 16] = {
+        mo: k === use.length - 1 ? pick(r, [mo[k % mo.length], mo[k % mo.length] - 2, mo[0]]) : mo[k % mo.length],
+        len: g
+      };
+    });
+    return p;
+  },
+  hstr(seed, d, r) {
+    {
+      const so = spec('hstr');
+      if (so && so.ownEv) {
+        /* v0.228: a string line you wrote */ const q = Array(64).fill(null);
+        const off = so.ownV === 2 ? 2 : 7;
+        so.ownEv.forEach(([st, i, len, , , vl, kd]) => {
+          if (st >= 64) return;
+          /* v1.0 kd: 1 stab, 2 swell, 3 tremolo, 4 fall (chord moves, the chord decides the notes) */ const g =
+            vl != null ? Math.min(1, VEL_GAIN[vl] / 0.9) : null;
+          if (kd === 1) q[st] = { t: 'hit', v: g ?? 0.9 };
+          else if (kd === 2) q[st] = { t: 'swell', len: Math.max(2, len) };
+          else if (kd === 3) q[st] = { t: 'trem', v: g ?? 0.8 };
+          else if (kd === 4) q[st] = { t: 'fall' };
+          else {
+            q[st] = { t: 'line', i: off + i, len };
+            if (vl != null) q[st].vl = vl;
+          }
+        });
+        return q;
+      }
+    }
+    let p = Array(32).fill(null);
+    const sp = spec('hstr'),
+      ks = kn('hstr', 'style', null);
+    const st = ks != null ? strByK(ks) : sp && sp.style ? sp.style : d < 0.3 ? 'stab' : d < 0.6 ? 'swell' : 'line';
+    if (st === 'swell') {
+      p[0] = { t: 'swell', len: 14 };
+      p[16] = { t: 'swell', len: 14 };
+    } else if (st === 'stab') {
+      p[0] = { t: 'stab' };
+      p[30] = { t: 'hit' };
+    }
+    /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
+    else if (st === 'offbeat') {
+      [2, 6, 10, 18, 22, 26, 30].forEach((s, k) => {
+        p[s] = { t: 'hit', v: k === 2 || k === 6 ? 1 : 0.7 };
+      });
+    }
+    /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */ else if (
+      st === 'trem'
+    ) {
+      for (let s = 0; s < 32; s++) if (s % 16 < 8) p[s] = { t: 'trem', v: s % 4 === 0 ? 1 : 0.6 };
+    }
+    /* research: fast falling notes on every beat, high octave notes held through the chord changes, a long swell with quick repeats on top */
+    else if (st === 'falls') {
+      [0, 4, 8, 12, 16, 20, 24, 28].forEach((s, k) => {
+        p[s] = { t: 'drip', v: k % 4 === 0 ? 1 : 0.8 };
+      });
+    } else if (st === 'held') p = strWritten('held', r);
+    else if (st === 'susrep') {
+      p[0] = { t: 'swell', len: 15 };
+      for (let s = 2; s < 32; s += 2) if (s !== 16) p[s] = { t: 'trem', v: s % 4 === 2 ? 0.8 : 0.55 };
+      p[16] = { t: 'swell', len: 15 };
+    }
+    /* v0.148: 23 more styles, built from the same string moves */
+    else if (st === 'bloom') {
+      p[0] = { t: 'swell', len: 30 };
+    } else if (st === 'pushed') {
+      [6, 14, 22, 30].forEach((s, k) => {
+        p[s] = { t: 'hit', v: k % 2 ? 1 : 0.75 };
+      });
+    } else if (st === 'dotted') {
+      [0, 3, 16, 19].forEach((s, k) => {
+        p[s] = { t: 'hit', v: k % 2 ? 0.75 : 1 };
+      });
+    } else if (st === 'clave') {
+      [0, 3, 6, 10, 12, 16, 19, 22, 26, 28].forEach((s, k) => {
+        p[s] = { t: 'hit', v: s % 16 === 0 ? 1 : 0.7 };
+      });
+    } else if (st === 'answer') p = strWritten('answer', r);
+    else if (st === 'climb') p = strWritten('climb', r);
+    else if (st === 'descend') p = strWritten('descend', r);
+    else if (st === 'octpulse') {
+      for (let s = 0; s < 32; s += 2) if (s % 16 < 12) p[s] = { t: 'line', i: s % 4 ? 14 : 7, len: 1 };
+    } else if (st === 'tremrise') {
+      for (let s = 0; s < 32; s++) p[s] = { t: 'trem', v: 0.25 + (0.75 * s) / 31 };
+    } else if (st === 'tremgate') {
+      for (let s = 0; s < 32; s++) if (s % 4 < 2) p[s] = { t: 'trem', v: s % 8 === 0 ? 1 : 0.7 };
+    } else if (st === 'rain') {
+      for (let s = 0; s < 32; s += 2)
+        if (s % 16 < 12) p[s] = { t: 'drip', v: s % 8 === 0 ? 1 : 0.85 - 0.04 * (s % 16) };
+    } else if (st === 'offfalls') {
+      [2, 6, 10, 14, 18, 22, 26, 30].forEach((s, k) => {
+        p[s] = { t: 'drip', v: k % 2 ? 0.75 : 0.95 };
+      });
+    } else if (st === 'swellhit') {
+      p[0] = { t: 'swell', len: 12 };
+      p[14] = { t: 'hit' };
+      p[16] = { t: 'swell', len: 12 };
+      p[30] = { t: 'hit' };
+    } else if (st === 'fastost' || st === 'slowost' || st === 'ost') p = strOst(st, r);
+    else if (st === 'twostabs') {
+      p[0] = { t: 'stab' };
+      p[16] = { t: 'stab' };
+    } else if (st === 'roll') {
+      p[0] = { t: 'stab' };
+      p[16] = { t: 'hit', v: 0.8 };
+      [26, 27, 28, 29, 30, 31].forEach((s, k) => {
+        p[s] = { t: 'hit', v: 0.75 + k * 0.05 };
+      });
+    } else if (st === 'runs') {
+      for (let k = 0; k < 4; k++) {
+        p[12 + k] = { t: 'run', i: 7 + k };
+        p[28 + k] = { t: 'run', i: 9 + k };
+      }
+      p[0] = { t: 'stab' };
+    } else if (st === 'swelldrop') {
+      p[0] = { t: 'swell', len: 12 };
+      p[12] = { t: 'fall' };
+      p[16] = { t: 'swell', len: 12 };
+      p[28] = { t: 'fall' };
+    } else if (st === 'counter') p = strWritten('counter', r);
+    else if (st === 'quarter') {
+      for (let s = 0; s < 28; s += 4) p[s] = { t: 'hit', v: s % 16 === 0 ? 1 : s % 8 === 4 ? 0.75 : 0.55 };
+    } else if (st === 'discooct') {
+      [2, 6, 10, 14, 18, 22, 26, 30].forEach((s, k) => {
+        p[s] = { t: 'line', i: k % 2 ? 14 : 7, len: 2 };
+      });
+    } else if (st === 'callswell') {
+      p[0] = { t: 'stab' };
+      [4, 6, 8].forEach((s, k) => {
+        p[s] = { t: 'line', i: 11 + k, len: 2 };
+      });
+      p[16] = { t: 'swell', len: 14 };
+    }
+    /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
+     and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes that lead to the chord note they land on (see hsPitch) */
+    else if (st === 'pedal') {
+      p = Array(64).fill(null);
+      const L = (s, i, len, o) => {
+        p[s] = Object.assign({ t: 'line', i, len, pk: 1 }, i === 11 ? { ped: 1 } : {}, o || {});
+      };
+      /* the pickups (ap -2, -1) are counted from the note they land on in the next bar; the fall (ap +2, +1) from the long note it lands on, the ninth where that fits */
+      L(2, 11, 6);
+      L(9, 11, 2);
+      L(13, 9, 1, { ap: -2, nx: 1 });
+      L(14, 9, 1, { ap: -1, nx: 1 });
+      L(16, 9, 4);
+      L(21, 11, 3);
+      L(26, 11, 2);
+      L(29, 11, 3);
+      L(34, 11, 6);
+      L(41, 11, 2);
+      L(45, 9, 1, { ap: -2, nx: 1 });
+      L(46, 9, 1, { ap: -1, nx: 1 });
+      L(48, 9, 3);
+      L(52, 11, 2);
+      L(54, 8, 1, { ap: 2, nine: 1 });
+      L(55, 8, 1, { ap: 1, nine: 1 });
+      L(56, 8, 8, { nine: 1, slide: 1 });
+    } else p = strWritten('line', r, true);
+    if (p.length < 64) p = str4(st, p, r);
+    /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */
+    const run = kn('hstr', 'runs', 0);
+    /* v1.0: off unless you turn RUNS up (every card used to end on the same run) */ if (run > 0.15) {
+      const n = run < 0.5 ? 4 : 6;
+      for (let k = 0; k < n; k++) p[64 - n + k] = { t: 'run', i: 7 + k };
+      if (run > 0.6) {
+        const m = 4;
+        for (let k = 0; k < m; k++) p[32 - m + k] = { t: 'run', i: 9 + k };
+      }
+    }
+    if (run > 0.85) p[60] = { t: 'fall' };
+    return p;
+  }
+};
+/* bass tone letter -> semitones above the chord root, using the chord's own third, fifth and seventh */
+/* a written bass line -> 32 steps. Notes: 'step tone length flags', comma separated.
+   tones: 0 root, o octave, 5 fifth, 3 third, b seventh, 4 fourth, 2 second, 6 sixth, l low root, h high fifth, x dead note, <T approach T from a semitone below.
+   flags: A accent, q quiet, / slide into, p slap pop */
+/* line format: "step tone len flags", comma separated. step may be fractional (6.5 = half a 16th late; 0, 1.33, 2.67 = triplets).
+   steps 32-63 make it a 4-bar line. tone: 0 root, o octave, l low octave, h 10th, 3/5/b chord tones, 2 4 6 scale, m minor 3rd, d flat 5th (blue notes),
+   x dead note, <0 a semitone below the root, <<0 two below, ^0 a semitone above. flags: A accent, q quiet, 1-9 exact loudness, / slide in,
+   p pop, n take the NEXT chord (a pushed note), + late, - early */
+/* v1.0 note velocity in the writer: 0 ghost, 1 soft, 2 mid, 3 accent (kept as the 6th value of a written note) */
+/* v1.0: a written line can be 1, 2 or 4 bars long; shorter lines repeat to fill the 4 bars */
+function evLoop(ev, bars) {
+  if (!bars || bars >= 4) return ev;
+  const L = bars * 16,
+    o = [];
+  ev.forEach(e => {
+    if (e[0] < L)
+      for (let k = 0; k < 64; k += L) {
+        const c = e.slice();
+        c[0] = e[0] + k;
+        o.push(c);
+      }
+  });
+  return o.sort((a, b) => a[0] - b[0]);
+}
+const VEL_GAIN = [0.35, 0.6, 0.9, 1.15],
+  VEL_NAME = ['GHOST', 'SOFT', 'MID', 'ACCENT'];
+function parseBass(line, d) {
+  const toks = line.split(',').map(t => t.trim().split(' ')),
+    N = toks.some(t => +t[0] >= 32) ? 64 : 32,
+    p = Array(N).fill(null);
+  d = d == null ? 0.6 : d;
+  toks.forEach(([st, tone, len, fl]) => {
+    const s0 = +st,
+      s = Math.floor(s0 + 1e-6),
+      f = fl || '';
+    let e;
+    const ap = /^([<^]+)(.+)$/.exec(tone);
+    if (tone === 'x') e = { tone: '0', len: 1, ghost: 1, v: 0.42 };
+    else if (ap) e = { ap: ap[2], dir: (ap[1][0] === '^' ? 1 : -1) * ap[1].length, len: +len || 1, v: 0.7 };
+    else e = { tone, len: +len || 1, v: f.includes('A') ? 1 : f.includes('q') ? 0.5 : 0.78 };
+    if (f.includes('g')) {
+      e.ghost = 1;
+      e.v = 0.42;
+    }
+    if (f.includes('A')) e.acc = 1;
+    if (f.includes('/')) e.slide = 1;
+    if (f.includes('p')) {
+      e.pop = 1;
+      e.acc = 1;
+      e.v = 1;
+    }
+    if (f.includes('n')) e.nx = 1;
+    const dg = /[1-9]/.exec(f);
+    if (dg) e.v = +dg[0] / 9;
+    const dt = s0 - s + (f.includes('+') ? 0.22 : 0) - (f.includes('-') ? 0.22 : 0);
+    if (Math.abs(dt) > 1e-3) e.dt = dt;
+    if (d < 0.3 && !e.acc && s % 4 !== 0) return;
+    if (s >= 0 && s < N) p[s] = e;
+  });
+  return p;
+}
+/* bass tone letter -> semitones above the chord root */
+/* v1.0: 2 and 6 are the key's own notes; 4 is the plain 4th (the 11th, soft over minor chords), or the key's raised 4th over a major chord so it does not rub against the 3rd. between the chord notes (never out of key). A chord rooted outside the key keeps the plain distances */
+function bassScaleStep(ci, want, alt) {
+  const r = CH[ci].off % 12;
+  if (!SCALE.includes(r)) return want;
+  const ds = SCALE.map(x => (((x - r) % 12) + 12) % 12);
+  return ds.includes(want) ? want : ds.includes(alt) ? alt : want;
+}
+function bassOff(tone, ci) {
+  const t = CH[ci].t;
+  return tone === 'o'
+    ? 12
+    : tone === '3'
+      ? t[1]
+      : tone === '5'
+        ? t[2]
+        : tone === 'b'
+          ? t[3]
+          : tone === '4'
+            ? CH[ci].t[1] === 4
+              ? bassScaleStep(ci, 6, 5)
+              : 5
+            : tone === '2'
+              ? bassScaleStep(ci, 2, 1)
+              : tone === '6'
+                ? bassScaleStep(ci, 9, 8)
+                : tone === 'l'
+                  ? -12
+                  : tone === 'h'
+                    ? 19
+                    : tone === 'm'
+                      ? 3
+                      : tone === 'd'
+                        ? 6
+                        : 0;
+}
+const leadBase = () => pcNear(S.key, 57);
+function chordTone(ci, c, base) {
+  const t = CH[ci].t,
+    root = pcNear((S.key + CH[ci].off) % 12, base || 62);
+  return root + t[((c % 4) + 4) % 4] + 12 * Math.floor(c / 4);
+}
+const leadPitch = e =>
+  e.m != null
+    ? e.m
+    : e.mo != null
+      ? leadBase() + 12 + e.mo
+      : e.ac != null
+        ? pcNear(S.key, 45) + e.ac
+        : leadBase() + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
+/* ARP knobs on the HOOK step: SHAPE (the order the chord notes come in), RATE, RANGE (how many octaves it climbs) */
+const ARP_SHAPES = ['up', 'down', 'up & down', 'in from the edges', 'random'],
+  ARP_RATES = ['8', '16', 'trip'],
+  ARP_RATE_NAME = { 8: '8ths', 16: '16ths', trip: 'triplets' };
+const arpShape = () => ARP_SHAPES[Math.min(4, Math.floor(kn('lead', 'arpShape', 0) * 5))];
+const arpRate = d => {
+  const v = kn('lead', 'arpRate', null);
+  return v == null ? (d > 0.5 ? '16' : '8') : ARP_RATES[Math.min(2, Math.floor(v * 3))];
+};
+const arpRange = () => 1 + Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3));
+function arpPitch(e, ci, s) {
+  const base = chordNotes(ci, 55),
+    R = arpRange(),
+    full = [];
+  for (let o = 0; o < R; o++) base.forEach(m => full.push(m + 12 * o));
+  const L = full.length,
+    n = e.arp,
+    sh = arpShape();
+  let i;
+  if (sh === 'down') i = L - 1 - (n % L);
+  else if (sh === 'up & down') {
+    const P = Math.max(1, 2 * L - 2),
+      q = n % P;
+    i = q < L ? q : P - q;
+  } else if (sh === 'in from the edges') {
+    const q = n % L;
+    i = q % 2 === 0 ? q / 2 : L - 1 - (q - 1) / 2;
+  } else if (sh === 'random') i = Math.floor(rng(n * 7919 + ci * 131 + ((s || 0) >> 4) * 17)() * L);
+  else i = n % L;
+  return full[Math.max(0, Math.min(L - 1, i))];
+}
+/* switch the hook between its written hook and the arp, keeping which hook it was */
+function toggleArp() {
+  const P = S.players.lead;
+  if (hookKind() === 'arp') {
+    S.hookKind = P.prevKind && P.prevKind !== 'arp' ? P.prevKind : 'riff';
+    if (P.spec) P.spec.kind = S.hookKind;
+  } else {
+    P.prevKind = hookKind();
+    S.hookKind = 'arp';
+    P.spec = { ...(P.spec || {}), kind: 'arp' };
+  }
+  P.kept = false;
+  regen('lead');
+  saveSoon();
+}
+
+/* interlock and busyness: parts make room for each other; at most 4 busy parts at once */
+const hits = pat => (pat || []).filter(e => e && Object.keys(e).length).length;
+const BUSY_AT = { drums: 99, perc: 20, bass: 14, chank: 14, keys: 9, lead: 9, hstr: 5 };
+function balance(pk) {
+  const P = S.players,
+    g = P.chank.pat || [],
+    free = p => p !== pk && !P[p].kept && !P[p].lock;
+  const ring = s => g[s] && g[s].k === 'R';
+  /* congas and cowbell stay off the guitar's ringing chords; Rhodes and piano stabs too */
+  for (const which of ['pat', 'patB'])
+    ['perc', 'keys'].forEach(p => {
+      if (!free(p) || !P[p][which]) return;
+      P[p][which] = P[p][which].map((e, s) => {
+        if (!e || !ring(s)) return e;
+        if (p === 'keys') return e.stab && s % 4 !== 0 ? null : e;
+        const o = { ...e };
+        delete o.cb;
+        delete o.hi;
+        return o;
+      });
+    });
+  /* v1.0: busy drum hats (16ths) -> the shaker drops to 8ths and the tambourine to beats 2 and 4, so they don't fight the hats */
+  const dh = (P.drums.pat || []).slice(0, 32).filter(e => e && (e.ch || e.ph || e.ho)).length;
+  if (dh >= 12 && free('perc'))
+    for (const which of ['pat', 'patB']) {
+      if (!P.perc[which]) continue;
+      P.perc[which] = P.perc[which].map((e, s) => {
+        if (!e || !(e.sh || e.tb)) return e;
+        const o = { ...e };
+        if (s % 2) delete o.sh;
+        if (s % 8 !== 4) delete o.tb;
+        return o;
+      });
+    }
+  /* busyness: thin perc, then keys, then lead until only 4 parts are busy */
+  const busy = () => PL.filter(p => !P[p].mute && p !== 'drums' && hits(P[p].pat) >= BUSY_AT[p]);
+  for (const p of ['perc', 'keys', 'lead']) {
+    if (busy().length <= 4) break;
+    if (!free(p)) continue;
+    P[p].pat = P[p].pat.map((e, s) =>
+      e && s % 4 !== 0 && s % 8 !== 6 ? (p === 'perc' && e.sh ? { sh: e.sh } : null) : e
+    );
+  }
+}
+
+/* groove B: a related variation of groove A (same seed, nudged), used by the Track step */
+function mutSeed(seed, a, r) {
+  const o = seed.slice();
+  if (a <= 0) return o;
+  for (let s = 0; s < 32; s++) {
+    if (seed[s] && s % 16 !== 0) {
+      const x = r();
+      if (x < a * 0.15) o[s] = false;
+      else if (x < a * 0.5) {
+        o[s] = false;
+        o[(s + (r() < 0.5 ? -1 : 1) + 32) % 32] = true;
+      }
+    } else if (!seed[s] && r() < a * 0.08) o[s] = true;
+  }
+  return o;
+}
+function makeB(p) {
+  const P = S.players[p];
+  if (P.kept) return P.pat;
+  const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
+  const cand = GEN[p](mutSeed(S.seed, 0.35, rng(P.rs + 7)), dens, rng(P.rs + 13)),
+    r = rng(P.rs + 29);
+  if (p === 'drums' || p === 'chank') return cand; /* a whole different beat / strum for B */
+  return P.pat.map((e, s) => (r() < 0.45 ? cand[s] : e));
+}
+function refreshB() {
+  PL.forEach(p => {
+    S.players[p].patB = makeB(p);
+  });
+}
+function regen(p) {
+  const P = S.players[p];
+  if (P.kept) return;
+  P.pat = GEN[p](S.seed, P.dens, rng(P.rs));
+  P.patB = makeB(p);
+  shapeIt(p);
+  balance(p);
+}
+function regenAll(force) {
+  PL.forEach(p => {
+    const P = S.players[p];
+    if ((force || !P.lock) && !P.kept) {
+      P.pat = GEN[p](S.seed, P.dens, rng(P.rs));
+      P.patB = makeB(p);
+      shapeIt(p);
+    }
+  });
+  balance();
+  dirty();
+}
+function nudge(p) {
+  const P = S.players[p];
+  const cand = GEN[p](S.seed, P.dens, rng(rint()));
+  const r = rng(rint());
+  P.pat = (P.base || P.pat).map((e, s) => (r() < 0.2 ? cand[s] : e));
+  P.kept = false;
+  P.patB = makeB(p);
+  shapeIt(p);
+}
+
+/* ---------- shaping: the bass and hook knobs rewrite the card's line ----------
+   The card's own line is kept in P.base (and P.baseB for groove B); the knobs turn it into P.pat.
+   kn(part, name, default) reads a knob (46d-tweak.js). Seeded, so the same knob setting always gives the same line. */
+/* v1.0: while you write a part (MINE → WRITE is open) it plays exactly as written; once you close the writer, BUSY, PUSH and WALK work on it again */
+const mineOwnSpec = p => {
+  const sp = S.players[p] && S.players[p].spec;
+  return !!(sp && sp.ownN) && S.mineWriting === p;
+};
+const mineOwnSpecAny = p => {
+  const sp = S.players[p] && S.players[p].spec;
+  return !!(sp && sp.ownN) && S.mineWriting !== p;
+};
+function mineWritingEnd() {
+  const p = S.mineWriting;
+  if (!p) return;
+  S.mineWriting = null;
+  try {
+    regen(p);
+    dirty();
+  } catch (e) {}
+}
+function shapeIt(p) {
+  const P = S.players[p];
+  if (!SHAPE[p] || P.kept || mineOwnSpec(p)) return;
+  P.base = P.pat;
+  P.baseB = P.patB;
+  P.pat = SHAPE[p](P.base, 0);
+  P.patB = SHAPE[p](P.baseB, 1);
+}
+function reshape(p) {
+  const P = S.players[p];
+  if (!SHAPE[p] || P.kept || !P.base || mineOwnSpec(p)) return;
+  P.pat = SHAPE[p](P.base, 0);
+  P.patB = SHAPE[p](P.baseB || P.base, 1);
+  balance(p);
+  dirty();
+}
+const relen = (o, max) => {
+  const N = o.length;
+  for (let s = 0; s < N; s++) {
+    if (!o[s]) continue;
+    let g = 1;
+    while (g < max && s + g < N && !o[s + g]) g++;
+    o[s].len = Math.max(1, Math.min(o[s].len > g ? g : o[s].len, g));
+  }
+  return o;
+};
+const stretch = (o, max) => {
+  const N = o.length;
+  for (let s = 0; s < N; s++) {
+    if (!o[s]) continue;
+    let g = 1;
+    while (g < max && s + g < N && !o[s + g]) g++;
+    o[s].len = g;
+  }
+  return o;
+};
+const SHAPE = {
+  /* chords: BUSY thins to one hit a bar or fills in comping; PUSH anticipates; CHOP gates hits into French-house stutters; VOICE rolls through inversions and opens the voicing */
+  keys(base, salt) {
+    const P = S.players.keys,
+      r = rng((P.rs || 1) + 211 + salt * 19),
+      b = kn('keys', 'busy', 0.5),
+      push = kn('keys', 'push', 0),
+      chop = kn('keys', 'chop', 0),
+      voice = kn('keys', 'voice', 0.15);
+    let o = base.map(e => (e ? { ...e } : null));
+    const sus = SUSTAIN.has(keysKind());
+    if (b < 0.5) {
+      const t = (0.5 - b) * 2;
+      let first = { 0: 0, 1: 0 };
+      for (let s = 0; s < 32; s++) {
+        if (!o[s]) continue;
+        const bar = s >> 4;
+        if (!first[bar]) {
+          first[bar] = 1;
+          continue;
+        }
+        if (r() < t * 1.1) o[s] = null;
+      }
+      stretch(o, sus ? 16 : t > 0.5 ? 6 : 2);
+    } else {
+      const t = (b - 0.5) * 2;
+      for (let s = 0; s < 32; s++) {
+        if (o[s]) continue;
+        if (
+          (s % 4 === 2 && r() < t * 0.75) ||
+          (s % 2 === 1 && o[s - 1] && r() < t * 0.45) ||
+          (s % 4 === 3 && t > 0.6 && r() < t * 0.35)
+        )
+          o[s] = { len: 1, stab: 1, v: 0.55 + 0.3 * r() };
+      }
+      if (sus) stretch(o, 16);
+    } /* v0.226: pads hold to the next chord (they were cut to 1 beat) */
+    if (push > 0.05) {
+      for (let s = 31; s >= 1; s--) {
+        const e = o[s];
+        if (!e) continue;
+        if (s % 4 === 0 && (!o[s - 1] || (o[s - 1].v || 1) < 0.7) && r() < push * (s % 16 === 0 ? 0.6 : 0.75)) {
+          o[s - 1] = { ...e, v: Math.min(1, (e.v || 0.8) + 0.1) };
+          o[s] = null;
+        }
+      }
+    }
+    if (chop > 0.05) {
+      const reps = chop < 0.35 ? 2 : chop < 0.65 ? 3 : 4,
+        gate = 1 - chop * 0.6;
+      for (let s = 31; s >= 0; s--) {
+        const e = o[s];
+        if (!e || r() > 0.35 + chop * 0.65) continue;
+        e.len = Math.max(0.35, (e.len || 1) * gate);
+        e.stab = 1;
+        for (let k = 1; k < reps && s + k < 32; k++)
+          if (!o[s + k]) o[s + k] = { len: 0.5, stab: 1, v: (e.v || 0.8) * (1 - 0.15 * k), chop: 1 };
+      }
+    }
+    let k = 0;
+    for (let s = 0; s < 32; s++)
+      if (o[s]) {
+        o[s].inv = voice < 0.2 ? 0 : voice < 0.45 ? k++ % 3 : voice < 0.7 ? (k++ % 2) + 1 : 3;
+        o[s].open = voice >= 0.45 ? 1 : 0;
+      }
+    return o;
+  },
+  bass(base, salt) {
+    const P = S.players.bass,
+      r = rng((P.rs || 1) + 97 + salt * 13),
+      b = kn('bass', 'busy', 0.5),
+      push = kn('bass', 'push', 0),
+      longS = ['evolve', 'pulse', 'held'].includes(bassStyle()),
+      walk = longS ? 0 : kn('bass', 'walk', 0),
+      N = base.length;
+    let o = base.map(e => (e ? { ...e } : null));
+    /* BUSY: under the middle the line thins to roots on the beat and holds them; over it, ghost 16ths and octave pops fill in */
+    if (b < 0.5) {
+      const t = (0.5 - b) * 2;
+      for (let s = 0; s < N; s++) {
+        if (!o[s] || s % 16 === 0) continue;
+        if (s % 8 === 0 && t < 0.8) continue;
+        if (r() < t) o[s] = null;
+      }
+      if (t > 0.7) {
+        (N > 32 ? [0, 16, 32, 48] : [0, 16]).forEach(s => {
+          o[s] = { tone: '0', len: 8, acc: 1 };
+        });
+        if (t > 0.9) o = o.map((e, s) => (s % 16 === 0 ? e : null));
+      }
+      stretch(o, t > 0.5 ? 8 : 4);
+    } else {
+      const t = (b - 0.5) * 2;
+      for (let s = 0; s < N; s++) {
+        if (o[s]) continue;
+        const prev = o[(s + N - 1) % N];
+        if (s % 4 === 2 && r() < t * 0.6) o[s] = { tone: 'o', len: 1, acc: 1 };
+        else if (s % 2 === 1 && prev && !prev.ghost && r() < t * 0.7) o[s] = { tone: '0', len: 1, ghost: 1 };
+      }
+      relen(o, longS ? 16 : 4);
+    }
+    /* MOVE (long styles): the notes drift through the chord and glide into each other */
+    if (longS) {
+      const mv = kn('bass', 'move', 0.5),
+        cyc = ['0', '3', '5', 'b', 'o', '5'];
+      let k = 0;
+      for (let s = 0; s < N; s++) {
+        const e = o[s];
+        if (!e || e.ap) continue;
+        if (mv < 0.25) delete e.slide;
+        else if (s % 16 !== 0 && mv > 0.25) e.slide = 1;
+        if (mv > 0.55 && s >= 16 && e.tone && r() < mv - 0.4)
+          e.tone = cyc[(cyc.indexOf(e.tone) + 1 + k++) % cyc.length];
+      }
+      return o;
+    }
+    /* WALK: repeated roots start moving through the chord, with walk-ups and leading notes into each new bar */
+    if (walk > 0.05) {
+      const cyc = ['0', '5', 'o', 'b', '5'];
+      let k = 0;
+      for (let s = 0; s < N; s++) {
+        const e = o[s];
+        if (!e || e.ghost || e.ln || s % 16 === 0) continue;
+        if (e.tone === '0' && r() < walk * 0.8) e.tone = cyc[++k % cyc.length];
+      }
+      (N > 32 ? [14, 30, 46, 62] : [14, 30]).forEach(s => {
+        if (r() < walk) {
+          o[s - 2] = o[s - 2] || (walk > 0.5 ? { tone: '5', len: 1 } : null);
+          o[s] = { tone: walk > 0.6 ? 'b' : '5', len: 1 };
+          if (s + 1 < N) o[s + 1] = { ln: 1, len: 1, slide: walk > 0.75 ? 1 : 0 };
+        }
+      });
+    }
+    /* PUSH: notes on the beat jump in a 16th early (anticipation), offbeat 8ths slip onto the 'e' */
+    if (push > 0.05) {
+      for (let s = N - 1; s >= 1; s--) {
+        const e = o[s];
+        if (!e || e.ln || e.ghost) continue;
+        const prev = o[s - 1];
+        if (s % 4 === 0 && (!prev || prev.ghost || !prev.acc) && r() < push * (s % 16 === 0 ? 0.5 : 0.8)) {
+          o[s - 1] = { ...e, acc: 1 };
+          o[s] = null;
+        } else if (s % 4 === 2 && push > 0.45 && s + 1 < N && r() < (push - 0.45) * 1.4) {
+          o[s + 1] = { ...e };
+          o[s] = null;
+        }
+      }
+      relen(o, 4);
+    }
+    return o;
+  },
+  lead(base, salt) {
+    const P = S.players.lead,
+      r = rng((P.rs || 1) + 131 + salt * 17),
+      b = kn('lead', 'busy', 0.5),
+      push = kn('lead', 'push', 0),
+      vary = kn('lead', 'vary', 0.3);
+    let o = base.map(e => (e ? { ...e } : null));
+    const deg = e => e && (e.i != null || e.c != null),
+      F = e => (e.c != null ? 'c' : 'i');
+    /* VARY: bar 2 answers bar 1. Low: an exact repeat. Middle: the last note changes. High: the answer moves up or turns around. */
+    const b1 = o.slice(0, 16),
+      has1 = b1.some(Boolean),
+      has2 = o.slice(16).some(Boolean);
+    if (has1 && deg(b1.find(Boolean))) {
+      if (!has2 || vary < 0.2) for (let s = 0; s < 16; s++) o[s + 16] = b1[s] ? { ...b1[s] } : null;
+      if (vary >= 0.2) {
+        let last = -1;
+        for (let s = 16; s < 32; s++) if (o[s]) last = s;
+        if (last >= 0 && deg(o[last])) o[last][F(o[last])] += pick(r, [-1, 1, 2, -2]);
+        if (vary > 0.6) {
+          const f0 = b1.find(Boolean),
+            first = f0[F(f0)];
+          for (let s = 16; s < 32; s++)
+            if (deg(o[s])) {
+              const k = F(o[s]);
+              o[s][k] = vary > 0.8 ? Math.max(0, first - (o[s][k] - first)) : o[s][k] + (k === 'c' ? 1 : 2);
+            }
+        }
+      }
+    }
+    /* BUSY: fewer, longer notes ... or grace notes and repeats */
+    if (b < 0.5) {
+      const t = (0.5 - b) * 2;
+      let kept = 0;
+      for (let s = 0; s < 32; s++) {
+        if (!o[s]) continue;
+        if (kept && s % 8 !== 0 && (o[s].len || 1) < 2 && r() < t) {
+          o[s] = null;
+          continue;
+        }
+        kept++;
+      }
+      stretch(o, t > 0.5 ? 8 : 4);
+    } else {
+      const t = (b - 0.5) * 2;
+      for (let s = 1; s < 32; s++) {
+        const e = o[s];
+        if (!e || !deg(e) || o[s - 1]) continue;
+        if (r() < t * 0.6) {
+          const k = F(e);
+          o[s - 1] = { [k]: e[k] + 1, len: 1 };
+        }
+      }
+      for (let s = 0; s < 30; s++) {
+        const e = o[s];
+        if (e && deg(e) && (e.len || 1) >= 2 && !o[s + 2] && r() < t * 0.5) {
+          const k = F(e);
+          e.len = 2;
+          o[s + 2] = { [k]: e[k], len: 1 };
+        }
+      }
+      relen(o, 6);
+    }
+    /* PUSH */
+    if (push > 0.05) {
+      for (let s = 31; s >= 1; s--) {
+        const e = o[s];
+        if (!e) continue;
+        if (s % 2 === 0 && (!o[s - 1] || (o[s - 1].len || 1) < 2) && r() < push * 0.7) {
+          o[s - 1] = { ...e };
+          o[s] = null;
+        }
+      }
+      relen(o, 6);
+    }
+    return o;
+  }
+};

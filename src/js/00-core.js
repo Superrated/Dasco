@@ -1,82 +1,340 @@
 'use strict';
-const VERSION='1.001';
-{const spc=Element.prototype.setPointerCapture;Element.prototype.setPointerCapture=function(id){try{spc.call(this,id)}catch(e){}}}
-const $=s=>document.querySelector(s);
-const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const rint=()=>(Math.random()*1e9)|0;
-const pick=(r,a)=>a[Math.floor(r()*a.length)];
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const mtof=m=>440*Math.pow(2,(m-69)/12);
+const VERSION = '1.002';
+{
+  const spc = Element.prototype.setPointerCapture;
+  Element.prototype.setPointerCapture = function (id) {
+    try {
+      spc.call(this, id);
+    } catch (e) {}
+  };
+}
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  return e;
+};
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rint = () => (Math.random() * 1e9) | 0;
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
 /* ---------- music ---------- */
-const NOTE=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
-const SCALE=[0,2,3,5,7,8,10], PENT=[0,3,5,7,10];
+const NOTE = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SCALE = [0, 2, 3, 5, 7, 8, 10],
+  PENT = [0, 3, 5, 7, 10];
 /* scales Sgt. Groove offers on the KEY step. The six chords follow the scale (built from its own notes), the 7th is a borrowed IV9. */
-const SCALES={aeolian:{n:'MINOR',d:'classic, moody',s:[0,2,3,5,7,8,10]},dorian:{n:'DORIAN',d:'soulful, a bit brighter',s:[0,2,3,5,7,9,10]},
- phrygian:{n:'PHRYGIAN',d:'dark, a Spanish edge',s:[0,1,3,5,7,8,10]},harmonic:{n:'HARMONIC MINOR',d:'Italo drama',s:[0,2,3,5,7,8,11]},
- mixolydian:{n:'MIXOLYDIAN',d:'sunny funk',s:[0,2,4,5,7,9,10]},ionian:{n:'MAJOR',d:'happy, uplifting',s:[0,2,4,5,7,9,11]}};
-const CH=[{off:0,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:3,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:5,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:7,t:[0,3,7,10],v:[3,7,10,17],n:'m11'},{off:8,t:[0,4,7,11],v:[4,7,11,14],n:'maj9'},{off:10,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:5,t:[0,4,7,10],v:[4,7,10,14],n:'9'},
- /* colour chords from the research: i 7sus4, IV13, VI6, major V7 (soul turnaround), Dorian ii m9 */
- {off:0,t:[0,5,7,10],v:[5,7,10,14],n:'7sus4'},{off:5,t:[0,4,7,10],v:[4,10,14,21],n:'13'},{off:8,t:[0,4,7,9],v:[4,7,9,14],n:'6/9'},{off:7,t:[0,4,7,10],v:[4,7,10,14],n:'9'},{off:2,t:[0,3,7,10],v:[3,7,10,14],n:'m9'},{off:9,t:[0,3,7,10],v:[3,7,10,17],n:'m11'},
- /* v1.0: the minor iv (the gospel chord): the IV turning minor */
- {off:5,t:[0,3,7,10],v:[3,7,10,14],n:'m9'}];
-const PL=['drums','perc','bass','chank','keys','lead','hstr'];
-const LABEL={drums:'DRUMS',perc:'PERC',bass:'BASS',chank:'GUITAR',keys:'CHORDS',lead:'HOOK',hstr:'STRINGS',vox:'VOCALS'};
-const COL={key:'#e8c547',seed:'#e8c547',drums:'#e8c547',perc:'#f3a712',bass:'#e4572e',chank:'#2fa89a',keys:'#a297e0',lead:'#a7c957',hstr:'#e889a8',pack:'#f3e6d0',vox:'#f3e6d0'};
-const ERA={disco:{swing:.56,bpm:118,lead:'riff',htone:'vapluck',btone:'round',keys:'rhodes',kit:'707',bass:'chic',le:.15},space:{swing:.54,bpm:108,lead:'arp',htone:'supersaw',btone:'moog',keys:'pad',kit:'808',bass:'moog',le:.45},house:{swing:.58,bpm:124,lead:'acid',htone:'stab',btone:'fm',keys:'piano',kit:'909',bass:'octave',le:.2}};
-function applyScale(){const sc=(SCALES[S.scale]||SCALES.aeolian).s;SCALE.splice(0,7,...sc);const st=i=>sc[i%7]+12*Math.floor(i/7);
-  [0,2,3,4,5,6].forEach((d,k)=>{const r=st(d),t=[0,st(d+2)-r,st(d+4)-r,st(d+6)-r];let n9=st(d+8)-r;if(n9===13)n9=17;
-   const q=t[1]===3?(t[2]===6?'m7♭5':'m9'):t[3]===11?'maj9':'9';CH[k].off=r;CH[k].t=t;CH[k].v=[t[1],t[2],t[3],n9];CH[k].n=n9===17&&q==='m9'?'m11':q});
-  CH[6].off=st(3);CH[7].off=0;CH[8].off=st(3);CH[9].off=st(5);CH[10].off=st(4);CH[11].off=st(1);CH[13].off=st(3);CH[12].off=9}
+const SCALES = {
+  aeolian: { n: 'MINOR', d: 'classic, moody', s: [0, 2, 3, 5, 7, 8, 10] },
+  dorian: { n: 'DORIAN', d: 'soulful, a bit brighter', s: [0, 2, 3, 5, 7, 9, 10] },
+  phrygian: { n: 'PHRYGIAN', d: 'dark, a Spanish edge', s: [0, 1, 3, 5, 7, 8, 10] },
+  harmonic: { n: 'HARMONIC MINOR', d: 'Italo drama', s: [0, 2, 3, 5, 7, 8, 11] },
+  mixolydian: { n: 'MIXOLYDIAN', d: 'sunny funk', s: [0, 2, 4, 5, 7, 9, 10] },
+  ionian: { n: 'MAJOR', d: 'happy, uplifting', s: [0, 2, 4, 5, 7, 9, 11] }
+};
+const CH = [
+  { off: 0, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' },
+  { off: 3, t: [0, 4, 7, 11], v: [4, 7, 11, 14], n: 'maj9' },
+  { off: 5, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' },
+  { off: 7, t: [0, 3, 7, 10], v: [3, 7, 10, 17], n: 'm11' },
+  { off: 8, t: [0, 4, 7, 11], v: [4, 7, 11, 14], n: 'maj9' },
+  { off: 10, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' },
+  { off: 5, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' },
+  /* colour chords from the research: i 7sus4, IV13, VI6, major V7 (soul turnaround), Dorian ii m9 */
+  { off: 0, t: [0, 5, 7, 10], v: [5, 7, 10, 14], n: '7sus4' },
+  { off: 5, t: [0, 4, 7, 10], v: [4, 10, 14, 21], n: '13' },
+  { off: 8, t: [0, 4, 7, 9], v: [4, 7, 9, 14], n: '6/9' },
+  { off: 7, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' },
+  { off: 2, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' },
+  { off: 9, t: [0, 3, 7, 10], v: [3, 7, 10, 17], n: 'm11' },
+  /* v1.0: the minor iv (the gospel chord): the IV turning minor */
+  { off: 5, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' }
+];
+const PL = ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr'];
+const LABEL = {
+  drums: 'DRUMS',
+  perc: 'PERC',
+  bass: 'BASS',
+  chank: 'GUITAR',
+  keys: 'CHORDS',
+  lead: 'HOOK',
+  hstr: 'STRINGS',
+  vox: 'VOCALS'
+};
+const COL = {
+  key: '#e8c547',
+  seed: '#e8c547',
+  drums: '#e8c547',
+  perc: '#f3a712',
+  bass: '#e4572e',
+  chank: '#2fa89a',
+  keys: '#a297e0',
+  lead: '#a7c957',
+  hstr: '#e889a8',
+  pack: '#f3e6d0',
+  vox: '#f3e6d0'
+};
+const ERA = {
+  disco: {
+    swing: 0.56,
+    bpm: 118,
+    lead: 'riff',
+    htone: 'vapluck',
+    btone: 'round',
+    keys: 'rhodes',
+    kit: '707',
+    bass: 'chic',
+    le: 0.15
+  },
+  space: {
+    swing: 0.54,
+    bpm: 108,
+    lead: 'arp',
+    htone: 'supersaw',
+    btone: 'moog',
+    keys: 'pad',
+    kit: '808',
+    bass: 'moog',
+    le: 0.45
+  },
+  house: {
+    swing: 0.58,
+    bpm: 124,
+    lead: 'acid',
+    htone: 'stab',
+    btone: 'fm',
+    keys: 'piano',
+    kit: '909',
+    bass: 'octave',
+    le: 0.2
+  }
+};
+function applyScale() {
+  const sc = (SCALES[S.scale] || SCALES.aeolian).s;
+  SCALE.splice(0, 7, ...sc);
+  const st = i => sc[i % 7] + 12 * Math.floor(i / 7);
+  [0, 2, 3, 4, 5, 6].forEach((d, k) => {
+    const r = st(d),
+      t = [0, st(d + 2) - r, st(d + 4) - r, st(d + 6) - r];
+    let n9 = st(d + 8) - r;
+    if (n9 === 13) n9 = 17;
+    const q = t[1] === 3 ? (t[2] === 6 ? 'm7♭5' : 'm9') : t[3] === 11 ? 'maj9' : '9';
+    CH[k].off = r;
+    CH[k].t = t;
+    CH[k].v = [t[1], t[2], t[3], n9];
+    CH[k].n = n9 === 17 && q === 'm9' ? 'm11' : q;
+  });
+  CH[6].off = st(3);
+  CH[7].off = 0;
+  CH[8].off = st(3);
+  CH[9].off = st(5);
+  CH[10].off = st(4);
+  CH[11].off = st(1);
+  CH[13].off = st(3);
+  CH[12].off = 9;
+}
 /* note names spelled for the key: sharp keys get sharps, flat keys get flats */
-const NOTE_S=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],NOTE_F=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
-const REL={aeolian:3,harmonic:3,dorian:10,phrygian:8,mixolydian:5,ionian:0};
+const NOTE_S = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
+  NOTE_F = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const REL = { aeolian: 3, harmonic: 3, dorian: 10, phrygian: 8, mixolydian: 5, ionian: 0 };
 /* Camelot wheel code of the key signature, the way DJs mix in key (A = minor side, B = major side) */
-function camelot(k,sc){k=k==null?S.key:k;sc=sc||S.scale;const par=(k+(REL[sc]||0))%12,n=[8,3,10,5,12,7,2,9,4,11,6,1][par];return n+(sc==='ionian'||sc==='mixolydian'?'B':'A')}
-function nnFor(pc,k,sc){const rel=(k+(REL[sc]??3))%12,flat=[5,10,3,8,1].includes(rel)||(rel===6&&(sc==='aeolian'||sc==='harmonic'||sc==='phrygian'));return(flat?NOTE_F:NOTE_S)[((pc%12)+12)%12]}
-const nn=pc=>nnFor(pc,S.key,S.scale);
-const keyLabel=()=>nn(S.key)+({aeolian:'m',ionian:' maj',dorian:' dor',phrygian:' phr',harmonic:' hm',mixolydian:' mix'}[S.scale]||'m');
-const chordName=i=>nn((S.key+CH[i].off)%12)+CH[i].n;
+function camelot(k, sc) {
+  k = k == null ? S.key : k;
+  sc = sc || S.scale;
+  const par = (k + (REL[sc] || 0)) % 12,
+    n = [8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1][par];
+  return n + (sc === 'ionian' || sc === 'mixolydian' ? 'B' : 'A');
+}
+function nnFor(pc, k, sc) {
+  const rel = (k + (REL[sc] ?? 3)) % 12,
+    flat =
+      [5, 10, 3, 8, 1].includes(rel) || (rel === 6 && (sc === 'aeolian' || sc === 'harmonic' || sc === 'phrygian'));
+  return (flat ? NOTE_F : NOTE_S)[((pc % 12) + 12) % 12];
+}
+const nn = pc => nnFor(pc, S.key, S.scale);
+const keyLabel = () =>
+  nn(S.key) +
+  ({ aeolian: 'm', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' hm', mixolydian: ' mix' }[S.scale] ||
+    'm');
+const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */
 /* v1.0: the bass follows the chords only once you picked chords (and said FOLLOW); before that it stays on the home chord */
-const bassFollows=()=>S.bassFollow!==false&&!!(S.walk&&S.walk.cur&&S.walk.cur.keys);
+const bassFollows = () => S.bassFollow !== false && !!(S.walk && S.walk.cur && S.walk.cur.keys);
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
-let VB=null;
-const slotRaw=bar=>S.chordRate===2?S.slots[Math.floor(bar/2)%4]:S.slots[((bar%4)+4)%4];
-const slotAt=bar=>VB?VB[((bar%2)+2)%2]:slotRaw(bar);
+let VB = null;
+const slotRaw = bar => (S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S.slots[((bar % 4) + 4) % 4]);
+const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar));
 /* the two vamp chords, by scale: the pair that shares the fewest chords with the verse wins (first pair on a tie); never a diminished chord */
-const VB_PAIRS={aeolian:[[0,6],[4,5]],dorian:[[0,6],[1,5]],phrygian:[[0,5],[1,4]],harmonic:[[0,6],[4,2]],mixolydian:[[0,5],[2,5]],ionian:[[4,2],[2,3]]};
-function vbPair(){const P=(VB_PAIRS[S.scale]||VB_PAIRS.aeolian).filter(q=>q.every(c=>CH[c]&&CH[c].n!=='m7♭5')),sl=S.slots||[],sh=q=>q.filter(c=>sl.includes(c)||(c===6&&sl.includes(2))||(c===2&&sl.includes(6))).length;
-  if(!P.length)return[0,0];return P.slice().sort((a,b)=>sh(a)-sh(b))[0]}
-const bassCi=bar=>bassFollows()?slotAt(bar):S.slots[0];
+const VB_PAIRS = {
+  aeolian: [
+    [0, 6],
+    [4, 5]
+  ],
+  dorian: [
+    [0, 6],
+    [1, 5]
+  ],
+  phrygian: [
+    [0, 5],
+    [1, 4]
+  ],
+  harmonic: [
+    [0, 6],
+    [4, 2]
+  ],
+  mixolydian: [
+    [0, 5],
+    [2, 5]
+  ],
+  ionian: [
+    [4, 2],
+    [2, 3]
+  ]
+};
+function vbPair() {
+  const P = (VB_PAIRS[S.scale] || VB_PAIRS.aeolian).filter(q => q.every(c => CH[c] && CH[c].n !== 'm7♭5')),
+    sl = S.slots || [],
+    sh = q => q.filter(c => sl.includes(c) || (c === 6 && sl.includes(2)) || (c === 2 && sl.includes(6))).length;
+  if (!P.length) return [0, 0];
+  return P.slice().sort((a, b) => sh(a) - sh(b))[0];
+}
+const bassCi = bar => (bassFollows() ? slotAt(bar) : S.slots[0]);
 /* v1.1 BASS REGISTER, from 23 reference songs (Song Analyzer): their basses centre on A1 to A#1 and mostly sit between A1 and D2.
    The key note used to sit between C2 and B2, so in G, G#, A, A# and B the bass played a full octave above the records.
    Now the key note sits between G1 and F#2: those five keys drop an octave, the other seven stay where they were. Nothing goes below E1 */
-const bassTonic=()=>31+(((S.key-7)%12)+12)%12;
-const bassRoot=i=>{const t=bassTonic(),pc=((S.key+CH[i].off)%12+12)%12;let m=t+((pc-t)%12+12)%12;if(m-t>6)m-=12;if(m<28)m+=12;return m};
-const bassBase=()=>bassTonic();
-const pentAt=i=>PENT[i%5]+12*Math.floor(i/5);
-function snap(m){const pc=((m-S.key)%12+12)%12;return SCALE.includes(pc)?m:m-1}
-function nearestRoot(m){let best=m,bd=99;for(let x=m-6;x<=m+6;x++){if(((x-S.key)%12+12)%12===0&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
-function chordNotes(ci,base,full){const rp=(S.key+CH[ci].off)%12;return (full?CH[ci].t:CH[ci].v).map(t=>base+(((rp+t-base)%12)+12)%12).sort((a,b)=>a-b)}
-
+const bassTonic = () => 31 + ((((S.key - 7) % 12) + 12) % 12);
+const bassRoot = i => {
+  const t = bassTonic(),
+    pc = (((S.key + CH[i].off) % 12) + 12) % 12;
+  let m = t + ((((pc - t) % 12) + 12) % 12);
+  if (m - t > 6) m -= 12;
+  if (m < 28) m += 12;
+  return m;
+};
+const bassBase = () => bassTonic();
+const pentAt = i => PENT[i % 5] + 12 * Math.floor(i / 5);
+function snap(m) {
+  const pc = (((m - S.key) % 12) + 12) % 12;
+  return SCALE.includes(pc) ? m : m - 1;
+}
+function nearestRoot(m) {
+  let best = m,
+    bd = 99;
+  for (let x = m - 6; x <= m + 6; x++) {
+    if ((((x - S.key) % 12) + 12) % 12 === 0 && Math.abs(x - m) < bd) {
+      bd = Math.abs(x - m);
+      best = x;
+    }
+  }
+  return best;
+}
+function chordNotes(ci, base, full) {
+  const rp = (S.key + CH[ci].off) % 12;
+  return (full ? CH[ci].t : CH[ci].v).map(t => base + ((((rp + t - base) % 12) + 12) % 12)).sort((a, b) => a - b);
+}
 
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
-const VAMPS={disco:[[0,2,0,2],[0,5,0,5],[0,6,0,6],[0,4,5,0]],space:[[0,4,5,0],[0,0,5,5],[0,6,0,6],[0,2,0,2]],house:[[0,6,0,6],[0,0,2,2],[0,5,0,5],[0,4,5,0]]};
-const swing=()=>{if(S.swing!=null)return S.swing;const pk=typeof curPack==='function'&&curPack();return pk&&pk.swing||ERA[S.era].swing};
+const VAMPS = {
+  disco: [
+    [0, 2, 0, 2],
+    [0, 5, 0, 5],
+    [0, 6, 0, 6],
+    [0, 4, 5, 0]
+  ],
+  space: [
+    [0, 4, 5, 0],
+    [0, 0, 5, 5],
+    [0, 6, 0, 6],
+    [0, 2, 0, 2]
+  ],
+  house: [
+    [0, 6, 0, 6],
+    [0, 0, 2, 2],
+    [0, 5, 0, 5],
+    [0, 4, 5, 0]
+  ]
+};
+const swing = () => {
+  if (S.swing != null) return S.swing;
+  const pk = typeof curPack === 'function' && curPack();
+  return (pk && pk.swing) || ERA[S.era].swing;
+};
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */
-let MREC=null;
-const GM_DRUM={kick:36,snare:38,clap:39,rim:37,rd:51,crash:49,tomL:45,tomM:47,tomH:50,cb:56,sh:70,tb:54,congaH:62,congaL:64},PERC_GM=new Set(['cb','sh','tb','congaH','congaL']);
-function MT(part,t,notes,len,vel){if(!MREC||t<MREC.t0-.01)return;const a=Array.isArray(notes)?notes:[notes];for(const m of a)if(isFinite(m))MREC.ev.push([part,t,Math.round(m),Math.max(.03,len||.2),vel==null?.8:vel])}
+let MREC = null;
+const GM_DRUM = {
+    kick: 36,
+    snare: 38,
+    clap: 39,
+    rim: 37,
+    rd: 51,
+    crash: 49,
+    tomL: 45,
+    tomM: 47,
+    tomH: 50,
+    cb: 56,
+    sh: 70,
+    tb: 54,
+    congaH: 62,
+    congaL: 64
+  },
+  PERC_GM = new Set(['cb', 'sh', 'tb', 'congaH', 'congaL']);
+function MT(part, t, notes, len, vel) {
+  if (!MREC || t < MREC.t0 - 0.01) return;
+  const a = Array.isArray(notes) ? notes : [notes];
+  for (const m of a)
+    if (isFinite(m)) MREC.ev.push([part, t, Math.round(m), Math.max(0.03, len || 0.2), vel == null ? 0.8 : vel]);
+}
 
 /* v1.1 knob values in words everywhere: a value picks a word from a list (the first word is for 'off / zero') */
-const kWord=(v,W)=>v<.03?W[0]:W[1+Math.min(W.length-2,Math.floor(v*(W.length-1)))];
-const KW={amt:['off','a touch','some','a lot','full'],res:['flat','soft','ringing','sharp','whistling'],pump:['off','gentle','breathing','pumping','heavy'],tape:['clean','warm','worn','crunchy','wrecked'],
- grit:['clean','warm','gritty','dirty','fuzzy'],space:['dry','small room','room','hall','far away'],filt:['closed','dark','warm','bright','open'],width:['mono','narrow','normal','wide','very wide']};
-const kAmt=v=>kWord(v,KW.amt);
-const kDb=d=>d<=-9?'very quiet':d<=-4?'quieter':d<0?'a bit down':d<.5?'as made':d<=3?'a bit up':d<=6?'louder':'very loud';
-const kLvl=v=>v<.03?'off':v<.4?'soft':v<.56?'a bit down':v<.7?'as made':v<.85?'louder':'up front';
-const kSwing=s=>s<.515?'straight':s<.545?'a little':s<.585?'swung':'heavy';
+const kWord = (v, W) => (v < 0.03 ? W[0] : W[1 + Math.min(W.length - 2, Math.floor(v * (W.length - 1)))]);
+const KW = {
+  amt: ['off', 'a touch', 'some', 'a lot', 'full'],
+  res: ['flat', 'soft', 'ringing', 'sharp', 'whistling'],
+  pump: ['off', 'gentle', 'breathing', 'pumping', 'heavy'],
+  tape: ['clean', 'warm', 'worn', 'crunchy', 'wrecked'],
+  grit: ['clean', 'warm', 'gritty', 'dirty', 'fuzzy'],
+  space: ['dry', 'small room', 'room', 'hall', 'far away'],
+  filt: ['closed', 'dark', 'warm', 'bright', 'open'],
+  width: ['mono', 'narrow', 'normal', 'wide', 'very wide']
+};
+const kAmt = v => kWord(v, KW.amt);
+const kDb = d =>
+  d <= -9
+    ? 'very quiet'
+    : d <= -4
+      ? 'quieter'
+      : d < 0
+        ? 'a bit down'
+        : d < 0.5
+          ? 'as made'
+          : d <= 3
+            ? 'a bit up'
+            : d <= 6
+              ? 'louder'
+              : 'very loud';
+const kLvl = v =>
+  v < 0.03
+    ? 'off'
+    : v < 0.4
+      ? 'soft'
+      : v < 0.56
+        ? 'a bit down'
+        : v < 0.7
+          ? 'as made'
+          : v < 0.85
+            ? 'louder'
+            : 'up front';
+const kSwing = s => (s < 0.515 ? 'straight' : s < 0.545 ? 'a little' : s < 0.585 ? 'swung' : 'heavy');

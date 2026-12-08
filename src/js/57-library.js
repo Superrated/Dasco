@@ -4,164 +4,1111 @@
    brings it straight back, and after opening another one MENU → ↶ BRING BACK returns it. One ⋯ button per row holds RENAME and DELETE.
    Loops, vocals and patterns you wrote are picked where you use them (SAMPLE IT, a vocal pad, MINE); OTHER SAVED THINGS lists them for tidying up.
    No limit of 40 any more: when the browser's storage is full the app says so instead of dropping the oldest groove. ---------- */
-const LIB_TABS=[['loops','LOOPS'],['vocals','VOCALS'],['cards','PATTERNS']];
-function libTabs(on,after){const s=el('div','seg libtabs');LIB_TABS.forEach(([k,l])=>{const x=btn(l,()=>libSheet(k,after));if(k===on)x.classList.add('on');s.append(x)});return s}
-function libSheet(tab,after){tab=tab==='songs'?'grooves':tab||'grooves';S.libTab=tab;if(S.libPgTab!==tab){S.libPg=0;S.libPgTab=tab}S.libDel=null;S.libRen=null;S.libMore=null;libDraw(tab,after)}
-function crateSheet(){libSheet('grooves')}
-function loopSheet(after){libSheet('loops',after)}
+const LIB_TABS = [
+  ['loops', 'LOOPS'],
+  ['vocals', 'VOCALS'],
+  ['cards', 'PATTERNS']
+];
+function libTabs(on, after) {
+  const s = el('div', 'seg libtabs');
+  LIB_TABS.forEach(([k, l]) => {
+    const x = btn(l, () => libSheet(k, after));
+    if (k === on) x.classList.add('on');
+    s.append(x);
+  });
+  return s;
+}
+function libSheet(tab, after) {
+  tab = tab === 'songs' ? 'grooves' : tab || 'grooves';
+  S.libTab = tab;
+  if (S.libPgTab !== tab) {
+    S.libPg = 0;
+    S.libPgTab = tab;
+  }
+  S.libDel = null;
+  S.libRen = null;
+  S.libMore = null;
+  libDraw(tab, after);
+}
+function crateSheet() {
+  libSheet('grooves');
+}
+function loopSheet(after) {
+  libSheet('loops', after);
+}
 /* "today", "yesterday" or "3 Dec" */
-function dayWord(ts){if(!ts)return '';const d=new Date(ts),n=new Date(),day=x=>Math.floor((x.getTime()-x.getTimezoneOffset()*60000)/864e5),k=day(n)-day(d);if(k===0)return 'today';if(k===1)return 'yesterday';return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+(d.getFullYear()!==n.getFullYear()?' '+d.getFullYear():'')}
-function grooveInfo(x){const s=x.s||{},bits=[];if(s.bpm)bits.push(s.bpm+' BPM');if(s.key!=null)bits.push(NOTE_S[((s.key%12)+12)%12]+((s.scale==='ionian'||s.scale==='mixolydian'||s.scale==='lydian')?'':'m'));
-  const pk=s.pack&&(PACK_BY[s.pack]||PACK_BY[PACK_ALIAS[s.pack]]);if(pk)bits.push(pk.n.charAt(0)+pk.n.slice(1).toLowerCase());const dw=dayWord(x.date);if(dw)bits.push(dw);return bits.join(' · ')}
-function crateWrite(L){try{localStorage.setItem(CRATE_KEY,JSON.stringify(L));return true}catch(e){toast('Storage is full. MENU → BACKUP, then delete a few grooves.');return false}}
+function dayWord(ts) {
+  if (!ts) return '';
+  const d = new Date(ts),
+    n = new Date(),
+    day = x => Math.floor((x.getTime() - x.getTimezoneOffset() * 60000) / 864e5),
+    k = day(n) - day(d);
+  if (k === 0) return 'today';
+  if (k === 1) return 'yesterday';
+  return (
+    d.getDate() +
+    ' ' +
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] +
+    (d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : '')
+  );
+}
+function grooveInfo(x) {
+  const s = x.s || {},
+    bits = [];
+  if (s.bpm) bits.push(s.bpm + ' BPM');
+  if (s.key != null)
+    bits.push(
+      NOTE_S[((s.key % 12) + 12) % 12] +
+        (s.scale === 'ionian' || s.scale === 'mixolydian' || s.scale === 'lydian' ? '' : 'm')
+    );
+  const pk = s.pack && (PACK_BY[s.pack] || PACK_BY[PACK_ALIAS[s.pack]]);
+  if (pk) bits.push(pk.n.charAt(0) + pk.n.slice(1).toLowerCase());
+  const dw = dayWord(x.date);
+  if (dw) bits.push(dw);
+  return bits.join(' · ');
+}
+function crateWrite(L) {
+  try {
+    localStorage.setItem(CRATE_KEY, JSON.stringify(L));
+    return true;
+  } catch (e) {
+    toast('Storage is full. MENU → BACKUP, then delete a few grooves.');
+    return false;
+  }
+}
 
 /* ----- the audio of a groove: its loop and vocals, stored once each (the same loop in five grooves takes the room of one) ----- */
-function auHash(q){let h=2166136261>>>0;const st=Math.max(1,Math.floor(q.length/8192));for(let i=0;i<q.length;i+=st){h^=q[i]&0xffff;h=Math.imul(h,16777619)>>>0}return 'a'+h.toString(36)+'_'+q.length.toString(36)}
-async function auPut(rec){const id=auHash(rec.L),db=await smpDB();await new Promise((res,rej)=>{const t=db.transaction('audio','readwrite');t.objectStore('audio').put(rec,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});return id}
-async function auGet(id){try{const db=await smpDB();return await new Promise(res=>{const q=db.transaction('audio').objectStore('audio').get(id);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+function auHash(q) {
+  let h = 2166136261 >>> 0;
+  const st = Math.max(1, Math.floor(q.length / 8192));
+  for (let i = 0; i < q.length; i += st) {
+    h ^= q[i] & 0xffff;
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return 'a' + h.toString(36) + '_' + q.length.toString(36);
+}
+async function auPut(rec) {
+  const id = auHash(rec.L),
+    db = await smpDB();
+  await new Promise((res, rej) => {
+    const t = db.transaction('audio', 'readwrite');
+    t.objectStore('audio').put(rec, id);
+    t.oncomplete = res;
+    t.onerror = () => rej(t.error);
+  });
+  return id;
+}
+async function auGet(id) {
+  try {
+    const db = await smpDB();
+    return await new Promise(res => {
+      const q = db.transaction('audio').objectStore('audio').get(id);
+      q.onsuccess = () => res(q.result || null);
+      q.onerror = () => res(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
 /* forget audio no saved groove points at any more */
-async function auSweep(){try{const used=new Set();crateList().forEach(x=>{if(x.au){if(x.au.loop)used.add(x.au.loop);(x.au.vox||[]).forEach(v=>v&&used.add(v))}});const db=await smpDB(),t=db.transaction('audio','readwrite'),st=t.objectStore('audio'),q=st.openKeyCursor();q.onsuccess=()=>{const c=q.result;if(c){if(!used.has(c.key))st.delete(c.key);c.continue()}}}catch(e){}}
-const VOX_PAD_KEYS=q=>{const o={};for(const k in q){const t=typeof q[k];if(t==='number'||t==='string'||t==='boolean')o[k]=q[k]}return o};
+async function auSweep() {
+  try {
+    const used = new Set();
+    crateList().forEach(x => {
+      if (x.au) {
+        if (x.au.loop) used.add(x.au.loop);
+        (x.au.vox || []).forEach(v => v && used.add(v));
+      }
+    });
+    const db = await smpDB(),
+      t = db.transaction('audio', 'readwrite'),
+      st = t.objectStore('audio'),
+      q = st.openKeyCursor();
+    q.onsuccess = () => {
+      const c = q.result;
+      if (c) {
+        if (!used.has(c.key)) st.delete(c.key);
+        c.continue();
+      }
+    };
+  } catch (e) {}
+}
+const VOX_PAD_KEYS = q => {
+  const o = {};
+  for (const k in q) {
+    const t = typeof q[k];
+    if (t === 'number' || t === 'string' || t === 'boolean') o[k] = q[k];
+  }
+  return o;
+};
 /* after a groove is saved: put its loop and vocals next to it */
-async function grooveAudioSave(name){try{const au={loop:null,vox:[]};
-   if(SMP){const rec=smpPack();rec.set=smpRecipe();rec.on=!!S.smp.on;au.loop=await auPut(rec)}
-   for(let i=0;i<S.vox.length;i++){const q=S.vox[i];if(q&&q.buf){const rec=auCompact({L:q.buf.getChannelData(0),sr:q.buf.sampleRate,name:q.name||'',credit:q.credit||null});rec.pad=VOX_PAD_KEYS(q);au.vox[i]=await auPut(rec)}else au.vox[i]=null}
-   const L=crateList(),y=L.find(x=>x.name===name);if(y){y.au=au;crateWrite(L)}}catch(e){}}
+async function grooveAudioSave(name) {
+  try {
+    const au = { loop: null, vox: [] };
+    if (SMP) {
+      const rec = smpPack();
+      rec.set = smpRecipe();
+      rec.on = !!S.smp.on;
+      au.loop = await auPut(rec);
+    }
+    for (let i = 0; i < S.vox.length; i++) {
+      const q = S.vox[i];
+      if (q && q.buf) {
+        const rec = auCompact({
+          L: q.buf.getChannelData(0),
+          sr: q.buf.sampleRate,
+          name: q.name || '',
+          credit: q.credit || null
+        });
+        rec.pad = VOX_PAD_KEYS(q);
+        au.vox[i] = await auPut(rec);
+      } else au.vox[i] = null;
+    }
+    const L = crateList(),
+      y = L.find(x => x.name === name);
+    if (y) {
+      y.au = au;
+      crateWrite(L);
+    }
+  } catch (e) {}
+}
 /* bring a groove's loop and vocals back. A groove saved before this update has no audio list: then what is loaded stays as it is */
-async function grooveAudioLoad(x){if(!x.au||!ctx)return;const au=x.au;
-  if(au.loop){const rec=await auGet(au.loop);if(rec){smpUnpack(rec);if(rec.set)smpRecipeApply(rec.set);S.smp.on=rec.on!==false;try{smpApply()}catch(e){}}}else{SMP=null;S.smp.on=false;S.smpSolo=false;S.smpView=null}
+async function grooveAudioLoad(x) {
+  if (!x.au || !ctx) return;
+  const au = x.au;
+  if (au.loop) {
+    const rec = await auGet(au.loop);
+    if (rec) {
+      smpUnpack(rec);
+      if (rec.set) smpRecipeApply(rec.set);
+      S.smp.on = rec.on !== false;
+      try {
+        smpApply();
+      } catch (e) {}
+    }
+  } else {
+    SMP = null;
+    S.smp.on = false;
+    S.smpSolo = false;
+    S.smpView = null;
+  }
   smpSlotSync();
-  for(let i=0;i<S.vox.length;i++){const q=S.vox[i],id=(au.vox||[])[i];q.buf=null;q.bufR=null;q.bufT=null;q.bufOrig=null;q.trim=null;q.credit=null;q.name='';
-   if(id){const rec=auExpand(await auGet(id));if(rec){const b=ctx.createBuffer(1,rec.L.length,rec.sr);b.getChannelData(0).set(rec.L);Object.assign(q,rec.pad||{});q.buf=b;q.name=rec.name||q.name||'';q.credit=rec.credit||null}}}
-  try{refresh()}catch(e){}}
+  for (let i = 0; i < S.vox.length; i++) {
+    const q = S.vox[i],
+      id = (au.vox || [])[i];
+    q.buf = null;
+    q.bufR = null;
+    q.bufT = null;
+    q.bufOrig = null;
+    q.trim = null;
+    q.credit = null;
+    q.name = '';
+    if (id) {
+      const rec = auExpand(await auGet(id));
+      if (rec) {
+        const b = ctx.createBuffer(1, rec.L.length, rec.sr);
+        b.getChannelData(0).set(rec.L);
+        Object.assign(q, rec.pad || {});
+        q.buf = b;
+        q.name = rec.name || q.name || '';
+        q.credit = rec.credit || null;
+      }
+    }
+  }
+  try {
+    refresh();
+  } catch (e) {}
+}
 /* put a saved groove's settings into the app (no screen change) */
-function grooveApply(x){const st=JSON.parse(JSON.stringify(x.s));flagsClear();Object.assign(S,typeof strKeepOld==='function'?strKeepOld(st):st);S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;S.selAt=null;S.selBlk=null;S.qBlk=null}
+function grooveApply(x) {
+  const st = JSON.parse(JSON.stringify(x.s));
+  flagsClear();
+  Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  S.loopName = x.name;
+  applyScale();
+  refreshB();
+  setTempoNodes();
+  applySounds();
+  if (ctx) kit();
+  S.plan = null;
+  S.selAt = null;
+  S.selBlk = null;
+  S.qBlk = null;
+}
 
 /* ----- listen first: the groove you are on is tucked away while you try another ----- */
-let LIB_TUCK=null,LIB_UNDO=null;
+let LIB_TUCK = null,
+  LIB_UNDO = null;
 /* the working loop in the browser follows what is loaded: stored when there is one, cleared when there is none (else an old loop came back after a reload) */
-async function smpSlotSync(){if(SMP){smpStore();return}try{const db=await smpDB();db.transaction('smp','readwrite').objectStore('smp').delete('loop')}catch(e){}}
-function grooveTuck(){if(LIB_TUCK)return;LIB_TUCK={s:snapshot(),name:S.loopName,smp:SMP,on:S.smp.on,vox:S.vox.map(v=>({...v})),mode:S.mode,was:S.playing}}
-function grooveUntuck(){const T=LIB_TUCK;LIB_TUCK=null;S.libPrev=null;if(!T)return;if(S.playing)stop();Object.assign(S,JSON.parse(JSON.stringify(T.s)));S.loopName=T.name;SMP=T.smp;S.smp.on=T.on;T.vox.forEach((v,i)=>{if(S.vox[i])Object.assign(S.vox[i],v)});
-  S.mode=T.mode;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;S.selAt=null;try{smpApply()}catch(e){}smpSlotSync();try{buildBlocks()}catch(e){}refresh();saveSoon()}
-async function groovePreview(x){ensureAudio();grooveTuck();if(S.playing)stop();grooveApply(x);await grooveAudioLoad(x);S.libPrev=x.name;
+async function smpSlotSync() {
+  if (SMP) {
+    smpStore();
+    return;
+  }
+  try {
+    const db = await smpDB();
+    db.transaction('smp', 'readwrite').objectStore('smp').delete('loop');
+  } catch (e) {}
+}
+function grooveTuck() {
+  if (LIB_TUCK) return;
+  LIB_TUCK = {
+    s: snapshot(),
+    name: S.loopName,
+    smp: SMP,
+    on: S.smp.on,
+    vox: S.vox.map(v => ({ ...v })),
+    mode: S.mode,
+    was: S.playing
+  };
+}
+function grooveUntuck() {
+  const T = LIB_TUCK;
+  LIB_TUCK = null;
+  S.libPrev = null;
+  if (!T) return;
+  if (S.playing) stop();
+  Object.assign(S, JSON.parse(JSON.stringify(T.s)));
+  S.loopName = T.name;
+  SMP = T.smp;
+  S.smp.on = T.on;
+  T.vox.forEach((v, i) => {
+    if (S.vox[i]) Object.assign(S.vox[i], v);
+  });
+  S.mode = T.mode;
+  applyScale();
+  refreshB();
+  setTempoNodes();
+  applySounds();
+  if (ctx) kit();
+  S.plan = null;
+  S.selAt = null;
+  try {
+    smpApply();
+  } catch (e) {}
+  smpSlotSync();
+  try {
+    buildBlocks();
+  } catch (e) {}
+  refresh();
+  saveSoon();
+}
+async function groovePreview(x) {
+  ensureAudio();
+  grooveTuck();
+  if (S.playing) stop();
+  grooveApply(x);
+  await grooveAudioLoad(x);
+  S.libPrev = x.name;
   /* hear the full band: the HOOK block on repeat, whatever screen you came from */
-  S.mode='track';S.auto=false;S.blk=4;S.plan=blockPlan(4,0);S.pbar=0;start()}
-function grooveOpen(x){const T=LIB_TUCK;LIB_TUCK=null;S.libPrev=null;
+  S.mode = 'track';
+  S.auto = false;
+  S.blk = 4;
+  S.plan = blockPlan(4, 0);
+  S.pbar = 0;
+  start();
+}
+function grooveOpen(x) {
+  const T = LIB_TUCK;
+  LIB_TUCK = null;
+  S.libPrev = null;
   /* the groove you left can come back once: MENU → ↶ BRING BACK */
-  if(T){try{localStorage.setItem('dd_prev',JSON.stringify({name:T.name||'',s:T.s,at:Date.now(),smpOn:T.on}))}catch(e){}LIB_UNDO={smp:T.smp,on:T.on,vox:T.vox}}
-  if(S.playing)stop();S.mode='walk';closeSheet();enterTrack();toast('Opened "'+x.name+'"');saveSoon()}
+  if (T) {
+    try {
+      localStorage.setItem('dd_prev', JSON.stringify({ name: T.name || '', s: T.s, at: Date.now(), smpOn: T.on }));
+    } catch (e) {}
+    LIB_UNDO = { smp: T.smp, on: T.on, vox: T.vox };
+  }
+  if (S.playing) stop();
+  S.mode = 'walk';
+  closeSheet();
+  enterTrack();
+  toast('Opened "' + x.name + '"');
+  saveSoon();
+}
 
-async function libItems(tab){
-  if(tab==='grooves')return crateList().map(x=>({key:'g'+x.name,name:x.name,info:grooveInfo(x),groove:x,
-    ren:n=>{const L=crateList(),y=L.find(q=>q.name===x.name);if(y)y.name=n;if(S.loopName===x.name)S.loopName=n;crateWrite(L)},
-    del:()=>{crateWrite(crateList().filter(q=>q.name!==x.name));auSweep()},names:()=>crateList().map(q=>q.name)}));
-  if(tab==='loops'){const all=(await loopAll()).filter(v=>v.kind!=='vox');return all.map(v=>({key:'l'+v.id,name:v.name,info:(v.bpm?Math.round(v.bpm)+' BPM':'')+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),hear:v,
-    use:()=>{loopLoad(v);closeSheet()},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
-  if(tab==='cards'){const out=[];[['lead','HOOK'],['bass','BASS'],['keys','CHORDS'],['drums','BEAT'],['perc','PERC'],['chank','GUITAR'],['hstr','STRINGS']].forEach(([p,w])=>{const L=mineOwn(p).filter(O=>!O.del);L.forEach(O=>out.push({key:'c'+p+O.n,name:O.n,info:w+' · '+(O.rows?Object.values(O.rows).reduce((a,x)=>a+x.length,0):O.ev.length)+' notes',
-    use:()=>{if(p==='lead')mineUse(O);else mineApply(p,O);if(!S.playing)start();closeSheet();refreshWalk();saveSoon();sgtSay(O.n+' is playing on the '+w.toLowerCase()+' part.')},
-    ren:n=>mineRename(p,O,n),del:()=>mineDelete(p,O),names:()=>mineOwn(p).filter(q=>!q.del).map(q=>q.n)}))});return out}
-  if(tab==='vocals'){const all=(await loopAll()).filter(v=>v.kind==='vox');return all.map(v=>({key:'v'+v.id,name:v.name,info:(v.L.length/v.sr).toFixed(1)+' s'+(v.credit&&!v.credit.file?' · by '+v.credit.artist:''),hear:v,
-    use:()=>{const k=voxPut(v);closeSheet();sgtSay(v.name+' is on vocal pad '+(k+1)+'.')},ren:n=>libPut(v.id,{...v,name:n}),del:()=>loopDel(v.id),names:()=>all.map(q=>q.name)}))}
-  return []}
-let LIB_HEAR=null;function libHearStop(){if(LIB_HEAR){try{LIB_HEAR.stop()}catch(e){}LIB_HEAR=null}}
-function libHear(v){libHearStop();try{ensureAudio();const b=ctx.createBuffer(1,v.L.length,v.sr);b.getChannelData(0).set(v.L);const s=ctx.createBufferSource();s.buffer=b;s.connect(M.master||ctx.destination);s.start();LIB_HEAR=s}catch(e){}}
-function libClose(after){libHearStop();if(LIB_TUCK)grooveUntuck();closeSheet();after&&after()}
-async function libDraw(tab,after){sheet(async b=>{b.classList.add('libbox');const G=tab==='grooves',re=()=>libDraw(tab,after);
-  b.append(el('h2','',G?'MY GROOVES':'OTHER SAVED THINGS'));if(!G)b.append(libTabs(tab,after));
-  const wait=el('p','minehint','Loading...');b.append(wait);const items=await libItems(tab);wait.remove();
-  const per=6,pages=Math.max(1,Math.ceil(items.length/per)),pg=Math.min(S.libPg||0,pages-1);
-  if(!items.length)b.append(el('p','',{grooves:'Nothing saved yet. MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',loops:'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',cards:'No patterns of your own yet. Tap MINE → WRITE on a step.',vocals:'No vocals yet. Recordings on a vocal pad and cuts from SAMPLE IT are kept here.'}[tab]));
-  else if(G)b.append(el('p','minehint',S.libPrev?'Playing "'+S.libPrev+'". Tap it again to open it, or go back to the groove you were on.':'Tap a groove to hear it. Your own groove waits until you choose.'));
-  const list=el('div','liblist');items.slice(pg*per,pg*per+per).forEach(it=>{const r=el('div','librow');
-   if(S.libRen===it.key){const inp=el('input');inp.className='sname';inp.value=it.name;inp.maxLength=40;const ok=btn('OK',async()=>{const n=inp.value.trim();if(!n||n===it.name){S.libRen=null;re();return}if(it.names().includes(n)){toast('That name is taken');return}await it.ren(n);if(S.libPrev===it.name)S.libPrev=n;S.libRen=null;re()},'gold');
-    r.append(inp,ok);setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)}
-   else if(S.libDel===it.key){const q=el('span','libask','Delete "'+it.name+'"?');r.append(q,btn('YES, DELETE',async()=>{if(G&&S.libPrev===it.name)grooveUntuck();await it.del();S.libDel=null;toast('Deleted "'+it.name+'"');re()},'libsure'),btn('NO',()=>{S.libDel=null;re()}))}
-   else if(S.libMore===it.key){r.append(el('span','libask',it.name),btn('✎ RENAME',()=>{S.libMore=null;S.libRen=it.key;re()}),btn('✕ DELETE',()=>{S.libMore=null;S.libDel=it.key;re()}),btn('←',()=>{S.libMore=null;re()}))}
-   else{const on=G?S.libPrev===it.name:S.libSel===it.key,u=el('button','libname'+(on?' sel':''));u.append(el('b','',(on&&G?'▶ ':'')+it.name),el('small','',on?(G?'tap again to open':'tap again to use it'):(it.info||'')));
-    u.addEventListener('click',async()=>{ensureAudio();
-      if(G){if(S.libPrev===it.name){grooveOpen(it.groove);return}await groovePreview(it.groove);re();return}
-      if(it.hear&&S.libSel!==it.key){S.libSel=it.key;libHear(it.hear);re();return}libHearStop();S.libSel=null;it.use()});
-    const mo=btn('⋯',()=>{S.libMore=it.key;S.libDel=null;S.libRen=null;re()},'libmore');mo.title='Rename or delete';mo.setAttribute('aria-label','Rename or delete '+it.name);r.append(u,mo)}
-   list.append(r)});b.append(list);
-  if(G&&S.libPrev){const x=crateList().find(q=>q.name===S.libPrev);b.append(row(btn('✓ OPEN IT',()=>{if(x)grooveOpen(x)},'gold'),btn('↶ BACK TO MINE',()=>{grooveUntuck();re()})))}
-  else if(G)b.append(row(btn('LOOPS, VOCALS, PATTERNS ▸',()=>libSheet('loops',after))));
-  const nav=[btn('◀',()=>{S.libPg=Math.max(0,pg-1);re()}),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>{S.libPg=Math.min(pages-1,pg+1);re()})];
-  if(!G&&!after)nav.push(btn('◂ GROOVES',()=>{libHearStop();libSheet('grooves')}));nav.push(btn('CLOSE',()=>libClose(after),'gold'));b.append(row(...nav))})}
+async function libItems(tab) {
+  if (tab === 'grooves')
+    return crateList().map(x => ({
+      key: 'g' + x.name,
+      name: x.name,
+      info: grooveInfo(x),
+      groove: x,
+      ren: n => {
+        const L = crateList(),
+          y = L.find(q => q.name === x.name);
+        if (y) y.name = n;
+        if (S.loopName === x.name) S.loopName = n;
+        crateWrite(L);
+      },
+      del: () => {
+        crateWrite(crateList().filter(q => q.name !== x.name));
+        auSweep();
+      },
+      names: () => crateList().map(q => q.name)
+    }));
+  if (tab === 'loops') {
+    const all = (await loopAll()).filter(v => v.kind !== 'vox');
+    return all.map(v => ({
+      key: 'l' + v.id,
+      name: v.name,
+      info: (v.bpm ? Math.round(v.bpm) + ' BPM' : '') + (v.credit && !v.credit.file ? ' · by ' + v.credit.artist : ''),
+      hear: v,
+      use: () => {
+        loopLoad(v);
+        closeSheet();
+      },
+      ren: n => libPut(v.id, { ...v, name: n }),
+      del: () => loopDel(v.id),
+      names: () => all.map(q => q.name)
+    }));
+  }
+  if (tab === 'cards') {
+    const out = [];
+    [
+      ['lead', 'HOOK'],
+      ['bass', 'BASS'],
+      ['keys', 'CHORDS'],
+      ['drums', 'BEAT'],
+      ['perc', 'PERC'],
+      ['chank', 'GUITAR'],
+      ['hstr', 'STRINGS']
+    ].forEach(([p, w]) => {
+      const L = mineOwn(p).filter(O => !O.del);
+      L.forEach(O =>
+        out.push({
+          key: 'c' + p + O.n,
+          name: O.n,
+          info: w + ' · ' + (O.rows ? Object.values(O.rows).reduce((a, x) => a + x.length, 0) : O.ev.length) + ' notes',
+          use: () => {
+            if (p === 'lead') mineUse(O);
+            else mineApply(p, O);
+            if (!S.playing) start();
+            closeSheet();
+            refreshWalk();
+            saveSoon();
+            sgtSay(O.n + ' is playing on the ' + w.toLowerCase() + ' part.');
+          },
+          ren: n => mineRename(p, O, n),
+          del: () => mineDelete(p, O),
+          names: () =>
+            mineOwn(p)
+              .filter(q => !q.del)
+              .map(q => q.n)
+        })
+      );
+    });
+    return out;
+  }
+  if (tab === 'vocals') {
+    const all = (await loopAll()).filter(v => v.kind === 'vox');
+    return all.map(v => ({
+      key: 'v' + v.id,
+      name: v.name,
+      info: (v.L.length / v.sr).toFixed(1) + ' s' + (v.credit && !v.credit.file ? ' · by ' + v.credit.artist : ''),
+      hear: v,
+      use: () => {
+        const k = voxPut(v);
+        closeSheet();
+        sgtSay(v.name + ' is on vocal pad ' + (k + 1) + '.');
+      },
+      ren: n => libPut(v.id, { ...v, name: n }),
+      del: () => loopDel(v.id),
+      names: () => all.map(q => q.name)
+    }));
+  }
+  return [];
+}
+let LIB_HEAR = null;
+function libHearStop() {
+  if (LIB_HEAR) {
+    try {
+      LIB_HEAR.stop();
+    } catch (e) {}
+    LIB_HEAR = null;
+  }
+}
+function libHear(v) {
+  libHearStop();
+  try {
+    ensureAudio();
+    const b = ctx.createBuffer(1, v.L.length, v.sr);
+    b.getChannelData(0).set(v.L);
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    s.connect(M.master || ctx.destination);
+    s.start();
+    LIB_HEAR = s;
+  } catch (e) {}
+}
+function libClose(after) {
+  libHearStop();
+  if (LIB_TUCK) grooveUntuck();
+  closeSheet();
+  after && after();
+}
+async function libDraw(tab, after) {
+  sheet(async b => {
+    b.classList.add('libbox');
+    const G = tab === 'grooves',
+      re = () => libDraw(tab, after);
+    b.append(el('h2', '', G ? 'MY GROOVES' : 'OTHER SAVED THINGS'));
+    if (!G) b.append(libTabs(tab, after));
+    const wait = el('p', 'minehint', 'Loading...');
+    b.append(wait);
+    const items = await libItems(tab);
+    wait.remove();
+    const per = 6,
+      pages = Math.max(1, Math.ceil(items.length / per)),
+      pg = Math.min(S.libPg || 0, pages - 1);
+    if (!items.length)
+      b.append(
+        el(
+          'p',
+          '',
+          {
+            grooves:
+              'Nothing saved yet. MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',
+            loops: 'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',
+            cards: 'No patterns of your own yet. Tap MINE → WRITE on a step.',
+            vocals: 'No vocals yet. Recordings on a vocal pad and cuts from SAMPLE IT are kept here.'
+          }[tab]
+        )
+      );
+    else if (G)
+      b.append(
+        el(
+          'p',
+          'minehint',
+          S.libPrev
+            ? 'Playing "' + S.libPrev + '". Tap it again to open it, or go back to the groove you were on.'
+            : 'Tap a groove to hear it. Your own groove waits until you choose.'
+        )
+      );
+    const list = el('div', 'liblist');
+    items.slice(pg * per, pg * per + per).forEach(it => {
+      const r = el('div', 'librow');
+      if (S.libRen === it.key) {
+        const inp = el('input');
+        inp.className = 'sname';
+        inp.value = it.name;
+        inp.maxLength = 40;
+        const ok = btn(
+          'OK',
+          async () => {
+            const n = inp.value.trim();
+            if (!n || n === it.name) {
+              S.libRen = null;
+              re();
+              return;
+            }
+            if (it.names().includes(n)) {
+              toast('That name is taken');
+              return;
+            }
+            await it.ren(n);
+            if (S.libPrev === it.name) S.libPrev = n;
+            S.libRen = null;
+            re();
+          },
+          'gold'
+        );
+        r.append(inp, ok);
+        setTimeout(() => {
+          try {
+            inp.focus();
+            inp.select();
+          } catch (e) {}
+        }, 50);
+      } else if (S.libDel === it.key) {
+        const q = el('span', 'libask', 'Delete "' + it.name + '"?');
+        r.append(
+          q,
+          btn(
+            'YES, DELETE',
+            async () => {
+              if (G && S.libPrev === it.name) grooveUntuck();
+              await it.del();
+              S.libDel = null;
+              toast('Deleted "' + it.name + '"');
+              re();
+            },
+            'libsure'
+          ),
+          btn('NO', () => {
+            S.libDel = null;
+            re();
+          })
+        );
+      } else if (S.libMore === it.key) {
+        r.append(
+          el('span', 'libask', it.name),
+          btn('✎ RENAME', () => {
+            S.libMore = null;
+            S.libRen = it.key;
+            re();
+          }),
+          btn('✕ DELETE', () => {
+            S.libMore = null;
+            S.libDel = it.key;
+            re();
+          }),
+          btn('←', () => {
+            S.libMore = null;
+            re();
+          })
+        );
+      } else {
+        const on = G ? S.libPrev === it.name : S.libSel === it.key,
+          u = el('button', 'libname' + (on ? ' sel' : ''));
+        u.append(
+          el('b', '', (on && G ? '▶ ' : '') + it.name),
+          el('small', '', on ? (G ? 'tap again to open' : 'tap again to use it') : it.info || '')
+        );
+        u.addEventListener('click', async () => {
+          ensureAudio();
+          if (G) {
+            if (S.libPrev === it.name) {
+              grooveOpen(it.groove);
+              return;
+            }
+            await groovePreview(it.groove);
+            re();
+            return;
+          }
+          if (it.hear && S.libSel !== it.key) {
+            S.libSel = it.key;
+            libHear(it.hear);
+            re();
+            return;
+          }
+          libHearStop();
+          S.libSel = null;
+          it.use();
+        });
+        const mo = btn(
+          '⋯',
+          () => {
+            S.libMore = it.key;
+            S.libDel = null;
+            S.libRen = null;
+            re();
+          },
+          'libmore'
+        );
+        mo.title = 'Rename or delete';
+        mo.setAttribute('aria-label', 'Rename or delete ' + it.name);
+        r.append(u, mo);
+      }
+      list.append(r);
+    });
+    b.append(list);
+    if (G && S.libPrev) {
+      const x = crateList().find(q => q.name === S.libPrev);
+      b.append(
+        row(
+          btn(
+            '✓ OPEN IT',
+            () => {
+              if (x) grooveOpen(x);
+            },
+            'gold'
+          ),
+          btn('↶ BACK TO MINE', () => {
+            grooveUntuck();
+            re();
+          })
+        )
+      );
+    } else if (G) b.append(row(btn('LOOPS, VOCALS, PATTERNS ▸', () => libSheet('loops', after))));
+    const nav = [
+      btn('◀', () => {
+        S.libPg = Math.max(0, pg - 1);
+        re();
+      }),
+      el('span', 'minepg', pg + 1 + ' / ' + pages),
+      btn('▶', () => {
+        S.libPg = Math.min(pages - 1, pg + 1);
+        re();
+      })
+    ];
+    if (!G && !after)
+      nav.push(
+        btn('◂ GROOVES', () => {
+          libHearStop();
+          libSheet('grooves');
+        })
+      );
+    nav.push(btn('CLOSE', () => libClose(after), 'gold'));
+    b.append(row(...nav));
+  });
+}
 /* MENU → SAVE THIS GROOVE */
-function grooveSaveSheet(){sheet(b=>{const nm=el('input');nm.placeholder='Name this groove';nm.value=S.loopName||'';nm.className='sname';nm.maxLength=40;const ask=el('div',''),L=crateList();
-  b.append(el('h2','','SAVE THIS GROOVE'),el('p','','Keeps every part, sound and knob, the arrangement, and its sample loop and vocals.'),nm,ask,
-   row(btn('SAVE',()=>nameCheck(nm.value.trim()||('Groove '+(L.length+1)),L.map(x=>x.name),ask,n=>{S.loopName=n;crateSave(n);toast('Saved "'+n+'"');closeSheet()}),'gold'),btn('CANCEL',closeSheet)));setTimeout(()=>{try{nm.focus()}catch(e){}},60)})}
+function grooveSaveSheet() {
+  sheet(b => {
+    const nm = el('input');
+    nm.placeholder = 'Name this groove';
+    nm.value = S.loopName || '';
+    nm.className = 'sname';
+    nm.maxLength = 40;
+    const ask = el('div', ''),
+      L = crateList();
+    b.append(
+      el('h2', '', 'SAVE THIS GROOVE'),
+      el('p', '', 'Keeps every part, sound and knob, the arrangement, and its sample loop and vocals.'),
+      nm,
+      ask,
+      row(
+        btn(
+          'SAVE',
+          () =>
+            nameCheck(
+              nm.value.trim() || 'Groove ' + (L.length + 1),
+              L.map(x => x.name),
+              ask,
+              n => {
+                S.loopName = n;
+                crateSave(n);
+                toast('Saved "' + n + '"');
+                closeSheet();
+              }
+            ),
+          'gold'
+        ),
+        btn('CANCEL', closeSheet)
+      )
+    );
+    setTimeout(() => {
+      try {
+        nm.focus();
+      } catch (e) {}
+    }, 60);
+  });
+}
 /* MENU → BACKUP: everything you saved in one file, and back again */
-function backupSheet(){sheet(b=>{b.append(el('h2','','BACKUP'),el('p','','One zip file with all your grooves, loops, vocals and patterns. Keep it somewhere safe; RESTORE reads it back and leaves what you already have alone.'),
-  row(btn('⬇ BACKUP ALL',()=>backupAll(),'gold'),btn('⬆ RESTORE',()=>restoreAll(()=>{}))),row(btn('CLOSE',closeSheet)))})}
+function backupSheet() {
+  sheet(b => {
+    b.append(
+      el('h2', '', 'BACKUP'),
+      el(
+        'p',
+        '',
+        'One zip file with all your grooves, loops, vocals and patterns. Keep it somewhere safe; RESTORE reads it back and leaves what you already have alone.'
+      ),
+      row(
+        btn('⬇ BACKUP ALL', () => backupAll(), 'gold'),
+        btn('⬆ RESTORE', () => restoreAll(() => {}))
+      ),
+      row(btn('CLOSE', closeSheet))
+    );
+  });
+}
 /* change one saved loop or vocal in the browser's storage */
-async function libPut(id,v){try{const db=await smpDB(),o=auCompact(v);await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(o,id);t.oncomplete=res;t.onerror=()=>rej(t.error)});try{refreshLoops()}catch(e){}}catch(e){toast('Could not save here')}}
+async function libPut(id, v) {
+  try {
+    const db = await smpDB(),
+      o = auCompact(v);
+    await new Promise((res, rej) => {
+      const t = db.transaction('crate', 'readwrite');
+      t.objectStore('crate').put(o, id);
+      t.oncomplete = res;
+      t.onerror = () => rej(t.error);
+    });
+    try {
+      refreshLoops();
+    } catch (e) {}
+  } catch (e) {
+    toast('Could not save here');
+  }
+}
 /* vocals: every cut you send to a pad is also kept in the library */
-async function voxSave(buf,name,credit){try{const db=await smpDB(),d=buf.getChannelData(0),v=auCompact({kind:'vox',name:name.slice(0,40),L:d,sr:buf.sampleRate,credit:credit||null,at:Date.now()});
-  await new Promise((res,rej)=>{const t=db.transaction('crate','readwrite');t.objectStore('crate').put(v,v.at);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
-function voxPut(v){const b=ctx.createBuffer(1,v.L.length,v.sr);b.getChannelData(0).set(v.L);let k=S.vox.findIndex(q=>!q.buf);if(k<0){k=(S.voxNext||0)%S.vox.length;S.voxNext=k+1}
-  S.vox[k].buf=b;S.vox[k].bufR=null;S.vox[k].name=v.name;S.vox[k].credit=v.credit||null;try{playVox(k,ctx.currentTime+.03)}catch(e){}try{refreshWalk()}catch(e){}return k}
+async function voxSave(buf, name, credit) {
+  try {
+    const db = await smpDB(),
+      d = buf.getChannelData(0),
+      v = auCompact({
+        kind: 'vox',
+        name: name.slice(0, 40),
+        L: d,
+        sr: buf.sampleRate,
+        credit: credit || null,
+        at: Date.now()
+      });
+    await new Promise((res, rej) => {
+      const t = db.transaction('crate', 'readwrite');
+      t.objectStore('crate').put(v, v.at);
+      t.oncomplete = res;
+      t.onerror = () => rej(t.error);
+    });
+  } catch (e) {}
+}
+function voxPut(v) {
+  const b = ctx.createBuffer(1, v.L.length, v.sr);
+  b.getChannelData(0).set(v.L);
+  let k = S.vox.findIndex(q => !q.buf);
+  if (k < 0) {
+    k = (S.voxNext || 0) % S.vox.length;
+    S.voxNext = k + 1;
+  }
+  S.vox[k].buf = b;
+  S.vox[k].bufR = null;
+  S.vox[k].name = v.name;
+  S.vox[k].credit = v.credit || null;
+  try {
+    playVox(k, ctx.currentTime + 0.03);
+  } catch (e) {}
+  try {
+    refreshWalk();
+  } catch (e) {}
+  return k;
+}
 /* cards: rename and delete. A deleted hook keeps its place (empty) so songs that point at hooks by number stay right */
-function mineRename(p,O,n){const old=O.n;O.n=n;if(S.walk.cur[p]&&S.walk.cur[p].title===old)S.walk.cur[p].title=n;const sp=S.players[p]&&S.players[p].spec;if(sp&&sp.ownN===old)sp.ownN=n;if(sp&&sp.hookN===old)sp.hookN=n;
-  if(p==='lead')mineStore();else mine2Store();try{refreshWalk()}catch(e){}saveSoon()}
-function mineDelete(p,O){if(p==='lead'){O.del=1;O.ev=[];mineStore()}else{MINE2[p]=MINE2[p].filter(q=>q!==O);mine2Store()}try{refreshWalk()}catch(e){}}
+function mineRename(p, O, n) {
+  const old = O.n;
+  O.n = n;
+  if (S.walk.cur[p] && S.walk.cur[p].title === old) S.walk.cur[p].title = n;
+  const sp = S.players[p] && S.players[p].spec;
+  if (sp && sp.ownN === old) sp.ownN = n;
+  if (sp && sp.hookN === old) sp.hookN = n;
+  if (p === 'lead') mineStore();
+  else mine2Store();
+  try {
+    refreshWalk();
+  } catch (e) {}
+  saveSoon();
+}
+function mineDelete(p, O) {
+  if (p === 'lead') {
+    O.del = 1;
+    O.ev = [];
+    mineStore();
+  } else {
+    MINE2[p] = MINE2[p].filter(q => q !== O);
+    mine2Store();
+  }
+  try {
+    refreshWalk();
+  } catch (e) {}
+}
 
 /* v0.218: on a vocal pad, FROM LIBRARY picks one of your saved vocals (cuts and recordings). Tap to hear, tap again to load it on this pad */
-async function voxLibPick(i,pg){pg=pg||0;const all=(await loopAll()).filter(v=>v.kind==='vox'),per=6,pages=Math.max(1,Math.ceil(all.length/per));pg=Math.min(pg,pages-1);
-  sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCAL '+(i+1)+' · FROM LIBRARY'));
-   if(!all.length)b.append(el('p','','No saved vocals yet. Recordings on a pad and cuts from SAMPLE IT → CUT A VOCAL are kept in the library.'));
-   const list=el('div','liblist');all.slice(pg*per,pg*per+per).forEach(v=>{const r=el('div','librow'),u=el('button','libname'+(S.voxSel===v.id?' sel':''));u.append(el('b','',v.name),el('small','',(v.L.length/v.sr).toFixed(1)+' s'+(S.voxSel===v.id?' · tap again to load':'')));
-    u.addEventListener('click',()=>{ensureAudio();if(S.voxSel===v.id){S.voxSel=null;const b2=ctx.createBuffer(1,v.L.length,v.sr);b2.getChannelData(0).set(v.L);const q=S.vox[i];q.buf=autoLoud(b2);q.bufOrig=null;q.trim=null;q.bufT=null;q.bufR=null;q.name=v.name;q.credit=v.credit||null;try{playVox(i,ctx.currentTime+.03)}catch(e){}try{refresh()}catch(e){}voxSheet(i,'get');return}
-     S.voxSel=v.id;try{const b2=ctx.createBuffer(1,v.L.length,v.sr);b2.getChannelData(0).set(v.L);const s=ctx.createBufferSource();s.buffer=b2;s.connect(M.master||ctx.destination);s.start()}catch(e){}voxLibPick(i,pg)});r.append(u);list.append(r)});
-   b.append(list,row(btn('◀',()=>voxLibPick(i,Math.max(0,pg-1))),el('span','minepg',(pg+1)+' / '+pages),btn('▶',()=>voxLibPick(i,Math.min(pages-1,pg+1))),btn('BACK',()=>voxSheet(i,'get'),'gold')))})}
+async function voxLibPick(i, pg) {
+  pg = pg || 0;
+  const all = (await loopAll()).filter(v => v.kind === 'vox'),
+    per = 6,
+    pages = Math.max(1, Math.ceil(all.length / per));
+  pg = Math.min(pg, pages - 1);
+  sheet(b => {
+    b.classList.add('libbox');
+    b.append(el('h2', '', 'VOCAL ' + (i + 1) + ' · FROM LIBRARY'));
+    if (!all.length)
+      b.append(
+        el(
+          'p',
+          '',
+          'No saved vocals yet. Recordings on a pad and cuts from SAMPLE IT → CUT A VOCAL are kept in the library.'
+        )
+      );
+    const list = el('div', 'liblist');
+    all.slice(pg * per, pg * per + per).forEach(v => {
+      const r = el('div', 'librow'),
+        u = el('button', 'libname' + (S.voxSel === v.id ? ' sel' : ''));
+      u.append(
+        el('b', '', v.name),
+        el('small', '', (v.L.length / v.sr).toFixed(1) + ' s' + (S.voxSel === v.id ? ' · tap again to load' : ''))
+      );
+      u.addEventListener('click', () => {
+        ensureAudio();
+        if (S.voxSel === v.id) {
+          S.voxSel = null;
+          const b2 = ctx.createBuffer(1, v.L.length, v.sr);
+          b2.getChannelData(0).set(v.L);
+          const q = S.vox[i];
+          q.buf = autoLoud(b2);
+          q.bufOrig = null;
+          q.trim = null;
+          q.bufT = null;
+          q.bufR = null;
+          q.name = v.name;
+          q.credit = v.credit || null;
+          try {
+            playVox(i, ctx.currentTime + 0.03);
+          } catch (e) {}
+          try {
+            refresh();
+          } catch (e) {}
+          voxSheet(i, 'get');
+          return;
+        }
+        S.voxSel = v.id;
+        try {
+          const b2 = ctx.createBuffer(1, v.L.length, v.sr);
+          b2.getChannelData(0).set(v.L);
+          const s = ctx.createBufferSource();
+          s.buffer = b2;
+          s.connect(M.master || ctx.destination);
+          s.start();
+        } catch (e) {}
+        voxLibPick(i, pg);
+      });
+      r.append(u);
+      list.append(r);
+    });
+    b.append(
+      list,
+      row(
+        btn('◀', () => voxLibPick(i, Math.max(0, pg - 1))),
+        el('span', 'minepg', pg + 1 + ' / ' + pages),
+        btn('▶', () => voxLibPick(i, Math.min(pages - 1, pg + 1))),
+        btn('BACK', () => voxSheet(i, 'get'), 'gold')
+      )
+    );
+  });
+}
 
 /* ---------- v0.230 VOCAL PLAN: ease over control. Each vocal gets one role; the song places it. ----------
    HOOK: every other bar of HOOK and PEAK · ANSWER: the bars in between (call and response with a HOOK vocal) · DROP: bar 1 of HOOK, GROOVE B and PEAK
    BREAK: the breakdown · INTRO/OUTRO: sparse, for DJs · EVERY 4 BARS: through all the grooves · OFF */
-const VOX_ROLES=[['hook','HOOK','every other bar of the hook and peak'],['answer','ANSWER','between the HOOK vocal, call and response'],['drop','DROP','one shot on each drop'],['break','BREAK','in the breakdown'],['intro','INTRO/OUTRO','sparse, at the start and end'],['every','EVERY 4 BARS','through all the grooves'],['off','OFF','not in the song']];
-const VOX_DEF=['hook','break','drop','answer'];
+const VOX_ROLES = [
+  ['hook', 'HOOK', 'every other bar of the hook and peak'],
+  ['answer', 'ANSWER', 'between the HOOK vocal, call and response'],
+  ['drop', 'DROP', 'one shot on each drop'],
+  ['break', 'BREAK', 'in the breakdown'],
+  ['intro', 'INTRO/OUTRO', 'sparse, at the start and end'],
+  ['every', 'EVERY 4 BARS', 'through all the grooves'],
+  ['off', 'OFF', 'not in the song']
+];
+const VOX_DEF = ['hook', 'break', 'drop', 'answer'];
 const /* v1.0 AUTO roles: by how many vocals you have, in slot order: 1 = HOOK, 2 = HOOK + ANSWER, 3 = + DROP, 4 = + BREAK.
    A role you pick yourself (WHEN or the vocal plan) stays; the others keep following the preset */
-voxAuto=i=>{const filled=S.vox.map((q,k)=>q.buf?k:-1).filter(k=>k>=0),r=filled.indexOf(i);return r<0?(VOX_DEF[i]||'off'):['hook','answer','drop','break'][r]||'every'},
-voxRole=i=>(S.voxManual&&S.voxManual[i]&&S.voxPlan&&S.voxPlan[i])||voxAuto(i);
+  voxAuto = i => {
+    const filled = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0),
+      r = filled.indexOf(i);
+    return r < 0 ? VOX_DEF[i] || 'off' : ['hook', 'answer', 'drop', 'break'][r] || 'every';
+  },
+  voxRole = i => (S.voxManual && S.voxManual[i] && S.voxPlan && S.voxPlan[i]) || voxAuto(i);
 /* v1.0 LENGTH-AWARE vocals: how many bars a vocal lasts, and the hook/answer cycle that fits them without cutting anyone off */
-const pow2up=n=>n<=1?1:n<=2?2:n<=4?4:n<=8?8:16;
-function voxBars(k){const q=S.vox[k];if(!q||!q.buf)return 1;const rate=Math.pow(2,(q.tune||0)/12),d=q.buf.duration/rate*(q.stut?1.6:1);return Math.max(1,Math.ceil(d/(4*60/S.bpm)-.05))}
-function voxCycle(){const h=S.vox.findIndex((q,k)=>q.buf&&voxRole(k)==='hook'),a=S.vox.findIndex((q,k)=>q.buf&&voxRole(k)==='answer'),Lh=h>=0?voxBars(h):1,La=a>=0?voxBars(a):0;return {C:Math.max(2,Math.min(16,pow2up(Lh+La))),Lh}}
-function voxSpacing(k){return Math.max(4,pow2up(voxBars(k)))}
-function voxFires(b){if(!b||S.mode!=='track'||b.voxMode==='none'||(b.mute&&b.mute.vox&&!b.voxThin))return[];const id=b.secId,i=b.i||0,out=[];if(b.voxThin&&i%4!==0)return[];
-  S.vox.forEach((q,k)=>{if(!q.buf)return;const r=voxRole(k);
-   const Y=voxCycle(),hp=id==='hook'||id==='peak';if((r==='hook'&&hp&&i%Y.C===0)||(r==='answer'&&hp&&i%Y.C===Y.Lh)||(r==='drop'&&i===0&&(hp||id==='grvB'))||
-      (r==='break'&&id==='break'&&i%Math.max(2,pow2up(voxBars(k)))===0)||(r==='intro'&&(id==='intro'||id==='outro')&&i%voxSpacing(k)===2)||(r==='every'&&['grvA','grvB','hook','peak'].includes(id)&&i%voxSpacing(k)===0))out.push(k)});
+const pow2up = n => (n <= 1 ? 1 : n <= 2 ? 2 : n <= 4 ? 4 : n <= 8 ? 8 : 16);
+function voxBars(k) {
+  const q = S.vox[k];
+  if (!q || !q.buf) return 1;
+  const rate = Math.pow(2, (q.tune || 0) / 12),
+    d = (q.buf.duration / rate) * (q.stut ? 1.6 : 1);
+  return Math.max(1, Math.ceil(d / ((4 * 60) / S.bpm) - 0.05));
+}
+function voxCycle() {
+  const h = S.vox.findIndex((q, k) => q.buf && voxRole(k) === 'hook'),
+    a = S.vox.findIndex((q, k) => q.buf && voxRole(k) === 'answer'),
+    Lh = h >= 0 ? voxBars(h) : 1,
+    La = a >= 0 ? voxBars(a) : 0;
+  return { C: Math.max(2, Math.min(16, pow2up(Lh + La))), Lh };
+}
+function voxSpacing(k) {
+  return Math.max(4, pow2up(voxBars(k)));
+}
+function voxFires(b) {
+  if (!b || S.mode !== 'track' || b.voxMode === 'none' || (b.mute && b.mute.vox && !b.voxThin)) return [];
+  const id = b.secId,
+    i = b.i || 0,
+    out = [];
+  if (b.voxThin && i % 4 !== 0) return [];
+  S.vox.forEach((q, k) => {
+    if (!q.buf) return;
+    const r = voxRole(k);
+    const Y = voxCycle(),
+      hp = id === 'hook' || id === 'peak';
+    if (
+      (r === 'hook' && hp && i % Y.C === 0) ||
+      (r === 'answer' && hp && i % Y.C === Y.Lh) ||
+      (r === 'drop' && i === 0 && (hp || id === 'grvB')) ||
+      (r === 'break' && id === 'break' && i % Math.max(2, pow2up(voxBars(k))) === 0) ||
+      (r === 'intro' && (id === 'intro' || id === 'outro') && i % voxSpacing(k) === 2) ||
+      (r === 'every' && ['grvA', 'grvB', 'hook', 'peak'].includes(id) && i % voxSpacing(k) === 0)
+    )
+      out.push(k);
+  });
   /* v0.231: the block's VOCALS setting: only the HOOK vocal, or a last-bar echo throw / reversed vocal into the next block */
-  if(b.voxForce&&!out.length&&i%2===0){const k=S.vox.findIndex(q=>q.buf);if(k>=0)out.push(k)}
-  let res=out;if(b.voxMode==='hookonly')res=out.filter(k=>voxRole(k)==='hook');else if((b.voxMode==='echo'||b.voxMode==='rev')&&i===7){const k=S.vox.findIndex(q=>q.buf);if(k>=0&&!out.includes(k))res=out.concat(k)}
+  if (b.voxForce && !out.length && i % 2 === 0) {
+    const k = S.vox.findIndex(q => q.buf);
+    if (k >= 0) out.push(k);
+  }
+  let res = out;
+  if (b.voxMode === 'hookonly') res = out.filter(k => voxRole(k) === 'hook');
+  else if ((b.voxMode === 'echo' || b.voxMode === 'rev') && i === 7) {
+    const k = S.vox.findIndex(q => q.buf);
+    if (k >= 0 && !out.includes(k)) res = out.concat(k);
+  }
   /* v1.0 ONE VOCAL AT A TIME in the song: at most one vocal per bar, picked by role (drop, then hook, answer, break, every, intro) */
-  const PRI=['drop','hook','answer','break','every','intro'];return res.sort((a,c)=>PRI.indexOf(voxRole(a))-PRI.indexOf(voxRole(c))).slice(0,1)}
+  const PRI = ['drop', 'hook', 'answer', 'break', 'every', 'intro'];
+  return res.sort((a, c) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(c))).slice(0, 1);
+}
 /* VOCAL PLANS: one tap arranges one take over the whole song. The take is copied into free vocal slots (never over a vocal you recorded or loaded yourself),
    each copy with its own sound and its own place in the song. Picking another plan replaces the copies of the last one. */
-const VOX_PLANS=[['one','ONE LINE, WHOLE SONG','clean in the chorus, echo in the break, chopped on the drops, dreamy at the start',[['hook',null],['break','dub'],['drop','stutter'],['intro','dreamy']]],
- ['call','CALL AND ANSWER','you sing, a robot voice answers',[['hook',null],['answer','vocoder']]],
- ['chorus','JUST THE CHORUS','only in the hook and the peak',[['hook',null]]],
- ['robot','ROBOT DISCO','vocoder in the chorus, talkbox in the break',[['hook','vocoder'],['break','talkbox']]]];
-function voxPlanApply(i,id){const P=VOX_PLANS.find(q=>q[0]===id),src=S.vox[i];if(!P||!src||!src.buf)return 0;S.voxPlan=S.voxPlan||S.vox.map((_,j)=>voxRole(j));S.voxManual=S.voxManual||[];
-  S.vox.forEach((q,k)=>{if(k!==i&&q.plan){q.buf=null;q.bufOrig=null;q.trim=null;q.bufR=null;q.bufT=null;q.bufF=null;q.name=null;q.plan=false;S.voxManual[k]=false}});
-  const free=S.vox.map((q,k)=>k).filter(k=>k!==i&&!S.vox[k].buf);let n=0;
-  P[3].forEach(([role,sty],j)=>{const k=j===0?i:free.shift();if(k==null)return;const q=S.vox[k];if(j>0)Object.assign(q,{buf:src.buf,bufOrig:null,trim:null,bufR:null,bufT:null,bufF:null,name:src.name,plan:true,fix:src.fix,tune:src.tune||0});
-   if(sty)voxStyApply(q,sty);else if(j>0)voxStyApply(q,'clean');S.voxPlan[k]=role;S.voxManual[k]=true;n++});src.planId=id;return n}
-function voxPlans(i){sheet(b=>{b.append(el('h2','','VOCAL PLAN'),el('p','','One tap puts your line in the right places of the song.'));const g=el('div','vstyles');
-  VOX_PLANS.forEach(([id,n,d])=>{const x=btn(n,()=>{const k=voxPlanApply(i,id);saveSoon();refresh();closeSheet();toast(n+': '+d+(k<VOX_PLANS.find(q=>q[0]===id)[3].length?' (some slots were taken)':''));if(typeof sgtSay==='function')sgtSay('Plan set. Hear it in SONG mode.')});if(S.vox[i].planId===id)x.classList.add('on');g.append(x)});
-  b.append(g,row(btn('◂ BACK',()=>voxSheet(i,'get')),btn('DONE',closeSheet,'gold')))})}
-function voxPlanSheet(){sheet(b=>{b.classList.add('libbox');b.append(el('h2','','VOCALS IN THE SONG'),el('p','','Which vocal plays where. Tap one to pick its role. ▶ plays it.'));const L=el('div','liblist');
-  S.vox.forEach((q,k)=>{const r=el('div','librow'),R=VOX_ROLES.find(x=>x[0]===voxRole(k));
-   if(!q.buf){const ld=el('button','libname');ld.append(el('b','','VOCAL '+(k+1)+' · empty'),el('small','','tap to record, or load one from the library'));ld.addEventListener('click',()=>voxSheet(k,'get'));const lib=btn('LIBRARY',()=>voxLibPick(k));lib.className='kset';r.append(ld,lib);L.append(r);return}
-   const rb=el('button','libname');rb.append(el('b','',(q.name||'VOCAL '+(k+1)).slice(0,22)+' → '+R[1]),el('small','',R[2]));
-   rb.addEventListener('click',()=>voxSheet(k,'when'));
-   const pl=btn('▶',()=>{ensureAudio();playVox(k,ctx.currentTime+.02)});r.append(rb,pl);L.append(r)});
-  b.append(L,el('p','minehint','Tip: two vocals on HOOK and ANSWER talk to each other.'),row(btn('DONE',closeSheet,'gold')))})}
+const VOX_PLANS = [
+  [
+    'one',
+    'ONE LINE, WHOLE SONG',
+    'clean in the chorus, echo in the break, chopped on the drops, dreamy at the start',
+    [
+      ['hook', null],
+      ['break', 'dub'],
+      ['drop', 'stutter'],
+      ['intro', 'dreamy']
+    ]
+  ],
+  [
+    'call',
+    'CALL AND ANSWER',
+    'you sing, a robot voice answers',
+    [
+      ['hook', null],
+      ['answer', 'vocoder']
+    ]
+  ],
+  ['chorus', 'JUST THE CHORUS', 'only in the hook and the peak', [['hook', null]]],
+  [
+    'robot',
+    'ROBOT DISCO',
+    'vocoder in the chorus, talkbox in the break',
+    [
+      ['hook', 'vocoder'],
+      ['break', 'talkbox']
+    ]
+  ]
+];
+function voxPlanApply(i, id) {
+  const P = VOX_PLANS.find(q => q[0] === id),
+    src = S.vox[i];
+  if (!P || !src || !src.buf) return 0;
+  S.voxPlan = S.voxPlan || S.vox.map((_, j) => voxRole(j));
+  S.voxManual = S.voxManual || [];
+  S.vox.forEach((q, k) => {
+    if (k !== i && q.plan) {
+      q.buf = null;
+      q.bufOrig = null;
+      q.trim = null;
+      q.bufR = null;
+      q.bufT = null;
+      q.bufF = null;
+      q.name = null;
+      q.plan = false;
+      S.voxManual[k] = false;
+    }
+  });
+  const free = S.vox.map((q, k) => k).filter(k => k !== i && !S.vox[k].buf);
+  let n = 0;
+  P[3].forEach(([role, sty], j) => {
+    const k = j === 0 ? i : free.shift();
+    if (k == null) return;
+    const q = S.vox[k];
+    if (j > 0)
+      Object.assign(q, {
+        buf: src.buf,
+        bufOrig: null,
+        trim: null,
+        bufR: null,
+        bufT: null,
+        bufF: null,
+        name: src.name,
+        plan: true,
+        fix: src.fix,
+        tune: src.tune || 0
+      });
+    if (sty) voxStyApply(q, sty);
+    else if (j > 0) voxStyApply(q, 'clean');
+    S.voxPlan[k] = role;
+    S.voxManual[k] = true;
+    n++;
+  });
+  src.planId = id;
+  return n;
+}
+function voxPlans(i) {
+  sheet(b => {
+    b.append(el('h2', '', 'VOCAL PLAN'), el('p', '', 'One tap puts your line in the right places of the song.'));
+    const g = el('div', 'vstyles');
+    VOX_PLANS.forEach(([id, n, d]) => {
+      const x = btn(n, () => {
+        const k = voxPlanApply(i, id);
+        saveSoon();
+        refresh();
+        closeSheet();
+        toast(n + ': ' + d + (k < VOX_PLANS.find(q => q[0] === id)[3].length ? ' (some slots were taken)' : ''));
+        if (typeof sgtSay === 'function') sgtSay('Plan set. Hear it in SONG mode.');
+      });
+      if (S.vox[i].planId === id) x.classList.add('on');
+      g.append(x);
+    });
+    b.append(
+      g,
+      row(
+        btn('◂ BACK', () => voxSheet(i, 'get')),
+        btn('DONE', closeSheet, 'gold')
+      )
+    );
+  });
+}
+function voxPlanSheet() {
+  sheet(b => {
+    b.classList.add('libbox');
+    b.append(
+      el('h2', '', 'VOCALS IN THE SONG'),
+      el('p', '', 'Which vocal plays where. Tap one to pick its role. ▶ plays it.')
+    );
+    const L = el('div', 'liblist');
+    S.vox.forEach((q, k) => {
+      const r = el('div', 'librow'),
+        R = VOX_ROLES.find(x => x[0] === voxRole(k));
+      if (!q.buf) {
+        const ld = el('button', 'libname');
+        ld.append(
+          el('b', '', 'VOCAL ' + (k + 1) + ' · empty'),
+          el('small', '', 'tap to record, or load one from the library')
+        );
+        ld.addEventListener('click', () => voxSheet(k, 'get'));
+        const lib = btn('LIBRARY', () => voxLibPick(k));
+        lib.className = 'kset';
+        r.append(ld, lib);
+        L.append(r);
+        return;
+      }
+      const rb = el('button', 'libname');
+      rb.append(el('b', '', (q.name || 'VOCAL ' + (k + 1)).slice(0, 22) + ' → ' + R[1]), el('small', '', R[2]));
+      rb.addEventListener('click', () => voxSheet(k, 'when'));
+      const pl = btn('▶', () => {
+        ensureAudio();
+        playVox(k, ctx.currentTime + 0.02);
+      });
+      r.append(rb, pl);
+      L.append(r);
+    });
+    b.append(
+      L,
+      el('p', 'minehint', 'Tip: two vocals on HOOK and ANSWER talk to each other.'),
+      row(btn('DONE', closeSheet, 'gold'))
+    );
+  });
+}
 
 /* v1.0 the groove (before song mode) plays each vocal by its ROLE, in a 4-bar mini version of the song: one vocal per bar, never two at once */
-function voxGrooveFires(bar){const c=bar%4,out=[];S.vox.forEach((q,k)=>{if(!q.buf)return;const r=voxRole(k);
-  const Y=voxCycle(),sp=voxSpacing(k),lo=Math.max(8,sp*2);if((r==='hook'&&bar%Y.C===0)||(r==='answer'&&bar%Y.C===Y.Lh)||((r==='drop'||r==='every')&&bar%sp===0)||(r==='break'&&bar%lo===2)||(r==='intro'&&bar%lo===lo-2))out.push(k)});
-  const PRI=['drop','hook','answer','break','every','intro'];return out.sort((a,b)=>PRI.indexOf(voxRole(a))-PRI.indexOf(voxRole(b))).slice(0,1)}
+function voxGrooveFires(bar) {
+  const c = bar % 4,
+    out = [];
+  S.vox.forEach((q, k) => {
+    if (!q.buf) return;
+    const r = voxRole(k);
+    const Y = voxCycle(),
+      sp = voxSpacing(k),
+      lo = Math.max(8, sp * 2);
+    if (
+      (r === 'hook' && bar % Y.C === 0) ||
+      (r === 'answer' && bar % Y.C === Y.Lh) ||
+      ((r === 'drop' || r === 'every') && bar % sp === 0) ||
+      (r === 'break' && bar % lo === 2) ||
+      (r === 'intro' && bar % lo === lo - 2)
+    )
+      out.push(k);
+  });
+  const PRI = ['drop', 'hook', 'answer', 'break', 'every', 'intro'];
+  return out.sort((a, b) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(b))).slice(0, 1);
+}

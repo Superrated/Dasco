@@ -1,5 +1,7 @@
 # Disco Dasco
 
+> **Code style (from v1.002):** the code is formatted with Prettier (`.prettierrc` in the repo root): one statement per line, lines up to 120 characters. After editing, run `npx prettier@3 --write src/js src/style.css`. Short lines keep two chats from clashing on the same line. The three largest files were split by topic; the load order is the file-name order.
+>
 > **Publishing rule (from v1.001):** the version goes up by .001 with every publish. Run `python3 build.py --bump` once, right before you commit the build you publish (it edits `VERSION` in `src/js/00-core.js`). Pull first, so two chats do not hand out the same number.
 
 
@@ -47,11 +49,26 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/style.css` | All styles. The 70s palette tokens are in the last `:root` block |
 | `src/js/00-core.js` | Helpers, music theory (scale, chords, `chordNotes`), part list `PL`, colours `COL`, era defaults `ERA` |
 | `src/js/10-state.js` | The single state object `S` and first-run defaults |
-| `src/js/20-parts.js` | Part writing: `GEN.<part>(seed, density, rng)` returns a 2-bar pattern. Groove B (`makeB`) |
-| `src/js/20-parts.js` libraries | `DRUM_T` (beats per era), `PERC_T`, `BASS_LIB`, `GTR_LIB`, `KEYS_LIB`: patterns as text, one character per 16th; `balance()` interlocks parts |
+| `src/js/20-part-basics.js` | Style lists, the drum templates (`DRUM_T`, `DRUM_X`), motifs, the string style list |
+| `src/js/21-hook-library.js` | Every written hook (`HOOK_LIB`), hook sounds (`HOOK_SND`), `hookOf` |
+| `src/js/22-pattern-libraries.js` | The pattern libraries as text: `PERC_T`, `BASS_LIB`, `GTR_LIB`, `GTR_LINES`, `KEYS_LIB`, plus the card pass (new patterns, the `*_SKIP` lists, `bassDealLine`, `keysDealL`) |
+| `src/js/23-string-moves.js` | String styles as written phrases (`str4`, `STR_WRITTEN`, `STR_OST`) |
+| `src/js/24-generators.js` | Part writing: `GEN.<part>(seed, density, rng)` returns the pattern. `parseBass`, pitch helpers, the arp, `balance`, `regen`, groove B (`makeB`), shaping |
 | `src/js/45-sounds.js` | **Sound presets:** `SOUNDS` (10 per part), guitar rigs `GTRP`, string presets `STRP`, percussion sets, keyboard voices, level `TRIM` |
-| `src/js/46-walk.js` | **Groove Walk:** Sgt. Groove, the steps (`WALK`, starting with the KEY step), cards (`deal`/`card`/`applyCard`, `dealKeys`), the TWEAK THIS knobs (`knobsFor`, values in `S.kn`), the piano roll (`drawRoll`), editors (`EDIT`), the reveal and the crate |
-| `src/js/49-resample.js` | **SAMPLE IT:** the loop player, chops and crate digging. `digFetch` finds and judges one record without touching the groove, `digShow` puts it in (best cut with the band, part chosen by `digRole`), `digAhead` fetches the next record in the background (`DIG_Q`) so ANOTHER is instant. Served records (`discodasco_dug`), record tempos (`discodasco_dugbpm`) and the stash (`discodasco_stash`, `stashToggle`/`stashSheet`) live in localStorage. |
+| `src/js/46a-cards.js` | **Groove Walk:** the steps (`WALK`), labels and names, chord vibes (`VIBES`), cards (`deal`/`card`/`applyCard`/`pickCard`) |
+| `src/js/46b-sgt-groove.js` | Sgt. Groove: his lines (`SGT`), `sgtSay`, tips |
+| `src/js/46c-walk-screen.js` | The BUILD screen (`buildWalk`, `goStep`, `refreshWalk`), the KEY step, the sound, strum and chord-rhythm sheets |
+| `src/js/46d-tweak.js` | TWEAK THIS: `kn`/`setKn`, `knobsFor(part)`, `drawKnobs`, card pictures (`preview`) |
+| `src/js/46e-editors-finish.js` | The older step editors, the tap pad, `finish`, `newLoop` |
+| `src/js/46f-grooves.js` | Saved grooves: `snapshot`, `crateSave`, `crateLoad` |
+| `src/js/46g-roll-feel.js` | The piano roll on the tweak page and the FEEL picture (`drawPocket`, `feelDrag`) |
+| `src/js/46h-sample-screen.js` | The SAMPLE IT screen, the TEMPO step, NEW GROOVE, `walkSolo` |
+| `src/js/49a-sampler.js` | **SAMPLE IT:** chops, the loop player (`smpStep`), `sampleIt`, storage |
+| `src/js/49b-crate-dig.js` | Crate digging: the three cuts, `digFetch` finds and judges one record without touching the groove, `digShow` puts it in (best cut with the band, part chosen by `digRole`), `digAhead` fetches the next record in the background (`DIG_Q`) so ANOTHER is instant. Served records (`discodasco_dug`), record tempos (`discodasco_dugbpm`) and the stash (`discodasco_stash`, `stashToggle`/`stashSheet`) live in localStorage. |
+| `src/js/49c-tempo-key.js` | Tempo and key detection (`detectBpm`, `chromaOf`, `detectKey`, `downbeatShift`) |
+| `src/js/49d-loop-tools.js` | Mangle, loop to vocal, saved loops, WAV export of a loop |
+| `src/js/49e-adjust-vocal-cut.js` | ADJUST THE CUT, import, credits, the vocal cut sheet, pads |
+| `src/js/49f-find-loops-screen.js` | FIND LOOPS, keep-pitch stretch (`wsola`), the crate sheet, the chop picker |
 | `src/js/56-mine.js` | **MINE**, the same on every layer: tabs LIBRARY (tap = it plays and it is yours, ↩ UNDO restores the snapshot `MINE_BACK`), MY OWN (play, EDIT, RENAME, DELETE, ＋ NEW) and WRITE (`mineWrite`: tap selects, tap again deletes; note bar; one LOUD button; figures for an empty bar in `MFIG`; bar tools work on all drum lanes). The writer can put down what the cards play: SLIDE and POP (bass), SLIDE (hook), a RIM lane, string moves and guitar notes in the row `W.how`, hooks in scale notes (`MINE_WS`, with ✨ PASSING NOTES and ✨ ANSWER), and the ARP DESIGNER (`mineArp`, step mask in `spec.mask`). `mineClosed` (called by `closeSheet`) keeps your work and drops a pattern without notes (`mineTidy`). |
 | `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), FEEL timing |
 | `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
@@ -77,9 +94,9 @@ Files in `src/js/` are joined in name order, so the number prefix is the load or
 
 **Add a scale:** add it to `SCALES` in `00-core.js`; chords are built from it by `applyScale()`.
 
-**Add a knob:** add it in `knobsFor(part)` in `46-walk.js` (label, get, set, show) and read it with `kn(part, name, default)` where the sound or pattern is made.
+**Add a knob:** add it in `knobsFor(part)` in `46d-tweak.js` (label, get, set, show) and read it with `kn(part, name, default)` where the sound or pattern is made.
 
-**Change Sgt. Groove:** his lines are in `SGT` and `DICE`, chord vibes in `VIBES`, all in `46-walk.js`.
+**Change Sgt. Groove:** his lines are in `SGT` and `DICE`, chord vibes in `VIBES`, in `46a-cards.js` and `46b-sgt-groove.js`.
 
 **Add a block:** add an entry to `BLOCKS` in `30-blocks.js` (blocks are 8 bars):
 
@@ -88,13 +105,13 @@ Files in `src/js/` are joined in name order, so the number prefix is the load or
  moves:[[0,'crash'], [4,'kickDrop',2], [7,'dub']]}
 ```
 
-**Add a beat or a bass line:** add a string to `DRUM_T[era]` or `BASS_LIB[style]` in `20-parts.js`. Digits are velocities; bass letters are chord tones (`0` root, `o` octave, `3` third, `5` fifth, `b` seventh, `L` leading note, `-` hold).
+**Add a beat or a bass line:** add a string to `DRUM_T[era]` or `BASS_LIB[style]` in `20-part-basics.js` or `22-pattern-libraries.js`. Digits are velocities; bass letters are chord tones (`0` root, `o` octave, `3` third, `5` fifth, `b` seventh, `L` leading note, `-` hold).
 
 **Add or change a pack:** `PACKS` in `31-packs.js`. A pack is one song recipe for one style: tempo, pump and swing, one fill, one build-up and one landing (plus the big versions for the way into the PEAK), one way down, what the BREAK is made of, and what INTRO, RIDE and OUTRO play (`blk`). The numbers come from the reference songs in the Song Analyzer corpus; the comment at the top of the file lists them.
 
 **Add a move:** add a function to `MOVES` that marks the bars it touches, read the mark in `50-sequencer.js` (`barStart` or a `PLAY` function). For a live button, add it to `LIVE` and handle it in `applyLive()`.
 
-**Add a part:** add its name to `PL` and `COL` (`00-core.js`), a generator to `GEN` (`20-parts.js`), a player to `PLAY` (`50-sequencer.js`), a voice (`42-voices.js`).
+**Add a part:** add its name to `PL` and `COL` (`00-core.js`), a generator to `GEN` (`24-generators.js`), a player to `PLAY` (`50-sequencer.js`), a voice (`42-voices.js`).
 
 **Change a sound's default brightness:** `LPF_DEF` in `43-mi.js`.
 

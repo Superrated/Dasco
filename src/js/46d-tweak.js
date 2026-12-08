@@ -1,0 +1,1307 @@
+/* ---------- TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound ---------- */
+const kn = (p, k, d) => (S.kn && S.kn[p] && S.kn[p][k] != null ? S.kn[p][k] : d);
+const setKn = (p, k, v) => {
+  S.kn = S.kn || {};
+  S.kn[p] = S.kn[p] || {};
+  S.kn[p][k] = v;
+};
+const regenKeep = p => {
+  const P = S.players[p];
+  P.kept = false;
+  regen(p);
+  if (S.qCard && S.qCard.p === p) S.qCard.dens = P.dens;
+  dirty();
+};
+const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
+const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TONE', hstr: 'TONE' };
+let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
+/* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
+  !!SND_SHAPE[p] || p === 'drums' || p === 'perc';
+function knobsFor(p) {
+  const P = S.players[p],
+    K = [];
+  const add = (l, get, set, show) => K.push({ l, get, set, show });
+  const busy = () =>
+    add(
+      'BUSY',
+      () => P.dens,
+      v => {
+        P.dens = v;
+        regenKeep(p);
+      },
+      v => (v < 0.35 ? 'calm' : v < 0.7 ? 'grooving' : 'busy')
+    );
+  const oct = () =>
+    add(
+      'OCTAVE',
+      () => (kn(p, 'oct', 0) + 1) / 2,
+      v => setKn(p, 'oct', step3(v, [-1, 0, 1])),
+      v => ['low', 'mid', 'high'][Math.min(2, Math.floor(v * 3))]
+    );
+  const len = () =>
+    add(
+      'LENGTH',
+      () => (kn(p, 'len', 1) - 0.3) / 1.3,
+      v => setKn(p, 'len', 0.3 + v * 1.3),
+      v => (v < 0.3 ? 'short' : v < 0.6 ? 'as made' : 'long')
+    );
+  const glide = () =>
+    add(
+      'GLIDE',
+      () => kn(p, 'glide', 0),
+      v => setKn(p, 'glide', v),
+      kAmt
+    );
+  const lvl = (k, l) =>
+    add(
+      l,
+      () => kn(p, k, 1) / 1.6,
+      v => setKn(p, k, v * 1.6),
+      kLvl
+    );
+  /* v1.0: three pages of 4: NOTES (what it plays), SOUND (filter first, then how the notes sound), MIX (grit, echo, level) */
+  const kpg = KPAGED(p) ? (S.kPg || {})[p] || 'notes' : null;
+  /* v1.0: FILTER is the first knob of the SOUND page; the knob it replaces there (SND_TO_MIX) sits on the MIX page in its place */
+  const filt = () =>
+    add(
+      'FILTER',
+      () => lpfToV(lpfHz(p)) / 100,
+      v => {
+        S.lpf[p] = vToLpf(v * 100);
+        if (ctx) setLPF(p);
+      },
+      () => {
+        const hz = lpfEff(p);
+        return hz < 700 ? 'closed' : hz < 1800 ? 'dark' : hz < 4500 ? 'warm' : hz < 10000 ? 'bright' : 'open';
+      }
+    );
+  if (kpg === 'sound') {
+    filt();
+    sndKnobs(p, add);
+    const i = K.findIndex(k => k.l === SND_TO_MIX[p]);
+    if (i > 0) K.splice(i, 1);
+    return K;
+  }
+  /* v1.1 MOVE page (chords only): PHASER and TREMOLO for electric pianos, WAH for clavinets, each off at zero */
+  if (kpg === 'move' && p === 'keys' && keysMoves()) {
+    const pc = kAmt,
+      mk = (id, l) =>
+        add(
+          l,
+          () => kn(p, id, 0),
+          v => {
+            setKn(p, id, v);
+            try {
+              keysMove();
+            } catch (e) {}
+          },
+          pc
+        );
+    if (KM_EP.has(keysKind())) {
+      mk('kph', 'PHASER');
+      mk('ktrem', 'TREMOLO');
+    } else mk('kwah', 'WAH');
+    return K;
+  }
+  /* v1.001 FEEL: each part is dragged ahead or back in the picture itself. The knobs are SWING (it used to hide in SETTINGS), HUMAN and BAND (the whole band earlier or later together) */
+  if (p === 'feel') {
+    const FK = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
+    add(
+      'SWING',
+      () => clamp((swing() - 0.5) / 0.12, 0, 1),
+      v => {
+        S.swing = Math.round((0.5 + v * 0.12) * 100) / 100;
+      },
+      () => kSwing(swing()) + ' · ' + Math.round(swing() * 100) + '%'
+    );
+    add(
+      'HUMAN',
+      () => (S.feel && S.feel.human != null ? S.feel.human : 0.15),
+      v => {
+        S.feel.human = v;
+      },
+      v => (v < 0.05 ? 'machine' : v < 0.4 ? 'loose' : 'drunk')
+    );
+    add(
+      'BAND',
+      () => {
+        const a = FK.reduce((x, k) => x + ((S.feel && S.feel[k]) || 0), 0) / FK.length;
+        return (a + 25) / 50;
+      },
+      v => {
+        const a = FK.reduce((x, k) => x + ((S.feel && S.feel[k]) || 0), 0) / FK.length,
+          dl = Math.round(v * 50 - 25 - a);
+        if (dl)
+          FK.forEach(k => {
+            S.feel[k] = clamp((S.feel[k] || 0) + dl, -25, 25);
+          });
+      },
+      () => {
+        const a = Math.round(FK.reduce((x, k) => x + ((S.feel && S.feel[k]) || 0), 0) / FK.length);
+        return a === 0 ? 'in the middle' : a < 0 ? 'all ' + -a + ' ms ahead' : 'all ' + a + ' ms back';
+      }
+    );
+    return K;
+  }
+  if (p === 'sample') {
+    /* v0.206: knobs in two pages, SOUND and GROOVE */ const sk = (k, l, d, show, pg) => {
+        add(
+          l,
+          () => smpK(k, d),
+          v => {
+            setKn('sample', k, v);
+            if (ctx) smpApply();
+          },
+          show
+        );
+        K[K.length - 1].pg = pg;
+      },
+      pg = x => {
+        K[K.length - 1].pg = x;
+      };
+    sk('filter', 'FILTER', 1, v => kWord(v, KW.filt), 'sound');
+    sk('res', 'RES', 0.3, v => kWord(v, KW.res), 'sound');
+    sk('ftype', 'TYPE', 0, () => smpFT()[1], 'sound');
+    sk('sweep', 'SWEEP', 0, () => smpSW()[1], 'sound');
+    sk('phaser', 'PHASER', 0, kAmt, 'sound');
+    sk('vinyl', 'VINYL', 0, kAmt, 'sound');
+    /* v1.0: CHOP is a picker with pictures now (chopGrid), REPLACES sits above the wave as a switch */
+    add(
+      'LENGTH',
+      () => SMP_LEN.findIndex(x => x[0] === smpLen()) / (SMP_LEN.length - 1),
+      v => {
+        S.smpLen = SMP_LEN[Math.round(v * (SMP_LEN.length - 1))][0];
+      },
+      () => smpLenName().toLowerCase()
+    );
+    pg('groove');
+    add(
+      'PITCH',
+      () => smpK('pitch', 0.5),
+      v => setKn('sample', 'pitch', v),
+      v => {
+        const st = Math.round(v * 24 - 12);
+        return st === 0 ? 'original' : (st > 0 ? '+' : '') + st + ' st';
+      }
+    );
+    pg('groove');
+    sk('pump', 'PUMP', 0.5, v => kWord(v, KW.pump), 'groove');
+    return K;
+  }
+  if (p === 'key') {
+    add(
+      'TEMPO',
+      () => (S.bpm - 90) / 44,
+      v => {
+        S.bpm = Math.round(90 + v * 44);
+        setTempoNodes();
+      },
+      () => S.bpm + ' bpm'
+    );
+    add(
+      'SWING',
+      () => (swing() - 0.5) / 0.12,
+      v => {
+        S.swing = 0.5 + v * 0.12;
+      },
+      () => kSwing(swing())
+    );
+    add(
+      'PUMP',
+      () => S.pump,
+      v => {
+        S.pump = v;
+        S.pumpSet = true;
+      },
+      v => kWord(v, KW.pump)
+    );
+    add(
+      'TAPE',
+      () => S.grit,
+      v => {
+        S.grit = v;
+        setGrit();
+      },
+      v => kWord(v, KW.tape)
+    );
+    return K;
+  }
+  if (p === 'drums') {
+    busy();
+    lvl('kick', 'KICK');
+    lvl('sn', 'SNARE');
+    lvl('hat', 'HATS');
+  } else if (p === 'bass') {
+    const sh = (k, l, d, show) =>
+      add(
+        l,
+        () => kn(p, k, d),
+        v => {
+          setKn(p, k, v);
+          reshape(p);
+        },
+        show
+      );
+    {
+      sh('busy', 'BUSY', 0.5, v =>
+        v < 0.2 ? 'sparse' : v < 0.42 ? 'calm' : v < 0.58 ? 'as made' : v < 0.8 ? 'busy' : 'very busy'
+      );
+      sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : v < 0.5 ? 'pushed' : 'syncopated'));
+      if (['evolve', 'pulse', 'held'].includes(bassStyle()))
+        sh('move', 'MOVE', 0.5, v => (v < 0.25 ? 'still' : v < 0.55 ? 'drifting' : 'evolving'));
+      else sh('walk', 'WALK', 0, v => (v < 0.05 ? 'roots' : v < 0.5 ? 'moving' : 'walking'));
+    }
+    oct();
+  } else if (p === 'keys') {
+    const sh = (k, l, d, show) =>
+      add(
+        l,
+        () => kn(p, k, d),
+        v => {
+          setKn(p, k, v);
+          reshape(p);
+        },
+        show
+      );
+    sh('busy', 'BUSY', 0.5, v =>
+      v < 0.2 ? 'one hit' : v < 0.42 ? 'calm' : v < 0.58 ? 'as made' : v < 0.8 ? 'comping' : 'busy'
+    );
+    sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
+    sh('chop', 'CHOP', 0, v => (v < 0.05 ? 'off' : v < 0.35 ? 'doubles' : v < 0.65 ? 'triplets' : 'stutter'));
+    sh('voice', 'VOICE', 0.15, v => (v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'));
+  } else if (p === 'chank') {
+    busy();
+    add(
+      'RING',
+      () => (kn(p, 'ring', 1) - 0.4) / 3.6,
+      v => {
+        setKn(p, 'ring', 0.4 + v * 3.6);
+        applySounds();
+      },
+      v => (v < 0.08 ? 'choked' : v < 0.25 ? 'as made' : v < 0.6 ? 'ringing' : 'long')
+    );
+    add(
+      'WAH',
+      () => kn(p, 'wah', 0),
+      v => {
+        setKn(p, 'wah', v);
+        setWah();
+      },
+      v => (v < 0.05 ? 'off' : v <= 0.55 ? 'sweep ' + Math.round((v / 0.55) * 100) + '%' : 'sync')
+    );
+    add(
+      'FILLS',
+      () => kn(p, 'fills', 0.4),
+      v => setKn(p, 'fills', v),
+      v => (v < 0.2 ? 'off' : v < 0.6 ? 'every 8 bars' : 'every 4 bars')
+    );
+  } else if (p === 'perc') {
+    busy();
+    lvl('conga', 'CONGAS');
+    add(
+      'TAMB',
+      () => kn(p, 'tamb', 0.55),
+      v => setKn(p, 'tamb', v),
+      v => (v < 0.03 ? 'off' : v < 0.4 ? 'soft' : v < 0.75 ? 'shaking' : 'loud')
+    );
+    lvl('cow', 'COWBELL');
+  } else if (p === 'lead' && hookKind() === 'arp') {
+    add(
+      'SHAPE',
+      () => kn(p, 'arpShape', 0),
+      v => setKn(p, 'arpShape', v),
+      v => ARP_SHAPES[Math.min(4, Math.floor(v * 5))]
+    );
+    add(
+      'RATE',
+      () => kn(p, 'arpRate', 0.5),
+      v => {
+        const was = arpRate(0.5);
+        setKn(p, 'arpRate', v);
+        if (arpRate(0.5) !== was) {
+          S.players.lead.kept = false;
+          regen('lead');
+        }
+      },
+      v => ARP_RATE_NAME[ARP_RATES[Math.min(2, Math.floor(v * 3))]]
+    );
+    add(
+      'RANGE',
+      () => kn(p, 'arpRange', 0.5),
+      v => setKn(p, 'arpRange', v),
+      v => {
+        const r = 1 + Math.min(2, Math.floor(v * 3));
+        return r + (r > 1 ? ' octaves' : ' octave');
+      }
+    );
+    oct();
+  } else if (p === 'lead') {
+    const sh = (k, l, d, show) =>
+      add(
+        l,
+        () => kn(p, k, d),
+        v => {
+          setKn(p, k, v);
+          reshape(p);
+        },
+        show
+      );
+    sh('busy', 'BUSY', 0.5, v => (v < 0.2 ? 'bare' : v < 0.42 ? 'calm' : v < 0.58 ? 'as made' : 'ornate'));
+    sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
+    sh('vary', 'VARY', 0.3, v => (v < 0.2 ? 'repeat' : v < 0.6 ? 'answer' : v < 0.8 ? 'lift' : 'turn around'));
+    oct();
+  } else if (p === 'hstr') {
+    /* v1.0: STYLE is a tap list now (STYLE ▾), it was 32 styles on one knob */
+    add(
+      'RUNS',
+      () => kn(p, 'runs', 0),
+      v => {
+        setKn(p, 'runs', v);
+        regenKeep(p);
+      },
+      v =>
+        v < 0.15 ? 'none' : v < 0.5 ? 'one run up' : v < 0.6 ? 'longer run' : v < 0.85 ? 'two runs' : 'runs + a fall'
+    );
+    add(
+      'WIDTH',
+      () => kn(p, 'width', 0.3),
+      v => {
+        setKn(p, 'width', v);
+        drawRoll();
+      },
+      v => (v < 0.33 ? 'close' : v < 0.66 ? 'open + octave' : 'wide + octave')
+    );
+    add(
+      'MOTION',
+      () => kn(p, 'motion', 0.3),
+      v => setKn(p, 'motion', v),
+      v => (v < 0.3 ? 'still' : v < 0.65 ? 'moving' : 'big gestures')
+    );
+    /* v1.0 a fourth knob: the whole section an octave down or up */ add(
+      'OCTAVE',
+      () => (kn(p, 'oct', 0) + 1) / 2,
+      v => {
+        setKn(p, 'oct', step3(v, [-1, 0, 1]));
+        drawRoll();
+      },
+      v => ['low', 'mid', 'high'][Math.min(2, Math.floor(v * 3))]
+    );
+  }
+  /* the sound, for every part */
+  if (kpg === 'notes') return K;
+  if (kpg === 'mix') K.length = 0;
+  if (kpg === 'mix' && !KN_MIXER) {
+    const T = [];
+    sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
+    const m = T.find(k => k.l === SND_TO_MIX[p]);
+    if (m) K.push(m);
+    else filt();
+  } else filt();
+  /* v1.0 bass, hook, chords, strings and guitar have PUMP on their MIX page where GRIT was (GRIT stays on the mixer screen). The bass PUMP is how deep it ducks under the kick */
+  if ((PUMP_OWN[p] != null || p === 'bass') && kpg === 'mix' && !KN_MIXER)
+    add(
+      'PUMP',
+      () => kn(p, 'pump', p === 'bass' ? 0.5 : PUMP_OWN[p]),
+      v => setKn(p, 'pump', v),
+      v => kWord(v, KW.pump)
+    );
+  else
+    add(
+      'GRIT',
+      () => gritOf(p),
+      v => {
+        S.pgrit[p] = v;
+        if (ctx) setDrive(p);
+      },
+      v => kWord(v, KW.grit)
+    );
+  if (p === 'lead')
+    add(
+      'ECHO',
+      () => kn(p, 'echo', 0.2),
+      v => {
+        setKn(p, 'echo', v);
+        applySounds();
+      },
+      v => (v < 0.03 ? 'off' : v < 0.35 ? 'a touch' : v < 0.7 ? 'ping-pong' : 'drenched')
+    );
+  else if (p === 'bass')
+    add(
+      'ECHO',
+      () => kn(p, 'echo', bassStyle() === 'moog' || bassTone() === 'seq' ? 0.5 : 0),
+      v => setKn(p, 'echo', v),
+      v => (v < 0.03 ? 'off' : v < 0.4 ? 'a touch' : v < 0.7 ? 'sequencer' : 'deep')
+    );
+  else
+    add(
+      'SPACE',
+      () => spaceOf(p),
+      v => {
+        S.pspace[p] = v;
+        if (ctx) setSpace();
+      },
+      v => kWord(v, KW.space)
+    );
+  add(
+    'LEVEL',
+    () => (kn(p, 'db', 0) + 12) / 18,
+    v => {
+      setKn(p, 'db', Math.round(-12 + v * 18));
+      if (ctx) applySounds();
+    },
+    () => kDb(kn(p, 'db', 0))
+  );
+  K.push({
+    l: 'MORPH',
+    hidden: 1,
+    get: () => (S.players[p].mor ? S.players[p].mor.m : 0),
+    set: v => setMorph(p, v),
+    show: v => ''
+  });
+  return K;
+}
+const SHOW_MORPH = false;
+const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind());
+function drawKnobs(p) {
+  try {
+    markSwap();
+  } catch (e) {}
+  if (S.kPg && S.kPg[p] === 'move' && !(p === 'keys' && keysMoves())) S.kPg[p] = 'notes';
+  const box = $('#wknobs');
+  box.textContent = '';
+  box.dataset.k = p + S.walk.step;
+  const cur = S.walk.cur[p];
+  const head = el('div', 'khead'),
+    kt = el('div', 'kt'),
+    chips = el('div', 'kchips');
+  head.append(kt);
+  kt.append(
+    el(
+      'b',
+      '',
+      p === 'key' ? 'GROOVE SETTINGS' : p === 'feel' ? 'THE FEEL' : p === 'sample' ? 'SAMPLE IT' : 'TWEAK THIS'
+    ),
+    el(
+      'small',
+      '',
+      p === 'sample'
+        ? SMP
+          ? SMP.credit
+            ? 'ⓘ ' + creditLine(SMP.credit)
+            : S.smp.on
+              ? 'replaces ' + smpMixL() + ' · ' + CHOPS[chopIdx()][0]
+              : 'sample ready, switched off'
+          : 'record 2 bars of your band'
+        : p === 'feel'
+          ? 'drag a part ahead of the beat, or back'
+          : p === 'key'
+            ? nn(S.key) + ' ' + SCALES[S.scale].n + ' · tempo, swing, pump and tape'
+            : p === 'hstr' && strStyleNow()
+              ? STR_NAMES[strStyleNow()].toUpperCase() + ' · ' + sndName(p)
+              : (cur ? cur.title + ' · ' : '') + sndName(p)
+    )
+  );
+  if (p === 'sample' && SMP && SMP.credit) {
+    const sm = kt.querySelector('small');
+    if (sm) {
+      sm.classList.add('kcredit');
+      sm.addEventListener('click', creditSheet);
+    }
+  }
+  /* v1.1 the buttons above the roll, three looks: RE-ROLL (an action, always first), settings (name above, value below, gold when on) and lists (▾) */
+  const tools = chips,
+    band = PL.includes(p);
+  if (band) tools.classList.add('ktools');
+  if (ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow()))) {
+    tools.append(
+      kchip('act', '', '↻ RE-ROLL', () => {
+        ensureAudio();
+        if (p === 'hstr') {
+          const P = S.players.hstr;
+          pushHist('hstr');
+          P.rs = rint();
+          P.mor = null;
+          dropCache('hstr');
+          regenKeep('hstr');
+          saveSoon();
+          drawRoll();
+          sgtTip('reroll', p);
+        } else {
+          reRoll(p);
+          sgtTip('reroll', p);
+        }
+      })
+    );
+  }
+  if (p === 'bass' || p === 'lead') {
+    const LN = [32, 16, 8, 4],
+      NM = { 32: 'ALL BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
+    const lb = kchip(
+      'cyc',
+      'REPEATS',
+      NM[kn(p, 'loop', 32)],
+      () => {
+        pushHist(p);
+        const cur = kn(p, 'loop', 32),
+          nx = LN[(LN.indexOf(cur) + 1) % LN.length];
+        setKn(p, 'loop', nx);
+        dropCache(p);
+        kset(lb, NM[nx], nx !== 32);
+        sgtSay(
+          nx === 32
+            ? 'Full line again.'
+            : nx === 4
+              ? 'One beat, round and round. Hypnotic!'
+              : 'Shorter loop. Tighter groove.'
+        );
+        saveSoon();
+      },
+      kn(p, 'loop', 32) !== 32
+    );
+    tools.append(lb);
+  }
+  if (p === 'keys') {
+    const RT = [...SPLITS, '1 CHORD / 2 BARS'],
+      cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
+    const sb = kchip('cyc', 'CHANGES', RT[cur()], () => {
+      const n = (cur() + 1) % RT.length;
+      if (n === 4) {
+        S.chordRate = 2;
+        S.split = 0;
+      } else {
+        S.chordRate = 1;
+        S.split = n;
+      }
+      kset(sb, RT[n]);
+      sgtSay(
+        n === 4
+          ? 'Each chord holds for 2 bars. An 8-bar journey, very deep.'
+          : n
+            ? 'Two chords in one bar. The harmony moves faster!'
+            : 'One chord per bar. Calm and hypnotic.'
+      );
+      dropCache('keys');
+      saveSoon();
+    });
+    tools.append(sb);
+    if (!SUSTAIN.has(keysKind()))
+      tools.append(
+        kchip('menu', '', 'RHYTHM', () => {
+          ensureAudio();
+          rhythmSheet();
+        })
+      );
+
+    /* slide-ins = passing chords: the last beat slides in from a half step below, for the whole band */
+    {
+      const ps = kchip(
+        'cyc',
+        'SLIDE-INS',
+        S.passing ? 'ON' : 'OFF',
+        () => {
+          S.passing = !S.passing;
+          kset(ps, S.passing ? 'ON' : 'OFF', S.passing);
+          sgtSay(
+            S.passing
+              ? rnd([
+                  'Slide-ins on: the last beat slides in from a half step below.',
+                  'A little chromatic slide into every new chord. Very Philly.'
+                ])
+              : 'No more slide-ins.'
+          );
+          saveSoon();
+        },
+        S.passing
+      );
+      tools.append(ps);
+    }
+    /* v1.0 CHORD SHAPE also holds the top lines: VOICED, PARALLEL, then the four lines the top note can walk */
+    {
+      const SH = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+        TK = [null, null, 'arch', 'rise', 'fall', 'wave'],
+        cur = () => (S.parallel ? 1 : S.keysTop ? Math.max(2, TK.indexOf(S.keysTop)) : 0);
+      const pv = kchip(
+        'cyc',
+        'VOICING',
+        SH[cur()],
+        () => {
+          const n = (cur() + 1) % SH.length;
+          S.parallel = n === 1;
+          S.keysTop = TK[n];
+          kset(pv, SH[n], n > 0);
+          sgtSay(
+            n === 1
+              ? rnd([
+                  'Chord memory! One shape, slid up and down. Pure house.',
+                  'Parallel chords. The same stab on every root, like an old sampler.'
+                ])
+              : n > 1
+                ? rnd([
+                    'The top note walks a little tune now. Same chords, new story.',
+                    'Listen to the top of the chords: it moves.'
+                  ])
+                : 'Back to voiced chords: each one finds its own smooth shape.'
+          );
+          saveSoon();
+          drawRoll();
+        },
+        cur() > 0
+      );
+      tools.append(pv);
+    }
+    /* v1.0 ENDINGS: how a phrase ends, one chip. TURNAROUND is bar 8 (the V chord pulls back to the top); the other three are every fourth bar */
+    {
+      const LV = ['AS WRITTEN', 'OCTAVE UP', 'A BREATH', 'EXTRA HIT'],
+        LK = [null, 'up', 'rest', 'hit'],
+        cur = () => Math.max(0, LK.indexOf(S.keysLift || null));
+      const lb = kchip(
+        'cyc',
+        'ENDINGS',
+        LV[cur()],
+        () => {
+          const n = (cur() + 1) % LV.length;
+          S.keysLift = LK[n];
+          kset(lb, LV[n], n > 0);
+          sgtSay(
+            n === 1
+              ? 'Every fourth bar the chords jump up an octave. A little lift.'
+              : n === 2
+                ? 'Every fourth bar the chords take a breath on the last beat.'
+                : n === 3
+                  ? 'One extra hit before the last beat of every fourth bar.'
+                  : 'The chords end as written. Band endings are behind the tempo button.'
+          );
+          saveSoon();
+        },
+        cur() > 0
+      );
+      tools.append(lb);
+    }
+  }
+  if (p === 'bass') {
+    const has = !!(S.walk.cur && S.walk.cur.keys),
+      fo = S.bassFollow !== false;
+    tools.append(
+      kchip(
+        'cyc',
+        has ? 'FOLLOWS' : 'NO CHORDS',
+        !has ? 'ONE NOTE' : fo ? 'THE CHORDS' : 'THE ROOT',
+        () => {
+          if (!has) {
+            sgtSay('Pick chords first. Until then the bass stays on the home chord.');
+            return;
+          }
+          S.bassFollow = !fo;
+          dropCache('bass');
+          sgtSay(S.bassFollow ? 'The bass follows the chords.' : 'The bass holds the root. Hypnotic.');
+          saveSoon();
+          drawKnobs(p);
+        },
+        has && fo
+      )
+    );
+  }
+  /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES, AMP and WITH THE CHORDS */
+  if (p === 'chank') {
+    tools.append(
+      kchip('menu', '', 'STRUM', () => {
+        ensureAudio();
+        strumSheet();
+      })
+    );
+    const shv = () => (GTR_SHAPE_N[S.gtrShape] || GTR_SHAPE_N.auto).replace(/^SHAPES: /, ''),
+      vb = kchip('cyc', 'GUITAR SHAPE', shv(), () => {
+        S.gtrShape = GTR_SHAPES[(GTR_SHAPES.indexOf(S.gtrShape || 'auto') + 1) % GTR_SHAPES.length];
+        kset(vb, shv());
+        saveSoon();
+        drawRoll();
+      });
+    tools.append(vb);
+    const amv = () => gtrAmp().n.replace(/^AMP: /, ''),
+      ab = kchip('cyc', 'AMP', amv(), () => {
+        const K = Object.keys(GTR_AMPS);
+        S.gtrAmp = K[(K.indexOf(S.gtrAmp || 'desk') + 1) % K.length];
+        kset(ab, amv());
+        if (ctx) applySounds();
+        saveSoon();
+      });
+    tools.append(ab);
+    {
+      const fo = gtrFollows(),
+        dm = S.gtrDbl ? 'dbl' : fo ? 'fol' : 'hold';
+      tools.append(
+        kchip(
+          'cyc',
+          'FOLLOWS',
+          dm === 'dbl' ? 'THE BASS' : dm === 'fol' ? 'THE CHORDS' : 'ONE CHORD',
+          () => {
+            if (dm === 'fol') {
+              S.gtrFollow = false;
+              S.gtrDbl = false;
+            } else if (dm === 'hold') {
+              S.gtrDbl = true;
+            } else {
+              S.gtrDbl = false;
+              S.gtrFollow = true;
+            }
+            sgtSay(
+              S.gtrDbl
+                ? rnd([
+                    'The guitar plays the bass riff, up high. Boogie unison!',
+                    'Guitar and bass in unison. Tight as a drum.',
+                    'Doubled riff. Make sure the bass line is a good one.'
+                  ])
+                : S.gtrFollow
+                  ? 'The guitar moves with the chords.'
+                  : 'The guitar sits on one chord while the others move. Hypnotic.'
+            );
+            saveSoon();
+            drawKnobs(p);
+            drawRoll();
+          },
+          dm !== 'hold'
+        )
+      );
+    }
+  }
+  /* STRINGS: STYLE ▾ (all moves in a list); RE-ROLL (first) brings another written line for the styles that have them */
+  if (p === 'hstr') {
+    tools.append(
+      kchip('menu', '', 'STYLE', () => {
+        ensureAudio();
+        strStyleSheet();
+      })
+    );
+    const dh = kchip(
+      'cyc',
+      'FOLLOWS',
+      S.strDbl ? 'THE HOOK' : 'OWN LINE',
+      () => {
+        S.strDbl = !S.strDbl;
+        kset(dh, S.strDbl ? 'THE HOOK' : 'OWN LINE', S.strDbl);
+        sgtSay(
+          S.strDbl
+            ? rnd([
+                'Strings in unison with the hook, an octave up. Very Philly.',
+                'The strings now sing the hook with it. Big and lush.',
+                'Hook and strings as one line. Classic orchestral disco.'
+              ])
+            : 'The strings play their own part again.'
+        );
+        saveSoon();
+      },
+      S.strDbl
+    );
+    tools.append(dh);
+  }
+  if (
+    (p === 'keys' && keysKind() === 'brass') ||
+    (p === 'hstr' && strKind() === 'pbrsec') ||
+    (p === 'lead' && /brass/.test(hookTone()))
+  ) {
+    const fb = kchip(
+      'cyc',
+      'BRASS',
+      S.brassFall ? 'FALLS OFF' : 'HOLDS',
+      () => {
+        S.brassFall = !S.brassFall;
+        kset(fb, S.brassFall ? 'FALLS OFF' : 'HOLDS', S.brassFall);
+        sgtSay(
+          S.brassFall
+            ? rnd([
+                'Horn fall-offs! Each stab drops away at the end.',
+                'The brass falls off the note, like a real horn section.',
+                'Fall-offs on. Very 1976.'
+              ])
+            : 'The brass holds its notes again.'
+        );
+        saveSoon();
+      },
+      S.brassFall
+    );
+    tools.append(fb);
+  }
+  if (p === 'lead') {
+    const hb = kchip(
+      'cyc',
+      'FOLLOWS',
+      S.hookDbl ? 'THE BASS' : 'OWN LINE',
+      () => {
+        S.hookDbl = !S.hookDbl;
+        kset(hb, S.hookDbl ? 'THE BASS' : 'OWN LINE', S.hookDbl);
+        sgtSay(
+          S.hookDbl
+            ? ['dub', 'held', 'evolve', 'pulse'].includes(bassStyle())
+              ? 'Long bass notes make a sleepy shadow. Try a bass with a riff.'
+              : 'The hook plays the bass riff, up high. That is doubling.'
+            : 'The hook plays its own line again.'
+        );
+        saveSoon();
+      },
+      S.hookDbl
+    );
+    tools.append(hb);
+  }
+  if (p === 'lead') {
+    const pb = kchip('cyc', 'SCALE', S.penta ? '5 NOTES' : '7 NOTES', () => {
+      S.penta = !S.penta;
+      kset(pb, S.penta ? '5 NOTES' : '7 NOTES');
+      sgtSay(S.penta ? 'Pentatonic. Five safe notes, pure funk.' : 'All seven notes of the scale.');
+      saveSoon();
+    });
+    tools.append(pb);
+    const arp = hookKind() === 'arp';
+    tools.append(
+      kchip(
+        'cyc',
+        'ARP',
+        arp ? 'ON' : 'OFF',
+        () => {
+          ensureAudio();
+          toggleArp();
+          sgtSay(
+            hookKind() === 'arp' ? 'Arp on. Turn SHAPE, RATE and RANGE to make it yours.' : 'Back to the written hook.'
+          );
+          drawKnobs(p);
+        },
+        arp
+      )
+    );
+    const DB = [0, 12, 7, 5, -12],
+      DN = { 0: 'NO', 12: '+ OCTAVE', 7: '+ FIFTH', 5: '+ FOURTH', '-12': '+ LOW OCTAVE' },
+      db = kchip(
+        'cyc',
+        'DOUBLED',
+        DN[S.leadDbl || 0],
+        () => {
+          S.leadDbl = DB[(DB.indexOf(S.leadDbl || 0) + 1) % DB.length];
+          kset(db, DN[S.leadDbl], !!S.leadDbl);
+          sgtSay(
+            S.leadDbl === -12
+              ? 'Low octave. On piano hooks the left hand plays the root.'
+              : S.leadDbl === 5
+                ? 'Parallel fourths. Gritty French riff energy!'
+                : S.leadDbl === 7
+                  ? 'Fifths. Big and bold.'
+                  : S.leadDbl === 12
+                    ? 'Octaves. Fat and clear.'
+                    : 'Single line. Clean.'
+          );
+          saveSoon();
+        },
+        !!S.leadDbl
+      );
+    tools.append(db);
+    const eb = kchip('cyc', 'PLAYS', 'EVERY ' + (S.hookEvery || 4) + ' BARS', () => {
+      const e = S.hookEvery || 4;
+      S.hookEvery = e === 2 ? 4 : e === 4 ? 8 : 2;
+      kset(eb, 'EVERY ' + S.hookEvery + ' BARS');
+      sgtSay(
+        S.hookEvery === 8
+          ? 'Rare as a disco ball in daylight. Classy.'
+          : S.hookEvery === 2
+            ? 'Hook on repeat! Bold move.'
+            : 'Once every 4 bars. Perfect.'
+      );
+      saveSoon();
+    });
+    tools.append(eb);
+  }
+  if (band) tools.classList.add('kc' + Math.min(3, tools.children.length));
+  /* v0.220: FEEL presets (ms: minus = ahead of the beat, plus = laid back) */
+  if (p === 'feel') {
+    const FP = [
+      [
+        'TIGHT',
+        'On the grid. Clean and punchy.',
+        { hat: 0, sn: 0, bass: 0, chank: 0, keys: 0, perc: 0, lead: 0, human: 0.05 }
+      ],
+      [
+        'LIVE',
+        'Like a live band: hats push, snare and keys sit back.',
+        { hat: -4, sn: 6, bass: 3, chank: -5, keys: 5, perc: -3, lead: 4, human: 0.25 }
+      ],
+      [
+        'LAZY',
+        'Everything leans back. Lazy and heavy.',
+        { hat: 2, sn: 12, bass: 8, chank: 10, keys: 8, perc: 4, lead: 8, human: 0.2 }
+      ],
+      [
+        'PUSHED',
+        'Rushing forward. Urgent, peak time.',
+        { hat: -7, sn: -2, bass: -4, chank: -8, keys: -4, perc: -6, lead: -3, human: 0.15 }
+      ],
+      [
+        'DRUNK',
+        'Loose and swaying. Use with care!',
+        { hat: -8, sn: 16, bass: 6, chank: -10, keys: 12, perc: -6, lead: 10, human: 0.55 }
+      ]
+    ];
+    chips.classList.add('kfpgrid');
+    FP.forEach(([n, d, v]) => {
+      const on =
+        S.feel && Object.entries(v).every(([k, x]) => Math.abs((S.feel[k] ?? (k === 'human' ? null : 0)) - x) < 0.01);
+      const x = el('button', 'kevery kfp' + (on ? ' on' : ''), n);
+      x.addEventListener('click', () => {
+        S.feel = { ...(S.feel || {}), ...v };
+        S.feelOff = false;
+        sgtSay(n + ': ' + d);
+        saveSoon();
+        drawKnobs(p);
+      });
+      chips.append(x);
+    });
+    {
+      const x = el('button', 'kevery kfp kfoff' + (S.feelOff ? ' on' : ''), S.feelOff ? 'WITHOUT: ON' : 'HEAR WITHOUT');
+      x.addEventListener('click', () => {
+        ensureAudio();
+        S.feelOff = !S.feelOff;
+        if (!S.playing) start();
+        sgtSay(
+          S.feelOff
+            ? 'Dead on the grid now. Tap again to get your feel back and hear the difference.'
+            : 'Your feel is back.'
+        );
+        drawKnobs(p);
+      });
+      chips.append(x);
+    }
+  }
+  /* v1.0: ● REC MOVES (knob automation) removed: too fiddly */
+  const smpRows = p === 'sample' ? smpTop(p) : null;
+  if (p !== 'key' && p !== 'feel' && p !== 'sample') {
+    const sb = el('button', '', 'SOUND ▾');
+    sb.addEventListener('click', () => {
+      ensureAudio();
+      sndSheet(p);
+    });
+    head.append(sb);
+  }
+  box.append(head);
+  if (smpRows) smpRows.forEach(r => box.append(r));
+  else if (chips.children.length) box.append(chips);
+  if (p === 'keys') {
+    const sr = el('div', 'kchips srow');
+    sr.append(el('span', 'slab', 'CHORDS'));
+    S.slots.forEach((ci, k) => {
+      const x = el('button', 'kevery', chordName(ci));
+      x.addEventListener('click', () => slotSheet(k, () => drawKnobs(p)));
+      sr.append(x);
+    });
+    box.append(sr);
+  }
+  if (p !== 'key') {
+    const rc = el('canvas');
+    rc.id = 'roll';
+    box.append(rc);
+    if (p === 'feel') {
+      rc.style.height = 'min(34vh,260px)';
+      feelDrag(rc);
+    }
+    /* v1.0: the roll only shows the part; write your own notes in MINE → WRITE */ requestAnimationFrame(sizeRoll);
+  }
+  if (p !== 'key' && p !== 'feel' && p !== 'sample' && S.walk.cards[p] && S.walk.cards[p].length > 1) {
+    const P = S.players[p],
+      mr = el('div', 'kmorph'),
+      inp = el('input');
+    inp.type = 'range';
+    inp.min = 0;
+    inp.max = 100;
+    inp.value = Math.round((P.mor ? P.mor.m : 0) * 100);
+    const tb = el('button', '', P.mor ? '→ ' + P.mor.title + ' ▸' : '→ NEXT CARD ▸');
+    tb.addEventListener('click', () => {
+      const c = morphTarget(p, true);
+      if (c) {
+        tb.textContent = '→ ' + c.title + ' ▸';
+        setMorph(p, inp.value / 100);
+      }
+    });
+    inp.addEventListener('pointerdown', () => pushHist(p));
+    inp.addEventListener('input', () => {
+      ensureAudio();
+      if (!P.mor) {
+        const c = morphTarget(p);
+        if (c) tb.textContent = '→ ' + c.title + ' ▸';
+      }
+      const v = inp.value / 100;
+      setMorph(p, v);
+      recWrite(p, 'MORPH', v);
+    });
+    mr.append(el('b', '', 'MORPH'), inp, tb);
+    if (SHOW_MORPH) box.append(mr);
+  }
+  if (p === 'sample') {
+    if (smpView() === 'get') return;
+    if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
+    box.append(smpTabs(p));
+    if ((S.smpPage || 'sound') === 'tools') {
+      box.append(smpTools(p));
+      return;
+    }
+    if (S.smpPage === 'groove') {
+      box.append(chopGrid(p));
+      const RR = [
+          [2, '8THS'],
+          [1, '16THS'],
+          [0.5, '32NDS']
+        ],
+        ri = S.smpRptRate ?? 1,
+        rw = el('div', 'srow2'),
+        rb = el('button', 'ksmp kgo krpt' + (S.smpRpt ? ' on' : ''), '⟲ BEAT REPEAT');
+      rb.addEventListener('click', () => {
+        smpRepeatGo(ri);
+        rb.classList.add('on');
+      });
+      const rr = el('button', 'ksmp kset', RR.find(x => x[0] === ri)[1] + ' ▸');
+      rr.addEventListener('click', () => {
+        const i = RR.findIndex(x => x[0] === ri);
+        S.smpRptRate = RR[(i + 1) % 3][0];
+        drawKnobs(p);
+      });
+      const tw = el(
+        'button',
+        'ksmp kset' + (chopTurn() ? ' on' : ''),
+        chopTurn() ? 'CHOP: AT THE TURN' : 'CHOP: ALWAYS'
+      );
+      tw.addEventListener('click', () => {
+        S.kn = S.kn || {};
+        S.kn.sample = { ...(S.kn.sample || {}), chopTurn: !chopTurn() };
+        sgtSay(
+          chopTurn()
+            ? 'The loop plays straight; your chop only comes in on bars 7 and 8.'
+            : 'The chop plays all the time.'
+        );
+        saveSoon();
+        drawKnobs(p);
+      });
+      rw.append(tw, rb, rr);
+      box.append(rw);
+    }
+    /* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */ S.smpBuild = null;
+  }
+  if (KPAGED(p)) {
+    const t = el('div', 'seg smptabs ktabs'),
+      cur = (S.kPg || {})[p] || 'notes';
+    [
+      ['notes', 'NOTES'],
+      ...(SND_SHAPE[p] ? [['sound', 'SOUND']] : []),
+      ...(p === 'keys' && keysMoves() ? [['move', 'MOVE']] : []),
+      ['mix', 'MIX']
+    ].forEach(([k, l]) => {
+      const b = btn(l, () => {
+        S.kPg = { ...(S.kPg || {}), [p]: k };
+        drawKnobs(p);
+      });
+      if (cur === k) b.classList.add('on');
+      t.append(b);
+    });
+    box.append(t);
+  }
+  const grid = el('div', 'kgrid');
+  knobsFor(p)
+    .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
+    .forEach(K => {
+      const w = el('div', 'knob'),
+        dial = el('div', 'dial'),
+        val = el('small');
+      let v = clamp(K.get(), 0, 1);
+      const show = () => {
+        dial.style.setProperty('--v', v);
+        val.textContent = K.show(v);
+      };
+      if (S.lanes && S.lanes[p] && S.lanes[p][K.l]) w.classList.add('auto');
+      let y0 = null,
+        v0 = 0,
+        lastTap = 0;
+      dial.addEventListener('pointerdown', e => {
+        ensureAudio();
+        pushHist(p);
+        dial.setPointerCapture(e.pointerId);
+        y0 = e.clientY;
+        v0 = v;
+        const now = performance.now();
+        if (now - lastTap < 300) {
+          K.set(0.5);
+          v = clamp(K.get(), 0, 1);
+          show();
+          saveSoon();
+        }
+        lastTap = now;
+      });
+      dial.addEventListener('pointermove', e => {
+        if (y0 == null) return;
+        const nv = clamp(v0 + (y0 - e.clientY) / 160, 0, 1);
+        if (Math.abs(nv - v) < 0.004) return;
+        v = nv;
+        K.set(v);
+        recWrite(p, K.l, v);
+        if (S.recMv) w.classList.add('auto');
+        show();
+      });
+      const up = () => {
+        if (y0 == null) return;
+        y0 = null;
+        v = clamp(K.get(), 0, 1);
+        show();
+        saveSoon();
+        if (PL.includes(p)) {
+          const t = (K.l === 'BUSY' && bandTip(p)) || knobLine(p, K.l, K.show(v));
+          sgtSay(t);
+        }
+      };
+      dial.addEventListener('pointerup', up);
+      dial.addEventListener('pointercancel', up);
+      w.append(dial, el('b', '', K.l), val);
+      show();
+      grid.append(w);
+    });
+  box.append(grid);
+}
+/* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
+function kchip(kind, cap, val, fn, on) {
+  const b = el('button', 'kevery k' + kind + (on ? ' on' : ''));
+  if (kind === 'act') b.textContent = val;
+  else if (kind === 'menu') b.textContent = val + ' ▾';
+  else b.append(el('small', '', cap), el('b', '', val));
+  b.addEventListener('click', fn);
+  return b;
+}
+function sgtTip(kind, p, x) {
+  try {
+    const L = SGT_TIPS[kind];
+    if (!L) return;
+    const f = typeof L === 'function' ? L(p, x) : L;
+    const a = Array.isArray(f) ? f : [f];
+    if (a.length) sgtSay(a[Math.floor(Math.random() * a.length)]);
+  } catch (e) {}
+}
+const SGT_TIPS = {
+  reroll: [
+    'Same idea, new take. Keep rolling till it grooves.',
+    'Fresh take, same job. Like it? Keep it.',
+    'Rolled. Listen for one bar before you judge.'
+  ]
+};
+function kset(b, val, on) {
+  const x = b.querySelector('b');
+  if (x) x.textContent = val;
+  else b.textContent = val;
+  if (on != null) b.classList.toggle('on', !!on);
+}
+/* a small picture of the card's rhythm: one bar per 16th */
+function preview(c) {
+  const pat = previewPat(c);
+  const r = el('span', 'wprev');
+  if (c.p === 'drums' || c.p === 'perc') {
+    r.classList.add('rows');
+    (c.p === 'perc'
+      ? [
+          ['C', e => e.hi || e.lo],
+          ['B', e => e.cb],
+          ['S', e => e.sh || e.tb]
+        ]
+      : [
+          ['KICK', e => e.k],
+          ['SNARE', e => e.sn || e.cp || e.gh],
+          ['HATS', e => e.oh || e.ch || e.ph || e.ho || e.rd]
+        ]
+    ).forEach(([l, f]) => {
+      const row = el('span', 'wrow');
+      for (let s = 0; s < 16; s++) {
+        const v = pat[s] ? f(pat[s]) || 0 : 0,
+          i = el('i');
+        i.style.opacity = v ? 0.35 + 0.65 * v : 0.1;
+        row.append(i);
+      }
+      r.append(row);
+    });
+    return r;
+  }
+  if (c.p === 'hstr') {
+    const v = Array(32).fill(0);
+    pat.forEach((e, s) => {
+      if (!e) return;
+      const h =
+        e.t === 'stab'
+          ? 1
+          : e.t === 'hit'
+            ? 0.75
+            : e.t === 'trem'
+              ? 0.4
+              : e.t === 'swell'
+                ? 0.45
+                : e.t === 'ost'
+                  ? 0.3 + e.c * 0.12
+                  : e.t === 'fall'
+                    ? 0.3
+                    : clamp((e.i - 5) / 9, 0.3, 1);
+      for (let k = 0; k < (e.t === 'swell' || e.t === 'line' ? e.len || 1 : 1) && s + k < 32; k++)
+        v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
+    });
+    v.forEach((h, s) => {
+      const i = el('i');
+      i.style.height = 8 + h * 92 + '%';
+      i.style.opacity = h ? 1 : 0.15;
+      if (s === 16) i.style.marginLeft = '4px';
+      r.append(i);
+    });
+    return r;
+  }
+  if (c.p === 'lead') {
+    for (let s = 0; s < 32; s++) {
+      const e = pat[s],
+        i = el('i');
+      const v = !e
+        ? 0
+        : e.c != null
+          ? clamp(0.2 + e.c / 7, 0.1, 1)
+          : e.i != null
+            ? clamp((e.i - 5) / 14, 0.1, 1)
+            : e.arp != null
+              ? 0.3 + 0.2 * e.arp
+              : e.ac != null
+                ? 0.3 + e.ac / 30
+                : 0.6;
+      i.style.height = 8 + v * 92 + '%';
+      i.style.opacity = v ? 1 : 0.15;
+      if (s === 16) i.style.marginLeft = '4px';
+      r.append(i);
+    }
+    return r;
+  }
+  const H = { 0: 0.3, 3: 0.5, 4: 0.55, 5: 0.62, b: 0.78, o: 1, g: 0.2, 2: 0.4, 6: 0.7, l: 0.1, h: 1 };
+  /* approach notes show low; held notes fill their length */
+  for (let s = 0; s < 16; s++) {
+    const e = pat[s],
+      i = el('i');
+    const v = !e
+      ? 0
+      : c.p === 'chank'
+        ? e.k === 'R'
+          ? 1
+          : e.k === 'm'
+            ? 0.55
+            : 0.3
+        : c.p === 'bass'
+          ? e.ghost
+            ? 0.15
+            : e.ap
+              ? 0.35
+              : e.ln
+                ? 0.7
+                : H[e.tone] || 0.4
+          : c.p === 'lead'
+            ? e.mo != null
+              ? 0.35 + 0.05 * e.mo
+              : e.arp != null
+                ? 0.3 + 0.2 * e.arp
+                : 0.6
+            : Object.keys(e).length
+              ? 0.8
+              : 0;
+    i.style.height = 8 + v * 92 + '%';
+    i.style.opacity = v ? 1 : 0.15;
+    r.append(i);
+  }
+  return r;
+}

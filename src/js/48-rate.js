@@ -1,64 +1,471 @@
 /* ---------- RATE: every step of the walk, its patterns and its sounds. KEEP / MAYBE / DROP, then copy everything into the chat ----------
    Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
-const RATE_KEY='dd_rate_all',RATE_OLD='dd_rate_bass';
-const RATE_STEPS=['key','drums','bass','keys','chank','perc','lead','hstr'];
-const RATE_LABEL={key:'SCALE',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chank:'GUITAR',perc:'PERC',lead:'HOOK',hstr:'STRINGS'};
-const PERC_NAMES=['classic','driving','bouncy','sparse','latin','rolling','conga tumbao','bongo lines','clave bell','samba','afro bell','shaker drive','tambourine drive','cowbell funk','calypso','half-time',
- 'before the snare','snare pickups','answer hits','after the kick','late hits','bongo runs','son clave','timbale cuts','agogo two-tone','cabasa 16ths','syndrum drops'];
-function rateLoad(){let R={};try{R=JSON.parse(localStorage.getItem(RATE_KEY))||{}}catch(e){}
-  try{const O=JSON.parse(localStorage.getItem(RATE_OLD))||{};if(!R.__v182)for(const id in O)if(!R['bass/pat/'+id])R['bass/pat/'+id]=O[id]}catch(e){}return rateMigrate182(rateMigrate181(R))}
+const RATE_KEY = 'dd_rate_all',
+  RATE_OLD = 'dd_rate_bass';
+const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'];
+const RATE_LABEL = {
+  key: 'SCALE',
+  drums: 'DRUMS',
+  bass: 'BASS',
+  keys: 'CHORDS',
+  chank: 'GUITAR',
+  perc: 'PERC',
+  lead: 'HOOK',
+  hstr: 'STRINGS'
+};
+const PERC_NAMES = [
+  'classic',
+  'driving',
+  'bouncy',
+  'sparse',
+  'latin',
+  'rolling',
+  'conga tumbao',
+  'bongo lines',
+  'clave bell',
+  'samba',
+  'afro bell',
+  'shaker drive',
+  'tambourine drive',
+  'cowbell funk',
+  'calypso',
+  'half-time',
+  'before the snare',
+  'snare pickups',
+  'answer hits',
+  'after the kick',
+  'late hits',
+  'bongo runs',
+  'son clave',
+  'timbale cuts',
+  'agogo two-tone',
+  'cabasa 16ths',
+  'syndrum drops'
+];
+function rateLoad() {
+  let R = {};
+  try {
+    R = JSON.parse(localStorage.getItem(RATE_KEY)) || {};
+  } catch (e) {}
+  try {
+    const O = JSON.parse(localStorage.getItem(RATE_OLD)) || {};
+    if (!R.__v182) for (const id in O) if (!R['bass/pat/' + id]) R['bass/pat/' + id] = O[id];
+  } catch (e) {}
+  return rateMigrate182(rateMigrate181(R));
+}
 /* v0.181: the bass library was rebuilt from Wim's ratings. Ratings of the lines that stayed move to their new numbers; the dropped lines' ratings go. */
-const BASS_MAP_181={"chic":{"1":1,"2":2,"4":3,"5":4,"6":5},"funk":{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6},"octave":{"1":1,"2":2,"3":3,"4":4,"5":5,"6":6},"italo":{"1":1,"2":2,"3":3},"one":{"1":1,"2":2,"3":3,"4":4,"5":5},"moog":{"1":1,"4":2,"6":3},"offbeat":{"1":1,"2":2},"dub":{"1":1,"2":2,"4":3,"5":4},"evolve":{"1":1,"4":2}};
-function rateMigrate181(R){if(R.__v181)return R;const O={};for(const k in R){const m=/^bass\/pat\/L-([a-z]+)-(\d+)$/.exec(k);if(!m){if(/^bass\/pat\//.test(k))continue;/* old candidate pools (A-, B-, C-, N-, R-) are not in the app any more */if(/^drums\/pat\//.test(k)&&!DRUM_ALL.some(T=>'drums/pat/'+T.n===k))continue;O[k]=R[k];continue}const mp=BASS_MAP_181[m[1]];if(mp&&mp[m[2]])O['bass/pat/L-'+m[1]+'-'+mp[m[2]]]=R[k]}
-  ['sync','organ'].forEach(x=>delete O['bass/snd/'+x]);O.__v181=1;rateSave(O);return O}
+const BASS_MAP_181 = {
+  chic: { 1: 1, 2: 2, 4: 3, 5: 4, 6: 5 },
+  funk: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 },
+  octave: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 },
+  italo: { 1: 1, 2: 2, 3: 3 },
+  one: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 },
+  moog: { 1: 1, 4: 2, 6: 3 },
+  offbeat: { 1: 1, 2: 2 },
+  dub: { 1: 1, 2: 2, 4: 3, 5: 4 },
+  evolve: { 1: 1, 4: 2 }
+};
+function rateMigrate181(R) {
+  if (R.__v181) return R;
+  const O = {};
+  for (const k in R) {
+    const m = /^bass\/pat\/L-([a-z]+)-(\d+)$/.exec(k);
+    if (!m) {
+      if (/^bass\/pat\//.test(k)) continue;
+      /* old candidate pools (A-, B-, C-, N-, R-) are not in the app any more */ if (
+        /^drums\/pat\//.test(k) &&
+        !DRUM_ALL.some(T => 'drums/pat/' + T.n === k)
+      )
+        continue;
+      O[k] = R[k];
+      continue;
+    }
+    const mp = BASS_MAP_181[m[1]];
+    if (mp && mp[m[2]]) O['bass/pat/L-' + m[1] + '-' + mp[m[2]]] = R[k];
+  }
+  ['sync', 'organ'].forEach(x => delete O['bass/snd/' + x]);
+  O.__v181 = 1;
+  rateSave(O);
+  return O;
+}
 /* v0.182: the old bass-only store kept putting the old candidate ratings back. It is emptied, and ratings of cards that left the app are cleared. */
-function rateMigrate182(R){if(R.__v182)return R;try{localStorage.removeItem(RATE_OLD)}catch(e){}const O={};for(const k in R){
-  if(/^bass\/pat\//.test(k)&&!/^bass\/pat\/L-/.test(k))continue;if(/^chank\/pat\//.test(k)&&!GTR_NAMES.some(n=>'chank/pat/'+n===k))continue;if(k==='chank/snd/octave')continue;O[k]=R[k]}O.__v182=1;rateSave(O);return O}
-function rateSave(R){try{localStorage.setItem(RATE_KEY,JSON.stringify(R))}catch(e){}}
+function rateMigrate182(R) {
+  if (R.__v182) return R;
+  try {
+    localStorage.removeItem(RATE_OLD);
+  } catch (e) {}
+  const O = {};
+  for (const k in R) {
+    if (/^bass\/pat\//.test(k) && !/^bass\/pat\/L-/.test(k)) continue;
+    if (/^chank\/pat\//.test(k) && !GTR_NAMES.some(n => 'chank/pat/' + n === k)) continue;
+    if (k === 'chank/snd/octave') continue;
+    O[k] = R[k];
+  }
+  O.__v182 = 1;
+  rateSave(O);
+  return O;
+}
+function rateSave(R) {
+  try {
+    localStorage.setItem(RATE_KEY, JSON.stringify(R));
+  } catch (e) {}
+}
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
-function ratePool(p,tab){
-  if(tab==='snd')return(p==='key'?[]:SOUNDS[p]||[]).map(([id,nm])=>({id:p+'/snd/'+id,name:nm,use:()=>{setSnd(p,id);if(ctx)applySounds()}}));
-  const P=S.players[p],re=()=>{P.mor=null;P.kept=false;dropCache(p);regen(p);dirty()};
-  if(p==='key')return Object.keys(SCALES).map(k=>({id:'key/pat/'+k,name:SCALES[k].n+' · '+SCALES[k].d,use:()=>{S.scale=k;applyScale();PL.forEach(q=>dropCache(q));dirty()}}));
-  if(p==='drums')return DRUM_ALL.map((T,i)=>({id:'drums/pat/'+T.n,name:T.n+' BEAT',use:()=>{P.spec={tpl:i,oh:true,cs:'both',gh:true};P.dens=.6;if(T.sw)S.swing=T.sw;re()}}));
-  if(p==='perc')return PERC_VAR.map((x,i)=>({id:'perc/pat/'+PERC_NAMES[i],name:PERC_NAMES[i].toUpperCase(),use:()=>{P.spec={pv:i,cb:true};P.dens=.7;re()}}));
+function ratePool(p, tab) {
+  if (tab === 'snd')
+    return (p === 'key' ? [] : SOUNDS[p] || []).map(([id, nm]) => ({
+      id: p + '/snd/' + id,
+      name: nm,
+      use: () => {
+        setSnd(p, id);
+        if (ctx) applySounds();
+      }
+    }));
+  const P = S.players[p],
+    re = () => {
+      P.mor = null;
+      P.kept = false;
+      dropCache(p);
+      regen(p);
+      dirty();
+    };
+  if (p === 'key')
+    return Object.keys(SCALES).map(k => ({
+      id: 'key/pat/' + k,
+      name: SCALES[k].n + ' · ' + SCALES[k].d,
+      use: () => {
+        S.scale = k;
+        applyScale();
+        PL.forEach(q => dropCache(q));
+        dirty();
+      }
+    }));
+  if (p === 'drums')
+    return DRUM_ALL.map((T, i) => ({
+      id: 'drums/pat/' + T.n,
+      name: T.n + ' BEAT',
+      use: () => {
+        P.spec = { tpl: i, oh: true, cs: 'both', gh: true };
+        P.dens = 0.6;
+        if (T.sw) S.swing = T.sw;
+        re();
+      }
+    }));
+  if (p === 'perc')
+    return PERC_VAR.map((x, i) => ({
+      id: 'perc/pat/' + PERC_NAMES[i],
+      name: PERC_NAMES[i].toUpperCase(),
+      use: () => {
+        P.spec = { pv: i, cb: true };
+        P.dens = 0.7;
+        re();
+      }
+    }));
   /* v0.179: the bass page rates the lines that are in the library NOW (it used to play an older candidate pool) */
-  if(p==='bass')return BASS_STYLES.flatMap(st=>BASS_LIB[st].map((line,k)=>({id:'bass/pat/L-'+st+'-'+(k+1),name:BASS_NAMES[st]+' '+(k+1),line,use:()=>{P.spec={style:st,line:k,kn:{busy:.5,push:0,walk:0,len:1,oct:0}};P.dens=.6;S.bassStyle=st;re()}})));
+  if (p === 'bass')
+    return BASS_STYLES.flatMap(st =>
+      BASS_LIB[st].map((line, k) => ({
+        id: 'bass/pat/L-' + st + '-' + (k + 1),
+        name: BASS_NAMES[st] + ' ' + (k + 1),
+        line,
+        use: () => {
+          P.spec = { style: st, line: k, kn: { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0 } };
+          P.dens = 0.6;
+          S.bassStyle = st;
+          re();
+        }
+      }))
+    );
   /* v0.180: the chord page rates two things: the chord MOODS (which chords), then the chord RHYTHMS (how they are played) */
-  if(p==='keys')return VIBES.map(v=>({id:'keys/pat/'+v.n,name:v.n+' · '+v.s,use:()=>{S.slots=v.c.slice();PL.forEach(q=>dropCache(q));dirty()}}))
-   .concat(keysAll(KEYS_LIB[keysKind()]?keysKind():'rhodes').map((L,i)=>({id:'keys/pat/RHYTHM-'+(KEYS_LIB[keysKind()]?keysKind():'rhodes')+'-'+(i+1),name:'RHYTHM '+(i+1)+(L.length>32?' · 4 bars':' · 1 bar'),use:()=>{P.spec={...(P.spec||{}),l:i<(KEYS_LIB[keysKind()]||KEYS_LIB.rhodes).length?i:3000+i};P.dens=.55;re()}})));
-  if(p==='chank')return GTR_LIB.map((g,i)=>({id:'chank/pat/'+GTR_NAMES[i],name:GTR_NAMES[i],use:()=>{P.spec={g:i};P.dens=.7;re()}}));
-  if(p==='lead')return HOOK_LIB.map((H,i)=>({id:'lead/pat/'+H.n,name:H.n+' · '+(H.r?H.r.toLowerCase()+' · ':'')+H.d,use:()=>{P.spec={kind:'riff',hook:i,hookN:H.n};S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};S.hookKind='riff';S.leadDbl=H.dbl||0;re()}}));
-  if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:strKOf(i)};P.spec={style:st};re()}}));
-  return[]}
+  if (p === 'keys')
+    return VIBES.map(v => ({
+      id: 'keys/pat/' + v.n,
+      name: v.n + ' · ' + v.s,
+      use: () => {
+        S.slots = v.c.slice();
+        PL.forEach(q => dropCache(q));
+        dirty();
+      }
+    })).concat(
+      keysAll(KEYS_LIB[keysKind()] ? keysKind() : 'rhodes').map((L, i) => ({
+        id: 'keys/pat/RHYTHM-' + (KEYS_LIB[keysKind()] ? keysKind() : 'rhodes') + '-' + (i + 1),
+        name: 'RHYTHM ' + (i + 1) + (L.length > 32 ? ' · 4 bars' : ' · 1 bar'),
+        use: () => {
+          P.spec = { ...(P.spec || {}), l: i < (KEYS_LIB[keysKind()] || KEYS_LIB.rhodes).length ? i : 3000 + i };
+          P.dens = 0.55;
+          re();
+        }
+      }))
+    );
+  if (p === 'chank')
+    return GTR_LIB.map((g, i) => ({
+      id: 'chank/pat/' + GTR_NAMES[i],
+      name: GTR_NAMES[i],
+      use: () => {
+        P.spec = { g: i };
+        P.dens = 0.7;
+        re();
+      }
+    }));
+  if (p === 'lead')
+    return HOOK_LIB.map((H, i) => ({
+      id: 'lead/pat/' + H.n,
+      name: H.n + ' · ' + (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d,
+      use: () => {
+        P.spec = { kind: 'riff', hook: i, hookN: H.n };
+        S.kn = S.kn || {};
+        S.kn.lead = { ...(S.kn.lead || {}), echo: H.echo ?? 0.2 };
+        S.hookKind = 'riff';
+        S.leadDbl = H.dbl || 0;
+        re();
+      }
+    }));
+  if (p === 'hstr')
+    return STR_STYLES.map((st, i) => ({
+      id: 'hstr/pat/' + st,
+      name: STR_NAMES[st].toUpperCase(),
+      use: () => {
+        S.kn = S.kn || {};
+        S.kn.hstr = { ...(S.kn.hstr || {}), style: strKOf(i) };
+        P.spec = { style: st };
+        re();
+      }
+    }));
+  return [];
+}
 /* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
-function rateText(){const R0=rateLoad(),R={};RATE_STEPS.forEach(p=>['pat','snd'].forEach(t=>{let L=[];try{L=ratePool(p,t)}catch(e){}L.forEach(x=>{if(R0[x.id])R[x.id]=R0[x.id]})}));let out='DISCO DASCO RATINGS\n';
-  RATE_STEPS.forEach(p=>['pat','snd'].forEach(tab=>{const by={keep:[],maybe:[],drop:[]};let n=0;for(const id in R){const [q,t,...rest]=id.split('/');if(q===p&&t===tab&&by[R[id]]){by[R[id]].push(rest.join('/'));n++}}
-   if(n)out+='\n'+RATE_LABEL[p]+' '+(tab==='pat'?'PATTERNS':'SOUNDS')+' ('+n+')\nKEEP: '+by.keep.join(', ')+'\nMAYBE: '+by.maybe.join(', ')+'\nDROP: '+by.drop.join(', ')+'\n'}));return out}
-let rateP='bass',rateTab='pat',rateI=-1,rateSnap=null;
-function rateSnapTake(){rateSnap={players:JSON.parse(JSON.stringify(PL.map(p=>snapPart(p)))),slots:S.slots.slice(),scale:S.scale,swing:S.swing,bassStyle:S.bassStyle,hookKind:S.hookKind,leadDbl:S.leadDbl,snd:PL.map(p=>sndId(p)),kn:JSON.parse(JSON.stringify(S.kn||{})),step:S.walk.step}}
-function rateRestore(){const R=rateSnap;if(!R)return;PL.forEach((p,i)=>{restorePart(p,R.players[i]);setSnd(p,R.snd[i])});S.slots=R.slots;S.scale=R.scale;applyScale();S.swing=R.swing;S.bassStyle=R.bassStyle;S.hookKind=R.hookKind;S.leadDbl=R.leadDbl;S.kn=R.kn;if(R.step!=null)S.walk.step=R.step;
-  PL.forEach(q=>dropCache(q));if(ctx)applySounds();rateSnap=null;dirty();refreshWalk()}
-function rateSheet(p){ensureAudio();if(typeof p==='string'&&RATE_STEPS.includes(p)){if(p!==rateP){rateP=p;rateI=-1}}
-  else if(S.mode==='walk'){const w=WALK[S.walk.step];if(RATE_STEPS.includes(w)&&w!==rateP){rateP=w;rateI=-1}}
-  if(!rateSnap)rateTake();
-  let L=ratePool(rateP,rateTab);if(!L.length&&rateTab==='snd'){rateTab='pat';L=ratePool(rateP,rateTab)}
-  const R0=rateLoad();if(rateI<0||rateI>=L.length){const f=L.findIndex(x=>!R0[x.id]);rateI=f<0?0:f}
+function rateText() {
+  const R0 = rateLoad(),
+    R = {};
+  RATE_STEPS.forEach(p =>
+    ['pat', 'snd'].forEach(t => {
+      let L = [];
+      try {
+        L = ratePool(p, t);
+      } catch (e) {}
+      L.forEach(x => {
+        if (R0[x.id]) R[x.id] = R0[x.id];
+      });
+    })
+  );
+  let out = 'DISCO DASCO RATINGS\n';
+  RATE_STEPS.forEach(p =>
+    ['pat', 'snd'].forEach(tab => {
+      const by = { keep: [], maybe: [], drop: [] };
+      let n = 0;
+      for (const id in R) {
+        const [q, t, ...rest] = id.split('/');
+        if (q === p && t === tab && by[R[id]]) {
+          by[R[id]].push(rest.join('/'));
+          n++;
+        }
+      }
+      if (n)
+        out +=
+          '\n' +
+          RATE_LABEL[p] +
+          ' ' +
+          (tab === 'pat' ? 'PATTERNS' : 'SOUNDS') +
+          ' (' +
+          n +
+          ')\nKEEP: ' +
+          by.keep.join(', ') +
+          '\nMAYBE: ' +
+          by.maybe.join(', ') +
+          '\nDROP: ' +
+          by.drop.join(', ') +
+          '\n';
+    })
+  );
+  return out;
+}
+let rateP = 'bass',
+  rateTab = 'pat',
+  rateI = -1,
+  rateSnap = null;
+function rateSnapTake() {
+  rateSnap = {
+    players: JSON.parse(JSON.stringify(PL.map(p => snapPart(p)))),
+    slots: S.slots.slice(),
+    scale: S.scale,
+    swing: S.swing,
+    bassStyle: S.bassStyle,
+    hookKind: S.hookKind,
+    leadDbl: S.leadDbl,
+    snd: PL.map(p => sndId(p)),
+    kn: JSON.parse(JSON.stringify(S.kn || {})),
+    step: S.walk.step
+  };
+}
+function rateRestore() {
+  const R = rateSnap;
+  if (!R) return;
+  PL.forEach((p, i) => {
+    restorePart(p, R.players[i]);
+    setSnd(p, R.snd[i]);
+  });
+  S.slots = R.slots;
+  S.scale = R.scale;
+  applyScale();
+  S.swing = R.swing;
+  S.bassStyle = R.bassStyle;
+  S.hookKind = R.hookKind;
+  S.leadDbl = R.leadDbl;
+  S.kn = R.kn;
+  if (R.step != null) S.walk.step = R.step;
+  PL.forEach(q => dropCache(q));
+  if (ctx) applySounds();
+  rateSnap = null;
+  dirty();
+  refreshWalk();
+}
+function rateSheet(p) {
+  ensureAudio();
+  if (typeof p === 'string' && RATE_STEPS.includes(p)) {
+    if (p !== rateP) {
+      rateP = p;
+      rateI = -1;
+    }
+  } else if (S.mode === 'walk') {
+    const w = WALK[S.walk.step];
+    if (RATE_STEPS.includes(w) && w !== rateP) {
+      rateP = w;
+      rateI = -1;
+    }
+  }
+  if (!rateSnap) rateTake();
+  let L = ratePool(rateP, rateTab);
+  if (!L.length && rateTab === 'snd') {
+    rateTab = 'pat';
+    L = ratePool(rateP, rateTab);
+  }
+  const R0 = rateLoad();
+  if (rateI < 0 || rateI >= L.length) {
+    const f = L.findIndex(x => !R0[x.id]);
+    rateI = f < 0 ? 0 : f;
+  }
   /* make sure this step (and the ones before it) play */
-  if(S.mode==='walk'){const wi=WALK.indexOf(rateP);if(wi>=0&&S.walk.step<wi)S.walk.step=wi}if(S.players[rateP])S.players[rateP].mute=false;
-  const x=L[rateI];if(x)x.use();if(!S.playing)start();
-  sheet(b=>{const R=rateLoad(),done=L.filter(y=>R[y.id]).length,cur=x&&R[x.id];
-   const go=d=>{rateI=(rateI+d+L.length)%L.length;rateSheet()};
-   const rate=v=>{const R2=rateLoad();R2[x.id]=v;rateSave(R2);const nx=L.findIndex((y,k)=>k>rateI&&!R2[y.id]);rateI=nx<0?(rateI+1)%L.length:nx;rateSheet()};
-   const steps=el('div','rsteps');RATE_STEPS.forEach(q=>{const bt=btn(RATE_LABEL[q],()=>{rateP=q;rateI=-1;rateTab='pat';rateSheet()});if(q===rateP)bt.classList.add('on');steps.append(bt)});
-   const tabs=row(...[['pat','PATTERNS'],['snd','SOUNDS']].filter(([t])=>t==='pat'||(SOUNDS[rateP]||[]).length).map(([t,l])=>{const bt=btn(l,()=>{rateTab=t;rateI=-1;rateSheet()});if(t===rateTab)bt.classList.add('on');return bt}));
-   const mk=(t,v,cls)=>{const bt=btn(t,()=>rate(v),cls);if(cur===v)bt.classList.add('on');return bt};
-   const ta=el('textarea','rtext');ta.readOnly=true;ta.value=rateText();ta.hidden=true;
-   b.append(el('h2','','RATE · '+RATE_LABEL[rateP]),steps,tabs,el('p','rcount',(rateI+1)+' / '+L.length+' · rated '+done+(cur?' · this one: '+cur.toUpperCase():'')),el('p','rname',x?x.name:'—'));
-   if(x&&x.line){const pic=el('div','rpic');parseBass(x.line,.6).forEach((e,s)=>{const i=el('i');const h=!e?0:e.ghost?.15:e.ap?.35:({0:.3,3:.5,4:.55,5:.62,b:.78,o:1,2:.4,6:.7,l:.1,h:1})[e.tone]||.4;
-    i.style.height=(6+h*94)+'%';i.style.opacity=e?1:.15;if(e&&e.len>1)i.style.flexGrow=1;if(s%16===0&&s)i.classList.add('bar');pic.append(i)});b.append(pic)}
-   b.append(row(mk('DROP','drop','rdrop'),mk('MAYBE','maybe',''),mk('KEEP','keep','gold')),
-    row(btn('◂ PREV',()=>go(-1)),btn('NEXT ▸',()=>go(1))),
-    row(btn('COPY ALL RATINGS',async()=>{ta.value=rateText();ta.hidden=false;ta.select();try{await navigator.clipboard.writeText(ta.value);toast('Ratings copied. Paste them in the chat.')}catch(e){toast('Select the text below and copy it')}}),
-     btn('DONE',()=>{rateRestore();closeSheet()},'gold')),ta)})}
-function rateTake(){rateSnapTake()}
+  if (S.mode === 'walk') {
+    const wi = WALK.indexOf(rateP);
+    if (wi >= 0 && S.walk.step < wi) S.walk.step = wi;
+  }
+  if (S.players[rateP]) S.players[rateP].mute = false;
+  const x = L[rateI];
+  if (x) x.use();
+  if (!S.playing) start();
+  sheet(b => {
+    const R = rateLoad(),
+      done = L.filter(y => R[y.id]).length,
+      cur = x && R[x.id];
+    const go = d => {
+      rateI = (rateI + d + L.length) % L.length;
+      rateSheet();
+    };
+    const rate = v => {
+      const R2 = rateLoad();
+      R2[x.id] = v;
+      rateSave(R2);
+      const nx = L.findIndex((y, k) => k > rateI && !R2[y.id]);
+      rateI = nx < 0 ? (rateI + 1) % L.length : nx;
+      rateSheet();
+    };
+    const steps = el('div', 'rsteps');
+    RATE_STEPS.forEach(q => {
+      const bt = btn(RATE_LABEL[q], () => {
+        rateP = q;
+        rateI = -1;
+        rateTab = 'pat';
+        rateSheet();
+      });
+      if (q === rateP) bt.classList.add('on');
+      steps.append(bt);
+    });
+    const tabs = row(
+      ...[
+        ['pat', 'PATTERNS'],
+        ['snd', 'SOUNDS']
+      ]
+        .filter(([t]) => t === 'pat' || (SOUNDS[rateP] || []).length)
+        .map(([t, l]) => {
+          const bt = btn(l, () => {
+            rateTab = t;
+            rateI = -1;
+            rateSheet();
+          });
+          if (t === rateTab) bt.classList.add('on');
+          return bt;
+        })
+    );
+    const mk = (t, v, cls) => {
+      const bt = btn(t, () => rate(v), cls);
+      if (cur === v) bt.classList.add('on');
+      return bt;
+    };
+    const ta = el('textarea', 'rtext');
+    ta.readOnly = true;
+    ta.value = rateText();
+    ta.hidden = true;
+    b.append(
+      el('h2', '', 'RATE · ' + RATE_LABEL[rateP]),
+      steps,
+      tabs,
+      el(
+        'p',
+        'rcount',
+        rateI + 1 + ' / ' + L.length + ' · rated ' + done + (cur ? ' · this one: ' + cur.toUpperCase() : '')
+      ),
+      el('p', 'rname', x ? x.name : '—')
+    );
+    if (x && x.line) {
+      const pic = el('div', 'rpic');
+      parseBass(x.line, 0.6).forEach((e, s) => {
+        const i = el('i');
+        const h = !e
+          ? 0
+          : e.ghost
+            ? 0.15
+            : e.ap
+              ? 0.35
+              : { 0: 0.3, 3: 0.5, 4: 0.55, 5: 0.62, b: 0.78, o: 1, 2: 0.4, 6: 0.7, l: 0.1, h: 1 }[e.tone] || 0.4;
+        i.style.height = 6 + h * 94 + '%';
+        i.style.opacity = e ? 1 : 0.15;
+        if (e && e.len > 1) i.style.flexGrow = 1;
+        if (s % 16 === 0 && s) i.classList.add('bar');
+        pic.append(i);
+      });
+      b.append(pic);
+    }
+    b.append(
+      row(mk('DROP', 'drop', 'rdrop'), mk('MAYBE', 'maybe', ''), mk('KEEP', 'keep', 'gold')),
+      row(
+        btn('◂ PREV', () => go(-1)),
+        btn('NEXT ▸', () => go(1))
+      ),
+      row(
+        btn('COPY ALL RATINGS', async () => {
+          ta.value = rateText();
+          ta.hidden = false;
+          ta.select();
+          try {
+            await navigator.clipboard.writeText(ta.value);
+            toast('Ratings copied. Paste them in the chat.');
+          } catch (e) {
+            toast('Select the text below and copy it');
+          }
+        }),
+        btn(
+          'DONE',
+          () => {
+            rateRestore();
+            closeSheet();
+          },
+          'gold'
+        )
+      ),
+      ta
+    );
+  });
+}
+function rateTake() {
+  rateSnapTake();
+}

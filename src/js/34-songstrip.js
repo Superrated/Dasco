@@ -5,69 +5,362 @@
    Tap a tile: it is selected for the parts below. PLAY (top right) plays the song from the selected tile; LOOP keeps that one block going.
    A block that comes back later in the song is the same block: its twins get a dashed edge, and a change to one changes them all.
    The line above the tiles (pack · length) opens one sheet: switch packs, hear the pack's four big moments, choose the song length. */
-const BLK_HUE={intro:'#8d8791',ride:'#3fa7a0',gtrIn:'#3fa7a0',grvA:'#a79be0',grvB:'#a79be0',hook:'#e8743b',break:'#5b8fd6',peak:'#e9b949',outro:'#8d8791'};
+const BLK_HUE = {
+  intro: '#8d8791',
+  ride: '#3fa7a0',
+  gtrIn: '#3fa7a0',
+  grvA: '#a79be0',
+  grvB: '#a79be0',
+  hook: '#e8743b',
+  break: '#5b8fd6',
+  peak: '#e9b949',
+  outro: '#8d8791'
+};
 /* the song as runs: [{k: block, at: first position, n: how many}] */
-function songRuns(){const F=songOrder(),out=[];F.forEach((k,i)=>{const L=out[out.length-1];if(L&&L.k===k)L.n++;else out.push({k,at:i,n:1})});return out}
+function songRuns() {
+  const F = songOrder(),
+    out = [];
+  F.forEach((k, i) => {
+    const L = out[out.length - 1];
+    if (L && L.k === k) L.n++;
+    else out.push({ k, at: i, n: 1 });
+  });
+  return out;
+}
 /* a tile is named after what happens there: the part that comes in, or the role the block has in the song */
-const RUN_IN={bass:'BASS IN',drums:'BEAT IN',chank:'GUITAR IN',keys:'CHORDS IN',perc:'PERC IN'};
-function runNames(runs){return runs.map((r,j)=>{const k=r.k;if(k===0)return 'INTRO';if(k===5)return 'BREAK';if(k===6)return 'PEAK';if(k===4)return 'HOOK';if(k===7)return 'OUTRO';
-  const prev=j?runs[j-1].k:null,pp=prev==null?[]:packParts(prev),np=packParts(k),add=['bass','drums','chank','keys','perc'].filter(q=>np.includes(q)&&!pp.includes(q));
-  if(k===3&&packVamp())return 'NEW CHORDS';
-  if((k===2||k===3)&&(prev===5||!add.length))return k===3?'GROOVE B':'GROOVE';
-  if(add.length)return RUN_IN[add[0]];return np.length<pp.length?'WIND DOWN':k===3?'GROOVE B':'GROOVE'})}
-function songTilesBuild(){const g=$('#blocks');if(!g)return;g.textContent='';const runs=songRuns(),names=runNames(runs),n=runs.length,cols=n<=9?3:n<=16?4:5;
-  g.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';g.style.gridTemplateRows='repeat('+Math.ceil(n/cols)+',minmax(0,1fr))';
-  if(S.selAt==null||!runs.some(r=>r.at===S.selAt))S.selAt=(runs.find(r=>r.k===(S.selBlk??S.blk))||runs[0]).at;
-  const sel=runs.find(r=>r.at===S.selAt);S.selBlk=sel.k;S.selName=names[runs.indexOf(sel)];
-  runs.forEach((r,j)=>{const B=BLOCKS[r.k],b=el('button','blk');b.dataset.k=r.k;b.dataset.at=r.at;b.dataset.n=r.n;b.style.setProperty('--hue',BLK_HUE[B.id]||'#8d8791');
-    const parts=el('span','bp bpl');tileParts(r.k).forEach(([q,l])=>{const i=el('i','',l);i.style.background=q==='smp'?'#f3e6d0':q==='vox'?COL.vox:COL[q];parts.append(i)});
-    b.append(el('b','',names[j]),parts,el('em','',r.n>1?'×'+r.n:''),el('span','fill'));b.setAttribute('aria-label',names[j]+', '+r.n+(r.n>1?' blocks':' block'));
-    if(blkChanged(B.id))b.classList.add('bsset');if(r.at===S.selAt)b.classList.add('bssel');else if(r.k===sel.k)b.classList.add('twin');
-    b.addEventListener('click',()=>{ensureAudio();S.selAt=r.at;S.selBlk=r.k;if(S.playing)songPlaySel();else pickBlock(r.k);songTilesBuild();blkPanel();saveSoon()});g.append(b)});
-  {const L=$('#songLine');if(L&&!L._on){L._on=1;L.addEventListener('click',()=>packSheet())}}
-  try{blkPanel()}catch(e){}songTilesTick()}
+const RUN_IN = { bass: 'BASS IN', drums: 'BEAT IN', chank: 'GUITAR IN', keys: 'CHORDS IN', perc: 'PERC IN' };
+function runNames(runs) {
+  return runs.map((r, j) => {
+    const k = r.k;
+    if (k === 0) return 'INTRO';
+    if (k === 5) return 'BREAK';
+    if (k === 6) return 'PEAK';
+    if (k === 4) return 'HOOK';
+    if (k === 7) return 'OUTRO';
+    const prev = j ? runs[j - 1].k : null,
+      pp = prev == null ? [] : packParts(prev),
+      np = packParts(k),
+      add = ['bass', 'drums', 'chank', 'keys', 'perc'].filter(q => np.includes(q) && !pp.includes(q));
+    if (k === 3 && packVamp()) return 'NEW CHORDS';
+    if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'GROOVE B' : 'GROOVE';
+    if (add.length) return RUN_IN[add[0]];
+    return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'GROOVE B' : 'GROOVE';
+  });
+}
+function songTilesBuild() {
+  const g = $('#blocks');
+  if (!g) return;
+  g.textContent = '';
+  const runs = songRuns(),
+    names = runNames(runs),
+    n = runs.length,
+    cols = n <= 9 ? 3 : n <= 16 ? 4 : 5;
+  g.style.gridTemplateColumns = 'repeat(' + cols + ',minmax(0,1fr))';
+  g.style.gridTemplateRows = 'repeat(' + Math.ceil(n / cols) + ',minmax(0,1fr))';
+  if (S.selAt == null || !runs.some(r => r.at === S.selAt))
+    S.selAt = (runs.find(r => r.k === (S.selBlk ?? S.blk)) || runs[0]).at;
+  const sel = runs.find(r => r.at === S.selAt);
+  S.selBlk = sel.k;
+  S.selName = names[runs.indexOf(sel)];
+  runs.forEach((r, j) => {
+    const B = BLOCKS[r.k],
+      b = el('button', 'blk');
+    b.dataset.k = r.k;
+    b.dataset.at = r.at;
+    b.dataset.n = r.n;
+    b.style.setProperty('--hue', BLK_HUE[B.id] || '#8d8791');
+    const parts = el('span', 'bp bpl');
+    tileParts(r.k).forEach(([q, l]) => {
+      const i = el('i', '', l);
+      i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
+      parts.append(i);
+    });
+    b.append(el('b', '', names[j]), parts, el('em', '', r.n > 1 ? '×' + r.n : ''), el('span', 'fill'));
+    b.setAttribute('aria-label', names[j] + ', ' + r.n + (r.n > 1 ? ' blocks' : ' block'));
+    if (blkChanged(B.id)) b.classList.add('bsset');
+    if (r.at === S.selAt) b.classList.add('bssel');
+    else if (r.k === sel.k) b.classList.add('twin');
+    b.addEventListener('click', () => {
+      ensureAudio();
+      S.selAt = r.at;
+      S.selBlk = r.k;
+      if (S.playing) songPlaySel();
+      else pickBlock(r.k);
+      songTilesBuild();
+      blkPanel();
+      saveSoon();
+    });
+    g.append(b);
+  });
+  {
+    const L = $('#songLine');
+    if (L && !L._on) {
+      L._on = 1;
+      L.addEventListener('click', () => packSheet());
+    }
+  }
+  try {
+    blkPanel();
+  } catch (e) {}
+  songTilesTick();
+}
 /* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, S strings, L loop, V vocals */
-const TILE_L=[['drums','D'],['perc','P'],['bass','B'],['chank','G'],['keys','C'],['lead','H'],['hstr','S'],['smp','L'],['vox','V']];
-function tileParts(k){const core=packParts(k);let P=null;try{P=blockPlan(k)}catch(e){}const any=f=>!!(P&&P.some(f));
-  return TILE_L.filter(([q])=>q==='lead'?any(b=>b.hook):q==='hstr'?any(b=>b.strings):q==='smp'?any(b=>b.smp)&&typeof smpOn==='function'&&!!SMP:q==='vox'?any(b=>b.vox)&&S.vox.some(v=>v.buf):core.includes(q))}
+const TILE_L = [
+  ['drums', 'D'],
+  ['perc', 'P'],
+  ['bass', 'B'],
+  ['chank', 'G'],
+  ['keys', 'C'],
+  ['lead', 'H'],
+  ['hstr', 'S'],
+  ['smp', 'L'],
+  ['vox', 'V']
+];
+function tileParts(k) {
+  const core = packParts(k);
+  let P = null;
+  try {
+    P = blockPlan(k);
+  } catch (e) {}
+  const any = f => !!(P && P.some(f));
+  return TILE_L.filter(([q]) =>
+    q === 'lead'
+      ? any(b => b.hook)
+      : q === 'hstr'
+        ? any(b => b.strings)
+        : q === 'smp'
+          ? any(b => b.smp) && typeof smpOn === 'function' && !!SMP
+          : q === 'vox'
+            ? any(b => b.vox) && S.vox.some(v => v.buf)
+            : core.includes(q)
+  );
+}
 /* v1.1 the name a block has on its tile (CHORDS IN, BREAK...), for the block playing or selected */
-function tileNameOf(k){try{const runs=songRuns(),names=runNames(runs),pos=S.playing&&S.auto?S.songPos||0:S.selAt;let j=runs.findIndex(r=>r.k===k&&pos>=r.at&&pos<r.at+r.n);if(j<0)j=runs.findIndex(r=>r.k===k);return j<0?BLOCKS[k].name:names[j]}catch(e){return BLOCKS[k]?BLOCKS[k].name:'this block'}}
+function tileNameOf(k) {
+  try {
+    const runs = songRuns(),
+      names = runNames(runs),
+      pos = S.playing && S.auto ? S.songPos || 0 : S.selAt;
+    let j = runs.findIndex(r => r.k === k && pos >= r.at && pos < r.at + r.n);
+    if (j < 0) j = runs.findIndex(r => r.k === k);
+    return j < 0 ? BLOCKS[k].name : names[j];
+  } catch (e) {
+    return BLOCKS[k] ? BLOCKS[k].name : 'this block';
+  }
+}
 /* every screen refresh: which tile plays, how far through it, and the pack · length line */
-function songTilesTick(){const on=S.playing&&S.mode==='track',pos=S.songPos||0,pb=clamp((S.ui&&S.ui.pbar)||0,0,7),cur=(S.ui&&S.ui.blk)??S.blk;
-  document.querySelectorAll('#blocks .blk').forEach(b=>{const at=+b.dataset.at,n=+b.dataset.n,now=on&&(S.auto?pos>=at&&pos<at+n:+b.dataset.k===cur&&at===S.selAt);b.classList.toggle('now',now);
-    b.lastChild.style.width=now?((S.auto?(pos-at+(pb+1)/8)/n:(pb+1)/8)*100)+'%':'0'});
-  const L=$('#songLine');if(L){const pk=curPack(),f=formOf(),t=(pk?pk.n:'PICK A PACK')+' · '+(FORMS.find(x=>x[0]===f)||['','SONG'])[1]+' '+formMins(f);if(L.firstChild.textContent!==t)L.firstChild.textContent=t}}
+function songTilesTick() {
+  const on = S.playing && S.mode === 'track',
+    pos = S.songPos || 0,
+    pb = clamp((S.ui && S.ui.pbar) || 0, 0, 7),
+    cur = (S.ui && S.ui.blk) ?? S.blk;
+  document.querySelectorAll('#blocks .blk').forEach(b => {
+    const at = +b.dataset.at,
+      n = +b.dataset.n,
+      now = on && (S.auto ? pos >= at && pos < at + n : +b.dataset.k === cur && at === S.selAt);
+    b.classList.toggle('now', now);
+    b.lastChild.style.width = now ? (S.auto ? (pos - at + (pb + 1) / 8) / n : (pb + 1) / 8) * 100 + '%' : '0';
+  });
+  const L = $('#songLine');
+  if (L) {
+    const pk = curPack(),
+      f = formOf(),
+      t = (pk ? pk.n : 'PICK A PACK') + ' · ' + (FORMS.find(x => x[0] === f) || ['', 'SONG'])[1] + ' ' + formMins(f);
+    if (L.firstChild.textContent !== t) L.firstChild.textContent = t;
+  }
+}
 /* PLAY: the song from the selected tile, or with LOOP on just that block, round and round */
-function songPlaySel(){const runs=songRuns(),r=runs.find(x=>x.at===S.selAt)||runs[0];clearTimeout(_audT);
-  if(S.loopBlk){if(S.playing)stop();S.mode='track';S.auto=false;pickBlock(r.k);start()}else songJump(r.at)}
-function loopBlkToggle(){S.loopBlk=!S.loopBlk;if(S.playing)songPlaySel();else S.auto=false;try{blkPanel();refresh()}catch(e){}}
+function songPlaySel() {
+  const runs = songRuns(),
+    r = runs.find(x => x.at === S.selAt) || runs[0];
+  clearTimeout(_audT);
+  if (S.loopBlk) {
+    if (S.playing) stop();
+    S.mode = 'track';
+    S.auto = false;
+    pickBlock(r.k);
+    start();
+  } else songJump(r.at);
+}
+function loopBlkToggle() {
+  S.loopBlk = !S.loopBlk;
+  if (S.playing) songPlaySel();
+  else S.auto = false;
+  try {
+    blkPanel();
+    refresh();
+  } catch (e) {}
+}
 /* play the song from block i (o.fromBar: start inside that block; o.bars: stop again after that many bars) */
-let _audT=null;
-function songJump(i,o){ensureAudio();const F=songOrder();i=clamp(i,0,F.length-1);clearTimeout(_audT);if(S.playing)stop();S.mode='track';S.auto=true;S.jumpPos=i;S.blk=F[i];S.qBlk=null;
-  S.visits={};for(let j=0;j<=i;j++)S.visits[F[j]]=(S.visits[F[j]]||0)+1;
-  start();S.plan=blockPlan(F[i],S.visits[F[i]]-1);if(o&&o.fromBar)S.pbar=o.fromBar-1;
-  if(o&&o.bars){_audT=setTimeout(()=>{if(S.playing)stop();S.auto=false;try{refresh()}catch(e){}},o.bars*16*sd()*1000+120)}
-  try{refresh()}catch(e){}}
+let _audT = null;
+function songJump(i, o) {
+  ensureAudio();
+  const F = songOrder();
+  i = clamp(i, 0, F.length - 1);
+  clearTimeout(_audT);
+  if (S.playing) stop();
+  S.mode = 'track';
+  S.auto = true;
+  S.jumpPos = i;
+  S.blk = F[i];
+  S.qBlk = null;
+  S.visits = {};
+  for (let j = 0; j <= i; j++) S.visits[F[j]] = (S.visits[F[j]] || 0) + 1;
+  start();
+  S.plan = blockPlan(F[i], S.visits[F[i]] - 1);
+  if (o && o.fromBar) S.pbar = o.fromBar - 1;
+  if (o && o.bars) {
+    _audT = setTimeout(
+      () => {
+        if (S.playing) stop();
+        S.auto = false;
+        try {
+          refresh();
+        } catch (e) {}
+      },
+      o.bars * 16 * sd() * 1000 + 120
+    );
+  }
+  try {
+    refresh();
+  } catch (e) {}
+}
 
 /* ---------- the four moments ---------- */
-const AUD_MOMENTS=[['bass','THE BASS COMES IN'],['hook','INTO THE HOOK'],['down','INTO THE BREAK'],['up','OUT OF THE BREAK']];
+const AUD_MOMENTS = [
+  ['bass', 'THE BASS COMES IN'],
+  ['hook', 'INTO THE HOOK'],
+  ['down', 'INTO THE BREAK'],
+  ['up', 'OUT OF THE BREAK']
+];
 /* where in the song a moment happens: the position of the block BEFORE the change (or -1) */
-function audAt(m){const F=songOrder(),has=(k,p)=>packParts(k).includes(p);
-  for(let i=0;i<F.length-1;i++){const a=F[i],b=F[i+1];if(a===b)continue;
-   if(m==='bass'&&!has(a,'bass')&&has(b,'bass')&&a!==5)return i;if(m==='hook'&&(b===4||b===6)&&a!==5)return i;if(m==='down'&&b===5)return i;if(m==='up'&&a===5)return i}
+function audAt(m) {
+  const F = songOrder(),
+    has = (k, p) => packParts(k).includes(p);
+  for (let i = 0; i < F.length - 1; i++) {
+    const a = F[i],
+      b = F[i + 1];
+    if (a === b) continue;
+    if (m === 'bass' && !has(a, 'bass') && has(b, 'bass') && a !== 5) return i;
+    if (m === 'hook' && (b === 4 || b === 6) && a !== 5) return i;
+    if (m === 'down' && b === 5) return i;
+    if (m === 'up' && a === 5) return i;
+  }
   /* a pack whose bass plays from bar one (the sequencer packs): its first moment is the beat coming in */
-  if(m==='bass')for(let i=0;i<F.length-1;i++)if(F[i]!==F[i+1])return i;return -1}
-const audLabel=(m,l)=>m==='bass'&&packParts(songOrder()[0]).includes('bass')?'THE BEAT COMES IN':l;
+  if (m === 'bass') for (let i = 0; i < F.length - 1; i++) if (F[i] !== F[i + 1]) return i;
+  return -1;
+}
+const audLabel = (m, l) => (m === 'bass' && packParts(songOrder()[0]).includes('bass') ? 'THE BEAT COMES IN' : l);
 /* four bars before the change, four bars after it */
-function audPlay(m){const i=audAt(m);if(i<0){toast('This pack has no such moment at this song length');return}songJump(i,{fromBar:4,bars:8})}
+function audPlay(m) {
+  const i = audAt(m);
+  if (i < 0) {
+    toast('This pack has no such moment at this song length');
+    return;
+  }
+  songJump(i, { fromBar: 4, bars: 8 });
+}
 /* what this pack does on its own, in words, for the pack sheet */
-function packExtras(id){if(S.packMoves===false)return 'Pack moves are off: the song only adds and removes parts. ';const L=[];if(PACK_VAMP[id])L.push('new chords in VERSE B');if(PACK_STRIP[id])L.push('kick and hook before the last peak');if(PACK_STRDBL[id])L.push('strings join the hook at the end');L.push('the hook grows through the song');return 'On its own: '+L.join(', ')+'. '}
-function packSheet(){sheet(b=>{const pk=curPack()||PACKS[0],i=PACKS.indexOf(pk);if(!curPack())setPack(pk.id);
-  const go=d=>{clearTimeout(_audT);if(S.playing)stop();setPack(PACKS[(i+d+PACKS.length)%PACKS.length].id);if(S.plan)try{S.plan=blockPlan(S.blk,0)}catch(e){}S.selAt=null;saveSoon();try{buildBlocks()}catch(e){}packSheet()};
-  const head=el('div','aphead');head.append(btn('‹',()=>go(-1)),el('h2','',pk.n),btn('›',()=>go(1)));
-  b.append(head,el('p','',pk.d.charAt(0).toUpperCase()+pk.d.slice(1)+'. Pack '+(i+1)+' of '+PACKS.length+'. '+packExtras(pk.id)+'Hear its four big moments:'));
-  const g=el('div','apgrid');AUD_MOMENTS.forEach(([m,l])=>{const play=btn('▶ '+audLabel(m,l),()=>audPlay(m),'gold apmom');if(audAt(m)<0)play.disabled=true;g.append(play)});
-  /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
-  const pmOn=()=>S.packMoves!==false,pm=btn('PACK MOVES: '+(pmOn()?'ON':'OFF'),()=>{S.packMoves=!pmOn();S.plan=null;saveSoon();try{buildBlocks()}catch(e){}packSheet()});if(pmOn())pm.classList.add('on');
-  const lg=el('div','aplen');FORMS.forEach(([k,n])=>{const x=btn('',()=>{S.form=k;S.selAt=null;saveSoon();try{buildBlocks();refresh()}catch(e){}packSheet()},formOf()===k?'on':'');x.append(el('b','',n),el('small','',formMins(k)));lg.append(x)});
-  b.append(g,el('h3','aph','SONG LENGTH · at '+S.bpm+' BPM'),lg,row(pm,btn('CLOSE',()=>{clearTimeout(_audT);if(S.playing)stop();closeSheet()})))})}
+function packExtras(id) {
+  if (S.packMoves === false) return 'Pack moves are off: the song only adds and removes parts. ';
+  const L = [];
+  if (PACK_VAMP[id]) L.push('new chords in VERSE B');
+  if (PACK_STRIP[id]) L.push('kick and hook before the last peak');
+  if (PACK_STRDBL[id]) L.push('strings join the hook at the end');
+  L.push('the hook grows through the song');
+  return 'On its own: ' + L.join(', ') + '. ';
+}
+function packSheet() {
+  sheet(b => {
+    const pk = curPack() || PACKS[0],
+      i = PACKS.indexOf(pk);
+    if (!curPack()) setPack(pk.id);
+    const go = d => {
+      clearTimeout(_audT);
+      if (S.playing) stop();
+      setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id);
+      if (S.plan)
+        try {
+          S.plan = blockPlan(S.blk, 0);
+        } catch (e) {}
+      S.selAt = null;
+      saveSoon();
+      try {
+        buildBlocks();
+      } catch (e) {}
+      packSheet();
+    };
+    const head = el('div', 'aphead');
+    head.append(
+      btn('‹', () => go(-1)),
+      el('h2', '', pk.n),
+      btn('›', () => go(1))
+    );
+    b.append(
+      head,
+      el(
+        'p',
+        '',
+        pk.d.charAt(0).toUpperCase() +
+          pk.d.slice(1) +
+          '. Pack ' +
+          (i + 1) +
+          ' of ' +
+          PACKS.length +
+          '. ' +
+          packExtras(pk.id) +
+          'Hear its four big moments:'
+      )
+    );
+    const g = el('div', 'apgrid');
+    AUD_MOMENTS.forEach(([m, l]) => {
+      const play = btn('▶ ' + audLabel(m, l), () => audPlay(m), 'gold apmom');
+      if (audAt(m) < 0) play.disabled = true;
+      g.append(play);
+    });
+    /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
+    const pmOn = () => S.packMoves !== false,
+      pm = btn('PACK MOVES: ' + (pmOn() ? 'ON' : 'OFF'), () => {
+        S.packMoves = !pmOn();
+        S.plan = null;
+        saveSoon();
+        try {
+          buildBlocks();
+        } catch (e) {}
+        packSheet();
+      });
+    if (pmOn()) pm.classList.add('on');
+    const lg = el('div', 'aplen');
+    FORMS.forEach(([k, n]) => {
+      const x = btn(
+        '',
+        () => {
+          S.form = k;
+          S.selAt = null;
+          saveSoon();
+          try {
+            buildBlocks();
+            refresh();
+          } catch (e) {}
+          packSheet();
+        },
+        formOf() === k ? 'on' : ''
+      );
+      x.append(el('b', '', n), el('small', '', formMins(k)));
+      lg.append(x);
+    });
+    b.append(
+      g,
+      el('h3', 'aph', 'SONG LENGTH · at ' + S.bpm + ' BPM'),
+      lg,
+      row(
+        pm,
+        btn('CLOSE', () => {
+          clearTimeout(_audT);
+          if (S.playing) stop();
+          closeSheet();
+        })
+      )
+    );
+  });
+}

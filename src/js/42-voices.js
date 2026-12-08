@@ -1,159 +1,937 @@
 /* plucked string (Karplus-Strong), rendered once per note and cached */
-const ksCache=new Map();
-function ks(midi,bright,loss,secs){const key=midi+'|'+bright+'|'+loss;let b=ksCache.get(key);if(b)return b;
-  const sr=ctx.sampleRate,N=Math.max(2,Math.round(sr/mtof(midi)-.5)),len=Math.floor(sr*secs);b=ctx.createBuffer(1,len,sr);const d=b.getChannelData(0);
-  let lp=0,mean=0;for(let i=0;i<N;i++){lp+=bright*((Math.random()*2-1)-lp);d[i]=lp;mean+=lp}mean/=N;for(let i=0;i<N;i++)d[i]-=mean;
-  for(let i=N;i<len;i++)d[i]=loss*.5*(d[i-N]+(i-N-1>=0?d[i-N-1]:0));
-  let pk=0;for(let i=0;i<len;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}if(pk>0)for(let i=0;i<len;i++)d[i]*=.9/pk;ksCache.set(key,b);return b}
+const ksCache = new Map();
+function ks(midi, bright, loss, secs) {
+  const key = midi + '|' + bright + '|' + loss;
+  let b = ksCache.get(key);
+  if (b) return b;
+  const sr = ctx.sampleRate,
+    N = Math.max(2, Math.round(sr / mtof(midi) - 0.5)),
+    len = Math.floor(sr * secs);
+  b = ctx.createBuffer(1, len, sr);
+  const d = b.getChannelData(0);
+  let lp = 0,
+    mean = 0;
+  for (let i = 0; i < N; i++) {
+    lp += bright * (Math.random() * 2 - 1 - lp);
+    d[i] = lp;
+    mean += lp;
+  }
+  mean /= N;
+  for (let i = 0; i < N; i++) d[i] -= mean;
+  for (let i = N; i < len; i++) d[i] = loss * 0.5 * (d[i - N] + (i - N - 1 >= 0 ? d[i - N - 1] : 0));
+  let pk = 0;
+  for (let i = 0; i < len; i++) {
+    const a = Math.abs(d[i]);
+    if (a > pk) pk = a;
+  }
+  if (pk > 0) for (let i = 0; i < len; i++) d[i] *= 0.9 / pk;
+  ksCache.set(key, b);
+  return b;
+}
 /* steel string: bright plucked string with a pick-position comb, slow high-end loss so the metal rings */
-function ksSteel(midi,bright,blend){const key='s'+midi+'|'+bright+'|'+blend;let b=ksCache.get(key);if(b)return b;
-  const sr=ctx.sampleRate,N=Math.max(4,Math.round(sr/mtof(midi)-blend)),len=Math.floor(sr*2.2);b=ctx.createBuffer(1,len,sr);const d=b.getChannelData(0);
-  const ex=new Float32Array(N);let lp=0;for(let i=0;i<N;i++){lp+=bright*((Math.random()*2-1)-lp);ex[i]=lp}
-  const pp=Math.max(1,Math.round(N*.14));let mean=0;for(let i=0;i<N;i++){d[i]=ex[i]-ex[(i-pp+N)%N];mean+=d[i]}mean/=N;for(let i=0;i<N;i++)d[i]-=mean;
-  const loss=.9992;for(let i=N;i<len;i++)d[i]=loss*((1-blend)*d[i-N]+blend*(i-N-1>=0?d[i-N-1]:0));
-  let pk=0;for(let i=0;i<len;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}if(pk>0)for(let i=0;i<len;i++)d[i]*=.9/pk;ksCache.set(key,b);return b}
-const BASSM={finger:{b:.55,bl:.3,pres:3,lp:3200,open:5,q:.8,top:.34,v:.5},pick:{b:1,bl:.2,pres:7,lp:5200,open:8,q:1.1,top:.48,v:.47},slap:{b:1,bl:.12,pres:10,lp:7500,open:14,q:3,top:.6,v:.45}};
+function ksSteel(midi, bright, blend) {
+  const key = 's' + midi + '|' + bright + '|' + blend;
+  let b = ksCache.get(key);
+  if (b) return b;
+  const sr = ctx.sampleRate,
+    N = Math.max(4, Math.round(sr / mtof(midi) - blend)),
+    len = Math.floor(sr * 2.2);
+  b = ctx.createBuffer(1, len, sr);
+  const d = b.getChannelData(0);
+  const ex = new Float32Array(N);
+  let lp = 0;
+  for (let i = 0; i < N; i++) {
+    lp += bright * (Math.random() * 2 - 1 - lp);
+    ex[i] = lp;
+  }
+  const pp = Math.max(1, Math.round(N * 0.14));
+  let mean = 0;
+  for (let i = 0; i < N; i++) {
+    d[i] = ex[i] - ex[(i - pp + N) % N];
+    mean += d[i];
+  }
+  mean /= N;
+  for (let i = 0; i < N; i++) d[i] -= mean;
+  const loss = 0.9992;
+  for (let i = N; i < len; i++) d[i] = loss * ((1 - blend) * d[i - N] + blend * (i - N - 1 >= 0 ? d[i - N - 1] : 0));
+  let pk = 0;
+  for (let i = 0; i < len; i++) {
+    const a = Math.abs(d[i]);
+    if (a > pk) pk = a;
+  }
+  if (pk > 0) for (let i = 0; i < len; i++) d[i] *= 0.9 / pk;
+  ksCache.set(key, b);
+  return b;
+}
+const BASSM = {
+  finger: { b: 0.55, bl: 0.3, pres: 3, lp: 3200, open: 5, q: 0.8, top: 0.34, v: 0.5 },
+  pick: { b: 1, bl: 0.2, pres: 7, lp: 5200, open: 8, q: 1.1, top: 0.48, v: 0.47 },
+  slap: { b: 1, bl: 0.12, pres: 10, lp: 7500, open: 14, q: 3, top: 0.6, v: 0.45 }
+};
 /* bass = round body (saw through a closing filter + sine fundamental) with the steel string layered on top */
 /* sub layer: a clean sine under the bass (an octave down when the note is high), gliding with slides */
-function subNote(t,m,len,o){if(!M.bassSub||o.ghost||bassTone()==='sub')return null;const f=mtof(m<50?m:m-12),v=(o.v??1)*.2;
-  if(o.slide&&M.subO&&M.subEnd>t){M.subO.frequency.setTargetAtTime(f,t,.03);if(len!=null){M.subG.gain.setTargetAtTime(0,t+len,.03);M.subEnd=t+len+.2;try{M.subO.stop(t+len+.3)}catch(e){}}return{stop(at){M.subG&&M.subG.gain.setTargetAtTime(0,at,.03)}}}
-  const o2=osc('sine',f,t),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);if(len!=null)g.gain.setTargetAtTime(0,t+len,.035);o2.connect(g).connect(M.bassSub);o2.start(t);
-  const end=len!=null?t+len+.3:t+30;o2.stop(end);M.subO=o2;M.subG=g;M.subEnd=end;return{stop(at){g.gain.setTargetAtTime(0,at,.035);try{o2.stop(at+.3)}catch(e){}}}}
-function bassNote(t,m,len,o){o=o||{};if(window.NLOG)NLOG.push(['bass',m,S.ciNow,S.bsNow]);MT('bass',t,m,len||.2,o.v??1);if(!o.slide)attOn('bass',t);if(!o.ghost&&!o.slide)pluckOn('bass',t);m=drift(m,t,.5);if(MI&&PBASS[bassTone()]){miPost({t,ev:'pb',m,vel:(o.v??1)*(o.acc?1.08:1)*(o.ghost?.45:1)*2.7,kind:PBASS[bassTone()],slide:!!o.slide,len:len==null?.25:(o.ghost?.045:len)});return{stop(){}}}if(MI){const bt=bassTone(),sub=subNote(t,m,len,o);miPost({t,ev:'bass',m,vel:(o.v??1)*(o.acc?1.08:1),mode:(o.pop||bt==='slap')&&(bt==='steel'||bt==='slap')?'slap':bt==='steel'?'pick':S.bassMode,tone:bt==='slap'?'steel':bt,slide:!!o.slide,ghost:!!o.ghost,len:len==null?null:(o.ghost?.045:len)});M.lastBass=m;return{stop(at){miPost({t:at,ev:'bassOff'});if(sub)sub.stop(at)}}}const bm=BASSM[S.bassMode],f0=mtof(m);
-  const saw=osc('sawtooth',f0,t),sub=osc('sine',f0,t),src=ctx.createBufferSource();src.buffer=ksSteel(m,bm.b,bm.bl);
-  if(o.slide&&M.lastBass&&M.lastBass!==m){const fp=mtof(M.lastBass);[saw,sub].forEach(x=>{x.frequency.setValueAtTime(fp,t);x.frequency.exponentialRampToValueAtTime(f0,t+.08)});src.playbackRate.setValueAtTime(fp/f0,t);src.playbackRate.exponentialRampToValueAtTime(1,t+.08)}
-  M.lastBass=m;const bf=BQ('lowpass',Math.min(9000,f0*(o.ghost?2:bm.open)),bm.q);bf.frequency.setTargetAtTime(f0*2.2,t+.005,o.ghost?.02:.07);
-  const pres=BQ('peaking',2300,1);pres.gain.value=o.ghost?0:bm.pres;const sf=BQ('lowpass',o.ghost?700:bm.lp,.7),shp=BQ('highpass',220);
-  const sg=G(.7),tg=G(o.ghost?.12:bm.top),g=G(0),vel=o.ghost?.22:bm.v;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.004);g.gain.setTargetAtTime(vel*.7,t+.012,.1);
-  saw.connect(bf).connect(g);sub.connect(sg).connect(g);src.connect(shp).connect(pres).connect(sf).connect(tg).connect(g);g.connect(M.bassIn);[saw,sub,src].forEach(x=>x.start(t));
-  const h={stop(at){g.gain.cancelScheduledValues(at);g.gain.setTargetAtTime(0,at,.03);[saw,sub,src].forEach(x=>{try{x.stop(at+.3)}catch(e){}})}};
-  if(len!=null)h.stop(t+(o.ghost?.045:len));return h}
+function subNote(t, m, len, o) {
+  if (!M.bassSub || o.ghost || bassTone() === 'sub') return null;
+  const f = mtof(m < 50 ? m : m - 12),
+    v = (o.v ?? 1) * 0.2;
+  if (o.slide && M.subO && M.subEnd > t) {
+    M.subO.frequency.setTargetAtTime(f, t, 0.03);
+    if (len != null) {
+      M.subG.gain.setTargetAtTime(0, t + len, 0.03);
+      M.subEnd = t + len + 0.2;
+      try {
+        M.subO.stop(t + len + 0.3);
+      } catch (e) {}
+    }
+    return {
+      stop(at) {
+        M.subG && M.subG.gain.setTargetAtTime(0, at, 0.03);
+      }
+    };
+  }
+  const o2 = osc('sine', f, t),
+    g = G(0);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(v, t + 0.006);
+  if (len != null) g.gain.setTargetAtTime(0, t + len, 0.035);
+  o2.connect(g).connect(M.bassSub);
+  o2.start(t);
+  const end = len != null ? t + len + 0.3 : t + 30;
+  o2.stop(end);
+  M.subO = o2;
+  M.subG = g;
+  M.subEnd = end;
+  return {
+    stop(at) {
+      g.gain.setTargetAtTime(0, at, 0.035);
+      try {
+        o2.stop(at + 0.3);
+      } catch (e) {}
+    }
+  };
+}
+function bassNote(t, m, len, o) {
+  o = o || {};
+  if (window.NLOG) NLOG.push(['bass', m, S.ciNow, S.bsNow]);
+  MT('bass', t, m, len || 0.2, o.v ?? 1);
+  if (!o.slide) attOn('bass', t);
+  if (!o.ghost && !o.slide) pluckOn('bass', t);
+  m = drift(m, t, 0.5);
+  if (MI && PBASS[bassTone()]) {
+    miPost({
+      t,
+      ev: 'pb',
+      m,
+      vel: (o.v ?? 1) * (o.acc ? 1.08 : 1) * (o.ghost ? 0.45 : 1) * 2.7,
+      kind: PBASS[bassTone()],
+      slide: !!o.slide,
+      len: len == null ? 0.25 : o.ghost ? 0.045 : len
+    });
+    return { stop() {} };
+  }
+  if (MI) {
+    const bt = bassTone(),
+      sub = subNote(t, m, len, o);
+    miPost({
+      t,
+      ev: 'bass',
+      m,
+      vel: (o.v ?? 1) * (o.acc ? 1.08 : 1),
+      mode:
+        (o.pop || bt === 'slap') && (bt === 'steel' || bt === 'slap') ? 'slap' : bt === 'steel' ? 'pick' : S.bassMode,
+      tone: bt === 'slap' ? 'steel' : bt,
+      slide: !!o.slide,
+      ghost: !!o.ghost,
+      len: len == null ? null : o.ghost ? 0.045 : len
+    });
+    M.lastBass = m;
+    return {
+      stop(at) {
+        miPost({ t: at, ev: 'bassOff' });
+        if (sub) sub.stop(at);
+      }
+    };
+  }
+  const bm = BASSM[S.bassMode],
+    f0 = mtof(m);
+  const saw = osc('sawtooth', f0, t),
+    sub = osc('sine', f0, t),
+    src = ctx.createBufferSource();
+  src.buffer = ksSteel(m, bm.b, bm.bl);
+  if (o.slide && M.lastBass && M.lastBass !== m) {
+    const fp = mtof(M.lastBass);
+    [saw, sub].forEach(x => {
+      x.frequency.setValueAtTime(fp, t);
+      x.frequency.exponentialRampToValueAtTime(f0, t + 0.08);
+    });
+    src.playbackRate.setValueAtTime(fp / f0, t);
+    src.playbackRate.exponentialRampToValueAtTime(1, t + 0.08);
+  }
+  M.lastBass = m;
+  const bf = BQ('lowpass', Math.min(9000, f0 * (o.ghost ? 2 : bm.open)), bm.q);
+  bf.frequency.setTargetAtTime(f0 * 2.2, t + 0.005, o.ghost ? 0.02 : 0.07);
+  const pres = BQ('peaking', 2300, 1);
+  pres.gain.value = o.ghost ? 0 : bm.pres;
+  const sf = BQ('lowpass', o.ghost ? 700 : bm.lp, 0.7),
+    shp = BQ('highpass', 220);
+  const sg = G(0.7),
+    tg = G(o.ghost ? 0.12 : bm.top),
+    g = G(0),
+    vel = o.ghost ? 0.22 : bm.v;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + 0.004);
+  g.gain.setTargetAtTime(vel * 0.7, t + 0.012, 0.1);
+  saw.connect(bf).connect(g);
+  sub.connect(sg).connect(g);
+  src.connect(shp).connect(pres).connect(sf).connect(tg).connect(g);
+  g.connect(M.bassIn);
+  [saw, sub, src].forEach(x => x.start(t));
+  const h = {
+    stop(at) {
+      g.gain.cancelScheduledValues(at);
+      g.gain.setTargetAtTime(0, at, 0.03);
+      [saw, sub, src].forEach(x => {
+        try {
+          x.stop(at + 0.3);
+        } catch (e) {}
+      });
+    }
+  };
+  if (len != null) h.stop(t + (o.ghost ? 0.045 : len));
+  return h;
+}
 /* guitar chank: steel strings strummed fast, palm-muted unless accented, with a pick scratch and a light chorus */
 /* guitar voicing: bright single-coil chord shapes, top notes kept between E4 and E5 */
 /* GUITAR VOICINGS (v0.171): small 3-note fragments on the top strings, above the chords (research: disco guitar plays partial
    chords in its own register to stay out of the way), moving as little as possible from the last chord (voice leading).
    sus: the 3rd becomes a 4th for one stroke, the classic minor-7 sus4 flick. */
-let gtrLast=null;
-function gtrFrag(ci,sus){const rp=(S.key+CH[ci].off)%12,iv=CH[ci].v.slice(),pcs=iv.map(t=>(rp+t)%12);if(sus){const t3=CH[ci].t[1];pcs[pcs.indexOf((rp+t3)%12)]=(rp+5)%12}
-  const all=[];for(let m=64;m<=84;m++)if(pcs.includes(((m%12)+12)%12))all.push(m);let best=null,bc=1e9;
-  for(let i=0;i+2<all.length;i++){const f=[all[i],all[i+1],all[i+2]];if(f[2]-f[0]>10||f[2]<73||f[2]>84)continue;/* v0.242: tight triads high on the neck, top note near the 2nd string, smooth moves */const c=(gtrLast?f.reduce((a,m,k)=>a+Math.abs(m-gtrLast[k]),0):0)+Math.abs(f[2]-78)*.6;if(c<bc){bc=c;best=f}}
-  return best||chordNotes(ci,67).slice(-3)}
+let gtrLast = null;
+function gtrFrag(ci, sus) {
+  const rp = (S.key + CH[ci].off) % 12,
+    iv = CH[ci].v.slice(),
+    pcs = iv.map(t => (rp + t) % 12);
+  if (sus) {
+    const t3 = CH[ci].t[1];
+    pcs[pcs.indexOf((rp + t3) % 12)] = (rp + 5) % 12;
+  }
+  const all = [];
+  for (let m = 64; m <= 84; m++) if (pcs.includes(((m % 12) + 12) % 12)) all.push(m);
+  let best = null,
+    bc = 1e9;
+  for (let i = 0; i + 2 < all.length; i++) {
+    const f = [all[i], all[i + 1], all[i + 2]];
+    if (f[2] - f[0] > 10 || f[2] < 73 || f[2] > 84) continue;
+    /* v0.242: tight triads high on the neck, top note near the 2nd string, smooth moves */ const c =
+      (gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - 78) * 0.6;
+    if (c < bc) {
+      bc = c;
+      best = f;
+    }
+  }
+  return best || chordNotes(ci, 67).slice(-3);
+}
 /* v1.0 SHAPES: AUTO (from the guitar), 9THS (the 9th instead of the root, silky), OCTAVES, SUS (a sus4 flick on every other beat) */
-const GTR_SHAPES=['auto','9th','oct','sus'],GTR_SHAPE_N={auto:'SHAPES: AUTO','9th':'SHAPES: 9THS',oct:'SHAPES: OCTAVES',sus:'SHAPES: SUS FLICKS'};
+const GTR_SHAPES = ['auto', '9th', 'oct', 'sus'],
+  GTR_SHAPE_N = { auto: 'SHAPES: AUTO', '9th': 'SHAPES: 9THS', oct: 'SHAPES: OCTAVES', sus: 'SHAPES: SUS FLICKS' };
 /* FOLLOWS CHORDS / HOLDS ONE CHORD (S.gtrFollow, same idea as the bass): when holding, the guitar stays on the first chord's shape while the chords move
    underneath (hypnotic). A note that would rub a semitone above a note of the chord underneath steps down onto that note. Works with every SHAPE */
-const gtrFollows=()=>S.gtrFollow!==false;
-function gtrBase(ci,sus){if(gtrFollows())return gtrFrag(ci,sus);const sv=gtrLast;gtrLast=null;const h=gtrFrag(S.slots[0],sus);gtrLast=sv;return h.map(m=>gtrHoldFix(m,ci))}
-function gtrHoldFix(m,ci){const rp=(S.key+CH[ci].off)%12,ct=CH[ci].v.map(t=>(rp+t)%12),pc=x=>((x%12)+12)%12;return !ct.includes(pc(m))&&ct.includes(pc(m-1))?m-1:m}
-function gtrVoicing(ci,sus){const gv=S.gtrShape&&S.gtrShape!=='auto'&&S.gtrShape!=='hold'?S.gtrShape:null,v=gv==='oct'?'oct':gv?null:gtrP().voicing;
-  if(gv==='sus'&&((S.abs>>2)&1))sus=true;
-  if(gv==='9th'){const n=gtrBase(ci,sus),rp=(S.key+CH[gtrFollows()?ci:S.slots[0]].off)%12;let k=n.findIndex(m=>((m%12)+12)%12===rp);if(k<0)k=0;const o=n.slice();o[k]=n[k]+(((rp+2-n[k])%12+12)%12);return o.sort((a,b)=>a-b)}
-  if(v==='oct'){const n=gtrBase(ci),top=n.at(-1);return[top-12,top]}
-  const n=gtrBase(ci,sus);if(!sus&&gtrFollows())gtrLast=n;if(v==='twelve')return[...n,n.at(-1)+12,n.at(-2)+12].slice(0,5);return n}
-function chankHit(t,notes,kind,up,vel,len){notes=notes.map(m=>{while(m<52)m+=12;return m});/* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */const ghost=kind==='g';if(ghost){if(!MI)return;kind='d'}
-  /* v1.0 BODY: a full ringing chord also catches the string below the three-note shape, so accents have weight while the chops stay small */if((kind==='R'||kind===true)&&notes.length===3&&GW.body)notes=[notes[1]-12,...notes];
-  if(!ghost){attOn('chank',t);MT('chank',t,notes,kind==='m'||kind==='n'||kind===true?.07:.22,vel??.8)}if(kind===true)kind='R';else if(!kind)kind='m';if(!MI){if(kind==='n'){notes=[notes.at(-1)];kind='m'}else if(kind==='r'){notes=notes.slice(-3);kind='R'}}const acc=kind==='R'||kind==='r';vel=vel==null?1:vel;
-  const wm=wahMode();if(wm==='env'&&M.wahF){/* v0.242: hard strokes open the wah further and close slower, muted chops just flick it */const hard=(kind==='R'||kind==='r'?1:kind==='n'?.7:.45)*(vel??1);M.wahF.frequency.cancelScheduledValues(t);M.wahF.frequency.setValueAtTime(650,t);M.wahF.frequency.linearRampToValueAtTime(900+1900*hard,t+.012);M.wahF.frequency.setTargetAtTime(620,t+.02,.03+.07*hard)}else if(wm==='sync'&&M.wahF){/* v1.0 SYNC wah: down strokes open it, up strokes close it, in time with the 16ths */const f=M.wahF.frequency;f.cancelScheduledValues(t);f.setValueAtTime(up?2300:520,t);f.linearRampToValueAtTime(up?520:2300,t+sd()*.9)}else if(wm&&M.wahF)M.wahF.frequency.setTargetAtTime(700+1500*(.5+.5*Math.sin(S.abs*.39)),t,.01);if(kind==='m'||kind==='d')notes=notes.slice().sort((a,b)=>a-b).slice(-2);/* muted chops on the top two strings, like a real disco player */if(MI){miPost({t,ev:'chank',notes:notes.slice().sort((a,b)=>a-b),kind,up:!!up,vel,len});return}const g=G(0),vv=(acc?.28:kind==='d'?.12:.18)*vel;g.gain.setValueAtTime(vv,t);
-  if(acc){g.gain.setTargetAtTime(vv*.5,t+.02,.03);g.gain.setTargetAtTime(0,t+.11,.04)}else g.gain.setTargetAtTime(0,t+.012,.016);
-  const hp=BQ('highpass',320),pr=BQ('peaking',2600,1.2),lp=BQ('lowpass',7500);pr.gain.value=6;
-  const voi=notes.map(m=>m<62?m+12:m).sort((a,b)=>a-b),ord=up?voi.slice().reverse():voi;
-  ord.forEach((m,i)=>{const s=ctx.createBufferSource();s.buffer=ksSteel(m,1,.18);s.connect(hp);s.start(t+i*.005);s.stop(t+.5)});
-  const n=noiseSrc(t,.03),nb=BQ('bandpass',3000,.8),ng=G(0);ng.gain.setValueAtTime(acc?.06:.045,t);ng.gain.exponentialRampToValueAtTime(.001,t+.014);n.connect(nb).connect(ng).connect(g);
+const gtrFollows = () => S.gtrFollow !== false;
+function gtrBase(ci, sus) {
+  if (gtrFollows()) return gtrFrag(ci, sus);
+  const sv = gtrLast;
+  gtrLast = null;
+  const h = gtrFrag(S.slots[0], sus);
+  gtrLast = sv;
+  return h.map(m => gtrHoldFix(m, ci));
+}
+function gtrHoldFix(m, ci) {
+  const rp = (S.key + CH[ci].off) % 12,
+    ct = CH[ci].v.map(t => (rp + t) % 12),
+    pc = x => ((x % 12) + 12) % 12;
+  return !ct.includes(pc(m)) && ct.includes(pc(m - 1)) ? m - 1 : m;
+}
+function gtrVoicing(ci, sus) {
+  const gv = S.gtrShape && S.gtrShape !== 'auto' && S.gtrShape !== 'hold' ? S.gtrShape : null,
+    v = gv === 'oct' ? 'oct' : gv ? null : gtrP().voicing;
+  if (gv === 'sus' && (S.abs >> 2) & 1) sus = true;
+  if (gv === '9th') {
+    const n = gtrBase(ci, sus),
+      rp = (S.key + CH[gtrFollows() ? ci : S.slots[0]].off) % 12;
+    let k = n.findIndex(m => ((m % 12) + 12) % 12 === rp);
+    if (k < 0) k = 0;
+    const o = n.slice();
+    o[k] = n[k] + ((((rp + 2 - n[k]) % 12) + 12) % 12);
+    return o.sort((a, b) => a - b);
+  }
+  if (v === 'oct') {
+    const n = gtrBase(ci),
+      top = n.at(-1);
+    return [top - 12, top];
+  }
+  const n = gtrBase(ci, sus);
+  if (!sus && gtrFollows()) gtrLast = n;
+  if (v === 'twelve') return [...n, n.at(-1) + 12, n.at(-2) + 12].slice(0, 5);
+  return n;
+}
+function chankHit(t, notes, kind, up, vel, len) {
+  notes = notes.map(m => {
+    while (m < 52) m += 12;
+    return m;
+  });
+  /* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */ const ghost =
+    kind === 'g';
+  if (ghost) {
+    if (!MI) return;
+    kind = 'd';
+  }
+  /* v1.0 BODY: a full ringing chord also catches the string below the three-note shape, so accents have weight while the chops stay small */ if (
+    (kind === 'R' || kind === true) &&
+    notes.length === 3 &&
+    GW.body
+  )
+    notes = [notes[1] - 12, ...notes];
+  if (!ghost) {
+    attOn('chank', t);
+    MT('chank', t, notes, kind === 'm' || kind === 'n' || kind === true ? 0.07 : 0.22, vel ?? 0.8);
+  }
+  if (kind === true) kind = 'R';
+  else if (!kind) kind = 'm';
+  if (!MI) {
+    if (kind === 'n') {
+      notes = [notes.at(-1)];
+      kind = 'm';
+    } else if (kind === 'r') {
+      notes = notes.slice(-3);
+      kind = 'R';
+    }
+  }
+  const acc = kind === 'R' || kind === 'r';
+  vel = vel == null ? 1 : vel;
+  const wm = wahMode();
+  if (wm === 'env' && M.wahF) {
+    /* v0.242: hard strokes open the wah further and close slower, muted chops just flick it */ const hard =
+      (kind === 'R' || kind === 'r' ? 1 : kind === 'n' ? 0.7 : 0.45) * (vel ?? 1);
+    M.wahF.frequency.cancelScheduledValues(t);
+    M.wahF.frequency.setValueAtTime(650, t);
+    M.wahF.frequency.linearRampToValueAtTime(900 + 1900 * hard, t + 0.012);
+    M.wahF.frequency.setTargetAtTime(620, t + 0.02, 0.03 + 0.07 * hard);
+  } else if (wm === 'sync' && M.wahF) {
+    /* v1.0 SYNC wah: down strokes open it, up strokes close it, in time with the 16ths */ const f = M.wahF.frequency;
+    f.cancelScheduledValues(t);
+    f.setValueAtTime(up ? 2300 : 520, t);
+    f.linearRampToValueAtTime(up ? 520 : 2300, t + sd() * 0.9);
+  } else if (wm && M.wahF) M.wahF.frequency.setTargetAtTime(700 + 1500 * (0.5 + 0.5 * Math.sin(S.abs * 0.39)), t, 0.01);
+  if (kind === 'm' || kind === 'd')
+    notes = notes
+      .slice()
+      .sort((a, b) => a - b)
+      .slice(-2);
+  /* muted chops on the top two strings, like a real disco player */ if (MI) {
+    miPost({ t, ev: 'chank', notes: notes.slice().sort((a, b) => a - b), kind, up: !!up, vel, len });
+    return;
+  }
+  const g = G(0),
+    vv = (acc ? 0.28 : kind === 'd' ? 0.12 : 0.18) * vel;
+  g.gain.setValueAtTime(vv, t);
+  if (acc) {
+    g.gain.setTargetAtTime(vv * 0.5, t + 0.02, 0.03);
+    g.gain.setTargetAtTime(0, t + 0.11, 0.04);
+  } else g.gain.setTargetAtTime(0, t + 0.012, 0.016);
+  const hp = BQ('highpass', 320),
+    pr = BQ('peaking', 2600, 1.2),
+    lp = BQ('lowpass', 7500);
+  pr.gain.value = 6;
+  const voi = notes.map(m => (m < 62 ? m + 12 : m)).sort((a, b) => a - b),
+    ord = up ? voi.slice().reverse() : voi;
+  ord.forEach((m, i) => {
+    const s = ctx.createBufferSource();
+    s.buffer = ksSteel(m, 1, 0.18);
+    s.connect(hp);
+    s.start(t + i * 0.005);
+    s.stop(t + 0.5);
+  });
+  const n = noiseSrc(t, 0.03),
+    nb = BQ('bandpass', 3000, 0.8),
+    ng = G(0);
+  ng.gain.setValueAtTime(acc ? 0.06 : 0.045, t);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.014);
+  n.connect(nb).connect(ng).connect(g);
   hp.connect(pr).connect(lp);
-  if(S.wah){const w=BQ('bandpass',700+1500*(.5+.5*Math.sin(S.abs*.39)),3.5),wg=G(2.2);lp.connect(w).connect(wg).connect(g)}else lp.connect(g);
-  g.connect(M.chankIn)}
+  if (S.wah) {
+    const w = BQ('bandpass', 700 + 1500 * (0.5 + 0.5 * Math.sin(S.abs * 0.39)), 3.5),
+      wg = G(2.2);
+    lp.connect(w).connect(wg).connect(g);
+  } else lp.connect(g);
+  g.connect(M.chankIn);
+}
 /* house piano: additive tone with a slightly stretched overtone series and a hammer tick */
-function pianoChord(t,notes,len,vel){const pk=(vel||.07)*.5;
-  notes.forEach(m=>{const f0=mtof(m),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.003);g.gain.setTargetAtTime(pk*.4,t+.005,.25);g.gain.setTargetAtTime(0,t+len,.08);
-   [1,.55,.36,.24,.14,.09,.05].forEach((amp,i)=>{const n=i+1,fr=f0*n*(1+.0004*n*n);if(fr>15000)return;[1,1.0011].forEach((dt,j)=>{const o=osc('sine',fr*(j?dt:1/dt),t),og=G(amp*.55);og.gain.setTargetAtTime(0,t+.002,.6/n);o.connect(og).connect(g);o.start(t);o.stop(t+len+.6)})});
-   g.connect(M._dest||M.keys)});
-  const n=noiseSrc(t,.03),nb=BQ('bandpass',2500,1),ng=G(0);ng.gain.setValueAtTime(.03,t);ng.gain.exponentialRampToValueAtTime(.001,t+.015);n.connect(nb).connect(ng).connect(M._dest||M.keys)}
+function pianoChord(t, notes, len, vel) {
+  const pk = (vel || 0.07) * 0.5;
+  notes.forEach(m => {
+    const f0 = mtof(m),
+      g = G(0);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(pk, t + 0.003);
+    g.gain.setTargetAtTime(pk * 0.4, t + 0.005, 0.25);
+    g.gain.setTargetAtTime(0, t + len, 0.08);
+    [1, 0.55, 0.36, 0.24, 0.14, 0.09, 0.05].forEach((amp, i) => {
+      const n = i + 1,
+        fr = f0 * n * (1 + 0.0004 * n * n);
+      if (fr > 15000) return;
+      [1, 1.0011].forEach((dt, j) => {
+        const o = osc('sine', fr * (j ? dt : 1 / dt), t),
+          og = G(amp * 0.55);
+        og.gain.setTargetAtTime(0, t + 0.002, 0.6 / n);
+        o.connect(og).connect(g);
+        o.start(t);
+        o.stop(t + len + 0.6);
+      });
+    });
+    g.connect(M._dest || M.keys);
+  });
+  const n = noiseSrc(t, 0.03),
+    nb = BQ('bandpass', 2500, 1),
+    ng = G(0);
+  ng.gain.setValueAtTime(0.03, t);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.015);
+  n.connect(nb)
+    .connect(ng)
+    .connect(M._dest || M.keys);
+}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
-const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kevolve',squelch:'ksquelch'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
-function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.3)*kn(str?'hstr':'keys','len',1);if(!str)attOn('keys',t);else{o={...o,a:strAtt(o.a??(o.swell?.35:.14)),reg:strReg(o.reg??.42)}}}MT(o&&(o.forceStr||o.swell)?'hstr':'keys',t,notes,len||.3,o&&o.vel?Math.min(1,o.vel/.09):.75);notes=notes.map(m=>drift(m,t,.8));o=o||{};const E=o.forceStr?'strings':keysKind(),stab=!!o.stab;
-  if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
-  if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
+const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kevolve', squelch: 'ksquelch' },
+  PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
+function keysNote(t, notes, len, o) {
+  {
+    const str = o && (o.forceStr || o.swell);
+    len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1);
+    if (!str) attOn('keys', t);
+    else {
+      o = { ...o, a: strAtt(o.a ?? (o.swell ? 0.35 : 0.14)), reg: strReg(o.reg ?? 0.42) };
+    }
+  }
+  MT(
+    o && (o.forceStr || o.swell) ? 'hstr' : 'keys',
+    t,
+    notes,
+    len || 0.3,
+    o && o.vel ? Math.min(1, o.vel / 0.09) : 0.75
+  );
+  notes = notes.map(m => drift(m, t, 0.8));
+  o = o || {};
+  const E = o.forceStr ? 'strings' : keysKind(),
+    stab = !!o.stab;
+  if (E === 'piano') {
+    pianoChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
+    return;
+  }
+  if (E === 'rhodes') {
+    rhodesChord(t, notes, Math.max(len, stab ? 0.22 : len), o.vel);
+    return;
+  }
   /* v0.191 Plaits strings on the strings layer */
-  if((o.forceStr||o.swell)&&MI&&strP().pk){if(o.swell&&strP().sh)miPost({t,ev:'ps',notes:notes.map(m=>m+12),len,kind:strP().pk,vel:.75*(o.lv||1)*strP().sh,a:o.a,cm:strCm()});miPost({t,ev:'ps',notes,len:Math.max(len,stab?.16:len),kind:strP().pk,vel:Math.min(1.6,(o.vel||.07)/.07)*(stab?.9:.75)*(o.lv||1),a:o.swell?o.a:(o.trem?0:attSecs('hstr')),cm:strCm()});return}
+  if ((o.forceStr || o.swell) && MI && strP().pk) {
+    if (o.swell && strP().sh)
+      miPost({
+        t,
+        ev: 'ps',
+        notes: notes.map(m => m + 12),
+        len,
+        kind: strP().pk,
+        vel: 0.75 * (o.lv || 1) * strP().sh,
+        a: o.a,
+        cm: strCm()
+      });
+    miPost({
+      t,
+      ev: 'ps',
+      notes,
+      len: Math.max(len, stab ? 0.16 : len),
+      kind: strP().pk,
+      vel: Math.min(1.6, (o.vel || 0.07) / 0.07) * (stab ? 0.9 : 0.75) * (o.lv || 1),
+      a: o.swell ? o.a : o.trem ? 0 : attSecs('hstr'),
+      cm: strCm()
+    });
+    return;
+  }
   /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
-  if(PKEYS[E]&&MI){miPost({t,ev:'pk',notes,len:Math.max(len,stab?.18:len),kind:PKEYS[E],vel:Math.min(1.6,(o.vel||.07)/.07)*.42});return}
-  if(KEYFN[E]){KEYFN[E](t,notes,Math.max(len,stab?.2:len),o.vel||.07);return}
-  if(MI){const k=(o.vel||(stab?.07:.05))/(stab?.07:.05);const pad=E==='pad';
-   const bus=(o.forceStr||o.swell)?1:0;const LV=o.lv||1;miPost(stab?{t,ev:'str',bus,notes,a:o.trem?.02:o.forceStr?strAtt(.006):.006,d:.15,s:o.trem?.8:.5,r:o.trem?.07:.12,reg:o.reg??.5,gain:1.25*k*LV,len:Math.max(len,.12),fall:0}:{t,ev:'str',bus,notes,a:o.a??(pad?.45:o.swell?.35:.14),d:pad?1:.4,s:.9,r:pad?.8:.38,reg:o.reg??(pad?.25:.42),gain:k*LV,len,fall:o.fall?1:0,sw:o.swell&&o.forceStr?1:0});return}
-  const pad=E==='pad',att=stab?.012:(pad?.22:.14),rel=stab?.12:(pad?.5:.38),end=t+Math.max(len,att)+rel*3+.2;
-  const f=BQ('lowpass',stab?4200:(pad?2000:3000),.6);
-  if(stab){f.frequency.setValueAtTime(5200,t);f.frequency.setTargetAtTime(1800,t+.02,.1)}
-  else if(pad){const l=osc('sine',.13,t),lg=G(700);l.connect(lg).connect(f.frequency);l.start(t);l.stop(end)}
-  const hs=BQ('highshelf',5000);hs.gain.value=-6;
-  const g=G(0),pk=o.vel||(stab?.07:.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+att);g.gain.setTargetAtTime(0,t+Math.max(len,att),rel/3);
-  const vib=osc('sine',5.1,t),vg=G(0);vg.gain.setValueAtTime(0,t+.25);vg.gain.linearRampToValueAtTime(stab?0:5,t+.8);vib.connect(vg);vib.start(t);vib.stop(end);
-  const det=pad?[-9,0,9]:[-11,0,12];
-  notes.forEach(m=>det.forEach((dt,i)=>{const os=osc(pad&&i===1?'square':'sawtooth',mtof(m),t);os.detune.setValueAtTime(dt,t);
-   if(o.fall&&len>.3){os.detune.setValueAtTime(dt,t+len-.1);os.detune.linearRampToValueAtTime(dt-700,t+len+.35)}
-   vg.connect(os.detune);const sg=G(.34);os.connect(sg).connect(f);os.start(t);os.stop(end)}));
-  f.connect(hs).connect(g).connect(M.ensIn)}
+  if (PKEYS[E] && MI) {
+    miPost({
+      t,
+      ev: 'pk',
+      notes,
+      len: Math.max(len, stab ? 0.18 : len),
+      kind: PKEYS[E],
+      vel: Math.min(1.6, (o.vel || 0.07) / 0.07) * 0.42
+    });
+    return;
+  }
+  if (KEYFN[E]) {
+    KEYFN[E](t, notes, Math.max(len, stab ? 0.2 : len), o.vel || 0.07);
+    return;
+  }
+  if (MI) {
+    const k = (o.vel || (stab ? 0.07 : 0.05)) / (stab ? 0.07 : 0.05);
+    const pad = E === 'pad';
+    const bus = o.forceStr || o.swell ? 1 : 0;
+    const LV = o.lv || 1;
+    miPost(
+      stab
+        ? {
+            t,
+            ev: 'str',
+            bus,
+            notes,
+            a: o.trem ? 0.02 : o.forceStr ? strAtt(0.006) : 0.006,
+            d: 0.15,
+            s: o.trem ? 0.8 : 0.5,
+            r: o.trem ? 0.07 : 0.12,
+            reg: o.reg ?? 0.5,
+            gain: 1.25 * k * LV,
+            len: Math.max(len, 0.12),
+            fall: 0
+          }
+        : {
+            t,
+            ev: 'str',
+            bus,
+            notes,
+            a: o.a ?? (pad ? 0.45 : o.swell ? 0.35 : 0.14),
+            d: pad ? 1 : 0.4,
+            s: 0.9,
+            r: pad ? 0.8 : 0.38,
+            reg: o.reg ?? (pad ? 0.25 : 0.42),
+            gain: k * LV,
+            len,
+            fall: o.fall ? 1 : 0,
+            sw: o.swell && o.forceStr ? 1 : 0
+          }
+    );
+    return;
+  }
+  const pad = E === 'pad',
+    att = stab ? 0.012 : pad ? 0.22 : 0.14,
+    rel = stab ? 0.12 : pad ? 0.5 : 0.38,
+    end = t + Math.max(len, att) + rel * 3 + 0.2;
+  const f = BQ('lowpass', stab ? 4200 : pad ? 2000 : 3000, 0.6);
+  if (stab) {
+    f.frequency.setValueAtTime(5200, t);
+    f.frequency.setTargetAtTime(1800, t + 0.02, 0.1);
+  } else if (pad) {
+    const l = osc('sine', 0.13, t),
+      lg = G(700);
+    l.connect(lg).connect(f.frequency);
+    l.start(t);
+    l.stop(end);
+  }
+  const hs = BQ('highshelf', 5000);
+  hs.gain.value = -6;
+  const g = G(0),
+    pk = o.vel || (stab ? 0.07 : 0.05);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(pk, t + att);
+  g.gain.setTargetAtTime(0, t + Math.max(len, att), rel / 3);
+  const vib = osc('sine', 5.1, t),
+    vg = G(0);
+  vg.gain.setValueAtTime(0, t + 0.25);
+  vg.gain.linearRampToValueAtTime(stab ? 0 : 5, t + 0.8);
+  vib.connect(vg);
+  vib.start(t);
+  vib.stop(end);
+  const det = pad ? [-9, 0, 9] : [-11, 0, 12];
+  notes.forEach(m =>
+    det.forEach((dt, i) => {
+      const os = osc(pad && i === 1 ? 'square' : 'sawtooth', mtof(m), t);
+      os.detune.setValueAtTime(dt, t);
+      if (o.fall && len > 0.3) {
+        os.detune.setValueAtTime(dt, t + len - 0.1);
+        os.detune.linearRampToValueAtTime(dt - 700, t + len + 0.35);
+      }
+      vg.connect(os.detune);
+      const sg = G(0.34);
+      os.connect(sg).connect(f);
+      os.start(t);
+      os.stop(end);
+    })
+  );
+  f.connect(hs).connect(g).connect(M.ensIn);
+}
 /* lead: disco brass with a swell and a small scoop, space glide lead, or house pluck. Vibrato only comes in on held notes */
-const LEADP={brass:{w:['sawtooth','sawtooth'],dt:[-7,7],f1:1.6,f2:6,f3:3.5,fa:.07,q:1.2,g:.11,att:.03,sus:.8,vib:8,scoop:-35},
-  sine:{w:['sawtooth','triangle'],dt:[-4,1200],f1:2,f2:9,f3:3,fa:.04,q:5,g:.1,att:.008,sus:.8,vib:14,scoop:0},
-  pluck:{w:['square','sawtooth'],dt:[0,7],f1:12,f2:12,f3:1.6,fa:.002,q:2,g:.11,att:.003,sus:.35,vib:4,scoop:0}};
+const LEADP = {
+  brass: {
+    w: ['sawtooth', 'sawtooth'],
+    dt: [-7, 7],
+    f1: 1.6,
+    f2: 6,
+    f3: 3.5,
+    fa: 0.07,
+    q: 1.2,
+    g: 0.11,
+    att: 0.03,
+    sus: 0.8,
+    vib: 8,
+    scoop: -35
+  },
+  sine: {
+    w: ['sawtooth', 'triangle'],
+    dt: [-4, 1200],
+    f1: 2,
+    f2: 9,
+    f3: 3,
+    fa: 0.04,
+    q: 5,
+    g: 0.1,
+    att: 0.008,
+    sus: 0.8,
+    vib: 14,
+    scoop: 0
+  },
+  pluck: {
+    w: ['square', 'sawtooth'],
+    dt: [0, 7],
+    f1: 12,
+    f2: 12,
+    f3: 1.6,
+    fa: 0.002,
+    q: 2,
+    g: 0.11,
+    att: 0.003,
+    sus: 0.35,
+    vib: 4,
+    scoop: 0
+  }
+};
 /* hook instruments played as octaves on the hook channel (piano, guitar, brass section, Rhodes, vibes) */
-const HOOK_INST={/* v0.177: instrument hooks double an octave BELOW the note, not above (hooks were too high) */section:(t,m,l)=>brassChord(t,[m-12,m],l,.085),piano:(t,m,l)=>pianoChord(t,[m-12,m],Math.max(l,.2),.1),rhodes:(t,m,l)=>rhodesChord(t,[m-12,m],Math.max(l,.25),.08),
- vibes:(t,m,l)=>vibesChord(t,[m-12,m],l,.08),guitar:(t,m,l)=>gtrLine(t,m,l)};
-const HOOK_DBL={juno:-12,moog:-12,sine:12};
-function gtrLine(t,m,len){MT('chank',t,[m,m+12],len||.2,.8);[m,m+12].forEach((n,i)=>{const s=ctx.createBufferSource();s.buffer=ksSteel(n,.9,.15);const hp=BQ('highpass',250,.7),pk=BQ('peaking',2400,1.2),g=G(0);pk.gain.value=5;
-  g.gain.setValueAtTime(i?.11:.16,t);g.gain.setTargetAtTime(0,t+Math.max(len,.12),.05);s.connect(hp).connect(pk).connect(g).connect(M.lead);s.start(t+i*.004);s.stop(t+len+.5)})}
-function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&&len!=null)len*=S.hookLenMul;if(window.NLOG)NLOG.push(['lead',m,S.ciNow,S.bsNow]);MT('lead',t,m,len||.3,op.vel??.9);if(!slide)attOn('lead',t);const hk=hkMap(op.kind||hookTone());m=drift(m,t);
-  const dbl=op.kind==='arp'||op.kind==='acid'||op.nodbl?0:(S.leadDbl||0);
+const HOOK_INST = {
+  /* v0.177: instrument hooks double an octave BELOW the note, not above (hooks were too high) */ section: (t, m, l) =>
+    brassChord(t, [m - 12, m], l, 0.085),
+  piano: (t, m, l) => pianoChord(t, [m - 12, m], Math.max(l, 0.2), 0.1),
+  rhodes: (t, m, l) => rhodesChord(t, [m - 12, m], Math.max(l, 0.25), 0.08),
+  vibes: (t, m, l) => vibesChord(t, [m - 12, m], l, 0.08),
+  guitar: (t, m, l) => gtrLine(t, m, l)
+};
+const HOOK_DBL = { juno: -12, moog: -12, sine: 12 };
+function gtrLine(t, m, len) {
+  MT('chank', t, [m, m + 12], len || 0.2, 0.8);
+  [m, m + 12].forEach((n, i) => {
+    const s = ctx.createBufferSource();
+    s.buffer = ksSteel(n, 0.9, 0.15);
+    const hp = BQ('highpass', 250, 0.7),
+      pk = BQ('peaking', 2400, 1.2),
+      g = G(0);
+    pk.gain.value = 5;
+    g.gain.setValueAtTime(i ? 0.11 : 0.16, t);
+    g.gain.setTargetAtTime(0, t + Math.max(len, 0.12), 0.05);
+    s.connect(hp).connect(pk).connect(g).connect(M.lead);
+    s.start(t + i * 0.004);
+    s.stop(t + len + 0.5);
+  });
+}
+function leadNote(t, m, len, slide, op) {
+  op = op || {};
+  if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
+  if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
+  MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
+  if (!slide) attOn('lead', t);
+  const hk = hkMap(op.kind || hookTone());
+  m = drift(m, t);
+  const dbl = op.kind === 'arp' || op.kind === 'acid' || op.nodbl ? 0 : S.leadDbl || 0;
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
-  if(MI&&HOOK2[hk]){const id=++miId;miPost({t,ev:'hook2',m,vel:op.vel||.9,kind:hk,slide:!!slide,len,id,dbl:dbl||0});M.lastLead=m;return{stop(at){miPost({t:at,ev:'leadOff',id})}}}
-  const kind=HOOK2[hk]?HOOK2[hk].fb:hk;
-  if(HOOK_SYN[kind]){HOOK_SYN[kind](t,m,len==null?.4:len);if(dbl)HOOK_SYN[kind](t,m+dbl,len==null?.4:len);return{stop(){}}}
-  if(HOOK_INST[kind]){M._dest=M.lead;try{HOOK_INST[kind](t,m,len==null?.4:len);if(dbl)HOOK_INST[kind](t,m+dbl,len==null?.4:len)}finally{M._dest=null}return{stop(){}}}
-  if(kind==='strings'){if(MI){miPost({t,ev:'hk',m,len,slide:!!slide});return{stop(at){miPost({t:at,ev:'hkOff'})}}}hsNote(t,m,len||.4,slide);return{stop(){}}}if(MI){const id=++miId;miPost({t,ev:'lead',m,vel:op.vel||1,kind,cut:op.cut||1,slide:!!slide,len,id,dbl:dbl||HOOK_DBL[kind]||0});M.lastLead=m;return{stop(at){miPost({t:at,ev:'leadOff',id})}}}const k=LEADP[kind]?kind:'pluck',P=LEADP[k],f0=mtof(m),prev=M.lastLead;M.lastLead=m;
-  const f=BQ('lowpass',Math.min(f0*P.f1,12000),P.q);f.frequency.linearRampToValueAtTime(Math.min(f0*P.f2,12000),t+P.fa);f.frequency.setTargetAtTime(Math.min(f0*P.f3,12000),t+P.fa,k==='pluck'?.06:.15);
-  const lfo=osc('sine',5.3,t),lg=G(0);lg.gain.setValueAtTime(0,t+.22);lg.gain.linearRampToValueAtTime(P.vib,t+.6);lfo.connect(lg);
-  const os=P.w.map((w,i)=>{const o=osc(w,f0,t);o.detune.setValueAtTime(P.dt[i]+(slide?0:P.scoop),t);if(P.scoop&&!slide)o.detune.linearRampToValueAtTime(P.dt[i],t+.06);
-   if(slide&&prev&&prev!==m){o.frequency.setValueAtTime(mtof(prev),t);o.frequency.exponentialRampToValueAtTime(f0,t+.07)}lg.connect(o.detune);o.connect(f);return o});
-  const g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(P.g,t+P.att);g.gain.setTargetAtTime(P.g*P.sus,t+P.att+.02,.1);
-  f.connect(g).connect(M.lead);os.concat([lfo]).forEach(o=>o.start(t));
-  const h={stop(at){g.gain.setTargetAtTime(0,at,.05);os.concat([lfo]).forEach(o=>{try{o.stop(at+.4)}catch(e){}})}};if(len!=null)h.stop(t+len);return h}
+  if (MI && HOOK2[hk]) {
+    const id = ++miId;
+    miPost({ t, ev: 'hook2', m, vel: op.vel || 0.9, kind: hk, slide: !!slide, len, id, dbl: dbl || 0 });
+    M.lastLead = m;
+    return {
+      stop(at) {
+        miPost({ t: at, ev: 'leadOff', id });
+      }
+    };
+  }
+  const kind = HOOK2[hk] ? HOOK2[hk].fb : hk;
+  if (HOOK_SYN[kind]) {
+    HOOK_SYN[kind](t, m, len == null ? 0.4 : len);
+    if (dbl) HOOK_SYN[kind](t, m + dbl, len == null ? 0.4 : len);
+    return { stop() {} };
+  }
+  if (HOOK_INST[kind]) {
+    M._dest = M.lead;
+    try {
+      HOOK_INST[kind](t, m, len == null ? 0.4 : len);
+      if (dbl) HOOK_INST[kind](t, m + dbl, len == null ? 0.4 : len);
+    } finally {
+      M._dest = null;
+    }
+    return { stop() {} };
+  }
+  if (kind === 'strings') {
+    if (MI) {
+      miPost({ t, ev: 'hk', m, len, slide: !!slide });
+      return {
+        stop(at) {
+          miPost({ t: at, ev: 'hkOff' });
+        }
+      };
+    }
+    hsNote(t, m, len || 0.4, slide);
+    return { stop() {} };
+  }
+  if (MI) {
+    const id = ++miId;
+    miPost({
+      t,
+      ev: 'lead',
+      m,
+      vel: op.vel || 1,
+      kind,
+      cut: op.cut || 1,
+      slide: !!slide,
+      len,
+      id,
+      dbl: dbl || HOOK_DBL[kind] || 0
+    });
+    M.lastLead = m;
+    return {
+      stop(at) {
+        miPost({ t: at, ev: 'leadOff', id });
+      }
+    };
+  }
+  const k = LEADP[kind] ? kind : 'pluck',
+    P = LEADP[k],
+    f0 = mtof(m),
+    prev = M.lastLead;
+  M.lastLead = m;
+  const f = BQ('lowpass', Math.min(f0 * P.f1, 12000), P.q);
+  f.frequency.linearRampToValueAtTime(Math.min(f0 * P.f2, 12000), t + P.fa);
+  f.frequency.setTargetAtTime(Math.min(f0 * P.f3, 12000), t + P.fa, k === 'pluck' ? 0.06 : 0.15);
+  const lfo = osc('sine', 5.3, t),
+    lg = G(0);
+  lg.gain.setValueAtTime(0, t + 0.22);
+  lg.gain.linearRampToValueAtTime(P.vib, t + 0.6);
+  lfo.connect(lg);
+  const os = P.w.map((w, i) => {
+    const o = osc(w, f0, t);
+    o.detune.setValueAtTime(P.dt[i] + (slide ? 0 : P.scoop), t);
+    if (P.scoop && !slide) o.detune.linearRampToValueAtTime(P.dt[i], t + 0.06);
+    if (slide && prev && prev !== m) {
+      o.frequency.setValueAtTime(mtof(prev), t);
+      o.frequency.exponentialRampToValueAtTime(f0, t + 0.07);
+    }
+    lg.connect(o.detune);
+    o.connect(f);
+    return o;
+  });
+  const g = G(0);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(P.g, t + P.att);
+  g.gain.setTargetAtTime(P.g * P.sus, t + P.att + 0.02, 0.1);
+  f.connect(g).connect(M.lead);
+  os.concat([lfo]).forEach(o => o.start(t));
+  const h = {
+    stop(at) {
+      g.gain.setTargetAtTime(0, at, 0.05);
+      os.concat([lfo]).forEach(o => {
+        try {
+          o.stop(at + 0.4);
+        } catch (e) {}
+      });
+    }
+  };
+  if (len != null) h.stop(t + len);
+  return h;
+}
 /* high mono string line */
 /* a string line note. Plain notes land on the nearest note of the chord. v1.0, so that pickups and falls never clash:
    ap:   a passing note, counted in scale steps from the note the line lands on (ap -2, -1 climb into it, +2, +1 fall onto it). With nx the landing is in the next bar,
          so it is worked out on the next chord: the run always leads to where it is going
    nine: the long note is the chord's ninth where that note is in the key, and the nearest chord note where it is not
    and whatever comes out a half step above a note of the chord that is sounding drops onto that chord note */
-function hsPitch(e,ci,nci){const m=pcNear(S.key,e.pk?61:64)+SCALE[e.i%7]+12*Math.floor(e.i/7),pc=x=>((x%12)+12)%12,tones=c=>chordNotes(c,60,true).map(pc);
+function hsPitch(e, ci, nci) {
+  const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
+    pc = x => ((x % 12) + 12) % 12,
+    tones = c => chordNotes(c, 60, true).map(pc);
   /* ped: a true pedal. The note stays where it is through the chord changes (the fifth of the key fits almost every chord of the key as its root, fifth, seventh, ninth,
      eleventh or thirteenth); it only moves when it would sit a half step above a chord note. pk: the PEDAL style sits a little lower, so its top stays below C#6 in every key */
-  if(e.ped){const ct=tones(ci);if(ct.includes(pc(m))||!ct.includes(pc(m-1)))return m}
-  const land=c=>{const ct=tones(c);let best=m,bd=99;for(let x=m-3;x<=m+3;x++){if(ct.includes(pc(x))&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best};
-  const lc=e.nx&&nci!=null?nci:ci;let out=land(lc);
-  if(e.nine){const want=pc(S.key+CH[lc].off+2),sc=SCALE.map(x=>pc(x+S.key));if(sc.includes(want)){let b=out,bd=99;for(let x=m-6;x<=m+6;x++)if(pc(x)===want&&Math.abs(x-m)<bd){bd=Math.abs(x-m);b=x}out=b}}
-  const ct=tones(ci),rub=x=>!ct.includes(pc(x))&&ct.includes(pc(x-1));
+  if (e.ped) {
+    const ct = tones(ci);
+    if (ct.includes(pc(m)) || !ct.includes(pc(m - 1))) return m;
+  }
+  const land = c => {
+    const ct = tones(c);
+    let best = m,
+      bd = 99;
+    for (let x = m - 3; x <= m + 3; x++) {
+      if (ct.includes(pc(x)) && Math.abs(x - m) < bd) {
+        bd = Math.abs(x - m);
+        best = x;
+      }
+    }
+    return best;
+  };
+  const lc = e.nx && nci != null ? nci : ci;
+  let out = land(lc);
+  if (e.nine) {
+    const want = pc(S.key + CH[lc].off + 2),
+      sc = SCALE.map(x => pc(x + S.key));
+    if (sc.includes(want)) {
+      let b = out,
+        bd = 99;
+      for (let x = m - 6; x <= m + 6; x++)
+        if (pc(x) === want && Math.abs(x - m) < bd) {
+          bd = Math.abs(x - m);
+          b = x;
+        }
+      out = b;
+    }
+  }
+  const ct = tones(ci),
+    rub = x => !ct.includes(pc(x)) && ct.includes(pc(x - 1));
   /* a passing note: of the four scale steps on that side of the landing note, the two nearest that do not rub (a half step above a note of the chord that is sounding).
      ap 1 is the nearer one, ap 2 the farther, so a run keeps its shape and never repeats a note */
-  if(e.ap){const d=e.ap>0?1:-1,ok=[1,2,3,4].map(k=>scStep(out,d*k)).filter(x=>!rub(x)),w=ok[Math.min(ok.length-1,Math.abs(e.ap)-1)];return w!=null?w:out}
-  if(e.nine&&rub(out))out-=1;
-  return out}
-function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);const SP=strP(),LI=strLv('li'),wd=kn('hstr','width',.3)>.33,mo=kn('hstr','motion',.3);if(!SP.line)bowNoise(t,len||.4,.8*LI);/* no bow hiss on plucked or struck sounds */
+  if (e.ap) {
+    const d = e.ap > 0 ? 1 : -1,
+      ok = [1, 2, 3, 4].map(k => scStep(out, d * k)).filter(x => !rub(x)),
+      w = ok[Math.min(ok.length - 1, Math.abs(e.ap) - 1)];
+    return w != null ? w : out;
+  }
+  if (e.nine && rub(out)) out -= 1;
+  return out;
+}
+function hsNote(t, m, len, slide, vel) {
+  len = (len || 0.4) * kn('hstr', 'len', 1);
+  MT('hstr', t, m, len, 0.8 * (vel ?? 1));
+  m = drift(m, t);
+  const SP = strP(),
+    LI = strLv('li'),
+    wd = kn('hstr', 'width', 0.3) > 0.33,
+    mo = kn('hstr', 'motion', 0.3);
+  if (!SP.line) bowNoise(t, len || 0.4, 0.8 * LI); /* no bow hiss on plucked or struck sounds */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
-  if(SP.line){attOn('hstr',t);SP.line(t,m,len,(vel??1)*LI);if(wd)SP.line(t,m+12,len,(vel??1)*LI*.6);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:wd?[m,m+12]:[m],len:len||.4,kind:SP.pk,vel:.85*(vel??1)*LI*(wd?.8:1),a:attSecs('hstr'),cm:strCm()});return}if(MI){miPost({t,ev:'hs',m,len,vel:(vel??1)*LI,vs:.4+2*mo,oct:!!(S.hsOct||SP.oct||wd),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
-  const end=t+len+.5,f=BQ('lowpass',3200,.7),g=G(0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.08);g.gain.setTargetAtTime(0,t+len,.12);
-  const vib=osc('sine',5.2,t),vg=G(0);vg.gain.setValueAtTime(0,t+.3);vg.gain.linearRampToValueAtTime(12,t+.8);vib.connect(vg);vib.start(t);vib.stop(end);
-  (S.hsOct?[m,m+12]:[m]).forEach(n=>[-7,7].forEach(dt=>{const o=osc('sawtooth',mtof(n),t);o.detune.value=dt;vg.connect(o.detune);o.connect(f);o.start(t);o.stop(end)}));f.connect(g).connect(M.ensIn)}
+  if (SP.line) {
+    attOn('hstr', t);
+    SP.line(t, m, len, (vel ?? 1) * LI);
+    if (wd) SP.line(t, m + 12, len, (vel ?? 1) * LI * 0.6);
+    return;
+  }
+  if (MI && SP.pk) {
+    miPost({
+      t,
+      ev: 'ps',
+      notes: wd ? [m, m + 12] : [m],
+      len: len || 0.4,
+      kind: SP.pk,
+      vel: 0.85 * (vel ?? 1) * LI * (wd ? 0.8 : 1),
+      a: attSecs('hstr'),
+      cm: strCm()
+    });
+    return;
+  }
+  if (MI) {
+    miPost({
+      t,
+      ev: 'hs',
+      m,
+      len,
+      vel: (vel ?? 1) * LI,
+      vs: 0.4 + 2 * mo,
+      oct: !!(S.hsOct || SP.oct || wd),
+      a: attSecs('hstr') || null,
+      reg: kn('hstr', 'tone', 0.5) !== 0.5 || evoMode('hstr') !== 'off' ? strReg(0.75) : null
+    });
+    return;
+  }
+  const end = t + len + 0.5,
+    f = BQ('lowpass', 3200, 0.7),
+    g = G(0);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.05, t + 0.08);
+  g.gain.setTargetAtTime(0, t + len, 0.12);
+  const vib = osc('sine', 5.2, t),
+    vg = G(0);
+  vg.gain.setValueAtTime(0, t + 0.3);
+  vg.gain.linearRampToValueAtTime(12, t + 0.8);
+  vib.connect(vg);
+  vib.start(t);
+  vib.stop(end);
+  (S.hsOct ? [m, m + 12] : [m]).forEach(n =>
+    [-7, 7].forEach(dt => {
+      const o = osc('sawtooth', mtof(n), t);
+      o.detune.value = dt;
+      vg.connect(o.detune);
+      o.connect(f);
+      o.start(t);
+      o.stop(end);
+    })
+  );
+  f.connect(g).connect(M.ensIn);
+}
 /* string pull-down when a new version lands */
-function pullDown(t,ci){const notes=chordNotes(ci,72,true).slice(1);if(MI){miPost({t,ev:'pull',notes});return}
-  const f=BQ('lowpass',4000,.6),g=G(0);g.gain.setValueAtTime(.07,t);g.gain.setTargetAtTime(0,t+.25,.12);
-  notes.forEach(m=>[-9,9].forEach(dt=>{const o=osc('sawtooth',mtof(m),t);o.detune.value=dt;o.frequency.exponentialRampToValueAtTime(mtof(m-12),t+.45);o.connect(f);o.start(t);o.stop(t+.9)}));f.connect(g).connect(M.ensIn)}
+function pullDown(t, ci) {
+  const notes = chordNotes(ci, 72, true).slice(1);
+  if (MI) {
+    miPost({ t, ev: 'pull', notes });
+    return;
+  }
+  const f = BQ('lowpass', 4000, 0.6),
+    g = G(0);
+  g.gain.setValueAtTime(0.07, t);
+  g.gain.setTargetAtTime(0, t + 0.25, 0.12);
+  notes.forEach(m =>
+    [-9, 9].forEach(dt => {
+      const o = osc('sawtooth', mtof(m), t);
+      o.detune.value = dt;
+      o.frequency.exponentialRampToValueAtTime(mtof(m - 12), t + 0.45);
+      o.connect(f);
+      o.start(t);
+      o.stop(t + 0.9);
+    })
+  );
+  f.connect(g).connect(M.ensIn);
+}
 /* rhodes: two-operator FM with a tine ping, through an auto-panner */
 /* Rhodes: two-operator FM tine with a velocity "bark", a detuned second tine for width, and the tone bar */
-function rhodesChord(t,notes,len,vel){const pk=(vel||.07)*.8,bark=clamp((vel||.07)/.07,.5,1.5);
-  notes.forEach((m,k)=>{const f=mtof(m),end=t+len+.9;
-   [[1,0],[1.0018,.5]].forEach(([dt,side])=>{const c=osc('sine',f*dt,t),mo=osc('sine',f*dt,t),mg=G(0);mg.gain.setValueAtTime(f*(1.4+1.3*bark),t);mg.gain.setTargetAtTime(f*.12,t+.002,.18);mo.connect(mg).connect(c.frequency);
-    const g=G(0),amp=pk*(side?.45:1);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.002);g.gain.setTargetAtTime(amp*.55,t+.01,.5);g.gain.setTargetAtTime(0,t+len,.1);
-    c.connect(g).connect(M._dest||M.rhodes);c.start(t);mo.start(t);c.stop(end);mo.stop(end)});
-   const tb=osc('sine',f*.5,t),tg=G(0);tg.gain.setValueAtTime(pk*.18,t);tg.gain.setTargetAtTime(0,t+len,.12);tb.connect(tg).connect(M._dest||M.rhodes);tb.start(t);tb.stop(end);
-   const b=osc('sine',f*7.1,t),bg=G(0);bg.gain.setValueAtTime(pk*.05*bark,t);bg.gain.exponentialRampToValueAtTime(.0001,t+.06);b.connect(bg).connect(M._dest||M.rhodes);b.start(t);b.stop(t+.1)})}
+function rhodesChord(t, notes, len, vel) {
+  const pk = (vel || 0.07) * 0.8,
+    bark = clamp((vel || 0.07) / 0.07, 0.5, 1.5);
+  notes.forEach((m, k) => {
+    const f = mtof(m),
+      end = t + len + 0.9;
+    [
+      [1, 0],
+      [1.0018, 0.5]
+    ].forEach(([dt, side]) => {
+      const c = osc('sine', f * dt, t),
+        mo = osc('sine', f * dt, t),
+        mg = G(0);
+      mg.gain.setValueAtTime(f * (1.4 + 1.3 * bark), t);
+      mg.gain.setTargetAtTime(f * 0.12, t + 0.002, 0.18);
+      mo.connect(mg).connect(c.frequency);
+      const g = G(0),
+        amp = pk * (side ? 0.45 : 1);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(amp, t + 0.002);
+      g.gain.setTargetAtTime(amp * 0.55, t + 0.01, 0.5);
+      g.gain.setTargetAtTime(0, t + len, 0.1);
+      c.connect(g).connect(M._dest || M.rhodes);
+      c.start(t);
+      mo.start(t);
+      c.stop(end);
+      mo.stop(end);
+    });
+    const tb = osc('sine', f * 0.5, t),
+      tg = G(0);
+    tg.gain.setValueAtTime(pk * 0.18, t);
+    tg.gain.setTargetAtTime(0, t + len, 0.12);
+    tb.connect(tg).connect(M._dest || M.rhodes);
+    tb.start(t);
+    tb.stop(end);
+    const b = osc('sine', f * 7.1, t),
+      bg = G(0);
+    bg.gain.setValueAtTime(pk * 0.05 * bark, t);
+    bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    b.connect(bg).connect(M._dest || M.rhodes);
+    b.start(t);
+    b.stop(t + 0.1);
+  });
+}
 /* shaker + bongos */

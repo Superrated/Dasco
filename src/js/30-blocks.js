@@ -7,87 +7,345 @@
      sweep:  [start, end] music low-pass across the 8 bars (0 closed, 1 open)
      moves:  [[bar, 'move', bars, option]] from MOVES, inside the block
    To add a move: add a function to MOVES (gets plan, at, bars, option) and, for a live button, an entry in LIVE. */
-const CORE=['drums','perc','bass','chank','keys'];
-const BLOCKS=[
- {id:'intro', name:'INTRO',   parts:['drums'],                       groove:'A',sweep:[1,1],   moves:[[0,'kickHP',4],[7,'tomFill']]},
- {id:'ride',  name:'RIDE',    parts:['drums','perc','bass'],         groove:'A',sweep:[.7,1],  moves:[[3,'dub'],[7,'bassOut',1]]},
- {id:'grvA',  name:'VERSE A',parts:CORE,                            groove:'A',sweep:[1,1],   moves:[[0,'stab'],[6,'hatDrop'],[7,'dub']]},
- {id:'grvB',  name:'VERSE B',parts:CORE,                            groove:'B',sweep:[1,1],   moves:[[0,'sweep',8],[7,'tomFill']]},
- {id:'hook',  name:'HOOK',    parts:CORE,                            groove:'A',sweep:[1,1],   moves:[[0,'crash'],[0,'hook',8],[7,'dub']]},
- {id:'break', name:'BREAK',   parts:['perc','keys'],                 groove:'A',sweep:[.45,.9],moves:[[0,'strings',4,'swell'],[2,'vox',2],[4,'riser',4],[4,'roll',4],[7,'hush']]},
- {id:'peak',  name:'PEAK',    parts:CORE,                            groove:'B',sweep:[1,1],   moves:[[0,'crash'],[0,'hook',8],[0,'strings',8,'line'],[4,'vox',4],[7,'tomFill']]},
- {id:'outro', name:'OUTRO',   parts:['drums','perc','bass'],         groove:'A',sweep:[1,.6],  moves:[[3,'dub'],[4,'kickDrop',2]]},
- /* research: bring in one element at a time — the guitar joins before the keys */
- {id:'gtrIn', name:'GUITAR IN',parts:['drums','perc','bass','chank'],groove:'A',sweep:[.85,1], moves:[[6,'hatDrop'],[7,'tomFill']]}];
+const CORE = ['drums', 'perc', 'bass', 'chank', 'keys'];
+const BLOCKS = [
+  {
+    id: 'intro',
+    name: 'INTRO',
+    parts: ['drums'],
+    groove: 'A',
+    sweep: [1, 1],
+    moves: [
+      [0, 'kickHP', 4],
+      [7, 'tomFill']
+    ]
+  },
+  {
+    id: 'ride',
+    name: 'RIDE',
+    parts: ['drums', 'perc', 'bass'],
+    groove: 'A',
+    sweep: [0.7, 1],
+    moves: [
+      [3, 'dub'],
+      [7, 'bassOut', 1]
+    ]
+  },
+  {
+    id: 'grvA',
+    name: 'VERSE A',
+    parts: CORE,
+    groove: 'A',
+    sweep: [1, 1],
+    moves: [
+      [0, 'stab'],
+      [6, 'hatDrop'],
+      [7, 'dub']
+    ]
+  },
+  {
+    id: 'grvB',
+    name: 'VERSE B',
+    parts: CORE,
+    groove: 'B',
+    sweep: [1, 1],
+    moves: [
+      [0, 'sweep', 8],
+      [7, 'tomFill']
+    ]
+  },
+  {
+    id: 'hook',
+    name: 'HOOK',
+    parts: CORE,
+    groove: 'A',
+    sweep: [1, 1],
+    moves: [
+      [0, 'crash'],
+      [0, 'hook', 8],
+      [7, 'dub']
+    ]
+  },
+  {
+    id: 'break',
+    name: 'BREAK',
+    parts: ['perc', 'keys'],
+    groove: 'A',
+    sweep: [0.45, 0.9],
+    moves: [
+      [0, 'strings', 4, 'swell'],
+      [2, 'vox', 2],
+      [4, 'riser', 4],
+      [4, 'roll', 4],
+      [7, 'hush']
+    ]
+  },
+  {
+    id: 'peak',
+    name: 'PEAK',
+    parts: CORE,
+    groove: 'B',
+    sweep: [1, 1],
+    moves: [
+      [0, 'crash'],
+      [0, 'hook', 8],
+      [0, 'strings', 8, 'line'],
+      [4, 'vox', 4],
+      [7, 'tomFill']
+    ]
+  },
+  {
+    id: 'outro',
+    name: 'OUTRO',
+    parts: ['drums', 'perc', 'bass'],
+    groove: 'A',
+    sweep: [1, 0.6],
+    moves: [
+      [3, 'dub'],
+      [4, 'kickDrop', 2]
+    ]
+  },
+  /* research: bring in one element at a time — the guitar joins before the keys */
+  {
+    id: 'gtrIn',
+    name: 'GUITAR IN',
+    parts: ['drums', 'perc', 'bass', 'chank'],
+    groove: 'A',
+    sweep: [0.85, 1],
+    moves: [
+      [6, 'hatDrop'],
+      [7, 'tomFill']
+    ]
+  }
+];
 /* the song AUTO plays: block numbers, 8 bars each (about 5–6 minutes). 16 bars of drums to mix in, then one new part every 8 bars,
    the main breakdown near the middle, 16 bars of drums to mix out. */
-const SONG=[0,0,1,1,8,8,2,2,3,3,4,4,5,6,6,3,3,6,6,7,7];
+const SONG = [0, 0, 1, 1, 8, 8, 2, 2, 3, 3, 4, 4, 5, 6, 6, 3, 3, 6, 6, 7, 7];
 
-const MOVES={
- kickDrop:(P,at,n)=>span(P,at,n,b=>b.noKick=true),
- bassOut:(P,at,n)=>span(P,at,n,b=>b.bassOut=true),
- kickHP:(P,at,n)=>span(P,at,n,b=>b.kickHP=true),
- roll:(P,at,n)=>span(P,at,n,(b,i)=>b.roll=(i+1)/n),
- hook:(P,at,n)=>span(P,at,n||8,b=>b.hook=true),
- vox:(P,at,n)=>span(P,at,n||4,(b,i)=>{if(i%2===0)b.vox=true}),
- strings:(P,at,n,kind)=>span(P,at,n||8,b=>b.strings=kind||'line'),
- sweep:(P,at,n)=>{n=n||8;const h=n/2;span(P,at,n,(b,i)=>{const k=i<h?i/h:1-(i-h)/h;b.sweep=Math.min(b.sweep,1-.62*k)})},
- tomFill:(P,at)=>span(P,at,1,b=>b.tomFill=true),
- dub:(P,at)=>span(P,at,1,b=>b.dub=true),
- stab:(P,at)=>span(P,at,1,b=>b.stab=true),
- crash:(P,at)=>span(P,at,1,b=>b.crash=true),
- hush:(P,at)=>span(P,at,1,b=>b.hush=true),
- riser:(P,at,n)=>span(P,at,1,b=>b.riser=n||8),
- /* a micro-break: the hats sit out one bar so the ear resets */
- hatDrop:(P,at)=>span(P,at,1,b=>b.noHat=true)};
-function span(P,at,n,fn){for(let i=0;i<(n||1);i++){const b=P[at+i];if(b)fn(b,i)}}
+const MOVES = {
+  kickDrop: (P, at, n) => span(P, at, n, b => (b.noKick = true)),
+  bassOut: (P, at, n) => span(P, at, n, b => (b.bassOut = true)),
+  kickHP: (P, at, n) => span(P, at, n, b => (b.kickHP = true)),
+  roll: (P, at, n) => span(P, at, n, (b, i) => (b.roll = (i + 1) / n)),
+  hook: (P, at, n) => span(P, at, n || 8, b => (b.hook = true)),
+  vox: (P, at, n) =>
+    span(P, at, n || 4, (b, i) => {
+      if (i % 2 === 0) b.vox = true;
+    }),
+  strings: (P, at, n, kind) => span(P, at, n || 8, b => (b.strings = kind || 'line')),
+  sweep: (P, at, n) => {
+    n = n || 8;
+    const h = n / 2;
+    span(P, at, n, (b, i) => {
+      const k = i < h ? i / h : 1 - (i - h) / h;
+      b.sweep = Math.min(b.sweep, 1 - 0.62 * k);
+    });
+  },
+  tomFill: (P, at) => span(P, at, 1, b => (b.tomFill = true)),
+  dub: (P, at) => span(P, at, 1, b => (b.dub = true)),
+  stab: (P, at) => span(P, at, 1, b => (b.stab = true)),
+  crash: (P, at) => span(P, at, 1, b => (b.crash = true)),
+  hush: (P, at) => span(P, at, 1, b => (b.hush = true)),
+  riser: (P, at, n) => span(P, at, 1, b => (b.riser = n || 8)),
+  /* a micro-break: the hats sit out one bar so the ear resets */
+  hatDrop: (P, at) => span(P, at, 1, b => (b.noHat = true))
+};
+function span(P, at, n, fn) {
+  for (let i = 0; i < (n || 1); i++) {
+    const b = P[at + i];
+    if (b) fn(b, i);
+  }
+}
 /* v0.211: the sample loop has its own place in the arrangement. Default: it plays where the hook would (it replaces the hook), in GROOVE B and the BREAK. Tap LOOP on a block to change it */
-const SMP_BLK_DEF=['grvB','hook','break','peak'];
+const SMP_BLK_DEF = ['grvB', 'hook', 'break', 'peak'];
 /* v1.0: LOOP in SONG mode: WHOLE SONG (default) plays the loop in every block, HOOK PARTS only where the hook would. A block's own LOOP ON/OFF still wins */
-function smpInBlk(k){const id=BLOCKS[k].id,o=S.smpBlk&&S.smpBlk[id];return o!=null?!!o:S.smpWhole!==false||SMP_BLK_DEF.includes(id)}
-function blockPlanRaw(k){const B=BLOCKS[k],P=[];for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,parts:B.parts.slice(),groove:B.groove,sweep:1});B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));return P}
-function blockPlan(k,v){const B=BLOCKS[k],P=[];
-  for(let i=0;i<8;i++)P.push({sec:B.name,secId:B.id,blk:k,i,smp:smpInBlk(k),parts:B.parts.slice(),groove:B.groove,sweep:B.sweep[0]+(B.sweep[1]-B.sweep[0])*i/7});
-  B.moves.forEach(([at,mv,n,opt])=>MOVES[mv](P,at,n,opt));if(v>0)varyPlan(P,k,v);packPlan(P,k,v||0);try{packMove(P,k,v||0);packWild(P,k,v||0)}catch(e){}try{blkApply(P,k)}catch(e){}return P}
+function smpInBlk(k) {
+  const id = BLOCKS[k].id,
+    o = S.smpBlk && S.smpBlk[id];
+  return o != null ? !!o : S.smpWhole !== false || SMP_BLK_DEF.includes(id);
+}
+function blockPlanRaw(k) {
+  const B = BLOCKS[k],
+    P = [];
+  for (let i = 0; i < 8; i++)
+    P.push({ sec: B.name, secId: B.id, blk: k, i, parts: B.parts.slice(), groove: B.groove, sweep: 1 });
+  B.moves.forEach(([at, mv, n, opt]) => MOVES[mv](P, at, n, opt));
+  return P;
+}
+function blockPlan(k, v) {
+  const B = BLOCKS[k],
+    P = [];
+  for (let i = 0; i < 8; i++)
+    P.push({
+      sec: B.name,
+      secId: B.id,
+      blk: k,
+      i,
+      smp: smpInBlk(k),
+      parts: B.parts.slice(),
+      groove: B.groove,
+      sweep: B.sweep[0] + ((B.sweep[1] - B.sweep[0]) * i) / 7
+    });
+  B.moves.forEach(([at, mv, n, opt]) => MOVES[mv](P, at, n, opt));
+  if (v > 0) varyPlan(P, k, v);
+  packPlan(P, k, v || 0);
+  try {
+    packMove(P, k, v || 0);
+    packWild(P, k, v || 0);
+  } catch (e) {}
+  try {
+    blkApply(P, k);
+  } catch (e) {}
+  return P;
+}
 /* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
    so a repeat never sounds like a copy-paste, but the same song always varies the same way. */
-const VARY={
- flip:P=>{for(let i=4;i<8;i++)P[i].groove=P[i].groove==='A'?'B':'A'},
- ghost:P=>P.forEach(b=>{if(b.parts.includes('drums'))b.ghost=true}),
- midFill:P=>{const b=P[3];if(!b.hush&&!b.riser&&!b.tomFill)b.tomFill=true},
- rollEnd:P=>{if(!P[7].hush&&P[7].parts.includes('drums')){P[7].tomFill=false;span(P,6,2,(b,i)=>b.roll=.4+.5*i)}},
- hatBreak:P=>{if(!P[3].tomFill)P[3].noHat=true},
- hookUp:P=>{if(P.some(b=>b.hook))for(let i=4;i<8;i++)if(P[i].hook)P[i].hookOct=true}};
-const VARY_IDS=Object.keys(VARY);
-function varyPlan(P,k,v){const r=rng(k*977+v*131+7),ids=VARY_IDS.filter(id=>id!=='hookUp'||P.some(b=>b.hook)),a=ids[Math.floor(r()*ids.length)];let b=a;while(b===a)b=ids[Math.floor(r()*ids.length)];
-  [a,b].forEach(id=>VARY[id](P));P.forEach(x=>x.vary=a+'+'+b)}
-const planLen=()=>8;
+const VARY = {
+  flip: P => {
+    for (let i = 4; i < 8; i++) P[i].groove = P[i].groove === 'A' ? 'B' : 'A';
+  },
+  ghost: P =>
+    P.forEach(b => {
+      if (b.parts.includes('drums')) b.ghost = true;
+    }),
+  midFill: P => {
+    const b = P[3];
+    if (!b.hush && !b.riser && !b.tomFill) b.tomFill = true;
+  },
+  rollEnd: P => {
+    if (!P[7].hush && P[7].parts.includes('drums')) {
+      P[7].tomFill = false;
+      span(P, 6, 2, (b, i) => (b.roll = 0.4 + 0.5 * i));
+    }
+  },
+  hatBreak: P => {
+    if (!P[3].tomFill) P[3].noHat = true;
+  },
+  hookUp: P => {
+    if (P.some(b => b.hook)) for (let i = 4; i < 8; i++) if (P[i].hook) P[i].hookOct = true;
+  }
+};
+const VARY_IDS = Object.keys(VARY);
+function varyPlan(P, k, v) {
+  const r = rng(k * 977 + v * 131 + 7),
+    ids = VARY_IDS.filter(id => id !== 'hookUp' || P.some(b => b.hook)),
+    a = ids[Math.floor(r() * ids.length)];
+  let b = a;
+  while (b === a) b = ids[Math.floor(r() * ids.length)];
+  [a, b].forEach(id => VARY[id](P));
+  P.forEach(x => (x.vary = a + '+' + b));
+}
+const planLen = () => 8;
 /* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
    Elements: the rhythm section (drums, perc, bass) = 1, comping (guitar or stab keys) = 1, a pad (sustained keys), the lead (hook OR vocal), the strings.
    A vocal bar mutes the hook (call and response); above 4 the strings sit out first, then the pad. */
-function thinBar(b){if(S.dense===false)return b;const voxOn=(b.vox&&S.vox.some(q=>q.buf))||(typeof voxFires==='function'&&voxFires(b).length>0);if(voxOn&&b.hook)b.hook=false;
-  const has=p=>b.parts.includes(p),padKeys=has('keys')&&SUSTAIN.has(keysKind()),comp=has('chank')||(has('keys')&&!padKeys);
-  let n=(has('drums')||has('perc')||has('bass')?1:0)+(comp?1:0)+(padKeys?1:0)+(b.hook||voxOn?1:0)+(b.strings?1:0);
-  if(n>4&&b.strings){b.strings=false;n--}if(n>4&&padKeys){b.parts=b.parts.filter(p=>p!=='keys');n--}return b}
+function thinBar(b) {
+  if (S.dense === false) return b;
+  const voxOn = (b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0);
+  if (voxOn && b.hook) b.hook = false;
+  const has = p => b.parts.includes(p),
+    padKeys = has('keys') && SUSTAIN.has(keysKind()),
+    comp = has('chank') || (has('keys') && !padKeys);
+  let n =
+    (has('drums') || has('perc') || has('bass') ? 1 : 0) +
+    (comp ? 1 : 0) +
+    (padKeys ? 1 : 0) +
+    (b.hook || voxOn ? 1 : 0) +
+    (b.strings ? 1 : 0);
+  if (n > 4 && b.strings) {
+    b.strings = false;
+    n--;
+  }
+  if (n > 4 && padKeys) {
+    b.parts = b.parts.filter(p => p !== 'keys');
+    n--;
+  }
+  return b;
+}
 
 /* live moves: a counter of bars left; each bar the sequencer applies them on top of the block */
-const LIVE=[['kickDrop','KICK DROP',4],['bassOut','BASS OUT',2],['sweep','SWEEP',8],['dub','DUB THROW',1],['hook','HOOK',8],['strings','STRINGS',8],['vox','VOCALS',4],['groove','A/B',8]];
-function liveMove(id,bars){const L=S.live;if(id==='dub'){if(S.playing)dubThrow(ctx.currentTime+.02,S.slots[S.ui.bar%4]);return}
-  if(L[id]){delete L[id];return} /* tap again to cancel */
-  L[id]=id==='sweep'?{i:0,n:bars}:bars}
-function applyLive(b){const L=S.live;
-  for(const id of Object.keys(L)){
-   if(id==='sweep'){const w=L.sweep,h=w.n/2,k=w.i<h?w.i/h:1-(w.i-h)/h;b.sweep=Math.min(b.sweep,1-.62*k);if(++w.i>=w.n)delete L.sweep;continue}
-   if(id==='kickDrop')b.noKick=true;else if(id==='bassOut')b.bassOut=true;else if(id==='hook')b.hook=true;
-   else if(id==='strings')b.strings=b.strings||'line';else if(id==='vox')b.vox=L.vox%2===0;else if(id==='smp')b.smp=!smpInBlk(b.blk);else if(id==='groove')b.groove=b.groove==='A'?'B':'A';
-   if(--L[id]<=0)delete L[id]}
-  return b}
+const LIVE = [
+  ['kickDrop', 'KICK DROP', 4],
+  ['bassOut', 'BASS OUT', 2],
+  ['sweep', 'SWEEP', 8],
+  ['dub', 'DUB THROW', 1],
+  ['hook', 'HOOK', 8],
+  ['strings', 'STRINGS', 8],
+  ['vox', 'VOCALS', 4],
+  ['groove', 'A/B', 8]
+];
+function liveMove(id, bars) {
+  const L = S.live;
+  if (id === 'dub') {
+    if (S.playing) dubThrow(ctx.currentTime + 0.02, S.slots[S.ui.bar % 4]);
+    return;
+  }
+  if (L[id]) {
+    delete L[id];
+    return;
+  } /* tap again to cancel */
+  L[id] = id === 'sweep' ? { i: 0, n: bars } : bars;
+}
+function applyLive(b) {
+  const L = S.live;
+  for (const id of Object.keys(L)) {
+    if (id === 'sweep') {
+      const w = L.sweep,
+        h = w.n / 2,
+        k = w.i < h ? w.i / h : 1 - (w.i - h) / h;
+      b.sweep = Math.min(b.sweep, 1 - 0.62 * k);
+      if (++w.i >= w.n) delete L.sweep;
+      continue;
+    }
+    if (id === 'kickDrop') b.noKick = true;
+    else if (id === 'bassOut') b.bassOut = true;
+    else if (id === 'hook') b.hook = true;
+    else if (id === 'strings') b.strings = b.strings || 'line';
+    else if (id === 'vox') b.vox = L.vox % 2 === 0;
+    else if (id === 'smp') b.smp = !smpInBlk(b.blk);
+    else if (id === 'groove') b.groove = b.groove === 'A' ? 'B' : 'A';
+    if (--L[id] <= 0) delete L[id];
+  }
+  return b;
+}
 /* how full a block is: its parts, plus one if it carries the hook */
-const blockEnergy=k=>(typeof packParts==='function'?packParts(k):BLOCKS[k].parts).length+(BLOCKS[k].moves.some(m=>m[1]==='hook')?1:0);
+const blockEnergy = k =>
+  (typeof packParts === 'function' ? packParts(k) : BLOCKS[k].parts).length +
+  (BLOCKS[k].moves.some(m => m[1] === 'hook') ? 1 : 0);
 /* the block that will play next, without moving the song on */
-function peekNext(){if(S.qBlk!=null)return S.qBlk;if(S.auto){const F=songOrder();return F[(S.songPos+1)%F.length]}return S.blk}
+function peekNext() {
+  if (S.qBlk != null) return S.qBlk;
+  if (S.auto) {
+    const F = songOrder();
+    return F[(S.songPos + 1) % F.length];
+  }
+  return S.blk;
+}
 /* which block comes after this one */
-function nextBlock(){if(S.qBlk!=null){const k=S.qBlk;S.qBlk=null;return k}
-  if(S.auto){const F=songOrder();S.songPos=(S.songPos+1)%F.length;return F[S.songPos]}return S.blk}
-function pickBlock(k){if(!S.playing){S.blk=k;S.plan=blockPlan(k);S.curBar=null;S.pbar=0;S.auto=false;if(S.mode==='track'&&S.songView==='mix'&&typeof songViewDraw==='function')songViewDraw();return}
-  if(k===S.blk&&S.qBlk==null)return;S.qBlk=k;S.auto=false}
+function nextBlock() {
+  if (S.qBlk != null) {
+    const k = S.qBlk;
+    S.qBlk = null;
+    return k;
+  }
+  if (S.auto) {
+    const F = songOrder();
+    S.songPos = (S.songPos + 1) % F.length;
+    return F[S.songPos];
+  }
+  return S.blk;
+}
+function pickBlock(k) {
+  if (!S.playing) {
+    S.blk = k;
+    S.plan = blockPlan(k);
+    S.curBar = null;
+    S.pbar = 0;
+    S.auto = false;
+    if (S.mode === 'track' && S.songView === 'mix' && typeof songViewDraw === 'function') songViewDraw();
+    return;
+  }
+  if (k === S.blk && S.qBlk == null) return;
+  S.qBlk = k;
+  S.auto = false;
+}
