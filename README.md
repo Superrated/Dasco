@@ -25,6 +25,10 @@ Sound engines include ports of Mutable Instruments Plaits (MIT licence, Emilie G
 - **Saving:** every key of the state `S` is either saved with a groove (`SONG_KEYS` in `46f-grooves.js`) or listed as session-only (`SESSION_KEYS`, same file). The test `every_setting_is_saved_or_session` fails when a new key is in neither.
 - **The piano roll is view-only.** Notes are changed in MINE › WRITE, with NEW NOTES or with HUM IT.
 
+## Groove score (dev tool)
+
+`tools/groove_score/` renders 33 BUILD grooves and scores them 0 to 1 (see its README). Re-run it after changing cards, sounds or the sequencer.
+
 ## Tests
 
 `python3 tests/run.py` (see tests/README.md).
