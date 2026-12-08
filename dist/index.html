@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.143';
+const VERSION = '1.144';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -36953,14 +36953,45 @@ function clockTick() {
 }
 /* v1.112: coming back to the app: wake the audio and give the planner extra room for 1.5 s while the screen redraws */
 function clockWake() {
-  if (!ctx) return;
+  if (!ctx || document.hidden) return;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   clockTick.calmT = ctx.currentTime + 1.5;
   clockTick();
 }
+/* v1.144 LEAVING THE APP: the music stops (like STOP) and the audio sleeps, so nothing plays in your pocket and nothing stutters
+   when you come back. A running export or recording keeps going. Back in the app: tap PLAY. */
+function bgAway() {
+  if (!ctx) return;
+  const busy = (typeof EXPA !== 'undefined' && EXPA) || (typeof rec !== 'undefined' && rec) || (typeof voxRun !== 'undefined' && voxRun);
+  if (busy) return;
+  if (S.playing) {
+    S.bgStopped = true;
+    try {
+      stopAndReset();
+      refresh();
+    } catch (e) {
+      quiet(e);
+    }
+  }
+  setTimeout(() => {
+    if (document.hidden && !S.playing && ctx.state === 'running') ctx.suspend().catch(() => {});
+  }, 400);
+}
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) clockWake();
+  if (document.hidden) bgAway();
+  else {
+    clockWake();
+    if (S.bgStopped) {
+      S.bgStopped = false;
+      try {
+        sgtSay('Paused while you were away. Tap PLAY to go on.');
+      } catch (e) {
+        quiet(e);
+      }
+    }
+  }
 });
+window.addEventListener('pagehide', bgAway);
 window.addEventListener('pageshow', clockWake);
 window.addEventListener('focus', clockWake);
 /* iPhones can leave the audio 'interrupted' after a call or another app; the next tap wakes it */
