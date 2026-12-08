@@ -1843,7 +1843,26 @@ function mineWrite(b, p) {
   {
     const lv = E ? (rows ? VEL3N[E[1]] : LN[E[5] ?? 2]) : '',
       sl = W.slide && E ? W.slide.get(E) : false,
+      /* v1.197 ◂ ▸ move the selected note one 16th left or right (it stays selected; a taken spot or the line's edge stops it) */
+      mv = dir => () => {
+        if (!E) return;
+        const to = E[0] + dir;
+        if (to < 0 || to >= NB * 16 || at(to)) {
+          toast(to < 0 || to >= NB * 16 ? 'That is the edge of the line.' : 'Another note sits there.');
+          return;
+        }
+        snap();
+        E[0] = to;
+        O.ev.sort((x, y) => x[0] - y[0]);
+        S.mineStep = to;
+        if (Math.floor(to / 16) !== bar) S.mineBar = Math.floor(to / 16);
+        re();
+        hear(to);
+        redraw();
+      },
       r = row(
+        btn('◂', mv(-1)),
+        btn('▸', mv(1)),
         ...(W.noLen
           ? []
           : [
