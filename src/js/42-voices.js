@@ -754,6 +754,13 @@ function leadNote(t, m, len, slide, op) {
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
   /* v1.107 HOOK RIGHT OF WAY: the chords read this and play a stab on the same 16th softer */
   if (!op.ghost) leadHitT = t;
+  /* v1.139 HOOK TUNE listens here: how often each note name plays in the hook (old notes fade) */
+  if (!op.ghost && isFinite(m)) {
+    const H = (S._hkPc = S._hkPc || new Array(12).fill(0)),
+      pc = ((Math.round(m) % 12) + 12) % 12;
+    for (let k = 0; k < 12; k++) H[k] *= 0.995;
+    H[pc] += 1;
+  }
   if (!slide) attOn('lead', t);
   const hk = hkMap(op.kind || hookTone());
   m = drift(m, t);

@@ -12,6 +12,10 @@ function playVox(i, t) {
   const BUF =
     v.fx === 'tune' && !v.rev
       ? voxSSGet(v) || voxTuned(v)
+      : (v.fx === 'hook' || v.fx === 'diva') && !v.rev
+        ? voxSSMode(v, v.fx) || voxTuned(v)
+        : (v.fx === 'harm' || v.fx === 'chop') && !v.rev
+          ? voxSSGet(v) || voxTuned(v)
       : v.rev
         ? v.bufR
         : v.fix
@@ -26,7 +30,8 @@ function playVox(i, t) {
       }
     });
   v.live = [];
-  const rate = Math.pow(2, v.tune / 12),
+  /* DIVA until its render is ready: the quick tune played a fourth up */
+  const rate = Math.pow(2, (v.tune + (v.fx === 'diva' && !v.rev && !(v.ss_diva && v.ss_diva.b) ? 5 : 0)) / 12),
     beat = 60 / S.bpm,
     dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1) + (v.canon ? 4 * beat : 0);
   const g = G(1);
@@ -138,11 +143,51 @@ function playVox(i, t) {
     else s.start(at);
     v.live.push(s);
   };
-  if (v.stut) {
+  if (v.fx === 'chop' && !v.rev) {
+    /* CHOPS: a slice from a syllable on each hit of the riff, as long as the take lasts */
+    const on = voxOnsets(BUF),
+      st = sd(),
+      n = Math.max(16, Math.ceil(BUF.duration / rate / st / 16) * 16);
+    let c = 0;
+    for (let k = 0; k < n; k++) {
+      if (!CHOP_RIFF[k % 16]) continue;
+      const s = ctx.createBufferSource(),
+        eg = G(0),
+        len = st * (CHOP_RIFF[(k + 1) % 16] ? 0.9 : 1.8),
+        at = t + k * st;
+      s.buffer = BUF;
+      s.playbackRate.value = rate;
+      eg.gain.setValueAtTime(0, at);
+      eg.gain.linearRampToValueAtTime(1, at + 0.004);
+      eg.gain.setValueAtTime(1, at + len - 0.02);
+      eg.gain.linearRampToValueAtTime(0, at + len);
+      s.connect(eg).connect(g);
+      s.start(at, Math.min(on[c++ % on.length], Math.max(0, BUF.duration - 0.3)), len + 0.01);
+      v.live.push(s);
+      if (c % on.length === 0 && (k / 16) % 2 === 1) c = 0;
+    }
+  } else if (v.stut) {
     const sl = 60 / S.bpm / 2;
     for (let k = 0; k < 3; k++) mk(t + k * sl, sl * 0.9);
     mk(t + 3 * sl);
   } else mk(t);
+  /* v1.139 HARMONY: a second voice a third above (in the key, its own render), softer and to the right; the lead stays in the middle */
+  if (v.fx === 'harm' && !v.rev) {
+    const hb = voxSSMode(v, 'harm');
+    if (hb) {
+      const s2 = ctx.createBufferSource(),
+        hg = G(0.5),
+        pp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      s2.buffer = hb;
+      s2.playbackRate.value = rate;
+      if (pp) {
+        pp.pan.value = 0.45;
+        s2.connect(hg).connect(pp).connect(g);
+      } else s2.connect(hg).connect(g);
+      s2.start(t);
+      v.live.push(s2);
+    }
+  }
   /* v1.009 CANON: the same line comes in again two beats and four beats later, softer and spread left and right, so the voices sing around each other (gospel house) */
   if (v.canon)
     [
@@ -220,8 +265,104 @@ const VOX_FX = [
   ['none', 'NONE'],
   ['tune', 'TUNE'],
   ['vocoder', 'VOCODER'],
-  ['talkbox', 'TALKBOX']
+  ['talkbox', 'TALKBOX'],
+  ['hook', 'HOOK TUNE'],
+  ['harm', 'HARMONY'],
+  ['diva', 'DIVA'],
+  ['chop', 'CHOPS']
 ];
+const VOX_TIPS = {
+  hook: "HOOK TUNE: your voice snaps to the notes the hook plays, not the whole key. Sing close to the hook's tune and it locks on hard. Play the groove a bar first so I can hear the hook.",
+  harm: 'HARMONY: a second you sings a third above, on the right. Long, slow notes sound best; fast words get messy.',
+  diva: 'DIVA: your take a fourth up and tuned, with your own vowels kept. Sing low and relaxed; DIVA lifts it. Add SPACE for the big room.',
+  chop: 'CHOPS: your take cut at each syllable and played as a riff. Short words work best: "hey", "oh", "yeah", "come on".'
+};
+/* v1.139 the hook's own notes: the note names the hook plays most (at least 3). Too few hook notes heard yet, or no hook: the key */
+function hookPcs() {
+  const H = S._hkPc,
+    tot = H ? H.reduce((a, b) => a + b, 0) : 0;
+  if (tot < 6 || (S.players && S.players.lead && S.players.lead.mute)) return null;
+  const pcs = H.map((w, k) => [w, k])
+    .filter(([w]) => w >= tot * 0.07)
+    .sort((a, b) => b[0] - a[0])
+    .map(([, k]) => k);
+  return pcs.length >= 3 ? pcs.sort((a, b) => a - b) : null;
+}
+/* the note a diatonic third (steps = 2) or fourth (steps = 3) above m, in the key */
+function scaleUp(m, steps) {
+  const pcs = SCALE.map(s => (S.key + s) % 12);
+  let k = snapScale(m),
+    n = 0;
+  while (n < steps) {
+    k++;
+    if (pcs.includes(((k % 12) + 12) % 12)) n++;
+  }
+  return k;
+}
+/* v1.139 the extra VOICE renders, all with Signalsmith (formants kept, so it stays a voice): HOOK TUNE, the HARMONY line, DIVA (a fourth up, tuned) */
+function voxSSMode(v, mode) {
+  if (!ssOk() || !v || !v.buf) return null;
+  const buf = v.buf,
+    pcs = mode === 'hook' ? hookPcs() : null,
+    tag = mode + '|' + S.key + '|' + (pcs || []).join(','),
+    ck = 'ss_' + mode;
+  if (v[ck] && v[ck]._src === buf && v[ck].tag === tag) return v[ck].b || null;
+  const e = { _src: buf, tag, b: null },
+    f0 = voxPitch(buf),
+    plan = [];
+  v[ck] = e;
+  let last = null;
+  const snapP = m => {
+    if (!pcs) return snapScale(m);
+    let best = Math.round(m),
+      bd = 99;
+    for (let k = Math.floor(m) - 3; k <= Math.ceil(m) + 3; k++)
+      if (pcs.includes(((k % 12) + 12) % 12) && Math.abs(k - m) < bd) {
+        bd = Math.abs(k - m);
+        best = k;
+      }
+    return best;
+  };
+  for (let k = 0; k < f0.length; k++) {
+    const f = f0[k] || 0;
+    let semi = last == null ? (mode === 'diva' ? 5 : 0) : last;
+    if (f) {
+      const m = hzMidi(f);
+      semi = mode === 'harm' ? scaleUp(m, 2) - m : mode === 'diva' ? scaleUp(m, 3) - m : snapP(m) - m;
+    }
+    const r = Math.round(semi * 50) / 50;
+    if (last == null || Math.abs(r - last) >= 0.02) {
+      plan.push([k * 0.01, r]);
+      last = r;
+    }
+  }
+  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, plan, true)
+    .then(b => {
+      if (v[ck] === e) e.b = b;
+    })
+    .catch(quiet);
+  return null;
+}
+/* v1.139 CHOPS: the take cut at its syllables and played back as a house chop riff on the 16ths */
+const CHOP_RIFF = [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0];
+function voxOnsets(buf) {
+  if (buf._on) return buf._on;
+  const d = buf.getChannelData(0),
+    sr = buf.sampleRate,
+    hop = Math.round(sr * 0.01),
+    E = [];
+  for (let i = 0; i + hop <= d.length; i += hop) {
+    let e = 0;
+    for (let j = 0; j < hop; j++) e += d[i + j] * d[i + j];
+    E.push(Math.sqrt(e / hop));
+  }
+  const mx = Math.max(...E, 1e-6),
+    on = [];
+  for (let k = 2; k < E.length; k++)
+    if (E[k] > mx * 0.18 && E[k] > E[k - 2] * 1.8 && (!on.length || k * 0.01 - on[on.length - 1] > 0.12)) on.push(k * 0.01);
+  if (!on.length) on.push(0);
+  return (buf._on = on);
+}
 function voxPitch(buf) {
   if (buf._f0) return buf._f0;
   const sr = buf.sampleRate,

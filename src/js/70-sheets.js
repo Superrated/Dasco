@@ -834,16 +834,21 @@ function voxSheet(i, tab) {
           if ((v.worn || 0) === k) x.classList.add('on');
           wn.append(x);
         });
-        const fx = el('div', 'seg');
-        VOX_FX.forEach(([k, n]) => {
+        const fx = el('div', 'seg'),
+          fx2 = el('div', 'seg');
+        VOX_FX.forEach(([k, n], j) => {
           const x = btn(k === 'tune' ? 'AUTO-TUNE' : n, () => {
             v.fx = k;
             v.sty = 'custom';
+            /* v1.139 the new voices render in the background straight away, and Sgt. Groove says how to sing for them */
+            if (k === 'hook' || k === 'harm' || k === 'diva') voxSSMode(v, k);
+            if (k === 'harm' || k === 'chop') voxSSGet(v);
+            if (VOX_TIPS[k]) sgtSay(VOX_TIPS[k]);
             voxSheet(i, 'style');
             play();
           });
           if ((v.fx || 'none') === k) x.classList.add('on');
-          fx.append(x);
+          (j < 4 ? fx : fx2).append(x);
         });
         b.append(
           row(sw('echo', 'ECHO'), sw('space', 'SPACE'), sw('dbl', 'DOUBLE')),
@@ -851,6 +856,7 @@ function voxSheet(i, tab) {
           row(sw('stut', 'STUTTER'), sw('rev', 'REVERSE'), sw('robot', 'ROBOT'), sw('fix', 'KEY FIX')),
           el('p', 'vlab', 'VOICE'),
           row(fx),
+          row(fx2),
           el('p', 'vlab', 'WORN'),
           row(wn)
         );
