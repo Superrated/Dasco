@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.159';
+const VERSION = '1.160';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -265,6 +265,15 @@ function chordNotes(ci, base, full) {
   return (full ? CH[ci].t : CH[ci].v).map(t => base + ((((rp + t - base) % 12) + 12) % 12)).sort((a, b) => a - b);
 }
 
+/* v1.160 CHORD COLOUR per chord card: 'nine' (the soft rootless 9th voicings, as before), 'seven' (root, 3rd, 5th, 7th) or 'triad'
+   (root, 3rd, 5th: the bright piano-house stab). Every chord used to be a rootless 9th, which made all grooves sound alike and tame */
+function keysChord(ci, base) {
+  const col = ((S.players && S.players.keys && S.players.keys.spec) || {}).col;
+  if (!col || col === 'nine') return chordNotes(ci, base);
+  const rp = (S.key + CH[ci].off) % 12,
+    T = col === 'triad' ? CH[ci].t.slice(0, 3) : CH[ci].t;
+  return T.map(t => base + ((((rp + t - base) % 12) + 12) % 12)).sort((a, b) => a - b);
+}
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const VAMPS = {
   disco: [

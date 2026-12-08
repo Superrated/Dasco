@@ -1199,7 +1199,7 @@ const PLAY = {
     if (x.turn && stabby && x.bs >= 14) {
       if (x.bs === 14 && x.nci !== x.ci) {
         S.pushed = x.bar + 1;
-        keysNote(x.t + x.f('keys') + x.sw, chordNotes(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
+        keysNote(x.t + x.f('keys') + x.sw, keysChord(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
       }
       if (x.nci !== x.ci) return;
     }
@@ -1209,7 +1209,7 @@ const PLAY = {
     /* v1.0 LIFT: how every 4th bar ends */ const lift = stabby && S.keysLift && x.bar % 4 === 3 ? S.keysLift : null;
     if (lift === 'rest' && x.bs >= 12) return;
     if (lift === 'hit' && x.bs === 11 && !e)
-      keysNote(x.t + x.sw + x.f('keys'), keysFloor(S.parallel ? parShape(cc) : vlead(chordNotes(cc, 55))), x.d, {
+      keysNote(x.t + x.sw + x.f('keys'), keysFloor(S.parallel ? parShape(cc) : vlead(keysChord(cc, 55))), x.d, {
         ci: cc,
         stab: 1,
         vel: 0.07 * kn('keys', 'vel', 1) * x.hv()
@@ -1236,11 +1236,11 @@ const PLAY = {
             const top = S.keysTop && KEYS_TOPS[S.keysTop];
             let v = top
               ? voiceNotes(
-                  topVoice(chordNotes(cc, 55), top[(S.chordRate === 2 ? Math.floor(x.bar / 2) : x.bar) % 4]),
+                  topVoice(keysChord(cc, 55), top[(S.chordRate === 2 ? Math.floor(x.bar / 2) : x.bar) % 4]),
                   0,
                   e.open
                 )
-              : voiceNotes(vlead(chordNotes(cc, 55)), e.inv, e.open);
+              : voiceNotes(vlead(keysChord(cc, 55)), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(v);
           })()),
@@ -1252,7 +1252,7 @@ const PLAY = {
               (e.v ? 0.04 + 0.045 * e.v : 0.07) *
               kv *
               (e.stab ? (x.bs % 4 === 2 ? 1.12 : x.bs % 4 === 0 ? 0.94 : 1) * x.hv() : 1) *
-              (e.stab && x.on('lead') && Math.abs(leadHitT - x.t) < x.d * 0.5 ? 0.55 : 1) /* v1.107 the hook has right of way */
+              (e.stab && x.on('lead') && Math.abs(leadHitT - x.t) < x.d * 0.5 ? 0.75 : 1) /* v1.107 the hook has right of way (v1.160: 0.55 -> 0.75, the chords had gone too tame) */
           }
         ));
       /* CHORD TOP reads the top note of the last stab */

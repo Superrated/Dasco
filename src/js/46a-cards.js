@@ -318,8 +318,10 @@ const KEYS_FAM = [
 let keysFamLast = [];
 function keysSndDeal() {
   if (Math.random() < 0.2) return sndId('keys');
-  const F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i)),
-    i = rnd(F.length ? F : [0]);
+  let F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i));
+  /* v1.160 the soft pad family half as often: those cards made the chords tame */
+  if (F.includes(5) && Math.random() < 0.5) F = F.filter(i => i !== 5);
+  const i = rnd(F.length ? F : [0]);
   keysFamLast.push(i);
   if (keysFamLast.length > 3) keysFamLast.shift();
   return rnd(KEYS_FAM[i]);
@@ -470,6 +472,10 @@ function card(p, free) {
       /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
       if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
+      /* v1.160 CHORD COLOUR: 9ths on soft sounds, plain 7ths or bright triads on stabs now and then (a pad stays lush) */
+      c.f.col = !stab ? (R() < 0.75 ? 'nine' : 'seven') : (r => (r < 0.45 ? 'nine' : r < 0.78 ? 'seven' : 'triad'))(R());
+      /* and a little more life in the stab rhythms: one stab card in four comes busier */
+      if (stab && !c.f.heldN && R() < 0.25) c.f.kn.busy = 0.62;
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
         c.f.pass ? 'slide-ins' : c.f.lift ? 'lift' : ''

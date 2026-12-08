@@ -958,7 +958,8 @@ function pumpAt(t) {
 }
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
-const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.15, lead: 0.15, hstr: 0.1 };
+/* v1.160 chords get a warm tape drive by default (0.15 -> 0.3) */
+const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.15, hstr: 0.1 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 const gritOf = p => (S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : GRIT_DEF[p]);

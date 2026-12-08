@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.159';
+const VERSION = '1.160';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -7313,6 +7313,15 @@ function chordNotes(ci, base, full) {
   return (full ? CH[ci].t : CH[ci].v).map(t => base + ((((rp + t - base) % 12) + 12) % 12)).sort((a, b) => a - b);
 }
 
+/* v1.160 CHORD COLOUR per chord card: 'nine' (the soft rootless 9th voicings, as before), 'seven' (root, 3rd, 5th, 7th) or 'triad'
+   (root, 3rd, 5th: the bright piano-house stab). Every chord used to be a rootless 9th, which made all grooves sound alike and tame */
+function keysChord(ci, base) {
+  const col = ((S.players && S.players.keys && S.players.keys.spec) || {}).col;
+  if (!col || col === 'nine') return chordNotes(ci, base);
+  const rp = (S.key + CH[ci].off) % 12,
+    T = col === 'triad' ? CH[ci].t.slice(0, 3) : CH[ci].t;
+  return T.map(t => base + ((((rp + t - base) % 12) + 12) % 12)).sort((a, b) => a - b);
+}
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const VAMPS = {
   disco: [
@@ -17411,7 +17420,8 @@ function pumpAt(t) {
 }
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
-const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.15, lead: 0.15, hstr: 0.1 };
+/* v1.160 chords get a warm tape drive by default (0.15 -> 0.3) */
+const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.15, hstr: 0.1 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 const gritOf = p => (S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : GRIT_DEF[p]);
@@ -25023,8 +25033,10 @@ const KEYS_FAM = [
 let keysFamLast = [];
 function keysSndDeal() {
   if (Math.random() < 0.2) return sndId('keys');
-  const F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i)),
-    i = rnd(F.length ? F : [0]);
+  let F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i));
+  /* v1.160 the soft pad family half as often: those cards made the chords tame */
+  if (F.includes(5) && Math.random() < 0.5) F = F.filter(i => i !== 5);
+  const i = rnd(F.length ? F : [0]);
   keysFamLast.push(i);
   if (keysFamLast.length > 3) keysFamLast.shift();
   return rnd(KEYS_FAM[i]);
@@ -25175,6 +25187,10 @@ function card(p, free) {
       /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
       if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
+      /* v1.160 CHORD COLOUR: 9ths on soft sounds, plain 7ths or bright triads on stabs now and then (a pad stays lush) */
+      c.f.col = !stab ? (R() < 0.75 ? 'nine' : 'seven') : (r => (r < 0.45 ? 'nine' : r < 0.78 ? 'seven' : 'triad'))(R());
+      /* and a little more life in the stab rhythms: one stab card in four comes busier */
+      if (stab && !c.f.heldN && R() < 0.25) c.f.kn.busy = 0.62;
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
         c.f.pass ? 'slide-ins' : c.f.lift ? 'lift' : ''
@@ -36808,7 +36824,7 @@ const PLAY = {
     if (x.turn && stabby && x.bs >= 14) {
       if (x.bs === 14 && x.nci !== x.ci) {
         S.pushed = x.bar + 1;
-        keysNote(x.t + x.f('keys') + x.sw, chordNotes(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
+        keysNote(x.t + x.f('keys') + x.sw, keysChord(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
       }
       if (x.nci !== x.ci) return;
     }
@@ -36818,7 +36834,7 @@ const PLAY = {
     /* v1.0 LIFT: how every 4th bar ends */ const lift = stabby && S.keysLift && x.bar % 4 === 3 ? S.keysLift : null;
     if (lift === 'rest' && x.bs >= 12) return;
     if (lift === 'hit' && x.bs === 11 && !e)
-      keysNote(x.t + x.sw + x.f('keys'), keysFloor(S.parallel ? parShape(cc) : vlead(chordNotes(cc, 55))), x.d, {
+      keysNote(x.t + x.sw + x.f('keys'), keysFloor(S.parallel ? parShape(cc) : vlead(keysChord(cc, 55))), x.d, {
         ci: cc,
         stab: 1,
         vel: 0.07 * kn('keys', 'vel', 1) * x.hv()
@@ -36845,11 +36861,11 @@ const PLAY = {
             const top = S.keysTop && KEYS_TOPS[S.keysTop];
             let v = top
               ? voiceNotes(
-                  topVoice(chordNotes(cc, 55), top[(S.chordRate === 2 ? Math.floor(x.bar / 2) : x.bar) % 4]),
+                  topVoice(keysChord(cc, 55), top[(S.chordRate === 2 ? Math.floor(x.bar / 2) : x.bar) % 4]),
                   0,
                   e.open
                 )
-              : voiceNotes(vlead(chordNotes(cc, 55)), e.inv, e.open);
+              : voiceNotes(vlead(keysChord(cc, 55)), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(v);
           })()),
@@ -36861,7 +36877,7 @@ const PLAY = {
               (e.v ? 0.04 + 0.045 * e.v : 0.07) *
               kv *
               (e.stab ? (x.bs % 4 === 2 ? 1.12 : x.bs % 4 === 0 ? 0.94 : 1) * x.hv() : 1) *
-              (e.stab && x.on('lead') && Math.abs(leadHitT - x.t) < x.d * 0.5 ? 0.55 : 1) /* v1.107 the hook has right of way */
+              (e.stab && x.on('lead') && Math.abs(leadHitT - x.t) < x.d * 0.5 ? 0.75 : 1) /* v1.107 the hook has right of way (v1.160: 0.55 -> 0.75, the chords had gone too tame) */
           }
         ));
       /* CHORD TOP reads the top note of the last stab */
