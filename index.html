@@ -7032,7 +7032,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.131';
+const VERSION = '1.132';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15378,6 +15378,41 @@ function sndKnobs(p, add) {
   /* v1.0 HOOK SOUND: WOW (how far the filter jumps open on each note), GLIDE (notes slide into each other),
      LAYER (blend the second layer in or out) and CHORUS (Juno-style). FILTER sits in front of them on this page; GRIT and CHORUS are on the MIX tab.
      They change the notes that are already ringing too */
+  /* v1.132 DRUM SOUND (the generic ATTACK, TONE and EVOLVE hardly changed a beat): PUNCH (the parallel-compressed drums mixed in),
+     ROOM (the drum room) and KICK PITCH (up to 4 semitones around where the kick is tuned to the key) */
+  if (p === 'drums') {
+    add(
+      'PUNCH',
+      () => kn('drums', 'punch', 0.42 / 0.9),
+      v => {
+        setKn('drums', 'punch', v);
+        if (M.drumPar && ctx) M.drumPar.gain.setTargetAtTime(v * 0.9, ctx.currentTime, 0.05);
+      },
+      v => (v < 0.15 ? 'natural' : v < 0.45 ? 'firm' : v < 0.75 ? 'punchy' : 'slammed')
+    );
+    add(
+      'ROOM',
+      () => kn('drums', 'room', 0.16 / 0.5),
+      v => {
+        setKn('drums', 'room', v);
+        if (M.roomSend && ctx) {
+          M.roomBase0 = v * 0.5;
+          M.roomSend.gain.setTargetAtTime(v * 0.5, ctx.currentTime, 0.05);
+        }
+      },
+      v => (v < 0.1 ? 'dry' : v < 0.4 ? 'studio' : v < 0.75 ? 'room' : 'hall')
+    );
+    add(
+      'KICK PITCH',
+      () => kn('drums', 'ktune', 0.5),
+      v => setKn('drums', 'ktune', v),
+      v => {
+        const st = Math.round((v - 0.5) * 8);
+        return st === 0 ? 'in key' : (st > 0 ? '+' : '') + st;
+      }
+    );
+    return;
+  }
   if (p === 'lead') {
     const P = HOOK2[hookTone()] || {},
       k = (id, l, d, show) =>
@@ -16413,7 +16448,11 @@ function ensureAudio() {
     l.start();
   });
   M.sweepHP = BQ('highpass', 20, 0.7);
-  M.master.connect(M.sweepHP).connect(monoLows(M.glue));
+  /* v1.132 SUB CUT (Wim): everything below 35 Hz goes, 24 dB/oct (two Butterworth stages), before the glue compressor: rumble a PA or
+     headphones can't use, which only ate headroom. The kick tuning never lands below 42 Hz, so the kick's body stays above the cut. */
+  M.subCut1 = BQ('highpass', 35, 0.541);
+  M.subCut2 = BQ('highpass', 35, 1.307);
+  M.master.connect(M.subCut1).connect(M.subCut2).connect(M.sweepHP).connect(monoLows(M.glue));
   /* v0.238: the high-pass sweep for the block FILTER options */ M.glue
     .connect(M.wow)
     .connect(M.tapeSh)
@@ -18757,9 +18796,10 @@ function kickHz(b) {
   return b._hz;
 }
 function kickRate(b) {
-  if (KICK_UNTUNED[kitName()] || S.kickTune === false) return 1;
+  const kt = Math.pow(2, Math.round((kn('drums', 'ktune', 0.5) - 0.5) * 8) / 12); /* v1.132 KICK PITCH */
+  if (KICK_UNTUNED[kitName()] || S.kickTune === false) return kt;
   const f = kickHz(b);
-  if (!f) return 1;
+  if (!f) return kt;
   const m = 69 + 12 * Math.log2(f / 440),
     root = ((S.key % 12) + 12) % 12;
   let best = 0,
@@ -18770,12 +18810,12 @@ function kickRate(b) {
   ].forEach(([pc, pen]) => {
     let d = (((pc - m) % 12) + 12) % 12;
     if (d > 6) d -= 12;
-    if (Math.abs(d) <= 3.1 && Math.abs(d) + pen < bc) {
+    if (Math.abs(d) <= 3.1 && Math.abs(d) + pen < bc && f * Math.pow(2, d / 12) >= 42) {
       bc = Math.abs(d) + pen;
       best = d;
     }
   });
-  return Math.pow(2, best / 12);
+  return Math.pow(2, best / 12) * kt;
 }
 function hit(name, t, vel, pan, bus, room) {
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
@@ -22980,6 +23020,12 @@ function applySounds() {
     P = gtrP();
   hookFx();
   strBody();
+  /* v1.132 the drum SOUND knobs, after a groove loads or the audio restarts */
+  if (M.drumPar) M.drumPar.gain.setTargetAtTime(kn('drums', 'punch', 0.42 / 0.9) * 0.9, t, 0.05);
+  if (M.roomSend && kn('drums', 'room', null) != null) {
+    M.roomBase0 = kn('drums', 'room', 0.32) * 0.5;
+    M.roomSend.gain.setTargetAtTime(M.roomBase0, t, 0.05);
+  }
   if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
   lppTimes(t);
   if (M.keysPh)
@@ -24316,6 +24362,11 @@ function memCard() {
 function vibePick() {
   const W = VIBES.map(v => {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
+    /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
+       the scale is not dealt in that key (MIDNIGHT SOUL and COSMIC SIXTH clashed with the guitar and strings in major and dorian) */
+    const sc = (SCALES[S.scale] || SCALES.aeolian).s,
+      clash = v.c.some(i => i >= 7 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
+    if (clash) return 0;
     return k * k + 3; /* v1.102: +3 (was +0.5), so every progression still comes up now and then */
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);

@@ -1016,9 +1016,10 @@ function kickHz(b) {
   return b._hz;
 }
 function kickRate(b) {
-  if (KICK_UNTUNED[kitName()] || S.kickTune === false) return 1;
+  const kt = Math.pow(2, Math.round((kn('drums', 'ktune', 0.5) - 0.5) * 8) / 12); /* v1.132 KICK PITCH */
+  if (KICK_UNTUNED[kitName()] || S.kickTune === false) return kt;
   const f = kickHz(b);
-  if (!f) return 1;
+  if (!f) return kt;
   const m = 69 + 12 * Math.log2(f / 440),
     root = ((S.key % 12) + 12) % 12;
   let best = 0,
@@ -1029,12 +1030,12 @@ function kickRate(b) {
   ].forEach(([pc, pen]) => {
     let d = (((pc - m) % 12) + 12) % 12;
     if (d > 6) d -= 12;
-    if (Math.abs(d) <= 3.1 && Math.abs(d) + pen < bc) {
+    if (Math.abs(d) <= 3.1 && Math.abs(d) + pen < bc && f * Math.pow(2, d / 12) >= 42) {
       bc = Math.abs(d) + pen;
       best = d;
     }
   });
-  return Math.pow(2, best / 12);
+  return Math.pow(2, best / 12) * kt;
 }
 function hit(name, t, vel, pan, bus, room) {
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);

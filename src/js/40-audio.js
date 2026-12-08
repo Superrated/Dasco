@@ -68,7 +68,11 @@ function ensureAudio() {
     l.start();
   });
   M.sweepHP = BQ('highpass', 20, 0.7);
-  M.master.connect(M.sweepHP).connect(monoLows(M.glue));
+  /* v1.132 SUB CUT (Wim): everything below 35 Hz goes, 24 dB/oct (two Butterworth stages), before the glue compressor: rumble a PA or
+     headphones can't use, which only ate headroom. The kick tuning never lands below 42 Hz, so the kick's body stays above the cut. */
+  M.subCut1 = BQ('highpass', 35, 0.541);
+  M.subCut2 = BQ('highpass', 35, 1.307);
+  M.master.connect(M.subCut1).connect(M.subCut2).connect(M.sweepHP).connect(monoLows(M.glue));
   /* v0.238: the high-pass sweep for the block FILTER options */ M.glue
     .connect(M.wow)
     .connect(M.tapeSh)

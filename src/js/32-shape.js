@@ -233,6 +233,41 @@ function sndKnobs(p, add) {
   /* v1.0 HOOK SOUND: WOW (how far the filter jumps open on each note), GLIDE (notes slide into each other),
      LAYER (blend the second layer in or out) and CHORUS (Juno-style). FILTER sits in front of them on this page; GRIT and CHORUS are on the MIX tab.
      They change the notes that are already ringing too */
+  /* v1.132 DRUM SOUND (the generic ATTACK, TONE and EVOLVE hardly changed a beat): PUNCH (the parallel-compressed drums mixed in),
+     ROOM (the drum room) and KICK PITCH (up to 4 semitones around where the kick is tuned to the key) */
+  if (p === 'drums') {
+    add(
+      'PUNCH',
+      () => kn('drums', 'punch', 0.42 / 0.9),
+      v => {
+        setKn('drums', 'punch', v);
+        if (M.drumPar && ctx) M.drumPar.gain.setTargetAtTime(v * 0.9, ctx.currentTime, 0.05);
+      },
+      v => (v < 0.15 ? 'natural' : v < 0.45 ? 'firm' : v < 0.75 ? 'punchy' : 'slammed')
+    );
+    add(
+      'ROOM',
+      () => kn('drums', 'room', 0.16 / 0.5),
+      v => {
+        setKn('drums', 'room', v);
+        if (M.roomSend && ctx) {
+          M.roomBase0 = v * 0.5;
+          M.roomSend.gain.setTargetAtTime(v * 0.5, ctx.currentTime, 0.05);
+        }
+      },
+      v => (v < 0.1 ? 'dry' : v < 0.4 ? 'studio' : v < 0.75 ? 'room' : 'hall')
+    );
+    add(
+      'KICK PITCH',
+      () => kn('drums', 'ktune', 0.5),
+      v => setKn('drums', 'ktune', v),
+      v => {
+        const st = Math.round((v - 0.5) * 8);
+        return st === 0 ? 'in key' : (st > 0 ? '+' : '') + st;
+      }
+    );
+    return;
+  }
   if (p === 'lead') {
     const P = HOOK2[hookTone()] || {},
       k = (id, l, d, show) =>

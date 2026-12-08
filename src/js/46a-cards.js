@@ -162,6 +162,11 @@ function memCard() {
 function vibePick() {
   const W = VIBES.map(v => {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
+    /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
+       the scale is not dealt in that key (MIDNIGHT SOUL and COSMIC SIXTH clashed with the guitar and strings in major and dorian) */
+    const sc = (SCALES[S.scale] || SCALES.aeolian).s,
+      clash = v.c.some(i => i >= 7 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
+    if (clash) return 0;
     return k * k + 3; /* v1.102: +3 (was +0.5), so every progression still comes up now and then */
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);

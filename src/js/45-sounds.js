@@ -1420,6 +1420,12 @@ function applySounds() {
     P = gtrP();
   hookFx();
   strBody();
+  /* v1.132 the drum SOUND knobs, after a groove loads or the audio restarts */
+  if (M.drumPar) M.drumPar.gain.setTargetAtTime(kn('drums', 'punch', 0.42 / 0.9) * 0.9, t, 0.05);
+  if (M.roomSend && kn('drums', 'room', null) != null) {
+    M.roomBase0 = kn('drums', 'room', 0.32) * 0.5;
+    M.roomSend.gain.setTargetAtTime(M.roomBase0, t, 0.05);
+  }
   if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
   lppTimes(t);
   if (M.keysPh)
