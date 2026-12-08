@@ -63,6 +63,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/46f-grooves.js` | Saved grooves: `snapshot`, `crateSave`, `crateLoad` |
 | `src/js/46g-roll-feel.js` | The piano roll on the tweak page and the FEEL picture (`drawPocket`, `feelDrag`) |
 | `src/js/46h-sample-screen.js` | The SAMPLE IT screen, the TEMPO step, NEW GROOVE, `walkSolo` |
+| `src/js/46i-hints.js` | Sgt. Groove's hints: now and then he names a button you have not used yet and it glows (`SGT_HINTS`) |
 | `src/js/49a-sampler.js` | **SAMPLE IT:** chops, the loop player (`smpStep`), `sampleIt`, storage |
 | `src/js/49b-crate-dig.js` | Crate digging: the three cuts, `digFetch` finds and judges one record without touching the groove, `digShow` puts it in (best cut with the band, part chosen by `digRole`), `digAhead` fetches the next record in the background (`DIG_Q`) so ANOTHER is instant. Served records (`discodasco_dug`), record tempos (`discodasco_dugbpm`) and the stash (`discodasco_stash`, `stashToggle`/`stashSheet`) live in localStorage. |
 | `src/js/49c-tempo-key.js` | Tempo and key detection (`detectBpm`, `chromaOf`, `detectKey`, `downbeatShift`) |
@@ -97,6 +98,8 @@ Files in `src/js/` are joined in name order, so the number prefix is the load or
 **Add a knob:** add it in `knobsFor(part)` in `46d-tweak.js` (label, get, set, show) and read it with `kn(part, name, default)` where the sound or pattern is made.
 
 **Change Sgt. Groove:** his lines are in `SGT` and `DICE`, chord vibes in `VIBES`, in `46a-cards.js` and `46b-sgt-groove.js`.
+
+**Add, rename or remove a button on a layer (ALWAYS do this):** update Sgt. Groove's hints in `SGT_HINTS` (`46i-hints.js`). A new feature gets a one-line hint that names its button; a renamed button gets its new name; a removed one loses its hint. The test `sgt_hints_point_at_real_buttons` fails when a hint names a button that is gone.
 
 **Add a block:** add an entry to `BLOCKS` in `30-blocks.js` (blocks are 8 bars):
 

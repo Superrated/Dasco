@@ -196,7 +196,13 @@ function goStep(i) {
   const p = WALK[i];
   if (p !== 'vox' && p !== 'feel' && p !== 'sample' && !S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
   sgtSay(SGT[p].hi);
+  S.hintVisit = null;
   refreshWalk();
+  /* back on a layer you already picked: now and then a hint about a button you have not tried */
+  if (S.walk.cur[p] || p === 'vox' || p === 'sample' || p === 'feel') {
+    const h = sgtHint(p);
+    if (h) sgtSay(h);
+  }
   saveSoon();
 }
 function refreshWalk() {

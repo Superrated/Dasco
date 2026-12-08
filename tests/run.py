@@ -334,6 +334,24 @@ async def house_bounce_dodges_kick(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def sgt_hints_point_at_real_buttons(b, url):
+    """v1.023 Sgt. Groove's hints: every hint names a button that is really on its layer (cards or tweak view), a hint makes that button glow,
+    the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();hintsAgain();const W=ms=>new Promise(r=>setTimeout(r,ms));const miss=[],labs={};
+      const vis=()=>[...document.querySelectorAll('button')].filter(x=>!x.closest('#sheet')&&x.getBoundingClientRect().width>0).map(hintText);
+      for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await W(120);let L=vis();const cs=S.walk.cards[p];
+        if(cs&&cs[0]&&cs[0].p===p){try{pickCard(cs[0]);await W(80);stop();pickCard(cs[0]);await W(120);L=L.concat(vis());stop()}catch(e){}}
+        SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
+      goStep(WALK.indexOf('bass'));await W(120);S.hintVisit=null;const h1=sgtHint('bass',1);await W(120);const glow=!!document.querySelector('.hintglow');
+      S.hintVisit=null;const h2=sgtHint('bass',1);const B=hintBtn('SOLO');if(B)B.click();stop();S.hintVisit=null;hintPut(HINT_SEEN,{});const after=[];for(let i=0;i<8;i++){S.hintVisit=null;after.push(sgtHint('bass',1))}
+      return {miss,h1,h2,glow,soloAgain:after.some(x=>x.startsWith('SOLO'))}}''')
+    check(not r['miss'], f"hints that name a missing button: {r['miss']}")
+    check(r['h1'] and r['h2'] and r['h1'] != r['h2'] and r['glow'], f"hint, glow, no repeat: {r}")
+    check(not r['soloAgain'], f"a tapped button still got a hint: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def parts_fit_together(b, url):
     """v1.003 (measured on 200 grooves): bass never under E1, guitar never over C6, the chords stay under the hook's middle note when they can,
     chord colour notes leave the half step under another part's note, and string hits reach the MIDI log."""

@@ -212,6 +212,10 @@ function setSheet() {
           closeSheet();
           sizeLater();
         }),
+        btn('HINTS AGAIN', () => {
+          hintsAgain();
+          toast("Sgt. Groove's hints are back.");
+        }),
         btn('CLOSE', closeSheet, 'gold')
       )
     );

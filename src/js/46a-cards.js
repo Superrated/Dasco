@@ -595,6 +595,7 @@ function applyCard(c) {
               'Memory stab. Same shape, new root, every bar.'
             ])
           : '') ||
+        sgtHint(c.p) ||
         theoryBite(c.p) ||
         (c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + rnd(SGT[c.p].ok)
     );
@@ -653,7 +654,7 @@ function pickCard(c) {
   if (again) {
     S.wTweak = true;
     refreshWalk();
-    const t = bandTip(c.p) || tweakLine(c.p);
+    const t = bandTip(c.p) || sgtHint(c.p) || tweakLine(c.p);
     if (t) sgtSay(t);
     return;
   }

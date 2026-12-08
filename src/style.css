@@ -5677,6 +5677,42 @@ header:has(#bMark:not([hidden])) #ball {
 }
 
 /* v1.020 what a pack does on its own, as small tags */
-.packtags{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
-.packtags span{font-size:11px;letter-spacing:.06em;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.09);color:var(--gold,#e8c547)}
-.aphear{margin:0 0 6px}
+.packtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 2px 0 8px;
+}
+.packtags span {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--gold, #e8c547);
+}
+.aphear {
+  margin: 0 0 6px;
+}
+
+/* v1.023 Sgt. Groove's hint: the button he names glows for a moment */
+.hintglow {
+  animation: hintglow 0.8s ease-in-out 3;
+}
+@keyframes hintglow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 210, 63, 0);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px var(--gold),
+      0 0 16px 2px rgba(255, 210, 63, 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hintglow {
+    animation: none;
+    outline: 3px solid var(--gold);
+  }
+}
