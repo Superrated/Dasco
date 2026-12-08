@@ -206,7 +206,7 @@ function rateDeal(i, pk) {
     S.key = Math.floor(Math.random() * 12);
     const kc = dealKeys(),
       kp = kc[Math.floor(Math.random() * Math.min(3, kc.length))];
-    pickKey(kp);
+    pickKey(kp, true);
     info.bpm = S.bpm;
     info.key = kp.title;
     RATE_PARTS.forEach(q => {
@@ -745,6 +745,16 @@ function rateSheet(p) {
         : row(mk('DROP', 'drop', 'rdrop'), mk('MAYBE', 'maybe', ''), mk('KEEP', 'keep', 'gold')),
       row(
         btn('◂ PREV', () => go(-1)),
+        (() => {
+          /* v1.181 PLAY / PAUSE for the item you are rating */
+          const pb = btn(S.playing ? '❚❚ PAUSE' : '▶ PLAY', () => {
+            if (S.playing) stop();
+            else if (rateP === 'songs' && S.revOrder) songJump(Math.max(0, S.songPos || 0), { fromBar: 4 });
+            else start();
+            pb.textContent = S.playing ? '❚❚ PAUSE' : '▶ PLAY';
+          });
+          return pb;
+        })(),
         btn('NEXT ▸', () => go(1))
       ),
       row(

@@ -787,7 +787,7 @@ function keyOwnSheet(c) {
     );
   });
 }
-function pickKey(c) {
+function pickKey(c, silent) {
   ensureAudio();
   S.key = c.key;
   S.scale = c.scale;
@@ -799,6 +799,12 @@ function pickKey(c) {
     sc = SCALES[c.scale].s,
     t0 = ctx.currentTime + 0.05,
     st = 60 / S.bpm / 2;
+  /* v1.181 silent: a test groove picks its key without the scale run (it played on top of the groove) */
+  if (silent) {
+    S.walk.cur.key = c;
+    refresh();
+    return;
+  }
   for (let s = 0; s < 15; s++) {
     const d = s < 8 ? s : 14 - s,
       m = base + sc[d % 7] + 12 * Math.floor(d / 7);
