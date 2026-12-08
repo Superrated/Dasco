@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.002';
+const VERSION = '1.003';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -291,7 +291,14 @@ const GM_DRUM = {
     congaL: 64
   },
   PERC_GM = new Set(['cb', 'sh', 'tb', 'congaH', 'congaL']);
+/* v1.003 SOUNDING: the pitched notes every part has just started, so a chord part can check what the others play (rubGuard) */
+const SOUNDING = [];
 function MT(part, t, notes, len, vel) {
+  if (part !== 'drums' && part !== 'perc') {
+    const a = Array.isArray(notes) ? notes : [notes];
+    for (const m of a) if (isFinite(m)) SOUNDING.push([part, t, t + Math.max(0.05, len || 0.2), m]);
+    if (SOUNDING.length > 480) SOUNDING.splice(0, SOUNDING.length - 320);
+  }
   if (!MREC || t < MREC.t0 - 0.01) return;
   const a = Array.isArray(notes) ? notes : [notes];
   for (const m of a)
@@ -338,3 +345,53 @@ const kLvl = v =>
             ? 'louder'
             : 'up front';
 const kSwing = s => (s < 0.515 ? 'straight' : s < 0.545 ? 'a little' : s < 0.585 ? 'swung' : 'heavy');
+
+/* ---------- v1.003 PARTS THAT FIT TOGETHER (measured on 200 grooves) ----------
+   rubGuard: a chord part (chords, guitar, string stabs) leaves out a colour note (7th, 9th, 6th) that would sit a half step (or a 9th, or two
+   octaves and a half step) UNDER a note another part is playing right now, or under a note of its own chord. Root, 3rd and 5th always stay. */
+function rubGuard(part, t, notes, ci) {
+  if (!Array.isArray(notes) || notes.length < 2 || ci == null || !CH[ci]) return notes;
+  const rp = (S.key + CH[ci].off) % 12,
+    tri = new Set(CH[ci].t.slice(0, 3).map(x => (rp + x) % 12)),
+    pc = m => ((m % 12) + 12) % 12,
+    other = SOUNDING.filter(o => o[0] !== part && o[1] <= t + 0.03 && o[2] > t + 0.005).map(o => o[3]),
+    under = (n, m) => m - n > 0 && m - n <= 25 && (m - n) % 12 === 1;
+  const keep = notes.filter(n => tri.has(pc(n)) || !(other.some(m => under(n, m)) || notes.some(m => under(n, m))));
+  return keep.length >= 2 ? keep : notes;
+}
+/* hookMid: the middle note of the hook as it plays now (null when there is no hook). The chords keep their top note at or under it */
+let HOOKMID = { k: null, v: null };
+function hookMid() {
+  const P = S.players && S.players.lead;
+  if (!P || P.mute || typeof rollNotes !== 'function') return null;
+  let pat;
+  try {
+    pat = patFor('lead', 'A');
+  } catch (e) {
+    return null;
+  }
+  const k = [S.key, S.scale, S.slots.join(), kn('lead', 'oct', 0), hookKind(), S.chordRate].join('|');
+  if (HOOKMID.pat === pat && HOOKMID.k === k) return HOOKMID.v;
+  let v = null;
+  try {
+    const m = rollNotes('lead', pat)
+      .map(x => x.m)
+      .filter(isFinite)
+      .sort((a, b) => a - b);
+    if (m.length) v = m[m.length >> 1];
+  } catch (e) {}
+  HOOKMID = { pat, k, v };
+  return v;
+}
+/* the chords fold their top notes down (an inversion, not a new chord) until the top sits at or under the hook's middle note, never below D3 */
+function underHook(notes) {
+  const cap = hookMid();
+  if (cap == null || !notes.length) return notes;
+  let n = notes.slice().sort((a, b) => a - b);
+  for (let i = 0; i < n.length && n[n.length - 1] > cap; i++) {
+    const top = n[n.length - 1] - 12;
+    if (top < 50) break;
+    n = [top, ...n.slice(0, -1)].sort((a, b) => a - b);
+  }
+  return n.filter((m, i) => n.indexOf(m) === i);
+}

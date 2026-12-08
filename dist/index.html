@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.002';
+const VERSION = '1.003';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -6684,7 +6684,14 @@ const GM_DRUM = {
     congaL: 64
   },
   PERC_GM = new Set(['cb', 'sh', 'tb', 'congaH', 'congaL']);
+/* v1.003 SOUNDING: the pitched notes every part has just started, so a chord part can check what the others play (rubGuard) */
+const SOUNDING = [];
 function MT(part, t, notes, len, vel) {
+  if (part !== 'drums' && part !== 'perc') {
+    const a = Array.isArray(notes) ? notes : [notes];
+    for (const m of a) if (isFinite(m)) SOUNDING.push([part, t, t + Math.max(0.05, len || 0.2), m]);
+    if (SOUNDING.length > 480) SOUNDING.splice(0, SOUNDING.length - 320);
+  }
   if (!MREC || t < MREC.t0 - 0.01) return;
   const a = Array.isArray(notes) ? notes : [notes];
   for (const m of a)
@@ -6731,6 +6738,56 @@ const kLvl = v =>
             ? 'louder'
             : 'up front';
 const kSwing = s => (s < 0.515 ? 'straight' : s < 0.545 ? 'a little' : s < 0.585 ? 'swung' : 'heavy');
+
+/* ---------- v1.003 PARTS THAT FIT TOGETHER (measured on 200 grooves) ----------
+   rubGuard: a chord part (chords, guitar, string stabs) leaves out a colour note (7th, 9th, 6th) that would sit a half step (or a 9th, or two
+   octaves and a half step) UNDER a note another part is playing right now, or under a note of its own chord. Root, 3rd and 5th always stay. */
+function rubGuard(part, t, notes, ci) {
+  if (!Array.isArray(notes) || notes.length < 2 || ci == null || !CH[ci]) return notes;
+  const rp = (S.key + CH[ci].off) % 12,
+    tri = new Set(CH[ci].t.slice(0, 3).map(x => (rp + x) % 12)),
+    pc = m => ((m % 12) + 12) % 12,
+    other = SOUNDING.filter(o => o[0] !== part && o[1] <= t + 0.03 && o[2] > t + 0.005).map(o => o[3]),
+    under = (n, m) => m - n > 0 && m - n <= 25 && (m - n) % 12 === 1;
+  const keep = notes.filter(n => tri.has(pc(n)) || !(other.some(m => under(n, m)) || notes.some(m => under(n, m))));
+  return keep.length >= 2 ? keep : notes;
+}
+/* hookMid: the middle note of the hook as it plays now (null when there is no hook). The chords keep their top note at or under it */
+let HOOKMID = { k: null, v: null };
+function hookMid() {
+  const P = S.players && S.players.lead;
+  if (!P || P.mute || typeof rollNotes !== 'function') return null;
+  let pat;
+  try {
+    pat = patFor('lead', 'A');
+  } catch (e) {
+    return null;
+  }
+  const k = [S.key, S.scale, S.slots.join(), kn('lead', 'oct', 0), hookKind(), S.chordRate].join('|');
+  if (HOOKMID.pat === pat && HOOKMID.k === k) return HOOKMID.v;
+  let v = null;
+  try {
+    const m = rollNotes('lead', pat)
+      .map(x => x.m)
+      .filter(isFinite)
+      .sort((a, b) => a - b);
+    if (m.length) v = m[m.length >> 1];
+  } catch (e) {}
+  HOOKMID = { pat, k, v };
+  return v;
+}
+/* the chords fold their top notes down (an inversion, not a new chord) until the top sits at or under the hook's middle note, never below D3 */
+function underHook(notes) {
+  const cap = hookMid();
+  if (cap == null || !notes.length) return notes;
+  let n = notes.slice().sort((a, b) => a - b);
+  for (let i = 0; i < n.length && n[n.length - 1] > cap; i++) {
+    const top = n[n.length - 1] - 12;
+    if (top < 50) break;
+    n = [top, ...n.slice(0, -1)].sort((a, b) => a - b);
+  }
+  return n.filter((m, i) => n.indexOf(m) === i);
+}
 /* ===== 10-state.js ===== */
 /* ---------- state ---------- */
 const S = {
@@ -17420,9 +17477,9 @@ function swoopAt(t0, t1, notes) {
 }
 /* string stab with an echo throw: the signpost from the case studies */
 function stringStab(t, ci, nn, ec) {
-  MT('hstr', t, nn || chordNotes(ci, 67), 0.3, 0.8);
-  const notes = nn || chordNotes(ci, 67, true).slice(1),
-    SP = strP(),
+  const notes = rubGuard('hstr', t, nn || chordNotes(ci, 67, true).slice(1), ci);
+  MT('hstr', t, notes, 0.3, 0.8);
+  const SP = strP(),
     HI = strLv('hi');
   ec = ec ?? 0.7;
   if (SP.stab) {
@@ -18137,6 +18194,10 @@ function subNote(t, m, len, o) {
 }
 function bassNote(t, m, len, o) {
   o = o || {};
+  /* v1.003: nothing under E1 (41 Hz): below it phones and most speakers play nothing, it only eats loudness */ while (
+    m < 28
+  )
+    m += 12;
   if (window.NLOG) NLOG.push(['bass', m, S.ciNow, S.bsNow]);
   MT('bass', t, m, len || 0.2, o.v ?? 1);
   if (!o.slide) attOn('bass', t);
@@ -18301,8 +18362,10 @@ function gtrVoicing(ci, sus) {
 function chankHit(t, notes, kind, up, vel, len) {
   notes = notes.map(m => {
     while (m < 52) m += 12;
+    /* v1.003: the guitar stays under C6 (it crowded the top with the strings) */ while (m > 84) m -= 12;
     return m;
   });
+  if (notes.length > 1) notes = rubGuard('chank', t, notes, S.ciNow);
   /* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */ const ghost =
     kind === 'g';
   if (ghost) {
@@ -18427,6 +18490,12 @@ function pianoChord(t, notes, len, vel) {
 const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kevolve', squelch: 'ksquelch' },
   PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
 function keysNote(t, notes, len, o) {
+  /* v1.003: the chords stay under the hook, and leave out a colour note that would rub against another part */
+  if (Array.isArray(notes) && notes.length > 1) {
+    const str = o && (o.forceStr || o.swell);
+    if (!str && !(o && o.noCap)) notes = underHook(notes);
+    notes = rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow);
+  }
   {
     const str = o && (o.forceStr || o.swell);
     len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1);
@@ -32218,6 +32287,7 @@ function setCi(x) {
   S.ciNow = x.ci;
   S.bsNow = x.bs;
 }
+const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'chank', 'keys'];
 function schedStep(t) {
   const d = sd(),
     track = S.mode === 'track' && S.plan;
@@ -32302,7 +32372,8 @@ function schedStep(t) {
   x.jit = () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009);
   x.hv = () => 1 - (0.06 + hu * 0.25) * Math.random();
   if (S.padErase) padEraseStep(x);
-  for (const p of PL) if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) PLAY[p](x);
+  /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
+  for (const p of PLAY_ORDER) if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) PLAY[p](x);
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
   if (S.hookDbl && !x.on('bass') && x.on('lead')) {
     x.shadowOnly = true;
@@ -32622,7 +32693,7 @@ const PLAY = {
     if (x.turn && stabby && x.bs >= 14) {
       if (x.bs === 14 && x.nci !== x.ci) {
         S.pushed = x.bar + 1;
-        keysNote(x.t + x.f('keys') + x.sw, chordNotes(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085 });
+        keysNote(x.t + x.f('keys') + x.sw, chordNotes(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
       }
       if (x.nci !== x.ci) return;
     }
@@ -32633,6 +32704,7 @@ const PLAY = {
     if (lift === 'rest' && x.bs >= 12) return;
     if (lift === 'hit' && x.bs === 11 && !e)
       keysNote(x.t + x.sw + x.f('keys'), keysFloor(S.parallel ? parShape(cc) : vlead(chordNotes(cc, 55))), x.d, {
+        ci: cc,
         stab: 1,
         vel: 0.07 * kn('keys', 'vel', 1) * x.hv()
       });
@@ -32668,6 +32740,7 @@ const PLAY = {
           })(),
           e.len * x.d,
           {
+            ci: cc,
             ...e,
             vel:
               (e.v ? 0.04 + 0.045 * e.v : 0.07) *
@@ -32845,7 +32918,7 @@ function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = strNotes(ci, w),
+    n = rubGuard('hstr', t, strNotes(ci, w), ci),
     HI = strLv('hi'),
     SW = strLv('sw');
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
@@ -32855,6 +32928,7 @@ function playStr(e, t, d, ci, nci) {
   else if (e.t === 'hit') {
     if (SP.stab) {
       attOn('hstr', t);
+      /* v1.003: these hits are written down too (MIDI export) */ MT('hstr', t, n, 0.2, 0.8 * (e.v || 1));
       SP.stab(t, ci, n, (e.v || 1) * HI);
     } else
       keysNote(t, n, 0.08 + 0.2 * mo, {
@@ -32867,13 +32941,17 @@ function playStr(e, t, d, ci, nci) {
   }
   /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
   else if (e.t === 'trem') {
-    if (SP.stab) SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
-    else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
+    if (SP.stab) {
+      MT('hstr', t, n, d, 0.5 * (e.v || 1));
+      SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
+    } else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
   }
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
   else if (e.t === 'swell') {
-    if (SP.swell) SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
-    else
+    if (SP.swell) {
+      MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
+      SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
+    } else
       keysNote(t, strSwellNotes(ci), e.len * d, {
         forceStr: 1,
         swell: 1,

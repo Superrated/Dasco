@@ -472,6 +472,7 @@ function setCi(x) {
   S.ciNow = x.ci;
   S.bsNow = x.bs;
 }
+const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'chank', 'keys'];
 function schedStep(t) {
   const d = sd(),
     track = S.mode === 'track' && S.plan;
@@ -556,7 +557,8 @@ function schedStep(t) {
   x.jit = () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009);
   x.hv = () => 1 - (0.06 + hu * 0.25) * Math.random();
   if (S.padErase) padEraseStep(x);
-  for (const p of PL) if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) PLAY[p](x);
+  /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
+  for (const p of PLAY_ORDER) if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) PLAY[p](x);
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
   if (S.hookDbl && !x.on('bass') && x.on('lead')) {
     x.shadowOnly = true;
@@ -876,7 +878,7 @@ const PLAY = {
     if (x.turn && stabby && x.bs >= 14) {
       if (x.bs === 14 && x.nci !== x.ci) {
         S.pushed = x.bar + 1;
-        keysNote(x.t + x.f('keys') + x.sw, chordNotes(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085 });
+        keysNote(x.t + x.f('keys') + x.sw, chordNotes(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
       }
       if (x.nci !== x.ci) return;
     }
@@ -887,6 +889,7 @@ const PLAY = {
     if (lift === 'rest' && x.bs >= 12) return;
     if (lift === 'hit' && x.bs === 11 && !e)
       keysNote(x.t + x.sw + x.f('keys'), keysFloor(S.parallel ? parShape(cc) : vlead(chordNotes(cc, 55))), x.d, {
+        ci: cc,
         stab: 1,
         vel: 0.07 * kn('keys', 'vel', 1) * x.hv()
       });
@@ -922,6 +925,7 @@ const PLAY = {
           })(),
           e.len * x.d,
           {
+            ci: cc,
             ...e,
             vel:
               (e.v ? 0.04 + 0.045 * e.v : 0.07) *
@@ -1099,7 +1103,7 @@ function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = strNotes(ci, w),
+    n = rubGuard('hstr', t, strNotes(ci, w), ci),
     HI = strLv('hi'),
     SW = strLv('sw');
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
@@ -1109,6 +1113,7 @@ function playStr(e, t, d, ci, nci) {
   else if (e.t === 'hit') {
     if (SP.stab) {
       attOn('hstr', t);
+      /* v1.003: these hits are written down too (MIDI export) */ MT('hstr', t, n, 0.2, 0.8 * (e.v || 1));
       SP.stab(t, ci, n, (e.v || 1) * HI);
     } else
       keysNote(t, n, 0.08 + 0.2 * mo, {
@@ -1121,13 +1126,17 @@ function playStr(e, t, d, ci, nci) {
   }
   /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
   else if (e.t === 'trem') {
-    if (SP.stab) SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
-    else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
+    if (SP.stab) {
+      MT('hstr', t, n, d, 0.5 * (e.v || 1));
+      SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
+    } else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
   }
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
   else if (e.t === 'swell') {
-    if (SP.swell) SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
-    else
+    if (SP.swell) {
+      MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
+      SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
+    } else
       keysNote(t, strSwellNotes(ci), e.len * d, {
         forceStr: 1,
         swell: 1,

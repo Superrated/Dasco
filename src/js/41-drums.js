@@ -1230,9 +1230,9 @@ function swoopAt(t0, t1, notes) {
 }
 /* string stab with an echo throw: the signpost from the case studies */
 function stringStab(t, ci, nn, ec) {
-  MT('hstr', t, nn || chordNotes(ci, 67), 0.3, 0.8);
-  const notes = nn || chordNotes(ci, 67, true).slice(1),
-    SP = strP(),
+  const notes = rubGuard('hstr', t, nn || chordNotes(ci, 67, true).slice(1), ci);
+  MT('hstr', t, notes, 0.3, 0.8);
+  const SP = strP(),
     HI = strLv('hi');
   ec = ec ?? 0.7;
   if (SP.stab) {

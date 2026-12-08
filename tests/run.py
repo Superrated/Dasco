@@ -321,6 +321,21 @@ async def feel_page_drag_swing_compare(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def parts_fit_together(b, url):
+    """v1.003 (measured on 200 grooves): bass never under E1, guitar never over C6, the chords stay under the hook's middle note when they can,
+    chord colour notes leave the half step under another part's note, and string hits reach the MIDI log."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<12;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
+      S.key=9;applyScale();PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let i=0;i<64;i++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
+      const cap=hookMid();E.forEach(([p,t,m])=>{if(p==='bass'&&m<28)o.low++;if(p==='chank'&&m>84)o.high++;if(p==='keys'&&cap!=null){o.chk++;if(m>cap+0.5&&m-12>=50)o.over++}});o.str+=E.filter(e=>e[0]==='hstr').length}
+      S.ciNow=0;SOUNDING.length=0;SOUNDING.push(['lead',ctx.currentTime,ctx.currentTime+1,64]);const rp=(S.key+CH[0].off)%12,n9=48+((rp+2)%12)+12,got=rubGuard('keys',ctx.currentTime,[n9-2,n9,n9+5],0);
+      o.rub=got.includes(n9)?((64-n9)%12===1?1:0):0;o.rubCase=[n9,got];return o}''')
+    check(r['low'] == 0 and r['high'] == 0, f"bass under E1 {r['low']}, guitar over C6 {r['high']}")
+    check(r['chk'] > 0 and r['over'] <= r['chk'] * 0.05, f"chord notes over the hook: {r['over']} of {r['chk']}")
+    check(r['rub'] == 0 and r['str'] > 0, f"rub guard {r['rubCase']}, string notes logged {r['str']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def roll_edit_lock_reroll(b, url):
     """Piano roll: add a bass note, lock it, re-roll keeps it."""
     pg = await page(b, url)

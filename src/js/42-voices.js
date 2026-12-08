@@ -112,6 +112,10 @@ function subNote(t, m, len, o) {
 }
 function bassNote(t, m, len, o) {
   o = o || {};
+  /* v1.003: nothing under E1 (41 Hz): below it phones and most speakers play nothing, it only eats loudness */ while (
+    m < 28
+  )
+    m += 12;
   if (window.NLOG) NLOG.push(['bass', m, S.ciNow, S.bsNow]);
   MT('bass', t, m, len || 0.2, o.v ?? 1);
   if (!o.slide) attOn('bass', t);
@@ -276,8 +280,10 @@ function gtrVoicing(ci, sus) {
 function chankHit(t, notes, kind, up, vel, len) {
   notes = notes.map(m => {
     while (m < 52) m += 12;
+    /* v1.003: the guitar stays under C6 (it crowded the top with the strings) */ while (m > 84) m -= 12;
     return m;
   });
+  if (notes.length > 1) notes = rubGuard('chank', t, notes, S.ciNow);
   /* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */ const ghost =
     kind === 'g';
   if (ghost) {
@@ -402,6 +408,12 @@ function pianoChord(t, notes, len, vel) {
 const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kevolve', squelch: 'ksquelch' },
   PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
 function keysNote(t, notes, len, o) {
+  /* v1.003: the chords stay under the hook, and leave out a colour note that would rub against another part */
+  if (Array.isArray(notes) && notes.length > 1) {
+    const str = o && (o.forceStr || o.swell);
+    if (!str && !(o && o.noCap)) notes = underHook(notes);
+    notes = rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow);
+  }
   {
     const str = o && (o.forceStr || o.swell);
     len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1);
