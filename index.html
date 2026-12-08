@@ -7032,7 +7032,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.130';
+const VERSION = '1.131';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -18996,16 +18996,22 @@ function pew(t) {
   o.start(t);
   o.stop(t + 0.7);
 }
+/* v1.131 (Wim: the white-noise risers sounded cheap) softer: a wide band that stops at 4.5 kHz, darkened, half the level,
+   part of it in the plate so it sounds like air in a room instead of raw hiss; and only every other time a riser is asked for */
+let riserN = 0;
 function riser(t0, t1) {
+  if (riserN++ % 2) return;
   const n = noiseSrc(t0, t1 - t0 + 0.3),
-    f = BQ('bandpass', 300, 2.5),
+    f = BQ('bandpass', 400, 1.1),
+    lp = BQ('lowpass', 5000, 0.6),
     g = G(0);
-  f.frequency.setValueAtTime(300, t0);
-  f.frequency.exponentialRampToValueAtTime(7000, t1);
+  f.frequency.setValueAtTime(400, t0);
+  f.frequency.exponentialRampToValueAtTime(4500, t1);
   g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(0.22, t1);
-  g.gain.setTargetAtTime(0, t1, 0.03);
-  n.connect(f).connect(g).connect(M.keys);
+  g.gain.linearRampToValueAtTime(0.1, t1);
+  g.gain.setTargetAtTime(0, t1, 0.05);
+  n.connect(f).connect(lp).connect(g).connect(M.keys);
+  if (M.plate) g.connect(G(0.5)).connect(M.plate);
 }
 function swoopAt(t0, t1, notes) {
   const f = BQ('lowpass', 1200, 0.6),
