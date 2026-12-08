@@ -276,6 +276,14 @@ function fxBar(b, t) {
   }
 }
 /* what happens on the first 16th of a bar */
+const FLY_PARTS = ['bass', 'keys', 'chank', 'perc', 'lead', 'hstr'];
+function partIn(b, p) {
+  if (b.mute && b.mute[p]) return false;
+  if (p === 'lead') return !!b.hook;
+  if (p === 'hstr') return !!b.strings;
+  if (p === 'bass') return (b.parts || []).includes(p) && !b.bassOut;
+  return (b.parts || []).includes(p);
+}
 function barStart(t, x) {
   evoTick(t, 16 * x.d);
   try {
@@ -330,6 +338,8 @@ function barStart(t, x) {
   }
   const b = thinBar(applyLive({ ...S.plan[S.pbar] })),
     nb = S.plan[S.pbar + 1] || S.plan[0];
+  /* v1.103 FLY-IN: a part that comes in on this bar plays its first note a 16th early, so it flies into the section (the drums stay on the grid) */
+  S.flyIn = S.curBar && b ? FLY_PARTS.filter(p => partIn(b, p) && !partIn(S.curBar, p)) : [];
   S.curBar = b;
   x.b = b;
   handBar(b, x.t, x);
@@ -632,7 +642,18 @@ function schedStep(t) {
   x.hv = () => 1 - (0.06 + hu * 0.25) * Math.random();
   if (S.padErase) padEraseStep(x);
   /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
-  for (const p of PLAY_ORDER) if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) PLAY[p](x);
+  for (const p of PLAY_ORDER)
+    if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
+      if (b && x.bs === 0 && S.flyIn && S.flyIn.includes(p)) {
+        const t0 = x.t;
+        x.t = Math.max(t0 - x.d, ctx.currentTime + 0.003);
+        try {
+          PLAY[p](x);
+        } finally {
+          x.t = t0;
+        }
+      } else PLAY[p](x);
+    }
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
   if (S.hookDbl && !x.on('bass') && x.on('lead')) {
     x.shadowOnly = true;

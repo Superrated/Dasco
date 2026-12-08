@@ -361,7 +361,7 @@ setTimeout(() => {
 const NEW_11 = [
   ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
   ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
-  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish.'],
+  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish. New parts fly in a 16th early.'],
   ['CARDS', 'Every bass sound gets dealt, beats show their feel (SHUFFLE, BROKEN…), new hook cards come up more.'],
   ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone.'],
   ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],

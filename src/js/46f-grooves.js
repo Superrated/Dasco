@@ -104,6 +104,7 @@ const SESSION_KEYS = [
   'abs',
   'alt',
   'blockFresh',
+  'flyIn',
   'bpmSet',
   'bsNow',
   'chordsSet',
