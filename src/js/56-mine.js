@@ -16,7 +16,7 @@ function mineStore() {
     localStorage.setItem(
       MINE_KEY,
       JSON.stringify(
-        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named }) => ({
+        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named, osw }) => ({
           n,
           r,
           d,
@@ -26,7 +26,8 @@ function mineStore() {
           echo,
           del,
           bars,
-          named
+          named,
+          osw
         }))
       )
     );
@@ -979,6 +980,8 @@ function mineUse(H) {
   const i = HOOK_LIB.indexOf(H),
     P = S.players.lead;
   S.hookDbl = false;
+  S.hookTop = false;
+  S.hookOne = !!H.osw;
   S.leadDbl = H.dbl || 0;
   P.spec = { kind: 'riff', hook: i, hookN: H.n };
   P.mute = false;
@@ -1225,6 +1228,25 @@ const MINE_WS = {
 const mineW = (p, O) => (p === 'lead' && O && O.mode && O.mode !== 'chord' ? MINE_WS : MINE_W[p]);
 /* v1.0 the writer, the same on every layer: tap an empty square = a note; tap a note = it is selected (the rows below change it); tap it again = gone.
    Drums and percussion have a lane per sound; UNDO, CLEAR, COPY, PASTE and TO ALL always work on the whole bar (all lanes). */
+/* a new hook filled for you: FROM THE CHORDS plays the top chord note on the chord card's own rhythm (a 3-3-2 riff when the chords are long);
+   ONE NOTE is the key's root on a pushed rhythm. Both are ordinary hooks you can change note by note afterwards */
+function mineStartShape(X, kind) {
+  const ev = [];
+  if (kind === 'top') {
+    X.mode = 'chord';
+    const K = patFor('keys', 'A') || [],
+      on = K.map((e, i) => (e ? i : -1)).filter(i => i >= 0 && i < 64);
+    (on.length >= 6 ? on : [0, 3, 6, 8, 11, 14].flatMap(s => [s, s + 16, s + 32, s + 48])).forEach(s =>
+      ev.push([s, 3, Math.max(1, Math.min(4, (K[s] && Math.round(K[s].len || 1)) || 1)), s % 4 === 0 ? 'ha' : 'h'])
+    );
+  } else {
+    X.mode = 'scale';
+    [0, 3, 6, 8, 11, 14].forEach(s => [0, 16, 32, 48].forEach(o => ev.push([s + o, 4, 1, s === 0 ? 'ha' : 'h'])));
+  }
+  X.ev = ev.sort((a, b) => a[0] - b[0]);
+  X.n = (kind === 'top' ? 'MY CHORD TOP ' : 'MY ONE NOTE ') + HOOK_LIB.filter(H => H.own).length;
+  if (kind === 'one') X.osw = 1;
+}
 function mineWrite(b, p) {
   const W0 = MINE_W[p];
   /* the hook can also be an arp: that has its own designer */ if (
@@ -1248,6 +1270,7 @@ function mineWrite(b, p) {
       MINE_PRE = mineSnap(p);
       MINE_MSG = '';
       const X = W.make(from);
+      if (from === 'top' || from === 'one') mineStartShape(X, from);
       S.mineNew = false;
       W.store();
       W.apply(X);
@@ -1297,6 +1320,11 @@ function mineWrite(b, p) {
             S.mineNew = false;
             mineSheet(p, 'write');
           })
+        ),
+        /* v1.029 two more ways to start a hook: the top notes of your chords, or one note with a pushed rhythm */
+        row(
+          btn('✨ FROM THE CHORDS', () => go('top')),
+          btn('✨ ONE NOTE', () => go('one'))
         )
       );
     }
