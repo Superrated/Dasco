@@ -135,7 +135,52 @@ function rateSave(R) {
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
 /* v1.142 REVIEW SONGS: one short song per pack with all its sections and tricks, about 70 s each (every block plays its last 4 bars),
    so all packs fit in about 15 minutes. Same groove deal as the GROOVES step (seeded), rated 2-10, ✗ on any section or trick you dislike */
+/* v1.158 THE FIX for "everything sounds bad to meh": the test grooves and songs were dealt ON TOP of your own groove. Your sampled loop
+   (which can take over the chords or the hook), your vocals, your knob settings, FEEL offsets, pack knobs and song tricks all stayed on,
+   so every test groove had the same foreign loop and settings mixed in. Now each one starts clean; DONE brings your groove back exactly. */
+let rateFull = null;
+function rateNeutral() {
+  if (!rateFull) rateFull = { snap: snapshot(), smpOn: !!(S.smp && S.smp.on), name: S.loopName || '' };
+  try {
+    if (S.keyLift) keyLift(false);
+  } catch (e) {
+    quiet(e);
+  }
+  if (S.smp) S.smp.on = false;
+  try {
+    smpApply();
+  } catch (e) {
+    quiet(e);
+  }
+  S.voxSilent = true;
+  S.solo = null;
+  S.kn = {};
+  S.feel = {};
+  S.pkKn = {};
+  S.blkSet = {};
+  S.leadDbl = 0;
+  S.hookLenMul = 1;
+  S.bassFollow = S.gtrFollow = undefined;
+  S.bassStyle = S.hookKind = null;
+  S.kit = S.percSnd = S.bassTone = S.gtrSnd = S.keysSound = S.hookTone = S.strSnd = null;
+  S.swing = null;
+  S.scale = 'aeolian';
+  try {
+    flagsClear();
+  } catch (e) {
+    quiet(e);
+  }
+  PL.forEach(p => {
+    const P = S.players[p];
+    P.mute = false;
+    P.kept = false;
+    P.lock = false;
+    P.mor = null;
+    P.dens = DEFDENS[p];
+  });
+}
 function rateDeal(i, pk) {
+  rateNeutral();
   const r0 = Math.random,
     info = { cards: {} };
   let s = 1000 + i * 7919;
@@ -219,32 +264,7 @@ function ratePool(p, tab) {
       id: 'groove/pat/' + (i + 1),
       name: 'GROOVE ' + (i + 1) + (G[i + 1] ? ' · ' + G[i + 1].pack.toUpperCase() : ''),
       use: () => {
-        const r0 = Math.random;
-        let s = 1000 + i * 7919;
-        Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
-        const info = { cards: {} };
-        try {
-          if (S.playing) stop();
-          S.mode = 'walk';
-          S.plan = null;
-          const pk = PACKS[i % PACKS.length];
-          setPack(pk.id);
-          info.pack = pk.id;
-          const bc = dealBpm();
-          pickBpm(bc[0]);
-          const kc = dealKeys();
-          pickKey(kc[0]);
-          info.bpm = S.bpm;
-          info.key = kc[0].title;
-          ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'].forEach(q => {
-            const c = dealFit(q)[0];
-            applyCard(c);
-            info.cards[q] = c.title + ' / ' + sndId(q);
-          });
-          S.walk.step = WALK.length - 1;
-        } finally {
-          Math.random = r0;
-        }
+        const info = rateDeal(i, PACKS[i % PACKS.length]);
         G[i + 1] = info;
         try {
           localStorage.setItem(RATE_GROOVES, JSON.stringify(G));
@@ -518,6 +538,23 @@ function rateSnapTake() {
 function rateRestore() {
   S.revOrder = null;
   S.revShort = false;
+  S.voxSilent = false;
+  if (rateFull) {
+    const F = rateFull;
+    rateFull = null;
+    rateSnap = null;
+    try {
+      if (S.playing) stop();
+      grooveApply({ s: F.snap, name: F.name });
+      if (S.smp) S.smp.on = F.smpOn;
+      smpApply();
+      dirty();
+      refreshWalk();
+    } catch (e) {
+      quiet(e);
+    }
+    return;
+  }
   const R = rateSnap;
   if (!R) return;
   PL.forEach((p, i) => {

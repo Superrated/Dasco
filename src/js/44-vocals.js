@@ -1,6 +1,6 @@
 function playVox(i, t) {
   const v = S.vox[i];
-  if (!v.buf || !ctx) return;
+  if (!v.buf || !ctx || S.voxSilent) return;
   if (v.rev && !v.bufR) {
     const d = v.buf.getChannelData(0),
       r = ctx.createBuffer(1, d.length, v.buf.sampleRate),
