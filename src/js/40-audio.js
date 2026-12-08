@@ -284,6 +284,10 @@ function ensureAudio() {
     /* v1.105 the hook: a second high-pass (24 dB/oct from ~170 Hz), so low hook sounds stay off the bass; then HOOK LIFT, which keeps the hook at least as loud as the chords (hookRide) */
     if (p === 'lead') {
       n = n.connect(BQ('highpass', 170, 0.7));
+      /* v1.106 the hook owned 40-75% of the muddy 200-500 Hz band in a test: -3 dB around 320 Hz, its overtones carry it */
+      const hm = BQ('peaking', 320, 0.9);
+      hm.gain.value = -3;
+      n = n.connect(hm);
       M.leadPre = n;
       M.hookLift = G(1);
       n = n.connect(M.hookLift);
@@ -1219,8 +1223,11 @@ function hookMeter() {
     M.anLead = ctx.createAnalyser();
     M.anKeys = ctx.createAnalyser();
     M.anLead.fftSize = M.anKeys.fftSize = 512;
-    M.leadPre.connect(M.anLead);
-    M.post.keys.connect(M.anKeys);
+    /* v1.106 measured above ~700 Hz, where the ear hears the hook: a lift no longer pushes the low mids */
+    const h1 = BQ('highpass', 700, 0.7),
+      h2 = BQ('highpass', 700, 0.7);
+    M.leadPre.connect(h1).connect(M.anLead);
+    M.post.keys.connect(h2).connect(M.anKeys);
     HR.buf = new Float32Array(512);
     HR.g = 1;
   }

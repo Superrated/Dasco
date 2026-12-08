@@ -988,7 +988,7 @@ const RR = [
 ];
 /* v1.014 TUNED KICK: every kit's kick had a fixed pitch between A and B, whatever the key. Now the kick is retuned to the key's root, or its fifth
    when that is closer, by 3 semitones at most (more would change its length and punch). The acoustic kits (LIVE, ROOM) have no clear pitch and stay as they are */
-const KICK_UNTUNED = { LIVE: 1, ROOM: 1 };
+const KICK_UNTUNED = {}; /* v1.106 LIVE and ROOM measured a clear pitch (46-53 Hz) and sat 2-3 semitones off the key: tuned too now */
 function kickHz(b) {
   if (b._hz !== undefined) return b._hz;
   const d = b.getChannelData(0),
@@ -996,7 +996,21 @@ function kickHz(b) {
     a = Math.floor(sr * 0.06),
     z = Math.min(d.length, Math.floor(sr * 0.22)),
     zc = [];
-  for (let i = a + 1; i < z; i++) if (d[i - 1] < 0 && d[i] >= 0) zc.push(i);
+  /* v1.106 the kick's own low end only: a 4-pole low-pass at ~110 Hz first, so clicks, noise and overtones (LO-FI HOUSE measured its 2nd harmonic) are not counted */
+  const k = 1 - Math.exp((-2 * Math.PI * 110) / sr),
+    y = new Float32Array(z);
+  let p1 = 0,
+    p2 = 0,
+    p3 = 0,
+    p4 = 0;
+  for (let i = 0; i < z; i++) {
+    p1 += k * (d[i] - p1);
+    p2 += k * (p1 - p2);
+    p3 += k * (p2 - p3);
+    p4 += k * (p3 - p4);
+    y[i] = p4;
+  }
+  for (let i = a + 1; i < z; i++) if (y[i - 1] < 0 && y[i] >= 0) zc.push(i);
   const f = zc.length > 2 ? (sr * (zc.length - 1)) / (zc[zc.length - 1] - zc[0]) : 0;
   b._hz = f > 30 && f < 120 ? f : 0;
   return b._hz;
