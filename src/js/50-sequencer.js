@@ -200,11 +200,11 @@ const PLAY={
    else LN(t,m0,e.len*d*.9*(e.vl===0?.35:1),e.slide,o)}
   else{let m=leadPitch(e)-(e.i!=null?12:0);/* v0.177: written hooks sit an octave lower */if(!e.fix&&(bs%4===0||(e.len||1)>=3)){const ct=chordNotes(ci,48,true).map(q=>q%12);let best=m,bd=9;for(let q=m-2;q<=m+2;q++)if(ct.includes(((q%12)+12)%12)&&Math.abs(q-m)<bd){bd=Math.abs(q-m);best=q}m=best}
    LN(t+(e.dt||0)*d,m,e.len*d*.9,e.slide,{kind:hookTone(),vel:e.acc?1.15:1})}},
- hstr(x){if(S.strDbl)return;const {d,ci,b}=x,t=x.t+x.sw;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
+ hstr(x){if(S.strDbl)return;const {d,ci,b}=x,t=x.t+x.sw;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci,x.nci)}};
 
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
 function strNotes(ci,w){let n=chordNotes(ci,67,true).slice(1).sort((a,b)=>a-b);{const o=12*kn('hstr','oct',0);if(o)n=n.map(m=>m+o)}if(w>.33&&n.length>2){n[1]-=12;n.sort((a,b)=>a-b)}if(w>.66)n=[n[0]-12,...n,n.at(-1)+12];return n}
-function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.3),SP=strP(),n=strNotes(ci,w),HI=strLv('hi'),SW=strLv('sw');if(!SP.stab&&(e.t==='swell'||e.t==='hit'||e.t==='stab'))bowNoise(t,e.t==='swell'?e.len*d:.2,e.t==='swell'?.7:1);
+function playStr(e,t,d,ci,nci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.3),SP=strP(),n=strNotes(ci,w),HI=strLv('hi'),SW=strLv('sw');if(!SP.stab&&(e.t==='swell'||e.t==='hit'||e.t==='stab'))bowNoise(t,e.t==='swell'?e.len*d:.2,e.t==='swell'?.7:1);
   if(S.brassFall&&strKind()==='pbrsec'&&(e.t==='stab'||e.t==='hit'))brassFall(t+.12,n.at(-1),M.hstr);
   if(e.t==='stab')stringStab(t,ci,n,.3+mo*.6);
   else if(e.t==='hit'){if(SP.stab){attOn('hstr',t);SP.stab(t,ci,n,(e.v||1)*HI)}else keysNote(t,n,.08+.2*mo,{/* MOTION: short jabs to longer bowed chords */forceStr:1,stab:1,reg:SP.reg,vel:.08*(e.v||1),lv:HI})}
@@ -217,7 +217,7 @@ function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.
   else if(e.t==='fall')pullDown(t,ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */
   else if(e.t==='drip'){const top=chordNotes(ci,72).at(-1);hsNote(t,top,d*.9,0);hsNote(t+d,top-(SCALE.includes(((top-1-S.key)%12+12)%12)?1:2),d*.7,1)}
-  else if(e.t==='line')hsNote(t,hsPitch(e,ci)+(w>.66?12:0),e.len*d*.95*(e.vl===0?.35:1),e.slide,e.vl!=null?VEL_GAIN[e.vl]:undefined)}
+  else if(e.t==='line')hsNote(t,hsPitch(e,ci,nci)+(w>.66?12:0),e.len*d*.95*(e.vl===0?.35:1),e.slide,e.vl!=null?VEL_GAIN[e.vl]:undefined)}
 
 /* dub throw: a clap and a rim shot thrown into a long echo tail at the end of a phrase */
 function dubThrow(t,ci){hit('clap',t,.7,-.2,M.echoIn);hit('rim',t+sd()*3,.5,.3,M.echoIn);

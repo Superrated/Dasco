@@ -119,8 +119,18 @@ function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&
   f.connect(g).connect(M.lead);os.concat([lfo]).forEach(o=>o.start(t));
   const h={stop(at){g.gain.setTargetAtTime(0,at,.05);os.concat([lfo]).forEach(o=>{try{o.stop(at+.4)}catch(e){}})}};if(len!=null)h.stop(t+len);return h}
 /* high mono string line */
-function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);if(e.raw)return m;/* a passing note keeps its scale step */const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
-  for(let x=m-3;x<=m+3;x++){if(ct.includes(((x%12)+12)%12)&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
+/* a string line note. Plain notes land on the nearest note of the chord. v1.0, so that pickups and falls never clash:
+   ap:   a passing note, counted in scale steps from the note the line lands on (ap -2, -1 climb into it, +2, +1 fall onto it). With nx the landing is in the next bar,
+         so it is worked out on the next chord: the run always leads to where it is going
+   nine: the long note is the chord's ninth where that note is in the key, and the nearest chord note where it is not
+   and whatever comes out a half step above a note of the chord that is sounding drops onto that chord note */
+function hsPitch(e,ci,nci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),pc=x=>((x%12)+12)%12,tones=c=>chordNotes(c,60,true).map(pc);
+  const land=c=>{const ct=tones(c);let best=m,bd=99;for(let x=m-3;x<=m+3;x++){if(ct.includes(pc(x))&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best};
+  const lc=e.nx&&nci!=null?nci:ci;let out=land(lc);
+  if(e.nine){const want=pc(S.key+CH[lc].off+2),sc=SCALE.map(x=>pc(x+S.key));if(sc.includes(want)){let b=out,bd=99;for(let x=m-6;x<=m+6;x++)if(pc(x)===want&&Math.abs(x-m)<bd){bd=Math.abs(x-m);b=x}out=b}}
+  if(e.ap)out=scStep(out,e.ap);
+  if(e.ap||e.nine){const ct=tones(ci);if(!ct.includes(pc(out))&&ct.includes(pc(out-1)))out-=1}
+  return out}
 function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);const SP=strP(),LI=strLv('li'),wd=kn('hstr','width',.3)>.33,mo=kn('hstr','motion',.3);if(!SP.line)bowNoise(t,len||.4,.8*LI);/* no bow hiss on plucked or struck sounds */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
   if(SP.line){attOn('hstr',t);SP.line(t,m,len,(vel??1)*LI);if(wd)SP.line(t,m+12,len,(vel??1)*LI*.6);return}if(MI&&SP.pk){miPost({t,ev:'ps',notes:wd?[m,m+12]:[m],len:len||.4,kind:SP.pk,vel:.85*(vel??1)*LI*(wd?.8:1),a:attSecs('hstr'),cm:strCm()});return}if(MI){miPost({t,ev:'hs',m,len,vel:(vel??1)*LI,vs:.4+2*mo,oct:!!(S.hsOct||SP.oct||wd),a:attSecs('hstr')||null,reg:(kn('hstr','tone',.5)!==.5||evoMode('hstr')!=='off')?strReg(.75):null});return}
