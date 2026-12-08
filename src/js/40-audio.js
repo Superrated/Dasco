@@ -75,7 +75,7 @@ function ensureAudio() {
   M.master.connect(M.subCut1).connect(M.subCut2).connect(M.sweepHP).connect(monoLows(M.glue));
   /* v1.174 TAPE: a head bump (+1.5 dB around 95 Hz) and a slightly softer top, the record sound */
   M.tapeBump = BQ('peaking', 95, 0.9);
-  M.tapeBump.gain.value = 1.5;
+  M.tapeBump.gain.value = 0.8;
   M.tapeLP.frequency.value = 14000;
   /* v0.238: the high-pass sweep for the block FILTER options */ M.glue
     .connect(M.wow)
@@ -684,7 +684,7 @@ function ensureAudio() {
      ROOM: four short early reflections (11-29 ms, darkened) around chords, strings, hook and guitar, as if played in a room */
   {
     const ny = DC(-34, 8, 6, 0.006, 0.16);
-    M.nyWet = G(0.32);
+    M.nyWet = G(0.17); /* v1.175 Wim: too much, about half */
     M.musicBus.connect(ny).connect(M.nyWet).connect(M.master);
     const h1 = BQ('highpass', 150, 0.7),
       l1 = BQ('lowpass', 600, 0.7),
@@ -696,12 +696,12 @@ function ensureAudio() {
       c[i] = Math.tanh(3 * x + 0.15 * x * x) / Math.tanh(3);
     }
     sh.curve = c;
-    M.warmWet = G(0.11);
+    M.warmWet = G(0.06);
     M.musicBus.connect(h1).connect(l1).connect(G(2.2)).connect(sh).connect(h2).connect(M.warmWet).connect(M.master);
     const rin = G(1),
       rlp = BQ('lowpass', 3800, 0.6),
       rhp = BQ('highpass', 250, 0.6);
-    M.roomWet = G(1);
+    M.roomWet = G(0.55);
     rin.connect(rhp).connect(rlp);
     [
       [0.011, -0.7, 0.5],
