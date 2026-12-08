@@ -358,6 +358,17 @@ setTimeout(() => {
   }
 }, 900);
 /* v1.1 WHAT'S NEW: shown once to someone who used the app before (a first start gets the welcome pages instead) */
+/* v1.2 WHAT'S NEW */
+const NEW_12 = [
+  ['SOUND WORLDS', 'Your TEMPO card sets the style: sounds, chords, scales and packs lean towards it.'],
+  ['RUNS', 'Hook pickups, string runs, gospel piano, bass walk-ups and guitar slides at the end of a phrase.'],
+  ['CARDS', 'The cards you pick come back (★). A big ✎ EDIT. One bold chord card in every deal.'],
+  ['SONGS', 'They get to the hook sooner. A drummer\'s break instead of a snare roll.'],
+  ['SOUNDS', 'A new ITALO SQUARE, CHOIR PAD, HOUSE PIANO, SPICCATO, MARIMBA, CELESTA. A DRIVE knob on the guitar.'],
+  ['WRITE & HUM', '🎯 FIT moves notes that rub onto the chords. ◂ ▸ move a note.'],
+  ['VOCALS & LOOPS', 'Pick the MIC. The sound stays full after recording. SOLO on the loop picks.'],
+  ['SMOOTHER', 'Lighter on phones, and a hiccup no longer turns into a mess.']
+];
 const NEW_11 = [
   ['HOOKS', 'FM CLAV, BRASS, TRUMPET, STRINGS and STRING MACHINE. Push and gap cards. Accents, glides, an echo that fits the hook.'],
   ['SONGS', 'A break melody from your hook, false drops, a solo, key changes, bass teases, reversed crashes, echo-out endings.'],
@@ -370,13 +381,13 @@ const NEW_11 = [
 ];
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new13')) return;
-    localStorage.setItem('dd_new13', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new14')) return;
+    localStorage.setItem('dd_new14', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
-      b.append(el('h2', '', "WHAT'S NEW"));
+      b.append(el('h2', '', "WHAT'S NEW IN 1.2"));
       const L = el('div', 'newlist');
-      NEW_11.forEach(([h, t]) => {
+      NEW_12.forEach(([h, t]) => {
         const r = el('p', '');
         r.append(el('b', '', h + ' '), document.createTextNode(t));
         L.append(r);

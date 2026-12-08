@@ -725,7 +725,20 @@ async function perfSheet() {
   sheet(b => {
     b.append(el('h2', '', 'PERF TEST'), el('p', '', 'About 20 seconds. Keep the screen on, don\'t touch it.'), out, row(btn('DONE', closeSheet, 'gold')));
   });
-  say('1/2 render speed…');
+  /* v1.199 the app opens on a blank groove: then the test plays a full one (every part, heavy sounds) and puts yours back afterwards */
+  const cur = (S.walk && S.walk.cur) || {},
+    empty = !PL.some(p => cur[p]),
+    keepG = empty ? null : { s: snapshot(), name: S.loopName || '' },
+    blank = empty ? { s: snapshot(), name: S.loopName || '' } : null;
+  if (empty) {
+    ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
+      const c = deal(p)[0];
+      applyCard(c);
+      S.walk.cur[p] = c;
+    });
+    S.walk.step = WALK.indexOf('hstr');
+  }
+  say((empty ? 'No groove yet: playing a test groove. ' : '') + '1/2 render speed…');
   const R = {};
   try {
     const keep = window.exportPack;
@@ -794,7 +807,7 @@ async function perfSheet() {
     ok = st === 0 && worst < 120 && minAhead > 0.04 && (peak == null || peak < 90);
   const txt =
     'PERF ' + (ok ? 'GOOD' : 'TIGHT') + (load != null ? ' · engine load ' + load + '% (peak ' + peak + '%, dropouts ' + Math.round(cap.under * 1000) / 10 + '%)' : ' · engine load: not reported by this browser') + ' · export ' + v + ' real time · hitches ' + hitch + ' (worst ' + Math.round(worst) + ' ms) · stutters ' + st +
-    ' · min margin ' + Math.round(minAhead * 1000) + ' ms · cached notes ' + (typeof NOTE_CACHE !== 'undefined' ? NOTE_CACHE.size : 0) + ' · ' + (navigator.hardwareConcurrency || '?') + ' cores';
+    ' · min margin ' + Math.round(minAhead * 1000) + 'ms · ' + (empty ? 'test groove' : 'your groove') + ' · cached notes ' + (typeof NOTE_CACHE !== 'undefined' ? NOTE_CACHE.size : 0) + ' · ' + (navigator.hardwareConcurrency || '?') + ' cores';
   say(txt);
   try {
     navigator.clipboard && navigator.clipboard.writeText(txt);
@@ -802,6 +815,15 @@ async function perfSheet() {
     quiet(e);
   }
   sgtSay('Perf test done (copied): ' + (ok ? 'all good.' : 'the phone is working hard.'));
+  if (blank) {
+    stop();
+    try {
+      newLoop(true);
+      goStep(0);
+    } catch (e) {
+      quiet(e);
+    }
+  }
 }
 /* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
    COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */
