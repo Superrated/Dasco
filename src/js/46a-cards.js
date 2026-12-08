@@ -107,10 +107,31 @@ const MEM_CARDS = [
   { n: 'DEEP MEMORY', s: 'two hits, lots of air', c: [0, 0, 4, 5], own: '9.....9.........', snd: 'dxep' },
   { n: 'BRASS MEMORY', s: 'one brass shape, hit hard', c: [0, 4, 2, 5], own: '9...9..9..9...9.', snd: 'brass' },
   /* v1.005 PIANO HOUSE (np: voiced chords, not one sliding shape): the bright workstation piano on the 3-3-2 riff of late-80s and 90s piano house, and a pushed anthem version */
-  { n: 'PIANO HOUSE', s: 'bright piano on the 3-3-2 riff', c: [0, 4, 5, 4], own: '9..9..9.9..9..9.', snd: 'm1piano', np: 1 },
+  {
+    n: 'PIANO HOUSE',
+    s: 'bright piano on the 3-3-2 riff',
+    c: [0, 4, 5, 4],
+    own: '9..9..9.9..9..9.',
+    snd: 'm1piano',
+    np: 1
+  },
   /* v1.013 a Detroit string stab: fast, pushed hits on the 8-bit strings */
-  { n: 'STRING STABS', s: 'grainy 8-bit strings, fast and pushed', c: [0, 5, 4, 3], own: '9..9.9..9..9.99.', snd: 'bitstr', np: 1 },
-  { n: 'PIANO ANTHEM', s: 'pushed piano, hands in the air', c: [0, 2, 4, 5], own: '9..9..9...9..9.7', snd: 'm1piano', np: 1 },
+  {
+    n: 'STRING STABS',
+    s: 'grainy 8-bit strings, fast and pushed',
+    c: [0, 5, 4, 3],
+    own: '9..9.9..9..9.99.',
+    snd: 'bitstr',
+    np: 1
+  },
+  {
+    n: 'PIANO ANTHEM',
+    s: 'pushed piano, hands in the air',
+    c: [0, 2, 4, 5],
+    own: '9..9..9...9..9.7',
+    snd: 'm1piano',
+    np: 1
+  },
   /* v1.0 DEEP BREATH (np: not a chord-memory card): one chord for all four bars; soft hits on 1, 2 and 3, the main stab on the and of 3, one more on the and of 4,
     and a little push at the end of bar 2. The rhythm of the chord on a deep house record we measured */
   {
@@ -208,6 +229,7 @@ const BASS_NAMES = {
   dub: 'DUB HOLD',
   held: 'LONG ROOTS',
   evolve: 'EVOLVING',
+  bounce: 'HOUSE BOUNCE',
   pulse: 'PULSE PUMP'
 };
 const GTR_NAMES = [
