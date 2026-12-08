@@ -2,7 +2,7 @@
    Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
-const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove'];
+const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs'];
 /* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
 const RATE_GROOVES = 'dd_rate_grooves';
 /* v1.123 a note per item (what to change), kept next to the ratings and copied with them */
@@ -24,7 +24,8 @@ const RATE_LABEL = {
   lead: 'HOOK',
   hstr: 'STRINGS',
   song: 'SONG',
-  groove: 'GROOVES'
+  groove: 'GROOVES',
+  songs: 'SONGS'
 };
 const PERC_NAMES = [
   'classic',
@@ -132,7 +133,80 @@ function rateSave(R) {
   }
 }
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
+/* v1.142 REVIEW SONGS: one short song per pack with all its sections and tricks, about 70 s each (every block plays its last 4 bars),
+   so all packs fit in about 15 minutes. Same groove deal as the GROOVES step (seeded), rated 2-10, ✗ on any section or trick you dislike */
+function rateDeal(i, pk) {
+  const r0 = Math.random,
+    info = { cards: {} };
+  let s = 1000 + i * 7919;
+  Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  try {
+    if (S.playing) stop();
+    S.mode = 'walk';
+    S.plan = null;
+    setPack(pk.id);
+    info.pack = pk.id;
+    const bc = dealBpm();
+    pickBpm(bc[0]);
+    const kc = dealKeys();
+    pickKey(kc[0]);
+    info.bpm = S.bpm;
+    info.key = kc[0].title;
+    RATE_PARTS.forEach(q => {
+      const c = dealFit(q)[0];
+      applyCard(c);
+      info.cards[q] = c.title + ' / ' + sndId(q);
+    });
+    S.walk.step = WALK.length - 1;
+  } finally {
+    Math.random = r0;
+  }
+  return info;
+}
+const revOrderFor = () => {
+  const F = repOrder(packOrder(curPack(), 'radio')),
+    out = [];
+  /* every section once, the PEAK twice (the second time is where KEY UP and the big finish happen) */
+  let pk = 0;
+  F.forEach(k => {
+    if (k === 6 ? ++pk > 2 : out.includes(k)) return;
+    out.push(k);
+  });
+  return out;
+};
+function revSongParts(F, id) {
+  const secs = [];
+  F.forEach(k => {
+    const n = BLOCKS[k].name;
+    if (!secs.includes(n)) secs.push(n);
+  });
+  return secs.concat(packTags(id).filter(t => t !== 'PACK MOVES OFF'));
+}
 function ratePool(p, tab) {
+  if (p === 'songs')
+    return PACKS.map((pk, i) => ({
+      id: 'songs/pat/' + pk.id,
+      name: 'SONG · ' + pk.n,
+      use: () => {
+        const info = rateDeal(500 + i, pk);
+        S.revOrder = revOrderFor();
+        S.revShort = true;
+        info.order = S.revOrder.map(k => BLOCKS[k].name).join(' ');
+        try {
+          const G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
+          G['song:' + pk.id] = info;
+          localStorage.setItem(RATE_GROOVES, JSON.stringify(G));
+        } catch (e) {
+          quiet(e);
+        }
+        try {
+          buildBlocks();
+        } catch (e) {
+          quiet(e);
+        }
+        songJump(0, { fromBar: 4 });
+      }
+    }));
   /* v1.123 SONG: every section of the song on the pack that is picked (SECTIONS), or every pack (PACKS) */
   if (p === 'groove') {
     let G = {};
@@ -392,6 +466,32 @@ function rateText() {
           .join('\n') +
         '\n';
   }
+  {
+    let G = {};
+    try {
+      G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
+    } catch (e) {
+      quiet(e);
+    }
+    const rated = Object.keys(R0).filter(k => k.startsWith('songs/pat/') && /^g\d+$/.test(R0[k]));
+    if (rated.length)
+      out +=
+        '\nSONG RATINGS (out of 10, short review songs)\n' +
+        rated
+          .map(k => {
+            const id = k.split('/')[2],
+              g = G['song:' + id] || {},
+              bad = Object.keys(R0)
+                .filter(q => q.startsWith('songs/part/' + id + '/'))
+                .map(q => q.split('/').slice(3).join('/'));
+            return (
+              'SONG ' + id + ': ' + R0[k].slice(1) + '/10' + (bad.length ? ' [✗ ' + bad.join(', ') + ']' : '') + ' · ' + (g.bpm || '') + ' ' + (g.key || '') +
+              ' · ' + (g.order || '') + ' · ' + Object.entries(g.cards || {}).map(([p, c]) => p + ': ' + c).join(' | ')
+            );
+          })
+          .join('\n') +
+        '\n';
+  }
   const N = rateNotes(),
     ks = Object.keys(N);
   if (ks.length) out += '\nNOTES\n' + ks.map(k => k.replace('/pat/', ' ').replace('/snd/', ' sound ') + ': ' + N[k]).join('\n') + '\n';
@@ -416,6 +516,8 @@ function rateSnapTake() {
   };
 }
 function rateRestore() {
+  S.revOrder = null;
+  S.revShort = false;
   const R = rateSnap;
   if (!R) return;
   PL.forEach((p, i) => {
@@ -452,6 +554,10 @@ function rateSheet(p) {
     }
   }
   if (!rateSnap) rateTake();
+  if (rateP !== 'songs') {
+    S.revOrder = null;
+    S.revShort = false;
+  }
   let L = ratePool(rateP, rateTab);
   if (!L.length && rateTab === 'snd') {
     rateTab = 'pat';
@@ -528,7 +634,7 @@ function rateSheet(p) {
     b.append(
       el('h2', '', 'RATE · ' + RATE_LABEL[rateP]),
       steps,
-      rateP === 'groove' && x ? rateGroovePartsUI(x.id) : tabs,
+      rateP === 'groove' && x ? rateGroovePartsUI(x.id) : rateP === 'songs' && x ? rateSongPartsUI(x) : tabs,
       el(
         'p',
         'rcount',
@@ -574,7 +680,7 @@ function rateSheet(p) {
       b.append(pic);
     }
     b.append(
-      rateP === 'groove'
+      rateP === 'groove' || rateP === 'songs'
         ? row(...[2, 4, 6, 8, 10].map(n => mk(String(n), 'g' + n, n >= 8 ? 'gold' : n <= 2 ? 'rdrop' : '')))
         : row(mk('DROP', 'drop', 'rdrop'), mk('MAYBE', 'maybe', ''), mk('KEEP', 'keep', 'gold')),
       row(
@@ -611,6 +717,39 @@ function rateSheet(p) {
 const RATE_PARTS = ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'],
   RATE_PV = ['', 'bad'],
   RATE_PI = { good: '✓', ok: '~', bad: '✗', '': '' };
+function rateSongPartsUI(x) {
+  const id = x.id.split('/')[2],
+    F = S.revOrder || revOrderFor(),
+    box = el('div', 'rparts'),
+    now = el('p', 'rcount', '');
+  box.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0';
+  revSongParts(F, id).forEach(p => {
+    const key = 'songs/part/' + id + '/' + p,
+      on = () => !!rateLoad()[key],
+      b = btn(p + (on() ? ' ✗' : ''), () => {
+        const R = rateLoad();
+        if (on()) delete R[key];
+        else R[key] = 'bad';
+        rateSave(R);
+        b.textContent = p + (on() ? ' ✗' : '');
+        b.classList.toggle('on', on());
+      });
+    if (on()) b.classList.add('on');
+    b.style.cssText = 'padding:6px 2px;font-size:10px';
+    box.append(b);
+  });
+  /* where the song is now, so you know what you are hearing */
+  const tick = () => {
+    if (!now.isConnected && now._t) return clearInterval(now._t);
+    const blk = BLOCKS[S.blk];
+    now.textContent = S.playing && S.revOrder ? 'NOW: ' + (blk ? blk.name : '') + ' · ' + (S.songPos + 1) + ' / ' + F.length : 'Song over: rate it, then NEXT';
+  };
+  now._t = setInterval(tick, 400);
+  setTimeout(tick, 50);
+  const w = el('div');
+  w.append(now, box);
+  return w;
+}
 function rateGroovePartsUI(gid) {
   const n = gid.split('/')[2],
     box = el('div', 'rparts');

@@ -425,7 +425,8 @@ function packOrder(pk, form) {
   }
   return (_poCache[key] = out);
 }
-const songOrder = () => repOrder(packOrder());
+/* v1.142 S.revOrder: the short review song of RATE ALL › SONGS plays instead */
+const songOrder = () => S.revOrder || repOrder(packOrder());
 const BUILD_NAME = {
   chime: 'chime shimmer',
   timp: 'timpani roll',

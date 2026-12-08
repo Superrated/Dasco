@@ -318,6 +318,8 @@ function barStart(t, x) {
       quiet(e);
     }
     S.blockFresh = true;
+    /* v1.142 REVIEW SONGS: every block plays only its last 4 bars (where its fills, teases and transitions are) */
+    if (S.revShort) S.pbar = 4;
     if (S.mode === 'track' && S.songView === 'mix') setTimeout(() => songViewDraw(), 120);
     if (S.landDrop) {
       packLand(S.landDrop, S.plan);

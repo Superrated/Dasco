@@ -577,12 +577,12 @@ const VOX_STY = [
 const VOX_MAIN = ['clean', 'dub', 'dreamy', 'swell', 'tune', 'vocoder'];
 /* v1.140 the 8 sound cards on STYLE (older looks above still load from saved grooves and the library) */
 VOX_STY.push(
-  ['tuned', 'TUNED', { fx: 'tune', dbl: true, space: true }],
-  ['diva', 'DIVA', { fx: 'diva', dbl: true, space: true }],
+  ['tuned', 'TUNED', { fx: 'tune', dbl: true, space: true, lvl: 1.12 }],
+  ['diva', 'DIVA', { fx: 'diva', dbl: true, space: true, lvl: 1.26 }],
   ['harmony', 'HARMONY', { fx: 'harm', space: true }],
-  ['chops', 'CHOPS', { fx: 'chop', echo: true }],
+  ['chops', 'CHOPS', { fx: 'chop', echo: true, lvl: 1.19 }],
   ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
-  ['radio2', 'RADIO', { worn: 2, echo: true }]
+  ['radio2', 'RADIO', { worn: 2, echo: true, lvl: 0.89 }]
 );
 const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
   VOX_CARD_TIPS = {
@@ -608,6 +608,8 @@ function voxStyApply(v, k) {
   VOX_FLAGS.forEach(f => (v[f] = false));
   v.fx = 'none';
   v.worn = 0;
+  /* v1.142 each card is level-matched (measured): lvl evens out the loudness between cards */
+  v.lvl = k === 'dreamy' ? 1.26 : 1;
   Object.assign(v, P);
   v.sty = k;
   if (v.swell) swellPrep(v);

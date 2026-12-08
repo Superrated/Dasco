@@ -34,7 +34,7 @@ function playVox(i, t) {
   const rate = Math.pow(2, (v.tune + (v.fx === 'diva' && !v.rev && !(v.ss_diva && v.ss_diva.b) ? 5 : 0)) / 12),
     beat = 60 / S.bpm,
     dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1) + (v.canon ? 4 * beat : 0);
-  const g = G(1);
+  const g = G(v.lvl || 1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
   S.vox.forEach((q, j) => {
     if (j === i || !q.liveG || !(q.liveEnd > t)) return;
