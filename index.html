@@ -7032,7 +7032,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.124';
+const VERSION = '1.125';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -11357,7 +11357,8 @@ BASS_LIB.offbeat.push(
 );
 BASS_LIB.evolve.push(
   '0 0 8 A,8 5 6 /,14 <0 2 /,16 0 8 A,24 b 6 /,30 o 2 /,32 0 8 A,40 3 6 /,46 4 2 /,48 5 8 A/,56 b 4 /,60 o 2 /,62 <0 2',
-  '0 l 4 A,4 0 4 /,8 3 4 /,12 5 4 /,16 l 4 A,20 0 4 /,24 5 4 /,28 o 4 /,32 l 4 A,36 0 4 /,40 3 4 /,44 5 4 /,48 l 4 A,52 o 4 /,56 b 4 /,60 5 2 /,62 <0 2',
+  /* v1.125 EVOLVING 6: its notes sat on every kick and clap; now the root on the one, the gliding notes on the offbeats between the kicks */
+  '0 l 3 A,6 0 2 /,10 3 2 /,14 5 2 /,16 l 3 A,22 0 2 /,26 5 2 /,30 o 2 /,32 l 3 A,38 0 2 /,42 3 2 /,46 5 2 /,48 l 3 A,54 o 2 /,58 b 2 /,62 <0 2',
   '0 l 14 A,14 x,16 l 14 A,30 <0 2 /,32 l 6 A,38 x,40 0 6 /,46 x,48 l 8 A,56 5 4 /,60 b 2 /,62 <0 2',
   '0 l 2 A,2 o 6 /,8 l 2 A,10 0 4 /,14 x,16 l 2 A,18 o 6 /,24 5 4 /,28 b 2 /,30 <0 2,32 l 2 A,34 o 6 /,40 l 2 A,42 0 4 /,46 x,48 l 2 A,50 o 6 /,56 b 4 /,60 5 2,62 <0 2 /'
 );
@@ -14398,6 +14399,16 @@ function pkKn(k) {
   const o = S.pkKn && S.pkKn[S.pack];
   return o && o[k] != null ? o[k] : 2;
 }
+/* v1.125 SONG TRICKS, each pack its own:
+   KEY UP: the second PEAK a whole tone up (was PHILLY only). ECHO OUT: the song's last bar plays one beat, then everything rings out in the echo.
+   BASS TEASE: the two bars before the drop into the PEAK, only the bass, muffled; it opens on the drop (BUILD knob: off at NONE / SMALL).
+   FALSE DROP: in the BREAK a rise, a cut... and the break goes on (MOVES knob: off at STEADY / FEW).
+   SOLO: the second GROOVE B hands the hook's place to an improvised lead over the chords. */
+const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1 },
+  PACK_ECHOOUT = { cosmic: 1, paris: 1, modern: 1, plateau: 1, garage: 1 },
+  PACK_TEASE = { jack: 1, garage: 1, modern: 1, paris: 1, rink: 1 },
+  PACK_FALSE = { italo: 1, munich: 1, modern: 1, sunset: 1 },
+  PACK_SOLO = { philly: 'dxtrumpet', munich: 'minilead', rink: 'dxclav', italo: 'italosq' };
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
@@ -14485,6 +14496,16 @@ function packPlan(P, k, v) {
       P.forEach(b => (b.pkBuild = id));
     }
   }
+  if (S.packMoves !== false) {
+    if (k === 7 && PACK_ECHOOUT[pk.id] && P[7]) P[7].echoOut = true;
+    if (k === 5 && PACK_FALSE[pk.id] && pkKn('moves') >= 2 && P[3] && P[2]) {
+      P[2].riser = 1;
+      P[3].roll = 0.6;
+      P[3].hush = true;
+      P[4] && (P[4].noKick = true);
+    }
+    if (k === 3 && v >= 1 && PACK_SOLO[pk.id]) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
+  }
   /* v1.124 BREAK knob: SHORT keeps bass and guitar in, DEEP drops the percussion, EMPTY leaves only chords, strings and the melody */
   if (k === 5 && S.packMoves !== false) {
     const bk = pkKn('brk');
@@ -14564,6 +14585,7 @@ function packBuild(pk, b, r) {
     S.lastBuild = 'none';
     return;
   } /* v1.124 BUILD: NONE */
+  if (PACK_TEASE[pk.id] && bu >= 2 && nk === 6 && S.blk !== 5) [6, 7].forEach(i => at(i) && (at(i).bassTease = true));
   const id = (big && pk.build[1]) || pk.build[0];
   applyBuild(id, at);
   packOpen(at, pk);
@@ -34669,7 +34691,7 @@ function barStart(t, x) {
       kx = blkSet(BLOCKS[S.blk].id).key;
     if (kx === 'up') keyLift(true);
     else if (kx === 'home') keyLift(false);
-    else if (pk && pk.sig === 'keyUp')
+    else if (pk && (pk.sig === 'keyUp' || (S.packMoves !== false && PACK_KEYUP[pk.id])))
       keyLift((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5));
   }
   const b = thinBar(applyLive({ ...S.plan[S.pbar] })),
@@ -34931,6 +34953,22 @@ function schedStep(t) {
   /* bar 4 of every 4 is the turnaround: drum pickup, bass walk-up, chords pushed early */
   x.turn = track ? S.pbar % 4 === 3 : x.bar % 4 === 3;
   if (M.kickHP) M.kickHP.frequency.setTargetAtTime(b && b.kickHP ? 180 : 20, t, 0.05);
+  /* v1.125 the bass tease: muffled while it plays alone, open again on the drop */
+  if (x.bs === 0 && M.bassMove) {
+    if (b && b.bassTease) {
+      M.bassMove.frequency.setTargetAtTime(380, t, 0.05);
+      S.teaseOn = true;
+    } else if (S.teaseOn) {
+      M.bassMove.frequency.setTargetAtTime(20000, t, 0.01);
+      S.teaseOn = false;
+    }
+  }
+  /* v1.125 the echo-out ending: one beat, then the echo takes everything */
+  if (b && b.echoOut && x.bs === 0 && x.track && S.songPos >= songOrder().length - 1 && M.echoFb) {
+    M.echoSend.gain.setTargetAtTime(0.6, t, 0.02);
+    M.echoFb.gain.cancelScheduledValues(t);
+    M.echoFb.gain.setValueAtTime(0.78, t);
+  }
   if (b && b.wobble && x.bs % 4 === 0 && M.sweepLP) {
     M.sweepLP.frequency.setTargetAtTime(x.bs % 8 === 0 ? 700 : 9000, t, x.d * 1.2);
   }
@@ -34972,6 +35010,9 @@ function schedStep(t) {
   }
   x.on = p => {
     if (!smpPartOn(p)) return false;
+    if (track && b && b.bassTease) return p === 'bass' && !S.players.bass.mute;
+    if (track && b && b.echoOut && x.bs >= 4 && S.songPos >= songOrder().length - 1) return false;
+    if (track && b && b.soloLead && p === 'lead') return false;
     if (track && b && b.mute && b.mute[p]) return false;
     if (S.mode === 'walk') {
       const i = WALK.indexOf(p);
@@ -35022,6 +35063,11 @@ function schedStep(t) {
   } catch (e) {
     quiet(e);
   }
+  try {
+    if (x.track && x.b && x.b.soloLead) soloStep(x, x.b.soloLead);
+  } catch (e) {
+    quiet(e);
+  }
   if (b && b.dub && x.bs === 12) dubThrow(t, x.ci);
   if (!track && S.vstep % 16 === 0) {
     const tn = t + 16 * x.d;
@@ -35053,6 +35099,32 @@ function advance(t, x, k) {
    each pack its own way. Bars 1-6: the hook at half speed, long notes, on the pack's sound. Bars 7-8: the real hook fades back in
    on top, so the drop lands on the hook you know. JACK and PLATEAU keep their breaks raw. PACK MOVES off switches it off.
    [sound, how loud, style] arp = ITALO: the hook's notes pulse in 8ths, an octave apart */
+/* v1.125 SOLO: an improvised lead over the chords. Phrases of 3 bars and a bar of air; it walks the scale in small steps,
+   lands on a chord note on the beat, holds the last note of a phrase, and climbs a little over the section */
+function soloStep(x, snd) {
+  const pb = S.pbar || 0;
+  if (pb % 4 === 3 && x.bs > 2) return;
+  const r = Math.random(),
+    beat = x.bs % 4 === 0,
+    dens = 0.32 + pb * 0.04;
+  if (x.bs % 2 && r > dens * 0.6) return;
+  if (!(x.bs % 2) && r > dens + (beat ? 0.25 : 0)) return;
+  let m = S.soloM || 72;
+  const step = [-2, -1, -1, 1, 1, 2, 3][Math.floor(Math.random() * 7)];
+  m = scStep(Math.round(m), step);
+  if (beat) {
+    const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
+    for (let k = 0; k < 3 && !ct.includes(((m % 12) + 12) % 12); k++) m = scStep(m, 1);
+  }
+  const lo = 67 + Math.min(5, pb),
+    hi = 84;
+  while (m < lo) m += 12;
+  while (m > hi) m -= 12;
+  S.soloM = m;
+  const last = pb % 4 === 2 && x.bs >= 12,
+    len = last ? x.d * 6 : x.d * (beat ? 1.8 : 0.9);
+  leadNote(x.t + x.sw, m, len, Math.random() < 0.15, { kind: snd, vel: beat ? 1 : 0.82, nodbl: 1 });
+}
 const BREAK_MEL = {
   philly: ['dxstrings', 0.75, 'half'],
   paris: ['housepiano', 0.7, 'sparse'],

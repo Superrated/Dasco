@@ -505,7 +505,8 @@ BASS_LIB.offbeat.push(
 );
 BASS_LIB.evolve.push(
   '0 0 8 A,8 5 6 /,14 <0 2 /,16 0 8 A,24 b 6 /,30 o 2 /,32 0 8 A,40 3 6 /,46 4 2 /,48 5 8 A/,56 b 4 /,60 o 2 /,62 <0 2',
-  '0 l 4 A,4 0 4 /,8 3 4 /,12 5 4 /,16 l 4 A,20 0 4 /,24 5 4 /,28 o 4 /,32 l 4 A,36 0 4 /,40 3 4 /,44 5 4 /,48 l 4 A,52 o 4 /,56 b 4 /,60 5 2 /,62 <0 2',
+  /* v1.125 EVOLVING 6: its notes sat on every kick and clap; now the root on the one, the gliding notes on the offbeats between the kicks */
+  '0 l 3 A,6 0 2 /,10 3 2 /,14 5 2 /,16 l 3 A,22 0 2 /,26 5 2 /,30 o 2 /,32 l 3 A,38 0 2 /,42 3 2 /,46 5 2 /,48 l 3 A,54 o 2 /,58 b 2 /,62 <0 2',
   '0 l 14 A,14 x,16 l 14 A,30 <0 2 /,32 l 6 A,38 x,40 0 6 /,46 x,48 l 8 A,56 5 4 /,60 b 2 /,62 <0 2',
   '0 l 2 A,2 o 6 /,8 l 2 A,10 0 4 /,14 x,16 l 2 A,18 o 6 /,24 5 4 /,28 b 2 /,30 <0 2,32 l 2 A,34 o 6 /,40 l 2 A,42 0 4 /,46 x,48 l 2 A,50 o 6 /,56 b 4 /,60 5 2,62 <0 2 /'
 );

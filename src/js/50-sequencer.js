@@ -333,7 +333,7 @@ function barStart(t, x) {
       kx = blkSet(BLOCKS[S.blk].id).key;
     if (kx === 'up') keyLift(true);
     else if (kx === 'home') keyLift(false);
-    else if (pk && pk.sig === 'keyUp')
+    else if (pk && (pk.sig === 'keyUp' || (S.packMoves !== false && PACK_KEYUP[pk.id])))
       keyLift((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5));
   }
   const b = thinBar(applyLive({ ...S.plan[S.pbar] })),
@@ -595,6 +595,22 @@ function schedStep(t) {
   /* bar 4 of every 4 is the turnaround: drum pickup, bass walk-up, chords pushed early */
   x.turn = track ? S.pbar % 4 === 3 : x.bar % 4 === 3;
   if (M.kickHP) M.kickHP.frequency.setTargetAtTime(b && b.kickHP ? 180 : 20, t, 0.05);
+  /* v1.125 the bass tease: muffled while it plays alone, open again on the drop */
+  if (x.bs === 0 && M.bassMove) {
+    if (b && b.bassTease) {
+      M.bassMove.frequency.setTargetAtTime(380, t, 0.05);
+      S.teaseOn = true;
+    } else if (S.teaseOn) {
+      M.bassMove.frequency.setTargetAtTime(20000, t, 0.01);
+      S.teaseOn = false;
+    }
+  }
+  /* v1.125 the echo-out ending: one beat, then the echo takes everything */
+  if (b && b.echoOut && x.bs === 0 && x.track && S.songPos >= songOrder().length - 1 && M.echoFb) {
+    M.echoSend.gain.setTargetAtTime(0.6, t, 0.02);
+    M.echoFb.gain.cancelScheduledValues(t);
+    M.echoFb.gain.setValueAtTime(0.78, t);
+  }
   if (b && b.wobble && x.bs % 4 === 0 && M.sweepLP) {
     M.sweepLP.frequency.setTargetAtTime(x.bs % 8 === 0 ? 700 : 9000, t, x.d * 1.2);
   }
@@ -636,6 +652,9 @@ function schedStep(t) {
   }
   x.on = p => {
     if (!smpPartOn(p)) return false;
+    if (track && b && b.bassTease) return p === 'bass' && !S.players.bass.mute;
+    if (track && b && b.echoOut && x.bs >= 4 && S.songPos >= songOrder().length - 1) return false;
+    if (track && b && b.soloLead && p === 'lead') return false;
     if (track && b && b.mute && b.mute[p]) return false;
     if (S.mode === 'walk') {
       const i = WALK.indexOf(p);
@@ -686,6 +705,11 @@ function schedStep(t) {
   } catch (e) {
     quiet(e);
   }
+  try {
+    if (x.track && x.b && x.b.soloLead) soloStep(x, x.b.soloLead);
+  } catch (e) {
+    quiet(e);
+  }
   if (b && b.dub && x.bs === 12) dubThrow(t, x.ci);
   if (!track && S.vstep % 16 === 0) {
     const tn = t + 16 * x.d;
@@ -717,6 +741,32 @@ function advance(t, x, k) {
    each pack its own way. Bars 1-6: the hook at half speed, long notes, on the pack's sound. Bars 7-8: the real hook fades back in
    on top, so the drop lands on the hook you know. JACK and PLATEAU keep their breaks raw. PACK MOVES off switches it off.
    [sound, how loud, style] arp = ITALO: the hook's notes pulse in 8ths, an octave apart */
+/* v1.125 SOLO: an improvised lead over the chords. Phrases of 3 bars and a bar of air; it walks the scale in small steps,
+   lands on a chord note on the beat, holds the last note of a phrase, and climbs a little over the section */
+function soloStep(x, snd) {
+  const pb = S.pbar || 0;
+  if (pb % 4 === 3 && x.bs > 2) return;
+  const r = Math.random(),
+    beat = x.bs % 4 === 0,
+    dens = 0.32 + pb * 0.04;
+  if (x.bs % 2 && r > dens * 0.6) return;
+  if (!(x.bs % 2) && r > dens + (beat ? 0.25 : 0)) return;
+  let m = S.soloM || 72;
+  const step = [-2, -1, -1, 1, 1, 2, 3][Math.floor(Math.random() * 7)];
+  m = scStep(Math.round(m), step);
+  if (beat) {
+    const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
+    for (let k = 0; k < 3 && !ct.includes(((m % 12) + 12) % 12); k++) m = scStep(m, 1);
+  }
+  const lo = 67 + Math.min(5, pb),
+    hi = 84;
+  while (m < lo) m += 12;
+  while (m > hi) m -= 12;
+  S.soloM = m;
+  const last = pb % 4 === 2 && x.bs >= 12,
+    len = last ? x.d * 6 : x.d * (beat ? 1.8 : 0.9);
+  leadNote(x.t + x.sw, m, len, Math.random() < 0.15, { kind: snd, vel: beat ? 1 : 0.82, nodbl: 1 });
+}
 const BREAK_MEL = {
   philly: ['dxstrings', 0.75, 'half'],
   paris: ['housepiano', 0.7, 'sparse'],

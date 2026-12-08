@@ -868,6 +868,16 @@ function pkKn(k) {
   const o = S.pkKn && S.pkKn[S.pack];
   return o && o[k] != null ? o[k] : 2;
 }
+/* v1.125 SONG TRICKS, each pack its own:
+   KEY UP: the second PEAK a whole tone up (was PHILLY only). ECHO OUT: the song's last bar plays one beat, then everything rings out in the echo.
+   BASS TEASE: the two bars before the drop into the PEAK, only the bass, muffled; it opens on the drop (BUILD knob: off at NONE / SMALL).
+   FALSE DROP: in the BREAK a rise, a cut... and the break goes on (MOVES knob: off at STEADY / FEW).
+   SOLO: the second GROOVE B hands the hook's place to an improvised lead over the chords. */
+const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1 },
+  PACK_ECHOOUT = { cosmic: 1, paris: 1, modern: 1, plateau: 1, garage: 1 },
+  PACK_TEASE = { jack: 1, garage: 1, modern: 1, paris: 1, rink: 1 },
+  PACK_FALSE = { italo: 1, munich: 1, modern: 1, sunset: 1 },
+  PACK_SOLO = { philly: 'dxtrumpet', munich: 'minilead', rink: 'dxclav', italo: 'italosq' };
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
@@ -955,6 +965,16 @@ function packPlan(P, k, v) {
       P.forEach(b => (b.pkBuild = id));
     }
   }
+  if (S.packMoves !== false) {
+    if (k === 7 && PACK_ECHOOUT[pk.id] && P[7]) P[7].echoOut = true;
+    if (k === 5 && PACK_FALSE[pk.id] && pkKn('moves') >= 2 && P[3] && P[2]) {
+      P[2].riser = 1;
+      P[3].roll = 0.6;
+      P[3].hush = true;
+      P[4] && (P[4].noKick = true);
+    }
+    if (k === 3 && v >= 1 && PACK_SOLO[pk.id]) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
+  }
   /* v1.124 BREAK knob: SHORT keeps bass and guitar in, DEEP drops the percussion, EMPTY leaves only chords, strings and the melody */
   if (k === 5 && S.packMoves !== false) {
     const bk = pkKn('brk');
@@ -1034,6 +1054,7 @@ function packBuild(pk, b, r) {
     S.lastBuild = 'none';
     return;
   } /* v1.124 BUILD: NONE */
+  if (PACK_TEASE[pk.id] && bu >= 2 && nk === 6 && S.blk !== 5) [6, 7].forEach(i => at(i) && (at(i).bassTease = true));
   const id = (big && pk.build[1]) || pk.build[0];
   applyBuild(id, at);
   packOpen(at, pk);
