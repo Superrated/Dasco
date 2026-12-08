@@ -7,14 +7,14 @@
 const HOOK2 = {
   /* v1.118 FM HOOKS: six-operator FM patches from Mutable Instruments Plaits' built-in banks (MIT), played by the DX engine in mi-worklet.js.
      dx = the 128-byte patch (base64, decoded below); tr = semitones; br = brightness offset (the hook's TONE and filter opening move it too) */
-  dxclav: { n: 'FM CLAV', era: 'c', out: 0.85, br: -0.15, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.05, pl: 0.05, lp: 3.5, fb: 'pluck' },
-  dxclav3: { n: 'FM CLAV 2', era: 'c', out: 0.65, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.05, pl: 0.05, lp: 3.5, fb: 'pluck' },
+  dxclav: { n: 'FM CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+  dxclav3: { n: 'FM CLAV 2', era: 'c', out: 0.65, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
   dxbrass: { n: 'FM BRASS', era: 'c', out: 0.45, dx64: 'MWMcRGJiWwAnNjIFPAhSAgBNJClHY2JiACcAAA9ACGICAE0kKUdjYmIAJwAADzgIYwIATUxSR2NiYgAnAAAPKAhjAgA+Mx1HUl9gABsABwdwAFYAAEhMY0djWGAAJwAOD3AAYgAAVF9fPDIyMjIVDyUABQA4GEJSQVNTICAgMSA=', L: [], cho: 0.15, pl: 0.2, lp: 3.5, fb: 'brass' },
   dxtrumpet: { n: 'FM TRUMPET', era: 'c', out: 0.8, dx64: 'KjgURmMAAAAAAAAAPwxjDhUwDBYyYz09AAAAAAA1ADIMBEJMFjJjPT0APwAAAD0QSgIAKQwWMmM9PQAAAAAAPQRPAgBjDBYyVQAAAEQAYAQ6HDIEBUYYEzdjVlYAAAAAADoQYwIAVkNfPDQyMjIRDyItBQAgGEJSIFRSVU1QRVQ=', L: [], cho: 0.05, pl: 0.25, lp: 3.5, fb: 'brass' },
   dxstrings: { n: 'FM STRINGS', era: 'c', out: 0.75, dx64: 'SEwKIGNcAAAAAAAAOABGEABMSQocY1wAAAAAAAA4AEIEADFKCiBiYiQAYgAAADgATAQAMw8KL2NcAAAAAAAAaABcBABRDQcZY1wcAAAAAAAIAEoEADA4Ci9iYiQAYgAAADgAXAQAVF9fPDIyMjIBDx5RCAAoDFNUUklOR1MgMiA=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
   dxfullstr: { n: 'FM FULL STRINGS', era: 'c', out: 0.45, dx64: 'LhkZJGNgYAAuADIAOABDCgAuGRkpY2BgAAAAAAA4AEMAAC4ZGSNjYGAAAAAAADgATgIALhkZK2NgYAAAAAAAcgBjKSBiAAAAY2NjAAAAAQAHAEsEACkqRyJjY2MAAAAAAHMAYwQAY2NjYzIyMjIBDyMAAAAgDEZVTEwgU1RSSU4=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
   dxhammond: { n: 'FM DRAWBAR', era: 'm', out: 0.45, dx64: 'YC0AY2MAAAAmUSIDOABjDABjVWNjYwAAABtTAAAYAFgMAGFjYmNjY2MAMABQAQgAKgg0YWNiY2NjYwAsVSsDAABDBgBhY2JjY2NjADdjOgM4AFkCAWFjYmNjY2MAAAAAADgAYwIAY2NjYzIyMjIdCCMAAAABDCpIYW1tb25kIDE=', L: [], cho: 0.1, pl: 0.1, lp: 3.5, fb: 'square' },
-  dxepiano: { n: 'FM E.PIANO', era: 'm', out: 0.5, dx64: 'Xx0UMmNfAAApABMAcxhPAgBfFBQyY18AAAAAAAADAGMCAF8dFDJjXwAAAAAAADsYWQIAXxQUMmNfAAAAAAAAOwhjAgBfMiNOY0sAAAAAAAA7HDocAGAZGUNjSwAAAAAAAFMIYwIAXkNfPDIyMjIEBiIhAAA4GEUuUElBTk8gMSA=', L: [], cho: 0.2, pl: 0.15, lp: 3.5, fb: 'rhodes' },
+  dxepiano: { n: 'FM E.PIANO', era: 'm', out: 0.5, dx64: 'Xx0UMmNfAAApABMAcxhPAgBfFBQyY18AAAAAAAADAGMCAF8dFDJjXwAAAAAAADsYWQIAXxQUMmNfAAAAAAAAOwhjAgBfMiNOY0sAAAAAAAA7HDocAGAZGUNjSwAAAAAAAFMIYwIAXkNfPDIyMjIEBiIhAAA4GEUuUElBTk8gMSA=', L: [], cho: 0.3, pl: 0.2, lp: 2.2, fb: 'rhodes' },
   /* v1.118 STRING MACHINE: a divide-down string synth line, two saw layers an octave apart, detuned, through a deep ensemble chorus */
   solinalead: {
     n: 'STRING MACHINE',
@@ -43,10 +43,10 @@ const HOOK2 = {
   flute: {
     n: 'FLUTE',
     era: 'c',
-    out: 0.44,
+    out: 0.58 /* v1.168 a bit too quiet */,
     L: [
       { w: 'sin', g: 0.88 },
-      { w: 'noise', g: 0.09 }
+      { w: 'noise', g: 0.17 } /* v1.168 more breath */
     ],
     cut: 5200,
     kt: 0.3,
@@ -102,14 +102,14 @@ const HOOK2 = {
     era: 'c',
     out: 0.515,
     L: [
-      { w: 'saw', u: 2, det: 7, wid: 0.5, g: 0.8 },
-      { w: 'sq', pw: 0.35, g: 0.45 }
+      { w: 'saw', u: 2, det: 7, wid: 0.5, g: 0.85 },
+      { w: 'sq', pw: 0.35, g: 0.25 } /* v1.168 less honk: less of the hollow square */
     ],
-    cut: 800,
+    cut: 950,
     kt: 0.5,
-    res: 0.1,
+    res: 0.04,
     drv: 0.25,
-    fe: 3,
+    fe: 2.6,
     fa: 0.06,
     fd: 0.45,
     fs: 0.35,
@@ -161,11 +161,11 @@ const HOOK2 = {
       { w: 'sq', pw: 0.45, pwm: 0.15, g: 0.8 },
       { w: 'sq', o: -12, g: 0.45 }
     ],
-    cut: 700,
+    cut: 760,
     kt: 0.7,
-    res: 0.3,
-    drv: 0.1,
-    fe: 3.2,
+    res: 0.36,
+    drv: 0.3 /* v1.168 more bite */,
+    fe: 3.6,
     fa: 0.001,
     fd: 0.2,
     fs: 0,
@@ -183,7 +183,7 @@ const HOOK2 = {
   italosq: {
     n: 'ITALO SQUARE',
     era: 'c',
-    out: 0.4,
+    out: 0.46 /* v1.168 more impact */,
     L: [
       { w: 'sq', u: 2, det: 6, wid: 0.4, g: 0.7 },
       { w: 'sq', o: 12, pw: 0.3, g: 0.3 }
@@ -191,7 +191,7 @@ const HOOK2 = {
     cut: 2400,
     kt: 0.6,
     res: 0.1,
-    drv: 0.2,
+    drv: 0.4,
     fe: 1,
     fa: 0.001,
     fd: 0.25,
@@ -200,7 +200,7 @@ const HOOK2 = {
     d: 0.3,
     s: 0.7,
     r: 0.15,
-    vel: 0.5,
+    vel: 0.85,
     vib: 0.06,
     drift: 0.3,
     cho: 0.55,

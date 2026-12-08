@@ -703,12 +703,12 @@ class DiscoEngine extends AudioWorkletProcessor {
       this.hk2.on(e.m + 12, 0.012, 0.25, 0.75, 0.18, 0.66, 1.0, !!e.slide); this.hk2.vibDepth = 0.08; this.hk2.pan = 0.58; this.hk2.ttl = ttl; }
     else if (ev === 'hkOff') { this.hk.off(); this.hk2.off(); }
     else if (ev === 'lead') { let v = this.lead[this.li]; if (!e.slide) { this.li = (this.li + 1) % 2; v = this.lead[this.li]; } v.on(e.m, e.vel, e.kind || this.leadKind, e.slide, e.cut); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; let v2 = null;
-      if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
+      if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * (e.dl || 0.55), e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
     else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
       let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
-      if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * 0.55, P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
+      if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * (e.dl || 0.55), P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
     else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }

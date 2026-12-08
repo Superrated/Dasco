@@ -746,6 +746,15 @@ function gtrLine(t, m, len) {
   });
 }
 let leadHitT = -1;
+/* v1.168 per-sound register and layer partner (see leadNote) */
+const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
+  LEAD_LAYER = {
+    dxbrass: [-12, 0.32], dxtrumpet: [-12, 0.28], p5brass: [-12, 0.3], obbrass: [-12, 0.3], dxstrings: [12, 0.22], dxfullstr: [12, 0.2],
+    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.34], frenchfilter: [-12, 0.32],
+    supersaw: [-12, 0.3], sublead: [-12, 0.25], spacelead: [-12, 0.28], widestab: [-12, 0.3], polystab: [-12, 0.3],
+    junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
+    dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
+  };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
@@ -763,12 +772,36 @@ function leadNote(t, m, len, slide, op) {
   }
   if (!slide) attOn('lead', t);
   const hk = hkMap(op.kind || hookTone());
+  /* v1.168 REGISTER: some sounds sat too high (thin, far away). They play an octave lower, and nothing goes above E6 */
+  if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
+  while (m > 88) m -= 12;
   m = drift(m, t);
-  const dbl = op.kind === 'arp' || op.kind === 'acid' || op.nodbl ? 0 : S.leadDbl || 0;
+  /* v1.168 LAYER PARTNER: a hook on a record is two sounds stacked. Unless you or the card picked a double, each sound brings its own
+     quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */
+  const own = S.leadDbl || 0,
+    fast = op.kind === 'arp' || op.kind === 'acid' || op.nodbl,
+    lay = !own && !fast && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
+    dbl = fast ? 0 : own || (lay ? lay[0] : 0);
+  /* v1.168 LIVING NOTES: the first note after a rest is an accent (louder, the filter a bit more open), every note varies a little */
+  const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
+  if (!op.ghost) leadNote.lastT = t;
+  const live = (gap ? 1.12 : 1) * (0.93 + Math.random() * 0.12);
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if (MI && HOOK2[hk]) {
     const id = ++miId;
-    miPost({ t, ev: 'hook2', m, vel: (op.vel || 0.9) * (S.hkVelMul || 1), kind: hk, slide: !!slide, len, id, dbl: dbl || 0 });
+    miPost({
+      t,
+      ev: 'hook2',
+      m,
+      vel: Math.min(1, (op.vel || 0.9) * (S.hkVelMul || 1) * live),
+      cut: gap ? 1.15 : 0.97 + Math.random() * 0.06,
+      kind: hk,
+      slide: !!slide,
+      len,
+      id,
+      dbl: dbl || 0,
+      dl: lay ? lay[1] : 0.55
+    });
     M.lastLead = m;
     return {
       stop(at) {

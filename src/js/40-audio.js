@@ -52,7 +52,7 @@ function ensureAudio() {
   };
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */ M.master =
     G(0.28);
-  M.glue = DC(-11, 2, 8, 0.015, 0.25);
+  M.glue = DC(-13, 2.3, 8, 0.02, 0.25); /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
   M.comp = DC(-2, 20, 0, 0.002, 0.1);
   M.tapeSh = ctx.createWaveShaper();
   M.tapeLP = BQ('lowpass', 15000, 0.5);
@@ -296,6 +296,8 @@ function ensureAudio() {
       const hm = BQ('peaking', 320, 0.9);
       hm.gain.value = -3;
       n = n.connect(hm);
+      /* v1.168 the hook's own compressor: notes even out and the sound gets dense, like a synth recorded through a desk */
+      n = n.connect(DC(-20, 3, 6, 0.008, 0.12));
       M.leadPre = n;
       M.hookLift = G(1);
       n = n.connect(M.hookLift);
@@ -780,7 +782,8 @@ function ensureAudio() {
     M.lppR = dr;
   }
   M.leadEcho = G(ERA[S.era].le * 0.5);
-  M.lead.connect(M.leadEcho).connect(M.echoIn);
+  /* v1.168 the hook's echo is darkened before it repeats (300 Hz-2.6 kHz), like a tape echo on a record: the tail sits behind the hook, not on top of it */
+  M.lead.connect(M.leadEcho).connect(BQ('highpass', 300, 0.6)).connect(BQ('lowpass', 2600, 0.6)).connect(M.echoIn);
   PL.forEach(p => {
     if (M.ecSend[p]) M.post[p].connect(M.ecSend[p]).connect(M.echoIn);
   });

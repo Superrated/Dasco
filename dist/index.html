@@ -6513,12 +6513,12 @@ class DiscoEngine extends AudioWorkletProcessor {
       this.hk2.on(e.m + 12, 0.012, 0.25, 0.75, 0.18, 0.66, 1.0, !!e.slide); this.hk2.vibDepth = 0.08; this.hk2.pan = 0.58; this.hk2.ttl = ttl; }
     else if (ev === 'hkOff') { this.hk.off(); this.hk2.off(); }
     else if (ev === 'lead') { let v = this.lead[this.li]; if (!e.slide) { this.li = (this.li + 1) % 2; v = this.lead[this.li]; } v.on(e.m, e.vel, e.kind || this.leadKind, e.slide, e.cut); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; let v2 = null;
-      if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
+      if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * (e.dl || 0.55), e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
     else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
       let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
-      if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * 0.55, P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
+      if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * (e.dl || 0.55), P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
     else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.167';
+const VERSION = '1.168';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16518,7 +16518,7 @@ function ensureAudio() {
   };
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */ M.master =
     G(0.28);
-  M.glue = DC(-11, 2, 8, 0.015, 0.25);
+  M.glue = DC(-13, 2.3, 8, 0.02, 0.25); /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
   M.comp = DC(-2, 20, 0, 0.002, 0.1);
   M.tapeSh = ctx.createWaveShaper();
   M.tapeLP = BQ('lowpass', 15000, 0.5);
@@ -16762,6 +16762,8 @@ function ensureAudio() {
       const hm = BQ('peaking', 320, 0.9);
       hm.gain.value = -3;
       n = n.connect(hm);
+      /* v1.168 the hook's own compressor: notes even out and the sound gets dense, like a synth recorded through a desk */
+      n = n.connect(DC(-20, 3, 6, 0.008, 0.12));
       M.leadPre = n;
       M.hookLift = G(1);
       n = n.connect(M.hookLift);
@@ -17246,7 +17248,8 @@ function ensureAudio() {
     M.lppR = dr;
   }
   M.leadEcho = G(ERA[S.era].le * 0.5);
-  M.lead.connect(M.leadEcho).connect(M.echoIn);
+  /* v1.168 the hook's echo is darkened before it repeats (300 Hz-2.6 kHz), like a tape echo on a record: the tail sits behind the hook, not on top of it */
+  M.lead.connect(M.leadEcho).connect(BQ('highpass', 300, 0.6)).connect(BQ('lowpass', 2600, 0.6)).connect(M.echoIn);
   PL.forEach(p => {
     if (M.ecSend[p]) M.post[p].connect(M.ecSend[p]).connect(M.echoIn);
   });
@@ -20580,6 +20583,15 @@ function gtrLine(t, m, len) {
   });
 }
 let leadHitT = -1;
+/* v1.168 per-sound register and layer partner (see leadNote) */
+const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
+  LEAD_LAYER = {
+    dxbrass: [-12, 0.32], dxtrumpet: [-12, 0.28], p5brass: [-12, 0.3], obbrass: [-12, 0.3], dxstrings: [12, 0.22], dxfullstr: [12, 0.2],
+    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.34], frenchfilter: [-12, 0.32],
+    supersaw: [-12, 0.3], sublead: [-12, 0.25], spacelead: [-12, 0.28], widestab: [-12, 0.3], polystab: [-12, 0.3],
+    junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
+    dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
+  };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
@@ -20597,12 +20609,36 @@ function leadNote(t, m, len, slide, op) {
   }
   if (!slide) attOn('lead', t);
   const hk = hkMap(op.kind || hookTone());
+  /* v1.168 REGISTER: some sounds sat too high (thin, far away). They play an octave lower, and nothing goes above E6 */
+  if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
+  while (m > 88) m -= 12;
   m = drift(m, t);
-  const dbl = op.kind === 'arp' || op.kind === 'acid' || op.nodbl ? 0 : S.leadDbl || 0;
+  /* v1.168 LAYER PARTNER: a hook on a record is two sounds stacked. Unless you or the card picked a double, each sound brings its own
+     quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */
+  const own = S.leadDbl || 0,
+    fast = op.kind === 'arp' || op.kind === 'acid' || op.nodbl,
+    lay = !own && !fast && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
+    dbl = fast ? 0 : own || (lay ? lay[0] : 0);
+  /* v1.168 LIVING NOTES: the first note after a rest is an accent (louder, the filter a bit more open), every note varies a little */
+  const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
+  if (!op.ghost) leadNote.lastT = t;
+  const live = (gap ? 1.12 : 1) * (0.93 + Math.random() * 0.12);
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if (MI && HOOK2[hk]) {
     const id = ++miId;
-    miPost({ t, ev: 'hook2', m, vel: (op.vel || 0.9) * (S.hkVelMul || 1), kind: hk, slide: !!slide, len, id, dbl: dbl || 0 });
+    miPost({
+      t,
+      ev: 'hook2',
+      m,
+      vel: Math.min(1, (op.vel || 0.9) * (S.hkVelMul || 1) * live),
+      cut: gap ? 1.15 : 0.97 + Math.random() * 0.06,
+      kind: hk,
+      slide: !!slide,
+      len,
+      id,
+      dbl: dbl || 0,
+      dl: lay ? lay[1] : 0.55
+    });
     M.lastLead = m;
     return {
       stop(at) {
@@ -22167,14 +22203,14 @@ function studioTip(info) {
 const HOOK2 = {
   /* v1.118 FM HOOKS: six-operator FM patches from Mutable Instruments Plaits' built-in banks (MIT), played by the DX engine in mi-worklet.js.
      dx = the 128-byte patch (base64, decoded below); tr = semitones; br = brightness offset (the hook's TONE and filter opening move it too) */
-  dxclav: { n: 'FM CLAV', era: 'c', out: 0.85, br: -0.15, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.05, pl: 0.05, lp: 3.5, fb: 'pluck' },
-  dxclav3: { n: 'FM CLAV 2', era: 'c', out: 0.65, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.05, pl: 0.05, lp: 3.5, fb: 'pluck' },
+  dxclav: { n: 'FM CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+  dxclav3: { n: 'FM CLAV 2', era: 'c', out: 0.65, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
   dxbrass: { n: 'FM BRASS', era: 'c', out: 0.45, dx64: 'MWMcRGJiWwAnNjIFPAhSAgBNJClHY2JiACcAAA9ACGICAE0kKUdjYmIAJwAADzgIYwIATUxSR2NiYgAnAAAPKAhjAgA+Mx1HUl9gABsABwdwAFYAAEhMY0djWGAAJwAOD3AAYgAAVF9fPDIyMjIVDyUABQA4GEJSQVNTICAgMSA=', L: [], cho: 0.15, pl: 0.2, lp: 3.5, fb: 'brass' },
   dxtrumpet: { n: 'FM TRUMPET', era: 'c', out: 0.8, dx64: 'KjgURmMAAAAAAAAAPwxjDhUwDBYyYz09AAAAAAA1ADIMBEJMFjJjPT0APwAAAD0QSgIAKQwWMmM9PQAAAAAAPQRPAgBjDBYyVQAAAEQAYAQ6HDIEBUYYEzdjVlYAAAAAADoQYwIAVkNfPDQyMjIRDyItBQAgGEJSIFRSVU1QRVQ=', L: [], cho: 0.05, pl: 0.25, lp: 3.5, fb: 'brass' },
   dxstrings: { n: 'FM STRINGS', era: 'c', out: 0.75, dx64: 'SEwKIGNcAAAAAAAAOABGEABMSQocY1wAAAAAAAA4AEIEADFKCiBiYiQAYgAAADgATAQAMw8KL2NcAAAAAAAAaABcBABRDQcZY1wcAAAAAAAIAEoEADA4Ci9iYiQAYgAAADgAXAQAVF9fPDIyMjIBDx5RCAAoDFNUUklOR1MgMiA=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
   dxfullstr: { n: 'FM FULL STRINGS', era: 'c', out: 0.45, dx64: 'LhkZJGNgYAAuADIAOABDCgAuGRkpY2BgAAAAAAA4AEMAAC4ZGSNjYGAAAAAAADgATgIALhkZK2NgYAAAAAAAcgBjKSBiAAAAY2NjAAAAAQAHAEsEACkqRyJjY2MAAAAAAHMAYwQAY2NjYzIyMjIBDyMAAAAgDEZVTEwgU1RSSU4=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
   dxhammond: { n: 'FM DRAWBAR', era: 'm', out: 0.45, dx64: 'YC0AY2MAAAAmUSIDOABjDABjVWNjYwAAABtTAAAYAFgMAGFjYmNjY2MAMABQAQgAKgg0YWNiY2NjYwAsVSsDAABDBgBhY2JjY2NjADdjOgM4AFkCAWFjYmNjY2MAAAAAADgAYwIAY2NjYzIyMjIdCCMAAAABDCpIYW1tb25kIDE=', L: [], cho: 0.1, pl: 0.1, lp: 3.5, fb: 'square' },
-  dxepiano: { n: 'FM E.PIANO', era: 'm', out: 0.5, dx64: 'Xx0UMmNfAAApABMAcxhPAgBfFBQyY18AAAAAAAADAGMCAF8dFDJjXwAAAAAAADsYWQIAXxQUMmNfAAAAAAAAOwhjAgBfMiNOY0sAAAAAAAA7HDocAGAZGUNjSwAAAAAAAFMIYwIAXkNfPDIyMjIEBiIhAAA4GEUuUElBTk8gMSA=', L: [], cho: 0.2, pl: 0.15, lp: 3.5, fb: 'rhodes' },
+  dxepiano: { n: 'FM E.PIANO', era: 'm', out: 0.5, dx64: 'Xx0UMmNfAAApABMAcxhPAgBfFBQyY18AAAAAAAADAGMCAF8dFDJjXwAAAAAAADsYWQIAXxQUMmNfAAAAAAAAOwhjAgBfMiNOY0sAAAAAAAA7HDocAGAZGUNjSwAAAAAAAFMIYwIAXkNfPDIyMjIEBiIhAAA4GEUuUElBTk8gMSA=', L: [], cho: 0.3, pl: 0.2, lp: 2.2, fb: 'rhodes' },
   /* v1.118 STRING MACHINE: a divide-down string synth line, two saw layers an octave apart, detuned, through a deep ensemble chorus */
   solinalead: {
     n: 'STRING MACHINE',
@@ -22203,10 +22239,10 @@ const HOOK2 = {
   flute: {
     n: 'FLUTE',
     era: 'c',
-    out: 0.44,
+    out: 0.58 /* v1.168 a bit too quiet */,
     L: [
       { w: 'sin', g: 0.88 },
-      { w: 'noise', g: 0.09 }
+      { w: 'noise', g: 0.17 } /* v1.168 more breath */
     ],
     cut: 5200,
     kt: 0.3,
@@ -22262,14 +22298,14 @@ const HOOK2 = {
     era: 'c',
     out: 0.515,
     L: [
-      { w: 'saw', u: 2, det: 7, wid: 0.5, g: 0.8 },
-      { w: 'sq', pw: 0.35, g: 0.45 }
+      { w: 'saw', u: 2, det: 7, wid: 0.5, g: 0.85 },
+      { w: 'sq', pw: 0.35, g: 0.25 } /* v1.168 less honk: less of the hollow square */
     ],
-    cut: 800,
+    cut: 950,
     kt: 0.5,
-    res: 0.1,
+    res: 0.04,
     drv: 0.25,
-    fe: 3,
+    fe: 2.6,
     fa: 0.06,
     fd: 0.45,
     fs: 0.35,
@@ -22321,11 +22357,11 @@ const HOOK2 = {
       { w: 'sq', pw: 0.45, pwm: 0.15, g: 0.8 },
       { w: 'sq', o: -12, g: 0.45 }
     ],
-    cut: 700,
+    cut: 760,
     kt: 0.7,
-    res: 0.3,
-    drv: 0.1,
-    fe: 3.2,
+    res: 0.36,
+    drv: 0.3 /* v1.168 more bite */,
+    fe: 3.6,
     fa: 0.001,
     fd: 0.2,
     fs: 0,
@@ -22343,7 +22379,7 @@ const HOOK2 = {
   italosq: {
     n: 'ITALO SQUARE',
     era: 'c',
-    out: 0.4,
+    out: 0.46 /* v1.168 more impact */,
     L: [
       { w: 'sq', u: 2, det: 6, wid: 0.4, g: 0.7 },
       { w: 'sq', o: 12, pw: 0.3, g: 0.3 }
@@ -22351,7 +22387,7 @@ const HOOK2 = {
     cut: 2400,
     kt: 0.6,
     res: 0.1,
-    drv: 0.2,
+    drv: 0.4,
     fe: 1,
     fa: 0.001,
     fd: 0.25,
@@ -22360,7 +22396,7 @@ const HOOK2 = {
     d: 0.3,
     s: 0.7,
     r: 0.15,
-    vel: 0.5,
+    vel: 0.85,
     vib: 0.06,
     drift: 0.3,
     cho: 0.55,
