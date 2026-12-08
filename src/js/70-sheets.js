@@ -677,11 +677,11 @@ const VOX_TIPS_PAGES = [
 /* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
    COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */
 const MIXLAB = [
-  /* v1.178 defaults = Wim's MIX LAB values */
-  ['ny', 'NEW YORK', 0.41, 0.8, v => (v * 100).toFixed(0) + '%'],
+  /* v1.178 defaults = Wim's MIX LAB values (v1.179: NEW YORK and TAPE BUMP a bit lower, tuned on cheap earbuds) */
+  ['ny', 'NEW YORK', 0.3, 0.8, v => (v * 100).toFixed(0) + '%'],
   ['warm', 'WARMTH', 0.2, 0.4, v => (v * 100).toFixed(0) + '%'],
   ['room', 'ROOM', 1.03, 2, v => (v * 100).toFixed(0) + '%'],
-  ['tape', 'TAPE BUMP', 2.6, 4, v => v.toFixed(1) + ' dB']
+  ['tape', 'TAPE BUMP', 1.5, 4, v => v.toFixed(1) + ' dB']
 ];
 const mixLabGet = () => {
   let o = {};
