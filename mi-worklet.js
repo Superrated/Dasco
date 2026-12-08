@@ -540,7 +540,129 @@ class HookVoice {
     this.l = ol * a; this.r = or * a; }
 }
 /* turns a preset from the page into what the voice needs (unison detune and pan per oscillator) */
-function hookPrep(P) { P.L.forEach(Ly => { Ly.u = Ly.u || 1; Ly.mul = Math.pow(2, (Ly.o || 0) / 12); const det = Ly.det || 0, w = (Ly.wid == null ? 0.7 : Ly.wid) * 0.6; /* v1.0: kept narrower so the mix stays as wide as the reference songs */
+
+/* ---------- v1.118 SIX-OPERATOR FM (DX7 style), ported from Mutable Instruments Plaits 1.2 (plaits/dsp/fm: voice, operator, envelope,
+   algorithms, dx_units, lfo; MIT, (c) Emilie Gillet). Plays the classic 128-byte DX7 patches from Plaits' built-in banks
+   (CLAVINET, BRASS 1, STRINGS ...) as hook sounds. One change from the original: the algorithms run one sample at a time over three
+   buses instead of Plaits' fused block renderers (same result, simpler). Envelopes and levels update every 16 samples, like Plaits' blocks. */
+const DX_ALG = [[113,17,17,20,1,20],[1,17,17,20,113,20],[113,17,20,1,17,20],[49,17,84,1,17,20],[113,20,1,20,1,20],[49,84,1,20,1,20],[113,17,5,20,1,20],[1,17,117,20,1,20],[1,17,5,20,113,20],[1,5,20,113,17,20],[113,5,20,1,17,20],[1,5,5,20,113,20],[113,5,5,20,1,20],[113,5,17,20,1,20],[1,5,17,20,113,20],[113,17,2,37,5,20],[1,17,2,37,117,20],[1,17,17,117,5,20],[113,20,20,1,17,20],[1,5,20,113,20,20],[1,20,20,113,20,20],[113,20,20,20,1,20],[113,20,20,1,20,4],[113,20,20,20,4,4],[113,20,20,4,4,4],[113,5,20,1,20,4],[1,5,20,113,20,4],[4,113,17,20,1,20],[113,20,1,20,4,4],[4,113,17,20,4,4],[113,20,4,4,4,4],[116,4,4,4,4,4]];
+const DX_COARSE = [-12,0,12,19.01955,24,27.863137,31.01955,33.688259,36,38.0391,39.863137,41.51318,43.01955,44.405276,45.688259,46.882687,48,49.049554,50.0391,50.97513,51.863137,52.707809,53.51318,54.282743,55.01955,55.726274,56.405276,57.05865,57.688259,58.295772,58.882687,59.450356];
+const DX_AMS = [0, 0.2588, 0.4274, 1], DX_PMS = [0, 0.078125, 0.15625, 0.2578125, 0.4296875, 0.71875, 1.1953125, 2];
+const dxOpLevel = l => (l < 20 ? (l < 15 ? (l * (36 - l)) >> 3 : 27 + l) : l + 28);
+const dxPitchLevel = l => { const x = (l - 50) / 32, tail = Math.max(Math.abs(x + 0.02) - 1, 0); return x * (1 + tail * tail * 5.3056); };
+const dxOpInc = r => { const rs = (r * 41) >> 6; return ((4 + (rs & 3)) * Math.pow(2, 2 + (rs >> 2))) / 16777216; };
+const dxPitchInc = r => { const x = r * 0.01; return (1 + 192 * x * (x * x * x * x + 0.3333)) / (21.3 * 44100); };
+function dxUnpack(d) {
+  const P = { op: [], pe: { rate: [], level: [] } };
+  for (let i = 0; i < 6; i++) {
+    const o = d.slice(i * 17, i * 17 + 17), op = { rate: [], level: [] };
+    for (let j = 0; j < 4; j++) { op.rate[j] = Math.min(o[j] & 127, 99); op.level[j] = Math.min(o[4 + j] & 127, 99); }
+    op.bp = Math.min(o[8] & 127, 99); op.ld = Math.min(o[9] & 127, 99); op.rd = Math.min(o[10] & 127, 99); op.lc = o[11] & 3; op.rc = (o[11] >> 2) & 3;
+    op.rs = o[12] & 7; op.ams = o[13] & 3; op.vs = (o[13] >> 2) & 7; op.lvl = Math.min(o[14] & 127, 99);
+    op.mode = o[15] & 1; op.coarse = (o[15] >> 1) & 31; op.fine = Math.min(o[16] & 127, 99); op.det = Math.min((o[12] >> 3) & 15, 14);
+    P.op.push(op);
+  }
+  for (let j = 0; j < 4; j++) { P.pe.rate[j] = Math.min(d[102 + j] & 127, 99); P.pe.level[j] = Math.min(d[106 + j] & 127, 99); }
+  P.alg = d[110] & 31; P.fb = d[111] & 7; P.reset = (d[111] >> 3) & 1;
+  P.lfo = { rate: Math.min(d[112] & 127, 99), delay: Math.min(d[113] & 127, 99), pmd: Math.min(d[114] & 127, 99), amd: Math.min(d[115] & 127, 99), wave: Math.min((d[116] >> 1) & 7, 5), pms: d[116] >> 4 };
+  /* derived, as in Voice::Setup */
+  const esc = 44100 / SR;
+  P.ratio = P.op.map(op => {
+    const det = op.mode === 0 && op.fine ? 1 + 0.01 * op.fine : 1;
+    let base = op.mode === 0 ? DX_COARSE[op.coarse] : ((op.coarse & 3) * 100 + op.fine) * 0.39864;
+    base += (op.det - 7) * 0.015;
+    return (op.mode === 0 ? 1 : -1) * Math.pow(2, base / 12) * det;
+  });
+  P.head = P.op.map(op => 127 - dxOpLevel(op.lvl));
+  P.env = P.op.map(op => {
+    const gl = dxOpLevel(op.lvl), lv = [], inc = [];
+    for (let i = 0; i < 4; i++) { let s = dxOpLevel(op.level[i]); s = (s & ~1) + gl - 133; lv[i] = 0.125 * (s < 1 ? 0.5 : s); }
+    for (let i = 0; i < 4; i++) {
+      let n = dxOpInc(op.rate[i]); let f = lv[(i + 3) % 4], t = lv[i];
+      if (f === t) { n *= 0.6; if (i === 0 && !op.level[i]) n *= 20; }
+      else if (f < t) { f = Math.max(6.7, f); t = Math.max(6.7, t); n = f === t ? 1 : n * 7.2 / (t - f); }
+      else n *= 1 / (f - t);
+      inc[i] = n * esc;
+    }
+    return { lv, inc, reshape: true };
+  });
+  { const lv = P.pe.level.map(dxPitchLevel), inc = [];
+    for (let i = 0; i < 4; i++) { const f = lv[(i + 3) % 4], t = lv[i]; let n = dxPitchInc(P.pe.rate[i]); if (f !== t) n *= 1 / Math.abs(f - t); else if (i !== 3) n = 0.2; inc[i] = n * esc; }
+    P.penv = { lv, inc, reshape: false }; }
+  { const L = P.lfo, rs0 = L.rate === 0 ? 1 : (L.rate * 165) >> 6, rs = rs0 * (rs0 < 160 ? 11 : 11 + ((rs0 - 160) >> 4)), k = 0.005865;
+    L.f = rs * k / SR;
+    if (L.delay === 0) L.di = [100000 / SR, 100000 / SR]; else { let dd = 99 - L.delay; dd = (16 + (dd & 15)) << (1 + (dd >> 4)); L.di = [dd * k / SR, Math.max(0x80, dd & 0xff80) * k / SR]; }
+    L.pd = L.pmd * 0.01 * DX_PMS[L.pms]; L.ad = L.amd * 0.01; }
+  return P;
+}
+class DXEnv {
+  constructor() { this.st = 3; this.ph = 1; this.start = 0; this.S = null; }
+  set(S) { this.S = S; }
+  val(stage, ph, start) { const S = this.S; let from = start === -100 ? S.lv[(stage + 3) % 4] : start, to = S.lv[stage];
+    if (S.reshape && from < to) { from = Math.max(6.7, from); to = Math.max(6.7, to); ph *= (2.5 - ph) * 0.666667; } return ph * (to - from) + from; }
+  render(gate, rate) { const S = this.S;
+    if (gate) { if (this.st === 3) { this.start = this.val(this.st, this.ph, this.start); this.st = 0; this.ph = 0; } }
+    else if (this.st !== 3) { this.start = this.val(this.st, this.ph, this.start); this.st = 3; this.ph = 0; }
+    this.ph += S.inc[this.st] * rate;
+    if (this.ph >= 1) { if (this.st >= 2) this.ph = 1; else { this.ph = 0; this.st++; } this.start = -100; }
+    return this.val(this.st, this.ph, this.start); }
+}
+class DXVoice {
+  constructor() { this.P = null; this.ph = new Float64Array(6); this.amp = new Float32Array(6); this.ai = new Float32Array(6); this.fr = new Float64Array(6);
+    this.oe = [0, 1, 2, 3, 4, 5].map(() => new DXEnv()); this.pe = new DXEnv(); this.fb = [0, 0]; this.gate = false; this.note = 60; this.nv = 10;
+    this.env = { stage: 0 }; this.age = 0; this.ttl = 0; this.l = 0; this.r = 0; this.cnt = 0; this.out = 0; this.bright = 0.5; this.lp = 0; this.lfoD = 0; this.quiet = 0; this.gain = 1; this.pan = 0.5; }
+  on(m, vel, P, slide, layer, mod) {
+    const D = P.dxP; if (!D) return;
+    if (this.P !== D) { this.P = D; for (let i = 0; i < 6; i++) this.oe[i].set(D.env[i]); this.pe.set(D.penv); }
+    this.note = m + (P.tr || 0); this.gate = true; this.age = 0; this.quiet = 0; this.cnt = 0;
+    this.nv = 16 * (Math.cbrt(Math.max(0.001, Math.min(1, vel * (P.vel != null ? P.vel : 0.8)))) - 0.918);
+    if (D.reset) this.ph.fill(0);
+    if (D.lfo) { this.lfoD = 0; }
+    this.bright = 0.5 + (P.br || 0) + 0.12 * Math.log2(Math.max(0.2, (mod && mod.cut) || 1));
+    this.gain = P.out || 0.3; this.env.stage = 1; this.cnt = 0; }
+  off() { this.gate = false; }
+  block() { const D = this.P, n = 16, L = D.lfo;
+    this.lp += n * L.f; if (this.lp >= 1) this.lp -= 1;
+    const lv = L.wave === 0 ? 2 * (this.lp < 0.5 ? 0.5 - this.lp : this.lp - 0.5) : L.wave === 4 ? 0.5 + 0.5 * Math.sin(2 * Math.PI * (this.lp + 0.5)) : L.wave === 1 ? 1 - this.lp : L.wave === 2 ? this.lp : L.wave === 3 ? (this.lp < 0.5 ? 0 : 1) : 0.5;
+    this.lfoD = Math.min(1, this.lfoD + n * L.di[this.lfoD < 0.5 ? 0 : 1]);
+    const ramp = this.lfoD < 0.5 ? 0 : (this.lfoD - 0.5) * 2, pmod = (lv - 0.5) * ramp * L.pd, amod = (1 - lv) * ramp * L.ad;
+    const pe = this.pe.render(this.gate, n);
+    const f0 = (55 / SR) * 0.25 * Math.pow(2, (this.note - 9 + (pe + pmod) * 12) / 12);
+    let alive = false;
+    for (let i = 0; i < 6; i++) {
+      const op = D.op[i]; this.fr[i] = D.ratio[i] < 0 ? -D.ratio[i] / SR : D.ratio[i] * f0;
+      const rsc = Math.pow(2, op.rs * (this.note * 0.33333 - 7) * 0.03125);
+      let level = this.oe[i].render(this.gate, n * rsc);
+      const x = this.note - op.bp - 15, crv = x > 0 ? op.rc : op.lc; let t = Math.abs(x);
+      if (crv === 1 || crv === 2) { t = Math.min(t * 0.010467, 1); t = t * t * t * 96; } if (crv < 2) t = -t;
+      const kb = t * (x > 0 ? op.rd : op.ld) * 0.02677, vs = this.nv * op.vs, br = DX_ALG[D.alg][i] & 3 ? (this.bright - 0.5) * 32 : 0;
+      level += 0.125 * Math.min(kb + vs + br, D.head[i]);
+      const lm = 1 - Math.pow(2, 6.4 * (DX_AMS[op.ams] * amod - 1));
+      const a = Math.min(4, Math.pow(2, -14 + level * lm));
+      this.ai[i] = (a - this.amp[i]) / n;
+      if (a > 1e-4 || this.amp[i] > 1e-4) alive = true;
+    }
+    if (!this.gate && !alive) this.env.stage = 0; }
+  tick() {
+    if ((this.cnt++ & 15) === 0) this.block();
+    const D = this.P, O = DX_ALG[D.alg], fs = D.fb ? Math.pow(2, D.fb) / 512 : 0, ph = this.ph, amp = this.amp;
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < 6; i++) {
+      const oc = O[i], src = (oc >> 4) & 3, dst = oc & 3;
+      ph[i] += this.fr[i]; if (ph[i] >= 1) ph[i] -= Math.floor(ph[i]);
+      const inp = src === 0 ? 0 : src === 3 ? (this.fb[0] + this.fb[1]) * fs : src === 1 ? b1 : b2;
+      let x = ph[i] + inp; x -= Math.floor(x); const fi = x * 4096, k = fi | 0;
+      const v = (SINE[k] + (SINE[k + 1] - SINE[k]) * (fi - k)) * amp[i];
+      amp[i] += this.ai[i];
+      if (oc & 64) { this.fb[1] = this.fb[0]; this.fb[0] = v; }
+      if (oc & 4) { if (dst === 0) b0 += v; else if (dst === 1) b1 += v; else b2 += v; } else { if (dst === 0) b0 = v; else if (dst === 1) b1 = v; else b2 = v; }
+    }
+    this.age++;
+    let y = b0 * 0.25; y = y < -3 ? -1 : y > 3 ? 1 : (y * (27 + y * y)) / (27 + 9 * y * y); /* stmlib SoftClip, as in the Plaits engine */
+    y *= this.gain; this.l = y; this.r = y; }
+}
+
+function hookPrep(P) { if (P.dx) { P.dxP = dxUnpack(P.dx); P.L = P.L || []; return P; } P.L.forEach(Ly => { Ly.u = Ly.u || 1; Ly.mul = Math.pow(2, (Ly.o || 0) / 12); const det = Ly.det || 0, w = (Ly.wid == null ? 0.7 : Ly.wid) * 0.6; /* v1.0: kept narrower so the mix stays as wide as the reference songs */
   const offs = Ly.u === 1 ? [0] : Ly.u === 2 ? [-0.5, 0.5] : [-1, 0, 1]; Ly.dm = offs.map(o => Math.pow(2, o * det / 1200));
   Ly.pl = offs.map(o => Math.sqrt(0.5 * (1 - o * w)) / Math.sqrt(Ly.u)); Ly.pr = offs.map(o => Math.sqrt(0.5 * (1 + o * w)) / Math.sqrt(Ly.u)); }); return P; }
 
@@ -549,7 +671,7 @@ class DiscoEngine extends AudioWorkletProcessor {
   constructor() {
     super(); this.q = []; this.frame = 0;
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
-    this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
+    this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
     this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
@@ -581,20 +703,20 @@ class DiscoEngine extends AudioWorkletProcessor {
       if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
-    else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = this.hv[(this.hvi + j) % 6]; if (!c.env.stage) { best = c; this.hvi = (this.hvi + j + 1) % 6; break; } } if (!best) { best = this.hv[this.hvi]; this.hvi = (this.hvi + 1) % 6; } return best; };
-      let v; if (e.slide && this.hvLast && this.hvLast.env.stage) v = this.hvLast; else v = pick(); v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
+    else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
+      let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
       if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * 0.55, P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
     else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
     else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
-    else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
+    else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.dxv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
   }
   /* v0.169: nothing sounding? (drums-only intros and breaks) then the whole block is skipped */
   idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false; /* v0.223: the Plaits strings count too (they went silent after one block) */ for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
     const c = this.chank; if (c.q.length || c.nz > 0 || c.pk > 0) return false; for (const v of c.st) if (v.hz) return false;
     for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage || this.hsx.some(v => v.env.stage)) return false;
-    for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; return this.ensIdle >= 6000; }
+    for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; for (const v of this.dxv) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
     const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oL2 = outputs[3][1] || null, oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
     const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
@@ -616,7 +738,7 @@ class DiscoEngine extends AudioWorkletProcessor {
       if (this.ensIdle < 6000) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
       if (this.lfoAmt && (f & 63) === 0) { this.lfo += 64 * 0.13 / SR; const c = this.strCut * Math.pow(2, this.lfoAmt * Math.sin(2 * Math.PI * this.lfo)); this.slpL.set(c, this.strQ); this.slpR.set(c, this.strQ); { const c2 = c * (this.hsCut || this.strCut) / this.strCut; this.s2L.set(c2, this.strQ); this.s2R.set(c2, this.strQ); } }
       oS[0][i] = l; oS[1][i] = r;
-      let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; for (let j = 0; j < 6; j++) { const v = this.hv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
+      let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; for (let j = 0; j < 6; j++) { const v = this.hv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } for (let j = 0; j < 6; j++) { const v = this.dxv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
       this.frame++;
     }
     return true;

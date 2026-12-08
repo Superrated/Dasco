@@ -80,6 +80,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/49d-loop-tools.js` | Mangle, loop to vocal, saved loops, WAV export of a loop |
 | `src/js/49e-adjust-vocal-cut.js` | ADJUST THE CUT, import, credits, the vocal cut sheet, pads |
 | `src/js/49f-find-loops-screen.js` | FIND LOOPS, keep-pitch stretch (`wsola`), the crate sheet, the chop picker |
+| `mi-worklet.js` (DX section) | six-operator FM engine ported from Plaits 1.2 (`DXVoice`, `dxUnpack`); hook sounds with `dx` patches in `HOOK2` use it |
 | `src/js/49g-stretch.js` | Signalsmith Stretch: clean keep-pitch loops (`smpSSGet`) and vocal KEY FIX / TUNE (`voxSSGet`) |
 | `src/vendor/*.js` | MIT/Apache libraries, prepended before `src/js` by `build.py` (Signalsmith Stretch 1.3.2) |
 | `src/js/56-mine.js` | **MINE**, the same on every layer: tabs LIBRARY (tap = it plays and it is yours, ↩ UNDO restores the snapshot `MINE_BACK`), MY OWN (play, EDIT, RENAME, DELETE, ＋ NEW) and WRITE (`mineWrite`: tap selects, tap again deletes; note bar; one LOUD button; figures for an empty bar in `MFIG`; bar tools work on all drum lanes). The writer can put down what the cards play: SLIDE and POP (bass), SLIDE (hook), a RIM lane, string moves and guitar notes in the row `W.how`, hooks in scale notes (`MINE_WS`, with ✨ PASSING NOTES and ✨ ANSWER), and the ARP DESIGNER (`mineArp`, step mask in `spec.mask`). `mineClosed` (called by `closeSheet`) keeps your work and drops a pattern without notes (`mineTidy`). |
