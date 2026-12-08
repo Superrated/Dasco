@@ -445,9 +445,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
   /* v0.191 Plaits strings (strings layer, polyphonic, through the strings ensemble) */
   /* v1.0: the four string voices open up (they were filtered at about 3x the note, which left a dull organ pad) */
-  pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 11, env: 2, q: .6, a: .35, d: .6, sus: .85, vib: .1 },
-  pstrhi: { va: 1, h: .53, t: .2, m: .9, tE: 0, cut: 11, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .12 },
-  pbrsec: { va: 1, h: .52, t: .36, m: .6, tE: .15, cut: 4, env: 6, q: .7, a: .06, d: .45, sus: .8, vib: .08 },
+  pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 6, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
+  pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 11, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
+  pbrsec: { va: 1, h: .52, t: .55, m: .45, tE: .3, cut: 2, env: 9, q: 1, a: .045, d: .5, sus: .68, vib: .06 },
   pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
   /* v0.196 hook sounds: 7 VA + 4 FM */
   vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },

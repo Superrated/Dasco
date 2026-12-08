@@ -1128,17 +1128,19 @@ const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 /* ---------- string presets: registration (organ-like to brassy), attack, ensemble, the high line, and special stabs ---------- */
 /* sh = sheen: held chords on the four soft/glassy voices are doubled an octave up at this level (one saw per note is all fundamental; the string machines get their brightness the same way) */
 const STRP = {
-  pstr: { pk: 'pstr', a: 0.3, sh: 1 },
+  /* v1.167 Wim: most strings too samey and safe. Each one pushed further its own way: SOFT STRINGS darker and slower, OB-X punchy and bright,
+     JUNO lush and dark with a deep chorus, POLYSIX a slow swell with a fast shimmer, HIGH VIOLINS thinner and bowed, BRASS SECTION a real brass swell */
+  pstr: { pk: 'pstr', a: 0.42, sh: 0.6 },
   pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.6 },
-  pbrsec: { pk: 'pbrsec', a: 0.08, sh: 0.9 },
+  pbrsec: { pk: 'pbrsec', a: 0.05, sh: 0.4 },
   pfmstr: { pk: 'pfmstr', a: 0.25, sh: 0.7 },
   solina: { reg: 0.62, a: 0.14 },
   philly: { reg: 0.45, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.6, vib: 0.26, g: 2.2 } },
   /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */
-  obx: { reg: 0.6, a: 0.05, hsP: { a: 0.03, reg: 0.58, vib: 0.08, g: 2 } },
-  juno: { reg: 0.55, a: 0.25, ens: [0.85, 0.85], hsP: { a: 0.1, reg: 0.7, vib: 0.05, g: 2.2 } },
-  polysix: { reg: 0.64, a: 0.12, ens: [0.7, 0.6], hsP: { a: 0.06, reg: 0.66, vib: 0.1, g: 2.1 } },
-  violins: { reg: 0.5, a: 0.18, oct: 1, hsP: { a: 0.09, reg: 0.65, vib: 0.28, g: 2.3 } },
+  obx: { reg: 0.85, a: 0.025, ens: [0.15, 0.15], hsP: { a: 0.02, reg: 0.8, vib: 0.06, g: 2 } },
+  juno: { reg: 0.38, a: 0.3, ens: [1, 1], hsP: { a: 0.12, reg: 0.5, vib: 0.05, g: 2.2 } },
+  polysix: { reg: 0.7, a: 0.45, ens: [0.45, 1], hsP: { a: 0.25, reg: 0.7, vib: 0.1, g: 2.1 } },
+  violins: { reg: 0.32, a: 0.24, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.12, reg: 0.45, vib: 0.34, g: 2.3 } },
   /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */
   pizz: {
     reg: 0.5,
@@ -1362,13 +1364,13 @@ const TRIM = {
     juno: 3.3,
     polysix: 3.2,
     violins: 2.1,
-    pizz: 3.4,
+    pizz: 7.4 /* v1.167 more forward */,
     orch: 1.7,
     harp: -1.5,
     glass: 2.5,
-    pstr: 5.4,
+    pstr: 6.9,
     pstrhi: 7.4,
-    pbrsec: 5.5,
+    pbrsec: 4.5,
     pfmstr: 3.1
   }
 };
