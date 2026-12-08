@@ -363,7 +363,7 @@ const NEW_11 = [
   ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
   ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish. In some, new parts FLY IN a 16th early.'],
   ['CARDS', 'Every bass sound gets dealt, beats show their feel (SHUFFLE, BROKEN…), new hook cards come up more.'],
-  ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone.'],
+  ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone, the hook is never buried, the peaks shine.'],
   ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],
   ['EXPORT', 'The MIDI file carries the key and every section, ready for your DAW.']
 ];

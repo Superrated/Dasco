@@ -1234,6 +1234,11 @@ function setPack(id) {
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
   if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
+  try {
+    topLiftSet();
+  } catch (e) {
+    quiet(e);
+  }
 }
 function pickPack(c) {
   ensureAudio();

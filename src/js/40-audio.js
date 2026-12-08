@@ -121,7 +121,11 @@ function ensureAudio() {
     M.sideEQ = seq;
   }
   M.tapeLP.connect(M.mBass).connect(M.mSub);
-  M.msOut.connect(M.air).connect(M.comp);
+  /* v1.105 TOP LIFT: some packs a little brighter on top (PACK_TOP), and the PEAK blocks brighter and a touch fuller (topLiftSet) */
+  M.topLift = BQ('highshelf', 6500, 0.7);
+  M.topLift.gain.value = 0;
+  M.peakGain = G(1);
+  M.msOut.connect(M.air).connect(M.topLift).connect(M.peakGain).connect(M.comp);
   M.out.connect(ctx.destination);
   tplSetup();
   M.hiss = G(0);
@@ -195,7 +199,7 @@ function ensureAudio() {
       n = n.connect(sh);
       /* v1.1 26 reference songs: 500 Hz-2 kHz sat 7 dB lower in ours than in real tracks, so guitar, chords and hook sounded buried. +3 dB there */ const md =
         BQ('peaking', 1100, 0.7);
-      md.gain.value = p === 'keys' ? 2.5 : 3;
+      md.gain.value = p === 'keys' ? 2.5 : p === 'chank' ? 1 : 3; /* v1.105 guitar +1 (was +3): the three lifts stacked into a boxy bump at 1 kHz */
       n = n.connect(md);
     }
     /* v1.1 the deep sub (20-60 Hz) was our loudest band, in real tracks 60-120 Hz is: sub -3.5 dB on bass, -2.5 dB on the drums (kick). Drums +2.5 dB: they had 15% of the energy, real tracks 40% */ if (
@@ -277,6 +281,13 @@ function ensureAudio() {
           G(0.53)
         ); /* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down */ /* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */
     }
+    /* v1.105 the hook: a second high-pass (24 dB/oct from ~170 Hz), so low hook sounds stay off the bass; then HOOK LIFT, which keeps the hook at least as loud as the chords (hookRide) */
+    if (p === 'lead') {
+      n = n.connect(BQ('highpass', 170, 0.7));
+      M.leadPre = n;
+      M.hookLift = G(1);
+      n = n.connect(M.hookLift);
+    }
     if (PAN[p] != null && ctx.createStereoPanner) {
       const pn = ctx.createStereoPanner();
       pn.pan.value = PAN[p];
@@ -291,7 +302,7 @@ function ensureAudio() {
       M.pPump[p] = G(1);
       if (p === 'lead') M.leadPump = M.pPump[p];
       n.connect(M.pPump[p]).connect(M.pump);
-    } else n.connect(p === 'drums' || p === 'perc' ? M.cut : M.pump);
+    } else n.connect(p === 'drums' ? M.cut : p === 'perc' ? monoLows(M.cut) : M.pump); /* v1.105 the percussion's lows in mono: they sat wide and thinned out on mono systems */
   });
   /* v0.176: the bass hit its shaper at +2 dB and came out almost square (crest 4.7 dB). Half the level in. */ M.bassIn =
     G(0.8);
@@ -1177,11 +1188,11 @@ function tplSetup() {
         quiet(e);
       }
       try {
-        M.air.disconnect(M.comp);
+        M.peakGain.disconnect(M.comp);
       } catch (e) {
         quiet(e);
       }
-      M.air.connect(n);
+      M.peakGain.connect(n);
       n.connect(M.out);
       M.tpl = n;
     })
@@ -1198,4 +1209,47 @@ function syncMotion() {
     M.rhodesLfo.frequency.setTargetAtTime(bps / 2, t, 0.1);
   const bars = { chank: 4, keys: 8, lead: 8, hstr: 16 };
   if (M.driftL) for (const p in M.driftL) M.driftL[p].frequency.setTargetAtTime(bps / (4 * (bars[p] || 8)), t, 0.1);
+}
+
+/* v1.105 HOOK LIFT: the hook's level is measured against the chords on every step; once a bar the hook is lifted (up to +6 dB, never cut) until it is at least as loud */
+const HR = { l: 0, k: 0, nl: 0, nk: 0, g: 1, buf: null };
+function hookMeter() {
+  if (!M.leadPre || !M.post || !M.post.keys) return;
+  if (!M.anLead) {
+    M.anLead = ctx.createAnalyser();
+    M.anKeys = ctx.createAnalyser();
+    M.anLead.fftSize = M.anKeys.fftSize = 512;
+    M.leadPre.connect(M.anLead);
+    M.post.keys.connect(M.anKeys);
+    HR.buf = new Float32Array(512);
+    HR.g = 1;
+  }
+  const ms = an => {
+    an.getFloatTimeDomainData(HR.buf);
+    let q = 0;
+    for (let i = 0; i < 512; i++) q += HR.buf[i] * HR.buf[i];
+    return q / 512;
+  };
+  const l = ms(M.anLead),
+    k = ms(M.anKeys);
+  if (l > 1e-7) ((HR.l += l), HR.nl++);
+  if (k > 1e-7) ((HR.k += k), HR.nk++);
+}
+function hookRide(t) {
+  if (!M.hookLift) return;
+  if (HR.nl >= 4 && HR.nk >= 4) {
+    const want = Math.min(2, Math.max(1, Math.sqrt(HR.k / HR.nk / (HR.l / HR.nl))));
+    HR.g = HR.g * 0.5 + want * 0.5;
+    M.hookLift.gain.setTargetAtTime(HR.g, t, 0.3);
+  }
+  HR.l = HR.k = HR.nl = HR.nk = 0;
+}
+/* v1.105 TOP LIFT: dB of extra top per pack, and +2 dB top and +0.6 dB level in the PEAK blocks */
+const PACK_TOP = { italo: 3, sunset: 3 };
+function topLiftSet(t) {
+  if (!M.topLift) return;
+  const peak = S.mode === 'track' && S.blk === 6,
+    tt = t || ctx.currentTime;
+  M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0), tt, 0.4);
+  M.peakGain.gain.setTargetAtTime(peak ? 1.07 : 1, tt, 0.4);
 }

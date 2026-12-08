@@ -568,7 +568,20 @@ function schedStep(t) {
   }
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
   setCi(x);
-  if (x.bs === 0) barStart(t, x);
+  try {
+    hookMeter();
+  } catch (e) {
+    quiet(e);
+  }
+  if (x.bs === 0) {
+    try {
+      hookRide(t);
+      topLiftSet(t);
+    } catch (e) {
+      quiet(e);
+    }
+    barStart(t, x);
+  }
   playLanes(x.s);
   smpStep(x);
   /* v1.1 fix: right after a block is picked or a groove is loaded the current bar can still be empty for a step; the plan's own bar is used then (it threw "cannot read 'parts' of null" and that step was lost) */
