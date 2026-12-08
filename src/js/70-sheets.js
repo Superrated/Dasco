@@ -626,8 +626,7 @@ VOX_STY.push(
   ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
   ['radio2', 'RADIO', { worn: 2, echo: true, lvl: 0.89 }]
 );
-/* v1.2 ROBOT (the vocoder card) dropped: Wim did not like it. A vocal that already uses it keeps its sound */
-const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'dreamy', 'radio2'],
+const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
   VOX_CARD_TIPS = {
     clean: 'CLEAN: just your voice, made to sit in the mix.',
     tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
@@ -1698,7 +1697,7 @@ const HELP = [
   [
     'VOCALS',
     'Up to four.',
-    'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 7 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
+    'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 8 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, ROBOT, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
   ],
   [
     'SAMPLE IT',

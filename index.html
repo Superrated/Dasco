@@ -7068,7 +7068,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.202';
+const VERSION = '1.203';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -45211,8 +45211,7 @@ VOX_STY.push(
   ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
   ['radio2', 'RADIO', { worn: 2, echo: true, lvl: 0.89 }]
 );
-/* v1.2 ROBOT (the vocoder card) dropped: Wim did not like it. A vocal that already uses it keeps its sound */
-const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'dreamy', 'radio2'],
+const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
   VOX_CARD_TIPS = {
     clean: 'CLEAN: just your voice, made to sit in the mix.',
     tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
@@ -46283,7 +46282,7 @@ const HELP = [
   [
     'VOCALS',
     'Up to four.',
-    'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 7 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
+    'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 8 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, ROBOT, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
   ],
   [
     'SAMPLE IT',
@@ -46736,7 +46735,7 @@ const NEW_11 = [
   ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
   ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
   ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
-  ['VOCALS', '7 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
+  ['VOCALS', '8 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
   ['CRATES', 'OLD 78s from the Library of Congress and A CAPPELLAS from ccMixter.'],
   ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];
