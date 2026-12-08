@@ -387,6 +387,7 @@ function barStart(t, x) {
   }
   if (PK) {
     if (b.revIn) revSnare(t + 16 * x.d, 0.9);
+    if (b.revCrash) revCrash(t + 16 * x.d, 0.9);
     if (b.strRun) strRun(t, x.d);
     if (b.wash) washBuild(t, b.wash * 16 * x.d);
     if (b.boom) subBoom(t);
@@ -676,6 +677,7 @@ function schedStep(t) {
     if (track && b && b.bassTease) return p === 'bass' && !S.players.bass.mute;
     if (track && b && b.echoOut && x.bs >= 4 && S.songPos >= songOrder().length - 1) return false;
     if (track && b && b.soloLead && p === 'lead') return false;
+    if (track && b && b.bandStop) return false;
     if (track && b && b.mute && b.mute[p]) return false;
     if (S.mode === 'walk') {
       const i = WALK.indexOf(p);

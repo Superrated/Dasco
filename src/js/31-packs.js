@@ -388,6 +388,8 @@ function packOrder(pk, form) {
     segs[0].n *= 2;
     segs[segs.length - 1].n *= 2;
   }
+  /* v1.133 EXTENDED: a longer intro too (it had 8 bars at 7 minutes) */
+  if (form === 'extended') segs[0].n *= 1.5;
   const N = base.length,
     tot = segs.reduce((a, x) => a + x.n, 0);
   segs.forEach(x => {
@@ -411,6 +413,16 @@ function packOrder(pk, form) {
   segs.forEach(x => {
     for (let i = 0; i < x.c; i++) out.push(x.k);
   });
+  /* v1.133 RADIO EDIT: straight to the big moment. The RIDE and GROOVE A blocks before the first PEAK move to just after it (same length) */
+  if (form === 'radio') {
+    const p = out.indexOf(6);
+    if (p > 0) {
+      const moved = [];
+      for (let i = p - 1; i > 0; i--) if (out[i] === 1 || out[i] === 2) moved.unshift(...out.splice(i, 1));
+      const q = out.indexOf(6);
+      out.splice(q + 1, 0, ...moved);
+    }
+  }
   return (_poCache[key] = out);
 }
 const songOrder = () => repOrder(packOrder());
@@ -877,6 +889,8 @@ const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1, modern:
   PACK_ECHOOUT = { cosmic: 1, paris: 1, modern: 1, plateau: 1, garage: 1 },
   PACK_TEASE = { jack: 1, garage: 1, modern: 1, paris: 1, rink: 1 },
   PACK_FALSE = { italo: 1, munich: 1, modern: 1, sunset: 1 },
+  /* v1.133 into the PEAK: stop = the band drops out for the last bar, rev = a reversed crash swells into the drop */
+  PACK_TRANS = { philly: 'rev', munich: 'rev', rink: 'rev', italo: 'stop+rev', modern: 'stop+rev', paris: 'stop', jack: 'stop', plateau: 'stop', sunset: 'rev', garage: 'rev', cosmic: 'rev' },
   /* [sound, the layer it stands for]: if you muted or skipped that layer, the solo falls back on your hook's own sound */
   PACK_SOLO = {
     philly: ['dxstrings', 'hstr'],
@@ -1062,6 +1076,14 @@ function packBuild(pk, b, r) {
     return;
   } /* v1.124 BUILD: NONE */
   if (PACK_TEASE[pk.id] && bu >= 2 && nk === 6 && S.blk !== 5) [6, 7].forEach(i => at(i) && (at(i).bassTease = true));
+  {
+    const tr = PACK_TRANS[pk.id],
+      x7 = at(7);
+    if (tr && x7 && nk === 6 && bu >= 2 && pkKn('moves') >= 2) {
+      if (tr.includes('rev')) x7.revCrash = true;
+      if (tr.includes('stop') && !x7.bassTease) x7.bandStop = true;
+    }
+  }
   const id = (big && pk.build[1]) || pk.build[0];
   applyBuild(id, at);
   packOpen(at, pk);

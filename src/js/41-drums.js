@@ -1161,6 +1161,27 @@ function hatX(t, kind, vel) {
 function ride(t, vel) {
   hit('rd', t, vel * 0.39, 0.28, M.hatIn || M.hatBus);
 }
+/* v1.133 REVERSED CRASH: the kit's own crash played backwards, swelling into the downbeat at tEnd (a real cymbal, not noise) */
+const _revBuf = new WeakMap();
+function revCrash(tEnd, vel) {
+  const b0 = kit().crash;
+  if (!b0) return;
+  let b = _revBuf.get(b0);
+  if (!b) {
+    b = ctx.createBuffer(b0.numberOfChannels, b0.length, b0.sampleRate);
+    for (let c = 0; c < b0.numberOfChannels; c++) b.getChannelData(c).set(b0.getChannelData(c).slice().reverse());
+    _revBuf.set(b0, b);
+  }
+  const s = ctx.createBufferSource();
+  s.buffer = b;
+  const g = G(vel * 0.3 * (KITGAIN[kitName()] || 1)),
+    st = tEnd - b.duration,
+    now = ctx.currentTime;
+  s.connect(g).connect(M.drums);
+  if (M.plate) g.connect(G(0.4)).connect(M.plate);
+  if (st >= now) s.start(st);
+  else s.start(now, Math.min(b.duration - 0.01, now - st));
+}
 function revSnare(t, vel) {
   const b = kit().rs;
   if (!b) return;
