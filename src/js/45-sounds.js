@@ -868,7 +868,6 @@ const SOUNDS = {
     ['tamb', 'TAMBOURINE'],
     ['syndrum', 'SYNDRUM'],
     ['triangle', 'TRIANGLE'],
-    ['guiro', 'GUIRO'],
     ['snaps', 'FINGER SNAPS'],
     ['vibra', 'VIBRASLAP'],
     ['gclaps', 'GROUP CLAPS'],
@@ -950,7 +949,8 @@ const SOUNDS = {
     ['pfmstr', 'GLASSY STRINGS']
   ]
 }; /* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
-const percKind = () => S.percSnd || { disco: 'congas', space: '808', house: '727' }[S.era];
+/* v1.157 the GUIRO is gone (Wim): a saved groove that had it gets the cabasa */
+const percKind = () => (S.percSnd === 'guiro' ? 'cabasa' : S.percSnd) || { disco: 'congas', space: '808', house: '727' }[S.era];
 const gtrKind = () => S.gtrSnd || 'strat';
 const strKind = () => S.strSnd || { disco: 'philly', space: 'juno', house: 'solina' }[S.era];
 function sndId(p) {
