@@ -160,7 +160,8 @@ function fitScore(c, pat) {
     return -Math.abs(off - 0.6);
   }
   /* v1.025 a hook that plays in the gaps of the bass wins clearly (the overlap used to weigh about as much as the dealer's random pick) */
-  if (c.p === 'lead') return -1.6 * overlap(on, ref('bass')) - (on.size > 10 ? 0.3 : 0);
+  /* v1.107 and out of the way of the chord stabs: a hook on the very rhythm of the chords can't stand out (7 of 10 clashing test grooves) */
+  if (c.p === 'lead') return -1.6 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('keys')) - (on.size > 10 ? 0.3 : 0);
   if (c.p === 'chank')
     return -overlap(
       onsets(pat, e => e.k === 'R'),
@@ -168,7 +169,7 @@ function fitScore(c, pat) {
     );
   if (c.p === 'keys') {
     const bad = c.f.chords.some(i => CH[i].n === 'm7♭5') ? 1 : 0;
-    return -bad - 0.4 * overlap(on, ref('bass'));
+    return -bad - 0.4 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('lead')); /* v1.107 chords dealt after the hook leave its 16ths free */
   }
   if (c.p === 'perc')
     return -overlap(

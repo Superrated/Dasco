@@ -742,12 +742,15 @@ function gtrLine(t, m, len) {
     s.stop(t + len + 0.5);
   });
 }
+let leadHitT = -1;
 function leadNote(t, m, len, slide, op) {
   op = op || {};
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
   if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
+  /* v1.107 HOOK RIGHT OF WAY: the chords read this and play a stab on the same 16th softer */
+  if (!op.ghost) leadHitT = t;
   if (!slide) attOn('lead', t);
   const hk = hkMap(op.kind || hookTone());
   m = drift(m, t);

@@ -1071,7 +1071,8 @@ const PLAY = {
             vel:
               (e.v ? 0.04 + 0.045 * e.v : 0.07) *
               kv *
-              (e.stab ? (x.bs % 4 === 2 ? 1.12 : x.bs % 4 === 0 ? 0.94 : 1) * x.hv() : 1)
+              (e.stab ? (x.bs % 4 === 2 ? 1.12 : x.bs % 4 === 0 ? 0.94 : 1) * x.hv() : 1) *
+              (e.stab && x.on('lead') && Math.abs(leadHitT - x.t) < x.d * 0.5 ? 0.55 : 1) /* v1.107 the hook has right of way */
           }
         ));
       /* CHORD TOP reads the top note of the last stab */
