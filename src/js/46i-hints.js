@@ -18,6 +18,8 @@ const SGT_HINTS = {
     ['UNDO', 'UNDO takes back your last change.']
   ],
   bass: [
+    ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
+    ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: one note under every chord. Hypnotic.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
@@ -28,6 +30,8 @@ const SGT_HINTS = {
     ['MIX', 'MIX: level, filter and grit for the bass.']
   ],
   keys: [
+    ['✨ FLOURISH', '✨ FLOURISH: a piano run or a rolled chord at the end of a phrase.'],
+    ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['MORE', 'MORE has every chord progression in the library.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
@@ -38,6 +42,7 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
   ],
   chank: [
+    ['✨ FLOURISH', '✨ FLOURISH: a slide or a little lick at the end of a phrase.'],
     ['GUITAR FOLLOWS CHORDS', 'GUITAR FOLLOWS CHORDS off: one chord shape all the way.'],
     ['MINE', 'MINE has every guitar part, and you can write your own.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
@@ -52,6 +57,8 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
   ],
   lead: [
+    ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
+    ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum two bars, they become the hook.'],
@@ -63,13 +70,15 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [
+    ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
+    ['↔ LENGTH', '↔ LENGTH: longer string notes.'],
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['FOLLOWS', 'FOLLOWS: the strings follow the hook or play their own line.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
   ],
   vox: [
-    ['VOCAL 1', 'Tap a VOCAL pad to sing into it, or load a file.'],
+    ['VOCAL 1', 'Tap a VOCAL pad to sing into it, or load a file. 🎙 MIC picks the mic.'],
     ['IN THE SONG', 'IN THE SONG picks where your vocals sing.']
   ],
   sample: [

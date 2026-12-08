@@ -375,7 +375,7 @@ const NEW_11 = [
   ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
   ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
   ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
-  ['VOCALS', '8 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
+  ['VOCALS', '7 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
   ['CRATES', 'OLD 78s from the Library of Congress and A CAPPELLAS from ccMixter.'],
   ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];

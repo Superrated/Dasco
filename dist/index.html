@@ -7068,7 +7068,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.201';
+const VERSION = '1.202';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -30567,6 +30567,8 @@ const SGT_HINTS = {
     ['UNDO', 'UNDO takes back your last change.']
   ],
   bass: [
+    ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
+    ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: one note under every chord. Hypnotic.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
@@ -30577,6 +30579,8 @@ const SGT_HINTS = {
     ['MIX', 'MIX: level, filter and grit for the bass.']
   ],
   keys: [
+    ['✨ FLOURISH', '✨ FLOURISH: a piano run or a rolled chord at the end of a phrase.'],
+    ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['MORE', 'MORE has every chord progression in the library.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
@@ -30587,6 +30591,7 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
   ],
   chank: [
+    ['✨ FLOURISH', '✨ FLOURISH: a slide or a little lick at the end of a phrase.'],
     ['GUITAR FOLLOWS CHORDS', 'GUITAR FOLLOWS CHORDS off: one chord shape all the way.'],
     ['MINE', 'MINE has every guitar part, and you can write your own.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
@@ -30601,6 +30606,8 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
   ],
   lead: [
+    ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
+    ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum two bars, they become the hook.'],
@@ -30612,13 +30619,15 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [
+    ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
+    ['↔ LENGTH', '↔ LENGTH: longer string notes.'],
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['FOLLOWS', 'FOLLOWS: the strings follow the hook or play their own line.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
   ],
   vox: [
-    ['VOCAL 1', 'Tap a VOCAL pad to sing into it, or load a file.'],
+    ['VOCAL 1', 'Tap a VOCAL pad to sing into it, or load a file. 🎙 MIC picks the mic.'],
     ['IN THE SONG', 'IN THE SONG picks where your vocals sing.']
   ],
   sample: [
@@ -45202,7 +45211,8 @@ VOX_STY.push(
   ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
   ['radio2', 'RADIO', { worn: 2, echo: true, lvl: 0.89 }]
 );
-const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
+/* v1.2 ROBOT (the vocoder card) dropped: Wim did not like it. A vocal that already uses it keeps its sound */
+const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'dreamy', 'radio2'],
   VOX_CARD_TIPS = {
     clean: 'CLEAN: just your voice, made to sit in the mix.',
     tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
@@ -46268,12 +46278,12 @@ const HELP = [
   [
     'TWEAK A PART',
     'Buttons on top, knobs below.',
-    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name sits on top, the value below, gold means it is on. A button with ▾ opens a list. SOUND ▾ picks the instrument. The roll shows what the part plays; ✏ WRITE lets you change the notes. UNDO takes a step back.'
+    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ LENGTH makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. ✏ WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
   ],
   [
     'VOCALS',
     'Up to four.',
-    'Record or load a vocal on a pad. STYLE gives it a sound (filter, phaser, vocoder, talkbox and more), WHEN decides where it sings in the song. AUTO places them for you.'
+    'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 7 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
   ],
   [
     'SAMPLE IT',
@@ -46726,7 +46736,7 @@ const NEW_11 = [
   ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
   ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
   ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
-  ['VOCALS', '8 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
+  ['VOCALS', '7 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
   ['CRATES', 'OLD 78s from the Library of Congress and A CAPPELLAS from ccMixter.'],
   ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];

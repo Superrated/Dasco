@@ -626,7 +626,8 @@ VOX_STY.push(
   ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
   ['radio2', 'RADIO', { worn: 2, echo: true, lvl: 0.89 }]
 );
-const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
+/* v1.2 ROBOT (the vocoder card) dropped: Wim did not like it. A vocal that already uses it keeps its sound */
+const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'dreamy', 'radio2'],
   VOX_CARD_TIPS = {
     clean: 'CLEAN: just your voice, made to sit in the mix.',
     tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
@@ -1692,12 +1693,12 @@ const HELP = [
   [
     'TWEAK A PART',
     'Buttons on top, knobs below.',
-    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name sits on top, the value below, gold means it is on. A button with ▾ opens a list. SOUND ▾ picks the instrument. The roll shows what the part plays; ✏ WRITE lets you change the notes. UNDO takes a step back.'
+    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ LENGTH makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. ✏ WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
   ],
   [
     'VOCALS',
     'Up to four.',
-    'Record or load a vocal on a pad. STYLE gives it a sound (filter, phaser, vocoder, talkbox and more), WHEN decides where it sings in the song. AUTO places them for you.'
+    'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 7 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
   ],
   [
     'SAMPLE IT',
