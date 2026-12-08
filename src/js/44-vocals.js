@@ -2,13 +2,21 @@ function playVox(i, t) {
   const v = S.vox[i];
   /* v1.191 any SOLO (the loop's SOLO, the sample pick page, a part's SOLO) silences the vocals too, unless the vocals themselves are soloed */
   if (!v.buf || !ctx || S.voxSilent || (S.smpSolo && smpOn()) || (S.walkSolo && S.walkSolo !== 'vox')) return;
-  if (v.rev && !v.bufR) {
-    const d = v.buf.getChannelData(0),
-      r = ctx.createBuffer(1, d.length, v.buf.sampleRate),
-      o = r.getChannelData(0);
-    for (let k = 0; k < d.length; k++) o[k] = d[d.length - 1 - k];
-    v.bufR = r;
+  /* v1.204 no heavy work while the band plays (it stuttered and then rushed on the VOCALS step): the reversed copy and the quick tune
+     are made when the phone is idle; until then the take plays as it is */
+  if (v.rev && !v.bufR && !v._revQ) {
+    v._revQ = 1;
+    heavyRun(() => {
+      v._revQ = 0;
+      if (!v.buf || v.bufR || !ctx) return;
+      const d = v.buf.getChannelData(0),
+        r = ctx.createBuffer(1, d.length, v.buf.sampleRate),
+        o = r.getChannelData(0);
+      for (let k = 0; k < d.length; k++) o[k] = d[d.length - 1 - k];
+      v.bufR = r;
+    });
   }
+  const voxTuned = (v, soft) => voxTunedSoon(v, soft);
   /* v1.111 KEY FIX and TUNE: the Signalsmith render (keeps the voice's character) once it is ready, the quick one until then */
   const BUF =
     v.fx === 'tune' && !v.rev
@@ -18,7 +26,7 @@ function playVox(i, t) {
         : (v.fx === 'harm' || v.fx === 'chop') && !v.rev
           ? voxSSGet(v) || voxTuned(v)
       : v.rev
-        ? v.bufR
+        ? v.bufR || v.buf
         : v.fix
           ? voxSSGet(v, true) || voxTuned(v, true)
           : v.buf;
@@ -436,6 +444,24 @@ function snapScale(m) {
   return best;
 }
 /* soft = KEY FIX: the pitch is nudged most of the way to the nearest note of the key and glides there, so it stays a human voice (the full AUTO-TUNE jumps) */
+/* the quick tune if it is ready; otherwise it is made when the phone is idle and the take plays untouched this time */
+function voxTunedSoon(v, soft) {
+  const ck = soft ? 'bufF' : 'bufT';
+  if (v[ck] && v[ck]._src === v.buf) return v[ck];
+  const qk = '_q' + ck;
+  if (!v[qk]) {
+    v[qk] = 1;
+    heavyRun(() => {
+      v[qk] = 0;
+      try {
+        if (v.buf) voxTuned(v, soft);
+      } catch (e) {
+        quiet(e);
+      }
+    });
+  }
+  return v.buf;
+}
 function voxTuned(v, soft) {
   const buf = v.buf,
     ck = soft ? 'bufF' : 'bufT';

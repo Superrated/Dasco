@@ -10,6 +10,11 @@ function toast(m) {
 let saveT;
 /* v1.193 work that can wait (saving) runs when the phone is idle, at most 1.5 s later */
 const idleRun = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 0));
+/* v1.204 a heavy job (half a second of work) while the band plays: first the planner gets 3 s of room (0.9 s planned ahead), then the job runs */
+const heavyRun = f =>
+  S.playing
+    ? (clockCalm(3), setTimeout(() => idleRun(f), 1000))
+    : idleRun(f);
 function saveSoon() {
   clearTimeout(saveT);
   saveT = setTimeout(() => idleRun(() => {
