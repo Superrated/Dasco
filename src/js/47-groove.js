@@ -279,6 +279,14 @@ function dealFit(p) {
       c.sub = c.sub + ' · ' + c.f.col;
     }
   }
+  /* v1.194 RUNS: about one card in three (bass, hook, chords, guitar, strings) plays a little run or flourish at the end of its phrases */
+  if (['bass', 'lead', 'keys', 'chank', 'hstr'].includes(p))
+    out.forEach(c => {
+      if (c.f && !c.mem && !c.mine && Math.random() < 0.3) {
+        c.f.runs = 1;
+        c.sub += ' · runs';
+      }
+    });
   /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */
   try {
     const W = worldNow(),

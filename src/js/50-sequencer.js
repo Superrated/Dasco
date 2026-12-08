@@ -705,6 +705,14 @@ function schedStep(t) {
   x.jit = () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009);
   x.hv = () => 1 - (0.06 + hu * 0.25) * Math.random();
   if (S.padErase) padEraseStep(x);
+  /* v1.194 runs and embellishments at phrase ends (50b-flourish.js) */
+  if (x.bs === 0)
+    try {
+      flBar(x);
+    } catch (e) {
+      quiet(e);
+      S.flNow = null;
+    }
   /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
   for (const p of PLAY_ORDER)
     if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
@@ -716,7 +724,13 @@ function schedStep(t) {
         } finally {
           x.t = t0;
         }
-      } else PLAY[p](x);
+      } else if (flOwns(p, x))
+        try {
+          flPlay(p, x);
+        } catch (e) {
+          quiet(e);
+        }
+      else PLAY[p](x);
     }
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
   if (S.hookDbl && !x.on('bass') && x.on('lead')) {

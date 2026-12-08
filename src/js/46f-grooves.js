@@ -110,6 +110,7 @@ const SESSION_KEYS = [
   'bsNow',
   'chordsSet',
   'voxSilent',
+  'flNow',
   'gtrBusy',
   'ciNow',
   'curBar',

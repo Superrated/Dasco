@@ -7068,7 +7068,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.193';
+const VERSION = '1.194';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -29183,6 +29183,7 @@ const SESSION_KEYS = [
   'bsNow',
   'chordsSet',
   'voxSilent',
+  'flNow',
   'gtrBusy',
   'ciNow',
   'curBar',
@@ -30936,6 +30937,14 @@ function dealFit(p) {
       c.sub = c.sub + ' · ' + c.f.col;
     }
   }
+  /* v1.194 RUNS: about one card in three (bass, hook, chords, guitar, strings) plays a little run or flourish at the end of its phrases */
+  if (['bass', 'lead', 'keys', 'chank', 'hstr'].includes(p))
+    out.forEach(c => {
+      if (c.f && !c.mem && !c.mine && Math.random() < 0.3) {
+        c.f.runs = 1;
+        c.sub += ' · runs';
+      }
+    });
   /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */
   try {
     const W = worldNow(),
@@ -37252,6 +37261,14 @@ function schedStep(t) {
   x.jit = () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009);
   x.hv = () => 1 - (0.06 + hu * 0.25) * Math.random();
   if (S.padErase) padEraseStep(x);
+  /* v1.194 runs and embellishments at phrase ends (50b-flourish.js) */
+  if (x.bs === 0)
+    try {
+      flBar(x);
+    } catch (e) {
+      quiet(e);
+      S.flNow = null;
+    }
   /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
   for (const p of PLAY_ORDER)
     if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
@@ -37263,7 +37280,13 @@ function schedStep(t) {
         } finally {
           x.t = t0;
         }
-      } else PLAY[p](x);
+      } else if (flOwns(p, x))
+        try {
+          flPlay(p, x);
+        } catch (e) {
+          quiet(e);
+        }
+      else PLAY[p](x);
     }
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
   if (S.hookDbl && !x.on('bass') && x.on('lead')) {
@@ -38389,6 +38412,127 @@ function voiceNotes(n, inv, open) {
   }
   if (inv === 3) n = n.map(m => (m + 5 > 79 ? m : m + (n[0] < 55 ? 12 : 0)));
   return n;
+}
+/* ===== 50b-flourish.js ===== */
+/* ---------- v1.194 RUNS & EMBELLISHMENTS ----------
+   At the end of a phrase (bar 4 or 8) one or two parts play a little flourish instead of their own last beat(s):
+     HOOK    a pickup run of 3-4 notes up (or down) into the next phrase, plus grace notes and turns on its long notes
+     STRINGS a scale run up into the next chord, or a harp-style glissando over the next chord
+     KEYS    a gospel run into the next chord, or a rolled chord
+     BASS    a walk-up into the next root, or octave jumps
+     GUITAR  a chord slide from a semitone below, or a single-note hammer-on lick
+   Cards marked "runs" do it often; the sound world adds its own signature flourish now and then (string runs in PHILLY, piano runs in NY...).
+   Never more than two parts at once, and never over a drum break, a gap or a hush. Always in key. */
+const FL_PARTS = ['lead', 'hstr', 'keys', 'bass', 'chank'],
+  FL_FROM = { lead: 12, hstr: 8, keys: 10, bass: 12, chank: 12 },
+  FL_WORLD = { live: 'hstr', boogie: 'bass', italo: 'lead', cosmic: 'hstr', french: 'chank', ny: 'keys' };
+const flCard = p => !!(S.players[p] && S.players[p].spec && S.players[p].spec.runs);
+/* at every bar start: which parts flourish at the end of this bar */
+function flBar(x) {
+  S.flNow = null;
+  const b = x.b,
+    pos = x.track && b ? b.i : x.bar % 8;
+  if (pos !== 7 && pos !== 3) return;
+  if (b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime)) return;
+  const end = pos === 7,
+    w = typeof worldId === 'function' ? worldId() : null,
+    L = [];
+  FL_PARTS.forEach(p => {
+    if (!x.on(p)) return;
+    const pr = flCard(p) ? (end ? 0.85 : 0.35) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.08) : 0;
+    if (pr && Math.random() < pr) L.push(p);
+  });
+  if (!L.length) return;
+  /* two at most: the card ones first */
+  L.sort(() => Math.random() - 0.5).sort((a, c) => flCard(c) - flCard(a));
+  S.flNow = {};
+  L.slice(0, 2).forEach(p => (S.flNow[p] = Math.floor(Math.random() * 2)));
+}
+/* does the flourish own this part on this step (its own notes rest) */
+const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= FL_FROM[p]);
+/* the next phrase's target note near m: the nearest tone of the next chord */
+function flTarget(nci, m) {
+  let best = m,
+    bd = 99;
+  for (let c = -8; c <= 12; c++) {
+    const n = chordTone(nci, c, 60);
+    if (Math.abs(n - m) < bd) {
+      bd = Math.abs(n - m);
+      best = n;
+    }
+  }
+  return best;
+}
+function flPlay(p, x) {
+  const k = S.flNow[p],
+    t = x.t + (x.sw || 0),
+    d = x.d,
+    bs = x.bs,
+    i = bs - FL_FROM[p];
+  if (p === 'lead') {
+    /* pickup run: 4 sixteenths (or 3 and a rest) stepping into the next phrase's first chord tone */
+    const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+      up = k === 0,
+      n = 4 - i;
+    if (k === 1 && i === 0) return;
+    leadNote(t, scStep(T, up ? -n : n), d * 0.85, false, { kind: hookTone(), nodbl: 1, vel: 0.62 + 0.08 * i, orn: 1 });
+  } else if (p === 'hstr') {
+    const T = flTarget(x.nci, 74);
+    if (k === 0) {
+      /* scale run up over the last two beats into the next chord */
+      hsNote(t, scStep(T, i - 8), d * 0.9, 0, 0.55 + 0.05 * i);
+    } else {
+      /* glissando: two 32nds per step over the next chord's tones, falling from high */
+      [0, 0.5].forEach((h, j) => hsNote(t + h * d, chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), d * 0.6, 0, 0.5));
+    }
+  } else if (p === 'keys') {
+    if (k === 0) {
+      /* gospel run: six notes climbing to the next chord's top */
+      const T = flTarget(x.nci, 76);
+      keysNote(t, [scStep(T, i - 6)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
+    } else if (bs === 12) {
+      /* rolled chord: the next chord, one note after the other, 25 ms apart, from the bottom */
+      const V = chordNotes(x.nci, 55);
+      V.forEach((m, j) => keysNote(t + j * 0.025, [m], d * 3.6, { vel: 0.07, stab: true }));
+    }
+  } else if (p === 'bass') {
+    const R = bassRoot(x.ci),
+      N = bassRoot(x.nci);
+    let m;
+    if (k === 0) m = i === 0 ? R : scStep(N, i - 4); /* walk-up: the root, then three steps into the next root */
+    else m = i % 2 ? R + 12 : R; /* octave jumps */
+    bassNote(t + x.f('bass'), m + 12 * kn('bass', 'oct', 0), d * 0.8, { len: 1 });
+  } else if (p === 'chank') {
+    if (k === 0) {
+      /* chord slide: the next chord a semitone below on the "and" of beat 4, then into it on the bar line (the bar plays it) */
+      if (bs === 12) chankHit(t, chordNotes(x.ci, 60), 'm', false, 0.7);
+      if (bs === 14) chankHit(t, chordNotes(x.nci, 60).map(m => m - 1), 'R', false, 0.8, d * 1.8);
+    } else {
+      /* hammer-on lick: the third, a quick step up, back, and the fifth */
+      const r = chordTone(x.ci, 1, 64),
+        L = [r, scStep(r, 1), r, chordTone(x.ci, 2, 64)];
+      chankHit(t, [L[i]], 'n', i % 2 === 1, 0.75);
+    }
+  }
+}
+/* HOOK ORNAMENTS on a "runs" hook card: a long note now and then gets a grace note from below, or a quick turn (note, step above, note) */
+{
+  const lead0 = leadNote;
+  leadNote = function (t, m, len, slide, op) {
+    op = op || {};
+    const d = sd();
+    if (!op.orn && !slide && flCard('lead') && len > d * 2.5 && ctx && Math.random() < 0.22) {
+      const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
+      if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
+        lead0(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);
+        return lead0(t, m, len, true, op);
+      }
+      lead0(t, m, d * 0.5, false, op);
+      lead0(t + d * 0.5, scStep(m, 1), d * 0.45, true, o);
+      return lead0(t + d, m, len - d, true, { ...op, nodbl: 1 });
+    }
+    return lead0(t, m, len, slide, op);
+  };
 }
 /* ===== 55-strip.js ===== */
 /* ---------- PADS: play your own bass and hook (v0.164, replaces the scale strip) ----------
