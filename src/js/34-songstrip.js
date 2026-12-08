@@ -282,6 +282,7 @@ function packTags(id) {
   if (PACK_HAND[id]) L.push('FILTER RIDES');
   if (PACK_AIR[id]) L.push('BRIGHT');
   if (PACK_FLY[id]) L.push('FLY-IN');
+  if (BREAK_MEL[id]) L.push('BREAK MELODY');
   L.push('HOOK GROWS');
   return L;
 }

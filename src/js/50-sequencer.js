@@ -681,6 +681,11 @@ function schedStep(t) {
       x.shadowOnly = false;
     }
   }
+  try {
+    breakMel(x);
+  } catch (e) {
+    quiet(e);
+  }
   if (b && b.dub && x.bs === 12) dubThrow(t, x.ci);
   if (!track && S.vstep % 16 === 0) {
     const tn = t + 16 * x.d;
@@ -708,6 +713,54 @@ function advance(t, x, k) {
     S.vstep = S.vstep - (S.vstep % 64) + S.barLoop * 16;
 }
 
+/* v1.122 BREAK MELODY: in a song's BREAK the pack plays your own hook (the pattern you dealt, hummed or wrote) as a quiet new melody,
+   each pack its own way. Bars 1-6: the hook at half speed, long notes, on the pack's sound. Bars 7-8: the real hook fades back in
+   on top, so the drop lands on the hook you know. JACK and PLATEAU keep their breaks raw. PACK MOVES off switches it off.
+   [sound, how loud, style] arp = ITALO: the hook's notes pulse in 8ths, an octave apart */
+const BREAK_MEL = {
+  philly: ['dxstrings', 0.75],
+  paris: ['housepiano', 0.7],
+  cosmic: ['spacelead', 0.65],
+  italo: ['moroder', 0.7, 'arp'],
+  munich: ['solinalead', 0.7],
+  modern: ['dxepiano', 0.7],
+  sunset: ['solinalead', 0.65],
+  garage: ['dxepiano', 0.7],
+  rink: ['dxstrings', 0.7]
+};
+function breakMel(x) {
+  const B = BREAK_MEL[S.pack];
+  if (!x.track || !B || S.packMoves === false || (BLOCKS[S.blk] || {}).id !== 'break') return;
+  if (x.on && x.on('lead')) return;
+  const P = S.players.lead;
+  if (!P || P.mute || !P.spec) return;
+  const pb = Math.max(0, S.pbar || 0),
+    keep = [S.hookTone, S.hookEvery, S.hkVelMul];
+  try {
+    S.hookEvery = 1;
+    if (pb >= 6) {
+      /* the real hook comes back, softly first */
+      S.hkVelMul = pb === 6 ? 0.5 : 0.8;
+      PLAY.lead(x);
+      return;
+    }
+    S.hookTone = B[0];
+    S.hkVelMul = B[1];
+    if (x.bs % 2) return;
+    const src = ((pb * 16 + x.bs) >> 1) % 64,
+      x2 = Object.create(x);
+    x2.s = src;
+    x2.bs = src % 16;
+    x2.bar = Math.floor(src / 16);
+    x2.d = x.d * 2;
+    const had = x.pat('lead')[src];
+    if (had) PLAY.lead(x2);
+    else if (B[2] === 'arp' && M.lastLead)
+      leadNote(x.t + x.sw, M.lastLead + ((x.bs / 2) % 2 ? 12 : 0), x.d * 0.9, 0, { kind: B[0], vel: 0.75, nodbl: 1 });
+  } finally {
+    [S.hookTone, S.hookEvery, S.hkVelMul] = keep;
+  }
+}
 const PLAY = {
   drums(x) {
     if (smpOn()) {

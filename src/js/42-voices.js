@@ -761,7 +761,7 @@ function leadNote(t, m, len, slide, op) {
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if (MI && HOOK2[hk]) {
     const id = ++miId;
-    miPost({ t, ev: 'hook2', m, vel: op.vel || 0.9, kind: hk, slide: !!slide, len, id, dbl: dbl || 0 });
+    miPost({ t, ev: 'hook2', m, vel: (op.vel || 0.9) * (S.hkVelMul || 1), kind: hk, slide: !!slide, len, id, dbl: dbl || 0 });
     M.lastLead = m;
     return {
       stop(at) {
