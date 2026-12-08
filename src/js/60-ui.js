@@ -176,7 +176,7 @@ function dirty() {
 }
 const cvs = {};
 function buildUI() {
-  $('#ver').textContent = VERSION;
+  $('#ver').textContent = VERSION.replace(/^(\d+\.\d)00$/, '$1');
   const strip = $('#strip');
   buildGrid();
   const sp = e => {

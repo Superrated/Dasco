@@ -5736,6 +5736,10 @@ header:has(#bMark:not([hidden])) #ball {
   }
 }
 
+/* v1.1 what's new */
+.newlist p{margin:0 0 7px;font-size:13px;line-height:1.35}
+.newlist b{color:var(--gold,#e8c547);letter-spacing:.05em}
+
 </style>
 </head>
 <body>
@@ -6433,7 +6437,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.030';
+const VERSION = '1.100';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -27650,7 +27654,7 @@ function newGrooveGo() {
     quiet(e);
   }
   newLoop();
-  toast('New groove! Changed your mind? MENU → ↶ BRING BACK');
+  toast('New groove! Changed your mind? ☰ MENU → ↶ BRING BACK');
 }
 function bringBack() {
   let x = null;
@@ -37082,7 +37086,7 @@ function crateWrite(L) {
     localStorage.setItem(CRATE_KEY, JSON.stringify(L));
     return true;
   } catch (e) {
-    toast('Storage is full. MENU → BACKUP, then delete a few grooves.');
+    toast('Storage is full. ☰ MENU → BACKUP, then delete a few grooves.');
     return false;
   }
 }
@@ -37503,7 +37507,7 @@ async function libDraw(tab, after) {
           '',
           {
             grooves:
-              'Nothing saved yet. MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',
+              'Nothing saved yet. ☰ MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',
             loops: 'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',
             cards: 'No patterns of your own yet. Tap MINE → WRITE on a step.',
             vocals: 'No vocals yet. Recordings on a vocal pad and cuts from SAMPLE IT are kept here.'
@@ -39728,7 +39732,7 @@ function dirty() {
 }
 const cvs = {};
 function buildUI() {
-  $('#ver').textContent = VERSION;
+  $('#ver').textContent = VERSION.replace(/^(\d+\.\d)00$/, '$1');
   const strip = $('#strip');
   buildGrid();
   const sp = e => {
@@ -41771,7 +41775,7 @@ const HELP = [
   [
     'THE THREE TABS',
     'Build, song, menu.',
-    'BUILD makes the groove, one part at a time. SONG turns it into a full song. MENU keeps and shares it: save, your grooves, export, backup, settings.'
+    'BUILD makes the groove, one part at a time. SONG turns it into a full song. ☰ MENU keeps and shares it: save, your grooves, export, backup, settings.'
   ],
   [
     'BUILD YOUR GROOVE',
@@ -42071,7 +42075,7 @@ wire();
     } catch (e) {
       quiet(e);
     }
-    if (had) setTimeout(() => toast('Fresh groove! Your last one: MENU → ↶ BRING BACK'), 1200);
+    if (had) setTimeout(() => toast('Fresh groove! Your last one: ☰ MENU → ↶ BRING BACK'), 1200);
   }
   newLoop(true);
 }
@@ -42166,9 +42170,9 @@ const TOUR = [
     'PLAY SONG plays it from start to end. The button next to it sets the length (3 to 12 minutes). Tap a block to shape it: which parts play, filter, build-ups, endings. MIX sets the levels and the sound of the whole track.'
   ],
   [
-    'MENU',
+    '☰ MENU',
     'Keep and share your music.',
-    '＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG records the whole track as WAV. SAVE THIS GROOVE keeps a groove with its loop and vocals; MY GROOVES lets you hear one before you open it. BACKUP makes one zip with everything.'
+    '＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG gives the mix, every part on its own and a MIDI file with the sections, ready for your DAW. SAVE THIS GROOVE keeps a groove with its loop and vocals; MY GROOVES lets you hear one before you open it. BACKUP makes one zip with everything.'
   ]
 ];
 function tourSheet(i) {
@@ -42221,6 +42225,34 @@ setTimeout(() => {
     quiet(e);
   }
 }, 900);
+/* v1.1 WHAT'S NEW: shown once to someone who used the app before (a first start gets the welcome pages instead) */
+const NEW_11 = [
+  ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
+  ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
+  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish.'],
+  ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone.'],
+  ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],
+  ['EXPORT', 'The MIDI file carries the key and every section, ready for your DAW.']
+];
+setTimeout(() => {
+  try {
+    if (navigator.webdriver || localStorage.getItem('dd_new11')) return;
+    localStorage.setItem('dd_new11', '1');
+    if (window.TOUR_ON || !$('#sheet').hidden) return;
+    sheet(b => {
+      b.append(el('h2', '', "WHAT'S NEW IN 1.1"));
+      const L = el('div', 'newlist');
+      NEW_11.forEach(([h, t]) => {
+        const r = el('p', '');
+        r.append(el('b', '', h + ' '), document.createTextNode(t));
+        L.append(r);
+      });
+      b.append(L, el('p', 'minehint', 'Tip: make a BACKUP now and then (☰ MENU).'), row(btn("LET'S GROOVE", closeSheet, 'gold')));
+    });
+  } catch (e) {
+    quiet(e);
+  }
+}, 1100);
 /* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
 setTimeout(() => {
   try {

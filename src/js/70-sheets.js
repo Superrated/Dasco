@@ -1311,7 +1311,7 @@ const HELP = [
   [
     'THE THREE TABS',
     'Build, song, menu.',
-    'BUILD makes the groove, one part at a time. SONG turns it into a full song. MENU keeps and shares it: save, your grooves, export, backup, settings.'
+    'BUILD makes the groove, one part at a time. SONG turns it into a full song. ☰ MENU keeps and shares it: save, your grooves, export, backup, settings.'
   ],
   [
     'BUILD YOUR GROOVE',

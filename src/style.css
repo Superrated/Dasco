@@ -5716,3 +5716,7 @@ header:has(#bMark:not([hidden])) #ball {
     outline: 3px solid var(--gold);
   }
 }
+
+/* v1.1 what's new */
+.newlist p{margin:0 0 7px;font-size:13px;line-height:1.35}
+.newlist b{color:var(--gold,#e8c547);letter-spacing:.05em}

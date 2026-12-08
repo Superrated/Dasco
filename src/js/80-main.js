@@ -207,7 +207,7 @@ wire();
     } catch (e) {
       quiet(e);
     }
-    if (had) setTimeout(() => toast('Fresh groove! Your last one: MENU → ↶ BRING BACK'), 1200);
+    if (had) setTimeout(() => toast('Fresh groove! Your last one: ☰ MENU → ↶ BRING BACK'), 1200);
   }
   newLoop(true);
 }
@@ -302,9 +302,9 @@ const TOUR = [
     'PLAY SONG plays it from start to end. The button next to it sets the length (3 to 12 minutes). Tap a block to shape it: which parts play, filter, build-ups, endings. MIX sets the levels and the sound of the whole track.'
   ],
   [
-    'MENU',
+    '☰ MENU',
     'Keep and share your music.',
-    '＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG records the whole track as WAV. SAVE THIS GROOVE keeps a groove with its loop and vocals; MY GROOVES lets you hear one before you open it. BACKUP makes one zip with everything.'
+    '＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG gives the mix, every part on its own and a MIDI file with the sections, ready for your DAW. SAVE THIS GROOVE keeps a groove with its loop and vocals; MY GROOVES lets you hear one before you open it. BACKUP makes one zip with everything.'
   ]
 ];
 function tourSheet(i) {
@@ -357,6 +357,34 @@ setTimeout(() => {
     quiet(e);
   }
 }, 900);
+/* v1.1 WHAT'S NEW: shown once to someone who used the app before (a first start gets the welcome pages instead) */
+const NEW_11 = [
+  ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
+  ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
+  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish.'],
+  ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone.'],
+  ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],
+  ['EXPORT', 'The MIDI file carries the key and every section, ready for your DAW.']
+];
+setTimeout(() => {
+  try {
+    if (navigator.webdriver || localStorage.getItem('dd_new11')) return;
+    localStorage.setItem('dd_new11', '1');
+    if (window.TOUR_ON || !$('#sheet').hidden) return;
+    sheet(b => {
+      b.append(el('h2', '', "WHAT'S NEW IN 1.1"));
+      const L = el('div', 'newlist');
+      NEW_11.forEach(([h, t]) => {
+        const r = el('p', '');
+        r.append(el('b', '', h + ' '), document.createTextNode(t));
+        L.append(r);
+      });
+      b.append(L, el('p', 'minehint', 'Tip: make a BACKUP now and then (☰ MENU).'), row(btn("LET'S GROOVE", closeSheet, 'gold')));
+    });
+  } catch (e) {
+    quiet(e);
+  }
+}, 1100);
 /* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
 setTimeout(() => {
   try {

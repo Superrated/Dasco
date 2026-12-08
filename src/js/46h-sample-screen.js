@@ -550,7 +550,7 @@ function newGrooveGo() {
     quiet(e);
   }
   newLoop();
-  toast('New groove! Changed your mind? MENU → ↶ BRING BACK');
+  toast('New groove! Changed your mind? ☰ MENU → ↶ BRING BACK');
 }
 function bringBack() {
   let x = null;

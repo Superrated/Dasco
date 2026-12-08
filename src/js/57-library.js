@@ -72,7 +72,7 @@ function crateWrite(L) {
     localStorage.setItem(CRATE_KEY, JSON.stringify(L));
     return true;
   } catch (e) {
-    toast('Storage is full. MENU → BACKUP, then delete a few grooves.');
+    toast('Storage is full. ☰ MENU → BACKUP, then delete a few grooves.');
     return false;
   }
 }
@@ -493,7 +493,7 @@ async function libDraw(tab, after) {
           '',
           {
             grooves:
-              'Nothing saved yet. MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',
+              'Nothing saved yet. ☰ MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',
             loops: 'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',
             cards: 'No patterns of your own yet. Tap MINE → WRITE on a step.',
             vocals: 'No vocals yet. Recordings on a vocal pad and cuts from SAMPLE IT are kept here.'
