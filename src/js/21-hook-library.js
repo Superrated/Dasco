@@ -2636,8 +2636,8 @@ const hkDeg = (i, d, len, acc) => {
 }
 const HOOK_SND = {
   STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan'],
-  RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'lofisq', 'sublead', 'talkbox', 'acidline'],
-  ARP: ['moroder', 'kalimba', 'junopluck', 'nupluck', 'acidline', 'dxbell', 'tapekeys'],
+  RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'lofisq', 'sublead', 'talkbox'],
+  ARP: ['moroder', 'kalimba', 'junopluck', 'nupluck', 'dxbell', 'tapekeys'],
   LINE: ['tapekeys', 'spacelead', 'supersaw', 'voxsynth', 'minilead', 'sublead'],
   CALL: ['talkbox', 'voxsynth', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'kalimba', 'sublead'],
   MELODY: ['minilead', 'italosq', 'supersaw', 'voxsynth', 'sublead', 'tapekeys', 'spacelead'],

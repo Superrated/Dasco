@@ -527,7 +527,7 @@ function card(p, free) {
       ' · ' +
       (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
   } else if (p === 'lead') {
-    const k = free && Math.random() < 0.3 ? rnd(['arp', 'acid']) : 'riff';
+    const k = free && Math.random() < 0.3 ? 'arp' : 'riff'; /* v1.110 the ACID LINE card is dropped (Wim) */
     c.dens = 0.45;
     if (k === 'riff') {
       const ok = HOOK_LIB.map((H, i) => i).filter(hookDealOk),

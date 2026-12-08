@@ -2,7 +2,7 @@ import asyncio,json,base64,os
 from playwright.async_api import async_playwright
 import sys
 OUT=sys.argv[1] if len(sys.argv)>1 else 'renders'
-URL=sys.argv[2] if len(sys.argv)>2 else URL
+URL=sys.argv[2] if len(sys.argv)>2 else 'http://localhost:8765/index.html'
 PACKS=['philly','paris','modern','munich','italo','cosmic','garage','jack','rink','sunset','plateau']
 JS="""async([pk,i])=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();await w(200);
  S.mode='walk';S.plan=null;setPack(pk);

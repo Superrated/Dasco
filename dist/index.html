@@ -6437,7 +6437,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.109';
+const VERSION = '1.110';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -6566,7 +6566,7 @@ const ERA = {
   house: {
     swing: 0.58,
     bpm: 124,
-    lead: 'acid',
+    lead: 'riff' /* v1.110 was 'acid': the acid line is dropped */,
     htone: 'stab',
     btone: 'fm',
     keys: 'piano',
@@ -10017,8 +10017,8 @@ const hkDeg = (i, d, len, acc) => {
 }
 const HOOK_SND = {
   STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan'],
-  RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'lofisq', 'sublead', 'talkbox', 'acidline'],
-  ARP: ['moroder', 'kalimba', 'junopluck', 'nupluck', 'acidline', 'dxbell', 'tapekeys'],
+  RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'lofisq', 'sublead', 'talkbox'],
+  ARP: ['moroder', 'kalimba', 'junopluck', 'nupluck', 'dxbell', 'tapekeys'],
   LINE: ['tapekeys', 'spacelead', 'supersaw', 'voxsynth', 'minilead', 'sublead'],
   CALL: ['talkbox', 'voxsynth', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'kalimba', 'sublead'],
   MELODY: ['minilead', 'italosq', 'supersaw', 'voxsynth', 'sublead', 'tapekeys', 'spacelead'],
@@ -21497,7 +21497,10 @@ const SOUNDS = {
     ['vasyncs', 'MOTION KEYS'],
     ['squelch', 'SQUELCH STAB']
   ],
-  lead: Object.entries(HOOK2).map(([k, v]) => [k, v.n]),
+  /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
+  lead: Object.entries(HOOK2)
+    .filter(([k]) => k !== 'acidline')
+    .map(([k, v]) => [k, v.n]),
   hstr: [
     ['solina', 'SOLINA'],
     ['philly', 'PHILLY STRINGS'],
@@ -23617,7 +23620,7 @@ function card(p, free) {
       ' · ' +
       (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
   } else if (p === 'lead') {
-    const k = free && Math.random() < 0.3 ? rnd(['arp', 'acid']) : 'riff';
+    const k = free && Math.random() < 0.3 ? 'arp' : 'riff'; /* v1.110 the ACID LINE card is dropped (Wim) */
     c.dens = 0.45;
     if (k === 'riff') {
       const ok = HOOK_LIB.map((H, i) => i).filter(hookDealOk),

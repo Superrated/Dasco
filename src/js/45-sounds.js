@@ -884,7 +884,10 @@ const SOUNDS = {
     ['vasyncs', 'MOTION KEYS'],
     ['squelch', 'SQUELCH STAB']
   ],
-  lead: Object.entries(HOOK2).map(([k, v]) => [k, v.n]),
+  /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
+  lead: Object.entries(HOOK2)
+    .filter(([k]) => k !== 'acidline')
+    .map(([k, v]) => [k, v.n]),
   hstr: [
     ['solina', 'SOLINA'],
     ['philly', 'PHILLY STRINGS'],
