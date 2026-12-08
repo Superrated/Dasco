@@ -273,7 +273,7 @@ const PACK_ERA=Object.fromEntries(PACKS.map(p=>[p.id,p.era]));
 function setPack(id){S.pack=id;if(PACK_PUMP[id]!=null&&!S.pumpSet)S.pump=PACK_PUMP[id];S.era=PACK_ERA[id]||'disco';for(const k in _poCache)delete _poCache[k]}
 function pickPack(c){ensureAudio();if(S.playing){stop();S.tasterResume=1}setPack(c.pk);if(typeof refresh==='function')refresh();S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   packTaster(p);
-  sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. '+(PACK_VAMP[p.id]?'Theory: VERSE B gets two chords of its own. A second section turns a loop into a song.':'Hear it all in the TRACK step.'));refreshWalk();saveSoon()}
+  sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. '+(PACK_VAMP[p.id]?'VERSE B gets two chords of its own.':'Hear it all in the TRACK step.'));refreshWalk();saveSoon()}
 
 /* v0.221 TASTER: every pack sounds different. Two bars at your tempo: its build with its fill, then its drop and one bar of groove */
 function packTaster(p){if(!ctx)return;const d=60/S.bpm/4,t0=ctx.currentTime+.08,b1=t0,b2=t0+16*d,bld=p.build[0],dr=p.drop[0],fl=p.fill[0],ci=S.slots[0],ci2=S.slots[1]??S.slots[0];
