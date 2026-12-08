@@ -325,11 +325,11 @@ async def house_bounce_dodges_kick(b, url):
     """v1.017 HOUSE BOUNCE bass cards: 8 lines, the bass never starts on the beat (where the four-on-the-floor kick is), and the deck deals them"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();const o={lines:BASS_LIB.bounce.length,notes:0,onKick:0,kicks:0,dealt:0};
-      for(let k=0;k<300;k++)if(card('bass',true).f.style==='bounce')o.dealt++;
+      o.snd=1;for(let k=0;k<300;k++){const c=card('bass',true);if(c.f.style==='bounce'){o.dealt++;if(!['organ','fm','juno','plfm'].includes(c.snd)||c.f.kn.len!==0.7)o.snd=0}}
       for(let i=0;i<BASS_LIB.bounce.length;i++){newLoop();applyCard(deal('drums')[0]);const c=card('bass',true);c.f.style='bounce';c.f.line=i;c.f.kn.push=0;c.f.kn.walk=0;applyCard(c);
       PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let s=0;s<64;s++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
       const K=E.filter(e=>e[0]==='drums'&&e[2]===36).map(e=>e[1]);o.kicks+=K.length;E.filter(e=>e[0]==='bass').forEach(e=>{o.notes++;if(Math.round((e[1]-t0)/sdv)%4===0)o.onKick++})}return o}''')
-    check(r['lines'] == 8 and r['dealt'] > 5, f"lines and dealing: {r}")
+    check(r['lines'] == 8 and r['dealt'] > 5 and r['snd'] == 1, f"lines, dealing, sound and length: {r}")
     check(r['kicks'] > 0 and r['notes'] > 100 and r['onKick'] <= r['notes'] * 0.05, f"bass on the kick: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 

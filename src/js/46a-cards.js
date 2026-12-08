@@ -405,11 +405,16 @@ function card(p, free) {
       },
       st = free ? wst() : Math.random() < 0.3 ? bassStyle() : wst(),
       n = BASS_LIB[st].length;
-    const art = rnd([
-      ['normal', 1],
-      ['legato', 1.25],
-      ['legato', 1.25]
-    ]);
+    const bnc = st === 'bounce',
+      art = bnc
+        ? ['short', 0.7]
+        : rnd([
+            ['normal', 1],
+            ['legato', 1.25],
+            ['legato', 1.25]
+          ]);
+    /* v1.020 HOUSE BOUNCE comes with its own sound: a short 90s house bass (organ, DX or Juno), so the notes stay out of the kick's way */
+    if (bnc) c.snd = rnd(['organ', 'fm', 'fm', 'juno', 'plfm']);
     const lng = st === 'evolve' || st === 'pulse' || st === 'held';
     c.f = {
       style: st,
