@@ -1410,7 +1410,7 @@ const TRIM = {
     obx: 0.7,
     juno: 3.3,
     polysix: 3.2,
-    violins: 2.1,
+    violins: 4.6 /* v1.171 Wim: a bit too quiet */,
     pizz: 7.4 /* v1.167 more forward */,
     orch: 1.7,
     harp: -1.5,
