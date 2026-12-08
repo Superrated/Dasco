@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.173';
+const VERSION = '1.174';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16560,9 +16560,14 @@ function ensureAudio() {
   M.subCut1 = BQ('highpass', 35, 0.541);
   M.subCut2 = BQ('highpass', 35, 1.307);
   M.master.connect(M.subCut1).connect(M.subCut2).connect(M.sweepHP).connect(monoLows(M.glue));
+  /* v1.174 TAPE: a head bump (+1.5 dB around 95 Hz) and a slightly softer top, the record sound */
+  M.tapeBump = BQ('peaking', 95, 0.9);
+  M.tapeBump.gain.value = 1.5;
+  M.tapeLP.frequency.value = 14000;
   /* v0.238: the high-pass sweep for the block FILTER options */ M.glue
     .connect(M.wow)
     .connect(M.tapeSh)
+    .connect(M.tapeBump)
     .connect(M.tapeLP)
     .connect(M.comp);
   M.out = G(1);
@@ -17160,6 +17165,56 @@ function ensureAudio() {
     M.widen = w;
   }
   M.musicBus.connect(M.mFx).connect(M.fxIn);
+  /* v1.174 FATTER, three cheap tricks on the band (not the drums):
+     NEW YORK: a hard-squashed copy of the band blended in underneath (denser, louder, the punch stays);
+     WARMTH: only the 150-600 Hz band, saturated and blended in low (body without mud);
+     ROOM: four short early reflections (11-29 ms, darkened) around chords, strings, hook and guitar, as if played in a room */
+  {
+    const ny = DC(-34, 8, 6, 0.006, 0.16);
+    M.nyWet = G(0.32);
+    M.musicBus.connect(ny).connect(M.nyWet).connect(M.master);
+    const h1 = BQ('highpass', 150, 0.7),
+      l1 = BQ('lowpass', 600, 0.7),
+      sh = ctx.createWaveShaper(),
+      h2 = BQ('highpass', 150, 0.7),
+      c = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const x = i / 511.5 - 1;
+      c[i] = Math.tanh(3 * x + 0.15 * x * x) / Math.tanh(3);
+    }
+    sh.curve = c;
+    M.warmWet = G(0.11);
+    M.musicBus.connect(h1).connect(l1).connect(G(2.2)).connect(sh).connect(h2).connect(M.warmWet).connect(M.master);
+    const rin = G(1),
+      rlp = BQ('lowpass', 3800, 0.6),
+      rhp = BQ('highpass', 250, 0.6);
+    M.roomWet = G(1);
+    rin.connect(rhp).connect(rlp);
+    [
+      [0.011, -0.7, 0.5],
+      [0.017, 0.6, 0.42],
+      [0.023, -0.3, 0.34],
+      [0.029, 0.8, 0.27]
+    ].forEach(([d, pn, g]) => {
+      const dl = ctx.createDelay(0.05),
+        gg = G(g);
+      dl.delayTime.value = d;
+      let n = rlp.connect(dl).connect(gg);
+      if (ctx.createStereoPanner) {
+        const pp = ctx.createStereoPanner();
+        pp.pan.value = pn;
+        n = n.connect(pp);
+      }
+      n.connect(M.roomWet);
+    });
+    M.roomWet.connect(M.musicBus);
+    [
+      ['keys', 0.2],
+      ['hstr', 0.22],
+      ['lead', 0.16],
+      ['chank', 0.14]
+    ].forEach(([p, g]) => M.post[p] && M.post[p].connect(G(g)).connect(rin));
+  }
   // jet flanger
   M.flSum = G(1);
   M.flDelay = ctx.createDelay(0.05);
