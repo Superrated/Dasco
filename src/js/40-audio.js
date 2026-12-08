@@ -981,7 +981,7 @@ function setSpace() {
   const t = ctx.currentTime;
   PL.forEach(p => {
     if (!M.plSend[p]) return;
-    const v = spaceOf(p);
+    const v = spaceOf(p) * (p === 'perc' ? kn('perc', 'pspace', 0.5) * 2 : 1); /* v1.136 perc SPACE knob */
     M.plSend[p].gain.setTargetAtTime(v * 0.5, t, 0.05);
     M.ecSend[p].gain.setTargetAtTime(v * (p === 'drums' ? 0.15 : 0.32), t, 0.05);
   });

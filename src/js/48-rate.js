@@ -3,7 +3,7 @@
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
 const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove'];
-/* v1.135 GROOVES: 15 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
+/* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
 const RATE_GROOVES = 'dd_rate_grooves';
 /* v1.123 a note per item (what to change), kept next to the ratings and copied with them */
 const RATE_NOTES = 'dd_rate_notes';
@@ -141,7 +141,7 @@ function ratePool(p, tab) {
     } catch (e) {
       quiet(e);
     }
-    return Array.from({ length: 15 }, (_, i) => ({
+    return Array.from({ length: 30 }, (_, i) => ({
       id: 'groove/pat/' + (i + 1),
       name: 'GROOVE ' + (i + 1) + (G[i + 1] ? ' · ' + G[i + 1].pack.toUpperCase() : ''),
       use: () => {

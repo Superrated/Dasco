@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.135';
+const VERSION = '1.136';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15426,6 +15426,34 @@ function sndKnobs(p, add) {
      They change the notes that are already ringing too */
   /* v1.132 DRUM SOUND (the generic ATTACK, TONE and EVOLVE hardly changed a beat): PUNCH (the parallel-compressed drums mixed in),
      ROOM (the drum room) and KICK PITCH (up to 4 semitones around where the kick is tuned to the key) */
+  /* v1.136 PERC SOUND (ATTACK, TONE and EVOLVE did little to congas and shakers): PITCH, WIDTH and SPACE */
+  if (p === 'perc') {
+    add(
+      'PITCH',
+      () => kn('perc', 'ptune', 0.5),
+      v => setKn('perc', 'ptune', v),
+      v => {
+        const st = Math.round((v - 0.5) * 8);
+        return st === 0 ? 'as made' : (st > 0 ? '+' : '') + st;
+      }
+    );
+    add(
+      'WIDTH',
+      () => kn('perc', 'width', 0.5),
+      v => setKn('perc', 'width', v),
+      v => (v < 0.15 ? 'centre' : v < 0.4 ? 'tight' : v < 0.65 ? 'as made' : v < 0.85 ? 'wide' : 'very wide')
+    );
+    add(
+      'SPACE',
+      () => kn('perc', 'pspace', 0.5),
+      v => {
+        setKn('perc', 'pspace', v);
+        if (ctx) setSpace();
+      },
+      v => (v < 0.1 ? 'dry' : v < 0.4 ? 'close' : v < 0.65 ? 'as made' : v < 0.85 ? 'roomy' : 'big')
+    );
+    return;
+  }
   if (p === 'drums') {
     add(
       'PUNCH',
@@ -17413,7 +17441,7 @@ function setSpace() {
   const t = ctx.currentTime;
   PL.forEach(p => {
     if (!M.plSend[p]) return;
-    const v = spaceOf(p);
+    const v = spaceOf(p) * (p === 'perc' ? kn('perc', 'pspace', 0.5) * 2 : 1); /* v1.136 perc SPACE knob */
     M.plSend[p].gain.setTargetAtTime(v * 0.5, t, 0.05);
     M.ecSend[p].gain.setTargetAtTime(v * (p === 'drums' ? 0.15 : 0.32), t, 0.05);
   });
@@ -18895,7 +18923,9 @@ function hit(name, t, vel, pan, bus, room) {
   const s = ctx.createBufferSource();
   s.buffer = b;
   const q = RR[rr++ % 5];
-  if (name !== 'kick') s.playbackRate.value = q[0];
+  /* v1.136 PERC knobs: PITCH (the whole percussion kit up to 4 semitones down or up) and WIDTH (tight to wide) */
+  if (isP) pan = (pan || 0) * kn('perc', 'width', 0.5) * 2;
+  if (name !== 'kick') s.playbackRate.value = q[0] * (isP ? Math.pow(2, Math.round((kn('perc', 'ptune', 0.5) - 0.5) * 8) / 12) : 1);
   else s.playbackRate.value = kickRate(b);
   const g = G(vel * q[1] * (KITGAIN[kitName()] || 1));
   s.connect(g);
@@ -29899,7 +29929,7 @@ function playLanes(step) {
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
 const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove'];
-/* v1.135 GROOVES: 15 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
+/* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
 const RATE_GROOVES = 'dd_rate_grooves';
 /* v1.123 a note per item (what to change), kept next to the ratings and copied with them */
 const RATE_NOTES = 'dd_rate_notes';
@@ -30037,7 +30067,7 @@ function ratePool(p, tab) {
     } catch (e) {
       quiet(e);
     }
-    return Array.from({ length: 15 }, (_, i) => ({
+    return Array.from({ length: 30 }, (_, i) => ({
       id: 'groove/pat/' + (i + 1),
       name: 'GROOVE ' + (i + 1) + (G[i + 1] ? ' · ' + G[i + 1].pack.toUpperCase() : ''),
       use: () => {
@@ -44180,21 +44210,21 @@ setTimeout(() => {
 }, 900);
 /* v1.1 WHAT'S NEW: shown once to someone who used the app before (a first start gets the welcome pages instead) */
 const NEW_11 = [
-  ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
-  ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
-  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish. In some, new parts FLY IN a 16th early.'],
-  ['CARDS', 'Every bass sound gets dealt, beats show their feel (SHUFFLE, BROKEN…), new hook cards come up more.'],
-  ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone, the hook is never buried, the peaks shine.'],
-  ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],
-  ['EXPORT', 'The MIDI file carries the key and every section, ready for your DAW.']
+  ['HOOKS', 'FM CLAV, BRASS, TRUMPET, STRINGS and STRING MACHINE. Push and gap cards. Accents, glides, an echo that fits the hook.'],
+  ['SONGS', 'A break melody from your hook, false drops, a solo, key changes, bass teases, reversed crashes, echo-out endings.'],
+  ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
+  ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
+  ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
+  ['VOCALS', 'A vocal story: a tease, the line, the peak. Cleaner KEY FIX and loops that keep their pitch.'],
+  ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new11b')) return;
-    localStorage.setItem('dd_new11b', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new12')) return;
+    localStorage.setItem('dd_new12', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
-      b.append(el('h2', '', "WHAT'S NEW IN 1.1"));
+      b.append(el('h2', '', "WHAT'S NEW"));
       const L = el('div', 'newlist');
       NEW_11.forEach(([h, t]) => {
         const r = el('p', '');

@@ -235,6 +235,34 @@ function sndKnobs(p, add) {
      They change the notes that are already ringing too */
   /* v1.132 DRUM SOUND (the generic ATTACK, TONE and EVOLVE hardly changed a beat): PUNCH (the parallel-compressed drums mixed in),
      ROOM (the drum room) and KICK PITCH (up to 4 semitones around where the kick is tuned to the key) */
+  /* v1.136 PERC SOUND (ATTACK, TONE and EVOLVE did little to congas and shakers): PITCH, WIDTH and SPACE */
+  if (p === 'perc') {
+    add(
+      'PITCH',
+      () => kn('perc', 'ptune', 0.5),
+      v => setKn('perc', 'ptune', v),
+      v => {
+        const st = Math.round((v - 0.5) * 8);
+        return st === 0 ? 'as made' : (st > 0 ? '+' : '') + st;
+      }
+    );
+    add(
+      'WIDTH',
+      () => kn('perc', 'width', 0.5),
+      v => setKn('perc', 'width', v),
+      v => (v < 0.15 ? 'centre' : v < 0.4 ? 'tight' : v < 0.65 ? 'as made' : v < 0.85 ? 'wide' : 'very wide')
+    );
+    add(
+      'SPACE',
+      () => kn('perc', 'pspace', 0.5),
+      v => {
+        setKn('perc', 'pspace', v);
+        if (ctx) setSpace();
+      },
+      v => (v < 0.1 ? 'dry' : v < 0.4 ? 'close' : v < 0.65 ? 'as made' : v < 0.85 ? 'roomy' : 'big')
+    );
+    return;
+  }
   if (p === 'drums') {
     add(
       'PUNCH',

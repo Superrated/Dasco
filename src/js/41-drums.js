@@ -1063,7 +1063,9 @@ function hit(name, t, vel, pan, bus, room) {
   const s = ctx.createBufferSource();
   s.buffer = b;
   const q = RR[rr++ % 5];
-  if (name !== 'kick') s.playbackRate.value = q[0];
+  /* v1.136 PERC knobs: PITCH (the whole percussion kit up to 4 semitones down or up) and WIDTH (tight to wide) */
+  if (isP) pan = (pan || 0) * kn('perc', 'width', 0.5) * 2;
+  if (name !== 'kick') s.playbackRate.value = q[0] * (isP ? Math.pow(2, Math.round((kn('perc', 'ptune', 0.5) - 0.5) * 8) / 12) : 1);
   else s.playbackRate.value = kickRate(b);
   const g = G(vel * q[1] * (KITGAIN[kitName()] || 1));
   s.connect(g);

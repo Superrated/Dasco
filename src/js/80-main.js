@@ -359,21 +359,21 @@ setTimeout(() => {
 }, 900);
 /* v1.1 WHAT'S NEW: shown once to someone who used the app before (a first start gets the welcome pages instead) */
 const NEW_11 = [
-  ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
-  ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
-  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish. In some, new parts FLY IN a 16th early.'],
-  ['CARDS', 'Every bass sound gets dealt, beats show their feel (SHUFFLE, BROKEN…), new hook cards come up more.'],
-  ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone, the hook is never buried, the peaks shine.'],
-  ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],
-  ['EXPORT', 'The MIDI file carries the key and every section, ready for your DAW.']
+  ['HOOKS', 'FM CLAV, BRASS, TRUMPET, STRINGS and STRING MACHINE. Push and gap cards. Accents, glides, an echo that fits the hook.'],
+  ['SONGS', 'A break melody from your hook, false drops, a solo, key changes, bass teases, reversed crashes, echo-out endings.'],
+  ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
+  ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
+  ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
+  ['VOCALS', 'A vocal story: a tease, the line, the peak. Cleaner KEY FIX and loops that keep their pitch.'],
+  ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new11b')) return;
-    localStorage.setItem('dd_new11b', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new12')) return;
+    localStorage.setItem('dd_new12', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
-      b.append(el('h2', '', "WHAT'S NEW IN 1.1"));
+      b.append(el('h2', '', "WHAT'S NEW"));
       const L = el('div', 'newlist');
       NEW_11.forEach(([h, t]) => {
         const r = el('p', '');
