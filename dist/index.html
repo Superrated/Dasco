@@ -4234,7 +4234,7 @@ function drawKnobs(p){try{markSwap()}catch(e){}if(S.kPg&&S.kPg[p]==='move'&&!(p=
    if(!SUSTAIN.has(keysKind()))tools.append(kchip('menu','','RHYTHM',()=>{ensureAudio();rhythmSheet()}));
 
    {const XV=['OFF','SLIDE-INS','SUS','BOTH'],cur=()=>(S.passing?1:0)+(S.keysSus?2:0);
-    const ps=kchip('cyc','EXTRAS',XV[cur()],()=>{const n=(cur()+1)%4;S.passing=!!(n&1);S.keysSus=!!(n&2);kset(ps,XV[n],n>0);sgtSay(n===1?rnd(['Slide-ins on: the last beat slides in from a half step below.','A little chromatic slide into every new chord. Very Philly.']):n===2?'Sus chords: every other bar the first hit hangs, the next one lands. Piano house.':n===3?'Slide-ins and sus chords together. Busy hands!':'No extras. Plain chords.');saveSoon()},cur()>0);tools.append(ps)}
+    const ps=kchip('cyc','EXTRAS',XV[cur()],()=>{const n=(cur()+1)%4;S.passing=!!(n&1);S.keysSus=!!(n&2);kset(ps,XV[n],n>0);sgtSay(n===1?rnd(['Slide-ins on: the last beat slides in from a half step below.','A little chromatic slide into every new chord. Very Philly.']):n===2?'Sus chords: on minor chords, every other bar the first hit hangs and the next one lands. Piano house.':n===3?'Slide-ins and sus chords together. Busy hands!':'No extras. Plain chords.');saveSoon()},cur()>0);tools.append(ps)}
    /* v1.0 CHORD SHAPE also holds the top lines: VOICED, PARALLEL, then the four lines the top note can walk */
    {const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'],TK=[null,null,'arch','rise','fall','wave'],cur=()=>S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0;
     const pv=kchip('cyc','CHORD SHAPE',SH[cur()],()=>{const n=(cur()+1)%SH.length;S.parallel=n===1;S.keysTop=TK[n];kset(pv,SH[n],n>0);sgtSay(n===1?rnd(['Chord memory! One shape, slid up and down. Pure house.','Parallel chords. The same stab on every root, like an old sampler.']):n>1?rnd(['The top note walks a little tune now. Same chords, new story.','Listen to the top of the chords: it moves.']):'Back to voiced chords: each one finds its own smooth shape.');saveSoon();drawRoll()},cur()>0);tools.append(pv)}
@@ -5491,11 +5491,11 @@ function absNow(){if(!S.playing)return null;return S.lastAbs+Math.round((ctx.cur
    TOP LINE: the highest note of the chords walks a small melody over the four bars. Each chord is turned to the inversion whose top note
      comes closest to the line's target for that bar, so every note is still a chord note; the same chord twice in a row gets two different tops
    LIFT:     every 4th bar ends differently: the second half an octave up ('up'), a silent last beat ('rest') or one extra hit before beat 4 ('hit')
-   SUS:      every 2nd bar the first hit hangs on the fourth and the next hit resolves it (piano house), only where the fourth is in the scale */
+   SUS:      every 2nd bar the first hit hangs on the fourth and the next hit resolves it (piano house), on minor chords only and only where the fourth is in the scale */
 const KEYS_TOPS={arch:[67,71,74,71],rise:[65,69,72,76],fall:[76,72,69,65],wave:[69,74,67,72]};
 function topVoice(n,target){n=n.slice().sort((a,b)=>a-b);let best=n,bd=1e9;for(let r=0;r<n.length;r++){const c=n.slice();for(let i=0;i<r;i++)c.push(c.shift()+12);c.sort((a,b)=>a-b);
    for(const sh of[-12,0,12]){const v=c.map(m=>m+sh),mid=(v[0]+v.at(-1))/2;if(mid<55||mid>76)continue;const dd=Math.abs(v.at(-1)-target);if(dd<bd){bd=dd;best=v}}}S._kv=best;return best}
-function keysSusNotes(v,cc){const c=CH[cc],sc=(SCALES[S.scale]||{}).s;if(!c||!sc||(c.t[1]!==3&&c.t[1]!==4))return null;const rp=(S.key+c.off)%12,pc=m=>((m%12)+12)%12;if(!sc.includes(((rp+5-S.key)%12+12)%12))return null;
+function keysSusNotes(v,cc){const c=CH[cc],sc=(SCALES[S.scale]||{}).s;/* by ear: minor chords only. On a major chord the fourth sits a half step from the third the guitar, strings or hook may play at the same moment */if(!c||!sc||c.t[1]!==3)return null;const rp=(S.key+c.off)%12,pc=m=>((m%12)+12)%12;if(!sc.includes(((rp+5-S.key)%12+12)%12))return null;
   const third=(rp+c.t[1])%12,i=v.findIndex(m=>pc(m)===third);if(i<0)return null;const o=v.slice();o[i]+=5-c.t[1];return o.sort((a,b)=>a-b)}
 /* chord voicing: inv rolls the lowest notes up an octave (inversions), open drops the second-highest note down (drop 2), 3 = higher and wide */
 /* voice leading: pick the inversion of the new chord that moves least from the last one, so the top line stays smooth (Lost In Music) */
