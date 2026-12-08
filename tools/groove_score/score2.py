@@ -34,9 +34,14 @@ def excellence(info):
     if B:
         on = sorted({n[1] for n in B})
         # (REF ~6 a bar, WIM kept 13.4 per 2-bar line vs dropped 15.5)
-        X['bass_notes'] = bell(len(on) / 8, 4.5, 7.5, 1.5)
         pit = [n[2] for n in B]
         iv = [abs(b - a) for a, b in zip(pit, pit[1:])]
+        # (WIM, v1.123: "I love Italo bass, a classic sound") an octave-bouncing line (Italo, Hi-NRG) is busy and even by nature:
+        # its note count and its same-length notes are the style, not a fault
+        oc = sum(1 for i in iv if i == 12) / max(1, len(iv))
+        italo = len(on) / 8 >= 7 and 0.25 <= oc <= 0.6  # pairs of 16ths low-low-high-high; an octave on every 16th (oc ~1) is still too busy
+        X['_italo_bass'] = bool(italo)
+        X['bass_notes'] = bell(len(on) / 8, 4.5, 16, 2) if italo else bell(len(on) / 8, 4.5, 7.5, 1.5)
         # (WIM kept 2.8 octave notes per line vs dropped 3.7; DOC: octaves only between kicks)
         # (WIM: octave and Moog lines in 8ths were kept, 16th octave runs dropped) only octave jumping faster than 8ths costs
         octs = sum(1 for i in iv if i == 12) / 8
@@ -58,6 +63,7 @@ def excellence(info):
         # (DOC: mix short and long notes)
         L = np.array([n[3] for n in B])
         X['bass_short_long'] = bell(float(L.std() / (L.mean() + 1e-9)), 0.25, 3, 0.2)
+        if italo: X['bass_short_long'] = max(X['bass_short_long'], 0.9)
         # (DOC: a 2-bar question and answer, repeated; change one or two notes) bar 1 vs bar 2 differ a little, bars 1-2 come back in 3-4
         # (DOC: a 2-bar question and answer, repeated; change one or two notes) the RHYTHM of bar 2 mostly repeats bar 1 and some notes
         # change (pitch measured from the note on the one), and bars 1-2 come back in bars 3-4. Identical bars cost a little, a bar with no relation a lot
