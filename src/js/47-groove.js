@@ -284,7 +284,7 @@ function dealFit(p) {
     out.forEach(c => {
       if (c.f && !c.mem && !c.mine && Math.random() < 0.3) {
         c.f.runs = 1;
-        c.sub += ' · runs';
+        c.sub += ' · ✨ flourish';
       }
     });
   /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */

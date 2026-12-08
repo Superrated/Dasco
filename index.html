@@ -15669,9 +15669,10 @@ function sndKnobs(p, add) {
   if (p !== 'chank')
     add(
       'LENGTH',
-      () => (kn(p, 'len', 1) - 0.3) / 1.3,
-      v => setKn(p, 'len', 0.3 + v * 1.3),
-      v => (v < 0.25 ? 'short' : v < 0.45 ? 'tight' : v < 0.65 ? 'as made' : 'long')
+      /* v1.2 longer top end (up to 2.5x the written length, was 1.6x): 'held' lets notes ring into the next one */
+      () => (kn(p, 'len', 1) <= 1 ? ((kn(p, 'len', 1) - 0.3) / 0.7) * 0.55 : 0.55 + ((kn(p, 'len', 1) - 1) / 1.5) * 0.45),
+      v => setKn(p, 'len', v <= 0.55 ? 0.3 + (v / 0.55) * 0.7 : 1 + ((v - 0.55) / 0.45) * 1.5),
+      v => (v < 0.2 ? 'short' : v < 0.4 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'long' : 'held')
     );
   /* v1.022 two chord sounds have a character of their own, and TONE turns it: GRAIN on 8-BIT STRINGS (clean to crushed), SPARKLE on M1 PIANO
     (the octave on top and the hammer, from soft to ringing). The knob still brightens or darkens the sound as on every chord sound */
@@ -27361,7 +27362,7 @@ function setView(v) {
     quiet(e);
   }
 }
-const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN/;
+const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
 function knobsFor(p) {
   if (simpleView() && KPAGED(p) && !knobsFor.inner) {
     const pg = S.kPg,
@@ -27926,6 +27927,64 @@ function drawKnobs(p) {
         humSheet();
       })
     );
+  /* v1.2 FLOURISH: the runs and embellishments at phrase ends (50b-flourish.js). AUTO = the card and the sound world decide, ON = at most phrase ends, OFF = never */
+  if (FL_PARTS.includes(p) && S.players[p]) {
+    const F = ['AUTO', 'ON', 'OFF'],
+      cur = () => {
+        const r = (S.players[p].spec || {}).runs;
+        return r === -1 ? 'OFF' : r ? 'ON' : 'AUTO';
+      };
+    const fb = kchip(
+      'cyc',
+      '✨ FLOURISH',
+      cur(),
+      () => {
+        const nx = F[(F.indexOf(cur()) + 1) % 3],
+          P = S.players[p];
+        P.spec = { ...(P.spec || {}), runs: nx === 'ON' ? 1 : nx === 'OFF' ? -1 : 0 };
+        kset(fb, nx, nx !== 'AUTO');
+        sgtSay(
+          nx === 'ON'
+            ? 'Little runs and fills at the end of most phrases.'
+            : nx === 'OFF'
+              ? 'No runs or fills on this part.'
+              : 'Runs now and then, when the card or the style asks for them.'
+        );
+        saveSoon();
+      },
+      cur() !== 'AUTO'
+    );
+    tools.append(fb);
+  }
+  /* v1.2 LENGTH in one tap (the same as the LENGTH knob under SOUND): SHORT, AS MADE, LONG, HELD (notes ring into the next one) */
+  if (['bass', 'keys', 'lead', 'hstr'].includes(p)) {
+    const LV = [
+        ['SHORT', 0.5],
+        ['AS MADE', 1],
+        ['LONG', 1.6],
+        ['HELD', 2.5]
+      ],
+      ix = () => {
+        const v = kn(p, 'len', 1);
+        let b = 1;
+        LV.forEach(([, x], i) => Math.abs(x - v) < Math.abs(LV[b][1] - v) && (b = i));
+        return b;
+      };
+    const lb2 = kchip(
+      'cyc',
+      '↔ LENGTH',
+      LV[ix()][0],
+      () => {
+        const n = (ix() + 1) % LV.length;
+        setKn(p, 'len', LV[n][1]);
+        kset(lb2, LV[n][0], n !== 1);
+        sgtSay(['Short and tight.', 'Notes as the card made them.', 'Longer notes.', 'Held: every note rings into the next.'][n]);
+        saveSoon();
+      },
+      ix() !== 1
+    );
+    tools.append(lb2);
+  }
   if (p === 'lead' && hookKind() !== 'arp') {
     const ab = kchip(
       'cyc',
@@ -30942,7 +31001,7 @@ function dealFit(p) {
     out.forEach(c => {
       if (c.f && !c.mem && !c.mine && Math.random() < 0.3) {
         c.f.runs = 1;
-        c.sub += ' · runs';
+        c.sub += ' · ✨ flourish';
       }
     });
   /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */
@@ -38475,7 +38534,8 @@ function voiceNotes(n, inv, open) {
 const FL_PARTS = ['lead', 'hstr', 'keys', 'bass', 'chank'],
   FL_FROM = { lead: 12, hstr: 8, keys: 10, bass: 12, chank: 12 },
   FL_WORLD = { live: 'hstr', boogie: 'bass', italo: 'lead', cosmic: 'hstr', french: 'chank', ny: 'keys' };
-const flCard = p => !!(S.players[p] && S.players[p].spec && S.players[p].spec.runs);
+const flRuns = p => (S.players[p] && S.players[p].spec && S.players[p].spec.runs) || 0,
+  flCard = p => flRuns(p) > 0;
 /* at every bar start: which parts flourish at the end of this bar */
 function flBar(x) {
   S.flNow = null;
@@ -38487,7 +38547,7 @@ function flBar(x) {
     w = typeof worldId === 'function' ? worldId() : null,
     L = [];
   FL_PARTS.forEach(p => {
-    if (!x.on(p)) return;
+    if (!x.on(p) || flRuns(p) < 0) return;
     const pr = flCard(p) ? (end ? 0.85 : 0.35) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.08) : 0;
     if (pr && Math.random() < pr) L.push(p);
   });

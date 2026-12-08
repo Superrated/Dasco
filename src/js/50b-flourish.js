@@ -10,7 +10,8 @@
 const FL_PARTS = ['lead', 'hstr', 'keys', 'bass', 'chank'],
   FL_FROM = { lead: 12, hstr: 8, keys: 10, bass: 12, chank: 12 },
   FL_WORLD = { live: 'hstr', boogie: 'bass', italo: 'lead', cosmic: 'hstr', french: 'chank', ny: 'keys' };
-const flCard = p => !!(S.players[p] && S.players[p].spec && S.players[p].spec.runs);
+const flRuns = p => (S.players[p] && S.players[p].spec && S.players[p].spec.runs) || 0,
+  flCard = p => flRuns(p) > 0;
 /* at every bar start: which parts flourish at the end of this bar */
 function flBar(x) {
   S.flNow = null;
@@ -22,7 +23,7 @@ function flBar(x) {
     w = typeof worldId === 'function' ? worldId() : null,
     L = [];
   FL_PARTS.forEach(p => {
-    if (!x.on(p)) return;
+    if (!x.on(p) || flRuns(p) < 0) return;
     const pr = flCard(p) ? (end ? 0.85 : 0.35) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.08) : 0;
     if (pr && Math.random() < pr) L.push(p);
   });

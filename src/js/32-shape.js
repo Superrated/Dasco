@@ -342,9 +342,10 @@ function sndKnobs(p, add) {
   if (p !== 'chank')
     add(
       'LENGTH',
-      () => (kn(p, 'len', 1) - 0.3) / 1.3,
-      v => setKn(p, 'len', 0.3 + v * 1.3),
-      v => (v < 0.25 ? 'short' : v < 0.45 ? 'tight' : v < 0.65 ? 'as made' : 'long')
+      /* v1.2 longer top end (up to 2.5x the written length, was 1.6x): 'held' lets notes ring into the next one */
+      () => (kn(p, 'len', 1) <= 1 ? ((kn(p, 'len', 1) - 0.3) / 0.7) * 0.55 : 0.55 + ((kn(p, 'len', 1) - 1) / 1.5) * 0.45),
+      v => setKn(p, 'len', v <= 0.55 ? 0.3 + (v / 0.55) * 0.7 : 1 + ((v - 0.55) / 0.45) * 1.5),
+      v => (v < 0.2 ? 'short' : v < 0.4 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'long' : 'held')
     );
   /* v1.022 two chord sounds have a character of their own, and TONE turns it: GRAIN on 8-BIT STRINGS (clean to crushed), SPARKLE on M1 PIANO
     (the octave on top and the hammer, from soft to ringing). The knob still brightens or darkens the sound as on every chord sound */

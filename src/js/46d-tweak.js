@@ -43,7 +43,7 @@ function setView(v) {
     quiet(e);
   }
 }
-const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN/;
+const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
 function knobsFor(p) {
   if (simpleView() && KPAGED(p) && !knobsFor.inner) {
     const pg = S.kPg,
@@ -608,6 +608,64 @@ function drawKnobs(p) {
         humSheet();
       })
     );
+  /* v1.2 FLOURISH: the runs and embellishments at phrase ends (50b-flourish.js). AUTO = the card and the sound world decide, ON = at most phrase ends, OFF = never */
+  if (FL_PARTS.includes(p) && S.players[p]) {
+    const F = ['AUTO', 'ON', 'OFF'],
+      cur = () => {
+        const r = (S.players[p].spec || {}).runs;
+        return r === -1 ? 'OFF' : r ? 'ON' : 'AUTO';
+      };
+    const fb = kchip(
+      'cyc',
+      '✨ FLOURISH',
+      cur(),
+      () => {
+        const nx = F[(F.indexOf(cur()) + 1) % 3],
+          P = S.players[p];
+        P.spec = { ...(P.spec || {}), runs: nx === 'ON' ? 1 : nx === 'OFF' ? -1 : 0 };
+        kset(fb, nx, nx !== 'AUTO');
+        sgtSay(
+          nx === 'ON'
+            ? 'Little runs and fills at the end of most phrases.'
+            : nx === 'OFF'
+              ? 'No runs or fills on this part.'
+              : 'Runs now and then, when the card or the style asks for them.'
+        );
+        saveSoon();
+      },
+      cur() !== 'AUTO'
+    );
+    tools.append(fb);
+  }
+  /* v1.2 LENGTH in one tap (the same as the LENGTH knob under SOUND): SHORT, AS MADE, LONG, HELD (notes ring into the next one) */
+  if (['bass', 'keys', 'lead', 'hstr'].includes(p)) {
+    const LV = [
+        ['SHORT', 0.5],
+        ['AS MADE', 1],
+        ['LONG', 1.6],
+        ['HELD', 2.5]
+      ],
+      ix = () => {
+        const v = kn(p, 'len', 1);
+        let b = 1;
+        LV.forEach(([, x], i) => Math.abs(x - v) < Math.abs(LV[b][1] - v) && (b = i));
+        return b;
+      };
+    const lb2 = kchip(
+      'cyc',
+      '↔ LENGTH',
+      LV[ix()][0],
+      () => {
+        const n = (ix() + 1) % LV.length;
+        setKn(p, 'len', LV[n][1]);
+        kset(lb2, LV[n][0], n !== 1);
+        sgtSay(['Short and tight.', 'Notes as the card made them.', 'Longer notes.', 'Held: every note rings into the next.'][n]);
+        saveSoon();
+      },
+      ix() !== 1
+    );
+    tools.append(lb2);
+  }
   if (p === 'lead' && hookKind() !== 'arp') {
     const ab = kchip(
       'cyc',
