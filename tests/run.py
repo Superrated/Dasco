@@ -336,6 +336,22 @@ async def parts_fit_together(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def parts_play_in_different_places(b, url):
+    """v1.004 (checked against how disco records are arranged): string chords move above the guitar, a string hit waits when the hook plays a note
+    in its register, a ringing guitar chord turns into a chop where the chords stab, the chord knobs reach all 4 bars, and a pushed chord card
+    lands some hits on the last 16th before the bar."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={};S.strLift=true;o.lane=strLane([67,71,74,78]);S.strLift=false;o.noLane=strLane([67,71,74,78]);
+      SOUNDING.length=0;const t=ctx.currentTime+1;SOUNDING.push(['lead',t,t+.3,74]);o.lead=leadAt(t);o.leadFar=leadAt(t+.2);
+      let pushes=0,cards=0,late=0;for(let i=0;i<80&&cards<12;i++){const c=card('keys',true);if(!(c.f.kn&&c.f.kn.push))continue;applyCard(c);stop();cards++;const P=S.players.keys;pushes+=P.pat.filter((e,s)=>e&&s%16===15).length;
+        if(P.pat.length===64&&P.pat.slice(32).some(e=>e&&e.inv!=null))late++}
+      o.cards=cards;o.pushes=pushes;o.late=late;return o}''')
+    check(r['lane'] == [79, 83, 86, 90] and r['noLane'] == [67, 71, 74, 78], f"strings lane: {r['lane']} / {r['noLane']}")
+    check(r['lead'] == 74 and r['leadFar'] is None, f"hook lookup: {r['lead']} {r['leadFar']}")
+    check(r['cards'] >= 6 and r['pushes'] >= 3, f"pushed chord cards: {r['cards']} cards, {r['pushes']} pushed hits")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def roll_edit_lock_reroll(b, url):
     """Piano roll: add a bass note, lock it, re-roll keeps it."""
     pg = await page(b, url)

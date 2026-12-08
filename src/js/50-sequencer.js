@@ -733,6 +733,20 @@ const PLAY = {
     else if (e.tone != null) {
       m = bassRoot(cc) + bassOff(e.tone, shp);
       if (e.tone === '2' || e.tone === '6') m = snap(m);
+      /* v1.004 a 2nd or 6th is a passing note: between the beats it stays, on the beat it moves to the nearest chord note */
+      if ((e.tone === '2' || e.tone === '6') && x.bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+        const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12);
+        for (let dd = 1; dd <= 2; dd++) {
+          if (ct.includes((((m - dd) % 12) + 12) % 12)) {
+            m -= dd;
+            break;
+          }
+          if (ct.includes((((m + dd) % 12) + 12) % 12)) {
+            m += dd;
+            break;
+          }
+        }
+      }
     } else m = snap(bassRoot(cc) + e.off);
     /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
     if (
@@ -868,7 +882,26 @@ const PLAY = {
     const ci = x.turn && x.bs >= 14 ? x.nci : x.ci;
     const k = e.k || (e.acc ? 'R' : 'm'),
       sus = k === 'R' && x.bs === 14 && x.bar % 2 === 1 && CH[ci].t[1] === 3;
-    chankHit(x.t + x.f('chank') + x.sw + x.jit() * 0.5, gtrVoicing(ci, sus), k, e.up, (e.v || 1) * x.hv());
+    /* v1.004 IN DIFFERENT PLACES (as on the records: guitar and keys land in different spots): on a 16th where the chords stab,
+       a ringing guitar chord becomes a muted chop. And on a hook note in the guitar's own register the guitar plays softer, so the hook is heard */
+    let k2 = k,
+      vg = (e.v || 1) * x.hv();
+    const tg = x.t + x.f('chank') + x.sw + x.jit() * 0.5,
+      gv = gtrVoicing(ci, sus);
+    if (
+      (k === 'R' || k === 'r') &&
+      x.on('keys') &&
+      !SUSTAIN.has(keysKind()) &&
+      !(S.players.keys && S.players.keys.mute)
+    ) {
+      const ke = x.pat('keys')[x.s];
+      if (ke && (ke.stab || ke.v)) k2 = 'm';
+    }
+    if (k2 !== 'm' && k2 !== 'd') {
+      const L = leadAt(tg);
+      if (L != null && gv.some(m => Math.abs(m - L) <= 5)) vg *= 0.6;
+    }
+    chankHit(tg, gv, k2, e.up, vg);
   },
   keys(x) {
     if (togOn(x)) return;
@@ -1079,6 +1112,7 @@ const PLAY = {
       t = x.t + x.sw;
     if (b && !b.strings) return;
     const e = x.pat('hstr')[x.s];
+    S.strLift = x.on('chank') && !(S.players.chank && S.players.chank.mute);
     if (e) playStr(e, t, d, ci, x.nci);
   }
 };
@@ -1099,13 +1133,24 @@ function strNotes(ci, w) {
   if (w > 0.66) n = [n[0] - 12, ...n, n.at(-1) + 12];
   return n;
 }
+/* v1.004 when the guitar plays, string chords move out of its lane (under G5) up an octave, never above A6 */
+function strLane(n) {
+  if (!S.strLift) return n;
+  let o = [...new Set(n.map(m => (m < 79 ? m + 12 : m)).filter(m => m <= 93))].sort((a, b) => a - b);
+  return o.length >= 2 ? o : n;
+}
 function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = rubGuard('hstr', t, strNotes(ci, w), ci),
+    n = rubGuard('hstr', t, strLane(strNotes(ci, w)), ci),
     HI = strLv('hi'),
     SW = strLv('sw');
+  /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */
+  if (e.t === 'hit' || e.t === 'stab' || e.t === 'trem') {
+    const L = leadAt(t);
+    if (L != null && n.some(m => Math.abs(m - L) <= 7)) return;
+  }
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
     bowNoise(t, e.t === 'swell' ? e.len * d : 0.2, e.t === 'swell' ? 0.7 : 1);
   if (S.brassFall && strKind() === 'pbrsec' && (e.t === 'stab' || e.t === 'hit')) brassFall(t + 0.12, n.at(-1), M.hstr);

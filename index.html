@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.003';
+const VERSION = '1.004';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -6787,6 +6787,15 @@ function underHook(notes) {
     n = [top, ...n.slice(0, -1)].sort((a, b) => a - b);
   }
   return n.filter((m, i) => n.indexOf(m) === i);
+}
+
+/* v1.004 the hook note that starts at time t (the hook is planned first each 16th), or null */
+function leadAt(t) {
+  for (let i = SOUNDING.length - 1; i >= 0; i--) {
+    const o = SOUNDING[i];
+    if (o[0] === 'lead' && Math.abs(o[1] - t) < 0.035) return o[3];
+  }
+  return null;
 }
 /* ===== 10-state.js ===== */
 /* ---------- state ---------- */
@@ -12030,11 +12039,12 @@ const SHAPE = {
       chop = kn('keys', 'chop', 0),
       voice = kn('keys', 'voice', 0.15);
     let o = base.map(e => (e ? { ...e } : null));
+    /* v1.004: the knobs work on all bars of a 4-bar chord rhythm (they used to stop after bar 2) */ const N = o.length;
     const sus = SUSTAIN.has(keysKind());
     if (b < 0.5) {
       const t = (0.5 - b) * 2;
       let first = { 0: 0, 1: 0 };
-      for (let s = 0; s < 32; s++) {
+      for (let s = 0; s < N; s++) {
         if (!o[s]) continue;
         const bar = s >> 4;
         if (!first[bar]) {
@@ -12046,7 +12056,7 @@ const SHAPE = {
       stretch(o, sus ? 16 : t > 0.5 ? 6 : 2);
     } else {
       const t = (b - 0.5) * 2;
-      for (let s = 0; s < 32; s++) {
+      for (let s = 0; s < N; s++) {
         if (o[s]) continue;
         if (
           (s % 4 === 2 && r() < t * 0.75) ||
@@ -12057,12 +12067,15 @@ const SHAPE = {
       }
       if (sus) stretch(o, 16);
     } /* v0.226: pads hold to the next chord (they were cut to 1 beat) */
+    /* v1.004 PUSH aims at the chord change (on records the chords often land a 16th before the new bar): the hit on the one moves to the last 16th
+       of the bar before (also from bar 1 to the end of the loop); hits on the other beats move less often */
     if (push > 0.05) {
-      for (let s = 31; s >= 1; s--) {
-        const e = o[s];
-        if (!e) continue;
-        if (s % 4 === 0 && (!o[s - 1] || (o[s - 1].v || 1) < 0.7) && r() < push * (s % 16 === 0 ? 0.6 : 0.75)) {
-          o[s - 1] = { ...e, v: Math.min(1, (e.v || 0.8) + 0.1) };
+      for (let s = N - 1; s >= 0; s--) {
+        const e = o[s],
+          pv = (s - 1 + N) % N;
+        if (!e || s % 4 !== 0) continue;
+        if ((!o[pv] || (o[pv].v || 1) < 0.7) && r() < Math.min(0.95, push * (s % 16 === 0 ? 1.6 : 0.5))) {
+          o[pv] = { ...e, v: Math.min(1, (e.v || 0.8) + 0.1) };
           o[s] = null;
         }
       }
@@ -12070,17 +12083,17 @@ const SHAPE = {
     if (chop > 0.05) {
       const reps = chop < 0.35 ? 2 : chop < 0.65 ? 3 : 4,
         gate = 1 - chop * 0.6;
-      for (let s = 31; s >= 0; s--) {
+      for (let s = N - 1; s >= 0; s--) {
         const e = o[s];
         if (!e || r() > 0.35 + chop * 0.65) continue;
         e.len = Math.max(0.35, (e.len || 1) * gate);
         e.stab = 1;
-        for (let k = 1; k < reps && s + k < 32; k++)
+        for (let k = 1; k < reps && s + k < N; k++)
           if (!o[s + k]) o[s + k] = { len: 0.5, stab: 1, v: (e.v || 0.8) * (1 - 0.15 * k), chop: 1 };
       }
     }
     let k = 0;
-    for (let s = 0; s < 32; s++)
+    for (let s = 0; s < N; s++)
       if (o[s]) {
         o[s].inv = voice < 0.2 ? 0 : voice < 0.45 ? k++ % 3 : voice < 0.7 ? (k++ % 2) + 1 : 3;
         o[s].open = voice >= 0.45 ? 1 : 0;
@@ -22720,6 +22733,8 @@ function card(p, free) {
       c.f.top = R() < 0.45 ? rnd(['arch', 'rise', 'fall', 'wave']) : null;
       if (c.f.top) c.f.kn.voice = vo > 0.45 ? 0.55 : 0.15;
       c.f.pass = stab && R() < 0.18;
+      /* v1.004 PUSH: on records the chords often land a 16th before the beat; about a third of the stab cards now come pushed */
+      if (stab && !c.f.heldN && R() < 0.33) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
@@ -32548,6 +32563,20 @@ const PLAY = {
     else if (e.tone != null) {
       m = bassRoot(cc) + bassOff(e.tone, shp);
       if (e.tone === '2' || e.tone === '6') m = snap(m);
+      /* v1.004 a 2nd or 6th is a passing note: between the beats it stays, on the beat it moves to the nearest chord note */
+      if ((e.tone === '2' || e.tone === '6') && x.bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+        const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12);
+        for (let dd = 1; dd <= 2; dd++) {
+          if (ct.includes((((m - dd) % 12) + 12) % 12)) {
+            m -= dd;
+            break;
+          }
+          if (ct.includes((((m + dd) % 12) + 12) % 12)) {
+            m += dd;
+            break;
+          }
+        }
+      }
     } else m = snap(bassRoot(cc) + e.off);
     /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
     if (
@@ -32683,7 +32712,26 @@ const PLAY = {
     const ci = x.turn && x.bs >= 14 ? x.nci : x.ci;
     const k = e.k || (e.acc ? 'R' : 'm'),
       sus = k === 'R' && x.bs === 14 && x.bar % 2 === 1 && CH[ci].t[1] === 3;
-    chankHit(x.t + x.f('chank') + x.sw + x.jit() * 0.5, gtrVoicing(ci, sus), k, e.up, (e.v || 1) * x.hv());
+    /* v1.004 IN DIFFERENT PLACES (as on the records: guitar and keys land in different spots): on a 16th where the chords stab,
+       a ringing guitar chord becomes a muted chop. And on a hook note in the guitar's own register the guitar plays softer, so the hook is heard */
+    let k2 = k,
+      vg = (e.v || 1) * x.hv();
+    const tg = x.t + x.f('chank') + x.sw + x.jit() * 0.5,
+      gv = gtrVoicing(ci, sus);
+    if (
+      (k === 'R' || k === 'r') &&
+      x.on('keys') &&
+      !SUSTAIN.has(keysKind()) &&
+      !(S.players.keys && S.players.keys.mute)
+    ) {
+      const ke = x.pat('keys')[x.s];
+      if (ke && (ke.stab || ke.v)) k2 = 'm';
+    }
+    if (k2 !== 'm' && k2 !== 'd') {
+      const L = leadAt(tg);
+      if (L != null && gv.some(m => Math.abs(m - L) <= 5)) vg *= 0.6;
+    }
+    chankHit(tg, gv, k2, e.up, vg);
   },
   keys(x) {
     if (togOn(x)) return;
@@ -32894,6 +32942,7 @@ const PLAY = {
       t = x.t + x.sw;
     if (b && !b.strings) return;
     const e = x.pat('hstr')[x.s];
+    S.strLift = x.on('chank') && !(S.players.chank && S.players.chank.mute);
     if (e) playStr(e, t, d, ci, x.nci);
   }
 };
@@ -32914,13 +32963,24 @@ function strNotes(ci, w) {
   if (w > 0.66) n = [n[0] - 12, ...n, n.at(-1) + 12];
   return n;
 }
+/* v1.004 when the guitar plays, string chords move out of its lane (under G5) up an octave, never above A6 */
+function strLane(n) {
+  if (!S.strLift) return n;
+  let o = [...new Set(n.map(m => (m < 79 ? m + 12 : m)).filter(m => m <= 93))].sort((a, b) => a - b);
+  return o.length >= 2 ? o : n;
+}
 function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = rubGuard('hstr', t, strNotes(ci, w), ci),
+    n = rubGuard('hstr', t, strLane(strNotes(ci, w)), ci),
     HI = strLv('hi'),
     SW = strLv('sw');
+  /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */
+  if (e.t === 'hit' || e.t === 'stab' || e.t === 'trem') {
+    const L = leadAt(t);
+    if (L != null && n.some(m => Math.abs(m - L) <= 7)) return;
+  }
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
     bowNoise(t, e.t === 'swell' ? e.len * d : 0.2, e.t === 'swell' ? 0.7 : 1);
   if (S.brassFall && strKind() === 'pbrsec' && (e.t === 'stab' || e.t === 'hit')) brassFall(t + 0.12, n.at(-1), M.hstr);

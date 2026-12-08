@@ -418,6 +418,8 @@ function card(p, free) {
       c.f.top = R() < 0.45 ? rnd(['arch', 'rise', 'fall', 'wave']) : null;
       if (c.f.top) c.f.kn.voice = vo > 0.45 ? 0.55 : 0.15;
       c.f.pass = stab && R() < 0.18;
+      /* v1.004 PUSH: on records the chords often land a 16th before the beat; about a third of the stab cards now come pushed */
+      if (stab && !c.f.heldN && R() < 0.33) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',

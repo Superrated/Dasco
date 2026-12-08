@@ -773,11 +773,12 @@ const SHAPE = {
       chop = kn('keys', 'chop', 0),
       voice = kn('keys', 'voice', 0.15);
     let o = base.map(e => (e ? { ...e } : null));
+    /* v1.004: the knobs work on all bars of a 4-bar chord rhythm (they used to stop after bar 2) */ const N = o.length;
     const sus = SUSTAIN.has(keysKind());
     if (b < 0.5) {
       const t = (0.5 - b) * 2;
       let first = { 0: 0, 1: 0 };
-      for (let s = 0; s < 32; s++) {
+      for (let s = 0; s < N; s++) {
         if (!o[s]) continue;
         const bar = s >> 4;
         if (!first[bar]) {
@@ -789,7 +790,7 @@ const SHAPE = {
       stretch(o, sus ? 16 : t > 0.5 ? 6 : 2);
     } else {
       const t = (b - 0.5) * 2;
-      for (let s = 0; s < 32; s++) {
+      for (let s = 0; s < N; s++) {
         if (o[s]) continue;
         if (
           (s % 4 === 2 && r() < t * 0.75) ||
@@ -800,12 +801,15 @@ const SHAPE = {
       }
       if (sus) stretch(o, 16);
     } /* v0.226: pads hold to the next chord (they were cut to 1 beat) */
+    /* v1.004 PUSH aims at the chord change (on records the chords often land a 16th before the new bar): the hit on the one moves to the last 16th
+       of the bar before (also from bar 1 to the end of the loop); hits on the other beats move less often */
     if (push > 0.05) {
-      for (let s = 31; s >= 1; s--) {
-        const e = o[s];
-        if (!e) continue;
-        if (s % 4 === 0 && (!o[s - 1] || (o[s - 1].v || 1) < 0.7) && r() < push * (s % 16 === 0 ? 0.6 : 0.75)) {
-          o[s - 1] = { ...e, v: Math.min(1, (e.v || 0.8) + 0.1) };
+      for (let s = N - 1; s >= 0; s--) {
+        const e = o[s],
+          pv = (s - 1 + N) % N;
+        if (!e || s % 4 !== 0) continue;
+        if ((!o[pv] || (o[pv].v || 1) < 0.7) && r() < Math.min(0.95, push * (s % 16 === 0 ? 1.6 : 0.5))) {
+          o[pv] = { ...e, v: Math.min(1, (e.v || 0.8) + 0.1) };
           o[s] = null;
         }
       }
@@ -813,17 +817,17 @@ const SHAPE = {
     if (chop > 0.05) {
       const reps = chop < 0.35 ? 2 : chop < 0.65 ? 3 : 4,
         gate = 1 - chop * 0.6;
-      for (let s = 31; s >= 0; s--) {
+      for (let s = N - 1; s >= 0; s--) {
         const e = o[s];
         if (!e || r() > 0.35 + chop * 0.65) continue;
         e.len = Math.max(0.35, (e.len || 1) * gate);
         e.stab = 1;
-        for (let k = 1; k < reps && s + k < 32; k++)
+        for (let k = 1; k < reps && s + k < N; k++)
           if (!o[s + k]) o[s + k] = { len: 0.5, stab: 1, v: (e.v || 0.8) * (1 - 0.15 * k), chop: 1 };
       }
     }
     let k = 0;
-    for (let s = 0; s < 32; s++)
+    for (let s = 0; s < N; s++)
       if (o[s]) {
         o[s].inv = voice < 0.2 ? 0 : voice < 0.45 ? k++ % 3 : voice < 0.7 ? (k++ % 2) + 1 : 3;
         o[s].open = voice >= 0.45 ? 1 : 0;

@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.003';
+const VERSION = '1.004';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -394,4 +394,13 @@ function underHook(notes) {
     n = [top, ...n.slice(0, -1)].sort((a, b) => a - b);
   }
   return n.filter((m, i) => n.indexOf(m) === i);
+}
+
+/* v1.004 the hook note that starts at time t (the hook is planned first each 16th), or null */
+function leadAt(t) {
+  for (let i = SOUNDING.length - 1; i >= 0; i--) {
+    const o = SOUNDING[i];
+    if (o[0] === 'lead' && Math.abs(o[1] - t) < 0.035) return o[3];
+  }
+  return null;
 }
