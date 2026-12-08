@@ -96,6 +96,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
   if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1;S.parallel=!!c.f.par;/* v1.0 the card's own variety (cards from before it leave these as they are) */if('top' in c.f){S.keysTop=c.f.top||null;S.passing=!!c.f.pass;S.keysLift=c.f.lift||null}}
+  if(c.p==='lead')S.hookDbl=false;
   if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=hookOf(c.f);S.leadDbl=H.dbl||0;S.hookDbl=!!H.shadow}
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);/* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
@@ -444,14 +445,16 @@ function drawReveal(now){const ov=$('#reveal');if(!ov||ov.hidden)return;const cv
   g.clearRect(0,0,W,W);g.save();g.beginPath();g.arc(cx,cy,R,0,6.283);g.clip();g.fillStyle='#4a3a40';g.fillRect(0,0,W,W);const cols=['#e4572e','#f3a712','#e8c547','#2fa89a','#a297e0','#e889a8'];
   for(let la=-9;la<=9;la++){const y=cy+la*R/9.5,rw=Math.sqrt(Math.max(0,R*R-(la*R/9.5)**2));for(let lo=0;lo<22;lo++){const ph=(lo/22*Math.PI+rot)%Math.PI,x=cx-Math.cos(ph)*rw,wd=Math.max(1,Math.sin(ph)*rw*.15),sh=Math.sin(ph*3+la*1.7+Math.floor(rot*2));
    g.fillStyle=sh>.8?'#f3e6d0':cols[(la+lo+30)%6];g.globalAlpha=.5+.4*Math.max(0,sh);g.fillRect(x-wd/2,y-R/22,wd,R/11)}}g.restore();g.globalAlpha=1}
-function newLoop(startup){const keepEra=S.era;if(typeof smpForget==='function')smpForget(startup);S.bpmSet=false;S.pumpSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
+function newLoop(startup){const keepEra=S.era;flagsClear();if(typeof smpForget==='function')smpForget(startup);S.bpmSet=false;S.pumpSet=false;S.blkSet={};S.plan=null;S.selBlk=null;PL.forEach(p=>{const P=S.players[p];P.spec=null;P.rs=rint();P.kept=false;P.lock=false;P.mute=false;P.dens=DEFDENS[p]});S.seed.fill(false);DEFSEED.forEach(s=>S.seed[s]=true);
   S.bassStyle=S.hookKind=null;/* v1.0: a new groove starts from scratch: every sound, the pack, swing, tempo, scale and the vocals reset too */S.kit=S.percSnd=S.bassTone=S.gtrSnd=S.keysSound=S.hookTone=S.strSnd=null;S.pack=null;S.swing=null;S.leadDbl=0;S.scale='aeolian';S.bpm=118;S.hist={};S.voxPlan=null;S.vox.forEach(v=>{v.buf=null;v.bufR=null;v.bufT=null;v.credit=null});S.slots=[0,2,0,2];S.walk={step:0,cards:{},cur:{}};S.kn={};S.strV=2;S.bassV=2;S.loopName='';S.era='disco';S.key=9;S.pump=.12;try{applyScale();setTempoNodes();applySounds();if(ctx)kit()}catch(e){}regenAll(true);S.mode='walk';goStep(0);refresh();sizeLater()}
 
 /* ---------- the crate: saved loops in this browser ---------- */
 const CRATE_KEY='discodasco_crate';
 function crateList(){try{return JSON.parse(localStorage.getItem(CRATE_KEY))||[]}catch(e){return[]}}
 /* everything a song needs (the same list load() restores), minus the step you were on */
-const SONG_KEYS=['chordRate','gtrShape','gtrAmp','mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','gtrFollow','strV','bassV','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
+/* switches a groove carries that are not card settings: saved with the groove, and cleared for a new groove or an older groove that never had them */
+const GROOVE_FLAGS=['hookDbl','gtrDbl','strDbl','keysLift','turnaround','passing','parallel','keysTop','brassFall'];function flagsClear(){GROOVE_FLAGS.forEach(k=>{S[k]=k==='keysLift'||k==='keysTop'?null:false})}
+const SONG_KEYS=[...GROOVE_FLAGS,'chordRate','gtrShape','gtrAmp','mst','voxDb','blkSet','voxPlan','voxManual','form','smpBlk','smpLen','smpStart','smpSrc','digVox','pack','digG','smpKey','penta','dense','leadDbl','split','vint','feel','lanes','kn','scale','hookEvery','pgrit','pspace','bassFollow','gtrFollow','strV','bassV','percSnd','gtrSnd','strSnd','swing','vamp','blk','auto','bpm','era','key','seed','slots','players','bassMode','wah','pump','fx','loose','keysSound','hsOct','kit','bassStyle','hookKind','grit','bassTone','hookTone','lpf'];
 function snapshot(){const o={};SONG_KEYS.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});o.key=(S.key-(S.keyLift||0)+12)%12;return JSON.parse(JSON.stringify(o))}
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n,names){if(!names.includes(n))return n;let i=2;while(names.includes(n+' '+i))i++;return n+' '+i}

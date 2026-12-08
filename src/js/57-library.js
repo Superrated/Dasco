@@ -35,7 +35,7 @@ async function grooveAudioLoad(x){if(!x.au||!ctx)return;const au=x.au;
    if(id){const rec=auExpand(await auGet(id));if(rec){const b=ctx.createBuffer(1,rec.L.length,rec.sr);b.getChannelData(0).set(rec.L);Object.assign(q,rec.pad||{});q.buf=b;q.name=rec.name||q.name||'';q.credit=rec.credit||null}}}
   try{refresh()}catch(e){}}
 /* put a saved groove's settings into the app (no screen change) */
-function grooveApply(x){const st=JSON.parse(JSON.stringify(x.s));Object.assign(S,typeof strKeepOld==='function'?strKeepOld(st):st);S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;S.selAt=null;S.selBlk=null;S.qBlk=null}
+function grooveApply(x){const st=JSON.parse(JSON.stringify(x.s));flagsClear();Object.assign(S,typeof strKeepOld==='function'?strKeepOld(st):st);S.loopName=x.name;applyScale();refreshB();setTempoNodes();applySounds();if(ctx)kit();S.plan=null;S.selAt=null;S.selBlk=null;S.qBlk=null}
 
 /* ----- listen first: the groove you are on is tucked away while you try another ----- */
 let LIB_TUCK=null,LIB_UNDO=null;

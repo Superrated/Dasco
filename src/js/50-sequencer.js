@@ -127,6 +127,8 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;/* the engine'
   x.sw=x.s%2===1?(2*swing()-1)*d:0;const hu=human();x.jit=()=>(Math.random()*2-1)*(.0012+hu*.009);x.hv=()=>1-(.06+hu*.25)*Math.random();
   if(S.padErase)padEraseStep(x);
   for(const p of PL)if(PLAY[p]&&(x.on(p)||(p==='drums'&&b)))PLAY[p](x);
+  /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
+  if(S.hookDbl&&!x.on('bass')&&x.on('lead')){x.shadowOnly=true;try{PLAY.bass(x)}finally{x.shadowOnly=false}}
   if(b&&b.dub&&x.bs===12)dubThrow(t,x.ci);
   if(!track&&S.vstep%16===0){const tn=t+16*x.d;voxGrooveFires((S.vstep/16|0)+1).filter(k=>S.vox[k].swell&&(voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>tn+.08))).forEach(k=>playSwell(S.vox[k],tn))}
   if(!track&&S.vstep%16===0)voxGrooveFires(S.vstep/16|0).filter(k=>voxRole(k)==='drop'||!S.vox.some(q=>q.liveEnd>t+.08)).forEach(k=>playVox(k,t));
@@ -161,9 +163,9 @@ const PLAY={
   const ck=kn('perc','conga',1),sh=kn('perc','shk',1),cw=kn('perc','cow',1);if(e.hi)bongo(tp,true,ck*e.hi*x.hv());/* perc velocities come from the maps in 20-parts.js */if(e.lo)bongo(tp,false,ck*e.lo*x.hv());if(e.cb)cowbell(tp,cw*x.hv());
   if(e.sh)shaker(x.t+x.f('perc')+x.sw+x.jit(),sh*e.sh*x.hv(),x.s%2?.75:-.75);if(e.tb)tamb(tp,e.tb*x.hv())},
  bass(x){const st=bassStyle(),ci=!bassFollows()&&!VB?S.slots[0]:x.ci,nci=!bassFollows()&&!VB?S.slots[0]:x.nci;
-  if(togOn(x)){const k=togIx(x);if(k>=0)bassNote(x.t+x.f('bass'),scStep(bassRoot(x.nci),k-3)+12*kn('bass','oct',0),x.d*1.6*kn('bass','len',1),{len:2,tone:'0'});return}
+  if(togOn(x)){const k=togIx(x);if(k>=0&&!x.shadowOnly)bassNote(x.t+x.f('bass'),scStep(bassRoot(x.nci),k-3)+12*kn('bass','oct',0),x.d*1.6*kn('bass','len',1),{len:2,tone:'0'});return}
   /* PULSE: the long notes pump in 8ths (deeper on the beat), MOVE sets how deep */
-  if(st==='pulse'&&M.bassDuck&&x.s%2===0){const dp=.45+kn('bass','move',.5)*.45,t0=x.t+x.f('bass');M.bassDuck.gain.cancelScheduledValues(t0);M.bassDuck.gain.setTargetAtTime(1-dp*(x.s%4===0?1:.7),t0,.004);M.bassDuck.gain.setTargetAtTime(1,t0+.012,x.d*.55)}
+  if(st==='pulse'&&M.bassDuck&&x.s%2===0&&!x.shadowOnly){const dp=.45+kn('bass','move',.5)*.45,t0=x.t+x.f('bass');M.bassDuck.gain.cancelScheduledValues(t0);M.bassDuck.gain.setTargetAtTime(1-dp*(x.s%4===0?1:.7),t0,.004);M.bassDuck.gain.setTargetAtTime(1,t0+.012,x.d*.55)}
   const e=x.pat('bass')[x.s];if(!e)return;let m;
   /* the bass gives way: a dead note that lands on the clap is left out */
   if(e.ghost){const dr=x.on('drums')&&x.pat('drums')[x.s];if(dr&&(dr.cp||dr.sn))return}
@@ -178,11 +180,11 @@ const PLAY={
   /* EVOLVE: every long note opens its filter and closes it again; MOVE sets how far */
   if(st==='evolve'&&M.bassMove){const mv=kn('bass','move',.5),t0=x.t,L=e.len*x.d,lo=220+mv*120,hi=lo*Math.pow(2,1+mv*3.5);M.bassMove.frequency.cancelScheduledValues(t0);M.bassMove.frequency.setValueAtTime(lo,t0);M.bassMove.frequency.exponentialRampToValueAtTime(hi,t0+L*.55);M.bassMove.frequency.exponentialRampToValueAtTime(lo*1.3,t0+L*.98)}
   else if(M.bassMove&&x.s===0)M.bassMove.frequency.setTargetAtTime(20000,x.t,.05);
-  const gl=Math.pow(kn('bass','glide',0),2)*.85>((x.s*37)%100)/100;/* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e);
+  const gl=Math.pow(kn('bass','glide',0),2)*.85>((x.s*37)%100)/100;/* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */{const bm=m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0);S.bassHi=Math.max(bm,(S.bassHi||bm)-.25)}if(!x.shadowOnly)bassNote(x.t+x.f('bass')+x.jit()*.4+x.sw+(e.dt||0)*x.d,m+12*kn('bass','oct',0)+(x.b&&x.b.bassOct||0),e.len*x.d*.86*kn('bass','len',1),gl?{...e,slide:1}:e);
   /* v1.1 A4 DOUBLES BASS: the guitar plays the bass riff one or two octaves up, muted and picked */
   /* BASS SHADOW: the hook plays the bass riff on its own sound, shifted up by whole octaves so the riff keeps its shape (two parts, one riff) */
   if(S.hookDbl&&!e.ghost&&x.on&&x.on('lead')&&!togOn(x)){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(!(ev>2&&(x.bar%ev)>=2&&!hook4())){let sh=12;while(bassRoot(S.slots[0])+sh<57)sh+=12;leadNote(x.t+x.f('lead')+x.sw+(e.dt||0)*x.d,m+sh+12*kn('lead','oct',0)+(x.b&&x.b.hookOct?12:0),Math.min(e.len*x.d*.8,x.d*4)*kn('lead','len',1),0,{kind:hookTone(),nodbl:1})}}
-  if(S.gtrDbl&&!e.ghost&&x.on&&x.on('chank')){let gm=m+12*kn('bass','oct',0);while(gm<52)gm+=12;chankHit(x.t+x.f('chank')+x.sw+(e.dt||0)*x.d,[gm],'l',x.s%2,.85*x.hv(),Math.min(e.len*x.d*.75,x.d*1.5))}},
+  if(S.gtrDbl&&!e.ghost&&!x.shadowOnly&&x.on&&x.on('chank')){let gm=m+12*kn('bass','oct',0);while(gm<52)gm+=12;chankHit(x.t+x.f('chank')+x.sw+(e.dt||0)*x.d,[gm],'l',x.s%2,.85*x.hv(),Math.min(e.len*x.d*.75,x.d*1.5))}},
  chank(x){if(S.gtrDbl)return;/* v1.0 FILLS: the last beat of every 4th or 8th bar gets a fill: double-time scratches into a ring */{const fv=kn('chank','fills',.4),fe=fv<.2?0:fv<.6?8:4;if(fe&&x.bs>=12&&x.bar%fe===fe-1&&S.mineWriting!=='chank'){const ci=x.ci,v=gtrVoicing(ci),t=x.t+x.f('chank')+x.sw,h=x.hv();if(x.bs<14){chankHit(t,v,'d',false,.8*h);chankHit(t+x.d/2,v,'d',true,.65*h)}else if(x.bs===14)chankHit(t,v,'R',false,h);else chankHit(t,v,'m',true,.7*h);return}}
   const e=x.pat('chank')[x.s];if(!e){/* v1.0 GHOSTS: a real rhythm hand keeps swinging in 16ths. On an empty 16th right next to a stroke it now and then brushes the muted strings, very quietly. More with a looser FEEL */
    const Pt=x.pat('chank'),N=Pt.length,pv=Pt[(x.s+N-1)%N],nx=Pt[(x.s+1)%N],nb=pv||nx;if(nb&&nb.ln==null&&S.mineWriting!=='chank'&&/* v1.1 the hand brushes the same spots every 2 bars (exact repeats, like a real loop); bar 8 of each phrase gets its own */(((x.s%32)*37+(x.bar%8===7?11:0))%100)/100<GW.ghost*(.6+1.2*human()))chankHit(x.t+x.f('chank')+x.sw+x.jit()*.6,gtrVoicing(x.ci),'g',x.s%2,.2+.14*Math.random());return}if(e.ln!=null){const cl=x.turn&&x.bs>=14?x.nci:x.ci;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.4,[gtrFollows()?chordTone(cl,e.ln,52):gtrHoldFix(chordTone(S.slots[0],e.ln,52),cl)],'l',e.up,(e.v||1)*x.hv(),(e.len||1)*x.d*.95*kn('chank','ring',1));return}const ci=x.turn&&x.bs>=14?x.nci:x.ci;const k=e.k||(e.acc?'R':'m'),sus=k==='R'&&x.bs===14&&x.bar%2===1&&CH[ci].t[1]===3;chankHit(x.t+x.f('chank')+x.sw+x.jit()*.5,gtrVoicing(ci,sus),k,e.up,(e.v||1)*x.hv())},
