@@ -167,7 +167,7 @@ function ensureAudio() {
       perc: 120,
       chank: 220,
       keys: 260,
-      lead: 180,
+      lead: 180 /* v1.166 kept (Wim): the low cut keeps the lower registers clean */,
       hstr: 240
     } /* v1.1 chords 200 -> 260 Hz: they buried the bass in the low mids */,
     PAN = { chank: -0.5, keys: 0.25, lead: 0.05, hstr: 0.5 };
@@ -202,11 +202,11 @@ function ensureAudio() {
       ['chank', 'keys', 'lead'].includes(p)
     ) {
       const sh = BQ('highshelf', 4500, 0.7);
-      sh.gain.value = p === 'lead' ? 1.5 : 2.5;
+      sh.gain.value = p === 'lead' ? 0.5 : 2.5; /* v1.166 the hook less bright, less thin */
       n = n.connect(sh);
       /* v1.1 26 reference songs: 500 Hz-2 kHz sat 7 dB lower in ours than in real tracks, so guitar, chords and hook sounded buried. +3 dB there */ const md =
         BQ('peaking', 1100, 0.7);
-      md.gain.value = p === 'keys' ? 2.5 : p === 'chank' ? 1 : 3; /* v1.105 guitar +1 (was +3): the three lifts stacked into a boxy bump at 1 kHz */
+      md.gain.value = p === 'keys' ? 2.5 : p === 'chank' ? 1 : 1.5; /* v1.166 hook +3 -> +1.5: it made the hooks hard and thin */ /* v1.105 guitar +1 (was +3): the three lifts stacked into a boxy bump at 1 kHz */
       n = n.connect(md);
     }
     /* v1.1 the deep sub (20-60 Hz) was our loudest band, in real tracks 60-120 Hz is: sub -3.5 dB on bass, -2.5 dB on the drums (kick). Drums +2.5 dB: they had 15% of the energy, real tracks 40% */ if (
@@ -291,13 +291,33 @@ function ensureAudio() {
     /* v1.105 the hook: a second high-pass (24 dB/oct from ~170 Hz), so low hook sounds stay off the bass; then HOOK LIFT, which keeps the hook at least as loud as the chords (hookRide) */
     if (p === 'lead') {
       n = n.connect(BQ('highpass', 170, 0.7));
-      /* v1.106 the hook owned 40-75% of the muddy 200-500 Hz band in a test: -3 dB around 320 Hz, its overtones carry it */
+      /* v1.106 the hook owned 40-75% of the muddy 200-500 Hz band in a test: -3 dB around 320 Hz, its overtones carry it.
+         kept at -3 dB in the v1.166 HUGE pass, so the low mids stay clean */
       const hm = BQ('peaking', 320, 0.9);
       hm.gain.value = -3;
       n = n.connect(hm);
       M.leadPre = n;
       M.hookLift = G(1);
       n = n.connect(M.hookLift);
+      /* v1.166 WIDE: like a doubled synth on a record, a second copy 16 ms later with a slow pitch wobble sits right, the hook itself a touch left */
+      if (ctx.createStereoPanner) {
+        const W = G(1),
+          pl = ctx.createStereoPanner(),
+          pr = ctx.createStereoPanner(),
+          dd = ctx.createDelay(0.05),
+          lf = osc('sine', 0.31, 0),
+          lg = G(0.0006),
+          dg = G(0.34);
+        pl.pan.value = -0.28;
+        pr.pan.value = 0.8;
+        dd.delayTime.value = 0.016;
+        lf.connect(lg).connect(dd.delayTime);
+        lf.start();
+        n.connect(pl).connect(W);
+        n.connect(dd).connect(dg).connect(pr).connect(W);
+        M.leadWide = dg;
+        n = W;
+      }
     }
     if (PAN[p] != null && ctx.createStereoPanner) {
       const pn = ctx.createStereoPanner();
@@ -489,7 +509,7 @@ function ensureAudio() {
       bass: 0.44,
       chank: 0.41,
       keys: 0.91,
-      lead: 0.9,
+      lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.59
     }; /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
@@ -960,7 +980,9 @@ function pumpAt(t) {
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 /* v1.160 chords get a warm tape drive by default (0.15 -> 0.3) */
-const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.15, hstr: 0.1 };
+/* v1.166 the hook gets a real tape/valve drive (0.15 -> 0.4), the cleanest hook sounds more (LEAD_GRIT) */
+const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.4, hstr: 0.1 };
+const LEAD_GRIT = { dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 /* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
@@ -971,7 +993,13 @@ const KEYS_CHAR = {
   fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.4, 1], squelch: [0.55, 0]
 };
 const gritOf = p =>
-  S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : p === 'keys' && KEYS_CHAR[sndId('keys')] ? KEYS_CHAR[sndId('keys')][0] : GRIT_DEF[p];
+  S.pgrit && S.pgrit[p] != null
+    ? S.pgrit[p]
+    : p === 'keys' && KEYS_CHAR[sndId('keys')]
+      ? KEYS_CHAR[sndId('keys')][0]
+      : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
+        ? LEAD_GRIT[sndId('lead')]
+        : GRIT_DEF[p];
 function keysBodySet() {
   if (!M.keysBody) return;
   const c = KEYS_CHAR[sndId('keys')];

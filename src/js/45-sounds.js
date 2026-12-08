@@ -1307,6 +1307,9 @@ const TRIM = {
     clav: 1.1
   },
   lead: {
+    /* v1.166 DX BELL much softer (Wim: too loud, obnoxious), KALIMBA a bit back */
+    dxbell: -5,
+    kalimba: -1,
     wah: -4.5,
     fourths: 0.2,
     voxhum: 0,
@@ -1437,6 +1440,7 @@ function applySounds() {
   strBody();
   try {
     keysBodySet();
+    setDrive('lead');
   } catch (e) {
     quiet(e);
   }
