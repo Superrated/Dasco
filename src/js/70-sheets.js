@@ -6,17 +6,19 @@ function row(...kids){const r=el('div','frow');r.append(...kids);return r}
 function btn(txt,fn,cls){const b=el('button',cls||'',txt);b.addEventListener('click',fn);return b}
 function lab(t){const l=el('label','',t);return l}
 function setSheet(){sheet(b=>{const bv=el('span','val'),kv=el('span','val');const up=()=>{bv.textContent=S.bpm+' BPM';kv.textContent=nn(S.key)+' '+(SCALES[S.scale]||SCALES.aeolian).n.toLowerCase();setTempoNodes();saveSoon()};
-  const pr=el('input');pr.type='range';pr.id='pumpR';pr.min=0;pr.max=100;pr.value=Math.round(S.pump*100);pr.addEventListener('input',()=>{S.pump=pr.value/100;saveSoon()});const pl=lab('PUMP');pl.htmlFor='pumpR';
+  const pr=el('input');pr.type='range';pr.id='pumpR';pr.min=0;pr.max=100;pr.value=Math.round(S.pump*100);pr.addEventListener('input',()=>{S.pump=pr.value/100;saveSoon()});const pl=lab('ALL PUMP');pl.htmlFor='pumpR';
   const swv=el('span','val'),swu=()=>{swv.textContent=kSwing(swing())};const lr=el('input');lr.type='range';lr.id='swingR';lr.min=50;lr.max=62;lr.value=Math.round(swing()*100);lr.addEventListener('input',()=>{S.swing=lr.value/100;swu();saveSoon()});const ll=lab('SWING');ll.htmlFor='swingR';swu();
-  const gr=el('input');gr.type='range';gr.id='gritR';gr.min=0;gr.max=100;gr.value=Math.round(S.grit*100);gr.addEventListener('input',()=>{S.grit=gr.value/100;setGrit();saveSoon()});const gl=lab('GRIT');gl.htmlFor='gritR';
+  const gr=el('input');gr.type='range';gr.id='gritR';gr.min=0;gr.max=100;gr.value=Math.round(S.grit*100);gr.addEventListener('input',()=>{S.grit=gr.value/100;setGrit();saveSoon()});const gl=lab('ALL GRIT');gl.htmlFor='gritR';
   const vi=el('input');vi.type='range';vi.id='vintR';vi.min=0;vi.max=100;vi.value=Math.round(vint()*100);vi.addEventListener('input',()=>{S.vint=vi.value/100;if(ctx)vinylLevel();saveSoon()});const vl=lab('VINTAGE');vl.htmlFor='vintR';
   const eng=el('div','seg');[['RICH',false],['LIGHT',true]].forEach(([t,v])=>{const x=btn(t,()=>{S.light=v;if(v)dropMI();else initMI();[...eng.children].forEach(c=>c.classList.toggle('on',c.textContent===(S.light?'LIGHT':'RICH')));saveSoon()});x.style.minHeight='42px';x.classList.toggle('on',S.light===v);eng.append(x)});
+  /* BAND ENDING: how the whole band ends a phrase every 8th bar (it used to hide under the chords) */
+  const BV=['NONE','TURNAROUND','TOGETHER'],beCur=()=>S.togEnd||S.keysLift==='tog'?2:S.turnaround?1:0,be=btn(BV[beCur()],()=>{const n=(beCur()+1)%3;S.turnaround=n===1;S.togEnd=n===2;if(S.keysLift==='tog')S.keysLift=null;be.textContent=BV[n];be.classList.toggle('on',n>0);toast(n===1?'Every 8th bar the V chord pulls the band back to the top':n===2?'Every 8th bar bass and hook walk up together':'No band ending');saveSoon()});if(beCur()>0)be.classList.add('on');
   const keyCh=d=>{S.key=(S.key+d+12)%12;if(ctx)setTimeout(kit,300);up()};
   /* v0.165: the basics first; the sound tweaks fold away under ADVANCED */
   /* v1.0: PUMP, GRIT, VINTAGE and DENSITY GUARD moved to SONG > MIX. Here only what is about your phone */
   const adv=el('details','adv'),sm=el('summary','','PHONE AUDIO');adv.append(sm,row(lab('ENGINE'),eng),el('p','','RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'),row(btn('RESET AUDIO',()=>{closeSheet();resetAudio()},'gold')),el('p','','Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.'));
   b.append(el('h2','','SETTINGS'),row(lab('TEMPO'),btn('−',()=>{S.bpm=clamp(S.bpm-1,90,134);up()}),bv,btn('+',()=>{S.bpm=clamp(S.bpm+1,90,134);up()})),
-   row(lab('KEY'),btn('−',()=>keyCh(-1)),kv,btn('+',()=>keyCh(1))),row(ll,lr,swv),adv,
+   row(lab('KEY'),btn('−',()=>keyCh(-1)),kv,btn('+',()=>keyCh(1))),row(ll,lr,swv),row(lab('BAND ENDING'),be),adv,
    devAbout(),
    installRow(),
    el('p','minehint','String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'),

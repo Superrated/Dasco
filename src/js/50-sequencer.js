@@ -86,7 +86,7 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
 const VB_BASS={pump:"0 0 2 A,3 0 1 q,4 0 2,8 0 2 A,12 0 2,16 0 2 A,19 0 1 q,20 0 2,24 0 2 A,28 0 2,30 5 1",oct:"0 0 2 A,2 o 1,6 o 2,10 o 1,14 o 2,16 0 2 A,18 o 1,22 o 2,26 o 2,30 o 1"};
 function vbBass(){const A=patFor('bass','A'),n=A.filter(Boolean).length,id=n>22?'pump':'oct',C=vbBass.c||(vbBass.c={});if(!C[id]){const h=parseBass(VB_BASS[id],.6).slice(0,32);C[id]=h.concat(h.map(e=>e?{...e}:null))}return C[id]}
 /* ENDINGS: TOGETHER. Every 8th bar the bass and the hook walk up three scale steps into the next chord, in octaves (8ths on the last beat and a half); the chords rest and the kick and snare hit the same three steps */
-const togOn=x=>S.keysLift==='tog'&&x.bar%8===7&&x.bs>=10,togIx=x=>[10,12,14].indexOf(x.bs);
+const togOn=x=>(S.togEnd||S.keysLift==='tog')&&x.bar%8===7&&x.bs>=10,togIx=x=>[10,12,14].indexOf(x.bs);
 function setCi(x){if(VB&&(S.mode!=='track'||!S.plan||!S.playing))VB=null;
   x.ci=slotAt(x.bar);x.nci=slotAt(x.bar+1);
   /* VERSE B VAMP: the last bar before it already leans into the vamp, its own last bar leans back into the verse */

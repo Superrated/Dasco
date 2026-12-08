@@ -12,6 +12,7 @@ function songRuns(){const F=songOrder(),out=[];F.forEach((k,i)=>{const L=out[out
 const RUN_IN={bass:'BASS IN',drums:'BEAT IN',chank:'GUITAR IN',keys:'CHORDS IN',perc:'PERC IN'};
 function runNames(runs){return runs.map((r,j)=>{const k=r.k;if(k===0)return 'INTRO';if(k===5)return 'BREAK';if(k===6)return 'PEAK';if(k===4)return 'HOOK';if(k===7)return 'OUTRO';
   const prev=j?runs[j-1].k:null,pp=prev==null?[]:packParts(prev),np=packParts(k),add=['bass','drums','chank','keys','perc'].filter(q=>np.includes(q)&&!pp.includes(q));
+  if(k===3&&packVamp())return 'NEW CHORDS';
   if((k===2||k===3)&&(prev===5||!add.length))return k===3?'GROOVE B':'GROOVE';
   if(add.length)return RUN_IN[add[0]];return np.length<pp.length?'WIND DOWN':k===3?'GROOVE B':'GROOVE'})}
 function songTilesBuild(){const g=$('#blocks');if(!g)return;g.textContent='';const runs=songRuns(),names=runNames(runs),n=runs.length,cols=n<=9?3:n<=16?4:5;
@@ -59,10 +60,14 @@ function audAt(m){const F=songOrder(),has=(k,p)=>packParts(k).includes(p);
 const audLabel=(m,l)=>m==='bass'&&packParts(songOrder()[0]).includes('bass')?'THE BEAT COMES IN':l;
 /* four bars before the change, four bars after it */
 function audPlay(m){const i=audAt(m);if(i<0){toast('This pack has no such moment at this song length');return}songJump(i,{fromBar:4,bars:8})}
+/* what this pack does on its own, in words, for the pack sheet */
+function packExtras(id){if(S.packMoves===false)return 'Pack moves are off: the song only adds and removes parts. ';const L=[];if(PACK_VAMP[id])L.push('new chords in VERSE B');if(PACK_STRIP[id])L.push('kick and hook before the last peak');if(PACK_STRDBL[id])L.push('strings join the hook at the end');L.push('the hook grows through the song');return 'On its own: '+L.join(', ')+'. '}
 function packSheet(){sheet(b=>{const pk=curPack()||PACKS[0],i=PACKS.indexOf(pk);if(!curPack())setPack(pk.id);
   const go=d=>{clearTimeout(_audT);if(S.playing)stop();setPack(PACKS[(i+d+PACKS.length)%PACKS.length].id);if(S.plan)try{S.plan=blockPlan(S.blk,0)}catch(e){}S.selAt=null;saveSoon();try{buildBlocks()}catch(e){}packSheet()};
   const head=el('div','aphead');head.append(btn('‹',()=>go(-1)),el('h2','',pk.n),btn('›',()=>go(1)));
-  b.append(head,el('p','',pk.d.charAt(0).toUpperCase()+pk.d.slice(1)+'. Pack '+(i+1)+' of '+PACKS.length+'. The pack decides how your song moves. Hear its four big moments:'));
+  b.append(head,el('p','',pk.d.charAt(0).toUpperCase()+pk.d.slice(1)+'. Pack '+(i+1)+' of '+PACKS.length+'. '+packExtras(pk.id)+'Hear its four big moments:'));
   const g=el('div','apgrid');AUD_MOMENTS.forEach(([m,l])=>{const play=btn('▶ '+audLabel(m,l),()=>audPlay(m),'gold apmom');if(audAt(m)<0)play.disabled=true;g.append(play)});
+  /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
+  const pmOn=()=>S.packMoves!==false,pm=btn('PACK MOVES: '+(pmOn()?'ON':'OFF'),()=>{S.packMoves=!pmOn();S.plan=null;saveSoon();try{buildBlocks()}catch(e){}packSheet()});if(pmOn())pm.classList.add('on');
   const lg=el('div','aplen');FORMS.forEach(([k,n])=>{const x=btn('',()=>{S.form=k;S.selAt=null;saveSoon();try{buildBlocks();refresh()}catch(e){}packSheet()},formOf()===k?'on':'');x.append(el('b','',n),el('small','',formMins(k)));lg.append(x)});
-  b.append(g,el('h3','aph','SONG LENGTH · at '+S.bpm+' BPM'),lg,row(btn('CLOSE',()=>{clearTimeout(_audT);if(S.playing)stop();closeSheet()})))})}
+  b.append(g,el('h3','aph','SONG LENGTH · at '+S.bpm+' BPM'),lg,row(pm,btn('CLOSE',()=>{clearTimeout(_audT);if(S.playing)stop();closeSheet()})))})}
