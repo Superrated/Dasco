@@ -545,6 +545,8 @@ function bassOff(tone, ci) {
    first two bars, again with the card's own ending. Cards that already repeat, arps and long lines (they evolve on purpose) and your own hooks stay as written */
 const SHAPE_KIND = { RIFF: 1, MELODY: 2, PIANO: 1 };
 function hookShape(H) {
+  /* your own hooks change in place while you write them: never cached, never reshaped */
+  if (H.own) return evLoop(H.ev, H.bars);
   if (H._shaped && H._shapedFrom === H.ev) return H._shaped;
   const ev = evLoop(H.ev, H.bars).map(e => e.slice()),
     bar = b => ev.filter(e => Math.floor(e[0] / 16) === b).map(e => (e[0] % 16) + ':' + e[1] + ':' + (e[4] || 0)).join(' '),
