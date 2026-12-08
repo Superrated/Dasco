@@ -898,12 +898,20 @@ const PLAY = {
       const bm = m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0);
       S.bassHi = Math.max(bm, (S.bassHi || bm) - 0.25);
     }
+    /* v1.109 LEAVE A GAP FOR THE HOOK (research doc, bass rules): a bass note between the kicks that lands on a hook note plays softer;
+       the root on the kick never gives way, and BASS SHADOW (the hook plays the bass riff itself) is left alone */
+    let eb = gl ? { ...e, slide: 1 } : e;
+    if (x.s % 4 !== 0 && !S.hookDbl && x.on && x.on('lead')) {
+      const Lp = x.pat('lead'),
+        le = Lp && Lp[x.s];
+      if (le && Object.keys(le).length) eb = { ...eb, v: (eb.v ?? 1) * 0.55 };
+    }
     if (!x.shadowOnly)
       bassNote(
         x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
         m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0),
         e.len * x.d * 0.86 * kn('bass', 'len', 1),
-        gl ? { ...e, slide: 1 } : e
+        eb
       );
     /* v1.1 A4 DOUBLES BASS: the guitar plays the bass riff one or two octaves up, muted and picked */
     /* BASS SHADOW: the hook plays the bass riff on its own sound, shifted up by whole octaves so the riff keeps its shape (two parts, one riff) */

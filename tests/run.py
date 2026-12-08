@@ -364,10 +364,10 @@ async def sgt_hints_point_at_real_buttons(b, url):
 
 @test
 async def parts_fit_together(b, url):
-    """v1.003 (measured on 200 grooves): bass never under E1, guitar never over C6, the chords stay under the hook's middle note when they can,
+    """v1.003 (measured on 200 grooves; v1.109: 30 grooves a run, 12 left the 5% check at the mercy of chance): bass never under E1, guitar never over C6, the chords stay under the hook's middle note when they can,
     chord colour notes leave the half step under another part's note, and string hits reach the MIDI log."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<12;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<30;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
       S.key=9;applyScale();PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let i=0;i<64;i++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
       const cap=hookMid();E.forEach(([p,t,m])=>{if(p==='bass'&&m<28)o.low++;if(p==='chank'&&m>84)o.high++;if(p==='keys'&&cap!=null){o.chk++;if(m>cap+0.5&&m-12>=50)o.over++}});o.str+=E.filter(e=>e[0]==='hstr').length}
       S.ciNow=0;SOUNDING.length=0;SOUNDING.push(['lead',ctx.currentTime,ctx.currentTime+1,64]);const rp=(S.key+CH[0].off)%12,n9=48+((rp+2)%12)+12,got=rubGuard('keys',ctx.currentTime,[n9-2,n9,n9+5],0);

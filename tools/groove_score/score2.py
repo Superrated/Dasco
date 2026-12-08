@@ -9,6 +9,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from score import rhythm, sound, danceability, bell, grid, W as W1, GATES
 
+ROLES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hook_roles.json')))
 KICK = {35, 36}; CLAP = {38, 39, 40}; CH = {42, 44}; OH = {46}
 
 
@@ -58,15 +59,26 @@ def excellence(info):
         L = np.array([n[3] for n in B])
         X['bass_short_long'] = bell(float(L.std() / (L.mean() + 1e-9)), 0.25, 3, 0.2)
         # (DOC: a 2-bar question and answer, repeated; change one or two notes) bar 1 vs bar 2 differ a little, bars 1-2 come back in 3-4
+        # (DOC: a 2-bar question and answer, repeated; change one or two notes) the RHYTHM of bar 2 mostly repeats bar 1 and some notes
+        # change (pitch measured from the note on the one), and bars 1-2 come back in bars 3-4. Identical bars cost a little, a bar with no relation a lot
         def bar(b):
             bn = [n for n in B if b * 16 <= n[1] < b * 16 + 16]
-            if not bn: return set()
+            if not bn: return {}
             ps = [n[2] for n in bn]
-            lo = max(set(ps), key=ps.count)  # the shape relative to the bar's most played note: the same phrase over a new chord counts as the same
-            return {(n[1] % 16, n[2] - lo) for n in bn}
-        d12 = 1 - len(bar(0) & bar(1)) / max(1, len(bar(0) | bar(1)))
-        rep = len((bar(0) | {(s, p) for s, p in bar(1)}) & (bar(2) | bar(3))) / max(1, len(bar(0) | bar(1) | bar(2) | bar(3)))
-        X['bass_question_answer'] = bell(d12, 0.12, 0.6, 0.3) * bell(rep, 0.6, 1, 0.2)  # a one-bar line that repeats (kept styles) costs a little, not a lot
+            one = [n[2] for n in bn if n[1] % 16 == 0]
+            lo = one[0] if one else max(set(ps), key=ps.count)
+            return {n[1] % 16: n[2] - lo for n in bn}
+        j = lambda a, c: len(set(a) & set(c)) / max(1, len(set(a) | set(c)))
+        b0, b1, b2, b3 = bar(0), bar(1), bar(2), bar(3)
+        rs = j(b0, b1)
+        com = set(b0) & set(b1)
+        pc = sum(1 for k in com if b0[k] != b1[k]) / max(1, len(com))
+        rep = (j(b0, b2) + j(b1, b3)) / 2
+        if rs > 0.9 and pc < 0.1: q = 0.75
+        elif rs >= 0.55 or (rep >= 0.7 and rs >= 0.3): q = 1.0 if (rs < 0.95 or 0.05 < pc <= 0.6) else 0.8
+        else: q = 0.3 + 0.5 * rep
+        X['_bass_rhythm_repeat'] = round(rs, 2); X['_bass_notes_changed'] = round(pc, 2)
+        X['bass_question_answer'] = q * bell(rep, 0.5, 1, 0.3)
     else:
         for k in ['bass_notes', 'bass_octaves', 'bass_colour', 'bass_root_on_kick', 'bass_gives_way', 'bass_short_long', 'bass_question_answer']: X[k] = 0.3
     # ---------- DRUMS ----------
@@ -98,11 +110,14 @@ def excellence(info):
     H = sorted(P('lead'), key=lambda n: n[1])
     if H:
         hon = sorted({n[1] for n in H})
+        # the hook's role decides what is normal: arpeggios, chops and piano riffs are busy by nature (DOC: arps and sequences repeat all track long)
+        role = info.get('leadRole') or ROLES.get(info.get('cards', {}).get('lead', '').split(' / ')[0], '')
+        busy_ok = role in ('ARP', 'CHOP', 'PIANO')
         # (REF ~6 notes per 2 bars; DOC short, repeating, leaves room)
-        X['hook_notes'] = bell(len(hon) / 8, 2, 5, 1.2)
+        X['hook_notes'] = bell(len(hon) / 8, 2, 16 if busy_ok else 5, 1.2)
         # (REF the hooks leave ~40% of the beats empty)
         beats = {k // 4 for k in hon}
-        X['hook_space'] = bell(1 - len(beats) / 32, 0.3, 0.8, 0.15)
+        X['hook_space'] = 1.0 if busy_ok else bell(1 - len(beats) / 32, 0.3, 0.8, 0.15)
         # (LIT Burgoyne: range neither too big nor too small)
         rg = []
         for u in range(4):
@@ -155,7 +170,7 @@ def combine(comp_parts, X):
     comp = gmean([comp_parts[k] for k in W1 if k in comp_parts], [W1[k] for k in W1 if k in comp_parts])
     for k in GATES:
         if k in comp_parts: comp *= comp_parts[k] ** 0.5
-    G = {g: gmean([X[k] for k in ks]) for g, ks in GROUPS.items()}
+    G = {g: gmean([X[k] for k in ks]) for g, ks in GROUPS.items()}  # keys starting with _ are info only
     exc = gmean(list(G.values()), [GW[g] for g in G])
     raw = comp ** 0.35 * exc ** 0.65
     return raw, comp, exc, G

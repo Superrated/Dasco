@@ -2774,3 +2774,20 @@ HOOK_LIB.forEach(H => {
     H.ev = out.sort((a, b) => a[0] - b[0]);
   });
 }
+
+/* v1.109 HOOK REFINEMENTS, found with the groove score (tools/groove_score) and the reference songs (call notes sit on the 16ths after the beat):
+   three CALL hooks that sat on the beat, right on the kick and the bass, move one 16th later (same shape, now in the gaps);
+   two hooks that spanned almost two octaves fold their notes more than an octave above the phrase's lowest note down (catchy hooks keep a modest range) */
+{
+  const first = n => HOOK_LIB.find(H => H.n === n && !H.own);
+  ['ECHO CALL', 'HIGH WHISTLE', 'GAP FILLER'].forEach(n => {
+    const H = first(n);
+    if (H) H.ev = H.ev.map(e => [(e[0] + 1) % 64, ...e.slice(1)]).sort((a, b) => a[0] - b[0]);
+  });
+  ['SUNDAY BEST', 'QUESTION ANSWER'].forEach(n => {
+    const H = first(n);
+    if (!H || H.mode === 'scale') return;
+    const lo = Math.min(...H.ev.map(e => e[1]));
+    H.ev = H.ev.map(e => (e[1] - lo > 4 ? [e[0], e[1] - 4, ...e.slice(2)] : e));
+  });
+}

@@ -637,6 +637,22 @@ Object.keys(BASS_ADD).forEach(st => {
   BASS_N0[st] = BASS_LIB[st].length;
   BASS_LIB[st].push(...BASS_ADD[st]);
 });
+/* v1.109 A ONE-NOTE ANSWER (research doc: a 2-bar question and answer, change one or two notes): these dealt pulse lines played bar 2 as a copy of bar 1.
+   Now the last note of bar 2 moves to the fifth (a leading note); the pulse stays. Found with the groove score (tools/groove_score) */
+const BASS_ANSWER = { octave: [0], offbeat: [4], after: [0, 3, 4] };
+Object.entries(BASS_ANSWER).forEach(([st, L]) =>
+  L.forEach(i => {
+    const ln = BASS_LIB[st] && BASS_LIB[st][i];
+    if (!ln) return;
+    const P = ln.split(','),
+      k = P.map(q => +q.trim().split(' ')[0]).reduce((b, st2, j) => (st2 >= 16 && st2 < 32 && P[j].trim().split(' ')[1] !== 'x' ? j : b), -1);
+    if (k < 0) return;
+    const f = P[k].trim().split(' ');
+    f[1] = f[1] === '5' ? 'b' : '5';
+    P[k] = f.join(' ');
+    BASS_LIB[st][i] = P.join(',');
+  })
+);
 /* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
 const BASS_SKIP = {
   octave: [1, 2, 3, 6, 7, 8, 9],

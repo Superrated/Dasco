@@ -11,7 +11,7 @@ JS="""async([pk,i])=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio()
  const P=['drums','bass','keys','chank','perc','lead','hstr'],cards={};
  for(const p of P){try{const D=dealFit(p);const c=D[Math.floor(Math.random()*3)];applyCard(c);cards[p]=c.title+' / '+(SOUNDS[p].find(x=>x[0]===sndId(p))||[0,sndId(p)])[1]}catch(e){cards[p]='ERR '+e.message}}
  S.mode='walk';S.walk.step=WALK.length-1;
- const info={n:i,pack:pk,bpm:S.bpm,key:kk.title,root:S.key,scale:S.scale,scaleSteps:(SCALES[S.scale].s||SCALES[S.scale].steps||null),swing:swing(),cards};
+ const lh=HOOK_LIB[S.players.lead&&S.players.lead.spec&&S.players.lead.spec.hook];const info={leadRole:lh&&lh.r||'',n:i,pack:pk,bpm:S.bpm,key:kk.title,root:S.key,scale:S.scale,scaleSteps:(SCALES[S.scale].s||SCALES[S.scale].steps||null),swing:swing(),cards};
  let cap=null;window.exportPack=async(taps,t0,len)=>{info.t0=t0;info.len=len;info.ev=(MREC&&MREC.ev||[]).filter(e=>e[1]<t0+len);MREC=null;
    cap=await Promise.all(taps.map(async([n,t])=>{const u=new Uint8Array(await new Blob(t.chunks).arrayBuffer());let s='';for(let j=0;j<u.length;j+=32768)s+=String.fromCharCode.apply(null,u.subarray(j,j+32768));return [n,btoa(s)]}))};
  await exportFast('loop');return {info,cap}}"""
