@@ -2,6 +2,11 @@ const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
 const M = {};
+/* v1.011 how loud the bass overtones are (see BASS BITE in ensureAudio) */
+let BASS_BITE = 0.65;
+/* the deep sub basses keep most of their purity: less bite; the basses that already have midrange (pick, slap, FM) need less too */
+const BITE_SND = { sub: 0.3, juno: 0.4, taurus: 0.5, pick: 0.35, slap: 0.25, plfm: 0.3 };
+const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
 function G(v) {
   const g = ctx.createGain();
   g.gain.value = v;
@@ -243,6 +248,24 @@ function ensureAudio() {
       const lm = BQ('peaking', 250, 1.1);
       lm.gain.value = -3;
       M.bassLM = lm;
+      /* v1.011 BASS BITE: a phone speaker plays almost nothing below 120 Hz, and 15 of the 19 basses had 85% or more of their sound down there.
+        A copy of the bass, high-passed and driven, adds overtones between 400 Hz and 2.8 kHz, so the ear hears the bassline on a small speaker
+        (the low end itself is untouched). It goes through the same compressor and duck as the bass */
+      {
+        const h1 = BQ('highpass', 220, 0.7),
+          sh = ctx.createWaveShaper(),
+          h2 = BQ('highpass', 400, 0.7),
+          l2 = BQ('lowpass', 2800, 0.7),
+          c = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) {
+          const x = i / 511.5 - 1;
+          c[i] = Math.tanh(4 * x) / Math.tanh(4);
+        }
+        sh.curve = c;
+        M.bassBite = G(BASS_BITE);
+        M.bitePre = G(6);
+        lm.connect(h1).connect(M.bitePre).connect(sh).connect(h2).connect(l2).connect(M.bassBite).connect(cp);
+      }
       n = n
         .connect(lo)
         .connect(lm)

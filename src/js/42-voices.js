@@ -111,6 +111,7 @@ function subNote(t, m, len, o) {
   };
 }
 function bassNote(t, m, len, o) {
+  if (M.bassBite) M.bassBite.gain.setTargetAtTime(biteFor(), t, 0.02);
   o = o || {};
   /* v1.003: nothing under E1 (41 Hz): below it phones and most speakers play nothing, it only eats loudness */ while (
     m < 28
