@@ -2,7 +2,16 @@
    Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
-const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'];
+const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song'];
+/* v1.123 a note per item (what to change), kept next to the ratings and copied with them */
+const RATE_NOTES = 'dd_rate_notes';
+const rateNotes = () => {
+  try {
+    return JSON.parse(localStorage.getItem(RATE_NOTES) || '{}');
+  } catch (e) {
+    return {};
+  }
+};
 const RATE_LABEL = {
   key: 'SCALE',
   drums: 'DRUMS',
@@ -11,7 +20,8 @@ const RATE_LABEL = {
   chank: 'GUITAR',
   perc: 'PERC',
   lead: 'HOOK',
-  hstr: 'STRINGS'
+  hstr: 'STRINGS',
+  song: 'SONG'
 };
 const PERC_NAMES = [
   'classic',
@@ -120,6 +130,25 @@ function rateSave(R) {
 }
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
 function ratePool(p, tab) {
+  /* v1.123 SONG: every section of the song on the pack that is picked (SECTIONS), or every pack (PACKS) */
+  if (p === 'song') {
+    if (tab === 'snd') return PACKS.map(pk => ({ id: 'song/snd/' + pk.id, name: pk.n, use: () => setPack(pk.id) }));
+    const pkn = (curPack() || {}).n || 'NO PACK';
+    return BLOCKS.map((B, i) => ({
+      id: 'song/pat/' + (S.pack || '') + '/' + B.id,
+      name: pkn + ' · ' + B.name,
+      use: () => {
+        if (S.playing) stop();
+        S.mode = 'track';
+        try {
+          buildBlocks();
+        } catch (e) {
+          quiet(e);
+        }
+        pickBlock(i);
+      }
+    }));
+  }
   if (tab === 'snd')
     return (p === 'key' ? [] : SOUNDS[p] || []).map(([id, nm]) => ({
       id: p + '/snd/' + id,
@@ -287,6 +316,9 @@ function rateText() {
           '\n';
     })
   );
+  const N = rateNotes(),
+    ks = Object.keys(N);
+  if (ks.length) out += '\nNOTES\n' + ks.map(k => k.replace('/pat/', ' ').replace('/snd/', ' sound ') + ': ' + N[k]).join('\n') + '\n';
   return out;
 }
 let rateP = 'bass',
@@ -395,8 +427,9 @@ function rateSheet(p) {
         ['pat', 'PATTERNS'],
         ['snd', 'SOUNDS']
       ]
-        .filter(([t]) => t === 'pat' || (SOUNDS[rateP] || []).length)
+        .filter(([t]) => t === 'pat' || rateP === 'song' || (SOUNDS[rateP] || []).length)
         .map(([t, l]) => {
+          if (rateP === 'song') l = t === 'pat' ? 'SECTIONS' : 'PACKS';
           const bt = btn(l, () => {
             rateTab = t;
             rateI = -1;
@@ -426,6 +459,24 @@ function rateSheet(p) {
       ),
       el('p', 'rname', x ? x.name : '—')
     );
+    if (x) {
+      const ni = el('input', 'rnote');
+      ni.type = 'text';
+      ni.placeholder = 'NOTE: what should change?';
+      ni.value = rateNotes()[x.id] || '';
+      ni.style.cssText = 'width:100%;box-sizing:border-box;padding:8px;font:inherit;margin:4px 0';
+      ni.addEventListener('input', () => {
+        const N = rateNotes();
+        if (ni.value.trim()) N[x.id] = ni.value;
+        else delete N[x.id];
+        try {
+          localStorage.setItem(RATE_NOTES, JSON.stringify(N));
+        } catch (e) {
+          quiet(e);
+        }
+      });
+      b.append(ni);
+    }
     if (x && x.line) {
       const pic = el('div', 'rpic');
       parseBass(x.line, 0.6).forEach((e, s) => {
