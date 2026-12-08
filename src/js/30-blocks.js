@@ -195,6 +195,11 @@ function blockPlan(k, v) {
   } catch (e) {
     quiet(e);
   }
+  /* v1.185 B: the warm-up blocks (INTRO, RIDE, GROOVE IN) never stand still for 8 bars: halfway, the next part joins */
+  if ((k === 0 || k === 1 || k === 8) && P[4] && !P[4].kickOnly && !P[4].hush) {
+    const nx = ['bass', 'perc', 'keys', 'chank'].find(q => !P[4].parts.includes(q) && !(S.players[q] && S.players[q].mute));
+    if (nx) for (let i = 4; i < 8; i++) if (P[i] && !P[i].parts.includes(nx)) P[i].parts = P[i].parts.concat(nx);
+  }
   /* the BASS BREAK has the last word over the pack's own break moves */
   if (k === 5 && typeof packBassBrk === 'function' && packBassBrk()) bassBreak(P);
   try {

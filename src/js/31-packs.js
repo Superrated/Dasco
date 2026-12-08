@@ -431,7 +431,35 @@ function packOrder(pk, form) {
       out.splice(q + 1, 0, ...moved);
     }
   }
-  return (_poCache[key] = out);
+  return (_poCache[key] = quickStart(out, form));
+}
+/* v1.185 A: Wim found most songs built up too slowly (the hook came after 40-56 bars). At most 2 warm-up blocks (INTRO, RIDE, GROOVE IN, VERSE A)
+   come before the first HOOK, VERSE B, BREAK or PEAK; each extra one lengthens a later HOOK, VERSE or PEAK run, so the song keeps its length. The DJ, HYPNOTIC and EXTENDED lengths keep their long intros */
+function quickStart(out, form) {
+  if (form === 'dj' || form === 'djcut' || form === 'hypnotic' || form === 'extended') return out;
+  const p = out.findIndex(k => k === 4 || k === 6 || k === 3 || k === 5);
+  if (p <= 2) return out;
+  const pre = out.slice(0, p),
+    keep = [pre[0]],
+    warm = pre.slice(1).find(k => k === 1 || k === 8);
+  if (pre.lastIndexOf(2) > 0) keep.push(2);
+  else if (warm != null) keep.push(warm);
+  /* the song keeps its length: each dropped warm-up block makes a later HOOK, VERSE or PEAK run one block longer, spread over the song */
+  const rest = out.slice(p);
+  let extra = pre.length - keep.length,
+    guard = 50;
+  const runs = [];
+  for (let i = 0; i < rest.length; i++) if ((rest[i] === 4 || rest[i] === 2 || rest[i] === 6) && rest[i + 1] !== rest[i]) runs.push(i);
+  let r = 0;
+  while (extra > 0 && runs.length && guard-- > 0) {
+    const at = runs[r % runs.length];
+    rest.splice(at, 0, rest[at]);
+    for (let j = 0; j < runs.length; j++) if (runs[j] >= at && j !== r % runs.length) runs[j]++;
+    runs[r % runs.length]++;
+    r++;
+    extra--;
+  }
+  return keep.concat(rest);
 }
 /* v1.142 S.revOrder: the short review song of RATE ALL › SONGS plays instead */
 const songOrder = () => S.revOrder || repOrder(packOrder());
