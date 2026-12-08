@@ -583,7 +583,7 @@ function rateSheet(p) {
       cur = x && R[x.id];
     const go = d => {
       rateI = (rateI + d + L.length) % L.length;
-      rateSheet();
+      rateSheet(rateP);
     };
     const rate = v => {
       const R2 = rateLoad();
@@ -591,7 +591,7 @@ function rateSheet(p) {
       rateSave(R2);
       const nx = L.findIndex((y, k) => k > rateI && !R2[y.id]);
       rateI = nx < 0 ? (rateI + 1) % L.length : nx;
-      rateSheet();
+      rateSheet(rateP);
     };
     const steps = el('div', 'rsteps');
     RATE_STEPS.forEach(q => {
@@ -599,7 +599,7 @@ function rateSheet(p) {
         rateP = q;
         rateI = -1;
         rateTab = 'pat';
-        rateSheet();
+        rateSheet(rateP);
       });
       if (q === rateP) bt.classList.add('on');
       steps.append(bt);
@@ -616,7 +616,7 @@ function rateSheet(p) {
           const bt = btn(l, () => {
             rateTab = t;
             rateI = -1;
-            rateSheet();
+            rateSheet(rateP);
           });
           if (t === rateTab) bt.classList.add('on');
           return bt;

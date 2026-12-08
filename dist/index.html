@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.155';
+const VERSION = '1.156';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -30947,7 +30947,7 @@ function rateSheet(p) {
       cur = x && R[x.id];
     const go = d => {
       rateI = (rateI + d + L.length) % L.length;
-      rateSheet();
+      rateSheet(rateP);
     };
     const rate = v => {
       const R2 = rateLoad();
@@ -30955,7 +30955,7 @@ function rateSheet(p) {
       rateSave(R2);
       const nx = L.findIndex((y, k) => k > rateI && !R2[y.id]);
       rateI = nx < 0 ? (rateI + 1) % L.length : nx;
-      rateSheet();
+      rateSheet(rateP);
     };
     const steps = el('div', 'rsteps');
     RATE_STEPS.forEach(q => {
@@ -30963,7 +30963,7 @@ function rateSheet(p) {
         rateP = q;
         rateI = -1;
         rateTab = 'pat';
-        rateSheet();
+        rateSheet(rateP);
       });
       if (q === rateP) bt.classList.add('on');
       steps.append(bt);
@@ -30980,7 +30980,7 @@ function rateSheet(p) {
           const bt = btn(l, () => {
             rateTab = t;
             rateI = -1;
-            rateSheet();
+            rateSheet(rateP);
           });
           if (t === rateTab) bt.classList.add('on');
           return bt;
