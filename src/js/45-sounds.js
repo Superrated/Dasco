@@ -1077,10 +1077,10 @@ const GW = {
 const GTR_AMPS = {
   desk: { n: 'AMP: CLEAN DESK', pre: 6.5, scoop: -1.5, pres: 3, lp: 5200, out: 0.23 },
   jc: { n: 'AMP: JAZZ CHORUS', pre: 4, scoop: -3, pres: 4.5, lp: 6800, out: 0.38 },
-  tweed: { n: 'AMP: TWEED', pre: 20, scoop: 2, pres: 1.5, lp: 4200, out: 0.14, curve: 'tube' },
+  tweed: { n: 'AMP: TWEED', pre: 34, scoop: 2.5, pres: 2, lp: 4200, out: 0.101, curve: 'tube' },
   /* v1.121 TUBE CRUNCH (Wim: the guitar sounded too clean): a valve stage pushed into a lopsided curve (more even harmonics,
      the loud strokes crunch, soft scratches stay clean) into a 12-inch cabinet: a steep roll-off above ~4.5 kHz takes the fizz away */
-  tube: { n: 'AMP: TUBE CRUNCH', pre: 15, scoop: -0.5, pres: 3, lp: 4600, lp2: 5200, out: 0.157, curve: 'tube' }
+  tube: { n: 'AMP: TUBE CRUNCH', pre: 28, scoop: 0.5, pres: 3.5, lp: 4600, lp2: 5200, out: 0.14, curve: 'tube' }
 };
 /* the amp: the one you picked, else the card's own (clean jazz and chorus cards a JAZZ CHORUS, the rest TUBE CRUNCH) */
 /* v1.161 Wim: "all guitar sounds too much alike, too clean". Each guitar sound now has its own amp: crunchy valve for the strat sounds,

@@ -5,6 +5,15 @@ const RATE_KEY = 'dd_rate_all',
 const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs'];
 /* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
 const RATE_GROOVES = 'dd_rate_grooves';
+/* v1.163 Wim: start the ratings from scratch (the earlier ones were made with the preview bugs). Runs once per browser */
+try {
+  if (!localStorage.getItem('dd_rate_wiped1')) {
+    ['dd_rate_all', 'dd_rate_bass', 'dd_rate_notes', 'dd_rate_grooves'].forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('dd_rate_wiped1', '1');
+  }
+} catch (e) {
+  /* storage blocked: nothing to wipe */
+}
 /* v1.123 a note per item (what to change), kept next to the ratings and copied with them */
 const RATE_NOTES = 'dd_rate_notes';
 const rateNotes = () => {
