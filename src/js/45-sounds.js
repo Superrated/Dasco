@@ -61,6 +61,7 @@ const HOOK2 = {
     fb: 'moog'
   },
   /* by ear (Dec 2026): it was too loud and too sharp. Now about 4 dB down, a darker filter that only opens on the attack, a shorter sync sweep, and a plain saw beside it for body */
+  /* v1.114 both brass filters a touch more open (x1.6): on headphones and hi-fi they sounded muffled */
   p5brass: {
     n: 'PROPHET BRASS',
     era: 'c',
@@ -69,7 +70,7 @@ const HOOK2 = {
       { w: 'saw', u: 2, det: 7, wid: 0.5, g: 0.8 },
       { w: 'sq', pw: 0.35, g: 0.45 }
     ],
-    cut: 500,
+    cut: 800,
     kt: 0.5,
     res: 0.1,
     drv: 0.25,
@@ -97,7 +98,7 @@ const HOOK2 = {
       { w: 'saw', u: 3, det: 12, wid: 0.6, g: 0.8 },
       { w: 'saw', o: -12, g: 0.4 }
     ],
-    cut: 650,
+    cut: 1040,
     kt: 0.5,
     res: 0.05,
     drv: 0.5,
@@ -610,7 +611,10 @@ const HOOK2 = {
     out: 0.57,
     L: [
       { w: 'fm', fr: 2, fi: 0.5, g: 0.75 },
-      { w: 'sin', o: 19, g: 0.26 }
+      { w: 'sin', o: 19, g: 0.26 },
+      /* v1.114 the 2' and 1' drawbars: a house organ's bite lives up there, without them it was all low-mid on good speakers */
+      { w: 'sin', o: 24, g: 0.17 },
+      { w: 'sin', o: 36, g: 0.09 }
     ],
     cut: 6000,
     kt: 0.2,

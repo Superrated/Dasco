@@ -493,7 +493,7 @@ class Ladder {
 }
 const VOWEL = { u: [300, 870, 0.6], o: [470, 900, 0.7], a: [740, 1150, 0.9], e: [450, 1900, 0.8] };
 class HookVoice {
-  constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf();
+  constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf();
     this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; }
   on(m, vel, P, slide, layer, mod, fromHz) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = this.mod.gl > 0.005 ? this.mod.gl : P.gl;
     if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
@@ -526,7 +526,7 @@ class HookVoice {
       const dv = Math.min(1, (P.drv || 0) + md.drv); this.fl.set(cut, P.res || 0, dv); this.fr.set(cut, P.res || 0, dv);
       this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
       if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }
-      if (P.vow) { const A = VOWEL[P.vow[0]], B = VOWEL[P.vow[1]], m = Math.min(1, fe); this.v1.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v2.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v3.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v4.set((A[1] + (B[1] - A[1]) * m) / SR, 8); }
+      if (P.vow) { const A = VOWEL[P.vow[0]], B = VOWEL[P.vow[1]], m = Math.min(1, fe); this.v1.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v2.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v3.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v4.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v5.set((P.f3 || 2600) / SR, 4); this.v6.set((P.f3 || 2600) / SR, 4); }
     }
     const f0 = this.f0; let L = 0, R = 0, oi = 0;
     for (let li = 0; li < P.L.length; li++) { const Ly = P.L[li]; const g = Ly.g * (li ? this.layer : 1); if (!g) { oi += Ly.u; continue; }
@@ -534,7 +534,7 @@ class HookVoice {
       const fl = f0 * Ly.mul;
       for (let k = 0; k < Ly.u; k++) { const x = this.osc(Ly, k, Math.min(0.45, fl * Ly.dm[k]), oi++) * g; L += x * Ly.pl[k]; R += x * Ly.pr[k]; } }
     let ol = this.fl.run(L), or = this.fr.run(R);
-    if (P.vow) { ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + ol * 0.15; or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + or * 0.15; }
+    if (P.vow) { /* v1.114: a third formant (~2.6 kHz, P.f3g) and a little more of the dry sound: the voice speaks clearly on good speakers instead of sounding muffled */ const g3 = P.f3g == null ? 0.9 : P.f3g, dr = P.vdry == null ? 0.28 : P.vdry; ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + this.v5.bp(ol) * g3 + ol * dr; or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + this.v6.bp(or) * g3 + or * dr; }
     if (P.hol) { ol -= P.hol * this.n1.bp(ol); or -= P.hol * this.n2.bp(or); } /* house piano: the hollow middle (less 800 Hz - 2 kHz) */
     const a = this.env.tick() * this.vel * (P.out || 0.3);
     this.l = ol * a; this.r = or * a; }
