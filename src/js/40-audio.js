@@ -195,7 +195,8 @@ function ensureAudio() {
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
       const dp = BQ('peaking', 500, 1);
       dp.gain.value = -2;
-      n = n.connect(dp);
+      M.keysBody = BQ('peaking', 230, 0.9);
+      n = n.connect(dp).connect(M.keysBody);
     }
     /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
       ['chank', 'keys', 'lead'].includes(p)
@@ -962,7 +963,21 @@ function pumpAt(t) {
 const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.15, hstr: 0.1 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
-const gritOf = p => (S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : GRIT_DEF[p]);
+/* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
+   [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
+const KEYS_CHAR = {
+  rhodes: [0.38, 1], wurli: [0.48, 1.5], dxep: [0.45, 2], piano: [0.42, 2.5], m1piano: [0.48, 2.5], bitstr: [0.05, 0],
+  clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], strings: [0.22, 0],
+  fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.3, 0], squelch: [0.55, 0]
+};
+const gritOf = p =>
+  S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : p === 'keys' && KEYS_CHAR[sndId('keys')] ? KEYS_CHAR[sndId('keys')][0] : GRIT_DEF[p];
+function keysBodySet() {
+  if (!M.keysBody) return;
+  const c = KEYS_CHAR[sndId('keys')];
+  M.keysBody.gain.setTargetAtTime(c ? c[1] : 0, ctx.currentTime, 0.05);
+  setDrive('keys');
+}
 const spaceOf = p => (S.pspace && S.pspace[p] != null ? S.pspace[p] : SPACE_DEF[p]);
 function setDrive(p) {
   if (!M.drv || !M.drv[p]) return;

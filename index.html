@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.160';
+const VERSION = '1.161';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16657,7 +16657,8 @@ function ensureAudio() {
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
       const dp = BQ('peaking', 500, 1);
       dp.gain.value = -2;
-      n = n.connect(dp);
+      M.keysBody = BQ('peaking', 230, 0.9);
+      n = n.connect(dp).connect(M.keysBody);
     }
     /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
       ['chank', 'keys', 'lead'].includes(p)
@@ -17424,7 +17425,21 @@ function pumpAt(t) {
 const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.15, hstr: 0.1 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
-const gritOf = p => (S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : GRIT_DEF[p]);
+/* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
+   [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
+const KEYS_CHAR = {
+  rhodes: [0.38, 1], wurli: [0.48, 1.5], dxep: [0.45, 2], piano: [0.42, 2.5], m1piano: [0.48, 2.5], bitstr: [0.05, 0],
+  clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], strings: [0.22, 0],
+  fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.3, 0], squelch: [0.55, 0]
+};
+const gritOf = p =>
+  S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : p === 'keys' && KEYS_CHAR[sndId('keys')] ? KEYS_CHAR[sndId('keys')][0] : GRIT_DEF[p];
+function keysBodySet() {
+  if (!M.keysBody) return;
+  const c = KEYS_CHAR[sndId('keys')];
+  M.keysBody.gain.setTargetAtTime(c ? c[1] : 0, ctx.currentTime, 0.05);
+  setDrive('keys');
+}
 const spaceOf = p => (S.pspace && S.pspace[p] != null ? S.pspace[p] : SPACE_DEF[p]);
 function setDrive(p) {
   if (!M.drv || !M.drv[p]) return;
@@ -23190,13 +23205,19 @@ const GW = {
 const GTR_AMPS = {
   desk: { n: 'AMP: CLEAN DESK', pre: 6.5, scoop: -1.5, pres: 3, lp: 5200, out: 0.23 },
   jc: { n: 'AMP: JAZZ CHORUS', pre: 4, scoop: -3, pres: 4.5, lp: 6800, out: 0.38 },
-  tweed: { n: 'AMP: TWEED', pre: 12, scoop: 1.5, pres: 1, lp: 4000, out: 0.14 },
+  tweed: { n: 'AMP: TWEED', pre: 20, scoop: 2, pres: 1.5, lp: 4200, out: 0.14, curve: 'tube' },
   /* v1.121 TUBE CRUNCH (Wim: the guitar sounded too clean): a valve stage pushed into a lopsided curve (more even harmonics,
      the loud strokes crunch, soft scratches stay clean) into a 12-inch cabinet: a steep roll-off above ~4.5 kHz takes the fizz away */
-  tube: { n: 'AMP: TUBE CRUNCH', pre: 9, scoop: -1, pres: 2.5, lp: 4400, lp2: 5000, out: 0.215, curve: 'tube' }
+  tube: { n: 'AMP: TUBE CRUNCH', pre: 15, scoop: -0.5, pres: 3, lp: 4600, lp2: 5200, out: 0.157, curve: 'tube' }
 };
 /* the amp: the one you picked, else the card's own (clean jazz and chorus cards a JAZZ CHORUS, the rest TUBE CRUNCH) */
-const GTR_AMP_RIG = { jazz: 'jc', chorus: 'jc', phasechorus: 'jc' };
+/* v1.161 Wim: "all guitar sounds too much alike, too clean". Each guitar sound now has its own amp: crunchy valve for the strat sounds,
+   a breaking-up tweed for the tele and envelope sounds, the jazz chorus only for the clean jazz/chorus/12-string ones, and the amps hit harder */
+const GTR_AMP_RIG = {
+  jazz: 'jc', chorus: 'jc', phasechorus: 'jc', twelve: 'jc',
+  tele: 'tweed', telephase: 'tweed', env: 'tweed', envphase: 'tweed',
+  muted: 'desk'
+};
 const gtrAmp = () => GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube'];
 let gtrTubeCurve = null;
 function gtrCurve(kind) {
@@ -23535,6 +23556,11 @@ function applySounds() {
     P = gtrP();
   hookFx();
   strBody();
+  try {
+    keysBodySet();
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.132 the drum SOUND knobs, after a groove loads or the audio restarts */
   if (M.drumPar) M.drumPar.gain.setTargetAtTime(kn('drums', 'punch', 0.42 / 0.9) * 0.9, t, 0.05);
   if (M.roomSend && kn('drums', 'room', null) != null) {
@@ -25027,7 +25053,7 @@ const KEYS_FAM = [
   ['piano', 'm1piano', 'm1piano'],
   ['organ'],
   ['clav', 'fmclav'],
-  ['brass', 'vapoly', 'vasyncs', 'squelch'],
+  ['brass', 'vapoly', 'squelch'] /* v1.161 MOTION KEYS (vasyncs) no longer dealt: it sounded garbled */,
   ['pad', 'strings', 'bitstr']
 ];
 let keysFamLast = [];
@@ -30681,8 +30707,14 @@ function ratePool(p, tab) {
       id: p + '/snd/' + id,
       name: nm,
       use: () => {
+        /* v1.161 a sound is heard as it comes: an amp, GRIT or sound knobs you set on your own groove used to colour every sound here
+           (an amp picked once made all guitar sounds play through it, so they all sounded alike) */
+        if (p === 'chank') S.gtrAmp = null;
+        if (S.pgrit) delete S.pgrit[p];
+        if (S.kn) S.kn[p] = {};
         setSnd(p, id);
         if (ctx) applySounds();
+        if (typeof setDrive === 'function') setDrive(p);
       }
     }));
   const P = S.players[p],
@@ -30916,6 +30948,8 @@ function rateSnapTake() {
     leadDbl: S.leadDbl,
     snd: PL.map(p => sndId(p)),
     kn: JSON.parse(JSON.stringify(S.kn || {})),
+    gtrAmp: S.gtrAmp,
+    pgrit: S.pgrit ? JSON.parse(JSON.stringify(S.pgrit)) : S.pgrit,
     step: S.walk.step
   };
 }
@@ -30953,6 +30987,9 @@ function rateRestore() {
   S.hookKind = R.hookKind;
   S.leadDbl = R.leadDbl;
   S.kn = R.kn;
+  S.gtrAmp = R.gtrAmp;
+  S.pgrit = R.pgrit;
+  if (ctx) PL.forEach(q => setDrive(q));
   if (R.step != null) S.walk.step = R.step;
   PL.forEach(q => dropCache(q));
   if (ctx) applySounds();

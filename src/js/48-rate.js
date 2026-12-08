@@ -300,8 +300,14 @@ function ratePool(p, tab) {
       id: p + '/snd/' + id,
       name: nm,
       use: () => {
+        /* v1.161 a sound is heard as it comes: an amp, GRIT or sound knobs you set on your own groove used to colour every sound here
+           (an amp picked once made all guitar sounds play through it, so they all sounded alike) */
+        if (p === 'chank') S.gtrAmp = null;
+        if (S.pgrit) delete S.pgrit[p];
+        if (S.kn) S.kn[p] = {};
         setSnd(p, id);
         if (ctx) applySounds();
+        if (typeof setDrive === 'function') setDrive(p);
       }
     }));
   const P = S.players[p],
@@ -535,6 +541,8 @@ function rateSnapTake() {
     leadDbl: S.leadDbl,
     snd: PL.map(p => sndId(p)),
     kn: JSON.parse(JSON.stringify(S.kn || {})),
+    gtrAmp: S.gtrAmp,
+    pgrit: S.pgrit ? JSON.parse(JSON.stringify(S.pgrit)) : S.pgrit,
     step: S.walk.step
   };
 }
@@ -572,6 +580,9 @@ function rateRestore() {
   S.hookKind = R.hookKind;
   S.leadDbl = R.leadDbl;
   S.kn = R.kn;
+  S.gtrAmp = R.gtrAmp;
+  S.pgrit = R.pgrit;
+  if (ctx) PL.forEach(q => setDrive(q));
   if (R.step != null) S.walk.step = R.step;
   PL.forEach(q => dropCache(q));
   if (ctx) applySounds();
