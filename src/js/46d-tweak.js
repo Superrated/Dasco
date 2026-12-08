@@ -4,6 +4,13 @@ const setKn = (p, k, v) => {
   S.kn = S.kn || {};
   S.kn[p] = S.kn[p] || {};
   S.kn[p][k] = v;
+  /* v1.129 the level-matched knobs re-level their part at once */
+  if (ctx && M[p] && M[p].gain && (k === 'att' || k === 'wow' || k === 'dbl' || k === 'pick'))
+    try {
+      M[p].gain.setTargetAtTime(partGain(p), ctx.currentTime, 0.05);
+    } catch (e) {
+      quiet(e);
+    }
 };
 const regenKeep = p => {
   const P = S.players[p];
@@ -13,6 +20,7 @@ const regenKeep = p => {
   dirty();
 };
 const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
+const FILT_RANGE = { bass: [150, 2500], chank: [1200, 16000], hstr: [1000, 16000], lead: [900, 16000], keys: [400, 16000] };
 const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TONE', hstr: 'TONE' };
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
@@ -103,17 +111,22 @@ function knobsFor(p) {
   /* v1.0: three pages of 4: NOTES (what it plays), SOUND (filter first, then how the notes sound), MIX (grit, echo, level) */
   const kpg = KPAGED(p) ? (S.kPg || {})[p] || 'notes' : null;
   /* v1.0: FILTER is the first knob of the SOUND page; the knob it replaces there (SND_TO_MIX) sits on the MIX page in its place */
+  /* v1.129 FILTER RANGE per layer: every position sounds usable. Guitar, strings and hook never close to a mute, and the bass filter
+     works where a bass lives (150 Hz - 2.5 kHz) instead of spending most of its travel above what a bass plays */
+  const FR = FILT_RANGE[p] || [250, 18000],
+    toV = hz => Math.max(0, Math.min(1, Math.log(hz / FR[0]) / Math.log(FR[1] / FR[0]))),
+    toHz = v => Math.round(FR[0] * Math.pow(FR[1] / FR[0], v));
   const filt = () =>
     add(
       'FILTER',
-      () => lpfToV(lpfHz(p)) / 100,
+      () => toV(lpfHz(p)),
       v => {
-        S.lpf[p] = vToLpf(v * 100);
+        S.lpf[p] = toHz(v);
         if (ctx) setLPF(p);
       },
       () => {
-        const hz = lpfEff(p);
-        return hz < 700 ? 'closed' : hz < 1800 ? 'dark' : hz < 4500 ? 'warm' : hz < 10000 ? 'bright' : 'open';
+        const v = toV(lpfHz(p));
+        return v < 0.2 ? 'dark' : v < 0.45 ? 'warm' : v < 0.7 ? 'bright' : 'open';
       }
     );
   if (kpg === 'sound') {

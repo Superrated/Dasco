@@ -7032,7 +7032,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.128';
+const VERSION = '1.129';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -22888,7 +22888,22 @@ const TRIM = {
     pfmstr: 3.1
   }
 };
-const partGain = p => M.BG[p] * Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + kn(p, 'db', 0)) / 20);
+/* v1.129 LEVEL-MATCHED KNOBS: turning a sound knob changes the character, not the loudness (louder always sounds better and fools the ear).
+   Measured: guitar DOUBLE +3.7 dB and PICK +4.7 dB over their travel, chords ATTACK up to -16 dB at a big swell, hook WOW -7.5 dB */
+function knobComp(p) {
+  if (p === 'chank') {
+    const db = kn('chank', 'dbl', gtrP().dbl ?? 0.35),
+      pk = kn('chank', 'pick', kn('chank', 'bright', 0.5));
+    return -10 * Math.log10((1 + 1.4 * db) / (1 + 1.4 * 0.35)) - (pk - 0.5) * 4.7;
+  }
+  if (p === 'keys' || p === 'hstr') {
+    const a = kn(p, 'att', 0);
+    return a < 0.04 ? 0 : (p === 'keys' ? 9 : 4) * a * a;
+  }
+  if (p === 'lead') return (kn('lead', 'wow', 0.5) - 0.5) * 3.5;
+  return 0;
+}
+const partGain = p => M.BG[p] * Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */
@@ -25894,6 +25909,13 @@ const setKn = (p, k, v) => {
   S.kn = S.kn || {};
   S.kn[p] = S.kn[p] || {};
   S.kn[p][k] = v;
+  /* v1.129 the level-matched knobs re-level their part at once */
+  if (ctx && M[p] && M[p].gain && (k === 'att' || k === 'wow' || k === 'dbl' || k === 'pick'))
+    try {
+      M[p].gain.setTargetAtTime(partGain(p), ctx.currentTime, 0.05);
+    } catch (e) {
+      quiet(e);
+    }
 };
 const regenKeep = p => {
   const P = S.players[p];
@@ -25903,6 +25925,7 @@ const regenKeep = p => {
   dirty();
 };
 const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
+const FILT_RANGE = { bass: [150, 2500], chank: [1200, 16000], hstr: [1000, 16000], lead: [900, 16000], keys: [400, 16000] };
 const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TONE', hstr: 'TONE' };
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
@@ -25993,17 +26016,22 @@ function knobsFor(p) {
   /* v1.0: three pages of 4: NOTES (what it plays), SOUND (filter first, then how the notes sound), MIX (grit, echo, level) */
   const kpg = KPAGED(p) ? (S.kPg || {})[p] || 'notes' : null;
   /* v1.0: FILTER is the first knob of the SOUND page; the knob it replaces there (SND_TO_MIX) sits on the MIX page in its place */
+  /* v1.129 FILTER RANGE per layer: every position sounds usable. Guitar, strings and hook never close to a mute, and the bass filter
+     works where a bass lives (150 Hz - 2.5 kHz) instead of spending most of its travel above what a bass plays */
+  const FR = FILT_RANGE[p] || [250, 18000],
+    toV = hz => Math.max(0, Math.min(1, Math.log(hz / FR[0]) / Math.log(FR[1] / FR[0]))),
+    toHz = v => Math.round(FR[0] * Math.pow(FR[1] / FR[0], v));
   const filt = () =>
     add(
       'FILTER',
-      () => lpfToV(lpfHz(p)) / 100,
+      () => toV(lpfHz(p)),
       v => {
-        S.lpf[p] = vToLpf(v * 100);
+        S.lpf[p] = toHz(v);
         if (ctx) setLPF(p);
       },
       () => {
-        const hz = lpfEff(p);
-        return hz < 700 ? 'closed' : hz < 1800 ? 'dark' : hz < 4500 ? 'warm' : hz < 10000 ? 'bright' : 'open';
+        const v = toV(lpfHz(p));
+        return v < 0.2 ? 'dark' : v < 0.45 ? 'warm' : v < 0.7 ? 'bright' : 'open';
       }
     );
   if (kpg === 'sound') {
@@ -35426,7 +35454,7 @@ const PLAY = {
       M.bassMove.frequency.exponentialRampToValueAtTime(hi, t0 + L * 0.55);
       M.bassMove.frequency.exponentialRampToValueAtTime(lo * 1.3, t0 + L * 0.98);
     } else if (M.bassMove && x.s === 0) M.bassMove.frequency.setTargetAtTime(20000, x.t, 0.05);
-    const gl = Math.pow(kn('bass', 'glide', 0), 2) * 0.85 > ((x.s * 37) % 100) / 100;
+    const gl = Math.pow(kn('bass', 'glide', 0), 1.3) * 0.9 > ((x.s * 37) % 100) / 100;
     /* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */ {
       const bm = m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0);
       S.bassHi = Math.max(bm, (S.bassHi || bm) - 0.25);

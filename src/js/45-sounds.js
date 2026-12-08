@@ -1354,7 +1354,22 @@ const TRIM = {
     pfmstr: 3.1
   }
 };
-const partGain = p => M.BG[p] * Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + kn(p, 'db', 0)) / 20);
+/* v1.129 LEVEL-MATCHED KNOBS: turning a sound knob changes the character, not the loudness (louder always sounds better and fools the ear).
+   Measured: guitar DOUBLE +3.7 dB and PICK +4.7 dB over their travel, chords ATTACK up to -16 dB at a big swell, hook WOW -7.5 dB */
+function knobComp(p) {
+  if (p === 'chank') {
+    const db = kn('chank', 'dbl', gtrP().dbl ?? 0.35),
+      pk = kn('chank', 'pick', kn('chank', 'bright', 0.5));
+    return -10 * Math.log10((1 + 1.4 * db) / (1 + 1.4 * 0.35)) - (pk - 0.5) * 4.7;
+  }
+  if (p === 'keys' || p === 'hstr') {
+    const a = kn(p, 'att', 0);
+    return a < 0.04 ? 0 : (p === 'keys' ? 9 : 4) * a * a;
+  }
+  if (p === 'lead') return (kn('lead', 'wow', 0.5) - 0.5) * 3.5;
+  return 0;
+}
+const partGain = p => M.BG[p] * Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */

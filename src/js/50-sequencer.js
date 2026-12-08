@@ -1061,7 +1061,7 @@ const PLAY = {
       M.bassMove.frequency.exponentialRampToValueAtTime(hi, t0 + L * 0.55);
       M.bassMove.frequency.exponentialRampToValueAtTime(lo * 1.3, t0 + L * 0.98);
     } else if (M.bassMove && x.s === 0) M.bassMove.frequency.setTargetAtTime(20000, x.t, 0.05);
-    const gl = Math.pow(kn('bass', 'glide', 0), 2) * 0.85 > ((x.s * 37) % 100) / 100;
+    const gl = Math.pow(kn('bass', 'glide', 0), 1.3) * 0.9 > ((x.s * 37) % 100) / 100;
     /* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */ {
       const bm = m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0);
       S.bassHi = Math.max(bm, (S.bassHi || bm) - 0.25);
