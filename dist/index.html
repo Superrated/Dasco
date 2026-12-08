@@ -836,7 +836,16 @@ small{font-size:11px}
 .sseg .krole{display:flex;align-items:center;justify-content:center;gap:6px}.sseg .krole small{font-size:11px;color:var(--dim);letter-spacing:.05em}.sseg .krole b{font-size:11px;color:var(--gold)}
 .sseg.digrow2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 40px}.sseg.digrow2 button:last-child{font-size:16px!important}.sseg.digrow2 button:last-child{border-color:var(--line)!important}.sseg.digrow2 button:first-child{border-color:#e9b949!important}
 .sseg.digrow2.own{grid-template-columns:minmax(0,1fr)}.sseg.digrow2.own button:first-child{border-style:dashed!important;border-color:var(--line)!important}
-#modes button[data-m="save"]{flex:0 0 46px;font-size:18px;letter-spacing:0;padding:0}
+/* v1.0 one top row: the disco ball, BUILD / SONG, tempo and key, PLAY and the menu. The DISCO DASCO wordmark only shows where there is room for it (wide screens).
+   The second row is only there when it has something to show (the SONG screen's ARRANGE / MIX) */
+header{gap:6px}header #modes{flex:1 1 0;min-width:0}header #modes button{min-width:0;padding:0 4px}
+#bMenu{flex:none;min-width:38px;min-height:38px;padding:0;font-size:18px}
+#bar2:not(:has(> :not([hidden]))){display:none}
+@media (max-width:699px){header h1{display:none}}
+@media (min-width:700px){header #modes{flex:0 1 260px;margin-left:auto}}
+@media (max-width:400px){header #modes button{font-size:11px;letter-spacing:.03em}#bSet{padding:0 6px}#bPlay{min-width:50px}}
+header:has(#bMark:not([hidden])) #ball{display:none}
+@media (max-width:340px){header #ball{display:none}}
 
 </style>
 </head>
@@ -846,11 +855,12 @@ small{font-size:11px}
   <header>
     <canvas id="ball" width="68" height="68"></canvas>
     <h1>DISCO DASCO<small id="ver" hidden></small></h1>
+    <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button></div>
     <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
     <button id="bPlay" class="gold">PLAY</button>
+    <button id="bMenu" data-m="save" aria-label="Menu">☰</button>
   </header>
   <div id="bar2">
-    <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button><button data-m="save" aria-label="Menu">☰</button></div>
     <div class="seg" id="songTabs" hidden><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
     <button id="bNew" title="Start a new groove" hidden>＋ NEW</button>
     <button id="bMix" hidden>MIXER</button>
@@ -6351,7 +6361,7 @@ document.addEventListener('pointerdown',e=>{if(navigator.vibrate&&e.target.close
 function wire(){
   $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():(S.mode==='track'&&typeof songPlaySel==='function'?songPlaySel():start())});/* v1.0: on the SONG screen PLAY plays the song from the selected tile */
   $('#bSet').addEventListener('click',setSheet);$('#bMark').addEventListener('click',()=>{const sn=markSnap();markP=null;markSheet(sn)});markBtn();
-  $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
+  $('#bMenu').addEventListener('click',()=>menuSheet());$('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click',()=>newGrooveAsk());
   $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});

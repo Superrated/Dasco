@@ -15,7 +15,7 @@ document.addEventListener('pointerdown',e=>{if(navigator.vibrate&&e.target.close
 function wire(){
   $('#bPlay').addEventListener('click',()=>{if(S.audT){clearTimeout(S.audT);S.audT=null;S.solo=S.audPrev;S.audPrev=null}S.playing?stopAndReset():(S.mode==='track'&&typeof songPlaySel==='function'?songPlaySel():start())});/* v1.0: on the SONG screen PLAY plays the song from the selected tile */
   $('#bSet').addEventListener('click',setSheet);$('#bMark').addEventListener('click',()=>{const sn=markSnap();markP=null;markSheet(sn)});markBtn();
-  $('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
+  $('#bMenu').addEventListener('click',()=>menuSheet());$('#modes').addEventListener('click',e=>{const m=e.target.dataset.m;if(!m)return;if(m==='walk'){S.mode='walk';goStep(S.walk.step||0);refresh();sizeLater()}else if(m==='track')enterTrack();else menuSheet()});/* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click',()=>newGrooveAsk());
   $('#songTabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.songView=v;songTabsUI();saveSoon()});

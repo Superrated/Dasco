@@ -283,7 +283,7 @@ async def modes_mixer_library(b, url):
     pg = await page(b, url)
     await pg.click('#modes button[data-m=track]'); m1 = await pg.evaluate('S.mode')
     await pg.click('#songTabs button[data-v=mix]'); rows = await pg.evaluate("document.querySelectorAll('#songView .songmix .mixrow').length"); await pg.click('#songTabs button[data-v=arr]')
-    await pg.click('#modes button[data-m=save]'); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>b.textContent==='MY GROOVES').click()"); await pg.wait_for_timeout(300); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>/LOOPS, VOCALS/.test(b.textContent)).click()"); await pg.wait_for_timeout(300); tabs = await pg.evaluate("[...document.querySelectorAll('#box .libtabs button')].map(b=>b.textContent).join('/')")
+    await pg.click('#bMenu'); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>b.textContent==='MY GROOVES').click()"); await pg.wait_for_timeout(300); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>/LOOPS, VOCALS/.test(b.textContent)).click()"); await pg.wait_for_timeout(300); tabs = await pg.evaluate("[...document.querySelectorAll('#box .libtabs button')].map(b=>b.textContent).join('/')")
     await pg.evaluate('closeSheet()'); await pg.click('#modes button[data-m=walk]'); m2 = await pg.evaluate('S.mode')
     check([m1, rows, tabs, m2] == ['track', 9, 'LOOPS/VOCALS/PATTERNS', 'walk'], f'{[m1, rows, tabs, m2]}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
