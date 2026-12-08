@@ -321,6 +321,8 @@ function dealFit(p) {
     snds.add(c.snd);
   });
   out.forEach(c => (c.fav = pickBonus(c) > 0.2));
+  /* v1.207 the dealt kits are built ahead, so tapping a card plays at once */
+  if (p === 'drums' || p === 'perc') out.forEach(c => kitWarm(p === 'drums' ? 'd' : 'p', c.snd));
   /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
   if (p === 'drums')
     out.forEach(c => {

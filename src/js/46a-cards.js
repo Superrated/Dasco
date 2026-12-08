@@ -721,6 +721,7 @@ function card(p, free) {
 }
 function applyCard(c) {
   const P = S.players[c.p];
+  if ((c.p === 'drums' || c.p === 'perc') && c.snd) kitWarm(c.p === 'drums' ? 'd' : 'p', c.snd);
   P.mor = null;
   dropCache(c.p);
   if (c.f && c.f.kn) {

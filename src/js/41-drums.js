@@ -953,11 +953,46 @@ function kit() {
   const n = kitName(),
     id = n + '|' + S.key;
   if (!KITS[id]) {
-    for (const k in KITS) if (k.startsWith(n + '|')) delete KITS[k];
+    /* v1.207 keep up to 12 kits (was: one per kit name), so going back to a kit or a key is instant */
+    const ks = Object.keys(KITS);
+    if (ks.length >= 12) delete KITS[ks[0]];
     KITS[id] = renderKit(n);
   }
   return KITS[id];
 }
+/* v1.207 KIT WARM-UP: a drum kit or percussion set is built (50-150 ms) the first time it plays, right in the middle of the beat.
+   Now the kits on the cards you are dealt, and the ones in your groove, are built ahead, one at a time, when the phone is idle */
+const KIT_Q = [];
+let kitQBusy = false;
+function kitWarm(kind, n) {
+  if (!n || !ctx) return;
+  const id = n + '|' + S.key;
+  if ((kind === 'd' ? KITS : PKITS)[id] || KIT_Q.some(q => q[0] === kind && q[1] === n)) return;
+  KIT_Q.push([kind, n]);
+  kitPump();
+}
+function kitPump() {
+  if (kitQBusy || !KIT_Q.length || !ctx) return;
+  kitQBusy = true;
+  heavyRun(() => {
+    const [k, n] = KIT_Q.shift();
+    try {
+      if (ctx) k === 'd' ? kitBy(n) : percKitBy(n);
+    } catch (e) {
+      quiet(e);
+    }
+    kitQBusy = false;
+    kitPump();
+  });
+}
+const kitWarmGroove = () => {
+  try {
+    kitWarm('d', kitName());
+    kitWarm('p', percKind());
+  } catch (e) {
+    quiet(e);
+  }
+};
 /* play a drum hit: name, time, velocity, pan (-1..1), bus, room send */
 const KITGAIN = {
   707: 1.3,

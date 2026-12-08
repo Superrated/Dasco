@@ -488,7 +488,7 @@ function ensureAudio() {
     M.gChW = wg;
   }
   M.room = ctx.createConvolver();
-  M.room.buffer = makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400)));
+  irSet(M.room, 'room', () => makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400))));
   /* v1.0: a modelled drum room, about 6.5 x 4.8 m */ M.roomSend = G(0.16);
   M.roomSend.connect(M.room).connect(M.drums);
   M.vox = G(0.9);
@@ -783,7 +783,7 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
-  M.verb.buffer = makeRoomIR(LIGHT_DEV ? 1.6 : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500)));
+  irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV ? 1.6 : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
   /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
@@ -799,7 +799,7 @@ function ensureAudio() {
     M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
   }
   M.plate = ctx.createConvolver();
-  M.plate.buffer = makeIR(LIGHT_DEV ? 1.3 : 1.9, 0.012, 0.15, 12000, 3500);
+  irSet(M.plate, 'plate', () => makeIR(LIGHT_DEV ? 1.3 : 1.9, 0.012, 0.15, 12000, 3500));
   /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
   M.snSend.connect(M.plate);
   {
@@ -849,7 +849,9 @@ function ensureAudio() {
   setWah();
   setTempoNodes();
   setGrit();
-  kit();
+  /* v1.207 the drum kit is built when the phone is idle, not while the engine starts (an export builds it straight away) */
+  if (OFFCTX) kit();
+  else kitWarmGroove();
   applyScene(curScene(), 0.01);
   applySounds();
   initMI();
@@ -1140,6 +1142,32 @@ function stopAndReset() {
    Early reflections from the walls, floor and ceiling of a box room (image sources up to 2 bounces, each bounce a bit duller),
    heard by two ears 17 cm apart, then a dense tail that builds up over the first ~40 ms and dies faster in the highs than in the lows
    (low, mid and high bands each with their own decay time). Scaled to the same energy as the old reverb so the levels stay put. */
+/* v1.207 the three reverbs (drum room, hall, plate) took a few hundred ms to compute every time the engine started (first tap, after a
+   recording, after an export). Now each is computed once per sample rate and kept; the first time it is made when the phone is idle
+   (the reverb joins a moment later). An export builds it straight away, it needs it from the first note */
+const IR_CACHE = {};
+function irSet(cv, k, make) {
+  const key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV ? 1 : 0);
+  if (IR_CACHE[key]) {
+    cv.buffer = IR_CACHE[key];
+    return;
+  }
+  const go = () => {
+    try {
+      if (!IR_CACHE[key]) IR_CACHE[key] = make();
+      cv.buffer = IR_CACHE[key];
+    } catch (e) {
+      quiet(e);
+    }
+  };
+  if (OFFCTX) go();
+  else {
+    const c0 = ctx;
+    idleRun(() => {
+      if (ctx === c0) go();
+    });
+  }
+}
 function makeRoomIR(rt, dim, pre, hiDamp, refE) {
   const sr = ctx.sampleRate,
     n = Math.floor(sr * Math.min(rt * 1.05, 3.2)) /* v1.130: the tail is ~-60 dB by rt; computing 25% past it cost work for nothing */,

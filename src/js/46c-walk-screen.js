@@ -809,7 +809,7 @@ function pickKey(c, silent) {
   S.scale = c.scale;
   applyScale();
   setTempoNodes();
-  if (ctx) setTimeout(kit, 200);
+  if (ctx) kitWarmGroove(); /* v1.207 built when the phone is idle (was: 200 ms later, mid-beat) */
   S.walk.cur.key = c;
   const base = pcNear(c.key, 60),
     sc = SCALES[c.scale].s,
