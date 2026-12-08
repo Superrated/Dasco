@@ -1127,6 +1127,12 @@ const PLAY = {
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
     const e = x.pat('lead')[x.s];
     if (!e) return;
+    /* v1.116 GAP HOOKS: skip a note that lands on a chord hit or the 16th after it */
+    if (hookDodge() && x.on && x.on('keys') && !(S.players.keys && S.players.keys.mute)) {
+      const K = x.pat('keys'),
+        n = (K && K.length) || 64;
+      if (K && (K[x.s % n] || K[(x.s + n - 1) % n])) return;
+    }
     /* SKETCH: the first time the hook is heard it leaves out its in-between 16ths (only when most of it sits on the 8ths, so a syncopated hook stays whole) */ if (
       x.b &&
       x.b.hookDev === 'sketch' &&
@@ -1390,6 +1396,14 @@ function hookRole() {
     return (h && h.r) || '';
   } catch (e) {
     return '';
+  }
+}
+function hookDodge() {
+  try {
+    const h = hookOf(S.players && S.players.lead && S.players.lead.spec);
+    return !!(h && h.dodge);
+  } catch (e) {
+    return false;
   }
 }
 function hookAcc(x, len) {

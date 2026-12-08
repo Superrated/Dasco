@@ -98,7 +98,19 @@ const dropCache = p => {
 };
 
 /* ---------- cards that fit what you already have ---------- */
-const HOOK_FRESH = ['CHORD TOP', 'ONE NOTE PUSH', 'ONE NOTE STAB', 'ONE NOTE GALLOP', 'BASS SHADOW'];
+const HOOK_FRESH = [
+  'CHORD TOP',
+  'ONE NOTE PUSH',
+  'ONE NOTE STAB',
+  'ONE NOTE GALLOP',
+  'BASS SHADOW',
+  'AND OF FOUR',
+  'PUSH RIFF',
+  'ANTICIPATE',
+  'PUSHED STAB',
+  'IN THE GAPS',
+  'GAP RIFF'
+];
 const WARM_BASS = [
   'vabass',
   'plfm',

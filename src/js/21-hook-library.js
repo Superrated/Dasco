@@ -2791,3 +2791,85 @@ HOOK_LIB.forEach(H => {
     H.ev = H.ev.map(e => (e[1] - lo > 4 ? [e[0], e[1] - 4, ...e.slice(2)] : e));
   });
 }
+
+/* v1.116 PUSH HOOKS: disco leans forward. Each of these lands its strong notes a 16th before the beat or the bar (the "and of four"),
+   often tied over the bar line, so the hook pulls the groove along instead of sitting on the kick. */
+/* v1.116 GAP HOOKS (dodge): a busy line that only plays where the chords leave room. The lead player skips any note that falls on a
+   chord hit or the 16th after it (H.dodge), so the same card fits every chord pattern, even after you swap the chord card. */
+{
+  const bars = (...b) => b.flatMap((bar, i) => bar.map(([s, c, l, f]) => [i * 16 + s, c, l, f || ''])).sort((a, b) => a[0] - b[0]);
+  [
+    {
+      n: 'AND OF FOUR',
+      r: 'CALL',
+      d: 'a short call, then a long note pushed over the bar line',
+      ev: bars(
+        [[2, 2, 1, 'a'], [4, 3, 1], [7, 2, 2], [14, 4, 4, 'a']],
+        [[6, 3, 1], [8, 2, 2]],
+        [[2, 2, 1, 'a'], [4, 3, 1], [7, 2, 2], [14, 4, 4, 'a']],
+        [[6, 3, 1], [8, 4, 1], [10, 3, 1], [14, 2, 2, 'a']]
+      ),
+      echo: 0.3
+    },
+    {
+      n: 'PUSH RIFF',
+      r: 'RIFF',
+      d: 'an offbeat riff that jumps the bar a 16th early',
+      ev: bars(
+        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 2, 1], [12, 0, 1], [15, 1, 1, 'a']],
+        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 2, 1], [12, 0, 1], [15, 1, 1, 'a']],
+        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 2, 1], [12, 0, 1], [15, 1, 1, 'a']],
+        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 4, 1], [12, 3, 1], [15, 2, 1, 'a']]
+      ),
+      echo: 0.08
+    },
+    {
+      n: 'ANTICIPATE',
+      r: 'MELODY',
+      d: 'a sung melody whose long notes all start a 16th early',
+      ev: [
+        [0, 2, 3, ''], [3, 3, 1, ''], [6, 4, 4, 'a'], [11, 3, 2, ''], [15, 2, 5, 'a'], [22, 3, 2, ''], [26, 4, 2, ''], [30, 5, 3, 'a'],
+        [35, 4, 2, ''], [38, 3, 4, ''], [43, 2, 2, ''], [47, 1, 5, 'a'], [54, 2, 2, ''], [58, 3, 2, ''], [62, 2, 2, 'a']
+      ],
+      echo: 0.25
+    },
+    {
+      n: 'PUSHED STAB',
+      r: 'STAB',
+      d: 'offbeat chord hits, the last one before the bar',
+      ev: bars(
+        [[2, 4, 1], [6, 4, 1, 'a'], [10, 4, 1], [15, 5, 1, 'a']],
+        [[6, 4, 1, 'a'], [10, 4, 1], [15, 4, 1, 'a']],
+        [[2, 4, 1], [6, 4, 1, 'a'], [10, 4, 1], [15, 5, 1, 'a']],
+        [[6, 4, 1, 'a'], [9, 5, 1], [12, 4, 1], [15, 6, 1, 'a']]
+      ),
+      echo: 0.15
+    },
+    {
+      n: 'IN THE GAPS',
+      r: 'CALL',
+      d: 'a busy line that only plays where the chords leave room',
+      dodge: 1,
+      ev: bars(
+        [[2, 2, 1, 'a'], [3, 3, 1], [5, 2, 1], [7, 4, 2], [10, 3, 1], [11, 2, 1], [13, 3, 1], [15, 4, 1, 'a']],
+        [[2, 3, 1], [3, 2, 1], [6, 2, 2, 'a'], [9, 3, 1], [11, 4, 1], [14, 2, 2]],
+        [[2, 2, 1, 'a'], [3, 3, 1], [5, 2, 1], [7, 4, 2], [10, 3, 1], [11, 2, 1], [13, 3, 1], [15, 4, 1, 'a']],
+        [[2, 4, 1], [3, 3, 1], [6, 2, 2, 'a'], [9, 3, 1], [11, 2, 1], [13, 1, 1], [14, 0, 2]]
+      ),
+      echo: 0.3
+    },
+    {
+      n: 'GAP RIFF',
+      r: 'RIFF',
+      d: 'a 16th riff that ducks around every chord hit',
+      dodge: 1,
+      ev: bars(
+        [[1, 0, 1], [3, 2, 1], [5, 3, 1, 'a'], [7, 2, 1], [9, 0, 1], [11, 2, 1], [13, 3, 1, 'a'], [15, 4, 1]],
+        [[1, 0, 1], [3, 2, 1], [5, 3, 1, 'a'], [7, 2, 1], [9, 0, 1], [11, 2, 1], [13, 3, 1, 'a'], [15, 4, 1]],
+        [[1, 0, 1], [3, 2, 1], [5, 3, 1, 'a'], [7, 2, 1], [9, 0, 1], [11, 2, 1], [13, 3, 1, 'a'], [15, 4, 1]],
+        [[1, 0, 1], [3, 2, 1], [5, 4, 1, 'a'], [7, 3, 1], [9, 2, 1], [11, 3, 1], [13, 4, 1, 'a'], [15, 5, 1]]
+      ),
+      echo: 0.06
+    }
+  ].forEach(H => HOOK_LIB.push({ mode: 'chord', snd: [], ...H }));
+}
