@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.158';
+const VERSION = '1.159';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -30556,12 +30556,15 @@ function rateDeal(i, pk) {
     S.plan = null;
     setPack(pk.id);
     info.pack = pk.id;
+    /* v1.159 a different tempo and key for every test groove (it was always the first card: 100 BPM in your own key) */
     const bc = dealBpm();
-    pickBpm(bc[0]);
-    const kc = dealKeys();
-    pickKey(kc[0]);
+    pickBpm(bc[Math.floor(Math.random() * bc.length)]);
+    S.key = Math.floor(Math.random() * 12);
+    const kc = dealKeys(),
+      kp = kc[Math.floor(Math.random() * Math.min(3, kc.length))];
+    pickKey(kp);
     info.bpm = S.bpm;
-    info.key = kc[0].title;
+    info.key = kp.title;
     RATE_PARTS.forEach(q => {
       const c = dealFit(q)[0];
       applyCard(c);

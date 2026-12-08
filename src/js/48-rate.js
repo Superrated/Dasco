@@ -191,12 +191,15 @@ function rateDeal(i, pk) {
     S.plan = null;
     setPack(pk.id);
     info.pack = pk.id;
+    /* v1.159 a different tempo and key for every test groove (it was always the first card: 100 BPM in your own key) */
     const bc = dealBpm();
-    pickBpm(bc[0]);
-    const kc = dealKeys();
-    pickKey(kc[0]);
+    pickBpm(bc[Math.floor(Math.random() * bc.length)]);
+    S.key = Math.floor(Math.random() * 12);
+    const kc = dealKeys(),
+      kp = kc[Math.floor(Math.random() * Math.min(3, kc.length))];
+    pickKey(kp);
     info.bpm = S.bpm;
-    info.key = kc[0].title;
+    info.key = kp.title;
     RATE_PARTS.forEach(q => {
       const c = dealFit(q)[0];
       applyCard(c);
