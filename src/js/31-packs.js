@@ -776,6 +776,12 @@ const PACK_HAND = {
 };
 /* BASS BREAK (v1.007): in these packs the BREAK strips the song to the bass alone, then the band comes back one part at a time:
    bass, then hats, then guitar, then chords and the kick. The bass never stops (the classic disco breakdown, and the long break of late-90s filter house) */
+/* v1.104 FLY-IN packs: a part that comes in plays its first note a 16th early (see barStart). The house packs only: the disco packs keep their band timing */
+const PACK_FLY = { modern: 1, paris: 1, jack: 1, plateau: 1 };
+const packFly = () => {
+  const pk = curPack();
+  return !!(pk && S.packMoves !== false && PACK_FLY[pk.id]);
+};
 const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1, jack: 1 }; /* v1.102 jack: the break keeps its percussion */
 const packBassBrk = () => {
   const pk = curPack();

@@ -281,6 +281,7 @@ function packTags(id) {
   if (PACK_STRDBL[id]) L.push('STRINGS FINISH');
   if (PACK_HAND[id]) L.push('FILTER RIDES');
   if (PACK_AIR[id]) L.push('BRIGHT');
+  if (PACK_FLY[id]) L.push('FLY-IN');
   L.push('HOOK GROWS');
   return L;
 }

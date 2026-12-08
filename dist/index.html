@@ -6437,7 +6437,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.103';
+const VERSION = '1.104';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -13573,6 +13573,12 @@ const PACK_HAND = {
 };
 /* BASS BREAK (v1.007): in these packs the BREAK strips the song to the bass alone, then the band comes back one part at a time:
    bass, then hats, then guitar, then chords and the kick. The bass never stops (the classic disco breakdown, and the long break of late-90s filter house) */
+/* v1.104 FLY-IN packs: a part that comes in plays its first note a 16th early (see barStart). The house packs only: the disco packs keep their band timing */
+const PACK_FLY = { modern: 1, paris: 1, jack: 1, plateau: 1 };
+const packFly = () => {
+  const pk = curPack();
+  return !!(pk && S.packMoves !== false && PACK_FLY[pk.id]);
+};
 const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1, jack: 1 }; /* v1.102 jack: the break keeps its percussion */
 const packBassBrk = () => {
   const pk = curPack();
@@ -15399,6 +15405,7 @@ function packTags(id) {
   if (PACK_STRDBL[id]) L.push('STRINGS FINISH');
   if (PACK_HAND[id]) L.push('FILTER RIDES');
   if (PACK_AIR[id]) L.push('BRIGHT');
+  if (PACK_FLY[id]) L.push('FLY-IN');
   L.push('HOOK GROWS');
   return L;
 }
@@ -33370,8 +33377,8 @@ function barStart(t, x) {
   }
   const b = thinBar(applyLive({ ...S.plan[S.pbar] })),
     nb = S.plan[S.pbar + 1] || S.plan[0];
-  /* v1.103 FLY-IN: a part that comes in on this bar plays its first note a 16th early, so it flies into the section (the drums stay on the grid) */
-  S.flyIn = S.curBar && b ? FLY_PARTS.filter(p => partIn(b, p) && !partIn(S.curBar, p)) : [];
+  /* v1.103 FLY-IN (v1.104: only in the packs of PACK_FLY): a part that comes in on this bar plays its first note a 16th early, so it flies into the section (the drums stay on the grid) */
+  S.flyIn = S.curBar && b && packFly() ? FLY_PARTS.filter(p => partIn(b, p) && !partIn(S.curBar, p)) : [];
   S.curBar = b;
   x.b = b;
   handBar(b, x.t, x);
@@ -42287,7 +42294,7 @@ setTimeout(() => {
 const NEW_11 = [
   ['VIEW', 'SIMPLE or FULL: choose how much you see (☰ MENU › SETTINGS).'],
   ['HOOKS', 'NEW NOTES, HUM IT and ANSWER. New cards: CHORD TOP, ONE NOTE, BASS SHADOW. Hooks grow through the song.'],
-  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish. New parts fly in a 16th early.'],
+  ['SONGS', 'Packs ride the filters, add a BASS BREAK, NEW CHORDS in verse B and a big strings finish. In some, new parts FLY IN a 16th early.'],
   ['CARDS', 'Every bass sound gets dealt, beats show their feel (SHUFFLE, BROKEN…), new hook cards come up more.'],
   ['SOUNDS', 'M1 PIANO, 8-BIT STRINGS, SEQUENCER BASS. The kick is tuned to the key, the bass is heard on a phone.'],
   ['VOCALS', 'Sing with a count-in, KEY FIX on every take, one-tap vocal plans with CANON.'],

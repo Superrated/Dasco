@@ -338,8 +338,8 @@ function barStart(t, x) {
   }
   const b = thinBar(applyLive({ ...S.plan[S.pbar] })),
     nb = S.plan[S.pbar + 1] || S.plan[0];
-  /* v1.103 FLY-IN: a part that comes in on this bar plays its first note a 16th early, so it flies into the section (the drums stay on the grid) */
-  S.flyIn = S.curBar && b ? FLY_PARTS.filter(p => partIn(b, p) && !partIn(S.curBar, p)) : [];
+  /* v1.103 FLY-IN (v1.104: only in the packs of PACK_FLY): a part that comes in on this bar plays its first note a 16th early, so it flies into the section (the drums stay on the grid) */
+  S.flyIn = S.curBar && b && packFly() ? FLY_PARTS.filter(p => partIn(b, p) && !partIn(S.curBar, p)) : [];
   S.curBar = b;
   x.b = b;
   handBar(b, x.t, x);
