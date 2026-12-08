@@ -397,6 +397,9 @@ function barStart(t, x) {
   fxBar(b, t);
   M.sweepLP.frequency.setValueAtTime(sweepHz(b.sweep), t);
   M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep, S.live.sweep ? b.sweep : 1)), t + 16 * x.d);
+  try {
+    bloomBar(b, nb, t, 16 * x.d);
+  } catch (e) {}
   /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
   if (b.eswell)
     try {

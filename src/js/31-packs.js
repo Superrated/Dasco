@@ -170,18 +170,18 @@ const PACKS = [
   },
   {
     id: 'munich',
-    map: 'I1 R2 A2 H2 P1 B2 K1 A2 P3 O2',
+    map: 'I1 R2 A2 H2 P1 B2 K.5 A2 P3 O2',
     n: 'MUNICH MACHINE',
     d: 'machine disco: the sequencer bass starts alone, the filter opens, long and hypnotic',
     era: 'space',
     pump: 0.3,
     swing: 0.5,
-    fill: ['snareRoll', 'laser'],
+    fill: ['tom', 'laser'],
     fillRate: 0.5,
     build: ['sweepUp', 'sweepRiser'],
     drop: ['crash', 'octDrop'],
     down: ['powerDown', 'thinOut'],
-    mid: 'hatsOnly',
+    mid: 'thin',
     brk: 'sequencer',
     form: 'hypnotic',
     blk: {
@@ -199,7 +199,7 @@ const PACKS = [
     swing: 0.5,
     fill: ['tom', 'laser'],
     fillRate: 0.75,
-    build: ['riser', 'rollRiser'],
+    build: ['riser', 'sweepRiser'],
     drop: ['crash', 'octDrop'],
     down: ['gap', 'powerDown'],
     mid: 'none',
@@ -238,7 +238,7 @@ const PACKS = [
     swing: 0.6,
     fill: ['hatRoll', 'clapRoll'],
     fillRate: 0.5,
-    build: ['lighten', 'snareBuild'],
+    build: ['lighten', 'sweepUp'],
     drop: ['crash', 'boom'],
     down: ['gap', 'thinOut'],
     mid: 'thin',
@@ -248,7 +248,7 @@ const PACKS = [
   },
   {
     id: 'jack',
-    map: 'I1 R1 A2 H1 P1 B2 K1 A1 H2 k1 P2 r1 O2',
+    map: 'I1 R1 A2 H1 P1 B2 K.5 A1 H2 P2 r1 O2',
     n: 'WAREHOUSE JACK',
     d: 'raw house: kick rolls, the kick drops out, a break of hats and percussion',
     era: 'house',
@@ -259,7 +259,7 @@ const PACKS = [
     build: ['kickDrop', 'stripDown'],
     drop: ['clapStack', 'boom'],
     down: ['thinOut', 'gap'],
-    mid: 'kickDrop',
+    mid: 'thin',
     brk: 'topsOnly',
     form: 'dj'
   },
@@ -286,7 +286,7 @@ const PACKS = [
     with a string stab on top, and the hook saved for the drop. The verses play without the hook; the PEAK is where it lands. */
   {
     id: 'sunset',
-    map: 'I1 R1 A2 P1 k1 B2 K1 P3 O1',
+    map: 'I1 R1 A2 P1 B2 K.5 P3 O1',
     n: 'SUNSET DISCO',
     d: 'sunny nu-disco: one part at a time, tom and snare builds, the hook saved for the drop',
     era: 'disco',
@@ -455,13 +455,13 @@ const PACK_MOVES = {
   paris: { leave: 'kick', gap: 1, rev: 1, move: 'filterDip' },
   modern: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookRest' },
   philly: { stagger: ['bass', 'chank', 'keys', 'hstr'], move: 'percJoin' },
-  munich: { leave: 'kick', move: 'hatDrop' },
+  munich: { move: 'hatDrop' },
   italo: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookOct' },
   cosmic: { leave: 'kick', throw: 'dub', stagger: ['perc', 'bass', 'keys'], move: 'percJoin' },
   garage: { leave: 'bass', gap: 1, throw: 'hook', stagger: ['keys', 'bass', 'perc'], move: 'hookRest' },
-  jack: { leave: 'both', gap: 1, throw: 'dub', move: 'chordsOut' },
+  jack: { leave: 'bass', gap: 1, throw: 'dub', move: 'chordsOut' },
   rink: { gap: 1, rev: 1, throw: 'hook', move: 'percJoin' },
-  sunset: { leave: 'kick', gap: 1, rev: 1, throw: 'dub', move: 'percJoin' },
+  sunset: { gap: 1, rev: 1, throw: 'dub', move: 'percJoin' },
   plateau: { move: 'hatDrop' }
 };
 /* v1.1 SIGNATURE MOVES ("a bit wild"): one or two moves per pack that no other pack has.
@@ -575,16 +575,18 @@ function packWildBuild(at) {
    stab4:  a string stab on every beat of bar 8      laser: laser volley at the end      wash: a rising reverb
    kickOut: the kick leaves for bars 7-8      rev: a reverse cymbal into the drop
    The drop is the pack's own landing (crash, clap stack, stab or boom) with the full band; the ride cymbal comes in for the block after.
-   noRiser: the disco packs lose the noise riser of their normal build; the house and synth packs keep theirs. */
+   noRiser: the disco packs lose the noise riser of their normal build; the house and synth packs keep theirs.
+   v1.011: on the reference records only about 1 build in 10 has a drum roll and 1 in 3 drops the kick, so the roll stays in the packs whose style it is
+   (modern, philly, rink, sunset) and the kick leaves for 2 bars only in paris and cosmic, 1 bar elsewhere. */
 const PACK_EPIC = {
-  paris: { roll: 'clap', filter: 1, kickOut: 1, rev: 1 },
+  paris: { filter: 1, kickOut: 1, rev: 1 },
   modern: { noRiser: 1, roll: 'snare', swell: 1, kickOut: 1, rev: 1 },
   philly: { noRiser: 1, roll: 'tom', swell: 1, run: 1, timp: 1, chime: 1 },
-  munich: { roll: 'tom', hp: 1, kickOut: 1, laser: 1 },
-  italo: { roll: 'tom', stab4: 1, laser: 1, rev: 1 },
-  cosmic: { noRiser: 1, roll: 'conga', swell: 1, wash: 1, kickOut: 1 },
-  garage: { roll: 'hat', hp: 1, kickOut: 1, rev: 1 },
-  jack: { roll: 'kick', hp: 1 },
+  munich: { hp: 1, laser: 1 },
+  italo: { stab4: 1, laser: 1, rev: 1 },
+  cosmic: { noRiser: 1, swell: 1, wash: 1, kickOut: 1 },
+  garage: { hp: 1, rev: 1 },
+  jack: { hp: 1 },
   rink: { noRiser: 1, roll: 'conga', stab4: 1, swell: 1 },
   sunset: { roll: 'snare', stab4: 1, swell: 1, kickOut: 1, rev: 1 }
 };
@@ -611,7 +613,7 @@ function packEpic(at) {
     if (E.filter) x.sweep = Math.min(x.sweep, 0.35 + 0.2 * (i - 4));
     if (E.hp) x.hp = Math.max(x.hp || 0, 0.16 * (i - 3));
     if (E.swell && i >= 6) x.eswell = true;
-    if (E.kickOut && i >= 6) x.noKick = true;
+    if (E.kickOut && i >= (KICK_LONG[pk.id] ? 6 : 7)) x.noKick = true;
   }
   if (E.run) x7.strRun = true;
   if (E.timp) x7.timp = true;
@@ -913,7 +915,10 @@ function packPlan(P, k, v) {
     } else if (!own || own === 'auto') {
       const id = pk.build[1] || pk.build[0];
       applyBuild(id, i => P[i]);
+      packOpen(i => P[i], pk);
       packStages(i => P[i], true, true, true);
+      packTame(i => P[i], pk);
+      markBloom(i => P[i]);
       P.forEach(b => (b.pkBuild = id));
     }
   }
@@ -926,6 +931,13 @@ function packPlan(P, k, v) {
       else P[bar][mv] = true;
     }
   }
+  verseHook(P, k, v, pk);
+  if (S.packMoves !== false && !ROLL_PACKS[pk.id])
+    P.forEach(b => {
+      if (!b.roll) return;
+      b.roll = 0;
+      if (b.i === 7 && !b.hush) b.tomFill = true;
+    });
   /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
   P.forEach(b => {
     if (b.tomFill && b.parts.includes('drums')) {
@@ -966,7 +978,10 @@ function packBuild(pk, b, r) {
   }
   const id = (big && pk.build[1]) || pk.build[0];
   applyBuild(id, at);
+  packOpen(at, pk);
   packStages(at, big || nk === 4 || nk === 6, true, big);
+  packTame(at, pk);
+  markBloom(at);
   /* v1.1: every step up into the HOOK or the PEAK is staged */ S.lastBuild = id;
   {
     const F = PACK_FX[pk.id] || {},
@@ -1403,4 +1418,97 @@ function applyBuild(id, at) {
       for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.6 + 0.1 * (i - 4));
     } else applyBuild('bigFilter', at);
   }
+  markBloom(at);
 }
+
+/* v1.011 SONG PACKS CLOSER TO THE RECORDS (33 full songs measured against 26 real records):
+   - builds open the filter (72% of the builds on the records); a build that doesn't already gets a low-pass that opens over its last 4 bars
+   - drum rolls are an accent of the packs whose style they are, not of every build
+   - the kick leaves for 2 bars only in paris and cosmic; elsewhere for the last bar of a build at most */
+const ROLL_PACKS = { modern: 1, philly: 1, rink: 1, sunset: 1 },
+  KICK_LONG = { paris: 1, cosmic: 1 };
+function packOpen(at, pk) {
+  if (S.packMoves === false) return;
+  const x4 = at(4),
+    x7 = at(7);
+  if (!x4 || !x7 || x4.sweep < 0.8 || x4.kickOnly) return;
+  /* the live-band packs open more gently, so the band never sounds muffled */
+  const lo = pk.id === 'philly' || pk.id === 'rink' ? 0.62 : 0.48;
+  for (let i = 4; i < 8; i++) {
+    const x = at(i);
+    if (x) x.sweep = Math.min(x.sweep, lo + ((0.84 - lo) * (i - 4)) / 3);
+  }
+}
+function packTame(at, pk) {
+  if (S.packMoves === false) return;
+  for (let i = 4; i < 8; i++) {
+    const x = at(i);
+    if (!x) continue;
+    if (!ROLL_PACKS[pk.id] && x.roll) {
+      x.roll = 0;
+      if (i === 7 && !x.hush && !x.fill) x.fill = pk.fill[0] === 'tom' ? null : pk.fill[0];
+      if (i === 7 && pk.fill[0] === 'tom') x.tomFill = true;
+    }
+    /* the BREAK keeps its own kick-less bars */
+    if (!KICK_LONG[pk.id] && i < 7 && x.noKick && !x.kickOnly && x.blk !== 5) x.noKick = false;
+  }
+}
+/* v1.011 with no vocal loaded the hook carries part of the verses (on records the singer is there): VERSE B plays it in its second half,
+   VERSE A from its second time on plays a sketch of it. SUNSET and PLATEAU save the full hook for the drop: their verses only get the sketch */
+function verseHook(P, k, v, pk) {
+  if (S.packMoves === false || !S.auto || (k !== 2 && k !== 3) || (k === 2 && !v)) return;
+  if (S.vox && S.vox.some(q => q.buf)) return;
+  const loop = typeof SMP !== 'undefined' && SMP && S.smp && S.smp.on,
+    save = pk.id === 'sunset' || pk.id === 'plateau';
+  for (let i = 4; i < 8; i++) {
+    const b = P[i];
+    if (!b || b.hook || (loop && b.smp) || !b.parts.includes('drums')) continue;
+    b.hook = true;
+    if (save || k === 2) b.hookDev = 'sketch';
+  }
+}
+/* v1.011 BLOOM: while a build opens the filter, the notes open up with it: chords, strings, hook and guitar ring longer and sit deeper in the hall,
+   growing bar by bar; on the drop the mix is dry and tight again (the hall's own tail rings out naturally) */
+function markBloom(at) {
+  const x4 = at(4),
+    x7 = at(7);
+  if (!x4 || !x7 || x7.sweep < x4.sweep + 0.15) return;
+  for (let i = 4; i < 8; i++) {
+    const x = at(i);
+    if (x && x.sweep < 0.97) x.bloom = Math.max(x.bloom || 0, (i - 3) / 4);
+  }
+}
+const BLOOM = [];
+function bloomBar(b, nb, t, dur) {
+  const a = (b && b.bloom) || 0,
+    z = a && nb && nb.bloom > a ? nb.bloom : a;
+  if (S.bloom === false) return;
+  if (a) {
+    BLOOM.push([t, t + dur, a, z]);
+    if (BLOOM.length > 6) BLOOM.shift();
+  }
+  if (!M.verbSend) return;
+  const g = M.verbSend.gain,
+    base = ((S.fxNow && S.fxNow.rv) || 0) * 0.8;
+  if (!a) {
+    if (S.bloomOn) {
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(base, t, 0.1);
+      S.bloomOn = 0;
+    }
+    return;
+  }
+  S.bloomOn = 1;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(base + 0.34 * a, t);
+  g.linearRampToValueAtTime(base + 0.34 * z, t + dur);
+}
+function bloomAt(t) {
+  for (let i = BLOOM.length - 1; i >= 0; i--) {
+    const [s, e, a, z] = BLOOM[i];
+    if (t >= s && t < e) return a + ((z - a) * (t - s)) / (e - s);
+  }
+  return 0;
+}
+/* how much longer a note rings in a bloom: k = 1 doubles it at the top of the build */
+const bloomLen = (t, k) => (BLOOM.length ? 1 + k * bloomAt(t) : 1);

@@ -284,6 +284,7 @@ function chankHit(t, notes, kind, up, vel, len) {
     return m;
   });
   if (notes.length > 1) notes = rubGuard('chank', t, notes, S.ciNow);
+  if (len) len *= bloomLen(t, 0.5);
   /* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */ const ghost =
     kind === 'g';
   if (ghost) {
@@ -460,7 +461,7 @@ function keysNote(t, notes, len, o) {
   }
   {
     const str = o && (o.forceStr || o.swell);
-    len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1);
+    len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1) * bloomLen(t, str ? 1 : 1.2);
     if (!str) attOn('keys', t);
     else {
       o = { ...o, a: strAtt(o.a ?? (o.swell ? 0.35 : 0.14)), reg: strReg(o.reg ?? 0.42) };
@@ -690,6 +691,7 @@ function gtrLine(t, m, len) {
 function leadNote(t, m, len, slide, op) {
   op = op || {};
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
+  if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
   if (!slide) attOn('lead', t);
@@ -858,7 +860,7 @@ function hsPitch(e, ci, nci) {
   return out;
 }
 function hsNote(t, m, len, slide, vel) {
-  len = (len || 0.4) * kn('hstr', 'len', 1);
+  len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   m = drift(m, t);
   const SP = strP(),
