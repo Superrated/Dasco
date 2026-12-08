@@ -254,27 +254,31 @@ function smpTop(p) {
       saveSoon();
       redo();
     };
+    const beat = () => (60 / DIG.bpm) * DIG.buf.sampleRate,
+      mv = d => fix(() => (DIG.st = clamp(DIG.st + d, 0, DIG.buf.length - 1)));
     const fine = [
       rowOf(
         'playrow',
         act('− BPM', fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))),
-        act(DIG.bpm.toFixed(1) + ' BPM ⇄', fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))),
-        act('+ BPM', fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5))))
-      ),
-      rowOf(
-        'playrow',
-        act('◂ NUDGE', fix(() => (DIG.st = Math.max(0, DIG.st - DIG.buf.sampleRate * 0.01)))),
+        act(DIG.bpm.toFixed(1) + ' ⇄', fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))),
+        act('+ BPM', fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))),
         act(
-          S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
+          S.smpKey !== false ? 'KEY ✓' : 'KEY',
           () => {
             S.smpKey = S.smpKey === false;
-            sgtSay(S.smpKey ? 'Tuned to your key.' : 'In its own key.');
+            sgtSay(S.smpKey ? 'KEY MATCH on: tuned to your key.' : 'KEY MATCH off: in its own key.');
             saveSoon();
             redo();
           },
           S.smpKey !== false ? 'on' : ''
-        ),
-        act('NUDGE ▸', fix(() => (DIG.st = Math.min(DIG.buf.length - 1, DIG.st + DIG.buf.sampleRate * 0.01))))
+        )
+      ),
+      rowOf(
+        'playrow',
+        act('◂ BEAT', () => mv(-beat())()),
+        act('◂ NUDGE', mv(-DIG.buf.sampleRate * 0.01)),
+        act('NUDGE ▸', mv(DIG.buf.sampleRate * 0.01)),
+        act('BEAT ▸', () => mv(beat())())
       )
     ];
     R.push(
