@@ -1,6 +1,7 @@
 function playVox(i, t) {
   const v = S.vox[i];
-  if (!v.buf || !ctx || S.voxSilent) return;
+  /* v1.191 any SOLO (the loop's SOLO, the sample pick page, a part's SOLO) silences the vocals too, unless the vocals themselves are soloed */
+  if (!v.buf || !ctx || S.voxSilent || (S.smpSolo && smpOn()) || (S.walkSolo && S.walkSolo !== 'vox')) return;
   if (v.rev && !v.bufR) {
     const d = v.buf.getChannelData(0),
       r = ctx.createBuffer(1, d.length, v.buf.sampleRate),

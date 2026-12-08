@@ -7067,7 +7067,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.190';
+const VERSION = '1.191';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -21345,7 +21345,8 @@ const keysKind = () => S.keysSound || ERA[S.era].keys;
 /* ===== 44-vocals.js ===== */
 function playVox(i, t) {
   const v = S.vox[i];
-  if (!v.buf || !ctx || S.voxSilent) return;
+  /* v1.191 any SOLO (the loop's SOLO, the sample pick page, a part's SOLO) silences the vocals too, unless the vocals themselves are soloed */
+  if (!v.buf || !ctx || S.voxSilent || (S.smpSolo && smpOn()) || (S.walkSolo && S.walkSolo !== 'vox')) return;
   if (v.rev && !v.bufR) {
     const d = v.buf.getChannelData(0),
       r = ctx.createBuffer(1, d.length, v.buf.sampleRate),
@@ -29913,6 +29914,17 @@ function smpTop(p) {
             }
           },
           'kset'
+        ),
+        /* v1.191 the pick page starts soloed (no band, no vocals); this button brings the band back to hear the cut in the groove, and back */
+        act(
+          S.smpSolo ? '🎧 SOLO' : '🎧 WITH BAND',
+          () => {
+            ensureAudio();
+            S.smpSolo = !S.smpSolo;
+            if (!S.playing) start();
+            redo();
+          },
+          'kset' + (S.smpSolo ? ' on' : '')
         )
       )
     );

@@ -301,6 +301,17 @@ function smpTop(p) {
             }
           },
           'kset'
+        ),
+        /* v1.191 the pick page starts soloed (no band, no vocals); this button brings the band back to hear the cut in the groove, and back */
+        act(
+          S.smpSolo ? '🎧 SOLO' : '🎧 WITH BAND',
+          () => {
+            ensureAudio();
+            S.smpSolo = !S.smpSolo;
+            if (!S.playing) start();
+            redo();
+          },
+          'kset' + (S.smpSolo ? ' on' : '')
         )
       )
     );
