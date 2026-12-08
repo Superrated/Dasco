@@ -500,7 +500,7 @@ function m1PianoChord(t, notes, len, vel) {
   n.connect(nb).connect(ng).connect(out);
 }
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
-const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kevolve', squelch: 'ksquelch' },
+const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kdeep', squelch: 'ksquelch' },
   PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
 /* v1.108 the time of the last chord stab: the guitar (which now plays after the chords) answers it with a muted chop */
 let keysStabT = -1;

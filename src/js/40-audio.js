@@ -968,7 +968,7 @@ const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: 
 const KEYS_CHAR = {
   rhodes: [0.38, 1], wurli: [0.48, 1.5], dxep: [0.45, 2], piano: [0.42, 2.5], m1piano: [0.48, 2.5], bitstr: [0.05, 0],
   clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], strings: [0.22, 0],
-  fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.3, 0], squelch: [0.55, 0]
+  fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.4, 1], squelch: [0.55, 0]
 };
 const gritOf = p =>
   S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : p === 'keys' && KEYS_CHAR[sndId('keys')] ? KEYS_CHAR[sndId('keys')][0] : GRIT_DEF[p];

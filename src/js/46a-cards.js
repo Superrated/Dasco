@@ -312,7 +312,7 @@ const KEYS_FAM = [
   ['piano', 'm1piano', 'm1piano'],
   ['organ'],
   ['clav', 'fmclav'],
-  ['brass', 'vapoly', 'squelch'] /* v1.161 MOTION KEYS (vasyncs) no longer dealt: it sounded garbled */,
+  ['brass', 'vapoly', 'vasyncs', 'squelch'] /* v1.162 vasyncs is now DEEP STAB */,
   ['pad', 'strings', 'bitstr']
 ];
 let keysFamLast = [];

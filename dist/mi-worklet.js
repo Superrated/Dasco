@@ -436,6 +436,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   /* v1.0 SQUELCH STAB: two detuned saws behind a resonant filter that OPENS during each note (fa = how long the opening takes), the chord stab of early-90s deep house.
      Measured on a reference record: the stab starts around 2.5 kHz and is at 3.8 kHz a 16th later */
   ksquelch: { s1: .5, s2: .5, dt: 1.007, m2: .75, cut: 2.4, env: 5, q: 2.4, a: .004, d: .45, sus: .55, vib: 0, fa: .1 },
+  /* v1.162 DEEP STAB (took MOTION KEYS' place, Wim: garbled): the classic deep house chord stab. Two slightly detuned saws, a dark filter
+     that snaps open on the hit and closes fast, a short body, no sustain to speak of: it plays the rhythm, the echo does the rest */
+  kdeep: { s1: .55, s2: .45, dt: 1.005, m2: .55, cut: 1.5, env: 3.4, q: 1.3, a: .003, d: .3, sus: .16, vib: 0 },
   kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .006, d: .5, sus: .65, vib: .03, mo: 1 },
   bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
   bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },

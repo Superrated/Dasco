@@ -925,7 +925,7 @@ const SOUNDS = {
     ['fmep', 'FM E.PIANO'],
     ['fmclav', 'FM CLAV'],
     ['vapoly', 'POLY SYNTH'],
-    ['vasyncs', 'MOTION KEYS'],
+    ['vasyncs', 'DEEP STAB'],
     ['squelch', 'SQUELCH STAB']
   ],
   /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
@@ -1286,7 +1286,7 @@ const TRIM = {
     fmep: -7.6,
     fmclav: 0.6,
     vapoly: -0.4,
-    vasyncs: -1.5,
+    vasyncs: -3.8,
     squelch: -9.5,
     piano: 4,
     m1piano: 7.3,
