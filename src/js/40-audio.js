@@ -988,7 +988,7 @@ function setSpace() {
 }
 
 /* RESET AUDIO: close the audio engine and start a fresh one (fixes stutter after the phone hiccups) */
-function resetAudio(keep, quiet) {
+function resetAudio(keep, hush) {
   const was = S.playing;
   if (was) stop();
   try {
@@ -1009,8 +1009,8 @@ function resetAudio(keep, quiet) {
     ksCache.clear();
   }
   ensureAudio();
-  if (was && !quiet) setTimeout(start, 250);
-  if (!quiet) toast('Audio reset');
+  if (was && !hush) setTimeout(start, 250);
+  if (!hush) toast('Audio reset');
 }
 /* STOP: fade out, then start the sound engine fresh (sample buffers are kept, so it is quick). Clears any stutter or stuck notes. */
 function stopAndReset() {

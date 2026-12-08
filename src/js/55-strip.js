@@ -222,7 +222,7 @@ function stripDown(i) {
   }
   [...$('#strip').children].forEach((c, k) => c.classList.toggle('hit', k === i));
 }
-function stripUp(quiet) {
+function stripUp(hush) {
   if (!liveNote) return;
   try {
     liveNote.h.stop(ctx.currentTime);
@@ -234,5 +234,5 @@ function stripUp(quiet) {
     if (liveNote.rec.w) padLen(liveNote.rec);
   }
   liveNote = null;
-  if (!quiet) [...$('#strip').children].forEach(c => c.classList.remove('hit'));
+  if (!hush) [...$('#strip').children].forEach(c => c.classList.remove('hit'));
 }

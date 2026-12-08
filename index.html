@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.145';
+const VERSION = '1.146';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -17441,7 +17441,7 @@ function setSpace() {
 }
 
 /* RESET AUDIO: close the audio engine and start a fresh one (fixes stutter after the phone hiccups) */
-function resetAudio(keep, quiet) {
+function resetAudio(keep, hush) {
   const was = S.playing;
   if (was) stop();
   try {
@@ -17462,8 +17462,8 @@ function resetAudio(keep, quiet) {
     ksCache.clear();
   }
   ensureAudio();
-  if (was && !quiet) setTimeout(start, 250);
-  if (!quiet) toast('Audio reset');
+  if (was && !hush) setTimeout(start, 250);
+  if (!hush) toast('Audio reset');
 }
 /* STOP: fade out, then start the sound engine fresh (sample buffers are kept, so it is quick). Clears any stutter or stuck notes. */
 function stopAndReset() {
@@ -37393,7 +37393,7 @@ function stripDown(i) {
   }
   [...$('#strip').children].forEach((c, k) => c.classList.toggle('hit', k === i));
 }
-function stripUp(quiet) {
+function stripUp(hush) {
   if (!liveNote) return;
   try {
     liveNote.h.stop(ctx.currentTime);
@@ -37405,7 +37405,7 @@ function stripUp(quiet) {
     if (liveNote.rec.w) padLen(liveNote.rec);
   }
   liveNote = null;
-  if (!quiet) [...$('#strip').children].forEach(c => c.classList.remove('hit'));
+  if (!hush) [...$('#strip').children].forEach(c => c.classList.remove('hit'));
 }
 /* ===== 56-mine.js ===== */
 /* ---------- v0.215 MINE: the 6th card on every layer. PICK any pattern from the library (best rated first), or WRITE your own hook ----------
