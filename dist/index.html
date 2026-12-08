@@ -6380,7 +6380,7 @@ let voxRun=null;try{S.voxPhones=localStorage.getItem('dd_phones')==='1'}catch(e)
 async function voxGuided(st,ball,done){const bl=60/S.bpm,hp=!!S.voxPhones,BARS=2;let dead=false,raf=0,tm=0;
   await micStart(null,null);if(!micRec)return;
   const t0=ctx.currentTime+.3,tS=t0+4*bl,tE=tS+BARS*4*bl;let m=60+((S.key%12)+12)%12;if(m>67)m-=12;
-  for(let k=0;k<4;k++)voxBeep(t0+k*bl,k===0?1600:1100,.035,.22);voxBeep(t0,440*Math.pow(2,(m-69)/12),bl*3.5,.1,'triangle');
+  for(let k=0;k<4;k++)voxBeep(t0+k*bl,k===0?1600:1100,.035,.22);/* the starting note sounds in two octaves at once, so a low voice and a high voice both find it */voxBeep(t0,440*Math.pow(2,(m-69)/12),bl*3.5,.08,'triangle');voxBeep(t0,440*Math.pow(2,(m-81)/12),bl*3.5,.045,'sawtooth');
   const fin=keep=>{if(dead)return;dead=true;cancelAnimationFrame(raf);clearTimeout(tm);voxRun=null;ball.hidden=true;if(hp&&S.playing)stop();const t0r=micRec&&micRec.t0,raw=micRec?micRec.stop():null;if(!keep){done(null,true);return}
    if(!raw||t0r==null){done(null);return}const sr=raw.sampleRate,a=Math.max(0,Math.floor((tS-.12-t0r)*sr));if(a>=raw.length-sr*.2){done(null);return}const cut=ctx.createBuffer(1,raw.length-a,sr);cut.getChannelData(0).set(raw.getChannelData(0).subarray(a));done(cut)};
   if(hp)tm=setTimeout(()=>{if(dead)return;try{M.out.gain.cancelScheduledValues(ctx.currentTime);M.out.gain.setValueAtTime(1,ctx.currentTime);start()}catch(e){}},Math.max(0,(tS-ctx.currentTime-.08)*1000));
@@ -6406,7 +6406,7 @@ function voxSheet(i,tab){ensureAudio();const v=S.vox[i];S.voxTab=tab||S.voxTab||
  sheet(b=>{const T=S.voxTab,go=t=>{S.voxTab=t;voxSheet(i)},play=()=>{if(v.buf)voxPreview(i)};
   const tabs=el('div','seg ktabs vtabs');[['get','GET'],['style','STYLE'],['when','WHEN']].forEach(([k,l])=>{const x=btn(l,()=>go(k));if(T===k)x.classList.add('on');if(k!=='get'&&!v.buf)x.disabled=true;tabs.append(x)});
   b.append(el('h2','','VOCAL '+(i+1)+(v.name?' · '+v.name.toUpperCase().slice(0,16):'')),tabs);
-  if(T==='get'){const st=el('p','',v.buf?(S.voxJust===i?'Got it! You hear it in the groove. Not happy? Tap AGAIN.':'Loaded, '+v.buf.duration.toFixed(1)+' s. Trimmed and set to the right loudness for you.'):'Tap REC. Four clicks and your starting note, then sing for 2 bars.');
+  if(T==='get'){const st=el('p','',v.buf?(S.voxJust===i?'Got it! You hear it in the groove. Not happy? Tap AGAIN.':'Loaded, '+v.buf.duration.toFixed(1)+' s. Trimmed and set to the right loudness for you.'):'Tap REC. Four clicks and your starting note (low and high), then sing for 2 bars.');
    const got=(t,name,rec)=>{v.buf=autoLoud(t);v.bufOrig=null;v.trim=null;v.bufR=null;v.bufT=null;v.bufF=null;v.plan=false;v.name=name;/* a sung take gets the gentle KEY FIX and is heard in the groove straight away */if(rec){v.fix=true;S.voxJust=i}try{voxSave(v.buf,name,null)}catch(e){}if(rec&&!S.playing)start();else playVox(i,ctx.currentTime+.05);refresh();voxSheet(i,'get')};
    const mkIn=(txt,cap,id)=>{const l=el('label','fbtn',txt);const inp=el('input');inp.type='file';inp.accept=cap?'video/*':'audio/*,video/*';inp.id=id;if(cap)inp.setAttribute('capture','user');l.htmlFor=id;
     inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;st.textContent='Reading the sound...';try{const dec=await clipAudio(f,ms=>{st.textContent='Reading the sound... '+ms+' s'});const t=trimBuf(dec);if(!t)throw 0;got(t,f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,40))}catch(e){st.textContent='No sound could be read from that clip. Try an mp3, m4a, wav or a video.'}});l.append(inp);return l};
