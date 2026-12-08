@@ -1500,7 +1500,7 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
-      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('TEST OPENVERSE', () => ovTest())] : []),
+      ...(isDev() ? [btn('RATE ALL', () => rateSheet())] : []),
       btn('CLOSE', closeSheet)
     );
   });
