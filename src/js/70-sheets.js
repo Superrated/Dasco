@@ -637,6 +637,81 @@ function autoLoud(buf) {
   for (let i = 0; i < d.length; i++) o[i] = d[i] * g;
   return out;
 }
+/* ---------- v1.141 VOCAL GUIDE: a TIPS page (a good take, what to sing, the 3 steps) and Sgt. Groove walking you through, step by step ---------- */
+const VOX_TIPS_PAGES = [
+  [
+    'GOOD TAKE',
+    [
+      'Soft room: a closet full of clothes or a duvet over your head beats a bathroom.',
+      'Phone a hand-width from your mouth, a little to the side: no pops on P and B.',
+      "Don't cover the mic: it's at the bottom of the phone.",
+      'Headphones ON: you hear the groove, and the band does not leak in.',
+      'Sing out like on stage. A shy voice sounds thin on a phone.',
+      'Do three takes, keep the best. AGAIN costs nothing.'
+    ]
+  ],
+  [
+    'WHAT TO SING',
+    [
+      'One short line, two or four times. House loves repeating.',
+      'Long vowels (ooh, aah, yeah) for DIVA and HARMONY.',
+      'Short words (hey, go, move, come on) for CHOPS.',
+      'A shout or a spoken line for RADIO.',
+      'Hum the hook first, then put words on it. TO HOOK tuning locks onto it.',
+      'The beeps give your starting note: begin on it.'
+    ]
+  ],
+  [
+    'THE 3 STEPS',
+    [
+      '1  GET: tap REC and sing 2 bars, or load a FILE, or pick from LIBRARY.',
+      '2  STYLE: tap one sound card. It plays straight away.',
+      '   FINE TUNE: tuning, pitch, echo, space, start and end.',
+      '3  WHEN: where it sings in the song. AUTO is fine.',
+      'Four VOCAL pads: one for the hook line, one for a shout, one for the break...'
+    ]
+  ]
+];
+function voxTipsSheet(i, pg) {
+  pg = pg || 0;
+  sheet(b => {
+    const tabs = el('div', 'seg');
+    VOX_TIPS_PAGES.forEach(([l], k) => {
+      const x = btn(l, () => voxTipsSheet(i, k));
+      if (k === pg) x.classList.add('on');
+      tabs.append(x);
+    });
+    const ul = el('div', 'vtips');
+    ul.style.cssText = 'display:flex;flex-direction:column;gap:9px;margin:10px 2px;line-height:1.35';
+    VOX_TIPS_PAGES[pg][1].forEach(t => ul.append(el('p', '', (/^\d|^ /.test(t) ? '' : '• ') + t)));
+    b.append(el('h2', '', 'VOCAL TIPS'), row(tabs), ul, row(btn('◂ BACK', () => voxSheet(i, 'get'), 'gold')));
+  });
+}
+/* Sgt. Groove's walk: the next step after each one, only the first few times (dd_voxguide counts) */
+const VOX_GUIDE = {
+  got: 'Nice take! Next step: tap STYLE and pick a sound card. Try TUNED or DIVA first.',
+  styled: 'Sounds good. Last step: WHEN picks where it sings in the song. AUTO already does a fine job.'
+};
+let voxTipN = 0;
+function voxGuideSay(what) {
+  try {
+    if (what === 'tip') {
+      const all = VOX_TIPS_PAGES[0][1].concat(VOX_TIPS_PAGES[1][1]);
+      let n = +(localStorage.getItem('dd_voxtip') || 0);
+      if (voxTipN++ % 2) return;
+      sgtSay('Recording tip: ' + all[n % all.length] + ' More under 💡 TIPS.');
+      localStorage.setItem('dd_voxtip', String(n + 1));
+      return;
+    }
+    const k = 'dd_voxguide_' + what,
+      n = +(localStorage.getItem(k) || 0);
+    if (n >= 3) return;
+    localStorage.setItem(k, String(n + 1));
+    sgtSay(VOX_GUIDE[what]);
+  } catch (e) {
+    quiet(e);
+  }
+}
 function voxSheet(i, tab) {
   ensureAudio();
   const v = S.vox[i];
@@ -693,6 +768,7 @@ function voxSheet(i, tab) {
         }
         if (rec && !S.playing) start();
         else playVox(i, ctx.currentTime + 0.05);
+        if (!rec) voxGuideSay('got');
         refresh();
         voxSheet(i, 'get');
       };
@@ -763,6 +839,7 @@ function voxSheet(i, tab) {
                 .then(r => {
                   got(r.buf, nm, true);
                   sgtSay(studioTip(r.info));
+                  setTimeout(() => voxGuideSay('got'), 4500);
                 })
                 .catch(e => {
                   quiet(e);
@@ -800,9 +877,12 @@ function voxSheet(i, tab) {
         row(
           ...(S.micBlocked ? [mkIn('CAMERA', true, 'vxRec')] : []),
           mkIn('FILE', false, 'vxFile'),
-          btn('LIBRARY', () => voxLibPick(i))
+          btn('LIBRARY', () => voxLibPick(i)),
+          btn('💡 TIPS', () => voxTipsSheet(i))
         )
       );
+      /* v1.141 no take yet: Sgt. Groove gives one recording tip each time (a new one every visit) */
+      if (!v.buf) voxGuideSay('tip');
       if (v.buf)
         b.append(
           row(
@@ -834,6 +914,7 @@ function voxSheet(i, tab) {
               if (k === 'diva' || k === 'harmony') voxSSMode(v, k === 'diva' ? 'diva' : 'harm');
               if (k === 'harmony' || k === 'chops' || k === 'tuned') voxSSGet(v);
               sgtSay(VOX_CARD_TIPS[k]);
+              setTimeout(() => voxGuideSay('styled'), 4000);
               voxSheet(i, 'style');
               play();
             });
