@@ -994,13 +994,7 @@ function drawKnobs(p) {
     tools.append(hb);
   }
   if (p === 'lead') {
-    const pb = kchip('cyc', 'SCALE', S.penta ? '5 NOTES' : '7 NOTES', () => {
-      S.penta = !S.penta;
-      kset(pb, S.penta ? '5 NOTES' : '7 NOTES');
-      sgtSay(S.penta ? 'Pentatonic. Five safe notes, pure funk.' : 'All seven notes of the scale.');
-      saveSoon();
-    });
-    tools.append(pb);
+    /* v1.2 the SCALE chip (5 / 7 notes) is gone, one button less: 🎯 FIT in the writer and HUM IT keeps notes off the chords' toes now */
     const arp = hookKind() === 'arp';
     tools.append(
       kchip(

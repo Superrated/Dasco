@@ -55,7 +55,6 @@ const SGT_HINTS = {
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum two bars, they become the hook.'],
-    ['SCALE', 'SCALE: 5 notes is safe and funky, 7 is the full scale.'],
     ['ARP', 'ARP turns the hook into rolling chord notes.'],
     ['DOUBLED', 'DOUBLED adds a second line an octave apart.'],
     ['PLAYS', 'PLAYS: how often the hook comes round.'],

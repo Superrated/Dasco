@@ -7068,7 +7068,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.2';
+const VERSION = '1.201';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -26089,7 +26089,7 @@ function applyCard(c) {
       S.keysLift = c.f.lift || null;
     }
   }
-  if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = false;
+  if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = S.penta = false;
   if (c.p === 'lead' && c.f && c.f.hook != null) {
     const H = hookOf(c.f);
     S.leadDbl = H.dbl || 0;
@@ -28313,13 +28313,7 @@ function drawKnobs(p) {
     tools.append(hb);
   }
   if (p === 'lead') {
-    const pb = kchip('cyc', 'SCALE', S.penta ? '5 NOTES' : '7 NOTES', () => {
-      S.penta = !S.penta;
-      kset(pb, S.penta ? '5 NOTES' : '7 NOTES');
-      sgtSay(S.penta ? 'Pentatonic. Five safe notes, pure funk.' : 'All seven notes of the scale.');
-      saveSoon();
-    });
-    tools.append(pb);
+    /* v1.2 the SCALE chip (5 / 7 notes) is gone, one button less: 🎯 FIT in the writer and HUM IT keeps notes off the chords' toes now */
     const arp = hookKind() === 'arp';
     tools.append(
       kchip(
@@ -30610,7 +30604,6 @@ const SGT_HINTS = {
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum two bars, they become the hook.'],
-    ['SCALE', 'SCALE: 5 notes is safe and funky, 7 is the full scale.'],
     ['ARP', 'ARP turns the hook into rolling chord notes.'],
     ['DOUBLED', 'DOUBLED adds a second line an octave apart.'],
     ['PLAYS', 'PLAYS: how often the hook comes round.'],

@@ -745,7 +745,7 @@ function applyCard(c) {
       S.keysLift = c.f.lift || null;
     }
   }
-  if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = false;
+  if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = S.penta = false;
   if (c.p === 'lead' && c.f && c.f.hook != null) {
     const H = hookOf(c.f);
     S.leadDbl = H.dbl || 0;
