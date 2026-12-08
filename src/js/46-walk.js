@@ -99,11 +99,21 @@ function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c
   if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=hookOf(c.f);S.leadDbl=H.dbl||0}
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);/* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
-  if(false){}else{S.walk.cur[c.p]=c;sgtSay(bandTip(c.p)||(c.mem?rnd(['Chord memory! One shape, slid to every chord. Pure 90s house.','One chord shape on every root, like an old sampler, kept in your key.','Memory stab. Same shape, new root, every bar.']):'')||(c.title?c.title.charAt(0)+c.title.slice(1).toLowerCase()+'. ':'')+rnd(SGT[c.p].ok))}
+  if(false){}else{S.walk.cur[c.p]=c;sgtSay(bandTip(c.p)||(c.mem?rnd(['Chord memory! One shape, slid to every chord. Pure 90s house.','One chord shape on every root, like an old sampler, kept in your key.','Memory stab. Same shape, new root, every bar.']):'')||theoryBite(c.p)||(c.title?c.title.charAt(0)+c.title.slice(1).toLowerCase()+'. ':'')+rnd(SGT[c.p].ok))}
   S.walk.cur[c.p]=c;dirty();refreshWalk();saveSoon()}
 function pickCard(c){ensureAudio();if(c.p==='bpm'){pickBpm(c);return}if(c.mine){const O=mineOwn(c.p).find(x=>x.n===c.mn);if(O){mineApply(c.p,O);if(!S.playing)start();refreshWalk();saveSoon()}return}if(c.loop){const v=LOOP_LIST.find(x=>x.id===c.lid);if(!v){sgtSay('That loop is gone from MY LOOPS.');return}if(SMP&&SMP.lid===c.lid&&S.smp.on){goStep(WALK.indexOf('sample'));return}loopLoad(v);SMP.lid=c.lid;smpMixSet('lead');S.smp.on=true;S.smpView='play';sgtSay('Your loop '+v.name+' takes the hook. Tap it again to shape it on SAMPLE IT.');refreshWalk();saveSoon();return}const cur=S.walk.cur[c.p],again=S.qCard===c||(cur&&cur.rs===c.rs&&cur.title===c.title);
   /* the KEYS switch stays off while you pick progressions */if(S.players[c.p]&&S.players[c.p].mute&&c.p!=='keys'){S.players[c.p].mute=false;dirty()}if(again){S.wTweak=true;refreshWalk();const t=bandTip(c.p)||tweakLine(c.p);if(t)sgtSay(t);return}pushHist(c.p);if(S.playing)S.qCard=c;else{applyCard(c);start()}refreshWalk()}
 
+/* THEORY BITES: about one card pick in three, Sgt. Groove teaches one small piece of music theory about the part on screen (never the same one twice in a row) */
+const THEORY={
+ drums:['Theory: four kicks in a bar is called four on the floor. The clap sits on beats 2 and 4.','Theory: the open hat lands between the kicks. That offbeat is the disco engine.','Theory: swing plays every second 16th a little late. That is the shuffle.'],
+ bass:['Theory: the bass plays the root, the note the chord is named after.','Theory: an octave is the same note, twice as high. Disco bass loves that jump.','Theory: bass and kick share the low end. When one hits, the other gives way.'],
+ keys:['Theory: a chord is notes stacked in thirds: root, third, fifth, seventh.','Theory: minor sounds moody, major sounds bright. The third decides.','Theory: the 9th is the second note of the scale, an octave up. It makes a chord rich.','Theory: a progression is a row of chords. Most house loops use four, some just one.'],
+ chank:['Theory: disco guitar is short muted chords on the 16ths. Rhythm first, notes second.','Theory: high, thin guitar chords leave room for the bass.'],
+ perc:['Theory: accents between the beats are called syncopation. Percussion lives there.','Theory: congas play low and high tones in turn. That is their melody.'],
+ lead:['Theory: a hook is short and repeats. Most use only three to five notes.','Theory: hook notes from the chord sound stable. The others add spice and want to move on.','Theory: call and response. One phrase asks, the next one answers.'],
+ hstr:['Theory: a held note that stays while the chords change is called a pedal.','Theory: a pickup is a short run that leads into the main note.','Theory: strings sit high above the band, so long notes do not get in the way.']};
+function theoryBite(p){const L=THEORY[p];if(!L||Math.random()>.33)return'';let t;do{t=rnd(L)}while(L.length>1&&t===theoryBite.last);theoryBite.last=t;return t}
 /* ---------- Sgt. Groove ---------- */
 let sgtText='',sgtBtns=null;
 function sgtSay(t,btns){sgtText=t;sgtBtns=btns||null;const b=$('#wsay');if(!b)return;b.textContent=t;if(btns){const r=el('div','wbtns');btns.forEach(([l,fn])=>{const x=el('button','',l);x.addEventListener('click',fn);r.append(x)});b.append(r)}

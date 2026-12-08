@@ -17,7 +17,7 @@ function nextBarTime(){if(!S.playing)return ctx.currentTime+.5;return S.nextT+((
 function start(){ensureAudio();if(S.playing)return;/* KEEP PITCH: stretch the loop before the first beat, not during it */try{if(SMP&&typeof smpPlayBuf==='function')smpPlayBuf(false)}catch(e){}S.playing=true;keepAwake(true);S.nextT=ctx.currentTime+.08;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
   if(S.mode==='track'){if(S.auto){const F=songOrder();let i=S.jumpPos!=null?S.jumpPos:F.indexOf(S.blk);S.jumpPos=null;if(i<0||S.songEnded)i=0;S.songEnded=false;S.songPos=i;S.blk=F[i]}S.plan=blockPlan(S.blk);S.pbar=-1;S.qBlk=null}
   applyScene(S.fx,.02);uiQ.length=0;refresh()}
-function stop(){S.playing=false;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);if(ctx&&M.sweepHP)M.sweepHP.frequency.setTargetAtTime(20,ctx.currentTime,.05);refresh();dirty()}
+function stop(){S.playing=false;VB=null;if(S.keyLift)keyLift(false);S.landDrop=null;keepAwake(false);uiQ.length=0;S.ui.s=-1;S.qChord=null;S.qBlk=null;S.live={};if(ctx&&M.cut)M.cut.gain.setTargetAtTime(1,ctx.currentTime,.01);if(ctx&&M.sweepLP)M.sweepLP.frequency.setTargetAtTime(20000,ctx.currentTime,.05);if(ctx&&M.sweepHP)M.sweepHP.frequency.setTargetAtTime(20,ctx.currentTime,.05);refresh();dirty()}
 const sweepHz=v=>Math.min(20000,260*Math.pow(2,v*6.3));
 
 /* v1.1 A9 BRASS FALL: a short saw that drops five semitones and fades, the horn fall-off at the end of a stab */
@@ -58,7 +58,7 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
    if(!S.visits||(S.auto&&S.songPos===0))S.visits={};S.visits[S.blk]=(S.visits[S.blk]||0)+1;S.plan=blockPlan(S.blk,S.visits[S.blk]-1);try{packStagger(S.prevBlk,S.plan)}catch(e){}S.blockFresh=true;if(S.mode==='track'&&S.songView==='mix')setTimeout(()=>songViewDraw(),120);
    if(S.landDrop){packLand(S.landDrop,S.plan);S.landDrop=null}if(S.landEpic){if(S.plan[0]&&S.blk!==5){S.plan.forEach(q=>q.ridePk=true)}S.landEpic=null}
    const pk=curPack(),kx=blkSet(BLOCKS[S.blk].id).key;if(kx==='up')keyLift(true);else if(kx==='home')keyLift(false);else if(pk&&pk.sig==='keyUp')keyLift(S.blk===6&&S.visits[6]>=2||(S.keyLift&&S.blk!==7&&S.blk!==0&&S.blk!==5))}
-  const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;
+  const b=thinBar(applyLive({...S.plan[S.pbar]})),nb=S.plan[S.pbar+1]||S.plan[0];S.curBar=b;x.b=b;{const v=b.vb?vbPair():null;if(String(v)!==String(VB)){VB=v;setCi(x)}}
   /* TRANSITIONS: the last bar of a block looks at the next block. Going up: a riser and a reverse snare into a crash.
      Going down: one beat of silence with an echo throw, so the drop lands. A fill already in that bar wins. */
   if(S.pbar===0&&S.land){if(!b.crash)b.crash=true;S.land=false}
@@ -82,14 +82,22 @@ function barStart(t,x){evoTick(t,16*x.d);try{keysMove(t)}catch(e){}
   /* v0.231 HOOK BLOOM: over the block the hook notes grow longer, its filter opens and its reverb grows */{const k=b.bloom;S.hookLenMul=k!=null?1+2.5*k:1;if(M.plSend&&M.plSend.lead){const base=M.plBase??(M.plBase=M.plSend.lead.gain.value);M.plSend.lead.gain.setTargetAtTime(k!=null?base+.55*k:base,t,.3)}if(M.lpf&&M.lpf.lead&&k!=null)M.lpf.lead.frequency.setTargetAtTime(900+11000*k*k,t,.4);else if(M.lpf&&M.lpf.lead&&S._bloomWas)M.lpf.lead.frequency.setTargetAtTime(lpfEff('lead'),t,.3);S._bloomWas=k!=null}if(b.vox&&!F.length){const v=S.vox.find((q,i)=>q.buf&&i===(S.abs>>5)%4)||S.vox.find(q=>q.buf);if(v)playVox(S.vox.indexOf(v),t)}}/* v0.230: the vocal plan places each vocal; live VOCALS still fires one */
   if(S.blockFresh&&b.parts.includes('keys')&&S.pbar===0)pullDown(t,x.ci);S.blockFresh=false}
 
-function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;/* the engine's tempo (for the WOBBLE bass) follows whatever changed it */if(schedStep.bpm!==S.bpm){schedStep.bpm=S.bpm;try{miPost({ev:'cfg',bpm:S.bpm})}catch(e){}}
-  const x={t,d,track,s:S.vstep%64,bs:S.vstep%16,bar:Math.floor(S.vstep/16)};
+/* VERSE B VAMP bass: a two-bar line of its own, the opposite of the verse (a busy verse gets a plain pump, a sparse verse gets octaves) */
+const VB_BASS={pump:"0 0 2 A,3 0 1 q,4 0 2,8 0 2 A,12 0 2,16 0 2 A,19 0 1 q,20 0 2,24 0 2 A,28 0 2,30 5 1",oct:"0 0 2 A,2 o 1,6 o 2,10 o 1,14 o 2,16 0 2 A,18 o 1,22 o 2,26 o 2,30 o 1"};
+function vbBass(){const A=patFor('bass','A'),n=A.filter(Boolean).length,id=n>22?'pump':'oct',C=vbBass.c||(vbBass.c={});if(!C[id]){const h=parseBass(VB_BASS[id],.6).slice(0,32);C[id]=h.concat(h.map(e=>e?{...e}:null))}return C[id]}
+function setCi(x){if(VB&&(S.mode!=='track'||!S.plan||!S.playing))VB=null;
   x.ci=slotAt(x.bar);x.nci=slotAt(x.bar+1);
+  /* VERSE B VAMP: the last bar before it already leans into the vamp, its own last bar leans back into the verse */
+  try{const cb=S.curBar;if(x.track&&cb&&cb.i===7){const nk=peekNext();if(VB&&nk!==S.blk)x.nci=slotRaw(x.bar+1);else if(!VB&&nk===3&&nk!==S.blk&&packVamp())x.nci=vbPair()[(x.bar+1)%2]}}catch(e){}
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
-  if(S.chordRate!==2&&splitBar(x.bar%4)&&x.bs>=8){x.ci=x.nci;x.nci=S.slots[(x.bar+2)%4]}/* v1.1 A6 TURNAROUND: every 8th bar plays the V chord, back into bar 1. PASSING CHORD: the last beat before a change slides in from a half step below */
+  if(!VB&&S.chordRate!==2&&splitBar(x.bar%4)&&x.bs>=8){x.ci=x.nci;x.nci=S.slots[(x.bar+2)%4]}/* v1.1 A6 TURNAROUND: every 8th bar plays the V chord, back into bar 1. PASSING CHORD: the last beat before a change slides in from a half step below */
   if(S.turnaround&&x.bar%8===7){if(x.bs<12||!S.passing)x.ci=10;x.nci=slotAt(x.bar+1)}
   if(S.passing&&x.bs>=12&&x.nci!==x.ci){const nc=CH[x.nci];CH[14]=CH[14]||{n:'pass'};CH[14].off=(nc.off+11)%12;CH[14].t=nc.t;CH[14].v=nc.v;CH[14].n=nc.n;x.ci=14}
   S.ciNow=x.ci;S.bsNow=x.bs;
+}
+function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;/* the engine's tempo (for the WOBBLE bass) follows whatever changed it */if(schedStep.bpm!==S.bpm){schedStep.bpm=S.bpm;try{miPost({ev:'cfg',bpm:S.bpm})}catch(e){}}
+  const x={t,d,track,s:S.vstep%64,bs:S.vstep%16,bar:Math.floor(S.vstep/16)};
+  setCi(x);
   if(x.bs===0)barStart(t,x);
   playLanes(x.s);smpStep(x);
   /* v1.1 fix: right after a block is picked or a groove is loaded the current bar can still be empty for a step; the plan's own bar is used then (it threw "cannot read 'parts' of null" and that step was lost) */
@@ -112,7 +120,7 @@ function schedStep(t){const d=sd(),track=S.mode==='track'&&S.plan;/* the engine'
   if(b&&b.hush&&x.bs>=12){if(x.bs===12){snare(t,1);if(b.dub)dubThrow(t,x.ci)}advance(t,x,false);return}
   x.on=p=>{if(!smpPartOn(p))return false;if(track&&b&&b.mute&&b.mute[p])return false;if(S.mode==='walk'){const i=WALK.indexOf(p);/* v1.0: everything you already picked keeps playing when you jump back to an earlier step */return i>=0&&(i<=S.walk.step||!!S.walk.cur[p])&&!S.players[p].mute}if(!track)return S.solo?S.solo===p:!S.players[p].mute;if(S.players[p].mute)return false;if(!b)return true;
    if(p==='lead')return !!b.hook;if(p==='hstr')return !!b.strings;if(p==='bass')return b.parts.includes(p)&&!b.bassOut;return b.parts.includes(p)};
-  x.pat=p=>patFor(p,track&&b&&b.groove==='B'?'B':'A');x.f=feelT;
+  x.pat=p=>p==='bass'&&track&&b&&b.vb?vbBass():patFor(p,track&&b&&b.groove==='B'?'B':'A');x.f=feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
   x.sw=x.s%2===1?(2*swing()-1)*d:0;const hu=human();x.jit=()=>(Math.random()*2-1)*(.0012+hu*.009);x.hv=()=>1-(.06+hu*.25)*Math.random();
   if(S.padErase)padEraseStep(x);
@@ -149,7 +157,7 @@ const PLAY={
   {const tl=kn('perc','tamb',.55);if(tl>.03&&!(x.s%2===1&&(busy16(x)||percRest()))){const bs=x.s%16,acc=bs%8===4?1:bs%2===0?.72:.45;tamb16(x.t+x.f('perc')+(x.s%2?x.sw:0)+x.jit()*.6,tl*acc*x.hv(),x.s%2===1)}}
   const ck=kn('perc','conga',1),sh=kn('perc','shk',1),cw=kn('perc','cow',1);if(e.hi)bongo(tp,true,ck*e.hi*x.hv());/* perc velocities come from the maps in 20-parts.js */if(e.lo)bongo(tp,false,ck*e.lo*x.hv());if(e.cb)cowbell(tp,cw*x.hv());
   if(e.sh)shaker(x.t+x.f('perc')+x.sw+x.jit(),sh*e.sh*x.hv(),x.s%2?.75:-.75);if(e.tb)tamb(tp,e.tb*x.hv())},
- bass(x){const st=bassStyle(),ci=!bassFollows()?S.slots[0]:x.ci,nci=!bassFollows()?S.slots[0]:x.nci;
+ bass(x){const st=bassStyle(),ci=!bassFollows()&&!VB?S.slots[0]:x.ci,nci=!bassFollows()&&!VB?S.slots[0]:x.nci;
   /* PULSE: the long notes pump in 8ths (deeper on the beat), MOVE sets how deep */
   if(st==='pulse'&&M.bassDuck&&x.s%2===0){const dp=.45+kn('bass','move',.5)*.45,t0=x.t+x.f('bass');M.bassDuck.gain.cancelScheduledValues(t0);M.bassDuck.gain.setTargetAtTime(1-dp*(x.s%4===0?1:.7),t0,.004);M.bassDuck.gain.setTargetAtTime(1,t0+.012,x.d*.55)}
   const e=x.pat('bass')[x.s];if(!e)return;let m;

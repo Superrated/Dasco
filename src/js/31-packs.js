@@ -195,7 +195,12 @@ const PACK_A11={modern:{chime:1},cosmic:{chime:1},garage:{ride:1},jack:{ride:1},
 const PACK_PARTY={philly:{brk:1},rink:{brk:1,land:1},jack:{whistle:1},modern:{land:1}};
 const PACK_FX={paris:{build:'flanger',groove:'hatsph'},munich:{build:'flanger'},italo:{build:'flanger'},cosmic:{brk:'phaser'},jack:{groove:'hatsph'},modern:{brk:'phaserLite'}};
 function fxMark(P,kind){if(kind==='flanger')P.forEach((b,i)=>{b.fx='flanger';b.fxAmt=.15+.85*i/(P.length-1)});else if(kind==='phaser')P.forEach(b=>{b.fx='phaser';b.fxAmt=.7});else if(kind==='phaserLite')P.forEach(b=>{b.fx='phaser';b.fxAmt=.35});else if(kind==='hatsph')P.forEach(b=>{b.fx='hatsph';b.fxAmt=.75})}
-function packPlan(P,k,v){const pk=curPack();if(!pk)return;{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove);const Z=PACK_A11[pk.id]||{};if(k===6&&Z.ride)P.forEach(b=>b.ridePk=true);const Y=PACK_PARTY[pk.id]||{};if(k===5&&Y.brk)P.forEach(b=>b.clapAlong=true);if(k===6&&Y.land){P[0].clapLand=true;P[1].clapLand=true}}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
+/* VERSE B VAMP: in these packs VERSE B plays two chords and a bassline of its own (the hook keeps its shape, the sample loop rests: it was cut to fit the verse chords).
+   STRIP-DOWN: in these packs the four bars before the last PEAK are only the kick and the hook */
+const PACK_VAMP={munich:1,italo:1,rink:1,sunset:1},PACK_STRIP={munich:1,italo:1,rink:1,garage:1};
+const packVamp=()=>{const pk=curPack();return!!(pk&&S.packMoves!==false&&PACK_VAMP[pk.id])};
+function lastPeakNext(){if(!S.auto)return false;const F=songOrder(),i=(S.songPos+1)%F.length;let j=i;while(F[j]===6)j++;return F[i]===6&&F[S.songPos]!==6&&!F.slice(j).includes(6)}
+function packPlan(P,k,v){const pk=curPack();if(!pk)return;if(k===3&&packVamp())P.forEach(b=>{b.vb=1;b.smp=false});{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove);const Z=PACK_A11[pk.id]||{};if(k===6&&Z.ride)P.forEach(b=>b.ridePk=true);const Y=PACK_PARTY[pk.id]||{};if(k===5&&Y.brk)P.forEach(b=>b.clapAlong=true);if(k===6&&Y.land){P[0].clapLand=true;P[1].clapLand=true}}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
   if(o){if(o.parts&&k!==5)P.forEach(b=>b.parts=o.parts.slice());if(o.sweep)P.forEach((b,i)=>b.sweep=Math.min(b.sweep,o.sweep[0]+(o.sweep[1]-o.sweep[0])*i/7));if(o.set)P.forEach(b=>Object.assign(b,o.set))}
   if(k===5&&BRK_PARTS[pk.brk]){P.forEach(b=>{b.parts=BRK_PARTS[pk.brk].slice();if(b.parts.includes('lead'))b.hook=true;if(pk.brk==='beatless')b.strings=b.strings||'swell';if(pk.brk==='topsOnly')b.noKick=true;
     /* the block's stock riser + snare roll make way for the pack's own big build */b.riser=0;b.roll=0});
@@ -215,6 +220,7 @@ function packBuild(pk,b,r){const P=S.plan;if(!P)return;const at=i=>i===S.pbar?b:
   S.landDrop=(big&&pk.drop[1])||pk.drop[0];
   const own=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).build;if(own&&own!=='auto'){S.lastBuild=own;return}/* v0.231: the block's own BUILD-UP choice wins */
   if(P[0]&&P[0].pkBuild&&(P[0].pkBuild!=='none'||nk===5)){S.lastBuild=P[0].pkBuild;if(nk===5)S.landDrop=null;return}/* the BREAK already carries its build */
+  if(PACK_STRIP[pk.id]&&S.packMoves!==false&&nk===6&&S.blk!==5&&lastPeakNext()){applyBuild('kickHook',at);S.lastBuild='kickHook';return}
   const id=(big&&pk.build[1])||pk.build[0];applyBuild(id,at);packStages(at,big||nk===4||nk===6,true,big);/* v1.1: every step up into the HOOK or the PEAK is staged */S.lastBuild=id;{const F=PACK_FX[pk.id]||{},bx=S.plan[0]&&blkSet(BLOCKS[S.plan[0].blk].id).fx;if((PACK_PARTY[pk.id]||{}).whistle){const x=at(7);if(x)x.whistle=true}{const Z=PACK_A11[pk.id]||{},x=at(7);if(x&&Z.chime&&(big||nk===5))x.chime=true;if(x&&Z.timp&&big)x.timp=true}if(big&&F.build==='flanger'&&(!bx||bx==='auto'))for(let i=4;i<8;i++){const x=at(i);if(x){x.fx='flanger';x.fxAmt=.25*(i-3)}}}}
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk,b,r){const nk=typeof peekNext==='function'?peekNext():null,id=(nk!==5&&pk.down[1])||pk.down[0],P=S.plan,B=S.pbar===7?b:P[7];if(!B)return;
@@ -263,7 +269,7 @@ const PACK_ERA=Object.fromEntries(PACKS.map(p=>[p.id,p.era]));
 function setPack(id){S.pack=id;if(PACK_PUMP[id]!=null&&!S.pumpSet)S.pump=PACK_PUMP[id];S.era=PACK_ERA[id]||'disco';for(const k in _poCache)delete _poCache[k]}
 function pickPack(c){ensureAudio();if(S.playing){stop();S.tasterResume=1}setPack(c.pk);if(typeof refresh==='function')refresh();S.walk.cur.pack=c;const p=PACK_BY[c.pk],t=ctx.currentTime+.05;
   packTaster(p);
-  sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. Hear it all in the TRACK step.');refreshWalk();saveSoon()}
+  sgtSay(rnd(SGT.pack.ok)+' '+p.n.charAt(0)+p.n.slice(1).toLowerCase()+': '+p.d+'. '+(PACK_VAMP[p.id]?'Theory: VERSE B gets two chords of its own. A second section turns a loop into a song.':'Hear it all in the TRACK step.'));refreshWalk();saveSoon()}
 
 /* v0.221 TASTER: every pack sounds different. Two bars at your tempo: its build with its fill, then its drop and one bar of groove */
 function packTaster(p){if(!ctx)return;const d=60/S.bpm/4,t0=ctx.currentTime+.08,b1=t0,b2=t0+16*d,bld=p.build[0],dr=p.drop[0],fl=p.fill[0],ci=S.slots[0],ci2=S.slots[1]??S.slots[0];
@@ -299,6 +305,7 @@ function applyBuild(id,at){
   /* v0.221 */else if(id==='crash4'){at(7).crash4=true;at(6).roll=at(6).roll||.35}
   else if(id==='lighten'){at(4).thin=at(5).thin=true;at(6).thin=at(7).thin=true;at(7).noKick=true}
   else if(id==='stripDown'){at(5).thin=true;at(6).hatsOnly=at(7).hatsOnly=true;at(6).riser=at(6).riser||2}
+  else if(id==='kickHook'){for(let i=4;i<8;i++){const x=at(i);if(!x)continue;x.parts=['drums'];x.kickOnly=true;x.hook=true;x.strings=null;x.vox=false;x.tomFill=false;x.fill=null;x.smp=false}if(at(7))at(7).roll=.7}
   else if(id==='halfTime'){at(6).halfTime=at(7).halfTime=true}
   else if(id==='hookTease'){for(let i=4;i<8;i++){at(i).hook=true;at(i).sweep=Math.min(at(i).sweep,.38+.12*(i-4))}}
   else if(id==='stringSwell'){at(6).strings=at(7).strings='swell'}

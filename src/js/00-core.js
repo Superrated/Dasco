@@ -42,7 +42,14 @@ const chordName=i=>nn((S.key+CH[i].off)%12)+CH[i].n;
 /* v1.0: the bass follows the chords only once you picked chords (and said FOLLOW); before that it stays on the home chord */
 const bassFollows=()=>S.bassFollow!==false&&!!(S.walk&&S.walk.cur&&S.walk.cur.keys);
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
-const slotAt=bar=>S.chordRate===2?S.slots[Math.floor(bar/2)%4]:S.slots[((bar%4)+4)%4];
+/* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
+let VB=null;
+const slotRaw=bar=>S.chordRate===2?S.slots[Math.floor(bar/2)%4]:S.slots[((bar%4)+4)%4];
+const slotAt=bar=>VB?VB[((bar%2)+2)%2]:slotRaw(bar);
+/* the two vamp chords, by scale: the pair that shares the fewest chords with the verse wins (first pair on a tie); never a diminished chord */
+const VB_PAIRS={aeolian:[[0,6],[4,5]],dorian:[[0,6],[1,5]],phrygian:[[0,5],[1,4]],harmonic:[[0,6],[4,2]],mixolydian:[[0,5],[2,5]],ionian:[[4,2],[2,3]]};
+function vbPair(){const P=(VB_PAIRS[S.scale]||VB_PAIRS.aeolian).filter(q=>q.every(c=>CH[c]&&CH[c].n!=='m7♭5')),sl=S.slots||[],sh=q=>q.filter(c=>sl.includes(c)||(c===6&&sl.includes(2))||(c===2&&sl.includes(6))).length;
+  if(!P.length)return[0,0];return P.slice().sort((a,b)=>sh(a)-sh(b))[0]}
 const bassCi=bar=>bassFollows()?slotAt(bar):S.slots[0];
 /* v1.1 BASS REGISTER, from 23 reference songs (Song Analyzer): their basses centre on A1 to A#1 and mostly sit between A1 and D2.
    The key note used to sit between C2 and B2, so in G, G#, A, A# and B the bass played a full octave above the records.
