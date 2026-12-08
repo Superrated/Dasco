@@ -287,6 +287,17 @@ async def mine_writes_what_the_cards_play(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def every_setting_is_saved_or_session(b, url):
+    """Every key of the state S is either saved with a groove (SONG_KEYS) or listed as session-only (SESSION_KEYS), after a busy session:
+    cards on every layer, a pack, song mode, a hook tweak, a vocal plan and the sampler page. A new setting that is in neither list fails here."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(deal(p)[0]);
+      setPack('paris');S.mode='track';try{buildBlocks()}catch(e){};start();await w(1200);stop();S.mode='walk';goStep(WALK.indexOf('lead'));S.wTweak=true;refreshWalk();
+      try{goStep(WALK.indexOf('sample'))}catch(e){};await w(200);const known=new Set([...SONG_KEYS,...SESSION_KEYS]);return Object.keys(S).filter(k=>!known.has(k))}''')
+    check(not r, f"settings in neither SONG_KEYS nor SESSION_KEYS (46f-grooves.js): {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def fast_export_matches_real_time(b, url):
     """EXPORT renders faster than real time on an offline copy of the engine. The 8-bar stems must match a real-time recording of the same groove
     (level within 3 dB, same length), the mix must not clip, and the live engine must be back afterwards. This is also the app's sound check."""

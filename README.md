@@ -19,6 +19,12 @@ A groovebox for disco, space disco, French and disco house, made for the phone.
 
 Sound engines include ports of Mutable Instruments Plaits (MIT licence, Emilie Gillet): drums, VA, FM, modal and particle percussion. The guitar is a Plaits/Rings string model plucked by a pick built from the Rings plucker and the Elements plectrum.
 
+## Rules for the code (v1.030)
+
+- **Errors:** never write an empty `catch (e) {}`. Write `catch (e) { quiet(e); }`: silent for players, logged once in the console in dev mode (tap the about line in MENU seven times).
+- **Saving:** every key of the state `S` is either saved with a groove (`SONG_KEYS` in `46f-grooves.js`) or listed as session-only (`SESSION_KEYS`, same file). The test `every_setting_is_saved_or_session` fails when a new key is in neither.
+- **The piano roll is view-only.** Notes are changed in MINE › WRITE, with NEW NOTES or with HUM IT.
+
 ## Tests
 
 `python3 tests/run.py` (see tests/README.md).
