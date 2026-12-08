@@ -720,17 +720,27 @@ function voxSheet(i, tab) {
                 st.textContent = 'Cancelled. Tap REC to try again.';
                 return;
               }
+              let rawPk = 0;
+              if (buf) for (const q of buf.getChannelData(0)) rawPk = Math.max(rawPk, Math.abs(q));
               const t = buf && trimBuf(buf);
               if (!t) {
                 st.textContent = 'Too quiet, nothing was kept. Sing a bit closer to the phone.';
                 return;
               }
-              got(
-                t,
+              const nm =
                 'Recording ' +
-                  new Date().toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
-                true
-              );
+                new Date().toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+              /* v1.137 STUDIO: the take is cleaned up like a studio vocal before it is kept; Sgt. Groove says what he heard */
+              st.textContent = 'Studio cleanup...';
+              studioVox(t, rawPk)
+                .then(r => {
+                  got(r.buf, nm, true);
+                  sgtSay(studioTip(r.info));
+                })
+                .catch(e => {
+                  quiet(e);
+                  got(t, nm, true);
+                });
             });
           } catch (e) {
             S.micBlocked = true;

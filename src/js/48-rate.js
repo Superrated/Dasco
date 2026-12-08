@@ -380,7 +380,14 @@ function rateText() {
           .map(k => {
             const n = k.split('/')[2],
               g = G[n] || {};
-            return 'GROOVE ' + n + ': ' + R0[k].slice(1) + '/10 · ' + (g.pack || '') + ' ' + (g.bpm || '') + ' ' + (g.key || '') + ' · ' + Object.entries(g.cards || {}).map(([p, c]) => p + ': ' + c).join(' | ');
+            const pr = RATE_PARTS.map(p => [p, R0['groove/part/' + n + '/' + p]])
+              .filter(([, v]) => v)
+              .map(([p, v]) => RATE_LABEL[p] + ' ' + v)
+              .join(', ');
+            return (
+              'GROOVE ' + n + ': ' + R0[k].slice(1) + '/10' + (pr ? ' [' + pr + ']' : '') + ' · ' + (g.pack || '') + ' ' + (g.bpm || '') + ' ' + (g.key || '') + ' · ' +
+              Object.entries(g.cards || {}).map(([p, c]) => p + ': ' + c).join(' | ')
+            );
           })
           .join('\n') +
         '\n';
@@ -521,7 +528,7 @@ function rateSheet(p) {
     b.append(
       el('h2', '', 'RATE · ' + RATE_LABEL[rateP]),
       steps,
-      tabs,
+      rateP === 'groove' && x ? rateGroovePartsUI(x.id) : tabs,
       el(
         'p',
         'rcount',
@@ -598,6 +605,34 @@ function rateSheet(p) {
       ta
     );
   });
+}
+/* v1.137 GROOVE REVIEW: the whole groove plays together; tap a part to mark it ✗ (not liked), tap again to clear.
+   Copied with the total and the note. */
+const RATE_PARTS = ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'],
+  RATE_PV = ['', 'bad'],
+  RATE_PI = { good: '✓', ok: '~', bad: '✗', '': '' };
+function rateGroovePartsUI(gid) {
+  const n = gid.split('/')[2],
+    box = el('div', 'rparts');
+  box.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0';
+  RATE_PARTS.forEach(p => {
+    const key = 'groove/part/' + n + '/' + p,
+      cur = () => rateLoad()[key] || '',
+      lab = () => RATE_LABEL[p] + (cur() ? ' ' + RATE_PI[cur()] : ''),
+      b = btn(lab(), () => {
+        const R = rateLoad(),
+          nx = RATE_PV[(RATE_PV.indexOf(cur()) + 1) % RATE_PV.length];
+        if (nx) R[key] = nx;
+        else delete R[key];
+        rateSave(R);
+        b.textContent = lab();
+        b.classList.toggle('on', !!nx);
+      });
+    if (cur()) b.classList.add('on');
+    b.style.padding = '8px 2px';
+    box.append(b);
+  });
+  return box;
 }
 function rateTake() {
   rateSnapTake();
