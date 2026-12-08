@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.017';
+const VERSION = '1.018';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -28854,6 +28854,14 @@ function hookFromHum(buf) {
       cur = s;
     } else phrase[cur].len++;
   }
+  /* keep the steps where the pattern writer can show them (3 to 17): move the whole phrase by octaves */
+  {
+    const ks = phrase.filter(Boolean).map(e => e.i);
+    let o = 0;
+    while (Math.min(...ks) + o < 3) o += 7;
+    while (Math.max(...ks) + o > 17 && Math.min(...ks) + o - 7 >= 3) o -= 7;
+    phrase.forEach(e => e && (e.i = Math.max(3, Math.min(17, e.i + o))));
+  }
   const Lp = (P.pat && P.pat.length) || 64,
     pat = Array(Lp).fill(null);
   for (let s = 0; s < Lp; s++) pat[s] = phrase[s % 32] ? { ...phrase[s % 32] } : null;
@@ -34524,7 +34532,21 @@ const MINE_W = {
     make: from => {
       const n = HOOK_LIB.filter(H => H.own).length + 1,
         sp = S.players.lead.spec,
-        F = from && sp && sp.hook != null ? hookOf(sp) : null,
+        /* v1.017 a hook you hummed (or made with NEW NOTES) is what you hear now: START FROM WHAT I HAVE copies that, not the card it came from */
+        LP = S.players.lead,
+        made = from && LP.kept && LP.pat && LP.pat.some(e => e && (e.fix || e.c != null)),
+        F = made
+          ? {
+              mode: LP.pat.some(e => e && e.c != null) ? 'chord' : 'scale',
+              ev: LP.pat
+                .map((e, i) => (e ? [i, e.c != null ? e.c : e.i - 3, e.len || 1, i % 4 === 0 ? 'ha' : 'h'] : null))
+                .filter(e => e && e[1] >= 0),
+              snd: (sp && sp.hook != null && hookOf(sp) ? hookOf(sp).snd : null) || ['vapluck', 'vasquare', 'fmclav'],
+              echo: 0.2
+            }
+          : from && sp && sp.hook != null
+            ? hookOf(sp)
+            : null,
         md = F ? F.mode || 'scale' : S.mineHookMode === 'scale' ? 'scale' : 'chord',
         H = {
           n: 'MY HOOK ' + n,

@@ -363,6 +363,14 @@ function hookFromHum(buf) {
       cur = s;
     } else phrase[cur].len++;
   }
+  /* keep the steps where the pattern writer can show them (3 to 17): move the whole phrase by octaves */
+  {
+    const ks = phrase.filter(Boolean).map(e => e.i);
+    let o = 0;
+    while (Math.min(...ks) + o < 3) o += 7;
+    while (Math.max(...ks) + o > 17 && Math.min(...ks) + o - 7 >= 3) o -= 7;
+    phrase.forEach(e => e && (e.i = Math.max(3, Math.min(17, e.i + o))));
+  }
   const Lp = (P.pat && P.pat.length) || 64,
     pat = Array(Lp).fill(null);
   for (let s = 0; s < Lp; s++) pat[s] = phrase[s % 32] ? { ...phrase[s % 32] } : null;

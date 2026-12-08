@@ -481,7 +481,21 @@ const MINE_W = {
     make: from => {
       const n = HOOK_LIB.filter(H => H.own).length + 1,
         sp = S.players.lead.spec,
-        F = from && sp && sp.hook != null ? hookOf(sp) : null,
+        /* v1.017 a hook you hummed (or made with NEW NOTES) is what you hear now: START FROM WHAT I HAVE copies that, not the card it came from */
+        LP = S.players.lead,
+        made = from && LP.kept && LP.pat && LP.pat.some(e => e && (e.fix || e.c != null)),
+        F = made
+          ? {
+              mode: LP.pat.some(e => e && e.c != null) ? 'chord' : 'scale',
+              ev: LP.pat
+                .map((e, i) => (e ? [i, e.c != null ? e.c : e.i - 3, e.len || 1, i % 4 === 0 ? 'ha' : 'h'] : null))
+                .filter(e => e && e[1] >= 0),
+              snd: (sp && sp.hook != null && hookOf(sp) ? hookOf(sp).snd : null) || ['vapluck', 'vasquare', 'fmclav'],
+              echo: 0.2
+            }
+          : from && sp && sp.hook != null
+            ? hookOf(sp)
+            : null,
         md = F ? F.mode || 'scale' : S.mineHookMode === 'scale' ? 'scale' : 'chord',
         H = {
           n: 'MY HOOK ' + n,
