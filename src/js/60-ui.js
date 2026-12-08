@@ -8,9 +8,11 @@ function toast(m) {
   tmo = setTimeout(() => t.classList.remove('show'), 2400);
 }
 let saveT;
+/* v1.193 work that can wait (saving) runs when the phone is idle, at most 1.5 s later */
+const idleRun = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 0));
 function saveSoon() {
   clearTimeout(saveT);
-  saveT = setTimeout(() => {
+  saveT = setTimeout(() => idleRun(() => {
     clockCalm(1);
     try {
       const o = {
@@ -83,7 +85,7 @@ function saveSoon() {
     } catch (e) {
       quiet(e);
     }
-  }, 500);
+  }), 500);
 }
 function load() {
   try {
@@ -429,8 +431,10 @@ function loop(now) {
   }
   if (S.recMv) recTick();
   S.kickFlash *= 0.9;
-  if (frame % 2 === 0) drawBg(now);
-  if (S.mode === 'walk') {
+  /* v1.193 CALM SCREEN: the background at ~20 fps (was 30), and nothing behind an open sheet or while the sound engine needs room */
+  const calm = !$('#sheet').hidden || (ctx && ctx.currentTime < (clockTick.calmT || 0)) || document.hidden;
+  if (!calm && frame % 3 === 0) drawBg(now);
+  if (S.mode === 'walk' && !calm) {
     if (frame % 2) drawSgt();
     if ((S.wTweak || ['feel', 'sample'].includes(WALK[S.walk.step])) && frame % 3 === 0) drawRoll();
   }

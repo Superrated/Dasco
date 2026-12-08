@@ -207,7 +207,28 @@ function goStep(i) {
   }
   saveSoon();
 }
+/* v1.193 one tap used to rebuild the card screen 4 times: the first call draws right away, any further calls in the same moment become one redraw at the end */
+let rwBusy = false,
+  rwAgain = false;
 function refreshWalk() {
+  if (rwBusy) {
+    rwAgain = true;
+    return;
+  }
+  rwBusy = true;
+  try {
+    refreshWalkNow();
+  } finally {
+    queueMicrotask(() => {
+      rwBusy = false;
+      if (rwAgain) {
+        rwAgain = false;
+        refreshWalkNow();
+      }
+    });
+  }
+}
+function refreshWalkNow() {
   if (S.mode !== 'walk') return;
   const i = S.walk.step,
     p = WALK[i],

@@ -417,7 +417,7 @@ function ensureAudio() {
         c[i] = Math.tanh(y) / Math.tanh(1.7);
       }
       amp.curve = c;
-      amp.oversample = LIGHT_DEV ? '2x' : '4x';
+      amp.oversample = '2x'; /* v1.193 2x everywhere (was 4x on computers): inaudible on a dirty amp, half the work */
     } /* dirt pass: more lopsided, like a valve (warm even harmonics) */
     const pre = G(1.25),
       cHP = BQ('highpass', 90, 0.7),

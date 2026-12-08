@@ -718,6 +718,68 @@ const VOX_TIPS_PAGES = [
     ]
   ]
 ];
+/* ---------- v1.193 PERF TEST (dev): one tap, about 20 s. 1) how fast the engine renders the groove (x real time: the higher, the more headroom),
+   2) 10 s of playing: screen hitches over 50 ms, the longest one, stutters the sound engine had to recover from, and the smallest planning margin ---------- */
+async function perfSheet() {
+  ensureAudio();
+  const out = el('div', 'perfout'),
+    say = t => (out.textContent = t);
+  sheet(b => {
+    b.append(el('h2', '', 'PERF TEST'), el('p', '', 'About 20 seconds. Keep the screen on, don\'t touch it.'), out, row(btn('DONE', closeSheet, 'gold')));
+  });
+  say('1/2 render speed…');
+  const R = {};
+  try {
+    const keep = window.exportPack;
+    const g = new Promise(res => {
+      window.exportPack = async () => {
+        MREC = null;
+        res();
+      };
+    });
+    const t0 = performance.now();
+    await exportFast('loop');
+    await g;
+    window.exportPack = keep;
+    const L = exportFast.last || {};
+    R.speed = L.song && L.took ? L.song / L.took : null;
+  } catch (e) {
+    quiet(e);
+  }
+  say('2/2 playing for 10 s…');
+  const st0 = clockTick.stutters || 0;
+  let last = performance.now(),
+    hitch = 0,
+    worst = 0,
+    minAhead = 9,
+    run = true;
+  const fr = () => {
+    const n = performance.now(),
+      d = n - last;
+    last = n;
+    if (d > 50) hitch++;
+    worst = Math.max(worst, d);
+    if (ctx && S.playing) minAhead = Math.min(minAhead, S.nextT - ctx.currentTime);
+    if (run) requestAnimationFrame(fr);
+  };
+  if (!S.playing) start();
+  requestAnimationFrame(fr);
+  await new Promise(r => setTimeout(r, 10000));
+  run = false;
+  const st = (clockTick.stutters || 0) - st0;
+  const v = R.speed == null ? '?' : R.speed.toFixed(1) + 'x';
+  const ok = (R.speed || 0) > 4 && st === 0 && worst < 120;
+  const txt =
+    'PERF ' + (ok ? 'GOOD' : 'TIGHT') + ' · render ' + v + ' real time · hitches ' + hitch + ' (worst ' + Math.round(worst) + ' ms) · stutters ' + st +
+    ' · min margin ' + Math.round(minAhead * 1000) + ' ms · cached notes ' + (typeof NOTE_CACHE !== 'undefined' ? NOTE_CACHE.size : 0) + ' · ' + (navigator.hardwareConcurrency || '?') + ' cores';
+  say(txt);
+  try {
+    navigator.clipboard && navigator.clipboard.writeText(txt);
+  } catch (e) {
+    quiet(e);
+  }
+  sgtSay('Perf test done (copied): ' + (ok ? 'all good.' : 'the phone is working hard.'));
+}
 /* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
    COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */
 const MIXLAB = [
@@ -1660,7 +1722,7 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
-      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('MIX LAB', () => mixLabSheet())] : []),
+      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('MIX LAB', () => mixLabSheet()), btn('PERF TEST', () => perfSheet())] : []),
       btn('CLOSE', closeSheet)
     );
   });

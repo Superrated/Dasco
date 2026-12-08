@@ -36,7 +36,16 @@ function smpSSGet(rev, semi) {
     key = want.toFixed(3) + '|' + sm;
   if (!SMP.ss || SMP.ss.src !== src) SMP.ss = { src, m: new Map() };
   const hit = SMP.ss.m.get(key);
-  if (hit && hit.buf) return rev ? hit.rev : hit.buf;
+  if (hit && hit.buf) {
+    /* v1.193 the reversed copy is made only when a reverse chop first asks for it (was: for every render) */
+    if (rev && !hit.rev) {
+      const b = hit.buf,
+        r = new AudioBuffer({ numberOfChannels: b.numberOfChannels, length: b.length, sampleRate: b.sampleRate });
+      for (let c = 0; c < b.numberOfChannels; c++) r.getChannelData(c).set(b.getChannelData(c).slice().reverse());
+      hit.rev = r;
+    }
+    return rev ? hit.rev : hit.buf;
+  }
   if (!hit) {
     if (SMP.ss.m.size > 10) SMP.ss.m.delete(SMP.ss.m.keys().next().value);
     const e = {};
@@ -45,10 +54,7 @@ function smpSSGet(rev, semi) {
     ssRender(chans, src.sampleRate, want / src.duration, [[0, sm]], false)
       .then(b => {
         if (!SMP || !SMP.ss || SMP.ss.src !== src) return;
-        const r = new AudioBuffer({ numberOfChannels: b.numberOfChannels, length: b.length, sampleRate: b.sampleRate });
-        for (let c = 0; c < b.numberOfChannels; c++) r.getChannelData(c).set(b.getChannelData(c).slice().reverse());
         e.buf = b;
-        e.rev = r;
       })
       .catch(err => {
         quiet(err);

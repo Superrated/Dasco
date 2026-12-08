@@ -1621,6 +1621,7 @@ function clockTick() {
     ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
+    clockTick.stutters = (clockTick.stutters || 0) + 1;
     /* v1.192 GRACEFUL RECOVERY after a stutter: the planner gets extra room for 3 s (the phone is struggling), the band fades back in
        instead of jumping in, and after a short hiccup it comes back in on the next beat rather than rushing the missed notes */
     clockTick.calmT = Math.max(clockTick.calmT || 0, now + 3);

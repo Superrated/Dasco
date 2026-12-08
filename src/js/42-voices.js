@@ -379,11 +379,80 @@ function chankHit(t, notes, kind, up, vel, len) {
   g.connect(M.chankIn);
 }
 /* house piano: additive tone with a slightly stretched overtone series and a hammer tick */
+/* v1.193 PRE-RENDERED NOTES: the piano-type voices (PIANO, M1 PIANO, HOUSE PIANO, RHODES) build 15-30 oscillators per note.
+   The first time a note plays it is built live AND rendered once, offline, into a small sample; after that the sample plays (one node instead of 30).
+   Same sound: these voices only scale with velocity, so one render per note, length and side serves every velocity. About 64 MB at most.
+   VOICE CAP: when more than 28 live-built notes still ring, new ones wait for the cached copy (they would be buried anyway) */
+const NOTE_CACHE = new Map();
+let NC_BYTES = 0,
+  NC_LIVE = [];
+const NC_SEEN = new Map();
+function cachedVoice(key, dur, t, gain, dest, build) {
+  const hit = NOTE_CACHE.get(key);
+  if (hit && hit !== 1) {
+    NOTE_CACHE.delete(key);
+    NOTE_CACHE.set(key, hit);
+    const s = ctx.createBufferSource(),
+      g = G(gain);
+    s.buffer = hit;
+    s.connect(g).connect(dest);
+    s.start(t);
+    return;
+  }
+  const now = ctx.currentTime;
+  NC_LIVE = NC_LIVE.filter(e => e > now);
+  if (NC_LIVE.length < 28 || OFFCTX) {
+    NC_LIVE.push(t + dur);
+    const g = G(gain);
+    g.connect(dest);
+    build(t, g);
+  }
+  if (hit || OFFCTX || !window.OfflineAudioContext) return;
+  /* only notes that come back get rendered (a one-off is not worth it) */
+  const seen = (NC_SEEN.get(key) || 0) + 1;
+  NC_SEEN.set(key, seen);
+  if (NC_SEEN.size > 4000) NC_SEEN.clear();
+  if (seen < 2) return;
+  NOTE_CACHE.set(key, 1);
+  try {
+    const sr = ctx.sampleRate,
+      oc = new OfflineAudioContext(2, Math.ceil(sr * dur), sr),
+      keep = ctx;
+    ctx = oc;
+    try {
+      build(0, oc.destination);
+    } finally {
+      ctx = keep;
+    }
+    oc.startRendering()
+      .then(b => {
+        NOTE_CACHE.set(key, b);
+        NC_BYTES += b.length * 8;
+        while (NC_BYTES > 64e6 && NOTE_CACHE.size) {
+          const [k, v] = NOTE_CACHE.entries().next().value;
+          NOTE_CACHE.delete(k);
+          if (v && v.length) NC_BYTES -= v.length * 8;
+        }
+      })
+      .catch(() => NOTE_CACHE.delete(key));
+  } catch (e) {
+    quiet(e);
+    NOTE_CACHE.delete(key);
+  }
+}
+/* lengths in steps (25 ms short, 100 ms medium, 250 ms long) so the same note finds its copy again */
+/* pitch in 4-cent steps: the tape drift stays, the copies get reused */
+const ncPitch = m => Math.round(m * 25) / 25;
+const ncLen = len => (len = Math.min(len, 4)) < 0.5 ? Math.round(len * 40) / 40 : len < 2 ? Math.round(len * 10) / 10 : Math.round(len * 4) / 4;
 function pianoChord(t, notes, len, vel) {
   const pk = (vel || 0.07) * 0.5;
-  notes.forEach(m => {
+  len = ncLen(len);
+  notes.forEach(m0 => {
+    const m = ncPitch(m0);
+    cachedVoice('pn|' + m + '|' + len, len + 0.65, t, pk, M._dest || M.keys, (t, out) => {
     const f0 = mtof(m),
-      g = G(0);
+      g = G(0),
+      pk = 1;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(pk, t + 0.003);
     g.gain.setTargetAtTime(pk * 0.4, t + 0.005, 0.25);
@@ -401,7 +470,8 @@ function pianoChord(t, notes, len, vel) {
         o.stop(t + len + 0.6);
       });
     });
-    g.connect(M._dest || M.keys);
+    g.connect(out);
+  });
   });
   const n = noiseSrc(t, 0.03),
     nb = BQ('bandpass', 2500, 1),
@@ -460,8 +530,13 @@ function m1PianoChord(t, notes, len, vel) {
     top = Math.max(...notes),
     out = M._dest || M.keys,
     L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2]; /* v1.182 7 partials (was 12): half the work, the top partials were barely audible */
-  const voice = (m, lev, pan) => {
+  len = ncLen(len);
+  const voice = (m, lev, pan) => (
+    (m = ncPitch(m)),
+    cachedVoice('m1|' + m + '|' + pan + '|' + len, len + 0.55, t, pk * lev, out, (t, out) => {
     const f0 = mtof(m),
+      pk = 1,
+      lev = 1,
       g = G(0),
       pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     g.gain.setValueAtTime(0, t);
@@ -484,7 +559,7 @@ function m1PianoChord(t, notes, len, vel) {
       pn.pan.value = pan;
       g.connect(pn).connect(out);
     } else g.connect(out);
-  };
+  }));
   notes.forEach(m => {
     voice(m, 1, -0.35);
     voice(m, 0.85, 0.35);
@@ -809,8 +884,12 @@ function clavHookNote(t, m, len, vel, phase) {
   s.stop(t + len + 0.2);
 }
 function housePianoNote(t, m, len, vel) {
-  const out = M.lead,
-    pk = vel * 0.16,
+  len = ncLen(len);
+  m = ncPitch(m);
+  cachedVoice('hp|' + m + '|' + len, len + 0.45, t, vel, M.lead, (t, out) => housePianoBuild(t, m, len, out));
+}
+function housePianoBuild(t, m, len, out) {
+  const pk = 0.16,
     L = [1, 0.7, 0.55, 0.3, 0.32, 0.18, 0.1];
   [
     [m, 1, -0.25],
