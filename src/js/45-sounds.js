@@ -1204,7 +1204,7 @@ const STRP = {
     /* a swell is a marimba roll: fast repeats on the chord tones, growing */
     swell: (t, ci, secs, g) => {
       const n = strSwellNotes(ci),
-        st = Math.max(0.06, sd()),
+        st = Math.max(0.1, sd()),
         k = Math.max(2, Math.round(secs / st));
       for (let i = 0; i < k; i++) marimbaNote(t + i * st, n[i % n.length], 0.07 * g * (0.3 + (0.7 * i) / (k - 1)));
     }
@@ -2192,28 +2192,33 @@ function pluckNote(t, m, bright, loss, secs, vel) {
 }
 /* v1.169 three new played strings-layer sounds, like PIZZICATO and HARP. Light: a few oscillators per note, no samples */
 /* SPICCATO: a short, bouncing bow stroke: two slightly detuned saws through a wooden body band, a fast scrape at the start */
+/* v1.182 VOICE GUARD (Wim's grooves 12, 20, 21 overloaded): the played strings sounds count their sounding notes and skip a note
+   when more than 18 already ring, and every voice is lighter than before */
+let strVoices = 0;
+const strVoiceOk = () => strVoices < 18;
+function strVoiceTrack(o, end) {
+  strVoices++;
+  o.onended = () => (strVoices = Math.max(0, strVoices - 1));
+  o.stop(end);
+}
 function spiccNote(t, m, vel, len) {
+  if (!strVoiceOk()) return;
   const fr = mtof(m),
     L = Math.min(0.22, len || 0.14),
     a = osc('sawtooth', fr, t),
-    b = osc('sawtooth', fr * 1.004, t),
-    bp = BQ('bandpass', Math.min(4000, fr * 3), 0.7),
-    lp = BQ('lowpass', 5200, 0.6),
+    lp = BQ('lowpass', Math.min(4200, fr * 4), 0.9),
     g = G(0);
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vel, t + 0.012);
-  g.gain.setTargetAtTime(vel * 0.35, t + 0.02, 0.04);
+  g.gain.linearRampToValueAtTime(vel * 1.3, t + 0.012);
+  g.gain.setTargetAtTime(vel * 0.45, t + 0.02, 0.04);
   g.gain.setTargetAtTime(0, t + L, 0.03);
-  a.connect(bp);
-  b.connect(bp);
-  bp.connect(lp).connect(g).connect(M.hstr);
-  [a, b].forEach(o => {
-    o.start(t);
-    o.stop(t + L + 0.2);
-  });
+  a.connect(lp).connect(g).connect(M.hstr);
+  a.start(t);
+  strVoiceTrack(a, t + L + 0.15);
 }
 /* MARIMBA: a wooden bar, the fundamental and its tuned 4th partial, which dies fast; low bars ring longer */
 function marimbaNote(t, m, vel) {
+  if (!strVoiceOk()) return;
   const fr = mtof(m),
     dec = clamp(0.55 - (m - 60) * 0.012, 0.18, 0.7),
     a = osc('sine', fr, t),
@@ -2226,30 +2231,28 @@ function marimbaNote(t, m, vel) {
   gb.gain.setTargetAtTime(0, t + 0.002, 0.025);
   a.connect(ga).connect(M.hstr);
   b.connect(gb).connect(M.hstr);
-  [a, b].forEach(o => {
-    o.start(t);
-    o.stop(t + dec * 2.5);
-  });
+  a.start(t);
+  b.start(t);
+  b.stop(t + 0.15);
+  strVoiceTrack(a, t + dec * 1.6);
 }
 /* CELESTA: a soft little bell an octave up, clean, the music-box sparkle on top of a disco break */
 function celestaNote(t, m, vel) {
+  if (!strVoiceOk()) return;
   const fr = mtof(m + 12),
     a = osc('sine', fr, t),
     b = osc('sine', fr * 2, t),
-    c = osc('sine', fr * 3.01, t),
     g = G(0),
-    g2 = G(0.3),
-    g3 = G(0.12);
+    g2 = G(0.3);
   g.gain.setValueAtTime(vel, t);
   g.gain.setTargetAtTime(0, t + 0.003, 0.45);
   a.connect(g);
   b.connect(g2).connect(g);
-  c.connect(g3).connect(g);
   g.connect(M.hstr);
-  [a, b, c].forEach(o => {
-    o.start(t);
-    o.stop(t + 2.2);
-  });
+  a.start(t);
+  b.start(t);
+  b.stop(t + 1.4);
+  strVoiceTrack(a, t + 1.4);
 }
 function bellNote(t, m, vel) {
   const fr = mtof(m),

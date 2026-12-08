@@ -331,7 +331,52 @@ function keysSndDeal() {
   if (keysFamLast.length > 3) keysFamLast.shift();
   return rnd(KEYS_FAM[i]);
 }
-const pickSnd = (p, era) =>
+/* v1.157 (switched on in v1.182, after the grooves still sounded incoherent with the preview bug fixed) SOUND WORLDS (Wim's groove ratings: "sounds good on their own, but not coherent"). A groove's sounds now come from one world,
+   so the kit, bass, chords, guitar, percussion, hook and strings belong together. The world follows the pack once one is picked,
+   before that the drum kit. Sounds Wim found cheesy or off are no longer dealt (they stay in the SOUND lists to pick by hand). */
+const WORLDS = {
+    live: {
+      drums: ['LIVE', 'ROOM', 'PDISCO', 'NUDISCO'],
+      perc: ['congas', 'bongos', 'tamb', 'timbales', 'cabasa', 'triangle', 'claves'],
+      bass: ['round', 'steel', 'slap', 'muted', 'boogie'],
+      chank: ['strat', 'tele', 'jazz', 'muted', 'wah', 'chorus', 'phase', 'wahphase'],
+      keys: ['rhodes', 'wurli', 'piano', 'clav', 'organ', 'strings', 'dxep'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'flute', 'dxclav', 'dxclav3', 'tapekeys', 'glasskeys', 'p5brass', 'dxhammond', 'dxtrumpet', 'obbrass'],
+      hstr: ['philly', 'violins', 'pstr', 'harp', 'solina', 'pstrhi', 'spicc', 'marimba']
+    },
+    italo: {
+      drums: ['LINN', 'DMX', '707', '808', 'CR78', 'ITALO'],
+      perc: ['syndrum', '727', '808', 'claves', 'snaps', 'tamb'],
+      bass: ['saw', 'moog', 'seq', 'sh101', 'juno', 'odyssey', 'obx', 'boogie'],
+      chank: ['env', 'envphase', 'phase', 'muted', 'phasechorus'],
+      keys: ['vapoly', 'vasyncs', 'pad', 'strings', 'bitstr', 'rhodes', 'choir'],
+      lead: ['italosq', 'moroder', 'polystab', 'junopluck', 'lofisq', 'spacelead', 'widestab', 'nupluck', 'dxfullstr', 'obbrass', 'minilead'],
+      hstr: ['juno', 'polysix', 'solina', 'glass', 'pfmstr', 'celesta', 'obx']
+    },
+    french: {
+      drums: ['909', 'FRENCH', 'SP12', 'LOFI', 'MINIMAL', 'P808', '606'],
+      perc: ['tamb', '727', 'snaps', 'gclaps', 'congas', 'cabasa'],
+      bass: ['muted', 'round', 'juno', 'sub', 'fm', 'vabass', 'steel'],
+      chank: ['phase', 'wah', 'wahphase', 'phasechorus', 'telephase', 'envphase', 'muted'],
+      keys: ['piano', 'm1piano', 'organ', 'rhodes', 'fmep', 'squelch', 'wurli', 'vasyncs'],
+      lead: ['frenchfilter', 'lofistab', 'lofisq', 'talkbox', 'nupluck', 'glasskeys', 'tapekeys', 'polystab', 'dxclav', 'housepiano', 'dxhammond'],
+      hstr: ['philly', 'pstr', 'solina', 'juno', 'polysix', 'pfmstr', 'marimba', 'harp']
+    }
+  },
+  PACK_WORLD = { philly: 'live', rink: 'live', sunset: 'live', modern: 'live', munich: 'italo', italo: 'italo', cosmic: 'italo', paris: 'french', garage: 'french', jack: 'french', plateau: 'french' },
+  KIT_WORLD = {},
+  /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt */
+  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
+Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => (KIT_WORLD[k] = w)));
+const worldNow = () => WORLDS[(S.pack && PACK_WORLD[S.pack]) || KIT_WORLD[sndId('drums')]] || null;
+/* the sounds of list L that fit this groove's world, never a banned one; falls back to the list itself */
+function worldPick(p, L) {
+  const W = worldNow(),
+    ok = L.filter(x => !DEAL_BAN.has(x) && !false),
+    inW = W && W[p] ? ok.filter(x => W[p].includes(x)) : [];
+  return rnd(inW.length ? inW : ok.length ? ok : L);
+}
+const pickSnd0 = (p, era) =>
   p === 'keys' && era
     ? keysSndDeal()
     : p === 'chank' && Math.random() < 0.7
@@ -339,6 +384,14 @@ const pickSnd = (p, era) =>
       : era && Math.random() < 0.5
         ? sndId(p)
         : rnd(SOUNDS[p])[0];
+/* the world decides three times in four (the drum kit itself is free: it sets the world); a banned sound is swapped */
+const pickSnd = (p, era) => {
+  const W = worldNow();
+  if (p !== 'drums' && W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
+  if (p === 'drums' && S.pack && W && Math.random() < 0.75) return rnd(W.drums);
+  const s = pickSnd0(p, era);
+  return DEAL_BAN.has(s) || false ? worldPick(p, SOUNDS[p].map(x => x[0])) : s;
+};
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
 const TAG_T = {
@@ -557,11 +610,11 @@ function card(p, free) {
         h = ok[Math.floor(Math.random() * ok.length)],
         H = HOOK_LIB[h];
       c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
-      c.snd = free ? rnd(SOUNDS.lead)[0] : hkMap(rnd(H.snd));
+      c.snd = free ? worldPick('lead', SOUNDS.lead.map(x => x[0])) : hkMap(worldPick('lead', (H.snd || []).map(hkMap)));
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
       )
-        c.snd = Math.random() < 0.75 ? 'housepiano' : rnd(['glasskeys', 'pluckbell', 'dxbell']);
+        c.snd = rnd(['glasskeys', 'pluckbell', 'dxbell', 'tapekeys']);
       c.title = H.n;
       c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
     } else {

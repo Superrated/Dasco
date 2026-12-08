@@ -231,7 +231,7 @@ function ensureAudio() {
         n = n.connect(ls).connect(kp).connect(G(1.33));
       } /* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */
     }
-    if (p === 'perc') n = n.connect(G(1.19));
+    if (p === 'perc') n = n.connect(G(1.0)); /* v1.182 perc -1.5 dB (was 1.19): Wim heard it too high */
     if (p === 'drums') {
       const pc = ctx.createDynamicsCompressor();
       pc.threshold.value = -32;
@@ -518,8 +518,8 @@ function ensureAudio() {
       chank: 0.41,
       keys: 0.91,
       lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
-      hstr: 0.59
-    }; /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
+      hstr: 0.79
+    }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
     if (!ctx.createStereoPanner) return dest;
     const p = ctx.createStereoPanner();

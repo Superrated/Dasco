@@ -574,7 +574,8 @@ function setCi(x) {
     CH[14].t = nc.t;
     CH[14].v = nc.v;
     CH[14].n = nc.n;
-    x.ci = 14;
+    /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds */
+    x.kci = 14;
   }
   S.ciNow = x.ci;
   S.bsNow = x.bs;
@@ -1213,7 +1214,7 @@ const PLAY = {
     }
     if (stabby && x.s % 16 === 0 && S.pushed === x.bar) return;
     const e = x.pat('keys')[x.s];
-    let cc = x.ci;
+    let cc = x.kci ?? x.ci;
     /* v1.0 LIFT: how every 4th bar ends */ const lift = stabby && S.keysLift && x.bar % 4 === 3 ? S.keysLift : null;
     if (lift === 'rest' && x.bs >= 12) return;
     if (lift === 'hit' && x.bs === 11 && !e)

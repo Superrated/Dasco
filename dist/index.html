@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.181';
+const VERSION = '1.182';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16731,7 +16731,7 @@ function ensureAudio() {
         n = n.connect(ls).connect(kp).connect(G(1.33));
       } /* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */
     }
-    if (p === 'perc') n = n.connect(G(1.19));
+    if (p === 'perc') n = n.connect(G(1.0)); /* v1.182 perc -1.5 dB (was 1.19): Wim heard it too high */
     if (p === 'drums') {
       const pc = ctx.createDynamicsCompressor();
       pc.threshold.value = -32;
@@ -17018,8 +17018,8 @@ function ensureAudio() {
       chank: 0.41,
       keys: 0.91,
       lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
-      hstr: 0.59
-    }; /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
+      hstr: 0.79
+    }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
     if (!ctx.createStereoPanner) return dest;
     const p = ctx.createStereoPanner();
@@ -20388,7 +20388,7 @@ function m1PianoChord(t, notes, len, vel) {
   const pk = (vel || 0.07) * 0.42,
     top = Math.max(...notes),
     out = M._dest || M.keys,
-    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2, 0.16, 0.12, 0.09, 0.06, 0.04];
+    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2]; /* v1.182 7 partials (was 12): half the work, the top partials were barely audible */
   const voice = (m, lev, pan) => {
     const f0 = mtof(m),
       g = G(0),
@@ -23601,7 +23601,7 @@ const STRP = {
     /* a swell is a marimba roll: fast repeats on the chord tones, growing */
     swell: (t, ci, secs, g) => {
       const n = strSwellNotes(ci),
-        st = Math.max(0.06, sd()),
+        st = Math.max(0.1, sd()),
         k = Math.max(2, Math.round(secs / st));
       for (let i = 0; i < k; i++) marimbaNote(t + i * st, n[i % n.length], 0.07 * g * (0.3 + (0.7 * i) / (k - 1)));
     }
@@ -24589,28 +24589,33 @@ function pluckNote(t, m, bright, loss, secs, vel) {
 }
 /* v1.169 three new played strings-layer sounds, like PIZZICATO and HARP. Light: a few oscillators per note, no samples */
 /* SPICCATO: a short, bouncing bow stroke: two slightly detuned saws through a wooden body band, a fast scrape at the start */
+/* v1.182 VOICE GUARD (Wim's grooves 12, 20, 21 overloaded): the played strings sounds count their sounding notes and skip a note
+   when more than 18 already ring, and every voice is lighter than before */
+let strVoices = 0;
+const strVoiceOk = () => strVoices < 18;
+function strVoiceTrack(o, end) {
+  strVoices++;
+  o.onended = () => (strVoices = Math.max(0, strVoices - 1));
+  o.stop(end);
+}
 function spiccNote(t, m, vel, len) {
+  if (!strVoiceOk()) return;
   const fr = mtof(m),
     L = Math.min(0.22, len || 0.14),
     a = osc('sawtooth', fr, t),
-    b = osc('sawtooth', fr * 1.004, t),
-    bp = BQ('bandpass', Math.min(4000, fr * 3), 0.7),
-    lp = BQ('lowpass', 5200, 0.6),
+    lp = BQ('lowpass', Math.min(4200, fr * 4), 0.9),
     g = G(0);
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vel, t + 0.012);
-  g.gain.setTargetAtTime(vel * 0.35, t + 0.02, 0.04);
+  g.gain.linearRampToValueAtTime(vel * 1.3, t + 0.012);
+  g.gain.setTargetAtTime(vel * 0.45, t + 0.02, 0.04);
   g.gain.setTargetAtTime(0, t + L, 0.03);
-  a.connect(bp);
-  b.connect(bp);
-  bp.connect(lp).connect(g).connect(M.hstr);
-  [a, b].forEach(o => {
-    o.start(t);
-    o.stop(t + L + 0.2);
-  });
+  a.connect(lp).connect(g).connect(M.hstr);
+  a.start(t);
+  strVoiceTrack(a, t + L + 0.15);
 }
 /* MARIMBA: a wooden bar, the fundamental and its tuned 4th partial, which dies fast; low bars ring longer */
 function marimbaNote(t, m, vel) {
+  if (!strVoiceOk()) return;
   const fr = mtof(m),
     dec = clamp(0.55 - (m - 60) * 0.012, 0.18, 0.7),
     a = osc('sine', fr, t),
@@ -24623,30 +24628,28 @@ function marimbaNote(t, m, vel) {
   gb.gain.setTargetAtTime(0, t + 0.002, 0.025);
   a.connect(ga).connect(M.hstr);
   b.connect(gb).connect(M.hstr);
-  [a, b].forEach(o => {
-    o.start(t);
-    o.stop(t + dec * 2.5);
-  });
+  a.start(t);
+  b.start(t);
+  b.stop(t + 0.15);
+  strVoiceTrack(a, t + dec * 1.6);
 }
 /* CELESTA: a soft little bell an octave up, clean, the music-box sparkle on top of a disco break */
 function celestaNote(t, m, vel) {
+  if (!strVoiceOk()) return;
   const fr = mtof(m + 12),
     a = osc('sine', fr, t),
     b = osc('sine', fr * 2, t),
-    c = osc('sine', fr * 3.01, t),
     g = G(0),
-    g2 = G(0.3),
-    g3 = G(0.12);
+    g2 = G(0.3);
   g.gain.setValueAtTime(vel, t);
   g.gain.setTargetAtTime(0, t + 0.003, 0.45);
   a.connect(g);
   b.connect(g2).connect(g);
-  c.connect(g3).connect(g);
   g.connect(M.hstr);
-  [a, b, c].forEach(o => {
-    o.start(t);
-    o.stop(t + 2.2);
-  });
+  a.start(t);
+  b.start(t);
+  b.stop(t + 1.4);
+  strVoiceTrack(a, t + 1.4);
 }
 function bellNote(t, m, vel) {
   const fr = mtof(m),
@@ -25506,7 +25509,52 @@ function keysSndDeal() {
   if (keysFamLast.length > 3) keysFamLast.shift();
   return rnd(KEYS_FAM[i]);
 }
-const pickSnd = (p, era) =>
+/* v1.157 (switched on in v1.182, after the grooves still sounded incoherent with the preview bug fixed) SOUND WORLDS (Wim's groove ratings: "sounds good on their own, but not coherent"). A groove's sounds now come from one world,
+   so the kit, bass, chords, guitar, percussion, hook and strings belong together. The world follows the pack once one is picked,
+   before that the drum kit. Sounds Wim found cheesy or off are no longer dealt (they stay in the SOUND lists to pick by hand). */
+const WORLDS = {
+    live: {
+      drums: ['LIVE', 'ROOM', 'PDISCO', 'NUDISCO'],
+      perc: ['congas', 'bongos', 'tamb', 'timbales', 'cabasa', 'triangle', 'claves'],
+      bass: ['round', 'steel', 'slap', 'muted', 'boogie'],
+      chank: ['strat', 'tele', 'jazz', 'muted', 'wah', 'chorus', 'phase', 'wahphase'],
+      keys: ['rhodes', 'wurli', 'piano', 'clav', 'organ', 'strings', 'dxep'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'flute', 'dxclav', 'dxclav3', 'tapekeys', 'glasskeys', 'p5brass', 'dxhammond', 'dxtrumpet', 'obbrass'],
+      hstr: ['philly', 'violins', 'pstr', 'harp', 'solina', 'pstrhi', 'spicc', 'marimba']
+    },
+    italo: {
+      drums: ['LINN', 'DMX', '707', '808', 'CR78', 'ITALO'],
+      perc: ['syndrum', '727', '808', 'claves', 'snaps', 'tamb'],
+      bass: ['saw', 'moog', 'seq', 'sh101', 'juno', 'odyssey', 'obx', 'boogie'],
+      chank: ['env', 'envphase', 'phase', 'muted', 'phasechorus'],
+      keys: ['vapoly', 'vasyncs', 'pad', 'strings', 'bitstr', 'rhodes', 'choir'],
+      lead: ['italosq', 'moroder', 'polystab', 'junopluck', 'lofisq', 'spacelead', 'widestab', 'nupluck', 'dxfullstr', 'obbrass', 'minilead'],
+      hstr: ['juno', 'polysix', 'solina', 'glass', 'pfmstr', 'celesta', 'obx']
+    },
+    french: {
+      drums: ['909', 'FRENCH', 'SP12', 'LOFI', 'MINIMAL', 'P808', '606'],
+      perc: ['tamb', '727', 'snaps', 'gclaps', 'congas', 'cabasa'],
+      bass: ['muted', 'round', 'juno', 'sub', 'fm', 'vabass', 'steel'],
+      chank: ['phase', 'wah', 'wahphase', 'phasechorus', 'telephase', 'envphase', 'muted'],
+      keys: ['piano', 'm1piano', 'organ', 'rhodes', 'fmep', 'squelch', 'wurli', 'vasyncs'],
+      lead: ['frenchfilter', 'lofistab', 'lofisq', 'talkbox', 'nupluck', 'glasskeys', 'tapekeys', 'polystab', 'dxclav', 'housepiano', 'dxhammond'],
+      hstr: ['philly', 'pstr', 'solina', 'juno', 'polysix', 'pfmstr', 'marimba', 'harp']
+    }
+  },
+  PACK_WORLD = { philly: 'live', rink: 'live', sunset: 'live', modern: 'live', munich: 'italo', italo: 'italo', cosmic: 'italo', paris: 'french', garage: 'french', jack: 'french', plateau: 'french' },
+  KIT_WORLD = {},
+  /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt */
+  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
+Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => (KIT_WORLD[k] = w)));
+const worldNow = () => WORLDS[(S.pack && PACK_WORLD[S.pack]) || KIT_WORLD[sndId('drums')]] || null;
+/* the sounds of list L that fit this groove's world, never a banned one; falls back to the list itself */
+function worldPick(p, L) {
+  const W = worldNow(),
+    ok = L.filter(x => !DEAL_BAN.has(x) && !false),
+    inW = W && W[p] ? ok.filter(x => W[p].includes(x)) : [];
+  return rnd(inW.length ? inW : ok.length ? ok : L);
+}
+const pickSnd0 = (p, era) =>
   p === 'keys' && era
     ? keysSndDeal()
     : p === 'chank' && Math.random() < 0.7
@@ -25514,6 +25562,14 @@ const pickSnd = (p, era) =>
       : era && Math.random() < 0.5
         ? sndId(p)
         : rnd(SOUNDS[p])[0];
+/* the world decides three times in four (the drum kit itself is free: it sets the world); a banned sound is swapped */
+const pickSnd = (p, era) => {
+  const W = worldNow();
+  if (p !== 'drums' && W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
+  if (p === 'drums' && S.pack && W && Math.random() < 0.75) return rnd(W.drums);
+  const s = pickSnd0(p, era);
+  return DEAL_BAN.has(s) || false ? worldPick(p, SOUNDS[p].map(x => x[0])) : s;
+};
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
 const TAG_T = {
@@ -25732,11 +25788,11 @@ function card(p, free) {
         h = ok[Math.floor(Math.random() * ok.length)],
         H = HOOK_LIB[h];
       c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
-      c.snd = free ? rnd(SOUNDS.lead)[0] : hkMap(rnd(H.snd));
+      c.snd = free ? worldPick('lead', SOUNDS.lead.map(x => x[0])) : hkMap(worldPick('lead', (H.snd || []).map(hkMap)));
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
       )
-        c.snd = Math.random() < 0.75 ? 'housepiano' : rnd(['glasskeys', 'pluckbell', 'dxbell']);
+        c.snd = rnd(['glasskeys', 'pluckbell', 'dxbell', 'tapekeys']);
       c.title = H.n;
       c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
     } else {
@@ -36708,7 +36764,8 @@ function setCi(x) {
     CH[14].t = nc.t;
     CH[14].v = nc.v;
     CH[14].n = nc.n;
-    x.ci = 14;
+    /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds */
+    x.kci = 14;
   }
   S.ciNow = x.ci;
   S.bsNow = x.bs;
@@ -37347,7 +37404,7 @@ const PLAY = {
     }
     if (stabby && x.s % 16 === 0 && S.pushed === x.bar) return;
     const e = x.pat('keys')[x.s];
-    let cc = x.ci;
+    let cc = x.kci ?? x.ci;
     /* v1.0 LIFT: how every 4th bar ends */ const lift = stabby && S.keysLift && x.bar % 4 === 3 ? S.keysLift : null;
     if (lift === 'rest' && x.bs >= 12) return;
     if (lift === 'hit' && x.bs === 11 && !e)

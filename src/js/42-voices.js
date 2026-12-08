@@ -459,7 +459,7 @@ function m1PianoChord(t, notes, len, vel) {
   const pk = (vel || 0.07) * 0.42,
     top = Math.max(...notes),
     out = M._dest || M.keys,
-    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2, 0.16, 0.12, 0.09, 0.06, 0.04];
+    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2]; /* v1.182 7 partials (was 12): half the work, the top partials were barely audible */
   const voice = (m, lev, pan) => {
     const f0 = mtof(m),
       g = G(0),
