@@ -547,6 +547,7 @@ function exportAllAsk() {
 }
 /* the stems are recorded: write the MIDI and the info file, zip it all and offer it */
 async function exportPack(taps, t0, len, kind) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
     marks = MREC && MREC.marks ? MREC.marks.filter(m => m[0] < t0 + len - 0.5) : [];
   MREC = null;
@@ -629,13 +630,17 @@ async function exportFast(kind) {
   const sr = ctx.sampleRate,
     len = (kind === 'song' ? songSecs() : (8 * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
     NF = Math.round(len * sr),
-    STEP = 0.12,
+    /* v1.205 FASTER EXPORT: the render pauses every 0.5 s of song (was 0.12 s) to plan the next notes; each pause costs a round trip,
+       so four times fewer pauses. The planner plans 0.95 s ahead while exporting, so nothing comes late */
+    STEP = 0.5,
     wall0 = performance.now();
   let ok = false,
     taps = null;
   /* v1.132 SEAMLESS LOOPS: an 8-bar loop is rendered after 8 bars of lead-in, so it starts with the reverb and echo tails the loop
      itself leaves behind and clicks no more when a DAW loops it (it used to start from silence and end mid-tail) */
-  const pre = kind === 'song' ? 0 : len,
+  /* v1.205 the lead-in only needs to cover the longest tail (hall, plate, echo): 4 bars (one turn of the pattern, 7-8 s) instead of 8,
+     so a loop export renders a quarter less and still starts on bar 1 of the pattern */
+  const pre = kind === 'song' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
     t0 = 0.05 + pre;
   OFFBUSY = true;
   OFFSTOP = false;

@@ -821,6 +821,7 @@ const ROLE_SAY = {
 };
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
 function digShow(D, how) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   /* v1.148 a new record always starts with KEY MATCH on */
   S.smpKey = true;
   if (!D.at || D.at.bpm !== S.bpm || D.at.root !== grooveRoot()) {

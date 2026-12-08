@@ -148,6 +148,7 @@ function loopCard(v) {
   };
 }
 function dealFor(p) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const c =
     dealFor0(
       p

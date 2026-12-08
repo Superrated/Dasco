@@ -497,6 +497,7 @@ function refreshBlocks() {
 
 /* go to PLAY: the blocks, starting from the current one */
 function enterTrack() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   clockCalm(2.5);
   if (S.walkSolo) walkSolo(null);
   const fresh = S.mode !== 'track';

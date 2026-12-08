@@ -184,6 +184,7 @@ function smpSPLoad() {
 }
 /* a staircase curve: the loop played through an old sampler with this many bits */
 function smpBits(b) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const n = 4096,
     c = new Float32Array(n),
     q = Math.pow(2, b - 1);
@@ -273,6 +274,7 @@ const SW_STEPS = [1, 0.35, 0.75, 0.2, 0.9, 0.5, 0.65, 0.3],
   smpSW = () => SMP_SW[Math.min(SMP_SW.length - 1, Math.floor(smpK('sweep', 0) * SMP_SW.length))];
 /* BAND: how much of the band plays with the loop. 0 = the loop alone, up to the whole band on top (the loop then loses its low end so the bass stays clean) */
 function smpApply() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   try {
     markSwap();
   } catch (e) {
@@ -420,6 +422,7 @@ function nextPhraseTime(bars) {
   return S.nextT + ((L - (S.vstep % L)) % L) * sd();
 }
 function sampleIt() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   if (!S.playing) start();
   if (S.smpRec) return;

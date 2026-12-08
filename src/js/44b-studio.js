@@ -47,6 +47,7 @@ function stFFT(re, im) {
 const ST_BANDS = [125, 250, 500, 1000, 2000, 4000, 8000, 12000],
   ST_TARGET = [-5, -1.5, -0.5, 0, -2.5, -5, -9, -13];
 async function studioVox(buf, rawPeak) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const sr = buf.sampleRate,
     x = Float32Array.from(buf.getChannelData(0)),
     N = 1024,

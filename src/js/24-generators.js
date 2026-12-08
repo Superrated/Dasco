@@ -756,6 +756,7 @@ function refreshB() {
   });
 }
 function regen(p) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const P = S.players[p];
   if (P.kept) return;
   P.pat = GEN[p](S.seed, P.dens, rng(P.rs));

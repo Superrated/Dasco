@@ -200,6 +200,7 @@ function loopBlkToggle() {
 /* play the song from block i (o.fromBar: start inside that block; o.bars: stop again after that many bars) */
 let _audT = null;
 function songJump(i, o) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   const F = songOrder();
   i = clamp(i, 0, F.length - 1);

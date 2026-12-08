@@ -981,6 +981,7 @@ const sndName = p => {
   return e ? e[1] : sndId(p);
 };
 function setSnd(p, id) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   if (p === 'drums') {
     S.kit = id;
     if (ctx) kit();
@@ -1484,6 +1485,7 @@ function lppTimes(t) {
   M.lppR.delayTime.setTargetAtTime(b * e[2], t || ctx.currentTime, 0.05);
 }
 function applySounds() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   try {
     applyTone('hstr');
   } catch (e) {

@@ -229,6 +229,7 @@ async function grooveAudioLoad(x) {
 }
 /* put a saved groove's settings into the app (no screen change) */
 function grooveApply(x) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const st = JSON.parse(JSON.stringify(x.s));
   flagsClear();
   setTimeout(() => {

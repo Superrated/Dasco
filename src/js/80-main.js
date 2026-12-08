@@ -362,12 +362,12 @@ setTimeout(() => {
 const NEW_12 = [
   ['SOUND WORLDS', 'Your TEMPO card sets the style: sounds, chords, scales and packs lean towards it.'],
   ['RUNS', 'Hook pickups, string runs, gospel piano, bass walk-ups and guitar slides at the end of a phrase.'],
-  ['CARDS', 'The cards you pick come back (★). A big ✎ EDIT. One bold chord card in every deal.'],
+  ['CARDS', 'Picks come back (★). A big ✎ EDIT, one-tap ↔ LENGTH and ✨ FLOURISH. A bold chord card in every deal.'],
   ['SONGS', 'They get to the hook sooner. A drummer\'s break instead of a snare roll.'],
   ['SOUNDS', 'A new ITALO SQUARE, CHOIR PAD, HOUSE PIANO, SPICCATO, MARIMBA, CELESTA. A DRIVE knob on the guitar.'],
   ['WRITE & HUM', '🎯 FIT moves notes that rub onto the chords. ◂ ▸ move a note.'],
   ['VOCALS & LOOPS', 'Pick the MIC. The sound stays full after recording. SOLO on the loop picks.'],
-  ['SMOOTHER', 'Lighter on phones, and a hiccup no longer turns into a mess.']
+  ['SMOOTHER', 'Lighter on phones, faster exports, and a hiccup no longer runs away with the tempo.']
 ];
 const NEW_11 = [
   ['HOOKS', 'FM CLAV, BRASS, TRUMPET, STRINGS and STRING MACHINE. Push and gap cards. Accents, glides, an echo that fits the hook.'],

@@ -7068,7 +7068,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.204';
+const VERSION = '1.205';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -12928,6 +12928,7 @@ function refreshB() {
   });
 }
 function regen(p) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const P = S.players[p];
   if (P.kept) return;
   P.pat = GEN[p](S.seed, P.dens, rng(P.rs));
@@ -15008,6 +15009,7 @@ function packPrev(c) {
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
 /* choosing a pack: its pump (unless you set PUMP yourself) and its era of default sounds. Never the tempo, never the song length */
 function setPack(id) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   S.era = PACK_ERA[id] || 'disco';
@@ -15020,6 +15022,7 @@ function setPack(id) {
   }
 }
 function pickPack(c) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   if (S.playing) {
     stop();
@@ -16378,6 +16381,7 @@ function loopBlkToggle() {
 /* play the song from block i (o.fromBar: start inside that block; o.bars: stop again after that many bars) */
 let _audT = null;
 function songJump(i, o) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   const F = songOrder();
   i = clamp(i, 0, F.length - 1);
@@ -17632,7 +17636,7 @@ const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: 
    [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
 const KEYS_CHAR = {
   rhodes: [0.38, 1], wurli: [0.48, 1.5], dxep: [0.45, 2], piano: [0.42, 2.5], m1piano: [0.48, 2.5], bitstr: [0.05, 0],
-  clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], choir: [0.12, 0], strings: [0.22, 0],
+  clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], choir: [0.12, 0], strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
   fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.4, 1], squelch: [0.55, 0]
 };
 const gritOf = p =>
@@ -20704,11 +20708,12 @@ function keysNote(t, notes, len, o) {
             ev: 'str',
             bus,
             notes,
-            a: o.a ?? (pad ? 0.45 : o.swell ? 0.35 : 0.14),
+            a: o.a ?? (pad ? 0.45 : o.swell ? 0.35 : E === 'strings' && !o.forceStr ? 0.22 : 0.14),
             d: pad ? 1 : 0.4,
             s: 0.9,
             r: pad ? 0.8 : 0.38,
-            reg: o.reg ?? (pad ? 0.25 : 0.42),
+            /* v1.205 the STRING MACHINE on chords: a brighter registration (more of the 4' and 2' footages), slower bow, the classic string-machine sheen */
+            reg: o.reg ?? (pad ? 0.25 : E === 'strings' && !o.forceStr ? 0.66 : 0.42),
             gain: k * LV,
             len,
             fall: o.fall ? 1 : 0,
@@ -22373,6 +22378,7 @@ function stFFT(re, im) {
 const ST_BANDS = [125, 250, 500, 1000, 2000, 4000, 8000, 12000],
   ST_TARGET = [-5, -1.5, -0.5, 0, -2.5, -5, -9, -13];
 async function studioVox(buf, rawPeak) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const sr = buf.sampleRate,
     x = Float32Array.from(buf.getChannelData(0)),
     N = 1024,
@@ -23566,6 +23572,7 @@ const sndName = p => {
   return e ? e[1] : sndId(p);
 };
 function setSnd(p, id) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   if (p === 'drums') {
     S.kit = id;
     if (ctx) kit();
@@ -24069,6 +24076,7 @@ function lppTimes(t) {
   M.lppR.delayTime.setTargetAtTime(b * e[2], t || ctx.currentTime, 0.05);
 }
 function applySounds() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   try {
     applyTone('hstr');
   } catch (e) {
@@ -26648,6 +26656,7 @@ function loopCard(v) {
   };
 }
 function dealFor(p) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const c =
     dealFor0(
       p
@@ -32382,6 +32391,7 @@ const RATE_POOL = [
 let ROLLV = {};
 const ROLL_EDIT = new Set(['drums', 'perc', 'bass', 'keys', 'chank', 'lead']);
 function reRoll(p) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const P = S.players[p];
   if (!P) return;
   pushHist(p);
@@ -32887,6 +32897,7 @@ function smpSPLoad() {
 }
 /* a staircase curve: the loop played through an old sampler with this many bits */
 function smpBits(b) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const n = 4096,
     c = new Float32Array(n),
     q = Math.pow(2, b - 1);
@@ -32976,6 +32987,7 @@ const SW_STEPS = [1, 0.35, 0.75, 0.2, 0.9, 0.5, 0.65, 0.3],
   smpSW = () => SMP_SW[Math.min(SMP_SW.length - 1, Math.floor(smpK('sweep', 0) * SMP_SW.length))];
 /* BAND: how much of the band plays with the loop. 0 = the loop alone, up to the whole band on top (the loop then loses its low end so the bass stays clean) */
 function smpApply() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   try {
     markSwap();
   } catch (e) {
@@ -33123,6 +33135,7 @@ function nextPhraseTime(bars) {
   return S.nextT + ((L - (S.vstep % L)) % L) * sd();
 }
 function sampleIt() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   if (!S.playing) start();
   if (S.smpRec) return;
@@ -34553,6 +34566,7 @@ const ROLE_SAY = {
 };
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
 function digShow(D, how) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   /* v1.148 a new record always starts with KEY MATCH on */
   S.smpKey = true;
   if (!D.at || D.at.bpm !== S.bpm || D.at.root !== grooveRoot()) {
@@ -34948,6 +34962,7 @@ function downbeatShift(buf, st, beat) {
 const BEAT_CONF = 1.9,
   SOFT_CRATES = ['SPEECH', 'CHOIR', 'STRINGS & FILM'];
 function digAnalyse(D) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const b = D.buf,
     sr = b.sampleRate,
     a = b.getChannelData(0);
@@ -38314,6 +38329,7 @@ function hookVar(x) {
 /* v1.190 extra safety: before heavy screen work (saving, opening SONG) the planner gets 2 s of extra room */
 function clockCalm(sec) {
   if (ctx) clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + (sec || 2));
+  if (clockTick.busy) return;
   try {
     clockTick();
   } catch (e) {
@@ -38324,7 +38340,7 @@ function clockTick() {
   if (!S.playing || !ctx) return;
   const now = ctx.currentTime,
     /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
-    ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
+    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
     clockTick.stutters = (clockTick.stutters || 0) + 1;
@@ -38332,7 +38348,7 @@ function clockTick() {
        instead of jumping in, and after a short hiccup it comes back in on the next beat rather than rushing the missed notes */
     clockTick.calmT = Math.max(clockTick.calmT || 0, now + 3);
     try {
-      if (M.out && !micRec && miss >= 2) {
+      if (M.out && !micRec && !OFFCTX && miss >= 2) {
         const g = M.out.gain;
         g.cancelScheduledValues(now);
         g.setValueAtTime(0.0001, now);
@@ -38361,11 +38377,34 @@ function clockTick() {
   /* v1.112: plan the next 0.3 s at once, but anything further ahead (going to the background) a few steps per tick,
      so switching apps doesn't cause a burst of work right when the phone is busiest */
   let n = 0;
-  while (S.nextT < now + ahead) {
-    if (n >= 3 && S.nextT > now + 0.45) break;
-    schedStep(S.nextT);
-    S.nextT += sd();
-    n++;
+  clockTick.busy = true;
+  try {
+    while (S.nextT < now + ahead) {
+      if (n >= 3 && S.nextT > now + 0.45 && !clockTick.burst && !OFFCTX) break;
+      /* v1.205 RUNAWAY FIX: if planning one step took long (a heavy note, a slow phone), the next steps would land in the past and all play at once
+         (the tempo "ran away"). Stop here; the next tick skips what was missed and comes back in on the beat */
+      if (n && S.nextT < ctx.currentTime + 0.005) break;
+      schedStep(S.nextT);
+      S.nextT += sd();
+      n++;
+    }
+  } finally {
+    clockTick.busy = false;
+  }
+}
+/* v1.205 PRE-PLAN: call this right before heavy work (dealing cards, a new kit, a record arriving, loading a groove...).
+   The next 0.9 s of music is planned at once and the planner keeps 3 s of extra room, so up to almost a second of work
+   no longer interrupts the band. Never inside the planner itself */
+function prePlan() {
+  if (!ctx || !S.playing || clockTick.busy || OFFCTX || OFFBUSY) return;
+  clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + 3);
+  clockTick.burst = true;
+  try {
+    clockTick();
+  } catch (e) {
+    quiet(e);
+  } finally {
+    clockTick.burst = false;
   }
 }
 /* v1.112: coming back to the app: wake the audio and give the planner extra room for 1.5 s while the screen redraws */
@@ -41522,6 +41561,7 @@ async function grooveAudioLoad(x) {
 }
 /* put a saved groove's settings into the app (no screen change) */
 function grooveApply(x) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const st = JSON.parse(JSON.stringify(x.s));
   flagsClear();
   setTimeout(() => {
@@ -43014,6 +43054,7 @@ function exportAllAsk() {
 }
 /* the stems are recorded: write the MIDI and the info file, zip it all and offer it */
 async function exportPack(taps, t0, len, kind) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
     marks = MREC && MREC.marks ? MREC.marks.filter(m => m[0] < t0 + len - 0.5) : [];
   MREC = null;
@@ -43096,13 +43137,17 @@ async function exportFast(kind) {
   const sr = ctx.sampleRate,
     len = (kind === 'song' ? songSecs() : (8 * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
     NF = Math.round(len * sr),
-    STEP = 0.12,
+    /* v1.205 FASTER EXPORT: the render pauses every 0.5 s of song (was 0.12 s) to plan the next notes; each pause costs a round trip,
+       so four times fewer pauses. The planner plans 0.95 s ahead while exporting, so nothing comes late */
+    STEP = 0.5,
     wall0 = performance.now();
   let ok = false,
     taps = null;
   /* v1.132 SEAMLESS LOOPS: an 8-bar loop is rendered after 8 bars of lead-in, so it starts with the reverb and echo tails the loop
      itself leaves behind and clicks no more when a DAW loops it (it used to start from silence and end mid-tail) */
-  const pre = kind === 'song' ? 0 : len,
+  /* v1.205 the lead-in only needs to cover the longest tail (hall, plate, echo): 4 bars (one turn of the pattern, 7-8 s) instead of 8,
+     so a loop export renders a quarter less and still starts on bar 1 of the pattern */
+  const pre = kind === 'song' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
     t0 = 0.05 + pre;
   OFFBUSY = true;
   OFFSTOP = false;
@@ -44194,6 +44239,7 @@ function refreshBlocks() {
 
 /* go to PLAY: the blocks, starting from the current one */
 function enterTrack() {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   clockCalm(2.5);
   if (S.walkSolo) walkSolo(null);
   const fresh = S.mode !== 'track';
@@ -46753,12 +46799,12 @@ setTimeout(() => {
 const NEW_12 = [
   ['SOUND WORLDS', 'Your TEMPO card sets the style: sounds, chords, scales and packs lean towards it.'],
   ['RUNS', 'Hook pickups, string runs, gospel piano, bass walk-ups and guitar slides at the end of a phrase.'],
-  ['CARDS', 'The cards you pick come back (★). A big ✎ EDIT. One bold chord card in every deal.'],
+  ['CARDS', 'Picks come back (★). A big ✎ EDIT, one-tap ↔ LENGTH and ✨ FLOURISH. A bold chord card in every deal.'],
   ['SONGS', 'They get to the hook sooner. A drummer\'s break instead of a snare roll.'],
   ['SOUNDS', 'A new ITALO SQUARE, CHOIR PAD, HOUSE PIANO, SPICCATO, MARIMBA, CELESTA. A DRIVE knob on the guitar.'],
   ['WRITE & HUM', '🎯 FIT moves notes that rub onto the chords. ◂ ▸ move a note.'],
   ['VOCALS & LOOPS', 'Pick the MIC. The sound stays full after recording. SOLO on the loop picks.'],
-  ['SMOOTHER', 'Lighter on phones, and a hiccup no longer turns into a mess.']
+  ['SMOOTHER', 'Lighter on phones, faster exports, and a hiccup no longer runs away with the tempo.']
 ];
 const NEW_11 = [
   ['HOOKS', 'FM CLAV, BRASS, TRUMPET, STRINGS and STRING MACHINE. Push and gap cards. Accents, glides, an echo that fits the hook.'],

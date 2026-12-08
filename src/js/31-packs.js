@@ -1393,6 +1393,7 @@ function packPrev(c) {
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
 /* choosing a pack: its pump (unless you set PUMP yourself) and its era of default sounds. Never the tempo, never the song length */
 function setPack(id) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   S.era = PACK_ERA[id] || 'disco';
@@ -1405,6 +1406,7 @@ function setPack(id) {
   }
 }
 function pickPack(c) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   if (S.playing) {
     stop();

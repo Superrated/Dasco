@@ -4,6 +4,7 @@
 let ROLLV = {};
 const ROLL_EDIT = new Set(['drums', 'perc', 'bass', 'keys', 'chank', 'lead']);
 function reRoll(p) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const P = S.players[p];
   if (!P) return;
   pushHist(p);

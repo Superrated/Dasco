@@ -183,6 +183,7 @@ function downbeatShift(buf, st, beat) {
 const BEAT_CONF = 1.9,
   SOFT_CRATES = ['SPEECH', 'CHOIR', 'STRINGS & FILM'];
 function digAnalyse(D) {
+  prePlan(); /* v1.205 heavy: plan ahead first */
   const b = D.buf,
     sr = b.sampleRate,
     a = b.getChannelData(0);

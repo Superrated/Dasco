@@ -1622,6 +1622,7 @@ function hookVar(x) {
 /* v1.190 extra safety: before heavy screen work (saving, opening SONG) the planner gets 2 s of extra room */
 function clockCalm(sec) {
   if (ctx) clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + (sec || 2));
+  if (clockTick.busy) return;
   try {
     clockTick();
   } catch (e) {
@@ -1632,7 +1633,7 @@ function clockTick() {
   if (!S.playing || !ctx) return;
   const now = ctx.currentTime,
     /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
-    ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
+    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
     clockTick.stutters = (clockTick.stutters || 0) + 1;
@@ -1640,7 +1641,7 @@ function clockTick() {
        instead of jumping in, and after a short hiccup it comes back in on the next beat rather than rushing the missed notes */
     clockTick.calmT = Math.max(clockTick.calmT || 0, now + 3);
     try {
-      if (M.out && !micRec && miss >= 2) {
+      if (M.out && !micRec && !OFFCTX && miss >= 2) {
         const g = M.out.gain;
         g.cancelScheduledValues(now);
         g.setValueAtTime(0.0001, now);
@@ -1669,11 +1670,34 @@ function clockTick() {
   /* v1.112: plan the next 0.3 s at once, but anything further ahead (going to the background) a few steps per tick,
      so switching apps doesn't cause a burst of work right when the phone is busiest */
   let n = 0;
-  while (S.nextT < now + ahead) {
-    if (n >= 3 && S.nextT > now + 0.45) break;
-    schedStep(S.nextT);
-    S.nextT += sd();
-    n++;
+  clockTick.busy = true;
+  try {
+    while (S.nextT < now + ahead) {
+      if (n >= 3 && S.nextT > now + 0.45 && !clockTick.burst && !OFFCTX) break;
+      /* v1.205 RUNAWAY FIX: if planning one step took long (a heavy note, a slow phone), the next steps would land in the past and all play at once
+         (the tempo "ran away"). Stop here; the next tick skips what was missed and comes back in on the beat */
+      if (n && S.nextT < ctx.currentTime + 0.005) break;
+      schedStep(S.nextT);
+      S.nextT += sd();
+      n++;
+    }
+  } finally {
+    clockTick.busy = false;
+  }
+}
+/* v1.205 PRE-PLAN: call this right before heavy work (dealing cards, a new kit, a record arriving, loading a groove...).
+   The next 0.9 s of music is planned at once and the planner keeps 3 s of extra room, so up to almost a second of work
+   no longer interrupts the band. Never inside the planner itself */
+function prePlan() {
+  if (!ctx || !S.playing || clockTick.busy || OFFCTX || OFFBUSY) return;
+  clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + 3);
+  clockTick.burst = true;
+  try {
+    clockTick();
+  } catch (e) {
+    quiet(e);
+  } finally {
+    clockTick.burst = false;
   }
 }
 /* v1.112: coming back to the app: wake the audio and give the planner extra room for 1.5 s while the screen redraws */
