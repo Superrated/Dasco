@@ -418,7 +418,7 @@ const GEN={
  bass(seed,d,r){const lib=BASS_LIB[bassStyle()]||BASS_LIB.chic,sp=spec('bass');const line=sp&&sp.own?sp.own:sp&&sp.line!=null?lib[sp.line%lib.length]:lib[bassLinePick(bassStyle(),r)];/* v0.216: sp.own = a line you wrote */return parseBass(line,d)},
  chank(seed,d,r){{const sl=spec('chank');if(sl&&sl.line!=null&&!sl.own){const Ln=GTR_LINES[sl.line%GTR_LINES.length],q=Array(64).fill(null);for(let bar=0;bar<4;bar++){const B=bar===3?Ln.a:Ln.b;B.forEach(([s,c],i)=>{if(d<.3&&s%4)return;const nx=i+1<B.length?B[i+1][0]:16;q[bar*16+s]={k:'n',ln:c,len:Math.max(1,Math.min(4,nx-s)),up:s%2,v:s%4===0?.95:s%2?.7:.82}})}return q}}const sp=spec('chank'),g=sp&&sp.own?sp.own:sp&&sp.g!=null?GTR_LIB[sp.g%GTR_LIB.length]:pick(r,GTR_LIB),N=Math.max(32,g.length),p=Array(N).fill(null);
   for(let s=0;s<N;s++){const k=g[s%g.length];if(k==='.')continue;if(d<.3&&k!=='R'&&k!=='r')continue;if(d<.6&&k==='d'&&s%2)continue;
-   p[s]={k,up:s%2,v:k==='R'?.92:k==='r'?.86:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.6:.74):(s%2?.44:.56)};/* v1.0 FUNK PASS: scratches and mutes sit further under the chords, so the accents pop *//* v1.0: strokes you wrote keep their VEL */if(sp&&sp.own&&sp.ownVel){const q=sp.ownVel.find(x=>x[0]===s%g.length);if(q)p[s].v*=VEL_GAIN[q[1]]/.9}}
+   p[s]={k,up:s%2,v:k==='R'?.92:k==='r'?.86:k==='n'?(s%2?.75:.9):k==='m'?(s%2?.6:.74):(s%2?.44:.56)};/* v1.0 FUNK PASS: scratches and mutes sit further under the chords, so the accents pop *//* v1.0: strokes you wrote keep their VEL */if(sp&&sp.own&&sp.ownVel){const q=sp.ownVel.find(x=>x[0]===s%g.length);if(q)p[s].v*=VEL_GAIN[q[1]]/.9}/* v1.0: a single picked note you wrote (which chord note) */if(sp&&sp.own&&sp.ownLn&&k==='n'){const q=sp.ownLn.find(x=>x[0]===s%g.length);if(q){p[s].ln=q[1];p[s].len=2}}}
   /* v1.0 ACCENTS (funk pass): the backbeat (2 and 4) is hit harder; a chord on an off 16th with air after it is a push and gets leaned on;
      the chop right after a chord is softer (the hand relaxes); a chord on the one sits back a little. Strokes with their own VEL are left alone */
   if(!(sp&&sp.own&&sp.ownVel))for(let s=0;s<N;s++){const e=p[s];if(!e)continue;const nx=p[(s+1)%N],pv=p[(s+N-1)%N],ring=e.k==='R'||e.k==='r';let a=1;
@@ -431,8 +431,8 @@ const GEN={
   return p},
  lead(seed,d,r){const k=hookKind(),p=Array(32).fill(null);
   /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
-  if(k==='arp'){const R=arpRate(d);let n=0;if(R==='trip'){for(let i=0;i<24;i++){const pos=i*4/3,s=Math.floor(pos);p[s]={arp:n++,len:4/3,dt:pos-s}}return p}
-   const step=R==='8'?2:1;for(let s=0;s<32;s+=step)p[s]={arp:n++,len:step};return p}
+  if(k==='arp'){const R=arpRate(d),am=spec('lead')&&spec('lead').mask,open=s=>!am||am[s%16]!=='.';let n=0;if(R==='trip'){for(let i=0;i<24;i++){const pos=i*4/3,s=Math.floor(pos);if(open(s))p[s]={arp:n++,len:4/3,dt:pos-s}}return p}
+   /* v1.0 ARP DESIGNER: spec.mask says which steps play (16 characters, . = rest) */const step=R==='8'?2:1;for(let s=0;s<32;s+=step)if(open(s))p[s]={arp:n++,len:step};return p}
   if(k==='acid'){const set=[0,3,10,5,8,12,0,15],a=accents(seed);let last=0;
    for(let s=0;s<32;s++){if(s%16===0)continue;if(!(seed[s]||r()<.35+d*.5))continue;last=pick(r,set);p[s]={ac:last+(a[s]&&r()<.4?12:0),len:1,acc:a[s]?1:0,slide:r()<.25?1:0}}return p}
   /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
@@ -442,7 +442,7 @@ const GEN={
   const use=hits.slice(0,Math.max(mo.length,Math.round(2+d*3)));
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
- hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len,,,vl])=>{if(st<64){q[st]={t:'line',i:off+i,len};if(vl!=null)q[st].vl=vl}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
+ hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len,,,vl,kd])=>{if(st>=64)return;/* v1.0 kd: 1 stab, 2 swell, 3 tremolo, 4 fall (chord moves, the chord decides the notes) */const g=vl!=null?Math.min(1,VEL_GAIN[vl]/.9):null;if(kd===1)q[st]={t:'hit',v:g??.9};else if(kd===2)q[st]={t:'swell',len:Math.max(2,len)};else if(kd===3)q[st]={t:'trem',v:g??.8};else if(kd===4)q[st]={t:'fall'};else{q[st]={t:'line',i:off+i,len};if(vl!=null)q[st].vl=vl}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
   const st=ks!=null?strByK(ks):sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}

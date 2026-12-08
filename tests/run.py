@@ -220,7 +220,7 @@ async def mine_one_way_on_every_layer(b, url):
  mineSheet('hstr','write');await w(60);B('DONE').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
  // drums: tap selects, again deletes; LOUD; TO ALL all lanes; undo across lanes
  goStep(WALK.indexOf('drums'));mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('DISCO').click();await w(80);stop();const D=MINE_W.drums.get();const k0=D.rows.k.length;
- document.querySelector('.mtile.on').click();await w(60);stop();out.drum={afterTap1:D.rows.k.length===k0,sel:S.mineStep};B('LOUD').click();await w(60);stop();out.drum.loud=MINE_W.drums.get().rows.k[0][1];
+ document.querySelector('.mtile.on').click();await w(60);stop();out.drum={afterTap1:D.rows.k.length===k0,sel:S.mineStep};B('🔊').click();await w(60);stop();out.drum.loud=MINE_W.drums.get().rows.k[0][1];
  document.querySelector('.mtile.sel').click();await w(60);stop();out.drum.afterTap2=MINE_W.drums.get().rows.k.length;
  B('TO ALL').click();await w(60);stop();const D2=MINE_W.drums.get();out.drum.toAll={k:D2.rows.k.length,sn:(D2.rows.sn||[]).length,oh:(D2.rows.oh||[]).length};
  B('SNARE').click();await w(60);B('UNDO').click();await w(60);stop();out.drum.undoAcross=(MINE_W.drums.get().rows.sn||[]).length;closeSheet();await w(50);out.drum.kept=(MINE2.drums||[]).map(o=>[o.n,mineNotes(o)]);
@@ -242,6 +242,48 @@ async def mine_one_way_on_every_layer(b, url):
     check(r['copyVel'] == [3, 0, 3, 0, 3, 0, 3, 0], f"copy keeps loudness: {r['copyVel']}")
     check(r['own'] == ['MY BASS 1'] and r['afterDel'] == {'own': 0, 'spec': None}, f"MY OWN delete: {r['own']} {r['afterDel']}")
     check(r['shadowLib'] is False and r['shadowWrite'] is False and r['hookEmptyGone'] == 0, f"hook: shadow {r['shadowLib']} {r['shadowWrite']}, empty hooks left {r['hookEmptyGone']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def mine_writes_what_the_cards_play(b, url):
+    """MINE WRITE closes the gaps with the cards: bass slides and pops, a RIM lane, string moves (stab, swell, tremolo, fall), picked guitar notes,
+    hooks in scale notes with figures, PASSING NOTES and ANSWER, SLIDE on hooks, and the ARP DESIGNER. START FROM WHAT I HAVE is a true copy. Everything fits."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t)),fit=()=>{const bx=document.querySelector('#box');return [bx.scrollHeight,bx.clientHeight,[...bx.querySelectorAll('button')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent.trim())]};
+ ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={fit:{}};MINE2.bass=[];MINE2.drums=[];MINE2.hstr=[];MINE2.chank=[];
+ // bass: true copy of a card with slides/pops, SLIDE + POP written
+ goStep(WALK.indexOf('bass'));const P=S.players.bass;let found=null;for(const st of BASS_STYLES)BASS_LIB[st].forEach((l,i)=>{if(l.includes('/')&&(!found||(!found[2]&&/ p(,|$)/.test(l))))found=[st,i,/ p(,|$)/.test(l)]});P.spec={style:found[0],line:found[1],kn:{busy:.5,push:0,walk:0,len:1,oct:0}};S.bassStyle=found[0];dropCache('bass');regen('bass');
+ const cnt=pat=>({slide:pat.filter(e=>e&&e.slide).length,pop:pat.filter(e=>e&&e.pop).length,ghost:pat.filter(e=>e&&e.ghost).length,n:pat.filter(Boolean).length}),c0=cnt(P.pat);
+ mineSheet('bass','write');await w(60);B('START FROM').click();await w(150);stop();out.bassCopy={card:c0,mine:cnt(S.players.bass.pat)};
+ document.querySelector('.mtile.on').click();await w(60);stop();out.fit.bassSel=fit();const O=MINE_W.bass.get(),e0=O.ev[0];e0[5]=2;e0[6]=0;B('SLIDE').click();await w(60);stop();const lb=[...document.querySelectorAll('.mtools button')].map(x=>x.textContent);
+ for(let i=0;i<2;i++){[...document.querySelectorAll('.mtools:not(.mtools6) button')][2].click();await w(50)}stop();out.bassEdit={tools:lb,vl:MINE_W.bass.get().ev[0][5],sl:MINE_W.bass.get().ev[0][6],pat0:{pop:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].pop||0,slide:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].slide||0}};closeSheet();
+ // drums: rim lane + ghost copy
+ goStep(WALK.indexOf('drums'));mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('RIM').click();await w(50);document.querySelectorAll('.mtile')[6].click();await w(80);stop();out.rim={lanes:[...document.querySelectorAll('.minerows button')].map(x=>x.textContent),pat:S.players.drums.pat[6]&&S.players.drums.pat[6].rim||0};out.fit.drums=fit();closeSheet();
+ // strings: kinds
+ goStep(WALK.indexOf('hstr'));S.players.hstr.spec={style:'swellhit'};dropCache('hstr');regen('hstr');const t0=S.players.hstr.pat.filter(Boolean).map(e=>e.t);mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();out.str={card:[...new Set(t0)],mine:[...new Set(S.players.hstr.pat.filter(Boolean).map(e=>e.t))],n:[t0.length,S.players.hstr.pat.filter(Boolean).length]};
+ document.querySelector('.mtile.on').click();await w(60);stop();out.str.how=[...document.querySelectorAll('.mhow button')].map(x=>x.textContent+(x.classList.contains('on')?'*':''));out.fit.strSel=fit();B('TREM').click();await w(60);stop();out.str.afterTrem=S.players.hstr.pat[MINE_W.hstr.get().ev[0][0]].t;closeSheet();
+ // guitar: picked note
+ goStep(WALK.indexOf('chank'));S.players.chank.spec={line:0};dropCache('chank');regen('chank');const g0=S.players.chank.pat.filter(e=>e&&e.ln!=null).length;mineSheet('chank','write');await w(60);B('START FROM').click();await w(150);stop();out.gtr={cardNotes:g0,mineNotes:S.players.chank.pat.filter(e=>e&&e.ln!=null).length};
+ document.querySelector('.mtile.on').click();await w(60);stop();out.gtr.how=[...document.querySelectorAll('.mhow button')].map(x=>x.textContent+(x.classList.contains('on')?'*':''));out.fit.gtrSel=fit();closeSheet();
+ // hook: scale notes, figure, passing, answer, slide
+ goStep(WALK.indexOf('lead'));S.hookKind='riff';mineSheet('lead','write');await w(60);out.fit.hookStart=fit();B('SCALE NOTES').click();await w(60);B('START EMPTY').click();await w(120);stop();const H=MINE_W.lead.get();out.hook={mode:H.mode,ladder:document.querySelectorAll('.mladder button').length,figs:[...document.querySelectorAll('.mstamps button')].map(x=>x.textContent)};out.fit.hookEmpty=fit();
+ B('LEAP').click();await w(80);stop();out.hook.auto=[...document.querySelectorAll('.mstamps button')].map(x=>x.textContent);const n0=H.ev.length;B('✨ PASSING').click();await w(80);stop();out.hook.passAdded=MINE_W.lead.get().ev.length-n0;B('✨ ANSWER').click();await w(80);stop();out.hook.bar2=MINE_W.lead.get().ev.filter(e=>e[0]>=16&&e[0]<32).length;out.hook.patI=S.players.lead.pat.filter(e=>e&&e.i!=null).length;
+ document.querySelector('.mtile.on').click();await w(60);B('SLIDE').click();await w(60);stop();out.hook.slide=S.players.lead.pat.filter(e=>e&&e.slide).length;out.fit.hookSel=fit();closeSheet();await w(50);
+ // arp designer
+ mineSheet('lead','write');await w(60);B('＋ NEW')||0;S.mineNew=true;mineSheet('lead','write');await w(60);B('🎛 ARP').click();await w(120);stop();out.arp={kind:hookKind(),rows:[...document.querySelectorAll('.marp')].map(r=>[...r.querySelectorAll('button')].map(x=>x.textContent+(x.classList.contains('on')?'*':'')).join(' '))};out.fit.arp=fit();
+ B('BOUNCE').click();await w(100);stop();out.arp.mask=S.players.lead.spec.mask;out.arp.notes=S.players.lead.pat.filter(e=>e&&e.arp!=null).length;B('TRIPLETS').click();await w(80);stop();out.arp.rate=arpRate(.5);document.querySelectorAll('.minegrid .mtile')[0].click();await w(80);stop();out.arp.mask2=S.players.lead.spec.mask;out.arp.label=S.walk.cur.lead.title;closeSheet();await w(50);out.arp.kept=hookKind();
+ mineSheet('lead','write');await w(60);out.arp.reopen=!!document.querySelector('.marp');closeSheet();return out}''')
+    check(all(v[0] <= v[1] + 1 and not v[2] for v in r['fit'].values()), f"screens that do not fit: { {k: v for k, v in r['fit'].items() if v[0] > v[1] + 1 or v[2]} }")
+    check(r['bassCopy']['card'] == r['bassCopy']['mine'] and r['bassCopy']['card']['slide'] > 0, f"bass copy: {r['bassCopy']}")
+    check(r['bassEdit']['vl'] == 4 and r['bassEdit']['sl'] == 1 and r['bassEdit']['pat0'] == {'pop': 1, 'slide': 1}, f"bass SLIDE and POP: {r['bassEdit']}")
+    check(r['rim']['lanes'][-1] == 'RIM' and r['rim']['pat'] > 0, f"rim lane: {r['rim']}")
+    st = r['str']
+    check(sorted(st['card']) == sorted(st['mine']) and st['n'][0] == st['n'][1] and st['afterTrem'] == 'trem' and len(st['how']) == 5, f"string moves: {st}")
+    check(r['gtr']['cardNotes'] == r['gtr']['mineNotes'] > 0 and len(r['gtr']['how']) == 7, f"guitar notes: {r['gtr']}")
+    h = r['hook']
+    check(h['mode'] == 'scale' and h['ladder'] == 15 and len(h['figs']) == 5 and h['passAdded'] >= 1 and h['bar2'] >= 4 and h['patI'] > 0 and h['slide'] == 1, f"scale hook: {h}")
+    a = r['arp']
+    check(a['kind'] == 'arp' and a['mask'] == 'x.xx.xx.x.xx.xx.' and a['notes'] == 20 and a['rate'] == 'trip' and a['mask2'][0] == '.' and a['label'] == 'MY ARP' and a['kept'] == 'arp' and a['reopen'], f"arp designer: {a}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
