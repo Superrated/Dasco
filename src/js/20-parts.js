@@ -476,7 +476,7 @@ const GEN={
   else if(st==='callswell'){p[0]={t:'stab'};[4,6,8].forEach((s,k)=>{p[s]={t:'line',i:11+k,len:2}});p[16]={t:'swell',len:14}}
   /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
      and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes that lead to the chord note they land on (see hsPitch) */
-  else if(st==='pedal'){p=Array(64).fill(null);const L=(s,i,len,o)=>{p[s]=Object.assign({t:'line',i,len},o||{})};
+  else if(st==='pedal'){p=Array(64).fill(null);const L=(s,i,len,o)=>{p[s]=Object.assign({t:'line',i,len,pk:1},i===11?{ped:1}:{},o||{})};
    /* the pickups (ap -2, -1) are counted from the note they land on in the next bar; the fall (ap +2, +1) from the long note it lands on, the ninth where that fits */
    L(2,11,6);L(9,11,2);L(13,9,1,{ap:-2,nx:1});L(14,9,1,{ap:-1,nx:1});L(16,9,4);L(21,11,3);L(26,11,2);L(29,11,3);
    L(34,11,6);L(41,11,2);L(45,9,1,{ap:-2,nx:1});L(46,9,1,{ap:-1,nx:1});L(48,9,3);L(52,11,2);L(54,8,1,{ap:2,nine:1});L(55,8,1,{ap:1,nine:1});L(56,8,8,{nine:1,slide:1})}

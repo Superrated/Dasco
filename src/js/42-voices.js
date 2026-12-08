@@ -124,12 +124,18 @@ function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&
          so it is worked out on the next chord: the run always leads to where it is going
    nine: the long note is the chord's ninth where that note is in the key, and the nearest chord note where it is not
    and whatever comes out a half step above a note of the chord that is sounding drops onto that chord note */
-function hsPitch(e,ci,nci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7),pc=x=>((x%12)+12)%12,tones=c=>chordNotes(c,60,true).map(pc);
+function hsPitch(e,ci,nci){const m=pcNear(S.key,e.pk?61:64)+SCALE[e.i%7]+12*Math.floor(e.i/7),pc=x=>((x%12)+12)%12,tones=c=>chordNotes(c,60,true).map(pc);
+  /* ped: a true pedal. The note stays where it is through the chord changes (the fifth of the key fits almost every chord of the key as its root, fifth, seventh, ninth,
+     eleventh or thirteenth); it only moves when it would sit a half step above a chord note. pk: the PEDAL style sits a little lower, so its top stays below C#6 in every key */
+  if(e.ped){const ct=tones(ci);if(ct.includes(pc(m))||!ct.includes(pc(m-1)))return m}
   const land=c=>{const ct=tones(c);let best=m,bd=99;for(let x=m-3;x<=m+3;x++){if(ct.includes(pc(x))&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best};
   const lc=e.nx&&nci!=null?nci:ci;let out=land(lc);
   if(e.nine){const want=pc(S.key+CH[lc].off+2),sc=SCALE.map(x=>pc(x+S.key));if(sc.includes(want)){let b=out,bd=99;for(let x=m-6;x<=m+6;x++)if(pc(x)===want&&Math.abs(x-m)<bd){bd=Math.abs(x-m);b=x}out=b}}
-  if(e.ap)out=scStep(out,e.ap);
-  if(e.ap||e.nine){const ct=tones(ci);if(!ct.includes(pc(out))&&ct.includes(pc(out-1)))out-=1}
+  const ct=tones(ci),rub=x=>!ct.includes(pc(x))&&ct.includes(pc(x-1));
+  /* a passing note: of the four scale steps on that side of the landing note, the two nearest that do not rub (a half step above a note of the chord that is sounding).
+     ap 1 is the nearer one, ap 2 the farther, so a run keeps its shape and never repeats a note */
+  if(e.ap){const d=e.ap>0?1:-1,ok=[1,2,3,4].map(k=>scStep(out,d*k)).filter(x=>!rub(x)),w=ok[Math.min(ok.length-1,Math.abs(e.ap)-1)];return w!=null?w:out}
+  if(e.nine&&rub(out))out-=1;
   return out}
 function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);const SP=strP(),LI=strLv('li'),wd=kn('hstr','width',.3)>.33,mo=kn('hstr','motion',.3);if(!SP.line)bowNoise(t,len||.4,.8*LI);/* no bow hiss on plucked or struck sounds */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
