@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.168';
+const VERSION = '1.169';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -23142,7 +23142,10 @@ const SOUNDS = {
     ['pstr', 'SOFT STRINGS'],
     ['pstrhi', 'SOFT HIGH STRINGS'],
     ['pbrsec', 'BRASS SECTION'],
-    ['pfmstr', 'GLASSY STRINGS']
+    ['pfmstr', 'GLASSY STRINGS'],
+    ['spicc', 'SPICCATO'],
+    ['marimba', 'MARIMBA'],
+    ['celesta', 'CELESTA']
   ]
 }; /* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
 /* v1.157 the GUIRO is gone (Wim): a saved groove that had it gets the cabasa */
@@ -23375,6 +23378,44 @@ const STRP = {
       );
     }
   },
+  spicc: {
+    reg: 0.5,
+    a: 0.14,
+    /* a stab: the chord bowed short; a held chord or swell: bouncing 8ths on the chord tones, growing (the Philly ostinato) */
+    stab: (t, ci, n, g) => n.forEach((m, i) => spiccNote(t + i * 0.004, m, 0.05 * g, 0.16)),
+    line: (t, m, len, g) => spiccNote(t, m, 0.07 * g, Math.min(0.22, len || 0.15)),
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.12, sd() * 2),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++) spiccNote(t + i * st, n[i % n.length], 0.05 * g * (0.4 + (0.6 * i) / (k - 1)), 0.13);
+    }
+  },
+  marimba: {
+    reg: 0.5,
+    a: 0.14,
+    stab: (t, ci, n, g) => n.forEach((m, i) => marimbaNote(t + i * 0.012, m, 0.09 * g)),
+    line: (t, m, len, g) => marimbaNote(t, m, 0.12 * g),
+    /* a swell is a marimba roll: fast repeats on the chord tones, growing */
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.06, sd()),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++) marimbaNote(t + i * st, n[i % n.length], 0.07 * g * (0.3 + (0.7 * i) / (k - 1)));
+    }
+  },
+  celesta: {
+    reg: 0.6,
+    a: 0.14,
+    stab: (t, ci, n, g) => n.forEach((m, i) => celestaNote(t + i * 0.01, m, 0.05 * g)),
+    line: (t, m, len, g) => celestaNote(t, m, 0.07 * g),
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.12, sd() * 2),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++) celestaNote(t + i * st, n[i % n.length], 0.05 * g * (0.4 + (0.6 * i) / (k - 1)));
+    }
+  },
   glass: {
     reg: 0.6,
     a: 0.14,
@@ -23403,7 +23444,10 @@ const STR_LV = {
   pstr: { sw: -6.6, li: 2.8, hi: -3.2 },
   pstrhi: { sw: -5, li: 1.5, hi: -7.4 },
   pbrsec: { sw: -6.2, li: 3.1, hi: -7 },
-  pfmstr: { sw: -6.3, li: 2.5, hi: -1.6 }
+  pfmstr: { sw: -6.3, li: 2.5, hi: -1.6 },
+  spicc: { sw: 0, li: 0, hi: 0 },
+  marimba: { sw: 0, li: 0, hi: 0 },
+  celesta: { sw: 0, li: 0, hi: 0 }
 };
 const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
@@ -23567,7 +23611,10 @@ const TRIM = {
     pstr: 6.9,
     pstrhi: 7.4,
     pbrsec: 4.5,
-    pfmstr: 3.1
+    pfmstr: 3.1,
+    spicc: 7 /* v1.169 measured */,
+    marimba: -1,
+    celesta: -1.5
   }
 };
 /* v1.129 LEVEL-MATCHED KNOBS: turning a sound knob changes the character, not the loudness (louder always sounds better and fools the ear).
@@ -24296,6 +24343,67 @@ function pluckNote(t, m, bright, loss, secs, vel) {
   s.connect(lp).connect(g).connect(M.hstr);
   s.start(t);
   s.stop(t + secs);
+}
+/* v1.169 three new played strings-layer sounds, like PIZZICATO and HARP. Light: a few oscillators per note, no samples */
+/* SPICCATO: a short, bouncing bow stroke: two slightly detuned saws through a wooden body band, a fast scrape at the start */
+function spiccNote(t, m, vel, len) {
+  const fr = mtof(m),
+    L = Math.min(0.22, len || 0.14),
+    a = osc('sawtooth', fr, t),
+    b = osc('sawtooth', fr * 1.004, t),
+    bp = BQ('bandpass', Math.min(4000, fr * 3), 0.7),
+    lp = BQ('lowpass', 5200, 0.6),
+    g = G(0);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vel, t + 0.012);
+  g.gain.setTargetAtTime(vel * 0.35, t + 0.02, 0.04);
+  g.gain.setTargetAtTime(0, t + L, 0.03);
+  a.connect(bp);
+  b.connect(bp);
+  bp.connect(lp).connect(g).connect(M.hstr);
+  [a, b].forEach(o => {
+    o.start(t);
+    o.stop(t + L + 0.2);
+  });
+}
+/* MARIMBA: a wooden bar, the fundamental and its tuned 4th partial, which dies fast; low bars ring longer */
+function marimbaNote(t, m, vel) {
+  const fr = mtof(m),
+    dec = clamp(0.55 - (m - 60) * 0.012, 0.18, 0.7),
+    a = osc('sine', fr, t),
+    b = osc('sine', fr * 3.99, t),
+    ga = G(0),
+    gb = G(0);
+  ga.gain.setValueAtTime(vel, t);
+  ga.gain.setTargetAtTime(0, t + 0.004, dec * 0.4);
+  gb.gain.setValueAtTime(vel * 0.35, t);
+  gb.gain.setTargetAtTime(0, t + 0.002, 0.025);
+  a.connect(ga).connect(M.hstr);
+  b.connect(gb).connect(M.hstr);
+  [a, b].forEach(o => {
+    o.start(t);
+    o.stop(t + dec * 2.5);
+  });
+}
+/* CELESTA: a soft little bell an octave up, clean, the music-box sparkle on top of a disco break */
+function celestaNote(t, m, vel) {
+  const fr = mtof(m + 12),
+    a = osc('sine', fr, t),
+    b = osc('sine', fr * 2, t),
+    c = osc('sine', fr * 3.01, t),
+    g = G(0),
+    g2 = G(0.3),
+    g3 = G(0.12);
+  g.gain.setValueAtTime(vel, t);
+  g.gain.setTargetAtTime(0, t + 0.003, 0.45);
+  a.connect(g);
+  b.connect(g2).connect(g);
+  c.connect(g3).connect(g);
+  g.connect(M.hstr);
+  [a, b, c].forEach(o => {
+    o.start(t);
+    o.stop(t + 2.2);
+  });
 }
 function bellNote(t, m, vel) {
   const fr = mtof(m),
