@@ -725,7 +725,8 @@ class DiscoEngine extends AudioWorkletProcessor {
     const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
-      while (this.q.length && this.q[0].t <= tNow) { try { this.apply(this.q.shift()); } catch (e) { /* one bad note must never silence the whole band */ } }
+      while (this.q.length && this.q[0].t <= tNow) { const m = this.q.shift(); /* v1.192 after a stutter, notes that are more than 60 ms late are dropped (note-offs still apply), so the band never rushes to catch up */
+        if (tNow - m.t > 0.06 && !/Off$|^panic$|^hkcut$/.test(m.ev)) continue; try { this.apply(m); } catch (e) { /* one bad note must never silence the whole band */ } }
       const f = this.frame;
       if (this.bassOffAt && f >= this.bassOffAt) { this.bass.off(); this.bassOffAt = 0; }
       { const v = this.pb; let pbx = 0; if (v.env.stage) { if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } pbx = v.tick(); } oB[i] = this.bass.tick() + pbx; }

@@ -1621,7 +1621,25 @@ function clockTick() {
     ahead = document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
-    if (miss >= 8) {
+    /* v1.192 GRACEFUL RECOVERY after a stutter: the planner gets extra room for 3 s (the phone is struggling), the band fades back in
+       instead of jumping in, and after a short hiccup it comes back in on the next beat rather than rushing the missed notes */
+    clockTick.calmT = Math.max(clockTick.calmT || 0, now + 3);
+    try {
+      if (M.out && !micRec && miss >= 2) {
+        const g = M.out.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(0.0001, now);
+        g.setTargetAtTime(1, now + 0.05, 0.06);
+      }
+    } catch (e) {
+      quiet(e);
+    }
+    if (miss >= 2 && miss < 8) {
+      const j = (4 - ((S.vstep + miss) % 4)) % 4;
+      S.vstep += miss + j;
+      S.abs += miss + j;
+      S.nextT += (miss + j) * sd();
+    } else if (miss >= 8) {
       /* v1.112: a long freeze (app switch, locked phone): come back in on the next downbeat, not mid-bar */
       const j = (16 - ((S.vstep + miss) % 16)) % 16;
       S.vstep += miss + j;
