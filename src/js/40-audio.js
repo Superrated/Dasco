@@ -1,3 +1,5 @@
+/* v1.130 phones and small devices: a shorter hall and plate and lighter oversampling on the guitar drive (the engine ran near a phone's limit) */
+const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') || ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4;
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -382,7 +384,7 @@ function ensureAudio() {
         c[i] = Math.tanh(y) / Math.tanh(1.7);
       }
       amp.curve = c;
-      amp.oversample = '4x';
+      amp.oversample = LIGHT_DEV ? '2x' : '4x';
     } /* dirt pass: more lopsided, like a valve (warm even harmonics) */
     const pre = G(1.25),
       cHP = BQ('highpass', 90, 0.7),
@@ -697,7 +699,7 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
-  M.verb.buffer = makeRoomIR(2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500)));
+  M.verb.buffer = makeRoomIR(LIGHT_DEV ? 1.6 : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500)));
   /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
@@ -713,7 +715,7 @@ function ensureAudio() {
     M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
   }
   M.plate = ctx.createConvolver();
-  M.plate.buffer = makeIR(1.9, 0.012, 0.15, 12000, 3500);
+  M.plate.buffer = makeIR(LIGHT_DEV ? 1.3 : 1.9, 0.012, 0.15, 12000, 3500);
   /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
   M.snSend.connect(M.plate);
   {
@@ -1031,7 +1033,7 @@ function stopAndReset() {
    (low, mid and high bands each with their own decay time). Scaled to the same energy as the old reverb so the levels stay put. */
 function makeRoomIR(rt, dim, pre, hiDamp, refE) {
   const sr = ctx.sampleRate,
-    n = Math.floor(sr * Math.min(rt * 1.25, 4)),
+    n = Math.floor(sr * Math.min(rt * 1.05, 3.2)) /* v1.130: the tail is ~-60 dB by rt; computing 25% past it cost work for nothing */,
     ir = ctx.createBuffer(2, n, sr),
     [X, Y, Z] = dim,
     src = [X * 0.5, Y * 0.68, 1.3],
@@ -1304,7 +1306,7 @@ function bpBuild() {
   const fd = ctx.createDelay(0.05);
   fd.delayTime.value = 0.006;
   ic.connect(fd).connect(M.bpFb).connect(M.bpIn);
-  M.bpOut.connect(M.pump);
+  M.bpOn = false; /* v1.130: connected only while a pack sends something into it (bpSet), so it costs nothing elsewhere */
   BP_PARTS.forEach(p => {
     if (!M.post[p]) return;
     M.bpSend[p] = G(0);
@@ -1327,6 +1329,22 @@ function bpSet(t) {
     id = S.mode === 'track' ? (BLOCKS[S.blk] || {}).id : null,
     f = !id ? 0.4 : id === 'break' ? 1 : id === 'intro' || id === 'outro' ? 0.6 : id === 'peak' ? 0.15 : 0.3;
   BP_PARTS.forEach(p => M.bpSend[p] && M.bpSend[p].gain.setTargetAtTime((pk[p] || 0) * f, tt, 0.5));
+  const want = BP_PARTS.some(p => (pk[p] || 0) * f > 0);
+  if (want && !M.bpOn) {
+    M.bpOut.connect(M.pump);
+    M.bpOn = true;
+    clearTimeout(M.bpOffT);
+  } else if (!want && M.bpOn) {
+    clearTimeout(M.bpOffT);
+    M.bpOffT = setTimeout(() => {
+      try {
+        if (M.bpOn) M.bpOut.disconnect();
+      } catch (e) {
+        quiet(e);
+      }
+      M.bpOn = false;
+    }, 3000);
+  }
   /* in the break it sinks slowly; elsewhere it climbs */
   const hz = id === 'break' ? -0.12 : 0.22;
   M.bpCos.frequency.setTargetAtTime(hz, tt, 0.3);

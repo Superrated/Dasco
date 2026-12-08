@@ -20,7 +20,7 @@ const regenKeep = p => {
   dirty();
 };
 const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
-const FILT_RANGE = { bass: [150, 2500], chank: [1200, 16000], hstr: [1000, 16000], lead: [900, 16000], keys: [400, 16000] };
+const FILT_RANGE = { bass: [150, 2500], chank: [1200, 16000], hstr: [1000, 16000], lead: [900, 16000], keys: [400, 16000], perc: [1200, 16000], drums: [500, 18000] };
 const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TONE', hstr: 'TONE' };
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>

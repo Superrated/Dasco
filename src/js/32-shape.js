@@ -12,7 +12,9 @@ const TONE_WORDS = {
   lead: ['smooth', 'wild'],
   keys: ['mellow', 'bright'],
   chank: ['warm', 'spiky'],
-  hstr: ['silky', 'bowed']
+  hstr: ['silky', 'bowed'],
+  drums: ['soft', 'crisp'],
+  perc: ['mellow', 'bright']
 };
 const attSecs = p => {
   if (p === 'bass' || p === 'chank') return 0;
