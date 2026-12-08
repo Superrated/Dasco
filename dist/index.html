@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.149';
+const VERSION = '1.150';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -31766,15 +31766,28 @@ const SMP_FT = [
     ['highpass', 'HIGH PASS']
   ],
   smpFT = () => SMP_FT[Math.min(2, Math.floor(smpK('ftype', 0) * 3))];
-const SMP_SW = [
+/* v1.149 SWEEP styles on the same knob: [length in beats, name, shape]. A shape gives how open the filter is (0 closed, 1 at FILTER) through one round */
+const SW_STEPS = [1, 0.35, 0.75, 0.2, 0.9, 0.5, 0.65, 0.3],
+  SW_SHAPE = {
+    wave: u => 0.5 - 0.5 * Math.cos(2 * Math.PI * u),
+    rise: u => u,
+    fall: u => 1 - u,
+    pump: u => 1 - Math.exp(-u * 6),
+    steps: u => SW_STEPS[Math.min(7, Math.floor(u * 8))]
+  },
+  SMP_SW = [
     [0, 'off'],
-    [16, '4 bars'],
-    [8, '2 bars'],
-    [4, '1 bar'],
-    [2, 'half bar'],
-    [1, '1 beat']
+    [32, 'rise 8 bars', 'rise'],
+    [16, 'wave 4 bars', 'wave'],
+    [8, 'wave 2 bars', 'wave'],
+    [4, 'wave 1 bar', 'wave'],
+    [8, 'build 2 bars', 'rise'],
+    [4, 'drop 1 bar', 'fall'],
+    [8, '8th steps', 'steps'],
+    [1, 'pump', 'pump'],
+    [1, 'offbeat wah', 'wave']
   ],
-  smpSW = () => SMP_SW[Math.min(5, Math.floor(smpK('sweep', 0) * 6))];
+  smpSW = () => SMP_SW[Math.min(SMP_SW.length - 1, Math.floor(smpK('sweep', 0) * SMP_SW.length))];
 /* BAND: how much of the band plays with the loop. 0 = the loop alone, up to the whole band on top (the loop then loses its low end so the bass stays clean) */
 function smpApply() {
   try {
@@ -32050,17 +32063,22 @@ function smpStart() {
 /* v1.148 SWEEP, refined: locked to the bars. Each period the filter starts closed, opens smoothly (log-shaped, like a hand on the knob)
    up to where FILTER is set at the middle, and closes again. LOW PASS opens from about 200 Hz, HIGH PASS thins out and comes back, BAND PASS travels. */
 function smpSweep(x) {
-  const sw = smpSW()[0];
-  if (!sw || !M.smpF1 || x.s % (sw * 4)) return;
+  const [sw, lab, shp] = smpSW(),
+    ph = sw ? (x.bar * 16 + x.bs) % (sw * 4) : 0;
+  /* a new style starts right away, from where the round is now (an 8-bar rise does not wait for the next 8 bars) */
+  if (!sw || !M.smpF1 || (ph && S._swLab === lab + smpFT()[0])) return;
+  S._swLab = lab + smpFT()[0];
+  const f0 = ph / (sw * 4);
   const ft = smpFT()[0],
-    per = sw * (60 / S.bpm),
+    per = sw * (60 / S.bpm) * (1 - f0),
     top = Math.min(20000, 80 * Math.pow(2, smpK('filter', 1) * 8)),
     dep =
       ft === 'lowpass' ? Math.min(5400, Math.max(1200, 1200 * Math.log2(top / 200))) : ft === 'highpass' ? 3600 : 3000,
-    N = 64,
+    N = shp === 'steps' ? 128 : 64,
+    sh = SW_SHAPE[shp] || SW_SHAPE.wave,
     c = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const u = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+    const u = sh(f0 + (1 - f0) * (i / (N - 1)));
     c[i] = ft === 'lowpass' ? -dep * (1 - u) : ft === 'highpass' ? dep * u : dep * (u - 0.5);
   }
   [M.smpF1, M.smpF2].forEach(f => {
