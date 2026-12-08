@@ -328,7 +328,10 @@ function packSheet() {
     );
     {
       const tg = el('div', 'packtags');
-      packTags(pk.id).forEach(t => tg.append(el('span', '', t)));
+      /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
+      packTags(pk.id)
+        .slice(0, 4)
+        .forEach(t => tg.append(el('span', '', t)));
       b.append(tg, el('p', 'aphear', 'Hear its four big moments:'));
     }
     const g = el('div', 'apgrid');
@@ -351,27 +354,9 @@ function packSheet() {
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
-    const lg = el('div', 'aplen');
-    FORMS.forEach(([k, n]) => {
-      const x = btn(
-        '',
-        () => {
-          S.form = k;
-          S.selAt = null;
-          saveSoon();
-          try {
-            buildBlocks();
-            refresh();
-          } catch (e) {
-            quiet(e);
-          }
-          packSheet();
-        },
-        formOf() === k ? 'on' : ''
-      );
-      x.append(el('b', '', n), el('small', '', formMins(k)));
-      lg.append(x);
-    });
+    /* v1.143 one LENGTH button instead of eight: it opens the list, then comes back here */
+    const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
+      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(packSheet));
     /* v1.124 the four pack knobs */
     const kr = el('div', 'pkknobs');
     kr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0';
@@ -404,8 +389,7 @@ function packSheet() {
     b.append(
       g,
       kr,
-      el('h3', 'aph', 'SONG LENGTH · at ' + S.bpm + ' BPM'),
-      lg,
+      row(lg),
       row(
         pm,
         btn('CLOSE', () => {

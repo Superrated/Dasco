@@ -364,13 +364,14 @@ const NEW_11 = [
   ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
   ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
   ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
-  ['VOCALS', 'A vocal story: a tease, the line, the peak. Cleaner KEY FIX and loops that keep their pitch.'],
+  ['VOCALS', '8 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
+  ['CRATES', 'OLD 78s from the Library of Congress and A CAPPELLAS from ccMixter.'],
   ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new12')) return;
-    localStorage.setItem('dd_new12', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new13')) return;
+    localStorage.setItem('dd_new13', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
       b.append(el('h2', '', "WHAT'S NEW"));

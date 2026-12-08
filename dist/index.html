@@ -7047,7 +7047,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.142';
+const VERSION = '1.143';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -13608,7 +13608,7 @@ const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
   return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
 };
-function formSheet() {
+function formSheet(after) {
   sheet(b => {
     b.append(
       el('h2', '', 'SONG LENGTH'),
@@ -13627,12 +13627,20 @@ function formSheet() {
         } catch (e) {
           quiet(e);
         }
-        closeSheet();
+        if (after) {
+          S.selAt = null;
+          try {
+            buildBlocks();
+          } catch (e) {
+            quiet(e);
+          }
+          after();
+        } else closeSheet();
         toast(n + ': ' + formMins(k));
       });
       L.append(x);
     });
-    b.append(L, row(btn('CLOSE', closeSheet)));
+    b.append(L, row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
   });
 }
 const BRK_PARTS = {
@@ -16369,7 +16377,10 @@ function packSheet() {
     );
     {
       const tg = el('div', 'packtags');
-      packTags(pk.id).forEach(t => tg.append(el('span', '', t)));
+      /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
+      packTags(pk.id)
+        .slice(0, 4)
+        .forEach(t => tg.append(el('span', '', t)));
       b.append(tg, el('p', 'aphear', 'Hear its four big moments:'));
     }
     const g = el('div', 'apgrid');
@@ -16392,27 +16403,9 @@ function packSheet() {
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
-    const lg = el('div', 'aplen');
-    FORMS.forEach(([k, n]) => {
-      const x = btn(
-        '',
-        () => {
-          S.form = k;
-          S.selAt = null;
-          saveSoon();
-          try {
-            buildBlocks();
-            refresh();
-          } catch (e) {
-            quiet(e);
-          }
-          packSheet();
-        },
-        formOf() === k ? 'on' : ''
-      );
-      x.append(el('b', '', n), el('small', '', formMins(k)));
-      lg.append(x);
-    });
+    /* v1.143 one LENGTH button instead of eight: it opens the list, then comes back here */
+    const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
+      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(packSheet));
     /* v1.124 the four pack knobs */
     const kr = el('div', 'pkknobs');
     kr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0';
@@ -16445,8 +16438,7 @@ function packSheet() {
     b.append(
       g,
       kr,
-      el('h3', 'aph', 'SONG LENGTH · at ' + S.bpm + ' BPM'),
-      lg,
+      row(lg),
       row(
         pm,
         btn('CLOSE', () => {
@@ -45008,13 +45000,14 @@ const NEW_11 = [
   ['PACKS', 'Four knobs on every pack: VIBE, BREAK, BUILD and MOVES. The cards show each pack\'s tricks.'],
   ['GUITAR', 'TUBE CRUNCH: a warm valve amp and cabinet.'],
   ['DRUMS', 'They change by section. New knobs: PUNCH, ROOM, KICK PITCH; percussion PITCH, WIDTH, SPACE.'],
-  ['VOCALS', 'A vocal story: a tease, the line, the peak. Cleaner KEY FIX and loops that keep their pitch.'],
+  ['VOCALS', '8 sound cards: TUNED, DIVA, HARMONY, CHOPS and more. Studio cleanup for phone takes. 💡 TIPS for a good take.'],
+  ['CRATES', 'OLD 78s from the Library of Congress and A CAPPELLAS from ccMixter.'],
   ['SMOOTHER', 'Lighter on phones, no hiccup when you switch apps, loops that export without a click.']
 ];
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new12')) return;
-    localStorage.setItem('dd_new12', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new13')) return;
+    localStorage.setItem('dd_new13', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
       b.append(el('h2', '', "WHAT'S NEW"));

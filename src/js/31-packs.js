@@ -62,7 +62,7 @@ const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
   return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
 };
-function formSheet() {
+function formSheet(after) {
   sheet(b => {
     b.append(
       el('h2', '', 'SONG LENGTH'),
@@ -81,12 +81,20 @@ function formSheet() {
         } catch (e) {
           quiet(e);
         }
-        closeSheet();
+        if (after) {
+          S.selAt = null;
+          try {
+            buildBlocks();
+          } catch (e) {
+            quiet(e);
+          }
+          after();
+        } else closeSheet();
         toast(n + ': ' + formMins(k));
       });
       L.append(x);
     });
-    b.append(L, row(btn('CLOSE', closeSheet)));
+    b.append(L, row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
   });
 }
 const BRK_PARTS = {
