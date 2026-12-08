@@ -518,7 +518,9 @@ function smpStep(x) {
     return;
   }
   const semi = smpSemi() + (cn && CHOPS[chopIdx()][0] === 'flip' ? flipSemi(s) : 0),
-    cut = Math.abs(semi) > 0.05 ? 4 : 16;
+    /* v1.111 KEEP PITCH: a copy rendered in the right key and tempo (Signalsmith Stretch, 49g-stretch.js) plays at its own speed */
+    ssb = smpSSGet(rev, semi),
+    cut = Math.abs(semi) > 0.05 && !ssb ? 4 : 16;
   if (s > 0 && Q(s) === Q(s - 1) + 1 && S.smpRun > 0) {
     S.smpRun--;
     return;
@@ -526,9 +528,9 @@ function smpStep(x) {
   let k = 1;
   while (s + k < 32 && ord[s + k] >= 0 && Q(s + k) === Q(s + k - 1) + 1 && (s + k) % cut !== 0) k++;
   S.smpRun = k - 1;
-  const buf = smpPlayBuf(rev),
+  const buf = ssb || smpPlayBuf(rev),
     sl = buf.duration / 32,
-    rate = (buf.duration / 32 / (sd() * B)) * Math.pow(2, semi / 12),
+    rate = (buf.duration / 32 / (sd() * B)) * (ssb ? 1 : Math.pow(2, semi / 12)),
     dur = k * x.d * B,
     src = ctx.createBufferSource(),
     g = G(0);

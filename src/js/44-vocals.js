@@ -8,7 +8,15 @@ function playVox(i, t) {
     for (let k = 0; k < d.length; k++) o[k] = d[d.length - 1 - k];
     v.bufR = r;
   }
-  const BUF = v.fx === 'tune' && !v.rev ? voxTuned(v) : v.rev ? v.bufR : v.fix ? voxTuned(v, true) : v.buf;
+  /* v1.111 KEY FIX and TUNE: the Signalsmith render (keeps the voice's character) once it is ready, the quick one until then */
+  const BUF =
+    v.fx === 'tune' && !v.rev
+      ? voxSSGet(v) || voxTuned(v)
+      : v.rev
+        ? v.bufR
+        : v.fix
+          ? voxSSGet(v, true) || voxTuned(v, true)
+          : v.buf;
   if (v.live)
     v.live.forEach(s => {
       try {

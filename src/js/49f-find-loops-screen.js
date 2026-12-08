@@ -212,6 +212,7 @@ function wsola(L, R, ratio) {
 const smpKeep = () => S.smpKeep !== false;
 function smpPlayBuf(rev) {
   if (!SMP || !smpKeep()) return rev ? SMP.rev : SMP.buf;
+  if (typeof smpSSWarm === 'function') smpSSWarm();
   const want = smpSpan(),
     src = SMP.buf;
   if (Math.abs(src.duration - want) < 0.002) return rev ? SMP.rev : SMP.buf;

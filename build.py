@@ -24,7 +24,9 @@ if '--bump' in sys.argv:
 FONTS=[('Barlow Condensed',500,'barlow-condensed-latin-500-normal.woff2'),('Barlow Condensed',600,'barlow-condensed-latin-600-normal.woff2'),('Barlow Condensed',700,'barlow-condensed-latin-700-normal.woff2'),('Shrikhand',400,'shrikhand-latin-400-normal.woff2')]
 fontcss=''.join("@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}\n"%(f,wt,base64.b64encode(open(os.path.join(here,'src','fonts',fn),'rb').read()).decode()) for f,wt,fn in FONTS)
 w=rd('mi-worklet.js').replace('__SVF_SHIFT__',rd('svf_shift.txt').strip())
-js=''.join('/* ===== '+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','js','*.js'))))
+# third-party code (src/vendor, each file keeps its own licence header) goes first, untouched
+js=''.join('/* ===== vendor/'+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','vendor','*.js'))))
+js+=''.join('/* ===== '+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','js','*.js'))))
 h=rd('src','shell.html').replace('/*@CSS*/',fontcss+rd('src','style.css')).replace('/*@JS*/',js)
 h=h.replace('<!--MI-START--><script type="text/plain" id="mi-src"></script><!--MI-END-->','<script type="text/plain" id="mi-src">\n'+w+'\n</script>')
 os.makedirs(os.path.join(here,'dist'),exist_ok=True)
