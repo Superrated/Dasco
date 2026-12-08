@@ -70,7 +70,7 @@ function pianoChord(t,notes,len,vel){const pk=(vel||.07)*.5;
    g.connect(M._dest||M.keys)});
   const n=noiseSrc(t,.03),nb=BQ('bandpass',2500,1),ng=G(0);ng.gain.setValueAtTime(.03,t);ng.gain.exponentialRampToValueAtTime(.001,t+.015);n.connect(nb).connect(ng).connect(M._dest||M.keys)}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
-const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kevolve'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
+const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kevolve',squelch:'ksquelch'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
 function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.3)*kn(str?'hstr':'keys','len',1);if(!str)attOn('keys',t);else{o={...o,a:strAtt(o.a??(o.swell?.35:.14)),reg:strReg(o.reg??.42)}}}MT(o&&(o.forceStr||o.swell)?'hstr':'keys',t,notes,len||.3,o&&o.vel?Math.min(1,o.vel/.09):.75);notes=notes.map(m=>drift(m,t,.8));o=o||{};const E=o.forceStr?'strings':keysKind(),stab=!!o.stab;
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
@@ -119,7 +119,7 @@ function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&
   f.connect(g).connect(M.lead);os.concat([lfo]).forEach(o=>o.start(t));
   const h={stop(at){g.gain.setTargetAtTime(0,at,.05);os.concat([lfo]).forEach(o=>{try{o.stop(at+.4)}catch(e){}})}};if(len!=null)h.stop(t+len);return h}
 /* high mono string line */
-function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
+function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);if(e.raw)return m;/* a passing note keeps its scale step */const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
   for(let x=m-3;x<=m+3;x++){if(ct.includes(((x%12)+12)%12)&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
 function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);const SP=strP(),LI=strLv('li'),wd=kn('hstr','width',.3)>.33,mo=kn('hstr','motion',.3);if(!SP.line)bowNoise(t,len||.4,.8*LI);/* no bow hiss on plucked or struck sounds */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */

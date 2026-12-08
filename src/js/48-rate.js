@@ -29,7 +29,7 @@ function ratePool(p,tab){
    .concat(keysAll(KEYS_LIB[keysKind()]?keysKind():'rhodes').map((L,i)=>({id:'keys/pat/RHYTHM-'+(KEYS_LIB[keysKind()]?keysKind():'rhodes')+'-'+(i+1),name:'RHYTHM '+(i+1)+(L.length>32?' · 4 bars':' · 1 bar'),use:()=>{P.spec={...(P.spec||{}),l:i<(KEYS_LIB[keysKind()]||KEYS_LIB.rhodes).length?i:3000+i};P.dens=.55;re()}})));
   if(p==='chank')return GTR_LIB.map((g,i)=>({id:'chank/pat/'+GTR_NAMES[i],name:GTR_NAMES[i],use:()=>{P.spec={g:i};P.dens=.7;re()}}));
   if(p==='lead')return HOOK_LIB.map((H,i)=>({id:'lead/pat/'+H.n,name:H.n+' · '+(H.r?H.r.toLowerCase()+' · ':'')+H.d,use:()=>{P.spec={kind:'riff',hook:i,hookN:H.n};S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};S.hookKind='riff';S.leadDbl=H.dbl||0;re()}}));
-  if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:(i+.5)/STR_STYLES.length};P.spec={style:st};re()}}));
+  if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:strKOf(i)};P.spec={style:st};re()}}));
   return[]}
 /* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
 function rateText(){const R0=rateLoad(),R={};RATE_STEPS.forEach(p=>['pat','snd'].forEach(t=>{let L=[];try{L=ratePool(p,t)}catch(e){}L.forEach(x=>{if(R0[x.id])R[x.id]=R0[x.id]})}));let out='DISCO DASCO RATINGS\n';

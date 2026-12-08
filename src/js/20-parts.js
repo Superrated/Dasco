@@ -70,7 +70,9 @@ const MOTIFS=[[0,12],[7,10,12],[12,10,7],[0,0,12,10],[3,5,7,5],[12,12,10,12],[7,
 const MOTIF_NAMES=['OCTAVE POP','RISING THREE','FALLING THREE','CALL & ANSWER','STEP DANCE','HIGH STAB','REPEATER','BOUNCE','ONE NOTE','FIFTH JUMP'];
 const spec=p=>S.players[p]&&S.players[p].spec||null;
 const STR_STYLES=['swell','stab','offbeat','trem','ost','line','falls','held','susrep',
- 'bloom','pushed','dotted','clave','answer','climb','descend','octpulse','tremrise','tremgate','rain','offfalls','swellhit','fastost','slowost','twostabs','roll','runs','swelldrop','counter','quarter','discooct','callswell'];
+ 'bloom','pushed','dotted','clave','answer','climb','descend','octpulse','tremrise','tremgate','rain','offfalls','swellhit','fastost','slowost','twostabs','roll','runs','swelldrop','counter','quarter','discooct','callswell',
+ /* v1.0 styles added after the first 32 keep their own number: a STYLE knob value below 1 still means one of the first 32 */
+ 'pedal'];const STR_N0=32,strByK=k=>STR_STYLES[k>=1?Math.min(STR_STYLES.length-1,Math.round(k)):Math.min(STR_N0-1,Math.floor(k*STR_N0))],strKOf=i=>i<STR_N0?(i+.5)/STR_N0:i;
 /* written disco hooks: [step, scale degree (0 = key root, 7 = an octave up), length in 16ths] over 2 bars, with room to breathe.
    snd: the lead tones that suit the phrase. The hook plays once every 2, 4 or 8 bars (S.hookEvery). */
 /* v0.192 HOOKS, rebuilt: 32 cards in five roles (STAB, RIFF, ARP, LINE, CALL), each a classic disco move written in CHORD TONES so it always fits the chords.
@@ -324,7 +326,7 @@ function bassDealLine(st){const lib=BASS_LIB[st]||BASS_LIB.chic,skip=BASS_SKIP[s
 /* CHORD RHYTHMS: four more 4-bar rhythms per sound family (bar 2 answers, bar 4 turns around). They live beside KEYS_LIB and are reached with l = 3000 + index,
    so the old numbers (l below 1000 = any rhythm, 1000+ = a 4-bar one) still mean what they meant */
 const KEYS_NEW={"rhodes": ["9..9......9.......9...9......9..9..9......9.......9..9....9..7.9", "...9..9.....9.....9.......9..9.....9..9.....9.....9...9..7..9.9.", "......9..7........9.........9.........9..7........9...9...9.7...", "9.....9....9....9.....9...9.....9.....9....9....9..9..9...9..9.."], "piano": ["9..9....9..9......9..9....9...9.9..9....9..9......9..9..9.9..9.9", "..9..9...9..9.....9..9....9..9....9..9...9..9...9..9..9..9..9.99", "9...9.9...9.9.....9...9.9.....9.9...9.9...9.9.....9.9...9.9.9..9", "..9.......9..9........9...9.......9.......9..9....9..9....9.9.9."], "clav": ["9..7..9.....9.7...9.7.....9..7..9..7..9.....9.7...9.7..9..9.7.99", "..9..7.9....9....9....9..7..9.....9..7.9....9....9.7..9..9.7.9.7", "9.7...9.7.9.......9.7...9.7...9.9.7...9.7.9.......9.7..97.9.7.9.", "...9.7..9.....9.9.....7..9.7.......9.7..9.....9.9..7..9.79..7.97"], "brass": ["9.....9...9.......9.......9..9..9.....9...9.......9...9...9.9.9.", "..9...9......9....9...9...9.......9...9......9..9..9..9...9..9..", "9..9......9...........9..9......9..9......9.......9..9..9...9.9.", "...9..9.......9...9.......9..9.....9..9.......9.9.....9..9..9.99"]};
-KEYS_NEW.wurli=KEYS_NEW.dxep=KEYS_NEW.vibes=KEYS_NEW.fmep=KEYS_NEW.rhodes;KEYS_NEW.fmclav=KEYS_NEW.clav;KEYS_NEW.vapoly=KEYS_NEW.vasyncs=KEYS_NEW.brass;KEYS_NEW.organ=KEYS_NEW.piano;
+KEYS_NEW.squelch=KEYS_NEW.brass;KEYS_LIB.squelch=KEYS_LIB.brass;KEYS_NEW.wurli=KEYS_NEW.dxep=KEYS_NEW.vibes=KEYS_NEW.fmep=KEYS_NEW.rhodes;KEYS_NEW.fmclav=KEYS_NEW.clav;KEYS_NEW.vapoly=KEYS_NEW.vasyncs=KEYS_NEW.brass;KEYS_NEW.organ=KEYS_NEW.piano;
 const keysAll=k=>(KEYS_LIB[k]||KEYS_LIB.piano).concat(KEYS_NEW[k]||KEYS_NEW.piano);
 function keysRhy(kk,l){if(l>=3000){const A=keysAll(kk);return A[(l-3000)%A.length]}const lib=KEYS_LIB[kk]||KEYS_LIB.piano,four=lib.filter(q=>q.length>32);return l>=1000&&four.length?four[l%four.length]:lib[l%lib.length]}
 /* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
@@ -439,7 +441,7 @@ const GEN={
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
  hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len,,,vl])=>{if(st<64){q[st]={t:'line',i:off+i,len};if(vl!=null)q[st].vl=vl}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
-  const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
+  const st=ks!=null?strByK(ks):sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}
   /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
@@ -472,6 +474,12 @@ const GEN={
   else if(st==='quarter'){for(let s=0;s<28;s+=4)p[s]={t:'hit',v:s%16===0?1:s%8===4?.75:.55}}
   else if(st==='discooct'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'line',i:k%2?14:7,len:2}})}
   else if(st==='callswell'){p[0]={t:'stab'};[4,6,8].forEach((s,k)=>{p[s]={t:'line',i:11+k,len:2}});p[16]={t:'swell',len:14}}
+  /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
+     and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes (raw: they are not pulled onto the chord);
+     the notes they land on are */
+  else if(st==='pedal'){p=Array(64).fill(null);const L=(s,i,len,raw,sl)=>{p[s]={t:'line',i,len};if(raw)p[s].raw=1;if(sl)p[s].slide=1};
+   L(2,11,6);L(9,11,2);L(13,7,1,1);L(14,8,1,1);L(16,9,4);L(21,11,3);L(26,11,2);L(29,11,3);
+   L(34,11,6);L(41,11,2);L(45,7,1,1);L(46,8,1,1);L(48,9,3);L(52,11,2);L(54,10,1,1);L(55,9,1,1);L(56,8,8,1,1)}
   else p=strWritten('line',r,true);
   if(p.length<64)p=str4(st,p,r);
   /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */

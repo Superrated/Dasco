@@ -32,7 +32,7 @@ const strReg=base=>clamp(base+.3*toneT('hstr')+.25*((S.evoNow&&S.evoNow.hstr)||0
 
 /* ---------- EVOLVE, every bar ---------- */
 S.wan={};S.evoNow={};
-const PACK_STORY={philly:'strings',munich:'brighten',italo:'brighten',paris:'openMix',garage:'creep',jack:'creep',cosmic:'space',rink:'gentle',modern:'gentle',sunset:'gentle'};
+const PACK_STORY={philly:'strings',munich:'brighten',italo:'brighten',paris:'openMix',garage:'creep',jack:'creep',cosmic:'space',rink:'gentle',modern:'gentle',sunset:'gentle',plateau:'openMix'};
 const STORY_NAME={strings:'strings grow',brighten:'gets brighter',openMix:'opens up',creep:'percussion creeps in',space:'space grows',gentle:'warms up'};
 /* how far into the song we are (0..1): the AUTO song position, or where the block sits in song order */
 function songProg(){if(S.mode!=='track')return null;if(S.auto){const F=songOrder();return F.length>1?S.songPos/(F.length-1):0}return Math.max(0,BLK_ORDER.indexOf(S.blk))/8}

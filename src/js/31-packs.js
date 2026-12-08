@@ -70,7 +70,13 @@ const PACKS=[
     with a string stab on top, and the hook saved for the drop. The verses play without the hook; the PEAK is where it lands. */
  {id:'sunset',map:'I1 R1 A2 P1 k1 B2 K1 P3 O1',n:'SUNSET DISCO',d:'sunny nu-disco: one part at a time, tom and snare builds, the hook saved for the drop',era:'disco',pump:.45,swing:.53,
   fill:['tom','pickup'],fillRate:.6,build:['sweepUp','snareBuild'],drop:['crash','stab'],down:['gap','filterDown'],mid:'thin',form:'club',
-  blk:{intro:{parts:['drums'],sweep:[.6,.85]},ride:{parts:['drums','perc','keys'],sweep:[.7,1]},grvA:{parts:['drums','perc','bass','keys']},grvB:{parts:['drums','perc','bass','keys','chank']},outro:{parts:['drums','perc','keys'],sweep:[1,.5]}}}];
+  blk:{intro:{parts:['drums'],sweep:[.6,.85]},ride:{parts:['drums','perc','keys'],sweep:[.7,1]},grvA:{parts:['drums','perc','bass','keys']},grvB:{parts:['drums','perc','bass','keys','chank']},outro:{parts:['drums','perc','keys'],sweep:[1,.5]}}},
+ /* v1.0 DEEP PLATEAU, from measuring an early-90s deep house record (127 BPM, one chord all the way): 16 bars of chords and cymbals with no kick and no bass,
+    then the kick and the bass, and after that one long groove that hardly changes: no big builds, almost no fills. The strings come in blocks
+    (every VERSE B, silent in VERSE A), one break late in the song, and the hook only shows up in the PEAK */
+ {id:'plateau',map:'I2 R1 A2 B2 a2 b1 P1 K1 P2 O1',n:'DEEP PLATEAU',d:'deep house: chords and cymbals first, then one long groove; strings come and go',era:'house',pump:.35,swing:.55,
+  fill:['hatRoll','pickup'],fillRate:.15,build:['sweepUp','sweepUp'],drop:['crash','crash'],down:['filterDown','filterDown'],mid:'none',form:'hypnotic',
+  blk:{intro:{parts:['drums','keys'],sweep:[.45,.7]},ride:{parts:['drums','bass','keys'],sweep:[.6,.85]},grvA:{parts:['drums','perc','bass','keys'],sweep:[.85,1]},grvB:{parts:['drums','perc','bass','keys']},outro:{parts:['drums','keys'],sweep:[1,.45]}}}];
 /* packs from before the rework live on as the pack that took over their style, so saved songs keep working */
 const PACK_ALIAS={mirror:'philly',gospel:'garage',minimal:'jack',odyssey:'cosmic',balearic:'cosmic',afro:'cosmic',dub:'cosmic',tape:'paris',radio:'modern'};
 const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
@@ -110,7 +116,7 @@ const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',cr
             hookOct (the hook jumps an octave in the second half), percJoin (percussion only joins halfway), hatDrop (the hats sit out bar 5), chordsOut (no chords for the first 2 bars every other time) */
 const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookRest'},philly:{stagger:['bass','chank','keys','hstr'],move:'percJoin'},
  munich:{leave:'kick',move:'hatDrop'},italo:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookOct'},cosmic:{leave:'kick',throw:'dub',stagger:['perc','bass','keys'],move:'percJoin'},
- garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'},sunset:{leave:'kick',gap:1,rev:1,throw:'dub',move:'percJoin'}};
+ garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'},sunset:{leave:'kick',gap:1,rev:1,throw:'dub',move:'percJoin'},plateau:{move:'hatDrop'}};
 /* v1.1 SIGNATURE MOVES ("a bit wild"): one or two moves per pack that no other pack has.
    paris:  the filter slams shut on bar 8 of a groove and whooshes open into the next one; the whole mix stutters on the last beat before the HOOK or PEAK
    modern: a held-back drop: the first PEAK lands without the bass for one bar, then the bass slams in on bar 2 with a sub boom; a stutter before it
@@ -121,6 +127,7 @@ const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leav
    garage: a sub boom opens every HOOK and PEAK; every other groove ends with one bar of only drums and bass
    jack:   a stutter ends every other groove; in bar 4 of the PEAK the hats make way for a whistle (the kick stays)
    rink:   a bass solo: bar 8 of every other block is only bass and percussion; a crash on every beat of the bar before the HOOK or PEAK
+   plateau: the intro has no kick, only the chords and the hats; the strings play whole VERSE B blocks and rest in VERSE A
    sunset: a string stab opens the song and every PEAK; the toms answer in bar 4 and bar 8 of the BREAK; one chime shimmer, once in the whole song (the first VERSE B) */
 function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const id=pk.id,odd=v%2===1,grv=k===2||k===3,b7=P[7],solo=(b,parts)=>{b.parts=parts;b.hook=false;b.strings=null;b.tomFill=false;b.fill=null};
   if(id==='paris'){if(grv&&odd){P[6].sweep=Math.min(P[6].sweep,.6);b7.sweep=Math.min(b7.sweep,.3)}}
@@ -131,6 +138,7 @@ function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const
   else if(id==='garage'){if(k===4||k===6)P[0].boom=true;if(grv&&odd)solo(b7,['drums','bass'])}
   else if(id==='jack'){if(grv&&odd)b7.stutter=true;if(k===6){P[3].noHat=true;P[3].whistle=true}}
   else if(id==='rink'){if((grv||k===4)&&odd)solo(b7,['bass','perc'])}
+  else if(id==='plateau'){/* the intro is chords and cymbals only; strings play through every VERSE B and stay out of VERSE A */if(k===0)P.forEach(b=>{b.hatsOnly=true;b.kickHP=false;b.tomFill=false});if(k===3)P.forEach(b=>{if(!b.hush)b.strings=b.strings||'line'});if(k===2)P.forEach(b=>{b.strings=null})}
   else if(id==='sunset'){if(k===0||k===6)P[0].stab=true;if(k===5){if(P[3])P[3].tomFill=true;if(!b7.hush)b7.tomFill=true}if(k===3&&v===0&&P[4])P[4].chime=true}}
 /* the wild part of a staged build (bars 5-8 before the HOOK or PEAK) */
 function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=pk.id,x7=at(7);if(!x7)return;

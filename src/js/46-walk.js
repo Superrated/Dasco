@@ -30,9 +30,12 @@ const MEM_CARDS=[{n:'MEMORY STAB',s:'one shape on the offbeats',c:[0,4,5,4],own:
  {n:'FRENCH SLIDE',s:'one stab sliding down the scale',c:[0,5,4,3],own:'9..9..9...9..9..',snd:'vasyncs'},
  {n:'PUSHED MEMORY',s:'pushed stabs, very 90s',c:[0,2,4,5],own:'..9..9....9..9.7',snd:'piano'},
  {n:'DEEP MEMORY',s:'two hits, lots of air',c:[0,0,4,5],own:'9.....9.........',snd:'dxep'},
- {n:'BRASS MEMORY',s:'one brass shape, hit hard',c:[0,4,2,5],own:'9...9..9..9...9.',snd:'brass'}];
+ {n:'BRASS MEMORY',s:'one brass shape, hit hard',c:[0,4,2,5],own:'9...9..9..9...9.',snd:'brass'},
+ /* v1.0 DEEP BREATH (np: not a chord-memory card): one chord for all four bars; soft hits on 1, 2 and 3, the main stab on the and of 3, one more on the and of 4,
+    and a little push at the end of bar 2. The rhythm of the chord on a deep house record we measured */
+ {n:'DEEP BREATH',s:'one chord, the stab lands late',c:[0,0,0,0],own:'4...4...4.9...7.4...4...4.9...78',snd:'squelch',np:1}];
 function memCard(){const m=rnd(MEM_CARDS),snd=SOUNDS.keys.some(x=>x[0]===m.snd)?m.snd:'piano',nm=(SOUNDS.keys.find(x=>x[0]===snd)||[0,snd])[1];
-  return {p:'keys',rs:rint(),snd,f:{chords:m.c.slice(),rate:1,own:m.own,par:true},dens:.55,title:m.n,sub:m.s+' · chord memory · '+nm,mem:1}}
+  return {p:'keys',rs:rint(),snd,f:{chords:m.c.slice(),rate:1,own:m.own,par:!m.np},dens:.55,title:m.n,sub:m.s+(m.np?' · ':' · chord memory · ')+nm,mem:1}}
 /* v1.1 26 reference songs: 77% of their chords are minor 7ths. Cards built from minor-7th chords now come up more often (weight = minor chords squared) */
 function vibePick(){const W=VIBES.map(v=>{const k=v.c.filter(i=>CH[i].t[1]===3&&CH[i].t[3]===10).length;return k*k+.5});let t=Math.random()*W.reduce((a,b)=>a+b,0);for(let i=0;i<VIBES.length;i++){t-=W[i];if(t<0)return VIBES[i]}return VIBES[0]}
 const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV9',c:[0,6,0,6]},{n:'ITALO DRAMA',s:'i – VI – VII – i',c:[0,4,5,0]},{n:'DEEP GROOVE',s:'i – ♭VII',c:[0,5,0,5]},
@@ -55,7 +58,7 @@ const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSH THE ONE',
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
  bloom:'slow bloom',pushed:'pushed hits',dotted:'dotted hits',clave:'clave hits',answer:'answer line',climb:'climbing line',descend:'falling line',octpulse:'octave pulse',
  tremrise:'tremolo rise',tremgate:'gated tremolo',rain:'rain falls',offfalls:'offbeat falls',swellhit:'swell + hit',fastost:'fast ostinato',slowost:'slow ostinato',
- twostabs:'two stabs',roll:'roll into the one',runs:'scale runs',swelldrop:'swell + drop',counter:'counter line',quarter:'quarter hits',discooct:'disco octaves',callswell:'call + swell'};
+ twostabs:'two stabs',roll:'roll into the one',runs:'scale runs',swelldrop:'swell + drop',counter:'counter line',quarter:'quarter hits',discooct:'disco octaves',pedal:'pedal + pickups',callswell:'call + swell'};
 
 /* ---------- cards ---------- */
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -63,7 +66,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const GTR_FAV=['wah','phase','wahphase','phasechorus','envphase','telephase'];
 /* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,
    and 5 of the 14 chord sounds are mellow electric pianos. Now 1 card in 5 keeps your sound, the rest take a family that the last three cards did not use */
-const KEYS_FAM=[['rhodes','wurli','dxep','fmep','vibes'],['piano'],['organ'],['clav','fmclav'],['brass','vapoly','vasyncs'],['pad','strings']];let keysFamLast=[];
+const KEYS_FAM=[['rhodes','wurli','dxep','fmep','vibes'],['piano'],['organ'],['clav','fmclav'],['brass','vapoly','vasyncs','squelch'],['pad','strings']];let keysFamLast=[];
 function keysSndDeal(){if(Math.random()<.2)return sndId('keys');const F=KEYS_FAM.map((_,i)=>i).filter(i=>!keysFamLast.includes(i)),i=rnd(F.length?F:[0]);keysFamLast.push(i);if(keysFamLast.length>3)keysFamLast.shift();return rnd(KEYS_FAM[i])}
 const pickSnd=(p,era)=>p==='keys'&&era?keysSndDeal():p==='chank'&&Math.random()<.7?rnd(GTR_FAV):era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
@@ -89,7 +92,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
    if(k==='riff'){const ok=HOOK_LIB.map((H,i)=>i).filter(hookDealOk),h=ok[Math.floor(Math.random()*ok.length)],H=HOOK_LIB[h];c.f={kind:'riff',hook:h,hookN:H.n,kn:{echo:H.echo??.2}};c.snd=free?rnd(SOUNDS.lead)[0]:hkMap(rnd(H.snd));/* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */if(H.r==='PIANO')c.snd=Math.random()<.75?'housepiano':rnd(['glasskeys','pluckbell','dxbell']);c.title=H.n;c.sub=(H.r?H.r.toLowerCase()+' · ':'')+H.d+' · '+sn(c.snd)}
    else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=hkMap(k==='arp'?rnd(['juno','pluck','bell']):'square');/* the sound's own name on the card, not its old id */c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
-  else if(p==='hstr'){const st=rnd(STR_STYLES.filter(x=>!STR_SKIP.includes(x)));c.f={style:st};c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
+  else if(p==='hstr'){const st=rnd(STR_STYLES.filter(x=>!STR_SKIP.includes(x)));c.f={style:st};if(st==='pedal')c.f.kn={width:.5};/* the pedal line is doubled in octaves */c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
   if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1;S.parallel=!!c.f.par;/* v1.0 the card's own variety (cards from before it leave these as they are) */if('top' in c.f){S.keysTop=c.f.top||null;S.passing=!!c.f.pass;S.keysLift=c.f.lift||null}}
@@ -222,9 +225,9 @@ function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SO
   b.append(g,el('p','minehint','Tap a sound to hear it in your groove.'),row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
 /* ---------- strings: the style list ---------- */
 const STR_GROUPS=[['SWELLS',['swell','bloom','susrep','swellhit','swelldrop','callswell']],['HITS',['stab','twostabs','offbeat','pushed','dotted','clave','quarter','roll']],
- ['LINES',['line','held','answer','counter','climb','descend','discooct','octpulse','runs']],['MOVING',['trem','tremrise','tremgate','ost','fastost','slowost','falls','offfalls','rain']]];
+ ['LINES',['line','held','pedal','answer','counter','climb','descend','discooct','octpulse','runs']],['MOVING',['trem','tremrise','tremgate','ost','fastost','slowost','falls','offfalls','rain']]];
 const STR_TAKES=new Set(['line','held','answer','counter','climb','descend','ost','fastost','slowost']);
-function strStyleNow(){const P=S.players.hstr;if(!P||!P.spec||P.spec.ownEv)return null;const k=kn('hstr','style',null);if(k!=null)return STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(k*STR_STYLES.length))];return P.spec.style||null}
+function strStyleNow(){const P=S.players.hstr;if(!P||!P.spec||P.spec.ownEv)return null;const k=kn('hstr','style',null);if(k!=null)return strByK(k);return P.spec.style||null}
 function strStyleSheet(){sheet(b=>{b.classList.add('rhybox','strumbox','strbox');const cur=strStyleNow();b.append(el('h2','','STRINGS STYLE'),el('p','minehint','Same sound: only what the strings play changes.'));
   STR_GROUPS.forEach(([name,list])=>{b.append(el('h3','strgrp',name));const g=el('div','rhygrid rhy3');list.forEach(st=>{const x=el('button',st===cur?'on':'');x.append(el('b','',STR_NAMES[st].toUpperCase()));
     x.addEventListener('click',()=>{ensureAudio();const P=S.players.hstr;pushHist('hstr');if(S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.spec={style:st};P.mor=null;P.kept=false;dropCache('hstr');regen('hstr');dirty();if(!S.playing)start();saveSoon();strStyleSheet()});g.append(x)});b.append(g)});

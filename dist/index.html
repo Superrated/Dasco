@@ -1331,6 +1331,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   kvasync: { va: 1, h: .5, t: .74, m: .4, tE: .2, cut: 4, env: 3, q: .6, a: .002, d: .22, sus: .3, vib: 0 },
   /* v1.0 MOTION KEYS (took SYNC STAB's place): a soft two-oscillator stab whose colour and filter drift slowly, one sweep every 2 bars, locked to the tempo.
      mo = how far it drifts; all notes of a chord move together because the sweep follows the clock, not the note */
+  /* v1.0 SQUELCH STAB: two detuned saws behind a resonant filter that OPENS during each note (fa = how long the opening takes), the chord stab of early-90s deep house.
+     Measured on a reference record: the stab starts around 2.5 kHz and is at 3.8 kHz a 16th later */
+  ksquelch: { s1: .5, s2: .5, dt: 1.007, m2: .75, cut: 2.4, env: 5, q: 2.4, a: .004, d: .45, sus: .55, vib: 0, fa: .1 },
   kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .006, d: .5, sus: .65, vib: .03, mo: 1 },
   bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
   bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
@@ -1358,7 +1361,7 @@ class LeadVoice {
   constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
   on(m, vel, kind, slide, cut) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
     if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((kind === 'acid' ? 0.04 : 0.025) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
-    this.glide = 1; this.hz = this.target; this.age = 0; this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
+    this.glide = 1; this.hz = this.target; this.age = 0; this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); if (P.fa) this.fenv.on(P.fa, 0.4, 0.6, 0.2); else this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
   off() { this.env.off(); this.fenv.off(); }
   tick() { if (!this.env.stage) return 0; const P = this.P; this.age++;
     if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
@@ -1696,7 +1699,9 @@ const MOTIFS=[[0,12],[7,10,12],[12,10,7],[0,0,12,10],[3,5,7,5],[12,12,10,12],[7,
 const MOTIF_NAMES=['OCTAVE POP','RISING THREE','FALLING THREE','CALL & ANSWER','STEP DANCE','HIGH STAB','REPEATER','BOUNCE','ONE NOTE','FIFTH JUMP'];
 const spec=p=>S.players[p]&&S.players[p].spec||null;
 const STR_STYLES=['swell','stab','offbeat','trem','ost','line','falls','held','susrep',
- 'bloom','pushed','dotted','clave','answer','climb','descend','octpulse','tremrise','tremgate','rain','offfalls','swellhit','fastost','slowost','twostabs','roll','runs','swelldrop','counter','quarter','discooct','callswell'];
+ 'bloom','pushed','dotted','clave','answer','climb','descend','octpulse','tremrise','tremgate','rain','offfalls','swellhit','fastost','slowost','twostabs','roll','runs','swelldrop','counter','quarter','discooct','callswell',
+ /* v1.0 styles added after the first 32 keep their own number: a STYLE knob value below 1 still means one of the first 32 */
+ 'pedal'];const STR_N0=32,strByK=k=>STR_STYLES[k>=1?Math.min(STR_STYLES.length-1,Math.round(k)):Math.min(STR_N0-1,Math.floor(k*STR_N0))],strKOf=i=>i<STR_N0?(i+.5)/STR_N0:i;
 /* written disco hooks: [step, scale degree (0 = key root, 7 = an octave up), length in 16ths] over 2 bars, with room to breathe.
    snd: the lead tones that suit the phrase. The hook plays once every 2, 4 or 8 bars (S.hookEvery). */
 /* v0.192 HOOKS, rebuilt: 32 cards in five roles (STAB, RIFF, ARP, LINE, CALL), each a classic disco move written in CHORD TONES so it always fits the chords.
@@ -1950,7 +1955,7 @@ function bassDealLine(st){const lib=BASS_LIB[st]||BASS_LIB.chic,skip=BASS_SKIP[s
 /* CHORD RHYTHMS: four more 4-bar rhythms per sound family (bar 2 answers, bar 4 turns around). They live beside KEYS_LIB and are reached with l = 3000 + index,
    so the old numbers (l below 1000 = any rhythm, 1000+ = a 4-bar one) still mean what they meant */
 const KEYS_NEW={"rhodes": ["9..9......9.......9...9......9..9..9......9.......9..9....9..7.9", "...9..9.....9.....9.......9..9.....9..9.....9.....9...9..7..9.9.", "......9..7........9.........9.........9..7........9...9...9.7...", "9.....9....9....9.....9...9.....9.....9....9....9..9..9...9..9.."], "piano": ["9..9....9..9......9..9....9...9.9..9....9..9......9..9..9.9..9.9", "..9..9...9..9.....9..9....9..9....9..9...9..9...9..9..9..9..9.99", "9...9.9...9.9.....9...9.9.....9.9...9.9...9.9.....9.9...9.9.9..9", "..9.......9..9........9...9.......9.......9..9....9..9....9.9.9."], "clav": ["9..7..9.....9.7...9.7.....9..7..9..7..9.....9.7...9.7..9..9.7.99", "..9..7.9....9....9....9..7..9.....9..7.9....9....9.7..9..9.7.9.7", "9.7...9.7.9.......9.7...9.7...9.9.7...9.7.9.......9.7..97.9.7.9.", "...9.7..9.....9.9.....7..9.7.......9.7..9.....9.9..7..9.79..7.97"], "brass": ["9.....9...9.......9.......9..9..9.....9...9.......9...9...9.9.9.", "..9...9......9....9...9...9.......9...9......9..9..9..9...9..9..", "9..9......9...........9..9......9..9......9.......9..9..9...9.9.", "...9..9.......9...9.......9..9.....9..9.......9.9.....9..9..9.99"]};
-KEYS_NEW.wurli=KEYS_NEW.dxep=KEYS_NEW.vibes=KEYS_NEW.fmep=KEYS_NEW.rhodes;KEYS_NEW.fmclav=KEYS_NEW.clav;KEYS_NEW.vapoly=KEYS_NEW.vasyncs=KEYS_NEW.brass;KEYS_NEW.organ=KEYS_NEW.piano;
+KEYS_NEW.squelch=KEYS_NEW.brass;KEYS_LIB.squelch=KEYS_LIB.brass;KEYS_NEW.wurli=KEYS_NEW.dxep=KEYS_NEW.vibes=KEYS_NEW.fmep=KEYS_NEW.rhodes;KEYS_NEW.fmclav=KEYS_NEW.clav;KEYS_NEW.vapoly=KEYS_NEW.vasyncs=KEYS_NEW.brass;KEYS_NEW.organ=KEYS_NEW.piano;
 const keysAll=k=>(KEYS_LIB[k]||KEYS_LIB.piano).concat(KEYS_NEW[k]||KEYS_NEW.piano);
 function keysRhy(kk,l){if(l>=3000){const A=keysAll(kk);return A[(l-3000)%A.length]}const lib=KEYS_LIB[kk]||KEYS_LIB.piano,four=lib.filter(q=>q.length>32);return l>=1000&&four.length?four[l%four.length]:lib[l%lib.length]}
 /* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
@@ -2065,7 +2070,7 @@ const GEN={
   use.forEach((s,k)=>{const g=Math.max(1,Math.min(3,(use[k+1]??12)-s));p[s]={mo:mo[k%mo.length],len:g};p[s+16]={mo:k===use.length-1?pick(r,[mo[k%mo.length],mo[k%mo.length]-2,mo[0]]):mo[k%mo.length],len:g}});
   return p},
  hstr(seed,d,r){{const so=spec('hstr');if(so&&so.ownEv){/* v0.228: a string line you wrote */const q=Array(64).fill(null);const off=so.ownV===2?2:7;so.ownEv.forEach(([st,i,len,,,vl])=>{if(st<64){q[st]={t:'line',i:off+i,len};if(vl!=null)q[st].vl=vl}});return q}}let p=Array(32).fill(null);const sp=spec('hstr'),ks=kn('hstr','style',null);
-  const st=ks!=null?STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(ks*STR_STYLES.length))]:sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
+  const st=ks!=null?strByK(ks):sp&&sp.style?sp.style:d<.3?'stab':d<.6?'swell':'line';
   if(st==='swell'){p[0]={t:'swell',len:14};p[16]={t:'swell',len:14}}
   else if(st==='stab'){p[0]={t:'stab'};p[30]={t:'hit'}}
   /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
@@ -2098,6 +2103,12 @@ const GEN={
   else if(st==='quarter'){for(let s=0;s<28;s+=4)p[s]={t:'hit',v:s%16===0?1:s%8===4?.75:.55}}
   else if(st==='discooct'){[2,6,10,14,18,22,26,30].forEach((s,k)=>{p[s]={t:'line',i:k%2?14:7,len:2}})}
   else if(st==='callswell'){p[0]={t:'stab'};[4,6,8].forEach((s,k)=>{p[s]={t:'line',i:11+k,len:2}});p[16]={t:'swell',len:14}}
+  /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
+     and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes (raw: they are not pulled onto the chord);
+     the notes they land on are */
+  else if(st==='pedal'){p=Array(64).fill(null);const L=(s,i,len,raw,sl)=>{p[s]={t:'line',i,len};if(raw)p[s].raw=1;if(sl)p[s].slide=1};
+   L(2,11,6);L(9,11,2);L(13,7,1,1);L(14,8,1,1);L(16,9,4);L(21,11,3);L(26,11,2);L(29,11,3);
+   L(34,11,6);L(41,11,2);L(45,7,1,1);L(46,8,1,1);L(48,9,3);L(52,11,2);L(54,10,1,1);L(55,9,1,1);L(56,8,8,1,1)}
   else p=strWritten('line',r,true);
   if(p.length<64)p=str4(st,p,r);
   /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */
@@ -2397,7 +2408,13 @@ const PACKS=[
     with a string stab on top, and the hook saved for the drop. The verses play without the hook; the PEAK is where it lands. */
  {id:'sunset',map:'I1 R1 A2 P1 k1 B2 K1 P3 O1',n:'SUNSET DISCO',d:'sunny nu-disco: one part at a time, tom and snare builds, the hook saved for the drop',era:'disco',pump:.45,swing:.53,
   fill:['tom','pickup'],fillRate:.6,build:['sweepUp','snareBuild'],drop:['crash','stab'],down:['gap','filterDown'],mid:'thin',form:'club',
-  blk:{intro:{parts:['drums'],sweep:[.6,.85]},ride:{parts:['drums','perc','keys'],sweep:[.7,1]},grvA:{parts:['drums','perc','bass','keys']},grvB:{parts:['drums','perc','bass','keys','chank']},outro:{parts:['drums','perc','keys'],sweep:[1,.5]}}}];
+  blk:{intro:{parts:['drums'],sweep:[.6,.85]},ride:{parts:['drums','perc','keys'],sweep:[.7,1]},grvA:{parts:['drums','perc','bass','keys']},grvB:{parts:['drums','perc','bass','keys','chank']},outro:{parts:['drums','perc','keys'],sweep:[1,.5]}}},
+ /* v1.0 DEEP PLATEAU, from measuring an early-90s deep house record (127 BPM, one chord all the way): 16 bars of chords and cymbals with no kick and no bass,
+    then the kick and the bass, and after that one long groove that hardly changes: no big builds, almost no fills. The strings come in blocks
+    (every VERSE B, silent in VERSE A), one break late in the song, and the hook only shows up in the PEAK */
+ {id:'plateau',map:'I2 R1 A2 B2 a2 b1 P1 K1 P2 O1',n:'DEEP PLATEAU',d:'deep house: chords and cymbals first, then one long groove; strings come and go',era:'house',pump:.35,swing:.55,
+  fill:['hatRoll','pickup'],fillRate:.15,build:['sweepUp','sweepUp'],drop:['crash','crash'],down:['filterDown','filterDown'],mid:'none',form:'hypnotic',
+  blk:{intro:{parts:['drums','keys'],sweep:[.45,.7]},ride:{parts:['drums','bass','keys'],sweep:[.6,.85]},grvA:{parts:['drums','perc','bass','keys'],sweep:[.85,1]},grvB:{parts:['drums','perc','bass','keys']},outro:{parts:['drums','keys'],sweep:[1,.45]}}}];
 /* packs from before the rework live on as the pack that took over their style, so saved songs keep working */
 const PACK_ALIAS={mirror:'philly',gospel:'garage',minimal:'jack',odyssey:'cosmic',balearic:'cosmic',afro:'cosmic',dub:'cosmic',tape:'paris',radio:'modern'};
 const PACK_BY=Object.fromEntries(PACKS.map(p=>[p.id,p]));
@@ -2437,7 +2454,7 @@ const DROP_NAME={clapStack:'clap stack',voxHit:'vocal hit',stab:'string stab',cr
             hookOct (the hook jumps an octave in the second half), percJoin (percussion only joins halfway), hatDrop (the hats sit out bar 5), chordsOut (no chords for the first 2 bars every other time) */
 const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookRest'},philly:{stagger:['bass','chank','keys','hstr'],move:'percJoin'},
  munich:{leave:'kick',move:'hatDrop'},italo:{leave:'bass',gap:1,rev:1,throw:'hook',move:'hookOct'},cosmic:{leave:'kick',throw:'dub',stagger:['perc','bass','keys'],move:'percJoin'},
- garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'},sunset:{leave:'kick',gap:1,rev:1,throw:'dub',move:'percJoin'}};
+ garage:{leave:'bass',gap:1,throw:'hook',stagger:['keys','bass','perc'],move:'hookRest'},jack:{leave:'both',gap:1,throw:'dub',move:'chordsOut'},rink:{gap:1,rev:1,throw:'hook',move:'percJoin'},sunset:{leave:'kick',gap:1,rev:1,throw:'dub',move:'percJoin'},plateau:{move:'hatDrop'}};
 /* v1.1 SIGNATURE MOVES ("a bit wild"): one or two moves per pack that no other pack has.
    paris:  the filter slams shut on bar 8 of a groove and whooshes open into the next one; the whole mix stutters on the last beat before the HOOK or PEAK
    modern: a held-back drop: the first PEAK lands without the bass for one bar, then the bass slams in on bar 2 with a sub boom; a stutter before it
@@ -2448,6 +2465,7 @@ const PACK_MOVES={paris:{leave:'kick',gap:1,rev:1,move:'filterDip'},modern:{leav
    garage: a sub boom opens every HOOK and PEAK; every other groove ends with one bar of only drums and bass
    jack:   a stutter ends every other groove; in bar 4 of the PEAK the hats make way for a whistle (the kick stays)
    rink:   a bass solo: bar 8 of every other block is only bass and percussion; a crash on every beat of the bar before the HOOK or PEAK
+   plateau: the intro has no kick, only the chords and the hats; the strings play whole VERSE B blocks and rest in VERSE A
    sunset: a string stab opens the song and every PEAK; the toms answer in bar 4 and bar 8 of the BREAK; one chime shimmer, once in the whole song (the first VERSE B) */
 function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const id=pk.id,odd=v%2===1,grv=k===2||k===3,b7=P[7],solo=(b,parts)=>{b.parts=parts;b.hook=false;b.strings=null;b.tomFill=false;b.fill=null};
   if(id==='paris'){if(grv&&odd){P[6].sweep=Math.min(P[6].sweep,.6);b7.sweep=Math.min(b7.sweep,.3)}}
@@ -2458,6 +2476,7 @@ function packWild(P,k,v){const pk=curPack(),Mv=packMv();if(!pk||!Mv)return;const
   else if(id==='garage'){if(k===4||k===6)P[0].boom=true;if(grv&&odd)solo(b7,['drums','bass'])}
   else if(id==='jack'){if(grv&&odd)b7.stutter=true;if(k===6){P[3].noHat=true;P[3].whistle=true}}
   else if(id==='rink'){if((grv||k===4)&&odd)solo(b7,['bass','perc'])}
+  else if(id==='plateau'){/* the intro is chords and cymbals only; strings play through every VERSE B and stay out of VERSE A */if(k===0)P.forEach(b=>{b.hatsOnly=true;b.kickHP=false;b.tomFill=false});if(k===3)P.forEach(b=>{if(!b.hush)b.strings=b.strings||'line'});if(k===2)P.forEach(b=>{b.strings=null})}
   else if(id==='sunset'){if(k===0||k===6)P[0].stab=true;if(k===5){if(P[3])P[3].tomFill=true;if(!b7.hush)b7.tomFill=true}if(k===3&&v===0&&P[4])P[4].chime=true}}
 /* the wild part of a staged build (bars 5-8 before the HOOK or PEAK) */
 function packWildBuild(at){const pk=curPack();if(!pk||!packMv())return;const id=pk.id,x7=at(7);if(!x7)return;
@@ -2660,7 +2679,7 @@ const strReg=base=>clamp(base+.3*toneT('hstr')+.25*((S.evoNow&&S.evoNow.hstr)||0
 
 /* ---------- EVOLVE, every bar ---------- */
 S.wan={};S.evoNow={};
-const PACK_STORY={philly:'strings',munich:'brighten',italo:'brighten',paris:'openMix',garage:'creep',jack:'creep',cosmic:'space',rink:'gentle',modern:'gentle',sunset:'gentle'};
+const PACK_STORY={philly:'strings',munich:'brighten',italo:'brighten',paris:'openMix',garage:'creep',jack:'creep',cosmic:'space',rink:'gentle',modern:'gentle',sunset:'gentle',plateau:'openMix'};
 const STORY_NAME={strings:'strings grow',brighten:'gets brighter',openMix:'opens up',creep:'percussion creeps in',space:'space grows',gentle:'warms up'};
 /* how far into the song we are (0..1): the AUTO song position, or where the block sits in song order */
 function songProg(){if(S.mode!=='track')return null;if(S.auto){const F=songOrder();return F.length>1?S.songPos/(F.length-1):0}return Math.max(0,BLK_ORDER.indexOf(S.blk))/8}
@@ -3394,7 +3413,7 @@ function pianoChord(t,notes,len,vel){const pk=(vel||.07)*.5;
    g.connect(M._dest||M.keys)});
   const n=noiseSrc(t,.03),nb=BQ('bandpass',2500,1),ng=G(0);ng.gain.setValueAtTime(.03,t);ng.gain.exponentialRampToValueAtTime(.001,t+.015);n.connect(nb).connect(ng).connect(M._dest||M.keys)}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
-const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kevolve'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
+const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kevolve',squelch:'ksquelch'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
 function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.3)*kn(str?'hstr':'keys','len',1);if(!str)attOn('keys',t);else{o={...o,a:strAtt(o.a??(o.swell?.35:.14)),reg:strReg(o.reg??.42)}}}MT(o&&(o.forceStr||o.swell)?'hstr':'keys',t,notes,len||.3,o&&o.vel?Math.min(1,o.vel/.09):.75);notes=notes.map(m=>drift(m,t,.8));o=o||{};const E=o.forceStr?'strings':keysKind(),stab=!!o.stab;
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
@@ -3443,7 +3462,7 @@ function leadNote(t,m,len,slide,op){op=op||{};if(S.hookLenMul&&S.hookLenMul!==1&
   f.connect(g).connect(M.lead);os.concat([lfo]).forEach(o=>o.start(t));
   const h={stop(at){g.gain.setTargetAtTime(0,at,.05);os.concat([lfo]).forEach(o=>{try{o.stop(at+.4)}catch(e){}})}};if(len!=null)h.stop(t+len);return h}
 /* high mono string line */
-function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
+function hsPitch(e,ci){const m=pcNear(S.key,64)+SCALE[e.i%7]+12*Math.floor(e.i/7);if(e.raw)return m;/* a passing note keeps its scale step */const ct=chordNotes(ci,60,true).map(x=>x%12);let best=m,bd=99;
   for(let x=m-3;x<=m+3;x++){if(ct.includes(((x%12)+12)%12)&&Math.abs(x-m)<bd){bd=Math.abs(x-m);best=x}}return best}
 function hsNote(t,m,len,slide,vel){len=(len||.4)*kn('hstr','len',1);MT('hstr',t,m,len,.8*(vel??1));m=drift(m,t);const SP=strP(),LI=strLv('li'),wd=kn('hstr','width',.3)>.33,mo=kn('hstr','motion',.3);if(!SP.line)bowNoise(t,len||.4,.8*LI);/* no bow hiss on plucked or struck sounds */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
@@ -3640,7 +3659,7 @@ const SOUNDS={
  perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM'],['triangle','TRIANGLE'],['guiro','GUIRO'],['snaps','FINGER SNAPS'],['vibra','VIBRASLAP'],['gclaps','GROUP CLAPS'],['whistle','WHISTLE']],
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['organ','ORGAN BASS'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB'],['vabass','VA BASS'],['wobble','WOBBLE BASS'],['plfm','PLAITS FM BASS']],
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['wahphase','WAH PHASE'],['phasechorus','PHASE CHORUS'],['envphase','ENV PHASE'],['telephase','TELE PHASE']],
- keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','MOTION KEYS']],
+ keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','MOTION KEYS'],['squelch','SQUELCH STAB']],
  lead:Object.entries(HOOK2).map(([k,v])=>[k,v.n]),
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS'],['pstr','SOFT STRINGS'],['pstrhi','SOFT HIGH STRINGS'],['pbrsec','BRASS SECTION'],['pfmstr','GLASSY STRINGS']]};/* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
@@ -3718,7 +3737,7 @@ const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:
  bass:{wobble:2,vabass:1.6,vasyncb:4.5,plfm:2.5,round:-1,steel:6.8,slap:6.7,moog:2,saw:4.6,taurus:1.5,sub:-4.9,boogie:0.5,sh101:2,obx:2,muted:8.9,sync:2.5,odyssey:4.6,fm:-1.1},
  chank:{wahphase:3.0,phasechorus:2.2,envphase:3.5,telephase:4.3,strat:4.0,tele:7.6,jazz:3.5,muted:4.5,wah:1.6,env:4.7,octave:4.5,phase:3.8,twelve:4.2},
  /* by ear (Dec 2026): chords were sometimes too loud. Measured on the same stabs, five sounds stood above the rest: CLAVINET -4, FM CLAV -3.5, SYNC STAB -2, M1 ORGAN -1.5, FM E.PIANO -1.2 dB */
- keys:{fmep:-7.6,fmclav:0.6,vapoly:-0.4,vasyncs:-1.5,piano:4,organ:7,brass:7,pad:-2.7,strings:-2.2,dxep:-3,vibes:-2.3,clav:1.1},
+ keys:{fmep:-7.6,fmclav:0.6,vapoly:-0.4,vasyncs:-1.5,squelch:-9.5,piano:4,organ:7,brass:7,pad:-2.7,strings:-2.2,dxep:-3,vibes:-2.3,clav:1.1},
  lead:{wah:-4.5,fourths:0.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:4.7,fmbrass:-1.8,filter:-0.5,stab:-3.2,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-0.5,moog:-3.5,oct:1,section:9,vabrass:3.5,vasaw:9,vasync:5.8,vaoct:4.6,fmpiano:0.4,fmbell:6.5,fmstab:9.9,fmhorn:-0.1,strings:7,piano:2.6,rhodes:0.2,guitar:7,vibes:3,vamini:3.3,vaobstab:10,vasquare:9.3,vawhistle:11.3,vapluck:9,vafat:4.6,vaspace:8.8,fmclav:12.7,fmmarimba:11.1,fmorgan:1.7,fmvibes:3.8},
  /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:1.3,philly:3.2,obx:0.7,juno:3.3,polysix:3.2,violins:2.1,pizz:3.4,orch:1.7,harp:-1.5,glass:2.5,pstr:5.4,pstrhi:7.4,pbrsec:5.5,pfmstr:3.1}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
@@ -3933,9 +3952,12 @@ const MEM_CARDS=[{n:'MEMORY STAB',s:'one shape on the offbeats',c:[0,4,5,4],own:
  {n:'FRENCH SLIDE',s:'one stab sliding down the scale',c:[0,5,4,3],own:'9..9..9...9..9..',snd:'vasyncs'},
  {n:'PUSHED MEMORY',s:'pushed stabs, very 90s',c:[0,2,4,5],own:'..9..9....9..9.7',snd:'piano'},
  {n:'DEEP MEMORY',s:'two hits, lots of air',c:[0,0,4,5],own:'9.....9.........',snd:'dxep'},
- {n:'BRASS MEMORY',s:'one brass shape, hit hard',c:[0,4,2,5],own:'9...9..9..9...9.',snd:'brass'}];
+ {n:'BRASS MEMORY',s:'one brass shape, hit hard',c:[0,4,2,5],own:'9...9..9..9...9.',snd:'brass'},
+ /* v1.0 DEEP BREATH (np: not a chord-memory card): one chord for all four bars; soft hits on 1, 2 and 3, the main stab on the and of 3, one more on the and of 4,
+    and a little push at the end of bar 2. The rhythm of the chord on a deep house record we measured */
+ {n:'DEEP BREATH',s:'one chord, the stab lands late',c:[0,0,0,0],own:'4...4...4.9...7.4...4...4.9...78',snd:'squelch',np:1}];
 function memCard(){const m=rnd(MEM_CARDS),snd=SOUNDS.keys.some(x=>x[0]===m.snd)?m.snd:'piano',nm=(SOUNDS.keys.find(x=>x[0]===snd)||[0,snd])[1];
-  return {p:'keys',rs:rint(),snd,f:{chords:m.c.slice(),rate:1,own:m.own,par:true},dens:.55,title:m.n,sub:m.s+' · chord memory · '+nm,mem:1}}
+  return {p:'keys',rs:rint(),snd,f:{chords:m.c.slice(),rate:1,own:m.own,par:!m.np},dens:.55,title:m.n,sub:m.s+(m.np?' · ':' · chord memory · ')+nm,mem:1}}
 /* v1.1 26 reference songs: 77% of their chords are minor 7ths. Cards built from minor-7th chords now come up more often (weight = minor chords squared) */
 function vibePick(){const W=VIBES.map(v=>{const k=v.c.filter(i=>CH[i].t[1]===3&&CH[i].t[3]===10).length;return k*k+.5});let t=Math.random()*W.reduce((a,b)=>a+b,0);for(let i=0;i<VIBES.length;i++){t-=W[i];if(t<0)return VIBES[i]}return VIBES[0]}
 const VIBES=[{n:'MOODY',s:'i – iv',c:[0,2,0,2]},{n:'SUNNY DORIAN',s:'i9 – IV9',c:[0,6,0,6]},{n:'ITALO DRAMA',s:'i – VI – VII – i',c:[0,4,5,0]},{n:'DEEP GROOVE',s:'i – ♭VII',c:[0,5,0,5]},
@@ -3958,7 +3980,7 @@ const GTR_NAMES=['TIGHT 16THS','CHOP & RING','SCRATCH','E-STABS','PUSH THE ONE',
 const STR_NAMES={swell:'swell',stab:'stab + echo',offbeat:'offbeat hits',trem:'tremolo',ost:'ostinato',line:'high line',falls:'falls',held:'held octaves',susrep:'swell + repeats',
  bloom:'slow bloom',pushed:'pushed hits',dotted:'dotted hits',clave:'clave hits',answer:'answer line',climb:'climbing line',descend:'falling line',octpulse:'octave pulse',
  tremrise:'tremolo rise',tremgate:'gated tremolo',rain:'rain falls',offfalls:'offbeat falls',swellhit:'swell + hit',fastost:'fast ostinato',slowost:'slow ostinato',
- twostabs:'two stabs',roll:'roll into the one',runs:'scale runs',swelldrop:'swell + drop',counter:'counter line',quarter:'quarter hits',discooct:'disco octaves',callswell:'call + swell'};
+ twostabs:'two stabs',roll:'roll into the one',runs:'scale runs',swelldrop:'swell + drop',counter:'counter line',quarter:'quarter hits',discooct:'disco octaves',pedal:'pedal + pickups',callswell:'call + swell'};
 
 /* ---------- cards ---------- */
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -3966,7 +3988,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const GTR_FAV=['wah','phase','wahphase','phasechorus','envphase','telephase'];
 /* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,
    and 5 of the 14 chord sounds are mellow electric pianos. Now 1 card in 5 keeps your sound, the rest take a family that the last three cards did not use */
-const KEYS_FAM=[['rhodes','wurli','dxep','fmep','vibes'],['piano'],['organ'],['clav','fmclav'],['brass','vapoly','vasyncs'],['pad','strings']];let keysFamLast=[];
+const KEYS_FAM=[['rhodes','wurli','dxep','fmep','vibes'],['piano'],['organ'],['clav','fmclav'],['brass','vapoly','vasyncs','squelch'],['pad','strings']];let keysFamLast=[];
 function keysSndDeal(){if(Math.random()<.2)return sndId('keys');const F=KEYS_FAM.map((_,i)=>i).filter(i=>!keysFamLast.includes(i)),i=rnd(F.length?F:[0]);keysFamLast.push(i);if(keysFamLast.length>3)keysFamLast.shift();return rnd(KEYS_FAM[i])}
 const pickSnd=(p,era)=>p==='keys'&&era?keysSndDeal():p==='chank'&&Math.random()<.7?rnd(GTR_FAV):era&&Math.random()<.5?sndId(p):rnd(SOUNDS[p])[0];
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
@@ -3992,7 +4014,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
    if(k==='riff'){const ok=HOOK_LIB.map((H,i)=>i).filter(hookDealOk),h=ok[Math.floor(Math.random()*ok.length)],H=HOOK_LIB[h];c.f={kind:'riff',hook:h,hookN:H.n,kn:{echo:H.echo??.2}};c.snd=free?rnd(SOUNDS.lead)[0]:hkMap(rnd(H.snd));/* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */if(H.r==='PIANO')c.snd=Math.random()<.75?'housepiano':rnd(['glasskeys','pluckbell','dxbell']);c.title=H.n;c.sub=(H.r?H.r.toLowerCase()+' · ':'')+H.d+' · '+sn(c.snd)}
    else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=hkMap(k==='arp'?rnd(['juno','pluck','bell']):'square');/* the sound's own name on the card, not its old id */c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
-  else if(p==='hstr'){const st=rnd(STR_STYLES.filter(x=>!STR_SKIP.includes(x)));c.f={style:st};c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
+  else if(p==='hstr'){const st=rnd(STR_STYLES.filter(x=>!STR_SKIP.includes(x)));c.f={style:st};if(st==='pedal')c.f.kn={width:.5};/* the pedal line is doubled in octaves */c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
   if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1;S.parallel=!!c.f.par;/* v1.0 the card's own variety (cards from before it leave these as they are) */if('top' in c.f){S.keysTop=c.f.top||null;S.passing=!!c.f.pass;S.keysLift=c.f.lift||null}}
@@ -4125,9 +4147,9 @@ function sndSheet(p){sheet(b=>{b.classList.add('sndbox');b.append(el('h2','','SO
   b.append(g,el('p','minehint','Tap a sound to hear it in your groove.'),row(btn('DONE',()=>{closeSheet();$('#wknobs').dataset.k='';refreshWalk()},'gold')))})}
 /* ---------- strings: the style list ---------- */
 const STR_GROUPS=[['SWELLS',['swell','bloom','susrep','swellhit','swelldrop','callswell']],['HITS',['stab','twostabs','offbeat','pushed','dotted','clave','quarter','roll']],
- ['LINES',['line','held','answer','counter','climb','descend','discooct','octpulse','runs']],['MOVING',['trem','tremrise','tremgate','ost','fastost','slowost','falls','offfalls','rain']]];
+ ['LINES',['line','held','pedal','answer','counter','climb','descend','discooct','octpulse','runs']],['MOVING',['trem','tremrise','tremgate','ost','fastost','slowost','falls','offfalls','rain']]];
 const STR_TAKES=new Set(['line','held','answer','counter','climb','descend','ost','fastost','slowost']);
-function strStyleNow(){const P=S.players.hstr;if(!P||!P.spec||P.spec.ownEv)return null;const k=kn('hstr','style',null);if(k!=null)return STR_STYLES[Math.min(STR_STYLES.length-1,Math.floor(k*STR_STYLES.length))];return P.spec.style||null}
+function strStyleNow(){const P=S.players.hstr;if(!P||!P.spec||P.spec.ownEv)return null;const k=kn('hstr','style',null);if(k!=null)return strByK(k);return P.spec.style||null}
 function strStyleSheet(){sheet(b=>{b.classList.add('rhybox','strumbox','strbox');const cur=strStyleNow();b.append(el('h2','','STRINGS STYLE'),el('p','minehint','Same sound: only what the strings play changes.'));
   STR_GROUPS.forEach(([name,list])=>{b.append(el('h3','strgrp',name));const g=el('div','rhygrid rhy3');list.forEach(st=>{const x=el('button',st===cur?'on':'');x.append(el('b','',STR_NAMES[st].toUpperCase()));
     x.addEventListener('click',()=>{ensureAudio();const P=S.players.hstr;pushHist('hstr');if(S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.spec={style:st};P.mor=null;P.kept=false;dropCache('hstr');regen('hstr');dirty();if(!S.playing)start();saveSoon();strStyleSheet()});g.append(x)});b.append(g)});
@@ -4620,7 +4642,7 @@ function ratePool(p,tab){
    .concat(keysAll(KEYS_LIB[keysKind()]?keysKind():'rhodes').map((L,i)=>({id:'keys/pat/RHYTHM-'+(KEYS_LIB[keysKind()]?keysKind():'rhodes')+'-'+(i+1),name:'RHYTHM '+(i+1)+(L.length>32?' · 4 bars':' · 1 bar'),use:()=>{P.spec={...(P.spec||{}),l:i<(KEYS_LIB[keysKind()]||KEYS_LIB.rhodes).length?i:3000+i};P.dens=.55;re()}})));
   if(p==='chank')return GTR_LIB.map((g,i)=>({id:'chank/pat/'+GTR_NAMES[i],name:GTR_NAMES[i],use:()=>{P.spec={g:i};P.dens=.7;re()}}));
   if(p==='lead')return HOOK_LIB.map((H,i)=>({id:'lead/pat/'+H.n,name:H.n+' · '+(H.r?H.r.toLowerCase()+' · ':'')+H.d,use:()=>{P.spec={kind:'riff',hook:i,hookN:H.n};S.kn=S.kn||{};S.kn.lead={...(S.kn.lead||{}),echo:H.echo??.2};S.hookKind='riff';S.leadDbl=H.dbl||0;re()}}));
-  if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:(i+.5)/STR_STYLES.length};P.spec={style:st};re()}}));
+  if(p==='hstr')return STR_STYLES.map((st,i)=>({id:'hstr/pat/'+st,name:STR_NAMES[st].toUpperCase(),use:()=>{S.kn=S.kn||{};S.kn.hstr={...(S.kn.hstr||{}),style:strKOf(i)};P.spec={style:st};re()}}));
   return[]}
 /* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
 function rateText(){const R0=rateLoad(),R={};RATE_STEPS.forEach(p=>['pat','snd'].forEach(t=>{let L=[];try{L=ratePool(p,t)}catch(e){}L.forEach(x=>{if(R0[x.id])R[x.id]=R0[x.id]})}));let out='DISCO DASCO RATINGS\n';
@@ -5439,7 +5461,7 @@ const PLAY={
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);(S.brassFall&&keysKind()==='brass'&&e.stab&&brassFall(x.t+x.sw+x.f('keys')+Math.min(.25,(e.len||1)*x.d*.8),chordNotes(cc,67).at(-1),M.keys)),keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),(()=>{if(S.parallel)return keysFloor(parShape(cc));const top=S.keysTop&&KEYS_TOPS[S.keysTop];let v=top?voiceNotes(topVoice(chordNotes(cc,55),top[(S.chordRate===2?Math.floor(x.bar/2):x.bar)%4]),0,e.open):voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open);
     if(lift==='up'&&x.bs>=8&&v.at(-1)<=72)v=v.map(m=>m+12);return keysFloor(v)})(),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
- lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>{let mm=pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0);/* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */if(!(o&&o.nf))while(mm<60)mm+=12;leadNote(t+x.f('lead')+x.sw,mm,len*ll,sl||(lg&&!(o&&o.nodbl)),o);
+ lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>{let mm=pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0);/* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */if(!(o&&o.nf))while(mm<60)mm+=12;/* v1.0 bug fix: on a strong beat a hook note that sits a half step above a chord note drops onto that chord note. The ACID LINE could land a C on the turnaround's E chord (a half step above its B) */if(x.bs%4===0){const ct=chordNotes(x.ci,48,true).map(q=>((q%12)+12)%12),pc=((Math.round(mm)%12)+12)%12;if(!ct.includes(pc)&&ct.includes((pc+11)%12))mm-=1}leadNote(t+x.f('lead')+x.sw,mm,len*ll,sl||(lg&&!(o&&o.nodbl)),o);
    /* v1.1 A9 the strings play the hook's notes an octave up; brass hooks fall away at the end */if(S.strDbl&&x.on&&x.on('hstr')&&(!x.b||x.b.strings||x.b.hook)&&!(o&&o.nodbl))hsNote(t+x.f('lead')+x.sw,mm+12,len*ll*.95,sl);if(S.brassFall&&/brass/.test(hookTone()))brassFall(t+x.f('lead')+x.sw+len*ll*.85,mm,M.lead)};const {t,d,bs,ci}=x;
   if(e.arp!=null){const cut=1-Math.abs((bs/8)-1);LN(t+(e.dt||0)*d,arpPitch(e,ci,x.s),e.len*d*.7,0,{kind:'arp',cut:.4+cut*2.2})}
   else if(e.ac!=null)LN(t,snap(leadPitch(e)),e.len*d*(e.slide?1.05:.6),e.slide,{kind:'acid',cut:e.acc?1.8:1,vel:e.acc?1:.75});
