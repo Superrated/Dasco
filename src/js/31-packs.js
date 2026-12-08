@@ -198,9 +198,13 @@ function fxMark(P,kind){if(kind==='flanger')P.forEach((b,i)=>{b.fx='flanger';b.f
 /* VERSE B VAMP: in these packs VERSE B plays two chords and a bassline of its own (the hook keeps its shape, the sample loop rests: it was cut to fit the verse chords).
    STRIP-DOWN: in these packs the four bars before the last PEAK are only the kick and the hook */
 const PACK_VAMP={munich:1,italo:1,rink:1,sunset:1},PACK_STRIP={munich:1,italo:1,rink:1,garage:1};
+/* BIG FINISH: in these packs the strings double the hook an octave up through the last PEAK (slow hooks only: a fast arp on strings turns to mush) */
+const PACK_STRDBL={philly:1,sunset:1,rink:1,italo:1};
+function finalPeak(){if(!S.auto)return false;const F=songOrder(),i=S.songPos||0;if(F[i]!==6)return false;let j=i;while(F[j]===6)j++;return j-i<=2&&!F.slice(j).includes(6)}
+function hookSlow(){try{const A=patFor('lead','A');return A.filter(Boolean).length<=20&&!A.some(e=>e&&(e.arp!=null||e.ac!=null))}catch(e){return false}}
 const packVamp=()=>{const pk=curPack();return!!(pk&&S.packMoves!==false&&PACK_VAMP[pk.id])};
 function lastPeakNext(){if(!S.auto)return false;const F=songOrder(),i=(S.songPos+1)%F.length;let j=i;while(F[j]===6)j++;return F[i]===6&&F[S.songPos]!==6&&!F.slice(j).includes(6)}
-function packPlan(P,k,v){const pk=curPack();if(!pk)return;if(k===3&&packVamp())P.forEach(b=>{b.vb=1;b.smp=false});{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove);const Z=PACK_A11[pk.id]||{};if(k===6&&Z.ride)P.forEach(b=>b.ridePk=true);const Y=PACK_PARTY[pk.id]||{};if(k===5&&Y.brk)P.forEach(b=>b.clapAlong=true);if(k===6&&Y.land){P[0].clapLand=true;P[1].clapLand=true}}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
+function packPlan(P,k,v){const pk=curPack();if(!pk)return;if(k===3&&packVamp())P.forEach(b=>{b.vb=1;b.smp=false});if(k===6&&PACK_STRDBL[pk.id]&&S.packMoves!==false&&finalPeak()&&hookSlow())P.forEach(b=>{if(b.hook)b.strDbl=true});{const F=PACK_FX[pk.id]||{};if(k===5&&F.brk)fxMark(P,F.brk);if([2,3,4,6].includes(k)&&F.groove)fxMark(P,F.groove);const Z=PACK_A11[pk.id]||{};if(k===6&&Z.ride)P.forEach(b=>b.ridePk=true);const Y=PACK_PARTY[pk.id]||{};if(k===5&&Y.brk)P.forEach(b=>b.clapAlong=true);if(k===6&&Y.land){P[0].clapLand=true;P[1].clapLand=true}}const r=rng(k*61+v*17+pk.id.length),B=BLOCKS[k],o=pk.blk&&pk.blk[B.id];
   if(o){if(o.parts&&k!==5)P.forEach(b=>b.parts=o.parts.slice());if(o.sweep)P.forEach((b,i)=>b.sweep=Math.min(b.sweep,o.sweep[0]+(o.sweep[1]-o.sweep[0])*i/7));if(o.set)P.forEach(b=>Object.assign(b,o.set))}
   if(k===5&&BRK_PARTS[pk.brk]){P.forEach(b=>{b.parts=BRK_PARTS[pk.brk].slice();if(b.parts.includes('lead'))b.hook=true;if(pk.brk==='beatless')b.strings=b.strings||'swell';if(pk.brk==='topsOnly')b.noKick=true;
     /* the block's stock riser + snare roll make way for the pack's own big build */b.riser=0;b.roll=0});
