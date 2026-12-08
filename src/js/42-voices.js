@@ -404,6 +404,50 @@ function pianoChord(t, notes, len, vel) {
     .connect(ng)
     .connect(M._dest || M.keys);
 }
+/* M1 PIANO: the bright, hard piano of 90s piano house. Compared with HOUSE PIANO: a harder hammer, twelve partials that ring longer, a strong 2nd and 3rd with a thinner 4th
+   (the hollow, slightly honky middle of the classic workstation piano), two layers a few cents apart and spread left and right, and the top note doubled an octave up, quietly */
+function m1PianoChord(t, notes, len, vel) {
+  const pk = (vel || 0.07) * 0.42,
+    top = Math.max(...notes),
+    out = M._dest || M.keys,
+    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2, 0.16, 0.12, 0.09, 0.06, 0.04];
+  const voice = (m, lev, pan) => {
+    const f0 = mtof(m),
+      g = G(0),
+      pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(pk * lev, t + 0.002);
+    g.gain.setTargetAtTime(pk * lev * 0.45, t + 0.004, 0.12);
+    g.gain.setTargetAtTime(pk * lev * 0.2, t + 0.2, 0.6);
+    g.gain.setTargetAtTime(0, t + len, 0.07);
+    L.forEach((amp, i) => {
+      const n = i + 1,
+        fr = f0 * n * (1 + 0.0005 * n * n);
+      if (fr > 16000) return;
+      const o = osc('sine', fr * (pan < 0 ? 0.9977 : 1.0023), t),
+        og = G(amp * 0.5);
+      og.gain.setTargetAtTime(amp * 0.5 * 0.35, t + 0.003, 1.4 / n);
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(t + len + 0.5);
+    });
+    if (pn) {
+      pn.pan.value = pan;
+      g.connect(pn).connect(out);
+    } else g.connect(out);
+  };
+  notes.forEach(m => {
+    voice(m, 1, -0.35);
+    voice(m, 0.85, 0.35);
+  });
+  voice(top + 12, 0.3, 0);
+  const n = noiseSrc(t, 0.02),
+    nb = BQ('bandpass', 3800, 0.8),
+    ng = G(0);
+  ng.gain.setValueAtTime(0.06, t);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
+  n.connect(nb).connect(ng).connect(out);
+}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
 const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kevolve', squelch: 'ksquelch' },
   PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
@@ -435,6 +479,10 @@ function keysNote(t, notes, len, o) {
     stab = !!o.stab;
   if (E === 'piano') {
     pianoChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
+    return;
+  }
+  if (E === 'm1piano') {
+    m1PianoChord(t, notes, stab ? Math.max(len, 0.2) : len, o.vel);
     return;
   }
   if (E === 'rhodes') {

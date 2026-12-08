@@ -106,6 +106,9 @@ const MEM_CARDS = [
   { n: 'PUSHED MEMORY', s: 'pushed stabs, very 90s', c: [0, 2, 4, 5], own: '..9..9....9..9.7', snd: 'piano' },
   { n: 'DEEP MEMORY', s: 'two hits, lots of air', c: [0, 0, 4, 5], own: '9.....9.........', snd: 'dxep' },
   { n: 'BRASS MEMORY', s: 'one brass shape, hit hard', c: [0, 4, 2, 5], own: '9...9..9..9...9.', snd: 'brass' },
+  /* v1.005 PIANO HOUSE (np: voiced chords, not one sliding shape): the bright workstation piano on the 3-3-2 riff of late-80s and 90s piano house, and a pushed anthem version */
+  { n: 'PIANO HOUSE', s: 'bright piano on the 3-3-2 riff', c: [0, 4, 5, 4], own: '9..9..9.9..9..9.', snd: 'm1piano', np: 1 },
+  { n: 'PIANO ANTHEM', s: 'pushed piano, hands in the air', c: [0, 2, 4, 5], own: '9..9..9...9..9.7', snd: 'm1piano', np: 1 },
   /* v1.0 DEEP BREATH (np: not a chord-memory card): one chord for all four bars; soft hits on 1, 2 and 3, the main stab on the and of 3, one more on the and of 4,
     and a little push at the end of bar 2. The rhythm of the chord on a deep house record we measured */
   {
@@ -277,7 +280,7 @@ const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telepha
    and 5 of the 14 chord sounds are mellow electric pianos. Now 1 card in 5 keeps your sound, the rest take a family that the last three cards did not use */
 const KEYS_FAM = [
   ['rhodes', 'wurli', 'dxep', 'fmep', 'vibes'],
-  ['piano'],
+  ['piano', 'm1piano', 'm1piano'],
   ['organ'],
   ['clav', 'fmclav'],
   ['brass', 'vapoly', 'vasyncs', 'squelch'],
