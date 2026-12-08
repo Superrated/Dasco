@@ -208,7 +208,12 @@ const VIBES = [
   { n: 'SUS FLOAT', s: 'i sus – i – i sus – VI6', c: [7, 0, 7, 9] },
   { n: 'VOYAGE', s: 'i – vi m11 – VI – ♭VII', c: [0, 12, 4, 5] },
   { n: 'MIDNIGHT SOUL', s: 'ii m9 – V7 – i – VI6', c: [11, 10, 0, 9] },
-  { n: 'STAR GLOW', s: 'VI – i sus – IV13 – i', c: [4, 7, 8, 0] }
+  { n: 'STAR GLOW', s: 'VI – i sus – IV13 – i', c: [4, 7, 8, 0] },
+  /* v1.172 four more: the gospel IV to minor iv, a cinematic run into the major V, the boogie turn, the Italo lift */
+  { n: 'GOSPEL WALK', s: 'IV9 – iv – i – V7', c: [6, 13, 0, 10] },
+  { n: 'CINEMA', s: 'i – III – VI6 – V7', c: [0, 1, 9, 10] },
+  { n: 'BOOGIE TURN', s: 'i – IV9 – ii – V7', c: [0, 6, 11, 10] },
+  { n: 'DRAMA LIFT', s: 'VI – ♭VII – V7 – i', c: [4, 5, 10, 0] }
 ];
 /* v1.0: 8 more progressions for the gaps: descending Italo lines, soul turnarounds with the major V, gospel lifts (IV turning minor) and climbs to the relative major */
 VIBES.push(
@@ -468,17 +473,24 @@ function card(p, free) {
       c.f.kn = { voice: vo };
       c.f.top = R() < 0.45 ? rnd(['arch', 'rise', 'fall', 'wave']) : null;
       if (c.f.top) c.f.kn.voice = vo > 0.45 ? 0.55 : 0.15;
-      c.f.pass = stab && R() < 0.18;
+      /* v1.172 approach chords more often, in three kinds (a beat from below, an 8th from below, an 8th from above) */
+      c.f.pass = stab && R() < 0.3 ? rnd([true, 'e', 'u']) : false;
       /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
       if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
       /* v1.160 CHORD COLOUR: 9ths on soft sounds, plain 7ths or bright triads on stabs now and then (a pad stays lush) */
-      c.f.col = !stab ? (R() < 0.75 ? 'nine' : 'seven') : (r => (r < 0.45 ? 'nine' : r < 0.78 ? 'seven' : 'triad'))(R());
+      c.f.col = !stab
+        ? (r => (r < 0.55 ? 'nine' : r < 0.75 ? 'seven' : r < 0.9 ? 'sus' : 'spread'))(R())
+        : (r => (r < 0.32 ? 'nine' : r < 0.52 ? 'seven' : r < 0.66 ? 'triad' : r < 0.8 ? 'quartal' : r < 0.9 ? 'sus' : 'spread'))(R());
+      /* v1.172 one card in five keeps a pedal note on top (the root or the fifth) */
+      c.f.pedal = R() < 0.2 ? rnd([0, 7]) : null;
       /* and a little more life in the stab rhythms: one stab card in four comes busier */
       if (stab && !c.f.heldN && R() < 0.25) c.f.kn.busy = 0.62;
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
-        c.f.pass ? 'slide-ins' : c.f.lift ? 'lift' : ''
+        c.f.pass ? 'slide-ins' : c.f.lift ? 'lift' : '',
+        ['quartal', 'sus', 'spread'].includes(c.f.col) ? c.f.col : '',
+        c.f.pedal != null ? 'pedal' : ''
       ]
         .filter(Boolean)
         .join(' · ');
@@ -592,7 +604,7 @@ function applyCard(c) {
     S.parallel = !!c.f.par;
     /* v1.0 the card's own variety (cards from before it leave these as they are) */ if ('top' in c.f) {
       S.keysTop = c.f.top || null;
-      S.passing = !!c.f.pass;
+      S.passing = c.f.pass || false;
       S.keysLift = c.f.lift || null;
     }
   }

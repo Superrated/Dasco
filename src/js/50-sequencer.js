@@ -566,10 +566,11 @@ function setCi(x) {
     if (x.bs < 12 || !S.passing) x.ci = 10;
     x.nci = slotAt(x.bar + 1);
   }
-  if (S.passing && x.bs >= 12 && x.nci !== x.ci) {
+  /* v1.172 APPROACH CHORDS in three kinds: the last beat from a half step below (true / 'b'), the last 8th from below ('e') or from above ('u') */
+  if (S.passing && x.bs >= (S.passing === 'e' || S.passing === 'u' ? 14 : 12) && x.nci !== x.ci) {
     const nc = CH[x.nci];
     CH[14] = CH[14] || { n: 'pass' };
-    CH[14].off = (nc.off + 11) % 12;
+    CH[14].off = (nc.off + (S.passing === 'u' ? 1 : 11)) % 12;
     CH[14].t = nc.t;
     CH[14].v = nc.v;
     CH[14].n = nc.n;
@@ -1242,7 +1243,7 @@ const PLAY = {
                 )
               : voiceNotes(vlead(keysChord(cc, 55)), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
-            return keysFloor(v);
+            return keysFloor(pedalTop(v));
           })()),
           e.len * x.d,
           {

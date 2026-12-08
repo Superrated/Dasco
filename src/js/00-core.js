@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.171';
+const VERSION = '1.172';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -267,12 +267,33 @@ function chordNotes(ci, base, full) {
 
 /* v1.160 CHORD COLOUR per chord card: 'nine' (the soft rootless 9th voicings, as before), 'seven' (root, 3rd, 5th, 7th) or 'triad'
    (root, 3rd, 5th: the bright piano-house stab). Every chord used to be a rootless 9th, which made all grooves sound alike and tame */
+/* v1.172 three more colours: 'quartal' (stacked fourths with the third on top: the Larry Heard / Kerri Chandler deep house chord),
+   'sus' (sus2 on minor chords, sus4 on the others: open, never quite resolving) and 'spread' (root and fifth low, third and seventh an octave up) */
 function keysChord(ci, base) {
   const col = ((S.players && S.players.keys && S.players.keys.spec) || {}).col;
   if (!col || col === 'nine') return chordNotes(ci, base);
-  const rp = (S.key + CH[ci].off) % 12,
-    T = col === 'triad' ? CH[ci].t.slice(0, 3) : CH[ci].t;
-  return T.map(t => base + ((((rp + t - base) % 12) + 12) % 12)).sort((a, b) => a - b);
+  const C = CH[ci],
+    rp = (S.key + C.off) % 12,
+    up = (t, b) => b + ((((rp + t - b) % 12) + 12) % 12);
+  if (col === 'quartal') {
+    const r = up(0, base - 3);
+    return [r, r + 5, r + 10, r + 12 + C.t[1]];
+  }
+  if (col === 'spread') {
+    const r = up(0, base - 7);
+    return [r, r + 7, r + 12 + C.t[1], r + 12 + C.t[3]];
+  }
+  const T = col === 'triad' ? C.t.slice(0, 3) : col === 'sus' ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]] : C.t;
+  return T.map(t => up(t, base)).sort((a, b) => a - b);
+}
+/* v1.172 PEDAL: one note (the key's root or fifth) stays on top while the chords move underneath */
+function pedalTop(v) {
+  const pd = ((S.players && S.players.keys && S.players.keys.spec) || {}).pedal;
+  if (pd == null || !v || !v.length) return v;
+  const pc = (S.key + pd) % 12;
+  let p = 72;
+  while (((p % 12) + 12) % 12 !== pc) p++;
+  return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const VAMPS = {
