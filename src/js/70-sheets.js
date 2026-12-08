@@ -409,6 +409,20 @@ async function micStart(onTick, onLevel) {
       src.disconnect();
       stream.getTracks().forEach(t => t.stop());
       micRec = null;
+      /* v1.189 after the mic, phones (above all with Bluetooth earbuds) can keep the sound in call quality: thin and tinny.
+         A quick suspend and resume of the audio engine reopens the output in music quality */
+      try {
+        setTimeout(() => {
+          if (micRec || !ctx) return;
+          ctx
+            .suspend()
+            .then(() => new Promise(r => setTimeout(r, 120)))
+            .then(() => ctx.resume())
+            .catch(quiet);
+        }, 60);
+      } catch (e) {
+        quiet(e);
+      }
       if (M.out) {
         M.out.gain.cancelScheduledValues(ctx.currentTime);
         M.out.gain.setTargetAtTime(1, ctx.currentTime + 0.05, 0.02);
