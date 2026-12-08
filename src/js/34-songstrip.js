@@ -268,6 +268,7 @@ function packExtras(id) {
   if (PACK_STRIP[id]) L.push('kick and hook before the last peak');
   if (PACK_STRDBL[id]) L.push('strings join the hook at the end');
   L.push('the hook grows through the song');
+  if (PACK_HAND[id]) L.push('it rides the filters by hand');
   return 'On its own: ' + L.join(', ') + '. ';
 }
 function packSheet() {

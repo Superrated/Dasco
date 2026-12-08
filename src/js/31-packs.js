@@ -755,6 +755,38 @@ function fxMark(P, kind) {
 }
 /* VERSE B VAMP: in these packs VERSE B plays two chords and a bassline of its own (the hook keeps its shape, the sample loop rests: it was cut to fit the verse chords).
    STRIP-DOWN: in these packs the four bars before the last PEAK are only the kick and the hook */
+/* PACK HANDS (v1.006): which filter each pack rides, and where. rise: the HOOK block opens the filter bar by bar; dip: the BREAK closes it, then opens it again;
+   wave: VERSE B closes it halfway and back; close: the OUTRO closes it to the end. Twenty documented dance records: knob moves played by hand carry acid, filter house and deep house */
+const PACK_HAND = {
+  paris: { rise: 'lead', dip: 'keys', wave: 'keys', close: 'keys' },
+  modern: { rise: 'lead', dip: 'keys' },
+  philly: { rise: 'hstr', close: 'hstr' },
+  munich: { rise: 'bass', dip: 'bass', wave: 'bass', close: 'bass' },
+  italo: { rise: 'lead', wave: 'bass' },
+  cosmic: { rise: 'hstr', dip: 'keys', close: 'keys' },
+  garage: { dip: 'keys', wave: 'keys' },
+  jack: { rise: 'lead', dip: 'lead', wave: 'lead' },
+  rink: { rise: 'lead', close: 'keys' },
+  sunset: { rise: 'lead', dip: 'keys' },
+  plateau: { wave: 'keys', dip: 'keys', close: 'keys' }
+};
+function handPlan(P, k, pk) {
+  const H = PACK_HAND[pk.id];
+  if (!H || S.packMoves === false) return;
+  const n = P.length,
+    mv = k === 4 ? 'rise' : k === 5 ? 'dip' : k === 3 ? 'wave' : k === 7 ? 'close' : null,
+    p = mv && H[mv];
+  if (!p) return;
+  const curve = mv === 'rise' ? [0.3, 1] : mv === 'close' ? [1, 0.25] : mv === 'dip' ? [1, 0.3, 1] : [1, 0.55, 1],
+    at = q => {
+      const s = q * (curve.length - 1),
+        j = Math.min(curve.length - 2, Math.floor(s));
+      return curve[j] * Math.pow(curve[j + 1] / curve[j], s - j);
+    };
+  P.forEach((b, i) => {
+    b.hand = { p, a: +at(i / n).toFixed(3), z: +at((i + 1) / n).toFixed(3) };
+  });
+}
 const PACK_VAMP = { munich: 1, italo: 1, rink: 1, sunset: 1, philly: 1, modern: 1, cosmic: 1 },
   PACK_STRIP = { munich: 1, italo: 1, rink: 1, garage: 1 };
 /* BIG FINISH: in these packs the strings double the hook an octave up through the last PEAK (slow hooks only: a fast arp on strings turns to mush) */
@@ -809,6 +841,7 @@ function packPlan(P, k, v) {
         if (b.hook) b.hookDev = 'harm';
       });
   }
+  handPlan(P, k, pk);
   if (k === 6 && PACK_STRDBL[pk.id] && S.packMoves !== false && finalPeak() && hookSlow())
     P.forEach(b => {
       if (b.hook) b.strDbl = true;

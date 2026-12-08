@@ -61,9 +61,43 @@ function start() {
   uiQ.length = 0;
   refresh();
 }
+/* PACK HANDS (v1.006): a pack rides a filter knob through the song the way a producer does by hand. A bar with b.hand = { p, a, z } sweeps
+   part p's own filter from a to z times its setting across the bar (a curve, as the ear hears it); a part that is no longer ridden goes back to its setting */
+const handOn = {};
+function handBar(b, t, x) {
+  if (!ctx || !M.lpf) return;
+  const h = b && S.mode === 'track' ? b.hand : null;
+  for (const p in handOn)
+    if (!h || h.p !== p) {
+      if (M.lpf[p]) {
+        M.lpf[p].frequency.cancelScheduledValues(t);
+        M.lpf[p].frequency.setTargetAtTime(lpfEff(p), t, 0.08);
+      }
+      delete handOn[p];
+    }
+  if (!h || !M.lpf[h.p]) return;
+  const f = M.lpf[h.p].frequency,
+    base = lpfEff(h.p),
+    hz = v => Math.max(180, Math.min(18000, base * v));
+  f.cancelScheduledValues(t);
+  f.setValueAtTime(hz(h.a), t);
+  f.exponentialRampToValueAtTime(hz(h.z), t + 16 * x.d);
+  handOn[h.p] = 1;
+}
+function handReset() {
+  if (!ctx || !M.lpf) return;
+  for (const p in handOn) {
+    if (M.lpf[p]) {
+      M.lpf[p].frequency.cancelScheduledValues(ctx.currentTime);
+      M.lpf[p].frequency.setTargetAtTime(lpfEff(p), ctx.currentTime, 0.05);
+    }
+    delete handOn[p];
+  }
+}
 function stop() {
   S.playing = false;
   VB = null;
+  handReset();
   if (S.keyLift) keyLift(false);
   S.landDrop = null;
   keepAwake(false);
@@ -292,6 +326,7 @@ function barStart(t, x) {
     nb = S.plan[S.pbar + 1] || S.plan[0];
   S.curBar = b;
   x.b = b;
+  handBar(b, x.t, x);
   {
     const v = b.vb ? vbPair() : null;
     if (String(v) !== String(VB)) {
