@@ -308,6 +308,7 @@ const CHOP_SAY = {
   'beat flip': 'Beat swap: two beats trade places. Same sound, new groove.',
   'beat stutter': 'Stutter: little repeats that hiccup at the end of the bar.',
   'french chop': 'French chop: the loop is cut and rearranged, filter-house style.',
+  flip: 'Flip: the beats of the loop in a new order. Tap FLIP again for another one.',
   reverse: 'Reverse: the loop plays backwards.',
   'offbeat stabs': 'Offbeats: only short hits between the beats, like a house stab.',
   '3-3-2 stabs': '3-3-2: three, three, two. The classic pushed rhythm.',
@@ -334,6 +335,7 @@ function chopGrid(p) {
     b.append(el('b', '', l));
     b.addEventListener('click', () => {
       ensureAudio();
+      if (n === 'flip' && (cur === n || !(S.kn && S.kn.sample && S.kn.sample.flip))) flipDeal();
       chopSet(n);
       if (!S.playing) start();
       if (CHOP_SAY[n]) sgtSay(CHOP_SAY[n]);

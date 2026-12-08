@@ -5,6 +5,28 @@
 S.smp = S.smp || { on: false };
 const smpK = (k, d) => kn('sample', k, d);
 let SMP = null; /* {buf, rev, bars} */
+/* FLIP (v1.008): the beats of the loop dealt in a new order, the way a sampled disco loop is flipped into a new riff: beat 1 stays where it is,
+   the other beats come from anywhere in the two bars, sometimes the last half-beat stutters and sometimes one beat jumps an octave up (an octave stays in key).
+   Every tap on FLIP deals a new one; the flip is kept with the groove (S.kn.sample.flip) */
+function flipDeal() {
+  const R = Math.random,
+    B = [0];
+  for (let i = 1; i < 8; i++) {
+    const prev = B[i - 1];
+    B.push(i === 4 && R() < 0.5 ? 0 : R() < 0.35 ? (prev + 1) % 8 : Math.floor(R() * 8));
+  }
+  if (B.every((v, i) => v === i)) B[2] = 6;
+  const ord = [];
+  B.forEach(b => ord.push(4 * b, 4 * b + 1, 4 * b + 2, 4 * b + 3));
+  if (R() < 0.4) ord.splice(30, 2, ord[28], ord[29]);
+  const oct = Array(8).fill(0);
+  if (R() < 0.45) oct[R() < 0.5 ? 7 : 3] = 12;
+  S.kn = S.kn || {};
+  S.kn.sample = { ...(S.kn.sample || {}), flip: ord, flipOct: oct };
+  return ord;
+}
+const flipOrd = () => (S.kn && S.kn.sample && S.kn.sample.flip) || Array.from({ length: 32 }, (_, i) => i),
+  flipSemi = s => (S.kn && S.kn.sample && S.kn.sample.flipOct ? S.kn.sample.flipOct[(s / 4) | 0] || 0 : 0);
 const CHOPS = [
   ['straight', b => Array.from({ length: 32 }, (_, i) => i)],
   ['half-bar repeat', b => [...r8(0), ...r8(0), ...r8(16), ...r8(16)]],
@@ -89,6 +111,7 @@ const CHOPS = [
    - the famous flips work on whole beats: beats put in another order, a beat stuttered, the sample reversed (row 2, FLIP IT);
    - the rest of the groove comes from silence: the loop gated to the offbeats, to stabs, to one hit per bar (row 3, GATE IT).
    Chops that only shuffled 16ths around (they break the feel of the sample) are no longer offered. [chop name, label, family] */
+CHOPS.push(['flip', b => flipOrd()]); /* at the end, so the old CHOP knob still finds its chops */
 const CHOP_PICK = [
   ['straight', 'STRAIGHT', 'loop'],
   ['half-bar repeat', 'HALF-BAR', 'loop'],
@@ -96,7 +119,7 @@ const CHOP_PICK = [
   ['hold + release', 'HOLD+GO', 'loop'],
   ['beat flip', 'BEAT SWAP', 'flip'],
   ['beat stutter', 'STUTTER', 'flip'],
-  ['french chop', 'FRENCH CHOP', 'flip'],
+  ['flip', '🎲 FLIP', 'flip'],
   ['reverse', 'REVERSE', 'flip'],
   /* v1.0 row 3: two more ways to turn the loop round (START ON 2, BAR SWAP) took the place of 3-3-2 and BAR HITS, which only cut holes in a full loop */
   ['start on 2', 'START ON 2', 'flip'],
@@ -480,7 +503,7 @@ function smpStep(x) {
     S.smpRun = 0;
     return;
   }
-  const semi = smpSemi(),
+  const semi = smpSemi() + (cn && CHOPS[chopIdx()][0] === 'flip' ? flipSemi(s) : 0),
     cut = Math.abs(semi) > 0.05 ? 4 : 16;
   if (s > 0 && Q(s) === Q(s - 1) + 1 && S.smpRun > 0) {
     S.smpRun--;
