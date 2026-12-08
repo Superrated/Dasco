@@ -418,15 +418,20 @@ function bitStrChord(t, notes, len, vel) {
     post = G(0.42),
     lp = BQ('lowpass', 5200, 0.8),
     hp = BQ('highpass', 180, 0.7);
-  if (!bitCurve) {
-    bitCurve = new Float32Array(2048);
+  /* GRAIN (the TONE knob): 30 steps is nearly clean, 14 as made, 5 crushed */
+  const tn = kn('keys', 'tone', 0.5),
+    steps = Math.round(tn < 0.5 ? 30 - 32 * tn : 14 - 18 * (tn - 0.5));
+  bitCurve = bitCurve || {};
+  if (!bitCurve[steps]) {
+    const c = new Float32Array(2048);
     for (let i = 0; i < 2048; i++) {
       const x = i / 1023.5 - 1,
         y = Math.tanh(1.4 * x) / Math.tanh(1.4);
-      bitCurve[i] = Math.round(y * 14) / 14;
+      c[i] = Math.round(y * steps) / steps;
     }
+    bitCurve[steps] = c;
   }
-  cr.curve = bitCurve;
+  cr.curve = bitCurve[steps];
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(pk, t + 0.012);
   g.gain.setTargetAtTime(pk * 0.55, t + 0.03, 0.12);
@@ -478,11 +483,13 @@ function m1PianoChord(t, notes, len, vel) {
     voice(m, 1, -0.35);
     voice(m, 0.85, 0.35);
   });
-  voice(top + 12, 0.3, 0);
+  /* SPARKLE (the TONE knob): the octave on top and the hammer, from none to ringing */
+  const sp = kn('keys', 'tone', 0.5);
+  if (sp > 0.08) voice(top + 12, 0.6 * sp, 0);
   const n = noiseSrc(t, 0.02),
     nb = BQ('bandpass', 3800, 0.8),
     ng = G(0);
-  ng.gain.setValueAtTime(0.06, t);
+  ng.gain.setValueAtTime(0.02 + 0.08 * sp, t);
   ng.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
   n.connect(nb).connect(ng).connect(out);
 }

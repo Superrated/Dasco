@@ -6397,7 +6397,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.021';
+const VERSION = '1.022';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -14443,15 +14443,20 @@ function sndKnobs(p, add) {
       v => setKn(p, 'len', 0.3 + v * 1.3),
       v => (v < 0.25 ? 'short' : v < 0.45 ? 'tight' : v < 0.65 ? 'as made' : 'long')
     );
-  const W = TONE_WORDS[p];
+  /* v1.022 two chord sounds have a character of their own, and TONE turns it: GRAIN on 8-BIT STRINGS (clean to crushed), SPARKLE on M1 PIANO
+    (the octave on top and the hammer, from soft to ringing). The knob still brightens or darkens the sound as on every chord sound */
+  const W = TONE_WORDS[p],
+    ks = p === 'keys' ? sndId('keys') : '',
+    TL = ks === 'bitstr' ? 'GRAIN' : ks === 'm1piano' ? 'SPARKLE' : 'TONE',
+    TW = ks === 'bitstr' ? ['clean', 'crushed'] : ks === 'm1piano' ? ['soft', 'ringing'] : W;
   add(
-    'TONE',
+    TL,
     () => kn(p, 'tone', 0.5),
     v => {
       setKn(p, 'tone', v);
       applyTone(p);
     },
-    v => (v < 0.38 ? W[0] : v > 0.62 ? W[1] : 'as made')
+    v => (v < 0.38 ? TW[0] : v > 0.62 ? TW[1] : 'as made')
   );
   add(
     'EVOLVE',
@@ -18782,15 +18787,20 @@ function bitStrChord(t, notes, len, vel) {
     post = G(0.42),
     lp = BQ('lowpass', 5200, 0.8),
     hp = BQ('highpass', 180, 0.7);
-  if (!bitCurve) {
-    bitCurve = new Float32Array(2048);
+  /* GRAIN (the TONE knob): 30 steps is nearly clean, 14 as made, 5 crushed */
+  const tn = kn('keys', 'tone', 0.5),
+    steps = Math.round(tn < 0.5 ? 30 - 32 * tn : 14 - 18 * (tn - 0.5));
+  bitCurve = bitCurve || {};
+  if (!bitCurve[steps]) {
+    const c = new Float32Array(2048);
     for (let i = 0; i < 2048; i++) {
       const x = i / 1023.5 - 1,
         y = Math.tanh(1.4 * x) / Math.tanh(1.4);
-      bitCurve[i] = Math.round(y * 14) / 14;
+      c[i] = Math.round(y * steps) / steps;
     }
+    bitCurve[steps] = c;
   }
-  cr.curve = bitCurve;
+  cr.curve = bitCurve[steps];
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(pk, t + 0.012);
   g.gain.setTargetAtTime(pk * 0.55, t + 0.03, 0.12);
@@ -18842,11 +18852,13 @@ function m1PianoChord(t, notes, len, vel) {
     voice(m, 1, -0.35);
     voice(m, 0.85, 0.35);
   });
-  voice(top + 12, 0.3, 0);
+  /* SPARKLE (the TONE knob): the octave on top and the hammer, from none to ringing */
+  const sp = kn('keys', 'tone', 0.5);
+  if (sp > 0.08) voice(top + 12, 0.6 * sp, 0);
   const n = noiseSrc(t, 0.02),
     nb = BQ('bandpass', 3800, 0.8),
     ng = G(0);
-  ng.gain.setValueAtTime(0.06, t);
+  ng.gain.setValueAtTime(0.02 + 0.08 * sp, t);
   ng.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
   n.connect(nb).connect(ng).connect(out);
 }
@@ -24541,7 +24553,7 @@ function knobsFor(p) {
   if (kpg === 'sound') {
     filt();
     sndKnobs(p, add);
-    const i = K.findIndex(k => k.l === SND_TO_MIX[p]);
+    const i = K.findIndex(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
     if (i > 0) K.splice(i, 1);
     return K;
   }
@@ -24856,7 +24868,7 @@ function knobsFor(p) {
   if (kpg === 'mix' && !KN_MIXER) {
     const T = [];
     sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
-    const m = T.find(k => k.l === SND_TO_MIX[p]);
+    const m = T.find(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
     if (m) K.push(m);
     else filt();
   } else filt();

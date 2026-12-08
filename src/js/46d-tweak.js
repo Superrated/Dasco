@@ -78,7 +78,7 @@ function knobsFor(p) {
   if (kpg === 'sound') {
     filt();
     sndKnobs(p, add);
-    const i = K.findIndex(k => k.l === SND_TO_MIX[p]);
+    const i = K.findIndex(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
     if (i > 0) K.splice(i, 1);
     return K;
   }
@@ -393,7 +393,7 @@ function knobsFor(p) {
   if (kpg === 'mix' && !KN_MIXER) {
     const T = [];
     sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
-    const m = T.find(k => k.l === SND_TO_MIX[p]);
+    const m = T.find(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
     if (m) K.push(m);
     else filt();
   } else filt();

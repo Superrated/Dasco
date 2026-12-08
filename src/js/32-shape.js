@@ -274,15 +274,20 @@ function sndKnobs(p, add) {
       v => setKn(p, 'len', 0.3 + v * 1.3),
       v => (v < 0.25 ? 'short' : v < 0.45 ? 'tight' : v < 0.65 ? 'as made' : 'long')
     );
-  const W = TONE_WORDS[p];
+  /* v1.022 two chord sounds have a character of their own, and TONE turns it: GRAIN on 8-BIT STRINGS (clean to crushed), SPARKLE on M1 PIANO
+    (the octave on top and the hammer, from soft to ringing). The knob still brightens or darkens the sound as on every chord sound */
+  const W = TONE_WORDS[p],
+    ks = p === 'keys' ? sndId('keys') : '',
+    TL = ks === 'bitstr' ? 'GRAIN' : ks === 'm1piano' ? 'SPARKLE' : 'TONE',
+    TW = ks === 'bitstr' ? ['clean', 'crushed'] : ks === 'm1piano' ? ['soft', 'ringing'] : W;
   add(
-    'TONE',
+    TL,
     () => kn(p, 'tone', 0.5),
     v => {
       setKn(p, 'tone', v);
       applyTone(p);
     },
-    v => (v < 0.38 ? W[0] : v > 0.62 ? W[1] : 'as made')
+    v => (v < 0.38 ? TW[0] : v > 0.62 ? TW[1] : 'as made')
   );
   add(
     'EVOLVE',
