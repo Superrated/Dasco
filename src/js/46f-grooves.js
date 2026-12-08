@@ -117,6 +117,7 @@ const SESSION_KEYS = [
   'fxNow',
   'hintVisit',
   'hist',
+  'hkOpen',
   'hookLenMul',
   'kickFlash',
   'landDrop',

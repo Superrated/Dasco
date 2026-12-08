@@ -785,7 +785,7 @@ function hookFx() {
   miPost({
     ev: 'cfg',
     hkLayer: kn('lead', 'layer', 1),
-    hkMod: { cut: 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', 0), 1.5) * 0.3 }
+    hkMod: { cut: S.hkOpen || 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', 0), 1.5) * 0.3 }
   });
   setLPF('lead');
 }
@@ -1303,6 +1303,35 @@ function strBody() {
     t = ctx.currentTime;
   [2, -1.5, 1, -3].forEach((g, i) => M.hsBody[i].gain.setTargetAtTime(on ? g : 0, t, 0.05));
 }
+/* v1.115 HOOK ECHO BY ROLE: the hook's ping-pong echo follows what the hook does. Call-and-answer and long lines get a big dotted echo
+   (the French-house trick that makes a short hook sound huge), stabs throw quarter notes, busy arps and riffs get less so they don't smear.
+   [level x, left delay in beats, right delay in beats] */
+const HOOK_ECHO = {
+  CALL: [1.9, 0.75, 0.75],
+  LINE: [1.5, 0.5, 0.75],
+  MELODY: [1.25, 0.5, 0.75],
+  STAB: [1.3, 1, 0.75],
+  CHOP: [1.2, 0.5, 0.75],
+  PIANO: [0.8, 0.5, 0.75],
+  RIFF: [0.6, 0.5, 0.75],
+  ARP: [0.45, 0.5, 0.75]
+};
+function hookEcho() {
+  let h = null;
+  try {
+    h = hookOf(S.players && S.players.lead && S.players.lead.spec);
+  } catch (e) {
+    quiet(e);
+  }
+  return HOOK_ECHO[h && h.r] || [1, 0.5, 0.75];
+}
+function lppTimes(t) {
+  if (!M.lppL || !ctx) return;
+  const e = hookEcho(),
+    b = 60 / S.bpm;
+  M.lppL.delayTime.setTargetAtTime(b * e[1], t || ctx.currentTime, 0.05);
+  M.lppR.delayTime.setTargetAtTime(b * e[2], t || ctx.currentTime, 0.05);
+}
 function applySounds() {
   try {
     applyTone('hstr');
@@ -1314,7 +1343,8 @@ function applySounds() {
     P = gtrP();
   hookFx();
   strBody();
-  if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42, t, 0.05);
+  if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
+  lppTimes(t);
   if (M.keysPh)
     M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25 }[keysKind()] || 0, t, 0.05);
   PL.forEach(p => {

@@ -580,6 +580,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'lead') { let v = this.lead[this.li]; if (!e.slide) { this.li = (this.li + 1) % 2; v = this.lead[this.li]; } v.on(e.m, e.vel, e.kind || this.leadKind, e.slide, e.cut); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; let v2 = null;
       if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
+    else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
     else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = this.hv[(this.hvi + j) % 6]; if (!c.env.stage) { best = c; this.hvi = (this.hvi + j + 1) % 6; break; } } if (!best) { best = this.hv[this.hvi]; this.hvi = (this.hvi + 1) % 6; } return best; };
       let v; if (e.slide && this.hvLast && this.hvLast.env.stage) v = this.hvLast; else v = pick(); v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
       if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * 0.55, P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }

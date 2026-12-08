@@ -824,10 +824,7 @@ function setTempoNodes() {
   if (ctx) {
     M.echo.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
     if (M.bEchoD) M.bEchoD.delayTime.setTargetAtTime(60 / S.bpm / 4, ctx.currentTime, 0.05);
-    if (M.lppL) {
-      M.lppL.delayTime.setTargetAtTime(60 / S.bpm / 2, ctx.currentTime, 0.05);
-      M.lppR.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
-    }
+    lppTimes(); /* v1.115: the hook's echo times follow its role */
   }
 }
 function setGrit() {
@@ -1331,6 +1328,33 @@ function bpSet(t) {
   const hz = id === 'break' ? -0.12 : 0.22;
   M.bpCos.frequency.setTargetAtTime(hz, tt, 0.3);
   M.bpSin.frequency.setTargetAtTime(hz, tt, 0.3);
+}
+/* v1.115 HOOK OPENS: in a song the hook's filter follows the section. It opens bar by bar through the hook block, sits dark in the break,
+   wide open in the peak and closes in the outro (the Daft Punk move). [start, end] over the block's 8 bars; the groove screen stays at 1. */
+const HOOK_OPEN = {
+  intro: [0.6, 0.75],
+  ride: [0.8, 0.85],
+  grvA: [0.8, 0.85],
+  grvB: [0.75, 1],
+  gtrIn: [0.8, 0.9],
+  hook: [0.7, 1.05],
+  break: [0.62, 0.7],
+  peak: [1.15, 1.15],
+  outro: [1, 0.6]
+};
+function hookOpen(t) {
+  let v = 1;
+  if (S.mode === 'track') {
+    const r = HOOK_OPEN[(BLOCKS[S.blk] || {}).id];
+    if (r) v = r[0] + (r[1] - r[0]) * Math.min(1, Math.max(0, (S.pbar || 0) / 7));
+  }
+  v = Math.round(v * 1000) / 1000;
+  S.hkOpen = v;
+  try {
+    miPost({ t, ev: 'hkcut', v });
+  } catch (e) {
+    quiet(e);
+  }
 }
 const PACK_TOP = { italo: 3, sunset: 3 };
 function topLiftSet(t) {

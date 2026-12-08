@@ -6375,6 +6375,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'lead') { let v = this.lead[this.li]; if (!e.slide) { this.li = (this.li + 1) % 2; v = this.lead[this.li]; } v.on(e.m, e.vel, e.kind || this.leadKind, e.slide, e.cut); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; let v2 = null;
       if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * 0.55, e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
+    else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
     else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = this.hv[(this.hvi + j) % 6]; if (!c.env.stage) { best = c; this.hvi = (this.hvi + j + 1) % 6; break; } } if (!best) { best = this.hv[this.hvi]; this.hvi = (this.hvi + 1) % 6; } return best; };
       let v; if (e.slide && this.hvLast && this.hvLast.env.stage) v = this.hvLast; else v = pick(); v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
       if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * 0.55, P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
@@ -6909,7 +6910,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.114';
+const VERSION = '1.115';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16841,10 +16842,7 @@ function setTempoNodes() {
   if (ctx) {
     M.echo.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
     if (M.bEchoD) M.bEchoD.delayTime.setTargetAtTime(60 / S.bpm / 4, ctx.currentTime, 0.05);
-    if (M.lppL) {
-      M.lppL.delayTime.setTargetAtTime(60 / S.bpm / 2, ctx.currentTime, 0.05);
-      M.lppR.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
-    }
+    lppTimes(); /* v1.115: the hook's echo times follow its role */
   }
 }
 function setGrit() {
@@ -17348,6 +17346,33 @@ function bpSet(t) {
   const hz = id === 'break' ? -0.12 : 0.22;
   M.bpCos.frequency.setTargetAtTime(hz, tt, 0.3);
   M.bpSin.frequency.setTargetAtTime(hz, tt, 0.3);
+}
+/* v1.115 HOOK OPENS: in a song the hook's filter follows the section. It opens bar by bar through the hook block, sits dark in the break,
+   wide open in the peak and closes in the outro (the Daft Punk move). [start, end] over the block's 8 bars; the groove screen stays at 1. */
+const HOOK_OPEN = {
+  intro: [0.6, 0.75],
+  ride: [0.8, 0.85],
+  grvA: [0.8, 0.85],
+  grvB: [0.75, 1],
+  gtrIn: [0.8, 0.9],
+  hook: [0.7, 1.05],
+  break: [0.62, 0.7],
+  peak: [1.15, 1.15],
+  outro: [1, 0.6]
+};
+function hookOpen(t) {
+  let v = 1;
+  if (S.mode === 'track') {
+    const r = HOOK_OPEN[(BLOCKS[S.blk] || {}).id];
+    if (r) v = r[0] + (r[1] - r[0]) * Math.min(1, Math.max(0, (S.pbar || 0) / 7));
+  }
+  v = Math.round(v * 1000) / 1000;
+  S.hkOpen = v;
+  try {
+    miPost({ t, ev: 'hkcut', v });
+  } catch (e) {
+    quiet(e);
+  }
 }
 const PACK_TOP = { italo: 3, sunset: 3 };
 function topLiftSet(t) {
@@ -21963,7 +21988,7 @@ function hookFx() {
   miPost({
     ev: 'cfg',
     hkLayer: kn('lead', 'layer', 1),
-    hkMod: { cut: 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', 0), 1.5) * 0.3 }
+    hkMod: { cut: S.hkOpen || 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', 0), 1.5) * 0.3 }
   });
   setLPF('lead');
 }
@@ -22481,6 +22506,35 @@ function strBody() {
     t = ctx.currentTime;
   [2, -1.5, 1, -3].forEach((g, i) => M.hsBody[i].gain.setTargetAtTime(on ? g : 0, t, 0.05));
 }
+/* v1.115 HOOK ECHO BY ROLE: the hook's ping-pong echo follows what the hook does. Call-and-answer and long lines get a big dotted echo
+   (the French-house trick that makes a short hook sound huge), stabs throw quarter notes, busy arps and riffs get less so they don't smear.
+   [level x, left delay in beats, right delay in beats] */
+const HOOK_ECHO = {
+  CALL: [1.9, 0.75, 0.75],
+  LINE: [1.5, 0.5, 0.75],
+  MELODY: [1.25, 0.5, 0.75],
+  STAB: [1.3, 1, 0.75],
+  CHOP: [1.2, 0.5, 0.75],
+  PIANO: [0.8, 0.5, 0.75],
+  RIFF: [0.6, 0.5, 0.75],
+  ARP: [0.45, 0.5, 0.75]
+};
+function hookEcho() {
+  let h = null;
+  try {
+    h = hookOf(S.players && S.players.lead && S.players.lead.spec);
+  } catch (e) {
+    quiet(e);
+  }
+  return HOOK_ECHO[h && h.r] || [1, 0.5, 0.75];
+}
+function lppTimes(t) {
+  if (!M.lppL || !ctx) return;
+  const e = hookEcho(),
+    b = 60 / S.bpm;
+  M.lppL.delayTime.setTargetAtTime(b * e[1], t || ctx.currentTime, 0.05);
+  M.lppR.delayTime.setTargetAtTime(b * e[2], t || ctx.currentTime, 0.05);
+}
 function applySounds() {
   try {
     applyTone('hstr');
@@ -22492,7 +22546,8 @@ function applySounds() {
     P = gtrP();
   hookFx();
   strBody();
-  if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42, t, 0.05);
+  if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
+  lppTimes(t);
   if (M.keysPh)
     M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25 }[keysKind()] || 0, t, 0.05);
   PL.forEach(p => {
@@ -27297,6 +27352,7 @@ const SESSION_KEYS = [
   'fxNow',
   'hintVisit',
   'hist',
+  'hkOpen',
   'hookLenMul',
   'kickFlash',
   'landDrop',
@@ -34430,6 +34486,11 @@ function schedStep(t) {
       quiet(e);
     }
     barStart(t, x);
+    try {
+      hookOpen(t);
+    } catch (e) {
+      quiet(e);
+    }
   }
   playLanes(x.s);
   smpStep(x);

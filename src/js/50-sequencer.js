@@ -581,6 +581,11 @@ function schedStep(t) {
       quiet(e);
     }
     barStart(t, x);
+    try {
+      hookOpen(t);
+    } catch (e) {
+      quiet(e);
+    }
   }
   playLanes(x.s);
   smpStep(x);
