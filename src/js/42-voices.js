@@ -869,7 +869,7 @@ function leadNote(t, m, len, slide, op) {
   const hk = hkMap(op.kind || hookTone());
   /* v1.168 REGISTER: some sounds sat too high (thin, far away). They play an octave lower, and nothing goes above E6 */
   if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
-  while (m > 88) m -= 12;
+  while (m > 84) m -= 12; /* v1.183 nothing above C6: the shrill high tunes sounded cheesy */
   m = drift(m, t);
   /* v1.168 LAYER PARTNER: a hook on a record is two sounds stacked. Unless you or the card picked a double, each sound brings its own
      quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */

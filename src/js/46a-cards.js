@@ -606,9 +606,25 @@ function card(p, free) {
     const k = free && Math.random() < 0.3 ? 'arp' : 'riff'; /* v1.110 the ACID LINE card is dropped (Wim) */
     c.dens = 0.45;
     if (k === 'riff') {
+      /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);
+         the cheesy ones were busy tunes. Fewer notes deal more often, the MELODY tunes a third as often */
       const ok = HOOK_LIB.map((H, i) => i).filter(hookDealOk),
-        h = ok[Math.floor(Math.random() * ok.length)],
-        H = HOOK_LIB[h];
+        wt = i => {
+          const H = HOOK_LIB[i],
+            n = (H.ev || []).length || 12;
+          return (H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10);
+        },
+        tw = ok.reduce((a, i) => a + wt(i), 0);
+      let rr = Math.random() * tw,
+        h = ok[ok.length - 1];
+      for (const i of ok) {
+        rr -= wt(i);
+        if (rr <= 0) {
+          h = i;
+          break;
+        }
+      }
+      const H = HOOK_LIB[h];
       c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
       c.snd = free ? worldPick('lead', SOUNDS.lead.map(x => x[0])) : hkMap(worldPick('lead', (H.snd || []).map(hkMap)));
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
