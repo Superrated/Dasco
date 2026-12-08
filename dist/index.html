@@ -6433,7 +6433,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.027';
+const VERSION = '1.028';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -10020,6 +10020,42 @@ HOOK_LIB.push({
     [30, 1, 1]
   ]
 });
+/* v1.028 CHORD TOP: the hook has no line of its own, it plays the top note of every chord stab on the hook sound (French house: the riff is the chords' top line).
+   The sequencer reads H.ctop; the events only draw the card */
+HOOK_LIB.push({
+  n: 'CHORD TOP',
+  r: 'RIFF',
+  d: 'the hook plays the top note of every chord stab',
+  mode: 'chord',
+  ctop: 1,
+  ev: [
+    [2, 3, 1],
+    [6, 3, 1],
+    [10, 2, 1],
+    [14, 3, 1],
+    [18, 3, 1],
+    [22, 3, 1],
+    [26, 2, 1],
+    [30, 1, 1]
+  ]
+});
+/* v1.028 ONE NOTE hooks: one pitch (the key's root, an octave up), the catch is only the rhythm and a filter that opens over every 4 bars (H.osw) */
+[
+  ['ONE NOTE PUSH', 'one note, pushed 3-3-2, the filter opens', [0, 3, 6, 8, 11, 14]],
+  ['ONE NOTE STAB', 'one note on the offbeats, the filter opens', [2, 6, 10, 14]],
+  ['ONE NOTE GALLOP', 'one note galloping, the filter opens', [0, 2, 3, 6, 8, 10, 11, 14]]
+].forEach(([n, d, st]) =>
+  HOOK_LIB.push({
+    n,
+    r: 'RIFF',
+    d,
+    mode: 'scale',
+    osw: 1,
+    bars: 1,
+    snd: ['italosq', 'vapluck', 'minilead'],
+    ev: st.map((x, j) => [x, 4, 1, x % 4 === 0 || j === 0 ? 'ha' : 'h'])
+  })
+);
 /* v1.0 bug fix: every ARP card keeps its shape. Notes used to be lifted above middle C one by one, which folded an arp's low and high octave onto the same note (MACHINE ARP in A minor played one note over and over) */
 HOOK_LIB.forEach(H => {
   if (H.r === 'ARP' && !H.own) H.nf = 1;
@@ -11589,6 +11625,7 @@ const GEN = {
         if (fl && fl.includes('h')) e.h = 1;
         if (H.r === 'PIANO') e.pi = 1;
         if (H.nf) e.nf = 1;
+        if (H.osw) e.fix = 1;
         if (fl && fl.includes('r')) e.r = 1;
         if (fl && fl.includes('g')) e.g = 1;
         if (fl && fl.includes('s')) e.slide = 1;
@@ -12311,7 +12348,7 @@ const SHAPE = {
     const b1 = o.slice(0, 16),
       has1 = b1.some(Boolean),
       has2 = o.slice(16).some(Boolean);
-    if (has1 && deg(b1.find(Boolean))) {
+    if (has1 && deg(b1.find(Boolean)) && !S.hookOne) {
       if (!has2 || vary < 0.2) for (let s = 0; s < 16; s++) o[s + 16] = b1[s] ? { ...b1[s] } : null;
       if (vary >= 0.2) {
         let last = -1;
@@ -13591,6 +13628,9 @@ function packPlan(P, k, v) {
     const F = songOrder(),
       i = S.songPos || 0,
       HB = q => q === 4 || q === 6;
+    /* v1.028 THE HOOK GROWS, a ladder of three steps: the first time only the notes on the beat (a sketch), the second time the whole hook
+       behind a filter that opens bar by bar, and in the last PEAK the whole hook with a harmony and an echo thrown every 4th bar */
+    const n = F.slice(0, i + 1).filter(HB).length;
     if (HB(k) && F.findIndex(HB) === i && (S.visits ? S.visits[k] || 0 : 0) <= 1)
       P.forEach(b => {
         if (b.hook) b.hookDev = 'sketch';
@@ -13599,8 +13639,16 @@ function packPlan(P, k, v) {
       P.forEach(b => {
         if (b.hook) b.hookDev = 'harm';
       });
+    else if (HB(k) && n === 2) P.forEach(b => b.hook && (b.hookDev = 'grow'));
   }
   handPlan(P, k, pk);
+  if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand)) {
+    const N = P.length;
+    P.forEach((b, j) => {
+      const at = q => 0.3 * Math.pow(1 / 0.3, q);
+      b.hand = { p: 'lead', a: +at(j / N).toFixed(3), z: +at((j + 1) / N).toFixed(3) };
+    });
+  }
   if (k === 6 && PACK_STRDBL[pk.id] && S.packMoves !== false && finalPeak() && hookSlow())
     P.forEach(b => {
       if (b.hook) b.strDbl = true;
@@ -23374,11 +23422,13 @@ function applyCard(c) {
       S.keysLift = c.f.lift || null;
     }
   }
-  if (c.p === 'lead') S.hookDbl = false;
+  if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = false;
   if (c.p === 'lead' && c.f && c.f.hook != null) {
     const H = hookOf(c.f);
     S.leadDbl = H.dbl || 0;
     S.hookDbl = !!H.shadow;
+    S.hookTop = !!H.ctop;
+    S.hookOne = !!H.osw;
   }
   if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw)
     S.swing = DRUM_ALL[c.f.tpl].sw;
@@ -24583,7 +24633,7 @@ let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in i
    FULL: everything. A first start opens in SIMPLE; anyone who used the app before keeps FULL. The switch is in SETTINGS */
 let VIEW = null;
 try {
-  VIEW = localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') ? 'full' : 'simple');
+  VIEW = localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') || navigator.webdriver ? 'full' : 'simple');
 } catch (e) {
   VIEW = 'full';
 }
@@ -26300,6 +26350,8 @@ function crateList() {
 const GROOVE_FLAGS = [
   'togEnd',
   'hookAns',
+  'hookTop',
+  'hookOne',
   'hookDbl',
   'gtrDbl',
   'strDbl',
@@ -27598,6 +27650,8 @@ const SGT_HINTS = {
     ['ARP', 'ARP turns the hook into rolling chord notes.'],
     ['DOUBLED', 'DOUBLED adds a second line an octave apart.'],
     ['PLAYS', 'PLAYS: how often the hook comes round.'],
+    ['ANSWER', 'ANSWER: bar 2 asks, bar 4 answers.'],
+    ['FOLLOWS', 'FOLLOWS: the hook plays its own line, or the bass riff.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [
@@ -27745,7 +27799,7 @@ const PHRASE = {
   },
   lead(o, r) {
     const vary = kn('lead', 'vary', 0.3);
-    if (vary < 0.2) return;
+    if (vary < 0.2 || S.hookOne) return;
     let last = -1;
     for (let s = 48; s < 64; s++) if (o[s]) last = s;
     if (last < 0) return;
@@ -33122,6 +33176,12 @@ function barStart(t, x) {
   S.curBar = b;
   x.b = b;
   handBar(b, x.t, x);
+  /* the last step of THE HOOK GROWS: an echo thrown on the hook every 4th bar */
+  if (M.leadEcho) {
+    const base = ERA[S.era].le * 0.5,
+      thr = b && b.hookDev === 'harm' && x.bar % 4 === 3;
+    M.leadEcho.gain.setTargetAtTime(thr ? Math.max(0.35, base * 3.5) : base, x.t, 0.01);
+  }
   /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
   if (MREC && S.mode === 'track' && S.pbar === 0) (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
@@ -33273,6 +33333,19 @@ function vbBass() {
 /* ENDINGS: TOGETHER. Every 8th bar the bass and the hook walk up three scale steps into the next chord, in octaves (8ths on the last beat and a half); the chords rest and the kick and snare hit the same three steps */
 const togOn = x => (S.togEnd || S.keysLift === 'tog') && x.bar % 8 === 7 && x.bs >= 10,
   togIx = x => [10, 12, 14].indexOf(x.bs);
+/* ONE NOTE hooks: the hook's filter opens over every 4 bars (unless a pack is already riding it). Called at the start of every bar the hook plays */
+function oneNoteSweep(x) {
+  const b = x.b;
+  if (!S.hookOne || !ctx || !M.lpf || !M.lpf.lead || (b && b.hand && b.hand.p === 'lead')) return;
+  const q = x.bar % 4,
+    base = lpfEff('lead'),
+    f = M.lpf.lead.frequency,
+    at = v => Math.max(180, Math.min(18000, base * 0.25 * Math.pow(4.4, v)));
+  f.cancelScheduledValues(x.t);
+  f.setValueAtTime(at(q / 4), x.t);
+  f.exponentialRampToValueAtTime(at((q + 1) / 4), x.t + 16 * x.d);
+  handOn.lead = 1;
+}
 function setCi(x) {
   if (VB && (S.mode !== 'track' || !S.plan || !S.playing)) VB = null;
   x.ci = slotAt(x.bar);
@@ -33778,7 +33851,7 @@ const PLAY = {
         ),
         keysNote(
           (e.stab ? x.t + x.sw + x.jit() * 0.5 : x.t + x.sw) + x.f('keys'),
-          (() => {
+          (x.kv = (() => {
             if (S.parallel) return keysFloor(parShape(cc));
             const top = S.keysTop && KEYS_TOPS[S.keysTop];
             let v = top
@@ -33790,7 +33863,7 @@ const PLAY = {
               : voiceNotes(vlead(chordNotes(cc, 55)), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(v);
-          })(),
+          })()),
           e.len * x.d,
           {
             ci: cc,
@@ -33801,9 +33874,25 @@ const PLAY = {
               (e.stab ? (x.bs % 4 === 2 ? 1.12 : x.bs % 4 === 0 ? 0.94 : 1) * x.hv() : 1)
           }
         ));
+      /* CHORD TOP reads the top note of the last stab */
+      if (x.kv && x.kv.length) S.kvLast = { ci: cc, n: x.kv.slice() };
     }
   },
   lead(x) {
+    if (x.bs === 0) oneNoteSweep(x);
+    /* CHORD TOP (a hook card): the card's own rhythm, every note the top of the chord that sounds (the last stab's voicing, or the chord itself) */
+    if (S.hookTop) {
+      const e = x.pat('lead')[x.s];
+      if (!e) return;
+      const V = S.kvLast && S.kvLast.ci === x.ci ? S.kvLast.n : vlead(chordNotes(x.ci, 55));
+      let m = Math.max(...V);
+      while (m < 67) m += 12;
+      leadNote(x.t + x.sw + x.f('lead'), m + 12 * kn('lead', 'oct', 0), Math.min((e.len || 1) * x.d * 0.9, x.d * 3), 0, {
+        kind: hookTone(),
+        nodbl: 1
+      });
+      return;
+    }
     if (togOn(x)) {
       const k = togIx(x);
       if (k >= 0) {
@@ -40071,6 +40160,26 @@ function lab(t) {
   const l = el('label', '', t);
   return l;
 }
+/* SIMPLE / FULL, the same two buttons in SETTINGS and on the first page of the welcome */
+function viewSeg() {
+  const sg = el('div', 'seg');
+  [
+    ['simple', 'SIMPLE'],
+    ['full', 'FULL']
+  ].forEach(([k, l]) => {
+    const x = btn(l, () => {
+      setView(k);
+      [...sg.children].forEach(c => c.classList.toggle('on', c === x));
+      toast(k === 'simple' ? 'SIMPLE: one row of knobs and the main buttons per layer' : 'FULL: every knob page and every button');
+      try {
+        if (S.wTweak) refreshWalk();
+      } catch (e) {}
+    });
+    if (VIEW === k) x.classList.add('on');
+    sg.append(x);
+  });
+  return sg;
+}
 function setSheet() {
   sheet(b => {
     const bv = el('span', 'val'),
@@ -40226,25 +40335,7 @@ function setSheet() {
       row(lab('BAND ENDING'), be),
       row(
         lab('VIEW'),
-        (() => {
-          const sg = el('div', 'seg');
-          [
-            ['simple', 'SIMPLE'],
-            ['full', 'FULL']
-          ].forEach(([k, l]) => {
-            const x = btn(l, () => {
-              setView(k);
-              [...sg.children].forEach(c => c.classList.toggle('on', c === x));
-              toast(k === 'simple' ? 'SIMPLE: one page of knobs and the main buttons per layer' : 'FULL: every knob page and every button');
-              try {
-                if (S.wTweak) refreshWalk();
-              } catch (e) {}
-            });
-            if (VIEW === k) x.classList.add('on');
-            sg.append(x);
-          });
-          return sg;
-        })()
+        viewSeg()
       ),
       adv,
       devAbout(),
@@ -41705,6 +41796,8 @@ function tourSheet(i) {
       el('h2', '', i + 1 + ' / 3 · ' + h),
       el('p', 'tourlead', s),
       el('p', '', p),
+      /* v1.028 the first page asks how much of the app you want to see (it can be changed in SETTINGS at any time) */
+      ...(i === 0 ? [el('p', 'vlab', 'HOW MUCH DO YOU WANT TO SEE?'), viewSeg()] : []),
       row(
         ...(i < 2
           ? [

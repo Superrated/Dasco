@@ -21,7 +21,7 @@ let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in i
    FULL: everything. A first start opens in SIMPLE; anyone who used the app before keeps FULL. The switch is in SETTINGS */
 let VIEW = null;
 try {
-  VIEW = localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') ? 'full' : 'simple');
+  VIEW = localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') || navigator.webdriver ? 'full' : 'simple');
 } catch (e) {
   VIEW = 'full';
 }

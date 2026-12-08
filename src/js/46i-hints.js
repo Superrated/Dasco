@@ -59,6 +59,8 @@ const SGT_HINTS = {
     ['ARP', 'ARP turns the hook into rolling chord notes.'],
     ['DOUBLED', 'DOUBLED adds a second line an octave apart.'],
     ['PLAYS', 'PLAYS: how often the hook comes round.'],
+    ['ANSWER', 'ANSWER: bar 2 asks, bar 4 answers.'],
+    ['FOLLOWS', 'FOLLOWS: the hook plays its own line, or the bass riff.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [

@@ -48,7 +48,7 @@ const PHRASE = {
   },
   lead(o, r) {
     const vary = kn('lead', 'vary', 0.3);
-    if (vary < 0.2) return;
+    if (vary < 0.2 || S.hookOne) return;
     let last = -1;
     for (let s = 48; s < 64; s++) if (o[s]) last = s;
     if (last < 0) return;

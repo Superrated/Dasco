@@ -858,6 +858,9 @@ function packPlan(P, k, v) {
     const F = songOrder(),
       i = S.songPos || 0,
       HB = q => q === 4 || q === 6;
+    /* v1.028 THE HOOK GROWS, a ladder of three steps: the first time only the notes on the beat (a sketch), the second time the whole hook
+       behind a filter that opens bar by bar, and in the last PEAK the whole hook with a harmony and an echo thrown every 4th bar */
+    const n = F.slice(0, i + 1).filter(HB).length;
     if (HB(k) && F.findIndex(HB) === i && (S.visits ? S.visits[k] || 0 : 0) <= 1)
       P.forEach(b => {
         if (b.hook) b.hookDev = 'sketch';
@@ -866,8 +869,16 @@ function packPlan(P, k, v) {
       P.forEach(b => {
         if (b.hook) b.hookDev = 'harm';
       });
+    else if (HB(k) && n === 2) P.forEach(b => b.hook && (b.hookDev = 'grow'));
   }
   handPlan(P, k, pk);
+  if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand)) {
+    const N = P.length;
+    P.forEach((b, j) => {
+      const at = q => 0.3 * Math.pow(1 / 0.3, q);
+      b.hand = { p: 'lead', a: +at(j / N).toFixed(3), z: +at((j + 1) / N).toFixed(3) };
+    });
+  }
   if (k === 6 && PACK_STRDBL[pk.id] && S.packMoves !== false && finalPeak() && hookSlow())
     P.forEach(b => {
       if (b.hook) b.strDbl = true;

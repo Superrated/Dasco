@@ -327,6 +327,12 @@ function barStart(t, x) {
   S.curBar = b;
   x.b = b;
   handBar(b, x.t, x);
+  /* the last step of THE HOOK GROWS: an echo thrown on the hook every 4th bar */
+  if (M.leadEcho) {
+    const base = ERA[S.era].le * 0.5,
+      thr = b && b.hookDev === 'harm' && x.bar % 4 === 3;
+    M.leadEcho.gain.setTargetAtTime(thr ? Math.max(0.35, base * 3.5) : base, x.t, 0.01);
+  }
   /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
   if (MREC && S.mode === 'track' && S.pbar === 0) (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
@@ -478,6 +484,19 @@ function vbBass() {
 /* ENDINGS: TOGETHER. Every 8th bar the bass and the hook walk up three scale steps into the next chord, in octaves (8ths on the last beat and a half); the chords rest and the kick and snare hit the same three steps */
 const togOn = x => (S.togEnd || S.keysLift === 'tog') && x.bar % 8 === 7 && x.bs >= 10,
   togIx = x => [10, 12, 14].indexOf(x.bs);
+/* ONE NOTE hooks: the hook's filter opens over every 4 bars (unless a pack is already riding it). Called at the start of every bar the hook plays */
+function oneNoteSweep(x) {
+  const b = x.b;
+  if (!S.hookOne || !ctx || !M.lpf || !M.lpf.lead || (b && b.hand && b.hand.p === 'lead')) return;
+  const q = x.bar % 4,
+    base = lpfEff('lead'),
+    f = M.lpf.lead.frequency,
+    at = v => Math.max(180, Math.min(18000, base * 0.25 * Math.pow(4.4, v)));
+  f.cancelScheduledValues(x.t);
+  f.setValueAtTime(at(q / 4), x.t);
+  f.exponentialRampToValueAtTime(at((q + 1) / 4), x.t + 16 * x.d);
+  handOn.lead = 1;
+}
 function setCi(x) {
   if (VB && (S.mode !== 'track' || !S.plan || !S.playing)) VB = null;
   x.ci = slotAt(x.bar);
@@ -983,7 +1002,7 @@ const PLAY = {
         ),
         keysNote(
           (e.stab ? x.t + x.sw + x.jit() * 0.5 : x.t + x.sw) + x.f('keys'),
-          (() => {
+          (x.kv = (() => {
             if (S.parallel) return keysFloor(parShape(cc));
             const top = S.keysTop && KEYS_TOPS[S.keysTop];
             let v = top
@@ -995,7 +1014,7 @@ const PLAY = {
               : voiceNotes(vlead(chordNotes(cc, 55)), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(v);
-          })(),
+          })()),
           e.len * x.d,
           {
             ci: cc,
@@ -1006,9 +1025,25 @@ const PLAY = {
               (e.stab ? (x.bs % 4 === 2 ? 1.12 : x.bs % 4 === 0 ? 0.94 : 1) * x.hv() : 1)
           }
         ));
+      /* CHORD TOP reads the top note of the last stab */
+      if (x.kv && x.kv.length) S.kvLast = { ci: cc, n: x.kv.slice() };
     }
   },
   lead(x) {
+    if (x.bs === 0) oneNoteSweep(x);
+    /* CHORD TOP (a hook card): the card's own rhythm, every note the top of the chord that sounds (the last stab's voicing, or the chord itself) */
+    if (S.hookTop) {
+      const e = x.pat('lead')[x.s];
+      if (!e) return;
+      const V = S.kvLast && S.kvLast.ci === x.ci ? S.kvLast.n : vlead(chordNotes(x.ci, 55));
+      let m = Math.max(...V);
+      while (m < 67) m += 12;
+      leadNote(x.t + x.sw + x.f('lead'), m + 12 * kn('lead', 'oct', 0), Math.min((e.len || 1) * x.d * 0.9, x.d * 3), 0, {
+        kind: hookTone(),
+        nodbl: 1
+      });
+      return;
+    }
     if (togOn(x)) {
       const k = togIx(x);
       if (k >= 0) {

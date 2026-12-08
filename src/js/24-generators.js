@@ -253,6 +253,7 @@ const GEN = {
         if (fl && fl.includes('h')) e.h = 1;
         if (H.r === 'PIANO') e.pi = 1;
         if (H.nf) e.nf = 1;
+        if (H.osw) e.fix = 1;
         if (fl && fl.includes('r')) e.r = 1;
         if (fl && fl.includes('g')) e.g = 1;
         if (fl && fl.includes('s')) e.slide = 1;
@@ -975,7 +976,7 @@ const SHAPE = {
     const b1 = o.slice(0, 16),
       has1 = b1.some(Boolean),
       has2 = o.slice(16).some(Boolean);
-    if (has1 && deg(b1.find(Boolean))) {
+    if (has1 && deg(b1.find(Boolean)) && !S.hookOne) {
       if (!has2 || vary < 0.2) for (let s = 0; s < 16; s++) o[s + 16] = b1[s] ? { ...b1[s] } : null;
       if (vary >= 0.2) {
         let last = -1;

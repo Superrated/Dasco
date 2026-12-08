@@ -573,11 +573,13 @@ function applyCard(c) {
       S.keysLift = c.f.lift || null;
     }
   }
-  if (c.p === 'lead') S.hookDbl = false;
+  if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = false;
   if (c.p === 'lead' && c.f && c.f.hook != null) {
     const H = hookOf(c.f);
     S.leadDbl = H.dbl || 0;
     S.hookDbl = !!H.shadow;
+    S.hookTop = !!H.ctop;
+    S.hookOne = !!H.osw;
   }
   if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw)
     S.swing = DRUM_ALL[c.f.tpl].sw;

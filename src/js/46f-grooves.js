@@ -12,6 +12,8 @@ function crateList() {
 const GROOVE_FLAGS = [
   'togEnd',
   'hookAns',
+  'hookTop',
+  'hookOne',
   'hookDbl',
   'gtrDbl',
   'strDbl',

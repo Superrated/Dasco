@@ -2662,6 +2662,42 @@ HOOK_LIB.push({
     [30, 1, 1]
   ]
 });
+/* v1.028 CHORD TOP: the hook has no line of its own, it plays the top note of every chord stab on the hook sound (French house: the riff is the chords' top line).
+   The sequencer reads H.ctop; the events only draw the card */
+HOOK_LIB.push({
+  n: 'CHORD TOP',
+  r: 'RIFF',
+  d: 'the hook plays the top note of every chord stab',
+  mode: 'chord',
+  ctop: 1,
+  ev: [
+    [2, 3, 1],
+    [6, 3, 1],
+    [10, 2, 1],
+    [14, 3, 1],
+    [18, 3, 1],
+    [22, 3, 1],
+    [26, 2, 1],
+    [30, 1, 1]
+  ]
+});
+/* v1.028 ONE NOTE hooks: one pitch (the key's root, an octave up), the catch is only the rhythm and a filter that opens over every 4 bars (H.osw) */
+[
+  ['ONE NOTE PUSH', 'one note, pushed 3-3-2, the filter opens', [0, 3, 6, 8, 11, 14]],
+  ['ONE NOTE STAB', 'one note on the offbeats, the filter opens', [2, 6, 10, 14]],
+  ['ONE NOTE GALLOP', 'one note galloping, the filter opens', [0, 2, 3, 6, 8, 10, 11, 14]]
+].forEach(([n, d, st]) =>
+  HOOK_LIB.push({
+    n,
+    r: 'RIFF',
+    d,
+    mode: 'scale',
+    osw: 1,
+    bars: 1,
+    snd: ['italosq', 'vapluck', 'minilead'],
+    ev: st.map((x, j) => [x, 4, 1, x % 4 === 0 || j === 0 ? 'ha' : 'h'])
+  })
+);
 /* v1.0 bug fix: every ARP card keeps its shape. Notes used to be lifted above middle C one by one, which folded an arp's low and high octave onto the same note (MACHINE ARP in A minor played one note over and over) */
 HOOK_LIB.forEach(H => {
   if (H.r === 'ARP' && !H.own) H.nf = 1;
