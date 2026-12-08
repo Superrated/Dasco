@@ -427,6 +427,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   kfmclav: { pfm: 1, h: .48, t: .58, m: .78, tE: .35, cut: 7, env: 2, q: .7, a: .001, d: .28, sus: .12, vib: 0 },
   kvapoly: { va: 1, h: .53, t: .12, m: .1, tE: .1, cut: 1.9, env: 4, q: .8, a: .005, d: .35, sus: .6, vib: 0 },
   kvasync: { va: 1, h: .5, t: .74, m: .4, tE: .2, cut: 4, env: 3, q: .6, a: .002, d: .22, sus: .3, vib: 0 },
+  /* v1.0 MOTION KEYS (took SYNC STAB's place): a soft two-oscillator stab whose colour and filter drift slowly, one sweep every 2 bars, locked to the tempo.
+     mo = how far it drifts; all notes of a chord move together because the sweep follows the clock, not the note */
+  kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .006, d: .5, sus: .65, vib: .03, mo: 1 },
   bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
   bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
   bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
@@ -460,10 +463,10 @@ class LeadVoice {
     if (this.scoop) { this.scoop *= 1 - 1 / (0.02 * SR); if (Math.abs(this.scoop) < 1e-3) this.scoop = 0; }
     this.vibPh += 5.3 / SR; if (this.vibPh >= 1) this.vibPh -= 1;
     const fe = this.fenv.tick();
-    if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1)), P.q); }
+    if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.mv = P.mo ? P.mo * Math.sin(6.2831853 * currentTime * BPM / 480) : 0; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1) * (1 + 0.55 * this.mv)), P.q); }
     const f0 = this.f0;
     let x;
-    if (P.va || P.pfm) { const tt = Math.min(1, P.t + P.tE * fe); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, P.m) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m) * 0.9; }
+    if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv)); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m) * 0.9; }
     else if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
     else x = this.o1.tick(f0, 0.5, P.s1) + this.o2.tick(f0 * P.dt, 0.4, P.s2) * P.m2;
     return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }

@@ -1329,6 +1329,9 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   kfmclav: { pfm: 1, h: .48, t: .58, m: .78, tE: .35, cut: 7, env: 2, q: .7, a: .001, d: .28, sus: .12, vib: 0 },
   kvapoly: { va: 1, h: .53, t: .12, m: .1, tE: .1, cut: 1.9, env: 4, q: .8, a: .005, d: .35, sus: .6, vib: 0 },
   kvasync: { va: 1, h: .5, t: .74, m: .4, tE: .2, cut: 4, env: 3, q: .6, a: .002, d: .22, sus: .3, vib: 0 },
+  /* v1.0 MOTION KEYS (took SYNC STAB's place): a soft two-oscillator stab whose colour and filter drift slowly, one sweep every 2 bars, locked to the tempo.
+     mo = how far it drifts; all notes of a chord move together because the sweep follows the clock, not the note */
+  kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .006, d: .5, sus: .65, vib: .03, mo: 1 },
   bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
   bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
   bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
@@ -1362,10 +1365,10 @@ class LeadVoice {
     if (this.scoop) { this.scoop *= 1 - 1 / (0.02 * SR); if (Math.abs(this.scoop) < 1e-3) this.scoop = 0; }
     this.vibPh += 5.3 / SR; if (this.vibPh >= 1) this.vibPh -= 1;
     const fe = this.fenv.tick();
-    if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1)), P.q); }
+    if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.mv = P.mo ? P.mo * Math.sin(6.2831853 * currentTime * BPM / 480) : 0; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1) * (1 + 0.55 * this.mv)), P.q); }
     const f0 = this.f0;
     let x;
-    if (P.va || P.pfm) { const tt = Math.min(1, P.t + P.tE * fe); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, P.m) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m) * 0.9; }
+    if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv)); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m) * 0.9; }
     else if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
     else x = this.o1.tick(f0, 0.5, P.s1) + this.o2.tick(f0 * P.dt, 0.4, P.s2) * P.m2;
     return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }
@@ -3391,7 +3394,7 @@ function pianoChord(t,notes,len,vel){const pk=(vel||.07)*.5;
    g.connect(M._dest||M.keys)});
   const n=noiseSrc(t,.03),nb=BQ('bandpass',2500,1),ng=G(0);ng.gain.setValueAtTime(.03,t);ng.gain.exponentialRampToValueAtTime(.001,t+.015);n.connect(nb).connect(ng).connect(M._dest||M.keys)}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
-const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kvasync'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
+const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kevolve'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
 function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.3)*kn(str?'hstr':'keys','len',1);if(!str)attOn('keys',t);else{o={...o,a:strAtt(o.a??(o.swell?.35:.14)),reg:strReg(o.reg??.42)}}}MT(o&&(o.forceStr||o.swell)?'hstr':'keys',t,notes,len||.3,o&&o.vel?Math.min(1,o.vel/.09):.75);notes=notes.map(m=>drift(m,t,.8));o=o||{};const E=o.forceStr?'strings':keysKind(),stab=!!o.stab;
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
@@ -3637,7 +3640,7 @@ const SOUNDS={
  perc:[['727','TR-727'],['congas','CONGAS'],['bongos','BONGOS'],['808','808 CONGAS'],['timbales','TIMBALES'],['agogo','AGOGO'],['claves','CLAVES & BLOCK'],['cabasa','CABASA'],['tamb','TAMBOURINE'],['syndrum','SYNDRUM'],['triangle','TRIANGLE'],['guiro','GUIRO'],['snaps','FINGER SNAPS'],['vibra','VIBRASLAP'],['gclaps','GROUP CLAPS'],['whistle','WHISTLE']],
  bass:[['boogie','BOOGIE MINI'],['sh101','SH-101'],['obx','OB-X FAT'],['muted','MUTED PICK'],['odyssey','ARP ODYSSEY'],['organ','ORGAN BASS'],['round','FINGER P-BASS'],['steel','PICK BASS'],['slap','SLAP'],['moog','MOOG'],['fm','DX BASS'],['saw','ITALO SAW'],['juno','JUNO SUB'],['taurus','TAURUS'],['sub','DEEP SUB'],['vabass','VA BASS'],['wobble','WOBBLE BASS'],['plfm','PLAITS FM BASS']],
  chank:[['strat','STRAT'],['tele','TELE'],['jazz','JAZZ BOX'],['muted','TIGHT MUTE'],['wah','WAH'],['env','ENVELOPE'],['phase','PHASE 90'],['chorus','CHORUS'],['twelve','12-STRING'],['wahphase','WAH PHASE'],['phasechorus','PHASE CHORUS'],['envphase','ENV PHASE'],['telephase','TELE PHASE']],
- keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','SYNC STAB']],
+ keys:[['rhodes','RHODES'],['wurli','WURLI'],['dxep','DX E.PIANO'],['piano','HOUSE PIANO'],['clav','CLAVINET'],['organ','M1 ORGAN'],['vibes','VIBES'],['brass','OB BRASS'],['pad','JUNO PAD'],['strings','STRING MACHINE'],['fmep','FM E.PIANO'],['fmclav','FM CLAV'],['vapoly','POLY SYNTH'],['vasyncs','MOTION KEYS']],
  lead:Object.entries(HOOK2).map(([k,v])=>[k,v.n]),
  hstr:[['solina','SOLINA'],['philly','PHILLY STRINGS'],['obx','OB-X'],['juno','JUNO STRINGS'],['polysix','POLYSIX'],['violins','HIGH VIOLINS'],['pizz','PIZZICATO'],['orch','ORCH HIT'],['harp','HARP'],['glass','GLASS'],['pstr','SOFT STRINGS'],['pstrhi','SOFT HIGH STRINGS'],['pbrsec','BRASS SECTION'],['pfmstr','GLASSY STRINGS']]};/* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
 const percKind=()=>S.percSnd||{disco:'congas',space:'808',house:'727'}[S.era];
@@ -3715,7 +3718,7 @@ const TRIM={drums:{'606':2,'707':-2.5,'808':-3.0,'909':-0.9,CR78:3.5,LINN:1,DMX:
  bass:{wobble:2,vabass:1.6,vasyncb:4.5,plfm:2.5,round:-1,steel:6.8,slap:6.7,moog:2,saw:4.6,taurus:1.5,sub:-4.9,boogie:0.5,sh101:2,obx:2,muted:8.9,sync:2.5,odyssey:4.6,fm:-1.1},
  chank:{wahphase:3.0,phasechorus:2.2,envphase:3.5,telephase:4.3,strat:4.0,tele:7.6,jazz:3.5,muted:4.5,wah:1.6,env:4.7,octave:4.5,phase:3.8,twelve:4.2},
  /* by ear (Dec 2026): chords were sometimes too loud. Measured on the same stabs, five sounds stood above the rest: CLAVINET -4, FM CLAV -3.5, SYNC STAB -2, M1 ORGAN -1.5, FM E.PIANO -1.2 dB */
- keys:{fmep:-7.6,fmclav:0.6,vapoly:-0.4,vasyncs:1.8,piano:4,organ:7,brass:7,pad:-2.7,strings:-2.2,dxep:-3,vibes:-2.3,clav:1.1},
+ keys:{fmep:-7.6,fmclav:0.6,vapoly:-0.4,vasyncs:-1.5,piano:4,organ:7,brass:7,pad:-2.7,strings:-2.2,dxep:-3,vibes:-2.3,clav:1.1},
  lead:{wah:-4.5,fourths:0.2,voxhum:0,bleep:4.4,talk:0,harp:-2,supersaw:0,reese:3.5,ravesaw:4.7,fmbrass:-1.8,filter:-0.5,stab:-3.2,pwm:-1.5,fmpluck:-1,chip:6,sync:2,juno:-0.5,moog:-3.5,oct:1,section:9,vabrass:3.5,vasaw:9,vasync:5.8,vaoct:4.6,fmpiano:0.4,fmbell:6.5,fmstab:9.9,fmhorn:-0.1,strings:7,piano:2.6,rhodes:0.2,guitar:7,vibes:3,vamini:3.3,vaobstab:10,vasquare:9.3,vawhistle:11.3,vapluck:9,vafat:4.6,vaspace:8.8,fmclav:12.7,fmmarimba:11.1,fmorgan:1.7,fmvibes:3.8},
  /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */hstr:{solina:1.3,philly:3.2,obx:0.7,juno:3.3,polysix:3.2,violins:2.1,pizz:3.4,orch:1.7,harp:-1.5,glass:2.5,pstr:5.4,pstrhi:7.4,pbrsec:5.5,pfmstr:3.1}};
 const partGain=p=>M.BG[p]*Math.pow(10,(((TRIM[p]||{})[sndId(p)]||0)+kn(p,'db',0))/20);
@@ -3979,10 +3982,10 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='bass'){const wst=()=>{let t=Math.random()*BASS_STYLES.reduce((a,s)=>a+BASS_TIER[s],0);for(const s of BASS_STYLES){t-=BASS_TIER[s];if(t<0)return s}return 'chic'},st=free?wst():(Math.random()<.3?bassStyle():wst()),n=BASS_LIB[st].length;const art=rnd([['normal',1],['legato',1.25],['legato',1.25]]);
    const lng=st==='evolve'||st==='pulse'||st==='held';c.f={style:st,line:bassDealLine(st),kn:lng?{busy:.5,push:0,walk:0,len:1,oct:0,move:rnd([.35,.55,.75])}:{busy:.5,push:0,walk:0,len:art[1],oct:0}};if(lng)art[0]='evolving';c.dens=.6;c.title=BASS_NAMES[st]+(n>1?' '+(c.f.line+1):'');c.sub=sn(c.snd)+' · '+art[0]}
   else if(p==='keys'){const v=vibePick();c.f={chords:v.c,rate:!v.c.some((x,i)=>x===v.c[(i+1)%4])&&Math.random()<.3?2:1,l:keysDealL(c.snd)};c.dens=.55;if(Math.random()<.3&&!SUSTAIN.has(c.snd)){const h=rnd(KEYS_HELD);c.f.own=h.own;c.f.ownLen=h.len;c.f.heldN=h.n}
-   /* v1.0 chord variety: every card deals its own voicing, and often a top line, a lift at the end of the phrase, slide-ins or sus chords (see KEYS_TOPS in the sequencer) */
+   /* v1.0 chord variety: every card deals its own voicing, and often a top line, a lift at the end of the phrase or slide-ins (see KEYS_TOPS in the sequencer) */
    {const R=Math.random,stab=!SUSTAIN.has(c.snd),vo=R()<.4?.15:R()<.35?.3:R()<.6?.55:.8;c.f.kn={voice:vo};c.f.top=R()<.45?rnd(['arch','rise','fall','wave']):null;if(c.f.top)c.f.kn.voice=vo>.45?.55:.15;
-    c.f.pass=stab&&R()<.18;c.f.sus=stab&&!c.f.heldN&&R()<.2;c.f.lift=stab&&!c.f.heldN&&R()<.4?rnd(['up','rest','hit']):null;
-    c.f.tags=[c.f.top?'top line':vo>.7?'high and wide':vo>.45?'open':vo>.2?'inversions':'',c.f.sus?'sus':c.f.pass?'slide-ins':c.f.lift?'lift':''].filter(Boolean).join(' · ')}
+    c.f.pass=stab&&R()<.18;c.f.lift=stab&&!c.f.heldN&&R()<.4?rnd(['up','rest','hit']):null;
+    c.f.tags=[c.f.top?'top line':vo>.7?'high and wide':vo>.45?'open':vo>.2?'inversions':'',c.f.pass?'slide-ins':c.f.lift?'lift':''].filter(Boolean).join(' · ')}
    c.title=v.n;c.sub=v.s+' · '+sn(c.snd)+(c.f.tags?' · '+c.f.tags:'')}
   else if(p==='chank'){if(Math.random()<.25){const l=dealIdx(GTR_LINES.length,GTR_LINE_SKIP);c.f={line:l};c.dens=.7;c.title=GTR_LINES[l].n;c.sub='single notes · '+sn(c.snd)}else{const g=dealIdx(GTR_LIB.length,GTR_SKIP);c.f={g};c.dens=.7;c.title=GTR_NAMES[g];c.sub=sn(c.snd)}}
   else if(p==='perc'){c.dens=rnd([.35,.55,.75]);/* v1.0: a pattern that fits the sound, one main voice + at most one helper, cowbell on 1 card in 5 */const HAND=['727','congas','bongos','808','timbales'],acc=i=>i>=16&&i<=20,pool=PERC_VAR.map((_,i)=>i).filter(i=>acc(i)||(PERC_FIT[i]?PERC_FIT[i].includes(c.snd):HAND.includes(c.snd))),pv=rnd(pool.length?pool:[16]),main=PERC_MAIN[pv],cb=Math.random()<.2;const help=cb&&main!=='bell'?'bell':main==='bell'?rnd(['hand','shaker',null]):Math.random()<(acc(pv)?.3:.5)?(main==='hand'?'shaker':'hand'):null;c.f={cb:main==='bell'||help==='bell',pv,main,help};const word=m=>m==='hand'?sn(c.snd):m==='shaker'?(c.snd==='tamb'?'TAMBOURINE':c.snd==='cabasa'?'CABASA':'SHAKER'):'COWBELL';c.title=PERC_NAMES[pv].toUpperCase();c.sub=word(main)+(help?' + '+word(help).toLowerCase():'')+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')}
@@ -3992,7 +3995,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='hstr'){const st=rnd(STR_STYLES.filter(x=>!STR_SKIP.includes(x)));c.f={style:st};c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
-  if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1;S.parallel=!!c.f.par;/* v1.0 the card's own variety (cards from before it leave these as they are) */if('top' in c.f){S.keysTop=c.f.top||null;S.passing=!!c.f.pass;S.keysSus=!!c.f.sus;S.keysLift=c.f.lift||null}}
+  if(c.p==='bass')S.bassStyle=c.f.style;if(c.p==='lead')S.hookKind=c.f.kind;if(c.p==='keys'){S.slots=c.f.chords.slice();S.chordRate=c.f.rate===2?2:1;S.parallel=!!c.f.par;/* v1.0 the card's own variety (cards from before it leave these as they are) */if('top' in c.f){S.keysTop=c.f.top||null;S.passing=!!c.f.pass;S.keysLift=c.f.lift||null}}
   if(c.p==='lead'&&c.f&&c.f.hook!=null){const H=hookOf(c.f);S.leadDbl=H.dbl||0}
   if(c.p==='drums'&&c.f&&c.f.tpl!=null&&DRUM_ALL[c.f.tpl]&&DRUM_ALL[c.f.tpl].sw)S.swing=DRUM_ALL[c.f.tpl].sw;
   setSnd(c.p,c.snd);regen(c.p);/* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
@@ -4233,8 +4236,8 @@ function drawKnobs(p){try{markSwap()}catch(e){}if(S.kPg&&S.kPg[p]==='move'&&!(p=
    sgtSay(n===4?'Each chord holds for 2 bars. An 8-bar journey, very deep.':n?'Two chords in one bar. The harmony moves faster!':'One chord per bar. Calm and hypnotic.');dropCache('keys');saveSoon()});tools.append(sb);
    if(!SUSTAIN.has(keysKind()))tools.append(kchip('menu','','RHYTHM',()=>{ensureAudio();rhythmSheet()}));
 
-   {const XV=['OFF','SLIDE-INS','SUS','BOTH'],cur=()=>(S.passing?1:0)+(S.keysSus?2:0);
-    const ps=kchip('cyc','EXTRAS',XV[cur()],()=>{const n=(cur()+1)%4;S.passing=!!(n&1);S.keysSus=!!(n&2);kset(ps,XV[n],n>0);sgtSay(n===1?rnd(['Slide-ins on: the last beat slides in from a half step below.','A little chromatic slide into every new chord. Very Philly.']):n===2?'Sus chords: on minor chords, every other bar the first hit hangs and the next one lands. Piano house.':n===3?'Slide-ins and sus chords together. Busy hands!':'No extras. Plain chords.');saveSoon()},cur()>0);tools.append(ps)}
+   /* slide-ins = passing chords: the last beat slides in from a half step below, for the whole band */
+   {const ps=kchip('cyc','SLIDE-INS',S.passing?'ON':'OFF',()=>{S.passing=!S.passing;kset(ps,S.passing?'ON':'OFF',S.passing);sgtSay(S.passing?rnd(['Slide-ins on: the last beat slides in from a half step below.','A little chromatic slide into every new chord. Very Philly.']):'No more slide-ins.');saveSoon()},S.passing);tools.append(ps)}
    /* v1.0 CHORD SHAPE also holds the top lines: VOICED, PARALLEL, then the four lines the top note can walk */
    {const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'],TK=[null,null,'arch','rise','fall','wave'],cur=()=>S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0;
     const pv=kchip('cyc','CHORD SHAPE',SH[cur()],()=>{const n=(cur()+1)%SH.length;S.parallel=n===1;S.keysTop=TK[n];kset(pv,SH[n],n>0);sgtSay(n===1?rnd(['Chord memory! One shape, slid up and down. Pure house.','Parallel chords. The same stab on every root, like an old sampler.']):n>1?rnd(['The top note walks a little tune now. Same chords, new story.','Listen to the top of the chords: it moves.']):'Back to voiced chords: each one finds its own smooth shape.');saveSoon();drawRoll()},cur()>0);tools.append(pv)}
@@ -5435,7 +5438,6 @@ const PLAY={
   /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);(S.brassFall&&keysKind()==='brass'&&e.stab&&brassFall(x.t+x.sw+x.f('keys')+Math.min(.25,(e.len||1)*x.d*.8),chordNotes(cc,67).at(-1),M.keys)),keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),(()=>{if(S.parallel)return keysFloor(parShape(cc));const top=S.keysTop&&KEYS_TOPS[S.keysTop];let v=top?voiceNotes(topVoice(chordNotes(cc,55),top[(S.chordRate===2?Math.floor(x.bar/2):x.bar)%4]),0,e.open):voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open);
-    if(S.keysSus&&stabby&&x.bar%2===1&&S._susBar!==x.bar){const P=x.pat('keys'),b0=x.s-x.bs;let n=0;for(let i=0;i<16;i++)if(P[(b0+i)%P.length])n++;if(n>=2){const sv=keysSusNotes(v,cc);if(sv){v=sv;S._susBar=x.bar}}}
     if(lift==='up'&&x.bs>=8&&v.at(-1)<=72)v=v.map(m=>m+12);return keysFloor(v)})(),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
  lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>{let mm=pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0);/* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */if(!(o&&o.nf))while(mm<60)mm+=12;leadNote(t+x.f('lead')+x.sw,mm,len*ll,sl||(lg&&!(o&&o.nodbl)),o);
    /* v1.1 A9 the strings play the hook's notes an octave up; brass hooks fall away at the end */if(S.strDbl&&x.on&&x.on('hstr')&&(!x.b||x.b.strings||x.b.hook)&&!(o&&o.nodbl))hsNote(t+x.f('lead')+x.sw,mm+12,len*ll*.95,sl);if(S.brassFall&&/brass/.test(hookTone()))brassFall(t+x.f('lead')+x.sw+len*ll*.85,mm,M.lead)};const {t,d,bs,ci}=x;
@@ -5490,13 +5492,10 @@ function absNow(){if(!S.playing)return null;return S.lastAbs+Math.round((ctx.cur
 /* v1.0 CHORD VARIETY, dealt with the chord cards (and reachable from the chips on the chord screen):
    TOP LINE: the highest note of the chords walks a small melody over the four bars. Each chord is turned to the inversion whose top note
      comes closest to the line's target for that bar, so every note is still a chord note; the same chord twice in a row gets two different tops
-   LIFT:     every 4th bar ends differently: the second half an octave up ('up'), a silent last beat ('rest') or one extra hit before beat 4 ('hit')
-   SUS:      every 2nd bar the first hit hangs on the fourth and the next hit resolves it (piano house), on minor chords only and only where the fourth is in the scale */
+   LIFT:     every 4th bar ends differently: the second half an octave up ('up'), a silent last beat ('rest') or one extra hit before beat 4 ('hit') */
 const KEYS_TOPS={arch:[67,71,74,71],rise:[65,69,72,76],fall:[76,72,69,65],wave:[69,74,67,72]};
 function topVoice(n,target){n=n.slice().sort((a,b)=>a-b);let best=n,bd=1e9;for(let r=0;r<n.length;r++){const c=n.slice();for(let i=0;i<r;i++)c.push(c.shift()+12);c.sort((a,b)=>a-b);
    for(const sh of[-12,0,12]){const v=c.map(m=>m+sh),mid=(v[0]+v.at(-1))/2;if(mid<55||mid>76)continue;const dd=Math.abs(v.at(-1)-target);if(dd<bd){bd=dd;best=v}}}S._kv=best;return best}
-function keysSusNotes(v,cc){const c=CH[cc],sc=(SCALES[S.scale]||{}).s;/* by ear: minor chords only. On a major chord the fourth sits a half step from the third the guitar, strings or hook may play at the same moment */if(!c||!sc||c.t[1]!==3)return null;const rp=(S.key+c.off)%12,pc=m=>((m%12)+12)%12;if(!sc.includes(((rp+5-S.key)%12+12)%12))return null;
-  const third=(rp+c.t[1])%12,i=v.findIndex(m=>pc(m)===third);if(i<0)return null;const o=v.slice();o[i]+=5-c.t[1];return o.sort((a,b)=>a-b)}
 /* chord voicing: inv rolls the lowest notes up an octave (inversions), open drops the second-highest note down (drop 2), 3 = higher and wide */
 /* voice leading: pick the inversion of the new chord that moves least from the last one, so the top line stays smooth (Lost In Music) */
 function vlead(n){n=n.slice().sort((a,b)=>a-b);const prev=S._kv;let best=n,bd=1e9;

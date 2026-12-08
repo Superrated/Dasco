@@ -182,7 +182,6 @@ const PLAY={
   /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
   if(e&&stabby&&x.bs===15&&x.nci!==x.ci){cc=x.nci;S.pushed=x.bar+1}
   if(e){const kv=kn('keys','vel',1);(S.brassFall&&keysKind()==='brass'&&e.stab&&brassFall(x.t+x.sw+x.f('keys')+Math.min(.25,(e.len||1)*x.d*.8),chordNotes(cc,67).at(-1),M.keys)),keysNote((e.stab?x.t+x.sw+x.jit()*.5:x.t+x.sw)+x.f('keys'),(()=>{if(S.parallel)return keysFloor(parShape(cc));const top=S.keysTop&&KEYS_TOPS[S.keysTop];let v=top?voiceNotes(topVoice(chordNotes(cc,55),top[(S.chordRate===2?Math.floor(x.bar/2):x.bar)%4]),0,e.open):voiceNotes(vlead(chordNotes(cc,55)),e.inv,e.open);
-    if(S.keysSus&&stabby&&x.bar%2===1&&S._susBar!==x.bar){const P=x.pat('keys'),b0=x.s-x.bs;let n=0;for(let i=0;i<16;i++)if(P[(b0+i)%P.length])n++;if(n>=2){const sv=keysSusNotes(v,cc);if(sv){v=sv;S._susBar=x.bar}}}
     if(lift==='up'&&x.bs>=8&&v.at(-1)<=72)v=v.map(m=>m+12);return keysFloor(v)})(),e.len*x.d,{...e,vel:(e.v?.04+.045*e.v:.07)*kv*(e.stab?(x.bs%4===2?1.12:x.bs%4===0?.94:1)*x.hv():1)})}},
  lead(x){const ev=S.mode==='walk'&&WALK[S.walk.step]==='lead'?2:(S.hookEvery||4);if(ev>2&&(x.bar%ev)>=2&&!hook4())return;const e=x.pat('lead')[x.s];if(!e)return;const lo=12*kn('lead','oct',0),ll=kn('lead','len',1),lg=kn('lead','glide',0)>((x.s*53)%100)/100,LN=(t,m,len,sl,o)=>{let mm=pentaSnap(m)+lo+(x.b&&x.b.hookOct?12:0);/* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */if(!(o&&o.nf))while(mm<60)mm+=12;leadNote(t+x.f('lead')+x.sw,mm,len*ll,sl||(lg&&!(o&&o.nodbl)),o);
    /* v1.1 A9 the strings play the hook's notes an octave up; brass hooks fall away at the end */if(S.strDbl&&x.on&&x.on('hstr')&&(!x.b||x.b.strings||x.b.hook)&&!(o&&o.nodbl))hsNote(t+x.f('lead')+x.sw,mm+12,len*ll*.95,sl);if(S.brassFall&&/brass/.test(hookTone()))brassFall(t+x.f('lead')+x.sw+len*ll*.85,mm,M.lead)};const {t,d,bs,ci}=x;
@@ -237,13 +236,10 @@ function absNow(){if(!S.playing)return null;return S.lastAbs+Math.round((ctx.cur
 /* v1.0 CHORD VARIETY, dealt with the chord cards (and reachable from the chips on the chord screen):
    TOP LINE: the highest note of the chords walks a small melody over the four bars. Each chord is turned to the inversion whose top note
      comes closest to the line's target for that bar, so every note is still a chord note; the same chord twice in a row gets two different tops
-   LIFT:     every 4th bar ends differently: the second half an octave up ('up'), a silent last beat ('rest') or one extra hit before beat 4 ('hit')
-   SUS:      every 2nd bar the first hit hangs on the fourth and the next hit resolves it (piano house), on minor chords only and only where the fourth is in the scale */
+   LIFT:     every 4th bar ends differently: the second half an octave up ('up'), a silent last beat ('rest') or one extra hit before beat 4 ('hit') */
 const KEYS_TOPS={arch:[67,71,74,71],rise:[65,69,72,76],fall:[76,72,69,65],wave:[69,74,67,72]};
 function topVoice(n,target){n=n.slice().sort((a,b)=>a-b);let best=n,bd=1e9;for(let r=0;r<n.length;r++){const c=n.slice();for(let i=0;i<r;i++)c.push(c.shift()+12);c.sort((a,b)=>a-b);
    for(const sh of[-12,0,12]){const v=c.map(m=>m+sh),mid=(v[0]+v.at(-1))/2;if(mid<55||mid>76)continue;const dd=Math.abs(v.at(-1)-target);if(dd<bd){bd=dd;best=v}}}S._kv=best;return best}
-function keysSusNotes(v,cc){const c=CH[cc],sc=(SCALES[S.scale]||{}).s;/* by ear: minor chords only. On a major chord the fourth sits a half step from the third the guitar, strings or hook may play at the same moment */if(!c||!sc||c.t[1]!==3)return null;const rp=(S.key+c.off)%12,pc=m=>((m%12)+12)%12;if(!sc.includes(((rp+5-S.key)%12+12)%12))return null;
-  const third=(rp+c.t[1])%12,i=v.findIndex(m=>pc(m)===third);if(i<0)return null;const o=v.slice();o[i]+=5-c.t[1];return o.sort((a,b)=>a-b)}
 /* chord voicing: inv rolls the lowest notes up an octave (inversions), open drops the second-highest note down (drop 2), 3 = higher and wide */
 /* voice leading: pick the inversion of the new chord that moves least from the last one, so the top line stays smooth (Lost In Music) */
 function vlead(n){n=n.slice().sort((a,b)=>a-b);const prev=S._kv;let best=n,bd=1e9;

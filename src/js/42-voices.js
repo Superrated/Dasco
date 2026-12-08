@@ -70,7 +70,7 @@ function pianoChord(t,notes,len,vel){const pk=(vel||.07)*.5;
    g.connect(M._dest||M.keys)});
   const n=noiseSrc(t,.03),nb=BQ('bandpass',2500,1),ng=G(0);ng.gain.setValueAtTime(.03,t);ng.gain.exponentialRampToValueAtTime(.001,t+.015);n.connect(nb).connect(ng).connect(M._dest||M.keys)}
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
-const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kvasync'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
+const PKEYS={fmep:'kfmep',fmclav:'kfmclav',vapoly:'kvapoly',vasyncs:'kevolve'},PBASS={vabass:'bva',vasyncb:'bvasync',plfm:'bfm'};
 function keysNote(t,notes,len,o){{const str=o&&(o.forceStr||o.swell);len=(len||.3)*kn(str?'hstr':'keys','len',1);if(!str)attOn('keys',t);else{o={...o,a:strAtt(o.a??(o.swell?.35:.14)),reg:strReg(o.reg??.42)}}}MT(o&&(o.forceStr||o.swell)?'hstr':'keys',t,notes,len||.3,o&&o.vel?Math.min(1,o.vel/.09):.75);notes=notes.map(m=>drift(m,t,.8));o=o||{};const E=o.forceStr?'strings':keysKind(),stab=!!o.stab;
   if(E==='piano'){pianoChord(t,notes,stab?Math.max(len,.18):len,o.vel);return}
   if(E==='rhodes'){rhodesChord(t,notes,Math.max(len,stab?.22:len),o.vel);return}
