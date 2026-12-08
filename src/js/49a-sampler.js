@@ -149,6 +149,17 @@ function chopSet(name) {
   saveSoon();
 }
 
+/* a staircase curve: the loop played through an old sampler with this many bits */
+function smpBits(b) {
+  const n = 4096,
+    c = new Float32Array(n),
+    q = Math.pow(2, b - 1);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    c[i] = b >= 16 ? x : Math.round(x * q) / q;
+  }
+  return c;
+}
 /* the loop's own channel: two low-pass stages (24 dB) with resonance, a phaser, the pump */
 function smpChain() {
   if (M.smpIn) return;
@@ -177,8 +188,23 @@ function smpChain() {
   const fbd = ctx.createDelay(0.05);
   fbd.delayTime.value = 0.003;
   pr.connect(M.smpPhFb).connect(fbd).connect(phIn);
-  M.smpF2.connect(phIn);
-  M.smpIn.connect(M.smpF1).connect(M.smpF2).connect(M.smpPump);
+  /* v1.153 FRENCH TOUCH: GRIT (an old sampler's bits and dull top, from the VINYL knob) and SQUASH (a hard compressor that makes the loop
+     breathe with its own kick, from the PUMP knob), both see-through when their knob is low */
+  M.smpGrit = ctx.createWaveShaper();
+  M.smpGrit.curve = smpBits(16);
+  M.smpGrit._b = 16;
+  M.smpGritLP = BQ('lowpass', 20000, 0.5);
+  M.smpSq = ctx.createDynamicsCompressor();
+  M.smpSq.threshold.value = 0;
+  M.smpSq.ratio.value = 1;
+  M.smpSq.attack.value = 0.004;
+  M.smpSq.release.value = 0.14;
+  M.smpSq.knee.value = 4;
+  M.smpSqG = G(1);
+  M.smpF2.connect(M.smpGrit).connect(M.smpGritLP).connect(M.smpSq).connect(M.smpSqG);
+  M.smpSqG.connect(phIn);
+  M.smpIn.connect(M.smpF1).connect(M.smpF2);
+  M.smpSqG.connect(M.smpPump);
   pr.connect(M.smpPhW).connect(M.smpPump);
   M.smpPump.connect(M.smpOut).connect(M.musicBus);
   smpApply();
@@ -302,7 +328,23 @@ function smpApply() {
       ns.start();
     }
     M.smpWowG.gain.setTargetAtTime(v * 22, t, 0.05);
+    /* past halfway VINYL turns gritty: 12 bits and a duller top, down to 7 bits and 7 kHz at the end */
+    const g = clamp((v - 0.5) / 0.5, 0, 1),
+      bits = g > 0 ? Math.round(12 - g * 5) : 16;
+    if (M.smpGrit && M.smpGrit._b !== bits) {
+      M.smpGrit.curve = smpBits(bits);
+      M.smpGrit._b = bits;
+    }
+    if (M.smpGritLP) M.smpGritLP.frequency.setTargetAtTime(g > 0 ? 12000 - g * 5000 : 20000, t, 0.05);
     M.smpCrk.gain.setTargetAtTime(S.smp.on ? v * 0.35 : 0, t, 0.05);
+  }
+  if (M.smpSq) {
+    /* past halfway PUMP adds SQUASH: down to -30 dB threshold, ratio up to 10, with make-up gain so it does not get louder or softer */
+    const q = clamp((smpK('pump', 0.5) - 0.5) / 0.5, 0, 1);
+    M.smpSq.threshold.setTargetAtTime(-q * 28, t, 0.03);
+    M.smpSq.ratio.setTargetAtTime(1 + q * 7, t, 0.03);
+    /* the compressor adds its own make-up gain; this takes it back out (measured) so SQUASH changes the feel, not the level */
+    M.smpSqG.gain.setTargetAtTime(Math.pow(10, (-11.2 * q * (1 - q) - 0.3 * q) / 20), t, 0.05);
   }
   {
     const v = smpK('phaser', 0);
