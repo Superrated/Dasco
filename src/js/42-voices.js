@@ -502,7 +502,10 @@ function m1PianoChord(t, notes, len, vel) {
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
 const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kevolve', squelch: 'ksquelch' },
   PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
+/* v1.108 the time of the last chord stab: the guitar (which now plays after the chords) answers it with a muted chop */
+let keysStabT = -1;
 function keysNote(t, notes, len, o) {
+  if (o && o.stab && !SUSTAIN.has(keysKind())) keysStabT = t;
   /* v1.003: the chords stay under the hook, and leave out a colour note that would rub against another part */
   if (Array.isArray(notes) && notes.length > 1) {
     const str = o && (o.forceStr || o.swell);

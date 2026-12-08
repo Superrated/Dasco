@@ -6437,7 +6437,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.107';
+const VERSION = '1.108';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19171,7 +19171,10 @@ function m1PianoChord(t, notes, len, vel) {
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
 const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kevolve', squelch: 'ksquelch' },
   PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
+/* v1.108 the time of the last chord stab: the guitar (which now plays after the chords) answers it with a muted chop */
+let keysStabT = -1;
 function keysNote(t, notes, len, o) {
+  if (o && o.stab && !SUSTAIN.has(keysKind())) keysStabT = t;
   /* v1.003: the chords stay under the hook, and leave out a colour note that would rub against another part */
   if (Array.isArray(notes) && notes.length > 1) {
     const str = o && (o.forceStr || o.swell);
@@ -28262,7 +28265,7 @@ function fitScore(c, pat) {
   if (c.p === 'lead') return -1.6 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('keys')) - (on.size > 10 ? 0.3 : 0);
   if (c.p === 'chank')
     return -overlap(
-      onsets(pat, e => e.k === 'R'),
+      onsets(pat, e => e.k === 'R' || e.ln != null) /* v1.108 single-note lines ring too */,
       ref('keys')
     );
   if (c.p === 'keys') {
@@ -33677,7 +33680,7 @@ function setCi(x) {
   S.ciNow = x.ci;
   S.bsNow = x.bs;
 }
-const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'chank', 'keys'];
+const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'keys', 'chank']; /* v1.108 chords before guitar: the guitar answers where the chords really land (also when they are pushed) */
 function schedStep(t) {
   const d = sd(),
     track = S.mode === 'track' && S.plan;
@@ -34105,7 +34108,7 @@ const PLAY = {
         [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)],
         'l',
         e.up,
-        (e.v || 1) * x.hv(),
+        (e.v || 1) * x.hv() * (x.on('keys') && Math.abs(keysStabT - (x.t + x.f('chank') + x.sw)) < x.d * 0.6 ? 0.6 : 1) /* v1.108 a line note on a chord stab steps back */,
         (e.len || 1) * x.d * 0.95 * kn('chank', 'ring', 1)
       );
       return;
@@ -34126,7 +34129,7 @@ const PLAY = {
       !(S.players.keys && S.players.keys.mute)
     ) {
       const ke = x.pat('keys')[x.s];
-      if (ke && (ke.stab || ke.v)) k2 = 'm';
+      if ((ke && (ke.stab || ke.v)) || Math.abs(keysStabT - tg) < x.d * 0.6) k2 = 'm';
     }
     if (k2 !== 'm' && k2 !== 'd') {
       const L = leadAt(tg);

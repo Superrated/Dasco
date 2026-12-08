@@ -554,7 +554,7 @@ function setCi(x) {
   S.ciNow = x.ci;
   S.bsNow = x.bs;
 }
-const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'chank', 'keys'];
+const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'keys', 'chank']; /* v1.108 chords before guitar: the guitar answers where the chords really land (also when they are pushed) */
 function schedStep(t) {
   const d = sd(),
     track = S.mode === 'track' && S.plan;
@@ -982,7 +982,7 @@ const PLAY = {
         [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)],
         'l',
         e.up,
-        (e.v || 1) * x.hv(),
+        (e.v || 1) * x.hv() * (x.on('keys') && Math.abs(keysStabT - (x.t + x.f('chank') + x.sw)) < x.d * 0.6 ? 0.6 : 1) /* v1.108 a line note on a chord stab steps back */,
         (e.len || 1) * x.d * 0.95 * kn('chank', 'ring', 1)
       );
       return;
@@ -1003,7 +1003,7 @@ const PLAY = {
       !(S.players.keys && S.players.keys.mute)
     ) {
       const ke = x.pat('keys')[x.s];
-      if (ke && (ke.stab || ke.v)) k2 = 'm';
+      if ((ke && (ke.stab || ke.v)) || Math.abs(keysStabT - tg) < x.d * 0.6) k2 = 'm';
     }
     if (k2 !== 'm' && k2 !== 'd') {
       const L = leadAt(tg);

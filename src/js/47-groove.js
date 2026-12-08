@@ -164,7 +164,7 @@ function fitScore(c, pat) {
   if (c.p === 'lead') return -1.6 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('keys')) - (on.size > 10 ? 0.3 : 0);
   if (c.p === 'chank')
     return -overlap(
-      onsets(pat, e => e.k === 'R'),
+      onsets(pat, e => e.k === 'R' || e.ln != null) /* v1.108 single-note lines ring too */,
       ref('keys')
     );
   if (c.p === 'keys') {
