@@ -156,7 +156,9 @@ document.addEventListener('pointerdown', e => {
   saveSoon();
   try {
     drawKnobs('sample');
-  } catch (err) {}
+  } catch (err) {
+    quiet(err);
+  }
 });
 /* v0.199 WAV FILE: import your own sound. Short files are read as 1, 2, 4 or 8 bars and their tempo worked out; long ones give their first 2 bars at your tempo */
 function smpImport(after) {
@@ -200,7 +202,9 @@ function smpImport(after) {
       try {
         const s0 = Math.floor(Math.max(0, A.length / 2 - 8 * sr));
         kr = detectKey(A, sr, s0, Math.min(A.length, s0 + 16 * sr));
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       smpSet(L, R, sr, bpm, kr);
       SMP.title = file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40);
       SMP.src = null;
@@ -339,7 +343,9 @@ function vcutSheet() {
     if (pv) {
       try {
         pv.stop();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       pv = null;
     }
   };
@@ -433,7 +439,9 @@ function vcutSheet() {
       redraw();
       try {
         zm.setPointerCapture(e.pointerId);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     });
     zm.addEventListener('pointermove', e => {
       if (!drag) return;
@@ -583,7 +591,9 @@ function smpBuildBar() {
         : '▲ BUILD UP · 8 BARS';
       bb.classList.toggle('on', !!S.smpBuild);
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* v0.214: duck the loop under each kick, same timing as the band's pump; the loop's PUMP knob sets how deep */

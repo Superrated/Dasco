@@ -371,7 +371,9 @@ async function restoreFrom(zipBuf, fname, after) {
     }
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     sgtSay('Restored ' + n + ' things from ' + file.name + '. What you already had stayed as it was.');
     after && after();
   } catch (e) {
@@ -476,7 +478,9 @@ function stemTap(node, t0, sr, N) {
       if (e.data.end) {
         try {
           node.disconnect(rn);
-        } catch (x) {}
+        } catch (x) {
+          quiet(x);
+        }
         rn.disconnect();
         res();
         return;
@@ -549,7 +553,8 @@ async function exportPack(taps, t0, len, kind) {
   const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm, marks).arrayBuffer()),
     barLen = (60 / S.bpm) * 4,
     secList = marks.length
-      ? '\n\nSections (bar: name):\n' + marks.map(([t, n]) => 'bar ' + (1 + Math.round((t - t0) / barLen)) + ': ' + n).join('\n')
+      ? '\n\nSections (bar: name):\n' +
+        marks.map(([t, n]) => 'bar ' + (1 + Math.round((t - t0) / barLen)) + ': ' + n).join('\n')
       : '';
   const enc = new TextEncoder();
   const info =
@@ -607,7 +612,9 @@ async function exportFast(kind) {
     S.mode = 'track';
     try {
       buildBlocks();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     const F = songOrder();
     S.auto = true;
     S.songPos = 0;
@@ -641,10 +648,14 @@ async function exportFast(kind) {
   try {
     /* swap the live engine for an offline one */ try {
       dropMI();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     try {
       ctx.close();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     ctx = null;
     for (const k in M) delete M[k];
     OFFCTX = new OfflineAudioContext(2, Math.ceil((len + 0.3) * sr), sr);
@@ -698,7 +709,9 @@ async function exportFast(kind) {
           }
           try {
             clockTick();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           expBar(Math.min(1, tt / len), true);
           OFFCTX.resume();
         })
@@ -718,16 +731,22 @@ async function exportFast(kind) {
   try {
     S.playing = false;
     stop();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     dropMI();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   OFFCTX = null;
   ctx = null;
   for (const k in M) delete M[k];
   try {
     ensureAudio();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   OFFBUSY = false;
   if (OFFSTOP) {
     MREC = null;
@@ -765,7 +784,9 @@ function exportSlow(kind) {
     S.mode = 'track';
     try {
       buildBlocks();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     const F = songOrder();
     S.auto = true;
     S.songPos = 0;

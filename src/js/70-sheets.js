@@ -14,7 +14,9 @@ function closeSheet() {
   )
     try {
       mineClosed();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   refresh();
 }
 $('#sheet').addEventListener('click', e => {
@@ -44,10 +46,16 @@ function viewSeg() {
     const x = btn(l, () => {
       setView(k);
       [...sg.children].forEach(c => c.classList.toggle('on', c === x));
-      toast(k === 'simple' ? 'SIMPLE: one row of knobs and the main buttons per layer' : 'FULL: every knob page and every button');
+      toast(
+        k === 'simple'
+          ? 'SIMPLE: one row of knobs and the main buttons per layer'
+          : 'FULL: every knob page and every button'
+      );
       try {
         if (S.wTweak) refreshWalk();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     });
     if (VIEW === k) x.classList.add('on');
     sg.append(x);
@@ -207,10 +215,7 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       row(lab('BAND ENDING'), be),
-      row(
-        lab('VIEW'),
-        viewSeg()
-      ),
+      row(lab('VIEW'), viewSeg()),
       adv,
       devAbout(),
       installRow(),
@@ -223,7 +228,9 @@ function setSheet() {
         btn('START OVER', () => {
           try {
             localStorage.removeItem('discodasco1');
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           S.plan = null;
           S.pbar = 0;
           S.blk = 0;
@@ -254,7 +261,9 @@ async function clipAudio(file, tick) {
       const p = ctx.decodeAudioData(ab.slice(0), res, rej);
       if (p && p.catch) p.catch(rej);
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const url = URL.createObjectURL(file),
     vd = document.createElement('video');
   vd.src = url;
@@ -350,7 +359,9 @@ async function micStart(onTick, onLevel) {
       q.live.forEach(s => {
         try {
           s.stop();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       });
   });
   if (M.out) {
@@ -438,7 +449,9 @@ function voxBeep(t, f, len, g, type) {
 let voxRun = null;
 try {
   S.voxPhones = localStorage.getItem('dd_phones') === '1';
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 async function voxGuided(st, ball, done) {
   const bl = 60 / S.bpm,
     hp = !!S.voxPhones,
@@ -498,7 +511,9 @@ async function voxGuided(st, ball, done) {
           M.out.gain.cancelScheduledValues(ctx.currentTime);
           M.out.gain.setValueAtTime(1, ctx.currentTime);
           start();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       },
       Math.max(0, (tS - ctx.currentTime - 0.08) * 1000)
     );
@@ -646,7 +661,9 @@ function voxSheet(i, tab) {
         }
         try {
           voxSave(v.buf, name, null);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         if (rec && !S.playing) start();
         else playVox(i, ctx.currentTime + 0.05);
         refresh();
@@ -728,7 +745,9 @@ function voxSheet(i, tab) {
         S.voxPhones = !S.voxPhones;
         try {
           localStorage.setItem('dd_phones', S.voxPhones ? '1' : '');
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         hb.textContent = S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF';
         hb.classList.toggle('on', !!S.voxPhones);
         st.textContent = S.voxPhones
@@ -933,10 +952,14 @@ function stopRec() {
   rec = null;
   try {
     (M.out || M.comp).disconnect(r.sp);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     r.sp.disconnect();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const tEnd = ctx.currentTime,
     ev = MREC ? MREC.ev.filter(e => e[1] < tEnd) : [],
     t0 = MREC ? MREC.t0 : r.t0;
@@ -1133,7 +1156,9 @@ function takeSheet(wav, mid, nNotes) {
                 try {
                   await navigator.clipboard.writeText('Sample: ' + creditFull(cr));
                   e.target.textContent = 'COPIED';
-                } catch (x) {}
+                } catch (x) {
+                  quiet(x);
+                }
               })
             )
           ]
@@ -1159,7 +1184,9 @@ const isDev = () => {
 };
 try {
   if (/[?&]dev\b/.test(location.search)) localStorage.setItem('dd_dev', '1');
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 function devAbout() {
   const p = el(
     'p',
@@ -1179,15 +1206,21 @@ function devAbout() {
       n = 0;
       try {
         localStorage.setItem('dd_dev', isDev() ? '0' : '1');
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       toast(isDev() ? 'Dev mode on: RATE and the ⚑ mark button' : 'Dev mode off');
       try {
         markBtn();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       closeSheet();
       try {
         refreshWalk();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
   });
   return p;
@@ -1234,7 +1267,9 @@ function exportGo() {
   S.mode = 'track';
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const F = songOrder();
   S.auto = true;
   S.songPos = 0;

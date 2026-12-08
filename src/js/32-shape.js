@@ -41,7 +41,9 @@ function pluckOn(p, t) {
     f.Q.setValueAtTime(0.8 + v * 7.5, t);
     f.frequency.setValueAtTime(peak, t);
     f.frequency.setTargetAtTime(close, t + 0.004, 0.03 + 0.11 * v);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function applyWeight(p) {
   if (M.wt && M.wt[p]) M.wt[p].gain.value = (kn(p, 'weight', 0.5) - 0.5) * 28;
@@ -82,7 +84,9 @@ function attOn(p, t) {
     g.cancelScheduledValues(t);
     g.setValueAtTime(0.03, t);
     g.linearRampToValueAtTime(1, t + a);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* strings: attack, length and tone go into each note */
 const strAtt = base => Math.max(base, attSecs('hstr'));
@@ -158,7 +162,9 @@ function evoTick(t, barDur) {
       d.cancelScheduledValues(t);
       d.setValueAtTime(d.value, t);
       d.linearRampToValueAtTime(c, t + barDur);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   });
   if (M.roomSend) {
     const base = M.roomBase0 ?? (M.roomBase0 = M.roomSend.gain.value),

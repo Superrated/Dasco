@@ -315,7 +315,9 @@ const CHOP_SAY = {
   'bar hits': 'Bar hits: one hit at the start of each bar, lots of air.',
   'end roll': 'End roll: the loop rolls faster at the end of the phrase.'
 };
-const FLIP_DEMO = [0, 1, 2, 3, 20, 21, 22, 23, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 28, 29, 30, 31, 12, 13, 14, 15, 12, 13, 12, 13];
+const FLIP_DEMO = [
+  0, 1, 2, 3, 20, 21, 22, 23, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 28, 29, 30, 31, 12, 13, 14, 15, 12, 13, 12, 13
+];
 function chopGrid(p) {
   const g = el('div', 'chopgrid'),
     cur = CHOPS[chopIdx()][0];
@@ -360,7 +362,9 @@ function smpRoleSheet(after) {
         smpMixSet(k);
         try {
           smpApply();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         saveSoon();
         closeSheet();
         after && after();

@@ -187,7 +187,9 @@ function goStep(i) {
   ) {
     try {
       digAhead();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   if (WALK[i] === 'sample') S.walk.smpOk = true;
   if (WALK[i] !== 'sample') S.smpSolo = false;

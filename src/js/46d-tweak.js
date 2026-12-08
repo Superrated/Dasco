@@ -21,7 +21,8 @@ let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in i
    FULL: everything. A first start opens in SIMPLE; anyone who used the app before keeps FULL. The switch is in SETTINGS */
 let VIEW = null;
 try {
-  VIEW = localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') || navigator.webdriver ? 'full' : 'simple');
+  VIEW =
+    localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') || navigator.webdriver ? 'full' : 'simple');
 } catch (e) {
   VIEW = 'full';
 }
@@ -30,7 +31,9 @@ function setView(v) {
   VIEW = v;
   try {
     localStorage.setItem('dd_view', v);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN/;
 function knobsFor(p) {
@@ -116,7 +119,9 @@ function knobsFor(p) {
   if (kpg === 'sound') {
     filt();
     sndKnobs(p, add);
-    const i = K.findIndex(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
+    const i = K.findIndex(
+      k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE'))
+    );
     if (i > 0) K.splice(i, 1);
     return K;
   }
@@ -131,7 +136,9 @@ function knobsFor(p) {
             setKn(p, id, v);
             try {
               keysMove();
-            } catch (e) {}
+            } catch (e) {
+              quiet(e);
+            }
           },
           pc
         );
@@ -431,7 +438,9 @@ function knobsFor(p) {
   if (kpg === 'mix' && !KN_MIXER) {
     const T = [];
     sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
-    const m = T.find(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
+    const m = T.find(
+      k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE'))
+    );
     if (m) K.push(m);
     else filt();
   } else filt();
@@ -503,7 +512,9 @@ const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind());
 function drawKnobs(p) {
   try {
     markSwap();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (S.kPg && S.kPg[p] === 'move' && !(p === 'keys' && keysMoves())) S.kPg[p] = 'notes';
   const box = $('#wknobs');
   box.textContent = '';
@@ -1243,7 +1254,9 @@ function sgtTip(kind, p, x) {
     const f = typeof L === 'function' ? L(p, x) : L;
     const a = Array.isArray(f) ? f : [f];
     if (a.length) sgtSay(a[Math.floor(Math.random() * a.length)]);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const SGT_TIPS = {
   reroll: [

@@ -35,7 +35,9 @@ function start() {
   if (S.playing) return;
   /* KEEP PITCH: stretch the loop before the first beat, not during it */ try {
     if (SMP && typeof smpPlayBuf === 'function') smpPlayBuf(false);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   S.playing = true;
   keepAwake(true);
   S.nextT = ctx.currentTime + 0.08;
@@ -278,7 +280,9 @@ function barStart(t, x) {
   evoTick(t, 16 * x.d);
   try {
     keysMove(t);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!x.track && S.qCard) {
     const c = S.qCard;
     S.qCard = null;
@@ -302,7 +306,9 @@ function barStart(t, x) {
     S.plan = blockPlan(S.blk, S.visits[S.blk] - 1);
     try {
       packStagger(S.prevBlk, S.plan);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     S.blockFresh = true;
     if (S.mode === 'track' && S.songView === 'mix') setTimeout(() => songViewDraw(), 120);
     if (S.landDrop) {
@@ -334,7 +340,8 @@ function barStart(t, x) {
     M.leadEcho.gain.setTargetAtTime(thr ? Math.max(0.35, base * 3.5) : base, x.t, 0.01);
   }
   /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
-  if (MREC && S.mode === 'track' && S.pbar === 0) (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
+  if (MREC && S.mode === 'track' && S.pbar === 0)
+    (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
     const v = b.vb ? vbPair() : null;
     if (String(v) !== String(VB)) {
@@ -407,12 +414,16 @@ function barStart(t, x) {
   M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep, S.live.sweep ? b.sweep : 1)), t + 16 * x.d);
   try {
     bloomBar(b, nb, t, 16 * x.d);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
   if (b.eswell)
     try {
       playStr({ t: 'swell', len: 15 }, t, x.d, x.ci);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   /* v1.1 echo throw: the hook's last notes of the block fly off into the echo */
   if (b.throwHook && M.lPP) {
     const g = M.lPP.gain,
@@ -509,7 +520,9 @@ function setCi(x) {
       if (VB && nk !== S.blk) x.nci = slotRaw(x.bar + 1);
       else if (!VB && nk === 3 && nk !== S.blk && packVamp()) x.nci = vbPair()[(x.bar + 1) % 2];
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
   if (!VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
     x.ci = x.nci;
@@ -539,7 +552,9 @@ function schedStep(t) {
     schedStep.bpm = S.bpm;
     try {
       miPost({ ev: 'cfg', bpm: S.bpm });
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
   setCi(x);
@@ -1038,10 +1053,16 @@ const PLAY = {
       const V = S.kvLast && S.kvLast.ci === x.ci ? S.kvLast.n : vlead(chordNotes(x.ci, 55));
       let m = Math.max(...V);
       while (m < 67) m += 12;
-      leadNote(x.t + x.sw + x.f('lead'), m + 12 * kn('lead', 'oct', 0), Math.min((e.len || 1) * x.d * 0.9, x.d * 3), 0, {
-        kind: hookTone(),
-        nodbl: 1
-      });
+      leadNote(
+        x.t + x.sw + x.f('lead'),
+        m + 12 * kn('lead', 'oct', 0),
+        Math.min((e.len || 1) * x.d * 0.9, x.d * 3),
+        0,
+        {
+          kind: hookTone(),
+          nodbl: 1
+        }
+      );
       return;
     }
     if (togOn(x)) {
@@ -1074,9 +1095,9 @@ const PLAY = {
       lg = kn('lead', 'glide', 0) > ((x.s * 53) % 100) / 100,
       LN = (t, m, len, sl, o) => {
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
-        /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (!(
-          o && o.nf
-        ))
+        /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
+          !(o && o.nf)
+        )
           while (mm < 60) mm += 12;
         /* v1.0 bug fix: on a strong beat a hook note that sits a half step above a chord note drops onto that chord note. The ACID LINE could land a C on the turnaround's E chord (a half step above its B) */ if (
           x.bs % 4 ===
@@ -1243,16 +1264,14 @@ function playStr(e, t, d, ci, nci) {
         vel: 0.08 * (e.v || 1),
         lv: HI
       });
-  }
+  } else if (e.t === 'trem') {
   /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
-  else if (e.t === 'trem') {
     if (SP.stab) {
       MT('hstr', t, n, d, 0.5 * (e.v || 1));
       SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
     } else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
-  }
+  } else if (e.t === 'swell') {
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
-  else if (e.t === 'swell') {
     if (SP.swell) {
       MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
       SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
@@ -1267,8 +1286,7 @@ function playStr(e, t, d, ci, nci) {
   } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6), 0);
   else if (e.t === 'run') hsNote(t, pcNear(S.key, 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7), d * 0.9, 0);
   else if (e.t === 'fall') pullDown(t, ci);
-  /* drip: a short high note that falls to the note below, the classic disco string fall */
-  else if (e.t === 'drip') {
+  /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
     const top = chordNotes(ci, 72).at(-1);
     hsNote(t, top, d * 0.9, 0);
     hsNote(t + d, top - (SCALE.includes((((top - 1 - S.key) % 12) + 12) % 12) ? 1 : 2), d * 0.7, 1);
@@ -1319,7 +1337,9 @@ function clockTick() {
     );
     w.onmessage = clockTick;
     ok = true;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* a page that blocks workers (some sandboxes) falls back to a normal timer; it also runs next to the worker as a safety net */
   setInterval(clockTick, ok ? 250 : 25);
 })();

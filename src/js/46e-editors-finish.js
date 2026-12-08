@@ -338,7 +338,9 @@ function newLoop(startup) {
     setTempoNodes();
     applySounds();
     if (ctx) kit();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   regenAll(true);
   S.mode = 'walk';
   goStep(0);

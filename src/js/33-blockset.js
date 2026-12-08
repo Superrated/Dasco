@@ -332,7 +332,7 @@ function blkApply(P, k) {
 /* the song order with REPEAT applied: each run of the same block becomes 1, 2 or 3 of it */
 function repOrder(F) {
   const out = [];
-  for (let i = 0; i < F.length;) {
+  for (let i = 0; i < F.length; ) {
     let j = i;
     while (j < F.length && F[j] === F[i]) j++;
     const r = blkSet(BLOCKS[F[i]].id).rep,
@@ -470,7 +470,9 @@ function blkRedo() {
   }
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   blkPanel();
   saveSoon();
 }

@@ -99,7 +99,9 @@ function hintGet(k) {
 function hintPut(k, o) {
   try {
     localStorage.setItem(k, JSON.stringify(o));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const hintText = b => (b.textContent || '').trim().replace(/\s+/g, ' ').toUpperCase();
 /* the visible button whose label starts with this text (sheets and the top bar don't count) */

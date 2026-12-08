@@ -74,7 +74,9 @@ function padLight() {
 setInterval(() => {
   try {
     if (!$('#playrow').hidden) padLight();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }, 120);
 
 /* ---------- record, erase, undo ---------- */
@@ -224,7 +226,9 @@ function stripUp(quiet) {
   if (!liveNote) return;
   try {
     liveNote.h.stop(ctx.currentTime);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (liveNote.rec) {
     liveNote.rec.end = absNow();
     if (liveNote.rec.w) padLen(liveNote.rec);

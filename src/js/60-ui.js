@@ -79,7 +79,9 @@ function saveSoon() {
         if (S[k] !== undefined && o[k] === undefined) o[k] = S[k];
       });
       localStorage.setItem('discodasco1', JSON.stringify(o));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }, 500);
 }
 function load() {
@@ -473,7 +475,9 @@ function refreshBlocks() {
   $('#bAuto').textContent = S.auto ? '■ SONG ON' : '▶ PLAY SONG';
   try {
     songTilesTick();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   document.querySelectorAll('#moves button').forEach(b => {
     const v = S.live[b.dataset.m];
     b.classList.toggle('on', !!v);
@@ -499,11 +503,15 @@ function enterTrack() {
         S.songPos = 0;
         S.plan = null;
       }
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!S.plan) {
     S.plan = blockPlan(S.blk);
     S.pbar = 0;
@@ -512,7 +520,9 @@ function enterTrack() {
   if (fresh && S.playing) {
     try {
       songJump(0);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   refresh();
   sizeLater();
@@ -601,7 +611,9 @@ function mixerSheet(focus) {
       KN_MIXER = true;
       try {
         K = knobsFor(p);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       KN_MIXER = false;
       S.kPg[p] = was;
       if (was == null) delete S.kPg[p];
@@ -637,7 +649,9 @@ function mixerSheet(focus) {
             closeSheet();
             try {
               refresh();
-            } catch (e) {}
+            } catch (e) {
+              quiet(e);
+            }
           },
           'gold'
         )

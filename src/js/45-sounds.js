@@ -1299,7 +1299,9 @@ function strBody() {
 function applySounds() {
   try {
     applyTone('hstr');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!ctx || !M.gHP) return;
   const t = ctx.currentTime,
     P = gtrP();
@@ -1611,9 +1613,8 @@ function renderPerc(name) {
     K.congaH = drum(69, 0.3, 2, 0, 0.12);
     K.congaL = drum(62, 0.35, 2, 0, 0.12);
     K.cb = drum(81, 0.15, 1.5, 0, 0.05);
-  }
+  } else if (name === 'triangle') {
   /* v1.1 A7 new sets, all synthesized */
-  else if (name === 'triangle') {
     const tri = dec =>
       bell(2650, dec, [
         [1, 1, 1],
@@ -1725,7 +1726,9 @@ function partyHit(set, v, t, vel, pan) {
     s.connect(g);
     out.connect(M.perc);
     s.start(t);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* ---------- keyboard voices (Rhodes and piano are in 42-voices.js) ---------- */

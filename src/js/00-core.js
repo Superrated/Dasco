@@ -1,11 +1,28 @@
 'use strict';
 const VERSION = '1.029';
+/* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
+   hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
+   came from, so a real bug can no longer hide there. For everyone else nothing changes */
+const QUIET_SEEN = new Set();
+function quiet(e) {
+  try {
+    if (!(typeof isDev === 'function' && isDev())) return;
+    const k = String((e && e.message) || e);
+    if (QUIET_SEEN.has(k)) return;
+    QUIET_SEEN.add(k);
+    console.warn('[Disco Dasco] caught and carried on:', e);
+  } catch (x) {
+    /* never throw from here */
+  }
+}
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
     try {
       spc.call(this, id);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   };
 }
 const $ = s => document.querySelector(s);
@@ -382,7 +399,9 @@ function hookMid() {
       .filter(isFinite)
       .sort((a, b) => a - b);
     if (m.length) v = m[m.length >> 1];
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   HOOKMID = { pat, k, v };
   return v;
 }

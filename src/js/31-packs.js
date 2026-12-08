@@ -78,7 +78,9 @@ function formSheet() {
         saveSoon();
         try {
           refresh();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         closeSheet();
         toast(n + ': ' + formMins(k));
       });
@@ -1279,7 +1281,9 @@ function packTaster(p) {
     if (bld === 'hookTease' && s % 4 === 0)
       try {
         leadNote(t, chordTone(ci, ((s / 4) % 3) + 4, 50), d * 2, false, {});
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
   }
   if (bld === 'riser' || bld === 'stripDown' || bld === 'sweepRiser') riser(b1 + 8 * d, b2);
   if (bld === 'revSnare') revSnare(b2, 0.9);
@@ -1288,7 +1292,9 @@ function packTaster(p) {
   if (bld === 'stringSwell')
     try {
       chordNotes(ci, 62).forEach(m => hsNote(b1 + 4 * d, m, 12 * d, 0));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   if ((bld === 'sweepUp' || bld === 'sweepRiser') && M.sweepLP) {
     M.sweepLP.frequency.cancelScheduledValues(b1);
     M.sweepLP.frequency.setValueAtTime(500, b1);
@@ -1320,11 +1326,15 @@ function packTaster(p) {
     if ([0, 3, 6, 8, 10, 14].includes(s))
       try {
         bassNote(t, root + (s === 6 || s === 14 ? 12 : 0) - (dr === 'octDrop' ? 0 : 0), d * 1.6, { v: 0.9 });
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     if (s === 2 || s === 10)
       try {
         keysNote(t, chordNotes(s < 8 ? ci : ci2, 55), d * 1.5, {});
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
   }
   if (S.tasterResume) {
     S.tasterResume = 0;
@@ -1378,8 +1388,8 @@ function applyBuild(id, at) {
     at(7).noKick = true;
   } else if (id === 'washBuild') {
     at(6).wash = 2;
-  }
-  /* v0.221 */ else if (id === 'crash4') {
+  } else if (id === 'crash4') {
+  /* v0.221 */
     at(7).crash4 = true;
     at(6).roll = at(6).roll || 0.35;
   } else if (id === 'lighten') {
@@ -1413,9 +1423,8 @@ function applyBuild(id, at) {
     }
   } else if (id === 'stringSwell') {
     at(6).strings = at(7).strings = 'swell';
-  }
+  } else if (id === 'chime') {
   /* v1.1 A2 the loop repeats 1 bar, 1/2, 1/4, 1/8 into the drop (no loop loaded: the filter build with the kick out) */
-  else if (id === 'chime') {
     at(7).chime = true;
   } else if (id === 'timp') {
     at(7).timp = true;

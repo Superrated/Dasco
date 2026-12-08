@@ -46,11 +46,15 @@ function rateLoad() {
   let R = {};
   try {
     R = JSON.parse(localStorage.getItem(RATE_KEY)) || {};
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     const O = JSON.parse(localStorage.getItem(RATE_OLD)) || {};
     if (!R.__v182) for (const id in O) if (!R['bass/pat/' + id]) R['bass/pat/' + id] = O[id];
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   return rateMigrate182(rateMigrate181(R));
 }
 /* v0.181: the bass library was rebuilt from Wim's ratings. Ratings of the lines that stayed move to their new numbers; the dropped lines' ratings go. */
@@ -93,7 +97,9 @@ function rateMigrate182(R) {
   if (R.__v182) return R;
   try {
     localStorage.removeItem(RATE_OLD);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const O = {};
   for (const k in R) {
     if (/^bass\/pat\//.test(k) && !/^bass\/pat\/L-/.test(k)) continue;
@@ -108,7 +114,9 @@ function rateMigrate182(R) {
 function rateSave(R) {
   try {
     localStorage.setItem(RATE_KEY, JSON.stringify(R));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
 function ratePool(p, tab) {
@@ -242,7 +250,9 @@ function rateText() {
       let L = [];
       try {
         L = ratePool(p, t);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       L.forEach(x => {
         if (R0[x.id]) R[x.id] = R0[x.id];
       });

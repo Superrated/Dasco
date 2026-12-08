@@ -12,12 +12,16 @@ async function initMI() {
     const url = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
     await ctx.audioWorklet.addModule(url);
     ok = true;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!ok) {
     try {
       await ctx.audioWorklet.addModule('mi-worklet.js');
       ok = true;
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   if (!ok || S.light) return;
   try {
@@ -43,7 +47,9 @@ function dropMI() {
     try {
       MI.port.postMessage({ t: 0, ev: 'panic' });
       MI.disconnect();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     MI = null;
   }
 }
@@ -107,7 +113,10 @@ const LPMUL = {
 };
 /* v1.013 AIR: the contemporary packs sound brighter than the classic ones (the 2019-2023 disco and house hits are shinier): chords, hook, strings and guitar open their filters further */
 const PACK_AIR = { modern: 1.55, garage: 1.4 },
-  packAir = p => (S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank') ? PACK_AIR[S.pack] : 1);
+  packAir = p =>
+    S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank')
+      ? PACK_AIR[S.pack]
+      : 1;
 const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
 function setLPF(p) {
   if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfEff(p), ctx.currentTime, 0.03);

@@ -333,7 +333,9 @@ function feelDrag(cv) {
     on = true;
     try {
       cv.setPointerCapture(ev.pointerId);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     const r = cv.getBoundingClientRect();
     feelDrag.row = clamp(Math.floor((ev.clientY - r.top) / (r.height / FEEL_ROWS.length)), 0, FEEL_ROWS.length - 1);
     set(ev);

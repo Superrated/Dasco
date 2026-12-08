@@ -196,7 +196,9 @@ const SMP_SW = [
 function smpApply() {
   try {
     markSwap();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!M.smpIn) return;
   const t = ctx.currentTime,
     ft = smpFT()[0],
@@ -231,7 +233,9 @@ function smpApply() {
       M.smpLC = BQ('highpass', 20, 0.7);
       try {
         M.smpOut.disconnect();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       M.smpOut.connect(M.smpLC).connect(M.musicBus);
     }
     M.smpLC.frequency.setTargetAtTime(full ? 190 : 20, t, 0.05);
@@ -329,7 +333,9 @@ function sampleIt() {
     refreshWalk();
     /* v1.0 fix: the panel kept saying RECORDING after the take was in */ try {
       if (S.mode === 'walk' && WALK[S.walk.step] === 'sample') drawKnobs('sample');
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     saveSoon();
   };
   /* v0.198: record in the audio worklet, frame-exact. Old way (ScriptProcessor) hears its input two buffers late, so its start point was ~0.19 s early */
@@ -358,12 +364,16 @@ function sampleIt() {
       rn.port.onmessage = e => {
         try {
           node.disconnect(rn);
-        } catch (err) {}
+        } catch (err) {
+          quiet(err);
+        }
         rn.disconnect();
         done(e.data.L, e.data.R);
       };
       return;
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   const BS = 4096,
     sp = ctx.createScriptProcessor(BS, 2, 2),
@@ -390,7 +400,9 @@ function sampleIt() {
       sp.disconnect();
       try {
         node.disconnect(sp);
-      } catch (err) {}
+      } catch (err) {
+        quiet(err);
+      }
       done(L, R);
     }
   };
@@ -475,7 +487,9 @@ function smpStep(x) {
           try {
             const b = document.querySelector('#wknobs .krpt');
             if (b) b.classList.remove('on');
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
         }
         return;
       }
@@ -669,7 +683,9 @@ async function smpStore() {
   try {
     const db = await smpDB();
     db.transaction('smp', 'readwrite').objectStore('smp').put(smpPack(), 'loop');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV = null;
@@ -694,7 +710,9 @@ async function smpForget(startup) {
       else os().delete('prev');
     } else os().delete('prev');
     os().delete('loop');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function smpBack(on) {
   const P = SMP_PREV;
@@ -719,10 +737,14 @@ function smpBack(on) {
         db.transaction('smp', 'readwrite').objectStore('smp').delete('prev');
         try {
           smpApply();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         smpStore();
         refresh();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     })();
     return;
   }
@@ -730,7 +752,9 @@ function smpBack(on) {
   S.smp.on = P.on;
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   smpStore();
 }
 async function smpRestore() {
@@ -742,7 +766,9 @@ async function smpRestore() {
       q.onerror = () => rej(q.error);
     });
     if (v && ctx && !SMP) smpUnpack(v);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* the waveform on the SAMPLE IT page, with the slices and the playhead */

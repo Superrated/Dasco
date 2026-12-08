@@ -101,7 +101,9 @@ function songTilesBuild() {
   }
   try {
     blkPanel();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   songTilesTick();
 }
 /* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, S strings, L loop, V vocals */
@@ -121,7 +123,9 @@ function tileParts(k) {
   let P = null;
   try {
     P = blockPlan(k);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const any = f => !!(P && P.some(f));
   return TILE_L.filter(([q]) =>
     q === 'lead'
@@ -189,7 +193,9 @@ function loopBlkToggle() {
   try {
     blkPanel();
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* play the song from block i (o.fromBar: start inside that block; o.bars: stop again after that many bars) */
 let _audT = null;
@@ -216,14 +222,18 @@ function songJump(i, o) {
         S.auto = false;
         try {
           refresh();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       },
       o.bars * 16 * sd() * 1000 + 120
     );
   }
   try {
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* ---------- the four moments ---------- */
@@ -286,12 +296,16 @@ function packSheet() {
       if (S.plan)
         try {
           S.plan = blockPlan(S.blk, 0);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       S.selAt = null;
       saveSoon();
       try {
         buildBlocks();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       packSheet();
     };
     const head = el('div', 'aphead');
@@ -302,17 +316,7 @@ function packSheet() {
     );
     b.append(
       head,
-      el(
-        'p',
-        '',
-        pk.d.charAt(0).toUpperCase() +
-          pk.d.slice(1) +
-          '. Pack ' +
-          (i + 1) +
-          ' of ' +
-          PACKS.length +
-          '.'
-      )
+      el('p', '', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
     {
       const tg = el('div', 'packtags');
@@ -333,7 +337,9 @@ function packSheet() {
         saveSoon();
         try {
           buildBlocks();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
@@ -348,7 +354,9 @@ function packSheet() {
           try {
             buildBlocks();
             refresh();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           packSheet();
         },
         formOf() === k ? 'on' : ''

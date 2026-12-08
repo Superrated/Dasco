@@ -35,7 +35,9 @@ async function keepAwake(on) {
       wakeLock.release();
       wakeLock = null;
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!wakeVid) {
     wakeVid = document.createElement('video');
     wakeVid.muted = true;
@@ -61,7 +63,9 @@ document.addEventListener(
     if (navigator.vibrate && e.target.closest && e.target.closest('button,.wcard,a.go'))
       try {
         navigator.vibrate(8);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
   },
   { passive: true }
 );
@@ -111,7 +115,9 @@ function wire() {
       if (S.curBar) S.curBar.smp = smpInBlk(S.blk);
       buildBlocks();
       blkPanel();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     refresh();
     saveSoon();
     toast(S.smpWhole ? 'The loop plays through the whole song' : 'The loop plays only in the hook parts');
@@ -198,7 +204,9 @@ wire();
         'dd_prev',
         JSON.stringify({ name: S.loopName || '', s: snapshot(), smpOn: !!(S.smp && S.smp.on), at: Date.now() })
       );
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     if (had) setTimeout(() => toast('Fresh groove! Your last one: MENU → ↶ BRING BACK'), 1200);
   }
   newLoop(true);
@@ -213,7 +221,9 @@ dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(
 try {
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname))
     navigator.serviceWorker.register('sw.js').catch(() => {});
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 
 /* ---------- INSTALL as a phone app (like Gliss) ----------
    On the GitHub Pages version: Android/Chrome offers a real install, iPhone gets the Share > Add to Home Screen steps.
@@ -241,7 +251,9 @@ function installRow() {
         instEv.prompt();
         try {
           await instEv.userChoice;
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         instEv = null;
         return;
       }
@@ -274,7 +286,9 @@ try {
     navigator.serviceWorker.addEventListener('controllerchange', () =>
       toast('A new version of Disco Dasco is ready. Reopen the app to use it.')
     );
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 /* v1.0 HOW IT WORKS: three screens on the first visit (and in the MENU any time) */
 const TOUR = [
   [
@@ -329,7 +343,9 @@ function tourSheet(i) {
 function tourDone() {
   try {
     localStorage.setItem('dd_tour', '1');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 setTimeout(() => {
   try {
@@ -337,7 +353,9 @@ setTimeout(() => {
     window.TOUR_ON = 1;
     tourDone();
     tourSheet(0);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }, 900);
 /* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
 setTimeout(() => {
@@ -354,11 +372,15 @@ setTimeout(() => {
           btn('NEVER ASK', () => {
             try {
               localStorage.setItem('dd_inst_never', '1');
-            } catch (e) {}
+            } catch (e) {
+              quiet(e);
+            }
             closeSheet();
           })
         )
       );
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }, 1500);

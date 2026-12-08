@@ -81,7 +81,9 @@ function subNote(t, m, len, o) {
       M.subEnd = t + len + 0.2;
       try {
         M.subO.stop(t + len + 0.3);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
     return {
       stop(at) {
@@ -106,7 +108,9 @@ function subNote(t, m, len, o) {
       g.gain.setTargetAtTime(0, at, 0.035);
       try {
         o2.stop(at + 0.3);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
   };
 }
@@ -198,7 +202,9 @@ function bassNote(t, m, len, o) {
       [saw, sub, src].forEach(x => {
         try {
           x.stop(at + 0.3);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       });
     }
   };
@@ -843,7 +849,9 @@ function leadNote(t, m, len, slide, op) {
       os.concat([lfo]).forEach(o => {
         try {
           o.stop(at + 0.4);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       });
     }
   };

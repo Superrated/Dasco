@@ -5,7 +5,9 @@ function mineLoad() {
   let L = [];
   try {
     L = JSON.parse(localStorage.getItem(MINE_KEY)) || [];
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   L.forEach(H => {
     H.own = 1;
     if (!HOOK_LIB.some(x => x.own && x.n === H.n)) HOOK_LIB.push(H);
@@ -110,7 +112,9 @@ function mineTidy(p) {
     else
       try {
         applyCard(card(p, true));
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
   }
   MINE_PRE = null;
 }
@@ -244,7 +248,9 @@ function mineLib(b, p) {
         const q = parseBass(x.line, 0.6),
           n = q.filter(e => e && !e.ghost).length;
         info = Math.round(n / (q.length / 16)) + ' notes a bar';
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     it.append(el('b', '', nm), el('small', '', (r === 'keep' ? '★ ' : r === 'maybe' ? '☆ ' : '') + info));
     it.addEventListener('click', () => {
       ensureAudio();
@@ -376,7 +382,9 @@ function mineMy(b, p) {
             else
               try {
                 applyCard(card(p, true));
-              } catch (e) {}
+              } catch (e) {
+                quiet(e);
+              }
             MINE_BACK = mineSnap(p);
             refreshWalk();
             sgtSay('"' + n + '" is gone.');
@@ -428,7 +436,9 @@ const MINE2_KEY = 'dd_mine2';
 let MINE2 = { bass: [], keys: [] };
 try {
   MINE2 = { bass: [], keys: [], ...(JSON.parse(localStorage.getItem(MINE2_KEY)) || {}) };
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 const mineOwn = p => (p === 'lead' ? HOOK_LIB.filter(H => H.own && !H.del) : MINE2[p] || (MINE2[p] = []));
 /* string lines written before v1.0 used 10 steps from scale note 7: move them onto the new 15-step range so they sound the same */
 (MINE2.hstr || []).forEach(O => {
@@ -611,7 +621,9 @@ const MINE_W = {
           Math.min(0.5, e[2] * sd()),
           { v: 0.9 }
         );
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   keys: {
@@ -648,7 +660,9 @@ const MINE_W = {
     play: (e, ci) => {
       try {
         keysNote(ctx.currentTime + 0.01, chordNotes(ci, 55), 0.25, {});
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   }
 };
@@ -736,7 +750,9 @@ Object.assign(MINE_W, {
         else if (r === 'cp') clap(t, v);
         else if (r === 'rim') hit('rim', t, v * 0.5, -0.15, M.drums);
         else hat(t, r === 'oh', v);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   perc: {
@@ -780,7 +796,9 @@ Object.assign(MINE_W, {
         else if (r === 'sh') shaker(t, v);
         else if (r === 'cb') cowbell(t, v);
         else tamb(t, v);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   chank: {
@@ -841,7 +859,9 @@ Object.assign(MINE_W, {
     play: (e, ci) => {
       try {
         chankHit(ctx.currentTime + 0.01, gtrVoicing(ci), GL[e[1]], false, e[5] != null ? VEL_GAIN[e[5]] / 0.9 : 1);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   /* v1.0: string lines span 2 octaves (15 steps), reaching lower than before; step 0 = scale note 2 */
@@ -916,7 +936,9 @@ Object.assign(MINE_W, {
     play: (e, ci) => {
       try {
         hsNote(ctx.currentTime + 0.01, hsPitch({ t: 'line', i: 2 + e[1] }, ci), Math.min(0.8, e[2] * sd()), false);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   }
 });
@@ -1222,7 +1244,9 @@ const MINE_WS = {
         false,
         {}
       );
-    } catch (x) {}
+    } catch (x) {
+      quiet(x);
+    }
   }
 };
 const mineW = (p, O) => (p === 'lead' && O && O.mode && O.mode !== 'chord' ? MINE_WS : MINE_W[p]);
@@ -1263,7 +1287,9 @@ function mineWrite(b, p) {
     S.mineWriting = p;
     try {
       regen(p);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   if (!O) {
     const go = from => {
@@ -1362,7 +1388,9 @@ function mineWrite(b, p) {
       if (e && ctx)
         try {
           W.play(e, ciAt(s));
-        } catch (x) {}
+        } catch (x) {
+          quiet(x);
+        }
     },
     ci = mineCi(p, bar);
   /* a bar as a clip: melodic = its notes, drums = its notes per lane (loudness travels with the notes) */
@@ -1514,7 +1542,9 @@ function mineWrite(b, p) {
         moved = false;
         try {
           t.setPointerCapture(ev.pointerId);
-        } catch (x) {}
+        } catch (x) {
+          quiet(x);
+        }
       });
       t.addEventListener('pointermove', ev => {
         if (y0 == null) return;
@@ -1596,9 +1626,8 @@ function mineWrite(b, p) {
       rr.append(x);
     });
     b.append(rr);
-  }
+  } else {
   /* NOTE BAR: every note of the part in a row (two rows when there are more than 11, the high ones on top), named for this bar's chord */
-  else {
     b.classList.add('ladmode');
     const n = W.max + 1,
       cols = n > 11 ? Math.ceil(n / 2) : n,
@@ -1650,9 +1679,8 @@ function mineWrite(b, p) {
       L.append(x);
     });
     b.append(L);
-  }
+  } else if (!E && !barEmpty(bar) && W.ans) {
   /* helpers for a bar that has notes (hooks): ANSWER writes the next bar as a reply (same rhythm, ending on the home note), PASSING fills the jumps with the notes in between */
-  else if (!E && !barEmpty(bar) && W.ans) {
     const A = [
       [
         '✨ ANSWER IN BAR ' + (((bar + 1) % NB) + 1),
@@ -1713,8 +1741,14 @@ function mineWrite(b, p) {
         () => {
           snap();
           const cl = getBar(0).map(x => x.slice());
-          putBar(1, cl.map(x => x.slice()));
-          putBar(2, cl.map(x => x.slice()));
+          putBar(
+            1,
+            cl.map(x => x.slice())
+          );
+          putBar(
+            2,
+            cl.map(x => x.slice())
+          );
           const c4 = cl.map(x => x.slice()),
             last = c4[c4.length - 1];
           if (last) {
@@ -1920,7 +1954,9 @@ function mineArp(b) {
     saveSoon();
     try {
       refreshWalk();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   const mask = () => (P.spec && P.spec.mask) || 'xxxxxxxxxxxxxxxx',
     setMask = m => {
@@ -2082,7 +2118,9 @@ function mineLive(b, p, W, O, rw, snap) {
       ensureAudio();
       try {
         x.setPointerCapture(ev.pointerId);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       x.classList.add('hit');
       let st = mineLiveStep();
       if (st != null) st %= LL();
@@ -2091,11 +2129,15 @@ function mineLive(b, p, W, O, rw, snap) {
         S.mineRow = k;
         try {
           W.play([0, 2, 1]);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       } else
         try {
           W.play([0, k, 4], ci);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       held = { x, t: ctx.currentTime, e: null };
       if (!S.mineRec || st == null) return;
       if (lastPass !== passId()) {
@@ -2267,7 +2309,9 @@ function mineNameSheet(p, O, back) {
       try {
         inp.focus();
         inp.select();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 50);
   });
 }

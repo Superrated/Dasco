@@ -6434,12 +6434,29 @@ registerProcessor('dd-tap', DdTap);
 /* ===== 00-core.js ===== */
 'use strict';
 const VERSION = '1.029';
+/* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
+   hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
+   came from, so a real bug can no longer hide there. For everyone else nothing changes */
+const QUIET_SEEN = new Set();
+function quiet(e) {
+  try {
+    if (!(typeof isDev === 'function' && isDev())) return;
+    const k = String((e && e.message) || e);
+    if (QUIET_SEEN.has(k)) return;
+    QUIET_SEEN.add(k);
+    console.warn('[Disco Dasco] caught and carried on:', e);
+  } catch (x) {
+    /* never throw from here */
+  }
+}
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
     try {
       spc.call(this, id);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   };
 }
 const $ = s => document.querySelector(s);
@@ -6816,7 +6833,9 @@ function hookMid() {
       .filter(isFinite)
       .sort((a, b) => a - b);
     if (m.length) v = m[m.length >> 1];
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   HOOKMID = { pat, k, v };
   return v;
 }
@@ -11681,20 +11700,16 @@ const GEN = {
     } else if (st === 'stab') {
       p[0] = { t: 'stab' };
       p[30] = { t: 'hit' };
-    }
+    } else if (st === 'offbeat') {
     /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
-    else if (st === 'offbeat') {
       [2, 6, 10, 18, 22, 26, 30].forEach((s, k) => {
         p[s] = { t: 'hit', v: k === 2 || k === 6 ? 1 : 0.7 };
       });
-    }
-    /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */ else if (
-      st === 'trem'
-    ) {
+    } else if (st === 'trem') {
+    /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */
       for (let s = 0; s < 32; s++) if (s % 16 < 8) p[s] = { t: 'trem', v: s % 4 === 0 ? 1 : 0.6 };
-    }
+    } else if (st === 'falls') {
     /* research: fast falling notes on every beat, high octave notes held through the chord changes, a long swell with quick repeats on top */
-    else if (st === 'falls') {
       [0, 4, 8, 12, 16, 20, 24, 28].forEach((s, k) => {
         p[s] = { t: 'drip', v: k % 4 === 0 ? 1 : 0.8 };
       });
@@ -11703,9 +11718,8 @@ const GEN = {
       p[0] = { t: 'swell', len: 15 };
       for (let s = 2; s < 32; s += 2) if (s !== 16) p[s] = { t: 'trem', v: s % 4 === 2 ? 0.8 : 0.55 };
       p[16] = { t: 'swell', len: 15 };
-    }
+    } else if (st === 'bloom') {
     /* v0.148: 23 more styles, built from the same string moves */
-    else if (st === 'bloom') {
       p[0] = { t: 'swell', len: 30 };
     } else if (st === 'pushed') {
       [6, 14, 22, 30].forEach((s, k) => {
@@ -11774,10 +11788,9 @@ const GEN = {
         p[s] = { t: 'line', i: 11 + k, len: 2 };
       });
       p[16] = { t: 'swell', len: 14 };
-    }
+    } else if (st === 'pedal') {
     /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
      and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes that lead to the chord note they land on (see hsPitch) */
-    else if (st === 'pedal') {
       p = Array(64).fill(null);
       const L = (s, i, len, o) => {
         p[s] = Object.assign({ t: 'line', i, len, pk: 1 }, i === 11 ? { ped: 1 } : {}, o || {});
@@ -11922,7 +11935,11 @@ function hookShape(H) {
   if (H.own) return evLoop(H.ev, H.bars);
   if (H._shaped && H._shapedFrom === H.ev) return H._shaped;
   const ev = evLoop(H.ev, H.bars).map(e => e.slice()),
-    bar = b => ev.filter(e => Math.floor(e[0] / 16) === b).map(e => (e[0] % 16) + ':' + e[1] + ':' + (e[4] || 0)).join(' '),
+    bar = b =>
+      ev
+        .filter(e => Math.floor(e[0] / 16) === b)
+        .map(e => (e[0] % 16) + ':' + e[1] + ':' + (e[4] || 0))
+        .join(' '),
     B = [0, 1, 2, 3].map(bar),
     rep = B[0] === B[1] || B[0] === B[2] || B[2] === B[3] || B[1] === B[3],
     L = SHAPE_KIND[H.r];
@@ -12142,7 +12159,9 @@ function mineWritingEnd() {
   try {
     regen(p);
     dirty();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function shapeIt(p) {
   const P = S.players[p];
@@ -12608,12 +12627,16 @@ function blockPlan(k, v) {
   try {
     packMove(P, k, v || 0);
     packWild(P, k, v || 0);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* the BASS BREAK has the last word over the pack's own break moves */
   if (k === 5 && typeof packBassBrk === 'function' && packBassBrk()) bassBreak(P);
   try {
     blkApply(P, k);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   return P;
 }
 /* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
@@ -12848,7 +12871,9 @@ function formSheet() {
         saveSoon();
         try {
           refresh();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         closeSheet();
         toast(n + ': ' + formMins(k));
       });
@@ -14049,7 +14074,9 @@ function packTaster(p) {
     if (bld === 'hookTease' && s % 4 === 0)
       try {
         leadNote(t, chordTone(ci, ((s / 4) % 3) + 4, 50), d * 2, false, {});
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
   }
   if (bld === 'riser' || bld === 'stripDown' || bld === 'sweepRiser') riser(b1 + 8 * d, b2);
   if (bld === 'revSnare') revSnare(b2, 0.9);
@@ -14058,7 +14085,9 @@ function packTaster(p) {
   if (bld === 'stringSwell')
     try {
       chordNotes(ci, 62).forEach(m => hsNote(b1 + 4 * d, m, 12 * d, 0));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   if ((bld === 'sweepUp' || bld === 'sweepRiser') && M.sweepLP) {
     M.sweepLP.frequency.cancelScheduledValues(b1);
     M.sweepLP.frequency.setValueAtTime(500, b1);
@@ -14090,11 +14119,15 @@ function packTaster(p) {
     if ([0, 3, 6, 8, 10, 14].includes(s))
       try {
         bassNote(t, root + (s === 6 || s === 14 ? 12 : 0) - (dr === 'octDrop' ? 0 : 0), d * 1.6, { v: 0.9 });
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     if (s === 2 || s === 10)
       try {
         keysNote(t, chordNotes(s < 8 ? ci : ci2, 55), d * 1.5, {});
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
   }
   if (S.tasterResume) {
     S.tasterResume = 0;
@@ -14148,8 +14181,8 @@ function applyBuild(id, at) {
     at(7).noKick = true;
   } else if (id === 'washBuild') {
     at(6).wash = 2;
-  }
-  /* v0.221 */ else if (id === 'crash4') {
+  } else if (id === 'crash4') {
+  /* v0.221 */
     at(7).crash4 = true;
     at(6).roll = at(6).roll || 0.35;
   } else if (id === 'lighten') {
@@ -14183,9 +14216,8 @@ function applyBuild(id, at) {
     }
   } else if (id === 'stringSwell') {
     at(6).strings = at(7).strings = 'swell';
-  }
+  } else if (id === 'chime') {
   /* v1.1 A2 the loop repeats 1 bar, 1/2, 1/4, 1/8 into the drop (no loop loaded: the filter build with the kick out) */
-  else if (id === 'chime') {
     at(7).chime = true;
   } else if (id === 'timp') {
     at(7).timp = true;
@@ -14338,7 +14370,9 @@ function pluckOn(p, t) {
     f.Q.setValueAtTime(0.8 + v * 7.5, t);
     f.frequency.setValueAtTime(peak, t);
     f.frequency.setTargetAtTime(close, t + 0.004, 0.03 + 0.11 * v);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function applyWeight(p) {
   if (M.wt && M.wt[p]) M.wt[p].gain.value = (kn(p, 'weight', 0.5) - 0.5) * 28;
@@ -14379,7 +14413,9 @@ function attOn(p, t) {
     g.cancelScheduledValues(t);
     g.setValueAtTime(0.03, t);
     g.linearRampToValueAtTime(1, t + a);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* strings: attack, length and tone go into each note */
 const strAtt = base => Math.max(base, attSecs('hstr'));
@@ -14455,7 +14491,9 @@ function evoTick(t, barDur) {
       d.cancelScheduledValues(t);
       d.setValueAtTime(d.value, t);
       d.linearRampToValueAtTime(c, t + barDur);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   });
   if (M.roomSend) {
     const base = M.roomBase0 ?? (M.roomBase0 = M.roomSend.gain.value),
@@ -14928,7 +14966,7 @@ function blkApply(P, k) {
 /* the song order with REPEAT applied: each run of the same block becomes 1, 2 or 3 of it */
 function repOrder(F) {
   const out = [];
-  for (let i = 0; i < F.length;) {
+  for (let i = 0; i < F.length; ) {
     let j = i;
     while (j < F.length && F[j] === F[i]) j++;
     const r = blkSet(BLOCKS[F[i]].id).rep,
@@ -15066,7 +15104,9 @@ function blkRedo() {
   }
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   blkPanel();
   saveSoon();
 }
@@ -15174,7 +15214,9 @@ function songTilesBuild() {
   }
   try {
     blkPanel();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   songTilesTick();
 }
 /* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, S strings, L loop, V vocals */
@@ -15194,7 +15236,9 @@ function tileParts(k) {
   let P = null;
   try {
     P = blockPlan(k);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const any = f => !!(P && P.some(f));
   return TILE_L.filter(([q]) =>
     q === 'lead'
@@ -15262,7 +15306,9 @@ function loopBlkToggle() {
   try {
     blkPanel();
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* play the song from block i (o.fromBar: start inside that block; o.bars: stop again after that many bars) */
 let _audT = null;
@@ -15289,14 +15335,18 @@ function songJump(i, o) {
         S.auto = false;
         try {
           refresh();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       },
       o.bars * 16 * sd() * 1000 + 120
     );
   }
   try {
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* ---------- the four moments ---------- */
@@ -15359,12 +15409,16 @@ function packSheet() {
       if (S.plan)
         try {
           S.plan = blockPlan(S.blk, 0);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       S.selAt = null;
       saveSoon();
       try {
         buildBlocks();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       packSheet();
     };
     const head = el('div', 'aphead');
@@ -15375,17 +15429,7 @@ function packSheet() {
     );
     b.append(
       head,
-      el(
-        'p',
-        '',
-        pk.d.charAt(0).toUpperCase() +
-          pk.d.slice(1) +
-          '. Pack ' +
-          (i + 1) +
-          ' of ' +
-          PACKS.length +
-          '.'
-      )
+      el('p', '', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
     {
       const tg = el('div', 'packtags');
@@ -15406,7 +15450,9 @@ function packSheet() {
         saveSoon();
         try {
           buildBlocks();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
@@ -15421,7 +15467,9 @@ function packSheet() {
           try {
             buildBlocks();
             refresh();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           packSheet();
         },
         formOf() === k ? 'on' : ''
@@ -16198,7 +16246,9 @@ function ensureAudio() {
   vinylOn();
   try {
     applyMaster();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* v1.1 PHASED HATS: the drums and percussion above 5 kHz through a 4-stage phaser that sweeps once per bar, added on top */
 function hatPhaserInit() {
@@ -16234,16 +16284,22 @@ function setWah() {
 function setTempoNodes() {
   try {
     miPost({ ev: 'cfg', bpm: S.bpm });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (typeof smpPlayBuf === 'function' && SMP && ctx)
     setTimeout(() => {
       try {
         smpPlayBuf(false);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 0);
   try {
     syncMotion();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (ctx) {
     M.echo.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
     if (M.bEchoD) M.bEchoD.delayTime.setTargetAtTime(60 / S.bpm / 4, ctx.currentTime, 0.05);
@@ -16337,7 +16393,9 @@ const PUMP_OWN = {
 function pumpAt(t) {
   try {
     smpPumpAt(t);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v0.227: shakers duck under the kick too, so they breathe with it */ if (M.shk) {
     M.shk.gain.cancelScheduledValues(t);
     M.shk.gain.setTargetAtTime(0.5, t, 0.003);
@@ -16408,10 +16466,14 @@ function resetAudio(keep, quiet) {
   if (was) stop();
   try {
     dropMI();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     if (ctx) ctx.close();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   ctx = null;
   for (const k in M) delete M[k];
   if (!keep) {
@@ -16430,7 +16492,9 @@ function stopAndReset() {
   if (!ctx) return;
   try {
     M.master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   clearTimeout(S.rsT);
   S.rsT = setTimeout(() => {
     if (!S.playing) resetAudio(true, true);
@@ -16579,10 +16643,14 @@ function tplSetup() {
     urls = [];
   try {
     urls.push('data:application/javascript;base64,' + btoa(TPL_CODE));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     urls.push(URL.createObjectURL(new Blob([TPL_CODE], { type: 'application/javascript' })));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const load = i => (i >= urls.length ? Promise.reject() : c.audioWorklet.addModule(urls[i]).catch(() => load(i + 1)));
   load(0)
     .then(() => {
@@ -16600,10 +16668,14 @@ function tplSetup() {
       };
       try {
         M.comp.disconnect(M.out);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       try {
         M.air.disconnect(M.comp);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       M.air.connect(n);
       n.connect(M.out);
       M.tpl = n;
@@ -17703,7 +17775,9 @@ function hit(name, t, vel, pan, bus, room) {
     s.onended = () => {
       try {
         g.disconnect();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     };
     s.start(t);
     return;
@@ -17722,7 +17796,9 @@ function hat(t, open, vel) {
   if (M.oh) {
     try {
       M.oh.gain.setTargetAtTime(0, t, 0.006);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     M.oh = null;
   }
   const mk = morphKit('drums');
@@ -17749,7 +17825,9 @@ function hatX(t, kind, vel) {
   if (M.oh) {
     try {
       M.oh.gain.setTargetAtTime(0, t, 0.006);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     M.oh = null;
   }
   const b = kit()[kind];
@@ -17797,7 +17875,9 @@ const kitBack = i => {
   let id = '';
   try {
     id = sndId('drums');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const k = KIT_BACK[id];
   return k ? Math.pow(10, k[i] / 20) : 1;
 };
@@ -18578,7 +18658,9 @@ function subNote(t, m, len, o) {
       M.subEnd = t + len + 0.2;
       try {
         M.subO.stop(t + len + 0.3);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
     return {
       stop(at) {
@@ -18603,7 +18685,9 @@ function subNote(t, m, len, o) {
       g.gain.setTargetAtTime(0, at, 0.035);
       try {
         o2.stop(at + 0.3);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
   };
 }
@@ -18695,7 +18779,9 @@ function bassNote(t, m, len, o) {
       [saw, sub, src].forEach(x => {
         try {
           x.stop(at + 0.3);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       });
     }
   };
@@ -19340,7 +19426,9 @@ function leadNote(t, m, len, slide, op) {
       os.concat([lfo]).forEach(o => {
         try {
           o.stop(at + 0.4);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       });
     }
   };
@@ -19557,12 +19645,16 @@ async function initMI() {
     const url = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
     await ctx.audioWorklet.addModule(url);
     ok = true;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!ok) {
     try {
       await ctx.audioWorklet.addModule('mi-worklet.js');
       ok = true;
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   if (!ok || S.light) return;
   try {
@@ -19588,7 +19680,9 @@ function dropMI() {
     try {
       MI.port.postMessage({ t: 0, ev: 'panic' });
       MI.disconnect();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     MI = null;
   }
 }
@@ -19652,7 +19746,10 @@ const LPMUL = {
 };
 /* v1.013 AIR: the contemporary packs sound brighter than the classic ones (the 2019-2023 disco and house hits are shinier): chords, hook, strings and guitar open their filters further */
 const PACK_AIR = { modern: 1.55, garage: 1.4 },
-  packAir = p => (S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank') ? PACK_AIR[S.pack] : 1);
+  packAir = p =>
+    S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank')
+      ? PACK_AIR[S.pack]
+      : 1;
 const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
 function setLPF(p) {
   if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfEff(p), ctx.currentTime, 0.03);
@@ -19674,7 +19771,9 @@ function playVox(i, t) {
     v.live.forEach(s => {
       try {
         s.stop(t);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     });
   v.live = [];
   const rate = Math.pow(2, v.tune / 12),
@@ -19687,11 +19786,15 @@ function playVox(i, t) {
     try {
       q.liveG.gain.cancelScheduledValues(t);
       q.liveG.gain.setTargetAtTime(0, t, 0.007);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     (q.live || []).forEach(src => {
       try {
         src.stop(t + 0.06);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     });
     q.liveEnd = t;
   });
@@ -20119,7 +20222,9 @@ function voxTrimSheet(i) {
     if (pv) {
       try {
         pv.stop();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       pv = null;
     }
   };
@@ -20178,7 +20283,9 @@ function voxTrimSheet(i) {
       draw();
       try {
         cv.setPointerCapture(e.pointerId);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     });
     cv.addEventListener('pointermove', e => {
       if (!drag) return;
@@ -21674,7 +21781,9 @@ function strBody() {
 function applySounds() {
   try {
     applyTone('hstr');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!ctx || !M.gHP) return;
   const t = ctx.currentTime,
     P = gtrP();
@@ -21986,9 +22095,8 @@ function renderPerc(name) {
     K.congaH = drum(69, 0.3, 2, 0, 0.12);
     K.congaL = drum(62, 0.35, 2, 0, 0.12);
     K.cb = drum(81, 0.15, 1.5, 0, 0.05);
-  }
+  } else if (name === 'triangle') {
   /* v1.1 A7 new sets, all synthesized */
-  else if (name === 'triangle') {
     const tri = dec =>
       bell(2650, dec, [
         [1, 1, 1],
@@ -22100,7 +22208,9 @@ function partyHit(set, v, t, vel, pan) {
     s.connect(g);
     out.connect(M.perc);
     s.start(t);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* ---------- keyboard voices (Rhodes and piano are in 42-voices.js) ---------- */
@@ -23989,7 +24099,9 @@ function goStep(i) {
   ) {
     try {
       digAhead();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   if (WALK[i] === 'sample') S.walk.smpOk = true;
   if (WALK[i] !== 'sample') S.smpSolo = false;
@@ -24633,7 +24745,8 @@ let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in i
    FULL: everything. A first start opens in SIMPLE; anyone who used the app before keeps FULL. The switch is in SETTINGS */
 let VIEW = null;
 try {
-  VIEW = localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') || navigator.webdriver ? 'full' : 'simple');
+  VIEW =
+    localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') || navigator.webdriver ? 'full' : 'simple');
 } catch (e) {
   VIEW = 'full';
 }
@@ -24642,7 +24755,9 @@ function setView(v) {
   VIEW = v;
   try {
     localStorage.setItem('dd_view', v);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN/;
 function knobsFor(p) {
@@ -24728,7 +24843,9 @@ function knobsFor(p) {
   if (kpg === 'sound') {
     filt();
     sndKnobs(p, add);
-    const i = K.findIndex(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
+    const i = K.findIndex(
+      k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE'))
+    );
     if (i > 0) K.splice(i, 1);
     return K;
   }
@@ -24743,7 +24860,9 @@ function knobsFor(p) {
             setKn(p, id, v);
             try {
               keysMove();
-            } catch (e) {}
+            } catch (e) {
+              quiet(e);
+            }
           },
           pc
         );
@@ -25043,7 +25162,9 @@ function knobsFor(p) {
   if (kpg === 'mix' && !KN_MIXER) {
     const T = [];
     sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
-    const m = T.find(k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE')));
+    const m = T.find(
+      k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE'))
+    );
     if (m) K.push(m);
     else filt();
   } else filt();
@@ -25115,7 +25236,9 @@ const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind());
 function drawKnobs(p) {
   try {
     markSwap();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (S.kPg && S.kPg[p] === 'move' && !(p === 'keys' && keysMoves())) S.kPg[p] = 'notes';
   const box = $('#wknobs');
   box.textContent = '';
@@ -25855,7 +25978,9 @@ function sgtTip(kind, p, x) {
     const f = typeof L === 'function' ? L(p, x) : L;
     const a = Array.isArray(f) ? f : [f];
     if (a.length) sgtSay(a[Math.floor(Math.random() * a.length)]);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const SGT_TIPS = {
   reroll: [
@@ -26328,7 +26453,9 @@ function newLoop(startup) {
     setTempoNodes();
     applySounds();
     if (ctx) kit();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   regenAll(true);
   S.mode = 'walk';
   goStep(0);
@@ -26480,7 +26607,9 @@ function crateSave(name) {
   ) {
     try {
       grooveAudioSave(name).then(() => auSweep());
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
 }
 /* v1.0 strings pass: a groove saved before it (no strV) keeps the strings it was made with: the darker filter, its old level and the run at the end.
@@ -26514,7 +26643,9 @@ function crateLoad(i) {
   grooveApply(x);
   try {
     grooveAudioLoad(x);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   closeSheet();
   enterTrack();
   toast('Loaded "' + x.name + '"');
@@ -26857,7 +26988,9 @@ function feelDrag(cv) {
     on = true;
     try {
       cv.setPointerCapture(ev.pointerId);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     const r = cv.getBoundingClientRect();
     feelDrag.row = clamp(Math.floor((ev.clientY - r.top) / (r.height / FEEL_ROWS.length)), 0, FEEL_ROWS.length - 1);
     set(ev);
@@ -27080,7 +27213,9 @@ function smpTop(p) {
       smpMixSet(digRole());
       try {
         smpApply();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       sgtSay(
         'Kept, the band is back. ' +
           { full: 'It sits on top of the band', lead: 'It takes over the hook', keys: 'It takes over the chords' }[
@@ -27159,7 +27294,9 @@ function smpTop(p) {
     if (n && !S.playing) start();
     try {
       smpApply();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     sgtSay(['Back to the live band.', 'Loop on, with the band.', 'Solo: only the loop. Tune it in, then tap ON.'][n]);
     redo();
     saveSoon();
@@ -27168,7 +27305,9 @@ function smpTop(p) {
       smpMixSet(k);
       try {
         smpApply();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       saveSoon();
       redo();
       sgtSay(
@@ -27356,7 +27495,9 @@ function pickBpm(c) {
   sgtSay(rnd(SGT.bpm.ok) + ' ' + c.bpm + ' BPM: ' + c.sub + '.');
   try {
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   refreshWalk();
   saveSoon();
 }
@@ -27417,7 +27558,9 @@ function newGrooveAsk() {
 function newGrooveGo() {
   try {
     localStorage.setItem('dd_prev', JSON.stringify({ name: S.loopName || '', s: snapshot(), at: Date.now() }));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   newLoop();
   toast('New groove! Changed your mind? MENU → ↶ BRING BACK');
 }
@@ -27425,13 +27568,17 @@ function bringBack() {
   let x = null;
   try {
     x = JSON.parse(localStorage.getItem('dd_prev'));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!x) return;
   Object.assign(S, strKeepOld(JSON.parse(JSON.stringify(x.s))));
   S.loopName = x.name;
   try {
     localStorage.removeItem('dd_prev');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.0: after opening another groove from MY GROOVES, the one you left comes back with exactly its own loop and vocals (none included) */ if (
     typeof LIB_UNDO !== 'undefined' &&
     LIB_UNDO
@@ -27445,7 +27592,9 @@ function bringBack() {
     });
     try {
       smpApply();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     smpSlotSync();
   } else if (typeof smpBack === 'function') smpBack(x.smpOn);
   applyScale();
@@ -27690,7 +27839,9 @@ function hintGet(k) {
 function hintPut(k, o) {
   try {
     localStorage.setItem(k, JSON.stringify(o));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const hintText = b => (b.textContent || '').trim().replace(/\s+/g, ' ').toUpperCase();
 /* the visible button whose label starts with this text (sheets and the top bar don't count) */
@@ -28320,11 +28471,15 @@ function rateLoad() {
   let R = {};
   try {
     R = JSON.parse(localStorage.getItem(RATE_KEY)) || {};
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     const O = JSON.parse(localStorage.getItem(RATE_OLD)) || {};
     if (!R.__v182) for (const id in O) if (!R['bass/pat/' + id]) R['bass/pat/' + id] = O[id];
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   return rateMigrate182(rateMigrate181(R));
 }
 /* v0.181: the bass library was rebuilt from Wim's ratings. Ratings of the lines that stayed move to their new numbers; the dropped lines' ratings go. */
@@ -28367,7 +28522,9 @@ function rateMigrate182(R) {
   if (R.__v182) return R;
   try {
     localStorage.removeItem(RATE_OLD);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const O = {};
   for (const k in R) {
     if (/^bass\/pat\//.test(k) && !/^bass\/pat\/L-/.test(k)) continue;
@@ -28382,7 +28539,9 @@ function rateMigrate182(R) {
 function rateSave(R) {
   try {
     localStorage.setItem(RATE_KEY, JSON.stringify(R));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
 function ratePool(p, tab) {
@@ -28516,7 +28675,9 @@ function rateText() {
       let L = [];
       try {
         L = ratePool(p, t);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       L.forEach(x => {
         if (R0[x.id]) R[x.id] = R0[x.id];
       });
@@ -29035,7 +29196,9 @@ function rollEdit(cv, p) {
     ROLLV.hold = true;
     try {
       cv.setPointerCapture(ev.pointerId);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     if (i >= 0)
       down.lt = setTimeout(() => {
         if (!down || down.moved) return;
@@ -29151,7 +29314,9 @@ function slotSheet(k, after) {
         S.slots[k] = i;
         try {
           pianoChord(ctx.currentTime + 0.02, chordNotes(i, 60), 0.9, 0.08);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         dirty();
         saveSoon();
         [...g.children].forEach((y, j) => y.classList.toggle('on', j === i));
@@ -29325,7 +29490,8 @@ function humSheet() {
               st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
               return;
             }
-            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or change notes with ✎ EDIT NOTES.';
+            st.textContent =
+              'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or change notes with ✎ EDIT NOTES.';
             ed.hidden = false;
             if (!S.playing) start();
           });
@@ -29555,7 +29721,9 @@ const SMP_SW = [
 function smpApply() {
   try {
     markSwap();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!M.smpIn) return;
   const t = ctx.currentTime,
     ft = smpFT()[0],
@@ -29590,7 +29758,9 @@ function smpApply() {
       M.smpLC = BQ('highpass', 20, 0.7);
       try {
         M.smpOut.disconnect();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       M.smpOut.connect(M.smpLC).connect(M.musicBus);
     }
     M.smpLC.frequency.setTargetAtTime(full ? 190 : 20, t, 0.05);
@@ -29688,7 +29858,9 @@ function sampleIt() {
     refreshWalk();
     /* v1.0 fix: the panel kept saying RECORDING after the take was in */ try {
       if (S.mode === 'walk' && WALK[S.walk.step] === 'sample') drawKnobs('sample');
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     saveSoon();
   };
   /* v0.198: record in the audio worklet, frame-exact. Old way (ScriptProcessor) hears its input two buffers late, so its start point was ~0.19 s early */
@@ -29717,12 +29889,16 @@ function sampleIt() {
       rn.port.onmessage = e => {
         try {
           node.disconnect(rn);
-        } catch (err) {}
+        } catch (err) {
+          quiet(err);
+        }
         rn.disconnect();
         done(e.data.L, e.data.R);
       };
       return;
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   const BS = 4096,
     sp = ctx.createScriptProcessor(BS, 2, 2),
@@ -29749,7 +29925,9 @@ function sampleIt() {
       sp.disconnect();
       try {
         node.disconnect(sp);
-      } catch (err) {}
+      } catch (err) {
+        quiet(err);
+      }
       done(L, R);
     }
   };
@@ -29834,7 +30012,9 @@ function smpStep(x) {
           try {
             const b = document.querySelector('#wknobs .krpt');
             if (b) b.classList.remove('on');
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
         }
         return;
       }
@@ -30028,7 +30208,9 @@ async function smpStore() {
   try {
     const db = await smpDB();
     db.transaction('smp', 'readwrite').objectStore('smp').put(smpPack(), 'loop');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV = null;
@@ -30053,7 +30235,9 @@ async function smpForget(startup) {
       else os().delete('prev');
     } else os().delete('prev');
     os().delete('loop');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function smpBack(on) {
   const P = SMP_PREV;
@@ -30078,10 +30262,14 @@ function smpBack(on) {
         db.transaction('smp', 'readwrite').objectStore('smp').delete('prev');
         try {
           smpApply();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         smpStore();
         refresh();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     })();
     return;
   }
@@ -30089,7 +30277,9 @@ function smpBack(on) {
   S.smp.on = P.on;
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   smpStore();
 }
 async function smpRestore() {
@@ -30101,7 +30291,9 @@ async function smpRestore() {
       q.onerror = () => rej(q.error);
     });
     if (v && ctx && !SMP) smpUnpack(v);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* the waveform on the SAMPLE IT page, with the slices and the playhead */
@@ -30406,7 +30598,9 @@ function digCands() {
             kr: k.kr,
             fit: { tempo: tf, key: kfit(k), groove: 0.5 * clamp(DIG.conf / 3, 0.5, 1) }
           });
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     if (false && L[2]) {
       const o = L[2],
         s = downbeatShift(buf, o.s, beat),
@@ -30436,7 +30630,9 @@ function digCands() {
     try {
       DIG.bpm = DIG.bpm || S.bpm;
       mk('phrase', 'PHRASE', vocalSpot(buf, N2), N2);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   out.forEach(o => (o.fit.all = 0.4 * o.fit.tempo + 0.35 * o.fit.key + 0.25 * o.fit.groove));
   if (!DIG.beatless) {
@@ -30624,7 +30820,9 @@ const DUG_KEY = 'discodasco_dug',
   lsPut = (k, v) => {
     try {
       localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   };
 const dugSeen = () => lsGet(DUG_KEY, []),
   dugMark = id => {
@@ -30795,7 +30993,9 @@ async function digFetch(gi, quiet) {
   let docs = [];
   try {
     docs = await find(sort, pg);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (docs.length < 5) docs = await find('downloads desc', 1 + Math.floor(Math.random() * 6));
   if (!docs.length) docs = await find('downloads desc', 1);
   if (!docs.length) throw new Error('empty');
@@ -30918,7 +31118,9 @@ function digShow(D, how) {
   smpMixSet(role);
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   sgtSay(
     (how === 'stash' ? 'From your stash: ' : D.loose ? 'Closest I could find: ' : 'Dug up: ') +
       creditLine(D.credit).slice(0, 80) +
@@ -31616,7 +31818,9 @@ function loopNameSheet(after) {
       try {
         nm.focus();
         nm.select();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 50);
   });
 }
@@ -31641,7 +31845,9 @@ async function loopSave(name) {
     sgtSay('Saved "' + v.name + '" to MY LOOPS.');
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     return true;
   } catch (e) {
     sgtSay('Could not save here: this browser blocks storage.');
@@ -31652,7 +31858,9 @@ async function loopDel(id) {
   setTimeout(() => {
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }, 300);
   try {
     const db = await smpDB();
@@ -31662,7 +31870,9 @@ async function loopDel(id) {
       t.oncomplete = res;
       t.onerror = res;
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function loopLoad(v) {
   ensureAudio();
@@ -31701,10 +31911,14 @@ function smpRecipeApply(R) {
   /* v1.0: chop pads are gone from the screen, so a saved pad pattern no longer takes over */ S.smpPadKey = !!R.padKey;
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     if (S.mode === 'walk' && WALK[S.walk.step] === 'sample') drawKnobs('sample');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* ⬇ WAV: 2 bars of the loop exactly as you hear it (filter, chop, pitch, effects), recorded from the loop's own output and saved as a file */
 function smpWav() {
@@ -31750,7 +31964,9 @@ function smpWav() {
     rn.port.onmessage = e => {
       try {
         node.disconnect(rn);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
       rn.disconnect();
       done(e.data.L, e.data.R);
     };
@@ -31919,7 +32135,9 @@ document.addEventListener('pointerdown', e => {
   saveSoon();
   try {
     drawKnobs('sample');
-  } catch (err) {}
+  } catch (err) {
+    quiet(err);
+  }
 });
 /* v0.199 WAV FILE: import your own sound. Short files are read as 1, 2, 4 or 8 bars and their tempo worked out; long ones give their first 2 bars at your tempo */
 function smpImport(after) {
@@ -31963,7 +32181,9 @@ function smpImport(after) {
       try {
         const s0 = Math.floor(Math.max(0, A.length / 2 - 8 * sr));
         kr = detectKey(A, sr, s0, Math.min(A.length, s0 + 16 * sr));
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       smpSet(L, R, sr, bpm, kr);
       SMP.title = file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40);
       SMP.src = null;
@@ -32102,7 +32322,9 @@ function vcutSheet() {
     if (pv) {
       try {
         pv.stop();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       pv = null;
     }
   };
@@ -32196,7 +32418,9 @@ function vcutSheet() {
       redraw();
       try {
         zm.setPointerCapture(e.pointerId);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     });
     zm.addEventListener('pointermove', e => {
       if (!drag) return;
@@ -32346,7 +32570,9 @@ function smpBuildBar() {
         : '▲ BUILD UP · 8 BARS';
       bb.classList.toggle('on', !!S.smpBuild);
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* v0.214: duck the loop under each kick, same timing as the band's pump; the loop's PUMP knob sets how deep */
@@ -32790,7 +33016,9 @@ const CHOP_SAY = {
   'bar hits': 'Bar hits: one hit at the start of each bar, lots of air.',
   'end roll': 'End roll: the loop rolls faster at the end of the phrase.'
 };
-const FLIP_DEMO = [0, 1, 2, 3, 20, 21, 22, 23, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 28, 29, 30, 31, 12, 13, 14, 15, 12, 13, 12, 13];
+const FLIP_DEMO = [
+  0, 1, 2, 3, 20, 21, 22, 23, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 28, 29, 30, 31, 12, 13, 14, 15, 12, 13, 12, 13
+];
 function chopGrid(p) {
   const g = el('div', 'chopgrid'),
     cur = CHOPS[chopIdx()][0];
@@ -32835,7 +33063,9 @@ function smpRoleSheet(after) {
         smpMixSet(k);
         try {
           smpApply();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         saveSoon();
         closeSheet();
         after && after();
@@ -32884,7 +33114,9 @@ function start() {
   if (S.playing) return;
   /* KEEP PITCH: stretch the loop before the first beat, not during it */ try {
     if (SMP && typeof smpPlayBuf === 'function') smpPlayBuf(false);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   S.playing = true;
   keepAwake(true);
   S.nextT = ctx.currentTime + 0.08;
@@ -33127,7 +33359,9 @@ function barStart(t, x) {
   evoTick(t, 16 * x.d);
   try {
     keysMove(t);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!x.track && S.qCard) {
     const c = S.qCard;
     S.qCard = null;
@@ -33151,7 +33385,9 @@ function barStart(t, x) {
     S.plan = blockPlan(S.blk, S.visits[S.blk] - 1);
     try {
       packStagger(S.prevBlk, S.plan);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     S.blockFresh = true;
     if (S.mode === 'track' && S.songView === 'mix') setTimeout(() => songViewDraw(), 120);
     if (S.landDrop) {
@@ -33183,7 +33419,8 @@ function barStart(t, x) {
     M.leadEcho.gain.setTargetAtTime(thr ? Math.max(0.35, base * 3.5) : base, x.t, 0.01);
   }
   /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
-  if (MREC && S.mode === 'track' && S.pbar === 0) (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
+  if (MREC && S.mode === 'track' && S.pbar === 0)
+    (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
     const v = b.vb ? vbPair() : null;
     if (String(v) !== String(VB)) {
@@ -33256,12 +33493,16 @@ function barStart(t, x) {
   M.sweepLP.frequency.linearRampToValueAtTime(sweepHz(Math.min(nb.sweep, S.live.sweep ? b.sweep : 1)), t + 16 * x.d);
   try {
     bloomBar(b, nb, t, 16 * x.d);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
   if (b.eswell)
     try {
       playStr({ t: 'swell', len: 15 }, t, x.d, x.ci);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   /* v1.1 echo throw: the hook's last notes of the block fly off into the echo */
   if (b.throwHook && M.lPP) {
     const g = M.lPP.gain,
@@ -33358,7 +33599,9 @@ function setCi(x) {
       if (VB && nk !== S.blk) x.nci = slotRaw(x.bar + 1);
       else if (!VB && nk === 3 && nk !== S.blk && packVamp()) x.nci = vbPair()[(x.bar + 1) % 2];
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
   if (!VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
     x.ci = x.nci;
@@ -33388,7 +33631,9 @@ function schedStep(t) {
     schedStep.bpm = S.bpm;
     try {
       miPost({ ev: 'cfg', bpm: S.bpm });
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
   setCi(x);
@@ -33887,10 +34132,16 @@ const PLAY = {
       const V = S.kvLast && S.kvLast.ci === x.ci ? S.kvLast.n : vlead(chordNotes(x.ci, 55));
       let m = Math.max(...V);
       while (m < 67) m += 12;
-      leadNote(x.t + x.sw + x.f('lead'), m + 12 * kn('lead', 'oct', 0), Math.min((e.len || 1) * x.d * 0.9, x.d * 3), 0, {
-        kind: hookTone(),
-        nodbl: 1
-      });
+      leadNote(
+        x.t + x.sw + x.f('lead'),
+        m + 12 * kn('lead', 'oct', 0),
+        Math.min((e.len || 1) * x.d * 0.9, x.d * 3),
+        0,
+        {
+          kind: hookTone(),
+          nodbl: 1
+        }
+      );
       return;
     }
     if (togOn(x)) {
@@ -33923,9 +34174,9 @@ const PLAY = {
       lg = kn('lead', 'glide', 0) > ((x.s * 53) % 100) / 100,
       LN = (t, m, len, sl, o) => {
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
-        /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (!(
-          o && o.nf
-        ))
+        /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
+          !(o && o.nf)
+        )
           while (mm < 60) mm += 12;
         /* v1.0 bug fix: on a strong beat a hook note that sits a half step above a chord note drops onto that chord note. The ACID LINE could land a C on the turnaround's E chord (a half step above its B) */ if (
           x.bs % 4 ===
@@ -34092,16 +34343,14 @@ function playStr(e, t, d, ci, nci) {
         vel: 0.08 * (e.v || 1),
         lv: HI
       });
-  }
+  } else if (e.t === 'trem') {
   /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
-  else if (e.t === 'trem') {
     if (SP.stab) {
       MT('hstr', t, n, d, 0.5 * (e.v || 1));
       SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
     } else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
-  }
+  } else if (e.t === 'swell') {
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
-  else if (e.t === 'swell') {
     if (SP.swell) {
       MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
       SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
@@ -34116,8 +34365,7 @@ function playStr(e, t, d, ci, nci) {
   } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6), 0);
   else if (e.t === 'run') hsNote(t, pcNear(S.key, 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7), d * 0.9, 0);
   else if (e.t === 'fall') pullDown(t, ci);
-  /* drip: a short high note that falls to the note below, the classic disco string fall */
-  else if (e.t === 'drip') {
+  /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
     const top = chordNotes(ci, 72).at(-1);
     hsNote(t, top, d * 0.9, 0);
     hsNote(t + d, top - (SCALE.includes((((top - 1 - S.key) % 12) + 12) % 12) ? 1 : 2), d * 0.7, 1);
@@ -34168,7 +34416,9 @@ function clockTick() {
     );
     w.onmessage = clockTick;
     ok = true;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* a page that blocks workers (some sandboxes) falls back to a normal timer; it also runs next to the worker as a safety net */
   setInterval(clockTick, ok ? 250 : 25);
 })();
@@ -34365,7 +34615,9 @@ function padLight() {
 setInterval(() => {
   try {
     if (!$('#playrow').hidden) padLight();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }, 120);
 
 /* ---------- record, erase, undo ---------- */
@@ -34515,7 +34767,9 @@ function stripUp(quiet) {
   if (!liveNote) return;
   try {
     liveNote.h.stop(ctx.currentTime);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (liveNote.rec) {
     liveNote.rec.end = absNow();
     if (liveNote.rec.w) padLen(liveNote.rec);
@@ -34531,7 +34785,9 @@ function mineLoad() {
   let L = [];
   try {
     L = JSON.parse(localStorage.getItem(MINE_KEY)) || [];
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   L.forEach(H => {
     H.own = 1;
     if (!HOOK_LIB.some(x => x.own && x.n === H.n)) HOOK_LIB.push(H);
@@ -34636,7 +34892,9 @@ function mineTidy(p) {
     else
       try {
         applyCard(card(p, true));
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
   }
   MINE_PRE = null;
 }
@@ -34770,7 +35028,9 @@ function mineLib(b, p) {
         const q = parseBass(x.line, 0.6),
           n = q.filter(e => e && !e.ghost).length;
         info = Math.round(n / (q.length / 16)) + ' notes a bar';
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     it.append(el('b', '', nm), el('small', '', (r === 'keep' ? '★ ' : r === 'maybe' ? '☆ ' : '') + info));
     it.addEventListener('click', () => {
       ensureAudio();
@@ -34902,7 +35162,9 @@ function mineMy(b, p) {
             else
               try {
                 applyCard(card(p, true));
-              } catch (e) {}
+              } catch (e) {
+                quiet(e);
+              }
             MINE_BACK = mineSnap(p);
             refreshWalk();
             sgtSay('"' + n + '" is gone.');
@@ -34954,7 +35216,9 @@ const MINE2_KEY = 'dd_mine2';
 let MINE2 = { bass: [], keys: [] };
 try {
   MINE2 = { bass: [], keys: [], ...(JSON.parse(localStorage.getItem(MINE2_KEY)) || {}) };
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 const mineOwn = p => (p === 'lead' ? HOOK_LIB.filter(H => H.own && !H.del) : MINE2[p] || (MINE2[p] = []));
 /* string lines written before v1.0 used 10 steps from scale note 7: move them onto the new 15-step range so they sound the same */
 (MINE2.hstr || []).forEach(O => {
@@ -35137,7 +35401,9 @@ const MINE_W = {
           Math.min(0.5, e[2] * sd()),
           { v: 0.9 }
         );
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   keys: {
@@ -35174,7 +35440,9 @@ const MINE_W = {
     play: (e, ci) => {
       try {
         keysNote(ctx.currentTime + 0.01, chordNotes(ci, 55), 0.25, {});
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   }
 };
@@ -35262,7 +35530,9 @@ Object.assign(MINE_W, {
         else if (r === 'cp') clap(t, v);
         else if (r === 'rim') hit('rim', t, v * 0.5, -0.15, M.drums);
         else hat(t, r === 'oh', v);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   perc: {
@@ -35306,7 +35576,9 @@ Object.assign(MINE_W, {
         else if (r === 'sh') shaker(t, v);
         else if (r === 'cb') cowbell(t, v);
         else tamb(t, v);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   chank: {
@@ -35367,7 +35639,9 @@ Object.assign(MINE_W, {
     play: (e, ci) => {
       try {
         chankHit(ctx.currentTime + 0.01, gtrVoicing(ci), GL[e[1]], false, e[5] != null ? VEL_GAIN[e[5]] / 0.9 : 1);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   },
   /* v1.0: string lines span 2 octaves (15 steps), reaching lower than before; step 0 = scale note 2 */
@@ -35442,7 +35716,9 @@ Object.assign(MINE_W, {
     play: (e, ci) => {
       try {
         hsNote(ctx.currentTime + 0.01, hsPitch({ t: 'line', i: 2 + e[1] }, ci), Math.min(0.8, e[2] * sd()), false);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     }
   }
 });
@@ -35748,7 +36024,9 @@ const MINE_WS = {
         false,
         {}
       );
-    } catch (x) {}
+    } catch (x) {
+      quiet(x);
+    }
   }
 };
 const mineW = (p, O) => (p === 'lead' && O && O.mode && O.mode !== 'chord' ? MINE_WS : MINE_W[p]);
@@ -35789,7 +36067,9 @@ function mineWrite(b, p) {
     S.mineWriting = p;
     try {
       regen(p);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   if (!O) {
     const go = from => {
@@ -35888,7 +36168,9 @@ function mineWrite(b, p) {
       if (e && ctx)
         try {
           W.play(e, ciAt(s));
-        } catch (x) {}
+        } catch (x) {
+          quiet(x);
+        }
     },
     ci = mineCi(p, bar);
   /* a bar as a clip: melodic = its notes, drums = its notes per lane (loudness travels with the notes) */
@@ -36040,7 +36322,9 @@ function mineWrite(b, p) {
         moved = false;
         try {
           t.setPointerCapture(ev.pointerId);
-        } catch (x) {}
+        } catch (x) {
+          quiet(x);
+        }
       });
       t.addEventListener('pointermove', ev => {
         if (y0 == null) return;
@@ -36122,9 +36406,8 @@ function mineWrite(b, p) {
       rr.append(x);
     });
     b.append(rr);
-  }
+  } else {
   /* NOTE BAR: every note of the part in a row (two rows when there are more than 11, the high ones on top), named for this bar's chord */
-  else {
     b.classList.add('ladmode');
     const n = W.max + 1,
       cols = n > 11 ? Math.ceil(n / 2) : n,
@@ -36176,9 +36459,8 @@ function mineWrite(b, p) {
       L.append(x);
     });
     b.append(L);
-  }
+  } else if (!E && !barEmpty(bar) && W.ans) {
   /* helpers for a bar that has notes (hooks): ANSWER writes the next bar as a reply (same rhythm, ending on the home note), PASSING fills the jumps with the notes in between */
-  else if (!E && !barEmpty(bar) && W.ans) {
     const A = [
       [
         '✨ ANSWER IN BAR ' + (((bar + 1) % NB) + 1),
@@ -36239,8 +36521,14 @@ function mineWrite(b, p) {
         () => {
           snap();
           const cl = getBar(0).map(x => x.slice());
-          putBar(1, cl.map(x => x.slice()));
-          putBar(2, cl.map(x => x.slice()));
+          putBar(
+            1,
+            cl.map(x => x.slice())
+          );
+          putBar(
+            2,
+            cl.map(x => x.slice())
+          );
           const c4 = cl.map(x => x.slice()),
             last = c4[c4.length - 1];
           if (last) {
@@ -36446,7 +36734,9 @@ function mineArp(b) {
     saveSoon();
     try {
       refreshWalk();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   const mask = () => (P.spec && P.spec.mask) || 'xxxxxxxxxxxxxxxx',
     setMask = m => {
@@ -36608,7 +36898,9 @@ function mineLive(b, p, W, O, rw, snap) {
       ensureAudio();
       try {
         x.setPointerCapture(ev.pointerId);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       x.classList.add('hit');
       let st = mineLiveStep();
       if (st != null) st %= LL();
@@ -36617,11 +36909,15 @@ function mineLive(b, p, W, O, rw, snap) {
         S.mineRow = k;
         try {
           W.play([0, 2, 1]);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       } else
         try {
           W.play([0, k, 4], ci);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       held = { x, t: ctx.currentTime, e: null };
       if (!S.mineRec || st == null) return;
       if (lastPass !== passId()) {
@@ -36793,7 +37089,9 @@ function mineNameSheet(p, O, back) {
       try {
         inp.focus();
         inp.select();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 50);
   });
 }
@@ -36931,7 +37229,9 @@ async function auSweep() {
         c.continue();
       }
     };
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const VOX_PAD_KEYS = q => {
   const o = {};
@@ -36970,7 +37270,9 @@ async function grooveAudioSave(name) {
       y.au = au;
       crateWrite(L);
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* bring a groove's loop and vocals back. A groove saved before this update has no audio list: then what is loaded stays as it is */
 async function grooveAudioLoad(x) {
@@ -36984,7 +37286,9 @@ async function grooveAudioLoad(x) {
       S.smp.on = rec.on !== false;
       try {
         smpApply();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
   } else {
     SMP = null;
@@ -37017,7 +37321,9 @@ async function grooveAudioLoad(x) {
   }
   try {
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* put a saved groove's settings into the app (no screen change) */
 function grooveApply(x) {
@@ -37053,7 +37359,9 @@ async function smpSlotSync() {
   try {
     const db = await smpDB();
     db.transaction('smp', 'readwrite').objectStore('smp').delete('loop');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function grooveTuck() {
   if (LIB_TUCK) return;
@@ -37090,11 +37398,15 @@ function grooveUntuck() {
   S.selAt = null;
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   smpSlotSync();
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   refresh();
   saveSoon();
 }
@@ -37121,7 +37433,9 @@ function grooveOpen(x) {
   if (T) {
     try {
       localStorage.setItem('dd_prev', JSON.stringify({ name: T.name || '', s: T.s, at: Date.now(), smpOn: T.on }));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     LIB_UNDO = { smp: T.smp, on: T.on, vox: T.vox };
   }
   if (S.playing) stop();
@@ -37229,7 +37543,9 @@ function libHearStop() {
   if (LIB_HEAR) {
     try {
       LIB_HEAR.stop();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     LIB_HEAR = null;
   }
 }
@@ -37244,7 +37560,9 @@ function libHear(v) {
     s.connect(M.master || ctx.destination);
     s.start();
     LIB_HEAR = s;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function libClose(after) {
   libHearStop();
@@ -37323,7 +37641,9 @@ async function libDraw(tab, after) {
           try {
             inp.focus();
             inp.select();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
         }, 50);
       } else if (S.libDel === it.key) {
         const q = el('span', 'libask', 'Delete "' + it.name + '"?');
@@ -37486,7 +37806,9 @@ function grooveSaveSheet() {
     setTimeout(() => {
       try {
         nm.focus();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 60);
   });
 }
@@ -37521,7 +37843,9 @@ async function libPut(id, v) {
     });
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   } catch (e) {
     toast('Could not save here');
   }
@@ -37545,7 +37869,9 @@ async function voxSave(buf, name, credit) {
       t.oncomplete = res;
       t.onerror = () => rej(t.error);
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function voxPut(v) {
   const b = ctx.createBuffer(1, v.L.length, v.sr);
@@ -37561,10 +37887,14 @@ function voxPut(v) {
   S.vox[k].credit = v.credit || null;
   try {
     playVox(k, ctx.currentTime + 0.03);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     refreshWalk();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   return k;
 }
 /* cards: rename and delete. A deleted hook keeps its place (empty) so songs that point at hooks by number stay right */
@@ -37579,7 +37909,9 @@ function mineRename(p, O, n) {
   else mine2Store();
   try {
     refreshWalk();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   saveSoon();
 }
 function mineDelete(p, O) {
@@ -37593,7 +37925,9 @@ function mineDelete(p, O) {
   }
   try {
     refreshWalk();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* v0.218: on a vocal pad, FROM LIBRARY picks one of your saved vocals (cuts and recordings). Tap to hear, tap again to load it on this pad */
@@ -37638,10 +37972,14 @@ async function voxLibPick(i, pg) {
           q.credit = v.credit || null;
           try {
             playVox(i, ctx.currentTime + 0.03);
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           try {
             refresh();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           voxSheet(i, 'get');
           return;
         }
@@ -37653,7 +37991,9 @@ async function voxLibPick(i, pg) {
           s.buffer = b2;
           s.connect(M.master || ctx.destination);
           s.start();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         voxLibPick(i, pg);
       });
       r.append(u);
@@ -37761,7 +38101,12 @@ const VOX_PLANS = [
       ['intro', 'dreamy']
     ]
   ],
-  ['canon', 'CANON', 'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak', [['hook', 'canon']]],
+  [
+    'canon',
+    'CANON',
+    'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak',
+    [['hook', 'canon']]
+  ],
   [
     'call',
     'CALL AND ANSWER',
@@ -38293,7 +38638,9 @@ async function restoreFrom(zipBuf, fname, after) {
     }
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     sgtSay('Restored ' + n + ' things from ' + file.name + '. What you already had stayed as it was.');
     after && after();
   } catch (e) {
@@ -38398,7 +38745,9 @@ function stemTap(node, t0, sr, N) {
       if (e.data.end) {
         try {
           node.disconnect(rn);
-        } catch (x) {}
+        } catch (x) {
+          quiet(x);
+        }
         rn.disconnect();
         res();
         return;
@@ -38471,7 +38820,8 @@ async function exportPack(taps, t0, len, kind) {
   const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm, marks).arrayBuffer()),
     barLen = (60 / S.bpm) * 4,
     secList = marks.length
-      ? '\n\nSections (bar: name):\n' + marks.map(([t, n]) => 'bar ' + (1 + Math.round((t - t0) / barLen)) + ': ' + n).join('\n')
+      ? '\n\nSections (bar: name):\n' +
+        marks.map(([t, n]) => 'bar ' + (1 + Math.round((t - t0) / barLen)) + ': ' + n).join('\n')
       : '';
   const enc = new TextEncoder();
   const info =
@@ -38529,7 +38879,9 @@ async function exportFast(kind) {
     S.mode = 'track';
     try {
       buildBlocks();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     const F = songOrder();
     S.auto = true;
     S.songPos = 0;
@@ -38563,10 +38915,14 @@ async function exportFast(kind) {
   try {
     /* swap the live engine for an offline one */ try {
       dropMI();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     try {
       ctx.close();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     ctx = null;
     for (const k in M) delete M[k];
     OFFCTX = new OfflineAudioContext(2, Math.ceil((len + 0.3) * sr), sr);
@@ -38620,7 +38976,9 @@ async function exportFast(kind) {
           }
           try {
             clockTick();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           expBar(Math.min(1, tt / len), true);
           OFFCTX.resume();
         })
@@ -38640,16 +38998,22 @@ async function exportFast(kind) {
   try {
     S.playing = false;
     stop();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     dropMI();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   OFFCTX = null;
   ctx = null;
   for (const k in M) delete M[k];
   try {
     ensureAudio();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   OFFBUSY = false;
   if (OFFSTOP) {
     MREC = null;
@@ -38687,7 +39051,9 @@ function exportSlow(kind) {
     S.mode = 'track';
     try {
       buildBlocks();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     const F = songOrder();
     S.auto = true;
     S.songPos = 0;
@@ -38903,7 +39269,9 @@ function markList() {
 function markSaveList(L) {
   try {
     localStorage.setItem(MARK_KEY, JSON.stringify(L.slice(-300)));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* what is playing right now, for every part */
 function markSnap() {
@@ -38926,20 +39294,26 @@ function markSnap() {
   try {
     const pk = curPack();
     if (pk) o.pack = pk.n;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     if (S.mode === 'track') {
       o.blk = String(S.blk);
       o.bar = S.pbar;
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   PL.forEach(p => {
     const P = S.players[p] || {},
       c = S.walk && S.walk.cur && S.walk.cur[p],
       x = {};
     try {
       x.snd = sndName(p);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     if (c && c.title) x.pat = c.title;
     if (P.mute) x.off = 1;
     try {
@@ -38948,10 +39322,14 @@ function markSnap() {
         x.kn = Object.fromEntries(
           Object.entries(k).map(([a, v]) => [a, typeof v === 'number' ? Math.round(v * 100) / 100 : v])
         );
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     try {
       if (S.lpf && S.lpf[p] != null) x.filt = Math.round(S.lpf[p]);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     o.parts[p] = x;
   });
   return o;
@@ -39084,7 +39462,9 @@ function markCopy() {
           try {
             a.focus();
             a.select();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
         }, 50);
       });
   try {
@@ -39339,7 +39719,9 @@ function saveSoon() {
         if (S[k] !== undefined && o[k] === undefined) o[k] = S[k];
       });
       localStorage.setItem('discodasco1', JSON.stringify(o));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }, 500);
 }
 function load() {
@@ -39733,7 +40115,9 @@ function refreshBlocks() {
   $('#bAuto').textContent = S.auto ? '■ SONG ON' : '▶ PLAY SONG';
   try {
     songTilesTick();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   document.querySelectorAll('#moves button').forEach(b => {
     const v = S.live[b.dataset.m];
     b.classList.toggle('on', !!v);
@@ -39759,11 +40143,15 @@ function enterTrack() {
         S.songPos = 0;
         S.plan = null;
       }
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!S.plan) {
     S.plan = blockPlan(S.blk);
     S.pbar = 0;
@@ -39772,7 +40160,9 @@ function enterTrack() {
   if (fresh && S.playing) {
     try {
       songJump(0);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   refresh();
   sizeLater();
@@ -39861,7 +40251,9 @@ function mixerSheet(focus) {
       KN_MIXER = true;
       try {
         K = knobsFor(p);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       KN_MIXER = false;
       S.kPg[p] = was;
       if (was == null) delete S.kPg[p];
@@ -39897,7 +40289,9 @@ function mixerSheet(focus) {
             closeSheet();
             try {
               refresh();
-            } catch (e) {}
+            } catch (e) {
+              quiet(e);
+            }
           },
           'gold'
         )
@@ -40168,7 +40562,9 @@ function closeSheet() {
   )
     try {
       mineClosed();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   refresh();
 }
 $('#sheet').addEventListener('click', e => {
@@ -40198,10 +40594,16 @@ function viewSeg() {
     const x = btn(l, () => {
       setView(k);
       [...sg.children].forEach(c => c.classList.toggle('on', c === x));
-      toast(k === 'simple' ? 'SIMPLE: one row of knobs and the main buttons per layer' : 'FULL: every knob page and every button');
+      toast(
+        k === 'simple'
+          ? 'SIMPLE: one row of knobs and the main buttons per layer'
+          : 'FULL: every knob page and every button'
+      );
       try {
         if (S.wTweak) refreshWalk();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     });
     if (VIEW === k) x.classList.add('on');
     sg.append(x);
@@ -40361,10 +40763,7 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       row(lab('BAND ENDING'), be),
-      row(
-        lab('VIEW'),
-        viewSeg()
-      ),
+      row(lab('VIEW'), viewSeg()),
       adv,
       devAbout(),
       installRow(),
@@ -40377,7 +40776,9 @@ function setSheet() {
         btn('START OVER', () => {
           try {
             localStorage.removeItem('discodasco1');
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           S.plan = null;
           S.pbar = 0;
           S.blk = 0;
@@ -40408,7 +40809,9 @@ async function clipAudio(file, tick) {
       const p = ctx.decodeAudioData(ab.slice(0), res, rej);
       if (p && p.catch) p.catch(rej);
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const url = URL.createObjectURL(file),
     vd = document.createElement('video');
   vd.src = url;
@@ -40504,7 +40907,9 @@ async function micStart(onTick, onLevel) {
       q.live.forEach(s => {
         try {
           s.stop();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       });
   });
   if (M.out) {
@@ -40592,7 +40997,9 @@ function voxBeep(t, f, len, g, type) {
 let voxRun = null;
 try {
   S.voxPhones = localStorage.getItem('dd_phones') === '1';
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 async function voxGuided(st, ball, done) {
   const bl = 60 / S.bpm,
     hp = !!S.voxPhones,
@@ -40652,7 +41059,9 @@ async function voxGuided(st, ball, done) {
           M.out.gain.cancelScheduledValues(ctx.currentTime);
           M.out.gain.setValueAtTime(1, ctx.currentTime);
           start();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
       },
       Math.max(0, (tS - ctx.currentTime - 0.08) * 1000)
     );
@@ -40800,7 +41209,9 @@ function voxSheet(i, tab) {
         }
         try {
           voxSave(v.buf, name, null);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         if (rec && !S.playing) start();
         else playVox(i, ctx.currentTime + 0.05);
         refresh();
@@ -40882,7 +41293,9 @@ function voxSheet(i, tab) {
         S.voxPhones = !S.voxPhones;
         try {
           localStorage.setItem('dd_phones', S.voxPhones ? '1' : '');
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         hb.textContent = S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF';
         hb.classList.toggle('on', !!S.voxPhones);
         st.textContent = S.voxPhones
@@ -41087,10 +41500,14 @@ function stopRec() {
   rec = null;
   try {
     (M.out || M.comp).disconnect(r.sp);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     r.sp.disconnect();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const tEnd = ctx.currentTime,
     ev = MREC ? MREC.ev.filter(e => e[1] < tEnd) : [],
     t0 = MREC ? MREC.t0 : r.t0;
@@ -41287,7 +41704,9 @@ function takeSheet(wav, mid, nNotes) {
                 try {
                   await navigator.clipboard.writeText('Sample: ' + creditFull(cr));
                   e.target.textContent = 'COPIED';
-                } catch (x) {}
+                } catch (x) {
+                  quiet(x);
+                }
               })
             )
           ]
@@ -41313,7 +41732,9 @@ const isDev = () => {
 };
 try {
   if (/[?&]dev\b/.test(location.search)) localStorage.setItem('dd_dev', '1');
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 function devAbout() {
   const p = el(
     'p',
@@ -41333,15 +41754,21 @@ function devAbout() {
       n = 0;
       try {
         localStorage.setItem('dd_dev', isDev() ? '0' : '1');
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       toast(isDev() ? 'Dev mode on: RATE and the ⚑ mark button' : 'Dev mode off');
       try {
         markBtn();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       closeSheet();
       try {
         refreshWalk();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
   });
   return p;
@@ -41388,7 +41815,9 @@ function exportGo() {
   S.mode = 'track';
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const F = songOrder();
   S.auto = true;
   S.songPos = 0;
@@ -41558,7 +41987,9 @@ async function keepAwake(on) {
       wakeLock.release();
       wakeLock = null;
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!wakeVid) {
     wakeVid = document.createElement('video');
     wakeVid.muted = true;
@@ -41584,7 +42015,9 @@ document.addEventListener(
     if (navigator.vibrate && e.target.closest && e.target.closest('button,.wcard,a.go'))
       try {
         navigator.vibrate(8);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
   },
   { passive: true }
 );
@@ -41634,7 +42067,9 @@ function wire() {
       if (S.curBar) S.curBar.smp = smpInBlk(S.blk);
       buildBlocks();
       blkPanel();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     refresh();
     saveSoon();
     toast(S.smpWhole ? 'The loop plays through the whole song' : 'The loop plays only in the hook parts');
@@ -41721,7 +42156,9 @@ wire();
         'dd_prev',
         JSON.stringify({ name: S.loopName || '', s: snapshot(), smpOn: !!(S.smp && S.smp.on), at: Date.now() })
       );
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     if (had) setTimeout(() => toast('Fresh groove! Your last one: MENU → ↶ BRING BACK'), 1200);
   }
   newLoop(true);
@@ -41736,7 +42173,9 @@ dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(
 try {
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname))
     navigator.serviceWorker.register('sw.js').catch(() => {});
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 
 /* ---------- INSTALL as a phone app (like Gliss) ----------
    On the GitHub Pages version: Android/Chrome offers a real install, iPhone gets the Share > Add to Home Screen steps.
@@ -41764,7 +42203,9 @@ function installRow() {
         instEv.prompt();
         try {
           await instEv.userChoice;
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         instEv = null;
         return;
       }
@@ -41797,7 +42238,9 @@ try {
     navigator.serviceWorker.addEventListener('controllerchange', () =>
       toast('A new version of Disco Dasco is ready. Reopen the app to use it.')
     );
-} catch (e) {}
+} catch (e) {
+  quiet(e);
+}
 /* v1.0 HOW IT WORKS: three screens on the first visit (and in the MENU any time) */
 const TOUR = [
   [
@@ -41852,7 +42295,9 @@ function tourSheet(i) {
 function tourDone() {
   try {
     localStorage.setItem('dd_tour', '1');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 setTimeout(() => {
   try {
@@ -41860,7 +42305,9 @@ setTimeout(() => {
     window.TOUR_ON = 1;
     tourDone();
     tourSheet(0);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }, 900);
 /* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
 setTimeout(() => {
@@ -41877,13 +42324,17 @@ setTimeout(() => {
           btn('NEVER ASK', () => {
             try {
               localStorage.setItem('dd_inst_never', '1');
-            } catch (e) {}
+            } catch (e) {
+              quiet(e);
+            }
             closeSheet();
           })
         )
       );
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }, 1500);
 
 </script>

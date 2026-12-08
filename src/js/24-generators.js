@@ -309,20 +309,16 @@ const GEN = {
     } else if (st === 'stab') {
       p[0] = { t: 'stab' };
       p[30] = { t: 'hit' };
-    }
+    } else if (st === 'offbeat') {
     /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
-    else if (st === 'offbeat') {
       [2, 6, 10, 18, 22, 26, 30].forEach((s, k) => {
         p[s] = { t: 'hit', v: k === 2 || k === 6 ? 1 : 0.7 };
       });
-    }
-    /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */ else if (
-      st === 'trem'
-    ) {
+    } else if (st === 'trem') {
+    /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */
       for (let s = 0; s < 32; s++) if (s % 16 < 8) p[s] = { t: 'trem', v: s % 4 === 0 ? 1 : 0.6 };
-    }
+    } else if (st === 'falls') {
     /* research: fast falling notes on every beat, high octave notes held through the chord changes, a long swell with quick repeats on top */
-    else if (st === 'falls') {
       [0, 4, 8, 12, 16, 20, 24, 28].forEach((s, k) => {
         p[s] = { t: 'drip', v: k % 4 === 0 ? 1 : 0.8 };
       });
@@ -331,9 +327,8 @@ const GEN = {
       p[0] = { t: 'swell', len: 15 };
       for (let s = 2; s < 32; s += 2) if (s !== 16) p[s] = { t: 'trem', v: s % 4 === 2 ? 0.8 : 0.55 };
       p[16] = { t: 'swell', len: 15 };
-    }
+    } else if (st === 'bloom') {
     /* v0.148: 23 more styles, built from the same string moves */
-    else if (st === 'bloom') {
       p[0] = { t: 'swell', len: 30 };
     } else if (st === 'pushed') {
       [6, 14, 22, 30].forEach((s, k) => {
@@ -402,10 +397,9 @@ const GEN = {
         p[s] = { t: 'line', i: 11 + k, len: 2 };
       });
       p[16] = { t: 'swell', len: 14 };
-    }
+    } else if (st === 'pedal') {
     /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
      and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes that lead to the chord note they land on (see hsPitch) */
-    else if (st === 'pedal') {
       p = Array(64).fill(null);
       const L = (s, i, len, o) => {
         p[s] = Object.assign({ t: 'line', i, len, pk: 1 }, i === 11 ? { ped: 1 } : {}, o || {});
@@ -550,7 +544,11 @@ function hookShape(H) {
   if (H.own) return evLoop(H.ev, H.bars);
   if (H._shaped && H._shapedFrom === H.ev) return H._shaped;
   const ev = evLoop(H.ev, H.bars).map(e => e.slice()),
-    bar = b => ev.filter(e => Math.floor(e[0] / 16) === b).map(e => (e[0] % 16) + ':' + e[1] + ':' + (e[4] || 0)).join(' '),
+    bar = b =>
+      ev
+        .filter(e => Math.floor(e[0] / 16) === b)
+        .map(e => (e[0] % 16) + ':' + e[1] + ':' + (e[4] || 0))
+        .join(' '),
     B = [0, 1, 2, 3].map(bar),
     rep = B[0] === B[1] || B[0] === B[2] || B[2] === B[3] || B[1] === B[3],
     L = SHAPE_KIND[H.r];
@@ -770,7 +768,9 @@ function mineWritingEnd() {
   try {
     regen(p);
     dirty();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function shapeIt(p) {
   const P = S.players[p];

@@ -1078,7 +1078,9 @@ function hit(name, t, vel, pan, bus, room) {
     s.onended = () => {
       try {
         g.disconnect();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     };
     s.start(t);
     return;
@@ -1097,7 +1099,9 @@ function hat(t, open, vel) {
   if (M.oh) {
     try {
       M.oh.gain.setTargetAtTime(0, t, 0.006);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     M.oh = null;
   }
   const mk = morphKit('drums');
@@ -1124,7 +1128,9 @@ function hatX(t, kind, vel) {
   if (M.oh) {
     try {
       M.oh.gain.setTargetAtTime(0, t, 0.006);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     M.oh = null;
   }
   const b = kit()[kind];
@@ -1172,7 +1178,9 @@ const kitBack = i => {
   let id = '';
   try {
     id = sndId('drums');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const k = KIT_BACK[id];
   return k ? Math.pow(10, k[i] / 20) : 1;
 };

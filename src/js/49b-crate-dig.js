@@ -202,7 +202,9 @@ function digCands() {
             kr: k.kr,
             fit: { tempo: tf, key: kfit(k), groove: 0.5 * clamp(DIG.conf / 3, 0.5, 1) }
           });
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     if (false && L[2]) {
       const o = L[2],
         s = downbeatShift(buf, o.s, beat),
@@ -232,7 +234,9 @@ function digCands() {
     try {
       DIG.bpm = DIG.bpm || S.bpm;
       mk('phrase', 'PHRASE', vocalSpot(buf, N2), N2);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
   out.forEach(o => (o.fit.all = 0.4 * o.fit.tempo + 0.35 * o.fit.key + 0.25 * o.fit.groove));
   if (!DIG.beatless) {
@@ -420,7 +424,9 @@ const DUG_KEY = 'discodasco_dug',
   lsPut = (k, v) => {
     try {
       localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   };
 const dugSeen = () => lsGet(DUG_KEY, []),
   dugMark = id => {
@@ -591,7 +597,9 @@ async function digFetch(gi, quiet) {
   let docs = [];
   try {
     docs = await find(sort, pg);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (docs.length < 5) docs = await find('downloads desc', 1 + Math.floor(Math.random() * 6));
   if (!docs.length) docs = await find('downloads desc', 1);
   if (!docs.length) throw new Error('empty');
@@ -714,7 +722,9 @@ function digShow(D, how) {
   smpMixSet(role);
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   sgtSay(
     (how === 'stash' ? 'From your stash: ' : D.loose ? 'Closest I could find: ' : 'Dug up: ') +
       creditLine(D.credit).slice(0, 80) +

@@ -315,7 +315,9 @@ function loopNameSheet(after) {
       try {
         nm.focus();
         nm.select();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 50);
   });
 }
@@ -340,7 +342,9 @@ async function loopSave(name) {
     sgtSay('Saved "' + v.name + '" to MY LOOPS.');
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     return true;
   } catch (e) {
     sgtSay('Could not save here: this browser blocks storage.');
@@ -351,7 +355,9 @@ async function loopDel(id) {
   setTimeout(() => {
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }, 300);
   try {
     const db = await smpDB();
@@ -361,7 +367,9 @@ async function loopDel(id) {
       t.oncomplete = res;
       t.onerror = res;
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function loopLoad(v) {
   ensureAudio();
@@ -400,10 +408,14 @@ function smpRecipeApply(R) {
   /* v1.0: chop pads are gone from the screen, so a saved pad pattern no longer takes over */ S.smpPadKey = !!R.padKey;
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     if (S.mode === 'walk' && WALK[S.walk.step] === 'sample') drawKnobs('sample');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* ⬇ WAV: 2 bars of the loop exactly as you hear it (filter, chop, pitch, effects), recorded from the loop's own output and saved as a file */
 function smpWav() {
@@ -449,7 +461,9 @@ function smpWav() {
     rn.port.onmessage = e => {
       try {
         node.disconnect(rn);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
       rn.disconnect();
       done(e.data.L, e.data.R);
     };

@@ -751,7 +751,9 @@ function ensureAudio() {
   vinylOn();
   try {
     applyMaster();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* v1.1 PHASED HATS: the drums and percussion above 5 kHz through a 4-stage phaser that sweeps once per bar, added on top */
 function hatPhaserInit() {
@@ -787,16 +789,22 @@ function setWah() {
 function setTempoNodes() {
   try {
     miPost({ ev: 'cfg', bpm: S.bpm });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (typeof smpPlayBuf === 'function' && SMP && ctx)
     setTimeout(() => {
       try {
         smpPlayBuf(false);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 0);
   try {
     syncMotion();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (ctx) {
     M.echo.delayTime.setTargetAtTime((60 / S.bpm) * 0.75, ctx.currentTime, 0.05);
     if (M.bEchoD) M.bEchoD.delayTime.setTargetAtTime(60 / S.bpm / 4, ctx.currentTime, 0.05);
@@ -890,7 +898,9 @@ const PUMP_OWN = {
 function pumpAt(t) {
   try {
     smpPumpAt(t);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v0.227: shakers duck under the kick too, so they breathe with it */ if (M.shk) {
     M.shk.gain.cancelScheduledValues(t);
     M.shk.gain.setTargetAtTime(0.5, t, 0.003);
@@ -961,10 +971,14 @@ function resetAudio(keep, quiet) {
   if (was) stop();
   try {
     dropMI();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     if (ctx) ctx.close();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   ctx = null;
   for (const k in M) delete M[k];
   if (!keep) {
@@ -983,7 +997,9 @@ function stopAndReset() {
   if (!ctx) return;
   try {
     M.master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   clearTimeout(S.rsT);
   S.rsT = setTimeout(() => {
     if (!S.playing) resetAudio(true, true);
@@ -1132,10 +1148,14 @@ function tplSetup() {
     urls = [];
   try {
     urls.push('data:application/javascript;base64,' + btoa(TPL_CODE));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     urls.push(URL.createObjectURL(new Blob([TPL_CODE], { type: 'application/javascript' })));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   const load = i => (i >= urls.length ? Promise.reject() : c.audioWorklet.addModule(urls[i]).catch(() => load(i + 1)));
   load(0)
     .then(() => {
@@ -1153,10 +1173,14 @@ function tplSetup() {
       };
       try {
         M.comp.disconnect(M.out);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       try {
         M.air.disconnect(M.comp);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       M.air.connect(n);
       n.connect(M.out);
       M.tpl = n;

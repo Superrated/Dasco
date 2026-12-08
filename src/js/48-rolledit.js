@@ -123,7 +123,9 @@ function rollEdit(cv, p) {
     ROLLV.hold = true;
     try {
       cv.setPointerCapture(ev.pointerId);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     if (i >= 0)
       down.lt = setTimeout(() => {
         if (!down || down.moved) return;
@@ -239,7 +241,9 @@ function slotSheet(k, after) {
         S.slots[k] = i;
         try {
           pianoChord(ctx.currentTime + 0.02, chordNotes(i, 60), 0.9, 0.08);
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         dirty();
         saveSoon();
         [...g.children].forEach((y, j) => y.classList.toggle('on', j === i));
@@ -413,7 +417,8 @@ function humSheet() {
               st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
               return;
             }
-            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or change notes with ✎ EDIT NOTES.';
+            st.textContent =
+              'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or change notes with ✎ EDIT NOTES.';
             ed.hidden = false;
             if (!S.playing) start();
           });

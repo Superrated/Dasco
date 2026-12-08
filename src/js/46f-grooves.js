@@ -142,7 +142,9 @@ function crateSave(name) {
   ) {
     try {
       grooveAudioSave(name).then(() => auSweep());
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   }
 }
 /* v1.0 strings pass: a groove saved before it (no strV) keeps the strings it was made with: the darker filter, its old level and the run at the end.
@@ -176,7 +178,9 @@ function crateLoad(i) {
   grooveApply(x);
   try {
     grooveAudioLoad(x);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   closeSheet();
   enterTrack();
   toast('Loaded "' + x.name + '"');

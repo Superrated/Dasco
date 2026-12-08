@@ -32,7 +32,9 @@ function markList() {
 function markSaveList(L) {
   try {
     localStorage.setItem(MARK_KEY, JSON.stringify(L.slice(-300)));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* what is playing right now, for every part */
 function markSnap() {
@@ -55,20 +57,26 @@ function markSnap() {
   try {
     const pk = curPack();
     if (pk) o.pack = pk.n;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     if (S.mode === 'track') {
       o.blk = String(S.blk);
       o.bar = S.pbar;
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   PL.forEach(p => {
     const P = S.players[p] || {},
       c = S.walk && S.walk.cur && S.walk.cur[p],
       x = {};
     try {
       x.snd = sndName(p);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     if (c && c.title) x.pat = c.title;
     if (P.mute) x.off = 1;
     try {
@@ -77,10 +85,14 @@ function markSnap() {
         x.kn = Object.fromEntries(
           Object.entries(k).map(([a, v]) => [a, typeof v === 'number' ? Math.round(v * 100) / 100 : v])
         );
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     try {
       if (S.lpf && S.lpf[p] != null) x.filt = Math.round(S.lpf[p]);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     o.parts[p] = x;
   });
   return o;
@@ -213,7 +225,9 @@ function markCopy() {
           try {
             a.focus();
             a.select();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
         }, 50);
       });
   try {

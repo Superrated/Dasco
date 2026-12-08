@@ -13,7 +13,9 @@ function playVox(i, t) {
     v.live.forEach(s => {
       try {
         s.stop(t);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     });
   v.live = [];
   const rate = Math.pow(2, v.tune / 12),
@@ -26,11 +28,15 @@ function playVox(i, t) {
     try {
       q.liveG.gain.cancelScheduledValues(t);
       q.liveG.gain.setTargetAtTime(0, t, 0.007);
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     (q.live || []).forEach(src => {
       try {
         src.stop(t + 0.06);
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     });
     q.liveEnd = t;
   });
@@ -458,7 +464,9 @@ function voxTrimSheet(i) {
     if (pv) {
       try {
         pv.stop();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       pv = null;
     }
   };
@@ -517,7 +525,9 @@ function voxTrimSheet(i) {
       draw();
       try {
         cv.setPointerCapture(e.pointerId);
-      } catch (x) {}
+      } catch (x) {
+        quiet(x);
+      }
     });
     cv.addEventListener('pointermove', e => {
       if (!drag) return;

@@ -201,7 +201,9 @@ function smpTop(p) {
       smpMixSet(digRole());
       try {
         smpApply();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       sgtSay(
         'Kept, the band is back. ' +
           { full: 'It sits on top of the band', lead: 'It takes over the hook', keys: 'It takes over the chords' }[
@@ -280,7 +282,9 @@ function smpTop(p) {
     if (n && !S.playing) start();
     try {
       smpApply();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     sgtSay(['Back to the live band.', 'Loop on, with the band.', 'Solo: only the loop. Tune it in, then tap ON.'][n]);
     redo();
     saveSoon();
@@ -289,7 +293,9 @@ function smpTop(p) {
       smpMixSet(k);
       try {
         smpApply();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
       saveSoon();
       redo();
       sgtSay(
@@ -477,7 +483,9 @@ function pickBpm(c) {
   sgtSay(rnd(SGT.bpm.ok) + ' ' + c.bpm + ' BPM: ' + c.sub + '.');
   try {
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   refreshWalk();
   saveSoon();
 }
@@ -538,7 +546,9 @@ function newGrooveAsk() {
 function newGrooveGo() {
   try {
     localStorage.setItem('dd_prev', JSON.stringify({ name: S.loopName || '', s: snapshot(), at: Date.now() }));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   newLoop();
   toast('New groove! Changed your mind? MENU → ↶ BRING BACK');
 }
@@ -546,13 +556,17 @@ function bringBack() {
   let x = null;
   try {
     x = JSON.parse(localStorage.getItem('dd_prev'));
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   if (!x) return;
   Object.assign(S, strKeepOld(JSON.parse(JSON.stringify(x.s))));
   S.loopName = x.name;
   try {
     localStorage.removeItem('dd_prev');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.0: after opening another groove from MY GROOVES, the one you left comes back with exactly its own loop and vocals (none included) */ if (
     typeof LIB_UNDO !== 'undefined' &&
     LIB_UNDO
@@ -566,7 +580,9 @@ function bringBack() {
     });
     try {
       smpApply();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     smpSlotSync();
   } else if (typeof smpBack === 'function') smpBack(x.smpOn);
   applyScale();

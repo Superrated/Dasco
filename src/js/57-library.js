@@ -131,7 +131,9 @@ async function auSweep() {
         c.continue();
       }
     };
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 const VOX_PAD_KEYS = q => {
   const o = {};
@@ -170,7 +172,9 @@ async function grooveAudioSave(name) {
       y.au = au;
       crateWrite(L);
     }
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* bring a groove's loop and vocals back. A groove saved before this update has no audio list: then what is loaded stays as it is */
 async function grooveAudioLoad(x) {
@@ -184,7 +188,9 @@ async function grooveAudioLoad(x) {
       S.smp.on = rec.on !== false;
       try {
         smpApply();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }
   } else {
     SMP = null;
@@ -217,7 +223,9 @@ async function grooveAudioLoad(x) {
   }
   try {
     refresh();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* put a saved groove's settings into the app (no screen change) */
 function grooveApply(x) {
@@ -253,7 +261,9 @@ async function smpSlotSync() {
   try {
     const db = await smpDB();
     db.transaction('smp', 'readwrite').objectStore('smp').delete('loop');
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function grooveTuck() {
   if (LIB_TUCK) return;
@@ -290,11 +300,15 @@ function grooveUntuck() {
   S.selAt = null;
   try {
     smpApply();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   smpSlotSync();
   try {
     buildBlocks();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   refresh();
   saveSoon();
 }
@@ -321,7 +335,9 @@ function grooveOpen(x) {
   if (T) {
     try {
       localStorage.setItem('dd_prev', JSON.stringify({ name: T.name || '', s: T.s, at: Date.now(), smpOn: T.on }));
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     LIB_UNDO = { smp: T.smp, on: T.on, vox: T.vox };
   }
   if (S.playing) stop();
@@ -429,7 +445,9 @@ function libHearStop() {
   if (LIB_HEAR) {
     try {
       LIB_HEAR.stop();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
     LIB_HEAR = null;
   }
 }
@@ -444,7 +462,9 @@ function libHear(v) {
     s.connect(M.master || ctx.destination);
     s.start();
     LIB_HEAR = s;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function libClose(after) {
   libHearStop();
@@ -523,7 +543,9 @@ async function libDraw(tab, after) {
           try {
             inp.focus();
             inp.select();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
         }, 50);
       } else if (S.libDel === it.key) {
         const q = el('span', 'libask', 'Delete "' + it.name + '"?');
@@ -686,7 +708,9 @@ function grooveSaveSheet() {
     setTimeout(() => {
       try {
         nm.focus();
-      } catch (e) {}
+      } catch (e) {
+        quiet(e);
+      }
     }, 60);
   });
 }
@@ -721,7 +745,9 @@ async function libPut(id, v) {
     });
     try {
       refreshLoops();
-    } catch (e) {}
+    } catch (e) {
+      quiet(e);
+    }
   } catch (e) {
     toast('Could not save here');
   }
@@ -745,7 +771,9 @@ async function voxSave(buf, name, credit) {
       t.oncomplete = res;
       t.onerror = () => rej(t.error);
     });
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 function voxPut(v) {
   const b = ctx.createBuffer(1, v.L.length, v.sr);
@@ -761,10 +789,14 @@ function voxPut(v) {
   S.vox[k].credit = v.credit || null;
   try {
     playVox(k, ctx.currentTime + 0.03);
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   try {
     refreshWalk();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   return k;
 }
 /* cards: rename and delete. A deleted hook keeps its place (empty) so songs that point at hooks by number stay right */
@@ -779,7 +811,9 @@ function mineRename(p, O, n) {
   else mine2Store();
   try {
     refreshWalk();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   saveSoon();
 }
 function mineDelete(p, O) {
@@ -793,7 +827,9 @@ function mineDelete(p, O) {
   }
   try {
     refreshWalk();
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* v0.218: on a vocal pad, FROM LIBRARY picks one of your saved vocals (cuts and recordings). Tap to hear, tap again to load it on this pad */
@@ -838,10 +874,14 @@ async function voxLibPick(i, pg) {
           q.credit = v.credit || null;
           try {
             playVox(i, ctx.currentTime + 0.03);
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           try {
             refresh();
-          } catch (e) {}
+          } catch (e) {
+            quiet(e);
+          }
           voxSheet(i, 'get');
           return;
         }
@@ -853,7 +893,9 @@ async function voxLibPick(i, pg) {
           s.buffer = b2;
           s.connect(M.master || ctx.destination);
           s.start();
-        } catch (e) {}
+        } catch (e) {
+          quiet(e);
+        }
         voxLibPick(i, pg);
       });
       r.append(u);
@@ -961,7 +1003,12 @@ const VOX_PLANS = [
       ['intro', 'dreamy']
     ]
   ],
-  ['canon', 'CANON', 'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak', [['hook', 'canon']]],
+  [
+    'canon',
+    'CANON',
+    'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak',
+    [['hook', 'canon']]
+  ],
   [
     'call',
     'CALL AND ANSWER',
