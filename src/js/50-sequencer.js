@@ -1140,13 +1140,21 @@ const PLAY = {
     }
     const lo = 12 * kn('lead', 'oct', 0),
       ll = kn('lead', 'len', 1),
-      lg = kn('lead', 'glide', 0) > ((x.s * 53) % 100) / 100,
+      lg = kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0) > ((x.s * 53) % 100) / 100,
       LN = (t, m, len, sl, o) => {
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
           !(o && o.nf)
         )
           while (mm < 60) mm += 12;
+        /* v1.115 ANSWER VARIATION: the last note of every 4th bar moves to the next chord tone, down in bar 4 and up in bar 8,
+           so the loop answers itself a little differently (repeat the rhythm, change one note) */
+        if (o && o.var) {
+          const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
+          let q = Math.round(mm) + o.var;
+          for (let k = 0; k < 6 && !ct.includes(((q % 12) + 12) % 12); k++) q += o.var;
+          if (Math.abs(q - mm) <= 5) mm = q;
+        }
         /* v1.0 bug fix: on a strong beat a hook note that sits a half step above a chord note drops onto that chord note. The ACID LINE could land a C on the turnaround's E chord (a half step above its B) */ if (
           x.bs % 4 ===
           0
@@ -1179,7 +1187,11 @@ const PLAY = {
     const { t, d, bs, ci } = x;
     if (e.arp != null) {
       const cut = 1 - Math.abs(bs / 8 - 1);
-      LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s), e.len * d * 0.7, 0, { kind: 'arp', cut: 0.4 + cut * 2.2 });
+      LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s), e.len * d * 0.7, 0, {
+        kind: 'arp',
+        cut: 0.4 + cut * 2.2,
+        vel: 0.92 + 0.08 * (bs % 4 === 0) - 0.06 * (bs % 2 === 1)
+      });
     } else if (e.ac != null)
       LN(t, snap(leadPitch(e)), e.len * d * (e.slide ? 1.05 : 0.6), e.slide, {
         kind: 'acid',
@@ -1193,7 +1205,7 @@ const PLAY = {
       let m0 =
           scStep(chordTone(ci, e.c, 50), e.sd) +
           (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0),
-        o = { kind: hookTone(), vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : 1 };
+        o = { kind: hookTone(), vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len), var: hookVar(x) };
       if (e.nf) {
         o.nf = 1;
         while (m0 > 84) m0 -= 12;
@@ -1233,7 +1245,7 @@ const PLAY = {
             vel: o.vel * (k ? 0.85 : 1)
           })
         );
-      } else LN(t, m0, e.len * d * 0.9 * (e.vl === 0 ? 0.35 : 1), e.slide, o);
+      } else LN(t, m0, e.len * d * hookArt(e.len) * (e.vl === 0 ? 0.35 : 1), e.slide, o);
     } else {
       let m = leadPitch(e) - (e.i != null ? 12 : 0);
       /* v0.177: written hooks sit an octave lower */ if (!e.fix && (bs % 4 === 0 || (e.len || 1) >= 3)) {
@@ -1247,7 +1259,11 @@ const PLAY = {
           }
         m = best;
       }
-      LN(t + (e.dt || 0) * d, m, e.len * d * 0.9, e.slide, { kind: hookTone(), vel: e.acc ? 1.15 : 1 });
+      LN(t + (e.dt || 0) * d, m, e.len * d * hookArt(e.len), e.slide, {
+        kind: hookTone(),
+        vel: e.acc ? 1.15 : hookAcc(x, e.len),
+        var: hookVar(x)
+      });
     }
   },
   hstr(x) {
@@ -1360,6 +1376,34 @@ function dubThrow(t, ci) {
   }
 }
 
+/* v1.115 HOOK FEEL. Played, not programmed:
+   hookAcc: notes the pattern gives no strength of their own get a 16th-note accent shape (the beat strongest, the "e" and "a" softest),
+   and long notes are leaned on a little.
+   hookArt: one-16th notes are cut short and crisp, long notes held almost to the next (before, every note was 90% long).
+   hookVar: on the last note of every 4th bar, which way it moves (see ANSWER VARIATION in the lead player).
+   HOOK_GLIDE: lines and melodies slide into some notes unless you set GLIDE yourself. */
+const HOOK_ACC = [1, 0.8, 0.9, 0.84],
+  HOOK_GLIDE = { LINE: 0.25, MELODY: 0.15 };
+function hookRole() {
+  try {
+    const h = hookOf(S.players && S.players.lead && S.players.lead.spec);
+    return (h && h.r) || '';
+  } catch (e) {
+    return '';
+  }
+}
+function hookAcc(x, len) {
+  return HOOK_ACC[x.bs % 4] * ((len || 1) >= 3 ? 1.06 : 1);
+}
+function hookArt(len) {
+  return (len || 1) <= 1 ? 0.62 : (len || 1) >= 3 ? 0.97 : 0.88;
+}
+function hookVar(x) {
+  if (x.bar % 4 !== 3) return 0;
+  const P = x.pat('lead');
+  for (let k = x.s + 1; k < (Math.floor(x.s / 16) + 1) * 16; k++) if (P[k]) return 0;
+  return x.bar % 8 === 7 ? 1 : -1;
+}
 /* the clock: plans the next notes every 25 ms. It ticks from a background worker (an idea from Orbitron 9000), because the browser
    slows normal timers to once a second when the screen locks or you switch apps. While hidden it also plans further ahead. */
 function clockTick() {

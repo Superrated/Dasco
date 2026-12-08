@@ -785,7 +785,7 @@ function hookFx() {
   miPost({
     ev: 'cfg',
     hkLayer: kn('lead', 'layer', 1),
-    hkMod: { cut: S.hkOpen || 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', 0), 1.5) * 0.3 }
+    hkMod: { cut: S.hkOpen || 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0), 1.5) * 0.3 }
   });
   setLPF('lead');
 }
