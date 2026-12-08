@@ -405,7 +405,7 @@ function humSheet() {
               st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
               return;
             }
-            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or fix notes on the roll.';
+            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN.';
             if (!S.playing) start();
           });
         } catch (e) {

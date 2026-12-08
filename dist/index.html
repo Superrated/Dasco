@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.016';
+const VERSION = '1.017';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -28896,7 +28896,7 @@ function humSheet() {
               st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
               return;
             }
-            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or fix notes on the roll.';
+            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN.';
             if (!S.playing) start();
           });
         } catch (e) {
