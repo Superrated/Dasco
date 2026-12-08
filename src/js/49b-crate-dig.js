@@ -663,14 +663,14 @@ async function digLoad(id, fname, gname, title, ext) {
   return D;
 }
 /* find one fitting record in crate gi. quiet = in the background (Sgt. Groove stays silent). Returns the record, or the closest miss marked .loose */
-async function digFetch(gi, quiet) {
+async function digFetch(gi, bg) {
   const [gname, terms, src] = DIG_GENRES[gi],
     say = t => {
-      if (!quiet) sgtSay(t);
+      if (!bg) sgtSay(t);
     },
     who = d => String(Array.isArray(d.creator) ? d.creator[0] : d.creator || '').toLowerCase();
-  const q = 'mediatype:audio AND subject:(' + terms + ') AND licenseurl:(*creativecommons* OR *publicdomain*)',
-    find = async (sort, pg) => {
+  let q = 'mediatype:audio AND subject:(' + terms + ') AND licenseurl:(*creativecommons* OR *publicdomain*)';
+  const find = async (sort, pg) => {
       const u =
         'https://archive.org/advancedsearch.php?q=' +
         encodeURIComponent(q) +
@@ -693,8 +693,27 @@ async function digFetch(gi, quiet) {
   let docs = [];
   if (src) {
     say(src === 'loc' ? 'Digging 100-year-old 78s at the Library of Congress: free to use, crackle included.' : 'Digging ccMixter for a cappellas: free vocals made for remixing. Credits stay with the cut.');
-    docs = await digFindExt(src, terms);
-    if (docs.length < 5) docs = docs.concat(await digFindExt(src, terms).catch(() => []));
+    try {
+      docs = await digFindExt(src, terms);
+      if (docs.length < 5) docs = docs.concat(await digFindExt(src, terms).catch(() => []));
+    } catch (e) {
+      quiet(e);
+      docs = [];
+    }
+    /* v1.144 that shop does not answer here (it may not let other web pages in): the same kind of record from the Internet Archive instead.
+       OLD 78s: the Great 78 Project, 1900-1925 (public domain now). A CAPPELLAS: free vocal-only uploads */
+    if (!docs.length) {
+      q =
+        src === 'loc'
+          ? 'mediatype:audio AND collection:georgeblood AND year:[1900 TO 1925]'
+          : 'mediatype:audio AND subject:(acappella OR "a cappella" OR acapella OR "vocals only" OR "vocal only" OR "isolated vocals") AND licenseurl:(*creativecommons* OR *publicdomain*)';
+      try {
+        docs = await find('downloads desc', 1 + Math.floor(Math.random() * 4));
+      } catch (e) {
+        quiet(e);
+      }
+      if (!docs.length) docs = await find('downloads desc', 1);
+    }
   } else {
     try {
       docs = await find(sort, pg);
@@ -871,7 +890,9 @@ const digLocked = () => {
   sgtSay(
     typeof navigator !== 'undefined' && navigator.onLine === false
       ? 'No internet right now, so the crates are closed. Your stash and your saved loops still work.'
-      : 'The crate is locked here: Claude blocks other websites inside artifacts. It works from a normal web page.'
+      : /claude/i.test(location.hostname)
+        ? 'The crate is locked here: Claude blocks other websites inside artifacts. Use the phone app (superrated.github.io/Dasco): the crates work there.'
+        : 'The record shops did not answer. Try again in a moment, or another crate.'
   );
   toast('Crate dig not available here');
 };
@@ -890,9 +911,24 @@ async function crateDig() {
   }
   if (!D) {
     sgtSay('Digging through the ' + (S.digG === -1 ? 'crates' : digCrateName().toLowerCase() + ' crate') + '...');
-    try {
-      D = await digFetch(digGi(), false);
-    } catch (e) {
+    /* v1.144 a busy record shop (a slow answer, a dropped connection) gets two more tries before the crate counts as locked */
+    let err = null;
+    for (let t = 0; t < 3; t++) {
+      try {
+        D = await digFetch(digGi(), t > 0);
+        err = null;
+        break;
+      } catch (e) {
+        err = e;
+        quiet(e);
+        if (/claude/i.test(location.hostname) || navigator.onLine === false) break;
+        if (t < 2) {
+          sgtSay('The record shop is slow. Trying again...');
+          await new Promise(r => setTimeout(r, 1200 * (t + 1)));
+        }
+      }
+    }
+    if (err) {
       digLocked();
       return false;
     }
