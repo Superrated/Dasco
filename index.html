@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.179';
+const VERSION = '1.180';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -44487,10 +44487,16 @@ const MIXLAB = [
   ['room', 'ROOM', 1.03, 2, v => (v * 100).toFixed(0) + '%'],
   ['tape', 'TAPE BUMP', 1.5, 4, v => v.toFixed(1) + ' dB']
 ];
+/* v1.180 your own slider values only count while the defaults stay the same: when a new version changes a default, they reset by themselves */
+const MIXLAB_SIG = () => MIXLAB.map(x => x[2]).join(',');
 const mixLabGet = () => {
   let o = {};
   try {
     o = JSON.parse(localStorage.getItem('dd_mixlab') || '{}');
+    if (o.sig !== MIXLAB_SIG()) {
+      o = { sig: MIXLAB_SIG() };
+      localStorage.setItem('dd_mixlab', JSON.stringify(o));
+    }
   } catch (e) {
     quiet(e);
   }

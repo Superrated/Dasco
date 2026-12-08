@@ -683,10 +683,16 @@ const MIXLAB = [
   ['room', 'ROOM', 1.03, 2, v => (v * 100).toFixed(0) + '%'],
   ['tape', 'TAPE BUMP', 1.5, 4, v => v.toFixed(1) + ' dB']
 ];
+/* v1.180 your own slider values only count while the defaults stay the same: when a new version changes a default, they reset by themselves */
+const MIXLAB_SIG = () => MIXLAB.map(x => x[2]).join(',');
 const mixLabGet = () => {
   let o = {};
   try {
     o = JSON.parse(localStorage.getItem('dd_mixlab') || '{}');
+    if (o.sig !== MIXLAB_SIG()) {
+      o = { sig: MIXLAB_SIG() };
+      localStorage.setItem('dd_mixlab', JSON.stringify(o));
+    }
   } catch (e) {
     quiet(e);
   }
