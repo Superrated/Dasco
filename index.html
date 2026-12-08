@@ -7050,7 +7050,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.172';
+const VERSION = '1.173';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -17472,7 +17472,8 @@ function pumpAt(t) {
 /* v1.160 chords get a warm tape drive by default (0.15 -> 0.3) */
 /* v1.166 the hook gets a real tape/valve drive (0.15 -> 0.4), the cleanest hook sounds more (LEAD_GRIT) */
 const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.4, hstr: 0.1 };
-const LEAD_GRIT = { dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
+const LEAD_GRIT = {
+  dxclav: 0.6, dxclav3: 0.6, dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 /* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
@@ -20604,6 +20605,64 @@ function gtrLine(t, m, len) {
   });
 }
 let leadHitT = -1;
+/* CLAVINET: a plucked string (Karplus, cached per note), a pickup comb (the hollow clav bark), a low cut, and either an auto-wah that
+   snaps open on every note (FUNK CLAV) or a slow 4-stage phaser shared by all notes (CLAV PHASE). The damper cuts the note off when it ends */
+function clavPhaser() {
+  if (M.clavPh && M.clavPh._ctx === ctx) return M.clavPh;
+  const inp = G(1),
+    out = G(1),
+    l = osc('sine', S.bpm / 60 / 4, 0),
+    lg = G(700);
+  l.connect(lg);
+  l.start();
+  let pr = inp;
+  for (let i = 0; i < 4; i++) {
+    const a = BQ('allpass', 900, 0.7);
+    lg.connect(a.frequency);
+    pr.connect(a);
+    pr = a;
+  }
+  inp.connect(out);
+  pr.connect(G(0.9)).connect(out);
+  out.connect(M.lead);
+  inp._ctx = ctx;
+  M.clavPh = inp;
+  return inp;
+}
+function clavHookNote(t, m, len, vel, phase) {
+  const s = ctx.createBufferSource();
+  s.buffer = ks(m, 0.95, 0.994, 1.2);
+  const g = G(0),
+    dl = ctx.createDelay(0.02),
+    cm = G(-0.65),
+    sum = G(1),
+    hp = BQ('highpass', 160, 0.7);
+  dl.delayTime.value = (1 / mtof(m)) * 0.14;
+  s.connect(sum);
+  s.connect(dl).connect(cm).connect(sum);
+  let n = sum.connect(hp);
+  if (!phase) {
+    const w = BQ('bandpass', 600, 3.2),
+      dry = G(0.35),
+      mix = G(1);
+    w.frequency.setValueAtTime(450, t);
+    w.frequency.exponentialRampToValueAtTime(2600, t + 0.05);
+    w.frequency.setTargetAtTime(800, t + 0.06, 0.12);
+    n.connect(w).connect(mix);
+    n.connect(dry).connect(mix);
+    n = mix;
+  }
+  /* not clean (Wim): the clav is pushed into a valve curve, like a clav through an amp */
+  const pre = G(3.2),
+    sh = ctx.createWaveShaper(),
+    post = G(0.31) /* level matched to the other hooks */;
+  sh.curve = gtrCurve('tube');
+  n.connect(pre).connect(sh).connect(post).connect(g).connect(phase ? clavPhaser() : M.lead);
+  g.gain.setValueAtTime(vel * 0.55, t);
+  g.gain.setTargetAtTime(0, t + len, 0.025);
+  s.start(t);
+  s.stop(t + len + 0.2);
+}
 function housePianoNote(t, m, len, vel) {
   const out = M.lead,
     pk = vel * 0.16,
@@ -20679,6 +20738,13 @@ function leadNote(t, m, len, slide, op) {
   const live = (gap ? 1.12 : 1) * (0.93 + Math.random() * 0.12);
   /* v1.170 HOUSE PIANO (Wim: not a good house piano): the hook now plays the real M1-style house piano, in octaves like on the records,
      through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
+  /* v1.173 the two FM clavs (Wim: cheesy, abrasive, boring) are now a real clavinet: FUNK CLAV (auto-wah) and CLAV PHASE */
+  if ((hk === 'dxclav' || hk === 'dxclav3') && ctx) {
+    clavHookNote(t, m, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live), hk === 'dxclav3');
+    if (dbl) clavHookNote(t, m + dbl, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live) * (lay ? lay[1] : 0.55), hk === 'dxclav3');
+    M.lastLead = m;
+    return { stop() {} };
+  }
   if (hk === 'housepiano' && ctx) {
     housePianoNote(t, m, Math.max(0.25, len || 0.3), Math.min(1, (op.vel || 0.9) * live));
     M.lastLead = m;
@@ -22264,8 +22330,8 @@ function studioTip(info) {
 const HOOK2 = {
   /* v1.118 FM HOOKS: six-operator FM patches from Mutable Instruments Plaits' built-in banks (MIT), played by the DX engine in mi-worklet.js.
      dx = the 128-byte patch (base64, decoded below); tr = semitones; br = brightness offset (the hook's TONE and filter opening move it too) */
-  dxclav: { n: 'FM CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
-  dxclav3: { n: 'FM CLAV 2', era: 'c', out: 0.65, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+  dxclav: { n: 'FUNK CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+  dxclav3: { n: 'CLAV PHASE', era: 'c', out: 0.65, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
   dxbrass: { n: 'FM BRASS', era: 'c', out: 0.45, dx64: 'MWMcRGJiWwAnNjIFPAhSAgBNJClHY2JiACcAAA9ACGICAE0kKUdjYmIAJwAADzgIYwIATUxSR2NiYgAnAAAPKAhjAgA+Mx1HUl9gABsABwdwAFYAAEhMY0djWGAAJwAOD3AAYgAAVF9fPDIyMjIVDyUABQA4GEJSQVNTICAgMSA=', L: [], cho: 0.15, pl: 0.2, lp: 3.5, fb: 'brass' },
   dxtrumpet: { n: 'FM TRUMPET', era: 'c', out: 0.8, dx64: 'KjgURmMAAAAAAAAAPwxjDhUwDBYyYz09AAAAAAA1ADIMBEJMFjJjPT0APwAAAD0QSgIAKQwWMmM9PQAAAAAAPQRPAgBjDBYyVQAAAEQAYAQ6HDIEBUYYEzdjVlYAAAAAADoQYwIAVkNfPDQyMjIRDyItBQAgGEJSIFRSVU1QRVQ=', L: [], cho: 0.05, pl: 0.25, lp: 3.5, fb: 'brass' },
   dxstrings: { n: 'FM STRINGS', era: 'c', out: 0.75, dx64: 'SEwKIGNcAAAAAAAAOABGEABMSQocY1wAAAAAAAA4AEIEADFKCiBiYiQAYgAAADgATAQAMw8KL2NcAAAAAAAAaABcBABRDQcZY1wcAAAAAAAIAEoEADA4Ci9iYiQAYgAAADgAXAQAVF9fPDIyMjIBDx5RCAAoDFNUUklOR1MgMiA=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },

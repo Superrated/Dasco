@@ -985,7 +985,8 @@ function pumpAt(t) {
 /* v1.160 chords get a warm tape drive by default (0.15 -> 0.3) */
 /* v1.166 the hook gets a real tape/valve drive (0.15 -> 0.4), the cleanest hook sounds more (LEAD_GRIT) */
 const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.3, lead: 0.4, hstr: 0.1 };
-const LEAD_GRIT = { dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
+const LEAD_GRIT = {
+  dxclav: 0.6, dxclav3: 0.6, dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 /* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.

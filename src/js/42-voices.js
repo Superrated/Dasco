@@ -746,6 +746,64 @@ function gtrLine(t, m, len) {
   });
 }
 let leadHitT = -1;
+/* CLAVINET: a plucked string (Karplus, cached per note), a pickup comb (the hollow clav bark), a low cut, and either an auto-wah that
+   snaps open on every note (FUNK CLAV) or a slow 4-stage phaser shared by all notes (CLAV PHASE). The damper cuts the note off when it ends */
+function clavPhaser() {
+  if (M.clavPh && M.clavPh._ctx === ctx) return M.clavPh;
+  const inp = G(1),
+    out = G(1),
+    l = osc('sine', S.bpm / 60 / 4, 0),
+    lg = G(700);
+  l.connect(lg);
+  l.start();
+  let pr = inp;
+  for (let i = 0; i < 4; i++) {
+    const a = BQ('allpass', 900, 0.7);
+    lg.connect(a.frequency);
+    pr.connect(a);
+    pr = a;
+  }
+  inp.connect(out);
+  pr.connect(G(0.9)).connect(out);
+  out.connect(M.lead);
+  inp._ctx = ctx;
+  M.clavPh = inp;
+  return inp;
+}
+function clavHookNote(t, m, len, vel, phase) {
+  const s = ctx.createBufferSource();
+  s.buffer = ks(m, 0.95, 0.994, 1.2);
+  const g = G(0),
+    dl = ctx.createDelay(0.02),
+    cm = G(-0.65),
+    sum = G(1),
+    hp = BQ('highpass', 160, 0.7);
+  dl.delayTime.value = (1 / mtof(m)) * 0.14;
+  s.connect(sum);
+  s.connect(dl).connect(cm).connect(sum);
+  let n = sum.connect(hp);
+  if (!phase) {
+    const w = BQ('bandpass', 600, 3.2),
+      dry = G(0.35),
+      mix = G(1);
+    w.frequency.setValueAtTime(450, t);
+    w.frequency.exponentialRampToValueAtTime(2600, t + 0.05);
+    w.frequency.setTargetAtTime(800, t + 0.06, 0.12);
+    n.connect(w).connect(mix);
+    n.connect(dry).connect(mix);
+    n = mix;
+  }
+  /* not clean (Wim): the clav is pushed into a valve curve, like a clav through an amp */
+  const pre = G(3.2),
+    sh = ctx.createWaveShaper(),
+    post = G(0.31) /* level matched to the other hooks */;
+  sh.curve = gtrCurve('tube');
+  n.connect(pre).connect(sh).connect(post).connect(g).connect(phase ? clavPhaser() : M.lead);
+  g.gain.setValueAtTime(vel * 0.55, t);
+  g.gain.setTargetAtTime(0, t + len, 0.025);
+  s.start(t);
+  s.stop(t + len + 0.2);
+}
 function housePianoNote(t, m, len, vel) {
   const out = M.lead,
     pk = vel * 0.16,
@@ -821,6 +879,13 @@ function leadNote(t, m, len, slide, op) {
   const live = (gap ? 1.12 : 1) * (0.93 + Math.random() * 0.12);
   /* v1.170 HOUSE PIANO (Wim: not a good house piano): the hook now plays the real M1-style house piano, in octaves like on the records,
      through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
+  /* v1.173 the two FM clavs (Wim: cheesy, abrasive, boring) are now a real clavinet: FUNK CLAV (auto-wah) and CLAV PHASE */
+  if ((hk === 'dxclav' || hk === 'dxclav3') && ctx) {
+    clavHookNote(t, m, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live), hk === 'dxclav3');
+    if (dbl) clavHookNote(t, m + dbl, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live) * (lay ? lay[1] : 0.55), hk === 'dxclav3');
+    M.lastLead = m;
+    return { stop() {} };
+  }
   if (hk === 'housepiano' && ctx) {
     housePianoNote(t, m, Math.max(0.25, len || 0.3), Math.min(1, (op.vel || 0.9) * live));
     M.lastLead = m;
