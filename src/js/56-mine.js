@@ -1678,6 +1678,27 @@ function mineWrite(b, p) {
           redraw();
         }
       ]);
+    /* v1.025 HOOK SHAPE (on bar 1 of a 4-bar hook): same, same, different. Bar 1 plays in bars 2 and 3, bar 4 plays it once more but ends on the home note */
+    if (p === 'lead' && bar === 0 && NB === 4)
+      A.unshift([
+        '✨ HOOK SHAPE',
+        () => {
+          snap();
+          const cl = getBar(0).map(x => x.slice());
+          putBar(1, cl.map(x => x.slice()));
+          putBar(2, cl.map(x => x.slice()));
+          const c4 = cl.map(x => x.slice()),
+            last = c4[c4.length - 1];
+          if (last) {
+            const homes = W.pass ? [4, 11] : [0, 4, 8];
+            last[1] = homes.reduce((a, h) => (Math.abs(h - last[1]) < Math.abs(a - last[1]) ? h : a), homes[0]);
+          }
+          putBar(3, c4);
+          re();
+          toast('Bar 1 three times, bar 4 comes home.');
+          redraw();
+        }
+      ]);
     const sr = row(...A.map(([l, f]) => btn(l, f)));
     sr.classList.add('mstamps');
     b.append(sr);
