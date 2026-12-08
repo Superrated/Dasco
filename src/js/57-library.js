@@ -950,7 +950,6 @@ function voxFires(b) {
 /* VOCAL PLANS: one tap arranges one take over the whole song. The take is copied into free vocal slots (never over a vocal you recorded or loaded yourself),
    each copy with its own sound and its own place in the song. Picking another plan replaces the copies of the last one. */
 const VOX_PLANS = [
-  ['canon', 'CANON', 'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak', [['hook', 'canon']]],
   [
     'one',
     'ONE LINE, WHOLE SONG',
@@ -962,6 +961,7 @@ const VOX_PLANS = [
       ['intro', 'dreamy']
     ]
   ],
+  ['canon', 'CANON', 'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak', [['hook', 'canon']]],
   [
     'call',
     'CALL AND ANSWER',

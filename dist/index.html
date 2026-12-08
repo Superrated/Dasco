@@ -5695,6 +5695,11 @@ header:has(#bMark:not([hidden])) #ball {
   border-style: dashed;
 }
 
+/* v1.020 what a pack does on its own, as small tags */
+.packtags{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
+.packtags span{font-size:11px;letter-spacing:.06em;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.09);color:var(--gold,#e8c547)}
+.aphear{margin:0 0 6px}
+
 </style>
 </head>
 <body>
@@ -15196,17 +15201,18 @@ function audPlay(m) {
   songJump(i, { fromBar: 4, bars: 8 });
 }
 /* what this pack does on its own, in words, for the pack sheet */
-function packExtras(id) {
-  if (S.packMoves === false) return 'Pack moves are off: the song only adds and removes parts. ';
+/* what this pack does on its own, as short tags under its description */
+function packTags(id) {
+  if (S.packMoves === false) return ['PACK MOVES OFF'];
   const L = [];
-  if (PACK_VAMP[id]) L.push('new chords in VERSE B');
-  if (PACK_STRIP[id]) L.push('kick and hook before the last peak');
-  if (PACK_STRDBL[id]) L.push('strings join the hook at the end');
-  L.push('the hook grows through the song');
-  if (PACK_BASSBRK[id]) L.push('a break where the bass plays alone');
-  if (PACK_HAND[id]) L.push('it rides the filters by hand');
-  if (PACK_AIR[id]) L.push('a brighter, modern sound');
-  return 'On its own: ' + L.join(', ') + '. ';
+  if (PACK_VAMP[id]) L.push('NEW CHORDS');
+  if (PACK_BASSBRK[id]) L.push('BASS BREAK');
+  if (PACK_STRIP[id]) L.push('KICK + HOOK');
+  if (PACK_STRDBL[id]) L.push('STRINGS FINISH');
+  if (PACK_HAND[id]) L.push('FILTER RIDES');
+  if (PACK_AIR[id]) L.push('BRIGHT');
+  L.push('HOOK GROWS');
+  return L;
 }
 function packSheet() {
   sheet(b => {
@@ -15245,11 +15251,14 @@ function packSheet() {
           (i + 1) +
           ' of ' +
           PACKS.length +
-          '. ' +
-          packExtras(pk.id) +
-          'Hear its four big moments:'
+          '.'
       )
     );
+    {
+      const tg = el('div', 'packtags');
+      packTags(pk.id).forEach(t => tg.append(el('span', '', t)));
+      b.append(tg, el('p', 'aphear', 'Hear its four big moments:'));
+    }
     const g = el('div', 'apgrid');
     AUD_MOMENTS.forEach(([m, l]) => {
       const play = btn('▶ ' + audLabel(m, l), () => audPlay(m), 'gold apmom');
@@ -24993,7 +25002,7 @@ function drawKnobs(p) {
         ensureAudio();
         hookNewNotes();
         if (!S.playing) start();
-        sgtSay('Same rhythm, new notes. Theory: a hook asks in bar 2 and answers in bar 4.');
+        sgtSay('Same rhythm, new notes.');
       }),
       kchip('act', '', '🎤 HUM IT', () => {
         ensureAudio();
@@ -28946,7 +28955,8 @@ function humSheet() {
               st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
               return;
             }
-            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN.';
+            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or change notes with ✎ EDIT NOTES.';
+            ed.hidden = false;
             if (!S.playing) start();
           });
         } catch (e) {
@@ -28957,7 +28967,23 @@ function humSheet() {
       },
       'gold'
     );
-    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, btn('DONE', closeSheet)));
+    /* EDIT NOTES: straight into the pattern writer with the hummed hook loaded (the same as WRITE → START FROM WHAT I HAVE) */
+    const ed = btn('✎ EDIT NOTES', () => {
+      const W = mineW('lead', null);
+      MINE_PRE = mineSnap('lead');
+      MINE_MSG = '';
+      const X = W.make(true);
+      S.mineNew = false;
+      W.store();
+      W.apply(X);
+      S.mineBar = 0;
+      S.mineStep = null;
+      S.mineLive = false;
+      if (!S.playing) start();
+      mineSheet('lead', 'write');
+    });
+    ed.hidden = true;
+    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, ed, btn('DONE', closeSheet)));
   });
 }
 /* ===== 49a-sampler.js ===== */
@@ -32394,13 +32420,15 @@ const CHOP_SAY = {
   'bar hits': 'Bar hits: one hit at the start of each bar, lots of air.',
   'end roll': 'End roll: the loop rolls faster at the end of the phrase.'
 };
+const FLIP_DEMO = [0, 1, 2, 3, 20, 21, 22, 23, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 28, 29, 30, 31, 12, 13, 14, 15, 12, 13, 12, 13];
 function chopGrid(p) {
   const g = el('div', 'chopgrid'),
     cur = CHOPS[chopIdx()][0];
   CHOP_PICK.forEach(([n, l, fam]) => {
     const C = CHOPS.find(c => c[0] === n);
     if (!C) return;
-    const ord = C[1](),
+    /* FLIP: before your first flip the tile shows an example of one (it would look like STRAIGHT); once it plays, the tile says AGAIN */
+    const ord = n === 'flip' && !(S.kn && S.kn.sample && S.kn.sample.flip) ? FLIP_DEMO : C[1](),
       b = el('button', 'ksmp choptile fam-' + fam + (cur === n ? ' on' : ''));
     let svg = '<svg viewBox="0 0 32 8" preserveAspectRatio="none" aria-hidden="true">';
     for (let i = 0; i < 32; i++) {
@@ -32411,7 +32439,7 @@ function chopGrid(p) {
       svg += '<rect x="' + (i + 0.12) + '" y="' + (8 - h).toFixed(2) + '" width=".76" height="' + h.toFixed(2) + '"/>';
     }
     b.innerHTML = svg + '</svg>';
-    b.append(el('b', '', l));
+    b.append(el('b', '', n === 'flip' && cur === n ? '🎲 AGAIN' : l));
     b.addEventListener('click', () => {
       ensureAudio();
       if (n === 'flip' && (cur === n || !(S.kn && S.kn.sample && S.kn.sample.flip))) flipDeal();
@@ -37268,7 +37296,6 @@ function voxFires(b) {
 /* VOCAL PLANS: one tap arranges one take over the whole song. The take is copied into free vocal slots (never over a vocal you recorded or loaded yourself),
    each copy with its own sound and its own place in the song. Picking another plan replaces the copies of the last one. */
 const VOX_PLANS = [
-  ['canon', 'CANON', 'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak', [['hook', 'canon']]],
   [
     'one',
     'ONE LINE, WHOLE SONG',
@@ -37280,6 +37307,7 @@ const VOX_PLANS = [
       ['intro', 'dreamy']
     ]
   ],
+  ['canon', 'CANON', 'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak', [['hook', 'canon']]],
   [
     'call',
     'CALL AND ANSWER',

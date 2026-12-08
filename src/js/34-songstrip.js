@@ -261,17 +261,18 @@ function audPlay(m) {
   songJump(i, { fromBar: 4, bars: 8 });
 }
 /* what this pack does on its own, in words, for the pack sheet */
-function packExtras(id) {
-  if (S.packMoves === false) return 'Pack moves are off: the song only adds and removes parts. ';
+/* what this pack does on its own, as short tags under its description */
+function packTags(id) {
+  if (S.packMoves === false) return ['PACK MOVES OFF'];
   const L = [];
-  if (PACK_VAMP[id]) L.push('new chords in VERSE B');
-  if (PACK_STRIP[id]) L.push('kick and hook before the last peak');
-  if (PACK_STRDBL[id]) L.push('strings join the hook at the end');
-  L.push('the hook grows through the song');
-  if (PACK_BASSBRK[id]) L.push('a break where the bass plays alone');
-  if (PACK_HAND[id]) L.push('it rides the filters by hand');
-  if (PACK_AIR[id]) L.push('a brighter, modern sound');
-  return 'On its own: ' + L.join(', ') + '. ';
+  if (PACK_VAMP[id]) L.push('NEW CHORDS');
+  if (PACK_BASSBRK[id]) L.push('BASS BREAK');
+  if (PACK_STRIP[id]) L.push('KICK + HOOK');
+  if (PACK_STRDBL[id]) L.push('STRINGS FINISH');
+  if (PACK_HAND[id]) L.push('FILTER RIDES');
+  if (PACK_AIR[id]) L.push('BRIGHT');
+  L.push('HOOK GROWS');
+  return L;
 }
 function packSheet() {
   sheet(b => {
@@ -310,11 +311,14 @@ function packSheet() {
           (i + 1) +
           ' of ' +
           PACKS.length +
-          '. ' +
-          packExtras(pk.id) +
-          'Hear its four big moments:'
+          '.'
       )
     );
+    {
+      const tg = el('div', 'packtags');
+      packTags(pk.id).forEach(t => tg.append(el('span', '', t)));
+      b.append(tg, el('p', 'aphear', 'Hear its four big moments:'));
+    }
     const g = el('div', 'apgrid');
     AUD_MOMENTS.forEach(([m, l]) => {
       const play = btn('▶ ' + audLabel(m, l), () => audPlay(m), 'gold apmom');

@@ -315,13 +315,15 @@ const CHOP_SAY = {
   'bar hits': 'Bar hits: one hit at the start of each bar, lots of air.',
   'end roll': 'End roll: the loop rolls faster at the end of the phrase.'
 };
+const FLIP_DEMO = [0, 1, 2, 3, 20, 21, 22, 23, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 28, 29, 30, 31, 12, 13, 14, 15, 12, 13, 12, 13];
 function chopGrid(p) {
   const g = el('div', 'chopgrid'),
     cur = CHOPS[chopIdx()][0];
   CHOP_PICK.forEach(([n, l, fam]) => {
     const C = CHOPS.find(c => c[0] === n);
     if (!C) return;
-    const ord = C[1](),
+    /* FLIP: before your first flip the tile shows an example of one (it would look like STRAIGHT); once it plays, the tile says AGAIN */
+    const ord = n === 'flip' && !(S.kn && S.kn.sample && S.kn.sample.flip) ? FLIP_DEMO : C[1](),
       b = el('button', 'ksmp choptile fam-' + fam + (cur === n ? ' on' : ''));
     let svg = '<svg viewBox="0 0 32 8" preserveAspectRatio="none" aria-hidden="true">';
     for (let i = 0; i < 32; i++) {
@@ -332,7 +334,7 @@ function chopGrid(p) {
       svg += '<rect x="' + (i + 0.12) + '" y="' + (8 - h).toFixed(2) + '" width=".76" height="' + h.toFixed(2) + '"/>';
     }
     b.innerHTML = svg + '</svg>';
-    b.append(el('b', '', l));
+    b.append(el('b', '', n === 'flip' && cur === n ? '🎲 AGAIN' : l));
     b.addEventListener('click', () => {
       ensureAudio();
       if (n === 'flip' && (cur === n || !(S.kn && S.kn.sample && S.kn.sample.flip))) flipDeal();

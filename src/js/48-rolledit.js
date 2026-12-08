@@ -413,7 +413,8 @@ function humSheet() {
               st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
               return;
             }
-            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN.';
+            st.textContent = 'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or change notes with ✎ EDIT NOTES.';
+            ed.hidden = false;
             if (!S.playing) start();
           });
         } catch (e) {
@@ -424,6 +425,22 @@ function humSheet() {
       },
       'gold'
     );
-    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, btn('DONE', closeSheet)));
+    /* EDIT NOTES: straight into the pattern writer with the hummed hook loaded (the same as WRITE → START FROM WHAT I HAVE) */
+    const ed = btn('✎ EDIT NOTES', () => {
+      const W = mineW('lead', null);
+      MINE_PRE = mineSnap('lead');
+      MINE_MSG = '';
+      const X = W.make(true);
+      S.mineNew = false;
+      W.store();
+      W.apply(X);
+      S.mineBar = 0;
+      S.mineStep = null;
+      S.mineLive = false;
+      if (!S.playing) start();
+      mineSheet('lead', 'write');
+    });
+    ed.hidden = true;
+    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, ed, btn('DONE', closeSheet)));
   });
 }

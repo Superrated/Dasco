@@ -539,7 +539,7 @@ function drawKnobs(p) {
         ensureAudio();
         hookNewNotes();
         if (!S.playing) start();
-        sgtSay('Same rhythm, new notes. Theory: a hook asks in bar 2 and answers in bar 4.');
+        sgtSay('Same rhythm, new notes.');
       }),
       kchip('act', '', '🎤 HUM IT', () => {
         ensureAudio();

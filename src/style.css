@@ -5675,3 +5675,8 @@ header:has(#bMark:not([hidden])) #ball {
 #wknobs .kfp.kfoff {
   border-style: dashed;
 }
+
+/* v1.020 what a pack does on its own, as small tags */
+.packtags{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
+.packtags span{font-size:11px;letter-spacing:.06em;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.09);color:var(--gold,#e8c547)}
+.aphear{margin:0 0 6px}
