@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.006';
+const VERSION = '1.007';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -12458,6 +12458,8 @@ function blockPlan(k, v) {
     packMove(P, k, v || 0);
     packWild(P, k, v || 0);
   } catch (e) {}
+  /* the BASS BREAK has the last word over the pack's own break moves */
+  if (k === 5 && typeof packBassBrk === 'function' && packBassBrk()) bassBreak(P);
   try {
     blkApply(P, k);
   } catch (e) {}
@@ -13387,6 +13389,30 @@ const PACK_HAND = {
   sunset: { rise: 'lead', dip: 'keys' },
   plateau: { wave: 'keys', dip: 'keys', close: 'keys' }
 };
+/* BASS BREAK (v1.007): in these packs the BREAK strips the song to the bass alone, then the band comes back one part at a time:
+   bass, then hats, then guitar, then chords and the kick. The bass never stops (the classic disco breakdown, and the long break of late-90s filter house) */
+const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1 };
+const packBassBrk = () => {
+  const pk = curPack();
+  return !!(pk && S.packMoves !== false && PACK_BASSBRK[pk.id]);
+};
+function bassBreak(P) {
+  const n = P.length,
+    steps = [['bass'], ['bass', 'drums'], ['bass', 'drums', 'chank'], ['bass', 'drums', 'chank', 'keys']];
+  P.forEach((b, i) => {
+    const st = Math.min(3, Math.floor((i * 4) / n));
+    b.parts = steps[st].slice();
+    b.hatsOnly = st === 1 || st === 2;
+    b.kickOnly = false;
+    b.noKick = st < 3 ? true : b.noKick;
+    b.strings = null;
+    b.vox = false;
+    b.hook = false;
+    b.smp = false;
+    b.bassBrk = 1;
+    b.bassOut = false;
+  });
+}
 function handPlan(P, k, pk) {
   const H = PACK_HAND[pk.id];
   if (!H || S.packMoves === false) return;
@@ -14804,7 +14830,7 @@ function runNames(runs) {
   return runs.map((r, j) => {
     const k = r.k;
     if (k === 0) return 'INTRO';
-    if (k === 5) return 'BREAK';
+    if (k === 5) return packBassBrk() ? 'BASS BREAK' : 'BREAK';
     if (k === 6) return 'PEAK';
     if (k === 4) return 'HOOK';
     if (k === 7) return 'OUTRO';
@@ -15039,6 +15065,7 @@ function packExtras(id) {
   if (PACK_STRIP[id]) L.push('kick and hook before the last peak');
   if (PACK_STRDBL[id]) L.push('strings join the hook at the end');
   L.push('the hook grows through the song');
+  if (PACK_BASSBRK[id]) L.push('a break where the bass plays alone');
   if (PACK_HAND[id]) L.push('it rides the filters by hand');
   return 'On its own: ' + L.join(', ') + '. ';
 }

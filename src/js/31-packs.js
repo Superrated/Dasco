@@ -770,6 +770,30 @@ const PACK_HAND = {
   sunset: { rise: 'lead', dip: 'keys' },
   plateau: { wave: 'keys', dip: 'keys', close: 'keys' }
 };
+/* BASS BREAK (v1.007): in these packs the BREAK strips the song to the bass alone, then the band comes back one part at a time:
+   bass, then hats, then guitar, then chords and the kick. The bass never stops (the classic disco breakdown, and the long break of late-90s filter house) */
+const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1 };
+const packBassBrk = () => {
+  const pk = curPack();
+  return !!(pk && S.packMoves !== false && PACK_BASSBRK[pk.id]);
+};
+function bassBreak(P) {
+  const n = P.length,
+    steps = [['bass'], ['bass', 'drums'], ['bass', 'drums', 'chank'], ['bass', 'drums', 'chank', 'keys']];
+  P.forEach((b, i) => {
+    const st = Math.min(3, Math.floor((i * 4) / n));
+    b.parts = steps[st].slice();
+    b.hatsOnly = st === 1 || st === 2;
+    b.kickOnly = false;
+    b.noKick = st < 3 ? true : b.noKick;
+    b.strings = null;
+    b.vox = false;
+    b.hook = false;
+    b.smp = false;
+    b.bassBrk = 1;
+    b.bassOut = false;
+  });
+}
 function handPlan(P, k, pk) {
   const H = PACK_HAND[pk.id];
   if (!H || S.packMoves === false) return;

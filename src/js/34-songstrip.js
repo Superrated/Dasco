@@ -33,7 +33,7 @@ function runNames(runs) {
   return runs.map((r, j) => {
     const k = r.k;
     if (k === 0) return 'INTRO';
-    if (k === 5) return 'BREAK';
+    if (k === 5) return packBassBrk() ? 'BASS BREAK' : 'BREAK';
     if (k === 6) return 'PEAK';
     if (k === 4) return 'HOOK';
     if (k === 7) return 'OUTRO';
@@ -268,6 +268,7 @@ function packExtras(id) {
   if (PACK_STRIP[id]) L.push('kick and hook before the last peak');
   if (PACK_STRDBL[id]) L.push('strings join the hook at the end');
   L.push('the hook grows through the song');
+  if (PACK_BASSBRK[id]) L.push('a break where the bass plays alone');
   if (PACK_HAND[id]) L.push('it rides the filters by hand');
   return 'On its own: ' + L.join(', ') + '. ';
 }

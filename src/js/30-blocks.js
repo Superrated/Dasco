@@ -193,6 +193,8 @@ function blockPlan(k, v) {
     packMove(P, k, v || 0);
     packWild(P, k, v || 0);
   } catch (e) {}
+  /* the BASS BREAK has the last word over the pack's own break moves */
+  if (k === 5 && typeof packBassBrk === 'function' && packBassBrk()) bassBreak(P);
   try {
     blkApply(P, k);
   } catch (e) {}
