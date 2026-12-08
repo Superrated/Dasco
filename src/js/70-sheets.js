@@ -532,7 +532,7 @@ const VOX_STY = [
 ];
 /* v1.1 the presets shown first; the rest stay one tap away under MORE */
 const VOX_MAIN = ['clean', 'dub', 'dreamy', 'swell', 'tune', 'vocoder'];
-const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt'];
+const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt', 'canon'];
 function voxStyApply(v, k) {
   const P = (VOX_STY.find(s => s[0] === k) || VOX_STY[0])[2];
   VOX_FLAGS.forEach(f => (v[f] = false));

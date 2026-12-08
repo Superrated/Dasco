@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.008';
+const VERSION = '1.009';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -19284,7 +19284,8 @@ function playVox(i, t) {
     });
   v.live = [];
   const rate = Math.pow(2, v.tune / 12),
-    dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1);
+    beat = 60 / S.bpm,
+    dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1) + (v.canon ? 4 * beat : 0);
   const g = G(1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
   S.vox.forEach((q, j) => {
@@ -19395,6 +19396,24 @@ function playVox(i, t) {
     for (let k = 0; k < 3; k++) mk(t + k * sl, sl * 0.9);
     mk(t + 3 * sl);
   } else mk(t);
+  /* v1.009 CANON: the same line comes in again two beats and four beats later, softer and spread left and right, so the voices sing around each other (gospel house) */
+  if (v.canon)
+    [
+      [2, 0.55, -0.55],
+      [4, 0.42, 0.55]
+    ].forEach(([b, lv, pn]) => {
+      const s2 = ctx.createBufferSource(),
+        cg = G(lv),
+        pp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      s2.buffer = BUF;
+      s2.playbackRate.value = rate;
+      if (pp) {
+        pp.pan.value = pn;
+        s2.connect(cg).connect(pp).connect(g);
+      } else s2.connect(cg).connect(g);
+      s2.start(t + b * beat);
+      v.live.push(s2);
+    });
   v.flash = performance.now();
   /* v1.0 room for the vocal: guitar, chords, strings and hook step back a little while it sings */ [
     ['chank', 0.5],
@@ -36762,6 +36781,7 @@ function voxFires(b) {
 /* VOCAL PLANS: one tap arranges one take over the whole song. The take is copied into free vocal slots (never over a vocal you recorded or loaded yourself),
    each copy with its own sound and its own place in the song. Picking another plan replaces the copies of the last one. */
 const VOX_PLANS = [
+  ['canon', 'CANON', 'your line sung three times, each one coming in later: a little gospel choir in the hook and the peak', [['hook', 'canon']]],
   [
     'one',
     'ONE LINE, WHOLE SONG',
@@ -36831,8 +36851,9 @@ function voxPlanApply(i, id) {
         fix: src.fix,
         tune: src.tune || 0
       });
-    if (sty) voxStyApply(q, sty);
-    else if (j > 0) voxStyApply(q, 'clean');
+    if (sty && sty !== 'canon') voxStyApply(q, sty);
+    else if (j > 0 || sty === 'canon') voxStyApply(q, 'clean');
+    q.canon = sty === 'canon';
     S.voxPlan[k] = role;
     S.voxManual[k] = true;
     n++;
@@ -39686,7 +39707,7 @@ const VOX_STY = [
 ];
 /* v1.1 the presets shown first; the rest stay one tap away under MORE */
 const VOX_MAIN = ['clean', 'dub', 'dreamy', 'swell', 'tune', 'vocoder'];
-const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt'];
+const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt', 'canon'];
 function voxStyApply(v, k) {
   const P = (VOX_STY.find(s => s[0] === k) || VOX_STY[0])[2];
   VOX_FLAGS.forEach(f => (v[f] = false));

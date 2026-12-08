@@ -17,7 +17,8 @@ function playVox(i, t) {
     });
   v.live = [];
   const rate = Math.pow(2, v.tune / 12),
-    dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1);
+    beat = 60 / S.bpm,
+    dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1) + (v.canon ? 4 * beat : 0);
   const g = G(1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
   S.vox.forEach((q, j) => {
@@ -128,6 +129,24 @@ function playVox(i, t) {
     for (let k = 0; k < 3; k++) mk(t + k * sl, sl * 0.9);
     mk(t + 3 * sl);
   } else mk(t);
+  /* v1.009 CANON: the same line comes in again two beats and four beats later, softer and spread left and right, so the voices sing around each other (gospel house) */
+  if (v.canon)
+    [
+      [2, 0.55, -0.55],
+      [4, 0.42, 0.55]
+    ].forEach(([b, lv, pn]) => {
+      const s2 = ctx.createBufferSource(),
+        cg = G(lv),
+        pp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      s2.buffer = BUF;
+      s2.playbackRate.value = rate;
+      if (pp) {
+        pp.pan.value = pn;
+        s2.connect(cg).connect(pp).connect(g);
+      } else s2.connect(cg).connect(g);
+      s2.start(t + b * beat);
+      v.live.push(s2);
+    });
   v.flash = performance.now();
   /* v1.0 room for the vocal: guitar, chords, strings and hook step back a little while it sings */ [
     ['chank', 0.5],
