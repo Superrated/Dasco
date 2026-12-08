@@ -543,9 +543,14 @@ function exportAllAsk() {
 }
 /* the stems are recorded: write the MIDI and the info file, zip it all and offer it */
 async function exportPack(taps, t0, len, kind) {
-  const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [];
+  const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
+    marks = MREC && MREC.marks ? MREC.marks.filter(m => m[0] < t0 + len - 0.5) : [];
   MREC = null;
-  const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm).arrayBuffer());
+  const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm, marks).arrayBuffer()),
+    barLen = (60 / S.bpm) * 4,
+    secList = marks.length
+      ? '\n\nSections (bar: name):\n' + marks.map(([t, n]) => 'bar ' + (1 + Math.round((t - t0) / barLen)) + ': ' + n).join('\n')
+      : '';
   const enc = new TextEncoder();
   const info =
     'Disco Dasco ' +
@@ -561,6 +566,10 @@ async function exportPack(taps, t0, len, kind) {
     '\nLength: ' +
     (kind === 'song' ? (FORMS.find(x => x[0] === formOf()) || ['', ''])[1] : '8-bar loop') +
     '\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n' +
+    'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), so you can add your own.\n' +
+    'song.mid holds the tempo, the key and a marker at every section.' +
+    secList +
+    '\n' +
     (SMP && SMP.credit && !SMP.credit.file ? '\nSample: ' + creditFull(SMP.credit) + '\n' : '');
   const files = taps.map(([n, t]) => t.file((n === 'mix' ? '' : 'stems/') + n + '.wav'));
   files.push(fileOf('song.mid', mid), fileOf('info.txt', enc.encode(info)));

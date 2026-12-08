@@ -327,6 +327,8 @@ function barStart(t, x) {
   S.curBar = b;
   x.b = b;
   handBar(b, x.t, x);
+  /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
+  if (MREC && S.mode === 'track' && S.pbar === 0) (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
     const v = b.vb ? vbPair() : null;
     if (String(v) !== String(VB)) {

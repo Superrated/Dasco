@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.014';
+const VERSION = '1.015';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {

@@ -962,7 +962,15 @@ const MIDI_PARTS = [
   ['lead', 'Hook', 3],
   ['hstr', 'Strings', 4]
 ];
-function makeMidi(ev, t0, bpm) {
+/* v1.015 key signature for the MIDI file: sharps (+) or flats (-) of the key, and whether it is minor */
+const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
+function midiKeySig() {
+  const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
+    pc = ((S.key % 12) + 12) % 12,
+    sf = KEY_SF[minor ? (pc + 3) % 12 : pc];
+  return [sf & 255, minor ? 1 : 0];
+}
+function makeMidi(ev, t0, bpm, marks) {
   const PPQ = 480,
     tk = t => Math.max(0, Math.round((((t - t0) * bpm) / 60) * PPQ)),
     vlq = x => {
@@ -997,9 +1005,23 @@ function makeMidi(ev, t0, bpm) {
       ...str('Disco Dasco'),
       0,
       255,
-      47,
-      0
+      89,
+      2,
+      ...midiKeySig()
     ];
+  /* section markers (meta event 6), one per block of the song */
+  {
+    let last = 0;
+    (marks || [])
+      .filter(m => m[0] >= t0 - 0.01)
+      .forEach(([t, name]) => {
+        const at = tk(t),
+          nm = str(name);
+        tempo.push(...vlq(Math.max(0, at - last)), 255, 6, ...vlq(nm.length), ...nm);
+        last = Math.max(last, at);
+      });
+  }
+  tempo.push(0, 255, 47, 0);
   const tracks = [trk(tempo)];
   for (const [id, name, ch] of MIDI_PARTS) {
     const E = ev.filter(e => e[0] === id);

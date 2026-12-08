@@ -6392,7 +6392,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.014';
+const VERSION = '1.015';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -32551,6 +32551,8 @@ function barStart(t, x) {
   S.curBar = b;
   x.b = b;
   handBar(b, x.t, x);
+  /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
+  if (MREC && S.mode === 'track' && S.pbar === 0) (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
     const v = b.vb ? vbPair() : null;
     if (String(v) !== String(VB)) {
@@ -37740,9 +37742,14 @@ function exportAllAsk() {
 }
 /* the stems are recorded: write the MIDI and the info file, zip it all and offer it */
 async function exportPack(taps, t0, len, kind) {
-  const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [];
+  const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
+    marks = MREC && MREC.marks ? MREC.marks.filter(m => m[0] < t0 + len - 0.5) : [];
   MREC = null;
-  const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm).arrayBuffer());
+  const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm, marks).arrayBuffer()),
+    barLen = (60 / S.bpm) * 4,
+    secList = marks.length
+      ? '\n\nSections (bar: name):\n' + marks.map(([t, n]) => 'bar ' + (1 + Math.round((t - t0) / barLen)) + ': ' + n).join('\n')
+      : '';
   const enc = new TextEncoder();
   const info =
     'Disco Dasco ' +
@@ -37758,6 +37765,10 @@ async function exportPack(taps, t0, len, kind) {
     '\nLength: ' +
     (kind === 'song' ? (FORMS.find(x => x[0] === formOf()) || ['', ''])[1] : '8-bar loop') +
     '\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n' +
+    'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), so you can add your own.\n' +
+    'song.mid holds the tempo, the key and a marker at every section.' +
+    secList +
+    '\n' +
     (SMP && SMP.credit && !SMP.credit.file ? '\nSample: ' + creditFull(SMP.credit) + '\n' : '');
   const files = taps.map(([n, t]) => t.file((n === 'mix' ? '' : 'stems/') + n + '.wav'));
   files.push(fileOf('song.mid', mid), fileOf('info.txt', enc.encode(info)));
@@ -40382,7 +40393,15 @@ const MIDI_PARTS = [
   ['lead', 'Hook', 3],
   ['hstr', 'Strings', 4]
 ];
-function makeMidi(ev, t0, bpm) {
+/* v1.015 key signature for the MIDI file: sharps (+) or flats (-) of the key, and whether it is minor */
+const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
+function midiKeySig() {
+  const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
+    pc = ((S.key % 12) + 12) % 12,
+    sf = KEY_SF[minor ? (pc + 3) % 12 : pc];
+  return [sf & 255, minor ? 1 : 0];
+}
+function makeMidi(ev, t0, bpm, marks) {
   const PPQ = 480,
     tk = t => Math.max(0, Math.round((((t - t0) * bpm) / 60) * PPQ)),
     vlq = x => {
@@ -40417,9 +40436,23 @@ function makeMidi(ev, t0, bpm) {
       ...str('Disco Dasco'),
       0,
       255,
-      47,
-      0
+      89,
+      2,
+      ...midiKeySig()
     ];
+  /* section markers (meta event 6), one per block of the song */
+  {
+    let last = 0;
+    (marks || [])
+      .filter(m => m[0] >= t0 - 0.01)
+      .forEach(([t, name]) => {
+        const at = tk(t),
+          nm = str(name);
+        tempo.push(...vlq(Math.max(0, at - last)), 255, 6, ...vlq(nm.length), ...nm);
+        last = Math.max(last, at);
+      });
+  }
+  tempo.push(0, 255, 47, 0);
   const tracks = [trk(tempo)];
   for (const [id, name, ch] of MIDI_PARTS) {
     const E = ev.filter(e => e[0] === id);
