@@ -762,13 +762,38 @@ async function perfSheet() {
   };
   if (!S.playing) start();
   requestAnimationFrame(fr);
+  /* v1.198 the real load of the sound engine, where the browser can tell (Chrome's renderCapacity): average and peak share of the time it has per block, and dropouts */
+  let cap = null;
+  try {
+    if (ctx.renderCapacity && ctx.renderCapacity.start) {
+      cap = { avg: 0, peak: 0, under: 0, n: 0 };
+      ctx.renderCapacity.addEventListener('update', e => {
+        cap.avg += e.averageLoad;
+        cap.n++;
+        cap.peak = Math.max(cap.peak, e.peakLoad);
+        cap.under = Math.max(cap.under, e.underrunRatio);
+      });
+      ctx.renderCapacity.start({ updateInterval: 1 });
+    }
+  } catch (e) {
+    quiet(e);
+    cap = null;
+  }
   await new Promise(r => setTimeout(r, 10000));
   run = false;
+  try {
+    if (cap) ctx.renderCapacity.stop();
+  } catch (e) {
+    quiet(e);
+  }
   const st = (clockTick.stutters || 0) - st0;
   const v = R.speed == null ? '?' : R.speed.toFixed(1) + 'x';
-  const ok = (R.speed || 0) > 4 && st === 0 && worst < 120;
+  /* v1.198 the verdict is about PLAYING: stutters, screen hitches, the planning margin and (if known) the engine's load. Export speed is only shown */
+  const load = cap && cap.n ? Math.round((cap.avg / cap.n) * 100) : null,
+    peak = cap && cap.n ? Math.round(cap.peak * 100) : null,
+    ok = st === 0 && worst < 120 && minAhead > 0.04 && (peak == null || peak < 90);
   const txt =
-    'PERF ' + (ok ? 'GOOD' : 'TIGHT') + ' · render ' + v + ' real time · hitches ' + hitch + ' (worst ' + Math.round(worst) + ' ms) · stutters ' + st +
+    'PERF ' + (ok ? 'GOOD' : 'TIGHT') + (load != null ? ' · engine load ' + load + '% (peak ' + peak + '%, dropouts ' + Math.round(cap.under * 1000) / 10 + '%)' : ' · engine load: not reported by this browser') + ' · export ' + v + ' real time · hitches ' + hitch + ' (worst ' + Math.round(worst) + ' ms) · stutters ' + st +
     ' · min margin ' + Math.round(minAhead * 1000) + ' ms · cached notes ' + (typeof NOTE_CACHE !== 'undefined' ? NOTE_CACHE.size : 0) + ' · ' + (navigator.hardwareConcurrency || '?') + ' cores';
   say(txt);
   try {
