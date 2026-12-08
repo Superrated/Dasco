@@ -2,7 +2,7 @@
    Everything starts at AUTO (what the block, the pack and the song form already do). Your choices are kept per block in S.blkSet[block id]
    and applied when the block's 8 bars are planned (blockPlan → blkApply). The vocal roles from the VOCALS step stay as they are:
    the VOCALS group here only says how they behave inside this block. */
-const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','LOOP'],['vox','VOCALS']];
+const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','SAMPLE'],['vox','VOCALS']];
 /* v1.1 the ten groups sit behind four doors */
 const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','fx','party','bass','drums']],['io','IN AND OUT',['build','end','trans','key']],['rep','REPEAT',['rep']]];
 const doorOf=g=>BS_DOORS.find(d=>d[2].includes(g))||BS_DOORS[0];

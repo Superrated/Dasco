@@ -128,7 +128,7 @@ const PLAY={
   /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
   const tomFill=b?b.tomFill:bar%8===7,snFill=b?false:bar%16===15,pick=x.turn&&!tomFill&&!snFill;
   if(on){/* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */const hT=b&&b.halfTime;
-   if(e.k&&!(b&&(b.noKick||b.hatsOnly||(hT&&bs!==0&&bs!==8))))kick(t,e.k);if(b&&b.crash4&&bs%4===0)crash(t,bs===12?.75:.5);if(hT&&bs===8&&!b.hatsOnly)snare(t+x.f('sn'),kn('drums','sn',1)*.95);
+   if(e.k&&!(b&&(b.noKick||b.hatsOnly||(hT&&bs!==0&&bs!==8))))kick(t,e.k,kn('drums','kick',1));if(b&&b.crash4&&bs%4===0)crash(t,bs===12?.75:.5);if(hT&&bs===8&&!b.hatsOnly)snare(t+x.f('sn'),kn('drums','sn',1)*.95);
    const hk=b&&b.noHat?0:kn('drums','hat',1)*.79,/* v1.1 hats -2 dB */sk=kn('drums','sn',1);const fh=x.f('hat'),fs=x.f('sn');if(e.oh&&!(b&&b.thin))hat(t+fh+x.sw*.5+x.jit(),true,hk*e.oh*(kname==='808'?.8:1)*x.hv());if(e.ch)hat(t+fh+x.sw+x.jit(),false,hk*e.ch*x.hv());
    if(kname==='707'&&e.ch&&S.players.perc.dens>.5)tamb(t+x.sw+x.jit(),.5*x.hv());
    if(!(b&&(b.roll||b.thin||b.hatsOnly||hT))){if(e.sn)snare(t+fs+x.jit()*.3,sk*e.sn*(kname==='909'?.85:1));if(e.cp)clap(t+fs+clapOff()+x.jit()*.3,sk*e.cp,kname==='909'?(Math.random()*.6-.3):0);if((e.cp||e.sn)&&M.bassDuck&&bassStyle()!=='pulse'){M.bassDuck.gain.setTargetAtTime(.84,t+fs,.003);M.bassDuck.gain.setTargetAtTime(1,t+fs+.02,.06)}if(e.gh)snare(t+fs+x.jit(),e.gh)}
@@ -200,7 +200,7 @@ const PLAY={
  hstr(x){if(S.strDbl)return;const {d,ci,b}=x,t=x.t+x.sw;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
 
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
-function strNotes(ci,w){let n=chordNotes(ci,67,true).slice(1).sort((a,b)=>a-b);if(w>.33&&n.length>2){n[1]-=12;n.sort((a,b)=>a-b)}if(w>.66)n=[n[0]-12,...n,n.at(-1)+12];return n}
+function strNotes(ci,w){let n=chordNotes(ci,67,true).slice(1).sort((a,b)=>a-b);{const o=12*kn('hstr','oct',0);if(o)n=n.map(m=>m+o)}if(w>.33&&n.length>2){n[1]-=12;n.sort((a,b)=>a-b)}if(w>.66)n=[n[0]-12,...n,n.at(-1)+12];return n}
 function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.3),SP=strP(),n=strNotes(ci,w),HI=strLv('hi'),SW=strLv('sw');if(!SP.stab&&(e.t==='swell'||e.t==='hit'||e.t==='stab'))bowNoise(t,e.t==='swell'?e.len*d:.2,e.t==='swell'?.7:1);
   if(S.brassFall&&strKind()==='pbrsec'&&(e.t==='stab'||e.t==='hit'))brassFall(t+.12,n.at(-1),M.hstr);
   if(e.t==='stab')stringStab(t,ci,n,.3+mo*.6);

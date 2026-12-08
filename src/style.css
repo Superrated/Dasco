@@ -819,3 +819,4 @@ small{font-size:11px}
 .sseg .krole{display:flex;align-items:center;justify-content:center;gap:6px}.sseg .krole small{font-size:11px;color:var(--dim);letter-spacing:.05em}.sseg .krole b{font-size:11px;color:var(--gold)}
 .sseg.digrow2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 40px}.sseg.digrow2 button:last-child{font-size:16px!important}.sseg.digrow2 button:last-child{border-color:var(--line)!important}.sseg.digrow2 button:first-child{border-color:#e9b949!important}
 .sseg.digrow2.own{grid-template-columns:minmax(0,1fr)}.sseg.digrow2.own button:first-child{border-style:dashed!important;border-color:var(--line)!important}
+#modes button[data-m="save"]{flex:0 0 46px;font-size:18px;letter-spacing:0;padding:0}

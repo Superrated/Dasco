@@ -836,6 +836,7 @@ small{font-size:11px}
 .sseg .krole{display:flex;align-items:center;justify-content:center;gap:6px}.sseg .krole small{font-size:11px;color:var(--dim);letter-spacing:.05em}.sseg .krole b{font-size:11px;color:var(--gold)}
 .sseg.digrow2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) 40px}.sseg.digrow2 button:last-child{font-size:16px!important}.sseg.digrow2 button:last-child{border-color:var(--line)!important}.sseg.digrow2 button:first-child{border-color:#e9b949!important}
 .sseg.digrow2.own{grid-template-columns:minmax(0,1fr)}.sseg.digrow2.own button:first-child{border-style:dashed!important;border-color:var(--line)!important}
+#modes button[data-m="save"]{flex:0 0 46px;font-size:18px;letter-spacing:0;padding:0}
 
 </style>
 </head>
@@ -849,7 +850,7 @@ small{font-size:11px}
     <button id="bPlay" class="gold">PLAY</button>
   </header>
   <div id="bar2">
-    <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button><button data-m="save">MENU</button></div>
+    <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button><button data-m="save" aria-label="Menu">☰</button></div>
     <div class="seg" id="songTabs" hidden><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
     <button id="bNew" title="Start a new groove" hidden>＋ NEW</button>
     <button id="bMix" hidden>MIXER</button>
@@ -2670,9 +2671,9 @@ function sndKnobs(p,add){
   if(p==='chank'){const P=gtrP(),k=(id,l,d,show)=>add(l,()=>kn(p,id,d),v=>{setKn(p,id,v);applySounds()},show),pc=kAmt;
    k('chorus','CHORUS',P.ch?P.ch[1]:.45,pc);k('phaser','PHASER',P.ph||0,pc);k('dbl','DOUBLE',P.dbl??.35,v=>v<.03?'off':v<.4?'subtle':v<.75?'wide':'huge');k('pick','PICK',kn(p,'bright',.5),v=>v<.3?'fingers':v<.65?'pick':'hard pick');return}
   if(p==='bass'){add('PLUCK',()=>kn(p,'pluck',0),v=>setKn(p,'pluck',v),v=>v<.03?'off':v<.35?'soft':v<.7?'plucky':'squelch');
-   add('LENGTH',()=>(kn(p,'len',1)-.1)/2.9,v=>setKn(p,'len',.1+v*2.9),v=>v<.06?'staccato':v<.2?'short':v<.4?'as written':v<.7?'long':'legato');
+   add('LENGTH',()=>(kn(p,'len',1)-.1)/2.9,v=>setKn(p,'len',.1+v*2.9),v=>v<.06?'staccato':v<.2?'short':v<.4?'as made':v<.7?'long':'legato');
    add('SLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),v=>v<.03?'off':v<.45?'a few':v<.8?'some':'lots');
-   add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'natural':v<.85?'heavy':'huge');return}
+   add('WEIGHT',()=>kn(p,'weight',.5),v=>{setKn(p,'weight',v);applyWeight(p)},v=>v<.3?'thin':v<.6?'as made':v<.85?'heavy':'huge');return}
   /* v1.0 HOOK SOUND: WOW (how far the filter jumps open on each note), GLIDE (notes slide into each other),
      LAYER (blend the second layer in or out) and CHORUS (Juno-style). FILTER sits in front of them on this page; GRIT and CHORUS are on the MIX tab.
      They change the notes that are already ringing too */
@@ -2682,15 +2683,15 @@ function sndKnobs(p,add){
    k('layer','LAYER',1,v=>v<.05?'off':v<.5?'a little':v<.9?'blended':'full');
    k('chorus','CHORUS',P.cho||0,v=>v<.03?'off':v<.35?'subtle':v<.65?'Juno':'deep');return}
   if(p!=='chank'||true)add('ATTACK',()=>kn(p,'att',0),v=>setKn(p,'att',v),v=>p==='hstr'?(v<.04?'as made':v<.35?'soft bow':v<.7?'slow bow':'big swell'):v<.04?'hard hit':v<.35?'soft':v<.7?'slow':'big swell');
-  if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as written':'long');
-  const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'natural');
+  if(p!=='chank')add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.25?'short':v<.45?'tight':v<.65?'as made':'long');
+  const W=TONE_WORDS[p];add('TONE',()=>kn(p,'tone',.5),v=>{setKn(p,'tone',v);applyTone(p)},v=>v<.38?W[0]:v>.62?W[1]:'as made');
   add('EVOLVE',()=>kn(p,'evo',0),v=>setKn(p,'evo',v),v=>EVO_MODES[Math.min(3,Math.floor(v*4))])}
 /* ===== 33-blockset.js ===== */
 /* ---------- v0.231 BLOCK SETTINGS: shape each block of the song. Tap a block, pick a group, pick an option. ----------
    Everything starts at AUTO (what the block, the pack and the song form already do). Your choices are kept per block in S.blkSet[block id]
    and applied when the block's 8 bars are planned (blockPlan → blkApply). The vocal roles from the VOCALS step stay as they are:
    the VOCALS group here only says how they behave inside this block. */
-const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','LOOP'],['vox','VOCALS']];
+const BS_PARTS=[['drums','DRUMS'],['perc','PERC'],['bass','BASS'],['chank','GUITAR'],['keys','CHORDS'],['lead','HOOK'],['hstr','STRINGS'],['smp','SAMPLE'],['vox','VOCALS']];
 /* v1.1 the ten groups sit behind four doors */
 const BS_DOORS=[['who','WHO PLAYS',['parts','vox','hook']],['snd','SOUND',['filt','fx','party','bass','drums']],['io','IN AND OUT',['build','end','trans','key']],['rep','REPEAT',['rep']]];
 const doorOf=g=>BS_DOORS.find(d=>d[2].includes(g))||BS_DOORS[0];
@@ -2933,7 +2934,7 @@ function noiseSrc(t,dur){const n=ctx.createBufferSource();n.buffer=M.noise;n.loo
 const DUCK={g:.5,hold:.035,rel:.08,sub:{g:.38,hold:.05,rel:.09}};/* v1.1 deeper: -6 dB (deep sub -8.4 dB), held a bit longer, so kick and bass stop fighting below 150 Hz */
 /* v1.0 PUMP per part: hook, chords, strings and guitar each duck under the kick by their own amount, on top of the band's pump (as on current disco house records, where every pad and pluck has its own ducking). The number is where each PUMP knob starts */
 const PUMP_OWN={lead:.3,keys:.15,hstr:.19,chank:.07};/* by ear: chords, strings and guitar a tad lower than they started */
-function pumpAt(t){try{smpPumpAt(t)}catch(e){}/* v0.227: shakers duck under the kick too, so they breathe with it */if(M.shk){M.shk.gain.cancelScheduledValues(t);M.shk.gain.setTargetAtTime(.5,t,.003);M.shk.gain.setTargetAtTime(1,t+.025,.07)}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.pPump&&typeof kn==='function')for(const p in PUMP_OWN){const hp=kn(p,'pump',PUMP_OWN[p]),g=M.pPump[p];if(g&&hp>0){g.gain.setTargetAtTime(1-hp*.75,t,.004);g.gain.setTargetAtTime(1,t+.035,.09)}}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;M.bassDuck.gain.setTargetAtTime(D.g,t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
+function pumpAt(t){try{smpPumpAt(t)}catch(e){}/* v0.227: shakers duck under the kick too, so they breathe with it */if(M.shk){M.shk.gain.cancelScheduledValues(t);M.shk.gain.setTargetAtTime(.5,t,.003);M.shk.gain.setTargetAtTime(1,t+.025,.07)}const d=S.pump;if(d>0){M.pump.gain.setTargetAtTime(1-d*.85,t,.004);M.pump.gain.setTargetAtTime(1,t+.03,.08)}if(M.pPump&&typeof kn==='function')for(const p in PUMP_OWN){const hp=kn(p,'pump',PUMP_OWN[p]),g=M.pPump[p];if(g&&hp>0){g.gain.setTargetAtTime(1-hp*.75,t,.004);g.gain.setTargetAtTime(1,t+.035,.09)}}if(M.bassDuck&&bassStyle()!=='pulse'){const D=sndId('bass')==='sub'?DUCK.sub:DUCK;/* v1.0 the bass PUMP knob: half-way is the duck as it always was */M.bassDuck.gain.setTargetAtTime(Math.max(.05,1-(1-D.g)*2*(typeof kn==='function'?kn('bass','pump',.5):.5)),t,.003);M.bassDuck.gain.setTargetAtTime(1,t+D.hold,D.rel)}if(M.shk){M.shk.gain.setTargetAtTime(.25,t,.003);M.shk.gain.setTargetAtTime(1,t+.02,.077)}}
 
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 const GRIT_DEF={drums:.12,perc:.08,bass:.15,chank:.12,keys:.15,lead:.15,hstr:.1};
@@ -3139,7 +3140,7 @@ function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC
    let p=pm.get(key);if(!p){p=ctx.createStereoPanner();p.pan.value=pan;p.connect(B);if(room)p.connect(M.roomSend);pm.set(key,p)}g.connect(p);s.onended=()=>{try{g.disconnect()}catch(e){}};s.start(t);return}
   out.connect(B);if(room)out.connect(M.roomSend);s.start(t)}
 /* wrappers used across the app */
-function kick(t,vel){hit('kick',t,vel,0,M.kickHP);if(vel>.7)pumpAt(t)}
+/* g: the KICK knob (the pump still follows the kick as written) */function kick(t,vel,g){hit('kick',t,vel*(g==null?1:g),0,M.kickHP);if(vel>.7)pumpAt(t)}
 function hat(t,open,vel){MT('drums',t,open?46:42,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}
   const mk=morphKit('drums');if(mk){const s2=ctx.createBufferSource();s2.buffer=kitBy(mk.snd)[open?'oh':'ch'];const g2=G(vel*.8*mk.m);s2.connect(g2).connect(M.hatIn||M.hatBus);s2.start(t);vel*=1-mk.m}
   const b=kit()[open?'oh':'ch'];const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(open?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(open&&M.ohIn?M.ohIn:(M.hatIn||M.hatBus));s.start(t);if(open)M.oh=g}
@@ -3896,7 +3897,7 @@ const WLABEL={bpm:'TEMPO',key:'KEY',drums:'DRUMS',bass:'BASS',keys:'CHORDS',chan
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT={
  bpm:{hi:'Step one, recruit: how fast do we dance? Pick a tempo. Tap a card to hear it!',ok:['That is the pace. Hup!','Feet are moving already.']},
- key:{hi:'First things first, recruit: pick a key and a scale. Tap a card to hear it!',ok:['Good ear, soldier.','That key will do nicely. Hup!']},
+ key:{hi:'Next, recruit: pick a key and a scale. Tap a card to hear it!',ok:['Good ear, soldier.','That key will do nicely. Hup!']},
  drums:{hi:'Atten-HUT! Every groove starts with the drums. Pick a beat card, recruit!',ok:['Four on the floor! That is an ORDER!','Kick like you mean it, soldier!','Now THAT is a beat. Hup!']},
  bass:{hi:'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',ok:['Low end secured!','That bass is marching in line. Good.','Bass and drums, locked. At ease... almost.']},
  keys:{hi:'Chords, corporal. Pick a vibe: moody, sunny, Italo drama...',ok:['Nice colours, soldier.','Ooh. That chord change. Carry on.']},
@@ -3907,7 +3908,7 @@ const SGT={
  hstr:{hi:'Strings, my friend. Just a little sparkle on top. Easy does it.',ok:['Smoooth.','Silk sheets, baby.']},
  vox:{hi:'Vocals. Tap a pad to record or load one, ✎ to style it. Or skip ahead, cool cat.',ok:['Sweet voice.']},
  sample:{hi:'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',ok:['Filter it! Filter it!','Ooh, French.']},
- feel:{hi:'Last thing, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket... then FINISH.',ok:['Oh, that pocket.','Now it breathes.','Funky. Very funky.']}};
+ feel:{hi:'Nearly there, my friend: the feel. Lay the bass back, push the hats, drag the snare. Feel that pocket.',ok:['Oh, that pocket.','Now it breathes.','Funky. Very funky.']}};
 const DICE=['Sgt. Groove rolls the dice!','Trust the dog.','Wild card! Do not ask me why.','I found this one under the couch.'];
 /* v1.1 CHORD MEMORY cards: one chord shape slid to every root (CHORD SHAPE: PARALLEL), a stab rhythm and a sound that suit it.
    Progressions with roots that move in steps and leaps, so the sliding shape is heard; short stabs, never long pads. */
@@ -3965,7 +3966,7 @@ function card(p,free){const c={p,rs:rint(),snd:pickSnd(p,!free),f:{}};const sn=i
   else if(p==='perc'){c.dens=rnd([.35,.55,.75]);/* v1.0: a pattern that fits the sound, one main voice + at most one helper, cowbell on 1 card in 5 */const HAND=['727','congas','bongos','808','timbales'],acc=i=>i>=16&&i<=20,pool=PERC_VAR.map((_,i)=>i).filter(i=>acc(i)||(PERC_FIT[i]?PERC_FIT[i].includes(c.snd):HAND.includes(c.snd))),pv=rnd(pool.length?pool:[16]),main=PERC_MAIN[pv],cb=Math.random()<.2;const help=cb&&main!=='bell'?'bell':main==='bell'?rnd(['hand','shaker',null]):Math.random()<(acc(pv)?.3:.5)?(main==='hand'?'shaker':'hand'):null;c.f={cb:main==='bell'||help==='bell',pv,main,help};const word=m=>m==='hand'?sn(c.snd):m==='shaker'?(c.snd==='tamb'?'TAMBOURINE':c.snd==='cabasa'?'CABASA':'SHAKER'):'COWBELL';c.title=PERC_NAMES[pv].toUpperCase();c.sub=word(main)+(help?' + '+word(help).toLowerCase():'')+' · '+(c.dens<.4?'laid back':c.dens<.6?'grooving':'busy')}
   else if(p==='lead'){const k=free&&Math.random()<.3?rnd(['arp','acid']):'riff';c.dens=.45;
    if(k==='riff'){const ok=HOOK_LIB.map((H,i)=>i).filter(hookDealOk),h=ok[Math.floor(Math.random()*ok.length)],H=HOOK_LIB[h];c.f={kind:'riff',hook:h,hookN:H.n,kn:{echo:H.echo??.2}};c.snd=free?rnd(SOUNDS.lead)[0]:hkMap(rnd(H.snd));/* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */if(H.r==='PIANO')c.snd=Math.random()<.75?'housepiano':rnd(['glasskeys','pluckbell','dxbell']);c.title=H.n;c.sub=(H.r?H.r.toLowerCase()+' · ':'')+H.d+' · '+sn(c.snd)}
-   else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=k==='arp'?rnd(['juno','pluck','bell']):'square';c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
+   else{c.f={kind:k};c.dens=k==='acid'?.12:.3;c.snd=hkMap(k==='arp'?rnd(['juno','pluck','bell']):'square');/* the sound's own name on the card, not its old id */c.title=k==='arp'?'SPACE ARP':'ACID LINE';c.sub=(k==='arp'?'rolling chord notes':'squelchy 303-style line')+' · '+sn(c.snd)}}
   else if(p==='hstr'){const st=rnd(STR_STYLES.filter(x=>!STR_SKIP.includes(x)));c.f={style:st};c.dens=.5;/* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */c.title=STR_NAMES[st].toUpperCase();c.sub=sn(c.snd)}
   return c}
 function applyCard(c){const P=S.players[c.p];P.mor=null;dropCache(c.p);if(c.f&&c.f.kn){S.kn=S.kn||{};S.kn[c.p]={...(S.kn[c.p]||{}),...c.f.kn}}if(c.p==='hstr'&&S.kn&&S.kn.hstr)delete S.kn.hstr.style;P.kept=false;P.lock=false;P.spec={...c.f};P.rs=c.rs;P.dens=c.dens;
@@ -4138,14 +4139,15 @@ const setKn=(p,k,v)=>{S.kn=S.kn||{};S.kn[p]=S.kn[p]||{};S.kn[p][k]=v};
 const regenKeep=p=>{const P=S.players[p];P.kept=false;regen(p);if(S.qCard&&S.qCard.p===p)S.qCard.dens=P.dens;dirty()};
 const step3=(v,a)=>a[Math.min(a.length-1,Math.floor(v*a.length))];
 const SND_TO_MIX={bass:'WEIGHT',lead:'CHORUS',chank:'CHORUS',keys:'TONE',hstr:'TONE'};let KN_MIXER=false;/* the mixer screen asks for the MIX page with FILTER in it */
+/* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */const KPAGED=p=>!!SND_SHAPE[p]||p==='drums'||p==='perc';
 function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.push({l,get,set,show});
   const busy=()=>add('BUSY',()=>P.dens,v=>{P.dens=v;regenKeep(p)},v=>v<.35?'calm':v<.7?'grooving':'busy');
   const oct=()=>add('OCTAVE',()=>(kn(p,'oct',0)+1)/2,v=>setKn(p,'oct',step3(v,[-1,0,1])),v=>['low','mid','high'][Math.min(2,Math.floor(v*3))]);
-  const len=()=>add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.3?'short':v<.6?'normal':'long');
+  const len=()=>add('LENGTH',()=>(kn(p,'len',1)-.3)/1.3,v=>setKn(p,'len',.3+v*1.3),v=>v<.3?'short':v<.6?'as made':'long');
   const glide=()=>add('GLIDE',()=>kn(p,'glide',0),v=>setKn(p,'glide',v),kAmt);
   const lvl=(k,l)=>add(l,()=>kn(p,k,1)/1.6,v=>setKn(p,k,v*1.6),kLvl);
   /* v1.0: three pages of 4: NOTES (what it plays), SOUND (filter first, then how the notes sound), MIX (grit, echo, level) */
-  const kpg=SND_SHAPE[p]?((S.kPg||{})[p]||'notes'):null;
+  const kpg=KPAGED(p)?((S.kPg||{})[p]||'notes'):null;
   /* v1.0: FILTER is the first knob of the SOUND page; the knob it replaces there (SND_TO_MIX) sits on the MIX page in its place */
   const filt=()=>add('FILTER',()=>lpfToV(lpfHz(p))/100,v=>{S.lpf[p]=vToLpf(v*100);if(ctx)setLPF(p)},()=>{const hz=lpfEff(p);return hz<700?'closed':hz<1800?'dark':hz<4500?'warm':hz<10000?'bright':'open'});
   if(kpg==='sound'){filt();sndKnobs(p,add);const i=K.findIndex(k=>k.l===SND_TO_MIX[p]);if(i>0)K.splice(i,1);return K}
@@ -4163,14 +4165,14 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    sk('pump','PUMP',.5,v=>kWord(v,KW.pump),'groove');return K}
   if(p==='key'){add('TEMPO',()=>(S.bpm-90)/44,v=>{S.bpm=Math.round(90+v*44);setTempoNodes()},()=>S.bpm+' bpm');add('SWING',()=>(swing()-.5)/.12,v=>{S.swing=.5+v*.12},()=>kSwing(swing()));
    add('PUMP',()=>S.pump,v=>{S.pump=v;S.pumpSet=true},v=>kWord(v,KW.pump));add('TAPE',()=>S.grit,v=>{S.grit=v;setGrit()},v=>kWord(v,KW.tape));return K}
-  if(p==='drums'){busy();lvl('hat','HATS')}
+  if(p==='drums'){busy();lvl('kick','KICK');lvl('sn','SNARE');lvl('hat','HATS')}
   else if(p==='bass'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
-   {sh('busy','BUSY',.5,v=>v<.2?'sparse':v<.42?'calm':v<.58?'as written':v<.8?'busy':'very busy');sh('push','PUSH',0,v=>v<.05?'on the beat':v<.5?'pushed':'syncopated');
+   {sh('busy','BUSY',.5,v=>v<.2?'sparse':v<.42?'calm':v<.58?'as made':v<.8?'busy':'very busy');sh('push','PUSH',0,v=>v<.05?'on the beat':v<.5?'pushed':'syncopated');
    if(['evolve','pulse','held'].includes(bassStyle()))sh('move','MOVE',.5,v=>v<.25?'still':v<.55?'drifting':'evolving');else sh('walk','WALK',0,v=>v<.05?'roots':v<.5?'moving':'walking')}oct()}
   else if(p==='keys'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
-   sh('busy','BUSY',.5,v=>v<.2?'one hit':v<.42?'calm':v<.58?'as written':v<.8?'comping':'busy');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
+   sh('busy','BUSY',.5,v=>v<.2?'one hit':v<.42?'calm':v<.58?'as made':v<.8?'comping':'busy');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
    sh('chop','CHOP',0,v=>v<.05?'off':v<.35?'doubles':v<.65?'triplets':'stutter');sh('voice','VOICE',.15,v=>v<.2?'close':v<.45?'inversions':v<.7?'open':'high & wide')}
-  else if(p==='chank'){busy();add('RING',()=>(kn(p,'ring',1)-.4)/3.6,v=>{setKn(p,'ring',.4+v*3.6);applySounds()},v=>v<.08?'choked':v<.25?'normal':v<.6?'ringing':'long');
+  else if(p==='chank'){busy();add('RING',()=>(kn(p,'ring',1)-.4)/3.6,v=>{setKn(p,'ring',.4+v*3.6);applySounds()},v=>v<.08?'choked':v<.25?'as made':v<.6?'ringing':'long');
    add('WAH',()=>kn(p,'wah',0),v=>{setKn(p,'wah',v);setWah()},v=>v<.05?'off':v<=.55?'sweep '+Math.round(v/.55*100)+'%':'sync');add('FILLS',()=>kn(p,'fills',.4),v=>setKn(p,'fills',v),v=>v<.2?'off':v<.6?'every 8 bars':'every 4 bars')}
   else if(p==='perc'){busy();lvl('conga','CONGAS');add('TAMB',()=>kn(p,'tamb',.55),v=>setKn(p,'tamb',v),v=>v<.03?'off':v<.4?'soft':v<.75?'shaking':'loud');lvl('cow','COWBELL')}
   else if(p==='lead'&&hookKind()==='arp'){
@@ -4178,17 +4180,18 @@ function knobsFor(p){const P=S.players[p],K=[];const add=(l,get,set,show)=>K.pus
    add('RATE',()=>kn(p,'arpRate',.5),v=>{const was=arpRate(.5);setKn(p,'arpRate',v);if(arpRate(.5)!==was){S.players.lead.kept=false;regen('lead')}},v=>ARP_RATE_NAME[ARP_RATES[Math.min(2,Math.floor(v*3))]]);
    add('RANGE',()=>kn(p,'arpRange',.5),v=>setKn(p,'arpRange',v),v=>{const r=1+Math.min(2,Math.floor(v*3));return r+(r>1?' octaves':' octave')});oct()}
   else if(p==='lead'){const sh=(k,l,d,show)=>add(l,()=>kn(p,k,d),v=>{setKn(p,k,v);reshape(p)},show);
-   sh('busy','BUSY',.5,v=>v<.2?'bare':v<.42?'calm':v<.58?'as written':'ornate');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
+   sh('busy','BUSY',.5,v=>v<.2?'bare':v<.42?'calm':v<.58?'as made':'ornate');sh('push','PUSH',0,v=>v<.05?'on the beat':'pushed');
    sh('vary','VARY',.3,v=>v<.2?'repeat':v<.6?'answer':v<.8?'lift':'turn around');oct()}
   else if(p==='hstr'){/* v1.0: STYLE is a tap list now (STYLE ▾), it was 32 styles on one knob */
    add('RUNS',()=>kn(p,'runs',0),v=>{setKn(p,'runs',v);regenKeep(p)},v=>v<.15?'none':v<.5?'one run up':v<.6?'longer run':v<.85?'two runs':'runs + a fall');
    add('WIDTH',()=>kn(p,'width',.3),v=>{setKn(p,'width',v);drawRoll()},v=>v<.33?'close':v<.66?'open + octave':'wide + octave');
-   add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big gestures')}
+   add('MOTION',()=>kn(p,'motion',.3),v=>setKn(p,'motion',v),v=>v<.3?'still':v<.65?'moving':'big gestures');
+   /* v1.0 a fourth knob: the whole section an octave down or up */add('OCTAVE',()=>(kn(p,'oct',0)+1)/2,v=>{setKn(p,'oct',step3(v,[-1,0,1]));drawRoll()},v=>['low','mid','high'][Math.min(2,Math.floor(v*3))])}
   /* the sound, for every part */
   if(kpg==='notes')return K;if(kpg==='mix')K.length=0;
   if(kpg==='mix'&&!KN_MIXER){const T=[];sndKnobs(p,(l,get,set,show)=>T.push({l,get,set,show}));const m=T.find(k=>k.l===SND_TO_MIX[p]);if(m)K.push(m);else filt()}else filt();
-  /* v1.0 hook, chords, strings and guitar have PUMP on their MIX page where GRIT was (GRIT stays on the mixer screen) */
-  if(PUMP_OWN[p]!=null&&kpg==='mix'&&!KN_MIXER)add('PUMP',()=>kn(p,'pump',PUMP_OWN[p]),v=>setKn(p,'pump',v),v=>kWord(v,KW.pump));
+  /* v1.0 bass, hook, chords, strings and guitar have PUMP on their MIX page where GRIT was (GRIT stays on the mixer screen). The bass PUMP is how deep it ducks under the kick */
+  if((PUMP_OWN[p]!=null||p==='bass')&&kpg==='mix'&&!KN_MIXER)add('PUMP',()=>kn(p,'pump',p==='bass'?.5:PUMP_OWN[p]),v=>setKn(p,'pump',v),v=>kWord(v,KW.pump));
   else add('GRIT',()=>gritOf(p),v=>{S.pgrit[p]=v;if(ctx)setDrive(p)},v=>kWord(v,KW.grit));
   if(p==='lead')add('ECHO',()=>kn(p,'echo',.2),v=>{setKn(p,'echo',v);applySounds()},v=>v<.03?'off':v<.35?'a touch':v<.7?'ping-pong':'drenched');
   else if(p==='bass')add('ECHO',()=>kn(p,'echo',bassStyle()==='moog'?.5:0),v=>setKn(p,'echo',v),v=>v<.03?'off':v<.4?'a touch':v<.7?'sequencer':'deep');
@@ -4242,7 +4245,7 @@ function drawKnobs(p){try{markSwap()}catch(e){}if(S.kPg&&S.kPg[p]==='move'&&!(p=
    inp.addEventListener('pointerdown',()=>pushHist(p));inp.addEventListener('input',()=>{ensureAudio();if(!P.mor){const c=morphTarget(p);if(c)tb.textContent='→ '+c.title+' ▸'}const v=inp.value/100;setMorph(p,v);recWrite(p,'MORPH',v)});
    mr.append(el('b','','MORPH'),inp,tb);if(SHOW_MORPH)box.append(mr)}
   if(p==='sample'){if(smpView()==='get')return;if(S.smpPicking&&DIG&&SMP&&SMP.from==='rec')return;box.append(smpTabs(p));if((S.smpPage||'sound')==='tools'){box.append(smpTools(p));return}if(S.smpPage==='groove'){box.append(chopGrid(p));const RR=[[2,'8THS'],[1,'16THS'],[.5,'32NDS']],ri=S.smpRptRate??1,rw=el('div','srow2'),rb=el('button','ksmp kgo krpt'+(S.smpRpt?' on':''),'⟲ BEAT REPEAT');rb.addEventListener('click',()=>{smpRepeatGo(ri);rb.classList.add('on')});const rr=el('button','ksmp kset',RR.find(x=>x[0]===ri)[1]+' ▸');rr.addEventListener('click',()=>{const i=RR.findIndex(x=>x[0]===ri);S.smpRptRate=RR[(i+1)%3][0];drawKnobs(p)});const tw=el('button','ksmp kset'+(chopTurn()?' on':''),chopTurn()?'CHOP: AT THE TURN':'CHOP: ALWAYS');tw.addEventListener('click',()=>{S.kn=S.kn||{};S.kn.sample={...(S.kn.sample||{}),chopTurn:!chopTurn()};sgtSay(chopTurn()?'The loop plays straight; your chop only comes in on bars 7 and 8.':'The chop plays all the time.');saveSoon();drawKnobs(p)});rw.append(tw,rb,rr);box.append(rw)}/* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */S.smpBuild=null;}
-  if(SND_SHAPE[p]){const t=el('div','seg smptabs ktabs'),cur=(S.kPg||{})[p]||'notes';[['notes','NOTES'],['sound','SOUND'],...(p==='keys'&&keysMoves()?[['move','MOVE']]:[]),['mix','MIX']].forEach(([k,l])=>{const b=btn(l,()=>{S.kPg={...(S.kPg||{}),[p]:k};drawKnobs(p)});if(cur===k)b.classList.add('on');t.append(b)});box.append(t)}
+  if(KPAGED(p)){const t=el('div','seg smptabs ktabs'),cur=(S.kPg||{})[p]||'notes';[['notes','NOTES'],...(SND_SHAPE[p]?[['sound','SOUND']]:[]),...(p==='keys'&&keysMoves()?[['move','MOVE']]:[]),['mix','MIX']].forEach(([k,l])=>{const b=btn(l,()=>{S.kPg={...(S.kPg||{}),[p]:k};drawKnobs(p)});if(cur===k)b.classList.add('on');t.append(b)});box.append(t)}
   const grid=el('div','kgrid');
   knobsFor(p).filter(K=>!K.hidden&&(p!=='sample'||K.pg===(S.smpPage||'sound'))).forEach(K=>{const w=el('div','knob'),dial=el('div','dial'),val=el('small');let v=clamp(K.get(),0,1);const show=()=>{dial.style.setProperty('--v',v);val.textContent=K.show(v)};
    if(S.lanes&&S.lanes[p]&&S.lanes[p][K.l])w.classList.add('auto');
@@ -5350,7 +5353,7 @@ const PLAY={
   /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
   const tomFill=b?b.tomFill:bar%8===7,snFill=b?false:bar%16===15,pick=x.turn&&!tomFill&&!snFill;
   if(on){/* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */const hT=b&&b.halfTime;
-   if(e.k&&!(b&&(b.noKick||b.hatsOnly||(hT&&bs!==0&&bs!==8))))kick(t,e.k);if(b&&b.crash4&&bs%4===0)crash(t,bs===12?.75:.5);if(hT&&bs===8&&!b.hatsOnly)snare(t+x.f('sn'),kn('drums','sn',1)*.95);
+   if(e.k&&!(b&&(b.noKick||b.hatsOnly||(hT&&bs!==0&&bs!==8))))kick(t,e.k,kn('drums','kick',1));if(b&&b.crash4&&bs%4===0)crash(t,bs===12?.75:.5);if(hT&&bs===8&&!b.hatsOnly)snare(t+x.f('sn'),kn('drums','sn',1)*.95);
    const hk=b&&b.noHat?0:kn('drums','hat',1)*.79,/* v1.1 hats -2 dB */sk=kn('drums','sn',1);const fh=x.f('hat'),fs=x.f('sn');if(e.oh&&!(b&&b.thin))hat(t+fh+x.sw*.5+x.jit(),true,hk*e.oh*(kname==='808'?.8:1)*x.hv());if(e.ch)hat(t+fh+x.sw+x.jit(),false,hk*e.ch*x.hv());
    if(kname==='707'&&e.ch&&S.players.perc.dens>.5)tamb(t+x.sw+x.jit(),.5*x.hv());
    if(!(b&&(b.roll||b.thin||b.hatsOnly||hT))){if(e.sn)snare(t+fs+x.jit()*.3,sk*e.sn*(kname==='909'?.85:1));if(e.cp)clap(t+fs+clapOff()+x.jit()*.3,sk*e.cp,kname==='909'?(Math.random()*.6-.3):0);if((e.cp||e.sn)&&M.bassDuck&&bassStyle()!=='pulse'){M.bassDuck.gain.setTargetAtTime(.84,t+fs,.003);M.bassDuck.gain.setTargetAtTime(1,t+fs+.02,.06)}if(e.gh)snare(t+fs+x.jit(),e.gh)}
@@ -5422,7 +5425,7 @@ const PLAY={
  hstr(x){if(S.strDbl)return;const {d,ci,b}=x,t=x.t+x.sw;if(b&&!b.strings)return;const e=x.pat('hstr')[x.s];if(e)playStr(e,t,d,ci)}};
 
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
-function strNotes(ci,w){let n=chordNotes(ci,67,true).slice(1).sort((a,b)=>a-b);if(w>.33&&n.length>2){n[1]-=12;n.sort((a,b)=>a-b)}if(w>.66)n=[n[0]-12,...n,n.at(-1)+12];return n}
+function strNotes(ci,w){let n=chordNotes(ci,67,true).slice(1).sort((a,b)=>a-b);{const o=12*kn('hstr','oct',0);if(o)n=n.map(m=>m+o)}if(w>.33&&n.length>2){n[1]-=12;n.sort((a,b)=>a-b)}if(w>.66)n=[n[0]-12,...n,n.at(-1)+12];return n}
 function playStr(e,t,d,ci){const w=kn('hstr','width',.3),mo=kn('hstr','motion',.3),SP=strP(),n=strNotes(ci,w),HI=strLv('hi'),SW=strLv('sw');if(!SP.stab&&(e.t==='swell'||e.t==='hit'||e.t==='stab'))bowNoise(t,e.t==='swell'?e.len*d:.2,e.t==='swell'?.7:1);
   if(S.brassFall&&strKind()==='pbrsec'&&(e.t==='stab'||e.t==='hit'))brassFall(t+.12,n.at(-1),M.hstr);
   if(e.t==='stab')stringStab(t,ci,n,.3+mo*.6);
@@ -6129,7 +6132,7 @@ function songTabsUI(){const v=S.songView||'arr',T=$('#songTabs');if(!T)return;[.
   $('#blocks').hidden=!arr;$('#blkPanel').hidden=!arr;$('#songView').hidden=arr;if(!arr)songViewDraw()}
 function voxGainNow(){if(ctx&&M.vox)M.vox.gain.setTargetAtTime(S.voxMute?0:.9*Math.pow(10,(S.voxDb||0)/20),ctx.currentTime,.03)}
 function songViewDraw(){const box=$('#songView');box.textContent='';if(S.songView!=='arr')mixView(box)}
-const MIXP=[...PL,'smp','vox'];const MIXL={smp:'LOOP',vox:'VOCALS'};
+const MIXP=[...PL,'smp','vox'];const MIXL={smp:'SAMPLE',vox:'VOCALS'};
 function mixDb(p){return p==='smp'?Math.round((smpK('level',.6)-.6)*30*2)/2:p==='vox'?(S.voxDb||0):kn(p,'db',0)}
 function mixSet(p,db){if(p==='smp'){setKn('sample','level',.6+db/30);if(ctx)smpApply()}else if(p==='vox'){S.voxDb=db;if(M.vox)M.vox.gain.setTargetAtTime(.9*Math.pow(10,db/20),ctx.currentTime,.03)}else{setKn(p,'db',db);applySounds()}saveSoon()}
 /* v1.1 THE MIXER: one screen for every part, opened from MIXER ▸ on a tweak screen and from SONG > MIX.

@@ -85,7 +85,7 @@ function songTabsUI(){const v=S.songView||'arr',T=$('#songTabs');if(!T)return;[.
   $('#blocks').hidden=!arr;$('#blkPanel').hidden=!arr;$('#songView').hidden=arr;if(!arr)songViewDraw()}
 function voxGainNow(){if(ctx&&M.vox)M.vox.gain.setTargetAtTime(S.voxMute?0:.9*Math.pow(10,(S.voxDb||0)/20),ctx.currentTime,.03)}
 function songViewDraw(){const box=$('#songView');box.textContent='';if(S.songView!=='arr')mixView(box)}
-const MIXP=[...PL,'smp','vox'];const MIXL={smp:'LOOP',vox:'VOCALS'};
+const MIXP=[...PL,'smp','vox'];const MIXL={smp:'SAMPLE',vox:'VOCALS'};
 function mixDb(p){return p==='smp'?Math.round((smpK('level',.6)-.6)*30*2)/2:p==='vox'?(S.voxDb||0):kn(p,'db',0)}
 function mixSet(p,db){if(p==='smp'){setKn('sample','level',.6+db/30);if(ctx)smpApply()}else if(p==='vox'){S.voxDb=db;if(M.vox)M.vox.gain.setTargetAtTime(.9*Math.pow(10,db/20),ctx.currentTime,.03)}else{setKn(p,'db',db);applySounds()}saveSoon()}
 /* v1.1 THE MIXER: one screen for every part, opened from MIXER ▸ on a tweak screen and from SONG > MIX.

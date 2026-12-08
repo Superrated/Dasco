@@ -126,7 +126,7 @@ function hit(name,t,vel,pan,bus,room){if(MREC&&!hit.inner&&GM_DRUM[name])MT(PERC
    let p=pm.get(key);if(!p){p=ctx.createStereoPanner();p.pan.value=pan;p.connect(B);if(room)p.connect(M.roomSend);pm.set(key,p)}g.connect(p);s.onended=()=>{try{g.disconnect()}catch(e){}};s.start(t);return}
   out.connect(B);if(room)out.connect(M.roomSend);s.start(t)}
 /* wrappers used across the app */
-function kick(t,vel){hit('kick',t,vel,0,M.kickHP);if(vel>.7)pumpAt(t)}
+/* g: the KICK knob (the pump still follows the kick as written) */function kick(t,vel,g){hit('kick',t,vel*(g==null?1:g),0,M.kickHP);if(vel>.7)pumpAt(t)}
 function hat(t,open,vel){MT('drums',t,open?46:42,.1,vel);if(M.oh){try{M.oh.gain.setTargetAtTime(0,t,.006)}catch(e){}M.oh=null}
   const mk=morphKit('drums');if(mk){const s2=ctx.createBufferSource();s2.buffer=kitBy(mk.snd)[open?'oh':'ch'];const g2=G(vel*.8*mk.m);s2.connect(g2).connect(M.hatIn||M.hatBus);s2.start(t);vel*=1-mk.m}
   const b=kit()[open?'oh':'ch'];const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=RR[rr++%5][0];const g=G(vel*.8*(open?.84:1)*(KITGAIN[kitName()]||1));s.connect(g).connect(open&&M.ohIn?M.ohIn:(M.hatIn||M.hatBus));s.start(t);if(open)M.oh=g}
