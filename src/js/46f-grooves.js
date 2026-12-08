@@ -118,6 +118,7 @@ const SESSION_KEYS = [
   'hintVisit',
   'hist',
   'hkOpen',
+  'ctTop',
   'hookLenMul',
   'kickFlash',
   'landDrop',

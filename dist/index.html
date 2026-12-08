@@ -7032,7 +7032,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.119';
+const VERSION = '1.120';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -10792,10 +10792,10 @@ HOOK_LIB.forEach(H => {
       r: 'RIFF',
       d: 'an offbeat riff that jumps the bar a 16th early',
       ev: bars(
-        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 2, 1], [12, 0, 1], [15, 1, 1, 'a']],
-        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 2, 1], [12, 0, 1], [15, 1, 1, 'a']],
-        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 2, 1], [12, 0, 1], [15, 1, 1, 'a']],
-        [[2, 0, 1], [4, 2, 1], [6, 3, 1, 'a'], [10, 4, 1], [12, 3, 1], [15, 2, 1, 'a']]
+        [[2, 0, 1], [6, 3, 2, 'a'], [15, 1, 2, 'a']],
+        [[6, 3, 2, 'a'], [10, 2, 1]],
+        [[2, 0, 1], [6, 3, 2, 'a'], [15, 1, 2, 'a']],
+        [[6, 3, 1, 'a'], [10, 4, 1], [15, 2, 2, 'a']]
       ),
       echo: 0.08
     },
@@ -10824,26 +10824,26 @@ HOOK_LIB.forEach(H => {
     {
       n: 'IN THE GAPS',
       r: 'CALL',
-      d: 'a busy line that only plays where the chords leave room',
+      d: 'a short line that only plays where the chords leave room',
       dodge: 1,
       ev: bars(
-        [[2, 2, 1, 'a'], [3, 3, 1], [5, 2, 1], [7, 4, 2], [10, 3, 1], [11, 2, 1], [13, 3, 1], [15, 4, 1, 'a']],
-        [[2, 3, 1], [3, 2, 1], [6, 2, 2, 'a'], [9, 3, 1], [11, 4, 1], [14, 2, 2]],
-        [[2, 2, 1, 'a'], [3, 3, 1], [5, 2, 1], [7, 4, 2], [10, 3, 1], [11, 2, 1], [13, 3, 1], [15, 4, 1, 'a']],
-        [[2, 4, 1], [3, 3, 1], [6, 2, 2, 'a'], [9, 3, 1], [11, 2, 1], [13, 1, 1], [14, 0, 2]]
+        [[2, 2, 1, 'a'], [3, 3, 1], [7, 4, 2], [15, 4, 1, 'a']],
+        [[6, 2, 2, 'a'], [11, 4, 1]],
+        [[2, 2, 1, 'a'], [3, 3, 1], [7, 4, 2], [15, 4, 1, 'a']],
+        [[6, 2, 2, 'a'], [9, 3, 1], [13, 1, 1], [14, 0, 2]]
       ),
       echo: 0.3
     },
     {
       n: 'GAP RIFF',
       r: 'RIFF',
-      d: 'a 16th riff that ducks around every chord hit',
+      d: 'an off-16th riff that ducks around every chord hit',
       dodge: 1,
       ev: bars(
-        [[1, 0, 1], [3, 2, 1], [5, 3, 1, 'a'], [7, 2, 1], [9, 0, 1], [11, 2, 1], [13, 3, 1, 'a'], [15, 4, 1]],
-        [[1, 0, 1], [3, 2, 1], [5, 3, 1, 'a'], [7, 2, 1], [9, 0, 1], [11, 2, 1], [13, 3, 1, 'a'], [15, 4, 1]],
-        [[1, 0, 1], [3, 2, 1], [5, 3, 1, 'a'], [7, 2, 1], [9, 0, 1], [11, 2, 1], [13, 3, 1, 'a'], [15, 4, 1]],
-        [[1, 0, 1], [3, 2, 1], [5, 4, 1, 'a'], [7, 3, 1], [9, 2, 1], [11, 3, 1], [13, 4, 1, 'a'], [15, 5, 1]]
+        [[3, 2, 1], [5, 3, 1, 'a'], [11, 2, 1], [13, 3, 1, 'a']],
+        [[5, 3, 1, 'a'], [13, 4, 2, 'a']],
+        [[3, 2, 1], [5, 3, 1, 'a'], [11, 2, 1], [13, 3, 1, 'a']],
+        [[5, 4, 1, 'a'], [9, 3, 1], [13, 4, 2, 'a']]
       ),
       echo: 0.06
     }
@@ -27619,6 +27619,7 @@ const SESSION_KEYS = [
   'hintVisit',
   'hist',
   'hkOpen',
+  'ctTop',
   'hookLenMul',
   'kickFlash',
   'landDrop',
@@ -35284,6 +35285,10 @@ const PLAY = {
       const V = S.kvLast && S.kvLast.ci === x.ci ? S.kvLast.n : vlead(chordNotes(x.ci, 55));
       let m = Math.max(...V);
       while (m < 67) m += 12;
+      /* v1.120: only when the top line moves (and on the bar's first hit): every chord hit made it a busy repeat, not a melody */
+      const first = !x.pat('lead').slice(Math.floor(x.s / 16) * 16, x.s).some(Boolean);
+      if (m === S.ctTop && !first) return;
+      S.ctTop = m;
       leadNote(
         x.t + x.sw + x.f('lead'),
         m + 12 * kn('lead', 'oct', 0),
@@ -35331,6 +35336,14 @@ const PLAY = {
       ll = kn('lead', 'len', 1),
       lg = kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0) > ((x.s * 53) % 100) / 100,
       LN = (t, m, len, sl, o) => {
+        /* v1.120 LAY BACK: a long LINE note that would start together with a bass note starts a 16th later, so the two don't blur */
+        if (len >= x.d * 2.5 && !(o && (o.chord || o.nf)) && hookRole() === 'LINE') {
+          const Bp = x.pat('bass');
+          if (Bp && Bp[x.s % Bp.length]) {
+            t += x.d;
+            len -= x.d;
+          }
+        }
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
           !(o && o.nf)

@@ -1101,6 +1101,10 @@ const PLAY = {
       const V = S.kvLast && S.kvLast.ci === x.ci ? S.kvLast.n : vlead(chordNotes(x.ci, 55));
       let m = Math.max(...V);
       while (m < 67) m += 12;
+      /* v1.120: only when the top line moves (and on the bar's first hit): every chord hit made it a busy repeat, not a melody */
+      const first = !x.pat('lead').slice(Math.floor(x.s / 16) * 16, x.s).some(Boolean);
+      if (m === S.ctTop && !first) return;
+      S.ctTop = m;
       leadNote(
         x.t + x.sw + x.f('lead'),
         m + 12 * kn('lead', 'oct', 0),
@@ -1148,6 +1152,14 @@ const PLAY = {
       ll = kn('lead', 'len', 1),
       lg = kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0) > ((x.s * 53) % 100) / 100,
       LN = (t, m, len, sl, o) => {
+        /* v1.120 LAY BACK: a long LINE note that would start together with a bass note starts a 16th later, so the two don't blur */
+        if (len >= x.d * 2.5 && !(o && (o.chord || o.nf)) && hookRole() === 'LINE') {
+          const Bp = x.pat('bass');
+          if (Bp && Bp[x.s % Bp.length]) {
+            t += x.d;
+            len -= x.d;
+          }
+        }
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
           !(o && o.nf)
