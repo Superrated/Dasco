@@ -32,7 +32,7 @@ function setView(v) {
     localStorage.setItem('dd_view', v);
   } catch (e) {}
 }
-const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN/;
+const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN/;
 function knobsFor(p) {
   if (simpleView() && KPAGED(p) && !knobsFor.inner) {
     const pg = S.kPg,
@@ -584,6 +584,24 @@ function drawKnobs(p) {
         humSheet();
       })
     );
+  if (p === 'lead' && hookKind() !== 'arp') {
+    const ab = kchip(
+      'cyc',
+      'ANSWER',
+      S.hookAns ? 'ON' : 'OFF',
+      () => {
+        S.hookAns = !S.hookAns;
+        dropCache('lead');
+        regenKeep('lead');
+        kset(ab, S.hookAns ? 'ON' : 'OFF', S.hookAns);
+        sgtSay(S.hookAns ? 'Bar 2 asks, bar 4 answers.' : 'The hook plays as written.');
+        saveSoon();
+        drawRoll();
+      },
+      S.hookAns
+    );
+    tools.append(ab);
+  }
   if (p === 'bass' || p === 'lead') {
     const LN = [32, 16, 8, 4],
       NM = { 32: 'ALL BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };

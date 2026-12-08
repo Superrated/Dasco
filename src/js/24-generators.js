@@ -246,7 +246,7 @@ const GEN = {
         p.length = 64;
         p.fill(null);
       }
-      evLoop(H.ev, H.bars).forEach(([s, i, len, fl, sd, vl]) => {
+      hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl]) => {
         const e = H.mode === 'chord' ? { c: i, len } : { i: i + 3, len };
         if (sd) e.sd = sd;
         if (vl != null) e.vl = vl;
@@ -539,6 +539,48 @@ function bassOff(tone, ci) {
                       : tone === 'd'
                         ? 6
                         : 0;
+}
+/* v1.025 SAME, SAME, DIFFERENT: a hook card whose four bars never repeat is reshaped the way most dance hooks are built: one motif, played again, then
+   changed at the end. Riffs and piano hooks repeat their first bar three times and end bar 4 with the card's own last half bar; melodies repeat their
+   first two bars, again with the card's own ending. Cards that already repeat, arps and long lines (they evolve on purpose) and your own hooks stay as written */
+const SHAPE_KIND = { RIFF: 1, MELODY: 2, PIANO: 1 };
+function hookShape(H) {
+  if (H._shaped && H._shapedFrom === H.ev) return H._shaped;
+  const ev = evLoop(H.ev, H.bars).map(e => e.slice()),
+    bar = b => ev.filter(e => Math.floor(e[0] / 16) === b).map(e => (e[0] % 16) + ':' + e[1] + ':' + (e[4] || 0)).join(' '),
+    B = [0, 1, 2, 3].map(bar),
+    rep = B[0] === B[1] || B[0] === B[2] || B[2] === B[3] || B[1] === B[3],
+    L = SHAPE_KIND[H.r];
+  let out = ev;
+  if (!H.own && L && !rep && ev.length) {
+    const motif = ev.filter(e => e[0] < 16 * L),
+      end = ev.filter(e => e[0] >= 56);
+    out = [];
+    for (let o = 0; o < 64; o += 16 * L) motif.forEach(e => out.push([e[0] + o, ...e.slice(1)]));
+    out = out.filter(e => e[0] < 56).concat(end.map(e => e.slice()));
+    out.sort((a, b) => a[0] - b[0]);
+  }
+  H._shaped = out;
+  H._shapedFrom = H.ev;
+  return out;
+}
+/* ANSWER (the hook chip): bars 3 and 4 play bars 1 and 2 again, but bar 2 ends on an open note (the third or the fifth: a question) and bar 4 comes home
+   to the root (the answer). Arps keep their own shape */
+function hookAnswer(ev, H) {
+  if (!S.hookAns || H.r === 'ARP' || !ev.length) return ev;
+  const A = ev.filter(e => e[0] < 32).map(e => e.slice()),
+    out = A.concat(A.map(e => [e[0] + 32, ...e.slice(1)])),
+    chord = H.mode === 'chord',
+    lastIn = (a, z) => out.filter(e => e[0] >= a && e[0] < z).at(-1);
+  const q = lastIn(16, 32),
+    r = lastIn(48, 64);
+  /* chord mode: 1 = third, 2 = fifth, 0 = root (4 = root an octave up); scale mode: the value + 3 is a scale step, so 1 / -1 are third / fifth, and 4 is the root an octave up */
+  if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
+  if (r) {
+    r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
+    r[4] = 0;
+  }
+  return out.filter(e => chord || e[1] >= -3);
 }
 const leadBase = () => pcNear(S.key, 57);
 function chordTone(ci, c, base) {

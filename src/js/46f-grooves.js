@@ -11,6 +11,7 @@ function crateList() {
 /* switches a groove carries that are not card settings: saved with the groove, and cleared for a new groove or an older groove that never had them */
 const GROOVE_FLAGS = [
   'togEnd',
+  'hookAns',
   'hookDbl',
   'gtrDbl',
   'strDbl',

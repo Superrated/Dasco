@@ -158,7 +158,8 @@ function fitScore(c, pat) {
       off = 1 - overlap(on, kick);
     return -Math.abs(off - 0.6);
   }
-  if (c.p === 'lead') return -overlap(on, ref('bass')) - (on.size > 10 ? 0.3 : 0);
+  /* v1.025 a hook that plays in the gaps of the bass wins clearly (the overlap used to weigh about as much as the dealer's random pick) */
+  if (c.p === 'lead') return -1.6 * overlap(on, ref('bass')) - (on.size > 10 ? 0.3 : 0);
   if (c.p === 'chank')
     return -overlap(
       onsets(pat, e => e.k === 'R'),

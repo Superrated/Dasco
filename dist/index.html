@@ -6433,7 +6433,7 @@ registerProcessor('dd-tap', DdTap);
 <script>
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.024';
+const VERSION = '1.025';
 {
   const spc = Element.prototype.setPointerCapture;
   Element.prototype.setPointerCapture = function (id) {
@@ -11582,7 +11582,7 @@ const GEN = {
         p.length = 64;
         p.fill(null);
       }
-      evLoop(H.ev, H.bars).forEach(([s, i, len, fl, sd, vl]) => {
+      hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl]) => {
         const e = H.mode === 'chord' ? { c: i, len } : { i: i + 3, len };
         if (sd) e.sd = sd;
         if (vl != null) e.vl = vl;
@@ -11875,6 +11875,48 @@ function bassOff(tone, ci) {
                       : tone === 'd'
                         ? 6
                         : 0;
+}
+/* v1.025 SAME, SAME, DIFFERENT: a hook card whose four bars never repeat is reshaped the way most dance hooks are built: one motif, played again, then
+   changed at the end. Riffs and piano hooks repeat their first bar three times and end bar 4 with the card's own last half bar; melodies repeat their
+   first two bars, again with the card's own ending. Cards that already repeat, arps and long lines (they evolve on purpose) and your own hooks stay as written */
+const SHAPE_KIND = { RIFF: 1, MELODY: 2, PIANO: 1 };
+function hookShape(H) {
+  if (H._shaped && H._shapedFrom === H.ev) return H._shaped;
+  const ev = evLoop(H.ev, H.bars).map(e => e.slice()),
+    bar = b => ev.filter(e => Math.floor(e[0] / 16) === b).map(e => (e[0] % 16) + ':' + e[1] + ':' + (e[4] || 0)).join(' '),
+    B = [0, 1, 2, 3].map(bar),
+    rep = B[0] === B[1] || B[0] === B[2] || B[2] === B[3] || B[1] === B[3],
+    L = SHAPE_KIND[H.r];
+  let out = ev;
+  if (!H.own && L && !rep && ev.length) {
+    const motif = ev.filter(e => e[0] < 16 * L),
+      end = ev.filter(e => e[0] >= 56);
+    out = [];
+    for (let o = 0; o < 64; o += 16 * L) motif.forEach(e => out.push([e[0] + o, ...e.slice(1)]));
+    out = out.filter(e => e[0] < 56).concat(end.map(e => e.slice()));
+    out.sort((a, b) => a[0] - b[0]);
+  }
+  H._shaped = out;
+  H._shapedFrom = H.ev;
+  return out;
+}
+/* ANSWER (the hook chip): bars 3 and 4 play bars 1 and 2 again, but bar 2 ends on an open note (the third or the fifth: a question) and bar 4 comes home
+   to the root (the answer). Arps keep their own shape */
+function hookAnswer(ev, H) {
+  if (!S.hookAns || H.r === 'ARP' || !ev.length) return ev;
+  const A = ev.filter(e => e[0] < 32).map(e => e.slice()),
+    out = A.concat(A.map(e => [e[0] + 32, ...e.slice(1)])),
+    chord = H.mode === 'chord',
+    lastIn = (a, z) => out.filter(e => e[0] >= a && e[0] < z).at(-1);
+  const q = lastIn(16, 32),
+    r = lastIn(48, 64);
+  /* chord mode: 1 = third, 2 = fifth, 0 = root (4 = root an octave up); scale mode: the value + 3 is a scale step, so 1 / -1 are third / fifth, and 4 is the root an octave up */
+  if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
+  if (r) {
+    r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
+    r[4] = 0;
+  }
+  return out.filter(e => chord || e[1] >= -3);
 }
 const leadBase = () => pcNear(S.key, 57);
 function chordTone(ci, c, base) {
@@ -24550,7 +24592,7 @@ function setView(v) {
     localStorage.setItem('dd_view', v);
   } catch (e) {}
 }
-const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN/;
+const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN/;
 function knobsFor(p) {
   if (simpleView() && KPAGED(p) && !knobsFor.inner) {
     const pg = S.kPg,
@@ -25102,6 +25144,24 @@ function drawKnobs(p) {
         humSheet();
       })
     );
+  if (p === 'lead' && hookKind() !== 'arp') {
+    const ab = kchip(
+      'cyc',
+      'ANSWER',
+      S.hookAns ? 'ON' : 'OFF',
+      () => {
+        S.hookAns = !S.hookAns;
+        dropCache('lead');
+        regenKeep('lead');
+        kset(ab, S.hookAns ? 'ON' : 'OFF', S.hookAns);
+        sgtSay(S.hookAns ? 'Bar 2 asks, bar 4 answers.' : 'The hook plays as written.');
+        saveSoon();
+        drawRoll();
+      },
+      S.hookAns
+    );
+    tools.append(ab);
+  }
   if (p === 'bass' || p === 'lead') {
     const LN = [32, 16, 8, 4],
       NM = { 32: 'ALL BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
@@ -26237,6 +26297,7 @@ function crateList() {
 /* switches a groove carries that are not card settings: saved with the groove, and cleared for a new groove or an older groove that never had them */
 const GROOVE_FLAGS = [
   'togEnd',
+  'hookAns',
   'hookDbl',
   'gtrDbl',
   'strDbl',
@@ -27792,7 +27853,8 @@ function fitScore(c, pat) {
       off = 1 - overlap(on, kick);
     return -Math.abs(off - 0.6);
   }
-  if (c.p === 'lead') return -overlap(on, ref('bass')) - (on.size > 10 ? 0.3 : 0);
+  /* v1.025 a hook that plays in the gaps of the bass wins clearly (the overlap used to weigh about as much as the dealer's random pick) */
+  if (c.p === 'lead') return -1.6 * overlap(on, ref('bass')) - (on.size > 10 ? 0.3 : 0);
   if (c.p === 'chank')
     return -overlap(
       onsets(pat, e => e.k === 'R'),
