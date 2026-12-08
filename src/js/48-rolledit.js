@@ -138,6 +138,48 @@ function hookNewNotes() {
   saveSoon();
   drawRoll();
 }
+/* v1.196 FIT TO CHORDS: a hook note in the key can still rub against the chord under it (a 4th over a minor chord on the beat, a half step above a chord note).
+   Notes on the beat, long notes and rubbing notes move to the nearest scale step that is a chord tone; short passing notes between beats stay, they give the line its shape.
+   k = scale step (0 = the hook's base note), s = 16th in the pattern. Returns the new step. */
+const fitPitchK = k => leadBase() + SCALE[((k % 7) + 7) % 7] + 12 * Math.floor(k / 7);
+function fitK(k, s, len, lo, hi) {
+  const ci = slotAt(Math.floor(s / 16)),
+    rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
+    ct = CH[ci].t.slice(0, 3).map(t => (rp + t) % 12),
+    pc = m => ((m % 12) + 12) % 12,
+    p0 = pc(fitPitchK(k)),
+    rub = ct.some(q => (q + 1) % 12 === p0),
+    strong = s % 4 === 0 || (len || 1) >= 2;
+  if (ct.includes(p0) || !(rub || strong)) return k;
+  for (const d of [-1, 1, -2, 2, -3, 3]) {
+    const q = k + d;
+    if (q < lo || q > hi) continue;
+    if (ct.includes(pc(fitPitchK(q)))) return q;
+  }
+  return k;
+}
+/* the hook now playing (a hummed or NEW NOTES pattern): fit it, return how many notes moved */
+function fitHookPat() {
+  const P = S.players.lead;
+  if (!P || !P.pat) return 0;
+  let n = 0;
+  const pat = P.pat.map((e, s) => {
+    if (!e || e.i == null || e.c != null) return e;
+    const k = fitK(e.i, s, e.len, 3, 17);
+    if (k === e.i) return e;
+    n++;
+    return { ...e, i: k };
+  });
+  if (!n) return 0;
+  pushHist('lead');
+  P.pat = pat;
+  P.patB = pat;
+  dropCache('lead');
+  dirty();
+  saveSoon();
+  drawRoll();
+  return n;
+}
 function hookFromHum(buf) {
   const P = S.players.lead,
     f0 = voxPitch(buf),
@@ -242,8 +284,9 @@ function humSheet() {
               return;
             }
             st.textContent =
-              'Got ' + n + ' notes. That is your hook now. Not right? Tap AGAIN, or change notes with ✎ EDIT NOTES.';
+              'Got ' + n + ' notes. That is your hook now. Rubs against the chords? Tap 🎯 FIT. Not right? AGAIN, or ✎ EDIT NOTES.';
             ed.hidden = false;
+            fb.hidden = false;
             if (!S.playing) start();
           });
         } catch (e) {
@@ -270,6 +313,12 @@ function humSheet() {
       mineSheet('lead', 'write');
     });
     ed.hidden = true;
-    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, ed, btn('DONE', closeSheet)));
+    /* v1.196 FIT: the notes that rub against the chords move to the nearest chord note */
+    const fb = btn('🎯 FIT', () => {
+      const n = fitHookPat();
+      st.textContent = n ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords. Tap UNDO on the hook to go back.' : 'Every note already fits the chords.';
+    });
+    fb.hidden = true;
+    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, fb, ed, btn('DONE', closeSheet)));
   });
 }

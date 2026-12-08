@@ -529,6 +529,19 @@ const MINE_W = {
     },
     ans: 1,
     vel: 1,
+    /* v1.196 FIT: scale-mode notes that rub against the chord move to the nearest chord tone (chord-mode notes always fit) */
+    fit: O => {
+      if ((O.mode || 'scale') !== 'scale') return 0;
+      let n = 0;
+      O.ev.forEach(e => {
+        const k = fitK(e[1] + 3, e[0], e[2], 3, 17) - 3;
+        if (k !== e[1]) {
+          e[1] = k;
+          n++;
+        }
+      });
+      return n;
+    },
     apply: H => mineUse(H),
     store: () => mineStore(),
     play: (e, ci) =>
@@ -549,6 +562,19 @@ const MINE_W = {
       return sp && sp.ownN ? MINE2.bass.find(O => O.n === sp.ownN) || null : null;
     },
     name: (e, ci) => (e[1] === BLEAD ? '→' : BLADN[BLAD[e[1]]] + ' ' + nn(mineBassPc(e[1], ci))),
+    /* v1.196 FIT: the 2, 4 and 6 on the beat or held, and any spicy note, move to the nearest chord note (R, 5) */
+    fit: O => {
+      let n = 0;
+      O.ev.forEach(e => {
+        const ci = mineCi('bass', Math.floor(e[0] / 16)),
+          strong = e[0] % 4 === 0 || (e[2] || 1) >= 2;
+        if ([2, 4, 6].includes(e[1]) && (strong || MINE_W.bass.spicy(e[1], ci))) {
+          e[1] = e[1] === 2 ? 1 : 5;
+          n++;
+        }
+      });
+      return n;
+    },
     /* SPICY: the note is not in the chord and sits a half step above a chord note: it rubs (fine as a passing note) */
     spicy: (k, ci) => {
       if (k === BLEAD) return false;
@@ -1428,6 +1454,23 @@ function mineWrite(b, p) {
     if (lp) S.barLoop = bar;
     b.append(
       row(
+        /* v1.196 FIT: notes that rub against the chords move onto them (hook and bass) */
+        ...(W.fit && !rows
+          ? [
+              btn('🎯 FIT', () => {
+                snap();
+                const n = W.fit(O);
+                if (!n) {
+                  U.pop();
+                  toast('Every note already fits the chords.');
+                  return;
+                }
+                re();
+                toast(n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords. UNDO goes back.');
+                redraw();
+              })
+            ]
+          : []),
         btn(
           solo ? 'SOLO ON' : 'SOLO',
           () => {
