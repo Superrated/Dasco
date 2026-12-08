@@ -238,22 +238,24 @@ const HOOK2 = {
   dxbell: {
     n: 'DX BELL',
     era: 'c',
-    out: 0.807,
+    /* v1.151 rebuilt (Wim: "horrible"): the old 1:3.5 ratio rang out of tune. Now a harmonic glass bell: a warm 1:1 body whose bright
+       attack fades fast, and a soft sparkle two octaves up that dies even quicker. In tune with the chords, sweet rather than clangy */
+    out: 0.6,
     L: [
-      { w: 'fm', fr: 3.5, fi: 2.2, fie: 2.5, g: 0.7 },
-      { w: 'sin', o: 12, g: 0.25 }
+      { w: 'fm', fr: 1, fi: 1.1, fie: 2.2, g: 0.62 },
+      { w: 'fm', o: 12, fr: 4, fi: 0.7, fie: 3, g: 0.26 }
     ],
-    cut: 9000,
-    kt: 0.2,
+    cut: 6500,
+    kt: 0.3,
     res: 0,
     fd: 0.6,
     a: 0.001,
-    d: 1.1,
+    d: 1.3,
     s: 0,
-    r: 0.5,
-    vel: 0.3,
-    drift: 0.2,
-    cho: 0.3,
+    r: 0.55,
+    vel: 0.45,
+    drift: 0.15,
+    cho: 0.22,
     pl: 0.4,
     lp: 4,
     fb: 'fmbell'
