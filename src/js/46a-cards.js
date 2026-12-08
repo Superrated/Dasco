@@ -313,7 +313,7 @@ const KEYS_FAM = [
   ['organ'],
   ['clav', 'fmclav'],
   ['brass', 'vapoly', 'vasyncs', 'squelch'] /* v1.162 vasyncs is now DEEP STAB */,
-  ['pad', 'strings', 'bitstr']
+  ['pad', 'strings', 'bitstr', 'choir']
 ];
 let keysFamLast = [];
 function keysSndDeal() {

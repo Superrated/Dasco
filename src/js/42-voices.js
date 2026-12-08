@@ -746,6 +746,39 @@ function gtrLine(t, m, len) {
   });
 }
 let leadHitT = -1;
+function housePianoNote(t, m, len, vel) {
+  const out = M.lead,
+    pk = vel * 0.16,
+    L = [1, 0.7, 0.55, 0.3, 0.32, 0.18, 0.1];
+  [
+    [m, 1, -0.25],
+    [m + 12, 0.62, 0.25]
+  ].forEach(([n, lev, pan]) => {
+    const f0 = mtof(n),
+      g = G(0),
+      pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(pk * lev, t + 0.002);
+    g.gain.setTargetAtTime(pk * lev * 0.4, t + 0.004, 0.1);
+    g.gain.setTargetAtTime(pk * lev * 0.16, t + 0.18, 0.5);
+    g.gain.setTargetAtTime(0, t + len, 0.06);
+    L.forEach((a, i) => {
+      const h = i + 1,
+        fr = f0 * h * (1 + 0.0006 * h * h);
+      if (fr > 15000) return;
+      const o = osc('sine', fr, t),
+        og = G(a * 0.5);
+      og.gain.setTargetAtTime(a * 0.15, t + 0.003, 1.2 / h);
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(t + len + 0.4);
+    });
+    if (pn) {
+      pn.pan.value = pan;
+      g.connect(pn).connect(out);
+    } else g.connect(out);
+  });
+}
 /* v1.168 per-sound register and layer partner (see leadNote) */
 const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
   LEAD_LAYER = {
@@ -786,6 +819,13 @@ function leadNote(t, m, len, slide, op) {
   const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
   if (!op.ghost) leadNote.lastT = t;
   const live = (gap ? 1.12 : 1) * (0.93 + Math.random() * 0.12);
+  /* v1.170 HOUSE PIANO (Wim: not a good house piano): the hook now plays the real M1-style house piano, in octaves like on the records,
+     through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
+  if (hk === 'housepiano' && ctx) {
+    housePianoNote(t, m, Math.max(0.25, len || 0.3), Math.min(1, (op.vel || 0.9) * live));
+    M.lastLead = m;
+    return { stop() {} };
+  }
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if (MI && HOOK2[hk]) {
     const id = ++miId;

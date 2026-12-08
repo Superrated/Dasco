@@ -921,6 +921,7 @@ const SOUNDS = {
     ['vibes', 'VIBES'],
     ['brass', 'OB BRASS'],
     ['pad', 'JUNO PAD'],
+    ['choir', 'CHOIR PAD'],
     ['strings', 'STRING MACHINE'],
     ['fmep', 'FM E.PIANO'],
     ['fmclav', 'FM CLAV'],
@@ -995,7 +996,7 @@ function nextSnd(p) {
     i = L.findIndex(x => x[0] === sndId(p));
   setSnd(p, L[(i + 1) % L.length][0]);
 }
-const SUSTAIN = new Set(['pad', 'strings']);
+const SUSTAIN = new Set(['pad', 'strings', 'choir']);
 
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */
 const STRAT = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 };
@@ -1347,6 +1348,7 @@ const TRIM = {
     organ: 7,
     brass: 7,
     pad: -2.7,
+    choir: -3.7 /* v1.170 matched to the pad */,
     strings: -2.2,
     dxep: -3,
     vibes: -2.3,
@@ -1356,6 +1358,7 @@ const TRIM = {
     /* v1.166 DX BELL much softer (Wim: too loud, obnoxious), KALIMBA a bit back */
     dxbell: -5,
     kalimba: -1,
+    housepiano: 1.5 /* v1.170 the new M1-style hook piano */,
     wah: -4.5,
     fourths: 0.2,
     voxhum: 0,
@@ -2108,7 +2111,46 @@ function brassChord(t, notes, len, vel) {
   });
   breath(t, M._dest || M.keys, vel);
 }
+/* v1.170 CHOIR PAD: a soft "aah" choir. Per note two detuned saws with a slow vibrato; the chord sings through one set of vowel formants
+   (800, 1150 and 2900 Hz: an open "aah") with a slow swell and release. 4 oscillators per note, one filter bank per chord */
+function choirChord(t, notes, len, vel) {
+  const out = M._dest || M.keys,
+    sum = G(1),
+    bank = G(0),
+    end = t + len + 1.4;
+  [
+    [800, 6, 1],
+    [1150, 7, 0.6],
+    [2900, 10, 0.28]
+  ].forEach(([f, q, a]) => {
+    const b = BQ('bandpass', f, q),
+      g = G(a);
+    sum.connect(b).connect(g).connect(bank);
+  });
+  const lp = BQ('lowpass', 4200, 0.6);
+  bank.connect(lp).connect(out);
+  const pk = vel * 2.2;
+  bank.gain.setValueAtTime(0, t);
+  bank.gain.linearRampToValueAtTime(pk, t + 0.35);
+  bank.gain.setTargetAtTime(0, t + len, 0.35);
+  const vib = osc('sine', 4.8, t),
+    vg = G(9);
+  vib.connect(vg);
+  vib.start(t);
+  vib.stop(end);
+  notes.forEach(m => {
+    [-7, 6].forEach(dc => {
+      const o = osc('sawtooth', mtof(m), t);
+      o.detune.value = dc;
+      vg.connect(o.detune);
+      o.connect(sum);
+      o.start(t);
+      o.stop(end);
+    });
+  });
+}
 const KEYFN = {
+  choir: choirChord,
   wurli: wurliChord,
   dxep: dxChord,
   clav: clavChord,
