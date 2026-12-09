@@ -527,7 +527,7 @@ function rateText() {
       let n = 0;
       for (const id in R) {
         const [q, t, ...rest] = id.split('/');
-        if (q === p && t === tab && by[R[id]]) {
+        if (q === p && q !== 'today' && t === tab && by[R[id]]) {
           by[R[id]].push(rest.join('/'));
           n++;
         }
@@ -555,6 +555,16 @@ function rateText() {
       G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
     } catch (e) {
       quiet(e);
+    }
+    /* v1.213 TODAY: stars, with the note, in the order of the review */
+    {
+      const N = rateNotes(),
+        T = rateTodayPool().filter(x => R0[x.id]);
+      if (T.length)
+        out +=
+          '\nTODAY (0-5 stars)\n' +
+          T.map(x => x.name + ': ' + (/^s\d$/.test(R0[x.id]) ? R0[x.id].slice(1) + '★' : R0[x.id]) + (N[x.id] ? ' · ' + N[x.id] : '')).join('\n') +
+          '\n';
     }
     const rated = Object.keys(R0).filter(k => k.startsWith('groove/pat/') && /^g\d+$/.test(R0[k]));
     if (rated.length)
@@ -771,7 +781,7 @@ function rateSheet(p) {
       el(
         'p',
         'rcount',
-        rateI + 1 + ' / ' + L.length + ' · rated ' + done + (cur ? ' · this one: ' + cur.toUpperCase() : '')
+        rateI + 1 + ' / ' + L.length + ' · rated ' + done + (cur ? ' · this one: ' + (/^s\d$/.test(cur) ? cur.slice(1) + '★' : cur.toUpperCase()) : '')
       ),
       el('p', 'rname', x ? x.name : '—')
     );
@@ -813,7 +823,10 @@ function rateSheet(p) {
       b.append(pic);
     }
     b.append(
-      rateP === 'groove' || rateP === 'songs'
+      /* v1.213 TODAY: 0 to 5 stars */
+      rateP === 'today'
+        ? row(...[0, 1, 2, 3, 4, 5].map(n => mk(n ? n + '★' : '0', 's' + n, n >= 4 ? 'gold' : n <= 1 ? 'rdrop' : '')))
+        : rateP === 'groove' || rateP === 'songs'
         ? row(...[2, 4, 6, 8, 10].map(n => mk(String(n), 'g' + n, n >= 8 ? 'gold' : n <= 2 ? 'rdrop' : '')))
         : row(mk('DROP', 'drop', 'rdrop'), mk('MAYBE', 'maybe', ''), mk('KEEP', 'keep', 'gold')),
       row(
