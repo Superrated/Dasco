@@ -18,6 +18,11 @@ function flBar(x) {
   const b = x.b,
     pos = x.track && b ? b.i : x.bar % 8;
   if (pos !== 7 && pos !== 3) return;
+  /* the dev FLOURISH review: one part, one kind, every 4 bars ('orn' = only the hook's grace notes and turns) */
+  if (S.flForce) {
+    if (S.flForce.k !== 'orn' && x.on(S.flForce.p)) S.flNow = { [S.flForce.p]: S.flForce.k };
+    return;
+  }
   if (b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime)) return;
   const end = pos === 7,
     w = typeof worldId === 'function' ? worldId() : null,
@@ -106,7 +111,7 @@ function flPlay(p, x) {
    leadNote asks this first; it returns true when it played the note itself (every note it plays is marked orn, so it never ornaments twice) */
 function flOrnament(t, m, len, slide, op) {
   const d = sd();
-  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= 0.22) return false;
+  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
   const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
   if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
     leadNote(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);

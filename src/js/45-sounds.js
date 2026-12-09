@@ -1349,7 +1349,7 @@ const TRIM = {
     brass: 7,
     pad: -2.7,
     choir: -1.1 /* v1.170 matched to the pad */,
-    strings: -2.2,
+    strings: -4.9 /* v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
     dxep: -3,
     vibes: -2.3,
     clav: 1.1

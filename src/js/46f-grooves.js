@@ -111,6 +111,7 @@ const SESSION_KEYS = [
   'chordsSet',
   'voxSilent',
   'flNow',
+  'flForce',
   'gtrBusy',
   'ciNow',
   'curBar',

@@ -7104,7 +7104,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.208';
+const VERSION = '1.209';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -23891,7 +23891,7 @@ const TRIM = {
     brass: 7,
     pad: -2.7,
     choir: -1.1 /* v1.170 matched to the pad */,
-    strings: -2.2,
+    strings: -4.9 /* v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
     dxep: -3,
     vibes: -2.3,
     clav: 1.1
@@ -29222,6 +29222,7 @@ const SESSION_KEYS = [
   'chordsSet',
   'voxSilent',
   'flNow',
+  'flForce',
   'gtrBusy',
   'ciNow',
   'curBar',
@@ -31199,7 +31200,7 @@ function playLanes(step) {
    Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
-const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs'];
+const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs', 'flour'];
 /* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
 const RATE_GROOVES = 'dd_rate_grooves';
 /* v1.163 Wim: start the ratings from scratch (the earlier ones were made with the preview bugs). Runs once per browser */
@@ -31231,7 +31232,8 @@ const RATE_LABEL = {
   hstr: 'STRINGS',
   song: 'SONG',
   groove: 'GROOVES',
-  songs: 'SONGS'
+  songs: 'SONGS',
+  flour: 'FLOURISH'
 };
 const PERC_NAMES = [
   'classic',
@@ -31346,6 +31348,7 @@ function rateSave(R) {
    so every test groove had the same foreign loop and settings mixed in. Now each one starts clean; DONE brings your groove back exactly. */
 let rateFull = null;
 function rateNeutral() {
+  S.flForce = null;
   if (!rateFull) rateFull = { snap: snapshot(), smpOn: !!(S.smp && S.smp.on), name: S.loopName || '' };
   try {
     if (S.keyLift) keyLift(false);
@@ -31436,7 +31439,33 @@ function revSongParts(F, id) {
   });
   return secs.concat(packTags(id).filter(t => t !== 'PACK MOVES OFF'));
 }
+/* v1.209 FLOURISH review: each run or embellishment on its own, in a full test groove, at the end of every 4 bars
+   (only that part plays it, the other parts are set to OFF). Rate it DROP / MAYBE / KEEP and say why in the note */
+const RATE_FLOUR = [
+  ['lead', 0, 'HOOK · PICKUP RUN (4 notes, up)'],
+  ['lead', 1, 'HOOK · PICKUP RUN (3 notes, down)'],
+  ['lead', 'orn', 'HOOK · GRACE NOTES AND TURNS'],
+  ['hstr', 0, 'STRINGS · SCALE RUN UP'],
+  ['hstr', 1, 'STRINGS · HARP SWEEP'],
+  ['keys', 0, 'CHORDS · GOSPEL RUN'],
+  ['keys', 1, 'CHORDS · ROLLED CHORD'],
+  ['bass', 0, 'BASS · WALK-UP'],
+  ['bass', 1, 'BASS · OCTAVE JUMPS'],
+  ['chank', 0, 'GUITAR · CHORD SLIDE'],
+  ['chank', 1, 'GUITAR · HAMMER-ON LICK']
+];
 function ratePool(p, tab) {
+  if (p === 'flour')
+    return RATE_FLOUR.map(([q, k, name], i) => ({
+      id: 'flour/' + q + '/' + k,
+      name,
+      use: () => {
+        rateDeal(700 + i, PACKS[(i * 3) % PACKS.length]);
+        FL_PARTS.forEach(r => S.players[r] && (S.players[r].spec = { ...(S.players[r].spec || {}), runs: r === q ? 1 : -1 }));
+        S.flForce = { p: q, k };
+        if (S.players[q]) S.players[q].mute = false;
+      }
+    }));
   if (p === 'songs')
     return PACKS.map((pk, i) => ({
       id: 'songs/pat/' + pk.id,
@@ -31753,6 +31782,7 @@ function rateSnapTake() {
   };
 }
 function rateRestore() {
+  S.flForce = null;
   S.revOrder = null;
   S.revShort = false;
   S.voxSilent = false;
@@ -37857,6 +37887,11 @@ function flBar(x) {
   const b = x.b,
     pos = x.track && b ? b.i : x.bar % 8;
   if (pos !== 7 && pos !== 3) return;
+  /* the dev FLOURISH review: one part, one kind, every 4 bars ('orn' = only the hook's grace notes and turns) */
+  if (S.flForce) {
+    if (S.flForce.k !== 'orn' && x.on(S.flForce.p)) S.flNow = { [S.flForce.p]: S.flForce.k };
+    return;
+  }
   if (b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime)) return;
   const end = pos === 7,
     w = typeof worldId === 'function' ? worldId() : null,
@@ -37945,7 +37980,7 @@ function flPlay(p, x) {
    leadNote asks this first; it returns true when it played the note itself (every note it plays is marked orn, so it never ornaments twice) */
 function flOrnament(t, m, len, slide, op) {
   const d = sd();
-  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= 0.22) return false;
+  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
   const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
   if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
     leadNote(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);

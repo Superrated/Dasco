@@ -2,7 +2,7 @@
    Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
-const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs'];
+const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs', 'flour'];
 /* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
 const RATE_GROOVES = 'dd_rate_grooves';
 /* v1.163 Wim: start the ratings from scratch (the earlier ones were made with the preview bugs). Runs once per browser */
@@ -34,7 +34,8 @@ const RATE_LABEL = {
   hstr: 'STRINGS',
   song: 'SONG',
   groove: 'GROOVES',
-  songs: 'SONGS'
+  songs: 'SONGS',
+  flour: 'FLOURISH'
 };
 const PERC_NAMES = [
   'classic',
@@ -149,6 +150,7 @@ function rateSave(R) {
    so every test groove had the same foreign loop and settings mixed in. Now each one starts clean; DONE brings your groove back exactly. */
 let rateFull = null;
 function rateNeutral() {
+  S.flForce = null;
   if (!rateFull) rateFull = { snap: snapshot(), smpOn: !!(S.smp && S.smp.on), name: S.loopName || '' };
   try {
     if (S.keyLift) keyLift(false);
@@ -239,7 +241,33 @@ function revSongParts(F, id) {
   });
   return secs.concat(packTags(id).filter(t => t !== 'PACK MOVES OFF'));
 }
+/* v1.209 FLOURISH review: each run or embellishment on its own, in a full test groove, at the end of every 4 bars
+   (only that part plays it, the other parts are set to OFF). Rate it DROP / MAYBE / KEEP and say why in the note */
+const RATE_FLOUR = [
+  ['lead', 0, 'HOOK · PICKUP RUN (4 notes, up)'],
+  ['lead', 1, 'HOOK · PICKUP RUN (3 notes, down)'],
+  ['lead', 'orn', 'HOOK · GRACE NOTES AND TURNS'],
+  ['hstr', 0, 'STRINGS · SCALE RUN UP'],
+  ['hstr', 1, 'STRINGS · HARP SWEEP'],
+  ['keys', 0, 'CHORDS · GOSPEL RUN'],
+  ['keys', 1, 'CHORDS · ROLLED CHORD'],
+  ['bass', 0, 'BASS · WALK-UP'],
+  ['bass', 1, 'BASS · OCTAVE JUMPS'],
+  ['chank', 0, 'GUITAR · CHORD SLIDE'],
+  ['chank', 1, 'GUITAR · HAMMER-ON LICK']
+];
 function ratePool(p, tab) {
+  if (p === 'flour')
+    return RATE_FLOUR.map(([q, k, name], i) => ({
+      id: 'flour/' + q + '/' + k,
+      name,
+      use: () => {
+        rateDeal(700 + i, PACKS[(i * 3) % PACKS.length]);
+        FL_PARTS.forEach(r => S.players[r] && (S.players[r].spec = { ...(S.players[r].spec || {}), runs: r === q ? 1 : -1 }));
+        S.flForce = { p: q, k };
+        if (S.players[q]) S.players[q].mute = false;
+      }
+    }));
   if (p === 'songs')
     return PACKS.map((pk, i) => ({
       id: 'songs/pat/' + pk.id,
@@ -556,6 +584,7 @@ function rateSnapTake() {
   };
 }
 function rateRestore() {
+  S.flForce = null;
   S.revOrder = null;
   S.revShort = false;
   S.voxSilent = false;
