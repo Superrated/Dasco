@@ -974,7 +974,7 @@ function packPlan(P, k, v) {
     if (k === 5 && F.brk) fxMark(P, F.brk);
     if ([2, 3, 4, 6].includes(k) && F.groove) fxMark(P, F.groove);
     const Z = PACK_A11[pk.id] || {};
-    if (k === 6 && Z.ride) P.forEach(b => (b.ridePk = true));
+    if (k === 6 && Z.ride && RIDE_PACKS[pk.id]) P.forEach(b => (b.ridePk = true));
     /* v1.321 THE LOCK in the hook sections: the bass borrows two of the hook's hits a bar (50-sequencer.js) */
     if (PACK_LOCK[pk.id] && S.packMoves !== false && P.some(b => b.hook)) P.forEach(b => b.hook && (b.bassLock = true));
     /* v1.311 HALF-BEAT SHIFT: one part plays its same notes half a beat (an 8th) later, for one section only: a new feel, nothing new to learn */

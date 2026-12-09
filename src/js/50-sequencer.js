@@ -881,6 +881,9 @@ const RIDE_STYLE = {
   garage: [[0.48, 0, 0, 0, 0.56, 0, 0.32, 0], -0.2],
   jack: [[0, 0.2, 0.66, 0], 0.1]
 };
+/* v1.323 the ride on the PEAK only where it fits (Wim's ratings: SUNSET 10, MODERN 9, ITALO 9, JACK 8, ROLLER BOOGIE 8; PHILLY 5, MUNICH 4,
+   COSMIC 4 and GARAGE 7 play their peak without it) */
+const RIDE_PACKS = { sunset: 1, modern: 1, italo: 1, jack: 1, rink: 1 };
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
   return [p[bs % p.length], pan];
@@ -1009,7 +1012,7 @@ const PLAY = {
         const sec = (BLOCKS[S.blk] || {}).id,
           disco = DRUM_DISCO[S.pack];
         if (sec === 'peak') {
-          if (disco && !b.ridePk) {
+          if (disco && !b.ridePk && RIDE_PACKS[S.pack]) {
             const [v, pan] = rideV(bs);
             if (v) hit('rd', t + fh + x.sw, v * 0.9, pan, M.drums);
           }

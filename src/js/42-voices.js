@@ -933,6 +933,19 @@ const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
     junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
     dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
   };
+/* v1.323 CONTRAST PARTNERS: instead of a quiet copy of itself, a hook sound brings a different second layer that fills what it lacks
+   (the layering research: contrast, not copies; its own range and envelope; the main sound in the middle, the support wide).
+   [partner patch, semitones, level]: brass get a slow string tail behind them, plucks and bells a soft sine body under them, leads a pair
+   of wide detuned saws, organs and pianos a pluck front, strings a bell of air on top */
+const LEAD_PARTNER = {
+  dxbrass: ['pStr', 12, 0.2], dxtrumpet: ['pStr', 0, 0.2], p5brass: ['pStr', 12, 0.22], obbrass: ['pStr', 12, 0.2], hornens: ['pStr', 12, 0.22],
+  dxstrings: ['pBell', 12, 0.12], dxfullstr: ['pBell', 12, 0.12], solinalead: ['pBell', 12, 0.1],
+  dxhammond: ['pClick', 0, 0.2], garageorgan: ['pClick', 0, 0.2], m1organ: ['pClick', 12, 0.18], dxepiano: ['pSub', -12, 0.3], glasskeys: ['pSub', -12, 0.3], tapekeys: ['pSub', -12, 0.28],
+  junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.32], dxbell: ['pSub', -12, 0.35],
+  polystab: ['pWide', 0, 0.3], widestab: ['pSub', -12, 0.3], lofistab: ['pSub', -12, 0.3],
+  minilead: ['pWide', 0, 0.28], odyssey: ['pWide', 0, 0.28], italosq: ['pWide', 0, 0.25], frenchfilter: ['pWide', 0, 0.25], supersaw: ['pSub', -12, 0.3],
+  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
+};
 function leadNote(t, m, len, slide, op) {
   op = op || {};
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
@@ -960,8 +973,9 @@ function leadNote(t, m, len, slide, op) {
      quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */
   const own = S.leadDbl || 0,
     fast = op.kind === 'arp' || op.kind === 'acid' || op.nodbl,
-    lay = !own && !fast && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
-    dbl = fast ? 0 : own || (lay ? lay[0] : 0);
+    part = !own && !fast && MI && HOOK2[hk] && LEAD_PARTNER[hk] ? LEAD_PARTNER[hk] : null,
+    lay = !own && !fast && !part && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
+    dbl = fast ? 0 : own || (part ? part[1] : lay ? lay[0] : 0);
   /* v1.168 LIVING NOTES: the first note after a rest is an accent (louder, the filter a bit more open), every note varies a little */
   const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
   if (!op.ghost) leadNote.lastT = t;
@@ -994,7 +1008,8 @@ function leadNote(t, m, len, slide, op) {
       len,
       id,
       dbl: dbl || 0,
-      dl: lay ? lay[1] : 0.55
+      dl: part ? part[2] : lay ? lay[1] : 0.55,
+      pk: part ? part[0] : null
     });
     M.lastLead = m;
     return {

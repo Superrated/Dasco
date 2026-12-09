@@ -751,8 +751,237 @@ const HOOK2 = {
     pl: 0.35,
     lp: 3.5,
     fb: 'pluck'
+  },
+  /* v1.323 THREE NEW HOOK SOUNDS from the disco and disco-house research, replacing the weakest (PLUCK + BELL, SPACE LEAD, VOX SYNTH):
+     ODYSSEY LEAD: the bright, rough ARP lead of 70s disco-funk (Odyssey, Pro Soloist): saw + pulse, resonant filter that snaps open, glide, late vibrato.
+     JUNO POLY: the post-disco poly lick of the early 80s (Juno-60): saw + square an octave down, filter that closes fast, the deep BBD chorus.
+     HORN ENSEMBLE: the 70s string-machine horns (Korg PE, Prophet brass): two saws a few cents apart, the filter opening slower than the volume
+     so the note brightens as it grows, louder = brighter, vibrato only on held notes. */
+  odyssey: {
+    n: 'ODYSSEY LEAD',
+    era: 'c',
+    out: 0.5,
+    L: [
+      { w: 'saw', u: 2, det: 6, wid: 0.15, g: 0.7 },
+      { w: 'sq', o: -12, pw: 0.35, g: 0.35 }
+    ],
+    cut: 1300,
+    kt: 0.6,
+    res: 0.45,
+    drv: 0.25,
+    fe: 2.4,
+    fa: 0.004,
+    fd: 0.28,
+    fs: 0.35,
+    a: 0.004,
+    d: 0.4,
+    s: 0.85,
+    r: 0.14,
+    vel: 0.9,
+    vib: 0.14,
+    vd: 0.35,
+    vr: 5.6,
+    gl: 0.05,
+    drift: 0.5,
+    cho: 0.3,
+    pl: 0.2,
+    lp: 3.2,
+    fb: 'moog'
+  },
+  junopoly: {
+    n: 'JUNO POLY',
+    era: 'c',
+    out: 0.55,
+    L: [
+      { w: 'saw', g: 0.7 },
+      { w: 'sq', o: -12, pw: 0.45, pwm: 0.12, g: 0.45 }
+    ],
+    cut: 1100,
+    kt: 0.5,
+    res: 0.15,
+    drv: 0.1,
+    fe: 2.0,
+    fa: 0.002,
+    fd: 0.3,
+    fs: 0.25,
+    a: 0.003,
+    d: 0.45,
+    s: 0.45,
+    r: 0.25,
+    vel: 0.8,
+    drift: 0.35,
+    cho: 0.9,
+    pl: 0.3,
+    lp: 3.2,
+    fb: 'juno'
+  },
+  hornens: {
+    n: 'HORN ENSEMBLE',
+    era: 'c',
+    out: 0.5,
+    L: [
+      { w: 'saw', u: 2, det: 7, wid: 0.35, g: 0.7 },
+      { w: 'saw', o: -12, g: 0.3 }
+    ],
+    cut: 750,
+    kt: 0.8,
+    res: 0.18,
+    drv: 0.2,
+    fe: 1.9,
+    fa: 0.12,
+    fd: 0.5,
+    fs: 0.55,
+    a: 0.035,
+    d: 0.4,
+    s: 0.9,
+    r: 0.18,
+    vel: 1,
+    vib: 0.07,
+    vd: 0.45,
+    vr: 5.2,
+    drift: 0.6,
+    cho: 0.3,
+    pl: 0.25,
+    lp: 3.5,
+    fb: 'brass'
+  },
+  /* v1.323 HOUSE ORGAN: the early-90s house organ hook (the M1 "Organ 2" sound of the classic garage records): three sines across three
+     octaves with a fifth on top, a fast percussive decay onto a low sustain, a little drive, and a short key click from its partner layer */
+  m1organ: {
+    n: 'HOUSE ORGAN',
+    era: 'm',
+    out: 0.5,
+    L: [
+      { w: 'sin', g: 0.7 },
+      { w: 'sin', o: 12, g: 0.5 },
+      { w: 'sin', o: 19, g: 0.32 },
+      { w: 'sin', o: 24, g: 0.28 }
+    ],
+    cut: 5200,
+    kt: 0.2,
+    drv: 0.28,
+    fe: 0.5,
+    fa: 0.001,
+    fd: 0.06,
+    fs: 0,
+    a: 0.001,
+    d: 0.28,
+    s: 0.38,
+    r: 0.06,
+    vel: 0.3,
+    drift: 0.1,
+    cho: 0.22,
+    pl: 0.18,
+    lp: 3.5,
+    fb: 'square'
+  },
+  /* v1.323 PARTNER LAYERS (never offered on their own): the contrasting second layer a hook sound brings (LEAD_PARTNER in 42-voices.js).
+     The research on layering: contrast, not a copy; each layer its own range and its own envelope; the main sound in the middle, the support wide */
+  pStr: {
+    n: 'partner: string tail',
+    out: 0.4,
+    L: [{ w: 'saw', u: 2, det: 8, wid: 1, g: 0.7 }],
+    cut: 2200,
+    kt: 0.4,
+    a: 0.22,
+    d: 0.5,
+    s: 0.9,
+    r: 0.6,
+    drift: 0.3,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'saw'
+  },
+  pSub: {
+    n: 'partner: sine body',
+    out: 0.55,
+    L: [{ w: 'sin', g: 1 }],
+    cut: 6000,
+    a: 0.004,
+    d: 0.5,
+    s: 0.55,
+    r: 0.2,
+    drift: 0.1,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'sine'
+  },
+  pWide: {
+    n: 'partner: wide saws',
+    out: 0.42,
+    L: [{ w: 'saw', u: 2, det: 7, wid: 1, g: 0.7 }],
+    cut: 1300,
+    kt: 0.5,
+    fe: 0.8,
+    fa: 0.15,
+    fd: 0.5,
+    fs: 0.6,
+    a: 0.03,
+    d: 0.4,
+    s: 0.8,
+    r: 0.35,
+    drift: 0.4,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'saw'
+  },
+  pBell: {
+    n: 'partner: bell air',
+    out: 0.35,
+    L: [{ w: 'fm', fr: 3.5, fi: 1.1, fie: 1.2, g: 1 }],
+    cut: 9000,
+    fe: 0,
+    a: 0.001,
+    d: 0.6,
+    s: 0,
+    r: 0.4,
+    drift: 0.15,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'bell'
+  },
+  pClick: {
+    n: 'partner: pluck front',
+    out: 0.4,
+    L: [{ w: 'saw', g: 0.8 }],
+    cut: 1800,
+    kt: 0.6,
+    fe: 2,
+    fa: 0.001,
+    fd: 0.07,
+    fs: 0,
+    a: 0.001,
+    d: 0.12,
+    s: 0,
+    r: 0.08,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'pluck'
   }
 };
+/* v1.323 POLISH, from the research on what makes a synth hook sound expensive: every synth hook gets some chorus (a pure single oscillator
+   sounds thin: its harmonics are sharp spikes), slow drift (no two notes the same), louder = brighter where it has a filter, and on the
+   sustained sounds a vibrato that only comes in late on a held note. Partner layers and the even-velocity house piano are left alone */
+Object.entries(HOOK2).forEach(([k, P]) => {
+  if (/^p[A-Z]/.test(k)) return;
+  if (P.dx64) {
+    P.cho = Math.max(P.cho || 0, k === 'dxtrumpet' ? 0.2 : 0.28);
+    return;
+  }
+  if (P.ev) return;
+  P.cho = Math.max(P.cho || 0, k === 'moroder' ? 0.15 : 0.25);
+  P.drift = Math.max(P.drift || 0, 0.3);
+  if (P.cut && P.vel == null) P.vel = 0.6;
+  if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
+    P.vib = 0.08;
+    P.vd = 0.4;
+  }
+});
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
@@ -816,7 +1045,9 @@ const HOOK_MAP = {
   acid: 'acidline',
   arp: 'moroder'
 };
-const hkMap = id => (HOOK2[id] ? id : HOOK_MAP[id] || 'minilead');
+/* v1.323 DROPPED (Wim: bad, cheesy or cheap; and the two toy-like ones): old grooves and cards that used them play the replacement */
+const HOOK_DROPPED = { pluckbell: 'junopoly', spacelead: 'odyssey', voxsynth: 'hornens', lofisq: 'italosq', kalimba: 'dxbell' };
+const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
 Object.keys(HOOK2).forEach(k => {
   LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
 });
@@ -935,7 +1166,7 @@ const SOUNDS = {
   ],
   /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
   lead: Object.entries(HOOK2)
-    .filter(([k]) => k !== 'acidline')
+    .filter(([k]) => k !== 'acidline' && !HOOK_DROPPED[k] && !/^p[A-Z]/.test(k))
     .map(([k, v]) => [k, v.n]),
   hstr: [
     ['solina', 'SOLINA'],
@@ -1439,7 +1670,11 @@ function knobComp(p) {
   if (p === 'lead') return (kn('lead', 'wow', 0.5) - 0.5) * 3.5;
   return 0;
 }
-const partGain = p => M.BG[p] * Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
+/* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
+const LEAD_TRIM_323 = { italosq: 4.3, moroder: 4.9, talkbox: 4.7, solinalead: 3.2, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const partGain = p =>
+  M.BG[p] *
+  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */

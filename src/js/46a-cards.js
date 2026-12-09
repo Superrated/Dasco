@@ -345,7 +345,7 @@ const WORLDS = {
       bass: ['round', 'slap', 'steel', 'muted'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
-      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey'],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
       vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
     },
@@ -355,7 +355,7 @@ const WORLDS = {
       bass: ['moog', 'obx', 'boogie', 'odyssey', 'slap'],
       chank: ['env', 'envphase', 'muted', 'strat', 'telephase'],
       keys: ['clav', 'vapoly', 'fmep', 'brass', 'rhodes'],
-      lead: ['talkbox', 'polystab', 'p5brass', 'widestab', 'minilead', 'junopluck', 'dxclav3'],
+      lead: ['talkbox', 'polystab', 'p5brass', 'widestab', 'minilead', 'junopluck', 'dxclav3', 'junopoly', 'odyssey'],
       hstr: ['polysix', 'obx', 'pbrsec', 'solina'],
       vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS']
     },
@@ -365,7 +365,7 @@ const WORLDS = {
       bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
       chank: ['muted', 'env', 'phasechorus'],
       keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
-      lead: ['italosq', 'moroder', 'lofisq', 'spacelead', 'polystab', 'minilead', 'obbrass'],
+      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
       vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
     },
@@ -375,7 +375,7 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'pluckbell', 'nupluck', 'spacelead', 'dxbell'],
+      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell'],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
@@ -385,7 +385,7 @@ const WORLDS = {
       bass: ['muted', 'round', 'fm', 'juno', 'steel'],
       chank: ['phase', 'wahphase', 'telephase', 'wah', 'muted'],
       keys: ['m1piano', 'organ', 'piano', 'rhodes', 'squelch', 'vasyncs'],
-      lead: ['frenchfilter', 'lofistab', 'lofisq', 'talkbox', 'housepiano', 'dxclav', 'nupluck'],
+      lead: ['frenchfilter', 'lofistab', 'italosq', 'talkbox', 'housepiano', 'dxclav', 'nupluck', 'm1organ'],
       hstr: ['philly', 'pstr', 'solina', 'pfmstr'],
       vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP']
     },
@@ -395,7 +395,7 @@ const WORLDS = {
       bass: ['sub', 'organ', 'vabass', 'fm', 'juno'],
       chank: ['muted', 'jazz', 'phase'],
       keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir'],
-      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'voxsynth', 'polystab'],
+      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens'],
       hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
       vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT']
     }
@@ -708,7 +708,7 @@ function card(p, free) {
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
       )
-        c.snd = rnd(['glasskeys', 'pluckbell', 'dxbell', 'tapekeys']);
+        c.snd = rnd(['glasskeys', 'junopoly', 'dxbell', 'tapekeys']);
       c.title = H.n;
       c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
     } else {

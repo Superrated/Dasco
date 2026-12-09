@@ -6692,7 +6692,11 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
     else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
       let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
-      if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * (e.dl || 0.55), P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
+      /* v1.323 the second layer may be a different patch (e.pk, a contrasting partner), from its own voice pool */
+      if (e.dbl || e.pk) { const P2 = (e.pk && this.hkP[e.pk]) || P, dx2 = !!P2.dxP, pool2 = dx2 ? this.dxv : this.hv, ik2 = dx2 ? 'dxi' : 'hvi';
+        for (let j = 0; j < 6; j++) { const c = pool2[(this[ik2] + j) % 6]; if (!c.env.stage && c !== v) { v2 = c; this[ik2] = (this[ik2] + j + 1) % 6; break; } }
+        if (!v2) { v2 = pool2[this[ik2]] === v ? pool2[(this[ik2] + 1) % 6] : pool2[this[ik2]]; this[ik2] = (this[ik2] + 1) % 6; }
+        v2.on(e.m + (e.dbl || 0), e.vel * (e.dl || 0.55), P2, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
     else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
@@ -7225,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.322';
+const VERSION = '1.323';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -10847,13 +10851,13 @@ const hkDeg = (i, d, len, acc) => {
 }
 const HOOK_SND = {
   STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan', 'dxbrass', 'dxclav', 'dxhammond'],
-  RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'lofisq', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
-  ARP: ['moroder', 'kalimba', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
-  LINE: ['tapekeys', 'spacelead', 'supersaw', 'voxsynth', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
-  CALL: ['talkbox', 'voxsynth', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'kalimba', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
-  MELODY: ['minilead', 'italosq', 'supersaw', 'voxsynth', 'sublead', 'tapekeys', 'spacelead', 'solinalead', 'dxfullstr', 'dxtrumpet'],
-  PIANO: ['glasskeys', 'pluckbell', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
-  CHOP: ['voxsynth', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'kalimba', 'dxclav', 'dxhammond']
+  RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
+  ARP: ['moroder', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
+  LINE: ['tapekeys', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
+  CALL: ['talkbox', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
+  MELODY: ['minilead', 'italosq', 'supersaw', 'hornens', 'sublead', 'tapekeys', 'odyssey', 'solinalead', 'dxfullstr', 'dxtrumpet'],
+  PIANO: ['glasskeys', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
+  CHOP: ['m1organ', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'junopoly', 'dxclav', 'dxhammond']
 };
 /* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the events only draw the card) */
 HOOK_LIB.push({
@@ -14935,7 +14939,7 @@ function packPlan(P, k, v) {
     if (k === 5 && F.brk) fxMark(P, F.brk);
     if ([2, 3, 4, 6].includes(k) && F.groove) fxMark(P, F.groove);
     const Z = PACK_A11[pk.id] || {};
-    if (k === 6 && Z.ride) P.forEach(b => (b.ridePk = true));
+    if (k === 6 && Z.ride && RIDE_PACKS[pk.id]) P.forEach(b => (b.ridePk = true));
     /* v1.321 THE LOCK in the hook sections: the bass borrows two of the hook's hits a bar (50-sequencer.js) */
     if (PACK_LOCK[pk.id] && S.packMoves !== false && P.some(b => b.hook)) P.forEach(b => b.hook && (b.bassLock = true));
     /* v1.311 HALF-BEAT SHIFT: one part plays its same notes half a beat (an 8th) later, for one section only: a new feel, nothing new to learn */
@@ -21436,6 +21440,19 @@ const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
     junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
     dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
   };
+/* v1.323 CONTRAST PARTNERS: instead of a quiet copy of itself, a hook sound brings a different second layer that fills what it lacks
+   (the layering research: contrast, not copies; its own range and envelope; the main sound in the middle, the support wide).
+   [partner patch, semitones, level]: brass get a slow string tail behind them, plucks and bells a soft sine body under them, leads a pair
+   of wide detuned saws, organs and pianos a pluck front, strings a bell of air on top */
+const LEAD_PARTNER = {
+  dxbrass: ['pStr', 12, 0.2], dxtrumpet: ['pStr', 0, 0.2], p5brass: ['pStr', 12, 0.22], obbrass: ['pStr', 12, 0.2], hornens: ['pStr', 12, 0.22],
+  dxstrings: ['pBell', 12, 0.12], dxfullstr: ['pBell', 12, 0.12], solinalead: ['pBell', 12, 0.1],
+  dxhammond: ['pClick', 0, 0.2], garageorgan: ['pClick', 0, 0.2], m1organ: ['pClick', 12, 0.18], dxepiano: ['pSub', -12, 0.3], glasskeys: ['pSub', -12, 0.3], tapekeys: ['pSub', -12, 0.28],
+  junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.32], dxbell: ['pSub', -12, 0.35],
+  polystab: ['pWide', 0, 0.3], widestab: ['pSub', -12, 0.3], lofistab: ['pSub', -12, 0.3],
+  minilead: ['pWide', 0, 0.28], odyssey: ['pWide', 0, 0.28], italosq: ['pWide', 0, 0.25], frenchfilter: ['pWide', 0, 0.25], supersaw: ['pSub', -12, 0.3],
+  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
+};
 function leadNote(t, m, len, slide, op) {
   op = op || {};
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
@@ -21463,8 +21480,9 @@ function leadNote(t, m, len, slide, op) {
      quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */
   const own = S.leadDbl || 0,
     fast = op.kind === 'arp' || op.kind === 'acid' || op.nodbl,
-    lay = !own && !fast && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
-    dbl = fast ? 0 : own || (lay ? lay[0] : 0);
+    part = !own && !fast && MI && HOOK2[hk] && LEAD_PARTNER[hk] ? LEAD_PARTNER[hk] : null,
+    lay = !own && !fast && !part && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
+    dbl = fast ? 0 : own || (part ? part[1] : lay ? lay[0] : 0);
   /* v1.168 LIVING NOTES: the first note after a rest is an accent (louder, the filter a bit more open), every note varies a little */
   const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
   if (!op.ghost) leadNote.lastT = t;
@@ -21497,7 +21515,8 @@ function leadNote(t, m, len, slide, op) {
       len,
       id,
       dbl: dbl || 0,
-      dl: lay ? lay[1] : 0.55
+      dl: part ? part[2] : lay ? lay[1] : 0.55,
+      pk: part ? part[0] : null
     });
     M.lastLead = m;
     return {
@@ -23817,8 +23836,237 @@ const HOOK2 = {
     pl: 0.35,
     lp: 3.5,
     fb: 'pluck'
+  },
+  /* v1.323 THREE NEW HOOK SOUNDS from the disco and disco-house research, replacing the weakest (PLUCK + BELL, SPACE LEAD, VOX SYNTH):
+     ODYSSEY LEAD: the bright, rough ARP lead of 70s disco-funk (Odyssey, Pro Soloist): saw + pulse, resonant filter that snaps open, glide, late vibrato.
+     JUNO POLY: the post-disco poly lick of the early 80s (Juno-60): saw + square an octave down, filter that closes fast, the deep BBD chorus.
+     HORN ENSEMBLE: the 70s string-machine horns (Korg PE, Prophet brass): two saws a few cents apart, the filter opening slower than the volume
+     so the note brightens as it grows, louder = brighter, vibrato only on held notes. */
+  odyssey: {
+    n: 'ODYSSEY LEAD',
+    era: 'c',
+    out: 0.5,
+    L: [
+      { w: 'saw', u: 2, det: 6, wid: 0.15, g: 0.7 },
+      { w: 'sq', o: -12, pw: 0.35, g: 0.35 }
+    ],
+    cut: 1300,
+    kt: 0.6,
+    res: 0.45,
+    drv: 0.25,
+    fe: 2.4,
+    fa: 0.004,
+    fd: 0.28,
+    fs: 0.35,
+    a: 0.004,
+    d: 0.4,
+    s: 0.85,
+    r: 0.14,
+    vel: 0.9,
+    vib: 0.14,
+    vd: 0.35,
+    vr: 5.6,
+    gl: 0.05,
+    drift: 0.5,
+    cho: 0.3,
+    pl: 0.2,
+    lp: 3.2,
+    fb: 'moog'
+  },
+  junopoly: {
+    n: 'JUNO POLY',
+    era: 'c',
+    out: 0.55,
+    L: [
+      { w: 'saw', g: 0.7 },
+      { w: 'sq', o: -12, pw: 0.45, pwm: 0.12, g: 0.45 }
+    ],
+    cut: 1100,
+    kt: 0.5,
+    res: 0.15,
+    drv: 0.1,
+    fe: 2.0,
+    fa: 0.002,
+    fd: 0.3,
+    fs: 0.25,
+    a: 0.003,
+    d: 0.45,
+    s: 0.45,
+    r: 0.25,
+    vel: 0.8,
+    drift: 0.35,
+    cho: 0.9,
+    pl: 0.3,
+    lp: 3.2,
+    fb: 'juno'
+  },
+  hornens: {
+    n: 'HORN ENSEMBLE',
+    era: 'c',
+    out: 0.5,
+    L: [
+      { w: 'saw', u: 2, det: 7, wid: 0.35, g: 0.7 },
+      { w: 'saw', o: -12, g: 0.3 }
+    ],
+    cut: 750,
+    kt: 0.8,
+    res: 0.18,
+    drv: 0.2,
+    fe: 1.9,
+    fa: 0.12,
+    fd: 0.5,
+    fs: 0.55,
+    a: 0.035,
+    d: 0.4,
+    s: 0.9,
+    r: 0.18,
+    vel: 1,
+    vib: 0.07,
+    vd: 0.45,
+    vr: 5.2,
+    drift: 0.6,
+    cho: 0.3,
+    pl: 0.25,
+    lp: 3.5,
+    fb: 'brass'
+  },
+  /* v1.323 HOUSE ORGAN: the early-90s house organ hook (the M1 "Organ 2" sound of the classic garage records): three sines across three
+     octaves with a fifth on top, a fast percussive decay onto a low sustain, a little drive, and a short key click from its partner layer */
+  m1organ: {
+    n: 'HOUSE ORGAN',
+    era: 'm',
+    out: 0.5,
+    L: [
+      { w: 'sin', g: 0.7 },
+      { w: 'sin', o: 12, g: 0.5 },
+      { w: 'sin', o: 19, g: 0.32 },
+      { w: 'sin', o: 24, g: 0.28 }
+    ],
+    cut: 5200,
+    kt: 0.2,
+    drv: 0.28,
+    fe: 0.5,
+    fa: 0.001,
+    fd: 0.06,
+    fs: 0,
+    a: 0.001,
+    d: 0.28,
+    s: 0.38,
+    r: 0.06,
+    vel: 0.3,
+    drift: 0.1,
+    cho: 0.22,
+    pl: 0.18,
+    lp: 3.5,
+    fb: 'square'
+  },
+  /* v1.323 PARTNER LAYERS (never offered on their own): the contrasting second layer a hook sound brings (LEAD_PARTNER in 42-voices.js).
+     The research on layering: contrast, not a copy; each layer its own range and its own envelope; the main sound in the middle, the support wide */
+  pStr: {
+    n: 'partner: string tail',
+    out: 0.4,
+    L: [{ w: 'saw', u: 2, det: 8, wid: 1, g: 0.7 }],
+    cut: 2200,
+    kt: 0.4,
+    a: 0.22,
+    d: 0.5,
+    s: 0.9,
+    r: 0.6,
+    drift: 0.3,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'saw'
+  },
+  pSub: {
+    n: 'partner: sine body',
+    out: 0.55,
+    L: [{ w: 'sin', g: 1 }],
+    cut: 6000,
+    a: 0.004,
+    d: 0.5,
+    s: 0.55,
+    r: 0.2,
+    drift: 0.1,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'sine'
+  },
+  pWide: {
+    n: 'partner: wide saws',
+    out: 0.42,
+    L: [{ w: 'saw', u: 2, det: 7, wid: 1, g: 0.7 }],
+    cut: 1300,
+    kt: 0.5,
+    fe: 0.8,
+    fa: 0.15,
+    fd: 0.5,
+    fs: 0.6,
+    a: 0.03,
+    d: 0.4,
+    s: 0.8,
+    r: 0.35,
+    drift: 0.4,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'saw'
+  },
+  pBell: {
+    n: 'partner: bell air',
+    out: 0.35,
+    L: [{ w: 'fm', fr: 3.5, fi: 1.1, fie: 1.2, g: 1 }],
+    cut: 9000,
+    fe: 0,
+    a: 0.001,
+    d: 0.6,
+    s: 0,
+    r: 0.4,
+    drift: 0.15,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'bell'
+  },
+  pClick: {
+    n: 'partner: pluck front',
+    out: 0.4,
+    L: [{ w: 'saw', g: 0.8 }],
+    cut: 1800,
+    kt: 0.6,
+    fe: 2,
+    fa: 0.001,
+    fd: 0.07,
+    fs: 0,
+    a: 0.001,
+    d: 0.12,
+    s: 0,
+    r: 0.08,
+    cho: 0,
+    pl: 0,
+    lp: 3,
+    fb: 'pluck'
   }
 };
+/* v1.323 POLISH, from the research on what makes a synth hook sound expensive: every synth hook gets some chorus (a pure single oscillator
+   sounds thin: its harmonics are sharp spikes), slow drift (no two notes the same), louder = brighter where it has a filter, and on the
+   sustained sounds a vibrato that only comes in late on a held note. Partner layers and the even-velocity house piano are left alone */
+Object.entries(HOOK2).forEach(([k, P]) => {
+  if (/^p[A-Z]/.test(k)) return;
+  if (P.dx64) {
+    P.cho = Math.max(P.cho || 0, k === 'dxtrumpet' ? 0.2 : 0.28);
+    return;
+  }
+  if (P.ev) return;
+  P.cho = Math.max(P.cho || 0, k === 'moroder' ? 0.15 : 0.25);
+  P.drift = Math.max(P.drift || 0, 0.3);
+  if (P.cut && P.vel == null) P.vel = 0.6;
+  if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
+    P.vib = 0.08;
+    P.vd = 0.4;
+  }
+});
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
@@ -23882,7 +24130,9 @@ const HOOK_MAP = {
   acid: 'acidline',
   arp: 'moroder'
 };
-const hkMap = id => (HOOK2[id] ? id : HOOK_MAP[id] || 'minilead');
+/* v1.323 DROPPED (Wim: bad, cheesy or cheap; and the two toy-like ones): old grooves and cards that used them play the replacement */
+const HOOK_DROPPED = { pluckbell: 'junopoly', spacelead: 'odyssey', voxsynth: 'hornens', lofisq: 'italosq', kalimba: 'dxbell' };
+const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
 Object.keys(HOOK2).forEach(k => {
   LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
 });
@@ -24001,7 +24251,7 @@ const SOUNDS = {
   ],
   /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
   lead: Object.entries(HOOK2)
-    .filter(([k]) => k !== 'acidline')
+    .filter(([k]) => k !== 'acidline' && !HOOK_DROPPED[k] && !/^p[A-Z]/.test(k))
     .map(([k, v]) => [k, v.n]),
   hstr: [
     ['solina', 'SOLINA'],
@@ -24505,7 +24755,11 @@ function knobComp(p) {
   if (p === 'lead') return (kn('lead', 'wow', 0.5) - 0.5) * 3.5;
   return 0;
 }
-const partGain = p => M.BG[p] * Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
+/* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
+const LEAD_TRIM_323 = { italosq: 4.3, moroder: 4.9, talkbox: 4.7, solinalead: 3.2, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const partGain = p =>
+  M.BG[p] *
+  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */
@@ -26193,7 +26447,7 @@ const WORLDS = {
       bass: ['round', 'slap', 'steel', 'muted'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
-      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey'],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
       vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
     },
@@ -26203,7 +26457,7 @@ const WORLDS = {
       bass: ['moog', 'obx', 'boogie', 'odyssey', 'slap'],
       chank: ['env', 'envphase', 'muted', 'strat', 'telephase'],
       keys: ['clav', 'vapoly', 'fmep', 'brass', 'rhodes'],
-      lead: ['talkbox', 'polystab', 'p5brass', 'widestab', 'minilead', 'junopluck', 'dxclav3'],
+      lead: ['talkbox', 'polystab', 'p5brass', 'widestab', 'minilead', 'junopluck', 'dxclav3', 'junopoly', 'odyssey'],
       hstr: ['polysix', 'obx', 'pbrsec', 'solina'],
       vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS']
     },
@@ -26213,7 +26467,7 @@ const WORLDS = {
       bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
       chank: ['muted', 'env', 'phasechorus'],
       keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
-      lead: ['italosq', 'moroder', 'lofisq', 'spacelead', 'polystab', 'minilead', 'obbrass'],
+      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
       vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
     },
@@ -26223,7 +26477,7 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'pluckbell', 'nupluck', 'spacelead', 'dxbell'],
+      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell'],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
@@ -26233,7 +26487,7 @@ const WORLDS = {
       bass: ['muted', 'round', 'fm', 'juno', 'steel'],
       chank: ['phase', 'wahphase', 'telephase', 'wah', 'muted'],
       keys: ['m1piano', 'organ', 'piano', 'rhodes', 'squelch', 'vasyncs'],
-      lead: ['frenchfilter', 'lofistab', 'lofisq', 'talkbox', 'housepiano', 'dxclav', 'nupluck'],
+      lead: ['frenchfilter', 'lofistab', 'italosq', 'talkbox', 'housepiano', 'dxclav', 'nupluck', 'm1organ'],
       hstr: ['philly', 'pstr', 'solina', 'pfmstr'],
       vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP']
     },
@@ -26243,7 +26497,7 @@ const WORLDS = {
       bass: ['sub', 'organ', 'vabass', 'fm', 'juno'],
       chank: ['muted', 'jazz', 'phase'],
       keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir'],
-      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'voxsynth', 'polystab'],
+      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens'],
       hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
       vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT']
     }
@@ -26556,7 +26810,7 @@ function card(p, free) {
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
       )
-        c.snd = rnd(['glasskeys', 'pluckbell', 'dxbell', 'tapekeys']);
+        c.snd = rnd(['glasskeys', 'junopoly', 'dxbell', 'tapekeys']);
       c.title = H.n;
       c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
     } else {
@@ -32243,6 +32497,26 @@ function rateTodayPool() {
       S.walk.cur.lead = c;
     }
   }));
+  /* v1.323 this round: every hook sound after the upgrade (contrast partners, chorus, drift, late vibrato), on one groove and one riff,
+     so only the sound changes from item to item; the four new ones are marked NEW. The earlier items were rated (Wim's list of 9 Dec) */
+  const NEWSND = { odyssey: 1, junopoly: 1, hornens: 1, m1organ: 1 };
+  const sounds = SOUNDS.lead.map(([id, nm], k) => ({
+    id: 'today/snd/lead-' + id,
+    name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : ''),
+    use: () => {
+      rateDeal(1800, PACK_BY.modern);
+      for (let t = 0; t < 800; t++) {
+        const c = card('lead', true);
+        if (c.title === 'FUNK RIFF') {
+          c.snd = id;
+          applyCard(c);
+          S.walk.cur.lead = c;
+          break;
+        }
+      }
+    }
+  }));
+  if (sounds.length) return sounds;
   return rides.concat(drops, fl, nn, fix, beats, shifts, hum, newHooks, hooks);
 }
 function ratePool(p, tab) {
@@ -37855,6 +38129,9 @@ const RIDE_STYLE = {
   garage: [[0.48, 0, 0, 0, 0.56, 0, 0.32, 0], -0.2],
   jack: [[0, 0.2, 0.66, 0], 0.1]
 };
+/* v1.323 the ride on the PEAK only where it fits (Wim's ratings: SUNSET 10, MODERN 9, ITALO 9, JACK 8, ROLLER BOOGIE 8; PHILLY 5, MUNICH 4,
+   COSMIC 4 and GARAGE 7 play their peak without it) */
+const RIDE_PACKS = { sunset: 1, modern: 1, italo: 1, jack: 1, rink: 1 };
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
   return [p[bs % p.length], pan];
@@ -37983,7 +38260,7 @@ const PLAY = {
         const sec = (BLOCKS[S.blk] || {}).id,
           disco = DRUM_DISCO[S.pack];
         if (sec === 'peak') {
-          if (disco && !b.ridePk) {
+          if (disco && !b.ridePk && RIDE_PACKS[S.pack]) {
             const [v, pan] = rideV(bs);
             if (v) hit('rd', t + fh + x.sw, v * 0.9, pan, M.drums);
           }

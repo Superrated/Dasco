@@ -442,6 +442,26 @@ function rateTodayPool() {
       S.walk.cur.lead = c;
     }
   }));
+  /* v1.323 this round: every hook sound after the upgrade (contrast partners, chorus, drift, late vibrato), on one groove and one riff,
+     so only the sound changes from item to item; the four new ones are marked NEW. The earlier items were rated (Wim's list of 9 Dec) */
+  const NEWSND = { odyssey: 1, junopoly: 1, hornens: 1, m1organ: 1 };
+  const sounds = SOUNDS.lead.map(([id, nm], k) => ({
+    id: 'today/snd/lead-' + id,
+    name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : ''),
+    use: () => {
+      rateDeal(1800, PACK_BY.modern);
+      for (let t = 0; t < 800; t++) {
+        const c = card('lead', true);
+        if (c.title === 'FUNK RIFF') {
+          c.snd = id;
+          applyCard(c);
+          S.walk.cur.lead = c;
+          break;
+        }
+      }
+    }
+  }));
+  if (sounds.length) return sounds;
   return rides.concat(drops, fl, nn, fix, beats, shifts, hum, newHooks, hooks);
 }
 function ratePool(p, tab) {

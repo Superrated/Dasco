@@ -708,7 +708,11 @@ class DiscoEngine extends AudioWorkletProcessor {
     else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
     else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
       let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
-      if (e.dbl) { v2 = pick(); v2.on(e.m + e.dbl, e.vel * (e.dl || 0.55), P, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
+      /* v1.323 the second layer may be a different patch (e.pk, a contrasting partner), from its own voice pool */
+      if (e.dbl || e.pk) { const P2 = (e.pk && this.hkP[e.pk]) || P, dx2 = !!P2.dxP, pool2 = dx2 ? this.dxv : this.hv, ik2 = dx2 ? 'dxi' : 'hvi';
+        for (let j = 0; j < 6; j++) { const c = pool2[(this[ik2] + j) % 6]; if (!c.env.stage && c !== v) { v2 = c; this[ik2] = (this[ik2] + j + 1) % 6; break; } }
+        if (!v2) { v2 = pool2[this[ik2]] === v ? pool2[(this[ik2] + 1) % 6] : pool2[this[ik2]]; this[ik2] = (this[ik2] + 1) % 6; }
+        v2.on(e.m + (e.dbl || 0), e.vel * (e.dl || 0.55), P2, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
     else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
