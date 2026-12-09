@@ -14,6 +14,21 @@ function markSwap() {
     b.classList.toggle('swapped', on);
     b.title = on ? 'Replaced by the sample loop' : '';
   });
+  /* v1.212 a small link on BASS and GUITAR when they follow the chords, and on CHORDS when anything follows it,
+     so you see before you edit the chords that the change carries over */
+  try {
+    const ch = chordsPicked(),
+      bf = ch && !!S.walk.cur.bass && bassFollows(),
+      gf = ch && !!S.walk.cur.chank && gtrFollows();
+    [...$('#wsteps').children].forEach((b, k) => {
+      const p = WALK[k],
+        on = (p === 'bass' && bf) || (p === 'chank' && gf) || (p === 'keys' && (bf || gf));
+      b.classList.toggle('linked', !!on);
+      if (on && !b.title) b.title = p === 'keys' ? 'Bass or guitar follow these chords' : 'Follows the chords';
+    });
+  } catch (e) {
+    quiet(e);
+  }
 }
 function buildWalk() {
   const st = $('#wsteps');

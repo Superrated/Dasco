@@ -5788,3 +5788,48 @@ header:has(#bMark:not([hidden])) #ball {
 #box .kmore .kcyc.on small {
   color: #5a4128;
 }
+/* v1.212 TOUCH TARGETS (measured at 360 px wide): the header buttons and the step row reach 40 px; buttons that cannot grow without
+   making a screen scroll keep their look but get an invisible 40 px tap area around them */
+header #modes button,
+header #bSet,
+header #bPlay,
+header #bMenu {
+  min-height: 40px;
+}
+header #bMenu {
+  min-width: 40px;
+}
+#wsteps button {
+  min-height: 40px;
+}
+#bar2 .seg button,
+#wknobs .kevery,
+#wtabs button,
+.bson,
+.bsoff,
+#songTools button {
+  position: relative;
+}
+#bar2 .seg button::after,
+#wknobs .kevery::after,
+#wtabs button::after,
+.bson::after,
+.bsoff::after,
+#songTools button::after {
+  content: '';
+  position: absolute;
+  inset: -4px -1px;
+}
+/* v1.212 follows-the-chords link on the step tabs */
+#wsteps button.linked {
+  position: relative;
+}
+#wsteps button.linked::after {
+  content: '🔗';
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  font-size: 10px;
+  line-height: 1;
+  filter: saturate(0.6);
+}

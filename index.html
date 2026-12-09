@@ -5807,6 +5807,51 @@ header:has(#bMark:not([hidden])) #ball {
 #box .kmore .kcyc.on small {
   color: #5a4128;
 }
+/* v1.212 TOUCH TARGETS (measured at 360 px wide): the header buttons and the step row reach 40 px; buttons that cannot grow without
+   making a screen scroll keep their look but get an invisible 40 px tap area around them */
+header #modes button,
+header #bSet,
+header #bPlay,
+header #bMenu {
+  min-height: 40px;
+}
+header #bMenu {
+  min-width: 40px;
+}
+#wsteps button {
+  min-height: 40px;
+}
+#bar2 .seg button,
+#wknobs .kevery,
+#wtabs button,
+.bson,
+.bsoff,
+#songTools button {
+  position: relative;
+}
+#bar2 .seg button::after,
+#wknobs .kevery::after,
+#wtabs button::after,
+.bson::after,
+.bsoff::after,
+#songTools button::after {
+  content: '';
+  position: absolute;
+  inset: -4px -1px;
+}
+/* v1.212 follows-the-chords link on the step tabs */
+#wsteps button.linked {
+  position: relative;
+}
+#wsteps button.linked::after {
+  content: '🔗';
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  font-size: 10px;
+  line-height: 1;
+  filter: saturate(0.6);
+}
 
 </style>
 </head>
@@ -7104,7 +7149,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.211';
+const VERSION = '1.212';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -26514,6 +26559,21 @@ function markSwap() {
     b.classList.toggle('swapped', on);
     b.title = on ? 'Replaced by the sample loop' : '';
   });
+  /* v1.212 a small link on BASS and GUITAR when they follow the chords, and on CHORDS when anything follows it,
+     so you see before you edit the chords that the change carries over */
+  try {
+    const ch = chordsPicked(),
+      bf = ch && !!S.walk.cur.bass && bassFollows(),
+      gf = ch && !!S.walk.cur.chank && gtrFollows();
+    [...$('#wsteps').children].forEach((b, k) => {
+      const p = WALK[k],
+        on = (p === 'bass' && bf) || (p === 'chank' && gf) || (p === 'keys' && (bf || gf));
+      b.classList.toggle('linked', !!on);
+      if (on && !b.title) b.title = p === 'keys' ? 'Bass or guitar follow these chords' : 'Follows the chords';
+    });
+  } catch (e) {
+    quiet(e);
+  }
 }
 function buildWalk() {
   const st = $('#wsteps');
@@ -28177,6 +28237,7 @@ function drawKnobs(p) {
             return;
           }
           S.bassFollow = !fo;
+          markSwap();
           dropCache('bass');
           sgtSay(S.bassFollow ? 'The bass follows the chords.' : 'The bass holds the root. Hypnotic.');
           saveSoon();
@@ -28222,12 +28283,14 @@ function drawKnobs(p) {
           () => {
             if (dm === 'fol') {
               S.gtrFollow = false;
+              markSwap();
               S.gtrDbl = false;
             } else if (dm === 'hold') {
               S.gtrDbl = true;
             } else {
               S.gtrDbl = false;
               S.gtrFollow = true;
+              markSwap();
             }
             sgtSay(
               S.gtrDbl

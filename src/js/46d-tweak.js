@@ -843,6 +843,7 @@ function drawKnobs(p) {
             return;
           }
           S.bassFollow = !fo;
+          markSwap();
           dropCache('bass');
           sgtSay(S.bassFollow ? 'The bass follows the chords.' : 'The bass holds the root. Hypnotic.');
           saveSoon();
@@ -888,12 +889,14 @@ function drawKnobs(p) {
           () => {
             if (dm === 'fol') {
               S.gtrFollow = false;
+              markSwap();
               S.gtrDbl = false;
             } else if (dm === 'hold') {
               S.gtrDbl = true;
             } else {
               S.gtrDbl = false;
               S.gtrFollow = true;
+              markSwap();
             }
             sgtSay(
               S.gtrDbl
