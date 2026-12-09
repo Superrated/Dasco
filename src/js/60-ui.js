@@ -659,15 +659,40 @@ function mixSet(p, db) {
 }
 /* v1.1 THE MIXER: one screen for every part, opened from MIXER ▸ on a tweak screen and from SONG > MIX.
    Each part: LEVEL (dB, the same level as SONG > MIX), FILTER, GRIT and SPACE or ECHO (the knobs that used to sit on each part's MIX page). */
+/* v1.313 MIXER, easier on a phone: it plays while open; every slider says what it does in Sgt. Groove's bubble while you move it;
+   tap a part's name to hear it alone (tap again for everything); ↺ AS IT WAS puts every slider back where it stood when the mixer opened;
+   fatter sliders (style.css .mixer) */
+const mixSay = (() => {
+  let t = 0;
+  return s => {
+    const n = performance.now();
+    if (n - t < 90) return;
+    t = n;
+    sgtSay(s);
+  };
+})();
 function mixerSheet(focus) {
+  ensureAudio();
+  if (!S.playing) start();
+  const back = [];
   sheet(b => {
     b.classList.add('mixerbox');
     b.append(el('h2', '', 'MIXER'));
     const g = el('div', 'mixer');
     g.append(el('span', 'mxh', ''), ...['LEVEL', 'FILTER', 'GRIT', 'SPACE'].map(l => el('span', 'mxh', l)));
     MIXP.forEach(p => {
-      const nm = el('b', 'mxn' + (p === focus ? ' on' : ''), MIXL[p] || LABEL[p]);
+      const nm = el('b', 'mxn' + (p === focus ? ' on' : '') + (S.walkSolo === p ? ' solo' : ''), MIXL[p] || LABEL[p]);
       nm.style.setProperty('--c', COL[p] || COL.vox);
+      if (PL.includes(p)) {
+        nm.title = 'Tap to hear it alone';
+        nm.addEventListener('click', () => {
+          ensureAudio();
+          walkSolo(S.walkSolo === p ? null : p);
+          if (!S.playing) start();
+          g.querySelectorAll('.mxn').forEach(x => x.classList.toggle('solo', x === nm && S.walkSolo === p));
+          sgtSay(S.walkSolo ? (MIXL[p] || LABEL[p]) + ' alone. Tap the name again for everything.' : 'Everything plays again.');
+        });
+      }
       g.append(nm);
       const lv = el('input');
       lv.type = 'range';
@@ -677,9 +702,12 @@ function mixerSheet(focus) {
       lv.value = mixDb(p);
       lv.title = 'LEVEL';
       lv.style.setProperty('--c', COL[p] || COL.vox);
+      back.push([lv, mixDb(p), v => mixSet(p, v)]);
       lv.addEventListener('input', () => {
         ensureAudio();
         mixSet(p, +lv.value);
+        const v = +lv.value;
+        mixSay((MIXL[p] || LABEL[p]) + ' · LEVEL ' + (v > 0 ? '+' : '') + v + ' dB' + (v === 0 ? ' (as made)' : ''));
       });
       lv.addEventListener('dblclick', () => {
         lv.value = 0;
@@ -716,21 +744,38 @@ function mixerSheet(focus) {
         i.value = clamp(k.get(), 0, 1);
         i.title = k.l;
         i.style.setProperty('--c', COL[p]);
+        back.push([i, +i.value, v => k.set(v)]);
         i.addEventListener('input', () => {
           ensureAudio();
           k.set(+i.value);
           saveSoon();
+          let w = '';
+          try {
+            w = k.show ? k.show(+i.value) : '';
+          } catch (e) {
+            quiet(e);
+          }
+          mixSay((MIXL[p] || LABEL[p]) + ' · ' + k.l + ' ' + (w || Math.round(+i.value * 100) + '%'));
         });
         g.append(i);
       });
     });
     b.append(
       g,
-      el('p', 'minehint', 'LEVEL is the same slider as in SONG > MIX. Double-tap a level to reset it.'),
+      el('p', 'minehint', 'Tap a name to hear it alone. LEVEL is the same slider as in SONG > MIX.'),
       row(
+        btn('↺ AS IT WAS', () => {
+          back.forEach(([x, v, set]) => {
+            x.value = v;
+            set(v);
+          });
+          saveSoon();
+          sgtSay('Every slider is back where it was when you opened the mixer.');
+        }),
         btn(
           'DONE',
           () => {
+            if (S.walkSolo) walkSolo(null);
             closeSheet();
             try {
               refresh();
@@ -824,7 +869,7 @@ function mixView(box) {
   });
   lr.append(el('b', '', 'LOUDNESS'), ll);
   box.append(
-    el('p', 'minehint mixhint', 'ON / OFF: only in ' + tileNameOf(S.blk) + ', the block playing now'),
+    el('p', 'minehint mixhint', 'ON / OFF switches a part in ' + tileNameOf(S.blk) + ' only (the block playing now), not the whole song'),
     rows,
     row(
       btn('MIXER: FILTER · GRIT · SPACE ▸', () => {
