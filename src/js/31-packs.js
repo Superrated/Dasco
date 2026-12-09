@@ -111,7 +111,7 @@ const PACKS = [
     fill: ['hatRoll', 'pickup'],
     fillRate: 0.5,
     build: ['sweepRiser', 'loopShrink'],
-    drop: ['crash', 'clapStack'],
+    drop: ['filterSlam', 'filterSlam'],
     down: ['filterDown', 'filterDown'],
     mid: 'kickDrop',
     brk: 'filterLoop',
@@ -130,14 +130,14 @@ const PACKS = [
     id: 'modern',
     map: 'I1 R1 G1 H2 A1 P1 K1 A2 b1 K1 P3 O1',
     n: 'MODERN DISCO',
-    d: "today's disco: the hook teased up front, snare-roll builds, a short song",
+    d: "today's disco: the hook teased up front, snare-break builds, a short song",
     era: 'disco',
     pump: 0.3,
     swing: 0.54,
     fill: ['pickup', 'hatRoll'],
     fillRate: 0.5,
     build: ['sweepUp', 'rollRiser'],
-    drop: ['crash', 'clapStack'],
+    drop: ['clapStack', 'clapStack'],
     down: ['gap', 'gap'],
     mid: 'thin',
     brk: 'hookBreak',
@@ -170,14 +170,16 @@ const PACKS = [
     id: 'munich',
     map: 'I1 R2 A2 H2 P1 B2 K.5 A2 P3 O2',
     n: 'MUNICH MACHINE',
-    d: 'machine disco: the sequencer bass starts alone, the filter opens, long and hypnotic',
+    d: 'machine disco: the sequencer bass leads, the filter opens and closes, no toms, long and hypnotic',
     era: 'space',
-    pump: 0.3,
+    pump: 0.45,
     swing: 0.5,
-    fill: ['tom', 'laser'],
-    fillRate: 0.5,
-    build: ['sweepUp', 'sweepRiser'],
-    drop: ['crash', 'octDrop'],
+    /* v1.211 pulled apart from ITALO NIGHTS (they shared 45% of their moves): the machine keeps going, few fills (hats and pickups, no toms or lasers),
+       filter builds instead of risers, and the drop brings the sequencer back alone before the kick */
+    fill: ['hatRoll', 'pickup'],
+    fillRate: 0.3,
+    build: ['sweepUp', 'stripDown'],
+    drop: ['seqIn', 'seqIn'],
     down: ['powerDown', 'thinOut'],
     mid: 'thin',
     brk: 'sequencer',
@@ -198,8 +200,8 @@ const PACKS = [
     fill: ['tom', 'laser'],
     fillRate: 0.75,
     build: ['riser', 'sweepRiser'],
-    drop: ['crash', 'octDrop'],
-    down: ['gap', 'powerDown'],
+    drop: ['octDrop', 'octDrop'],
+    down: ['gap', 'gap'],
     mid: 'none',
     brk: 'melody',
     form: 'classic',
@@ -216,7 +218,7 @@ const PACKS = [
     fill: ['conga', 'cowbell'],
     fillRate: 0.75,
     build: ['stringSwell', 'washBuild'],
-    drop: ['crash', 'boom'],
+    drop: ['chime', 'chime'],
     down: ['dub', 'powerDown'],
     mid: 'halfTime',
     brk: 'beatless',
@@ -237,7 +239,7 @@ const PACKS = [
     fill: ['hatRoll', 'clapRoll'],
     fillRate: 0.5,
     build: ['lighten', 'sweepUp'],
-    drop: ['crash', 'boom'],
+    drop: ['boom', 'boom'],
     down: ['gap', 'thinOut'],
     mid: 'thin',
     brk: 'chordsOnly',
@@ -255,7 +257,7 @@ const PACKS = [
     fill: ['kickRoll', 'rimRoll'],
     fillRate: 0.5,
     build: ['kickDrop', 'stripDown'],
-    drop: ['clapStack', 'boom'],
+    drop: ['kickBack', 'kickBack'],
     down: ['thinOut', 'gap'],
     mid: 'thin',
     brk: 'topsOnly',
@@ -272,7 +274,7 @@ const PACKS = [
     fill: ['clapRoll', 'tom'],
     fillRate: 1,
     build: ['revSnare', 'snareBuild'],
-    drop: ['crash', 'stab'],
+    drop: ['tomFlam', 'tomFlam'],
     down: ['gap', 'gap'],
     mid: 'none',
     brk: 'bassAlone',
@@ -293,7 +295,7 @@ const PACKS = [
     fill: ['tom', 'pickup'],
     fillRate: 0.6,
     build: ['sweepUp', 'snareBuild'],
-    drop: ['crash', 'stab'],
+    drop: ['chordHit', 'chordHit'],
     down: ['gap', 'filterDown'],
     mid: 'thin',
     form: 'club',
@@ -319,7 +321,7 @@ const PACKS = [
     fill: ['hatRoll', 'pickup'],
     fillRate: 0.15,
     build: ['sweepUp', 'sweepUp'],
-    drop: ['crash', 'crash'],
+    drop: ['softLand', 'softLand'],
     down: ['filterDown', 'filterDown'],
     mid: 'none',
     form: 'hypnotic',
@@ -1184,6 +1186,32 @@ function packLand(id, P) {
     if (P[1]) P[1].bassOct = -12;
   } else if (id === 'filterSlam') {
     b.sweep = 0.3;
+  } else if (id === 'seqIn') {
+    /* v1.211 MUNICH: no crash; the sequencer bass and the hats come back alone for a bar, the kick joins on bar 2 */
+    b.crash = false;
+    b.noKick = true;
+    b.sweep = Math.min(b.sweep || 1, 0.6);
+  } else if (id === 'kickBack') {
+    /* v1.211 WAREHOUSE JACK: no crash; for one bar only the kick, the bass and the percussion slam back, then the rest */
+    b.crash = false;
+    if (b.parts) b.parts = b.parts.filter(p => p === 'drums' || p === 'bass' || p === 'perc');
+    b.clapStack = true;
+  } else if (id === 'softLand') {
+    /* v1.211 DEEP PLATEAU: no crash at all, the filter just opens over the first bar */
+    b.crash = false;
+    b.sweep = Math.min(b.sweep || 1, 0.55);
+  } else if (id === 'chime') {
+    /* v1.211 COSMIC SLOW: a crash and a bell chord ringing high in the reverb */
+    b.crash = true;
+    b.chime = true;
+  } else if (id === 'tomFlam') {
+    /* v1.211 ROLLER BOOGIE: a crash with a big tom flam on the one */
+    b.crash = true;
+    b.tomFlam = true;
+  } else if (id === 'chordHit') {
+    /* v1.211 SUNSET DISCO: a crash and the full chord held for a bar on top of the hook's entry */
+    b.crash = true;
+    b.chordHit = true;
   }
 }
 /* the signature key change: up a whole tone from the second peak on, back down for the outro and when you stop */
@@ -1440,10 +1468,21 @@ function packTaster(p) {
     M.sweepLP.frequency.setValueAtTime(700, b2);
     M.sweepLP.frequency.exponentialRampToValueAtTime(18000, b2 + 8 * d);
   }
-  crash(b2, 0.9);
+  if (!['seqIn', 'kickBack', 'softLand'].includes(dr)) crash(b2, 0.9);
   if (dr === 'boom') subBoom(b2);
+  if (dr === 'chime') chimeSweep(b2);
+  if (dr === 'tomFlam') {
+    tomHit(b2 - 0.018, 'tomH', 0.8);
+    tomHit(b2, 'tomL', 1);
+  }
+  if (dr === 'chordHit')
+    try {
+      keysNote(b2, chordNotes(ci, 55), 16 * d, { vel: 0.11 });
+    } catch (e) {
+      quiet(e);
+    }
   if (dr === 'stab') stringStab(b2, ci);
-  if (dr === 'clapStack') {
+  if (dr === 'clapStack' || dr === 'kickBack') {
     clap(b2, 1);
     clap(b2 + 0.011, 0.8);
     clap(b2 + 0.024, 0.6);
@@ -1455,7 +1494,7 @@ function packTaster(p) {
   const root = bassRoot(ci) + (dr === 'octDrop' ? -12 : 0);
   for (let s = 0; s < 16; s++) {
     const t = b2 + s * d;
-    if (s % 4 === 0) kick(t, 1);
+    if (s % 4 === 0 && !(dr === 'seqIn' && s < 16)) kick(t, 1);
     if (s % 4 === 2) hat(t, true, 0.45);
     else hat(t, false, 0.35);
     if (s === 4 || s === 12) clap(t, 0.8);

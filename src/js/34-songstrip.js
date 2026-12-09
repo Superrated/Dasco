@@ -273,10 +273,28 @@ function audPlay(m) {
 }
 /* what this pack does on its own, in words, for the pack sheet */
 /* what this pack does on its own, as short tags under its description */
+const DROP_TAG = {
+  filterSlam: 'FILTER SLAM',
+  clapStack: 'CLAP STACK',
+  stab: 'STRING STAB',
+  seqIn: 'SEQUENCER DROP',
+  octDrop: 'OCTAVE DROP',
+  chime: 'CHIME DROP',
+  boom: 'SUB BOOM',
+  kickBack: 'KICK SLAM',
+  tomFlam: 'TOM DROP',
+  chordHit: 'CHORD HIT',
+  softLand: 'SOFT LANDING'
+};
 function packTags(id) {
   if (S.packMoves === false) return ['PACK MOVES OFF'];
   const L = [];
   /* v1.135 the signature tricks first: they are what makes a pack different (the cards show the first three) */
+  /* v1.211 every pack lands its drop its own way: that comes first */
+  {
+    const D = (PACK_BY[id] || {}).drop;
+    if (D && DROP_TAG[D[0]]) L.push(DROP_TAG[D[0]]);
+  }
   if (PACK_SOLO[id]) L.push('SOLO');
   if (PACK_KEYUP[id] || (PACK_BY[id] && PACK_BY[id].sig === 'keyUp')) L.push('KEY UP');
   if (PACK_FALSE[id]) L.push('FALSE DROP');

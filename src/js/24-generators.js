@@ -6,11 +6,19 @@ const GEN = {
       a = accents(seed),
       p = [],
       N4 = Object.values(T).some(q => typeof q === 'string' && q.length > 32) ? 64 : 32;
+    /* v1.211 OPEN HATS: the rule below keeps open hats only on the and of 2 and 4, so beats that wrote theirs on the and of 1 and 3 (BALEARIC, ORBIT, DEEP)
+       lost every one, and 7 beats had none at all (the groove score's hats fell from 0.85 to 0.72). Now those move a beat later, and a beat without
+       open hats gets a light one on the and of 2 and 4, like the 26 reference songs */
+    const ohLen = T.oh ? T.oh.length : 16,
+      ohAt = s => (T.oh ? vel(T.oh, s) : 0),
+      ohLate = !own && T.oh && [...Array(ohLen).keys()].some(s => s % 8 === 2 && ohAt(s)) && ![...Array(ohLen).keys()].some(s => s % 8 === 6 && ohAt(s)),
+      ohNone = !own && !T.oh;
     for (let s = 0; s < N4; s++) {
       const e = { k: vel(T.k, s) };
       if (T.sn) e.sn = vel(T.sn, s);
       if (T.cp) e.cp = vel(T.cp, s);
-      if (d > 0.15 && T.oh) e.oh = vel(T.oh, s);
+      if (d > 0.15 && T.oh) e.oh = ohLate ? (s % 8 === 6 ? ohAt(s - 4) : 0) : vel(T.oh, s);
+      else if (d > 0.3 && ohNone && s % 8 === 6) e.oh = 0.5;
       if (d > 0.25) {
         if (T.ph) e.ph = vel(T.ph, s);
         if (T.ho) e.ho = vel(T.ho, s);

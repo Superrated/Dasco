@@ -393,6 +393,17 @@ function barStart(t, x) {
     if (b.strRun) strRun(t, x.d);
     if (b.wash) washBuild(t, b.wash * 16 * x.d);
     if (b.boom) subBoom(t);
+    /* v1.211 the packs' own landings */
+    if (b.tomFlam) {
+      tomHit(t - 0.018, 'tomH', 0.8);
+      tomHit(t, 'tomL', 1);
+    }
+    if (b.chordHit)
+      try {
+        keysNote(t, chordNotes(x.ci, 55), 16 * x.d, { vel: 0.11 });
+      } catch (e) {
+        quiet(e);
+      }
     if (b.clapStack) {
       clap(t, 1);
       clap(t + 0.011, 0.8);
