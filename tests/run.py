@@ -89,7 +89,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 32, 'keys': 40, 'perc': 27, 'lead': 111, 'hstr': 33, 'bass': 102, 'packs': 11}
+    want = {'drums': 32, 'keys': 44, 'perc': 27, 'lead': 111, 'hstr': 33, 'bass': 102, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test

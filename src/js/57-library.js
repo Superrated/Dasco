@@ -67,6 +67,12 @@ function grooveInfo(x) {
   if (dw) bits.push(dw);
   return bits.join(' · ');
 }
+/* v1.309 the pack's colour, as a stripe on the groove's row */
+function grooveCol(x) {
+  const s = x.s || {},
+    i = PACKS.findIndex(pk => pk.id === s.pack || pk.id === PACK_ALIAS[s.pack]);
+  return i < 0 ? '' : ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'][i % 6];
+}
 function crateWrite(L) {
   try {
     localStorage.setItem(CRATE_KEY, JSON.stringify(L));
@@ -351,12 +357,38 @@ function grooveOpen(x) {
 }
 
 async function libItems(tab) {
+  /* v1.309 favourites (★) first, then the newest; each groove carries its pack's colour */
   if (tab === 'grooves')
-    return crateList().map(x => ({
+    return crateList()
+      .map((x, i) => [x, i])
+      .sort((a, b) => (b[0].fav ? 1 : 0) - (a[0].fav ? 1 : 0) || a[1] - b[1])
+      .map(([x]) => x)
+      .map(x => ({
       key: 'g' + x.name,
       name: x.name,
       info: grooveInfo(x),
       groove: x,
+      fav: !!x.fav,
+      col: grooveCol(x),
+      star: () => {
+        const L = crateList(),
+          y = L.find(q => q.name === x.name);
+        if (y) y.fav = !y.fav;
+        crateWrite(L);
+      },
+      dup: () => {
+        const L = crateList(),
+          names = L.map(q => q.name);
+        let n = x.name + ' copy',
+          k = 2;
+        while (names.includes(n)) n = x.name + ' copy ' + k++;
+        n = n.slice(0, 40);
+        const i = L.findIndex(q => q.name === x.name);
+        L.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(x)), name: n, fav: false, date: Date.now() });
+        crateWrite(L);
+        return n;
+      },
+      share: () => backupAll(x.name),
       ren: n => {
         const L = crateList(),
           y = L.find(q => q.name === x.name);
@@ -571,13 +603,33 @@ async function libDraw(tab, after) {
         );
       } else if (S.libMore === it.key) {
         r.append(
-          el('span', 'libask', it.name),
-          btn('✎ RENAME', () => {
+          ...(it.star
+            ? [
+                btn(it.fav ? '★' : '☆', () => {
+                  it.star();
+                  S.libMore = null;
+                  toast(it.fav ? 'No longer a favourite' : 'A favourite: it stays at the top');
+                  re();
+                }),
+                btn('COPY', () => {
+                  const n = it.dup();
+                  S.libMore = null;
+                  toast('Made "' + n + '"');
+                  re();
+                }),
+                btn('SHARE', () => {
+                  S.libMore = null;
+                  it.share();
+                  re();
+                })
+              ]
+            : [el('span', 'libask', it.name)]),
+          btn(it.star ? 'RENAME' : '✎ RENAME', () => {
             S.libMore = null;
             S.libRen = it.key;
             re();
           }),
-          btn('✕ DELETE', () => {
+          btn(it.star ? 'DELETE' : '✕ DELETE', () => {
             S.libMore = null;
             S.libDel = it.key;
             re();
@@ -590,8 +642,9 @@ async function libDraw(tab, after) {
       } else {
         const on = G ? S.libPrev === it.name : S.libSel === it.key,
           u = el('button', 'libname' + (on ? ' sel' : ''));
+        if (it.col) u.style.borderLeft = '5px solid ' + it.col;
         u.append(
-          el('b', '', (on && G ? '▶ ' : '') + it.name),
+          el('b', '', (on && G ? '▶ ' : '') + (it.fav ? '★ ' : '') + it.name),
           el('small', '', on ? (G ? 'tap again to open' : 'tap again to use it') : it.info || '')
         );
         u.addEventListener('click', async () => {
@@ -625,7 +678,7 @@ async function libDraw(tab, after) {
           },
           'libmore'
         );
-        mo.title = 'Rename or delete';
+        mo.title = G ? 'Favourite, copy, share, rename or delete' : 'Rename or delete';
         mo.setAttribute('aria-label', 'Rename or delete ' + it.name);
         r.append(u, mo);
       }

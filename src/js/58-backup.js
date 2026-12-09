@@ -158,10 +158,11 @@ function wavRead(u) {
     return null;
   }
 }
-async function backupAll() {
+/* v1.309 only = one groove's name: SHARE packs just that groove (with its loop and vocals) in the same zip format, so RESTORE on another phone adds it */
+async function backupAll(only) {
   try {
-    toast('Packing your backup...');
-    const all = await loopAll(),
+    toast(only ? 'Packing "' + only + '"...' : 'Packing your backup...');
+    const all = only ? [] : await loopAll(),
       files = [],
       used = new Set(),
       uniq = (dir, n) => {
@@ -176,13 +177,15 @@ async function backupAll() {
         app: 'Disco Dasco',
         version: VERSION,
         date: new Date().toISOString(),
-        grooves: crateList(),
-        cards: {
-          hooks: JSON.parse(localStorage.getItem(MINE_KEY) || '[]'),
-          more: JSON.parse(localStorage.getItem(MINE2_KEY) || '{}')
-        },
-        ratings: rateLoad(),
-        stash: stashAll(),
+        grooves: only ? crateList().filter(x => x.name === only) : crateList(),
+        cards: only
+          ? { hooks: [], more: {} }
+          : {
+              hooks: JSON.parse(localStorage.getItem(MINE_KEY) || '[]'),
+              more: JSON.parse(localStorage.getItem(MINE2_KEY) || '{}')
+            },
+        ratings: only ? {} : rateLoad(),
+        stash: only ? [] : stashAll(),
         loops: [],
         vocals: []
       },
@@ -244,8 +247,12 @@ async function backupAll() {
       )
     });
     const stamp = new Date().toISOString().slice(0, 10),
-      name = 'disco-dasco-backup-' + stamp + '.zip';
+      name = only ? 'disco-dasco-' + safeName(only) + '.zip' : 'disco-dasco-backup-' + stamp + '.zip';
     await saveFile(makeZip(files), name);
+    if (only) {
+      sgtSay('Shared "' + only + '" as ' + name + '. Send it on; ☰ MENU → BACKUP → RESTORE on the other phone adds it.');
+      return;
+    }
     sgtSay(
       'Backup saved: ' +
         name +

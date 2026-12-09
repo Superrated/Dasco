@@ -5857,3 +5857,10 @@ header #bMenu {
   border-radius: 50%;
   background: var(--gold);
 }
+/* v1.309 the groove row's ⋯ menu holds six buttons: smaller type so every word fits */
+.librow button:not(.libname):not(.libmore) {
+  font-size: 10.5px;
+  padding-left: 2px;
+  padding-right: 2px;
+  min-width: 0;
+}
