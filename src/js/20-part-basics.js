@@ -358,6 +358,69 @@ const DRUM_X = {
     }
   ]
 };
+/* v1.310 six more beats, two per sound family (Wim: drums matter most, ~5 beats per world was thin). Added at the end so saved grooves keep their beat.
+   disco: half-open hats instead of open ones, and a ride-led beat; space: the straight, driving Italo beat and Hi-NRG with 16th hats;
+   house: a shuffled Jersey garage beat with rim shots, and a tribal one with rims and pedal hats. No snare rolls. */
+DRUM_X.disco.push(
+  {
+    n: 'HALF-OPEN',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',
+    ch: '6...6...6...6...',
+    ho: '..8...8...8...8.',
+    sn: '....9.......9...',
+    gh: '.......3...............3..........3............3...........3..3.',
+    sw: 0.55
+  },
+  {
+    n: 'RIDE DISCO',
+    k: '9...9...9...9...9...9...9...9.6.9...9...9...9...9...9...9...9.6.',
+    rd: '8.6.8.6.8.6.8.6.',
+    ph: '5...5...5...5...',
+    sn: '....9.......9...',
+    cp: '....5.......5...',
+    sw: 0.54
+  }
+);
+DRUM_X.space.push(
+  {
+    n: 'ITALO DRIVE',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.9.',
+    ch: '8.6.8.6.8.6.8.6.',
+    oh: '..............7.',
+    sn: '....8.......8...',
+    cp: '....9.......9...',
+    sw: 0.5
+  },
+  {
+    n: 'HI-NRG',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...',
+    ch: '7474747474747474',
+    oh: '..8...8...8...8.',
+    sn: '....9.......9...',
+    cp: '....7.......7...',
+    sw: 0.5
+  }
+);
+DRUM_X.house.push(
+  {
+    n: 'JERSEY',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',
+    ch: '5.3.5.3.5.3.5.3.',
+    oh: '..8...8...8...8.',
+    cp: '....9.......9...',
+    rim: '...6..5....6.5..',
+    sw: 0.63
+  },
+  {
+    n: 'TRIBAL',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.6.',
+    ph: '..6...6...6...6.',
+    ch: '5.......5.......',
+    rim: '..5.5..5..5.5..5',
+    cp: '....9.......9...',
+    sw: 0.57
+  }
+);
 Object.entries(DRUM_X).forEach(([era, L]) =>
   L.forEach(T => {
     DRUM_T[era].push(T);

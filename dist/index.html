@@ -7180,7 +7180,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.309';
+const VERSION = '1.310';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -8041,6 +8041,69 @@ const DRUM_X = {
     }
   ]
 };
+/* v1.310 six more beats, two per sound family (Wim: drums matter most, ~5 beats per world was thin). Added at the end so saved grooves keep their beat.
+   disco: half-open hats instead of open ones, and a ride-led beat; space: the straight, driving Italo beat and Hi-NRG with 16th hats;
+   house: a shuffled Jersey garage beat with rim shots, and a tribal one with rims and pedal hats. No snare rolls. */
+DRUM_X.disco.push(
+  {
+    n: 'HALF-OPEN',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',
+    ch: '6...6...6...6...',
+    ho: '..8...8...8...8.',
+    sn: '....9.......9...',
+    gh: '.......3...............3..........3............3...........3..3.',
+    sw: 0.55
+  },
+  {
+    n: 'RIDE DISCO',
+    k: '9...9...9...9...9...9...9...9.6.9...9...9...9...9...9...9...9.6.',
+    rd: '8.6.8.6.8.6.8.6.',
+    ph: '5...5...5...5...',
+    sn: '....9.......9...',
+    cp: '....5.......5...',
+    sw: 0.54
+  }
+);
+DRUM_X.space.push(
+  {
+    n: 'ITALO DRIVE',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.9.',
+    ch: '8.6.8.6.8.6.8.6.',
+    oh: '..............7.',
+    sn: '....8.......8...',
+    cp: '....9.......9...',
+    sw: 0.5
+  },
+  {
+    n: 'HI-NRG',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...',
+    ch: '7474747474747474',
+    oh: '..8...8...8...8.',
+    sn: '....9.......9...',
+    cp: '....7.......7...',
+    sw: 0.5
+  }
+);
+DRUM_X.house.push(
+  {
+    n: 'JERSEY',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9..69...',
+    ch: '5.3.5.3.5.3.5.3.',
+    oh: '..8...8...8...8.',
+    cp: '....9.......9...',
+    rim: '...6..5....6.5..',
+    sw: 0.63
+  },
+  {
+    n: 'TRIBAL',
+    k: '9...9...9...9...9...9...9...9...9...9...9...9...9...9...9...9.6.',
+    ph: '..6...6...6...6.',
+    ch: '5.......5.......',
+    rim: '..5.5..5..5.5..5',
+    cp: '....9.......9...',
+    sw: 0.57
+  }
+);
 Object.entries(DRUM_X).forEach(([era, L]) =>
   L.forEach(T => {
     DRUM_T[era].push(T);
@@ -31685,7 +31748,7 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.305 TODAY: the last things nobody has heard, about 7 minutes (~20 s an item):
+/* v1.305 TODAY: the last things nobody has heard, about 9 minutes (~20 s an item):
    every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
   const jump = blk => {
@@ -31774,7 +31837,23 @@ function rateTodayPool() {
       if (f) f();
     }
   }));
-  return rides.concat(drops, fl, nn, fix);
+  /* v1.310 the six new beats */
+  const beats = ['HALF-OPEN', 'RIDE DISCO', 'ITALO DRIVE', 'HI-NRG', 'JERSEY', 'TRIBAL'].map((n, i) => ({
+    id: 'today/pat/beat-' + n,
+    name: 'NEW BEAT · ' + n,
+    use: () => {
+      rateDeal(1300 + i, PACKS[(i * 2) % PACKS.length]);
+      for (let k = 0; k < 400; k++) {
+        const c = card('drums', true);
+        if (c.title.startsWith(n + ' ') || c.title === n) {
+          applyCard(c);
+          S.walk.cur.drums = c;
+          break;
+        }
+      }
+    }
+  }));
+  return rides.concat(drops, fl, nn, fix, beats);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();

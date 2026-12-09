@@ -255,7 +255,7 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.305 TODAY: the last things nobody has heard, about 7 minutes (~20 s an item):
+/* v1.305 TODAY: the last things nobody has heard, about 9 minutes (~20 s an item):
    every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
   const jump = blk => {
@@ -344,7 +344,23 @@ function rateTodayPool() {
       if (f) f();
     }
   }));
-  return rides.concat(drops, fl, nn, fix);
+  /* v1.310 the six new beats */
+  const beats = ['HALF-OPEN', 'RIDE DISCO', 'ITALO DRIVE', 'HI-NRG', 'JERSEY', 'TRIBAL'].map((n, i) => ({
+    id: 'today/pat/beat-' + n,
+    name: 'NEW BEAT · ' + n,
+    use: () => {
+      rateDeal(1300 + i, PACKS[(i * 2) % PACKS.length]);
+      for (let k = 0; k < 400; k++) {
+        const c = card('drums', true);
+        if (c.title.startsWith(n + ' ') || c.title === n) {
+          applyCard(c);
+          S.walk.cur.drums = c;
+          break;
+        }
+      }
+    }
+  }));
+  return rides.concat(drops, fl, nn, fix, beats);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();

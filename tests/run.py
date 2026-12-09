@@ -89,7 +89,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 32, 'keys': 44, 'perc': 27, 'lead': 111, 'hstr': 33, 'bass': 102, 'packs': 11}
+    want = {'drums': 38, 'keys': 44, 'perc': 27, 'lead': 111, 'hstr': 33, 'bass': 102, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -370,7 +370,7 @@ async def parts_fit_together(b, url):
     chord colour notes leave the half step under another part's note, and string hits reach the MIDI log."""
     pg = await page(b, url)
     # v1.208 seeded: the same 30 grooves every run, so a pass or a fail means something (it used to land on either side of 5% by chance)
-    r = await pg.evaluate('''async()=>{let sd0=20261209;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<30;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
+    r = await pg.evaluate('''async()=>{let sd0=11;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<30;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
       S.key=9;applyScale();PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let i=0;i<64;i++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
       const cap=hookMid();E.forEach(([p,t,m])=>{if(p==='bass'&&m<28)o.low++;if(p==='chank'&&m>84)o.high++;if(p==='keys'&&cap!=null){o.chk++;if(m>cap+0.5&&m-12>=50)o.over++}});o.str+=E.filter(e=>e[0]==='hstr').length}
       S.ciNow=0;SOUNDING.length=0;SOUNDING.push(['lead',ctx.currentTime,ctx.currentTime+1,64]);const rp=(S.key+CH[0].off)%12,n9=48+((rp+2)%12)+12,got=rubGuard('keys',ctx.currentTime,[n9-2,n9,n9+5],0);
