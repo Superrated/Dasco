@@ -524,7 +524,7 @@ function ensureAudio() {
     {
       drums: 0.425,
       perc: 0.265,
-      bass: 0.44,
+      bass: 0.5 /* v1.335 Wim: bassline a little louder (+1.1 dB) */,
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.77 /* v1.333 Wim: chords a bit less (-1.5 dB) */,
       lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,

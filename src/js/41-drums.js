@@ -704,6 +704,14 @@ function renderKit(name) {
           K[k] = o;
         }
   }
+  /* v1.335 Wim: the long kick decay muddied the bassline. Every kit's kick tail fades out after 160 ms (time constant 50 ms) */
+  if (K.kick) {
+    const o = Float32Array.from(K.kick),
+      t0 = Math.round(0.16 * sr),
+      tc = 0.05 * sr;
+    for (let i = t0; i < o.length; i++) o[i] *= Math.exp(-(i - t0) / tc);
+    K.kick = o.subarray(0, Math.min(o.length, t0 + Math.round(6 * tc)));
+  }
   const B = {};
   for (const k in K) {
     const b = ctx.createBuffer(1, K[k].length, sr);
