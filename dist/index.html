@@ -7229,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.325';
+const VERSION = '1.326';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -23747,13 +23747,16 @@ const HOOK2 = {
       { w: 'fm', fr: 2, fi: 0.5, g: 0.75 },
       { w: 'sin', o: 19, g: 0.26 },
       /* v1.114 the 2' and 1' drawbars: a house organ's bite lives up there, without them it was all low-mid on good speakers */
-      { w: 'sin', o: 24, g: 0.17 },
-      { w: 'sin', o: 36, g: 0.09 }
+      { w: 'sin', o: 24, g: 0.24 },
+      { w: 'sin', o: 28, g: 0.12 },
+      { w: 'sin', o: 31, g: 0.12 },
+      { w: 'sin', o: 36, g: 0.12 }
     ],
-    cut: 6000,
+    /* v1.326 Wim: brighten it up a bit (it measured dull: 1.3% at 2-5 kHz). More upper drawbars, a little more key click */
+    cut: 8000,
     kt: 0.2,
     res: 0,
-    fe: 0.6,
+    fe: 1,
     fa: 0.001,
     fd: 0.05,
     fs: 0,
@@ -24083,7 +24086,7 @@ Object.entries(HOOK2).forEach(([k, P]) => {
   }
   /* v1.325 analysis against records: the hooks sat dark (centroid 500-1000 Hz, almost nothing at 2-5 kHz). Open the voice filter
      and give it more envelope, so each note bites on the attack and settles; not a bus boost (that made them thin in v1.166) */
-  if (P.cut && k !== 'm1organ') {
+  if (P.cut && !/organ/.test(k)) {
     P.cut = Math.min(9000, P.cut * 1.35);
     P.fe = (P.fe || 0) + 0.4;
     if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
@@ -32746,6 +32749,8 @@ function ratePool(p, tab) {
   return [];
 }
 /* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
+const TODAY_MAX = 5,
+  TODAY_FLAWS = ['TOO DARK', 'HARSH', 'THIN', 'MUDDY', 'CHEAP', 'WEAK', 'TOO LOUD', 'BORING'];
 function rateText() {
   const R0 = rateLoad(),
     R = {};
@@ -32804,8 +32809,8 @@ function rateText() {
         T = rateTodayPool().filter(x => R0[x.id]);
       if (T.length)
         out +=
-          '\nTODAY (1-10)\n' +
-          T.map(x => x.name + ': ' + (/^t\d+$/.test(R0[x.id]) ? R0[x.id].slice(1) + '/10' : /^s\d$/.test(R0[x.id]) ? R0[x.id].slice(1) + '★' : R0[x.id].toUpperCase()) + (N[x.id] ? ' · ' + N[x.id] : '')).join('\n') +
+          '\nTODAY (1-' + TODAY_MAX + ', with flaws)\n' +
+          T.map(x => x.name + ': ' + (/^t\d+$/.test(R0[x.id]) ? R0[x.id].slice(1) + '/' + TODAY_MAX : /^s\d$/.test(R0[x.id]) ? R0[x.id].slice(1) + '★' : R0[x.id].toUpperCase()) + (N[x.id] ? ' · ' + N[x.id] : '')).join('\n') +
           '\n';
     }
     const rated = Object.keys(R0).filter(k => k.startsWith('groove/pat/') && /^g\d+$/.test(R0[k]));
@@ -33068,8 +33073,32 @@ function rateSheet(p) {
       /* v1.322 TODAY: a score from 1 to 10, or UNSURE (Wim: no notes, just a number) */
       ...(rateP === 'today'
         ? [
-            row(...[1, 2, 3, 4, 5].map(n => mk(String(n), 't' + n, n <= 2 ? 'rdrop' : ''))),
-            row(...[6, 7, 8, 9, 10].map(n => mk(String(n), 't' + n, n >= 8 ? 'gold' : '')), mk('UNSURE', 'unsure', ''))
+            /* v1.326 this sound run: 1 to 5 (Wim), plus character flaws to tap on or off before the score; they go out with the rating */
+            row(...[1, 2, 3, 4, 5].map(n => mk(String(n), 't' + n, n <= 2 ? 'rdrop' : n >= 4 ? 'gold' : '')), mk('UNSURE', 'unsure', '')),
+            ...[TODAY_FLAWS.slice(0, 4), TODAY_FLAWS.slice(4)].map(F =>
+              row(
+                ...F.map(f => {
+                  const on = () => (rateNotes()[x.id] || '').split(', ').includes(f),
+                    bt = btn(f, () => {
+                      const N = rateNotes(),
+                        L = (N[x.id] || '').split(', ').filter(Boolean),
+                        i = L.indexOf(f);
+                      if (i < 0) L.push(f);
+                      else L.splice(i, 1);
+                      if (L.length) N[x.id] = L.join(', ');
+                      else delete N[x.id];
+                      try {
+                        localStorage.setItem(RATE_NOTES, JSON.stringify(N));
+                      } catch (e) {
+                        quiet(e);
+                      }
+                      bt.classList.toggle('on', on());
+                    });
+                  if (on()) bt.classList.add('on');
+                  return bt;
+                })
+              )
+            )
           ]
         : []),
       rateP === 'today'

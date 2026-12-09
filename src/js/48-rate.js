@@ -669,6 +669,8 @@ function ratePool(p, tab) {
   return [];
 }
 /* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
+const TODAY_MAX = 5,
+  TODAY_FLAWS = ['TOO DARK', 'HARSH', 'THIN', 'MUDDY', 'CHEAP', 'WEAK', 'TOO LOUD', 'BORING'];
 function rateText() {
   const R0 = rateLoad(),
     R = {};
@@ -727,8 +729,8 @@ function rateText() {
         T = rateTodayPool().filter(x => R0[x.id]);
       if (T.length)
         out +=
-          '\nTODAY (1-10)\n' +
-          T.map(x => x.name + ': ' + (/^t\d+$/.test(R0[x.id]) ? R0[x.id].slice(1) + '/10' : /^s\d$/.test(R0[x.id]) ? R0[x.id].slice(1) + '★' : R0[x.id].toUpperCase()) + (N[x.id] ? ' · ' + N[x.id] : '')).join('\n') +
+          '\nTODAY (1-' + TODAY_MAX + ', with flaws)\n' +
+          T.map(x => x.name + ': ' + (/^t\d+$/.test(R0[x.id]) ? R0[x.id].slice(1) + '/' + TODAY_MAX : /^s\d$/.test(R0[x.id]) ? R0[x.id].slice(1) + '★' : R0[x.id].toUpperCase()) + (N[x.id] ? ' · ' + N[x.id] : '')).join('\n') +
           '\n';
     }
     const rated = Object.keys(R0).filter(k => k.startsWith('groove/pat/') && /^g\d+$/.test(R0[k]));
@@ -991,8 +993,32 @@ function rateSheet(p) {
       /* v1.322 TODAY: a score from 1 to 10, or UNSURE (Wim: no notes, just a number) */
       ...(rateP === 'today'
         ? [
-            row(...[1, 2, 3, 4, 5].map(n => mk(String(n), 't' + n, n <= 2 ? 'rdrop' : ''))),
-            row(...[6, 7, 8, 9, 10].map(n => mk(String(n), 't' + n, n >= 8 ? 'gold' : '')), mk('UNSURE', 'unsure', ''))
+            /* v1.326 this sound run: 1 to 5 (Wim), plus character flaws to tap on or off before the score; they go out with the rating */
+            row(...[1, 2, 3, 4, 5].map(n => mk(String(n), 't' + n, n <= 2 ? 'rdrop' : n >= 4 ? 'gold' : '')), mk('UNSURE', 'unsure', '')),
+            ...[TODAY_FLAWS.slice(0, 4), TODAY_FLAWS.slice(4)].map(F =>
+              row(
+                ...F.map(f => {
+                  const on = () => (rateNotes()[x.id] || '').split(', ').includes(f),
+                    bt = btn(f, () => {
+                      const N = rateNotes(),
+                        L = (N[x.id] || '').split(', ').filter(Boolean),
+                        i = L.indexOf(f);
+                      if (i < 0) L.push(f);
+                      else L.splice(i, 1);
+                      if (L.length) N[x.id] = L.join(', ');
+                      else delete N[x.id];
+                      try {
+                        localStorage.setItem(RATE_NOTES, JSON.stringify(N));
+                      } catch (e) {
+                        quiet(e);
+                      }
+                      bt.classList.toggle('on', on());
+                    });
+                  if (on()) bt.classList.add('on');
+                  return bt;
+                })
+              )
+            )
           ]
         : []),
       rateP === 'today'

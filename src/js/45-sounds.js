@@ -660,13 +660,16 @@ const HOOK2 = {
       { w: 'fm', fr: 2, fi: 0.5, g: 0.75 },
       { w: 'sin', o: 19, g: 0.26 },
       /* v1.114 the 2' and 1' drawbars: a house organ's bite lives up there, without them it was all low-mid on good speakers */
-      { w: 'sin', o: 24, g: 0.17 },
-      { w: 'sin', o: 36, g: 0.09 }
+      { w: 'sin', o: 24, g: 0.24 },
+      { w: 'sin', o: 28, g: 0.12 },
+      { w: 'sin', o: 31, g: 0.12 },
+      { w: 'sin', o: 36, g: 0.12 }
     ],
-    cut: 6000,
+    /* v1.326 Wim: brighten it up a bit (it measured dull: 1.3% at 2-5 kHz). More upper drawbars, a little more key click */
+    cut: 8000,
     kt: 0.2,
     res: 0,
-    fe: 0.6,
+    fe: 1,
     fa: 0.001,
     fd: 0.05,
     fs: 0,
@@ -996,7 +999,7 @@ Object.entries(HOOK2).forEach(([k, P]) => {
   }
   /* v1.325 analysis against records: the hooks sat dark (centroid 500-1000 Hz, almost nothing at 2-5 kHz). Open the voice filter
      and give it more envelope, so each note bites on the attack and settles; not a bus boost (that made them thin in v1.166) */
-  if (P.cut && k !== 'm1organ') {
+  if (P.cut && !/organ/.test(k)) {
     P.cut = Math.min(9000, P.cut * 1.35);
     P.fe = (P.fe || 0) + 0.4;
     if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
