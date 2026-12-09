@@ -1123,6 +1123,15 @@ function hit(name, t, vel, pan, bus, room) {
   else s.playbackRate.value = kickRate(b);
   const g = G(vel * q[1] * (KITGAIN[kitName()] || 1));
   s.connect(g);
+  /* v1.410 Wim: the SNARE knob also sets the snare's length. Below half-way the tail is cut shorter (down to 40%),
+     above it the snare rings a little longer (played up to 9% slower) and sends more to the plate (in snare()) */
+  if (name === 'snare' && !isP && typeof kn === 'function') {
+    const v = kn('drums', 'sn', 1),
+      f = v < 1 ? 0.4 + 0.6 * v : 1,
+      dur = b.duration / s.playbackRate.value;
+    if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.35, dur * f * 0.15);
+    if (v > 1) s.playbackRate.value /= 1 + (v - 1) * 0.15;
+  }
   const B = bus || M.drums;
   let out = g;
   if (pan && ctx.createStereoPanner) {
@@ -1282,7 +1291,7 @@ function snare(t, vel) {
   if (M.snSend && vel > 0.3) {
     hit.inner = 1;
     try {
-      hit('snare', t, vel * 0.64 * 0.33, 0, M.snSend);
+      hit('snare', t, vel * 0.64 * 0.33 * Math.max(0.6, kn('drums', 'sn', 1)), 0, M.snSend);
     } finally {
       hit.inner = 0;
     }
