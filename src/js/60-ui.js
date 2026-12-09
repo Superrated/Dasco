@@ -364,16 +364,15 @@ let bgDrawn = false,
   frame = 0;
 /* v1.316 THE DISCO BALL, the app's logo (header ball, the reveal, the home-screen icons). Wim: simpler, flat colours, stylish, no name.
    A cream ball with a thin dark grid of mirror tiles (rows narrower toward the poles, columns curving round), a flat darker crescent
-   on the lower right for shape, a small cluster of gold tiles where the light hits, one coral tile, and one gold four-point sparkle.
+   on the lower right for shape, the app's six colours as one diagonal band of tiles, and one gold four-point sparkle.
    g = 2d context, (cx, cy) centre, R radius, rot = turn in radians (the grid turns slowly), rows = tile rows pole to pole. */
 const BALL_COLS = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'];
 function drawDiscoBall(g, cx, cy, R, rot, rows) {
-  const N = Math.max(6, Math.round((rows || 14) * 0.45)),
+  const N = Math.max(8, Math.round((rows || 14) * 0.45)),
     ink = '#261a1f',
     cream = '#f3e6d0',
     shade = '#d8c7a8',
     gold = '#e8c547',
-    coral = '#e4572e',
     lw = Math.max(0.9, R * 0.026),
     tw = Math.PI / N,
     P = (a, o) => [cx + R * Math.cos(a) * Math.sin(o), cy - R * Math.sin(a)];
@@ -389,7 +388,7 @@ function drawDiscoBall(g, cx, cy, R, rot, rows) {
   g.arc(cx, cy, R, 0, 6.2832);
   g.arc(cx - R * 0.22, cy - R * 0.22, R * 0.98, 0, 6.2832, true);
   g.fill('evenodd');
-  /* lit tiles: a few in gold upper left, one coral; they ride with the grid */
+  /* coloured tiles; they ride with the grid */
   const off = ((rot % tw) + tw) % tw,
     tile = (i, j, col) => {
       const a0 = -Math.PI / 2 + i * tw,
@@ -403,14 +402,10 @@ function drawDiscoBall(g, cx, cy, R, rot, rows) {
       q.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y));
       g.fill();
     },
-    hi = Math.round(N * 0.6),
-    lc = Math.round(N * 0.28);
-  [
-    [hi, lc, gold],
-    [hi, lc + 1, gold],
-    [hi - 1, lc, gold],
-    [Math.round(N * 0.3), Math.round(N * 0.6), coral]
-  ].forEach(([i, j, c]) => tile(i, j, c));
+    i0 = Math.round(N / 2) + 1,
+    j0 = Math.max(1, Math.floor((N - 6) / 2));
+  /* v1.317 every colour of the app (the stripe under the top bar), one tile each, in a diagonal band across the ball */
+  BALL_COLS.forEach((c, k) => tile(i0 - (k >> 1), j0 + k, c));
   /* the grid: rows (straight) and columns (curving ellipses) */
   g.strokeStyle = ink;
   g.lineWidth = lw;
@@ -490,7 +485,7 @@ function drawBg(now) {
   g.clearRect(0, 0, 68, 68);
   g.fillStyle = '#f3e6d088';
   g.fillRect(33, 0, 2, 7);
-  drawDiscoBall(g, 34, 37, R, t * (S.playing ? 0.5 : 0.15), 12);
+  drawDiscoBall(g, 34, 37, R, t * (S.playing ? 0.5 : 0.15), 16);
 }
 function loop(now) {
   frame++;
