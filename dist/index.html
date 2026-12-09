@@ -7173,7 +7173,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.306';
+const VERSION = '1.307';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -17730,7 +17730,7 @@ const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: 
 const KEYS_CHAR = {
   rhodes: [0.38, 1], wurli: [0.48, 1.5], dxep: [0.45, 2], piano: [0.42, 2.5], m1piano: [0.48, 2.5], bitstr: [0.05, 0],
   clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], choir: [0.12, -2] /* v1.305 less low-mid body: it sat on the bass and the guitar */, strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
-  fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.4, 1], squelch: [0.55, 0]
+  fmep: [0.62, 1.5], fmclav: [0.85, 3], vapoly: [0.48, 1], vasyncs: [0.4, 1], squelch: [0.55, 0]
 };
 const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
@@ -23645,8 +23645,8 @@ const SOUNDS = {
     ['pad', 'JUNO PAD'],
     ['choir', 'CHOIR PAD'],
     ['strings', 'STRING MACHINE'],
-    ['fmep', 'FM E.PIANO'],
-    ['fmclav', 'FM CLAV'],
+    ['fmep', 'PHASER E.PIANO'] /* v1.307 was FM E.PIANO, too close to DX E.PIANO: now the classic disco swirl, a deep slow phaser and more bite */,
+    ['fmclav', 'DIRTY CLAV'] /* v1.307 was FM CLAV, too close to CLAVINET: now driven hard with a fat body, a funk clav through an amp */,
     ['vapoly', 'POLY SYNTH'],
     ['vasyncs', 'DEEP STAB'],
     ['squelch', 'SQUELCH STAB']
@@ -24224,7 +24224,7 @@ function applySounds() {
   if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
   lppTimes(t);
   if (M.keysPh)
-    M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25 }[keysKind()] || 0, t, 0.05);
+    M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 }[keysKind()] || 0, t, 0.05);
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);
     setLPF(p);
@@ -31678,7 +31678,7 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.305 TODAY: the last things nobody has heard, about 6 minutes (~20 s an item):
+/* v1.305 TODAY: the last things nobody has heard, about 7 minutes (~20 s an item):
    every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
   const jump = blk => {
@@ -31738,7 +31738,36 @@ function rateTodayPool() {
       hookNewNotes();
     }
   }));
-  return rides.concat(drops, fl, nn);
+  /* v1.307 the last fixes: two chord sounds with more character, the thinner choir (groove 6) and the filled bass line (groove 27) */
+  const fix = [
+    ['snd-fmep', 'CHORD SOUND · PHASER E.PIANO (new)', 3, () => setSnd('keys', 'fmep')],
+    ['snd-fmclav', 'CHORD SOUND · DIRTY CLAV (new)', 7, () => setSnd('keys', 'fmclav')],
+    ['g6', 'CHOIR PAD · THINNER, NO LONGER MUFFLES', 5, () => setSnd('keys', 'choir')],
+    [
+      'g27',
+      'BASS · STRUT GROOVE 2 NO LONGER CUTS OFF',
+      26,
+      () => {
+        for (let k = 0; k < 800; k++) {
+          const c = card('bass', true);
+          if (c.title === 'STRUT GROOVE 2') {
+            c.snd = 'round';
+            applyCard(c);
+            S.walk.cur.bass = c;
+            break;
+          }
+        }
+      }
+    ]
+  ].map(([id, name, n, f]) => ({
+    id: 'today/pat/' + id,
+    name,
+    use: () => {
+      rateDeal(n, PACKS[n % PACKS.length]);
+      if (f) f();
+    }
+  }));
+  return rides.concat(drops, fl, nn, fix);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();

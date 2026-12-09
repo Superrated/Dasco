@@ -255,7 +255,7 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.305 TODAY: the last things nobody has heard, about 6 minutes (~20 s an item):
+/* v1.305 TODAY: the last things nobody has heard, about 7 minutes (~20 s an item):
    every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
   const jump = blk => {
@@ -315,7 +315,36 @@ function rateTodayPool() {
       hookNewNotes();
     }
   }));
-  return rides.concat(drops, fl, nn);
+  /* v1.307 the last fixes: two chord sounds with more character, the thinner choir (groove 6) and the filled bass line (groove 27) */
+  const fix = [
+    ['snd-fmep', 'CHORD SOUND · PHASER E.PIANO (new)', 3, () => setSnd('keys', 'fmep')],
+    ['snd-fmclav', 'CHORD SOUND · DIRTY CLAV (new)', 7, () => setSnd('keys', 'fmclav')],
+    ['g6', 'CHOIR PAD · THINNER, NO LONGER MUFFLES', 5, () => setSnd('keys', 'choir')],
+    [
+      'g27',
+      'BASS · STRUT GROOVE 2 NO LONGER CUTS OFF',
+      26,
+      () => {
+        for (let k = 0; k < 800; k++) {
+          const c = card('bass', true);
+          if (c.title === 'STRUT GROOVE 2') {
+            c.snd = 'round';
+            applyCard(c);
+            S.walk.cur.bass = c;
+            break;
+          }
+        }
+      }
+    ]
+  ].map(([id, name, n, f]) => ({
+    id: 'today/pat/' + id,
+    name,
+    use: () => {
+      rateDeal(n, PACKS[n % PACKS.length]);
+      if (f) f();
+    }
+  }));
+  return rides.concat(drops, fl, nn, fix);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();

@@ -927,8 +927,8 @@ const SOUNDS = {
     ['pad', 'JUNO PAD'],
     ['choir', 'CHOIR PAD'],
     ['strings', 'STRING MACHINE'],
-    ['fmep', 'FM E.PIANO'],
-    ['fmclav', 'FM CLAV'],
+    ['fmep', 'PHASER E.PIANO'] /* v1.307 was FM E.PIANO, too close to DX E.PIANO: now the classic disco swirl, a deep slow phaser and more bite */,
+    ['fmclav', 'DIRTY CLAV'] /* v1.307 was FM CLAV, too close to CLAVINET: now driven hard with a fat body, a funk clav through an amp */,
     ['vapoly', 'POLY SYNTH'],
     ['vasyncs', 'DEEP STAB'],
     ['squelch', 'SQUELCH STAB']
@@ -1506,7 +1506,7 @@ function applySounds() {
   if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
   lppTimes(t);
   if (M.keysPh)
-    M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25 }[keysKind()] || 0, t, 0.05);
+    M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 }[keysKind()] || 0, t, 0.05);
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);
     setLPF(p);
