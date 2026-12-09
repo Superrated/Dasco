@@ -461,7 +461,7 @@ function pianoChord(t, notes, len, vel) {
     g.gain.setTargetAtTime(0, t + len, 0.08);
     [1, 0.55, 0.36, 0.24, 0.14, 0.09, 0.05].forEach((amp, i) => {
       const n = i + 1,
-        fr = f0 * n * (1 + 0.0004 * n * n);
+        fr = f0 * n * (1 + 0.00008 * n * n); /* v1.412 same too-strong stretch as the house piano: 7th partial was +34 cents */
       if (fr > 15000) return;
       [1, 1.0011].forEach((dt, j) => {
         const o = osc('sine', fr * (j ? dt : 1 / dt), t),
@@ -910,7 +910,7 @@ function housePianoBuild(t, m, len, out) {
     g.gain.setTargetAtTime(0, t + len, 0.06);
     L.forEach((a, i) => {
       const h = i + 1,
-        fr = f0 * h * (1 + 0.0006 * h * h);
+        fr = f0 * h * (1 + 0.0001 * h * h); /* v1.412 stretch was 6x too strong (out of tune with the guitar) */
       if (fr > 15000) return;
       const o = osc('sine', fr, t),
         og = G(a * 0.5);
