@@ -548,9 +548,9 @@ function m1PianoChord(t, notes, len, vel) {
     g.gain.setTargetAtTime(0, t + len, 0.07);
     L.forEach((amp, i) => {
       const n = i + 1,
-        fr = f0 * n * (1 + 0.0005 * n * n);
+        fr = f0 * n * (1 + 0.00008 * n * n); /* v1.411 Wim: out of tune against the guitar. The piano stretch was 6x too strong (8th partial +55 cents); now a real piano's (+9 cents) */
       if (fr > 16000) return;
-      const o = osc('sine', fr * (pan < 0 ? 0.9977 : 1.0023), t),
+      const o = osc('sine', fr * (pan < 0 ? 0.9988 : 1.0012), t), /* v1.411 the two sides ±2 cents (was ±4) */
         og = G(amp * 0.5);
       og.gain.setTargetAtTime(amp * 0.5 * 0.35, t + 0.003, 1.4 / n);
       o.connect(og).connect(g);
