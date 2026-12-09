@@ -107,8 +107,10 @@ function hookNewNotes() {
     R = Math.random,
     pos = old.map((e, i) => (e ? i : -1)).filter(i => i >= 0);
   if (!pos.length) return;
-  const half = Lp / 2,
-    pat = Array(Lp).fill(null),
+  const half = Lp / 2;
+  /* v1.319 GRABS YOU EVERY TIME: ten takes are written and the catchiest one plays (hookCatch, 22-pattern-libraries.js) */
+  const make = () => {
+  const pat = Array(Lp).fill(null),
     firstBar = {};
   /* v1.304 SOUNDING GOOD, NOT RANDOM: notes on the beat (and long notes) are chord notes that move by small steps, with a shape:
      bars 1 and 3 lean upward, bars 2 and 4 come back down (a question, then an answer); never the same note more than twice in a row;
@@ -143,6 +145,18 @@ function hookNewNotes() {
     if (bar === 0) firstBar[inBar] = note;
     pat[i] = { ...note, len: e.len || 1, acc: e.acc };
   });
+  return pat;
+  };
+  let pat = null,
+    best = -1;
+  for (let t = 0; t < 10; t++) {
+    const q = make(),
+      sc = hookCatch({ r: 'RIFF', ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean) });
+    if (sc > best) {
+      best = sc;
+      pat = q;
+    }
+  }
   P.pat = pat;
   P.patB = pat;
   P.kept = true;

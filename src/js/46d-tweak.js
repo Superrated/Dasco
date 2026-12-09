@@ -43,7 +43,9 @@ function setView(v) {
     quiet(e);
   }
 }
-const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
+/* v1.319 the easy view never shows more than the full one: ANSWER is an extra (under ⋯ MORE in FULL), FOLLOWS stays only on bass and guitar
+   (Wim wants it always in sight there); hook and strings keep their everyday buttons */
+const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
 function knobsFor(p) {
   if (simpleView() && KPAGED(p) && !knobsFor.inner) {
     const pg = S.kPg,
@@ -1308,7 +1310,10 @@ function drawKnobs(p) {
       if (anyOn) chips.lastChild.classList.add('kmoreon');
     }
   }
-  if (simpleView()) [...chips.children].forEach(c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent)));
+  if (simpleView())
+    [...chips.children].forEach(
+      c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent) || (/FOLLOWS/.test(c.textContent) && !['bass', 'chank'].includes(p)))
+    );
   if (KPAGED(p) && !simpleView()) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';

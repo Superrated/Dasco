@@ -413,7 +413,18 @@ function rateTodayPool() {
       }
     }
   ];
-  return rides.concat(drops, fl, nn, fix, beats, shifts, hum);
+  /* v1.319 the catchier hook deal: three fresh hook cards, each as it is dealt now */
+  const hooks = [0, 1, 2].map(k => ({
+    id: 'today/pat/hookdeal-' + k,
+    name: 'HOOK CARD AS DEALT NOW · TRY ' + (k + 1) + ' (the catchiest come round more)',
+    use: () => {
+      rateDeal(1600 + k, PACKS[(k * 5 + 2) % PACKS.length]);
+      const c = card('lead', true);
+      applyCard(c);
+      S.walk.cur.lead = c;
+    }
+  }));
+  return rides.concat(drops, fl, nn, fix, beats, shifts, hum, hooks);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();

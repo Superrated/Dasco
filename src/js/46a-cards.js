@@ -668,7 +668,7 @@ function card(p, free) {
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
-          return (H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10);
+          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,

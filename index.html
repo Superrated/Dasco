@@ -7225,7 +7225,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.318';
+const VERSION = '1.319';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -11879,6 +11879,39 @@ const GTR_SKIP = [21],
   };
 /* HOOKS: a hook that is in the library twice is dealt once; FIFTH BOUNCE (WAH RIFF's rhythm), SLAP POPS (FUNK RIFF's) and PUSH STAB (one note, every bar the same) rest */
 const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB'];
+/* v1.319 HOOKS THAT GRAB YOU: a catchiness score from 0 to 1 for a written hook, from what makes a hook stick (Wim's ratings and the hook research):
+   the rhythm comes back (bar 1 again in bar 2 or 3), a handful of notes a bar with air around them, some notes off the beat, a compact range
+   with one clear top note, mostly steps plus one leap, two to six different notes. Arps and chops are busy by nature, stabs and calls sparse
+   by nature, so their ranges are their own. The deal weighs every hook by its score to the 4th power: the catchiest come round far more often,
+   the rest still now and then */
+function hookCatch(H) {
+  const busy = H.r === 'ARP' || H.r === 'CHOP', few = H.r === 'STAB' || H.r === 'CALL' || /ONE NOTE|TWO NOTE/.test(H.n || '');
+  const ev = (H.ev || []).filter(e => e && e[0] != null);
+  if (ev.length < 2) return 0;
+  const bell = (x, lo, hi, w) => (x >= lo && x <= hi ? 1 : Math.exp(-Math.pow((x < lo ? lo - x : x - hi) / w, 2)));
+  const L = Math.max(32, Math.ceil((Math.max(...ev.map(e => e[0])) + 1) / 16) * 16), nb = L / 16;
+  const bars = [...Array(nb)].map((_, b) => new Set(ev.filter(e => Math.floor(e[0] / 16) === b).map(e => e[0] % 16)));
+  const jac = (a, b) => { const u = new Set([...a, ...b]); if (!u.size) return 0; let i = 0; a.forEach(x => b.has(x) && i++); return i / u.size; };
+  const rep = Math.max(nb > 1 ? jac(bars[0], bars[1]) : 0, nb > 2 ? jac(bars[0], bars[2]) : 0, nb > 3 ? jac(bars[1], bars[3]) : 0);
+  const n = ev.length / nb;
+  const slots = new Set(ev.map(e => e[0] >> 1)), empty = 1 - slots.size / (L / 2);
+  const sync = ev.filter(e => e[0] % 4 !== 0).length / ev.length;
+  const d = ev.map(e => e[1] + (e[4] || 0) * 0.5), rg = Math.max(...d) - Math.min(...d);
+  const top = Math.max(...d), peak = d.filter(x => x === top).length / d.length;
+  const iv = d.slice(1).map((x, i) => Math.abs(x - d[i])), steps = iv.length ? iv.filter(x => x <= 2).length / iv.length : 1;
+  const leap = iv.some(x => x >= 3) ? 1 : 0.7;
+  const pitches = new Set(d).size;
+  const parts = {
+    rep: bell(rep, 0.45, 0.95, 0.2), notes: busy ? bell(n, 2.5, 16, 3) : few ? bell(n, 1, 6, 2) : bell(n, 2.5, 7, 2.5), space: busy ? 1 : bell(empty, 0.35, 0.85, 0.15),
+    sync: bell(sync, 0.25, 0.75, 0.15), range: few ? 1 : bell(rg, 2, busy ? 14 : 8, 3), peak: few || busy ? 1 : bell(peak, 0, 0.3, 0.15),
+    steps: few ? 1 : bell(steps, 0.5, 0.95, 0.2) * leap, pitches: few || busy ? bell(pitches, 1, 8, 2) : bell(pitches, 2, 6, 2)
+  };
+  const W = { rep: 1.5, notes: 1, space: 1.2, sync: 1, range: 0.8, peak: 0.6, steps: 0.8, pitches: 0.8 };
+  let s = 0, w = 0; for (const k in parts) { s += parts[k] * W[k]; w += W[k]; }
+  return +(s / w).toFixed(3);
+}
+const HOOK_CATCH = [];
+const hookCatchAt = i => (HOOK_CATCH[i] ??= hookCatch(HOOK_LIB[i]));
 function hookDealOk(i) {
   const H = HOOK_LIB[i];
   if (H.own) return H.ev.length > 3;
@@ -26330,7 +26363,7 @@ function card(p, free) {
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
-          return (H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10);
+          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
@@ -27669,7 +27702,9 @@ function setView(v) {
     quiet(e);
   }
 }
-const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|ANSWER|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
+/* v1.319 the easy view never shows more than the full one: ANSWER is an extra (under ⋯ MORE in FULL), FOLLOWS stays only on bass and guitar
+   (Wim wants it always in sight there); hook and strings keep their everyday buttons */
+const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
 function knobsFor(p) {
   if (simpleView() && KPAGED(p) && !knobsFor.inner) {
     const pg = S.kPg,
@@ -28934,7 +28969,10 @@ function drawKnobs(p) {
       if (anyOn) chips.lastChild.classList.add('kmoreon');
     }
   }
-  if (simpleView()) [...chips.children].forEach(c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent)));
+  if (simpleView())
+    [...chips.children].forEach(
+      c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent) || (/FOLLOWS/.test(c.textContent) && !['bass', 'chank'].includes(p)))
+    );
   if (KPAGED(p) && !simpleView()) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';
@@ -32013,7 +32051,18 @@ function rateTodayPool() {
       }
     }
   ];
-  return rides.concat(drops, fl, nn, fix, beats, shifts, hum);
+  /* v1.319 the catchier hook deal: three fresh hook cards, each as it is dealt now */
+  const hooks = [0, 1, 2].map(k => ({
+    id: 'today/pat/hookdeal-' + k,
+    name: 'HOOK CARD AS DEALT NOW · TRY ' + (k + 1) + ' (the catchiest come round more)',
+    use: () => {
+      rateDeal(1600 + k, PACKS[(k * 5 + 2) % PACKS.length]);
+      const c = card('lead', true);
+      applyCard(c);
+      S.walk.cur.lead = c;
+    }
+  }));
+  return rides.concat(drops, fl, nn, fix, beats, shifts, hum, hooks);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();
@@ -32759,8 +32808,10 @@ function hookNewNotes() {
     R = Math.random,
     pos = old.map((e, i) => (e ? i : -1)).filter(i => i >= 0);
   if (!pos.length) return;
-  const half = Lp / 2,
-    pat = Array(Lp).fill(null),
+  const half = Lp / 2;
+  /* v1.319 GRABS YOU EVERY TIME: ten takes are written and the catchiest one plays (hookCatch, 22-pattern-libraries.js) */
+  const make = () => {
+  const pat = Array(Lp).fill(null),
     firstBar = {};
   /* v1.304 SOUNDING GOOD, NOT RANDOM: notes on the beat (and long notes) are chord notes that move by small steps, with a shape:
      bars 1 and 3 lean upward, bars 2 and 4 come back down (a question, then an answer); never the same note more than twice in a row;
@@ -32795,6 +32846,18 @@ function hookNewNotes() {
     if (bar === 0) firstBar[inBar] = note;
     pat[i] = { ...note, len: e.len || 1, acc: e.acc };
   });
+  return pat;
+  };
+  let pat = null,
+    best = -1;
+  for (let t = 0; t < 10; t++) {
+    const q = make(),
+      sc = hookCatch({ r: 'RIFF', ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean) });
+    if (sc > best) {
+      best = sc;
+      pat = q;
+    }
+  }
   P.pat = pat;
   P.patB = pat;
   P.kept = true;

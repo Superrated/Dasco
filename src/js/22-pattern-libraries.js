@@ -792,6 +792,39 @@ const GTR_SKIP = [21],
   };
 /* HOOKS: a hook that is in the library twice is dealt once; FIFTH BOUNCE (WAH RIFF's rhythm), SLAP POPS (FUNK RIFF's) and PUSH STAB (one note, every bar the same) rest */
 const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB'];
+/* v1.319 HOOKS THAT GRAB YOU: a catchiness score from 0 to 1 for a written hook, from what makes a hook stick (Wim's ratings and the hook research):
+   the rhythm comes back (bar 1 again in bar 2 or 3), a handful of notes a bar with air around them, some notes off the beat, a compact range
+   with one clear top note, mostly steps plus one leap, two to six different notes. Arps and chops are busy by nature, stabs and calls sparse
+   by nature, so their ranges are their own. The deal weighs every hook by its score to the 4th power: the catchiest come round far more often,
+   the rest still now and then */
+function hookCatch(H) {
+  const busy = H.r === 'ARP' || H.r === 'CHOP', few = H.r === 'STAB' || H.r === 'CALL' || /ONE NOTE|TWO NOTE/.test(H.n || '');
+  const ev = (H.ev || []).filter(e => e && e[0] != null);
+  if (ev.length < 2) return 0;
+  const bell = (x, lo, hi, w) => (x >= lo && x <= hi ? 1 : Math.exp(-Math.pow((x < lo ? lo - x : x - hi) / w, 2)));
+  const L = Math.max(32, Math.ceil((Math.max(...ev.map(e => e[0])) + 1) / 16) * 16), nb = L / 16;
+  const bars = [...Array(nb)].map((_, b) => new Set(ev.filter(e => Math.floor(e[0] / 16) === b).map(e => e[0] % 16)));
+  const jac = (a, b) => { const u = new Set([...a, ...b]); if (!u.size) return 0; let i = 0; a.forEach(x => b.has(x) && i++); return i / u.size; };
+  const rep = Math.max(nb > 1 ? jac(bars[0], bars[1]) : 0, nb > 2 ? jac(bars[0], bars[2]) : 0, nb > 3 ? jac(bars[1], bars[3]) : 0);
+  const n = ev.length / nb;
+  const slots = new Set(ev.map(e => e[0] >> 1)), empty = 1 - slots.size / (L / 2);
+  const sync = ev.filter(e => e[0] % 4 !== 0).length / ev.length;
+  const d = ev.map(e => e[1] + (e[4] || 0) * 0.5), rg = Math.max(...d) - Math.min(...d);
+  const top = Math.max(...d), peak = d.filter(x => x === top).length / d.length;
+  const iv = d.slice(1).map((x, i) => Math.abs(x - d[i])), steps = iv.length ? iv.filter(x => x <= 2).length / iv.length : 1;
+  const leap = iv.some(x => x >= 3) ? 1 : 0.7;
+  const pitches = new Set(d).size;
+  const parts = {
+    rep: bell(rep, 0.45, 0.95, 0.2), notes: busy ? bell(n, 2.5, 16, 3) : few ? bell(n, 1, 6, 2) : bell(n, 2.5, 7, 2.5), space: busy ? 1 : bell(empty, 0.35, 0.85, 0.15),
+    sync: bell(sync, 0.25, 0.75, 0.15), range: few ? 1 : bell(rg, 2, busy ? 14 : 8, 3), peak: few || busy ? 1 : bell(peak, 0, 0.3, 0.15),
+    steps: few ? 1 : bell(steps, 0.5, 0.95, 0.2) * leap, pitches: few || busy ? bell(pitches, 1, 8, 2) : bell(pitches, 2, 6, 2)
+  };
+  const W = { rep: 1.5, notes: 1, space: 1.2, sync: 1, range: 0.8, peak: 0.6, steps: 0.8, pitches: 0.8 };
+  let s = 0, w = 0; for (const k in parts) { s += parts[k] * W[k]; w += W[k]; }
+  return +(s / w).toFixed(3);
+}
+const HOOK_CATCH = [];
+const hookCatchAt = i => (HOOK_CATCH[i] ??= hookCatch(HOOK_LIB[i]));
 function hookDealOk(i) {
   const H = HOOK_LIB[i];
   if (H.own) return H.ev.length > 3;
