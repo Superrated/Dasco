@@ -345,7 +345,7 @@ const WORLDS = {
       bass: ['round', 'slap', 'steel', 'muted'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
-      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead'],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
       vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
     },
@@ -375,7 +375,7 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead'],
+      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead', 'silkpoly', 'glowkeys', 'breathlead'],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },

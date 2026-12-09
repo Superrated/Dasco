@@ -909,6 +909,16 @@ const HOOK2 = {
     lp: 3,
     fb: 'saw'
   },
+  /* v1.331 Wim: four more warm and airy hook sounds. Warm = low resonance, the filter only gently opens; airy = soft attack, open top,
+     lots of chorus and plate, a partner that adds shimmer or breath rather than weight */
+  silkpoly: { n: 'SILK POLY', era: 'm', out: 0.5, L: [{ w: 'saw', u: 2, det: 5, wid: 0.6, g: 0.65 }, { w: 'tri', o: 12, g: 0.3 }],
+    cut: 2200, kt: 0.5, res: 0.08, drv: 0.15, fe: 0.8, fa: 0.03, fd: 0.6, fs: 0.6, a: 0.02, d: 0.6, s: 0.6, r: 0.4, vel: 0.5, drift: 0.35, cho: 0.6, pl: 0.45, lp: 4.5, fb: 'juno' },
+  glowkeys: { n: 'GLOW KEYS', era: 'm', out: 0.5, L: [{ w: 'fm', fr: 1, fi: 0.45, fie: 1.2, g: 0.7 }, { w: 'sin', o: 12, g: 0.25 }],
+    cut: 4000, kt: 0.3, drv: 0.1, fe: 0.5, fd: 0.3, fs: 0.4, a: 0.003, d: 0.9, s: 0.2, r: 0.45, vel: 0.6, drift: 0.25, cho: 0.5, pl: 0.45, lp: 4.5, fb: 'rhodes' },
+  breathlead: { n: 'BREATH LEAD', era: 'c', out: 0.5, L: [{ w: 'tri', u: 2, det: 4, wid: 0.4, g: 0.7 }, { w: 'sin', o: 12, g: 0.3 }],
+    cut: 3000, kt: 0.4, res: 0.05, drv: 0.2, fe: 0.6, fa: 0.06, fd: 0.5, fs: 0.7, a: 0.04, d: 0.5, s: 0.8, r: 0.3, vel: 0.6, vib: 0.1, vd: 0.3, vr: 5, gl: 0.04, drift: 0.4, cho: 0.4, pl: 0.5, lp: 4.5, fb: 'sine' },
+  softhorns: { n: 'SOFT HORNS', era: 'c', out: 0.5, L: [{ w: 'saw', u: 2, det: 6, wid: 0.5, g: 0.65 }, { w: 'tri', o: -12, g: 0.25 }],
+    cut: 900, kt: 0.7, res: 0.1, drv: 0.25, fe: 0.9, fa: 0.08, fd: 0.5, fs: 0.6, a: 0.05, d: 0.5, s: 0.85, r: 0.3, vel: 0.8, vib: 0.06, vd: 0.45, drift: 0.45, cho: 0.4, pl: 0.4, lp: 3.8, fb: 'brass' },
   pSub: {
     n: 'partner: sine body',
     out: 0.55,

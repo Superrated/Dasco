@@ -7229,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.330';
+const VERSION = '1.331';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -10852,11 +10852,11 @@ const hkDeg = (i, d, len, acc) => {
 const HOOK_SND = {
   STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan', 'dxbrass', 'dxclav', 'dxhammond'],
   RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
-  ARP: ['moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
-  LINE: ['tapekeys', 'spacelead', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
+  ARP: ['silkpoly', 'moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
+  LINE: ['breathlead', 'softhorns', 'tapekeys', 'spacelead', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
   CALL: ['talkbox', 'voxsynth', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
   MELODY: ['minilead', 'italosq', 'supersaw', 'hornens', 'sublead', 'tapekeys', 'odyssey', 'solinalead', 'dxfullstr', 'dxtrumpet'],
-  PIANO: ['glasskeys', 'kalimba', 'pluckbell', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
+  PIANO: ['glowkeys', 'glasskeys', 'kalimba', 'pluckbell', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
   CHOP: ['m1organ', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'junopoly', 'dxclav', 'dxhammond']
 };
 /* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the events only draw the card) */
@@ -21454,6 +21454,7 @@ const LEAD_PARTNER = {
   pluckbell: ['pSub', -12, 0.3], kalimba: ['pSub', -12, 0.3], spacelead: ['pBell', 12, 0.1], voxsynth: ['pStr', 0, 0.2],
   lofisq: ['pWide', 0, 0.25],
   dxclav3: ['pSub', -12, 0.28] /* v1.328 harsh and thin: body underneath */,
+  silkpoly: ['pBell', 12, 0.1], glowkeys: ['pSub', -12, 0.22], breathlead: ['pStr', 0, 0.18], softhorns: ['pStr', 12, 0.2],
   sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
 };
 function leadNote(t, m, len, slide, op) {
@@ -23997,6 +23998,16 @@ const HOOK2 = {
     lp: 3,
     fb: 'saw'
   },
+  /* v1.331 Wim: four more warm and airy hook sounds. Warm = low resonance, the filter only gently opens; airy = soft attack, open top,
+     lots of chorus and plate, a partner that adds shimmer or breath rather than weight */
+  silkpoly: { n: 'SILK POLY', era: 'm', out: 0.5, L: [{ w: 'saw', u: 2, det: 5, wid: 0.6, g: 0.65 }, { w: 'tri', o: 12, g: 0.3 }],
+    cut: 2200, kt: 0.5, res: 0.08, drv: 0.15, fe: 0.8, fa: 0.03, fd: 0.6, fs: 0.6, a: 0.02, d: 0.6, s: 0.6, r: 0.4, vel: 0.5, drift: 0.35, cho: 0.6, pl: 0.45, lp: 4.5, fb: 'juno' },
+  glowkeys: { n: 'GLOW KEYS', era: 'm', out: 0.5, L: [{ w: 'fm', fr: 1, fi: 0.45, fie: 1.2, g: 0.7 }, { w: 'sin', o: 12, g: 0.25 }],
+    cut: 4000, kt: 0.3, drv: 0.1, fe: 0.5, fd: 0.3, fs: 0.4, a: 0.003, d: 0.9, s: 0.2, r: 0.45, vel: 0.6, drift: 0.25, cho: 0.5, pl: 0.45, lp: 4.5, fb: 'rhodes' },
+  breathlead: { n: 'BREATH LEAD', era: 'c', out: 0.5, L: [{ w: 'tri', u: 2, det: 4, wid: 0.4, g: 0.7 }, { w: 'sin', o: 12, g: 0.3 }],
+    cut: 3000, kt: 0.4, res: 0.05, drv: 0.2, fe: 0.6, fa: 0.06, fd: 0.5, fs: 0.7, a: 0.04, d: 0.5, s: 0.8, r: 0.3, vel: 0.6, vib: 0.1, vd: 0.3, vr: 5, gl: 0.04, drift: 0.4, cho: 0.4, pl: 0.5, lp: 4.5, fb: 'sine' },
+  softhorns: { n: 'SOFT HORNS', era: 'c', out: 0.5, L: [{ w: 'saw', u: 2, det: 6, wid: 0.5, g: 0.65 }, { w: 'tri', o: -12, g: 0.25 }],
+    cut: 900, kt: 0.7, res: 0.1, drv: 0.25, fe: 0.9, fa: 0.08, fd: 0.5, fs: 0.6, a: 0.05, d: 0.5, s: 0.85, r: 0.3, vel: 0.8, vib: 0.06, vd: 0.45, drift: 0.45, cho: 0.4, pl: 0.4, lp: 3.8, fb: 'brass' },
   pSub: {
     n: 'partner: sine body',
     out: 0.55,
@@ -26511,7 +26522,7 @@ const WORLDS = {
       bass: ['round', 'slap', 'steel', 'muted'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
-      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead'],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
       vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
     },
@@ -26541,7 +26552,7 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead'],
+      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead', 'silkpoly', 'glowkeys', 'breathlead'],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
@@ -32563,7 +32574,7 @@ function rateTodayPool() {
   }));
   /* v1.323 this round: every hook sound after the upgrade (contrast partners, chorus, drift, late vibrato), on one groove and one riff,
      so only the sound changes from item to item; the four new ones are marked NEW. The earlier items were rated (Wim's list of 9 Dec) */
-  const NEWSND = { odyssey: 1, junopoly: 1, hornens: 1, m1organ: 1 };
+  const NEWSND = { silkpoly: 1, glowkeys: 1, breathlead: 1, softhorns: 1 };
   const sounds = SOUNDS.lead.map(([id, nm], k) => ({
     id: 'today/snd/lead-' + id,
     name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : { pluckbell: 1, kalimba: 1, spacelead: 1, voxsynth: 1 }[id] ? ' (REWORKED)' : ''),
