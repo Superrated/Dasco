@@ -40,6 +40,26 @@ function flBar(x) {
 }
 /* does the flourish own this part on this step (its own notes rest) */
 const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= FL_FROM[p]);
+/* v1.402 Wim: the embellishments clashed like the strings did. Runs stepped through the scale, but the chord under them can hold notes
+   outside it (MOODY's iv m9 has A-flat in a dorian key whose scale has A). The run's steps now use the scale with the chord's own notes
+   swapped in: a scale note a semitone from a note of the sounding chord is replaced by that chord note */
+function flPcs(ci) {
+  const pc = m => ((m % 12) + 12) % 12,
+    C = [...new Set(chordNotes(ci, 60, true).concat(typeof keysChord === 'function' ? keysChord(ci, 60) : []).map(pc))],
+    sc = SCALE.map(x => (x + S.key) % 12).filter(q => !C.some(c => c !== q && ((c - q + 12) % 12 === 1 || (q - c + 12) % 12 === 1)));
+  return [...new Set(sc.concat(C))];
+}
+function scStepC(m, n, ci) {
+  if (!n || ci == null) return scStep(m, n);
+  const pcs = flPcs(ci),
+    d = n > 0 ? 1 : -1;
+  for (let k = 0; k < Math.abs(n); k++) {
+    m += d;
+    let g = 0;
+    while (!pcs.includes(((m % 12) + 12) % 12) && g++ < 3) m += d;
+  }
+  return m;
+}
 /* the next phrase's target note near m: the nearest tone of the next chord */
 function flTarget(nci, m) {
   let best = m,
@@ -65,14 +85,14 @@ function flPlay(p, x) {
       up = k === 0,
       n = 4 - i;
     if (k === 1 && i === 0) return;
-    leadNote(t, scStep(T, up ? -n : n), d * 0.85, false, { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 });
+    leadNote(t, scStepC(T, up ? -n : n, x.ci), d * 0.85, false, { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 });
   } else if (p === 'hstr') {
     /* the run starts from a note of the scale (a chord tone outside the scale made the run sound off key) */
     const T0 = flTarget(x.nci, 74),
       T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
     if (k === 0) {
       /* scale run up over the last two beats into the next chord */
-      hsNote(t, scStep(T, i - 8), d * 0.9, 0, 0.8 + 0.04 * i);
+      hsNote(t, scStepC(T, i - 8, x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
     } else {
       /* glissando: two 32nds per step over the next chord's tones, falling from high */
       [0, 0.5].forEach((h, j) => hsNote(t + h * d, chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), d * 0.6, 0, 0.75));
@@ -83,7 +103,7 @@ function flPlay(p, x) {
       /* the run stays under the hook's middle note, like the chords do (when there is a hook) */
       const hm = x.on('lead') ? hookMid() : null,
         T = flTarget(x.nci, hm != null ? Math.min(76, hm - 2) : 76);
-      keysNote(t, [scStep(T, i - 6)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
+      keysNote(t, [scStepC(T, i - 6, x.ci)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
     } else if (bs === 12) {
       /* rolled chord: the next chord, one note after the other, 25 ms apart, from the bottom */
       const V = chordNotes(x.nci, 55);
@@ -96,7 +116,7 @@ function flPlay(p, x) {
     if (i % 2) return;
     const j = i / 2;
     let m;
-    if (k === 0) m = j === 0 ? R : scStep(N, j - 4);
+    if (k === 0) m = j === 0 ? R : scStepC(N, j - 4, x.ci);
     else m = j % 2 ? R + 12 : R;
     bassNote(t + x.f('bass'), m + 12 * kn('bass', 'oct', 0), d * 1.6, { len: 2, v: 1 });
   } else if (p === 'chank') {
@@ -108,7 +128,7 @@ function flPlay(p, x) {
       /* hammer-on lick in 8ths over beats 3 and 4: the third, a step up, back, and the fifth, louder */
       if (i % 2) return;
       const r = chordTone(x.ci, 1, 64),
-        L = [r, scStep(r, 1), r, chordTone(x.ci, 2, 64)];
+        L = [r, scStepC(r, 1, x.ci), r, chordTone(x.ci, 2, 64)];
       chankHit(t, [L[i / 2]], 'n', i === 2, 1);
     }
   }

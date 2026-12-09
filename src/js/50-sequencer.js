@@ -1705,12 +1705,12 @@ function playStr(e, t, d, ci, nci) {
         lv: SW
       });
   } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6) * SEC, 0);
-  else if (e.t === 'run') hsNote(t, pcNear(S.key, 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7), d * 0.9, 0);
+  else if (e.t === 'run') hsNote(t, scStepC(pcNear(S.key, 64), e.i, ci), d * 0.9, 0); /* v1.402 steps through the scale with the chord's notes swapped in */
   else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
     const top = chordNotes(ci, 72).at(-1);
     hsNote(t, top, d * 0.9, 0);
-    hsNote(t + d, top - (SCALE.includes((((top - 1 - S.key) % 12) + 12) % 12) ? 1 : 2), d * 0.7, 1);
+    hsNote(t + d, scStepC(top, -1, ci), d * 0.7, 1);
   } else if (e.t === 'line')
     hsNote(
       t,
