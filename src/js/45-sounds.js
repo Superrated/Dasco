@@ -1033,6 +1033,7 @@ Object.entries(HOOK2).forEach(([k, P]) => {
    a sine body an octave down and a wider unison */
 ['dxstrings', 'dxfullstr'].forEach(k => (HOOK2[k].lp = 5.5));
 HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75; /* HARSH */
+HOOK2.dxtrumpet.lp = (HOOK2.dxtrumpet.lp || 3.5) * 0.7; /* v1.338 Wim: too bright */
 ['minilead', 'p5brass', 'polystab', 'widestab'].forEach(k => {
   const P = HOOK2[k];
   if (!P || !P.L.length) return;
@@ -1752,7 +1753,7 @@ function knobComp(p) {
   return 0;
 }
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = { solinalead: 0.7, dxbell: -2.5, flute: 2, voxsynth: 0, kalimba: -3.5, spacelead: -3.5, italosq: 4.3, moroder: 4.9, talkbox: 4.7, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const LEAD_TRIM_323 = { dxtrumpet: -3, solinalead: 0.7, dxbell: -2.5, flute: 2, voxsynth: 0, kalimba: -3.5, spacelead: -3.5, italosq: 4.3, moroder: 4.9, talkbox: 4.7, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);

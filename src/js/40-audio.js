@@ -1053,7 +1053,7 @@ function pumpAt(t) {
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 /* v1.160 chords get a warm tape drive by default (0.15 -> 0.3) */
 /* v1.166 the hook gets a real tape/valve drive (0.15 -> 0.4), the cleanest hook sounds more (LEAD_GRIT) */
-const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.24, lead: 0.4, hstr: 0.1 };
+const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.17, lead: 0.4, hstr: 0.1 };
 const LEAD_GRIT = {
   dxclav: 0.6, dxclav3: 0.6, dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
@@ -1069,7 +1069,7 @@ const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
     ? S.pgrit[p]
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
-      ? KEYS_CHAR[sndId('keys')][0] * 0.8 /* v1.336 Wim: a tad less drive on the chords */
+      ? KEYS_CHAR[sndId('keys')][0] * 0.55 /* v1.336/338 Wim: less drive on the chords (twice) */
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
         ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.07) /* v1.327 Wim: more warm distortion on every hook sound */
         : p === 'lead' ? 0.47 : GRIT_DEF[p];

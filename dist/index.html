@@ -7229,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.337';
+const VERSION = '1.338';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -18053,7 +18053,7 @@ function pumpAt(t) {
 /* GRIT and SPACE per part (mixer sliders), with gritty defaults */
 /* v1.160 chords get a warm tape drive by default (0.15 -> 0.3) */
 /* v1.166 the hook gets a real tape/valve drive (0.15 -> 0.4), the cleanest hook sounds more (LEAD_GRIT) */
-const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.24, lead: 0.4, hstr: 0.1 };
+const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.17, lead: 0.4, hstr: 0.1 };
 const LEAD_GRIT = {
   dxclav: 0.6, dxclav3: 0.6, dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
@@ -18069,7 +18069,7 @@ const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
     ? S.pgrit[p]
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
-      ? KEYS_CHAR[sndId('keys')][0] * 0.8 /* v1.336 Wim: a tad less drive on the chords */
+      ? KEYS_CHAR[sndId('keys')][0] * 0.55 /* v1.336/338 Wim: less drive on the chords (twice) */
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
         ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.07) /* v1.327 Wim: more warm distortion on every hook sound */
         : p === 'lead' ? 0.47 : GRIT_DEF[p];
@@ -21453,7 +21453,7 @@ const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
    [partner patch, semitones, level]: brass get a slow string tail behind them, plucks and bells a soft sine body under them, leads a pair
    of wide detuned saws, organs and pianos a pluck front, strings a bell of air on top */
 const LEAD_PARTNER = {
-  dxbrass: ['pStr', 12, 0.2], dxtrumpet: ['pStr', 0, 0.32], p5brass: ['pStr', 12, 0.22], obbrass: ['pStr', 12, 0.2], hornens: ['pStr', 12, 0.22],
+  dxbrass: ['pStr', 12, 0.2], dxtrumpet: ['pStr', 0, 0.22], p5brass: ['pStr', 12, 0.22], obbrass: ['pStr', 12, 0.2], hornens: ['pStr', 12, 0.22],
   dxstrings: ['pBell', 12, 0.12], dxfullstr: ['pBell', 12, 0.12], solinalead: ['pBell', 12, 0.1],
   dxhammond: ['pSub', -12, 0.28], garageorgan: ['pClick', 0, 0.2], m1organ: ['pClick', 12, 0.18], dxepiano: ['pSub', -12, 0.3], glasskeys: ['pSub', -12, 0.3], tapekeys: ['pSub', -12, 0.28],
   junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.2], dxbell: ['pSub', -12, 0.35],
@@ -24131,6 +24131,7 @@ Object.entries(HOOK2).forEach(([k, P]) => {
    a sine body an octave down and a wider unison */
 ['dxstrings', 'dxfullstr'].forEach(k => (HOOK2[k].lp = 5.5));
 HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75; /* HARSH */
+HOOK2.dxtrumpet.lp = (HOOK2.dxtrumpet.lp || 3.5) * 0.7; /* v1.338 Wim: too bright */
 ['minilead', 'p5brass', 'polystab', 'widestab'].forEach(k => {
   const P = HOOK2[k];
   if (!P || !P.L.length) return;
@@ -24850,7 +24851,7 @@ function knobComp(p) {
   return 0;
 }
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = { solinalead: 0.7, dxbell: -2.5, flute: 2, voxsynth: 0, kalimba: -3.5, spacelead: -3.5, italosq: 4.3, moroder: 4.9, talkbox: 4.7, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const LEAD_TRIM_323 = { dxtrumpet: -3, solinalead: 0.7, dxbell: -2.5, flute: 2, voxsynth: 0, kalimba: -3.5, spacelead: -3.5, italosq: 4.3, moroder: 4.9, talkbox: 4.7, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
