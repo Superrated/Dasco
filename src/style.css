@@ -5330,6 +5330,14 @@ details.adv summary {
 .sseg.digrow2 button:last-child {
   border-color: #e9b949 !important;
 }
+.sseg.digrow2 button:nth-child(3) {
+  border-color: #3ee0c8 !important;
+  background: rgba(62, 224, 200, 0.18) !important;
+  color: #fff !important;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 0 8px rgba(62, 224, 200, 0.45);
+}
 .cratetile.stt b {
   font-size: 12.5px;
   white-space: nowrap;

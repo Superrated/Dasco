@@ -955,17 +955,26 @@ function drawSample(g, W, H, L, d) {
     g.textAlign = 'left';
     return;
   }
-  const a = SMP.buf.getChannelData(0),
-    n = a.length,
-    col = COL.vox,
-    step = Math.max(1, Math.floor(n / W));
+  /* v1.416 the wave's peaks are worked out once per loop and width (was: the whole loop read again three times a second) */
+  if (!SMP._pk || SMP._pk.buf !== SMP.buf || SMP._pk.W !== W) {
+    const a = SMP.buf.getChannelData(0),
+      n = a.length,
+      step = Math.max(1, Math.floor(n / W)),
+      P = new Float32Array(W);
+    for (let x = 0; x < W; x++) {
+      let m = 0;
+      const i0 = Math.floor((x / W) * n);
+      for (let i = i0; i < i0 + step && i < n; i += 4) m = Math.max(m, Math.abs(a[i]));
+      P[x] = m;
+    }
+    SMP._pk = { buf: SMP.buf, W, P };
+  }
+  const col = COL.vox,
+    PK = SMP._pk.P;
   g.fillStyle = col;
   g.globalAlpha = S.smp.on ? 0.85 : 0.35;
   for (let x = 0; x < W; x++) {
-    let m = 0;
-    const i0 = Math.floor((x / W) * n);
-    for (let i = i0; i < i0 + step && i < n; i += 4) m = Math.max(m, Math.abs(a[i]));
-    const h = m * H * 0.9;
+    const h = PK[x] * H * 0.9;
     g.fillRect(x, H / 2 - h / 2, 1, Math.max(1, h));
   }
   g.globalAlpha = 1;

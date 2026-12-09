@@ -5349,6 +5349,14 @@ details.adv summary {
 .sseg.digrow2 button:last-child {
   border-color: #e9b949 !important;
 }
+.sseg.digrow2 button:nth-child(3) {
+  border-color: #3ee0c8 !important;
+  background: rgba(62, 224, 200, 0.18) !important;
+  color: #fff !important;
+  font-weight: 800;
+  font-size: 13px;
+  box-shadow: 0 0 8px rgba(62, 224, 200, 0.45);
+}
 .cratetile.stt b {
   font-size: 12.5px;
   white-space: nowrap;
@@ -7231,7 +7239,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.415';
+const VERSION = '1.416';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -30638,6 +30646,7 @@ function drawRoll() {
   if (!cv || !cv.width) return;
   const p = WALK[S.walk.step];
   if (!S.players[p] && p !== 'feel' && p !== 'sample') return;
+  cv._drawn = true;
   const g = cv.getContext('2d'),
     W = cv.width,
     H = cv.height,
@@ -34937,17 +34946,26 @@ function drawSample(g, W, H, L, d) {
     g.textAlign = 'left';
     return;
   }
-  const a = SMP.buf.getChannelData(0),
-    n = a.length,
-    col = COL.vox,
-    step = Math.max(1, Math.floor(n / W));
+  /* v1.416 the wave's peaks are worked out once per loop and width (was: the whole loop read again three times a second) */
+  if (!SMP._pk || SMP._pk.buf !== SMP.buf || SMP._pk.W !== W) {
+    const a = SMP.buf.getChannelData(0),
+      n = a.length,
+      step = Math.max(1, Math.floor(n / W)),
+      P = new Float32Array(W);
+    for (let x = 0; x < W; x++) {
+      let m = 0;
+      const i0 = Math.floor((x / W) * n);
+      for (let i = i0; i < i0 + step && i < n; i += 4) m = Math.max(m, Math.abs(a[i]));
+      P[x] = m;
+    }
+    SMP._pk = { buf: SMP.buf, W, P };
+  }
+  const col = COL.vox,
+    PK = SMP._pk.P;
   g.fillStyle = col;
   g.globalAlpha = S.smp.on ? 0.85 : 0.35;
   for (let x = 0; x < W; x++) {
-    let m = 0;
-    const i0 = Math.floor((x / W) * n);
-    for (let i = i0; i < i0 + step && i < n; i += 4) m = Math.max(m, Math.abs(a[i]));
-    const h = m * H * 0.9;
+    const h = PK[x] * H * 0.9;
     g.fillRect(x, H / 2 - h / 2, 1, Math.max(1, h));
   }
   g.globalAlpha = 1;
@@ -45419,6 +45437,12 @@ function loop(now) {
   /* v1.193 CALM SCREEN: the background at ~20 fps (was 30), and nothing behind an open sheet or while the sound engine needs room */
   const calm = !$('#sheet').hidden || (ctx && ctx.currentTime < (clockTick.calmT || 0)) || document.hidden;
   if (!calm && frame % 3 === 0) drawBg(now);
+  /* v1.416 Wim: the sample wave on the dig screen stayed blank for seconds after each pick. Picking a cut rebuilds the screen (a new, empty canvas)
+     while the sound engine asks for a calm screen, and in a calm screen nothing was drawn. A canvas that was never drawn is now drawn at once */
+  if (S.mode === 'walk' && calm) {
+    const rc = $('#roll');
+    if (rc && !rc._drawn) drawRoll();
+  }
   if (S.mode === 'walk' && !calm) {
     if (frame % 2) drawSgt();
     if ((S.wTweak || ['feel', 'sample'].includes(WALK[S.walk.step])) && frame % 3 === 0) drawRoll();

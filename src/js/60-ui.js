@@ -511,6 +511,12 @@ function loop(now) {
   /* v1.193 CALM SCREEN: the background at ~20 fps (was 30), and nothing behind an open sheet or while the sound engine needs room */
   const calm = !$('#sheet').hidden || (ctx && ctx.currentTime < (clockTick.calmT || 0)) || document.hidden;
   if (!calm && frame % 3 === 0) drawBg(now);
+  /* v1.416 Wim: the sample wave on the dig screen stayed blank for seconds after each pick. Picking a cut rebuilds the screen (a new, empty canvas)
+     while the sound engine asks for a calm screen, and in a calm screen nothing was drawn. A canvas that was never drawn is now drawn at once */
+  if (S.mode === 'walk' && calm) {
+    const rc = $('#roll');
+    if (rc && !rc._drawn) drawRoll();
+  }
   if (S.mode === 'walk' && !calm) {
     if (frame % 2) drawSgt();
     if ((S.wTweak || ['feel', 'sample'].includes(WALK[S.walk.step])) && frame % 3 === 0) drawRoll();

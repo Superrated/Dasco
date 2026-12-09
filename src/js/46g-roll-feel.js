@@ -94,6 +94,7 @@ function drawRoll() {
   if (!cv || !cv.width) return;
   const p = WALK[S.walk.step];
   if (!S.players[p] && p !== 'feel' && p !== 'sample') return;
+  cv._drawn = true;
   const g = cv.getContext('2d'),
     W = cv.width,
     H = cv.height,
