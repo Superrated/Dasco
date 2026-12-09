@@ -358,6 +358,7 @@ function trimBuf(buf) {
 }
 /* v1.190 MIC CHOICE: AUTO (the phone decides), PHONE (the built-in mic, so Bluetooth earbuds keep playing in music quality) or EARBUDS (the headset mic).
    Kept in this browser (dd_mic). If the chosen mic is not there, the phone's own pick is used */
+let VOX_TAKES = null; /* v1.315 the takes of the last vocal recording: { i: pad, bufs, pick, best, name } */
 const MIC_MODES = ['auto', 'phone', 'buds'],
   MIC_NAME = { auto: '🎙 MIC: AUTO', phone: '🎙 MIC: PHONE', buds: '🎙 MIC: EARBUDS' },
   MIC_BT = /bluetooth|headset|hands-?free|airpods|buds|sco|wireless|bt /i;
@@ -502,10 +503,13 @@ try {
 } catch (e) {
   quiet(e);
 }
-async function voxGuided(st, ball, done, bars) {
+/* v1.315 TAKES: with takes > 1 you just keep going: every pass of BARS bars is a take, up to `takes`; tap STOP (voxRun.stop) whenever
+   you like and the recording is cut into its takes. done(buf, cancelled, takeBufs): buf is the first pass, takeBufs every pass that was sung */
+async function voxGuided(st, ball, done, bars, takes) {
   const bl = 60 / S.bpm,
     hp = !!S.voxPhones,
-    BARS = bars || 2;
+    BARS = bars || 2,
+    NT = Math.max(1, takes || 1);
   let dead = false,
     raf = 0,
     tm = 0;
@@ -513,7 +517,8 @@ async function voxGuided(st, ball, done, bars) {
   if (!micRec) return;
   const t0 = ctx.currentTime + 0.3,
     tS = t0 + 4 * bl,
-    tE = tS + BARS * 4 * bl;
+    pass = BARS * 4 * bl,
+    tE = tS + NT * pass;
   let m = 60 + (((S.key % 12) + 12) % 12);
   if (m > 67) m -= 12;
   for (let k = 0; k < 4; k++) voxBeep(t0 + k * bl, k === 0 ? 1600 : 1100, 0.035, 0.22);
@@ -527,6 +532,7 @@ async function voxGuided(st, ball, done, bars) {
   voxBeep(t0, 440 * Math.pow(2, (m - 81) / 12), bl * 3.5, 0.045, 'sawtooth');
   const fin = keep => {
     if (dead) return;
+    const tStop = ctx.currentTime;
     dead = true;
     cancelAnimationFrame(raf);
     clearTimeout(tm);
@@ -551,7 +557,19 @@ async function voxGuided(st, ball, done, bars) {
     }
     const cut = ctx.createBuffer(1, raw.length - a, sr);
     cut.getChannelData(0).set(raw.getChannelData(0).subarray(a));
-    done(cut);
+    /* the takes: every pass that was at least 60% sung (a pass cut short by STOP early on is dropped, unless it is the only one) */
+    const segs = [],
+      n = Math.max(1, Math.min(NT, Math.floor((Math.min(tStop, tE) - tS) / pass + 0.4))),
+      L = Math.floor((pass + 0.24) * sr);
+    for (let k = 0; k < n; k++) {
+      const s0 = Math.floor(k * pass * sr);
+      if (s0 >= cut.length - sr * 0.2) break;
+      const len = Math.min(L, cut.length - s0),
+        b = ctx.createBuffer(1, len, sr);
+      b.getChannelData(0).set(cut.getChannelData(0).subarray(s0, s0 + len));
+      segs.push(b);
+    }
+    done(segs[0] || cut, false, segs.length ? segs : [cut]);
   };
   if (hp)
     tm = setTimeout(
@@ -582,7 +600,10 @@ async function voxGuided(st, ball, done, bars) {
       st.textContent = now < t0 ? 'Get ready...' : 'Listen: ' + k + ' of 4. That note is your start.';
       ball.classList.remove('sing');
     } else {
-      st.textContent = '♪ SING! Bar ' + Math.min(BARS, Math.floor((now - tS) / (4 * bl)) + 1) + ' of ' + BARS;
+      const k = Math.min(NT - 1, Math.floor((now - tS) / pass)),
+        br = Math.min(BARS, Math.floor((now - tS - k * pass) / (4 * bl)) + 1);
+      st.textContent =
+        (NT > 1 ? '♪ Take ' + (k + 1) + ' of ' + NT + ' · bar ' : '♪ SING! Bar ') + br + ' of ' + BARS + (NT > 1 ? ' · tap STOP when you have a good one' : '');
       ball.classList.add('sing');
     }
     raf = requestAnimationFrame(tick);
@@ -591,6 +612,10 @@ async function voxGuided(st, ball, done, bars) {
   voxRun = {
     cancel() {
       fin(false);
+    },
+    /* keep what was sung; before the singing starts this is a cancel */
+    stop() {
+      fin(ctx.currentTime > tS + 0.5);
     }
   };
 }
@@ -997,7 +1022,7 @@ function voxSheet(i, tab) {
             : 'Loaded, ' + v.buf.duration.toFixed(1) + ' s. Trimmed and set to the right loudness for you.'
           : 'Tap REC. Four clicks and your starting note (low and high), then sing for 2 bars.'
       );
-      const got = (t, name, rec) => {
+      const got = (t, name, rec, noSave) => {
         v.buf = autoLoud(t);
         v.bufOrig = null;
         v.trim = null;
@@ -1010,11 +1035,12 @@ function voxSheet(i, tab) {
           v.fix = true;
           S.voxJust = i;
         }
-        try {
-          voxSave(v.buf, name, null);
-        } catch (e) {
-          quiet(e);
-        }
+        if (!noSave)
+          try {
+            voxSave(v.buf, name, null);
+          } catch (e) {
+            quiet(e);
+          }
         if (rec && !S.playing) start();
         else playVox(i, ctx.currentTime + 0.05);
         if (!rec) voxGuideSay('got');
@@ -1058,43 +1084,69 @@ function voxSheet(i, tab) {
         v.buf ? '● AGAIN' : '● REC',
         async () => {
           if (voxRun) {
-            voxRun.cancel();
+            voxRun.stop();
             return;
           }
           try {
             st.textContent = 'Starting the microphone...';
-            rb.textContent = '✕ CANCEL';
+            rb.textContent = '■ STOP';
             rb.classList.add('rec');
-            await voxGuided(st, ball, (buf, cancelled) => {
-              rb.textContent = v.buf ? '● AGAIN' : '● REC';
-              rb.classList.remove('rec');
-              if (cancelled) {
-                st.textContent = 'Cancelled. Tap REC to try again.';
-                return;
-              }
-              let rawPk = 0;
-              if (buf) for (const q of buf.getChannelData(0)) rawPk = Math.max(rawPk, Math.abs(q));
-              const t = buf && trimBuf(buf);
-              if (!t) {
-                st.textContent = 'Too quiet, nothing was kept. Sing a bit closer to the phone.';
-                return;
-              }
-              const nm =
-                'Recording ' +
-                new Date().toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-              /* v1.137 STUDIO: the take is cleaned up like a studio vocal before it is kept; Sgt. Groove says what he heard */
-              st.textContent = 'Studio cleanup...';
-              studioVox(t, rawPk)
-                .then(r => {
-                  got(r.buf, nm, true);
-                  sgtSay(studioTip(r.info));
-                  setTimeout(() => voxGuideSay('got'), 4500);
-                })
-                .catch(e => {
-                  quiet(e);
-                  got(t, nm, true);
+            /* v1.315 TAKES: keep singing over the loop, up to 3 passes; STOP when you have a good one. Every pass is a take,
+               the fullest one plays first, and TAKE 1 / 2 / 3 under REC let you hear and pick the others */
+            await voxGuided(
+              st,
+              ball,
+              (buf, cancelled, segs) => {
+                rb.textContent = v.buf ? '● AGAIN' : '● REC';
+                rb.classList.remove('rec');
+                if (cancelled) {
+                  st.textContent = 'Cancelled. Tap REC to try again.';
+                  return;
+                }
+                const T = [];
+                (segs || [buf]).forEach(sb => {
+                  if (!sb) return;
+                  let pk = 0;
+                  for (const q of sb.getChannelData(0)) pk = Math.max(pk, Math.abs(q));
+                  const t = trimBuf(sb);
+                  if (!t) return;
+                  /* the fullest take: how many 20 ms frames carry the voice (at least a tenth of the take's loudest frame) */
+                  const d = t.getChannelData(0),
+                    W = Math.floor(t.sampleRate * 0.02),
+                    F = [];
+                  for (let j = 0; j + W <= d.length; j += W) {
+                    let e = 0;
+                    for (let q = j; q < j + W; q += 4) e += d[q] * d[q];
+                    F.push(e);
+                  }
+                  const top = Math.max(...F, 1e-9);
+                  T.push({ t, pk, score: F.filter(e => e > top * 0.01).length });
                 });
-            });
+                if (!T.length) {
+                  st.textContent = 'Too quiet, nothing was kept. Sing a bit closer to the phone.';
+                  return;
+                }
+                const nm =
+                  'Recording ' +
+                  new Date().toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                /* v1.137 STUDIO: every take is cleaned up like a studio vocal; Sgt. Groove says what he heard */
+                st.textContent = 'Studio cleanup...';
+                Promise.all(T.map(x => studioVox(x.t, x.pk).catch(() => ({ buf: x.t, info: null }))))
+                  .then(R => {
+                    const best = T.reduce((a, x, j) => (x.score > T[a].score ? j : a), 0);
+                    VOX_TAKES = R.length > 1 ? { i, bufs: R.map(r => r.buf), pick: best, best, name: nm } : null;
+                    got(R[best].buf, nm, true);
+                    if (R[best].info) sgtSay(studioTip(R[best].info));
+                    setTimeout(() => voxGuideSay('got'), 4500);
+                  })
+                  .catch(e => {
+                    quiet(e);
+                    got(T[0].t, nm, true);
+                  });
+              },
+              2,
+              3
+            );
           } catch (e) {
             S.micBlocked = true;
             voxSheet(i, 'get');
@@ -1133,9 +1185,24 @@ function voxSheet(i, tab) {
               ? 'The earbuds mic records (sounds thinner, like a phone call).'
               : 'AUTO: with Bluetooth earbuds on, the phone mic records.';
       });
+      /* v1.315 the takes of the last recording: tap one to hear it in the groove; it becomes the vocal */
+      const tk =
+        VOX_TAKES && VOX_TAKES.i === i && v.name === VOX_TAKES.name
+          ? row(
+              ...VOX_TAKES.bufs.map((tb, j) => {
+                const x = btn('TAKE ' + (j + 1) + (j === VOX_TAKES.best ? ' ★' : ''), () => {
+                  VOX_TAKES.pick = j;
+                  got(tb, VOX_TAKES.name, true, true);
+                });
+                if (j === VOX_TAKES.pick) x.classList.add('on');
+                return x;
+              })
+            )
+          : null;
       b.append(
         st,
         row(rb, hb, mb),
+        ...(tk ? [tk] : []),
         ball,
         el('p', 'vlab', 'OTHER WAYS'),
         row(

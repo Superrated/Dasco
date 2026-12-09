@@ -406,7 +406,7 @@ function rateTodayPool() {
   const hum = [
     {
       id: 'today/pat/hum-4bars',
-      name: 'HUM IT · 4 BARS, TAKES, ◂ ▸ ▲ ▼ (try it on the hook, and on the bass)',
+      name: 'HUM IT · 4 BARS, KEEP GOING FOR 3 TAKES, ◂ ▸ ▲ ▼ (hook and bass; vocals take 3 takes too)',
       use: () => {
         rateDeal(1500, PACKS[0]);
         humSheet('lead');

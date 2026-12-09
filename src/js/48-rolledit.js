@@ -356,7 +356,7 @@ function humSheet(part) {
     takes = [];
   let pick = -1;
   sheet(b => {
-    const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum or sing your ' + word + ' for 4 bars.'),
+    const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum your ' + word + ' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'),
       ball = el('div', 'vball'),
       tk = el('div', 'frow humtakes'),
       tools = el('div', 'frow humtools');
@@ -383,41 +383,44 @@ function humSheet(part) {
       '🎤 HUM',
       async () => {
         if (busy) {
-          if (voxRun) voxRun.cancel();
+          if (voxRun) voxRun.stop();
           return;
         }
         busy = true;
-        rb.textContent = '✕ CANCEL';
+        rb.textContent = '■ STOP';
         try {
           if (S.playing) stop();
           await voxGuided(
             st,
             ball,
-            (buf, cancelled) => {
+            (buf, cancelled, segs) => {
               busy = false;
               rb.textContent = '🎤 AGAIN';
               if (cancelled) {
                 st.textContent = 'Cancelled. Tap HUM to try again.';
                 return;
               }
-              const pat = buf ? humApply(p, humNotes(buf, BARS * 16), BARS) : null;
-              if (!pat) {
+              /* every pass you hummed is a take; the one that fits the chords best plays (★); tap TAKE 1, 2, 3 to hear the others */
+              takes.length = 0;
+              (segs || [buf]).forEach(sb => {
+                const pat = sb ? humApply(p, humNotes(sb, BARS * 16), BARS) : null;
+                if (pat) takes.push({ pat, score: humScore(p, pat) });
+              });
+              if (!takes.length) {
                 st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
                 return;
               }
-              /* up to 3 takes; the one that fits the chords best plays (★) */
-              takes.push({ pat, score: humScore(p, pat) });
-              if (takes.length > 3) takes.shift();
               pick = takes.reduce((a, t, i) => (t.score > takes[a].score ? i : a), 0);
               humPut(p, takes[pick].pat);
               showTakes();
               tools.hidden = false;
               st.textContent =
-                (takes.length > 1 ? 'Take ' + (pick + 1) + ' fits best, it is playing. ' : 'That is your ' + word + ' now. ') +
+                (takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
                 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
               if (!S.playing) start();
             },
-            BARS
+            BARS,
+            3
           );
         } catch (e) {
           busy = false;
