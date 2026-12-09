@@ -31,7 +31,6 @@ const SGT_HINTS = {
     ['MIX', 'MIX: level, filter and grit for the bass.']
   ],
   keys: [
-    ['✨ FLOURISH', '✨ FLOURISH: a piano run or a rolled chord at the end of a phrase.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['MORE', 'MORE has every chord progression in the library.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],

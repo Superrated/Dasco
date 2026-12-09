@@ -7,9 +7,10 @@
      GUITAR  a chord slide from a semitone below, or a single-note hammer-on lick
    Cards marked "runs" do it often; the sound world adds its own signature flourish now and then (string runs in PHILLY, piano runs in NY...).
    Never more than two parts at once, and never over a drum break, a gap or a hush. Always in key. */
-const FL_PARTS = ['lead', 'hstr', 'keys', 'bass', 'chank'],
-  FL_FROM = { lead: 12, hstr: 8, keys: 10, bass: 12, chank: 12 },
-  FL_WORLD = { live: 'hstr', boogie: 'bass', italo: 'lead', cosmic: 'hstr', french: 'chank', ny: 'keys' };
+/* v1.216 after Wim's review: the chord flourishes are gone (nobody could hear what they added), the rest louder and clearer; bass in 8ths from beat 3 */
+const FL_PARTS = ['lead', 'hstr', 'bass', 'chank'],
+  FL_FROM = { lead: 12, hstr: 8, bass: 8, chank: 8 },
+  FL_WORLD = { live: 'hstr', boogie: 'bass', italo: 'lead', cosmic: 'hstr', french: 'chank', ny: 'bass' };
 const flRuns = p => (S.players[p] && S.players[p].spec && S.players[p].spec.runs) || 0,
   flCard = p => flRuns(p) > 0;
 /* at every bar start: which parts flourish at the end of this bar */
@@ -65,15 +66,17 @@ function flPlay(p, x) {
       up = k === 0,
       n = 4 - i;
     if (k === 1 && i === 0) return;
-    leadNote(t, scStep(T, up ? -n : n), d * 0.85, false, { kind: hookTone(), nodbl: 1, vel: 0.62 + 0.08 * i, orn: 1 });
+    leadNote(t, scStep(T, up ? -n : n), d * 0.85, false, { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 });
   } else if (p === 'hstr') {
-    const T = flTarget(x.nci, 74);
+    /* the run starts from a note of the scale (a chord tone outside the scale made the run sound off key) */
+    const T0 = flTarget(x.nci, 74),
+      T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
     if (k === 0) {
       /* scale run up over the last two beats into the next chord */
-      hsNote(t, scStep(T, i - 8), d * 0.9, 0, 0.55 + 0.05 * i);
+      hsNote(t, scStep(T, i - 8), d * 0.9, 0, 0.8 + 0.04 * i);
     } else {
       /* glissando: two 32nds per step over the next chord's tones, falling from high */
-      [0, 0.5].forEach((h, j) => hsNote(t + h * d, chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), d * 0.6, 0, 0.5));
+      [0, 0.5].forEach((h, j) => hsNote(t + h * d, chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), d * 0.6, 0, 0.75));
     }
   } else if (p === 'keys') {
     if (k === 0) {
@@ -90,20 +93,24 @@ function flPlay(p, x) {
   } else if (p === 'bass') {
     const R = bassRoot(x.ci),
       N = bassRoot(x.nci);
+    /* in 8ths over beats 3 and 4, so you hear it: the walk-up (root, then three steps up into the next root) or the octave bounce */
+    if (i % 2) return;
+    const j = i / 2;
     let m;
-    if (k === 0) m = i === 0 ? R : scStep(N, i - 4); /* walk-up: the root, then three steps into the next root */
-    else m = i % 2 ? R + 12 : R; /* octave jumps */
-    bassNote(t + x.f('bass'), m + 12 * kn('bass', 'oct', 0), d * 0.8, { len: 1 });
+    if (k === 0) m = j === 0 ? R : scStep(N, j - 4);
+    else m = j % 2 ? R + 12 : R;
+    bassNote(t + x.f('bass'), m + 12 * kn('bass', 'oct', 0), d * 1.6, { len: 2, v: 1 });
   } else if (p === 'chank') {
     if (k === 0) {
       /* chord slide: the next chord a semitone below on the "and" of beat 4, then into it on the bar line (the bar plays it) */
-      if (bs === 12) chankHit(t, chordNotes(x.ci, 60), 'm', false, 0.7);
-      if (bs === 14) chankHit(t, chordNotes(x.nci, 60).map(m => m - 1), 'R', false, 0.8, d * 1.8);
+      /* one slide only (two hits felt too busy), louder */
+      if (bs === 14) chankHit(t, chordNotes(x.nci, 60).map(m => m - 1), 'R', false, 1, d * 1.8);
     } else {
-      /* hammer-on lick: the third, a quick step up, back, and the fifth */
+      /* hammer-on lick in 8ths over beats 3 and 4: the third, a step up, back, and the fifth, louder */
+      if (i % 2) return;
       const r = chordTone(x.ci, 1, 64),
         L = [r, scStep(r, 1), r, chordTone(x.ci, 2, 64)];
-      chankHit(t, [L[i]], 'n', i % 2 === 1, 0.75);
+      chankHit(t, [L[i / 2]], 'n', i === 2, 1);
     }
   }
 }

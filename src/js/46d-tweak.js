@@ -1246,7 +1246,7 @@ function drawKnobs(p) {
   /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
      The buttons themselves move into the sheet, so they work exactly as before */
   /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
-  const MORE_KEEP = { lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/, keys: /RE-ROLL|FLOURISH|LENGTH|CHANGES|RHYTHM/ },
+  const MORE_KEEP = { lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/, keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS/ },
     MORE_NAME = { lead: 'HOOK', keys: 'CHORDS' };
   if (MORE_KEEP[p] && !simpleView()) {
     const KEEP = MORE_KEEP[p],

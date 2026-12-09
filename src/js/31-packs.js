@@ -218,7 +218,7 @@ const PACKS = [
     fill: ['conga', 'cowbell'],
     fillRate: 0.75,
     build: ['stringSwell', 'washBuild'],
-    drop: ['chime', 'chime'],
+    drop: ['dubDrop', 'dubDrop'],
     down: ['dub', 'powerDown'],
     mid: 'halfTime',
     brk: 'beatless',
@@ -257,7 +257,7 @@ const PACKS = [
     fill: ['kickRoll', 'rimRoll'],
     fillRate: 0.5,
     build: ['kickDrop', 'stripDown'],
-    drop: ['kickBack', 'kickBack'],
+    drop: ['kickClap', 'kickClap'],
     down: ['thinOut', 'gap'],
     mid: 'thin',
     brk: 'topsOnly',
@@ -274,7 +274,7 @@ const PACKS = [
     fill: ['clapRoll', 'tom'],
     fillRate: 1,
     build: ['revSnare', 'snareBuild'],
-    drop: ['tomFlam', 'tomFlam'],
+    drop: ['bassUp', 'bassUp'],
     down: ['gap', 'gap'],
     mid: 'none',
     brk: 'bassAlone',
@@ -1104,6 +1104,8 @@ function packBuild(pk, b, r) {
   }
   const id = (big && pk.build[1]) || pk.build[0];
   applyBuild(id, at);
+  /* v1.216 DRAMA, not volume (Wim): the band holds its breath for the last 8th before a drop into the HOOK or the PEAK; only the reverb tails ring */
+  if ((nk === 4 || nk === 6) && bu >= 2 && at(7)) at(7).dropGap = true;
   packOpen(at, pk);
   packStages(at, big || nk === 4 || nk === 6, bu !== 1, big);
   packTame(at, pk);
@@ -1167,6 +1169,7 @@ function packDown(pk, b, r) {
 function packLand(id, P) {
   const b = P[0];
   if (!b) return;
+
   if (id === 'crash') b.crash = true;
   else if (id === 'stab') {
     b.stab = true;
@@ -1185,12 +1188,15 @@ function packLand(id, P) {
     P[0].bassOct = -12;
     if (P[1]) P[1].bassOct = -12;
   } else if (id === 'filterSlam') {
-    b.sweep = 0.3;
+    b.sweep = 0.15;
+    b.crash = true;
   } else if (id === 'seqIn') {
     /* v1.211 MUNICH: no crash; the sequencer bass and the hats come back alone for a bar, the kick joins on bar 2 */
     b.crash = false;
     b.noKick = true;
-    b.sweep = Math.min(b.sweep || 1, 0.6);
+    b.sweep = Math.min(b.sweep || 1, 0.45);
+    /* the kick lands on bar 2 with the crash */
+    if (P[1]) P[1].crash = true;
   } else if (id === 'kickBack') {
     /* v1.211 WAREHOUSE JACK: no crash; for one bar only the kick, the bass and the percussion slam back, then the rest */
     b.crash = false;
@@ -1200,6 +1206,20 @@ function packLand(id, P) {
     /* v1.211 DEEP PLATEAU: no crash at all, the filter just opens over the first bar */
     b.crash = false;
     b.sweep = Math.min(b.sweep || 1, 0.55);
+  } else if (id === 'dubDrop') {
+    /* v1.216 COSMIC SLOW (the chime drop was too faint): a crash and a clap thrown into a long dub echo */
+    b.crash = true;
+    b.dubDrop = true;
+  } else if (id === 'kickClap') {
+    /* v1.216 WAREHOUSE JACK: a crash, a double kick and a stacked clap */
+    b.crash = true;
+    b.clapStack = true;
+    b.kickDbl = true;
+  } else if (id === 'bassUp') {
+    /* v1.216 ROLLER BOOGIE: the bass jumps up an octave for the first two bars of the drop, bouncy */
+    b.crash = true;
+    P[0].bassOct = 12;
+    if (P[1]) P[1].bassOct = 12;
   } else if (id === 'chime') {
     /* v1.211 COSMIC SLOW: a crash and a bell chord ringing high in the reverb */
     b.crash = true;
@@ -1471,6 +1491,8 @@ function packTaster(p) {
   if (!['seqIn', 'kickBack', 'softLand'].includes(dr)) crash(b2, 0.9);
   if (dr === 'boom') subBoom(b2);
   if (dr === 'chime') chimeSweep(b2);
+  if (dr === 'dubDrop') dubThrow(b2, ci);
+  if (dr === 'kickClap') kick(b2 - d * 0.5, 0.9);
   if (dr === 'tomFlam') {
     tomHit(b2 - 0.018, 'tomH', 0.8);
     tomHit(b2, 'tomL', 1);
@@ -1482,7 +1504,7 @@ function packTaster(p) {
       quiet(e);
     }
   if (dr === 'stab') stringStab(b2, ci);
-  if (dr === 'clapStack' || dr === 'kickBack') {
+  if (dr === 'clapStack' || dr === 'kickBack' || dr === 'kickClap') {
     clap(b2, 1);
     clap(b2 + 0.011, 0.8);
     clap(b2 + 0.024, 0.6);

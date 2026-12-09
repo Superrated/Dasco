@@ -284,7 +284,10 @@ const DROP_TAG = {
   kickBack: 'KICK SLAM',
   tomFlam: 'TOM DROP',
   chordHit: 'CHORD HIT',
-  softLand: 'SOFT LANDING'
+  softLand: 'SOFT LANDING',
+  dubDrop: 'DUB DROP',
+  kickClap: 'KICK + CLAP',
+  bassUp: 'BASS JUMPS UP'
 };
 function packTags(id) {
   if (S.packMoves === false) return ['PACK MOVES OFF'];

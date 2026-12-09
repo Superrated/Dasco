@@ -18,7 +18,7 @@ const GEN = {
       if (T.sn) e.sn = vel(T.sn, s);
       if (T.cp) e.cp = vel(T.cp, s);
       if (d > 0.15 && T.oh) e.oh = ohLate ? (s % 8 === 6 ? ohAt(s - 4) : 0) : vel(T.oh, s);
-      else if (d > 0.3 && ohNone && s % 8 === 6) e.oh = 0.5;
+      else if (d > 0.3 && ohNone && s % 8 === 6) e.oh = 0.65;
       if (d > 0.25) {
         if (T.ph) e.ph = vel(T.ph, s);
         if (T.ho) e.ho = vel(T.ho, s);
@@ -30,14 +30,15 @@ const GEN = {
       }
       if (T.ch && d > 0.3) {
         const v = vel(T.ch, s);
-        if (v && (d > 0.62 || s % 2 === 0)) e.ch = v;
+        /* v1.216 the hats sat too far back (Wim's review): written ones a fifth louder, never under 0.5 */
+        if (v && (d > 0.62 || s % 2 === 0)) e.ch = Math.min(1, Math.max(0.5, v * 1.2));
       }
       /* v1.1 26 reference songs: about 3.5 closed hats and 2.7 open hats a bar (ours had 2 and 4.3). Open hats only on the and of 2 and 4 (all four offbeats only when busy), the others and the empty 8ths become closed hats */
       if (!own && e.oh && s % 8 === 2 && d < 0.75) {
         e.ch = Math.max(e.ch || 0, 0.62);
         delete e.oh;
       }
-      if (!own && d > 0.3 && s % 2 === 0 && !e.oh && !e.ch) e.ch = s % 4 === 0 ? 0.5 : 0.4;
+      if (!own && d > 0.3 && s % 2 === 0 && !e.oh && !e.ch) e.ch = s % 4 === 0 ? 0.6 : 0.5;
       if (d > 0.6 && T.gh && s % 16 >= 8) e.gh = vel(T.gh, s);
       /* v1.1 template ghosts only in the second half of the bar, and only when busy */ if (d > 0.3 && T.rim)
         e.rim = vel(T.rim, s);

@@ -250,8 +250,6 @@ const RATE_FLOUR = [
   ['lead', 'orn', 'HOOK · GRACE NOTES AND TURNS'],
   ['hstr', 0, 'STRINGS · SCALE RUN UP'],
   ['hstr', 1, 'STRINGS · HARP SWEEP'],
-  ['keys', 0, 'CHORDS · GOSPEL RUN'],
-  ['keys', 1, 'CHORDS · ROLLED CHORD'],
   ['bass', 0, 'BASS · WALK-UP'],
   ['bass', 1, 'BASS · OCTAVE JUMPS'],
   ['chank', 0, 'GUITAR · CHORD SLIDE'],

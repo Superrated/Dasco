@@ -964,22 +964,28 @@ function kit() {
    Now the kits on the cards you are dealt, and the ones in your groove, are built ahead, one at a time, when the phone is idle */
 const KIT_Q = [];
 let kitQBusy = false;
-function kitWarm(kind, n) {
+function kitWarm(kind, n, key) {
   if (!n || !ctx) return;
-  const id = n + '|' + S.key;
-  if ((kind === 'd' ? KITS : PKITS)[id] || KIT_Q.some(q => q[0] === kind && q[1] === n)) return;
-  KIT_Q.push([kind, n]);
+  key = key == null ? S.key : key;
+  const id = n + '|' + key;
+  if ((kind === 'd' ? KITS : PKITS)[id] || KIT_Q.some(q => q[0] === kind && q[1] === n && q[2] === key)) return;
+  KIT_Q.push([kind, n, key]);
   kitPump();
 }
 function kitPump() {
   if (kitQBusy || !KIT_Q.length || !ctx) return;
   kitQBusy = true;
   heavyRun(() => {
-    const [k, n] = KIT_Q.shift();
+    const [k, n, key] = KIT_Q.shift(),
+      k0 = S.key;
     try {
+      /* built for that key (a song's KEY UP needs the kit two semitones up ready before the drop) */
+      S.key = key;
       if (ctx) k === 'd' ? kitBy(n) : percKitBy(n);
     } catch (e) {
       quiet(e);
+    } finally {
+      S.key = k0;
     }
     kitQBusy = false;
     kitPump();
@@ -989,6 +995,11 @@ const kitWarmGroove = () => {
   try {
     kitWarm('d', kitName());
     kitWarm('p', percKind());
+    /* v1.216 in a song, the key-up kits too (the stutter on some drops was the kit being built for the new key right there) */
+    if (S.mode === 'track') {
+      kitWarm('d', kitName(), (S.key + 2) % 12);
+      kitWarm('p', percKind(), (S.key + 2) % 12);
+    }
   } catch (e) {
     quiet(e);
   }

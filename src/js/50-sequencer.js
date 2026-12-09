@@ -40,6 +40,11 @@ function start() {
   }
   S.playing = true;
   keepAwake(true);
+  try {
+    kitWarmGroove();
+  } catch (e) {
+    quiet(e);
+  }
   S.nextT = ctx.currentTime + 0.08;
   S.vstep = 0;
   S.abs = 0;
@@ -409,6 +414,13 @@ function barStart(t, x) {
       clap(t + 0.011, 0.8);
       clap(t + 0.024, 0.6);
     }
+    if (b.kickDbl) kick(t - x.d * 0.5, 0.9);
+    if (b.dubDrop)
+      try {
+        dubThrow(t, x.ci);
+      } catch (e) {
+        quiet(e);
+      }
     if (b.voxHit) {
       const k = S.vox.findIndex(q => q.buf);
       if (k >= 0) playVox(k, t);
@@ -734,6 +746,8 @@ function schedStep(t) {
       quiet(e);
       S.flNow = null;
     }
+  /* v1.216 the breath before a drop: the last 8th of the bar is silent (the parts rest; the clock still moves on, see advance below) */
+  let rest = !!(track && b && b.dropGap && x.bs >= 14);
   /* v1.215 THE END: the last bar of a song (AUTO, the last block) is one final hit on the one (crash, kick, the chord held, the bass root),
      then the band rests for the rest of the bar before the song starts over. A clear ending instead of running straight into the intro */
   if (track && b && S.auto && S.pbar === 7 && !S.revShort && S.songPos === songOrder().length - 1 && S.songEndHit !== false) {
@@ -747,9 +761,10 @@ function schedStep(t) {
         quiet(e);
       }
     }
-    return;
+    rest = true;
   }
   /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
+  if (!rest)
   for (const p of PLAY_ORDER)
     if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
       if (b && x.bs === 0 && S.flyIn && S.flyIn.includes(p)) {
@@ -769,7 +784,7 @@ function schedStep(t) {
       else PLAY[p](x);
     }
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
-  if (S.hookDbl && !x.on('bass') && x.on('lead')) {
+  if (!rest && S.hookDbl && !x.on('bass') && x.on('lead')) {
     x.shadowOnly = true;
     try {
       PLAY.bass(x);
