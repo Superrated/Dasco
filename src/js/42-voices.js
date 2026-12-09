@@ -115,6 +115,7 @@ function subNote(t, m, len, o) {
   };
 }
 function bassNote(t, m, len, o) {
+  m = chordFix(m, S.ciNow);
   if (M.bassBite) M.bassBite.gain.setTargetAtTime(biteFor(), t, 0.02);
   o = o || {};
   /* v1.003: nothing under E1 (41 Hz): below it phones and most speakers play nothing, it only eats loudness */ while (
@@ -953,6 +954,7 @@ const LEAD_PARTNER = {
 };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
+  m = chordFix(m, S.ciNow);
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
@@ -1176,6 +1178,7 @@ function hsPitch(e, ci, nci) {
   return out;
 }
 function hsNote(t, m, len, slide, vel) {
+  m = chordFix(m, S.ciNow);
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   m = drift(m, t);

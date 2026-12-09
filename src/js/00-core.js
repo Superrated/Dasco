@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.402';
+const VERSION = '1.403';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -251,6 +251,24 @@ const bassBase = () => bassTonic();
 function snap(m) {
   const pc = (((m - S.key) % 12) + 12) % 12;
   return SCALE.includes(pc) ? m : m - 1;
+}
+/* v1.403 CHORD FIX: the chord shapes are fixed minor-key shapes, so in a dorian, major or mixolydian key a chord can hold a note outside
+   the scale (MOODY's iv m9 has A-flat where dorian has A). Any part that picks notes from the scale could then land a semitone from it.
+   A scale note a semitone from such an outside chord note becomes that chord note; every other note is left alone */
+function chordFix(m, ci) {
+  if (ci == null || !CH[ci] || typeof SCALE === 'undefined') return m;
+  const pc = q => ((q % 12) + 12) % 12,
+    sc = SCALE.map(x => (x + S.key) % 12),
+    p = pc(m);
+  if (!sc.includes(p)) return m;
+  const rp = S.key + CH[ci].off;
+  for (const t of CH[ci].v.concat(CH[ci].t)) {
+    const c = pc(rp + t);
+    if (sc.includes(c)) continue;
+    if (pc(c - p) === 1) return m + 1;
+    if (pc(p - c) === 1) return m - 1;
+  }
+  return m;
 }
 function chordNotes(ci, base, full) {
   const rp = (S.key + CH[ci].off) % 12;
