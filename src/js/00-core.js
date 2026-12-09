@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.214';
+const VERSION = '1.215';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -195,7 +195,11 @@ const bassFollows = () => S.bassFollow !== false && chordsPicked();
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;
 const slotRaw = bar => (S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S.slots[((bar % 4) + 4) % 4]);
-const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar));
+/* v1.215 CHORUS LIFT: in the HOOK and the PEAK the progression starts on its third chord (i-VI-III-VII becomes III-VII-i-VI), so the chorus
+   feels like a new place with the same chords. Only when the progression has 3 or more different chords, and only in a song */
+const chorusRot = () =>
+  S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3 ? 2 * (S.chordRate === 2 ? 2 : 1) : 0;
+const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
 /* the two vamp chords, by scale: the pair that shares the fewest chords with the verse wins (first pair on a tie); never a diminished chord */
 const VB_PAIRS = {
   aeolian: [

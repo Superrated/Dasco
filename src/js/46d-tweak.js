@@ -850,7 +850,23 @@ function drawKnobs(p) {
           drawKnobs(p);
         },
         has && fo
-      )
+      ),
+      /* v1.215 ANSWERS HOOK: while the hook plays, the bass keeps only its notes on the beat; in the hook's gaps it plays its full line */
+      (() => {
+        const ab = kchip(
+          'cyc',
+          'ANSWERS HOOK',
+          S.bassAnswer ? 'ON' : 'OFF',
+          () => {
+            S.bassAnswer = !S.bassAnswer;
+            kset(ab, S.bassAnswer ? 'ON' : 'OFF', !!S.bassAnswer);
+            sgtSay(S.bassAnswer ? 'The bass and the hook take turns: it plays in the gaps.' : 'The bass plays its full line again.');
+            saveSoon();
+          },
+          !!S.bassAnswer
+        );
+        return ab;
+      })()
     );
   }
   /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES, AMP and WITH THE CHORDS */

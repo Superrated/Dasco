@@ -18,6 +18,7 @@ const SGT_HINTS = {
     ['UNDO', 'UNDO takes back your last change.']
   ],
   bass: [
+    ['ANSWERS HOOK', 'ANSWERS HOOK: the bass rests while the hook plays and fills its gaps.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: one note under every chord. Hypnotic.'],

@@ -591,6 +591,16 @@ function setCi(x) {
   S.ciNow = x.ci;
   S.bsNow = x.bs;
 }
+/* is the hook playing a note on this 16th (one that starts here or still rings from the 3 before)? */
+function hookBusy(x) {
+  const P = x.pat('lead');
+  if (!P || !P.length) return false;
+  for (let k = 0; k < 4; k++) {
+    const e = P[(x.s - k + P.length) % P.length];
+    if (e && (k === 0 || (e.len || 1) > k)) return true;
+  }
+  return false;
+}
 const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'keys', 'chank']; /* v1.108 chords before guitar: the guitar answers where the chords really land (also when they are pushed) */
 function schedStep(t) {
   const d = sd(),
@@ -724,6 +734,21 @@ function schedStep(t) {
       quiet(e);
       S.flNow = null;
     }
+  /* v1.215 THE END: the last bar of a song (AUTO, the last block) is one final hit on the one (crash, kick, the chord held, the bass root),
+     then the band rests for the rest of the bar before the song starts over. A clear ending instead of running straight into the intro */
+  if (track && b && S.auto && S.pbar === 7 && !S.revShort && S.songPos === songOrder().length - 1 && S.songEndHit !== false) {
+    if (x.bs === 0) {
+      crash(x.t, 1);
+      kick(x.t, 1, 1);
+      try {
+        keysNote(x.t, chordNotes(x.ci, 55), 12 * x.d, { vel: 0.1 });
+        bassNote(x.t + x.f('bass'), bassRoot(x.ci) + 12 * kn('bass', 'oct', 0), 12 * x.d, { len: 2, tone: '0' });
+      } catch (e) {
+        quiet(e);
+      }
+    }
+    return;
+  }
   /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
   for (const p of PLAY_ORDER)
     if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
@@ -1018,6 +1043,9 @@ const PLAY = {
     }
     const e = x.pat('bass')[x.s];
     if (!e) return;
+    /* v1.215 BASS ANSWERS THE HOOK (an option on the bass, off by default): while the hook plays a note, the bass keeps only its notes on the beat
+       and rests between them; in the hook's gaps it plays its full line, so the two take turns */
+    if (S.bassAnswer && !x.shadowOnly && x.bs % 4 !== 0 && !e.nx && x.on('lead') && hookBusy(x)) return;
     let m;
     /* the bass gives way: a dead note that lands on the clap is left out */
     if (e.ghost) {
@@ -1515,7 +1543,10 @@ function strLane(n) {
   let o = [...new Set(n.map(m => (m < 79 ? m + 12 : m)).filter(m => m <= 93))].sort((a, b) => a - b);
   return o.length >= 2 ? o : n;
 }
+/* v1.215 STRINGS BY SECTION: in the HOOK and the PEAK the strings hold (notes 1.7x longer, hits become bowed chords), in the verses they stay short stabs */
+const strSec = () => (S.mode !== 'track' || !S.plan ? 1 : S.blk === 4 || S.blk === 6 ? 1.7 : S.blk === 2 || S.blk === 3 ? 0.7 : 1);
 function playStr(e, t, d, ci, nci) {
+  const SEC = strSec();
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
@@ -1537,7 +1568,7 @@ function playStr(e, t, d, ci, nci) {
       /* v1.003: these hits are written down too (MIDI export) */ MT('hstr', t, n, 0.2, 0.8 * (e.v || 1));
       SP.stab(t, ci, n, (e.v || 1) * HI);
     } else
-      keysNote(t, n, 0.08 + 0.2 * mo, {
+      keysNote(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC), {
         /* MOTION: short jabs to longer bowed chords */ forceStr: 1,
         stab: 1,
         reg: SP.reg,
@@ -1563,7 +1594,7 @@ function playStr(e, t, d, ci, nci) {
         a: (SP.a || 0.14) * (0.6 + mo * 3),
         lv: SW
       });
-  } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6), 0);
+  } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6) * SEC, 0);
   else if (e.t === 'run') hsNote(t, pcNear(S.key, 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7), d * 0.9, 0);
   else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
@@ -1574,7 +1605,7 @@ function playStr(e, t, d, ci, nci) {
     hsNote(
       t,
       hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
-      e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1),
+      e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
       e.slide,
       e.vl != null ? VEL_GAIN[e.vl] : undefined
     );
