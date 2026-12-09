@@ -1162,7 +1162,21 @@ function drawKnobs(p) {
       rc.style.height = 'min(34vh,260px)';
       feelDrag(rc);
     }
-    /* v1.0: the roll only shows the part; write your own notes in MINE → WRITE */ requestAnimationFrame(sizeRoll);
+    /* v1.303 one place to edit notes: tap the roll and the writer opens on that bar, starting from what you hear */
+    if (p !== 'feel' && MINE_W[p])
+      rc.addEventListener('click', e => {
+        const r = rc.getBoundingClientRect(),
+          f = Math.max(0, Math.min(0.999, (e.clientX - r.left - 30) / Math.max(1, r.width - 30)));
+        ensureAudio();
+        S.mineLive = false;
+        mineSheet(p, 'write');
+        const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
+        if (go) go.click();
+        S.mineBar = Math.floor(f * 4);
+        S.mineStep = null;
+        mineSheet(p, 'write');
+      });
+    requestAnimationFrame(sizeRoll);
   }
   if (p !== 'key' && p !== 'feel' && p !== 'sample' && S.walk.cards[p] && S.walk.cards[p].length > 1) {
     const P = S.players[p],

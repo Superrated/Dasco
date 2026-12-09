@@ -251,6 +251,18 @@ function drawRoll() {
     g.fillStyle = '#f3e6d0';
     g.fillRect(X(S.ui.s % 64), 0, Math.max(2, 1.5 * d), H);
   }
+  /* v1.303 the roll is the way in to editing: a small label says so */
+  if (MINE_W[p]) {
+    g.font = 600 * 1 + ' ' + 10 * d + 'px system-ui, sans-serif';
+    g.textBaseline = 'bottom';
+    const t = '✏ TAP A NOTE TO EDIT',
+      w = g.measureText(t).width;
+    g.fillStyle = 'rgba(29,20,24,.8)';
+    g.fillRect(W - w - 10 * d, H - 16 * d, w + 8 * d, 14 * d);
+    g.fillStyle = '#f3e6d0';
+    g.fillText(t, W - w - 6 * d, H - 3 * d);
+    g.textBaseline = 'middle';
+  }
 }
 
 /* the pocket: one beat, zoomed in. Each part sits early or late by its FEEL offset; the haze shows the HUMAN looseness */
