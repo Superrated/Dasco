@@ -867,7 +867,7 @@ function handPlan(P, k, pk) {
     b.hand = { p, a: +at(i / n).toFixed(3), z: +at((i + 1) / n).toFixed(3) };
   });
 }
-const PACK_VAMP = { munich: 1, italo: 1, rink: 1, sunset: 1, philly: 1, modern: 1, cosmic: 1, plateau: 1 },
+const PACK_VAMP = {} /* v1.415 Wim: dropped NEW CHORDS from the song packs (was munich, italo, rink, sunset, philly, modern, cosmic, plateau) */,
   PACK_STRIP = { munich: 1, italo: 1, rink: 1, garage: 1 };
 /* BIG FINISH: in these packs the strings double the hook an octave up through the last PEAK (slow hooks only: a fast arp on strings turns to mush) */
 const PACK_STRDBL = { philly: 1, sunset: 1, rink: 1, italo: 1 };

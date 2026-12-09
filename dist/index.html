@@ -7231,7 +7231,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.414';
+const VERSION = '1.415';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -14881,7 +14881,7 @@ function handPlan(P, k, pk) {
     b.hand = { p, a: +at(i / n).toFixed(3), z: +at((i + 1) / n).toFixed(3) };
   });
 }
-const PACK_VAMP = { munich: 1, italo: 1, rink: 1, sunset: 1, philly: 1, modern: 1, cosmic: 1, plateau: 1 },
+const PACK_VAMP = {} /* v1.415 Wim: dropped NEW CHORDS from the song packs (was munich, italo, rink, sunset, philly, modern, cosmic, plateau) */,
   PACK_STRIP = { munich: 1, italo: 1, rink: 1, garage: 1 };
 /* BIG FINISH: in these packs the strings double the hook an octave up through the last PEAK (slow hooks only: a fast arp on strings turns to mush) */
 const PACK_STRDBL = { philly: 1, sunset: 1, rink: 1, italo: 1 };
