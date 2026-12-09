@@ -791,37 +791,95 @@ const GTR_SKIP = [21],
     return ok[Math.floor(Math.random() * ok.length)];
   };
 /* HOOKS: a hook that is in the library twice is dealt once; FIFTH BOUNCE (WAH RIFF's rhythm), SLAP POPS (FUNK RIFF's) and PUSH STAB (one note, every bar the same) rest */
-const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB'];
-/* v1.319 HOOKS THAT GRAB YOU: a catchiness score from 0 to 1 for a written hook, from what makes a hook stick (Wim's ratings and the hook research):
-   the rhythm comes back (bar 1 again in bar 2 or 3), a handful of notes a bar with air around them, some notes off the beat, a compact range
-   with one clear top note, mostly steps plus one leap, two to six different notes. Arps and chops are busy by nature, stabs and calls sparse
-   by nature, so their ranges are their own. The deal weighs every hook by its score to the 4th power: the catchiest come round far more often,
-   the rest still now and then */
+/* v1.320 CHORD TOP and ROLLED CHORDS rest too: the lowest catchiness of the riffs and piano hooks, and Wim gave the rolled chord one star */
+const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB', 'CHORD TOP', 'ROLLED CHORDS'];
+/* v1.319 HOOKS THAT GRAB YOU: a catchiness score from 0 to 1 for a written hook. v1.320 rebuilt on the research:
+   - repetition predicts how fast a melody is recognized (Van Balen, Burgoyne et al., ISMIR 2015), and a repeated interval pattern is
+     remembered better than a repeated contour: rep (the rhythm of bar 1 comes back) and intRep (the same four-note interval figure twice);
+   - earworms have a common shape, climbing then falling, plus one distinctive interval: a leap or repeated notes (Jakubowski et al. 2016): arch, odd;
+   - medium syncopation makes people want to move most (Witek et al. 2014): sync; the 3+3+2 tresillo and the note pushed before the bar: tres;
+   - and from Wim's ratings: a handful of notes with air around them, a compact range with one top note.
+   Arps and chops are busy by nature, stabs and calls sparse by nature, so their ranges are their own. The deal weighs every hook by its score
+   to the 4th power: the catchiest come round far more often, the rest still now and then */
 function hookCatch(H) {
-  const busy = H.r === 'ARP' || H.r === 'CHOP', few = H.r === 'STAB' || H.r === 'CALL' || /ONE NOTE|TWO NOTE/.test(H.n || '');
-  const ev = (H.ev || []).filter(e => e && e[0] != null);
+  const busy = H.r === 'ARP' || H.r === 'CHOP',
+    few = H.r === 'STAB' || H.r === 'CALL' || /ONE NOTE|TWO NOTE/.test(H.n || '');
+  const ev = (H.ev || []).filter(e => e && e[0] != null).slice().sort((a, b) => a[0] - b[0]);
   if (ev.length < 2) return 0;
   const bell = (x, lo, hi, w) => (x >= lo && x <= hi ? 1 : Math.exp(-Math.pow((x < lo ? lo - x : x - hi) / w, 2)));
-  const L = Math.max(32, Math.ceil((Math.max(...ev.map(e => e[0])) + 1) / 16) * 16), nb = L / 16;
+  const L = Math.max(32, Math.ceil((Math.max(...ev.map(e => e[0])) + 1) / 16) * 16),
+    nb = L / 16;
   const bars = [...Array(nb)].map((_, b) => new Set(ev.filter(e => Math.floor(e[0] / 16) === b).map(e => e[0] % 16)));
-  const jac = (a, b) => { const u = new Set([...a, ...b]); if (!u.size) return 0; let i = 0; a.forEach(x => b.has(x) && i++); return i / u.size; };
+  const jac = (a, b) => {
+    const u = new Set([...a, ...b]);
+    if (!u.size) return 0;
+    let i = 0;
+    a.forEach(x => b.has(x) && i++);
+    return i / u.size;
+  };
+  /* repetition (the strongest predictor of a recognizable melody): the rhythm of bar 1 comes back */
   const rep = Math.max(nb > 1 ? jac(bars[0], bars[1]) : 0, nb > 2 ? jac(bars[0], bars[2]) : 0, nb > 3 ? jac(bars[1], bars[3]) : 0);
   const n = ev.length / nb;
-  const slots = new Set(ev.map(e => e[0] >> 1)), empty = 1 - slots.size / (L / 2);
+  const slots = new Set(ev.map(e => e[0] >> 1)),
+    empty = 1 - slots.size / (L / 2);
+  /* medium syncopation (the inverted U of groove research) */
   const sync = ev.filter(e => e[0] % 4 !== 0).length / ev.length;
-  const d = ev.map(e => e[1] + (e[4] || 0) * 0.5), rg = Math.max(...d) - Math.min(...d);
-  const top = Math.max(...d), peak = d.filter(x => x === top).length / d.length;
-  const iv = d.slice(1).map((x, i) => Math.abs(x - d[i])), steps = iv.length ? iv.filter(x => x <= 2).length / iv.length : 1;
-  const leap = iv.some(x => x >= 3) ? 1 : 0.7;
+  const d = ev.map(e => e[1] + (e[4] || 0) * 0.5),
+    rg = Math.max(...d) - Math.min(...d);
+  const top = Math.max(...d),
+    peak = d.filter(x => x === top).length / d.length;
+  const iv = d.slice(1).map((x, i) => x - d[i]),
+    av = iv.map(Math.abs),
+    steps = av.length ? av.filter(x => x <= 2).length / av.length : 1;
+  /* a repeated INTERVAL pattern (four notes moving the same way twice) is remembered better than a repeated contour */
+  const grams = {};
+  for (let i = 0; i + 2 < iv.length; i++) {
+    const k = iv.slice(i, i + 3).join(',');
+    grams[k] = (grams[k] || 0) + 1;
+  }
+  const gN = Math.max(1, iv.length - 2),
+    intRep = Object.values(grams).reduce((a, c) => a + (c > 1 ? c : 0), 0) / gN;
+  /* the common shape: the first half climbs, the second comes down (an arch) */
+  const half = L / 2,
+    A = ev.filter(e => e[0] < half).map(e => e[1]),
+    B = ev.filter(e => e[0] >= half).map(e => e[1]),
+    up = A.length > 1 && Math.max(...A.slice(1)) >= A[0] && A.at(-1) >= A[0],
+    dn = B.length > 1 && B.at(-1) <= Math.max(...B),
+    arch = up && dn ? 1 : up || dn ? 0.75 : 0.5;
+  /* one thing that stands out: a leap of a 4th or more, or the same note three times running */
+  let rr = 0,
+    run3 = false;
+  for (let i = 1; i < d.length; i++) {
+    rr = d[i] === d[i - 1] ? rr + 1 : 0;
+    if (rr >= 2) run3 = true;
+  }
+  const odd = av.some(x => x >= 3) || run3 ? 1 : 0.6;
+  /* a 3+3+2 (tresillo) cell or a note pushed just before the bar: the most common syncopations in pop and house */
+  const tres = bars.some(b => (b.has(0) && b.has(3) && b.has(6)) || (b.has(3) && b.has(6)) || b.has(14) || b.has(15)) ? 1 : 0.7;
   const pitches = new Set(d).size;
   const parts = {
-    rep: bell(rep, 0.45, 0.95, 0.2), notes: busy ? bell(n, 2.5, 16, 3) : few ? bell(n, 1, 6, 2) : bell(n, 2.5, 7, 2.5), space: busy ? 1 : bell(empty, 0.35, 0.85, 0.15),
-    sync: bell(sync, 0.25, 0.75, 0.15), range: few ? 1 : bell(rg, 2, busy ? 14 : 8, 3), peak: few || busy ? 1 : bell(peak, 0, 0.3, 0.15),
-    steps: few ? 1 : bell(steps, 0.5, 0.95, 0.2) * leap, pitches: few || busy ? bell(pitches, 1, 8, 2) : bell(pitches, 2, 6, 2)
+    rep: bell(rep, 0.45, 0.95, 0.2),
+    intRep: few ? 1 : bell(intRep, 0.25, 1, 0.2),
+    notes: busy ? bell(n, 2.5, 16, 3) : few ? bell(n, 0.5, 6, 1.5) : bell(n, 2.5, 7, 2.5),
+    space: busy ? 1 : bell(empty, 0.35, 0.85, 0.15),
+    /* stabs and calls may sit entirely between the beats (an off-beat call against four on the floor is the groove itself) */
+    sync: few ? bell(sync, 0.25, 1, 0.15) : bell(sync, 0.25, 0.8, 0.15),
+    tres,
+    range: few ? 1 : bell(rg, 2, busy ? 14 : 8, 3),
+    peak: few || busy ? 1 : bell(peak, 0, 0.3, 0.15),
+    arch: few || busy ? 1 : arch,
+    steps: few ? 1 : bell(steps, 0.5, 0.95, 0.2),
+    odd: busy || few ? 1 : odd,
+    pitches: few || busy ? bell(pitches, 1, 8, 2) : bell(pitches, 2, 6, 2)
   };
-  const W = { rep: 1.5, notes: 1, space: 1.2, sync: 1, range: 0.8, peak: 0.6, steps: 0.8, pitches: 0.8 };
-  let s = 0, w = 0; for (const k in parts) { s += parts[k] * W[k]; w += W[k]; }
-  return +(s / w).toFixed(3);
+  const W = { rep: 1.5, intRep: 1, notes: 1, space: 1.2, sync: 1, tres: 0.5, range: 0.6, peak: 0.5, arch: 0.8, steps: 0.6, odd: 0.6, pitches: 0.7 };
+  let sm = 0,
+    w = 0;
+  for (const k in parts) {
+    sm += parts[k] * W[k];
+    w += W[k];
+  }
+  return +(sm / w).toFixed(3);
 }
 const HOOK_CATCH = [];
 const hookCatchAt = i => (HOOK_CATCH[i] ??= hookCatch(HOOK_LIB[i]));

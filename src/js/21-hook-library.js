@@ -2873,3 +2873,91 @@ HOOK_LIB.forEach(H => {
     }
   ].forEach(H => HOOK_LIB.push({ mode: 'chord', snd: [], ...H }));
 }
+/* v1.320 HOOKS FROM THE RESEARCH (what makes a hook stick):
+   - repetition is the strongest predictor of a recognizable melody (Van Balen, Burgoyne et al., ISMIR 2015: "melodic repetitivity"),
+     and a repeated INTERVAL pattern is remembered better than a repeated contour (pattern-encoding studies): bar 3 = bar 1, and SEQUENCE
+     moves the same interval pattern up a step;
+   - earworms have a common overall shape, rising first and falling after, plus one distinctive interval: a leap or repeated notes
+     (Jakubowski et al. 2016): ARCH MOTIF, REPEAT AND LEAP, OCTAVE PICKUP;
+   - medium syncopation is what makes people want to move (Witek et al. 2014), and the 3+3+2 tresillo is the most common syncopation in pop:
+     TRESILLO CALL, DOUBLE TRESILLO, ANTICIPATED ONE;
+   - call and response: the answer keeps the rhythm and changes the pitch, often an octave (OCTAVE ANSWER).
+   Written in chord notes (0 root, 1 third, 2 fifth, 3 seventh, 4 root up, 5 third up, 6 fifth up), so they fit any chords. */
+{
+  const bars = (...b) => b.flatMap((bar, i) => bar.map(([s, c, l, f]) => [i * 16 + s, c, l, f || ''])).sort((a, b) => a[0] - b[0]);
+  const T1 = [[0, 0, 2], [3, 1, 2], [6, 2, 2, 'a']],
+    A1 = [[0, 0, 1], [2, 1, 1], [4, 2, 2, 'a'], [10, 2, 1], [12, 4, 2]],
+    O1 = [[0, 4, 3, 'a'], [6, 2, 1], [8, 4, 2], [14, 0, 1]],
+    R1 = [[0, 2, 1], [2, 2, 1], [4, 2, 1], [6, 5, 3, 'a']],
+    C1 = [[0, 2, 1], [2, 1, 1], [4, 0, 2, 'a'], [8, 1, 2]],
+    D1 = [[0, 0, 1, 'a'], [3, 2, 1], [6, 4, 1, 'a'], [9, 2, 1], [12, 0, 1, 'a'], [14, 1, 1]],
+    S1 = [[3, 4, 1], [6, 4, 1, 'a'], [15, 5, 2, 'a']];
+  [
+    {
+      n: 'TRESILLO CALL',
+      r: 'CALL',
+      d: 'three notes on the 3+3+2, rising; the answer falls',
+      ev: bars(T1, [[0, 2, 2], [3, 1, 2], [6, 0, 3]], T1, [[0, 2, 2], [3, 3, 2], [6, 4, 4, 'a']]),
+      echo: 0.2
+    },
+    {
+      n: 'ARCH MOTIF',
+      r: 'RIFF',
+      d: 'climbs to a peak, then comes down home',
+      ev: bars(A1, [[0, 5, 2, 'a'], [4, 4, 1], [6, 2, 2], [10, 1, 1], [12, 0, 2]], A1, [[0, 5, 2, 'a'], [4, 4, 1], [6, 2, 1], [8, 1, 1], [10, 0, 4]]),
+      echo: 0.12
+    },
+    {
+      n: 'OCTAVE PICKUP',
+      r: 'RIFF',
+      d: 'a low pickup that leaps an octave onto the one',
+      ev: bars(O1, [[0, 4, 3, 'a'], [6, 5, 1], [8, 4, 2], [14, 0, 1]], O1, [[0, 4, 3, 'a'], [6, 2, 1], [8, 1, 1], [10, 0, 4]]),
+      echo: 0.12
+    },
+    {
+      n: 'REPEAT AND LEAP',
+      r: 'CALL',
+      d: 'one note three times, then a leap up',
+      ev: bars(R1, [[6, 4, 1], [8, 2, 2], [12, 1, 2]], R1, [[6, 4, 1], [8, 2, 1], [10, 1, 1], [12, 0, 3]]),
+      echo: 0.2
+    },
+    {
+      n: 'SEQUENCE',
+      r: 'RIFF',
+      d: 'the same little figure, a step higher each bar, then home',
+      ev: bars(
+        [[0, 0, 1], [3, 1, 1], [6, 2, 2, 'a'], [10, 1, 2]],
+        [[0, 1, 1], [3, 2, 1], [6, 3, 2, 'a'], [10, 2, 2]],
+        [[0, 2, 1], [3, 3, 1], [6, 4, 2, 'a'], [10, 3, 2]],
+        [[0, 4, 2, 'a'], [4, 2, 2], [8, 0, 4]]
+      ),
+      echo: 0.1
+    },
+    {
+      n: 'ANTICIPATED ONE',
+      r: 'STAB',
+      d: 'stabs that land just before the one and hold over it',
+      ev: bars(S1, [[6, 4, 1], [10, 4, 1], [15, 4, 2, 'a']], S1, [[3, 4, 1], [6, 5, 1, 'a'], [10, 6, 1], [15, 4, 2, 'a']]),
+      echo: 0.15
+    },
+    {
+      n: 'OCTAVE ANSWER',
+      r: 'CALL',
+      d: 'a call, answered by the same call an octave up',
+      ev: bars(C1, [[0, 6, 1], [2, 5, 1], [4, 4, 2, 'a'], [8, 5, 2]], C1, [[0, 6, 1], [2, 5, 1], [4, 4, 1], [6, 2, 1], [8, 0, 4]]),
+      echo: 0.18
+    },
+    {
+      n: 'DOUBLE TRESILLO',
+      r: 'RIFF',
+      d: 'a 3+3+3+3+2+2 riff on two or three notes',
+      ev: bars(
+        D1,
+        [[0, 0, 1, 'a'], [3, 2, 1], [6, 4, 1, 'a'], [9, 2, 1], [12, 1, 1, 'a'], [14, 2, 1]],
+        D1,
+        [[0, 0, 1, 'a'], [3, 2, 1], [6, 4, 1, 'a'], [9, 5, 1], [12, 4, 2, 'a']]
+      ),
+      echo: 0.08
+    }
+  ].forEach(H => HOOK_LIB.push({ mode: 'chord', snd: [], ...H }));
+}

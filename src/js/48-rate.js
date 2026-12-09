@@ -413,6 +413,24 @@ function rateTodayPool() {
       }
     }
   ];
+  /* v1.320 the eight hooks written from the research, each on its own groove */
+  const newHooks = ['TRESILLO CALL', 'ARCH MOTIF', 'OCTAVE PICKUP', 'REPEAT AND LEAP', 'SEQUENCE', 'ANTICIPATED ONE', 'OCTAVE ANSWER', 'DOUBLE TRESILLO'].map(
+    (n, k) => ({
+      id: 'today/pat/newhook-' + n,
+      name: 'NEW HOOK · ' + n,
+      use: () => {
+        rateDeal(1700 + k, PACKS[(k * 3 + 1) % PACKS.length]);
+        for (let t = 0; t < 600; t++) {
+          const c = card('lead', true);
+          if (c.title === n) {
+            applyCard(c);
+            S.walk.cur.lead = c;
+            break;
+          }
+        }
+      }
+    })
+  );
   /* v1.319 the catchier hook deal: three fresh hook cards, each as it is dealt now */
   const hooks = [0, 1, 2].map(k => ({
     id: 'today/pat/hookdeal-' + k,
@@ -424,7 +442,7 @@ function rateTodayPool() {
       S.walk.cur.lead = c;
     }
   }));
-  return rides.concat(drops, fl, nn, fix, beats, shifts, hum, hooks);
+  return rides.concat(drops, fl, nn, fix, beats, shifts, hum, newHooks, hooks);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();

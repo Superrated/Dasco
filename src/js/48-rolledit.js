@@ -108,7 +108,8 @@ function hookNewNotes() {
     pos = old.map((e, i) => (e ? i : -1)).filter(i => i >= 0);
   if (!pos.length) return;
   const half = Lp / 2;
-  /* v1.319 GRABS YOU EVERY TIME: ten takes are written and the catchiest one plays (hookCatch, 22-pattern-libraries.js) */
+  /* v1.319 GRABS YOU EVERY TIME: sixteen takes are written and the catchiest one plays (hookCatch, 22-pattern-libraries.js: repetition,
+     a repeated interval figure, the climb-then-fall shape, one leap, medium syncopation) */
   const make = () => {
   const pat = Array(Lp).fill(null),
     firstBar = {};
@@ -131,7 +132,8 @@ function hookNewNotes() {
     else if (lastA) note = { c: (c = c >= 2 ? 2 : 1) };
     else if (lastB) note = { c: (c = c >= 2 ? 4 : 0) };
     else if (strong || R() < 0.4) {
-      let step = R() < 0.8 ? 1 : 2;
+      /* now and then one leap of a chord note or more: the one interval that makes it stand out */
+      let step = R() < 0.75 ? 1 : R() < 0.75 ? 2 : 3;
       if (R() < (up ? 0.3 : 0.7)) step = -step;
       if (!same && R() < 0.15) step = 0;
       if (c + step < 0 || c + step > 4) step = -step;
@@ -149,7 +151,7 @@ function hookNewNotes() {
   };
   let pat = null,
     best = -1;
-  for (let t = 0; t < 10; t++) {
+  for (let t = 0; t < 16; t++) {
     const q = make(),
       sc = hookCatch({ r: 'RIFF', ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean) });
     if (sc > best) {

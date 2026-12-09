@@ -7225,7 +7225,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.319';
+const VERSION = '1.320';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -11084,6 +11084,94 @@ HOOK_LIB.forEach(H => {
     }
   ].forEach(H => HOOK_LIB.push({ mode: 'chord', snd: [], ...H }));
 }
+/* v1.320 HOOKS FROM THE RESEARCH (what makes a hook stick):
+   - repetition is the strongest predictor of a recognizable melody (Van Balen, Burgoyne et al., ISMIR 2015: "melodic repetitivity"),
+     and a repeated INTERVAL pattern is remembered better than a repeated contour (pattern-encoding studies): bar 3 = bar 1, and SEQUENCE
+     moves the same interval pattern up a step;
+   - earworms have a common overall shape, rising first and falling after, plus one distinctive interval: a leap or repeated notes
+     (Jakubowski et al. 2016): ARCH MOTIF, REPEAT AND LEAP, OCTAVE PICKUP;
+   - medium syncopation is what makes people want to move (Witek et al. 2014), and the 3+3+2 tresillo is the most common syncopation in pop:
+     TRESILLO CALL, DOUBLE TRESILLO, ANTICIPATED ONE;
+   - call and response: the answer keeps the rhythm and changes the pitch, often an octave (OCTAVE ANSWER).
+   Written in chord notes (0 root, 1 third, 2 fifth, 3 seventh, 4 root up, 5 third up, 6 fifth up), so they fit any chords. */
+{
+  const bars = (...b) => b.flatMap((bar, i) => bar.map(([s, c, l, f]) => [i * 16 + s, c, l, f || ''])).sort((a, b) => a[0] - b[0]);
+  const T1 = [[0, 0, 2], [3, 1, 2], [6, 2, 2, 'a']],
+    A1 = [[0, 0, 1], [2, 1, 1], [4, 2, 2, 'a'], [10, 2, 1], [12, 4, 2]],
+    O1 = [[0, 4, 3, 'a'], [6, 2, 1], [8, 4, 2], [14, 0, 1]],
+    R1 = [[0, 2, 1], [2, 2, 1], [4, 2, 1], [6, 5, 3, 'a']],
+    C1 = [[0, 2, 1], [2, 1, 1], [4, 0, 2, 'a'], [8, 1, 2]],
+    D1 = [[0, 0, 1, 'a'], [3, 2, 1], [6, 4, 1, 'a'], [9, 2, 1], [12, 0, 1, 'a'], [14, 1, 1]],
+    S1 = [[3, 4, 1], [6, 4, 1, 'a'], [15, 5, 2, 'a']];
+  [
+    {
+      n: 'TRESILLO CALL',
+      r: 'CALL',
+      d: 'three notes on the 3+3+2, rising; the answer falls',
+      ev: bars(T1, [[0, 2, 2], [3, 1, 2], [6, 0, 3]], T1, [[0, 2, 2], [3, 3, 2], [6, 4, 4, 'a']]),
+      echo: 0.2
+    },
+    {
+      n: 'ARCH MOTIF',
+      r: 'RIFF',
+      d: 'climbs to a peak, then comes down home',
+      ev: bars(A1, [[0, 5, 2, 'a'], [4, 4, 1], [6, 2, 2], [10, 1, 1], [12, 0, 2]], A1, [[0, 5, 2, 'a'], [4, 4, 1], [6, 2, 1], [8, 1, 1], [10, 0, 4]]),
+      echo: 0.12
+    },
+    {
+      n: 'OCTAVE PICKUP',
+      r: 'RIFF',
+      d: 'a low pickup that leaps an octave onto the one',
+      ev: bars(O1, [[0, 4, 3, 'a'], [6, 5, 1], [8, 4, 2], [14, 0, 1]], O1, [[0, 4, 3, 'a'], [6, 2, 1], [8, 1, 1], [10, 0, 4]]),
+      echo: 0.12
+    },
+    {
+      n: 'REPEAT AND LEAP',
+      r: 'CALL',
+      d: 'one note three times, then a leap up',
+      ev: bars(R1, [[6, 4, 1], [8, 2, 2], [12, 1, 2]], R1, [[6, 4, 1], [8, 2, 1], [10, 1, 1], [12, 0, 3]]),
+      echo: 0.2
+    },
+    {
+      n: 'SEQUENCE',
+      r: 'RIFF',
+      d: 'the same little figure, a step higher each bar, then home',
+      ev: bars(
+        [[0, 0, 1], [3, 1, 1], [6, 2, 2, 'a'], [10, 1, 2]],
+        [[0, 1, 1], [3, 2, 1], [6, 3, 2, 'a'], [10, 2, 2]],
+        [[0, 2, 1], [3, 3, 1], [6, 4, 2, 'a'], [10, 3, 2]],
+        [[0, 4, 2, 'a'], [4, 2, 2], [8, 0, 4]]
+      ),
+      echo: 0.1
+    },
+    {
+      n: 'ANTICIPATED ONE',
+      r: 'STAB',
+      d: 'stabs that land just before the one and hold over it',
+      ev: bars(S1, [[6, 4, 1], [10, 4, 1], [15, 4, 2, 'a']], S1, [[3, 4, 1], [6, 5, 1, 'a'], [10, 6, 1], [15, 4, 2, 'a']]),
+      echo: 0.15
+    },
+    {
+      n: 'OCTAVE ANSWER',
+      r: 'CALL',
+      d: 'a call, answered by the same call an octave up',
+      ev: bars(C1, [[0, 6, 1], [2, 5, 1], [4, 4, 2, 'a'], [8, 5, 2]], C1, [[0, 6, 1], [2, 5, 1], [4, 4, 1], [6, 2, 1], [8, 0, 4]]),
+      echo: 0.18
+    },
+    {
+      n: 'DOUBLE TRESILLO',
+      r: 'RIFF',
+      d: 'a 3+3+3+3+2+2 riff on two or three notes',
+      ev: bars(
+        D1,
+        [[0, 0, 1, 'a'], [3, 2, 1], [6, 4, 1, 'a'], [9, 2, 1], [12, 1, 1, 'a'], [14, 2, 1]],
+        D1,
+        [[0, 0, 1, 'a'], [3, 2, 1], [6, 4, 1, 'a'], [9, 5, 1], [12, 4, 2, 'a']]
+      ),
+      echo: 0.08
+    }
+  ].forEach(H => HOOK_LIB.push({ mode: 'chord', snd: [], ...H }));
+}
 /* ===== 22-pattern-libraries.js ===== */
 /* percussion velocity maps */
 const PERC_T = {
@@ -11878,37 +11966,95 @@ const GTR_SKIP = [21],
     return ok[Math.floor(Math.random() * ok.length)];
   };
 /* HOOKS: a hook that is in the library twice is dealt once; FIFTH BOUNCE (WAH RIFF's rhythm), SLAP POPS (FUNK RIFF's) and PUSH STAB (one note, every bar the same) rest */
-const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB'];
-/* v1.319 HOOKS THAT GRAB YOU: a catchiness score from 0 to 1 for a written hook, from what makes a hook stick (Wim's ratings and the hook research):
-   the rhythm comes back (bar 1 again in bar 2 or 3), a handful of notes a bar with air around them, some notes off the beat, a compact range
-   with one clear top note, mostly steps plus one leap, two to six different notes. Arps and chops are busy by nature, stabs and calls sparse
-   by nature, so their ranges are their own. The deal weighs every hook by its score to the 4th power: the catchiest come round far more often,
-   the rest still now and then */
+/* v1.320 CHORD TOP and ROLLED CHORDS rest too: the lowest catchiness of the riffs and piano hooks, and Wim gave the rolled chord one star */
+const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB', 'CHORD TOP', 'ROLLED CHORDS'];
+/* v1.319 HOOKS THAT GRAB YOU: a catchiness score from 0 to 1 for a written hook. v1.320 rebuilt on the research:
+   - repetition predicts how fast a melody is recognized (Van Balen, Burgoyne et al., ISMIR 2015), and a repeated interval pattern is
+     remembered better than a repeated contour: rep (the rhythm of bar 1 comes back) and intRep (the same four-note interval figure twice);
+   - earworms have a common shape, climbing then falling, plus one distinctive interval: a leap or repeated notes (Jakubowski et al. 2016): arch, odd;
+   - medium syncopation makes people want to move most (Witek et al. 2014): sync; the 3+3+2 tresillo and the note pushed before the bar: tres;
+   - and from Wim's ratings: a handful of notes with air around them, a compact range with one top note.
+   Arps and chops are busy by nature, stabs and calls sparse by nature, so their ranges are their own. The deal weighs every hook by its score
+   to the 4th power: the catchiest come round far more often, the rest still now and then */
 function hookCatch(H) {
-  const busy = H.r === 'ARP' || H.r === 'CHOP', few = H.r === 'STAB' || H.r === 'CALL' || /ONE NOTE|TWO NOTE/.test(H.n || '');
-  const ev = (H.ev || []).filter(e => e && e[0] != null);
+  const busy = H.r === 'ARP' || H.r === 'CHOP',
+    few = H.r === 'STAB' || H.r === 'CALL' || /ONE NOTE|TWO NOTE/.test(H.n || '');
+  const ev = (H.ev || []).filter(e => e && e[0] != null).slice().sort((a, b) => a[0] - b[0]);
   if (ev.length < 2) return 0;
   const bell = (x, lo, hi, w) => (x >= lo && x <= hi ? 1 : Math.exp(-Math.pow((x < lo ? lo - x : x - hi) / w, 2)));
-  const L = Math.max(32, Math.ceil((Math.max(...ev.map(e => e[0])) + 1) / 16) * 16), nb = L / 16;
+  const L = Math.max(32, Math.ceil((Math.max(...ev.map(e => e[0])) + 1) / 16) * 16),
+    nb = L / 16;
   const bars = [...Array(nb)].map((_, b) => new Set(ev.filter(e => Math.floor(e[0] / 16) === b).map(e => e[0] % 16)));
-  const jac = (a, b) => { const u = new Set([...a, ...b]); if (!u.size) return 0; let i = 0; a.forEach(x => b.has(x) && i++); return i / u.size; };
+  const jac = (a, b) => {
+    const u = new Set([...a, ...b]);
+    if (!u.size) return 0;
+    let i = 0;
+    a.forEach(x => b.has(x) && i++);
+    return i / u.size;
+  };
+  /* repetition (the strongest predictor of a recognizable melody): the rhythm of bar 1 comes back */
   const rep = Math.max(nb > 1 ? jac(bars[0], bars[1]) : 0, nb > 2 ? jac(bars[0], bars[2]) : 0, nb > 3 ? jac(bars[1], bars[3]) : 0);
   const n = ev.length / nb;
-  const slots = new Set(ev.map(e => e[0] >> 1)), empty = 1 - slots.size / (L / 2);
+  const slots = new Set(ev.map(e => e[0] >> 1)),
+    empty = 1 - slots.size / (L / 2);
+  /* medium syncopation (the inverted U of groove research) */
   const sync = ev.filter(e => e[0] % 4 !== 0).length / ev.length;
-  const d = ev.map(e => e[1] + (e[4] || 0) * 0.5), rg = Math.max(...d) - Math.min(...d);
-  const top = Math.max(...d), peak = d.filter(x => x === top).length / d.length;
-  const iv = d.slice(1).map((x, i) => Math.abs(x - d[i])), steps = iv.length ? iv.filter(x => x <= 2).length / iv.length : 1;
-  const leap = iv.some(x => x >= 3) ? 1 : 0.7;
+  const d = ev.map(e => e[1] + (e[4] || 0) * 0.5),
+    rg = Math.max(...d) - Math.min(...d);
+  const top = Math.max(...d),
+    peak = d.filter(x => x === top).length / d.length;
+  const iv = d.slice(1).map((x, i) => x - d[i]),
+    av = iv.map(Math.abs),
+    steps = av.length ? av.filter(x => x <= 2).length / av.length : 1;
+  /* a repeated INTERVAL pattern (four notes moving the same way twice) is remembered better than a repeated contour */
+  const grams = {};
+  for (let i = 0; i + 2 < iv.length; i++) {
+    const k = iv.slice(i, i + 3).join(',');
+    grams[k] = (grams[k] || 0) + 1;
+  }
+  const gN = Math.max(1, iv.length - 2),
+    intRep = Object.values(grams).reduce((a, c) => a + (c > 1 ? c : 0), 0) / gN;
+  /* the common shape: the first half climbs, the second comes down (an arch) */
+  const half = L / 2,
+    A = ev.filter(e => e[0] < half).map(e => e[1]),
+    B = ev.filter(e => e[0] >= half).map(e => e[1]),
+    up = A.length > 1 && Math.max(...A.slice(1)) >= A[0] && A.at(-1) >= A[0],
+    dn = B.length > 1 && B.at(-1) <= Math.max(...B),
+    arch = up && dn ? 1 : up || dn ? 0.75 : 0.5;
+  /* one thing that stands out: a leap of a 4th or more, or the same note three times running */
+  let rr = 0,
+    run3 = false;
+  for (let i = 1; i < d.length; i++) {
+    rr = d[i] === d[i - 1] ? rr + 1 : 0;
+    if (rr >= 2) run3 = true;
+  }
+  const odd = av.some(x => x >= 3) || run3 ? 1 : 0.6;
+  /* a 3+3+2 (tresillo) cell or a note pushed just before the bar: the most common syncopations in pop and house */
+  const tres = bars.some(b => (b.has(0) && b.has(3) && b.has(6)) || (b.has(3) && b.has(6)) || b.has(14) || b.has(15)) ? 1 : 0.7;
   const pitches = new Set(d).size;
   const parts = {
-    rep: bell(rep, 0.45, 0.95, 0.2), notes: busy ? bell(n, 2.5, 16, 3) : few ? bell(n, 1, 6, 2) : bell(n, 2.5, 7, 2.5), space: busy ? 1 : bell(empty, 0.35, 0.85, 0.15),
-    sync: bell(sync, 0.25, 0.75, 0.15), range: few ? 1 : bell(rg, 2, busy ? 14 : 8, 3), peak: few || busy ? 1 : bell(peak, 0, 0.3, 0.15),
-    steps: few ? 1 : bell(steps, 0.5, 0.95, 0.2) * leap, pitches: few || busy ? bell(pitches, 1, 8, 2) : bell(pitches, 2, 6, 2)
+    rep: bell(rep, 0.45, 0.95, 0.2),
+    intRep: few ? 1 : bell(intRep, 0.25, 1, 0.2),
+    notes: busy ? bell(n, 2.5, 16, 3) : few ? bell(n, 0.5, 6, 1.5) : bell(n, 2.5, 7, 2.5),
+    space: busy ? 1 : bell(empty, 0.35, 0.85, 0.15),
+    /* stabs and calls may sit entirely between the beats (an off-beat call against four on the floor is the groove itself) */
+    sync: few ? bell(sync, 0.25, 1, 0.15) : bell(sync, 0.25, 0.8, 0.15),
+    tres,
+    range: few ? 1 : bell(rg, 2, busy ? 14 : 8, 3),
+    peak: few || busy ? 1 : bell(peak, 0, 0.3, 0.15),
+    arch: few || busy ? 1 : arch,
+    steps: few ? 1 : bell(steps, 0.5, 0.95, 0.2),
+    odd: busy || few ? 1 : odd,
+    pitches: few || busy ? bell(pitches, 1, 8, 2) : bell(pitches, 2, 6, 2)
   };
-  const W = { rep: 1.5, notes: 1, space: 1.2, sync: 1, range: 0.8, peak: 0.6, steps: 0.8, pitches: 0.8 };
-  let s = 0, w = 0; for (const k in parts) { s += parts[k] * W[k]; w += W[k]; }
-  return +(s / w).toFixed(3);
+  const W = { rep: 1.5, intRep: 1, notes: 1, space: 1.2, sync: 1, tres: 0.5, range: 0.6, peak: 0.5, arch: 0.8, steps: 0.6, odd: 0.6, pitches: 0.7 };
+  let sm = 0,
+    w = 0;
+  for (const k in parts) {
+    sm += parts[k] * W[k];
+    w += W[k];
+  }
+  return +(sm / w).toFixed(3);
 }
 const HOOK_CATCH = [];
 const hookCatchAt = i => (HOOK_CATCH[i] ??= hookCatch(HOOK_LIB[i]));
@@ -32051,6 +32197,24 @@ function rateTodayPool() {
       }
     }
   ];
+  /* v1.320 the eight hooks written from the research, each on its own groove */
+  const newHooks = ['TRESILLO CALL', 'ARCH MOTIF', 'OCTAVE PICKUP', 'REPEAT AND LEAP', 'SEQUENCE', 'ANTICIPATED ONE', 'OCTAVE ANSWER', 'DOUBLE TRESILLO'].map(
+    (n, k) => ({
+      id: 'today/pat/newhook-' + n,
+      name: 'NEW HOOK · ' + n,
+      use: () => {
+        rateDeal(1700 + k, PACKS[(k * 3 + 1) % PACKS.length]);
+        for (let t = 0; t < 600; t++) {
+          const c = card('lead', true);
+          if (c.title === n) {
+            applyCard(c);
+            S.walk.cur.lead = c;
+            break;
+          }
+        }
+      }
+    })
+  );
   /* v1.319 the catchier hook deal: three fresh hook cards, each as it is dealt now */
   const hooks = [0, 1, 2].map(k => ({
     id: 'today/pat/hookdeal-' + k,
@@ -32062,7 +32226,7 @@ function rateTodayPool() {
       S.walk.cur.lead = c;
     }
   }));
-  return rides.concat(drops, fl, nn, fix, beats, shifts, hum, hooks);
+  return rides.concat(drops, fl, nn, fix, beats, shifts, hum, newHooks, hooks);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();
@@ -32809,7 +32973,8 @@ function hookNewNotes() {
     pos = old.map((e, i) => (e ? i : -1)).filter(i => i >= 0);
   if (!pos.length) return;
   const half = Lp / 2;
-  /* v1.319 GRABS YOU EVERY TIME: ten takes are written and the catchiest one plays (hookCatch, 22-pattern-libraries.js) */
+  /* v1.319 GRABS YOU EVERY TIME: sixteen takes are written and the catchiest one plays (hookCatch, 22-pattern-libraries.js: repetition,
+     a repeated interval figure, the climb-then-fall shape, one leap, medium syncopation) */
   const make = () => {
   const pat = Array(Lp).fill(null),
     firstBar = {};
@@ -32832,7 +32997,8 @@ function hookNewNotes() {
     else if (lastA) note = { c: (c = c >= 2 ? 2 : 1) };
     else if (lastB) note = { c: (c = c >= 2 ? 4 : 0) };
     else if (strong || R() < 0.4) {
-      let step = R() < 0.8 ? 1 : 2;
+      /* now and then one leap of a chord note or more: the one interval that makes it stand out */
+      let step = R() < 0.75 ? 1 : R() < 0.75 ? 2 : 3;
       if (R() < (up ? 0.3 : 0.7)) step = -step;
       if (!same && R() < 0.15) step = 0;
       if (c + step < 0 || c + step > 4) step = -step;
@@ -32850,7 +33016,7 @@ function hookNewNotes() {
   };
   let pat = null,
     best = -1;
-  for (let t = 0; t < 10; t++) {
+  for (let t = 0; t < 16; t++) {
     const q = make(),
       sc = hookCatch({ r: 'RIFF', ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean) });
     if (sc > best) {
