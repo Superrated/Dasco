@@ -525,8 +525,8 @@ function ensureAudio() {
       drums: 0.425,
       perc: 0.265,
       bass: 0.44,
-      chank: 0.41,
-      keys: 0.91,
+      chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
+      keys: 0.77 /* v1.333 Wim: chords a bit less (-1.5 dB) */,
       lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.79
     }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
