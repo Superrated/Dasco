@@ -110,24 +110,36 @@ function hookNewNotes() {
   const half = Lp / 2,
     pat = Array(Lp).fill(null),
     firstBar = {};
-  let c = R() < 0.5 ? 2 : 0;
+  /* v1.304 SOUNDING GOOD, NOT RANDOM: notes on the beat (and long notes) are chord notes that move by small steps, with a shape:
+     bars 1 and 3 lean upward, bars 2 and 4 come back down (a question, then an answer); never the same note more than twice in a row;
+     a short note between beats is a passing or neighbour note that leads to the next chord note; the first half ends open (3rd or 5th),
+     the end comes home (root) */
+  let c = R() < 0.5 ? 2 : 1,
+    same = 0;
   pos.forEach((i, n) => {
     const e = old[i],
-      strong = i % 4 === 0,
+      strong = i % 4 === 0 || (e.len || 1) >= 2,
       bar = Math.floor(i / 16) % 4,
       inBar = i % 16,
       lastA = pos.filter(q => q < half).at(-1) === i,
-      lastB = n === pos.length - 1;
+      lastB = n === pos.length - 1,
+      up = bar % 2 === 0;
     let note;
     if (bar === 2 && firstBar[inBar]) note = { ...firstBar[inBar] };
-    else if (lastA) note = { c: R() < 0.5 ? 1 : 2 };
-    else if (lastB) note = { c: R() < 0.5 ? 0 : 4 };
-    else if (strong || R() < 0.55) {
-      let step = R() < 0.75 ? (R() < 0.5 ? -1 : 1) : R() < 0.5 ? -2 : 2;
+    else if (lastA) note = { c: (c = c >= 2 ? 2 : 1) };
+    else if (lastB) note = { c: (c = c >= 2 ? 4 : 0) };
+    else if (strong || R() < 0.4) {
+      let step = R() < 0.8 ? 1 : 2;
+      if (R() < (up ? 0.3 : 0.7)) step = -step;
+      if (!same && R() < 0.15) step = 0;
       if (c + step < 0 || c + step > 4) step = -step;
+      same = step ? 0 : same + 1;
       c += step;
       note = { c };
-    } else note = { c, sd: R() < 0.5 ? 1 : -1 };
+    } else {
+      /* between beats: step toward where the line is heading */
+      note = { c, sd: up ? (R() < 0.75 ? 1 : -1) : R() < 0.75 ? -1 : 1 };
+    }
     if (bar === 0) firstBar[inBar] = note;
     pat[i] = { ...note, len: e.len || 1, acc: e.acc };
   });
