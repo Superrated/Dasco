@@ -258,28 +258,7 @@ function drawReveal(now) {
     t = (now - revealT0) / 1000,
     rot = t * 0.9;
   g.clearRect(0, 0, W, W);
-  g.save();
-  g.beginPath();
-  g.arc(cx, cy, R, 0, 6.283);
-  g.clip();
-  g.fillStyle = '#4a3a40';
-  g.fillRect(0, 0, W, W);
-  const cols = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'];
-  for (let la = -9; la <= 9; la++) {
-    const y = cy + (la * R) / 9.5,
-      rw = Math.sqrt(Math.max(0, R * R - ((la * R) / 9.5) ** 2));
-    for (let lo = 0; lo < 22; lo++) {
-      const ph = ((lo / 22) * Math.PI + rot) % Math.PI,
-        x = cx - Math.cos(ph) * rw,
-        wd = Math.max(1, Math.sin(ph) * rw * 0.15),
-        sh = Math.sin(ph * 3 + la * 1.7 + Math.floor(rot * 2));
-      g.fillStyle = sh > 0.8 ? '#f3e6d0' : cols[(la + lo + 30) % 6];
-      g.globalAlpha = 0.5 + 0.4 * Math.max(0, sh);
-      g.fillRect(x - wd / 2, y - R / 22, wd, R / 11);
-    }
-  }
-  g.restore();
-  g.globalAlpha = 1;
+  drawDiscoBall(g, cx, cy, R, rot, 20);
 }
 function newLoop(startup) {
   const keepEra = S.era;

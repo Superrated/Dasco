@@ -358,6 +358,98 @@ function sizeCanvases() {
 /* background: a still 70s sunburst, drawn once per resize; only the small mirror ball moves */
 let bgDrawn = false,
   frame = 0;
+/* v1.306 THE DISCO BALL (the app's logo, the header ball, the reveal and the home-screen icons): a real sphere of small mirror tiles.
+   Rows get narrower toward the poles and tiles narrower toward the edge; each tile is lit by one light from the upper left, so the ball
+   is bright on that side and falls into shadow on the other; a few tiles catch the 70s colours of the room and one or two flash white.
+   g = 2d context, (cx, cy) centre, R radius, rot = turn in radians (it spins), rows = tile rows pole to pole. */
+const BALL_COLS = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'];
+function drawDiscoBall(g, cx, cy, R, rot, rows) {
+  const N = rows || 14,
+    L = [-0.55, -0.6, 0.58],
+    gap = Math.max(0.5, R / 70),
+    hash = (a, b) => {
+      const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    };
+  g.save();
+  g.beginPath();
+  g.arc(cx, cy, R, 0, 6.2832);
+  g.fillStyle = '#20171b';
+  g.fill();
+  g.clip();
+  for (let i = 0; i < N; i++) {
+    const a0 = -Math.PI / 2 + (i * Math.PI) / N,
+      a1 = a0 + Math.PI / N,
+      am = (a0 + a1) / 2,
+      M = Math.max(4, Math.round(2 * N * Math.cos(am)));
+    for (let j = 0; j < M; j++) {
+      const o0 = (j / M) * 6.2832 + rot,
+        o1 = o0 + 6.2832 / M,
+        om = (o0 + o1) / 2,
+        nz = Math.cos(am) * Math.cos(om);
+      if (nz <= 0.02) continue;
+      const P = (a, o) => [cx + R * Math.cos(a) * Math.sin(o), cy - R * Math.sin(a)],
+        q = [P(a0, o0), P(a0, o1), P(a1, o1), P(a1, o0)],
+        nx = Math.cos(am) * Math.sin(om),
+        ny = -Math.sin(am),
+        lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]),
+        h = hash(i, j),
+        spec = Math.pow(Math.max(0, 2 * lit * nz - L[2]), 18);
+      let col;
+      if (spec > 0.5 || h > 0.985) col = '#fffaf0';
+      else if (h < 0.2) col = BALL_COLS[Math.floor(h * 30) % 6];
+      else {
+        const v = Math.round(70 + 150 * lit + 25 * (hash(j, i) - 0.5));
+        col = 'rgb(' + v + ',' + Math.round(v * 0.94) + ',' + Math.round(v * 0.88) + ')';
+      }
+      g.globalAlpha = h < 0.2 ? 0.35 + 0.6 * lit : 1;
+      g.fillStyle = col;
+      g.beginPath();
+      const ccx = (q[0][0] + q[2][0]) / 2,
+        ccy = (q[0][1] + q[2][1]) / 2;
+      q.forEach(([x, y], k) => {
+        const dx = x - ccx,
+          dy = y - ccy,
+          d = Math.hypot(dx, dy) || 1,
+          s = Math.max(0, d - gap) / d;
+        g[k ? 'lineTo' : 'moveTo'](ccx + dx * s, ccy + dy * s);
+      });
+      g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+  /* the round edge: a soft shadow on the far side, a warm rim light */
+  const sh = g.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.2, cx, cy, R);
+  sh.addColorStop(0, 'rgba(0,0,0,0)');
+  sh.addColorStop(0.75, 'rgba(20,12,16,.15)');
+  sh.addColorStop(1, 'rgba(20,12,16,.6)');
+  g.fillStyle = sh;
+  g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  g.restore();
+  /* one star of light where the spotlight hits, it twinkles as the ball turns */
+  const tw = 0.6 + 0.4 * Math.sin(rot * 7),
+    sx = cx - R * 0.42,
+    sy = cy - R * 0.45,
+    sl = R * 0.32 * tw;
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const gl = g.createRadialGradient(sx, sy, 0, sx, sy, sl);
+  gl.addColorStop(0, 'rgba(255,250,235,.9)');
+  gl.addColorStop(1, 'rgba(255,250,235,0)');
+  g.fillStyle = gl;
+  g.beginPath();
+  g.arc(sx, sy, sl, 0, 6.2832);
+  g.fill();
+  g.strokeStyle = 'rgba(255,250,235,' + 0.8 * tw + ')';
+  g.lineWidth = Math.max(1, R / 40);
+  g.beginPath();
+  g.moveTo(sx - sl * 1.3, sy);
+  g.lineTo(sx + sl * 1.3, sy);
+  g.moveTo(sx, sy - sl * 1.3);
+  g.lineTo(sx, sy + sl * 1.3);
+  g.stroke();
+  g.restore();
+}
 function drawBg(now) {
   const cv = $('#bg');
   if (!bgDrawn) {
@@ -393,32 +485,14 @@ function drawBg(now) {
     b = $('#ball'),
     g = b.getContext('2d'),
     R = 30;
+  /* sharp on a phone screen: draw at the screen's pixel density */
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  if (b.width !== Math.round(68 * dpr)) b.width = b.height = Math.round(68 * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, 68, 68);
-  g.save();
-  g.beginPath();
-  g.arc(34, 36, R, 0, 6.28);
-  g.clip();
-  g.fillStyle = '#4a3a40';
-  g.fillRect(0, 0, 68, 68);
-  const rot = t * (S.playing ? 0.5 : 0.15);
-  for (let la = -4; la <= 4; la++) {
-    const y = 36 + la * 7,
-      rw = Math.sqrt(Math.max(0, R * R - la * 7 * (la * 7)));
-    for (let lo = 0; lo < 10; lo++) {
-      const ph = ((lo / 10) * Math.PI + rot) % Math.PI;
-      const x = 34 - Math.cos(ph) * rw;
-      const wd = Math.max(1, Math.sin(ph) * rw * 0.3);
-      const sh = Math.sin(ph * 3 + la * 1.7 + Math.floor(rot * 1.5));
-      g.fillStyle =
-        sh > 0.85 ? '#f3e6d0' : ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'][(la + lo + 9) % 6];
-      g.globalAlpha = 0.55 + 0.35 * Math.max(0, sh);
-      g.fillRect(x - wd / 2, y - 3, wd, 6);
-    }
-  }
-  g.restore();
-  g.globalAlpha = 1;
   g.fillStyle = '#f3e6d088';
   g.fillRect(33, 0, 2, 7);
+  drawDiscoBall(g, 34, 37, R, t * (S.playing ? 0.5 : 0.15), 12);
 }
 function loop(now) {
   frame++;
