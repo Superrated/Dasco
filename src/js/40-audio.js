@@ -258,7 +258,7 @@ function ensureAudio() {
         pr = BQ('peaking', 700, 1),
         cp = ctx.createDynamicsCompressor();
       lo.gain.value = 1;
-      /* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */ pr.gain.value = 3; /* v1.334 Wim: the bassline not audible enough on top: its upper growl +2.25 dB, so it reads on small speakers */
+      /* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */ pr.gain.value = 3.75; /* v1.406 +0.75 dB more upfront */ /* v1.334 Wim: the bassline not audible enough on top: its upper growl +2.25 dB, so it reads on small speakers */
       /* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */ M.bassPr =
         pr;
       M.bassLo = lo;
@@ -524,7 +524,7 @@ function ensureAudio() {
     {
       drums: 0.425,
       perc: 0.265,
-      bass: 0.5 /* v1.335 Wim: bassline a little louder (+1.1 dB) */,
+      bass: 0.53 /* v1.335/406 Wim: bassline a little louder (+1.1 dB, then +0.5 dB) */,
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
       lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
