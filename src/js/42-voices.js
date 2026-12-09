@@ -285,6 +285,7 @@ function gtrVoicing(ci, sus) {
   return n;
 }
 function chankHit(t, notes, kind, up, vel, len) {
+  if (vel != null && typeof hookHitAt === 'function' && hookHitAt(t)) vel *= 0.79; /* v1.321 steps aside for the hook */
   notes = notes.map(m => {
     while (m < 52) m += 12;
     /* v1.003: the guitar stays under C6 (it crowded the top with the strings) */ while (m > 84) m -= 12;
@@ -580,6 +581,8 @@ const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'k
 /* v1.108 the time of the last chord stab: the guitar (which now plays after the chords) answers it with a muted chop */
 let keysStabT = -1;
 function keysNote(t, notes, len, o) {
+  /* v1.321 the chords step aside for a hook note that starts with them (about 2 dB), not the strings */
+  if (o && o.vel && !o.forceStr && !o.swell && typeof hookHitAt === 'function' && hookHitAt(t)) o = { ...o, vel: o.vel * 0.79 };
   if (o && o.stab && !SUSTAIN.has(keysKind())) keysStabT = t;
   /* v1.003: the chords stay under the hook, and leave out a colour note that would rub against another part */
   if (Array.isArray(notes) && notes.length > 1) {

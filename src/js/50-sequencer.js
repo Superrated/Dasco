@@ -603,6 +603,9 @@ function setCi(x) {
   S.ciNow = x.ci;
   S.bsNow = x.bs;
 }
+/* v1.321 when the hook's notes start (audio clock), so chords and guitar can step aside: about 2 dB softer on those hits */
+const HOOK_HITS = [];
+const hookHitAt = t => HOOK_HITS.some(h => Math.abs(h - t) < 0.035);
 /* is the hook playing a note on this 16th (one that starts here or still rings from the 3 before)? */
 function hookBusy(x) {
   const P = x.pat('lead');
@@ -1090,6 +1093,28 @@ const PLAY = {
       M.bassDuck.gain.setTargetAtTime(1, t0 + 0.012, x.d * 0.55);
     }
     const e = x.pat('bass')[x.s];
+    /* v1.321 THE LOCK: in the hook sections of the song (packs that do it, PACK_LOCK), the bass borrows up to two of the hook's hits a bar
+       where it has a gap (no bass note there, and the one before already stopped): a short root or octave, so bass and hook sound like one riff */
+    if (!e && x.track && x.b && x.b.bassLock && !x.shadowOnly && x.on('lead') && !S.bassAnswer) {
+      const H = x.pat('lead'),
+        B = x.pat('bass'),
+        n = B.length || 64,
+        h = H && H[x.s % (H.length || 64)];
+      /* a gap: no bass note here, and the one before (if any) is short, so it has stopped */
+      const gap = k => !B[k % n] && !(B[(k + n - 1) % n] && (B[(k + n - 1) % n].len || 1) > 1);
+      if (h && gap(x.s) && hookBusy(x)) {
+        const b0 = x.s - x.bs;
+        let used = 0;
+        for (let k = b0; k < x.s; k++) if (H[k % H.length] && gap(k)) used++;
+        if (used < 2)
+          bassNote(
+            x.t + x.f('bass') + (x.s % 2 ? x.sw : 0),
+            bassRoot(ci) + 12 * kn('bass', 'oct', 0) + (used ? 12 : 0),
+            x.d * 0.9 * kn('bass', 'len', 1),
+            { len: 1, tone: used ? 'o' : '0', v: 0.75 }
+          );
+      }
+    }
     if (!e) return;
     /* v1.215 BASS ANSWERS THE HOOK (an option on the bass, off by default): while the hook plays a note, the bass keeps only its notes on the beat
        and rests between them; in the hook's gaps it plays its full line, so the two take turns */
@@ -1455,6 +1480,30 @@ const PLAY = {
             pc = ((Math.round(mm) % 12) + 12) % 12;
           if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) mm -= 1;
         }
+        /* v1.321 NOT THE SAME NOTE AS THE BASS: when bass and hook start on the same 16th on the same note name (the root or the fifth),
+           the hook moves to the nearest other chord note, a 3rd or 5th, so the two fill the chord instead of doubling */
+        if (!(o && (o.nf || o.chord)) && x.on && x.on('bass') && !(S.players.bass && S.players.bass.mute)) {
+          const Bp = x.pat('bass'),
+            be = Bp && Bp[x.s % (Bp.length || 64)];
+          if (be && be.tone) {
+            const rp = ((bassRoot(x.ci) % 12) + 12) % 12,
+              bpc = ['0', 'o', 'l'].includes(be.tone) ? rp : ['5', 'h'].includes(be.tone) ? (rp + 7) % 12 : -1,
+              pc = ((Math.round(mm) % 12) + 12) % 12;
+            if (bpc >= 0 && pc === bpc) {
+              const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
+              for (const dm of [-1, 1, -2, 2, -3, 3, -4, 4]) {
+                const q = ((pc + dm + 12) % 12);
+                if (q !== bpc && q !== rp && ct.includes(q)) {
+                  mm += dm;
+                  break;
+                }
+              }
+            }
+          }
+        }
+        /* v1.321 the band steps aside: chords and guitar that hit together with a hook note play a little softer (hookHitAt) */
+        HOOK_HITS.push(t + x.sw);
+        if (HOOK_HITS.length > 48) HOOK_HITS.splice(0, 16);
         leadNote(t + x.f('lead') + x.sw, mm, len * ll, sl || (lg && !(o && o.nodbl)), o);
         /* HARMONY: in the last PEAK the long hook notes get a quiet second voice a third above, from the scale */ if (
           x.b &&

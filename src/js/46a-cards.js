@@ -664,11 +664,21 @@ function card(p, free) {
     if (k === 'riff') {
       /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);
          the cheesy ones were busy tunes. Fewer notes deal more often, the MELODY tunes a third as often */
+      /* v1.321 FITS THE BASS: hooks whose notes fall in the gaps of the bassline that plays now come round more (arps may overlap more) */
+      const Bp = (S.players.bass && S.players.bass.pat) || [],
+        bOn = new Set(Bp.map((e, s) => (e ? s % 16 : -1)).filter(s => s >= 0)),
+        gapFit = H => {
+          const ev = (H.ev || []).filter(e => e && e[0] != null);
+          if (!bOn.size || !ev.length) return 1;
+          const g = ev.filter(e => !bOn.has(e[0] % 16)).length / ev.length,
+            lo = H.r === 'ARP' || H.r === 'CHOP' ? 0.3 : 0.55;
+          return 0.35 + 0.65 * (g >= lo ? 1 : Math.exp(-Math.pow((lo - g) / 0.2, 2)));
+        };
       const ok = HOOK_LIB.map((H, i) => i).filter(hookDealOk),
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
-          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4);
+          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,

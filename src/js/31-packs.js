@@ -756,6 +756,8 @@ const PACK_A11 = {
   jack: { ride: 1 },
   philly: { ride: 1, timp: 1 }
 };
+/* v1.321 packs where bass and hook lock together in the hook sections (the disco and funky house ones; the hypnotic MUNICH, COSMIC and PLATEAU keep the bass apart) */
+const PACK_LOCK = { philly: 1, rink: 1, sunset: 1, modern: 1, italo: 1, garage: 1, jack: 1, paris: 1 };
 /* v1.311 which part each pack shifts half a beat later, and where: the bass on the offbeat in the last PEAK (the house move), the chord stabs
    between the beats in GROOVE B, or the hook pushing against the beat the second time it comes. MUNICH and COSMIC keep everything in place */
 const PACK_SHIFT = {
@@ -973,6 +975,8 @@ function packPlan(P, k, v) {
     if ([2, 3, 4, 6].includes(k) && F.groove) fxMark(P, F.groove);
     const Z = PACK_A11[pk.id] || {};
     if (k === 6 && Z.ride) P.forEach(b => (b.ridePk = true));
+    /* v1.321 THE LOCK in the hook sections: the bass borrows two of the hook's hits a bar (50-sequencer.js) */
+    if (PACK_LOCK[pk.id] && S.packMoves !== false && P.some(b => b.hook)) P.forEach(b => b.hook && (b.bassLock = true));
     /* v1.311 HALF-BEAT SHIFT: one part plays its same notes half a beat (an 8th) later, for one section only: a new feel, nothing new to learn */
     const H = PACK_SHIFT[pk.id];
     if (H && S.packMoves !== false && S.auto) {
