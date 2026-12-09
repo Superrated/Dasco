@@ -7149,7 +7149,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.212';
+const VERSION = '1.213';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -31328,7 +31328,7 @@ function playLanes(step) {
    Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
 const RATE_KEY = 'dd_rate_all',
   RATE_OLD = 'dd_rate_bass';
-const RATE_STEPS = ['key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs', 'flour'];
+const RATE_STEPS = ['today', 'key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs', 'flour'];
 /* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
 const RATE_GROOVES = 'dd_rate_grooves';
 /* v1.163 Wim: start the ratings from scratch (the earlier ones were made with the preview bugs). Runs once per browser */
@@ -31361,7 +31361,8 @@ const RATE_LABEL = {
   song: 'SONG',
   groove: 'GROOVES',
   songs: 'SONGS',
-  flour: 'FLOURISH'
+  flour: 'FLOURISH',
+  today: 'TODAY'
 };
 const PERC_NAMES = [
   'classic',
@@ -31582,10 +31583,53 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
+/* v1.213 TODAY: one review of everything new this round, about 20 minutes, ~40 s an item:
+   the 11 flourishes, every pack's new drop (4 bars before, 4 after) and 8 beats whose open hats changed */
+const RATE_HATS = ['BALEARIC', 'ORBIT', 'DEEP', 'SIXTEENS', 'GHETTO', 'STARGATE', 'NEBULA', 'BOOGIE'];
+function rateTodayPool() {
+  const fl = ratePool('flour').map(x => ({ ...x, id: x.id.replace('flour/pat/', 'today/pat/fl-'), name: 'FLOURISH · ' + x.name }));
+  const dr = PACKS.map((pk, i) => {
+    const play = () => {
+      try {
+        buildBlocks();
+      } catch (e) {
+        quiet(e);
+      }
+      const at = audAt('hook');
+      songJump(at < 0 ? 0 : at, { fromBar: 4, bars: 8 });
+    };
+    return {
+      id: 'today/pat/drop-' + pk.id,
+      name: 'DROP · ' + pk.n + ' · ' + (DROP_TAG[pk.drop[0]] || pk.drop[0]),
+      use: () => {
+        rateDeal(800 + i, pk);
+        play();
+      },
+      play
+    };
+  });
+  const hats = RATE_HATS.map((n, i) => ({
+    id: 'today/pat/hats-' + n,
+    name: 'HI-HATS · ' + n + ' BEAT',
+    use: () => {
+      rateDeal(900 + i, PACKS[i % PACKS.length]);
+      for (let k = 0; k < 300; k++) {
+        const c = card('drums', true);
+        if (c.title.startsWith(n + ' ')) {
+          applyCard(c);
+          S.walk.cur.drums = c;
+          break;
+        }
+      }
+    }
+  }));
+  return fl.concat(dr, hats);
+}
 function ratePool(p, tab) {
+  if (p === 'today') return rateTodayPool();
   if (p === 'flour')
     return RATE_FLOUR.map(([q, k, name], i) => ({
-      id: 'flour/' + q + '/' + k,
+      id: 'flour/pat/' + q + '-' + k,
       name,
       use: () => {
         rateDeal(700 + i, PACKS[(i * 3) % PACKS.length]);
@@ -32105,6 +32149,7 @@ function rateSheet(p) {
           const pb = btn(S.playing ? '❚❚ PAUSE' : '▶ PLAY', () => {
             if (S.playing) stop();
             else if (rateP === 'songs' && S.revOrder) songJump(Math.max(0, S.songPos || 0), { fromBar: 4 });
+            else if (x && x.play) x.play();
             else start();
             pb.textContent = S.playing ? '❚❚ PAUSE' : '▶ PLAY';
           });
