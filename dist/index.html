@@ -7173,7 +7173,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.3';
+const VERSION = '1.301';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -36952,14 +36952,10 @@ function schedStep(t) {
   /* v1.1 A11 chime shimmer, timpani roll, ride on the peak */
   if (b && b.chime && x.bs === 0) chimeSweep(t);
   if (b && b.timp && x.bs === 0) timpRoll(t, 16 * d * 0.97);
-  if (b && b.ridePk && x.bs % 2 === 0 && !b.hush)
-    hit(
-      'rd',
-      t,
-      x.bs % 4 === 2 ? 0.55 : 0.4,
-      0.3,
-      M.drums
-    ); /* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */
+  if (b && b.ridePk && !b.hush) {
+    const [v, pan] = rideV(x.bs);
+    if (v) hit('rd', t + (x.bs % 2 ? (2 * swing() - 1) * d : 0), v, pan, M.drums);
+  } /* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */
   /* v1.1 A7 the party: group claps on 2 and 4, a whistle call before the drop */
   if (b && (b.clapAlong || b.clapLand) && (x.bs === 4 || x.bs === 12)) partyHit('gclaps', 'congaH', t, 1, 0);
   if (b && b.whistle && [8, 10, 12, 13].includes(x.bs))
@@ -37136,6 +37132,27 @@ function soloStep(x, snd) {
     len = last ? x.d * 6 : x.d * (beat ? 1.8 : 0.9);
   leadNote(x.t + x.sw, m, len, Math.random() < 0.15, { kind: snd, vel: beat ? 1 : 0.82, nodbl: 1 });
 }
+/* v1.3 every pack rides its own way on the peak (velocity per 16th step of the bar, and where it sits left/right):
+   philly the classic disco 8ths, munich a quiet machine 16ths, italo bright offbeats, rink 8ths with a skip into the beat,
+   sunset soft quarters, cosmic a slow half-time bell, modern offbeat plus a tick, garage the jazz "ding ding-a-ding",
+   jack hard offbeats with ghosts, paris offbeats only, plateau gentle quarters with a pickup at the end of the bar */
+const RIDE_STYLE = {
+  philly: [[0.4, 0, 0.6, 0], 0.3],
+  munich: [[0.42, 0.2, 0.26, 0.2], 0.15],
+  italo: [[0, 0, 0.62, 0], -0.25],
+  rink: [[0.36, 0, 0.5, 0.26], 0.3],
+  sunset: [[0.42, 0, 0, 0], -0.35],
+  cosmic: [[0.55, 0, 0, 0, 0, 0, 0.3, 0], 0.45],
+  modern: [[0, 0, 0.55, 0.3], 0.2],
+  garage: [[0.48, 0, 0, 0, 0.56, 0, 0.32, 0], -0.2],
+  jack: [[0, 0.2, 0.66, 0], 0.1],
+  paris: [[0, 0, 0.5, 0], -0.3],
+  plateau: [[0.36, 0, 0, 0, 0.36, 0, 0, 0, 0.36, 0, 0, 0, 0.36, 0, 0.24, 0], 0.35]
+};
+function rideV(bs) {
+  const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
+  return [p[bs % p.length], pan];
+}
 const DRUM_DISCO = { philly: 1, munich: 1, italo: 1, rink: 1, sunset: 1, cosmic: 1, modern: 1 };
 const BREAK_MEL = {
   philly: ['dxstrings', 0.75, 'half'],
@@ -37248,7 +37265,10 @@ const PLAY = {
         const sec = (BLOCKS[S.blk] || {}).id,
           disco = DRUM_DISCO[S.pack];
         if (sec === 'peak') {
-          if (disco && bs % 2 === 0 && !b.ridePk) hit('rd', t + fh, bs % 4 === 2 ? 0.5 : 0.36, 0.3, M.drums);
+          if (disco && !b.ridePk) {
+            const [v, pan] = rideV(bs);
+            if (v) hit('rd', t + fh + x.sw, v * 0.9, pan, M.drums);
+          }
           if (!disco && bs % 4 === 2 && !e.oh) hat(t + fh + x.jit(), true, hk * 0.45 * x.hv());
         } else if (sec === 'grvB') {
           if (disco && (bs === 3 || bs === 11) && !e.sn && !e.cp && !e.gh) snare(t + fs + x.jit(), sk * 0.16);
