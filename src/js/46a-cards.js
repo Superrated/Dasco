@@ -166,7 +166,8 @@ function vibePick() {
     /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
        the scale is not dealt in that key (MIDNIGHT SOUL and COSMIC SIXTH clashed with the guitar and strings in major and dorian) */
     const sc = (SCALES[S.scale] || SCALES.aeolian).s,
-      clash = v.c.some(i => i >= 7 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
+      clash = v.c.some(i => i >= 6 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
+    /* v1.404 the sunny IV9 (CH[6]) is a dorian chord: outside dorian it put 2 notes outside the scale too, so it gets the same guard */
     if (clash) return 0;
     return (k * k + 3) * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1); /* v1.102: +3 (was +0.5), so every progression still comes up now and then. v1.184: the world's own progressions 4x as often */
   });
