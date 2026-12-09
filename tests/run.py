@@ -140,7 +140,8 @@ async def packs_song_maps_and_strip(b, url):
 async def sample_it_cuts_and_chops(b, url):
     """SAMPLE IT: a made-up record with a beat gives three cuts with fit scores, a made-up pad becomes stab / held chord / phrase; chop picker and role switch work."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);
+    # v1.210 seeded: a randomly dealt sparse beat (MINIMAL, LO-FI, more common since the sound worlds) made the made-up record look beatless now and then
+    r = await pg.evaluate('''async()=>{let sd0=13;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);
       const B={L:SMP.buf.getChannelData(0).slice(),sr:SMP.buf.sampleRate},n=B.L.length;stop();
       const rec=ctx.createBuffer(2,n*12,Math.round(B.sr*1.04));for(let c=0;c<2;c++){const d=rec.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=B.L[(i+Math.round(n/8))%n]}
       DIG={buf:rec,title:'t',genre:'DISCO & FUNK',credit:{artist:'a',title:'t',url:'u'}};digAnalyse(DIG);const C=digCands().map(c=>[c.kind,isFinite(c.fit.all)]);const beat=[DIG.beatless,Math.round(DIG.bpm),DIG.stretch<.08];S.smpPicking=true;digPick(0);drawKnobs('sample');const cards=document.querySelectorAll('.cand').length;

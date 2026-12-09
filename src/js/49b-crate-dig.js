@@ -306,6 +306,7 @@ function cutFit(buf, st, bpm) {
 }
 /* load candidate i into the groove */
 function digPick(i) {
+  prePlan(); /* v1.210 heavy (cutting and scoring the loop): plan ahead first */
   const C = digCands(),
     c = C[i];
   if (!c) return false;
@@ -322,6 +323,7 @@ function digPick(i) {
 }
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut() {
+  prePlan(); /* v1.210 heavy (cutting and scoring the loop): plan ahead first */
   const buf = DIG.buf,
     sr = buf.sampleRate,
     kind = DIG.kind || 'loop',

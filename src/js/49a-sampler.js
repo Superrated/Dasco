@@ -421,12 +421,15 @@ function nextPhraseTime(bars) {
 function sampleIt() {
   prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
-  if (!S.playing) start();
+  /* v1.210 when the band was not playing yet, the first beats after the start came out quiet (the engine still warming up):
+     then it records from the next phrase (bar 5) instead of bar 1 */
+  const cold = !S.playing;
+  if (cold) start();
   if (S.smpRec) return;
   S.smp.on = false;
   const BARS = progBars(),
     sr = ctx.sampleRate,
-    t0 = nextPhraseTime(4),
+    t0 = cold ? S.nextT + 64 * sd() : nextPhraseTime(4),
     N = Math.round(16 * BARS * sd() * sr),
     L = new Float32Array(N),
     R = new Float32Array(N);
@@ -827,14 +830,21 @@ function smpUnpack(v, keep) {
   if (v.cL) smpSet(v.L, v.R, v.sr, v.bpm, v.kroot, true);
   SMP.bars = v.bars || 2;
 }
-async function smpStore() {
-  if (!SMP) return;
-  try {
-    const db = await smpDB();
-    db.transaction('smp', 'readwrite').objectStore('smp').put(smpPack(), 'loop');
-  } catch (e) {
-    quiet(e);
-  }
+/* v1.210 saving the loop (packing ~60 ms of audio data) waits for an idle moment; several saves in a row become one */
+let smpStoreQ = false;
+function smpStore() {
+  if (!SMP || smpStoreQ) return;
+  smpStoreQ = true;
+  idleRun(async () => {
+    smpStoreQ = false;
+    if (!SMP) return;
+    try {
+      const db = await smpDB();
+      db.transaction('smp', 'readwrite').objectStore('smp').put(smpPack(), 'loop');
+    } catch (e) {
+      quiet(e);
+    }
+  });
 }
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV = null;

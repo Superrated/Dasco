@@ -7104,7 +7104,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.209';
+const VERSION = '1.210';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -32823,12 +32823,15 @@ function nextPhraseTime(bars) {
 function sampleIt() {
   prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
-  if (!S.playing) start();
+  /* v1.210 when the band was not playing yet, the first beats after the start came out quiet (the engine still warming up):
+     then it records from the next phrase (bar 5) instead of bar 1 */
+  const cold = !S.playing;
+  if (cold) start();
   if (S.smpRec) return;
   S.smp.on = false;
   const BARS = progBars(),
     sr = ctx.sampleRate,
-    t0 = nextPhraseTime(4),
+    t0 = cold ? S.nextT + 64 * sd() : nextPhraseTime(4),
     N = Math.round(16 * BARS * sd() * sr),
     L = new Float32Array(N),
     R = new Float32Array(N);
@@ -33229,14 +33232,21 @@ function smpUnpack(v, keep) {
   if (v.cL) smpSet(v.L, v.R, v.sr, v.bpm, v.kroot, true);
   SMP.bars = v.bars || 2;
 }
-async function smpStore() {
-  if (!SMP) return;
-  try {
-    const db = await smpDB();
-    db.transaction('smp', 'readwrite').objectStore('smp').put(smpPack(), 'loop');
-  } catch (e) {
-    quiet(e);
-  }
+/* v1.210 saving the loop (packing ~60 ms of audio data) waits for an idle moment; several saves in a row become one */
+let smpStoreQ = false;
+function smpStore() {
+  if (!SMP || smpStoreQ) return;
+  smpStoreQ = true;
+  idleRun(async () => {
+    smpStoreQ = false;
+    if (!SMP) return;
+    try {
+      const db = await smpDB();
+      db.transaction('smp', 'readwrite').objectStore('smp').put(smpPack(), 'loop');
+    } catch (e) {
+      quiet(e);
+    }
+  });
 }
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV = null;
@@ -33732,6 +33742,7 @@ function cutFit(buf, st, bpm) {
 }
 /* load candidate i into the groove */
 function digPick(i) {
+  prePlan(); /* v1.210 heavy (cutting and scoring the loop): plan ahead first */
   const C = digCands(),
     c = C[i];
   if (!c) return false;
@@ -33748,6 +33759,7 @@ function digPick(i) {
 }
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut() {
+  prePlan(); /* v1.210 heavy (cutting and scoring the loop): plan ahead first */
   const buf = DIG.buf,
     sr = buf.sampleRate,
     kind = DIG.kind || 'loop',
