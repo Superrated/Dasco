@@ -6,7 +6,11 @@ function sgtSay(t, btns) {
   sgtBtns = btns || null;
   const b = $('#wsay');
   if (!b) return;
-  b.textContent = t;
+  /* v1.3 the text sits in its own line box, at most 2 lines (tap the bubble for the rest), so the bubble never grows over the cards */
+  b.textContent = '';
+  const tx = el('span', 'wtxt', t);
+  b.append(tx);
+  b.title = t;
   if (btns) {
     const r = el('div', 'wbtns');
     btns.forEach(([l, fn]) => {

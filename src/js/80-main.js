@@ -358,26 +358,43 @@ setTimeout(() => {
   }
 }, 900);
 /* v1.1 WHAT'S NEW: shown once to someone who used the app before (a first start gets the welcome pages instead) */
-/* v1.2 WHAT'S NEW */
-const NEW_12 = [
-  ['SOUND WORLDS', 'Your TEMPO card sets the style: sounds, chords, scales and packs lean towards it.'],
-  ['RUNS', 'Hook pickups, string runs, gospel piano, bass walk-ups and guitar slides at the end of a phrase.'],
-  ['CARDS', 'Picks come back (★). A big ✎ EDIT, one-tap ↔ LENGTH and ✨ FLOURISH. A bold chord card in every deal.'],
-  ['SONGS', 'They get to the hook sooner. A drummer\'s break instead of a snare roll.'],
-  ['SOUNDS', 'A new ITALO SQUARE, CHOIR PAD, HOUSE PIANO, SPICCATO, MARIMBA, CELESTA. A DRIVE knob on the guitar.'],
-  ['WRITE & HUM', '🎯 FIT moves notes that rub onto the chords. ◂ ▸ move a note.'],
-  ['VOCALS & LOOPS', 'Pick the MIC. The sound stays full after recording. SOLO on the loop picks.'],
-  ['SMOOTHER', 'Lighter on phones, faster exports, and a hiccup no longer runs away with the tempo.']
+/* v1.3 HAPTICS: a short buzz (8 ms) on every button tap and card pick, where the phone can (Android); iPhones ignore it */
+document.addEventListener(
+  'pointerdown',
+  e => {
+    try {
+      if (navigator.vibrate && e.target.closest && e.target.closest('button, .wcard, .kchip')) navigator.vibrate(8);
+    } catch (x) {
+      quiet(x);
+    }
+  },
+  { passive: true }
+);
+/* the bubble: tap it to read a long line in full */
+document.addEventListener('click', e => {
+  const w = e.target.closest && e.target.closest('#wsay');
+  if (w && !e.target.closest('button')) w.classList.toggle('open');
+});
+/* v1.3 WHAT'S NEW */
+const NEW_13 = [
+  ['DROPS', 'Every pack lands its drop its own way, with a breath of silence just before it.'],
+  ['SONGS', 'The chorus lifts to new chords, the strings hold in the chorus, and a song ends on one big final hit.'],
+  ['FLOURISHES', 'Louder and clearer runs and fills at the end of a phrase (✨ FLOURISH on each part).'],
+  ['BASS', 'New option ANSWERS HOOK: the bass plays in the gaps of the hook.'],
+  ['DRUMS', 'Open hi-hats are back on every beat, and the hats sit forward in the mix.'],
+  ['EASIER', 'Fewer buttons on the hook and chords (⋯ MORE, with a dot when something inside is on), a short buzz on every tap, bigger buttons.'],
+  ['SMOOTHER', 'Drum kits and reverbs load ahead, so picking a card or a key no longer stutters.']
 ];
+/* v1.2 WHAT'S NEW */
 setTimeout(() => {
   try {
-    if (navigator.webdriver || localStorage.getItem('dd_new14')) return;
-    localStorage.setItem('dd_new14', '1');
+    if (navigator.webdriver || localStorage.getItem('dd_new15')) return;
+    localStorage.setItem('dd_new15', '1');
     if (window.TOUR_ON || !$('#sheet').hidden) return;
     sheet(b => {
-      b.append(el('h2', '', "WHAT'S NEW IN 1.2"));
+      b.append(el('h2', '', "WHAT'S NEW IN 1.3"));
       const L = el('div', 'newlist');
-      NEW_12.forEach(([h, t]) => {
+      NEW_13.forEach(([h, t]) => {
         const r = el('p', '');
         r.append(el('b', '', h + ' '), document.createTextNode(t));
         L.append(r);

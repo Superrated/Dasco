@@ -407,10 +407,10 @@ async def saved_groove_bass_follows_chords(b, url):
 
 @test
 async def roll_edit_lock_reroll(b, url):
-    """Piano roll: add a bass note, lock it, re-roll keeps it."""
+    """A bass note that is locked survives a re-roll (v1.3: the roll is view-only, so the note is written straight into the pattern)."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();S.mode='walk';refresh();goStep(WALK.indexOf('bass'));S.wTweak=true;refreshWalk();drawRoll();
-      const p=S.players.bass,pat=p.pat;let s=[3,7,11,13,19].find(s=>!pat[s%pat.length]);rollAdd('bass',{s,m:ROLLV.lo+5});const e=pat[s%pat.length];e.lock=true;reRoll('bass');
+      const p=S.players.bass,pat=p.pat;let s=[3,7,11,13,19].find(s=>!pat[s%pat.length]);pat[s%pat.length]={tone:'3',len:1,fix:true};const e=pat[s%pat.length];e.lock=true;reRoll('bass');
       const k=S.players.bass.pat[s%S.players.bass.pat.length];return [!!e,!!(k&&k.lock&&k.fix)]}''')
     check(r == [True, True], f'add/lock/re-roll {r}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')

@@ -1253,6 +1253,8 @@ function drawKnobs(p) {
       more = [...chips.children].filter(c => !KEEP.test(c.textContent));
     if (more.length > 1) {
       more.forEach(c => c.remove());
+      /* v1.3 a dot on MORE when something inside it is switched on */
+      const anyOn = more.some(c => c.classList.contains('on'));
       chips.append(
         kchip('menu', '', '⋯ MORE', () =>
           sheet(b => {
@@ -1276,6 +1278,7 @@ function drawKnobs(p) {
           })
         )
       );
+      if (anyOn) chips.lastChild.classList.add('kmoreon');
     }
   }
   if (simpleView()) [...chips.children].forEach(c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent)));

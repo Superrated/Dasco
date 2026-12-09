@@ -5833,3 +5833,27 @@ header #bMenu {
   line-height: 1;
   filter: saturate(0.6);
 }
+/* v1.3 the bubble: at most 2 lines of text (tap it to read the rest), so it never pushes over the cards */
+#wsay .wtxt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#wsay.open .wtxt {
+  -webkit-line-clamp: unset;
+}
+/* v1.3 a dot on ⋯ MORE when a setting inside it is switched on */
+#wknobs .kevery.kmoreon {
+  position: relative;
+}
+#wknobs .kevery.kmoreon::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
