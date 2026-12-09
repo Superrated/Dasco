@@ -179,11 +179,15 @@ function songPlaySel() {
     r = runs.find(x => x.at === S.selAt) || runs[0];
   clearTimeout(_audT);
   if (S.loopBlk) {
+    const go = () => {
+      S.mode = 'track';
+      S.auto = false;
+      pickBlock(r.k);
+      start();
+    };
+    if (S.playing && S.mode !== 'track') return hushThen(go); /* v1.414 coming from the groove: silence first */
     if (S.playing) stop();
-    S.mode = 'track';
-    S.auto = false;
-    pickBlock(r.k);
-    start();
+    go();
   } else songJump(r.at);
 }
 function loopBlkToggle() {
@@ -199,7 +203,39 @@ function loopBlkToggle() {
 }
 /* play the song from block i (o.fromBar: start inside that block; o.bars: stop again after that many bars) */
 let _audT = null;
+/* v1.414 Wim: going from the groove into the song, the groove's tails (reverbs, ringing notes, echoes) ran over the song's first bar.
+   HUSH: the output fades out in 15 ms, every voice in the synth engine is cut, and the song starts 400 ms later after a moment of silence */
+function hushThen(fn) {
+  if (!ctx || !M.out || !(S.playing || songJump.ringing)) return fn();
+  if (S.playing) stop();
+  const g = M.out.gain,
+    t = ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(0, t, 0.015);
+  try {
+    if (MI) MI.port.postMessage({ t: 0, ev: 'panic' });
+  } catch (e) {
+    quiet(e);
+  }
+  setTimeout(() => {
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(1, ctx.currentTime);
+    fn();
+  }, 400);
+}
 function songJump(i, o) {
+  if (!songJump.inner && S.playing && S.mode !== 'track') {
+    songJump.ringing = 1;
+    return hushThen(() => {
+      songJump.inner = 1;
+      songJump.ringing = 0;
+      try {
+        songJump(i, o);
+      } finally {
+        songJump.inner = 0;
+      }
+    });
+  }
   prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   const F = songOrder();

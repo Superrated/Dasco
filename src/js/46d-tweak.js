@@ -320,6 +320,13 @@ function knobsFor(p) {
     busy();
     lvl('kick', 'KICK');
     lvl('sn', 'SNARE');
+    /* v1.414 Wim: one knob for the clap's length and tone. Left: short and dark, middle: as the kit made it, right: long and bright */
+    add(
+      'CLAP',
+      () => kn('drums', 'clap', 0.5),
+      v => setKn('drums', 'clap', v),
+      v => (v < 0.3 ? 'short + dark' : v < 0.45 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'open' : 'long + bright')
+    );
     lvl('hat', 'HATS');
   } else if (p === 'bass') {
     const sh = (k, l, d, show) =>

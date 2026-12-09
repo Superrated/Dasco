@@ -7231,7 +7231,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.413';
+const VERSION = '1.414';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16802,11 +16802,15 @@ function songPlaySel() {
     r = runs.find(x => x.at === S.selAt) || runs[0];
   clearTimeout(_audT);
   if (S.loopBlk) {
+    const go = () => {
+      S.mode = 'track';
+      S.auto = false;
+      pickBlock(r.k);
+      start();
+    };
+    if (S.playing && S.mode !== 'track') return hushThen(go); /* v1.414 coming from the groove: silence first */
     if (S.playing) stop();
-    S.mode = 'track';
-    S.auto = false;
-    pickBlock(r.k);
-    start();
+    go();
   } else songJump(r.at);
 }
 function loopBlkToggle() {
@@ -16822,7 +16826,39 @@ function loopBlkToggle() {
 }
 /* play the song from block i (o.fromBar: start inside that block; o.bars: stop again after that many bars) */
 let _audT = null;
+/* v1.414 Wim: going from the groove into the song, the groove's tails (reverbs, ringing notes, echoes) ran over the song's first bar.
+   HUSH: the output fades out in 15 ms, every voice in the synth engine is cut, and the song starts 400 ms later after a moment of silence */
+function hushThen(fn) {
+  if (!ctx || !M.out || !(S.playing || songJump.ringing)) return fn();
+  if (S.playing) stop();
+  const g = M.out.gain,
+    t = ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(0, t, 0.015);
+  try {
+    if (MI) MI.port.postMessage({ t: 0, ev: 'panic' });
+  } catch (e) {
+    quiet(e);
+  }
+  setTimeout(() => {
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(1, ctx.currentTime);
+    fn();
+  }, 400);
+}
 function songJump(i, o) {
+  if (!songJump.inner && S.playing && S.mode !== 'track') {
+    songJump.ringing = 1;
+    return hushThen(() => {
+      songJump.inner = 1;
+      songJump.ringing = 0;
+      try {
+        songJump(i, o);
+      } finally {
+        songJump.inner = 0;
+      }
+    });
+  }
   prePlan(); /* v1.205 heavy: plan ahead first */
   ensureAudio();
   const F = songOrder();
@@ -19706,11 +19742,34 @@ function kickRate(b) {
 }
 function hit(name, t, vel, pan, bus, room) {
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
+  /* v1.414 Wim: stutter in song mode on block changes. A block that changes the kit (pack kits per block, MORPH, a key change) built the new kit
+     right then, in the middle of playback (100-170 ms each, several at once). While playing, a kit that is not ready yet is now built in the
+     background (kitWarm) and the kit that was playing carries on for those few notes */
   const isP = PERC_V.has(name),
-    b = (isP && percKit()[name]) || kit()[name];
+    ready = (kind, n) => (kind === 'p' ? PKITS : KITS)[n + '|' + S.key],
+    live = S.playing && !OFFCTX,
+    dK = () => {
+      const n = kitName();
+      if (live && !ready('d', n) && hit.lastD) {
+        kitWarm('d', n);
+        return hit.lastD;
+      }
+      return (hit.lastD = kit());
+    },
+    pK = () => {
+      const n = percKind();
+      if (live && !ready('p', n) && hit.lastP) {
+        kitWarm('p', n);
+        return hit.lastP;
+      }
+      return (hit.lastP = percKit());
+    },
+    b = (isP && pK()[name]) || dK()[name];
   if (!b || vel <= 0) return;
   const mk = morphKit(isP ? 'perc' : 'drums');
-  if (mk && !hit.inner) {
+  const mkReady = mk && (isP ? ready('p', mk.snd) : ready('d', mk.snd));
+  if (mk && !mkReady && live) kitWarm(isP ? 'p' : 'd', mk.snd);
+  if (mk && !hit.inner && (mkReady || !live)) {
     const b2 = (isP && percKitBy(mk.snd)[name]) || kitBy(isP ? kitName() : mk.snd)[name];
     if (b2) {
       hit.inner = 1;
@@ -19738,6 +19797,16 @@ function hit(name, t, vel, pan, bus, room) {
   s.connect(g);
   /* v1.410 Wim: the SNARE knob also sets the snare's length. Below half-way the tail is cut shorter (down to 40%),
      above it the snare rings a little longer (played up to 9% slower) and sends more to the plate (in snare()) */
+  if (name === 'clap' && !isP && typeof kn === 'function') {
+    /* v1.414 CLAP knob: tone (played up to 3 semitones lower or higher) and length (the tail cut to 35%, or rung out with more plate in clap()) */
+    const v = kn('drums', 'clap', 0.5);
+    s.playbackRate.value *= Math.pow(2, ((v - 0.5) * 6) / 12);
+    const dur = b.duration / s.playbackRate.value;
+    if (v < 0.48) {
+      const f = 0.35 + 0.65 * (v / 0.48);
+      g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
+    }
+  }
   if (name === 'snare' && !isP && typeof kn === 'function') {
     const v = kn('drums', 'sn', 1),
       f = v < 1 ? 0.4 + 0.6 * v : 1,
@@ -19917,7 +19986,7 @@ function clap(t, vel, pan) {
   hit.inner = 1;
   try {
     hit('clap', t + 0.019, vel * 0.6 * 0.55, (pan || 0) + (Math.random() < 0.5 ? 0.15 : -0.15), M.drums, true);
-    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33, 0, M.snSend);
+    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.414 CLAP: more plate when long */
   } finally {
     hit.inner = 0;
   }
@@ -28572,6 +28641,13 @@ function knobsFor(p) {
     busy();
     lvl('kick', 'KICK');
     lvl('sn', 'SNARE');
+    /* v1.414 Wim: one knob for the clap's length and tone. Left: short and dark, middle: as the kit made it, right: long and bright */
+    add(
+      'CLAP',
+      () => kn('drums', 'clap', 0.5),
+      v => setKn('drums', 'clap', v),
+      v => (v < 0.3 ? 'short + dark' : v < 0.45 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'open' : 'long + bright')
+    );
     lvl('hat', 'HATS');
   } else if (p === 'bass') {
     const sh = (k, l, d, show) =>
@@ -37836,6 +37912,13 @@ function barStart(t, x) {
         S.plan.forEach(q => (q.ridePk = true));
       }
       S.landEpic = null;
+    }
+    /* v1.414 Wim: the parts you set per tile must not fight the pack. The pack's entrances (STAGGER) and landings run after the block is planned,
+       so they could take back a part you switched on; your tile settings are applied once more, last, so they always win */
+    try {
+      blkApply(S.plan, S.blk);
+    } catch (e) {
+      quiet(e);
     }
     const pk = curPack(),
       kx = blkSet(BLOCKS[S.blk].id).key;

@@ -336,6 +336,13 @@ function barStart(t, x) {
       }
       S.landEpic = null;
     }
+    /* v1.414 Wim: the parts you set per tile must not fight the pack. The pack's entrances (STAGGER) and landings run after the block is planned,
+       so they could take back a part you switched on; your tile settings are applied once more, last, so they always win */
+    try {
+      blkApply(S.plan, S.blk);
+    } catch (e) {
+      quiet(e);
+    }
     const pk = curPack(),
       kx = blkSet(BLOCKS[S.blk].id).key;
     if (kx === 'up') keyLift(true);

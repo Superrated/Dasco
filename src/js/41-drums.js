@@ -1093,11 +1093,34 @@ function kickRate(b) {
 }
 function hit(name, t, vel, pan, bus, room) {
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
+  /* v1.414 Wim: stutter in song mode on block changes. A block that changes the kit (pack kits per block, MORPH, a key change) built the new kit
+     right then, in the middle of playback (100-170 ms each, several at once). While playing, a kit that is not ready yet is now built in the
+     background (kitWarm) and the kit that was playing carries on for those few notes */
   const isP = PERC_V.has(name),
-    b = (isP && percKit()[name]) || kit()[name];
+    ready = (kind, n) => (kind === 'p' ? PKITS : KITS)[n + '|' + S.key],
+    live = S.playing && !OFFCTX,
+    dK = () => {
+      const n = kitName();
+      if (live && !ready('d', n) && hit.lastD) {
+        kitWarm('d', n);
+        return hit.lastD;
+      }
+      return (hit.lastD = kit());
+    },
+    pK = () => {
+      const n = percKind();
+      if (live && !ready('p', n) && hit.lastP) {
+        kitWarm('p', n);
+        return hit.lastP;
+      }
+      return (hit.lastP = percKit());
+    },
+    b = (isP && pK()[name]) || dK()[name];
   if (!b || vel <= 0) return;
   const mk = morphKit(isP ? 'perc' : 'drums');
-  if (mk && !hit.inner) {
+  const mkReady = mk && (isP ? ready('p', mk.snd) : ready('d', mk.snd));
+  if (mk && !mkReady && live) kitWarm(isP ? 'p' : 'd', mk.snd);
+  if (mk && !hit.inner && (mkReady || !live)) {
     const b2 = (isP && percKitBy(mk.snd)[name]) || kitBy(isP ? kitName() : mk.snd)[name];
     if (b2) {
       hit.inner = 1;
@@ -1125,6 +1148,16 @@ function hit(name, t, vel, pan, bus, room) {
   s.connect(g);
   /* v1.410 Wim: the SNARE knob also sets the snare's length. Below half-way the tail is cut shorter (down to 40%),
      above it the snare rings a little longer (played up to 9% slower) and sends more to the plate (in snare()) */
+  if (name === 'clap' && !isP && typeof kn === 'function') {
+    /* v1.414 CLAP knob: tone (played up to 3 semitones lower or higher) and length (the tail cut to 35%, or rung out with more plate in clap()) */
+    const v = kn('drums', 'clap', 0.5);
+    s.playbackRate.value *= Math.pow(2, ((v - 0.5) * 6) / 12);
+    const dur = b.duration / s.playbackRate.value;
+    if (v < 0.48) {
+      const f = 0.35 + 0.65 * (v / 0.48);
+      g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
+    }
+  }
   if (name === 'snare' && !isP && typeof kn === 'function') {
     const v = kn('drums', 'sn', 1),
       f = v < 1 ? 0.4 + 0.6 * v : 1,
@@ -1304,7 +1337,7 @@ function clap(t, vel, pan) {
   hit.inner = 1;
   try {
     hit('clap', t + 0.019, vel * 0.6 * 0.55, (pan || 0) + (Math.random() < 0.5 ? 0.15 : -0.15), M.drums, true);
-    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33, 0, M.snSend);
+    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.414 CLAP: more plate when long */
   } finally {
     hit.inner = 0;
   }
