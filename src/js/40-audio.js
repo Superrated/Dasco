@@ -61,7 +61,7 @@ function ensureAudio() {
   };
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */ M.master =
     G(0.28);
-  M.glue = DC(-13, 2.3, 8, 0.02, 0.25); /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
+  M.glue = DC(-11.5, 2.1, 8, 0.02, 0.25); /* v1.337 less glue squash (was -13 dB, 2.3:1) */ /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
   M.comp = DC(-2, 20, 0, 0.002, 0.1);
   M.tapeSh = ctx.createWaveShaper();
   M.tapeLP = BQ('lowpass', 15000, 0.5);
@@ -248,7 +248,7 @@ function ensureAudio() {
       pc.attack.value = 0.002;
       pc.release.value = 0.09;
       pc.knee.value = 4;
-      M.drumPar = G(0.42);
+      M.drumPar = G(0.3); /* v1.337 Wim: overall too gritty: less parallel drum crush (was 0.42) */
       M.drumParIn = pc;
       M.drumPar.connect(M.cut || M.musicBus);
       pc.connect(M.drumPar);
@@ -1071,8 +1071,8 @@ const gritOf = p =>
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
       ? KEYS_CHAR[sndId('keys')][0] * 0.8 /* v1.336 Wim: a tad less drive on the chords */
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
-        ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.15) /* v1.327 Wim: more warm distortion on every hook sound */
-        : p === 'lead' ? 0.55 : GRIT_DEF[p];
+        ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.07) /* v1.327 Wim: more warm distortion on every hook sound */
+        : p === 'lead' ? 0.47 : GRIT_DEF[p];
 function keysBodySet() {
   if (!M.keysBody) return;
   const c = KEYS_CHAR[sndId('keys')];
