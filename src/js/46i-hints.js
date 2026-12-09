@@ -36,9 +36,7 @@ const SGT_HINTS = {
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
-    ['SLIDE-INS', 'SLIDE-INS: each chord slides in from a half step below.'],
-    ['VOICING', 'VOICING spreads the chord notes, or walks the top note.'],
-    ['ENDINGS', 'ENDINGS: how each phrase ends.'],
+    ['⋯ MORE', '⋯ MORE: slide-ins, voicing and how each phrase ends.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
   ],
   chank: [

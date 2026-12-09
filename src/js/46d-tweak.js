@@ -1226,8 +1226,11 @@ function drawKnobs(p) {
   }
   /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
      The buttons themselves move into the sheet, so they work exactly as before */
-  if (p === 'lead' && !simpleView()) {
-    const KEEP = /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/,
+  /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
+  const MORE_KEEP = { lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/, keys: /RE-ROLL|FLOURISH|LENGTH|CHANGES|RHYTHM/ },
+    MORE_NAME = { lead: 'HOOK', keys: 'CHORDS' };
+  if (MORE_KEEP[p] && !simpleView()) {
+    const KEEP = MORE_KEEP[p],
       more = [...chips.children].filter(c => !KEEP.test(c.textContent));
     if (more.length > 1) {
       more.forEach(c => c.remove());
@@ -1237,7 +1240,7 @@ function drawKnobs(p) {
             const g = el('div', 'kchips kmore');
             more.forEach(c => g.append(c));
             b.append(
-              el('h2', '', 'HOOK · MORE'),
+              el('h2', '', MORE_NAME[p] + ' · MORE'),
               el('p', 'minehint', 'The value sits under the name. Tap to change it.'),
               g,
               row(

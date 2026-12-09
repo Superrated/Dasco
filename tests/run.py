@@ -349,7 +349,8 @@ async def sgt_hints_point_at_real_buttons(b, url):
     """v1.023 Sgt. Groove's hints: every hint names a button that is really on its layer (cards or tweak view), a hint makes that button glow,
     the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();hintsAgain();const W=ms=>new Promise(r=>setTimeout(r,ms));const miss=[],labs={};
+    # v1.208 seeded: which card is dealt first decided whether some buttons (RHYTHM ▾) were there, so the test failed now and then
+    r = await pg.evaluate('''async()=>{let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();hintsAgain();const W=ms=>new Promise(r=>setTimeout(r,ms));const miss=[],labs={};
       const vis=()=>[...document.querySelectorAll('button')].filter(x=>!x.closest('#sheet')&&x.getBoundingClientRect().width>0).map(hintText);
       for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await W(120);let L=vis();const cs=S.walk.cards[p];
         if(cs&&cs[0]&&cs[0].p===p){try{pickCard(cs[0]);await W(80);stop();pickCard(cs[0]);await W(120);L=L.concat(vis());stop()}catch(e){}}
@@ -367,7 +368,8 @@ async def parts_fit_together(b, url):
     """v1.003 (measured on 200 grooves; v1.109: 30 grooves a run, 12 left the 5% check at the mercy of chance): bass never under E1, guitar never over C6, the chords stay under the hook's middle note when they can,
     chord colour notes leave the half step under another part's note, and string hits reach the MIDI log."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<30;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
+    # v1.208 seeded: the same 30 grooves every run, so a pass or a fail means something (it used to land on either side of 5% by chance)
+    r = await pg.evaluate('''async()=>{let sd0=20261209;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<30;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
       S.key=9;applyScale();PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let i=0;i<64;i++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
       const cap=hookMid();E.forEach(([p,t,m])=>{if(p==='bass'&&m<28)o.low++;if(p==='chank'&&m>84)o.high++;if(p==='keys'&&cap!=null){o.chk++;if(m>cap+0.5&&m-12>=50)o.over++}});o.str+=E.filter(e=>e[0]==='hstr').length}
       S.ciNow=0;SOUNDING.length=0;SOUNDING.push(['lead',ctx.currentTime,ctx.currentTime+1,64]);const rp=(S.key+CH[0].off)%12,n9=48+((rp+2)%12)+12,got=rubGuard('keys',ctx.currentTime,[n9-2,n9,n9+5],0);

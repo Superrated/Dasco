@@ -73,7 +73,9 @@ function flPlay(p, x) {
   } else if (p === 'keys') {
     if (k === 0) {
       /* gospel run: six notes climbing to the next chord's top */
-      const T = flTarget(x.nci, 76);
+      /* the run stays under the hook's middle note, like the chords do (when there is a hook) */
+      const hm = x.on('lead') ? hookMid() : null,
+        T = flTarget(x.nci, hm != null ? Math.min(76, hm - 2) : 76);
       keysNote(t, [scStep(T, i - 6)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
     } else if (bs === 12) {
       /* rolled chord: the next chord, one note after the other, 25 ms apart, from the bottom */

@@ -7104,7 +7104,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.207';
+const VERSION = '1.208';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -28495,8 +28495,11 @@ function drawKnobs(p) {
   }
   /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
      The buttons themselves move into the sheet, so they work exactly as before */
-  if (p === 'lead' && !simpleView()) {
-    const KEEP = /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/,
+  /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
+  const MORE_KEEP = { lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/, keys: /RE-ROLL|FLOURISH|LENGTH|CHANGES|RHYTHM/ },
+    MORE_NAME = { lead: 'HOOK', keys: 'CHORDS' };
+  if (MORE_KEEP[p] && !simpleView()) {
+    const KEEP = MORE_KEEP[p],
       more = [...chips.children].filter(c => !KEEP.test(c.textContent));
     if (more.length > 1) {
       more.forEach(c => c.remove());
@@ -28506,7 +28509,7 @@ function drawKnobs(p) {
             const g = el('div', 'kchips kmore');
             more.forEach(c => g.append(c));
             b.append(
-              el('h2', '', 'HOOK · MORE'),
+              el('h2', '', MORE_NAME[p] + ' · MORE'),
               el('p', 'minehint', 'The value sits under the name. Tap to change it.'),
               g,
               row(
@@ -30460,9 +30463,7 @@ const SGT_HINTS = {
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
-    ['SLIDE-INS', 'SLIDE-INS: each chord slides in from a half step below.'],
-    ['VOICING', 'VOICING spreads the chord notes, or walks the top note.'],
-    ['ENDINGS', 'ENDINGS: how each phrase ends.'],
+    ['⋯ MORE', '⋯ MORE: slide-ins, voicing and how each phrase ends.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
   ],
   chank: [
@@ -37911,7 +37912,9 @@ function flPlay(p, x) {
   } else if (p === 'keys') {
     if (k === 0) {
       /* gospel run: six notes climbing to the next chord's top */
-      const T = flTarget(x.nci, 76);
+      /* the run stays under the hook's middle note, like the chords do (when there is a hook) */
+      const hm = x.on('lead') ? hookMid() : null,
+        T = flTarget(x.nci, hm != null ? Math.min(76, hm - 2) : 76);
       keysNote(t, [scStep(T, i - 6)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
     } else if (bs === 12) {
       /* rolled chord: the next chord, one note after the other, 25 ms apart, from the bottom */
