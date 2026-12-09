@@ -1668,14 +1668,15 @@ function mineWrite(b, p) {
   } else {
   /* NOTE BAR: every note of the part in a row (two rows when there are more than 11, the high ones on top), named for this bar's chord */
     b.classList.add('ladmode');
+    /* v1.301 one row, like the bass: a part with more than 11 notes shows its low or high half, with a ↑/↓ button at the end to flip
+       (it follows the selected note) */
     const n = W.max + 1,
-      cols = n > 11 ? Math.ceil(n / 2) : n,
-      order =
-        n > 11
-          ? [...Array(cols).keys()].map(i => n - cols + i).concat([...Array(n - cols).keys()])
-          : [...Array(n).keys()],
-      L = el('div', 'mladder' + (E && !(W.chordKind && W.chordKind(E)) ? '' : ' nosel') + (n > 11 ? ' two' : ''));
-    L.style.setProperty('--n', cols);
+      cols = n > 11 ? Math.ceil(n / 2) : n;
+    if (n > 11 && E) S.mineHi = E[1] >= n - cols;
+    const hi = n > 11 && !!S.mineHi,
+      order = n > 11 ? [...Array(cols).keys()].map(i => (hi ? n - cols + i : i)) : [...Array(n).keys()],
+      L = el('div', 'mladder' + (E && !(W.chordKind && W.chordKind(E)) ? '' : ' nosel'));
+    L.style.setProperty('--n', cols + (n > 11 ? 1 : 0));
     order.forEach(k => {
       const nm = W.name([0, k, 1], ci).split(' '),
         x = el('button', (E && E[1] === k ? 'on' : '') + (W.spicy && W.spicy(k, ci) ? ' spicy' : ''));
@@ -1696,6 +1697,21 @@ function mineWrite(b, p) {
       });
       L.append(x);
     });
+    if (n > 11) {
+      const f = el('button', 'mflip');
+      f.append(el('b', '', hi ? '↓' : '↑'), el('small', '', hi ? 'low' : 'high'));
+      f.addEventListener('click', () => {
+        if (E) {
+          snap();
+          E[1] = Math.max(0, Math.min(n - 1, E[1] + (hi ? -7 : 7)));
+          re();
+          hear(E[0]);
+        }
+        S.mineHi = !hi;
+        redraw();
+      });
+      L.append(f);
+    }
     b.append(L);
   }
   /* an empty bar offers figures (one tap fills the bar); otherwise one line of help */

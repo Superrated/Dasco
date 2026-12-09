@@ -282,7 +282,7 @@ async def mine_writes_what_the_cards_play(b, url):
     check(sorted(st['card']) == sorted(st['mine']) and st['n'][0] == st['n'][1] and st['afterTrem'] == 'trem' and len(st['how']) == 5, f"string moves: {st}")
     check(r['gtr']['cardNotes'] == r['gtr']['mineNotes'] > 0 and len(r['gtr']['how']) == 7, f"guitar notes: {r['gtr']}")
     h = r['hook']
-    check(h['mode'] == 'scale' and h['ladder'] == 15 and len(h['figs']) == 5 and h['passAdded'] >= 1 and h['bar2'] >= 4 and h['patI'] > 0 and h['slide'] == 1, f"scale hook: {h}")
+    check(h['mode'] == 'scale' and h['ladder'] == 9 and len(h['figs']) == 5 and h['passAdded'] >= 1 and h['bar2'] >= 4 and h['patI'] > 0 and h['slide'] == 1, f"scale hook: {h}")
     a = r['arp']
     check(a['kind'] == 'arp' and a['mask'] == 'x.xx.xx.x.xx.xx.' and a['notes'] == 20 and a['rate'] == 'trip' and a['mask2'][0] == '.' and a['label'] == 'MY ARP' and a['kept'] == 'arp' and a['reopen'], f"arp designer: {a}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
