@@ -358,97 +358,92 @@ function sizeCanvases() {
 /* background: a still 70s sunburst, drawn once per resize; only the small mirror ball moves */
 let bgDrawn = false,
   frame = 0;
-/* v1.306 THE DISCO BALL (the app's logo, the header ball, the reveal and the home-screen icons): a real sphere of small mirror tiles.
-   Rows get narrower toward the poles and tiles narrower toward the edge; each tile is lit by one light from the upper left, so the ball
-   is bright on that side and falls into shadow on the other; a few tiles catch the 70s colours of the room and one or two flash white.
-   g = 2d context, (cx, cy) centre, R radius, rot = turn in radians (it spins), rows = tile rows pole to pole. */
+/* v1.308 THE DISCO BALL, the app's logo (header ball, the reveal, the home-screen icons): a fun cartoon, not a photo.
+   Big chunky tiles in the 70s colours, running in diagonal stripes that turn with the ball; a thick dark outline and grout;
+   two-tone cartoon shading (the lower right side a step darker); a white shine blob; cartoon sparkles that pop around it.
+   g = 2d context, (cx, cy) centre, R radius, rot = turn in radians, rows = tile rows pole to pole. */
 const BALL_COLS = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'];
+const BALL_DARK = ['#a83a1c', '#b87a08', '#ad9230', '#1f7369', '#6f64ad', '#b25a77'];
 function drawDiscoBall(g, cx, cy, R, rot, rows) {
-  const N = rows || 14,
-    L = [-0.55, -0.6, 0.58],
-    gap = Math.max(0.5, R / 70),
-    hash = (a, b) => {
-      const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-      return s - Math.floor(s);
-    };
+  const N = Math.max(6, Math.round((rows || 14) * 0.6)),
+    ink = '#1d1418',
+    gap = Math.max(0.8, R * 0.045);
   g.save();
   g.beginPath();
   g.arc(cx, cy, R, 0, 6.2832);
-  g.fillStyle = '#20171b';
+  g.fillStyle = ink;
   g.fill();
   g.clip();
+  const tw = 6.2832 / (2 * N);
   for (let i = 0; i < N; i++) {
     const a0 = -Math.PI / 2 + (i * Math.PI) / N,
       a1 = a0 + Math.PI / N,
       am = (a0 + a1) / 2,
-      M = Math.max(4, Math.round(2 * N * Math.cos(am)));
+      M = 2 * N,
+      sh = Math.floor(rot / tw);
     for (let j = 0; j < M; j++) {
-      const o0 = (j / M) * 6.2832 + rot,
-        o1 = o0 + 6.2832 / M,
-        om = (o0 + o1) / 2,
-        nz = Math.cos(am) * Math.cos(om);
-      if (nz <= 0.02) continue;
+      const o0 = j * tw + (rot % tw),
+        o1 = o0 + tw,
+        om = (o0 + o1) / 2;
+      if (Math.cos(om) <= 0) continue;
       const P = (a, o) => [cx + R * Math.cos(a) * Math.sin(o), cy - R * Math.sin(a)],
         q = [P(a0, o0), P(a0, o1), P(a1, o1), P(a1, o0)],
         nx = Math.cos(am) * Math.sin(om),
         ny = -Math.sin(am),
-        lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]),
-        h = hash(i, j),
-        spec = Math.pow(Math.max(0, 2 * lit * nz - L[2]), 18);
-      let col;
-      if (spec > 0.5 || h > 0.985) col = '#fffaf0';
-      else if (h < 0.2) col = BALL_COLS[Math.floor(h * 30) % 6];
-      else {
-        const v = Math.round(70 + 150 * lit + 25 * (hash(j, i) - 0.5));
-        col = 'rgb(' + v + ',' + Math.round(v * 0.94) + ',' + Math.round(v * 0.88) + ')';
-      }
-      g.globalAlpha = h < 0.2 ? 0.35 + 0.6 * lit : 1;
-      g.fillStyle = col;
-      g.beginPath();
+        k = (((i + j - sh) % 6) + 6) % 6,
+        lit = -0.6 * nx - 0.6 * ny + 0.5 * Math.cos(am) * Math.cos(om);
+      g.fillStyle = lit > 0.05 ? BALL_COLS[k] : BALL_DARK[k];
       const ccx = (q[0][0] + q[2][0]) / 2,
         ccy = (q[0][1] + q[2][1]) / 2;
-      q.forEach(([x, y], k) => {
+      g.beginPath();
+      q.forEach(([x, y], n) => {
         const dx = x - ccx,
           dy = y - ccy,
           d = Math.hypot(dx, dy) || 1,
-          s = Math.max(0, d - gap) / d;
-        g[k ? 'lineTo' : 'moveTo'](ccx + dx * s, ccy + dy * s);
+          f = Math.max(0, d - gap) / d;
+        g[n ? 'lineTo' : 'moveTo'](ccx + dx * f, ccy + dy * f);
       });
       g.fill();
     }
   }
-  g.globalAlpha = 1;
-  /* the round edge: a soft shadow on the far side, a warm rim light */
-  const sh = g.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.2, cx, cy, R);
-  sh.addColorStop(0, 'rgba(0,0,0,0)');
-  sh.addColorStop(0.75, 'rgba(20,12,16,.15)');
-  sh.addColorStop(1, 'rgba(20,12,16,.6)');
-  g.fillStyle = sh;
-  g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
-  g.restore();
-  /* one star of light where the spotlight hits, it twinkles as the ball turns */
-  const tw = 0.6 + 0.4 * Math.sin(rot * 7),
-    sx = cx - R * 0.42,
-    sy = cy - R * 0.45,
-    sl = R * 0.32 * tw;
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  const gl = g.createRadialGradient(sx, sy, 0, sx, sy, sl);
-  gl.addColorStop(0, 'rgba(255,250,235,.9)');
-  gl.addColorStop(1, 'rgba(255,250,235,0)');
-  g.fillStyle = gl;
+  /* the shine: a white blob and a dot, upper left */
+  g.fillStyle = 'rgba(255,250,240,.85)';
   g.beginPath();
-  g.arc(sx, sy, sl, 0, 6.2832);
+  g.ellipse(cx - R * 0.38, cy - R * 0.42, R * 0.22, R * 0.13, -0.7, 0, 6.2832);
   g.fill();
-  g.strokeStyle = 'rgba(255,250,235,' + 0.8 * tw + ')';
-  g.lineWidth = Math.max(1, R / 40);
   g.beginPath();
-  g.moveTo(sx - sl * 1.3, sy);
-  g.lineTo(sx + sl * 1.3, sy);
-  g.moveTo(sx, sy - sl * 1.3);
-  g.lineTo(sx, sy + sl * 1.3);
-  g.stroke();
+  g.arc(cx - R * 0.12, cy - R * 0.62, R * 0.06, 0, 6.2832);
+  g.fill();
   g.restore();
+  g.lineWidth = Math.max(1.2, R * 0.08);
+  g.strokeStyle = ink;
+  g.beginPath();
+  g.arc(cx, cy, R, 0, 6.2832);
+  g.stroke();
+  /* a thin cream rim outside the outline, so the ball pops on the dark background */
+  g.lineWidth = Math.max(0.8, R * 0.03);
+  g.strokeStyle = 'rgba(243,230,208,.55)';
+  g.beginPath();
+  g.arc(cx, cy, R + Math.max(1.2, R * 0.08) * 0.5 + g.lineWidth * 0.5, 0, 6.2832);
+  g.stroke();
+  /* cartoon sparkles: three 4-point stars that pop in and out as the ball turns */
+  const star = (x, y, r) => {
+    if (r <= 0.3) return;
+    g.beginPath();
+    for (let n = 0; n < 8; n++) {
+      const a = (n * Math.PI) / 4,
+        rr = n % 2 ? r * 0.28 : r;
+      g[n ? 'lineTo' : 'moveTo'](x + rr * Math.cos(a), y + rr * Math.sin(a));
+    }
+    g.closePath();
+    g.fillStyle = '#fff6de';
+    g.fill();
+  };
+  [
+    [-0.95, -0.85, 0],
+    [0.98, -0.35, 2.1],
+    [0.75, 0.95, 4.2]
+  ].forEach(([dx, dy, ph]) => star(cx + dx * R, cy + dy * R, R * 0.24 * Math.max(0, Math.sin(rot * 4 + ph))));
 }
 function drawBg(now) {
   const cv = $('#bg');
