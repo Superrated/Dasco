@@ -477,6 +477,17 @@ async def phone_layout(b, url):
 
 
 @test
+async def pack_cards_fit(b, url):
+    """Song pack cards: the title, picture and tags all sit inside the card (nothing clipped)."""
+    for w, h in [(360, 640), (390, 844)]:
+        pg = await page(b, url, w, h)
+        bad = await pg.evaluate('''()=>{S.mode='walk';refresh();goStep(WALK.indexOf('pack'));refreshWalk();const out=[];
+          document.querySelectorAll('#wcards .wcard').forEach(c=>{const cr=c.getBoundingClientRect();c.querySelectorAll('b,small,.pkmini,.pkmini span').forEach(x=>{const r=x.getBoundingClientRect();if(r.width&&(r.bottom>cr.bottom+1||r.right>cr.right+1||x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+3))out.push((c.textContent||'').trim().slice(0,12)+':'+x.tagName+':'+Math.round(r.bottom-cr.bottom)+'/'+Math.round(r.right-cr.right)+'/'+x.scrollHeight+'/'+x.clientHeight+':'+getComputedStyle(x).whiteSpace+':'+getComputedStyle(x).fontSize)})});return [...new Set(out)]}''')
+        check(not bad, f'{w}x{h}: {bad}')
+        await pg.close()
+
+
+@test
 async def pads_record_erase_undo(b, url):
     """Pads: recording writes notes by role, ERASE wipes, UNDO PASS restores."""
     pg = await page(b, url)
