@@ -474,7 +474,12 @@ const STR_STYLES = [
   'discooct',
   'callswell',
   /* v1.0 styles added after the first 32 keep their own number: a STYLE knob value below 1 still means one of the first 32 */
-  'pedal'
+  'pedal',
+  /* v1.413 octave lines (Wim: strings were mostly chords) */
+  'soar',
+  'octanswer',
+  'highhold',
+  'octwalk'
 ];
 const STR_N0 = 32,
   strByK = k =>

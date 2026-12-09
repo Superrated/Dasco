@@ -1501,8 +1501,10 @@ function preview(c) {
                   ? 0.3 + e.c * 0.12
                   : e.t === 'fall'
                     ? 0.3
+                    : e.t === 'oct'
+                      ? 0.55 + 0.15 * (e.mv || 0) + (e.hi ? 0.2 : 0)
                     : clamp((e.i - 5) / 9, 0.3, 1);
-      for (let k = 0; k < (e.t === 'swell' || e.t === 'line' ? e.len || 1 : 1) && s + k < 32; k++)
+      for (let k = 0; k < (e.t === 'swell' || e.t === 'line' || e.t === 'oct' ? e.len || 1 : 1) && s + k < 32; k++)
         v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
     });
     v.forEach((h, s) => {

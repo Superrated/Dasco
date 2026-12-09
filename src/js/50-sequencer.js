@@ -1655,6 +1655,28 @@ function strLane(n) {
 }
 /* v1.215 STRINGS BY SECTION: in the HOOK and the PEAK the strings hold (notes 1.7x longer, hits become bowed chords), in the verses they stay short stabs */
 const strSec = () => (S.mode !== 'track' || !S.plan ? 1 : S.blk === 4 || S.blk === 6 ? 1.7 : S.blk === 2 || S.blk === 3 ? 0.7 : 1);
+/* v1.413 STRINGS AS LINES (Wim: too many chords). Disco strings mostly play one line doubled in octaves, the piano and guitar have the chords.
+   strTop picks the line's note: a note of the chord nearest the last one (the line moves as little as it can, like a section player),
+   or with mv the next chord note up (+1) or down (-1) for a moving line */
+function strOct(ci, keep) {
+  const m = strTop(ci, 0, 60, 74),
+    w = kn('hstr', 'width', 0.3);
+  return w > 0.66 ? [m - 5, m, m + 12] : [m, m + 12];
+}
+function strTop(ci, mv, lo, hi) {
+  lo = lo ?? 67;
+  hi = hi ?? 81;
+  const last = S.strTopM ?? Math.round((lo + hi) / 2),
+    pcs = [...new Set(chordNotes(ci, 60, true).map(m => ((m % 12) + 12) % 12))],
+    C = [];
+  for (let m = lo; m <= hi; m++) if (pcs.includes(((m % 12) + 12) % 12)) C.push(m);
+  if (!C.length) return last;
+  let pick = C.reduce((a, b) => (Math.abs(b - last) < Math.abs(a - last) ? b : a));
+  if (mv > 0) pick = C.find(m => m > last) ?? C.at(-1);
+  else if (mv < 0) pick = [...C].reverse().find(m => m < last) ?? C[0];
+  S.strTopM = pick;
+  return pick;
+}
 function playStr(e, t, d, ci, nci) {
   const SEC = strSec();
   const w = kn('hstr', 'width', 0.3),
@@ -1690,20 +1712,27 @@ function playStr(e, t, d, ci, nci) {
     if (SP.stab) {
       MT('hstr', t, n, d, 0.5 * (e.v || 1));
       SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
-    } else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
+    } else keysNote(t, strOct(ci, true), d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI }); /* v1.413 octaves */
   } else if (e.t === 'swell') {
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
     if (SP.swell) {
       MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
       SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
     } else
-      keysNote(t, strSwellNotes(ci), e.len * d, {
-        forceStr: 1,
+      keysNote(t, strOct(ci), e.len * d, {
+        /* v1.413 the swell is one note in octaves (with the fifth under it at a wide WIDTH), not the whole chord */ forceStr: 1,
         swell: 1,
         reg: SP.reg,
         a: (SP.a || 0.14) * (0.6 + mo * 3),
         lv: SW
       });
+  } else if (e.t === 'oct') {
+    /* v1.413 OCTAVE LINE: one note and its octave, held; mv moves the line to the next chord note up or down */
+    const m = strTop(ci, e.mv || 0, e.hi ? 72 : 64, e.hi ? 86 : 79),
+      L = (e.len || 4) * d * 0.96 * SEC,
+      v = e.v ?? 1;
+    hsNote(t, m, L, 0, v);
+    hsNote(t, m + 12, L, 0, 0.8 * v);
   } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6) * SEC, 0);
   else if (e.t === 'run') hsNote(t, scStepC(pcNear(S.key, 64), e.i, ci), d * 0.9, 0); /* v1.402 steps through the scale with the chord's notes swapped in */
   else if (e.t === 'fall') pullDown(t, ci);

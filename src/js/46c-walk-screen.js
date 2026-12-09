@@ -574,7 +574,7 @@ function sndSheet(p) {
 const STR_GROUPS = [
   ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell']],
   ['HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll']],
-  ['LINES', ['line', 'held', 'pedal', 'answer', 'counter', 'climb', 'descend', 'discooct', 'octpulse', 'runs']],
+  ['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'climb', 'descend', 'discooct', 'octpulse', 'runs']],
   ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'falls', 'offfalls', 'rain']]
 ];
 const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost']);

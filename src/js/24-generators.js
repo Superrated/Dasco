@@ -406,6 +406,30 @@ const GEN = {
         p[s] = { t: 'line', i: 11 + k, len: 2 };
       });
       p[16] = { t: 'swell', len: 14 };
+    } else if (st === 'soar') {
+      /* v1.413 SOARING OCTAVES: the Philly sound. A long high note, a move up on beat 3, and in bar 2 a climb that settles */
+      p[0] = { t: 'oct', len: 10, hi: 1 };
+      p[10] = { t: 'oct', len: 6, mv: 1, hi: 1, v: 0.9 };
+      p[16] = { t: 'oct', len: 6, mv: 1, hi: 1 };
+      p[22] = { t: 'oct', len: 4, mv: -1, hi: 1, v: 0.85 };
+      p[26] = { t: 'oct', len: 6, mv: -1, hi: 1, v: 0.9 };
+    } else if (st === 'octanswer') {
+      /* OCTAVE ANSWER: quiet while the hook speaks, then three notes back in the gap, up in bar 1 and down in bar 2 */
+      [
+        [8, 1],
+        [10, 1],
+        [12, 1],
+        [24, -1],
+        [26, -1],
+        [28, -1]
+      ].forEach(([s, mv], k) => (p[s] = { t: 'oct', len: k % 3 === 2 ? 4 : 2, mv, v: k % 3 === 2 ? 1 : 0.8 }));
+    } else if (st === 'highhold') {
+      /* HIGH HELD NOTE: one note in octaves over the groove, struck again on each chord, gently moving to the nearest note */
+      p[0] = { t: 'oct', len: 15, hi: 1 };
+      p[16] = { t: 'oct', len: 15, hi: 1, v: 0.9 };
+    } else if (st === 'octwalk') {
+      /* WALKING OCTAVES: quarter notes in octaves stepping up the chord, then back down */
+      [0, 4, 8, 12, 16, 20, 24, 28].forEach((s, k) => (p[s] = { t: 'oct', len: 3, mv: k < 4 ? (k ? 1 : 0) : -1, v: s % 16 === 0 ? 1 : 0.8 }));
     } else if (st === 'pedal') {
     /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
      and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes that lead to the chord note they land on (see hsPitch) */

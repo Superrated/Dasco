@@ -6469,6 +6469,8 @@ class LeadVoice {
 /* ---------- v1.0 hook engine: two layers per sound, unison spread in stereo, a 4-pole ladder filter with drive,
    velocity on the filter, a little analog drift per note, an optional talk-box vowel filter ---------- */
 const HK_MOD0 = { cut: 1, fe: 1, drv: 0, gl: 0 };
+/* v1.413 Wim: runs and embellishments glided too far. The glide time scales with the note: a 16th in a run gets a short touch, a held note the full glide */
+let HK_GS = 1;
 const blep = (t, dt) => { if (t < dt) { const x = t / dt; return x + x - x * x - 1; } if (t > 1 - dt) { const x = (t - 1) / dt; return x * x + x + x + 1; } return 0; };
 const ftanh = x => { if (x > 3) return 1; if (x < -3) return -1; const x2 = x * x; return x * (27 + x2) / (27 + 9 * x2); };
 class Ladder {
@@ -6482,7 +6484,7 @@ const VOWEL = { u: [300, 870, 0.6], o: [470, 900, 0.7], a: [740, 1150, 0.9], e: 
 class HookVoice {
   constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf();
     this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; }
-  on(m, vel, P, slide, layer, mod, fromHz) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = this.mod.gl > 0.005 ? this.mod.gl : P.gl;
+  on(m, vel, P, slide, layer, mod, fromHz) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = (this.mod.gl > 0.005 ? this.mod.gl : P.gl) * HK_GS;
     if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
     /* v1.0: glide starts from the last hook note played (not from whatever this voice played before) */
     this.glide = gl ? 1 - Math.exp(-1 / (gl * 0.35 * SR)) : 1; this.hz = gl && fromHz ? fromHz : this.target; this.age = 0;
@@ -6690,7 +6692,7 @@ class DiscoEngine extends AudioWorkletProcessor {
       if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * (e.dl || 0.55), e.kind || this.leadKind, e.slide, (e.cut || 1) * 0.85); v2.ttl = e.len != null ? v2.age + Math.max(1, Math.round(e.len * SR)) : 0; } /* octave doubling: a fatter hook */
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
-    else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
+    else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; HK_GS = e.len ? Math.max(0.1, Math.min(1, (e.len - 0.05) / 0.35)) : 1; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
       let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
       /* v1.323 the second layer may be a different patch (e.pk, a contrasting partner), from its own voice pool */
       if (e.dbl || e.pk) { const P2 = (e.pk && this.hkP[e.pk]) || P, dx2 = !!P2.dxP, pool2 = dx2 ? this.dxv : this.hv, ik2 = dx2 ? 'dxi' : 'hvi';
@@ -7229,7 +7231,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.412';
+const VERSION = '1.413';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -8224,7 +8226,12 @@ const STR_STYLES = [
   'discooct',
   'callswell',
   /* v1.0 styles added after the first 32 keep their own number: a STYLE knob value below 1 still means one of the first 32 */
-  'pedal'
+  'pedal',
+  /* v1.413 octave lines (Wim: strings were mostly chords) */
+  'soar',
+  'octanswer',
+  'highhold',
+  'octwalk'
 ];
 const STR_N0 = 32,
   strByK = k =>
@@ -12949,6 +12956,30 @@ const GEN = {
         p[s] = { t: 'line', i: 11 + k, len: 2 };
       });
       p[16] = { t: 'swell', len: 14 };
+    } else if (st === 'soar') {
+      /* v1.413 SOARING OCTAVES: the Philly sound. A long high note, a move up on beat 3, and in bar 2 a climb that settles */
+      p[0] = { t: 'oct', len: 10, hi: 1 };
+      p[10] = { t: 'oct', len: 6, mv: 1, hi: 1, v: 0.9 };
+      p[16] = { t: 'oct', len: 6, mv: 1, hi: 1 };
+      p[22] = { t: 'oct', len: 4, mv: -1, hi: 1, v: 0.85 };
+      p[26] = { t: 'oct', len: 6, mv: -1, hi: 1, v: 0.9 };
+    } else if (st === 'octanswer') {
+      /* OCTAVE ANSWER: quiet while the hook speaks, then three notes back in the gap, up in bar 1 and down in bar 2 */
+      [
+        [8, 1],
+        [10, 1],
+        [12, 1],
+        [24, -1],
+        [26, -1],
+        [28, -1]
+      ].forEach(([s, mv], k) => (p[s] = { t: 'oct', len: k % 3 === 2 ? 4 : 2, mv, v: k % 3 === 2 ? 1 : 0.8 }));
+    } else if (st === 'highhold') {
+      /* HIGH HELD NOTE: one note in octaves over the groove, struck again on each chord, gently moving to the nearest note */
+      p[0] = { t: 'oct', len: 15, hi: 1 };
+      p[16] = { t: 'oct', len: 15, hi: 1, v: 0.9 };
+    } else if (st === 'octwalk') {
+      /* WALKING OCTAVES: quarter notes in octaves stepping up the chord, then back down */
+      [0, 4, 8, 12, 16, 20, 24, 28].forEach((s, k) => (p[s] = { t: 'oct', len: 3, mv: k < 4 ? (k ? 1 : 0) : -1, v: s % 16 === 0 ? 1 : 0.8 }));
     } else if (st === 'pedal') {
     /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
      and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes that lead to the chord note they land on (see hsPitch) */
@@ -26538,7 +26569,11 @@ const STR_NAMES = {
   quarter: 'quarter hits',
   discooct: 'disco octaves',
   pedal: 'pedal + pickups',
-  callswell: 'call + swell'
+  callswell: 'call + swell',
+  soar: 'soaring octaves',
+  octanswer: 'octave answer',
+  highhold: 'high held note',
+  octwalk: 'walking octaves'
 };
 
 /* ---------- cards ---------- */
@@ -26953,7 +26988,16 @@ function card(p, free) {
       c.sub = (k === 'arp' ? 'rolling chord notes' : 'squelchy 303-style line') + ' · ' + sn(c.snd);
     }
   } else if (p === 'hstr') {
-    const st = rnd(STR_STYLES.filter(x => !STR_SKIP.includes(x)));
+    /* v1.413 Wim: too many string cards were chords. now about 6 in 10 string cards are lines */
+    const SW = st => (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
+      wOf = st => ({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8 })[SW(st)] || 1,
+      L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
+    let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
+      st = L[0];
+    for (const x of L) if ((r -= wOf(x)) < 0) {
+      st = x;
+      break;
+    }
     c.f = { style: st };
     if (st === 'pedal') c.f.kn = { width: 0.5 };
     /* the pedal line is doubled in octaves */ c.dens = 0.5;
@@ -27933,7 +27977,7 @@ function sndSheet(p) {
 const STR_GROUPS = [
   ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell']],
   ['HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll']],
-  ['LINES', ['line', 'held', 'pedal', 'answer', 'counter', 'climb', 'descend', 'discooct', 'octpulse', 'runs']],
+  ['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'climb', 'descend', 'discooct', 'octpulse', 'runs']],
   ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'falls', 'offfalls', 'rain']]
 ];
 const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost']);
@@ -29709,8 +29753,10 @@ function preview(c) {
                   ? 0.3 + e.c * 0.12
                   : e.t === 'fall'
                     ? 0.3
+                    : e.t === 'oct'
+                      ? 0.55 + 0.15 * (e.mv || 0) + (e.hi ? 0.2 : 0)
                     : clamp((e.i - 5) / 9, 0.3, 1);
-      for (let k = 0; k < (e.t === 'swell' || e.t === 'line' ? e.len || 1 : 1) && s + k < 32; k++)
+      for (let k = 0; k < (e.t === 'swell' || e.t === 'line' || e.t === 'oct' ? e.len || 1 : 1) && s + k < 32; k++)
         v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
     });
     v.forEach((h, s) => {
@@ -30504,6 +30550,7 @@ function rollNotes(p, src) {
       else if (e.t === 'run')
         out.push({ s, len: 1, m: pcNear(S.key, 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7), v: 0.9 });
       else if (e.t === 'line') out.push({ s, len: e.len || 4, m: hsPitch(e, c), v: 1 });
+      else if (e.t === 'oct') out.push({ s, len: e.len || 4, m: chordTone(c, 2, 72), v: e.v ?? 1 }); /* v1.413 octave line: shown on its chord's fifth */
     }
     if (e.lock) for (let k = L0; k < out.length; k++) out[k].lock = 1;
   }
@@ -39109,6 +39156,28 @@ function strLane(n) {
 }
 /* v1.215 STRINGS BY SECTION: in the HOOK and the PEAK the strings hold (notes 1.7x longer, hits become bowed chords), in the verses they stay short stabs */
 const strSec = () => (S.mode !== 'track' || !S.plan ? 1 : S.blk === 4 || S.blk === 6 ? 1.7 : S.blk === 2 || S.blk === 3 ? 0.7 : 1);
+/* v1.413 STRINGS AS LINES (Wim: too many chords). Disco strings mostly play one line doubled in octaves, the piano and guitar have the chords.
+   strTop picks the line's note: a note of the chord nearest the last one (the line moves as little as it can, like a section player),
+   or with mv the next chord note up (+1) or down (-1) for a moving line */
+function strOct(ci, keep) {
+  const m = strTop(ci, 0, 60, 74),
+    w = kn('hstr', 'width', 0.3);
+  return w > 0.66 ? [m - 5, m, m + 12] : [m, m + 12];
+}
+function strTop(ci, mv, lo, hi) {
+  lo = lo ?? 67;
+  hi = hi ?? 81;
+  const last = S.strTopM ?? Math.round((lo + hi) / 2),
+    pcs = [...new Set(chordNotes(ci, 60, true).map(m => ((m % 12) + 12) % 12))],
+    C = [];
+  for (let m = lo; m <= hi; m++) if (pcs.includes(((m % 12) + 12) % 12)) C.push(m);
+  if (!C.length) return last;
+  let pick = C.reduce((a, b) => (Math.abs(b - last) < Math.abs(a - last) ? b : a));
+  if (mv > 0) pick = C.find(m => m > last) ?? C.at(-1);
+  else if (mv < 0) pick = [...C].reverse().find(m => m < last) ?? C[0];
+  S.strTopM = pick;
+  return pick;
+}
 function playStr(e, t, d, ci, nci) {
   const SEC = strSec();
   const w = kn('hstr', 'width', 0.3),
@@ -39144,20 +39213,27 @@ function playStr(e, t, d, ci, nci) {
     if (SP.stab) {
       MT('hstr', t, n, d, 0.5 * (e.v || 1));
       SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
-    } else keysNote(t, n, d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI });
+    } else keysNote(t, strOct(ci, true), d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI }); /* v1.413 octaves */
   } else if (e.t === 'swell') {
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
     if (SP.swell) {
       MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
       SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
     } else
-      keysNote(t, strSwellNotes(ci), e.len * d, {
-        forceStr: 1,
+      keysNote(t, strOct(ci), e.len * d, {
+        /* v1.413 the swell is one note in octaves (with the fifth under it at a wide WIDTH), not the whole chord */ forceStr: 1,
         swell: 1,
         reg: SP.reg,
         a: (SP.a || 0.14) * (0.6 + mo * 3),
         lv: SW
       });
+  } else if (e.t === 'oct') {
+    /* v1.413 OCTAVE LINE: one note and its octave, held; mv moves the line to the next chord note up or down */
+    const m = strTop(ci, e.mv || 0, e.hi ? 72 : 64, e.hi ? 86 : 79),
+      L = (e.len || 4) * d * 0.96 * SEC,
+      v = e.v ?? 1;
+    hsNote(t, m, L, 0, v);
+    hsNote(t, m + 12, L, 0, 0.8 * v);
   } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6) * SEC, 0);
   else if (e.t === 'run') hsNote(t, scStepC(pcNear(S.key, 64), e.i, ci), d * 0.9, 0); /* v1.402 steps through the scale with the chord's notes swapped in */
   else if (e.t === 'fall') pullDown(t, ci);

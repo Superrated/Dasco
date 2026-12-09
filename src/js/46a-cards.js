@@ -305,7 +305,11 @@ const STR_NAMES = {
   quarter: 'quarter hits',
   discooct: 'disco octaves',
   pedal: 'pedal + pickups',
-  callswell: 'call + swell'
+  callswell: 'call + swell',
+  soar: 'soaring octaves',
+  octanswer: 'octave answer',
+  highhold: 'high held note',
+  octwalk: 'walking octaves'
 };
 
 /* ---------- cards ---------- */
@@ -720,7 +724,16 @@ function card(p, free) {
       c.sub = (k === 'arp' ? 'rolling chord notes' : 'squelchy 303-style line') + ' · ' + sn(c.snd);
     }
   } else if (p === 'hstr') {
-    const st = rnd(STR_STYLES.filter(x => !STR_SKIP.includes(x)));
+    /* v1.413 Wim: too many string cards were chords. now about 6 in 10 string cards are lines */
+    const SW = st => (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
+      wOf = st => ({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8 })[SW(st)] || 1,
+      L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
+    let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
+      st = L[0];
+    for (const x of L) if ((r -= wOf(x)) < 0) {
+      st = x;
+      break;
+    }
     c.f = { style: st };
     if (st === 'pedal') c.f.kn = { width: 0.5 };
     /* the pedal line is doubled in octaves */ c.dens = 0.5;

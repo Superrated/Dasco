@@ -82,6 +82,7 @@ function rollNotes(p, src) {
       else if (e.t === 'run')
         out.push({ s, len: 1, m: pcNear(S.key, 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7), v: 0.9 });
       else if (e.t === 'line') out.push({ s, len: e.len || 4, m: hsPitch(e, c), v: 1 });
+      else if (e.t === 'oct') out.push({ s, len: e.len || 4, m: chordTone(c, 2, 72), v: e.v ?? 1 }); /* v1.413 octave line: shown on its chord's fifth */
     }
     if (e.lock) for (let k = L0; k < out.length; k++) out[k].lock = 1;
   }
