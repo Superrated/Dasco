@@ -69,6 +69,36 @@ function knobsFor(p) {
       l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
     return [f, A[0], A[1], f ? null : A[2], l].filter(Boolean).slice(0, 4);
   }
+  /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
+     the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
+  if (!simpleView() && SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
+    const pg = S.kPg,
+      cur = (pg || {})[p] || 'notes',
+      page = k => {
+        S.kPg = { ...(pg || {}), [p]: k };
+        return knobsFor(p);
+      };
+    let A = [],
+      B = [],
+      C = [];
+    knobsFor.inner = 1;
+    try {
+      A = page('notes');
+      B = SND_SHAPE[p] ? page('sound') : [];
+      C = page('mix');
+    } finally {
+      S.kPg = pg;
+      knobsFor.inner = 0;
+    }
+    const f = B.find(k => k.l === 'FILTER') || C.find(k => k.l === 'FILTER'),
+      l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
+    if (f && l) {
+      const rest = A.filter(k => k !== A[0] && k !== A[1]);
+      if (cur === 'notes') return [f, A[0], A[1], l];
+      if (cur === 'sound') return B.filter(k => k !== f).concat(rest.slice(0, 1)).slice(0, 4);
+      if (cur === 'mix') return C.filter(k => k !== l && k !== f).concat(rest.slice(1)).slice(0, 5);
+    }
+  }
   const P = S.players[p],
     K = [];
   const add = (l, get, set, show) => K.push({ l, get, set, show });
