@@ -984,6 +984,9 @@ const PLAY = {
     /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
     const tomFill = b ? b.tomFill : bar % 8 === 7,
       snFill = b ? false : bar % 16 === 15,
+      /* v1.421 FILLS knob: a small snare fill at the end of every 8, 4 or 2 bars (only where the beat plays by itself) */
+      fl = kn('drums', 'fills', 0),
+      miniFill = !b && fl >= 0.04 && !tomFill && !snFill && bar % (fl < 0.35 ? 8 : fl < 0.7 ? 4 : 2) === (fl < 0.35 ? 3 : fl < 0.7 ? 3 : 1),
       pick = x.turn && !tomFill && !snFill;
     if (on) {
       /* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */ const hT =
@@ -1011,6 +1014,22 @@ const PLAY = {
           M.bassDuck.gain.setTargetAtTime(1, t + fs + 0.02, 0.06);
         }
         if (e.gh) snare(t + fs + x.jit(), e.gh);
+        /* v1.421 GHOSTS knob: quiet snares on the 16ths around the backbeats, where the beat has no snare or clap */
+        const gk = kn('drums', 'ghost', 0);
+        if (gk >= 0.04 && !e.sn && !e.cp && !e.gh && !x.kickOnly) {
+          const gs = bs === 3 || bs === 11 ? 1 : bs === 7 || bs === 15 ? 0.7 : bs === 14 || bs === 6 ? 0.5 : 0,
+            need = gs === 1 ? 0.04 : gs === 0.7 ? 0.35 : 0.7;
+          if (gs && gk >= need) snare(t + fs + x.jit(), sk * (0.1 + 0.12 * gk) * gs);
+        }
+      }
+      /* v1.421 OPEN HATS knob: open hats on the offbeats (and the 16ths between them when washy), only where the beat has none */
+      {
+        const ok = kn('drums', 'ohat', 0);
+        if (ok >= 0.04 && !e.oh && !(b && b.thin)) {
+          const off = bs % 4 === 2,
+            between = bs % 4 === 3;
+          if (off || (ok >= 0.7 && between)) hat(t + fh + x.sw * 0.5 + x.jit(), true, hk * (off ? 0.3 + 0.55 * ok : 0.25) * x.hv());
+        }
       }
       /* v1.127 DRUMS BY SECTION, on any beat (yours too; it only adds hits where your pattern has none):
          PEAK: disco packs a ride on the 8ths, house packs an open hat on every offbeat;
@@ -1050,6 +1069,7 @@ const PLAY = {
         snare(t + fs + x.sw + x.jit(), sk * 0.17);
       if (b && b.fill) packFill(b.fill, t, bs, d);
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
+      else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
       else if (tomFill && bs >= 12)
         tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
     }

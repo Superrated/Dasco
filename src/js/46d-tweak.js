@@ -71,6 +71,30 @@ function knobsFor(p) {
   }
   /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
+  /* v1.421 Wim: LEVEL first on the percussion's first page (NOTES = LEVEL, BUSY, CONGAS, TAMB). The COWBELL level moves to the MIX page.
+     The drums keep their eight knobs: BUSY, KICK, SNARE, CLAP, GHOSTS, OPEN HATS, FILLS, HATS */
+  if (!simpleView() && p === 'perc' && !knobsFor.inner && !KN_MIXER) {
+    const pg = S.kPg,
+      cur = (pg || {})[p] || 'notes',
+      page = k => {
+        S.kPg = { ...(pg || {}), [p]: k };
+        return knobsFor(p);
+      };
+    let A = [],
+      C = [];
+    knobsFor.inner = 1;
+    try {
+      A = page('notes');
+      C = page('mix');
+    } finally {
+      S.kPg = pg;
+      knobsFor.inner = 0;
+    }
+    const l = C.find(k => k.l === 'LEVEL') || C[C.length - 1],
+      hats = A.find(k => k.l === 'COWBELL');
+    if (l && cur === 'notes') return [l, ...A.filter(k => k !== hats)];
+    if (l && cur === 'mix') return C.filter(k => k !== l).concat(hats || []).slice(0, 5);
+  }
   if (!simpleView() && SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
     const pg = S.kPg,
       cur = (pg || {})[p] || 'notes',
@@ -326,6 +350,25 @@ function knobsFor(p) {
       () => kn('drums', 'clap', 0.5),
       v => setKn('drums', 'clap', v),
       v => (v < 0.3 ? 'short + dark' : v < 0.45 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'open' : 'long + bright')
+    );
+    /* v1.421 three pattern knobs next to CLAP (all read while playing, off at zero): ghost snares, open hats on the offbeats, a fill every 4 or 2 bars */
+    add(
+      'GHOSTS',
+      () => kn('drums', 'ghost', 0),
+      v => setKn('drums', 'ghost', v),
+      v => (v < 0.04 ? 'off' : v < 0.35 ? 'a few' : v < 0.7 ? 'rolling' : 'busy ghosts')
+    );
+    add(
+      'OPEN HATS',
+      () => kn('drums', 'ohat', 0),
+      v => setKn('drums', 'ohat', v),
+      v => (v < 0.04 ? 'as made' : v < 0.35 ? 'offbeats' : v < 0.7 ? 'house' : 'washy')
+    );
+    add(
+      'FILLS',
+      () => kn('drums', 'fills', 0),
+      v => setKn('drums', 'fills', v),
+      v => (v < 0.04 ? 'as made' : v < 0.35 ? 'every 8' : v < 0.7 ? 'every 4' : 'every 2')
     );
     lvl('hat', 'HATS');
   } else if (p === 'bass') {
