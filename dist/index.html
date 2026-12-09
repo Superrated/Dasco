@@ -7229,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.323';
+const VERSION = '1.324';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -10852,11 +10852,11 @@ const hkDeg = (i, d, len, acc) => {
 const HOOK_SND = {
   STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan', 'dxbrass', 'dxclav', 'dxhammond'],
   RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
-  ARP: ['moroder', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
-  LINE: ['tapekeys', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
-  CALL: ['talkbox', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
+  ARP: ['moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
+  LINE: ['tapekeys', 'spacelead', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
+  CALL: ['talkbox', 'voxsynth', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
   MELODY: ['minilead', 'italosq', 'supersaw', 'hornens', 'sublead', 'tapekeys', 'odyssey', 'solinalead', 'dxfullstr', 'dxtrumpet'],
-  PIANO: ['glasskeys', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
+  PIANO: ['glasskeys', 'kalimba', 'pluckbell', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
   CHOP: ['m1organ', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'junopoly', 'dxclav', 'dxhammond']
 };
 /* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the events only draw the card) */
@@ -21451,6 +21451,8 @@ const LEAD_PARTNER = {
   junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.32], dxbell: ['pSub', -12, 0.35],
   polystab: ['pWide', 0, 0.3], widestab: ['pSub', -12, 0.3], lofistab: ['pSub', -12, 0.3],
   minilead: ['pWide', 0, 0.28], odyssey: ['pWide', 0, 0.28], italosq: ['pWide', 0, 0.25], frenchfilter: ['pWide', 0, 0.25], supersaw: ['pSub', -12, 0.3],
+  pluckbell: ['pSub', -12, 0.3], kalimba: ['pSub', -12, 0.3], spacelead: ['pBell', 12, 0.1], voxsynth: ['pStr', 0, 0.2],
+  lofisq: ['pWide', 0, 0.25],
   sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
 };
 function leadNote(t, m, len, slide, op) {
@@ -23490,18 +23492,20 @@ const HOOK2 = {
     era: 'm',
     out: 1.295,
     L: [
-      { w: 'saw', g: 0.6 },
+      { w: 'saw', u: 2, det: 6, wid: 0.3, g: 0.6 },
+      { w: 'sq', o: -12, pw: 0.4, g: 0.3 },
       { w: 'fm', o: 12, fr: 4, fi: 1.4, fie: 1.5, g: 0.35 }
     ],
-    cut: 900,
+    /* v1.324 reimagined (Wim liked it, wanted it more substantial): detuned body, square underneath, short sustain */
+    cut: 1100,
     kt: 0.6,
     res: 0.2,
     fe: 2.8,
-    fd: 0.2,
-    fs: 0,
+    fd: 0.25,
+    fs: 0.1,
     a: 0.001,
-    d: 0.45,
-    s: 0,
+    d: 0.6,
+    s: 0.15,
     r: 0.3,
     vel: 0.7,
     drift: 0.3,
@@ -23515,13 +23519,15 @@ const HOOK2 = {
     era: 'm',
     out: 0.098,
     L: [
-      { w: 'saw', u: 2, det: 10, wid: 0.5, g: 0.7 },
-      { w: 'sq', o: 12, pw: 0.4, g: 0.2 }
+      { w: 'saw', u: 3, det: 9, wid: 0.6, g: 0.7 },
+      { w: 'saw', o: -12, g: 0.35 },
+      { w: 'sq', o: 12, pw: 0.4, g: 0.15 }
     ],
+    /* v1.324 reimagined: three-voice saw stack with a body an octave down, more drive into the vowel */
     vow: ['o', 'e'],
     cut: 6000,
     kt: 0.2,
-    drv: 0.3,
+    drv: 0.4,
     fe: 0.8,
     fa: 0.08,
     fd: 0.5,
@@ -23677,18 +23683,20 @@ const HOOK2 = {
     era: 'm',
     out: 0.703,
     L: [
-      { w: 'saw', u: 3, det: 16, wid: 0.9, g: 0.55 },
-      { w: 'sq', o: 12, pw: 0.3, pwm: 0.15, g: 0.25 }
+      { w: 'saw', u: 3, det: 12, wid: 0.9, g: 0.55 },
+      { w: 'saw', o: -12, g: 0.3 },
+      { w: 'sq', o: 12, pw: 0.3, pwm: 0.15, g: 0.2 }
     ],
-    cut: 1800,
-    kt: 0.4,
-    res: 0.25,
-    drv: 0.1,
-    fe: 0.6,
-    fa: 0.25,
-    fd: 0.8,
-    fs: 0.6,
-    a: 0.12,
+    /* v1.324 reimagined: no more slow mushy swell; quick attack, octave-down body, a resonant sweep on every note */
+    cut: 1500,
+    kt: 0.5,
+    res: 0.35,
+    drv: 0.25,
+    fe: 1.4,
+    fa: 0.04,
+    fd: 0.5,
+    fs: 0.5,
+    a: 0.02,
     d: 0.6,
     s: 0.85,
     r: 0.6,
@@ -23821,14 +23829,17 @@ const HOOK2 = {
     out: 0.72,
     L: [
       { w: 'sin', g: 0.8 },
+      { w: 'tri', o: -12, g: 0.35 },
       { w: 'fm', o: 12, fr: 2.76, fi: 1.4, fie: 3, g: 0.3 }
     ],
+    /* v1.324 reimagined: triangle body an octave down, tine rings longer */
     cut: 7000,
     kt: 0.2,
+    drv: 0.15,
     fd: 0.1,
     a: 0.001,
-    d: 0.3,
-    s: 0,
+    d: 0.55,
+    s: 0.06,
     r: 0.25,
     vel: 0.5,
     drift: 0.15,
@@ -24131,7 +24142,7 @@ const HOOK_MAP = {
   arp: 'moroder'
 };
 /* v1.323 DROPPED (Wim: bad, cheesy or cheap; and the two toy-like ones): old grooves and cards that used them play the replacement */
-const HOOK_DROPPED = { pluckbell: 'junopoly', spacelead: 'odyssey', voxsynth: 'hornens', lofisq: 'italosq', kalimba: 'dxbell' };
+const HOOK_DROPPED = {}; /* v1.324 Wim: refine weak sounds rather than cut them, so nothing is dropped */
 const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
 Object.keys(HOOK2).forEach(k => {
   LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
@@ -24756,7 +24767,7 @@ function knobComp(p) {
   return 0;
 }
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = { italosq: 4.3, moroder: 4.9, talkbox: 4.7, solinalead: 3.2, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const LEAD_TRIM_323 = { kalimba: -3.5, spacelead: -3.5, voxsynth: -2, italosq: 4.3, moroder: 4.9, talkbox: 4.7, solinalead: 3.2, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
@@ -26467,7 +26478,7 @@ const WORLDS = {
       bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
       chank: ['muted', 'env', 'phasechorus'],
       keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
-      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
+      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass', 'spacelead', 'lofisq'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
       vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
     },
@@ -26477,7 +26488,7 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell'],
+      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead'],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
@@ -26497,7 +26508,7 @@ const WORLDS = {
       bass: ['sub', 'organ', 'vabass', 'fm', 'juno'],
       chank: ['muted', 'jazz', 'phase'],
       keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir'],
-      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens'],
+      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens', 'voxsynth'],
       hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
       vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT']
     }
@@ -26810,7 +26821,7 @@ function card(p, free) {
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
       )
-        c.snd = rnd(['glasskeys', 'junopoly', 'dxbell', 'tapekeys']);
+        c.snd = rnd(['glasskeys', 'junopoly', 'dxbell', 'tapekeys', 'kalimba', 'pluckbell']);
       c.title = H.n;
       c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
     } else {
@@ -32502,7 +32513,7 @@ function rateTodayPool() {
   const NEWSND = { odyssey: 1, junopoly: 1, hornens: 1, m1organ: 1 };
   const sounds = SOUNDS.lead.map(([id, nm], k) => ({
     id: 'today/snd/lead-' + id,
-    name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : ''),
+    name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : { pluckbell: 1, kalimba: 1, spacelead: 1, voxsynth: 1 }[id] ? ' (REWORKED)' : ''),
     use: () => {
       rateDeal(1800, PACK_BY.modern);
       for (let t = 0; t < 800; t++) {

@@ -405,18 +405,20 @@ const HOOK2 = {
     era: 'm',
     out: 1.295,
     L: [
-      { w: 'saw', g: 0.6 },
+      { w: 'saw', u: 2, det: 6, wid: 0.3, g: 0.6 },
+      { w: 'sq', o: -12, pw: 0.4, g: 0.3 },
       { w: 'fm', o: 12, fr: 4, fi: 1.4, fie: 1.5, g: 0.35 }
     ],
-    cut: 900,
+    /* v1.324 reimagined (Wim liked it, wanted it more substantial): detuned body, square underneath, short sustain */
+    cut: 1100,
     kt: 0.6,
     res: 0.2,
     fe: 2.8,
-    fd: 0.2,
-    fs: 0,
+    fd: 0.25,
+    fs: 0.1,
     a: 0.001,
-    d: 0.45,
-    s: 0,
+    d: 0.6,
+    s: 0.15,
     r: 0.3,
     vel: 0.7,
     drift: 0.3,
@@ -430,13 +432,15 @@ const HOOK2 = {
     era: 'm',
     out: 0.098,
     L: [
-      { w: 'saw', u: 2, det: 10, wid: 0.5, g: 0.7 },
-      { w: 'sq', o: 12, pw: 0.4, g: 0.2 }
+      { w: 'saw', u: 3, det: 9, wid: 0.6, g: 0.7 },
+      { w: 'saw', o: -12, g: 0.35 },
+      { w: 'sq', o: 12, pw: 0.4, g: 0.15 }
     ],
+    /* v1.324 reimagined: three-voice saw stack with a body an octave down, more drive into the vowel */
     vow: ['o', 'e'],
     cut: 6000,
     kt: 0.2,
-    drv: 0.3,
+    drv: 0.4,
     fe: 0.8,
     fa: 0.08,
     fd: 0.5,
@@ -592,18 +596,20 @@ const HOOK2 = {
     era: 'm',
     out: 0.703,
     L: [
-      { w: 'saw', u: 3, det: 16, wid: 0.9, g: 0.55 },
-      { w: 'sq', o: 12, pw: 0.3, pwm: 0.15, g: 0.25 }
+      { w: 'saw', u: 3, det: 12, wid: 0.9, g: 0.55 },
+      { w: 'saw', o: -12, g: 0.3 },
+      { w: 'sq', o: 12, pw: 0.3, pwm: 0.15, g: 0.2 }
     ],
-    cut: 1800,
-    kt: 0.4,
-    res: 0.25,
-    drv: 0.1,
-    fe: 0.6,
-    fa: 0.25,
-    fd: 0.8,
-    fs: 0.6,
-    a: 0.12,
+    /* v1.324 reimagined: no more slow mushy swell; quick attack, octave-down body, a resonant sweep on every note */
+    cut: 1500,
+    kt: 0.5,
+    res: 0.35,
+    drv: 0.25,
+    fe: 1.4,
+    fa: 0.04,
+    fd: 0.5,
+    fs: 0.5,
+    a: 0.02,
     d: 0.6,
     s: 0.85,
     r: 0.6,
@@ -736,14 +742,17 @@ const HOOK2 = {
     out: 0.72,
     L: [
       { w: 'sin', g: 0.8 },
+      { w: 'tri', o: -12, g: 0.35 },
       { w: 'fm', o: 12, fr: 2.76, fi: 1.4, fie: 3, g: 0.3 }
     ],
+    /* v1.324 reimagined: triangle body an octave down, tine rings longer */
     cut: 7000,
     kt: 0.2,
+    drv: 0.15,
     fd: 0.1,
     a: 0.001,
-    d: 0.3,
-    s: 0,
+    d: 0.55,
+    s: 0.06,
     r: 0.25,
     vel: 0.5,
     drift: 0.15,
@@ -1046,7 +1055,7 @@ const HOOK_MAP = {
   arp: 'moroder'
 };
 /* v1.323 DROPPED (Wim: bad, cheesy or cheap; and the two toy-like ones): old grooves and cards that used them play the replacement */
-const HOOK_DROPPED = { pluckbell: 'junopoly', spacelead: 'odyssey', voxsynth: 'hornens', lofisq: 'italosq', kalimba: 'dxbell' };
+const HOOK_DROPPED = {}; /* v1.324 Wim: refine weak sounds rather than cut them, so nothing is dropped */
 const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
 Object.keys(HOOK2).forEach(k => {
   LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
@@ -1671,7 +1680,7 @@ function knobComp(p) {
   return 0;
 }
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = { italosq: 4.3, moroder: 4.9, talkbox: 4.7, solinalead: 3.2, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const LEAD_TRIM_323 = { kalimba: -3.5, spacelead: -3.5, voxsynth: -2, italosq: 4.3, moroder: 4.9, talkbox: 4.7, solinalead: 3.2, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);

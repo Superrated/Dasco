@@ -944,6 +944,8 @@ const LEAD_PARTNER = {
   junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.32], dxbell: ['pSub', -12, 0.35],
   polystab: ['pWide', 0, 0.3], widestab: ['pSub', -12, 0.3], lofistab: ['pSub', -12, 0.3],
   minilead: ['pWide', 0, 0.28], odyssey: ['pWide', 0, 0.28], italosq: ['pWide', 0, 0.25], frenchfilter: ['pWide', 0, 0.25], supersaw: ['pSub', -12, 0.3],
+  pluckbell: ['pSub', -12, 0.3], kalimba: ['pSub', -12, 0.3], spacelead: ['pBell', 12, 0.1], voxsynth: ['pStr', 0, 0.2],
+  lofisq: ['pWide', 0, 0.25],
   sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
 };
 function leadNote(t, m, len, slide, op) {

@@ -2637,11 +2637,11 @@ const hkDeg = (i, d, len, acc) => {
 const HOOK_SND = {
   STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan', 'dxbrass', 'dxclav', 'dxhammond'],
   RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
-  ARP: ['moroder', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
-  LINE: ['tapekeys', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
-  CALL: ['talkbox', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
+  ARP: ['moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
+  LINE: ['tapekeys', 'spacelead', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
+  CALL: ['talkbox', 'voxsynth', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
   MELODY: ['minilead', 'italosq', 'supersaw', 'hornens', 'sublead', 'tapekeys', 'odyssey', 'solinalead', 'dxfullstr', 'dxtrumpet'],
-  PIANO: ['glasskeys', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
+  PIANO: ['glasskeys', 'kalimba', 'pluckbell', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
   CHOP: ['m1organ', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'junopoly', 'dxclav', 'dxhammond']
 };
 /* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the events only draw the card) */

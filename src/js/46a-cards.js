@@ -365,7 +365,7 @@ const WORLDS = {
       bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
       chank: ['muted', 'env', 'phasechorus'],
       keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
-      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
+      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass', 'spacelead', 'lofisq'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
       vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
     },
@@ -375,7 +375,7 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell'],
+      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead'],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
@@ -395,7 +395,7 @@ const WORLDS = {
       bass: ['sub', 'organ', 'vabass', 'fm', 'juno'],
       chank: ['muted', 'jazz', 'phase'],
       keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir'],
-      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens'],
+      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens', 'voxsynth'],
       hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
       vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT']
     }
@@ -708,7 +708,7 @@ function card(p, free) {
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
       )
-        c.snd = rnd(['glasskeys', 'junopoly', 'dxbell', 'tapekeys']);
+        c.snd = rnd(['glasskeys', 'junopoly', 'dxbell', 'tapekeys', 'kalimba', 'pluckbell']);
       c.title = H.n;
       c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
     } else {

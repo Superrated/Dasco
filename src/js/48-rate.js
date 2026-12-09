@@ -447,7 +447,7 @@ function rateTodayPool() {
   const NEWSND = { odyssey: 1, junopoly: 1, hornens: 1, m1organ: 1 };
   const sounds = SOUNDS.lead.map(([id, nm], k) => ({
     id: 'today/snd/lead-' + id,
-    name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : ''),
+    name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : { pluckbell: 1, kalimba: 1, spacelead: 1, voxsynth: 1 }[id] ? ' (REWORKED)' : ''),
     use: () => {
       rateDeal(1800, PACK_BY.modern);
       for (let t = 0; t < 800; t++) {
