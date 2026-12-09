@@ -1635,6 +1635,16 @@ function strNotes(ci, w) {
     n.sort((a, b) => a - b);
   }
   if (w > 0.66) n = [n[0] - 12, ...n, n.at(-1) + 12];
+  /* v1.401 Wim: MOODY's strings clashed with the chords. The chord part voices its own extensions (the 9th of a rootless m9, sus, quartal),
+     which can sit a semitone from a string note (iv m9: the chords' G against the strings' Ab). A string note a semitone from a chord note
+     the strings don't share is left out, as long as two notes remain */
+  if (typeof keysChord === 'function') {
+    const pc = m => ((m % 12) + 12) % 12,
+      sp = new Set(n.map(pc)),
+      kx = keysChord(ci, 60).map(pc).filter(q => !sp.has(q)),
+      ok = n.filter(m => !kx.some(q => (pc(m) - q + 12) % 12 === 1 || (q - pc(m) + 12) % 12 === 1));
+    if (ok.length >= 2) n = ok;
+  }
   return n;
 }
 /* v1.004 when the guitar plays, string chords move out of its lane (under G5) up an octave, never above A6 */
