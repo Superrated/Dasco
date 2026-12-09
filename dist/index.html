@@ -7229,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.328';
+const VERSION = '1.329';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -24108,6 +24108,14 @@ HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75; /* HARSH */
   if (P.L.reduce((n, Ly) => n + (Ly.u || 1), 0) < 11) P.L.push({ w: 'sin', o: -12, g: 0.22 });
   P.drv = Math.min(0.6, (P.drv || 0) + 0.15);
 });
+/* v1.329 Wim: ITALO SQUARE and BIG SUPERSAW rated CHEAP. Cheap here = static, fizzy, over-detuned. Italo square: tighter detune,
+   a snappier filter pluck on each note. Supersaw: less fizz up top, warmer filter that opens on the attack and settles */
+Object.assign(HOOK2.italosq, { res: 0.2, fe: 2.4, fd: 0.28, fs: 0.3, cho: 0.3 });
+Object.assign(HOOK2.italosq.L[0], { det: 6, pwm: 0.08 });
+Object.assign(HOOK2.italosq.L[1], { det: 7 });
+Object.assign(HOOK2.supersaw, { cut: 2400, res: 0.15, drv: 0.35, fe: 1.4, fa: 0.006, fd: 0.35, fs: 0.45, vel: 0.7 });
+Object.assign(HOOK2.supersaw.L[0], { det: 14 });
+Object.assign(HOOK2.supersaw.L[1], { det: 18, g: 0.25 });
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
