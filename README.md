@@ -84,16 +84,25 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/49g-stretch.js` | Signalsmith Stretch: clean keep-pitch loops (`smpSSGet`) and vocal KEY FIX / TUNE (`voxSSGet`) |
 | `src/vendor/*.js` | MIT/Apache libraries, prepended before `src/js` by `build.py` (Signalsmith Stretch 1.3.2) |
 | `src/js/56-mine.js` | **MINE**, the same on every layer: tabs LIBRARY (tap = it plays and it is yours, ↩ UNDO restores the snapshot `MINE_BACK`), MY OWN (play, EDIT, RENAME, DELETE, ＋ NEW) and WRITE (`mineWrite`: tap selects, tap again deletes; note bar; one LOUD button; figures for an empty bar in `MFIG`; bar tools work on all drum lanes). The writer can put down what the cards play: SLIDE and POP (bass), SLIDE (hook), a RIM lane, string moves and guitar notes in the row `W.how`, hooks in scale notes (`MINE_WS`, with ✨ PASSING NOTES and ✨ ANSWER), and the ARP DESIGNER (`mineArp`, step mask in `spec.mask`). `mineClosed` (called by `closeSheet`) keeps your work and drops a pattern without notes (`mineTidy`). |
+| `src/js/57-library.js` | MY GROOVES: the list of saved grooves (open, rename, delete, bring back) |
+| `src/js/59-marks.js` | Dev mode MARKS: flag what sounds wrong while it plays, copy the list |
 | `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), FEEL timing |
+| `src/js/48-rate.js` | Dev mode RATE ALL: rate patterns and sounds step by step (KEEP / MAYBE / DROP, stars for TODAY), copy the result as text |
+| `src/js/48-rolledit.js` | RE-ROLL, hook NEW NOTES (`hookNewNotes`), FIT to the chords (`fitK`), chord slots; a tap on the roll opens the writer |
 | `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
 | `src/js/31-packs.js` | **Song packs:** `PACKS` (one song recipe per style), each pack's song map (`map`, fitted to the chosen length by `packOrder`), build-ups, landings, fills, the pack card preview |
+| `src/js/32-shape.js` | Sound knobs ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings |
+| `src/js/33-blockset.js` | Block settings: shape each block of the song (`S.blkSet`, applied in `blkApply`) |
 | `src/js/34-songstrip.js` | **The song screen:** the tiles are the song in playing order (`songTilesBuild`, names from `runNames`), PLAY from the selected tile or LOOP TILE (`songPlaySel`), jump (`songJump`), and the pack + length sheet (`packSheet`) |
 | `src/js/40-audio.js` | Audio graph: buses, per-part low-pass, music sweep filter, effects, tape grit |
 | `src/js/41-drums.js` | TR-808 / 909 / 707 drum machines rendered to one-shots; `hit()` and drum wrappers |
+| `src/js/41-plaits.js` | Drum models ported from Mutable Instruments Plaits (analog kick, snare, hi-hat), rendered into the kits |
 | `src/js/42-voices.js` | Bass, guitar, chords (Rhodes, piano, pad, strings), hook, string line voices |
 | `src/js/43-mi.js` | Bridge to the Mutable Instruments audio thread (`miPost`), per-part LPF defaults |
 | `src/js/44-vocals.js` | Vocal hook playback, worn textures, loaded or recorded clips only |
+| `src/js/44b-studio.js` | STUDIO: every microphone take is cleaned up automatically (noise, room, EQ, rebuilt top end) |
 | `src/js/50-sequencer.js` | Transport and `schedStep()`. `PLAY.<part>(x)` plays one 16th for one part |
+| `src/js/50b-flourish.js` | Runs and fills at the end of a phrase (hook, strings, bass, guitar): `flBar`, `flPlay`, `flOrnament`; ✨ FLOURISH sets `spec.runs` |
 | `src/js/55-strip.js` | The always-listening note strip and KEEP |
 | `src/js/60-ui.js` | Drawing (tiles, blocks, mirror ball), `refresh()` |
 | `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |
@@ -101,6 +110,17 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `mi-worklet.js` | Audio-thread voices ported from Mutable Instruments Plaits and Rings (MIT, Emilie Gillet) |
 
 Files in `src/js/` are joined in name order, so the number prefix is the load order.
+
+## Read this first: how a note gets played
+
+1. **State.** Everything the user picked lives in one object `S` (`10-state.js`): tempo, key, pack, and `S.players[part]` with each part's pattern (`pat`), card settings (`spec`) and sound.
+2. **Cards.** Picking a card (`applyCard`, `46a-cards.js`) writes `spec` and asks the generator for a pattern (`GEN.<part>`, `24-generators.js`), using the text libraries in `22-pattern-libraries.js`.
+3. **Song plan.** In song mode the pack (`31-packs.js`) turns blocks (`30-blocks.js`) into a plan of bars: which parts play, fills, drops, filter moves.
+4. **Clock.** `clockTick` (`50-sequencer.js`) runs ahead of the audio clock and calls `schedStep` for every 16th; `PLAY.<part>(x)` turns that step's note into sound.
+5. **Sound.** Voices (`42-voices.js`, `45-sounds.js`, the worklet `mi-worklet.js`) and drums (`41-drums.js`) play into the mixer and effects built in `40-audio.js`.
+6. **Screens.** The BUILD screen is `46c-walk-screen.js` + `46d-tweak.js`; the SONG screen is `34-songstrip.js`; pop-up sheets are drawn with `sheet()` in `70-sheets.js`.
+
+Comments start with the version that added the code (`v1.194 ...`), so `git log -S` finds the reason quickly.
 
 ## Common changes
 

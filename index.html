@@ -7173,7 +7173,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.304';
+const VERSION = '1.305';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -11158,10 +11158,11 @@ const PERC_FIT = [
 /* bass lines, relative to the chord (format in parseBass below). 64 lines (v0.135): Wim's 22 KEEPs from the first rating rounds,
    plus 42 lines written to the research rules (Basslines section of the Underground Disco doc). Lines with steps 32-63 are full 4-bar lines. */
 /* v1.0: STRUT, TIGHT FUNK, OCTAVE DISCO and ONE-NOTE PUMP thinned to about 6 notes a bar (one note per beat, two on the 1), matching the reference songs */
+/* v1.305 chic line 2: an octave on the 'a' of beat 2 (steps 7, 23, 39) fills the hole between beats 2 and 3, where the bass sounded cut off (groove 27 review) */
 const BASS_LIB = {
   chic: [
     '0 0 2 A,3 0 1,6 o 1,8 5 1,14 o 1,16 0 2 A,19 0 1,22 o 1,24 5 1,30 5 1,32 0 2 A,35 0 1,38 o 1,40 5 1,46 o 1,48 0 2 A,51 0 1,54 o 1,56 5 1,58 b 1,59 x,60 o 1,61 b 1,62 5 1,63 <0 1',
-    '0 0 2 A,2 0 1,4 o 1,10 5 1,14 3 1,16 0 2 A,18 0 1,20 o 1,26 5 1,28 3 1,32 0 2 A,34 0 1,36 o 1,42 5 1,46 3 1,48 0 2 A,50 0 1,52 o 1,56 5 1 A,58 3 1,59 x,60 4 1,61 5 1,62 b 1,63 <0 1',
+    '0 0 2 A,2 0 1,4 o 1,7 o 1,10 5 1,14 3 1,16 0 2 A,18 0 1,20 o 1,23 o 1,26 5 1,28 3 1,32 0 2 A,34 0 1,36 o 1,39 o 1,42 5 1,46 3 1,48 0 2 A,50 0 1,52 o 1,56 5 1 A,58 3 1,59 x,60 4 1,61 5 1,62 b 1,63 <0 1',
     '0 0 2 A,4 0 2,8 0 2 A,14 o 1,16 0 2 A,18 o 1 6,22 5 1,24 3 2 A,30 ^0 1,32 0 2 A,36 0 2,40 0 2 A,46 o 1,48 0 2 A,50 o 1 6,54 5 1,56 3 1 A,57 4 1,58 5 1,60 b 1,61 o 1 A,62 <<0 1,63 <0 1',
     '0 0 2 A,2 0 1 5,4 0 2 A,8 o 1,14 5 1,18 0 1 5,20 o 1 q,26 5 1,30 <0 1,32 0 2 A,34 0 1 5,36 0 2 A,40 o 1,46 5 1,50 0 1 5,54 3 1,56 4 1,58 5 1 /,60 6 1,62 <<0 1,63 <0 1',
     '0 0 2 A,2 o 1 5,6 o 1 5,8 0 2 A,12 3 2 A,16 0 2 A,18 o 1 5,22 5 1,24 4 2 A,30 ^0 1,32 0 2 A,34 o 1 5,38 o 1 5,40 0 2 A,44 3 2 A,48 0 2 A,50 o 1 5,54 5 1,56 4 1 A,57 x,58 3 1,59 2 1,60 0 1 A,61 x,62 <<0 1,63 <0 1',
@@ -17728,7 +17729,7 @@ const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: 
    [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
 const KEYS_CHAR = {
   rhodes: [0.38, 1], wurli: [0.48, 1.5], dxep: [0.45, 2], piano: [0.42, 2.5], m1piano: [0.48, 2.5], bitstr: [0.05, 0],
-  clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], choir: [0.12, 0], strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
+  clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], choir: [0.12, -2] /* v1.305 less low-mid body: it sat on the bass and the guitar */, strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
   fmep: [0.48, 1.5], fmclav: [0.45, 2], vapoly: [0.48, 1], vasyncs: [0.4, 1], squelch: [0.55, 0]
 };
 const gritOf = p =>
@@ -24065,7 +24066,7 @@ const TRIM = {
     organ: 7,
     brass: 7,
     pad: -2.7,
-    choir: -1.1 /* v1.170 matched to the pad */,
+    choir: -2.6 /* v1.170 matched to the pad; v1.305 -1.5 dB: a held choir fills the middle and made full grooves sound muffled (groove 6 review) */,
     strings: -4.9 /* v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
     dxep: -3,
     vibes: -2.3,
@@ -31698,47 +31699,67 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.213 TODAY: one review of everything new this round, about 20 minutes, ~40 s an item:
-   the 11 flourishes, every pack's new drop (4 bars before, 4 after) and 8 beats whose open hats changed */
-const RATE_HATS = ['BALEARIC', 'ORBIT', 'DEEP', 'SIXTEENS', 'GHETTO', 'STARGATE', 'NEBULA', 'BOOGIE'];
+/* v1.305 TODAY: the last things nobody has heard, about 6 minutes (~20 s an item):
+   every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
-  const fl = ratePool('flour').map(x => ({ ...x, id: x.id.replace('flour/pat/', 'today/pat/fl-'), name: 'FLOURISH · ' + x.name }));
-  const dr = PACKS.map((pk, i) => {
-    const play = () => {
-      try {
-        buildBlocks();
-      } catch (e) {
-        quiet(e);
-      }
-      const at = audAt('hook');
-      songJump(at < 0 ? 0 : at, { fromBar: 4, bars: 8 });
-    };
-    return {
-      id: 'today/pat/drop-' + pk.id,
-      name: 'DROP · ' + pk.n + ' · ' + (DROP_TAG[pk.drop[0]] || pk.drop[0]),
-      use: () => {
-        rateDeal(800 + i, pk);
-        play();
-      },
-      play
-    };
-  });
-  const hats = RATE_HATS.map((n, i) => ({
-    id: 'today/pat/hats-' + n,
-    name: 'HI-HATS · ' + n + ' BEAT',
+  const jump = blk => {
+    try {
+      buildBlocks();
+    } catch (e) {
+      quiet(e);
+    }
+    const F = songOrder(),
+      at = F.indexOf(blk);
+    songJump(at < 0 ? 0 : at, { bars: 8 });
+  };
+  /* only the packs that ride on the PEAK (house packs without a ride play open hats there instead) */
+  const rides = PACKS.map((pk, i) => [pk, i])
+    .filter(([pk]) => DRUM_DISCO[pk.id] || (PACK_A11[pk.id] || {}).ride)
+    .map(([pk, i]) => ({
+    id: 'today/pat/ride-' + pk.id,
+    name: 'RIDE ON THE PEAK · ' + pk.n,
     use: () => {
-      rateDeal(900 + i, PACKS[i % PACKS.length]);
-      for (let k = 0; k < 300; k++) {
-        const c = card('drums', true);
-        if (c.title.startsWith(n + ' ')) {
-          applyCard(c);
-          S.walk.cur.drums = c;
-          break;
-        }
-      }
+      rateDeal(1000 + i, pk);
+      jump(6);
+    },
+    play: () => jump(6)
+  }));
+  const drops = ['munich', 'cosmic', 'jack', 'rink']
+    .map(id => PACKS.findIndex(pk => pk.id === id))
+    .filter(i => i >= 0)
+    .map(i => {
+      const pk = PACKS[i],
+        play = () => {
+          try {
+            buildBlocks();
+          } catch (e) {
+            quiet(e);
+          }
+          const at = audAt('hook');
+          songJump(at < 0 ? 0 : at, { fromBar: 4, bars: 8 });
+        };
+      return {
+        id: 'today/pat/drop2-' + pk.id,
+        name: 'NEW DROP · ' + pk.n + ' · ' + (DROP_TAG[pk.drop[0]] || pk.drop[0]),
+        use: () => {
+          rateDeal(1100 + i, pk);
+          play();
+        },
+        play
+      };
+    });
+  const fl = ratePool('flour')
+    .filter(x => /PICKUP RUN \(4|WALK-UP|CHORD SLIDE/.test(x.name))
+    .map(x => ({ ...x, id: x.id.replace('flour/pat/', 'today/pat/fl2-'), name: 'LOUDER FLOURISH · ' + x.name }));
+  const nn = [0, 1, 2].map(k => ({
+    id: 'today/pat/newnotes-' + k,
+    name: 'NEW NOTES ON THE HOOK · TRY ' + (k + 1),
+    use: () => {
+      rateDeal(1200 + k, PACKS[(k * 4 + 1) % PACKS.length]);
+      hookNewNotes();
     }
   }));
-  return fl.concat(dr, hats);
+  return rides.concat(drops, fl, nn);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();
@@ -37173,7 +37194,7 @@ function soloStep(x, snd) {
 /* v1.3 every pack rides its own way on the peak (velocity per 16th step of the bar, and where it sits left/right):
    philly the classic disco 8ths, munich a quiet machine 16ths, italo bright offbeats, rink 8ths with a skip into the beat,
    sunset soft quarters, cosmic a slow half-time bell, modern offbeat plus a tick, garage the jazz "ding ding-a-ding",
-   jack hard offbeats with ghosts, paris offbeats only, plateau gentle quarters with a pickup at the end of the bar */
+   jack hard offbeats with ghosts (paris and plateau play open hats on the peak instead of a ride) */
 const RIDE_STYLE = {
   philly: [[0.4, 0, 0.6, 0], 0.3],
   munich: [[0.42, 0.2, 0.26, 0.2], 0.15],
@@ -37183,9 +37204,7 @@ const RIDE_STYLE = {
   cosmic: [[0.55, 0, 0, 0, 0, 0, 0.3, 0], 0.45],
   modern: [[0, 0, 0.55, 0.3], 0.2],
   garage: [[0.48, 0, 0, 0, 0.56, 0, 0.32, 0], -0.2],
-  jack: [[0, 0.2, 0.66, 0], 0.1],
-  paris: [[0, 0, 0.5, 0], -0.3],
-  plateau: [[0.36, 0, 0, 0, 0.36, 0, 0, 0, 0.36, 0, 0, 0, 0.36, 0, 0.24, 0], 0.35]
+  jack: [[0, 0.2, 0.66, 0], 0.1]
 };
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
@@ -38273,10 +38292,9 @@ function voiceNotes(n, inv, open) {
    At the end of a phrase (bar 4 or 8) one or two parts play a little flourish instead of their own last beat(s):
      HOOK    a pickup run of 3-4 notes up (or down) into the next phrase, plus grace notes and turns on its long notes
      STRINGS a scale run up into the next chord, or a harp-style glissando over the next chord
-     KEYS    a gospel run into the next chord, or a rolled chord
      BASS    a walk-up into the next root, or octave jumps
      GUITAR  a chord slide from a semitone below, or a single-note hammer-on lick
-   Cards marked "runs" do it often; the sound world adds its own signature flourish now and then (string runs in PHILLY, piano runs in NY...).
+   Cards marked "runs" do it often; the sound world adds its own signature flourish now and then (string runs in PHILLY, bass walks in NY...).
    Never more than two parts at once, and never over a drum break, a gap or a hush. Always in key. */
 /* v1.216 after Wim's review: the chord flourishes are gone (nobody could hear what they added), the rest louder and clearer; bass in 8ths from beat 3 */
 const FL_PARTS = ['lead', 'hstr', 'bass', 'chank'],

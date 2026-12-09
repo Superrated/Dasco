@@ -2,10 +2,9 @@
    At the end of a phrase (bar 4 or 8) one or two parts play a little flourish instead of their own last beat(s):
      HOOK    a pickup run of 3-4 notes up (or down) into the next phrase, plus grace notes and turns on its long notes
      STRINGS a scale run up into the next chord, or a harp-style glissando over the next chord
-     KEYS    a gospel run into the next chord, or a rolled chord
      BASS    a walk-up into the next root, or octave jumps
      GUITAR  a chord slide from a semitone below, or a single-note hammer-on lick
-   Cards marked "runs" do it often; the sound world adds its own signature flourish now and then (string runs in PHILLY, piano runs in NY...).
+   Cards marked "runs" do it often; the sound world adds its own signature flourish now and then (string runs in PHILLY, bass walks in NY...).
    Never more than two parts at once, and never over a drum break, a gap or a hush. Always in key. */
 /* v1.216 after Wim's review: the chord flourishes are gone (nobody could hear what they added), the rest louder and clearer; bass in 8ths from beat 3 */
 const FL_PARTS = ['lead', 'hstr', 'bass', 'chank'],

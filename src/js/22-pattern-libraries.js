@@ -186,10 +186,11 @@ const PERC_FIT = [
 /* bass lines, relative to the chord (format in parseBass below). 64 lines (v0.135): Wim's 22 KEEPs from the first rating rounds,
    plus 42 lines written to the research rules (Basslines section of the Underground Disco doc). Lines with steps 32-63 are full 4-bar lines. */
 /* v1.0: STRUT, TIGHT FUNK, OCTAVE DISCO and ONE-NOTE PUMP thinned to about 6 notes a bar (one note per beat, two on the 1), matching the reference songs */
+/* v1.305 chic line 2: an octave on the 'a' of beat 2 (steps 7, 23, 39) fills the hole between beats 2 and 3, where the bass sounded cut off (groove 27 review) */
 const BASS_LIB = {
   chic: [
     '0 0 2 A,3 0 1,6 o 1,8 5 1,14 o 1,16 0 2 A,19 0 1,22 o 1,24 5 1,30 5 1,32 0 2 A,35 0 1,38 o 1,40 5 1,46 o 1,48 0 2 A,51 0 1,54 o 1,56 5 1,58 b 1,59 x,60 o 1,61 b 1,62 5 1,63 <0 1',
-    '0 0 2 A,2 0 1,4 o 1,10 5 1,14 3 1,16 0 2 A,18 0 1,20 o 1,26 5 1,28 3 1,32 0 2 A,34 0 1,36 o 1,42 5 1,46 3 1,48 0 2 A,50 0 1,52 o 1,56 5 1 A,58 3 1,59 x,60 4 1,61 5 1,62 b 1,63 <0 1',
+    '0 0 2 A,2 0 1,4 o 1,7 o 1,10 5 1,14 3 1,16 0 2 A,18 0 1,20 o 1,23 o 1,26 5 1,28 3 1,32 0 2 A,34 0 1,36 o 1,39 o 1,42 5 1,46 3 1,48 0 2 A,50 0 1,52 o 1,56 5 1 A,58 3 1,59 x,60 4 1,61 5 1,62 b 1,63 <0 1',
     '0 0 2 A,4 0 2,8 0 2 A,14 o 1,16 0 2 A,18 o 1 6,22 5 1,24 3 2 A,30 ^0 1,32 0 2 A,36 0 2,40 0 2 A,46 o 1,48 0 2 A,50 o 1 6,54 5 1,56 3 1 A,57 4 1,58 5 1,60 b 1,61 o 1 A,62 <<0 1,63 <0 1',
     '0 0 2 A,2 0 1 5,4 0 2 A,8 o 1,14 5 1,18 0 1 5,20 o 1 q,26 5 1,30 <0 1,32 0 2 A,34 0 1 5,36 0 2 A,40 o 1,46 5 1,50 0 1 5,54 3 1,56 4 1,58 5 1 /,60 6 1,62 <<0 1,63 <0 1',
     '0 0 2 A,2 o 1 5,6 o 1 5,8 0 2 A,12 3 2 A,16 0 2 A,18 o 1 5,22 5 1,24 4 2 A,30 ^0 1,32 0 2 A,34 o 1 5,38 o 1 5,40 0 2 A,44 3 2 A,48 0 2 A,50 o 1 5,54 5 1,56 4 1 A,57 x,58 3 1,59 2 1,60 0 1 A,61 x,62 <<0 1,63 <0 1',

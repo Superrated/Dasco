@@ -863,7 +863,7 @@ function soloStep(x, snd) {
 /* v1.3 every pack rides its own way on the peak (velocity per 16th step of the bar, and where it sits left/right):
    philly the classic disco 8ths, munich a quiet machine 16ths, italo bright offbeats, rink 8ths with a skip into the beat,
    sunset soft quarters, cosmic a slow half-time bell, modern offbeat plus a tick, garage the jazz "ding ding-a-ding",
-   jack hard offbeats with ghosts, paris offbeats only, plateau gentle quarters with a pickup at the end of the bar */
+   jack hard offbeats with ghosts (paris and plateau play open hats on the peak instead of a ride) */
 const RIDE_STYLE = {
   philly: [[0.4, 0, 0.6, 0], 0.3],
   munich: [[0.42, 0.2, 0.26, 0.2], 0.15],
@@ -873,9 +873,7 @@ const RIDE_STYLE = {
   cosmic: [[0.55, 0, 0, 0, 0, 0, 0.3, 0], 0.45],
   modern: [[0, 0, 0.55, 0.3], 0.2],
   garage: [[0.48, 0, 0, 0, 0.56, 0, 0.32, 0], -0.2],
-  jack: [[0, 0.2, 0.66, 0], 0.1],
-  paris: [[0, 0, 0.5, 0], -0.3],
-  plateau: [[0.36, 0, 0, 0, 0.36, 0, 0, 0, 0.36, 0, 0, 0, 0.36, 0, 0.24, 0], 0.35]
+  jack: [[0, 0.2, 0.66, 0], 0.1]
 };
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];

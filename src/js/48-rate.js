@@ -255,47 +255,67 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.213 TODAY: one review of everything new this round, about 20 minutes, ~40 s an item:
-   the 11 flourishes, every pack's new drop (4 bars before, 4 after) and 8 beats whose open hats changed */
-const RATE_HATS = ['BALEARIC', 'ORBIT', 'DEEP', 'SIXTEENS', 'GHETTO', 'STARGATE', 'NEBULA', 'BOOGIE'];
+/* v1.305 TODAY: the last things nobody has heard, about 6 minutes (~20 s an item):
+   every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
-  const fl = ratePool('flour').map(x => ({ ...x, id: x.id.replace('flour/pat/', 'today/pat/fl-'), name: 'FLOURISH · ' + x.name }));
-  const dr = PACKS.map((pk, i) => {
-    const play = () => {
-      try {
-        buildBlocks();
-      } catch (e) {
-        quiet(e);
-      }
-      const at = audAt('hook');
-      songJump(at < 0 ? 0 : at, { fromBar: 4, bars: 8 });
-    };
-    return {
-      id: 'today/pat/drop-' + pk.id,
-      name: 'DROP · ' + pk.n + ' · ' + (DROP_TAG[pk.drop[0]] || pk.drop[0]),
-      use: () => {
-        rateDeal(800 + i, pk);
-        play();
-      },
-      play
-    };
-  });
-  const hats = RATE_HATS.map((n, i) => ({
-    id: 'today/pat/hats-' + n,
-    name: 'HI-HATS · ' + n + ' BEAT',
+  const jump = blk => {
+    try {
+      buildBlocks();
+    } catch (e) {
+      quiet(e);
+    }
+    const F = songOrder(),
+      at = F.indexOf(blk);
+    songJump(at < 0 ? 0 : at, { bars: 8 });
+  };
+  /* only the packs that ride on the PEAK (house packs without a ride play open hats there instead) */
+  const rides = PACKS.map((pk, i) => [pk, i])
+    .filter(([pk]) => DRUM_DISCO[pk.id] || (PACK_A11[pk.id] || {}).ride)
+    .map(([pk, i]) => ({
+    id: 'today/pat/ride-' + pk.id,
+    name: 'RIDE ON THE PEAK · ' + pk.n,
     use: () => {
-      rateDeal(900 + i, PACKS[i % PACKS.length]);
-      for (let k = 0; k < 300; k++) {
-        const c = card('drums', true);
-        if (c.title.startsWith(n + ' ')) {
-          applyCard(c);
-          S.walk.cur.drums = c;
-          break;
-        }
-      }
+      rateDeal(1000 + i, pk);
+      jump(6);
+    },
+    play: () => jump(6)
+  }));
+  const drops = ['munich', 'cosmic', 'jack', 'rink']
+    .map(id => PACKS.findIndex(pk => pk.id === id))
+    .filter(i => i >= 0)
+    .map(i => {
+      const pk = PACKS[i],
+        play = () => {
+          try {
+            buildBlocks();
+          } catch (e) {
+            quiet(e);
+          }
+          const at = audAt('hook');
+          songJump(at < 0 ? 0 : at, { fromBar: 4, bars: 8 });
+        };
+      return {
+        id: 'today/pat/drop2-' + pk.id,
+        name: 'NEW DROP · ' + pk.n + ' · ' + (DROP_TAG[pk.drop[0]] || pk.drop[0]),
+        use: () => {
+          rateDeal(1100 + i, pk);
+          play();
+        },
+        play
+      };
+    });
+  const fl = ratePool('flour')
+    .filter(x => /PICKUP RUN \(4|WALK-UP|CHORD SLIDE/.test(x.name))
+    .map(x => ({ ...x, id: x.id.replace('flour/pat/', 'today/pat/fl2-'), name: 'LOUDER FLOURISH · ' + x.name }));
+  const nn = [0, 1, 2].map(k => ({
+    id: 'today/pat/newnotes-' + k,
+    name: 'NEW NOTES ON THE HOOK · TRY ' + (k + 1),
+    use: () => {
+      rateDeal(1200 + k, PACKS[(k * 4 + 1) % PACKS.length]);
+      hookNewNotes();
     }
   }));
-  return fl.concat(dr, hats);
+  return rides.concat(drops, fl, nn);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();
