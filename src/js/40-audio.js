@@ -1071,8 +1071,8 @@ const gritOf = p =>
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
       ? KEYS_CHAR[sndId('keys')][0]
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
-        ? LEAD_GRIT[sndId('lead')]
-        : GRIT_DEF[p];
+        ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.15) /* v1.327 Wim: more warm distortion on every hook sound */
+        : p === 'lead' ? 0.55 : GRIT_DEF[p];
 function keysBodySet() {
   if (!M.keysBody) return;
   const c = KEYS_CHAR[sndId('keys')];

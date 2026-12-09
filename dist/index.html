@@ -7229,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.326';
+const VERSION = '1.327';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -18071,8 +18071,8 @@ const gritOf = p =>
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
       ? KEYS_CHAR[sndId('keys')][0]
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
-        ? LEAD_GRIT[sndId('lead')]
-        : GRIT_DEF[p];
+        ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.15) /* v1.327 Wim: more warm distortion on every hook sound */
+        : p === 'lead' ? 0.55 : GRIT_DEF[p];
 function keysBodySet() {
   if (!M.keysBody) return;
   const c = KEYS_CHAR[sndId('keys')];
@@ -24092,6 +24092,10 @@ Object.entries(HOOK2).forEach(([k, P]) => {
     if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
   }
 });
+/* v1.327 Wim's 1-5 run: HARSH a bit darker, TOO DARK brighter, MUDDY less body */
+['pluckbell', 'spacelead', 'odyssey'].forEach(k => HOOK2[k] && (HOOK2[k].cut *= 0.75, (HOOK2[k].res = (HOOK2[k].res || 0) * 0.7)));
+['flute', 'talkbox', 'voxsynth'].forEach(k => HOOK2[k] && HOOK2[k].cut && (HOOK2[k].cut *= 1.5));
+['sublead', 'garageorgan'].forEach(k => HOOK2[k] && HOOK2[k].L.forEach(Ly => (Ly.o || 0) < 0 && (Ly.g *= 0.5)));
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
@@ -24781,7 +24785,7 @@ function knobComp(p) {
   return 0;
 }
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = { kalimba: -3.5, spacelead: -3.5, voxsynth: -2, italosq: 4.3, moroder: 4.9, talkbox: 4.7, solinalead: 3.2, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const LEAD_TRIM_323 = { solinalead: 0.7, dxbell: -2.5, flute: 2, voxsynth: 0, kalimba: -3.5, spacelead: -3.5, italosq: 4.3, moroder: 4.9, talkbox: 4.7, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
