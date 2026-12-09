@@ -502,7 +502,10 @@ function cardTag(c) {
 function deal(p, wild) {
   const out = [],
     used = new Set(),
+    snds = new Set(),
     tags = new Set();
+  /* v1.417 hook cards: every card in a deal has its own sound */
+  const dupSnd = c => c.p === 'lead' && !wild && snds.has(c.snd);
   const id = c => (c.p === 'perc' ? c.title + c.sub : c.title); /* strings: four different moves per deal */
   for (let k = 0; k < (wild ? 1 : 5); k++) {
     let c,
@@ -512,10 +515,11 @@ function deal(p, wild) {
       c = card(p, wild || k >= 2);
       c.tag = cardTag(c);
       tries++;
-      if (!used.has(id(c)) && !best) best = c;
-    } while ((used.has(id(c)) || (!wild && tags.has(c.tag))) && tries < 24);
-    if (used.has(id(c)) || tags.has(c.tag)) c = best || c;
+      if (!used.has(id(c)) && !dupSnd(c) && !best) best = c;
+    } while ((used.has(id(c)) || dupSnd(c) || (!wild && tags.has(c.tag))) && tries < 40);
+    if (used.has(id(c)) || dupSnd(c) || tags.has(c.tag)) c = best || c;
     used.add(id(c));
+    snds.add(c.snd);
     tags.add(c.tag);
     if (c.tag) c.sub = c.sub + ' · ' + c.tag;
     out.push(c);
