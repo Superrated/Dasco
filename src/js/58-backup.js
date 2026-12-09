@@ -661,6 +661,9 @@ async function exportFast(kind) {
     kind === 'song' ? 'Rendering the whole song. This goes faster than playing it.' : 'Rendering 8 bars with stems...'
   );
   try {
+    /* v1.312 an export always renders with the full engine, whatever the phone plays live (LIGHT and LIGHTEST are for live playing only) */
+    exportFast.light = S.light;
+    S.light = false;
     /* swap the live engine for an offline one */ try {
       dropMI();
     } catch (e) {
@@ -753,6 +756,8 @@ async function exportFast(kind) {
     ok = false;
   }
   /* back to the live engine, whatever happened */
+  if (exportFast.light != null) S.light = exportFast.light;
+  exportFast.light = null;
   const evKeep = MREC;
   try {
     S.playing = false;

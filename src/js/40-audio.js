@@ -1,5 +1,14 @@
 /* v1.130 phones and small devices: a shorter hall and plate and lighter oversampling on the guitar drive (the engine ran near a phone's limit) */
 const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') || ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4;
+/* v1.312 ENGINE: RICH (everything), LIGHT (for budget and older phones: every voice stays, only the heavy effects get lighter:
+   the hall, plate and drum room in mono and shorter, the chord ensemble with one voice instead of three, the guitar drive without oversampling,
+   and the planner a little further ahead) and LIGHTEST (the old LIGHT: no Mutable Instruments voices at all, for the weakest phones).
+   S.lite = LIGHT, S.light = LIGHTEST. Never while rendering: an export (OFFCTX) always uses the full engine.
+   A phone with 4 cores or less, or 3 GB of memory or less, starts on LIGHT until you pick yourself (S.engSet). */
+const WEAK_DEV =
+  ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
+  ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
+const ecoFx = () => !OFFCTX && !!(S.lite || S.light || (WEAK_DEV && !S.engSet));
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -363,19 +372,20 @@ function ensureAudio() {
   M.ensIn = G(1);
   M.ensOut = G(1);
   M.ensIn.connect(M.ensOut);
+  /* v1.312 LIGHT engine: one ensemble voice instead of three */
   [
     [0.007, 0.53],
     [0.011, 0.81],
     [0.015, 1.23]
-  ].forEach(([d, r]) => {
+  ].slice(0, ecoFx() ? 1 : 3).forEach(([d, r]) => {
     const dl = ctx.createDelay(0.05);
     dl.delayTime.value = d;
     const l = osc('sine', r, 0),
       lg = G(0.0022);
     l.connect(lg).connect(dl.delayTime);
     l.start();
-    /* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer */ const wg =
-      G(0.3);
+    /* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer
+       (v1.312 one copy alone at 50%, about as much shimmer as three) */ const wg = G(ecoFx() ? 0.5 : 0.3);
     M.ensIn.connect(dl).connect(wg).connect(M.ensOut);
   });
   M.ensOut.connect(M.keys);
@@ -417,7 +427,7 @@ function ensureAudio() {
         c[i] = Math.tanh(y) / Math.tanh(1.7);
       }
       amp.curve = c;
-      amp.oversample = '2x'; /* v1.193 2x everywhere (was 4x on computers): inaudible on a dirty amp, half the work */
+      amp.oversample = ecoFx() ? 'none' : '2x'; /* v1.312 none on the LIGHT engine; v1.193 2x everywhere (was 4x on computers): inaudible on a dirty amp, half the work */
     } /* dirt pass: more lopsided, like a valve (warm even harmonics) */
     const pre = G(1.25),
       cHP = BQ('highpass', 90, 0.7),
@@ -783,7 +793,7 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
-  irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV ? 1.6 : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
+  irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV && !OFFCTX ? (ecoFx() ? 1.3 : 1.6) : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
   /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
@@ -799,7 +809,7 @@ function ensureAudio() {
     M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
   }
   M.plate = ctx.createConvolver();
-  irSet(M.plate, 'plate', () => makeIR(LIGHT_DEV ? 1.3 : 1.9, 0.012, 0.15, 12000, 3500));
+  irSet(M.plate, 'plate', () => makeIR(LIGHT_DEV && !OFFCTX ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500));
   /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
   M.snSend.connect(M.plate);
   {
@@ -1147,14 +1157,29 @@ function stopAndReset() {
    (the reverb joins a moment later). An export builds it straight away, it needs it from the first note */
 const IR_CACHE = {};
 function irSet(cv, k, make) {
-  const key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV ? 1 : 0);
+  /* v1.312 LIGHT engine: the reverb works on one channel (half the work), with a mono impulse; an export always gets the full stereo one */
+  const mono = ecoFx(),
+    key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV && !OFFCTX ? 1 : 0) + (mono ? 'm' : '') + (OFFCTX ? 'x' : '');
+  if (mono) {
+    cv.channelCount = 1;
+    cv.channelCountMode = 'explicit';
+  }
+  const fin = b => {
+    if (!mono || b.numberOfChannels === 1) return b;
+    const m = ctx.createBuffer(1, b.length, b.sampleRate),
+      d = m.getChannelData(0),
+      l = b.getChannelData(0),
+      r = b.getChannelData(1);
+    for (let i = 0; i < d.length; i++) d[i] = (l[i] + r[i]) * 0.5;
+    return m;
+  };
   if (IR_CACHE[key]) {
     cv.buffer = IR_CACHE[key];
     return;
   }
   const go = () => {
     try {
-      if (!IR_CACHE[key]) IR_CACHE[key] = make();
+      if (!IR_CACHE[key]) IR_CACHE[key] = fin(make());
       cv.buffer = IR_CACHE[key];
     } catch (e) {
       quiet(e);

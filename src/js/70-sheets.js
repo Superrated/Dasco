@@ -130,19 +130,21 @@ function setSheet() {
     const vl = lab('VINTAGE');
     vl.htmlFor = 'vintR';
     const eng = el('div', 'seg');
-    [
-      ['RICH', false],
-      ['LIGHT', true]
-    ].forEach(([t, v]) => {
+    /* v1.312 three engines (40-audio.js ecoFx): RICH, LIGHT (every voice, lighter effects), LIGHTEST (no Mutable Instruments voices).
+       Exports always render with the full engine */
+    const engNow = () => (S.light ? 'LIGHTEST' : ecoFx() ? 'LIGHT' : 'RICH');
+    ['RICH', 'LIGHT', 'LIGHTEST'].forEach(t => {
       const x = btn(t, () => {
-        S.light = v;
-        if (v) dropMI();
-        else initMI();
-        [...eng.children].forEach(c => c.classList.toggle('on', c.textContent === (S.light ? 'LIGHT' : 'RICH')));
+        const was = engNow();
+        S.engSet = true;
+        S.lite = t === 'LIGHT';
+        S.light = t === 'LIGHTEST';
+        [...eng.children].forEach(c => c.classList.toggle('on', c.textContent === engNow()));
         saveSoon();
+        if (was !== t && ctx) resetAudio(true);
       });
       x.style.minHeight = '42px';
-      x.classList.toggle('on', S.light === v);
+      x.classList.toggle('on', engNow() === t);
       eng.append(x);
     });
     /* BAND ENDING: how the whole band ends a phrase every 8th bar (it used to hide under the chords) */
@@ -173,14 +175,25 @@ function setSheet() {
     /* v0.165: the basics first; the sound tweaks fold away under ADVANCED */
     /* v1.0: PUMP, GRIT, VINTAGE and DENSITY GUARD moved to SONG > MIX. Here only what is about your phone */
     const adv = el('details', 'adv'),
-      sm = el('summary', '', 'PHONE AUDIO');
+      sm = el('summary', '', 'PHONE AUDIO'),
+      /* v1.312 the about lines step aside while PHONE AUDIO is open, so the sheet still fits the screen */
+      setInfo = [
+        devAbout(),
+        installRow(),
+        el(
+          'p',
+          'minehint',
+          'String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'
+        )
+      ];
+    adv.addEventListener('toggle', () => setInfo.forEach(x => x && (x.hidden = adv.open)));
     adv.append(
       sm,
       row(lab('ENGINE'), eng),
       el(
         'p',
         '',
-        'RICH uses the Mutable Instruments string and synth voices. Switch to LIGHT if the sound crackles on an older phone.'
+        'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. LIGHTEST: fewer synth voices. Exports always full.'
       ),
       row(
         btn(
@@ -218,13 +231,7 @@ function setSheet() {
       row(lab('BAND ENDING'), be),
       row(lab('VIEW'), viewSeg()),
       adv,
-      devAbout(),
-      installRow(),
-      el(
-        'p',
-        'minehint',
-        'String models, synth oscillators, filter and ensemble adapted from Mutable Instruments Plaits and Rings by Emilie Gillet, MIT licence.'
-      ),
+      ...setInfo,
       row(
         btn('START OVER', () => {
           try {

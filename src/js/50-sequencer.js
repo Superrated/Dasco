@@ -1723,7 +1723,7 @@ function clockTick() {
   if (!S.playing || !ctx) return;
   const now = ctx.currentTime,
     /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
-    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : 0.45;
+    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : ecoFx() ? 0.6 : 0.45;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
     clockTick.stutters = (clockTick.stutters || 0) + 1;

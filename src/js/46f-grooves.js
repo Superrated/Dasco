@@ -135,6 +135,8 @@ const SESSION_KEYS = [
   'lastT',
   'latch',
   'light',
+  'lite',
+  'engSet',
   'loopName',
   'mode',
   'nextT',
