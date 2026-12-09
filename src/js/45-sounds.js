@@ -1009,6 +1009,17 @@ Object.entries(HOOK2).forEach(([k, P]) => {
 ['pluckbell', 'spacelead', 'odyssey'].forEach(k => HOOK2[k] && (HOOK2[k].cut *= 0.75, (HOOK2[k].res = (HOOK2[k].res || 0) * 0.7)));
 ['flute', 'talkbox', 'voxsynth'].forEach(k => HOOK2[k] && HOOK2[k].cut && (HOOK2[k].cut *= 1.5));
 ['sublead', 'garageorgan'].forEach(k => HOOK2[k] && HOOK2[k].L.forEach(Ly => (Ly.o || 0) < 0 && (Ly.g *= 0.5)));
+/* v1.328 Wim's 1-5 run, part 1. FM STRINGS too dark: a brighter bus filter (they have no voice filter). THIN analog sounds:
+   a sine body an octave down and a wider unison */
+['dxstrings', 'dxfullstr'].forEach(k => (HOOK2[k].lp = 5.5));
+HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75; /* HARSH */
+['minilead', 'p5brass', 'polystab', 'widestab'].forEach(k => {
+  const P = HOOK2[k];
+  if (!P || !P.L.length) return;
+  P.L[0].det = (P.L[0].det || 6) * 1.3;
+  if (P.L.reduce((n, Ly) => n + (Ly.u || 1), 0) < 11) P.L.push({ w: 'sin', o: -12, g: 0.22 });
+  P.drv = Math.min(0.6, (P.drv || 0) + 0.15);
+});
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
