@@ -355,7 +355,8 @@ function voxOnsets(buf) {
   if (!on.length) on.push(0);
   return (buf._on = on);
 }
-function voxPitch(buf) {
+/* maxHz: 500 for singing; HUM IT asks for 1000 (v1.311: a hook hummed above C5 was read an octave low) */
+function voxPitch(buf, maxHz) {
   if (buf._f0) return buf._f0;
   const sr = buf.sampleRate,
     d = buf.getChannelData(0),
@@ -365,7 +366,7 @@ function voxPitch(buf) {
   const r = sr / ds,
     hop = Math.round(r * 0.01),
     W = Math.round(r * 0.04),
-    lo = Math.floor(r / 500),
+    lo = Math.floor(r / (maxHz || 500)),
     hi = Math.ceil(r / 70),
     out = [];
   for (let s = 0; s + W + hi < x.length; s += hop) {

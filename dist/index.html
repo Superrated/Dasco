@@ -7180,7 +7180,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.310';
+const VERSION = '1.311';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -14493,6 +14493,19 @@ const PACK_A11 = {
   jack: { ride: 1 },
   philly: { ride: 1, timp: 1 }
 };
+/* v1.311 which part each pack shifts half a beat later, and where: the bass on the offbeat in the last PEAK (the house move), the chord stabs
+   between the beats in GROOVE B, or the hook pushing against the beat the second time it comes. MUNICH and COSMIC keep everything in place */
+const PACK_SHIFT = {
+  paris: { p: 'bass', at: 'peak' },
+  jack: { p: 'bass', at: 'peak' },
+  plateau: { p: 'bass', at: 'peak' },
+  modern: { p: 'keys', at: 'grvB' },
+  garage: { p: 'keys', at: 'grvB' },
+  philly: { p: 'keys', at: 'grvB' },
+  sunset: { p: 'keys', at: 'grvB' },
+  italo: { p: 'lead', at: 'hook2' },
+  rink: { p: 'lead', at: 'hook2' }
+};
 const PACK_PARTY = { philly: { brk: 1 }, rink: { brk: 1, land: 1 }, jack: { whistle: 1 }, modern: { land: 1 } };
 const PACK_FX = {
   paris: { build: 'flanger', groove: 'hatsph' },
@@ -14697,6 +14710,14 @@ function packPlan(P, k, v) {
     if ([2, 3, 4, 6].includes(k) && F.groove) fxMark(P, F.groove);
     const Z = PACK_A11[pk.id] || {};
     if (k === 6 && Z.ride) P.forEach(b => (b.ridePk = true));
+    /* v1.311 HALF-BEAT SHIFT: one part plays its same notes half a beat (an 8th) later, for one section only: a new feel, nothing new to learn */
+    const H = PACK_SHIFT[pk.id];
+    if (H && S.packMoves !== false && S.auto) {
+      const F = songOrder(),
+        nHook = F.slice(0, (S.songPos || 0) + 1).filter(q => q === 4 || q === 6).length;
+      if ((H.at === 'peak' && k === 6 && finalPeak()) || (H.at === 'grvB' && k === 3) || (H.at === 'hook2' && (k === 4 || k === 6) && nHook === 2))
+        P.forEach(b => (b.halfShift = H.p));
+    }
     const Y = PACK_PARTY[pk.id] || {};
     if (k === 5 && Y.brk) P.forEach(b => (b.clapAlong = true));
     if (k === 6 && Y.land) {
@@ -22000,7 +22021,8 @@ function voxOnsets(buf) {
   if (!on.length) on.push(0);
   return (buf._on = on);
 }
-function voxPitch(buf) {
+/* maxHz: 500 for singing; HUM IT asks for 1000 (v1.311: a hook hummed above C5 was read an octave low) */
+function voxPitch(buf, maxHz) {
   if (buf._f0) return buf._f0;
   const sr = buf.sampleRate,
     d = buf.getChannelData(0),
@@ -22010,7 +22032,7 @@ function voxPitch(buf) {
   const r = sr / ds,
     hop = Math.round(r * 0.01),
     W = Math.round(r * 0.04),
-    lo = Math.floor(r / 500),
+    lo = Math.floor(r / (maxHz || 500)),
     hi = Math.ceil(r / 70),
     out = [];
   for (let s = 0; s + W + hi < x.length; s += hop) {
@@ -28142,6 +28164,14 @@ function drawKnobs(p) {
         humSheet();
       })
     );
+  /* v1.311 hum the bassline too (the same sheet as the hook's HUM IT) */
+  if (p === 'bass')
+    tools.append(
+      kchip('act', '', '🎤 HUM IT', () => {
+        ensureAudio();
+        humSheet('bass');
+      })
+    );
   /* v1.2 FLOURISH: the runs and embellishments at phrase ends (50b-flourish.js). AUTO = the card and the sound world decide, ON = at most phrase ends, OFF = never */
   if (FL_PARTS.includes(p) && S.players[p]) {
     const F = ['AUTO', 'ON', 'OFF'],
@@ -28794,8 +28824,13 @@ function drawKnobs(p) {
   /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
      The buttons themselves move into the sheet, so they work exactly as before */
   /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
-  const MORE_KEEP = { lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/, keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS/ },
-    MORE_NAME = { lead: 'HOOK', keys: 'CHORDS' };
+  /* v1.311 the bass as well: HUM IT joined, so REPEATS and ANSWERS HOOK moved under ⋯ MORE */
+  const MORE_KEEP = {
+      lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/,
+      keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS/,
+      bass: /RE-ROLL|HUM IT|LENGTH|FLOURISH|FOLLOWS/
+    },
+    MORE_NAME = { lead: 'HOOK', keys: 'CHORDS', bass: 'BASS' };
   if (MORE_KEEP[p] && !simpleView()) {
     const KEEP = MORE_KEEP[p],
       more = [...chips.children].filter(c => !KEEP.test(c.textContent));
@@ -30741,14 +30776,14 @@ const SGT_HINTS = {
     ['UNDO', 'UNDO takes back your last change.']
   ],
   bass: [
-    ['ANSWERS HOOK', 'ANSWERS HOOK: the bass rests while the hook plays and fills its gaps.'],
+    ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
+    ['⋯ MORE', '⋯ MORE: ANSWERS HOOK and REPEATS.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: one note under every chord. Hypnotic.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same line.'],
-    ['REPEATS', 'REPEATS: the whole line, or one bar over and over.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
     ['NOTES', 'NOTES has the BUSY, PUSH and LENGTH knobs.'],
     ['MIX', 'MIX: level, filter and grit for the bass.']
@@ -30782,7 +30817,7 @@ const SGT_HINTS = {
     ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
-    ['🎤 HUM IT', '🎤 HUM IT: hum two bars, they become the hook.'],
+    ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['⋯ MORE', '⋯ MORE: arp, doubling, answer, how often it plays.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
@@ -31748,7 +31783,7 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.305 TODAY: the last things nobody has heard, about 9 minutes (~20 s an item):
+/* v1.305 TODAY: the last things nobody has heard, about 10 minutes (~20 s an item):
    every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
   const jump = blk => {
@@ -31853,7 +31888,60 @@ function rateTodayPool() {
       }
     }
   }));
-  return rides.concat(drops, fl, nn, fix, beats);
+  /* v1.311 the half-beat shift: one pack per kind (bass in the last PEAK, chord stabs in GROOVE B, the hook the second time) */
+  const shiftAt = () => {
+    const F = songOrder(),
+      keep = [S.songPos, S.auto];
+    let at = -1;
+    for (let i = 0; i < F.length && at < 0; i++) {
+      S.songPos = i;
+      S.auto = true;
+      const P = Array.from({ length: 8 }, () => ({ parts: ['drums', 'bass', 'keys', 'lead'], hook: true }));
+      try {
+        packPlan(P, F[i], 1);
+      } catch (e) {
+        quiet(e);
+      }
+      if (P.some(b => b.halfShift)) at = i;
+    }
+    [S.songPos, S.auto] = keep;
+    return at;
+  };
+  const shifts = [
+    ['paris', 'BASS HALF A BEAT LATER IN THE LAST PEAK'],
+    ['modern', 'CHORD STABS HALF A BEAT LATER IN GROOVE B'],
+    ['italo', 'THE HOOK HALF A BEAT LATER, SECOND TIME']
+  ].map(([id, what], i) => {
+    const play = () => {
+      try {
+        buildBlocks();
+      } catch (e) {
+        quiet(e);
+      }
+      const at = shiftAt();
+      songJump(at < 0 ? 0 : at, { bars: 8 });
+    };
+    return {
+      id: 'today/pat/shift-' + id,
+      name: 'HALF-BEAT SHIFT · ' + (PACK_BY[id] ? PACK_BY[id].n : id) + ' · ' + what,
+      use: () => {
+        rateDeal(1400 + i, PACK_BY[id]);
+        play();
+      },
+      play
+    };
+  });
+  const hum = [
+    {
+      id: 'today/pat/hum-4bars',
+      name: 'HUM IT · 4 BARS, TAKES, ◂ ▸ ▲ ▼ (try it on the hook, and on the bass)',
+      use: () => {
+        rateDeal(1500, PACKS[0]);
+        humSheet('lead');
+      }
+    }
+  ];
+  return rides.concat(drops, fl, nn, fix, beats, shifts, hum);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();
@@ -32685,15 +32773,18 @@ function fitHookPat() {
   drawRoll();
   return n;
 }
-function hookFromHum(buf) {
-  const P = S.players.lead,
-    f0 = voxPitch(buf),
+/* v1.311 HUM IT, round two: 4 bars, the hook OR the bass, the best of your takes, and a light clean-up of the timing.
+   humNotes: the hummed notes as [16th, midi, length], read from the recording (pitch per 10 ms, a new note on a pitch change or a new push of breath).
+   Timing clean-up: only what is clearly late moves: a long note (3+ 16ths) that starts just after an 8th with silence before it slides onto that 8th.
+   Short off-beat notes stay where they are: that is your syncopation, not a mistake. */
+function humNotes(buf, steps) {
+  const f0 = voxPitch(buf, 1000),
     sd = 60 / S.bpm / 4,
     d = buf.getChannelData(0),
     sr = buf.sampleRate,
     lead0 = 0.12,
-    steps = [];
-  for (let s = 0; s < 32; s++) {
+    st = [];
+  for (let s = 0; s < steps; s++) {
     const a = lead0 + s * sd,
       fr = [];
     for (let k = Math.floor(a / 0.01); k < Math.floor((a + sd) / 0.01); k++) if (f0[k]) fr.push(hzMidi(f0[k]));
@@ -32703,68 +32794,171 @@ function hookFromHum(buf) {
     for (let i = i0; i < i1; i++) e += d[i] * d[i];
     fr.sort((x, y) => x - y);
     const n = Math.max(1, Math.floor((a + sd) / 0.01) - Math.floor(a / 0.01));
-    steps.push({ m: fr.length * 2 >= n ? fr[fr.length >> 1] : null, e: e / Math.max(1, i1 - i0) });
+    st.push({ m: fr.length * 2 >= n ? fr[fr.length >> 1] : null, e: e / Math.max(1, i1 - i0) });
   }
-  const voiced = steps.filter(x => x.m != null);
-  if (voiced.length < 3) return 0;
-  const med = voiced.map(x => x.m).sort((x, y) => x - y)[voiced.length >> 1],
-    base = leadBase(),
-    shift = 12 * Math.round((base + 7 - med) / 12),
-    toStep = m => {
-      let best = 0,
-        bd = 99;
-      for (let k = -14; k <= 28; k++) {
-        const v = base + SCALE[((k % 7) + 7) % 7] + 12 * Math.floor(k / 7);
-        if (Math.abs(v - (m + shift)) < bd) {
-          bd = Math.abs(v - (m + shift));
-          best = k;
-        }
-      }
-      return best;
-    },
-    phrase = Array(32).fill(null);
-  let cur = -1;
-  for (let s = 0; s < 32; s++) {
-    const x = steps[s],
-      prev = s ? steps[s - 1] : null;
+  const N = [];
+  let cur = null;
+  for (let s = 0; s < steps; s++) {
+    const x = st[s],
+      prev = s ? st[s - 1] : null;
     if (x.m == null) {
-      cur = -1;
+      cur = null;
       continue;
     }
-    const k = toStep(x.m),
-      onset = cur < 0 || phrase[cur].i !== k || (prev && x.e > prev.e * 2.2);
-    if (onset) {
-      phrase[s] = { i: k, len: 1, fix: 1 };
-      cur = s;
-    } else phrase[cur].len++;
+    if (!cur || Math.abs(x.m - cur.ms[cur.ms.length - 1]) > 0.7 || (prev && x.e > prev.e * 2.2)) {
+      cur = { s, ms: [x.m], len: 1 };
+      N.push(cur);
+    } else {
+      cur.ms.push(x.m);
+      cur.len++;
+    }
   }
-  /* keep the steps where the pattern writer can show them (3 to 17): move the whole phrase by octaves */
-  {
+  const out = N.map(q => [q.s, q.ms.slice().sort((a, b) => a - b)[q.ms.length >> 1], q.len]);
+  out.forEach((q, i) => {
+    const free = i === 0 || out[i - 1][0] + out[i - 1][2] <= q[0] - 1;
+    if (q[0] % 2 === 1 && q[2] >= 3 && free) {
+      q[0]--;
+      q[2]++;
+    }
+  });
+  return out;
+}
+/* the bass reads every hummed note against the chord of its bar: root, 2nd, 3rd, 4th, 5th, 6th, 7th, and the high root or fifth when you went up */
+const HUM_BASS = ['0', '2', '2', '3', '3', '4', '5', '5', '6', '6', 'b', 'b'];
+function humApply(p, notes, bars) {
+  if (notes.length < 3) return null;
+  const L = bars * 16,
+    P = S.players[p],
+    med = notes.map(q => q[1]).sort((a, b) => a - b)[notes.length >> 1],
+    phrase = Array(L).fill(null);
+  if (p === 'bass') {
+    notes.forEach(([s, m, len]) => {
+      const ci = slotAt(Math.floor(s / 16)),
+        rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
+        iv = ((Math.round(m) - rp) % 12 + 12) % 12,
+        hi = m > med + 5;
+      let tone = HUM_BASS[iv];
+      if (hi && tone === '0') tone = 'o';
+      if (hi && tone === '5') tone = 'h';
+      phrase[s] = { tone, len: Math.min(len, 8), v: s % 4 === 0 ? 1 : 0.8, fix: 1 };
+    });
+  } else {
+    const base = leadBase(),
+      shift = 12 * Math.round((base + 7 - med) / 12),
+      toStep = m => {
+        let best = 0,
+          bd = 99;
+        for (let k = -14; k <= 28; k++) {
+          const v = base + SCALE[((k % 7) + 7) % 7] + 12 * Math.floor(k / 7);
+          if (Math.abs(v - (m + shift)) < bd) {
+            bd = Math.abs(v - (m + shift));
+            best = k;
+          }
+        }
+        return best;
+      };
+    notes.forEach(([s, m, len]) => (phrase[s] = { i: toStep(m), len, fix: 1 }));
+    /* merge repeated steps that the scale snapped together (two hummed pitches, one scale note) */
+    let last = null;
+    phrase.forEach((e, s) => {
+      if (!e) return;
+      if (last && last.e.i === e.i && last.s + last.e.len === s) {
+        last.e.len += e.len;
+        phrase[s] = null;
+      } else last = { e, s };
+    });
+    /* keep the notes where the pattern writer can show them (steps 3 to 17): move the whole phrase by octaves */
     const ks = phrase.filter(Boolean).map(e => e.i);
     let o = 0;
     while (Math.min(...ks) + o < 3) o += 7;
     while (Math.max(...ks) + o > 17 && Math.min(...ks) + o - 7 >= 3) o -= 7;
     phrase.forEach(e => e && (e.i = Math.max(3, Math.min(17, e.i + o))));
   }
-  const Lp = (P.pat && P.pat.length) || 64,
+  const Lp = Math.max(L, (P.pat && P.pat.length) || 64),
     pat = Array(Lp).fill(null);
-  for (let s = 0; s < Lp; s++) pat[s] = phrase[s % 32] ? { ...phrase[s % 32] } : null;
-  pushHist('lead');
-  P.pat = pat;
-  P.patB = pat;
+  for (let s = 0; s < Lp; s++) pat[s] = phrase[s % L] ? { ...phrase[s % L] } : null;
+  return pat;
+}
+/* how well a take fits the chords: the share of notes on the beat (or long ones) that are chord notes */
+function humScore(p, pat) {
+  let n = 0,
+    ok = 0;
+  pat.forEach((e, s) => {
+    if (!e || !(s % 4 === 0 || (e.len || 1) >= 2)) return;
+    n++;
+    if (p === 'bass') ok += ['0', 'o', '3', '5', 'h'].includes(e.tone) ? 1 : 0;
+    else ok += fitK(e.i, s, e.len, 3, 17) === e.i ? 1 : 0;
+  });
+  return n ? ok / n : 0;
+}
+function humPut(p, pat) {
+  const P = S.players[p];
+  pushHist(p);
+  P.pat = pat.map(e => e && { ...e });
+  P.patB = P.pat;
   P.kept = true;
-  dropCache('lead');
+  dropCache(p);
   dirty();
   saveSoon();
   drawRoll();
-  return phrase.filter(Boolean).length;
 }
-function humSheet() {
+/* the four arrows: the whole take half a beat earlier or later, or one step up or down (in the key for the hook, along the bass ladder for the bass) */
+const HUM_LADDER = ['l', '0', '2', '3', '4', '5', '6', 'b', 'o', 'h'];
+function humMove(p, dt, dp) {
+  const P = S.players[p],
+    L = P.pat || [],
+    n = L.length;
+  if (!n) return;
+  let out = L;
+  if (dt) out = L.map((_, s) => L[(s - dt + n) % n]);
+  if (dp)
+    out = out.map(e => {
+      if (!e) return e;
+      if (p === 'bass') {
+        const k = HUM_LADDER.indexOf(e.tone);
+        return k < 0 ? e : { ...e, tone: HUM_LADDER[Math.max(0, Math.min(HUM_LADDER.length - 1, k + dp))] };
+      }
+      return e.i != null ? { ...e, i: Math.max(0, Math.min(20, e.i + dp)) } : e;
+    });
+  humPut(p, out);
+}
+/* old name, kept for the tests and anything that still calls it: a 2-bar hook from one recording */
+function hookFromHum(buf) {
+  const pat = humApply('lead', humNotes(buf, 32), 2);
+  if (!pat) return 0;
+  humPut('lead', pat);
+  return pat.slice(0, 32).filter(Boolean).length;
+}
+function humSheet(part) {
+  const p = part === 'bass' ? 'bass' : 'lead',
+    word = p === 'bass' ? 'bassline' : 'hook',
+    BARS = 4,
+    takes = [];
+  let pick = -1;
   sheet(b => {
-    const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum or sing your hook for 2 bars.'),
-      ball = el('div', 'vball');
+    const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum or sing your ' + word + ' for 4 bars.'),
+      ball = el('div', 'vball'),
+      tk = el('div', 'frow humtakes'),
+      tools = el('div', 'frow humtools');
     ball.hidden = true;
+    tk.hidden = true;
+    tools.hidden = true;
     let busy = false;
+    const showTakes = () => {
+      tk.innerHTML = '';
+      tk.hidden = takes.length < 2;
+      const best = takes.reduce((a, t, i) => (t.score > takes[a].score ? i : a), 0);
+      takes.forEach((t, i) => {
+        const x = btn('TAKE ' + (i + 1) + (i === best ? ' ★' : ''), () => {
+          pick = i;
+          humPut(p, t.pat);
+          showTakes();
+          st.textContent = 'Take ' + (i + 1) + ' is playing.';
+        });
+        if (i === pick) x.classList.add('on');
+        tk.append(x);
+      });
+    };
     const rb = btn(
       '🎤 HUM',
       async () => {
@@ -32776,24 +32970,35 @@ function humSheet() {
         rb.textContent = '✕ CANCEL';
         try {
           if (S.playing) stop();
-          await voxGuided(st, ball, (buf, cancelled) => {
-            busy = false;
-            rb.textContent = '🎤 AGAIN';
-            if (cancelled) {
-              st.textContent = 'Cancelled. Tap HUM to try again.';
-              return;
-            }
-            const n = buf ? hookFromHum(buf) : 0;
-            if (!n) {
-              st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
-              return;
-            }
-            st.textContent =
-              'Got ' + n + ' notes. That is your hook now. Rubs against the chords? Tap 🎯 FIT. Not right? AGAIN, or ✎ EDIT NOTES.';
-            ed.hidden = false;
-            fb.hidden = false;
-            if (!S.playing) start();
-          });
+          await voxGuided(
+            st,
+            ball,
+            (buf, cancelled) => {
+              busy = false;
+              rb.textContent = '🎤 AGAIN';
+              if (cancelled) {
+                st.textContent = 'Cancelled. Tap HUM to try again.';
+                return;
+              }
+              const pat = buf ? humApply(p, humNotes(buf, BARS * 16), BARS) : null;
+              if (!pat) {
+                st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
+                return;
+              }
+              /* up to 3 takes; the one that fits the chords best plays (★) */
+              takes.push({ pat, score: humScore(p, pat) });
+              if (takes.length > 3) takes.shift();
+              pick = takes.reduce((a, t, i) => (t.score > takes[a].score ? i : a), 0);
+              humPut(p, takes[pick].pat);
+              showTakes();
+              tools.hidden = false;
+              st.textContent =
+                (takes.length > 1 ? 'Take ' + (pick + 1) + ' fits best, it is playing. ' : 'That is your ' + word + ' now. ') +
+                'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
+              if (!S.playing) start();
+            },
+            BARS
+          );
         } catch (e) {
           busy = false;
           rb.textContent = '🎤 HUM';
@@ -32802,10 +33007,10 @@ function humSheet() {
       },
       'gold'
     );
-    /* EDIT NOTES: straight into the pattern writer with the hummed hook loaded (the same as WRITE → START FROM WHAT I HAVE) */
-    const ed = btn('✎ EDIT NOTES', () => {
-      const W = mineW('lead', null);
-      MINE_PRE = mineSnap('lead');
+    /* EDIT NOTES: straight into the pattern writer with the hummed notes loaded (the same as WRITE → START FROM WHAT I HAVE) */
+    const ed = btn('✎ EDIT', () => {
+      const W = mineW(p, null);
+      MINE_PRE = mineSnap(p);
       MINE_MSG = '';
       const X = W.make(true);
       S.mineNew = false;
@@ -32815,16 +33020,33 @@ function humSheet() {
       S.mineStep = null;
       S.mineLive = false;
       if (!S.playing) start();
-      mineSheet('lead', 'write');
+      mineSheet(p, 'write');
     });
-    ed.hidden = true;
-    /* v1.196 FIT: the notes that rub against the chords move to the nearest chord note */
+    /* v1.196 FIT: the hook notes that rub against the chords move to the nearest chord note */
     const fb = btn('🎯 FIT', () => {
       const n = fitHookPat();
-      st.textContent = n ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords. Tap UNDO on the hook to go back.' : 'Every note already fits the chords.';
+      st.textContent = n ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords.' : 'Every note already fits the chords.';
     });
-    fb.hidden = true;
-    b.append(el('h2', '', 'HUM YOUR HOOK'), st, ball, row(rb, fb, ed, btn('DONE', closeSheet)));
+    const raw = btn('↺ RAW', () => {
+      if (pick < 0) return;
+      humPut(p, takes[pick].pat);
+      st.textContent = 'Back to your hum as it came in.';
+    });
+    tools.append(
+      btn('◂', () => humMove(p, -2, 0)),
+      btn('▸', () => humMove(p, 2, 0)),
+      btn('▲', () => humMove(p, 0, 1)),
+      btn('▼', () => humMove(p, 0, -1)),
+      raw
+    );
+    b.append(
+      el('h2', '', p === 'bass' ? 'HUM YOUR BASSLINE' : 'HUM YOUR HOOK'),
+      st,
+      ball,
+      tk,
+      tools,
+      row(rb, ...(p === 'lead' ? [fb] : []), ed, btn('DONE', closeSheet))
+    );
   });
 }
 /* ===== 49a-sampler.js ===== */
@@ -37151,7 +37373,10 @@ function schedStep(t) {
     if (p === 'bass') return b.parts.includes(p) && !b.bassOut;
     return b.parts.includes(p);
   };
-  x.pat = p => (p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A'));
+  x.pat = p => {
+    const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
+    return track && b && b.halfShift === p ? halfShifted(L) : L;
+  };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
   x.sw = x.s % 2 === 1 ? (2 * swing() - 1) * d : 0;
@@ -37303,6 +37528,18 @@ const RIDE_STYLE = {
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
   return [p[bs % p.length], pan];
+}
+/* v1.311 HALF-BEAT SHIFT (31-packs.js PACK_SHIFT): the same pattern, every note an 8th later (kept per pattern, made once) */
+const _halfSh = new WeakMap();
+function halfShifted(L) {
+  if (!L || !L.length) return L;
+  let R = _halfSh.get(L);
+  if (!R) {
+    const n = L.length;
+    R = L.map((_, s) => L[(s - 2 + n) % n]);
+    _halfSh.set(L, R);
+  }
+  return R;
 }
 const DRUM_DISCO = { philly: 1, munich: 1, italo: 1, rink: 1, sunset: 1, cosmic: 1, modern: 1 };
 const BREAK_MEL = {
@@ -45081,10 +45318,10 @@ try {
 } catch (e) {
   quiet(e);
 }
-async function voxGuided(st, ball, done) {
+async function voxGuided(st, ball, done, bars) {
   const bl = 60 / S.bpm,
     hp = !!S.voxPhones,
-    BARS = 2;
+    BARS = bars || 2;
   let dead = false,
     raf = 0,
     tm = 0;

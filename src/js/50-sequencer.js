@@ -726,7 +726,10 @@ function schedStep(t) {
     if (p === 'bass') return b.parts.includes(p) && !b.bassOut;
     return b.parts.includes(p);
   };
-  x.pat = p => (p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A'));
+  x.pat = p => {
+    const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
+    return track && b && b.halfShift === p ? halfShifted(L) : L;
+  };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
   x.sw = x.s % 2 === 1 ? (2 * swing() - 1) * d : 0;
@@ -878,6 +881,18 @@ const RIDE_STYLE = {
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
   return [p[bs % p.length], pan];
+}
+/* v1.311 HALF-BEAT SHIFT (31-packs.js PACK_SHIFT): the same pattern, every note an 8th later (kept per pattern, made once) */
+const _halfSh = new WeakMap();
+function halfShifted(L) {
+  if (!L || !L.length) return L;
+  let R = _halfSh.get(L);
+  if (!R) {
+    const n = L.length;
+    R = L.map((_, s) => L[(s - 2 + n) % n]);
+    _halfSh.set(L, R);
+  }
+  return R;
 }
 const DRUM_DISCO = { philly: 1, munich: 1, italo: 1, rink: 1, sunset: 1, cosmic: 1, modern: 1 };
 const BREAK_MEL = {

@@ -397,6 +397,24 @@ async def parts_play_in_different_places(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def hum_reads_a_melody(b, url):
+    """HUM IT (v1.311): a synthetic hum (a voice-like tone with vibrato, breath noise and a long note sung a 16th late) comes back as the
+    right notes in the right places, a late long note slides onto its 8th, and the bass reading puts the hummed notes against the chords."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();S.bpm=120;S.key=9;S.scale='aeolian';applyScale();S.slots=[0,0,0,0];
+      const sr=ctx.sampleRate,sd=60/S.bpm/4,N=[[0,69,2],[4,72,2],[8,76,4],[17,74,6],[32,69,2],[36,67,2],[40,64,6],[48,69,8]],
+        buf=ctx.createBuffer(1,Math.ceil((0.12+64*sd+0.3)*sr),sr),d=buf.getChannelData(0);let ph=0,s0=12345;const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
+      N.forEach(([s,m,l])=>{const a=Math.floor((0.12+s*sd)*sr),e=Math.floor((0.12+(s+l)*sd-0.02)*sr);for(let i=a;i<e;i++){const t=(i-a)/sr,f=440*Math.pow(2,(m-69)/12)*(1+0.006*Math.sin(2*Math.PI*5.5*t)),env=Math.min(1,t/0.03,(e-i)/sr/0.03);
+        ph+=2*Math.PI*f/sr;d[i]=env*(0.5*Math.sin(ph)+0.2*Math.sin(2*ph)+0.08*Math.sin(3*ph))+0.01*(rnd()-0.5)}});
+      const H=humNotes(buf,64),lead=humApply('lead',H,4),bass=humApply('bass',H,4);
+      return {on:H.map(q=>q[0]),m:H.map(q=>Math.round(q[1])),lead:lead.slice(0,64).filter(Boolean).length,dbg:JSON.stringify(lead.map((e,s)=>e?s+":"+e.i+"x"+e.len:"").filter(Boolean)),L:lead.length,bass:bass.slice(0,64).filter(Boolean).map(e=>e.tone).join('')}}''')
+    check(r['on'] == [0, 4, 8, 16, 32, 36, 40, 48], f"onsets {r['on']}")
+    check(r['m'] == [69, 72, 76, 74, 69, 67, 64, 69], f"pitches {r['m']}")
+    check(r["lead"] == 8, f"hook notes {r}")
+    check(r['bass'] == '03h40b50', f"bass tones {r['bass']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def saved_groove_bass_follows_chords(b, url):
     """v1.005: a groove opened from MY GROOVES keeps its bass on the chords (it used to stay on the home chord until a chords card was tapped)."""
     pg = await page(b, url)

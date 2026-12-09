@@ -608,6 +608,14 @@ function drawKnobs(p) {
         humSheet();
       })
     );
+  /* v1.311 hum the bassline too (the same sheet as the hook's HUM IT) */
+  if (p === 'bass')
+    tools.append(
+      kchip('act', '', '🎤 HUM IT', () => {
+        ensureAudio();
+        humSheet('bass');
+      })
+    );
   /* v1.2 FLOURISH: the runs and embellishments at phrase ends (50b-flourish.js). AUTO = the card and the sound world decide, ON = at most phrase ends, OFF = never */
   if (FL_PARTS.includes(p) && S.players[p]) {
     const F = ['AUTO', 'ON', 'OFF'],
@@ -1260,8 +1268,13 @@ function drawKnobs(p) {
   /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
      The buttons themselves move into the sheet, so they work exactly as before */
   /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
-  const MORE_KEEP = { lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/, keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS/ },
-    MORE_NAME = { lead: 'HOOK', keys: 'CHORDS' };
+  /* v1.311 the bass as well: HUM IT joined, so REPEATS and ANSWERS HOOK moved under ⋯ MORE */
+  const MORE_KEEP = {
+      lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/,
+      keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS/,
+      bass: /RE-ROLL|HUM IT|LENGTH|FLOURISH|FOLLOWS/
+    },
+    MORE_NAME = { lead: 'HOOK', keys: 'CHORDS', bass: 'BASS' };
   if (MORE_KEEP[p] && !simpleView()) {
     const KEEP = MORE_KEEP[p],
       more = [...chips.children].filter(c => !KEEP.test(c.textContent));

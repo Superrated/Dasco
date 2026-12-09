@@ -255,7 +255,7 @@ const RATE_FLOUR = [
   ['chank', 0, 'GUITAR · CHORD SLIDE'],
   ['chank', 1, 'GUITAR · HAMMER-ON LICK']
 ];
-/* v1.305 TODAY: the last things nobody has heard, about 9 minutes (~20 s an item):
+/* v1.305 TODAY: the last things nobody has heard, about 10 minutes (~20 s an item):
    every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
 function rateTodayPool() {
   const jump = blk => {
@@ -360,7 +360,60 @@ function rateTodayPool() {
       }
     }
   }));
-  return rides.concat(drops, fl, nn, fix, beats);
+  /* v1.311 the half-beat shift: one pack per kind (bass in the last PEAK, chord stabs in GROOVE B, the hook the second time) */
+  const shiftAt = () => {
+    const F = songOrder(),
+      keep = [S.songPos, S.auto];
+    let at = -1;
+    for (let i = 0; i < F.length && at < 0; i++) {
+      S.songPos = i;
+      S.auto = true;
+      const P = Array.from({ length: 8 }, () => ({ parts: ['drums', 'bass', 'keys', 'lead'], hook: true }));
+      try {
+        packPlan(P, F[i], 1);
+      } catch (e) {
+        quiet(e);
+      }
+      if (P.some(b => b.halfShift)) at = i;
+    }
+    [S.songPos, S.auto] = keep;
+    return at;
+  };
+  const shifts = [
+    ['paris', 'BASS HALF A BEAT LATER IN THE LAST PEAK'],
+    ['modern', 'CHORD STABS HALF A BEAT LATER IN GROOVE B'],
+    ['italo', 'THE HOOK HALF A BEAT LATER, SECOND TIME']
+  ].map(([id, what], i) => {
+    const play = () => {
+      try {
+        buildBlocks();
+      } catch (e) {
+        quiet(e);
+      }
+      const at = shiftAt();
+      songJump(at < 0 ? 0 : at, { bars: 8 });
+    };
+    return {
+      id: 'today/pat/shift-' + id,
+      name: 'HALF-BEAT SHIFT · ' + (PACK_BY[id] ? PACK_BY[id].n : id) + ' · ' + what,
+      use: () => {
+        rateDeal(1400 + i, PACK_BY[id]);
+        play();
+      },
+      play
+    };
+  });
+  const hum = [
+    {
+      id: 'today/pat/hum-4bars',
+      name: 'HUM IT · 4 BARS, TAKES, ◂ ▸ ▲ ▼ (try it on the hook, and on the bass)',
+      use: () => {
+        rateDeal(1500, PACKS[0]);
+        humSheet('lead');
+      }
+    }
+  ];
+  return rides.concat(drops, fl, nn, fix, beats, shifts, hum);
 }
 function ratePool(p, tab) {
   if (p === 'today') return rateTodayPool();

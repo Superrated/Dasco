@@ -495,10 +495,10 @@ try {
 } catch (e) {
   quiet(e);
 }
-async function voxGuided(st, ball, done) {
+async function voxGuided(st, ball, done, bars) {
   const bl = 60 / S.bpm,
     hp = !!S.voxPhones,
-    BARS = 2;
+    BARS = bars || 2;
   let dead = false,
     raf = 0,
     tm = 0;

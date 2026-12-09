@@ -88,7 +88,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/59-marks.js` | Dev mode MARKS: flag what sounds wrong while it plays, copy the list |
 | `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), FEEL timing |
 | `src/js/48-rate.js` | Dev mode RATE ALL: rate patterns and sounds step by step (KEEP / MAYBE / DROP, stars for TODAY), copy the result as text |
-| `src/js/48-rolledit.js` | RE-ROLL, hook NEW NOTES (`hookNewNotes`), FIT to the chords (`fitK`), chord slots; a tap on the roll opens the writer |
+| `src/js/48-rolledit.js` | RE-ROLL, hook NEW NOTES (`hookNewNotes`), FIT to the chords (`fitK`), HUM IT for hook and bass (`humNotes`, `humApply`, `humSheet`: 4 bars, best of 3 takes, ◂ ▸ ▲ ▼), chord slots; a tap on the roll opens the writer |
 | `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
 | `src/js/31-packs.js` | **Song packs:** `PACKS` (one song recipe per style), each pack's song map (`map`, fitted to the chosen length by `packOrder`), build-ups, landings, fills, the pack card preview |
 | `src/js/32-shape.js` | Sound knobs ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings |

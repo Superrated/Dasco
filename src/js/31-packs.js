@@ -756,6 +756,19 @@ const PACK_A11 = {
   jack: { ride: 1 },
   philly: { ride: 1, timp: 1 }
 };
+/* v1.311 which part each pack shifts half a beat later, and where: the bass on the offbeat in the last PEAK (the house move), the chord stabs
+   between the beats in GROOVE B, or the hook pushing against the beat the second time it comes. MUNICH and COSMIC keep everything in place */
+const PACK_SHIFT = {
+  paris: { p: 'bass', at: 'peak' },
+  jack: { p: 'bass', at: 'peak' },
+  plateau: { p: 'bass', at: 'peak' },
+  modern: { p: 'keys', at: 'grvB' },
+  garage: { p: 'keys', at: 'grvB' },
+  philly: { p: 'keys', at: 'grvB' },
+  sunset: { p: 'keys', at: 'grvB' },
+  italo: { p: 'lead', at: 'hook2' },
+  rink: { p: 'lead', at: 'hook2' }
+};
 const PACK_PARTY = { philly: { brk: 1 }, rink: { brk: 1, land: 1 }, jack: { whistle: 1 }, modern: { land: 1 } };
 const PACK_FX = {
   paris: { build: 'flanger', groove: 'hatsph' },
@@ -960,6 +973,14 @@ function packPlan(P, k, v) {
     if ([2, 3, 4, 6].includes(k) && F.groove) fxMark(P, F.groove);
     const Z = PACK_A11[pk.id] || {};
     if (k === 6 && Z.ride) P.forEach(b => (b.ridePk = true));
+    /* v1.311 HALF-BEAT SHIFT: one part plays its same notes half a beat (an 8th) later, for one section only: a new feel, nothing new to learn */
+    const H = PACK_SHIFT[pk.id];
+    if (H && S.packMoves !== false && S.auto) {
+      const F = songOrder(),
+        nHook = F.slice(0, (S.songPos || 0) + 1).filter(q => q === 4 || q === 6).length;
+      if ((H.at === 'peak' && k === 6 && finalPeak()) || (H.at === 'grvB' && k === 3) || (H.at === 'hook2' && (k === 4 || k === 6) && nHook === 2))
+        P.forEach(b => (b.halfShift = H.p));
+    }
     const Y = PACK_PARTY[pk.id] || {};
     if (k === 5 && Y.brk) P.forEach(b => (b.clapAlong = true));
     if (k === 6 && Y.land) {

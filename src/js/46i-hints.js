@@ -18,14 +18,14 @@ const SGT_HINTS = {
     ['UNDO', 'UNDO takes back your last change.']
   ],
   bass: [
-    ['ANSWERS HOOK', 'ANSWERS HOOK: the bass rests while the hook plays and fills its gaps.'],
+    ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
+    ['⋯ MORE', '⋯ MORE: ANSWERS HOOK and REPEATS.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: one note under every chord. Hypnotic.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same line.'],
-    ['REPEATS', 'REPEATS: the whole line, or one bar over and over.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
     ['NOTES', 'NOTES has the BUSY, PUSH and LENGTH knobs.'],
     ['MIX', 'MIX: level, filter and grit for the bass.']
@@ -59,7 +59,7 @@ const SGT_HINTS = {
     ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
-    ['🎤 HUM IT', '🎤 HUM IT: hum two bars, they become the hook.'],
+    ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['⋯ MORE', '⋯ MORE: arp, doubling, answer, how often it plays.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
