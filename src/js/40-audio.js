@@ -243,7 +243,7 @@ function ensureAudio() {
         n = n.connect(ls).connect(kp).connect(G(1.33));
       } /* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */
     }
-    if (p === 'perc') n = n.connect(G(1.0)); /* v1.182 perc -1.5 dB (was 1.19): Wim heard it too high */
+    if (p === 'perc') n = n.connect(G(1.19)); /* v1.182 perc -1.5 dB, v1.420 +1.5 dB again (Wim) */
     if (p === 'drums') {
       const pc = ctx.createDynamicsCompressor();
       pc.threshold.value = -32;
