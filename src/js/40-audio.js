@@ -236,7 +236,7 @@ function ensureAudio() {
       ls.gain.value = -2.5;
       {
         const kp = BQ('peaking', 85, 1);
-        kp.gain.value = 2;
+        kp.gain.value = 0; /* v1.334 Wim: kick too much, its 85 Hz lift removed (-2 dB) */
         n = n.connect(ls).connect(kp).connect(G(1.33));
       } /* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */
     }
@@ -258,7 +258,7 @@ function ensureAudio() {
         pr = BQ('peaking', 700, 1),
         cp = ctx.createDynamicsCompressor();
       lo.gain.value = 1;
-      /* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */ pr.gain.value = 0.75;
+      /* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */ pr.gain.value = 3; /* v1.334 Wim: the bassline not audible enough on top: its upper growl +2.25 dB, so it reads on small speakers */
       /* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */ M.bassPr =
         pr;
       M.bassLo = lo;
