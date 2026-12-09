@@ -211,7 +211,10 @@ function ensureAudio() {
       dp.gain.value = -2;
       M.keysBody = BQ('peaking', 230, 0.9);
       M.keysDuck = G(1);
-      n = n.connect(dp).connect(M.keysBody).connect(M.keysDuck);
+      /* v1.409 a small dip at 3 kHz makes room for the hook in front of the chords */
+      const hk = BQ('peaking', 3000, 1);
+      hk.gain.value = -1.5;
+      n = n.connect(dp).connect(M.keysBody).connect(hk).connect(M.keysDuck);
     }
     /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
       ['chank', 'keys', 'lead'].includes(p)
@@ -500,7 +503,7 @@ function ensureAudio() {
   M.room = ctx.createConvolver();
   irSet(M.room, 'room', () => makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400))));
   /* v1.0: a modelled drum room, about 6.5 x 4.8 m */ M.roomSend = G(0.16);
-  M.roomSend.connect(M.room).connect(M.drums);
+  M.roomSend.connect(M.room).connect(BQ('highpass', 180, 0.6)).connect(M.drums); /* v1.409 no drum-room boom under 180 Hz */
   M.vox = G(0.9);
   /* v1.0 VOCAL POLISH, always on: rumble cut, gentle compression so every word sits level, a little presence, softer S-sounds */ {
     const hp = BQ('highpass', 100, 0.7),
@@ -537,7 +540,10 @@ function ensureAudio() {
     p.connect(dest);
     return p;
   };
-  M.hatBus = mkPan(0.15, M.drums);
+  /* v1.409 Wim's mix pass: hats +1.25 dB (his notes: too quiet, too far back) */
+  M.hatLift = G(1.155);
+  M.hatLift.connect(M.drums);
+  M.hatBus = mkPan(0.15, M.hatLift);
   M.hatBus.channelCount = 2;
   {
     const hb = G(1.7);
@@ -794,7 +800,7 @@ function ensureAudio() {
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
   irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV && !OFFCTX ? (ecoFx() ? 1.3 : 1.6) : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
-  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(M.master);
+  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 200, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
     M.post.hstr.connect(M.hsHall).connect(M.verb);
@@ -998,7 +1004,7 @@ function noiseSrc(t, dur) {
 /* bass duck on every kick: how low it dips (gain), how long it stays down (s), how fast it comes back (time constant) */
 /* measured v0.154: below 110 Hz the kick is 4-9 dB above every bass sound, so a light duck is enough. DEEP SUB sits within 4 dB: it ducks deeper. */
 const DUCK = {
-  g: 0.5,
+  g: 0.42 /* v1.409 the louder bass ducks a bit deeper on each kick (was 0.5) */,
   hold: 0.035,
   rel: 0.08,
   sub: { g: 0.38, hold: 0.05, rel: 0.09 }
