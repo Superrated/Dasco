@@ -7225,7 +7225,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.317';
+const VERSION = '1.318';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -44299,7 +44299,7 @@ let bgDrawn = false,
   frame = 0;
 /* v1.316 THE DISCO BALL, the app's logo (header ball, the reveal, the home-screen icons). Wim: simpler, flat colours, stylish, no name.
    A cream ball with a thin dark grid of mirror tiles (rows narrower toward the poles, columns curving round), a flat darker crescent
-   on the lower right for shape, the app's six colours as one diagonal band of tiles, and one gold four-point sparkle.
+   on the lower right for shape, every column of tiles in one of the app's six colours, and one gold four-point sparkle.
    g = 2d context, (cx, cy) centre, R radius, rot = turn in radians (the grid turns slowly), rows = tile rows pole to pole. */
 const BALL_COLS = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'];
 function drawDiscoBall(g, cx, cy, R, rot, rows) {
@@ -44317,30 +44317,35 @@ function drawDiscoBall(g, cx, cy, R, rot, rows) {
   g.fillStyle = cream;
   g.fill();
   g.clip();
-  /* the flat shadow: a second circle, offset up-left, cut out of a darker one */
-  g.fillStyle = shade;
+  /* v1.318 the whole ball in the app's six colours: every column of tiles has its own colour, in the order of the stripe under the top bar;
+     the colours travel round as the ball turns */
+  const off = ((rot % tw) + tw) % tw,
+    sh = Math.floor(rot / tw);
+  for (let j = -1; j <= N; j++) {
+    const o0 = -Math.PI / 2 + j * tw + off,
+      o1 = o0 + tw;
+    if (o1 <= -Math.PI / 2 || o0 >= Math.PI / 2) continue;
+    const a = Math.max(-Math.PI / 2, o0),
+      z = Math.min(Math.PI / 2, o1);
+    g.fillStyle = BALL_COLS[(((j - sh) % 6) + 6) % 6];
+    g.beginPath();
+    g.moveTo(cx + R * Math.sin(a), cy - R);
+    for (let k = 0; k <= 24; k++) {
+      const la = Math.PI / 2 - (k * Math.PI) / 24;
+      g.lineTo(cx + R * Math.cos(la) * Math.sin(z), cy - R * Math.sin(la));
+    }
+    for (let k = 24; k >= 0; k--) {
+      const la = Math.PI / 2 - (k * Math.PI) / 24;
+      g.lineTo(cx + R * Math.cos(la) * Math.sin(a), cy - R * Math.sin(la));
+    }
+    g.fill();
+  }
+  /* the flat shadow: a darker crescent on the lower right */
+  g.fillStyle = 'rgba(29,20,24,.28)';
   g.beginPath();
   g.arc(cx, cy, R, 0, 6.2832);
   g.arc(cx - R * 0.22, cy - R * 0.22, R * 0.98, 0, 6.2832, true);
   g.fill('evenodd');
-  /* coloured tiles; they ride with the grid */
-  const off = ((rot % tw) + tw) % tw,
-    tile = (i, j, col) => {
-      const a0 = -Math.PI / 2 + i * tw,
-        a1 = a0 + tw,
-        o0 = -Math.PI / 2 + j * tw + off,
-        o1 = o0 + tw;
-      if (o0 < -Math.PI / 2 || o1 > Math.PI / 2) return;
-      const q = [P(a0, o0), P(a0, o1), P(a1, o1), P(a1, o0)];
-      g.fillStyle = col;
-      g.beginPath();
-      q.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y));
-      g.fill();
-    },
-    i0 = Math.round(N / 2) + 1,
-    j0 = Math.max(1, Math.floor((N - 6) / 2));
-  /* v1.317 every colour of the app (the stripe under the top bar), one tile each, in a diagonal band across the ball */
-  BALL_COLS.forEach((c, k) => tile(i0 - (k >> 1), j0 + k, c));
   /* the grid: rows (straight) and columns (curving ellipses) */
   g.strokeStyle = ink;
   g.lineWidth = lw;
