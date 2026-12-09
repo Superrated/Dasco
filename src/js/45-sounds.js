@@ -1028,6 +1028,21 @@ Object.assign(HOOK2.italosq.L[1], { det: 7 });
 Object.assign(HOOK2.supersaw, { cut: 2400, res: 0.15, drv: 0.35, fe: 1.4, fa: 0.006, fd: 0.35, fs: 0.45, vel: 0.7 });
 Object.assign(HOOK2.supersaw.L[0], { det: 14 });
 Object.assign(HOOK2.supersaw.L[1], { det: 18, g: 0.25 });
+/* v1.330 Wim: some hook sounds are too much alike. Push each look-alike group apart, one clear trait each:
+   plucks: JUNO POLY = the lush chorus one, NU PLUCK = dry, short and resonant, JUNO PLUCK = hollow and narrow
+   leads: ODYSSEY = expressive (glide + vibrato), MINI LEAD = squelchy resonance, SAW + SUB = smooth and round
+   stabs: WIDE STAB = huge and roomy, LO-FI STAB = gritty and dark, POLY STAB = tight and dry */
+const hkSet = (k, o) => HOOK2[k] && Object.assign(HOOK2[k], o);
+hkSet('nupluck', { cho: 0.1, pl: 0.15, d: 0.25, res: 0.42 });
+hkSet('junopluck', { res: 0.1, cho: 0.35 });
+HOOK2.junopluck && HOOK2.junopluck.L[0].w === 'sq' && (HOOK2.junopluck.L[0].pw = 0.22);
+hkSet('odyssey', { gl: 0.1, vib: 0.2, vd: 0.3 });
+hkSet('minilead', { res: 0.5, fe: (HOOK2.minilead.fe || 1) + 0.6 });
+hkSet('sublead', { res: 0.05, cho: 0.35, vib: 0.06 });
+hkSet('widestab', { pl: 0.6, cho: 0.5 });
+hkSet('lofistab', { drv: 0.6 });
+HOOK2.lofistab && HOOK2.lofistab.cut && (HOOK2.lofistab.cut *= 0.8);
+hkSet('polystab', { pl: 0.15, cho: 0.15, r: 0.08 });
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
