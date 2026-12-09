@@ -345,7 +345,7 @@ const WORLDS = {
       bass: ['round', 'slap', 'steel', 'muted'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
-      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead'],
+      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead', 'steelpan', 'whistle', 'quack'],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
       vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
     },
@@ -365,7 +365,7 @@ const WORLDS = {
       bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
       chank: ['muted', 'env', 'phasechorus'],
       keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
-      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass', 'spacelead', 'lofisq'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
+      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass', 'spacelead', 'lofisq', 'synclead'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
       vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
     },

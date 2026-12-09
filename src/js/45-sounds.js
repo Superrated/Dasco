@@ -919,6 +919,16 @@ const HOOK2 = {
     cut: 3000, kt: 0.4, res: 0.05, drv: 0.2, fe: 0.6, fa: 0.06, fd: 0.5, fs: 0.7, a: 0.04, d: 0.5, s: 0.8, r: 0.3, vel: 0.6, vib: 0.1, vd: 0.3, vr: 5, gl: 0.04, drift: 0.4, cho: 0.4, pl: 0.5, lp: 4.5, fb: 'sine' },
   softhorns: { n: 'SOFT HORNS', era: 'c', out: 0.5, L: [{ w: 'saw', u: 2, det: 6, wid: 0.5, g: 0.65 }, { w: 'tri', o: -12, g: 0.25 }],
     cut: 900, kt: 0.7, res: 0.1, drv: 0.25, fe: 0.9, fa: 0.08, fd: 0.5, fs: 0.6, a: 0.05, d: 0.5, s: 0.85, r: 0.3, vel: 0.8, vib: 0.06, vd: 0.45, drift: 0.45, cho: 0.4, pl: 0.4, lp: 3.8, fb: 'brass' },
+  /* v1.332 Wim: four sounds really different from the rest. Nothing else in the list has a hard-sync tear, a steel pan's
+     inharmonic ring, a pure disco whistle or an envelope-wah quack */
+  synclead: { n: 'SYNC LEAD', era: 'c', out: 0.5, L: [{ w: 'sync', g: 0.7 }, { w: 'sq', o: -12, pw: 0.5, g: 0.25 }], sy: 1.6, sye: 1.2,
+    cut: 3500, kt: 0.4, res: 0.15, drv: 0.35, fe: 0.8, fa: 0.002, fd: 0.35, fs: 0.3, a: 0.003, d: 0.4, s: 0.75, r: 0.15, vel: 0.7, vib: 0.08, vd: 0.4, gl: 0.03, drift: 0.3, cho: 0.25, pl: 0.3, lp: 3.5, fb: 'sync' },
+  steelpan: { n: 'STEEL DRUM', era: 'c', out: 0.5, L: [{ w: 'fm', fr: 3.03, fi: 0.9, fie: 1.8, g: 0.7 }, { w: 'sin', o: 12, g: 0.22 }],
+    cut: 6000, kt: 0.2, drv: 0.1, fe: 0.4, fd: 0.1, fs: 0, a: 0.001, d: 0.55, s: 0, r: 0.3, vel: 0.6, drift: 0.2, cho: 0.2, pl: 0.4, lp: 4, fb: 'pluck' },
+  whistle: { n: 'DISCO WHISTLE', era: 'c', out: 0.45, L: [{ w: 'sin', o: 12, g: 0.8 }, { w: 'tri', o: 24, g: 0.08 }],
+    cut: 8000, kt: 0.1, a: 0.015, d: 0.3, s: 0.9, r: 0.12, vel: 0.4, vib: 0.22, vd: 0.15, vr: 6.2, gl: 0.08, drift: 0.2, cho: 0.15, pl: 0.45, lp: 5, fb: 'sine' },
+  quack: { n: 'WAH QUACK', era: 'c', out: 0.5, L: [{ w: 'sq', pw: 0.3, g: 0.65 }, { w: 'saw', o: -12, g: 0.3 }],
+    cut: 500, kt: 0.5, res: 0.68, drv: 0.4, fe: 3.2, fa: 0.025, fd: 0.16, fs: 0.15, a: 0.002, d: 0.3, s: 0.4, r: 0.1, vel: 0.9, drift: 0.3, cho: 0.15, pl: 0.2, lp: 3.5, fb: 'square' },
   pSub: {
     n: 'partner: sine body',
     out: 0.55,

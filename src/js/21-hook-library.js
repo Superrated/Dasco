@@ -2636,10 +2636,10 @@ const hkDeg = (i, d, len, acc) => {
 }
 const HOOK_SND = {
   STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan', 'dxbrass', 'dxclav', 'dxhammond'],
-  RIFF: ['minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
-  ARP: ['silkpoly', 'moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
+  RIFF: ['quack', 'synclead', 'minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
+  ARP: ['steelpan', 'silkpoly', 'moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
   LINE: ['breathlead', 'softhorns', 'tapekeys', 'spacelead', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
-  CALL: ['talkbox', 'voxsynth', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
+  CALL: ['whistle', 'talkbox', 'voxsynth', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
   MELODY: ['minilead', 'italosq', 'supersaw', 'hornens', 'sublead', 'tapekeys', 'odyssey', 'solinalead', 'dxfullstr', 'dxtrumpet'],
   PIANO: ['glowkeys', 'glasskeys', 'kalimba', 'pluckbell', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
   CHOP: ['m1organ', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'junopoly', 'dxclav', 'dxhammond']

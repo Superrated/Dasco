@@ -444,7 +444,7 @@ function rateTodayPool() {
   }));
   /* v1.323 this round: every hook sound after the upgrade (contrast partners, chorus, drift, late vibrato), on one groove and one riff,
      so only the sound changes from item to item; the four new ones are marked NEW. The earlier items were rated (Wim's list of 9 Dec) */
-  const NEWSND = { silkpoly: 1, glowkeys: 1, breathlead: 1, softhorns: 1 };
+  const NEWSND = { silkpoly: 1, glowkeys: 1, breathlead: 1, softhorns: 1, synclead: 1, steelpan: 1, whistle: 1, quack: 1 };
   const sounds = SOUNDS.lead.map(([id, nm], k) => ({
     id: 'today/snd/lead-' + id,
     name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : { pluckbell: 1, kalimba: 1, spacelead: 1, voxsynth: 1 }[id] ? ' (REWORKED)' : ''),

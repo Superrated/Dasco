@@ -948,6 +948,7 @@ const LEAD_PARTNER = {
   lofisq: ['pWide', 0, 0.25],
   dxclav3: ['pSub', -12, 0.28] /* v1.328 harsh and thin: body underneath */,
   silkpoly: ['pBell', 12, 0.1], glowkeys: ['pSub', -12, 0.22], breathlead: ['pStr', 0, 0.18], softhorns: ['pStr', 12, 0.2],
+  synclead: ['pWide', 0, 0.22], steelpan: ['pSub', -12, 0.2], quack: ['pSub', -12, 0.25],
   sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
 };
 function leadNote(t, m, len, slide, op) {
