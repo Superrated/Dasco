@@ -1536,6 +1536,24 @@ function preview(c) {
     }
     return r;
   }
+  /* v1.408 Wim: chord previews looked sparse. They showed only the first bar of a two- or four-bar part, so a chord that hits twice a bar
+     showed two lonely marks. Now two bars, like the hook and strings, a held chord filling its length */
+  if (c.p === 'keys') {
+    const v = Array(32).fill(0);
+    pat.forEach((e, s) => {
+      if (!e || s >= 32) return;
+      const h = 0.45 + 0.55 * (e.v ?? 1);
+      for (let k = 0; k < Math.max(1, Math.round(e.len || 1)) && s + k < 32; k++) v[s + k] = Math.max(v[s + k], h * (k ? 0.7 : 1));
+    });
+    v.forEach((h, s) => {
+      const i = el('i');
+      i.style.height = 8 + h * 92 + '%';
+      i.style.opacity = h ? 1 : 0.15;
+      if (s === 16) i.style.marginLeft = '4px';
+      r.append(i);
+    });
+    return r;
+  }
   const H = { 0: 0.3, 3: 0.5, 4: 0.55, 5: 0.62, b: 0.78, o: 1, g: 0.2, 2: 0.4, 6: 0.7, l: 0.1, h: 1 };
   /* approach notes show low; held notes fill their length */
   for (let s = 0; s < 16; s++) {
