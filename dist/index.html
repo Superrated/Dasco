@@ -7229,7 +7229,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.324';
+const VERSION = '1.325';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -21448,7 +21448,7 @@ const LEAD_PARTNER = {
   dxbrass: ['pStr', 12, 0.2], dxtrumpet: ['pStr', 0, 0.2], p5brass: ['pStr', 12, 0.22], obbrass: ['pStr', 12, 0.2], hornens: ['pStr', 12, 0.22],
   dxstrings: ['pBell', 12, 0.12], dxfullstr: ['pBell', 12, 0.12], solinalead: ['pBell', 12, 0.1],
   dxhammond: ['pClick', 0, 0.2], garageorgan: ['pClick', 0, 0.2], m1organ: ['pClick', 12, 0.18], dxepiano: ['pSub', -12, 0.3], glasskeys: ['pSub', -12, 0.3], tapekeys: ['pSub', -12, 0.28],
-  junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.32], dxbell: ['pSub', -12, 0.35],
+  junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.2], dxbell: ['pSub', -12, 0.35],
   polystab: ['pWide', 0, 0.3], widestab: ['pSub', -12, 0.3], lofistab: ['pSub', -12, 0.3],
   minilead: ['pWide', 0, 0.28], odyssey: ['pWide', 0, 0.28], italosq: ['pWide', 0, 0.25], frenchfilter: ['pWide', 0, 0.25], supersaw: ['pSub', -12, 0.3],
   pluckbell: ['pSub', -12, 0.3], kalimba: ['pSub', -12, 0.3], spacelead: ['pBell', 12, 0.1], voxsynth: ['pStr', 0, 0.2],
@@ -23493,7 +23493,7 @@ const HOOK2 = {
     out: 1.295,
     L: [
       { w: 'saw', u: 2, det: 6, wid: 0.3, g: 0.6 },
-      { w: 'sq', o: -12, pw: 0.4, g: 0.3 },
+      { w: 'sq', o: -12, pw: 0.4, g: 0.2 },
       { w: 'fm', o: 12, fr: 4, fi: 1.4, fie: 1.5, g: 0.35 }
     ],
     /* v1.324 reimagined (Wim liked it, wanted it more substantial): detuned body, square underneath, short sustain */
@@ -23859,7 +23859,7 @@ const HOOK2 = {
     out: 0.5,
     L: [
       { w: 'saw', u: 2, det: 6, wid: 0.15, g: 0.7 },
-      { w: 'sq', o: -12, pw: 0.35, g: 0.35 }
+      { w: 'sq', o: -12, pw: 0.35, g: 0.24 }
     ],
     cut: 1300,
     kt: 0.6,
@@ -23890,7 +23890,7 @@ const HOOK2 = {
     out: 0.55,
     L: [
       { w: 'saw', g: 0.7 },
-      { w: 'sq', o: -12, pw: 0.45, pwm: 0.12, g: 0.45 }
+      { w: 'sq', o: -12, pw: 0.45, pwm: 0.12, g: 0.3 }
     ],
     cut: 1100,
     kt: 0.5,
@@ -23946,14 +23946,18 @@ const HOOK2 = {
   m1organ: {
     n: 'HOUSE ORGAN',
     era: 'm',
-    out: 0.5,
+    out: 0.6,
     L: [
       { w: 'sin', g: 0.7 },
       { w: 'sin', o: 12, g: 0.5 },
       { w: 'sin', o: 19, g: 0.32 },
-      { w: 'sin', o: 24, g: 0.28 }
+      { w: 'sin', o: 24, g: 0.3 },
+      { w: 'sin', o: 28, g: 0.18 },
+      { w: 'sin', o: 31, g: 0.16 },
+      { w: 'sin', o: 36, g: 0.12 }
     ],
-    cut: 5200,
+    /* v1.325 analysis: the organ had almost no bite (0.6% at 2-5 kHz); the M1 organ is bright and glassy, so more upper drawbars */
+    cut: 7500,
     kt: 0.2,
     drv: 0.28,
     fe: 0.5,
@@ -24076,6 +24080,13 @@ Object.entries(HOOK2).forEach(([k, P]) => {
   if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
     P.vib = 0.08;
     P.vd = 0.4;
+  }
+  /* v1.325 analysis against records: the hooks sat dark (centroid 500-1000 Hz, almost nothing at 2-5 kHz). Open the voice filter
+     and give it more envelope, so each note bites on the attack and settles; not a bus boost (that made them thin in v1.166) */
+  if (P.cut && k !== 'm1organ') {
+    P.cut = Math.min(9000, P.cut * 1.35);
+    P.fe = (P.fe || 0) + 0.4;
+    if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
   }
 });
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */

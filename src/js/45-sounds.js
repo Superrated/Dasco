@@ -406,7 +406,7 @@ const HOOK2 = {
     out: 1.295,
     L: [
       { w: 'saw', u: 2, det: 6, wid: 0.3, g: 0.6 },
-      { w: 'sq', o: -12, pw: 0.4, g: 0.3 },
+      { w: 'sq', o: -12, pw: 0.4, g: 0.2 },
       { w: 'fm', o: 12, fr: 4, fi: 1.4, fie: 1.5, g: 0.35 }
     ],
     /* v1.324 reimagined (Wim liked it, wanted it more substantial): detuned body, square underneath, short sustain */
@@ -772,7 +772,7 @@ const HOOK2 = {
     out: 0.5,
     L: [
       { w: 'saw', u: 2, det: 6, wid: 0.15, g: 0.7 },
-      { w: 'sq', o: -12, pw: 0.35, g: 0.35 }
+      { w: 'sq', o: -12, pw: 0.35, g: 0.24 }
     ],
     cut: 1300,
     kt: 0.6,
@@ -803,7 +803,7 @@ const HOOK2 = {
     out: 0.55,
     L: [
       { w: 'saw', g: 0.7 },
-      { w: 'sq', o: -12, pw: 0.45, pwm: 0.12, g: 0.45 }
+      { w: 'sq', o: -12, pw: 0.45, pwm: 0.12, g: 0.3 }
     ],
     cut: 1100,
     kt: 0.5,
@@ -859,14 +859,18 @@ const HOOK2 = {
   m1organ: {
     n: 'HOUSE ORGAN',
     era: 'm',
-    out: 0.5,
+    out: 0.6,
     L: [
       { w: 'sin', g: 0.7 },
       { w: 'sin', o: 12, g: 0.5 },
       { w: 'sin', o: 19, g: 0.32 },
-      { w: 'sin', o: 24, g: 0.28 }
+      { w: 'sin', o: 24, g: 0.3 },
+      { w: 'sin', o: 28, g: 0.18 },
+      { w: 'sin', o: 31, g: 0.16 },
+      { w: 'sin', o: 36, g: 0.12 }
     ],
-    cut: 5200,
+    /* v1.325 analysis: the organ had almost no bite (0.6% at 2-5 kHz); the M1 organ is bright and glassy, so more upper drawbars */
+    cut: 7500,
     kt: 0.2,
     drv: 0.28,
     fe: 0.5,
@@ -989,6 +993,13 @@ Object.entries(HOOK2).forEach(([k, P]) => {
   if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
     P.vib = 0.08;
     P.vd = 0.4;
+  }
+  /* v1.325 analysis against records: the hooks sat dark (centroid 500-1000 Hz, almost nothing at 2-5 kHz). Open the voice filter
+     and give it more envelope, so each note bites on the attack and settles; not a bus boost (that made them thin in v1.166) */
+  if (P.cut && k !== 'm1organ') {
+    P.cut = Math.min(9000, P.cut * 1.35);
+    P.fe = (P.fe || 0) + 0.4;
+    if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
   }
 });
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
