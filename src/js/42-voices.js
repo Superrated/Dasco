@@ -293,7 +293,11 @@ function chankHit(t, notes, kind, up, vel, len) {
     return m;
   });
   if (notes.length > 1 || !len || len > 0.2)
-    notes = rubGuard('chank', t, notes, S.ciNow); /* v1.451 single held line notes too (short passing notes stay) */
+    notes = secVoice(
+      'chank',
+      t,
+      rubGuard('chank', t, notes, S.ciNow)
+    ); /* v1.451 single held line notes too (short passing notes stay) */
   if (len) len *= bloomLen(t, 0.5);
   /* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */ const ghost =
     kind === 'g';
@@ -594,7 +598,11 @@ function keysNote(t, notes, len, o) {
     if (!str && S.players.chank && !S.players.chank.mute && (S.players.chank.pat || []).some(Boolean)) {
       notes = [...new Set(notes.map(m => (m > 72 ? m - 12 : m)))].sort((a, b) => a - b);
     }
-    notes = rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow);
+    notes = secVoice(
+      str ? 'hstr' : 'keys',
+      t,
+      rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow)
+    );
   }
   {
     const str = o && (o.forceStr || o.swell);
@@ -972,6 +980,11 @@ function leadNote(t, m, len, slide, op) {
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
   /* v1.107 HOOK RIGHT OF WAY: the chords read this and play a stab on the same 16th softer */
   if (!op.ghost) leadHitT = t;
+  /* v1.452 the hook's last notes, for the strings' or the guitar's answer (synAnswer) */
+  if (!op.ghost && !op.orn && isFinite(m)) {
+    HOOK_RECENT.push([t, m, len || 0.2]);
+    if (HOOK_RECENT.length > 12) HOOK_RECENT.shift();
+  }
   /* v1.139 HOOK TUNE listens here: how often each note name plays in the hook (old notes fade) */
   if (!op.ghost && isFinite(m)) {
     const H = (S._hkPc = S._hkPc || new Array(12).fill(0)),

@@ -546,7 +546,7 @@ function barStart(t, x) {
   if (b.crash && (b.i ?? S.pbar) === 0 && M.bdyn)
     for (const p in M.bdyn) {
       const g = M.bdyn[p].gain,
-        base = BAND_DYN[S.blk] || 1;
+        base = synGain();
       g.cancelScheduledValues(t);
       g.setValueAtTime(base * 1.19, t);
       g.setTargetAtTime(base, t + 2 * x.d, 3 * x.d);
@@ -578,7 +578,7 @@ function barStart(t, x) {
     if (b._bld && M.bdyn)
       for (const p in M.bdyn) {
         const g = M.bdyn[p].gain,
-          base = BAND_DYN[S.blk] || 1;
+          base = synGain();
         g.cancelScheduledValues(t);
         g.setValueAtTime(base * 0.84, t);
         g.linearRampToValueAtTime(base * 1.06, t + 14 * x.d);
@@ -833,6 +833,8 @@ function schedStep(t) {
   x.on = p => {
     if (!smpPartOn(p)) return false;
     if (S.walkIn && !walkInOn(p)) return false;
+    /* v1.452 the band hit: the parts that play it rest on the and-of-4 and the 16th after (bandHit plays it) */
+    if ((x.hitNow || x.hitRest) && (p === 'bass' || p === 'keys' || p === 'chank' || p === 'hstr')) return false;
     /* v1.444 SYNERGY: the band leaves room for the drum fill (the last 3 16ths of a fill bar), then everyone lands on the one together */
     if (
       (p === 'chank' || p === 'keys' || p === 'perc') &&
@@ -871,6 +873,13 @@ function schedStep(t) {
   const hu = human();
   x.jit = () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009);
   x.hv = () => 1 - (0.06 + hu * 0.25) * Math.random();
+  /* v1.452 SYNERGY 2: the bar's energy and pocket map, then the band hit's place */
+  try {
+    if (x.bs === 0) synBar(x);
+    synStep(x);
+  } catch (e) {
+    quiet(e);
+  }
   if (S.padErase) padEraseStep(x);
   /* v1.194 runs and embellishments at phrase ends (50b-flourish.js) */
   if (x.bs === 0)
@@ -917,6 +926,13 @@ function schedStep(t) {
           quiet(e);
         }
       else PLAY[p](x);
+    }
+  if (!rest)
+    try {
+      if (x.hitNow) bandHit(x);
+      synAnswer(x);
+    } catch (e) {
+      quiet(e);
     }
   /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple) */
   if (!rest && track && b && b.verseLine && !b.hook && !b.strings)
@@ -1518,7 +1534,7 @@ const PLAY = {
     /* v1.441 SYNERGY: the strokes follow the hi-hat (its timing, its accents); while the hook or a vocal sings, the in-between 16ths rest */
     const dh = synDrum(x),
       hat = dh.oh || dh.ch;
-    if (synMelody(x) && x.s % 4 === 3 && k !== 'R') return;
+    if ((synMelody(x) || (S.synE ?? 1) < 0.5) && x.s % 4 === 3 && k !== 'R') return;
     if (x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
     const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv = gtrVoicing(ci, sus);
@@ -1589,7 +1605,7 @@ const PLAY = {
     if (e && stabby && e.stab) {
       const dk = synDrum(x),
         mel = synMelody(x);
-      if (x.s % 4 === 3 && (synStabs(x.pat('keys')) > 6 || mel)) return;
+      if (x.s % 4 === 3 && (synStabs(x.pat('keys')) > 6 || mel || (S.synE ?? 1) < 0.5)) return;
       if (mel && x.s % 2 === 1 && x.bs !== 15) return;
       if (dk.sn || dk.cp) syv = 0.72;
       else if (dk.k && x.bs !== 0) syv = 0.86;
@@ -1936,7 +1952,7 @@ function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = rubGuard('hstr', t, strLane(strNotes(ci, w)), ci),
+    n = secVoice('hstr', t, rubGuard('hstr', t, strLane(strNotes(ci, w)), ci)),
     HI = strLv('hi'),
     SW = strLv('sw');
   /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */

@@ -1935,8 +1935,7 @@ function topLiftSet(t) {
   const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
   if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
   if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
-  if (M.bdyn)
-    for (const p in M.bdyn) M.bdyn[p].gain.setTargetAtTime(S.mode === 'track' ? BAND_DYN[S.blk] || 1 : 1, tt, 0.5);
+  /* v1.452 the band's level follows the energy curve (synBar, 50c-synergy.js) */
   if (M.sideG) M.sideG.gain.setTargetAtTime(0.5 * SP[1], tt, 0.8);
 }
 const DRUM_DYN = { 0: 0.94, 1: 0.94, 2: 0.93, 3: 0.95, 4: 1, 5: 0.9, 6: 1.06, 7: 0.95, 8: 0.94 };

@@ -315,6 +315,35 @@ function humApply(p, notes, bars) {
   for (let s = 0; s < Lp; s++) pat[s] = phrase[s % L] ? { ...phrase[s % L] } : null;
   return pat;
 }
+/* v1.453 YOUR HUM SETS THE KEY AND THE SCALE: every hummed note counts by its length (more on the beat, the first and the last note more);
+   all 12 keys x 6 scales are scored: the notes inside the scale count, the notes outside it count against, the home note and its fifth count extra.
+   Too few different notes, or two answers nearly as good: null, the key stays as it is */
+const HUM_SC = { aeolian: 0.06, ionian: 0.05, dorian: 0, mixolydian: 0, harmonic: -0.04, phrygian: -0.06 };
+function humKey(notes) {
+  if (!notes || notes.length < 4) return null;
+  const w = Array(12).fill(0);
+  notes.forEach(([s, m, len], i) => {
+    const pc = ((Math.round(m) % 12) + 12) % 12;
+    w[pc] += Math.min(len, 8) * (s % 4 === 0 ? 1.3 : 1) * (i === 0 || i === notes.length - 1 ? 1.5 : 1);
+  });
+  const tot = w.reduce((a, b) => a + b, 0);
+  if (w.filter(v => v > tot * 0.04).length < 4) return null;
+  const R = [];
+  for (let k = 0; k < 12; k++)
+    for (const sc in SCALES) {
+      const set = new Set(SCALES[sc].s.map(x => (x + k) % 12));
+      let v = 0;
+      for (let pc = 0; pc < 12; pc++) v += set.has(pc) ? w[pc] : -1.6 * w[pc];
+      v = v / tot + (0.45 * w[k] + 0.15 * w[(k + 7) % 12]) / tot + (HUM_SC[sc] || 0);
+      R.push({ key: k, scale: sc, v });
+    }
+  R.sort((a, b) => b.v - a.v);
+  const best = R[0],
+    rival = R.find(r => r.key !== best.key || r.scale !== best.scale);
+  /* a rival only counts as ambiguous when it is a different home note (relative modes share the notes; the home note decides) */
+  if (rival && rival.key !== best.key && best.v - rival.v < 0.04) return null;
+  return best;
+}
 /* v1.446 HUM + CARDS: your hum steers the band's own bass cards, so a hummed line still grooves like a real bass player.
    humCards: 30 bass cards are drawn; the one whose 16ths sit closest to the 16ths you hummed (and that fits the band) wins.
    humBlend: that card's groove (where it plays, its lengths, ghost notes and accents) with YOUR notes: each card note takes the note you were
@@ -420,7 +449,10 @@ function humSheet(part) {
     BARS = 4,
     takes = [];
   let pick = -1,
-    mix = 'mix';
+    mix = 'mix',
+    humKeyDone = false,
+    humKeyWas = null,
+    humKeyMsg = '';
   /* v1.446 the bass: a take is put in as MY HUM, MIX (your notes, a bass card's groove) or CARD (the bass card closest to your hum) */
   const put = t => {
     if (p !== 'bass' || mix === 'hum') return humPut(p, t.pat);
@@ -476,6 +508,34 @@ function humSheet(part) {
                 st.textContent = 'Cancelled. Tap HUM to try again.';
                 return;
               }
+              /* v1.453 the bass hum decides the key and the scale first (from every take together), so the line is read in your key */
+              if (p === 'bass' && !humKeyDone) {
+                const all = [];
+                (segs || [buf]).forEach(sb => sb && all.push(...humNotes(sb, BARS * 16)));
+                const K = humKey(all);
+                if (K && (K.key !== S.key || K.scale !== S.scale)) {
+                  humKeyWas = { key: S.key, scale: S.scale, cur: S.walk.cur.key };
+                  pickKey(
+                    {
+                      p: 'key',
+                      key: K.key,
+                      scale: K.scale,
+                      title: nnFor(K.key, K.key, K.scale) + ' ' + SCALES[K.scale].n,
+                      sub: 'from your hum',
+                      rs: 1
+                    },
+                    true
+                  );
+                  humKeyMsg =
+                    'Your hum is in ' +
+                    nnFor(K.key, K.key, K.scale) +
+                    ' ' +
+                    SCALES[K.scale].n +
+                    ': the band moved there. ';
+                  kb.hidden = false;
+                } else humKeyMsg = K ? 'Your hum is in the key the band plays already. ' : '';
+                humKeyDone = true;
+              }
               /* every pass you hummed is a take; the one that fits the chords best plays (★); tap TAKE 1, 2, 3 to hear the others */
               takes.length = 0;
               (segs || [buf]).forEach(sb => {
@@ -493,7 +553,7 @@ function humSheet(part) {
               mixRow.hidden = p !== 'bass';
               st.textContent =
                 (takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
-                (p === 'bass' ? 'MIX: your notes, the groove of the closest bass card. ' : '') +
+                (p === 'bass' ? humKeyMsg + 'MIX: your notes, the groove of the closest bass card. ' : '') +
                 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
               if (!S.playing) start();
             },
@@ -528,6 +588,27 @@ function humSheet(part) {
       const n = fitHookPat();
       st.textContent = n ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords.' : 'Every note already fits the chords.';
     });
+    /* v1.453 back to the key the band had before your hum (your bassline keeps its shape) */
+    const kb = btn('↶ OLD KEY', () => {
+      if (!humKeyWas) return;
+      pickKey(
+        {
+          ...(humKeyWas.cur || {
+            p: 'key',
+            title: nnFor(humKeyWas.key, humKeyWas.key, humKeyWas.scale) + ' ' + SCALES[humKeyWas.scale].n
+          }),
+          key: humKeyWas.key,
+          scale: humKeyWas.scale
+        },
+        true
+      );
+      humKeyWas = null;
+      kb.hidden = true;
+      takes.forEach(t => (t.cd = null));
+      if (pick >= 0) put(takes[pick]);
+      st.textContent = 'Back in the old key.';
+    });
+    kb.hidden = true;
     const raw = btn('↺ RAW', () => {
       if (pick < 0) return;
       put(takes[pick]);
@@ -572,7 +653,7 @@ function humSheet(part) {
       tk,
       mixRow,
       tools,
-      row(rb, ...(p === 'lead' ? [fb] : []), ed, btn('DONE', closeSheet))
+      row(rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', closeSheet))
     );
   });
 }
