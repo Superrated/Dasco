@@ -1378,6 +1378,13 @@ function resetAudio(keep, hush) {
   }
   ctx = null;
   for (const k in M) delete M[k];
+  /* v1.443 the new engine's clock starts at 0: a vocal's end time from the old clock made every vocal wait (minutes) before it could sing again */
+  S.vox.forEach(q => {
+    q.liveEnd = 0;
+    q.liveT = 0;
+    q.live = [];
+    q.liveG = null;
+  });
   if (!keep) {
     for (const k in KITS) delete KITS[k];
     for (const k in PKITS) delete PKITS[k];

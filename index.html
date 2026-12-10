@@ -7753,7 +7753,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.442';
+const VERSION = '1.443';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19979,6 +19979,13 @@ function resetAudio(keep, hush) {
   }
   ctx = null;
   for (const k in M) delete M[k];
+  /* v1.443 the new engine's clock starts at 0: a vocal's end time from the old clock made every vocal wait (minutes) before it could sing again */
+  S.vox.forEach(q => {
+    q.liveEnd = 0;
+    q.liveT = 0;
+    q.live = [];
+    q.liveG = null;
+  });
   if (!keep) {
     for (const k in KITS) delete KITS[k];
     for (const k in PKITS) delete PKITS[k];
@@ -41434,6 +41441,24 @@ function barStart(t, x) {
     saveSoon();
   }
   gateSync(); /* v1.429 */
+  /* v1.439 SING: the take you just sang plays in the groove, again whenever it has finished, until you KEEP it or sing AGAIN.
+     v1.443 here, before the BUILD screen returns (it never played on BUILD, only in SONG) */
+  if (S.singHear != null && S.vox[S.singHear] && S.vox[S.singHear].buf && !S.vox.some(q => q.liveEnd > t + 0.08))
+    try {
+      playVox(S.singHear, t);
+    } catch (e) {
+      quiet(e);
+    }
+  /* v1.443 on BUILD your vocals sing too (from the VOCALS step on): one pad every 4 bars, in turn */
+  else if (!x.track && S.mode === 'walk' && S.walk.step >= WALK.indexOf('vox') && x.bar % 4 === 0) {
+    const F = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0);
+    if (F.length && !S.vox.some(q => q.liveEnd > t + 0.08))
+      try {
+        playVox(F[(x.bar / 4) % F.length], t);
+      } catch (e) {
+        quiet(e);
+      }
+  }
   if (!x.track) {
     if (M.fading) fadeReset(t);
     return;
@@ -41629,9 +41654,6 @@ function barStart(t, x) {
       .slice(0, 1)
       .forEach(k => playSwell(S.vox[k], tn));
   }
-  /* v1.439 SING: the take you just sang plays in the groove, again whenever it has finished, until you KEEP it or sing AGAIN */
-  if (S.singHear != null && S.vox[S.singHear] && S.vox[S.singHear].buf && !S.vox.some(q => q.liveEnd > t + 0.08))
-    playVox(S.singHear, t);
   {
     const F = voxFires(b).filter(
       k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08)

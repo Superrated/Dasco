@@ -338,6 +338,24 @@ function barStart(t, x) {
     saveSoon();
   }
   gateSync(); /* v1.429 */
+  /* v1.439 SING: the take you just sang plays in the groove, again whenever it has finished, until you KEEP it or sing AGAIN.
+     v1.443 here, before the BUILD screen returns (it never played on BUILD, only in SONG) */
+  if (S.singHear != null && S.vox[S.singHear] && S.vox[S.singHear].buf && !S.vox.some(q => q.liveEnd > t + 0.08))
+    try {
+      playVox(S.singHear, t);
+    } catch (e) {
+      quiet(e);
+    }
+  /* v1.443 on BUILD your vocals sing too (from the VOCALS step on): one pad every 4 bars, in turn */
+  else if (!x.track && S.mode === 'walk' && S.walk.step >= WALK.indexOf('vox') && x.bar % 4 === 0) {
+    const F = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0);
+    if (F.length && !S.vox.some(q => q.liveEnd > t + 0.08))
+      try {
+        playVox(F[(x.bar / 4) % F.length], t);
+      } catch (e) {
+        quiet(e);
+      }
+  }
   if (!x.track) {
     if (M.fading) fadeReset(t);
     return;
@@ -533,9 +551,6 @@ function barStart(t, x) {
       .slice(0, 1)
       .forEach(k => playSwell(S.vox[k], tn));
   }
-  /* v1.439 SING: the take you just sang plays in the groove, again whenever it has finished, until you KEEP it or sing AGAIN */
-  if (S.singHear != null && S.vox[S.singHear] && S.vox[S.singHear].buf && !S.vox.some(q => q.liveEnd > t + 0.08))
-    playVox(S.singHear, t);
   {
     const F = voxFires(b).filter(
       k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08)
