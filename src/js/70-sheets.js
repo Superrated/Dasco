@@ -1555,7 +1555,7 @@ function latSeg() {
     const x = btn(n, () => {
       try {
         localStorage.setItem('dd_latpref', k);
-        if (k === 'auto') localStorage.removeItem('dd_lat'); /* AUTO again: one more try on the fast buffer */
+        if (k === 'auto') localStorage.removeItem('dd_latfb'); /* AUTO again: one more try on the fast buffer */
       } catch (e) {
         quiet(e);
       }

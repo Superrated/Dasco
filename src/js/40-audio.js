@@ -53,7 +53,8 @@ function latPick() {
     fb = false;
   try {
     pref = localStorage.getItem('dd_latpref') || 'auto';
-    fb = localStorage.getItem('dd_lat') === 'playback';
+    /* v1.428 a new key: the first watcher (v1.426-1.427) also fired when the engine was restarted while playing, so old flags are ignored */
+    fb = localStorage.getItem('dd_latfb') === 'playback';
   } catch (e) {
     quiet(e);
   }
@@ -76,9 +77,16 @@ function latWatch() {
   }
   const w = performance.now() / 1000,
     a = ctx.currentTime;
-  if (W.w != null && w - W.w < 0.5) {
+  /* v1.428 only the same engine counts (a restarted engine has a new clock), and not in its first 2 s (the clock settles) */
+  if (W.cx !== ctx) {
+    W.cx = ctx;
+    W.t0 = w;
+    W.w = null;
+  }
+  if (W.w != null && w - W.w < 0.5 && w - W.t0 > 2) {
     const lag = w - W.w - (a - W.a);
-    if (lag > 0.06) {
+    /* a stall: the audio clock stood still for 60 ms or more; over 2 s is a suspended engine, not a stall */
+    if (lag > 0.06 && lag < 2) {
       W.n = (W.n || []).filter(x => w - x < 10).concat([w]);
       if (W.n.length >= 2) {
         W.n = [];
@@ -86,7 +94,7 @@ function latWatch() {
         LAT_HINT = 'playback';
         LAT_WHY = 'auto, after two hiccups';
         try {
-          localStorage.setItem('dd_lat', 'playback');
+          localStorage.setItem('dd_latfb', 'playback');
         } catch (e) {
           quiet(e);
         }
