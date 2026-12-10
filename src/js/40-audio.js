@@ -8,7 +8,7 @@ const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 
 const WEAK_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
-const ecoFx = () => !OFFCTX && !!(S.lite || S.light || (WEAK_DEV && !S.engSet));
+const ecoFx = () => !offFull() && !!(S.lite || S.light || (WEAK_DEV && !S.engSet));
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -38,6 +38,10 @@ function osc(type, f, t) {
 }
 /* v1.001 FAST EXPORT: while OFFCTX is set the whole engine is built on an offline context (it renders as fast as the phone can, not in real time) */
 let OFFCTX = null;
+/* v1.424 PERF TEST: PERF_OFF.live renders offline with the live engine's settings (LIGHT, the phone's shorter reverbs) instead of the
+   full export engine; PERF_OFF.noVerb leaves the reverbs empty, to time what they cost */
+let PERF_OFF = null;
+const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function ensureAudio() {
   if (ctx) {
     if (!OFFCTX && ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -799,7 +803,7 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
-  irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV && !OFFCTX ? (ecoFx() ? 1.3 : 1.6) : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
+  irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.3 : 1.6) : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
   /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 200, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
@@ -815,7 +819,7 @@ function ensureAudio() {
     M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
   }
   M.plate = ctx.createConvolver();
-  irSet(M.plate, 'plate', () => makeIR(LIGHT_DEV && !OFFCTX ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500));
+  irSet(M.plate, 'plate', () => makeIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500));
   /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
   M.snSend.connect(M.plate);
   {
@@ -1163,9 +1167,13 @@ function stopAndReset() {
    (the reverb joins a moment later). An export builds it straight away, it needs it from the first note */
 const IR_CACHE = {};
 function irSet(cv, k, make) {
+  if (PERF_OFF && PERF_OFF.noVerb) {
+    cv.buffer = null;
+    return;
+  }
   /* v1.312 LIGHT engine: the reverb works on one channel (half the work), with a mono impulse; an export always gets the full stereo one */
   const mono = ecoFx(),
-    key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV && !OFFCTX ? 1 : 0) + (mono ? 'm' : '') + (OFFCTX ? 'x' : '');
+    key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV && !offFull() ? 1 : 0) + (mono ? 'm' : '') + (OFFCTX ? 'x' : '');
   if (mono) {
     cv.channelCount = 1;
     cv.channelCountMode = 'explicit';

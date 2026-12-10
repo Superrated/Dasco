@@ -489,27 +489,28 @@ async def pack_cards_fit(b, url):
 
 @test
 async def load_and_stutters_per_engine(b, url):
-    """The PERF TEST (dev sheet in MENU) on the three engines (RICH, LIGHT, LIGHTEST in SETTINGS), nothing rendered: on each engine a full
-    groove (every part, dealt from a seed) starts cold, plays for 10 s, then ten loads happen while it plays (a new card for every part, a new key,
-    a new tempo, a whole other groove). Needs no stutters, a planning margin above zero and no long screen freezes, and the engine you had comes back.
-    A headless PC is far faster than a phone: the numbers to watch are the margins and the steps that block longest."""
+    """The PERF TEST (dev sheet in MENU). LIVE on RICH: a full groove (every part, dealt from a seed) starts cold and plays, then ten loads while it
+    plays (a new card for every part, a new key, a new tempo, a whole other groove), seven cards tapped in a second and three song block changes:
+    no stutters, no audio stalls, a planning margin above zero, no long screen freezes. COST: the groove is rendered offline twice per setup (RICH,
+    LIGHT, LIGHTEST, each part left out, no reverbs, idle): every render works, every cost is positive, and your engine and groove come back.
+    A headless PC is far faster than a phone and its timings wobble: the numbers to read are printed, not checked."""
     pg = await page(b, url)
-    before = await pg.evaluate('({e:S.engSet,l:S.lite,x:S.light})')
-    r = await pg.evaluate('''async()=>{const res=await perfRun({steady:10000,dwell:1000});
- return {text:perfText(res).full,rows:res.map(x=>({eng:x.eng,v:perfVerdict(x),steady:x.steady,start:x.start,loads:x.loads,cap:x.cap})),
-   after:{e:S.engSet,l:S.lite,x:S.light},playing:S.playing}}''')
+    before = await pg.evaluate('({e:S.engSet,l:S.lite,x:S.light,m:S.mode})')
+    r = await pg.evaluate('''async()=>{const res=await perfRun({});const C=res.cost||{};
+ return {text:perfText(res),live:perfLiveSum(res.live),loads:res.live.loads.length,song:res.live.song.length,steadyWorst:res.live.steady.worst,
+   keys:Object.keys(C),errs:Object.entries(C).filter(([,x])=>x.err).map(([k,x])=>k+': '+x.err),runs:Object.values(C).map(x=>(x.runs||[]).length),
+   rich:perfCost(C.RICH),rows:perfCostRows(C),after:{e:S.engSet,l:S.lite,x:S.light,m:S.mode},playing:S.playing}}''')
     print('    ' + r['text'].replace('\n', '\n    '))
-    check([x['eng'] for x in r['rows']] == ['RICH', 'LIGHT', 'LIGHTEST'], f"engines run: {[x['eng'] for x in r['rows']]}")
-    for x in r['rows']:
-        k, v = x['eng'], x['v']
-        check(x['steady'] is not None and len(x['loads']) == 10, f"{k}: steady phase or loads missing ({len(x['loads'])} loads)")
-        check(not [s['label'] for s in x['loads'] if s.get('err')], f"{k}: a load threw: {[(s['label'], s['err']) for s in x['loads'] if s.get('err')]}")
-        check(v['stut'] == 0, f"{k}: {v['stut']} stutters (start, steady or loads)")
-        check(v['margin'] is None or v['margin'] > 40, f"{k}: planning margin only {v['margin']} ms")
-        check(v['freeze'] < 250, f"{k}: the screen froze for {v['freeze']} ms around a load")
-        check(x['steady']['worst'] < 250, f"{k}: the screen froze for {x['steady']['worst']} ms while playing")
-        check(v['peak'] is None or v['peak'] < 90, f"{k}: engine peak load {v['peak']}%")
-    check(r['after'] == before and not r['playing'], f"engine or playing state not put back: {before} -> {r['after']}")
+    L = r['live']
+    check(r['loads'] == 10 and r['song'] >= 3, f"live steps missing: {r['loads']} loads, {r['song']} song steps")
+    check(L['stut'] == 0 and L['stalls'] == 0, f"live: {L['stut']} stutters, {L['stalls']} audio stalls")
+    check(L['margin'] is None or L['margin'] > 40, f"live: planning margin only {L['margin']} ms")
+    check(L['freeze']['v'] < 250 and r['steadyWorst'] < 250, f"live: the screen froze ({L['freeze']}, steady {r['steadyWorst']} ms)")
+    check(not r['errs'], f"renders failed: {r['errs']}")
+    check(len(r['keys']) == 13 and all(n == 2 for n in r['runs']), f"renders: {r['keys']} runs {r['runs']}")
+    check(r['rich'] and 0 < r['rich']['audio'] < 1000 and r['rich']['main'] > 0, f"RICH cost {r['rich']}")
+    check(len(r['rows'][0]) == 3 and len(r['rows'][1]) == 10, f"cost table rows {r['rows']}")
+    check(r['after'] == before and not r['playing'], f"engine, mode or playing state not put back: {before} -> {r['after']}")
     check(not pg.errs, f'page errors {pg.errs[:3]}')
 
 

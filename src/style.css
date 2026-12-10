@@ -5965,12 +5965,40 @@ header #bMenu {
 #wcards:has(.pstory) .pkmini span:nth-child(n + 3) {
   display: none;
 }
-/* v1.423 PERF TEST result: several short lines, left aligned */
+/* v1.424 PERF TEST result: a table, one column per engine */
+.perfhead {
+  margin: 4px 0;
+  font-size: 12px;
+}
+.perftab {
+  display: grid;
+  grid-template-columns: 1.1fr repeat(3, 1fr);
+  gap: 3px 6px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: left;
+}
+.perftab .k {
+  opacity: 0.7;
+}
+.perftab .h {
+  color: var(--gold, #e8c547);
+  letter-spacing: 0.05em;
+}
+.perftab .good {
+  color: #7fd18b;
+}
+.perftab .bad {
+  color: #ff8a6b;
+}
+.perfnote {
+  margin: 6px 0 0;
+  font-size: 11px;
+  opacity: 0.7;
+}
 .perfout {
-  white-space: pre-wrap;
   text-align: left;
   font-size: 12px;
-  line-height: 1.35;
 }
 /* v1.424 the bass clef on hooks made from the bassline */
 .wcard .bbadge {
