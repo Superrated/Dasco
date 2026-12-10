@@ -489,41 +489,28 @@ async def pack_cards_fit(b, url):
 
 @test
 async def load_and_stutters_per_engine(b, url):
-    """The three engines (RICH, LIGHT, LIGHTEST in SETTINGS): a full groove (every part) plays for 8 s on each. Needs no stutters,
-    a planning margin above zero and no long screen freezes; also prints how fast each engine renders (x real time: more = more headroom).
-    A headless PC is far faster than a phone, so the numbers to watch are the ORDER (lighter engine = faster) and the margins."""
-    rows = {}
-    for eng in ('RICH', 'LIGHT', 'LIGHTEST'):
-        pg = await page(b, url)
-        r = await pg.evaluate('''async(eng)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
- S.engSet=true;S.lite=eng==='LIGHT';S.light=eng==='LIGHTEST';ensureAudio();
- for(const p of ['drums','perc','bass','keys','chank','lead','hstr']){const c=deal(p)[0];applyCard(c);S.walk.cur[p]=c}
- const out={eng};
- const keep=window.exportPack;const g=new Promise(res=>{window.exportPack=async()=>{MREC=null;res()}});
- try{await exportFast('loop');await g;const L=exportFast.last||{};out.speed=L.song&&L.took?+(L.song/L.took).toFixed(1):null}catch(e){out.speed=null;out.err=String(e)}
- window.exportPack=keep;
- const st0=clockTick.stutters||0;let last=performance.now(),worst=0,hitch=0,minAhead=9,run=true;
- const fr=()=>{const n=performance.now(),d=n-last;last=n;if(d>50)hitch++;worst=Math.max(worst,d);if(ctx&&S.playing)minAhead=Math.min(minAhead,S.nextT-ctx.currentTime);if(run)requestAnimationFrame(fr)};
- if(!S.playing)start();requestAnimationFrame(fr);
- let cap=null;try{if(ctx.renderCapacity&&ctx.renderCapacity.start){cap={avg:0,peak:0,under:0,n:0};ctx.renderCapacity.addEventListener('update',e=>{cap.avg+=e.averageLoad;cap.n++;cap.peak=Math.max(cap.peak,e.peakLoad);cap.under=Math.max(cap.under,e.underrunRatio)});ctx.renderCapacity.start({updateInterval:1})}}catch(e){cap=null}
- await w(8000);run=false;try{if(cap)ctx.renderCapacity.stop()}catch(e){}
- out.stut=(clockTick.stutters||0)-st0;out.worst=Math.round(worst);out.hitch=hitch;out.margin=Math.round(minAhead*1000);
- out.load=cap&&cap.n?Math.round(cap.avg/cap.n*100):null;out.peak=cap&&cap.n?Math.round(cap.peak*100):null;out.under=cap?Math.round(cap.under*1000)/10:null;
- stop();return out}''', eng)
-        rows[eng] = r
-        check(not pg.errs, f'{eng}: page errors {pg.errs[:3]}')
-        await pg.close()
-    print('    engine     render   stutters  margin  worst-frame  hitches  load/peak/dropouts')
-    for k, r in rows.items():
-        print(f"    {k:9s} {str(r['speed']) + 'x':>8s} {r['stut']:>8d} {r['margin']:>6d}ms {r['worst']:>9d}ms {r['hitch']:>8d}  {r['load']}/{r['peak']}/{r['under']}")
-    for k, r in rows.items():
-        check(not r.get('err'), f"{k}: export failed {r.get('err')}")
-        check(r['stut'] == 0, f"{k}: {r['stut']} stutters while playing")
-        check(r['margin'] > 40, f"{k}: planning margin only {r['margin']} ms")
-        check(r['worst'] < 250, f"{k}: the screen froze for {r['worst']} ms")
-        check(r['peak'] is None or r['peak'] < 90, f"{k}: engine peak load {r['peak']}%")
-    sp = {k: r['speed'] for k, r in rows.items() if r['speed']}
-    check(len(sp) < 3 or (sp['LIGHTEST'] >= sp['RICH'] * 0.9 and sp['LIGHT'] >= sp['RICH'] * 0.9), f'a lighter engine renders slower than RICH: {sp}')
+    """The PERF TEST (dev sheet in MENU) on the three engines (RICH, LIGHT, LIGHTEST in SETTINGS), nothing rendered: on each engine a full
+    groove (every part, dealt from a seed) starts cold, plays for 10 s, then ten loads happen while it plays (a new card for every part, a new key,
+    a new tempo, a whole other groove). Needs no stutters, a planning margin above zero and no long screen freezes, and the engine you had comes back.
+    A headless PC is far faster than a phone: the numbers to watch are the margins and the steps that block longest."""
+    pg = await page(b, url)
+    before = await pg.evaluate('({e:S.engSet,l:S.lite,x:S.light})')
+    r = await pg.evaluate('''async()=>{const res=await perfRun({steady:10000,dwell:1000});
+ return {text:perfText(res).full,rows:res.map(x=>({eng:x.eng,v:perfVerdict(x),steady:x.steady,start:x.start,loads:x.loads,cap:x.cap})),
+   after:{e:S.engSet,l:S.lite,x:S.light},playing:S.playing}}''')
+    print('    ' + r['text'].replace('\n', '\n    '))
+    check([x['eng'] for x in r['rows']] == ['RICH', 'LIGHT', 'LIGHTEST'], f"engines run: {[x['eng'] for x in r['rows']]}")
+    for x in r['rows']:
+        k, v = x['eng'], x['v']
+        check(x['steady'] is not None and len(x['loads']) == 10, f"{k}: steady phase or loads missing ({len(x['loads'])} loads)")
+        check(not [s['label'] for s in x['loads'] if s.get('err')], f"{k}: a load threw: {[(s['label'], s['err']) for s in x['loads'] if s.get('err')]}")
+        check(v['stut'] == 0, f"{k}: {v['stut']} stutters (start, steady or loads)")
+        check(v['margin'] is None or v['margin'] > 40, f"{k}: planning margin only {v['margin']} ms")
+        check(v['freeze'] < 250, f"{k}: the screen froze for {v['freeze']} ms around a load")
+        check(x['steady']['worst'] < 250, f"{k}: the screen froze for {x['steady']['worst']} ms while playing")
+        check(v['peak'] is None or v['peak'] < 90, f"{k}: engine peak load {v['peak']}%")
+    check(r['after'] == before and not r['playing'], f"engine or playing state not put back: {before} -> {r['after']}")
+    check(not pg.errs, f'page errors {pg.errs[:3]}')
 
 
 @test

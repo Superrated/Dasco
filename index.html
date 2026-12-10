@@ -5984,6 +5984,13 @@ header #bMenu {
 #wcards:has(.pstory) .pkmini span:nth-child(n + 3) {
   display: none;
 }
+/* v1.423 PERF TEST result: several short lines, left aligned */
+.perfout {
+  white-space: pre-wrap;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.35;
+}
 
 </style>
 </head>
@@ -7287,7 +7294,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.422';
+const VERSION = '1.423';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -46767,113 +46774,369 @@ const VOX_TIPS_PAGES = [
     ]
   ]
 ];
-/* ---------- v1.193 PERF TEST (dev): one tap, about 20 s. 1) how fast the engine renders the groove (x real time: the higher, the more headroom),
-   2) 10 s of playing: screen hitches over 50 ms, the longest one, stutters the sound engine had to recover from, and the smallest planning margin ---------- */
-async function perfSheet() {
-  ensureAudio();
-  const out = el('div', 'perfout'),
-    say = t => (out.textContent = t);
-  sheet(b => {
-    b.append(el('h2', '', 'PERF TEST'), el('p', '', 'About 20 seconds. Keep the screen on, don\'t touch it.'), out, row(btn('DONE', closeSheet, 'gold')));
-  });
-  /* v1.199 the app opens on a blank groove: then the test plays a full one (every part, heavy sounds) and puts yours back afterwards */
-  const cur = (S.walk && S.walk.cur) || {},
-    empty = !PL.some(p => cur[p]),
-    blank = empty ? { s: snapshot(), name: S.loopName || '' } : null;
-  if (empty) {
-    ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
-      const c = deal(p)[0];
-      applyCard(c);
-      S.walk.cur[p] = c;
-    });
-    S.walk.step = WALK.indexOf('hstr');
-  }
-  say((empty ? 'No groove yet: playing a test groove. ' : '') + '1/2 render speed…');
-  const R = {};
+/* ---------- v1.423 PERF TEST (dev): one tap, about 80 s, no rendering. It runs the three engines one after the other (RICH, LIGHT, LIGHTEST).
+   On each engine the sound engine starts fresh with cold drum kits and notes, then:
+   1) START: playing a full groove (all seven parts) from a stop,
+   2) STEADY: 10 s of that groove playing,
+   3) LOADS: new things loaded while it plays, one at a time: a new card for every part (drums, perc, bass, keys, guitar, hook, strings),
+      a new key, a new tempo and a whole other groove. Each load is timed on its own: how long the tap blocked the phone, the longest screen
+      freeze after it, stutters the sound engine had to recover from, and the smallest planning margin.
+   The groove and the loads are dealt from a seed, so every engine and every run plays the same notes. Your groove and engine come back after. ---------- */
+const PERF_ENGINES = ['RICH', 'LIGHT', 'LIGHTEST'];
+function perfGroove(seed, pk) {
+  const r0 = Math.random;
+  let s = 4000 + seed * 7919;
+  Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   try {
-    const keep = window.exportPack;
-    const g = new Promise(res => {
-      window.exportPack = async () => {
-        MREC = null;
-        res();
-      };
-    });
-    const t0 = performance.now();
-    await exportFast('loop');
-    await g;
-    window.exportPack = keep;
-    const L = exportFast.last || {};
-    R.speed = L.song && L.took ? L.song / L.took : null;
-  } catch (e) {
-    quiet(e);
-  }
-  say('2/2 playing for 10 s…');
-  const st0 = clockTick.stutters || 0;
-  let last = performance.now(),
-    hitch = 0,
-    worst = 0,
-    minAhead = 9,
-    run = true;
-  const fr = () => {
-    const n = performance.now(),
-      d = n - last;
-    last = n;
-    if (d > 50) hitch++;
-    worst = Math.max(worst, d);
-    if (ctx && S.playing) minAhead = Math.min(minAhead, S.nextT - ctx.currentTime);
-    if (run) requestAnimationFrame(fr);
-  };
-  if (!S.playing) start();
-  requestAnimationFrame(fr);
-  /* v1.198 the real load of the sound engine, where the browser can tell (Chrome's renderCapacity): average and peak share of the time it has per block, and dropouts */
-  let cap = null;
-  try {
-    if (ctx.renderCapacity && ctx.renderCapacity.start) {
-      cap = { avg: 0, peak: 0, under: 0, n: 0 };
-      ctx.renderCapacity.addEventListener('update', e => {
-        cap.avg += e.averageLoad;
-        cap.n++;
-        cap.peak = Math.max(cap.peak, e.peakLoad);
-        cap.under = Math.max(cap.under, e.underrunRatio);
-      });
-      ctx.renderCapacity.start({ updateInterval: 1 });
-    }
-  } catch (e) {
-    quiet(e);
-    cap = null;
-  }
-  await new Promise(r => setTimeout(r, 10000));
-  run = false;
-  try {
-    if (cap) ctx.renderCapacity.stop();
-  } catch (e) {
-    quiet(e);
-  }
-  const st = (clockTick.stutters || 0) - st0;
-  const v = R.speed == null ? '?' : R.speed.toFixed(1) + 'x';
-  /* v1.198 the verdict is about PLAYING: stutters, screen hitches, the planning margin and (if known) the engine's load. Export speed is only shown */
-  const load = cap && cap.n ? Math.round((cap.avg / cap.n) * 100) : null,
-    peak = cap && cap.n ? Math.round(cap.peak * 100) : null,
-    ok = st === 0 && worst < 120 && minAhead > 0.04 && (peak == null || peak < 90);
-  const txt =
-    'PERF ' + (ok ? 'GOOD' : 'TIGHT') + (load != null ? ' · engine load ' + load + '% (peak ' + peak + '%, dropouts ' + Math.round(cap.under * 1000) / 10 + '%)' : ' · engine load: not reported by this browser') + ' · export ' + v + ' real time · hitches ' + hitch + ' (worst ' + Math.round(worst) + ' ms) · stutters ' + st +
-    ' · min margin ' + Math.round(minAhead * 1000) + 'ms · ' + (empty ? 'test groove' : 'your groove') + ' · cached notes ' + (typeof NOTE_CACHE !== 'undefined' ? NOTE_CACHE.size : 0) + ' · ' + (navigator.hardwareConcurrency || '?') + ' cores';
-  say(txt);
-  try {
-    navigator.clipboard && navigator.clipboard.writeText(txt);
-  } catch (e) {
-    quiet(e);
-  }
-  sgtSay('Perf test done (copied): ' + (ok ? 'all good.' : 'the phone is working hard.'));
-  if (blank) {
-    stop();
+    if (S.playing) stop();
+    S.mode = 'walk';
+    S.plan = null;
+    S.flForce = null;
+    if (S.keyLift) keyLift(false);
+    if (S.smp) S.smp.on = false;
     try {
-      newLoop(true);
-      goStep(0);
+      smpApply();
+    } catch (e) {
+      quiet(e);
+    }
+    setPack(pk.id);
+    const bc = dealBpm();
+    pickBpm(bc[Math.floor(Math.random() * bc.length)]);
+    S.key = Math.floor(Math.random() * 12);
+    const kc = dealKeys();
+    pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
+    RATE_PARTS.forEach(q => applyCard(dealFit(q)[0]));
+    S.walk.step = WALK.length - 1;
+  } finally {
+    Math.random = r0;
+  }
+  if (S.playing) stop();
+  return { s: snapshot(), name: 'perf test' };
+}
+/* the cards, key and tempo the LOADS step through, dealt (seeded) from the state of the groove that is playing */
+function perfLoads() {
+  const r0 = Math.random;
+  let s = 9001;
+  Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  try {
+    const L = {},
+      cur = S.walk.cur || {};
+    RATE_PARTS.forEach(p => {
+      const a = dealFit(p),
+        c0 = cur[p];
+      L[p] = a.find(c => !c0 || c.title !== c0.title || c.snd !== c0.snd) || a[0];
+    });
+    L.key = dealKeys().find(c => c.key !== S.key) || dealKeys()[0];
+    L.bpm = dealBpm().find(c => c.bpm !== S.bpm) || dealBpm()[0];
+    return L;
+  } finally {
+    Math.random = r0;
+  }
+}
+/* one engine, start to finish. Returns { eng, start, steady, loads: [...], load, peak, under }; each measured step is
+   { label, block (ms the call blocked), worst (longest screen freeze, ms), hitch, stut, margin (ms, null if not playing) } */
+async function perfEngine(eng, G0, G1, O) {
+  const wait = ms => new Promise(r => setTimeout(r, ms)),
+    quit = () => !!(O.quit && O.quit()),
+    say = t => O.say && O.say(t);
+  S.engSet = true;
+  S.lite = eng === 'LIGHT';
+  S.light = eng === 'LIGHTEST';
+  resetAudio(false, true); /* a fresh sound engine, drum kits and sound caches empty */
+  NOTE_CACHE.clear();
+  await wait(1000);
+  grooveApply(G0);
+  await wait(1200); /* the phone is idle here, like after you deal a card: the kits get built */
+  const L = perfLoads(),
+    mon = { cur: null, last: performance.now(), run: true };
+  const frame = () => {
+    const n = performance.now(),
+      d = n - mon.last,
+      m = mon.cur;
+    mon.last = n;
+    if (m) {
+      if (d > 50) m.hitch++;
+      m.worst = Math.max(m.worst, d);
+      if (ctx && S.playing) m.margin = Math.min(m.margin, S.nextT - ctx.currentTime);
+    }
+    if (mon.run) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  const measure = async (label, fn, ms) => {
+    const m = { label, block: 0, worst: 0, hitch: 0, stut: 0, margin: 9 },
+      st0 = clockTick.stutters || 0,
+      t0 = performance.now();
+    mon.cur = m;
+    try {
+      if (fn) fn();
+    } catch (e) {
+      quiet(e);
+      m.err = String(e);
+    }
+    m.block = performance.now() - t0;
+    await wait(ms);
+    mon.cur = null;
+    m.stut = (clockTick.stutters || 0) - st0;
+    m.margin = m.margin >= 9 ? null : m.margin * 1000;
+    return m;
+  };
+  /* the real load of the sound engine, where the browser can tell (Chrome's renderCapacity): average and peak share of the time it has per block, and dropouts */
+  const capOn = () => {
+    try {
+      if (ctx.renderCapacity && ctx.renderCapacity.start) {
+        const c = { avg: 0, peak: 0, under: 0, n: 0 };
+        ctx.renderCapacity.onupdate = e => {
+          c.avg += e.averageLoad;
+          c.n++;
+          c.peak = Math.max(c.peak, e.peakLoad);
+          c.under = Math.max(c.under, e.underrunRatio);
+        };
+        ctx.renderCapacity.start({ updateInterval: 1 });
+        return c;
+      }
+    } catch (e) {
+      quiet(e);
+    }
+    return null;
+  };
+  const capOff = c => {
+    try {
+      if (c) {
+        ctx.renderCapacity.stop();
+        ctx.renderCapacity.onupdate = null;
+      }
+    } catch (e) {
+      quiet(e);
+    }
+    return c && c.n ? { load: (c.avg / c.n) * 100, peak: c.peak * 100, under: c.under * 100 } : null;
+  };
+  const R = { eng, loads: [] };
+  try {
+    say(eng + ' · starting');
+    R.start = await measure('START', () => start(), O.dwell);
+    if (quit()) return R;
+    say(eng + ' · full groove, ' + Math.round(O.steady / 1000) + ' s');
+    const c1 = capOn();
+    R.steady = await measure('STEADY', null, O.steady);
+    R.cap = capOff(c1);
+    const steps = [
+      ['DRUMS', () => applyCard(L.drums)],
+      ['PERC', () => applyCard(L.perc)],
+      ['BASS', () => applyCard(L.bass)],
+      ['KEYS', () => applyCard(L.keys)],
+      ['GUITAR', () => applyCard(L.chank)],
+      ['HOOK', () => applyCard(L.lead)],
+      ['STRINGS', () => applyCard(L.hstr)],
+      ['KEY', () => pickKey(L.key, true)],
+      ['TEMPO', () => pickBpm(L.bpm)],
+      [
+        'GROOVE',
+        () => {
+          stop();
+          grooveApply(G1);
+          start();
+        }
+      ]
+    ];
+    const c2 = capOn();
+    for (const [label, fn] of steps) {
+      if (quit()) break;
+      say(eng + ' · loading: ' + label);
+      R.loads.push(await measure(label, fn, O.dwell));
+    }
+    R.capLoads = capOff(c2);
+  } finally {
+    mon.run = false;
+    mon.cur = null;
+    if (S.playing) stop();
+  }
+  return R;
+}
+/* all three engines. O: { say(text), quit(), steady (ms, 10000), dwell (ms after every load, 1200) }. Puts your groove and engine back. */
+async function perfRun(O) {
+  O = { steady: 10000, dwell: 1200, ...(O || {}) };
+  ensureAudio();
+  const cur0 = { ...((S.walk && S.walk.cur) || {}) },
+    step0 = S.walk && S.walk.step,
+    empty = !PL.some(p => cur0[p]),
+    mine = { s: snapshot(), name: S.loopName || '' },
+    eng0 = { engSet: S.engSet, lite: S.lite, light: S.light },
+    out = [];
+  let G0, G1;
+  try {
+    G0 = perfGroove(0, PACKS[0]);
+    G1 = perfGroove(1, PACKS[Math.min(5, PACKS.length - 1)]);
+    for (const eng of PERF_ENGINES) {
+      if (O.quit && O.quit()) break;
+      out.push(await perfEngine(eng, G0, G1, O));
+    }
+  } finally {
+    Object.assign(S, eng0);
+    if (S.playing) stop();
+    try {
+      resetAudio(true, true); /* the engine you had */
+      if (empty) {
+        newLoop(true);
+        goStep(0);
+      } else {
+        grooveApply(mine);
+        S.walk.cur = cur0;
+        S.walk.step = step0;
+        refresh();
+        refreshWalk();
+      }
     } catch (e) {
       quiet(e);
     }
   }
+  out.info = {
+    cores: navigator.hardwareConcurrency || '?',
+    version: typeof VERSION !== 'undefined' ? VERSION : '?',
+    bpm: G0 && G0.s.bpm,
+    pack: G0 && G0.s.pack
+  };
+  return out;
+}
+/* verdict for one engine: no stutters anywhere, a planning margin, a calm screen while it plays and no long freeze after a load */
+function perfVerdict(r) {
+  const all = [r.start, r.steady, ...r.loads].filter(Boolean),
+    ms = all.map(x => x.margin).filter(x => x != null),
+    stut = all.reduce((a, x) => a + x.stut, 0),
+    freeze = Math.max(0, ...[r.start, ...r.loads].filter(Boolean).map(x => x.worst)),
+    peak = Math.max(r.cap ? r.cap.peak : 0, r.capLoads ? r.capLoads.peak : 0);
+  return {
+    stut,
+    margin: ms.length ? Math.min(...ms) : null,
+    freeze,
+    peak: r.cap || r.capLoads ? peak : null,
+    ok:
+      !!r.steady &&
+      stut === 0 &&
+      r.steady.worst < 120 &&
+      freeze < 250 &&
+      (!ms.length || Math.min(...ms) > 40) &&
+      (!(r.cap || r.capLoads) || peak < 90)
+  };
+}
+/* text for the sheet (short: it has to fit the phone) and for the clipboard (short + every step) */
+function perfText(res) {
+  const n = Math.round,
+    I = res.info || {},
+    ms = x => (x == null ? '–' : n(x) + ' ms'),
+    head = 'PERF v' + I.version + ' · ' + I.cores + ' cores · test groove ' + I.pack + ' ' + I.bpm + ' BPM',
+    short = [head],
+    full = [head];
+  res.forEach(r => {
+    const v = perfVerdict(r),
+      s = r.steady,
+      L = r.loads,
+      lines = [r.eng + ' · ' + (v.ok ? 'GOOD' : 'TIGHT')];
+    if (s) {
+      const cap = r.cap
+        ? 'load ' + n(r.cap.load) + '% (peak ' + n(r.cap.peak) + '%, drops ' + n(r.cap.under * 10) / 10 + '%) · '
+        : '';
+      lines.push(
+        '  steady: ' +
+          cap +
+          'hitches ' +
+          s.hitch +
+          ' (worst ' +
+          ms(s.worst) +
+          ') · stutters ' +
+          s.stut +
+          ' · margin ' +
+          ms(s.margin)
+      );
+    }
+    if (L.length) {
+      const slow = L.reduce((a, x) => (x.block > a.block ? x : a), L[0]),
+        frozen = L.reduce((a, x) => (x.worst > a.worst ? x : a), L[0]),
+        margins = L.map(x => x.margin).filter(x => x != null);
+      lines.push(
+        '  loads: stutters ' +
+          L.reduce((a, x) => a + x.stut, 0) +
+          ' · margin ' +
+          ms(margins.length ? Math.min(...margins) : null) +
+          ' · longest freeze ' +
+          ms(frozen.worst) +
+          ' (' +
+          frozen.label +
+          ') · slowest tap ' +
+          ms(slow.block) +
+          ' (' +
+          slow.label +
+          ')'
+      );
+    }
+    short.push(...lines);
+    full.push(
+      ...lines,
+      '  per step (tap blocked / longest freeze / stutters / margin, ms): ' +
+        [r.start, ...L]
+          .filter(Boolean)
+          .map(
+            x =>
+              x.label +
+              ' ' +
+              n(x.block) +
+              '/' +
+              n(x.worst) +
+              '/' +
+              x.stut +
+              '/' +
+              (x.margin == null ? '–' : n(x.margin))
+          )
+          .join(' · ')
+    );
+  });
+  return { short: short.join('\n'), full: full.join('\n') };
+}
+async function perfSheet() {
+  ensureAudio();
+  let quit = false;
+  const out = el('div', 'perfout'),
+    say = t => (out.textContent = t);
+  sheet(b => {
+    b.append(
+      el('h2', '', 'PERF TEST'),
+      el(
+        'p',
+        '',
+        "About 80 seconds: three engines, each one a full groove and ten loads. Keep the screen on, don't touch it."
+      ),
+      out,
+      row(
+        btn(
+          'DONE',
+          () => {
+            quit = true;
+            closeSheet();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+  let res = [];
+  try {
+    res = await perfRun({ say, quit: () => quit });
+  } catch (e) {
+    quiet(e);
+    say('The perf test stopped: ' + e);
+    return;
+  }
+  if (quit) return;
+  const t = perfText(res);
+  say(t.short);
+  try {
+    navigator.clipboard && navigator.clipboard.writeText(t.full);
+  } catch (e) {
+    quiet(e);
+  }
+  const bad = res.filter(r => !perfVerdict(r).ok).map(r => r.eng);
+  sgtSay(
+    'Perf test done (copied): ' + (bad.length ? 'tight on ' + bad.join(', ') + '.' : 'all three engines are good.')
+  );
 }
 /* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
    COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */

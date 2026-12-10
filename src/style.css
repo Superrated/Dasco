@@ -5965,3 +5965,10 @@ header #bMenu {
 #wcards:has(.pstory) .pkmini span:nth-child(n + 3) {
   display: none;
 }
+/* v1.423 PERF TEST result: several short lines, left aligned */
+.perfout {
+  white-space: pre-wrap;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.35;
+}
