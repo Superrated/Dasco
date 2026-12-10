@@ -292,7 +292,8 @@ function chankHit(t, notes, kind, up, vel, len) {
     /* v1.003: the guitar stays under C6 (it crowded the top with the strings) */ while (m > 84) m -= 12;
     return m;
   });
-  if (notes.length > 1) notes = rubGuard('chank', t, notes, S.ciNow);
+  if (notes.length > 1 || !len || len > 0.2)
+    notes = rubGuard('chank', t, notes, S.ciNow); /* v1.451 single held line notes too (short passing notes stay) */
   if (len) len *= bloomLen(t, 0.5);
   /* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */ const ghost =
     kind === 'g';

@@ -791,9 +791,15 @@ function schedStep(t) {
   if (b && b.wobble && x.bs % 4 === 0 && M.sweepLP) {
     M.sweepLP.frequency.setTargetAtTime(x.bs % 8 === 0 ? 700 : 9000, t, x.d * 1.2);
   }
+  /* v1.451 SONG PACK CLEAN-UP (measured on every pack, Wim: drop what sounds bad): the TAPE STOP (powerDown) and the whole-mix STUTTER chop
+     are gone. The tape stop dragged every note out of tune (4.5% rubbing notes, twice the song average) and the 32nd chop sounds like the phone
+     stuttering. The tape stop is now the band stopping together on beat 4 with an echo throw; the stutter is a breath before the next bar */
   if (b && x.bs === 12) {
-    if (b.powerDown) powerDown(t, 4 * d);
-    if (b.stutter) gateChop(t, 4 * d);
+    if (b.powerDown && !b.hush) {
+      b.hush = true;
+      b.dub = true;
+    }
+    if (b.stutter && !b.hush) b.dropGap = true;
   }
   /* v1.1 A11 chime shimmer, timpani roll, ride on the peak */
   if (b && b.chime && x.bs === 0) chimeSweep(t);
@@ -804,7 +810,8 @@ function schedStep(t) {
   } /* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */
   /* v1.1 A7 the party: group claps on 2 and 4, a whistle call before the drop */
   if (b && (b.clapAlong || b.clapLand) && (x.bs === 4 || x.bs === 12)) partyHit('gclaps', 'congaH', t, 1, 0);
-  if (b && b.whistle && [8, 10, 12, 13].includes(x.bs))
+  /* v1.451 the party whistle is gone (a gimmick, and its bars rubbed most: 5%) */
+  if (false && b && b.whistle && [8, 10, 12, 13].includes(x.bs))
     partyHit('whistle', x.bs === 12 ? 'congaL' : 'congaH', t, x.bs === 13 ? 0.7 : 1, 0.3);
   /* one beat of silence and a lone snare before a drop */
   /* v1.1 the epic build's doubling drum roll and the string stabs on every beat */

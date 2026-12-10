@@ -209,6 +209,8 @@ function blockPlan(k, v) {
       hook: true,
       strings: false,
       hush: false,
+      eswell: false /* v1.451 no string swell under the tease: it fought the hook (7.6% notes out of key) */,
+      strRun: false,
       sweep: Math.min(P[7].sweep, 0.42)
     });
   try {

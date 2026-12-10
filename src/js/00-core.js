@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.450';
+const VERSION = '1.451';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -397,7 +397,20 @@ const kSwing = s => (s < 0.515 ? 'straight' : s < 0.545 ? 'a little' : s < 0.585
    rubGuard: a chord part (chords, guitar, string stabs) leaves out a colour note (7th, 9th, 6th) that would sit a half step (or a 9th, or two
    octaves and a half step) UNDER a note another part is playing right now, or under a note of its own chord. Root, 3rd and 5th always stay. */
 function rubGuard(part, t, notes, ci) {
-  if (!Array.isArray(notes) || notes.length < 2 || ci == null || !CH[ci]) return notes;
+  if (!Array.isArray(notes) || !notes.length || ci == null || !CH[ci]) return notes;
+  /* v1.451 AVOID NOTES (measured on every song pack: 0.9% of chord and guitar notes rubbed, nearly all one kind): a note that is not in the chord
+     and sits a half step above one of its chord tones (the 4th over a major 3rd, the flat 6th over the 5th) slides down onto that chord tone */
+  {
+    const rp0 = (S.key + CH[ci].off) % 12,
+      T0 = CH[ci].t.map(x => (rp0 + x) % 12),
+      in0 = new Set([...T0, ...(CH[ci].v || []).map(x => (rp0 + x) % 12)]),
+      pc0 = m => ((m % 12) + 12) % 12;
+    if (notes.some(m => !in0.has(pc0(m)) && T0.includes(pc0(m - 1))))
+      notes = [...new Set(notes.map(m => (!in0.has(pc0(m)) && T0.includes(pc0(m - 1)) ? m - 1 : m)))].sort(
+        (a, b) => a - b
+      );
+    if (notes.length < 2) return notes;
+  }
   const rp = (S.key + CH[ci].off) % 12,
     tri = new Set(CH[ci].t.slice(0, 3).map(x => (rp + x) % 12)),
     pc = m => ((m % 12) + 12) % 12,

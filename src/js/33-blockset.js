@@ -37,7 +37,6 @@ const BS_GROUPS = [
     [
       ['auto', 'PACK'],
       ['clap', 'CLAP-ALONG'],
-      ['whistle', 'WHISTLE'],
       ['off', 'OFF']
     ]
   ],
@@ -466,9 +465,9 @@ const MV_NAME = {
   gap: 'a beat of silence',
   dub: 'echo throw',
   filterDown: 'filter closes',
-  powerDown: 'power down',
+  powerDown: 'band stop' /* v1.451 the tape stop is gone: the band stops together */,
   thinOut: 'thins out',
-  stutter: 'stutter',
+  stutter: 'a breath' /* v1.451 the stutter chop is gone: a breath before the bar */,
   hatRoll: 'hat roll',
   pickup: 'pickup',
   tom: 'tom fill',
