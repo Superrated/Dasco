@@ -73,8 +73,8 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
   ],
   vox: [
-    ['VOCAL 1', 'Tap a VOCAL pad to sing into it, or load a file. 🎙 MIC picks the mic.'],
-    ['IN THE SONG', 'IN THE SONG picks where your vocals sing.']
+    ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
+    ['⋯ MORE', '⋯ MORE: your four vocal pads, their styles, FILE, LIBRARY and IN THE SONG.']
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],

@@ -532,6 +532,9 @@ function barStart(t, x) {
       .slice(0, 1)
       .forEach(k => playSwell(S.vox[k], tn));
   }
+  /* v1.439 SING: the take you just sang plays in the groove, again whenever it has finished, until you KEEP it or sing AGAIN */
+  if (S.singHear != null && S.vox[S.singHear] && S.vox[S.singHear].buf && !S.vox.some(q => q.liveEnd > t + 0.08))
+    playVox(S.singHear, t);
   {
     const F = voxFires(b).filter(
       k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08)

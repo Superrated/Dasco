@@ -6140,3 +6140,34 @@ header #bMenu {
 .wcard .wprev {
   overflow: hidden;
 }
+/* v1.439 SING */
+.wcard.wsing {
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 4px 0 var(--c), 0 0 0 2px #e9b949;
+}
+.wcard.wsing b {
+  font-size: 34px;
+}
+.wcard.wvmore {
+  grid-column: 1 / -1;
+}
+#walk:has(.wvmore.on) .wcard.wvmore {
+  grid-column: auto;
+}
+.singbig {
+  font-family: var(--display);
+  font-size: 64px;
+  line-height: 1.1;
+  text-align: center;
+  color: #e9b949;
+  min-height: 1.1em;
+}
+.singst {
+  text-align: center;
+  min-height: 2.6em;
+}
+#wcards:not(:has(.wvmore.on)) .wcard.wsing {
+  grid-row: span 3;
+}

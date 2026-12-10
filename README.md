@@ -101,6 +101,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/43-mi.js` | Bridge to the Mutable Instruments audio thread (`miPost`), per-part LPF defaults |
 | `src/js/44-vocals.js` | Vocal hook playback, worn textures, loaded or recorded clips only |
 | `src/js/44b-studio.js` | STUDIO: every microphone take is cleaned up automatically (noise, room, EQ, rebuilt top end) |
+| `src/js/44c-sing.js` | SING: the one-button vocal take (count-in, 4 bars, cut to 1/2/4 bars, KEEP/AGAIN, KEEP SINGING takes) |
 | `src/js/50-sequencer.js` | Transport and `schedStep()`. `PLAY.<part>(x)` plays one 16th for one part |
 | `src/js/50b-flourish.js` | Runs and fills at the end of a phrase (hook, strings, bass, guitar): `flBar`, `flPlay`, `flOrnament`; ✨ FLOURISH sets `spec.runs` |
 | `src/js/55-strip.js` | The always-listening note strip and KEEP |

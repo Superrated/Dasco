@@ -292,7 +292,30 @@ function refreshWalkNow() {
     const box = $('#wcards');
     box.textContent = '';
     if (p === 'vox') {
-      S.vox.forEach((v, k) => {
+      /* v1.439 one obvious path: the big SING card; the pads, styles and IN THE SONG wait behind MORE */
+      {
+        const sp = S.vox.findIndex(v => !v.buf),
+          sb = el('button', 'wcard wsing'),
+          mb = el('button', 'wcard wvmore' + (S.voxMore ? ' on' : ''));
+        sb.append(
+          el('b', '', '🎙 SING'),
+          el(
+            'small',
+            '',
+            sp >= 0
+              ? 'into VOCAL ' + (sp + 1) + ' · 4 3 2 1, then sing'
+              : 'all pads full: replaces VOCAL ' + (singPad() + 1)
+          )
+        );
+        sb.addEventListener('click', () => singSheet());
+        mb.append(el('b', '', S.voxMore ? '⋯ LESS' : '⋯ MORE'), el('small', '', 'pads, styles, FILE, IN THE SONG'));
+        mb.addEventListener('click', () => {
+          S.voxMore = !S.voxMore;
+          refreshWalk();
+        });
+        box.append(sb, mb);
+      }
+      if (S.voxMore) S.vox.forEach((v, k) => {
         const b = el('button', 'wcard' + (v.buf ? ' on' : ''));
         b.append(
           el('b', '', (v.name || 'VOCAL ' + (k + 1)).toUpperCase().slice(0, 18)),
@@ -323,7 +346,7 @@ function refreshWalkNow() {
         }
         box.append(b);
       });
-      /* v0.230: one card to place your vocals in the song */ {
+      /* v0.230: one card to place your vocals in the song */ if (S.voxMore) {
         const n = S.vox.filter(q => q.buf).length,
           b = el('button', 'wcard wmine');
         b.append(

@@ -8,6 +8,7 @@ function sheet(build) {
 }
 function closeSheet() {
   $('#sheet').hidden = true;
+  S.singHear = null;
   S.barLoop = null;
   if (S.mineWriting) mineWritingEnd();
   /* v1.0 MINE: leaving the sheet keeps your work and throws away a pattern without notes */ if (
@@ -507,7 +508,10 @@ try {
 }
 /* v1.315 TAKES: with takes > 1 you just keep going: every pass of BARS bars is a take, up to `takes`; tap STOP (voxRun.stop) whenever
    you like and the recording is cut into its takes. done(buf, cancelled, takeBufs): buf is the first pass, takeBufs every pass that was sung */
-async function voxGuided(st, ball, done, bars, takes) {
+/* v1.439 o (SING): big = the countdown number, level = the mic meter, pre = seconds kept before the bar (an early start is not lost),
+   lat = the phone's output delay (you sing to what you hear, that late), duck = with headphones the band plays 3 dB down and the hook sits out */
+async function voxGuided(st, ball, done, bars, takes, o) {
+  o = o || {};
   const bl = 60 / S.bpm,
     hp = !!S.voxPhones,
     BARS = bars || 2,
@@ -515,8 +519,9 @@ async function voxGuided(st, ball, done, bars, takes) {
   let dead = false,
     raf = 0,
     tm = 0;
-  await micStart(null, null);
+  await micStart(null, o.level || null);
   if (!micRec) return;
+  let ducked = false;
   const t0 = ctx.currentTime + 0.3,
     tS = t0 + 4 * bl,
     pass = BARS * 4 * bl,
@@ -541,6 +546,12 @@ async function voxGuided(st, ball, done, bars, takes) {
     voxRun = null;
     ball.hidden = true;
     if (hp && S.playing) stop();
+    if (ducked && M.lead)
+      try {
+        M.lead.gain.setTargetAtTime(partGain('lead'), ctx.currentTime, 0.05);
+      } catch (e) {
+        quiet(e);
+      }
     const t0r = micRec && micRec.t0,
       raw = micRec ? micRec.stop() : null;
     if (!keep) {
@@ -552,7 +563,7 @@ async function voxGuided(st, ball, done, bars, takes) {
       return;
     }
     const sr = raw.sampleRate,
-      a = Math.max(0, Math.floor((tS - 0.12 - t0r) * sr));
+      a = Math.max(0, Math.floor((tS - (o.pre ?? 0.12) + (o.lat || 0) - t0r) * sr));
     if (a >= raw.length - sr * 0.2) {
       done(null);
       return;
@@ -600,6 +611,7 @@ async function voxGuided(st, ball, done, bars, takes) {
     if (now < tS) {
       const k = Math.max(1, Math.min(4, Math.floor((now - t0) / bl) + 1));
       st.textContent = now < t0 ? 'Get ready...' : 'Listen: ' + k + ' of 4. That note is your start.';
+      if (o.big) o.big.textContent = now < t0 ? '…' : String(5 - k);
       ball.classList.remove('sing');
     } else {
       const k = Math.min(NT - 1, Math.floor((now - tS) / pass)),
@@ -607,6 +619,16 @@ async function voxGuided(st, ball, done, bars, takes) {
       st.textContent =
         (NT > 1 ? '♪ Take ' + (k + 1) + ' of ' + NT + ' · bar ' : '♪ SING! Bar ') + br + ' of ' + BARS + (NT > 1 ? ' · tap STOP when you have a good one' : '');
       ball.classList.add('sing');
+      if (o.big) o.big.textContent = NT > 1 ? 'TAKE ' + (k + 1) : '♪';
+      if (o.duck && hp && !ducked && S.playing) {
+        ducked = true;
+        try {
+          M.out.gain.setTargetAtTime(0.71, now, 0.05);
+          if (M.lead) M.lead.gain.setTargetAtTime(0, now, 0.05);
+        } catch (e) {
+          quiet(e);
+        }
+      }
     }
     raf = requestAnimationFrame(tick);
   };
