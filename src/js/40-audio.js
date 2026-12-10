@@ -1695,14 +1695,7 @@ function bpBuild() {
   });
 }
 /* which packs use it, on which parts and how much (0..1); the block scales it: full in the break, half in intro and outro, a touch elsewhere */
-const PACK_BP = {
-  cosmic: { keys: 0.55, lead: 0.35 },
-  paris: { chank: 0.5, keys: 0.3 },
-  modern: { keys: 0.45 },
-  plateau: { keys: 0.5, chank: 0.3 },
-  munich: { lead: 0.3 },
-  sunset: { chank: 0.35 }
-};
+const PACK_BP = packTab('bp');
 function bpSet(t) {
   if (!M.bpSend) return;
   const tt = t || ctx.currentTime,
@@ -1758,7 +1751,7 @@ function hookOpen(t) {
     quiet(e);
   }
 }
-const PACK_TOP = { italo: 3, sunset: 3 };
+const PACK_TOP = packTab('top');
 function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,

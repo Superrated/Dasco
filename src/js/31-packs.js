@@ -109,6 +109,25 @@ const BRK_PARTS = {
 const PACKS = [
   {
     id: 'paris',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { leave: 'kick', gap: 1, rev: 1, move: 'filterDip' },
+      epic: { filter: 1, kickOut: 1, rev: 1 },
+      lock: 1,
+      shift: { p: 'bass', at: 'peak' },
+      fx: { build: 'flanger', groove: 'hatsph' },
+      hand: { rise: 'lead', dip: 'keys', wave: 'keys', close: 'keys' },
+      fly: 1,
+      bassBrk: 1,
+      keyUp: 1,
+      echoOut: 1,
+      tease: 1,
+      trans: 'stop',
+      solo: ['frenchfilter', 'chank'],
+      story: 'openMix',
+      bp: { chank: 0.5, keys: 0.3 },
+      world: 'french'
+    },
     map: 'I1 R1 G1 A2 H2 P1 K1 P2 B2 h1 k1 P3 O2',
     n: 'PARIS FILTER',
     d: 'filter house: the loop behind a filter that opens, short builds, the kick drops out',
@@ -135,6 +154,30 @@ const PACKS = [
   },
   {
     id: 'modern',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookRest' },
+      epic: { noRiser: 1, roll: 'snare', swell: 1, kickOut: 1, rev: 1 },
+      a11: { chime: 1 },
+      lock: 1,
+      shift: { p: 'keys', at: 'grvB' },
+      party: { land: 1 },
+      fx: { brk: 'phaserLite' },
+      hand: { rise: 'lead', dip: 'keys' },
+      fly: 1,
+      bassBrk: 1,
+      keyUp: 1,
+      echoOut: 1,
+      tease: 1,
+      falseDrop: 1,
+      trans: 'stop+rev',
+      rolls: 1,
+      story: 'gentle',
+      bp: { keys: 0.45 },
+      air: 1.55,
+      world: 'boogie',
+      ridePk: 1
+    },
     map: 'I1 R1 G1 H2 A1 P1 K1 A2 b1 K1 P3 O1',
     n: 'MODERN DISCO',
     d: "today's disco: the hook teased up front, snare-break builds, a short song",
@@ -156,6 +199,24 @@ const PACKS = [
   },
   {
     id: 'philly',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { stagger: ['bass', 'chank', 'keys', 'hstr'], move: 'percJoin' },
+      epic: { noRiser: 1, roll: 'tom', swell: 1, run: 1, timp: 1, chime: 1 },
+      a11: { ride: 1, timp: 1 },
+      lock: 1,
+      shift: { p: 'keys', at: 'grvB' },
+      party: { brk: 1 },
+      hand: { rise: 'hstr', close: 'hstr' },
+      bassBrk: 1,
+      strDbl: 1,
+      keyUp: 1,
+      trans: 'rev',
+      solo: ['dxstrings', 'hstr'],
+      rolls: 1,
+      story: 'strings',
+      world: 'live'
+    },
     map: 'I1 R1 A2 H2 P1 B2 K1 r1 g1 h1 P3 O2',
     n: 'PHILLY STRINGS',
     d: 'classic disco: tom fills, string runs, a drum break, a key change at the end',
@@ -175,6 +236,21 @@ const PACKS = [
   },
   {
     id: 'munich',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { move: 'hatDrop' },
+      epic: { hp: 1, laser: 1 },
+      fx: { build: 'flanger' },
+      hand: { rise: 'bass', dip: 'bass', wave: 'bass', close: 'bass' },
+      strip: 1,
+      keyUp: 1,
+      falseDrop: 1,
+      trans: 'rev',
+      solo: ['minilead', 'lead'],
+      story: 'brighten',
+      bp: { lead: 0.3 },
+      world: 'italo'
+    },
     map: 'I1 R2 A2 H2 P1 B2 K.5 A2 P3 O2',
     n: 'MUNICH MACHINE',
     d: 'machine disco: the sequencer bass leads, the filter opens and closes, no toms, long and hypnotic',
@@ -198,6 +274,25 @@ const PACKS = [
   },
   {
     id: 'italo',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookOct' },
+      epic: { stab4: 1, laser: 1, rev: 1 },
+      lock: 1,
+      shift: { p: 'lead', at: 'hook2' },
+      fx: { build: 'flanger' },
+      hand: { rise: 'lead', wave: 'bass' },
+      strip: 1,
+      strDbl: 1,
+      keyUp: 1,
+      falseDrop: 1,
+      trans: 'stop+rev',
+      solo: ['moroder', 'lead'],
+      story: 'brighten',
+      top: 3,
+      world: 'italo',
+      ridePk: 1
+    },
     map: 'I1 A1 H1 P1 a1 h1 B1 K1 H1 a1 P2 O1',
     n: 'ITALO NIGHTS',
     d: 'synth disco: toms and lasers, risers, the bass drops an octave on the peak',
@@ -216,6 +311,19 @@ const PACKS = [
   },
   {
     id: 'cosmic',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { leave: 'kick', throw: 'dub', stagger: ['perc', 'bass', 'keys'], move: 'percJoin' },
+      epic: { noRiser: 1, swell: 1, wash: 1, kickOut: 1 },
+      a11: { chime: 1 },
+      fx: { brk: 'phaser' },
+      hand: { rise: 'hstr', dip: 'keys', close: 'keys' },
+      echoOut: 1,
+      trans: 'rev',
+      story: 'space',
+      bp: { keys: 0.55, lead: 0.35 },
+      world: 'cosmic'
+    },
     map: 'I1 R1 G1 A2 H2 P1 B2 K2 H1 P3 O2',
     n: 'COSMIC SLOW',
     d: 'slow and spacey: congas, reverb swells, echo throws, a beatless break',
@@ -237,6 +345,22 @@ const PACKS = [
   },
   {
     id: 'garage',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { leave: 'bass', gap: 1, throw: 'hook', stagger: ['keys', 'bass', 'perc'], move: 'hookRest' },
+      epic: { hp: 1, rev: 1 },
+      a11: { ride: 1 },
+      lock: 1,
+      shift: { p: 'keys', at: 'grvB' },
+      hand: { dip: 'keys', wave: 'keys' },
+      strip: 1,
+      echoOut: 1,
+      tease: 1,
+      trans: 'rev',
+      story: 'creep',
+      air: 1.4,
+      world: 'ny'
+    },
     map: 'I1 R1 G1 A2 H2 P1 B2 K1 r1 a1 P3 O2',
     n: 'NIGHT GARAGE',
     d: 'deep house: chords before the bass, hat and clap rolls, a sub boom on the peak',
@@ -255,6 +379,24 @@ const PACKS = [
   },
   {
     id: 'jack',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { leave: 'bass', gap: 1, throw: 'dub', move: 'chordsOut' },
+      epic: { hp: 1 },
+      a11: { ride: 1 },
+      lock: 1,
+      shift: { p: 'bass', at: 'peak' },
+      party: { whistle: 1 },
+      fx: { groove: 'hatsph' },
+      hand: { rise: 'lead', dip: 'lead', wave: 'lead' },
+      fly: 1,
+      bassBrk: 1,
+      tease: 1,
+      trans: 'stop',
+      story: 'creep',
+      world: 'ny',
+      ridePk: 1
+    },
     map: 'I1 R1 A2 H1 P1 B2 K.5 A1 H2 P2 r1 O2',
     n: 'WAREHOUSE JACK',
     d: 'raw house: kick rolls, the kick drops out, a bass break with hats and percussion',
@@ -272,6 +414,26 @@ const PACKS = [
   },
   {
     id: 'rink',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { gap: 1, rev: 1, throw: 'hook', move: 'percJoin' },
+      epic: { noRiser: 1, roll: 'conga', stab4: 1, swell: 1 },
+      lock: 1,
+      shift: { p: 'lead', at: 'hook2' },
+      party: { brk: 1, land: 1 },
+      hand: { rise: 'lead', close: 'keys' },
+      bassBrk: 1,
+      strip: 1,
+      strDbl: 1,
+      keyUp: 1,
+      tease: 1,
+      trans: 'rev',
+      solo: ['dxclav', 'chank'],
+      rolls: 1,
+      story: 'gentle',
+      world: 'live',
+      ridePk: 1
+    },
     map: 'I1 G1 A1 H2 P1 B1 K1 H1 P2 O1',
     n: 'ROLLER BOOGIE',
     d: 'funky boogie: the bass up front, clap rolls and tom fills, short and bouncy',
@@ -293,6 +455,25 @@ const PACKS = [
     with a string stab on top, and the hook saved for the drop. The verses play without the hook; the PEAK is where it lands. */
   {
     id: 'sunset',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { gap: 1, rev: 1, throw: 'dub', move: 'percJoin' },
+      epic: { roll: 'snare', stab4: 1, swell: 1, kickOut: 1, rev: 1 },
+      lock: 1,
+      shift: { p: 'keys', at: 'grvB' },
+      hand: { rise: 'lead', dip: 'keys' },
+      bassBrk: 1,
+      strDbl: 1,
+      keyUp: 1,
+      falseDrop: 1,
+      trans: 'rev',
+      rolls: 1,
+      story: 'gentle',
+      bp: { chank: 0.35 },
+      top: 3,
+      world: 'cosmic',
+      ridePk: 1
+    },
     map: 'I1 R1 A2 P1 B2 K.5 P3 O1',
     n: 'SUNSET DISCO',
     d: 'sunny nu-disco: one part at a time, tom and snare builds, the hook saved for the drop',
@@ -319,6 +500,18 @@ const PACKS = [
     (every VERSE B, silent in VERSE A), one break late in the song, and the hook only shows up in the PEAK */
   {
     id: 'plateau',
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { move: 'hatDrop' },
+      shift: { p: 'bass', at: 'peak' },
+      hand: { wave: 'keys', dip: 'keys', close: 'keys' },
+      fly: 1,
+      echoOut: 1,
+      trans: 'stop',
+      story: 'openMix',
+      bp: { keys: 0.5, chank: 0.3 },
+      world: 'french'
+    },
     map: 'I2 R1 A2 B2 a2 b1 P1 K1 P2 O1',
     n: 'DEEP PLATEAU',
     d: 'deep house: chords and cymbals first, then one long groove; strings come and go',
@@ -341,6 +534,12 @@ const PACKS = [
     }
   }
 ];
+/* v1.430 one list of every pack's setting k, the way the code reads it (PACK_LOCK = packTab('lock') is { philly: 1, rink: 1, ... }) */
+function packTab(k) {
+  const o = {};
+  PACKS.forEach(p => p.x && p.x[k] !== undefined && (o[p.id] = p.x[k]));
+  return o;
+}
 /* packs from before the rework live on as the pack that took over their style, so saved songs keep working */
 const PACK_ALIAS = {
   mirror: 'philly',
@@ -425,10 +624,69 @@ function packOrder(pk, form) {
       const moved = [];
       for (let i = p - 1; i > 0; i--) if (out[i] === 1 || out[i] === 2) moved.unshift(...out.splice(i, 1));
       const q = out.indexOf(6);
-      out.splice(q + 1, 0, ...moved);
+      /* v1.430 the RIDE (drums, percussion and bass alone) straight after the first PEAK sounded like a mistake: it comes back as VERSE B */
+      out.splice(q + 1, 0, ...moved.map(k => (k === 1 ? 3 : k)));
     }
   }
-  return (_poCache[key] = quickStart(out, form));
+  return (_poCache[key] = breakRuns(quickStart(out, form), form, pk));
+}
+/* v1.430 NO WALLPAPER: stretching a map to a long song made long runs of one block (4 HOOKs in a row, up to 8 PEAKs = 64 bars).
+   A run is now at most 3 blocks (4 in the long DJ and HYPNOTIC lengths, where long is the point); the blocks over that take the run's partner
+   (HOOK and VERSE A take turns, VERSE A and VERSE B, a PEAK breathes with a HOOK), placed so the run is cut in halves: H H A H H, not H H H H.
+   The song keeps its length. Inside a run that is left, the blocks are shaped as a phrase (runShape) */
+/* v1.430 A RUN IS A PHRASE: when the same groove block plays 2 to 4 times in a row, each time round does something else, so something
+   changes every 16 bars: the 1st as it is; the 2nd strips back (the hook rests for 4 bars while the strings play, or in a VERSE the
+   percussion sits out and the second half switches groove); the 3rd adds (GROOVE B the whole block, strings on); a 4th strips again.
+   The build into what comes next stays the pack's own */
+function runShape(P, k) {
+  if (![2, 3, 4, 6].includes(k)) return;
+  const F = songOrder(),
+    i = S.songPos || 0;
+  if (F[i] !== k) return;
+  let a = i,
+    z = i;
+  while (a > 0 && F[a - 1] === k) a--;
+  while (z + 1 < F.length && F[z + 1] === k) z++;
+  const n = z - a + 1,
+    j = i - a;
+  if (n < 2 || j === 0) return;
+  const hookBlk = k === 4 || k === 6;
+  P.forEach(b => (b.run = j % 2 ? 'strip' : 'add'));
+  if (j % 2) {
+    if (hookBlk)
+      for (let q = 0; q < 4; q++) {
+        if (!P[q].hook) continue;
+        P[q].hook = false;
+        P[q].strings = P[q].strings || 'line';
+      }
+    else {
+      for (let q = 0; q < 4; q++) P[q].parts = P[q].parts.filter(p => p !== 'perc');
+      for (let q = 4; q < 8; q++) P[q].groove = P[q].groove === 'A' ? 'B' : 'A';
+    }
+  } else
+    P.forEach(b => {
+      b.groove = 'B';
+      if (hookBlk || b.parts.includes('keys')) b.strings = b.strings || 'line';
+    });
+}
+const RUN_MATE = { 2: 4, 3: 2, 4: 2, 6: 4 };
+function breakRuns(out, form, pk) {
+  const cap = form === 'dj' || form === 'djcut' || form === 'hypnotic' ? 4 : 3,
+    o = out.slice();
+  for (let i = 0; i < o.length; ) {
+    let j = i;
+    while (j < o.length && o[j] === o[i]) j++;
+    const n = j - i,
+      mate = RUN_MATE[o[i]];
+    if (n > cap && mate != null) {
+      /* one partner block for every cap blocks, spread evenly */
+      const cuts = Math.floor(n / (cap + 1)) || 1;
+      for (let c = 1; c <= cuts; c++) o[i + Math.round((c * n) / (cuts + 1))] = mate;
+      continue; /* look at the halves again */
+    }
+    i = j;
+  }
+  return o;
 }
 /* v1.185 A: Wim found most songs built up too slowly (the hook came after 40-56 bars). At most 2 warm-up blocks (INTRO, RIDE, GROOVE IN, VERSE A)
    come before the first HOOK, VERSE B, BREAK or PEAK; each extra one lengthens a later HOOK, VERSE or PEAK run, so the song keeps its length. The DJ, HYPNOTIC and EXTENDED lengths keep their long intros */
@@ -469,19 +727,7 @@ const songOrder = () => S.revOrder || repOrder(packOrder());
    stagger: after the BREAK the band comes back one part per bar, in this order (the classic disco-mix return); other packs slam back in
    move:    the one small change inside repeated groove blocks: filterDip (the filter ducks mid-block), hookRest (the hook rests 2 bars every other time),
             hookOct (the hook jumps an octave in the second half), percJoin (percussion only joins halfway), hatDrop (the hats sit out bar 5), chordsOut (no chords for the first 2 bars every other time) */
-const PACK_MOVES = {
-  paris: { leave: 'kick', gap: 1, rev: 1, move: 'filterDip' },
-  modern: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookRest' },
-  philly: { stagger: ['bass', 'chank', 'keys', 'hstr'], move: 'percJoin' },
-  munich: { move: 'hatDrop' },
-  italo: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookOct' },
-  cosmic: { leave: 'kick', throw: 'dub', stagger: ['perc', 'bass', 'keys'], move: 'percJoin' },
-  garage: { leave: 'bass', gap: 1, throw: 'hook', stagger: ['keys', 'bass', 'perc'], move: 'hookRest' },
-  jack: { leave: 'bass', gap: 1, throw: 'dub', move: 'chordsOut' },
-  rink: { gap: 1, rev: 1, throw: 'hook', move: 'percJoin' },
-  sunset: { gap: 1, rev: 1, throw: 'dub', move: 'percJoin' },
-  plateau: { move: 'hatDrop' }
-};
+const PACK_MOVES = packTab('moves');
 /* v1.1 SIGNATURE MOVES ("a bit wild"): one or two moves per pack that no other pack has.
    paris:  the filter slams shut on bar 8 of a groove and whooshes open into the next one; the whole mix stutters on the last beat before the HOOK or PEAK
    modern: a held-back drop: the first PEAK lands without the bass for one bar, then the bass slams in on bar 2 with a sub boom; a stutter before it
@@ -596,18 +842,7 @@ function packWildBuild(at) {
    noRiser: the disco packs lose the noise riser of their normal build; the house and synth packs keep theirs.
    v1.011: on the reference records only about 1 build in 10 has a drum roll and 1 in 3 drops the kick, so the roll stays in the packs whose style it is
    (modern, philly, rink, sunset) and the kick leaves for 2 bars only in paris and cosmic, 1 bar elsewhere. */
-const PACK_EPIC = {
-  paris: { filter: 1, kickOut: 1, rev: 1 },
-  modern: { noRiser: 1, roll: 'snare', swell: 1, kickOut: 1, rev: 1 },
-  philly: { noRiser: 1, roll: 'tom', swell: 1, run: 1, timp: 1, chime: 1 },
-  munich: { hp: 1, laser: 1 },
-  italo: { stab4: 1, laser: 1, rev: 1 },
-  cosmic: { noRiser: 1, swell: 1, wash: 1, kickOut: 1 },
-  garage: { hp: 1, rev: 1 },
-  jack: { hp: 1 },
-  rink: { noRiser: 1, roll: 'conga', stab4: 1, swell: 1 },
-  sunset: { roll: 'snare', stab4: 1, swell: 1, kickOut: 1, rev: 1 }
-};
+const PACK_EPIC = packTab('epic');
 function packEpic(at) {
   const pk = curPack();
   if (!pk || !packMv()) return;
@@ -756,37 +991,14 @@ function packMove(P, k, v) {
 }
 /* plan time: the pack re-casts the block (parts, filter), remakes the BREAK with its own way out, lets the beat breathe on repeats and places its fills */
 /* v1.1 A1 the pack's effect story: a flanger sweep on the big build into the PEAK, a slow phaser over the BREAK, phased hats in the grooves */
-const PACK_A11 = {
-  modern: { chime: 1 },
-  cosmic: { chime: 1 },
-  garage: { ride: 1 },
-  jack: { ride: 1 },
-  philly: { ride: 1, timp: 1 }
-};
+const PACK_A11 = packTab('a11');
 /* v1.321 packs where bass and hook lock together in the hook sections (the disco and funky house ones; the hypnotic MUNICH, COSMIC and PLATEAU keep the bass apart) */
-const PACK_LOCK = { philly: 1, rink: 1, sunset: 1, modern: 1, italo: 1, garage: 1, jack: 1, paris: 1 };
+const PACK_LOCK = packTab('lock');
 /* v1.311 which part each pack shifts half a beat later, and where: the bass on the offbeat in the last PEAK (the house move), the chord stabs
    between the beats in GROOVE B, or the hook pushing against the beat the second time it comes. MUNICH and COSMIC keep everything in place */
-const PACK_SHIFT = {
-  paris: { p: 'bass', at: 'peak' },
-  jack: { p: 'bass', at: 'peak' },
-  plateau: { p: 'bass', at: 'peak' },
-  modern: { p: 'keys', at: 'grvB' },
-  garage: { p: 'keys', at: 'grvB' },
-  philly: { p: 'keys', at: 'grvB' },
-  sunset: { p: 'keys', at: 'grvB' },
-  italo: { p: 'lead', at: 'hook2' },
-  rink: { p: 'lead', at: 'hook2' }
-};
-const PACK_PARTY = { philly: { brk: 1 }, rink: { brk: 1, land: 1 }, jack: { whistle: 1 }, modern: { land: 1 } };
-const PACK_FX = {
-  paris: { build: 'flanger', groove: 'hatsph' },
-  munich: { build: 'flanger' },
-  italo: { build: 'flanger' },
-  cosmic: { brk: 'phaser' },
-  jack: { groove: 'hatsph' },
-  modern: { brk: 'phaserLite' }
-};
+const PACK_SHIFT = packTab('shift');
+const PACK_PARTY = packTab('party');
+const PACK_FX = packTab('fx');
 function fxMark(P, kind) {
   if (kind === 'flanger')
     P.forEach((b, i) => {
@@ -813,28 +1025,16 @@ function fxMark(P, kind) {
    STRIP-DOWN: in these packs the four bars before the last PEAK are only the kick and the hook */
 /* PACK HANDS (v1.006): which filter each pack rides, and where. rise: the HOOK block opens the filter bar by bar; dip: the BREAK closes it, then opens it again;
    wave: VERSE B closes it halfway and back; close: the OUTRO closes it to the end. Twenty documented dance records: knob moves played by hand carry acid, filter house and deep house */
-const PACK_HAND = {
-  paris: { rise: 'lead', dip: 'keys', wave: 'keys', close: 'keys' },
-  modern: { rise: 'lead', dip: 'keys' },
-  philly: { rise: 'hstr', close: 'hstr' },
-  munich: { rise: 'bass', dip: 'bass', wave: 'bass', close: 'bass' },
-  italo: { rise: 'lead', wave: 'bass' },
-  cosmic: { rise: 'hstr', dip: 'keys', close: 'keys' },
-  garage: { dip: 'keys', wave: 'keys' },
-  jack: { rise: 'lead', dip: 'lead', wave: 'lead' },
-  rink: { rise: 'lead', close: 'keys' },
-  sunset: { rise: 'lead', dip: 'keys' },
-  plateau: { wave: 'keys', dip: 'keys', close: 'keys' }
-};
+const PACK_HAND = packTab('hand');
 /* BASS BREAK (v1.007): in these packs the BREAK strips the song to the bass alone, then the band comes back one part at a time:
    bass, then hats, then guitar, then chords and the kick. The bass never stops (the classic disco breakdown, and the long break of late-90s filter house) */
 /* v1.104 FLY-IN packs: a part that comes in plays its first note a 16th early (see barStart). The house packs only: the disco packs keep their band timing */
-const PACK_FLY = { modern: 1, paris: 1, jack: 1, plateau: 1 };
+const PACK_FLY = packTab('fly');
 const packFly = () => {
   const pk = curPack();
   return !!(pk && S.packMoves !== false && PACK_FLY[pk.id]);
 };
-const PACK_BASSBRK = { philly: 1, rink: 1, modern: 1, paris: 1, sunset: 1, jack: 1 }; /* v1.102 jack: the break keeps its percussion */
+const PACK_BASSBRK = packTab('bassBrk'); /* v1.102 jack: the break keeps its percussion */
 const packBassBrk = () => {
   const pk = curPack();
   return !!(pk && S.packMoves !== false && PACK_BASSBRK[pk.id]);
@@ -875,9 +1075,9 @@ function handPlan(P, k, pk) {
   });
 }
 const PACK_VAMP = {} /* v1.415 Wim: dropped NEW CHORDS from the song packs (was munich, italo, rink, sunset, philly, modern, cosmic, plateau) */,
-  PACK_STRIP = { munich: 1, italo: 1, rink: 1, garage: 1 };
+  PACK_STRIP = packTab('strip');
 /* BIG FINISH: in these packs the strings double the hook an octave up through the last PEAK (slow hooks only: a fast arp on strings turns to mush) */
-const PACK_STRDBL = { philly: 1, sunset: 1, rink: 1, italo: 1 };
+const PACK_STRDBL = packTab('strDbl');
 function finalPeak() {
   if (!S.auto) return false;
   const F = songOrder(),
@@ -925,20 +1125,14 @@ function pkKn(k) {
    BASS TEASE: the two bars before the drop into the PEAK, only the bass, muffled; it opens on the drop (BUILD knob: off at NONE / SMALL).
    FALSE DROP: in the BREAK a rise, a cut... and the break goes on (MOVES knob: off at STEADY / FEW).
    SOLO: the second GROOVE B hands the hook's place to an improvised lead over the chords. */
-const PACK_KEYUP = { philly: 1, rink: 1, sunset: 1, italo: 1, munich: 1, modern: 1, paris: 1 },
-  PACK_ECHOOUT = { cosmic: 1, paris: 1, modern: 1, plateau: 1, garage: 1 },
-  PACK_TEASE = { jack: 1, garage: 1, modern: 1, paris: 1, rink: 1 },
-  PACK_FALSE = { italo: 1, munich: 1, modern: 1, sunset: 1 },
+const PACK_KEYUP = packTab('keyUp'),
+  PACK_ECHOOUT = packTab('echoOut'),
+  PACK_TEASE = packTab('tease'),
+  PACK_FALSE = packTab('falseDrop'),
   /* v1.133 into the PEAK: stop = the band drops out for the last bar, rev = a reversed crash swells into the drop */
-  PACK_TRANS = { philly: 'rev', munich: 'rev', rink: 'rev', italo: 'stop+rev', modern: 'stop+rev', paris: 'stop', jack: 'stop', plateau: 'stop', sunset: 'rev', garage: 'rev', cosmic: 'rev' },
+  PACK_TRANS = packTab('trans'),
   /* [sound, the layer it stands for]: if you muted or skipped that layer, the solo falls back on your hook's own sound */
-  PACK_SOLO = {
-    philly: ['dxstrings', 'hstr'],
-    rink: ['dxclav', 'chank'],
-    italo: ['moroder', 'lead'],
-    paris: ['frenchfilter', 'chank'],
-    munich: ['minilead', 'lead']
-  };
+  PACK_SOLO = packTab('solo');
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
@@ -975,6 +1169,9 @@ function packPlan(P, k, v) {
       if (e) b.arpE = e;
     });
   }
+  if (S.packMoves !== false && S.auto) runShape(P, k);
+  /* v1.430 VERSE LINE: the verses get the strings playing the hook, simplified (verseLine in 50-sequencer.js), where neither the hook nor the strings play */
+  if (S.packMoves !== false && S.auto && (k === 2 || k === 3)) P.forEach(b => (b.verseLine = true));
   handPlan(P, k, pk);
   if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand)) {
     const N = P.length;
@@ -1686,7 +1883,7 @@ function applyBuild(id, at) {
    - builds open the filter (72% of the builds on the records); a build that doesn't already gets a low-pass that opens over its last 4 bars
    - drum rolls are an accent of the packs whose style they are, not of every build
    - the kick leaves for 2 bars only in paris and cosmic; elsewhere for the last bar of a build at most */
-const ROLL_PACKS = { modern: 1, philly: 1, rink: 1, sunset: 1 },
+const ROLL_PACKS = packTab('rolls'),
   KICK_LONG = { paris: 1, cosmic: 1 };
 function packOpen(at, pk) {
   if (S.packMoves === false) return;

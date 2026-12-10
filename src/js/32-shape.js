@@ -120,19 +120,7 @@ const strReg = base => clamp(base + 0.3 * toneT('hstr') + 0.25 * ((S.evoNow && S
 /* ---------- EVOLVE, every bar ---------- */
 S.wan = {};
 S.evoNow = {};
-const PACK_STORY = {
-  philly: 'strings',
-  munich: 'brighten',
-  italo: 'brighten',
-  paris: 'openMix',
-  garage: 'creep',
-  jack: 'creep',
-  cosmic: 'space',
-  rink: 'gentle',
-  modern: 'gentle',
-  sunset: 'gentle',
-  plateau: 'openMix'
-};
+const PACK_STORY = packTab('story');
 const STORY_NAME = {
   strings: 'strings grow',
   brighten: 'gets brighter',

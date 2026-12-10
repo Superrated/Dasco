@@ -467,7 +467,7 @@ const WORLDS = {
   },
   /* the tempo cards name a style: that style is the world (two of them can go two ways) */
   BPM_WORLD = { 100: ['boogie'], 108: ['cosmic'], 116: ['live'], 120: ['boogie', 'italo'], 124: ['french'], 127: ['ny', 'italo'] },
-  PACK_WORLD = { philly: 'live', rink: 'live', modern: 'boogie', sunset: 'cosmic', cosmic: 'cosmic', munich: 'italo', italo: 'italo', paris: 'french', plateau: 'french', garage: 'ny', jack: 'ny' },
+  PACK_WORLD = packTab('world'),
   /* v1.184 the scales each world leans on (out of 100) */
   WORLD_SCALES = {
     live: { dorian: 35, aeolian: 20, ionian: 20, mixolydian: 20, harmonic: 3, phrygian: 2 },

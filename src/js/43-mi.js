@@ -133,7 +133,7 @@ const LPMUL = {
   hstr: { obx: 0.75, polysix: 0.85, glass: 0.9, orch: 0.9 }
 };
 /* v1.013 AIR: the contemporary packs sound brighter than the classic ones (the 2019-2023 disco and house hits are shinier): chords, hook, strings and guitar open their filters further */
-const PACK_AIR = { modern: 1.55, garage: 1.4 },
+const PACK_AIR = packTab('air'),
   packAir = p =>
     S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank')
       ? PACK_AIR[S.pack]

@@ -926,9 +926,51 @@ function mutSeed(seed, a, r) {
   }
   return o;
 }
+/* v1.430 GROOVE B is written from A, one notch up, so it sounds like the same band lifting rather than a different one: the hats open on the
+   offbeats and fill in the 16ths, the percussion answers on the last 16th of each beat, the bass pops up an octave on empty offbeats, the chord
+   on the 1 of bars 2 and 4 is pushed a 16th early, the guitar digs in a little. The hook and the strings stay as they are (their own variety lives in the song) */
+const B_LIFT = {
+  drums: A =>
+    A.map((e, s) => {
+      const x = { ...(e || {}) };
+      if (s % 4 === 2 && !x.sn && !x.cl) {
+        x.oh = Math.max(x.oh || 0, 0.82);
+        delete x.ch;
+      } else if (s % 2 === 1 && !x.ch && !x.oh) x.ch = 0.42;
+      return x;
+    }),
+  perc: A =>
+    A.map((e, s) => {
+      const x = { ...(e || {}) };
+      if (s % 4 === 3 && !Object.keys(x).length) x[s % 8 === 7 ? 'lo' : 'hi'] = 0.62;
+      return x;
+    }),
+  bass: A =>
+    A.map((e, s) => {
+      if (e) return e;
+      const pv = A[(s + A.length - 1) % A.length],
+        lp = A[(s + A.length - 2) % A.length];
+      return s % 4 === 2 && s % 16 >= 8 && !(pv && pv.len > 1) && !(lp && lp.len > 2)
+        ? { tone: 'o', len: 1, v: 0.72 }
+        : null;
+    }),
+  keys: A => {
+    const B = A.slice();
+    [16, 48].forEach(s => {
+      if (B[s] && !B[s - 1] && !B[s - 2]) {
+        B[s - 1] = { ...B[s], len: (B[s].len || 1) + 1 };
+        B[s] = null;
+      }
+    });
+    return B;
+  },
+  chank: A => A.map(e => (e && e.v ? { ...e, v: Math.min(1, e.v * 1.08) } : e))
+};
 function makeB(p) {
   const P = S.players[p];
   if (P.kept) return P.pat;
+  if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat);
+  if (p === 'lead' || p === 'hstr') return P.pat;
   const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
   const cand = GEN[p](mutSeed(S.seed, 0.35, rng(P.rs + 7)), dens, rng(P.rs + 13)),
     r = rng(P.rs + 29);

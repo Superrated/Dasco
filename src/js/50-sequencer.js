@@ -831,6 +831,13 @@ function schedStep(t) {
         }
       else PLAY[p](x);
     }
+  /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple) */
+  if (!rest && track && b && b.verseLine && !b.hook && !b.strings)
+    try {
+      verseLine(x);
+    } catch (e) {
+      quiet(e);
+    }
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
   if (!rest && S.hookDbl && !x.on('bass') && x.on('lead')) {
     x.shadowOnly = true;
@@ -929,7 +936,7 @@ const RIDE_STYLE = {
 };
 /* v1.323 the ride on the PEAK only where it fits (Wim's ratings: SUNSET 10, MODERN 9, ITALO 9, JACK 8, ROLLER BOOGIE 8; PHILLY 5, MUNICH 4,
    COSMIC 4 and GARAGE 7 play their peak without it) */
-const RIDE_PACKS = { sunset: 1, modern: 1, italo: 1, jack: 1, rink: 1 };
+const RIDE_PACKS = packTab('ridePk');
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
   return [p[bs % p.length], pan];
@@ -2223,4 +2230,63 @@ function voiceNotes(n, inv, open) {
   }
   if (inv === 3) n = n.map(m => (m + 5 > 79 ? m : m + (n[0] < 55 ? 12 : 0)));
   return n;
+}
+
+/* v1.430 THE HOOK, SIMPLIFIED: one note a beat at most (the one on the beat, an accented one, or the first), each held until the next,
+   repeats merged into one long note, never shorter than an 8th. An arp gives the highest note of each beat instead, so it becomes a slow
+   melody on top. The VERSE LINE plays it on the strings; the notes are the hook's own chord tones, so it follows the chords as the hook does */
+const HS_CACHE = { src: null, out: null };
+function hookSimple() {
+  const A = patFor('lead', 'A');
+  if (HS_CACHE.src === A) return HS_CACHE.out;
+  const n = A.length || 64,
+    out = Array(n).fill(null);
+  let last = null;
+  for (let q = 0; q < n; q += 4) {
+    let pick = null;
+    const beat = [];
+    for (let s = q; s < q + 4; s++) {
+      const e = A[s];
+      if (!e) continue;
+      beat.push([s, e]);
+      if (!pick || (s === q && pick[0] !== q) || ((e.acc || e.ak) && !(pick[1].acc || pick[1].ak))) pick = [s, e];
+    }
+    if (!pick) continue;
+    const arp = pick[1].arp != null,
+      id = arp ? 'arp' + q : JSON.stringify([pick[1].c, pick[1].i, pick[1].sd, pick[1].mo, pick[1].ac]);
+    if (last && last.id === id && !arp) continue;
+    last = { s: pick[0], id, e: pick[1], beat: arp ? beat : null };
+    out[pick[0]] = last;
+  }
+  /* each note lasts until the next one (at least an 8th, at most a bar) */
+  const on = out.map((x, s) => (x ? s : -1)).filter(s => s >= 0);
+  on.forEach((s, k) => {
+    const nx = k + 1 < on.length ? on[k + 1] : on[0] + n;
+    out[s].len = Math.max(2, Math.min(16, nx - s));
+  });
+  HS_CACHE.src = A;
+  HS_CACHE.out = out;
+  return out;
+}
+/* the pitch of one hook note, the way the hook's own player works it out (without its per-note touches) */
+function hookPitchOf(e, ci, s) {
+  return e.c != null
+    ? scStep(chordTone(ci, e.c, 50), e.sd) + 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12))
+    : e.arp != null
+      ? arpPitch(e, ci, s)
+      : e.mo != null
+        ? snap(pcNear((S.key + CH[ci].off) % 12, 60) + e.mo)
+        : leadPitch(e);
+}
+function verseLine(x) {
+  const H = S.players.hstr,
+    L = S.players.lead;
+  if (!H || H.mute || !L || L.mute || !S.walk.cur.hstr || !S.walk.cur.lead) return;
+  const N = hookSimple(),
+    e = N[x.s % N.length];
+  if (!e) return;
+  let m = e.beat ? Math.max(...e.beat.map(([s, q]) => hookPitchOf(q, x.ci, s))) : hookPitchOf(e.e, x.ci, x.s);
+  while (m < 62) m += 12;
+  while (m > 81) m -= 12;
+  hsNote(x.t + x.sw, m, e.len * x.d * 0.92, false, 0.62);
 }
