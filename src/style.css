@@ -5972,3 +5972,25 @@ header #bMenu {
   font-size: 12px;
   line-height: 1.35;
 }
+/* v1.424 the bass clef on hooks made from the bassline */
+.wcard .bbadge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wcard .bbadge svg {
+  width: 13px;
+  height: 13px;
+  fill: var(--c);
+  stroke: var(--c);
+}
+.wcard.frombass b {
+  padding-right: 20px;
+}

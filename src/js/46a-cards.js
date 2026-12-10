@@ -683,7 +683,8 @@ function card(p, free) {
             lo = H.r === 'ARP' || H.r === 'CHOP' ? 0.3 : 0.55;
           return 0.35 + 0.65 * (g >= lo ? 1 : Math.exp(-Math.pow((lo - g) / 0.2, 2)));
         };
-      const ok = HOOK_LIB.map((H, i) => i).filter(hookDealOk),
+      /* v1.424 the hooks made from the bassline come from bassCard (47-groove.js), one in every deal that fits the bass */
+      const ok = HOOK_LIB.map((H, i) => i).filter(i => hookDealOk(i) && !HOOK_LIB[i].shadow),
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;

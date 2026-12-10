@@ -30,6 +30,14 @@ function markSwap() {
     quiet(e);
   }
 }
+/* v1.424 the bass clef badge (drawn, so every phone shows the same one) */
+function bassBadge() {
+  const s = el('span', 'bbadge');
+  s.style.setProperty('--c', COL.bass);
+  s.innerHTML =
+    '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="7" r="2.2"/><path d="M4 6.5C4 3 12 2.5 12 7.5C12 12.5 8 15 3 17" fill="none" stroke-width="2" stroke-linecap="round"/><circle cx="15.5" cy="5.5" r="1.4"/><circle cx="15.5" cy="10" r="1.4"/></svg>';
+  return s;
+}
 function buildWalk() {
   const st = $('#wsteps');
   st.textContent = '';
@@ -321,6 +329,12 @@ function refreshWalkNow() {
               ? !!(SMP && SMP.lid === c.lid && S.smp.on)
               : !off && cur && cur.title === c.title && cur.sub === c.sub && cur.rs === c.rs;
         const b = el('button', 'wcard' + (on ? ' on' : '') + (S.qCard === c ? ' q' : ''));
+        /* v1.424 a hook made from the bassline wears a small bass clef in the bass colour */
+        if (fromBass(c)) {
+          b.classList.add('frombass');
+          b.title = 'Made from your bassline';
+          b.append(bassBadge());
+        }
         b.append(
           el('b', '', (c.fav ? '★ ' : '') + c.title),
           el('small', '', p === 'bpm' && c.short ? c.short : cardSub(c)),

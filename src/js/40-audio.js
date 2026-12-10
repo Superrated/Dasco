@@ -1075,7 +1075,7 @@ const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
     ? S.pgrit[p]
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
-      ? KEYS_CHAR[sndId('keys')][0] * 0.55 /* v1.336/338 Wim: less drive on the chords (twice) */
+      ? KEYS_CHAR[sndId('keys')][0] * 0.45 /* v1.336/338 Wim: less drive on the chords (twice); v1.424 a tad less again (0.55 -> 0.45) */
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
         ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.07) /* v1.327 Wim: more warm distortion on every hook sound */
         : p === 'lead' ? 0.47 : GRIT_DEF[p];

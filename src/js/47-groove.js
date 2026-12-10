@@ -103,7 +103,6 @@ const HOOK_FRESH = [
   'ONE NOTE PUSH',
   'ONE NOTE STAB',
   'ONE NOTE GALLOP',
-  'BASS SHADOW',
   'AND OF FOUR',
   'PUSH RIFF',
   'ANTICIPATE',
@@ -125,7 +124,66 @@ const WARM_BASS = [
   'muted',
   'odyssey'
 ];
+/* v1.424 HOOKS MADE FROM THE BASSLINE. The bass decides which fit: 'riff', 'pulse' or 'long' (held, dub, evolving); null when there is no bass
+   to follow (none picked, muted, or fewer than four notes). pulse: ONE-NOTE PUMP and MOOG SEQUENCE; long: DUB HOLD and EVOLVING */
+function bassGroup() {
+  const B = S.players.bass;
+  if (!(B && B.spec && !B.mute) || (B.pat || []).filter(e => e && !e.ghost).length < 4) return null;
+  const st = bassStyle();
+  /* bassStyle() already maps the old names (held = dub, pulse = one) */
+  return ['one', 'moog'].includes(st) ? 'pulse' : ['dub', 'evolve'].includes(st) ? 'long' : 'riff';
+}
+const fromBass = c => !!(c && c.p === 'lead' && c.f && c.f.hook != null && (hookOf(c.f) || {}).shadow);
+/* one card made from the bassline that fits the bass: not the one you are playing now, on a hook sound the other cards in the deal do not use */
+function bassCard(g, used) {
+  const cur = hookOf(S.players.lead && S.players.lead.spec),
+    ids = HOOK_LIB.map((H, i) => i).filter(
+      i =>
+        HOOK_LIB[i].shadow &&
+        !HOOK_LIB[i].own &&
+        (HOOK_LIB[i].fits || ['riff']).includes(g) &&
+        !(cur && cur.n === HOOK_LIB[i].n)
+    );
+  if (!ids.length) return null;
+  const h = rnd(ids),
+    H = HOOK_LIB[h],
+    W = worldNow(),
+    all = SOUNDS.lead.map(x => x[0]),
+    free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
+    pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
+    snd = rnd(pool.length ? pool : all);
+  return {
+    p: 'lead',
+    rs: rint(),
+    dens: 0.45,
+    snd,
+    f: { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+    title: H.n,
+    sub: (H.r || 'riff').toLowerCase() + ' · ' + H.d + ' · ' + (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1]
+  };
+}
+/* the picture of a card made from the bassline: what it plays over the first two bars of the bass, higher for higher chord tones */
+function bassCardPat(H) {
+  const T = { 0: 0, l: 0, L: 1, 2: 1, m: 2, 3: 2, 4: 3, d: 3, 5: 4, 6: 5, b: 5, o: 6, h: 7 },
+    B = (S.players.bass && S.players.bass.pat) || [],
+    k = H.shadow,
+    at = s => {
+      for (let i = s; i >= 0; i--) if (B[i] && !B[i].ghost) return T[B[i].tone] ?? 3;
+      return 3;
+    },
+    on = s => B[s] && !B[s].ghost;
+  return Array.from({ length: 32 }, (_, s) => {
+    if (k === 'answer') return s % 4 === 2 ? { c: Math.min(7, at(s) + 2) } : null;
+    if (k === 'twinkle') return { c: Math.min(7, at(s) + [0, 3, 2, 3][s % 4]) };
+    if (k === 'glow') return on(s) ? { c: Math.min(7, at(s) + 2) } : null;
+    if (k === 'echo') return s >= 24 && on(s - 8) ? { c: Math.min(7, at(s - 8) + 2) } : null;
+    if (!on(s) || (k === 'stab' && s % 2)) return null;
+    return { c: at(s) + (k === 'high' ? 1 : 0) };
+  });
+}
 function previewPat(c) {
+  /* v1.424 a card made from the bassline shows what it plays over the real bass */
+  if (fromBass(c)) return bassCardPat(hookOf(c.f));
   const P = S.players[c.p],
     keep = { spec: P.spec, rs: P.rs, dens: P.dens, bs: S.bassStyle, hk: S.hookKind };
   P.spec = c.f;
@@ -270,6 +328,15 @@ function dealFit(p) {
       }
     }
   }
+  /* v1.424 every hook deal holds one card made from the bassline that fits the bass (it takes the third best card's place, the wild card stays) */
+  const bg = p === 'lead' ? bassGroup() : null;
+  if (bg && out.length >= 3) {
+    const bc = bassCard(
+      bg,
+      out.map(c => c.snd)
+    );
+    if (bc) out[2] = bc;
+  }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
   if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
@@ -282,7 +349,7 @@ function dealFit(p) {
   /* v1.194 RUNS: about one card in three (bass, hook, chords, guitar, strings) plays a little run or flourish at the end of its phrases */
   if (['bass', 'lead', 'chank', 'hstr'].includes(p))
     out.forEach(c => {
-      if (c.f && !c.mem && !c.mine && Math.random() < 0.3) {
+      if (c.f && !c.mem && !c.mine && !fromBass(c) && Math.random() < 0.3) {
         c.f.runs = 1;
         c.sub += ' · ✨ flourish';
       }

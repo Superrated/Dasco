@@ -1081,27 +1081,7 @@ function drawKnobs(p) {
     );
     tools.append(fb);
   }
-  if (p === 'lead') {
-    const hb = kchip(
-      'cyc',
-      'FOLLOWS',
-      S.hookDbl ? 'THE BASS' : 'OWN LINE',
-      () => {
-        S.hookDbl = !S.hookDbl;
-        kset(hb, S.hookDbl ? 'THE BASS' : 'OWN LINE', S.hookDbl);
-        sgtSay(
-          S.hookDbl
-            ? ['dub', 'held', 'evolve', 'pulse'].includes(bassStyle())
-              ? 'Long bass notes make a sleepy shadow. Try a bass with a riff.'
-              : 'The hook plays the bass riff, up high. That is doubling.'
-            : 'The hook plays its own line again.'
-        );
-        saveSoon();
-      },
-      S.hookDbl
-    );
-    tools.append(hb);
-  }
+  /* v1.424 the hook's FOLLOWS THE BASS button is gone: the BASS SHADOW cards (one in every hook deal when the bass has a riff) do it */
   if (p === 'lead') {
     /* v1.2 the SCALE chip (5 / 7 notes) is gone, one button less: 🎯 FIT in the writer and HUM IT keeps notes off the chords' toes now */
     const arp = hookKind() === 'arp';
@@ -1347,7 +1327,7 @@ function drawKnobs(p) {
     }
     /* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */ S.smpBuild = null;
   }
-  /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
+  /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
      The buttons themselves move into the sheet, so they work exactly as before */
   /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
   /* v1.311 the bass as well: HUM IT joined, so REPEATS and ANSWERS HOOK moved under ⋯ MORE */

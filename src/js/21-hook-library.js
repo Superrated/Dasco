@@ -2644,7 +2644,8 @@ const HOOK_SND = {
   PIANO: ['glowkeys', 'glasskeys', 'kalimba', 'pluckbell', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
   CHOP: ['m1organ', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'junopoly', 'dxclav', 'dxhammond']
 };
-/* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the events only draw the card) */
+/* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the card shows the real bass riff).
+   v1.424 SHADOW STABS and HIGH SHADOW (end of this file) are its variants; they and the other hooks made from the bassline are dealt by bassCard (47-groove.js), not at random */
 HOOK_LIB.push({
   n: 'BASS SHADOW',
   r: 'RIFF',
@@ -2961,3 +2962,48 @@ HOOK_LIB.forEach(H => {
     }
   ].forEach(H => HOOK_LIB.push({ mode: 'chord', snd: [], ...H }));
 }
+/* v1.424 HOOKS MADE FROM THE BASSLINE (shadow = how, fits = the basses they are dealt over: riff, pulse or long; the BASS SHADOW kinds fit a riff).
+   They have no line of their own: the sequencer works them out from the bass as it plays (bassDerived in 50-sequencer.js), the card shows them with a
+   bass badge. SHADOW STABS: only the bass notes on the 8ths, short. HIGH SHADOW: the riff one octave higher still. UPSTAIRS PUMP (pulse basses): the bass
+   note two octaves up on the offbeats, where the pulse leaves gaps. BASS GLOW (long notes): the bass note held up high, moving when the bass moves.
+   BASS TWINKLE (long notes): the bass note up high as a 16th figure, root, octave, fifth, octave. BASS ECHO (any bass): the second half of every
+   second bar repeats the bass notes of its first half, up high. Added last, so the hooks before them keep their numbers in old grooves */
+HOOK_LIB.push(
+  {
+    n: 'SHADOW STABS',
+    r: 'RIFF',
+    d: "short stabs on the bass riff's 8th notes",
+    mode: 'chord',
+    shadow: 'stab',
+    ev: []
+  },
+  { n: 'HIGH SHADOW', r: 'RIFF', d: 'the bass riff, one octave higher still', mode: 'chord', shadow: 'high', ev: [] },
+  {
+    n: 'UPSTAIRS PUMP',
+    r: 'RIFF',
+    d: 'the bass note up high, on the offbeats',
+    mode: 'chord',
+    shadow: 'answer',
+    fits: ['pulse'],
+    ev: []
+  },
+  { n: 'BASS GLOW', r: 'RIFF', d: 'the bass note held up high', mode: 'chord', shadow: 'glow', fits: ['long'], ev: [] },
+  {
+    n: 'BASS TWINKLE',
+    r: 'ARP',
+    d: 'the bass note up high in 16ths',
+    mode: 'chord',
+    shadow: 'twinkle',
+    fits: ['long'],
+    ev: []
+  },
+  {
+    n: 'BASS ECHO',
+    r: 'CALL',
+    d: 'echoes the bass, up high, every 2nd bar',
+    mode: 'chord',
+    shadow: 'echo',
+    fits: ['riff', 'pulse', 'long'],
+    ev: []
+  }
+);

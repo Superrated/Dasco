@@ -5991,6 +5991,28 @@ header #bMenu {
   font-size: 12px;
   line-height: 1.35;
 }
+/* v1.424 the bass clef on hooks made from the bassline */
+.wcard .bbadge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wcard .bbadge svg {
+  width: 13px;
+  height: 13px;
+  fill: var(--c);
+  stroke: var(--c);
+}
+.wcard.frombass b {
+  padding-right: 20px;
+}
 
 </style>
 </head>
@@ -10947,7 +10969,8 @@ const HOOK_SND = {
   PIANO: ['glowkeys', 'glasskeys', 'kalimba', 'pluckbell', 'junopoly', 'dxbell', 'nupluck', 'junopluck', 'dxepiano'],
   CHOP: ['m1organ', 'garageorgan', 'talkbox', 'lofistab', 'nupluck', 'junopoly', 'dxclav', 'dxhammond']
 };
-/* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the events only draw the card) */
+/* BASS SHADOW: the hook has no line of its own, it plays the bass riff up high (the sequencer reads H.shadow; the card shows the real bass riff).
+   v1.424 SHADOW STABS and HIGH SHADOW (end of this file) are its variants; they and the other hooks made from the bassline are dealt by bassCard (47-groove.js), not at random */
 HOOK_LIB.push({
   n: 'BASS SHADOW',
   r: 'RIFF',
@@ -11264,6 +11287,51 @@ HOOK_LIB.forEach(H => {
     }
   ].forEach(H => HOOK_LIB.push({ mode: 'chord', snd: [], ...H }));
 }
+/* v1.424 HOOKS MADE FROM THE BASSLINE (shadow = how, fits = the basses they are dealt over: riff, pulse or long; the BASS SHADOW kinds fit a riff).
+   They have no line of their own: the sequencer works them out from the bass as it plays (bassDerived in 50-sequencer.js), the card shows them with a
+   bass badge. SHADOW STABS: only the bass notes on the 8ths, short. HIGH SHADOW: the riff one octave higher still. UPSTAIRS PUMP (pulse basses): the bass
+   note two octaves up on the offbeats, where the pulse leaves gaps. BASS GLOW (long notes): the bass note held up high, moving when the bass moves.
+   BASS TWINKLE (long notes): the bass note up high as a 16th figure, root, octave, fifth, octave. BASS ECHO (any bass): the second half of every
+   second bar repeats the bass notes of its first half, up high. Added last, so the hooks before them keep their numbers in old grooves */
+HOOK_LIB.push(
+  {
+    n: 'SHADOW STABS',
+    r: 'RIFF',
+    d: "short stabs on the bass riff's 8th notes",
+    mode: 'chord',
+    shadow: 'stab',
+    ev: []
+  },
+  { n: 'HIGH SHADOW', r: 'RIFF', d: 'the bass riff, one octave higher still', mode: 'chord', shadow: 'high', ev: [] },
+  {
+    n: 'UPSTAIRS PUMP',
+    r: 'RIFF',
+    d: 'the bass note up high, on the offbeats',
+    mode: 'chord',
+    shadow: 'answer',
+    fits: ['pulse'],
+    ev: []
+  },
+  { n: 'BASS GLOW', r: 'RIFF', d: 'the bass note held up high', mode: 'chord', shadow: 'glow', fits: ['long'], ev: [] },
+  {
+    n: 'BASS TWINKLE',
+    r: 'ARP',
+    d: 'the bass note up high in 16ths',
+    mode: 'chord',
+    shadow: 'twinkle',
+    fits: ['long'],
+    ev: []
+  },
+  {
+    n: 'BASS ECHO',
+    r: 'CALL',
+    d: 'echoes the bass, up high, every 2nd bar',
+    mode: 'chord',
+    shadow: 'echo',
+    fits: ['riff', 'pulse', 'long'],
+    ev: []
+  }
+);
 /* ===== 22-pattern-libraries.js ===== */
 /* percussion velocity maps */
 const PERC_T = {
@@ -18223,7 +18291,7 @@ const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
     ? S.pgrit[p]
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
-      ? KEYS_CHAR[sndId('keys')][0] * 0.55 /* v1.336/338 Wim: less drive on the chords (twice) */
+      ? KEYS_CHAR[sndId('keys')][0] * 0.45 /* v1.336/338 Wim: less drive on the chords (twice); v1.424 a tad less again (0.55 -> 0.45) */
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
         ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.07) /* v1.327 Wim: more warm distortion on every hook sound */
         : p === 'lead' ? 0.47 : GRIT_DEF[p];
@@ -27079,7 +27147,8 @@ function card(p, free) {
             lo = H.r === 'ARP' || H.r === 'CHOP' ? 0.3 : 0.55;
           return 0.35 + 0.65 * (g >= lo ? 1 : Math.exp(-Math.pow((lo - g) / 0.2, 2)));
         };
-      const ok = HOOK_LIB.map((H, i) => i).filter(hookDealOk),
+      /* v1.424 the hooks made from the bassline come from bassCard (47-groove.js), one in every deal that fits the bass */
+      const ok = HOOK_LIB.map((H, i) => i).filter(i => hookDealOk(i) && !HOOK_LIB[i].shadow),
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
@@ -27569,6 +27638,14 @@ function markSwap() {
     quiet(e);
   }
 }
+/* v1.424 the bass clef badge (drawn, so every phone shows the same one) */
+function bassBadge() {
+  const s = el('span', 'bbadge');
+  s.style.setProperty('--c', COL.bass);
+  s.innerHTML =
+    '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="7" r="2.2"/><path d="M4 6.5C4 3 12 2.5 12 7.5C12 12.5 8 15 3 17" fill="none" stroke-width="2" stroke-linecap="round"/><circle cx="15.5" cy="5.5" r="1.4"/><circle cx="15.5" cy="10" r="1.4"/></svg>';
+  return s;
+}
 function buildWalk() {
   const st = $('#wsteps');
   st.textContent = '';
@@ -27860,6 +27937,12 @@ function refreshWalkNow() {
               ? !!(SMP && SMP.lid === c.lid && S.smp.on)
               : !off && cur && cur.title === c.title && cur.sub === c.sub && cur.rs === c.rs;
         const b = el('button', 'wcard' + (on ? ' on' : '') + (S.qCard === c ? ' q' : ''));
+        /* v1.424 a hook made from the bassline wears a small bass clef in the bass colour */
+        if (fromBass(c)) {
+          b.classList.add('frombass');
+          b.title = 'Made from your bassline';
+          b.append(bassBadge());
+        }
         b.append(
           el('b', '', (c.fav ? '★ ' : '') + c.title),
           el('small', '', p === 'bpm' && c.short ? c.short : cardSub(c)),
@@ -29469,27 +29552,7 @@ function drawKnobs(p) {
     );
     tools.append(fb);
   }
-  if (p === 'lead') {
-    const hb = kchip(
-      'cyc',
-      'FOLLOWS',
-      S.hookDbl ? 'THE BASS' : 'OWN LINE',
-      () => {
-        S.hookDbl = !S.hookDbl;
-        kset(hb, S.hookDbl ? 'THE BASS' : 'OWN LINE', S.hookDbl);
-        sgtSay(
-          S.hookDbl
-            ? ['dub', 'held', 'evolve', 'pulse'].includes(bassStyle())
-              ? 'Long bass notes make a sleepy shadow. Try a bass with a riff.'
-              : 'The hook plays the bass riff, up high. That is doubling.'
-            : 'The hook plays its own line again.'
-        );
-        saveSoon();
-      },
-      S.hookDbl
-    );
-    tools.append(hb);
-  }
+  /* v1.424 the hook's FOLLOWS THE BASS button is gone: the BASS SHADOW cards (one in every hook deal when the bass has a riff) do it */
   if (p === 'lead') {
     /* v1.2 the SCALE chip (5 / 7 notes) is gone, one button less: 🎯 FIT in the writer and HUM IT keeps notes off the chords' toes now */
     const arp = hookKind() === 'arp';
@@ -29735,7 +29798,7 @@ function drawKnobs(p) {
     }
     /* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */ S.smpBuild = null;
   }
-  /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, FOLLOWS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
+  /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
      The buttons themselves move into the sheet, so they work exactly as before */
   /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
   /* v1.311 the bass as well: HUM IT joined, so REPEATS and ANSWERS HOOK moved under ⋯ MORE */
@@ -31966,7 +32029,6 @@ const HOOK_FRESH = [
   'ONE NOTE PUSH',
   'ONE NOTE STAB',
   'ONE NOTE GALLOP',
-  'BASS SHADOW',
   'AND OF FOUR',
   'PUSH RIFF',
   'ANTICIPATE',
@@ -31988,7 +32050,66 @@ const WARM_BASS = [
   'muted',
   'odyssey'
 ];
+/* v1.424 HOOKS MADE FROM THE BASSLINE. The bass decides which fit: 'riff', 'pulse' or 'long' (held, dub, evolving); null when there is no bass
+   to follow (none picked, muted, or fewer than four notes). pulse: ONE-NOTE PUMP and MOOG SEQUENCE; long: DUB HOLD and EVOLVING */
+function bassGroup() {
+  const B = S.players.bass;
+  if (!(B && B.spec && !B.mute) || (B.pat || []).filter(e => e && !e.ghost).length < 4) return null;
+  const st = bassStyle();
+  /* bassStyle() already maps the old names (held = dub, pulse = one) */
+  return ['one', 'moog'].includes(st) ? 'pulse' : ['dub', 'evolve'].includes(st) ? 'long' : 'riff';
+}
+const fromBass = c => !!(c && c.p === 'lead' && c.f && c.f.hook != null && (hookOf(c.f) || {}).shadow);
+/* one card made from the bassline that fits the bass: not the one you are playing now, on a hook sound the other cards in the deal do not use */
+function bassCard(g, used) {
+  const cur = hookOf(S.players.lead && S.players.lead.spec),
+    ids = HOOK_LIB.map((H, i) => i).filter(
+      i =>
+        HOOK_LIB[i].shadow &&
+        !HOOK_LIB[i].own &&
+        (HOOK_LIB[i].fits || ['riff']).includes(g) &&
+        !(cur && cur.n === HOOK_LIB[i].n)
+    );
+  if (!ids.length) return null;
+  const h = rnd(ids),
+    H = HOOK_LIB[h],
+    W = worldNow(),
+    all = SOUNDS.lead.map(x => x[0]),
+    free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
+    pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
+    snd = rnd(pool.length ? pool : all);
+  return {
+    p: 'lead',
+    rs: rint(),
+    dens: 0.45,
+    snd,
+    f: { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+    title: H.n,
+    sub: (H.r || 'riff').toLowerCase() + ' · ' + H.d + ' · ' + (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1]
+  };
+}
+/* the picture of a card made from the bassline: what it plays over the first two bars of the bass, higher for higher chord tones */
+function bassCardPat(H) {
+  const T = { 0: 0, l: 0, L: 1, 2: 1, m: 2, 3: 2, 4: 3, d: 3, 5: 4, 6: 5, b: 5, o: 6, h: 7 },
+    B = (S.players.bass && S.players.bass.pat) || [],
+    k = H.shadow,
+    at = s => {
+      for (let i = s; i >= 0; i--) if (B[i] && !B[i].ghost) return T[B[i].tone] ?? 3;
+      return 3;
+    },
+    on = s => B[s] && !B[s].ghost;
+  return Array.from({ length: 32 }, (_, s) => {
+    if (k === 'answer') return s % 4 === 2 ? { c: Math.min(7, at(s) + 2) } : null;
+    if (k === 'twinkle') return { c: Math.min(7, at(s) + [0, 3, 2, 3][s % 4]) };
+    if (k === 'glow') return on(s) ? { c: Math.min(7, at(s) + 2) } : null;
+    if (k === 'echo') return s >= 24 && on(s - 8) ? { c: Math.min(7, at(s - 8) + 2) } : null;
+    if (!on(s) || (k === 'stab' && s % 2)) return null;
+    return { c: at(s) + (k === 'high' ? 1 : 0) };
+  });
+}
 function previewPat(c) {
+  /* v1.424 a card made from the bassline shows what it plays over the real bass */
+  if (fromBass(c)) return bassCardPat(hookOf(c.f));
   const P = S.players[c.p],
     keep = { spec: P.spec, rs: P.rs, dens: P.dens, bs: S.bassStyle, hk: S.hookKind };
   P.spec = c.f;
@@ -32133,6 +32254,15 @@ function dealFit(p) {
       }
     }
   }
+  /* v1.424 every hook deal holds one card made from the bassline that fits the bass (it takes the third best card's place, the wild card stays) */
+  const bg = p === 'lead' ? bassGroup() : null;
+  if (bg && out.length >= 3) {
+    const bc = bassCard(
+      bg,
+      out.map(c => c.snd)
+    );
+    if (bc) out[2] = bc;
+  }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
   if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
@@ -32145,7 +32275,7 @@ function dealFit(p) {
   /* v1.194 RUNS: about one card in three (bass, hook, chords, guitar, strings) plays a little run or flourish at the end of its phrases */
   if (['bass', 'lead', 'chank', 'hstr'].includes(p))
     out.forEach(c => {
-      if (c.f && !c.mem && !c.mine && Math.random() < 0.3) {
+      if (c.f && !c.mem && !c.mine && !fromBass(c) && Math.random() < 0.3) {
         c.f.runs = 1;
         c.sub += ' · ✨ flourish';
       }
@@ -38939,15 +39069,22 @@ const PLAY = {
       );
     /* v1.1 A4 DOUBLES BASS: the guitar plays the bass riff one or two octaves up, muted and picked */
     /* BASS SHADOW: the hook plays the bass riff on its own sound, shifted up by whole octaves so the riff keeps its shape (two parts, one riff) */
-    if (S.hookDbl && !e.ghost && x.on && x.on('lead') && !togOn(x)) {
+    /* v1.424 the card says how: SHADOW STABS only on the 8ths and short, HIGH SHADOW one octave higher (old grooves and BASS SHADOW: every note) */
+    const shv = S.hookDbl ? shadowKind() : null;
+    if (!e.ghost) {
+      BASS_NOW = { m, abs: S.abs, len: e.len || 1 };
+      BASS_HIST.set(S.abs, m);
+      BASS_HIST.delete(S.abs - 64);
+    }
+    if (SHADOW_DBL.has(shv) && !e.ghost && x.on && x.on('lead') && !togOn(x) && !(shv === 'stab' && x.s % 2)) {
       const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
       if (!(ev > 2 && x.bar % ev >= 2 && !hook4())) {
-        let sh = 12;
-        while (bassRoot(S.slots[0]) + sh < 57) sh += 12;
+        let sh = shv === 'high' ? 24 : 12;
+        while (bassRoot(S.slots[0]) + sh < (shv === 'high' ? 69 : 57)) sh += 12;
         leadNote(
           x.t + x.f('lead') + x.sw + (e.dt || 0) * x.d,
           m + sh + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0),
-          Math.min(e.len * x.d * 0.8, x.d * 4) * kn('lead', 'len', 1),
+          (shv === 'stab' ? x.d * 0.9 : Math.min(e.len * x.d * 0.8, x.d * 4)) * kn('lead', 'len', 1),
           0,
           { kind: hookTone(), nodbl: 1 }
         );
@@ -39152,7 +39289,7 @@ const PLAY = {
       }
       return;
     }
-    if (S.hookDbl) return;
+    if (S.hookDbl) return bassDerived(x);
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
     const e = x.pat('lead')[x.s];
@@ -39500,6 +39637,54 @@ function hookRole() {
     return (h && h.r) || '';
   } catch (e) {
     return '';
+  }
+}
+/* v1.424 which hook made from the bassline plays: 1 (BASS SHADOW, also old grooves), 'stab', 'high', 'answer', 'glow', 'twinkle', 'echo' */
+const SHADOW_DBL = new Set([1, 'stab', 'high']); /* the ones that double the bass note by note */
+let BASS_NOW = null; /* the bass note that sounds now: { m, abs, len } */
+const BASS_HIST = new Map(); /* abs step -> bass note, the last 4 bars (BASS ECHO) */
+function shadowKind() {
+  try {
+    const H = hookOf(S.players && S.players.lead && S.players.lead.spec);
+    return (H && H.shadow) || 1;
+  } catch (e) {
+    return 1;
+  }
+}
+/* v1.424 the hooks made from the bassline that do not double it note by note: worked out every 16th from the bass note that sounds */
+function bassDerived(x) {
+  const k = shadowKind();
+  if (SHADOW_DBL.has(k)) return;
+  const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
+  if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
+  const B = BASS_NOW;
+  if (!B || S.abs - B.abs > 32) return;
+  const up = (m, min) => {
+      while (m < min) m += 12;
+      return m + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0);
+    },
+    t = x.t + x.f('lead'),
+    L = kn('lead', 'len', 1),
+    op = { kind: hookTone(), nodbl: 1 };
+  if (k === 'answer') {
+    /* UPSTAIRS PUMP: the offbeat 8ths, where a pulse bass leaves its gaps */
+    if (x.s % 4 === 2) leadNote(t + x.sw, up(B.m + 24, 69), x.d * 1.1 * L, 0, op);
+  } else if (k === 'glow') {
+    /* BASS GLOW: one long note when the bass moves (a step late in a strip-down, where the bass is worked out after the hook) */
+    if (S.abs - B.abs <= 1 && !B.glow) {
+      B.glow = 1;
+      leadNote(t, up(B.m + 24, 64), Math.min(B.len, 16) * x.d * 0.95 * L, 0, op);
+    }
+  } else if (k === 'twinkle') {
+    /* BASS TWINKLE: root, octave, fifth, octave in 16ths, the in-between ones softer */
+    leadNote(t + (x.s % 2 ? x.sw : 0), up(B.m + 24, 64) + [0, 12, 7, 12][x.s % 4], x.d * 0.7 * L, 0, {
+      ...op,
+      vel: x.s % 2 ? 0.55 : 0.85
+    });
+  } else if (k === 'echo') {
+    /* BASS ECHO: the second half of every second bar repeats the bass of the half bar before */
+    const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;
+    if (m != null) leadNote(t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
   }
 }
 function hookDodge() {
