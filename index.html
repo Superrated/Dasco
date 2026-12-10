@@ -7557,7 +7557,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.433';
+const VERSION = '1.434';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16669,6 +16669,7 @@ const evoMode = p => (p === 'lead' ? 'off' : EVO_MODES[Math.min(3, Math.floor(kn
 function pluckOn(p, t) {
   const f = M.pk && M.pk[p];
   if (!f) return;
+  if (p === 'bass') bassShapeRoute();
   const v = kn(p, 'pluck', 0);
   try {
     f.frequency.cancelScheduledValues(t);
@@ -16689,6 +16690,24 @@ function pluckOn(p, t) {
 }
 function applyWeight(p) {
   if (M.wt && M.wt[p]) M.wt[p].gain.value = (kn(p, 'weight', 0.5) - 0.5) * 28;
+  if (p === 'bass') bassShapeRoute();
+}
+function bassShapeRoute() {
+  if (!M.bsIn || !M.att || !M.att.bass) return;
+  const on = kn('bass', 'pluck', 0) >= 0.03 || Math.abs(M.wt.bass.gain.value) > 0.01;
+  if (on === M.bsOn) return;
+  M.bsOn = on;
+  try {
+    if (on) {
+      M.bsIn.connect(M.pk.bass);
+      M.bsIn.disconnect(M.att.bass);
+    } else {
+      M.bsIn.connect(M.att.bass);
+      M.bsIn.disconnect(M.pk.bass);
+    }
+  } catch (e) {
+    quiet(e);
+  }
 }
 function shapeNodes(p, n) {
   if (p === 'bass') {
@@ -16696,8 +16715,12 @@ function shapeNodes(p, n) {
     M.wt = M.wt || {};
     M.pk[p] = BQ('lowpass', 20000, 0.7);
     M.wt[p] = BQ('lowshelf', 180, 0.7);
-    applyWeight(p);
+    /* v1.433 PLUCK and WEIGHT are only in the path while one of them is turned (bassShapeRoute) */
+    M.bsIn = n;
+    M.bsOn = true;
     n = n.connect(M.pk[p]).connect(M.wt[p]);
+    M.bsAfter = n;
+    applyWeight(p);
   }
   M.att = M.att || {};
   M.tLo = M.tLo || {};
@@ -16712,6 +16735,7 @@ function shapeNodes(p, n) {
   M.tLo[p].connect(M.tHi[p]);
   M.tOn[p] = null;
   n.connect(M.att[p]);
+  if (p === 'bass') bassShapeRoute();
   applyTone(p);
   return M.tOut[p];
 }
@@ -18662,9 +18686,8 @@ function ensureAudio() {
       const ls = BQ('lowshelf', 55, 0.7);
       ls.gain.value = -2.5;
       {
-        const kp = BQ('peaking', 85, 1);
-        kp.gain.value = 0; /* v1.334 Wim: kick too much, its 85 Hz lift removed (-2 dB) */
-        n = n.connect(ls).connect(kp).connect(G(1.33));
+        /* v1.334 Wim: kick too much, its 85 Hz lift removed (-2 dB). v1.433 the 0 dB filter that was left is gone too */
+        n = n.connect(ls).connect(G(1.33));
       } /* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */
     }
     if (p === 'perc') n = n.connect(G(1.19)); /* v1.182 perc -1.5 dB, v1.420 +1.5 dB again (Wim) */
@@ -19224,7 +19247,10 @@ function ensureAudio() {
   M.lp = BQ('lowpass', 20000, 0.8);
   M.hp = BQ('highpass', 20, 0.8);
   M.fxOut = G(1);
-  M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);
+  /* v1.433 the FILTER effect's two filters are only in the path while the filter is turned (fxFiltRoute) */
+  M.lp.connect(M.hp).connect(M.fxOut).connect(M.master);
+  M.phSum.connect(M.fxOut);
+  M.fiIn = false;
   if (M.wideIn) M.fxOut.connect(M.wideIn);
   // tape echo + spring-ish reverb
   M.echoIn = G(1);
@@ -19517,6 +19543,7 @@ function setFx(n, v, tc) {
     const lp = v < 0 ? 20000 * Math.pow(0.011, -v) : 20000,
       hp = v > 0 ? 20 * Math.pow(160, v) : 20,
       q = 0.8 + Math.abs(v) * 5;
+    fxFiltRoute(v, t, tc);
     M.lp.frequency.setTargetAtTime(lp, t, tc);
     M.hp.frequency.setTargetAtTime(hp, t, tc);
     M.lp.Q.setTargetAtTime(v < 0 ? q : 0.8, t, tc);
@@ -19875,6 +19902,37 @@ function topLiftRoute(tg, tt) {
       }
     },
     Math.max(0, tt - ctx.currentTime) * 1000 + 3500
+  );
+}
+/* plug a pair of filters in before they move; take them out once they are back at rest (open, so they change nothing) */
+let fiN = 0;
+function fxFiltRoute(v, t, tc) {
+  if (!M.lp || !M.phSum) return;
+  const n = ++fiN;
+  if (Math.abs(v) > 1e-3) {
+    if (M.fiIn) return;
+    M.fiIn = true;
+    try {
+      M.phSum.connect(M.lp);
+      M.phSum.disconnect(M.fxOut);
+    } catch (e) {
+      quiet(e);
+    }
+    return;
+  }
+  if (!M.fiIn || OFFCTX) return;
+  setTimeout(
+    () => {
+      if (n !== fiN || !M.fiIn) return;
+      M.fiIn = false;
+      try {
+        M.phSum.connect(M.fxOut);
+        M.phSum.disconnect(M.lp);
+      } catch (e) {
+        quiet(e);
+      }
+    },
+    (Math.max(0, (t || ctx.currentTime) - ctx.currentTime) + 7 * (tc || 0.05)) * 1000 + 200
   );
 }
 function monoLows(dest) {

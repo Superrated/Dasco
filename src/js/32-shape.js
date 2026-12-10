@@ -29,6 +29,7 @@ const evoMode = p => (p === 'lead' ? 'off' : EVO_MODES[Math.min(3, Math.floor(kn
 function pluckOn(p, t) {
   const f = M.pk && M.pk[p];
   if (!f) return;
+  if (p === 'bass') bassShapeRoute();
   const v = kn(p, 'pluck', 0);
   try {
     f.frequency.cancelScheduledValues(t);
@@ -49,6 +50,24 @@ function pluckOn(p, t) {
 }
 function applyWeight(p) {
   if (M.wt && M.wt[p]) M.wt[p].gain.value = (kn(p, 'weight', 0.5) - 0.5) * 28;
+  if (p === 'bass') bassShapeRoute();
+}
+function bassShapeRoute() {
+  if (!M.bsIn || !M.att || !M.att.bass) return;
+  const on = kn('bass', 'pluck', 0) >= 0.03 || Math.abs(M.wt.bass.gain.value) > 0.01;
+  if (on === M.bsOn) return;
+  M.bsOn = on;
+  try {
+    if (on) {
+      M.bsIn.connect(M.pk.bass);
+      M.bsIn.disconnect(M.att.bass);
+    } else {
+      M.bsIn.connect(M.att.bass);
+      M.bsIn.disconnect(M.pk.bass);
+    }
+  } catch (e) {
+    quiet(e);
+  }
 }
 function shapeNodes(p, n) {
   if (p === 'bass') {
@@ -56,8 +75,12 @@ function shapeNodes(p, n) {
     M.wt = M.wt || {};
     M.pk[p] = BQ('lowpass', 20000, 0.7);
     M.wt[p] = BQ('lowshelf', 180, 0.7);
-    applyWeight(p);
+    /* v1.433 PLUCK and WEIGHT are only in the path while one of them is turned (bassShapeRoute) */
+    M.bsIn = n;
+    M.bsOn = true;
     n = n.connect(M.pk[p]).connect(M.wt[p]);
+    M.bsAfter = n;
+    applyWeight(p);
   }
   M.att = M.att || {};
   M.tLo = M.tLo || {};
@@ -72,6 +95,7 @@ function shapeNodes(p, n) {
   M.tLo[p].connect(M.tHi[p]);
   M.tOn[p] = null;
   n.connect(M.att[p]);
+  if (p === 'bass') bassShapeRoute();
   applyTone(p);
   return M.tOut[p];
 }

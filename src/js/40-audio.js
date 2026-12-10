@@ -333,9 +333,8 @@ function ensureAudio() {
       const ls = BQ('lowshelf', 55, 0.7);
       ls.gain.value = -2.5;
       {
-        const kp = BQ('peaking', 85, 1);
-        kp.gain.value = 0; /* v1.334 Wim: kick too much, its 85 Hz lift removed (-2 dB) */
-        n = n.connect(ls).connect(kp).connect(G(1.33));
+        /* v1.334 Wim: kick too much, its 85 Hz lift removed (-2 dB). v1.433 the 0 dB filter that was left is gone too */
+        n = n.connect(ls).connect(G(1.33));
       } /* v1.1 the kick's punch (60-120 Hz) +2 dB: in real tracks the drums carry 40% of the energy and the kick owns the low end, not the held bass notes */
     }
     if (p === 'perc') n = n.connect(G(1.19)); /* v1.182 perc -1.5 dB, v1.420 +1.5 dB again (Wim) */
@@ -895,7 +894,10 @@ function ensureAudio() {
   M.lp = BQ('lowpass', 20000, 0.8);
   M.hp = BQ('highpass', 20, 0.8);
   M.fxOut = G(1);
-  M.phSum.connect(M.lp).connect(M.hp).connect(M.fxOut).connect(M.master);
+  /* v1.433 the FILTER effect's two filters are only in the path while the filter is turned (fxFiltRoute) */
+  M.lp.connect(M.hp).connect(M.fxOut).connect(M.master);
+  M.phSum.connect(M.fxOut);
+  M.fiIn = false;
   if (M.wideIn) M.fxOut.connect(M.wideIn);
   // tape echo + spring-ish reverb
   M.echoIn = G(1);
@@ -1188,6 +1190,7 @@ function setFx(n, v, tc) {
     const lp = v < 0 ? 20000 * Math.pow(0.011, -v) : 20000,
       hp = v > 0 ? 20 * Math.pow(160, v) : 20,
       q = 0.8 + Math.abs(v) * 5;
+    fxFiltRoute(v, t, tc);
     M.lp.frequency.setTargetAtTime(lp, t, tc);
     M.hp.frequency.setTargetAtTime(hp, t, tc);
     M.lp.Q.setTargetAtTime(v < 0 ? q : 0.8, t, tc);
@@ -1546,6 +1549,37 @@ function topLiftRoute(tg, tt) {
       }
     },
     Math.max(0, tt - ctx.currentTime) * 1000 + 3500
+  );
+}
+/* plug a pair of filters in before they move; take them out once they are back at rest (open, so they change nothing) */
+let fiN = 0;
+function fxFiltRoute(v, t, tc) {
+  if (!M.lp || !M.phSum) return;
+  const n = ++fiN;
+  if (Math.abs(v) > 1e-3) {
+    if (M.fiIn) return;
+    M.fiIn = true;
+    try {
+      M.phSum.connect(M.lp);
+      M.phSum.disconnect(M.fxOut);
+    } catch (e) {
+      quiet(e);
+    }
+    return;
+  }
+  if (!M.fiIn || OFFCTX) return;
+  setTimeout(
+    () => {
+      if (n !== fiN || !M.fiIn) return;
+      M.fiIn = false;
+      try {
+        M.phSum.connect(M.fxOut);
+        M.phSum.disconnect(M.lp);
+      } catch (e) {
+        quiet(e);
+      }
+    },
+    (Math.max(0, (t || ctx.currentTime) - ctx.currentTime) + 7 * (tc || 0.05)) * 1000 + 200
   );
 }
 function monoLows(dest) {
