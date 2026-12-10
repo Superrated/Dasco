@@ -141,9 +141,12 @@ const nextIBlep = t => { const t1 = 0.5 * t, t2 = t1 * t1, t4 = t2 * t2; return 
 
 /* plaits::VariableShapeOscillator (no sync): shape 0 = triangle, 0.5 = saw, 1 = square */
 class VSO {
-  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; }
+  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; this.sync = 1; }
   tick(freq, pw, shape) {
     if (freq >= 0.25) { freq = 0.25; pw = 0.5; } else pw = clamp(pw, freq * 2, 1 - 2 * freq);
+    /* v1.425 the first sample: the random start phase may already be past the pulse edge. Saying so here stops a false edge correction
+       (it came out hundreds of times too big: a loud click on the first note after every engine start, now and then) */
+    if (this.sync) { this.sync = 0; this.ppw = pw; this.high = this.ph >= pw; }
     const sq = Math.max(shape - 0.5, 0) * 2, tri = Math.max(1 - shape * 2, 0), su = 1 / pw, sd = 1 / (1 - pw);
     let ths = this.next; let next = 0; this.ph += freq;
     for (;;) {
@@ -160,7 +163,7 @@ class VSO {
 
 /* rings::StringSynthOscillator: dark square (fundamental) or bright square (octaves), plus saw */
 class SSO {
-  constructor() { this.ph = Math.random(); this.next = 0; this.nextSaw = 0; this.fs = 0; this.high = false; }
+  constructor() { this.ph = Math.random(); this.next = 0; this.nextSaw = 0; this.fs = 0; this.high = this.ph >= 0.5; /* v1.425 see VSO */ }
   tick(inc, g, gs, dark) {
     if (inc >= 0.17) { g *= 1 - (inc - 0.17) * 12.5; if (inc >= 0.25) return 0; }
     let ths = this.next, thsS = this.nextSaw; this.next = 0; this.nextSaw = 0; this.ph += inc;
@@ -380,8 +383,9 @@ class PlVSO { /* VariableShapeOscillator, sync enabled */
     next += naive(this.sp); this.ppw = pw; this.next = next; return 2 * ths - 1; }
 }
 class PlVSaw { /* VariableSawOscillator */
-  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; }
+  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; this.sync = 1; }
   tick(f, pw, shape) { const N = 0.2; f = Math.min(f, 0.25); if (f >= 0.25) pw = 0.5; else pw = clamp(pw, f * 2, 1 - 2 * f);
+    if (this.sync) { this.sync = 0; this.ppw = pw; this.high = this.ph >= pw; } /* v1.425 see VSO: no false edge on the first sample */
     let ths = this.next, next = 0; const tri = shape, notch = 1 - shape, su = 1 / pw, sd = 1 / (1 - pw);
     this.ph += f;
     if (!this.high && this.ph >= pw) { const ts = (su + sd) * f * tri, n = (N + 1 - pw) * notch, t = (this.ph - pw) / (this.ppw - pw + f); ths += n * thisBlep(t); next += n * nextBlep(t); ths -= ts * thisIBlep(t); next -= ts * nextIBlep(t); this.high = true; }

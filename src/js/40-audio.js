@@ -41,6 +41,9 @@ let OFFCTX = null;
 /* v1.424 PERF TEST: PERF_OFF.live renders offline with the live engine's settings (LIGHT, the phone's shorter reverbs) instead of the
    full export engine; PERF_OFF.noVerb leaves the reverbs empty, to time what they cost */
 let PERF_OFF = null;
+/* v1.425 the audio buffer size the browser is asked for: 'playback' (largest, safest), 'balanced' or 'interactive' (smallest). The PERF TEST
+   tries all three (perfLatency) to see how low it can safely go */
+let LAT_HINT = 'playback';
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function ensureAudio() {
   if (ctx) {
@@ -50,7 +53,7 @@ function ensureAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (OFFCTX) ctx = OFFCTX;
   else {
-    ctx = new AC({ latencyHint: 'playback' });
+    ctx = new AC({ latencyHint: LAT_HINT });
     ctx.resume().catch(() => {});
   }
   /* master: glue compressor, tape, then a limiter (M.comp) */
@@ -200,13 +203,9 @@ function ensureAudio() {
     M.drvOut[p] = G(1);
     setDrive(p);
     M.lpf[p] = BQ('lowpass', lpfEff(p), 0.62);
-    if (DRIFT[p]) {
-      const l = osc('sine', DRIFT[p][0], 0),
-        lg = G(DRIFT[p][1]);
-      l.connect(lg).connect(M.lpf[p].detune);
-      l.start();
-      (M.driftL = M.driftL || {})[p] = l;
-    }
+    /* v1.425 the slow filter drift is stepped once a beat from the sequencer (driftStep), not an LFO: a filter moved by an LFO is recomputed
+       every sample (about 7 times the work), a step every beat is inaudible on a drift this slow */
+    if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
     let n = M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
@@ -409,7 +408,8 @@ function ensureAudio() {
       pr = a;
     }
     M.keysPh = G(0);
-    pr.connect(M.keysPh).connect(M.keys);
+    M.keysPh.connect(M.keys);
+    fxGate('keysPh', pr, M.keysPh);
   }
   M.chankIn = G(1);
   {
@@ -666,7 +666,8 @@ function ensureAudio() {
       pr.connect(a);
       pr = a;
     }
-    pr.connect(M.gPhW).connect(M.chankIn);
+    M.gPhW.connect(M.chankIn);
+    fxGate('gPh', pr, M.gPhW);
   }
   M.fxIn = G(1);
   M.dDry = G(0);
@@ -758,8 +759,9 @@ function ensureAudio() {
   M.flFb = G(0.2);
   M.fxIn.connect(M.flSum);
   M.fxIn.connect(M.flDelay);
-  M.flDelay.connect(M.flWet).connect(M.flSum);
+  M.flWet.connect(M.flSum);
   M.flDelay.connect(M.flFb).connect(M.flDelay);
+  fxGate('fl', M.flDelay, M.flWet);
   const l1 = osc('sine', 0.28, 0),
     l1g = G(0.0026);
   l1.connect(l1g).connect(M.flDelay.delayTime);
@@ -782,8 +784,9 @@ function ensureAudio() {
     prev = a;
     M.ap.push(a);
   }
-  prev.connect(M.phWet).connect(M.phSum);
+  M.phWet.connect(M.phSum);
   prev.connect(M.phFb).connect(M.ap[0]);
+  fxGate('ph', prev, M.phWet);
   // sweep filters
   M.lp = BQ('lowpass', 20000, 0.8);
   M.hp = BQ('highpass', 20, 0.8);
@@ -803,8 +806,10 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
-  irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.3 : 1.6) : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
-  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 200, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom */
+  /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
+     hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
+  irSet(M.verb, 'space', spaceIR);
+  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 240, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
     M.post.hstr.connect(M.hsHall).connect(M.verb);
@@ -818,15 +823,17 @@ function ensureAudio() {
       pn = mkPan(0.5, M.pump);
     M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
   }
-  M.plate = ctx.createConvolver();
-  irSet(M.plate, 'plate', () => makeIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500));
-  /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
-  M.snSend.connect(M.plate);
+  /* v1.425 the plate is the way into the one reverb: M.plate is its input, M.plateOut (was after the plate) its level, the 380 Hz cut its own */
   {
     const hp = BQ('highpass', 380, 0.6),
       g = G(0.45);
+    M.plate = G(1);
     M.plateOut = g;
-    M.plate.connect(hp).connect(g).connect(M.musicBus);
+    M.plate.connect(hp).connect(g).connect(M.verb);
+  }
+  /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
+  M.snSend.connect(M.plate);
+  {
     M.plSend = {};
     M.ecSend = {};
     PL.forEach(p => {
@@ -904,8 +911,78 @@ function hatPhaserInit() {
   M.post.drums.connect(hp);
   if (M.post.perc) M.post.perc.connect(hp);
   hp.connect(hp2);
-  prev.connect(wet).connect(M.cut);
+  wet.connect(M.cut);
   M.hph = { wet, lfo, ap };
+  fxGate('hph', prev, wet);
+}
+/* v1.425 FX GATES: an effect whose level is zero is unplugged, so the browser stops computing it (a phaser moves four filters every sample,
+   silent or not). fxGate(k, out, wet): out = the effect's last node, wet = its level. fxGateSet(k, v, t, tc) before every level change:
+   above zero it plugs in at once (the level itself still rises at t), at zero it unplugs once the fade (from t, time constant tc) is over */
+const FXG = {};
+function fxGate(k, out, wet) {
+  FXG[k] = { out, wet, on: false, n: 0 };
+}
+function fxGateSet(k, v, t, tc) {
+  const g = FXG[k];
+  if (!g || !ctx) return;
+  const n = ++g.n;
+  if (v > 1e-4) {
+    if (!g.on) {
+      g.on = true;
+      try {
+        g.out.connect(g.wet);
+      } catch (e) {
+        quiet(e);
+      }
+    }
+    return;
+  }
+  /* an export keeps it plugged in: its clock is not the wall clock */
+  if (!g.on || (OFFCTX && !(PERF_OFF && PERF_OFF.live))) return;
+  const wait = Math.max(0, (t || ctx.currentTime) - ctx.currentTime) + 7 * (tc || 0.05) + 0.1;
+  setTimeout(() => {
+    if (g.n !== n || !g.on || FXG[k] !== g) return;
+    g.on = false;
+    try {
+      g.out.disconnect(g.wet);
+    } catch (e) {
+      quiet(e);
+    }
+  }, wait * 1000);
+}
+/* v1.425 the slow filter drift (was an LFO on each filter): one step a beat, called by schedStep */
+function driftStep(t) {
+  if (!M.drift || !M.lpf) return;
+  for (const p in M.drift) {
+    const D = M.drift[p],
+      f = M.lpf[p];
+    if (!f) continue;
+    if (D.t) D.ph += D.f * Math.max(0, t - D.t);
+    D.t = t;
+    try {
+      f.detune.setValueAtTime(D.depth * Math.sin(2 * Math.PI * D.ph), t);
+    } catch (e) {
+      quiet(e);
+    }
+  }
+}
+/* v1.425 the one reverb's impulse: the hall, plus the plate (brighter, shorter) at half its level, so both characters are there */
+function spaceIR() {
+  const h = makeRoomIR(
+      LIGHT_DEV && !offFull() ? (ecoFx() ? 1.3 : 1.6) : 2.2,
+      [24, 17, 11],
+      0.02,
+      0.45,
+      irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))
+    ),
+    p = makeIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500);
+  for (let c = 0; c < 2; c++) {
+    const a = h.getChannelData(c),
+      b = p.getChannelData(Math.min(c, p.numberOfChannels - 1)),
+      n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) a[i] += 0.5 * b[i];
+  }
+  return h;
 }
 function setWah() {
   if (!M.wahDry) return;
@@ -958,9 +1035,11 @@ function setFx(n, v, tc) {
   const t = ctx.currentTime;
   tc = tc || 0.03;
   if (n === 'fl') {
+    fxGateSet('fl', v, t, tc);
     M.flWet.gain.setTargetAtTime(v * 0.9, t, tc);
     M.flFb.gain.setTargetAtTime(0.2 + 0.6 * v, t, tc);
   } else if (n === 'ph') {
+    fxGateSet('ph', v, t, tc);
     M.phWet.gain.setTargetAtTime(v * 0.9, t, tc);
   } else if (n === 'fi') {
     const lp = v < 0 ? 20000 * Math.pow(0.011, -v) : 20000,
@@ -1388,7 +1467,7 @@ function syncMotion() {
   /* v0.242: the guitar phaser sweeps once every 2 bars, in time */ if (M.rhodesLfo)
     M.rhodesLfo.frequency.setTargetAtTime(bps / 2, t, 0.1);
   const bars = { chank: 4, keys: 8, lead: 8, hstr: 16 };
-  if (M.driftL) for (const p in M.driftL) M.driftL[p].frequency.setTargetAtTime(bps / (4 * (bars[p] || 8)), t, 0.1);
+  if (M.drift) for (const p in M.drift) M.drift[p].f = bps / (4 * (bars[p] || 8));
 }
 
 /* v1.105 HOOK LIFT: the hook's level is measured against the chords on every step; once a bar the hook is lifted (up to +6 dB, never cut) until it is at least as loud */

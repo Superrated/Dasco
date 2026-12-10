@@ -1025,6 +1025,54 @@ async function perfLive(G0, G1, O) {
   }
   return R;
 }
+/* LATENCY: the groove on each audio buffer size (LAT_HINT) for O.latSecs, with seven cards tapped in a second halfway. Returns one row per size:
+   { hint, ms (what the browser says sound takes to come out: baseLatency + outputLatency), stut, stalls, margin, worst } */
+async function perfLatency(G, O) {
+  const wait = ms => new Promise(r => setTimeout(r, ms)),
+    out = [],
+    keep = LAT_HINT;
+  try {
+    for (const h of ['playback', 'balanced', 'interactive']) {
+      if (O.quit && O.quit()) break;
+      if (O.say) O.say('latency · ' + h);
+      LAT_HINT = h;
+      perfEngineSet('RICH');
+      resetAudio(true, true);
+      await wait(800);
+      grooveApply(G);
+      await wait(600);
+      const P = perfMeter(),
+        L = perfLoads(9003);
+      let a, b;
+      try {
+        start();
+        await wait(1500);
+        a = await P.measure('PLAY', null, O.latSecs * 500);
+        b = await P.burst(
+          'TAPS',
+          ['drums', 'bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].map(p => () => applyCard(L[p])),
+          150,
+          O.latSecs * 500
+        );
+      } finally {
+        P.done();
+        if (S.playing) stop();
+      }
+      const ms = [a.margin, b.margin].filter(x => x != null);
+      out.push({
+        hint: h,
+        ms: Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000),
+        stut: a.stut + b.stut,
+        stalls: a.stalls + b.stalls,
+        margin: ms.length ? Math.min(...ms) : null,
+        worst: Math.max(a.worst, b.worst)
+      });
+    }
+  } finally {
+    LAT_HINT = keep;
+  }
+  return out;
+}
 /* one offline render of G (bars long) on an engine. o.mute: parts left out, o.noVerb: no reverbs.
    Returns { len (s of music), wall, plan (ms in schedStep), parts {p: ms in PLAY[p]}, ok } */
 async function perfRender(G, eng, o, bars) {
@@ -1064,6 +1112,15 @@ async function perfRender(G, eng, o, bars) {
     }
     if (!S.light) await waitFor(() => M.tpl, 1500);
     (o.mute || []).forEach(p => (S.players[p].mute = true));
+    /* v1.425 o.blk: a block of the song instead of the groove (the PEAK is where the song is heaviest: every part and the extra layers) */
+    if (o.blk != null) {
+      S.mode = 'track';
+      S.auto = false;
+      S.blk = o.blk;
+      S.visits = { [o.blk]: 2 };
+      S.plan = blockPlan(o.blk, 1);
+      S.pbar = 0;
+    }
     await wait(250);
     /* time the planner, and every part's own player inside it */
     window.schedStep = function (t) {
@@ -1135,6 +1192,7 @@ async function perfRenders(G, O) {
       ['RICH', 'RICH', {}],
       ['LIGHT', 'LIGHT', {}],
       ['LIGHTEST', 'LIGHTEST', {}],
+      ['PEAK', 'RICH', { blk: 6 }],
       ...all.map(p => ['-' + p, 'RICH', { mute: [p] }]),
       ['-verb', 'RICH', { noVerb: true }],
       ['base', 'RICH', { mute: all, noVerb: true }],
@@ -1186,9 +1244,15 @@ function perfCostRows(C) {
     rich = c('RICH'),
     rows = [];
   if (!rich) return rows;
-  PERF_ENGINES.forEach(e => {
+  [...PERF_ENGINES, 'PEAK'].forEach(e => {
     const x = c(e);
-    if (x) rows.push([e, x.audio, x.main, e === 'RICH' ? null : (x.audio + x.main) / (rich.audio + rich.main) - 1]);
+    if (x)
+      rows.push([
+        e === 'PEAK' ? 'song PEAK' : e,
+        x.audio,
+        x.main,
+        e === 'RICH' ? null : (x.audio + x.main) / (rich.audio + rich.main) - 1
+      ]);
   });
   const parts = Object.keys(PERF_NAMES)
     .map(p => {
@@ -1238,7 +1302,7 @@ function perfLiveSum(R) {
 /* both phases. O: { say(text), quit(), bars (4), steady (ms, 6000), dwell (ms after every load, 800), live (true) }.
    Puts your groove and engine back. Returns { live, cost, info } */
 async function perfRun(O) {
-  O = { bars: 4, steady: 6000, dwell: 800, live: true, ...(O || {}) };
+  O = { bars: 4, steady: 6000, dwell: 800, live: true, lat: true, latSecs: 8, ...(O || {}) };
   ensureAudio();
   perfRender.sr = ctx.sampleRate; /* the renders use the phone's own rate */
   const cur0 = { ...((S.walk && S.walk.cur) || {}) },
@@ -1261,6 +1325,7 @@ async function perfRun(O) {
     G0 = perfGroove(0, PACKS[0]);
     G1 = perfGroove(1, PACKS[Math.min(5, PACKS.length - 1)]);
     if (O.live) out.live = await perfLive(G0, G1, O);
+    if (O.lat && !(O.quit && O.quit())) out.lat = await perfLatency(G0, O);
     if (!(O.quit && O.quit())) out.cost = await perfRenders(G0, O);
   } finally {
     Object.assign(S, eng0);
@@ -1355,6 +1420,11 @@ function perfText(res) {
           .join(' · ')
     );
   }
+  if (res.lat)
+    out.push(
+      'LATENCY (sound out ms, stutters, audio stalls, min margin ms): ' +
+        res.lat.map(x => x.hint + ' ' + x.ms + ' ms, ' + x.stut + ', ' + x.stalls + ', ' + f(x.margin)).join(' · ')
+    );
   if (res.cost)
     out.push(
       'renders (s of music / wall ms of both rounds / planner ms of the faster): ' +
@@ -1394,7 +1464,7 @@ async function perfSheet() {
       el(
         'p',
         '',
-        "About 4 minutes. First 40 s of playing (stutters), then silence while the groove is rendered 28 times to time every engine and part. Keep the screen on, don't touch it."
+        "About 5 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 30 times to time every engine and part. Keep the screen on, don't touch it."
       ),
       out,
       row(
@@ -1441,6 +1511,11 @@ async function perfSheet() {
           live.freeze.label +
           '). '
         : '') +
+        (res.lat
+          ? 'Latency: ' +
+            res.lat.map(x => x.hint + ' ' + x.ms + ' ms' + (x.stut || x.stalls ? ' ✗' : ' ✓')).join(', ') +
+            '. '
+          : '') +
         (nz == null ? '' : 'Wobble ' + Math.round(nz * 100) + '%. ') +
         '1000 ms per s = a whole core. Everything is copied.'
     )

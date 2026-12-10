@@ -271,11 +271,14 @@ function fxBar(b, t) {
   const v = b && b.fx ? (b.fxAmt ?? 0.7) : 0,
     k = b && b.fx,
     tc = 0.25;
+  fxGateSet('fl', k === 'flanger' ? v : 0, t, tc);
+  fxGateSet('ph', k === 'phaser' ? v : 0, t, tc);
   M.flWet.gain.setTargetAtTime(k === 'flanger' ? v * 0.9 : 0, t, tc);
   M.flFb.gain.setTargetAtTime(k === 'flanger' ? 0.2 + 0.6 * v : 0.2, t, tc);
   M.phWet.gain.setTargetAtTime(k === 'phaser' ? v * 0.9 : 0, t, tc);
   if (k === 'hatsph' && !M.hph) hatPhaserInit();
   if (M.hph) {
+    fxGateSet('hph', k === 'hatsph' ? v : 0, t, 0.05);
     M.hph.wet.gain.setTargetAtTime(k === 'hatsph' ? v * 0.8 : 0, t, 0.05);
     M.hph.lfo.frequency.setValueAtTime(1 / (16 * sd()), t);
   }
@@ -636,6 +639,7 @@ function schedStep(t) {
     }
   }
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
+  if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
   setCi(x);
   try {
     hookMeter();

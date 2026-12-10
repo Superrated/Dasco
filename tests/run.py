@@ -499,7 +499,7 @@ async def load_and_stutters_per_engine(b, url):
     r = await pg.evaluate('''async()=>{const res=await perfRun({});const C=res.cost||{};
  return {text:perfText(res),live:perfLiveSum(res.live),loads:res.live.loads.length,song:res.live.song.length,steadyWorst:res.live.steady.worst,
    keys:Object.keys(C),errs:Object.entries(C).filter(([,x])=>x.err).map(([k,x])=>k+': '+x.err),runs:Object.values(C).map(x=>(x.runs||[]).length),
-   rich:perfCost(C.RICH),rows:perfCostRows(C),after:{e:S.engSet,l:S.lite,x:S.light,m:S.mode},playing:S.playing}}''')
+   rich:perfCost(C.RICH),rows:perfCostRows(C),lat:res.lat,hint:LAT_HINT,after:{e:S.engSet,l:S.lite,x:S.light,m:S.mode},playing:S.playing}}''')
     print('    ' + r['text'].replace('\n', '\n    '))
     L = r['live']
     check(r['loads'] == 10 and r['song'] >= 3, f"live steps missing: {r['loads']} loads, {r['song']} song steps")
@@ -507,9 +507,10 @@ async def load_and_stutters_per_engine(b, url):
     check(L['margin'] is None or L['margin'] > 40, f"live: planning margin only {L['margin']} ms")
     check(L['freeze']['v'] < 250 and r['steadyWorst'] < 250, f"live: the screen froze ({L['freeze']}, steady {r['steadyWorst']} ms)")
     check(not r['errs'], f"renders failed: {r['errs']}")
-    check(len(r['keys']) == 13 and all(n == 2 for n in r['runs']), f"renders: {r['keys']} runs {r['runs']}")
+    check(len(r['keys']) == 14 and all(n == 2 for n in r['runs']), f"renders: {r['keys']} runs {r['runs']}")
     check(r['rich'] and 0 < r['rich']['audio'] < 1000 and r['rich']['main'] > 0, f"RICH cost {r['rich']}")
-    check(len(r['rows'][0]) == 3 and len(r['rows'][1]) == 10, f"cost table rows {r['rows']}")
+    check(len(r['rows'][0]) == 4 and len(r['rows'][1]) == 10, f"cost table rows {r['rows']}")
+    check([x['hint'] for x in r['lat']] == ['playback', 'balanced', 'interactive'] and r['hint'] == 'playback', f"latency probe {r['lat']}, hint after {r['hint']}")
     check(r['after'] == before and not r['playing'], f"engine, mode or playing state not put back: {before} -> {r['after']}")
     check(not pg.errs, f'page errors {pg.errs[:3]}')
 

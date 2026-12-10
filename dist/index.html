@@ -6238,9 +6238,12 @@ const nextIBlep = t => { const t1 = 0.5 * t, t2 = t1 * t1, t4 = t2 * t2; return 
 
 /* plaits::VariableShapeOscillator (no sync): shape 0 = triangle, 0.5 = saw, 1 = square */
 class VSO {
-  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; }
+  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; this.sync = 1; }
   tick(freq, pw, shape) {
     if (freq >= 0.25) { freq = 0.25; pw = 0.5; } else pw = clamp(pw, freq * 2, 1 - 2 * freq);
+    /* v1.425 the first sample: the random start phase may already be past the pulse edge. Saying so here stops a false edge correction
+       (it came out hundreds of times too big: a loud click on the first note after every engine start, now and then) */
+    if (this.sync) { this.sync = 0; this.ppw = pw; this.high = this.ph >= pw; }
     const sq = Math.max(shape - 0.5, 0) * 2, tri = Math.max(1 - shape * 2, 0), su = 1 / pw, sd = 1 / (1 - pw);
     let ths = this.next; let next = 0; this.ph += freq;
     for (;;) {
@@ -6257,7 +6260,7 @@ class VSO {
 
 /* rings::StringSynthOscillator: dark square (fundamental) or bright square (octaves), plus saw */
 class SSO {
-  constructor() { this.ph = Math.random(); this.next = 0; this.nextSaw = 0; this.fs = 0; this.high = false; }
+  constructor() { this.ph = Math.random(); this.next = 0; this.nextSaw = 0; this.fs = 0; this.high = this.ph >= 0.5; /* v1.425 see VSO */ }
   tick(inc, g, gs, dark) {
     if (inc >= 0.17) { g *= 1 - (inc - 0.17) * 12.5; if (inc >= 0.25) return 0; }
     let ths = this.next, thsS = this.nextSaw; this.next = 0; this.nextSaw = 0; this.ph += inc;
@@ -6477,8 +6480,9 @@ class PlVSO { /* VariableShapeOscillator, sync enabled */
     next += naive(this.sp); this.ppw = pw; this.next = next; return 2 * ths - 1; }
 }
 class PlVSaw { /* VariableSawOscillator */
-  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; }
+  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; this.sync = 1; }
   tick(f, pw, shape) { const N = 0.2; f = Math.min(f, 0.25); if (f >= 0.25) pw = 0.5; else pw = clamp(pw, f * 2, 1 - 2 * f);
+    if (this.sync) { this.sync = 0; this.ppw = pw; this.high = this.ph >= pw; } /* v1.425 see VSO: no false edge on the first sample */
     let ths = this.next, next = 0; const tri = shape, notch = 1 - shape, su = 1 / pw, sd = 1 / (1 - pw);
     this.ph += f;
     if (!this.high && this.ph >= pw) { const ts = (su + sd) * f * tri, n = (N + 1 - pw) * notch, t = (this.ph - pw) / (this.ppw - pw + f); ths += n * thisBlep(t); next += n * nextBlep(t); ths -= ts * thisIBlep(t); next -= ts * nextIBlep(t); this.high = true; }
@@ -7344,7 +7348,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.424';
+const VERSION = '1.425';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -17285,6 +17289,9 @@ let OFFCTX = null;
 /* v1.424 PERF TEST: PERF_OFF.live renders offline with the live engine's settings (LIGHT, the phone's shorter reverbs) instead of the
    full export engine; PERF_OFF.noVerb leaves the reverbs empty, to time what they cost */
 let PERF_OFF = null;
+/* v1.425 the audio buffer size the browser is asked for: 'playback' (largest, safest), 'balanced' or 'interactive' (smallest). The PERF TEST
+   tries all three (perfLatency) to see how low it can safely go */
+let LAT_HINT = 'playback';
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function ensureAudio() {
   if (ctx) {
@@ -17294,7 +17301,7 @@ function ensureAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (OFFCTX) ctx = OFFCTX;
   else {
-    ctx = new AC({ latencyHint: 'playback' });
+    ctx = new AC({ latencyHint: LAT_HINT });
     ctx.resume().catch(() => {});
   }
   /* master: glue compressor, tape, then a limiter (M.comp) */
@@ -17444,13 +17451,9 @@ function ensureAudio() {
     M.drvOut[p] = G(1);
     setDrive(p);
     M.lpf[p] = BQ('lowpass', lpfEff(p), 0.62);
-    if (DRIFT[p]) {
-      const l = osc('sine', DRIFT[p][0], 0),
-        lg = G(DRIFT[p][1]);
-      l.connect(lg).connect(M.lpf[p].detune);
-      l.start();
-      (M.driftL = M.driftL || {})[p] = l;
-    }
+    /* v1.425 the slow filter drift is stepped once a beat from the sequencer (driftStep), not an LFO: a filter moved by an LFO is recomputed
+       every sample (about 7 times the work), a step every beat is inaudible on a drift this slow */
+    if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
     let n = M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
@@ -17653,7 +17656,8 @@ function ensureAudio() {
       pr = a;
     }
     M.keysPh = G(0);
-    pr.connect(M.keysPh).connect(M.keys);
+    M.keysPh.connect(M.keys);
+    fxGate('keysPh', pr, M.keysPh);
   }
   M.chankIn = G(1);
   {
@@ -17910,7 +17914,8 @@ function ensureAudio() {
       pr.connect(a);
       pr = a;
     }
-    pr.connect(M.gPhW).connect(M.chankIn);
+    M.gPhW.connect(M.chankIn);
+    fxGate('gPh', pr, M.gPhW);
   }
   M.fxIn = G(1);
   M.dDry = G(0);
@@ -18002,8 +18007,9 @@ function ensureAudio() {
   M.flFb = G(0.2);
   M.fxIn.connect(M.flSum);
   M.fxIn.connect(M.flDelay);
-  M.flDelay.connect(M.flWet).connect(M.flSum);
+  M.flWet.connect(M.flSum);
   M.flDelay.connect(M.flFb).connect(M.flDelay);
+  fxGate('fl', M.flDelay, M.flWet);
   const l1 = osc('sine', 0.28, 0),
     l1g = G(0.0026);
   l1.connect(l1g).connect(M.flDelay.delayTime);
@@ -18026,8 +18032,9 @@ function ensureAudio() {
     prev = a;
     M.ap.push(a);
   }
-  prev.connect(M.phWet).connect(M.phSum);
+  M.phWet.connect(M.phSum);
   prev.connect(M.phFb).connect(M.ap[0]);
+  fxGate('ph', prev, M.phWet);
   // sweep filters
   M.lp = BQ('lowpass', 20000, 0.8);
   M.hp = BQ('highpass', 20, 0.8);
@@ -18047,8 +18054,10 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
-  irSet(M.verb, 'hall', () => makeRoomIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.3 : 1.6) : 2.2, [24, 17, 11], 0.02, 0.45, irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))));
-  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 200, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom */
+  /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
+     hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
+  irSet(M.verb, 'space', spaceIR);
+  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 240, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
     M.post.hstr.connect(M.hsHall).connect(M.verb);
@@ -18062,15 +18071,17 @@ function ensureAudio() {
       pn = mkPan(0.5, M.pump);
     M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
   }
-  M.plate = ctx.createConvolver();
-  irSet(M.plate, 'plate', () => makeIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500));
-  /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
-  M.snSend.connect(M.plate);
+  /* v1.425 the plate is the way into the one reverb: M.plate is its input, M.plateOut (was after the plate) its level, the 380 Hz cut its own */
   {
     const hp = BQ('highpass', 380, 0.6),
       g = G(0.45);
+    M.plate = G(1);
     M.plateOut = g;
-    M.plate.connect(hp).connect(g).connect(M.musicBus);
+    M.plate.connect(hp).connect(g).connect(M.verb);
+  }
+  /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
+  M.snSend.connect(M.plate);
+  {
     M.plSend = {};
     M.ecSend = {};
     PL.forEach(p => {
@@ -18148,8 +18159,78 @@ function hatPhaserInit() {
   M.post.drums.connect(hp);
   if (M.post.perc) M.post.perc.connect(hp);
   hp.connect(hp2);
-  prev.connect(wet).connect(M.cut);
+  wet.connect(M.cut);
   M.hph = { wet, lfo, ap };
+  fxGate('hph', prev, wet);
+}
+/* v1.425 FX GATES: an effect whose level is zero is unplugged, so the browser stops computing it (a phaser moves four filters every sample,
+   silent or not). fxGate(k, out, wet): out = the effect's last node, wet = its level. fxGateSet(k, v, t, tc) before every level change:
+   above zero it plugs in at once (the level itself still rises at t), at zero it unplugs once the fade (from t, time constant tc) is over */
+const FXG = {};
+function fxGate(k, out, wet) {
+  FXG[k] = { out, wet, on: false, n: 0 };
+}
+function fxGateSet(k, v, t, tc) {
+  const g = FXG[k];
+  if (!g || !ctx) return;
+  const n = ++g.n;
+  if (v > 1e-4) {
+    if (!g.on) {
+      g.on = true;
+      try {
+        g.out.connect(g.wet);
+      } catch (e) {
+        quiet(e);
+      }
+    }
+    return;
+  }
+  /* an export keeps it plugged in: its clock is not the wall clock */
+  if (!g.on || (OFFCTX && !(PERF_OFF && PERF_OFF.live))) return;
+  const wait = Math.max(0, (t || ctx.currentTime) - ctx.currentTime) + 7 * (tc || 0.05) + 0.1;
+  setTimeout(() => {
+    if (g.n !== n || !g.on || FXG[k] !== g) return;
+    g.on = false;
+    try {
+      g.out.disconnect(g.wet);
+    } catch (e) {
+      quiet(e);
+    }
+  }, wait * 1000);
+}
+/* v1.425 the slow filter drift (was an LFO on each filter): one step a beat, called by schedStep */
+function driftStep(t) {
+  if (!M.drift || !M.lpf) return;
+  for (const p in M.drift) {
+    const D = M.drift[p],
+      f = M.lpf[p];
+    if (!f) continue;
+    if (D.t) D.ph += D.f * Math.max(0, t - D.t);
+    D.t = t;
+    try {
+      f.detune.setValueAtTime(D.depth * Math.sin(2 * Math.PI * D.ph), t);
+    } catch (e) {
+      quiet(e);
+    }
+  }
+}
+/* v1.425 the one reverb's impulse: the hall, plus the plate (brighter, shorter) at half its level, so both characters are there */
+function spaceIR() {
+  const h = makeRoomIR(
+      LIGHT_DEV && !offFull() ? (ecoFx() ? 1.3 : 1.6) : 2.2,
+      [24, 17, 11],
+      0.02,
+      0.45,
+      irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))
+    ),
+    p = makeIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500);
+  for (let c = 0; c < 2; c++) {
+    const a = h.getChannelData(c),
+      b = p.getChannelData(Math.min(c, p.numberOfChannels - 1)),
+      n = Math.min(a.length, b.length);
+    for (let i = 0; i < n; i++) a[i] += 0.5 * b[i];
+  }
+  return h;
 }
 function setWah() {
   if (!M.wahDry) return;
@@ -18202,9 +18283,11 @@ function setFx(n, v, tc) {
   const t = ctx.currentTime;
   tc = tc || 0.03;
   if (n === 'fl') {
+    fxGateSet('fl', v, t, tc);
     M.flWet.gain.setTargetAtTime(v * 0.9, t, tc);
     M.flFb.gain.setTargetAtTime(0.2 + 0.6 * v, t, tc);
   } else if (n === 'ph') {
+    fxGateSet('ph', v, t, tc);
     M.phWet.gain.setTargetAtTime(v * 0.9, t, tc);
   } else if (n === 'fi') {
     const lp = v < 0 ? 20000 * Math.pow(0.011, -v) : 20000,
@@ -18632,7 +18715,7 @@ function syncMotion() {
   /* v0.242: the guitar phaser sweeps once every 2 bars, in time */ if (M.rhodesLfo)
     M.rhodesLfo.frequency.setTargetAtTime(bps / 2, t, 0.1);
   const bars = { chank: 4, keys: 8, lead: 8, hstr: 16 };
-  if (M.driftL) for (const p in M.driftL) M.driftL[p].frequency.setTargetAtTime(bps / (4 * (bars[p] || 8)), t, 0.1);
+  if (M.drift) for (const p in M.drift) M.drift[p].f = bps / (4 * (bars[p] || 8));
 }
 
 /* v1.105 HOOK LIFT: the hook's level is measured against the chords on every step; once a bar the hook is lifted (up to +6 dB, never cut) until it is at least as loud */
@@ -25223,8 +25306,11 @@ function applySounds() {
   }
   if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
   lppTimes(t);
-  if (M.keysPh)
-    M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 }[keysKind()] || 0, t, 0.05);
+  if (M.keysPh) {
+    const v = { strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 }[keysKind()] || 0;
+    fxGateSet('keysPh', v, t, 0.05);
+    M.keysPh.gain.setTargetAtTime(v, t, 0.05);
+  }
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);
     setLPF(p);
@@ -25271,6 +25357,7 @@ function applySounds() {
   {
     const ph = kn('chank', 'phaser', P.ph || 0),
       ch = kn('chank', 'chorus', Math.max(P.ch ? P.ch[1] : 0.12, gtrAmp().ch || 0));
+    fxGateSet('gPh', ph, t, 0.03);
     M.gPhW.gain.setTargetAtTime(ph, t, 0.03);
     M.gChD.gain.setTargetAtTime(P.ch && kn('chank', 'chorus', null) == null ? P.ch[0] : 0.001 + 0.004 * ch, t, 0.03);
     M.gChW.gain.setTargetAtTime(ch, t, 0.03);
@@ -38134,11 +38221,14 @@ function fxBar(b, t) {
   const v = b && b.fx ? (b.fxAmt ?? 0.7) : 0,
     k = b && b.fx,
     tc = 0.25;
+  fxGateSet('fl', k === 'flanger' ? v : 0, t, tc);
+  fxGateSet('ph', k === 'phaser' ? v : 0, t, tc);
   M.flWet.gain.setTargetAtTime(k === 'flanger' ? v * 0.9 : 0, t, tc);
   M.flFb.gain.setTargetAtTime(k === 'flanger' ? 0.2 + 0.6 * v : 0.2, t, tc);
   M.phWet.gain.setTargetAtTime(k === 'phaser' ? v * 0.9 : 0, t, tc);
   if (k === 'hatsph' && !M.hph) hatPhaserInit();
   if (M.hph) {
+    fxGateSet('hph', k === 'hatsph' ? v : 0, t, 0.05);
     M.hph.wet.gain.setTargetAtTime(k === 'hatsph' ? v * 0.8 : 0, t, 0.05);
     M.hph.lfo.frequency.setValueAtTime(1 / (16 * sd()), t);
   }
@@ -38499,6 +38589,7 @@ function schedStep(t) {
     }
   }
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
+  if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
   setCi(x);
   try {
     hookMeter();
@@ -47283,6 +47374,54 @@ async function perfLive(G0, G1, O) {
   }
   return R;
 }
+/* LATENCY: the groove on each audio buffer size (LAT_HINT) for O.latSecs, with seven cards tapped in a second halfway. Returns one row per size:
+   { hint, ms (what the browser says sound takes to come out: baseLatency + outputLatency), stut, stalls, margin, worst } */
+async function perfLatency(G, O) {
+  const wait = ms => new Promise(r => setTimeout(r, ms)),
+    out = [],
+    keep = LAT_HINT;
+  try {
+    for (const h of ['playback', 'balanced', 'interactive']) {
+      if (O.quit && O.quit()) break;
+      if (O.say) O.say('latency · ' + h);
+      LAT_HINT = h;
+      perfEngineSet('RICH');
+      resetAudio(true, true);
+      await wait(800);
+      grooveApply(G);
+      await wait(600);
+      const P = perfMeter(),
+        L = perfLoads(9003);
+      let a, b;
+      try {
+        start();
+        await wait(1500);
+        a = await P.measure('PLAY', null, O.latSecs * 500);
+        b = await P.burst(
+          'TAPS',
+          ['drums', 'bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].map(p => () => applyCard(L[p])),
+          150,
+          O.latSecs * 500
+        );
+      } finally {
+        P.done();
+        if (S.playing) stop();
+      }
+      const ms = [a.margin, b.margin].filter(x => x != null);
+      out.push({
+        hint: h,
+        ms: Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000),
+        stut: a.stut + b.stut,
+        stalls: a.stalls + b.stalls,
+        margin: ms.length ? Math.min(...ms) : null,
+        worst: Math.max(a.worst, b.worst)
+      });
+    }
+  } finally {
+    LAT_HINT = keep;
+  }
+  return out;
+}
 /* one offline render of G (bars long) on an engine. o.mute: parts left out, o.noVerb: no reverbs.
    Returns { len (s of music), wall, plan (ms in schedStep), parts {p: ms in PLAY[p]}, ok } */
 async function perfRender(G, eng, o, bars) {
@@ -47322,6 +47461,15 @@ async function perfRender(G, eng, o, bars) {
     }
     if (!S.light) await waitFor(() => M.tpl, 1500);
     (o.mute || []).forEach(p => (S.players[p].mute = true));
+    /* v1.425 o.blk: a block of the song instead of the groove (the PEAK is where the song is heaviest: every part and the extra layers) */
+    if (o.blk != null) {
+      S.mode = 'track';
+      S.auto = false;
+      S.blk = o.blk;
+      S.visits = { [o.blk]: 2 };
+      S.plan = blockPlan(o.blk, 1);
+      S.pbar = 0;
+    }
     await wait(250);
     /* time the planner, and every part's own player inside it */
     window.schedStep = function (t) {
@@ -47393,6 +47541,7 @@ async function perfRenders(G, O) {
       ['RICH', 'RICH', {}],
       ['LIGHT', 'LIGHT', {}],
       ['LIGHTEST', 'LIGHTEST', {}],
+      ['PEAK', 'RICH', { blk: 6 }],
       ...all.map(p => ['-' + p, 'RICH', { mute: [p] }]),
       ['-verb', 'RICH', { noVerb: true }],
       ['base', 'RICH', { mute: all, noVerb: true }],
@@ -47444,9 +47593,15 @@ function perfCostRows(C) {
     rich = c('RICH'),
     rows = [];
   if (!rich) return rows;
-  PERF_ENGINES.forEach(e => {
+  [...PERF_ENGINES, 'PEAK'].forEach(e => {
     const x = c(e);
-    if (x) rows.push([e, x.audio, x.main, e === 'RICH' ? null : (x.audio + x.main) / (rich.audio + rich.main) - 1]);
+    if (x)
+      rows.push([
+        e === 'PEAK' ? 'song PEAK' : e,
+        x.audio,
+        x.main,
+        e === 'RICH' ? null : (x.audio + x.main) / (rich.audio + rich.main) - 1
+      ]);
   });
   const parts = Object.keys(PERF_NAMES)
     .map(p => {
@@ -47496,7 +47651,7 @@ function perfLiveSum(R) {
 /* both phases. O: { say(text), quit(), bars (4), steady (ms, 6000), dwell (ms after every load, 800), live (true) }.
    Puts your groove and engine back. Returns { live, cost, info } */
 async function perfRun(O) {
-  O = { bars: 4, steady: 6000, dwell: 800, live: true, ...(O || {}) };
+  O = { bars: 4, steady: 6000, dwell: 800, live: true, lat: true, latSecs: 8, ...(O || {}) };
   ensureAudio();
   perfRender.sr = ctx.sampleRate; /* the renders use the phone's own rate */
   const cur0 = { ...((S.walk && S.walk.cur) || {}) },
@@ -47519,6 +47674,7 @@ async function perfRun(O) {
     G0 = perfGroove(0, PACKS[0]);
     G1 = perfGroove(1, PACKS[Math.min(5, PACKS.length - 1)]);
     if (O.live) out.live = await perfLive(G0, G1, O);
+    if (O.lat && !(O.quit && O.quit())) out.lat = await perfLatency(G0, O);
     if (!(O.quit && O.quit())) out.cost = await perfRenders(G0, O);
   } finally {
     Object.assign(S, eng0);
@@ -47613,6 +47769,11 @@ function perfText(res) {
           .join(' · ')
     );
   }
+  if (res.lat)
+    out.push(
+      'LATENCY (sound out ms, stutters, audio stalls, min margin ms): ' +
+        res.lat.map(x => x.hint + ' ' + x.ms + ' ms, ' + x.stut + ', ' + x.stalls + ', ' + f(x.margin)).join(' · ')
+    );
   if (res.cost)
     out.push(
       'renders (s of music / wall ms of both rounds / planner ms of the faster): ' +
@@ -47652,7 +47813,7 @@ async function perfSheet() {
       el(
         'p',
         '',
-        "About 4 minutes. First 40 s of playing (stutters), then silence while the groove is rendered 28 times to time every engine and part. Keep the screen on, don't touch it."
+        "About 5 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 30 times to time every engine and part. Keep the screen on, don't touch it."
       ),
       out,
       row(
@@ -47699,6 +47860,11 @@ async function perfSheet() {
           live.freeze.label +
           '). '
         : '') +
+        (res.lat
+          ? 'Latency: ' +
+            res.lat.map(x => x.hint + ' ' + x.ms + ' ms' + (x.stut || x.stalls ? ' ✗' : ' ✓')).join(', ') +
+            '. '
+          : '') +
         (nz == null ? '' : 'Wobble ' + Math.round(nz * 100) + '%. ') +
         '1000 ms per s = a whole core. Everything is copied.'
     )

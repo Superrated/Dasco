@@ -1822,8 +1822,11 @@ function applySounds() {
   }
   if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
   lppTimes(t);
-  if (M.keysPh)
-    M.keysPh.gain.setTargetAtTime({ strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 }[keysKind()] || 0, t, 0.05);
+  if (M.keysPh) {
+    const v = { strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 }[keysKind()] || 0;
+    fxGateSet('keysPh', v, t, 0.05);
+    M.keysPh.gain.setTargetAtTime(v, t, 0.05);
+  }
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);
     setLPF(p);
@@ -1870,6 +1873,7 @@ function applySounds() {
   {
     const ph = kn('chank', 'phaser', P.ph || 0),
       ch = kn('chank', 'chorus', Math.max(P.ch ? P.ch[1] : 0.12, gtrAmp().ch || 0));
+    fxGateSet('gPh', ph, t, 0.03);
     M.gPhW.gain.setTargetAtTime(ph, t, 0.03);
     M.gChD.gain.setTargetAtTime(P.ch && kn('chank', 'chorus', null) == null ? P.ch[0] : 0.001 + 0.004 * ch, t, 0.03);
     M.gChW.gain.setTargetAtTime(ch, t, 0.03);
