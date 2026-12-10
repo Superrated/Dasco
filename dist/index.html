@@ -7557,7 +7557,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.434';
+const VERSION = '1.435';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -14497,6 +14497,15 @@ function blockPlan(k, v) {
   }
   /* the BASS BREAK has the last word over the pack's own break moves */
   if (k === 5 && typeof packBassBrk === 'function' && packBassBrk()) bassBreak(P);
+  /* v1.435 HOOK TEASE (packPlan): the break's last bar is the hook alone behind a closed filter */
+  if (P[7] && P[7].teaseHook)
+    Object.assign(P[7], {
+      parts: ['lead'],
+      hook: true,
+      strings: false,
+      hush: false,
+      sweep: Math.min(P[7].sweep, 0.42)
+    });
   try {
     blkApply(P, k);
   } catch (e) {
@@ -14728,15 +14737,30 @@ function formSheet(after) {
       L.append(x);
     });
     /* v1.429 ENDING: the song fades out over its last 16 bars (like most disco records) or keeps its full OUTRO. DJ EDIT and DJ CUT always keep it */
-    const end = btn(S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT', () => {
-      S.fadeOut = S.fadeOut === false;
-      end.textContent = S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT';
+    /* v1.435 three ways: AS THE PACK (its own ending), FADE OUT, FULL OUTRO */
+    const endL = () =>
+      S.fadeOut == null
+        ? 'ENDING: PACK (' + (packFades() ? 'FADE' : 'COLD') + ')'
+        : S.fadeOut === false
+          ? 'ENDING: FULL OUTRO'
+          : 'ENDING: FADE OUT';
+    const end = btn(endL(), () => {
+      S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
+      end.textContent = endL();
       saveSoon();
-      toast(S.fadeOut === false ? 'The song ends with its full outro' : 'The song fades out at the end');
+      toast(
+        S.fadeOut == null
+          ? 'The song ends the way this pack does'
+          : S.fadeOut === false
+            ? 'The song ends with its full outro'
+            : 'The song fades out at the end'
+      );
     });
     b.append(L, row(end), row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
   });
 }
+/* the pack fades out at the end (unless ENDING says otherwise) */
+const packFades = () => (curPack() || {}).end !== 'cold';
 const BRK_PARTS = {
   discoBreak: ['drums', 'perc', 'bass'],
   sequencer: ['perc', 'bass', 'lead'],
@@ -14754,6 +14778,7 @@ const BRK_PARTS = {
 const PACKS = [
   {
     id: 'paris',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'kick', gap: 1, rev: 1, move: 'filterDip' },
@@ -14799,6 +14824,7 @@ const PACKS = [
   },
   {
     id: 'modern',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookRest' },
@@ -14844,6 +14870,7 @@ const PACKS = [
   },
   {
     id: 'philly',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { stagger: ['bass', 'chank', 'keys', 'hstr'], move: 'percJoin' },
@@ -14881,6 +14908,7 @@ const PACKS = [
   },
   {
     id: 'munich',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { move: 'hatDrop' },
@@ -14919,6 +14947,7 @@ const PACKS = [
   },
   {
     id: 'italo',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookOct' },
@@ -14956,6 +14985,7 @@ const PACKS = [
   },
   {
     id: 'cosmic',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'kick', throw: 'dub', stagger: ['perc', 'bass', 'keys'], move: 'percJoin' },
@@ -14990,6 +15020,7 @@ const PACKS = [
   },
   {
     id: 'garage',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, throw: 'hook', stagger: ['keys', 'bass', 'perc'], move: 'hookRest' },
@@ -15024,6 +15055,7 @@ const PACKS = [
   },
   {
     id: 'jack',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, throw: 'dub', move: 'chordsOut' },
@@ -15059,6 +15091,7 @@ const PACKS = [
   },
   {
     id: 'rink',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { gap: 1, rev: 1, throw: 'hook', move: 'percJoin' },
@@ -15100,6 +15133,7 @@ const PACKS = [
     with a string stab on top, and the hook saved for the drop. The verses play without the hook; the PEAK is where it lands. */
   {
     id: 'sunset',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { gap: 1, rev: 1, throw: 'dub', move: 'percJoin' },
@@ -15145,6 +15179,7 @@ const PACKS = [
     (every VERSE B, silent in VERSE A), one break late in the song, and the hook only shows up in the PEAK */
   {
     id: 'plateau',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { move: 'hatDrop' },
@@ -15890,6 +15925,18 @@ function packPlan(P, k, v) {
       packTame(i => P[i], pk);
       markBloom(i => P[i]);
       P.forEach(b => (b.pkBuild = id));
+    }
+    /* v1.435 HOOK TEASE: into the HOOK or the PEAK, the break's last bar is the hook alone behind a closed filter, so the drop lands on
+       something you already know */
+    if (
+      (nx === 6 || nx === 4) &&
+      S.packMoves !== false &&
+      (S._tileBare || tileOn(k, 'tease')) &&
+      S.players.lead &&
+      !S.players.lead.mute &&
+      S.walk.cur.lead
+    ) {
+      P[7].teaseHook = true; /* made in blockPlan, last, so nothing after the pack puts the band back */
     }
   }
   if (S.packMoves !== false) {
@@ -17637,6 +17684,7 @@ function tileMoves(pos) {
   if (va) add('vary', 'Repeat details: ' + va.split('+').map(mvName).join(' + '));
   if (k === 7 && has('echoOut')) add('echo', 'Echo out at the end');
   if (k === 5 && P[3] && P[3].hush && P[2] && P[2].riser) add('falseDrop', 'A false drop in bar 4');
+  if (k === 5 && P[7] && P[7].teaseHook) add('tease', 'Hook teased alone in the last bar');
   const fl = P.find(b => b.tomFill || b.fill);
   if (fl) add('fill', 'Fill', mvPool('fill', pk.fill), fl.tomFill ? 'tom' : fl.fill);
   if (k === 6 && vis[6] >= 2 && (pk.sig === 'keyUp' || PACK_KEYUP[pk.id])) add('key', 'Key up a whole tone');
@@ -18558,7 +18606,7 @@ function ensureAudio() {
     const sp = ctx.createChannelSplitter(2),
       mg = ctx.createChannelMerger(2),
       mid = G(0.5),
-      side = G(0.5),
+      side = (M.sideG = G(0.5)),
       inv = G(-1),
       inv2 = G(-1),
       seq = BQ('peaking', 1000, 0.45),
@@ -19268,7 +19316,14 @@ function ensureAudio() {
   /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
      hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
   irSet(M.verb, 'space', spaceIR);
-  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 240, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
+  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut
+    .connect(M.verbSend)
+    .connect(M.verb)
+    .connect(BQ('highpass', 240, 0.6))
+    .connect((M.verbRet = G(1)))
+    .connect(
+      M.master
+    ); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
     M.post.hstr.connect(M.hsHall).connect(M.verb);
@@ -20227,7 +20282,13 @@ function topLiftSet(t) {
     quiet(e);
   }
   M.peakGain.gain.setTargetAtTime(peak ? 1.07 : 1, tt, 0.4);
+  /* v1.435 A SPACE PER SECTION (song mode, pack moves on): the verses a little drier and narrower, the BREAK wetter, the PEAK wide.
+     The song opens and closes without a note changing. [hall return, stereo width] */
+  const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
+  if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
+  if (M.sideG) M.sideG.gain.setTargetAtTime(0.5 * SP[1], tt, 0.8);
 }
+const SEC_SPACE = { 2: [0.85, 0.9], 3: [0.85, 0.9], 5: [1.35, 1.1], 6: [1.1, 1.12] };
 /* ===== 41-drums.js ===== */
 /* ---------- drum machines: TR-808, TR-909, TR-707/727 ----------
    Each kit is rendered once into one-shot buffers (tuned parts follow the key).
@@ -40134,7 +40195,8 @@ function partIn(b, p) {
    which keep the full beat outro to mix out of, and not when ENDING is set to FULL OUTRO in the song length sheet). Called every bar in a song */
 const FADE_BARS = 16,
   FADE_NO = ['dj', 'djcut'];
-const fadeOn = () => S.fadeOut !== false && !FADE_NO.includes(formOf()) && songOrder().at(-1) === 7;
+const fadeOn = () =>
+  (S.fadeOut == null ? packFades() : S.fadeOut !== false) && !FADE_NO.includes(formOf()) && songOrder().at(-1) === 7;
 function fadeBar(t) {
   if (!M.fade) return;
   const g = M.fade.gain,

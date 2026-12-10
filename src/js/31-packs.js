@@ -83,15 +83,30 @@ function formSheet(after) {
       L.append(x);
     });
     /* v1.429 ENDING: the song fades out over its last 16 bars (like most disco records) or keeps its full OUTRO. DJ EDIT and DJ CUT always keep it */
-    const end = btn(S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT', () => {
-      S.fadeOut = S.fadeOut === false;
-      end.textContent = S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT';
+    /* v1.435 three ways: AS THE PACK (its own ending), FADE OUT, FULL OUTRO */
+    const endL = () =>
+      S.fadeOut == null
+        ? 'ENDING: PACK (' + (packFades() ? 'FADE' : 'COLD') + ')'
+        : S.fadeOut === false
+          ? 'ENDING: FULL OUTRO'
+          : 'ENDING: FADE OUT';
+    const end = btn(endL(), () => {
+      S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
+      end.textContent = endL();
       saveSoon();
-      toast(S.fadeOut === false ? 'The song ends with its full outro' : 'The song fades out at the end');
+      toast(
+        S.fadeOut == null
+          ? 'The song ends the way this pack does'
+          : S.fadeOut === false
+            ? 'The song ends with its full outro'
+            : 'The song fades out at the end'
+      );
     });
     b.append(L, row(end), row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
   });
 }
+/* the pack fades out at the end (unless ENDING says otherwise) */
+const packFades = () => (curPack() || {}).end !== 'cold';
 const BRK_PARTS = {
   discoBreak: ['drums', 'perc', 'bass'],
   sequencer: ['perc', 'bass', 'lead'],
@@ -109,6 +124,7 @@ const BRK_PARTS = {
 const PACKS = [
   {
     id: 'paris',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'kick', gap: 1, rev: 1, move: 'filterDip' },
@@ -154,6 +170,7 @@ const PACKS = [
   },
   {
     id: 'modern',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookRest' },
@@ -199,6 +216,7 @@ const PACKS = [
   },
   {
     id: 'philly',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { stagger: ['bass', 'chank', 'keys', 'hstr'], move: 'percJoin' },
@@ -236,6 +254,7 @@ const PACKS = [
   },
   {
     id: 'munich',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { move: 'hatDrop' },
@@ -274,6 +293,7 @@ const PACKS = [
   },
   {
     id: 'italo',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, rev: 1, throw: 'hook', move: 'hookOct' },
@@ -311,6 +331,7 @@ const PACKS = [
   },
   {
     id: 'cosmic',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'kick', throw: 'dub', stagger: ['perc', 'bass', 'keys'], move: 'percJoin' },
@@ -345,6 +366,7 @@ const PACKS = [
   },
   {
     id: 'garage',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, throw: 'hook', stagger: ['keys', 'bass', 'perc'], move: 'hookRest' },
@@ -379,6 +401,7 @@ const PACKS = [
   },
   {
     id: 'jack',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { leave: 'bass', gap: 1, throw: 'dub', move: 'chordsOut' },
@@ -414,6 +437,7 @@ const PACKS = [
   },
   {
     id: 'rink',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { gap: 1, rev: 1, throw: 'hook', move: 'percJoin' },
@@ -455,6 +479,7 @@ const PACKS = [
     with a string stab on top, and the hook saved for the drop. The verses play without the hook; the PEAK is where it lands. */
   {
     id: 'sunset',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { gap: 1, rev: 1, throw: 'dub', move: 'percJoin' },
@@ -500,6 +525,7 @@ const PACKS = [
     (every VERSE B, silent in VERSE A), one break late in the song, and the hook only shows up in the PEAK */
   {
     id: 'plateau',
+    end: 'fade' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { move: 'hatDrop' },
@@ -1245,6 +1271,18 @@ function packPlan(P, k, v) {
       packTame(i => P[i], pk);
       markBloom(i => P[i]);
       P.forEach(b => (b.pkBuild = id));
+    }
+    /* v1.435 HOOK TEASE: into the HOOK or the PEAK, the break's last bar is the hook alone behind a closed filter, so the drop lands on
+       something you already know */
+    if (
+      (nx === 6 || nx === 4) &&
+      S.packMoves !== false &&
+      (S._tileBare || tileOn(k, 'tease')) &&
+      S.players.lead &&
+      !S.players.lead.mute &&
+      S.walk.cur.lead
+    ) {
+      P[7].teaseHook = true; /* made in blockPlan, last, so nothing after the pack puts the band back */
     }
   }
   if (S.packMoves !== false) {

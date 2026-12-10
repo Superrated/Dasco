@@ -590,6 +590,7 @@ function tileMoves(pos) {
   if (va) add('vary', 'Repeat details: ' + va.split('+').map(mvName).join(' + '));
   if (k === 7 && has('echoOut')) add('echo', 'Echo out at the end');
   if (k === 5 && P[3] && P[3].hush && P[2] && P[2].riser) add('falseDrop', 'A false drop in bar 4');
+  if (k === 5 && P[7] && P[7].teaseHook) add('tease', 'Hook teased alone in the last bar');
   const fl = P.find(b => b.tomFill || b.fill);
   if (fl) add('fill', 'Fill', mvPool('fill', pk.fill), fl.tomFill ? 'tom' : fl.fill);
   if (k === 6 && vis[6] >= 2 && (pk.sig === 'keyUp' || PACK_KEYUP[pk.id])) add('key', 'Key up a whole tone');

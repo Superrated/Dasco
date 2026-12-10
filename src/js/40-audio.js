@@ -205,7 +205,7 @@ function ensureAudio() {
     const sp = ctx.createChannelSplitter(2),
       mg = ctx.createChannelMerger(2),
       mid = G(0.5),
-      side = G(0.5),
+      side = (M.sideG = G(0.5)),
       inv = G(-1),
       inv2 = G(-1),
       seq = BQ('peaking', 1000, 0.45),
@@ -915,7 +915,14 @@ function ensureAudio() {
   /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
      hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
   irSet(M.verb, 'space', spaceIR);
-  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verb).connect(BQ('highpass', 240, 0.6)).connect(M.master); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
+  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut
+    .connect(M.verbSend)
+    .connect(M.verb)
+    .connect(BQ('highpass', 240, 0.6))
+    .connect((M.verbRet = G(1)))
+    .connect(
+      M.master
+    ); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
     M.post.hstr.connect(M.hsHall).connect(M.verb);
@@ -1874,4 +1881,10 @@ function topLiftSet(t) {
     quiet(e);
   }
   M.peakGain.gain.setTargetAtTime(peak ? 1.07 : 1, tt, 0.4);
+  /* v1.435 A SPACE PER SECTION (song mode, pack moves on): the verses a little drier and narrower, the BREAK wetter, the PEAK wide.
+     The song opens and closes without a note changing. [hall return, stereo width] */
+  const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
+  if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
+  if (M.sideG) M.sideG.gain.setTargetAtTime(0.5 * SP[1], tt, 0.8);
 }
+const SEC_SPACE = { 2: [0.85, 0.9], 3: [0.85, 0.9], 5: [1.35, 1.1], 6: [1.1, 1.12] };

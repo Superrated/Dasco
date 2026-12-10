@@ -297,7 +297,8 @@ function partIn(b, p) {
    which keep the full beat outro to mix out of, and not when ENDING is set to FULL OUTRO in the song length sheet). Called every bar in a song */
 const FADE_BARS = 16,
   FADE_NO = ['dj', 'djcut'];
-const fadeOn = () => S.fadeOut !== false && !FADE_NO.includes(formOf()) && songOrder().at(-1) === 7;
+const fadeOn = () =>
+  (S.fadeOut == null ? packFades() : S.fadeOut !== false) && !FADE_NO.includes(formOf()) && songOrder().at(-1) === 7;
 function fadeBar(t) {
   if (!M.fade) return;
   const g = M.fade.gain,

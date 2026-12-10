@@ -202,6 +202,15 @@ function blockPlan(k, v) {
   }
   /* the BASS BREAK has the last word over the pack's own break moves */
   if (k === 5 && typeof packBassBrk === 'function' && packBassBrk()) bassBreak(P);
+  /* v1.435 HOOK TEASE (packPlan): the break's last bar is the hook alone behind a closed filter */
+  if (P[7] && P[7].teaseHook)
+    Object.assign(P[7], {
+      parts: ['lead'],
+      hook: true,
+      strings: false,
+      hush: false,
+      sweep: Math.min(P[7].sweep, 0.42)
+    });
   try {
     blkApply(P, k);
   } catch (e) {
