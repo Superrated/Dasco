@@ -693,6 +693,7 @@ function schedStep(t) {
     try {
       hookRide(t);
       topLiftSet(t);
+      yieldBar(x, t);
     } catch (e) {
       quiet(e);
     }
@@ -1935,6 +1936,27 @@ function bassDerived(x) {
     const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;
     if (m != null) leadNote(t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
   }
+}
+/* v1.437 YIELDING: is the hook (or a vocal) heard in this bar? Then the chords and strings make room, and they come back in its gaps */
+function yieldBar(x, t) {
+  if (!M.yld) return;
+  const b = x.b,
+    L = S.players.lead,
+    hookOn =
+      L &&
+      !L.mute &&
+      S.walk.cur.lead &&
+      (b
+        ? b.hook && b.parts.includes('lead')
+        : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4())),
+    vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
+    y = (hookOn || vox) && S.dense !== false;
+  ['keys', 'hstr'].forEach(p => {
+    const Y = M.yld[p];
+    if (!Y) return;
+    Y.g.gain.setTargetAtTime(y ? 0.84 : 1, t, 0.15);
+    Y.sh.gain.setTargetAtTime(y ? -2 : 0, t, 0.15);
+  });
 }
 function hookDodge() {
   try {

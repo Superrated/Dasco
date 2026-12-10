@@ -486,7 +486,12 @@ const worldId = () => (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.wor
   worldNow = () => WORLDS[worldId()] || null;
 /* the tempo card picked: set the world (and the era that goes with it, so beats and defaults match) */
 function worldFromBpm(bpm) {
-  const L = BPM_WORLD[bpm] || null;
+  /* v1.437 any tempo, not only the six on the cards: the nearest card tempo within 4 BPM decides */
+  const near = Object.keys(BPM_WORLD)
+      .map(Number)
+      .filter(b => Math.abs(b - bpm) <= 4)
+      .sort((a, b) => Math.abs(a - bpm) - Math.abs(b - bpm))[0],
+    L = BPM_WORLD[bpm] || (near != null ? BPM_WORLD[near] : null);
   if (!L) return;
   S.world = rnd(L);
   S.era = WORLD_ERA[S.world] || S.era;

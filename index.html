@@ -7604,7 +7604,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.436';
+const VERSION = '1.437';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -18746,7 +18746,13 @@ function ensureAudio() {
     if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
     /* v1.429 the part's GATE: a mute or a solo closes it at once (gateSync), so notes already planned stop now instead of after the lookahead */
     (M.gate = M.gate || {})[p] = G(1);
-    let n = M[p].connect(M.gate[p]).connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
+    let n = M[p].connect(M.gate[p]);
+    /* v1.437 YIELDING: the chords and the strings step back a little (-1.5 dB, a touch darker) in the bars where the hook or a vocal plays */
+    if (p === 'keys' || p === 'hstr') {
+      (M.yld = M.yld || {})[p] = { g: G(1), sh: BQ('highshelf', 2500, 0.7) };
+      n = n.connect(M.yld[p].g).connect(M.yld[p].sh);
+    }
+    n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
@@ -28961,7 +28967,12 @@ const worldId = () => (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.wor
   worldNow = () => WORLDS[worldId()] || null;
 /* the tempo card picked: set the world (and the era that goes with it, so beats and defaults match) */
 function worldFromBpm(bpm) {
-  const L = BPM_WORLD[bpm] || null;
+  /* v1.437 any tempo, not only the six on the cards: the nearest card tempo within 4 BPM decides */
+  const near = Object.keys(BPM_WORLD)
+      .map(Number)
+      .filter(b => Math.abs(b - bpm) <= 4)
+      .sort((a, b) => Math.abs(a - bpm) - Math.abs(b - bpm))[0],
+    L = BPM_WORLD[bpm] || (near != null ? BPM_WORLD[near] : null);
   if (!L) return;
   S.world = rnd(L);
   S.era = WORLD_ERA[S.world] || S.era;
@@ -40687,6 +40698,7 @@ function schedStep(t) {
     try {
       hookRide(t);
       topLiftSet(t);
+      yieldBar(x, t);
     } catch (e) {
       quiet(e);
     }
@@ -41929,6 +41941,27 @@ function bassDerived(x) {
     const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;
     if (m != null) leadNote(t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
   }
+}
+/* v1.437 YIELDING: is the hook (or a vocal) heard in this bar? Then the chords and strings make room, and they come back in its gaps */
+function yieldBar(x, t) {
+  if (!M.yld) return;
+  const b = x.b,
+    L = S.players.lead,
+    hookOn =
+      L &&
+      !L.mute &&
+      S.walk.cur.lead &&
+      (b
+        ? b.hook && b.parts.includes('lead')
+        : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4())),
+    vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
+    y = (hookOn || vox) && S.dense !== false;
+  ['keys', 'hstr'].forEach(p => {
+    const Y = M.yld[p];
+    if (!Y) return;
+    Y.g.gain.setTargetAtTime(y ? 0.84 : 1, t, 0.15);
+    Y.sh.gain.setTargetAtTime(y ? -2 : 0, t, 0.15);
+  });
 }
 function hookDodge() {
   try {

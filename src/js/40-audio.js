@@ -298,7 +298,13 @@ function ensureAudio() {
     if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
     /* v1.429 the part's GATE: a mute or a solo closes it at once (gateSync), so notes already planned stop now instead of after the lookahead */
     (M.gate = M.gate || {})[p] = G(1);
-    let n = M[p].connect(M.gate[p]).connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
+    let n = M[p].connect(M.gate[p]);
+    /* v1.437 YIELDING: the chords and the strings step back a little (-1.5 dB, a touch darker) in the bars where the hook or a vocal plays */
+    if (p === 'keys' || p === 'hstr') {
+      (M.yld = M.yld || {})[p] = { g: G(1), sh: BQ('highshelf', 2500, 0.7) };
+      n = n.connect(M.yld[p].g).connect(M.yld[p].sh);
+    }
+    n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
