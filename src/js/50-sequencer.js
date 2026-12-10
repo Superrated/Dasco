@@ -701,6 +701,11 @@ function setCi(x) {
     x.ci = x.nci;
     x.nci = S.slots[(x.bar + 2) % 4];
   } /* v1.1 A6 TURNAROUND: every 8th bar plays the V chord, back into bar 1. PASSING CHORD: the last beat before a change slides in from a half step below */
+  /* v1.465 the band turnaround's chord (flBar): the second half of the 8th bar turns to the V, bass and chords together */
+  if (S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
+    x.ci = 10;
+    x.nci = slotAt(x.bar + 1);
+  }
   if (S.turnaround && x.bar % 8 === 7) {
     if (x.bs < 12 || !S.passing) x.ci = 10;
     x.nci = slotAt(x.bar + 1);

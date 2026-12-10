@@ -199,6 +199,8 @@ const SESSION_KEYS = [
   'micBlocked',
   'voxJust',
   'voxMore',
+  'flSmall',
+  'flTurn',
   'synOff',
   'pocket',
   'synE',

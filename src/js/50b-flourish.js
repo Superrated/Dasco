@@ -13,8 +13,19 @@ const FL_PARTS = ['lead', 'hstr', 'bass', 'chank'],
 const flRuns = p => (S.players[p] && S.players[p].spec && S.players[p].spec.runs) || 0,
   flCard = p => flRuns(p) > 0;
 /* at every bar start: which parts flourish at the end of this bar */
+/* v1.465 Wim: upgrade the runs, embellishments and turnarounds.
+   BAND TURNAROUND at the end of 8 bars: ONE part leads the fill (the card part first, then the world's part), the others hold back, the
+   drummer's fill comes under it and the band hit on the and-of-4 punctuates it, so everything lands on the one together. Most of those bars
+   (6 in 10) also get a TURNAROUND CHORD: the second half of the bar turns to the V chord, bass and chords together, pulling back to the first
+   chord. At the end of 4 bars: a small one, one part, the last beat only, about half the time.
+   BIGGER VOCABULARY: four kinds per part (was two). HOOK: pickup run up or down, grace notes, octave leap. STRINGS: scale run, glissando,
+   fall-off, tremolo swell. BASS: walk-up, octave bounce, chromatic approach, octave drop. GUITAR: chord slide, hammer-on lick, scratch run,
+   double-stop slide */
+const flFrom = p => (S.flSmall ? 12 : FL_FROM[p]);
 function flBar(x) {
   S.flNow = null;
+  S.flSmall = false;
+  S.flTurn = null;
   const b = x.b,
     pos = x.track && b ? b.i : x.bar % 8;
   if (pos !== 7 && pos !== 3) return;
@@ -33,13 +44,15 @@ function flBar(x) {
     if (pr && Math.random() < pr) L.push(p);
   });
   if (!L.length) return;
-  /* two at most: the card ones first */
+  /* one part leads (the card ones first); at bar 4 it is small (the last beat) and only about half the time */
   L.sort(() => Math.random() - 0.5).sort((a, c) => flCard(c) - flCard(a));
-  S.flNow = {};
-  L.slice(0, 2).forEach(p => (S.flNow[p] = Math.floor(Math.random() * 2)));
+  if (!end && Math.random() < 0.5) return;
+  S.flSmall = !end;
+  S.flNow = { [L[0]]: Math.floor(Math.random() * 4) };
+  if (end && S.chordRate !== 2 && !VB && Math.random() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
 }
 /* does the flourish own this part on this step (its own notes rest) */
-const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= FL_FROM[p]);
+const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= flFrom(p));
 /* v1.402 Wim: the embellishments clashed like the strings did. Runs stepped through the scale, but the chord under them can hold notes
    outside it (MOODY's iv m9 has A-flat in a dorian key whose scale has A). The run's steps now use the scale with the chord's own notes
    swapped in: a scale note a semitone from a note of the sounding chord is replaced by that chord note */
@@ -78,21 +91,39 @@ function flPlay(p, x) {
     t = x.t + (x.sw || 0),
     d = x.d,
     bs = x.bs,
-    i = bs - FL_FROM[p];
+    i = bs - flFrom(p),
+    span = 16 - flFrom(p);
+  /* the band hit punctuates the turnaround on the and-of-4 (50c-synergy.js): the fill ends just before it */
+  if (!S.flSmall && x.hitNow) return;
   if (p === 'lead') {
     /* pickup run: 4 sixteenths (or 3 and a rest) stepping into the next phrase's first chord tone */
     const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
-      up = k === 0,
+      op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 },
       n = 4 - i;
-    if (k === 1 && i === 0) return;
-    leadNote(t, scStepC(T, up ? -n : n, x.ci), d * 0.85, false, { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 });
+    if (k <= 1) {
+      if (k === 1 && i === 0) return;
+      leadNote(t, scStepC(T, k === 0 ? -n : n, x.ci), d * 0.85, false, op);
+    } else if (k === 2) {
+      /* grace notes: two quick 32nds from below on the last 8th, into the next phrase */
+      if (bs === 14)
+        [-2, -1].forEach((s, j) =>
+          leadNote(t + j * d * 0.5, scStepC(T, s, x.ci), d * 0.45, false, { ...op, vel: 0.8 })
+        );
+    } else if (bs === 12 || bs === 14)
+      leadNote(t, T - (bs === 12 ? 12 : 0), d * 1.7, bs === 14, op); /* octave leap: low, then up */
   } else if (p === 'hstr') {
     /* the run starts from a note of the scale (a chord tone outside the scale made the run sound off key) */
     const T0 = flTarget(x.nci, 74),
       T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
     if (k === 0) {
-      /* scale run up over the last two beats into the next chord */
-      hsNote(t, scStepC(T, i - 8, x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
+      /* scale run up over the last beats into the next chord */
+      hsNote(t, scStepC(T, i - span, x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
+    } else if (k === 2) {
+      /* fall-off: a high note that falls away, on the last beat */
+      if (bs === 12) pullDown(t, x.ci);
+    } else if (k === 3) {
+      /* tremolo swell: the next chord's top note in 32nds, growing into the bar line */
+      if (bs >= 12) [0, 0.5].forEach(h => hsNote(t + h * d, T, d * 0.45, 0, 0.4 + 0.12 * (bs - 12)));
     } else {
       /* glissando: two 32nds per step over the next chord's tones, falling from high */
       [0, 0.5].forEach((h, j) => hsNote(t + h * d, chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), d * 0.6, 0, 0.75));
@@ -113,13 +144,47 @@ function flPlay(p, x) {
     const R = bassRoot(x.ci),
       N = bassRoot(x.nci);
     /* in 8ths over beats 3 and 4, so you hear it: the walk-up (root, then three steps up into the next root) or the octave bounce */
+    const o = 12 * kn('bass', 'oct', 0);
+    if (k === 2) {
+      /* chromatic approach: the root, then three 16ths climbing a half step at a time into the next root */
+      if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
+      else if (bs >= 13) bassNote(t + x.f('bass'), N - (16 - bs) + o, d * 0.9, { len: 1, v: 0.95 });
+      return;
+    }
+    if (k === 3) {
+      /* octave drop: the octave up, then down the scale in 8ths into the next root */
+      if (i % 2) return;
+      const j = i / 2,
+        steps = span / 2;
+      bassNote(t + x.f('bass'), (j === 0 ? R + 12 : scStepC(N, steps - j, x.ci)) + o, d * 1.6, { len: 2, v: 1 });
+      return;
+    }
     if (i % 2) return;
     const j = i / 2;
     let m;
-    if (k === 0) m = j === 0 ? R : scStepC(N, j - 4, x.ci);
+    if (k === 0) m = j === 0 ? R : scStepC(N, j - span / 2, x.ci);
     else m = j % 2 ? R + 12 : R;
-    bassNote(t + x.f('bass'), m + 12 * kn('bass', 'oct', 0), d * 1.6, { len: 2, v: 1 });
+    bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1 });
   } else if (p === 'chank') {
+    if (k === 2) {
+      /* scratch run: muted 16ths, the and-of-4 accented */
+      chankHit(t, gtrVoicing(x.ci), 'm', i % 2 === 1, bs === 14 ? 1 : 0.7);
+      return;
+    }
+    if (k === 3) {
+      /* double-stop slide: the next chord's third and fifth, sliding up a whole step into place on the and-of-4 */
+      if (bs === 14)
+        chankHit(
+          t,
+          [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)].map(m => m - 2),
+          'n',
+          false,
+          1,
+          d * 0.8
+        );
+      if (bs === 15) chankHit(t, [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)], 'n', false, 1, d * 1.4);
+      return;
+    }
     if (k === 0) {
       /* chord slide: the next chord a semitone below on the "and" of beat 4, then into it on the bar line (the bar plays it) */
       /* one slide only (two hits felt too busy), louder */
@@ -129,7 +194,7 @@ function flPlay(p, x) {
       if (i % 2) return;
       const r = chordTone(x.ci, 1, 64),
         L = [r, scStepC(r, 1, x.ci), r, chordTone(x.ci, 2, 64)];
-      chankHit(t, [L[i / 2]], 'n', i === 2, 1);
+      chankHit(t, [L[(i / 2 + (4 - span / 2)) % 4]], 'n', i === 2, 1);
     }
   }
 }
