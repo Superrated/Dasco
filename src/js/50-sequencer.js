@@ -544,6 +544,27 @@ function barStart(t, x) {
   if (b.crash) crash(t, 1);
   if (b.stab) stringStab(t, x.ci);
   if (b.riser) riser(t, t + b.riser * 16 * x.d);
+  /* v1.444 SYNERGY BUILD: the last bar before the band steps up (into a higher section) rises as one: the band swells from -1.5 dB to +0.5 dB,
+     the bass drives 8ths and the chords hit every beat (PLAY.bass, PLAY.keys read b._bld) */
+  {
+    const nk = S.auto && typeof peekNext === 'function' ? peekNext() : null;
+    b._bld =
+      (b.i ?? S.pbar) === 7 &&
+      nk != null &&
+      nk !== S.blk &&
+      (blockEnergy(nk) > blockEnergy(S.blk) || (nk === 6 && S.blk !== 6)) &&
+      !b.hush &&
+      !b.bassTease &&
+      !b.bandStop;
+    if (b._bld && M.bdyn)
+      for (const p in M.bdyn) {
+        const g = M.bdyn[p].gain,
+          base = BAND_DYN[S.blk] || 1;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(base * 0.84, t);
+        g.linearRampToValueAtTime(base * 1.06, t + 14 * x.d);
+      }
+  }
   /* SWELL: the next bar's vocal gets its reverse swell now, ending on its downbeat */ if (nb && S.mode === 'track') {
     const tn = t + 16 * x.d;
     voxFires(nb)
@@ -786,6 +807,15 @@ function schedStep(t) {
   x.on = p => {
     if (!smpPartOn(p)) return false;
     if (S.walkIn && !walkInOn(p)) return false;
+    /* v1.444 SYNERGY: the band leaves room for the drum fill (the last 3 16ths of a fill bar), then everyone lands on the one together */
+    if (
+      (p === 'chank' || p === 'keys' || p === 'perc') &&
+      x.bs >= 13 &&
+      (b ? b.tomFill || b.fill : x.bar % 8 === 7) &&
+      p !== 'drums' &&
+      x.on('drums')
+    )
+      return false;
     if (track && b && b.bassTease) return p === 'bass' && !S.players.bass.mute;
     if (track && b && b.echoOut && x.bs >= 4 && S.songPos >= songOrder().length - 1) return false;
     if (track && b && b.soloLead && p === 'lead') return false;
@@ -1210,6 +1240,17 @@ const PLAY = {
     const st = bassStyle(),
       ci = !bassFollows() && !VB ? S.slots[0] : x.ci,
       nci = !bassFollows() && !VB ? S.slots[0] : x.nci;
+    /* v1.444 SYNERGY BUILD: the bass drives 8ths into the next section (root on the beat, the octave on the and), with the kick */
+    if (x.b && x.b._bld && x.bs < 12 && !x.shadowOnly && !togOn(x)) {
+      if (x.s % 2 === 0)
+        bassNote(
+          x.t + x.f('bass') * 0.35,
+          bassRoot(ci) + 12 * kn('bass', 'oct', 0) + (x.bs % 4 === 2 ? 12 : 0),
+          x.d * 1.5 * kn('bass', 'len', 1),
+          { len: 2, tone: x.bs % 4 === 2 ? 'o' : '0', v: 0.72 + (0.28 * x.bs) / 12 }
+        );
+      return;
+    }
     if (togOn(x)) {
       const k = togIx(x);
       if (k >= 0 && !x.shadowOnly)
@@ -1480,6 +1521,16 @@ const PLAY = {
     if (togOn(x)) return;
     const kk = keysKind(),
       stabby = !SUSTAIN.has(kk);
+    /* v1.444 SYNERGY BUILD: the chords hit every beat, louder each time, into the next section */
+    if (x.b && x.b._bld && stabby && x.bs < 12) {
+      if (x.bs % 4 === 0)
+        keysNote(x.t + x.f('keys'), keysFloor(vlead(keysChord(x.ci, 55))), 1.6 * x.d, {
+          ci: x.ci,
+          stab: 1,
+          vel: 0.06 * kn('keys', 'vel', 1) * (0.8 + (0.4 * x.bs) / 12)
+        });
+      return;
+    }
     /* chord push: in bar 4 the next chord arrives an 8th early */
     if (x.turn && stabby && x.bs >= 14) {
       if (x.bs === 14 && x.nci !== x.ci) {

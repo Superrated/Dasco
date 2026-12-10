@@ -106,7 +106,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/44c-sing.js` | SING: the one-button vocal take (count-in, 4 bars, cut to 1/2/4 bars, KEEP/AGAIN, KEEP SINGING takes) |
 | `src/js/50-sequencer.js` | Transport and `schedStep()`. `PLAY.<part>(x)` plays one 16th for one part |
 | `src/js/50b-flourish.js` | Runs and fills at the end of a phrase (hook, strings, bass, guitar): `flBar`, `flPlay`, `flOrnament`; ✨ FLOURISH sets `spec.runs` |
-| `src/js/50c-synergy.js` | SYNERGY: bass locks to the kick, guitar to the hats, chords out of the drums' way, room under the hook/vocals, `BAND_DYN` per section, `busyClash` keeps clashing cards out of a deal |
+| `src/js/50c-synergy.js` | SYNERGY: bass locks to the kick, guitar to the hats, chords out of the drums' way, room under the hook/vocals, `BAND_DYN` per section, `busyClash` keeps clashing cards out of a deal; v1.444 the band leaves room for drum fills, and the last bar before a step up builds together (`b._bld`: band swell, 8th bass, chords on every beat) |
 | `src/js/55-strip.js` | The always-listening note strip and KEEP |
 | `src/js/60-ui.js` | Drawing (tiles, blocks, mirror ball), `refresh()` |
 | `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |

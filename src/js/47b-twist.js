@@ -19,9 +19,17 @@ function twist() {
   const done = [];
   pick.forEach(p => {
     try {
+      /* v1.444 SYNERGY: dealt to fit the rest of the band (dealFit sees every part as already picked) */
       const snd = sndId(p),
         cur = S.walk.cur[p],
-        cs = deal(p).filter(c => !cur || c.title !== cur.title || c.sub !== cur.sub);
+        st0 = S.walk.step;
+      S.walk.step = WALK.length - 1;
+      let cs;
+      try {
+        cs = dealFit(p).filter(c => !c.mine && (!cur || c.title !== cur.title || c.sub !== cur.sub));
+      } finally {
+        S.walk.step = st0;
+      }
       if (!cs.length) return;
       const c = { ...cs[Math.floor(Math.random() * cs.length)], snd };
       pushHist(p);

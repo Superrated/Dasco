@@ -249,7 +249,16 @@ function fitScore(c, pat) {
     );
   if (c.p === 'keys') {
     const bad = c.f.chords.some(i => CH[i].n === 'm7♭5') ? 1 : 0;
-    return -bad - 0.4 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('lead')); /* v1.107 chords dealt after the hook leave its 16ths free */
+    /* v1.444 SYNERGY: stabs on the kick (off the one) fight the drums: chords that play between the kicks fit better (pads are left alone) */
+    let onK = 0;
+    if (reached('drums') && !SUSTAIN.has(keysKind())) {
+      const k16 = new Set([...onsets(pl.drums.pat, e => e.k)].map(i => i % 16)),
+        st = [...on].filter(i => i % 16 !== 0);
+      onK = st.length ? st.filter(i => k16.has(i % 16)).length / st.length : 0;
+    }
+    return (
+      -bad - 0.4 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('lead')) - 1.1 * onK
+    ); /* v1.107 chords dealt after the hook leave its 16ths free */
   }
   if (c.p === 'perc')
     return -overlap(
