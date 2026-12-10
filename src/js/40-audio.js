@@ -300,6 +300,8 @@ function ensureAudio() {
     (M.gate = M.gate || {})[p] = G(1);
     let n = M[p].connect(M.gate[p]);
     /* v1.437 YIELDING: the chords and the strings step back a little (-1.5 dB, a touch darker) in the bars where the hook or a vocal plays */
+    /* v1.438 DYNAMICS: the drummer plays softer in the verses and the break, and digs in on the PEAK (dynSet) */
+    if (p === 'drums') n = n.connect((M.dyn = G(1)));
     if (p === 'keys' || p === 'hstr') {
       (M.yld = M.yld || {})[p] = { g: G(1), sh: BQ('highshelf', 2500, 0.7) };
       n = n.connect(M.yld[p].g).connect(M.yld[p].sh);
@@ -1922,6 +1924,8 @@ function topLiftSet(t) {
      The song opens and closes without a note changing. [hall return, stereo width] */
   const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
   if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
+  if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' && drummer() ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
   if (M.sideG) M.sideG.gain.setTargetAtTime(0.5 * SP[1], tt, 0.8);
 }
+const DRUM_DYN = { 0: 0.94, 1: 0.94, 2: 0.93, 3: 0.95, 4: 1, 5: 0.9, 6: 1.06, 7: 0.95, 8: 0.94 };
 const SEC_SPACE = { 2: [0.85, 0.9], 3: [0.85, 0.9], 5: [1.35, 1.1], 6: [1.1, 1.12] };

@@ -159,6 +159,8 @@ function load() {
       ...PERSIST_X()
     ].forEach(k => {
       if (o[k] != null) S[k] = o[k];
+    /* v1.438 the FEEL step is gone: a saved walk past the end lands on the last step */
+    if (S.walk && S.walk.step >= WALK.length) S.walk.step = WALK.length - 1;
     });
     PL.forEach(p => {
       if (!S.players[p]) {

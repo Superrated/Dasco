@@ -1131,9 +1131,30 @@ const PLAY = {
         (bs === 7 || bs === 15)
       )
         snare(t + fs + x.sw + x.jit(), sk * 0.17);
+      /* v1.438 THE DRUMMER'S GHOSTS: soft snares around the backbeat, a few each bar and never the same few (DISCO and BOOGIE most, ITALO none) */
+      const DR = drummer();
+      if (
+        DR &&
+        DR.ghost &&
+        !(b && (b.thin || b.hatsOnly || b.roll || hT)) &&
+        !e.sn &&
+        !e.cp &&
+        !e.gh &&
+        (bs === 3 || bs === 6 || bs === 11 || bs === 14) &&
+        Math.random() < DR.ghost * 0.35
+      )
+        snare(t + fs + x.sw + x.jit(), sk * (0.12 + 0.06 * Math.random()));
       if (b && b.fill) packFill(b.fill, t, bs, d);
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
       else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
+      /* v1.438 where no song pack chooses, the drummer plays the fill of their style */ else if (
+        tomFill &&
+        bs >= 10 &&
+        DR &&
+        DR.fill !== 'tom' &&
+        !(b && b.fill)
+      )
+        packFill(DR.fill, t, bs, d);
       else if (tomFill && bs >= 12)
         tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
     }
@@ -1939,6 +1960,14 @@ function bassDerived(x) {
 }
 /* v1.437 YIELDING: is the hook (or a vocal) heard in this bar? Then the chords and strings make room, and they come back in its gaps */
 function yieldBar(x, t) {
+  /* v1.438 TIMING THAT BREATHES: the drummer leans ahead in the bars that build into the next section, and sits back a little in the groove */
+  {
+    const b = x.b,
+      D = drummer(),
+      nx = b && S.auto && typeof peekNext === 'function' ? peekNext() : null,
+      build = b && (b.riser || b.pkBuild || b.roll || (b.i >= 6 && nx != null && blockEnergy(nx) > blockEnergy(S.blk)));
+    S.drBreath = !D ? 0 : build ? -4 : D.human > 0.1 ? 2 : 0;
+  }
   if (!M.yld) return;
   const b = x.b,
     L = S.players.lead,

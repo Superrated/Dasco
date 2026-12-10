@@ -6188,7 +6188,7 @@ header #bMenu {
       <div id="wknobs" hidden></div>
       <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
       <div id="wtweaks"></div>
-      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wrate">RATE ALL</button><button id="wcardsb">◂ CARDS</button></div>
+      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wrate">RATE ALL</button><button id="wcardsb">◂ CARDS</button></div>
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div></div>
     </section>
     <section id="track" hidden>
@@ -7604,7 +7604,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.437';
+const VERSION = '1.438';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -7912,9 +7912,11 @@ function pedalTop(v) {
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const swing = () => {
-  if (S.swing != null) return S.swing;
-  const pk = typeof curPack === 'function' && curPack();
-  return (pk && pk.swing) || ERA[S.era].swing;
+  const pk = typeof curPack === 'function' && curPack(),
+    base = S.swing != null ? S.swing : (pk && pk.swing) || ERA[S.era].swing,
+    D = typeof drummer === 'function' && drummer();
+  /* v1.438 the drummer's own swing on top (the whole band swings with it) */
+  return D ? Math.min(0.66, base + D.sw) : base;
 };
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */
@@ -18748,6 +18750,8 @@ function ensureAudio() {
     (M.gate = M.gate || {})[p] = G(1);
     let n = M[p].connect(M.gate[p]);
     /* v1.437 YIELDING: the chords and the strings step back a little (-1.5 dB, a touch darker) in the bars where the hook or a vocal plays */
+    /* v1.438 DYNAMICS: the drummer plays softer in the verses and the break, and digs in on the PEAK (dynSet) */
+    if (p === 'drums') n = n.connect((M.dyn = G(1)));
     if (p === 'keys' || p === 'hstr') {
       (M.yld = M.yld || {})[p] = { g: G(1), sh: BQ('highshelf', 2500, 0.7) };
       n = n.connect(M.yld[p].g).connect(M.yld[p].sh);
@@ -20370,8 +20374,10 @@ function topLiftSet(t) {
      The song opens and closes without a note changing. [hall return, stereo width] */
   const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
   if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
+  if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' && drummer() ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
   if (M.sideG) M.sideG.gain.setTargetAtTime(0.5 * SP[1], tt, 0.8);
 }
+const DRUM_DYN = { 0: 0.94, 1: 0.94, 2: 0.93, 3: 0.95, 4: 1, 5: 0.9, 6: 1.06, 7: 0.95, 8: 0.94 };
 const SEC_SPACE = { 2: [0.85, 0.9], 3: [0.85, 0.9], 5: [1.35, 1.1], 6: [1.1, 1.12] };
 /* ===== 41-drums.js ===== */
 /* ---------- drum machines: TR-808, TR-909, TR-707/727 ----------
@@ -28483,7 +28489,8 @@ function breath(t, dest, vel) {
    Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar.
    The loop keeps playing with every part you have reached so far (50-sequencer.js, x.on).
    To add a card type: extend deal() for that part. To change his lines: edit SGT. */
-const WALK = ['bpm', 'key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'feel', 'pack'];
+/* v1.438 the FEEL step is gone: the drummer (DRUMMER on the DRUMS step) sets the feel */
+const WALK = ['bpm', 'key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'pack'];
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort = i => {
   const n = chordName(i),
@@ -29812,6 +29819,22 @@ function buildWalk() {
   });
   $('#wtap').addEventListener('click', tapSheet);
   $('#wrate').addEventListener('click', () => rateSheet());
+  /* v1.438 DRUMMER: the next drummer, the whole band follows */
+  $('#wdrummer').addEventListener('click', () => {
+    const i = DRUMMER_IDS.indexOf(drummerOf() || '');
+    S.drummer = DRUMMER_IDS[(i + 1) % DRUMMER_IDS.length];
+    const D = drummer();
+    sgtSay(
+      {
+        disco: 'DISCO: hats a hair ahead, snare laid back, ghost notes. Philly and New York.',
+        boogie: 'BOOGIE: a heavy late backbeat and a lazy swing. Funk.',
+        italo: 'ITALO: dead on the grid, machine-tight. Hi-NRG.',
+        house: 'HOUSE: the swung pocket of a sampler. Shuffle.'
+      }[drummerOf()] || D.n
+    );
+    saveSoon();
+    refreshWalk();
+  });
   $('#wcardsb').addEventListener('click', () => {
     S.wTweak = false;
     refreshWalk();
@@ -30113,6 +30136,8 @@ function refreshWalkNow() {
   $('#wrate').hidden = !RATE_STEPS.includes(p) || !isDev();
   $('#wdeal').hidden = p === 'vox' || p === 'bpm' || T;
   $('#wdice').hidden = !PL.includes(p);
+  $('#wdrummer').hidden = p !== 'drums' || !!T;
+  if (p === 'drums') $('#wdrummer').textContent = 'DRUMMER: ' + ((drummer() || {}).n || 'OWN');
   {
     /* v1.1 BASS FOLLOWS CHORDS: always visible on the BASS and CHORDS card screens */ const fb = $('#wfollow'),
       fo = S.bassFollow !== false;
@@ -32637,6 +32662,7 @@ const SONG_KEYS = [
   'split',
   'vint',
   'feel',
+  'drummer',
   'lanes',
   'kn',
   'scale',
@@ -33928,6 +33954,7 @@ function walkSolo(p) {
 const SGT_HINTS = {
   drums: [
     ['NEW CARDS', 'NEW CARDS deals four fresh beats.'],
+    ['DRUMMER', 'DRUMMER: four drummers, four styles. The whole band follows their feel.'],
     ['SOLO', 'SOLO plays the drums alone, so you hear every hit.'],
     ['MINE', 'MINE has every beat in the library, and room for your own.'],
     ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
@@ -34000,11 +34027,6 @@ const SGT_HINTS = {
     ['MY SONG', 'MY SONG: sample your own groove.'],
     ['WAV FILE', 'WAV FILE: load a loop from your phone.'],
     ['SAVED', 'SAVED holds the loops you kept.']
-  ],
-  feel: [
-    ['HEAR WITHOUT', 'HEAR WITHOUT: compare with a stiff, robot band.'],
-    ['LAZY', 'LAZY drags the band a little behind the beat.'],
-    ['PUSHED', 'PUSHED plays a little ahead. More drive.']
   ],
   pack: [['NEW CARDS', 'NEW CARDS deals other packs.']]
 };
@@ -34695,10 +34717,70 @@ const morphKit = p => {
 S.feel = S.feel || {};
 /* v1.001 WITHOUT (on the FEEL step): hear the groove dead on the grid for a moment, to judge what the feel adds */
 const feelOff = () => !!S.feelOff && S.mode === 'walk' && WALK[S.walk.step] === 'feel';
-const feelMs = k => (feelOff() ? 0 : (S.feel && S.feel[k]) || 0);
+/* v1.438 DRUMMERS: the FEEL step is gone; a drummer trained in one style sets the pocket for the whole band.
+   feel: ms per part (minus = ahead, plus = laid back); human: looseness; sw: swing added to the beat's own;
+   ghost: how often a soft snare ghost note slips in; fill: the fill they play where no song pack decides.
+   The band follows: the same offsets and swing reach bass, chords, guitar and hook. A groove saved with its own FEEL keeps it (no drummer) */
+const DRUMMERS = {
+  disco: {
+    n: 'DISCO',
+    feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 },
+    human: 0.22,
+    sw: 0.01,
+    ghost: 0.3,
+    fill: 'tom'
+  },
+  boogie: {
+    n: 'BOOGIE',
+    feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 },
+    human: 0.28,
+    sw: 0.04,
+    ghost: 0.45,
+    fill: 'pickup'
+  },
+  italo: {
+    n: 'ITALO',
+    feel: { hat: 0, sn: 1, bass: 0, chank: 0, keys: 1, perc: 0, lead: 0 },
+    human: 0.05,
+    sw: 0,
+    ghost: 0,
+    fill: 'kickRoll'
+  },
+  house: {
+    n: 'HOUSE',
+    feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 },
+    human: 0.12,
+    sw: 0.05,
+    ghost: 0.15,
+    fill: 'hatRoll'
+  }
+};
+const DRUMMER_IDS = Object.keys(DRUMMERS);
+/* the drummer that fits the beat's world, until you pick one */
+const drummerOf = () => {
+  if (S.drummer === 'own') return null;
+  /* a groove saved with its own FEEL timing keeps it */
+  if (S.drummer == null && S.feel && ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'].some(k => S.feel[k]))
+    return null;
+  if (DRUMMERS[S.drummer]) return S.drummer;
+  const w = (typeof KIT_WORLD !== 'undefined' && KIT_WORLD[sndId('drums')]) || S.world;
+  return (
+    { live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' }[w] || 'disco'
+  );
+};
+const drummer = () => DRUMMERS[drummerOf()] || null;
+/* TIMING THAT BREATHES: the drummer pushes a little in the bars that build into something, and sits back in the groove */
+S.drBreath = 0;
+const feelMs = k => {
+  if (feelOff()) return 0;
+  const D = drummer();
+  if (!D) return (S.feel && S.feel[k]) || 0;
+  return (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
+};
 const feelT = k => feelMs(k) / 1000;
 /* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves */
-const human = () => (feelOff() ? 0 : S.feel && S.feel.human != null ? S.feel.human : 0.15);
+const human = () =>
+  feelOff() ? 0 : drummer() ? drummer().human : S.feel && S.feel.human != null ? S.feel.human : 0.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
 S.lanes = {};
@@ -34934,6 +35016,7 @@ function rateNeutral() {
   S.solo = null;
   S.kn = {};
   S.feel = {};
+  S.drummer = null;
   S.pkKn = {};
   S.blkSet = {};
   S.tileSet = {};
@@ -41136,9 +41219,30 @@ const PLAY = {
         (bs === 7 || bs === 15)
       )
         snare(t + fs + x.sw + x.jit(), sk * 0.17);
+      /* v1.438 THE DRUMMER'S GHOSTS: soft snares around the backbeat, a few each bar and never the same few (DISCO and BOOGIE most, ITALO none) */
+      const DR = drummer();
+      if (
+        DR &&
+        DR.ghost &&
+        !(b && (b.thin || b.hatsOnly || b.roll || hT)) &&
+        !e.sn &&
+        !e.cp &&
+        !e.gh &&
+        (bs === 3 || bs === 6 || bs === 11 || bs === 14) &&
+        Math.random() < DR.ghost * 0.35
+      )
+        snare(t + fs + x.sw + x.jit(), sk * (0.12 + 0.06 * Math.random()));
       if (b && b.fill) packFill(b.fill, t, bs, d);
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
       else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
+      /* v1.438 where no song pack chooses, the drummer plays the fill of their style */ else if (
+        tomFill &&
+        bs >= 10 &&
+        DR &&
+        DR.fill !== 'tom' &&
+        !(b && b.fill)
+      )
+        packFill(DR.fill, t, bs, d);
       else if (tomFill && bs >= 12)
         tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
     }
@@ -41944,6 +42048,14 @@ function bassDerived(x) {
 }
 /* v1.437 YIELDING: is the hook (or a vocal) heard in this bar? Then the chords and strings make room, and they come back in its gaps */
 function yieldBar(x, t) {
+  /* v1.438 TIMING THAT BREATHES: the drummer leans ahead in the bars that build into the next section, and sits back a little in the groove */
+  {
+    const b = x.b,
+      D = drummer(),
+      nx = b && S.auto && typeof peekNext === 'function' ? peekNext() : null,
+      build = b && (b.riser || b.pkBuild || b.roll || (b.i >= 6 && nx != null && blockEnergy(nx) > blockEnergy(S.blk)));
+    S.drBreath = !D ? 0 : build ? -4 : D.human > 0.1 ? 2 : 0;
+  }
   if (!M.yld) return;
   const b = x.b,
     L = S.players.lead,
@@ -47783,6 +47895,8 @@ function load() {
       ...PERSIST_X()
     ].forEach(k => {
       if (o[k] != null) S[k] = o[k];
+    /* v1.438 the FEEL step is gone: a saved walk past the end lands on the last step */
+    if (S.walk && S.walk.step >= WALK.length) S.walk.step = WALK.length - 1;
     });
     PL.forEach(p => {
       if (!S.players[p]) {

@@ -61,6 +61,7 @@ const SONG_KEYS = [
   'split',
   'vint',
   'feel',
+  'drummer',
   'lanes',
   'kn',
   'scale',

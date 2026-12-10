@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.437';
+const VERSION = '1.438';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -307,9 +307,11 @@ function pedalTop(v) {
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const swing = () => {
-  if (S.swing != null) return S.swing;
-  const pk = typeof curPack === 'function' && curPack();
-  return (pk && pk.swing) || ERA[S.era].swing;
+  const pk = typeof curPack === 'function' && curPack(),
+    base = S.swing != null ? S.swing : (pk && pk.swing) || ERA[S.era].swing,
+    D = typeof drummer === 'function' && drummer();
+  /* v1.438 the drummer's own swing on top (the whole band swings with it) */
+  return D ? Math.min(0.66, base + D.sw) : base;
 };
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */

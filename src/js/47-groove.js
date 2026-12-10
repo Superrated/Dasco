@@ -612,10 +612,70 @@ const morphKit = p => {
 S.feel = S.feel || {};
 /* v1.001 WITHOUT (on the FEEL step): hear the groove dead on the grid for a moment, to judge what the feel adds */
 const feelOff = () => !!S.feelOff && S.mode === 'walk' && WALK[S.walk.step] === 'feel';
-const feelMs = k => (feelOff() ? 0 : (S.feel && S.feel[k]) || 0);
+/* v1.438 DRUMMERS: the FEEL step is gone; a drummer trained in one style sets the pocket for the whole band.
+   feel: ms per part (minus = ahead, plus = laid back); human: looseness; sw: swing added to the beat's own;
+   ghost: how often a soft snare ghost note slips in; fill: the fill they play where no song pack decides.
+   The band follows: the same offsets and swing reach bass, chords, guitar and hook. A groove saved with its own FEEL keeps it (no drummer) */
+const DRUMMERS = {
+  disco: {
+    n: 'DISCO',
+    feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 },
+    human: 0.22,
+    sw: 0.01,
+    ghost: 0.3,
+    fill: 'tom'
+  },
+  boogie: {
+    n: 'BOOGIE',
+    feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 },
+    human: 0.28,
+    sw: 0.04,
+    ghost: 0.45,
+    fill: 'pickup'
+  },
+  italo: {
+    n: 'ITALO',
+    feel: { hat: 0, sn: 1, bass: 0, chank: 0, keys: 1, perc: 0, lead: 0 },
+    human: 0.05,
+    sw: 0,
+    ghost: 0,
+    fill: 'kickRoll'
+  },
+  house: {
+    n: 'HOUSE',
+    feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 },
+    human: 0.12,
+    sw: 0.05,
+    ghost: 0.15,
+    fill: 'hatRoll'
+  }
+};
+const DRUMMER_IDS = Object.keys(DRUMMERS);
+/* the drummer that fits the beat's world, until you pick one */
+const drummerOf = () => {
+  if (S.drummer === 'own') return null;
+  /* a groove saved with its own FEEL timing keeps it */
+  if (S.drummer == null && S.feel && ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'].some(k => S.feel[k]))
+    return null;
+  if (DRUMMERS[S.drummer]) return S.drummer;
+  const w = (typeof KIT_WORLD !== 'undefined' && KIT_WORLD[sndId('drums')]) || S.world;
+  return (
+    { live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' }[w] || 'disco'
+  );
+};
+const drummer = () => DRUMMERS[drummerOf()] || null;
+/* TIMING THAT BREATHES: the drummer pushes a little in the bars that build into something, and sits back in the groove */
+S.drBreath = 0;
+const feelMs = k => {
+  if (feelOff()) return 0;
+  const D = drummer();
+  if (!D) return (S.feel && S.feel[k]) || 0;
+  return (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
+};
 const feelT = k => feelMs(k) / 1000;
 /* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves */
-const human = () => (feelOff() ? 0 : S.feel && S.feel.human != null ? S.feel.human : 0.15);
+const human = () =>
+  feelOff() ? 0 : drummer() ? drummer().human : S.feel && S.feel.human != null ? S.feel.human : 0.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
 S.lanes = {};

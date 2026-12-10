@@ -114,6 +114,22 @@ function buildWalk() {
   });
   $('#wtap').addEventListener('click', tapSheet);
   $('#wrate').addEventListener('click', () => rateSheet());
+  /* v1.438 DRUMMER: the next drummer, the whole band follows */
+  $('#wdrummer').addEventListener('click', () => {
+    const i = DRUMMER_IDS.indexOf(drummerOf() || '');
+    S.drummer = DRUMMER_IDS[(i + 1) % DRUMMER_IDS.length];
+    const D = drummer();
+    sgtSay(
+      {
+        disco: 'DISCO: hats a hair ahead, snare laid back, ghost notes. Philly and New York.',
+        boogie: 'BOOGIE: a heavy late backbeat and a lazy swing. Funk.',
+        italo: 'ITALO: dead on the grid, machine-tight. Hi-NRG.',
+        house: 'HOUSE: the swung pocket of a sampler. Shuffle.'
+      }[drummerOf()] || D.n
+    );
+    saveSoon();
+    refreshWalk();
+  });
   $('#wcardsb').addEventListener('click', () => {
     S.wTweak = false;
     refreshWalk();
@@ -415,6 +431,8 @@ function refreshWalkNow() {
   $('#wrate').hidden = !RATE_STEPS.includes(p) || !isDev();
   $('#wdeal').hidden = p === 'vox' || p === 'bpm' || T;
   $('#wdice').hidden = !PL.includes(p);
+  $('#wdrummer').hidden = p !== 'drums' || !!T;
+  if (p === 'drums') $('#wdrummer').textContent = 'DRUMMER: ' + ((drummer() || {}).n || 'OWN');
   {
     /* v1.1 BASS FOLLOWS CHORDS: always visible on the BASS and CHORDS card screens */ const fb = $('#wfollow'),
       fo = S.bassFollow !== false;

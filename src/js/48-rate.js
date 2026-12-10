@@ -168,6 +168,7 @@ function rateNeutral() {
   S.solo = null;
   S.kn = {};
   S.feel = {};
+  S.drummer = null;
   S.pkKn = {};
   S.blkSet = {};
   S.tileSet = {};

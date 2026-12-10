@@ -81,7 +81,7 @@ async def walk_all_steps(b, url):
     n = await pg.evaluate('''async()=>{ensureAudio();S.mode='walk';refresh();const w=ms=>new Promise(r=>setTimeout(r,ms));
       for(let i=0;i<WALK.length;i++){goStep(i);await w(120);const c=[...document.querySelectorAll('#wcards button')];if(c[1]){c[1].click();await w(200);c[1].click();await w(200)}
         S.wTweak=true;refreshWalk();await w(120);S.wTweak=false}stop();return WALK.length}''')
-    check(n == 13, f'expected 13 walk steps, got {n}')
+    check(n == 12, f'expected 12 walk steps, got {n}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -318,18 +318,16 @@ async def fast_export_matches_real_time(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def feel_page_drag_swing_compare(b, url):
-    """FEEL: the six buttons fit without sideways scrolling, a part is dragged in the picture, SWING and BAND are knobs, HEAR WITHOUT plays dead on the grid."""
+async def drummers_set_the_band_feel(b, url):
+    """v1.438 DRUMMERS replace the FEEL step: the DRUMMER button on DRUMS cycles four drummers, each moves the band's timing and swing; a groove with its own FEEL keeps it."""
     pg = await page(b, url)
-    await pg.evaluate("()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);goStep(WALK.indexOf('feel'));stop()}")
-    await pg.wait_for_timeout(400)
-    bb = await (await pg.query_selector('#roll')).bounding_box()
-    y = bb['y'] + bb['height'] * (2.5 / 7); x0 = bb['x'] + bb['width'] / 2
-    await pg.mouse.move(x0, y); await pg.mouse.down(); await pg.mouse.move(x0 + 40, y, steps=4); await pg.mouse.up(); await pg.wait_for_timeout(250)
-    r = await pg.evaluate('''()=>{stop();const c=document.querySelector('.kfpgrid'),B=t=>[...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.trim().startsWith(t));const bass=S.feel.bass,ms1=feelMs('bass');B('HEAR WITHOUT').click();stop();const off=feelMs('bass'),hu=human();B('WITHOUT: ON').click();stop();
-      return {bass,ms1,off,hu,back:feelMs('bass'),btns:c.children.length,scroll:c.scrollWidth>c.clientWidth+1,knobs:[...document.querySelectorAll('#wknobs .kn b,#wknobs .knob b,#wknobs b')].map(x=>x.textContent).filter(t=>['SWING','HUMAN','BAND'].includes(t)),page:document.documentElement.scrollHeight>innerHeight+1}}''')
-    check(r['bass'] > 3 and r['ms1'] == r['bass'] and r['off'] == 0 and r['hu'] == 0 and r['back'] == r['bass'], f"drag and compare: {r}")
-    check(r['btns'] == 6 and not r['scroll'] and not r['page'] and r['knobs'] == ['SWING', 'HUMAN', 'BAND'], f"layout: {r}")
+    await pg.evaluate("()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);goStep(WALK.indexOf('drums'));refreshWalk();stop()}")
+    r = await pg.evaluate("""()=>{const out=[];const B=document.querySelector('#wdrummer');for(let i=0;i<4;i++){B.click();out.push([drummerOf(),feelMs('sn'),swing(),human()])}
+      S.drummer=null;S.feel={sn:12};const own=[drummerOf(),feelMs('sn')];S.feel={};return {out,own,steps:WALK.length,hasFeel:WALK.includes('feel'),vis:!B.hidden}}""")
+    check(r['steps'] == 12 and not r['hasFeel'] and r['vis'], f"steps {r}")
+    check(len({x[0] for x in r['out']}) == 4, f"four drummers: {r['out']}")
+    check(len({x[1] for x in r['out']}) >= 3, f"timing differs: {r['out']}")
+    check(r['own'] == [None, 12], f"own FEEL kept: {r['own']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

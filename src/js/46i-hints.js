@@ -9,6 +9,7 @@
 const SGT_HINTS = {
   drums: [
     ['NEW CARDS', 'NEW CARDS deals four fresh beats.'],
+    ['DRUMMER', 'DRUMMER: four drummers, four styles. The whole band follows their feel.'],
     ['SOLO', 'SOLO plays the drums alone, so you hear every hit.'],
     ['MINE', 'MINE has every beat in the library, and room for your own.'],
     ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
@@ -81,11 +82,6 @@ const SGT_HINTS = {
     ['MY SONG', 'MY SONG: sample your own groove.'],
     ['WAV FILE', 'WAV FILE: load a loop from your phone.'],
     ['SAVED', 'SAVED holds the loops you kept.']
-  ],
-  feel: [
-    ['HEAR WITHOUT', 'HEAR WITHOUT: compare with a stiff, robot band.'],
-    ['LAZY', 'LAZY drags the band a little behind the beat.'],
-    ['PUSHED', 'PUSHED plays a little ahead. More drive.']
   ],
   pack: [['NEW CARDS', 'NEW CARDS deals other packs.']]
 };
