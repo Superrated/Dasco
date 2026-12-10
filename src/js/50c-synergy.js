@@ -4,14 +4,21 @@
    Room for the melody: while the hook or a vocal sings, guitar and chords thin out (fewer 16ths, shorter stabs) and duck (yieldBar).
    Sections move together: the whole band follows the section's dynamics (BAND_DYN), every step into the HOOK or the PEAK holds its breath.
    Only cards that fit are dealt: a busy card on the same 16ths as another busy part is never dealt (busyClash in dealFit). */
+/* v1.455 the A/B switch: S.synOff plays the band without the synergy (the LISTEN TEST flips it).
+   v1.456 in groups, so the test can tell which part helps: true = all off, or { lock, room, hits, energy, voice } = just those off.
+   lock: the drummer leads (bass on the kick, guitar on the hats, the fitted patterns). room: space for the hook and the fills.
+   hits: band hits and answers. energy: the energy curve, builds, landings, the stop into the break. voice: section voicing and avoid notes */
+const SYN_GROUPS = ['lock', 'room', 'hits', 'energy', 'voice'],
+  SYN = g => !(S.synOff === true || (S.synOff && g && S.synOff[g]));
 /* the drums' hit on this 16th ({} when the drums are not playing) */
 function synDrum(x) {
-  if (!x.on || !x.on('drums')) return {};
+  if (!SYN('lock') || !x.on || !x.on('drums')) return {};
   const P = x.pat('drums');
   return (P && P[x.s]) || {};
 }
 /* the hook or a vocal is singing right now (the hook is planned before guitar and chords, see PLAY_ORDER) */
 function synMelody(x) {
+  if (!SYN('room')) return false;
   /* v1.452 from the bar's pocket map (where the hook really sounds), the old look-back when there is none */
   if (S.pocket ? S.pocket.hook[x.bs] : x.on && x.on('lead') && x.t - leadHitT < 6 * x.d && x.t - leadHitT > -x.d)
     return true;
@@ -20,7 +27,7 @@ function synMelody(x) {
 /* how many stabs a chord pattern plays per bar (cached per pattern) */
 const SYN_BUSY = new WeakMap();
 function synStabs(P) {
-  if (!P) return 0;
+  if (!P || !SYN('room')) return 0;
   if (SYN_BUSY.has(P)) return SYN_BUSY.get(P);
   let n = 0;
   for (let i = 0; i < P.length; i++) if (P[i] && P[i].stab) n++;
@@ -114,20 +121,34 @@ function pocketBar(x) {
   S.pocket = P;
 }
 function synBar(x) {
+  ltBar(x); /* v1.455 the LISTEN TEST switches A and B here, on the bar line */
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     base = x.track && b ? (SEC_E[S.blk] ?? 0.7) : 0.72;
-  S.synE = Math.max(0.2, Math.min(1.1, base * SYN_ARC[pb % 8]));
+  S.synE = SYN('energy') ? Math.max(0.2, Math.min(1.1, base * SYN_ARC[pb % 8])) : 0.7;
   pocketBar(x);
   if (!M.bdyn || (b && (b._bld || (b.crash && pb === 0)))) return;
-  for (const p in M.bdyn) M.bdyn[p].gain.setTargetAtTime(synGain(), x.t, 0.35);
+  for (const p in M.bdyn) M.bdyn[p].gain.setTargetAtTime(SYN('energy') ? synGain() : 1, x.t, 0.35);
 }
-/* the band hit: bar 4 of every 8, on the and-of-4 */
+/* v1.455 every groove has its own band hit (picked from the groove's own numbers, so it stays the same while you play):
+   the and-of-4; beat 4 then a rest (stop-time); the and-of-3 and the and-of-4; the very last 16th */
+const HIT_SHAPES = [[14], [12], [10, 14], [15]],
+  synHash = () => {
+    const P = S.players;
+    return (
+      (((P.drums && P.drums.rs) || 1) * 7 + ((P.bass && P.bass.rs) || 1) * 13 + (S.slots || []).join('').length * 3) >>>
+      0
+    );
+  },
+  hitShape = () => HIT_SHAPES[synHash() % HIT_SHAPES.length];
+/* the band hit: bar 4 of every 8 */
 function synStep(x) {
   x.hitNow = x.hitRest = false;
+  if (!SYN('hits')) return;
   const b = x.b,
-    pb = b ? (b.i ?? S.pbar) : x.bar % 8;
-  if (pb % 8 !== 3 || x.bs < 14) return;
+    pb = b ? (b.i ?? S.pbar) : x.bar % 8,
+    H = hitShape();
+  if (pb % 8 !== 3 || x.bs < H[0]) return;
   if (
     b &&
     (b._bld ||
@@ -145,7 +166,7 @@ function synStep(x) {
     return;
   const on = ['bass', 'keys', 'chank', 'hstr'].filter(p => x.on(p));
   if (on.length < 2) return;
-  if (x.bs === 14) x.hitNow = on;
+  if (H.includes(x.bs)) x.hitNow = on;
   else x.hitRest = true;
 }
 function bandHit(x) {
@@ -180,6 +201,7 @@ function bandHit(x) {
 }
 /* call and response: a hook gap of 6+ 16ths gets an answer, at most once every 4 bars (more got busy) */
 function synAnswer(x) {
+  if (!SYN('hits')) return;
   const P = S.pocket;
   if (!P || x.bs < 1 || x.bs > 9 || !P.hook[x.bs - 1] || P.hook[x.bs]) return;
   let gap = 0;
@@ -193,18 +215,41 @@ function synAnswer(x) {
   const span = H[H.length - 1][0] - H[0][0] + x.d,
     sp = Math.min(1, ((gap - 2) * x.d) / Math.max(x.d, span)),
     t0 = x.t + x.d;
-  H.forEach(([ht, m], k) => {
-    const t = t0 + (ht - H[0][0]) * sp;
+  /* v1.455 four ways to answer, they take turns: the echo, the echo an octave up, the last note three times on the 8ths, one long note */
+  const shape = (synHash() + Math.floor(x.bar / 4)) % 4,
+    last = H[H.length - 1];
+  const notes =
+    shape === 2
+      ? [0, 1, 2].map(k => [x.t + x.d + k * 2 * x.d, last[1]])
+      : shape === 3
+        ? [[x.t + x.d, last[1], 1]]
+        : H.map(([ht, m]) => [t0 + (ht - H[0][0]) * sp, m + (shape === 1 ? 12 : 0)]);
+  notes.forEach(([t, m, long], k) => {
     let n = chordFix(m, x.ci);
     try {
       if (who === 'hstr') {
         while (n > 79) n -= 12;
         while (n < 64) n += 12;
-        stringStab(t, x.ci, [n - 12, n], 0.35);
+        if (long && MI)
+          miPost({
+            t,
+            ev: 'str',
+            notes: [n - 12, n],
+            a: 0.05,
+            d: 0.3,
+            s: 0.6,
+            r: 0.4,
+            len: (gap - 2) * x.d * 0.8,
+            /* v1.456 every field the voice engine needs: a missing reg / gain / fall made NaN and silenced the mix */
+            reg: strP().reg ?? 0.62,
+            gain: 0.75 * strLv('hi'),
+            fall: 0
+          });
+        else stringStab(t, x.ci, [n - 12, n], 0.35);
       } else {
         while (n > 76) n -= 12;
         while (n < 60) n += 12;
-        chankHit(t, [n], 'l', k % 2, 0.72, x.d * 1.4);
+        chankHit(t, [n], 'l', k % 2, 0.72, x.d * (long ? (gap - 2) * 0.8 : 1.4));
       }
     } catch (e) {
       quiet(e);
@@ -213,7 +258,7 @@ function synAnswer(x) {
 }
 /* voicing as a section: leave out a note another chord part already holds at the same pitch (keep at least two) */
 function secVoice(part, t, notes) {
-  if (!Array.isArray(notes) || notes.length < 3) return notes;
+  if (!SYN('voice') || !Array.isArray(notes) || notes.length < 3) return notes;
   const other = new Set(
     SOUNDING.filter(
       o =>
@@ -222,4 +267,30 @@ function secVoice(part, t, notes) {
   );
   const keep = notes.filter(m => !other.has(m));
   return keep.length >= 2 ? keep : notes;
+}
+
+/* v1.455 FIT IN THE PATTERN (was done while playing): the chord and bass patterns are fitted to the drums when they are made, so a card's
+   picture and the 4-bar pattern are what really plays. A busy stab pattern (more than 6 a bar) loses its last-16th stabs; a stab on the snare
+   plays at 72%, on the kick (off the one) at 86%; a bass note on the snare without a kick at 60% (fv, the fit velocity).
+   Your own written patterns (MINE) are never touched. */
+function fitPass(p, pat) {
+  if (!SYN('lock') || (p !== 'keys' && p !== 'bass') || !pat || !pat.length) return pat;
+  const P = S.players[p];
+  if (P && P.spec && P.spec.own) return pat;
+  const D = S.players.drums && !S.players.drums.mute ? S.players.drums.pat : null,
+    dr = s => (D && D.length ? D[s % D.length] || {} : {});
+  if (p === 'keys') {
+    if (SUSTAIN.has(keysKind())) return pat;
+    const busy = pat.filter(e => e && e.stab).length / Math.max(1, pat.length / 16) > 6;
+    return pat.map((e, s) => {
+      if (!e || !e.stab) return e;
+      if (busy && s % 4 === 3) return null;
+      const d = dr(s);
+      return d.sn || d.cp ? { ...e, fv: 0.72 } : d.k && s % 16 !== 0 ? { ...e, fv: 0.86 } : e;
+    });
+  }
+  return pat.map((e, s) => {
+    const d = dr(s);
+    return e && !d.k && (d.sn || d.cp) && s % 8 === 4 ? { ...e, fv: 0.6 } : e;
+  });
 }

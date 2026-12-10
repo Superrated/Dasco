@@ -43,7 +43,7 @@ function twist() {
   sgtSay(
     rnd(['Twisted! ', 'Shake it up! ', 'New moves: ']) +
       done.map(p => WLABEL[p] || p.toUpperCase()).join(', ') +
-      '. 📸 ↶ BEFORE TWIST takes you back.'
+      '. ☰ MENU › 📸 SNAPSHOTS › ↶ BEFORE TWIST takes you back.'
   );
   snapRowDraw();
 }
@@ -106,11 +106,14 @@ function snapRowDraw() {
     });
     r.append(u);
   }
+  /* v1.454 the row only shows while you use it: ✕ closes it */
+  const x = el('button', 'snapx', '✕');
+  x.addEventListener('click', () => snapToggle(false));
+  r.append(x);
 }
 function snapToggle(on) {
   const r = $('#snaprow');
   r.hidden = on == null ? !r.hidden : !on;
-  $('#bSnap').classList.toggle('on', !r.hidden);
   if (!r.hidden) {
     snapRowDraw();
     if (!(S.snaps || []).some(Boolean)) sgtSay('📸 Tap an empty slot to save this moment. Tap it later to come back.');

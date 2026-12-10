@@ -443,7 +443,8 @@ function hookFromHum(buf) {
   humPut('lead', pat);
   return pat.slice(0, 32).filter(Boolean).length;
 }
-function humSheet(part) {
+function humSheet(part, o) {
+  o = o || {};
   const p = part === 'bass' ? 'bass' : 'lead',
     word = p === 'bass' ? 'bassline' : 'hook',
     BARS = 4,
@@ -555,6 +556,11 @@ function humSheet(part) {
                 (takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
                 (p === 'bass' ? humKeyMsg + 'MIX: your notes, the groove of the closest bass card. ' : '') +
                 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
+              /* v1.454 HUM IT from the start screen: the band walks in around your bassline */
+              if (o.fresh && !o.banded) {
+                o.banded = true;
+                humBand();
+              }
               if (!S.playing) start();
             },
             BARS,
@@ -655,5 +661,10 @@ function humSheet(part) {
       tools,
       row(rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', closeSheet))
     );
+    /* v1.454 from the start screen: straight in, no extra tap */
+    if (o.fresh) {
+      st.textContent = 'Four clicks and a note, then dum dum dum your bassline for 4 bars. Any key you like.';
+      setTimeout(() => rb.click(), 600);
+    }
   });
 }

@@ -88,9 +88,9 @@ function wire() {
   });
   markBtn();
   $('#bMenu').addEventListener('click', () => menuSheet());
-  /* v1.440 TWIST and SNAP */
-  $('#bTwist').addEventListener('click', () => twist());
-  $('#bSnap').addEventListener('click', () => snapToggle());
+  /* v1.454 the start screen: HUM IT or CLASSIC (TWIST and SNAP moved into the MENU) */
+  $('#stHum').addEventListener('click', () => startPick('hum'));
+  $('#stClassic').addEventListener('click', () => startPick('classic'));
   $('#modes').addEventListener('click', e => {
     const m = e.target.dataset.m;
     if (!m) return;
@@ -218,6 +218,7 @@ wire();
 goStep(0);
 refresh();
 sizeCanvases();
+startScreen();
 requestAnimationFrame(loop);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvases);
 dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);

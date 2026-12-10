@@ -6234,16 +6234,6 @@ header #bMenu {
   border-radius: 8px;
   padding: 6px;
 }
-@media (max-width: 420px) {
-  header #ball {
-    display: none;
-  }
-  #bTwist,
-  #bSnap {
-    min-width: 32px;
-    font-size: 16px;
-  }
-}
 /* v1.442 the band walks in: a part's step flashes as it comes in; the next move glows */
 @keyframes walkin {
   0% {
@@ -6314,6 +6304,67 @@ header #bMenu {
 .wcard.wdum b {
   font-size: 24px;
 }
+#snaprow .snapx {
+  flex: 0 0 40px;
+}
+/* v1.454 THE START SCREEN: two big ways in */
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 30%, #3a2230, #140b0f 75%);
+}
+#start[hidden] {
+  display: none;
+}
+#start h2 {
+  font-family: var(--display);
+  color: #e9b949;
+  font-size: 40px;
+  text-align: center;
+  margin: 0;
+}
+#start p {
+  text-align: center;
+  color: var(--dim);
+  margin: 0 0 8px;
+}
+#start button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px 20px;
+  border-radius: 18px;
+  text-align: left;
+  min-height: 130px;
+}
+#start button b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 32px;
+}
+#start button small {
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+#box button.ltbig {
+  min-height: 84px;
+  font-size: 34px;
+}
+#box .singbig.ltlab {
+  font-size: 44px;
+}
+#box button.ltwait {
+  opacity: 0.45;
+}
 
 </style>
 </head>
@@ -6325,11 +6376,16 @@ header #bMenu {
     <h1>DISCO DASCO<small id="ver" hidden></small></h1>
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button></div>
     <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
-    <button id="bTwist" aria-label="Twist the groove">🎲</button><button id="bSnap" aria-label="Snapshots">📸</button>
     <button id="bPlay" class="gold">PLAY</button>
     <button id="bMenu" data-m="save" aria-label="Menu">☰</button>
   </header>
   <div id="snaprow" hidden></div>
+  <div id="start" hidden>
+    <h2>DISCO DASCO</h2>
+    <p>How do you want to start?</p>
+    <button id="stHum" class="gold"><b>🎤 HUM IT</b><small>Hum a bassline. Your voice sets the key, and the band joins you.</small></button>
+    <button id="stClassic"><b>🃏 CLASSIC</b><small>Pick drums, bass, chords and more, card by card.</small></button>
+  </div>
   <div id="bar2">
     <div class="seg" id="songTabs" hidden><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
     <button id="bNew" title="Start a new groove" hidden>＋ NEW</button>
@@ -7761,7 +7817,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.453';
+const VERSION = '1.456';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -8167,7 +8223,7 @@ function rubGuard(part, t, notes, ci) {
       T0 = CH[ci].t.map(x => (rp0 + x) % 12),
       in0 = new Set([...T0, ...(CH[ci].v || []).map(x => (rp0 + x) % 12)]),
       pc0 = m => ((m % 12) + 12) % 12;
-    if (notes.some(m => !in0.has(pc0(m)) && T0.includes(pc0(m - 1))))
+    if ((typeof SYN !== 'function' || SYN('voice')) && notes.some(m => !in0.has(pc0(m)) && T0.includes(pc0(m - 1))))
       notes = [...new Set(notes.map(m => (!in0.has(pc0(m)) && T0.includes(pc0(m - 1)) ? m - 1 : m)))].sort(
         (a, b) => a - b
       );
@@ -33324,6 +33380,7 @@ const SESSION_KEYS = [
   'micBlocked',
   'voxJust',
   'voxMore',
+  'synOff',
   'pocket',
   'synE',
   'ansBar',
@@ -34410,6 +34467,7 @@ function newGrooveGo() {
   }
   newLoop();
   toast('New groove! Changed your mind? ☰ MENU → ↶ BRING BACK');
+  startScreen(true);
 }
 function bringBack() {
   let x = null;
@@ -34673,11 +34731,11 @@ function bandWalkIn() {
     });
   S.walkIn = { n: 0 };
 }
-/* is this part in yet? */
+/* is this part in yet? (W.order: HUM IT brings the band in around your bassline) */
 function walkInOn(p) {
   const W = S.walkIn;
   if (!W) return true;
-  const k = WALKIN.findIndex(g => g.includes(p));
+  const k = (W.order || WALKIN).findIndex(g => g.includes(p));
   return k < 0 || k <= W.n;
 }
 /* once a bar: every 2 bars the next part walks in */
@@ -34688,16 +34746,17 @@ function walkInBar(x) {
   if (n === W.n && W.said) return;
   W.n = n;
   W.said = true;
-  if (n >= WALKIN.length) {
+  const O = W.order || WALKIN;
+  if (n >= O.length) {
     S.walkIn = null;
     setTimeout(() => sgtSay('Your groove! Tap a step to change that part.'), 4000);
     return;
   }
-  const lead = WALKIN[n][0];
+  const lead = O[n][0];
   setTimeout(() => {
     if (S.walkIn !== W) return;
-    sgtSay(WALKIN_CALL[lead]);
-    WALKIN[n].forEach((p, j) => {
+    sgtSay((W.calls || WALKIN_CALL)[lead]);
+    O[n].forEach((p, j) => {
       const st = $('#wsteps'),
         b = st && st.children[WALK.indexOf(p)];
       if (!b) return;
@@ -34988,6 +35047,56 @@ async function clipMake(st, big, out, go) {
   st.textContent = 'Filming... the groove plays. CLOSE stops.';
   frame();
 }
+
+/* v1.454 THE START SCREEN: the app opens (and NEW GROOVE starts) on two ways in.
+   🎤 HUM IT: the countdown and your hum straight away; your hum sets the key, the scale and the bassline, then the band walks in around it
+   (drums, chords and guitar, hook and strings, dealt to fit). 🃏 CLASSIC: the card-by-card steps, starting on DRUMS (tempo and key are on the
+   tempo button at the top). Not shown to the test browser (navigator.webdriver), unless the address ends in #start */
+const HUM_IN = [['bass'], ['drums', 'perc'], ['keys', 'chank'], ['lead', 'hstr']],
+  HUM_CALL = {
+    bass: 'Your bassline!',
+    drums: 'Drums, lock in with it!',
+    keys: 'Chords and guitar!',
+    lead: 'And the hook! Your band, your line!'
+  };
+function startScreen(again) {
+  if (navigator.webdriver && !/start/.test(location.hash)) return;
+  const st = $('#start');
+  if (!st) return;
+  st.hidden = false;
+  if (again) closeSheet();
+}
+function startPick(k) {
+  $('#start').hidden = true;
+  ensureAudio();
+  if (k === 'classic') {
+    goStep(WALK.indexOf('drums'));
+    sgtSay('Classic! Pick a beat, recruit. Tempo and key: the button at the top.');
+    return;
+  }
+  goStep(WALK.indexOf('bass'));
+  humSheet('bass', { fresh: true });
+}
+/* after the first hum: deal the rest of the band to fit your bassline, then let it walk in, bass first */
+function humBand() {
+  walkInDone = true;
+  const st0 = S.walk.step;
+  S.walk.step = WALK.length - 1;
+  try {
+    ['drums', 'perc', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
+      try {
+        if (!S.walk.cur[p]) applyCard(dealFit(p)[0]);
+      } catch (e) {
+        quiet(e);
+      }
+    });
+  } finally {
+    S.walk.step = st0;
+  }
+  S.walkIn = { n: 0, order: HUM_IN, calls: HUM_CALL };
+  if (S.playing) stop();
+  start();
+}
 /* ===== 47-groove.js ===== */
 /* ---------- groove tools: 4-bar phrases, cards that fit, improvise, undo and A/B, morph, recorded knob moves, feel ----------
    Patterns are written as 2 bars (32 steps). patFor() turns them into a 4-bar phrase (64 steps) for playback:
@@ -35059,8 +35168,9 @@ function patFor(p, which) {
   const m = P.mor && P.mor.m > 0 ? P.mor : null,
     LP = kn(p, 'loop', 32),
     key = (which || 'A') + (m ? m.m.toFixed(2) : '') + 'L' + LP;
-  const C = P._c || (P._c = {});
-  if (C[key] && C[key].src === src) return C[key].out;
+  const C = P._c || (P._c = {}),
+    dsrc = (p === 'keys' || p === 'bass') && S.players.drums ? S.players.drums.pat : null;
+  if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
   if (LP < 32) {
@@ -35071,7 +35181,8 @@ function patFor(p, which) {
     });
   }
   if (base.length >= 64) {
-    C[key] = { src, out: base };
+    base = fitPass(p, base);
+    C[key] = { src, out: base, dr: dsrc, on: SYN('lock') };
     return base;
   }
   const out = Array(64);
@@ -35081,8 +35192,9 @@ function patFor(p, which) {
     out[48 + s] = base[16 + s];
   }
   if (PHRASE[p] && !P.noPhrase) PHRASE[p](out, rng((P.rs || 1) + 911));
-  C[key] = { src, out };
-  return out;
+  const fo = fitPass(p, out);
+  C[key] = { src, out: fo, dr: dsrc, on: SYN('lock') };
+  return fo;
 }
 const dropCache = p => {
   if (S.players[p]) S.players[p]._c = null;
@@ -35202,7 +35314,8 @@ function previewPat(c) {
   P.dens = keep.dens;
   S.bassStyle = keep.bs;
   S.hookKind = keep.hk;
-  return pat;
+  /* v1.455 the card shows the pattern as it will play, fitted to the drums */
+  return c.f && c.f.own ? pat : fitPass(c.p, pat);
 }
 const onsets = (pat, f) => {
   const o = new Set();
@@ -35791,7 +35904,7 @@ function twist() {
   sgtSay(
     rnd(['Twisted! ', 'Shake it up! ', 'New moves: ']) +
       done.map(p => WLABEL[p] || p.toUpperCase()).join(', ') +
-      '. 📸 ↶ BEFORE TWIST takes you back.'
+      '. ☰ MENU › 📸 SNAPSHOTS › ↶ BEFORE TWIST takes you back.'
   );
   snapRowDraw();
 }
@@ -35854,11 +35967,14 @@ function snapRowDraw() {
     });
     r.append(u);
   }
+  /* v1.454 the row only shows while you use it: ✕ closes it */
+  const x = el('button', 'snapx', '✕');
+  x.addEventListener('click', () => snapToggle(false));
+  r.append(x);
 }
 function snapToggle(on) {
   const r = $('#snaprow');
   r.hidden = on == null ? !r.hidden : !on;
-  $('#bSnap').classList.toggle('on', !r.hidden);
   if (!r.hidden) {
     snapRowDraw();
     if (!(S.snaps || []).some(Boolean)) sgtSay('📸 Tap an empty slot to save this moment. Tap it later to come back.');
@@ -37525,7 +37641,8 @@ function hookFromHum(buf) {
   humPut('lead', pat);
   return pat.slice(0, 32).filter(Boolean).length;
 }
-function humSheet(part) {
+function humSheet(part, o) {
+  o = o || {};
   const p = part === 'bass' ? 'bass' : 'lead',
     word = p === 'bass' ? 'bassline' : 'hook',
     BARS = 4,
@@ -37637,6 +37754,11 @@ function humSheet(part) {
                 (takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
                 (p === 'bass' ? humKeyMsg + 'MIX: your notes, the groove of the closest bass card. ' : '') +
                 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
+              /* v1.454 HUM IT from the start screen: the band walks in around your bassline */
+              if (o.fresh && !o.banded) {
+                o.banded = true;
+                humBand();
+              }
               if (!S.playing) start();
             },
             BARS,
@@ -37737,6 +37859,11 @@ function humSheet(part) {
       tools,
       row(rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', closeSheet))
     );
+    /* v1.454 from the start screen: straight in, no extra tap */
+    if (o.fresh) {
+      st.textContent = 'Four clicks and a note, then dum dum dum your bassline for 4 bars. Any key you like.';
+      setTimeout(() => rb.click(), 600);
+    }
   });
 }
 /* ===== 49a-sampler.js ===== */
@@ -41889,7 +42016,7 @@ function barStart(t, x) {
   }
   if (b.crash) crash(t, 1);
   /* v1.445 SYNERGY LANDING: where the crash marks a new section, the whole band hits the one together (+1.5 dB on the downbeat, back within two beats) */
-  if (b.crash && (b.i ?? S.pbar) === 0 && M.bdyn)
+  if (SYN('energy') && b.crash && (b.i ?? S.pbar) === 0 && M.bdyn)
     for (const p in M.bdyn) {
       const g = M.bdyn[p].gain,
         base = synGain();
@@ -41904,6 +42031,7 @@ function barStart(t, x) {
   {
     const nk = S.auto && typeof peekNext === 'function' ? peekNext() : null;
     b._bld =
+      SYN('energy') &&
       (b.i ?? S.pbar) === 7 &&
       nk != null &&
       nk !== S.blk &&
@@ -41913,6 +42041,7 @@ function barStart(t, x) {
       !b.bandStop;
     /* v1.450 SYNERGY: into the BREAK the band stops together: the last beat is one snare hit and an echo throw, then the break starts clean */
     if (
+      SYN('energy') &&
       (b.i ?? S.pbar) === 7 &&
       nk === 5 &&
       S.blk !== 5 &&
@@ -42183,6 +42312,7 @@ function schedStep(t) {
     if ((x.hitNow || x.hitRest) && (p === 'bass' || p === 'keys' || p === 'chank' || p === 'hstr')) return false;
     /* v1.444 SYNERGY: the band leaves room for the drum fill (the last 3 16ths of a fill bar), then everyone lands on the one together */
     if (
+      SYN('room') &&
       (p === 'chank' || p === 'keys' || p === 'perc') &&
       x.bs >= 13 &&
       (b ? b.tomFill || b.fill : x.bar % 8 === 7) &&
@@ -42773,7 +42903,7 @@ const PLAY = {
     /* v1.441 SYNERGY: a bass note on the kick lands with it (tight, no slop); a note on the snare without a kick steps back */
     const de = synDrum(x),
       onK = !!de.k && !e.dt;
-    if (!de.k && (de.sn || de.cp) && x.bs % 8 === 4) eb = { ...eb, v: (eb.v ?? 1) * 0.6 };
+    if (e.fv) eb = { ...eb, v: (eb.v ?? 1) * e.fv }; /* v1.455 the fit is in the pattern (fitPass) */
     if (!x.shadowOnly)
       bassNote(
         onK ? x.t + x.f('bass') * 0.35 + x.sw : x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
@@ -42880,8 +43010,14 @@ const PLAY = {
     /* v1.441 SYNERGY: the strokes follow the hi-hat (its timing, its accents); while the hook or a vocal sings, the in-between 16ths rest */
     const dh = synDrum(x),
       hat = dh.oh || dh.ch;
-    if ((synMelody(x) || (S.synE ?? 1) < 0.5) && x.s % 4 === 3 && k !== 'R') return;
-    if (x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
+    if (
+      !(S.players.chank.spec && S.players.chank.spec.own) &&
+      (synMelody(x) || (S.synE ?? 1) < 0.5) &&
+      x.s % 4 === 3 &&
+      k !== 'R'
+    )
+      return;
+    if (SYN('lock') && x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
     const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv = gtrVoicing(ci, sus);
     if (
@@ -42951,11 +43087,12 @@ const PLAY = {
     if (e && stabby && e.stab) {
       const dk = synDrum(x),
         mel = synMelody(x);
-      if (x.s % 4 === 3 && (synStabs(x.pat('keys')) > 6 || mel || (S.synE ?? 1) < 0.5)) return;
-      if (mel && x.s % 2 === 1 && x.bs !== 15) return;
-      if (dk.sn || dk.cp) syv = 0.72;
-      else if (dk.k && x.bs !== 0) syv = 0.86;
-      if (mel) syl = 0.7;
+      /* v1.455 the busy-pattern and drum fits are in the pattern now (fitPass); here only what changes while playing: room for the hook, the energy */
+      const own = S.players.keys.spec && S.players.keys.spec.own;
+      if (!own && x.s % 4 === 3 && (mel || (S.synE ?? 1) < 0.5)) return;
+      if (!own && mel && x.s % 2 === 1 && x.bs !== 15) return;
+      syv = e.fv || 1;
+      if (mel && !own) syl = 0.7;
     }
     if (e) {
       const kv = kn('keys', 'vel', 1) * syv;
@@ -43469,8 +43606,10 @@ function yieldBar(x, t) {
   ['keys', 'hstr', 'chank'].forEach(p => {
     const Y = M.yld[p];
     if (!Y) return;
-    Y.g.gain.setTargetAtTime(y ? 0.79 : 1, t, 0.15);
-    Y.sh.gain.setTargetAtTime(y ? -3 : 0, t, 0.15);
+    const on = SYN('room'),
+      d = y && (on || p !== 'chank');
+    Y.g.gain.setTargetAtTime(d ? (on ? 0.79 : 0.84) : 1, t, 0.15);
+    Y.sh.gain.setTargetAtTime(d ? (on ? -3 : -2) : 0, t, 0.15);
   });
 }
 function hookDodge() {
@@ -44024,14 +44163,21 @@ function flOrnament(t, m, len, slide, op) {
    Room for the melody: while the hook or a vocal sings, guitar and chords thin out (fewer 16ths, shorter stabs) and duck (yieldBar).
    Sections move together: the whole band follows the section's dynamics (BAND_DYN), every step into the HOOK or the PEAK holds its breath.
    Only cards that fit are dealt: a busy card on the same 16ths as another busy part is never dealt (busyClash in dealFit). */
+/* v1.455 the A/B switch: S.synOff plays the band without the synergy (the LISTEN TEST flips it).
+   v1.456 in groups, so the test can tell which part helps: true = all off, or { lock, room, hits, energy, voice } = just those off.
+   lock: the drummer leads (bass on the kick, guitar on the hats, the fitted patterns). room: space for the hook and the fills.
+   hits: band hits and answers. energy: the energy curve, builds, landings, the stop into the break. voice: section voicing and avoid notes */
+const SYN_GROUPS = ['lock', 'room', 'hits', 'energy', 'voice'],
+  SYN = g => !(S.synOff === true || (S.synOff && g && S.synOff[g]));
 /* the drums' hit on this 16th ({} when the drums are not playing) */
 function synDrum(x) {
-  if (!x.on || !x.on('drums')) return {};
+  if (!SYN('lock') || !x.on || !x.on('drums')) return {};
   const P = x.pat('drums');
   return (P && P[x.s]) || {};
 }
 /* the hook or a vocal is singing right now (the hook is planned before guitar and chords, see PLAY_ORDER) */
 function synMelody(x) {
+  if (!SYN('room')) return false;
   /* v1.452 from the bar's pocket map (where the hook really sounds), the old look-back when there is none */
   if (S.pocket ? S.pocket.hook[x.bs] : x.on && x.on('lead') && x.t - leadHitT < 6 * x.d && x.t - leadHitT > -x.d)
     return true;
@@ -44040,7 +44186,7 @@ function synMelody(x) {
 /* how many stabs a chord pattern plays per bar (cached per pattern) */
 const SYN_BUSY = new WeakMap();
 function synStabs(P) {
-  if (!P) return 0;
+  if (!P || !SYN('room')) return 0;
   if (SYN_BUSY.has(P)) return SYN_BUSY.get(P);
   let n = 0;
   for (let i = 0; i < P.length; i++) if (P[i] && P[i].stab) n++;
@@ -44134,20 +44280,34 @@ function pocketBar(x) {
   S.pocket = P;
 }
 function synBar(x) {
+  ltBar(x); /* v1.455 the LISTEN TEST switches A and B here, on the bar line */
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     base = x.track && b ? (SEC_E[S.blk] ?? 0.7) : 0.72;
-  S.synE = Math.max(0.2, Math.min(1.1, base * SYN_ARC[pb % 8]));
+  S.synE = SYN('energy') ? Math.max(0.2, Math.min(1.1, base * SYN_ARC[pb % 8])) : 0.7;
   pocketBar(x);
   if (!M.bdyn || (b && (b._bld || (b.crash && pb === 0)))) return;
-  for (const p in M.bdyn) M.bdyn[p].gain.setTargetAtTime(synGain(), x.t, 0.35);
+  for (const p in M.bdyn) M.bdyn[p].gain.setTargetAtTime(SYN('energy') ? synGain() : 1, x.t, 0.35);
 }
-/* the band hit: bar 4 of every 8, on the and-of-4 */
+/* v1.455 every groove has its own band hit (picked from the groove's own numbers, so it stays the same while you play):
+   the and-of-4; beat 4 then a rest (stop-time); the and-of-3 and the and-of-4; the very last 16th */
+const HIT_SHAPES = [[14], [12], [10, 14], [15]],
+  synHash = () => {
+    const P = S.players;
+    return (
+      (((P.drums && P.drums.rs) || 1) * 7 + ((P.bass && P.bass.rs) || 1) * 13 + (S.slots || []).join('').length * 3) >>>
+      0
+    );
+  },
+  hitShape = () => HIT_SHAPES[synHash() % HIT_SHAPES.length];
+/* the band hit: bar 4 of every 8 */
 function synStep(x) {
   x.hitNow = x.hitRest = false;
+  if (!SYN('hits')) return;
   const b = x.b,
-    pb = b ? (b.i ?? S.pbar) : x.bar % 8;
-  if (pb % 8 !== 3 || x.bs < 14) return;
+    pb = b ? (b.i ?? S.pbar) : x.bar % 8,
+    H = hitShape();
+  if (pb % 8 !== 3 || x.bs < H[0]) return;
   if (
     b &&
     (b._bld ||
@@ -44165,7 +44325,7 @@ function synStep(x) {
     return;
   const on = ['bass', 'keys', 'chank', 'hstr'].filter(p => x.on(p));
   if (on.length < 2) return;
-  if (x.bs === 14) x.hitNow = on;
+  if (H.includes(x.bs)) x.hitNow = on;
   else x.hitRest = true;
 }
 function bandHit(x) {
@@ -44200,6 +44360,7 @@ function bandHit(x) {
 }
 /* call and response: a hook gap of 6+ 16ths gets an answer, at most once every 4 bars (more got busy) */
 function synAnswer(x) {
+  if (!SYN('hits')) return;
   const P = S.pocket;
   if (!P || x.bs < 1 || x.bs > 9 || !P.hook[x.bs - 1] || P.hook[x.bs]) return;
   let gap = 0;
@@ -44213,18 +44374,41 @@ function synAnswer(x) {
   const span = H[H.length - 1][0] - H[0][0] + x.d,
     sp = Math.min(1, ((gap - 2) * x.d) / Math.max(x.d, span)),
     t0 = x.t + x.d;
-  H.forEach(([ht, m], k) => {
-    const t = t0 + (ht - H[0][0]) * sp;
+  /* v1.455 four ways to answer, they take turns: the echo, the echo an octave up, the last note three times on the 8ths, one long note */
+  const shape = (synHash() + Math.floor(x.bar / 4)) % 4,
+    last = H[H.length - 1];
+  const notes =
+    shape === 2
+      ? [0, 1, 2].map(k => [x.t + x.d + k * 2 * x.d, last[1]])
+      : shape === 3
+        ? [[x.t + x.d, last[1], 1]]
+        : H.map(([ht, m]) => [t0 + (ht - H[0][0]) * sp, m + (shape === 1 ? 12 : 0)]);
+  notes.forEach(([t, m, long], k) => {
     let n = chordFix(m, x.ci);
     try {
       if (who === 'hstr') {
         while (n > 79) n -= 12;
         while (n < 64) n += 12;
-        stringStab(t, x.ci, [n - 12, n], 0.35);
+        if (long && MI)
+          miPost({
+            t,
+            ev: 'str',
+            notes: [n - 12, n],
+            a: 0.05,
+            d: 0.3,
+            s: 0.6,
+            r: 0.4,
+            len: (gap - 2) * x.d * 0.8,
+            /* v1.456 every field the voice engine needs: a missing reg / gain / fall made NaN and silenced the mix */
+            reg: strP().reg ?? 0.62,
+            gain: 0.75 * strLv('hi'),
+            fall: 0
+          });
+        else stringStab(t, x.ci, [n - 12, n], 0.35);
       } else {
         while (n > 76) n -= 12;
         while (n < 60) n += 12;
-        chankHit(t, [n], 'l', k % 2, 0.72, x.d * 1.4);
+        chankHit(t, [n], 'l', k % 2, 0.72, x.d * (long ? (gap - 2) * 0.8 : 1.4));
       }
     } catch (e) {
       quiet(e);
@@ -44233,7 +44417,7 @@ function synAnswer(x) {
 }
 /* voicing as a section: leave out a note another chord part already holds at the same pitch (keep at least two) */
 function secVoice(part, t, notes) {
-  if (!Array.isArray(notes) || notes.length < 3) return notes;
+  if (!SYN('voice') || !Array.isArray(notes) || notes.length < 3) return notes;
   const other = new Set(
     SOUNDING.filter(
       o =>
@@ -44242,6 +44426,32 @@ function secVoice(part, t, notes) {
   );
   const keep = notes.filter(m => !other.has(m));
   return keep.length >= 2 ? keep : notes;
+}
+
+/* v1.455 FIT IN THE PATTERN (was done while playing): the chord and bass patterns are fitted to the drums when they are made, so a card's
+   picture and the 4-bar pattern are what really plays. A busy stab pattern (more than 6 a bar) loses its last-16th stabs; a stab on the snare
+   plays at 72%, on the kick (off the one) at 86%; a bass note on the snare without a kick at 60% (fv, the fit velocity).
+   Your own written patterns (MINE) are never touched. */
+function fitPass(p, pat) {
+  if (!SYN('lock') || (p !== 'keys' && p !== 'bass') || !pat || !pat.length) return pat;
+  const P = S.players[p];
+  if (P && P.spec && P.spec.own) return pat;
+  const D = S.players.drums && !S.players.drums.mute ? S.players.drums.pat : null,
+    dr = s => (D && D.length ? D[s % D.length] || {} : {});
+  if (p === 'keys') {
+    if (SUSTAIN.has(keysKind())) return pat;
+    const busy = pat.filter(e => e && e.stab).length / Math.max(1, pat.length / 16) > 6;
+    return pat.map((e, s) => {
+      if (!e || !e.stab) return e;
+      if (busy && s % 4 === 3) return null;
+      const d = dr(s);
+      return d.sn || d.cp ? { ...e, fv: 0.72 } : d.k && s % 16 !== 0 ? { ...e, fv: 0.86 } : e;
+    });
+  }
+  return pat.map((e, s) => {
+    const d = dr(s);
+    return e && !d.k && (d.sn || d.cp) && s % 8 === 4 ? { ...e, fv: 0.6 } : e;
+  });
 }
 /* ===== 55-strip.js ===== */
 /* ---------- PADS: play your own bass and hook (v0.164, replaces the scale strip) ----------
@@ -52861,8 +53071,21 @@ function menuSheet() {
         btn('MY GROOVES', () => libSheet('grooves')),
         btn('🎬 MAKE A CLIP', () => clipSheet(), 'gold')
       ),
-      btn('⬇ EXPORT', () => exportAllAsk()),
-      btn('BACKUP', () => backupSheet()),
+      row(
+        btn('🎲 TWIST', () => {
+          closeSheet();
+          twist();
+        }),
+        btn('📸 SNAPSHOTS', () => {
+          closeSheet();
+          snapToggle(true);
+        })
+      ),
+      /* v1.454 two buttons a row, so the menu never scrolls */
+      row(
+        btn('⬇ EXPORT', () => exportAllAsk()),
+        btn('BACKUP', () => backupSheet())
+      ),
       ...(prev
         ? [
             btn('↶ BRING BACK THE LAST GROOVE', () => {
@@ -52871,18 +53094,27 @@ function menuSheet() {
             })
           ]
         : []),
-      btn('HOW IT WORKS', () => helpSheet(0)),
-      btn('SETTINGS', () => setSheet()),
-      btn('🐞 REPORT A PROBLEM', () => reportSheet()),
+      row(
+        btn('HOW IT WORKS', () => helpSheet(0)),
+        btn('SETTINGS', () => setSheet())
+      ),
       ...(isDev()
         ? [
-            btn('RATE ALL', () => rateSheet()),
-            btn('MIX LAB', () => mixLabSheet()),
-            btn('PERF TEST', () => perfSheet()),
-            btn('COMPARE', () => cmpSheet())
+            row(
+              btn('RATE ALL', () => rateSheet()),
+              btn('MIX LAB', () => mixLabSheet()),
+              btn('PERF TEST', () => perfSheet())
+            ),
+            row(
+              btn('COMPARE', () => cmpSheet()),
+              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold')
+            )
           ]
         : []),
-      btn('CLOSE', closeSheet)
+      row(
+        btn('🐞 REPORT', () => reportSheet()),
+        btn('CLOSE', closeSheet)
+      )
     );
   });
 }
@@ -53114,6 +53346,162 @@ function midiKeySig() {
     sf = KEY_SF[minor ? (pc + 3) % 12 : pc];
   return [sf & 255, minor ? 1 : 0];
 }
+/* ===== 70b-listen.js ===== */
+/* ---------- v1.455 🛋 LISTEN TEST (dev, MENU): synergy on or off, decided by ear, from the couch ----------
+   A fresh groove plays: 8 bars A, 8 bars B, round and round. One side plays with the synergy, the other without (S.synOff);
+   which one is random, so the test is blind. The switch happens on the bar line (synBar), never in the middle of a bar.
+   v1.456 better info, same lazy: each round tests one group of the synergy, in turn (ALL, then the drummer leading, room for the hook,
+   band hits and answers, the energy curve, the voicing), so the votes say WHICH part helps. The vote buttons wake up once B has played
+   4 bars (no guessing before both were heard). BOTH MEH says the groove itself was the problem. COPY gives a line per round with the
+   groove (tempo, key, drummer, the cards) and the totals per group. Measured: both sides play at the same loudness (within 0.2 dB),
+   so the louder side does not win by being louder. */
+const LT_ROUNDS = ['all', 'lock', 'room', 'hits', 'energy', 'voice'],
+  LT_NAME = {
+    all: 'ALL the synergy',
+    lock: 'the drummer leading (bass on the kick, guitar on the hats)',
+    room: 'room for the hook and the fills',
+    hits: 'band hits and answers',
+    energy: 'the energy curve',
+    voice: 'the voicing (no doubled notes, no rubbing colours)'
+  };
+let LT = null;
+function ltSide(bar) {
+  return Math.floor(bar / 8) % 2 ? 'B' : 'A';
+}
+/* called at every bar start: A or B decides whether the synergy plays */
+function ltBar(x) {
+  if (!LT || !LT.on) return;
+  const side = ltSide(x.bar);
+  LT.side = side;
+  LT.bar = x.bar;
+  const off = LT.grp === 'all' ? true : { [LT.grp]: true };
+  S.synOff = (side === 'A') === LT.aOn ? false : off;
+}
+function ltDeal() {
+  if (S.playing) stop();
+  S.synOff = false;
+  newLoop();
+  S.walk.step = WALK.length - 1;
+  for (const p of ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'])
+    try {
+      applyCard(dealFit(p)[0]);
+    } catch (e) {
+      quiet(e);
+    }
+  goStep(WALK.indexOf('vox'));
+  LT.grp = LT_ROUNDS[LT.n % LT_ROUNDS.length];
+  LT.aOn = Math.random() < 0.5;
+  LT.answered = false;
+  LT.side = null;
+  LT.bar = 0;
+  LT.t0 = performance.now();
+  LT.n++;
+  start();
+}
+function ltGroove() {
+  const c = p => (S.walk.cur[p] && S.walk.cur[p].title) || '-';
+  return (
+    S.bpm + ' ' + keyLabel() + ' · ' + ((drummer() || {}).n || 'own') + ' · drums ' + c('drums') + ' · bass ' + c('bass') + ' · chords ' + c('keys') +
+    ' · guitar ' + c('chank') + ' · hook ' + c('lead') + ' · strings ' + c('hstr') + ' · hit ' + hitShape().join('+')
+  );
+}
+function listenSheet() {
+  ensureAudio();
+  S.mode = 'walk';
+  LT = LT || { n: 0, log: [], g: {} };
+  LT.on = true;
+  sheet(b => {
+    const big = el('div', 'singbig ltlab', 'A'),
+      st = el('p', 'singst', 'Lie back. 8 bars A, then 8 bars B, round and round. Which one sounds more like a band?'),
+      tally = el('p', 'val'),
+      tl = () => {
+        const L = LT.log.filter(r => r.v !== 'next');
+        tally.textContent = L.length
+          ? 'With synergy ' + L.filter(r => r.v === 'synergy').length + ' · without ' + L.filter(r => r.v === 'without').length + ' · same ' + L.filter(r => r.v === 'same').length + ' · both meh ' + L.filter(r => r.v === 'meh').length
+          : 'No votes yet.';
+      },
+      vote = w => {
+        if (LT.answered) return;
+        if (w !== 'next' && LT.bar < 12) {
+          st.textContent = 'Listen to B first (it starts after 8 bars)...';
+          return;
+        }
+        LT.answered = true;
+        const synSide = LT.aOn ? 'A' : 'B',
+          v = w === 'same' || w === 'meh' || w === 'next' ? w : w === synSide ? 'synergy' : 'without';
+        LT.log.push({ n: LT.n, grp: LT.grp, v, secs: Math.round((performance.now() - LT.t0) / 1000), g: ltGroove() });
+        if (w !== 'next')
+          st.textContent =
+            synSide + ' had ' + LT_NAME[LT.grp] + '. ' + (v === 'synergy' ? 'You picked it.' : v === 'without' ? 'You picked the one without.' : v === 'same' ? 'No difference for you.' : 'Both meh: the groove itself.') + ' Next groove...';
+        tl();
+        setTimeout(
+          () => {
+            if (!LT || !LT.on || !big.isConnected) return;
+            ltDeal();
+            st.textContent = 'Groove ' + LT.n + '. A first, then B. Which one?';
+          },
+          w === 'next' ? 50 : 2400
+        );
+      };
+    const A = btn('A', () => vote('A'), 'gold'),
+      B = btn('B', () => vote('B'), 'gold');
+    A.classList.add('ltbig');
+    B.classList.add('ltbig');
+    const votes = [A, B];
+    b.append(
+      el('h2', '', '🛋 LISTEN TEST'),
+      big,
+      st,
+      row(A, B),
+      row(
+        btn('SAME', () => vote('same')),
+        btn('👎 BOTH MEH', () => vote('meh')),
+        btn('NEXT ▸', () => vote('next'))
+      ),
+      tally,
+      row(
+        btn('📋 COPY', async () => {
+          const G = {};
+          LT.log.forEach(r => {
+            if (r.v === 'next') return;
+            const q = (G[r.grp] = G[r.grp] || { synergy: 0, without: 0, same: 0, meh: 0 });
+            q[r.v]++;
+          });
+          const txt =
+            'LISTEN TEST v' + VERSION + '\n' +
+            Object.entries(G).map(([k, q]) => k + ': synergy ' + q.synergy + ', without ' + q.without + ', same ' + q.same + ', meh ' + q.meh).join('\n') +
+            '\n\n' + LT.log.map(r => '#' + r.n + ' ' + r.grp + ' → ' + r.v + ' (' + r.secs + ' s) · ' + r.g).join('\n');
+          try {
+            await navigator.clipboard.writeText(txt);
+            st.textContent = 'Copied! Paste it in the chat.';
+          } catch (e) {
+            st.textContent = 'Copy blocked here. ' + txt.slice(0, 200);
+          }
+        }),
+        btn('STOP', () => {
+          LT.on = false;
+          S.synOff = false;
+          stop();
+          closeSheet();
+        })
+      )
+    );
+    tl();
+    const iv = setInterval(() => {
+      if (!big.isConnected || $('#sheet').hidden) {
+        clearInterval(iv);
+        if (LT) LT.on = false;
+        S.synOff = false;
+        return;
+      }
+      big.textContent = (LT.side || 'A') + (LT.side ? ' · bar ' + ((LT.bar % 8) + 1) : '');
+      A.classList.toggle('on', LT.side === 'A');
+      B.classList.toggle('on', LT.side === 'B');
+      votes.forEach(x => x.classList.toggle('ltwait', LT.bar < 12));
+    }, 200);
+    ltDeal();
+  });
+}
 /* ===== 80-main.js ===== */
 /* ---------- wiring ---------- */
 function sizeLater() {
@@ -53205,9 +53593,9 @@ function wire() {
   });
   markBtn();
   $('#bMenu').addEventListener('click', () => menuSheet());
-  /* v1.440 TWIST and SNAP */
-  $('#bTwist').addEventListener('click', () => twist());
-  $('#bSnap').addEventListener('click', () => snapToggle());
+  /* v1.454 the start screen: HUM IT or CLASSIC (TWIST and SNAP moved into the MENU) */
+  $('#stHum').addEventListener('click', () => startPick('hum'));
+  $('#stClassic').addEventListener('click', () => startPick('classic'));
   $('#modes').addEventListener('click', e => {
     const m = e.target.dataset.m;
     if (!m) return;
@@ -53335,6 +53723,7 @@ wire();
 goStep(0);
 refresh();
 sizeCanvases();
+startScreen();
 requestAnimationFrame(loop);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvases);
 dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);

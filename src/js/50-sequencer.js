@@ -543,7 +543,7 @@ function barStart(t, x) {
   }
   if (b.crash) crash(t, 1);
   /* v1.445 SYNERGY LANDING: where the crash marks a new section, the whole band hits the one together (+1.5 dB on the downbeat, back within two beats) */
-  if (b.crash && (b.i ?? S.pbar) === 0 && M.bdyn)
+  if (SYN('energy') && b.crash && (b.i ?? S.pbar) === 0 && M.bdyn)
     for (const p in M.bdyn) {
       const g = M.bdyn[p].gain,
         base = synGain();
@@ -558,6 +558,7 @@ function barStart(t, x) {
   {
     const nk = S.auto && typeof peekNext === 'function' ? peekNext() : null;
     b._bld =
+      SYN('energy') &&
       (b.i ?? S.pbar) === 7 &&
       nk != null &&
       nk !== S.blk &&
@@ -567,6 +568,7 @@ function barStart(t, x) {
       !b.bandStop;
     /* v1.450 SYNERGY: into the BREAK the band stops together: the last beat is one snare hit and an echo throw, then the break starts clean */
     if (
+      SYN('energy') &&
       (b.i ?? S.pbar) === 7 &&
       nk === 5 &&
       S.blk !== 5 &&
@@ -837,6 +839,7 @@ function schedStep(t) {
     if ((x.hitNow || x.hitRest) && (p === 'bass' || p === 'keys' || p === 'chank' || p === 'hstr')) return false;
     /* v1.444 SYNERGY: the band leaves room for the drum fill (the last 3 16ths of a fill bar), then everyone lands on the one together */
     if (
+      SYN('room') &&
       (p === 'chank' || p === 'keys' || p === 'perc') &&
       x.bs >= 13 &&
       (b ? b.tomFill || b.fill : x.bar % 8 === 7) &&
@@ -1427,7 +1430,7 @@ const PLAY = {
     /* v1.441 SYNERGY: a bass note on the kick lands with it (tight, no slop); a note on the snare without a kick steps back */
     const de = synDrum(x),
       onK = !!de.k && !e.dt;
-    if (!de.k && (de.sn || de.cp) && x.bs % 8 === 4) eb = { ...eb, v: (eb.v ?? 1) * 0.6 };
+    if (e.fv) eb = { ...eb, v: (eb.v ?? 1) * e.fv }; /* v1.455 the fit is in the pattern (fitPass) */
     if (!x.shadowOnly)
       bassNote(
         onK ? x.t + x.f('bass') * 0.35 + x.sw : x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
@@ -1534,8 +1537,14 @@ const PLAY = {
     /* v1.441 SYNERGY: the strokes follow the hi-hat (its timing, its accents); while the hook or a vocal sings, the in-between 16ths rest */
     const dh = synDrum(x),
       hat = dh.oh || dh.ch;
-    if ((synMelody(x) || (S.synE ?? 1) < 0.5) && x.s % 4 === 3 && k !== 'R') return;
-    if (x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
+    if (
+      !(S.players.chank.spec && S.players.chank.spec.own) &&
+      (synMelody(x) || (S.synE ?? 1) < 0.5) &&
+      x.s % 4 === 3 &&
+      k !== 'R'
+    )
+      return;
+    if (SYN('lock') && x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
     const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv = gtrVoicing(ci, sus);
     if (
@@ -1605,11 +1614,12 @@ const PLAY = {
     if (e && stabby && e.stab) {
       const dk = synDrum(x),
         mel = synMelody(x);
-      if (x.s % 4 === 3 && (synStabs(x.pat('keys')) > 6 || mel || (S.synE ?? 1) < 0.5)) return;
-      if (mel && x.s % 2 === 1 && x.bs !== 15) return;
-      if (dk.sn || dk.cp) syv = 0.72;
-      else if (dk.k && x.bs !== 0) syv = 0.86;
-      if (mel) syl = 0.7;
+      /* v1.455 the busy-pattern and drum fits are in the pattern now (fitPass); here only what changes while playing: room for the hook, the energy */
+      const own = S.players.keys.spec && S.players.keys.spec.own;
+      if (!own && x.s % 4 === 3 && (mel || (S.synE ?? 1) < 0.5)) return;
+      if (!own && mel && x.s % 2 === 1 && x.bs !== 15) return;
+      syv = e.fv || 1;
+      if (mel && !own) syl = 0.7;
     }
     if (e) {
       const kv = kn('keys', 'vel', 1) * syv;
@@ -2123,8 +2133,10 @@ function yieldBar(x, t) {
   ['keys', 'hstr', 'chank'].forEach(p => {
     const Y = M.yld[p];
     if (!Y) return;
-    Y.g.gain.setTargetAtTime(y ? 0.79 : 1, t, 0.15);
-    Y.sh.gain.setTargetAtTime(y ? -3 : 0, t, 0.15);
+    const on = SYN('room'),
+      d = y && (on || p !== 'chank');
+    Y.g.gain.setTargetAtTime(d ? (on ? 0.79 : 0.84) : 1, t, 0.15);
+    Y.sh.gain.setTargetAtTime(d ? (on ? -3 : -2) : 0, t, 0.15);
   });
 }
 function hookDodge() {

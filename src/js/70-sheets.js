@@ -2487,8 +2487,21 @@ function menuSheet() {
         btn('MY GROOVES', () => libSheet('grooves')),
         btn('🎬 MAKE A CLIP', () => clipSheet(), 'gold')
       ),
-      btn('⬇ EXPORT', () => exportAllAsk()),
-      btn('BACKUP', () => backupSheet()),
+      row(
+        btn('🎲 TWIST', () => {
+          closeSheet();
+          twist();
+        }),
+        btn('📸 SNAPSHOTS', () => {
+          closeSheet();
+          snapToggle(true);
+        })
+      ),
+      /* v1.454 two buttons a row, so the menu never scrolls */
+      row(
+        btn('⬇ EXPORT', () => exportAllAsk()),
+        btn('BACKUP', () => backupSheet())
+      ),
       ...(prev
         ? [
             btn('↶ BRING BACK THE LAST GROOVE', () => {
@@ -2497,18 +2510,27 @@ function menuSheet() {
             })
           ]
         : []),
-      btn('HOW IT WORKS', () => helpSheet(0)),
-      btn('SETTINGS', () => setSheet()),
-      btn('🐞 REPORT A PROBLEM', () => reportSheet()),
+      row(
+        btn('HOW IT WORKS', () => helpSheet(0)),
+        btn('SETTINGS', () => setSheet())
+      ),
       ...(isDev()
         ? [
-            btn('RATE ALL', () => rateSheet()),
-            btn('MIX LAB', () => mixLabSheet()),
-            btn('PERF TEST', () => perfSheet()),
-            btn('COMPARE', () => cmpSheet())
+            row(
+              btn('RATE ALL', () => rateSheet()),
+              btn('MIX LAB', () => mixLabSheet()),
+              btn('PERF TEST', () => perfSheet())
+            ),
+            row(
+              btn('COMPARE', () => cmpSheet()),
+              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold')
+            )
           ]
         : []),
-      btn('CLOSE', closeSheet)
+      row(
+        btn('🐞 REPORT', () => reportSheet()),
+        btn('CLOSE', closeSheet)
+      )
     );
   });
 }

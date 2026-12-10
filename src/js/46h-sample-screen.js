@@ -604,6 +604,7 @@ function newGrooveGo() {
   }
   newLoop();
   toast('New groove! Changed your mind? ☰ MENU → ↶ BRING BACK');
+  startScreen(true);
 }
 function bringBack() {
   let x = null;

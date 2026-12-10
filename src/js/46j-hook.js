@@ -32,11 +32,11 @@ function bandWalkIn() {
     });
   S.walkIn = { n: 0 };
 }
-/* is this part in yet? */
+/* is this part in yet? (W.order: HUM IT brings the band in around your bassline) */
 function walkInOn(p) {
   const W = S.walkIn;
   if (!W) return true;
-  const k = WALKIN.findIndex(g => g.includes(p));
+  const k = (W.order || WALKIN).findIndex(g => g.includes(p));
   return k < 0 || k <= W.n;
 }
 /* once a bar: every 2 bars the next part walks in */
@@ -47,16 +47,17 @@ function walkInBar(x) {
   if (n === W.n && W.said) return;
   W.n = n;
   W.said = true;
-  if (n >= WALKIN.length) {
+  const O = W.order || WALKIN;
+  if (n >= O.length) {
     S.walkIn = null;
     setTimeout(() => sgtSay('Your groove! Tap a step to change that part.'), 4000);
     return;
   }
-  const lead = WALKIN[n][0];
+  const lead = O[n][0];
   setTimeout(() => {
     if (S.walkIn !== W) return;
-    sgtSay(WALKIN_CALL[lead]);
-    WALKIN[n].forEach((p, j) => {
+    sgtSay((W.calls || WALKIN_CALL)[lead]);
+    O[n].forEach((p, j) => {
       const st = $('#wsteps'),
         b = st && st.children[WALK.indexOf(p)];
       if (!b) return;
@@ -346,4 +347,54 @@ async function clipMake(st, big, out, go) {
   rec.start(250);
   st.textContent = 'Filming... the groove plays. CLOSE stops.';
   frame();
+}
+
+/* v1.454 THE START SCREEN: the app opens (and NEW GROOVE starts) on two ways in.
+   🎤 HUM IT: the countdown and your hum straight away; your hum sets the key, the scale and the bassline, then the band walks in around it
+   (drums, chords and guitar, hook and strings, dealt to fit). 🃏 CLASSIC: the card-by-card steps, starting on DRUMS (tempo and key are on the
+   tempo button at the top). Not shown to the test browser (navigator.webdriver), unless the address ends in #start */
+const HUM_IN = [['bass'], ['drums', 'perc'], ['keys', 'chank'], ['lead', 'hstr']],
+  HUM_CALL = {
+    bass: 'Your bassline!',
+    drums: 'Drums, lock in with it!',
+    keys: 'Chords and guitar!',
+    lead: 'And the hook! Your band, your line!'
+  };
+function startScreen(again) {
+  if (navigator.webdriver && !/start/.test(location.hash)) return;
+  const st = $('#start');
+  if (!st) return;
+  st.hidden = false;
+  if (again) closeSheet();
+}
+function startPick(k) {
+  $('#start').hidden = true;
+  ensureAudio();
+  if (k === 'classic') {
+    goStep(WALK.indexOf('drums'));
+    sgtSay('Classic! Pick a beat, recruit. Tempo and key: the button at the top.');
+    return;
+  }
+  goStep(WALK.indexOf('bass'));
+  humSheet('bass', { fresh: true });
+}
+/* after the first hum: deal the rest of the band to fit your bassline, then let it walk in, bass first */
+function humBand() {
+  walkInDone = true;
+  const st0 = S.walk.step;
+  S.walk.step = WALK.length - 1;
+  try {
+    ['drums', 'perc', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
+      try {
+        if (!S.walk.cur[p]) applyCard(dealFit(p)[0]);
+      } catch (e) {
+        quiet(e);
+      }
+    });
+  } finally {
+    S.walk.step = st0;
+  }
+  S.walkIn = { n: 0, order: HUM_IN, calls: HUM_CALL };
+  if (S.playing) stop();
+  start();
 }

@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.453';
+const VERSION = '1.456';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -405,7 +405,7 @@ function rubGuard(part, t, notes, ci) {
       T0 = CH[ci].t.map(x => (rp0 + x) % 12),
       in0 = new Set([...T0, ...(CH[ci].v || []).map(x => (rp0 + x) % 12)]),
       pc0 = m => ((m % 12) + 12) % 12;
-    if (notes.some(m => !in0.has(pc0(m)) && T0.includes(pc0(m - 1))))
+    if ((typeof SYN !== 'function' || SYN('voice')) && notes.some(m => !in0.has(pc0(m)) && T0.includes(pc0(m - 1))))
       notes = [...new Set(notes.map(m => (!in0.has(pc0(m)) && T0.includes(pc0(m - 1)) ? m - 1 : m)))].sort(
         (a, b) => a - b
       );

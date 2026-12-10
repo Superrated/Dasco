@@ -68,8 +68,9 @@ function patFor(p, which) {
   const m = P.mor && P.mor.m > 0 ? P.mor : null,
     LP = kn(p, 'loop', 32),
     key = (which || 'A') + (m ? m.m.toFixed(2) : '') + 'L' + LP;
-  const C = P._c || (P._c = {});
-  if (C[key] && C[key].src === src) return C[key].out;
+  const C = P._c || (P._c = {}),
+    dsrc = (p === 'keys' || p === 'bass') && S.players.drums ? S.players.drums.pat : null;
+  if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
   if (LP < 32) {
@@ -80,7 +81,8 @@ function patFor(p, which) {
     });
   }
   if (base.length >= 64) {
-    C[key] = { src, out: base };
+    base = fitPass(p, base);
+    C[key] = { src, out: base, dr: dsrc, on: SYN('lock') };
     return base;
   }
   const out = Array(64);
@@ -90,8 +92,9 @@ function patFor(p, which) {
     out[48 + s] = base[16 + s];
   }
   if (PHRASE[p] && !P.noPhrase) PHRASE[p](out, rng((P.rs || 1) + 911));
-  C[key] = { src, out };
-  return out;
+  const fo = fitPass(p, out);
+  C[key] = { src, out: fo, dr: dsrc, on: SYN('lock') };
+  return fo;
 }
 const dropCache = p => {
   if (S.players[p]) S.players[p]._c = null;
@@ -211,7 +214,8 @@ function previewPat(c) {
   P.dens = keep.dens;
   S.bassStyle = keep.bs;
   S.hookKind = keep.hk;
-  return pat;
+  /* v1.455 the card shows the pattern as it will play, fitted to the drums */
+  return c.f && c.f.own ? pat : fitPass(c.p, pat);
 }
 const onsets = (pat, f) => {
   const o = new Set();

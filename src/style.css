@@ -6215,16 +6215,6 @@ header #bMenu {
   border-radius: 8px;
   padding: 6px;
 }
-@media (max-width: 420px) {
-  header #ball {
-    display: none;
-  }
-  #bTwist,
-  #bSnap {
-    min-width: 32px;
-    font-size: 16px;
-  }
-}
 /* v1.442 the band walks in: a part's step flashes as it comes in; the next move glows */
 @keyframes walkin {
   0% {
@@ -6294,4 +6284,65 @@ header #bMenu {
 }
 .wcard.wdum b {
   font-size: 24px;
+}
+#snaprow .snapx {
+  flex: 0 0 40px;
+}
+/* v1.454 THE START SCREEN: two big ways in */
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 30%, #3a2230, #140b0f 75%);
+}
+#start[hidden] {
+  display: none;
+}
+#start h2 {
+  font-family: var(--display);
+  color: #e9b949;
+  font-size: 40px;
+  text-align: center;
+  margin: 0;
+}
+#start p {
+  text-align: center;
+  color: var(--dim);
+  margin: 0 0 8px;
+}
+#start button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px 20px;
+  border-radius: 18px;
+  text-align: left;
+  min-height: 130px;
+}
+#start button b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 32px;
+}
+#start button small {
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+#box button.ltbig {
+  min-height: 84px;
+  font-size: 34px;
+}
+#box .singbig.ltlab {
+  font-size: 44px;
+}
+#box button.ltwait {
+  opacity: 0.45;
 }

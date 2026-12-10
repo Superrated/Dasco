@@ -199,6 +199,7 @@ const SESSION_KEYS = [
   'micBlocked',
   'voxJust',
   'voxMore',
+  'synOff',
   'pocket',
   'synE',
   'ansBar',
