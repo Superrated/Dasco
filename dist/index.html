@@ -7761,7 +7761,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.448';
+const VERSION = '1.450';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -23517,6 +23517,8 @@ const LEAD_PARTNER = {
 };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
+  /* v1.449 CALL AND RESPONSE: the hook rests while your vocal sings and answers in its gaps */
+  if (!op.orn && voxSinging(t)) return;
   m = chordFix(m, S.ciNow);
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
@@ -24174,6 +24176,7 @@ function playVox(i, t) {
   v.liveG = g;
   v.liveEnd = t + dur;
   v.liveT = t;
+  v.liveRate = rate;
   let dest = vfx(v, t, dur, wornIn(v.worn, t, dur, M.vox));
   /* ROBOT: ring modulation at a low pitch, a classic vocoder-ish robot voice */
   /* v0.241: VOCODER and TALKBOX take your voice as the shape of a synth */
@@ -41797,6 +41800,16 @@ function barStart(t, x) {
       !b.hush &&
       !b.bassTease &&
       !b.bandStop;
+    /* v1.450 SYNERGY: into the BREAK the band stops together: the last beat is one snare hit and an echo throw, then the break starts clean */
+    if (
+      (b.i ?? S.pbar) === 7 &&
+      nk === 5 &&
+      S.blk !== 5 &&
+      !(b.hush || b.stutter || b.powerDown || b.bandStop || b.gap8 || b.dropGap || b.echoOut)
+    ) {
+      b.hush = true;
+      b.dub = true;
+    }
     if (b._bld && M.bdyn)
       for (const p in M.bdyn) {
         const g = M.bdyn[p].gain,
@@ -43158,6 +43171,7 @@ function playStr(e, t, d, ci, nci) {
   if (e.t === 'hit' || e.t === 'stab' || e.t === 'trem') {
     const L = leadAt(t);
     if (L != null && n.some(m => Math.abs(m - L) <= 7)) return;
+    if (voxSinging(t)) return; /* v1.449 and not over your vocal either */
   }
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
     bowNoise(t, e.t === 'swell' ? e.len * d : 0.2, e.t === 'swell' ? 0.7 : 1);
@@ -43917,6 +43931,31 @@ function busyClash(c, pat) {
       hit = mine.filter(i => set.has(i % 16)).length;
     return L && hit >= Math.max(2, mine.length * 0.5);
   });
+}
+/* v1.449 CALL AND RESPONSE: while your vocal really sings (not in its pauses), the hook rests and string hits wait; in the vocal's gaps the hook
+   answers. voxAct: where a take has voice, in 50 ms frames (cached on the buffer) */
+function voxAct(buf) {
+  if (buf._act) return buf._act;
+  const d = buf.getChannelData(0),
+    W = Math.max(1, Math.round(buf.sampleRate * 0.05)),
+    E = [];
+  for (let i = 0; i < d.length; i += W) {
+    let e = 0;
+    const z = Math.min(d.length, i + W);
+    for (let j = i; j < z; j += 4) e += d[j] * d[j];
+    E.push(e);
+  }
+  const mx = Math.max(1e-9, ...E);
+  return (buf._act = E.map(e => e > mx * 0.02));
+}
+function voxSinging(t) {
+  for (const q of S.vox) {
+    if (!q.buf || !(q.liveEnd > t) || t < (q.liveT ?? 0)) continue;
+    const A = voxAct(q.buf),
+      k = Math.floor(((t - q.liveT) * (q.liveRate || 1)) / 0.05);
+    if (A[k] || A[k + 1] || A[k + 2]) return true;
+  }
+  return false;
 }
 /* ===== 55-strip.js ===== */
 /* ---------- PADS: play your own bass and hook (v0.164, replaces the scale strip) ----------

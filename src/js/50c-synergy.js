@@ -46,3 +46,28 @@ function busyClash(c, pat) {
     return L && hit >= Math.max(2, mine.length * 0.5);
   });
 }
+/* v1.449 CALL AND RESPONSE: while your vocal really sings (not in its pauses), the hook rests and string hits wait; in the vocal's gaps the hook
+   answers. voxAct: where a take has voice, in 50 ms frames (cached on the buffer) */
+function voxAct(buf) {
+  if (buf._act) return buf._act;
+  const d = buf.getChannelData(0),
+    W = Math.max(1, Math.round(buf.sampleRate * 0.05)),
+    E = [];
+  for (let i = 0; i < d.length; i += W) {
+    let e = 0;
+    const z = Math.min(d.length, i + W);
+    for (let j = i; j < z; j += 4) e += d[j] * d[j];
+    E.push(e);
+  }
+  const mx = Math.max(1e-9, ...E);
+  return (buf._act = E.map(e => e > mx * 0.02));
+}
+function voxSinging(t) {
+  for (const q of S.vox) {
+    if (!q.buf || !(q.liveEnd > t) || t < (q.liveT ?? 0)) continue;
+    const A = voxAct(q.buf),
+      k = Math.floor(((t - q.liveT) * (q.liveRate || 1)) / 0.05);
+    if (A[k] || A[k + 1] || A[k + 2]) return true;
+  }
+  return false;
+}

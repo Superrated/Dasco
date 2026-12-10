@@ -565,6 +565,16 @@ function barStart(t, x) {
       !b.hush &&
       !b.bassTease &&
       !b.bandStop;
+    /* v1.450 SYNERGY: into the BREAK the band stops together: the last beat is one snare hit and an echo throw, then the break starts clean */
+    if (
+      (b.i ?? S.pbar) === 7 &&
+      nk === 5 &&
+      S.blk !== 5 &&
+      !(b.hush || b.stutter || b.powerDown || b.bandStop || b.gap8 || b.dropGap || b.echoOut)
+    ) {
+      b.hush = true;
+      b.dub = true;
+    }
     if (b._bld && M.bdyn)
       for (const p in M.bdyn) {
         const g = M.bdyn[p].gain,
@@ -1926,6 +1936,7 @@ function playStr(e, t, d, ci, nci) {
   if (e.t === 'hit' || e.t === 'stab' || e.t === 'trem') {
     const L = leadAt(t);
     if (L != null && n.some(m => Math.abs(m - L) <= 7)) return;
+    if (voxSinging(t)) return; /* v1.449 and not over your vocal either */
   }
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
     bowNoise(t, e.t === 'swell' ? e.len * d : 0.2, e.t === 'swell' ? 0.7 : 1);

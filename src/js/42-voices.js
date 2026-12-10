@@ -960,6 +960,8 @@ const LEAD_PARTNER = {
 };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
+  /* v1.449 CALL AND RESPONSE: the hook rests while your vocal sings and answers in its gaps */
+  if (!op.orn && voxSinging(t)) return;
   m = chordFix(m, S.ciNow);
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
