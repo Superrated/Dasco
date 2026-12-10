@@ -61,7 +61,15 @@ const MICFG = {
 /* v1.429 BASS A/B (dev): the new four-string bass model (mi-worklet.js BassStrings) on or off, kept in this browser until it is approved */
 const bassV2 = () => {
   try {
-    return localStorage.getItem('dd_bassv2') === '1';
+    return ['1', '2'].includes(localStorage.getItem('dd_bassv2'));
+  } catch (e) {
+    return false;
+  }
+};
+/* v1.431 C STRONG (COMPARE): the new bass with its string in front */
+const bassStrong = () => {
+  try {
+    return localStorage.getItem('dd_bassv2') === '2';
   } catch (e) {
     return false;
   }
@@ -80,7 +88,15 @@ function miCfg() {
   if (!MI) return;
   MI.port.postMessage(
     Object.assign(
-      { ev: 'cfg', bpm: S.bpm, lead: ERA[S.era].lead, hkP: HOOK2, bassV2: bassV2(), strV2: strV2() },
+      {
+        ev: 'cfg',
+        bpm: S.bpm,
+        lead: ERA[S.era].lead,
+        hkP: HOOK2,
+        bassV2: bassV2(),
+        bsMix: bassStrong() ? 2.5 : 1,
+        strV2: strV2()
+      },
       MICFG[S.era]
     )
   );

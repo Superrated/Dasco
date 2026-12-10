@@ -2505,7 +2505,7 @@ const cmpLoad = () => {
 };
 function cmpSet(p, v) {
   try {
-    localStorage.setItem(CMP[p][0], v ? '1' : '0');
+    localStorage.setItem(CMP[p][0], String(+v));
   } catch (e) {
     quiet(e);
   }
@@ -2534,12 +2534,17 @@ function cmpSheet() {
         quiet(e);
       }
   });
-  if (cmpP === 'hstr' && !(S.players.hstr.pat || []).some(Boolean))
-    try {
-      applyCard(deal('hstr').find(c => /LINE|SWELL/i.test(c.sub || '')) || deal('hstr')[0]);
-    } catch (e) {
-      quiet(e);
-    }
+  /* the strings play long notes here, whatever their card: three bars of held half-bar notes (bowing, legato, vibrato), then a bar-long swell */
+  if (cmpP === 'hstr' && !cmpWas.hpat) {
+    const H = S.players.hstr,
+      pat = Array(64).fill(null);
+    for (let s = 0; s < 48; s += 8) pat[s] = { t: 'line', i: [7, 9, 11, 9, 8, 7][s / 8], len: 7 };
+    pat[48] = { t: 'swell', len: 16 };
+    cmpWas.hpat = { pat: H.pat, patB: H.patB, kept: H.kept };
+    H.pat = H.patB = pat;
+    H.kept = true;
+    dropCache('hstr');
+  }
   S.solo = null;
   PL.forEach(p => (S.players[p].mute = p !== 'drums' && p !== cmpP));
   S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
@@ -2584,22 +2589,30 @@ function cmpSheet() {
       el('p', 'rname', name),
       seg(
         [
-          [false, 'A · OLD'],
-          [true, 'B · NEW']
+          [0, 'A · OLD'],
+          [1, 'B · NEW'],
+          ...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])
         ],
-        on(),
+        cmpP === 'bass' && bassStrong() ? 2 : on() ? 1 : 0,
         v => {
           cmpSet(cmpP, v);
           redo();
         },
         'cmpab'
       ),
-      el('p', 'minehint', 'Tap A and B while it plays. Then say which is better.'),
+      el(
+        'p',
+        'minehint',
+        cmpP === 'bass'
+          ? 'B keeps the old character (the string is a light layer). C puts the string in front. Tap them while it plays.'
+          : 'Tap A and B while it plays. Then say which is better.'
+      ),
       seg(
         [
-          ['A', 'A BETTER'],
+          ['A', 'A BEST'],
           ['same', 'SAME'],
-          ['B', 'B BETTER']
+          ['B', 'B BEST'],
+          ...(cmpP === 'bass' ? [['C', 'C BEST']] : [])
         ],
         R[k],
         v => {
@@ -2639,7 +2652,9 @@ function cmpSheet() {
                   i =>
                     nm(p, i) +
                     ': ' +
-                    ({ A: 'A (old) better', B: 'B (new) better', same: 'the same' }[R2[p + ':' + i]] || 'not compared')
+                    ({ A: 'A (old) best', B: 'B (new) best', C: 'C (strong) best', same: 'the same' }[
+                      R2[p + ':' + i]
+                    ] || 'not compared')
                 )
               )
               .join('\n');
@@ -2660,6 +2675,10 @@ function cmpSheet() {
               S.solo = W.solo;
               S.walk.step = W.step;
               ['bass', 'hstr'].forEach(p => sndId(p) !== W.snd[p] && setSnd(p, W.snd[p]));
+              if (W.hpat) {
+                Object.assign(S.players.hstr, W.hpat);
+                dropCache('hstr');
+              }
             }
             closeSheet();
             try {
