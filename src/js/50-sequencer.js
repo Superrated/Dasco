@@ -1127,7 +1127,7 @@ const PLAY = {
       if (e.ch) hat(t + fh + x.sw + x.jit(), false, hk * e.ch * x.hv());
       if (kname === '707' && e.ch && S.players.perc.dens > 0.5) tamb(t + x.sw + x.jit(), 0.5 * x.hv());
       if (!(b && (b.roll || b.thin || b.hatsOnly || hT))) {
-        if (e.sn) snare(t + fs + x.jit() * 0.3, sk * e.sn * (kname === '909' ? 0.85 : 1));
+        if (e.sn) snare(t + fs + x.jit() * 0.3, sk * e.sn * (kname === '909' ? 0.85 : 1) * (e.cp ? 0.75 : 1)); /* v1.448 under a clap the snare sits back 2.5 dB more */
         if (e.cp)
           clap(
             t + fs + clapOff() + x.jit() * 0.3,

@@ -1160,8 +1160,9 @@ function hit(name, t, vel, pan, bus, room) {
     }
   }
   if (name === 'snare' && !isP && typeof kn === 'function') {
+    /* v1.448 Wim: the snares rang too long. Every snare is now cut to 60% of its sample (the knob still shortens it further, or lets it ring) */
     const v = kn('drums', 'sn', 1),
-      f = v < 1 ? 0.4 + 0.6 * v : 1,
+      f = (v < 1 ? 0.4 + 0.6 * v : 1 + (v - 1) * 0.6) * 0.6,
       dur = b.duration / s.playbackRate.value;
     if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.35, dur * f * 0.15);
     if (v > 1) s.playbackRate.value /= 1 + (v - 1) * 0.15;
@@ -1319,13 +1320,14 @@ const kitBack = i => {
   const k = KIT_BACK[id];
   return k ? Math.pow(10, k[i] / 20) : 1;
 };
+/* v1.448 Wim: the snare was too present: -2.5 dB (0.64 -> 0.48), and the clap leads where both play (see PLAY.drums) */
 function snare(t, vel) {
   vel *= kitBack(0);
-  hit('snare', t, vel * 0.64, 0, M.drums, true);
+  hit('snare', t, vel * 0.48, 0, M.drums, true);
   if (M.snSend && vel > 0.3) {
     hit.inner = 1;
     try {
-      hit('snare', t, vel * 0.64 * 0.33 * Math.max(0.6, kn('drums', 'sn', 1)), 0, M.snSend);
+      hit('snare', t, vel * 0.48 * 0.33 * Math.max(0.6, kn('drums', 'sn', 1)), 0, M.snSend);
     } finally {
       hit.inner = 0;
     }
