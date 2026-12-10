@@ -20,7 +20,15 @@ const regenKeep = p => {
   dirty();
 };
 const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
-const FILT_RANGE = { bass: [150, 2500], chank: [1200, 16000], hstr: [1000, 16000], lead: [900, 16000], keys: [400, 16000], perc: [1200, 16000], drums: [500, 18000] };
+const FILT_RANGE = {
+  bass: [150, 2500],
+  chank: [1200, 16000],
+  hstr: [1000, 16000],
+  lead: [300, 16000] /* v1.433 Wim: TAPE KEYS could not go dark enough (was 900 Hz) */,
+  keys: [400, 16000],
+  perc: [1200, 16000],
+  drums: [500, 18000]
+};
 const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TONE', hstr: 'TONE' };
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
@@ -601,9 +609,10 @@ function knobsFor(p) {
     );
   add(
     'LEVEL',
-    () => (kn(p, 'db', 0) + 12) / 18,
+    /* v1.433 Wim: not low enough. -24 to +6 dB now (was -12), and all the way down is off */
+    () => (kn(p, 'db', 0) <= -60 ? 0 : (kn(p, 'db', 0) + 24) / 30),
     v => {
-      setKn(p, 'db', Math.round(-12 + v * 18));
+      setKn(p, 'db', v < 0.02 ? -60 : Math.round(-24 + v * 30));
       if (ctx) applySounds();
     },
     () => kDb(kn(p, 'db', 0))
@@ -1509,22 +1518,31 @@ function preview(c) {
   if (c.p === 'drums' || c.p === 'perc') {
     r.classList.add('rows');
     (c.p === 'perc'
-      ? [
-          ['C', e => e.hi || e.lo],
-          ['B', e => e.cb],
-          ['S', e => e.sh || e.tb]
-        ]
+      ? /* v1.433 one row per instrument that plays (high and low drum apart), so a sparse card still shows its rhythm */
+        (R => (R.length ? R : R.concat([['C', e => e.hi]])))(
+          [
+            ['H', e => e.hi],
+            ['L', e => e.lo],
+            ['B', e => e.cb],
+            ['S', e => e.sh],
+            ['T', e => e.tb]
+          ].filter(([, f]) => pat.slice(0, 32).some(e => e && f(e)))
+        )
       : [
           ['KICK', e => e.k],
           ['SNARE', e => e.sn || e.cp || e.gh],
           ['HATS', e => e.oh || e.ch || e.ph || e.ho || e.rd]
         ]
     ).forEach(([l, f]) => {
-      const row = el('span', 'wrow');
-      for (let s = 0; s < 16; s++) {
+      const row = el('span', 'wrow'),
+        /* v1.433 Wim: percussion cards showed too little. Their parts are two or four bars and only bar 1 was drawn; now two bars */
+        N = c.p === 'perc' ? 32 : 16;
+      if (N > 16) row.classList.add('w32');
+      for (let s = 0; s < N; s++) {
         const v = pat[s] ? f(pat[s]) || 0 : 0,
           i = el('i');
         i.style.opacity = v ? 0.35 + 0.65 * v : 0.1;
+        if (s === 16) i.style.marginLeft = '4px';
         row.append(i);
       }
       r.append(row);
@@ -1564,6 +1582,26 @@ function preview(c) {
     return r;
   }
   if (c.p === 'lead') {
+    /* v1.433 an arp card draws its real notes (the arp's own settings, the first chord), low to high; it used to grow with every note */
+    let AH = null;
+    if (pat.some(e => e && e.arp != null)) {
+      const kk = (S.kn && S.kn.lead) || null;
+      S.kn = S.kn || {};
+      if (c.f && c.f.kn) S.kn.lead = { ...(kk || {}), ...c.f.kn };
+      try {
+        const ci = slotAt(0),
+          M0 = pat.slice(0, 32).map((e, s) => (e && e.arp != null ? arpPitch(e, ci, s) : null)),
+          ok = M0.filter(m => m != null),
+          lo = Math.min(...ok),
+          hi = Math.max(...ok);
+        AH = M0.map(m => (m == null ? 0 : 0.25 + (0.75 * (m - lo)) / Math.max(1, hi - lo)));
+      } catch (e) {
+        quiet(e);
+      } finally {
+        if (kk) S.kn.lead = kk;
+        else delete S.kn.lead;
+      }
+    }
     for (let s = 0; s < 32; s++) {
       const e = pat[s],
         i = el('i');
@@ -1574,7 +1612,9 @@ function preview(c) {
           : e.i != null
             ? clamp((e.i - 5) / 14, 0.1, 1)
             : e.arp != null
-              ? 0.3 + 0.2 * e.arp
+              ? AH
+                ? AH[s]
+                : 0.5
               : e.ac != null
                 ? 0.3 + e.ac / 30
                 : 0.6;

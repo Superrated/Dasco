@@ -32,6 +32,16 @@ function BQ(type, f, q) {
   if (q) b.Q.value = q;
   return b;
 }
+/* v1.433 a param moved by a slow LFO is read once per 128 samples (2.7 ms) instead of every sample: a chorus, doubler, phaser or wobble this
+   slow cannot be told apart, and the browser skips its per-sample path (a phaser's filter was about 7 times the work of a still one) */
+function kRate(p) {
+  try {
+    p.automationRate = 'k-rate';
+  } catch (e) {
+    quiet(e);
+  }
+  return p;
+}
 function osc(type, f, t) {
   const o = ctx.createOscillator();
   o.type = type;
@@ -153,7 +163,7 @@ function ensureAudio() {
   ].forEach(([r, d]) => {
     const l = osc('sine', r, 0),
       lg = G(d);
-    l.connect(lg).connect(M.wow.delayTime);
+    l.connect(lg).connect(kRate(M.wow.delayTime));
     l.start();
   });
   M.sweepHP = BQ('highpass', 20, 0.7);
@@ -227,7 +237,12 @@ function ensureAudio() {
   M.topLift = BQ('highshelf', 6500, 0.7);
   M.topLift.gain.value = 0;
   M.peakGain = G(1);
-  M.msOut.connect(M.air).connect(M.topLift).connect(M.peakGain).connect(M.comp);
+  /* v1.433 TOP LIFT is only in the path while it lifts (topLiftRoute): at 0 dB it is a filter doing nothing */
+  M.msOut.connect(M.air);
+  M.air.connect(M.peakGain);
+  M.topLift.connect(M.peakGain);
+  M.topLiftIn = false;
+  M.peakGain.connect(M.comp);
   M.out.connect(ctx.destination);
   tplSetup();
   M.hiss = G(0);
@@ -411,7 +426,7 @@ function ensureAudio() {
         pl.pan.value = -0.28;
         pr.pan.value = 0.8;
         dd.delayTime.value = 0.016;
-        lf.connect(lg).connect(dd.delayTime);
+        lf.connect(lg).connect(kRate(dd.delayTime));
         lf.start();
         n.connect(pl).connect(W);
         n.connect(dd).connect(dg).connect(pr).connect(W);
@@ -465,7 +480,7 @@ function ensureAudio() {
     dl.delayTime.value = d;
     const l = osc('sine', r, 0),
       lg = G(0.0022);
-    l.connect(lg).connect(dl.delayTime);
+    l.connect(lg).connect(kRate(dl.delayTime));
     l.start();
     /* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer
        (v1.312 one copy alone at 50%, about as much shimmer as three) */ const wg = G(ecoFx() ? 0.5 : 0.3);
@@ -480,7 +495,7 @@ function ensureAudio() {
     let pr = M.ensOut;
     for (let i = 0; i < 4; i++) {
       const a = BQ('allpass', 800, 0.6);
-      lg.connect(a.frequency);
+      lg.connect(kRate(a.frequency));
       pr.connect(a);
       pr = a;
     }
@@ -556,11 +571,13 @@ function ensureAudio() {
       dd.delayTime.value = 0.021;
       const lf = osc('sine', 0.23, 0),
         lg = G(0.0007);
-      lf.connect(lg).connect(dd.delayTime);
+      lf.connect(lg).connect(kRate(dd.delayTime));
       lf.start();
       const dg = G(0);
       post.connect(pL);
-      post.connect(dd).connect(dg).connect(pR);
+      post.connect(dd).connect(dg);
+      /* v1.433 the double is unplugged while it is at 0 (fxGate) */
+      fxGate('gDbl', dg, pR);
       M.gDblG = dg;
       M.gPanL = pL;
       M.gPanR = pR;
@@ -571,7 +588,7 @@ function ensureAudio() {
     dl.delayTime.value = 0.006;
     const l = osc('sine', 0.7, 0),
       lg = G(0.0015);
-    l.connect(lg).connect(dl.delayTime);
+    l.connect(lg).connect(kRate(dl.delayTime));
     l.start();
     const wg = G(0.45);
     /* v1.0: the chorus now sits after the compressor and amp, like a pedal into the desk */ M.gPost
@@ -612,7 +629,7 @@ function ensureAudio() {
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
       lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
-      hstr: 0.79
+      hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
     }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
     if (!ctx.createStereoPanner) return dest;
@@ -644,7 +661,7 @@ function ensureAudio() {
     if (rp.pan) {
       const l = osc('sine', 3.2, 0),
         lg = G(0.35);
-      l.connect(lg).connect(rp.pan);
+      l.connect(lg).connect(kRate(rp.pan));
       l.start();
       M.rhodesLfo = l;
     }
@@ -685,7 +702,7 @@ function ensureAudio() {
       const dl = ctx.createDelay(0.03);
       dl.delayTime.value = 0.0035;
       const lg = G(0.0017 * sg);
-      lfo.connect(lg).connect(dl.delayTime);
+      lfo.connect(lg).connect(kRate(dl.delayTime));
       lp.connect(dl).connect(mkPan(pn, mix));
     });
     lfo.start();
@@ -749,7 +766,7 @@ function ensureAudio() {
     let pr = lp;
     for (let i = 0; i < 4; i++) {
       const a = BQ('allpass', 1100, 0.5);
-      pg.connect(a.frequency);
+      pg.connect(kRate(a.frequency));
       pr.connect(a);
       pr = a;
     }
@@ -851,7 +868,7 @@ function ensureAudio() {
   fxGate('fl', M.flDelay, M.flWet);
   const l1 = osc('sine', 0.28, 0),
     l1g = G(0.0026);
-  l1.connect(l1g).connect(M.flDelay.delayTime);
+  l1.connect(l1g).connect(kRate(M.flDelay.delayTime));
   l1.start();
   // phaser
   M.phSum = G(1);
@@ -866,7 +883,7 @@ function ensureAudio() {
   M.ap = [];
   for (let i = 0; i < 4; i++) {
     const a = BQ('allpass', 1100, 0.6);
-    l2g.connect(a.frequency);
+    l2g.connect(kRate(a.frequency));
     prev.connect(a);
     prev = a;
     M.ap.push(a);
@@ -990,7 +1007,7 @@ function hatPhaserInit() {
   let prev = hp2;
   for (let i = 0; i < 4; i++) {
     const a = BQ('allpass', 3200, 0.7);
-    dep.connect(a.frequency);
+    dep.connect(kRate(a.frequency));
     prev.connect(a);
     prev = a;
     ap.push(a);
@@ -1500,18 +1517,65 @@ function makeIR(sec, pre, er, hi, lo) {
   return ir;
 }
 /* everything under 120 Hz in mono (the kick and bass stay centred, like on a record); above it stays stereo */
+/* plug TOP LIFT in before it lifts; take it out once it has settled back at 0 dB (a 0 dB shelf changes nothing, so the swap is silent) */
+let topLiftN = 0;
+function topLiftRoute(tg, tt) {
+  if (!M.topLift || !M.air) return;
+  const n = ++topLiftN;
+  if (tg !== 0) {
+    if (M.topLiftIn) return;
+    M.topLiftIn = true;
+    try {
+      M.air.connect(M.topLift);
+      M.air.disconnect(M.peakGain);
+    } catch (e) {
+      quiet(e);
+    }
+    return;
+  }
+  if (!M.topLiftIn || OFFCTX) return;
+  setTimeout(
+    () => {
+      if (n !== topLiftN || !M.topLiftIn) return;
+      M.topLiftIn = false;
+      try {
+        M.air.connect(M.peakGain);
+        M.air.disconnect(M.topLift);
+      } catch (e) {
+        quiet(e);
+      }
+    },
+    Math.max(0, tt - ctx.currentTime) * 1000 + 3500
+  );
+}
 function monoLows(dest) {
+  /* v1.433 the lows in mono, done on the side signal only: below 120 Hz the side (L-R) is filtered out (24 dB/oct, one channel),
+     the middle passes untouched. Same result as the old crossover (lows summed to mono, highs left as they were) with two one-channel
+     filters instead of four two-channel ones, and no crossover phase shift on the middle */
   const inp = G(1),
+    sp = ctx.createChannelSplitter(2),
+    mg = ctx.createChannelMerger(2),
+    sL = G(0.5),
+    sR = G(-0.5),
+    side = G(1),
     l1 = BQ('lowpass', 120, 0.707),
     l2 = BQ('lowpass', 120, 0.707),
-    h1 = BQ('highpass', 120, 0.707),
-    h2 = BQ('highpass', 120, 0.707),
-    mono = G(1);
-  mono.channelCount = 1;
-  mono.channelCountMode = 'explicit';
-  mono.channelInterpretation = 'speakers';
-  inp.connect(l1).connect(l2).connect(mono).connect(dest);
-  inp.connect(h1).connect(h2).connect(dest);
+    neg = G(-1);
+  [side, l1, l2, neg].forEach(n => {
+    n.channelCount = 1;
+    n.channelCountMode = 'explicit';
+  });
+  inp.connect(sp);
+  sp.connect(sL, 0);
+  sp.connect(sR, 1);
+  sL.connect(side);
+  sR.connect(side);
+  side.connect(l1).connect(l2);
+  sp.connect(mg, 0, 0);
+  sp.connect(mg, 1, 1);
+  l2.connect(neg).connect(mg, 0, 0);
+  l2.connect(mg, 0, 1);
+  mg.connect(dest);
   return inp;
 }
 
@@ -1567,8 +1631,10 @@ function tplSetup() {
       n.port.onmessage = e => {
         M.tplGR = Math.max(M.tplGR * 0.7, e.data);
       };
+      /* v1.433 ONE LIMITER: this one takes the browser compressor's place completely. The tape hiss went into that compressor and kept it
+         running for nothing; and the FADE-OUT sat after it, so with this limiter in place the fade was skipped: limiter -> fade -> out now */
       try {
-        M.comp.disconnect(M.out);
+        M.comp.disconnect();
       } catch (e) {
         quiet(e);
       }
@@ -1577,8 +1643,14 @@ function tplSetup() {
       } catch (e) {
         quiet(e);
       }
+      try {
+        M.hiss.disconnect(M.comp);
+        M.hiss.connect(n);
+      } catch (e) {
+        quiet(e);
+      }
       M.peakGain.connect(n);
-      n.connect(M.out);
+      n.connect(M.fade);
       M.tpl = n;
     })
     .catch(() => {});
@@ -1757,7 +1829,9 @@ function topLiftSet(t) {
   const peak = S.mode === 'track' && S.blk === 6,
     tt = t || ctx.currentTime;
   const vi = typeof pkKn === 'function' ? pkKn('vibe') - 2 : 0; /* v1.124 VIBE: -2 SOFT .. +2 WILD: darker and drier, or brighter and bigger */
-  M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2, tt, 0.4);
+  const tg = (PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2;
+  M.topLift.gain.setTargetAtTime(tg, tt, 0.4);
+  topLiftRoute(tg, tt);
   if (M.plateOut) M.plateOut.gain.setTargetAtTime(0.45 * (1 + 0.22 * vi), tt, 0.4);
   if (M.echoOut) M.echoOut.gain.setTargetAtTime(0.8 * (1 + 0.18 * vi), tt, 0.4);
   try {

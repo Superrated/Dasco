@@ -1456,6 +1456,10 @@ const SOUNDS = {
     ['sh101', 'SH-101'],
     ['obx', 'OB-X FAT'],
     ['muted', 'MUTED PICK'],
+    [
+      'mutedx',
+      'REAL MUTED PICK'
+    ] /* v1.433 the new string model with the string in front (Wim's pick in COMPARE); MUTED PICK keeps its old sound */,
     ['odyssey', 'ARP ODYSSEY'],
     ['organ', 'ORGAN BASS'],
     ['round', 'FINGER P-BASS'],
@@ -1879,7 +1883,7 @@ const TRIM = {
     vasyncb: 4.5,
     plfm: 2.5,
     round: -1,
-    steel: 6.8,
+    steel: 5.3 /* v1.433 Wim: the new PICK BASS sounded too loud (same measured level, brighter attack): -1.5 dB */,
     slap: 6.7,
     moog: 2,
     saw: 4.6,
@@ -1889,6 +1893,7 @@ const TRIM = {
     sh101: 2,
     obx: 2,
     muted: 8.9,
+    mutedx: 8.9,
     sync: 2.5,
     odyssey: 4.6,
     fm: -1.1
@@ -2015,7 +2020,28 @@ function knobComp(p) {
   return 0;
 }
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = { dxclav: -2, dxclav3: -2, dxtrumpet: -3, solinalead: 0.7, dxbell: -2.5, flute: 2, voxsynth: 0, kalimba: -3.5, spacelead: -3.5, italosq: 4.3, moroder: 4.9, talkbox: 4.7, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const LEAD_TRIM_323 = {
+  dxclav: -2,
+  dxclav3: -2,
+  dxtrumpet: -3,
+  solinalead: 0.7,
+  dxbell: -2.5,
+  flute: 2,
+  voxsynth: 0,
+  kalimba: -3.5,
+  spacelead: -3.5,
+  italosq: 4.3,
+  moroder: 4.9,
+  talkbox: 4.7,
+  nupluck: 1.8,
+  sublead: -4.9,
+  widestab: -4.2,
+  frenchfilter: -2.3,
+  glasskeys: -2.3,
+  junopluck: -1.5,
+  tapekeys: -5 /* v1.433 Wim: still too loud */,
+  junopoly: -1 /* v1.433 Wim: a hint less loud */
+};
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
@@ -2126,6 +2152,7 @@ function applySounds() {
     }
     if (M.gDblG) {
       M.gDblG.gain.setTargetAtTime(db, t, 0.05);
+      fxGateSet('gDbl', db, t, 0.05);
       if (M.gPanL.pan) {
         M.gPanL.pan.setTargetAtTime(-0.32 * Math.min(1, db * 1.8), t, 0.05);
         M.gPanR.pan.setTargetAtTime(0.5, t, 0.05);

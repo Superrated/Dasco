@@ -1550,11 +1550,16 @@ function washBuild(t, dur) {
   g.setTargetAtTime(base, t + dur, 0.35);
 }
 /* a string run up the scale on the last two beats */
-function strRun(t, d) {
-  const base = pcNear(S.key, 64);
+/* v1.433 the run climbs the scale onto a note of the chord that comes next (it used to start on the key's root whatever the chord),
+   and a run note on a beat that would rub against the chord under it steps down to its neighbour */
+function strRun(t, d, x) {
+  const nci = x ? x.nci : S.ciNow,
+    top = pcNear((S.key + CH[nci].off) % 12, 76),
+    segs = x ? ciSegs({ ...x, bs: 8 }, 8) : [[0, 8, S.ciNow]],
+    ciOf = j => (segs.find(([o, n]) => j >= o && j < o + n) || segs[0])[2];
   for (let j = 0; j < 8; j++) {
-    const i = 7 + j,
-      m = base + SCALE[i % 7] + 12 * Math.floor(i / 7) - 12;
+    let m = scStep(top, j - 8);
+    if (j % 4 === 0 && rubsOn(m, ciOf(j))) m = scStep(m, -1);
     hsNote(t + (8 + j) * d, m, d * 0.95, 0);
   }
 }

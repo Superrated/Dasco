@@ -1,9 +1,60 @@
 /* ---------- Mutable Instruments engine (audio thread) ---------- */
 let MI = null,
   miId = 0;
-const miPost = o => {
-  if (MI) MI.port.postMessage(o);
+/* v1.433 QUIET OUTPUTS: the engine's 6 outputs, where they go, and which are unplugged because they went quiet (the engine says so).
+   miPost plugs an output back in the moment a note for it is planned (notes are planned ahead, so the connection is there before it sounds).
+   The output map is the engine's own MI_OUT_OF; seq makes sure a 'quiet' report that crossed a new note in the post is ignored */
+const MI_OUT = {
+  bass: 0,
+  bassOff: 0,
+  pb: 0,
+  chank: 1,
+  pull: 2,
+  hk: 2,
+  hkOff: 2,
+  lead: 3,
+  leadOff: 3,
+  hkcut: 3,
+  pk: 4,
+  hs: 5,
+  hsOff: 5,
+  ps: 5
 };
+let miSeq = 0,
+  miDest = [],
+  miOff = [],
+  miLast = [];
+function miPlug(k) {
+  if (!MI || !miOff[k]) return;
+  miOff[k] = false;
+  try {
+    MI.connect(miDest[k], k);
+  } catch (e) {
+    quiet(e);
+  }
+}
+const miPost = o => {
+  if (!MI) return;
+  if (o.ev !== 'cfg') {
+    miSeq++;
+    if (o.ev !== 'panic') {
+      const k = o.ev === 'str' ? (o.bus ? 5 : 2) : MI_OUT[o.ev];
+      if (k == null) for (let q = 0; q < 6; q++) ((miLast[q] = miSeq), miPlug(q));
+      else ((miLast[k] = miSeq), miPlug(k));
+    }
+  }
+  MI.port.postMessage(o);
+};
+function miQuiet(m) {
+  const k = m.quiet;
+  if (!MI || miOff[k] || !miDest[k] || (miLast[k] || 0) > m.seq) return;
+  miOff[k] = true;
+  try {
+    MI.disconnect(miDest[k], k);
+  } catch (e) {
+    miOff[k] = false;
+  }
+}
 async function initMI() {
   if (MI || S.light || !ctx || !ctx.audioWorklet || !window.AudioWorkletNode) return;
   let ok = false;
@@ -30,12 +81,12 @@ async function initMI() {
       numberOfOutputs: 6,
       outputChannelCount: [1, 2, 2, 2, 1, 2]
     });
-    n.connect(M.miBass, 0);
-    n.connect(M.chankPost, 1);
-    n.connect(M.miStr, 2);
-    n.connect(M.miLead, 3);
-    if (M.miKeys) n.connect(M.miKeys, 4);
-    if (M.miHs) n.connect(M.miHs, 5);
+    miDest = [M.miBass, M.chankPost, M.miStr, M.miLead, M.miKeys, M.miHs];
+    miOff = [];
+    miLast = [];
+    miSeq = 0;
+    miDest.forEach((d, k) => d && n.connect(d, k));
+    n.port.onmessage = e => e.data && e.data.quiet != null && miQuiet(e.data);
     MI = n;
     miCfg();
   } catch (e) {
@@ -59,27 +110,20 @@ const MICFG = {
   house: { strCut: 6000, hsCut: 9000, ens: [0.5, 0.4], lfo: 0 }
 }; /* hsCut: the strings layer's own filter, brighter than the chords' string pad */
 /* v1.429 BASS A/B (dev): the new four-string bass model (mi-worklet.js BassStrings) on or off, kept in this browser until it is approved */
-const bassV2 = () => {
+/* v1.433 the new bass strings and the bowed strings are the sound now; COMPARE (dev) can switch back in this browser: dd_bassab 0 = old, 1 = new, 2 = string in front; dd_strab 0 = old strings */
+const bassMode = () => {
   try {
-    return ['1', '2'].includes(localStorage.getItem('dd_bassv2'));
+    const v = localStorage.getItem('dd_bassab');
+    return v == null ? 1 : +v;
   } catch (e) {
-    return false;
+    return 1;
   }
 };
-/* v1.431 C STRONG (COMPARE): the new bass with its string in front */
-const bassStrong = () => {
-  try {
-    return localStorage.getItem('dd_bassv2') === '2';
-  } catch (e) {
-    return false;
-  }
-};
-/* v1.429 STRINGS A/B (dev): PHILLY STRINGS and HIGH VIOLINS as bowed players (mi-worklet.js STR_V2); the string machines and synth strings stay as they are */
 const strV2 = () => {
   try {
-    return localStorage.getItem('dd_strv2') === '1';
+    return localStorage.getItem('dd_strab') !== '0';
   } catch (e) {
-    return false;
+    return true;
   }
 };
 const STR_ORC = ['philly', 'violins'];
@@ -93,8 +137,8 @@ function miCfg() {
         bpm: S.bpm,
         lead: ERA[S.era].lead,
         hkP: HOOK2,
-        bassV2: bassV2(),
-        bsMix: bassStrong() ? 2.5 : 1,
+        bassMode: bassMode(),
+        bsMix: bassMode() === 2 ? 2.5 : 1,
         strV2: strV2()
       },
       MICFG[S.era]

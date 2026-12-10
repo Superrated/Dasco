@@ -77,11 +77,13 @@ function songTilesBuild() {
     });
     b.append(el('b', '', names[j]), parts, el('em', '', r.n > 1 ? '×' + r.n : ''), el('span', 'fill'));
     b.setAttribute('aria-label', names[j] + ', ' + r.n + (r.n > 1 ? ' blocks' : ' block'));
-    if (blkChanged(B.id)) b.classList.add('bsset');
+    /* v1.431 the dot: this tile (one of its blocks) has settings of its own */
+    for (let q = 0; q < r.n; q++) if (tileChanged(r.at + q)) b.classList.add('bsset');
     if (r.at === S.selAt) b.classList.add('bssel');
     else if (r.k === sel.k) b.classList.add('twin');
     b.addEventListener('click', () => {
       ensureAudio();
+      if (S.selAt !== r.at) S.selJ = 0;
       S.selAt = r.at;
       S.selBlk = r.k;
       if (S.playing) songPlaySel();

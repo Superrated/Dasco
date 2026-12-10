@@ -267,6 +267,7 @@ function newLoop(startup) {
   S.bpmSet = false;
   S.pumpSet = false;
   S.blkSet = {};
+  S.tileSet = {};
   S.plan = null;
   S.selBlk = null;
   PL.forEach(p => {

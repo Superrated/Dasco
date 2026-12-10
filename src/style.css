@@ -3432,35 +3432,42 @@ details.adv summary {
   grid-column: 3 !important;
 }
 /* v0.231 block settings */
-#blkPanel {
+#blkPanel,
+/* v0.231 block settings */
+#tileEd {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-top: 6px;
   min-height: 0;
 }
-#blkPanel .bshead {
+#blkPanel .bshead,
+#tileEd .bshead {
   display: flex;
   gap: 6px;
   align-items: center;
 }
-#blkPanel .bshead b {
+#blkPanel .bshead b,
+#tileEd .bshead b {
   flex: 1;
   font-size: 13px;
   letter-spacing: 0.05em;
   color: #e9b949;
 }
-#blkPanel .bshead button {
+#blkPanel .bshead button,
+#tileEd .bshead button {
   min-height: 32px;
   font-size: 11px;
   padding: 0 10px;
 }
-#blkPanel .bstabs {
+#blkPanel .bstabs,
+#tileEd .bstabs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
 }
-#blkPanel .bstabs button {
+#blkPanel .bstabs button,
+#tileEd .bstabs button {
   min-height: 30px;
   font-size: 11px;
   padding: 0 2px;
@@ -3468,40 +3475,48 @@ details.adv summary {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#blkPanel .bstabs button.on {
+#blkPanel .bstabs button.on,
+#tileEd .bstabs button.on {
   background: #e9b949;
   color: #1d1316;
   border-color: #e9b949;
 }
-#blkPanel .bstabs button.has:not(.on) {
+#blkPanel .bstabs button.has:not(.on),
+#tileEd .bstabs button.has:not(.on) {
   border-color: #e9b949;
   color: #e9b949;
 }
-#blkPanel .bsopts {
+#blkPanel .bsopts,
+#tileEd .bsopts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
-#blkPanel .bsopts button {
+#blkPanel .bsopts button,
+#tileEd .bsopts button {
   min-height: 36px;
   font-size: 11px;
   padding: 0 3px;
   line-height: 1.1;
 }
-#blkPanel .bsopts button.on {
+#blkPanel .bsopts button.on,
+#tileEd .bsopts button.on {
   background: #e9b949;
   color: #1d1316;
   border-color: #e9b949;
 }
-#blkPanel .bsopts .bsoff {
+#blkPanel .bsopts .bsoff,
+#tileEd .bsopts .bsoff {
   opacity: 0.5;
   text-decoration: line-through;
 }
-#blkPanel .bsopts .bsthin {
+#blkPanel .bsopts .bsthin,
+#tileEd .bsopts .bsthin {
   border-style: dashed;
   color: #e9b949;
 }
-#blkPanel .bsopts p {
+#blkPanel .bsopts p,
+#tileEd .bsopts p {
   grid-column: 1/-1;
   margin: 0;
 }
@@ -3520,17 +3535,21 @@ details.adv summary {
   outline: 2px solid #e9b949;
   outline-offset: -2px;
 }
-#blkPanel .bsopts.bs4 {
+#blkPanel .bsopts.bs4,
+#tileEd .bsopts.bs4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-#blkPanel .bsopts.bs4 button {
+#blkPanel .bsopts.bs4 button,
+#tileEd .bsopts.bs4 button {
   font-size: 11px;
   min-height: 34px;
 }
-#blkPanel .bsopts .bson {
+#blkPanel .bsopts .bson,
+#tileEd .bsopts .bson {
   border-color: rgba(243, 230, 208, 0.5);
 }
-#blkPanel .bsopts .bschg {
+#blkPanel .bsopts .bschg,
+#tileEd .bsopts .bschg {
   box-shadow: inset 0 0 0 2px #e9b949;
 }
 /* v0.232 chop pads */
@@ -3649,7 +3668,10 @@ details.adv summary {
 #songView .mstpre button,
 .mtile small,
 .minepad small,
-#wknobs .srow2 button {
+#wknobs .srow2 button,
+#tileEd .bstabs button,
+#tileEd .bsopts.bs4 button,
+#tileEd .bsopts button {
   font-size: 11px !important;
 }
 #songTabs button {
@@ -3818,7 +3840,8 @@ details.adv summary {
     grid-row: 2;
     gap: 10px;
   }
-  #blkPanel {
+#blkPanel,
+#tileEd {
     grid-column: 2;
     grid-row: 1/3;
     overflow: hidden;
@@ -4557,17 +4580,19 @@ details.adv summary {
   top: 7px;
   bottom: auto;
 }
-#blkPanel .bshead button.on {
+#blkPanel .bshead button.on,
+#tileEd .bshead button.on {
   background: #e9b949;
   color: #1d1316;
   border-color: #e9b949;
 }
-#blkPanel .bshead button.has {
+#blkPanel .bshead button.has,
+#tileEd .bshead button.has {
   border-color: #e9b949;
   color: #e9b949;
 }
-@media (max-height: 720px) and (max-width: 560px) {
-  #blkPanel .bsopts p.minehint {
+@media (max-height: 720px) and (max-width: 560px) {#blkPanel .bsopts p.minehint,
+#tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -4609,7 +4634,8 @@ details.adv summary {
     justify-content: center;
     gap: 4px;
   }
-  #blkPanel .bsopts p.minehint {
+#blkPanel .bsopts p.minehint,
+#tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -5284,19 +5310,25 @@ details.adv summary {
   height: 30px;
   margin: 0;
 }
-/* C4 four doors, then the groups behind a door */
-#blkPanel .bsdoors {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+/* C4 four doors,
+then the groups behind a door */
+#blkPanel .bsdoors,
+then the groups behind a door */
+#tileEd .bsdoors {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important; /* v1.431 PACK is the fifth door */
 }
-#blkPanel .bsdoors button {
-  min-height: 36px;
+#blkPanel .bsdoors button,
+#tileEd .bsdoors button {
+  min-height: 32px;
   font-size: 11px !important;
 }
-#blkPanel .bssub {
+#blkPanel .bssub,
+#tileEd .bssub {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   margin-top: 4px;
 }
-#blkPanel .bssub button {
+#blkPanel .bssub button,
+#tileEd .bssub button {
   min-height: 30px;
   font-size: 11px !important;
 }
@@ -6046,4 +6078,65 @@ header #bMenu {
   to {
     transform: scale(1);
   }
+}
+/* v1.431 the tile editor: the pack's moves (a switch and a swap per row) and the foot */
+#blkPanel .bsopts.bsmv,
+/* v1.431 the tile editor: the pack's moves (a switch and a swap per row) and the foot */
+#tileEd .bsopts.bsmv {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#blkPanel .bsmvrow,
+#tileEd .bsmvrow {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+#blkPanel .bsmvrow button:first-child,
+#tileEd .bsmvrow button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 2px 6px;
+}
+#blkPanel .bsmvrow button + button,
+#tileEd .bsmvrow button + button {
+  flex: 0 0 34px;
+  padding: 0;
+}
+#blkPanel .bsfoot,
+#tileEd .bsfoot {
+  display: flex;
+  gap: 6px;
+}
+#blkPanel .bsfoot button,
+#tileEd .bsfoot button {
+  flex: 1;
+  min-height: 32px;
+  font-size: 11px;
+  padding: 0 6px;
+}
+#blkPanel .bsmvrow button,
+#tileEd .bsmvrow button {
+  min-height: 32px;
+}
+#tileEd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#tileEd .bslab {
+  margin: 4px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+#tileEd .bsdoors {
+  grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)) !important;
+}
+/* v1.433 two-bar percussion rows: thinner gaps; a preview never draws outside its card */
+.wcard .wrow.w32 {
+  gap: 1px;
+}
+.wcard .wprev {
+  overflow: hidden;
 }

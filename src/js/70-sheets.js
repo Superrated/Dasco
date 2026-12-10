@@ -2489,8 +2489,8 @@ function menuSheet() {
 /* v1.431 COMPARE (dev): the new bass strings and the new bowed strings against the old ones, one changed sound at a time.
    The layer plays loud with only the drums under it; A and B switch the engine live; a verdict per sound goes into one list to paste in the chat */
 const CMP = {
-  bass: ['dd_bassv2', bassV2, ['round', 'steel', 'slap', 'muted']],
-  hstr: ['dd_strv2', strV2, ['philly', 'violins']]
+  bass: ['dd_bassab', () => bassMode() >= 1, ['round', 'steel', 'slap', 'mutedx']],
+  hstr: ['dd_strab', strV2, ['philly', 'violins']]
 };
 const CMP_KEY = 'dd_cmp';
 let cmpP = 'bass',
@@ -2593,7 +2593,7 @@ function cmpSheet() {
           [1, 'B · NEW'],
           ...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])
         ],
-        cmpP === 'bass' && bassStrong() ? 2 : on() ? 1 : 0,
+        cmpP === 'bass' && bassMode() === 2 ? 2 : on() ? 1 : 0,
         v => {
           cmpSet(cmpP, v);
           redo();

@@ -230,9 +230,10 @@ function blkDefOn(k, p) {
   }
   return (typeof packParts === 'function' ? packParts(k) : B.parts).includes(p);
 }
+/* the block's own settings (REPEAT and what older songs had), without any tile's */
 const blkChanged = id =>
-  Object.keys(blkSet(id)).some(k =>
-    k === 'mute' ? Object.keys(blkSet(id).mute || {}).length : blkSet(id)[k] !== 'auto'
+  Object.keys(blkSetType(id)).some(k =>
+    k === 'mute' ? Object.keys(blkSetType(id).mute || {}).length : k !== 'rep' && blkSetType(id)[k] !== 'auto'
   );
 /* apply one block's settings to its 8 planned bars */
 function blkApply(P, k) {
@@ -376,124 +377,449 @@ function repOrder(F) {
   return out;
 }
 /* ---------- the panel under the blocks ---------- */
+/* ---------- v1.431 THE TILE EDITOR ---------- */
+/* the selected tile, and which time round of it (a tile ×2 is two blocks in a row: 1ST / 2ND) */
+function tileSel() {
+  const runs = songRuns(),
+    r = runs.find(x => x.at === S.selAt) || runs[0],
+    j = Math.min(S.selJ || 0, r.n - 1);
+  return { r, j, pos: r.at + j, k: r.k };
+}
+/* a block's own settings (old songs had them per block) become settings of every one of its tiles, the first time one is edited */
+function tileMigrate(id) {
+  const T = blkSetType(id),
+    keys = Object.keys(T).filter(q => q !== 'rep');
+  if (!keys.length) return;
+  const F = songOrder(),
+    k = BLOCKS.findIndex(B => B.id === id);
+  S.tileSet = S.tileSet || {};
+  F.forEach((q, pos) => {
+    if (q !== k) return;
+    const key = tileKey(pos),
+      X = (S.tileSet[key] = S.tileSet[key] || {});
+    keys.forEach(g => {
+      if (g === 'mute') X.mute = { ...T.mute, ...(X.mute || {}) };
+      else if (X[g] == null) X[g] = T[g];
+    });
+  });
+  keys.forEach(g => delete T[g]);
+}
+function tileEdit(pos) {
+  const F = songOrder(),
+    id = BLOCKS[F[pos]].id;
+  tileMigrate(id);
+  S.tileSet = S.tileSet || {};
+  const key = tileKey(pos);
+  return (S.tileSet[key] = S.tileSet[key] || {});
+}
+const tileBusy = X =>
+  Object.keys(X).some(q =>
+    q === 'mute' || q === 'mv' || q === 'sw' ? Object.keys(X[q] || {}).length : X[q] !== 'auto'
+  );
+const tileChanged = pos =>
+  tileBusy(tileAt(pos)) || (BLOCKS[songOrder()[pos]] && blkChanged(BLOCKS[songOrder()[pos]].id));
+/* the settings that act on the tile at pos (the block's own plus the tile's) */
+function blkSetAt(pos) {
+  const was = S._tilePos;
+  S._tilePos = pos;
+  try {
+    return blkSet(BLOCKS[songOrder()[pos]].id);
+  } finally {
+    S._tilePos = was;
+  }
+}
+/* names for the pack's moves, as a musician would say them */
+const MV_NAME = {
+  sweepRiser: 'filter opens + riser',
+  loopShrink: 'the loop shrinks',
+  sweepUp: 'filter opens',
+  rollRiser: 'snare roll + riser',
+  strRun: 'string run',
+  crash4: 'crash on every beat',
+  stripDown: 'strip to the hats',
+  riser: 'riser',
+  stringSwell: 'string swell',
+  washBuild: 'reverb wash',
+  lighten: 'the beat thins out',
+  kickDrop: 'the kick drops out',
+  revSnare: 'reverse snare',
+  snareBuild: 'snare break',
+  bigFilter: 'big filter + kick out',
+  hookTease: 'hook tease',
+  halfTime: 'half time',
+  chime: 'chime shimmer',
+  timp: 'timpani roll',
+  kickHook: 'kick out, hook alone',
+  filterSlam: 'filter slams open',
+  clapStack: 'clap stack',
+  stab: 'string stab',
+  seqIn: 'the sequencer alone first',
+  octDrop: 'bass an octave down',
+  dubDrop: 'dub drop',
+  boom: 'sub boom',
+  kickClap: 'kick + clap',
+  bassUp: 'the bass up front',
+  chordHit: 'chord hit',
+  softLand: 'soft landing',
+  crash: 'crash',
+  voxHit: 'vocal hit',
+  gap: 'a beat of silence',
+  dub: 'echo throw',
+  filterDown: 'filter closes',
+  powerDown: 'power down',
+  thinOut: 'thins out',
+  stutter: 'stutter',
+  hatRoll: 'hat roll',
+  pickup: 'pickup',
+  tom: 'tom fill',
+  laser: 'laser',
+  conga: 'conga fill',
+  cowbell: 'cowbell',
+  clapRoll: 'clap roll',
+  kickRoll: 'kick roll',
+  rimRoll: 'rim roll',
+  snareRoll: 'snare roll',
+  noKick: 'kick out',
+  thin: 'thinner beat',
+  ghost: 'ghost notes',
+  flip: 'groove B half',
+  midFill: 'a fill halfway',
+  rollEnd: 'a roll at the end',
+  hatBreak: 'the hats rest',
+  hookUp: 'hook an octave up'
+};
+const mvName = id =>
+  MV_NAME[id] ||
+  String(id)
+    .replace(/([A-Z])/g, ' $1')
+    .toLowerCase();
+const PART_NAME = {
+  bass: 'bass',
+  keys: 'chords',
+  chank: 'guitar',
+  lead: 'hook',
+  hstr: 'strings',
+  perc: 'percussion',
+  drums: 'drums'
+};
+/* every pack's own builds, landings, ways down and fills: a swap offers the pack's own first, then the others' */
+function mvPool(kind, mine) {
+  const all = [];
+  PACKS.forEach(p => (p[kind] || []).forEach(x => x && !all.includes(x) && all.push(x)));
+  return [...new Set([...(mine || []).filter(Boolean), ...all])];
+}
+/* what the pack does on the tile at pos: planned once with nothing switched off, so a move you switched off still shows (unticked).
+   Each row: id (the switch in mv / sw), what it says, and for a swappable one the choices and the pack's own pick */
+function tileMoves(pos) {
+  const F = songOrder(),
+    k = F[pos],
+    pk = curPack();
+  if (!pk || k == null || S.packMoves === false) return [];
+  const keep = { mode: S.mode, auto: S.auto, songPos: S.songPos, visits: S.visits },
+    vis = {};
+  for (let i = 0; i <= pos; i++) vis[F[i]] = (vis[F[i]] || 0) + 1;
+  let P = [];
+  S.mode = 'track';
+  S.auto = true;
+  S.songPos = pos;
+  S.visits = vis;
+  S._tilePos = pos;
+  S._tileBare = 1;
+  try {
+    P = blockPlan(k, vis[k] - 1);
+  } catch (e) {
+    quiet(e);
+  } finally {
+    Object.assign(S, keep);
+    S._tilePos = null;
+    S._tileBare = 0;
+  }
+  const rows = [],
+    add = (id, text, pool, def) => rows.push({ id, text, pool, def }),
+    has = f => P.some(b => b[f]),
+    one = f => (P.find(b => b[f]) || {})[f];
+  /* the way in, from the block before */
+  const k0 = pos > 0 ? F[pos - 1] : null;
+  if (k0 != null && k0 !== k) {
+    const up = k === 6 && k0 !== 5 ? 1 : blockEnergy(k) - blockEnergy(k0),
+      big = k === 6 || (k0 === 5 && k === 4);
+    if (up > 0) {
+      add(
+        'in',
+        'Way in',
+        mvPool('build', pk.build),
+        k0 === 5 ? pk.build[1] || pk.build[0] : (big && pk.build[1]) || pk.build[0]
+      );
+      add('land', 'Landing', mvPool('drop', pk.drop), (big && pk.drop[1]) || pk.drop[0]);
+    } else if (up < 0) add('in', 'Way down', mvPool('down', pk.down), (k !== 5 && pk.down[1]) || pk.down[0]);
+  }
+  const dev = one('hookDev');
+  if (dev)
+    add(
+      'hook',
+      {
+        sketch: 'Hook: a sketch, the first time',
+        grow: 'Hook grows behind the filter',
+        harm: 'Hook: harmony and echo throws'
+      }[dev] || 'Hook develops'
+    );
+  const run = one('run');
+  if (run)
+    add(
+      'run',
+      run === 'add'
+        ? 'This time: GROOVE B and strings'
+        : k === 4 || k === 6
+          ? 'This time: hook rests 4 bars, strings play'
+          : 'This time: percussion rests, groove switches halfway'
+    );
+  if (has('verseLine') && S.walk.cur.hstr && S.walk.cur.lead) add('verse', 'Strings play the hook, simplified');
+  if ((k === 2 || k === 3) && P.slice(4).some(b => b.hook)) add('vhook', 'Hook comes in halfway');
+  if (has('arpE') && hookKind() === 'arp') add('arp', 'Arp follows the song');
+  if (has('bassLock')) add('lock', 'Bass locks onto the hook');
+  const hs = one('halfShift');
+  if (hs) add('shift', (PART_NAME[hs] || hs).replace(/^./, c => c.toUpperCase()) + ' half a beat late');
+  if (has('strDbl')) add('strdbl', 'Strings double the hook');
+  if (has('soloLead')) add('solo', 'A solo instead of the hook');
+  const hd = one('hand');
+  if (hd) add('hand', 'Filter ride on the ' + (PART_NAME[hd.p] || hd.p));
+  if (has('fx')) add('fx', 'Effect: ' + mvName(one('fx')));
+  if (has('clapAlong') || has('clapLand')) add('party', 'Clap-along');
+  if (has('midMv')) add('mid', 'The beat breathes once: ' + mvName(Array.isArray(pk.mid) ? pk.mid[0] : pk.mid));
+  const va = one('vary');
+  if (va) add('vary', 'Repeat details: ' + va.split('+').map(mvName).join(' + '));
+  if (k === 7 && has('echoOut')) add('echo', 'Echo out at the end');
+  if (k === 5 && P[3] && P[3].hush && P[2] && P[2].riser) add('falseDrop', 'A false drop in bar 4');
+  const fl = P.find(b => b.tomFill || b.fill);
+  if (fl) add('fill', 'Fill', mvPool('fill', pk.fill), fl.tomFill ? 'tom' : fl.fill);
+  if (k === 6 && vis[6] >= 2 && (pk.sig === 'keyUp' || PACK_KEYUP[pk.id])) add('key', 'Key up a whole tone');
+  return rows;
+}
+/* the song screen stays clean: under the tiles only the selected tile, LOOP and EDIT; the editor is its own screen (tileSheet) */
 function blkPanel() {
   const box = $('#blkPanel');
   if (!box) return;
   box.textContent = '';
-  const k = S.selBlk ?? S.blk,
+  if (!songOrder().length) return;
+  const { r, pos, k } = tileSel(),
     B = BLOCKS[k];
   if (!B) return;
-  const X = blkSet(B.id),
-    g = S.bsMore ? S.bsGroup || 'parts' : 'parts';
-  /* v1.0: PARTS is what you see; LOOP keeps this block going; MORE opens the other settings */
   const head = el('div', 'bshead'),
-    twins = typeof songRuns === 'function' ? songRuns().filter(q => q.k === k).length : 1,
-    more = Object.keys(X).some(q => q !== 'mute' && X[q] !== 'auto');
-  const lp = btn('↻ LOOP TILE', () => loopBlkToggle());
+    lp = btn('↻ LOOP TILE', () => loopBlkToggle()),
+    ed = btn('✎ EDIT TILE', () => tileSheet());
   if (S.loopBlk) lp.classList.add('on');
-  const mb = btn(S.bsMore ? 'LESS' : 'MORE', () => {
-    S.bsMore = !S.bsMore;
-    blkPanel();
+  let ch = false;
+  for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
+  if (ch) ed.classList.add('has');
+  head.append(el('b', '', S.selName || B.name), lp, ed);
+  box.append(head);
+}
+function tileSheet() {
+  ensureAudio();
+  S.tileEd = true;
+  sheet(b => {
+    const w = el('div');
+    w.id = 'tileEd';
+    b.append(w);
+    tileEditor(w);
   });
-  if (more && !S.bsMore) mb.classList.add('has');
+}
+/* the tile editor: PARTS and what the pack does here on the first page; MORE opens the other settings */
+function tileEditor(box) {
+  box.textContent = '';
+  const { r, j, pos, k } = tileSel(),
+    B = BLOCKS[k];
+  if (!B) return;
+  const X = blkSetAt(pos),
+    T = tileAt(pos),
+    g = S.tileTab || 'main',
+    name = S.selName || B.name,
+    plural = name.replace(/S$/, '') + 'S';
+  const edit = fn => {
+    fn(tileEdit(pos));
+    blkRedo();
+  };
+  /* head: the tile, which time round, hear the way in */
+  const head = el('div', 'bshead');
+  head.append(el('b', '', name + ' · tile ' + (songRuns().findIndex(q => q.at === r.at) + 1)));
+  if (r.n > 1)
+    for (let q = 0; q < r.n; q++) {
+      const x = btn(['1ST', '2ND', '3RD', '4TH'][q] || q + 1 + 'TH', () => {
+        S.selJ = q;
+        blkRedo();
+      });
+      if (q === j) x.classList.add('on');
+      head.append(x);
+    }
   head.append(
-    el('b', '', (S.selName || B.name) + (S.bsMore ? '' : ' · parts')),
-    lp,
-    mb,
-    ...(blkChanged(B.id)
-      ? [
-          btn('RESET', () => {
-            delete S.blkSet[B.id];
-            blkRedo();
-          })
-        ]
-      : [])
+    btn('▶ WAY IN', () => {
+      S.loopBlk = false;
+      songJump(Math.max(0, pos - 1), pos > 0 ? { fromBar: 5 } : {});
+    })
   );
   box.append(head);
-  const chg = id => (id === 'parts' ? Object.keys(X.mute || {}).length : X[id] && X[id] !== 'auto'),
-    D = doorOf(g);
-  const tabs = el('div', 'bstabs bsdoors');
-  BS_DOORS.forEach(([id, l, gs]) => {
+  /* the tabs: MAIN (parts + pack) and the other settings */
+  const chg = id =>
+    id === 'main'
+      ? Object.keys(X.mute || {}).length + Object.keys(T.mv || {}).length + Object.keys(T.sw || {}).length
+      : X[id] && X[id] !== 'auto';
+  const DOORS = [
+      ['main', 'PARTS + PACK', ['main']],
+      ...BS_DOORS.map(d => [d[0], { who: 'WHO', io: 'IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
+    ],
+    D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
+    tabs = el('div', 'bstabs bsdoors');
+  DOORS.forEach(([id, l, gs]) => {
     const x = btn(l, () => {
-      S.bsGroup = gs[0];
-      blkPanel();
+      S.tileTab = gs[0];
+      tileEditor(box);
     });
     if (id === D[0]) x.classList.add('on');
     if (gs.some(chg)) x.classList.add('has');
     tabs.append(x);
   });
-  if (S.bsMore) {
-    box.append(tabs);
-    if (D[2].length > 1) {
-      const sub = el('div', 'bstabs bssub');
-      sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
-      D[2].forEach(id => {
-        const G = BS_GROUPS.find(x => x[0] === id);
-        const x = btn(G[1], () => {
-          S.bsGroup = id;
-          blkPanel();
-        });
-        if (id === g) x.classList.add('on');
-        if (chg(id)) x.classList.add('has');
-        sub.append(x);
+  box.append(tabs);
+  if (D[2].length > 1) {
+    const sub = el('div', 'bstabs bssub');
+    sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
+    D[2].forEach(id => {
+      const G = BS_GROUPS.find(x => x[0] === id);
+      const x = btn(G[1], () => {
+        S.tileTab = id;
+        tileEditor(box);
       });
-      box.append(sub);
-    }
+      if (id === g) x.classList.add('on');
+      if (chg(id)) x.classList.add('has');
+      sub.append(x);
+    });
+    box.append(sub);
   }
-  const opts = el('div', 'bsopts');
-  if (g === 'parts') {
-    const mu = X.mute || {};
+  if (g === 'main') {
+    /* PARTS: tap for ON, OFF or THIN (every other bar) */
+    box.append(el('p', 'bslab', 'PARTS'));
+    const opts = el('div', 'bsopts'),
+      mu = X.mute || {};
     BS_PARTS.forEach(([p, l]) => {
       const def = blkDefOn(k, p) ? 'on' : 'off',
         st = mu[p] || def,
-        x = btn(l + (st === 'off' ? ' · OFF' : st === 'thin' ? ' · THIN' : ' · ON'), () => {
-          S.blkSet = S.blkSet || {};
-          const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
-          Y.mute = Y.mute || {};
-          const nx = (def === 'on' ? { on: 'off', off: 'thin', thin: 'on' } : { off: 'on', on: 'thin', thin: 'off' })[
-            st
-          ];
-          if (nx === def) delete Y.mute[p];
-          else Y.mute[p] = nx;
-          blkRedo();
-        });
+        x = btn(l + (st === 'off' ? ' · OFF' : st === 'thin' ? ' · THIN' : ' · ON'), () =>
+          edit(Y => {
+            Y.mute = Y.mute || {};
+            const nx = (def === 'on' ? { on: 'off', off: 'thin', thin: 'on' } : { off: 'on', on: 'thin', thin: 'off' })[
+              st
+            ];
+            if (nx === def) delete Y.mute[p];
+            else Y.mute[p] = nx;
+          })
+        );
       x.classList.add(st === 'off' ? 'bsoff' : st === 'thin' ? 'bsthin' : 'bson');
       if (mu[p]) x.classList.add('bschg');
       opts.append(x);
     });
-    opts.append(
-      el(
-        'p',
-        'minehint',
-        '' +
-          (twins > 1
-            ? 'The dashed tile' +
-              (twins > 2 ? 's are' : ' is') +
-              ' this same block: a change here changes ' +
-              (twins > 2 ? 'them all' : 'both') +
-              '. '
-            : '') +
-          'Tap a part: ON, OFF or THIN (every other bar).'
-      )
-    );
+    box.append(opts);
+    /* WHAT THE PACK DOES HERE: tap to switch a move off or on, ⇄ swaps it for another of its kind */
+    box.append(el('p', 'bslab', 'WHAT THE PACK DOES HERE'));
+    const mvs = el('div', 'bsopts bsmv'),
+      R = tileMoves(pos),
+      mv = T.mv || {},
+      sw = T.sw || {};
+    if (!R.length)
+      mvs.append(el('p', 'minehint', curPack() ? 'Nothing special on this tile.' : 'Pick a song pack first.'));
+    R.forEach(m => {
+      const off = mv[m.id] === 0,
+        cur = sw[m.id] || m.def,
+        w = el('div', 'bsmvrow'),
+        t = btn((off ? '○ ' : '✓ ') + m.text + (m.pool ? ': ' + mvName(cur) : ''), () =>
+          edit(Y => {
+            Y.mv = Y.mv || {};
+            if (off) delete Y.mv[m.id];
+            else Y.mv[m.id] = 0;
+          })
+        );
+      if (off) t.classList.add('bsoff');
+      if (off || sw[m.id]) t.classList.add('bschg');
+      w.append(t);
+      if (m.pool && !off) {
+        const x = btn('⇄', () =>
+          edit(Y => {
+            Y.sw = Y.sw || {};
+            const L = m.pool,
+              nx = L[(L.indexOf(cur) + 1) % L.length];
+            if (nx === m.def) delete Y.sw[m.id];
+            else Y.sw[m.id] = nx;
+          })
+        );
+        x.setAttribute('aria-label', 'swap ' + m.text);
+        w.append(x);
+      }
+      mvs.append(w);
+    });
+    box.append(mvs);
   } else {
-    const G = BS_GROUPS.find(x => x[0] === g);
+    const G = BS_GROUPS.find(x => x[0] === g),
+      opts = el('div', 'bsopts');
     if (G[2].length > 9) opts.classList.add('bs4');
     G[2]
       .filter(([v]) => v !== 'loopShrink' || (typeof SMP !== 'undefined' && !!SMP))
       .forEach(([v, l]) => {
         const x = btn(l, () => {
-          S.blkSet = S.blkSet || {};
-          const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
-          if (v === 'auto') delete Y[g];
-          else Y[g] = v;
-          blkRedo();
+          /* REPEAT changes the song's order: it stays with the block */
+          if (g === 'rep') {
+            S.blkSet = S.blkSet || {};
+            const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
+            if (v === 'auto') delete Y.rep;
+            else Y.rep = v;
+            blkRedo();
+            return;
+          }
+          edit(Y => {
+            if (v === 'auto') delete Y[g];
+            else Y[g] = v;
+          });
         });
         if ((X[g] || 'auto') === v) x.classList.add('on');
         opts.append(x);
       });
+    if (g === 'rep')
+      opts.append(el('p', 'minehint', 'REPEAT counts for every ' + name + ' tile: it changes the song itself.'));
+    box.append(opts);
   }
-  box.append(opts);
+  /* foot: copy to the other tiles of this kind, reset, done */
+  const twins = songOrder().filter(q => q === k).length,
+    foot = el('div', 'bsfoot');
+  if (twins > 1 && tileBusy(T))
+    foot.append(
+      btn('SAME FOR ALL ' + plural, () => {
+        const F = songOrder(),
+          src = JSON.stringify(tileAt(pos));
+        F.forEach((q, i) => {
+          if (q !== k || i === pos) return;
+          tileEdit(i);
+          S.tileSet[tileKey(i)] = JSON.parse(src);
+        });
+        toast('Every ' + name + ' tile is the same now');
+        blkRedo();
+      })
+    );
+  if (tileChanged(pos))
+    foot.append(
+      btn('RESET', () => {
+        tileEdit(pos);
+        delete S.tileSet[tileKey(pos)];
+        blkRedo();
+      })
+    );
+  foot.append(
+    btn(
+      'DONE',
+      () => {
+        S.tileEd = false;
+        closeSheet();
+      },
+      'gold'
+    )
+  );
+  box.append(foot);
 }
 /* re-plan after a change: the block you hear picks it up at its next bar 1 */
 function blkRedo() {
@@ -507,5 +833,9 @@ function blkRedo() {
     quiet(e);
   }
   blkPanel();
+  /* the editor redraws itself while it is open */
+  const te = document.getElementById('tileEd');
+  if (te && !$('#sheet').hidden) tileEditor(te);
+  else S.tileEd = false;
   saveSoon();
 }

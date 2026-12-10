@@ -170,6 +170,7 @@ function rateNeutral() {
   S.feel = {};
   S.pkKn = {};
   S.blkSet = {};
+  S.tileSet = {};
   S.leadDbl = 0;
   S.hookLenMul = 1;
   S.bassFollow = S.gtrFollow = undefined;

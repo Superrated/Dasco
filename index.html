@@ -3451,35 +3451,42 @@ details.adv summary {
   grid-column: 3 !important;
 }
 /* v0.231 block settings */
-#blkPanel {
+#blkPanel,
+/* v0.231 block settings */
+#tileEd {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-top: 6px;
   min-height: 0;
 }
-#blkPanel .bshead {
+#blkPanel .bshead,
+#tileEd .bshead {
   display: flex;
   gap: 6px;
   align-items: center;
 }
-#blkPanel .bshead b {
+#blkPanel .bshead b,
+#tileEd .bshead b {
   flex: 1;
   font-size: 13px;
   letter-spacing: 0.05em;
   color: #e9b949;
 }
-#blkPanel .bshead button {
+#blkPanel .bshead button,
+#tileEd .bshead button {
   min-height: 32px;
   font-size: 11px;
   padding: 0 10px;
 }
-#blkPanel .bstabs {
+#blkPanel .bstabs,
+#tileEd .bstabs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
 }
-#blkPanel .bstabs button {
+#blkPanel .bstabs button,
+#tileEd .bstabs button {
   min-height: 30px;
   font-size: 11px;
   padding: 0 2px;
@@ -3487,40 +3494,48 @@ details.adv summary {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#blkPanel .bstabs button.on {
+#blkPanel .bstabs button.on,
+#tileEd .bstabs button.on {
   background: #e9b949;
   color: #1d1316;
   border-color: #e9b949;
 }
-#blkPanel .bstabs button.has:not(.on) {
+#blkPanel .bstabs button.has:not(.on),
+#tileEd .bstabs button.has:not(.on) {
   border-color: #e9b949;
   color: #e9b949;
 }
-#blkPanel .bsopts {
+#blkPanel .bsopts,
+#tileEd .bsopts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
-#blkPanel .bsopts button {
+#blkPanel .bsopts button,
+#tileEd .bsopts button {
   min-height: 36px;
   font-size: 11px;
   padding: 0 3px;
   line-height: 1.1;
 }
-#blkPanel .bsopts button.on {
+#blkPanel .bsopts button.on,
+#tileEd .bsopts button.on {
   background: #e9b949;
   color: #1d1316;
   border-color: #e9b949;
 }
-#blkPanel .bsopts .bsoff {
+#blkPanel .bsopts .bsoff,
+#tileEd .bsopts .bsoff {
   opacity: 0.5;
   text-decoration: line-through;
 }
-#blkPanel .bsopts .bsthin {
+#blkPanel .bsopts .bsthin,
+#tileEd .bsopts .bsthin {
   border-style: dashed;
   color: #e9b949;
 }
-#blkPanel .bsopts p {
+#blkPanel .bsopts p,
+#tileEd .bsopts p {
   grid-column: 1/-1;
   margin: 0;
 }
@@ -3539,17 +3554,21 @@ details.adv summary {
   outline: 2px solid #e9b949;
   outline-offset: -2px;
 }
-#blkPanel .bsopts.bs4 {
+#blkPanel .bsopts.bs4,
+#tileEd .bsopts.bs4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-#blkPanel .bsopts.bs4 button {
+#blkPanel .bsopts.bs4 button,
+#tileEd .bsopts.bs4 button {
   font-size: 11px;
   min-height: 34px;
 }
-#blkPanel .bsopts .bson {
+#blkPanel .bsopts .bson,
+#tileEd .bsopts .bson {
   border-color: rgba(243, 230, 208, 0.5);
 }
-#blkPanel .bsopts .bschg {
+#blkPanel .bsopts .bschg,
+#tileEd .bsopts .bschg {
   box-shadow: inset 0 0 0 2px #e9b949;
 }
 /* v0.232 chop pads */
@@ -3668,7 +3687,10 @@ details.adv summary {
 #songView .mstpre button,
 .mtile small,
 .minepad small,
-#wknobs .srow2 button {
+#wknobs .srow2 button,
+#tileEd .bstabs button,
+#tileEd .bsopts.bs4 button,
+#tileEd .bsopts button {
   font-size: 11px !important;
 }
 #songTabs button {
@@ -3837,7 +3859,8 @@ details.adv summary {
     grid-row: 2;
     gap: 10px;
   }
-  #blkPanel {
+#blkPanel,
+#tileEd {
     grid-column: 2;
     grid-row: 1/3;
     overflow: hidden;
@@ -4576,17 +4599,19 @@ details.adv summary {
   top: 7px;
   bottom: auto;
 }
-#blkPanel .bshead button.on {
+#blkPanel .bshead button.on,
+#tileEd .bshead button.on {
   background: #e9b949;
   color: #1d1316;
   border-color: #e9b949;
 }
-#blkPanel .bshead button.has {
+#blkPanel .bshead button.has,
+#tileEd .bshead button.has {
   border-color: #e9b949;
   color: #e9b949;
 }
-@media (max-height: 720px) and (max-width: 560px) {
-  #blkPanel .bsopts p.minehint {
+@media (max-height: 720px) and (max-width: 560px) {#blkPanel .bsopts p.minehint,
+#tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -4628,7 +4653,8 @@ details.adv summary {
     justify-content: center;
     gap: 4px;
   }
-  #blkPanel .bsopts p.minehint {
+#blkPanel .bsopts p.minehint,
+#tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -5303,19 +5329,25 @@ details.adv summary {
   height: 30px;
   margin: 0;
 }
-/* C4 four doors, then the groups behind a door */
-#blkPanel .bsdoors {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+/* C4 four doors,
+then the groups behind a door */
+#blkPanel .bsdoors,
+then the groups behind a door */
+#tileEd .bsdoors {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important; /* v1.431 PACK is the fifth door */
 }
-#blkPanel .bsdoors button {
-  min-height: 36px;
+#blkPanel .bsdoors button,
+#tileEd .bsdoors button {
+  min-height: 32px;
   font-size: 11px !important;
 }
-#blkPanel .bssub {
+#blkPanel .bssub,
+#tileEd .bssub {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   margin-top: 4px;
 }
-#blkPanel .bssub button {
+#blkPanel .bssub button,
+#tileEd .bssub button {
   min-height: 30px;
   font-size: 11px !important;
 }
@@ -6066,6 +6098,67 @@ header #bMenu {
     transform: scale(1);
   }
 }
+/* v1.431 the tile editor: the pack's moves (a switch and a swap per row) and the foot */
+#blkPanel .bsopts.bsmv,
+/* v1.431 the tile editor: the pack's moves (a switch and a swap per row) and the foot */
+#tileEd .bsopts.bsmv {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#blkPanel .bsmvrow,
+#tileEd .bsmvrow {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+#blkPanel .bsmvrow button:first-child,
+#tileEd .bsmvrow button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 2px 6px;
+}
+#blkPanel .bsmvrow button + button,
+#tileEd .bsmvrow button + button {
+  flex: 0 0 34px;
+  padding: 0;
+}
+#blkPanel .bsfoot,
+#tileEd .bsfoot {
+  display: flex;
+  gap: 6px;
+}
+#blkPanel .bsfoot button,
+#tileEd .bsfoot button {
+  flex: 1;
+  min-height: 32px;
+  font-size: 11px;
+  padding: 0 6px;
+}
+#blkPanel .bsmvrow button,
+#tileEd .bsmvrow button {
+  min-height: 32px;
+}
+#tileEd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#tileEd .bslab {
+  margin: 4px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+#tileEd .bsdoors {
+  grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)) !important;
+}
+/* v1.433 two-bar percussion rows: thinner gaps; a preview never draws outside its card */
+.wcard .wrow.w32 {
+  gap: 1px;
+}
+.wcard .wprev {
+  overflow: hidden;
+}
 
 </style>
 </head>
@@ -6343,8 +6436,11 @@ const BENV = { flat: [.004, .25, .55, .08] /* v1.429 FLATWOUND */, seq: [.002, .
    neck (round, thumpy) or a pick near the bridge (clacky). A hard note starts a few cents sharp and settles (the string stretched), a note that ends
    gets the soft thump of the fretting hand, and a short comb is the pickup (P-bass in the middle: the honk; a bridge pickup: tighter).
    The body, sub and levels of each bass sound stay as they were: only its string layer is new */
-let BASS_V2 = false,
-  BS_MIX = 1, /* v1.431 COMPARE: C STRONG puts the string in front (2.5) */
+/* v1.433 Wim compared them: the new strings won on FINGER P-BASS, PICK BASS and SLAP, so they are the sound now (BASS_MODE 1).
+   MUTED PICK keeps its old sound; the new one with its string in front is a sound of its own, REAL MUTED PICK ('mutedx').
+   COMPARE (dev) can still switch back: 0 = old, 2 = string in front */
+let BASS_MODE = 1,
+  BS_MIX = 1,
   BS_PG = 0.5; /* the pluck's level, matched so each bass sound keeps its old loudness */
 const BS_OPEN = [28, 33, 38, 43];
 class BassStrings {
@@ -6379,9 +6475,9 @@ class BassStrings {
 }
 class BassVoice {
   constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; this.bs = new BassStrings(); }
-  v2() { return BASS_V2 || this.tone === 'flat'; }
+  v2() { const T = this.tone; return T === 'muted' ? !!this.strong : T === 'flat' || (T !== 'sub' && BASS_MODE > 0); }
   on(m, vel, mode, slide, ghost, tone) {
-    if (tone) this.tone = tone; const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
+    if (tone) { this.strong = tone === 'mutedx' ? 1 : 0; this.tone = tone === 'mutedx' ? 'muted' : tone; } const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
     if (slide && this.env.stage) { this.slide = true; return; }
     this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
     this.sv.bright = P.b; this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
@@ -6432,7 +6528,7 @@ class BassVoice {
       return (sub * 0.75 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.45) * e * this.vel * 0.9 + (V2 ? this.bs.tick() * 0.2 * BS_MIX * this.vel : 0); }
     if (T === 'flat') { /* v1.429 FLATWOUND: the round body, darker and shorter, with a dull flatwound string on it (the 70s soul and disco bass) */
       if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.8 + 2 * fe)), 0.6);
-      return (sub * 0.7 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.5) * e * this.vel * 0.88 + this.bs.tick() * 0.3 * (BASS_V2 ? BS_MIX : 1) * this.vel; }
+      return (sub * 0.7 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.5) * e * this.vel * 0.88 + this.bs.tick() * 0.3 * BS_MIX * this.vel; }
     if (T === 'fm') { /* plucky two-operator FM bass over a sine sub */
       this.mph += f0; if (this.mph >= 1) this.mph -= 1; const idx = 0.25 + 2.2 * fe;
       const mod = SINE[Math.floor(this.mph * 4096)] * idx; let ph = this.sub + mod / (2 * Math.PI); ph -= Math.floor(ph);
@@ -6463,7 +6559,7 @@ class BassVoice {
     if (T === 'muted') { /* palm-muted pick bass: thumpy body, the string choked almost at once (nu-disco, Chic-style picking) */
       if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (1.8 + 4 * fe)), 0.9); this.sv.f0 = f0; }
       const body = this.f.lp(this.osc.tick(f0, 0.5, 0.3)) * 0.7;
-      return (body + sub * 0.6) * e * this.vel * 0.62 + (V2 ? this.bs.tick() * Math.sqrt(BS_MIX) : this.sv.tick()) * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
+      return (body + sub * 0.6) * e * this.vel * 0.62 + (V2 ? this.bs.tick() * (this.strong ? 1.58 : Math.sqrt(BS_MIX)) : this.sv.tick()) * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
     /* steel: round body with the plucked steel string on top */
     if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (2.2 + (P.open - 2.2) * fe)), P.q); this.sv.f0 = f0; }
     const body = this.f.lp(this.osc.tick(f0, 0.5, 0.5)) * 0.8;
@@ -6513,7 +6609,7 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
    Each player is one bright saw (a bowed string is close to a saw; the 4' and 2' octaves were what made it an organ, and dropping them pays for the rest),
    its pitch wanders a few cents and back on its own (a player's intonation, not a fixed detune), the tone opens with the bow (SWELL on every note),
    and the bow's scrape is made here, one filtered noise per line note, instead of three Web Audio nodes per note */
-let STR_V2 = false;
+let STR_V2 = true; /* v1.433 the new bowed strings are the sound now (HIGH VIOLINS won, PHILLY STRINGS sounded the same and costs less) */
 const ORC_G = 0.5; /* the single saw, matched to the old registration's loudness */
 class StrVoice { // rings string-synth voice: fundamental + 2 octaves
   constructor() { this.o = [new SSO(), new SSO(), new SSO()]; this.env = new Env(); this.amp = new Float32Array(6); this.hz = 220; this.target = 220; this.bend = 0; this.bendT = 0; this.bk = 0; this.vib = 0; this.vibPh = Math.random(); this.age = 0; this.pan = 0.5; this.gain = 1; this.vibDepth = 0; this.vibRate = 5.2; this.det = 0; this.sw = 0; this.lpz = 0; }
@@ -6865,10 +6961,10 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
     this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
-    this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
+    this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) this.gone.fill(0); else this.gone[k] = 0; } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
-  cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassV2 != null) BASS_V2 = !!m.bassV2; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+  cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
   strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc) {
     orc = STR_V2 && orc && bus;
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
@@ -6916,7 +7012,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; for (const v of this.dxv) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
     const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oL2 = outputs[3][1] || null, oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
-    const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
+    const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; this.quiet(outputs, true); return true; } this.bass.setup(n); this.chank.setup(n);
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
       while (this.q.length && this.q[0].t <= tNow) { const m = this.q.shift(); /* v1.192 after a stutter, notes that are more than 60 ms late are dropped (note-offs still apply), so the band never rushes to catch up */
@@ -6939,8 +7035,34 @@ class DiscoEngine extends AudioWorkletProcessor {
       let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; for (let j = 0; j < 6; j++) { const v = this.hv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } for (let j = 0; j < 6; j++) { const v = this.dxv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
       this.frame++;
     }
+    this.quiet(outputs, false);
     return true;
   }
+  /* v1.433 QUIET OUTPUTS: an output that has stayed at zero for 0.4 s is reported once; the main thread unplugs it, so the filters, chorus
+     and effects behind it get real silence and the browser skips them. Any new note for that output plugs it back in before it plays */
+  quiet(outputs, idle) {
+    const lim = Math.round(0.4 * SR);
+    for (let k = 0; k < 6; k++) {
+      const o = outputs[k];
+      let z = idle;
+      if (!z && o) { z = true; for (let c = 0; c < o.length && z; c++) { const a = o[c]; for (let i = 0; i < a.length; i++) if (a[i] > 1e-6 || a[i] < -1e-6) { z = false; break; } } }
+      if (!z) { this.qt[k] = 0; this.gone[k] = 0; continue; }
+      this.qt[k] += 128;
+      if (this.qt[k] >= lim && !this.gone[k]) { this.gone[k] = 1; this.port.postMessage({ quiet: k, seq: this.seq }); }
+    }
+  }
+}
+/* which output an event plays on (-1: any) */
+function MI_OUT_OF(m) {
+  const e = m.ev;
+  if (e === 'bass' || e === 'bassOff' || e === 'pb') return 0;
+  if (e === 'chank') return 1;
+  if (e === 'str') return m.bus ? 5 : 2;
+  if (e === 'pull' || e === 'hk' || e === 'hkOff') return 2;
+  if (e === 'lead' || e === 'leadOff' || e === 'hkcut') return 3;
+  if (e === 'pk') return 4;
+  if (e === 'hs' || e === 'hsOff' || e === 'ps') return 5;
+  return -1;
 }
 registerProcessor('disco-engine', DiscoEngine);
 /* v0.198 sample recorder: starts on the exact frame of a bar, so the sample's start point is spot on */
@@ -7435,7 +7557,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.432';
+const VERSION = '1.433';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -7795,7 +7917,11 @@ const KW = {
 };
 const kAmt = v => kWord(v, KW.amt);
 const kDb = d =>
-  d <= -9
+  d <= -60
+    ? 'off'
+    : d <= -18
+      ? 'faint'
+      : d <= -9
     ? 'very quiet'
     : d <= -4
       ? 'quieter'
@@ -16069,11 +16195,16 @@ function washBuild(t, dur) {
   g.setTargetAtTime(base, t + dur, 0.35);
 }
 /* a string run up the scale on the last two beats */
-function strRun(t, d) {
-  const base = pcNear(S.key, 64);
+/* v1.433 the run climbs the scale onto a note of the chord that comes next (it used to start on the key's root whatever the chord),
+   and a run note on a beat that would rub against the chord under it steps down to its neighbour */
+function strRun(t, d, x) {
+  const nci = x ? x.nci : S.ciNow,
+    top = pcNear((S.key + CH[nci].off) % 12, 76),
+    segs = x ? ciSegs({ ...x, bs: 8 }, 8) : [[0, 8, S.ciNow]],
+    ciOf = j => (segs.find(([o, n]) => j >= o && j < o + n) || segs[0])[2];
   for (let j = 0; j < 8; j++) {
-    const i = 7 + j,
-      m = base + SCALE[i % 7] + 12 * Math.floor(i / 7) - 12;
+    let m = scStep(top, j - 8);
+    if (j % 4 === 0 && rubsOn(m, ciOf(j))) m = scStep(m, -1);
     hsNote(t + (8 + j) * d, m, d * 0.95, 0);
   }
 }
@@ -17122,9 +17253,10 @@ function blkDefOn(k, p) {
   }
   return (typeof packParts === 'function' ? packParts(k) : B.parts).includes(p);
 }
+/* the block's own settings (REPEAT and what older songs had), without any tile's */
 const blkChanged = id =>
-  Object.keys(blkSet(id)).some(k =>
-    k === 'mute' ? Object.keys(blkSet(id).mute || {}).length : blkSet(id)[k] !== 'auto'
+  Object.keys(blkSetType(id)).some(k =>
+    k === 'mute' ? Object.keys(blkSetType(id).mute || {}).length : k !== 'rep' && blkSetType(id)[k] !== 'auto'
   );
 /* apply one block's settings to its 8 planned bars */
 function blkApply(P, k) {
@@ -17268,124 +17400,449 @@ function repOrder(F) {
   return out;
 }
 /* ---------- the panel under the blocks ---------- */
+/* ---------- v1.431 THE TILE EDITOR ---------- */
+/* the selected tile, and which time round of it (a tile ×2 is two blocks in a row: 1ST / 2ND) */
+function tileSel() {
+  const runs = songRuns(),
+    r = runs.find(x => x.at === S.selAt) || runs[0],
+    j = Math.min(S.selJ || 0, r.n - 1);
+  return { r, j, pos: r.at + j, k: r.k };
+}
+/* a block's own settings (old songs had them per block) become settings of every one of its tiles, the first time one is edited */
+function tileMigrate(id) {
+  const T = blkSetType(id),
+    keys = Object.keys(T).filter(q => q !== 'rep');
+  if (!keys.length) return;
+  const F = songOrder(),
+    k = BLOCKS.findIndex(B => B.id === id);
+  S.tileSet = S.tileSet || {};
+  F.forEach((q, pos) => {
+    if (q !== k) return;
+    const key = tileKey(pos),
+      X = (S.tileSet[key] = S.tileSet[key] || {});
+    keys.forEach(g => {
+      if (g === 'mute') X.mute = { ...T.mute, ...(X.mute || {}) };
+      else if (X[g] == null) X[g] = T[g];
+    });
+  });
+  keys.forEach(g => delete T[g]);
+}
+function tileEdit(pos) {
+  const F = songOrder(),
+    id = BLOCKS[F[pos]].id;
+  tileMigrate(id);
+  S.tileSet = S.tileSet || {};
+  const key = tileKey(pos);
+  return (S.tileSet[key] = S.tileSet[key] || {});
+}
+const tileBusy = X =>
+  Object.keys(X).some(q =>
+    q === 'mute' || q === 'mv' || q === 'sw' ? Object.keys(X[q] || {}).length : X[q] !== 'auto'
+  );
+const tileChanged = pos =>
+  tileBusy(tileAt(pos)) || (BLOCKS[songOrder()[pos]] && blkChanged(BLOCKS[songOrder()[pos]].id));
+/* the settings that act on the tile at pos (the block's own plus the tile's) */
+function blkSetAt(pos) {
+  const was = S._tilePos;
+  S._tilePos = pos;
+  try {
+    return blkSet(BLOCKS[songOrder()[pos]].id);
+  } finally {
+    S._tilePos = was;
+  }
+}
+/* names for the pack's moves, as a musician would say them */
+const MV_NAME = {
+  sweepRiser: 'filter opens + riser',
+  loopShrink: 'the loop shrinks',
+  sweepUp: 'filter opens',
+  rollRiser: 'snare roll + riser',
+  strRun: 'string run',
+  crash4: 'crash on every beat',
+  stripDown: 'strip to the hats',
+  riser: 'riser',
+  stringSwell: 'string swell',
+  washBuild: 'reverb wash',
+  lighten: 'the beat thins out',
+  kickDrop: 'the kick drops out',
+  revSnare: 'reverse snare',
+  snareBuild: 'snare break',
+  bigFilter: 'big filter + kick out',
+  hookTease: 'hook tease',
+  halfTime: 'half time',
+  chime: 'chime shimmer',
+  timp: 'timpani roll',
+  kickHook: 'kick out, hook alone',
+  filterSlam: 'filter slams open',
+  clapStack: 'clap stack',
+  stab: 'string stab',
+  seqIn: 'the sequencer alone first',
+  octDrop: 'bass an octave down',
+  dubDrop: 'dub drop',
+  boom: 'sub boom',
+  kickClap: 'kick + clap',
+  bassUp: 'the bass up front',
+  chordHit: 'chord hit',
+  softLand: 'soft landing',
+  crash: 'crash',
+  voxHit: 'vocal hit',
+  gap: 'a beat of silence',
+  dub: 'echo throw',
+  filterDown: 'filter closes',
+  powerDown: 'power down',
+  thinOut: 'thins out',
+  stutter: 'stutter',
+  hatRoll: 'hat roll',
+  pickup: 'pickup',
+  tom: 'tom fill',
+  laser: 'laser',
+  conga: 'conga fill',
+  cowbell: 'cowbell',
+  clapRoll: 'clap roll',
+  kickRoll: 'kick roll',
+  rimRoll: 'rim roll',
+  snareRoll: 'snare roll',
+  noKick: 'kick out',
+  thin: 'thinner beat',
+  ghost: 'ghost notes',
+  flip: 'groove B half',
+  midFill: 'a fill halfway',
+  rollEnd: 'a roll at the end',
+  hatBreak: 'the hats rest',
+  hookUp: 'hook an octave up'
+};
+const mvName = id =>
+  MV_NAME[id] ||
+  String(id)
+    .replace(/([A-Z])/g, ' $1')
+    .toLowerCase();
+const PART_NAME = {
+  bass: 'bass',
+  keys: 'chords',
+  chank: 'guitar',
+  lead: 'hook',
+  hstr: 'strings',
+  perc: 'percussion',
+  drums: 'drums'
+};
+/* every pack's own builds, landings, ways down and fills: a swap offers the pack's own first, then the others' */
+function mvPool(kind, mine) {
+  const all = [];
+  PACKS.forEach(p => (p[kind] || []).forEach(x => x && !all.includes(x) && all.push(x)));
+  return [...new Set([...(mine || []).filter(Boolean), ...all])];
+}
+/* what the pack does on the tile at pos: planned once with nothing switched off, so a move you switched off still shows (unticked).
+   Each row: id (the switch in mv / sw), what it says, and for a swappable one the choices and the pack's own pick */
+function tileMoves(pos) {
+  const F = songOrder(),
+    k = F[pos],
+    pk = curPack();
+  if (!pk || k == null || S.packMoves === false) return [];
+  const keep = { mode: S.mode, auto: S.auto, songPos: S.songPos, visits: S.visits },
+    vis = {};
+  for (let i = 0; i <= pos; i++) vis[F[i]] = (vis[F[i]] || 0) + 1;
+  let P = [];
+  S.mode = 'track';
+  S.auto = true;
+  S.songPos = pos;
+  S.visits = vis;
+  S._tilePos = pos;
+  S._tileBare = 1;
+  try {
+    P = blockPlan(k, vis[k] - 1);
+  } catch (e) {
+    quiet(e);
+  } finally {
+    Object.assign(S, keep);
+    S._tilePos = null;
+    S._tileBare = 0;
+  }
+  const rows = [],
+    add = (id, text, pool, def) => rows.push({ id, text, pool, def }),
+    has = f => P.some(b => b[f]),
+    one = f => (P.find(b => b[f]) || {})[f];
+  /* the way in, from the block before */
+  const k0 = pos > 0 ? F[pos - 1] : null;
+  if (k0 != null && k0 !== k) {
+    const up = k === 6 && k0 !== 5 ? 1 : blockEnergy(k) - blockEnergy(k0),
+      big = k === 6 || (k0 === 5 && k === 4);
+    if (up > 0) {
+      add(
+        'in',
+        'Way in',
+        mvPool('build', pk.build),
+        k0 === 5 ? pk.build[1] || pk.build[0] : (big && pk.build[1]) || pk.build[0]
+      );
+      add('land', 'Landing', mvPool('drop', pk.drop), (big && pk.drop[1]) || pk.drop[0]);
+    } else if (up < 0) add('in', 'Way down', mvPool('down', pk.down), (k !== 5 && pk.down[1]) || pk.down[0]);
+  }
+  const dev = one('hookDev');
+  if (dev)
+    add(
+      'hook',
+      {
+        sketch: 'Hook: a sketch, the first time',
+        grow: 'Hook grows behind the filter',
+        harm: 'Hook: harmony and echo throws'
+      }[dev] || 'Hook develops'
+    );
+  const run = one('run');
+  if (run)
+    add(
+      'run',
+      run === 'add'
+        ? 'This time: GROOVE B and strings'
+        : k === 4 || k === 6
+          ? 'This time: hook rests 4 bars, strings play'
+          : 'This time: percussion rests, groove switches halfway'
+    );
+  if (has('verseLine') && S.walk.cur.hstr && S.walk.cur.lead) add('verse', 'Strings play the hook, simplified');
+  if ((k === 2 || k === 3) && P.slice(4).some(b => b.hook)) add('vhook', 'Hook comes in halfway');
+  if (has('arpE') && hookKind() === 'arp') add('arp', 'Arp follows the song');
+  if (has('bassLock')) add('lock', 'Bass locks onto the hook');
+  const hs = one('halfShift');
+  if (hs) add('shift', (PART_NAME[hs] || hs).replace(/^./, c => c.toUpperCase()) + ' half a beat late');
+  if (has('strDbl')) add('strdbl', 'Strings double the hook');
+  if (has('soloLead')) add('solo', 'A solo instead of the hook');
+  const hd = one('hand');
+  if (hd) add('hand', 'Filter ride on the ' + (PART_NAME[hd.p] || hd.p));
+  if (has('fx')) add('fx', 'Effect: ' + mvName(one('fx')));
+  if (has('clapAlong') || has('clapLand')) add('party', 'Clap-along');
+  if (has('midMv')) add('mid', 'The beat breathes once: ' + mvName(Array.isArray(pk.mid) ? pk.mid[0] : pk.mid));
+  const va = one('vary');
+  if (va) add('vary', 'Repeat details: ' + va.split('+').map(mvName).join(' + '));
+  if (k === 7 && has('echoOut')) add('echo', 'Echo out at the end');
+  if (k === 5 && P[3] && P[3].hush && P[2] && P[2].riser) add('falseDrop', 'A false drop in bar 4');
+  const fl = P.find(b => b.tomFill || b.fill);
+  if (fl) add('fill', 'Fill', mvPool('fill', pk.fill), fl.tomFill ? 'tom' : fl.fill);
+  if (k === 6 && vis[6] >= 2 && (pk.sig === 'keyUp' || PACK_KEYUP[pk.id])) add('key', 'Key up a whole tone');
+  return rows;
+}
+/* the song screen stays clean: under the tiles only the selected tile, LOOP and EDIT; the editor is its own screen (tileSheet) */
 function blkPanel() {
   const box = $('#blkPanel');
   if (!box) return;
   box.textContent = '';
-  const k = S.selBlk ?? S.blk,
+  if (!songOrder().length) return;
+  const { r, pos, k } = tileSel(),
     B = BLOCKS[k];
   if (!B) return;
-  const X = blkSet(B.id),
-    g = S.bsMore ? S.bsGroup || 'parts' : 'parts';
-  /* v1.0: PARTS is what you see; LOOP keeps this block going; MORE opens the other settings */
   const head = el('div', 'bshead'),
-    twins = typeof songRuns === 'function' ? songRuns().filter(q => q.k === k).length : 1,
-    more = Object.keys(X).some(q => q !== 'mute' && X[q] !== 'auto');
-  const lp = btn('↻ LOOP TILE', () => loopBlkToggle());
+    lp = btn('↻ LOOP TILE', () => loopBlkToggle()),
+    ed = btn('✎ EDIT TILE', () => tileSheet());
   if (S.loopBlk) lp.classList.add('on');
-  const mb = btn(S.bsMore ? 'LESS' : 'MORE', () => {
-    S.bsMore = !S.bsMore;
-    blkPanel();
+  let ch = false;
+  for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
+  if (ch) ed.classList.add('has');
+  head.append(el('b', '', S.selName || B.name), lp, ed);
+  box.append(head);
+}
+function tileSheet() {
+  ensureAudio();
+  S.tileEd = true;
+  sheet(b => {
+    const w = el('div');
+    w.id = 'tileEd';
+    b.append(w);
+    tileEditor(w);
   });
-  if (more && !S.bsMore) mb.classList.add('has');
+}
+/* the tile editor: PARTS and what the pack does here on the first page; MORE opens the other settings */
+function tileEditor(box) {
+  box.textContent = '';
+  const { r, j, pos, k } = tileSel(),
+    B = BLOCKS[k];
+  if (!B) return;
+  const X = blkSetAt(pos),
+    T = tileAt(pos),
+    g = S.tileTab || 'main',
+    name = S.selName || B.name,
+    plural = name.replace(/S$/, '') + 'S';
+  const edit = fn => {
+    fn(tileEdit(pos));
+    blkRedo();
+  };
+  /* head: the tile, which time round, hear the way in */
+  const head = el('div', 'bshead');
+  head.append(el('b', '', name + ' · tile ' + (songRuns().findIndex(q => q.at === r.at) + 1)));
+  if (r.n > 1)
+    for (let q = 0; q < r.n; q++) {
+      const x = btn(['1ST', '2ND', '3RD', '4TH'][q] || q + 1 + 'TH', () => {
+        S.selJ = q;
+        blkRedo();
+      });
+      if (q === j) x.classList.add('on');
+      head.append(x);
+    }
   head.append(
-    el('b', '', (S.selName || B.name) + (S.bsMore ? '' : ' · parts')),
-    lp,
-    mb,
-    ...(blkChanged(B.id)
-      ? [
-          btn('RESET', () => {
-            delete S.blkSet[B.id];
-            blkRedo();
-          })
-        ]
-      : [])
+    btn('▶ WAY IN', () => {
+      S.loopBlk = false;
+      songJump(Math.max(0, pos - 1), pos > 0 ? { fromBar: 5 } : {});
+    })
   );
   box.append(head);
-  const chg = id => (id === 'parts' ? Object.keys(X.mute || {}).length : X[id] && X[id] !== 'auto'),
-    D = doorOf(g);
-  const tabs = el('div', 'bstabs bsdoors');
-  BS_DOORS.forEach(([id, l, gs]) => {
+  /* the tabs: MAIN (parts + pack) and the other settings */
+  const chg = id =>
+    id === 'main'
+      ? Object.keys(X.mute || {}).length + Object.keys(T.mv || {}).length + Object.keys(T.sw || {}).length
+      : X[id] && X[id] !== 'auto';
+  const DOORS = [
+      ['main', 'PARTS + PACK', ['main']],
+      ...BS_DOORS.map(d => [d[0], { who: 'WHO', io: 'IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
+    ],
+    D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
+    tabs = el('div', 'bstabs bsdoors');
+  DOORS.forEach(([id, l, gs]) => {
     const x = btn(l, () => {
-      S.bsGroup = gs[0];
-      blkPanel();
+      S.tileTab = gs[0];
+      tileEditor(box);
     });
     if (id === D[0]) x.classList.add('on');
     if (gs.some(chg)) x.classList.add('has');
     tabs.append(x);
   });
-  if (S.bsMore) {
-    box.append(tabs);
-    if (D[2].length > 1) {
-      const sub = el('div', 'bstabs bssub');
-      sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
-      D[2].forEach(id => {
-        const G = BS_GROUPS.find(x => x[0] === id);
-        const x = btn(G[1], () => {
-          S.bsGroup = id;
-          blkPanel();
-        });
-        if (id === g) x.classList.add('on');
-        if (chg(id)) x.classList.add('has');
-        sub.append(x);
+  box.append(tabs);
+  if (D[2].length > 1) {
+    const sub = el('div', 'bstabs bssub');
+    sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
+    D[2].forEach(id => {
+      const G = BS_GROUPS.find(x => x[0] === id);
+      const x = btn(G[1], () => {
+        S.tileTab = id;
+        tileEditor(box);
       });
-      box.append(sub);
-    }
+      if (id === g) x.classList.add('on');
+      if (chg(id)) x.classList.add('has');
+      sub.append(x);
+    });
+    box.append(sub);
   }
-  const opts = el('div', 'bsopts');
-  if (g === 'parts') {
-    const mu = X.mute || {};
+  if (g === 'main') {
+    /* PARTS: tap for ON, OFF or THIN (every other bar) */
+    box.append(el('p', 'bslab', 'PARTS'));
+    const opts = el('div', 'bsopts'),
+      mu = X.mute || {};
     BS_PARTS.forEach(([p, l]) => {
       const def = blkDefOn(k, p) ? 'on' : 'off',
         st = mu[p] || def,
-        x = btn(l + (st === 'off' ? ' · OFF' : st === 'thin' ? ' · THIN' : ' · ON'), () => {
-          S.blkSet = S.blkSet || {};
-          const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
-          Y.mute = Y.mute || {};
-          const nx = (def === 'on' ? { on: 'off', off: 'thin', thin: 'on' } : { off: 'on', on: 'thin', thin: 'off' })[
-            st
-          ];
-          if (nx === def) delete Y.mute[p];
-          else Y.mute[p] = nx;
-          blkRedo();
-        });
+        x = btn(l + (st === 'off' ? ' · OFF' : st === 'thin' ? ' · THIN' : ' · ON'), () =>
+          edit(Y => {
+            Y.mute = Y.mute || {};
+            const nx = (def === 'on' ? { on: 'off', off: 'thin', thin: 'on' } : { off: 'on', on: 'thin', thin: 'off' })[
+              st
+            ];
+            if (nx === def) delete Y.mute[p];
+            else Y.mute[p] = nx;
+          })
+        );
       x.classList.add(st === 'off' ? 'bsoff' : st === 'thin' ? 'bsthin' : 'bson');
       if (mu[p]) x.classList.add('bschg');
       opts.append(x);
     });
-    opts.append(
-      el(
-        'p',
-        'minehint',
-        '' +
-          (twins > 1
-            ? 'The dashed tile' +
-              (twins > 2 ? 's are' : ' is') +
-              ' this same block: a change here changes ' +
-              (twins > 2 ? 'them all' : 'both') +
-              '. '
-            : '') +
-          'Tap a part: ON, OFF or THIN (every other bar).'
-      )
-    );
+    box.append(opts);
+    /* WHAT THE PACK DOES HERE: tap to switch a move off or on, ⇄ swaps it for another of its kind */
+    box.append(el('p', 'bslab', 'WHAT THE PACK DOES HERE'));
+    const mvs = el('div', 'bsopts bsmv'),
+      R = tileMoves(pos),
+      mv = T.mv || {},
+      sw = T.sw || {};
+    if (!R.length)
+      mvs.append(el('p', 'minehint', curPack() ? 'Nothing special on this tile.' : 'Pick a song pack first.'));
+    R.forEach(m => {
+      const off = mv[m.id] === 0,
+        cur = sw[m.id] || m.def,
+        w = el('div', 'bsmvrow'),
+        t = btn((off ? '○ ' : '✓ ') + m.text + (m.pool ? ': ' + mvName(cur) : ''), () =>
+          edit(Y => {
+            Y.mv = Y.mv || {};
+            if (off) delete Y.mv[m.id];
+            else Y.mv[m.id] = 0;
+          })
+        );
+      if (off) t.classList.add('bsoff');
+      if (off || sw[m.id]) t.classList.add('bschg');
+      w.append(t);
+      if (m.pool && !off) {
+        const x = btn('⇄', () =>
+          edit(Y => {
+            Y.sw = Y.sw || {};
+            const L = m.pool,
+              nx = L[(L.indexOf(cur) + 1) % L.length];
+            if (nx === m.def) delete Y.sw[m.id];
+            else Y.sw[m.id] = nx;
+          })
+        );
+        x.setAttribute('aria-label', 'swap ' + m.text);
+        w.append(x);
+      }
+      mvs.append(w);
+    });
+    box.append(mvs);
   } else {
-    const G = BS_GROUPS.find(x => x[0] === g);
+    const G = BS_GROUPS.find(x => x[0] === g),
+      opts = el('div', 'bsopts');
     if (G[2].length > 9) opts.classList.add('bs4');
     G[2]
       .filter(([v]) => v !== 'loopShrink' || (typeof SMP !== 'undefined' && !!SMP))
       .forEach(([v, l]) => {
         const x = btn(l, () => {
-          S.blkSet = S.blkSet || {};
-          const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
-          if (v === 'auto') delete Y[g];
-          else Y[g] = v;
-          blkRedo();
+          /* REPEAT changes the song's order: it stays with the block */
+          if (g === 'rep') {
+            S.blkSet = S.blkSet || {};
+            const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
+            if (v === 'auto') delete Y.rep;
+            else Y.rep = v;
+            blkRedo();
+            return;
+          }
+          edit(Y => {
+            if (v === 'auto') delete Y[g];
+            else Y[g] = v;
+          });
         });
         if ((X[g] || 'auto') === v) x.classList.add('on');
         opts.append(x);
       });
+    if (g === 'rep')
+      opts.append(el('p', 'minehint', 'REPEAT counts for every ' + name + ' tile: it changes the song itself.'));
+    box.append(opts);
   }
-  box.append(opts);
+  /* foot: copy to the other tiles of this kind, reset, done */
+  const twins = songOrder().filter(q => q === k).length,
+    foot = el('div', 'bsfoot');
+  if (twins > 1 && tileBusy(T))
+    foot.append(
+      btn('SAME FOR ALL ' + plural, () => {
+        const F = songOrder(),
+          src = JSON.stringify(tileAt(pos));
+        F.forEach((q, i) => {
+          if (q !== k || i === pos) return;
+          tileEdit(i);
+          S.tileSet[tileKey(i)] = JSON.parse(src);
+        });
+        toast('Every ' + name + ' tile is the same now');
+        blkRedo();
+      })
+    );
+  if (tileChanged(pos))
+    foot.append(
+      btn('RESET', () => {
+        tileEdit(pos);
+        delete S.tileSet[tileKey(pos)];
+        blkRedo();
+      })
+    );
+  foot.append(
+    btn(
+      'DONE',
+      () => {
+        S.tileEd = false;
+        closeSheet();
+      },
+      'gold'
+    )
+  );
+  box.append(foot);
 }
 /* re-plan after a change: the block you hear picks it up at its next bar 1 */
 function blkRedo() {
@@ -17399,6 +17856,10 @@ function blkRedo() {
     quiet(e);
   }
   blkPanel();
+  /* the editor redraws itself while it is open */
+  const te = document.getElementById('tileEd');
+  if (te && !$('#sheet').hidden) tileEditor(te);
+  else S.tileEd = false;
   saveSoon();
 }
 /* ===== 34-songstrip.js ===== */
@@ -17481,11 +17942,13 @@ function songTilesBuild() {
     });
     b.append(el('b', '', names[j]), parts, el('em', '', r.n > 1 ? '×' + r.n : ''), el('span', 'fill'));
     b.setAttribute('aria-label', names[j] + ', ' + r.n + (r.n > 1 ? ' blocks' : ' block'));
-    if (blkChanged(B.id)) b.classList.add('bsset');
+    /* v1.431 the dot: this tile (one of its blocks) has settings of its own */
+    for (let q = 0; q < r.n; q++) if (tileChanged(r.at + q)) b.classList.add('bsset');
     if (r.at === S.selAt) b.classList.add('bssel');
     else if (r.k === sel.k) b.classList.add('twin');
     b.addEventListener('click', () => {
       ensureAudio();
+      if (S.selAt !== r.at) S.selJ = 0;
       S.selAt = r.at;
       S.selBlk = r.k;
       if (S.playing) songPlaySel();
@@ -17898,6 +18361,16 @@ function BQ(type, f, q) {
   if (q) b.Q.value = q;
   return b;
 }
+/* v1.433 a param moved by a slow LFO is read once per 128 samples (2.7 ms) instead of every sample: a chorus, doubler, phaser or wobble this
+   slow cannot be told apart, and the browser skips its per-sample path (a phaser's filter was about 7 times the work of a still one) */
+function kRate(p) {
+  try {
+    p.automationRate = 'k-rate';
+  } catch (e) {
+    quiet(e);
+  }
+  return p;
+}
 function osc(type, f, t) {
   const o = ctx.createOscillator();
   o.type = type;
@@ -18019,7 +18492,7 @@ function ensureAudio() {
   ].forEach(([r, d]) => {
     const l = osc('sine', r, 0),
       lg = G(d);
-    l.connect(lg).connect(M.wow.delayTime);
+    l.connect(lg).connect(kRate(M.wow.delayTime));
     l.start();
   });
   M.sweepHP = BQ('highpass', 20, 0.7);
@@ -18093,7 +18566,12 @@ function ensureAudio() {
   M.topLift = BQ('highshelf', 6500, 0.7);
   M.topLift.gain.value = 0;
   M.peakGain = G(1);
-  M.msOut.connect(M.air).connect(M.topLift).connect(M.peakGain).connect(M.comp);
+  /* v1.433 TOP LIFT is only in the path while it lifts (topLiftRoute): at 0 dB it is a filter doing nothing */
+  M.msOut.connect(M.air);
+  M.air.connect(M.peakGain);
+  M.topLift.connect(M.peakGain);
+  M.topLiftIn = false;
+  M.peakGain.connect(M.comp);
   M.out.connect(ctx.destination);
   tplSetup();
   M.hiss = G(0);
@@ -18277,7 +18755,7 @@ function ensureAudio() {
         pl.pan.value = -0.28;
         pr.pan.value = 0.8;
         dd.delayTime.value = 0.016;
-        lf.connect(lg).connect(dd.delayTime);
+        lf.connect(lg).connect(kRate(dd.delayTime));
         lf.start();
         n.connect(pl).connect(W);
         n.connect(dd).connect(dg).connect(pr).connect(W);
@@ -18331,7 +18809,7 @@ function ensureAudio() {
     dl.delayTime.value = d;
     const l = osc('sine', r, 0),
       lg = G(0.0022);
-    l.connect(lg).connect(dl.delayTime);
+    l.connect(lg).connect(kRate(dl.delayTime));
     l.start();
     /* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer
        (v1.312 one copy alone at 50%, about as much shimmer as three) */ const wg = G(ecoFx() ? 0.5 : 0.3);
@@ -18346,7 +18824,7 @@ function ensureAudio() {
     let pr = M.ensOut;
     for (let i = 0; i < 4; i++) {
       const a = BQ('allpass', 800, 0.6);
-      lg.connect(a.frequency);
+      lg.connect(kRate(a.frequency));
       pr.connect(a);
       pr = a;
     }
@@ -18422,11 +18900,13 @@ function ensureAudio() {
       dd.delayTime.value = 0.021;
       const lf = osc('sine', 0.23, 0),
         lg = G(0.0007);
-      lf.connect(lg).connect(dd.delayTime);
+      lf.connect(lg).connect(kRate(dd.delayTime));
       lf.start();
       const dg = G(0);
       post.connect(pL);
-      post.connect(dd).connect(dg).connect(pR);
+      post.connect(dd).connect(dg);
+      /* v1.433 the double is unplugged while it is at 0 (fxGate) */
+      fxGate('gDbl', dg, pR);
       M.gDblG = dg;
       M.gPanL = pL;
       M.gPanR = pR;
@@ -18437,7 +18917,7 @@ function ensureAudio() {
     dl.delayTime.value = 0.006;
     const l = osc('sine', 0.7, 0),
       lg = G(0.0015);
-    l.connect(lg).connect(dl.delayTime);
+    l.connect(lg).connect(kRate(dl.delayTime));
     l.start();
     const wg = G(0.45);
     /* v1.0: the chorus now sits after the compressor and amp, like a pedal into the desk */ M.gPost
@@ -18478,7 +18958,7 @@ function ensureAudio() {
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
       lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
-      hstr: 0.79
+      hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
     }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
     if (!ctx.createStereoPanner) return dest;
@@ -18510,7 +18990,7 @@ function ensureAudio() {
     if (rp.pan) {
       const l = osc('sine', 3.2, 0),
         lg = G(0.35);
-      l.connect(lg).connect(rp.pan);
+      l.connect(lg).connect(kRate(rp.pan));
       l.start();
       M.rhodesLfo = l;
     }
@@ -18551,7 +19031,7 @@ function ensureAudio() {
       const dl = ctx.createDelay(0.03);
       dl.delayTime.value = 0.0035;
       const lg = G(0.0017 * sg);
-      lfo.connect(lg).connect(dl.delayTime);
+      lfo.connect(lg).connect(kRate(dl.delayTime));
       lp.connect(dl).connect(mkPan(pn, mix));
     });
     lfo.start();
@@ -18615,7 +19095,7 @@ function ensureAudio() {
     let pr = lp;
     for (let i = 0; i < 4; i++) {
       const a = BQ('allpass', 1100, 0.5);
-      pg.connect(a.frequency);
+      pg.connect(kRate(a.frequency));
       pr.connect(a);
       pr = a;
     }
@@ -18717,7 +19197,7 @@ function ensureAudio() {
   fxGate('fl', M.flDelay, M.flWet);
   const l1 = osc('sine', 0.28, 0),
     l1g = G(0.0026);
-  l1.connect(l1g).connect(M.flDelay.delayTime);
+  l1.connect(l1g).connect(kRate(M.flDelay.delayTime));
   l1.start();
   // phaser
   M.phSum = G(1);
@@ -18732,7 +19212,7 @@ function ensureAudio() {
   M.ap = [];
   for (let i = 0; i < 4; i++) {
     const a = BQ('allpass', 1100, 0.6);
-    l2g.connect(a.frequency);
+    l2g.connect(kRate(a.frequency));
     prev.connect(a);
     prev = a;
     M.ap.push(a);
@@ -18856,7 +19336,7 @@ function hatPhaserInit() {
   let prev = hp2;
   for (let i = 0; i < 4; i++) {
     const a = BQ('allpass', 3200, 0.7);
-    dep.connect(a.frequency);
+    dep.connect(kRate(a.frequency));
     prev.connect(a);
     prev = a;
     ap.push(a);
@@ -19366,18 +19846,65 @@ function makeIR(sec, pre, er, hi, lo) {
   return ir;
 }
 /* everything under 120 Hz in mono (the kick and bass stay centred, like on a record); above it stays stereo */
+/* plug TOP LIFT in before it lifts; take it out once it has settled back at 0 dB (a 0 dB shelf changes nothing, so the swap is silent) */
+let topLiftN = 0;
+function topLiftRoute(tg, tt) {
+  if (!M.topLift || !M.air) return;
+  const n = ++topLiftN;
+  if (tg !== 0) {
+    if (M.topLiftIn) return;
+    M.topLiftIn = true;
+    try {
+      M.air.connect(M.topLift);
+      M.air.disconnect(M.peakGain);
+    } catch (e) {
+      quiet(e);
+    }
+    return;
+  }
+  if (!M.topLiftIn || OFFCTX) return;
+  setTimeout(
+    () => {
+      if (n !== topLiftN || !M.topLiftIn) return;
+      M.topLiftIn = false;
+      try {
+        M.air.connect(M.peakGain);
+        M.air.disconnect(M.topLift);
+      } catch (e) {
+        quiet(e);
+      }
+    },
+    Math.max(0, tt - ctx.currentTime) * 1000 + 3500
+  );
+}
 function monoLows(dest) {
+  /* v1.433 the lows in mono, done on the side signal only: below 120 Hz the side (L-R) is filtered out (24 dB/oct, one channel),
+     the middle passes untouched. Same result as the old crossover (lows summed to mono, highs left as they were) with two one-channel
+     filters instead of four two-channel ones, and no crossover phase shift on the middle */
   const inp = G(1),
+    sp = ctx.createChannelSplitter(2),
+    mg = ctx.createChannelMerger(2),
+    sL = G(0.5),
+    sR = G(-0.5),
+    side = G(1),
     l1 = BQ('lowpass', 120, 0.707),
     l2 = BQ('lowpass', 120, 0.707),
-    h1 = BQ('highpass', 120, 0.707),
-    h2 = BQ('highpass', 120, 0.707),
-    mono = G(1);
-  mono.channelCount = 1;
-  mono.channelCountMode = 'explicit';
-  mono.channelInterpretation = 'speakers';
-  inp.connect(l1).connect(l2).connect(mono).connect(dest);
-  inp.connect(h1).connect(h2).connect(dest);
+    neg = G(-1);
+  [side, l1, l2, neg].forEach(n => {
+    n.channelCount = 1;
+    n.channelCountMode = 'explicit';
+  });
+  inp.connect(sp);
+  sp.connect(sL, 0);
+  sp.connect(sR, 1);
+  sL.connect(side);
+  sR.connect(side);
+  side.connect(l1).connect(l2);
+  sp.connect(mg, 0, 0);
+  sp.connect(mg, 1, 1);
+  l2.connect(neg).connect(mg, 0, 0);
+  l2.connect(mg, 0, 1);
+  mg.connect(dest);
   return inp;
 }
 
@@ -19433,8 +19960,10 @@ function tplSetup() {
       n.port.onmessage = e => {
         M.tplGR = Math.max(M.tplGR * 0.7, e.data);
       };
+      /* v1.433 ONE LIMITER: this one takes the browser compressor's place completely. The tape hiss went into that compressor and kept it
+         running for nothing; and the FADE-OUT sat after it, so with this limiter in place the fade was skipped: limiter -> fade -> out now */
       try {
-        M.comp.disconnect(M.out);
+        M.comp.disconnect();
       } catch (e) {
         quiet(e);
       }
@@ -19443,8 +19972,14 @@ function tplSetup() {
       } catch (e) {
         quiet(e);
       }
+      try {
+        M.hiss.disconnect(M.comp);
+        M.hiss.connect(n);
+      } catch (e) {
+        quiet(e);
+      }
       M.peakGain.connect(n);
-      n.connect(M.out);
+      n.connect(M.fade);
       M.tpl = n;
     })
     .catch(() => {});
@@ -19623,7 +20158,9 @@ function topLiftSet(t) {
   const peak = S.mode === 'track' && S.blk === 6,
     tt = t || ctx.currentTime;
   const vi = typeof pkKn === 'function' ? pkKn('vibe') - 2 : 0; /* v1.124 VIBE: -2 SOFT .. +2 WILD: darker and drier, or brighter and bigger */
-  M.topLift.gain.setTargetAtTime((PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2, tt, 0.4);
+  const tg = (PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2;
+  M.topLift.gain.setTargetAtTime(tg, tt, 0.4);
+  topLiftRoute(tg, tt);
   if (M.plateOut) M.plateOut.gain.setTargetAtTime(0.45 * (1 + 0.22 * vi), tt, 0.4);
   if (M.echoOut) M.echoOut.gain.setTargetAtTime(0.8 * (1 + 0.18 * vi), tt, 0.4);
   try {
@@ -22967,9 +23504,60 @@ function rhodesChord(t, notes, len, vel) {
 /* ---------- Mutable Instruments engine (audio thread) ---------- */
 let MI = null,
   miId = 0;
-const miPost = o => {
-  if (MI) MI.port.postMessage(o);
+/* v1.433 QUIET OUTPUTS: the engine's 6 outputs, where they go, and which are unplugged because they went quiet (the engine says so).
+   miPost plugs an output back in the moment a note for it is planned (notes are planned ahead, so the connection is there before it sounds).
+   The output map is the engine's own MI_OUT_OF; seq makes sure a 'quiet' report that crossed a new note in the post is ignored */
+const MI_OUT = {
+  bass: 0,
+  bassOff: 0,
+  pb: 0,
+  chank: 1,
+  pull: 2,
+  hk: 2,
+  hkOff: 2,
+  lead: 3,
+  leadOff: 3,
+  hkcut: 3,
+  pk: 4,
+  hs: 5,
+  hsOff: 5,
+  ps: 5
 };
+let miSeq = 0,
+  miDest = [],
+  miOff = [],
+  miLast = [];
+function miPlug(k) {
+  if (!MI || !miOff[k]) return;
+  miOff[k] = false;
+  try {
+    MI.connect(miDest[k], k);
+  } catch (e) {
+    quiet(e);
+  }
+}
+const miPost = o => {
+  if (!MI) return;
+  if (o.ev !== 'cfg') {
+    miSeq++;
+    if (o.ev !== 'panic') {
+      const k = o.ev === 'str' ? (o.bus ? 5 : 2) : MI_OUT[o.ev];
+      if (k == null) for (let q = 0; q < 6; q++) ((miLast[q] = miSeq), miPlug(q));
+      else ((miLast[k] = miSeq), miPlug(k));
+    }
+  }
+  MI.port.postMessage(o);
+};
+function miQuiet(m) {
+  const k = m.quiet;
+  if (!MI || miOff[k] || !miDest[k] || (miLast[k] || 0) > m.seq) return;
+  miOff[k] = true;
+  try {
+    MI.disconnect(miDest[k], k);
+  } catch (e) {
+    miOff[k] = false;
+  }
+}
 async function initMI() {
   if (MI || S.light || !ctx || !ctx.audioWorklet || !window.AudioWorkletNode) return;
   let ok = false;
@@ -22996,12 +23584,12 @@ async function initMI() {
       numberOfOutputs: 6,
       outputChannelCount: [1, 2, 2, 2, 1, 2]
     });
-    n.connect(M.miBass, 0);
-    n.connect(M.chankPost, 1);
-    n.connect(M.miStr, 2);
-    n.connect(M.miLead, 3);
-    if (M.miKeys) n.connect(M.miKeys, 4);
-    if (M.miHs) n.connect(M.miHs, 5);
+    miDest = [M.miBass, M.chankPost, M.miStr, M.miLead, M.miKeys, M.miHs];
+    miOff = [];
+    miLast = [];
+    miSeq = 0;
+    miDest.forEach((d, k) => d && n.connect(d, k));
+    n.port.onmessage = e => e.data && e.data.quiet != null && miQuiet(e.data);
     MI = n;
     miCfg();
   } catch (e) {
@@ -23025,27 +23613,20 @@ const MICFG = {
   house: { strCut: 6000, hsCut: 9000, ens: [0.5, 0.4], lfo: 0 }
 }; /* hsCut: the strings layer's own filter, brighter than the chords' string pad */
 /* v1.429 BASS A/B (dev): the new four-string bass model (mi-worklet.js BassStrings) on or off, kept in this browser until it is approved */
-const bassV2 = () => {
+/* v1.433 the new bass strings and the bowed strings are the sound now; COMPARE (dev) can switch back in this browser: dd_bassab 0 = old, 1 = new, 2 = string in front; dd_strab 0 = old strings */
+const bassMode = () => {
   try {
-    return ['1', '2'].includes(localStorage.getItem('dd_bassv2'));
+    const v = localStorage.getItem('dd_bassab');
+    return v == null ? 1 : +v;
   } catch (e) {
-    return false;
+    return 1;
   }
 };
-/* v1.431 C STRONG (COMPARE): the new bass with its string in front */
-const bassStrong = () => {
-  try {
-    return localStorage.getItem('dd_bassv2') === '2';
-  } catch (e) {
-    return false;
-  }
-};
-/* v1.429 STRINGS A/B (dev): PHILLY STRINGS and HIGH VIOLINS as bowed players (mi-worklet.js STR_V2); the string machines and synth strings stay as they are */
 const strV2 = () => {
   try {
-    return localStorage.getItem('dd_strv2') === '1';
+    return localStorage.getItem('dd_strab') !== '0';
   } catch (e) {
-    return false;
+    return true;
   }
 };
 const STR_ORC = ['philly', 'violins'];
@@ -23059,8 +23640,8 @@ function miCfg() {
         bpm: S.bpm,
         lead: ERA[S.era].lead,
         hkP: HOOK2,
-        bassV2: bassV2(),
-        bsMix: bassStrong() ? 2.5 : 1,
+        bassMode: bassMode(),
+        bsMix: bassMode() === 2 ? 2.5 : 1,
         strV2: strV2()
       },
       MICFG[S.era]
@@ -25728,6 +26309,10 @@ const SOUNDS = {
     ['sh101', 'SH-101'],
     ['obx', 'OB-X FAT'],
     ['muted', 'MUTED PICK'],
+    [
+      'mutedx',
+      'REAL MUTED PICK'
+    ] /* v1.433 the new string model with the string in front (Wim's pick in COMPARE); MUTED PICK keeps its old sound */,
     ['odyssey', 'ARP ODYSSEY'],
     ['organ', 'ORGAN BASS'],
     ['round', 'FINGER P-BASS'],
@@ -26151,7 +26736,7 @@ const TRIM = {
     vasyncb: 4.5,
     plfm: 2.5,
     round: -1,
-    steel: 6.8,
+    steel: 5.3 /* v1.433 Wim: the new PICK BASS sounded too loud (same measured level, brighter attack): -1.5 dB */,
     slap: 6.7,
     moog: 2,
     saw: 4.6,
@@ -26161,6 +26746,7 @@ const TRIM = {
     sh101: 2,
     obx: 2,
     muted: 8.9,
+    mutedx: 8.9,
     sync: 2.5,
     odyssey: 4.6,
     fm: -1.1
@@ -26287,7 +26873,28 @@ function knobComp(p) {
   return 0;
 }
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = { dxclav: -2, dxclav3: -2, dxtrumpet: -3, solinalead: 0.7, dxbell: -2.5, flute: 2, voxsynth: 0, kalimba: -3.5, spacelead: -3.5, italosq: 4.3, moroder: 4.9, talkbox: 4.7, nupluck: 1.8, sublead: -4.9, widestab: -4.2, frenchfilter: -2.3, glasskeys: -2.3, junopluck: -1.5, tapekeys: -2 };
+const LEAD_TRIM_323 = {
+  dxclav: -2,
+  dxclav3: -2,
+  dxtrumpet: -3,
+  solinalead: 0.7,
+  dxbell: -2.5,
+  flute: 2,
+  voxsynth: 0,
+  kalimba: -3.5,
+  spacelead: -3.5,
+  italosq: 4.3,
+  moroder: 4.9,
+  talkbox: 4.7,
+  nupluck: 1.8,
+  sublead: -4.9,
+  widestab: -4.2,
+  frenchfilter: -2.3,
+  glasskeys: -2.3,
+  junopluck: -1.5,
+  tapekeys: -5 /* v1.433 Wim: still too loud */,
+  junopoly: -1 /* v1.433 Wim: a hint less loud */
+};
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
@@ -26398,6 +27005,7 @@ function applySounds() {
     }
     if (M.gDblG) {
       M.gDblG.gain.setTargetAtTime(db, t, 0.05);
+      fxGateSet('gDbl', db, t, 0.05);
       if (M.gPanL.pan) {
         M.gPanL.pan.setTargetAtTime(-0.32 * Math.min(1, db * 1.8), t, 0.05);
         M.gPanR.pan.setTargetAtTime(0.5, t, 0.05);
@@ -28002,7 +28610,7 @@ const WORLDS = {
     live: {
       drums: ['LIVE', 'ROOM', 'PDISCO', 'NUDISCO'],
       perc: ['congas', 'bongos', 'tamb', 'timbales', 'cabasa'],
-      bass: ['round', 'slap', 'steel', 'muted'],
+      bass: ['round', 'slap', 'steel', 'muted', 'mutedx'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
       lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead', 'steelpan', 'whistle', 'quack'],
@@ -29749,7 +30357,15 @@ const regenKeep = p => {
   dirty();
 };
 const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
-const FILT_RANGE = { bass: [150, 2500], chank: [1200, 16000], hstr: [1000, 16000], lead: [900, 16000], keys: [400, 16000], perc: [1200, 16000], drums: [500, 18000] };
+const FILT_RANGE = {
+  bass: [150, 2500],
+  chank: [1200, 16000],
+  hstr: [1000, 16000],
+  lead: [300, 16000] /* v1.433 Wim: TAPE KEYS could not go dark enough (was 900 Hz) */,
+  keys: [400, 16000],
+  perc: [1200, 16000],
+  drums: [500, 18000]
+};
 const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TONE', hstr: 'TONE' };
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
@@ -30330,9 +30946,10 @@ function knobsFor(p) {
     );
   add(
     'LEVEL',
-    () => (kn(p, 'db', 0) + 12) / 18,
+    /* v1.433 Wim: not low enough. -24 to +6 dB now (was -12), and all the way down is off */
+    () => (kn(p, 'db', 0) <= -60 ? 0 : (kn(p, 'db', 0) + 24) / 30),
     v => {
-      setKn(p, 'db', Math.round(-12 + v * 18));
+      setKn(p, 'db', v < 0.02 ? -60 : Math.round(-24 + v * 30));
       if (ctx) applySounds();
     },
     () => kDb(kn(p, 'db', 0))
@@ -31238,22 +31855,31 @@ function preview(c) {
   if (c.p === 'drums' || c.p === 'perc') {
     r.classList.add('rows');
     (c.p === 'perc'
-      ? [
-          ['C', e => e.hi || e.lo],
-          ['B', e => e.cb],
-          ['S', e => e.sh || e.tb]
-        ]
+      ? /* v1.433 one row per instrument that plays (high and low drum apart), so a sparse card still shows its rhythm */
+        (R => (R.length ? R : R.concat([['C', e => e.hi]])))(
+          [
+            ['H', e => e.hi],
+            ['L', e => e.lo],
+            ['B', e => e.cb],
+            ['S', e => e.sh],
+            ['T', e => e.tb]
+          ].filter(([, f]) => pat.slice(0, 32).some(e => e && f(e)))
+        )
       : [
           ['KICK', e => e.k],
           ['SNARE', e => e.sn || e.cp || e.gh],
           ['HATS', e => e.oh || e.ch || e.ph || e.ho || e.rd]
         ]
     ).forEach(([l, f]) => {
-      const row = el('span', 'wrow');
-      for (let s = 0; s < 16; s++) {
+      const row = el('span', 'wrow'),
+        /* v1.433 Wim: percussion cards showed too little. Their parts are two or four bars and only bar 1 was drawn; now two bars */
+        N = c.p === 'perc' ? 32 : 16;
+      if (N > 16) row.classList.add('w32');
+      for (let s = 0; s < N; s++) {
         const v = pat[s] ? f(pat[s]) || 0 : 0,
           i = el('i');
         i.style.opacity = v ? 0.35 + 0.65 * v : 0.1;
+        if (s === 16) i.style.marginLeft = '4px';
         row.append(i);
       }
       r.append(row);
@@ -31293,6 +31919,26 @@ function preview(c) {
     return r;
   }
   if (c.p === 'lead') {
+    /* v1.433 an arp card draws its real notes (the arp's own settings, the first chord), low to high; it used to grow with every note */
+    let AH = null;
+    if (pat.some(e => e && e.arp != null)) {
+      const kk = (S.kn && S.kn.lead) || null;
+      S.kn = S.kn || {};
+      if (c.f && c.f.kn) S.kn.lead = { ...(kk || {}), ...c.f.kn };
+      try {
+        const ci = slotAt(0),
+          M0 = pat.slice(0, 32).map((e, s) => (e && e.arp != null ? arpPitch(e, ci, s) : null)),
+          ok = M0.filter(m => m != null),
+          lo = Math.min(...ok),
+          hi = Math.max(...ok);
+        AH = M0.map(m => (m == null ? 0 : 0.25 + (0.75 * (m - lo)) / Math.max(1, hi - lo)));
+      } catch (e) {
+        quiet(e);
+      } finally {
+        if (kk) S.kn.lead = kk;
+        else delete S.kn.lead;
+      }
+    }
     for (let s = 0; s < 32; s++) {
       const e = pat[s],
         i = el('i');
@@ -31303,7 +31949,9 @@ function preview(c) {
           : e.i != null
             ? clamp((e.i - 5) / 14, 0.1, 1)
             : e.arp != null
-              ? 0.3 + 0.2 * e.arp
+              ? AH
+                ? AH[s]
+                : 0.5
               : e.ac != null
                 ? 0.3 + e.ac / 30
                 : 0.6;
@@ -31638,6 +32286,7 @@ function newLoop(startup) {
   S.bpmSet = false;
   S.pumpSet = false;
   S.blkSet = {};
+  S.tileSet = {};
   S.plan = null;
   S.selBlk = null;
   PL.forEach(p => {
@@ -31742,6 +32391,7 @@ const SONG_KEYS = [
   'mst',
   'voxDb',
   'blkSet',
+  'tileSet',
   'voxPlan',
   'voxManual',
   'form',
@@ -31856,6 +32506,11 @@ const SESSION_KEYS = [
   'sel',
   'selAt',
   'selBlk',
+  'selJ',
+  '_tilePos',
+  '_tileBare',
+  'tileEd',
+  'tileTab',
   'selName',
   'smp',
   'smpSolo',
@@ -34055,6 +34710,7 @@ function rateNeutral() {
   S.feel = {};
   S.pkKn = {};
   S.blkSet = {};
+  S.tileSet = {};
   S.leadDbl = 0;
   S.hookLenMul = 1;
   S.bassFollow = S.gtrFollow = undefined;
@@ -39566,7 +40222,7 @@ function barStart(t, x) {
   if (PK) {
     if (b.revIn) revSnare(t + 16 * x.d, 0.9);
     if (b.revCrash) revCrash(t + 16 * x.d, 0.9);
-    if (b.strRun) strRun(t, x.d);
+    if (b.strRun) strRun(t, x.d, x);
     if (b.wash) washBuild(t, b.wash * 16 * x.d);
     if (b.boom) subBoom(t);
     /* v1.211 the packs' own landings */
@@ -39574,9 +40230,12 @@ function barStart(t, x) {
       tomHit(t - 0.018, 'tomH', 0.8);
       tomHit(t, 'tomL', 1);
     }
+    /* v1.433 a landing chord held for the bar follows a chord change inside the bar (it rang on over the new chord) */
     if (b.chordHit)
       try {
-        keysNote(t, chordNotes(x.ci, 55), 16 * x.d, { vel: 0.11 });
+        ciSegs(x, 16).forEach(([o, n, ci], j) =>
+          keysNote(t + o * x.d, chordNotes(ci, 55), n * x.d, { vel: j ? 0.08 : 0.11, ci })
+        );
       } catch (e) {
         quiet(e);
       }
@@ -39627,7 +40286,8 @@ function barStart(t, x) {
   /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
   if (b.eswell)
     try {
-      playStr({ t: 'swell', len: 15 }, t, x.d, x.ci);
+      /* v1.433 one swell per chord in the bar (a swell over a split bar or a turnaround held the old chord over the new one) */
+      ciSegs(x, 16).forEach(([o, n, ci]) => playStr({ t: 'swell', len: Math.max(1, n - 1) }, t + o * x.d, x.d, ci));
     } catch (e) {
       quiet(e);
     }
@@ -40036,13 +40696,17 @@ function soloStep(x, snd) {
     const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
     for (let k = 0; k < 3 && !ct.includes(((m % 12) + 12) % 12); k++) m = scStep(m, 1);
   }
+  /* v1.433 off the beat too: never a half step above a note of the chord (the solo walked onto the 4th over a major 3rd) */
+  for (let k = 0; k < 2 && rubsOn(m, x.ci); k++) m = scStep(m, -1);
   const lo = 67 + Math.min(5, pb),
     hi = 84;
   while (m < lo) m += 12;
   while (m > hi) m -= 12;
   S.soloM = m;
   const last = pb % 4 === 2 && x.bs >= 12,
-    len = last ? x.d * 6 : x.d * (beat ? 1.8 : 0.9);
+    /* a held note stops where its chord does */
+    room = ciSegs(x, 6)[0][1],
+    len = last ? x.d * Math.min(6, Math.max(1, room)) : x.d * Math.min(beat ? 1.8 : 0.9, room);
   leadNote(x.t + x.sw, m, len, Math.random() < 0.15, { kind: snd, vel: beat ? 1 : 0.82, nodbl: 1 });
 }
 /* v1.3 every pack rides its own way on the peak (velocity per 16th step of the bar, and where it sits left/right):
@@ -41415,6 +42079,27 @@ function verseLine(x) {
   while (m < 62) m += 12;
   while (m > 81) m -= 12;
   hsNote(x.t + x.sw, m, e.len * x.d * 0.92, false, 0.62);
+}
+
+/* v1.433 NO HELD CLASHES: the chord at each 16th from here on (a bar can change chord halfway, at the turnaround or with a passing chord),
+   as [first step, how many steps, chord] runs, so a note held over the bar can follow the chords instead of ringing over them */
+function ciSegs(x, steps) {
+  const out = [];
+  for (let q = 0; q < steps; q++) {
+    const at = x.bs + q,
+      y = { ...x, bs: at % 16, bar: x.bar + Math.floor(at / 16) };
+    setCi(y);
+    const L = out[out.length - 1];
+    if (L && L[2] === y.ci) L[1]++;
+    else out.push([q, 1, y.ci]);
+  }
+  return out;
+}
+/* a note that is not in the chord and sits a half step above one of its notes */
+function rubsOn(m, ci) {
+  const pc = ((Math.round(m) % 12) + 12) % 12,
+    ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
+  return !ct.includes(pc) && ct.includes((pc + 11) % 12);
 }
 /* ===== 50b-flourish.js ===== */
 /* ---------- v1.194 RUNS & EMBELLISHMENTS ----------
@@ -46745,6 +47430,7 @@ function saveSoon() {
         form: S.form,
         voxPlan: S.voxPlan,
         blkSet: S.blkSet,
+        tileSet: S.tileSet,
         mst: S.mst,
         voxDb: S.voxDb,
         songView: S.songView,
@@ -47382,7 +48068,7 @@ function mixerSheet(focus) {
       g.append(nm);
       const lv = el('input');
       lv.type = 'range';
-      lv.min = -12;
+      lv.min = -24;
       lv.max = 6;
       lv.step = 0.5;
       lv.value = mixDb(p);
@@ -47481,8 +48167,8 @@ function mixView(box) {
         S.voxMute = false;
         voxGainNow();
       } else if (B) {
-        S.blkSet = S.blkSet || {};
-        const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
+        /* v1.431 the tile that is playing (per tile, like the song screen) */
+        const Y = tileEdit(tileNow(k) ?? S.songPos ?? 0);
         Y.mute = Y.mute || {};
         const nx = st === 'on' ? 'off' : 'on';
         if (nx === def) delete Y.mute[p];
@@ -47495,7 +48181,7 @@ function mixView(box) {
     m.className = off ? 'mute' : 'on';
     const lv = el('input');
     lv.type = 'range';
-    lv.min = -12;
+    lv.min = -24;
     lv.max = 6;
     lv.step = 0.5;
     lv.value = mixDb(p);
@@ -50177,8 +50863,8 @@ function menuSheet() {
 /* v1.431 COMPARE (dev): the new bass strings and the new bowed strings against the old ones, one changed sound at a time.
    The layer plays loud with only the drums under it; A and B switch the engine live; a verdict per sound goes into one list to paste in the chat */
 const CMP = {
-  bass: ['dd_bassv2', bassV2, ['round', 'steel', 'slap', 'muted']],
-  hstr: ['dd_strv2', strV2, ['philly', 'violins']]
+  bass: ['dd_bassab', () => bassMode() >= 1, ['round', 'steel', 'slap', 'mutedx']],
+  hstr: ['dd_strab', strV2, ['philly', 'violins']]
 };
 const CMP_KEY = 'dd_cmp';
 let cmpP = 'bass',
@@ -50281,7 +50967,7 @@ function cmpSheet() {
           [1, 'B · NEW'],
           ...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])
         ],
-        cmpP === 'bass' && bassStrong() ? 2 : on() ? 1 : 0,
+        cmpP === 'bass' && bassMode() === 2 ? 2 : on() ? 1 : 0,
         v => {
           cmpSet(cmpP, v);
           redo();

@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.432';
+const VERSION = '1.433';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -359,7 +359,11 @@ const KW = {
 };
 const kAmt = v => kWord(v, KW.amt);
 const kDb = d =>
-  d <= -9
+  d <= -60
+    ? 'off'
+    : d <= -18
+      ? 'faint'
+      : d <= -9
     ? 'very quiet'
     : d <= -4
       ? 'quieter'

@@ -60,6 +60,7 @@ function saveSoon() {
         form: S.form,
         voxPlan: S.voxPlan,
         blkSet: S.blkSet,
+        tileSet: S.tileSet,
         mst: S.mst,
         voxDb: S.voxDb,
         songView: S.songView,
@@ -697,7 +698,7 @@ function mixerSheet(focus) {
       g.append(nm);
       const lv = el('input');
       lv.type = 'range';
-      lv.min = -12;
+      lv.min = -24;
       lv.max = 6;
       lv.step = 0.5;
       lv.value = mixDb(p);
@@ -796,8 +797,8 @@ function mixView(box) {
         S.voxMute = false;
         voxGainNow();
       } else if (B) {
-        S.blkSet = S.blkSet || {};
-        const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
+        /* v1.431 the tile that is playing (per tile, like the song screen) */
+        const Y = tileEdit(tileNow(k) ?? S.songPos ?? 0);
         Y.mute = Y.mute || {};
         const nx = st === 'on' ? 'off' : 'on';
         if (nx === def) delete Y.mute[p];
@@ -810,7 +811,7 @@ function mixView(box) {
     m.className = off ? 'mute' : 'on';
     const lv = el('input');
     lv.type = 'range';
-    lv.min = -12;
+    lv.min = -24;
     lv.max = 6;
     lv.step = 0.5;
     lv.value = mixDb(p);

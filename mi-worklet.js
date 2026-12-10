@@ -221,8 +221,11 @@ const BENV = { flat: [.004, .25, .55, .08] /* v1.429 FLATWOUND */, seq: [.002, .
    neck (round, thumpy) or a pick near the bridge (clacky). A hard note starts a few cents sharp and settles (the string stretched), a note that ends
    gets the soft thump of the fretting hand, and a short comb is the pickup (P-bass in the middle: the honk; a bridge pickup: tighter).
    The body, sub and levels of each bass sound stay as they were: only its string layer is new */
-let BASS_V2 = false,
-  BS_MIX = 1, /* v1.431 COMPARE: C STRONG puts the string in front (2.5) */
+/* v1.433 Wim compared them: the new strings won on FINGER P-BASS, PICK BASS and SLAP, so they are the sound now (BASS_MODE 1).
+   MUTED PICK keeps its old sound; the new one with its string in front is a sound of its own, REAL MUTED PICK ('mutedx').
+   COMPARE (dev) can still switch back: 0 = old, 2 = string in front */
+let BASS_MODE = 1,
+  BS_MIX = 1,
   BS_PG = 0.5; /* the pluck's level, matched so each bass sound keeps its old loudness */
 const BS_OPEN = [28, 33, 38, 43];
 class BassStrings {
@@ -257,9 +260,9 @@ class BassStrings {
 }
 class BassVoice {
   constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; this.bs = new BassStrings(); }
-  v2() { return BASS_V2 || this.tone === 'flat'; }
+  v2() { const T = this.tone; return T === 'muted' ? !!this.strong : T === 'flat' || (T !== 'sub' && BASS_MODE > 0); }
   on(m, vel, mode, slide, ghost, tone) {
-    if (tone) this.tone = tone; const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
+    if (tone) { this.strong = tone === 'mutedx' ? 1 : 0; this.tone = tone === 'mutedx' ? 'muted' : tone; } const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
     if (slide && this.env.stage) { this.slide = true; return; }
     this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
     this.sv.bright = P.b; this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
@@ -310,7 +313,7 @@ class BassVoice {
       return (sub * 0.75 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.45) * e * this.vel * 0.9 + (V2 ? this.bs.tick() * 0.2 * BS_MIX * this.vel : 0); }
     if (T === 'flat') { /* v1.429 FLATWOUND: the round body, darker and shorter, with a dull flatwound string on it (the 70s soul and disco bass) */
       if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.8 + 2 * fe)), 0.6);
-      return (sub * 0.7 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.5) * e * this.vel * 0.88 + this.bs.tick() * 0.3 * (BASS_V2 ? BS_MIX : 1) * this.vel; }
+      return (sub * 0.7 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.5) * e * this.vel * 0.88 + this.bs.tick() * 0.3 * BS_MIX * this.vel; }
     if (T === 'fm') { /* plucky two-operator FM bass over a sine sub */
       this.mph += f0; if (this.mph >= 1) this.mph -= 1; const idx = 0.25 + 2.2 * fe;
       const mod = SINE[Math.floor(this.mph * 4096)] * idx; let ph = this.sub + mod / (2 * Math.PI); ph -= Math.floor(ph);
@@ -341,7 +344,7 @@ class BassVoice {
     if (T === 'muted') { /* palm-muted pick bass: thumpy body, the string choked almost at once (nu-disco, Chic-style picking) */
       if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (1.8 + 4 * fe)), 0.9); this.sv.f0 = f0; }
       const body = this.f.lp(this.osc.tick(f0, 0.5, 0.3)) * 0.7;
-      return (body + sub * 0.6) * e * this.vel * 0.62 + (V2 ? this.bs.tick() * Math.sqrt(BS_MIX) : this.sv.tick()) * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
+      return (body + sub * 0.6) * e * this.vel * 0.62 + (V2 ? this.bs.tick() * (this.strong ? 1.58 : Math.sqrt(BS_MIX)) : this.sv.tick()) * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
     /* steel: round body with the plucked steel string on top */
     if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (2.2 + (P.open - 2.2) * fe)), P.q); this.sv.f0 = f0; }
     const body = this.f.lp(this.osc.tick(f0, 0.5, 0.5)) * 0.8;
@@ -391,7 +394,7 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
    Each player is one bright saw (a bowed string is close to a saw; the 4' and 2' octaves were what made it an organ, and dropping them pays for the rest),
    its pitch wanders a few cents and back on its own (a player's intonation, not a fixed detune), the tone opens with the bow (SWELL on every note),
    and the bow's scrape is made here, one filtered noise per line note, instead of three Web Audio nodes per note */
-let STR_V2 = false;
+let STR_V2 = true; /* v1.433 the new bowed strings are the sound now (HIGH VIOLINS won, PHILLY STRINGS sounded the same and costs less) */
 const ORC_G = 0.5; /* the single saw, matched to the old registration's loudness */
 class StrVoice { // rings string-synth voice: fundamental + 2 octaves
   constructor() { this.o = [new SSO(), new SSO(), new SSO()]; this.env = new Env(); this.amp = new Float32Array(6); this.hz = 220; this.target = 220; this.bend = 0; this.bendT = 0; this.bk = 0; this.vib = 0; this.vibPh = Math.random(); this.age = 0; this.pan = 0.5; this.gain = 1; this.vibDepth = 0; this.vibRate = 5.2; this.det = 0; this.sw = 0; this.lpz = 0; }
@@ -743,10 +746,10 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
     this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
-    this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
+    this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) this.gone.fill(0); else this.gone[k] = 0; } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
-  cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassV2 != null) BASS_V2 = !!m.bassV2; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+  cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
   strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc) {
     orc = STR_V2 && orc && bus;
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
@@ -794,7 +797,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; for (const v of this.dxv) if (v.env.stage) return false; return this.ensIdle >= 6000; }
   process(inputs, outputs) {
     const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oL2 = outputs[3][1] || null, oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
-    const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; return true; } this.bass.setup(n); this.chank.setup(n);
+    const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; this.quiet(outputs, true); return true; } this.bass.setup(n); this.chank.setup(n);
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
       while (this.q.length && this.q[0].t <= tNow) { const m = this.q.shift(); /* v1.192 after a stutter, notes that are more than 60 ms late are dropped (note-offs still apply), so the band never rushes to catch up */
@@ -817,8 +820,34 @@ class DiscoEngine extends AudioWorkletProcessor {
       let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; for (let j = 0; j < 6; j++) { const v = this.hv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } for (let j = 0; j < 6; j++) { const v = this.dxv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
       this.frame++;
     }
+    this.quiet(outputs, false);
     return true;
   }
+  /* v1.433 QUIET OUTPUTS: an output that has stayed at zero for 0.4 s is reported once; the main thread unplugs it, so the filters, chorus
+     and effects behind it get real silence and the browser skips them. Any new note for that output plugs it back in before it plays */
+  quiet(outputs, idle) {
+    const lim = Math.round(0.4 * SR);
+    for (let k = 0; k < 6; k++) {
+      const o = outputs[k];
+      let z = idle;
+      if (!z && o) { z = true; for (let c = 0; c < o.length && z; c++) { const a = o[c]; for (let i = 0; i < a.length; i++) if (a[i] > 1e-6 || a[i] < -1e-6) { z = false; break; } } }
+      if (!z) { this.qt[k] = 0; this.gone[k] = 0; continue; }
+      this.qt[k] += 128;
+      if (this.qt[k] >= lim && !this.gone[k]) { this.gone[k] = 1; this.port.postMessage({ quiet: k, seq: this.seq }); }
+    }
+  }
+}
+/* which output an event plays on (-1: any) */
+function MI_OUT_OF(m) {
+  const e = m.ev;
+  if (e === 'bass' || e === 'bassOff' || e === 'pb') return 0;
+  if (e === 'chank') return 1;
+  if (e === 'str') return m.bus ? 5 : 2;
+  if (e === 'pull' || e === 'hk' || e === 'hkOff') return 2;
+  if (e === 'lead' || e === 'leadOff' || e === 'hkcut') return 3;
+  if (e === 'pk') return 4;
+  if (e === 'hs' || e === 'hsOff' || e === 'ps') return 5;
+  return -1;
 }
 registerProcessor('disco-engine', DiscoEngine);
 /* v0.198 sample recorder: starts on the exact frame of a bar, so the sample's start point is spot on */

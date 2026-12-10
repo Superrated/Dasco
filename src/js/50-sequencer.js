@@ -443,7 +443,7 @@ function barStart(t, x) {
   if (PK) {
     if (b.revIn) revSnare(t + 16 * x.d, 0.9);
     if (b.revCrash) revCrash(t + 16 * x.d, 0.9);
-    if (b.strRun) strRun(t, x.d);
+    if (b.strRun) strRun(t, x.d, x);
     if (b.wash) washBuild(t, b.wash * 16 * x.d);
     if (b.boom) subBoom(t);
     /* v1.211 the packs' own landings */
@@ -451,9 +451,12 @@ function barStart(t, x) {
       tomHit(t - 0.018, 'tomH', 0.8);
       tomHit(t, 'tomL', 1);
     }
+    /* v1.433 a landing chord held for the bar follows a chord change inside the bar (it rang on over the new chord) */
     if (b.chordHit)
       try {
-        keysNote(t, chordNotes(x.ci, 55), 16 * x.d, { vel: 0.11 });
+        ciSegs(x, 16).forEach(([o, n, ci], j) =>
+          keysNote(t + o * x.d, chordNotes(ci, 55), n * x.d, { vel: j ? 0.08 : 0.11, ci })
+        );
       } catch (e) {
         quiet(e);
       }
@@ -504,7 +507,8 @@ function barStart(t, x) {
   /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
   if (b.eswell)
     try {
-      playStr({ t: 'swell', len: 15 }, t, x.d, x.ci);
+      /* v1.433 one swell per chord in the bar (a swell over a split bar or a turnaround held the old chord over the new one) */
+      ciSegs(x, 16).forEach(([o, n, ci]) => playStr({ t: 'swell', len: Math.max(1, n - 1) }, t + o * x.d, x.d, ci));
     } catch (e) {
       quiet(e);
     }
@@ -913,13 +917,17 @@ function soloStep(x, snd) {
     const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
     for (let k = 0; k < 3 && !ct.includes(((m % 12) + 12) % 12); k++) m = scStep(m, 1);
   }
+  /* v1.433 off the beat too: never a half step above a note of the chord (the solo walked onto the 4th over a major 3rd) */
+  for (let k = 0; k < 2 && rubsOn(m, x.ci); k++) m = scStep(m, -1);
   const lo = 67 + Math.min(5, pb),
     hi = 84;
   while (m < lo) m += 12;
   while (m > hi) m -= 12;
   S.soloM = m;
   const last = pb % 4 === 2 && x.bs >= 12,
-    len = last ? x.d * 6 : x.d * (beat ? 1.8 : 0.9);
+    /* a held note stops where its chord does */
+    room = ciSegs(x, 6)[0][1],
+    len = last ? x.d * Math.min(6, Math.max(1, room)) : x.d * Math.min(beat ? 1.8 : 0.9, room);
   leadNote(x.t + x.sw, m, len, Math.random() < 0.15, { kind: snd, vel: beat ? 1 : 0.82, nodbl: 1 });
 }
 /* v1.3 every pack rides its own way on the peak (velocity per 16th step of the bar, and where it sits left/right):
@@ -2292,4 +2300,25 @@ function verseLine(x) {
   while (m < 62) m += 12;
   while (m > 81) m -= 12;
   hsNote(x.t + x.sw, m, e.len * x.d * 0.92, false, 0.62);
+}
+
+/* v1.433 NO HELD CLASHES: the chord at each 16th from here on (a bar can change chord halfway, at the turnaround or with a passing chord),
+   as [first step, how many steps, chord] runs, so a note held over the bar can follow the chords instead of ringing over them */
+function ciSegs(x, steps) {
+  const out = [];
+  for (let q = 0; q < steps; q++) {
+    const at = x.bs + q,
+      y = { ...x, bs: at % 16, bar: x.bar + Math.floor(at / 16) };
+    setCi(y);
+    const L = out[out.length - 1];
+    if (L && L[2] === y.ci) L[1]++;
+    else out.push([q, 1, y.ci]);
+  }
+  return out;
+}
+/* a note that is not in the chord and sits a half step above one of its notes */
+function rubsOn(m, ci) {
+  const pc = ((Math.round(m) % 12) + 12) % 12,
+    ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
+  return !ct.includes(pc) && ct.includes((pc + 11) % 12);
 }

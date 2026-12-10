@@ -350,7 +350,7 @@ const WORLDS = {
     live: {
       drums: ['LIVE', 'ROOM', 'PDISCO', 'NUDISCO'],
       perc: ['congas', 'bongos', 'tamb', 'timbales', 'cabasa'],
-      bass: ['round', 'slap', 'steel', 'muted'],
+      bass: ['round', 'slap', 'steel', 'muted', 'mutedx'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
       lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead', 'steelpan', 'whistle', 'quack'],
