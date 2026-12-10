@@ -850,6 +850,53 @@ function MI_OUT_OF(m) {
   return -1;
 }
 registerProcessor('disco-engine', DiscoEngine);
+/* v1.436 THE PLATE (LIGHT engine): a Dattorro plate reverb, a few delay lines that feed each other, at a small part of the cost of the
+   browser's convolution reverb. Mono in, stereo out: 180 Hz cut, a little pre-delay, input diffusion, a figure-eight tank with damped highs,
+   tuned to about 1.1 s. Lengths are the paper's (29761 Hz), scaled to the rate */
+class DdPlate extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    const k = SR / 29761, L = n => Math.max(1, Math.round(n * k)), D = n => ({ b: new Float32Array(L(n) + 2), n: L(n), i: 0 });
+    this.pre = D(330); this.ap = [D(142), D(107), D(379), D(277)]; this.apG = [0.75, 0.75, 0.625, 0.625];
+    this.a1 = D(672); this.d1 = D(4453); this.a2 = D(1800); this.d2 = D(3720);
+    this.b1 = D(908); this.e1 = D(4217); this.b2 = D(2656); this.e2 = D(3163);
+    this.k = k; this.hp = 0; this.hx = 0; this.bw = 0; this.dA = 0; this.dB = 0;
+    this.hpA = Math.exp((-2 * Math.PI * 180) / SR);
+    this.decay = 0.3; this.damp = 0.42; this.band = 0.62; this.out = 0.32; /* level and length matched to the convolution reverb (1.1 s) */
+  }
+  static rd(d, o) { let j = d.i - (o % d.n); if (j < 0) j += d.n; return d.b[j]; }
+  static wr(d, x) { d.b[d.i] = x; if (++d.i >= d.n) d.i = 0; }
+  static ap(d, x, g) { const z = d.b[d.i], v = x + g * z; d.b[d.i] = v; if (++d.i >= d.n) d.i = 0; return z - g * v; }
+  process(inputs, outputs) {
+    const I = inputs[0], O = outputs[0];
+    if (!O || !O[0]) return true;
+    const oL = O[0], oR = O[1] || O[0], n = oL.length, inL = I && I[0], inR = I && (I[1] || I[0]);
+    const R = DdPlate.rd, W = DdPlate.wr, A = DdPlate.ap, k = this.k, T = x => Math.round(x * k);
+    const { pre, ap, apG, a1, d1, a2, d2, b1, e1, b2, e2 } = this;
+    const t = [T(266), T(2974), T(1913), T(1996), T(1990), T(187), T(1066), T(353), T(3627), T(1228), T(2673), T(2111), T(335), T(121)];
+    let { hp, hx, bw, dA, dB } = this;
+    const hpA = this.hpA, dec = this.decay, dmp = this.damp, band = this.band, g = this.out;
+    for (let i = 0; i < n; i++) {
+      const x = inL ? 0.5 * (inL[i] + inR[i]) : 0;
+      hp = hpA * (hp + x - hx); hx = x; /* 180 Hz high-pass */
+      const p = pre.b[pre.i]; W(pre, hp);
+      bw += band * (p - bw);
+      let y = bw;
+      for (let q = 0; q < 4; q++) y = A(ap[q], y, apG[q]);
+      /* the tank: two branches, each feeding the other */
+      const fa = y + dec * e2.b[e2.i], fb = y + dec * d2.b[d2.i];
+      let u = A(a1, fa, -0.7); W(d1, u); u = d1.b[d1.i];
+      dA += (1 - dmp) * (u - dA); u = A(a2, dA * dec, 0.5); W(d2, u);
+      let v = A(b1, fb, -0.7); W(e1, v); v = e1.b[e1.i];
+      dB += (1 - dmp) * (v - dB); v = A(b2, dB * dec, 0.5); W(e2, v);
+      oL[i] = g * (R(e1, t[0]) + R(e1, t[1]) - R(b2, t[2]) + R(e2, t[3]) - R(d1, t[4]) - R(a2, t[5]) - R(d2, t[6]));
+      oR[i] = g * (R(d1, t[7]) + R(d1, t[8]) - R(a2, t[9]) + R(d2, t[10]) - R(e1, t[11]) - R(b2, t[12]) - R(e2, t[13]));
+    }
+    Object.assign(this, { hp, hx, bw, dA, dB });
+    return true;
+  }
+}
+registerProcessor('dd-plate', DdPlate);
 /* v0.198 sample recorder: starts on the exact frame of a bar, so the sample's start point is spot on */
 class DdRec extends AudioWorkletProcessor {
   constructor(o) { super(); const p = o.processorOptions; this.t0 = p.t0; this.N = p.n; this.L = new Float32Array(this.N); this.R = new Float32Array(this.N); this.n = 0; this.done = false; }

@@ -359,11 +359,12 @@ function renderKit(name) {
     const n = DSP.bp(DSP.noise(N(tail + 0.2)), bf, 1.1);
     return DSP.norm(
       DSP.env(n, t => {
-        const b = [0, 0.011, 0.021, 0.031].reduce(
-          (s, o) => s + (t >= o && t < o + 0.009 ? Math.exp(-(t - o) / 0.003) : 0),
+        /* v1.436 Wim: claps too smeared. Three hand hits inside 16 ms (were four over 31 ms) and a 30% shorter tail: it snaps, it does not ring */
+        const b = [0, 0.008, 0.016].reduce(
+          (s, o) => s + (t >= o && t < o + 0.007 ? Math.exp(-(t - o) / 0.0025) : 0),
           0
         );
-        return b + (t >= 0.031 ? 0.85 * Math.exp(-(t - 0.031) / tail) : 0);
+        return b + (t >= 0.016 ? 0.85 * Math.exp(-(t - 0.016) / (tail * 0.7)) : 0);
       }),
       0.9
     );
@@ -1336,7 +1337,9 @@ function clap(t, vel, pan) {
   hit('clap', t, vel * 0.6, pan || 0, M.drums, true);
   hit.inner = 1;
   try {
-    hit('clap', t + 0.019, vel * 0.6 * 0.55, (pan || 0) + (Math.random() < 0.5 ? 0.15 : -0.15), M.drums, true);
+    /* v1.436 Wim: claps sometimes too wide. The second clap only on an accented one (about 1 in 4), 12 ms later, 3 dB softer, nearly centred */
+    if (vel > 0.85 && Math.random() < 0.3)
+      hit('clap', t + 0.012, vel * 0.6 * 0.39, (pan || 0) + (Math.random() < 0.5 ? 0.05 : -0.05), M.drums, true);
     if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.414 CLAP: more plate when long */
   } finally {
     hit.inner = 0;

@@ -2490,7 +2490,9 @@ function menuSheet() {
    The layer plays loud with only the drums under it; A and B switch the engine live; a verdict per sound goes into one list to paste in the chat */
 const CMP = {
   bass: ['dd_bassab', () => bassMode() >= 1, ['round', 'steel', 'slap', 'mutedx']],
-  hstr: ['dd_strab', strV2, ['philly', 'violins']]
+  hstr: ['dd_strab', strV2, ['philly', 'violins']],
+  /* v1.436 the plate reverb against the convolution reverb (LIGHT engine): the whole groove plays */
+  verb: ['dd_verbab', verbNew, ['plate']]
 };
 const CMP_KEY = 'dd_cmp';
 let cmpP = 'bass',
@@ -2510,6 +2512,7 @@ function cmpSet(p, v) {
     quiet(e);
   }
   miCfg();
+  verbPick();
 }
 function cmpSheet() {
   ensureAudio();
@@ -2524,9 +2527,14 @@ function cmpSheet() {
     };
   const [, on, L] = CMP[cmpP],
     id = L[cmpI],
-    name = (SOUNDS[cmpP].find(x => x[0] === id) || [id, id])[1];
-  /* the layer needs a card to play; then only it and the drums */
-  ['drums', cmpP].forEach(p => {
+    vb = cmpP === 'verb',
+    name = vb
+      ? ecoFx()
+        ? 'REVERB · LIGHT engine'
+        : 'REVERB · switch to LIGHT in SETTINGS'
+      : (SOUNDS[cmpP].find(x => x[0] === id) || [id, id])[1];
+  /* the layer needs a card to play; then only it and the drums (the reverb: the whole groove) */
+  (vb ? [] : ['drums', cmpP]).forEach(p => {
     if (!S.walk.cur[p])
       try {
         applyCard(deal(p)[0]);
@@ -2546,9 +2554,11 @@ function cmpSheet() {
     dropCache('hstr');
   }
   S.solo = null;
-  PL.forEach(p => (S.players[p].mute = p !== 'drums' && p !== cmpP));
-  S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
-  if (sndId(cmpP) !== id) setSnd(cmpP, id);
+  PL.forEach(p => (S.players[p].mute = vb ? cmpWas.mute[p] : p !== 'drums' && p !== cmpP));
+  if (!vb) {
+    S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
+    if (sndId(cmpP) !== id) setSnd(cmpP, id);
+  }
   if (!S.playing) start();
   sheet(b => {
     const R = cmpLoad(),
@@ -2567,7 +2577,8 @@ function cmpSheet() {
       seg(
         [
           ['bass', 'BASS'],
-          ['hstr', 'STRINGS']
+          ['hstr', 'STRINGS'],
+          ['verb', 'REVERB']
         ],
         cmpP,
         v => {
@@ -2583,8 +2594,9 @@ function cmpSheet() {
           1 +
           ' / ' +
           L.length +
-          ' · only the sounds that changed · drums + ' +
-          (cmpP === 'bass' ? 'bass' : 'strings')
+          (vb
+            ? ' · the whole groove'
+            : ' · only the sounds that changed · drums + ' + (cmpP === 'bass' ? 'bass' : 'strings'))
       ),
       el('p', 'rname', name),
       seg(
@@ -2605,7 +2617,9 @@ function cmpSheet() {
         'minehint',
         cmpP === 'bass'
           ? 'B keeps the old character (the string is a light layer). C puts the string in front. Tap them while it plays.'
-          : 'Tap A and B while it plays. Then say which is better.'
+          : vb
+            ? 'A: the reverb as it was. B: the new plate, much lighter for the phone. Tap them while it plays.'
+            : 'Tap A and B while it plays. Then say which is better.'
       ),
       seg(
         [
@@ -2645,7 +2659,7 @@ function cmpSheet() {
       row(
         btn('COPY', async () => {
           const R2 = cmpLoad(),
-            nm = (p, i) => (SOUNDS[p].find(x => x[0] === i) || [i, i])[1],
+            nm = (p, i) => (p === 'verb' ? 'REVERB (LIGHT)' : (SOUNDS[p].find(x => x[0] === i) || [i, i])[1]),
             txt = Object.entries(CMP)
               .flatMap(([p, [, , ids]]) =>
                 ids.map(

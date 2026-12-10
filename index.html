@@ -7065,6 +7065,53 @@ function MI_OUT_OF(m) {
   return -1;
 }
 registerProcessor('disco-engine', DiscoEngine);
+/* v1.436 THE PLATE (LIGHT engine): a Dattorro plate reverb, a few delay lines that feed each other, at a small part of the cost of the
+   browser's convolution reverb. Mono in, stereo out: 180 Hz cut, a little pre-delay, input diffusion, a figure-eight tank with damped highs,
+   tuned to about 1.1 s. Lengths are the paper's (29761 Hz), scaled to the rate */
+class DdPlate extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    const k = SR / 29761, L = n => Math.max(1, Math.round(n * k)), D = n => ({ b: new Float32Array(L(n) + 2), n: L(n), i: 0 });
+    this.pre = D(330); this.ap = [D(142), D(107), D(379), D(277)]; this.apG = [0.75, 0.75, 0.625, 0.625];
+    this.a1 = D(672); this.d1 = D(4453); this.a2 = D(1800); this.d2 = D(3720);
+    this.b1 = D(908); this.e1 = D(4217); this.b2 = D(2656); this.e2 = D(3163);
+    this.k = k; this.hp = 0; this.hx = 0; this.bw = 0; this.dA = 0; this.dB = 0;
+    this.hpA = Math.exp((-2 * Math.PI * 180) / SR);
+    this.decay = 0.3; this.damp = 0.42; this.band = 0.62; this.out = 0.32; /* level and length matched to the convolution reverb (1.1 s) */
+  }
+  static rd(d, o) { let j = d.i - (o % d.n); if (j < 0) j += d.n; return d.b[j]; }
+  static wr(d, x) { d.b[d.i] = x; if (++d.i >= d.n) d.i = 0; }
+  static ap(d, x, g) { const z = d.b[d.i], v = x + g * z; d.b[d.i] = v; if (++d.i >= d.n) d.i = 0; return z - g * v; }
+  process(inputs, outputs) {
+    const I = inputs[0], O = outputs[0];
+    if (!O || !O[0]) return true;
+    const oL = O[0], oR = O[1] || O[0], n = oL.length, inL = I && I[0], inR = I && (I[1] || I[0]);
+    const R = DdPlate.rd, W = DdPlate.wr, A = DdPlate.ap, k = this.k, T = x => Math.round(x * k);
+    const { pre, ap, apG, a1, d1, a2, d2, b1, e1, b2, e2 } = this;
+    const t = [T(266), T(2974), T(1913), T(1996), T(1990), T(187), T(1066), T(353), T(3627), T(1228), T(2673), T(2111), T(335), T(121)];
+    let { hp, hx, bw, dA, dB } = this;
+    const hpA = this.hpA, dec = this.decay, dmp = this.damp, band = this.band, g = this.out;
+    for (let i = 0; i < n; i++) {
+      const x = inL ? 0.5 * (inL[i] + inR[i]) : 0;
+      hp = hpA * (hp + x - hx); hx = x; /* 180 Hz high-pass */
+      const p = pre.b[pre.i]; W(pre, hp);
+      bw += band * (p - bw);
+      let y = bw;
+      for (let q = 0; q < 4; q++) y = A(ap[q], y, apG[q]);
+      /* the tank: two branches, each feeding the other */
+      const fa = y + dec * e2.b[e2.i], fb = y + dec * d2.b[d2.i];
+      let u = A(a1, fa, -0.7); W(d1, u); u = d1.b[d1.i];
+      dA += (1 - dmp) * (u - dA); u = A(a2, dA * dec, 0.5); W(d2, u);
+      let v = A(b1, fb, -0.7); W(e1, v); v = e1.b[e1.i];
+      dB += (1 - dmp) * (v - dB); v = A(b2, dB * dec, 0.5); W(e2, v);
+      oL[i] = g * (R(e1, t[0]) + R(e1, t[1]) - R(b2, t[2]) + R(e2, t[3]) - R(d1, t[4]) - R(a2, t[5]) - R(d2, t[6]));
+      oR[i] = g * (R(d1, t[7]) + R(d1, t[8]) - R(a2, t[9]) + R(d2, t[10]) - R(e1, t[11]) - R(b2, t[12]) - R(e2, t[13]));
+    }
+    Object.assign(this, { hp, hx, bw, dA, dB });
+    return true;
+  }
+}
+registerProcessor('dd-plate', DdPlate);
 /* v0.198 sample recorder: starts on the exact frame of a bar, so the sample's start point is spot on */
 class DdRec extends AudioWorkletProcessor {
   constructor(o) { super(); const p = o.processorOptions; this.t0 = p.t0; this.N = p.n; this.L = new Float32Array(this.N); this.R = new Float32Array(this.N); this.n = 0; this.done = false; }
@@ -7557,7 +7604,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.435';
+const VERSION = '1.436';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19028,7 +19075,7 @@ function ensureAudio() {
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
-      lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
+      lead: 0.48 /* v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
     }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
@@ -19313,12 +19360,17 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
+  /* v1.436 every way into the reverb meets here; verbPick sends it to the convolution reverb or to the plate (LIGHT) */
+  M.verbIn = G(1);
+  M.verbIn.connect(M.verb);
+  M.verbOn = 'conv';
   /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
      hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
   irSet(M.verb, 'space', spaceIR);
   /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut
     .connect(M.verbSend)
-    .connect(M.verb)
+    .connect(M.verbIn);
+  M.verb
     .connect(BQ('highpass', 240, 0.6))
     .connect((M.verbRet = G(1)))
     .connect(
@@ -19326,7 +19378,7 @@ function ensureAudio() {
     ); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
-    M.post.hstr.connect(M.hsHall).connect(M.verb);
+    M.post.hstr.connect(M.hsHall).connect(M.verbIn);
   }
   /* space: slapback on the guitar (opposite side), a bright plate on chords, strings and hook */
   {
@@ -19343,7 +19395,7 @@ function ensureAudio() {
       g = G(0.45);
     M.plate = G(1);
     M.plateOut = g;
-    M.plate.connect(hp).connect(g).connect(M.verb);
+    M.plate.connect(hp).connect(g).connect(M.verbIn);
   }
   /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
   M.snSend.connect(M.plate);
@@ -19989,6 +20041,32 @@ function fxFiltRoute(v, t, tc) {
     },
     (Math.max(0, (t || ctx.currentTime) - ctx.currentTime) + 7 * (tc || 0.05)) * 1000 + 200
   );
+}
+/* v1.436 THE PLATE on LIGHT (the engine's dd-plate, made in initMI): the convolution reverb is then out of the path, so the browser skips it.
+   COMPARE can switch back in this browser (dd_verbab = 0). RICH and export keep the convolution reverb */
+const verbNew = () => {
+  try {
+    return localStorage.getItem('dd_verbab') !== '0';
+  } catch (e) {
+    return true;
+  }
+};
+function verbPick() {
+  if (!M.verbIn) return;
+  const want = M.plateR && ecoFx() && verbNew() ? 'plate' : 'conv';
+  if (want === M.verbOn) return;
+  try {
+    if (want === 'plate') {
+      M.verbIn.connect(M.plateR);
+      M.verbIn.disconnect(M.verb);
+    } else {
+      M.verbIn.connect(M.verb);
+      if (M.plateR) M.verbIn.disconnect(M.plateR);
+    }
+    M.verbOn = want;
+  } catch (e) {
+    quiet(e);
+  }
 }
 function monoLows(dest) {
   /* v1.433 the lows in mono, done on the side signal only: below 120 Hz the side (L-R) is filtered out (24 dB/oct, one channel),
@@ -20651,11 +20729,12 @@ function renderKit(name) {
     const n = DSP.bp(DSP.noise(N(tail + 0.2)), bf, 1.1);
     return DSP.norm(
       DSP.env(n, t => {
-        const b = [0, 0.011, 0.021, 0.031].reduce(
-          (s, o) => s + (t >= o && t < o + 0.009 ? Math.exp(-(t - o) / 0.003) : 0),
+        /* v1.436 Wim: claps too smeared. Three hand hits inside 16 ms (were four over 31 ms) and a 30% shorter tail: it snaps, it does not ring */
+        const b = [0, 0.008, 0.016].reduce(
+          (s, o) => s + (t >= o && t < o + 0.007 ? Math.exp(-(t - o) / 0.0025) : 0),
           0
         );
-        return b + (t >= 0.031 ? 0.85 * Math.exp(-(t - 0.031) / tail) : 0);
+        return b + (t >= 0.016 ? 0.85 * Math.exp(-(t - 0.016) / (tail * 0.7)) : 0);
       }),
       0.9
     );
@@ -21628,7 +21707,9 @@ function clap(t, vel, pan) {
   hit('clap', t, vel * 0.6, pan || 0, M.drums, true);
   hit.inner = 1;
   try {
-    hit('clap', t + 0.019, vel * 0.6 * 0.55, (pan || 0) + (Math.random() < 0.5 ? 0.15 : -0.15), M.drums, true);
+    /* v1.436 Wim: claps sometimes too wide. The second clap only on an accented one (about 1 in 4), 12 ms later, 3 dB softer, nearly centred */
+    if (vel > 0.85 && Math.random() < 0.3)
+      hit('clap', t + 0.012, vel * 0.6 * 0.39, (pan || 0) + (Math.random() < 0.5 ? 0.05 : -0.05), M.drums, true);
     if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.414 CLAP: more plate when long */
   } finally {
     hit.inner = 0;
@@ -23696,7 +23777,22 @@ async function initMI() {
       quiet(e);
     }
   }
-  if (!ok || S.light) return;
+  if (!ok) return;
+  /* v1.436 the plate reverb (LIGHT) */
+  try {
+    if (M.verbRet && !M.plateR) {
+      M.plateR = new AudioWorkletNode(ctx, 'dd-plate', {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [2]
+      });
+      M.plateR.connect(M.verbRet);
+      verbPick();
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  if (S.light) return;
   try {
     const n = new AudioWorkletNode(ctx, 'disco-engine', {
       numberOfInputs: 0,
@@ -40964,7 +41060,12 @@ const PLAY = {
       if (kname === '707' && e.ch && S.players.perc.dens > 0.5) tamb(t + x.sw + x.jit(), 0.5 * x.hv());
       if (!(b && (b.roll || b.thin || b.hatsOnly || hT))) {
         if (e.sn) snare(t + fs + x.jit() * 0.3, sk * e.sn * (kname === '909' ? 0.85 : 1));
-        if (e.cp) clap(t + fs + clapOff() + x.jit() * 0.3, sk * e.cp, kname === '909' ? Math.random() * 0.6 - 0.3 : 0);
+        if (e.cp)
+          clap(
+            t + fs + clapOff() + x.jit() * 0.3,
+            sk * e.cp,
+            kname === '909' ? Math.random() * 0.16 - 0.08 : 0
+          ); /* v1.436 the 909 clap wandered ±0.3: too wide (Wim), now ±0.08 */
         if ((e.cp || e.sn) && M.bassDuck && bassStyle() !== 'pulse') {
           M.bassDuck.gain.setTargetAtTime(0.84, t + fs, 0.003);
           M.bassDuck.gain.setTargetAtTime(1, t + fs + 0.02, 0.06);
@@ -50984,7 +51085,9 @@ function menuSheet() {
    The layer plays loud with only the drums under it; A and B switch the engine live; a verdict per sound goes into one list to paste in the chat */
 const CMP = {
   bass: ['dd_bassab', () => bassMode() >= 1, ['round', 'steel', 'slap', 'mutedx']],
-  hstr: ['dd_strab', strV2, ['philly', 'violins']]
+  hstr: ['dd_strab', strV2, ['philly', 'violins']],
+  /* v1.436 the plate reverb against the convolution reverb (LIGHT engine): the whole groove plays */
+  verb: ['dd_verbab', verbNew, ['plate']]
 };
 const CMP_KEY = 'dd_cmp';
 let cmpP = 'bass',
@@ -51004,6 +51107,7 @@ function cmpSet(p, v) {
     quiet(e);
   }
   miCfg();
+  verbPick();
 }
 function cmpSheet() {
   ensureAudio();
@@ -51018,9 +51122,14 @@ function cmpSheet() {
     };
   const [, on, L] = CMP[cmpP],
     id = L[cmpI],
-    name = (SOUNDS[cmpP].find(x => x[0] === id) || [id, id])[1];
-  /* the layer needs a card to play; then only it and the drums */
-  ['drums', cmpP].forEach(p => {
+    vb = cmpP === 'verb',
+    name = vb
+      ? ecoFx()
+        ? 'REVERB · LIGHT engine'
+        : 'REVERB · switch to LIGHT in SETTINGS'
+      : (SOUNDS[cmpP].find(x => x[0] === id) || [id, id])[1];
+  /* the layer needs a card to play; then only it and the drums (the reverb: the whole groove) */
+  (vb ? [] : ['drums', cmpP]).forEach(p => {
     if (!S.walk.cur[p])
       try {
         applyCard(deal(p)[0]);
@@ -51040,9 +51149,11 @@ function cmpSheet() {
     dropCache('hstr');
   }
   S.solo = null;
-  PL.forEach(p => (S.players[p].mute = p !== 'drums' && p !== cmpP));
-  S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
-  if (sndId(cmpP) !== id) setSnd(cmpP, id);
+  PL.forEach(p => (S.players[p].mute = vb ? cmpWas.mute[p] : p !== 'drums' && p !== cmpP));
+  if (!vb) {
+    S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
+    if (sndId(cmpP) !== id) setSnd(cmpP, id);
+  }
   if (!S.playing) start();
   sheet(b => {
     const R = cmpLoad(),
@@ -51061,7 +51172,8 @@ function cmpSheet() {
       seg(
         [
           ['bass', 'BASS'],
-          ['hstr', 'STRINGS']
+          ['hstr', 'STRINGS'],
+          ['verb', 'REVERB']
         ],
         cmpP,
         v => {
@@ -51077,8 +51189,9 @@ function cmpSheet() {
           1 +
           ' / ' +
           L.length +
-          ' · only the sounds that changed · drums + ' +
-          (cmpP === 'bass' ? 'bass' : 'strings')
+          (vb
+            ? ' · the whole groove'
+            : ' · only the sounds that changed · drums + ' + (cmpP === 'bass' ? 'bass' : 'strings'))
       ),
       el('p', 'rname', name),
       seg(
@@ -51099,7 +51212,9 @@ function cmpSheet() {
         'minehint',
         cmpP === 'bass'
           ? 'B keeps the old character (the string is a light layer). C puts the string in front. Tap them while it plays.'
-          : 'Tap A and B while it plays. Then say which is better.'
+          : vb
+            ? 'A: the reverb as it was. B: the new plate, much lighter for the phone. Tap them while it plays.'
+            : 'Tap A and B while it plays. Then say which is better.'
       ),
       seg(
         [
@@ -51139,7 +51254,7 @@ function cmpSheet() {
       row(
         btn('COPY', async () => {
           const R2 = cmpLoad(),
-            nm = (p, i) => (SOUNDS[p].find(x => x[0] === i) || [i, i])[1],
+            nm = (p, i) => (p === 'verb' ? 'REVERB (LIGHT)' : (SOUNDS[p].find(x => x[0] === i) || [i, i])[1]),
             txt = Object.entries(CMP)
               .flatMap(([p, [, , ids]]) =>
                 ids.map(

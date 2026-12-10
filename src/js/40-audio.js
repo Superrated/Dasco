@@ -627,7 +627,7 @@ function ensureAudio() {
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
-      lead: 0.57 /* v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
+      lead: 0.48 /* v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
     }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
@@ -912,12 +912,17 @@ function ensureAudio() {
   M.echo.connect(M.echoOut).connect(M.master);
   M.verbSend = G(0);
   M.verb = ctx.createConvolver();
+  /* v1.436 every way into the reverb meets here; verbPick sends it to the convolution reverb or to the plate (LIGHT) */
+  M.verbIn = G(1);
+  M.verbIn.connect(M.verb);
+  M.verbOn = 'conv';
   /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
      hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
   irSet(M.verb, 'space', spaceIR);
   /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut
     .connect(M.verbSend)
-    .connect(M.verb)
+    .connect(M.verbIn);
+  M.verb
     .connect(BQ('highpass', 240, 0.6))
     .connect((M.verbRet = G(1)))
     .connect(
@@ -925,7 +930,7 @@ function ensureAudio() {
     ); /* v1.409 no hall below 200 Hz: a clean bottom (v1.425 240 Hz: the plate's sources sat higher) */
   /* v1.0: the strings always sit a little in the hall, like a real section on a stage */ if (M.post && M.post.hstr) {
     M.hsHall = G(0.1);
-    M.post.hstr.connect(M.hsHall).connect(M.verb);
+    M.post.hstr.connect(M.hsHall).connect(M.verbIn);
   }
   /* space: slapback on the guitar (opposite side), a bright plate on chords, strings and hook */
   {
@@ -942,7 +947,7 @@ function ensureAudio() {
       g = G(0.45);
     M.plate = G(1);
     M.plateOut = g;
-    M.plate.connect(hp).connect(g).connect(M.verb);
+    M.plate.connect(hp).connect(g).connect(M.verbIn);
   }
   /* v0.178: the snare and clap feed the long plate (short dry kick against a big reverb backbeat) */ M.snSend = G(0.6);
   M.snSend.connect(M.plate);
@@ -1588,6 +1593,32 @@ function fxFiltRoute(v, t, tc) {
     },
     (Math.max(0, (t || ctx.currentTime) - ctx.currentTime) + 7 * (tc || 0.05)) * 1000 + 200
   );
+}
+/* v1.436 THE PLATE on LIGHT (the engine's dd-plate, made in initMI): the convolution reverb is then out of the path, so the browser skips it.
+   COMPARE can switch back in this browser (dd_verbab = 0). RICH and export keep the convolution reverb */
+const verbNew = () => {
+  try {
+    return localStorage.getItem('dd_verbab') !== '0';
+  } catch (e) {
+    return true;
+  }
+};
+function verbPick() {
+  if (!M.verbIn) return;
+  const want = M.plateR && ecoFx() && verbNew() ? 'plate' : 'conv';
+  if (want === M.verbOn) return;
+  try {
+    if (want === 'plate') {
+      M.verbIn.connect(M.plateR);
+      M.verbIn.disconnect(M.verb);
+    } else {
+      M.verbIn.connect(M.verb);
+      if (M.plateR) M.verbIn.disconnect(M.plateR);
+    }
+    M.verbOn = want;
+  } catch (e) {
+    quiet(e);
+  }
 }
 function monoLows(dest) {
   /* v1.433 the lows in mono, done on the side signal only: below 120 Hz the side (L-R) is filtered out (24 dB/oct, one channel),

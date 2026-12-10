@@ -1066,7 +1066,12 @@ const PLAY = {
       if (kname === '707' && e.ch && S.players.perc.dens > 0.5) tamb(t + x.sw + x.jit(), 0.5 * x.hv());
       if (!(b && (b.roll || b.thin || b.hatsOnly || hT))) {
         if (e.sn) snare(t + fs + x.jit() * 0.3, sk * e.sn * (kname === '909' ? 0.85 : 1));
-        if (e.cp) clap(t + fs + clapOff() + x.jit() * 0.3, sk * e.cp, kname === '909' ? Math.random() * 0.6 - 0.3 : 0);
+        if (e.cp)
+          clap(
+            t + fs + clapOff() + x.jit() * 0.3,
+            sk * e.cp,
+            kname === '909' ? Math.random() * 0.16 - 0.08 : 0
+          ); /* v1.436 the 909 clap wandered ±0.3: too wide (Wim), now ±0.08 */
         if ((e.cp || e.sn) && M.bassDuck && bassStyle() !== 'pulse') {
           M.bassDuck.gain.setTargetAtTime(0.84, t + fs, 0.003);
           M.bassDuck.gain.setTargetAtTime(1, t + fs + 0.02, 0.06);

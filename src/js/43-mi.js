@@ -74,7 +74,22 @@ async function initMI() {
       quiet(e);
     }
   }
-  if (!ok || S.light) return;
+  if (!ok) return;
+  /* v1.436 the plate reverb (LIGHT) */
+  try {
+    if (M.verbRet && !M.plateR) {
+      M.plateR = new AudioWorkletNode(ctx, 'dd-plate', {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [2]
+      });
+      M.plateR.connect(M.verbRet);
+      verbPick();
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  if (S.light) return;
   try {
     const n = new AudioWorkletNode(ctx, 'disco-engine', {
       numberOfInputs: 0,
