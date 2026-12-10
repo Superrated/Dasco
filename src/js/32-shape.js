@@ -65,8 +65,15 @@ function shapeNodes(p, n) {
   M.att[p] = G(1);
   M.tLo[p] = BQ('lowshelf', 220, 0.7);
   M.tHi[p] = BQ('highshelf', 2600, 0.7);
+  /* v1.427 the two TONE shelves are only in the path when TONE is turned: at 0 dB they change nothing and still cost two filters per part */
+  M.tOut = M.tOut || {};
+  M.tOn = M.tOn || {};
+  M.tOut[p] = G(1);
+  M.tLo[p].connect(M.tHi[p]);
+  M.tOn[p] = null;
+  n.connect(M.att[p]);
   applyTone(p);
-  return n.connect(M.att[p]).connect(M.tLo[p]).connect(M.tHi[p]);
+  return M.tOut[p];
 }
 /* strings: the string-machine sounds take TONE inside each note; the plucked and struck ones (pizzicato, harp, glass, orchestra hit) take it on the channel, like the other parts */
 function applyTone(p) {
@@ -74,6 +81,22 @@ function applyTone(p) {
   const t = p === 'hstr' && !strP().stab ? 0 : toneT(p);
   M.tLo[p].gain.value = -t * 5;
   M.tHi[p].gain.value = t * 7;
+  /* v1.427 in or out of the path (see shapeNodes) */
+  const on = t !== 0;
+  if (!M.tOut || !M.tOut[p] || M.tOn[p] === on) return;
+  try {
+    if (M.tOn[p] === true) {
+      M.att[p].disconnect(M.tLo[p]);
+      M.tHi[p].disconnect(M.tOut[p]);
+    } else if (M.tOn[p] === false) M.att[p].disconnect(M.tOut[p]);
+    if (on) {
+      M.att[p].connect(M.tLo[p]);
+      M.tHi[p].connect(M.tOut[p]);
+    } else M.att[p].connect(M.tOut[p]);
+    M.tOn[p] = on;
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* TONE and EVOLVE for the four soft/glassy string voices: a brightness factor on their filter */
 const strCm = () => Math.pow(2, 1.3 * toneT('hstr') + ((S.evoNow && S.evoNow.hstr) || 0));

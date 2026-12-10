@@ -492,7 +492,7 @@ async def load_and_stutters_per_engine(b, url):
     """The PERF TEST (dev sheet in MENU). LIVE on RICH: a full groove (every part, dealt from a seed) starts cold and plays, then ten loads while it
     plays (a new card for every part, a new key, a new tempo, a whole other groove), seven cards tapped in a second and three song block changes:
     no stutters, no audio stalls, a planning margin above zero, no long screen freezes. COST: the groove is rendered offline twice per setup (RICH,
-    LIGHT, LIGHTEST, each part left out, no reverbs, idle): every render works, every cost is positive, and your engine and groove come back.
+    LIGHT, the song PEAK, each part left out, no reverbs, idle): every render works, every cost is positive, and your engine and groove come back.
     A headless PC is far faster than a phone and its timings wobble: the numbers to read are printed, not checked."""
     pg = await page(b, url)
     before = await pg.evaluate('({e:S.engSet,l:S.lite,x:S.light,m:S.mode})')
@@ -507,9 +507,9 @@ async def load_and_stutters_per_engine(b, url):
     check(L['margin'] is None or L['margin'] > 40, f"live: planning margin only {L['margin']} ms")
     check(L['freeze']['v'] < 250 and r['steadyWorst'] < 250, f"live: the screen froze ({L['freeze']}, steady {r['steadyWorst']} ms)")
     check(not r['errs'], f"renders failed: {r['errs']}")
-    check(len(r['keys']) == 14 and all(n == 2 for n in r['runs']), f"renders: {r['keys']} runs {r['runs']}")
+    check(len(r['keys']) == 13 and all(n == 2 for n in r['runs']), f"renders: {r['keys']} runs {r['runs']}")
     check(r['rich'] and 0 < r['rich']['audio'] < 1000 and r['rich']['main'] > 0, f"RICH cost {r['rich']}")
-    check(len(r['rows'][0]) == 4 and len(r['rows'][1]) == 10, f"cost table rows {r['rows']}")
+    check(len(r['rows'][0]) == 3 and len(r['rows'][1]) == 10, f"cost table rows {r['rows']}")
     check([x['hint'] for x in r['lat']] == ['playback', 'balanced', 'interactive'] and r['hint'] == 'playback', f"latency probe {r['lat']}, hint after {r['hint']}")
     check(r['after'] == before and not r['playing'], f"engine, mode or playing state not put back: {before} -> {r['after']}")
     check(not pg.errs, f'page errors {pg.errs[:3]}')

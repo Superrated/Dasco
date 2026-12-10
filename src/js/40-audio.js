@@ -3,7 +3,7 @@ const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 
 /* v1.312 ENGINE: RICH (everything), LIGHT (for budget and older phones: every voice stays, only the heavy effects get lighter:
    the hall, plate and drum room in mono and shorter, the chord ensemble with one voice instead of three, the guitar drive without oversampling,
    and the planner a little further ahead) and LIGHTEST (the old LIGHT: no Mutable Instruments voices at all, for the weakest phones).
-   S.lite = LIGHT, S.light = LIGHTEST. Never while rendering: an export (OFFCTX) always uses the full engine.
+   S.lite = LIGHT, S.light = LIGHTEST (v1.427 no longer offered; only the PERF TEST switches it on, to measure). Never while rendering: an export (OFFCTX) always uses the full engine.
    A phone with 4 cores or less, or 3 GB of memory or less, starts on LIGHT until you pick yourself (S.engSet). */
 const WEAK_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
@@ -45,20 +45,32 @@ let PERF_OFF = null;
    tries all three (perfLatency) to see how low it can safely go.
    v1.426 LOW LATENCY: 'interactive' (on Wim's phone 29 ms instead of 64 ms from tap to sound, no stutters), except on a weak phone or when this
    phone already had to fall back (latWatch, dd_lat in localStorage) */
-let LAT_HINT = (() => {
+/* v1.427 your choice in SETTINGS (dd_latpref: auto, fast, safe) decides; AUTO is fast unless the phone has 4 cores or fewer or has had to fall
+   back (dd_lat). The memory check (WEAK_DEV) no longer counts here: Chrome rounds the memory down, so strong phones were treated as weak.
+   Returns [buffer, why] */
+function latPick() {
+  let pref = 'auto',
+    fb = false;
   try {
-    if (localStorage.getItem('dd_lat') === 'playback') return 'playback';
+    pref = localStorage.getItem('dd_latpref') || 'auto';
+    fb = localStorage.getItem('dd_lat') === 'playback';
   } catch (e) {
     quiet(e);
   }
-  return WEAK_DEV ? 'playback' : 'interactive';
-})();
+  const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8;
+  if (pref === 'fast') return ['interactive', 'your choice'];
+  if (pref === 'safe') return ['playback', 'your choice'];
+  if (cores <= 4) return ['playback', 'auto, ' + cores + ' cores'];
+  if (fb) return ['playback', 'auto, after two hiccups'];
+  return ['interactive', 'auto'];
+}
+let [LAT_HINT, LAT_WHY] = latPick();
 let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
 /* v1.426 SAFE FALLBACK: while playing, the audio clock is compared with the wall clock every planner tick. When the sound engine runs late
    the audio clock stands still; twice within 10 s on the small buffer, and the app moves to the safe one for good on this phone */
 function latWatch() {
   const W = latWatch;
-  if (LAT_HINT === 'playback' || LAT_PERF || !ctx || OFFCTX || document.hidden || ctx.state !== 'running') {
+  if (LAT_HINT === 'playback' || LAT_WHY !== 'auto' || LAT_PERF || !ctx || OFFCTX || document.hidden || ctx.state !== 'running') {
     W.w = null;
     return;
   }
@@ -72,6 +84,7 @@ function latWatch() {
         W.n = [];
         W.w = null;
         LAT_HINT = 'playback';
+        LAT_WHY = 'auto, after two hiccups';
         try {
           localStorage.setItem('dd_lat', 'playback');
         } catch (e) {
@@ -90,6 +103,12 @@ function latWatch() {
 }
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function ensureAudio() {
+  /* v1.427 LIGHTEST is gone: a phone that had it plays LIGHT */
+  if (S.light && !OFFCTX) {
+    S.light = false;
+    S.lite = true;
+    S.engSet = true;
+  }
   if (ctx) {
     if (!OFFCTX && ctx.state !== 'running') ctx.resume().catch(() => {});
     return;

@@ -130,15 +130,15 @@ function setSheet() {
     const vl = lab('VINTAGE');
     vl.htmlFor = 'vintR';
     const eng = el('div', 'seg');
-    /* v1.312 three engines (40-audio.js ecoFx): RICH, LIGHT (every voice, lighter effects), LIGHTEST (no Mutable Instruments voices).
-       Exports always render with the full engine */
-    const engNow = () => (S.light ? 'LIGHTEST' : ecoFx() ? 'LIGHT' : 'RICH');
-    ['RICH', 'LIGHT', 'LIGHTEST'].forEach(t => {
+    /* v1.312 engines (40-audio.js ecoFx): RICH and LIGHT (every voice, lighter effects). Exports always render with the full engine.
+       v1.427 LIGHTEST (no Mutable Instruments voices) is gone: it changed the sound a lot for little; a phone that had it plays LIGHT */
+    const engNow = () => (ecoFx() ? 'LIGHT' : 'RICH');
+    ['RICH', 'LIGHT'].forEach(t => {
       const x = btn(t, () => {
         const was = engNow();
         S.engSet = true;
         S.lite = t === 'LIGHT';
-        S.light = t === 'LIGHTEST';
+        S.light = false;
         [...eng.children].forEach(c => c.classList.toggle('on', c.textContent === engNow()));
         saveSoon();
         if (was !== t && ctx) resetAudio(true);
@@ -193,8 +193,10 @@ function setSheet() {
       el(
         'p',
         '',
-        'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. LIGHTEST: fewer synth voices. Exports always full.'
+        'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'
       ),
+      row(lab('RESPONSE'), latSeg()),
+      el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after two hiccups. Now ' + latNow() + '.'),
       row(
         btn(
           'RESET AUDIO',
@@ -747,7 +749,7 @@ const VOX_TIPS_PAGES = [
       nothing playing (the idle cost, split into the idle synth engine and the rest). Each render is timed in two parts: main thread (the planner, schedStep, per part in PLAY) and
       audio thread (the rest of the render time). Costs are in ms per second of music: 1000 is a whole core, and the audio thread must stay far
       below that. Every render runs twice (perfRenders); the faster counts, the gap is the wobble. ---------- */
-const PERF_ENGINES = ['RICH', 'LIGHT', 'LIGHTEST'];
+const PERF_ENGINES = ['RICH', 'LIGHT']; /* v1.427 LIGHTEST is gone (base-mi still uses its switch: the cost of the idle synth engine) */
 const PERF_STALL = 50; /* ms the audio clock may stand still before it counts as a stall */
 const PERF_NAMES = {
   drums: 'drums',
@@ -1193,7 +1195,6 @@ async function perfRenders(G, O) {
     list = [
       ['RICH', 'RICH', {}],
       ['LIGHT', 'LIGHT', {}],
-      ['LIGHTEST', 'LIGHTEST', {}],
       ['PEAK', 'RICH', { blk: 6 }],
       ...all.map(p => ['-' + p, 'RICH', { mute: [p] }]),
       ['-verb', 'RICH', { noVerb: true }],
@@ -1355,7 +1356,8 @@ async function perfRun(O) {
     bpm: G0 && G0.s.bpm,
     pack: G0 && G0.s.pack,
     bars: O.bars,
-    lat: LAT_HINT
+    lat: LAT_HINT,
+    latWhy: LAT_WHY
   };
   return out;
 }
@@ -1377,7 +1379,10 @@ function perfText(res) {
         ' BPM, ' +
         I.bars +
         ' bars · audio buffer ' +
-        I.lat
+        I.lat +
+        ' (' +
+        I.latWhy +
+        ')'
     ];
   if (res.cost) {
     const [eng, parts] = perfCostRows(res.cost),
@@ -1468,7 +1473,7 @@ async function perfSheet() {
       el(
         'p',
         '',
-        "About 5 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 30 times to time every engine and part. Keep the screen on, don't touch it."
+        "About 5 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 28 times to time every engine and part. Keep the screen on, don't touch it."
       ),
       out,
       row(
@@ -1530,6 +1535,41 @@ async function perfSheet() {
     quiet(e);
   }
   sgtSay('Perf test done (copied).');
+}
+/* v1.427 RESPONSE in SETTINGS > PHONE AUDIO: AUTO, FAST or SAFE (the audio buffer, 40-audio.js latPick). Kept per phone in localStorage */
+const latNow = () => (LAT_HINT === 'interactive' ? 'FAST' : 'SAFE') + ' (' + LAT_WHY + ')';
+function latSeg() {
+  const s = el('div', 'seg'),
+    cur = () => {
+      try {
+        return localStorage.getItem('dd_latpref') || 'auto';
+      } catch (e) {
+        return 'auto';
+      }
+    };
+  [
+    ['auto', 'AUTO'],
+    ['fast', 'FAST'],
+    ['safe', 'SAFE']
+  ].forEach(([k, n]) => {
+    const x = btn(n, () => {
+      try {
+        localStorage.setItem('dd_latpref', k);
+        if (k === 'auto') localStorage.removeItem('dd_lat'); /* AUTO again: one more try on the fast buffer */
+      } catch (e) {
+        quiet(e);
+      }
+      const was = LAT_HINT;
+      [LAT_HINT, LAT_WHY] = latPick();
+      [...s.children].forEach(c => c.classList.toggle('on', c === x));
+      if (was !== LAT_HINT && ctx) resetAudio(true);
+      sgtSay('Response: ' + latNow() + '.');
+    });
+    x.style.minHeight = '42px';
+    x.classList.toggle('on', cur() === k);
+    s.append(x);
+  });
+  return s;
 }
 /* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
    COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */
