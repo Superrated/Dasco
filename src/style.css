@@ -6346,3 +6346,24 @@ header #bMenu {
 #box button.ltwait {
   opacity: 0.45;
 }
+/* v1.460 the STYLE step: the key row under the world cards */
+.wkeyrow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wkeyrow button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.wkeyrow .wkeyname {
+  flex: 1.6 1 0;
+  text-align: center;
+  font-family: var(--display);
+  color: #e9b949;
+  font-size: 18px;
+}

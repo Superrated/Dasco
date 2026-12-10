@@ -360,7 +360,10 @@ const HUM_IN = [['bass'], ['drums', 'perc'], ['keys', 'chank'], ['lead', 'hstr']
     keys: 'Chords and guitar!',
     lead: 'And the hook! Your band, your line!'
   };
+/* v1.460 Wim: humming set aside for now: no start screen (CLASSIC is the only way in), no DUM IT card. HUM_ON brings both back */
+const HUM_ON = false;
 function startScreen(again) {
+  if (!HUM_ON && !/start/.test(location.hash)) return;
   if (navigator.webdriver && !/start/.test(location.hash)) return;
   const st = $('#start');
   if (!st) return;

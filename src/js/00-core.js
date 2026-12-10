@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.456';
+const VERSION = '1.464';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -191,7 +191,8 @@ const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v1.005: chords count as picked when a chords card was picked in this groove OR the groove was saved with chords (S.chordsSet).
    A saved groove did not remember this, so an opened groove played its bass on the home chord under every chord change */
 const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
-const bassFollows = () => S.bassFollow !== false && chordsPicked();
+/* v1.460 the bass moves through the progression from the start (before any chords are picked, the groove's default one) */
+const bassFollows = () => S.bassFollow !== false;
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;
@@ -312,7 +313,7 @@ const swing = () => {
     base = S.swing != null ? S.swing : (pk && pk.swing) || ERA[S.era].swing,
     D = typeof drummer === 'function' && drummer();
   /* v1.438 the drummer's own swing on top (the whole band swings with it) */
-  return D ? Math.min(0.66, base + D.sw) : base;
+  return D ? Math.min(0.67, base + 1.5 * D.sw) : base; /* v1.458 the drummer's swing 1.5x */
 };
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */

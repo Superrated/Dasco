@@ -3,7 +3,9 @@
    The loop keeps playing with every part you have reached so far (50-sequencer.js, x.on).
    To add a card type: extend deal() for that part. To change his lines: edit SGT. */
 /* v1.438 the FEEL step is gone: the drummer (DRUMMER on the DRUMS step) sets the feel */
-const WALK = ['bpm', 'key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'pack'];
+/* v1.459 Wim: the SONG PACK step moved to SONG mode (its taster played over the groove, right where the song starts): pick the pack there */
+/* v1.460 STYLE (the Sound World with tempo, key and scale) replaces the TEMPO and KEY steps */
+const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample'];
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort = i => {
   const n = chordName(i),
@@ -26,6 +28,7 @@ function cardSub(c) {
   return c.sub;
 }
 const WLABEL = {
+  style: 'STYLE',
   bpm: 'TEMPO',
   key: 'KEY',
   drums: 'DRUMS',
@@ -42,6 +45,10 @@ const WLABEL = {
 };
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT = {
+  style: {
+    hi: 'Step one, recruit: pick your style. Tap a world to hear it, the key and the scale are under the cards!',
+    ok: ['That is the style. Hup!', 'Now we are talking.']
+  },
   bpm: {
     hi: 'Step one, recruit: how fast do we dance? Pick a tempo. Tap a card to hear it!',
     ok: ['That is the pace. Hup!', 'Feet are moving already.']
@@ -55,7 +62,7 @@ const SGT = {
     ok: ['Four on the floor! That is an ORDER!', 'Kick like you mean it, soldier!', 'Now THAT is a beat. Hup!']
   },
   bass: {
-    hi: 'Bass, private! Dum dum dum your own line with DUM IT, or pick one.',
+    hi: 'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',
     ok: ['Low end secured!', 'That bass is marching in line. Good.', 'Bass and drums, locked. At ease... almost.']
   },
   keys: {
@@ -860,6 +867,7 @@ function applyCard(c) {
   }
   if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw)
     S.swing = DRUM_ALL[c.f.tpl].sw;
+  if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
   setSnd(c.p, c.snd);
   regen(c.p); /* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
   if (false) {
@@ -928,11 +936,9 @@ function pickCard(c) {
   }
   const cur = S.walk.cur[c.p],
     again = S.qCard === c || (cur && cur.rs === c.rs && cur.title === c.title);
-  /* the KEYS switch stays off while you pick progressions */ if (
-    S.players[c.p] &&
-    S.players[c.p].mute &&
-    c.p !== 'keys'
-  ) {
+  /* v1.461 Wim: the chords could not be brought back on CHORDS. Picking any card now brings its part back, the chords too
+     (they used to stay muted while you picked progressions) */
+  if (S.players[c.p] && S.players[c.p].mute) {
     S.players[c.p].mute = false;
     dirty();
   }
@@ -992,4 +998,97 @@ function theoryBite(p) {
   } while (L.length > 1 && t === theoryBite.last);
   theoryBite.last = t;
   return t;
+}
+
+/* ---------- v1.460 THE STYLE STEP: the Sound World, the tempo and the key on one screen (it replaces TEMPO and KEY) ----------
+   Four worlds, each a whole production style: its tempo, its kit, drummer and sounds (every card after is dealt from them), its mix
+   (the era: the reverb, delays and pump) and its song packs (the first one is picked for you, SONG mode offers the others first).
+   Tap a world: the groove switches to it at once (drums, bass and chords are dealt for you if you have none yet; nothing overlaps).
+   Under the worlds: KEY ‹ › and the scale (MINOR, DORIAN, MAJOR). */
+const STYLES = [
+  { w: 'live', n: 'LIVE DISCO', d: 'a real band in a room', bpm: 116, packs: ['philly', 'sunset', 'rink'] },
+  { w: 'boogie', n: 'BOOGIE', d: 'slap bass, clav, synth brass', bpm: 108, packs: ['rink', 'garage', 'sunset'] },
+  { w: 'italo', n: 'ITALO', d: 'drum machines, arps, octave bass', bpm: 118, packs: ['italo', 'cosmic', 'munich'] },
+  {
+    w: 'french',
+    n: 'HOUSE',
+    d: 'filtered loops, pumping, piano stabs',
+    bpm: 124,
+    packs: ['paris', 'jack', 'modern', 'plateau']
+  }
+];
+const styleNow = () =>
+  STYLES.find(s => s.w === S.world) || (S.world === 'cosmic' ? STYLES[2] : S.world === 'ny' ? STYLES[3] : null);
+function dealStyles() {
+  return STYLES.map(s => ({ p: 'style', w: s.w, title: s.n, sub: s.bpm + ' BPM · ' + s.d, rs: s.bpm, short: s.d }));
+}
+function pickStyle(c) {
+  ensureAudio();
+  const st = STYLES.find(s => s.w === c.w);
+  if (!st) return;
+  S.world = st.w;
+  S.era = WORLD_ERA[st.w] || S.era;
+  S.bpm = st.bpm;
+  S.bpmSet = true;
+  S.drummer = null;
+  S.world = st.w;
+  setTempoNodes();
+  S.walk.cur.style = c;
+  S.walk.cur.bpm = { p: 'bpm', bpm: st.bpm, title: st.bpm + ' BPM', sub: st.n.toLowerCase(), rs: st.bpm };
+  try {
+    if (typeof setPack === 'function' && PACK_BY[st.packs[0]]) setPack(st.packs[0]);
+  } catch (e) {
+    quiet(e);
+  }
+  /* a start: drums, bass and chords from this world, when you have none yet (dealt to fit, as if you had walked there) */
+  const st0 = S.walk.step;
+  S.walk.step = WALK.length - 1;
+  try {
+    /* parts the STYLE step dealt (not ones you picked) are dealt again for the new world, so tapping through the worlds plays each */
+    ['drums', 'bass', 'keys'].forEach(p => {
+      if (!S.walk.cur[p] || S.walk.cur[p]._auto)
+        try {
+          const c = dealFit(p).find(c => !c.mine) || dealFit(p)[0];
+          c._auto = true;
+          applyCard(c);
+        } catch (e) {
+          quiet(e);
+        }
+    });
+  } finally {
+    S.walk.step = st0;
+  }
+  ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => delete S.walk.cards[p]);
+  if (S.playing) stop();
+  start();
+  sgtSay(st.n + '! ' + st.bpm + ' BPM, ' + st.d + '. Key and scale are under the cards.');
+  refresh();
+  refreshWalk();
+  saveSoon();
+}
+/* the key row: KEY ‹ A › and the scale chips */
+function styleKeyRow() {
+  const r = el('div', 'wkeyrow'),
+    sc = [
+      ['aeolian', 'MINOR'],
+      ['dorian', 'DORIAN'],
+      ['ionian', 'MAJOR']
+    ],
+    setK = (key, scale) => {
+      pickKey({ p: 'key', key, scale, title: nnFor(key, key, scale) + ' ' + SCALES[scale].n, rs: 1 }, true);
+      refresh();
+      refreshWalk();
+      saveSoon();
+    };
+  r.append(
+    btn('‹', () => setK((S.key + 11) % 12, S.scale)),
+    el('b', 'wkeyname', 'KEY ' + nnFor(S.key, S.key, S.scale)),
+    btn('›', () => setK((S.key + 1) % 12, S.scale))
+  );
+  sc.forEach(([k, l]) => {
+    const b = btn(l, () => setK(S.key, k));
+    if (S.scale === k) b.classList.add('on');
+    r.append(b);
+  });
+  return r;
 }

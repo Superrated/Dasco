@@ -81,7 +81,7 @@ async def walk_all_steps(b, url):
     n = await pg.evaluate('''async()=>{ensureAudio();S.mode='walk';refresh();const w=ms=>new Promise(r=>setTimeout(r,ms));
       for(let i=0;i<WALK.length;i++){goStep(i);await w(120);const c=[...document.querySelectorAll('#wcards button')];if(c[1]){c[1].click();await w(200);c[1].click();await w(200)}
         S.wTweak=true;refreshWalk();await w(120);S.wTweak=false}stop();return WALK.length}''')
-    check(n == 12, f'expected 12 walk steps, got {n}')
+    check(n == 10, f'expected 10 walk steps, got {n}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -89,7 +89,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 38, 'keys': 44, 'perc': 27, 'lead': 119, 'hstr': 37, 'bass': 102, 'packs': 11}
+    want = {'drums': 38, 'keys': 44, 'perc': 27, 'lead': 132, 'hstr': 37, 'bass': 102, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -324,7 +324,7 @@ async def drummers_set_the_band_feel(b, url):
     await pg.evaluate("()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);goStep(WALK.indexOf('drums'));refreshWalk();stop()}")
     r = await pg.evaluate("""()=>{const out=[];const B=document.querySelector('#wdrummer');for(let i=0;i<4;i++){B.click();out.push([drummerOf(),feelMs('sn'),swing(),human()])}
       S.drummer=null;S.feel={sn:12};const own=[drummerOf(),feelMs('sn')];S.feel={};return {out,own,steps:WALK.length,hasFeel:WALK.includes('feel'),vis:!B.hidden}}""")
-    check(r['steps'] == 12 and not r['hasFeel'] and r['vis'], f"steps {r}")
+    check(r['steps'] == 10 and not r['hasFeel'] and r['vis'], f"steps {r}")
     check(len({x[0] for x in r['out']}) == 4, f"four drummers: {r['out']}")
     check(len({x[1] for x in r['out']}) >= 3, f"timing differs: {r['out']}")
     check(r['own'] == [None, 12], f"own FEEL kept: {r['own']}")
@@ -476,11 +476,11 @@ async def phone_layout(b, url):
 
 @test
 async def pack_cards_fit(b, url):
-    """Song pack cards: the title, picture and tags all sit inside the card (nothing clipped)."""
+    """v1.459 the song pack is picked in SONG mode (no PACK step): the pack sheet fits the phone, nothing clipped, no scrolling."""
     for w, h in [(360, 640), (390, 844)]:
         pg = await page(b, url, w, h)
-        bad = await pg.evaluate('''()=>{S.mode='walk';refresh();goStep(WALK.indexOf('pack'));refreshWalk();const out=[];
-          document.querySelectorAll('#wcards .wcard').forEach(c=>{const cr=c.getBoundingClientRect();c.querySelectorAll('b,small,.pkmini,.pkmini span').forEach(x=>{const r=x.getBoundingClientRect();if(r.width&&(r.bottom>cr.bottom+1||r.right>cr.right+1||x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+3))out.push((c.textContent||'').trim().slice(0,12)+':'+x.tagName+':'+Math.round(r.bottom-cr.bottom)+'/'+Math.round(r.right-cr.right)+'/'+x.scrollHeight+'/'+x.clientHeight+':'+getComputedStyle(x).whiteSpace+':'+getComputedStyle(x).fontSize)})});return [...new Set(out)]}''')
+        bad = await pg.evaluate('''()=>{enterTrack();refresh();packSheet();const out=[];const bx=document.querySelector('#box');if(bx.scrollHeight>bx.clientHeight+2)out.push('sheet scrolls');
+          document.querySelectorAll('#box .packtags span, #box h2').forEach(c=>{const cr=c.getBoundingClientRect();c.querySelectorAll('b,small,.pkmini,.pkmini span').forEach(x=>{const r=x.getBoundingClientRect();if(r.width&&(r.bottom>cr.bottom+1||r.right>cr.right+1||x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+3))out.push((c.textContent||'').trim().slice(0,12)+':'+x.tagName+':'+Math.round(r.bottom-cr.bottom)+'/'+Math.round(r.right-cr.right)+'/'+x.scrollHeight+'/'+x.clientHeight+':'+getComputedStyle(x).whiteSpace+':'+getComputedStyle(x).fontSize)})});return [...new Set(out)]}''')
         check(not bad, f'{w}x{h}: {bad}')
         await pg.close()
 

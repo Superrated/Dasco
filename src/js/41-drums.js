@@ -1153,11 +1153,10 @@ function hit(name, t, vel, pan, bus, room) {
     /* v1.414 CLAP knob: tone (played up to 3 semitones lower or higher) and length (the tail cut to 35%, or rung out with more plate in clap()) */
     const v = kn('drums', 'clap', 0.5);
     s.playbackRate.value *= Math.pow(2, ((v - 0.5) * 6) / 12);
-    const dur = b.duration / s.playbackRate.value;
-    if (v < 0.48) {
-      const f = 0.35 + 0.65 * (v / 0.48);
-      g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
-    }
+    const dur = b.duration / s.playbackRate.value,
+      /* v1.457 Wim: claps sometimes too long. Every clap is now cut to 55% of its sample (the knob still shortens it, or lets it ring longer) */
+      f = (v < 0.48 ? 0.35 + 0.65 * (v / 0.48) : 1 + (v - 0.48) * 0.8) * 0.55;
+    if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
   }
   if (name === 'snare' && !isP && typeof kn === 'function') {
     /* v1.448 Wim: the snares rang too long. Every snare is now cut to 60% of its sample (the knob still shortens it further, or lets it ring) */
@@ -1342,7 +1341,7 @@ function clap(t, vel, pan) {
     /* v1.436 Wim: claps sometimes too wide. The second clap only on an accented one (about 1 in 4), 12 ms later, 3 dB softer, nearly centred */
     if (vel > 0.85 && Math.random() < 0.3)
       hit('clap', t + 0.012, vel * 0.6 * 0.39, (pan || 0) + (Math.random() < 0.5 ? 0.05 : -0.05), M.drums, true);
-    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.414 CLAP: more plate when long */
+    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * 0.7 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.457 less plate tail (-3 dB) */ /* v1.414 CLAP: more plate when long */
   } finally {
     hit.inner = 0;
   }

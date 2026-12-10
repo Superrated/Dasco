@@ -163,7 +163,17 @@ function buildWalk() {
   });
 }
 const dealFor0 = p =>
-  p === 'bpm' ? dealBpm() : p === 'key' ? dealKeys() : p === 'pack' ? dealPacks() : SOUNDS[p] ? dealFit(p) : [];
+  p === 'style'
+    ? dealStyles()
+    : p === 'bpm'
+      ? dealBpm()
+      : p === 'key'
+        ? dealKeys()
+        : p === 'pack'
+          ? dealPacks()
+          : SOUNDS[p]
+            ? dealFit(p)
+            : [];
 /* v0.212: your saved loops are hook cards too. Sometimes one is dealt among the hooks; picking it loads the loop in place of the hook */
 let LOOP_LIST = [];
 async function refreshLoops() {
@@ -261,7 +271,7 @@ function refreshWalkNow() {
   if (S.mode !== 'walk') return;
   const i = S.walk.step,
     p = WALK[i],
-    T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm');
+    T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style');
   [...$('#wsteps').children].forEach((b, k) => {
     if (k >= WALK.length) return;
     b.classList.toggle('on', k === i);
@@ -377,8 +387,18 @@ function refreshWalkNow() {
         }
         b.append(
           el('b', '', (c.fav ? '★ ' : '') + c.title),
-          el('small', '', p === 'bpm' && c.short ? c.short : cardSub(c)),
-          p === 'bpm'
+          el(
+            'small',
+            '',
+            (p === 'bpm' || p === 'style') && c.short
+              ? p === 'style'
+                ? c.rs + ' BPM · ' + c.short
+                : c.short
+              : cardSub(c)
+          ),
+          p === 'style'
+            ? el('span')
+            : p === 'bpm'
             ? on
               ? bpmPulse(c.bpm)
               : el('span')
@@ -389,14 +409,24 @@ function refreshWalkNow() {
                 : c._pv || (c._pv = preview(c))
         );
         /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
-        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm') b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
+        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style')
+          b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
         /* v1.429 waiting for the next bar: a beat countdown (qCount in 60-ui.js) */
         if (S.qCard === c && S.playing) b.append(el('em', 'wcount', 'IN ' + (4 - Math.floor(((S.ui && S.ui.v) || 0) % 16 / 4))));
         b.addEventListener('click', () =>
-          p === 'key' ? (c.own ? keyOwnSheet(c) : pickKey(c)) : p === 'pack' ? pickPack(c) : pickCard(c)
+          p === 'style'
+            ? pickStyle(c)
+            : p === 'key'
+              ? c.own
+                ? keyOwnSheet(c)
+                : pickKey(c)
+              : p === 'pack'
+                ? pickPack(c)
+                : pickCard(c)
         );
         box.append(b);
       });
+      if (p === 'style') box.append(styleKeyRow()); /* v1.460 KEY ‹ › and the scale under the worlds */
       /* v0.182: NONE, leave this part out of the groove (no bassline, no percussion...). Picking any card brings it back. */
       /* v1.0: CHORDS has no NONE card: the cards choose the progression, the KEYS ON/OFF button (next to SOLO) mutes the chord sound and keeps the progression */
       if (PL.includes(p)) {
@@ -418,7 +448,7 @@ function refreshWalkNow() {
         }
         box.append(mineCard(p));
         /* v1.446 DUM A BASSLINE: hum it, the band's bass cards give it the groove. v1.447 the first card on BASS, across the top */
-        if (p === 'bass') {
+        if (p === 'bass' && HUM_ON) {
           const hb = el('button', 'wcard wmine wdum');
           hb.append(
             el('b', '', '🎤 DUM IT'),
@@ -466,7 +496,7 @@ function refreshWalkNow() {
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
   $('#wrate').hidden = !RATE_STEPS.includes(p) || !isDev();
-  $('#wdeal').hidden = p === 'vox' || p === 'bpm' || T;
+  $('#wdeal').hidden = p === 'vox' || p === 'bpm' || p === 'style' || T;
   $('#wdice').hidden = !PL.includes(p);
   $('#wdrummer').hidden = p !== 'drums' || !!T;
   if (p === 'drums') $('#wdrummer').textContent = 'DRUMMER: ' + ((drummer() || {}).n || 'OWN');

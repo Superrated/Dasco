@@ -7,6 +7,10 @@
    KEEP THIS LIST UP TO DATE: a new button on a layer gets a hint here, a renamed one gets its new name, a removed one loses its hint.
    [layer, button label as it starts on screen, the line]. The test sgt_hints_point_at_real_buttons fails when a hint names a button that is gone. */
 const SGT_HINTS = {
+  style: [
+    ['‹', '‹ › moves the key down and up.'],
+    ['DORIAN', 'MINOR, DORIAN, MAJOR: the mood of the key.']
+  ],
   drums: [
     ['NEW CARDS', 'NEW CARDS deals four fresh beats.'],
     ['DRUMMER', 'DRUMMER: four drummers, four styles. The whole band follows their feel.'],
@@ -20,7 +24,6 @@ const SGT_HINTS = {
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-    ['🎤 DUM IT', '🎤 DUM IT: dum dum dum a bassline, the bass player makes it groove.'],
     ['⋯ MORE', '⋯ MORE: ANSWERS HOOK and REPEATS.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
@@ -84,7 +87,6 @@ const SGT_HINTS = {
     ['WAV FILE', 'WAV FILE: load a loop from your phone.'],
     ['SAVED', 'SAVED holds the loops you kept.']
   ],
-  pack: [['NEW CARDS', 'NEW CARDS deals other packs.']]
 };
 const HINT_SEEN = 'dd_hints',
   HINT_USED = 'dd_used';

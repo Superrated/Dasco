@@ -634,11 +634,11 @@ function ensureAudio() {
   /* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them */ /* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */ M.BG =
     {
       drums: 0.425,
-      perc: 0.265,
+      perc: 0.297 /* v1.457 Wim: perc +1 dB */,
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
-      lead: 0.48 /* v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
+      lead: 0.428 /* v1.457 Wim: hooks another 1 dB lower. v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
     }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {

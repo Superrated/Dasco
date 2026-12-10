@@ -65,7 +65,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/23-string-moves.js` | String styles as written phrases (`str4`, `STR_WRITTEN`, `STR_OST`) |
 | `src/js/24-generators.js` | Part writing: `GEN.<part>(seed, density, rng)` returns the pattern. `parseBass`, pitch helpers, the arp, `balance`, `regen`, groove B (`makeB`), shaping |
 | `src/js/45-sounds.js` | **Sound presets:** `SOUNDS` (10 per part), guitar rigs `GTRP`, string presets `STRP`, percussion sets, keyboard voices, level `TRIM` |
-| `src/js/46a-cards.js` | **Groove Walk:** the steps (`WALK`), labels and names, chord vibes (`VIBES`), cards (`deal`/`card`/`applyCard`/`pickCard`) |
+| `src/js/46a-cards.js` | **Groove Walk:** the steps (`WALK`: v1.460 STYLE first, the Sound World with tempo, key and scale: `STYLES`, `pickStyle`, `styleKeyRow`; no TEMPO, KEY or PACK step), labels and names, chord vibes (`VIBES`), cards (`deal`/`card`/`applyCard`/`pickCard`) |
 | `src/js/46b-sgt-groove.js` | Sgt. Groove: his lines (`SGT`), `sgtSay`, tips |
 | `src/js/46c-walk-screen.js` | The BUILD screen (`buildWalk`, `goStep`, `refreshWalk`), the KEY step, the sound, strum and chord-rhythm sheets |
 | `src/js/46d-tweak.js` | TWEAK THIS: `kn`/`setKn`, `knobsFor(part)`, `drawKnobs`, card pictures (`preview`) |

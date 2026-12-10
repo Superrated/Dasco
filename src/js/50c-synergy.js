@@ -90,8 +90,10 @@ function voxSinging(t) {
      and how busy guitar and chords are.
    6 VOICING AS A SECTION: chords, guitar and strings leave out a note another of them is already holding at the same pitch. */
 const SEC_E = { 0: 0.45, 1: 0.5, 2: 0.6, 3: 0.66, 4: 0.82, 5: 0.35, 6: 1, 7: 0.5, 8: 0.55 },
-  SYN_ARC = [1, 0.97, 1, 1.03, 0.99, 0.97, 1.02, 1.06],
-  synGain = () => 0.86 + 0.2 * (S.synE ?? 0.72),
+  /* v1.458 Wim: too subtle. The phrase arc swings wider, and the band's level follows the energy over about 5 dB (-3 dB in a break,
+     +2 dB on the peak); below 0.5 the guitar and chords drop their in-between 16ths and the perc plays only on the 8ths */
+  SYN_ARC = [1, 0.9, 0.98, 1.08, 0.96, 0.9, 1.02, 1.12],
+  synGain = () => Math.max(0.62, 1 + 0.8 * ((S.synE ?? 0.72) - 0.72)),
   HOOK_RECENT = [];
 function pocketBar(x) {
   const P = { hook: Array(16).fill(0), acc: Array(16).fill(0) };
@@ -100,7 +102,32 @@ function pocketBar(x) {
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) hk = false;
   }
-  if (hk) {
+  /* v1.464 a hook made from the bassline has no written line: the map works its notes out from the bass pattern, the way it plays them */
+  const shH = hk ? (hookOf(S.players.lead && S.players.lead.spec) || {}).shadow : null;
+  if (hk && (shH || S.hookDbl)) {
+    const k = shH || 1,
+      Bp = x.on('bass') ? x.pat('bass') : null,
+      bon = s => {
+        const e = Bp && Bp.length ? Bp[(x.s + s) % Bp.length] : null;
+        return e && Object.keys(e).length && !e.ghost ? e : null;
+      },
+      odd = x.bar % 2 === 1;
+    let sounding = 0;
+    for (let s = 0; s < 16; s++) {
+      const e = bon(s);
+      if (e) sounding = Math.max(sounding, s + Math.max(1, Math.round(e.len || 1)));
+      const busy = s < sounding;
+      let h = 0;
+      if (k === 'glow' || k === 'twinkle') h = Bp ? 1 : 0;
+      else if (k === 'answer') h = s % 4 === 2 ? 1 : 0;
+      else if (k === 'gaps') h = !busy && s % 2 === 0 ? 1 : 0;
+      else if (k === 'echo') h = odd && s >= 8 && bon(s - 8) ? 1 : 0;
+      else if (k === 'call') h = odd && s < 8 ? 1 : 0;
+      else if (k === 'stab') h = e && s % 2 === 0 ? 1 : 0;
+      else h = busy ? 1 : 0; /* the ones that double the bass, BASS HARMONY, OCTAVE POP: where the bass sounds */
+      if (h) P.hook[s] = 1;
+    }
+  } else if (hk) {
     const L = x.pat('lead');
     if (L && L.length)
       for (let s = 0; s < 16; s++) {
@@ -148,7 +175,7 @@ function synStep(x) {
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     H = hitShape();
-  if (pb % 8 !== 3 || x.bs < H[0]) return;
+  if (pb % 4 !== 3 || x.bs < H[0]) return; /* v1.458 every 4 bars (was every 8) */
   if (
     b &&
     (b._bld ||
@@ -176,7 +203,11 @@ function bandHit(x) {
   try {
     if (x.on('drums')) {
       kick(t, 1, kn('drums', 'kick', 1));
-      clap(t, 0.9, 0);
+      clap(t, 0.95, 0);
+      /* v1.458 the drums accent it: an open hat, and a crash on the one at the end of the 8-bar phrase */
+      hat(t, true, 0.7);
+      const pb = x.b ? (x.b.i ?? S.pbar) : x.bar % 8;
+      if (pb % 8 === 7) crash(t, 0.55);
     }
     if (on.includes('bass'))
       bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + 12 * kn('bass', 'oct', 0), x.d * 1.8, {
@@ -206,7 +237,8 @@ function synAnswer(x) {
   if (!P || x.bs < 1 || x.bs > 9 || !P.hook[x.bs - 1] || P.hook[x.bs]) return;
   let gap = 0;
   for (let s = x.bs; s < 16 && !P.hook[s]; s++) gap++;
-  if (gap < 6 || (S.ansBar != null && x.bar - S.ansBar < 4 && x.bar >= S.ansBar) || voxSinging(x.t)) return;
+  if (gap < 6 || (S.ansBar != null && x.bar === S.ansBar) || voxSinging(x.t))
+    return; /* v1.458 every gap of 1.5 beats or more, once a bar (was once in 4 bars) */
   const who = x.on('hstr') && !S.players.hstr.mute ? 'hstr' : x.on('chank') && !S.players.chank.mute ? 'chank' : null;
   if (!who) return;
   const H = HOOK_RECENT.filter(h => h[0] < x.t && h[0] > x.t - 8 * x.d).slice(-3);
@@ -242,14 +274,14 @@ function synAnswer(x) {
             len: (gap - 2) * x.d * 0.8,
             /* v1.456 every field the voice engine needs: a missing reg / gain / fall made NaN and silenced the mix */
             reg: strP().reg ?? 0.62,
-            gain: 0.75 * strLv('hi'),
+            gain: 1.1 * strLv('hi'),
             fall: 0
           });
-        else stringStab(t, x.ci, [n - 12, n], 0.35);
+        else stringStab(t, x.ci, [n - 12, n], 0.6); /* v1.458 louder (was 0.35) */
       } else {
         while (n > 76) n -= 12;
         while (n < 60) n += 12;
-        chankHit(t, [n], 'l', k % 2, 0.72, x.d * (long ? (gap - 2) * 0.8 : 1.4));
+        chankHit(t, [n], 'l', k % 2, 0.95, x.d * (long ? (gap - 2) * 0.8 : 1.4));
       }
     } catch (e) {
       quiet(e);

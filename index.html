@@ -6365,6 +6365,27 @@ header #bMenu {
 #box button.ltwait {
   opacity: 0.45;
 }
+/* v1.460 the STYLE step: the key row under the world cards */
+.wkeyrow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wkeyrow button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.wkeyrow .wkeyname {
+  flex: 1.6 1 0;
+  text-align: center;
+  font-family: var(--display);
+  color: #e9b949;
+  font-size: 18px;
+}
 
 </style>
 </head>
@@ -7817,7 +7838,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.456';
+const VERSION = '1.464';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -8009,7 +8030,8 @@ const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v1.005: chords count as picked when a chords card was picked in this groove OR the groove was saved with chords (S.chordsSet).
    A saved groove did not remember this, so an opened groove played its bass on the home chord under every chord change */
 const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
-const bassFollows = () => S.bassFollow !== false && chordsPicked();
+/* v1.460 the bass moves through the progression from the start (before any chords are picked, the groove's default one) */
+const bassFollows = () => S.bassFollow !== false;
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;
@@ -8130,7 +8152,7 @@ const swing = () => {
     base = S.swing != null ? S.swing : (pk && pk.swing) || ERA[S.era].swing,
     D = typeof drummer === 'function' && drummer();
   /* v1.438 the drummer's own swing on top (the whole band swings with it) */
-  return D ? Math.min(0.66, base + D.sw) : base;
+  return D ? Math.min(0.67, base + 1.5 * D.sw) : base; /* v1.458 the drummer's swing 1.5x */
 };
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */
@@ -11914,6 +11936,50 @@ HOOK_LIB.forEach((H, i) => {
   if (F && !H.snd.some(x => F.includes(x))) H.snd = [...H.snd, F[i % F.length]];
 });
 
+/* v1.463 MORE HOOKS MADE FROM THE BASSLINE (Wim: deal them more often, with fitting variations). Worked out from the bass as it plays (bassDerived):
+   BASS HARMONY: the bass note's chord third above it, up high, on every new bass note (a second voice to the riff).
+   IN THE GAPS: the bass note up high on the 8ths where the bass rests (the hook answers the bass).
+   OCTAVE POP: the disco octaves on the bass notes, low and high in turn.
+   BASS CALL: the first half of every second bar calls back the bass notes of the bar before, up high.
+   Added last, so the hooks before them keep their numbers in old grooves */
+HOOK_LIB.push(
+  {
+    n: 'BASS HARMONY',
+    r: 'RIFF',
+    d: 'a second voice over the bass riff',
+    mode: 'chord',
+    shadow: 'third',
+    fits: ['riff', 'pulse', 'long'],
+    ev: []
+  },
+  {
+    n: 'IN THE GAPS',
+    r: 'CALL',
+    d: 'the bass note up high, where the bass rests',
+    mode: 'chord',
+    shadow: 'gaps',
+    fits: ['riff', 'pulse'],
+    ev: []
+  },
+  {
+    n: 'OCTAVE POP',
+    r: 'RIFF',
+    d: 'disco octaves on the bass notes',
+    mode: 'chord',
+    shadow: 'octpop',
+    fits: ['riff', 'pulse'],
+    ev: []
+  },
+  {
+    n: 'BASS CALL',
+    r: 'CALL',
+    d: 'calls back the bass of the bar before',
+    mode: 'chord',
+    shadow: 'call',
+    fits: ['riff', 'long'],
+    ev: []
+  }
+);
 /* ===== 22-pattern-libraries.js ===== */
 /* percussion velocity maps */
 const PERC_T = {
@@ -13367,6 +13433,11 @@ const GEN = {
     /* v0.216: sp.own = a line you wrote */ return parseBass(line, d);
   },
   chank(seed, d, r) {
+    /* v1.462 made from the bassline (see dealFit) */
+    {
+      const fb = spec('chank') && spec('chank').fromBass;
+      if (fb) return gtrFromBass(fb);
+    }
     {
       const sl = spec('chank');
       if (sl && sl.line != null && !sl.own) {
@@ -13549,6 +13620,7 @@ const GEN = {
     return p;
   },
   hstr(seed, d, r) {
+    if (spec('hstr') && spec('hstr').fromBass) return strFromBass(); /* v1.462 made from the bassline */
     {
       const so = spec('hstr');
       if (so && so.ownEv) {
@@ -14568,6 +14640,47 @@ const SHAPE = {
     return o;
   }
 };
+
+/* v1.462 MADE FROM THE BASSLINE: the bass's tone (root, third, fifth, seventh...) becomes the chord degree the guitar or the strings play */
+const BASS_DEG = { 0: 0, o: 0, l: 0, h: 0, L: 1, 2: 1, m: 1, 3: 1, 4: 2, d: 2, 5: 2, 6: 3, b: 3, 7: 3 };
+function bassEv() {
+  const B = (S.players.bass && S.players.bass.pat) || [],
+    n = Math.max(64, B.length);
+  return Array.from({ length: n }, (_, s) => B[s % (B.length || 1)]).map(e => (e && !e.ghost ? e : null));
+}
+function gtrFromBass(kind) {
+  const B = bassEv(),
+    q = Array(64).fill(null);
+  for (let s = 0; s < 64; s++) {
+    const e = B[s];
+    if (!e) continue;
+    let nx = s + 1;
+    while (nx < 64 && !B[nx]) nx++;
+    if (kind === 'chops') q[s] = { k: s % 16 === 0 ? 'R' : 'm', up: s % 2, v: s % 4 === 0 ? 0.95 : 0.75 };
+    else
+      q[s] = {
+        k: 'n',
+        ln: BASS_DEG[e.tone] ?? 0,
+        len: Math.max(1, Math.min(4, nx - s)),
+        up: s % 2,
+        v: s % 4 === 0 ? 0.92 : 0.75
+      };
+  }
+  return q;
+}
+function strFromBass() {
+  const B = bassEv(),
+    q = Array(64).fill(null),
+    beats = [];
+  for (let s = 0; s < 64; s++) if (B[s] && s % 4 === 0) beats.push(s);
+  if (!beats.length) for (let s = 0; s < 64; s += 16) beats.push(s);
+  beats.forEach((s, i) => {
+    const nx = beats[i + 1] ?? 64,
+      e = B[s] || {};
+    q[s] = { t: 'ost', c: BASS_DEG[e.tone] ?? 0, len: Math.max(2, Math.min(16, nx - s)) * 0.95 };
+  });
+  return q;
+}
 /* ===== 30-blocks.js ===== */
 /* ---------- Track step: blocks ----------
    Eight 8-bar blocks built from your hook. Tap a block and it takes over at the next 4-bar line.
@@ -18601,6 +18714,21 @@ function packSheet() {
       head,
       el('p', '', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
+    /* v1.460 the packs of your STYLE first: one tap each (‹ › still go through all of them) */
+    {
+      const st = typeof styleNow === 'function' ? styleNow() : null;
+      if (st) {
+        const r = el('div', 'row');
+        st.packs
+          .filter(id => PACK_BY[id])
+          .forEach(id => {
+            const x = btn(PACK_BY[id].n, () => go(PACKS.indexOf(PACK_BY[id]) - i));
+            if (id === pk.id) x.classList.add('on');
+            r.append(x);
+          });
+        b.append(r);
+      }
+    }
     {
       const tg = el('div', 'packtags');
       /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
@@ -19313,11 +19441,11 @@ function ensureAudio() {
   /* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them */ /* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */ M.BG =
     {
       drums: 0.425,
-      perc: 0.265,
+      perc: 0.297 /* v1.457 Wim: perc +1 dB */,
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
       chank: 0.49 /* v1.333 Wim: guitar a bit more forward (+1.5 dB) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
-      lead: 0.48 /* v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
+      lead: 0.428 /* v1.457 Wim: hooks another 1 dB lower. v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
     }; /* v1.182 Wim's groove ratings: the strings sat too far back (+2.5 dB) */ /* v0.226 part balance: measured in grooves, guitar −3.4 dB, chords +2.7 dB, strings +2 dB */
   const mkPan = (v, dest) => {
@@ -21775,11 +21903,10 @@ function hit(name, t, vel, pan, bus, room) {
     /* v1.414 CLAP knob: tone (played up to 3 semitones lower or higher) and length (the tail cut to 35%, or rung out with more plate in clap()) */
     const v = kn('drums', 'clap', 0.5);
     s.playbackRate.value *= Math.pow(2, ((v - 0.5) * 6) / 12);
-    const dur = b.duration / s.playbackRate.value;
-    if (v < 0.48) {
-      const f = 0.35 + 0.65 * (v / 0.48);
-      g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
-    }
+    const dur = b.duration / s.playbackRate.value,
+      /* v1.457 Wim: claps sometimes too long. Every clap is now cut to 55% of its sample (the knob still shortens it, or lets it ring longer) */
+      f = (v < 0.48 ? 0.35 + 0.65 * (v / 0.48) : 1 + (v - 0.48) * 0.8) * 0.55;
+    if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
   }
   if (name === 'snare' && !isP && typeof kn === 'function') {
     /* v1.448 Wim: the snares rang too long. Every snare is now cut to 60% of its sample (the knob still shortens it further, or lets it ring) */
@@ -21964,7 +22091,7 @@ function clap(t, vel, pan) {
     /* v1.436 Wim: claps sometimes too wide. The second clap only on an accented one (about 1 in 4), 12 ms later, 3 dB softer, nearly centred */
     if (vel > 0.85 && Math.random() < 0.3)
       hit('clap', t + 0.012, vel * 0.6 * 0.39, (pan || 0) + (Math.random() < 0.5 ? 0.05 : -0.05), M.drums, true);
-    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.414 CLAP: more plate when long */
+    if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * 0.7 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.457 less plate tail (-3 dB) */ /* v1.414 CLAP: more plate when long */
   } finally {
     hit.inner = 0;
   }
@@ -29031,7 +29158,9 @@ function breath(t, dest, vel) {
    The loop keeps playing with every part you have reached so far (50-sequencer.js, x.on).
    To add a card type: extend deal() for that part. To change his lines: edit SGT. */
 /* v1.438 the FEEL step is gone: the drummer (DRUMMER on the DRUMS step) sets the feel */
-const WALK = ['bpm', 'key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'pack'];
+/* v1.459 Wim: the SONG PACK step moved to SONG mode (its taster played over the groove, right where the song starts): pick the pack there */
+/* v1.460 STYLE (the Sound World with tempo, key and scale) replaces the TEMPO and KEY steps */
+const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample'];
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort = i => {
   const n = chordName(i),
@@ -29054,6 +29183,7 @@ function cardSub(c) {
   return c.sub;
 }
 const WLABEL = {
+  style: 'STYLE',
   bpm: 'TEMPO',
   key: 'KEY',
   drums: 'DRUMS',
@@ -29070,6 +29200,10 @@ const WLABEL = {
 };
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT = {
+  style: {
+    hi: 'Step one, recruit: pick your style. Tap a world to hear it, the key and the scale are under the cards!',
+    ok: ['That is the style. Hup!', 'Now we are talking.']
+  },
   bpm: {
     hi: 'Step one, recruit: how fast do we dance? Pick a tempo. Tap a card to hear it!',
     ok: ['That is the pace. Hup!', 'Feet are moving already.']
@@ -29083,7 +29217,7 @@ const SGT = {
     ok: ['Four on the floor! That is an ORDER!', 'Kick like you mean it, soldier!', 'Now THAT is a beat. Hup!']
   },
   bass: {
-    hi: 'Bass, private! Dum dum dum your own line with DUM IT, or pick one.',
+    hi: 'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',
     ok: ['Low end secured!', 'That bass is marching in line. Good.', 'Bass and drums, locked. At ease... almost.']
   },
   keys: {
@@ -29888,6 +30022,7 @@ function applyCard(c) {
   }
   if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw)
     S.swing = DRUM_ALL[c.f.tpl].sw;
+  if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
   setSnd(c.p, c.snd);
   regen(c.p); /* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
   if (false) {
@@ -29956,11 +30091,9 @@ function pickCard(c) {
   }
   const cur = S.walk.cur[c.p],
     again = S.qCard === c || (cur && cur.rs === c.rs && cur.title === c.title);
-  /* the KEYS switch stays off while you pick progressions */ if (
-    S.players[c.p] &&
-    S.players[c.p].mute &&
-    c.p !== 'keys'
-  ) {
+  /* v1.461 Wim: the chords could not be brought back on CHORDS. Picking any card now brings its part back, the chords too
+     (they used to stay muted while you picked progressions) */
+  if (S.players[c.p] && S.players[c.p].mute) {
     S.players[c.p].mute = false;
     dirty();
   }
@@ -30020,6 +30153,99 @@ function theoryBite(p) {
   } while (L.length > 1 && t === theoryBite.last);
   theoryBite.last = t;
   return t;
+}
+
+/* ---------- v1.460 THE STYLE STEP: the Sound World, the tempo and the key on one screen (it replaces TEMPO and KEY) ----------
+   Four worlds, each a whole production style: its tempo, its kit, drummer and sounds (every card after is dealt from them), its mix
+   (the era: the reverb, delays and pump) and its song packs (the first one is picked for you, SONG mode offers the others first).
+   Tap a world: the groove switches to it at once (drums, bass and chords are dealt for you if you have none yet; nothing overlaps).
+   Under the worlds: KEY ‹ › and the scale (MINOR, DORIAN, MAJOR). */
+const STYLES = [
+  { w: 'live', n: 'LIVE DISCO', d: 'a real band in a room', bpm: 116, packs: ['philly', 'sunset', 'rink'] },
+  { w: 'boogie', n: 'BOOGIE', d: 'slap bass, clav, synth brass', bpm: 108, packs: ['rink', 'garage', 'sunset'] },
+  { w: 'italo', n: 'ITALO', d: 'drum machines, arps, octave bass', bpm: 118, packs: ['italo', 'cosmic', 'munich'] },
+  {
+    w: 'french',
+    n: 'HOUSE',
+    d: 'filtered loops, pumping, piano stabs',
+    bpm: 124,
+    packs: ['paris', 'jack', 'modern', 'plateau']
+  }
+];
+const styleNow = () =>
+  STYLES.find(s => s.w === S.world) || (S.world === 'cosmic' ? STYLES[2] : S.world === 'ny' ? STYLES[3] : null);
+function dealStyles() {
+  return STYLES.map(s => ({ p: 'style', w: s.w, title: s.n, sub: s.bpm + ' BPM · ' + s.d, rs: s.bpm, short: s.d }));
+}
+function pickStyle(c) {
+  ensureAudio();
+  const st = STYLES.find(s => s.w === c.w);
+  if (!st) return;
+  S.world = st.w;
+  S.era = WORLD_ERA[st.w] || S.era;
+  S.bpm = st.bpm;
+  S.bpmSet = true;
+  S.drummer = null;
+  S.world = st.w;
+  setTempoNodes();
+  S.walk.cur.style = c;
+  S.walk.cur.bpm = { p: 'bpm', bpm: st.bpm, title: st.bpm + ' BPM', sub: st.n.toLowerCase(), rs: st.bpm };
+  try {
+    if (typeof setPack === 'function' && PACK_BY[st.packs[0]]) setPack(st.packs[0]);
+  } catch (e) {
+    quiet(e);
+  }
+  /* a start: drums, bass and chords from this world, when you have none yet (dealt to fit, as if you had walked there) */
+  const st0 = S.walk.step;
+  S.walk.step = WALK.length - 1;
+  try {
+    /* parts the STYLE step dealt (not ones you picked) are dealt again for the new world, so tapping through the worlds plays each */
+    ['drums', 'bass', 'keys'].forEach(p => {
+      if (!S.walk.cur[p] || S.walk.cur[p]._auto)
+        try {
+          const c = dealFit(p).find(c => !c.mine) || dealFit(p)[0];
+          c._auto = true;
+          applyCard(c);
+        } catch (e) {
+          quiet(e);
+        }
+    });
+  } finally {
+    S.walk.step = st0;
+  }
+  ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => delete S.walk.cards[p]);
+  if (S.playing) stop();
+  start();
+  sgtSay(st.n + '! ' + st.bpm + ' BPM, ' + st.d + '. Key and scale are under the cards.');
+  refresh();
+  refreshWalk();
+  saveSoon();
+}
+/* the key row: KEY ‹ A › and the scale chips */
+function styleKeyRow() {
+  const r = el('div', 'wkeyrow'),
+    sc = [
+      ['aeolian', 'MINOR'],
+      ['dorian', 'DORIAN'],
+      ['ionian', 'MAJOR']
+    ],
+    setK = (key, scale) => {
+      pickKey({ p: 'key', key, scale, title: nnFor(key, key, scale) + ' ' + SCALES[scale].n, rs: 1 }, true);
+      refresh();
+      refreshWalk();
+      saveSoon();
+    };
+  r.append(
+    btn('‹', () => setK((S.key + 11) % 12, S.scale)),
+    el('b', 'wkeyname', 'KEY ' + nnFor(S.key, S.key, S.scale)),
+    btn('›', () => setK((S.key + 1) % 12, S.scale))
+  );
+  sc.forEach(([k, l]) => {
+    const b = btn(l, () => setK(S.key, k));
+    if (S.scale === k) b.classList.add('on');
+    r.append(b);
+  });
+  return r;
 }
 /* ===== 46b-sgt-groove.js ===== */
 /* ---------- Sgt. Groove ---------- */
@@ -30411,7 +30637,17 @@ function buildWalk() {
   });
 }
 const dealFor0 = p =>
-  p === 'bpm' ? dealBpm() : p === 'key' ? dealKeys() : p === 'pack' ? dealPacks() : SOUNDS[p] ? dealFit(p) : [];
+  p === 'style'
+    ? dealStyles()
+    : p === 'bpm'
+      ? dealBpm()
+      : p === 'key'
+        ? dealKeys()
+        : p === 'pack'
+          ? dealPacks()
+          : SOUNDS[p]
+            ? dealFit(p)
+            : [];
 /* v0.212: your saved loops are hook cards too. Sometimes one is dealt among the hooks; picking it loads the loop in place of the hook */
 let LOOP_LIST = [];
 async function refreshLoops() {
@@ -30509,7 +30745,7 @@ function refreshWalkNow() {
   if (S.mode !== 'walk') return;
   const i = S.walk.step,
     p = WALK[i],
-    T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm');
+    T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style');
   [...$('#wsteps').children].forEach((b, k) => {
     if (k >= WALK.length) return;
     b.classList.toggle('on', k === i);
@@ -30625,8 +30861,18 @@ function refreshWalkNow() {
         }
         b.append(
           el('b', '', (c.fav ? '★ ' : '') + c.title),
-          el('small', '', p === 'bpm' && c.short ? c.short : cardSub(c)),
-          p === 'bpm'
+          el(
+            'small',
+            '',
+            (p === 'bpm' || p === 'style') && c.short
+              ? p === 'style'
+                ? c.rs + ' BPM · ' + c.short
+                : c.short
+              : cardSub(c)
+          ),
+          p === 'style'
+            ? el('span')
+            : p === 'bpm'
             ? on
               ? bpmPulse(c.bpm)
               : el('span')
@@ -30637,14 +30883,24 @@ function refreshWalkNow() {
                 : c._pv || (c._pv = preview(c))
         );
         /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
-        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm') b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
+        if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style')
+          b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
         /* v1.429 waiting for the next bar: a beat countdown (qCount in 60-ui.js) */
         if (S.qCard === c && S.playing) b.append(el('em', 'wcount', 'IN ' + (4 - Math.floor(((S.ui && S.ui.v) || 0) % 16 / 4))));
         b.addEventListener('click', () =>
-          p === 'key' ? (c.own ? keyOwnSheet(c) : pickKey(c)) : p === 'pack' ? pickPack(c) : pickCard(c)
+          p === 'style'
+            ? pickStyle(c)
+            : p === 'key'
+              ? c.own
+                ? keyOwnSheet(c)
+                : pickKey(c)
+              : p === 'pack'
+                ? pickPack(c)
+                : pickCard(c)
         );
         box.append(b);
       });
+      if (p === 'style') box.append(styleKeyRow()); /* v1.460 KEY ‹ › and the scale under the worlds */
       /* v0.182: NONE, leave this part out of the groove (no bassline, no percussion...). Picking any card brings it back. */
       /* v1.0: CHORDS has no NONE card: the cards choose the progression, the KEYS ON/OFF button (next to SOLO) mutes the chord sound and keeps the progression */
       if (PL.includes(p)) {
@@ -30666,7 +30922,7 @@ function refreshWalkNow() {
         }
         box.append(mineCard(p));
         /* v1.446 DUM A BASSLINE: hum it, the band's bass cards give it the groove. v1.447 the first card on BASS, across the top */
-        if (p === 'bass') {
+        if (p === 'bass' && HUM_ON) {
           const hb = el('button', 'wcard wmine wdum');
           hb.append(
             el('b', '', '🎤 DUM IT'),
@@ -30714,7 +30970,7 @@ function refreshWalkNow() {
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
   $('#wrate').hidden = !RATE_STEPS.includes(p) || !isDev();
-  $('#wdeal').hidden = p === 'vox' || p === 'bpm' || T;
+  $('#wdeal').hidden = p === 'vox' || p === 'bpm' || p === 'style' || T;
   $('#wdice').hidden = !PL.includes(p);
   $('#wdrummer').hidden = p !== 'drums' || !!T;
   if (p === 'drums') $('#wdrummer').textContent = 'DRUMMER: ' + ((drummer() || {}).n || 'OWN');
@@ -34545,6 +34801,10 @@ function walkSolo(p) {
    KEEP THIS LIST UP TO DATE: a new button on a layer gets a hint here, a renamed one gets its new name, a removed one loses its hint.
    [layer, button label as it starts on screen, the line]. The test sgt_hints_point_at_real_buttons fails when a hint names a button that is gone. */
 const SGT_HINTS = {
+  style: [
+    ['‹', '‹ › moves the key down and up.'],
+    ['DORIAN', 'MINOR, DORIAN, MAJOR: the mood of the key.']
+  ],
   drums: [
     ['NEW CARDS', 'NEW CARDS deals four fresh beats.'],
     ['DRUMMER', 'DRUMMER: four drummers, four styles. The whole band follows their feel.'],
@@ -34558,7 +34818,6 @@ const SGT_HINTS = {
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-    ['🎤 DUM IT', '🎤 DUM IT: dum dum dum a bassline, the bass player makes it groove.'],
     ['⋯ MORE', '⋯ MORE: ANSWERS HOOK and REPEATS.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
@@ -34622,7 +34881,6 @@ const SGT_HINTS = {
     ['WAV FILE', 'WAV FILE: load a loop from your phone.'],
     ['SAVED', 'SAVED holds the loops you kept.']
   ],
-  pack: [['NEW CARDS', 'NEW CARDS deals other packs.']]
 };
 const HINT_SEEN = 'dd_hints',
   HINT_USED = 'dd_used';
@@ -35059,7 +35317,10 @@ const HUM_IN = [['bass'], ['drums', 'perc'], ['keys', 'chank'], ['lead', 'hstr']
     keys: 'Chords and guitar!',
     lead: 'And the hook! Your band, your line!'
   };
+/* v1.460 Wim: humming set aside for now: no start screen (CLASSIC is the only way in), no DUM IT card. HUM_ON brings both back */
+const HUM_ON = false;
 function startScreen(again) {
+  if (!HUM_ON && !/start/.test(location.hash)) return;
   if (navigator.webdriver && !/start/.test(location.hash)) return;
   const st = $('#start');
   if (!st) return;
@@ -35169,7 +35430,12 @@ function patFor(p, which) {
     LP = kn(p, 'loop', 32),
     key = (which || 'A') + (m ? m.m.toFixed(2) : '') + 'L' + LP;
   const C = P._c || (P._c = {}),
-    dsrc = (p === 'keys' || p === 'bass') && S.players.drums ? S.players.drums.pat : null;
+    dsrc =
+      (p === 'keys' || p === 'bass') && S.players.drums
+        ? S.players.drums.pat
+        : P.spec && P.spec.fromBass && S.players.bass
+          ? S.players.bass.pat /* v1.462 a part made from the bassline follows it when the bass changes */
+          : null;
   if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
@@ -35236,7 +35502,8 @@ function bassGroup() {
   /* bassStyle() already maps the old names (held = dub, pulse = one) */
   return ['one', 'moog'].includes(st) ? 'pulse' : ['dub', 'evolve'].includes(st) ? 'long' : 'riff';
 }
-const fromBass = c => !!(c && c.p === 'lead' && c.f && c.f.hook != null && (hookOf(c.f) || {}).shadow);
+const fromBass = c =>
+  !!(c && c.f && (c.f.fromBass || (c.p === 'lead' && c.f.hook != null && (hookOf(c.f) || {}).shadow)));
 /* one card made from the bassline that fits the bass: not the one you are playing now, on a hook sound the other cards in the deal do not use */
 function bassCard(g, used) {
   const cur = hookOf(S.players.lead && S.players.lead.spec),
@@ -35280,13 +35547,18 @@ function bassCardPat(H) {
     if (k === 'twinkle') return { c: Math.min(7, at(s) + [0, 3, 2, 3][s % 4]) };
     if (k === 'glow') return on(s) ? { c: Math.min(7, at(s) + 2) } : null;
     if (k === 'echo') return s >= 24 && on(s - 8) ? { c: Math.min(7, at(s - 8) + 2) } : null;
+    /* v1.463 */
+    if (k === 'third') return on(s) ? { c: Math.min(7, at(s) + 3) } : null;
+    if (k === 'gaps') return s % 2 === 0 && !on(s) && !on(s - 1) ? { c: Math.min(7, at(s) + 2) } : null;
+    if (k === 'octpop') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + (s % 4 === 2 ? 3 : 1)) } : null;
+    if (k === 'call') return s >= 16 && s < 24 && on(s - 16) ? { c: Math.min(7, at(s - 16) + 2) } : null;
     if (!on(s) || (k === 'stab' && s % 2)) return null;
     return { c: at(s) + (k === 'high' ? 1 : 0) };
   });
 }
 function previewPat(c) {
   /* v1.424 a card made from the bassline shows what it plays over the real bass */
-  if (fromBass(c)) return bassCardPat(hookOf(c.f));
+  if (fromBass(c) && c.p === 'lead') return bassCardPat(hookOf(c.f));
   const P = S.players[c.p],
     keep = { spec: P.spec, rs: P.rs, dens: P.dens, bs: S.bassStyle, hk: S.hookKind };
   P.spec = c.f;
@@ -35333,7 +35605,30 @@ const overlap = (a, b) => {
   return n / a.size;
 };
 const reached = p => WALK.indexOf(p) < S.walk.step;
+/* v1.460 SHARPER DEALING: on top of each part's own fit, every card after the bass is weighed on two more things:
+   rhythm (a guitar or string card that plays on the bass's 16ths fits less), and the band's busyness (a busy groove gets calmer cards,
+   a sparse one livelier ones) */
 function fitScore(c, pat) {
+  const base = fitScore0(c, pat);
+  if (!['keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
+  const pl = S.players,
+    per = P => (P && P.length ? [...onsets(P)].length / Math.max(1, P.length / 16) : 0),
+    mine = per(pat),
+    parts = ['bass', 'keys', 'chank', 'perc', 'lead'].filter(
+      p => p !== c.p && reached(p) && pl[p] && pl[p].pat && !pl[p].mute
+    ),
+    band = parts.length ? parts.reduce((a, p) => a + per(pl[p].pat), 0) / parts.length : 5;
+  let x = 0;
+  if ((c.p === 'chank' || c.p === 'hstr') && reached('bass') && pl.bass.pat) {
+    const b16 = new Set([...onsets(pl.bass.pat)].map(i => i % 16)),
+      m = [...onsets(pat)].map(i => i % 16);
+    x -= (c.p === 'hstr' ? 0.6 : 0.3) * (m.length ? m.filter(i => b16.has(i)).length / m.length : 0);
+  }
+  if (band > 7) x -= 0.04 * Math.max(0, mine - 6);
+  else if (band < 4) x -= 0.04 * Math.max(0, 5 - mine);
+  return base + x;
+}
+function fitScore0(c, pat) {
   const on = onsets(pat),
     pl = S.players,
     ref = p => (reached(p) ? onsets(pl[p].pat) : new Set());
@@ -35361,7 +35656,10 @@ function fitScore(c, pat) {
       onK = st.length ? st.filter(i => k16.has(i % 16)).length / st.length : 0;
     }
     return (
-      -bad - 0.4 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('lead')) - 1.1 * onK
+      -bad -
+      0.8 * overlap(on, ref('bass')) -
+      1.2 * overlap(on, ref('lead')) -
+      1.1 * onK /* v1.460 the bass weighs double: chords dealt to fit the bassline */
     ); /* v1.107 chords dealt after the hook leave its 16ths free */
   }
   if (c.p === 'perc')
@@ -35464,8 +35762,61 @@ function dealFit(p) {
       out.map(c => c.snd)
     );
     if (bc) out[2] = bc;
+    /* v1.463 Wim: deal them more often: two of the four hook cards are made from the bassline (two different ones) about 2 deals in 3 */
+    if (bc && Math.random() < 0.67) {
+      for (let k = 0; k < 6; k++) {
+        const b2 = bassCard(
+          bg,
+          out.map(c => c.snd)
+        );
+        if (b2 && b2.title !== bc.title) {
+          out[1] = b2;
+          break;
+        }
+      }
+    }
+  }
+  /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
+     Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
+     rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
+  /* Wim: not for the guitar (the strings only; gtrFromBass stays for later) */
+  if (p === 'hstr' && bassGroup() && out.length >= 3) {
+    const kind = 'hold',
+      used = out.map(c => c.snd),
+      L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x)),
+      W = worldNow(),
+      wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
+      snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
+    out[2] = {
+      p,
+      rs: rint(),
+      dens: 0.6,
+      snd,
+      f: { fromBass: kind },
+      title: { double: 'DOUBLES THE BASS', chops: 'BASS CHOPS', hold: 'HOLDS THE BASS' }[kind],
+      sub:
+        {
+          double: 'your bassline up high, note for note',
+          chops: 'muted strokes on the bass rhythm',
+          hold: 'long notes on the bass notes'
+        }[kind] +
+        ' · ' +
+        (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+    };
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
+  /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so two of the four chord cards keep it (they choose the
+     chords' colour and rhythm), the other two offer a new progression (the bass follows whichever you pick) */
+  if (p === 'keys' && S.walk.cur.bass)
+    out
+      .filter(c => c.f && Array.isArray(c.f.chords) && !c.mem && !c.mine)
+      .slice(0, 2)
+      .forEach(c => {
+        c.f.chords = S.slots.slice();
+        c.f.rate = S.chordRate || 1;
+        c.title = 'SAME CHORDS';
+        c.sub = 'what the bass plays · ' + c.sub.split(' · ').slice(1).join(' · ');
+      });
   /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
   if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
     const c = out.find(c => c.f && !c.mem && c.f.chords);
@@ -35528,6 +35879,24 @@ function dealFit(p) {
         quiet(e);
       }
     });
+  /* v1.460 THE FOUR DRUMMERS ARE THE DRUM CARDS: each drum card is played by its own drummer, matched to the pattern (the busiest, with the
+     most ghost notes, goes to BOOGIE, the straightest to ITALO); the drummer of the Sound World comes first */
+  if (p === 'drums' && out.length) {
+    const busy = c => {
+        const P = previewPat(c) || [];
+        return P.filter(e => e && (e.ch || e.oh || e.gh || e.sn)).length + 2 * P.filter(e => e && e.gh).length;
+      },
+      order = [...out].sort((a, b) => busy(b) - busy(a)),
+      ids = ['boogie', 'disco', 'house', 'italo'];
+    order.forEach((c, k) => {
+      if (c.mine || c.mem) return;
+      c.drummer = ids[Math.min(k, ids.length - 1)];
+      c.sub = DRUMMERS[c.drummer].n + ' · ' + c.sub;
+    });
+    const wd = worldDrummer();
+    const wi = out.findIndex(c => c.drummer === wd);
+    if (wi > 0) out.unshift(out.splice(wi, 1)[0]);
+  }
   return out;
 }
 
@@ -35782,18 +36151,29 @@ const drummerOf = () => {
   );
 };
 const drummer = () => DRUMMERS[drummerOf()] || null;
+/* the Sound World's own drummer */
+const worldDrummer = () =>
+  ({ live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' })[S.world] ||
+  'disco';
 /* TIMING THAT BREATHES: the drummer pushes a little in the bars that build into something, and sits back in the groove */
 S.drBreath = 0;
 const feelMs = k => {
   if (feelOff()) return 0;
   const D = drummer();
   if (!D) return (S.feel && S.feel[k]) || 0;
-  return (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
+  /* v1.458 Wim: the synergy was too subtle: each drummer's push and lay-back is 1.5x stronger, so the four sound clearly apart */
+  return 1.5 * (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
 };
 const feelT = k => feelMs(k) / 1000;
 /* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves */
 const human = () =>
-  feelOff() ? 0 : drummer() ? drummer().human : S.feel && S.feel.human != null ? S.feel.human : 0.15;
+  feelOff()
+    ? 0
+    : drummer()
+      ? Math.min(0.45, drummer().human * 1.3)
+      : S.feel && S.feel.human != null
+        ? S.feel.human
+        : 0.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
 S.lanes = {};
@@ -41901,7 +42281,9 @@ function barStart(t, x) {
   if (MREC && S.mode === 'track' && S.pbar === 0)
     (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
-    const v = b.vb ? vbPair() : null;
+    /* v1.460 Wim: a change in the middle of a block made the progression feel off. The VERSE B chords are decided at the start of a block
+       only, and then hold for the whole block (the progression always finishes its cycle) */
+    const v = S.pbar === 0 || S.mode !== 'track' ? (b.vb ? vbPair() : null) : VB;
     if (String(v) !== String(VB)) {
       VB = v;
       setCi(x);
@@ -42279,9 +42661,11 @@ function schedStep(t) {
   /* v1.1 A11 chime shimmer, timpani roll, ride on the peak */
   if (b && b.chime && x.bs === 0) chimeSweep(t);
   if (b && b.timp && x.bs === 0) timpRoll(t, 16 * d * 0.97);
-  if (b && b.ridePk && !b.hush) {
+  /* v1.460 Wim: the ride did not fit most of the time. Now only on the PEAK, only with a live drummer (disco, boogie), and 4 dB quieter */
+  const rideOk = () => S.blk === 6 && ['disco', 'boogie'].includes(drummerOf());
+  if (b && b.ridePk && !b.hush && rideOk()) {
     const [v, pan] = rideV(x.bs);
-    if (v) hit('rd', t + (x.bs % 2 ? (2 * swing() - 1) * d : 0), v, pan, M.drums);
+    if (v) hit('rd', t + (x.bs % 2 ? (2 * swing() - 1) * d : 0), v * 0.63, pan, M.drums);
   } /* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */
   /* v1.1 A7 the party: group claps on 2 and 4, a whistle call before the drop */
   if (b && (b.clapAlong || b.clapLand) && (x.bs === 4 || x.bs === 12)) partyHit('gclaps', 'congaH', t, 1, 0);
@@ -42672,9 +43056,9 @@ const PLAY = {
         const sec = (BLOCKS[S.blk] || {}).id,
           disco = DRUM_DISCO[S.pack];
         if (sec === 'peak') {
-          if (disco && !b.ridePk && RIDE_PACKS[S.pack]) {
+          if (disco && !b.ridePk && RIDE_PACKS[S.pack] && ['disco', 'boogie'].includes(drummerOf())) {
             const [v, pan] = rideV(bs);
-            if (v) hit('rd', t + fh + x.sw, v * 0.9, pan, M.drums);
+            if (v) hit('rd', t + fh + x.sw, v * 0.57, pan, M.drums);
           }
           if (!disco && bs % 4 === 2 && !e.oh) hat(t + fh + x.jit(), true, hk * 0.45 * x.hv());
         } else if (sec === 'grvB') {
@@ -42684,7 +43068,9 @@ const PLAY = {
       }
       if (e.ph) hatX(t + fh + x.jit(), 'ph', hk * e.ph * x.hv());
       if (e.ho) hatX(t + fh + x.sw + x.jit(), 'ho', hk * e.ho * x.hv());
-      if (e.rd) ride(t + fh + x.sw + x.jit(), hk * e.rd * x.hv());
+      /* v1.460 Wim: the ride only sparingly. A beat with a ride plays it in the first half of each 8-bar phrase only, on the beats, 3 dB softer */
+      if (e.rd && (x.track && x.b ? (x.b.i ?? S.pbar) : x.bar) % 8 < 4 && x.bs % 4 === 0)
+        ride(t + fh + x.jit(), hk * e.rd * x.hv() * 0.7);
       if (e.rs) revSnare(t + fs, sk * e.rs);
       if (e.lz) pew(t);
       /* a soft crash on the 1 after a tom fill, as a drummer would */
@@ -42711,7 +43097,7 @@ const PLAY = {
         !e.cp &&
         !e.gh &&
         (bs === 3 || bs === 6 || bs === 11 || bs === 14) &&
-        Math.random() < DR.ghost * 0.35
+        Math.random() < DR.ghost * 0.55 /* v1.458 more ghost notes (was 0.35) */
       )
         snare(t + fs + x.sw + x.jit(), sk * (0.12 + 0.06 * Math.random()));
       if (b && b.fill) packFill(b.fill, t, bs, d);
@@ -42734,6 +43120,8 @@ const PLAY = {
     if (S.abs < S.fillEnd) tomHit(t, ['tomH', 'tomH', 'tomM', 'tomL'][Math.min(3, 3 - (S.fillEnd - S.abs - 1))], 0.9);
   },
   perc(x) {
+    if (SYN('energy') && (S.synE ?? 1) < 0.42 && x.s % 2 === 1)
+      return; /* v1.458 low energy: the perc only on the 8ths */
     const e = x.pat('perc')[x.s] || {},
       tp = x.t + x.f('perc') + x.sw + x.jit();
     /* the 16th tambourine: accents on the 8ths, heaviest on 2 and 4 */
@@ -43012,8 +43400,8 @@ const PLAY = {
       hat = dh.oh || dh.ch;
     if (
       !(S.players.chank.spec && S.players.chank.spec.own) &&
-      (synMelody(x) || (S.synE ?? 1) < 0.5) &&
-      x.s % 4 === 3 &&
+      (((synMelody(x) || (S.synE ?? 1) < 0.5) && x.s % 4 === 3) ||
+        (SYN('energy') && (S.synE ?? 1) < 0.42 && x.s % 2 === 1)) &&
       k !== 'R'
     )
       return;
@@ -43574,6 +43962,28 @@ function bassDerived(x) {
       ...op,
       vel: x.s % 2 ? 0.55 : 0.85
     });
+  } else if (k === 'third') {
+    /* v1.463 BASS HARMONY: on every new bass note, its chord third above, up high */
+    if (B.abs === S.abs && !B.ght)
+      leadNote(
+        t + (x.s % 2 ? x.sw : 0),
+        chordFix(up(B.m + 24, 64) + 4, x.ci),
+        Math.min(B.len, 4) * x.d * 0.85 * L,
+        0,
+        op
+      );
+  } else if (k === 'gaps') {
+    /* v1.463 IN THE GAPS: on the 8ths where no bass note starts and the last one has ended */
+    if (x.s % 2 === 0 && S.abs - B.abs >= Math.max(1, Math.round(B.len)) && S.abs - B.abs <= 8)
+      leadNote(t, up(B.m + 24, 66), x.d * 0.9 * L, 0, { ...op, vel: x.s % 4 === 0 ? 0.85 : 0.7 });
+  } else if (k === 'octpop') {
+    /* v1.463 OCTAVE POP: the bass note up high on every new bass note on the 8ths, low and high octave in turn */
+    if (B.abs === S.abs && x.s % 2 === 0)
+      leadNote(t, up(B.m + 24, 62) + (x.s % 4 === 2 ? 12 : 0), x.d * 0.8 * L, 0, op);
+  } else if (k === 'call') {
+    /* v1.463 BASS CALL: the first half of every second bar plays the bass notes of the bar before, up high */
+    const m = x.bar % 2 === 1 && x.bs < 8 ? BASS_HIST.get(S.abs - 16) : null;
+    if (m != null) leadNote(t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
   } else if (k === 'echo') {
     /* BASS ECHO: the second half of every second bar repeats the bass of the half bar before */
     const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;
@@ -44249,8 +44659,10 @@ function voxSinging(t) {
      and how busy guitar and chords are.
    6 VOICING AS A SECTION: chords, guitar and strings leave out a note another of them is already holding at the same pitch. */
 const SEC_E = { 0: 0.45, 1: 0.5, 2: 0.6, 3: 0.66, 4: 0.82, 5: 0.35, 6: 1, 7: 0.5, 8: 0.55 },
-  SYN_ARC = [1, 0.97, 1, 1.03, 0.99, 0.97, 1.02, 1.06],
-  synGain = () => 0.86 + 0.2 * (S.synE ?? 0.72),
+  /* v1.458 Wim: too subtle. The phrase arc swings wider, and the band's level follows the energy over about 5 dB (-3 dB in a break,
+     +2 dB on the peak); below 0.5 the guitar and chords drop their in-between 16ths and the perc plays only on the 8ths */
+  SYN_ARC = [1, 0.9, 0.98, 1.08, 0.96, 0.9, 1.02, 1.12],
+  synGain = () => Math.max(0.62, 1 + 0.8 * ((S.synE ?? 0.72) - 0.72)),
   HOOK_RECENT = [];
 function pocketBar(x) {
   const P = { hook: Array(16).fill(0), acc: Array(16).fill(0) };
@@ -44259,7 +44671,32 @@ function pocketBar(x) {
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) hk = false;
   }
-  if (hk) {
+  /* v1.464 a hook made from the bassline has no written line: the map works its notes out from the bass pattern, the way it plays them */
+  const shH = hk ? (hookOf(S.players.lead && S.players.lead.spec) || {}).shadow : null;
+  if (hk && (shH || S.hookDbl)) {
+    const k = shH || 1,
+      Bp = x.on('bass') ? x.pat('bass') : null,
+      bon = s => {
+        const e = Bp && Bp.length ? Bp[(x.s + s) % Bp.length] : null;
+        return e && Object.keys(e).length && !e.ghost ? e : null;
+      },
+      odd = x.bar % 2 === 1;
+    let sounding = 0;
+    for (let s = 0; s < 16; s++) {
+      const e = bon(s);
+      if (e) sounding = Math.max(sounding, s + Math.max(1, Math.round(e.len || 1)));
+      const busy = s < sounding;
+      let h = 0;
+      if (k === 'glow' || k === 'twinkle') h = Bp ? 1 : 0;
+      else if (k === 'answer') h = s % 4 === 2 ? 1 : 0;
+      else if (k === 'gaps') h = !busy && s % 2 === 0 ? 1 : 0;
+      else if (k === 'echo') h = odd && s >= 8 && bon(s - 8) ? 1 : 0;
+      else if (k === 'call') h = odd && s < 8 ? 1 : 0;
+      else if (k === 'stab') h = e && s % 2 === 0 ? 1 : 0;
+      else h = busy ? 1 : 0; /* the ones that double the bass, BASS HARMONY, OCTAVE POP: where the bass sounds */
+      if (h) P.hook[s] = 1;
+    }
+  } else if (hk) {
     const L = x.pat('lead');
     if (L && L.length)
       for (let s = 0; s < 16; s++) {
@@ -44307,7 +44744,7 @@ function synStep(x) {
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     H = hitShape();
-  if (pb % 8 !== 3 || x.bs < H[0]) return;
+  if (pb % 4 !== 3 || x.bs < H[0]) return; /* v1.458 every 4 bars (was every 8) */
   if (
     b &&
     (b._bld ||
@@ -44335,7 +44772,11 @@ function bandHit(x) {
   try {
     if (x.on('drums')) {
       kick(t, 1, kn('drums', 'kick', 1));
-      clap(t, 0.9, 0);
+      clap(t, 0.95, 0);
+      /* v1.458 the drums accent it: an open hat, and a crash on the one at the end of the 8-bar phrase */
+      hat(t, true, 0.7);
+      const pb = x.b ? (x.b.i ?? S.pbar) : x.bar % 8;
+      if (pb % 8 === 7) crash(t, 0.55);
     }
     if (on.includes('bass'))
       bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + 12 * kn('bass', 'oct', 0), x.d * 1.8, {
@@ -44365,7 +44806,8 @@ function synAnswer(x) {
   if (!P || x.bs < 1 || x.bs > 9 || !P.hook[x.bs - 1] || P.hook[x.bs]) return;
   let gap = 0;
   for (let s = x.bs; s < 16 && !P.hook[s]; s++) gap++;
-  if (gap < 6 || (S.ansBar != null && x.bar - S.ansBar < 4 && x.bar >= S.ansBar) || voxSinging(x.t)) return;
+  if (gap < 6 || (S.ansBar != null && x.bar === S.ansBar) || voxSinging(x.t))
+    return; /* v1.458 every gap of 1.5 beats or more, once a bar (was once in 4 bars) */
   const who = x.on('hstr') && !S.players.hstr.mute ? 'hstr' : x.on('chank') && !S.players.chank.mute ? 'chank' : null;
   if (!who) return;
   const H = HOOK_RECENT.filter(h => h[0] < x.t && h[0] > x.t - 8 * x.d).slice(-3);
@@ -44401,14 +44843,14 @@ function synAnswer(x) {
             len: (gap - 2) * x.d * 0.8,
             /* v1.456 every field the voice engine needs: a missing reg / gain / fall made NaN and silenced the mix */
             reg: strP().reg ?? 0.62,
-            gain: 0.75 * strLv('hi'),
+            gain: 1.1 * strLv('hi'),
             fall: 0
           });
-        else stringStab(t, x.ci, [n - 12, n], 0.35);
+        else stringStab(t, x.ci, [n - 12, n], 0.6); /* v1.458 louder (was 0.35) */
       } else {
         while (n > 76) n -= 12;
         while (n < 60) n += 12;
-        chankHit(t, [n], 'l', k % 2, 0.72, x.d * (long ? (gap - 2) * 0.8 : 1.4));
+        chankHit(t, [n], 'l', k % 2, 0.95, x.d * (long ? (gap - 2) * 0.8 : 1.4));
       }
     } catch (e) {
       quiet(e);
@@ -50175,6 +50617,8 @@ function enterTrack() {
   if (S.walkSolo) walkSolo(null);
   const fresh = S.mode !== 'track';
   S.mode = 'track';
+  /* v1.459 the song pack is picked here now (no PACK step on BUILD): a groove without one opens the pack picker on the way in */
+  if (fresh && !S.pack && !navigator.webdriver) setTimeout(() => packSheet(), 350);
   /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
   if (fresh) {
     try {

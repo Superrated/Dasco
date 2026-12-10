@@ -3068,3 +3068,47 @@ HOOK_LIB.forEach((H, i) => {
   if (F && !H.snd.some(x => F.includes(x))) H.snd = [...H.snd, F[i % F.length]];
 });
 
+/* v1.463 MORE HOOKS MADE FROM THE BASSLINE (Wim: deal them more often, with fitting variations). Worked out from the bass as it plays (bassDerived):
+   BASS HARMONY: the bass note's chord third above it, up high, on every new bass note (a second voice to the riff).
+   IN THE GAPS: the bass note up high on the 8ths where the bass rests (the hook answers the bass).
+   OCTAVE POP: the disco octaves on the bass notes, low and high in turn.
+   BASS CALL: the first half of every second bar calls back the bass notes of the bar before, up high.
+   Added last, so the hooks before them keep their numbers in old grooves */
+HOOK_LIB.push(
+  {
+    n: 'BASS HARMONY',
+    r: 'RIFF',
+    d: 'a second voice over the bass riff',
+    mode: 'chord',
+    shadow: 'third',
+    fits: ['riff', 'pulse', 'long'],
+    ev: []
+  },
+  {
+    n: 'IN THE GAPS',
+    r: 'CALL',
+    d: 'the bass note up high, where the bass rests',
+    mode: 'chord',
+    shadow: 'gaps',
+    fits: ['riff', 'pulse'],
+    ev: []
+  },
+  {
+    n: 'OCTAVE POP',
+    r: 'RIFF',
+    d: 'disco octaves on the bass notes',
+    mode: 'chord',
+    shadow: 'octpop',
+    fits: ['riff', 'pulse'],
+    ev: []
+  },
+  {
+    n: 'BASS CALL',
+    r: 'CALL',
+    d: 'calls back the bass of the bar before',
+    mode: 'chord',
+    shadow: 'call',
+    fits: ['riff', 'long'],
+    ev: []
+  }
+);

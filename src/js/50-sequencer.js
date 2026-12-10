@@ -428,7 +428,9 @@ function barStart(t, x) {
   if (MREC && S.mode === 'track' && S.pbar === 0)
     (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
-    const v = b.vb ? vbPair() : null;
+    /* v1.460 Wim: a change in the middle of a block made the progression feel off. The VERSE B chords are decided at the start of a block
+       only, and then hold for the whole block (the progression always finishes its cycle) */
+    const v = S.pbar === 0 || S.mode !== 'track' ? (b.vb ? vbPair() : null) : VB;
     if (String(v) !== String(VB)) {
       VB = v;
       setCi(x);
@@ -806,9 +808,11 @@ function schedStep(t) {
   /* v1.1 A11 chime shimmer, timpani roll, ride on the peak */
   if (b && b.chime && x.bs === 0) chimeSweep(t);
   if (b && b.timp && x.bs === 0) timpRoll(t, 16 * d * 0.97);
-  if (b && b.ridePk && !b.hush) {
+  /* v1.460 Wim: the ride did not fit most of the time. Now only on the PEAK, only with a live drummer (disco, boogie), and 4 dB quieter */
+  const rideOk = () => S.blk === 6 && ['disco', 'boogie'].includes(drummerOf());
+  if (b && b.ridePk && !b.hush && rideOk()) {
     const [v, pan] = rideV(x.bs);
-    if (v) hit('rd', t + (x.bs % 2 ? (2 * swing() - 1) * d : 0), v, pan, M.drums);
+    if (v) hit('rd', t + (x.bs % 2 ? (2 * swing() - 1) * d : 0), v * 0.63, pan, M.drums);
   } /* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */
   /* v1.1 A7 the party: group claps on 2 and 4, a whistle call before the drop */
   if (b && (b.clapAlong || b.clapLand) && (x.bs === 4 || x.bs === 12)) partyHit('gclaps', 'congaH', t, 1, 0);
@@ -1199,9 +1203,9 @@ const PLAY = {
         const sec = (BLOCKS[S.blk] || {}).id,
           disco = DRUM_DISCO[S.pack];
         if (sec === 'peak') {
-          if (disco && !b.ridePk && RIDE_PACKS[S.pack]) {
+          if (disco && !b.ridePk && RIDE_PACKS[S.pack] && ['disco', 'boogie'].includes(drummerOf())) {
             const [v, pan] = rideV(bs);
-            if (v) hit('rd', t + fh + x.sw, v * 0.9, pan, M.drums);
+            if (v) hit('rd', t + fh + x.sw, v * 0.57, pan, M.drums);
           }
           if (!disco && bs % 4 === 2 && !e.oh) hat(t + fh + x.jit(), true, hk * 0.45 * x.hv());
         } else if (sec === 'grvB') {
@@ -1211,7 +1215,9 @@ const PLAY = {
       }
       if (e.ph) hatX(t + fh + x.jit(), 'ph', hk * e.ph * x.hv());
       if (e.ho) hatX(t + fh + x.sw + x.jit(), 'ho', hk * e.ho * x.hv());
-      if (e.rd) ride(t + fh + x.sw + x.jit(), hk * e.rd * x.hv());
+      /* v1.460 Wim: the ride only sparingly. A beat with a ride plays it in the first half of each 8-bar phrase only, on the beats, 3 dB softer */
+      if (e.rd && (x.track && x.b ? (x.b.i ?? S.pbar) : x.bar) % 8 < 4 && x.bs % 4 === 0)
+        ride(t + fh + x.jit(), hk * e.rd * x.hv() * 0.7);
       if (e.rs) revSnare(t + fs, sk * e.rs);
       if (e.lz) pew(t);
       /* a soft crash on the 1 after a tom fill, as a drummer would */
@@ -1238,7 +1244,7 @@ const PLAY = {
         !e.cp &&
         !e.gh &&
         (bs === 3 || bs === 6 || bs === 11 || bs === 14) &&
-        Math.random() < DR.ghost * 0.35
+        Math.random() < DR.ghost * 0.55 /* v1.458 more ghost notes (was 0.35) */
       )
         snare(t + fs + x.sw + x.jit(), sk * (0.12 + 0.06 * Math.random()));
       if (b && b.fill) packFill(b.fill, t, bs, d);
@@ -1261,6 +1267,8 @@ const PLAY = {
     if (S.abs < S.fillEnd) tomHit(t, ['tomH', 'tomH', 'tomM', 'tomL'][Math.min(3, 3 - (S.fillEnd - S.abs - 1))], 0.9);
   },
   perc(x) {
+    if (SYN('energy') && (S.synE ?? 1) < 0.42 && x.s % 2 === 1)
+      return; /* v1.458 low energy: the perc only on the 8ths */
     const e = x.pat('perc')[x.s] || {},
       tp = x.t + x.f('perc') + x.sw + x.jit();
     /* the 16th tambourine: accents on the 8ths, heaviest on 2 and 4 */
@@ -1539,8 +1547,8 @@ const PLAY = {
       hat = dh.oh || dh.ch;
     if (
       !(S.players.chank.spec && S.players.chank.spec.own) &&
-      (synMelody(x) || (S.synE ?? 1) < 0.5) &&
-      x.s % 4 === 3 &&
+      (((synMelody(x) || (S.synE ?? 1) < 0.5) && x.s % 4 === 3) ||
+        (SYN('energy') && (S.synE ?? 1) < 0.42 && x.s % 2 === 1)) &&
       k !== 'R'
     )
       return;
@@ -2101,6 +2109,28 @@ function bassDerived(x) {
       ...op,
       vel: x.s % 2 ? 0.55 : 0.85
     });
+  } else if (k === 'third') {
+    /* v1.463 BASS HARMONY: on every new bass note, its chord third above, up high */
+    if (B.abs === S.abs && !B.ght)
+      leadNote(
+        t + (x.s % 2 ? x.sw : 0),
+        chordFix(up(B.m + 24, 64) + 4, x.ci),
+        Math.min(B.len, 4) * x.d * 0.85 * L,
+        0,
+        op
+      );
+  } else if (k === 'gaps') {
+    /* v1.463 IN THE GAPS: on the 8ths where no bass note starts and the last one has ended */
+    if (x.s % 2 === 0 && S.abs - B.abs >= Math.max(1, Math.round(B.len)) && S.abs - B.abs <= 8)
+      leadNote(t, up(B.m + 24, 66), x.d * 0.9 * L, 0, { ...op, vel: x.s % 4 === 0 ? 0.85 : 0.7 });
+  } else if (k === 'octpop') {
+    /* v1.463 OCTAVE POP: the bass note up high on every new bass note on the 8ths, low and high octave in turn */
+    if (B.abs === S.abs && x.s % 2 === 0)
+      leadNote(t, up(B.m + 24, 62) + (x.s % 4 === 2 ? 12 : 0), x.d * 0.8 * L, 0, op);
+  } else if (k === 'call') {
+    /* v1.463 BASS CALL: the first half of every second bar plays the bass notes of the bar before, up high */
+    const m = x.bar % 2 === 1 && x.bs < 8 ? BASS_HIST.get(S.abs - 16) : null;
+    if (m != null) leadNote(t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
   } else if (k === 'echo') {
     /* BASS ECHO: the second half of every second bar repeats the bass of the half bar before */
     const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;

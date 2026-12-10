@@ -69,7 +69,12 @@ function patFor(p, which) {
     LP = kn(p, 'loop', 32),
     key = (which || 'A') + (m ? m.m.toFixed(2) : '') + 'L' + LP;
   const C = P._c || (P._c = {}),
-    dsrc = (p === 'keys' || p === 'bass') && S.players.drums ? S.players.drums.pat : null;
+    dsrc =
+      (p === 'keys' || p === 'bass') && S.players.drums
+        ? S.players.drums.pat
+        : P.spec && P.spec.fromBass && S.players.bass
+          ? S.players.bass.pat /* v1.462 a part made from the bassline follows it when the bass changes */
+          : null;
   if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
@@ -136,7 +141,8 @@ function bassGroup() {
   /* bassStyle() already maps the old names (held = dub, pulse = one) */
   return ['one', 'moog'].includes(st) ? 'pulse' : ['dub', 'evolve'].includes(st) ? 'long' : 'riff';
 }
-const fromBass = c => !!(c && c.p === 'lead' && c.f && c.f.hook != null && (hookOf(c.f) || {}).shadow);
+const fromBass = c =>
+  !!(c && c.f && (c.f.fromBass || (c.p === 'lead' && c.f.hook != null && (hookOf(c.f) || {}).shadow)));
 /* one card made from the bassline that fits the bass: not the one you are playing now, on a hook sound the other cards in the deal do not use */
 function bassCard(g, used) {
   const cur = hookOf(S.players.lead && S.players.lead.spec),
@@ -180,13 +186,18 @@ function bassCardPat(H) {
     if (k === 'twinkle') return { c: Math.min(7, at(s) + [0, 3, 2, 3][s % 4]) };
     if (k === 'glow') return on(s) ? { c: Math.min(7, at(s) + 2) } : null;
     if (k === 'echo') return s >= 24 && on(s - 8) ? { c: Math.min(7, at(s - 8) + 2) } : null;
+    /* v1.463 */
+    if (k === 'third') return on(s) ? { c: Math.min(7, at(s) + 3) } : null;
+    if (k === 'gaps') return s % 2 === 0 && !on(s) && !on(s - 1) ? { c: Math.min(7, at(s) + 2) } : null;
+    if (k === 'octpop') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + (s % 4 === 2 ? 3 : 1)) } : null;
+    if (k === 'call') return s >= 16 && s < 24 && on(s - 16) ? { c: Math.min(7, at(s - 16) + 2) } : null;
     if (!on(s) || (k === 'stab' && s % 2)) return null;
     return { c: at(s) + (k === 'high' ? 1 : 0) };
   });
 }
 function previewPat(c) {
   /* v1.424 a card made from the bassline shows what it plays over the real bass */
-  if (fromBass(c)) return bassCardPat(hookOf(c.f));
+  if (fromBass(c) && c.p === 'lead') return bassCardPat(hookOf(c.f));
   const P = S.players[c.p],
     keep = { spec: P.spec, rs: P.rs, dens: P.dens, bs: S.bassStyle, hk: S.hookKind };
   P.spec = c.f;
@@ -233,7 +244,30 @@ const overlap = (a, b) => {
   return n / a.size;
 };
 const reached = p => WALK.indexOf(p) < S.walk.step;
+/* v1.460 SHARPER DEALING: on top of each part's own fit, every card after the bass is weighed on two more things:
+   rhythm (a guitar or string card that plays on the bass's 16ths fits less), and the band's busyness (a busy groove gets calmer cards,
+   a sparse one livelier ones) */
 function fitScore(c, pat) {
+  const base = fitScore0(c, pat);
+  if (!['keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
+  const pl = S.players,
+    per = P => (P && P.length ? [...onsets(P)].length / Math.max(1, P.length / 16) : 0),
+    mine = per(pat),
+    parts = ['bass', 'keys', 'chank', 'perc', 'lead'].filter(
+      p => p !== c.p && reached(p) && pl[p] && pl[p].pat && !pl[p].mute
+    ),
+    band = parts.length ? parts.reduce((a, p) => a + per(pl[p].pat), 0) / parts.length : 5;
+  let x = 0;
+  if ((c.p === 'chank' || c.p === 'hstr') && reached('bass') && pl.bass.pat) {
+    const b16 = new Set([...onsets(pl.bass.pat)].map(i => i % 16)),
+      m = [...onsets(pat)].map(i => i % 16);
+    x -= (c.p === 'hstr' ? 0.6 : 0.3) * (m.length ? m.filter(i => b16.has(i)).length / m.length : 0);
+  }
+  if (band > 7) x -= 0.04 * Math.max(0, mine - 6);
+  else if (band < 4) x -= 0.04 * Math.max(0, 5 - mine);
+  return base + x;
+}
+function fitScore0(c, pat) {
   const on = onsets(pat),
     pl = S.players,
     ref = p => (reached(p) ? onsets(pl[p].pat) : new Set());
@@ -261,7 +295,10 @@ function fitScore(c, pat) {
       onK = st.length ? st.filter(i => k16.has(i % 16)).length / st.length : 0;
     }
     return (
-      -bad - 0.4 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('lead')) - 1.1 * onK
+      -bad -
+      0.8 * overlap(on, ref('bass')) -
+      1.2 * overlap(on, ref('lead')) -
+      1.1 * onK /* v1.460 the bass weighs double: chords dealt to fit the bassline */
     ); /* v1.107 chords dealt after the hook leave its 16ths free */
   }
   if (c.p === 'perc')
@@ -364,8 +401,61 @@ function dealFit(p) {
       out.map(c => c.snd)
     );
     if (bc) out[2] = bc;
+    /* v1.463 Wim: deal them more often: two of the four hook cards are made from the bassline (two different ones) about 2 deals in 3 */
+    if (bc && Math.random() < 0.67) {
+      for (let k = 0; k < 6; k++) {
+        const b2 = bassCard(
+          bg,
+          out.map(c => c.snd)
+        );
+        if (b2 && b2.title !== bc.title) {
+          out[1] = b2;
+          break;
+        }
+      }
+    }
+  }
+  /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
+     Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
+     rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
+  /* Wim: not for the guitar (the strings only; gtrFromBass stays for later) */
+  if (p === 'hstr' && bassGroup() && out.length >= 3) {
+    const kind = 'hold',
+      used = out.map(c => c.snd),
+      L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x)),
+      W = worldNow(),
+      wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
+      snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
+    out[2] = {
+      p,
+      rs: rint(),
+      dens: 0.6,
+      snd,
+      f: { fromBass: kind },
+      title: { double: 'DOUBLES THE BASS', chops: 'BASS CHOPS', hold: 'HOLDS THE BASS' }[kind],
+      sub:
+        {
+          double: 'your bassline up high, note for note',
+          chops: 'muted strokes on the bass rhythm',
+          hold: 'long notes on the bass notes'
+        }[kind] +
+        ' · ' +
+        (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+    };
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
+  /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so two of the four chord cards keep it (they choose the
+     chords' colour and rhythm), the other two offer a new progression (the bass follows whichever you pick) */
+  if (p === 'keys' && S.walk.cur.bass)
+    out
+      .filter(c => c.f && Array.isArray(c.f.chords) && !c.mem && !c.mine)
+      .slice(0, 2)
+      .forEach(c => {
+        c.f.chords = S.slots.slice();
+        c.f.rate = S.chordRate || 1;
+        c.title = 'SAME CHORDS';
+        c.sub = 'what the bass plays · ' + c.sub.split(' · ').slice(1).join(' · ');
+      });
   /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
   if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
     const c = out.find(c => c.f && !c.mem && c.f.chords);
@@ -428,6 +518,24 @@ function dealFit(p) {
         quiet(e);
       }
     });
+  /* v1.460 THE FOUR DRUMMERS ARE THE DRUM CARDS: each drum card is played by its own drummer, matched to the pattern (the busiest, with the
+     most ghost notes, goes to BOOGIE, the straightest to ITALO); the drummer of the Sound World comes first */
+  if (p === 'drums' && out.length) {
+    const busy = c => {
+        const P = previewPat(c) || [];
+        return P.filter(e => e && (e.ch || e.oh || e.gh || e.sn)).length + 2 * P.filter(e => e && e.gh).length;
+      },
+      order = [...out].sort((a, b) => busy(b) - busy(a)),
+      ids = ['boogie', 'disco', 'house', 'italo'];
+    order.forEach((c, k) => {
+      if (c.mine || c.mem) return;
+      c.drummer = ids[Math.min(k, ids.length - 1)];
+      c.sub = DRUMMERS[c.drummer].n + ' · ' + c.sub;
+    });
+    const wd = worldDrummer();
+    const wi = out.findIndex(c => c.drummer === wd);
+    if (wi > 0) out.unshift(out.splice(wi, 1)[0]);
+  }
   return out;
 }
 
@@ -682,18 +790,29 @@ const drummerOf = () => {
   );
 };
 const drummer = () => DRUMMERS[drummerOf()] || null;
+/* the Sound World's own drummer */
+const worldDrummer = () =>
+  ({ live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' })[S.world] ||
+  'disco';
 /* TIMING THAT BREATHES: the drummer pushes a little in the bars that build into something, and sits back in the groove */
 S.drBreath = 0;
 const feelMs = k => {
   if (feelOff()) return 0;
   const D = drummer();
   if (!D) return (S.feel && S.feel[k]) || 0;
-  return (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
+  /* v1.458 Wim: the synergy was too subtle: each drummer's push and lay-back is 1.5x stronger, so the four sound clearly apart */
+  return 1.5 * (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
 };
 const feelT = k => feelMs(k) / 1000;
 /* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves */
 const human = () =>
-  feelOff() ? 0 : drummer() ? drummer().human : S.feel && S.feel.human != null ? S.feel.human : 0.15;
+  feelOff()
+    ? 0
+    : drummer()
+      ? Math.min(0.45, drummer().human * 1.3)
+      : S.feel && S.feel.human != null
+        ? S.feel.human
+        : 0.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */
 S.lanes = {};

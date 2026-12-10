@@ -104,6 +104,11 @@ const GEN = {
     /* v0.216: sp.own = a line you wrote */ return parseBass(line, d);
   },
   chank(seed, d, r) {
+    /* v1.462 made from the bassline (see dealFit) */
+    {
+      const fb = spec('chank') && spec('chank').fromBass;
+      if (fb) return gtrFromBass(fb);
+    }
     {
       const sl = spec('chank');
       if (sl && sl.line != null && !sl.own) {
@@ -286,6 +291,7 @@ const GEN = {
     return p;
   },
   hstr(seed, d, r) {
+    if (spec('hstr') && spec('hstr').fromBass) return strFromBass(); /* v1.462 made from the bassline */
     {
       const so = spec('hstr');
       if (so && so.ownEv) {
@@ -1305,3 +1311,44 @@ const SHAPE = {
     return o;
   }
 };
+
+/* v1.462 MADE FROM THE BASSLINE: the bass's tone (root, third, fifth, seventh...) becomes the chord degree the guitar or the strings play */
+const BASS_DEG = { 0: 0, o: 0, l: 0, h: 0, L: 1, 2: 1, m: 1, 3: 1, 4: 2, d: 2, 5: 2, 6: 3, b: 3, 7: 3 };
+function bassEv() {
+  const B = (S.players.bass && S.players.bass.pat) || [],
+    n = Math.max(64, B.length);
+  return Array.from({ length: n }, (_, s) => B[s % (B.length || 1)]).map(e => (e && !e.ghost ? e : null));
+}
+function gtrFromBass(kind) {
+  const B = bassEv(),
+    q = Array(64).fill(null);
+  for (let s = 0; s < 64; s++) {
+    const e = B[s];
+    if (!e) continue;
+    let nx = s + 1;
+    while (nx < 64 && !B[nx]) nx++;
+    if (kind === 'chops') q[s] = { k: s % 16 === 0 ? 'R' : 'm', up: s % 2, v: s % 4 === 0 ? 0.95 : 0.75 };
+    else
+      q[s] = {
+        k: 'n',
+        ln: BASS_DEG[e.tone] ?? 0,
+        len: Math.max(1, Math.min(4, nx - s)),
+        up: s % 2,
+        v: s % 4 === 0 ? 0.92 : 0.75
+      };
+  }
+  return q;
+}
+function strFromBass() {
+  const B = bassEv(),
+    q = Array(64).fill(null),
+    beats = [];
+  for (let s = 0; s < 64; s++) if (B[s] && s % 4 === 0) beats.push(s);
+  if (!beats.length) for (let s = 0; s < 64; s += 16) beats.push(s);
+  beats.forEach((s, i) => {
+    const nx = beats[i + 1] ?? 64,
+      e = B[s] || {};
+    q[s] = { t: 'ost', c: BASS_DEG[e.tone] ?? 0, len: Math.max(2, Math.min(16, nx - s)) * 0.95 };
+  });
+  return q;
+}

@@ -386,6 +386,21 @@ function packSheet() {
       head,
       el('p', '', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
+    /* v1.460 the packs of your STYLE first: one tap each (‹ › still go through all of them) */
+    {
+      const st = typeof styleNow === 'function' ? styleNow() : null;
+      if (st) {
+        const r = el('div', 'row');
+        st.packs
+          .filter(id => PACK_BY[id])
+          .forEach(id => {
+            const x = btn(PACK_BY[id].n, () => go(PACKS.indexOf(PACK_BY[id]) - i));
+            if (id === pk.id) x.classList.add('on');
+            r.append(x);
+          });
+        b.append(r);
+      }
+    }
     {
       const tg = el('div', 'packtags');
       /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
