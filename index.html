@@ -6190,6 +6190,60 @@ header #bMenu {
 #wcards:not(:has(.wvmore.on)) .wcard.wsing {
   grid-row: span 3;
 }
+/* v1.440 TWIST and SNAP in the top row; the SNAP slots under it */
+#bTwist,
+#bSnap {
+  flex: none;
+  min-width: 34px;
+  min-height: 38px;
+  padding: 0;
+  font-size: 17px;
+}
+#bSnap.on {
+  background: #e9b949;
+}
+#snaprow {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px;
+}
+#snaprow[hidden] {
+  display: none;
+}
+#snaprow button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+#snaprow button.on {
+  border-color: #e9b949;
+  color: #e9b949;
+}
+#snaprow .snapundo {
+  flex: 2 1 0;
+}
+#box .dbgtxt {
+  width: 100%;
+  font: 11px/1.35 ui-monospace, monospace;
+  resize: none;
+  background: #1c1316;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+}
+@media (max-width: 420px) {
+  header #ball {
+    display: none;
+  }
+  #bTwist,
+  #bSnap {
+    min-width: 32px;
+    font-size: 16px;
+  }
+}
 
 </style>
 </head>
@@ -6201,9 +6255,11 @@ header #bMenu {
     <h1>DISCO DASCO<small id="ver" hidden></small></h1>
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button></div>
     <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
+    <button id="bTwist" aria-label="Twist the groove">🎲</button><button id="bSnap" aria-label="Snapshots">📸</button>
     <button id="bPlay" class="gold">PLAY</button>
     <button id="bMenu" data-m="save" aria-label="Menu">☰</button>
   </header>
+  <div id="snaprow" hidden></div>
   <div id="bar2">
     <div class="seg" id="songTabs" hidden><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
     <button id="bNew" title="Start a new groove" hidden>＋ NEW</button>
@@ -7635,13 +7691,14 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.439';
+const VERSION = '1.441';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
 const QUIET_SEEN = new Set();
 function quiet(e) {
   try {
+    if (typeof dbgNote === 'function') dbgNote('caught', e);
     if (!(typeof isDev === 'function' && isDev())) return;
     const k = String((e && e.message) || e);
     if (QUIET_SEEN.has(k)) return;
@@ -16133,7 +16190,8 @@ function packBuild(pk, b, r) {
   S.landDrop = tileLand(S.landDrop);
   applyBuild(id, at);
   /* v1.216 DRAMA, not volume (Wim): the band holds its breath for the last 8th before a drop into the HOOK or the PEAK; only the reverb tails ring */
-  if ((nk === 4 || nk === 6) && bu >= 2 && at(7)) at(7).dropGap = true;
+  /* v1.441 SYNERGY: every step into the HOOK or the PEAK, not only the big builds: the band lands on the one together */
+  if ((nk === 4 || nk === 6) && S.blk !== nk && at(7)) at(7).dropGap = true;
   packOpen(at, pk);
   packStages(at, big || nk === 4 || nk === 6, bu !== 1, big);
   packTame(at, pk);
@@ -18783,10 +18841,13 @@ function ensureAudio() {
     /* v1.437 YIELDING: the chords and the strings step back a little (-1.5 dB, a touch darker) in the bars where the hook or a vocal plays */
     /* v1.438 DYNAMICS: the drummer plays softer in the verses and the break, and digs in on the PEAK (dynSet) */
     if (p === 'drums') n = n.connect((M.dyn = G(1)));
-    if (p === 'keys' || p === 'hstr') {
+    if (p === 'keys' || p === 'hstr' || p === 'chank') {
       (M.yld = M.yld || {})[p] = { g: G(1), sh: BQ('highshelf', 2500, 0.7) };
       n = n.connect(M.yld[p].g).connect(M.yld[p].sh);
     }
+    /* v1.441 SYNERGY: the band follows the section's dynamics with the drums (BAND_DYN) */
+    if (p === 'bass' || p === 'keys' || p === 'chank' || p === 'perc')
+      n = n.connect(((M.bdyn = M.bdyn || {})[p] = G(1)));
     n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
@@ -20405,7 +20466,9 @@ function topLiftSet(t) {
      The song opens and closes without a note changing. [hall return, stereo width] */
   const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
   if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
-  if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' && drummer() ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
+  if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
+  if (M.bdyn)
+    for (const p in M.bdyn) M.bdyn[p].gain.setTargetAtTime(S.mode === 'track' ? BAND_DYN[S.blk] || 1 : 1, tt, 0.5);
   if (M.sideG) M.sideG.gain.setTargetAtTime(0.5 * SP[1], tt, 0.8);
 }
 const DRUM_DYN = { 0: 0.94, 1: 0.94, 2: 0.93, 3: 0.95, 4: 1, 5: 0.9, 6: 1.06, 7: 0.95, 8: 0.94 };
@@ -24031,6 +24094,7 @@ function playVox(i, t) {
   });
   v.liveG = g;
   v.liveEnd = t + dur;
+  v.liveT = t;
   let dest = vfx(v, t, dur, wornIn(v.worn, t, dur, M.vox));
   /* ROBOT: ring modulation at a low pitch, a classic vocoder-ish robot voice */
   /* v0.241: VOCODER and TALKBOX take your voice as the shape of a synth */
@@ -32977,6 +33041,7 @@ const SONG_KEYS = [
   'voxDb',
   'blkSet',
   'tileSet',
+  'snaps',
   'voxPlan',
   'voxManual',
   'form',
@@ -33133,6 +33198,7 @@ const SESSION_KEYS = [
   'micBlocked',
   'voxJust',
   'voxMore',
+  'drBreath',
   'singLoop',
   'singHear',
   'singPad',
@@ -34740,9 +34806,14 @@ function dealFit(p) {
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
   for (let k = 0; k < 22; k++) {
     const c = card(p, k >= 10);
-    c._score = fitScore(c, previewPat(c)) + Math.random() * 0.25 + pickBonus(c);
+    const pv = previewPat(c);
+    c._score = fitScore(c, pv) + Math.random() * 0.25 + pickBonus(c);
+    /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
+    if (busyClash(c, pv)) c._clash = 1;
     C.push(c);
   }
+  const fit = C.filter(c => !c._clash);
+  if (fit.length >= 4) C.splice(0, C.length, ...fit);
   C.sort((a, b) => b._score - a._score);
   const out = [],
     used = new Set(),
@@ -35182,6 +35253,186 @@ function playLanes(step) {
       }
     }
   }
+}
+/* ===== 47b-twist.js ===== */
+/* ---------- v1.440 TWIST, SNAP and REPORT A PROBLEM ----------
+   🎲 TWIST (top bar): one tap gives the whole groove a bigger change: 3 or 4 of the playing parts get a new pattern from a fresh deal.
+   The key, the tempo, every part's sound and the Sound World stay. The groove before the twist is kept: ↶ BEFORE TWIST in the SNAP row.
+   📸 SNAP (top bar): a slim row of 4 slots under the top bar. An empty slot saves this moment; a full one brings it back; hold a slot to clear it.
+   The slots are saved with the groove.
+   REPORT A PROBLEM (MENU): version, phone, engine, audio, stutters and the last errors in one text, copied to paste in the chat. */
+const TWIST_PARTS = ['drums', 'bass', 'keys', 'lead', 'perc', 'chank'];
+let TWIST_UNDO = null;
+function twist() {
+  ensureAudio();
+  const live = TWIST_PARTS.filter(p => S.players[p] && !S.players[p].mute && S.walk.cur[p]),
+    pool = (live.length >= 3 ? live : TWIST_PARTS.filter(p => S.players[p] && !S.players[p].mute)).slice(),
+    n = Math.min(pool.length, Math.random() < 0.5 ? 3 : 4),
+    pick = [];
+  while (pick.length < n && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  if (!pick.length) return sgtSay('Pick a few cards first, then TWIST.');
+  TWIST_UNDO = snapGroove();
+  const done = [];
+  pick.forEach(p => {
+    try {
+      const snd = sndId(p),
+        cur = S.walk.cur[p],
+        cs = deal(p).filter(c => !cur || c.title !== cur.title || c.sub !== cur.sub);
+      if (!cs.length) return;
+      const c = { ...cs[Math.floor(Math.random() * cs.length)], snd };
+      pushHist(p);
+      applyCard(c);
+      done.push(p);
+    } catch (e) {
+      quiet(e);
+    }
+  });
+  if (!S.playing) start();
+  sgtSay(
+    rnd(['Twisted! ', 'Shake it up! ', 'New moves: ']) +
+      done.map(p => WLABEL[p] || p.toUpperCase()).join(', ') +
+      '. 📸 ↶ BEFORE TWIST takes you back.'
+  );
+  snapRowDraw();
+}
+/* a moment of the groove: everything saved with a groove, without the slots themselves */
+function snapGroove() {
+  const o = snapshot();
+  delete o.snaps;
+  return o;
+}
+function snapLoad(s, what) {
+  const keep = S.snaps;
+  grooveApply({ s, name: S.loopName });
+  S.snaps = keep;
+  if (S.walk) S.walk.cards = S.walk.cards || {};
+  dirty();
+  refresh();
+  if (S.mode === 'walk') refreshWalk();
+  saveSoon();
+  sgtSay(what);
+}
+function snapRowDraw() {
+  const r = $('#snaprow');
+  if (!r || r.hidden) return;
+  r.textContent = '';
+  S.snaps = Array.isArray(S.snaps) ? S.snaps : [null, null, null, null];
+  S.snaps.forEach((s, k) => {
+    const b = el('button', s ? 'on' : '', s ? '▶ ' + (k + 1) : '+ ' + (k + 1));
+    let hold = 0,
+      held = false;
+    b.addEventListener('pointerdown', () => {
+      held = false;
+      if (!S.snaps[k]) return;
+      hold = setTimeout(() => {
+        held = true;
+        S.snaps[k] = null;
+        saveSoon();
+        sgtSay('Slot ' + (k + 1) + ' cleared.');
+        snapRowDraw();
+      }, 650);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, () => clearTimeout(hold)));
+    b.addEventListener('click', () => {
+      if (held) return;
+      if (!S.snaps[k]) {
+        S.snaps[k] = snapGroove();
+        saveSoon();
+        sgtSay('Saved in slot ' + (k + 1) + '. Tap it to come back here; hold it to clear.');
+        snapRowDraw();
+      } else snapLoad(JSON.parse(JSON.stringify(S.snaps[k])), 'Back to slot ' + (k + 1) + '.');
+    });
+    r.append(b);
+  });
+  if (TWIST_UNDO) {
+    const u = el('button', 'snapundo', '↶ BEFORE TWIST');
+    u.addEventListener('click', () => {
+      const s = TWIST_UNDO;
+      TWIST_UNDO = null;
+      snapLoad(s, 'As you were: back to before the twist.');
+      snapRowDraw();
+    });
+    r.append(u);
+  }
+}
+function snapToggle(on) {
+  const r = $('#snaprow');
+  r.hidden = on == null ? !r.hidden : !on;
+  $('#bSnap').classList.toggle('on', !r.hidden);
+  if (!r.hidden) {
+    snapRowDraw();
+    if (!(S.snaps || []).some(Boolean)) sgtSay('📸 Tap an empty slot to save this moment. Tap it later to come back.');
+  }
+}
+
+/* REPORT A PROBLEM: what went wrong lately. quiet() and uncaught errors land in DBG_ERR (the last 12, each once) */
+const DBG_ERR = [];
+function dbgNote(kind, e) {
+  try {
+    const m = kind + ': ' + String((e && (e.message || e.reason)) || e).slice(0, 140);
+    if (DBG_ERR.some(x => x.m === m)) return;
+    DBG_ERR.push({ m, t: new Date().toTimeString().slice(0, 8) });
+    if (DBG_ERR.length > 12) DBG_ERR.shift();
+  } catch (x) {
+    /* never throw from here */
+  }
+}
+window.addEventListener('error', e => dbgNote('error', e.error || e.message));
+window.addEventListener('unhandledrejection', e => dbgNote('promise', e.reason));
+function dbgReport() {
+  const ua = navigator.userAgent,
+    phone = (ua.match(/\(([^)]+)\)/) || [0, ua])[1].slice(0, 70),
+    A = ctx;
+  return [
+    'DISCO DASCO v' + VERSION + ' · ' + new Date().toLocaleString(),
+    'Phone: ' + phone,
+    'Screen: ' + innerWidth + '×' + innerHeight + ' @' + (devicePixelRatio || 1).toFixed(1),
+    'Engine: ' +
+      (typeof ecoFx === 'function' && ecoFx() ? 'LIGHT' : 'RICH') +
+      (A
+        ? ' · ' + A.sampleRate + ' Hz · ' + A.state + ' · latency ' + Math.round(((A.baseLatency || 0) + (A.outputLatency || 0)) * 1000) + ' ms'
+        : ' · no audio yet'),
+    'Groove: ' + S.bpm + ' BPM · ' + keyLabel() + ' · ' + (S.world || '-') + ' · pack ' + (S.pack || '-') + ' · ' + S.mode + (S.playing ? ' · playing' : ''),
+    'Stutters: ' + (clockTick.stutters || 0) + ' since start',
+    'Errors: ' + (DBG_ERR.length ? '' : 'none'),
+    ...DBG_ERR.map(x => '  ' + x.t + ' ' + x.m)
+  ].join('\n');
+}
+function reportSheet() {
+  const txt = dbgReport();
+  sheet(b => {
+    const ta = el('textarea', 'dbgtxt');
+    ta.readOnly = true;
+    ta.value = txt;
+    ta.rows = 11;
+    const st = el('p', '', 'Copy this and paste it in the chat, with what you did and what went wrong.');
+    b.append(
+      el('h2', '', 'REPORT A PROBLEM'),
+      st,
+      ta,
+      row(
+        btn(
+          '📋 COPY',
+          async () => {
+            try {
+              await navigator.clipboard.writeText(txt);
+              st.textContent = 'Copied! Paste it in the chat.';
+            } catch (e) {
+              ta.select();
+              try {
+                document.execCommand('copy');
+                st.textContent = 'Copied! Paste it in the chat.';
+              } catch (x) {
+                st.textContent = 'Select the text and copy it.';
+              }
+            }
+          },
+          'gold'
+        ),
+        btn('CLOSE', closeSheet)
+      )
+    );
+  });
 }
 /* ===== 48-rate.js ===== */
 /* ---------- RATE: every step of the walk, its patterns and its sounds. KEEP / MAYBE / DROP, then copy everything into the chat ----------
@@ -41747,9 +41998,13 @@ const PLAY = {
         le = Lp && Lp[x.s];
       if (le && Object.keys(le).length) eb = { ...eb, v: (eb.v ?? 1) * 0.55 };
     }
+    /* v1.441 SYNERGY: a bass note on the kick lands with it (tight, no slop); a note on the snare without a kick steps back */
+    const de = synDrum(x),
+      onK = !!de.k && !e.dt;
+    if (!de.k && (de.sn || de.cp) && x.bs % 8 === 4) eb = { ...eb, v: (eb.v ?? 1) * 0.6 };
     if (!x.shadowOnly)
       bassNote(
-        x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
+        onK ? x.t + x.f('bass') * 0.35 + x.sw : x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
         m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0),
         e.len * x.d * 0.86 * kn('bass', 'len', 1),
         eb
@@ -41850,7 +42105,12 @@ const PLAY = {
        a ringing guitar chord becomes a muted chop. And on a hook note in the guitar's own register the guitar plays softer, so the hook is heard */
     let k2 = k,
       vg = (e.v || 1) * x.hv();
-    const tg = x.t + x.f('chank') + x.sw + x.jit() * 0.5,
+    /* v1.441 SYNERGY: the strokes follow the hi-hat (its timing, its accents); while the hook or a vocal sings, the in-between 16ths rest */
+    const dh = synDrum(x),
+      hat = dh.oh || dh.ch;
+    if (synMelody(x) && x.s % 4 === 3 && k !== 'R') return;
+    if (x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
+    const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv = gtrVoicing(ci, sus);
     if (
       (k === 'R' || k === 'r') &&
@@ -41902,8 +42162,21 @@ const PLAY = {
       cc = x.nci;
       S.pushed = x.bar + 1;
     }
+    /* v1.441 SYNERGY: the chords stop fighting the drums. A busy stab pattern (more than 6 a bar) drops its last-16th stabs; a stab on the snare
+       or (off the one) on the kick plays softer; while the hook or a vocal sings, the in-between stabs rest and the rest get shorter */
+    let syv = 1,
+      syl = 1;
+    if (e && stabby && e.stab) {
+      const dk = synDrum(x),
+        mel = synMelody(x);
+      if (x.s % 4 === 3 && (synStabs(x.pat('keys')) > 6 || mel)) return;
+      if (mel && x.s % 2 === 1 && x.bs !== 15) return;
+      if (dk.sn || dk.cp) syv = 0.72;
+      else if (dk.k && x.bs !== 0) syv = 0.86;
+      if (mel) syl = 0.7;
+    }
     if (e) {
-      const kv = kn('keys', 'vel', 1);
+      const kv = kn('keys', 'vel', 1) * syv;
       (S.brassFall &&
         keysKind() === 'brass' &&
         e.stab &&
@@ -41927,7 +42200,7 @@ const PLAY = {
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(pedalTop(v));
           })()),
-          e.len * x.d,
+          e.len * x.d * syl,
           {
             ci: cc,
             ...e,
@@ -42409,11 +42682,12 @@ function yieldBar(x, t) {
         : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4())),
     vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
     y = (hookOn || vox) && S.dense !== false;
-  ['keys', 'hstr'].forEach(p => {
+  /* v1.441 SYNERGY: the guitar yields too, and a little more (-2 dB, -3 dB in the hook's range) */
+  ['keys', 'hstr', 'chank'].forEach(p => {
     const Y = M.yld[p];
     if (!Y) return;
-    Y.g.gain.setTargetAtTime(y ? 0.84 : 1, t, 0.15);
-    Y.sh.gain.setTargetAtTime(y ? -2 : 0, t, 0.15);
+    Y.g.gain.setTargetAtTime(y ? 0.79 : 1, t, 0.15);
+    Y.sh.gain.setTargetAtTime(y ? -3 : 0, t, 0.15);
   });
 }
 function hookDodge() {
@@ -42959,6 +43233,55 @@ function flOrnament(t, m, len, slide, op) {
   leadNote(t + d * 0.5, scStep(m, 1), d * 0.45, true, o);
   leadNote(t + d, m, len - d, true, { ...op, orn: 1, nodbl: 1 });
   return true;
+}
+/* ===== 50c-synergy.js ===== */
+/* ---------- v1.441 SYNERGY: one band, not seven parts ----------
+   The drummer leads: the bass locks to the kick and leaves the snare free, the guitar's strokes follow the hi-hat's timing and accents.
+   The chords stop fighting the drums: softer where the snare or the kick hits, a too-busy stab pattern loses its last-16th stabs.
+   Room for the melody: while the hook or a vocal sings, guitar and chords thin out (fewer 16ths, shorter stabs) and duck (yieldBar).
+   Sections move together: the whole band follows the section's dynamics (BAND_DYN), every step into the HOOK or the PEAK holds its breath.
+   Only cards that fit are dealt: a busy card on the same 16ths as another busy part is never dealt (busyClash in dealFit). */
+/* the drums' hit on this 16th ({} when the drums are not playing) */
+function synDrum(x) {
+  if (!x.on || !x.on('drums')) return {};
+  const P = x.pat('drums');
+  return (P && P[x.s]) || {};
+}
+/* the hook or a vocal is singing right now (the hook is planned before guitar and chords, see PLAY_ORDER) */
+function synMelody(x) {
+  if (x.on && x.on('lead') && x.t - leadHitT < 6 * x.d && x.t - leadHitT > -x.d) return true;
+  return S.vox.some(q => q.liveEnd > x.t && (q.liveT ?? 0) <= x.t);
+}
+/* how many stabs a chord pattern plays per bar (cached per pattern) */
+const SYN_BUSY = new WeakMap();
+function synStabs(P) {
+  if (!P) return 0;
+  if (SYN_BUSY.has(P)) return SYN_BUSY.get(P);
+  let n = 0;
+  for (let i = 0; i < P.length; i++) if (P[i] && P[i].stab) n++;
+  const r = n / Math.max(1, P.length / 16);
+  SYN_BUSY.set(P, r);
+  return r;
+}
+/* the section's dynamics for the band (the drums use DRUM_DYN): a little softer in the verses and the break, more on the PEAK */
+const BAND_DYN = { 0: 0.94, 1: 0.95, 2: 0.95, 3: 0.97, 4: 1, 5: 0.9, 6: 1.06, 7: 0.94, 8: 0.95 };
+/* only cards that fit: busy on the 16ths in between (odd steps) right where another busy part already plays */
+const SYN_RHY = ['bass', 'chank', 'keys', 'lead']; /* perc shakers ride the 16ths by nature: not a talker */
+function busyClash(c, pat) {
+  if (!SYN_RHY.includes(c.p) || !pat) return false;
+  const odd = s => [...s].filter(i => i % 2 === 1),
+    per = s => s.length / Math.max(1, pat.length / 16),
+    mine = odd(onsets(pat));
+  if (per(mine) < 3) return false;
+  return SYN_RHY.some(q => {
+    if (q === c.p || !reached(q) || !S.players[q] || S.players[q].mute || !S.players[q].pat) return false;
+    const o = odd(onsets(S.players[q].pat));
+    if (o.length / Math.max(1, S.players[q].pat.length / 16) < 3) return false;
+    const L = S.players[q].pat.length,
+      set = new Set(o.map(i => i % 16)),
+      hit = mine.filter(i => set.has(i % 16)).length;
+    return L && hit >= Math.max(2, mine.length * 0.5);
+  });
 }
 /* ===== 55-strip.js ===== */
 /* ---------- PADS: play your own bass and hook (v0.164, replaces the scale strip) ----------
@@ -51578,6 +51901,7 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
+      btn('🐞 REPORT A PROBLEM', () => reportSheet()),
       ...(isDev()
         ? [
             btn('RATE ALL', () => rateSheet()),
@@ -51908,6 +52232,9 @@ function wire() {
   });
   markBtn();
   $('#bMenu').addEventListener('click', () => menuSheet());
+  /* v1.440 TWIST and SNAP */
+  $('#bTwist').addEventListener('click', () => twist());
+  $('#bSnap').addEventListener('click', () => snapToggle());
   $('#modes').addEventListener('click', e => {
     const m = e.target.dataset.m;
     if (!m) return;

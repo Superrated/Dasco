@@ -297,9 +297,14 @@ function dealFit(p) {
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
   for (let k = 0; k < 22; k++) {
     const c = card(p, k >= 10);
-    c._score = fitScore(c, previewPat(c)) + Math.random() * 0.25 + pickBonus(c);
+    const pv = previewPat(c);
+    c._score = fitScore(c, pv) + Math.random() * 0.25 + pickBonus(c);
+    /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
+    if (busyClash(c, pv)) c._clash = 1;
     C.push(c);
   }
+  const fit = C.filter(c => !c._clash);
+  if (fit.length >= 4) C.splice(0, C.length, ...fit);
   C.sort((a, b) => b._score - a._score);
   const out = [],
     used = new Set(),

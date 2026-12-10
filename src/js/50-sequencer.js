@@ -1321,9 +1321,13 @@ const PLAY = {
         le = Lp && Lp[x.s];
       if (le && Object.keys(le).length) eb = { ...eb, v: (eb.v ?? 1) * 0.55 };
     }
+    /* v1.441 SYNERGY: a bass note on the kick lands with it (tight, no slop); a note on the snare without a kick steps back */
+    const de = synDrum(x),
+      onK = !!de.k && !e.dt;
+    if (!de.k && (de.sn || de.cp) && x.bs % 8 === 4) eb = { ...eb, v: (eb.v ?? 1) * 0.6 };
     if (!x.shadowOnly)
       bassNote(
-        x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
+        onK ? x.t + x.f('bass') * 0.35 + x.sw : x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
         m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0),
         e.len * x.d * 0.86 * kn('bass', 'len', 1),
         eb
@@ -1424,7 +1428,12 @@ const PLAY = {
        a ringing guitar chord becomes a muted chop. And on a hook note in the guitar's own register the guitar plays softer, so the hook is heard */
     let k2 = k,
       vg = (e.v || 1) * x.hv();
-    const tg = x.t + x.f('chank') + x.sw + x.jit() * 0.5,
+    /* v1.441 SYNERGY: the strokes follow the hi-hat (its timing, its accents); while the hook or a vocal sings, the in-between 16ths rest */
+    const dh = synDrum(x),
+      hat = dh.oh || dh.ch;
+    if (synMelody(x) && x.s % 4 === 3 && k !== 'R') return;
+    if (x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
+    const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv = gtrVoicing(ci, sus);
     if (
       (k === 'R' || k === 'r') &&
@@ -1476,8 +1485,21 @@ const PLAY = {
       cc = x.nci;
       S.pushed = x.bar + 1;
     }
+    /* v1.441 SYNERGY: the chords stop fighting the drums. A busy stab pattern (more than 6 a bar) drops its last-16th stabs; a stab on the snare
+       or (off the one) on the kick plays softer; while the hook or a vocal sings, the in-between stabs rest and the rest get shorter */
+    let syv = 1,
+      syl = 1;
+    if (e && stabby && e.stab) {
+      const dk = synDrum(x),
+        mel = synMelody(x);
+      if (x.s % 4 === 3 && (synStabs(x.pat('keys')) > 6 || mel)) return;
+      if (mel && x.s % 2 === 1 && x.bs !== 15) return;
+      if (dk.sn || dk.cp) syv = 0.72;
+      else if (dk.k && x.bs !== 0) syv = 0.86;
+      if (mel) syl = 0.7;
+    }
     if (e) {
-      const kv = kn('keys', 'vel', 1);
+      const kv = kn('keys', 'vel', 1) * syv;
       (S.brassFall &&
         keysKind() === 'brass' &&
         e.stab &&
@@ -1501,7 +1523,7 @@ const PLAY = {
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(pedalTop(v));
           })()),
-          e.len * x.d,
+          e.len * x.d * syl,
           {
             ci: cc,
             ...e,
@@ -1983,11 +2005,12 @@ function yieldBar(x, t) {
         : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4())),
     vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
     y = (hookOn || vox) && S.dense !== false;
-  ['keys', 'hstr'].forEach(p => {
+  /* v1.441 SYNERGY: the guitar yields too, and a little more (-2 dB, -3 dB in the hook's range) */
+  ['keys', 'hstr', 'chank'].forEach(p => {
     const Y = M.yld[p];
     if (!Y) return;
-    Y.g.gain.setTargetAtTime(y ? 0.84 : 1, t, 0.15);
-    Y.sh.gain.setTargetAtTime(y ? -2 : 0, t, 0.15);
+    Y.g.gain.setTargetAtTime(y ? 0.79 : 1, t, 0.15);
+    Y.sh.gain.setTargetAtTime(y ? -3 : 0, t, 0.15);
   });
 }
 function hookDodge() {

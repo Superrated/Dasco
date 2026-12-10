@@ -64,6 +64,7 @@ function playVox(i, t) {
   });
   v.liveG = g;
   v.liveEnd = t + dur;
+  v.liveT = t;
   let dest = vfx(v, t, dur, wornIn(v.worn, t, dur, M.vox));
   /* ROBOT: ring modulation at a low pitch, a classic vocoder-ish robot voice */
   /* v0.241: VOCODER and TALKBOX take your voice as the shape of a synth */

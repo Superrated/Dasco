@@ -87,6 +87,9 @@ function wire() {
   });
   markBtn();
   $('#bMenu').addEventListener('click', () => menuSheet());
+  /* v1.440 TWIST and SNAP */
+  $('#bTwist').addEventListener('click', () => twist());
+  $('#bSnap').addEventListener('click', () => snapToggle());
   $('#modes').addEventListener('click', e => {
     const m = e.target.dataset.m;
     if (!m) return;

@@ -87,6 +87,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/57-library.js` | MY GROOVES: the list of saved grooves (open, rename, delete, bring back) |
 | `src/js/59-marks.js` | Dev mode MARKS: flag what sounds wrong while it plays, copy the list |
 | `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), DRUMMERS (`DRUMMERS`, `drummerOf`: the band's timing, swing, ghosts and fills; the FEEL step is gone since v1.438) |
+| `src/js/47b-twist.js` | 🎲 TWIST (3-4 parts get a new pattern, sounds/key/tempo stay, ↶ BEFORE TWIST), 📸 SNAP (4 slots saved with the groove), 🐞 REPORT A PROBLEM (`dbgReport`, errors in `DBG_ERR`) |
 | `src/js/48-rate.js` | Dev mode RATE ALL: rate patterns and sounds step by step (KEEP / MAYBE / DROP, stars for TODAY), copy the result as text |
 | `src/js/48-rolledit.js` | RE-ROLL, hook NEW NOTES (`hookNewNotes`), FIT to the chords (`fitK`), HUM IT for hook and bass (`humNotes`, `humApply`, `humSheet`: 4 bars, best of 3 takes, ◂ ▸ ▲ ▼), chord slots; a tap on the roll opens the writer |
 | `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
@@ -104,6 +105,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/44c-sing.js` | SING: the one-button vocal take (count-in, 4 bars, cut to 1/2/4 bars, KEEP/AGAIN, KEEP SINGING takes) |
 | `src/js/50-sequencer.js` | Transport and `schedStep()`. `PLAY.<part>(x)` plays one 16th for one part |
 | `src/js/50b-flourish.js` | Runs and fills at the end of a phrase (hook, strings, bass, guitar): `flBar`, `flPlay`, `flOrnament`; ✨ FLOURISH sets `spec.runs` |
+| `src/js/50c-synergy.js` | SYNERGY: bass locks to the kick, guitar to the hats, chords out of the drums' way, room under the hook/vocals, `BAND_DYN` per section, `busyClash` keeps clashing cards out of a deal |
 | `src/js/55-strip.js` | The always-listening note strip and KEEP |
 | `src/js/60-ui.js` | Drawing (tiles, blocks, mirror ball), `refresh()` |
 | `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |

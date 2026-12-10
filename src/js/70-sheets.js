@@ -2495,6 +2495,7 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
+      btn('🐞 REPORT A PROBLEM', () => reportSheet()),
       ...(isDev()
         ? [
             btn('RATE ALL', () => rateSheet()),

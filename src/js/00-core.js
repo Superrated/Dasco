@@ -1,11 +1,12 @@
 'use strict';
-const VERSION = '1.439';
+const VERSION = '1.441';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
 const QUIET_SEEN = new Set();
 function quiet(e) {
   try {
+    if (typeof dbgNote === 'function') dbgNote('caught', e);
     if (!(typeof isDev === 'function' && isDev())) return;
     const k = String((e && e.message) || e);
     if (QUIET_SEEN.has(k)) return;

@@ -6171,3 +6171,57 @@ header #bMenu {
 #wcards:not(:has(.wvmore.on)) .wcard.wsing {
   grid-row: span 3;
 }
+/* v1.440 TWIST and SNAP in the top row; the SNAP slots under it */
+#bTwist,
+#bSnap {
+  flex: none;
+  min-width: 34px;
+  min-height: 38px;
+  padding: 0;
+  font-size: 17px;
+}
+#bSnap.on {
+  background: #e9b949;
+}
+#snaprow {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px;
+}
+#snaprow[hidden] {
+  display: none;
+}
+#snaprow button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+#snaprow button.on {
+  border-color: #e9b949;
+  color: #e9b949;
+}
+#snaprow .snapundo {
+  flex: 2 1 0;
+}
+#box .dbgtxt {
+  width: 100%;
+  font: 11px/1.35 ui-monospace, monospace;
+  resize: none;
+  background: #1c1316;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px;
+}
+@media (max-width: 420px) {
+  header #ball {
+    display: none;
+  }
+  #bTwist,
+  #bSnap {
+    min-width: 32px;
+    font-size: 16px;
+  }
+}

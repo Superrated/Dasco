@@ -1399,7 +1399,8 @@ function packBuild(pk, b, r) {
   S.landDrop = tileLand(S.landDrop);
   applyBuild(id, at);
   /* v1.216 DRAMA, not volume (Wim): the band holds its breath for the last 8th before a drop into the HOOK or the PEAK; only the reverb tails ring */
-  if ((nk === 4 || nk === 6) && bu >= 2 && at(7)) at(7).dropGap = true;
+  /* v1.441 SYNERGY: every step into the HOOK or the PEAK, not only the big builds: the band lands on the one together */
+  if ((nk === 4 || nk === 6) && S.blk !== nk && at(7)) at(7).dropGap = true;
   packOpen(at, pk);
   packStages(at, big || nk === 4 || nk === 6, bu !== 1, big);
   packTame(at, pk);
