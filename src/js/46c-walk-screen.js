@@ -417,6 +417,19 @@ function refreshWalkNow() {
           box.append(b);
         }
         box.append(mineCard(p));
+        /* v1.446 DUM A BASSLINE: hum it, the band's bass cards give it the groove. v1.447 the first card on BASS, across the top */
+        if (p === 'bass') {
+          const hb = el('button', 'wcard wmine wdum');
+          hb.append(
+            el('b', '', '🎤 DUM IT'),
+            el('small', '', 'dum dum dum your bassline, the bass player makes it groove')
+          );
+          hb.addEventListener('click', () => {
+            ensureAudio();
+            humSheet('bass');
+          });
+          box.prepend(hb);
+        }
         /* v1.0 CHORDS MUTE: the sixth card on CHORDS. Silences the chord sound, the progression keeps guiding bass, hook and strings */
         if (p === 'keys') {
           const km = el('button', 'wcard wnone' + (off ? ' on' : ''));

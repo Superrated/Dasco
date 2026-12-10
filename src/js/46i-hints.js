@@ -20,6 +20,7 @@ const SGT_HINTS = {
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
+    ['🎤 DUM IT', '🎤 DUM IT: dum dum dum a bassline, the bass player makes it groove.'],
     ['⋯ MORE', '⋯ MORE: ANSWERS HOOK and REPEATS.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],

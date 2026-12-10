@@ -6306,6 +6306,14 @@ header #bMenu {
   margin: 0 auto 8px;
   border-radius: 10px;
 }
+.wcard.wdum {
+  grid-column: 1 / -1;
+  border: 2px solid #e9b949;
+  border-style: solid !important;
+}
+.wcard.wdum b {
+  font-size: 24px;
+}
 
 </style>
 </head>
@@ -7753,7 +7761,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.444';
+const VERSION = '1.447';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -28987,7 +28995,7 @@ const SGT = {
     ok: ['Four on the floor! That is an ORDER!', 'Kick like you mean it, soldier!', 'Now THAT is a beat. Hup!']
   },
   bass: {
-    hi: 'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',
+    hi: 'Bass, private! Dum dum dum your own line with DUM IT, or pick one.',
     ok: ['Low end secured!', 'That bass is marching in line. Good.', 'Bass and drums, locked. At ease... almost.']
   },
   keys: {
@@ -30569,6 +30577,19 @@ function refreshWalkNow() {
           box.append(b);
         }
         box.append(mineCard(p));
+        /* v1.446 DUM A BASSLINE: hum it, the band's bass cards give it the groove. v1.447 the first card on BASS, across the top */
+        if (p === 'bass') {
+          const hb = el('button', 'wcard wmine wdum');
+          hb.append(
+            el('b', '', '🎤 DUM IT'),
+            el('small', '', 'dum dum dum your bassline, the bass player makes it groove')
+          );
+          hb.addEventListener('click', () => {
+            ensureAudio();
+            humSheet('bass');
+          });
+          box.prepend(hb);
+        }
         /* v1.0 CHORDS MUTE: the sixth card on CHORDS. Silences the chord sound, the progression keeps guiding bass, hook and strings */
         if (p === 'keys') {
           const km = el('button', 'wcard wnone' + (off ? ' on' : ''));
@@ -34444,6 +34465,7 @@ const SGT_HINTS = {
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
+    ['🎤 DUM IT', '🎤 DUM IT: dum dum dum a bassline, the bass player makes it groove.'],
     ['⋯ MORE', '⋯ MORE: ANSWERS HOOK and REPEATS.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
@@ -37340,6 +37362,55 @@ function humApply(p, notes, bars) {
   for (let s = 0; s < Lp; s++) pat[s] = phrase[s % L] ? { ...phrase[s % L] } : null;
   return pat;
 }
+/* v1.446 HUM + CARDS: your hum steers the band's own bass cards, so a hummed line still grooves like a real bass player.
+   humCards: 30 bass cards are drawn; the one whose 16ths sit closest to the 16ths you hummed (and that fits the band) wins.
+   humBlend: that card's groove (where it plays, its lengths, ghost notes and accents) with YOUR notes: each card note takes the note you were
+   humming at that moment, and a note you hummed on a beat that the card leaves out is kept. MIX is the default; MY HUM and CARD are the two ends. */
+function humCards(hum) {
+  const on = new Set();
+  hum.forEach((e, s) => e && on.add(s % 16));
+  let best = null;
+  const st0 = S.walk.step;
+  S.walk.step = WALK.length - 1;
+  try {
+    for (let k = 0; k < 30; k++) {
+      const c = card('bass', k >= 15),
+        pv = previewPat(c);
+      if (!pv || !pv.length || (c.f && c.f.own)) continue;
+      const co = new Set();
+      pv.forEach((e, s) => e && !e.ghost && co.add(s % 16));
+      const inter = [...on].filter(x => co.has(x)).length,
+        sc = inter / Math.max(1, new Set([...on, ...co]).size) + 0.3 * fitScore(c, pv) + Math.random() * 0.05;
+      if (!best || sc > best.sc) best = { c, pv, sc };
+    }
+  } finally {
+    S.walk.step = st0;
+  }
+  return best;
+}
+function humBlend(hum, pv) {
+  const H = hum.length,
+    n = Math.max(H, pv.length),
+    out = Array(n).fill(null),
+    toneAt = s => {
+      for (let k = s; k >= s - 8; k--) {
+        const e = hum[((k % H) + H) % H];
+        if (e) return k + Math.max(2, e.len || 1) > s ? e.tone : null;
+      }
+      return null;
+    };
+  for (let s = 0; s < n; s++) {
+    const e = pv[s % pv.length];
+    if (!e) continue;
+    const t = e.ghost ? null : toneAt(s);
+    out[s] = t ? { ...e, tone: t } : { ...e };
+  }
+  for (let s = 0; s < n; s++) {
+    const e = hum[s % H];
+    if (e && s % 4 === 0 && !out[s]) out[s] = { ...e };
+  }
+  return out;
+}
 /* how well a take fits the chords: the share of notes on the beat (or long ones) that are chord notes */
 function humScore(p, pat) {
   let n = 0,
@@ -37395,7 +37466,18 @@ function humSheet(part) {
     word = p === 'bass' ? 'bassline' : 'hook',
     BARS = 4,
     takes = [];
-  let pick = -1;
+  let pick = -1,
+    mix = 'mix';
+  /* v1.446 the bass: a take is put in as MY HUM, MIX (your notes, a bass card's groove) or CARD (the bass card closest to your hum) */
+  const put = t => {
+    if (p !== 'bass' || mix === 'hum') return humPut(p, t.pat);
+    if (!t.cd) t.cd = humCards(t.pat);
+    if (!t.cd) return humPut(p, t.pat);
+    if (mix === 'card') {
+      applyCard({ ...t.cd.c, snd: sndId('bass') });
+      S.players.bass.kept = true;
+    } else humPut(p, humBlend(t.pat, t.cd.pv));
+  };
   sheet(b => {
     const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum your ' + word + ' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'),
       ball = el('div', 'vball'),
@@ -37412,7 +37494,7 @@ function humSheet(part) {
       takes.forEach((t, i) => {
         const x = btn('TAKE ' + (i + 1) + (i === best ? ' ★' : ''), () => {
           pick = i;
-          humPut(p, t.pat);
+          put(t);
           showTakes();
           st.textContent = 'Take ' + (i + 1) + ' is playing.';
         });
@@ -37452,11 +37534,13 @@ function humSheet(part) {
                 return;
               }
               pick = takes.reduce((a, t, i) => (t.score > takes[a].score ? i : a), 0);
-              humPut(p, takes[pick].pat);
+              put(takes[pick]);
               showTakes();
               tools.hidden = false;
+              mixRow.hidden = p !== 'bass';
               st.textContent =
                 (takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
+                (p === 'bass' ? 'MIX: your notes, the groove of the closest bass card. ' : '') +
                 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
               if (!S.playing) start();
             },
@@ -37493,9 +37577,34 @@ function humSheet(part) {
     });
     const raw = btn('↺ RAW', () => {
       if (pick < 0) return;
-      humPut(p, takes[pick].pat);
-      st.textContent = 'Back to your hum as it came in.';
+      put(takes[pick]);
+      st.textContent = 'Back to the take as it came in.';
     });
+    const mixRow = el('div', 'frow humtakes'),
+      mixDraw = () => {
+        mixRow.textContent = '';
+        [
+          ['hum', '🎤 MY HUM'],
+          ['mix', '⚖ MIX'],
+          ['card', '🃏 CARD']
+        ].forEach(([k, l]) => {
+          const x = btn(l, () => {
+            mix = k;
+            mixDraw();
+            if (pick >= 0) put(takes[pick]);
+            st.textContent =
+              k === 'hum'
+                ? 'Your notes and your rhythm, as you hummed them.'
+                : k === 'mix'
+                  ? 'Your notes, with the groove of the bass card closest to your hum.'
+                  : 'The bass card closest to your hum, as the band plays it.';
+          });
+          if (k === mix) x.classList.add('on');
+          mixRow.append(x);
+        });
+      };
+    mixRow.hidden = true;
+    mixDraw();
     tools.append(
       btn('◂', () => humMove(p, -2, 0)),
       btn('▸', () => humMove(p, 2, 0)),
@@ -37508,6 +37617,7 @@ function humSheet(part) {
       st,
       ball,
       tk,
+      mixRow,
       tools,
       row(rb, ...(p === 'lead' ? [fb] : []), ed, btn('DONE', closeSheet))
     );
@@ -41662,6 +41772,15 @@ function barStart(t, x) {
     g.setTargetAtTime(base, t + 16.5 * x.d, 0.45);
   }
   if (b.crash) crash(t, 1);
+  /* v1.445 SYNERGY LANDING: where the crash marks a new section, the whole band hits the one together (+1.5 dB on the downbeat, back within two beats) */
+  if (b.crash && (b.i ?? S.pbar) === 0 && M.bdyn)
+    for (const p in M.bdyn) {
+      const g = M.bdyn[p].gain,
+        base = BAND_DYN[S.blk] || 1;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(base * 1.19, t);
+      g.setTargetAtTime(base, t + 2 * x.d, 3 * x.d);
+    }
   if (b.stab) stringStab(t, x.ci);
   if (b.riser) riser(t, t + b.riser * 16 * x.d);
   /* v1.444 SYNERGY BUILD: the last bar before the band steps up (into a higher section) rises as one: the band swells from -1.5 dB to +0.5 dB,
@@ -42361,8 +42480,9 @@ const PLAY = {
       ci = !bassFollows() && !VB ? S.slots[0] : x.ci,
       nci = !bassFollows() && !VB ? S.slots[0] : x.nci;
     /* v1.444 SYNERGY BUILD: the bass drives 8ths into the next section (root on the beat, the octave on the and), with the kick */
-    if (x.b && x.b._bld && x.bs < 12 && !x.shadowOnly && !togOn(x)) {
-      if (x.s % 2 === 0)
+    /* v1.445 the last hit is the band's shared pickup on beat 4 (the 12th 16th), then bass and chords hold their breath with the drums */
+    if (x.b && x.b._bld && !x.shadowOnly && !togOn(x)) {
+      if (x.s % 2 === 0 && x.bs <= 12)
         bassNote(
           x.t + x.f('bass') * 0.35,
           bassRoot(ci) + 12 * kn('bass', 'oct', 0) + (x.bs % 4 === 2 ? 12 : 0),
@@ -42642,8 +42762,8 @@ const PLAY = {
     const kk = keysKind(),
       stabby = !SUSTAIN.has(kk);
     /* v1.444 SYNERGY BUILD: the chords hit every beat, louder each time, into the next section */
-    if (x.b && x.b._bld && stabby && x.bs < 12) {
-      if (x.bs % 4 === 0)
+    if (x.b && x.b._bld && stabby) {
+      if (x.bs % 4 === 0 && x.bs <= 12)
         keysNote(x.t + x.f('keys'), keysFloor(vlead(keysChord(x.ci, 55))), 1.6 * x.d, {
           ci: x.ci,
           stab: 1,

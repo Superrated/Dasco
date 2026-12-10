@@ -315,6 +315,55 @@ function humApply(p, notes, bars) {
   for (let s = 0; s < Lp; s++) pat[s] = phrase[s % L] ? { ...phrase[s % L] } : null;
   return pat;
 }
+/* v1.446 HUM + CARDS: your hum steers the band's own bass cards, so a hummed line still grooves like a real bass player.
+   humCards: 30 bass cards are drawn; the one whose 16ths sit closest to the 16ths you hummed (and that fits the band) wins.
+   humBlend: that card's groove (where it plays, its lengths, ghost notes and accents) with YOUR notes: each card note takes the note you were
+   humming at that moment, and a note you hummed on a beat that the card leaves out is kept. MIX is the default; MY HUM and CARD are the two ends. */
+function humCards(hum) {
+  const on = new Set();
+  hum.forEach((e, s) => e && on.add(s % 16));
+  let best = null;
+  const st0 = S.walk.step;
+  S.walk.step = WALK.length - 1;
+  try {
+    for (let k = 0; k < 30; k++) {
+      const c = card('bass', k >= 15),
+        pv = previewPat(c);
+      if (!pv || !pv.length || (c.f && c.f.own)) continue;
+      const co = new Set();
+      pv.forEach((e, s) => e && !e.ghost && co.add(s % 16));
+      const inter = [...on].filter(x => co.has(x)).length,
+        sc = inter / Math.max(1, new Set([...on, ...co]).size) + 0.3 * fitScore(c, pv) + Math.random() * 0.05;
+      if (!best || sc > best.sc) best = { c, pv, sc };
+    }
+  } finally {
+    S.walk.step = st0;
+  }
+  return best;
+}
+function humBlend(hum, pv) {
+  const H = hum.length,
+    n = Math.max(H, pv.length),
+    out = Array(n).fill(null),
+    toneAt = s => {
+      for (let k = s; k >= s - 8; k--) {
+        const e = hum[((k % H) + H) % H];
+        if (e) return k + Math.max(2, e.len || 1) > s ? e.tone : null;
+      }
+      return null;
+    };
+  for (let s = 0; s < n; s++) {
+    const e = pv[s % pv.length];
+    if (!e) continue;
+    const t = e.ghost ? null : toneAt(s);
+    out[s] = t ? { ...e, tone: t } : { ...e };
+  }
+  for (let s = 0; s < n; s++) {
+    const e = hum[s % H];
+    if (e && s % 4 === 0 && !out[s]) out[s] = { ...e };
+  }
+  return out;
+}
 /* how well a take fits the chords: the share of notes on the beat (or long ones) that are chord notes */
 function humScore(p, pat) {
   let n = 0,
@@ -370,7 +419,18 @@ function humSheet(part) {
     word = p === 'bass' ? 'bassline' : 'hook',
     BARS = 4,
     takes = [];
-  let pick = -1;
+  let pick = -1,
+    mix = 'mix';
+  /* v1.446 the bass: a take is put in as MY HUM, MIX (your notes, a bass card's groove) or CARD (the bass card closest to your hum) */
+  const put = t => {
+    if (p !== 'bass' || mix === 'hum') return humPut(p, t.pat);
+    if (!t.cd) t.cd = humCards(t.pat);
+    if (!t.cd) return humPut(p, t.pat);
+    if (mix === 'card') {
+      applyCard({ ...t.cd.c, snd: sndId('bass') });
+      S.players.bass.kept = true;
+    } else humPut(p, humBlend(t.pat, t.cd.pv));
+  };
   sheet(b => {
     const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum your ' + word + ' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'),
       ball = el('div', 'vball'),
@@ -387,7 +447,7 @@ function humSheet(part) {
       takes.forEach((t, i) => {
         const x = btn('TAKE ' + (i + 1) + (i === best ? ' ★' : ''), () => {
           pick = i;
-          humPut(p, t.pat);
+          put(t);
           showTakes();
           st.textContent = 'Take ' + (i + 1) + ' is playing.';
         });
@@ -427,11 +487,13 @@ function humSheet(part) {
                 return;
               }
               pick = takes.reduce((a, t, i) => (t.score > takes[a].score ? i : a), 0);
-              humPut(p, takes[pick].pat);
+              put(takes[pick]);
               showTakes();
               tools.hidden = false;
+              mixRow.hidden = p !== 'bass';
               st.textContent =
                 (takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
+                (p === 'bass' ? 'MIX: your notes, the groove of the closest bass card. ' : '') +
                 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
               if (!S.playing) start();
             },
@@ -468,9 +530,34 @@ function humSheet(part) {
     });
     const raw = btn('↺ RAW', () => {
       if (pick < 0) return;
-      humPut(p, takes[pick].pat);
-      st.textContent = 'Back to your hum as it came in.';
+      put(takes[pick]);
+      st.textContent = 'Back to the take as it came in.';
     });
+    const mixRow = el('div', 'frow humtakes'),
+      mixDraw = () => {
+        mixRow.textContent = '';
+        [
+          ['hum', '🎤 MY HUM'],
+          ['mix', '⚖ MIX'],
+          ['card', '🃏 CARD']
+        ].forEach(([k, l]) => {
+          const x = btn(l, () => {
+            mix = k;
+            mixDraw();
+            if (pick >= 0) put(takes[pick]);
+            st.textContent =
+              k === 'hum'
+                ? 'Your notes and your rhythm, as you hummed them.'
+                : k === 'mix'
+                  ? 'Your notes, with the groove of the bass card closest to your hum.'
+                  : 'The bass card closest to your hum, as the band plays it.';
+          });
+          if (k === mix) x.classList.add('on');
+          mixRow.append(x);
+        });
+      };
+    mixRow.hidden = true;
+    mixDraw();
     tools.append(
       btn('◂', () => humMove(p, -2, 0)),
       btn('▸', () => humMove(p, 2, 0)),
@@ -483,6 +570,7 @@ function humSheet(part) {
       st,
       ball,
       tk,
+      mixRow,
       tools,
       row(rb, ...(p === 'lead' ? [fb] : []), ed, btn('DONE', closeSheet))
     );

@@ -55,7 +55,7 @@ const SGT = {
     ok: ['Four on the floor! That is an ORDER!', 'Kick like you mean it, soldier!', 'Now THAT is a beat. Hup!']
   },
   bass: {
-    hi: 'Bass, private! It walks, it pops, it pays the rent. Pick a line, or play your own.',
+    hi: 'Bass, private! Dum dum dum your own line with DUM IT, or pick one.',
     ok: ['Low end secured!', 'That bass is marching in line. Good.', 'Bass and drums, locked. At ease... almost.']
   },
   keys: {

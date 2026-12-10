@@ -6287,3 +6287,11 @@ header #bMenu {
   margin: 0 auto 8px;
   border-radius: 10px;
 }
+.wcard.wdum {
+  grid-column: 1 / -1;
+  border: 2px solid #e9b949;
+  border-style: solid !important;
+}
+.wcard.wdum b {
+  font-size: 24px;
+}

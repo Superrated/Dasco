@@ -542,6 +542,15 @@ function barStart(t, x) {
     g.setTargetAtTime(base, t + 16.5 * x.d, 0.45);
   }
   if (b.crash) crash(t, 1);
+  /* v1.445 SYNERGY LANDING: where the crash marks a new section, the whole band hits the one together (+1.5 dB on the downbeat, back within two beats) */
+  if (b.crash && (b.i ?? S.pbar) === 0 && M.bdyn)
+    for (const p in M.bdyn) {
+      const g = M.bdyn[p].gain,
+        base = BAND_DYN[S.blk] || 1;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(base * 1.19, t);
+      g.setTargetAtTime(base, t + 2 * x.d, 3 * x.d);
+    }
   if (b.stab) stringStab(t, x.ci);
   if (b.riser) riser(t, t + b.riser * 16 * x.d);
   /* v1.444 SYNERGY BUILD: the last bar before the band steps up (into a higher section) rises as one: the band swells from -1.5 dB to +0.5 dB,
@@ -1241,8 +1250,9 @@ const PLAY = {
       ci = !bassFollows() && !VB ? S.slots[0] : x.ci,
       nci = !bassFollows() && !VB ? S.slots[0] : x.nci;
     /* v1.444 SYNERGY BUILD: the bass drives 8ths into the next section (root on the beat, the octave on the and), with the kick */
-    if (x.b && x.b._bld && x.bs < 12 && !x.shadowOnly && !togOn(x)) {
-      if (x.s % 2 === 0)
+    /* v1.445 the last hit is the band's shared pickup on beat 4 (the 12th 16th), then bass and chords hold their breath with the drums */
+    if (x.b && x.b._bld && !x.shadowOnly && !togOn(x)) {
+      if (x.s % 2 === 0 && x.bs <= 12)
         bassNote(
           x.t + x.f('bass') * 0.35,
           bassRoot(ci) + 12 * kn('bass', 'oct', 0) + (x.bs % 4 === 2 ? 12 : 0),
@@ -1522,8 +1532,8 @@ const PLAY = {
     const kk = keysKind(),
       stabby = !SUSTAIN.has(kk);
     /* v1.444 SYNERGY BUILD: the chords hit every beat, louder each time, into the next section */
-    if (x.b && x.b._bld && stabby && x.bs < 12) {
-      if (x.bs % 4 === 0)
+    if (x.b && x.b._bld && stabby) {
+      if (x.bs % 4 === 0 && x.bs <= 12)
         keysNote(x.t + x.f('keys'), keysFloor(vlead(keysChord(x.ci, 55))), 1.6 * x.d, {
           ci: x.ci,
           stab: 1,
