@@ -7348,7 +7348,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.425';
+const VERSION = '1.426';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -17290,8 +17290,52 @@ let OFFCTX = null;
    full export engine; PERF_OFF.noVerb leaves the reverbs empty, to time what they cost */
 let PERF_OFF = null;
 /* v1.425 the audio buffer size the browser is asked for: 'playback' (largest, safest), 'balanced' or 'interactive' (smallest). The PERF TEST
-   tries all three (perfLatency) to see how low it can safely go */
-let LAT_HINT = 'playback';
+   tries all three (perfLatency) to see how low it can safely go.
+   v1.426 LOW LATENCY: 'interactive' (on Wim's phone 29 ms instead of 64 ms from tap to sound, no stutters), except on a weak phone or when this
+   phone already had to fall back (latWatch, dd_lat in localStorage) */
+let LAT_HINT = (() => {
+  try {
+    if (localStorage.getItem('dd_lat') === 'playback') return 'playback';
+  } catch (e) {
+    quiet(e);
+  }
+  return WEAK_DEV ? 'playback' : 'interactive';
+})();
+let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
+/* v1.426 SAFE FALLBACK: while playing, the audio clock is compared with the wall clock every planner tick. When the sound engine runs late
+   the audio clock stands still; twice within 10 s on the small buffer, and the app moves to the safe one for good on this phone */
+function latWatch() {
+  const W = latWatch;
+  if (LAT_HINT === 'playback' || LAT_PERF || !ctx || OFFCTX || document.hidden || ctx.state !== 'running') {
+    W.w = null;
+    return;
+  }
+  const w = performance.now() / 1000,
+    a = ctx.currentTime;
+  if (W.w != null && w - W.w < 0.5) {
+    const lag = w - W.w - (a - W.a);
+    if (lag > 0.06) {
+      W.n = (W.n || []).filter(x => w - x < 10).concat([w]);
+      if (W.n.length >= 2) {
+        W.n = [];
+        W.w = null;
+        LAT_HINT = 'playback';
+        try {
+          localStorage.setItem('dd_lat', 'playback');
+        } catch (e) {
+          quiet(e);
+        }
+        const was = S.playing;
+        resetAudio(true, true);
+        if (was) setTimeout(start, 250); /* the music carries on */
+        if (typeof sgtSay === 'function') sgtSay('The sound hiccuped, so I gave the engine a bigger buffer. Smooth from here.');
+        return;
+      }
+    }
+  }
+  W.w = w;
+  W.a = a;
+}
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function ensureAudio() {
   if (ctx) {
@@ -17831,7 +17875,10 @@ function ensureAudio() {
     G(0.9);
   /* v1.0 BODY: a violin section's wooden body, for the orchestral strings sounds only (strBody sets it): the air resonance around 280 Hz, less nasal 1.1 kHz, the bridge hill around 2.8 kHz, a softer top */ M.hsBody =
     [BQ('peaking', 280, 1), BQ('peaking', 1100, 1.4), BQ('peaking', 2800, 1.1), BQ('highshelf', 9000, 0.7)];
-  M.hsBody.reduce((a, b) => a.connect(b), M.miHs).connect(M.hstr);
+  M.hsBody.reduce((a, b) => a.connect(b), M.miHs);
+  /* v1.426 the body EQ is only in the path for the orchestral strings (strBody switches it); the others go straight in, four filters less */
+  M.miHs.connect(M.hstr);
+  M.hsBodyOn = false;
   M.miLead = G(0.55);
   M.miLead.connect(M.lead);
   /* hook chorus: two slowly moving delays, left and right, so a mono synth hook sounds like a section */
@@ -17839,7 +17886,12 @@ function ensureAudio() {
   {
     M.hkCho = G(0);
     const lfo = osc('sine', 0.5, 0),
-      lp = BQ('lowpass', 8000, 0.5);
+      lp = BQ('lowpass', 8000, 0.5),
+      mix = G(1);
+    /* v1.426 unplugged while the hook sound has no chorus (fxGate) */
+    M.hkChoW = G(1);
+    M.hkChoW.connect(M.lead);
+    fxGate('hkCho', mix, M.hkChoW);
     M.miLead.connect(M.hkCho).connect(lp);
     [
       [1, -1],
@@ -17849,7 +17901,7 @@ function ensureAudio() {
       dl.delayTime.value = 0.0035;
       const lg = G(0.0017 * sg);
       lfo.connect(lg).connect(dl.delayTime);
-      lp.connect(dl).connect(mkPan(pn, M.lead));
+      lp.connect(dl).connect(mkPan(pn, mix));
     });
     lfo.start();
   }
@@ -17899,7 +17951,9 @@ function ensureAudio() {
     }
     hp.connect(pk).connect(lp);
     lp.connect(M.wahDry).connect(M.chankIn);
-    lp.connect(M.wahF).connect(M.wahWet).connect(M.chankIn);
+    lp.connect(M.wahF);
+    M.wahWet.connect(M.chankIn);
+    fxGate('wah', M.wahF, M.wahWet); /* v1.426 unplugged while the wah is off */
     /* guitar phaser (Phase 90 style), off unless a preset turns it on */
     M.gPhW = G(0);
     const pl = osc('sine', 0.45, 0),
@@ -18214,16 +18268,19 @@ function driftStep(t) {
     }
   }
 }
-/* v1.425 the one reverb's impulse: the hall, plus the plate (brighter, shorter) at half its level, so both characters are there */
+/* v1.425 the one reverb's impulse: the hall, plus the plate (brighter, shorter) at half its level, so both characters are there.
+   v1.426 SHORTER while playing (a reverb's work grows with its length): on phones the hall 1.6 -> 1.1 s and the plate 1.3 -> 0.9 s, on computers
+   2.2 -> 1.6 s and 1.9 -> 1.3 s; an export keeps the full 2.2 s hall and 1.9 s plate */
 function spaceIR() {
-  const h = makeRoomIR(
-      LIGHT_DEV && !offFull() ? (ecoFx() ? 1.3 : 1.6) : 2.2,
+  const live = !offFull(),
+    h = makeRoomIR(
+      live ? (LIGHT_DEV ? (ecoFx() ? 0.95 : 1.1) : 1.6) : 2.2,
       [24, 17, 11],
       0.02,
       0.45,
       irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))
     ),
-    p = makeIR(LIGHT_DEV && !offFull() ? (ecoFx() ? 1.1 : 1.3) : 1.9, 0.012, 0.15, 12000, 3500);
+    p = makeIR(live ? (LIGHT_DEV ? (ecoFx() ? 0.8 : 0.9) : 1.3) : 1.9, 0.012, 0.15, 12000, 3500);
   for (let c = 0; c < 2; c++) {
     const a = h.getChannelData(c),
       b = p.getChannelData(Math.min(c, p.numberOfChannels - 1)),
@@ -18237,6 +18294,7 @@ function setWah() {
   const t = ctx.currentTime,
     w = wahMode() ? wahAmt() * (wahMode() === 'env' ? 0.6 : 1) : 0;
   M.wahDry.gain.setTargetAtTime(1 - w, t, 0.02);
+  fxGateSet('wah', w, t, 0.02);
   M.wahWet.gain.setTargetAtTime(2.2 * w, t, 0.02);
 }
 function setTempoNodes() {
@@ -18500,7 +18558,7 @@ function irSet(cv, k, make) {
   }
   /* v1.312 LIGHT engine: the reverb works on one channel (half the work), with a mono impulse; an export always gets the full stereo one */
   const mono = ecoFx(),
-    key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV && !offFull() ? 1 : 0) + (mono ? 'm' : '') + (OFFCTX ? 'x' : '');
+    key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV && !offFull() ? 1 : 0) + (mono ? 'm' : '') + (offFull() ? 'x' : '') /* v1.426 a full export never reuses a live (shorter) impulse */;
   if (mono) {
     cv.channelCount = 1;
     cv.channelCountMode = 'explicit';
@@ -24622,7 +24680,11 @@ function hookFx() {
   const P = HOOK2[hookTone()];
   if (!P || !ctx) return;
   const t = ctx.currentTime;
-  if (M.hkCho) M.hkCho.gain.setTargetAtTime(kn('lead', 'chorus', P.cho) * 0.55, t, 0.05);
+  if (M.hkCho) {
+    const v = kn('lead', 'chorus', P.cho) * 0.55;
+    fxGateSet('hkCho', v, t, 0.05);
+    M.hkCho.gain.setTargetAtTime(v, t, 0.05);
+  }
   if (M.hkPl) M.hkPl.gain.setTargetAtTime(P.pl * 0.5, t, 0.05);
   miPost({
     ev: 'cfg',
@@ -25250,6 +25312,21 @@ function strBody() {
   const on = STR_BODY.includes(sndId('hstr')),
     t = ctx.currentTime;
   [2, -1.5, 1, -3].forEach((g, i) => M.hsBody[i].gain.setTargetAtTime(on ? g : 0, t, 0.05));
+  /* v1.426 the body EQ is only in the path when it is used */
+  if (M.hsBodyOn !== on) {
+    M.hsBodyOn = on;
+    try {
+      if (on) {
+        M.miHs.disconnect(M.hstr);
+        M.hsBody[3].connect(M.hstr);
+      } else {
+        M.hsBody[3].disconnect();
+        M.miHs.connect(M.hstr);
+      }
+    } catch (e) {
+      quiet(e);
+    }
+  }
 }
 /* v1.115 HOOK ECHO BY ROLE: the hook's ping-pong echo follows what the hook does. Call-and-answer and long lines get a big dotted echo
    (the French-house trick that makes a short hook sound huge), stabs throw quarter notes, busy arps and riffs get less so they don't smear.
@@ -39848,6 +39925,7 @@ function clockCalm(sec) {
 }
 function clockTick() {
   if (!S.playing || !ctx) return;
+  latWatch(); /* v1.426 falls back to the safe audio buffer if the sound engine keeps running late */
   const now = ctx.currentTime,
     /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
     ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : ecoFx() ? 0.6 : 0.45;
@@ -47385,6 +47463,7 @@ async function perfLatency(G, O) {
       if (O.quit && O.quit()) break;
       if (O.say) O.say('latency · ' + h);
       LAT_HINT = h;
+      LAT_PERF = true;
       perfEngineSet('RICH');
       resetAudio(true, true);
       await wait(800);
@@ -47419,6 +47498,7 @@ async function perfLatency(G, O) {
     }
   } finally {
     LAT_HINT = keep;
+    LAT_PERF = false;
   }
   return out;
 }
@@ -47701,7 +47781,8 @@ async function perfRun(O) {
     version: typeof VERSION !== 'undefined' ? VERSION : '?',
     bpm: G0 && G0.s.bpm,
     pack: G0 && G0.s.pack,
-    bars: O.bars
+    bars: O.bars,
+    lat: LAT_HINT
   };
   return out;
 }
@@ -47722,7 +47803,8 @@ function perfText(res) {
         I.bpm +
         ' BPM, ' +
         I.bars +
-        ' bars'
+        ' bars · audio buffer ' +
+        I.lat
     ];
   if (res.cost) {
     const [eng, parts] = perfCostRows(res.cost),

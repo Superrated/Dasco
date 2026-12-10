@@ -1898,6 +1898,7 @@ function clockCalm(sec) {
 }
 function clockTick() {
   if (!S.playing || !ctx) return;
+  latWatch(); /* v1.426 falls back to the safe audio buffer if the sound engine keeps running late */
   const now = ctx.currentTime,
     /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
     ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : ecoFx() ? 0.6 : 0.45;

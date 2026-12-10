@@ -1036,6 +1036,7 @@ async function perfLatency(G, O) {
       if (O.quit && O.quit()) break;
       if (O.say) O.say('latency · ' + h);
       LAT_HINT = h;
+      LAT_PERF = true;
       perfEngineSet('RICH');
       resetAudio(true, true);
       await wait(800);
@@ -1070,6 +1071,7 @@ async function perfLatency(G, O) {
     }
   } finally {
     LAT_HINT = keep;
+    LAT_PERF = false;
   }
   return out;
 }
@@ -1352,7 +1354,8 @@ async function perfRun(O) {
     version: typeof VERSION !== 'undefined' ? VERSION : '?',
     bpm: G0 && G0.s.bpm,
     pack: G0 && G0.s.pack,
-    bars: O.bars
+    bars: O.bars,
+    lat: LAT_HINT
   };
   return out;
 }
@@ -1373,7 +1376,8 @@ function perfText(res) {
         I.bpm +
         ' BPM, ' +
         I.bars +
-        ' bars'
+        ' bars · audio buffer ' +
+        I.lat
     ];
   if (res.cost) {
     const [eng, parts] = perfCostRows(res.cost),

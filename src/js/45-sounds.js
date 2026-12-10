@@ -1138,7 +1138,11 @@ function hookFx() {
   const P = HOOK2[hookTone()];
   if (!P || !ctx) return;
   const t = ctx.currentTime;
-  if (M.hkCho) M.hkCho.gain.setTargetAtTime(kn('lead', 'chorus', P.cho) * 0.55, t, 0.05);
+  if (M.hkCho) {
+    const v = kn('lead', 'chorus', P.cho) * 0.55;
+    fxGateSet('hkCho', v, t, 0.05);
+    M.hkCho.gain.setTargetAtTime(v, t, 0.05);
+  }
   if (M.hkPl) M.hkPl.gain.setTargetAtTime(P.pl * 0.5, t, 0.05);
   miPost({
     ev: 'cfg',
@@ -1766,6 +1770,21 @@ function strBody() {
   const on = STR_BODY.includes(sndId('hstr')),
     t = ctx.currentTime;
   [2, -1.5, 1, -3].forEach((g, i) => M.hsBody[i].gain.setTargetAtTime(on ? g : 0, t, 0.05));
+  /* v1.426 the body EQ is only in the path when it is used */
+  if (M.hsBodyOn !== on) {
+    M.hsBodyOn = on;
+    try {
+      if (on) {
+        M.miHs.disconnect(M.hstr);
+        M.hsBody[3].connect(M.hstr);
+      } else {
+        M.hsBody[3].disconnect();
+        M.miHs.connect(M.hstr);
+      }
+    } catch (e) {
+      quiet(e);
+    }
+  }
 }
 /* v1.115 HOOK ECHO BY ROLE: the hook's ping-pong echo follows what the hook does. Call-and-answer and long lines get a big dotted echo
    (the French-house trick that makes a short hook sound huge), stabs throw quarter notes, busy arps and riffs get less so they don't smear.
