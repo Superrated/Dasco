@@ -116,6 +116,15 @@ function knobsFor(p) {
     }
     const f = B.find(k => k.l === 'FILTER') || C.find(k => k.l === 'FILTER'),
       l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
+    /* v1.429 the arp has six controls: NOTES gets four of them, SOUND starts with GATE and TONES, OCTAVE goes to MIX */
+    if (f && l && p === 'lead' && hookKind() === 'arp' && A.length >= 6) {
+      if (cur === 'notes') return A.slice(0, 4);
+      if (cur === 'sound') return [A[4], A[5], f, ...B.filter(k => k !== f)].slice(0, 4);
+      if (cur === 'mix')
+        return C.filter(k => k !== f && !B.includes(k))
+          .concat(A.slice(6))
+          .slice(0, 5);
+    }
     if (f && l) {
       const rest = A.filter(k => k !== A[0] && k !== A[1]);
       if (cur === 'notes') return [f, A[0], A[1], l];
@@ -446,34 +455,40 @@ function knobsFor(p) {
     );
     lvl('cow', 'COWBELL');
   } else if (p === 'lead' && hookKind() === 'arp') {
-    add(
-      'SHAPE',
-      () => kn(p, 'arpShape', 0),
-      v => setKn(p, 'arpShape', v),
-      v => ARP_SHAPES[Math.min(4, Math.floor(v * 5))]
+    /* v1.429 the six arp controls (24-generators.js): each knob steps through its options; RHYTHM rebuilds the pattern, the rest act at once */
+    const ak = (lab, k, n, cur, names, re) =>
+      add(
+        lab,
+        () => arpV(cur(), n),
+        v => {
+          const was = cur();
+          setKn(p, k, v);
+          if (re && cur() !== was) {
+            S.players.lead.kept = false;
+            regen('lead');
+          }
+        },
+        v => names[Math.max(0, Math.min(n - 1, Math.floor(v * n)))]
+      );
+    ak('ORDER', 'arpOrd', 9, () => ARP_ORD.indexOf(arpOrd()), ARP_ORD);
+    ak(
+      'RHYTHM',
+      'arpRhy',
+      7,
+      () => ARP_RHY.indexOf(arpRate(0.5)),
+      ARP_RHY.map(r => ARP_RATE_NAME[r]),
+      1
     );
-    add(
-      'RATE',
-      () => kn(p, 'arpRate', 0.5),
-      v => {
-        const was = arpRate(0.5);
-        setKn(p, 'arpRate', v);
-        if (arpRate(0.5) !== was) {
-          S.players.lead.kept = false;
-          regen('lead');
-        }
-      },
-      v => ARP_RATE_NAME[ARP_RATES[Math.min(2, Math.floor(v * 3))]]
-    );
-    add(
+    ak(
       'RANGE',
-      () => kn(p, 'arpRange', 0.5),
-      v => setKn(p, 'arpRange', v),
-      v => {
-        const r = 1 + Math.min(2, Math.floor(v * 3));
-        return r + (r > 1 ? ' octaves' : ' octave');
-      }
+      'arpRng',
+      5,
+      arpRngI,
+      ARP_RNG.map(r => r[2])
     );
+    ak('PHRASE', 'arpPhr', 4, () => ARP_PHR.indexOf(arpPhr()), ARP_PHR);
+    ak('GATE', 'arpGate', 4, () => ARP_GATE.indexOf(arpGate()), ARP_GATE);
+    ak('TONES', 'arpTones', 5, () => ARP_TONES.indexOf(arpTones()), ARP_TONES);
     oct();
   } else if (p === 'lead') {
     const sh = (k, l, d, show) =>
@@ -1094,7 +1109,9 @@ function drawKnobs(p) {
           ensureAudio();
           toggleArp();
           sgtSay(
-            hookKind() === 'arp' ? 'Arp on. Turn SHAPE, RATE and RANGE to make it yours.' : 'Back to the written hook.'
+            hookKind() === 'arp'
+              ? 'Arp on. Turn ORDER, RHYTHM, RANGE, PHRASE, GATE and TONES to make it yours.'
+              : 'Back to the written hook.'
           );
           drawKnobs(p);
         },

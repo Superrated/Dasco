@@ -44,6 +44,7 @@ const SONG_KEYS = [
   'voxPlan',
   'voxManual',
   'form',
+  'fadeOut',
   'smpBlk',
   'smpLen',
   'smpStart',

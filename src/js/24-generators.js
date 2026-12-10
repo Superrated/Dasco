@@ -219,21 +219,20 @@ const GEN = {
       p = Array(32).fill(null);
     /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
     if (k === 'arp') {
+      /* v1.429 four bars, so a PHRASE can answer and turn around; the ARP DESIGNER's mask (16 characters, . = rest) still says which steps play */
       const R = arpRate(d),
         am = spec('lead') && spec('lead').mask,
         open = s => !am || am[s % 16] !== '.';
+      const q = Array(64).fill(null);
       let n = 0;
-      if (R === 'trip') {
-        for (let i = 0; i < 24; i++) {
-          const pos = (i * 4) / 3,
-            s = Math.floor(pos);
-          if (open(s)) p[s] = { arp: n++, len: 4 / 3, dt: pos - s };
-        }
-        return p;
-      }
-      /* v1.0 ARP DESIGNER: spec.mask says which steps play (16 characters, . = rest) */ const step = R === '8' ? 2 : 1;
-      for (let s = 0; s < 32; s += step) if (open(s)) p[s] = { arp: n++, len: step };
-      return p;
+      arpSteps(R).forEach(([s, len, dt, acc]) => {
+        if (s % 32 === 0 && !dt) n = 0; /* the order starts again every 2 bars, as it always did */
+        if (!open(s)) return;
+        q[s] = { arp: n++, len, bar: s >> 4, st: s % 16 };
+        if (dt) q[s].dt = dt;
+        if (acc) q[s].ak = 1;
+      });
+      return q;
     }
     if (k === 'acid') {
       const set = [0, 3, 10, 5, 8, 12, 0, 15],
@@ -633,33 +632,186 @@ const leadPitch = e =>
 /* ARP knobs on the HOOK step: SHAPE (the order the chord notes come in), RATE, RANGE (how many octaves it climbs) */
 const ARP_SHAPES = ['up', 'down', 'up & down', 'in from the edges', 'random'],
   ARP_RATES = ['8', '16', 'trip'],
-  ARP_RATE_NAME = { 8: '8ths', 16: '16ths', trip: 'triplets' };
+  ARP_RATE_NAME = {
+    8: '8ths',
+    16: '16ths',
+    trip: 'triplets',
+    dot: 'dotted',
+    off: 'offbeat',
+    broken: 'broken',
+    roll: 'roll & hold'
+  };
 const arpShape = () => ARP_SHAPES[Math.min(4, Math.floor(kn('lead', 'arpShape', 0) * 5))];
+/* v1.429 THE ARP IS AN ALGORITHM: six controls make every arp, the 16 written ARP hooks included (ARP_PRESETS). Each control's first
+   options are the old ones in the old order, and a groove saved before only has the old knobs (arpShape, arpRate, arpRange), which the
+   new ones fall back on: so an old arp plays exactly as it did.
+   ORDER   the order the notes come in             RHYTHM  where they fall in the bar
+   RANGE   how many octaves, and how high           PHRASE  what happens over 4 bars (loop, answer, a turnaround, a climb)
+   GATE    how long they are, and accents           TONES   which notes of the chord it uses
+   No clashes: every note is a note of the chord that is sounding (CH t / v, the flat 9th is already out of v), the SUS tone is a whole
+   step above the root (it never sits a half step above a chord note) and falls back on POWER where the scale has no whole step there */
+const ARP_ORD = ['up', 'down', 'up & down', 'in from the edges', 'random', 'pedal', 'octaves', 'cells of 3', 'cascade'],
+  ARP_RHY = ['8', '16', 'trip', 'dot', 'off', 'broken', 'roll'],
+  ARP_RNG = [
+    [1, 0, '1 octave'],
+    [2, 0, '2 octaves'],
+    [3, 0, '3 octaves'],
+    [1, 12, '1 octave high'],
+    [2, 12, '2 octaves high']
+  ],
+  ARP_PHR = ['loop', 'answer', 'turnaround', 'climb'],
+  ARP_GATE = ['as made', 'short', 'long', 'accents'],
+  ARP_TONES = ['rootless 9th', 'triad', 'seventh', 'power', 'sus'];
+const arpI = (k, n, d) => {
+  const v = kn('lead', k, null);
+  return v == null ? d : Math.max(0, Math.min(n - 1, Math.floor(v * n)));
+};
+const arpOrd = () => ARP_ORD[arpI('arpOrd', 9, ARP_SHAPES.indexOf(arpShape()))];
 const arpRate = d => {
+  const r = kn('lead', 'arpRhy', null);
+  if (r != null) return ARP_RHY[arpI('arpRhy', 7, 0)];
   const v = kn('lead', 'arpRate', null);
   return v == null ? (d > 0.5 ? '16' : '8') : ARP_RATES[Math.min(2, Math.floor(v * 3))];
 };
-const arpRange = () => 1 + Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3));
-function arpPitch(e, ci, s) {
-  const base = chordNotes(ci, 55),
-    R = arpRange(),
-    full = [];
-  for (let o = 0; o < R; o++) base.forEach(m => full.push(m + 12 * o));
-  const L = full.length,
-    n = e.arp,
-    sh = arpShape();
-  let i;
-  if (sh === 'down') i = L - 1 - (n % L);
-  else if (sh === 'up & down') {
+const arpRngI = () => arpI('arpRng', 5, Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3)));
+const arpRange = () => ARP_RNG[arpRngI()][0];
+const arpPhr = () => ARP_PHR[arpI('arpPhr', 4, 0)];
+const arpGate = () => ARP_GATE[arpI('arpGate', 4, 0)];
+const arpTones = () => ARP_TONES[arpI('arpTones', 5, 0)];
+/* the knob value that picks option i of n (the middle of its slice) */
+const arpV = (i, n) => +((i + 0.5) / n).toFixed(3);
+/* [ORDER, RHYTHM, RANGE, PHRASE, GATE, TONES] for the written arps: they are dealt as arps with these settings, ready to turn */
+const ARP_PRESETS = {
+  'MACHINE ARP': [5, 1, 1, 2, 1, 3],
+  'SPACE ARP': [2, 0, 1, 0, 0, 2],
+  'BROKEN ARP': [0, 5, 1, 1, 3, 2],
+  'BELL ARP': [3, 3, 3, 1, 2, 0],
+  'DOTTED ARP': [0, 3, 1, 2, 3, 2],
+  'DOWN ARP': [1, 0, 1, 1, 0, 2],
+  'PULSE ARP': [5, 0, 1, 2, 0, 1],
+  'ROLLING ARP': [7, 1, 1, 3, 3, 1],
+  CASCADE: [8, 1, 1, 2, 3, 2],
+  'LONG CLIMB': [2, 1, 1, 0, 3, 2],
+  'THREE AGAINST FOUR': [7, 1, 1, 2, 3, 3],
+  'BROKEN OCTAVES': [6, 1, 0, 3, 3, 1],
+  'PEDAL ARP': [5, 1, 1, 0, 0, 2],
+  'GLASS RAIN': [4, 3, 3, 0, 2, 0],
+  'OFFBEAT RUN': [2, 4, 1, 2, 3, 1],
+  'ROLL AND HOLD': [0, 6, 1, 2, 0, 2]
+};
+const ARP_KEYS = ['arpOrd', 'arpRhy', 'arpRng', 'arpPhr', 'arpGate', 'arpTones'],
+  ARP_N = [9, 7, 5, 4, 4, 5];
+const arpKn = P => Object.fromEntries(ARP_KEYS.map((k, i) => [k, arpV(P[i], ARP_N[i])]));
+/* the chord notes the arp uses, in one octave from G below middle C (where the old arp sat) */
+function arpPool(ci, tones) {
+  const C = CH[ci],
+    rp = (S.key + C.off) % 12,
+    up = t => 55 + ((((rp + t - 55) % 12) + 12) % 12);
+  tones = tones || arpTones();
+  /* the rootless 9th voicing as the old arp had it, less a note a half step above a chord note (the 11th that stands in for a flat 9th
+     on the harmonic minor's V chord rubbed against its major 3rd) */
+  if (tones === 'rootless 9th') {
+    const ct = C.t.map(t => (rp + t) % 12);
+    return chordNotes(ci, 55).filter(m => ct.includes(m % 12) || !ct.includes((m + 11) % 12));
+  }
+  let T;
+  if (tones === 'triad') T = C.t.slice(0, 3);
+  else if (tones === 'seventh') T = C.t.slice(0, 4);
+  else if (tones === 'power') T = [C.t[0], C.t[2]];
+  else {
+    /* SUS: the scale's step above the root, only when it is a whole step (a sus2: open, and never a half step above a chord note) */
+    const r = pcNear(rp, 60),
+      st = scStep(r, 1) - r;
+    T = st === 2 ? [C.t[0], 2, C.t[2]] : [C.t[0], C.t[2]];
+  }
+  return [...new Set(T.map(up))].sort((a, b) => a - b);
+}
+/* where note n of the arp sits in a list of L notes (b = notes per octave) */
+function arpIndex(ord, n, L, b, seed) {
+  if (ord === 'down') return L - 1 - (n % L);
+  if (ord === 'up & down') {
     const P = Math.max(1, 2 * L - 2),
       q = n % P;
-    i = q < L ? q : P - q;
-  } else if (sh === 'in from the edges') {
+    return q < L ? q : P - q;
+  }
+  if (ord === 'in from the edges') {
     const q = n % L;
-    i = q % 2 === 0 ? q / 2 : L - 1 - (q - 1) / 2;
-  } else if (sh === 'random') i = Math.floor(rng(n * 7919 + ci * 131 + ((s || 0) >> 4) * 17)() * L);
-  else i = n % L;
+    return q % 2 === 0 ? q / 2 : L - 1 - (q - 1) / 2;
+  }
+  if (ord === 'random') return Math.floor(rng(seed)() * L);
+  if (L < 3) return n % L;
+  /* PEDAL: the top note stays, every other note climbs underneath it */
+  if (ord === 'pedal') return n % 2 ? L - 1 : Math.floor(n / 2) % (L - 1);
+  /* OCTAVES: each note, then the same note an octave up, walking up the chord */
+  if (ord === 'octaves') {
+    const k = Math.floor(n / 2) % Math.max(1, L - b);
+    return n % 2 ? Math.min(L - 1, k + b) : k;
+  }
+  /* CELLS OF 3: a three-note figure that keeps landing somewhere else in the bar */
+  if (ord === 'cells of 3') return n % 3;
+  /* CASCADE: runs of four falling notes, each run starting a note lower */
+  if (ord === 'cascade') {
+    const g = Math.floor(n / 4) % Math.max(1, L - 3);
+    return Math.max(0, L - 1 - g - (n % 4));
+  }
+  return n % L;
+}
+function arpPitch(e, ci, s, dr) {
+  const base = arpPool(ci),
+    b = base.length,
+    RI = ARP_RNG[arpRngI()],
+    R = Math.max(1, Math.min(3, RI[0] + (dr || 0))),
+    full = [];
+  for (let o = 0; o < R; o++) base.forEach(m => full.push(m + 12 * o + RI[1]));
+  const L = full.length,
+    n = e.arp,
+    bar = e.bar || 0,
+    ph = arpPhr();
+  let i = arpIndex(arpOrd(), n, L, b, n * 7919 + ci * 131 + ((s || 0) >> 4) * 17);
+  /* PHRASE: ANSWER turns bars 2 and 4 upside down, CLIMB starts each bar a note higher, TURNAROUND runs down from the top to the root in the last half bar */
+  if (ph === 'answer' && bar % 2) i = L - 1 - i;
+  else if (ph === 'climb') {
+    i += bar;
+    while (i >= L) i -= b;
+  } else if (ph === 'turnaround' && bar === 3 && e.st >= 8) i = Math.round(((15 - e.st) / 7) * (L - 1));
   return full[Math.max(0, Math.min(L - 1, i))];
+}
+/* v1.429 the arp's rhythm over 4 bars (64 16ths): which steps play and how long each note is */
+function arpSteps(R) {
+  const out = [];
+  if (R === 'trip') {
+    for (let i = 0; i < 48; i++) {
+      const pos = (i * 4) / 3,
+        s = Math.floor(pos);
+      out.push([s, 4 / 3, pos - s, i % 3 === 0]);
+    }
+    return out;
+  }
+  for (let s = 0; s < 64; s++) {
+    const q = s % 16;
+    if (R === '8') s % 2 || out.push([s, 2, 0, q % 4 === 0]);
+    else if (R === '16') out.push([s, 1, 0, q % 4 === 0]);
+    else if (R === 'dot') q % 3 || out.push([s, q === 15 ? 1 : 3, 0, q % 6 === 0]);
+    else if (R === 'off') q % 4 && out.push([s, 1, 0, q % 4 === 2]);
+    else if (R === 'broken') [0, 3, 4, 7, 8, 11, 12, 14].includes(q) && out.push([s, 1, 0, q === 12 || q === 0]);
+    else if (R === 'roll')
+      q < 4 || q === 14 || q === 15 ? out.push([s, 1, 0, q === 0]) : q === 4 && out.push([s, 8, 0, 1]);
+  }
+  return out;
+}
+/* v1.429 SONG BUILD-UPS shape the arp (packs, AUTO): sparse and short in the INTRO, the RIDE and the first time the hook comes in, opening up bar
+   by bar where the hook grows or the PEAK is next, wider and longer in the PEAK, held on the beat in the BREAK, thinning out in the OUTRO.
+   packPlan writes it on each bar as arpE; nothing changes outside a song */
+function arpFx(b) {
+  const E = b && b.arpE;
+  if (!E) return null;
+  const i = b.i || 0;
+  if (E === 'thin') return { thin: 1, dr: -1, gate: 0.7 };
+  if (E === 'hold') return { hold: 1 };
+  if (E === 'rise') return { thin: i < 2 ? 1 : 0, dr: i >= 6 ? 1 : 0, gate: 0.8 + 0.06 * i };
+  if (E === 'peak') return { dr: 1, gate: 1.25, acc: 1 };
+  if (E === 'fade') return { thin: i >= 4 ? 1 : 0, gate: 0.8 };
+  return null;
 }
 /* switch the hook between its written hook and the arp, keeping which hook it was */
 function toggleArp() {

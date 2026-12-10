@@ -103,6 +103,7 @@ function handReset() {
 }
 function stop() {
   S.playing = false;
+  fadeReset();
   VB = null;
   handReset();
   if (S.keyLift) keyLift(false);
@@ -292,6 +293,31 @@ function partIn(b, p) {
   if (p === 'bass') return (b.parts || []).includes(p) && !b.bassOut;
   return (b.parts || []).includes(p);
 }
+/* v1.429 THE FADE-OUT: like most disco records, a song that ends in its OUTRO fades out over its last 16 bars (not in DJ EDIT and DJ CUT,
+   which keep the full beat outro to mix out of, and not when ENDING is set to FULL OUTRO in the song length sheet). Called every bar in a song */
+const FADE_BARS = 16,
+  FADE_NO = ['dj', 'djcut'];
+const fadeOn = () => S.fadeOut !== false && !FADE_NO.includes(formOf()) && songOrder().at(-1) === 7;
+function fadeBar(t) {
+  if (!M.fade) return;
+  const g = M.fade.gain,
+    F = songOrder(),
+    at = (S.songPos || 0) * 8 + S.pbar,
+    from = F.length * 8 - FADE_BARS;
+  if (S.mode === 'track' && S.auto && !S.revShort && fadeOn() && at === from) {
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(1, t);
+    g.exponentialRampToValueAtTime(0.0005, t + FADE_BARS * 16 * sd());
+    M.fading = true;
+  } else if (M.fading && (at < from || S.mode !== 'track' || !S.auto)) fadeReset(t);
+}
+function fadeReset(t) {
+  if (!M.fade || !ctx) return;
+  t = t || ctx.currentTime;
+  M.fade.gain.cancelScheduledValues(t);
+  M.fade.gain.setValueAtTime(1, t);
+  M.fading = false;
+}
 function barStart(t, x) {
   evoTick(t, 16 * x.d);
   try {
@@ -309,7 +335,11 @@ function barStart(t, x) {
     S.qChord = null;
     saveSoon();
   }
-  if (!x.track) return;
+  gateSync(); /* v1.429 */
+  if (!x.track) {
+    if (M.fading) fadeReset(t);
+    return;
+  }
   S.pbar++;
   /* a queued block takes over on the next 4-bar line; otherwise the block loops or AUTO moves on */
   if (S.pbar >= 8 || (S.qBlk != null && S.pbar === 4)) {
@@ -352,6 +382,11 @@ function barStart(t, x) {
     else if (kx === 'home') keyLift(false);
     else if (pk && (pk.sig === 'keyUp' || (S.packMoves !== false && PACK_KEYUP[pk.id])))
       keyLift((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5));
+  }
+  try {
+    fadeBar(t); /* v1.429 the fade-out over the song's last bars */
+  } catch (e) {
+    quiet(e);
   }
   const b = thinBar(applyLive({ ...S.plan[S.pbar] })),
     nb = S.plan[S.pbar + 1] || S.plan[0];
@@ -1568,11 +1603,24 @@ const PLAY = {
       };
     const { t, d, bs, ci } = x;
     if (e.arp != null) {
-      const cut = 1 - Math.abs(bs / 8 - 1);
-      LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s), e.len * d * 0.7, 0, {
+      const cut = 1 - Math.abs(bs / 8 - 1),
+        fx = arpFx(x.b) || {},
+        G = arpGate(),
+        ac = e.ak && (G === 'accents' || fx.acc);
+      /* v1.429 the song shapes the arp (arpFx): THIN keeps the 8ths, HOLD one long note on each beat */
+      if (fx.thin && x.s % 2) return;
+      if (fx.hold && (x.s % 4 || e.dt)) return;
+      const gl = fx.hold
+        ? 3.6
+        : e.len *
+          Math.min(
+            1,
+            (G === 'short' ? 0.35 : G === 'long' ? 0.97 : G === 'accents' ? (e.ak ? 0.85 : 0.5) : 0.7) * (fx.gate || 1)
+          );
+      LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s, fx.dr), gl * d, 0, {
         kind: 'arp',
-        cut: 0.4 + cut * 2.2,
-        vel: 0.92 + 0.08 * (bs % 4 === 0) - 0.06 * (bs % 2 === 1)
+        cut: 0.4 + cut * 2.2 + (ac ? 0.5 : 0),
+        vel: ac ? 1.12 : G === 'accents' || fx.acc ? 0.84 : 0.92 + 0.08 * (bs % 4 === 0) - 0.06 * (bs % 2 === 1)
       });
     } else if (e.ac != null)
       LN(t, snap(leadPitch(e)), e.len * d * (e.slide ? 1.05 : 0.6), e.slide, {
@@ -1896,15 +1944,42 @@ function clockCalm(sec) {
     quiet(e);
   }
 }
+/* v1.429 ADAPTIVE LOOKAHEAD: how far ahead the planner works follows how long this phone's main thread really pauses. The planner is woken
+   every 25 ms, so a longer gap between two ticks is a pause (screen work, building a sound). planAhead() = 2.5 x the longest pause of the
+   last 30 s + 50 ms, between 0.25 and 0.6 s (was 0.45 or 0.6 s, and 0.9 s around every heavy step). A stutter counts as a 0.4 s pause, so
+   a struggling phone gets more room by itself. Shorter is better: a mute, a knob or a new sound is heard that much sooner */
+const PLAN_P = [];
+function planPause(ms) {
+  const w = performance.now();
+  PLAN_P.push([w, ms]);
+  while (PLAN_P.length && w - PLAN_P[0][0] > 30000) PLAN_P.shift();
+}
+function planAhead() {
+  const w = performance.now();
+  let mx = 40;
+  for (const [t, ms] of PLAN_P) if (w - t <= 30000 && ms > mx) mx = ms;
+  return Math.min(0.6, Math.max(0.25, (2.5 * mx) / 1000 + 0.05));
+}
 function clockTick() {
-  if (!S.playing || !ctx) return;
+  if (!S.playing || !ctx) {
+    clockTick.lastW = 0;
+    return;
+  }
   latWatch(); /* v1.426 falls back to the safe audio buffer if the sound engine keeps running late */
+  {
+    const w = performance.now(),
+      g = clockTick.lastW ? w - clockTick.lastW : 0;
+    if (g > 60 && !document.hidden && !OFFCTX) planPause(g);
+    clockTick.lastW = document.hidden ? 0 : w;
+  }
   const now = ctx.currentTime,
-    /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
-    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : ecoFx() ? 0.6 : 0.45;
+    base = planAhead(),
+    /* v1.190 more headroom around heavy moments (saving, opening SONG); v1.429 that room is now at least 0.5 s (was 0.9 s) */
+    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? Math.max(0.5, base + 0.2) : base;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
     clockTick.stutters = (clockTick.stutters || 0) + 1;
+    if (!OFFCTX) planPause(400); /* v1.429 more room for the next 30 s */
     /* v1.192 GRACEFUL RECOVERY after a stutter: the planner gets extra room for 3 s (the phone is struggling), the band fades back in
        instead of jumping in, and after a short hiccup it comes back in on the next beat rather than rushing the missed notes */
     clockTick.calmT = Math.max(clockTick.calmT || 0, now + 3);

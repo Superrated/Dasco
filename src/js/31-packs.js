@@ -82,7 +82,14 @@ function formSheet(after) {
       });
       L.append(x);
     });
-    b.append(L, row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
+    /* v1.429 ENDING: the song fades out over its last 16 bars (like most disco records) or keeps its full OUTRO. DJ EDIT and DJ CUT always keep it */
+    const end = btn(S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT', () => {
+      S.fadeOut = S.fadeOut === false;
+      end.textContent = S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT';
+      saveSoon();
+      toast(S.fadeOut === false ? 'The song ends with its full outro' : 'The song fades out at the end');
+    });
+    b.append(L, row(end), row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
   });
 }
 const BRK_PARTS = {
@@ -956,6 +963,17 @@ function packPlan(P, k, v) {
         if (b.hook) b.hookDev = 'harm';
       });
     else if (HB(k) && n === 2) P.forEach(b => b.hook && (b.hookDev = 'grow'));
+  }
+  /* v1.429 the arp follows the song (arpFx in 24-generators.js reads arpE) */
+  if (S.packMoves !== false && S.auto) {
+    const F = songOrder(),
+      i = S.songPos || 0,
+      toPeak = k !== 6 && F[i + 1] === 6,
+      E = { 0: 'thin', 1: 'thin', 8: 'thin', 5: 'hold', 6: 'peak', 7: 'fade' }[k];
+    P.forEach(b => {
+      const e = b.hookDev === 'sketch' ? 'thin' : b.hookDev === 'grow' ? 'rise' : toPeak && b.i >= 4 ? 'rise' : E;
+      if (e) b.arpE = e;
+    });
   }
   handPlan(P, k, pk);
   if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand)) {

@@ -272,7 +272,7 @@ async def mine_writes_what_the_cards_play(b, url):
  document.querySelector('.mtile.on').click();await w(60);B('SLIDE').click();await w(60);stop();out.hook.slide=S.players.lead.pat.filter(e=>e&&e.slide).length;out.fit.hookSel=fit();closeSheet();await w(50);
  // arp designer
  mineSheet('lead','write');await w(60);B('＋ NEW')||0;S.mineNew=true;mineSheet('lead','write');await w(60);B('🎛 ARP').click();await w(120);stop();out.arp={kind:hookKind(),rows:[...document.querySelectorAll('.marp')].map(r=>[...r.querySelectorAll('button')].map(x=>x.textContent+(x.classList.contains('on')?'*':'')).join(' '))};out.fit.arp=fit();
- B('BOUNCE').click();await w(100);stop();out.arp.mask=S.players.lead.spec.mask;out.arp.notes=S.players.lead.pat.filter(e=>e&&e.arp!=null).length;B('TRIPLETS').click();await w(80);stop();out.arp.rate=arpRate(.5);document.querySelectorAll('.minegrid .mtile')[0].click();await w(80);stop();out.arp.mask2=S.players.lead.spec.mask;out.arp.label=S.walk.cur.lead.title;closeSheet();await w(50);out.arp.kept=hookKind();
+ B('BOUNCE').click();await w(100);stop();out.arp.mask=S.players.lead.spec.mask;out.arp.notes=S.players.lead.pat.filter(e=>e&&e.arp!=null).length;B('TRIP').click();await w(80);stop();out.arp.rate=arpRate(.5);document.querySelectorAll('.minegrid .mtile')[0].click();await w(80);stop();out.arp.mask2=S.players.lead.spec.mask;out.arp.label=S.walk.cur.lead.title;closeSheet();await w(50);out.arp.kept=hookKind();
  mineSheet('lead','write');await w(60);out.arp.reopen=!!document.querySelector('.marp');closeSheet();return out}''')
     check(all(v[0] <= v[1] + 1 and not v[2] for v in r['fit'].values()), f"screens that do not fit: { {k: v for k, v in r['fit'].items() if v[0] > v[1] + 1 or v[2]} }")
     check(r['bassCopy']['card'] == r['bassCopy']['mine'] and r['bassCopy']['card']['slide'] > 0, f"bass copy: {r['bassCopy']}")
@@ -284,7 +284,7 @@ async def mine_writes_what_the_cards_play(b, url):
     h = r['hook']
     check(h['mode'] == 'scale' and h['ladder'] == 9 and len(h['figs']) == 5 and h['passAdded'] >= 1 and h['bar2'] >= 4 and h['patI'] > 0 and h['slide'] == 1, f"scale hook: {h}")
     a = r['arp']
-    check(a['kind'] == 'arp' and a['mask'] == 'x.xx.xx.x.xx.xx.' and a['notes'] == 20 and a['rate'] == 'trip' and a['mask2'][0] == '.' and a['label'] == 'MY ARP' and a['kept'] == 'arp' and a['reopen'], f"arp designer: {a}")
+    check(a['kind'] == 'arp' and a['mask'] == 'x.xx.xx.x.xx.xx.' and a['notes'] == 40 and a['rate'] == 'trip' and a['mask2'][0] == '.' and a['label'] == 'MY ARP' and a['kept'] == 'arp' and a['reopen'], f"arp designer: {a}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

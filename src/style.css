@@ -6022,3 +6022,28 @@ header #bMenu {
 .wcard.frombass b {
   padding-right: 20px;
 }
+/* v1.429 the countdown on a card that drops in on the next bar */
+.wcard .wcount {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  font-style: normal;
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--c);
+}
+.wcard.frombass .wcount {
+  right: 32px;
+}
+.wcard .wcount.tick {
+  animation: wcpulse 0.35s ease-out;
+}
+@keyframes wcpulse {
+  from {
+    transform: scale(1.45);
+  }
+  to {
+    transform: scale(1);
+  }
+}

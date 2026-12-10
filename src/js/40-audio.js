@@ -2,13 +2,15 @@
 const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') || ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4;
 /* v1.312 ENGINE: RICH (everything), LIGHT (for budget and older phones: every voice stays, only the heavy effects get lighter:
    the hall, plate and drum room in mono and shorter, the chord ensemble with one voice instead of three, the guitar drive without oversampling,
-   and the planner a little further ahead) and LIGHTEST (the old LIGHT: no Mutable Instruments voices at all, for the weakest phones).
+   and (until v1.429) the planner a little further ahead) and LIGHTEST (the old LIGHT: no Mutable Instruments voices at all, for the weakest phones).
    S.lite = LIGHT, S.light = LIGHTEST (v1.427 no longer offered; only the PERF TEST switches it on, to measure). Never while rendering: an export (OFFCTX) always uses the full engine.
-   A phone with 4 cores or less, or 3 GB of memory or less, starts on LIGHT until you pick yourself (S.engSet). */
+   A phone with 4 cores or less, or 3 GB of memory or less, starts on LIGHT until you pick yourself (S.engSet).
+   v1.429 every phone starts on LIGHT until you pick (ecoFx); WEAK_DEV is no longer used for the engine, and the planner's lookahead is adaptive for both. */
 const WEAK_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
-const ecoFx = () => !offFull() && !!(S.lite || S.light || (WEAK_DEV && !S.engSet));
+/* v1.429 LIGHT is the default engine: a phone that never picked one plays LIGHT (was: only weak phones); picking RICH in SETTINGS keeps RICH */
+const ecoFx = () => !offFull() && !!(S.lite || S.light || !S.engSet);
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -171,7 +173,9 @@ function ensureAudio() {
     .connect(M.tapeLP)
     .connect(M.comp);
   M.out = G(1);
-  M.comp.connect(M.out);
+  /* v1.429 FADE-OUT: the song's own ending fade sits before the output, so the export has it too (fadeBar in 50-sequencer.js) */
+  M.fade = G(1);
+  M.comp.connect(M.fade).connect(M.out);
   /* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */ M.air = BQ(
     'highshelf',
     9000,
@@ -277,7 +281,9 @@ function ensureAudio() {
     /* v1.425 the slow filter drift is stepped once a beat from the sequencer (driftStep), not an LFO: a filter moved by an LFO is recomputed
        every sample (about 7 times the work), a step every beat is inaudible on a drift this slow */
     if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
-    let n = M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
+    /* v1.429 the part's GATE: a mute or a solo closes it at once (gateSync), so notes already planned stop now instead of after the lookahead */
+    (M.gate = M.gate || {})[p] = G(1);
+    let n = M[p].connect(M.gate[p]).connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
@@ -1067,6 +1073,41 @@ function spaceIR() {
     for (let i = 0; i < n; i++) a[i] += 0.5 * b[i];
   }
   return h;
+}
+/* v1.429 INSTANT MUTE: each part's gate follows its mute (NONE, CHORDS MUTE, SOLO, the writer's solo). Closing takes 10 ms, so no click;
+   the reverb and echo tails ring out. Called by dirty(), at every bar and at start, so no way of muting can leave a gate shut by mistake */
+function gateSync() {
+  if (!ctx || !M.gate) return;
+  const t = ctx.currentTime;
+  PL.forEach(p => {
+    const g = M.gate[p];
+    if (!g) return;
+    const open = !(S.players[p] && S.players[p].mute);
+    if (g._open === open) return;
+    g._open = open;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setTargetAtTime(open ? 1 : 0, t, 0.01);
+    /* the bass's sub layer joins after the gate (subNote), so it closes with it */
+    if (p === 'bass' && M.bassSub) {
+      M.bassSub.gain.cancelScheduledValues(t);
+      M.bassSub.gain.setTargetAtTime(open ? 1 : 0, t, 0.01);
+    }
+  });
+}
+/* v1.429 the audio time you hear right now: the speaker is behind the sound engine by the output latency (29 ms on the fast buffer, 64 ms on
+   the safe one on a mid-range phone). The screen follows this, so the playhead and the flashes land with the sound, not before it */
+function heardT() {
+  if (!ctx) return 0;
+  const now = ctx.currentTime;
+  try {
+    if (ctx.getOutputTimestamp) {
+      const o = ctx.getOutputTimestamp();
+      if (o && o.contextTime > 0) return Math.min(now, o.contextTime + Math.max(0, performance.now() - o.performanceTime) / 1000);
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  return now - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
 }
 function setWah() {
   if (!M.wahDry) return;

@@ -6041,6 +6041,31 @@ header #bMenu {
 .wcard.frombass b {
   padding-right: 20px;
 }
+/* v1.429 the countdown on a card that drops in on the next bar */
+.wcard .wcount {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  font-style: normal;
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--c);
+}
+.wcard.frombass .wcount {
+  right: 32px;
+}
+.wcard .wcount.tick {
+  animation: wcpulse 0.35s ease-out;
+}
+@keyframes wcpulse {
+  from {
+    transform: scale(1.45);
+  }
+  to {
+    transform: scale(1);
+  }
+}
 
 </style>
 </head>
@@ -6312,21 +6337,62 @@ class Env {
 const BASSM = { finger: { b: .35, st: .3, damp: .78, open: 5, q: .8, top: .42, v: .55 }, pick: { b: .62, st: .32, damp: .8, open: 8, q: 1.1, top: .55, v: .52 }, slap: { b: .9, st: .36, damp: .82, open: 14, q: 2.6, top: .68, v: .5 } };
 /* bass envelopes per tone: attack, decay, sustain, filter-envelope decay */
 let BPM = 120; /* the groove's tempo, sent with cfg: the WOBBLE bass locks its filter to it */
-const BENV = { seq: [.002, .16, .4, .08], wobble: [.004, .4, .85, .25], sh101: [.002, .18, .45, .09], boogie: [.004, .35, .7, .16], obx: [.008, .4, .75, .35], muted: [.002, .12, .2, .05], sync: [.003, .3, .6, .25], odyssey: [.003, .3, .6, .2], round: [.006, .3, .65, .1], steel: [.003, .3, .65, .1], moog: [.003, .3, .65, .18], fm: [.003, .18, .45, .1], saw: [.003, .25, .6, .2], juno: [.004, .35, .7, .22], organ: [.004, .1, 1, .05], taurus: [.012, .6, .7, .45], sub: [.004, .35, .85, .08] };
+const BENV = { flat: [.004, .25, .55, .08] /* v1.429 FLATWOUND */, seq: [.002, .16, .4, .08], wobble: [.004, .4, .85, .25], sh101: [.002, .18, .45, .09], boogie: [.004, .35, .7, .16], obx: [.008, .4, .75, .35], muted: [.002, .12, .2, .05], sync: [.003, .3, .6, .25], odyssey: [.003, .3, .6, .2], round: [.006, .3, .65, .1], steel: [.003, .3, .65, .1], moog: [.003, .3, .65, .18], fm: [.003, .18, .45, .1], saw: [.003, .25, .6, .2], juno: [.004, .35, .7, .22], organ: [.004, .1, 1, .05], taurus: [.012, .6, .7, .45], sub: [.004, .35, .85, .08] };
+/* v1.429 BASS STRINGS (BASS A/B in dev mode; FLATWOUND always): the guitar's ideas on a bass. Four modelled strings (E A D G), each note on the
+   string a bassist would use (it stays on the string it is on while the note is within 9 frets), plucked by the guitar's Plucker: a finger near the
+   neck (round, thumpy) or a pick near the bridge (clacky). A hard note starts a few cents sharp and settles (the string stretched), a note that ends
+   gets the soft thump of the fretting hand, and a short comb is the pickup (P-bass in the middle: the honk; a bridge pickup: tighter).
+   The body, sub and levels of each bass sound stay as they were: only its string layer is new */
+let BASS_V2 = false,
+  BS_PG = 0.5; /* the pluck's level, matched so each bass sound keeps its old loudness */
+const BS_OPEN = [28, 33, 38, 43];
+class BassStrings {
+  constructor() { this.st = BS_OPEN.map(() => { const v = new StringVoice(); v.pl = new Plucker(); v.on = false; v.quiet = 0; v.fb = 0.001; v.bend = 0; return v; }); this.cur = -1; this.pu = new DelayLine(128); this.puD = 15; this.puG = 0; this.nz = 0; this.nzA = 0; this.nf = new Svf(); this.nf.set(260 / SR, 0.7); this.rs = 4711; }
+  rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
+  string(m) { if (this.cur >= 0 && m >= BS_OPEN[this.cur] && m - BS_OPEN[this.cur] <= 9) return this.cur; let k = 0; for (let i = 0; i < 4; i++) if (m >= BS_OPEN[i]) k = i; return k; }
+  rig(T, P) { const R = { b: P.b, st: P.st, damp: P.damp, pos: 0.32, nz: 0.12, hold: 0.004, sus: 1.4, puD: 0.35, puG: 0.28 };
+    if (P === BASSM.pick) Object.assign(R, { pos: 0.12, nz: 0.35, hold: 0.001, sus: 1.1, puD: 0.22, puG: -0.3 });
+    if (P === BASSM.slap) Object.assign(R, { pos: 0.08, nz: 0.5, hold: 0.0005, sus: 0.9, puD: 0.22, puG: -0.25 });
+    if (T === 'muted') Object.assign(R, { b: 0.3, st: 0.28, damp: 0.42, sus: 0.12 });
+    if (T === 'flat') Object.assign(R, { b: 0.22, st: 0.25, damp: 0.5, pos: 0.36, nz: 0.06, hold: 0.005, sus: 0.4, puD: 0.4, puG: 0.34 });
+    return R; }
+  on(m, hz, vel, T, P, ghost) {
+    const k = this.string(m), v = this.st[k], R = this.rig(T, P);
+    if (this.cur >= 0 && this.cur !== k) { const o = this.st[this.cur]; o.lossT = Math.exp(-1 / (0.025 * (o.hzN || 60))); }
+    this.cur = k; this.puD = Math.max(1, R.puD * SR / 1000); this.puG = R.puG;
+    const fret = m - BS_OPEN[k];
+    v.bright = Math.min(0.95, R.b * (0.88 + 0.04 * k) + fret * 0.006); v.damping = ghost ? 0.3 : R.damp; v.structure = R.st;
+    v.pos = R.pos; v.pnz = R.nz; v.phold = R.hold; v.pgain = BS_PG; v.hzN = hz;
+    v.s.loss = 1; v.lossT = ghost ? 0.9 : Math.exp(-1 / (R.sus * hz));
+    v.fb = hz / SR; v.bend = ghost ? 0 : vel > 1 ? 0.0045 : 0.0018;
+    v.pluck(v.fb * (1 + v.bend), ghost ? 0.25 : Math.min(1, 0.55 + 0.35 * vel)); v.setup(64); v.on = true; v.quiet = 0; }
+  glide(f0) { const v = this.st[this.cur]; if (v) v.fb = f0; }
+  off() { const v = this.st[this.cur]; if (!v || !v.on) return; v.lossT = Math.exp(-1 / (0.03 * (v.hzN || 60))); this.nz = Math.round(0.006 * SR); this.nzA = 0.05; }
+  setup(n) { for (const v of this.st) if (v.on) { v.f0 = v.fb * (1 + v.bend); if (v.bend > 1e-5) v.bend *= 0.93; v.setup(n); } }
+  quiet() { return this.nz <= 0 && !this.st.some(v => v.on); }
+  tick() { let y = 0;
+    for (const v of this.st) { if (!v.on) continue; const x = v.tick(); y += x; if (Math.abs(x) < 1e-4 && v.exT <= 0) { if (++v.quiet > 4096) { v.on = false; v.quiet = 0; v.s.reset(); } } else v.quiet = 0; }
+    if (this.nz > 0) { this.nz--; y += this.nf.lp((this.rnd() * 2 - 1) * this.nzA); }
+    if (this.puG) { this.pu.write(y); y += this.puG * this.pu.read(this.puD); }
+    return y; }
+}
 class BassVoice {
-  constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; }
+  constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; this.bs = new BassStrings(); }
+  v2() { return BASS_V2 || this.tone === 'flat'; }
   on(m, vel, mode, slide, ghost, tone) {
     if (tone) this.tone = tone; const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
     if (slide && this.env.stage) { this.slide = true; return; }
     this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
     this.sv.bright = P.b; this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
+    if (this.v2() && T !== 'sub') this.bs.on(m, this.hz, vel, T, P, ghost);
   }
-  off() { this.env.off(); this.sv.lossT = Math.exp(-1 / (0.03 * this.hz)); }
-  setup(n) { if (this.tone === 'steel' || this.tone === 'muted') { this.sv.f0 = this.hz / SR; this.sv.setup(n); } }
+  off() { this.env.off(); this.sv.lossT = Math.exp(-1 / (0.03 * this.hz)); if (this.v2()) this.bs.off(); }
+  setup(n) { if (this.v2()) { this.bs.glide(this.hz / SR); this.bs.setup(n); return; } if (this.tone === 'steel' || this.tone === 'muted') { this.sv.f0 = this.hz / SR; this.sv.setup(n); } }
   tick() {
     const T = this.tone;
-    if (T !== 'steel' && T !== 'muted' && !this.env.stage) return 0;
-    if ((T === 'steel' || T === 'muted') && !this.env.stage && this.env.v === 0 && Math.abs(this.sv.s.o0) < 1e-5) return 0;
+    const V2 = this.v2();
+    if (T !== 'steel' && T !== 'muted' && !this.env.stage && !(V2 && !this.bs.quiet())) return 0;
+    if ((T === 'steel' || T === 'muted') && !this.env.stage && this.env.v === 0 && (V2 ? this.bs.quiet() : Math.abs(this.sv.s.o0) < 1e-5)) return 0;
     if (this.hz !== this.target) { this.hz += (this.target - this.hz) * 0.004; if (Math.abs(this.hz - this.target) < 0.05) this.hz = this.target; }
     const P = this.P || BASSM.finger, f0 = this.hz / SR, fe = this.fenv.tick(), e = this.env.tick();
     this.sub += f0; if (this.sub >= 1) this.sub -= 1; const sub = SINE[Math.floor(this.sub * 4096)];
@@ -6361,7 +6427,11 @@ class BassVoice {
       return (this.f2.lp(this.f.lp(x)) * 0.75 + sub * 0.35) * e * this.vel * 0.55; }
     if (T === 'round') { /* finger-style electric bass body: sine + soft triangle, gently filtered */
       if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (2.2 + 3 * fe)), 0.6);
-      return (sub * 0.75 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.45) * e * this.vel * 0.9; }
+      /* v1.429 BASS A/B: a soft finger-plucked string over the round body (the body stays as it was) */
+      return (sub * 0.75 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.45) * e * this.vel * 0.9 + (V2 ? this.bs.tick() * 0.2 * this.vel : 0); }
+    if (T === 'flat') { /* v1.429 FLATWOUND: the round body, darker and shorter, with a dull flatwound string on it (the 70s soul and disco bass) */
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.8 + 2 * fe)), 0.6);
+      return (sub * 0.7 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.5) * e * this.vel * 0.88 + this.bs.tick() * 0.3 * this.vel; }
     if (T === 'fm') { /* plucky two-operator FM bass over a sine sub */
       this.mph += f0; if (this.mph >= 1) this.mph -= 1; const idx = 0.25 + 2.2 * fe;
       const mod = SINE[Math.floor(this.mph * 4096)] * idx; let ph = this.sub + mod / (2 * Math.PI); ph -= Math.floor(ph);
@@ -6392,11 +6462,11 @@ class BassVoice {
     if (T === 'muted') { /* palm-muted pick bass: thumpy body, the string choked almost at once (nu-disco, Chic-style picking) */
       if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (1.8 + 4 * fe)), 0.9); this.sv.f0 = f0; }
       const body = this.f.lp(this.osc.tick(f0, 0.5, 0.3)) * 0.7;
-      return (body + sub * 0.6) * e * this.vel * 0.62 + this.sv.tick() * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
+      return (body + sub * 0.6) * e * this.vel * 0.62 + (V2 ? this.bs.tick() : this.sv.tick()) * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
     /* steel: round body with the plucked steel string on top */
     if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (2.2 + (P.open - 2.2) * fe)), P.q); this.sv.f0 = f0; }
     const body = this.f.lp(this.osc.tick(f0, 0.5, 0.5)) * 0.8;
-    const top = this.sv.tick() * (this.ghost ? 0.15 : P.top * 0.6) + (this.sv.aux || 0) * 0.08;
+    const top = V2 ? this.bs.tick() * (this.ghost ? 0.15 : P.top * 0.6) : this.sv.tick() * (this.ghost ? 0.15 : P.top * 0.6) + (this.sv.aux || 0) * 0.08;
     return (body + sub * 0.55) * e * this.vel * P.v + top * this.vel;
   }
 }
@@ -6438,20 +6508,31 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   }
   setup(n) { for (const v of this.st) if (v.hz) { if (v.bend > 1e-5) { v.f0 = v.fb * (1 + v.bend); v.bend *= 0.93; } v.setup(n); } }
 }
+/* v1.429 STRINGS A/B (dev, dd_strv2): the orchestral strings (PHILLY STRINGS, HIGH VIOLINS) as bowed players instead of an organ of footages.
+   Each player is one bright saw (a bowed string is close to a saw; the 4' and 2' octaves were what made it an organ, and dropping them pays for the rest),
+   its pitch wanders a few cents and back on its own (a player's intonation, not a fixed detune), the tone opens with the bow (SWELL on every note),
+   and the bow's scrape is made here, one filtered noise per line note, instead of three Web Audio nodes per note */
+let STR_V2 = false;
+const ORC_G = 0.5; /* the single saw, matched to the old registration's loudness */
 class StrVoice { // rings string-synth voice: fundamental + 2 octaves
   constructor() { this.o = [new SSO(), new SSO(), new SSO()]; this.env = new Env(); this.amp = new Float32Array(6); this.hz = 220; this.target = 220; this.bend = 0; this.bendT = 0; this.bk = 0; this.vib = 0; this.vibPh = Math.random(); this.age = 0; this.pan = 0.5; this.gain = 1; this.vibDepth = 0; this.vibRate = 5.2; this.det = 0; this.sw = 0; this.lpz = 0; }
-  on(m, a, d, s, r, reg, gain, glide) { this.sw = 0; this.lpz = 0; this.target = mtoh(m); if (!glide || !this.env.stage) this.hz = this.target; this.glide = glide ? 1 - Math.exp(-1 / (0.06 * SR)) : 1; this.env.on(a, d, s, r); registration(reg, this.amp); this.gain = gain; this.bend = 0; this.bendT = 0; this.age = 0; }
+  on(m, a, d, s, r, reg, gain, glide, orc) { this.sw = 0; this.lpz = 0; this.target = mtoh(m); if (!glide || !this.env.stage) this.hz = this.target; this.glide = glide ? 1 - Math.exp(-1 / (0.06 * SR)) : 1; this.env.on(a, d, s, r); this.gain = gain; this.bend = 0; this.bendT = 0; this.age = 0;
+    this.orc = orc ? 1 : 0; this.nz = 0; if (orc) { this.amp.fill(0); this.amp[1] = 1; this.gain = gain * ORC_G; this.sw = 1; if (this.dn == null) { this.dn = 0; this.dt = 0; } } else registration(reg, this.amp); }
+  bow(v) { this.nz = v; this.nzL = this.nzL || 0; this.nzM = this.nzM || 0; }
   off(fallSemis, fallTime) { this.env.off(); if (fallSemis) { this.bendT = -fallSemis; this.bk = 1 - Math.exp(-1 / (fallTime * SR / 3)); } }
   tick() { if (!this.env.stage) return 0; if (this.wait > 0) { this.wait--; return 0; } this.age++;
     if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
     if (this.bendT !== this.bend) this.bend += (this.bendT - this.bend) * this.bk;
     this.vibPh += this.vibRate / SR; if (this.vibPh >= 1) this.vibPh -= 1;
-    if ((this.age & 15) === 1) { const vd = this.vibDepth * Math.min(1, Math.max(0, (this.age / SR - 0.3) * 2)); this.inc = this.hz * Math.pow(2, (this.bend + this.det + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; }
+    if (this.orc && (this.age & 15) === 1) { /* intonation: a slow walk to a new spot within about 8 cents every half second or so */ if (Math.random() < 16 / (0.5 * SR)) this.dt = (Math.random() - 0.5) * 0.16; this.dn += (this.dt - this.dn) * 0.004; }
+    if ((this.age & 15) === 1) { const vd = this.vibDepth * Math.min(1, Math.max(0, (this.age / SR - 0.3) * 2)); this.inc = this.hz * Math.pow(2, (this.bend + this.det + (this.orc ? this.dn : 0) + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; }
     const inc = this.inc;
     const ev = this.env.tick(), e = ev * 0.25 * this.gain, A = this.amp;
     let y = 0; if (A[0] + A[1] > 0) y += this.o[0].tick(inc, A[0] * e, A[1] * e, true); if (A[2] + A[3] > 0) y += this.o[1].tick(inc * 2, A[2] * e, A[3] * e, false); if (A[4] + A[5] > 0) y += this.o[2].tick(inc * 4, A[4] * e, A[5] * e, false);
     /* SWELL: a rising bow gets brighter as well as louder (a one-pole filter that opens with the envelope) */
-    if (this.sw) { const k = 0.035 + 0.965 * ev * ev; this.lpz += k * (y - this.lpz); return this.lpz; }
+    if (this.sw) { const k = 0.035 + 0.965 * ev * ev; this.lpz += k * (y - this.lpz); y = this.lpz; }
+    if (this.nz) { /* the bow's scrape: noise between two one-pole filters (about 1.4 to 3.2 kHz), a 50 ms bite that settles to a hiss under the note */
+      const w = Math.random() * 2 - 1, a = this.age / SR, en = (a < 0.05 ? a * 20 : 0.22 + 0.78 * Math.exp((0.05 - a) * 8.3)) * ev; this.nzL += 0.34 * (w - this.nzL); this.nzM += 0.17 * (w - this.nzM); y += (this.nzL - this.nzM) * this.nz * en; }
     return y;
   }
 }
@@ -6627,7 +6708,9 @@ class HookVoice {
       this.lfo += 16 * (P.vr || 5.2) / SR; if (this.lfo >= 1) this.lfo -= 1;
       const vd = (P.vib || 0) * Math.min(1, Math.max(0, (this.age / SR - (P.vd || 0.25)) * 2.5));
       this.f0 = this.hz * this.dc * Math.pow(2, vd * SINE[Math.floor(this.lfo * 4096)] / 12) / SR;
-      const lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
+      let lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
+      /* v1.429 RIDE: the filter opens and closes slowly over 16 bars, on the song's clock (not per note), P.ride octaves deep */
+      if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
       const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * lf / SR;
       const dv = Math.min(1, (P.drv || 0) + md.drv); this.fl.set(cut, P.res || 0, dv); this.fr.set(cut, P.res || 0, dv);
       this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
@@ -6642,6 +6725,8 @@ class HookVoice {
     let ol = this.fl.run(L), or = this.fr.run(R);
     if (P.vow) { /* v1.114: a third formant (~2.6 kHz, P.f3g) and a little more of the dry sound: the voice speaks clearly on good speakers instead of sounding muffled */ const g3 = P.f3g == null ? 0.9 : P.f3g, dr = P.vdry == null ? 0.28 : P.vdry; ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + this.v5.bp(ol) * g3 + ol * dr; or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + this.v6.bp(or) * g3 + or * dr; }
     if (P.hol) { ol -= P.hol * this.n1.bp(ol); or -= P.hol * this.n2.bp(or); } /* house piano: the hollow middle (less 800 Hz - 2 kHz) */
+    /* v1.429 SAMPLER: hold every P.srd-th sample and round it to P.bits bits, the grain of an old 12-bit sampler */
+    if (P.bits) { if (((this.shc = (this.shc || 0) + 1) % (P.srd || 2)) === 1 || P.srd === 1) { const q = Math.pow(2, P.bits - 1); this.shl = Math.round(ol * q) / q; this.shr = Math.round(or * q) / q; } ol = this.shl || 0; or = this.shr || 0; }
     const a = this.env.tick() * this.vel * (P.out || 0.3);
     this.l = ol * a; this.r = or * a; }
 }
@@ -6782,10 +6867,11 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
-  cfg(m) { if (m.bpm) BPM = m.bpm; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
-  strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw) {
+  cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassV2 != null) BASS_V2 = !!m.bassV2; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+  strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc) {
+    orc = STR_V2 && orc && bus;
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
-      v.on(m, a, d, s, r, reg, gain, false); v.vibDepth = 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw ? 1 : 0;
+      v.on(m, a, d, s, r, reg, gain, false, orc); v.vibDepth = orc ? 0.1 : 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw || orc ? 1 : 0;
       if (bendFrom) { v.bend = 0; v.bendT = bendFrom; v.bk = 1 - Math.exp(-1 / (0.45 * SR / 3)); } }
   }
   apply(e) {
@@ -6793,13 +6879,13 @@ class DiscoEngine extends AudioWorkletProcessor {
     if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
     else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len);
-    else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw);
+    else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc);
     else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
-    else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
+    else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       /* v1.0 SECTION: 4 more players, each a little out of tune (a new random few cents every note), a little late (0-30 ms), with its own vibrato speed and depth and its own seat left to right */
-      for (let k = 0; k < 4; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage; v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
-      if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
+      for (let k = 0; k < 4; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage; v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true, orc); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
+      if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true, orc); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
     else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
     else if (ev === 'hk') { const ttl = e.len != null ? Math.round(e.len * SR) : 0;
       this.hk.on(e.m, 0.012, 0.25, 0.75, 0.18, 0.58, 1.7, !!e.slide); this.hk.vibDepth = 0.08; this.hk.pan = 0.44; this.hk.ttl = ttl;
@@ -7348,7 +7434,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.428';
+const VERSION = '1.429';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -11364,6 +11450,67 @@ HOOK_LIB.push(
     ev: []
   }
 );
+/* v1.429 THE WARM CARDS: written for the warm family (French touch). WARM RIFF: a filtered stab riff with space, on the offbeats; BRASS SWELL:
+   long held calls that answer each other; SLOW RIDE: one held note a bar, under the filter's slow 16-bar swell. Added last: old grooves keep their numbers */
+HOOK_LIB.push(
+  {
+    n: 'WARM RIFF',
+    r: 'STAB',
+    d: 'warm filtered stabs with space',
+    mode: 'chord',
+    snd: ['velvetstab', 'ridestab', 'samplerpoly'],
+    ev: [
+      [0, 2, 2],
+      [3, 2, 1],
+      [6, 3, 2],
+      [10, 2, 1],
+      [12, 1, 2],
+      [16, 2, 2],
+      [19, 2, 1],
+      [22, 3, 2],
+      [26, 2, 1],
+      [28, 1, 3]
+    ]
+  },
+  {
+    n: 'BRASS SWELL',
+    r: 'CALL',
+    d: 'long warm calls that answer',
+    mode: 'chord',
+    snd: ['warmbrass', 'fatsoft', 'samplerpoly'],
+    ev: [
+      [0, 2, 6],
+      [8, 3, 4],
+      [16, 2, 6],
+      [24, 1, 6]
+    ]
+  },
+  {
+    n: 'SLOW RIDE',
+    r: 'LINE',
+    d: 'one held note a bar, the filter rides',
+    mode: 'chord',
+    snd: ['ridestab', 'warmbrass', 'velvetstab'],
+    ev: [
+      [0, 2, 14],
+      [16, 3, 14]
+    ]
+  }
+);
+/* v1.429 a warm fourth choice on the hooks that suit it (the first three stay as they were) */
+HOOK_LIB.forEach((H, i) => {
+  if (H.own || !H.snd || H.snd.some(x => ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'].includes(x))) return;
+  const W = { STAB: ['velvetstab', 'ridestab', 'samplerpoly'], CHOP: ['samplerpoly', 'velvetstab'], CALL: ['warmbrass'], LINE: ['fatsoft', 'warmbrass'] }[H.r];
+  if (W) H.snd = [...H.snd, W[i % W.length]];
+});
+/* v1.429 the FM leads as a further choice on the hooks they suit: the soft growl and the sax on lines and melodies, the wah lead on riffs and calls,
+   the funk pluck on riffs and stabs (the choices before stay as they were) */
+HOOK_LIB.forEach((H, i) => {
+  if (H.own || !H.snd || H.shadow) return;
+  const F = { LINE: ['fmgrowl', 'fmsax'], MELODY: ['fmsax', 'fmgrowl'], RIFF: ['fmwah', 'fmpluck'], CALL: ['fmwah', 'fmsax'], STAB: ['fmpluck'] }[H.r];
+  if (F && !H.snd.some(x => F.includes(x))) H.snd = [...H.snd, F[i % F.length]];
+});
+
 /* ===== 22-pattern-libraries.js ===== */
 /* percussion velocity maps */
 const PERC_T = {
@@ -12932,21 +13079,20 @@ const GEN = {
       p = Array(32).fill(null);
     /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
     if (k === 'arp') {
+      /* v1.429 four bars, so a PHRASE can answer and turn around; the ARP DESIGNER's mask (16 characters, . = rest) still says which steps play */
       const R = arpRate(d),
         am = spec('lead') && spec('lead').mask,
         open = s => !am || am[s % 16] !== '.';
+      const q = Array(64).fill(null);
       let n = 0;
-      if (R === 'trip') {
-        for (let i = 0; i < 24; i++) {
-          const pos = (i * 4) / 3,
-            s = Math.floor(pos);
-          if (open(s)) p[s] = { arp: n++, len: 4 / 3, dt: pos - s };
-        }
-        return p;
-      }
-      /* v1.0 ARP DESIGNER: spec.mask says which steps play (16 characters, . = rest) */ const step = R === '8' ? 2 : 1;
-      for (let s = 0; s < 32; s += step) if (open(s)) p[s] = { arp: n++, len: step };
-      return p;
+      arpSteps(R).forEach(([s, len, dt, acc]) => {
+        if (s % 32 === 0 && !dt) n = 0; /* the order starts again every 2 bars, as it always did */
+        if (!open(s)) return;
+        q[s] = { arp: n++, len, bar: s >> 4, st: s % 16 };
+        if (dt) q[s].dt = dt;
+        if (acc) q[s].ak = 1;
+      });
+      return q;
     }
     if (k === 'acid') {
       const set = [0, 3, 10, 5, 8, 12, 0, 15],
@@ -13346,33 +13492,186 @@ const leadPitch = e =>
 /* ARP knobs on the HOOK step: SHAPE (the order the chord notes come in), RATE, RANGE (how many octaves it climbs) */
 const ARP_SHAPES = ['up', 'down', 'up & down', 'in from the edges', 'random'],
   ARP_RATES = ['8', '16', 'trip'],
-  ARP_RATE_NAME = { 8: '8ths', 16: '16ths', trip: 'triplets' };
+  ARP_RATE_NAME = {
+    8: '8ths',
+    16: '16ths',
+    trip: 'triplets',
+    dot: 'dotted',
+    off: 'offbeat',
+    broken: 'broken',
+    roll: 'roll & hold'
+  };
 const arpShape = () => ARP_SHAPES[Math.min(4, Math.floor(kn('lead', 'arpShape', 0) * 5))];
+/* v1.429 THE ARP IS AN ALGORITHM: six controls make every arp, the 16 written ARP hooks included (ARP_PRESETS). Each control's first
+   options are the old ones in the old order, and a groove saved before only has the old knobs (arpShape, arpRate, arpRange), which the
+   new ones fall back on: so an old arp plays exactly as it did.
+   ORDER   the order the notes come in             RHYTHM  where they fall in the bar
+   RANGE   how many octaves, and how high           PHRASE  what happens over 4 bars (loop, answer, a turnaround, a climb)
+   GATE    how long they are, and accents           TONES   which notes of the chord it uses
+   No clashes: every note is a note of the chord that is sounding (CH t / v, the flat 9th is already out of v), the SUS tone is a whole
+   step above the root (it never sits a half step above a chord note) and falls back on POWER where the scale has no whole step there */
+const ARP_ORD = ['up', 'down', 'up & down', 'in from the edges', 'random', 'pedal', 'octaves', 'cells of 3', 'cascade'],
+  ARP_RHY = ['8', '16', 'trip', 'dot', 'off', 'broken', 'roll'],
+  ARP_RNG = [
+    [1, 0, '1 octave'],
+    [2, 0, '2 octaves'],
+    [3, 0, '3 octaves'],
+    [1, 12, '1 octave high'],
+    [2, 12, '2 octaves high']
+  ],
+  ARP_PHR = ['loop', 'answer', 'turnaround', 'climb'],
+  ARP_GATE = ['as made', 'short', 'long', 'accents'],
+  ARP_TONES = ['rootless 9th', 'triad', 'seventh', 'power', 'sus'];
+const arpI = (k, n, d) => {
+  const v = kn('lead', k, null);
+  return v == null ? d : Math.max(0, Math.min(n - 1, Math.floor(v * n)));
+};
+const arpOrd = () => ARP_ORD[arpI('arpOrd', 9, ARP_SHAPES.indexOf(arpShape()))];
 const arpRate = d => {
+  const r = kn('lead', 'arpRhy', null);
+  if (r != null) return ARP_RHY[arpI('arpRhy', 7, 0)];
   const v = kn('lead', 'arpRate', null);
   return v == null ? (d > 0.5 ? '16' : '8') : ARP_RATES[Math.min(2, Math.floor(v * 3))];
 };
-const arpRange = () => 1 + Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3));
-function arpPitch(e, ci, s) {
-  const base = chordNotes(ci, 55),
-    R = arpRange(),
-    full = [];
-  for (let o = 0; o < R; o++) base.forEach(m => full.push(m + 12 * o));
-  const L = full.length,
-    n = e.arp,
-    sh = arpShape();
-  let i;
-  if (sh === 'down') i = L - 1 - (n % L);
-  else if (sh === 'up & down') {
+const arpRngI = () => arpI('arpRng', 5, Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3)));
+const arpRange = () => ARP_RNG[arpRngI()][0];
+const arpPhr = () => ARP_PHR[arpI('arpPhr', 4, 0)];
+const arpGate = () => ARP_GATE[arpI('arpGate', 4, 0)];
+const arpTones = () => ARP_TONES[arpI('arpTones', 5, 0)];
+/* the knob value that picks option i of n (the middle of its slice) */
+const arpV = (i, n) => +((i + 0.5) / n).toFixed(3);
+/* [ORDER, RHYTHM, RANGE, PHRASE, GATE, TONES] for the written arps: they are dealt as arps with these settings, ready to turn */
+const ARP_PRESETS = {
+  'MACHINE ARP': [5, 1, 1, 2, 1, 3],
+  'SPACE ARP': [2, 0, 1, 0, 0, 2],
+  'BROKEN ARP': [0, 5, 1, 1, 3, 2],
+  'BELL ARP': [3, 3, 3, 1, 2, 0],
+  'DOTTED ARP': [0, 3, 1, 2, 3, 2],
+  'DOWN ARP': [1, 0, 1, 1, 0, 2],
+  'PULSE ARP': [5, 0, 1, 2, 0, 1],
+  'ROLLING ARP': [7, 1, 1, 3, 3, 1],
+  CASCADE: [8, 1, 1, 2, 3, 2],
+  'LONG CLIMB': [2, 1, 1, 0, 3, 2],
+  'THREE AGAINST FOUR': [7, 1, 1, 2, 3, 3],
+  'BROKEN OCTAVES': [6, 1, 0, 3, 3, 1],
+  'PEDAL ARP': [5, 1, 1, 0, 0, 2],
+  'GLASS RAIN': [4, 3, 3, 0, 2, 0],
+  'OFFBEAT RUN': [2, 4, 1, 2, 3, 1],
+  'ROLL AND HOLD': [0, 6, 1, 2, 0, 2]
+};
+const ARP_KEYS = ['arpOrd', 'arpRhy', 'arpRng', 'arpPhr', 'arpGate', 'arpTones'],
+  ARP_N = [9, 7, 5, 4, 4, 5];
+const arpKn = P => Object.fromEntries(ARP_KEYS.map((k, i) => [k, arpV(P[i], ARP_N[i])]));
+/* the chord notes the arp uses, in one octave from G below middle C (where the old arp sat) */
+function arpPool(ci, tones) {
+  const C = CH[ci],
+    rp = (S.key + C.off) % 12,
+    up = t => 55 + ((((rp + t - 55) % 12) + 12) % 12);
+  tones = tones || arpTones();
+  /* the rootless 9th voicing as the old arp had it, less a note a half step above a chord note (the 11th that stands in for a flat 9th
+     on the harmonic minor's V chord rubbed against its major 3rd) */
+  if (tones === 'rootless 9th') {
+    const ct = C.t.map(t => (rp + t) % 12);
+    return chordNotes(ci, 55).filter(m => ct.includes(m % 12) || !ct.includes((m + 11) % 12));
+  }
+  let T;
+  if (tones === 'triad') T = C.t.slice(0, 3);
+  else if (tones === 'seventh') T = C.t.slice(0, 4);
+  else if (tones === 'power') T = [C.t[0], C.t[2]];
+  else {
+    /* SUS: the scale's step above the root, only when it is a whole step (a sus2: open, and never a half step above a chord note) */
+    const r = pcNear(rp, 60),
+      st = scStep(r, 1) - r;
+    T = st === 2 ? [C.t[0], 2, C.t[2]] : [C.t[0], C.t[2]];
+  }
+  return [...new Set(T.map(up))].sort((a, b) => a - b);
+}
+/* where note n of the arp sits in a list of L notes (b = notes per octave) */
+function arpIndex(ord, n, L, b, seed) {
+  if (ord === 'down') return L - 1 - (n % L);
+  if (ord === 'up & down') {
     const P = Math.max(1, 2 * L - 2),
       q = n % P;
-    i = q < L ? q : P - q;
-  } else if (sh === 'in from the edges') {
+    return q < L ? q : P - q;
+  }
+  if (ord === 'in from the edges') {
     const q = n % L;
-    i = q % 2 === 0 ? q / 2 : L - 1 - (q - 1) / 2;
-  } else if (sh === 'random') i = Math.floor(rng(n * 7919 + ci * 131 + ((s || 0) >> 4) * 17)() * L);
-  else i = n % L;
+    return q % 2 === 0 ? q / 2 : L - 1 - (q - 1) / 2;
+  }
+  if (ord === 'random') return Math.floor(rng(seed)() * L);
+  if (L < 3) return n % L;
+  /* PEDAL: the top note stays, every other note climbs underneath it */
+  if (ord === 'pedal') return n % 2 ? L - 1 : Math.floor(n / 2) % (L - 1);
+  /* OCTAVES: each note, then the same note an octave up, walking up the chord */
+  if (ord === 'octaves') {
+    const k = Math.floor(n / 2) % Math.max(1, L - b);
+    return n % 2 ? Math.min(L - 1, k + b) : k;
+  }
+  /* CELLS OF 3: a three-note figure that keeps landing somewhere else in the bar */
+  if (ord === 'cells of 3') return n % 3;
+  /* CASCADE: runs of four falling notes, each run starting a note lower */
+  if (ord === 'cascade') {
+    const g = Math.floor(n / 4) % Math.max(1, L - 3);
+    return Math.max(0, L - 1 - g - (n % 4));
+  }
+  return n % L;
+}
+function arpPitch(e, ci, s, dr) {
+  const base = arpPool(ci),
+    b = base.length,
+    RI = ARP_RNG[arpRngI()],
+    R = Math.max(1, Math.min(3, RI[0] + (dr || 0))),
+    full = [];
+  for (let o = 0; o < R; o++) base.forEach(m => full.push(m + 12 * o + RI[1]));
+  const L = full.length,
+    n = e.arp,
+    bar = e.bar || 0,
+    ph = arpPhr();
+  let i = arpIndex(arpOrd(), n, L, b, n * 7919 + ci * 131 + ((s || 0) >> 4) * 17);
+  /* PHRASE: ANSWER turns bars 2 and 4 upside down, CLIMB starts each bar a note higher, TURNAROUND runs down from the top to the root in the last half bar */
+  if (ph === 'answer' && bar % 2) i = L - 1 - i;
+  else if (ph === 'climb') {
+    i += bar;
+    while (i >= L) i -= b;
+  } else if (ph === 'turnaround' && bar === 3 && e.st >= 8) i = Math.round(((15 - e.st) / 7) * (L - 1));
   return full[Math.max(0, Math.min(L - 1, i))];
+}
+/* v1.429 the arp's rhythm over 4 bars (64 16ths): which steps play and how long each note is */
+function arpSteps(R) {
+  const out = [];
+  if (R === 'trip') {
+    for (let i = 0; i < 48; i++) {
+      const pos = (i * 4) / 3,
+        s = Math.floor(pos);
+      out.push([s, 4 / 3, pos - s, i % 3 === 0]);
+    }
+    return out;
+  }
+  for (let s = 0; s < 64; s++) {
+    const q = s % 16;
+    if (R === '8') s % 2 || out.push([s, 2, 0, q % 4 === 0]);
+    else if (R === '16') out.push([s, 1, 0, q % 4 === 0]);
+    else if (R === 'dot') q % 3 || out.push([s, q === 15 ? 1 : 3, 0, q % 6 === 0]);
+    else if (R === 'off') q % 4 && out.push([s, 1, 0, q % 4 === 2]);
+    else if (R === 'broken') [0, 3, 4, 7, 8, 11, 12, 14].includes(q) && out.push([s, 1, 0, q === 12 || q === 0]);
+    else if (R === 'roll')
+      q < 4 || q === 14 || q === 15 ? out.push([s, 1, 0, q === 0]) : q === 4 && out.push([s, 8, 0, 1]);
+  }
+  return out;
+}
+/* v1.429 SONG BUILD-UPS shape the arp (packs, AUTO): sparse and short in the INTRO, the RIDE and the first time the hook comes in, opening up bar
+   by bar where the hook grows or the PEAK is next, wider and longer in the PEAK, held on the beat in the BREAK, thinning out in the OUTRO.
+   packPlan writes it on each bar as arpE; nothing changes outside a song */
+function arpFx(b) {
+  const E = b && b.arpE;
+  if (!E) return null;
+  const i = b.i || 0;
+  if (E === 'thin') return { thin: 1, dr: -1, gate: 0.7 };
+  if (E === 'hold') return { hold: 1 };
+  if (E === 'rise') return { thin: i < 2 ? 1 : 0, dr: i >= 6 ? 1 : 0, gate: 0.8 + 0.06 * i };
+  if (E === 'peak') return { dr: 1, gate: 1.25, acc: 1 };
+  if (E === 'fade') return { thin: i >= 4 ? 1 : 0, gate: 0.8 };
+  return null;
 }
 /* switch the hook between its written hook and the arp, keeping which hook it was */
 function toggleArp() {
@@ -14259,7 +14558,14 @@ function formSheet(after) {
       });
       L.append(x);
     });
-    b.append(L, row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
+    /* v1.429 ENDING: the song fades out over its last 16 bars (like most disco records) or keeps its full OUTRO. DJ EDIT and DJ CUT always keep it */
+    const end = btn(S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT', () => {
+      S.fadeOut = S.fadeOut === false;
+      end.textContent = S.fadeOut === false ? 'ENDING: FULL OUTRO' : 'ENDING: FADE OUT';
+      saveSoon();
+      toast(S.fadeOut === false ? 'The song ends with its full outro' : 'The song fades out at the end');
+    });
+    b.append(L, row(end), row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
   });
 }
 const BRK_PARTS = {
@@ -15133,6 +15439,17 @@ function packPlan(P, k, v) {
         if (b.hook) b.hookDev = 'harm';
       });
     else if (HB(k) && n === 2) P.forEach(b => b.hook && (b.hookDev = 'grow'));
+  }
+  /* v1.429 the arp follows the song (arpFx in 24-generators.js reads arpE) */
+  if (S.packMoves !== false && S.auto) {
+    const F = songOrder(),
+      i = S.songPos || 0,
+      toPeak = k !== 6 && F[i + 1] === 6,
+      E = { 0: 'thin', 1: 'thin', 8: 'thin', 5: 'hold', 6: 'peak', 7: 'fade' }[k];
+    P.forEach(b => {
+      const e = b.hookDev === 'sketch' ? 'thin' : b.hookDev === 'grow' ? 'rise' : toPeak && b.i >= 4 ? 'rise' : E;
+      if (e) b.arpE = e;
+    });
   }
   handPlan(P, k, pk);
   if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand)) {
@@ -17273,13 +17590,15 @@ function packSheet() {
 const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') || ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4;
 /* v1.312 ENGINE: RICH (everything), LIGHT (for budget and older phones: every voice stays, only the heavy effects get lighter:
    the hall, plate and drum room in mono and shorter, the chord ensemble with one voice instead of three, the guitar drive without oversampling,
-   and the planner a little further ahead) and LIGHTEST (the old LIGHT: no Mutable Instruments voices at all, for the weakest phones).
+   and (until v1.429) the planner a little further ahead) and LIGHTEST (the old LIGHT: no Mutable Instruments voices at all, for the weakest phones).
    S.lite = LIGHT, S.light = LIGHTEST (v1.427 no longer offered; only the PERF TEST switches it on, to measure). Never while rendering: an export (OFFCTX) always uses the full engine.
-   A phone with 4 cores or less, or 3 GB of memory or less, starts on LIGHT until you pick yourself (S.engSet). */
+   A phone with 4 cores or less, or 3 GB of memory or less, starts on LIGHT until you pick yourself (S.engSet).
+   v1.429 every phone starts on LIGHT until you pick (ecoFx); WEAK_DEV is no longer used for the engine, and the planner's lookahead is adaptive for both. */
 const WEAK_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
-const ecoFx = () => !offFull() && !!(S.lite || S.light || (WEAK_DEV && !S.engSet));
+/* v1.429 LIGHT is the default engine: a phone that never picked one plays LIGHT (was: only weak phones); picking RICH in SETTINGS keeps RICH */
+const ecoFx = () => !offFull() && !!(S.lite || S.light || !S.engSet);
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -17442,7 +17761,9 @@ function ensureAudio() {
     .connect(M.tapeLP)
     .connect(M.comp);
   M.out = G(1);
-  M.comp.connect(M.out);
+  /* v1.429 FADE-OUT: the song's own ending fade sits before the output, so the export has it too (fadeBar in 50-sequencer.js) */
+  M.fade = G(1);
+  M.comp.connect(M.fade).connect(M.out);
   /* v0.171 air: +1.5 dB from 9 kHz up (a 100-groove bot run found the mix a little dull) */ M.air = BQ(
     'highshelf',
     9000,
@@ -17548,7 +17869,9 @@ function ensureAudio() {
     /* v1.425 the slow filter drift is stepped once a beat from the sequencer (driftStep), not an LFO: a filter moved by an LFO is recomputed
        every sample (about 7 times the work), a step every beat is inaudible on a drift this slow */
     if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
-    let n = M[p].connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
+    /* v1.429 the part's GATE: a mute or a solo closes it at once (gateSync), so notes already planned stop now instead of after the lookahead */
+    (M.gate = M.gate || {})[p] = G(1);
+    let n = M[p].connect(M.gate[p]).connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
@@ -18338,6 +18661,41 @@ function spaceIR() {
     for (let i = 0; i < n; i++) a[i] += 0.5 * b[i];
   }
   return h;
+}
+/* v1.429 INSTANT MUTE: each part's gate follows its mute (NONE, CHORDS MUTE, SOLO, the writer's solo). Closing takes 10 ms, so no click;
+   the reverb and echo tails ring out. Called by dirty(), at every bar and at start, so no way of muting can leave a gate shut by mistake */
+function gateSync() {
+  if (!ctx || !M.gate) return;
+  const t = ctx.currentTime;
+  PL.forEach(p => {
+    const g = M.gate[p];
+    if (!g) return;
+    const open = !(S.players[p] && S.players[p].mute);
+    if (g._open === open) return;
+    g._open = open;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setTargetAtTime(open ? 1 : 0, t, 0.01);
+    /* the bass's sub layer joins after the gate (subNote), so it closes with it */
+    if (p === 'bass' && M.bassSub) {
+      M.bassSub.gain.cancelScheduledValues(t);
+      M.bassSub.gain.setTargetAtTime(open ? 1 : 0, t, 0.01);
+    }
+  });
+}
+/* v1.429 the audio time you hear right now: the speaker is behind the sound engine by the output latency (29 ms on the fast buffer, 64 ms on
+   the safe one on a mid-range phone). The screen follows this, so the playhead and the flashes land with the sound, not before it */
+function heardT() {
+  if (!ctx) return 0;
+  const now = ctx.currentTime;
+  try {
+    if (ctx.getOutputTimestamp) {
+      const o = ctx.getOutputTimestamp();
+      if (o && o.contextTime > 0) return Math.min(now, o.contextTime + Math.max(0, performance.now() - o.performanceTime) / 1000);
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  return now - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
 }
 function setWah() {
   if (!M.wahDry) return;
@@ -21712,7 +22070,8 @@ function keysNote(t, notes, len, o) {
             gain: k * LV,
             len,
             fall: o.fall ? 1 : 0,
-            sw: o.swell && o.forceStr ? 1 : 0
+            sw: o.swell && o.forceStr ? 1 : 0,
+            orc: bus ? strOrc() : 0
           }
     );
     return;
@@ -21956,7 +22315,12 @@ const LEAD_PARTNER = {
   dxclav3: ['pSub', -12, 0.28] /* v1.328 harsh and thin: body underneath */,
   silkpoly: ['pBell', 12, 0.1], glowkeys: ['pSub', -12, 0.22], breathlead: ['pStr', 0, 0.18], softhorns: ['pStr', 12, 0.2],
   synclead: ['pWide', 0, 0.22], steelpan: ['pSub', -12, 0.2], quack: ['pSub', -12, 0.25],
-  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
+  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3],
+  /* v1.429 the warm family */
+  warmbrass: ['pStr', 12, 0.18],
+  velvetstab: ['pSub', -12, 0.25],
+  samplerpoly: ['pSub', -12, 0.25],
+  ridestab: ['pSub', -12, 0.25]
 };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
@@ -22192,7 +22556,12 @@ function hsNote(t, m, len, slide, vel) {
     LI = strLv('li'),
     wd = kn('hstr', 'width', 0.3) > 0.33,
     mo = kn('hstr', 'motion', 0.3);
-  if (!SP.line) bowNoise(t, len || 0.4, 0.8 * LI); /* no bow hiss on plucked or struck sounds */
+  if (!SP.line && !(MI && strOrc()))
+    bowNoise(
+      t,
+      len || 0.4,
+      0.8 * LI
+    ); /* no bow hiss on plucked or struck sounds (v1.429 STRINGS A/B: the new players make their own) */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
   if (SP.line) {
     attOn('hstr', t);
@@ -22221,6 +22590,7 @@ function hsNote(t, m, len, slide, vel) {
       len,
       vel: (vel ?? 1) * LI,
       vs: 0.4 + 2 * mo,
+      orc: strOrc(),
       oct: !!(S.hsOct || SP.oct || wd),
       a: attSecs('hstr') || null,
       reg: kn('hstr', 'tone', 0.5) !== 0.5 || evoMode('hstr') !== 'off' ? strReg(0.75) : null
@@ -22383,9 +22753,32 @@ const MICFG = {
   space: { strCut: 2600, hsCut: 5200, ens: [0.85, 0.85], lfo: 0.8 },
   house: { strCut: 6000, hsCut: 9000, ens: [0.5, 0.4], lfo: 0 }
 }; /* hsCut: the strings layer's own filter, brighter than the chords' string pad */
+/* v1.429 BASS A/B (dev): the new four-string bass model (mi-worklet.js BassStrings) on or off, kept in this browser until it is approved */
+const bassV2 = () => {
+  try {
+    return localStorage.getItem('dd_bassv2') === '1';
+  } catch (e) {
+    return false;
+  }
+};
+/* v1.429 STRINGS A/B (dev): PHILLY STRINGS and HIGH VIOLINS as bowed players (mi-worklet.js STR_V2); the string machines and synth strings stay as they are */
+const strV2 = () => {
+  try {
+    return localStorage.getItem('dd_strv2') === '1';
+  } catch (e) {
+    return false;
+  }
+};
+const STR_ORC = ['philly', 'violins'];
+const strOrc = () => (strV2() && STR_ORC.includes(sndId('hstr')) ? 1 : 0);
 function miCfg() {
   if (!MI) return;
-  MI.port.postMessage(Object.assign({ ev: 'cfg', bpm: S.bpm, lead: ERA[S.era].lead, hkP: HOOK2 }, MICFG[S.era]));
+  MI.port.postMessage(
+    Object.assign(
+      { ev: 'cfg', bpm: S.bpm, lead: ERA[S.era].lead, hkP: HOOK2, bassV2: bassV2(), strV2: strV2() },
+      MICFG[S.era]
+    )
+  );
   applySounds();
 }
 /* gentle low-pass per part: defaults darker for the melodic parts */
@@ -23597,6 +23990,263 @@ function studioTip(info) {
    ev even velocity (house piano), hol the hollow middle of a house piano.
    Research: Minimoog glide leads, Prophet-5 brass (filter envelope snaps open then clamps), OB-X micro detune, Juno-60 chorus (BBD, 0.5 Hz), Kraftwerk's LFO on the filter, hard sync swept by an envelope, layering at a few cents for width. */
 const HOOK2 = {
+  /* v1.429 THE WARM FAMILY (French-touch warmth: detuned saws, a filter mostly closed and moving slowly, slow attacks, chorus, a little drive;
+     dealt only with the cards that fit them, see WARM_SND in 46a-cards.js). ride = the filter's slow swell over 16 bars, bits/srd = a 12-bit sampler grain */
+  /* v1.429 FM LEADS on the hook engine's FM layer (a sine carrier, a modulator at ratio fr, index fi that the filter envelope opens by fie):
+     kept warm with low indexes near ratio 1 and a soft filter */
+  fmgrowl: {
+    n: 'FM SOFT GROWL',
+    era: 'm',
+    out: 0.49,
+    L: [
+      { w: 'fm', fr: 1, fi: 0.9, fie: 0.5, g: 0.8 },
+      { w: 'sin', o: -12, g: 0.3 }
+    ],
+    cut: 1500,
+    kt: 0.5,
+    res: 0.05,
+    drv: 0.35,
+    fe: 0.6,
+    fa: 0.01,
+    fd: 0.5,
+    fs: 0.6,
+    a: 0.01,
+    d: 0.5,
+    s: 0.85,
+    r: 0.2,
+    gl: 0.05,
+    vib: 0.06,
+    vd: 0.4,
+    drift: 0.5,
+    cho: 0.25,
+    pl: 0.25,
+    lp: 2.6,
+    fb: 'saw'
+  },
+  fmwah: {
+    n: 'FM WAH LEAD',
+    era: 'c',
+    out: 0.49,
+    L: [{ w: 'fm', fr: 1, fi: 0.3, fie: 2.4, g: 0.85 }],
+    cut: 3200,
+    kt: 0.4,
+    res: 0.05,
+    drv: 0.3,
+    fe: 0.8,
+    fa: 0.035,
+    fd: 0.22,
+    fs: 0.25,
+    a: 0.005,
+    d: 0.4,
+    s: 0.75,
+    r: 0.15,
+    vel: 0.8,
+    vib: 0.04,
+    drift: 0.4,
+    cho: 0.2,
+    pl: 0.25,
+    lp: 3,
+    fb: 'square'
+  },
+  fmsax: {
+    n: 'FM WARM SAX',
+    era: 'c',
+    out: 0.5,
+    L: [
+      { w: 'fm', fr: 1, fi: 1.1, fie: 0.7, g: 0.85 },
+      { w: 'noise', g: 0.05 }
+    ],
+    cut: 1800,
+    kt: 0.4,
+    res: 0.04,
+    drv: 0.4,
+    fe: 0.7,
+    fa: 0.05,
+    fd: 0.4,
+    fs: 0.7,
+    a: 0.045,
+    d: 0.4,
+    s: 0.9,
+    r: 0.15,
+    vel: 0.7,
+    vib: 0.12,
+    vd: 0.35,
+    vr: 5.2,
+    gl: 0.03,
+    drift: 0.4,
+    cho: 0.15,
+    pl: 0.3,
+    lp: 2.8,
+    fb: 'square'
+  },
+  fmpluck: {
+    n: 'FM FUNK PLUCK',
+    era: 'c',
+    out: 0.67,
+    L: [
+      { w: 'fm', fr: 2, fi: 0.8, fie: 3, g: 0.8 },
+      { w: 'sin', o: -12, g: 0.25 }
+    ],
+    cut: 3000,
+    kt: 0.4,
+    res: 0.05,
+    drv: 0.3,
+    fe: 0.5,
+    fa: 0.001,
+    fd: 0.06,
+    fs: 0,
+    a: 0.001,
+    d: 0.22,
+    s: 0.15,
+    r: 0.08,
+    vel: 0.8,
+    drift: 0.3,
+    cho: 0.2,
+    pl: 0.2,
+    lp: 3,
+    fb: 'pluck'
+  },
+  warmbrass: {
+    n: 'WARM BRASS',
+    era: 'm',
+    out: 0.5,
+    L: [
+      { w: 'saw', u: 3, det: 10, wid: 0.6, g: 0.8 },
+      { w: 'saw', o: -12, g: 0.35 }
+    ],
+    cut: 700,
+    kt: 0.5,
+    res: 0.08,
+    drv: 0.45,
+    fe: 1.6,
+    fa: 0.12,
+    fd: 0.8,
+    fs: 0.55,
+    a: 0.06,
+    d: 0.6,
+    s: 0.9,
+    r: 0.35,
+    vel: 0.7,
+    vib: 0.05,
+    vd: 0.4,
+    drift: 0.9,
+    cho: 0.45,
+    pl: 0.3,
+    lp: 2.6,
+    fb: 'brass'
+  },
+  velvetstab: {
+    n: 'VELVET STAB',
+    era: 'm',
+    out: 0.55,
+    L: [
+      { w: 'saw', u: 3, det: 14, wid: 0.8, g: 0.75 },
+      { w: 'tri', o: -12, g: 0.3 }
+    ],
+    cut: 620,
+    kt: 0.4,
+    res: 0.12,
+    drv: 0.35,
+    fe: 1.4,
+    fa: 0.004,
+    fd: 0.28,
+    fs: 0.3,
+    a: 0.004,
+    d: 0.4,
+    s: 0.55,
+    r: 0.25,
+    vel: 0.6,
+    drift: 0.8,
+    cho: 0.75,
+    pl: 0.25,
+    lp: 2.4,
+    fb: 'filter'
+  },
+  samplerpoly: {
+    n: 'SAMPLER POLY',
+    era: 'm',
+    out: 0.5,
+    L: [
+      { w: 'saw', u: 2, det: 8, wid: 0.5, g: 0.7 },
+      { w: 'sq', pw: 0.5, o: -12, g: 0.3 }
+    ],
+    cut: 1100,
+    kt: 0.5,
+    res: 0.06,
+    drv: 0.55,
+    fe: 0.8,
+    fa: 0.01,
+    fd: 0.4,
+    fs: 0.6,
+    a: 0.01,
+    d: 0.5,
+    s: 0.8,
+    r: 0.2,
+    drift: 0.6,
+    cho: 0.35,
+    pl: 0.2,
+    lp: 2.4,
+    bits: 12,
+    srd: 2,
+    fb: 'filter'
+  },
+  fatsoft: {
+    n: 'FAT SOFT LEAD',
+    era: 'm',
+    out: 0.6,
+    L: [
+      { w: 'saw', g: 0.7 },
+      { w: 'sin', o: -12, g: 0.45 }
+    ],
+    cut: 520,
+    kt: 0.6,
+    res: 0.15,
+    drv: 0.5,
+    fe: 1.2,
+    fa: 0.03,
+    fd: 0.5,
+    fs: 0.4,
+    a: 0.02,
+    d: 0.5,
+    s: 0.85,
+    r: 0.25,
+    gl: 0.06,
+    vib: 0.08,
+    vd: 0.45,
+    vr: 5,
+    drift: 0.7,
+    cho: 0.3,
+    pl: 0.25,
+    lp: 2.4,
+    fb: 'saw'
+  },
+  ridestab: {
+    n: 'RIDE STAB',
+    era: 'm',
+    out: 0.55,
+    L: [
+      { w: 'saw', u: 3, det: 12, wid: 0.7, g: 0.75 },
+      { w: 'saw', o: -12, g: 0.3 }
+    ],
+    cut: 450,
+    kt: 0.4,
+    res: 0.2,
+    drv: 0.4,
+    fe: 0.9,
+    fa: 0.004,
+    fd: 0.3,
+    fs: 0.35,
+    a: 0.004,
+    d: 0.45,
+    s: 0.6,
+    r: 0.25,
+    ride: 1.8,
+    drift: 0.8,
+    cho: 0.6,
+    pl: 0.3,
+    lp: 3,
+    fb: 'filter'
+  },
   /* v1.118 FM HOOKS: six-operator FM patches from Mutable Instruments Plaits' built-in banks (MIT), played by the DX engine in mi-worklet.js.
      dx = the 128-byte patch (base64, decoded below); tr = semitones; br = brightness offset (the hook's TONE and filter opening move it too) */
   dxclav: { n: 'FUNK CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
@@ -24805,7 +25455,8 @@ const SOUNDS = {
     ['vabass', 'VA BASS'],
     ['wobble', 'WOBBLE BASS'],
     ['seq', 'SEQUENCER BASS'],
-    ['plfm', 'PLAITS FM BASS']
+    ['plfm', 'PLAITS FM BASS'],
+    ['flat', 'FLATWOUND'] /* v1.429 the round body with a dull flatwound string (mi-worklet.js BassStrings) */
   ],
   chank: [
     ['strat', 'STRAT'],
@@ -27028,6 +27679,9 @@ const STR_NAMES = {
 
 /* ---------- cards ---------- */
 const rnd = a => a[Math.floor(Math.random() * a.length)];
+/* v1.429 THE WARM FAMILY (45-sounds.js) comes only with the cards that fit it: the WARM cards, a fourth choice on stab, chop, call and line hooks
+   (21-hook-library.js), and the worlds that use it (French touch, cosmic). Never on a wild card from another world or a card made from the bassline */
+const WARM_SND = ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'];
 /* v0.185: guitar cards favour the effected sounds Wim kept */
 const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
 /* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,
@@ -27074,7 +27728,20 @@ const WORLDS = {
       bass: ['moog', 'obx', 'boogie', 'odyssey', 'slap'],
       chank: ['env', 'envphase', 'muted', 'strat', 'telephase'],
       keys: ['clav', 'vapoly', 'fmep', 'brass', 'rhodes'],
-      lead: ['talkbox', 'polystab', 'p5brass', 'widestab', 'minilead', 'junopluck', 'dxclav3', 'junopoly', 'odyssey'],
+      lead: [
+        'talkbox',
+        'polystab',
+        'p5brass',
+        'widestab',
+        'minilead',
+        'junopluck',
+        'dxclav3',
+        'junopoly',
+        'odyssey',
+        'fmwah',
+        'fmpluck',
+        'fmsax'
+      ],
       hstr: ['polysix', 'obx', 'pbrsec', 'solina'],
       vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS']
     },
@@ -27084,7 +27751,20 @@ const WORLDS = {
       bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
       chank: ['muted', 'env', 'phasechorus'],
       keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
-      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass', 'spacelead', 'lofisq', 'synclead'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
+      lead: [
+        'italosq',
+        'moroder',
+        'junopoly',
+        'odyssey',
+        'polystab',
+        'minilead',
+        'obbrass',
+        'spacelead',
+        'lofisq',
+        'synclead',
+        'fmgrowl',
+        'fmsax'
+      ] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
       vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
     },
@@ -27094,7 +27774,23 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead', 'silkpoly', 'glowkeys', 'breathlead'],
+      lead: [
+        'flute',
+        'glasskeys',
+        'tapekeys',
+        'junopoly',
+        'nupluck',
+        'odyssey',
+        'dxbell',
+        'kalimba',
+        'pluckbell',
+        'spacelead',
+        'silkpoly',
+        'glowkeys',
+        'breathlead',
+        'warmbrass',
+        'fatsoft'
+      ],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
@@ -27104,7 +27800,22 @@ const WORLDS = {
       bass: ['muted', 'round', 'fm', 'juno', 'steel'],
       chank: ['phase', 'wahphase', 'telephase', 'wah', 'muted'],
       keys: ['m1piano', 'organ', 'piano', 'rhodes', 'squelch', 'vasyncs'],
-      lead: ['frenchfilter', 'lofistab', 'italosq', 'talkbox', 'housepiano', 'dxclav', 'nupluck', 'm1organ'],
+      lead: [
+        'frenchfilter',
+        'lofistab',
+        'italosq',
+        'talkbox',
+        'housepiano',
+        'dxclav',
+        'nupluck',
+        'm1organ',
+        'warmbrass',
+        'velvetstab',
+        'samplerpoly',
+        'fatsoft',
+        'ridestab',
+        'fmgrowl'
+      ],
       hstr: ['philly', 'pstr', 'solina', 'pfmstr'],
       vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP']
     },
@@ -27416,13 +28127,21 @@ function card(p, free) {
       }
       const H = HOOK_LIB[h];
       c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
+      /* v1.429 a written ARP hook is dealt as the arp with its settings (ARP_PRESETS): it plays the same figure, and its six knobs are there to turn */
+      if (ARP_PRESETS[H.n]) {
+        c.f.kind = 'arp';
+        Object.assign(c.f.kn, arpKn(ARP_PRESETS[H.n]));
+      }
       {
         /* v1.184 the hook's own sound list, narrowed to the world; when they share none, the world's hook sounds three times in four */
         const W = worldNow(),
           own = (H.snd || []).map(hkMap),
           both = W ? own.filter(x => W.lead.includes(x)) : [];
         c.snd = free
-          ? worldPick('lead', SOUNDS.lead.map(x => x[0]))
+          ? worldPick(
+              'lead',
+              SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x) || (W && W.lead.includes(x)))
+            ) /* v1.429 a wild card only brings a warm sound in its own world */
           : both.length
             ? rnd(both)
             : W && Math.random() < 0.75
@@ -28208,6 +28927,8 @@ function refreshWalkNow() {
         );
         /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
         if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm') b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
+        /* v1.429 waiting for the next bar: a beat countdown (qCount in 60-ui.js) */
+        if (S.qCard === c && S.playing) b.append(el('em', 'wcount', 'IN ' + (4 - Math.floor(((S.ui && S.ui.v) || 0) % 16 / 4))));
         b.addEventListener('click', () =>
           p === 'key' ? (c.own ? keyOwnSheet(c) : pickKey(c)) : p === 'pack' ? pickPack(c) : pickCard(c)
         );
@@ -28837,6 +29558,15 @@ function knobsFor(p) {
     }
     const f = B.find(k => k.l === 'FILTER') || C.find(k => k.l === 'FILTER'),
       l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
+    /* v1.429 the arp has six controls: NOTES gets four of them, SOUND starts with GATE and TONES, OCTAVE goes to MIX */
+    if (f && l && p === 'lead' && hookKind() === 'arp' && A.length >= 6) {
+      if (cur === 'notes') return A.slice(0, 4);
+      if (cur === 'sound') return [A[4], A[5], f, ...B.filter(k => k !== f)].slice(0, 4);
+      if (cur === 'mix')
+        return C.filter(k => k !== f && !B.includes(k))
+          .concat(A.slice(6))
+          .slice(0, 5);
+    }
     if (f && l) {
       const rest = A.filter(k => k !== A[0] && k !== A[1]);
       if (cur === 'notes') return [f, A[0], A[1], l];
@@ -29167,34 +29897,40 @@ function knobsFor(p) {
     );
     lvl('cow', 'COWBELL');
   } else if (p === 'lead' && hookKind() === 'arp') {
-    add(
-      'SHAPE',
-      () => kn(p, 'arpShape', 0),
-      v => setKn(p, 'arpShape', v),
-      v => ARP_SHAPES[Math.min(4, Math.floor(v * 5))]
+    /* v1.429 the six arp controls (24-generators.js): each knob steps through its options; RHYTHM rebuilds the pattern, the rest act at once */
+    const ak = (lab, k, n, cur, names, re) =>
+      add(
+        lab,
+        () => arpV(cur(), n),
+        v => {
+          const was = cur();
+          setKn(p, k, v);
+          if (re && cur() !== was) {
+            S.players.lead.kept = false;
+            regen('lead');
+          }
+        },
+        v => names[Math.max(0, Math.min(n - 1, Math.floor(v * n)))]
+      );
+    ak('ORDER', 'arpOrd', 9, () => ARP_ORD.indexOf(arpOrd()), ARP_ORD);
+    ak(
+      'RHYTHM',
+      'arpRhy',
+      7,
+      () => ARP_RHY.indexOf(arpRate(0.5)),
+      ARP_RHY.map(r => ARP_RATE_NAME[r]),
+      1
     );
-    add(
-      'RATE',
-      () => kn(p, 'arpRate', 0.5),
-      v => {
-        const was = arpRate(0.5);
-        setKn(p, 'arpRate', v);
-        if (arpRate(0.5) !== was) {
-          S.players.lead.kept = false;
-          regen('lead');
-        }
-      },
-      v => ARP_RATE_NAME[ARP_RATES[Math.min(2, Math.floor(v * 3))]]
-    );
-    add(
+    ak(
       'RANGE',
-      () => kn(p, 'arpRange', 0.5),
-      v => setKn(p, 'arpRange', v),
-      v => {
-        const r = 1 + Math.min(2, Math.floor(v * 3));
-        return r + (r > 1 ? ' octaves' : ' octave');
-      }
+      'arpRng',
+      5,
+      arpRngI,
+      ARP_RNG.map(r => r[2])
     );
+    ak('PHRASE', 'arpPhr', 4, () => ARP_PHR.indexOf(arpPhr()), ARP_PHR);
+    ak('GATE', 'arpGate', 4, () => ARP_GATE.indexOf(arpGate()), ARP_GATE);
+    ak('TONES', 'arpTones', 5, () => ARP_TONES.indexOf(arpTones()), ARP_TONES);
     oct();
   } else if (p === 'lead') {
     const sh = (k, l, d, show) =>
@@ -29815,7 +30551,9 @@ function drawKnobs(p) {
           ensureAudio();
           toggleArp();
           sgtSay(
-            hookKind() === 'arp' ? 'Arp on. Turn SHAPE, RATE and RANGE to make it yours.' : 'Back to the written hook.'
+            hookKind() === 'arp'
+              ? 'Arp on. Turn ORDER, RHYTHM, RANGE, PHRASE, GATE and TONES to make it yours.'
+              : 'Back to the written hook.'
           );
           drawKnobs(p);
         },
@@ -30720,6 +31458,7 @@ const SONG_KEYS = [
   'voxPlan',
   'voxManual',
   'form',
+  'fadeOut',
   'smpBlk',
   'smpLen',
   'smpStart',
@@ -32324,7 +33063,7 @@ function bassCard(g, used) {
   const h = rnd(ids),
     H = HOOK_LIB[h],
     W = worldNow(),
-    all = SOUNDS.lead.map(x => x[0]),
+    all = SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x)) /* v1.429 */,
     free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
     pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
     snd = rnd(pool.length ? pool : all);
@@ -32366,11 +33105,21 @@ function previewPat(c) {
   P.dens = c.dens;
   if (c.p === 'bass') S.bassStyle = c.f.style;
   if (c.p === 'lead') S.hookKind = c.f.kind;
+  /* v1.429 an arp card draws with its own arp settings */
+  const kk = c.p === 'lead' && c.f.kind === 'arp' && c.f.kn ? (S.kn && S.kn.lead) || null : undefined;
+  if (kk !== undefined) {
+    S.kn = S.kn || {};
+    S.kn.lead = { ...(kk || {}), ...c.f.kn };
+  }
   let pat;
   try {
     pat = GEN[c.p](S.seed, c.dens, rng(c.rs));
   } catch (e) {
     pat = [];
+  }
+  if (kk !== undefined) {
+    if (kk) S.kn.lead = kk;
+    else delete S.kn.lead;
   }
   P.spec = keep.spec;
   P.rs = keep.rs;
@@ -33698,6 +34447,26 @@ function rateRestore() {
   dirty();
   refreshWalk();
 }
+const RATE_AB = {
+  bass: ['dd_bassv2', bassV2, 'NEW: P-BASS, PICK, SLAP, MUTED PICK'],
+  hstr: ['dd_strv2', strV2, 'NEW: PHILLY STRINGS, HIGH VIOLINS']
+};
+function rateAB(p) {
+  const [key, on, what] = RATE_AB[p],
+    set = v => {
+      try {
+        localStorage.setItem(key, v ? '1' : '0');
+      } catch (e) {
+        quiet(e);
+      }
+      miCfg();
+      rateSheet(rateP);
+    },
+    a = btn('A OLD', () => set(false), 'rab'),
+    b = btn('B NEW', () => set(true), 'rab');
+  (on() ? b : a).classList.add('on');
+  return [a, b];
+}
 function rateSheet(p) {
   ensureAudio();
   if (typeof p === 'string' && RATE_STEPS.includes(p)) {
@@ -33779,7 +34548,9 @@ function rateSheet(p) {
           });
           if (t === rateTab) bt.classList.add('on');
           return bt;
-        })
+        }),
+      /* v1.429 A/B: the new bass strings and the new bowed strings against the old ones, switched live while the groove plays (dev) */
+      ...(RATE_AB[rateP] ? rateAB(rateP) : [])
     );
     const mk = (t, v, cls) => {
       const bt = btn(t, () => rate(v), cls);
@@ -33797,10 +34568,21 @@ function rateSheet(p) {
       el(
         'p',
         'rcount',
-        rateI + 1 + ' / ' + L.length + ' · rated ' + done + (cur ? ' · this one: ' + (/^t\d+$/.test(cur) ? cur.slice(1) + '/10' : /^s\d$/.test(cur) ? cur.slice(1) + '★' : cur.toUpperCase()) : '')
+        rateI +
+          1 +
+          ' / ' +
+          L.length +
+          ' · rated ' +
+          done +
+          (RATE_AB[rateP] ? ' · ' + RATE_AB[rateP][2] : '') +
+          (cur
+            ? ' · this one: ' +
+              (/^t\d+$/.test(cur) ? cur.slice(1) + '/10' : /^s\d$/.test(cur) ? cur.slice(1) + '★' : cur.toUpperCase())
+            : '')
       ),
       el('p', 'rname', x ? x.name : '—')
     );
+
     if (x && rateP !== 'today') {
       const ni = el('input', 'rnote');
       ni.type = 'text';
@@ -38180,6 +38962,7 @@ function handReset() {
 }
 function stop() {
   S.playing = false;
+  fadeReset();
   VB = null;
   handReset();
   if (S.keyLift) keyLift(false);
@@ -38369,6 +39152,31 @@ function partIn(b, p) {
   if (p === 'bass') return (b.parts || []).includes(p) && !b.bassOut;
   return (b.parts || []).includes(p);
 }
+/* v1.429 THE FADE-OUT: like most disco records, a song that ends in its OUTRO fades out over its last 16 bars (not in DJ EDIT and DJ CUT,
+   which keep the full beat outro to mix out of, and not when ENDING is set to FULL OUTRO in the song length sheet). Called every bar in a song */
+const FADE_BARS = 16,
+  FADE_NO = ['dj', 'djcut'];
+const fadeOn = () => S.fadeOut !== false && !FADE_NO.includes(formOf()) && songOrder().at(-1) === 7;
+function fadeBar(t) {
+  if (!M.fade) return;
+  const g = M.fade.gain,
+    F = songOrder(),
+    at = (S.songPos || 0) * 8 + S.pbar,
+    from = F.length * 8 - FADE_BARS;
+  if (S.mode === 'track' && S.auto && !S.revShort && fadeOn() && at === from) {
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(1, t);
+    g.exponentialRampToValueAtTime(0.0005, t + FADE_BARS * 16 * sd());
+    M.fading = true;
+  } else if (M.fading && (at < from || S.mode !== 'track' || !S.auto)) fadeReset(t);
+}
+function fadeReset(t) {
+  if (!M.fade || !ctx) return;
+  t = t || ctx.currentTime;
+  M.fade.gain.cancelScheduledValues(t);
+  M.fade.gain.setValueAtTime(1, t);
+  M.fading = false;
+}
 function barStart(t, x) {
   evoTick(t, 16 * x.d);
   try {
@@ -38386,7 +39194,11 @@ function barStart(t, x) {
     S.qChord = null;
     saveSoon();
   }
-  if (!x.track) return;
+  gateSync(); /* v1.429 */
+  if (!x.track) {
+    if (M.fading) fadeReset(t);
+    return;
+  }
   S.pbar++;
   /* a queued block takes over on the next 4-bar line; otherwise the block loops or AUTO moves on */
   if (S.pbar >= 8 || (S.qBlk != null && S.pbar === 4)) {
@@ -38429,6 +39241,11 @@ function barStart(t, x) {
     else if (kx === 'home') keyLift(false);
     else if (pk && (pk.sig === 'keyUp' || (S.packMoves !== false && PACK_KEYUP[pk.id])))
       keyLift((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5));
+  }
+  try {
+    fadeBar(t); /* v1.429 the fade-out over the song's last bars */
+  } catch (e) {
+    quiet(e);
   }
   const b = thinBar(applyLive({ ...S.plan[S.pbar] })),
     nb = S.plan[S.pbar + 1] || S.plan[0];
@@ -39645,11 +40462,24 @@ const PLAY = {
       };
     const { t, d, bs, ci } = x;
     if (e.arp != null) {
-      const cut = 1 - Math.abs(bs / 8 - 1);
-      LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s), e.len * d * 0.7, 0, {
+      const cut = 1 - Math.abs(bs / 8 - 1),
+        fx = arpFx(x.b) || {},
+        G = arpGate(),
+        ac = e.ak && (G === 'accents' || fx.acc);
+      /* v1.429 the song shapes the arp (arpFx): THIN keeps the 8ths, HOLD one long note on each beat */
+      if (fx.thin && x.s % 2) return;
+      if (fx.hold && (x.s % 4 || e.dt)) return;
+      const gl = fx.hold
+        ? 3.6
+        : e.len *
+          Math.min(
+            1,
+            (G === 'short' ? 0.35 : G === 'long' ? 0.97 : G === 'accents' ? (e.ak ? 0.85 : 0.5) : 0.7) * (fx.gate || 1)
+          );
+      LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s, fx.dr), gl * d, 0, {
         kind: 'arp',
-        cut: 0.4 + cut * 2.2,
-        vel: 0.92 + 0.08 * (bs % 4 === 0) - 0.06 * (bs % 2 === 1)
+        cut: 0.4 + cut * 2.2 + (ac ? 0.5 : 0),
+        vel: ac ? 1.12 : G === 'accents' || fx.acc ? 0.84 : 0.92 + 0.08 * (bs % 4 === 0) - 0.06 * (bs % 2 === 1)
       });
     } else if (e.ac != null)
       LN(t, snap(leadPitch(e)), e.len * d * (e.slide ? 1.05 : 0.6), e.slide, {
@@ -39973,15 +40803,42 @@ function clockCalm(sec) {
     quiet(e);
   }
 }
+/* v1.429 ADAPTIVE LOOKAHEAD: how far ahead the planner works follows how long this phone's main thread really pauses. The planner is woken
+   every 25 ms, so a longer gap between two ticks is a pause (screen work, building a sound). planAhead() = 2.5 x the longest pause of the
+   last 30 s + 50 ms, between 0.25 and 0.6 s (was 0.45 or 0.6 s, and 0.9 s around every heavy step). A stutter counts as a 0.4 s pause, so
+   a struggling phone gets more room by itself. Shorter is better: a mute, a knob or a new sound is heard that much sooner */
+const PLAN_P = [];
+function planPause(ms) {
+  const w = performance.now();
+  PLAN_P.push([w, ms]);
+  while (PLAN_P.length && w - PLAN_P[0][0] > 30000) PLAN_P.shift();
+}
+function planAhead() {
+  const w = performance.now();
+  let mx = 40;
+  for (const [t, ms] of PLAN_P) if (w - t <= 30000 && ms > mx) mx = ms;
+  return Math.min(0.6, Math.max(0.25, (2.5 * mx) / 1000 + 0.05));
+}
 function clockTick() {
-  if (!S.playing || !ctx) return;
+  if (!S.playing || !ctx) {
+    clockTick.lastW = 0;
+    return;
+  }
   latWatch(); /* v1.426 falls back to the safe audio buffer if the sound engine keeps running late */
+  {
+    const w = performance.now(),
+      g = clockTick.lastW ? w - clockTick.lastW : 0;
+    if (g > 60 && !document.hidden && !OFFCTX) planPause(g);
+    clockTick.lastW = document.hidden ? 0 : w;
+  }
   const now = ctx.currentTime,
-    /* v1.190 more headroom (was 0.3 / 0.6): the phone stuttered on heavy moments like saving or opening SONG */
-    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? 0.9 : ecoFx() ? 0.6 : 0.45;
+    base = planAhead(),
+    /* v1.190 more headroom around heavy moments (saving, opening SONG); v1.429 that room is now at least 0.5 s (was 0.9 s) */
+    ahead = OFFCTX ? 0.95 : document.hidden ? 1.2 : now < (clockTick.calmT || 0) ? Math.max(0.5, base + 0.2) : base;
   if (S.nextT < now - 0.03) {
     const miss = Math.ceil((now + 0.03 - S.nextT) / sd());
     clockTick.stutters = (clockTick.stutters || 0) + 1;
+    if (!OFFCTX) planPause(400); /* v1.429 more room for the next 30 s */
     /* v1.192 GRACEFUL RECOVERY after a stutter: the planner gets extra room for 3 s (the phone is struggling), the band fades back in
        instead of jumping in, and after a short hiccup it comes back in on the next beat rather than rushing the missed notes */
     clockTick.calmT = Math.max(clockTick.calmT || 0, now + 3);
@@ -42661,8 +43518,6 @@ function mineArp(b) {
       saveSoon();
     },
     rate = arpRate(0.5),
-    shape = ARP_SHAPES.indexOf(arpShape()),
-    range = arpRange(),
     set = (k, i, n) => {
       setKn('lead', k, (i + 0.5) / n);
       P.kept = false;
@@ -42691,9 +43546,9 @@ function mineArp(b) {
       ...Object.entries(ARP_PRE).map(([n, [r, sh, rg, m]]) =>
         btn(n, () => {
           ensureAudio();
-          setKn('lead', 'arpRate', (ARP_RATES.indexOf(r) + 0.5) / 3);
-          setKn('lead', 'arpShape', (sh + 0.5) / 5);
-          setKn('lead', 'arpRange', (rg - 0.5) / 3);
+          setKn('lead', 'arpRhy', arpV(ARP_RHY.indexOf(r), 7));
+          setKn('lead', 'arpOrd', arpV(sh, 9));
+          setKn('lead', 'arpRng', arpV(rg - 1, 5));
           setMask(m);
           if (!S.playing) start();
           toast(n);
@@ -42704,15 +43559,24 @@ function mineArp(b) {
     sr.classList.add('mstamps');
     b.append(sr);
   }
-  segRow('RATE', ['8THS', '16THS', 'TRIPLETS'], ARP_RATES.indexOf(rate), i => set('arpRate', i, 3));
-  segRow('SHAPE', ['UP', 'DOWN', 'UP/DN', 'EDGES', 'DICE'], shape, i => set('arpShape', i, 5));
-  segRow('RANGE', ['1 OCTAVE', '2 OCTAVES', '3 OCTAVES'], range - 1, i => set('arpRange', i, 3));
+  /* v1.429 the arp's own controls (24-generators.js); PHRASE, GATE and TONES are on the knobs */
+  segRow('RHYTHM', ['8THS', '16THS', 'TRIP', 'DOT', 'OFF', 'BROKE', 'ROLL'], ARP_RHY.indexOf(rate), i =>
+    set('arpRhy', i, 7)
+  );
+  segRow(
+    'ORDER',
+    ['UP', 'DOWN', 'UP/DN', 'EDGE', 'DICE', 'PEDAL', 'OCT', 'CELL', 'FALL'],
+    ARP_ORD.indexOf(arpOrd()),
+    i => set('arpOrd', i, 9)
+  );
+  segRow('RANGE', ['1 OCT', '2 OCT', '3 OCT', '1 HIGH', '2 HIGH'], arpRngI(), i => set('arpRng', i, 5));
   /* which steps play: tap a square to rest it. With 8ths only every other square counts */
   {
     const m = mask(),
+      live = new Set(arpSteps(rate).map(x => x[0])),
       g = el('div', 'minegrid');
     for (let k = 0; k < 16; k++) {
-      const dead = rate === '8' && k % 2,
+      const dead = rate !== 'trip' && !live.has(k),
         t = el(
           'button',
           'mtile' + (m[k] !== '.' && !dead ? ' on' : '') + (k % 4 === 0 ? ' beat' : '') + (dead ? ' dead' : '')
@@ -45498,7 +46362,7 @@ function toast(m) {
 let saveT;
 /* v1.193 work that can wait (saving) runs when the phone is idle, at most 1.5 s later */
 const idleRun = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 0));
-/* v1.204 a heavy job (half a second of work) while the band plays: first the planner gets 3 s of room (0.9 s planned ahead), then the job runs */
+/* v1.204 a heavy job (half a second of work) while the band plays: first the planner gets 3 s of room (0.9 s planned ahead; v1.429 at least 0.5 s, see planAhead), then the job runs */
 const heavyRun = f =>
   S.playing
     ? (clockCalm(3), setTimeout(() => idleRun(f), 1000))
@@ -45671,8 +46535,18 @@ function load() {
   }
 }
 let tilesDirty = true;
+/* v1.429 the countdown on a card that drops in on the next bar: IN 4, 3, 2, 1, a pulse on every beat */
+function qCount(u) {
+  const w = document.querySelector('#wcards .wcard.q .wcount');
+  if (!w) return;
+  w.textContent = 'IN ' + (4 - Math.floor(((u ? u.v : S.ui.v) % 16) / 4));
+  w.classList.remove('tick');
+  void w.offsetWidth;
+  w.classList.add('tick');
+}
 function dirty() {
   tilesDirty = true;
+  gateSync(); /* v1.429 a mute is heard at once */
 }
 const cvs = {};
 function buildUI() {
@@ -45984,13 +46858,17 @@ function loop(now) {
   frame++;
   if (ctx && S.playing) {
     let ch = false;
-    while (uiQ.length && uiQ[0].t <= ctx.currentTime) {
+    /* v1.429 the screen follows what you hear (heardT), not what the engine computes */
+    const heard = heardT();
+    while (uiQ.length && uiQ[0].t <= heard) {
       const u = uiQ.shift();
       const nb = u.bar !== S.ui.bar;
       S.ui = u;
       if (u.k) S.kickFlash = 1;
       ch = true;
       if (nb || u.v === 0) refresh();
+      /* v1.429 a card waiting for the next bar counts down the beats */
+      if (S.qCard && u.v % 4 === 0) qCount(u);
     }
     if (ch) dirty();
   }
@@ -48950,7 +49828,38 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
-      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('MIX LAB', () => mixLabSheet()), btn('PERF TEST', () => perfSheet())] : []),
+      ...(isDev()
+        ? [
+            btn('RATE ALL', () => rateSheet()),
+            btn('MIX LAB', () => mixLabSheet()),
+            btn('PERF TEST', () => perfSheet()),
+            /* v1.429 BASS A/B: compare the new string model on FINGER P-BASS, PICK BASS, SLAP and MUTED PICK while the groove plays */
+            btn('BASS ' + (bassV2() ? 'NEW' : 'OLD'), e => {
+              try {
+                localStorage.setItem('dd_bassv2', bassV2() ? '0' : '1');
+              } catch (x) {
+                quiet(x);
+              }
+              e.target.textContent = 'BASS ' + (bassV2() ? 'NEW' : 'OLD');
+              miCfg();
+              sgtSay(
+                bassV2()
+                  ? 'New bass strings: four strings, a real pluck, pickup and fret noise.'
+                  : 'The old bass strings.'
+              );
+            }),
+            btn('STRINGS ' + (strV2() ? 'NEW' : 'OLD'), e => {
+              try {
+                localStorage.setItem('dd_strv2', strV2() ? '0' : '1');
+              } catch (x) {
+                quiet(x);
+              }
+              e.target.textContent = 'STRINGS ' + (strV2() ? 'NEW' : 'OLD');
+              miCfg();
+              sgtSay(strV2() ? 'New bowed strings on PHILLY STRINGS and HIGH VIOLINS.' : 'The old strings.');
+            })
+          ]
+        : []),
       btn('CLOSE', closeSheet)
     );
   });

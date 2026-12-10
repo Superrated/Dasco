@@ -314,6 +314,9 @@ const STR_NAMES = {
 
 /* ---------- cards ---------- */
 const rnd = a => a[Math.floor(Math.random() * a.length)];
+/* v1.429 THE WARM FAMILY (45-sounds.js) comes only with the cards that fit it: the WARM cards, a fourth choice on stab, chop, call and line hooks
+   (21-hook-library.js), and the worlds that use it (French touch, cosmic). Never on a wild card from another world or a card made from the bassline */
+const WARM_SND = ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'];
 /* v0.185: guitar cards favour the effected sounds Wim kept */
 const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
 /* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,
@@ -360,7 +363,20 @@ const WORLDS = {
       bass: ['moog', 'obx', 'boogie', 'odyssey', 'slap'],
       chank: ['env', 'envphase', 'muted', 'strat', 'telephase'],
       keys: ['clav', 'vapoly', 'fmep', 'brass', 'rhodes'],
-      lead: ['talkbox', 'polystab', 'p5brass', 'widestab', 'minilead', 'junopluck', 'dxclav3', 'junopoly', 'odyssey'],
+      lead: [
+        'talkbox',
+        'polystab',
+        'p5brass',
+        'widestab',
+        'minilead',
+        'junopluck',
+        'dxclav3',
+        'junopoly',
+        'odyssey',
+        'fmwah',
+        'fmpluck',
+        'fmsax'
+      ],
       hstr: ['polysix', 'obx', 'pbrsec', 'solina'],
       vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS']
     },
@@ -370,7 +386,20 @@ const WORLDS = {
       bass: ['saw', 'seq', 'sh101', 'moog', 'odyssey'],
       chank: ['muted', 'env', 'phasechorus'],
       keys: ['vapoly', 'pad', 'strings', 'bitstr', 'choir'],
-      lead: ['italosq', 'moroder', 'junopoly', 'odyssey', 'polystab', 'minilead', 'obbrass', 'spacelead', 'lofisq', 'synclead'] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
+      lead: [
+        'italosq',
+        'moroder',
+        'junopoly',
+        'odyssey',
+        'polystab',
+        'minilead',
+        'obbrass',
+        'spacelead',
+        'lofisq',
+        'synclead',
+        'fmgrowl',
+        'fmsax'
+      ] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
       vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
     },
@@ -380,7 +409,23 @@ const WORLDS = {
       bass: ['round', 'juno', 'sub', 'odyssey'],
       chank: ['chorus', 'phasechorus', 'jazz', 'twelve'],
       keys: ['wurli', 'vibes', 'pad', 'rhodes', 'choir', 'dxep'],
-      lead: ['flute', 'glasskeys', 'tapekeys', 'junopoly', 'nupluck', 'odyssey', 'dxbell', 'kalimba', 'pluckbell', 'spacelead', 'silkpoly', 'glowkeys', 'breathlead'],
+      lead: [
+        'flute',
+        'glasskeys',
+        'tapekeys',
+        'junopoly',
+        'nupluck',
+        'odyssey',
+        'dxbell',
+        'kalimba',
+        'pluckbell',
+        'spacelead',
+        'silkpoly',
+        'glowkeys',
+        'breathlead',
+        'warmbrass',
+        'fatsoft'
+      ],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
       vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
     },
@@ -390,7 +435,22 @@ const WORLDS = {
       bass: ['muted', 'round', 'fm', 'juno', 'steel'],
       chank: ['phase', 'wahphase', 'telephase', 'wah', 'muted'],
       keys: ['m1piano', 'organ', 'piano', 'rhodes', 'squelch', 'vasyncs'],
-      lead: ['frenchfilter', 'lofistab', 'italosq', 'talkbox', 'housepiano', 'dxclav', 'nupluck', 'm1organ'],
+      lead: [
+        'frenchfilter',
+        'lofistab',
+        'italosq',
+        'talkbox',
+        'housepiano',
+        'dxclav',
+        'nupluck',
+        'm1organ',
+        'warmbrass',
+        'velvetstab',
+        'samplerpoly',
+        'fatsoft',
+        'ridestab',
+        'fmgrowl'
+      ],
       hstr: ['philly', 'pstr', 'solina', 'pfmstr'],
       vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP']
     },
@@ -702,13 +762,21 @@ function card(p, free) {
       }
       const H = HOOK_LIB[h];
       c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
+      /* v1.429 a written ARP hook is dealt as the arp with its settings (ARP_PRESETS): it plays the same figure, and its six knobs are there to turn */
+      if (ARP_PRESETS[H.n]) {
+        c.f.kind = 'arp';
+        Object.assign(c.f.kn, arpKn(ARP_PRESETS[H.n]));
+      }
       {
         /* v1.184 the hook's own sound list, narrowed to the world; when they share none, the world's hook sounds three times in four */
         const W = worldNow(),
           own = (H.snd || []).map(hkMap),
           both = W ? own.filter(x => W.lead.includes(x)) : [];
         c.snd = free
-          ? worldPick('lead', SOUNDS.lead.map(x => x[0]))
+          ? worldPick(
+              'lead',
+              SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x) || (W && W.lead.includes(x)))
+            ) /* v1.429 a wild card only brings a warm sound in its own world */
           : both.length
             ? rnd(both)
             : W && Math.random() < 0.75

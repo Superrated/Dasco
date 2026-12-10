@@ -10,7 +10,7 @@ function toast(m) {
 let saveT;
 /* v1.193 work that can wait (saving) runs when the phone is idle, at most 1.5 s later */
 const idleRun = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 0));
-/* v1.204 a heavy job (half a second of work) while the band plays: first the planner gets 3 s of room (0.9 s planned ahead), then the job runs */
+/* v1.204 a heavy job (half a second of work) while the band plays: first the planner gets 3 s of room (0.9 s planned ahead; v1.429 at least 0.5 s, see planAhead), then the job runs */
 const heavyRun = f =>
   S.playing
     ? (clockCalm(3), setTimeout(() => idleRun(f), 1000))
@@ -183,8 +183,18 @@ function load() {
   }
 }
 let tilesDirty = true;
+/* v1.429 the countdown on a card that drops in on the next bar: IN 4, 3, 2, 1, a pulse on every beat */
+function qCount(u) {
+  const w = document.querySelector('#wcards .wcard.q .wcount');
+  if (!w) return;
+  w.textContent = 'IN ' + (4 - Math.floor(((u ? u.v : S.ui.v) % 16) / 4));
+  w.classList.remove('tick');
+  void w.offsetWidth;
+  w.classList.add('tick');
+}
 function dirty() {
   tilesDirty = true;
+  gateSync(); /* v1.429 a mute is heard at once */
 }
 const cvs = {};
 function buildUI() {
@@ -496,13 +506,17 @@ function loop(now) {
   frame++;
   if (ctx && S.playing) {
     let ch = false;
-    while (uiQ.length && uiQ[0].t <= ctx.currentTime) {
+    /* v1.429 the screen follows what you hear (heardT), not what the engine computes */
+    const heard = heardT();
+    while (uiQ.length && uiQ[0].t <= heard) {
       const u = uiQ.shift();
       const nb = u.bar !== S.ui.bar;
       S.ui = u;
       if (u.k) S.kickFlash = 1;
       ch = true;
       if (nb || u.v === 0) refresh();
+      /* v1.429 a card waiting for the next bar counts down the beats */
+      if (S.qCard && u.v % 4 === 0) qCount(u);
     }
     if (ch) dirty();
   }

@@ -2473,7 +2473,38 @@ function menuSheet() {
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
       btn('SETTINGS', () => setSheet()),
-      ...(isDev() ? [btn('RATE ALL', () => rateSheet()), btn('MIX LAB', () => mixLabSheet()), btn('PERF TEST', () => perfSheet())] : []),
+      ...(isDev()
+        ? [
+            btn('RATE ALL', () => rateSheet()),
+            btn('MIX LAB', () => mixLabSheet()),
+            btn('PERF TEST', () => perfSheet()),
+            /* v1.429 BASS A/B: compare the new string model on FINGER P-BASS, PICK BASS, SLAP and MUTED PICK while the groove plays */
+            btn('BASS ' + (bassV2() ? 'NEW' : 'OLD'), e => {
+              try {
+                localStorage.setItem('dd_bassv2', bassV2() ? '0' : '1');
+              } catch (x) {
+                quiet(x);
+              }
+              e.target.textContent = 'BASS ' + (bassV2() ? 'NEW' : 'OLD');
+              miCfg();
+              sgtSay(
+                bassV2()
+                  ? 'New bass strings: four strings, a real pluck, pickup and fret noise.'
+                  : 'The old bass strings.'
+              );
+            }),
+            btn('STRINGS ' + (strV2() ? 'NEW' : 'OLD'), e => {
+              try {
+                localStorage.setItem('dd_strv2', strV2() ? '0' : '1');
+              } catch (x) {
+                quiet(x);
+              }
+              e.target.textContent = 'STRINGS ' + (strV2() ? 'NEW' : 'OLD');
+              miCfg();
+              sgtSay(strV2() ? 'New bowed strings on PHILLY STRINGS and HIGH VIOLINS.' : 'The old strings.');
+            })
+          ]
+        : []),
       btn('CLOSE', closeSheet)
     );
   });

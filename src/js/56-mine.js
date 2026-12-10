@@ -2041,8 +2041,6 @@ function mineArp(b) {
       saveSoon();
     },
     rate = arpRate(0.5),
-    shape = ARP_SHAPES.indexOf(arpShape()),
-    range = arpRange(),
     set = (k, i, n) => {
       setKn('lead', k, (i + 0.5) / n);
       P.kept = false;
@@ -2071,9 +2069,9 @@ function mineArp(b) {
       ...Object.entries(ARP_PRE).map(([n, [r, sh, rg, m]]) =>
         btn(n, () => {
           ensureAudio();
-          setKn('lead', 'arpRate', (ARP_RATES.indexOf(r) + 0.5) / 3);
-          setKn('lead', 'arpShape', (sh + 0.5) / 5);
-          setKn('lead', 'arpRange', (rg - 0.5) / 3);
+          setKn('lead', 'arpRhy', arpV(ARP_RHY.indexOf(r), 7));
+          setKn('lead', 'arpOrd', arpV(sh, 9));
+          setKn('lead', 'arpRng', arpV(rg - 1, 5));
           setMask(m);
           if (!S.playing) start();
           toast(n);
@@ -2084,15 +2082,24 @@ function mineArp(b) {
     sr.classList.add('mstamps');
     b.append(sr);
   }
-  segRow('RATE', ['8THS', '16THS', 'TRIPLETS'], ARP_RATES.indexOf(rate), i => set('arpRate', i, 3));
-  segRow('SHAPE', ['UP', 'DOWN', 'UP/DN', 'EDGES', 'DICE'], shape, i => set('arpShape', i, 5));
-  segRow('RANGE', ['1 OCTAVE', '2 OCTAVES', '3 OCTAVES'], range - 1, i => set('arpRange', i, 3));
+  /* v1.429 the arp's own controls (24-generators.js); PHRASE, GATE and TONES are on the knobs */
+  segRow('RHYTHM', ['8THS', '16THS', 'TRIP', 'DOT', 'OFF', 'BROKE', 'ROLL'], ARP_RHY.indexOf(rate), i =>
+    set('arpRhy', i, 7)
+  );
+  segRow(
+    'ORDER',
+    ['UP', 'DOWN', 'UP/DN', 'EDGE', 'DICE', 'PEDAL', 'OCT', 'CELL', 'FALL'],
+    ARP_ORD.indexOf(arpOrd()),
+    i => set('arpOrd', i, 9)
+  );
+  segRow('RANGE', ['1 OCT', '2 OCT', '3 OCT', '1 HIGH', '2 HIGH'], arpRngI(), i => set('arpRng', i, 5));
   /* which steps play: tap a square to rest it. With 8ths only every other square counts */
   {
     const m = mask(),
+      live = new Set(arpSteps(rate).map(x => x[0])),
       g = el('div', 'minegrid');
     for (let k = 0; k < 16; k++) {
-      const dead = rate === '8' && k % 2,
+      const dead = rate !== 'trip' && !live.has(k),
         t = el(
           'button',
           'mtile' + (m[k] !== '.' && !dead ? ' on' : '') + (k % 4 === 0 ? ' beat' : '') + (dead ? ' dead' : '')

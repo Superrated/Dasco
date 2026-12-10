@@ -148,7 +148,7 @@ function bassCard(g, used) {
   const h = rnd(ids),
     H = HOOK_LIB[h],
     W = worldNow(),
-    all = SOUNDS.lead.map(x => x[0]),
+    all = SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x)) /* v1.429 */,
     free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
     pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
     snd = rnd(pool.length ? pool : all);
@@ -190,11 +190,21 @@ function previewPat(c) {
   P.dens = c.dens;
   if (c.p === 'bass') S.bassStyle = c.f.style;
   if (c.p === 'lead') S.hookKind = c.f.kind;
+  /* v1.429 an arp card draws with its own arp settings */
+  const kk = c.p === 'lead' && c.f.kind === 'arp' && c.f.kn ? (S.kn && S.kn.lead) || null : undefined;
+  if (kk !== undefined) {
+    S.kn = S.kn || {};
+    S.kn.lead = { ...(kk || {}), ...c.f.kn };
+  }
   let pat;
   try {
     pat = GEN[c.p](S.seed, c.dens, rng(c.rs));
   } catch (e) {
     pat = [];
+  }
+  if (kk !== undefined) {
+    if (kk) S.kn.lead = kk;
+    else delete S.kn.lead;
   }
   P.spec = keep.spec;
   P.rs = keep.rs;

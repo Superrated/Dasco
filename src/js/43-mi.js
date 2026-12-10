@@ -58,9 +58,32 @@ const MICFG = {
   space: { strCut: 2600, hsCut: 5200, ens: [0.85, 0.85], lfo: 0.8 },
   house: { strCut: 6000, hsCut: 9000, ens: [0.5, 0.4], lfo: 0 }
 }; /* hsCut: the strings layer's own filter, brighter than the chords' string pad */
+/* v1.429 BASS A/B (dev): the new four-string bass model (mi-worklet.js BassStrings) on or off, kept in this browser until it is approved */
+const bassV2 = () => {
+  try {
+    return localStorage.getItem('dd_bassv2') === '1';
+  } catch (e) {
+    return false;
+  }
+};
+/* v1.429 STRINGS A/B (dev): PHILLY STRINGS and HIGH VIOLINS as bowed players (mi-worklet.js STR_V2); the string machines and synth strings stay as they are */
+const strV2 = () => {
+  try {
+    return localStorage.getItem('dd_strv2') === '1';
+  } catch (e) {
+    return false;
+  }
+};
+const STR_ORC = ['philly', 'violins'];
+const strOrc = () => (strV2() && STR_ORC.includes(sndId('hstr')) ? 1 : 0);
 function miCfg() {
   if (!MI) return;
-  MI.port.postMessage(Object.assign({ ev: 'cfg', bpm: S.bpm, lead: ERA[S.era].lead, hkP: HOOK2 }, MICFG[S.era]));
+  MI.port.postMessage(
+    Object.assign(
+      { ev: 'cfg', bpm: S.bpm, lead: ERA[S.era].lead, hkP: HOOK2, bassV2: bassV2(), strV2: strV2() },
+      MICFG[S.era]
+    )
+  );
   applySounds();
 }
 /* gentle low-pass per part: defaults darker for the melodic parts */

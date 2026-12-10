@@ -706,7 +706,8 @@ function keysNote(t, notes, len, o) {
             gain: k * LV,
             len,
             fall: o.fall ? 1 : 0,
-            sw: o.swell && o.forceStr ? 1 : 0
+            sw: o.swell && o.forceStr ? 1 : 0,
+            orc: bus ? strOrc() : 0
           }
     );
     return;
@@ -950,7 +951,12 @@ const LEAD_PARTNER = {
   dxclav3: ['pSub', -12, 0.28] /* v1.328 harsh and thin: body underneath */,
   silkpoly: ['pBell', 12, 0.1], glowkeys: ['pSub', -12, 0.22], breathlead: ['pStr', 0, 0.18], softhorns: ['pStr', 12, 0.2],
   synclead: ['pWide', 0, 0.22], steelpan: ['pSub', -12, 0.2], quack: ['pSub', -12, 0.25],
-  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3]
+  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3],
+  /* v1.429 the warm family */
+  warmbrass: ['pStr', 12, 0.18],
+  velvetstab: ['pSub', -12, 0.25],
+  samplerpoly: ['pSub', -12, 0.25],
+  ridestab: ['pSub', -12, 0.25]
 };
 function leadNote(t, m, len, slide, op) {
   op = op || {};
@@ -1186,7 +1192,12 @@ function hsNote(t, m, len, slide, vel) {
     LI = strLv('li'),
     wd = kn('hstr', 'width', 0.3) > 0.33,
     mo = kn('hstr', 'motion', 0.3);
-  if (!SP.line) bowNoise(t, len || 0.4, 0.8 * LI); /* no bow hiss on plucked or struck sounds */
+  if (!SP.line && !(MI && strOrc()))
+    bowNoise(
+      t,
+      len || 0.4,
+      0.8 * LI
+    ); /* no bow hiss on plucked or struck sounds (v1.429 STRINGS A/B: the new players make their own) */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
   if (SP.line) {
     attOn('hstr', t);
@@ -1215,6 +1226,7 @@ function hsNote(t, m, len, slide, vel) {
       len,
       vel: (vel ?? 1) * LI,
       vs: 0.4 + 2 * mo,
+      orc: strOrc(),
       oct: !!(S.hsOct || SP.oct || wd),
       a: attSecs('hstr') || null,
       reg: kn('hstr', 'tone', 0.5) !== 0.5 || evoMode('hstr') !== 'off' ? strReg(0.75) : null

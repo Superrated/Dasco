@@ -350,6 +350,8 @@ function refreshWalkNow() {
         );
         /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
         if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm') b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
+        /* v1.429 waiting for the next bar: a beat countdown (qCount in 60-ui.js) */
+        if (S.qCard === c && S.playing) b.append(el('em', 'wcount', 'IN ' + (4 - Math.floor(((S.ui && S.ui.v) || 0) % 16 / 4))));
         b.addEventListener('click', () =>
           p === 'key' ? (c.own ? keyOwnSheet(c) : pickKey(c)) : p === 'pack' ? pickPack(c) : pickCard(c)
         );

@@ -3007,3 +3007,64 @@ HOOK_LIB.push(
     ev: []
   }
 );
+/* v1.429 THE WARM CARDS: written for the warm family (French touch). WARM RIFF: a filtered stab riff with space, on the offbeats; BRASS SWELL:
+   long held calls that answer each other; SLOW RIDE: one held note a bar, under the filter's slow 16-bar swell. Added last: old grooves keep their numbers */
+HOOK_LIB.push(
+  {
+    n: 'WARM RIFF',
+    r: 'STAB',
+    d: 'warm filtered stabs with space',
+    mode: 'chord',
+    snd: ['velvetstab', 'ridestab', 'samplerpoly'],
+    ev: [
+      [0, 2, 2],
+      [3, 2, 1],
+      [6, 3, 2],
+      [10, 2, 1],
+      [12, 1, 2],
+      [16, 2, 2],
+      [19, 2, 1],
+      [22, 3, 2],
+      [26, 2, 1],
+      [28, 1, 3]
+    ]
+  },
+  {
+    n: 'BRASS SWELL',
+    r: 'CALL',
+    d: 'long warm calls that answer',
+    mode: 'chord',
+    snd: ['warmbrass', 'fatsoft', 'samplerpoly'],
+    ev: [
+      [0, 2, 6],
+      [8, 3, 4],
+      [16, 2, 6],
+      [24, 1, 6]
+    ]
+  },
+  {
+    n: 'SLOW RIDE',
+    r: 'LINE',
+    d: 'one held note a bar, the filter rides',
+    mode: 'chord',
+    snd: ['ridestab', 'warmbrass', 'velvetstab'],
+    ev: [
+      [0, 2, 14],
+      [16, 3, 14]
+    ]
+  }
+);
+/* v1.429 a warm fourth choice on the hooks that suit it (the first three stay as they were) */
+HOOK_LIB.forEach((H, i) => {
+  if (H.own || !H.snd || H.snd.some(x => ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'].includes(x))) return;
+  const W = { STAB: ['velvetstab', 'ridestab', 'samplerpoly'], CHOP: ['samplerpoly', 'velvetstab'], CALL: ['warmbrass'], LINE: ['fatsoft', 'warmbrass'] }[H.r];
+  if (W) H.snd = [...H.snd, W[i % W.length]];
+});
+/* v1.429 the FM leads as a further choice on the hooks they suit: the soft growl and the sax on lines and melodies, the wah lead on riffs and calls,
+   the funk pluck on riffs and stabs (the choices before stay as they were) */
+HOOK_LIB.forEach((H, i) => {
+  if (H.own || !H.snd || H.shadow) return;
+  const F = { LINE: ['fmgrowl', 'fmsax'], MELODY: ['fmsax', 'fmgrowl'], RIFF: ['fmwah', 'fmpluck'], CALL: ['fmwah', 'fmsax'], STAB: ['fmpluck'] }[H.r];
+  if (F && !H.snd.some(x => F.includes(x))) H.snd = [...H.snd, F[i % F.length]];
+});
+

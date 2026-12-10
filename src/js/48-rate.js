@@ -849,6 +849,26 @@ function rateRestore() {
   dirty();
   refreshWalk();
 }
+const RATE_AB = {
+  bass: ['dd_bassv2', bassV2, 'NEW: P-BASS, PICK, SLAP, MUTED PICK'],
+  hstr: ['dd_strv2', strV2, 'NEW: PHILLY STRINGS, HIGH VIOLINS']
+};
+function rateAB(p) {
+  const [key, on, what] = RATE_AB[p],
+    set = v => {
+      try {
+        localStorage.setItem(key, v ? '1' : '0');
+      } catch (e) {
+        quiet(e);
+      }
+      miCfg();
+      rateSheet(rateP);
+    },
+    a = btn('A OLD', () => set(false), 'rab'),
+    b = btn('B NEW', () => set(true), 'rab');
+  (on() ? b : a).classList.add('on');
+  return [a, b];
+}
 function rateSheet(p) {
   ensureAudio();
   if (typeof p === 'string' && RATE_STEPS.includes(p)) {
@@ -930,7 +950,9 @@ function rateSheet(p) {
           });
           if (t === rateTab) bt.classList.add('on');
           return bt;
-        })
+        }),
+      /* v1.429 A/B: the new bass strings and the new bowed strings against the old ones, switched live while the groove plays (dev) */
+      ...(RATE_AB[rateP] ? rateAB(rateP) : [])
     );
     const mk = (t, v, cls) => {
       const bt = btn(t, () => rate(v), cls);
@@ -948,10 +970,21 @@ function rateSheet(p) {
       el(
         'p',
         'rcount',
-        rateI + 1 + ' / ' + L.length + ' · rated ' + done + (cur ? ' · this one: ' + (/^t\d+$/.test(cur) ? cur.slice(1) + '/10' : /^s\d$/.test(cur) ? cur.slice(1) + '★' : cur.toUpperCase()) : '')
+        rateI +
+          1 +
+          ' / ' +
+          L.length +
+          ' · rated ' +
+          done +
+          (RATE_AB[rateP] ? ' · ' + RATE_AB[rateP][2] : '') +
+          (cur
+            ? ' · this one: ' +
+              (/^t\d+$/.test(cur) ? cur.slice(1) + '/10' : /^s\d$/.test(cur) ? cur.slice(1) + '★' : cur.toUpperCase())
+            : '')
       ),
       el('p', 'rname', x ? x.name : '—')
     );
+
     if (x && rateP !== 'today') {
       const ni = el('input', 'rnote');
       ni.type = 'text';
