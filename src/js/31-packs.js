@@ -1136,12 +1136,14 @@ const PACK_KEYUP = packTab('keyUp'),
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
+  /* v1.431 a move switched off on this tile (TILE PACK MOVES in 33-blockset.js) */
+  const on = id => S._tileBare || tileOn(k, id);
   if (k === 3 && packVamp())
     P.forEach(b => {
       b.vb = 1;
       b.smp = false;
     }); /* THE HOOK DEVELOPS over the song (every pack): the first block that carries it plays a sketch (the notes on the 8ths only), the last PEAK blocks add a quiet harmony a third above the long notes */
-  if (S.packMoves !== false && S.auto && P.some(b => b.hook)) {
+  if (S.packMoves !== false && S.auto && P.some(b => b.hook) && on('hook')) {
     const F = songOrder(),
       i = S.songPos || 0,
       HB = q => q === 4 || q === 6;
@@ -1159,7 +1161,7 @@ function packPlan(P, k, v) {
     else if (HB(k) && n === 2) P.forEach(b => b.hook && (b.hookDev = 'grow'));
   }
   /* v1.429 the arp follows the song (arpFx in 24-generators.js reads arpE) */
-  if (S.packMoves !== false && S.auto) {
+  if (S.packMoves !== false && S.auto && on('arp')) {
     const F = songOrder(),
       i = S.songPos || 0,
       toPeak = k !== 6 && F[i + 1] === 6,
@@ -1169,38 +1171,39 @@ function packPlan(P, k, v) {
       if (e) b.arpE = e;
     });
   }
-  if (S.packMoves !== false && S.auto) runShape(P, k);
+  if (S.packMoves !== false && S.auto && on('run')) runShape(P, k);
   /* v1.430 VERSE LINE: the verses get the strings playing the hook, simplified (verseLine in 50-sequencer.js), where neither the hook nor the strings play */
-  if (S.packMoves !== false && S.auto && (k === 2 || k === 3)) P.forEach(b => (b.verseLine = true));
-  handPlan(P, k, pk);
-  if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand)) {
+  if (S.packMoves !== false && S.auto && (k === 2 || k === 3) && on('verse')) P.forEach(b => (b.verseLine = true));
+  if (on('hand')) handPlan(P, k, pk);
+  if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand) && on('hand')) {
     const N = P.length;
     P.forEach((b, j) => {
       const at = q => 0.3 * Math.pow(1 / 0.3, q);
       b.hand = { p: 'lead', a: +at(j / N).toFixed(3), z: +at((j + 1) / N).toFixed(3) };
     });
   }
-  if (k === 6 && PACK_STRDBL[pk.id] && S.packMoves !== false && finalPeak() && hookSlow())
+  if (k === 6 && PACK_STRDBL[pk.id] && S.packMoves !== false && finalPeak() && hookSlow() && on('strdbl'))
     P.forEach(b => {
       if (b.hook) b.strDbl = true;
     });
   {
     const F = PACK_FX[pk.id] || {};
-    if (k === 5 && F.brk) fxMark(P, F.brk);
-    if ([2, 3, 4, 6].includes(k) && F.groove) fxMark(P, F.groove);
+    if (k === 5 && F.brk && on('fx')) fxMark(P, F.brk);
+    if ([2, 3, 4, 6].includes(k) && F.groove && on('fx')) fxMark(P, F.groove);
     const Z = PACK_A11[pk.id] || {};
     if (k === 6 && Z.ride && RIDE_PACKS[pk.id]) P.forEach(b => (b.ridePk = true));
     /* v1.321 THE LOCK in the hook sections: the bass borrows two of the hook's hits a bar (50-sequencer.js) */
-    if (PACK_LOCK[pk.id] && S.packMoves !== false && P.some(b => b.hook)) P.forEach(b => b.hook && (b.bassLock = true));
+    if (PACK_LOCK[pk.id] && S.packMoves !== false && P.some(b => b.hook) && on('lock'))
+      P.forEach(b => b.hook && (b.bassLock = true));
     /* v1.311 HALF-BEAT SHIFT: one part plays its same notes half a beat (an 8th) later, for one section only: a new feel, nothing new to learn */
     const H = PACK_SHIFT[pk.id];
-    if (H && S.packMoves !== false && S.auto) {
+    if (H && S.packMoves !== false && S.auto && on('shift')) {
       const F = songOrder(),
         nHook = F.slice(0, (S.songPos || 0) + 1).filter(q => q === 4 || q === 6).length;
       if ((H.at === 'peak' && k === 6 && finalPeak()) || (H.at === 'grvB' && k === 3) || (H.at === 'hook2' && (k === 4 || k === 6) && nHook === 2))
         P.forEach(b => (b.halfShift = H.p));
     }
-    const Y = PACK_PARTY[pk.id] || {};
+    const Y = on('party') ? PACK_PARTY[pk.id] || {} : {};
     if (k === 5 && Y.brk) P.forEach(b => (b.clapAlong = true));
     if (k === 6 && Y.land) {
       P[0].clapLand = true;
@@ -1234,8 +1237,8 @@ function packPlan(P, k, v) {
     } else if (nx !== 6 && nx !== 4) {
       P[7].hush = false;
       P[7].tomFill = true;
-    } else if (!own || own === 'auto') {
-      const id = pk.build[1] || pk.build[0];
+    } else if ((!own || own === 'auto') && tileInOn()) {
+      const id = tileInSw() || pk.build[1] || pk.build[0];
       applyBuild(id, i => P[i]);
       packOpen(i => P[i], pk);
       packStages(i => P[i], true, true, true);
@@ -1245,14 +1248,14 @@ function packPlan(P, k, v) {
     }
   }
   if (S.packMoves !== false) {
-    if (k === 7 && PACK_ECHOOUT[pk.id] && P[7]) P[7].echoOut = true;
-    if (k === 5 && PACK_FALSE[pk.id] && pkKn('moves') >= 2 && P[3] && P[2]) {
+    if (k === 7 && PACK_ECHOOUT[pk.id] && P[7] && on('echo')) P[7].echoOut = true;
+    if (k === 5 && PACK_FALSE[pk.id] && pkKn('moves') >= 2 && P[3] && P[2] && on('falseDrop')) {
       P[2].riser = 1;
       P[3].roll = 0.6;
       P[3].hush = true;
       P[4] && (P[4].noKick = true);
     }
-    if (k === 3 && v >= 1 && PACK_SOLO[pk.id]) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
+    if (k === 3 && v >= 1 && PACK_SOLO[pk.id] && on('solo')) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
   }
   /* v1.124 BREAK knob: SHORT keeps bass and guitar in, DEEP drops the percussion, EMPTY leaves only chords, strings and the melody */
   if (k === 5 && S.packMoves !== false) {
@@ -1268,14 +1271,15 @@ function packPlan(P, k, v) {
   /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again
      (v1.124 MOVES: STEADY none, MORE also the first time round, LOTS a second one) */
   const mvK = S.packMoves === false ? 2 : pkKn('moves');
-  if (mvK === 4 && [2, 3, 4, 6].includes(k) && pk.mid && pk.mid !== 'none') {
+  if (mvK === 4 && [2, 3, 4, 6].includes(k) && pk.mid && pk.mid !== 'none' && on('mid')) {
     const mv = Array.isArray(pk.mid) ? pk.mid[pk.mid.length - 1] : pk.mid;
     if (mv !== 'none' && P[1] && P[1].parts.includes('drums') && !P[1].tomFill) {
       if (mv === 'kickDrop') P[1].noKick = true;
       else P[1][mv] = true;
     }
   }
-  if (mvK > 0 && [2, 3, 4, 6].includes(k) && (v > 0 || mvK >= 3) && pk.mid && pk.mid !== 'none') {
+  if (mvK > 0 && [2, 3, 4, 6].includes(k) && (v > 0 || mvK >= 3) && pk.mid && pk.mid !== 'none' && on('mid')) {
+    P.forEach(b => (b.midMv = 1));
     const mv = Array.isArray(pk.mid) ? pk.mid[0] : pk.mid,
       bar = v % 2 ? 3 : 5;
     if (mv !== 'none' && P[bar] && P[bar].parts.includes('drums') && !P[bar].tomFill) {
@@ -1283,7 +1287,7 @@ function packPlan(P, k, v) {
       else P[bar][mv] = true;
     }
   }
-  verseHook(P, k, v, pk);
+  if (on('vhook')) verseHook(P, k, v, pk);
   if (S.packMoves !== false && !ROLL_PACKS[pk.id])
     P.forEach(b => {
       if (!b.roll) return;
@@ -1291,18 +1295,28 @@ function packPlan(P, k, v) {
       if (b.i === 7 && !b.hush) b.tomFill = true;
     });
   /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
+  const fSw = !S._tileBare && (tileAt(tileNow(k)).sw || {}).fill;
   P.forEach(b => {
     if (b.tomFill && b.parts.includes('drums')) {
-      if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK]) {
+      if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK] || !on('fill')) {
         b.tomFill = false;
         return;
       }
-      const f = b.i === 7 ? pk.fill[0] : pk.fill[1] || pk.fill[0];
+      const f = fSw || (b.i === 7 ? pk.fill[0] : pk.fill[1] || pk.fill[0]);
       b.tomFill = f === 'tom';
       if (f === 'snareRoll') b.roll = 0.7;
       else if (f !== 'tom') b.fill = f;
     }
   });
+}
+/* v1.431 THE WAY IN belongs to the tile it leads into: its tile can switch it off (mv.in = 0) or swap it (sw.in), and the same for its landing */
+const tileNext = () => (S.auto && S.mode === 'track' ? tileAt((S.songPos + 1) % songOrder().length) : {});
+const tileInOn = () => (tileNext().mv || {}).in !== 0;
+const tileInSw = () => (tileNext().sw || {}).in || null;
+function tileLand(d) {
+  const X = tileNext();
+  if ((X.mv || {}).land === 0) return null;
+  return (X.sw || {}).land || d;
 }
 /* the song goes UP: the build lands on the bars before the switch (decided 4 bars ahead), the drop on bar 1 of the new block.
    One build and one landing per pack; the big ones are kept for the way into the PEAK and out of the BREAK */
@@ -1313,7 +1327,7 @@ function packBuild(pk, b, r) {
     nk = typeof peekNext === 'function' ? peekNext() : null,
     bu = S.packMoves === false ? 2 : pkKn('build'),
     big = bu >= 3 || (bu === 2 && (nk === 6 || (S.blk === 5 && nk === 4)));
-  S.landDrop = (big && pk.drop[1]) || pk.drop[0];
+  S.landDrop = tileLand((big && pk.drop[1]) || pk.drop[0]);
   const own = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).build;
   if (own && own !== 'auto') {
     S.lastBuild = own;
@@ -1329,10 +1343,11 @@ function packBuild(pk, b, r) {
     S.lastBuild = 'kickHook';
     return;
   }
-  if (bu === 0) {
+  if (bu === 0 || !tileInOn()) {
     S.lastBuild = 'none';
+    if (!tileInOn()) S.landDrop = tileLand(null);
     return;
-  } /* v1.124 BUILD: NONE */
+  } /* v1.124 BUILD: NONE (v1.431 or the next tile's WAY IN switched off) */
   if (PACK_TEASE[pk.id] && bu >= 2 && nk === 6 && S.blk !== 5) [6, 7].forEach(i => at(i) && (at(i).bassTease = true));
   {
     const tr = PACK_TRANS[pk.id],
@@ -1342,7 +1357,8 @@ function packBuild(pk, b, r) {
       if (tr.includes('stop') && !x7.bassTease) x7.bandStop = true;
     }
   }
-  const id = (big && pk.build[1]) || pk.build[0];
+  const id = tileInSw() || (big && pk.build[1]) || pk.build[0];
+  S.landDrop = tileLand(S.landDrop);
   applyBuild(id, at);
   /* v1.216 DRAMA, not volume (Wim): the band holds its breath for the last 8th before a drop into the HOOK or the PEAK; only the reverb tails ring */
   if ((nk === 4 || nk === 6) && bu >= 2 && at(7)) at(7).dropGap = true;
@@ -1376,8 +1392,9 @@ function packBuild(pk, b, r) {
 }
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk, b, r) {
+  if (!tileInOn()) return;
   const nk = typeof peekNext === 'function' ? peekNext() : null,
-    id = (nk !== 5 && pk.down[1]) || pk.down[0],
+    id = tileInSw() || (nk !== 5 && pk.down[1]) || pk.down[0],
     P = S.plan,
     B = S.pbar === 7 ? b : P[7];
   if (!B) return;

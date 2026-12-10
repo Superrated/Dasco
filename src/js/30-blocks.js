@@ -187,7 +187,7 @@ function blockPlan(k, v) {
       sweep: B.sweep[0] + ((B.sweep[1] - B.sweep[0]) * i) / 7
     });
   B.moves.forEach(([at, mv, n, opt]) => MOVES[mv](P, at, n, opt));
-  if (v > 0) varyPlan(P, k, v);
+  if (v > 0 && (S._tileBare || tileOn(k, 'vary'))) varyPlan(P, k, v);
   packPlan(P, k, v || 0);
   try {
     packMove(P, k, v || 0);

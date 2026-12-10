@@ -174,7 +174,40 @@ const BS_GROUPS = [
     ]
   ]
 ];
-const blkSet = id => (S.blkSet && S.blkSet[id]) || {};
+const blkSetType = id => (S.blkSet && S.blkSet[id]) || {};
+/* v1.431 PER TILE: a tile is one block at one place in the song. Its settings are kept as S.tileSet['peak#2'] (the 2nd PEAK of the song: that
+   survives a change of pack or length better than a position would) and go on top of the block's own settings from before (S.blkSet, which
+   now only holds REPEAT and what older songs had). blkSet(id) gives the two together for the block being planned or played, so every reader
+   of a block's settings (blkApply, the builds, the key) follows the tile without knowing about it.
+   On top of the old groups a tile has mv (a pack move switched off: mv.hook = 0) and sw (a move swapped: sw.in = 'snareBuild') */
+function tileKey(pos) {
+  const F = songOrder(),
+    k = F[pos];
+  if (k == null) return null;
+  let n = 0;
+  for (let i = 0; i <= pos; i++) if (F[i] === k) n++;
+  return BLOCKS[k].id + '#' + n;
+}
+const tileAt = pos => (pos != null && S.tileSet && S.tileSet[tileKey(pos)]) || {};
+/* the place in the song of the block being planned or played: the song position while AUTO plays, the selected tile while one loops */
+function tileNow(k) {
+  if (S._tilePos != null) return S._tilePos;
+  const F = songOrder();
+  if (S.mode === 'track' && S.auto && F[S.songPos] === k) return S.songPos;
+  const p = S.selAt != null ? S.selAt + (S.selJ || 0) : null;
+  return p != null && F[p] === k ? p : null;
+}
+const tileMv = k => tileAt(tileNow(k)).mv || {};
+const tileOn = (k, id) => tileMv(k)[id] !== 0;
+function blkSet(id) {
+  const T = blkSetType(id),
+    k = BLOCKS.findIndex(B => B.id === id),
+    X = tileAt(tileNow(k));
+  if (!Object.keys(X).length) return T;
+  const o = { ...T, ...X };
+  if (T.mute || X.mute) o.mute = { ...(T.mute || {}), ...(X.mute || {}) };
+  return o;
+}
 /* v0.232: what a block already plays, before your changes (so PARTS shows the truth) */
 function blkDefOn(k, p) {
   const B = BLOCKS[k],
@@ -335,7 +368,7 @@ function repOrder(F) {
   for (let i = 0; i < F.length; ) {
     let j = i;
     while (j < F.length && F[j] === F[i]) j++;
-    const r = blkSet(BLOCKS[F[i]].id).rep,
+    const r = blkSetType(BLOCKS[F[i]].id).rep,
       n = r && r !== 'auto' ? +r : j - i;
     for (let q = 0; q < n; q++) out.push(F[i]);
     i = j;

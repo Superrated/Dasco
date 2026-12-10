@@ -2478,31 +2478,7 @@ function menuSheet() {
             btn('RATE ALL', () => rateSheet()),
             btn('MIX LAB', () => mixLabSheet()),
             btn('PERF TEST', () => perfSheet()),
-            /* v1.429 BASS A/B: compare the new string model on FINGER P-BASS, PICK BASS, SLAP and MUTED PICK while the groove plays */
-            btn('BASS ' + (bassV2() ? 'NEW' : 'OLD'), e => {
-              try {
-                localStorage.setItem('dd_bassv2', bassV2() ? '0' : '1');
-              } catch (x) {
-                quiet(x);
-              }
-              e.target.textContent = 'BASS ' + (bassV2() ? 'NEW' : 'OLD');
-              miCfg();
-              sgtSay(
-                bassV2()
-                  ? 'New bass strings: four strings, a real pluck, pickup and fret noise.'
-                  : 'The old bass strings.'
-              );
-            }),
-            btn('STRINGS ' + (strV2() ? 'NEW' : 'OLD'), e => {
-              try {
-                localStorage.setItem('dd_strv2', strV2() ? '0' : '1');
-              } catch (x) {
-                quiet(x);
-              }
-              e.target.textContent = 'STRINGS ' + (strV2() ? 'NEW' : 'OLD');
-              miCfg();
-              sgtSay(strV2() ? 'New bowed strings on PHILLY STRINGS and HIGH VIOLINS.' : 'The old strings.');
-            })
+            btn('COMPARE', () => cmpSheet())
           ]
         : []),
       btn('CLOSE', closeSheet)
@@ -2510,6 +2486,194 @@ function menuSheet() {
   });
 }
 
+/* v1.431 COMPARE (dev): the new bass strings and the new bowed strings against the old ones, one changed sound at a time.
+   The layer plays loud with only the drums under it; A and B switch the engine live; a verdict per sound goes into one list to paste in the chat */
+const CMP = {
+  bass: ['dd_bassv2', bassV2, ['round', 'steel', 'slap', 'muted']],
+  hstr: ['dd_strv2', strV2, ['philly', 'violins']]
+};
+const CMP_KEY = 'dd_cmp';
+let cmpP = 'bass',
+  cmpI = 0,
+  cmpWas = null;
+const cmpLoad = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CMP_KEY) || '{}');
+  } catch (e) {
+    return {};
+  }
+};
+function cmpSet(p, v) {
+  try {
+    localStorage.setItem(CMP[p][0], v ? '1' : '0');
+  } catch (e) {
+    quiet(e);
+  }
+  miCfg();
+}
+function cmpSheet() {
+  ensureAudio();
+  if (S.mode !== 'walk') return toast('COMPARE works on the BUILD screen');
+  /* remember what to give back: sounds, mutes, the walk step */
+  if (!cmpWas)
+    cmpWas = {
+      snd: { bass: sndId('bass'), hstr: sndId('hstr') },
+      mute: Object.fromEntries(PL.map(p => [p, !!S.players[p].mute])),
+      step: S.walk.step,
+      solo: S.solo
+    };
+  const [, on, L] = CMP[cmpP],
+    id = L[cmpI],
+    name = (SOUNDS[cmpP].find(x => x[0] === id) || [id, id])[1];
+  /* the layer needs a card to play; then only it and the drums */
+  ['drums', cmpP].forEach(p => {
+    if (!S.walk.cur[p])
+      try {
+        applyCard(deal(p)[0]);
+      } catch (e) {
+        quiet(e);
+      }
+  });
+  if (cmpP === 'hstr' && !(S.players.hstr.pat || []).some(Boolean))
+    try {
+      applyCard(deal('hstr').find(c => /LINE|SWELL/i.test(c.sub || '')) || deal('hstr')[0]);
+    } catch (e) {
+      quiet(e);
+    }
+  S.solo = null;
+  PL.forEach(p => (S.players[p].mute = p !== 'drums' && p !== cmpP));
+  S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
+  if (sndId(cmpP) !== id) setSnd(cmpP, id);
+  if (!S.playing) start();
+  sheet(b => {
+    const R = cmpLoad(),
+      k = cmpP + ':' + id,
+      redo = () => cmpSheet(),
+      seg = (opts, cur, fn, cls) =>
+        row(
+          ...opts.map(([v, l]) => {
+            const x = btn(l, () => fn(v), cls);
+            if (v === cur) x.classList.add('on');
+            return x;
+          })
+        );
+    b.append(
+      el('h2', '', 'COMPARE'),
+      seg(
+        [
+          ['bass', 'BASS'],
+          ['hstr', 'STRINGS']
+        ],
+        cmpP,
+        v => {
+          cmpP = v;
+          cmpI = 0;
+          redo();
+        }
+      ),
+      el(
+        'p',
+        'rcount',
+        cmpI +
+          1 +
+          ' / ' +
+          L.length +
+          ' · only the sounds that changed · drums + ' +
+          (cmpP === 'bass' ? 'bass' : 'strings')
+      ),
+      el('p', 'rname', name),
+      seg(
+        [
+          [false, 'A · OLD'],
+          [true, 'B · NEW']
+        ],
+        on(),
+        v => {
+          cmpSet(cmpP, v);
+          redo();
+        },
+        'cmpab'
+      ),
+      el('p', 'minehint', 'Tap A and B while it plays. Then say which is better.'),
+      seg(
+        [
+          ['A', 'A BETTER'],
+          ['same', 'SAME'],
+          ['B', 'B BETTER']
+        ],
+        R[k],
+        v => {
+          const R2 = cmpLoad();
+          R2[k] = v;
+          try {
+            localStorage.setItem(CMP_KEY, JSON.stringify(R2));
+          } catch (e) {
+            quiet(e);
+          }
+          if (cmpI < L.length - 1) cmpI++;
+          redo();
+        }
+      ),
+      row(
+        btn('◂ PREV', () => {
+          cmpI = (cmpI + L.length - 1) % L.length;
+          redo();
+        }),
+        btn(S.playing ? '❚❚ PAUSE' : '▶ PLAY', () => {
+          if (S.playing) stop();
+          else start();
+          redo();
+        }),
+        btn('NEXT ▸', () => {
+          cmpI = (cmpI + 1) % L.length;
+          redo();
+        })
+      ),
+      row(
+        btn('COPY', async () => {
+          const R2 = cmpLoad(),
+            nm = (p, i) => (SOUNDS[p].find(x => x[0] === i) || [i, i])[1],
+            txt = Object.entries(CMP)
+              .flatMap(([p, [, , ids]]) =>
+                ids.map(
+                  i =>
+                    nm(p, i) +
+                    ': ' +
+                    ({ A: 'A (old) better', B: 'B (new) better', same: 'the same' }[R2[p + ':' + i]] || 'not compared')
+                )
+              )
+              .join('\n');
+          try {
+            await navigator.clipboard.writeText('COMPARE\n' + txt);
+            toast('Copied. Paste it in the chat.');
+          } catch (e) {
+            toast('Could not copy');
+          }
+        }),
+        btn(
+          'DONE',
+          () => {
+            const W = cmpWas;
+            cmpWas = null;
+            if (W) {
+              PL.forEach(p => (S.players[p].mute = W.mute[p]));
+              S.solo = W.solo;
+              S.walk.step = W.step;
+              ['bass', 'hstr'].forEach(p => sndId(p) !== W.snd[p] && setSnd(p, W.snd[p]));
+            }
+            closeSheet();
+            try {
+              refreshWalk();
+            } catch (e) {
+              quiet(e);
+            }
+          },
+          'gold'
+        )
+      )
+    );
+  });
+}
 function midiKeySig() {
   const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
     pc = ((S.key % 12) + 12) % 12,

@@ -381,7 +381,10 @@ function barStart(t, x) {
     if (kx === 'up') keyLift(true);
     else if (kx === 'home') keyLift(false);
     else if (pk && (pk.sig === 'keyUp' || (S.packMoves !== false && PACK_KEYUP[pk.id])))
-      keyLift((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5));
+      keyLift(
+        tileOn(S.blk, 'key') &&
+          ((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5))
+      );
   }
   try {
     fadeBar(t); /* v1.429 the fade-out over the song's last bars */

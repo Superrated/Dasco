@@ -7434,7 +7434,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.430';
+const VERSION = '1.431';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -14355,7 +14355,7 @@ function blockPlan(k, v) {
       sweep: B.sweep[0] + ((B.sweep[1] - B.sweep[0]) * i) / 7
     });
   B.moves.forEach(([at, mv, n, opt]) => MOVES[mv](P, at, n, opt));
-  if (v > 0) varyPlan(P, k, v);
+  if (v > 0 && (S._tileBare || tileOn(k, 'vary'))) varyPlan(P, k, v);
   packPlan(P, k, v || 0);
   try {
     packMove(P, k, v || 0);
@@ -15654,12 +15654,14 @@ const PACK_KEYUP = packTab('keyUp'),
 function packPlan(P, k, v) {
   const pk = curPack();
   if (!pk) return;
+  /* v1.431 a move switched off on this tile (TILE PACK MOVES in 33-blockset.js) */
+  const on = id => S._tileBare || tileOn(k, id);
   if (k === 3 && packVamp())
     P.forEach(b => {
       b.vb = 1;
       b.smp = false;
     }); /* THE HOOK DEVELOPS over the song (every pack): the first block that carries it plays a sketch (the notes on the 8ths only), the last PEAK blocks add a quiet harmony a third above the long notes */
-  if (S.packMoves !== false && S.auto && P.some(b => b.hook)) {
+  if (S.packMoves !== false && S.auto && P.some(b => b.hook) && on('hook')) {
     const F = songOrder(),
       i = S.songPos || 0,
       HB = q => q === 4 || q === 6;
@@ -15677,7 +15679,7 @@ function packPlan(P, k, v) {
     else if (HB(k) && n === 2) P.forEach(b => b.hook && (b.hookDev = 'grow'));
   }
   /* v1.429 the arp follows the song (arpFx in 24-generators.js reads arpE) */
-  if (S.packMoves !== false && S.auto) {
+  if (S.packMoves !== false && S.auto && on('arp')) {
     const F = songOrder(),
       i = S.songPos || 0,
       toPeak = k !== 6 && F[i + 1] === 6,
@@ -15687,38 +15689,39 @@ function packPlan(P, k, v) {
       if (e) b.arpE = e;
     });
   }
-  if (S.packMoves !== false && S.auto) runShape(P, k);
+  if (S.packMoves !== false && S.auto && on('run')) runShape(P, k);
   /* v1.430 VERSE LINE: the verses get the strings playing the hook, simplified (verseLine in 50-sequencer.js), where neither the hook nor the strings play */
-  if (S.packMoves !== false && S.auto && (k === 2 || k === 3)) P.forEach(b => (b.verseLine = true));
-  handPlan(P, k, pk);
-  if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand)) {
+  if (S.packMoves !== false && S.auto && (k === 2 || k === 3) && on('verse')) P.forEach(b => (b.verseLine = true));
+  if (on('hand')) handPlan(P, k, pk);
+  if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand) && on('hand')) {
     const N = P.length;
     P.forEach((b, j) => {
       const at = q => 0.3 * Math.pow(1 / 0.3, q);
       b.hand = { p: 'lead', a: +at(j / N).toFixed(3), z: +at((j + 1) / N).toFixed(3) };
     });
   }
-  if (k === 6 && PACK_STRDBL[pk.id] && S.packMoves !== false && finalPeak() && hookSlow())
+  if (k === 6 && PACK_STRDBL[pk.id] && S.packMoves !== false && finalPeak() && hookSlow() && on('strdbl'))
     P.forEach(b => {
       if (b.hook) b.strDbl = true;
     });
   {
     const F = PACK_FX[pk.id] || {};
-    if (k === 5 && F.brk) fxMark(P, F.brk);
-    if ([2, 3, 4, 6].includes(k) && F.groove) fxMark(P, F.groove);
+    if (k === 5 && F.brk && on('fx')) fxMark(P, F.brk);
+    if ([2, 3, 4, 6].includes(k) && F.groove && on('fx')) fxMark(P, F.groove);
     const Z = PACK_A11[pk.id] || {};
     if (k === 6 && Z.ride && RIDE_PACKS[pk.id]) P.forEach(b => (b.ridePk = true));
     /* v1.321 THE LOCK in the hook sections: the bass borrows two of the hook's hits a bar (50-sequencer.js) */
-    if (PACK_LOCK[pk.id] && S.packMoves !== false && P.some(b => b.hook)) P.forEach(b => b.hook && (b.bassLock = true));
+    if (PACK_LOCK[pk.id] && S.packMoves !== false && P.some(b => b.hook) && on('lock'))
+      P.forEach(b => b.hook && (b.bassLock = true));
     /* v1.311 HALF-BEAT SHIFT: one part plays its same notes half a beat (an 8th) later, for one section only: a new feel, nothing new to learn */
     const H = PACK_SHIFT[pk.id];
-    if (H && S.packMoves !== false && S.auto) {
+    if (H && S.packMoves !== false && S.auto && on('shift')) {
       const F = songOrder(),
         nHook = F.slice(0, (S.songPos || 0) + 1).filter(q => q === 4 || q === 6).length;
       if ((H.at === 'peak' && k === 6 && finalPeak()) || (H.at === 'grvB' && k === 3) || (H.at === 'hook2' && (k === 4 || k === 6) && nHook === 2))
         P.forEach(b => (b.halfShift = H.p));
     }
-    const Y = PACK_PARTY[pk.id] || {};
+    const Y = on('party') ? PACK_PARTY[pk.id] || {} : {};
     if (k === 5 && Y.brk) P.forEach(b => (b.clapAlong = true));
     if (k === 6 && Y.land) {
       P[0].clapLand = true;
@@ -15752,8 +15755,8 @@ function packPlan(P, k, v) {
     } else if (nx !== 6 && nx !== 4) {
       P[7].hush = false;
       P[7].tomFill = true;
-    } else if (!own || own === 'auto') {
-      const id = pk.build[1] || pk.build[0];
+    } else if ((!own || own === 'auto') && tileInOn()) {
+      const id = tileInSw() || pk.build[1] || pk.build[0];
       applyBuild(id, i => P[i]);
       packOpen(i => P[i], pk);
       packStages(i => P[i], true, true, true);
@@ -15763,14 +15766,14 @@ function packPlan(P, k, v) {
     }
   }
   if (S.packMoves !== false) {
-    if (k === 7 && PACK_ECHOOUT[pk.id] && P[7]) P[7].echoOut = true;
-    if (k === 5 && PACK_FALSE[pk.id] && pkKn('moves') >= 2 && P[3] && P[2]) {
+    if (k === 7 && PACK_ECHOOUT[pk.id] && P[7] && on('echo')) P[7].echoOut = true;
+    if (k === 5 && PACK_FALSE[pk.id] && pkKn('moves') >= 2 && P[3] && P[2] && on('falseDrop')) {
       P[2].riser = 1;
       P[3].roll = 0.6;
       P[3].hush = true;
       P[4] && (P[4].noKick = true);
     }
-    if (k === 3 && v >= 1 && PACK_SOLO[pk.id]) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
+    if (k === 3 && v >= 1 && PACK_SOLO[pk.id] && on('solo')) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
   }
   /* v1.124 BREAK knob: SHORT keeps bass and guitar in, DEEP drops the percussion, EMPTY leaves only chords, strings and the melody */
   if (k === 5 && S.packMoves !== false) {
@@ -15786,14 +15789,15 @@ function packPlan(P, k, v) {
   /* inside the long groove blocks the beat breathes, the same way every time, and only when a block comes round again
      (v1.124 MOVES: STEADY none, MORE also the first time round, LOTS a second one) */
   const mvK = S.packMoves === false ? 2 : pkKn('moves');
-  if (mvK === 4 && [2, 3, 4, 6].includes(k) && pk.mid && pk.mid !== 'none') {
+  if (mvK === 4 && [2, 3, 4, 6].includes(k) && pk.mid && pk.mid !== 'none' && on('mid')) {
     const mv = Array.isArray(pk.mid) ? pk.mid[pk.mid.length - 1] : pk.mid;
     if (mv !== 'none' && P[1] && P[1].parts.includes('drums') && !P[1].tomFill) {
       if (mv === 'kickDrop') P[1].noKick = true;
       else P[1][mv] = true;
     }
   }
-  if (mvK > 0 && [2, 3, 4, 6].includes(k) && (v > 0 || mvK >= 3) && pk.mid && pk.mid !== 'none') {
+  if (mvK > 0 && [2, 3, 4, 6].includes(k) && (v > 0 || mvK >= 3) && pk.mid && pk.mid !== 'none' && on('mid')) {
+    P.forEach(b => (b.midMv = 1));
     const mv = Array.isArray(pk.mid) ? pk.mid[0] : pk.mid,
       bar = v % 2 ? 3 : 5;
     if (mv !== 'none' && P[bar] && P[bar].parts.includes('drums') && !P[bar].tomFill) {
@@ -15801,7 +15805,7 @@ function packPlan(P, k, v) {
       else P[bar][mv] = true;
     }
   }
-  verseHook(P, k, v, pk);
+  if (on('vhook')) verseHook(P, k, v, pk);
   if (S.packMoves !== false && !ROLL_PACKS[pk.id])
     P.forEach(b => {
       if (!b.roll) return;
@@ -15809,18 +15813,28 @@ function packPlan(P, k, v) {
       if (b.i === 7 && !b.hush) b.tomFill = true;
     });
   /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
+  const fSw = !S._tileBare && (tileAt(tileNow(k)).sw || {}).fill;
   P.forEach(b => {
     if (b.tomFill && b.parts.includes('drums')) {
-      if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK]) {
+      if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK] || !on('fill')) {
         b.tomFill = false;
         return;
       }
-      const f = b.i === 7 ? pk.fill[0] : pk.fill[1] || pk.fill[0];
+      const f = fSw || (b.i === 7 ? pk.fill[0] : pk.fill[1] || pk.fill[0]);
       b.tomFill = f === 'tom';
       if (f === 'snareRoll') b.roll = 0.7;
       else if (f !== 'tom') b.fill = f;
     }
   });
+}
+/* v1.431 THE WAY IN belongs to the tile it leads into: its tile can switch it off (mv.in = 0) or swap it (sw.in), and the same for its landing */
+const tileNext = () => (S.auto && S.mode === 'track' ? tileAt((S.songPos + 1) % songOrder().length) : {});
+const tileInOn = () => (tileNext().mv || {}).in !== 0;
+const tileInSw = () => (tileNext().sw || {}).in || null;
+function tileLand(d) {
+  const X = tileNext();
+  if ((X.mv || {}).land === 0) return null;
+  return (X.sw || {}).land || d;
 }
 /* the song goes UP: the build lands on the bars before the switch (decided 4 bars ahead), the drop on bar 1 of the new block.
    One build and one landing per pack; the big ones are kept for the way into the PEAK and out of the BREAK */
@@ -15831,7 +15845,7 @@ function packBuild(pk, b, r) {
     nk = typeof peekNext === 'function' ? peekNext() : null,
     bu = S.packMoves === false ? 2 : pkKn('build'),
     big = bu >= 3 || (bu === 2 && (nk === 6 || (S.blk === 5 && nk === 4)));
-  S.landDrop = (big && pk.drop[1]) || pk.drop[0];
+  S.landDrop = tileLand((big && pk.drop[1]) || pk.drop[0]);
   const own = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).build;
   if (own && own !== 'auto') {
     S.lastBuild = own;
@@ -15847,10 +15861,11 @@ function packBuild(pk, b, r) {
     S.lastBuild = 'kickHook';
     return;
   }
-  if (bu === 0) {
+  if (bu === 0 || !tileInOn()) {
     S.lastBuild = 'none';
+    if (!tileInOn()) S.landDrop = tileLand(null);
     return;
-  } /* v1.124 BUILD: NONE */
+  } /* v1.124 BUILD: NONE (v1.431 or the next tile's WAY IN switched off) */
   if (PACK_TEASE[pk.id] && bu >= 2 && nk === 6 && S.blk !== 5) [6, 7].forEach(i => at(i) && (at(i).bassTease = true));
   {
     const tr = PACK_TRANS[pk.id],
@@ -15860,7 +15875,8 @@ function packBuild(pk, b, r) {
       if (tr.includes('stop') && !x7.bassTease) x7.bandStop = true;
     }
   }
-  const id = (big && pk.build[1]) || pk.build[0];
+  const id = tileInSw() || (big && pk.build[1]) || pk.build[0];
+  S.landDrop = tileLand(S.landDrop);
   applyBuild(id, at);
   /* v1.216 DRAMA, not volume (Wim): the band holds its breath for the last 8th before a drop into the HOOK or the PEAK; only the reverb tails ring */
   if ((nk === 4 || nk === 6) && bu >= 2 && at(7)) at(7).dropGap = true;
@@ -15894,8 +15910,9 @@ function packBuild(pk, b, r) {
 }
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
 function packDown(pk, b, r) {
+  if (!tileInOn()) return;
   const nk = typeof peekNext === 'function' ? peekNext() : null,
-    id = (nk !== 5 && pk.down[1]) || pk.down[0],
+    id = tileInSw() || (nk !== 5 && pk.down[1]) || pk.down[0],
     P = S.plan,
     B = S.pbar === 7 ? b : P[7];
   if (!B) return;
@@ -17048,7 +17065,40 @@ const BS_GROUPS = [
     ]
   ]
 ];
-const blkSet = id => (S.blkSet && S.blkSet[id]) || {};
+const blkSetType = id => (S.blkSet && S.blkSet[id]) || {};
+/* v1.431 PER TILE: a tile is one block at one place in the song. Its settings are kept as S.tileSet['peak#2'] (the 2nd PEAK of the song: that
+   survives a change of pack or length better than a position would) and go on top of the block's own settings from before (S.blkSet, which
+   now only holds REPEAT and what older songs had). blkSet(id) gives the two together for the block being planned or played, so every reader
+   of a block's settings (blkApply, the builds, the key) follows the tile without knowing about it.
+   On top of the old groups a tile has mv (a pack move switched off: mv.hook = 0) and sw (a move swapped: sw.in = 'snareBuild') */
+function tileKey(pos) {
+  const F = songOrder(),
+    k = F[pos];
+  if (k == null) return null;
+  let n = 0;
+  for (let i = 0; i <= pos; i++) if (F[i] === k) n++;
+  return BLOCKS[k].id + '#' + n;
+}
+const tileAt = pos => (pos != null && S.tileSet && S.tileSet[tileKey(pos)]) || {};
+/* the place in the song of the block being planned or played: the song position while AUTO plays, the selected tile while one loops */
+function tileNow(k) {
+  if (S._tilePos != null) return S._tilePos;
+  const F = songOrder();
+  if (S.mode === 'track' && S.auto && F[S.songPos] === k) return S.songPos;
+  const p = S.selAt != null ? S.selAt + (S.selJ || 0) : null;
+  return p != null && F[p] === k ? p : null;
+}
+const tileMv = k => tileAt(tileNow(k)).mv || {};
+const tileOn = (k, id) => tileMv(k)[id] !== 0;
+function blkSet(id) {
+  const T = blkSetType(id),
+    k = BLOCKS.findIndex(B => B.id === id),
+    X = tileAt(tileNow(k));
+  if (!Object.keys(X).length) return T;
+  const o = { ...T, ...X };
+  if (T.mute || X.mute) o.mute = { ...(T.mute || {}), ...(X.mute || {}) };
+  return o;
+}
 /* v0.232: what a block already plays, before your changes (so PARTS shows the truth) */
 function blkDefOn(k, p) {
   const B = BLOCKS[k],
@@ -17209,7 +17259,7 @@ function repOrder(F) {
   for (let i = 0; i < F.length; ) {
     let j = i;
     while (j < F.length && F[j] === F[i]) j++;
-    const r = blkSet(BLOCKS[F[i]].id).rep,
+    const r = blkSetType(BLOCKS[F[i]].id).rep,
       n = r && r !== 'auto' ? +r : j - i;
     for (let q = 0; q < n; q++) out.push(F[i]);
     i = j;
@@ -34667,26 +34717,6 @@ function rateRestore() {
   dirty();
   refreshWalk();
 }
-const RATE_AB = {
-  bass: ['dd_bassv2', bassV2, 'NEW: P-BASS, PICK, SLAP, MUTED PICK'],
-  hstr: ['dd_strv2', strV2, 'NEW: PHILLY STRINGS, HIGH VIOLINS']
-};
-function rateAB(p) {
-  const [key, on, what] = RATE_AB[p],
-    set = v => {
-      try {
-        localStorage.setItem(key, v ? '1' : '0');
-      } catch (e) {
-        quiet(e);
-      }
-      miCfg();
-      rateSheet(rateP);
-    },
-    a = btn('A OLD', () => set(false), 'rab'),
-    b = btn('B NEW', () => set(true), 'rab');
-  (on() ? b : a).classList.add('on');
-  return [a, b];
-}
 function rateSheet(p) {
   ensureAudio();
   if (typeof p === 'string' && RATE_STEPS.includes(p)) {
@@ -34768,9 +34798,7 @@ function rateSheet(p) {
           });
           if (t === rateTab) bt.classList.add('on');
           return bt;
-        }),
-      /* v1.429 A/B: the new bass strings and the new bowed strings against the old ones, switched live while the groove plays (dev) */
-      ...(RATE_AB[rateP] ? rateAB(rateP) : [])
+        })
     );
     const mk = (t, v, cls) => {
       const bt = btn(t, () => rate(v), cls);
@@ -34794,7 +34822,6 @@ function rateSheet(p) {
           L.length +
           ' · rated ' +
           done +
-          (RATE_AB[rateP] ? ' · ' + RATE_AB[rateP][2] : '') +
           (cur
             ? ' · this one: ' +
               (/^t\d+$/.test(cur) ? cur.slice(1) + '/10' : /^s\d$/.test(cur) ? cur.slice(1) + '★' : cur.toUpperCase())
@@ -39460,7 +39487,10 @@ function barStart(t, x) {
     if (kx === 'up') keyLift(true);
     else if (kx === 'home') keyLift(false);
     else if (pk && (pk.sig === 'keyUp' || (S.packMoves !== false && PACK_KEYUP[pk.id])))
-      keyLift((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5));
+      keyLift(
+        tileOn(S.blk, 'key') &&
+          ((S.blk === 6 && S.visits[6] >= 2) || (S.keyLift && S.blk !== 7 && S.blk !== 0 && S.blk !== 5))
+      );
   }
   try {
     fadeBar(t); /* v1.429 the fade-out over the song's last bars */
@@ -50119,31 +50149,7 @@ function menuSheet() {
             btn('RATE ALL', () => rateSheet()),
             btn('MIX LAB', () => mixLabSheet()),
             btn('PERF TEST', () => perfSheet()),
-            /* v1.429 BASS A/B: compare the new string model on FINGER P-BASS, PICK BASS, SLAP and MUTED PICK while the groove plays */
-            btn('BASS ' + (bassV2() ? 'NEW' : 'OLD'), e => {
-              try {
-                localStorage.setItem('dd_bassv2', bassV2() ? '0' : '1');
-              } catch (x) {
-                quiet(x);
-              }
-              e.target.textContent = 'BASS ' + (bassV2() ? 'NEW' : 'OLD');
-              miCfg();
-              sgtSay(
-                bassV2()
-                  ? 'New bass strings: four strings, a real pluck, pickup and fret noise.'
-                  : 'The old bass strings.'
-              );
-            }),
-            btn('STRINGS ' + (strV2() ? 'NEW' : 'OLD'), e => {
-              try {
-                localStorage.setItem('dd_strv2', strV2() ? '0' : '1');
-              } catch (x) {
-                quiet(x);
-              }
-              e.target.textContent = 'STRINGS ' + (strV2() ? 'NEW' : 'OLD');
-              miCfg();
-              sgtSay(strV2() ? 'New bowed strings on PHILLY STRINGS and HIGH VIOLINS.' : 'The old strings.');
-            })
+            btn('COMPARE', () => cmpSheet())
           ]
         : []),
       btn('CLOSE', closeSheet)
@@ -50151,6 +50157,194 @@ function menuSheet() {
   });
 }
 
+/* v1.431 COMPARE (dev): the new bass strings and the new bowed strings against the old ones, one changed sound at a time.
+   The layer plays loud with only the drums under it; A and B switch the engine live; a verdict per sound goes into one list to paste in the chat */
+const CMP = {
+  bass: ['dd_bassv2', bassV2, ['round', 'steel', 'slap', 'muted']],
+  hstr: ['dd_strv2', strV2, ['philly', 'violins']]
+};
+const CMP_KEY = 'dd_cmp';
+let cmpP = 'bass',
+  cmpI = 0,
+  cmpWas = null;
+const cmpLoad = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CMP_KEY) || '{}');
+  } catch (e) {
+    return {};
+  }
+};
+function cmpSet(p, v) {
+  try {
+    localStorage.setItem(CMP[p][0], v ? '1' : '0');
+  } catch (e) {
+    quiet(e);
+  }
+  miCfg();
+}
+function cmpSheet() {
+  ensureAudio();
+  if (S.mode !== 'walk') return toast('COMPARE works on the BUILD screen');
+  /* remember what to give back: sounds, mutes, the walk step */
+  if (!cmpWas)
+    cmpWas = {
+      snd: { bass: sndId('bass'), hstr: sndId('hstr') },
+      mute: Object.fromEntries(PL.map(p => [p, !!S.players[p].mute])),
+      step: S.walk.step,
+      solo: S.solo
+    };
+  const [, on, L] = CMP[cmpP],
+    id = L[cmpI],
+    name = (SOUNDS[cmpP].find(x => x[0] === id) || [id, id])[1];
+  /* the layer needs a card to play; then only it and the drums */
+  ['drums', cmpP].forEach(p => {
+    if (!S.walk.cur[p])
+      try {
+        applyCard(deal(p)[0]);
+      } catch (e) {
+        quiet(e);
+      }
+  });
+  if (cmpP === 'hstr' && !(S.players.hstr.pat || []).some(Boolean))
+    try {
+      applyCard(deal('hstr').find(c => /LINE|SWELL/i.test(c.sub || '')) || deal('hstr')[0]);
+    } catch (e) {
+      quiet(e);
+    }
+  S.solo = null;
+  PL.forEach(p => (S.players[p].mute = p !== 'drums' && p !== cmpP));
+  S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
+  if (sndId(cmpP) !== id) setSnd(cmpP, id);
+  if (!S.playing) start();
+  sheet(b => {
+    const R = cmpLoad(),
+      k = cmpP + ':' + id,
+      redo = () => cmpSheet(),
+      seg = (opts, cur, fn, cls) =>
+        row(
+          ...opts.map(([v, l]) => {
+            const x = btn(l, () => fn(v), cls);
+            if (v === cur) x.classList.add('on');
+            return x;
+          })
+        );
+    b.append(
+      el('h2', '', 'COMPARE'),
+      seg(
+        [
+          ['bass', 'BASS'],
+          ['hstr', 'STRINGS']
+        ],
+        cmpP,
+        v => {
+          cmpP = v;
+          cmpI = 0;
+          redo();
+        }
+      ),
+      el(
+        'p',
+        'rcount',
+        cmpI +
+          1 +
+          ' / ' +
+          L.length +
+          ' · only the sounds that changed · drums + ' +
+          (cmpP === 'bass' ? 'bass' : 'strings')
+      ),
+      el('p', 'rname', name),
+      seg(
+        [
+          [false, 'A · OLD'],
+          [true, 'B · NEW']
+        ],
+        on(),
+        v => {
+          cmpSet(cmpP, v);
+          redo();
+        },
+        'cmpab'
+      ),
+      el('p', 'minehint', 'Tap A and B while it plays. Then say which is better.'),
+      seg(
+        [
+          ['A', 'A BETTER'],
+          ['same', 'SAME'],
+          ['B', 'B BETTER']
+        ],
+        R[k],
+        v => {
+          const R2 = cmpLoad();
+          R2[k] = v;
+          try {
+            localStorage.setItem(CMP_KEY, JSON.stringify(R2));
+          } catch (e) {
+            quiet(e);
+          }
+          if (cmpI < L.length - 1) cmpI++;
+          redo();
+        }
+      ),
+      row(
+        btn('◂ PREV', () => {
+          cmpI = (cmpI + L.length - 1) % L.length;
+          redo();
+        }),
+        btn(S.playing ? '❚❚ PAUSE' : '▶ PLAY', () => {
+          if (S.playing) stop();
+          else start();
+          redo();
+        }),
+        btn('NEXT ▸', () => {
+          cmpI = (cmpI + 1) % L.length;
+          redo();
+        })
+      ),
+      row(
+        btn('COPY', async () => {
+          const R2 = cmpLoad(),
+            nm = (p, i) => (SOUNDS[p].find(x => x[0] === i) || [i, i])[1],
+            txt = Object.entries(CMP)
+              .flatMap(([p, [, , ids]]) =>
+                ids.map(
+                  i =>
+                    nm(p, i) +
+                    ': ' +
+                    ({ A: 'A (old) better', B: 'B (new) better', same: 'the same' }[R2[p + ':' + i]] || 'not compared')
+                )
+              )
+              .join('\n');
+          try {
+            await navigator.clipboard.writeText('COMPARE\n' + txt);
+            toast('Copied. Paste it in the chat.');
+          } catch (e) {
+            toast('Could not copy');
+          }
+        }),
+        btn(
+          'DONE',
+          () => {
+            const W = cmpWas;
+            cmpWas = null;
+            if (W) {
+              PL.forEach(p => (S.players[p].mute = W.mute[p]));
+              S.solo = W.solo;
+              S.walk.step = W.step;
+              ['bass', 'hstr'].forEach(p => sndId(p) !== W.snd[p] && setSnd(p, W.snd[p]));
+            }
+            closeSheet();
+            try {
+              refreshWalk();
+            } catch (e) {
+              quiet(e);
+            }
+          },
+          'gold'
+        )
+      )
+    );
+  });
+}
 function midiKeySig() {
   const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
     pc = ((S.key % 12) + 12) % 12,
