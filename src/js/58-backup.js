@@ -919,6 +919,7 @@ function expBar(f, full) {
 }
 function exportDone(zip, name, mix, lv) {
   expBar(null);
+  setTimeout(() => xpEarn('export'), 1500);
   sheet(b => {
     const msg = el(
       'p',

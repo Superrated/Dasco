@@ -103,6 +103,7 @@ function handReset() {
 }
 function stop() {
   S.playing = false;
+  S.walkIn = null;
   fadeReset();
   VB = null;
   handReset();
@@ -697,6 +698,7 @@ function schedStep(t) {
       hookRide(t);
       topLiftSet(t);
       yieldBar(x, t);
+      walkInBar(x);
     } catch (e) {
       quiet(e);
     }
@@ -768,6 +770,7 @@ function schedStep(t) {
   }
   x.on = p => {
     if (!smpPartOn(p)) return false;
+    if (S.walkIn && !walkInOn(p)) return false;
     if (track && b && b.bassTease) return p === 'bass' && !S.players.bass.mute;
     if (track && b && b.echoOut && x.bs >= 4 && S.songPos >= songOrder().length - 1) return false;
     if (track && b && b.soloLead && p === 'lead') return false;
@@ -814,6 +817,7 @@ function schedStep(t) {
     if (x.bs === 0) {
       crash(x.t, 1);
       kick(x.t, 1, 1);
+      xpEarn('song'); /* v1.442 a song played to its end earns a stripe */
       try {
         keysNote(x.t, chordNotes(x.ci, 55), 12 * x.d, { vel: 0.1 });
         bassNote(x.t + x.f('bass'), bassRoot(x.ci) + 12 * kn('bass', 'oct', 0), 12 * x.d, { len: 2, tone: '0' });

@@ -77,6 +77,7 @@ function wire() {
       S.solo = S.audPrev;
       S.audPrev = null;
     }
+    if (!S.playing && S.mode === 'walk') bandWalkIn(); /* v1.442 the first PLAY: the band walks in */
     S.playing ? stopAndReset() : S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
   }); /* v1.0: on the SONG screen PLAY plays the song from the selected tile */
   $('#bSet').addEventListener('click', setSheet);

@@ -74,6 +74,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/46g-roll-feel.js` | The piano roll on the tweak page and the FEEL picture (`drawPocket`, `feelDrag`) |
 | `src/js/46h-sample-screen.js` | The SAMPLE IT screen, the TEMPO step, NEW GROOVE, `walkSolo` |
 | `src/js/46i-hints.js` | Sgt. Groove's hints: now and then he names a button you have not used yet and it glows (`SGT_HINTS`) |
+| `src/js/46j-hook.js` | THE HUMAN HOOK: the band walks in on the first PLAY (`bandWalkIn`), NEXT ▸ glows after a pick, RANKS (`xpEarn`, Recruit to Disco General), record sleeves (`sleeveSvg`), 🎬 CLIP (`clipSheet`: a 20 s video to share) |
 | `src/js/49a-sampler.js` | **SAMPLE IT:** chops, the loop player (`smpStep`), `sampleIt`, storage |
 | `src/js/49b-crate-dig.js` | Crate digging: the three cuts, `digFetch` finds and judges one record without touching the groove, `digShow` puts it in (best cut with the band, part chosen by `digRole`), `digAhead` fetches the next record in the background (`DIG_Q`) so ANOTHER is instant. Served records (`discodasco_dug`), record tempos (`discodasco_dugbpm`) and the stash (`discodasco_stash`, `stashToggle`/`stashSheet`) live in localStorage. |
 | `src/js/49c-tempo-key.js` | Tempo and key detection (`detectBpm`, `chromaOf`, `detectKey`, `downbeatShift`) |

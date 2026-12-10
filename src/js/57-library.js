@@ -643,6 +643,13 @@ async function libDraw(tab, after) {
         const on = G ? S.libPrev === it.name : S.libSel === it.key,
           u = el('button', 'libname' + (on ? ' sel' : ''));
         if (it.col) u.style.borderLeft = '5px solid ' + it.col;
+        /* v1.442 every groove has its own record sleeve */
+        if (it.groove) {
+          const sl = el('i', 'sleeve');
+          sl.innerHTML = sleeveSvg(it.groove);
+          u.classList.add('hasleeve');
+          u.append(sl);
+        }
         u.append(
           el('b', '', (on && G ? '▶ ' : '') + (it.fav ? '★ ' : '') + it.name),
           el('small', '', on ? (G ? 'tap again to open' : 'tap again to use it') : it.info || '')

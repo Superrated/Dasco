@@ -2478,11 +2478,15 @@ function menuSheet() {
     b.classList.add('menubox');
     b.append(
       el('h2', '', 'MENU'),
+      el('p', 'rankline', rankLine()),
       row(
         btn('＋ NEW GROOVE', () => newGrooveAsk(), 'gold'),
         btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')
       ),
-      btn('MY GROOVES', () => libSheet('grooves')),
+      row(
+        btn('MY GROOVES', () => libSheet('grooves')),
+        btn('🎬 MAKE A CLIP', () => clipSheet(), 'gold')
+      ),
       btn('⬇ EXPORT', () => exportAllAsk()),
       btn('BACKUP', () => backupSheet()),
       ...(prev

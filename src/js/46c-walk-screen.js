@@ -204,6 +204,7 @@ function dealFor(p) {
 }
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
 function goStep(i) {
+  nextGlow(false);
   if (S.walkSolo) walkSolo(null);
   S.walk.step = i;
   /* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */ if (

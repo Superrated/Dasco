@@ -108,6 +108,7 @@ function singSheet(again) {
         S.singHear = null;
         closeSheet();
         sgtSay('Kept on VOCAL ' + (i + 1) + '. It sings in your song. ⋯ MORE to style it.');
+        setTimeout(() => xpEarn('vocal'), 3500);
         refreshWalk();
       }, 'gold'),
       againB = btn('↻ AGAIN', () => {

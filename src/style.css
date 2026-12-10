@@ -6225,3 +6225,65 @@ header #bMenu {
     font-size: 16px;
   }
 }
+/* v1.442 the band walks in: a part's step flashes as it comes in; the next move glows */
+@keyframes walkin {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(233, 185, 73, 0.9);
+  }
+  30% {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 8px rgba(233, 185, 73, 0.5);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(233, 185, 73, 0);
+  }
+}
+#wsteps button.walkin {
+  animation: walkin 1.1s ease-out;
+}
+@keyframes nudge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(233, 185, 73, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(233, 185, 73, 0);
+  }
+}
+#wnext.nudge {
+  animation: nudge 1.4s ease-in-out infinite;
+}
+#box .rankline {
+  margin: -4px 0 8px;
+  color: #e9b949;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.librow .libname.hasleeve {
+  position: relative;
+  padding-left: 52px;
+}
+.librow .libname .sleeve {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  transform: translateY(-50%) rotate(-3deg);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+.librow .libname .sleeve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#box .clipout video {
+  display: block;
+  max-height: 34vh;
+  margin: 0 auto 8px;
+  border-radius: 10px;
+}

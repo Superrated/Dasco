@@ -14,6 +14,7 @@ function twist() {
     pick = [];
   while (pick.length < n && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   if (!pick.length) return sgtSay('Pick a few cards first, then TWIST.');
+  walkInEnd();
   TWIST_UNDO = snapGroove();
   const done = [];
   pick.forEach(p => {

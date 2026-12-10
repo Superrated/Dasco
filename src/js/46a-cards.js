@@ -823,6 +823,7 @@ function card(p, free) {
   return c;
 }
 function applyCard(c) {
+  nextGlow(true); /* v1.442 the next move glows */
   const P = S.players[c.p];
   if ((c.p === 'drums' || c.p === 'perc') && c.snd) kitWarm(c.p === 'drums' ? 'd' : 'p', c.snd);
   P.mor = null;
@@ -885,6 +886,7 @@ function applyCard(c) {
 }
 function pickCard(c) {
   ensureAudio();
+  walkInEnd();
   if (c.p === 'bpm') {
     pickBpm(c);
     return;
