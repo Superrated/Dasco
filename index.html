@@ -8407,7 +8407,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.600';
+const VERSION = '1.601';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -30886,7 +30886,10 @@ const STR_NAMES = {
   glidepad: 'gliding pad',
   countermel: 'counter melody',
   pizzost: 'pizzicato pattern',
-  phraseruns: 'phrase-end runs'
+  phraseruns: 'phrase-end runs',
+  violinrise: 'violin rise', celloanswer: 'cello answer', offentry: 'offbeat entry', contrary: 'contrary motion',
+  loftstab: 'loft stab', salsoul: 'salsoul', mutant: 'mutant', chopped: 'chopped', longfirst: 'long first',
+  borrowed: 'borrowed', answerfall: 'answer fall', tremanswer: 'tremolo answer'
 };
 
 /* ---------- cards ---------- */
@@ -38072,7 +38075,7 @@ function libPatterns(p) {
   if (p === 'hstr')
     return STR_STYLES.map((st, i) => ({
       id: 'hstr/pat/' + st,
-      name: STR_NAMES[st].toUpperCase(),
+      name: (STR_NAMES[st] || st).toUpperCase(),
       use: () => {
         S.kn = S.kn || {};
         S.kn.hstr = { ...(S.kn.hstr || {}), style: strKOf(i) };
