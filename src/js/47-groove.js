@@ -202,6 +202,13 @@ function bassCardPat(H) {
     }
     if (!on(s) || (k === 'stab' && s % 2)) return null;
     return { c: at(s) + (k === 'high' ? 1 : 0) };
+  }).map((e, i, A) => {
+    /* v1.513 card audit: bass-generated hooks inherited bassline leaps; smooth the contour to at most
+       3 chord tones from the previous hook note, so the shadow sings instead of jumping with the bass */
+    if (!e) return e;
+    const prev = A.slice(0, i).reverse().find(q => q);
+    if (prev && Math.abs(e.c - prev.c) > 3) e = { c: Math.max(0, Math.min(7, prev.c + (e.c > prev.c ? 3 : -3))) };
+    return e;
   });
 }
 function previewPat(c) {
@@ -322,7 +329,9 @@ function fitScore(c, pat) {
     total = bandTotal + mine;
   /* the hook and the chank are exempt: the guitar IS the disco chank track, dense by purpose (Wim). The pressure
      to thin out falls on keys and strings, who make room for it */
-  if (c.p !== 'lead' && c.p !== 'chank' && total > 24) x -= 0.07 * (total - 24);
+  /* v1.513 card audit: ARP-role hooks are comping (up to 16 notes/bar), not melody; they count in the budget */
+  const arpHook = c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP';
+  if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 24) x -= 0.07 * (total - 24);
   if (c.p === 'keys' && reached('chank') && pl.chank.pat && per(pl.chank.pat) > 8)
     x -= 0.9 * overlap(onsets(pat), onsets(pl.chank.pat, e => e.k === 'R' || e.k === 'r' || e.ln != null));
   if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
