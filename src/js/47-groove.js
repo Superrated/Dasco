@@ -546,10 +546,10 @@ function pickBonus(c) {
   /* v1.537 Wim: not a lot sounded like disco house. In house worlds the genre grammar deals first:
      offbeat bass, piano/memory stabs, looped hook figures, stab strings. */
   if (S.world === 'french' || S.world === 'ny') {
-    if (c.p === 'bass') x += /OFFBEAT|AFTER THE KICK|OCTAVE/.test(c.title) ? 0.35 : 0;
-    if (c.p === 'keys') x += /MEMORY|PIANO|STAB/.test(c.title) ? 0.35 : 0;
-    if (c.p === 'hstr') x += /STAB/.test(c.title) ? 0.3 : 0;
-    if (c.p === 'lead') x += /STAB|CALL|MOTIF/.test(c.title) ? 0.25 : 0;
+    if (c.p === 'bass') x += /OFFBEAT|AFTER THE KICK|OCTAVE/.test(c.title) ? 0.6 : 0; /* v1.565 house vibes missing */
+    if (c.p === 'keys') x += /MEMORY|PIANO|STAB/.test(c.title) ? 0.6 : 0; /* v1.565 house vibes missing */
+    if (c.p === 'hstr') x += /STAB/.test(c.title) ? 0.5 : 0;
+    if (c.p === 'lead') x += /STAB|CALL|MOTIF/.test(c.title) ? 0.45 : 0;
   }
   /* v1.533 hook sound era-lock: a hook patch from the groove's era deals first */
   try {
