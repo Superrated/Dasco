@@ -543,6 +543,8 @@ function pickBonus(c) {
   if (c.p === 'hstr' && /COUNTER|HOLDS/.test(c.title || '')) x -= 0.8;
   /* v1.569 bass is the star/composer: melodic basslines deal first, hook answers */
   if (c.p === 'bass') x += 0.25;
+  /* v1.587 bass rewrite: written melodic lines are the star */
+  if (c.p === 'bass' && /STRUT|FUNK|OCTAVE|WALKING|AFTER/.test(c.title || '')) x += 0.45;
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
   if (c.p === 'keys' && /PIANO|MEMORY|STATEMENT|GOSPEL/.test(c.title || '')) x += 0.3;
   /* v1.586 wild funky keyboard progression cards deal first */
