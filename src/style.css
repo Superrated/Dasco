@@ -1761,7 +1761,8 @@ input[type='range'] {
   position: relative;
   width: min(94vw, 460px);
   height: auto;
-  image-rendering: pixelated;
+  border-radius: 14px;
+  border: 1px solid var(--line);
 }
 #revbox {
   position: relative;
