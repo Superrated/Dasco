@@ -411,9 +411,12 @@ function dealFit(p) {
       bg,
       out.map(c => c.snd)
     );
-    if (bc) out[2] = bc;
+    /* v1.478 Wim: a bit less (100 grooves: the dealt hooks were sparser and less melodic than the library's): one in about 7 deals in 10,
+       a second one in about 3 in 10 (was always one, and a second 2 in 3) */
+    const useBc = bc && Math.random() < 0.7;
+    if (useBc) out[2] = bc;
     /* v1.463 Wim: deal them more often: two of the four hook cards are made from the bassline (two different ones) about 2 deals in 3 */
-    if (bc && Math.random() < 0.67) {
+    if (useBc && Math.random() < 0.3) {
       for (let k = 0; k < 6; k++) {
         const b2 = bassCard(
           bg,

@@ -342,7 +342,7 @@ function ensureAudio() {
     }
     if (p === 'drums') {
       const ls = BQ('lowshelf', 55, 0.7);
-      ls.gain.value = -2.5;
+      ls.gain.value = -4.5; /* v1.478 Wim: the kick's deep sub a bit less (20 renders: 20-60 Hz was the loudest band, 94% of it the kick) */
       {
         /* v1.334 Wim: kick too much, its 85 Hz lift removed (-2 dB). v1.433 the 0 dB filter that was left is gone too */
         n = n.connect(ls).connect(G(1.33));
