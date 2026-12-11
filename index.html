@@ -6590,13 +6590,16 @@ const nextIBlep = t => { const t1 = 0.5 * t, t2 = t1 * t1, t4 = t2 * t2; return 
 
 /* plaits::VariableShapeOscillator (no sync): shape 0 = triangle, 0.5 = saw, 1 = square */
 class VSO {
-  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; this.sync = 1; }
+  constructor() { this.ph = Math.random(); this.next = 0; this.ppw = 0.5; this.high = false; this.sync = 1; this.cSh = NaN; this.cSq = 0; this.cTri = 0; this.cPw = NaN; this.cSu = 0; this.cSd = 0; }
   tick(freq, pw, shape) {
     if (freq >= 0.25) { freq = 0.25; pw = 0.5; } else pw = clamp(pw, freq * 2, 1 - 2 * freq);
     /* v1.425 the first sample: the random start phase may already be past the pulse edge. Saying so here stops a false edge correction
        (it came out hundreds of times too big: a loud click on the first note after every engine start, now and then) */
     if (this.sync) { this.sync = 0; this.ppw = pw; this.high = this.ph >= pw; }
-    const sq = Math.max(shape - 0.5, 0) * 2, tri = Math.max(1 - shape * 2, 0), su = 1 / pw, sd = 1 / (1 - pw);
+    /* v1.471 the shape and pulse-width terms are only worked out again when they change (the same numbers, two divisions a sample saved) */
+    if (shape !== this.cSh) { this.cSh = shape; this.cSq = Math.max(shape - 0.5, 0) * 2; this.cTri = Math.max(1 - shape * 2, 0); }
+    if (pw !== this.cPw) { this.cPw = pw; this.cSu = 1 / pw; this.cSd = 1 / (1 - pw); }
+    const sq = this.cSq, tri = this.cTri, su = this.cSu, sd = this.cSd;
     let ths = this.next; let next = 0; this.ph += freq;
     for (;;) {
       if (!this.high) { if (this.ph < pw) break; const t = (this.ph - pw) / (this.ppw - pw + freq), ts = (su + sd) * freq * tri;
@@ -7003,9 +7006,9 @@ let HK_GS = 1;
 const blep = (t, dt) => { if (t < dt) { const x = t / dt; return x + x - x * x - 1; } if (t > 1 - dt) { const x = (t - 1) / dt; return x * x + x + x + 1; } return 0; };
 const ftanh = x => { if (x > 3) return 1; if (x < -3) return -1; const x2 = x * x; return x * (27 + x2) / (27 + 9 * x2); };
 class Ladder {
-  constructor() { this.s1 = this.s2 = this.s3 = this.s4 = 0; this.g = 0.1; this.k = 0; this.dr = 1; }
-  set(fn, res, drive) { this.g = Math.min(0.92, 1 - Math.exp(-2 * Math.PI * Math.min(fn, 0.45))); this.k = res * 3.9; this.dr = 1 + drive * 3; }
-  run(x) { const u = ftanh((x - this.k * this.s4) * this.dr) / Math.sqrt(this.dr), g = this.g;
+  constructor() { this.s1 = this.s2 = this.s3 = this.s4 = 0; this.g = 0.1; this.k = 0; this.dr = 1; this.sdr = 1; }
+  set(fn, res, drive) { this.g = Math.min(0.92, 1 - Math.exp(-2 * Math.PI * Math.min(fn, 0.45))); this.k = res * 3.9; this.dr = 1 + drive * 3; this.sdr = Math.sqrt(this.dr); /* v1.471 once per setting, not per sample */ }
+  run(x) { const u = ftanh((x - this.k * this.s4) * this.dr) / this.sdr, g = this.g;
     this.s1 += g * (u - this.s1); this.s2 += g * (this.s1 - this.s2); this.s3 += g * (this.s2 - this.s3); this.s4 += g * (this.s3 - this.s4);
     return this.s4 * (1 + this.k * 0.45); }
 }
@@ -7247,30 +7250,41 @@ class DiscoEngine extends AudioWorkletProcessor {
   process(inputs, outputs) {
     const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oL2 = outputs[3][1] || null, oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
     const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; this.quiet(outputs, true); return true; } this.bass.setup(n); this.chank.setup(n);
+    /* v1.471 ACTIVE LISTS: the sample loop only visits the voices that sound (it checked about 60 every sample). Same voices, same order: the same output */
+    this.act();
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
       while (this.q.length && this.q[0].t <= tNow) { const m = this.q.shift(); /* v1.192 after a stutter, notes that are more than 60 ms late are dropped (note-offs still apply), so the band never rushes to catch up */
-        if (tNow - m.t > 0.06 && !/Off$|^panic$|^hkcut$/.test(m.ev)) continue; try { this.apply(m); } catch (e) { /* one bad note must never silence the whole band */ } }
+        if (tNow - m.t > 0.06 && !/Off$|^panic$|^hkcut$/.test(m.ev)) continue; try { this.apply(m); } catch (e) { /* one bad note must never silence the whole band */ } this.actDirty = true; }
+      if (this.actDirty) this.act();
       const f = this.frame;
       if (this.bassOffAt && f >= this.bassOffAt) { this.bass.off(); this.bassOffAt = 0; }
       { const v = this.pb; let pbx = 0; if (v.env.stage) { if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } pbx = v.tick(); } oB[i] = this.bass.tick() + pbx; }
-      if (oK) { let k = 0; for (let j = 0; j < 12; j++) { const v = this.pk[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } k += v.tick(); } oK[i] = k; }
+      if (oK) { let k = 0; const A = this.aPk; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } k += v.tick(); } oK[i] = k; }
       this.chank.tick(f); oC[0][i] = this.chank.l; oC[1][i] = this.chank.r;
       let l = 0, r = 0, l2 = 0, r2 = 0;
-      for (let j = 0; j < 10; j++) { const v = this.str[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(v.fall ? 7 : 0, 0.35); } const x = v.tick(); if (v.bus) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
-      for (let h = 0; h < 4; h++) { const v = h === 0 ? this.hs : h === 1 ? this.hs2 : h === 2 ? this.hk : this.hk2; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); if (h < 2) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
-      for (let j = 0; j < 4; j++) { const v = this.hsx[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); l2 += x * (1 - v.pan); r2 += x * v.pan; }
-      for (let j = 0; j < 18; j++) { const v = this.ps[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick() * 0.5; l2 += x * (1 - v.pan); r2 += x * v.pan; }
+      { const A = this.aStr; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(v.fall ? 7 : 0, 0.35); } const x = v.tick(); if (v.bus) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
+      } { const A = this.aH; for (let q = 0, Q = A.n; q < Q; q++) { const h = A.h[q], v = A[q]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); if (h < 2) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
+      } { const A = this.aHsx; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); l2 += x * (1 - v.pan); r2 += x * v.pan; }
+      } { const A = this.aPs; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick() * 0.5; l2 += x * (1 - v.pan); r2 += x * v.pan; } }
       if (oH) { if (l2 !== 0 || r2 !== 0) this.ens2Idle = 0; else this.ens2Idle++; if (this.ens2Idle < 6000) { this.ens2.tick(l2, r2); oH[0][i] = this.s2L.lp(this.ens2.ol); oH[1][i] = this.s2R.lp(this.ens2.or); } else { oH[0][i] = 0; oH[1][i] = 0; } } else { l += l2; r += r2; }
       if (l !== 0 || r !== 0) this.ensIdle = 0; else this.ensIdle++;
       if (this.ensIdle < 6000) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
       if (this.lfoAmt && (f & 63) === 0) { this.lfo += 64 * 0.13 / SR; const c = this.strCut * Math.pow(2, this.lfoAmt * Math.sin(2 * Math.PI * this.lfo)); this.slpL.set(c, this.strQ); this.slpR.set(c, this.strQ); { const c2 = c * (this.hsCut || this.strCut) / this.strCut; this.s2L.set(c2, this.strQ); this.s2R.set(c2, this.strQ); } }
       oS[0][i] = l; oS[1][i] = r;
-      let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (v.ttl && v.age >= v.ttl && v.env.stage) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; for (let j = 0; j < 6; j++) { const v = this.hv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } for (let j = 0; j < 6; j++) { const v = this.dxv[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
+      let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (!v.env.stage) continue; /* v1.471 a silent lead voice adds 0: skipped */ if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; { const A = this.aHv; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } } { const A = this.aDx; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
       this.frame++;
     }
     this.quiet(outputs, false);
     return true;
+  }
+  /* v1.471 the voices that sound right now, in their fixed order (rebuilt at every block and after every note) */
+  act() {
+    this.actDirty = false;
+    if (!this.aPk) { const L = k => { const a = new Array(k); a.n = 0; return a; }; this.aPk = L(12); this.aStr = L(10); this.aH = L(4); this.aH.h = new Int8Array(4); this.aHsx = L(4); this.aPs = L(18); this.aHv = L(6); this.aDx = L(6); }
+    const fill = (A, src) => { let k = 0; for (let j = 0; j < src.length; j++) if (src[j].env.stage) A[k++] = src[j]; A.n = k; };
+    fill(this.aPk, this.pk); fill(this.aStr, this.str); fill(this.aHsx, this.hsx); fill(this.aPs, this.ps); fill(this.aHv, this.hv); fill(this.aDx, this.dxv);
+    const H = this.aH; let k = 0; const hh = [this.hs, this.hs2, this.hk, this.hk2]; for (let h = 0; h < 4; h++) if (hh[h].env.stage) { H[k] = hh[h]; H.h[k] = h; k++; } H.n = k;
   }
   /* v1.433 QUIET OUTPUTS: an output that has stayed at zero for 0.4 s is reported once; the main thread unplugs it, so the filters, chorus
      and effects behind it get real silence and the browser skips them. Any new note for that output plugs it back in before it plays */
@@ -7844,7 +7858,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.470';
+const VERSION = '1.471';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
