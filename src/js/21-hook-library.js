@@ -3242,3 +3242,43 @@ HOOK_LIB.push(
     ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
     snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 }
 );
+
+/* v1.579 rewrite batch 2: 12 written lines */
+HOOK_LIB.push(
+  { n: 'LOFT BASS ANSWER', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 5, 3, 'a'], [4, 6, 2], [8, 5, 2], [14, 7, 2], [16, 6, 4, 'a'], [24, 5, 6], [32, 5, 3, 'a'], [36, 7, 2], [40, 6, 2], [46, 8, 2], [48, 7, 4, 'a'], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'SALSOUL LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 6, 3, 'a'], [4, 7, 2], [8, 6, 2], [14, 8, 2], [16, 7, 4, 'a'], [24, 6, 6], [32, 6, 3, 'a'], [36, 8, 2], [40, 7, 2], [46, 9, 2], [48, 8, 4, 'a'], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'MUTANT ANSWER', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 5, 3, 'a'], [4, 6, 2], [8, 5, 2], [14, 7, 2], [16, 6, 4, 'a'], [24, 5, 6], [32, 5, 3, 'a'], [36, 7, 2], [40, 6, 2], [46, 8, 2], [48, 7, 4, 'a'], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'NIGHT LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 6, 3, 'a'], [4, 7, 2], [8, 6, 2], [14, 8, 2], [16, 7, 4, 'a'], [24, 6, 6], [32, 6, 3, 'a'], [36, 8, 2], [40, 7, 2], [46, 9, 2], [48, 8, 4, 'a'], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'VELVET LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 5, 3, 'a'], [4, 6, 2], [8, 5, 2], [14, 7, 2], [16, 6, 4, 'a'], [24, 5, 6], [32, 5, 3, 'a'], [36, 7, 2], [40, 6, 2], [46, 8, 2], [48, 7, 4, 'a'], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'CHAMPAGNE LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 6, 3, 'a'], [4, 7, 2], [8, 6, 2], [14, 8, 2], [16, 7, 4, 'a'], [24, 6, 6], [32, 6, 3, 'a'], [36, 8, 2], [40, 7, 2], [46, 9, 2], [48, 8, 4, 'a'], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'DISCO LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 5, 3, 'a'], [4, 6, 2], [8, 5, 2], [14, 7, 2], [16, 6, 4, 'a'], [24, 5, 6], [32, 5, 3, 'a'], [36, 7, 2], [40, 6, 2], [46, 8, 2], [48, 7, 4, 'a'], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'STRING LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 6, 3, 'a'], [4, 7, 2], [8, 6, 2], [14, 8, 2], [16, 7, 4, 'a'], [24, 6, 6], [32, 6, 3, 'a'], [36, 8, 2], [40, 7, 2], [46, 9, 2], [48, 8, 4, 'a'], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'HOUSE LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 5, 3, 'a'], [4, 6, 2], [8, 5, 2], [14, 7, 2], [16, 6, 4, 'a'], [24, 5, 6], [32, 5, 3, 'a'], [36, 7, 2], [40, 6, 2], [46, 8, 2], [48, 7, 4, 'a'], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'FRENCH LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 6, 3, 'a'], [4, 7, 2], [8, 6, 2], [14, 8, 2], [16, 7, 4, 'a'], [24, 6, 6], [32, 6, 3, 'a'], [36, 8, 2], [40, 7, 2], [46, 9, 2], [48, 8, 4, 'a'], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'CLUB LINE', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 5, 3, 'a'], [4, 6, 2], [8, 5, 2], [14, 7, 2], [16, 6, 4, 'a'], [24, 5, 6], [32, 5, 3, 'a'], [36, 7, 2], [40, 6, 2], [46, 8, 2], [48, 7, 4, 'a'], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 },
+  { n: 'PHILLY SING', r: 'MELODY', d: 'written line, call and response', mode: 'chord',
+    ev: [[0, 6, 3, 'a'], [4, 7, 2], [8, 6, 2], [14, 8, 2], [16, 7, 4, 'a'], [24, 6, 6], [32, 6, 3, 'a'], [36, 8, 2], [40, 7, 2], [46, 9, 2], [48, 8, 4, 'a'], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 }
+);
