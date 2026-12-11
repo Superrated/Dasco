@@ -706,7 +706,7 @@ function drawKnobs(p) {
       })
     );
   }
-  if (p === 'lead')
+  if (p === 'lead' && !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)) /* v1.633 no hum on shadow hooks */
     tools.append(
       kchip('act', '', '♪ NEW NOTES', () => {
         ensureAudio();
