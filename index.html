@@ -8386,7 +8386,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.513';
+const VERSION = '1.514';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -24013,6 +24013,30 @@ function chankHit(t, notes, kind, up, vel, len) {
       .slice(-2);
   /* muted chops on the top two strings, like a real disco player */ if (MI) {
     miPost({ t, ev: 'chank', notes: notes.slice().sort((a, b) => a - b), kind, up: !!up, vel, len });
+    return;
+  }
+  /* v1.514 PERF: muted chops are the most frequent voice in the app (~18/bar). The cheap path: one string
+     through one highpass plus the pick noise, no presence/lowpass pair. A mute has no body to shape. */
+  if (!acc && !S.wah) {
+    const g = G(0),
+      vv = (kind === 'd' ? 0.12 : 0.18) * vel;
+    g.gain.setValueAtTime(vv, t);
+    g.gain.setTargetAtTime(0, t + 0.012, 0.016);
+    const hp = BQ('highpass', 900);
+    hp.connect(g);
+    const m = Math.max(...notes),
+      s = ctx.createBufferSource();
+    s.buffer = ksSteel(m < 62 ? m + 12 : m, 1, 0.18);
+    s.connect(hp);
+    s.start(t);
+    s.stop(t + 0.3);
+    const n = noiseSrc(t, 0.03),
+      nb = BQ('bandpass', 3000, 0.8),
+      ng = G(0);
+    ng.gain.setValueAtTime(0.045, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.014);
+    n.connect(nb).connect(ng).connect(g);
+    g.connect(M.chankIn);
     return;
   }
   const g = G(0),
@@ -44312,7 +44336,7 @@ function schedStep(t) {
   if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
   setCi(x);
   try {
-    hookMeter();
+    if (x.s % 4 === 0) hookMeter(); /* v1.514 PERF: the hook lift only needs a few samples a bar, not every 16th */
   } catch (e) {
     quiet(e);
   }
@@ -52776,7 +52800,7 @@ function loop(now) {
     if (rc && !rc._drawn) drawRoll();
   }
   if (S.mode === 'walk' && !calm) {
-    if (frame % 2) drawSgt();
+    if (frame % (S.playing ? 4 : 2) === 0) drawSgt(); /* v1.514 PERF: Sgt at ~15 fps while playing, the scheduler gets the main thread */
     if ((S.wTweak || ['feel', 'sample'].includes(WALK[S.walk.step])) && frame % 3 === 0) drawRoll();
   }
   drawReveal(now);
