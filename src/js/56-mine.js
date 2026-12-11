@@ -2316,7 +2316,7 @@ function mineLive(b, p, W, O, rw, snap) {
     commit();
     toast('Last pass undone');
   });
-  const r = row(rec, er, un);
+  const r = row(rec, er, un, btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))); /* v1.648 hum in editor */
   r.classList.add('mlivectl');
   b.append(r);
   const hint = el(
