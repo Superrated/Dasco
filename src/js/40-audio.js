@@ -191,13 +191,13 @@ function ensureAudio() {
     9000,
     0.7
   );
-  M.air.gain.value = 0;
+  M.air.gain.value = 2; /* v1.508 above 8 kHz measured ~0% energy in the WAV render: the air shelf was at 0 */
   /* v0.185: +3 dB, the top end still measured dull */ M.tapeLP.disconnect();
   M.mBass = BQ('lowshelf', 110, 0.7);
   M.mBass.gain.value = -2;
   /* v1.0 mastering: the lows sat 3-4 dB too far above the mids and highs */ /* v1.0 reference check: +2 dB of deep sub below ~55 Hz */ M.mSub =
     BQ('lowshelf', 55, 0.7);
-  M.mSub.gain.value = 2; /* v1.0 MASTERING, matched to the 23 reference songs:
+  M.mSub.gain.value = -0.5; /* v1.508 10 WAV grooves: 20-60 Hz was 19-50% of energy; the tuned kick (root/fifth, >=42 Hz) and bass already own the sub, the +2 shelf only fed the limiter */ /* v1.0 MASTERING, matched to the 23 reference songs:
      - mid/side: the sides 3 dB quieter between about 300 Hz and 3 kHz (the mix was 0.2-0.25 wide there, the references 0.12-0.15), +2 dB of side air above 8 kHz; the middle untouched
      - the lows 2 dB down (below 110 Hz), +1 dB around 500 Hz, +1.5 dB around 900 Hz, +2.5 dB of presence around 5 kHz, the air 5 dB down at the knob's centre
      - 1.2 dB more into the limiter: crest 11 dB -> about 9.5 dB, as dense as a mastered club track */
@@ -210,7 +210,7 @@ function ensureAudio() {
       inv2 = G(-1),
       seq = BQ('peaking', 1000, 0.45),
       shi = BQ('highshelf', 8000, 0.7);
-    seq.gain.value = -3;
+    seq.gain.value = -1.5; /* v1.508 stereo measured narrow (corr 0.82-0.94): half the side cut */
     shi.gain.value = 2;
     M.mMid = BQ('peaking', 900, 0.6);
     M.mMid.gain.value = 1.5;
@@ -1914,13 +1914,17 @@ function hookOpen(t) {
   }
 }
 const PACK_TOP = packTab('top');
+/* v1.508 per-pack sub trim on the master mSub shelf, from the 10 WAV grooves: rink had 1% sub (its 808 kick
+   tunes higher), sunset/garage ~50%. The kick is tuned to root/fifth, so this trims distribution, not pitch. */
+const PACK_SUB = { rink: 2.5, paris: 0.5, modern: 0, philly: -0.5, munich: -1, italo: -1, cosmic: -1, garage: -1.5, jack: -1, sunset: -1.5, plateau: 0 };
 function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,
     tt = t || ctx.currentTime;
   const vi = typeof pkKn === 'function' ? pkKn('vibe') - 2 : 0; /* v1.124 VIBE: -2 SOFT .. +2 WILD: darker and drier, or brighter and bigger */
-  const tg = (PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2;
+  const tg = 1 + (PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2; /* v1.508 +1 dB base top lift (presence/air measured low) */
   M.topLift.gain.setTargetAtTime(tg, tt, 0.4);
+  if (M.mSub) M.mSub.gain.setTargetAtTime(-0.5 + (PACK_SUB[S.pack] || 0), tt, 0.4);
   topLiftRoute(tg, tt);
   if (M.plateOut) M.plateOut.gain.setTargetAtTime(0.45 * (1 + 0.22 * vi), tt, 0.4);
   if (M.echoOut) M.echoOut.gain.setTargetAtTime(0.8 * (1 + 0.18 * vi), tt, 0.4);
@@ -1936,7 +1940,7 @@ function topLiftSet(t) {
   if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
   if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
   /* v1.452 the band's level follows the energy curve (synBar, 50c-synergy.js) */
-  if (M.sideG) M.sideG.gain.setTargetAtTime(0.5 * SP[1], tt, 0.8);
+  if (M.sideG) M.sideG.gain.setTargetAtTime(0.56 * SP[1], tt, 0.8); /* v1.508 a touch wider */
 }
 const DRUM_DYN = { 0: 0.94, 1: 0.94, 2: 0.93, 3: 0.95, 4: 1, 5: 0.9, 6: 1.06, 7: 0.95, 8: 0.94 };
 const SEC_SPACE = { 2: [0.85, 0.9], 3: [0.85, 0.9], 5: [1.35, 1.1], 6: [1.1, 1.12] };
