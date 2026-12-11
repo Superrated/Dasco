@@ -907,18 +907,7 @@ function balance(pk) {
         return o;
       });
   }
-  {
-    const rings = g.filter(e => e && (e.k === 'R' || e.k === 'r')).length,
-      hitsG = g.filter(Boolean).length,
-      busyG = !P.chank.mute && (rings >= 14 || hitsG >= 26);
-    S.gtrBusy = busyG;
-    if (busyG && free('keys') && !SUSTAIN.has(keysKind()))
-      for (const which of ['pat', 'patB']) {
-        const K = P.keys[which];
-        if (!K || !K.some(Boolean)) continue;
-        P.keys[which] = K.map((e, s) => (s % 8 === 0 ? { len: 7, v: 0.8 } : null));
-      }
-  }
+  /* v1.620 Wim: chord stabs stay stabs when guitar busy */
   /* v1.0: busy drum hats (16ths) -> the shaker drops to 8ths and the tambourine to beats 2 and 4, so they don't fight the hats */
   const dh = (P.drums.pat || []).slice(0, 32).filter(e => e && (e.ch || e.ph || e.ho)).length;
   if (dh >= 12 && free('perc'))
