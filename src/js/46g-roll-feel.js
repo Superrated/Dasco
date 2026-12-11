@@ -96,6 +96,10 @@ function rollNotes(p, src) {
     }
     if (e.lock) for (let k = L0; k < out.length; k++) out[k].lock = 1;
   }
+  if (p === 'lead' && !out.length && typeof hookOf === 'function') {
+    const H = hookOf(S.players.lead && S.players.lead.f);
+    if (H && H.shadow) return rollNotes('bass').map(n => ({ ...n, m: n.m + 24 })); /* v1.632 shadow roll */
+  }
   return out;
 }
 let ROLL_MINE = null;
