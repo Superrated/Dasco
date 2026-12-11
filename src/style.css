@@ -6913,3 +6913,4 @@ header button { font-size: 13px; }
 #sheet .box { display: flex; flex-direction: column; }
 #sheet .box .row { flex: 1; align-items: stretch; }
 #sheet .box .row button { height: 100%; }
+.card { width: 100%; }
