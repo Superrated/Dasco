@@ -1130,7 +1130,8 @@ function styleKeyRow() {
     sc = [
       ['aeolian', 'MINOR'],
       ['dorian', 'DORIAN'],
-      ['ionian', 'MAJOR']
+      ['ionian', 'MAJOR'],
+      ['mixolydian', 'MIXO']
     ],
     setK = (key, scale) => {
       pickKey({ p: 'key', key, scale, title: nnFor(key, key, scale) + ' ' + SCALES[scale].n, rs: 1 }, true);
