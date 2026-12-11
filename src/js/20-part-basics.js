@@ -479,7 +479,12 @@ const STR_STYLES = [
   'soar',
   'octanswer',
   'highhold',
-  'octwalk'
+  'octwalk',
+  /* v1.475 Wim: clear roles per card, voice leading and a countermelody (the cards before stay) */
+  'glidepad',
+  'countermel',
+  'pizzost',
+  'phraseruns'
 ];
 const STR_N0 = 32,
   strByK = k =>

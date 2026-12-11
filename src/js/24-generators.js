@@ -460,6 +460,19 @@ const GEN = {
       L(54, 8, 1, { ap: 2, nine: 1 });
       L(55, 8, 1, { ap: 1, nine: 1 });
       L(56, 8, 8, { nine: 1, slide: 1 });
+    } else if (st === 'glidepad') {
+      /* v1.475 GLIDING PAD: one held chord, kept going bar by bar; on a change its voices move one at a time (strGlidePad) */
+      p[0] = { t: 'gpad' };
+      p[16] = { t: 'gpad' };
+    } else if (st === 'countermel') {
+      /* v1.475 COUNTER MELODY: a slow stepwise line in whole and half notes against the hook (strCounter decides each note) */
+      [0, 8, 16, 24].forEach(s => (p[s] = { t: 'cm', strong: s % 16 === 0 }));
+    } else if (st === 'pizzost') p = strOst('ost', r) /* v1.475 PIZZICATO PATTERN: the ostinato, plucked (the card's sound) */;
+    else if (st === 'phraseruns') {
+      /* v1.475 RUNS AT PHRASE ENDS: nothing else, a short run up into bar 3 and a long one into the next phrase */
+      p = Array(64).fill(null);
+      for (let k = 0; k < 4; k++) p[28 + k] = { t: 'run', i: 9 + k };
+      for (let k = 0; k < 8; k++) p[56 + k] = { t: 'run', i: 7 + k };
     } else p = strWritten('line', r, true);
     if (p.length < 64) p = str4(st, p, r);
     /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */

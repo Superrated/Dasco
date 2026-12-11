@@ -4996,22 +4996,36 @@ details.adv summary {
 .choptile.fam-gate {
   border-top: 2px solid #a79be0;
 }
-/* strings style list: four groups, three columns, no pattern strip, fits a 360 px phone without scrolling */
+/* strings style list: four groups, no pattern strip, fits a 360 px phone without scrolling
+   (v1.475: 41 styles, four to a row, compact; it had grown past the screen) */
+#box.strbox {
+  gap: 4px;
+}
 #box.strbox .strgrp {
   font-size: 11px;
   letter-spacing: 0.14em;
   opacity: 0.6;
-  margin: 5px 0 0;
+  margin: 2px 0 0;
   font-weight: 700;
 }
-#box.strbox .rhygrid {
-  margin: 3px 0 4px;
+#box.strbox .rhygrid,
+#box.strbox .rhygrid.rhy3 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  margin: 2px 0 3px;
 }
-#box.strbox .rhygrid button {
-  min-height: 30px;
+#box.rhybox.strbox .rhygrid.rhy3 button {
+  min-height: 0;
+  height: 32px;
+  padding: 1px 2px;
+  gap: 0;
 }
-#box.strbox .rhygrid b {
-  font-size: 11px;
+#box.rhybox.strbox .rhygrid.rhy3 b {
+  font-size: 10px;
+  line-height: 1.05;
+}
+#box.strbox .minehint {
+  margin: 0 0 2px;
 }
 
 /* v1.0 MY GROOVES: one name button and one ⋯ per row; ask rows for rename and delete */

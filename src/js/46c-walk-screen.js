@@ -673,10 +673,10 @@ function sndSheet(p) {
 }
 /* ---------- strings: the style list ---------- */
 const STR_GROUPS = [
-  ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell']],
+  ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell', 'glidepad']],
   ['HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll']],
-  ['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'climb', 'descend', 'discooct', 'octpulse', 'runs']],
-  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'falls', 'offfalls', 'rain']]
+  ['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'countermel', 'climb', 'descend', 'discooct', 'octpulse', 'runs', 'phraseruns']],
+  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'pizzost', 'falls', 'offfalls', 'rain']]
 ];
 const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost']);
 function strStyleNow() {

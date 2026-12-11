@@ -363,9 +363,11 @@ function dealFit(p) {
         ? c.f.style
         : c.p === 'lead'
           ? (c.f.hook ?? c.title)
-          : c.p === 'perc' || c.p === 'hstr'
-            ? c.title + c.sub
-            : c.title;
+          : c.p === 'hstr'
+            ? strRole(c) /* v1.475 four string cards, four different roles */
+            : c.p === 'perc'
+              ? c.title + c.sub
+              : c.title;
   for (const pass of [0, 1])
     for (const c of C) {
       if (out.length >= 3) break;
@@ -442,6 +444,18 @@ function dealFit(p) {
         ' · ' +
         (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
     };
+  }
+  /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place */
+  if (p === 'hstr' && !out.some(c => c.f && c.f.style === 'countermel') && Math.random() < 0.33) {
+    const k = out.findIndex(c => strRole(c) === 'line' && !c.mem && !c.mine);
+    if (k >= 0)
+      for (let t = 0; t < 200; t++) {
+        const c = card('hstr', false);
+        if (c.f && c.f.style === 'countermel') {
+          out[k] = c;
+          break;
+        }
+      }
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so two of the four chord cards keep it (they choose the

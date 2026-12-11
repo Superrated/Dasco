@@ -1,0 +1,254 @@
+/* v1.475 STRINGS WITH THE CHORDS (Wim: the strings arrived a beat late or an 8th early, or held over the chord change before resolving).
+   1. A held string note moves to the new chord exactly on the change: it glides to the nearest note of the new chord (no new bow),
+      the Mutable strings through 'strMv', the high line (hsNote) with a slide. Passing chords (the half step before a change) are skipped:
+      the strings hold their chord and move on the real change; chords and bass still play the passing chord.
+   2. A hit or stab within an 8th before a change plays the new chord (a push lands on the chord it pushes to).
+   3. A swell written on a change starts an 8th early with the new chord, so it is full on the change instead of fading in late.
+   4. Every string chord is voiced as close as it can to the one before (the voices move a little, not as a block).
+   S.strFollowOff (dev, MENU) switches 1-4 off for the A/B. The new cards below always work the same way. */
+const STRF = { held: [], last: null, lastV: null, id: 0, skipAt: -1, pad: null, cm: null };
+const strfOn = () => !S.strFollowOff;
+const strPc = m => ((m % 12) + 12) % 12;
+/* the strings' chord now: a passing chord (CH[14]) keeps the chord before it */
+function strCi(x) {
+  return x.ci === 14 ? (STRF.last ?? x.nci) : x.ci;
+}
+/* the chord k steps ahead, worked out without touching the step being played (setCi rewrites CH[14] for passing chords) */
+function strChordAhead(x, k) {
+  const keep = CH[14] ? { ...CH[14] } : null,
+    y = { bar: x.bar, bs: x.bs + k, track: x.track, b: x.b };
+  if (y.bs >= 16) {
+    y.bar++;
+    y.bs -= 16;
+  }
+  try {
+    setCi(y);
+  } catch (e) {
+    quiet(e);
+    return x.ci;
+  } finally {
+    if (keep) CH[14] = keep;
+  }
+  return y.ci === 14 ? null : y.ci;
+}
+/* the notes of a chord nearest to each note, each voice on its own note where it can (voice leading) */
+function strLeadTo(notes, ci) {
+  const pcs = [...new Set(chordNotes(ci, 60, true).map(strPc))],
+    out = [];
+  for (const m of notes) {
+    const C = [];
+    for (let q = m - 6; q <= m + 6; q++) if (pcs.includes(strPc(q))) C.push(q);
+    C.sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || a - b);
+    out.push(C.find(q => !out.includes(q)) ?? C[0] ?? m);
+  }
+  return out;
+}
+/* 4. a chord voiced as close as it can be to the last string chord: same notes, the inversion and octave that move least */
+function strVoiceLead(n) {
+  const P = STRF.lastV;
+  if (!strfOn() || !P || !P.length || !n || n.length < 2) {
+    if (n && n.length) STRF.lastV = n;
+    return n;
+  }
+  const srt = a => [...a].sort((x, y) => x - y),
+    p = srt(P),
+    cost = c => {
+      const a = srt(c);
+      let s = 0;
+      for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - p[Math.min(p.length - 1, Math.round((i * (p.length - 1)) / Math.max(1, a.length - 1)))]);
+      return s;
+    },
+    top0 = Math.max(...n);
+  let v = srt(n),
+    best = n,
+    bc = 1e9;
+  for (let r = 0; r < v.length; r++) {
+    for (const sh of [-12, 0, 12]) {
+      const c = v.map(m => m + sh),
+        lo = Math.min(...c),
+        hi = Math.max(...c);
+      if (lo < 55 || hi > 93) continue;
+      const k = cost(c) + Math.abs(hi - top0) * 0.15; /* a little pull back to where the card voiced it, so it never wanders off */
+      if (k < bc) {
+        bc = k;
+        best = c;
+      }
+    }
+    v = [...v.slice(1), v[0] + 12];
+  }
+  STRF.lastV = best;
+  return best;
+}
+/* a held chord on the strings that can follow the changes: keysNote with an id, remembered until it ends */
+function strHeld(t, notes, len, o, stagger) {
+  if (!MI || !strfOn()) return keysNote(t, notes, len, o);
+  const id = 's' + ++STRF.id;
+  keysNote(t, notes, len, { ...o, sid: id });
+  const end = t + len * (stagger ? 1 : 0.95);
+  STRF.held.push({ kind: 'mi', id, notes: notes.slice(), end, stagger });
+  if (o.swell && strP().pk && strP().sh) STRF.held.push({ kind: 'mi', id: id + 'h', notes: notes.map(m => m + 12), end, stagger });
+  return id;
+}
+/* a held note on the high line, remembered so it can follow the change */
+function strHeldLine(t, notes, len, vels) {
+  if (!strfOn()) return;
+  STRF.held.push({ kind: 'hs', notes: notes.slice(), vels, end: t + len * 0.9 * Math.min(1, kn('hstr', 'len', 1)) });
+}
+/* nothing carries over from an earlier play: a new sound engine (an export, a restart) or a gap in the steps (stop, then play) starts afresh */
+function strFresh(t) {
+  if (STRF.ctx === ctx && STRF.lastT != null && t >= STRF.lastT - 0.01 && t - STRF.lastT < 1) {
+    STRF.lastT = t;
+    return;
+  }
+  Object.assign(STRF, { ctx, lastT: t, held: [], last: null, lastV: null, skipAt: -1, pad: null, cm: null });
+}
+/* called by the string player every step, before the step's own note: on a chord change, the held notes move to the new chord */
+function strFollow(x, t, d) {
+  strFresh(t);
+  const c = strCi(x);
+  if (STRF.last == null || !S.playing) {
+    STRF.last = c;
+    return false;
+  }
+  STRF.held = STRF.held.filter(h => h.end > t + d);
+  if (c === STRF.last) return false;
+  STRF.last = c;
+  const P = STRF.pad;
+  for (const h of STRF.held) {
+    const nn = strLeadTo(h.notes, c);
+    if (h.kind === 'mi') {
+      if (h.stagger) {
+        /* GLIDING PAD: the voices that move go one after another, an 8th apart, the smallest move first */
+        const mv = nn.map((m, i) => [i, m, Math.abs(m - h.notes[i])]).filter(a => a[2]).sort((a, b) => a[2] - b[2]);
+        mv.forEach(([i, m], k) => miPost({ t: t + k * 2 * d, ev: 'strMv', id: h.id, i, m, g: 0.09 }));
+      } else nn.forEach((m, i) => m !== h.notes[i] && miPost({ t, ev: 'strMv', id: h.id, i, m, g: 0.025 }));
+    } else if (h.kind === 'hs' && strfOn()) nn.forEach((m, i) => m !== h.notes[i] && hsNote(t, m, h.end - t, 1, (h.vels || [])[i]));
+    h.notes = nn;
+  }
+  if (P && P.end > t) P.notes = (STRF.held.find(h => h.id === P.id) || P).notes;
+  return true;
+}
+/* the step's chord for a string note: a hit or stab within an 8th before a change pushes to the new chord */
+function strCiFor(x, e) {
+  const c = strCi(x);
+  if (!strfOn() || !e || !(e.t === 'hit' || e.t === 'stab' || e.t === 'trem')) return c;
+  for (const k of [1, 2]) {
+    const a = strChordAhead(x, k);
+    if (a != null && a !== c) return a;
+  }
+  return c;
+}
+/* a swell written on a change, an 8th from now: start it now with the new chord. Returns true when it did */
+function strSwellEarly(x, t, d) {
+  if (!strfOn()) return false;
+  const P = x.pat('hstr'),
+    e = P && P.length ? P[(x.s + 2) % P.length] : null;
+  if (!e || e.t !== 'swell') return false;
+  const c = strCi(x),
+    a1 = strChordAhead(x, 1),
+    a2 = strChordAhead(x, 2);
+  if (a2 == null || a2 === c || (a1 != null && a1 !== c)) return false;
+  STRF.skipAt = S.abs + 2;
+  playStr({ ...e, len: (e.len || 8) + 2 }, t, d, a2, a2);
+  return true;
+}
+
+/* ---------- v1.475 four new string cards (the cards before stay as they are) ---------- */
+/* GLIDING PAD: a held chord the whole time; on a change the voices that move go one at a time, an 8th apart, gliding */
+function strGlidePad(t, d, ci) {
+  const P = STRF.pad,
+    len = 16 * d * 1.04 + 0.05,
+    SP = strP(),
+    w = kn('hstr', 'width', 0.3);
+  if (P && P.end > t && MI) {
+    /* the pad is still held: keep it going for one more bar (the notes stay, the chord change already moved them) */
+    P.notes.forEach((m, i) => miPost({ t, ev: 'strMv', id: P.id, i, m, g: 0.09, len: len + 0.05 }));
+    P.end = t + len;
+    const h = STRF.held.find(h => h.id === P.id);
+    if (h) h.end = P.end;
+    return;
+  }
+  let n = strVoiceLeadPad(strNotes(ci, w), ci);
+  const was = S.strFollowOff;
+  S.strFollowOff = false; /* the gliding pad always glides */
+  const id = strHeld(t, n, len, { forceStr: 1, reg: SP.reg, a: 0.35, lv: strLv('sw') }, true);
+  S.strFollowOff = was;
+  STRF.pad = { id, notes: n, end: t + len };
+}
+function strVoiceLeadPad(n, ci) {
+  const P = STRF.pad;
+  if (!P || !P.notes) return n;
+  const c = strLeadTo(P.notes, ci);
+  return c.length === n.length ? c : n;
+}
+/* COUNTER MELODY: a slow line of its own, whole and half notes, moving by step against the hook. On the bar a chord note; it moves while the
+   hook rests and holds while the hook plays, going the other way to the hook's last move. Played on the high line (one bowed section) */
+function strHookNow(t, d) {
+  const L = SOUNDING.filter(o => o[0] === 'lead' && o[1] > t - 8 * d && o[1] <= t + 0.01);
+  if (!L.length) return { busy: false, dir: 0 };
+  const a = L.at(-1)[3],
+    b = L.length > 1 ? L.at(-2)[3] : a;
+  return { busy: true, dir: Math.sign(a - b) };
+}
+function strCounter(t, d, ci, strong) {
+  const cm = STRF.cm || (STRF.cm = { m: null, end: 0, dir: -1 }),
+    pcs = [...new Set(chordNotes(ci, 60, true).map(strPc))],
+    sc = (SCALES[S.scale] || SCALES.aeolian).s.map(q => (q + S.key) % 12),
+    H = strHookNow(t, d),
+    lo = 62,
+    hi = 81,
+    tone = q => pcs.includes(strPc(q));
+  let m = cm.m;
+  if (H.dir) cm.dir = -H.dir; /* against the hook */
+  if (m != null && m >= hi - 3) cm.dir = -1; /* and back towards the middle near the edges */
+  else if (m != null && m <= lo + 3) cm.dir = 1;
+  const step = (from, dir, needTone) => {
+    for (let q = from + dir; Math.abs(q - from) <= 4; q += dir) if ((needTone ? tone(q) : sc.includes(strPc(q)))) return q;
+    return null;
+  };
+  let play = false;
+  if (m == null || m < lo || m > hi) {
+    m = strLeadTo([72], ci)[0];
+    play = true;
+  } else if (!tone(m) && strong) {
+    /* the new chord: onto its nearest note, by step in the line's direction where it can */
+    m = step(m, cm.dir, true) ?? strLeadTo([m], ci)[0];
+    play = true;
+  } else if (!H.busy) {
+    /* the hook rests: the line moves, a chord note on the bar, a scale step on beat 3 */
+    let q = step(m, cm.dir, strong);
+    if (q == null || q < lo || q > hi) {
+      cm.dir = -cm.dir;
+      q = step(m, cm.dir, strong);
+    }
+    if (q != null) {
+      m = q;
+      play = true;
+    }
+  } else if (!tone(m)) {
+    /* a passing note under a busy hook resolves */
+    m = strLeadTo([m], ci)[0];
+    play = true;
+  }
+  if (!play && cm.end - t < 2 * d) play = true; /* the held note is about to end: bowed again, smoothly */
+  if (!play) return;
+  const len = 16 * d;
+  hsNote(t, m, len, cm.m != null ? 1 : 0, strong ? 0.9 : 0.8);
+  cm.m = m;
+  cm.end = t + len * 0.9 * Math.min(1, kn('hstr', 'len', 1));
+}
+/* the roles a string card can have: the four on the strings step are four different ones */
+const STR_ROLE = {
+  pad: ['swell', 'held', 'bloom', 'susrep', 'swelldrop', 'callswell', 'swellhit', 'trem', 'tremrise', 'tremgate', 'glidepad'],
+  high: ['highhold', 'soar', 'pedal'],
+  stabs: ['stab', 'offbeat', 'pushed', 'dotted', 'clave', 'twostabs', 'quarter', 'octpulse', 'discooct', 'falls', 'offfalls', 'rain'],
+  runs: ['runs', 'roll', 'phraseruns'],
+  line: ['line', 'answer', 'climb', 'descend', 'counter', 'octanswer', 'octwalk', 'ost', 'fastost', 'slowost', 'countermel']
+};
+function strRole(c) {
+  if (!c || !c.f) return 'line';
+  if (c.f.fromBass) return 'bass';
+  if (c.f.style === 'pizzost' || c.snd === 'pizz') return 'pizz';
+  for (const r in STR_ROLE) if (STR_ROLE[r].includes(c.f.style)) return r;
+  return 'line';
+}

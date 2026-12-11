@@ -108,6 +108,7 @@ const SONG_KEYS = [
    device settings kept elsewhere. Every key of S must be in SONG_KEYS (saved) or here; the test every_setting_is_saved_or_session fails otherwise,
    so a new setting can no longer be forgotten when a groove is saved. A new key: put it in SONG_KEYS if it is part of the music, here if it is not. */
 const SESSION_KEYS = [
+  'strFollowOff' /* v1.475 dev A/B of the strings following the chords */,
   '_bloomWas',
   'abs',
   'alt',

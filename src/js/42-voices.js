@@ -645,6 +645,7 @@ function keysNote(t, notes, len, o) {
       miPost({
         t,
         ev: 'ps',
+        id: o.sid ? o.sid + 'h' : undefined /* v1.475 */,
         notes: notes.map(m => m + 12),
         len,
         kind: strP().pk,
@@ -655,6 +656,7 @@ function keysNote(t, notes, len, o) {
     miPost({
       t,
       ev: 'ps',
+      id: o.sid /* v1.475 */,
       notes,
       len: Math.max(len, stab ? 0.16 : len),
       kind: strP().pk,
@@ -690,6 +692,7 @@ function keysNote(t, notes, len, o) {
         ? {
             t,
             ev: 'str',
+            id: o && o.sid /* v1.475 */,
             bus,
             notes,
             a: o.trem ? 0.02 : o.forceStr ? strAtt(0.006) : 0.006,
@@ -704,6 +707,7 @@ function keysNote(t, notes, len, o) {
         : {
             t,
             ev: 'str',
+            id: o && o.sid /* v1.475 */,
             bus,
             notes,
             a: o.a ?? (pad ? 0.45 : o.swell ? 0.35 : E === 'strings' && !o.forceStr ? 0.22 : 0.14),

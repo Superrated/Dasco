@@ -757,10 +757,10 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
   cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
-  strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc) {
-    orc = STR_V2 && orc && bus;
+  strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
+    orc = STR_V2 && orc && bus; let si = 0;
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
-      v.on(m, a, d, s, r, reg, gain, false, orc); v.vibDepth = orc ? 0.1 : 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw || orc ? 1 : 0;
+      v.on(m, a, d, s, r, reg, gain, false, orc); v.sid = sid; v.si = si++; /* v1.475 a held note the page can move (strMv) */ v.vibDepth = orc ? 0.1 : 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw || orc ? 1 : 0;
       if (bendFrom) { v.bend = 0; v.bendT = bendFrom; v.bk = 1 - Math.exp(-1 / (0.45 * SR / 3)); } }
   }
   apply(e) {
@@ -768,8 +768,12 @@ class DiscoEngine extends AudioWorkletProcessor {
     if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
     else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len);
-    else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc);
-    else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
+    else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc, e.id);
+    /* v1.475 STRINGS MOVE WITH THE CHORDS: a held string note (str or Plaits strings) glides to a new note in e.g seconds, no new bow;
+       e.i picks one voice of the chord (the gliding pad moves them one at a time), e.len (s) sets how much longer it holds */
+    else if (ev === 'strMv') { const mv = v => { if (v.sid !== e.id || !v.env.stage || v.env.stage === 3 || (e.i != null && v.si !== e.i)) return; v.target = mtoh(e.m); v.glide = 1 - Math.exp(-1 / (Math.max(0.002, e.g || 0.03) * SR)); if (e.len != null) v.ttl = v.age + Math.max(1, Math.round(e.len * SR)); }; this.str.forEach(mv); this.ps.forEach(mv); }
+    else if (ev === 'strOff') { const off = v => { if (v.sid === e.id && v.env.stage) { v.ttl = 0; v.off(); } }; this.str.forEach(off); this.ps.forEach(off); }
+    else if (ev === 'ps') { let si = 0; for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); v.sid = e.id; v.si = si++; if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
     else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       /* v1.0 SECTION: 4 more players, each a little out of tune (a new random few cents every note), a little late (0-30 ms), with its own vibrato speed and depth and its own seat left to right */

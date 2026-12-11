@@ -5015,22 +5015,36 @@ details.adv summary {
 .choptile.fam-gate {
   border-top: 2px solid #a79be0;
 }
-/* strings style list: four groups, three columns, no pattern strip, fits a 360 px phone without scrolling */
+/* strings style list: four groups, no pattern strip, fits a 360 px phone without scrolling
+   (v1.475: 41 styles, four to a row, compact; it had grown past the screen) */
+#box.strbox {
+  gap: 4px;
+}
 #box.strbox .strgrp {
   font-size: 11px;
   letter-spacing: 0.14em;
   opacity: 0.6;
-  margin: 5px 0 0;
+  margin: 2px 0 0;
   font-weight: 700;
 }
-#box.strbox .rhygrid {
-  margin: 3px 0 4px;
+#box.strbox .rhygrid,
+#box.strbox .rhygrid.rhy3 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  margin: 2px 0 3px;
 }
-#box.strbox .rhygrid button {
-  min-height: 30px;
+#box.rhybox.strbox .rhygrid.rhy3 button {
+  min-height: 0;
+  height: 32px;
+  padding: 1px 2px;
+  gap: 0;
 }
-#box.strbox .rhygrid b {
-  font-size: 11px;
+#box.rhybox.strbox .rhygrid.rhy3 b {
+  font-size: 10px;
+  line-height: 1.05;
+}
+#box.strbox .minehint {
+  margin: 0 0 2px;
 }
 
 /* v1.0 MY GROOVES: one name button and one ⋯ per row; ask rows for rename and delete */
@@ -7206,10 +7220,10 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
   cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
-  strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc) {
-    orc = STR_V2 && orc && bus;
+  strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
+    orc = STR_V2 && orc && bus; let si = 0;
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
-      v.on(m, a, d, s, r, reg, gain, false, orc); v.vibDepth = orc ? 0.1 : 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw || orc ? 1 : 0;
+      v.on(m, a, d, s, r, reg, gain, false, orc); v.sid = sid; v.si = si++; /* v1.475 a held note the page can move (strMv) */ v.vibDepth = orc ? 0.1 : 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw || orc ? 1 : 0;
       if (bendFrom) { v.bend = 0; v.bendT = bendFrom; v.bk = 1 - Math.exp(-1 / (0.45 * SR / 3)); } }
   }
   apply(e) {
@@ -7217,8 +7231,12 @@ class DiscoEngine extends AudioWorkletProcessor {
     if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
     else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len);
-    else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc);
-    else if (ev === 'ps') { for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
+    else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc, e.id);
+    /* v1.475 STRINGS MOVE WITH THE CHORDS: a held string note (str or Plaits strings) glides to a new note in e.g seconds, no new bow;
+       e.i picks one voice of the chord (the gliding pad moves them one at a time), e.len (s) sets how much longer it holds */
+    else if (ev === 'strMv') { const mv = v => { if (v.sid !== e.id || !v.env.stage || v.env.stage === 3 || (e.i != null && v.si !== e.i)) return; v.target = mtoh(e.m); v.glide = 1 - Math.exp(-1 / (Math.max(0.002, e.g || 0.03) * SR)); if (e.len != null) v.ttl = v.age + Math.max(1, Math.round(e.len * SR)); }; this.str.forEach(mv); this.ps.forEach(mv); }
+    else if (ev === 'strOff') { const off = v => { if (v.sid === e.id && v.env.stage) { v.ttl = 0; v.off(); } }; this.str.forEach(off); this.ps.forEach(off); }
+    else if (ev === 'ps') { let si = 0; for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); v.sid = e.id; v.si = si++; if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
     else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       /* v1.0 SECTION: 4 more players, each a little out of tune (a new random few cents every note), a little late (0-30 ms), with its own vibrato speed and depth and its own seat left to right */
@@ -7862,7 +7880,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.474';
+const VERSION = '1.475';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -8883,7 +8901,12 @@ const STR_STYLES = [
   'soar',
   'octanswer',
   'highhold',
-  'octwalk'
+  'octwalk',
+  /* v1.475 Wim: clear roles per card, voice leading and a countermelody (the cards before stay) */
+  'glidepad',
+  'countermel',
+  'pizzost',
+  'phraseruns'
 ];
 const STR_N0 = 32,
   strByK = k =>
@@ -13060,6 +13083,14 @@ function str4(st, p, r) {
       clr(58, 64);
       hits([60]);
     },
+    /* v1.475 the new cards keep their own 4 bars */
+    glidepad() {},
+    countermel() {},
+    pizzost() {
+      clr(58, 64);
+      hits([60]);
+    },
+    phraseruns() {},
     line() {
       clr(32, 64);
       let i = (p[26] && p[26].i) || 11;
@@ -13813,6 +13844,19 @@ const GEN = {
       L(54, 8, 1, { ap: 2, nine: 1 });
       L(55, 8, 1, { ap: 1, nine: 1 });
       L(56, 8, 8, { nine: 1, slide: 1 });
+    } else if (st === 'glidepad') {
+      /* v1.475 GLIDING PAD: one held chord, kept going bar by bar; on a change its voices move one at a time (strGlidePad) */
+      p[0] = { t: 'gpad' };
+      p[16] = { t: 'gpad' };
+    } else if (st === 'countermel') {
+      /* v1.475 COUNTER MELODY: a slow stepwise line in whole and half notes against the hook (strCounter decides each note) */
+      [0, 8, 16, 24].forEach(s => (p[s] = { t: 'cm', strong: s % 16 === 0 }));
+    } else if (st === 'pizzost') p = strOst('ost', r) /* v1.475 PIZZICATO PATTERN: the ostinato, plucked (the card's sound) */;
+    else if (st === 'phraseruns') {
+      /* v1.475 RUNS AT PHRASE ENDS: nothing else, a short run up into bar 3 and a long one into the next phrase */
+      p = Array(64).fill(null);
+      for (let k = 0; k < 4; k++) p[28 + k] = { t: 'run', i: 9 + k };
+      for (let k = 0; k < 8; k++) p[56 + k] = { t: 'run', i: 7 + k };
     } else p = strWritten('line', r, true);
     if (p.length < 64) p = str4(st, p, r);
     /* RUNS: a 16th scale run up into the next phrase, and a falling string drop at the end */
@@ -23422,6 +23466,7 @@ function keysNote(t, notes, len, o) {
       miPost({
         t,
         ev: 'ps',
+        id: o.sid ? o.sid + 'h' : undefined /* v1.475 */,
         notes: notes.map(m => m + 12),
         len,
         kind: strP().pk,
@@ -23432,6 +23477,7 @@ function keysNote(t, notes, len, o) {
     miPost({
       t,
       ev: 'ps',
+      id: o.sid /* v1.475 */,
       notes,
       len: Math.max(len, stab ? 0.16 : len),
       kind: strP().pk,
@@ -23467,6 +23513,7 @@ function keysNote(t, notes, len, o) {
         ? {
             t,
             ev: 'str',
+            id: o && o.sid /* v1.475 */,
             bus,
             notes,
             a: o.trem ? 0.02 : o.forceStr ? strAtt(0.006) : 0.006,
@@ -23481,6 +23528,7 @@ function keysNote(t, notes, len, o) {
         : {
             t,
             ev: 'str',
+            id: o && o.sid /* v1.475 */,
             bus,
             notes,
             a: o.a ?? (pad ? 0.45 : o.swell ? 0.35 : E === 'strings' && !o.forceStr ? 0.22 : 0.14),
@@ -29585,7 +29633,11 @@ const STR_NAMES = {
   soar: 'soaring octaves',
   octanswer: 'octave answer',
   highhold: 'high held note',
-  octwalk: 'walking octaves'
+  octwalk: 'walking octaves',
+  glidepad: 'gliding pad',
+  countermel: 'counter melody',
+  pizzost: 'pizzicato pattern',
+  phraseruns: 'phrase-end runs'
 };
 
 /* ---------- cards ---------- */
@@ -30080,7 +30132,7 @@ function card(p, free) {
   } else if (p === 'hstr') {
     /* v1.413 Wim: too many string cards were chords. now about 6 in 10 string cards are lines */
     const SW = st => (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
-      wOf = st => ({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8 })[SW(st)] || 1,
+      wOf = st => (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8 })[SW(st)] || 1) * ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1) /* v1.475 the new cards come up often enough to be heard */,
       L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
     let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
       st = L[0];
@@ -30089,6 +30141,8 @@ function card(p, free) {
       break;
     }
     c.f = { style: st };
+    /* v1.475 the pizzicato card is plucked */
+    if (st === 'pizzost' && SOUNDS.hstr.some(x => x[0] === 'pizz')) c.snd = 'pizz';
     if (st === 'pedal') c.f.kn = { width: 0.5 };
     /* the pedal line is doubled in octaves */ c.dens = 0.5;
     /* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */ c.title =
@@ -31263,10 +31317,10 @@ function sndSheet(p) {
 }
 /* ---------- strings: the style list ---------- */
 const STR_GROUPS = [
-  ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell']],
+  ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell', 'glidepad']],
   ['HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll']],
-  ['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'climb', 'descend', 'discooct', 'octpulse', 'runs']],
-  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'falls', 'offfalls', 'rain']]
+  ['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'countermel', 'climb', 'descend', 'discooct', 'octpulse', 'runs', 'phraseruns']],
+  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'pizzost', 'falls', 'offfalls', 'rain']]
 ];
 const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost']);
 function strStyleNow() {
@@ -33661,6 +33715,7 @@ const SONG_KEYS = [
    device settings kept elsewhere. Every key of S must be in SONG_KEYS (saved) or here; the test every_setting_is_saved_or_session fails otherwise,
    so a new setting can no longer be forgotten when a groove is saved. A new key: put it in SONG_KEYS if it is part of the music, here if it is not. */
 const SESSION_KEYS = [
+  'strFollowOff' /* v1.475 dev A/B of the strings following the chords */,
   '_bloomWas',
   'abs',
   'alt',
@@ -35842,9 +35897,11 @@ function dealFit(p) {
         ? c.f.style
         : c.p === 'lead'
           ? (c.f.hook ?? c.title)
-          : c.p === 'perc' || c.p === 'hstr'
-            ? c.title + c.sub
-            : c.title;
+          : c.p === 'hstr'
+            ? strRole(c) /* v1.475 four string cards, four different roles */
+            : c.p === 'perc'
+              ? c.title + c.sub
+              : c.title;
   for (const pass of [0, 1])
     for (const c of C) {
       if (out.length >= 3) break;
@@ -35921,6 +35978,18 @@ function dealFit(p) {
         ' · ' +
         (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
     };
+  }
+  /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place */
+  if (p === 'hstr' && !out.some(c => c.f && c.f.style === 'countermel') && Math.random() < 0.33) {
+    const k = out.findIndex(c => strRole(c) === 'line' && !c.mem && !c.mine);
+    if (k >= 0)
+      for (let t = 0; t < 200; t++) {
+        const c = card('hstr', false);
+        if (c.f && c.f.style === 'countermel') {
+          out[k] = c;
+          break;
+        }
+      }
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so two of the four chord cards keep it (they choose the
@@ -43881,7 +43950,11 @@ const PLAY = {
     if (b && !b.strings) return;
     const e = x.pat('hstr')[x.s];
     S.strLift = x.on('chank') && !(S.players.chank && S.players.chank.mute);
-    if (e) playStr(e, t, d, ci, x.nci);
+    /* v1.475 the strings move with the chords (50d-str-follow.js): held notes follow the change, pushes land on the new chord, swells start early */
+    const chg = strFollow(x, t, d);
+    if (S.abs === STRF.skipAt && e && e.t === 'swell') return;
+    strSwellEarly(x, t, d);
+    if (e) playStr(e.t === 'cm' ? { ...e, strong: e.strong || chg } : e, t, d, strCiFor(x, e), x.nci);
   }
 };
 
@@ -43946,7 +44019,7 @@ function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = secVoice('hstr', t, rubGuard('hstr', t, strLane(strNotes(ci, w)), ci)),
+    n = secVoice('hstr', t, rubGuard('hstr', t, strLane(strVoiceLead(strNotes(ci, w))), ci)) /* v1.475 voice leading */,
     HI = strLv('hi'),
     SW = strLv('sw');
   /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */
@@ -43965,7 +44038,7 @@ function playStr(e, t, d, ci, nci) {
       /* v1.003: these hits are written down too (MIDI export) */ MT('hstr', t, n, 0.2, 0.8 * (e.v || 1));
       SP.stab(t, ci, n, (e.v || 1) * HI);
     } else
-      keysNote(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC), {
+      strHeld(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC), {
         /* MOTION: short jabs to longer bowed chords */ forceStr: 1,
         stab: 1,
         reg: SP.reg,
@@ -43977,14 +44050,14 @@ function playStr(e, t, d, ci, nci) {
     if (SP.stab) {
       MT('hstr', t, n, d, 0.5 * (e.v || 1));
       SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
-    } else keysNote(t, strOct(ci, true), d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI }); /* v1.413 octaves */
+    } else strHeld(t, strOct(ci, true), d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI }); /* v1.413 octaves */
   } else if (e.t === 'swell') {
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
     if (SP.swell) {
       MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
       SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
     } else
-      keysNote(t, strOct(ci), e.len * d, {
+      strHeld(t, strOct(ci), e.len * d, {
         /* v1.413 the swell is one note in octaves (with the fifth under it at a wide WIDTH), not the whole chord */ forceStr: 1,
         swell: 1,
         reg: SP.reg,
@@ -43998,21 +44071,27 @@ function playStr(e, t, d, ci, nci) {
       v = e.v ?? 1;
     hsNote(t, m, L, 0, v);
     hsNote(t, m + 12, L, 0, 0.8 * v);
-  } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6) * SEC, 0);
+    strHeldLine(t, [m, m + 12], L, [v, 0.8 * v]);
+  } else if (e.t === 'ost') {
+    const m = chordTone(ci, e.c) + 12,
+      L = d * (e.len || 1.6) * SEC;
+    hsNote(t, m, L, 0);
+    strHeldLine(t, [m], L, [undefined]);
+  } else if (e.t === 'gpad') strGlidePad(t, d, ci) /* v1.475 GLIDING PAD */;
+  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong) /* v1.475 COUNTER MELODY */;
   else if (e.t === 'run') hsNote(t, scStepC(pcNear(S.key, 64), e.i, ci), d * 0.9, 0); /* v1.402 steps through the scale with the chord's notes swapped in */
   else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
     const top = chordNotes(ci, 72).at(-1);
     hsNote(t, top, d * 0.9, 0);
     hsNote(t + d, scStepC(top, -1, ci), d * 0.7, 1);
-  } else if (e.t === 'line')
-    hsNote(
-      t,
-      hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
-      e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
-      e.slide,
-      e.vl != null ? VEL_GAIN[e.vl] : undefined
-    );
+  } else if (e.t === 'line') {
+    const m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
+      L = e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
+      v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
+    hsNote(t, m, L, e.slide, v);
+    strHeldLine(t, [m], L, [v]);
+  }
 }
 
 /* dub throw: a clap and a rim shot thrown into a long echo tail at the end of a phrase */
@@ -45100,6 +45179,261 @@ function fitPass(p, pat) {
     const d = dr(s);
     return e && !d.k && (d.sn || d.cp) && s % 8 === 4 ? { ...e, fv: 0.6 } : e;
   });
+}
+/* ===== 50d-str-follow.js ===== */
+/* v1.475 STRINGS WITH THE CHORDS (Wim: the strings arrived a beat late or an 8th early, or held over the chord change before resolving).
+   1. A held string note moves to the new chord exactly on the change: it glides to the nearest note of the new chord (no new bow),
+      the Mutable strings through 'strMv', the high line (hsNote) with a slide. Passing chords (the half step before a change) are skipped:
+      the strings hold their chord and move on the real change; chords and bass still play the passing chord.
+   2. A hit or stab within an 8th before a change plays the new chord (a push lands on the chord it pushes to).
+   3. A swell written on a change starts an 8th early with the new chord, so it is full on the change instead of fading in late.
+   4. Every string chord is voiced as close as it can to the one before (the voices move a little, not as a block).
+   S.strFollowOff (dev, MENU) switches 1-4 off for the A/B. The new cards below always work the same way. */
+const STRF = { held: [], last: null, lastV: null, id: 0, skipAt: -1, pad: null, cm: null };
+const strfOn = () => !S.strFollowOff;
+const strPc = m => ((m % 12) + 12) % 12;
+/* the strings' chord now: a passing chord (CH[14]) keeps the chord before it */
+function strCi(x) {
+  return x.ci === 14 ? (STRF.last ?? x.nci) : x.ci;
+}
+/* the chord k steps ahead, worked out without touching the step being played (setCi rewrites CH[14] for passing chords) */
+function strChordAhead(x, k) {
+  const keep = CH[14] ? { ...CH[14] } : null,
+    y = { bar: x.bar, bs: x.bs + k, track: x.track, b: x.b };
+  if (y.bs >= 16) {
+    y.bar++;
+    y.bs -= 16;
+  }
+  try {
+    setCi(y);
+  } catch (e) {
+    quiet(e);
+    return x.ci;
+  } finally {
+    if (keep) CH[14] = keep;
+  }
+  return y.ci === 14 ? null : y.ci;
+}
+/* the notes of a chord nearest to each note, each voice on its own note where it can (voice leading) */
+function strLeadTo(notes, ci) {
+  const pcs = [...new Set(chordNotes(ci, 60, true).map(strPc))],
+    out = [];
+  for (const m of notes) {
+    const C = [];
+    for (let q = m - 6; q <= m + 6; q++) if (pcs.includes(strPc(q))) C.push(q);
+    C.sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || a - b);
+    out.push(C.find(q => !out.includes(q)) ?? C[0] ?? m);
+  }
+  return out;
+}
+/* 4. a chord voiced as close as it can be to the last string chord: same notes, the inversion and octave that move least */
+function strVoiceLead(n) {
+  const P = STRF.lastV;
+  if (!strfOn() || !P || !P.length || !n || n.length < 2) {
+    if (n && n.length) STRF.lastV = n;
+    return n;
+  }
+  const srt = a => [...a].sort((x, y) => x - y),
+    p = srt(P),
+    cost = c => {
+      const a = srt(c);
+      let s = 0;
+      for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - p[Math.min(p.length - 1, Math.round((i * (p.length - 1)) / Math.max(1, a.length - 1)))]);
+      return s;
+    },
+    top0 = Math.max(...n);
+  let v = srt(n),
+    best = n,
+    bc = 1e9;
+  for (let r = 0; r < v.length; r++) {
+    for (const sh of [-12, 0, 12]) {
+      const c = v.map(m => m + sh),
+        lo = Math.min(...c),
+        hi = Math.max(...c);
+      if (lo < 55 || hi > 93) continue;
+      const k = cost(c) + Math.abs(hi - top0) * 0.15; /* a little pull back to where the card voiced it, so it never wanders off */
+      if (k < bc) {
+        bc = k;
+        best = c;
+      }
+    }
+    v = [...v.slice(1), v[0] + 12];
+  }
+  STRF.lastV = best;
+  return best;
+}
+/* a held chord on the strings that can follow the changes: keysNote with an id, remembered until it ends */
+function strHeld(t, notes, len, o, stagger) {
+  if (!MI || !strfOn()) return keysNote(t, notes, len, o);
+  const id = 's' + ++STRF.id;
+  keysNote(t, notes, len, { ...o, sid: id });
+  const end = t + len * (stagger ? 1 : 0.95);
+  STRF.held.push({ kind: 'mi', id, notes: notes.slice(), end, stagger });
+  if (o.swell && strP().pk && strP().sh) STRF.held.push({ kind: 'mi', id: id + 'h', notes: notes.map(m => m + 12), end, stagger });
+  return id;
+}
+/* a held note on the high line, remembered so it can follow the change */
+function strHeldLine(t, notes, len, vels) {
+  if (!strfOn()) return;
+  STRF.held.push({ kind: 'hs', notes: notes.slice(), vels, end: t + len * 0.9 * Math.min(1, kn('hstr', 'len', 1)) });
+}
+/* nothing carries over from an earlier play: a new sound engine (an export, a restart) or a gap in the steps (stop, then play) starts afresh */
+function strFresh(t) {
+  if (STRF.ctx === ctx && STRF.lastT != null && t >= STRF.lastT - 0.01 && t - STRF.lastT < 1) {
+    STRF.lastT = t;
+    return;
+  }
+  Object.assign(STRF, { ctx, lastT: t, held: [], last: null, lastV: null, skipAt: -1, pad: null, cm: null });
+}
+/* called by the string player every step, before the step's own note: on a chord change, the held notes move to the new chord */
+function strFollow(x, t, d) {
+  strFresh(t);
+  const c = strCi(x);
+  if (STRF.last == null || !S.playing) {
+    STRF.last = c;
+    return false;
+  }
+  STRF.held = STRF.held.filter(h => h.end > t + d);
+  if (c === STRF.last) return false;
+  STRF.last = c;
+  const P = STRF.pad;
+  for (const h of STRF.held) {
+    const nn = strLeadTo(h.notes, c);
+    if (h.kind === 'mi') {
+      if (h.stagger) {
+        /* GLIDING PAD: the voices that move go one after another, an 8th apart, the smallest move first */
+        const mv = nn.map((m, i) => [i, m, Math.abs(m - h.notes[i])]).filter(a => a[2]).sort((a, b) => a[2] - b[2]);
+        mv.forEach(([i, m], k) => miPost({ t: t + k * 2 * d, ev: 'strMv', id: h.id, i, m, g: 0.09 }));
+      } else nn.forEach((m, i) => m !== h.notes[i] && miPost({ t, ev: 'strMv', id: h.id, i, m, g: 0.025 }));
+    } else if (h.kind === 'hs' && strfOn()) nn.forEach((m, i) => m !== h.notes[i] && hsNote(t, m, h.end - t, 1, (h.vels || [])[i]));
+    h.notes = nn;
+  }
+  if (P && P.end > t) P.notes = (STRF.held.find(h => h.id === P.id) || P).notes;
+  return true;
+}
+/* the step's chord for a string note: a hit or stab within an 8th before a change pushes to the new chord */
+function strCiFor(x, e) {
+  const c = strCi(x);
+  if (!strfOn() || !e || !(e.t === 'hit' || e.t === 'stab' || e.t === 'trem')) return c;
+  for (const k of [1, 2]) {
+    const a = strChordAhead(x, k);
+    if (a != null && a !== c) return a;
+  }
+  return c;
+}
+/* a swell written on a change, an 8th from now: start it now with the new chord. Returns true when it did */
+function strSwellEarly(x, t, d) {
+  if (!strfOn()) return false;
+  const P = x.pat('hstr'),
+    e = P && P.length ? P[(x.s + 2) % P.length] : null;
+  if (!e || e.t !== 'swell') return false;
+  const c = strCi(x),
+    a1 = strChordAhead(x, 1),
+    a2 = strChordAhead(x, 2);
+  if (a2 == null || a2 === c || (a1 != null && a1 !== c)) return false;
+  STRF.skipAt = S.abs + 2;
+  playStr({ ...e, len: (e.len || 8) + 2 }, t, d, a2, a2);
+  return true;
+}
+
+/* ---------- v1.475 four new string cards (the cards before stay as they are) ---------- */
+/* GLIDING PAD: a held chord the whole time; on a change the voices that move go one at a time, an 8th apart, gliding */
+function strGlidePad(t, d, ci) {
+  const P = STRF.pad,
+    len = 16 * d * 1.04 + 0.05,
+    SP = strP(),
+    w = kn('hstr', 'width', 0.3);
+  if (P && P.end > t && MI) {
+    /* the pad is still held: keep it going for one more bar (the notes stay, the chord change already moved them) */
+    P.notes.forEach((m, i) => miPost({ t, ev: 'strMv', id: P.id, i, m, g: 0.09, len: len + 0.05 }));
+    P.end = t + len;
+    const h = STRF.held.find(h => h.id === P.id);
+    if (h) h.end = P.end;
+    return;
+  }
+  let n = strVoiceLeadPad(strNotes(ci, w), ci);
+  const was = S.strFollowOff;
+  S.strFollowOff = false; /* the gliding pad always glides */
+  const id = strHeld(t, n, len, { forceStr: 1, reg: SP.reg, a: 0.35, lv: strLv('sw') }, true);
+  S.strFollowOff = was;
+  STRF.pad = { id, notes: n, end: t + len };
+}
+function strVoiceLeadPad(n, ci) {
+  const P = STRF.pad;
+  if (!P || !P.notes) return n;
+  const c = strLeadTo(P.notes, ci);
+  return c.length === n.length ? c : n;
+}
+/* COUNTER MELODY: a slow line of its own, whole and half notes, moving by step against the hook. On the bar a chord note; it moves while the
+   hook rests and holds while the hook plays, going the other way to the hook's last move. Played on the high line (one bowed section) */
+function strHookNow(t, d) {
+  const L = SOUNDING.filter(o => o[0] === 'lead' && o[1] > t - 8 * d && o[1] <= t + 0.01);
+  if (!L.length) return { busy: false, dir: 0 };
+  const a = L.at(-1)[3],
+    b = L.length > 1 ? L.at(-2)[3] : a;
+  return { busy: true, dir: Math.sign(a - b) };
+}
+function strCounter(t, d, ci, strong) {
+  const cm = STRF.cm || (STRF.cm = { m: null, end: 0, dir: -1 }),
+    pcs = [...new Set(chordNotes(ci, 60, true).map(strPc))],
+    sc = (SCALES[S.scale] || SCALES.aeolian).s.map(q => (q + S.key) % 12),
+    H = strHookNow(t, d),
+    lo = 62,
+    hi = 81,
+    tone = q => pcs.includes(strPc(q));
+  let m = cm.m;
+  if (H.dir) cm.dir = -H.dir; /* against the hook */
+  if (m != null && m >= hi - 3) cm.dir = -1; /* and back towards the middle near the edges */
+  else if (m != null && m <= lo + 3) cm.dir = 1;
+  const step = (from, dir, needTone) => {
+    for (let q = from + dir; Math.abs(q - from) <= 4; q += dir) if ((needTone ? tone(q) : sc.includes(strPc(q)))) return q;
+    return null;
+  };
+  let play = false;
+  if (m == null || m < lo || m > hi) {
+    m = strLeadTo([72], ci)[0];
+    play = true;
+  } else if (!tone(m) && strong) {
+    /* the new chord: onto its nearest note, by step in the line's direction where it can */
+    m = step(m, cm.dir, true) ?? strLeadTo([m], ci)[0];
+    play = true;
+  } else if (!H.busy) {
+    /* the hook rests: the line moves, a chord note on the bar, a scale step on beat 3 */
+    let q = step(m, cm.dir, strong);
+    if (q == null || q < lo || q > hi) {
+      cm.dir = -cm.dir;
+      q = step(m, cm.dir, strong);
+    }
+    if (q != null) {
+      m = q;
+      play = true;
+    }
+  } else if (!tone(m)) {
+    /* a passing note under a busy hook resolves */
+    m = strLeadTo([m], ci)[0];
+    play = true;
+  }
+  if (!play && cm.end - t < 2 * d) play = true; /* the held note is about to end: bowed again, smoothly */
+  if (!play) return;
+  const len = 16 * d;
+  hsNote(t, m, len, cm.m != null ? 1 : 0, strong ? 0.9 : 0.8);
+  cm.m = m;
+  cm.end = t + len * 0.9 * Math.min(1, kn('hstr', 'len', 1));
+}
+/* the roles a string card can have: the four on the strings step are four different ones */
+const STR_ROLE = {
+  pad: ['swell', 'held', 'bloom', 'susrep', 'swelldrop', 'callswell', 'swellhit', 'trem', 'tremrise', 'tremgate', 'glidepad'],
+  high: ['highhold', 'soar', 'pedal'],
+  stabs: ['stab', 'offbeat', 'pushed', 'dotted', 'clave', 'twostabs', 'quarter', 'octpulse', 'discooct', 'falls', 'offfalls', 'rain'],
+  runs: ['runs', 'roll', 'phraseruns'],
+  line: ['line', 'answer', 'climb', 'descend', 'counter', 'octanswer', 'octwalk', 'ost', 'fastost', 'slowost', 'countermel']
+};
+function strRole(c) {
+  if (!c || !c.f) return 'line';
+  if (c.f.fromBass) return 'bass';
+  if (c.f.style === 'pizzost' || c.snd === 'pizz') return 'pizz';
+  for (const r in STR_ROLE) if (STR_ROLE[r].includes(c.f.style)) return r;
+  return 'line';
 }
 /* ===== 55-strip.js ===== */
 /* ---------- PADS: play your own bass and hook (v0.164, replaces the scale strip) ----------
@@ -53765,7 +54099,14 @@ function menuSheet() {
             ),
             row(
               btn('COMPARE', () => cmpSheet()),
-              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold')
+              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold'),
+              /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
+              btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
+                S.strFollowOff = !S.strFollowOff;
+                STRF.held = [];
+                STRF.lastV = null;
+                menuSheet();
+              })
             )
           ]
         : []),

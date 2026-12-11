@@ -1910,7 +1910,11 @@ const PLAY = {
     if (b && !b.strings) return;
     const e = x.pat('hstr')[x.s];
     S.strLift = x.on('chank') && !(S.players.chank && S.players.chank.mute);
-    if (e) playStr(e, t, d, ci, x.nci);
+    /* v1.475 the strings move with the chords (50d-str-follow.js): held notes follow the change, pushes land on the new chord, swells start early */
+    const chg = strFollow(x, t, d);
+    if (S.abs === STRF.skipAt && e && e.t === 'swell') return;
+    strSwellEarly(x, t, d);
+    if (e) playStr(e.t === 'cm' ? { ...e, strong: e.strong || chg } : e, t, d, strCiFor(x, e), x.nci);
   }
 };
 
@@ -1975,7 +1979,7 @@ function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = secVoice('hstr', t, rubGuard('hstr', t, strLane(strNotes(ci, w)), ci)),
+    n = secVoice('hstr', t, rubGuard('hstr', t, strLane(strVoiceLead(strNotes(ci, w))), ci)) /* v1.475 voice leading */,
     HI = strLv('hi'),
     SW = strLv('sw');
   /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */
@@ -1994,7 +1998,7 @@ function playStr(e, t, d, ci, nci) {
       /* v1.003: these hits are written down too (MIDI export) */ MT('hstr', t, n, 0.2, 0.8 * (e.v || 1));
       SP.stab(t, ci, n, (e.v || 1) * HI);
     } else
-      keysNote(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC), {
+      strHeld(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC), {
         /* MOTION: short jabs to longer bowed chords */ forceStr: 1,
         stab: 1,
         reg: SP.reg,
@@ -2006,14 +2010,14 @@ function playStr(e, t, d, ci, nci) {
     if (SP.stab) {
       MT('hstr', t, n, d, 0.5 * (e.v || 1));
       SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
-    } else keysNote(t, strOct(ci, true), d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI }); /* v1.413 octaves */
+    } else strHeld(t, strOct(ci, true), d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI }); /* v1.413 octaves */
   } else if (e.t === 'swell') {
   /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
     if (SP.swell) {
       MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
       SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
     } else
-      keysNote(t, strOct(ci), e.len * d, {
+      strHeld(t, strOct(ci), e.len * d, {
         /* v1.413 the swell is one note in octaves (with the fifth under it at a wide WIDTH), not the whole chord */ forceStr: 1,
         swell: 1,
         reg: SP.reg,
@@ -2027,21 +2031,27 @@ function playStr(e, t, d, ci, nci) {
       v = e.v ?? 1;
     hsNote(t, m, L, 0, v);
     hsNote(t, m + 12, L, 0, 0.8 * v);
-  } else if (e.t === 'ost') hsNote(t, chordTone(ci, e.c) + 12, d * (e.len || 1.6) * SEC, 0);
+    strHeldLine(t, [m, m + 12], L, [v, 0.8 * v]);
+  } else if (e.t === 'ost') {
+    const m = chordTone(ci, e.c) + 12,
+      L = d * (e.len || 1.6) * SEC;
+    hsNote(t, m, L, 0);
+    strHeldLine(t, [m], L, [undefined]);
+  } else if (e.t === 'gpad') strGlidePad(t, d, ci) /* v1.475 GLIDING PAD */;
+  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong) /* v1.475 COUNTER MELODY */;
   else if (e.t === 'run') hsNote(t, scStepC(pcNear(S.key, 64), e.i, ci), d * 0.9, 0); /* v1.402 steps through the scale with the chord's notes swapped in */
   else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
     const top = chordNotes(ci, 72).at(-1);
     hsNote(t, top, d * 0.9, 0);
     hsNote(t + d, scStepC(top, -1, ci), d * 0.7, 1);
-  } else if (e.t === 'line')
-    hsNote(
-      t,
-      hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
-      e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
-      e.slide,
-      e.vl != null ? VEL_GAIN[e.vl] : undefined
-    );
+  } else if (e.t === 'line') {
+    const m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
+      L = e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
+      v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
+    hsNote(t, m, L, e.slide, v);
+    strHeldLine(t, [m], L, [v]);
+  }
 }
 
 /* dub throw: a clap and a rim shot thrown into a long echo tail at the end of a phrase */

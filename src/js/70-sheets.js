@@ -2531,7 +2531,14 @@ function menuSheet() {
             ),
             row(
               btn('COMPARE', () => cmpSheet()),
-              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold')
+              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold'),
+              /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
+              btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
+                S.strFollowOff = !S.strFollowOff;
+                STRF.held = [];
+                STRF.lastV = null;
+                menuSheet();
+              })
             )
           ]
         : []),

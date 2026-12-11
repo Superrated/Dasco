@@ -158,6 +158,14 @@ function str4(st, p, r) {
       clr(58, 64);
       hits([60]);
     },
+    /* v1.475 the new cards keep their own 4 bars */
+    glidepad() {},
+    countermel() {},
+    pizzost() {
+      clr(58, 64);
+      hits([60]);
+    },
+    phraseruns() {},
     line() {
       clr(32, 64);
       let i = (p[26] && p[26].i) || 11;

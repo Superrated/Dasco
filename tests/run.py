@@ -61,7 +61,7 @@ async def strings_styles_and_old_grooves(b, url):
     check(r['bad'] == [], f"styles without a 4-bar pattern: {r['bad']}")
     check(r['old'] == {'v1': 1, 'runs': 0.2, 'db': 5} and r['fresh'] is None and r['none'] is None, f"old-groove rule: {r}")
     check(r['dark'] == 3000 and r['bright'] == 4800, f"filter {r['dark']} / {r['bright']}")
-    check(r['groups'] == 33 and r['named'], 'style list does not cover all 33 styles')
+    check(r['groups'] == 41 and r['named'], 'style list does not cover all 41 styles')  # v1.475 four new string cards
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -89,7 +89,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 38, 'keys': 44, 'perc': 27, 'lead': 132, 'hstr': 37, 'bass': 102, 'packs': 11}
+    want = {'drums': 38, 'keys': 44, 'perc': 27, 'lead': 132, 'hstr': 41, 'bass': 102, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test

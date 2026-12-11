@@ -317,7 +317,11 @@ const STR_NAMES = {
   soar: 'soaring octaves',
   octanswer: 'octave answer',
   highhold: 'high held note',
-  octwalk: 'walking octaves'
+  octwalk: 'walking octaves',
+  glidepad: 'gliding pad',
+  countermel: 'counter melody',
+  pizzost: 'pizzicato pattern',
+  phraseruns: 'phrase-end runs'
 };
 
 /* ---------- cards ---------- */
@@ -812,7 +816,7 @@ function card(p, free) {
   } else if (p === 'hstr') {
     /* v1.413 Wim: too many string cards were chords. now about 6 in 10 string cards are lines */
     const SW = st => (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
-      wOf = st => ({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8 })[SW(st)] || 1,
+      wOf = st => (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8 })[SW(st)] || 1) * ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1) /* v1.475 the new cards come up often enough to be heard */,
       L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
     let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
       st = L[0];
@@ -821,6 +825,8 @@ function card(p, free) {
       break;
     }
     c.f = { style: st };
+    /* v1.475 the pizzicato card is plucked */
+    if (st === 'pizzost' && SOUNDS.hstr.some(x => x[0] === 'pizz')) c.snd = 'pizz';
     if (st === 'pedal') c.f.kn = { width: 0.5 };
     /* the pedal line is doubled in octaves */ c.dens = 0.5;
     /* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */ c.title =
