@@ -6926,6 +6926,7 @@ button.danger.libsure {
 .card { min-height: 64px; }
 input[type="text"] { scroll-margin-bottom: 120px; }
 #bMark { display: none !important; }
+header button, header #modes button { font-family: var(--display); font-size: 15px; letter-spacing: .08em; line-height: 1.1; }
 
 </style>
 </head>
@@ -8406,7 +8407,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.598';
+const VERSION = '1.599';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
