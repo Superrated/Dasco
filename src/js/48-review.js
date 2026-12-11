@@ -1160,6 +1160,23 @@ function revDraw() {
         btn('📋 COPY FOR PROMPT', () => revCopy(revPromptText(), t => (say.textContent = t)), 'gold'),
         btn('DONE', closeSheet)
       ),
+      /* v1.530 CLEAR RATINGS (two-tap): fresh ears after big changes; ratings live only in this browser */
+      row(
+        btn(REV.clearArm ? '⚠ TAP AGAIN TO CLEAR ALL RATINGS' : 'CLEAR RATINGS', () => {
+          if (!REV.clearArm) {
+            REV.clearArm = 1;
+            return revDraw();
+          }
+          REV.clearArm = 0;
+          try {
+            localStorage.removeItem(REV_KEY);
+          } catch (e) {
+            quiet(e);
+          }
+          say.textContent = 'Ratings cleared.';
+          revDraw();
+        })
+      ),
       say
     );
   });
