@@ -438,35 +438,61 @@ function packSheet() {
     /* v1.143 one LENGTH button instead of eight: it opens the list, then comes back here */
     const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
       lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(packSheet));
-    /* v1.124 the four pack knobs */
-    const kr = el('div', 'pkknobs');
-    kr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0';
-    PK_KN.forEach(([k, cap, W]) => {
-      const ch = kchip(
-        'cyc',
-        cap,
-        W[pkKn(k)],
-        () => {
-          S.pkKn = S.pkKn || {};
-          const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
-          o[k] = (pkKn(k) + 1) % 5;
-          kset(ch, W[o[k]], o[k] !== 2);
-          S.plan = null;
-          saveSoon();
-          try {
-            buildBlocks();
-            topLiftSet();
-          } catch (e) {
-            quiet(e);
-          }
-        },
-        pkKn(k) !== 2
-      );
-      const sm = ch.querySelector('small');
-      if (sm) sm.style.cssText = 'display:block;font-size:9px;opacity:.75;letter-spacing:.08em';
-      ch.style.padding = '6px 2px';
-      kr.append(ch);
-    });
+    /* v1.510 MAKE IT YOURS: the four pack knobs (v1.124) with plain names, every step visible, presets first.
+       SIMPLE sees ENERGY + SPACE only; FULL all four. AS PACK is the marked middle step. */
+    const kr = el('div', 'pktune');
+    const TUNE = [
+      ['vibe', 'ENERGY', 'how bright and big it feels'],
+      ['brk', 'SPACE', 'how empty the break gets'],
+      ['build', 'DRAMA', 'how big the builds are'],
+      ['moves', 'SURPRISES', 'how often tricks happen']
+    ];
+    const PRESETS = [
+      ['AS PACK', { vibe: 2, brk: 2, build: 2, moves: 2 }],
+      ['CLUB', { vibe: 3, brk: 3, build: 3, moves: 2 }],
+      ['RADIO', { vibe: 2, brk: 1, build: 1, moves: 1 }],
+      ['STRIPPED', { vibe: 1, brk: 4, build: 0, moves: 0 }]
+    ];
+    const setKn = (k, v) => {
+      S.pkKn = S.pkKn || {};
+      const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
+      o[k] = v;
+      S.plan = null;
+      saveSoon();
+      try { buildBlocks(); topLiftSet(); } catch (e) { quiet(e); }
+    };
+    const drawTune = () => {
+      kr.innerHTML = '';
+      const pr = el('div', 'row');
+      PRESETS.forEach(([n, vals]) => {
+        const x = btn(n, () => { Object.entries(vals).forEach(([k, v]) => setKn(k, v)); drawTune(); });
+        if (Object.entries(vals).every(([k, v]) => pkKn(k) === v)) x.classList.add('on');
+        pr.append(x);
+      });
+      kr.append(el('p', 'aphear', 'Make it yours:'), pr);
+      TUNE.filter(([k]) => !simpleView() || k === 'vibe' || k === 'brk').forEach(([k, cap, desc]) => {
+        const W = PK_KN.find(q => q[0] === k)[2],
+          rowEl = el('div', '');
+        rowEl.style.cssText = 'margin:6px 0';
+        const lab = el('div', '', cap + ' · ' + W[pkKn(k)] + ' — ' + desc);
+        lab.style.cssText = 'font-size:11px;letter-spacing:.06em;opacity:.85;margin-bottom:3px';
+        const seg = el('div', '');
+        seg.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px';
+        W.forEach((w, v) => {
+          const x = btn(v === 2 ? '• ' + w : w, () => { setKn(k, v); drawTune(); });
+          x.style.cssText = 'padding:6px 1px;font-size:10px';
+          if (pkKn(k) === v) x.classList.add('on');
+          seg.append(x);
+        });
+        rowEl.append(lab, seg);
+        kr.append(rowEl);
+      });
+      if (TUNE.some(([k]) => pkKn(k) !== 2)) {
+        const rs = btn('RESET TO AS PACK', () => { TUNE.forEach(([k]) => setKn(k, 2)); drawTune(); });
+        kr.append(rs);
+      }
+    };
+    drawTune();
     b.append(
       g,
       kr,
