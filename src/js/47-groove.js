@@ -331,7 +331,7 @@ function fitScore(c, pat) {
      to thin out falls on keys and strings, who make room for it */
   /* v1.513 card audit: ARP-role hooks are comping (up to 16 notes/bar), not melody; they count in the budget */
   const arpHook = c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP';
-  if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 24) x -= 0.07 * (total - 24);
+  if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 20) x -= 0.1 * (total - 20); /* v1.529 Wim: grooves try to do too much at once; budget 24->20 */
   if (c.p === 'keys' && reached('chank') && pl.chank.pat && per(pl.chank.pat) > 8)
     x -= 0.9 * overlap(onsets(pat), onsets(pl.chank.pat, e => e.k === 'R' || e.k === 'r' || e.ln != null));
   if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
