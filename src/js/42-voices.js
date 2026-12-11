@@ -73,7 +73,7 @@ const BASSM = {
 function subNote(t, m, len, o) {
   if (!M.bassSub || o.ghost || bassTone() === 'sub') return null;
   const f = mtof(m < 50 ? m : m - 12),
-    v = (o.v ?? 1) * 0.2;
+    v = (o.v ?? 1) * 0.2 * (S.pack === 'rink' ? 2.2 : 1); /* v1.511 rink measured 1% sub: its kit/bass combo has almost no sub content, so the sub sine carries it */
   if (o.slide && M.subO && M.subEnd > t) {
     M.subO.frequency.setTargetAtTime(f, t, 0.03);
     if (len != null) {

@@ -2537,6 +2537,7 @@ function menuSheet() {
               btn('🎹 50 LOOPS', () => devLoopsSheet()),
               btn('🎼 PACK SONGS', () => devSongsSheet()),
               btn('🔊 10 WAV', () => devWavSheet()),
+              btn('🎺 HOOK SNDS', () => devHookSheet()),
               btn('🛋 LISTEN TEST', () => listenSheet(), 'gold'),
               /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
               btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {

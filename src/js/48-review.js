@@ -1443,6 +1443,86 @@ function devWavSheet() {
   });
 }
 
+/* v1.511 RENDER ALL HOOK SOUNDS (dev, MENU): every hook sound, 4 bars each over the same dealt groove
+   (drums + bass + hook), concatenated into one WAV with a timestamp list, for sound analysis. */
+function devHookSheet() {
+  sheet(b => {
+    b.classList.add('revbox');
+    const say = el('p', 'revsay', SOUNDS.lead.length + ' hook sounds, 4 bars each over drums + bass, one WAV plus timestamps.');
+    const go = btn(
+      '🎺 RENDER HOOK SOUNDS',
+      async () => {
+        go.disabled = true;
+        const hadRev = REV;
+        if (!REV) REV = { open: false };
+        const keep = revTake();
+        const pcm = [],
+          lines = ['Disco Dasco v' + VERSION + ' · hook sounds · 4 bars each · ' + new Date().toISOString().slice(0, 10), ''];
+        try {
+          revDeal(13000, PACKS[0], true);
+          S.mode = 'walk';
+          S.plan = null;
+          S.bpm = 120;
+          PL.forEach(p => { S.players[p].mute = !['drums', 'bass', 'lead'].includes(p); });
+          const barSec = (4 * 4 * 60) / S.bpm;
+          for (let i = 0; i < SOUNDS.lead.length; i++) {
+            const [id, name] = SOUNDS.lead[i];
+            say.textContent = 'Rendering ' + name + ' (' + (i + 1) + ' of ' + SOUNDS.lead.length + ')…';
+            await new Promise(r => setTimeout(r, 30));
+            setSnd('lead', id);
+            const R = await exportFast('devhook');
+            if (!R || !R.taps || !R.taps[0]) throw new Error(name + ' did not render');
+            const chunks = R.taps[0][1].chunks.slice(1);
+            chunks.forEach(c => pcm.push(c));
+            const at = i * barSec,
+              mm = Math.floor(at / 60),
+              ss = String(Math.floor(at % 60)).padStart(2, '0');
+            lines.push(mm + ':' + ss + '  ' + name + ' (' + id + ')');
+          }
+          const dataLen = pcm.reduce((a, c) => a + c.length, 0),
+            head = new DataView(new ArrayBuffer(44)),
+            w = (o, s) => { for (let i = 0; i < s.length; i++) head.setUint8(o + i, s.charCodeAt(i)); };
+          w(0, 'RIFF'); head.setUint32(4, 36 + dataLen, true); w(8, 'WAVE'); w(12, 'fmt ');
+          head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 2, true);
+          head.setUint32(24, 48000, true); head.setUint32(28, 48000 * 4, true);
+          head.setUint16(32, 4, true); head.setUint16(34, 16, true); w(36, 'data');
+          head.setUint32(40, dataLen, true);
+          const files = [
+            fileOf('hook-sounds.wav', new Uint8Array(await new Blob([head.buffer, ...pcm]).arrayBuffer())),
+            fileOf('info.txt', new TextEncoder().encode(lines.join('\n')))
+          ];
+          const zip = makeZipParts(files),
+            zname = 'disco-dasco-hook-sounds-v' + VERSION + '.zip';
+          say.textContent = 'Ready: ' + zname + ' (' + Math.round(zip.size / 1024 / 1024 * 10) / 10 + ' MB). Save it and send it over.';
+          b.append(
+            btn('⬇ SAVE ZIP', async () => {
+              try { await saveFile(zip, zname); say.textContent = 'Saved ' + zname; }
+              catch (e) { say.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.'; }
+            }, 'gold'),
+            btn('SHARE ZIP', async () => {
+              try {
+                const f = new File([zip], zname, { type: 'application/zip' });
+                if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Disco Dasco hook sounds' });
+                else say.textContent = 'Sharing files is not possible in this browser. Use SAVE ZIP.';
+              } catch (e) {
+                if (!e || e.name !== 'AbortError') say.textContent = 'Could not share here. Use SAVE ZIP.';
+              }
+            })
+          );
+        } catch (e) {
+          say.textContent = 'Rendering stopped: ' + ((e && e.message) || e);
+          go.disabled = false;
+        } finally {
+          try { revGive(keep); } catch (e) { quiet(e); }
+          REV = hadRev;
+        }
+      },
+      'gold'
+    );
+    b.append(el('h2', '', 'RENDER HOOK SOUNDS'), say, go, row(btn('CLOSE', closeSheet)));
+  });
+}
+
 /* v1.498 RENDER PACK SONGS (dev, MENU): every pack's whole song (CLASSIC form, a dealt groove per pack) as one
    MIDI file per pack plus info.txt with the section order, to measure song coherence the way the 50 loops measure
    grooves: parts per section, density curve, transition stacks, hook presence. Planned offline, no audio rendered. */

@@ -642,7 +642,7 @@ async function exportFast(kind, clip) {
     refresh();
   }
   const sr = ctx.sampleRate,
-    len = clip ? clip.len : (kind === 'song' ? songSecs() : (8 * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
+    len = clip ? clip.len : (kind === 'song' ? songSecs() : ((kind === 'devhook' ? 4 : 8) * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
     NF = Math.round(len * sr),
     /* v1.205 FASTER EXPORT: the render pauses every 0.5 s of song (was 0.12 s) to plan the next notes; each pause costs a round trip,
        so four times fewer pauses. The planner plans 0.95 s ahead while exporting, so nothing comes late */
@@ -654,7 +654,7 @@ async function exportFast(kind, clip) {
      itself leaves behind and clicks no more when a DAW loops it (it used to start from silence and end mid-tail) */
   /* v1.205 the lead-in only needs to cover the longest tail (hall, plate, echo): 4 bars (one turn of the pattern, 7-8 s) instead of 8,
      so a loop export renders a quarter less and still starts on bar 1 of the pattern */
-  const pre = clip ? clip.pre : kind === 'song' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
+  const pre = clip ? clip.pre : kind === 'song' || kind === 'devhook' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
     t0 = 0.05 + pre;
   OFFBUSY = true;
   OFFSTOP = false;
@@ -809,7 +809,7 @@ async function exportFast(kind, clip) {
     expBar(null);
     throw new Error('fast render failed');
   }
-  if (clip || kind === 'devloop') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip */
+  if (clip || kind === 'devloop' || kind === 'devhook') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip */
     expBar(null); /* v1.507 the rendering overlay covered the sheet, so the SAVE ZIP button was unreachable */
     $('#bRec').hidden = false;
     MREC = null;

@@ -150,7 +150,7 @@ function ensureAudio() {
     return c;
   };
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */ M.master =
-    G(0.28);
+    G(0.31); /* v1.511 make-up gain after the sub restraint (RMS fell ~0.9 dB in the WAV render) */
   M.glue = DC(-11.5, 2.1, 8, 0.02, 0.25); /* v1.337 less glue squash (was -13 dB, 2.3:1) */ /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
   M.comp = DC(-2, 20, 0, 0.002, 0.1);
   M.tapeSh = ctx.createWaveShaper();
