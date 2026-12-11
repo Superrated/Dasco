@@ -130,10 +130,10 @@ async def packs_song_maps_and_strip(b, url):
         if(F.length!==N||F[0]!==0||F[F.length-1]!==7||!F.includes(5)||!F.includes(6)||F.indexOf(6)<F.indexOf(5)&&P.id!=='x'&&F.lastIndexOf(6)<F.indexOf(5))bad.push(P.id+'/'+f+':'+F.join(''));
         if(audAt('down')<0||audAt('up')<0||audAt('bass')<0)bad.push(P.id+'/'+f+' moments')}
       setPack('paris');S.form='classic';enterTrack();S.songView='arr';songTabsUI();refresh();const runs=document.querySelectorAll('#blocks .blk').length;
-      $('#songLine').click();const rows=document.querySelectorAll('.apgrid .apmom').length;closeSheet();return {bad,runs,rows,want:songRuns().length}}''')
+      $('#songLine').click();const cards=document.querySelectorAll('#box .sscard').length;[...document.querySelectorAll('#box button')].find(x=>x.textContent==='ALL PACKS').click();const rows=document.querySelectorAll('.apgrid .apmom').length;closeSheet();return {bad,runs,rows,cards,want:songRuns().length}}''')
     check(not r['bad'], f"bad song orders: {r['bad'][:4]}")
     check(r['runs'] == r['want'] and r['runs'] > 6, f"tiles show {r['runs']} runs, song has {r['want']}")
-    check(r['rows'] == 4, f"pack sheet has {r['rows']} moments")
+    check(r['cards'] == 4 and r['rows'] == 4, f"v1.485 the song line opens 4 pack cards ({r['cards']}); ALL PACKS has {r['rows']} moments")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -243,6 +243,21 @@ async def mine_one_way_on_every_layer(b, url):
     check(r['copyVel'] == [3, 0, 3, 0, 3, 0, 3, 0], f"copy keeps loudness: {r['copyVel']}")
     check(r['own'] == ['MY BASS 1'] and r['afterDel'] == {'own': 0, 'spec': None}, f"MY OWN delete: {r['own']} {r['afterDel']}")
     check(r['shadowLib'] is False and r['shadowWrite'] is False and r['hookEmptyGone'] == 0, f"hook: shadow {r['shadowLib']} {r['shadowWrite']}, empty hooks left {r['hookEmptyGone']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def song_starts_with_packs_and_moments(b, url):
+    """v1.485 the way into a song: 4 fitting packs, then BUILD-UP, LANDING and BREAK with 3 choices each (the pack's own first); a pick
+    reaches the song plan, is saved with the groove, a new pack starts afresh, and both screens fit the phone without scrolling."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealFit(q)[0]);S.mode='track';buildBlocks();
+      songStartSheet(1);await w(200);const box=$('#box');const o={cards:box.querySelectorAll('.sscard').length,fit1:box.scrollHeight<=box.clientHeight+1};
+      box.querySelectorAll('.sscard')[0].click();await w(300);stop();songStartSheet(2);await w(200);const b2=$('#box');o.rows=[...b2.querySelectorAll('.ssrow')].map(r=>r.querySelectorAll('button').length);o.fit2=b2.scrollHeight<=b2.clientHeight+1;
+      const opt=songMvOptions('brk')[1];songSet('brk',opt);o.plan=curPack().brk===opt&&JSON.stringify(packParts(5))===JSON.stringify(BRK_PARTS[opt]);o.saved=snapshot().songMv&&snapshot().songMv.brk===opt;
+      const other=PACKS.find(p=>p.id!==S.pack).id;setPack(other);o.fresh=!S.songMv;stop();closeSheet();S.mode='walk';return o}''')
+    check(r['cards'] == 4 and r['rows'] == [3, 3, 3], f"4 packs, 3 moments with 3 choices: {r}")
+    check(r['plan'] and r['saved'] and r['fresh'], f"a pick reaches the song, is saved, a new pack starts afresh: {r}")
+    check(r['fit1'] and r['fit2'], f"both screens fit: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

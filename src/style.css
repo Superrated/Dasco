@@ -6410,3 +6410,60 @@ header #bMenu {
 #box.revbox .revcm {
   resize: none;
 }
+
+/* v1.485 the way into a song: 4 pack cards, then the big moments */
+#box.ssbox .sssay {
+  margin: 0 0 8px;
+  opacity: 0.85;
+}
+#box .ssgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#box .sscard {
+  min-height: 96px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 10px;
+}
+#box .sscard b {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+#box .sscard small {
+  font-size: 11px;
+  opacity: 0.8;
+  text-transform: none;
+  line-height: 1.25;
+}
+#box .sscard.on {
+  border-color: #e9b949;
+  color: #e9b949;
+}
+#box .sslab {
+  margin: 6px 0 3px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+#box .ssrow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#box .ssrow button {
+  min-height: 46px;
+  padding: 4px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+#box .ssrow button.on {
+  border-color: #e9b949;
+  color: #e9b949;
+}

@@ -95,6 +95,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/32-shape.js` | Sound knobs ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings |
 | `src/js/33-blockset.js` | Block settings: shape each block of the song (`S.blkSet`, applied in `blkApply`) |
 | `src/js/34-songstrip.js` | **The song screen:** the tiles are the song in playing order (`songTilesBuild`, names from `runNames`), PLAY from the selected tile or LOOP TILE (`songPlaySel`), jump (`songJump`), and the pack + length sheet (`packSheet`) |
+| `src/js/34b-song-start.js` | v1.485 THE WAY INTO A SONG (`songStartSheet`): pick one of 4 fitting packs (`songPackChoices`), then the big moments (BUILD-UP, LANDING, BREAK) with a preview each; the song's picks live in `S.songMv` and reach every block through `curPack()` (`songMvPack`) |
 | `src/js/40-audio.js` | Audio graph: buses, per-part low-pass, music sweep filter, effects, tape grit |
 | `src/js/41-drums.js` | TR-808 / 909 / 707 drum machines rendered to one-shots; `hit()` and drum wrappers |
 | `src/js/41-plaits.js` | Drum models ported from Mutable Instruments Plaits (analog kick, snare, hi-hat), rendered into the kits |

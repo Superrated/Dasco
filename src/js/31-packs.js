@@ -579,7 +579,9 @@ const PACK_ALIAS = {
   radio: 'modern'
 };
 const PACK_BY = Object.fromEntries(PACKS.map(p => [p.id, p]));
-const curPack = () => (S.pack && (PACK_BY[S.pack] || PACK_BY[PACK_ALIAS[S.pack]])) || null;
+const curPackBase = () => (S.pack && (PACK_BY[S.pack] || PACK_BY[PACK_ALIAS[S.pack]])) || null;
+/* v1.485 with the song's own picks for the big moments (34b-song-start.js) */
+const curPack = () => (typeof songMvPack === 'function' ? songMvPack(curPackBase()) : curPackBase());
 /* the parts a block plays under the current pack (the pack can re-cast INTRO, RIDE, OUTRO and the BREAK) */
 function packParts(k) {
   const B = BLOCKS[k],
@@ -1701,6 +1703,7 @@ const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
 /* choosing a pack: its pump (unless you set PUMP yourself) and its era of default sounds. Never the tempo, never the song length */
 function setPack(id) {
   prePlan(); /* v1.205 heavy: plan ahead first */
+  if (S.pack !== id) S.songMv = null; /* v1.485 a new pack: its own big moments */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   S.era = PACK_ERA[id] || 'disco';

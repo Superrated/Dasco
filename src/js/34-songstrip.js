@@ -98,7 +98,7 @@ function songTilesBuild() {
     const L = $('#songLine');
     if (L && !L._on) {
       L._on = 1;
-      L.addEventListener('click', () => packSheet());
+      L.addEventListener('click', () => songStartSheet(1)); /* v1.485 */
     }
   }
   try {
@@ -355,7 +355,7 @@ function packTags(id) {
 function packSheet() {
   sheet(b => {
     const pk = curPack() || PACKS[0],
-      i = PACKS.indexOf(pk);
+      i = PACKS.indexOf(PACK_BY[pk.id]); /* v1.485 curPack() may carry the song's own moments */
     if (!curPack()) setPack(pk.id);
     const go = d => {
       clearTimeout(_audT);

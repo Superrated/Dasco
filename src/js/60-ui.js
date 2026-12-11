@@ -598,7 +598,7 @@ function enterTrack() {
   const fresh = S.mode !== 'track';
   S.mode = 'track';
   /* v1.459 the song pack is picked here now (no PACK step on BUILD): a groove without one opens the pack picker on the way in */
-  if (fresh && !S.pack && !navigator.webdriver) setTimeout(() => packSheet(), 350);
+  if (fresh && !S.pack && !navigator.webdriver) setTimeout(() => songStartSheet(1), 350); /* v1.485 the way into a song */
   /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
   if (fresh) {
     try {

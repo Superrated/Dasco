@@ -43,6 +43,7 @@ const SONG_KEYS = [
   'blkSet',
   'tileSet',
   'voxPlan',
+  'songMv',
   'voxManual',
   'form',
   'fadeOut',
