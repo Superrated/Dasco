@@ -6930,8 +6930,8 @@ button.danger.libsure {
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button></div>
     <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
     <button id="bPlay" class="gold">PLAY</button>
-    <button id="bSave" aria-label="Save this groove">💾</button>
-    <button id="bMenu" data-m="save" aria-label="Menu">☰</button>
+    <button id="bSave" aria-label="Save this groove">💾 SAVE</button>
+    <button id="bMenu" data-m="save" aria-label="Menu">☰ MENU</button>
   </header>
   <div id="start" hidden>
     <h2>DISCO DASCO</h2>
@@ -8398,7 +8398,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.540';
+const VERSION = '1.541';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -18885,7 +18885,7 @@ function tileEditor(box) {
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
-  DOORS.forEach(([id, l, gs]) => {
+  DOORS.filter(([id]) => !simpleView() || id === 'main').forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
     const x = btn(l, () => {
       S.tileTab = gs[0];
       tileEditor(box);
