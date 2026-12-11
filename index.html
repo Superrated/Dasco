@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.576';
+const VERSION = '1.577';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16129,6 +16129,44 @@ const PACKS = [
     map: 'I1 R1 A2 H2 P1 B2 K1 r1 g1 h1 P3 O2',
     n: 'PHILLY STRINGS',
     d: 'classic disco: tom fills, string runs, a drum break, a key change at the end',
+    era: 'disco',
+    pump: 0.12,
+    swing: 0.52,
+    fill: ['tom', 'pickup'],
+    fillRate: 1,
+    build: ['strRun', 'crash4'],
+    drop: ['stab', 'stab'],
+    down: ['gap', 'dub'],
+    mid: 'none',
+    brk: 'drumBreak',
+    form: 'classic',
+    sig: 'keyUp',
+    blk: { intro: { parts: ['drums', 'perc'] } }
+  },,
+  {
+    id: 'loft',
+    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
+    /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
+    x: {
+      moves: { stagger: ['bass', 'chank', 'keys', 'hstr'], move: 'percJoin' },
+      epic: { noRiser: 1, roll: 'tom', swell: 1, run: 1, timp: 1, chime: 1 },
+      a11: { ride: 1, timp: 1 },
+      lock: 1,
+      shift: { p: 'keys', at: 'grvB' },
+      party: { brk: 1 },
+      hand: { rise: 'hstr', close: 'hstr' },
+      bassBrk: 1,
+      strDbl: 1,
+      keyUp: 1,
+      trans: 'rev',
+      solo: ['dxstrings', 'hstr'],
+      rolls: 1,
+      story: 'strings',
+      world: 'live'
+    },
+    map: 'I1 R1 A2 H2 P1 B2 K1 r1 g1 h1 P3 O2',
+    n: 'LOFT UNDERGROUND',
+    d: 'underground disco: bass first, latin perc, long rhythm break, strings answer',
     era: 'disco',
     pump: 0.12,
     swing: 0.52,
