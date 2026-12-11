@@ -8393,7 +8393,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.525';
+const VERSION = '1.526';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -28471,17 +28471,17 @@ const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 const STRP = {
   /* v1.167 Wim: most strings too samey and safe. Each one pushed further its own way: SOFT STRINGS darker and slower, OB-X punchy and bright,
      JUNO lush and dark with a deep chorus, POLYSIX a slow swell with a fast shimmer, HIGH VIOLINS thinner and bowed, BRASS SECTION a real brass swell */
-  pstr: { pk: 'pstr', a: 0.42, sh: 0.6 },
-  pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.6 },
+  pstr: { pk: 'pstr', a: 0.42, sh: 0.3 } /* v1.526 Wim: strings alike and piercing: sheen halved */,
+  pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.25 },
   pbrsec: { pk: 'pbrsec', a: 0.05, sh: 0.4 },
-  pfmstr: { pk: 'pfmstr', a: 0.25, sh: 0.7 },
+  pfmstr: { pk: 'pfmstr', a: 0.25, sh: 0.35 },
   solina: { reg: 0.62, a: 0.14 },
-  philly: { reg: 0.45, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.6, vib: 0.26, g: 2.2 } },
+  philly: { reg: 0.45, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.45, vib: 0.18, g: 1.4 } },
   /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */
-  obx: { reg: 0.85, a: 0.025, ens: [0.15, 0.15], hsP: { a: 0.02, reg: 0.8, vib: 0.06, g: 2 } },
-  juno: { reg: 0.38, a: 0.3, ens: [1, 1], hsP: { a: 0.12, reg: 0.5, vib: 0.05, g: 2.2 } },
-  polysix: { reg: 0.7, a: 0.45, ens: [0.45, 1], hsP: { a: 0.25, reg: 0.7, vib: 0.1, g: 2.1 } },
-  violins: { reg: 0.32, a: 0.24, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.12, reg: 0.45, vib: 0.34, g: 2.3 } },
+  obx: { reg: 0.85, a: 0.025, ens: [0.15, 0.15], hsP: { a: 0.02, reg: 0.65, vib: 0.06, g: 1.5 } },
+  juno: { reg: 0.38, a: 0.3, ens: [1, 1], hsP: { a: 0.12, reg: 0.4, vib: 0.05, g: 1.3 } },
+  polysix: { reg: 0.7, a: 0.45, ens: [0.45, 1], hsP: { a: 0.25, reg: 0.55, vib: 0.1, g: 1.4 } },
+  violins: { reg: 0.32, a: 0.24, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.12, reg: 0.35, vib: 0.22, g: 1.4 } },
   /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */
   pizz: {
     reg: 0.5,
@@ -28750,13 +28750,13 @@ const TRIM = {
     obx: 0.7,
     juno: 3.3,
     polysix: 3.2,
-    violins: 4.6 /* v1.171 Wim: a bit too quiet */,
+    violins: 2.6 /* v1.171 Wim: a bit too quiet */,
     pizz: 7.4 /* v1.167 more forward */,
     orch: 1.7,
     harp: -1.5,
     glass: 2.5,
     pstr: 6.9,
-    pstrhi: 7.4,
+    pstrhi: 5.4,
     pbrsec: 4.5,
     pfmstr: 3.1,
     spicc: 7 /* v1.169 measured */,
@@ -28962,7 +28962,7 @@ function applySounds() {
       pick: (0.25 + 1.5 * gPickV()) * GW.pick,
       sus: GW.sus
     },
-    hsP: SP.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 },
+    hsP: SP.hsP || { a: 0.07, reg: 0.55, vib: 0.14, g: 1.4 },
     ens: SP.ens || MICFG[S.era].ens
   });
 }
@@ -30450,7 +30450,7 @@ function vibePick() {
       clash = v.c.some(i => i >= 6 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
     /* v1.404 the sunny IV9 (CH[6]) is a dorian chord: outside dorian it put 2 notes outside the scale too, so it gets the same guard */
     if (clash) return 0;
-    return (k * k + 3) * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1); /* v1.102: +3 (was +0.5), so every progression still comes up now and then. v1.184: the world's own progressions 4x as often */
+    return (k + 3) /* v1.526 Wim: progressions a bit basic; minor-squared weighting flattened variety */ * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1); /* v1.102: +3 (was +0.5), so every progression still comes up now and then. v1.184: the world's own progressions 4x as often */
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < VIBES.length; i++) {
@@ -30507,7 +30507,13 @@ VIBES.push(
   { n: 'GOSPEL LIFT', s: 'i – IV – iv – V', c: [0, 6, 13, 10] },
   { n: 'CHURCH STEPS', s: 'VI – IV13 – iv – i', c: [4, 8, 13, 0] },
   { n: 'RISE UP', s: 'i – III – VI – VII', c: [0, 1, 4, 5] },
-  { n: 'SUNRISE', s: 'i – iv – III – VII', c: [0, 2, 1, 5] }
+  { n: 'SUNRISE', s: 'i – iv – III – VII', c: [0, 2, 1, 5] },
+  /* v1.526 richer turnarounds: borrowed, sus resolution, descending bass */
+  { n: 'BORROWED SUN', s: 'i – IV13 – VI6 – V7', c: [0, 8, 9, 10] },
+  { n: 'SUS RESOLVE', s: 'i sus – i – ii – V7', c: [7, 0, 11, 10] },
+  { n: 'DESCENDING', s: 'i – VII – VI6 – V7', c: [0, 5, 9, 10] },
+  { n: 'SOUL CLIMB', s: 'iv – ii – V7 – i', c: [2, 11, 10, 0] },
+  { n: 'DORIAN TURN', s: 'i – IV13 – ii – IV13', c: [0, 8, 11, 8] }
 );
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',
