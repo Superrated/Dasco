@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.574';
+const VERSION = '1.575';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -12620,6 +12620,82 @@ HOOK_LIB.push(
   { n: 'SAMPLED SOUL', r: 'MELODY', d: 'a soul phrase, chopped and looped', mode: 'chord',
     ev: [[0,6,3,'a'],[4,5,1],[6,6,2],[12,7,4],[16,6,3,'a'],[20,5,1],[22,4,6],[32,6,3,'a'],[36,5,1],[38,6,2],[44,7,4],[48,8,6],[56,6,4]],
     snd: ['warmbrass','fmsax','housepiano'], echo: 0.3 }
+);
+
+/* v1.575 rewrite batch 1: 24 written answer melodies replacing culled RIFF/CALL excess */
+HOOK_LIB.push(
+  { n: 'LOFT LINE', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'SALSOUL SING', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'MUTANT MELODY', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'NIGHT BUS', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'VELVET ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'CHAMPAGNE POP', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'DISCO STAIRS', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'STRING ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'BASS CALL BACK', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'HOUSE MEMORY', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'FRENCH STAIRS', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'CLUB ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'PHILLY ANSWER', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'UNDERGROUND LINE', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'MIRROR ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'SATIN ANSWER', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'GROOVE ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'HOOK STAIRS', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'SING BACK', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'CALL HOME', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'DISCO ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'VELVET STAIRS', r: 'LINE', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 4, 4, 'a'], [6, 5, 2], [8, 4, 2], [12, 6, 4], [16, 4, 4, 'a'], [22, 3, 2], [24, 4, 6], [32, 4, 4, 'a'], [38, 5, 2], [40, 6, 2], [44, 7, 4], [48, 6, 4, 'a'], [54, 5, 2], [56, 4, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'NIGHT ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 5, 4, 'a'], [6, 6, 2], [8, 5, 2], [12, 7, 4], [16, 5, 4, 'a'], [22, 4, 2], [24, 5, 6], [32, 5, 4, 'a'], [38, 6, 2], [40, 7, 2], [44, 8, 4], [48, 7, 4, 'a'], [54, 6, 2], [56, 5, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 },
+  { n: 'LOFT ANSWER', r: 'MELODY', d: 'written answer melody, rests for the bass', mode: 'chord',
+    ev: [[0, 6, 4, 'a'], [6, 7, 2], [8, 6, 2], [12, 8, 4], [16, 6, 4, 'a'], [22, 5, 2], [24, 6, 6], [32, 6, 4, 'a'], [38, 7, 2], [40, 8, 2], [44, 9, 4], [48, 8, 4, 'a'], [54, 7, 2], [56, 6, 8]],
+    snd: ['warmbrass','housepiano','fmsax'], echo: 0.3 }
 );
 /* ===== 22-pattern-libraries.js ===== */
 /* percussion velocity maps */
