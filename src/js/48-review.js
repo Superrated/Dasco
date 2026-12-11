@@ -207,7 +207,17 @@ const revPut = (k, v) => {
     quiet(e);
   }
 };
-const revLoad = () => revStore(REV_KEY);
+const revLoad = () => {
+  /* v1.553 Wim: clear ratings automatically. A rating from an older app version is stale evidence
+     (patches/dealing changed since): drop it on load so each listen round measures the current app. */
+  const R = revStore(REV_KEY);
+  let dirty = false;
+  Object.entries(R).forEach(([k, v]) => {
+    if (v && v.v && v.v !== VERSION) { delete R[k]; dirty = true; }
+  });
+  if (dirty) revPut(REV_KEY, R);
+  return R;
+};
 const revSave = R => revPut(REV_KEY, R);
 const revVer = v => Math.round(parseFloat(v || '0') * 1000);
 /* v1.481 a rating comes back only when the thing itself changed: its fingerprint (the sound's settings and level, the test groove's
