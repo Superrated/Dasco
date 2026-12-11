@@ -1759,8 +1759,9 @@ input[type='range'] {
 }
 #revball {
   position: relative;
-  width: min(56vw, 250px);
-  height: min(56vw, 250px);
+  width: min(94vw, 460px);
+  height: auto;
+  image-rendering: pixelated;
 }
 #revbox {
   position: relative;
