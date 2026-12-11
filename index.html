@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.587';
+const VERSION = '1.588';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -13389,6 +13389,12 @@ Object.keys(BASS_ADD).forEach(st => {
 });
 /* v1.109 A ONE-NOTE ANSWER (research doc: a 2-bar question and answer, change one or two notes): these dealt pulse lines played bar 2 as a copy of bar 1.
    Now the last note of bar 2 moves to the fifth (a leading note); the pulse stays. Found with the groove score (tools/groove_score) */
+
+/* v1.588 bass rewrite: 6 chic/funk + 6 house written lines */
+BASS_LIB.chic.push('0 0 2 A,3 0 1,6 o 1,10 5 1,14 b 1,16 0 2 A,19 0 1,22 o 1,26 3 1,30 5 1,32 0 2 A,38 o 1,42 5 1,46 b 1,48 0 2 A,54 o 1,58 5 1,62 b 1,63 <0 1','0 0 2 A,6 o 1,8 5 1,14 3 1,16 0 2 A,22 o 1,24 b 1,30 5 1,32 0 2 A,38 o 1,40 3 1,46 5 1,48 0 2 A,54 b 1,58 o 1,62 5 1,63 <0 1','0 0 3 A,7 o 1,10 5 2,16 0 3 A,23 o 1,26 b 2,32 0 3 A,39 o 1,42 3 2,48 0 3 A,55 o 1,58 5 1,62 b 1,63 <0 1');
+BASS_LIB.funk.push('0 0 2 A,3 5 1,6 o 1,12 b 1,16 0 2 A,19 3 1,22 o 1,28 5 1,32 0 2 A,35 b 1,38 o 1,44 3 1,48 0 2 A,51 5 1,54 o 1,60 b 1,63 <0 1','0 0 2 A,4 o 2,10 5 1,14 o 1,16 0 2 A,20 o 2,26 b 1,30 o 1,32 0 2 A,36 o 2,42 3 1,46 o 1,48 0 2 A,52 o 2,58 5 1,62 b 1,63 <0 1','0 0 2 A,2 0 1,6 o 1,11 5 1,16 0 2 A,18 0 1,22 o 1,27 b 1,32 0 2 A,34 0 1,38 o 1,43 3 1,48 0 2 A,50 0 1,54 o 1,59 5 1,63 <0 1');
+BASS_LIB.offbeat.push('2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 o 2,46 0 2,50 0 2 A,54 5 2,58 b 2,62 0 2','2 o 2 A,6 o 2,10 0 2,14 o 2,18 o 2 A,22 o 2,26 5 2,30 o 2,34 o 2 A,38 o 2,42 0 2,46 o 2,50 o 2 A,54 b 2,58 5 2,62 o 2','0 0 1 A,2 0 2,6 o 2,10 0 2,14 5 2,16 0 1 A,18 0 2,22 o 2,26 0 2,30 b 2,32 0 1 A,34 0 2,38 o 2,42 0 2,46 3 2,48 0 1 A,50 0 2,54 o 2,58 5 2,62 0 2');
+BASS_LIB.after.push('2 0 3 A,10 o 3,18 0 3 A,26 5 3,34 0 3 A,42 o 3,50 0 3 A,58 b 3','2 0 2 A,6 5 2,10 o 2,14 b 2,18 0 2 A,22 3 2,26 o 2,30 5 2,34 0 2 A,38 b 2,42 o 2,46 3 2,50 0 2 A,54 5 2,58 o 2,62 b 2','0 0 2 A,4 0 2,8 o 2,12 0 2,16 5 2 A,20 5 2,24 o 2,28 5 2,32 0 2 A,36 0 2,40 o 2,44 0 2,48 b 2 A,52 b 2,56 o 2,60 5 2');
 const BASS_ANSWER = { octave: [0], offbeat: [4], after: [0, 3, 4] };
 Object.entries(BASS_ANSWER).forEach(([st, L]) =>
   L.forEach(i => {
