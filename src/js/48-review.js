@@ -1239,6 +1239,22 @@ function revItemView(b, say) {
         btn(n + '★', () => {
           const st = r.st === n ? 0 : n;
           put({ st, r: st >= 4 ? 'KEEP' : st === 3 ? 'MAYBE' : st ? 'DROP' : null });
+          /* v1.524 rating flows: tap a star, next item plays itself. Comment first if you want one. */
+          if (st) {
+            const L2 = revFiltered(),
+              k2 = L2.findIndex(q => q.id === x.id),
+              y = L2[k2 + 1];
+            if (y) {
+              REV.item = y.id;
+              REV.ab = null;
+              revFadeStop(() => {
+                revDraw();
+                revPlay(y, y.kind === 'pack' ? 'strip' : 'ctx');
+                setTimeout(revDraw, 200);
+              });
+              return;
+            }
+          }
           revDraw();
         }),
         r.st >= n
@@ -1263,8 +1279,7 @@ function revItemView(b, say) {
       REV.ab = null;
       revFadeStop(revDraw);
     };
-  b.append(
-    row(
+  const nav = row(
       btn('◂ LIST', () => {
         REV.item = null;
         revFadeStop(revDraw);
@@ -1272,9 +1287,9 @@ function revItemView(b, say) {
       btn('◀', () => go(-1)),
       btn('NEXT ▸', () => go(1)),
       btn('DONE', closeSheet)
-    ),
-    say
-  );
+    );
+  nav.classList.add('revnav');
+  b.append(nav, say);
 }
 
 

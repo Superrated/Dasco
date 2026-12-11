@@ -6425,14 +6425,21 @@ header #bMenu {
 /* v1.494 REVIEW simplified: big play, big stars, one comment, a cue for the move */
 #box.revbox .revplay button {
   flex: 1;
-  min-height: 48px;
-  font-size: 15px;
-  font-weight: 700;
+  min-height: 76px;
+  font-size: 20px;
+  font-weight: 800;
 }
 #box.revbox .revstars button {
   flex: 1;
-  min-height: 48px;
-  font-size: 18px;
+  min-height: 76px;
+  font-size: 26px;
+  font-weight: 800;
+}
+#box.revbox .revnav button {
+  flex: 1;
+  min-height: 64px;
+  font-size: 17px;
+  font-weight: 800;
 }
 #box.revbox .revstars button.on {
   background: var(--gold, #e8c547);
