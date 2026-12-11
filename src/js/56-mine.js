@@ -1349,7 +1349,8 @@ function mineWrite(b, p) {
       el('p', '', 'Write your own ' + W.word.toLowerCase() + '. Start from the one you hear now, or from nothing.'),
       row(
         btn('START FROM WHAT I HAVE', () => go(true), 'gold'),
-        btn('START EMPTY', () => go(false))
+        btn('START EMPTY', () => go(false)),
+        btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))
       )
     );
     if (p === 'lead') {
