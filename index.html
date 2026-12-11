@@ -8425,7 +8425,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.652';
+const VERSION = '1.653';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -40476,7 +40476,7 @@ function humSheet(part, o) {
       tk,
       mixRow,
       tools,
-      row(rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', closeSheet))
+      row(btn('▶ PLAY LOOP', () => { ensureAudio(); if (!S.playing) start(); }, 'gold'), rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', closeSheet))
     );
     /* v1.454 from the start screen: straight in, no extra tap */
     if (o.fresh) {
