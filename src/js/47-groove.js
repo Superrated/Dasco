@@ -549,6 +549,8 @@ function pickBonus(c) {
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
   if (c.p === 'chank' && /RING|LAZY|THIRDS|POPS/.test(c.title || '')) x += 0.3;
   if (c.p === 'bass' && /ONE|PUMP|HOLD/.test(c.title || '')) x -= 0.3;
+  /* v1.580 rewrite: written hook lines deal first */
+  if (c.p === 'lead' && /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/.test(c.title || '')) x += 0.35;
   if (c.p === 'hstr' && /ANSWER|ECHO|STAB/.test(c.title || '')) x += 0.15;
   /* v1.536 Wim: string patterns sound alike and should follow the progression 1-on-1.
      Line pitches already snap to the sounding chord (hsPitch); the alike-ness is concentration:
