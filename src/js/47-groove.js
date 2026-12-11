@@ -553,6 +553,8 @@ function pickBonus(c) {
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
   if (c.p === 'chank' && /RING|LAZY|THIRDS|POPS/.test(c.title || '')) x += 0.3;
   if (c.p === 'bass' && /ONE|PUMP|HOLD/.test(c.title || '')) x -= 0.3;
+  /* v1.593 beam-lite in real dealer: whole-combination bonus when bass+hook+strings already present */
+  try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) {}
   /* v1.580 rewrite: written hook lines deal first */
   if (c.p === 'lead' && /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/.test(c.title || '')) x += 0.35;
   if (c.p === 'hstr' && /ANSWER|ECHO|STAB/.test(c.title || '')) x += 0.15;
