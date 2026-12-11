@@ -81,7 +81,7 @@ button {
   font-size: 12px;
   letter-spacing: 0.06em;
   padding: 0 8px;
-  min-height: 34px;
+  min-height: 44px; /* v1.540 UI audit: tap targets */
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -6604,7 +6604,7 @@ header #bMenu {
   line-height: 1.05;
 }
 #bSet .bsmode {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   color: #2fa89a;
   font-weight: 800;
@@ -6913,6 +6913,11 @@ button.danger.libsure {
 .tilelegend span {
   margin-right: 4px;
 }
+
+/* v1.540 UI audit P1: sheet footers stick, song view scrolls as fallback */
+#box { overflow-y: auto; }
+#box > .row:last-child { position: sticky; bottom: 0; background: var(--panel, #1d1316); padding: 6px 0; z-index: 2; }
+#songView { overflow-y: auto; }
 
 </style>
 </head>
@@ -8393,7 +8398,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.539';
+const VERSION = '1.540';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -35759,7 +35764,7 @@ function smpTop(p) {
 }
 function smpTabs(p) {
   const t = el('div', 'seg smptabs');
-  [['sound', 'SOUND'], ...(simpleView() ? [] : [['groove', 'RHYTHM']]), ['tools', 'TOOLS']].forEach(([k, l]) => {
+  [['sound', 'SOUND'], ...(simpleView() ? [] : [['groove', 'RHYTHM'], ['tools', 'TOOLS']])] /* v1.540 SIMPLE: no producer tools */.forEach(([k, l]) => {
     const b = btn(l, () => {
       S.smpPage = k;
       drawKnobs(p);
