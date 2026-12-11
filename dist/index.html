@@ -8393,7 +8393,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.530';
+const VERSION = '1.531';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -13166,6 +13166,14 @@ KEYS_LIB.piano.push(
   '..9..9....9..9..9..9..9...9..9....9..9....9..9....9..9..9..9...9',
   '9..9..9...9.......9...9..7..9...9..9..9...9.......99..9...99..99',
   '..9...9..7..9.....9...9.....9..9..9...9..7..9...9.9...9.9.9..9.9'
+);
+/* v1.531 Wim: better piano parts pattern-wise. Written comps: statement, answer in the gaps, turnaround push */
+KEYS_LIB.piano.push(
+  '..9.....9.......9.....7.9.......9.....9.......9.....7.9.....9.7.',
+  '9......9..9.....9......9..9.7...9......9..9.....9......9..9.99..',
+  '..9..9.....9....7..9..9.....9...9..9.....9....7..9..9...9.9.7..',
+  '.....9.......9.......9.......9.......9.......9.......9...9.9.7..',
+  '..9.......9.9...7.......9.......9.......9.9...7.......9...9.99..'
 );
 KEYS_LIB.clav.push(
   '..9.7..9..9.7.9..9.9..9..9.7..9...9.7..9..9.7.9.9..7..9.7.99.979',
@@ -36783,6 +36791,13 @@ function fitScore(c, pat) {
      Sergeant carries: present bass scores up. Keys leave room. Hooks may leap. */
   if (c.p === 'bass') x += 0.08 * Math.min(mine, 8) - (mine < 5 ? 0.15 * (5 - mine) : 0);
   if (c.p === 'keys') x -= 0.05 * Math.max(0, mine - 5);
+  /* v1.531 Wim: string patterns bad (used to be better), hook takes the rating down.
+     Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
+     Melodic hooks deal first; sparse one-note calls wait. */
+  if (c.p === 'hstr')
+    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.35 : /COUNTER|LINE|HOLDS/.test(c.title) ? -0.35 : 0;
+  if (c.p === 'lead' && c.f && hookOf(c.f))
+    x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : 0;
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
      gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
   if (c.p === 'lead') {
