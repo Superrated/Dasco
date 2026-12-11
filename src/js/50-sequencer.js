@@ -755,7 +755,7 @@ function schedStep(t) {
   if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
   setCi(x);
   try {
-    hookMeter();
+    if (x.s % 4 === 0) hookMeter(); /* v1.514 PERF: the hook lift only needs a few samples a bar, not every 16th */
   } catch (e) {
     quiet(e);
   }

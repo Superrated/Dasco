@@ -353,6 +353,30 @@ function chankHit(t, notes, kind, up, vel, len) {
     miPost({ t, ev: 'chank', notes: notes.slice().sort((a, b) => a - b), kind, up: !!up, vel, len });
     return;
   }
+  /* v1.514 PERF: muted chops are the most frequent voice in the app (~18/bar). The cheap path: one string
+     through one highpass plus the pick noise, no presence/lowpass pair. A mute has no body to shape. */
+  if (!acc && !S.wah) {
+    const g = G(0),
+      vv = (kind === 'd' ? 0.12 : 0.18) * vel;
+    g.gain.setValueAtTime(vv, t);
+    g.gain.setTargetAtTime(0, t + 0.012, 0.016);
+    const hp = BQ('highpass', 900);
+    hp.connect(g);
+    const m = Math.max(...notes),
+      s = ctx.createBufferSource();
+    s.buffer = ksSteel(m < 62 ? m + 12 : m, 1, 0.18);
+    s.connect(hp);
+    s.start(t);
+    s.stop(t + 0.3);
+    const n = noiseSrc(t, 0.03),
+      nb = BQ('bandpass', 3000, 0.8),
+      ng = G(0);
+    ng.gain.setValueAtTime(0.045, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.014);
+    n.connect(nb).connect(ng).connect(g);
+    g.connect(M.chankIn);
+    return;
+  }
   const g = G(0),
     vv = (acc ? 0.28 : kind === 'd' ? 0.12 : 0.18) * vel;
   g.gain.setValueAtTime(vv, t);
