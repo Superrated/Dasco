@@ -8384,7 +8384,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.497';
+const VERSION = '1.498';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -37981,7 +37981,7 @@ function revClosed() {
   back();
 }
 /* ---- AUTO SCORE: the groove scorer's note checks on the planner's notes (offline, nothing you hear) ---- */
-async function revPlanNotes(prep) {
+async function revPlanNotes(prep, bars) {
   const keep = revTake(),
     w = ms => new Promise(r => setTimeout(r, ms));
   if (S.playing) stop();
@@ -38019,9 +38019,9 @@ async function revPlanNotes(prep) {
       REV.starting = false;
     }
     const d = sd(),
-      len = 8 * 16 * d;
+      len = (bars || 8) * 16 * d;
     let g = 0;
-    while (S.nextT < (t0 ?? S.nextT) + len + d && g++ < 300) {
+    while (S.nextT < (t0 ?? S.nextT) + len + d && g++ < (bars || 8) * 16 + 300) {
       schedStep(S.nextT);
       S.nextT += sd();
     }
@@ -38631,6 +38631,102 @@ function devLoopsSheet() {
       'gold'
     );
     b.append(el('h2', '', 'RENDER 50 LOOPS'), say, go, row(btn('CLOSE', closeSheet)));
+  });
+}
+
+
+/* v1.498 RENDER PACK SONGS (dev, MENU): every pack's whole song (CLASSIC form, a dealt groove per pack) as one
+   MIDI file per pack plus info.txt with the section order, to measure song coherence the way the 50 loops measure
+   grooves: parts per section, density curve, transition stacks, hook presence. Planned offline, no audio rendered. */
+function devSongsSheet() {
+  sheet(b => {
+    b.classList.add('revbox');
+    const say = el('p', 'revsay', PACKS.length + ' packs, one whole song each (CLASSIC length), one MIDI file per pack plus info.txt, in one zip.');
+    const go = btn(
+      '🎼 RENDER PACK SONGS',
+      async () => {
+        go.disabled = true;
+        const hadRev = REV;
+        if (!REV) REV = { open: false };
+        const files = [],
+          lines = ['Disco Dasco v' + VERSION + ' · pack songs · CLASSIC form · ' + new Date().toISOString().slice(0, 10), ''];
+        try {
+          for (let i = 0; i < PACKS.length; i++) {
+            const pk = PACKS[i];
+            say.textContent = 'Rendering ' + pk.n + ' (' + (i + 1) + ' of ' + PACKS.length + ')…';
+            await new Promise(r => setTimeout(r, 30));
+            let info = null,
+              bars = 0;
+            const prep = () => {
+              revDeal(7000 + i * 131, pk, true);
+              S.mode = 'track';
+              S.auto = true;
+              S.form = 'classic';
+              S.revOrder = null;
+              S.revShort = false;
+              const F = songOrder();
+              bars = F.length * 8;
+              S.jumpPos = 0;
+              S.blk = F[0];
+              S.visits = {};
+              info = {
+                pack: pk.n,
+                packId: pk.id,
+                bpm: S.bpm,
+                key: keyLabel(),
+                scale: S.scale,
+                swing: Math.round(swing() * 100),
+                slots: (S.slots || []).slice(),
+                order: F.map(k => (BLOCKS[k] ? BLOCKS[k].name : k)),
+                cards: REV_PARTS.map(q => {
+                  const c = S.walk.cur[q] || {};
+                  const snd = (SOUNDS[q] || []).find(z => z[0] === sndId(q));
+                  return REV_PNAME[q] + ': ' + (c.title || '-') + (snd ? ' / ' + snd[1] : '');
+                })
+              };
+              try { buildBlocks(); } catch (e) { quiet(e); }
+            };
+            /* bars is only known after prep deals the pack, so plan in two passes: deal once to learn the length is
+               wasteful; revPlanNotes takes a function-free bar count, so use the CLASSIC maximum and trim by order */
+            const N = await revPlanNotes(prep, 21 * 8);
+            if (!N || !info) throw new Error(pk.n + ' did not plan');
+            const name = String(i + 1).padStart(2, '0') + '-' + info.packId + '-' + info.bpm + 'bpm-song.mid';
+            const mid = new Uint8Array(await makeMidi(N.ev, N.t0, info.bpm, []).arrayBuffer());
+            files.push(fileOf(name, mid));
+            lines.push(
+              name + ' · ' + info.pack + ' · ' + info.bpm + ' BPM · ' + info.key + ' · ' + info.scale + ' · swing ' + info.swing + ' · chords [' + info.slots.join(',') + '] · ' + bars + ' bars · ' + N.ev.length + ' notes',
+              '  SECTIONS: ' + info.order.join(' > '),
+              ...info.cards.map(c => '  ' + c),
+              ''
+            );
+          }
+          files.push(fileOf('info.txt', new TextEncoder().encode(lines.join('\n'))));
+          const zip = makeZipParts(files),
+            zname = 'disco-dasco-pack-songs-v' + VERSION + '.zip';
+          say.textContent = 'Ready: ' + zname + ' (' + Math.round(zip.size / 1024) + ' KB). Save it and send it over.';
+          b.append(
+            btn('⬇ SAVE ZIP', async () => {
+              try { await saveFile(zip, zname); say.textContent = 'Saved ' + zname; }
+              catch (e) { say.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.'; }
+            }, 'gold'),
+            btn('SHARE ZIP', async () => {
+              try {
+                const f = new File([zip], zname, { type: 'application/zip' });
+                if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Disco Dasco pack songs' });
+                else say.textContent = 'Sharing files is not possible in this browser. Use SAVE ZIP.';
+              } catch (e) { if (!e || e.name !== 'AbortError') say.textContent = 'Could not share here. Use SAVE ZIP.'; }
+            })
+          );
+        } catch (e) {
+          say.textContent = 'Rendering stopped: ' + ((e && e.message) || e);
+          go.disabled = false;
+        } finally {
+          REV = hadRev;
+        }
+      },
+      'gold'
+    );
+    b.append(el('h2', '', 'RENDER PACK SONGS'), say, go, row(btn('CLOSE', closeSheet)));
   });
 }
 
@@ -55439,6 +55535,7 @@ function menuSheet() {
             row(
               btn('COMPARE', () => cmpSheet()),
               btn('🎹 50 LOOPS', () => devLoopsSheet()),
+              btn('🎼 PACK SONGS', () => devSongsSheet()),
               btn('🛋 LISTEN TEST', () => listenSheet(), 'gold'),
               /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
               btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
