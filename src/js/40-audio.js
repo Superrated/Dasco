@@ -218,7 +218,11 @@ function ensureAudio() {
     M.mLoMid.gain.value = 1;
     M.mPres = BQ('peaking', 5000, 0.6);
     M.mPres.gain.value = 2.5;
-    M.mSub.connect(M.mLoMid).connect(M.mMid).connect(M.mPres).connect(sp);
+    /* v1.561 LIGHT master chain: skip mid/side EQ path (Pixel 6 class phones); RICH/export keep it */
+    if (typeof ecoFx === 'function' && ecoFx()) {
+      M.mSub.connect(M.mLoMid).connect(M.mPres).connect(mg, 0, 0);
+      M.mPres.connect(mg, 0, 1);
+    } else M.mSub.connect(M.mLoMid).connect(M.mMid).connect(M.mPres).connect(sp);
     sp.connect(mid, 0);
     sp.connect(mid, 1);
     sp.connect(side, 0);
