@@ -39,7 +39,7 @@ const digGenre = () =>
   digSingOn = () => !!S.digVox && !VOICE_CRATES.includes(digGenre()[0]);
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
-function vocalSpot(buf, N) {
+function vocalSpot(buf, N, bpm) {
   const sr = buf.sampleRate,
     A = buf.getChannelData(0),
     B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : A,
@@ -76,7 +76,7 @@ function vocalSpot(buf, N) {
     side[f] = es;
   }
   const W = Math.max(1, Math.round(N / hop)),
-    beat = Math.max(1, Math.round(((60 / DIG.bpm) * sr) / hop));
+    beat = Math.max(1, Math.round(((60 / (bpm || (DIG && DIG.bpm) || S.bpm)) * sr) / hop)); /* v1.489 a tempo can be given (DIG A VOCAL has no sampler record) */
   let all = 0;
   for (let f = 0; f < F; f++) all += mid[f];
   const avg = all / F;

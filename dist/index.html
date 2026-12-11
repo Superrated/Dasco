@@ -8194,7 +8194,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.488';
+const VERSION = '1.489';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -31521,6 +31521,7 @@ function refreshWalkNow() {
       if (!got.length) {
         card('wsing', '🎙 SING', '4 3 2 1, then sing up to 4 bars · it loops in your groove', () => singSheet());
         card('wvfile', '📂 USE A FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         /* v1.487 PHASE 4: a clear way past this step, no microphone asked */
         card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () => goStep(Math.min(WALK.length - 1, S.walk.step + 1)));
       } else {
@@ -31547,6 +31548,7 @@ function refreshWalkNow() {
           free >= 0 ? 'a second line, an answer, a shout' : 'all four used: replaces VOCAL ' + (singPad() + 1),
           () => singSheet()
         );
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
       }
     } else {
@@ -35638,6 +35640,7 @@ const SGT_HINTS = {
   vox: [
     ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
     ['📂 USE A FILE', '📂 USE A FILE: a vocal from your phone or your library instead of singing.'],
+    ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   sample: [
@@ -40082,7 +40085,7 @@ const digGenre = () =>
   digSingOn = () => !!S.digVox && !VOICE_CRATES.includes(digGenre()[0]);
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
-function vocalSpot(buf, N) {
+function vocalSpot(buf, N, bpm) {
   const sr = buf.sampleRate,
     A = buf.getChannelData(0),
     B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : A,
@@ -40119,7 +40122,7 @@ function vocalSpot(buf, N) {
     side[f] = es;
   }
   const W = Math.max(1, Math.round(N / hop)),
-    beat = Math.max(1, Math.round(((60 / DIG.bpm) * sr) / hop));
+    beat = Math.max(1, Math.round(((60 / (bpm || (DIG && DIG.bpm) || S.bpm)) * sr) / hop)); /* v1.489 a tempo can be given (DIG A VOCAL has no sampler record) */
   let all = 0;
   for (let f = 0; f < F; f++) all += mid[f];
   const avg = all / F;
@@ -42034,31 +42037,13 @@ function vcutSheet() {
       () => {
         stopPv();
         const len = V.e - V.s,
-          out = ctx.createBuffer(1, len, sr),
-          o = out.getChannelData(0);
-        for (let i = 0; i < len; i++) o[i] = (A[V.s + i] + B[V.s + i]) * 0.5;
-        const f = Math.min(Math.floor(sr * 0.006), len >> 2);
-        for (let i = 0; i < f; i++) {
-          o[i] *= i / f;
-          o[len - 1 - i] *= i / f;
-        }
-        let k = S.vox.findIndex(v => !v.buf);
-        if (k < 0) {
-          k = (S.voxNext || 0) % S.vox.length;
-          S.voxNext = k + 1;
-        }
-        S.vox[k].buf = normBuf(out);
-        S.vox[k].bufR = null;
-        S.vox[k].credit = (SMP && SMP.credit) || null;
-        {
-          const nm =
-            (SMP && SMP.credit && !SMP.credit.file ? SMP.credit.title : (SMP && SMP.title) || 'Vocal') +
-            ' ' +
-            (V.s / sr).toFixed(1) +
-            's';
-          S.vox[k].name = nm;
-          voxSave(S.vox[k].buf, nm, SMP && SMP.credit);
-        }
+          k = voxToPad(
+            buf,
+            V.s,
+            len,
+            (SMP && SMP.credit && !SMP.credit.file ? SMP.credit.title : (SMP && SMP.title) || 'Vocal') + ' ' + (V.s / sr).toFixed(1) + 's',
+            (SMP && SMP.credit) || null
+          );
         playVox(k, ctx.currentTime + 0.03);
         closeSheet();
         sgtSay(
@@ -42173,6 +42158,74 @@ function smpRepeatGo(rate) {
   );
 }
 /* CHOP PADS: the loop cut where its hits are (up to 8 pads, at the strongest attacks), so each pad is one musical hit */
+
+/* v1.489 a piece of a recording onto the next free vocal pad (mono, 6 ms fades, levelled), kept in LIBRARY → VOCALS with its credit.
+   VOCAL CUT and DIG A VOCAL both use it. Returns the pad */
+function voxToPad(buf, st, len, name, credit) {
+  const sr = buf.sampleRate,
+    A = buf.getChannelData(0),
+    B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : A,
+    out = ctx.createBuffer(1, len, sr),
+    o = out.getChannelData(0);
+  for (let i = 0; i < len; i++) o[i] = (A[st + i] + B[st + i]) * 0.5;
+  const f = Math.min(Math.floor(sr * 0.006), len >> 2);
+  for (let i = 0; i < f; i++) {
+    o[i] *= i / f;
+    o[len - 1 - i] *= i / f;
+  }
+  let k = S.vox.findIndex(v => !v.buf);
+  if (k < 0) {
+    k = (S.voxNext || 0) % S.vox.length;
+    S.voxNext = k + 1;
+  }
+  S.vox[k].buf = normBuf(out);
+  S.vox[k].bufR = null;
+  S.vox[k].credit = credit || null;
+  S.vox[k].name = name;
+  voxSave(S.vox[k].buf, name, credit);
+  return k;
+}
+/* v1.489 💿 DIG A VOCAL (Wim: a quick crate dig on the VOCALS step instead of preset vocals): one tap digs the A CAPPELLAS crate (ccMixter,
+   Creative Commons vocals made for remixing; the Internet Archive's free vocal-only uploads when ccMixter does not answer), finds the
+   2 bars (at your tempo) that sound most like a voice, starts them on a word, and puts them on the next free vocal pad with the credit.
+   It plays in your groove right away; tap again for another one. The sampler's record (SAMPLE IT) is left alone */
+var VOXDIG = false; /* var: the walk screen reads it before this file has run */
+async function voxDig() {
+  if (VOXDIG) return;
+  VOXDIG = true;
+  ensureAudio();
+  refreshWalk();
+  const gi = DIG_GENRES.findIndex(g => g[2] === 'ccm');
+  let D = null;
+  try {
+    for (let t = 0; t < 3 && !D; t++) {
+      if (t) await new Promise(r => setTimeout(r, 1000 * t));
+      try {
+        D = await digFetch(gi);
+      } catch (e) {
+        quiet(e);
+        if (/claude/i.test(location.hostname) || navigator.onLine === false) break;
+      }
+    }
+    if (!D || !D.buf) {
+      sgtSay(navigator.onLine === false ? 'No internet, no records. Sing one instead!' : 'The a cappella crate is not answering. Try again in a moment.');
+      return;
+    }
+    const buf = D.buf,
+      sr = buf.sampleRate,
+      N = Math.min(buf.length - 1, Math.round(((2 * 4 * 60) / S.bpm) * sr)),
+      st = Math.max(0, Math.min(buf.length - N, onsetSnap(buf, vocalSpot(buf, N, D.bpm || S.bpm), Math.round((60 / S.bpm) * sr)))),
+      c = D.credit || {},
+      k = voxToPad(buf, st, N, String(c.title || D.title || 'A cappella').slice(0, 24), D.credit || null);
+    if (!S.playing) start();
+    playVox(k, ctx.currentTime + 0.03);
+    sgtSay('Dug: "' + String(c.title || D.title).slice(0, 40) + '"' + (c.artist ? ' by ' + c.artist : '') + '. On vocal pad ' + (k + 1) + ', credit kept.');
+    saveSoon();
+  } finally {
+    VOXDIG = false;
+    refreshWalk();
+  }
+}
 /* ===== 49f-find-loops-screen.js ===== */
 /* ---------- v1.0 FIND LOOPS: scan the whole dug record for the 3 steadiest 2-bar stretches ----------
    A good loop has its strongest hits on the beat grid and no gaps or breakdowns inside. */

@@ -246,6 +246,21 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def dig_a_vocal(b, url):
+    """v1.489 💿 DIG A VOCAL: one tap digs the A CAPPELLAS crate (faked here: no internet in the tests), cuts the 2 bars that sound most like
+    a voice (not the silence around it), puts them on the next free vocal pad with the credit and plays; the step still fits the phone."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);let gi=null;
+      window.digFetch=async g=>{gi=g;const sr=44100,b=ctx.createBuffer(2,sr*12,sr);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr;d[i]=(t>5&&t<9.5&&Math.sin(t*14)>-0.3)?0.4*Math.sin(2*Math.PI*(220+6*Math.sin(t*30))*t)*(1+0.5*Math.sin(2*Math.PI*1100*t)):0.002*Math.sin(t*999)}}
+        return {buf:b,title:'Test',bpm:S.bpm,credit:{artist:'Tester',title:'Test',license:'cc-by',url:'x'}}};
+      goStep(WALK.indexOf('vox'));await w(100);[...document.querySelectorAll('#wcards .wcard')].find(x=>x.textContent.includes('DIG A VOCAL')).click();await w(500);
+      const v=S.vox.find(v=>v.buf),d=v.buf.getChannelData(0);let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];
+      return {crate:DIG_GENRES[gi][0],secs:v.buf.duration,bars:v.buf.duration/(240/S.bpm),loud:Math.sqrt(q/d.length),credit:v.credit&&v.credit.artist,playing:S.playing,fit:document.scrollingElement.scrollHeight<=innerHeight+1}}''')
+    check(r['crate'] == 'A CAPPELLAS' and abs(r['bars'] - 2) < 0.05, f"the a cappella crate, 2 bars: {r}")
+    check(r['loud'] > 0.05 and r['credit'] == 'Tester' and r['playing'] and r['fit'], f"the voice, the credit, it plays, it fits: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def simple_is_simple(b, url):
     """v1.487 PHASE 4: in SIMPLE the sound lists are short with a description each (the sound playing is always in it, ALL opens the rest),
     the mixer has LEVEL and FILTER only, EDIT TILE's producer tabs say they are in FULL, VOCALS can be skipped; FULL keeps everything."""

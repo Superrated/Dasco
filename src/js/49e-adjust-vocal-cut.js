@@ -511,31 +511,13 @@ function vcutSheet() {
       () => {
         stopPv();
         const len = V.e - V.s,
-          out = ctx.createBuffer(1, len, sr),
-          o = out.getChannelData(0);
-        for (let i = 0; i < len; i++) o[i] = (A[V.s + i] + B[V.s + i]) * 0.5;
-        const f = Math.min(Math.floor(sr * 0.006), len >> 2);
-        for (let i = 0; i < f; i++) {
-          o[i] *= i / f;
-          o[len - 1 - i] *= i / f;
-        }
-        let k = S.vox.findIndex(v => !v.buf);
-        if (k < 0) {
-          k = (S.voxNext || 0) % S.vox.length;
-          S.voxNext = k + 1;
-        }
-        S.vox[k].buf = normBuf(out);
-        S.vox[k].bufR = null;
-        S.vox[k].credit = (SMP && SMP.credit) || null;
-        {
-          const nm =
-            (SMP && SMP.credit && !SMP.credit.file ? SMP.credit.title : (SMP && SMP.title) || 'Vocal') +
-            ' ' +
-            (V.s / sr).toFixed(1) +
-            's';
-          S.vox[k].name = nm;
-          voxSave(S.vox[k].buf, nm, SMP && SMP.credit);
-        }
+          k = voxToPad(
+            buf,
+            V.s,
+            len,
+            (SMP && SMP.credit && !SMP.credit.file ? SMP.credit.title : (SMP && SMP.title) || 'Vocal') + ' ' + (V.s / sr).toFixed(1) + 's',
+            (SMP && SMP.credit) || null
+          );
         playVox(k, ctx.currentTime + 0.03);
         closeSheet();
         sgtSay(
@@ -650,3 +632,71 @@ function smpRepeatGo(rate) {
   );
 }
 /* CHOP PADS: the loop cut where its hits are (up to 8 pads, at the strongest attacks), so each pad is one musical hit */
+
+/* v1.489 a piece of a recording onto the next free vocal pad (mono, 6 ms fades, levelled), kept in LIBRARY → VOCALS with its credit.
+   VOCAL CUT and DIG A VOCAL both use it. Returns the pad */
+function voxToPad(buf, st, len, name, credit) {
+  const sr = buf.sampleRate,
+    A = buf.getChannelData(0),
+    B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : A,
+    out = ctx.createBuffer(1, len, sr),
+    o = out.getChannelData(0);
+  for (let i = 0; i < len; i++) o[i] = (A[st + i] + B[st + i]) * 0.5;
+  const f = Math.min(Math.floor(sr * 0.006), len >> 2);
+  for (let i = 0; i < f; i++) {
+    o[i] *= i / f;
+    o[len - 1 - i] *= i / f;
+  }
+  let k = S.vox.findIndex(v => !v.buf);
+  if (k < 0) {
+    k = (S.voxNext || 0) % S.vox.length;
+    S.voxNext = k + 1;
+  }
+  S.vox[k].buf = normBuf(out);
+  S.vox[k].bufR = null;
+  S.vox[k].credit = credit || null;
+  S.vox[k].name = name;
+  voxSave(S.vox[k].buf, name, credit);
+  return k;
+}
+/* v1.489 💿 DIG A VOCAL (Wim: a quick crate dig on the VOCALS step instead of preset vocals): one tap digs the A CAPPELLAS crate (ccMixter,
+   Creative Commons vocals made for remixing; the Internet Archive's free vocal-only uploads when ccMixter does not answer), finds the
+   2 bars (at your tempo) that sound most like a voice, starts them on a word, and puts them on the next free vocal pad with the credit.
+   It plays in your groove right away; tap again for another one. The sampler's record (SAMPLE IT) is left alone */
+var VOXDIG = false; /* var: the walk screen reads it before this file has run */
+async function voxDig() {
+  if (VOXDIG) return;
+  VOXDIG = true;
+  ensureAudio();
+  refreshWalk();
+  const gi = DIG_GENRES.findIndex(g => g[2] === 'ccm');
+  let D = null;
+  try {
+    for (let t = 0; t < 3 && !D; t++) {
+      if (t) await new Promise(r => setTimeout(r, 1000 * t));
+      try {
+        D = await digFetch(gi);
+      } catch (e) {
+        quiet(e);
+        if (/claude/i.test(location.hostname) || navigator.onLine === false) break;
+      }
+    }
+    if (!D || !D.buf) {
+      sgtSay(navigator.onLine === false ? 'No internet, no records. Sing one instead!' : 'The a cappella crate is not answering. Try again in a moment.');
+      return;
+    }
+    const buf = D.buf,
+      sr = buf.sampleRate,
+      N = Math.min(buf.length - 1, Math.round(((2 * 4 * 60) / S.bpm) * sr)),
+      st = Math.max(0, Math.min(buf.length - N, onsetSnap(buf, vocalSpot(buf, N, D.bpm || S.bpm), Math.round((60 / S.bpm) * sr)))),
+      c = D.credit || {},
+      k = voxToPad(buf, st, N, String(c.title || D.title || 'A cappella').slice(0, 24), D.credit || null);
+    if (!S.playing) start();
+    playVox(k, ctx.currentTime + 0.03);
+    sgtSay('Dug: "' + String(c.title || D.title).slice(0, 40) + '"' + (c.artist ? ' by ' + c.artist : '') + '. On vocal pad ' + (k + 1) + ', credit kept.');
+    saveSoon();
+  } finally {
+    VOXDIG = false;
+    refreshWalk();
+  }
+}
