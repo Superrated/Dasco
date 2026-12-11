@@ -131,7 +131,7 @@ function songStartDraw(b, step) {
     el('p', 'sssay', 'How long should the song be?')
   );
   const mid = el('div', 'ssmid');
-  /* v1.631 moments removed */
+  FORMS.forEach(([id, label]) => { const x = btn(label + ' · ' + formMins(id), () => { S.form = id; S.plan = null; saveSoon(); try { buildBlocks(); } catch (e) { quiet(e); } redraw(); }); x.style.cssText='display:block;width:100%;padding:16px;margin:6px 0;font-size:16px'; if (formOf() === id) x.classList.add('on'); mid.append(x); }); /* v1.643 length options */
   const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
