@@ -344,6 +344,13 @@ function fitScore(c, pat) {
      Sergeant carries: present bass scores up. Keys leave room. Hooks may leap. */
   if (c.p === 'bass') x += 0.08 * Math.min(mine, 8) - (mine < 5 ? 0.15 * (5 - mine) : 0);
   if (c.p === 'keys') x -= 0.05 * Math.max(0, mine - 5);
+  /* v1.531 Wim: string patterns bad (used to be better), hook takes the rating down.
+     Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
+     Melodic hooks deal first; sparse one-note calls wait. */
+  if (c.p === 'hstr')
+    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.35 : /COUNTER|LINE|HOLDS/.test(c.title) ? -0.35 : 0;
+  if (c.p === 'lead' && c.f && hookOf(c.f))
+    x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : 0;
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
      gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
   if (c.p === 'lead') {
