@@ -320,7 +320,11 @@ function fitScore(c, pat) {
     ),
     bandTotal = pitched.reduce((a, q) => a + per(pl[q].pat), 0),
     total = bandTotal + mine;
-  if (c.p !== 'lead' && total > 24) x -= 0.07 * (total - 24);
+  /* the hook and the chank are exempt: the guitar IS the disco chank track, dense by purpose (Wim). The pressure
+     to thin out falls on keys and strings, who make room for it */
+  if (c.p !== 'lead' && c.p !== 'chank' && total > 24) x -= 0.07 * (total - 24);
+  if (c.p === 'keys' && reached('chank') && pl.chank.pat && per(pl.chank.pat) > 8)
+    x -= 0.9 * overlap(onsets(pat), onsets(pl.chank.pat, e => e.k === 'R' || e.k === 'r' || e.ln != null));
   if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
   /* v1.497 (1) PITCH RUBS + (3) REGISTER LANES: a candidate whose notes sit a half step from a chosen part's notes
      (close register weighs full, across octaves a third) loses; so does one whose median pitch crowds another
@@ -692,6 +696,12 @@ function dealFit(p) {
     const wd = worldDrummer();
     const wi = out.findIndex(c => c.drummer === wd);
     if (wi > 0) out.unshift(out.splice(wi, 1)[0]);
+  }
+  /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
+     beginner taps is the safest coherent choice, not an arbitrary one */
+  if (out.length > 2) {
+    const head = out.slice(0, -1).sort((a, b) => (b._score ?? -0.1) - (a._score ?? -0.1));
+    out.splice(0, out.length - 1, ...head);
   }
   return out;
 }

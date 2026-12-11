@@ -2692,7 +2692,7 @@ HOOK_LIB.push({
     n,
     r: 'RIFF',
     d,
-    mode: 'scale',
+    mode: 'chord', /* v1.503 the one note follows the chord (root octave of each bar's chord): a fixed root rubbed a semitone against half the progression (50-groove test, worst grooves) */
     osw: 1,
     bars: 1,
     snd: ['italosq', 'vapluck', 'minilead'],
