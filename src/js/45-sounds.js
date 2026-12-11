@@ -2002,7 +2002,7 @@ const TRIM = {
     chip: 6,
     sync: 2,
     juno: -0.5,
-    moog: -3.5,
+    moog: -1.5, /* v1.552 MOOG bass 2.4 stars: presence up */
     oct: 1,
     section: 9,
     vabrass: 3.5,
