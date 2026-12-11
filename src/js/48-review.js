@@ -260,7 +260,7 @@ function revQueue() {
       Q.push({ id: 'pack:' + pk.id + ':' + sec, kind: 'pack', part: pk.id, name: pk.n + ' · ' + nm, pack: pk, sec })
     );
   });
-  for (let i = 1; i <= 50; i++)
+  for (let i = 1; i <= 25; i++) /* v1.539 Wim: 25 test grooves is enough */
     Q.push({
       id: 'groove:test-' + String(i).padStart(2, '0'),
       kind: 'groove',
