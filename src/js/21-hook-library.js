@@ -3282,3 +3282,14 @@ HOOK_LIB.push(
     ev: [[0, 6, 3, 'a'], [4, 7, 2], [8, 6, 2], [14, 8, 2], [16, 7, 4, 'a'], [24, 6, 6], [32, 6, 3, 'a'], [36, 8, 2], [40, 7, 2], [46, 9, 2], [48, 8, 4, 'a'], [56, 6, 8]],
     snd: ['warmbrass','housepiano','breathlead'], echo: 0.25 }
 );
+/* v1.608 rewrites of 4-star commented hooks as new cards */
+HOOK_LIB.push(
+  {t:'STRING RUN EARLY',r:'RIFF',mode:'chord',snd:'warmbrass',n:[[0,7,1,1],[2,5,1],[4,4,1],[6,2,2,1],[16,7,1,1],[18,5,1],[20,4,1],[22,0,3,1],[32,7,1,1],[34,5,1],[36,4,1],[38,2,2,1],[48,9,1,1],[50,7,1],[52,5,1],[54,4,4,1]]},
+  {t:'SPACE THEME SOFT',r:'MELODY',mode:'chord',snd:'fatsoft',n:[[0,4,6,1],[16,2,6],[32,0,6,1],[48,2,8]]},
+  {t:'CALL LICK SPARSE',r:'CALL',mode:'chord',snd:'housepiano',n:[[0,4,2,1],[6,2,1],[16,4,2,1],[22,7,2],[32,4,2,1],[38,2,1],[48,9,3,1]]},
+  {t:'MOVE STAB WARM',r:'STAB',mode:'chord',snd:'warmbrass',n:[[6,4,1,1],[14,4,1],[22,2,1,1],[30,0,1],[38,4,1,1],[46,4,1],[54,7,2,1]]},
+  {t:'CASCADE WARM',r:'ARP',mode:'chord',snd:'fatsoft',n:[[0,7,1,1],[3,5,1],[6,4,1],[9,2,1],[16,7,1,1],[19,5,1],[22,4,1],[25,0,2],[32,7,1,1],[35,5,1],[38,4,1],[41,2,1],[48,9,1,1],[51,7,1],[54,5,2]]},
+  {t:'LATE CHOP SPARSE',r:'CALL',mode:'chord',snd:'housepiano',n:[[14,4,1,1],[30,2,1],[46,4,1,1],[62,7,2]]},
+  {t:'ARCH SPARSE',r:'MOTIF',mode:'chord',snd:'warmbrass',n:[[0,0,2,1],[6,4,2],[12,7,3,1],[32,0,2,1],[38,4,2],[44,9,4,1]]},
+  {t:'CHICAGO STRAIGHT',r:'STAB',mode:'chord',snd:'housepiano',n:[[6,4,1,1],[14,2,1],[22,4,1,1],[30,0,2],[38,4,1,1],[46,2,1],[54,7,2,1]]}
+);
