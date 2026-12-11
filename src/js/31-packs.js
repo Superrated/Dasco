@@ -1597,8 +1597,8 @@ function strRun(t, d, x) {
     segs = x ? ciSegs({ ...x, bs: 8 }, 8) : [[0, 8, S.ciNow]],
     ciOf = j => (segs.find(([o, n]) => j >= o && j < o + n) || segs[0])[2];
   for (let j = 0; j < 8; j++) {
-    let m = scStep(top, j - 8);
-    if (j % 4 === 0 && rubsOn(m, ciOf(j))) m = scStep(m, -1);
+    /* v1.494 chord-aware steps (like the flourish runs): a plain scale run rubbed the sounding chord on off-beats too */
+    const m = scStepC(top, j - 8, ciOf(j));
     hsNote(t + (8 + j) * d, m, d * 0.95, 0);
   }
 }

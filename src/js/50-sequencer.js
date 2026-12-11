@@ -145,7 +145,7 @@ function brassFall(t, m, dest) {
 /* v1.1 A11 pack moves: a chime sweep into long echoes, a timpani roll into the peak */
 function chimeSweep(t) {
   if (!ctx || !M.perc) return;
-  const sc = SCALE.map(x => (x + S.key) % 12),
+  const sc = typeof flPcs === 'function' && S.ciNow != null ? flPcs(S.ciNow) : SCALE.map(x => (x + S.key) % 12),
     notes = [];
   for (let o = 0; o < 2; o++) sc.forEach(pc => notes.push(pcNear(pc, 86) + 12 * o));
   notes.sort((a, b) => b - a);
@@ -1027,7 +1027,7 @@ function soloStep(x, snd) {
     for (let k = 0; k < 3 && !ct.includes(((m % 12) + 12) % 12); k++) m = scStep(m, 1);
   }
   /* v1.433 off the beat too: never a half step above a note of the chord (the solo walked onto the 4th over a major 3rd) */
-  for (let k = 0; k < 2 && rubsOn(m, x.ci); k++) m = scStep(m, -1);
+  for (let k = 0; k < 3 && rubsOn(m, x.ci); k++) m = scStep(m, -1);
   const lo = 67 + Math.min(5, pb),
     hi = 84;
   while (m < lo) m += 12;
@@ -1131,7 +1131,7 @@ function breakMel(x) {
     x2.bar = Math.floor(src / 16);
     x2.d = x.d * 2;
     if (L[src]) PLAY.lead(x2);
-    else if (style === 'arp' && M.lastLead)
+    else if (style === 'arp' && M.lastLead && !rubsOn(M.lastLead, x.ci))
       leadNote(x.t + x.sw, M.lastLead + ((x.bs / 2) % 2 ? 12 : 0), x.d * 0.9, 0, { kind: B[0], vel: 0.75, nodbl: 1 });
   } finally {
     [S.hookTone, S.hookEvery, S.hkVelMul] = keep;
@@ -2678,9 +2678,9 @@ function ciSegs(x, steps) {
   }
   return out;
 }
-/* a note that is not in the chord and sits a half step above one of its notes */
+/* a note that is not in the chord and sits a half step from one of its notes (either side: v1.494, the solo guard missed below) */
 function rubsOn(m, ci) {
   const pc = ((Math.round(m) % 12) + 12) % 12,
     ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
-  return !ct.includes(pc) && ct.includes((pc + 11) % 12);
+  return !ct.includes(pc) && (ct.includes((pc + 11) % 12) || ct.includes((pc + 1) % 12));
 }

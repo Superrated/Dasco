@@ -6420,6 +6420,30 @@ header #bMenu {
 #box.revbox .revcm {
   resize: none;
 }
+/* v1.494 REVIEW simplified: big play, big stars, one comment, a cue for the move */
+#box.revbox .revplay button {
+  flex: 1;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#box.revbox .revstars button {
+  flex: 1;
+  min-height: 48px;
+  font-size: 18px;
+}
+#box.revbox .revstars button.on {
+  background: var(--gold, #e8c547);
+  color: #1a1410;
+}
+#box.revbox .revcue {
+  margin: 0;
+  min-height: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0.9;
+}
 
 /* v1.485 the way into a song: 4 pack cards, then the big moments */
 .ssv .sssay {

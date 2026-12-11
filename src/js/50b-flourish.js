@@ -74,6 +74,19 @@ function scStepC(m, n, ci) {
   return m;
 }
 /* the next phrase's target note near m: the nearest tone of the next chord */
+/* v1.494 a next-chord note played early (octave leap, tremolo, glissando) must not rub the chord still sounding:
+   if it sits a half step from a sounding chord note, it becomes the nearest tone of the sounding chord instead */
+function flSafe(m, ci) {
+  if (ci == null || !CH[ci]) return m;
+  const pc = q => ((q % 12) + 12) % 12,
+    all = chordNotes(ci, 60, true).concat(chordNotes(ci, 60)).map(pc),
+    snd = chordNotes(ci, 60)
+      .map(pc)
+      .concat(pc(S.key + CH[ci].off));
+  return all.includes(pc(m)) || !snd.some(c => (pc(m) - c + 12) % 12 === 1 || (c - pc(m) + 12) % 12 === 1)
+    ? m
+    : flTarget(ci, m);
+}
 function flTarget(nci, m) {
   let best = m,
     bd = 99;
@@ -110,7 +123,7 @@ function flPlay(p, x) {
           leadNote(t + j * d * 0.5, scStepC(T, s, x.ci), d * 0.45, false, { ...op, vel: 0.8 })
         );
     } else if (bs === 12 || bs === 14)
-      leadNote(t, T - (bs === 12 ? 12 : 0), d * 1.7, bs === 14, op); /* octave leap: low, then up */
+      leadNote(t, flSafe(T, x.ci) - (bs === 12 ? 12 : 0), d * 1.7, bs === 14, op); /* octave leap: low, then up */
   } else if (p === 'hstr') {
     /* the run starts from a note of the scale (a chord tone outside the scale made the run sound off key) */
     const T0 = flTarget(x.nci, 74),
@@ -123,10 +136,10 @@ function flPlay(p, x) {
       if (bs === 12) pullDown(t, x.ci);
     } else if (k === 3) {
       /* tremolo swell: the next chord's top note in 32nds, growing into the bar line */
-      if (bs >= 12) [0, 0.5].forEach(h => hsNote(t + h * d, T, d * 0.45, 0, 0.4 + 0.12 * (bs - 12)));
+      if (bs >= 12) [0, 0.5].forEach(h => hsNote(t + h * d, flSafe(T, x.ci), d * 0.45, 0, 0.4 + 0.12 * (bs - 12)));
     } else {
       /* glissando: two 32nds per step over the next chord's tones, falling from high */
-      [0, 0.5].forEach((h, j) => hsNote(t + h * d, chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), d * 0.6, 0, 0.75));
+      [0, 0.5].forEach((h, j) => hsNote(t + h * d, flSafe(chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), x.ci), d * 0.6, 0, 0.75));
     }
   } else if (p === 'keys') {
     if (k === 0) {
@@ -205,12 +218,12 @@ function flOrnament(t, m, len, slide, op) {
   if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
   const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
   if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
-    leadNote(t - d * 0.5, scStep(m, -1), d * 0.45, false, o);
+    leadNote(t - d * 0.5, scStepC(m, -1, S.ciNow), d * 0.45, false, o);
     leadNote(t, m, len, true, { ...op, orn: 1 });
     return true;
   }
   leadNote(t, m, d * 0.5, false, { ...op, orn: 1 });
-  leadNote(t + d * 0.5, scStep(m, 1), d * 0.45, true, o);
+  leadNote(t + d * 0.5, scStepC(m, 1, S.ciNow), d * 0.45, true, o);
   leadNote(t + d, m, len - d, true, { ...op, orn: 1, nodbl: 1 });
   return true;
 }

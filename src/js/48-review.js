@@ -1,4 +1,8 @@
-/* ---------- v1.480 REVIEW (dev, MENU): one place to judge every sound, every pattern, every pack section and your saved grooves ----------
+/* v1.494 REVIEW simplified (Wim): one preview, 1-5 stars, one comment. No blind A/B, KEEP/MAYBE/DROP, note or SCORE on screen;
+   stars also set the old r field (4-5 KEEP, 3 MAYBE, 1-2 DROP) so saved ratings, TO DO and COPY FOR PROMPT keep working.
+   Sound and pattern previews are stripped to drums + bass + the part itself; song moves default to a stripped, looping
+   preview around the move (drums + bass + the part the move is about) with a MOVE IN / NOW cue, FULL hears the whole song.
+   ---------- v1.480 REVIEW (dev, MENU): one place to judge every sound, every pattern, every pack section and your saved grooves ----------
    Replaces RATE ALL. Built from Wim's handoff:
    - THE QUEUE is derived from the data (SOUNDS, the pattern libraries, PACKS x the song's sections, your saved grooves): a new preset shows
      up by itself. Ids are stable: sound:bass:round, pattern:bass:L-chic-3, pack:paris:break, groove:<name>.
@@ -422,6 +426,40 @@ const revOrderFor = () => {
   });
   return out;
 };
+
+/* v1.494 stripped preview: only these parts play, so the thing being judged can be heard */
+function revKeepOnly(parts) {
+  REV_PARTS.forEach(p => (S.players[p].mute = !parts.includes(p)));
+}
+function revStripParts(x) {
+  const mv = String(x.mv || x.sec || '').toLowerCase();
+  const focus = /string/.test(mv)
+    ? 'hstr'
+    : /chord|stab|seq/.test(mv)
+      ? 'keys'
+      : /conga|cowbell/.test(mv)
+        ? 'perc'
+        : /bass/.test(mv)
+          ? 'bass'
+          : 'lead';
+  return [...new Set(['drums', 'bass', focus])];
+}
+const revStrip = x => revKeepOnly(revStripParts(x));
+/* v1.494 where the move lands, as an absolute bar in the song order (null: no single moment, e.g. a whole break) */
+function revMoveAt(x) {
+  const [i, bar] = revPackStart(x);
+  if (x.kind === 'song') {
+    if (['build', 'drop', 'down', 'sig'].includes(x.f)) return (i + 1) * 8;
+    if (x.f === 'fill') return i * 8 + (x.i ? 3 : 7);
+    if (x.f === 'mid') return i * 8 + 4;
+    return null;
+  }
+  if (x.kind === 'pack') {
+    if (x.sec === 'buildup' || x.sec === 'landing') return (i + 1) * 8;
+    if (x.sec === 'fills') return i * 8 + 7;
+  }
+  return null;
+}
 /* set the groove up for an item (does not start it). mode: 'ctx' (in the groove), 'solo', 'A' / 'B' (sound A/B) */
 function revSetup(x, mode) {
   S.revOrder = null;
@@ -451,6 +489,7 @@ function revSetup(x, mode) {
     } catch (e) {
       quiet(e);
     }
+    if (mode === 'strip') revStrip(x);
     return;
   }
   revDeal(revSeed(x.id), x.kind === 'pack' ? x.pack : null);
@@ -462,10 +501,11 @@ function revSetup(x, mode) {
         other = (SOUNDS[x.part] || []).map(s => s[0]).find(s => s !== x.sid);
       REV.ab = { id: x.id, ref: ref0 !== x.sid ? ref0 : other, aIsCand: Math.random() < 0.5, voted: null };
     }
-    const cand = mode === 'B' ? !REV.ab.aIsCand : REV.ab.aIsCand;
+    const cand = mode === 'ctx' || mode === 'full' || mode === 'solo' ? true : mode === 'B' ? !REV.ab.aIsCand : REV.ab.aIsCand;
     setSnd(x.part, cand ? x.sid : REV.ab.ref);
     if (typeof setDrive === 'function') setDrive(x.part);
     if (mode === 'solo') S.solo = x.part;
+    if (mode === 'ctx') revKeepOnly(['drums', 'bass', x.part]);
     return;
   }
   if (x.kind === 'pattern') {
@@ -476,6 +516,7 @@ function revSetup(x, mode) {
       S.flForce = { p: x.fl[0], k: x.fl[1] };
     } else x.use();
     if (mode === 'solo' && REV_PARTS.includes(x.part)) S.solo = x.part;
+    if (mode === 'ctx' && x.part !== 'key') revKeepOnly(['drums', 'bass', x.fl ? x.fl[0] : x.part]);
     return;
   }
   if (x.kind === 'pack') {
@@ -489,6 +530,7 @@ function revSetup(x, mode) {
     } catch (e) {
       quiet(e);
     }
+    if (mode === 'strip') revStrip(x);
   }
 }
 /* where a pack item starts in the song: [block position, bar in the block] */
@@ -638,6 +680,7 @@ function revGive(T) {
 }
 /* called by closeSheet: leaving REVIEW (any way) puts everything back, even mid-play */
 function revClosed() {
+  if (REV && REV.cueTimer) clearInterval(REV.cueTimer);
   if (!REV || !REV.open) return;
   const T = REV.take;
   REV.open = false;
@@ -824,7 +867,7 @@ function revChecks(N) {
 }
 async function revScore(x) {
   if (!x || (x.kind !== 'pattern' && x.kind !== 'groove')) return null;
-  const N = await revPlanNotes(() => revSetup(x, 'ctx'));
+  const N = await revPlanNotes(() => revSetup(x, 'full'));
   if (!N || !N.ev.length) return null;
   const C = revChecks(N),
     A = revStore(REV_AUTO);
@@ -1001,6 +1044,7 @@ function reviewSheet(part) {
   revDraw();
 }
 function revDraw() {
+  if (REV && REV.cueTimer) clearInterval(REV.cueTimer);
   sheet(b => {
     b.classList.add('revbox');
     const R = revLoad(),
@@ -1056,7 +1100,7 @@ function revDraw() {
         a = A[x.id],
         it = el(
           'button',
-          'revitem' + (r.r ? ' r' + r.r.toLowerCase() : x.kind === 'report' && r.status !== 'FIXED' ? ' rdrop' : '')
+          'revitem' + (r.st >= 4 ? ' rkeep' : r.st === 3 ? ' rmaybe' : r.st ? ' rdrop' : x.kind === 'report' && r.status !== 'FIXED' ? ' rdrop' : '')
         );
       it.append(
         el(
@@ -1072,12 +1116,10 @@ function revDraw() {
           'small',
           '',
           [
-            x.kind === 'report' ? '' : r.r || 'to do',
-            r.st ? r.st + '★' : '',
+            r.st ? '★'.repeat(r.st) : x.kind === 'report' ? '' : 'to do',
             r.c ? '💬' : '',
             revStale(r, x) ? '⚠ changed' : '',
-            x.kind === 'report' ? (r.status === 'FIXED' ? 'fixed' : 'OPEN') : '',
-            a ? 'auto ' + a.s.toFixed(2) : ''
+            x.kind === 'report' ? (r.status === 'FIXED' ? 'fixed' : 'OPEN') : ''
           ]
             .filter(Boolean)
             .join(' · ')
@@ -1102,15 +1144,14 @@ function revDraw() {
           REV.pg = Math.min(pages - 1, pg + 1);
           revDraw();
         }),
-        btn('SHOW: ' + { all: 'ALL', todo: 'TO DO', stale: 'STALE', drop: 'DROP' }[REV.show], () => {
-          REV.show = { all: 'todo', todo: 'stale', stale: 'drop', drop: 'all' }[REV.show];
+        btn(REV.show === 'todo' ? 'SHOW: TO DO' : 'SHOW: ALL', () => {
+          REV.show = REV.show === 'todo' ? 'all' : 'todo';
           REV.pg = 0;
           revDraw();
         })
       ),
       row(
         btn('📋 COPY FOR PROMPT', () => revCopy(revPromptText(), t => (say.textContent = t)), 'gold'),
-        btn('COPY TEXT', () => revCopy(revPlainText(), t => (say.textContent = t))),
         btn('DONE', closeSheet)
       ),
       say
@@ -1128,124 +1169,84 @@ function revItemView(b, say) {
   if (x.kind === 'report') return revReportView(b, say, x);
   const R = revLoad(),
     r = R[x.id] || {},
-    A = revStore(REV_AUTO)[x.id],
     put = o => {
       const R2 = revLoad();
       R2[x.id] = { ...(R2[x.id] || {}), ...o, v: VERSION, t: Date.now(), fp: revFp(x) || (R2[x.id] || {}).fp };
       revSave(R2);
     },
-    on = (el0, b0) => (b0 && el0.classList.add('on'), el0);
-  b.append(
-    el('p', 'revname', x.name),
-    el(
-      'p',
-      'revid',
-      x.id +
-        (A ? ' · auto ' + A.s.toFixed(2) : '') +
-        (revStale(r, x) ? ' · ⚠ changed since you rated it (v' + r.v + ')' : '')
-    )
-  );
-  /* play */
-  const playing = S.playing && REV.playing === x.id;
-  if (x.kind === 'sound') {
-    const ab = REV.ab && REV.ab.id === x.id ? REV.ab : null;
-    b.append(
-      row(
-        on(
-          btn('▶ A', () => (playing ? revSwap(x, 'A') : revPlay(x, 'A')) || setTimeout(revDraw, 150)),
-          playing && REV.mode === 'A'
-        ),
-        on(
-          btn('▶ B', () => (playing ? revSwap(x, 'B') : revPlay(x, 'B')) || setTimeout(revDraw, 150)),
-          playing && REV.mode === 'B'
-        ),
-        btn('■', () => revFadeStop(revDraw))
+    on = (el0, b0) => (b0 && el0.classList.add('on'), el0),
+    playing = S.playing && REV.playing === x.id,
+    song = x.kind === 'song' || x.kind === 'pack',
+    hint =
+      x.kind === 'sound'
+        ? 'Preview: ' + REV_PNAME[x.part].toLowerCase() + ' over drums and bass, nothing else.'
+        : x.kind === 'groove'
+          ? 'Preview: the whole groove.'
+          : song
+            ? 'STRIPPED: drums, bass and the part the move is about, looping round the move. FULL: the whole song.'
+            : 'Preview: the part over drums and bass, nothing else.';
+  b.append(el('p', 'revname', x.name), el('p', 'minehint', hint));
+  if (revStale(r, x)) b.append(el('p', 'revid', '⚠ changed since you rated it (v' + r.v + ')'));
+  /* play: one preview (song moves: stripped or full) */
+  const playRow = el('div', 'frow revplay');
+  if (song) {
+    playRow.append(
+      on(
+        btn('▶ STRIPPED', () => (revPlay(x, 'strip'), setTimeout(revDraw, 150))),
+        playing && REV.mode === 'strip'
       ),
-      el('p', 'minehint', 'Blind: one side is ' + x.name + ", the other the groove's own sound. Which is better?"),
-      row(
-        ...['A', 'B', 'SAME'].map(v =>
-          on(
-            btn(v === 'SAME' ? 'SAME' : v + ' BETTER', () => {
-              if (!ab) return (say.textContent = 'Play A and B first.');
-              const candSide = ab.aIsCand ? 'A' : 'B',
-                res = v === 'SAME' ? 'same' : v === candSide ? 'won' : 'lost';
-              ab.voted = v;
-              put({ ab: res, abRef: ab.ref });
-              say.textContent = candSide + ' was ' + x.name + ': it ' + (res === 'same' ? 'tied' : res) + '.';
-              setTimeout(revDraw, 900);
-            }),
-            ab && ab.voted === v
-          )
-        )
-      )
+      on(btn('▶ FULL', () => (revPlay(x, 'ctx'), setTimeout(revDraw, 150))), playing && REV.mode === 'ctx'),
+      btn('■', () => revFadeStop(revDraw))
     );
-  } else
-    b.append(
-      row(
-        on(
-          btn(x.kind === 'pack' ? '▶ PLAY' : '▶ IN THE GROOVE', () => (revPlay(x, 'ctx'), setTimeout(revDraw, 150))),
-          playing && REV.mode === 'ctx'
-        ),
-        ...(x.kind === 'pattern' && REV_PARTS.includes(x.part)
-          ? [
-              on(
-                btn('▶ SOLO', () => (revPlay(x, 'solo'), setTimeout(revDraw, 150))),
-                playing && REV.mode === 'solo'
-              )
-            ]
-          : []),
-        btn('■', () => revFadeStop(revDraw))
-      )
+  } else {
+    playRow.append(
+      on(btn('▶ PLAY', () => (revPlay(x, 'ctx'), setTimeout(revDraw, 150))), playing),
+      btn('■', () => revFadeStop(revDraw))
     );
-  /* rate */
-  const keep = async () => {
-    put({ r: 'KEEP' });
-    if (x.kind === 'pattern' || x.kind === 'groove') {
-      say.textContent = 'Scoring...';
-      const was = S.playing && REV.playing === x.id;
-      await revFadeStop();
-      await revScore(x);
-      revDraw();
-      if (was) revPlay(x, REV.mode || 'ctx');
-    } else revDraw();
-  };
-  b.append(
-    row(
-      ...['KEEP', 'MAYBE', 'DROP'].map(v =>
-        on(
-          btn(v, () => {
-            if (v === 'KEEP') return keep();
-            put({ r: v });
-            revDraw();
-          }),
-          r.r === v
-        )
-      )
-    ),
-    row(
-      ...[1, 2, 3, 4, 5].map(n =>
-        on(
-          btn(n + '★', () => {
-            put({ st: r.st === n ? 0 : n });
-            revDraw();
-          }),
-          r.st === n
-        )
+  }
+  const cue = el('p', 'revcue', playing && song ? 'Listen for the change…' : '');
+  b.append(playRow, cue);
+  /* v1.494 cue + loop: say when the move lands, and play the transition again 2 bars after it */
+  if (song && playing) {
+    const at = revMoveAt(x);
+    if (at != null)
+      REV.cueTimer = setInterval(() => {
+        if (!REV.open || REV.item !== x.id || REV.playing !== x.id || !S.playing || !cue.isConnected)
+          return clearInterval(REV.cueTimer);
+        const total = songOrder().length * 8,
+          cur = (S.songPos || 0) * 8 + (S.pbar || 0),
+          to = (((at - cur) % total) + total) % total,
+          past = (((cur - at) % total) + total) % total;
+        cue.textContent =
+          to === 0 ? '▶ NOW — that is the move' : to <= 4 ? 'Move in ' + to + (to === 1 ? ' bar…' : ' bars…') : 'Listen for the change…';
+        if (past >= 2 && past < 16 && Date.now() - (REV.loopAt || 0) > 4000) {
+          REV.loopAt = Date.now();
+          revPlay(x, REV.mode || 'strip');
+        }
+      }, 250);
+  }
+  /* rate: stars only (they also set the old r field, so TO DO and COPY FOR PROMPT keep working) */
+  const starRow = el('div', 'frow revstars');
+  [1, 2, 3, 4, 5].forEach(n =>
+    starRow.append(
+      on(
+        btn(n + '★', () => {
+          const st = r.st === n ? 0 : n;
+          put({ st, r: st >= 4 ? 'KEEP' : st === 3 ? 'MAYBE' : st ? 'DROP' : null });
+          revDraw();
+        }),
+        r.st >= n
       )
     )
   );
+  b.append(starRow);
   const cm = el('textarea', 'revcm');
   cm.rows = 3;
   cm.maxLength = 300;
-  cm.placeholder = 'Comment: why (1 to 3 lines)';
+  cm.placeholder = 'Comment (saved as you type)';
   cm.value = r.c || '';
-  cm.addEventListener('change', () => put({ c: cm.value.trim() }));
-  const nt = el('input', 'revnt');
-  nt.maxLength = 80;
-  nt.placeholder = 'One-line note (what to change)';
-  nt.value = r.n || '';
-  nt.addEventListener('change', () => put({ n: nt.value.trim() }));
-  b.append(cm, nt);
+  cm.addEventListener('input', () => put({ c: cm.value.trim() }));
+  b.append(cm);
   /* move on */
   const L = revFiltered(),
     k = L.findIndex(q => q.id === x.id),
@@ -1263,17 +1264,7 @@ function revItemView(b, say) {
         revFadeStop(revDraw);
       }),
       btn('◀', () => go(-1)),
-      btn('▶', () => go(1)),
-      ...(x.kind === 'pattern' || x.kind === 'groove'
-        ? [
-            btn('SCORE', async () => {
-              say.textContent = 'Scoring...';
-              await revFadeStop();
-              await revScore(x);
-              revDraw();
-            })
-          ]
-        : []),
+      btn('NEXT ▸', () => go(1)),
       btn('DONE', closeSheet)
     ),
     say
