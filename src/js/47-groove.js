@@ -477,8 +477,20 @@ function pickRemember(c) {
 }
 function pickBonus(c) {
   const L = picksGet()[c.p];
-  if (!L) return 0;
-  return 0.12 * Math.min(3, L[c.title] || 0) + 0.08 * Math.min(3, L['snd:' + c.snd] || 0);
+  let x = L ? 0.12 * Math.min(3, L[c.title] || 0) + 0.08 * Math.min(3, L['snd:' + c.snd] || 0) : 0;
+  /* v1.517 TOP GROOVES: your REVIEW stars steer the deal. A 5-star sound or pattern deals first more often,
+     a 1-2 star one sinks. Curation by ear beats another scoring term. */
+  try {
+    const R = JSON.parse(localStorage.getItem('dd_review') || '{}'),
+      slug = String(c.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      rs = (R['sound:' + c.p + ':' + c.snd] || {}).stars,
+      rp = (R['pattern:' + c.p + ':' + slug] || {}).stars;
+    if (rs) x += (rs - 3) * 0.15;
+    if (rp) x += (rp - 3) * 0.2;
+  } catch (e) {
+    quiet(e);
+  }
+  return x;
 }
 function dealFit(p) {
   const C = [],
@@ -727,7 +739,11 @@ function dealFit(p) {
   /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
      beginner taps is the safest coherent choice, not an arbitrary one */
   if (out.length > 2) {
-    const head = out.slice(0, -1).sort((a, b) => (b._score ?? -1) - (a._score ?? -1)); /* v1.507 unscored made-from-bass cards never deal first: HOLDS THE BASS topped the worst grooves */
+    /* v1.517 dealing discipline (50-loop render): ARP hooks dealt first at 10.8 notes/bar, HOLDS THE BASS in the
+       worst grooves. ARP is demoted below melodic hooks for first place; unscored cards stay behind. */
+    const rank = c =>
+      (c._score ?? -1) - (c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP' ? 0.6 : 0);
+    const head = out.slice(0, -1).sort((a, b) => rank(b) - rank(a));
     out.splice(0, out.length - 1, ...head);
   }
   return out;
