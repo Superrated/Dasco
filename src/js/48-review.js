@@ -411,7 +411,7 @@ function revDeal(seed, pk, human) {
     REV_PARTS.forEach(q => {
       S.walk.step = WALK.indexOf(q);
       const D = dealFit(q);
-      applyCard(human ? D[Math.floor(Math.random() * D.length)] : D[0]);
+      applyCard(D[0]); /* v1.505 the test deal picks the FIRST card, like a beginner: since v1.503 that is the best coherent choice, so the render measures the experience people actually get (human kept for callers) */
     });
     S.walk.step = WALK.length - 1;
   } finally {

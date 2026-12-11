@@ -46,7 +46,13 @@ function flBar(x) {
   /* v1.497 (5) the end of 8 bars always answers: if no card or world part volunteered, the hook (else strings,
      guitar, bass) leads the turnaround, so bars 5-8 never just copy bars 1-4 */
   if (!L.length && end) {
-    const ans = FL_PARTS.find(q => x.on(q) && flRuns(q) >= 0);
+    /* v1.505 the answer lands on a part that is actually playing: the busiest eligible part leads, so the
+       variation is audible even when the hook is sparse (7 of 50 grooves still measured flat) */
+    const dens = q => {
+      const P = S.players[q] && S.players[q].pat;
+      return P && P.length ? P.filter(e => e).length / P.length : 0;
+    };
+    const ans = FL_PARTS.filter(q => x.on(q) && flRuns(q) >= 0).sort((a, c) => dens(c) - dens(a))[0];
     if (ans) L.push(ans);
   }
   if (!L.length) return;

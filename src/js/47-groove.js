@@ -297,7 +297,7 @@ const dealMedian = notes => {
    a sparse one livelier ones) */
 function fitScore(c, pat) {
   const base = fitScore0(c, pat);
-  if (!['keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
+  if (!['bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
   const pl = S.players,
     per = P => (P && P.length ? [...onsets(P)].length / Math.max(1, P.length / 16) : 0),
     mine = per(pat),
@@ -326,6 +326,21 @@ function fitScore(c, pat) {
   if (c.p === 'keys' && reached('chank') && pl.chank.pat && per(pl.chank.pat) > 8)
     x -= 0.9 * overlap(onsets(pat), onsets(pl.chank.pat, e => e.k === 'R' || e.k === 'r' || e.ln != null));
   if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
+  /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
+     keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
+  const ceil = { bass: 9, keys: 10, hstr: 10, perc: 20 }[c.p];
+  if (ceil && mine > ceil) x -= 0.06 * (mine - ceil);
+  /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
+     gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
+  if (c.p === 'lead') {
+    x += 0.1 * Math.min(mine, 6);
+    if (mine < 3) x -= 0.25 * (3 - mine);
+    if (reached('bass') && pl.bass.pat) {
+      const bOn = onsets(pl.bass.pat),
+        myOn = [...onsets(pat)];
+      if (myOn.length) x += 0.5 * (myOn.filter(s => !bOn.has(s)).length / myOn.length);
+    }
+  }
   /* v1.497 (1) PITCH RUBS + (3) REGISTER LANES: a candidate whose notes sit a half step from a chosen part's notes
      (close register weighs full, across octaves a third) loses; so does one whose median pitch crowds another
      part's lane. Guitar against chords was 594 rub step-pairs in the test, 320 of them close. */

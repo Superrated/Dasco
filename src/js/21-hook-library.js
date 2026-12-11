@@ -2699,6 +2699,22 @@ HOOK_LIB.push({
     ev: st.map((x, j) => [x, 4, 1, x % 4 === 0 || j === 0 ? 'ha' : 'h'])
   })
 );
+/* v1.505 MOTIF hooks: the classic disco hook shape the library was short of (stepwise stuck at 39% in the
+   50-groove test because the cards themselves leap). A two-bar phrase, repeated with a different ending. */
+[
+  ['MOTIF ONE', 'a tune, then the same tune answering', [4, 5, 6, 5, 4, 3, 4, 5, 6, 5, 4, 3, 2, 3, 4, 4]],
+  ['MOTIF TWO', 'climbs, settles, climbs higher', [2, 3, 4, 4, 5, 4, 3, 2, 3, 4, 5, 6, 5, 4, 3, 3]],
+  ['MOTIF THREE', 'falls like a sigh, twice', [7, 6, 5, 5, 4, 5, 4, 3, 7, 6, 5, 5, 4, 3, 2, 2]],
+  ['MOTIF FOUR', 'question and answer', [4, 4, 5, 6, 6, 5, 4, 3, 4, 4, 5, 6, 7, 6, 5, 4]]
+].forEach(([n, d, deg]) => {
+  const ev = [];
+  deg.forEach((g, i) => {
+    const bar = Math.floor(i / 4),
+      st = (i % 4) * 4 + (i % 2 ? 2 : 0);
+    ev.push([bar * 16 + st, g, i % 4 === 3 ? 3 : 2, i % 4 === 0 ? 'ha' : 'h']);
+  });
+  HOOK_LIB.push({ n, r: 'MELODY', d, mode: 'scale', bars: 4, snd: ['minilead', 'vapluck', 'fmvibes'], ev, echo: 0.15 });
+});
 /* v1.0 bug fix: every ARP card keeps its shape. Notes used to be lifted above middle C one by one, which folded an arp's low and high octave onto the same note (MACHINE ARP in A minor played one note over and over) */
 HOOK_LIB.forEach(H => {
   if (H.r === 'ARP' && !H.own) H.nf = 1;
