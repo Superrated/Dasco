@@ -3321,3 +3321,5 @@ HOOK_LIB.push(
   {n:'SHADOW LINE',r:'LINE',d:'shadow line over bass',mode:'chord',shadow:'glow',ev:[]},
   {n:'BASS ANSWER HIGH',r:'CALL',d:'answer in bass rests',mode:'chord',shadow:'answer',ev:[]}
 );
+/* v1.613 fix rewrite card format t/n to n/ev */
+HOOK_LIB.forEach(h => { if (h.t && Array.isArray(h.n)) { h.ev = h.n.map(e => e[3] ? [e[0], e[1], e[2], 'a'] : [e[0], e[1], e[2]]); h.n = h.t; delete h.t; if (typeof h.snd === 'string') h.snd = [h.snd]; h.d = h.d || 'rewrite'; } });
