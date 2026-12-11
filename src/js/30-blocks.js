@@ -242,7 +242,11 @@ function coherencePass(P, k) {
        whole block to groove B (repeat variation 0.99: a section sharing nothing with itself).
        Verse B ceiling: strings sit out the first half, so HOOK is where the band steps forward.
        Identity: groove B answers in the second half only; the first half stays the section you know. */
-    if (id === 'grvB' && i < 4) b.strings = false;
+    if (id === 'grvB') {
+      b.strings = false;
+      /* v1.523 VERSE B ceiling: max 4 pitched parts, chank sits out so HOOK is the step forward */
+      if (b.hook) b.parts = b.parts.filter(p => p !== 'chank');
+    }
     if (b.run === 'add' && i < 4) b.groove = 'A';
     /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
        The loop breathes: statement, statement, space, answer. */
