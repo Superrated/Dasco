@@ -3323,3 +3323,5 @@ HOOK_LIB.push(
 );
 /* v1.613 fix rewrite card format t/n to n/ev */
 HOOK_LIB.forEach(h => { if (h.t && Array.isArray(h.n)) { h.ev = h.n.map(e => e[3] ? [e[0], e[1], e[2], 'a'] : [e[0], e[1], e[2]]); h.n = h.t; delete h.t; if (typeof h.snd === 'string') h.snd = [h.snd]; h.d = h.d || 'rewrite'; } });
+/* v1.614 keep only 4-star new bass hooks */
+HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/BASS STAIRS|BASS MIRROR|BASS CALL HIGH|BASS RIDE|SHADOW CHOP|BASS SING|BASS ANSWER HIGH/.test(h.n || '')));
