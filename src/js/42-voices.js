@@ -124,6 +124,7 @@ function bassNote(t, m, len, o) {
     m += 12;
   if (window.NLOG) NLOG.push(['bass', m, S.ciNow, S.bsNow]);
   MT('bass', t, m, len || 0.2, o.v ?? 1);
+  if (NOTE_ONLY) return { stop() {} };
   if (!o.slide) attOn('bass', t);
   if (!o.ghost && !o.slide) pluckOn('bass', t);
   m = drift(m, t, 0.5);
@@ -314,6 +315,7 @@ function chankHit(t, notes, kind, up, vel, len) {
   if (!ghost) {
     attOn('chank', t);
     MT('chank', t, notes, kind === 'm' || kind === 'n' || kind === true ? 0.07 : 0.22, vel ?? 0.8);
+  if (NOTE_ONLY) return;
   }
   if (kind === true) kind = 'R';
   else if (!kind) kind = 'm';
@@ -619,6 +621,7 @@ function keysNote(t, notes, len, o) {
     len || 0.3,
     o && o.vel ? Math.min(1, o.vel / 0.09) : 0.75
   );
+  if (NOTE_ONLY) return;
   notes = notes.map(m => drift(m, t, 0.8));
   o = o || {};
   const E = o.forceStr ? 'strings' : keysKind(),
@@ -829,6 +832,7 @@ const HOOK_INST = {
 const HOOK_DBL = { juno: -12, moog: -12, sine: 12 };
 function gtrLine(t, m, len) {
   MT('chank', t, [m, m + 12], len || 0.2, 0.8);
+  if (NOTE_ONLY) return;
   [m, m + 12].forEach((n, i) => {
     const s = ctx.createBufferSource();
     s.buffer = ksSteel(n, 0.9, 0.15);
@@ -982,6 +986,7 @@ function leadNote(t, m, len, slide, op) {
   if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
+  if (NOTE_ONLY) return;
   /* v1.107 HOOK RIGHT OF WAY: the chords read this and play a stab on the same 16th softer */
   if (!op.ghost) leadHitT = t;
   /* v1.452 the hook's last notes, for the strings' or the guitar's answer (synAnswer) */
@@ -1207,6 +1212,7 @@ function hsNote(t, m, len, slide, vel) {
   m = chordFix(m, S.ciNow) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
+  if (NOTE_ONLY) return;
   m = drift(m, t);
   const SP = strP(),
     LI = strLv('li'),

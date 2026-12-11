@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.501';
+const VERSION = '1.502';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -319,6 +319,9 @@ const swing = () => {
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */
 let MREC = null;
+/* v1.502 NOTE_ONLY: planning notes for MIDI (pack songs) without building audio voices; a whole song scheduled
+   into an offline context piled up tens of thousands of nodes and crashed the page after 7-8 packs */
+let NOTE_ONLY = false;
 const GM_DRUM = {
     kick: 36,
     snare: 38,

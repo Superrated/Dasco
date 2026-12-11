@@ -1094,6 +1094,7 @@ function kickRate(b) {
 }
 function hit(name, t, vel, pan, bus, room) {
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
+  if (NOTE_ONLY) return;
   /* v1.414 Wim: stutter in song mode on block changes. A block that changes the kit (pack kits per block, MORPH, a key change) built the new kit
      right then, in the middle of playback (100-170 ms each, several at once). While playing, a kit that is not ready yet is now built in the
      background (kitWarm) and the kit that was playing carries on for those few notes */
@@ -1210,6 +1211,7 @@ function hit(name, t, vel, pan, bus, room) {
 }
 function hat(t, open, vel) {
   MT('drums', t, open ? 46 : 42, 0.1, vel);
+  if (NOTE_ONLY) return;
   if (M.oh) {
     try {
       M.oh.gain.setTargetAtTime(0, t, 0.006);
@@ -1239,6 +1241,7 @@ function hat(t, open, vel) {
 /* pedal hat, half-open hat (it chokes and is choked like the open one), ride, and a reversed snare that swells INTO time t */
 function hatX(t, kind, vel) {
   MT('drums', t, kind === 'ph' ? 44 : 46, 0.1, vel);
+  if (NOTE_ONLY) return;
   if (M.oh) {
     try {
       M.oh.gain.setTargetAtTime(0, t, 0.006);
@@ -1400,6 +1403,7 @@ function riser(t0, t1) {
 function stringStab(t, ci, nn, ec) {
   const notes = rubGuard('hstr', t, nn || chordNotes(ci, 67, true).slice(1), ci);
   MT('hstr', t, notes, 0.3, 0.8);
+  if (NOTE_ONLY) return;
   const SP = strP(),
     HI = strLv('hi');
   ec = ec ?? 0.7;
@@ -1477,6 +1481,7 @@ function renderTambs() {
 }
 function tamb16(t, vel, up) {
   MT('perc', t, 54, 0.08, vel);
+  if (NOTE_ONLY) return;
   if (!TAMBS || TAMBS._ctx !== ctx) {
     TAMBS = renderTambs();
     TAMBS._ctx = ctx;

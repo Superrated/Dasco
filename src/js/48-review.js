@@ -731,6 +731,7 @@ async function revPlanNotes(prep, bars) {
   ctx = null;
   for (const k in M) delete M[k];
   PERF_OFF = { live: true, noVerb: true };
+  NOTE_ONLY = (bars || 8) > 16; /* v1.502 whole songs plan notes only, no voices (page crashed after 7-8 packs) */
   OFFBUSY = true;
   OFFCTX = new OfflineAudioContext(2, 48000 * 40, 48000);
   try {
@@ -754,6 +755,7 @@ async function revPlanNotes(prep, bars) {
     while (S.nextT < (t0 ?? S.nextT) + len + d && g++ < (bars || 8) * 16 + 300) {
       schedStep(S.nextT);
       S.nextT += sd();
+      if (g % 128 === 0) await w(0); /* breathe between blocks on a whole song */
     }
     out = {
       ev: (MREC.ev || []).filter(e => e[1] >= t0 - 0.01 && e[1] < t0 + len),
@@ -784,6 +786,7 @@ async function revPlanNotes(prep, bars) {
     for (const k in M) delete M[k];
     OFFBUSY = false;
     PERF_OFF = null;
+    NOTE_ONLY = false;
     try {
       revGive(keep);
     } catch (e) {
