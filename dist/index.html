@@ -8398,7 +8398,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.554';
+const VERSION = '1.555';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -37087,6 +37087,9 @@ function pickBonus(c) {
   if (CUR[c.p] && CUR[c.p][c.snd]) x += CUR[c.p][c.snd];
   if (c.p === 'hstr' && c.title === 'STAB + ECHO') x -= 0.35;
   if (c.p === 'hstr' && c.title === 'SLOW BLOOM') x += 0.3;
+  /* v1.555 grouped: bass joins the shared rhythm figure; strings that answer (stab/echo figures) score up */
+  if (c.p === 'bass' && /STRUT|FUNK|OCTAVE|AFTER/.test(c.title || '')) x += 0.15;
+  if (c.p === 'hstr' && /ANSWER|ECHO|STAB/.test(c.title || '')) x += 0.15;
   /* v1.536 Wim: string patterns sound alike and should follow the progression 1-on-1.
      Line pitches already snap to the sounding chord (hsPitch); the alike-ness is concentration:
      HELD OCTAVES/SWELL/SWELL+DROP/SLOW BLOOM were 34 of 50 deals. Cap the big four, lift the rest. */
