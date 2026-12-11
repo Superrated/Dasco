@@ -182,6 +182,7 @@ const REV_KEY = 'dd_review',
   /* v1.481 Wim: rate by ear only what the scorer can not judge: HOOK SOUNDS, full GROOVES, the SONG MOVES, and REPORTS. ALL keeps everything */
   REV_KINDS = [
     ['hook', 'HOOK SOUNDS'],
+    ['hookcards', 'HOOK CARDS'], /* v1.604 Wim rate hook cards */
     ['groove', 'GROOVES'],
     ['song', 'SONG MOVES'],
     ['report', 'REPORTS'],
@@ -294,7 +295,7 @@ function revQueue() {
   return Q;
 }
 /* v1.481 the focus a tab shows: HOOK SOUNDS are the hook's sound items */
-const revInKind = (x, k) => (k === 'hook' ? x.kind === 'sound' && x.part === 'lead' : x.kind === k);
+const revInKind = (x, k) => (k === 'hook' ? x.kind === 'sound' && x.part === 'lead' : k === 'hookcards' ? x.kind === 'pattern' && x.part === 'lead' : x.kind === k);
 /* v1.481 SONG MOVES: every move the packs use, once (the first pack that has it), played where it happens in that pack's song */
 const REV_MOVE = {
   fill: ['FILL', ['at a block end', 'inside a block']],
