@@ -5405,7 +5405,8 @@ then the groups behind a door */
 .sseg.digrow2 button:last-child {
   border-color: #e9b949 !important;
 }
-.sseg.digrow2 button:nth-child(3) {
+.sseg.digrow2:not(.crate) button:nth-child(3),
+.sseg.digrow2.crate button:nth-child(4) {
   border-color: #3ee0c8 !important;
   background: rgba(62, 224, 200, 0.18) !important;
   color: #fff !important;
@@ -5552,6 +5553,10 @@ small {
 }
 .sseg.digrow2 {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) 40px;
+}
+/* v1.493 with CRATE in the row: ANOTHER, CRATE, 3 CUTS, ADJUST, stash, all on one line, no scrolling */
+.sseg.digrow2.crate {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 0.95fr) 40px;
 }
 .sseg.digrow2 button:last-child {
   font-size: 16px !important;
@@ -8355,7 +8360,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.492';
+const VERSION = '1.493';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -34724,9 +34729,19 @@ function sizeRoll() {
   const c = $('#roll');
   if (!c) return;
   const r = c.getBoundingClientRect(),
-    d = Math.min(2, devicePixelRatio || 1);
-  c.width = Math.round(r.width * d);
-  c.height = Math.round(r.height * d);
+    d = Math.min(2, devicePixelRatio || 1),
+    w = Math.round(r.width * d),
+    h = Math.round(r.height * d);
+  if (w < 1 || h < 1) return;
+  /* v1.493 setting width/height clears the canvas, and the calm screen only redraws a canvas that was never drawn:
+     a wave drawn before this resize stayed blank until the calm seconds ran out (most of the time while digging).
+     Resize only when the size really changed, then draw at once so the canvas is never left blank */
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+    c._drawn = false;
+  }
+  drawRoll();
 }
 function rollNotes(p, src) {
   const pat = src || patFor(p, 'A'),
@@ -35363,7 +35378,7 @@ function smpTop(p) {
         'playrow',
         act('✓ KEEP THIS ONE', keep, 'kgo'),
         act(
-          S.digging ? 'DIGGING…' : '💿 ANOTHER RECORD',
+          S.digging ? 'DIGGING…' : '💿 ANOTHER',
           async () => {
             if (S.digging) return;
             S.digging = true;
@@ -35377,6 +35392,9 @@ function smpTop(p) {
           },
           'kset'
         ),
+        /* v1.493 CRATE right here too: after a dig there was no easy way to change crate (only TOOLS, OTHER SOURCE, then CRATE).
+           ANOTHER stays one tap in the same crate; CRATE opens the crate list and tapping a crate digs from it straight away */
+        act('CRATE ▾', () => digCrateSheet(redo, true), 'kset'),
         /* v1.191 the pick page starts soloed (no band, no vocals); this button brings the band back to hear the cut in the groove, and back */
         act(
           S.smpSolo ? '🎧 SOLO' : '🎧 WITH BAND',
@@ -35464,8 +35482,10 @@ function smpTop(p) {
       },
       has = stashHas(DIG.id);
     R.push(
-      seg('digrow2', [
+      seg('digrow2' + (DIG.mine ? '' : ' crate'), [
         DIG.mine ? ['📂 OTHER FILE', false, () => smpImport(redo)] : [S.digging ? 'DIGGING…' : '💿 ANOTHER', false, go],
+        /* v1.493 CRATE next to ANOTHER: change crate and dig from it in one tap on the crate list, without leaving this screen */
+        ...(DIG.mine ? [] : [['CRATE ▾', false, () => digCrateSheet(redo, true)]]),
         [
           '◂ 3 CUTS',
           false,

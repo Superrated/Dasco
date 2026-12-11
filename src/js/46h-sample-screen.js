@@ -288,7 +288,7 @@ function smpTop(p) {
         'playrow',
         act('✓ KEEP THIS ONE', keep, 'kgo'),
         act(
-          S.digging ? 'DIGGING…' : '💿 ANOTHER RECORD',
+          S.digging ? 'DIGGING…' : '💿 ANOTHER',
           async () => {
             if (S.digging) return;
             S.digging = true;
@@ -302,6 +302,9 @@ function smpTop(p) {
           },
           'kset'
         ),
+        /* v1.493 CRATE right here too: after a dig there was no easy way to change crate (only TOOLS, OTHER SOURCE, then CRATE).
+           ANOTHER stays one tap in the same crate; CRATE opens the crate list and tapping a crate digs from it straight away */
+        act('CRATE ▾', () => digCrateSheet(redo, true), 'kset'),
         /* v1.191 the pick page starts soloed (no band, no vocals); this button brings the band back to hear the cut in the groove, and back */
         act(
           S.smpSolo ? '🎧 SOLO' : '🎧 WITH BAND',
@@ -389,8 +392,10 @@ function smpTop(p) {
       },
       has = stashHas(DIG.id);
     R.push(
-      seg('digrow2', [
+      seg('digrow2' + (DIG.mine ? '' : ' crate'), [
         DIG.mine ? ['📂 OTHER FILE', false, () => smpImport(redo)] : [S.digging ? 'DIGGING…' : '💿 ANOTHER', false, go],
+        /* v1.493 CRATE next to ANOTHER: change crate and dig from it in one tap on the crate list, without leaving this screen */
+        ...(DIG.mine ? [] : [['CRATE ▾', false, () => digCrateSheet(redo, true)]]),
         [
           '◂ 3 CUTS',
           false,

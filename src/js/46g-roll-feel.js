@@ -20,9 +20,19 @@ function sizeRoll() {
   const c = $('#roll');
   if (!c) return;
   const r = c.getBoundingClientRect(),
-    d = Math.min(2, devicePixelRatio || 1);
-  c.width = Math.round(r.width * d);
-  c.height = Math.round(r.height * d);
+    d = Math.min(2, devicePixelRatio || 1),
+    w = Math.round(r.width * d),
+    h = Math.round(r.height * d);
+  if (w < 1 || h < 1) return;
+  /* v1.493 setting width/height clears the canvas, and the calm screen only redraws a canvas that was never drawn:
+     a wave drawn before this resize stayed blank until the calm seconds ran out (most of the time while digging).
+     Resize only when the size really changed, then draw at once so the canvas is never left blank */
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+    c._drawn = false;
+  }
+  drawRoll();
 }
 function rollNotes(p, src) {
   const pat = src || patFor(p, 'A'),
