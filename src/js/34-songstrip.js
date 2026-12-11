@@ -407,7 +407,7 @@ function packSheet() {
       packTags(pk.id)
         .slice(0, 4)
         .forEach(t => tg.append(el('span', '', t)));
-      b.append(tg, el('p', 'aphear', 'Hear its four big moments:'));
+      b.append(tg);
     }
     const g = el('div', 'apgrid');
     AUD_MOMENTS.forEach(([m, l]) => {
@@ -494,8 +494,7 @@ function packSheet() {
     };
     drawTune();
     b.append(
-      g,
-      kr,
+      /* v1.629 pack screen simple: no previews, no tuning here */
       row(lg),
       row(
         pm,
