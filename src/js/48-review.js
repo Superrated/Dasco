@@ -1271,6 +1271,95 @@ function revItemView(b, say) {
   );
 }
 
+
+/* v1.495 RENDER 20 LOOPS (dev, MENU): the 20 test grooves as 8-bar MIDI files in one zip, to send for note analysis.
+   Each groove is dealt like a person picks (revDeal human: a card chosen from the fit cards, pack rotating), then planned
+   offline with revPlanNotes (the same planner REVIEW's auto score uses), so no audio is rendered and it stays fast.
+   The groove you had is put back after every loop. info.txt lists pack, tempo, key and the card on every part. */
+function devLoopsSheet() {
+  sheet(b => {
+    b.classList.add('revbox');
+    const say = el('p', 'revsay', '20 grooves, 8 bars each, one MIDI file per groove (a track per part) plus info.txt, in one zip.');
+    const go = btn(
+      '🎹 RENDER 20 LOOPS',
+      async () => {
+        go.disabled = true;
+        const hadRev = REV;
+        if (!REV) REV = { open: false };
+        const files = [],
+          lines = ['Disco Dasco v' + VERSION + ' · 20 test grooves · 8 bars each · ' + new Date().toISOString().slice(0, 10), ''];
+        try {
+          for (let i = 1; i <= 20; i++) {
+            say.textContent = 'Rendering groove ' + i + ' of 20…';
+            await new Promise(r => setTimeout(r, 30));
+            const x = { id: 'groove:test-' + String(i).padStart(2, '0'), kind: 'groove', part: 'groove', name: 'TEST GROOVE ' + i, test: i };
+            let info = null;
+            const N = await revPlanNotes(() => {
+              revSetup(x, 'ctx');
+              info = {
+                pack: curPack() ? curPack().n : '-',
+                packId: S.pack || '-',
+                bpm: S.bpm,
+                key: keyLabel(),
+                scale: S.scale,
+                swing: Math.round(swing() * 100),
+                cards: REV_PARTS.map(p => {
+                  const c = S.walk.cur[p] || {};
+                  const snd = (SOUNDS[p] || []).find(q => q[0] === sndId(p));
+                  return REV_PNAME[p] + ': ' + (c.title || '-') + (snd ? ' / ' + snd[1] : '');
+                })
+              };
+            });
+            if (!N || !info) throw new Error('groove ' + i + ' did not plan');
+            const name = String(i).padStart(2, '0') + '-' + info.packId + '-' + info.bpm + 'bpm.mid';
+            const mid = new Uint8Array(await makeMidi(N.ev, N.t0, info.bpm, []).arrayBuffer());
+            files.push(fileOf(name, mid));
+            lines.push(
+              name + ' · ' + info.pack + ' · ' + info.bpm + ' BPM · ' + info.key + ' · ' + info.scale + ' · swing ' + info.swing + ' · ' + N.ev.length + ' notes',
+              ...info.cards.map(c => '  ' + c),
+              ''
+            );
+          }
+          files.push(fileOf('info.txt', new TextEncoder().encode(lines.join('\n'))));
+          const zip = makeZipParts(files),
+            zname = 'disco-dasco-20-loops-v' + VERSION + '.zip';
+          say.textContent = 'Ready: ' + zname + ' (' + Math.round(zip.size / 1024) + ' KB). Save it and send it over.';
+          b.append(
+            btn(
+              '⬇ SAVE ZIP',
+              async () => {
+                try {
+                  await saveFile(zip, zname);
+                  say.textContent = 'Saved ' + zname;
+                } catch (e) {
+                  say.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.';
+                }
+              },
+              'gold'
+            ),
+            btn('SHARE ZIP', async () => {
+              try {
+                const f = new File([zip], zname, { type: 'application/zip' });
+                if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Disco Dasco 20 loops' });
+                else say.textContent = 'Sharing files is not possible in this browser. Use SAVE ZIP.';
+              } catch (e) {
+                if (!e || e.name !== 'AbortError') say.textContent = 'Could not share here. Use SAVE ZIP.';
+              }
+            })
+          );
+        } catch (e) {
+          say.textContent = 'Rendering stopped: ' + ((e && e.message) || e);
+          go.disabled = false;
+        } finally {
+          REV = hadRev;
+        }
+      },
+      'gold'
+    );
+    b.append(el('h2', '', 'RENDER 20 LOOPS'), say, go, row(btn('CLOSE', closeSheet)));
+  });
+}
+
 /* v1.481 moved here from 47b-twist.js. REPORT A PROBLEM: what went wrong lately. quiet() and uncaught errors land in DBG_ERR (the last 12, each once) */
 const DBG_ERR = [];
 function dbgNote(kind, e) {
