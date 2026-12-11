@@ -6796,3 +6796,63 @@ button.danger.libsure {
   color: #1d1316;
   border-color: #e9b949;
 }
+/* v1.490 the step row's arrows */
+#wstepswrap {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+#wstepswrap #wsteps {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#wstepswrap .wsarr {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  line-height: 1;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  z-index: 2;
+}
+#wstepswrap #wsl {
+  left: 0;
+}
+#wstepswrap #wsr {
+  right: 0;
+}
+#wstepswrap .wsarr[hidden] {
+  display: none;
+}
+.tilelegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  font-size: 10px;
+  opacity: 0.85;
+  margin-bottom: 4px;
+}
+.tilelegend i {
+  font-style: normal;
+  font-weight: 800;
+  color: #1d1316;
+  border-radius: 3px;
+  padding: 0 3px;
+  line-height: 14px;
+}
+.tilelegend span:empty {
+  display: none;
+}
+.tilelegend span {
+  margin-right: 4px;
+}

@@ -612,7 +612,15 @@ function blkPanel() {
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
   head.append(el('b', '', S.selName || B.name), lp, ed);
-  box.append(head);
+  /* v1.490 (handoff) what the letters on the tiles mean: the parts in their colours, the loop and vocals once there are some */
+  const lg = el('div', 'tilelegend');
+  TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {
+    const i = el('i', '', l);
+    i.style.background = q === 'smp' ? '#f3e6d0' : COL[q] || COL.vox;
+    lg.append(el('span', '', ''), i);
+    lg.lastChild.after(el('span', '', ({ drums: 'drums', perc: 'perc', bass: 'bass', chank: 'guitar', keys: 'chords', lead: 'hook', hstr: 'strings', smp: 'loop', vox: 'vocals' })[q]));
+  });
+  box.append(lg, head);
 }
 function tileSheet() {
   ensureAudio();

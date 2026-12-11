@@ -5,6 +5,11 @@ function stepFade() {
   if (!st) return;
   st.classList.toggle('fl', st.scrollLeft > 4);
   st.classList.toggle('fr', st.scrollLeft + st.clientWidth < st.scrollWidth - 4);
+  /* v1.490 (handoff: steps were cut off with no hint) an arrow on the side where more steps hide; it scrolls the row */
+  const L = $('#wsl'),
+    R = $('#wsr');
+  if (L) L.hidden = !st.classList.contains('fl');
+  if (R) R.hidden = !st.classList.contains('fr');
 }
 /* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge */
 function markSwap() {
@@ -54,6 +59,8 @@ function buildWalk() {
   const st = $('#wsteps');
   stepsBuild();
   st.addEventListener('scroll', stepFade, { passive: true });
+  $('#wsl').addEventListener('click', () => st.scrollBy({ left: -st.clientWidth * 0.7, behavior: 'smooth' }));
+  $('#wsr').addEventListener('click', () => st.scrollBy({ left: st.clientWidth * 0.7, behavior: 'smooth' }));
 
   $('#wfollow').addEventListener('click', () => {
     S.bassFollow = S.bassFollow === false;
@@ -492,9 +499,10 @@ function refreshWalkNow() {
   $('#wdrummer').hidden = p !== 'drums' || !!T;
   if (p === 'drums') $('#wdrummer').textContent = 'DRUMMER: ' + ((drummer() || {}).n || 'OWN');
   {
-    /* v1.1 BASS FOLLOWS CHORDS: always visible on the BASS and CHORDS card screens */ const fb = $('#wfollow'),
+    /* v1.1 BASS FOLLOWS CHORDS on the BASS and CHORDS card screens. v1.490 (handoff): on BASS only once chords are picked (before that
+       there is nothing to follow); on CHORDS always, where you pick them */ const fb = $('#wfollow'),
       fo = S.bassFollow !== false;
-    fb.hidden = !(['bass', 'keys'].includes(p) && !T);
+    fb.hidden = !((p === 'keys' || (p === 'bass' && chordsPicked())) && !T);
     fb.textContent = fo ? 'BASS FOLLOWS CHORDS' : 'BASS STAYS ON ROOT';
     fb.classList.toggle('on', fo);
     /* the same for the guitar: follows, holds one chord, or doubles the bass */ const gb = $('#wgfollow'),

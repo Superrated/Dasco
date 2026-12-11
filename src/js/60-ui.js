@@ -601,7 +601,9 @@ function enterTrack() {
   const fresh = S.mode !== 'track';
   S.mode = 'track';
   /* v1.459 the song pack is picked here now (no PACK step on BUILD): a groove without one opens the pack picker on the way in */
-  if (fresh && !S.pack) S.songView = 'pack'; /* v1.485 the way into a song starts on the PACK tab */
+  /* v1.485 the way into a song starts on the PACK tab. v1.490 (handoff: TO SONG landed on MIX, the SONG button on ARRANGE): coming in
+     from BUILD always lands the same way, on ARRANGE (or PACK without a pack) */
+  if (fresh) S.songView = S.pack ? 'arr' : 'pack';
   /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
   if (fresh) {
     try {

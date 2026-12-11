@@ -27,7 +27,6 @@ const SGT_HINTS = {
     ['⋯ MORE', '⋯ MORE: ANSWERS HOOK and REPEATS.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
-    ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: one note under every chord. Hypnotic.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same line.'],
@@ -36,6 +35,7 @@ const SGT_HINTS = {
     ['MIX', 'MIX: level, filter and grit for the bass.']
   ],
   keys: [
+    ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['MORE', 'MORE has every chord progression in the library.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],

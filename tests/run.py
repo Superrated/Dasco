@@ -246,6 +246,22 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def navigation_fixes(b, url):
+    """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS FOLLOWS CHORDS waits for chords on the BASS step (CHORDS
+    always has it); the ARRANGE tiles have a legend for their letters; coming into SONG from BUILD always lands on ARRANGE (PACK without a pack)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(300);o.a0=$('#wsr').hidden===false&&$('#wsl').hidden;
+      goStep(WALK.length-1);await w(600);o.a1=$('#wsl').hidden===false;
+      for(const q of ['drums','bass'])applyCard(dealFit(q)[0]);S.chordsSet=false;goStep(WALK.indexOf('bass'));await w(80);o.f0=$('#wfollow').hidden;goStep(WALK.indexOf('keys'));await w(80);o.fk=!$('#wfollow').hidden;
+      applyCard(dealFit('keys')[0]);S.chordsSet=true;goStep(WALK.indexOf('bass'));await w(80);o.f1=!$('#wfollow').hidden;
+      S.pack=null;S.mode='walk';enterTrack();await w(100);o.p=S.songView;S.mode='walk';setPack('paris');S.songView='mix';enterTrack();await w(150);o.arr=S.songView;
+      o.leg=document.querySelectorAll('#blkPanel .tilelegend i').length;S.mode='walk';return o}''')
+    check(r['a0'] and r['a1'], f"step row arrows: {r}")
+    check(r['f0'] and r['fk'] and r['f1'], f"BASS FOLLOWS CHORDS after chords: {r}")
+    check(r['p'] == 'pack' and r['arr'] == 'arr' and r['leg'] >= 7, f"SONG landing and the legend: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def one_mixer(b, url):
     """v1.490 PHASE 5: FULL ends with a MIX step (SIMPLE keeps ten and leaves it when switched); the one mixer has a row per part with its
     level in dB, S and M; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone."""
