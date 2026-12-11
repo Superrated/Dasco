@@ -2392,7 +2392,7 @@ function mineNameSheet(p, O, back) {
               return;
             }
             closeSheet();
-            refreshWalk();
+            if (typeof tweakOpen === 'function') tweakOpen(p); else refreshWalk(); /* v1.651 saved pattern in roll */
             sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
           },
           'gold'
