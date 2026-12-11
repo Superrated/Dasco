@@ -842,7 +842,7 @@ function digShow(D, how) {
     quiet(e);
   }
   sgtSay(
-    (how === 'stash' ? 'From your stash: ' : D.loose ? 'Closest I could find: ' : 'Dug up: ') +
+    (how === 'stash' ? 'From your stash: ' : how === 'file' ? 'From your file: ' : D.loose ? 'Closest I could find: ' : 'Dug up: ') +
       creditLine(D.credit).slice(0, 80) +
       '. ' +
       (D.beatless

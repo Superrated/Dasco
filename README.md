@@ -79,7 +79,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/49b-crate-dig.js` | Crate digging: the three cuts, `digFetch` finds and judges one record without touching the groove, `digShow` puts it in (best cut with the band, part chosen by `digRole`), `digAhead` fetches the next record in the background (`DIG_Q`) so ANOTHER is instant. Served records (`discodasco_dug`), record tempos (`discodasco_dugbpm`) and the stash (`discodasco_stash`, `stashToggle`/`stashSheet`) live in localStorage. |
 | `src/js/49c-tempo-key.js` | Tempo and key detection (`detectBpm`, `chromaOf`, `detectKey`, `downbeatShift`) |
 | `src/js/49d-loop-tools.js` | Saved loops, WAV export of a loop |
-| `src/js/49e-adjust-vocal-cut.js` | ADJUST THE CUT, import, credits, the vocal cut sheet, pads; v1.489 `voxToPad` (a piece of a recording onto the next free vocal pad) and 💿 DIG A VOCAL (`voxDig`: the A CAPPELLAS crate, the most voice-like 2 bars, credit kept) |
+| `src/js/49e-adjust-vocal-cut.js` | ADJUST THE CUT, import, credits, the vocal cut sheet, pads; v1.489 `voxToPad` (a piece of a recording onto the next free vocal pad) and 💿 DIG A VOCAL (`voxDig`: the A CAPPELLAS crate, the most voice-like 2 bars, credit kept); v1.492 a whole song from the phone is cut like a dug record (`smpSongFile`: tempo, 3 cuts, ✂ ADJUST) |
 | `src/js/49f-find-loops-screen.js` | FIND LOOPS, keep-pitch stretch (`wsola`), the crate sheet, the chop picker |
 | `mi-worklet.js` (DX section) | six-operator FM engine ported from Plaits 1.2 (`DXVoice`, `dxUnpack`); hook sounds with `dx` patches in `HOOK2` use it |
 | `src/js/49g-stretch.js` | Signalsmith Stretch: clean keep-pitch loops (`smpSSGet`) and vocal KEY FIX / TUNE (`voxSSGet`) |

@@ -177,6 +177,13 @@ function smpImport(after) {
         dur = au.duration,
         A = au.getChannelData(0),
         B = au.numberOfChannels > 1 ? au.getChannelData(1) : A;
+      /* v1.492 PHASE 6: a whole song (longer than 24 s) is cut like a dug record: its tempo found, 3 cuts to pick from, KEY MATCH and
+         ✂ ADJUST to fine-tune (it used to take the first 2 bars, often the intro, at your tempo). A short loop stays as it is */
+      if (dur > 24) {
+        await smpSongFile(au, file.name);
+        if (after) after();
+        return;
+      }
       let bars = 0,
         bpm = S.bpm,
         best = 1e9;
@@ -699,4 +706,22 @@ async function voxDig() {
     VOXDIG = false;
     refreshWalk();
   }
+}
+
+/* v1.492 a whole song from your phone, cut like a dug record (see smpImport) */
+async function smpSongFile(au, name) {
+  const D = {
+    buf: au,
+    id: 'file:' + name,
+    mine: 1 /* from your phone (a dug record's .file is its mp3) */,
+    title: name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40),
+    genre: 'MY FILE',
+    credit: { artist: '', title: name, file: 1 }
+  };
+  await digJudge(D);
+  digShow(D, 'file');
+  S.smpView = 'play';
+  smpStore();
+  if (!S.playing) start();
+  return D;
 }

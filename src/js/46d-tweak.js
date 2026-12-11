@@ -1312,6 +1312,7 @@ function drawKnobs(p) {
   if (p === 'sample') {
     if (smpView() === 'get') return;
     if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
+    if (simpleView() && S.smpPage === 'groove') S.smpPage = 'sound'; /* v1.492 RHYTHM is a FULL tab */
     box.append(smpTabs(p));
     if ((S.smpPage || 'sound') === 'tools') {
       box.append(smpTools(p));
@@ -1426,6 +1427,8 @@ function drawKnobs(p) {
   const grid = el('div', 'kgrid');
   knobsFor(p)
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
+    /* v1.492 PHASE 6: SIMPLE keeps FILTER, SWEEP and VINYL on the sample's SOUND page (RES, TYPE and PHASER are producer knobs) */
+    .filter(K => !(p === 'sample' && simpleView() && ['RES', 'TYPE', 'PHASER'].includes(K.l)))
     .forEach(K => {
       const w = el('div', 'knob'),
         dial = el('div', 'dial'),

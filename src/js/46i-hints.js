@@ -90,7 +90,7 @@ const SGT_HINTS = {
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
     ['CRATE', 'CRATE picks which records you dig in.'],
     ['MY SONG', 'MY SONG: sample your own groove.'],
-    ['WAV FILE', 'WAV FILE: load a loop from your phone.'],
+    ['WAV FILE', 'WAV FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ADJUST fine-tunes.'],
     ['SAVED', 'SAVED holds the loops you kept.']
   ],
 };

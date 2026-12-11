@@ -8355,7 +8355,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.491';
+const VERSION = '1.492';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -33675,6 +33675,7 @@ function drawKnobs(p) {
   if (p === 'sample') {
     if (smpView() === 'get') return;
     if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
+    if (simpleView() && S.smpPage === 'groove') S.smpPage = 'sound'; /* v1.492 RHYTHM is a FULL tab */
     box.append(smpTabs(p));
     if ((S.smpPage || 'sound') === 'tools') {
       box.append(smpTools(p));
@@ -33789,6 +33790,8 @@ function drawKnobs(p) {
   const grid = el('div', 'kgrid');
   knobsFor(p)
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
+    /* v1.492 PHASE 6: SIMPLE keeps FILTER, SWEEP and VINYL on the sample's SOUND page (RES, TYPE and PHASER are producer knobs) */
+    .filter(K => !(p === 'sample' && simpleView() && ['RES', 'TYPE', 'PHASER'].includes(K.l)))
     .forEach(K => {
       const w = el('div', 'knob'),
         dial = el('div', 'dial'),
@@ -35462,7 +35465,7 @@ function smpTop(p) {
       has = stashHas(DIG.id);
     R.push(
       seg('digrow2', [
-        [S.digging ? 'DIGGING…' : '💿 ANOTHER', false, go],
+        DIG.mine ? ['📂 OTHER FILE', false, () => smpImport(redo)] : [S.digging ? 'DIGGING…' : '💿 ANOTHER', false, go],
         [
           '◂ 3 CUTS',
           false,
@@ -35474,32 +35477,34 @@ function smpTop(p) {
           }
         ],
         ['✂ ADJUST', false, () => adjustSheet(redo)],
-        [
-          has ? '★' : '☆',
-          has,
-          () => {
-            stashToggle();
-            sgtSay(stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.');
-            redo();
-          }
-        ]
+        /* v1.492 a file has no stash (the stash fetches its records again from the web) */
+        ...(DIG.mine
+          ? []
+          : [
+              [
+                has ? '★' : '☆',
+                has,
+                () => {
+                  stashToggle();
+                  sgtSay(stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.');
+                  redo();
+                }
+              ]
+            ])
       ])
     );
-    R[R.length - 1].lastChild.setAttribute(
-      'aria-label',
-      has ? 'Stashed. Tap to take it out of the stash' : 'Stash this record'
-    );
+    if (!DIG.mine)
+      R[R.length - 1].lastChild.setAttribute(
+        'aria-label',
+        has ? 'Stashed. Tap to take it out of the stash' : 'Stash this record'
+      );
   } else R.push(seg('digrow2 own', [['↺ NEW LOOP', false, newLoop]]));
   R.push(volRow());
   return R;
 }
 function smpTabs(p) {
   const t = el('div', 'seg smptabs');
-  [
-    ['sound', 'SOUND'],
-    ['groove', 'RHYTHM'],
-    ['tools', 'TOOLS']
-  ].forEach(([k, l]) => {
+  [['sound', 'SOUND'], ...(simpleView() ? [] : [['groove', 'RHYTHM']]), ['tools', 'TOOLS']].forEach(([k, l]) => {
     const b = btn(l, () => {
       S.smpPage = k;
       drawKnobs(p);
@@ -35859,7 +35864,7 @@ const SGT_HINTS = {
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
     ['CRATE', 'CRATE picks which records you dig in.'],
     ['MY SONG', 'MY SONG: sample your own groove.'],
-    ['WAV FILE', 'WAV FILE: load a loop from your phone.'],
+    ['WAV FILE', 'WAV FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ADJUST fine-tunes.'],
     ['SAVED', 'SAVED holds the loops you kept.']
   ],
 };
@@ -41100,7 +41105,7 @@ function digShow(D, how) {
     quiet(e);
   }
   sgtSay(
-    (how === 'stash' ? 'From your stash: ' : D.loose ? 'Closest I could find: ' : 'Dug up: ') +
+    (how === 'stash' ? 'From your stash: ' : how === 'file' ? 'From your file: ' : D.loose ? 'Closest I could find: ' : 'Dug up: ') +
       creditLine(D.credit).slice(0, 80) +
       '. ' +
       (D.beatless
@@ -41915,6 +41920,13 @@ function smpImport(after) {
         dur = au.duration,
         A = au.getChannelData(0),
         B = au.numberOfChannels > 1 ? au.getChannelData(1) : A;
+      /* v1.492 PHASE 6: a whole song (longer than 24 s) is cut like a dug record: its tempo found, 3 cuts to pick from, KEY MATCH and
+         ✂ ADJUST to fine-tune (it used to take the first 2 bars, often the intro, at your tempo). A short loop stays as it is */
+      if (dur > 24) {
+        await smpSongFile(au, file.name);
+        if (after) after();
+        return;
+      }
       let bars = 0,
         bpm = S.bpm,
         best = 1e9;
@@ -42437,6 +42449,24 @@ async function voxDig() {
     VOXDIG = false;
     refreshWalk();
   }
+}
+
+/* v1.492 a whole song from your phone, cut like a dug record (see smpImport) */
+async function smpSongFile(au, name) {
+  const D = {
+    buf: au,
+    id: 'file:' + name,
+    mine: 1 /* from your phone (a dug record's .file is its mp3) */,
+    title: name.replace(/\.[a-z0-9]+$/i, '').slice(0, 40),
+    genre: 'MY FILE',
+    credit: { artist: '', title: name, file: 1 }
+  };
+  await digJudge(D);
+  digShow(D, 'file');
+  S.smpView = 'play';
+  smpStore();
+  if (!S.playing) start();
+  return D;
 }
 /* ===== 49f-find-loops-screen.js ===== */
 /* ---------- v1.0 FIND LOOPS: scan the whole dug record for the 3 steadiest 2-bar stretches ----------

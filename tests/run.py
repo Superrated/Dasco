@@ -278,6 +278,22 @@ async def one_mixer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def song_file_cut_like_a_record(b, url):
+    """v1.492 PHASE 6: a whole song from the phone (over 24 s) is cut like a dug record: its tempo found, the cut past a quiet intro, 3 cuts,
+    ✂ ADJUST and 📂 OTHER FILE (no stash); in SIMPLE the sample has SOUND and TOOLS with FILTER, SWEEP and VINYL; FULL keeps RHYTHM and all knobs."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();setView('full');for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);
+      const sr=44100,au=ctx.createBuffer(2,sr*60,sr),bp=112;for(let c=0;c<2;c++){const d=au.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr,ph=(t*bp/60)%1;d[i]=t<20?0.05*Math.sin(2*Math.PI*330*t):0.6*Math.sin(2*Math.PI*55*ph/(bp/60))*Math.exp(-ph*10)+0.15*Math.sin(2*Math.PI*110*t)}}
+      goStep(WALK.indexOf('sample'));const D=await smpSongFile(au,'my song.mp3');await w(300);const o={bpm:D.bpm,st:D.st/sr,picking:!!S.smpPicking};
+      S.smpPicking=false;S.smpSolo=false;drawKnobs('sample');await w(100);o.top=[...document.querySelectorAll('#wknobs .digrow2 button')].map(x=>x.textContent).join('|');
+      o.fullTabs=document.querySelectorAll('#wknobs .smptabs button').length;o.fullKnobs=document.querySelectorAll('#wknobs .knob').length;
+      setView('simple');await w(30);drawKnobs('sample');await w(80);o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');o.knobs=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent).join(',');setView('full');return o}''')
+    check(abs(r['bpm'] - 112) < 1.5 and r['st'] > 19 and r['picking'], f"tempo, past the intro, 3 cuts: {r}")
+    check(r['top'] == '📂 OTHER FILE|◂ 3 CUTS|✂ ADJUST', f"the file's top row: {r}")
+    check(r['tabs'] == 'SOUND,TOOLS' and r['knobs'] == 'FILTER,SWEEP,VINYL' and r['fullTabs'] == 3 and r['fullKnobs'] >= 6, f"SIMPLE and FULL: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def dig_a_vocal(b, url):
     """v1.489 💿 DIG A VOCAL: one tap digs the A CAPPELLAS crate (faked here: no internet in the tests), cuts the 2 bars that sound most like
     a voice (not the silence around it), puts them on the next free vocal pad with the credit and plays; the step still fits the phone."""

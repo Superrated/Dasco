@@ -390,7 +390,7 @@ function smpTop(p) {
       has = stashHas(DIG.id);
     R.push(
       seg('digrow2', [
-        [S.digging ? 'DIGGING…' : '💿 ANOTHER', false, go],
+        DIG.mine ? ['📂 OTHER FILE', false, () => smpImport(redo)] : [S.digging ? 'DIGGING…' : '💿 ANOTHER', false, go],
         [
           '◂ 3 CUTS',
           false,
@@ -402,32 +402,34 @@ function smpTop(p) {
           }
         ],
         ['✂ ADJUST', false, () => adjustSheet(redo)],
-        [
-          has ? '★' : '☆',
-          has,
-          () => {
-            stashToggle();
-            sgtSay(stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.');
-            redo();
-          }
-        ]
+        /* v1.492 a file has no stash (the stash fetches its records again from the web) */
+        ...(DIG.mine
+          ? []
+          : [
+              [
+                has ? '★' : '☆',
+                has,
+                () => {
+                  stashToggle();
+                  sgtSay(stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.');
+                  redo();
+                }
+              ]
+            ])
       ])
     );
-    R[R.length - 1].lastChild.setAttribute(
-      'aria-label',
-      has ? 'Stashed. Tap to take it out of the stash' : 'Stash this record'
-    );
+    if (!DIG.mine)
+      R[R.length - 1].lastChild.setAttribute(
+        'aria-label',
+        has ? 'Stashed. Tap to take it out of the stash' : 'Stash this record'
+      );
   } else R.push(seg('digrow2 own', [['↺ NEW LOOP', false, newLoop]]));
   R.push(volRow());
   return R;
 }
 function smpTabs(p) {
   const t = el('div', 'seg smptabs');
-  [
-    ['sound', 'SOUND'],
-    ['groove', 'RHYTHM'],
-    ['tools', 'TOOLS']
-  ].forEach(([k, l]) => {
+  [['sound', 'SOUND'], ...(simpleView() ? [] : [['groove', 'RHYTHM']]), ['tools', 'TOOLS']].forEach(([k, l]) => {
     const b = btn(l, () => {
       S.smpPage = k;
       drawKnobs(p);
