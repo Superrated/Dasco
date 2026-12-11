@@ -6944,6 +6944,7 @@ header button { font-size: 13px; }
 #wcards .wcard { grid-column: auto !important; width: auto !important; min-height: 64px !important; }
 #wcards .wcard.wsing, #wcards .wcard.wvfile, #wcards .wcard.wvdig, #wcards .wcard.wvskip { grid-column: 1 / -1 !important; width: 100% !important; }
 #sheet .box { display: block !important; }
+#sheet input[type="text"] { height: 56px !important; min-height: 56px !important; flex: none !important; }
 
 </style>
 </head>
@@ -8424,7 +8425,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.650';
+const VERSION = '1.651';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -50326,7 +50327,7 @@ function mineNameSheet(p, O, back) {
               return;
             }
             closeSheet();
-            refreshWalk();
+            if (typeof tweakOpen === 'function') tweakOpen(p); else refreshWalk(); /* v1.651 saved pattern in roll */
             sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
           },
           'gold'
