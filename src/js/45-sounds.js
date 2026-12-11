@@ -1330,6 +1330,19 @@ hkSet('polystab', { pl: 0.15, cho: 0.15, r: 0.08 });
 ['dxclav','dxclav3','quack'].forEach(k => HOOK2[k] && (HOOK2[k].lp = (HOOK2[k].lp || 3.5) * 0.7));
 ['flute','breathlead'].forEach(k => HOOK2[k] && (HOOK2[k].out *= 1.5));
 HOOK2.fmsax && (HOOK2.fmsax.drv = Math.max(0, (HOOK2.fmsax.drv || 0.4) - 0.15));
+/* v1.546 Wim: boring patches = ADSR curves. Flat high sustain reads static; give the boring set a
+   shaped envelope: quicker decay to a lower sustain, filter opens on attack and settles (fe/fd/fs). */
+['velvetstab','samplerpoly','ridestab','widestab','junopoly','m1organ','silkpoly','softhorns','odyssey','glasskeys','nupluck','synclead','steelpan','supersaw','frenchfilter','garageorgan'].forEach(k => {
+  const P = HOOK2[k];
+  if (!P) return;
+  P.a = Math.min(P.a || 0.01, 0.008);
+  P.d = Math.min(P.d || 0.4, 0.28);
+  P.s = Math.min(P.s != null ? P.s : 0.7, 0.45);
+  P.r = Math.max(P.r || 0.15, 0.18);
+  P.fe = Math.max(P.fe || 0, 1.2);
+  P.fd = P.fd || 0.3;
+  P.fs = Math.min(P.fs != null ? P.fs : 0.5, 0.35);
+});
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
