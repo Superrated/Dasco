@@ -8386,7 +8386,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.510';
+const VERSION = '1.511';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19857,7 +19857,7 @@ function ensureAudio() {
     return c;
   };
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */ M.master =
-    G(0.28);
+    G(0.31); /* v1.511 make-up gain after the sub restraint (RMS fell ~0.9 dB in the WAV render) */
   M.glue = DC(-11.5, 2.1, 8, 0.02, 0.25); /* v1.337 less glue squash (was -13 dB, 2.3:1) */ /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
   M.comp = DC(-2, 20, 0, 0.002, 0.1);
   M.tapeSh = ctx.createWaveShaper();
@@ -23735,7 +23735,7 @@ const BASSM = {
 function subNote(t, m, len, o) {
   if (!M.bassSub || o.ghost || bassTone() === 'sub') return null;
   const f = mtof(m < 50 ? m : m - 12),
-    v = (o.v ?? 1) * 0.2;
+    v = (o.v ?? 1) * 0.2 * (S.pack === 'rink' ? 2.2 : 1); /* v1.511 rink measured 1% sub: its kit/bass combo has almost no sub content, so the sub sine carries it */
   if (o.slide && M.subO && M.subEnd > t) {
     M.subO.frequency.setTargetAtTime(f, t, 0.03);
     if (len != null) {
@@ -38851,6 +38851,86 @@ function devWavSheet() {
   });
 }
 
+/* v1.511 RENDER ALL HOOK SOUNDS (dev, MENU): every hook sound, 4 bars each over the same dealt groove
+   (drums + bass + hook), concatenated into one WAV with a timestamp list, for sound analysis. */
+function devHookSheet() {
+  sheet(b => {
+    b.classList.add('revbox');
+    const say = el('p', 'revsay', SOUNDS.lead.length + ' hook sounds, 4 bars each over drums + bass, one WAV plus timestamps.');
+    const go = btn(
+      '🎺 RENDER HOOK SOUNDS',
+      async () => {
+        go.disabled = true;
+        const hadRev = REV;
+        if (!REV) REV = { open: false };
+        const keep = revTake();
+        const pcm = [],
+          lines = ['Disco Dasco v' + VERSION + ' · hook sounds · 4 bars each · ' + new Date().toISOString().slice(0, 10), ''];
+        try {
+          revDeal(13000, PACKS[0], true);
+          S.mode = 'walk';
+          S.plan = null;
+          S.bpm = 120;
+          PL.forEach(p => { S.players[p].mute = !['drums', 'bass', 'lead'].includes(p); });
+          const barSec = (4 * 4 * 60) / S.bpm;
+          for (let i = 0; i < SOUNDS.lead.length; i++) {
+            const [id, name] = SOUNDS.lead[i];
+            say.textContent = 'Rendering ' + name + ' (' + (i + 1) + ' of ' + SOUNDS.lead.length + ')…';
+            await new Promise(r => setTimeout(r, 30));
+            setSnd('lead', id);
+            const R = await exportFast('devhook');
+            if (!R || !R.taps || !R.taps[0]) throw new Error(name + ' did not render');
+            const chunks = R.taps[0][1].chunks.slice(1);
+            chunks.forEach(c => pcm.push(c));
+            const at = i * barSec,
+              mm = Math.floor(at / 60),
+              ss = String(Math.floor(at % 60)).padStart(2, '0');
+            lines.push(mm + ':' + ss + '  ' + name + ' (' + id + ')');
+          }
+          const dataLen = pcm.reduce((a, c) => a + c.length, 0),
+            head = new DataView(new ArrayBuffer(44)),
+            w = (o, s) => { for (let i = 0; i < s.length; i++) head.setUint8(o + i, s.charCodeAt(i)); };
+          w(0, 'RIFF'); head.setUint32(4, 36 + dataLen, true); w(8, 'WAVE'); w(12, 'fmt ');
+          head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 2, true);
+          head.setUint32(24, 48000, true); head.setUint32(28, 48000 * 4, true);
+          head.setUint16(32, 4, true); head.setUint16(34, 16, true); w(36, 'data');
+          head.setUint32(40, dataLen, true);
+          const files = [
+            fileOf('hook-sounds.wav', new Uint8Array(await new Blob([head.buffer, ...pcm]).arrayBuffer())),
+            fileOf('info.txt', new TextEncoder().encode(lines.join('\n')))
+          ];
+          const zip = makeZipParts(files),
+            zname = 'disco-dasco-hook-sounds-v' + VERSION + '.zip';
+          say.textContent = 'Ready: ' + zname + ' (' + Math.round(zip.size / 1024 / 1024 * 10) / 10 + ' MB). Save it and send it over.';
+          b.append(
+            btn('⬇ SAVE ZIP', async () => {
+              try { await saveFile(zip, zname); say.textContent = 'Saved ' + zname; }
+              catch (e) { say.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.'; }
+            }, 'gold'),
+            btn('SHARE ZIP', async () => {
+              try {
+                const f = new File([zip], zname, { type: 'application/zip' });
+                if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Disco Dasco hook sounds' });
+                else say.textContent = 'Sharing files is not possible in this browser. Use SAVE ZIP.';
+              } catch (e) {
+                if (!e || e.name !== 'AbortError') say.textContent = 'Could not share here. Use SAVE ZIP.';
+              }
+            })
+          );
+        } catch (e) {
+          say.textContent = 'Rendering stopped: ' + ((e && e.message) || e);
+          go.disabled = false;
+        } finally {
+          try { revGive(keep); } catch (e) { quiet(e); }
+          REV = hadRev;
+        }
+      },
+      'gold'
+    );
+    b.append(el('h2', '', 'RENDER HOOK SOUNDS'), say, go, row(btn('CLOSE', closeSheet)));
+  });
+}
+
 /* v1.498 RENDER PACK SONGS (dev, MENU): every pack's whole song (CLASSIC form, a dealt groove per pack) as one
    MIDI file per pack plus info.txt with the section order, to measure song coherence the way the 50 loops measure
    grooves: parts per section, density curve, transition stacks, hook presence. Planned offline, no audio rendered. */
@@ -51505,7 +51585,7 @@ async function exportFast(kind, clip) {
     refresh();
   }
   const sr = ctx.sampleRate,
-    len = clip ? clip.len : (kind === 'song' ? songSecs() : (8 * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
+    len = clip ? clip.len : (kind === 'song' ? songSecs() : ((kind === 'devhook' ? 4 : 8) * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
     NF = Math.round(len * sr),
     /* v1.205 FASTER EXPORT: the render pauses every 0.5 s of song (was 0.12 s) to plan the next notes; each pause costs a round trip,
        so four times fewer pauses. The planner plans 0.95 s ahead while exporting, so nothing comes late */
@@ -51517,7 +51597,7 @@ async function exportFast(kind, clip) {
      itself leaves behind and clicks no more when a DAW loops it (it used to start from silence and end mid-tail) */
   /* v1.205 the lead-in only needs to cover the longest tail (hall, plate, echo): 4 bars (one turn of the pattern, 7-8 s) instead of 8,
      so a loop export renders a quarter less and still starts on bar 1 of the pattern */
-  const pre = clip ? clip.pre : kind === 'song' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
+  const pre = clip ? clip.pre : kind === 'song' || kind === 'devhook' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
     t0 = 0.05 + pre;
   OFFBUSY = true;
   OFFSTOP = false;
@@ -51672,7 +51752,7 @@ async function exportFast(kind, clip) {
     expBar(null);
     throw new Error('fast render failed');
   }
-  if (clip || kind === 'devloop') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip */
+  if (clip || kind === 'devloop' || kind === 'devhook') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip */
     expBar(null); /* v1.507 the rendering overlay covered the sheet, so the SAVE ZIP button was unreachable */
     $('#bRec').hidden = false;
     MREC = null;
@@ -55771,6 +55851,7 @@ function menuSheet() {
               btn('🎹 50 LOOPS', () => devLoopsSheet()),
               btn('🎼 PACK SONGS', () => devSongsSheet()),
               btn('🔊 10 WAV', () => devWavSheet()),
+              btn('🎺 HOOK SNDS', () => devHookSheet()),
               btn('🛋 LISTEN TEST', () => listenSheet(), 'gold'),
               /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
               btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
