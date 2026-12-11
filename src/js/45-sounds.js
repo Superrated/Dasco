@@ -1501,7 +1501,7 @@ const SOUNDS = {
     ['bitstr', '8-BIT STRINGS'],
     ['clav', 'CLAVINET'],
     ['organ', 'M1 ORGAN'],
-    ['meanorgan', 'MEAN ORGAN'] /* v1.466 */,
+    ['meanorgan', 'MEAN ORGAN'] /* v1.468 */,
     ['vibes', 'VIBES'],
     ['brass', 'OB BRASS'],
     ['pad', 'JUNO PAD'],
@@ -2041,7 +2041,8 @@ const LEAD_TRIM_323 = {
   glasskeys: -2.3,
   junopluck: -1.5,
   tapekeys: -5 /* v1.433 Wim: still too loud */,
-  junopoly: -1 /* v1.433 Wim: a hint less loud */
+  junopoly: -1 /* v1.433 Wim: a hint less loud */,
+  steelpan: -4 /* v1.468 Wim: STEEL DRUM too loud */
 };
 const partGain = p =>
   M.BG[p] *
@@ -2776,7 +2777,7 @@ function choirChord(t, notes, len, vel) {
     });
   });
 }
-/* v1.466 MEAN ORGAN (Wim: a mean, aggressive organ chord): every drawbar out (16' to 1', one wave per note, so it stays light on the
+/* v1.468 MEAN ORGAN (Wim: a mean, aggressive organ chord): every drawbar out (16' to 1', one wave per note, so it stays light on the
    phone), a hard key click and the percussion on the third harmonic, driven through a tube-style overdrive into a fast-spinning speaker.
    Short chords are biting stabs; a held chord GROWLS: it starts darker and quieter and opens up over the first beats.
    In HOUSE it is driven less (cleaner), in BOOGIE and LIVE DISCO all the way */

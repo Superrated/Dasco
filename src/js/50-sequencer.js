@@ -2074,6 +2074,7 @@ function hookRole() {
 }
 /* v1.424 which hook made from the bassline plays: 1 (BASS SHADOW, also old grooves), 'stab', 'high', 'answer', 'glow', 'twinkle', 'echo' */
 const SHADOW_DBL = new Set([1, 'stab', 'high']); /* the ones that double the bass note by note */
+let HARM_NOW = null; /* v1.468 BASS HARMONY: the note it holds { m, abs, end } */
 let BASS_NOW = null; /* the bass note that sounds now: { m, abs, len } */
 const BASS_HIST = new Map(); /* abs step -> bass note, the last 4 bars (BASS ECHO) */
 function shadowKind() {
@@ -2115,15 +2116,32 @@ function bassDerived(x) {
       vel: x.s % 2 ? 0.55 : 0.85
     });
   } else if (k === 'third') {
-    /* v1.463 BASS HARMONY: on every new bass note, its chord third above, up high */
-    if (B.abs === S.abs && !B.ght)
-      leadNote(
-        t + (x.s % 2 ? x.sw : 0),
-        chordFix(up(B.m + 24, 64) + 4, x.ci),
-        Math.min(B.len, 4) * x.d * 0.85 * L,
-        0,
-        op
-      );
+    /* v1.468 Wim: BASS HARMONY did not sound good as a pattern. It hit a note on every bass note (a choppy copy of the riff) and always
+       added a major third, so over a minor chord it played a note out of the key. Now it is a real second voice: a chord tone a third or so
+       above the bass, only on the 8ths, it moves to the nearest chord tone (a smooth line) and holds instead of repeating the same note */
+    if (B.abs === S.abs && x.s % 2 === 0) {
+      const H = HARM_NOW,
+        base = up(B.m + 24, 64),
+        ch = CH[x.ci],
+        pc = q => ((q % 12) + 12) % 12;
+      let m = base + 3;
+      if (ch) {
+        const rp = S.key + ch.off,
+          tones = ch.t.map(v => pc(rp + v)),
+          c = [];
+        for (let q = base + 2; q <= base + 9; q++) if (tones.includes(pc(q))) c.push(q);
+        if (c.length) {
+          const want = H && S.abs - H.abs < 32 ? H.m : base + 3.5;
+          c.sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || Math.abs(a - base - 3.5) - Math.abs(b - base - 3.5));
+          m = c[0];
+        }
+      }
+      const len = Math.min(8, Math.max(2, B.len));
+      if (!(H && H.m === m && S.abs < H.end && x.s % 16 !== 0)) {
+        HARM_NOW = { m, abs: S.abs, end: S.abs + len };
+        leadNote(t, m, len * x.d * 0.92 * L, 0, { ...op, vel: x.s % 4 === 0 ? 0.8 : 0.68 });
+      } else H.end = Math.max(H.end, S.abs + len);
+    }
   } else if (k === 'gaps') {
     /* v1.463 IN THE GAPS: on the 8ths where no bass note starts and the last one has ended */
     if (x.s % 2 === 0 && S.abs - B.abs >= Math.max(1, Math.round(B.len)) && S.abs - B.abs <= 8)

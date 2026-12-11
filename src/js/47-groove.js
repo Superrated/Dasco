@@ -187,7 +187,7 @@ function bassCardPat(H) {
     if (k === 'glow') return on(s) ? { c: Math.min(7, at(s) + 2) } : null;
     if (k === 'echo') return s >= 24 && on(s - 8) ? { c: Math.min(7, at(s - 8) + 2) } : null;
     /* v1.463 */
-    if (k === 'third') return on(s) ? { c: Math.min(7, at(s) + 3) } : null;
+    if (k === 'third') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + 3) } : null; /* v1.468 on the 8ths only */
     if (k === 'gaps') return s % 2 === 0 && !on(s) && !on(s - 1) ? { c: Math.min(7, at(s) + 2) } : null;
     if (k === 'octpop') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + (s % 4 === 2 ? 3 : 1)) } : null;
     if (k === 'call') return s >= 16 && s < 24 && on(s - 16) ? { c: Math.min(7, at(s - 16) + 2) } : null;
