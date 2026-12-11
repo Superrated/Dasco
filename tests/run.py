@@ -81,7 +81,7 @@ async def walk_all_steps(b, url):
     n = await pg.evaluate('''async()=>{ensureAudio();S.mode='walk';refresh();const w=ms=>new Promise(r=>setTimeout(r,ms));
       for(let i=0;i<WALK.length;i++){goStep(i);await w(120);const c=[...document.querySelectorAll('#wcards button')];if(c[1]){c[1].click();await w(200);c[1].click();await w(200)}
         S.wTweak=true;refreshWalk();await w(120);S.wTweak=false}stop();return WALK.length}''')
-    check(n == 10, f'expected 10 walk steps, got {n}')
+    check(n == 11, f'expected 11 walk steps in FULL (v1.490 MIX), got {n}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -246,6 +246,22 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def one_mixer(b, url):
+    """v1.490 PHASE 5: FULL ends with a MIX step (SIMPLE keeps ten and leaves it when switched); the one mixer has a row per part with its
+    level in dB, S and M; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      setView('full');await w(30);const o={last:WALK[WALK.length-1]};goStep(WALK.indexOf('mix'));await w(150);o.rows=qa('#wcards .mxrow').length;o.fin=$('#wnext').textContent.startsWith('FINISH');
+      const lv=document.querySelector('#wcards .mxrow input');lv.value=-6;lv.dispatchEvent(new Event('input'));o.val=document.querySelector('#wcards .mxval').textContent==='-6 dB'&&kn('drums','db',0)===-6;
+      qa('#wcards .mxname')[2].click();await w(100);o.knobs=qa('#wcards .mxdetail small').map(x=>x.textContent.replace(/ \d+%/,'')).join(',');o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
+      const rs=qa('#wcards button').find(x=>/RESET/.test(x.textContent));rs.click();o.ask=kn('drums','db',0)===-6;qa('#wcards button').find(x=>/RESET/.test(x.textContent)).click();await w(100);o.reset=kn('drums','db',0)===0;
+      setView('simple');await w(30);o.simple=WALK.length===10&&WALK[S.walk.step]==='sample';setView('full');await w(30);return o}''')
+    check(r['last'] == 'mix' and r['rows'] == 7 and r['fin'] and r['val'], f"the MIX step and its rows: {r}")
+    check(r['knobs'] == 'FILTER,GRIT,ECHO' and r['fit'], f"a part's knobs, it fits: {r}")
+    check(r['ask'] and r['reset'] and r['simple'], f"RESET asks first; SIMPLE has no MIX step: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def dig_a_vocal(b, url):
     """v1.489 💿 DIG A VOCAL: one tap digs the A CAPPELLAS crate (faked here: no internet in the tests), cuts the 2 bars that sound most like
     a voice (not the silence around it), puts them on the next free vocal pad with the credit and plays; the step still fits the phone."""
@@ -268,14 +284,14 @@ async def simple_is_simple(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();const o={};setView('simple');
       sndSheet('bass');await w(50);o.snd=qa('#box .sndgrid button').length;o.desc=qa('#box .sndd').length>=6;o.now=qa('#box .sndgrid button.on').length===1;
       qa('#box button').find(x=>/^ALL \d+ SOUNDS/.test(x.textContent)).click();await w(50);o.all=qa('#box .sndgrid button').length===SOUNDS.bass.length;closeSheet();
-      mixerSheet();await w(50);o.mix=qa('#box .mxh').length;closeSheet();
+      mixerSheet('bass');await w(50);o.mix=qa('#box .mxk').length;closeSheet();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);setPack('paris');S.mode='track';buildBlocks();S.selAt=2;tileSheet();await w(100);qa('#box .bsdoors button')[1].click();await w(50);
       o.gate=document.querySelector('#box').innerText.includes('AVAILABLE IN FULL');closeSheet();S.mode='walk';goStep(WALK.indexOf('vox'));await w(100);o.skip=qa('#wcards .wcard b').some(x=>/NO VOCALS/.test(x.textContent));
-      setView('full');sndSheet('bass');await w(50);o.fullsnd=qa('#box .sndgrid button').length===SOUNDS.bass.length;closeSheet();mixerSheet();await w(50);o.fullmix=qa('#box .mxh').length;closeSheet();
+      setView('full');sndSheet('bass');await w(50);o.fullsnd=qa('#box .sndgrid button').length===SOUNDS.bass.length;closeSheet();mixerSheet('bass');await w(50);o.fullmix=qa('#box .mxk').length;closeSheet();
       S.mode='track';S.selAt=2;tileSheet();await w(100);qa('#box .bsdoors button')[1].click();await w(50);o.fullgate=document.querySelector('#box').innerText.includes('AVAILABLE IN FULL');closeSheet();S.mode='walk';return o}''')
     check(r['snd'] <= 8 and r['desc'] and r['now'] and r['all'], f"SIMPLE sound list: {r}")
-    check(r['mix'] == 3 and r['gate'] and r['skip'], f"SIMPLE mixer, tile tabs, vocals skip: {r}")
-    check(r['fullsnd'] and r['fullmix'] == 5 and not r['fullgate'], f"FULL keeps everything: {r}")
+    check(r['mix'] == 1 and r['gate'] and r['skip'], f"SIMPLE mixer (FILTER only under a part), tile tabs, vocals skip: {r}")
+    check(r['fullsnd'] and r['fullmix'] == 3 and not r['fullgate'], f"FULL keeps everything: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -698,10 +714,10 @@ async def modes_mixer_library(b, url):
     """BUILD / PLAY / SAVE tabs, the MIXER sheet, MY GROOVES and the other saved things work."""
     pg = await page(b, url)
     await pg.click('#modes button[data-m=track]'); m1 = await pg.evaluate('S.mode')
-    await pg.click('#songTabs button[data-v=mix]'); rows = await pg.evaluate("document.querySelectorAll('#songView .songmix .mixrow').length"); await pg.click('#songTabs button[data-v=arr]')
+    await pg.click('#songTabs button[data-v=mix]'); rows = await pg.evaluate("document.querySelectorAll('#songView .mxrow').length"); await pg.click('#songTabs button[data-v=arr]')
     await pg.click('#bMenu'); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>b.textContent==='MY GROOVES').click()"); await pg.wait_for_timeout(300); await pg.evaluate("[...document.querySelectorAll('#box button')].find(b=>/LOOPS, VOCALS/.test(b.textContent)).click()"); await pg.wait_for_timeout(300); tabs = await pg.evaluate("[...document.querySelectorAll('#box .libtabs button')].map(b=>b.textContent).join('/')")
     await pg.evaluate('closeSheet()'); await pg.click('#modes button[data-m=walk]'); m2 = await pg.evaluate('S.mode')
-    check([m1, rows, tabs, m2] == ['track', 9, 'LOOPS/VOCALS/PATTERNS', 'walk'], f'{[m1, rows, tabs, m2]}')
+    check([m1, rows, tabs, m2] == ['track', 7, 'LOOPS/VOCALS/PATTERNS', 'walk'], f'{[m1, rows, tabs, m2]} (v1.490: the one mixer, a row per part; sample and vocals once there is one)')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

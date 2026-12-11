@@ -38,7 +38,8 @@ function bassBadge() {
     '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="7" r="2.2"/><path d="M4 6.5C4 3 12 2.5 12 7.5C12 12.5 8 15 3 17" fill="none" stroke-width="2" stroke-linecap="round"/><circle cx="15.5" cy="5.5" r="1.4"/><circle cx="15.5" cy="10" r="1.4"/></svg>';
   return s;
 }
-function buildWalk() {
+/* v1.490 the step row on its own (FULL adds MIX, SIMPLE takes it away) */
+function stepsBuild() {
   const st = $('#wsteps');
   st.textContent = '';
   WALK.forEach((p, i) => {
@@ -47,6 +48,11 @@ function buildWalk() {
     b.addEventListener('click', () => goStep(i));
     st.append(b);
   });
+}
+function buildWalk() {
+  walkMixSync();
+  const st = $('#wsteps');
+  stepsBuild();
   st.addEventListener('scroll', stepFade, { passive: true });
 
   $('#wfollow').addEventListener('click', () => {
@@ -271,7 +277,7 @@ function refreshWalkNow() {
   if (S.mode !== 'walk') return;
   const i = S.walk.step,
     p = WALK[i],
-    T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style');
+    T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style' && p !== 'mix');
   [...$('#wsteps').children].forEach((b, k) => {
     if (k >= WALK.length) return;
     b.classList.toggle('on', k === i);
@@ -302,7 +308,11 @@ function refreshWalkNow() {
     $('#wknobs').dataset.k = '';
     const box = $('#wcards');
     box.textContent = '';
-    if (p === 'vox') {
+    box.classList.remove('wmix', 'mxboard');
+    if (p === 'mix') {
+      box.classList.add('wmix');
+      mixBoard(box, { redraw: () => refreshWalk() });
+    } else if (p === 'vox') {
       /* v1.476 VOCALS, clear for a first-timer (Wim: still very confusing). Nothing yet: one big SING and USE A FILE, no empty pads to wonder
          about. Once you have a vocal it stays in sight as a card (tap = hear it, ✎ EDIT = its sound and where it plays), with SING ANOTHER and
          WHERE THEY PLAY. The four pads are still there: only the filled ones show, SING fills the next free one */
@@ -477,7 +487,7 @@ function refreshWalkNow() {
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
   $('#wrate').hidden = !REV_PARTS.includes(p) || !isDev();
-  $('#wdeal').hidden = p === 'vox' || p === 'bpm' || p === 'style' || T;
+  $('#wdeal').hidden = p === 'vox' || p === 'bpm' || p === 'style' || p === 'mix' || T;
   $('#wdice').hidden = !PL.includes(p);
   $('#wdrummer').hidden = p !== 'drums' || !!T;
   if (p === 'drums') $('#wdrummer').textContent = 'DRUMMER: ' + ((drummer() || {}).n || 'OWN');

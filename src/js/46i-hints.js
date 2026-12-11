@@ -82,6 +82,10 @@ const SGT_HINTS = {
     ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
+  mix: [
+    ['↺ RESET', '↺ RESET puts every level back to 0 dB and every sound back to how it came.'],
+    ['PUNCHY', 'PUNCHY, WARM, CLUB, RADIO, OPEN: the sound of the whole track.']
+  ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
     ['CRATE', 'CRATE picks which records you dig in.'],

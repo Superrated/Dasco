@@ -110,6 +110,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/50d-str-follow.js` | v1.475 **Strings with the chords**: held string notes glide onto the new chord on the change (passing chords skipped), pushes land on the new chord, swells on a change start an 8th early, string chords voice-led (`strVoiceLead`); A/B in the dev MENU (`S.strFollowOff`). The new cards GLIDING PAD (`strGlidePad`, one voice moves at a time) and COUNTER MELODY (`strCounter`); string deals hold four different roles (`STR_ROLE`, `strRole`) |
 | `src/js/55-strip.js` | The always-listening note strip and KEEP |
 | `src/js/60-ui.js` | Drawing (tiles, blocks, mirror ball), `refresh()` |
+| `src/js/60b-mixer.js` | v1.490 THE ONE MIXER (`mixBoard`): a row per part (level in dB, S, M; tap the name for FILTER, GRIT, SPACE/ECHO with values), the track's sound presets (the one in use lit) and RESET. Used by the MIX step (FULL only, `walkMixSync` in 46a-cards.js), the MIXER sheet and SONG › MIX (M = the block's ON/OFF) |
 | `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |
 | `src/js/70b-listen.js` | 🛋 LISTEN TEST (dev, MENU): a blind A/B of synergy on and off, 8 bars each, vote A / B / SAME, next groove by itself, COPY the tally |
 | `src/js/80-main.js` | Button wiring and boot |

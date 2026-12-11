@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.489';
+const VERSION = '1.490';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -101,7 +101,8 @@ const COL = {
   lead: '#a7c957',
   hstr: '#e889a8',
   pack: '#f3e6d0',
-  vox: '#f3e6d0'
+  vox: '#f3e6d0',
+  mix: '#c9b89f'
 };
 const ERA = {
   disco: {

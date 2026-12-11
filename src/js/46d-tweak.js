@@ -46,6 +46,7 @@ const simpleView = () => VIEW === 'simple';
 function setView(v) {
   VIEW = v;
   if (typeof modeChip === 'function') setTimeout(modeChip, 0); /* v1.487 the chip under tempo and key follows */
+  if (typeof walkMixSync === 'function') setTimeout(walkMixSync, 0); /* v1.490 MIX is a FULL step */
   try {
     localStorage.setItem('dd_view', v);
   } catch (e) {

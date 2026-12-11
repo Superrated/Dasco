@@ -697,78 +697,16 @@ function mixShow(nm, name, v) {
   clearTimeout(nm._t);
   nm._t = setTimeout(() => (nm.textContent = name), 1200);
 }
+/* v1.490 the MIXER sheet is the one mixer (60b-mixer.js) */
 function mixerSheet(focus) {
+  if (focus !== undefined) MXB.open = focus || null;
   sheet(b => {
     b.classList.add('mixerbox');
-    b.append(el('h2', '', 'MIXER'));
-    /* v1.487 PHASE 4: SIMPLE shows LEVEL and FILTER only (GRIT and SPACE are producer knobs) */
-    const COLS = simpleView() ? ['FILTER'] : ['FILTER', 'GRIT', ['SPACE', 'ECHO']],
-      g = el('div', 'mixer' + (simpleView() ? ' mxsimple' : ''));
-    g.append(el('span', 'mxh', ''), ...['LEVEL', 'FILTER', 'GRIT', 'SPACE'].slice(0, COLS.length + 1).map(l => el('span', 'mxh', l)));
-    MIXP.forEach(p => {
-      const nm = el('b', 'mxn' + (p === focus ? ' on' : ''), MIXL[p] || LABEL[p]);
-      nm.style.setProperty('--c', COL[p] || COL.vox);
-      g.append(nm);
-      const lv = el('input');
-      lv.type = 'range';
-      lv.min = -24;
-      lv.max = 6;
-      lv.step = 0.5;
-      lv.value = mixDb(p);
-      lv.title = 'LEVEL';
-      lv.style.setProperty('--c', COL[p] || COL.vox);
-      lv.addEventListener('input', () => {
-        ensureAudio();
-        mixSet(p, +lv.value);
-        const v = +lv.value;
-        mixShow(nm, MIXL[p] || LABEL[p], v);
-      });
-      lv.addEventListener('dblclick', () => {
-        lv.value = 0;
-        mixSet(p, 0);
-      });
-      g.append(lv);
-      if (!PL.includes(p)) {
-        COLS.forEach(() => g.append(el('span')));
-        return;
-      }
-      const was = (S.kPg || {})[p];
-      S.kPg = { ...(S.kPg || {}), [p]: 'mix' };
-      let K = [];
-      KN_MIXER = true;
-      try {
-        K = knobsFor(p);
-      } catch (e) {
-        quiet(e);
-      }
-      KN_MIXER = false;
-      S.kPg[p] = was;
-      if (was == null) delete S.kPg[p];
-      COLS.forEach(l => {
-        const k = K.find(x => (Array.isArray(l) ? l.includes(x.l) : x.l === l));
-        if (!k) {
-          g.append(el('span'));
-          return;
-        }
-        const i = el('input');
-        i.type = 'range';
-        i.min = 0;
-        i.max = 1;
-        i.step = 0.01;
-        i.value = clamp(k.get(), 0, 1);
-        i.title = k.l;
-        i.style.setProperty('--c', COL[p]);
-        i.addEventListener('input', () => {
-          ensureAudio();
-          k.set(+i.value);
-          saveSoon();
-        });
-        g.append(i);
-      });
-    });
+    const box = el('div');
+    mixBoard(box, { redraw: () => mixerSheet() });
     b.append(
-      g,
-      el('p', 'minehint', 'LEVEL is the same slider as in SONG > MIX. Double-tap a level to reset it.'),
+      el('h2', '', 'MIXER'),
+      box,
       row(
         btn(
           'DONE',
@@ -787,74 +725,9 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  const rows = el('div', 'mixrows songmix');
-  MIXP.forEach(p => {
-    const r = el('div', 'mixrow');
-    r.style.setProperty('--c', COL[p] || COL.vox);
-    const isP = PL.includes(p),
-      P = isP ? S.players[p] : null,
-      k = S.blk,
-      B = BLOCKS[k],
-      X = B ? blkSet(B.id) : {},
-      def = B && blkDefOn(k, p) ? 'on' : 'off',
-      st = (X.mute || {})[p] || def;
-    /* v1.0: ON/OFF here is the mute of the block that is playing now (the same switch as PARTS in its settings): it acts right away and the next block keeps its own. A part left out with a NONE card turns on everywhere */
-    const off = (isP ? P.mute : p === 'smp' ? !S.smp.on : !!S.voxMute) || st !== 'on';
-    const m = btn(off ? 'OFF' : 'ON', () => {
-      ensureAudio();
-      if (isP && P.mute) {
-        P.mute = false;
-        dirty();
-      } else if (p === 'smp' && !S.smp.on) S.smp.on = true;
-      else if (p === 'vox' && S.voxMute) {
-        S.voxMute = false;
-        voxGainNow();
-      } else if (B) {
-        /* v1.431 the tile that is playing (per tile, like the song screen) */
-        const Y = tileEdit(tileNow(k) ?? S.songPos ?? 0);
-        Y.mute = Y.mute || {};
-        const nx = st === 'on' ? 'off' : 'on';
-        if (nx === def) delete Y.mute[p];
-        else Y.mute[p] = nx;
-        blkRedo();
-      }
-      saveSoon();
-      songViewDraw();
-    });
-    m.className = off ? 'mute' : 'on';
-    const lv = el('input');
-    lv.type = 'range';
-    lv.min = -24;
-    lv.max = 6;
-    lv.step = 0.5;
-    lv.value = mixDb(p);
-    lv.addEventListener('input', () => {
-      ensureAudio();
-      mixSet(p, +lv.value);
-      const v = +lv.value;
-      mixShow(nm, MIXL[p] || LABEL[p], v);
-    });
-    lv.addEventListener('dblclick', () => {
-      lv.value = 0;
-      mixSet(p, 0);
-    });
-    const nm = el('b', '', MIXL[p] || LABEL[p]);
-    r.append(nm, lv, m);
-    rows.append(r);
-  });
-  /* the whole track: one sound to pick, and how loud */
-  const pr = el('div', 'frow mstpre');
-  MST_PRE.forEach(([n, V]) => {
-    const on = Object.entries(V).every(([k, x]) => Math.abs(mst(k) - x) < 0.01);
-    const b = btn(n, () => {
-      ensureAudio();
-      Object.entries(V).forEach(([k, x]) => mstSet(k, x));
-      toast('Sound: ' + n);
-      songViewDraw();
-    });
-    if (on) b.classList.add('on');
-    pr.append(b);
-  });
+  /* v1.490 the one mixer, with M as the ON/OFF of the block playing now */
+  const board = el('div');
+  mixBoard(board, { song: true, redraw: () => songViewDraw() });
   const lr = el('div', 'mixrow mstrow'),
     ll = el('input');
   ll.type = 'range';
@@ -868,20 +741,7 @@ function mixView(box) {
     songViewDraw.k && 0;
   });
   lr.append(el('b', '', 'LOUDNESS'), ll);
-  box.append(
-    el('p', 'minehint mixhint', 'ON / OFF: only in ' + tileNameOf(S.blk) + ', the block playing now'),
-    rows,
-    row(
-      btn('MIXER: FILTER · GRIT · SPACE ▸', () => {
-        ensureAudio();
-        mixerSheet();
-      })
-    ),
-    el('h3', 'mixh', 'THE WHOLE SONG'),
-    pr,
-    lr,
-    ...mixFeel()
-  );
+  box.append(board, lr, ...mixFeel());
 }
 /* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
 /* MASTER: five sounds to start from, then six sliders. 50% is neutral */

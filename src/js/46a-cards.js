@@ -6,6 +6,23 @@
 /* v1.459 Wim: the SONG PACK step moved to SONG mode (its taster played over the groove, right where the song starts): pick the pack there */
 /* v1.460 STYLE (the Sound World with tempo, key and scale) replaces the TEMPO and KEY steps */
 const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample'];
+/* v1.490 FULL ends with an 11th step, MIX (the one mixer, 60b-mixer.js); SIMPLE keeps ten (its levels come from the cards) */
+function walkMixSync() {
+  const want = typeof simpleView === 'function' && !simpleView(),
+    has = WALK[WALK.length - 1] === 'mix';
+  if (want === has) return;
+  if (want) WALK.push('mix');
+  else {
+    if (S.walk && S.walk.step >= WALK.length - 1) S.walk.step = WALK.length - 2;
+    WALK.pop();
+  }
+  try {
+    if ($('#wsteps') && $('#wsteps').children.length) stepsBuild();
+    if (S.mode === 'walk') refreshWalk();
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort = i => {
   const n = chordName(i),
@@ -29,6 +46,7 @@ function cardSub(c) {
 }
 const WLABEL = {
   style: 'STYLE',
+  mix: 'MIX',
   bpm: 'TEMPO',
   key: 'KEY',
   drums: 'DRUMS',
@@ -90,6 +108,7 @@ const SGT = {
     ok: ['Smoooth.', 'Silk sheets, baby.']
   },
   vox: { hi: 'Vocals are optional. Tap SING, wait for 4 3 2 1, sing up to 4 bars: it loops in your groove. Or skip ahead, cool cat.', ok: ['Sweet voice.'] },
+  mix: { hi: 'The mix: every part on one screen. Tap a name for its knobs. Then FINISH.', ok: ['Balanced. Beautiful.'] },
   sample: {
     hi: 'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',
     ok: ['Filter it! Filter it!', 'Ooh, French.']
