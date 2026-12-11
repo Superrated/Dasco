@@ -348,7 +348,7 @@ function fitScore(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.35 : /COUNTER|LINE|HOLDS/.test(c.title) ? -0.35 : 0;
+    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.55 : /COUNTER|LINE|HOLDS/.test(c.title) ? -0.55 : 0; /* v1.534 strings still not good */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
@@ -509,7 +509,7 @@ function pickBonus(c) {
   /* v1.533 hook sound era-lock: a hook patch from the groove's era deals first */
   try {
     if (c.p === 'lead' && typeof HOOK2 !== 'undefined' && HOOK2[c.snd] && S.era)
-      x += (HOOK2[c.snd].era === 'c') === (S.era === 'disco') ? 0.2 : -0.1;
+      x += (HOOK2[c.snd].era === 'c') === (S.era === 'disco') ? 0.45 : -0.35; /* v1.534 hook sound not fitting, twice in comments */
   } catch (e) {}
   /* v1.517 TOP GROOVES: your REVIEW stars steer the deal. A 5-star sound or pattern deals first more often,
      a 1-2 star one sinks. Curation by ear beats another scoring term. */
