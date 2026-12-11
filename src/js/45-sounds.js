@@ -1974,7 +1974,7 @@ const TRIM = {
     organ: 7,
     brass: 7,
     pad: -2.7,
-    choir: -2.6 /* v1.170 matched to the pad; v1.305 -1.5 dB: a held choir fills the middle and made full grooves sound muffled (groove 6 review) */,
+    choir: -4.2 /* v1.554 CHOIR PAD 2.8 stars: sits behind, a colour not a layer */,
     strings: -4.9 /* v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
     dxep: -3,
     vibes: -2.3,
