@@ -349,6 +349,12 @@ function fitScore(c, pat) {
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
     x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.35 : /COUNTER|LINE|HOLDS/.test(c.title) ? -0.35 : 0;
+  /* v1.532 Wim: bassline too much in the back, guitar more interesting.
+     Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
+     (ring/lazy/thirds/pops) over pure scratch. */
+  if (c.p === 'bass') x += /STRUT|FUNK|OCTAVE|AFTER THE KICK/.test(c.title) ? 0.3 : /MOOG SEQUENCE|ITALO OCTAVES/.test(c.title) ? -0.15 : 0;
+  if (c.p === 'chank')
+    x += /RING|LAZY|THIRDS|POPS|AROUND|GALLOP/.test(c.title) ? 0.35 : /SCRATCH|TIGHT 16THS|CHOP LINE/.test(c.title) ? -0.2 : 0;
   if (c.p === 'lead' && c.f && hookOf(c.f))
     x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : 0;
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's

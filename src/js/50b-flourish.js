@@ -59,7 +59,10 @@ function flBar(x) {
       const P = S.players[q] && S.players[q].pat;
       return P && P.length ? P.filter(e => e).length / P.length : 0;
     };
-    const ans = FL_PARTS.filter(q => x.on(q) && flRuns(q) >= 0).sort((a, c) => dens(c) - dens(a))[0];
+    /* v1.532 the turnaround answer rotates through bass and guitar first: Sergeant and Foxy lead */
+    const ans =
+      ['bass', 'chank', 'lead', 'hstr'].filter(q => x.on(q) && flRuns(q) >= 0)[Math.floor(Math.random() * 2)] ||
+      FL_PARTS.filter(q => x.on(q) && flRuns(q) >= 0).sort((a, c) => dens(c) - dens(a))[0];
     if (ans) L.push(ans);
   }
   if (!L.length) return;
