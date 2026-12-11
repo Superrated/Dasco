@@ -6910,3 +6910,6 @@ input[type="text"] { scroll-margin-bottom: 120px; }
 header button { font-size: 13px; }
 #bPlay, #bSave { font-size: 15px; }
 #sheet .box { min-height: 100dvh; max-height: 100dvh; border-radius: 0; }
+#sheet .box { display: flex; flex-direction: column; }
+#sheet .box .row { flex: 1; align-items: stretch; }
+#sheet .box .row button { height: 100%; }
