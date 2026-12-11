@@ -361,8 +361,23 @@ function fitScore(c, pat) {
       my = [...onsets(pat)];
     if (my.length) x += 0.25 * (my.filter(s => fig.has(s)).length / my.length);
   }
-  if (c.p === 'lead' && c.f && hookOf(c.f))
+  if (c.p === 'lead' && c.f && hookOf(c.f)) {
     x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : 0;
+    /* v1.548 Wim: hook sound aligned with its pattern. Short-envelope sounds (stab/pluck) play
+       stab/call/arp patterns; sustaining sounds (pad/lead/brass) play melody/line. Mismatch waits. */
+    try {
+      const P = typeof HOOK2 !== 'undefined' && HOOK2[c.snd],
+        role = hookOf(c.f).r;
+      if (P) {
+        const short = (P.s != null && P.s < 0.35) || /stab|pluck|clav|piano|bell|kalimba|steel/.test(c.snd),
+          long = (P.s != null && P.s > 0.55) || /pad|poly|strings|brass|horn|lead|sax|flute|breath/.test(c.snd);
+        if (short && ['CALL', 'ARP', 'RIFF'].includes(role)) x += 0.4;
+        if (long && ['MELODY', 'LINE'].includes(role)) x += 0.4;
+        if (short && ['MELODY', 'LINE'].includes(role)) x -= 0.3;
+        if (long && ['CALL', 'ARP'].includes(role)) x -= 0.3;
+      }
+    } catch (e) {}
+  }
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
      gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
   if (c.p === 'lead') {
