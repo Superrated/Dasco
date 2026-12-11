@@ -6902,3 +6902,7 @@ button.danger.libsure {
 
 /* v1.557 Wim: BUILD/SONG too small on the new UI */
 #modes button { min-height: 52px; padding: 12px 22px; font-size: 15px; letter-spacing: .08em; }
+
+/* v1.558 UI P1 grouped: bigger cards, finish input stays visible above keyboard */
+.card { min-height: 64px; }
+input[type="text"] { scroll-margin-bottom: 120px; }
