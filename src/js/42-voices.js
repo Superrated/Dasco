@@ -1035,7 +1035,7 @@ function leadNote(t, m, len, slide, op) {
      quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */
   const own = S.leadDbl || 0,
     fast = op.kind === 'arp' || op.kind === 'acid' || op.nodbl,
-    part = !own && !fast && MI && HOOK2[hk] && LEAD_PARTNER[hk] ? LEAD_PARTNER[hk] : null,
+    part = !own && !fast && !(typeof ecoFx === 'function' && ecoFx()) && MI && HOOK2[hk] && LEAD_PARTNER[hk] ? LEAD_PARTNER[hk] : null, /* v1.560 LIGHT: no hook partner layer */
     lay = !own && !fast && !part && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
     dbl = fast ? 0 : own || (part ? part[1] : lay ? lay[0] : 0);
   /* v1.168 LIVING NOTES: the first note after a rest is an accent (louder, the filter a bit more open), every note varies a little */
