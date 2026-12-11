@@ -6908,3 +6908,4 @@ button.danger.libsure {
 input[type="text"] { scroll-margin-bottom: 120px; }
 #bMark { display: none !important; }
 header button { font-size: 13px; }
+#bPlay, #bSave { font-size: 15px; }
