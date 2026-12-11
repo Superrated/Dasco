@@ -6918,3 +6918,5 @@ header button { font-size: 13px; }
 #welcome .wlball { animation: ballspin 12s linear infinite; }
 #wcards .wcard { grid-column: 1 / -1 !important; width: 100% !important; min-height: 64px !important; }
 #wcards .wcard.wsing { min-height: 110px !important; }
+#wcards .wcard b { font-family: inherit !important; font-style: normal !important; letter-spacing: .04em; }
+#wcards .wcard.wsing { background: #e8c832 !important; color: #111 !important; }
