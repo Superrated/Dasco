@@ -553,6 +553,11 @@ function pickBonus(c) {
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
   if (c.p === 'chank' && /RING|LAZY|THIRDS|POPS/.test(c.title || '')) x += 0.3;
   if (c.p === 'bass' && /ONE|PUMP|HOLD/.test(c.title || '')) x -= 0.3;
+  /* v1.605 hook card stars: melodic lines weak, arp/stab/piano strong */
+  try {
+    if (c.p === 'lead' && /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|GAP FILLER|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER/.test(c.t || '')) x -= 0.45;
+    if (c.p === 'lead' && /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/.test(c.t || '')) x += 0.35;
+  } catch (e) {}
   /* v1.603 restore interlock/density: dense lead/perc/chank penalised hard */
   try {
     const dens = (c.notes || []).length / 4;
