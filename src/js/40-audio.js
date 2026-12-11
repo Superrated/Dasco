@@ -1916,7 +1916,7 @@ function hookOpen(t) {
 const PACK_TOP = packTab('top');
 /* v1.508 per-pack sub trim on the master mSub shelf, from the 10 WAV grooves: rink had 1% sub (its 808 kick
    tunes higher), sunset/garage ~50%. The kick is tuned to root/fifth, so this trims distribution, not pitch. */
-const PACK_SUB = { rink: 2.5, paris: 0.5, modern: 0, philly: -0.5, munich: -1, italo: -1, cosmic: -1, garage: -1.5, jack: -1, sunset: -1.5, plateau: 0 };
+const PACK_SUB = { rink: 2.5, paris: 0, modern: -0.5, philly: -1, munich: -1.5, italo: -2.5, cosmic: -2.5, garage: -3, jack: -1.5, sunset: -2.5, plateau: -0.5 }; /* v1.538 sub trim from WAV render: garage 54% sub, italo/cosmic/sunset 46% */
 function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,
