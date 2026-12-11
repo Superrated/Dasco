@@ -718,7 +718,7 @@ function dealFit(p) {
   /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
      beginner taps is the safest coherent choice, not an arbitrary one */
   if (out.length > 2) {
-    const head = out.slice(0, -1).sort((a, b) => (b._score ?? -0.1) - (a._score ?? -0.1));
+    const head = out.slice(0, -1).sort((a, b) => (b._score ?? -1) - (a._score ?? -1)); /* v1.507 unscored made-from-bass cards never deal first: HOLDS THE BASS topped the worst grooves */
     out.splice(0, out.length - 1, ...head);
   }
   return out;

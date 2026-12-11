@@ -810,6 +810,8 @@ async function exportFast(kind, clip) {
     throw new Error('fast render failed');
   }
   if (clip || kind === 'devloop') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip */
+    expBar(null); /* v1.507 the rendering overlay covered the sheet, so the SAVE ZIP button was unreachable */
+    $('#bRec').hidden = false;
     MREC = null;
     return { taps, len };
   }
