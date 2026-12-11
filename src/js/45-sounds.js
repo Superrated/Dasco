@@ -1501,6 +1501,7 @@ const SOUNDS = {
     ['bitstr', '8-BIT STRINGS'],
     ['clav', 'CLAVINET'],
     ['organ', 'M1 ORGAN'],
+    ['meanorgan', 'MEAN ORGAN'] /* v1.466 */,
     ['vibes', 'VIBES'],
     ['brass', 'OB BRASS'],
     ['pad', 'JUNO PAD'],
@@ -2775,7 +2776,93 @@ function choirChord(t, notes, len, vel) {
     });
   });
 }
+/* v1.466 MEAN ORGAN (Wim: a mean, aggressive organ chord): every drawbar out (16' to 1', one wave per note, so it stays light on the
+   phone), a hard key click and the percussion on the third harmonic, driven through a tube-style overdrive into a fast-spinning speaker.
+   Short chords are biting stabs; a held chord GROWLS: it starts darker and quieter and opens up over the first beats.
+   In HOUSE it is driven less (cleaner), in BOOGIE and LIVE DISCO all the way */
+let MORG_WAVE = null;
+function meanOrganChord(t, notes, len, vel) {
+  if (!MORG_WAVE || MORG_WAVE.ctx !== ctx) {
+    /* drawbars 16' 8' 5 1/3' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1' as harmonics 0.5 (made by a sub note below) 1 1.5 2 3 4 5 6 8: on a wave of
+       the note itself the integer ones; the 16' and 5 1/3' come from a second wave an octave down */
+    const H = [0, 1, 0.8, 0, 0.7, 0, 0.55, 0, 0.5, 0, 0, 0, 0.35, 0, 0, 0, 0.3],
+      re = new Float32Array(H.length),
+      im = Float32Array.from(H);
+    MORG_WAVE = {
+      w: ctx.createPeriodicWave(re, im),
+      sub: ctx.createPeriodicWave(new Float32Array(4), Float32Array.from([0, 0.7, 0, 0.5])),
+      ctx
+    };
+  }
+  const hard = !['french', 'ny'].includes(S.world),
+    drive = bus('morgDrive', () => {
+      const pre = G(1),
+        sh = ctx.createWaveShaper(),
+        c = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) {
+        const x = (i / 511.5 - 1) * 3.2;
+        c[i] = Math.tanh(x) * 0.9 + 0.1 * Math.tanh(x * 3);
+      }
+      sh.curve = c;
+      sh.oversample = '2x';
+      const body = BQ('peaking', 700, 0.8, 4),
+        top = BQ('lowpass', 7000, 0.6),
+        post = G(0.15); /* level-matched: about 2 dB over M1 ORGAN, it is meant to bite */
+      pre
+        .connect(sh)
+        .connect(body)
+        .connect(top)
+        .connect(post)
+        .connect(tremBus('morgLeslie', 6.7, 0.22, 0.6));
+      pre._g = pre;
+      return pre;
+    });
+  drive.gain.setValueAtTime(hard ? 1.6 : 0.75, t);
+  const growl = len > 0.6,
+    lp = BQ('lowpass', growl ? 900 : 5200, 0.9),
+    g = G(0),
+    pk = vel * (hard ? 3.2 : 4.2),
+    end = t + len + 0.12;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(pk * (growl ? 0.55 : 1), t + 0.004);
+  if (growl) {
+    g.gain.linearRampToValueAtTime(pk, t + Math.min(len * 0.6, 1.4));
+    lp.frequency.setValueAtTime(900, t);
+    lp.frequency.exponentialRampToValueAtTime(5200, t + Math.min(len * 0.6, 1.4));
+  }
+  g.gain.setTargetAtTime(0, t + len, 0.04);
+  g.connect(lp).connect(drive);
+  notes.forEach(m => {
+    const f = mtof(m),
+      o = ctx.createOscillator(),
+      s = ctx.createOscillator(),
+      sg = G(0.45);
+    o.setPeriodicWave(MORG_WAVE.w);
+    s.setPeriodicWave(MORG_WAVE.sub);
+    o.frequency.value = f;
+    s.frequency.value = f / 2;
+    o.connect(g);
+    s.connect(sg).connect(g);
+    o.start(t);
+    s.start(t);
+    o.stop(end);
+    s.stop(end);
+    /* percussion: the third harmonic, a fast decay */
+    const p = osc('sine', f * 3, t),
+      pg = G(0);
+    pg.gain.setValueAtTime(0.35, t);
+    pg.gain.setTargetAtTime(0, t + 0.002, 0.09);
+    p.connect(pg).connect(g);
+    p.start(t);
+    p.stop(t + 0.5);
+  });
+  /* key click */
+  const n = noiseSrc(t, 0.008),
+    ng = G(hard ? 0.16 : 0.08);
+  n.connect(ng).connect(drive);
+}
 const KEYFN = {
+  meanorgan: meanOrganChord,
   choir: choirChord,
   wurli: wurliChord,
   dxep: dxChord,

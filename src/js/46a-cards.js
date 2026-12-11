@@ -360,7 +360,7 @@ const WORLDS = {
       perc: ['congas', 'bongos', 'tamb', 'timbales', 'cabasa'],
       bass: ['round', 'slap', 'steel', 'muted', 'mutedx'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
-      keys: ['rhodes', 'piano', 'clav', 'organ', 'wurli'],
+      keys: ['rhodes', 'piano', 'clav', 'meanorgan', 'organ', 'wurli'],
       lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead', 'steelpan', 'whistle', 'quack'],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
       vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
@@ -370,7 +370,7 @@ const WORLDS = {
       perc: ['gclaps', 'snaps', 'tamb', 'cabasa', '727'],
       bass: ['moog', 'obx', 'boogie', 'odyssey', 'slap'],
       chank: ['env', 'envphase', 'muted', 'strat', 'telephase'],
-      keys: ['clav', 'vapoly', 'fmep', 'brass', 'rhodes'],
+      keys: ['clav', 'meanorgan', 'vapoly', 'fmep', 'brass', 'rhodes'],
       lead: [
         'talkbox',
         'polystab',
@@ -442,7 +442,7 @@ const WORLDS = {
       perc: ['tamb', 'snaps', '727', 'cabasa'],
       bass: ['muted', 'round', 'fm', 'juno', 'steel'],
       chank: ['phase', 'wahphase', 'telephase', 'wah', 'muted'],
-      keys: ['m1piano', 'organ', 'piano', 'rhodes', 'squelch', 'vasyncs'],
+      keys: ['m1piano', 'organ', 'piano', 'rhodes', 'squelch', 'vasyncs', 'meanorgan'],
       lead: [
         'frenchfilter',
         'lofistab',
@@ -467,7 +467,7 @@ const WORLDS = {
       perc: ['gclaps', 'snaps', '727', 'tamb', 'cabasa'],
       bass: ['sub', 'organ', 'vabass', 'fm', 'juno'],
       chank: ['muted', 'jazz', 'phase'],
-      keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir'],
+      keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir', 'meanorgan'],
       lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens', 'voxsynth'],
       hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
       vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT']

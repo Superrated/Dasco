@@ -871,6 +871,12 @@ class DdPlate extends AudioWorkletProcessor {
     const I = inputs[0], O = outputs[0];
     if (!O || !O[0]) return true;
     const oL = O[0], oR = O[1] || O[0], n = oL.length, inL = I && I[0], inR = I && (I[1] || I[0]);
+    /* v1.466 the phone PERF TEST showed the reverbs up 60%: the plate ran all the time, also on RICH (where the big reverb plays) and in
+       silence. Now it sleeps (outputs silence, does nothing) once its input has been silent for 4 seconds, the tail long gone */
+    let loud = false;
+    if (inL) for (let i = 0; i < n; i += 4) if (inL[i] > 1e-6 || inL[i] < -1e-6) { loud = true; break; }
+    if (loud) this.qN = 0;
+    else if ((this.qN = (this.qN || 0) + 1) > (4 * sampleRate) / n) return true;
     const R = DdPlate.rd, W = DdPlate.wr, A = DdPlate.ap, k = this.k, T = x => Math.round(x * k);
     const { pre, ap, apG, a1, d1, a2, d2, b1, e1, b2, e2 } = this;
     const t = [T(266), T(2974), T(1913), T(1996), T(1990), T(187), T(1066), T(353), T(3627), T(1228), T(2673), T(2111), T(335), T(121)];
