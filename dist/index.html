@@ -8386,7 +8386,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.504';
+const VERSION = '1.505';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -12132,6 +12132,22 @@ HOOK_LIB.push({
     ev: st.map((x, j) => [x, 4, 1, x % 4 === 0 || j === 0 ? 'ha' : 'h'])
   })
 );
+/* v1.505 MOTIF hooks: the classic disco hook shape the library was short of (stepwise stuck at 39% in the
+   50-groove test because the cards themselves leap). A two-bar phrase, repeated with a different ending. */
+[
+  ['MOTIF ONE', 'a tune, then the same tune answering', [4, 5, 6, 5, 4, 3, 4, 5, 6, 5, 4, 3, 2, 3, 4, 4]],
+  ['MOTIF TWO', 'climbs, settles, climbs higher', [2, 3, 4, 4, 5, 4, 3, 2, 3, 4, 5, 6, 5, 4, 3, 3]],
+  ['MOTIF THREE', 'falls like a sigh, twice', [7, 6, 5, 5, 4, 5, 4, 3, 7, 6, 5, 5, 4, 3, 2, 2]],
+  ['MOTIF FOUR', 'question and answer', [4, 4, 5, 6, 6, 5, 4, 3, 4, 4, 5, 6, 7, 6, 5, 4]]
+].forEach(([n, d, deg]) => {
+  const ev = [];
+  deg.forEach((g, i) => {
+    const bar = Math.floor(i / 4),
+      st = (i % 4) * 4 + (i % 2 ? 2 : 0);
+    ev.push([bar * 16 + st, g, i % 4 === 3 ? 3 : 2, i % 4 === 0 ? 'ha' : 'h']);
+  });
+  HOOK_LIB.push({ n, r: 'MELODY', d, mode: 'scale', bars: 4, snd: ['minilead', 'vapluck', 'fmvibes'], ev, echo: 0.15 });
+});
 /* v1.0 bug fix: every ARP card keeps its shape. Notes used to be lifted above middle C one by one, which folded an arp's low and high octave onto the same note (MACHINE ARP in A minor played one note over and over) */
 HOOK_LIB.forEach(H => {
   if (H.r === 'ARP' && !H.own) H.nf = 1;
@@ -36560,7 +36576,7 @@ const dealMedian = notes => {
    a sparse one livelier ones) */
 function fitScore(c, pat) {
   const base = fitScore0(c, pat);
-  if (!['keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
+  if (!['bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
   const pl = S.players,
     per = P => (P && P.length ? [...onsets(P)].length / Math.max(1, P.length / 16) : 0),
     mine = per(pat),
@@ -36589,6 +36605,21 @@ function fitScore(c, pat) {
   if (c.p === 'keys' && reached('chank') && pl.chank.pat && per(pl.chank.pat) > 8)
     x -= 0.9 * overlap(onsets(pat), onsets(pl.chank.pat, e => e.k === 'R' || e.k === 'r' || e.ln != null));
   if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
+  /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
+     keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
+  const ceil = { bass: 9, keys: 10, hstr: 10, perc: 20 }[c.p];
+  if (ceil && mine > ceil) x -= 0.06 * (mine - ceil);
+  /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
+     gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
+  if (c.p === 'lead') {
+    x += 0.1 * Math.min(mine, 6);
+    if (mine < 3) x -= 0.25 * (3 - mine);
+    if (reached('bass') && pl.bass.pat) {
+      const bOn = onsets(pl.bass.pat),
+        myOn = [...onsets(pat)];
+      if (myOn.length) x += 0.5 * (myOn.filter(s => !bOn.has(s)).length / myOn.length);
+    }
+  }
   /* v1.497 (1) PITCH RUBS + (3) REGISTER LANES: a candidate whose notes sit a half step from a chosen part's notes
      (close register weighs full, across octaves a third) loses; so does one whose median pitch crowds another
      part's lane. Guitar against chords was 594 rub step-pairs in the test, 320 of them close. */
@@ -37724,7 +37755,7 @@ function revDeal(seed, pk, human) {
     REV_PARTS.forEach(q => {
       S.walk.step = WALK.indexOf(q);
       const D = dealFit(q);
-      applyCard(human ? D[Math.floor(Math.random() * D.length)] : D[0]);
+      applyCard(D[0]); /* v1.505 the test deal picks the FIRST card, like a beginner: since v1.503 that is the best coherent choice, so the render measures the experience people actually get (human kept for callers) */
     });
     S.walk.step = WALK.length - 1;
   } finally {
@@ -46017,7 +46048,13 @@ function flBar(x) {
   /* v1.497 (5) the end of 8 bars always answers: if no card or world part volunteered, the hook (else strings,
      guitar, bass) leads the turnaround, so bars 5-8 never just copy bars 1-4 */
   if (!L.length && end) {
-    const ans = FL_PARTS.find(q => x.on(q) && flRuns(q) >= 0);
+    /* v1.505 the answer lands on a part that is actually playing: the busiest eligible part leads, so the
+       variation is audible even when the hook is sparse (7 of 50 grooves still measured flat) */
+    const dens = q => {
+      const P = S.players[q] && S.players[q].pat;
+      return P && P.length ? P.filter(e => e).length / P.length : 0;
+    };
+    const ans = FL_PARTS.filter(q => x.on(q) && flRuns(q) >= 0).sort((a, c) => dens(c) - dens(a))[0];
     if (ans) L.push(ans);
   }
   if (!L.length) return;
