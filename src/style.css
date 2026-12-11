@@ -6899,3 +6899,6 @@ button.danger.libsure {
 #box { overflow-y: auto; }
 #box > .row:last-child { position: sticky; bottom: 0; background: var(--panel, #1d1316); padding: 6px 0; z-index: 2; }
 #songView { overflow-y: auto; }
+
+/* v1.557 Wim: BUILD/SONG too small on the new UI */
+#modes button { min-height: 52px; padding: 12px 22px; font-size: 15px; letter-spacing: .08em; }
