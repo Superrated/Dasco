@@ -600,6 +600,7 @@ function dealFit(p) {
   C.sort((a, b) => b._score - a._score);
   const out = [],
     used = new Set(),
+    usedTitle = new Set(), /* v1.585 no two SAME CHORDS cards */
     key = c =>
       c.p === 'bass'
         ? c.f.style
@@ -614,11 +615,11 @@ function dealFit(p) {
     for (const c of C) {
       if (out.length >= 3) break;
       /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE */ if (
-        used.has(key(c)) ||
+        used.has(key(c)) || usedTitle.has(c.title) ||
         (!pass && seen.includes(c.title))
       )
         continue;
-      used.add(key(c));
+      used.add(key(c)); usedTitle.add(c.title);
       out.push(c);
     }
   const wild =
