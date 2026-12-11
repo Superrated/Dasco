@@ -246,6 +246,25 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def hook_dials_reach_every_hook(b, url):
+    """v1.483 the hook's BUSY, PUSH and VARY change the notes of a library hook and of a hook made from the bassline (they did nothing on
+    those), all four bars of a library hook, and nothing changes while no dial is moved."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{let sq=3;Math.random=()=>(sq=(sq*16807)%2147483647)/2147483647;ensureAudio();const out={};let tries=0;
+      const run=v=>{for(const k of ['busy','push','vary'])delete (S.kn.lead||{})[k];if(v)setKn('lead',v[0],v[1]);reshape('lead');let s2=5;const R=Math.random;Math.random=()=>(s2=(s2*16807)%2147483647)/2147483647;stop();MREC={t0:0,ev:[]};start();const t0=S.nextT,d=sd();for(let k=0;k<128;k++){schedStep(S.nextT);S.nextT+=sd()}const e=MREC.ev.filter(x=>x[0]==='lead').map(x=>Math.round((x[1]-t0)/d*10)/10+':'+x[2]);MREC=null;stop();Math.random=R;return e};
+      const dif=(a,b)=>{const A=new Set(a);return b.filter(x=>!A.has(x)).length+Math.abs(a.length-b.length)};
+      while((!out.lib||!out.bass)&&tries++<200){newLoop();const ST=dealStyles();pickStyle(ST[tries%ST.length]);if(S.playing)stop();for(const q of ['drums','bass','keys'])applyCard(dealFit(q)[0]);
+        for(const c of dealFit('lead')){const k=fromBass(c)?'bass':c.f&&c.f.kind!=='arp'?'lib':null;if(!k||out[k])continue;applyCard(c);const a=run();if(a.length<4)continue;
+          out[k]={n:a.length,same:dif(a,run()),busy:dif(a,run(['busy',1])),push:dif(a,run(['push',1])),vary:dif(a,run(['vary',0.9])),title:c.title};
+          if(k==='lib'){setKn('lead','busy',1);reshape('lead');out.lib.late=(S.players.lead.pat||[]).slice(32).filter(Boolean).length}}}
+      return out}''')
+    check(r.get('lib') and r.get('bass'), f"found both kinds of hook: {r}")
+    for k in ('lib', 'bass'):
+        x = r[k]
+        check(x['same'] == 0 and x['busy'] > 0 and x['push'] > 0 and x['vary'] > 0, f"{k} hook ({x['title']}): {x}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def clip_is_the_build_into_the_drop(b, url):
     """v1.482 🎧 MAKE A CLIP: a WAV of about 20 seconds, whole bars, the drop landing inside it and louder than the build before it,
     a fade at both ends, and the app back as it was (mode, step, not playing)."""

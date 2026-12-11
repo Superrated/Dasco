@@ -143,12 +143,14 @@ function knobsFor(p) {
   const P = S.players[p],
     K = [];
   const add = (l, get, set, show) => K.push({ l, get, set, show });
+  /* v1.483 BUSY spread over the whole dial (measured: the drums only change between 0.3 and 0.8, the percussion between 0 and 0.8) */
+  const BM = { drums: [0.3, 0.8], perc: [0, 0.8] }[p] || [0, 1];
   const busy = () =>
     add(
       'BUSY',
-      () => P.dens,
+      () => clamp((P.dens - BM[0]) / (BM[1] - BM[0]), 0, 1),
       v => {
-        P.dens = v;
+        P.dens = BM[0] + v * (BM[1] - BM[0]);
         regenKeep(p);
       },
       v => (v < 0.35 ? 'calm' : v < 0.7 ? 'grooving' : 'busy')
@@ -428,6 +430,13 @@ function knobsFor(p) {
     sh('voice', 'VOICE', 0.15, v => (v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'));
   } else if (p === 'chank') {
     busy();
+    /* v1.483 NOTES: BUSY and FILLS (what it plays); RING goes to SOUND, WAH to MIX */
+    add(
+      'FILLS',
+      () => kn(p, 'fills', 0.4),
+      v => setKn(p, 'fills', v),
+      v => (v < 0.2 ? 'off' : v < 0.6 ? 'every 8 bars' : 'every 4 bars')
+    );
     add(
       'RING',
       () => (kn(p, 'ring', 1) - 0.4) / 3.6,
@@ -445,12 +454,6 @@ function knobsFor(p) {
         setWah();
       },
       v => (v < 0.05 ? 'off' : v <= 0.55 ? 'sweep ' + Math.round((v / 0.55) * 100) + '%' : 'sync')
-    );
-    add(
-      'FILLS',
-      () => kn(p, 'fills', 0.4),
-      v => setKn(p, 'fills', v),
-      v => (v < 0.2 ? 'off' : v < 0.6 ? 'every 8 bars' : 'every 4 bars')
     );
   } else if (p === 'perc') {
     busy();

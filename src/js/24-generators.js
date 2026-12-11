@@ -92,6 +92,12 @@ const GEN = {
         e.cb = s % 8 === 6 ? 0.9 : 0.7;
       if (d > 0.6 || (PT.tbAll && d > 0.25)) e.tb = vel(PT.tb, s);
       for (const k in e) if (!e[k] || (al && !al.has(k))) delete e[k];
+      /* v1.483 BUSY under every card's own setting (0.3) thins the pattern too, so the low end of the dial is heard on every card:
+         first the 16ths between the 8ths go, then the 8ths between the beats */
+      if (d < 0.3) {
+        const h = ((Math.imul(s + 7, 2654435761) >>> 0) % 1000) / 1000;
+        if ((s % 2 === 1 && h < (0.3 - d) / 0.18) || (s % 4 === 2 && h < (0.18 - d) / 0.18)) for (const k in e) delete e[k];
+      }
       p.push(e);
     }
     return p;
@@ -1136,7 +1142,7 @@ const SHAPE = {
         const e = o[s],
           pv = (s - 1 + N) % N;
         if (!e || s % 4 !== 0) continue;
-        if ((!o[pv] || (o[pv].v || 1) < 0.7) && r() < Math.min(0.95, push * (s % 16 === 0 ? 1.6 : 0.5))) {
+        if ((!o[pv] || (o[pv].v || 1) < 0.7) && r() < Math.min(0.95, push * (s % 16 === 0 ? 1.6 : 0.85)) /* v1.483 to most hits at the top (was half) */) {
           o[pv] = { ...e, v: Math.min(1, (e.v || 0.8) + 0.1) };
           o[s] = null;
         }
@@ -1255,20 +1261,24 @@ const SHAPE = {
     let o = base.map(e => (e ? { ...e } : null));
     const deg = e => e && (e.i != null || e.c != null),
       F = e => (e.c != null ? 'c' : 'i');
-    /* VARY: bar 2 answers bar 1. Low: an exact repeat. Middle: the last note changes. High: the answer moves up or turns around. */
-    const b1 = o.slice(0, 16),
+    /* VARY: bar 2 answers bar 1. Low: an exact repeat. Middle: the last note changes. High: the answer moves up or turns around.
+       v1.483 every pair of bars (bars 3-4 of a 4-bar hook too; the dials used to stop after bar 2) */
+    const N = o.length;
+    const varied = !!(S.kn && S.kn.lead && S.kn.lead.vary != null); /* as dealt, bars 3-4 stay as the card made them */
+    for (let q = 0; q + 32 <= N; q += varied ? 32 : N) {
+    const b1 = o.slice(q, q + 16),
       has1 = b1.some(Boolean),
-      has2 = o.slice(16).some(Boolean);
+      has2 = o.slice(q + 16, q + 32).some(Boolean);
     if (has1 && deg(b1.find(Boolean)) && !S.hookOne) {
-      if (!has2 || vary < 0.2) for (let s = 0; s < 16; s++) o[s + 16] = b1[s] ? { ...b1[s] } : null;
+      if (!has2 || vary < 0.2) for (let s = 0; s < 16; s++) o[q + s + 16] = b1[s] ? { ...b1[s] } : null;
       if (vary >= 0.2) {
         let last = -1;
-        for (let s = 16; s < 32; s++) if (o[s]) last = s;
+        for (let s = q + 16; s < q + 32; s++) if (o[s]) last = s;
         if (last >= 0 && deg(o[last])) o[last][F(o[last])] += pick(r, [-1, 1, 2, -2]);
         if (vary > 0.6) {
           const f0 = b1.find(Boolean),
             first = f0[F(f0)];
-          for (let s = 16; s < 32; s++)
+          for (let s = q + 16; s < q + 32; s++)
             if (deg(o[s])) {
               const k = F(o[s]);
               o[s][k] = vary > 0.8 ? Math.max(0, first - (o[s][k] - first)) : o[s][k] + (k === 'c' ? 1 : 2);
@@ -1276,11 +1286,12 @@ const SHAPE = {
         }
       }
     }
+    }
     /* BUSY: fewer, longer notes ... or grace notes and repeats */
     if (b < 0.5) {
       const t = (0.5 - b) * 2;
       let kept = 0;
-      for (let s = 0; s < 32; s++) {
+      for (let s = 0; s < N; s++) {
         if (!o[s]) continue;
         if (kept && s % 8 !== 0 && (o[s].len || 1) < 2 && r() < t) {
           o[s] = null;
@@ -1291,7 +1302,7 @@ const SHAPE = {
       stretch(o, t > 0.5 ? 8 : 4);
     } else {
       const t = (b - 0.5) * 2;
-      for (let s = 1; s < 32; s++) {
+      for (let s = 1; s < N; s++) {
         const e = o[s];
         if (!e || !deg(e) || o[s - 1]) continue;
         if (r() < t * 0.6) {
@@ -1299,7 +1310,7 @@ const SHAPE = {
           o[s - 1] = { [k]: e[k] + 1, len: 1 };
         }
       }
-      for (let s = 0; s < 30; s++) {
+      for (let s = 0; s < N - 2; s++) {
         const e = o[s];
         if (e && deg(e) && (e.len || 1) >= 2 && !o[s + 2] && r() < t * 0.5) {
           const k = F(e);
@@ -1311,10 +1322,10 @@ const SHAPE = {
     }
     /* PUSH */
     if (push > 0.05) {
-      for (let s = 31; s >= 1; s--) {
+      for (let s = N - 1; s >= 1; s--) {
         const e = o[s];
         if (!e) continue;
-        if (s % 2 === 0 && (!o[s - 1] || (o[s - 1].len || 1) < 2) && r() < push * 0.7) {
+        if (s % 2 === 0 && (!o[s - 1] || (o[s - 1].len || 1) < 2) && r() < push * 0.85) {
           o[s - 1] = { ...e };
           o[s] = null;
         }

@@ -59,13 +59,13 @@ const KNOB_D = {
   PHASER: 'That swirling 70s whoosh.',
   DOUBLE: 'A second take on the other side. Wider and fatter.',
   PICK: 'Soft fingers or a hard, bright pick.',
-  VARY: 'How much the hook changes each time round.',
+  VARY: 'How every second bar answers: the same, a new last note, lifted, or turned around.',
   WOW: 'How far the filter jumps open on each note.',
   GLIDE: 'Notes slide into the next one.',
   LAYER: 'A second layer under the main sound.',
   RUNS: 'Quick runs into the next phrase.',
   WIDTH: 'Narrow in the middle or wide across the speakers.',
-  MOTION: 'Still lines or big gestures.',
+  MOTION: 'Long string notes stay still, lean a step and back, or climb and come back.',
   HATS: 'How loud the hi-hats sit.',
   CONGAS: 'How loud the hand drums sit.',
   TAMB: 'How much tambourine shakes along.',
@@ -91,9 +91,9 @@ const TWEAK_L = {
     "Shape the chords. Keep them out of the bass and the guitar's way."
   ],
   chank: [
-    'Guitar time. WAH for the chew, STRUM ▾ for a new rhythm.',
+    'Guitar time. BUSY for more strokes, STRUM ▾ for a new rhythm.',
     'Shape the guitar. The CHORDS button decides if it moves or holds.',
-    'The guitar is yours. RING short for funk, long for shimmer.'
+    'The guitar is yours. RING under SOUND: short for funk, long for shimmer.'
   ],
   perc: [
     'Percussion. Turn up the congas, the tambourine or the cowbell.',

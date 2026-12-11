@@ -1466,13 +1466,11 @@ const PLAY = {
       if (!(ev > 2 && x.bar % ev >= 2 && !hook4())) {
         let sh = shv === 'high' ? 24 : 12;
         while (bassRoot(S.slots[0]) + sh < (shv === 'high' ? 69 : 57)) sh += 12;
-        leadNote(
-          x.t + x.f('lead') + x.sw + (e.dt || 0) * x.d,
-          m + sh + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0),
-          (shv === 'stab' ? x.d * 0.9 : Math.min(e.len * x.d * 0.8, x.d * 4)) * kn('lead', 'len', 1),
-          0,
-          { kind: hookTone(), nodbl: 1 }
-        );
+        /* v1.483 the hook dials (BUSY, PUSH, VARY) reach the hooks that double the bass too */
+        const ln = (shv === 'stab' ? x.d * 0.9 : Math.min(e.len * x.d * 0.8, x.d * 4)) * kn('lead', 'len', 1),
+          op = { kind: hookTone(), nodbl: 1 },
+          q = hookDials(x, x.t + x.f('lead') + x.sw + (e.dt || 0) * x.d, m + sh + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0), ln, op);
+        if (q) leadNote(q[0], q[1], ln, 0, op);
       }
     }
     if (S.gtrDbl && !e.ghost && !x.shadowOnly && x.on && x.on('chank')) {
@@ -1957,7 +1955,7 @@ const strSec = () => (S.mode !== 'track' || !S.plan ? 1 : S.blk === 4 || S.blk =
    strTop picks the line's note: a note of the chord nearest the last one (the line moves as little as it can, like a section player),
    or with mv the next chord note up (+1) or down (-1) for a moving line */
 function strOct(ci, keep) {
-  const m = strTop(ci, 0, 60, 74),
+  const m = strTop(ci, 0, 60, 74) + 12 * kn('hstr', 'oct', 0) /* v1.483 */,
     w = kn('hstr', 'width', 0.3);
   return w > 0.66 ? [m - 5, m, m + 12] : [m, m + 12];
 }
@@ -2030,12 +2028,14 @@ function playStr(e, t, d, ci, nci) {
     const m = strTop(ci, e.mv || 0, e.hi ? 72 : 64, e.hi ? 86 : 79),
       L = (e.len || 4) * d * 0.96 * SEC,
       v = e.v ?? 1;
+    if (strMoves(t, m, L, v, ci, d, 12)) return;
     hsNote(t, m, L, 0, v);
     hsNote(t, m + 12, L, 0, 0.8 * v);
     strHeldLine(t, [m, m + 12], L, [v, 0.8 * v]);
   } else if (e.t === 'ost') {
     const m = chordTone(ci, e.c) + 12,
       L = d * (e.len || 1.6) * SEC;
+    if (strMoves(t, m, L, 1, ci, d)) return;
     hsNote(t, m, L, 0);
     strHeldLine(t, [m], L, [undefined]);
   } else if (e.t === 'gpad') strGlidePad(t, d, ci) /* v1.475 GLIDING PAD */;
@@ -2050,9 +2050,27 @@ function playStr(e, t, d, ci, nci) {
     const m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
       L = e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
       v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
+    if (strMoves(t, m, L, v, ci, d)) return;
     hsNote(t, m, L, e.slide, v);
     strHeldLine(t, [m], L, [v]);
   }
+}
+/* v1.483 MOTION moves the held notes of a string line (Wim: refine the dials; MOTION only changed the shake). Up to a third: still, as made.
+   Then a note of a bar or longer leans to the next note of the scale halfway and comes back (moving); near the top it climbs a chord note,
+   steps on and comes back in three (big gestures). Slurred, so it is one bow. dbl: the octave above plays along (OCTAVE LINE) */
+function strMoves(t, m, L, v, ci, d, dbl) {
+  const mo = kn('hstr', 'motion', 0.3);
+  if (mo < 0.34 || L < 7.5 * d) return false;
+  const big = mo > 0.75,
+    path = big ? [m, scStepC(m, 2, ci), scStepC(m, 1, ci), m] : [m, scStepC(m, 1, ci), m],
+    k = path.length,
+    seg = L / k;
+  path.forEach((q, i) => {
+    hsNote(t + i * seg, q, seg * 1.02, i ? 1 : 0, v);
+    if (dbl) hsNote(t + i * seg, q + dbl, seg * 1.02, i ? 1 : 0, 0.8 * (v ?? 1));
+  });
+  strHeldLine(t + (k - 1) * seg, dbl ? [m, m + dbl] : [m], seg, [v]);
+  return true;
 }
 
 /* dub throw: a clap and a rim shot thrown into a long echo tail at the end of a phrase */
@@ -2090,7 +2108,39 @@ let CALL_Q = null;
 /* v1.478 the hooks made from the bassline: the last note they played (for the smoother line) */
 const HKD = { m: null, abs: -99 };
 /* v1.478 every 4th bar the second half answers: the note steps to the next chord note up (a small variation on the repeat) */
+function hookDials(x, t, m, len, op) {
+  /* v1.483 the hook dials reach the hooks made from the bassline too (Wim: refine the dials; they did nothing on these, about 1 hook in 5).
+     BUSY under the middle drops notes off the beat (none at all near 0), over it adds a soft note a 16th later; PUSH lands notes on the 8ths a 16th
+     early; VARY lifts the end of every second bar a chord tone (middle), the whole second bar (high) or turns it down (top). Seeded by the
+     step, so a loop repeats the same way */
+  {
+    const b = kn('lead', 'busy', 0.5),
+      push = kn('lead', 'push', 0),
+      vary = kn('lead', 'vary', 0.3),
+      h = k => ((Math.imul(S.abs * 31 + k, 2654435761) >>> 0) % 1000) / 1000,
+      onBeat = x.s % 4 === 0;
+    if (b < 0.5 && !(x.bs === 0) && h(1) > (onBeat ? 0.6 + b * 0.8 : 0.2 + b * 1.6)) return null;
+    if (S.kn && S.kn.lead && S.kn.lead.vary != null && vary >= 0.2 && x.bar % 2 === 1 && (vary > 0.6 || x.bs >= 12)) {
+      const pcs = chordNotes(x.ci, 60, true).map(q => ((q % 12) + 12) % 12),
+        dir = vary > 0.8 ? -1 : 1;
+      for (let q = m + dir; Math.abs(q - m) <= 6; q += dir)
+        if (pcs.includes(((q % 12) + 12) % 12)) {
+          m = q;
+          break;
+        }
+    }
+    if (push > 0.05 && x.s % 2 === 0 && x.bs > 0 && h(2) < push * 0.8) t -= x.d;
+    if (b > 0.5 && h(3) < (b - 0.5) * 1.1) {
+      const g = Math.min(len, x.d * 0.8);
+      leadNote(t + x.d, m, g, 0, { ...op, vel: (op && op.vel ? op.vel : 0.8) * 0.6 });
+    }
+  }
+  return [t, m];
+}
 function hkdNote(x, t, m, len, slide, op) {
+  const q = hookDials(x, t, m, len, op);
+  if (!q) return;
+  [t, m] = q;
   if (x.bar % 4 === 3 && x.bs >= 8) {
     const pcs = chordNotes(x.ci, 60, true).map(q => ((q % 12) + 12) % 12);
     for (let q = m + 1; q <= m + 5; q++)

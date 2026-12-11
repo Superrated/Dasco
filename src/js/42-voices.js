@@ -1204,7 +1204,7 @@ function hsPitch(e, ci, nci) {
   return out;
 }
 function hsNote(t, m, len, slide, vel) {
-  m = chordFix(m, S.ciNow);
+  m = chordFix(m, S.ciNow) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   m = drift(m, t);

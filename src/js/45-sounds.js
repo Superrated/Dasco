@@ -1838,7 +1838,7 @@ const STR_LV = {
 };
 const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
-const strSwellNotes = ci => chordNotes(ci, 64);
+const strSwellNotes = ci => chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0)); /* v1.483 OCTAVE moves the swells too */
 const strP = () => STRP[strKind()] || STRP.solina;
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
