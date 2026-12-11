@@ -545,6 +545,8 @@ function pickBonus(c) {
   if (c.p === 'bass') x += 0.25;
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
   if (c.p === 'keys' && /PIANO|MEMORY|STATEMENT|GOSPEL/.test(c.title || '')) x += 0.3;
+  /* v1.586 wild funky keyboard progression cards deal first */
+  if (c.p === 'keys' && /CLAV|WURLI|FUNK|CALL AND REST/.test((c.title || '') + (c.sub || ''))) x += 0.4;
   if (c.p === 'keys' && /CHOIR|PAD/.test(c.title || '')) x -= 0.3;
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
   if (c.p === 'chank' && /RING|LAZY|THIRDS|POPS/.test(c.title || '')) x += 0.3;
