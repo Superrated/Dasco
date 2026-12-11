@@ -62,7 +62,7 @@ button {
   font-size: 12px;
   letter-spacing: 0.06em;
   padding: 0 8px;
-  min-height: 34px;
+  min-height: 44px; /* v1.540 UI audit: tap targets */
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -6585,7 +6585,7 @@ header #bMenu {
   line-height: 1.05;
 }
 #bSet .bsmode {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   color: #2fa89a;
   font-weight: 800;
@@ -6894,3 +6894,8 @@ button.danger.libsure {
 .tilelegend span {
   margin-right: 4px;
 }
+
+/* v1.540 UI audit P1: sheet footers stick, song view scrolls as fallback */
+#box { overflow-y: auto; }
+#box > .row:last-child { position: sticky; bottom: 0; background: var(--panel, #1d1316); padding: 6px 0; z-index: 2; }
+#songView { overflow-y: auto; }
