@@ -10,7 +10,11 @@ const WEAK_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
 /* v1.429 LIGHT is the default engine: a phone that never picked one plays LIGHT (was: only weak phones); picking RICH in SETTINGS keeps RICH */
-const ecoFx = () => !offFull() && !!(S.lite || S.light || !S.engSet);
+/* v1.562 auto RICH on capable phones (8 cores, enough memory: Galaxy A56 class); LIGHT default only below that */
+const CAPABLE_DEV =
+  ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
+  ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
+const ecoFx = () => !offFull() && !!(S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
