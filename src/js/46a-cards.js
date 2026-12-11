@@ -1003,7 +1003,7 @@ function theoryBite(p) {
 /* ---------- v1.460 THE STYLE STEP: the Sound World, the tempo and the key on one screen (it replaces TEMPO and KEY) ----------
    Four worlds, each a whole production style: its tempo, its kit, drummer and sounds (every card after is dealt from them), its mix
    (the era: the reverb, delays and pump) and its song packs (the first one is picked for you, SONG mode offers the others first).
-   Tap a world: the groove switches to it at once (drums, bass and chords are dealt for you if you have none yet; nothing overlaps).
+   Tap a world: the groove switches to it at once (v1.469: you hear that world's drummer; bass and chords come in their own steps).
    Under the worlds: KEY ‹ › and the scale (MINOR, DORIAN, MAJOR). */
 const STYLES = [
   { w: 'live', n: 'LIVE DISCO', d: 'a real band in a room', bpm: 116, packs: ['philly', 'sunset', 'rink'] },
@@ -1040,20 +1040,23 @@ function pickStyle(c) {
   } catch (e) {
     quiet(e);
   }
-  /* a start: drums, bass and chords from this world, when you have none yet (dealt to fit, as if you had walked there) */
+  /* v1.469 Wim: a tap on a world plays only that world's drummer (before: drums, bass and chords were dealt). The bass and the chords
+     are yours to pick in their own steps; ones an earlier tap dealt (v1.460-1.468) are taken out again. Drums you picked yourself stay */
   const st0 = S.walk.step;
   S.walk.step = WALK.length - 1;
   try {
-    /* parts the STYLE step dealt (not ones you picked) are dealt again for the new world, so tapping through the worlds plays each */
-    ['drums', 'bass', 'keys'].forEach(p => {
-      if (!S.walk.cur[p] || S.walk.cur[p]._auto)
-        try {
-          const c = dealFit(p).find(c => !c.mine) || dealFit(p)[0];
-          c._auto = true;
-          applyCard(c);
-        } catch (e) {
-          quiet(e);
-        }
+    if (!S.walk.cur.drums || S.walk.cur.drums._auto)
+      try {
+        const D = dealFit('drums'),
+          wd = worldDrummer(),
+          c = D.find(c => !c.mine && c.drummer === wd) || D.find(c => !c.mine) || D[0];
+        c._auto = true;
+        applyCard(c);
+      } catch (e) {
+        quiet(e);
+      }
+    ['bass', 'keys'].forEach(p => {
+      if (S.walk.cur[p] && S.walk.cur[p]._auto) delete S.walk.cur[p];
     });
   } finally {
     S.walk.step = st0;
