@@ -196,7 +196,7 @@ function vibePick() {
       clash = v.c.some(i => i >= 6 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
     /* v1.404 the sunny IV9 (CH[6]) is a dorian chord: outside dorian it put 2 notes outside the scale too, so it gets the same guard */
     if (clash) return 0;
-    return (k * k + 3) * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1); /* v1.102: +3 (was +0.5), so every progression still comes up now and then. v1.184: the world's own progressions 4x as often */
+    return (k + 3) /* v1.526 Wim: progressions a bit basic; minor-squared weighting flattened variety */ * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1); /* v1.102: +3 (was +0.5), so every progression still comes up now and then. v1.184: the world's own progressions 4x as often */
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < VIBES.length; i++) {
@@ -253,7 +253,13 @@ VIBES.push(
   { n: 'GOSPEL LIFT', s: 'i – IV – iv – V', c: [0, 6, 13, 10] },
   { n: 'CHURCH STEPS', s: 'VI – IV13 – iv – i', c: [4, 8, 13, 0] },
   { n: 'RISE UP', s: 'i – III – VI – VII', c: [0, 1, 4, 5] },
-  { n: 'SUNRISE', s: 'i – iv – III – VII', c: [0, 2, 1, 5] }
+  { n: 'SUNRISE', s: 'i – iv – III – VII', c: [0, 2, 1, 5] },
+  /* v1.526 richer turnarounds: borrowed, sus resolution, descending bass */
+  { n: 'BORROWED SUN', s: 'i – IV13 – VI6 – V7', c: [0, 8, 9, 10] },
+  { n: 'SUS RESOLVE', s: 'i sus – i – ii – V7', c: [7, 0, 11, 10] },
+  { n: 'DESCENDING', s: 'i – VII – VI6 – V7', c: [0, 5, 9, 10] },
+  { n: 'SOUL CLIMB', s: 'iv – ii – V7 – i', c: [2, 11, 10, 0] },
+  { n: 'DORIAN TURN', s: 'i – IV13 – ii – IV13', c: [0, 8, 11, 8] }
 );
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',
