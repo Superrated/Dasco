@@ -731,6 +731,25 @@ function keysRhy(kk, l) {
 }
 /* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
 const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
+/* v1.477 how much of a chord rhythm comps off the beat (hits not on a quarter note), 0..1 */
+function keysOffFrac(kk, l) {
+  const q = keysRhy(kk, l) || '';
+  let n = 0,
+    off = 0;
+  for (let i = 0; i < q.length; i++)
+    if (q[i] && q[i] !== '.') {
+      n++;
+      if (i % 4) off++;
+    }
+  return n ? off / n : 0;
+}
+/* v1.477 a rhythm for this sound that mostly comps off the beat (the disco keys push the off-beat 16ths), or null if it has none */
+function keysDealOff(snd) {
+  const A = keysAll(snd),
+    skip = KEYS_SKIP[snd] || [],
+    ok = A.map((_, i) => i).filter(i => !skip.includes(i) && keysOffFrac(snd, 3000 + i) >= 0.6);
+  return ok.length ? 3000 + ok[Math.floor(Math.random() * ok.length)] : null;
+}
 function keysDealL(snd) {
   const A = keysAll(snd),
     skip = KEYS_SKIP[snd] || [],

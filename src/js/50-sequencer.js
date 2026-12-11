@@ -2085,6 +2085,7 @@ function hookRole() {
 /* v1.424 which hook made from the bassline plays: 1 (BASS SHADOW, also old grooves), 'stab', 'high', 'answer', 'glow', 'twinkle', 'echo' */
 const SHADOW_DBL = new Set([1, 'stab', 'high']); /* the ones that double the bass note by note */
 let HARM_NOW = null; /* v1.468 BASS HARMONY: the note it holds { m, abs, end } */
+let CALL_Q = null; /* v1.477 BASS CALL: the notes it plays back this bar */
 let BASS_NOW = null; /* the bass note that sounds now: { m, abs, len } */
 const BASS_HIST = new Map(); /* abs step -> bass note, the last 4 bars (BASS ECHO) */
 function shadowKind() {
@@ -2161,9 +2162,24 @@ function bassDerived(x) {
     if (B.abs === S.abs && x.s % 2 === 0)
       leadNote(t, up(B.m + 24, 62) + (x.s % 4 === 2 ? 12 : 0), x.d * 0.8 * L, 0, op);
   } else if (k === 'call') {
-    /* v1.463 BASS CALL: the first half of every second bar plays the bass notes of the bar before, up high */
-    const m = x.bar % 2 === 1 && x.bs < 8 ? BASS_HIST.get(S.abs - 16) : null;
-    if (m != null) leadNote(t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
+    /* v1.477 BASS CALL answers in the gaps (100 grooves test: it doubled the bass's rhythm up high, so it was never in the gaps and hard
+       to hear). Every second bar plays the notes of the bar before back, one by one, on the 8ths where the bass rests (at most four) */
+    if (x.bar % 2 === 1 && x.s % 2 === 0 && S.abs - B.abs >= Math.max(1, Math.round(B.len))) {
+      const bar0 = S.abs - x.bs;
+      if (!CALL_Q || CALL_Q.bar !== bar0) {
+        const list = [];
+        for (let a = bar0 - 16; a < bar0; a++) {
+          const m = BASS_HIST.get(a);
+          if (m != null && m !== list.at(-1)) list.push(m);
+        }
+        CALL_Q = { bar: bar0, list: list.slice(0, 4), i: 0 };
+      }
+      const m = CALL_Q.list[CALL_Q.i];
+      if (m != null) {
+        CALL_Q.i++;
+        leadNote(t, up(m + 24, 64), x.d * 1.8 * L, 0, op);
+      }
+    }
   } else if (k === 'echo') {
     /* BASS ECHO: the second half of every second bar repeats the bass of the half bar before */
     const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;

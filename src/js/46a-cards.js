@@ -1046,6 +1046,16 @@ function pickStyle(c) {
   } catch (e) {
     quiet(e);
   }
+  /* v1.477 HARMONIC VARIETY (100 grooves test: 6 of 11 had the same i - iv loop): until you pick chords, the band starts on one of this
+     world's own progressions (after its pack is set: the pack names the world), the way the chord cards pick them (vibePick), so the bass already moves through it */
+  if (!S.walk.cur.keys) {
+    try {
+      S.slots = vibePick().c.slice();
+      S.chordRate = 1;
+    } catch (e) {
+      quiet(e);
+    }
+  }
   /* v1.469 Wim: a tap on a world plays only that world's drummer (before: drums, bass and chords were dealt). The bass and the chords
      are yours to pick in their own steps; ones an earlier tap dealt (v1.460-1.468) are taken out again. Drums you picked yourself stay */
   const st0 = S.walk.step;

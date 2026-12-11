@@ -122,7 +122,7 @@ function pocketBar(x) {
       else if (k === 'answer') h = s % 4 === 2 ? 1 : 0;
       else if (k === 'gaps') h = !busy && s % 2 === 0 ? 1 : 0;
       else if (k === 'echo') h = odd && s >= 8 && bon(s - 8) ? 1 : 0;
-      else if (k === 'call') h = odd && s < 8 ? 1 : 0;
+      else if (k === 'call') h = odd && !busy && s % 2 === 0 ? 1 : 0; /* v1.477 in the bass's gaps */
       else if (k === 'stab') h = e && s % 2 === 0 ? 1 : 0;
       else h = busy ? 1 : 0; /* the ones that double the bass, BASS HARMONY, OCTAVE POP: where the bass sounds */
       if (h) P.hook[s] = 1;

@@ -190,7 +190,16 @@ function bassCardPat(H) {
     if (k === 'third') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + 3) } : null; /* v1.468 on the 8ths only */
     if (k === 'gaps') return s % 2 === 0 && !on(s) && !on(s - 1) ? { c: Math.min(7, at(s) + 2) } : null;
     if (k === 'octpop') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + (s % 4 === 2 ? 3 : 1)) } : null;
-    if (k === 'call') return s >= 16 && s < 24 && on(s - 16) ? { c: Math.min(7, at(s - 16) + 2) } : null;
+    if (k === 'call') {
+      /* v1.477 in the second bar, on the 8ths where the bass rests, the bar before's notes one by one (at most four) */
+      if (s < 16 || s % 2 || on(s) || on(s - 1)) return null;
+      const gaps = [];
+      for (let q = 16; q <= s; q += 2) if (!on(q) && !on(q - 1)) gaps.push(q);
+      const notes = [];
+      for (let q = 0; q < 16; q++) if (on(q)) notes.push(at(q));
+      const i = gaps.length - 1;
+      return i < 4 && notes[i] != null ? { c: Math.min(7, notes[i] + 2) } : null;
+    }
     if (!on(s) || (k === 'stab' && s % 2)) return null;
     return { c: at(s) + (k === 'high' ? 1 : 0) };
   });
@@ -421,7 +430,7 @@ function dealFit(p) {
      Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
      rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
   /* Wim: not for the guitar (the strings only; gtrFromBass stays for later) */
-  if (p === 'hstr' && bassGroup() && out.length >= 3) {
+  if (p === 'hstr' && bassGroup() && out.length >= 3 && Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */) {
     const kind = 'hold',
       used = out.map(c => c.snd),
       L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x)),
@@ -470,6 +479,23 @@ function dealFit(p) {
         c.title = 'SAME CHORDS';
         c.sub = 'what the bass plays · ' + c.sub.split(' · ').slice(1).join(' · ');
       });
+  /* v1.477 OFF-BEAT COMPING (100 grooves test: the chords hit on the beat in 9 of 11): every chord deal holds at least two stab cards that comp
+     mostly off the beat. A card below that gets an off-beat rhythm of its own sound; pads and held chords keep theirs */
+  if (p === 'keys') {
+    const isOff = c => c.f && c.f.l != null && keysOffFrac(c.snd, c.f.l) >= 0.55,
+      canStab = c => c.f && c.f.chords && !c.mine && !c.mem && !c.f.heldN && !SUSTAIN.has(c.snd);
+    let need = 2 - out.filter(isOff).length;
+    for (const c of out) {
+      if (need <= 0) break;
+      if (isOff(c) || !canStab(c)) continue;
+      const l = keysDealOff(c.snd);
+      if (l == null) continue;
+      c.f.l = l;
+      if (c.f.kn && c.f.kn.push && !keysPushable(c.snd, l)) delete c.f.kn.push;
+      delete c._pv;
+      need--;
+    }
+  }
   /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
   if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
     const c = out.find(c => c.f && !c.mem && c.f.chords);

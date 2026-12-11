@@ -3072,7 +3072,7 @@ HOOK_LIB.forEach((H, i) => {
    BASS HARMONY: the bass note's chord third above it, up high, on every new bass note (a second voice to the riff).
    IN THE GAPS: the bass note up high on the 8ths where the bass rests (the hook answers the bass).
    OCTAVE POP: the disco octaves on the bass notes, low and high in turn.
-   BASS CALL: the first half of every second bar calls back the bass notes of the bar before, up high.
+   BASS CALL: every second bar calls back the bass notes of the bar before, up high (v1.477: in the bass's gaps, one by one).
    Added last, so the hooks before them keep their numbers in old grooves */
 HOOK_LIB.push(
   {
@@ -3105,7 +3105,7 @@ HOOK_LIB.push(
   {
     n: 'BASS CALL',
     r: 'CALL',
-    d: 'calls back the bass of the bar before',
+    d: 'calls the bass back in its gaps',
     mode: 'chord',
     shadow: 'call',
     fits: ['riff', 'long'],

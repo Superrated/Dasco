@@ -7884,7 +7884,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.476';
+const VERSION = '1.477';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -11991,7 +11991,7 @@ HOOK_LIB.forEach((H, i) => {
    BASS HARMONY: the bass note's chord third above it, up high, on every new bass note (a second voice to the riff).
    IN THE GAPS: the bass note up high on the 8ths where the bass rests (the hook answers the bass).
    OCTAVE POP: the disco octaves on the bass notes, low and high in turn.
-   BASS CALL: the first half of every second bar calls back the bass notes of the bar before, up high.
+   BASS CALL: every second bar calls back the bass notes of the bar before, up high (v1.477: in the bass's gaps, one by one).
    Added last, so the hooks before them keep their numbers in old grooves */
 HOOK_LIB.push(
   {
@@ -12024,7 +12024,7 @@ HOOK_LIB.push(
   {
     n: 'BASS CALL',
     r: 'CALL',
-    d: 'calls back the bass of the bar before',
+    d: 'calls the bass back in its gaps',
     mode: 'chord',
     shadow: 'call',
     fits: ['riff', 'long'],
@@ -12765,6 +12765,25 @@ function keysRhy(kk, l) {
 }
 /* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
 const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
+/* v1.477 how much of a chord rhythm comps off the beat (hits not on a quarter note), 0..1 */
+function keysOffFrac(kk, l) {
+  const q = keysRhy(kk, l) || '';
+  let n = 0,
+    off = 0;
+  for (let i = 0; i < q.length; i++)
+    if (q[i] && q[i] !== '.') {
+      n++;
+      if (i % 4) off++;
+    }
+  return n ? off / n : 0;
+}
+/* v1.477 a rhythm for this sound that mostly comps off the beat (the disco keys push the off-beat 16ths), or null if it has none */
+function keysDealOff(snd) {
+  const A = keysAll(snd),
+    skip = KEYS_SKIP[snd] || [],
+    ok = A.map((_, i) => i).filter(i => !skip.includes(i) && keysOffFrac(snd, 3000 + i) >= 0.6);
+  return ok.length ? 3000 + ok[Math.floor(Math.random() * ok.length)] : null;
+}
 function keysDealL(snd) {
   const A = keysAll(snd),
     skip = KEYS_SKIP[snd] || [],
@@ -30366,6 +30385,16 @@ function pickStyle(c) {
   } catch (e) {
     quiet(e);
   }
+  /* v1.477 HARMONIC VARIETY (100 grooves test: 6 of 11 had the same i - iv loop): until you pick chords, the band starts on one of this
+     world's own progressions (after its pack is set: the pack names the world), the way the chord cards pick them (vibePick), so the bass already moves through it */
+  if (!S.walk.cur.keys) {
+    try {
+      S.slots = vibePick().c.slice();
+      S.chordRate = 1;
+    } catch (e) {
+      quiet(e);
+    }
+  }
   /* v1.469 Wim: a tap on a world plays only that world's drummer (before: drums, bass and chords were dealt). The bass and the chords
      are yours to pick in their own steps; ones an earlier tap dealt (v1.460-1.468) are taken out again. Drums you picked yourself stay */
   const st0 = S.walk.step;
@@ -35705,7 +35734,16 @@ function bassCardPat(H) {
     if (k === 'third') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + 3) } : null; /* v1.468 on the 8ths only */
     if (k === 'gaps') return s % 2 === 0 && !on(s) && !on(s - 1) ? { c: Math.min(7, at(s) + 2) } : null;
     if (k === 'octpop') return on(s) && s % 2 === 0 ? { c: Math.min(7, at(s) + (s % 4 === 2 ? 3 : 1)) } : null;
-    if (k === 'call') return s >= 16 && s < 24 && on(s - 16) ? { c: Math.min(7, at(s - 16) + 2) } : null;
+    if (k === 'call') {
+      /* v1.477 in the second bar, on the 8ths where the bass rests, the bar before's notes one by one (at most four) */
+      if (s < 16 || s % 2 || on(s) || on(s - 1)) return null;
+      const gaps = [];
+      for (let q = 16; q <= s; q += 2) if (!on(q) && !on(q - 1)) gaps.push(q);
+      const notes = [];
+      for (let q = 0; q < 16; q++) if (on(q)) notes.push(at(q));
+      const i = gaps.length - 1;
+      return i < 4 && notes[i] != null ? { c: Math.min(7, notes[i] + 2) } : null;
+    }
     if (!on(s) || (k === 'stab' && s % 2)) return null;
     return { c: at(s) + (k === 'high' ? 1 : 0) };
   });
@@ -35936,7 +35974,7 @@ function dealFit(p) {
      Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
      rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
   /* Wim: not for the guitar (the strings only; gtrFromBass stays for later) */
-  if (p === 'hstr' && bassGroup() && out.length >= 3) {
+  if (p === 'hstr' && bassGroup() && out.length >= 3 && Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */) {
     const kind = 'hold',
       used = out.map(c => c.snd),
       L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x)),
@@ -35985,6 +36023,23 @@ function dealFit(p) {
         c.title = 'SAME CHORDS';
         c.sub = 'what the bass plays · ' + c.sub.split(' · ').slice(1).join(' · ');
       });
+  /* v1.477 OFF-BEAT COMPING (100 grooves test: the chords hit on the beat in 9 of 11): every chord deal holds at least two stab cards that comp
+     mostly off the beat. A card below that gets an off-beat rhythm of its own sound; pads and held chords keep theirs */
+  if (p === 'keys') {
+    const isOff = c => c.f && c.f.l != null && keysOffFrac(c.snd, c.f.l) >= 0.55,
+      canStab = c => c.f && c.f.chords && !c.mine && !c.mem && !c.f.heldN && !SUSTAIN.has(c.snd);
+    let need = 2 - out.filter(isOff).length;
+    for (const c of out) {
+      if (need <= 0) break;
+      if (isOff(c) || !canStab(c)) continue;
+      const l = keysDealOff(c.snd);
+      if (l == null) continue;
+      c.f.l = l;
+      if (c.f.kn && c.f.kn.push && !keysPushable(c.snd, l)) delete c.f.kn.push;
+      delete c._pv;
+      need--;
+    }
+  }
   /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
   if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
     const c = out.find(c => c.f && !c.mem && c.f.chords);
@@ -44106,6 +44161,7 @@ function hookRole() {
 /* v1.424 which hook made from the bassline plays: 1 (BASS SHADOW, also old grooves), 'stab', 'high', 'answer', 'glow', 'twinkle', 'echo' */
 const SHADOW_DBL = new Set([1, 'stab', 'high']); /* the ones that double the bass note by note */
 let HARM_NOW = null; /* v1.468 BASS HARMONY: the note it holds { m, abs, end } */
+let CALL_Q = null; /* v1.477 BASS CALL: the notes it plays back this bar */
 let BASS_NOW = null; /* the bass note that sounds now: { m, abs, len } */
 const BASS_HIST = new Map(); /* abs step -> bass note, the last 4 bars (BASS ECHO) */
 function shadowKind() {
@@ -44182,9 +44238,24 @@ function bassDerived(x) {
     if (B.abs === S.abs && x.s % 2 === 0)
       leadNote(t, up(B.m + 24, 62) + (x.s % 4 === 2 ? 12 : 0), x.d * 0.8 * L, 0, op);
   } else if (k === 'call') {
-    /* v1.463 BASS CALL: the first half of every second bar plays the bass notes of the bar before, up high */
-    const m = x.bar % 2 === 1 && x.bs < 8 ? BASS_HIST.get(S.abs - 16) : null;
-    if (m != null) leadNote(t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
+    /* v1.477 BASS CALL answers in the gaps (100 grooves test: it doubled the bass's rhythm up high, so it was never in the gaps and hard
+       to hear). Every second bar plays the notes of the bar before back, one by one, on the 8ths where the bass rests (at most four) */
+    if (x.bar % 2 === 1 && x.s % 2 === 0 && S.abs - B.abs >= Math.max(1, Math.round(B.len))) {
+      const bar0 = S.abs - x.bs;
+      if (!CALL_Q || CALL_Q.bar !== bar0) {
+        const list = [];
+        for (let a = bar0 - 16; a < bar0; a++) {
+          const m = BASS_HIST.get(a);
+          if (m != null && m !== list.at(-1)) list.push(m);
+        }
+        CALL_Q = { bar: bar0, list: list.slice(0, 4), i: 0 };
+      }
+      const m = CALL_Q.list[CALL_Q.i];
+      if (m != null) {
+        CALL_Q.i++;
+        leadNote(t, up(m + 24, 64), x.d * 1.8 * L, 0, op);
+      }
+    }
   } else if (k === 'echo') {
     /* BASS ECHO: the second half of every second bar repeats the bass of the half bar before */
     const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;
@@ -44957,7 +45028,7 @@ function pocketBar(x) {
       else if (k === 'answer') h = s % 4 === 2 ? 1 : 0;
       else if (k === 'gaps') h = !busy && s % 2 === 0 ? 1 : 0;
       else if (k === 'echo') h = odd && s >= 8 && bon(s - 8) ? 1 : 0;
-      else if (k === 'call') h = odd && s < 8 ? 1 : 0;
+      else if (k === 'call') h = odd && !busy && s % 2 === 0 ? 1 : 0; /* v1.477 in the bass's gaps */
       else if (k === 'stab') h = e && s % 2 === 0 ? 1 : 0;
       else h = busy ? 1 : 0; /* the ones that double the bass, BASS HARMONY, OCTAVE POP: where the bass sounds */
       if (h) P.hook[s] = 1;
