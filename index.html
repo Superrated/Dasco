@@ -6957,7 +6957,7 @@ header button { font-size: 13px; }
     <button id="stClassic"><b>🃏 CLASSIC</b><small>Pick drums, bass, chords and more, card by card.</small></button>
   </div>
   <div id="bar2">
-    <div class="seg" id="songTabs" hidden><button data-v="pack">PACK</button><button data-v="mom">MOMENTS</button><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
+    <div class="seg" id="songTabs" hidden><button data-v="pack">PACK</button><button data-v="mom">LENGTH</button><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button></div>
     <button id="bNew" title="Start a new groove" hidden>＋ NEW</button>
     <button id="bMix" hidden>MIXER</button>
     <button id="bRec" hidden>● REC SONG</button>
@@ -8415,7 +8415,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.642';
+const VERSION = '1.643';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19986,7 +19986,7 @@ function songStartDraw(b, step) {
     el('p', 'sssay', 'How long should the song be?')
   );
   const mid = el('div', 'ssmid');
-  /* v1.631 moments removed */
+  FORMS.forEach(([id, label]) => { const x = btn(label + ' · ' + formMins(id), () => { S.form = id; S.plan = null; saveSoon(); try { buildBlocks(); } catch (e) { quiet(e); } redraw(); }); x.style.cssText='display:block;width:100%;padding:16px;margin:6px 0;font-size:16px'; if (formOf() === id) x.classList.add('on'); mid.append(x); }); /* v1.643 length options */
   const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
