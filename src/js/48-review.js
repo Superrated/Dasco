@@ -1303,6 +1303,7 @@ function devLoopsSheet() {
                 key: keyLabel(),
                 scale: S.scale,
                 swing: Math.round(swing() * 100),
+                slots: (S.slots || []).slice(),
                 cards: REV_PARTS.map(p => {
                   const c = S.walk.cur[p] || {};
                   const snd = (SOUNDS[p] || []).find(q => q[0] === sndId(p));
@@ -1315,7 +1316,7 @@ function devLoopsSheet() {
             const mid = new Uint8Array(await makeMidi(N.ev, N.t0, info.bpm, []).arrayBuffer());
             files.push(fileOf(name, mid));
             lines.push(
-              name + ' · ' + info.pack + ' · ' + info.bpm + ' BPM · ' + info.key + ' · ' + info.scale + ' · swing ' + info.swing + ' · ' + N.ev.length + ' notes',
+              name + ' · ' + info.pack + ' · ' + info.bpm + ' BPM · ' + info.key + ' · ' + info.scale + ' · swing ' + info.swing + ' · chords [' + info.slots.join(',') + '] · ' + N.ev.length + ' notes',
               ...info.cards.map(c => '  ' + c),
               ''
             );

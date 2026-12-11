@@ -8384,7 +8384,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.495';
+const VERSION = '1.496';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -38462,6 +38462,7 @@ function devLoopsSheet() {
                 key: keyLabel(),
                 scale: S.scale,
                 swing: Math.round(swing() * 100),
+                slots: (S.slots || []).slice(),
                 cards: REV_PARTS.map(p => {
                   const c = S.walk.cur[p] || {};
                   const snd = (SOUNDS[p] || []).find(q => q[0] === sndId(p));
@@ -38474,7 +38475,7 @@ function devLoopsSheet() {
             const mid = new Uint8Array(await makeMidi(N.ev, N.t0, info.bpm, []).arrayBuffer());
             files.push(fileOf(name, mid));
             lines.push(
-              name + ' · ' + info.pack + ' · ' + info.bpm + ' BPM · ' + info.key + ' · ' + info.scale + ' · swing ' + info.swing + ' · ' + N.ev.length + ' notes',
+              name + ' · ' + info.pack + ' · ' + info.bpm + ' BPM · ' + info.key + ' · ' + info.scale + ' · swing ' + info.swing + ' · chords [' + info.slots.join(',') + '] · ' + N.ev.length + ' notes',
               ...info.cards.map(c => '  ' + c),
               ''
             );
