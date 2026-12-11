@@ -423,7 +423,7 @@ function revDeal(seed, pk, human) {
        playback steps, small candidate set per part: no audio stutter risk. */
     /* v1.572 beam-lite: two passes. Pass 1 priority order; pass 2 re-deals hook/strings/keys
        against the full combination, so early commits can be revised. Deal-time only. */
-    ['drums', 'bass', 'lead', 'hstr', 'keys', 'chank', 'perc', 'lead', 'hstr', 'keys'].forEach(q => { /* v1.573 drums first: planner needs kit */
+    REV_PARTS.concat(['lead', 'hstr', 'keys']).forEach(q => { /* v1.574 original order + beam-lite second pass */
       S.walk.step = WALK.indexOf(q);
       const D = dealFit(q);
       applyCard(D[0]); /* v1.505 the test deal picks the FIRST card, like a beginner: since v1.503 that is the best coherent choice, so the render measures the experience people actually get (human kept for callers) */
