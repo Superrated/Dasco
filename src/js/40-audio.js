@@ -1863,7 +1863,7 @@ function bpSet(t) {
   const tt = t || ctx.currentTime,
     pk = PACK_BP[S.pack] || {},
     id = S.mode === 'track' ? (BLOCKS[S.blk] || {}).id : null,
-    f = !id ? 0.4 : id === 'break' ? 1 : id === 'intro' || id === 'outro' ? 0.6 : id === 'peak' ? 0.15 : 0.3;
+    f = !id ? 0.4 : id === 'break' ? 1 : id === 'intro' || id === 'outro' ? 0.6 : id === 'peak' ? 0 /* v1.473 Wim: off in the PEAK (it was 0.15, barely heard, about 5% of the work on RICH); unplugged after 3 s */ : 0.3;
   BP_PARTS.forEach(p => M.bpSend[p] && M.bpSend[p].gain.setTargetAtTime((pk[p] || 0) * f, tt, 0.5));
   const want = BP_PARTS.some(p => (pk[p] || 0) * f > 0);
   if (want && !M.bpOn) {

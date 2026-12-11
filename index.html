@@ -7858,7 +7858,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.472';
+const VERSION = '1.473';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -20690,7 +20690,7 @@ function bpSet(t) {
   const tt = t || ctx.currentTime,
     pk = PACK_BP[S.pack] || {},
     id = S.mode === 'track' ? (BLOCKS[S.blk] || {}).id : null,
-    f = !id ? 0.4 : id === 'break' ? 1 : id === 'intro' || id === 'outro' ? 0.6 : id === 'peak' ? 0.15 : 0.3;
+    f = !id ? 0.4 : id === 'break' ? 1 : id === 'intro' || id === 'outro' ? 0.6 : id === 'peak' ? 0 /* v1.473 Wim: off in the PEAK (it was 0.15, barely heard, about 5% of the work on RICH); unplugged after 3 s */ : 0.3;
   BP_PARTS.forEach(p => M.bpSend[p] && M.bpSend[p].gain.setTargetAtTime((pk[p] || 0) * f, tt, 0.5));
   const want = BP_PARTS.some(p => (pk[p] || 0) * f > 0);
   if (want && !M.bpOn) {
