@@ -1500,7 +1500,7 @@ function devHookSheet() {
           head.setUint16(32, 4, true); head.setUint16(34, 16, true); w(36, 'data');
           head.setUint32(40, dataLen, true);
           const files = [
-            fileOf('hook-sounds.wav', new Uint8Array(await new Blob([head.buffer, ...pcm]).arrayBuffer())),
+            fileOf('hook-sounds.wav', new Uint8Array(await new Blob([new Uint8Array(head.buffer), ...pcm]).arrayBuffer())) /* v1.515 a raw ArrayBuffer part lost the header sizes */,
             fileOf('info.txt', new TextEncoder().encode(lines.join('\n')))
           ];
           const zip = makeZipParts(files),
