@@ -543,6 +543,9 @@ function pickBonus(c) {
   if (c.p === 'hstr' && /COUNTER|HOLDS/.test(c.title || '')) x -= 0.8;
   /* v1.569 bass is the star/composer: melodic basslines deal first, hook answers */
   if (c.p === 'bass') x += 0.25;
+  /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
+  if (c.p === 'keys' && /PIANO|MEMORY|STATEMENT|GOSPEL/.test(c.title || '')) x += 0.3;
+  if (c.p === 'keys' && /CHOIR|PAD/.test(c.title || '')) x -= 0.3;
   if (c.p === 'hstr' && /ANSWER|ECHO|STAB/.test(c.title || '')) x += 0.15;
   /* v1.536 Wim: string patterns sound alike and should follow the progression 1-on-1.
      Line pitches already snap to the sounding chord (hsPitch); the alike-ness is concentration:
