@@ -362,7 +362,7 @@ function fitScore(c, pat) {
     if (my.length) x += 0.25 * (my.filter(s => fig.has(s)).length / my.length);
   }
   if (c.p === 'lead' && c.f && hookOf(c.f)) {
-    x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : 0;
+    x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : hookOf(c.f).r === 'RIFF' ? -0.2 : 0 /* v1.550 RIFF waits */;
     /* v1.548 Wim: hook sound aligned with its pattern. Short-envelope sounds (stab/pluck) play
        stab/call/arp patterns; sustaining sounds (pad/lead/brass) play melody/line. Mismatch waits. */
     try {

@@ -3021,7 +3021,26 @@ HOOK_LIB.push(
     shadow: 'echo',
     fits: ['riff', 'pulse', 'long'],
     ev: []
-  }
+  },
+  /* v1.550 six written disco melodies: 2-bar phrase, repeat with different ending, rests for the bass */
+  { n: 'PHILLY LINE', r: 'MELODY', d: 'a string-section tune that answers itself', mode: 'chord',
+    ev: [[0,6,4,'a'],[6,5,2],[8,6,2],[12,7,4],[16,6,4,'a'],[22,5,2],[24,4,6],[32,6,4,'a'],[38,5,2],[40,6,2],[44,7,4],[48,8,4,'a'],[54,7,2],[56,6,8]],
+    snd: ['warmbrass','fmsax','breathlead'], echo: 0.3 },
+  { n: 'MIRROR BALL', r: 'MELODY', d: 'sparkle up, settle down, sing it back', mode: 'chord',
+    ev: [[0,4,2,'a'],[4,6,2],[8,7,4],[14,6,2],[16,5,4],[24,4,4],[32,4,2,'a'],[36,6,2],[40,7,4],[46,8,2],[48,7,4],[56,6,8]],
+    snd: ['glowkeys','housepiano','fatsoft'], echo: 0.35 },
+  { n: 'VELVET ROPE', r: 'LINE', d: 'smooth and late, behind the beat', mode: 'chord',
+    ev: [[2,6,6,'a'],[10,5,4],[18,6,6],[26,7,4],[34,6,6,'a'],[42,5,4],[50,4,6],[58,5,4]],
+    snd: ['fmsax','breathlead','warmbrass'], echo: 0.3 },
+  { n: 'SATIN STAIRS', r: 'MELODY', d: 'steps up the stairs, slides home', mode: 'chord',
+    ev: [[0,4,2,'a'],[4,5,2],[8,6,2],[12,7,4],[20,6,2],[24,5,4],[32,4,2,'a'],[36,5,2],[40,6,2],[44,7,2],[48,8,4],[56,6,8]],
+    snd: ['housepiano','glowkeys','dxstrings'], echo: 0.25 },
+  { n: 'CHAMPAGNE', r: 'LINE', d: 'short pops with long tails', mode: 'chord',
+    ev: [[0,7,2,'a'],[6,6,6],[16,7,2,'a'],[22,8,6],[32,7,2,'a'],[38,6,6],[48,5,2],[54,6,8]],
+    snd: ['fatsoft','glowkeys','fmgrowl'], echo: 0.4 },
+  { n: 'LAST DANCE', r: 'MELODY', d: 'the one they hum on the way home', mode: 'chord',
+    ev: [[0,6,6,'a'],[8,5,4],[16,4,6],[24,5,4],[32,6,6,'a'],[40,7,4],[48,6,4],[56,4,8]],
+    snd: ['breathlead','fmsax','warmbrass'], echo: 0.35 }
 );
 /* v1.429 THE WARM CARDS: written for the warm family (French touch). WARM RIFF: a filtered stab riff with space, on the offbeats; BRASS SWELL:
    long held calls that answer each other; SLOW RIDE: one held note a bar, under the filter's slow 16-bar swell. Added last: old grooves keep their numbers */
