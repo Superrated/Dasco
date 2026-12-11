@@ -42,9 +42,9 @@ try {
 } catch (e) {
   VIEW = 'full';
 }
-const simpleView = () => VIEW === 'simple';
+const simpleView = () => false; /* v1.655 SIMPLE dropped */
 function setView(v) {
-  VIEW = v;
+  VIEW = 'full';
   if (typeof modeChip === 'function') setTimeout(modeChip, 0); /* v1.487 the chip under tempo and key follows */
   if (typeof walkMixSync === 'function') setTimeout(walkMixSync, 0); /* v1.490 MIX is a FULL step */
   try {
