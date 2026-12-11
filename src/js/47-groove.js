@@ -520,6 +520,11 @@ function pickBonus(c) {
   if (CUR[c.p] && CUR[c.p][c.snd]) x += CUR[c.p][c.snd];
   if (c.p === 'hstr' && c.title === 'STAB + ECHO') x -= 0.35;
   if (c.p === 'hstr' && c.title === 'SLOW BLOOM') x += 0.3;
+  /* v1.536 Wim: string patterns sound alike and should follow the progression 1-on-1.
+     Line pitches already snap to the sounding chord (hsPitch); the alike-ness is concentration:
+     HELD OCTAVES/SWELL/SWELL+DROP/SLOW BLOOM were 34 of 50 deals. Cap the big four, lift the rest. */
+  if (c.p === 'hstr')
+    x += /HELD OCTAVES|^SWELL$|SWELL \+ DROP|SLOW BLOOM/.test(c.title) ? -0.25 : 0.2;
   /* v1.533 hook sound era-lock: a hook patch from the groove's era deals first */
   try {
     if (c.p === 'lead' && typeof HOOK2 !== 'undefined' && HOOK2[c.snd] && S.era)
