@@ -246,6 +246,18 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def blocks_keep_one_groove(b, url):
+    """v1.483 Wim: a block split in two halves too different (22% of block plays switched groove A to B at bar 5, the VARY flip). In every pack,
+    every block of the song and every repeat keeps one groove through its 8 bars unless the block itself is built that way."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{let sq=7;Math.random=()=>(sq=(sq*16807)%2147483647)/2147483647;ensureAudio();let n=0;const bad=[];
+      for(const pk of PACKS){newLoop();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealFit(q)[0]);S.pack=pk.id;S.mode='track';buildBlocks();const F=songOrder(),vis={};
+        F.forEach(k=>{vis[k]=(vis[k]||0)+1;const P=blockPlan(k,vis[k]-1),R=blockPlanRaw(k);n++;if(P[3].groove!==P[4].groove&&R[3].groove===R[4].groove)bad.push(pk.id+' '+BLOCKS[k].id+' visit '+vis[k])})}
+      S.mode='walk';return {n,bad}}''')
+    check(r['n'] > 100 and not r['bad'], f"blocks that switch groove halfway: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def hook_dials_reach_every_hook(b, url):
     """v1.483 the hook's BUSY, PUSH and VARY change the notes of a library hook and of a hook made from the bassline (they did nothing on
     those), all four bars of a library hook, and nothing changes while no dial is moved."""

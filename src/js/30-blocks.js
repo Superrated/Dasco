@@ -247,7 +247,10 @@ const VARY = {
     if (P.some(b => b.hook)) for (let i = 4; i < 8; i++) if (P[i].hook) P[i].hookOct = true;
   }
 };
-const VARY_IDS = Object.keys(VARY);
+/* v1.483 Wim: a block sometimes split in two halves too different, which made the song progression weird. Measured over 693 block plays
+   (every pack, 3 grooves each): 22% switched the whole groove (another beat and strum) at bar 5, all of it from 'flip'. A repeat now varies
+   details only (ghosts, fills, rolls, the hats, the hook's octave); groove B keeps its own blocks */
+const VARY_IDS = Object.keys(VARY).filter(id => id !== 'flip');
 function varyPlan(P, k, v) {
   const r = rng(k * 977 + v * 131 + 7),
     ids = VARY_IDS.filter(id => id !== 'hookUp' || P.some(b => b.hook)),

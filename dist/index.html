@@ -7908,7 +7908,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.483';
+const VERSION = '1.484';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15057,7 +15057,10 @@ const VARY = {
     if (P.some(b => b.hook)) for (let i = 4; i < 8; i++) if (P[i].hook) P[i].hookOct = true;
   }
 };
-const VARY_IDS = Object.keys(VARY);
+/* v1.483 Wim: a block sometimes split in two halves too different, which made the song progression weird. Measured over 693 block plays
+   (every pack, 3 grooves each): 22% switched the whole groove (another beat and strum) at bar 5, all of it from 'flip'. A repeat now varies
+   details only (ghosts, fills, rolls, the hats, the hook's octave); groove B keeps its own blocks */
+const VARY_IDS = Object.keys(VARY).filter(id => id !== 'flip');
 function varyPlan(P, k, v) {
   const r = rng(k * 977 + v * 131 + 7),
     ids = VARY_IDS.filter(id => id !== 'hookUp' || P.some(b => b.hook)),
