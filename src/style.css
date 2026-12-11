@@ -6920,3 +6920,5 @@ header button { font-size: 13px; }
 #wcards .wcard.wsing { min-height: 110px !important; }
 #wcards .wcard b { font-family: inherit !important; font-style: normal !important; letter-spacing: .04em; }
 #wcards .wcard.wsing { background: #e8c832 !important; color: #111 !important; }
+#sheet .box .row { flex: none !important; }
+#sheet .box .row button { height: auto !important; }
