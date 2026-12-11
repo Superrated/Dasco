@@ -272,7 +272,25 @@ function singSheet(again) {
         st.textContent = 'The microphone is blocked here. ⋯ MORE has FILE and LIBRARY.';
       }
     };
-    b.append(el('h2', '', 'SING · VOCAL ' + (i + 1)), big, st, meter, ball, rowGo, rowOpt, rowStop, rowDone, rowTk);
+    /* v1.542 UI audit: SING always has a visible exit */
+    b.append(
+      el('h2', '', 'SING · VOCAL ' + (i + 1)),
+      big,
+      st,
+      meter,
+      ball,
+      rowGo,
+      rowOpt,
+      rowStop,
+      rowDone,
+      rowTk,
+      row(
+        btn('CLOSE', () => {
+          S.singHear = null;
+          closeSheet();
+        })
+      )
+    );
     phase(again && S.vox[i].buf && S.singHear === i ? 'done' : 'ready');
     if (!again) sgtSay(S.voxPhones ? 'Headphones on? Then the band plays along. Tap SING!' : 'Tap SING. Wait for 4 3 2 1, start on the note you hear.');
   });
