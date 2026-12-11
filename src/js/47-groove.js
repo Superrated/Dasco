@@ -553,6 +553,13 @@ function pickBonus(c) {
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
   if (c.p === 'chank' && /RING|LAZY|THIRDS|POPS/.test(c.title || '')) x += 0.3;
   if (c.p === 'bass' && /ONE|PUMP|HOLD/.test(c.title || '')) x -= 0.3;
+  /* v1.603 restore interlock/density: dense lead/perc/chank penalised hard */
+  try {
+    const dens = (c.notes || []).length / 4;
+    if (c.p === 'lead' && dens > 8) x -= (dens - 8) * 0.15;
+    if (c.p === 'perc' && dens > 16) x -= (dens - 16) * 0.1;
+    if (c.p === 'keys' && dens > 10) x -= (dens - 10) * 0.12;
+  } catch (e) {}
   /* v1.602 v1.601 stars: SPACE ARP/JUNO PLUCK/TIGHT FUNK concentration in 2-star grooves */
   try {
     if (c.p === 'lead' && /SPACE ARP/.test(c.t || '')) x -= 0.5;
