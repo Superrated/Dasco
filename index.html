@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.572';
+const VERSION = '1.573';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -38200,7 +38200,7 @@ function revDeal(seed, pk, human) {
        playback steps, small candidate set per part: no audio stutter risk. */
     /* v1.572 beam-lite: two passes. Pass 1 priority order; pass 2 re-deals hook/strings/keys
        against the full combination, so early commits can be revised. Deal-time only. */
-    ['bass', 'lead', 'hstr', 'keys', 'chank', 'perc', 'drums', 'lead', 'hstr', 'keys'].forEach(q => {
+    ['drums', 'bass', 'lead', 'hstr', 'keys', 'chank', 'perc', 'lead', 'hstr', 'keys'].forEach(q => { /* v1.573 drums first: planner needs kit */
       S.walk.step = WALK.indexOf(q);
       const D = dealFit(q);
       applyCard(D[0]); /* v1.505 the test deal picks the FIRST card, like a beginner: since v1.503 that is the best coherent choice, so the render measures the experience people actually get (human kept for callers) */
