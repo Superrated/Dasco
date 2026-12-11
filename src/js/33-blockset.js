@@ -696,7 +696,7 @@ function tileEditor(box) {
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
-  DOORS.forEach(([id, l, gs]) => {
+  DOORS.filter(([id]) => !simpleView() || id === 'main').forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
     const x = btn(l, () => {
       S.tileTab = gs[0];
       tileEditor(box);
