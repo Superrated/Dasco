@@ -6906,3 +6906,4 @@ button.danger.libsure {
 /* v1.558 UI P1 grouped: bigger cards, finish input stays visible above keyboard */
 .card { min-height: 64px; }
 input[type="text"] { scroll-margin-bottom: 120px; }
+header button { line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
