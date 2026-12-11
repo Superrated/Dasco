@@ -401,6 +401,17 @@ function packSheet() {
         b.append(r);
       }
     }
+    { /* v1.630 pack tiles */
+      const grid = el('div', '');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
+      PACKS.forEach((q, qi) => {
+        const x = btn(q.n, () => go(qi - i));
+        x.style.cssText = 'padding:10px 2px;font-size:11px';
+        if (q.id === pk.id) x.classList.add('on');
+        grid.append(x);
+      });
+      b.append(grid);
+    }
     {
       const tg = el('div', 'packtags');
       /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
