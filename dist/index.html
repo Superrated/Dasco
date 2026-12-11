@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.560';
+const VERSION = '1.561';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -20050,7 +20050,11 @@ function ensureAudio() {
     M.mLoMid.gain.value = 1;
     M.mPres = BQ('peaking', 5000, 0.6);
     M.mPres.gain.value = 2.5;
-    M.mSub.connect(M.mLoMid).connect(M.mMid).connect(M.mPres).connect(sp);
+    /* v1.561 LIGHT master chain: skip mid/side EQ path (Pixel 6 class phones); RICH/export keep it */
+    if (typeof ecoFx === 'function' && ecoFx()) {
+      M.mSub.connect(M.mLoMid).connect(M.mPres).connect(mg, 0, 0);
+      M.mPres.connect(mg, 0, 1);
+    } else M.mSub.connect(M.mLoMid).connect(M.mMid).connect(M.mPres).connect(sp);
     sp.connect(mid, 0);
     sp.connect(mid, 1);
     sp.connect(side, 0);
