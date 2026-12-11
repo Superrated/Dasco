@@ -8409,7 +8409,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.636';
+const VERSION = '1.638';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16110,7 +16110,7 @@ const PACKS = [
       hand: { rise: 'lead', dip: 'keys', wave: 'keys', close: 'keys' },
       fly: 1,
       bassBrk: 1,
-      echoOut: 1,
+      falseDrop: 1,
       echoOut: 1,
       tease: 1,
       trans: 'stop',
@@ -16158,7 +16158,7 @@ const PACKS = [
       hand: { rise: 'lead', dip: 'keys' },
       fly: 1,
       bassBrk: 1,
-      echoOut: 1,
+      tease: 1,
       echoOut: 1,
       tease: 1,
       falseDrop: 1,
@@ -16203,7 +16203,7 @@ const PACKS = [
       hand: { rise: 'hstr', close: 'hstr' },
       bassBrk: 1,
       strDbl: 1,
-      echoOut: 1,
+      strip: 1,
       trans: 'rev',
       solo: ['dxstrings', 'hstr'],
       rolls: 1,
@@ -16237,7 +16237,7 @@ const PACKS = [
       fx: { build: 'flanger' },
       hand: { rise: 'bass', dip: 'bass', wave: 'bass', close: 'bass' },
       strip: 1,
-      echoOut: 1,
+      hand: 1,
       falseDrop: 1,
       trans: 'rev',
       solo: ['minilead', 'lead'],
@@ -16279,7 +16279,7 @@ const PACKS = [
       hand: { rise: 'lead', wave: 'bass' },
       strip: 1,
       strDbl: 1,
-      echoOut: 1,
+      falseDrop: 1,
       falseDrop: 1,
       trans: 'stop+rev',
       solo: ['moroder', 'lead'],
@@ -16424,7 +16424,7 @@ const PACKS = [
       bassBrk: 1,
       strip: 1,
       strDbl: 1,
-      echoOut: 1,
+      tease: 1,
       tease: 1,
       trans: 'rev',
       solo: ['dxclav', 'chank'],
@@ -16464,7 +16464,7 @@ const PACKS = [
       hand: { rise: 'lead', dip: 'keys' },
       bassBrk: 1,
       strDbl: 1,
-      echoOut: 1,
+      tease: 1,
       falseDrop: 1,
       trans: 'rev',
       rolls: 1,
