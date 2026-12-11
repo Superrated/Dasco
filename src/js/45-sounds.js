@@ -41,7 +41,7 @@ const HOOK2 = {
   fmwah: {
     n: 'FM WAH LEAD',
     era: 'c',
-    out: 0.49,
+    out: 0.367 /* v1.516 level from hook-sounds render */,
     L: [{ w: 'fm', fr: 1, fi: 0.3, fie: 2.4, g: 0.85 }],
     cut: 3200,
     kt: 0.4,
@@ -265,12 +265,12 @@ const HOOK2 = {
   /* v1.118 FM HOOKS: six-operator FM patches from Mutable Instruments Plaits' built-in banks (MIT), played by the DX engine in mi-worklet.js.
      dx = the 128-byte patch (base64, decoded below); tr = semitones; br = brightness offset (the hook's TONE and filter opening move it too) */
   dxclav: { n: 'FUNK CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
-  dxclav3: { n: 'CLAV PHASE', era: 'c', out: 0.65, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+  dxclav3: { n: 'CLAV PHASE', era: 'c', out: 0.429 /* v1.516 level from hook-sounds render */, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
   dxbrass: { n: 'FM BRASS', era: 'c', out: 0.45, dx64: 'MWMcRGJiWwAnNjIFPAhSAgBNJClHY2JiACcAAA9ACGICAE0kKUdjYmIAJwAADzgIYwIATUxSR2NiYgAnAAAPKAhjAgA+Mx1HUl9gABsABwdwAFYAAEhMY0djWGAAJwAOD3AAYgAAVF9fPDIyMjIVDyUABQA4GEJSQVNTICAgMSA=', L: [], cho: 0.15, pl: 0.2, lp: 3.5, fb: 'brass' },
-  dxtrumpet: { n: 'FM TRUMPET', era: 'c', out: 0.8, dx64: 'KjgURmMAAAAAAAAAPwxjDhUwDBYyYz09AAAAAAA1ADIMBEJMFjJjPT0APwAAAD0QSgIAKQwWMmM9PQAAAAAAPQRPAgBjDBYyVQAAAEQAYAQ6HDIEBUYYEzdjVlYAAAAAADoQYwIAVkNfPDQyMjIRDyItBQAgGEJSIFRSVU1QRVQ=', L: [], cho: 0.05, pl: 0.25, lp: 3.5, fb: 'brass' },
+  dxtrumpet: { n: 'FM TRUMPET', era: 'c', out: 1.043 /* v1.516 level from hook-sounds render */, dx64: 'KjgURmMAAAAAAAAAPwxjDhUwDBYyYz09AAAAAAA1ADIMBEJMFjJjPT0APwAAAD0QSgIAKQwWMmM9PQAAAAAAPQRPAgBjDBYyVQAAAEQAYAQ6HDIEBUYYEzdjVlYAAAAAADoQYwIAVkNfPDQyMjIRDyItBQAgGEJSIFRSVU1QRVQ=', L: [], cho: 0.05, pl: 0.25, lp: 3.5, fb: 'brass' },
   dxstrings: { n: 'FM STRINGS', era: 'c', out: 0.75, dx64: 'SEwKIGNcAAAAAAAAOABGEABMSQocY1wAAAAAAAA4AEIEADFKCiBiYiQAYgAAADgATAQAMw8KL2NcAAAAAAAAaABcBABRDQcZY1wcAAAAAAAIAEoEADA4Ci9iYiQAYgAAADgAXAQAVF9fPDIyMjIBDx5RCAAoDFNUUklOR1MgMiA=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
-  dxfullstr: { n: 'FM FULL STRINGS', era: 'c', out: 0.45, dx64: 'LhkZJGNgYAAuADIAOABDCgAuGRkpY2BgAAAAAAA4AEMAAC4ZGSNjYGAAAAAAADgATgIALhkZK2NgYAAAAAAAcgBjKSBiAAAAY2NjAAAAAQAHAEsEACkqRyJjY2MAAAAAAHMAYwQAY2NjYzIyMjIBDyMAAAAgDEZVTEwgU1RSSU4=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
-  dxhammond: { n: 'FM DRAWBAR', era: 'm', out: 0.45, dx64: 'YC0AY2MAAAAmUSIDOABjDABjVWNjYwAAABtTAAAYAFgMAGFjYmNjY2MAMABQAQgAKgg0YWNiY2NjYwAsVSsDAABDBgBhY2JjY2NjADdjOgM4AFkCAWFjYmNjY2MAAAAAADgAYwIAY2NjYzIyMjIdCCMAAAABDCpIYW1tb25kIDE=', L: [], cho: 0.1, pl: 0.1, lp: 3.5, fb: 'square' },
+  dxfullstr: { n: 'FM FULL STRINGS', era: 'c', out: 0.291 /* v1.516 level from hook-sounds render */, dx64: 'LhkZJGNgYAAuADIAOABDCgAuGRkpY2BgAAAAAAA4AEMAAC4ZGSNjYGAAAAAAADgATgIALhkZK2NgYAAAAAAAcgBjKSBiAAAAY2NjAAAAAQAHAEsEACkqRyJjY2MAAAAAAHMAYwQAY2NjYzIyMjIBDyMAAAAgDEZVTEwgU1RSSU4=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
+  dxhammond: { n: 'FM DRAWBAR', era: 'm', out: 0.383 /* v1.516 level from hook-sounds render */, dx64: 'YC0AY2MAAAAmUSIDOABjDABjVWNjYwAAABtTAAAYAFgMAGFjYmNjY2MAMABQAQgAKgg0YWNiY2NjYwAsVSsDAABDBgBhY2JjY2NjADdjOgM4AFkCAWFjYmNjY2MAAAAAADgAYwIAY2NjYzIyMjIdCCMAAAABDCpIYW1tb25kIDE=', L: [], cho: 0.1, pl: 0.1, lp: 3.5, fb: 'square' },
   dxepiano: { n: 'FM E.PIANO', era: 'm', out: 0.5, dx64: 'Xx0UMmNfAAApABMAcxhPAgBfFBQyY18AAAAAAAADAGMCAF8dFDJjXwAAAAAAADsYWQIAXxQUMmNfAAAAAAAAOwhjAgBfMiNOY0sAAAAAAAA7HDocAGAZGUNjSwAAAAAAAFMIYwIAXkNfPDIyMjIEBiIhAAA4GEUuUElBTk8gMSA=', L: [], cho: 0.3, pl: 0.2, lp: 2.2, fb: 'rhodes' },
   /* v1.118 STRING MACHINE: a divide-down string synth line, two saw layers an octave apart, detuned, through a deep ensemble chorus */
   solinalead: {
@@ -300,7 +300,7 @@ const HOOK2 = {
   flute: {
     n: 'FLUTE',
     era: 'c',
-    out: 0.58 /* v1.168 a bit too quiet */,
+    out: 0.203 /* v1.516 level from hook-sounds render */ /* v1.168 a bit too quiet */,
     L: [
       { w: 'sin', g: 0.88 },
       { w: 'noise', g: 0.17 } /* v1.168 more breath */
@@ -310,9 +310,9 @@ const HOOK2 = {
     res: 0,
     a: 0.07,
     d: 0.3,
-    s: 0.86,
+    s: 0.6, /* v1.516 less cheezy: lower sustain, gentler vibrato */
     r: 0.18,
-    vib: 0.24,
+    vib: 0.12,
     vd: 0.35,
     vr: 5.2,
     gl: 0.04,
@@ -357,7 +357,7 @@ const HOOK2 = {
   p5brass: {
     n: 'PROPHET BRASS',
     era: 'c',
-    out: 0.515,
+    out: 0.414 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 2, det: 7, wid: 0.5, g: 0.85 },
       { w: 'sq', pw: 0.35, g: 0.25 } /* v1.168 less honk: less of the hollow square */
@@ -385,7 +385,7 @@ const HOOK2 = {
   obbrass: {
     n: 'OB BRASS',
     era: 'c',
-    out: 0.509,
+    out: 0.433 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 3, det: 12, wid: 0.6, g: 0.8 },
       { w: 'saw', o: -12, g: 0.4 }
@@ -413,7 +413,7 @@ const HOOK2 = {
   junopluck: {
     n: 'JUNO PLUCK',
     era: 'c',
-    out: 0.599,
+    out: 0.799 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'sq', pw: 0.45, pwm: 0.15, g: 0.8 },
       { w: 'sq', o: -12, g: 0.45 }
@@ -501,7 +501,7 @@ const HOOK2 = {
     era: 'c',
     /* v1.151 rebuilt (Wim: "horrible"): the old 1:3.5 ratio rang out of tune. Now a harmonic glass bell: a warm 1:1 body whose bright
        attack fades fast, and a soft sparkle two octaves up that dies even quicker. In tune with the chords, sweet rather than clangy */
-    out: 0.6,
+    out: 1.007 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'fm', fr: 1, fi: 1.1, fie: 2.2, g: 0.62 },
       { w: 'fm', o: 12, fr: 4, fi: 0.7, fie: 3, g: 0.26 }
@@ -524,7 +524,7 @@ const HOOK2 = {
   talkbox: {
     n: 'TALK BOX',
     era: 'c',
-    out: 0.095,
+    out: 0.065 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', g: 0.8 },
       { w: 'sq', pw: 0.3, g: 0.4 }
@@ -553,7 +553,7 @@ const HOOK2 = {
   polystab: {
     n: 'POLY STAB',
     era: 'c',
-    out: 1.141,
+    out: 1.504 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 2, det: 10, wid: 0.7, g: 0.75 },
       { w: 'sq', o: 12, pw: 0.4, g: 0.25 }
@@ -580,7 +580,7 @@ const HOOK2 = {
   frenchfilter: {
     n: 'FRENCH FILTER',
     era: 'm',
-    out: 0.703,
+    out: 0.789 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 3, det: 14, wid: 0.5, g: 0.75 },
       { w: 'saw', o: -12, g: 0.35 }
@@ -609,8 +609,8 @@ const HOOK2 = {
     era: 'm',
     out: 0.656,
     L: [
-      { w: 'saw', u: 3, det: 22, wid: 0.9, g: 0.6 },
-      { w: 'saw', o: 12, u: 3, det: 30, wid: 1, g: 0.35 }
+      { w: 'saw', u: 3, det: 12, wid: 0.9, g: 0.6 }, /* v1.516 detune halved: disco, not trance */
+      { w: 'saw', o: 12, u: 3, det: 16, wid: 1, g: 0.35 }
     ],
     cut: 5000,
     kt: 0.3,
@@ -633,7 +633,7 @@ const HOOK2 = {
   nupluck: {
     n: 'NU PLUCK',
     era: 'm',
-    out: 1.064,
+    out: 1.294 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 2, det: 9, wid: 0.6, g: 0.7 },
       { w: 'sin', o: 12, g: 0.35 }
@@ -746,7 +746,7 @@ const HOOK2 = {
   widestab: {
     n: 'WIDE STAB',
     era: 'm',
-    out: 1.486,
+    out: 2.526 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 3, det: 18, wid: 0.8, g: 0.7 },
       { w: 'saw', o: 12, u: 2, det: 12, wid: 1, g: 0.3 }
@@ -775,7 +775,7 @@ const HOOK2 = {
     era: 'm',
     out: 0.373,
     L: [
-      { w: 'sq', g: 0.75 },
+      { w: 'sq', pw: 0.35, g: 0.65 }, /* v1.516 narrower pulse, less gameboy */
       { w: 'tri', o: -12, g: 0.4 }
     ],
     cut: 1300,
@@ -802,7 +802,7 @@ const HOOK2 = {
   glasskeys: {
     n: 'GLASS KEYS',
     era: 'm',
-    out: 0.424,
+    out: 0.62 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'fm', fr: 1, fi: 1.2, fie: 1.8, g: 0.7 },
       { w: 'fm', o: 12, fr: 14, fi: 0.5, fie: 2, g: 0.18 }
@@ -824,7 +824,7 @@ const HOOK2 = {
   sublead: {
     n: 'SAW + SUB',
     era: 'm',
-    out: 0.521,
+    out: 0.695 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 2, det: 6, wid: 0.3, g: 0.7 },
       { w: 'sin', o: -12, g: 0.55 }
@@ -882,7 +882,7 @@ const HOOK2 = {
   housepiano: {
     n: 'HOUSE PIANO',
     era: 'c',
-    out: 0.95,
+    out: 0.746 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'fm', fr: 1, fi: 2.2, fie: 2.5, u: 2, det: 5, wid: 0.5, g: 0.65 },
       { w: 'fm', o: 12, fr: 3, fi: 0.9, fie: 2.5, g: 0.3 }
@@ -944,7 +944,7 @@ const HOOK2 = {
   lofistab: {
     n: 'LO-FI STAB',
     era: 'm',
-    out: 0.64,
+    out: 0.743 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 2, det: 16, wid: 0.5, g: 0.65 },
       { w: 'saw', o: 7, g: 0.42 }
@@ -1029,7 +1029,7 @@ const HOOK2 = {
   odyssey: {
     n: 'ODYSSEY LEAD',
     era: 'c',
-    out: 0.5,
+    out: 0.581 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', u: 2, det: 6, wid: 0.15, g: 0.7 },
       { w: 'sq', o: -12, pw: 0.35, g: 0.24 }
@@ -1060,7 +1060,7 @@ const HOOK2 = {
   junopoly: {
     n: 'JUNO POLY',
     era: 'c',
-    out: 0.55,
+    out: 0.661 /* v1.516 level from hook-sounds render */,
     L: [
       { w: 'saw', g: 0.7 },
       { w: 'sq', o: -12, pw: 0.45, pwm: 0.12, g: 0.3 }
@@ -1168,22 +1168,22 @@ const HOOK2 = {
   },
   /* v1.331 Wim: four more warm and airy hook sounds. Warm = low resonance, the filter only gently opens; airy = soft attack, open top,
      lots of chorus and plate, a partner that adds shimmer or breath rather than weight */
-  silkpoly: { n: 'SILK POLY', era: 'm', out: 0.5, L: [{ w: 'saw', u: 2, det: 5, wid: 0.6, g: 0.65 }, { w: 'tri', o: 12, g: 0.3 }],
+  silkpoly: { n: 'SILK POLY', era: 'm', out: 0.568 /* v1.516 level from hook-sounds render */, L: [{ w: 'saw', u: 2, det: 5, wid: 0.6, g: 0.65 }, { w: 'tri', o: 12, g: 0.3 }],
     cut: 2200, kt: 0.5, res: 0.08, drv: 0.15, fe: 0.8, fa: 0.03, fd: 0.6, fs: 0.6, a: 0.02, d: 0.6, s: 0.6, r: 0.4, vel: 0.5, drift: 0.35, cho: 0.6, pl: 0.45, lp: 4.5, fb: 'juno' },
-  glowkeys: { n: 'GLOW KEYS', era: 'm', out: 0.5, L: [{ w: 'fm', fr: 1, fi: 0.45, fie: 1.2, g: 0.7 }, { w: 'sin', o: 12, g: 0.25 }],
+  glowkeys: { n: 'GLOW KEYS', era: 'm', out: 0.435 /* v1.516 level from hook-sounds render */, L: [{ w: 'fm', fr: 1, fi: 0.45, fie: 1.2, g: 0.7 }, { w: 'sin', o: 12, g: 0.25 }],
     cut: 4000, kt: 0.3, drv: 0.1, fe: 0.5, fd: 0.3, fs: 0.4, a: 0.003, d: 0.9, s: 0.2, r: 0.45, vel: 0.6, drift: 0.25, cho: 0.5, pl: 0.45, lp: 4.5, fb: 'rhodes' },
-  breathlead: { n: 'BREATH LEAD', era: 'c', out: 0.5, L: [{ w: 'tri', u: 2, det: 4, wid: 0.4, g: 0.7 }, { w: 'sin', o: 12, g: 0.3 }],
+  breathlead: { n: 'BREATH LEAD', era: 'c', out: 0.397 /* v1.516 level from hook-sounds render */, L: [{ w: 'tri', u: 2, det: 4, wid: 0.4, g: 0.7 }, { w: 'sin', o: 12, g: 0.3 }],
     cut: 3000, kt: 0.4, res: 0.05, drv: 0.2, fe: 0.6, fa: 0.06, fd: 0.5, fs: 0.7, a: 0.04, d: 0.5, s: 0.8, r: 0.3, vel: 0.6, vib: 0.1, vd: 0.3, vr: 5, gl: 0.04, drift: 0.4, cho: 0.4, pl: 0.5, lp: 4.5, fb: 'sine' },
   softhorns: { n: 'SOFT HORNS', era: 'c', out: 0.5, L: [{ w: 'saw', u: 2, det: 6, wid: 0.5, g: 0.65 }, { w: 'tri', o: -12, g: 0.25 }],
     cut: 900, kt: 0.7, res: 0.1, drv: 0.25, fe: 0.9, fa: 0.08, fd: 0.5, fs: 0.6, a: 0.05, d: 0.5, s: 0.85, r: 0.3, vel: 0.8, vib: 0.06, vd: 0.45, drift: 0.45, cho: 0.4, pl: 0.4, lp: 3.8, fb: 'brass' },
   /* v1.332 Wim: four sounds really different from the rest. Nothing else in the list has a hard-sync tear, a steel pan's
      inharmonic ring, a pure disco whistle or an envelope-wah quack */
-  synclead: { n: 'SYNC LEAD', era: 'c', out: 0.5, L: [{ w: 'sync', g: 0.7 }, { w: 'sq', o: -12, pw: 0.5, g: 0.25 }], sy: 1.6, sye: 1.2,
+  synclead: { n: 'SYNC LEAD', era: 'c', out: 0.659 /* v1.516 level from hook-sounds render */, L: [{ w: 'sync', g: 0.7 }, { w: 'sq', o: -12, pw: 0.5, g: 0.25 }], sy: 1.6, sye: 1.2,
     cut: 3500, kt: 0.4, res: 0.15, drv: 0.35, fe: 0.8, fa: 0.002, fd: 0.35, fs: 0.3, a: 0.003, d: 0.4, s: 0.75, r: 0.15, vel: 0.7, vib: 0.08, vd: 0.4, gl: 0.03, drift: 0.3, cho: 0.25, pl: 0.3, lp: 3.5, fb: 'sync' },
-  steelpan: { n: 'STEEL DRUM', era: 'c', out: 0.5, L: [{ w: 'fm', fr: 3.03, fi: 0.9, fie: 1.8, g: 0.7 }, { w: 'sin', o: 12, g: 0.22 }],
+  steelpan: { n: 'STEEL DRUM', era: 'c', out: 0.82 /* v1.516 level from hook-sounds render */, L: [{ w: 'fm', fr: 3.03, fi: 0.9, fie: 1.8, g: 0.7 }, { w: 'sin', o: 12, g: 0.22 }],
     cut: 6000, kt: 0.2, drv: 0.1, fe: 0.4, fd: 0.1, fs: 0, a: 0.001, d: 0.55, s: 0, r: 0.3, vel: 0.6, drift: 0.2, cho: 0.2, pl: 0.4, lp: 4, fb: 'pluck' },
-  whistle: { n: 'DISCO WHISTLE', era: 'c', out: 0.45, L: [{ w: 'sin', o: 12, g: 0.8 }, { w: 'tri', o: 24, g: 0.08 }],
-    cut: 8000, kt: 0.1, a: 0.015, d: 0.3, s: 0.9, r: 0.12, vel: 0.4, vib: 0.22, vd: 0.15, vr: 6.2, gl: 0.08, drift: 0.2, cho: 0.15, pl: 0.45, lp: 5, fb: 'sine' },
+  whistle: { n: 'DISCO WHISTLE', era: 'c', out: 0.19 /* v1.516 level from hook-sounds render */, L: [{ w: 'sin', o: 12, g: 0.8 }, { w: 'tri', o: 24, g: 0.08 }, { w: 'noise', g: 0.06 }], /* v1.516 breath, less pure-sine cheeze */
+    cut: 8000, kt: 0.1, a: 0.015, d: 0.3, s: 0.65, r: 0.12, vel: 0.4, vib: 0.22, vd: 0.15, vr: 6.2, gl: 0.08, drift: 0.2, cho: 0.15, pl: 0.45, lp: 5, fb: 'sine' },
   quack: { n: 'WAH QUACK', era: 'c', out: 0.5, L: [{ w: 'sq', pw: 0.3, g: 0.65 }, { w: 'saw', o: -12, g: 0.3 }],
     cut: 500, kt: 0.5, res: 0.68, drv: 0.4, fe: 3.2, fa: 0.025, fd: 0.16, fs: 0.15, a: 0.002, d: 0.3, s: 0.4, r: 0.1, vel: 0.9, drift: 0.3, cho: 0.15, pl: 0.2, lp: 3.5, fb: 'square' },
   pSub: {
