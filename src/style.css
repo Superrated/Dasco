@@ -6914,3 +6914,5 @@ header button { font-size: 13px; }
 #sheet .box .row { flex: 1; align-items: stretch; }
 #sheet .box .row button { height: 100%; }
 .card { width: 100%; }
+@keyframes ballspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+#welcome .wlball { animation: ballspin 12s linear infinite; }
