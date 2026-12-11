@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.562';
+const VERSION = '1.563';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15632,6 +15632,13 @@ function coherencePass(P, k) {
     /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
        The loop breathes: statement, statement, space, answer. */
     if (i % 4 === 2 && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB')) b.strings = false;
+    /* v1.563 Wim arrangement/transitions: packs keep distinct shapes (arc = guardrails only),
+       peak count follows track length (form), fills consistent per pack at phrase ends only,
+       no noise sweeps (string fall/tremolo/filter joins), drop gap by pack. */
+    if (i !== 3 && i !== 7) {
+      b.tomFill = false;
+      b.roll = false;
+    }
     if (id === 'peak' && i !== 3 && i !== 7) {
       b.tomFill = false;
       b.roll = false;
