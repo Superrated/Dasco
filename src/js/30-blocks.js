@@ -251,6 +251,13 @@ function coherencePass(P, k) {
     /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
        The loop breathes: statement, statement, space, answer. */
     if (i % 4 === 2 && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB')) b.strings = false;
+    /* v1.563 Wim arrangement/transitions: packs keep distinct shapes (arc = guardrails only),
+       peak count follows track length (form), fills consistent per pack at phrase ends only,
+       no noise sweeps (string fall/tremolo/filter joins), drop gap by pack. */
+    if (i !== 3 && i !== 7) {
+      b.tomFill = false;
+      b.roll = false;
+    }
     if (id === 'peak' && i !== 3 && i !== 7) {
       b.tomFill = false;
       b.roll = false;
