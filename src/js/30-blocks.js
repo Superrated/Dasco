@@ -238,6 +238,12 @@ function coherencePass(P, k) {
       b.strings = false;
     }
     if (id === 'grvA' && i < 4) b.hook = false;
+    /* v1.518 coherence 4-6 (pack-songs v1.516): VERSE B was denser than HOOK, and runShape 'add' switched the
+       whole block to groove B (repeat variation 0.99: a section sharing nothing with itself).
+       Verse B ceiling: strings sit out the first half, so HOOK is where the band steps forward.
+       Identity: groove B answers in the second half only; the first half stays the section you know. */
+    if (id === 'grvB' && i < 4) b.strings = false;
+    if (b.run === 'add' && i < 4) b.groove = 'A';
     if (id === 'peak' && i !== 3 && i !== 7) {
       b.tomFill = false;
       b.roll = false;
