@@ -8386,7 +8386,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.511';
+const VERSION = '1.512';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -38851,12 +38851,12 @@ function devWavSheet() {
   });
 }
 
-/* v1.511 RENDER ALL HOOK SOUNDS (dev, MENU): every hook sound, 4 bars each over the same dealt groove
-   (drums + bass + hook), concatenated into one WAV with a timestamp list, for sound analysis. */
+/* v1.512 RENDER ALL HOOK SOUNDS (dev, MENU): every hook sound as one short note + one long note (A5),
+   concatenated into one WAV with a timestamp list, for sound analysis. Short enough to actually send. */
 function devHookSheet() {
   sheet(b => {
     b.classList.add('revbox');
-    const say = el('p', 'revsay', SOUNDS.lead.length + ' hook sounds, 4 bars each over drums + bass, one WAV plus timestamps.');
+    const say = el('p', 'revsay', SOUNDS.lead.length + ' hook sounds: one short note + one long note each, one WAV plus timestamps.');
     const go = btn(
       '🎺 RENDER HOOK SOUNDS',
       async () => {
@@ -38865,28 +38865,40 @@ function devHookSheet() {
         if (!REV) REV = { open: false };
         const keep = revTake();
         const pcm = [],
-          lines = ['Disco Dasco v' + VERSION + ' · hook sounds · 4 bars each · ' + new Date().toISOString().slice(0, 10), ''];
+          lines = ['Disco Dasco v' + VERSION + ' · hook sounds · short + long note each · ' + new Date().toISOString().slice(0, 10), ''],
+          SEC = 3;
         try {
-          revDeal(13000, PACKS[0], true);
-          S.mode = 'walk';
-          S.plan = null;
-          S.bpm = 120;
-          PL.forEach(p => { S.players[p].mute = !['drums', 'bass', 'lead'].includes(p); });
-          const barSec = (4 * 4 * 60) / S.bpm;
+          if (S.playing) stop();
           for (let i = 0; i < SOUNDS.lead.length; i++) {
             const [id, name] = SOUNDS.lead[i];
             say.textContent = 'Rendering ' + name + ' (' + (i + 1) + ' of ' + SOUNDS.lead.length + ')…';
-            await new Promise(r => setTimeout(r, 30));
+            await new Promise(r => setTimeout(r, 10));
+            try { dropMI(); } catch (e) { quiet(e); }
+            try { if (ctx && !OFFCTX) ctx.close(); } catch (e) { quiet(e); }
+            ctx = null;
+            for (const k in M) delete M[k];
+            OFFBUSY = true;
+            OFFCTX = new OfflineAudioContext(2, 48000 * SEC, 48000);
+            ensureAudio();
+            await new Promise(r => setTimeout(r, 60));
             setSnd('lead', id);
-            const R = await exportFast('devhook');
-            if (!R || !R.taps || !R.taps[0]) throw new Error(name + ' did not render');
-            const chunks = R.taps[0][1].chunks.slice(1);
-            chunks.forEach(c => pcm.push(c));
-            const at = i * barSec,
+            const tap = stemTap(M.out, 0, 48000, 48000 * SEC);
+            leadNote(0.1, 72, 0.3, 0, {});
+            leadNote(1.2, 72, 1.6, 0, {});
+            await OFFCTX.startRendering();
+            tap.stop();
+            await Promise.race([tap.end, new Promise(r => setTimeout(r, 2000))]);
+            tap.chunks.slice(1).forEach(c => pcm.push(c));
+            OFFCTX = null;
+            ctx = null;
+            for (const k in M) delete M[k];
+            const at = i * SEC,
               mm = Math.floor(at / 60),
               ss = String(Math.floor(at % 60)).padStart(2, '0');
             lines.push(mm + ':' + ss + '  ' + name + ' (' + id + ')');
           }
+          OFFBUSY = false;
+          try { ensureAudio(); } catch (e) { quiet(e); }
           const dataLen = pcm.reduce((a, c) => a + c.length, 0),
             head = new DataView(new ArrayBuffer(44)),
             w = (o, s) => { for (let i = 0; i < s.length; i++) head.setUint8(o + i, s.charCodeAt(i)); };
@@ -38920,6 +38932,8 @@ function devHookSheet() {
         } catch (e) {
           say.textContent = 'Rendering stopped: ' + ((e && e.message) || e);
           go.disabled = false;
+          OFFBUSY = false;
+          try { ensureAudio(); } catch (err) { quiet(err); }
         } finally {
           try { revGive(keep); } catch (e) { quiet(e); }
           REV = hadRev;
