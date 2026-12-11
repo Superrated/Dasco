@@ -1368,6 +1368,81 @@ function devLoopsSheet() {
 }
 
 
+/* v1.506 RENDER 10 WAV GROOVES (dev, MENU): ten dealt 8-bar grooves as WAV mixes plus info.txt, for audio
+   analysis (the MIDI renders cannot show balance, masking or tone). First card each part, pack rotating. */
+function devWavSheet() {
+  sheet(b => {
+    b.classList.add('revbox');
+    const say = el('p', 'revsay', '10 grooves, 8 bars each, WAV mix per groove plus info.txt, in one zip. Takes a while: real audio rendering.');
+    const go = btn(
+      '🔊 RENDER 10 WAV GROOVES',
+      async () => {
+        go.disabled = true;
+        const hadRev = REV;
+        if (!REV) REV = { open: false };
+        const keep = revTake();
+        const files = [],
+          lines = ['Disco Dasco v' + VERSION + ' · 10 WAV grooves · 8 bars each · ' + new Date().toISOString().slice(0, 10), ''];
+        try {
+          for (let i = 1; i <= 10; i++) {
+            const pk = PACKS[(i - 1) % PACKS.length];
+            say.textContent = 'Rendering groove ' + i + ' of 10 (' + pk.n + ')…';
+            await new Promise(r => setTimeout(r, 30));
+            revDeal(11000 + i * 131, pk, true);
+            S.mode = 'walk';
+            S.plan = null;
+            const info = {
+              pack: pk.n, packId: pk.id, bpm: S.bpm, key: keyLabel(), scale: S.scale,
+              swing: Math.round(swing() * 100), slots: (S.slots || []).slice(),
+              cards: REV_PARTS.map(p => {
+                const c = S.walk.cur[p] || {};
+                const snd = (SOUNDS[p] || []).find(q => q[0] === sndId(p));
+                return REV_PNAME[p] + ': ' + (c.title || '-') + (snd ? ' / ' + snd[1] : '');
+              })
+            };
+            const R = await exportFast('devloop');
+            if (!R || !R.taps || !R.taps[0]) throw new Error('groove ' + i + ' did not render');
+            const name = String(i).padStart(2, '0') + '-' + info.packId + '-' + info.bpm + 'bpm.wav';
+            files.push(R.taps[0][1].file(name));
+            lines.push(
+              name + ' · ' + info.pack + ' · ' + info.bpm + ' BPM · ' + info.key + ' · ' + info.scale + ' · swing ' + info.swing + ' · chords [' + info.slots.join(',') + ']',
+              ...info.cards.map(c => '  ' + c),
+              ''
+            );
+          }
+          files.push(fileOf('info.txt', new TextEncoder().encode(lines.join('\n'))));
+          const zip = makeZipParts(files),
+            zname = 'disco-dasco-10-wav-grooves-v' + VERSION + '.zip';
+          say.textContent = 'Ready: ' + zname + ' (' + Math.round(zip.size / 1024 / 1024 * 10) / 10 + ' MB). Save it and send it over.';
+          b.append(
+            btn('⬇ SAVE ZIP', async () => {
+              try { await saveFile(zip, zname); say.textContent = 'Saved ' + zname; }
+              catch (e) { say.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.'; }
+            }, 'gold'),
+            btn('SHARE ZIP', async () => {
+              try {
+                const f = new File([zip], zname, { type: 'application/zip' });
+                if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Disco Dasco 10 WAV grooves' });
+                else say.textContent = 'Sharing files is not possible in this browser. Use SAVE ZIP.';
+              } catch (e) {
+                if (!e || e.name !== 'AbortError') say.textContent = 'Could not share here. Use SAVE ZIP.';
+              }
+            })
+          );
+        } catch (e) {
+          say.textContent = 'Rendering stopped: ' + ((e && e.message) || e);
+          go.disabled = false;
+        } finally {
+          try { revGive(keep); } catch (e) { quiet(e); }
+          REV = hadRev;
+        }
+      },
+      'gold'
+    );
+    b.append(el('h2', '', 'RENDER 10 WAV GROOVES'), say, go, row(btn('CLOSE', closeSheet)));
+  });
+}
+
 /* v1.498 RENDER PACK SONGS (dev, MENU): every pack's whole song (CLASSIC form, a dealt groove per pack) as one
    MIDI file per pack plus info.txt with the section order, to measure song coherence the way the 50 loops measure
    grooves: parts per section, density curve, transition stacks, hook presence. Planned offline, no audio rendered. */
@@ -1401,7 +1476,11 @@ function devSongsSheet() {
               bars = F.length * 8;
               S.jumpPos = 0;
               S.blk = F[0];
+              S.songPos = 0;
               S.visits = {};
+              S.curBar = null;
+              S.plan = blockPlan(F[0], 0); /* v1.506 explicit: the v1.504 render had every section at full band, the plan never took */
+              S.pbar = -1;
               info = {
                 pack: pk.n,
                 packId: pk.id,

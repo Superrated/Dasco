@@ -809,7 +809,7 @@ async function exportFast(kind, clip) {
     expBar(null);
     throw new Error('fast render failed');
   }
-  if (clip) {
+  if (clip || kind === 'devloop') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip */
     MREC = null;
     return { taps, len };
   }
