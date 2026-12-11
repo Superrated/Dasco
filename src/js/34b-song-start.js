@@ -1,8 +1,7 @@
-/* ---------- v1.485 THE WAY INTO A SONG (Wim): first pick one of 4 song packs that fit your groove, then choose the big moments with a
-   sound preview each (the BUILD-UP into the hook, the LANDING on it, the BREAK), then the song screen with its blocks.
-   A tap on a pack or a moment picks it and plays it in your song, so you choose by ear. The moments are the song's own (S.songMv):
-   every block uses them unless a block tile says otherwise, and changing the pack starts them afresh. ⚙ PACK DETAILS keeps the full
-   pack sheet (its dials, PACK MOVES); LENGTH sets the song's length. ---------- */
+/* ---------- v1.485 THE WAY INTO A SONG (Wim): SONG starts on two full-screen tabs before ARRANGE and MIX. PACK: one of 4 song packs that
+   fit your groove (with the song's shape on each card). MOMENTS: the pack's big moments in three strengths each (variations of the pack,
+   its own dials). A tap picks it and plays it in your song, so you choose by ear. ⚙ PACK DETAILS keeps the full pack sheet; LENGTH sets
+   the song's length. ---------- */
 
 /* the 4 packs: your STYLE's own first, then the packs of the same era, then any */
 function songPackChoices() {
@@ -13,41 +12,22 @@ function songPackChoices() {
   PACKS.forEach(p => L.length < 4 && !L.includes(p.id) && L.push(p.id));
   return L.slice(0, 4);
 }
-/* the song's own pick for a moment, over the pack's */
+/* v1.485 Wim: the moments are variations of the song pack. Each is one of the pack's own dials (PK_KN: VIBE, BUILD, BREAK, MOVES) at three
+   strengths: less, the pack as it is (★), more. A tap sets it and plays that moment in your song */
 const SONG_MV = [
-  ['build', 'BUILD-UP', 'into the hook and the peak'],
-  ['drop', 'LANDING', 'on the hook and the peak'],
-  ['brk', 'BREAK', 'the middle of the song']
+  ['vibe', 'THE FEEL', 'the whole song', [1, 2, 3]],
+  ['build', 'BUILD-UP', 'into the hook and the peak', [1, 2, 3]],
+  ['brk', 'BREAK', 'the middle of the song', [1, 2, 3]],
+  ['moves', 'MOVES', 'the pack’s tricks', [1, 2, 3]]
 ];
-let _smvKey = '',
-  _smvPk = null;
-function songMvPack(pk) {
-  const M = S.songMv;
-  if (!pk || !M || !Object.keys(M).length) return pk;
-  const key = pk.id + JSON.stringify(M);
-  if (_smvKey === key && _smvPk) return _smvPk;
-  const o = { ...pk };
-  if (M.build) o.build = [M.build, M.build];
-  if (M.drop) o.drop = [M.drop, M.drop];
-  if (M.brk) o.brk = M.brk;
-  _smvKey = key;
-  _smvPk = o;
-  return o;
-}
-/* three options for a moment: the pack's own (★), then two from the packs of its era, then from any pack */
-function songMvOptions(f) {
-  const pk = PACK_BY[S.pack];
-  if (!pk) return [];
-  const own = f === 'brk' ? pk.brk : pk[f][0],
-    pool = [];
-  const take = list =>
-    list.forEach(p => {
-      const v = f === 'brk' ? p.brk : p[f] && p[f][0];
-      if (v && v !== own && !pool.includes(v) && (f !== 'brk' || BRK_PARTS[v])) pool.push(v);
-    });
-  take(PACKS.filter(p => p.era === pk.era && p.id !== pk.id));
-  take(PACKS);
-  return [own, ...pool.slice(0, 2)];
+/* what the pack's own move is, said under the row */
+function songMvOwn(f) {
+  const pk = curPack();
+  if (!pk) return '';
+  if (f === 'build') return mvName(pk.build[0]);
+  if (f === 'brk') return BRK_NAME[pk.brk] || mvName(pk.brk);
+  if (f === 'moves') return '';
+  return pk.d.split(':')[0];
 }
 const BRK_NAME = {
   discoBreak: 'drums, congas + bass',
@@ -63,112 +43,134 @@ const BRK_NAME = {
   melody: 'chords + hook',
   topsOnly: 'hats + congas'
 };
-const songMvName = (f, v) => (f === 'brk' ? BRK_NAME[v] || mvName(v) : mvName(v));
-function songMvNow(f) {
-  const pk = curPack();
-  return !pk ? null : f === 'brk' ? pk.brk : pk[f][0];
-}
-/* hear a moment where it happens in your song: the build and the landing from 4 bars before the hook; the break from its start */
+/* hear a moment where it happens in your song: the feel and the build from 4 bars before the hook; the break from its start; the
+   moves on the second time a groove block comes round */
 function songMvHear(f) {
   try {
     buildBlocks();
   } catch (e) {
     quiet(e);
   }
+  const F = songOrder();
   if (f === 'brk') {
-    const i = songOrder().indexOf(5);
-    if (i >= 0) songJump(i, { fromBar: 1, bars: 8 });
-    return;
+    const i = F.indexOf(5);
+    if (i >= 0) return songJump(i, { fromBar: 1, bars: 8 });
+  }
+  if (f === 'moves') {
+    const i = F.findIndex((k, j) => [2, 3, 4].includes(k) && F.indexOf(k) < j);
+    if (i >= 0) return songJump(i, { fromBar: 1, bars: 8 });
   }
   audPlay('hook');
 }
-function songSet(f, v) {
-  S.songMv = { ...(S.songMv || {}) };
-  if (v == null || v === (f === 'brk' ? PACK_BY[S.pack].brk : PACK_BY[S.pack][f][0])) delete S.songMv[f];
-  else S.songMv[f] = v;
+function songSet(f, lv) {
+  S.pkKn = S.pkKn || {};
+  const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
+  o[f] = lv;
   S.plan = null;
+  try {
+    topLiftSet();
+  } catch (e) {
+    quiet(e);
+  }
   saveSoon();
 }
+/* v1.485 Wim: full-screen tabs, like the groove's layers: PACK and MOMENTS are the first two SONG tabs (before ARRANGE and MIX) */
 function songStartSheet(step) {
   ensureAudio();
   if (step === 2 && !S.pack) step = 1;
-  sheet(b => {
-    b.classList.add('ssbox');
-    if (step !== 2) {
-      b.append(
-        el('h2', '', 'PICK A SONG PACK'),
-        el('p', 'sssay', 'How your groove becomes a song. Tap one to hear it.')
-      );
-      const g = el('div', 'ssgrid');
-      songPackChoices().forEach(id => {
-        const p = PACK_BY[id],
-          x = el('button', 'sscard' + (S.pack === id ? ' on' : ''));
-        x.append(el('b', '', p.n), el('small', '', p.d.split(':')[0]));
-        x.addEventListener('click', () => {
-          if (S.pack !== id) {
-            if (S.playing) stop();
-            setPack(id);
-            S.songMv = null;
-            S.selAt = null;
-          }
-          saveSoon();
-          songMvHear('drop');
-          songStartSheet(1);
-        });
-        g.append(x);
+  if (typeof closeSheet === 'function' && $('#sheet') && !$('#sheet').hidden) closeSheet();
+  S.songView = step === 2 ? 'mom' : 'pack';
+  if (S.mode !== 'track') enterTrack();
+  songTabsUI();
+  saveSoon();
+}
+function songStartDraw(b, step) {
+  if (step === 2 && !S.pack) step = 1;
+  b.classList.add('ssv');
+  const redraw = () => songViewDraw();
+  if (step !== 2) {
+    b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song. Tap one to hear it.'));
+    const g = el('div', 'ssgrid');
+    songPackChoices().forEach(id => {
+      const p = PACK_BY[id],
+        x = el('button', 'sscard' + (S.pack === id ? ' on' : ''));
+      x.append(el('b', '', p.n), el('small', '', p.d));
+      /* v1.485 Wim: the song's shape on the card, as the old PACK cards had it (packPrev) */
+      try {
+        x.append(packPrev({ pk: id }));
+      } catch (e) {
+        quiet(e);
+      }
+      x.addEventListener('click', () => {
+        if (S.pack !== id) {
+          if (S.playing) stop();
+          setPack(id);
+          S.selAt = null;
+        }
+        saveSoon();
+        songMvHear('drop');
+        redraw();
       });
-      const nx = btn('NEXT: THE BIG MOMENTS ▸', () => songStartSheet(2), 'gold');
-      nx.disabled = !S.pack;
-      b.append(
-        g,
-        row(
-          btn('ALL PACKS', () => packSheet()),
-          nx
-        )
-      );
-      return;
-    }
-    const pk = PACK_BY[S.pack];
-    b.append(
-      el('h2', '', pk.n),
-      el('p', 'sssay', 'Choose the big moments. Each tap plays it in your song. ★ is the pack’s own.')
-    );
-    SONG_MV.forEach(([f, lab, where]) => {
-      const now = songMvNow(f),
-        r = el('div', 'ssrow');
-      songMvOptions(f).forEach((v, i) => {
-        const x = btn((i ? '' : '★ ') + songMvName(f, v).toUpperCase(), () => {
-          songSet(f, v);
-          songMvHear(f);
-          songStartSheet(2);
-        });
-        if (v === now) x.classList.add('on');
-        r.append(x);
-      });
-      b.append(el('p', 'sslab', lab + ' · ' + where), r);
+      g.append(x);
     });
-    const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
-    b.append(
+    const nx = btn('NEXT: THE BIG MOMENTS ▸', () => songStartSheet(2), 'gold');
+    nx.disabled = !S.pack;
+    const ft = el('div', 'ssfoot');
+    ft.append(
       row(
-        btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(() => songStartSheet(2))),
-        btn('⚙ PACK DETAILS', () => packSheet())
-      ),
-      row(
-        btn('◂ PACKS', () => songStartSheet(1)),
-        btn(
-          'TO THE SONG ▸',
-          () => {
-            closeSheet();
-            try {
-              buildBlocks();
-              refresh();
-            } catch (e) {
-              quiet(e);
-            }
-          },
-          'gold'
-        )
+        btn('ALL PACKS', () => packSheet()),
+        nx
       )
     );
+    b.append(g, ft);
+    return;
+  }
+  const pk = PACK_BY[S.pack];
+  b.append(
+    el('h2', '', pk.n),
+    el('p', 'sssay', 'Make the pack yours: less, ★ as the pack, or more. Each tap plays it in your song.')
+  );
+  const mid = el('div', 'ssmid');
+  SONG_MV.forEach(([f, lab, where, L]) => {
+    const now = pkKn(f),
+      W = PK_KN.find(q => q[0] === f)[2],
+      r = el('div', 'ssrow');
+    L.forEach(lv => {
+      const x = btn((lv === 2 ? '★ ' : '') + W[lv], () => {
+        songSet(f, lv);
+        songMvHear(f);
+        redraw();
+      });
+      if (lv === now) x.classList.add('on');
+      r.append(x);
+    });
+    mid.append(el('p', 'sslab', lab + ' · ' + (songMvOwn(f) || where)), r);
   });
+  const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
+  const ft = el('div', 'ssfoot');
+  b.append(mid, ft);
+  ft.append(
+    row(
+      btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(() => (closeSheet(), redraw()))),
+      btn('⚙ PACK DETAILS', () => packSheet())
+    ),
+    row(
+      btn('◂ PACKS', () => songStartSheet(1)),
+      btn(
+        'TO THE SONG ▸',
+        () => {
+          S.songView = 'arr';
+          try {
+            buildBlocks();
+          } catch (e) {
+            quiet(e);
+          }
+          songTabsUI();
+          refresh();
+          saveSoon();
+        },
+        'gold'
+      )
+    )
+  );
 }

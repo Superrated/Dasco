@@ -6412,17 +6412,17 @@ header #bMenu {
 }
 
 /* v1.485 the way into a song: 4 pack cards, then the big moments */
-#box.ssbox .sssay {
+.ssv .sssay {
   margin: 0 0 8px;
   opacity: 0.85;
 }
-#box .ssgrid {
+.ssv .ssgrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-bottom: 10px;
 }
-#box .sscard {
+.ssv .sscard {
   min-height: 96px;
   text-align: left;
   display: flex;
@@ -6431,39 +6431,87 @@ header #bMenu {
   gap: 4px;
   padding: 10px;
 }
-#box .sscard b {
+.ssv .sscard b {
   font-size: 15px;
   letter-spacing: 0.03em;
 }
-#box .sscard small {
+.ssv .sscard small {
   font-size: 11px;
   opacity: 0.8;
   text-transform: none;
   line-height: 1.25;
 }
-#box .sscard.on {
+.ssv .sscard.on {
   border-color: #e9b949;
   color: #e9b949;
 }
-#box .sslab {
+.ssv .sslab {
   margin: 6px 0 3px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   opacity: 0.85;
 }
-#box .ssrow {
+.ssv .ssrow {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
-#box .ssrow button {
+.ssv .ssrow button {
   min-height: 46px;
   padding: 4px;
   font-size: 11px;
   line-height: 1.15;
 }
-#box .ssrow button.on {
+.ssv .ssrow button.on {
   border-color: #e9b949;
   color: #e9b949;
+}
+#songView.ssv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#songView.ssv h2 {
+  margin: 4px 0 0;
+}
+#songView.ssv .ssgrid {
+  flex: 1;
+  grid-auto-rows: 1fr;
+  min-height: 0;
+}
+#songView.ssv .sscard {
+  min-height: 0;
+  justify-content: center;
+}
+#songView.ssv .sscard b {
+  font-size: 18px;
+}
+#songView.ssv .sscard small {
+  font-size: 12px;
+}
+#songView.ssv .ssmid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+#songView.ssv .ssrow button {
+  min-height: 56px;
+}
+#songView.ssv .ssfoot {
+  margin-top: auto;
+}
+#blkHead.sshide {
+  display: none !important;
+}
+.ssv .sscard .wprev {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+}
+.ssv .sscard .wprev svg {
+  width: 100%;
+  height: 34px;
 }

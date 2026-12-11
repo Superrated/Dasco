@@ -355,7 +355,7 @@ function packTags(id) {
 function packSheet() {
   sheet(b => {
     const pk = curPack() || PACKS[0],
-      i = PACKS.indexOf(PACK_BY[pk.id]); /* v1.485 curPack() may carry the song's own moments */
+      i = PACKS.indexOf(pk);
     if (!curPack()) setPack(pk.id);
     const go = d => {
       clearTimeout(_audT);

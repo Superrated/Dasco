@@ -29,12 +29,14 @@ function flagsClear() {
     S[k] = k === 'keysLift' || k === 'keysTop' ? null : false;
   });
   delete S.packMoves;
+  delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
 }
 const SONG_KEYS = [
   ...GROOVE_FLAGS,
   'smpPadPat',
   'pumpSet',
   'packMoves',
+  'pkKn',
   'chordRate',
   'gtrShape',
   'gtrAmp',
@@ -43,7 +45,6 @@ const SONG_KEYS = [
   'blkSet',
   'tileSet',
   'voxPlan',
-  'songMv',
   'voxManual',
   'form',
   'fadeOut',

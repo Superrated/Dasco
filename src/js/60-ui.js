@@ -598,7 +598,7 @@ function enterTrack() {
   const fresh = S.mode !== 'track';
   S.mode = 'track';
   /* v1.459 the song pack is picked here now (no PACK step on BUILD): a groove without one opens the pack picker on the way in */
-  if (fresh && !S.pack && !navigator.webdriver) setTimeout(() => songStartSheet(1), 350); /* v1.485 the way into a song */
+  if (fresh && !S.pack) S.songView = 'pack'; /* v1.485 the way into a song starts on the PACK tab */
   /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
   if (fresh) {
     try {
@@ -647,6 +647,8 @@ function songTabsUI() {
   const arr = v === 'arr' || S.mode !== 'track';
   $('#blocks').hidden = !arr;
   $('#blkPanel').hidden = !arr;
+  /* v1.485 PACK and MOMENTS are full screen: no block header there */
+  $('#blkHead').classList.toggle('sshide', !arr && v !== 'mix');
   $('#songView').hidden = arr;
   if (!arr) songViewDraw();
 }
@@ -657,7 +659,9 @@ function voxGainNow() {
 function songViewDraw() {
   const box = $('#songView');
   box.textContent = '';
-  if (S.songView !== 'arr') mixView(box);
+  box.classList.remove('ssv');
+  if (S.songView === 'pack' || S.songView === 'mom') songStartDraw(box, S.songView === 'mom' ? 2 : 1);
+  else if (S.songView !== 'arr') mixView(box);
 }
 const MIXP = [...PL, 'smp', 'vox'];
 const MIXL = { smp: 'SAMPLE', vox: 'VOCALS' };
