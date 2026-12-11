@@ -332,8 +332,7 @@ function fitScore(c, pat) {
   /* v1.513 card audit: ARP-role hooks are comping (up to 16 notes/bar), not melody; they count in the budget */
   const arpHook = c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP';
   if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 20) x -= 0.1 * (total - 20); /* v1.529 Wim: grooves try to do too much at once; budget 24->20 */
-  if (c.p === 'keys' && reached('chank') && pl.chank.pat && per(pl.chank.pat) > 8)
-    x -= 0.9 * overlap(onsets(pat), onsets(pl.chank.pat, e => e.k === 'R' || e.k === 'r' || e.ln != null));
+  /* v1.619 Wim: chord stabs stay when guitar plays */
   if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
   /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
      keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
