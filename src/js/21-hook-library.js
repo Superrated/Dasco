@@ -3306,3 +3306,18 @@ HOOK_LIB.push(
 );
 /* v1.610 Wim: bad is bad, delete 1-2 star and 3-star-no-comment hooks */
 HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER|SUNDAY BEST|STARLIGHT|ONE-TWO|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE|PUSHED HITS|FUNK RIFF|BASS ANSWER|SPACE LEAD|HEY CALL|DISCO HOOK|PUSH STAB|BLEEP PAIRS|AFTER THE BEAT|THREE-NOTE|MONTUNO|ONE NOTE GALLOP|MOTIF ONE|UPSTAIRS/.test(h.t || '')));
+/* v1.611 bass-following hook variants (Wim liked these) */
+HOOK_LIB.push(
+  {n:'SHADOW ANSWER',r:'RIFF',d:'bass riff answered up high',mode:'chord',shadow:'answer',ev:[]},
+  {n:'SHADOW GLOW',r:'RIFF',d:'bass note held high, moving with bass',mode:'chord',shadow:'glow',ev:[]},
+  {n:'BASS STAIRS',r:'RIFF',d:'bass riff climbing octave',mode:'chord',shadow:'high',ev:[]},
+  {n:'BASS MIRROR',r:'RIFF',d:'bass riff mirrored high',mode:'chord',shadow:'stab',ev:[]},
+  {n:'OCTAVE SHADOW',r:'RIFF',d:'octave shadow of bass',mode:'chord',shadow:'high',ev:[]},
+  {n:'BASS CALL HIGH',r:'CALL',d:'bass call answered high',mode:'chord',shadow:'answer',ev:[]},
+  {n:'SHADOW POP',r:'RIFF',d:'short pops on bass accents',mode:'chord',shadow:'stab',ev:[]},
+  {n:'BASS RIDE',r:'RIFF',d:'riding the bassline high',mode:'chord',shadow:'glow',ev:[]},
+  {n:'SHADOW CHOP',r:'CALL',d:'chops in bass gaps',mode:'chord',shadow:'answer',ev:[]},
+  {n:'BASS SING',r:'MELODY',d:'bassline sung high',mode:'chord',shadow:'high',ev:[]},
+  {n:'SHADOW LINE',r:'LINE',d:'shadow line over bass',mode:'chord',shadow:'glow',ev:[]},
+  {n:'BASS ANSWER HIGH',r:'CALL',d:'answer in bass rests',mode:'chord',shadow:'answer',ev:[]}
+);
