@@ -418,7 +418,10 @@ function revDeal(seed, pk, human) {
     S.key = Math.floor(Math.random() * 12);
     const kc = dealKeys();
     pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
-    REV_PARTS.forEach(q => {
+    /* v1.571 whole-combination dealing (beam approximation): bass first, then hook/strings compete
+       fairly before keys/guitar spend the density budget. Runs at deal time only, never during
+       playback steps, small candidate set per part: no audio stutter risk. */
+    ['bass', 'lead', 'hstr', 'keys', 'chank', 'perc', 'drums'].forEach(q => {
       S.walk.step = WALK.indexOf(q);
       const D = dealFit(q);
       applyCard(D[0]); /* v1.505 the test deal picks the FIRST card, like a beginner: since v1.503 that is the best coherent choice, so the render measures the experience people actually get (human kept for callers) */
