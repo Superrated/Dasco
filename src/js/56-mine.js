@@ -54,14 +54,31 @@ function mineCard(p) {
       P = S.players[p];
     if (cur && (cur.sub === 'my pick' || cur.sub === 'yours') && P && !P.mute) {
       b.classList.add('on');
-      b.querySelector('small').textContent = 'playing: ' + cur.title;
+      b.querySelector('small').textContent = 'playing: ' + cur.title + ' · tap to tweak';
+      /* v1.482 Wim: a chosen MINE card could not be edited (a tap only opened the library again). Now it works like every card: tap the
+         one that plays to tweak it (✏ WRITE there changes its notes); ≡ LIBRARY in its corner picks another */
+      const lib = el('em', 'wtap wtapbig', '≡ LIBRARY');
+      lib.addEventListener('click', ev => {
+        ev.stopPropagation();
+        ensureAudio();
+        mineSheet(p);
+      });
+      b.append(lib);
     }
   }
   b.addEventListener('click', () => {
     ensureAudio();
+    if (b.classList.contains('on')) return mineTweak(p);
     mineSheet(p);
   });
   return b;
+}
+/* v1.482 the tweak view for the pattern you took from MINE, as for a dealt card tapped again */
+function mineTweak(p) {
+  S.wTweak = true;
+  refreshWalk();
+  const t = bandTip(p) || sgtHint(p) || tweakLine(p);
+  if (t) sgtSay(t);
 }
 /* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (chord rhythms you saved earlier stay under MY OWN) */
 const mineCanWrite = p => !!MINE_W[p] && p !== 'keys';

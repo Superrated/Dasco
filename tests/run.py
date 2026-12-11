@@ -246,6 +246,22 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def clip_is_the_build_into_the_drop(b, url):
+    """v1.482 🎧 MAKE A CLIP: a WAV of about 20 seconds, whole bars, the drop landing inside it and louder than the build before it,
+    a fade at both ends, and the app back as it was (mode, step, not playing)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{let sd0=5;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();for(const q of ['drums','bass','keys','lead','perc'])applyCard(deal(q)[0]);
+      const W=clipWindow(),mode=S.mode,step=S.walk.step;clipSheet();[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('MAKE THE CLIP')).click();
+      const w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<240&&!document.querySelector('#box audio');i++)await w(500);const au=document.querySelector('#box audio');if(!au)return {fail:1};
+      const d=new Int16Array(await (await fetch(au.src)).arrayBuffer(),44),sr=ctx.sampleRate,N=d.length/2,db=(a,z)=>{let q=0;for(let i=Math.floor(a*sr);i<Math.floor(z*sr);i++){const v=d[2*i]/32768;q+=v*v}return 10*Math.log10(q/((z-a)*sr)+1e-12)};
+      const bar=240/S.bpm;return {W,secs:N/sr,build:db(W.dropAt-bar*2,W.dropAt),drop:db(W.dropAt,W.dropAt+bar*2),edge:Math.max(Math.abs(d[0]),Math.abs(d[2*(N-1)])),back:S.mode===mode&&S.walk.step===step&&!S.playing}}''')
+    check(not r.get('fail'), 'no clip came out')
+    check(17 <= r['secs'] <= 24 and abs(r['secs'] / (240 / 1) * 0 + r['W']['bars'] - round(r['W']['bars'])) < 1e-9, f"length: {r}")
+    check(0 < r['W']['dropAt'] < r['secs'] - 4 and r['drop'] > r['build'] + 3, f"the drop lands inside and lifts: {r}")
+    check(r['edge'] < 400 and r['back'], f"fades and the app put back: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def mine_writes_what_the_cards_play(b, url):
     """MINE WRITE closes the gaps with the cards: bass slides and pops, a RIM lane, string moves (stab, swell, tremolo, fall), picked guitar notes,
     hooks in scale notes with figures, PASSING NOTES and ANSWER, SLIDE on hooks, and the ARP DESIGNER. START FROM WHAT I HAVE is a true copy. Everything fits."""
@@ -359,7 +375,7 @@ async def review_never_disturbs_the_groove(b, url):
       o.pats=['drums','bass','keys','chank','perc','lead','hstr'].every(p=>Q.some(x=>x.id.startsWith('pattern:'+p+':')));
       o.packs=PACKS.every(pk=>Q.filter(x=>x.id.startsWith('pack:'+pk.id+':')).length>=8);
       SOUNDS.bass.push(['zzfake','FAKE']);o.fresh=revQueue().some(x=>x.id==='sound:bass:zzfake');SOUNDS.bass.pop();
-      const seen=new Set(),ks=window.schedStep;let dbl=0;window.schedStep=function(t){const k=Math.round(t*1000);if(seen.has(k))dbl++;seen.add(k);return ks.call(this,t)};
+      const seen=new Set(),ks=window.schedStep,st0=window.start;let dbl=0;window.schedStep=function(t){const k=Math.round(t*1000);if(seen.has(k))dbl++;seen.add(k);return ks.call(this,t)};window.start=function(){if(!S.playing)seen.clear();return st0.apply(this,arguments)};/* v1.482 counted per play: a new start may land on a time an earlier play had planned ahead */
       reviewSheet('bass');await w(300);o.stopped=!S.playing;start();o.blocked=!S.playing;
       const it=revQueue().find(x=>x.id.startsWith('pattern:bass:'));REV.item=it.id;revDraw();revPlay(it,'ctx');await w(1200);o.plays=S.playing;
       revPlay(it,'solo');await w(700);o.solo=S.solo==='bass';

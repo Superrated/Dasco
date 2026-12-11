@@ -911,7 +911,6 @@ function schedStep(t) {
     if (x.bs === 0) {
       crash(x.t, 1);
       kick(x.t, 1, 1);
-      xpEarn('song'); /* v1.442 a song played to its end earns a stripe */
       try {
         keysNote(x.t, chordNotes(x.ci, 55), 12 * x.d, { vel: 0.1 });
         bassNote(x.t + x.f('bass'), bassRoot(x.ci) + 12 * kn('bass', 'oct', 0), 12 * x.d, { len: 2, tone: '0' });

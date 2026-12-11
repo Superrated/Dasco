@@ -108,7 +108,6 @@ function singSheet(again) {
         S.singHear = null;
         closeSheet();
         sgtSay('Kept! It loops in your groove now. Tap it to hear it, ✎ EDIT for its sound and where it plays.');
-        setTimeout(() => xpEarn('vocal'), 3500);
         refreshWalk();
       }, 'gold'),
       againB = btn('↻ AGAIN', () => {

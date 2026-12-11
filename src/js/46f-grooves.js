@@ -42,7 +42,6 @@ const SONG_KEYS = [
   'voxDb',
   'blkSet',
   'tileSet',
-  'snaps',
   'voxPlan',
   'voxManual',
   'form',
@@ -268,7 +267,6 @@ function crateSave(name) {
     } catch (e) {
       quiet(e);
     }
-    xpEarn('save');
   }
 }
 /* v1.0 strings pass: a groove saved before it (no strV) keeps the strings it was made with: the darker filter, its old level and the run at the end.

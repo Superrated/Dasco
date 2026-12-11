@@ -2494,24 +2494,13 @@ function menuSheet() {
     b.classList.add('menubox');
     b.append(
       el('h2', '', 'MENU'),
-      el('p', 'rankline', rankLine()),
       row(
         btn('＋ NEW GROOVE', () => newGrooveAsk(), 'gold'),
         btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')
       ),
       row(
         btn('MY GROOVES', () => libSheet('grooves')),
-        btn('🎬 MAKE A CLIP', () => clipSheet(), 'gold')
-      ),
-      row(
-        btn('🎲 TWIST', () => {
-          closeSheet();
-          twist();
-        }),
-        btn('📸 SNAPSHOTS', () => {
-          closeSheet();
-          snapToggle(true);
-        })
+        btn('🎧 MAKE A CLIP', () => clipSheet(), 'gold')
       ),
       /* v1.454 two buttons a row, so the menu never scrolls */
       row(

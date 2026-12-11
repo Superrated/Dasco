@@ -911,6 +911,8 @@ function pickCard(c) {
     quiet(e);
   }
   if (c.mine) {
+    /* v1.482 tapped again while it plays: tweak it, like any card */
+    if (S.players[c.p].spec && S.players[c.p].spec.ownN === c.mn && !S.players[c.p].mute) return mineTweak(c.p);
     const O = mineOwn(c.p).find(x => x.n === c.mn);
     if (O) {
       mineApply(c.p, O);

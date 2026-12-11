@@ -3,8 +3,7 @@
      chords and guitar, hook and strings. Each part's step lights up as it comes in and Sgt. Groove calls it out. A fresh app gets a groove
      dealt to your taste (the cards you pick most). Tapping anything that changes the groove lets the whole band in at once.
    2 THE NEXT MOVE GLOWS: after a pick, NEXT ▸ pulses, so it is always clear what to do next.
-   3 RANKS: finishing things earns stripes (saving a groove, an export, a kept vocal, a song played to its end). Sgt. Groove promotes you,
-     from RECRUIT to DISCO GENERAL. The rank is on the MENU. */
+   3 v1.482 RANKS removed (Wim: RECRUIT goes). */
 const WALKIN = [
   ['drums', 'perc'],
   ['bass'],
@@ -77,69 +76,6 @@ function nextGlow(on) {
   if (b) b.classList.toggle('nudge', !!on);
 }
 
-/* RANKS */
-const RANKS = [
-  [0, 'RECRUIT'],
-  [3, 'PRIVATE'],
-  [7, 'CORPORAL'],
-  [12, 'SERGEANT'],
-  [20, 'LIEUTENANT'],
-  [32, 'CAPTAIN'],
-  [48, 'MAJOR'],
-  [70, 'COLONEL'],
-  [100, 'DISCO GENERAL']
-];
-const XP_KEY = 'dd_xp';
-function xpGet() {
-  try {
-    return +localStorage.getItem(XP_KEY) || 0;
-  } catch (e) {
-    return 0;
-  }
-}
-function rankOf(xp) {
-  let r = RANKS[0];
-  for (const q of RANKS) if (xp >= q[0]) r = q;
-  return r;
-}
-function rankLine() {
-  const xp = xpGet(),
-    r = rankOf(xp),
-    nx = RANKS.find(q => q[0] > xp);
-  return '🎖 ' + r[1] + (nx ? ' · ' + (nx[0] - xp) + ' to ' + nx[1] : ' · top of the band');
-}
-const XP_SAY = {
-  save: ['Saved! It has its own record sleeve now. 🎬 MENU › MAKE A CLIP to show it off.', 'In the crate, sleeve and all. Nice work, soldier.'],
-  export: ['Exported! Play it loud.', 'Out the door and onto the dancefloor!'],
-  vocal: ['Your voice, in the mix. Respect.'],
-  song: ['Start to finish! That is a real track.', 'Full song! The crowd goes wild.']
-};
-const XP_PTS = { save: 2, export: 3, vocal: 1, song: 1 };
-const xpOnce = new Set();
-function xpEarn(what) {
-  if (what === 'song') {
-    if (xpOnce.has('song|' + S.loopName + S.pack)) return;
-    xpOnce.add('song|' + S.loopName + S.pack);
-  }
-  const was = xpGet(),
-    now = was + (XP_PTS[what] || 1),
-    r0 = rankOf(was),
-    r1 = rankOf(now);
-  try {
-    localStorage.setItem(XP_KEY, String(now));
-  } catch (e) {
-    quiet(e);
-  }
-  if (r1 !== r0) {
-    sgtSay('PROMOTED! You are now ' + r1[1] + '! 🎖');
-    try {
-      toast('🎖 ' + r1[1]);
-    } catch (e) {
-      quiet(e);
-    }
-  } else sgtSay(rnd(XP_SAY[what] || ['Nice!']));
-}
-
 /* 4 RECORD SLEEVES: every saved groove gets its own cover, made from its name, pack colour, tempo and key (the same groove, the same sleeve) */
 function sleeveSvg(x) {
   const s = (x && x.s) || {},
@@ -167,186 +103,95 @@ function sleeveSvg(x) {
   return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" fill="${bg}"/>${g}<circle cx="${28 + R() * 6}" cy="${28 + R() * 6}" r="9" fill="#111"/><circle cx="${31}" cy="${31}" r="2.4" fill="${c3}"/></svg>`;
 }
 
-/* 5 🎬 CLIP: 20 seconds of your groove as a video to share: the disco ball spins, Sgt. Groove dances on the beat, the music shows as bars.
-   Made live (the groove plays while it records), saved as mp4 where the phone can, else webm */
-let clipRun = null;
+/* 5 v1.482 🎧 CLIP (Wim: the video goes, a 20 s WAV of a good part of the song for social media). The part: the build into the drop,
+   the moment a song lifts. The clip starts on a bar line about 40% before the drop lands and runs whole bars to about 20 seconds; a 10 ms
+   fade in and a 1.5 s fade out. It renders offline with the whole engine (exportFast 'clip', faster than real time), starting one block
+   earlier so the reverb and echo are already there. Your groove, mode and place in the song are put back afterwards */
+function clipWindow() {
+  const O = songOrder(),
+    at = id => O.findIndex((k, i) => i > 0 && BLOCKS[k] && BLOCKS[k].id === id),
+    bar = (60 / S.bpm) * 4,
+    total = O.length * 8;
+  let d = at('peak');
+  if (d < 0) d = at('hook');
+  if (d < 0) d = Math.min(1, O.length - 1);
+  const n = Math.max(4, Math.min(total, Math.round(20 / bar))),
+    st = clamp(d * 8 - Math.round(n * 0.4), 0, Math.max(0, total - n)),
+    pos = Math.max(0, Math.floor(st / 8) - (st % 8 ? 0 : 1));
+  return { pos, pre: (st - pos * 8) * bar, len: n * bar, bars: n, dropAt: (d * 8 - st) * bar };
+}
+let clipBusy = false;
 function clipSheet() {
   ensureAudio();
   sheet(b => {
-    const st = el('p', '', 'Your groove plays for 20 seconds while I film it. Ready?'),
-      big = el('div', 'singbig', '🎬'),
+    const st = el('p', '', '20 seconds of your song: the build into the drop. A WAV file to share.'),
       out = el('div', 'clipout'),
-      go = btn('🎬 MAKE A CLIP', () => clipMake(st, big, out, go), 'gold');
-    b.append(el('h2', '', 'SHOW IT OFF'), big, st, out, row(go, btn('CLOSE', () => (clipRun ? clipRun.stop() : closeSheet()))));
+      go = btn('🎧 MAKE THE CLIP', () => clipMake(st, out, go), 'gold');
+    b.append(el('h2', '', 'SHOW IT OFF'), el('div', 'singbig', '🎧'), st, out, row(go, btn('CLOSE', () => !clipBusy && closeSheet())));
   });
 }
-async function clipMake(st, big, out, go) {
-  if (clipRun) return;
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-    st.textContent = 'This browser cannot make videos. ☰ MENU › EXPORT makes the audio file.';
+async function clipMake(st, out, go) {
+  if (clipBusy || OFFBUSY) return;
+  clipBusy = true;
+  go.hidden = true;
+  st.textContent = 'Rendering...';
+  const keep = { mode: S.mode, auto: S.auto, blk: S.blk, live: S.live },
+    W = clipWindow(),
+    name = (S.loopName || 'disco dasco').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-clip.wav';
+  let r = null;
+  try {
+    r = await exportFast('clip', W);
+  } catch (e) {
+    quiet(e);
+  }
+  Object.assign(S, keep);
+  try {
+    refresh();
+    if (S.mode === 'walk') refreshWalk();
+  } catch (e) {
+    quiet(e);
+  }
+  clipBusy = false;
+  go.hidden = false;
+  expBar(null);
+  if (!r) {
+    st.textContent = 'This phone could not render the clip. ☰ MENU › EXPORT records the whole song.';
     return;
   }
-  go.hidden = true;
-  const W = 540,
-    H = 960,
-    cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
-  const g = cv.getContext('2d'),
-    dest = ctx.createMediaStreamDestination(),
-    an = ctx.createAnalyser();
-  an.fftSize = 128;
-  M.out.connect(dest);
-  M.out.connect(an);
-  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]),
-    mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(
-      m => MediaRecorder.isTypeSupported(m)
-    ),
-    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : {}),
-    chunks = [],
-    LEN = 20,
-    name = (S.loopName || 'MY GROOVE').toUpperCase().slice(0, 22),
-    col = (S.pack && typeof grooveCol === 'function' && grooveCol({ s: { pack: S.pack } })) || '#e9b949',
-    fq = new Uint8Array(an.frequencyBinCount);
-  rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
-  if (!S.playing) start();
-  const t0 = ctx.currentTime;
-  let raf = 0,
-    done = false;
-  const frame = () => {
-    if (done) return;
-    const now = ctx.currentTime - t0,
-      beat = (now * S.bpm) / 60,
-      ph = beat % 1,
-      bounce = Math.exp(-ph * 6);
-    an.getByteFrequencyData(fq);
-    const gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, '#2b1630');
-    gr.addColorStop(1, '#120a0d');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, W, H);
-    /* light beams from the ball */
-    g.save();
-    g.translate(W / 2, 250);
-    for (let i = 0; i < 10; i++) {
-      g.rotate(Math.PI / 5 + now * 0.05);
-      g.fillStyle = `hsla(${(i * 47 + now * 40) % 360},90%,65%,${0.06 + 0.08 * bounce})`;
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.lineTo(-30, 900);
-      g.lineTo(30, 900);
-      g.fill();
-    }
-    g.restore();
-    /* the disco ball */
-    const R = 120;
-    g.save();
-    g.beginPath();
-    g.arc(W / 2, 250, R, 0, Math.PI * 2);
-    g.clip();
-    g.fillStyle = '#9aa0a8';
-    g.fillRect(W / 2 - R, 250 - R, 2 * R, 2 * R);
-    for (let y = -R; y < R; y += 16)
-      for (let x = -R - 16; x < R + 16; x += 16) {
-        const xo = x + ((now * 30) % 16),
-          v = Math.sin(xo * 0.07 + y * 0.11 + now * 3) * 0.5 + 0.5;
-        g.fillStyle = `hsl(${(xo + y + now * 60) % 360},${20 + 60 * v}%,${45 + 45 * v}%)`;
-        g.fillRect(W / 2 + xo, 250 + y, 14, 14);
-      }
-    g.restore();
-    g.fillStyle = '#666';
-    g.fillRect(W / 2 - 2, 0, 4, 130);
-    /* Sgt. Groove dances */
-    const sg = $('#sgt');
-    if (sg) {
-      const s = 230 + 30 * bounce;
-      g.save();
-      g.translate(W / 2, 600 - 40 * bounce);
-      g.rotate(Math.sin(beat * Math.PI) * 0.12);
-      g.drawImage(sg, -s / 2, -s / 2, s, s);
-      g.restore();
-    }
-    /* the music as bars */
-    const n = 24,
-      bw = W / n;
-    for (let i = 0; i < n; i++) {
-      const v = fq[Math.floor((i / n) * fq.length * 0.8)] / 255;
-      g.fillStyle = i % 2 ? col : '#f3e6d0';
-      g.fillRect(i * bw + 2, H - 60 - v * 160, bw - 4, v * 160);
-    }
-    g.fillStyle = '#e9b949';
-    g.font = 'bold 52px sans-serif';
-    g.textAlign = 'center';
-    g.fillText(name, W / 2, 800);
-    g.fillStyle = '#f3e6d0';
-    g.font = '24px sans-serif';
-    g.fillText(S.bpm + ' BPM · ' + keyLabel() + ' · ' + rankOf(xpGet())[1], W / 2, 840);
-    g.font = 'bold 22px sans-serif';
-    g.fillStyle = 'rgba(243,230,208,.6)';
-    g.fillText('made with DISCO DASCO', W / 2, H - 20);
-    big.textContent = Math.max(0, Math.ceil(LEN - now)) + '';
-    if (now >= LEN) return clipRun.stop(true);
-    raf = requestAnimationFrame(frame);
-  };
-  clipRun = {
-    stop(keep) {
-      if (done) return;
-      done = true;
-      cancelAnimationFrame(raf);
-      rec.onstop = () => {
+  const f = r.taps[0][1].file(name),
+    blob = new Blob([f.blob], { type: 'audio/wav' }),
+    au = el('audio');
+  au.src = URL.createObjectURL(blob);
+  au.controls = true;
+  out.textContent = '';
+  out.append(au);
+  go.textContent = '↻ AGAIN';
+  st.textContent = 'Your clip, ' + Math.round(W.len) + ' seconds. Share it or save it.';
+  out.append(
+    row(
+      btn(
+        '📤 SHARE',
+        async () => {
+          try {
+            const file = new File([blob], name, { type: 'audio/wav' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Disco Dasco' });
+            else st.textContent = 'Sharing is not possible in this browser. Use SAVE.';
+          } catch (e) {
+            if (e && e.name !== 'AbortError') st.textContent = 'Could not share here. Use SAVE.';
+          }
+        },
+        'gold'
+      ),
+      btn('⬇ SAVE', async () => {
         try {
-          M.out.disconnect(dest);
-          M.out.disconnect(an);
+          await saveFile(blob, name);
+          st.textContent = 'Saved ' + name;
         } catch (e) {
-          quiet(e);
+          st.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.';
         }
-        clipRun = null;
-        go.hidden = false;
-        if (!keep || !chunks.length) {
-          big.textContent = '🎬';
-          st.textContent = 'Stopped. Tap MAKE A CLIP to try again.';
-          return;
-        }
-        const type = (mime || 'video/webm').split(';')[0],
-          ext = type.includes('mp4') ? 'mp4' : 'webm',
-          blob = new Blob(chunks, { type }),
-          file = new File([blob], name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.' + ext, { type }),
-          url = URL.createObjectURL(blob),
-          v = el('video');
-        v.src = url;
-        v.controls = true;
-        v.playsInline = true;
-        out.textContent = '';
-        out.append(v);
-        big.textContent = '✨';
-        st.textContent = 'Your clip! Share it, or save it.';
-        const sh = btn('📤 SHARE', async () => {
-            try {
-              if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: name });
-              else throw 0;
-            } catch (e) {
-              sv.click();
-            }
-          }, 'gold'),
-          sv = btn('💾 SAVE', () => {
-            const a = el('a');
-            a.href = url;
-            a.download = file.name;
-            a.click();
-          });
-        out.append(row(sh, sv));
-        sgtSay('Look at you! Ready for the world. 🕺');
-      };
-      try {
-        rec.stop();
-      } catch (e) {
-        quiet(e);
-      }
-    }
-  };
-  rec.start(250);
-  st.textContent = 'Filming... the groove plays. CLOSE stops.';
-  frame();
+      })
+    )
+  );
 }
 
 /* v1.454 THE START SCREEN: the app opens (and NEW GROOVE starts) on two ways in.

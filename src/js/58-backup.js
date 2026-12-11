@@ -612,12 +612,13 @@ const waitFor = (f, ms) =>
       };
     k();
   });
-async function exportFast(kind) {
+async function exportFast(kind, clip) {
   if (!window.OfflineAudioContext || !window.AudioWorkletNode) throw new Error('no offline audio');
   ensureAudio();
   if (rec) stopRec();
   if (S.playing) stop();
-  if (kind === 'song') {
+  /* v1.482 'clip': a window of the song (clipWindow), from song position clip.pos, clip.pre seconds of lead-in, then clip.len */
+  if (kind === 'song' || kind === 'clip') {
     S.mode = 'track';
     try {
       buildBlocks();
@@ -633,10 +634,15 @@ async function exportFast(kind) {
     S.pbar = 0;
     S.qBlk = null;
     S.live = {};
+    if (clip) {
+      S.jumpPos = clip.pos;
+      S.visits = {};
+      for (let j = 0; j <= clip.pos; j++) S.visits[F[j]] = (S.visits[F[j]] || 0) + 1;
+    }
     refresh();
   }
   const sr = ctx.sampleRate,
-    len = (kind === 'song' ? songSecs() : (8 * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
+    len = clip ? clip.len : (kind === 'song' ? songSecs() : (8 * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
     NF = Math.round(len * sr),
     /* v1.205 FASTER EXPORT: the render pauses every 0.5 s of song (was 0.12 s) to plan the next notes; each pause costs a round trip,
        so four times fewer pauses. The planner plans 0.95 s ahead while exporting, so nothing comes late */
@@ -648,7 +654,7 @@ async function exportFast(kind) {
      itself leaves behind and clicks no more when a DAW loops it (it used to start from silence and end mid-tail) */
   /* v1.205 the lead-in only needs to cover the longest tail (hall, plate, echo): 4 bars (one turn of the pattern, 7-8 s) instead of 8,
      so a loop export renders a quarter less and still starts on bar 1 of the pattern */
-  const pre = kind === 'song' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
+  const pre = clip ? clip.pre : kind === 'song' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
     t0 = 0.05 + pre;
   OFFBUSY = true;
   OFFSTOP = false;
@@ -659,7 +665,7 @@ async function exportFast(kind) {
   expBar(0, true);
   $('#bRec').hidden = true;
   sgtSay(
-    kind === 'song' ? 'Rendering the whole song. This goes faster than playing it.' : 'Rendering 8 bars with stems...'
+    kind === 'clip' ? 'Cutting your clip: the build into the drop.' : kind === 'song' ? 'Rendering the whole song. This goes faster than playing it.' : 'Rendering 8 bars with stems...'
   );
   try {
     /* v1.312 an export always renders with the full engine, whatever the phone plays live (LIGHT and LIGHTEST are for live playing only) */
@@ -687,8 +693,12 @@ async function exportFast(kind) {
     if (!S.light) await waitFor(() => M.tpl, 1500);
     await new Promise(r => setTimeout(r, 250));
     start();
+    if (clip) {
+      const F = songOrder();
+      S.plan = blockPlan(F[clip.pos], S.visits[F[clip.pos]] - 1);
+    }
     const src = (
-      kind === 'song'
+      kind !== 'loop'
         ? [['mix', M.out]]
         : [
             ['mix', M.out],
@@ -716,7 +726,15 @@ async function exportFast(kind) {
         node = g;
       }
       /* v1.132 loops: a 1.5 ms fade at both ends, so the seam is click-free whatever phase the waves are in */
-      if (pre) {
+      if (clip) {
+        const fg = G(0);
+        node.connect(fg);
+        fg.gain.setValueAtTime(0, t0);
+        fg.gain.linearRampToValueAtTime(1, t0 + 0.01);
+        fg.gain.setValueAtTime(1, t0 + len - 1.5);
+        fg.gain.linearRampToValueAtTime(0, t0 + len);
+        node = fg;
+      } else if (pre) {
         const fg = G(0),
           e = 0.0015;
         node.connect(fg);
@@ -790,6 +808,10 @@ async function exportFast(kind) {
     MREC = null;
     expBar(null);
     throw new Error('fast render failed');
+  }
+  if (clip) {
+    MREC = null;
+    return { taps, len };
   }
   MREC = evKeep;
   exportFast.last = { song: len, took: (performance.now() - wall0) / 1000 };
@@ -920,7 +942,6 @@ function expBar(f, full) {
 }
 function exportDone(zip, name, mix, lv) {
   expBar(null);
-  setTimeout(() => xpEarn('export'), 1500);
   sheet(b => {
     const msg = el(
       'p',

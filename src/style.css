@@ -6189,50 +6189,6 @@ header #bMenu {
 .wcard.wvfile {
   grid-column: 1 / -1;
 }
-/* v1.440 TWIST and SNAP in the top row; the SNAP slots under it */
-#bTwist,
-#bSnap {
-  flex: none;
-  min-width: 34px;
-  min-height: 38px;
-  padding: 0;
-  font-size: 17px;
-}
-#bSnap.on {
-  background: #e9b949;
-}
-#snaprow {
-  display: flex;
-  gap: 6px;
-  padding: 4px 10px;
-}
-#snaprow[hidden] {
-  display: none;
-}
-#snaprow button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 36px;
-  padding: 0 4px;
-  font-size: 12px;
-}
-#snaprow button.on {
-  border-color: #e9b949;
-  color: #e9b949;
-}
-#snaprow .snapundo {
-  flex: 2 1 0;
-}
-#box .dbgtxt {
-  width: 100%;
-  font: 11px/1.35 ui-monospace, monospace;
-  resize: none;
-  background: #1c1316;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px;
-}
 /* v1.442 the band walks in: a part's step flashes as it comes in; the next move glows */
 @keyframes walkin {
   0% {
@@ -6263,12 +6219,6 @@ header #bMenu {
 #wnext.nudge {
   animation: nudge 1.4s ease-in-out infinite;
 }
-#box .rankline {
-  margin: -4px 0 8px;
-  color: #e9b949;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
 .librow .libname.hasleeve {
   position: relative;
   padding-left: 52px;
@@ -6289,11 +6239,11 @@ header #bMenu {
   width: 100%;
   height: 100%;
 }
-#box .clipout video {
+/* v1.482 the clip is a WAV now */
+#box .clipout audio {
   display: block;
-  max-height: 34vh;
+  width: 100%;
   margin: 0 auto 8px;
-  border-radius: 10px;
 }
 .wcard.wdum {
   grid-column: 1 / -1;
