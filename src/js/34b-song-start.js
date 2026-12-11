@@ -14,11 +14,12 @@ function songPackChoices() {
 }
 /* v1.485 Wim: the moments are variations of the song pack. Each is one of the pack's own dials (PK_KN: VIBE, BUILD, BREAK, MOVES) at three
    strengths: less, the pack as it is (★), more. A tap sets it and plays that moment in your song */
+/* v1.543 one pack-tuning vocabulary everywhere (UI audit): ENERGY/SPACE/DRAMA/SURPRISES, AS PACK in the middle */
 const SONG_MV = [
-  ['vibe', 'THE FEEL', 'the whole song', [1, 2, 3]],
-  ['build', 'BUILD-UP', 'into the hook and the peak', [1, 2, 3]],
-  ['brk', 'BREAK', 'the middle of the song', [1, 2, 3]],
-  ['moves', 'MOVES', 'the pack’s tricks', [1, 2, 3]]
+  ['vibe', 'ENERGY', 'how bright and big it feels', [0, 1, 2, 3, 4]],
+  ['build', 'DRAMA', 'how big the builds are', [0, 1, 2, 3, 4]],
+  ['brk', 'SPACE', 'how empty the break gets', [0, 1, 2, 3, 4]],
+  ['moves', 'SURPRISES', 'how often tricks happen', [0, 1, 2, 3, 4]]
 ];
 /* what the pack's own move is, said under the row */
 function songMvOwn(f) {
