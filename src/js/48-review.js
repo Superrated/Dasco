@@ -1059,7 +1059,7 @@ function revDraw() {
     b.append(el('h2', '', 'REVIEW'), el('p', 'revcov', revCover(Q, R)));
     if (REV.item) return revItemView(b, say);
     const kinds = el('div', 'revchips');
-    REV_KINDS.forEach(([k, n]) => {
+    REV_KINDS.filter(([k]) => !(simpleView() && k === 'all')).forEach(([k, n]) => { /* v1.544 SIMPLE: no dev ALL */
       const x = btn(n, () => {
         REV.kind = k;
         REV.pg = 0;
