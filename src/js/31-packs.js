@@ -249,7 +249,7 @@ const PACKS = [
     mid: 'none',
     brk: 'drumBreak',
     form: 'classic',
-    sig: 'keyUp',
+    sig: null,
     blk: { intro: { parts: ['drums', 'perc'] } }
   },
   {
@@ -1153,7 +1153,7 @@ function pkKn(k) {
    BASS TEASE: the two bars before the drop into the PEAK, only the bass, muffled; it opens on the drop (BUILD knob: off at NONE / SMALL).
    FALSE DROP: in the BREAK a rise, a cut... and the break goes on (MOVES knob: off at STEADY / FEW).
    SOLO: the second GROOVE B hands the hook's place to an improvised lead over the chords. */
-const PACK_KEYUP = packTab('keyUp'),
+const PACK_KEYUP = {}, /* v1.623 Wim: no key change moves */
   PACK_ECHOOUT = packTab('echoOut'),
   PACK_TEASE = packTab('tease'),
   PACK_FALSE = packTab('falseDrop'),
