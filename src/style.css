@@ -6918,7 +6918,6 @@ header button { font-size: 13px; }
 #welcome .wlball { animation: ballspin 12s linear infinite; }
 #wcards .wcard { grid-column: 1 / -1 !important; width: 100% !important; min-height: 64px !important; }
 #wcards .wcard.wsing { min-height: 110px !important; }
-#wcards .wcard b { font-family: inherit !important; font-style: normal !important; letter-spacing: .04em; }
 #wcards .wcard.wsing { background: #e8c832 !important; color: #111 !important; }
 #sheet .box .row { flex: none !important; }
 #sheet .box .row button { height: auto !important; }
@@ -6927,4 +6926,5 @@ header button { font-size: 13px; }
 #sheet .box { display: block !important; }
 #sheet input[type="text"] { height: 56px !important; min-height: 56px !important; flex: none !important; }
 #sheet .box button { min-height: 52px; }
-.mpad, .wcard { min-height: 72px; }
+#wcards .wcard b { font-family: inherit; }
+.wcard { min-height: 64px; }
