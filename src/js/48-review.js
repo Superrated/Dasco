@@ -154,7 +154,7 @@ function libPatterns(p) {
   if (p === 'hstr')
     return STR_STYLES.map((st, i) => ({
       id: 'hstr/pat/' + st,
-      name: STR_NAMES[st].toUpperCase(),
+      name: (STR_NAMES[st] || st).toUpperCase(),
       use: () => {
         S.kn = S.kn || {};
         S.kn.hstr = { ...(S.kn.hstr || {}), style: strKOf(i) };

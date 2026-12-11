@@ -353,7 +353,10 @@ const STR_NAMES = {
   glidepad: 'gliding pad',
   countermel: 'counter melody',
   pizzost: 'pizzicato pattern',
-  phraseruns: 'phrase-end runs'
+  phraseruns: 'phrase-end runs',
+  violinrise: 'violin rise', celloanswer: 'cello answer', offentry: 'offbeat entry', contrary: 'contrary motion',
+  loftstab: 'loft stab', salsoul: 'salsoul', mutant: 'mutant', chopped: 'chopped', longfirst: 'long first',
+  borrowed: 'borrowed', answerfall: 'answer fall', tremanswer: 'tremolo answer'
 };
 
 /* ---------- cards ---------- */
