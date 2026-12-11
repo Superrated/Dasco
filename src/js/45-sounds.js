@@ -1321,6 +1321,15 @@ hkSet('widestab', { pl: 0.6, cho: 0.5 });
 hkSet('lofistab', { drv: 0.6 });
 HOOK2.lofistab && HOOK2.lofistab.cut && (HOOK2.lofistab.cut *= 0.8);
 hkSet('polystab', { pl: 0.15, cho: 0.15, r: 0.08 });
+/* v1.545 Wim hook-sound ratings: TOO CLEAN / BORING is the theme (20x 2-star), character wins
+   (FM SAX/FAT SOFT/FM STRINGS/HOUSE PIANO/GLOW KEYS/BREATH LEAD 5-star). Add drive/chorus movement
+   to the clean ones, tame the bright clavs, lift flute/breath, ease FM sax distortion. */
+['velvetstab','samplerpoly','ridestab','nupluck','widestab','glasskeys','odyssey','junopoly','m1organ','silkpoly','softhorns','synclead','steelpan','supersaw','frenchfilter'].forEach(k =>
+  hkSet(k, { drv: Math.min(0.65, (HOOK2[k] && HOOK2[k].drv || 0) + 0.25), cho: Math.max(0.3, (HOOK2[k] && HOOK2[k].cho) || 0) })
+);
+['dxclav','dxclav3','quack'].forEach(k => HOOK2[k] && (HOOK2[k].lp = (HOOK2[k].lp || 3.5) * 0.7));
+['flute','breathlead'].forEach(k => HOOK2[k] && (HOOK2[k].out *= 1.5));
+HOOK2.fmsax && (HOOK2.fmsax.drv = Math.max(0, (HOOK2.fmsax.drv || 0.4) - 0.15));
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
