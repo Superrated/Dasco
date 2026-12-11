@@ -763,12 +763,12 @@ function tileEditor(box) {
     {
       const SOLOS = [
           ['none', 'NO SOLO'],
-          ['bass', 'SERGEANT · BASS'],
-          ['drums', 'OCTOPUS · DRUMS'],
-          ['chank', 'FOX · GUITAR'],
-          ['keys', 'OWL · KEYS'],
-          ['lead', 'FLAMINGO · HOOK'],
-          ['hstr', 'SWAN · STRINGS']
+          ['bass', 'SERGEANT GROOVE · BASS'],
+          ['drums', 'OTTO · DRUMS'],
+          ['chank', 'FOXY · GUITAR'],
+          ['keys', 'PROF. RHODES · KEYS'],
+          ['lead', 'LOLA · HOOK'],
+          ['hstr', 'ODETTE · STRINGS']
         ],
         cur = X.solo || 'none',
         rowEl = el('div', 'bsopts');
