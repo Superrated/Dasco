@@ -1204,7 +1204,10 @@ function hsPitch(e, ci, nci) {
     return best;
   };
   const lc = e.nx && nci != null ? nci : ci;
-  let out = land(lc);
+  /* v1.556 Wim: 1-on-1 chord snapping sounds boring. Keep the scale note when it does not rub
+     the sounding chord (passing colour, 9ths/11ths); only land on a chord tone to avoid a rub. */
+  const ct0 = tones(lc);
+  let out = ct0.includes(pc(m - 1)) || ct0.includes(pc(m + 1)) ? land(lc) : m;
   if (e.nine) {
     const want = pc(S.key + CH[lc].off + 2),
       sc = SCALE.map(x => pc(x + S.key));
