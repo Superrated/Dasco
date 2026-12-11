@@ -1656,7 +1656,7 @@ const PLAY = {
                 )
               : voiceNotes(vlead(keysChord(cc, 55)), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
-            return keysFloor(pedalTop(v));
+            return keysFloor(pedalTop(v, cc));
           })()),
           e.len * x.d * syl,
           {
@@ -1937,7 +1937,7 @@ function strNotes(ci, w) {
   if (typeof keysChord === 'function') {
     const pc = m => ((m % 12) + 12) % 12,
       sp = new Set(n.map(pc)),
-      kx = keysChord(ci, 60).map(pc).filter(q => !sp.has(q)),
+      kx = [...keysChord(ci, 60).map(pc), (S.key + CH[ci].off) % 12].filter(q => !sp.has(q)), /* v1.504 and the bass root: held strings over a moving bass */
       ok = n.filter(m => !kx.some(q => (pc(m) - q + 12) % 12 === 1 || (q - pc(m) + 12) % 12 === 1));
     if (ok.length >= 2) n = ok;
   }
@@ -2047,7 +2047,11 @@ function playStr(e, t, d, ci, nci) {
     hsNote(t, top, d * 0.9, 0);
     hsNote(t + d, scStepC(top, -1, ci), d * 0.7, 1);
   } else if (e.t === 'line') {
-    const m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
+    let m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0);
+    /* v1.504 LANE: a string line in the hook's register moves up an octave, so strings and hook do not rub
+       note against note (strings-vs-hook 4.7% in the 50-groove test) */
+    const hm = typeof hookMid === 'function' ? hookMid() : null;
+    if (hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93) m += 12;
       L = e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
       v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
     if (strMoves(t, m, L, v, ci, d)) return;

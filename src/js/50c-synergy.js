@@ -297,7 +297,9 @@ function secVoice(part, t, notes) {
         o[0] !== part && (o[0] === 'keys' || o[0] === 'chank' || o[0] === 'hstr') && o[1] <= t + 0.02 && o[2] > t + 0.01
     ).map(o => o[3])
   );
-  const keep = notes.filter(m => !other.has(m));
+  /* v1.504 also leave out a note a half step from another chord part's sounding note in close register
+     (guitar-vs-keys was the biggest close-rub count in the 50-groove test); nobody hears the missing note */
+  const keep = notes.filter(m => !other.has(m) && ![...other].some(o => Math.abs(o - m) <= 13 && Math.abs(o - m) % 12 === 1));
   return keep.length >= 2 ? keep : notes;
 }
 

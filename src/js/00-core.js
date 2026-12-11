@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.503';
+const VERSION = '1.504';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -300,10 +300,18 @@ function keysChord(ci, base) {
   return T.map(t => up(t, base)).sort((a, b) => a - b);
 }
 /* v1.172 PEDAL: one note (the key's root or fifth) stays on top while the chords move underneath */
-function pedalTop(v) {
+function pedalTop(v, ci) {
   const pd = ((S.players && S.players.keys && S.players.keys.spec) || {}).pedal;
   if (pd == null || !v || !v.length) return v;
-  const pc = (S.key + pd) % 12;
+  let pc = (S.key + pd) % 12;
+  /* v1.504 the pedal answers to the chord: when it would sit a half step from a chord tone (colour progressions),
+     it moves to the nearest chord tone instead of rubbing all bar */
+  if (ci != null && CH[ci]) {
+    const rp = (S.key + CH[ci].off) % 12,
+      ct = CH[ci].t.map(t => (rp + t) % 12);
+    if (!ct.includes(pc) && (ct.includes((pc + 11) % 12) || ct.includes((pc + 1) % 12)))
+      pc = ct.reduce((a, b) => (Math.min((b - pc + 12) % 12, (pc - b + 12) % 12) < Math.min((a - pc + 12) % 12, (pc - a + 12) % 12) ? b : a), ct[0]);
+  }
   let p = 72;
   while (((p % 12) + 12) % 12 !== pc) p++;
   return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);

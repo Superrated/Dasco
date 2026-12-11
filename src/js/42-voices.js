@@ -261,7 +261,7 @@ function gtrHoldFix(m, ci) {
   const rp = (S.key + CH[ci].off) % 12,
     ct = CH[ci].v.map(t => (rp + t) % 12),
     pc = x => ((x % 12) + 12) % 12;
-  return !ct.includes(pc(m)) && ct.includes(pc(m - 1)) ? m - 1 : m;
+  return !ct.includes(pc(m)) && ct.includes(pc(m - 1)) ? m - 1 : !ct.includes(pc(m)) && ct.includes(pc(m + 1)) ? m + 1 : m; /* v1.504 both sides */
 }
 function gtrVoicing(ci, sus) {
   const gv = S.gtrShape && S.gtrShape !== 'auto' && S.gtrShape !== 'hold' ? S.gtrShape : null,
@@ -1165,7 +1165,7 @@ function hsPitch(e, ci, nci) {
      eleventh or thirteenth); it only moves when it would sit a half step above a chord note. pk: the PEDAL style sits a little lower, so its top stays below C#6 in every key */
   if (e.ped) {
     const ct = tones(ci);
-    if (ct.includes(pc(m)) || !ct.includes(pc(m - 1))) return m;
+    if (ct.includes(pc(m)) || (!ct.includes(pc(m - 1)) && !ct.includes(pc(m + 1)))) return m; /* v1.504 both sides: a pedal a half step BELOW a chord note rubs just as much */
   }
   const land = c => {
     const ct = tones(c);
@@ -1196,7 +1196,7 @@ function hsPitch(e, ci, nci) {
     }
   }
   const ct = tones(ci),
-    rub = x => !ct.includes(pc(x)) && ct.includes(pc(x - 1));
+    rub = x => !ct.includes(pc(x)) && (ct.includes(pc(x - 1)) || ct.includes(pc(x + 1))); /* v1.504 both sides */
   /* a passing note: of the four scale steps on that side of the landing note, the two nearest that do not rub (a half step above a note of the chord that is sounding).
      ap 1 is the nearer one, ap 2 the farther, so a run keeps its shape and never repeats a note */
   if (e.ap) {
@@ -1205,7 +1205,7 @@ function hsPitch(e, ci, nci) {
       w = ok[Math.min(ok.length - 1, Math.abs(e.ap) - 1)];
     return w != null ? w : out;
   }
-  if (e.nine && rub(out)) out -= 1;
+  if (e.nine && rub(out)) out = land(ci); /* v1.504 the ninth that rubs (either side) lands on the chord instead */
   return out;
 }
 function hsNote(t, m, len, slide, vel) {

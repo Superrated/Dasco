@@ -367,7 +367,10 @@ function fitScore(c, pat) {
     if (notes.length > 2) {
       let step = 0;
       for (let i = 1; i < notes.length; i++) if (Math.abs(notes[i] - notes[i - 1]) <= 2) step++;
-      x += 0.5 * (step / (notes.length - 1));
+      x += 0.9 * (step / (notes.length - 1)); /* v1.504 stronger: stepwise was only 38% in the v1.503 render */
+      const range = Math.max(...notes) - Math.min(...notes);
+      if (range > 14) x -= 0.03 * (range - 14); /* a hook you can hum stays in a singable range */
+      if (typeof rubsOn === 'function' && !rubsOn(notes[notes.length - 1], (S.slots || [0])[3] || 0)) x += 0.15; /* phrase ends clear of a rub */
       const b1 = seq.slice(0, 16).filter(m => m != null),
         b2 = seq.slice(16, 32).filter(m => m != null);
       if (b1.length && b2.length) {
