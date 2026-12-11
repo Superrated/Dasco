@@ -1101,13 +1101,13 @@ function driftStep(t) {
 function spaceIR() {
   const live = !offFull(),
     h = makeRoomIR(
-      live ? (LIGHT_DEV ? (ecoFx() ? 0.95 : 1.1) : 1.6) : 2.2,
+      live ? (LIGHT_DEV ? (ecoFx() ? 0.8 : 0.95) : 1.25) : 2.2, /* v1.559 perf: reverb 117ms/s, shorter live impulse */
       [24, 17, 11],
       0.02,
       0.45,
       irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))
     ),
-    p = makeIR(live ? (LIGHT_DEV ? (ecoFx() ? 0.8 : 0.9) : 1.3) : 1.9, 0.012, 0.15, 12000, 3500);
+    p = makeIR(live ? (LIGHT_DEV ? (ecoFx() ? 0.65 : 0.8) : 1.0) : 1.9, 0.012, 0.15, 12000, 3500);
   for (let c = 0; c < 2; c++) {
     const a = h.getChannelData(c),
       b = p.getChannelData(Math.min(c, p.numberOfChannels - 1)),
