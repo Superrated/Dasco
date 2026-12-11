@@ -6907,4 +6907,4 @@ button.danger.libsure {
 .card { min-height: 64px; }
 input[type="text"] { scroll-margin-bottom: 120px; }
 #bMark { display: none !important; }
-header button, header #modes button { font-family: var(--display); font-size: 15px; letter-spacing: .08em; line-height: 1.1; }
+header button { font-size: 13px; }
