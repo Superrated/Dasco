@@ -659,7 +659,7 @@ function humSheet(part, o) {
       tk,
       mixRow,
       tools,
-      row(rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', closeSheet))
+      row(btn('▶ PLAY LOOP', () => { ensureAudio(); if (!S.playing) start(); }, 'gold'), rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', closeSheet))
     );
     /* v1.454 from the start screen: straight in, no extra tap */
     if (o.fresh) {
