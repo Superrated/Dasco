@@ -644,7 +644,7 @@ function ensureAudio() {
       drums: 0.425,
       perc: 0.297 /* v1.457 Wim: perc +1 dB */,
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
-      chank: 0.42 /* v1.617 */,
+      chank: 0.33 /* v1.617 */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
       lead: 0.428 /* v1.457 Wim: hooks another 1 dB lower. v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
