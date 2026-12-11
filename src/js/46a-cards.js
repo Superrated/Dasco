@@ -89,7 +89,7 @@ const SGT = {
     hi: 'Strings, my friend. Just a little sparkle on top. Easy does it.',
     ok: ['Smoooth.', 'Silk sheets, baby.']
   },
-  vox: { hi: 'Vocals! Tap SING: 4 3 2 1, then sing. I do the rest. Or skip ahead, cool cat.', ok: ['Sweet voice.'] },
+  vox: { hi: 'Vocals are optional. Tap SING, wait for 4 3 2 1, sing up to 4 bars: it loops in your groove. Or skip ahead, cool cat.', ok: ['Sweet voice.'] },
   sample: {
     hi: 'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',
     ok: ['Filter it! Filter it!', 'Ooh, French.']

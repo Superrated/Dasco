@@ -1758,9 +1758,10 @@ function voxSheet(i, tab) {
       };
     const tabs = el('div', 'seg ktabs vtabs');
     [
-      ['get', 'GET'],
-      ['style', 'STYLE'],
-      ['when', 'WHEN']
+      /* v1.476 plain words: the take itself, how it sounds, where it plays in the song */
+      ['get', 'TAKE'],
+      ['style', 'SOUND'],
+      ['when', 'IN THE SONG']
     ].forEach(([k, l]) => {
       const x = btn(l, () => go(k));
       if (T === k) x.classList.add('on');

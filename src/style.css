@@ -6185,6 +6185,10 @@ header #bMenu {
 #wcards:not(:has(.wvmore.on)) .wcard.wsing {
   grid-row: span 3;
 }
+/* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
+.wcard.wvfile {
+  grid-column: 1 / -1;
+}
 /* v1.440 TWIST and SNAP in the top row; the SNAP slots under it */
 #bTwist,
 #bSnap {

@@ -6204,6 +6204,10 @@ header #bMenu {
 #wcards:not(:has(.wvmore.on)) .wcard.wsing {
   grid-row: span 3;
 }
+/* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
+.wcard.wvfile {
+  grid-column: 1 / -1;
+}
 /* v1.440 TWIST and SNAP in the top row; the SNAP slots under it */
 #bTwist,
 #bSnap {
@@ -7880,7 +7884,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.475';
+const VERSION = '1.476';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -25647,7 +25651,7 @@ function singSheet(again) {
       keepB = btn('✓ KEEP', () => {
         S.singHear = null;
         closeSheet();
-        sgtSay('Kept on VOCAL ' + (i + 1) + '. It sings in your song. ⋯ MORE to style it.');
+        sgtSay('Kept! It loops in your groove now. Tap it to hear it, ✎ EDIT for its sound and where it plays.');
         setTimeout(() => xpEarn('vocal'), 3500);
         refreshWalk();
       }, 'gold'),
@@ -29405,7 +29409,7 @@ const SGT = {
     hi: 'Strings, my friend. Just a little sparkle on top. Easy does it.',
     ok: ['Smoooth.', 'Silk sheets, baby.']
   },
-  vox: { hi: 'Vocals! Tap SING: 4 3 2 1, then sing. I do the rest. Or skip ahead, cool cat.', ok: ['Sweet voice.'] },
+  vox: { hi: 'Vocals are optional. Tap SING, wait for 4 3 2 1, sing up to 4 bars: it loops in your groove. Or skip ahead, cool cat.', ok: ['Sweet voice.'] },
   sample: {
     hi: 'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',
     ok: ['Filter it! Filter it!', 'Ooh, French.']
@@ -30947,69 +30951,46 @@ function refreshWalkNow() {
     const box = $('#wcards');
     box.textContent = '';
     if (p === 'vox') {
-      /* v1.439 one obvious path: the big SING card; the pads, styles and IN THE SONG wait behind MORE */
-      {
-        const sp = S.vox.findIndex(v => !v.buf),
-          sb = el('button', 'wcard wsing'),
-          mb = el('button', 'wcard wvmore' + (S.voxMore ? ' on' : ''));
-        sb.append(
-          el('b', '', '🎙 SING'),
-          el(
-            'small',
-            '',
-            sp >= 0
-              ? 'into VOCAL ' + (sp + 1) + ' · 4 3 2 1, then sing'
-              : 'all pads full: replaces VOCAL ' + (singPad() + 1)
-          )
-        );
-        sb.addEventListener('click', () => singSheet());
-        mb.append(el('b', '', S.voxMore ? '⋯ LESS' : '⋯ MORE'), el('small', '', 'pads, styles, FILE, IN THE SONG'));
-        mb.addEventListener('click', () => {
-          S.voxMore = !S.voxMore;
-          refreshWalk();
-        });
-        box.append(sb, mb);
-      }
-      if (S.voxMore) S.vox.forEach((v, k) => {
-        const b = el('button', 'wcard' + (v.buf ? ' on' : ''));
-        b.append(
-          el('b', '', (v.name || 'VOCAL ' + (k + 1)).toUpperCase().slice(0, 18)),
-          el(
-            'small',
-            '',
-            v.buf
-              ? v.buf.duration.toFixed(1) +
-                  ' s · ' +
-                  (VOX_ROLES.find(r => r[0] === voxRole(k)) || [0, ''])[1] +
-                  ' · tap to play'
-              : 'tap to record or load'
-          )
-        );
-        /* v1.0: tap plays it, the ✎ corner button edits it (no more long press) */
-        b.addEventListener('click', () => {
-          ensureAudio();
-          if (v.buf) playVox(k, ctx.currentTime + 0.02);
-          else voxSheet(k, 'get');
-        });
-        if (v.buf) {
-          const ed = el('span', 'wedit', '✎');
+      /* v1.476 VOCALS, clear for a first-timer (Wim: still very confusing). Nothing yet: one big SING and USE A FILE, no empty pads to wonder
+         about. Once you have a vocal it stays in sight as a card (tap = hear it, ✎ EDIT = its sound and where it plays), with SING ANOTHER and
+         WHERE THEY PLAY. The four pads are still there: only the filled ones show, SING fills the next free one */
+      const got = S.vox.map((v, k) => [v, k]).filter(([v]) => v.buf),
+        free = S.vox.findIndex(v => !v.buf),
+        card = (cls, t, sub, fn) => {
+          const x = el('button', 'wcard ' + cls);
+          x.append(el('b', '', t), el('small', '', sub));
+          x.addEventListener('click', fn);
+          box.append(x);
+          return x;
+        };
+      if (!got.length) {
+        card('wsing', '🎙 SING', '4 3 2 1, then sing up to 4 bars · it loops in your groove', () => singSheet());
+        card('wvfile', '📂 USE A FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+      } else {
+        got.forEach(([v, k]) => {
+          const x = card(
+            'on wvgot',
+            (v.name || 'VOCAL ' + (k + 1)).toUpperCase().slice(0, 18),
+            v.buf.duration.toFixed(1) + ' s · ' + ((VOX_ROLES.find(r => r[0] === voxRole(k)) || [0, ''])[1] || 'in the groove') + ' · tap to hear',
+            () => {
+              ensureAudio();
+              playVox(k, ctx.currentTime + 0.02);
+            }
+          );
+          const ed = el('em', 'wtap wtapbig', '✎ EDIT');
           ed.addEventListener('click', ev => {
             ev.stopPropagation();
-            voxSheet(k);
+            voxSheet(k, 'style');
           });
-          b.append(ed);
-        }
-        box.append(b);
-      });
-      /* v0.230: one card to place your vocals in the song */ if (S.voxMore) {
-        const n = S.vox.filter(q => q.buf).length,
-          b = el('button', 'wcard wmine');
-        b.append(
-          el('b', '', 'IN THE SONG'),
-          el('small', '', n ? 'where each vocal plays: tap to arrange' : 'load a vocal first, then arrange it here')
+          x.append(ed);
+        });
+        card(
+          'wvsing',
+          free >= 0 ? '🎙 SING ANOTHER' : '🎙 SING AGAIN',
+          free >= 0 ? 'a second line, an answer, a shout' : 'all four used: replaces VOCAL ' + (singPad() + 1),
+          () => singSheet()
         );
-        b.addEventListener('click', () => voxPlanSheet());
-        box.append(b);
+        card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
       }
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
@@ -35045,7 +35026,7 @@ const SGT_HINTS = {
   ],
   vox: [
     ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
-    ['⋯ MORE', '⋯ MORE: your four vocal pads, their styles, FILE, LIBRARY and IN THE SONG.']
+    ['📂 USE A FILE', '📂 USE A FILE: a vocal from your phone or your library instead of singing.']
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
@@ -53326,9 +53307,10 @@ function voxSheet(i, tab) {
       };
     const tabs = el('div', 'seg ktabs vtabs');
     [
-      ['get', 'GET'],
-      ['style', 'STYLE'],
-      ['when', 'WHEN']
+      /* v1.476 plain words: the take itself, how it sounds, where it plays in the song */
+      ['get', 'TAKE'],
+      ['style', 'SOUND'],
+      ['when', 'IN THE SONG']
     ].forEach(([k, l]) => {
       const x = btn(l, () => go(k));
       if (T === k) x.classList.add('on');
