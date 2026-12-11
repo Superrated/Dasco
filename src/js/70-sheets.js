@@ -2525,7 +2525,7 @@ function menuSheet() {
         btn('HOW IT WORKS', () => helpSheet(0)),
         btn('SETTINGS', () => setSheet())
       ),
-      row(btn('★ REVIEW', () => reviewSheet())), /* v1.597 review always visible */
+      ...(isDev() ? [row(btn('★ REVIEW', () => reviewSheet()))] : []), /* v1.625 review dev only */
       ...(isDev()
         ? [
             row(
