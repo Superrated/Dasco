@@ -1602,12 +1602,12 @@ const GTRP = {
     dbl: 0.35,
     cab: 0.8
   },
-  muted: { g: { b: 0.74, mb: 0.6, damp: 0.72, ring: 0.04, mute: 0.018, st: 0.27, pos: 0.3 }, hp: 260, pk: [1800, 4], lp: 6500, cab: 0.7 },
-  wah: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, wah: 'sync', cab: 1.25 },
-  env: { g: { ...STRAT, b: 0.92 }, hp: 300, pk: [2600, 4], lp: 8000, wah: 'env', cab: 1.3 },
-  phase: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, ph: 1, cab: 1.15 },
+  muted: { g: { b: 0.68, mb: 0.55, damp: 0.66, ring: 0.03, mute: 0.014, st: 0.27, pos: 0.38 }, hp: 220, pk: [1300, 5], lp: 4800, cab: 0.6 },
+  wah: { g: { ...STRAT, pos: 0.16 }, hp: 340, pk: [1900, 6], lp: 6200, wah: 'sync', cab: 1.1 } /* v1.528 guitar sounds alike: each preset one clear trait */,
+  env: { g: { ...STRAT, b: 0.92, pos: 0.28 }, hp: 260, pk: [1500, 5], lp: 5600, wah: 'env', cab: 0.95 },
+  phase: { g: { ...STRAT, ring: 0.24 }, hp: 280, pk: [3200, 3], lp: 8200, ph: 1, cab: 1.35 },
   /* v0.185: more effected guitars, since Wim kept WAH and PHASE 90 */
-  wahphase: { g: STRAT, hp: 300, pk: [2600, 4], lp: 7500, wah: 'step', ph: 0.7 },
+  wahphase: { g: { ...STRAT, pos: 0.12 }, hp: 360, pk: [2200, 6], lp: 6800, wah: 'step', ph: 0.7, cab: 1.2 },
   phasechorus: { g: { ...STRAT, b: 0.86, ring: 0.18 }, hp: 280, pk: [2600, 4], lp: 7500, ph: 0.8, ch: [0.004, 0.7] },
   envphase: { g: { ...STRAT, b: 0.9 }, hp: 300, pk: [2600, 4], lp: 8000, wah: 'env', ph: 0.6 },
   telephase: {
@@ -1617,7 +1617,7 @@ const GTRP = {
     lp: 8500,
     ph: 0.85
   },
-  chorus: { g: { ...STRAT, b: 0.85, ring: 0.2 }, hp: 280, pk: [2600, 4], lp: 7000, ch: [0.0045, 0.95], cab: 1.25 },
+  chorus: { g: { ...STRAT, b: 0.8, ring: 0.26, pos: 0.32 }, hp: 240, pk: [1700, 3], lp: 6000, ch: [0.0045, 0.95], cab: 1.0 },
   twelve: {
     g: { ...STRAT, b: 0.92, ring: 0.2, st: 0.29 },
     hp: 300,

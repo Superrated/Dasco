@@ -16,7 +16,7 @@ const curScene = () => S.fx;
 let ctx = null;
 const M = {};
 /* v1.011 how loud the bass overtones are (see BASS BITE in ensureAudio) */
-let BASS_BITE = 0.4; /* v1.101: was 0.65, the growl was too much */
+let BASS_BITE = 0.52; /* v1.528 bass reads on small speakers */ /* v1.101: was 0.65, the growl was too much */
 /* the deep sub basses keep most of their purity: less bite; the basses that already have midrange (pick, slap, FM) need less too */
 const BITE_SND = { sub: 0.3, juno: 0.4, taurus: 0.5, pick: 0.35, slap: 0.25, plfm: 0.3 };
 const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
@@ -366,7 +366,7 @@ function ensureAudio() {
         pr = BQ('peaking', 700, 1),
         cp = ctx.createDynamicsCompressor();
       lo.gain.value = 1;
-      /* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */ pr.gain.value = 3.75; /* v1.406 +0.75 dB more upfront */ /* v1.334 Wim: the bassline not audible enough on top: its upper growl +2.25 dB, so it reads on small speakers */
+      /* v1.1 was +2.5: 60-120 Hz towered 8 dB over the mids compared with real tracks */ pr.gain.value = 4.5; /* v1.528 bass presence forward */ /* v1.406 +0.75 dB more upfront */ /* v1.334 Wim: the bassline not audible enough on top: its upper growl +2.25 dB, so it reads on small speakers */
       /* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */ M.bassPr =
         pr;
       M.bassLo = lo;
@@ -408,8 +408,8 @@ function ensureAudio() {
         .connect(M.bassMove)
         .connect(M.bassDuck)
         .connect(
-          G(0.53)
-        ); /* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down */ /* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */
+          G(0.62)
+        ); /* v1.528 Wim: basslines too in the back (+1.4 dB) */ /* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down */ /* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */
     }
     /* v1.105 the hook: a second high-pass (24 dB/oct from ~170 Hz), so low hook sounds stay off the bass; then HOOK LIFT, which keeps the hook at least as loud as the chords (hookRide) */
     if (p === 'lead') {
