@@ -642,7 +642,7 @@ function ensureAudio() {
   /* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them */ /* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */ M.BG =
     {
       drums: 0.425,
-      perc: 0.297 /* v1.457 Wim: perc +1 dB */,
+      perc: 0.374 /* v1.457 Wim: perc +1 dB */,
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
       chank: 0.33 /* v1.617 */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
