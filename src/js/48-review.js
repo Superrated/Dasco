@@ -409,7 +409,7 @@ function revDeal(seed, pk, human) {
   try {
     S.mode = 'walk';
     S.plan = null;
-    setPack((pk || PACKS[seed % PACKS.length]).id);
+    setPack((pk || PACKS[seed % 11]).id); /* v1.594 test rotation excludes loft until verified */
     /* v1.501 a test groove deals its own temporary progression like the style card does; before, it inherited
        whatever slots the current groove had (usually [0,2,0,2]), so half the test grooves shared one progression */
     try { S.slots = vibePick().c.slice(); S.chordRate = 1; } catch (e) { quiet(e); }
