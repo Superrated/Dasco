@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.561';
+const VERSION = '1.562';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19842,7 +19842,11 @@ const WEAK_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
 /* v1.429 LIGHT is the default engine: a phone that never picked one plays LIGHT (was: only weak phones); picking RICH in SETTINGS keeps RICH */
-const ecoFx = () => !offFull() && !!(S.lite || S.light || !S.engSet);
+/* v1.562 auto RICH on capable phones (8 cores, enough memory: Galaxy A56 class); LIGHT default only below that */
+const CAPABLE_DEV =
+  ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
+  ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
+const ecoFx = () => !offFull() && !!(S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
