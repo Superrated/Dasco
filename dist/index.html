@@ -8398,7 +8398,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.542';
+const VERSION = '1.543';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19623,11 +19623,12 @@ function songPackChoices() {
 }
 /* v1.485 Wim: the moments are variations of the song pack. Each is one of the pack's own dials (PK_KN: VIBE, BUILD, BREAK, MOVES) at three
    strengths: less, the pack as it is (★), more. A tap sets it and plays that moment in your song */
+/* v1.543 one pack-tuning vocabulary everywhere (UI audit): ENERGY/SPACE/DRAMA/SURPRISES, AS PACK in the middle */
 const SONG_MV = [
-  ['vibe', 'THE FEEL', 'the whole song', [1, 2, 3]],
-  ['build', 'BUILD-UP', 'into the hook and the peak', [1, 2, 3]],
-  ['brk', 'BREAK', 'the middle of the song', [1, 2, 3]],
-  ['moves', 'MOVES', 'the pack’s tricks', [1, 2, 3]]
+  ['vibe', 'ENERGY', 'how bright and big it feels', [0, 1, 2, 3, 4]],
+  ['build', 'DRAMA', 'how big the builds are', [0, 1, 2, 3, 4]],
+  ['brk', 'SPACE', 'how empty the break gets', [0, 1, 2, 3, 4]],
+  ['moves', 'SURPRISES', 'how often tricks happen', [0, 1, 2, 3, 4]]
 ];
 /* what the pack's own move is, said under the row */
 function songMvOwn(f) {
