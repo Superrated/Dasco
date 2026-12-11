@@ -8393,7 +8393,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.529';
+const VERSION = '1.530';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -38701,6 +38701,23 @@ function revDraw() {
       row(
         btn('📋 COPY FOR PROMPT', () => revCopy(revPromptText(), t => (say.textContent = t)), 'gold'),
         btn('DONE', closeSheet)
+      ),
+      /* v1.530 CLEAR RATINGS (two-tap): fresh ears after big changes; ratings live only in this browser */
+      row(
+        btn(REV.clearArm ? '⚠ TAP AGAIN TO CLEAR ALL RATINGS' : 'CLEAR RATINGS', () => {
+          if (!REV.clearArm) {
+            REV.clearArm = 1;
+            return revDraw();
+          }
+          REV.clearArm = 0;
+          try {
+            localStorage.removeItem(REV_KEY);
+          } catch (e) {
+            quiet(e);
+          }
+          say.textContent = 'Ratings cleared.';
+          revDraw();
+        })
       ),
       say
     );
