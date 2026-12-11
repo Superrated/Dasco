@@ -644,6 +644,7 @@ function blkPanel() {
 function tileSheet() {
   ensureAudio();
   S.tileEd = true;
+  S.loopBlk = true; /* v1.627 tile loops while editing */
   sheet(b => {
     const w = el('div');
     w.id = 'tileEd';
