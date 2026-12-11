@@ -90,7 +90,7 @@ function songStartDraw(b, step) {
   b.classList.add('ssv');
   const redraw = () => songViewDraw();
   if (step !== 2) {
-    b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song. Tap one to hear it.'));
+    b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song.'));
     const g = el('div', 'ssgrid');
     songPackChoices().forEach(id => {
       const p = PACK_BY[id],
@@ -109,12 +109,11 @@ function songStartDraw(b, step) {
           S.selAt = null;
         }
         saveSoon();
-        songMvHear('drop');
         redraw();
       });
       g.append(x);
     });
-    const nx = btn('NEXT: THE BIG MOMENTS ▸', () => songStartSheet(2), 'gold');
+    const nx = btn('NEXT: SONG LENGTH ▸', () => songStartSheet(2), 'gold');
     nx.disabled = !S.pack;
     const ft = el('div', 'ssfoot');
     ft.append(
@@ -129,24 +128,10 @@ function songStartDraw(b, step) {
   const pk = PACK_BY[S.pack];
   b.append(
     el('h2', '', pk.n),
-    el('p', 'sssay', 'Make the pack yours: less, ★ as the pack, or more. Each tap plays it in your song.')
+    el('p', 'sssay', 'How long should the song be?')
   );
   const mid = el('div', 'ssmid');
-  SONG_MV.forEach(([f, lab, where, L]) => {
-    const now = pkKn(f),
-      W = PK_KN.find(q => q[0] === f)[2],
-      r = el('div', 'ssrow');
-    L.forEach(lv => {
-      const x = btn((lv === 2 ? '★ ' : '') + W[lv], () => {
-        songSet(f, lv);
-        songMvHear(f);
-        redraw();
-      });
-      if (lv === now) x.classList.add('on');
-      r.append(x);
-    });
-    mid.append(el('p', 'sslab', lab + ' · ' + (songMvOwn(f) || where)), r);
-  });
+  /* v1.631 moments removed */
   const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
@@ -169,6 +154,7 @@ function songStartDraw(b, step) {
           songTabsUI();
           refresh();
           saveSoon();
+          if (!S.playing) play(); /* v1.631 song starts after TO THE SONG */
         },
         'gold'
       )
