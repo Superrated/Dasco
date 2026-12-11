@@ -11,6 +11,13 @@ function closeSheet() {
   S.singHear = null;
   S.barLoop = null;
   if (S.mineWriting) mineWritingEnd();
+  /* v1.480 leaving REVIEW puts the groove back */
+  if (typeof revClosed === 'function')
+    try {
+      revClosed();
+    } catch (e) {
+      quiet(e);
+    }
   /* v1.0 MINE: leaving the sheet keeps your work and throws away a pattern without notes */ if (
     typeof mineClosed === 'function'
   )
@@ -806,7 +813,7 @@ function perfGroove(seed, pk) {
     S.key = Math.floor(Math.random() * 12);
     const kc = dealKeys();
     pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
-    RATE_PARTS.forEach(q => applyCard(dealFit(q)[0]));
+    REV_PARTS.forEach(q => applyCard(dealFit(q)[0]));
     S.walk.step = WALK.length - 1;
   } finally {
     Math.random = r0;
@@ -822,7 +829,7 @@ function perfLoads(seed) {
   try {
     const L = {},
       cur = S.walk.cur || {};
-    RATE_PARTS.forEach(p => {
+    REV_PARTS.forEach(p => {
       const a = dealFit(p),
         c0 = cur[p];
       L[p] = a.find(c => !c0 || c.title !== c0.title || c.snd !== c0.snd) || a[0];
@@ -2526,7 +2533,7 @@ function menuSheet() {
       ...(isDev()
         ? [
             row(
-              btn('RATE ALL', () => rateSheet()),
+              btn('★ REVIEW', () => reviewSheet()) /* v1.480 replaces RATE ALL */,
               btn('MIX LAB', () => mixLabSheet()),
               btn('PERF TEST', () => perfSheet())
             ),

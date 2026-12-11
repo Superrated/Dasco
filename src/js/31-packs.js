@@ -742,7 +742,7 @@ function quickStart(out, form) {
   }
   return keep.concat(rest);
 }
-/* v1.142 S.revOrder: the short review song of RATE ALL › SONGS plays instead */
+/* v1.142 S.revOrder: the short review song plays instead (v1.480: REVIEW › PACKS › WHOLE PACK) */
 const songOrder = () => S.revOrder || repOrder(packOrder());
 
 /* v1.1 PACK MOVES: every pack gets its own way of building, changing and moving, so the packs sound more different from each other.

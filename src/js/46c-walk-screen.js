@@ -113,7 +113,7 @@ function buildWalk() {
     refreshWalk();
   });
   $('#wtap').addEventListener('click', tapSheet);
-  $('#wrate').addEventListener('click', () => rateSheet());
+  $('#wrate').addEventListener('click', () => reviewSheet(WALK[S.walk.step])) /* v1.480 REVIEW on this step's part */;
   /* v1.438 DRUMMER: the next drummer, the whole band follows */
   $('#wdrummer').addEventListener('click', () => {
     const i = DRUMMER_IDS.indexOf(drummerOf() || '');
@@ -472,7 +472,7 @@ function refreshWalkNow() {
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
-  $('#wrate').hidden = !RATE_STEPS.includes(p) || !isDev();
+  $('#wrate').hidden = !REV_PARTS.includes(p) || !isDev();
   $('#wdeal').hidden = p === 'vox' || p === 'bpm' || p === 'style' || T;
   $('#wdice').hidden = !PL.includes(p);
   $('#wdrummer').hidden = p !== 'drums' || !!T;

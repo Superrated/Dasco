@@ -193,10 +193,9 @@ const mineUndoBtn = (p, tab) =>
 
 /* ---------- LIBRARY: every pattern of the part, in groups where there are many (hook roles, bass styles, chords / rhythms). Pages, no scrolling ---------- */
 function mineLib(b, p) {
-  const R = rateLoad(),
-    rank = x => (R[x.id] === 'keep' ? 0 : R[x.id] === 'maybe' ? 1 : 2),
-    hk = x => HOOK_LIB.find(h => 'lead/pat/' + h.n === x.id);
-  let pool = ratePool(p, 'pat').filter(x => R[x.id] !== 'drop');
+  /* v1.480 the library as it is: review ratings never filter or order it (they are a dev tool, RATE ALL's KEEP-first and DROP-hidden went) */
+  const hk = x => HOOK_LIB.find(h => 'lead/pat/' + h.n === x.id);
+  let pool = libPatterns(p);
   if (p === 'lead')
     pool = pool.filter(x => {
       const H = hk(x);
@@ -233,14 +232,12 @@ function mineLib(b, p) {
     b.append(rs);
     pool = pool.filter(x => grp(x) === g);
   }
-  pool.sort((a, c) => rank(a) - rank(c));
   const per = G.length > 8 ? 5 : 6,
     pages = Math.max(1, Math.ceil(pool.length / per)),
     pg = Math.min(S.minePg || 0, pages - 1);
   const list = el('div', 'minelist');
   pool.slice(pg * per, pg * per + per).forEach(x => {
-    const r = R[x.id],
-      nm = x.name.split(' · ')[0],
+    const nm = x.name.split(' · ')[0],
       it = el('button', 'mineitem' + (S.mineSel === x.id ? ' sel' : ''));
     let info = x.name.split(' · ').slice(1).join(' · ');
     if (!info && x.line)
@@ -251,7 +248,7 @@ function mineLib(b, p) {
       } catch (e) {
         quiet(e);
       }
-    it.append(el('b', '', nm), el('small', '', (r === 'keep' ? '★ ' : r === 'maybe' ? '☆ ' : '') + info));
+    it.append(el('b', '', nm), el('small', '', info));
     it.addEventListener('click', () => {
       ensureAudio();
       const P = S.players[p];
@@ -275,7 +272,7 @@ function mineLib(b, p) {
     el(
       'p',
       'minehint',
-      'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.' + (isDev() ? ' ★ = KEEP.' : '')
+      'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'
     )
   );
   const r = row(

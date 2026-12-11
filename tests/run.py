@@ -344,6 +344,44 @@ async def house_bounce_dodges_kick(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def review_never_disturbs_the_groove(b, url):
+    """v1.480 REVIEW (dev): the queue covers every sound (a new one appears by itself), the pattern libraries and every pack section;
+    with the band playing, opening REVIEW stops it and PLAY can not start it; review items play (in the groove, soloed, blind A/B, a pack
+    section) without any step planned twice; ratings and comments survive, old ones are stale; the auto score runs offline; COPY FOR PROMPT
+    lists the rated items worst first; closing REVIEW brings the groove back exactly (patterns, knobs, sounds, mode, step) and plays it again.
+    RATE ALL is gone."""
+    pg = await page(b, url, 360, 740)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      ensureAudio();const G=perfGroove(0,PACKS[0]);grooveApply(G);S.mode='walk';S.walk.step=WALK.length-1;start();await w(500);
+      const sig=()=>JSON.stringify({p:PL.map(p=>[S.players[p].pat,S.players[p].spec,S.players[p].mute,S.players[p].dens]),kn:S.kn,slots:S.slots,bpm:S.bpm,key:S.key,scale:S.scale,snd:PL.map(p=>sndId(p)),mode:S.mode,step:S.walk.step,solo:S.solo,syn:S.synOff});
+      const before=sig(),Q=revQueue();
+      o.sounds=PL.filter(p=>SOUNDS[p]).every(p=>SOUNDS[p].every(([id])=>Q.some(x=>x.id==='sound:'+p+':'+id)));
+      o.pats=['drums','bass','keys','chank','perc','lead','hstr'].every(p=>Q.some(x=>x.id.startsWith('pattern:'+p+':')));
+      o.packs=PACKS.every(pk=>Q.filter(x=>x.id.startsWith('pack:'+pk.id+':')).length>=8);
+      SOUNDS.bass.push(['zzfake','FAKE']);o.fresh=revQueue().some(x=>x.id==='sound:bass:zzfake');SOUNDS.bass.pop();
+      const seen=new Set(),ks=window.schedStep;let dbl=0;window.schedStep=function(t){const k=Math.round(t*1000);if(seen.has(k))dbl++;seen.add(k);return ks.call(this,t)};
+      reviewSheet('bass');await w(300);o.stopped=!S.playing;start();o.blocked=!S.playing;
+      const it=revQueue().find(x=>x.id.startsWith('pattern:bass:'));REV.item=it.id;revDraw();revPlay(it,'ctx');await w(1200);o.plays=S.playing;
+      revPlay(it,'solo');await w(700);o.solo=S.solo==='bass';
+      const sn=revQueue().find(x=>x.id.startsWith('sound:lead:'));revPlay(sn,'A');await w(600);revSwap(sn,'B');await w(400);o.ab=REV.mode==='B'&&S.playing;
+      const pk=revQueue().find(x=>x.id.endsWith(':break'));revPlay(pk,'ctx');await w(1000);o.pack=S.playing&&S.mode==='track';
+      const R=revLoad();R[it.id]={r:'DROP',st:2,c:'too busy',n:'thin it',v:'1.400',t:1};revSave(R);o.kept=revLoad()[it.id].c==='too busy';o.stale=revStale(revLoad()[it.id]);
+      await revFadeStop();const sc=await revScore(it);o.auto=!!sc&&sc.s>0&&sc.s<=1;
+      const tx=revPromptText().split('\\n');o.prompt=tx[0].startsWith('Review results from Disco Dasco v')&&tx[2].startsWith(it.id+' | DROP')&&/Not rated yet/.test(tx.join(' '));
+      closeSheet();await w(700);window.schedStep=ks;
+      o.back=sig()===before;o.again=S.playing;o.dbl=dbl;
+      localStorage.setItem('dd_dev','1');try{menuSheet()}catch(e){};await w(150);const bt=[...document.querySelectorAll('button')].map(x=>x.textContent);localStorage.removeItem('dd_dev');closeSheet();o.rateGone=typeof rateSheet==='undefined'&&!bt.some(t=>t.includes('RATE ALL'))&&bt.some(t=>t.includes('REVIEW'));
+      stop();return o}''')
+    check(r['sounds'] and r['pats'] and r['packs'] and r['fresh'], f"queue: {r}")
+    check(r['stopped'] and r['blocked'], f"one owner of the sound: {r}")
+    check(r['plays'] and r['solo'] and r['ab'] and r['pack'], f"review playback: {r}")
+    check(r['dbl'] == 0, f"steps planned twice: {r['dbl']}")
+    check(r['kept'] and r['stale'] and r['auto'] and r['prompt'], f"ratings, auto score, prompt: {r}")
+    check(r['back'] and r['again'], f"groove not restored: {r}")
+    check(r['rateGone'], 'RATE ALL still there')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def sgt_hints_point_at_real_buttons(b, url):
     """v1.023 Sgt. Groove's hints: every hint names a button that is really on its layer (cards or tweak view), a hint makes that button glow,
     the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""

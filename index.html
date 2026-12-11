@@ -6404,6 +6404,81 @@ header #bMenu {
   color: #e9b949;
   font-size: 18px;
 }
+/* v1.480 REVIEW (dev): fits a 360 px phone, no scrolling: pages of 6 items, one item at a time */
+#box.revbox {
+  gap: 5px;
+}
+#box.revbox h2 {
+  margin: 0;
+}
+#box.revbox .revcov,
+#box.revbox .revid,
+#box.revbox .revsay {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.75;
+}
+#box.revbox .revname {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+#box.revbox .revchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#box.revbox .revchips button {
+  flex: 1 1 auto;
+  min-height: 30px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+#box.revbox .revchips button.on,
+#box.revbox .frow button.on {
+  background: var(--gold, #e8c547);
+  color: #1a1410;
+}
+#box.revbox .revlist {
+  display: grid;
+  gap: 4px;
+}
+#box.revbox .revitem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-height: 40px;
+  padding: 4px 8px;
+}
+#box.revbox .revitem small {
+  font-size: 10px;
+  opacity: 0.75;
+}
+#box.revbox .revitem.rkeep {
+  border-left: 4px solid #8bc34a;
+}
+#box.revbox .revitem.rmaybe {
+  border-left: 4px solid #e8c547;
+}
+#box.revbox .revitem.rdrop {
+  border-left: 4px solid #e0533c;
+}
+#box.revbox .revcm,
+#box.revbox .revnt {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+  color: inherit;
+}
+#box.revbox .revcm {
+  resize: none;
+}
 
 </style>
 </head>
@@ -6440,7 +6515,7 @@ header #bMenu {
       <div id="wknobs" hidden></div>
       <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
       <div id="wtweaks"></div>
-      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wrate">RATE ALL</button><button id="wcardsb">◂ CARDS</button></div>
+      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wrate">★ REVIEW</button><button id="wcardsb">◂ CARDS</button></div>
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div></div>
     </section>
     <section id="track" hidden>
@@ -7884,7 +7959,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.479';
+const VERSION = '1.480';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15878,7 +15953,7 @@ function quickStart(out, form) {
   }
   return keep.concat(rest);
 }
-/* v1.142 S.revOrder: the short review song of RATE ALL › SONGS plays instead */
+/* v1.142 S.revOrder: the short review song plays instead (v1.480: REVIEW › PACKS › WHOLE PACK) */
 const songOrder = () => S.revOrder || repOrder(packOrder());
 
 /* v1.1 PACK MOVES: every pack gets its own way of building, changing and moving, so the packs sound more different from each other.
@@ -30792,7 +30867,7 @@ function buildWalk() {
     refreshWalk();
   });
   $('#wtap').addEventListener('click', tapSheet);
-  $('#wrate').addEventListener('click', () => rateSheet());
+  $('#wrate').addEventListener('click', () => reviewSheet(WALK[S.walk.step])) /* v1.480 REVIEW on this step's part */;
   /* v1.438 DRUMMER: the next drummer, the whole band follows */
   $('#wdrummer').addEventListener('click', () => {
     const i = DRUMMER_IDS.indexOf(drummerOf() || '');
@@ -31151,7 +31226,7 @@ function refreshWalkNow() {
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
-  $('#wrate').hidden = !RATE_STEPS.includes(p) || !isDev();
+  $('#wrate').hidden = !REV_PARTS.includes(p) || !isDev();
   $('#wdeal').hidden = p === 'vox' || p === 'bpm' || p === 'style' || T;
   $('#wdice').hidden = !PL.includes(p);
   $('#wdrummer').hidden = p !== 'drums' || !!T;
@@ -36658,47 +36733,27 @@ function reportSheet() {
     );
   });
 }
-/* ===== 48-rate.js ===== */
-/* ---------- RATE: every step of the walk, its patterns and its sounds. KEEP / MAYBE / DROP, then copy everything into the chat ----------
-   Ratings live in this browser (localStorage 'dd_rate_all'); the old bass-only ratings are carried over. */
-const RATE_KEY = 'dd_rate_all',
-  RATE_OLD = 'dd_rate_bass';
-const RATE_STEPS = ['today', 'key', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'song', 'groove', 'songs', 'flour'];
-/* v1.135 GROOVES: 30 fixed test grooves, rated 2-10, so the groove score can learn what great means to Wim */
-const RATE_GROOVES = 'dd_rate_grooves';
-/* v1.163 Wim: start the ratings from scratch (the earlier ones were made with the preview bugs). Runs once per browser */
-try {
-  if (!localStorage.getItem('dd_rate_wiped1')) {
-    ['dd_rate_all', 'dd_rate_bass', 'dd_rate_notes', 'dd_rate_grooves'].forEach(k => localStorage.removeItem(k));
-    localStorage.setItem('dd_rate_wiped1', '1');
-  }
-} catch (e) {
-  /* storage blocked: nothing to wipe */
-}
-/* v1.123 a note per item (what to change), kept next to the ratings and copied with them */
-const RATE_NOTES = 'dd_rate_notes';
-const rateNotes = () => {
-  try {
-    return JSON.parse(localStorage.getItem(RATE_NOTES) || '{}');
-  } catch (e) {
-    return {};
-  }
-};
-const RATE_LABEL = {
-  key: 'SCALE',
-  drums: 'DRUMS',
-  bass: 'BASS',
-  keys: 'CHORDS',
-  chank: 'GUITAR',
-  perc: 'PERC',
-  lead: 'HOOK',
-  hstr: 'STRINGS',
-  song: 'SONG',
-  groove: 'GROOVES',
-  songs: 'SONGS',
-  flour: 'FLOURISH',
-  today: 'TODAY'
-};
+/* ===== 48-review.js ===== */
+/* ---------- v1.480 REVIEW (dev, MENU): one place to judge every sound, every pattern, every pack section and your saved grooves ----------
+   Replaces RATE ALL. Built from Wim's handoff:
+   - THE QUEUE is derived from the data (SOUNDS, the pattern libraries, PACKS x the song's sections, your saved grooves): a new preset shows
+     up by itself. Ids are stable: sound:bass:round, pattern:bass:L-chic-3, pack:paris:break, groove:<name>.
+   - NOTHING ALONE: every item plays inside a short test groove (seeded from its id, the same groove every time). Sounds go blind A/B
+     against the part's sound in that groove (sides shuffled, the same loudness: the sounds' own trims; a short dip hides the switch).
+     Patterns play in the groove or soloed. Pack sections play from the song (build-up into the peak, the landing, the break, intro, ride,
+     outro, a block-end fill) and the whole pack as a short song (every section once).
+   - RATINGS live in this browser (localStorage 'dd_review'), each with the app VERSION it was given in: KEEP / MAYBE / DROP, 1-5 stars,
+     a comment (1-3 lines) and a one-line note. Items rated 3 or more versions ago are STALE.
+   - AUTO SCORE: the groove scorer's note checks, ported (in key, clashes, bass root on the kick, hook moving by step and in the bass's
+     gaps, bars that vary, how busy each part is). The notes come from the app's own planner run on an offline audio context, never on
+     what you hear; it runs after a KEEP (and SCORE), only while nothing plays. Sounds and pack sections get no auto score here
+     (that needs a render: tools/groove_score).
+   - AUDIO: one owner at a time. Opening REVIEW fades out and stops the band; PLAY can not start while REVIEW plays (start() asks
+     revBlocksStart). Whatever an item changes is put back when you leave (the whole groove snapshot, mode, step, solo, synergy, vocals);
+     if the band was playing it plays again.
+   - Ratings never steer the app: no dealing, no fitting, nothing shipped reads them. */
+/* v1.480 every pattern of a part, from the libraries (RATE ALL's pools, kept): REVIEW plays them, MINE lists them.
+   Each: id (part/pat/name), name, use() (puts it on the part). Ratings do not filter or order them */
 const PERC_NAMES = [
   'classic',
   'driving',
@@ -36728,497 +36783,7 @@ const PERC_NAMES = [
   'cabasa 16ths',
   'syndrum drops'
 ];
-function rateLoad() {
-  let R = {};
-  try {
-    R = JSON.parse(localStorage.getItem(RATE_KEY)) || {};
-  } catch (e) {
-    quiet(e);
-  }
-  try {
-    const O = JSON.parse(localStorage.getItem(RATE_OLD)) || {};
-    if (!R.__v182) for (const id in O) if (!R['bass/pat/' + id]) R['bass/pat/' + id] = O[id];
-  } catch (e) {
-    quiet(e);
-  }
-  return rateMigrate182(rateMigrate181(R));
-}
-/* v0.181: the bass library was rebuilt from Wim's ratings. Ratings of the lines that stayed move to their new numbers; the dropped lines' ratings go. */
-const BASS_MAP_181 = {
-  chic: { 1: 1, 2: 2, 4: 3, 5: 4, 6: 5 },
-  funk: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 },
-  octave: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 },
-  italo: { 1: 1, 2: 2, 3: 3 },
-  one: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5 },
-  moog: { 1: 1, 4: 2, 6: 3 },
-  offbeat: { 1: 1, 2: 2 },
-  dub: { 1: 1, 2: 2, 4: 3, 5: 4 },
-  evolve: { 1: 1, 4: 2 }
-};
-function rateMigrate181(R) {
-  if (R.__v181) return R;
-  const O = {};
-  for (const k in R) {
-    const m = /^bass\/pat\/L-([a-z]+)-(\d+)$/.exec(k);
-    if (!m) {
-      if (/^bass\/pat\//.test(k)) continue;
-      /* old candidate pools (A-, B-, C-, N-, R-) are not in the app any more */ if (
-        /^drums\/pat\//.test(k) &&
-        !DRUM_ALL.some(T => 'drums/pat/' + T.n === k)
-      )
-        continue;
-      O[k] = R[k];
-      continue;
-    }
-    const mp = BASS_MAP_181[m[1]];
-    if (mp && mp[m[2]]) O['bass/pat/L-' + m[1] + '-' + mp[m[2]]] = R[k];
-  }
-  ['sync', 'organ'].forEach(x => delete O['bass/snd/' + x]);
-  O.__v181 = 1;
-  rateSave(O);
-  return O;
-}
-/* v0.182: the old bass-only store kept putting the old candidate ratings back. It is emptied, and ratings of cards that left the app are cleared. */
-function rateMigrate182(R) {
-  if (R.__v182) return R;
-  try {
-    localStorage.removeItem(RATE_OLD);
-  } catch (e) {
-    quiet(e);
-  }
-  const O = {};
-  for (const k in R) {
-    if (/^bass\/pat\//.test(k) && !/^bass\/pat\/L-/.test(k)) continue;
-    if (/^chank\/pat\//.test(k) && !GTR_NAMES.some(n => 'chank/pat/' + n === k)) continue;
-    if (k === 'chank/snd/octave') continue;
-    O[k] = R[k];
-  }
-  O.__v182 = 1;
-  rateSave(O);
-  return O;
-}
-function rateSave(R) {
-  try {
-    localStorage.setItem(RATE_KEY, JSON.stringify(R));
-  } catch (e) {
-    quiet(e);
-  }
-}
-/* the things to rate for a step: patterns first, then sounds. Each item: id, name, use() */
-/* v1.142 REVIEW SONGS: one short song per pack with all its sections and tricks, about 70 s each (every block plays its last 4 bars),
-   so all packs fit in about 15 minutes. Same groove deal as the GROOVES step (seeded), rated 2-10, ✗ on any section or trick you dislike */
-/* v1.158 THE FIX for "everything sounds bad to meh": the test grooves and songs were dealt ON TOP of your own groove. Your sampled loop
-   (which can take over the chords or the hook), your vocals, your knob settings, FEEL offsets, pack knobs and song tricks all stayed on,
-   so every test groove had the same foreign loop and settings mixed in. Now each one starts clean; DONE brings your groove back exactly. */
-let rateFull = null;
-function rateNeutral() {
-  S.flForce = null;
-  if (!rateFull) rateFull = { snap: snapshot(), smpOn: !!(S.smp && S.smp.on), name: S.loopName || '' };
-  try {
-    if (S.keyLift) keyLift(false);
-  } catch (e) {
-    quiet(e);
-  }
-  if (S.smp) S.smp.on = false;
-  try {
-    smpApply();
-  } catch (e) {
-    quiet(e);
-  }
-  S.voxSilent = true;
-  S.solo = null;
-  S.kn = {};
-  S.feel = {};
-  S.drummer = null;
-  S.pkKn = {};
-  S.blkSet = {};
-  S.tileSet = {};
-  S.leadDbl = 0;
-  S.hookLenMul = 1;
-  S.bassFollow = S.gtrFollow = undefined;
-  S.bassStyle = S.hookKind = null;
-  S.kit = S.percSnd = S.bassTone = S.gtrSnd = S.keysSound = S.hookTone = S.strSnd = null;
-  S.swing = null;
-  S.scale = 'aeolian';
-  try {
-    flagsClear();
-  } catch (e) {
-    quiet(e);
-  }
-  PL.forEach(p => {
-    const P = S.players[p];
-    P.mute = false;
-    P.kept = false;
-    P.lock = false;
-    P.mor = null;
-    P.dens = DEFDENS[p];
-  });
-}
-function rateDeal(i, pk) {
-  rateNeutral();
-  const r0 = Math.random,
-    info = { cards: {} };
-  let s = 1000 + i * 7919;
-  Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
-  try {
-    if (S.playing) stop();
-    S.mode = 'walk';
-    S.plan = null;
-    setPack(pk.id);
-    info.pack = pk.id;
-    /* v1.159 a different tempo and key for every test groove (it was always the first card: 100 BPM in your own key) */
-    const bc = dealBpm();
-    pickBpm(bc[Math.floor(Math.random() * bc.length)]);
-    S.key = Math.floor(Math.random() * 12);
-    const kc = dealKeys(),
-      kp = kc[Math.floor(Math.random() * Math.min(3, kc.length))];
-    pickKey(kp, true);
-    info.bpm = S.bpm;
-    info.key = kp.title;
-    RATE_PARTS.forEach(q => {
-      const c = dealFit(q)[0];
-      applyCard(c);
-      info.cards[q] = c.title + ' / ' + sndId(q);
-    });
-    S.walk.step = WALK.length - 1;
-  } finally {
-    Math.random = r0;
-  }
-  return info;
-}
-const revOrderFor = () => {
-  const F = repOrder(packOrder(curPack(), 'radio')),
-    out = [];
-  /* every section once, the PEAK twice (the second time is where KEY UP and the big finish happen) */
-  let pk = 0;
-  F.forEach(k => {
-    if (k === 6 ? ++pk > 2 : out.includes(k)) return;
-    out.push(k);
-  });
-  return out;
-};
-function revSongParts(F, id) {
-  const secs = [];
-  F.forEach(k => {
-    const n = BLOCKS[k].name;
-    if (!secs.includes(n)) secs.push(n);
-  });
-  return secs.concat(packTags(id).filter(t => t !== 'PACK MOVES OFF'));
-}
-/* v1.209 FLOURISH review: each run or embellishment on its own, in a full test groove, at the end of every 4 bars
-   (only that part plays it, the other parts are set to OFF). Rate it DROP / MAYBE / KEEP and say why in the note */
-const RATE_FLOUR = [
-  ['lead', 0, 'HOOK · PICKUP RUN (4 notes, up)'],
-  ['lead', 1, 'HOOK · PICKUP RUN (3 notes, down)'],
-  ['lead', 'orn', 'HOOK · GRACE NOTES AND TURNS'],
-  ['hstr', 0, 'STRINGS · SCALE RUN UP'],
-  ['hstr', 1, 'STRINGS · HARP SWEEP'],
-  ['bass', 0, 'BASS · WALK-UP'],
-  ['bass', 1, 'BASS · OCTAVE JUMPS'],
-  ['chank', 0, 'GUITAR · CHORD SLIDE'],
-  ['chank', 1, 'GUITAR · HAMMER-ON LICK']
-];
-/* v1.305 TODAY: the last things nobody has heard, about 10 minutes (~20 s an item):
-   every riding pack's own ride on the PEAK, the 4 drops that were remade, 3 of the louder flourishes and NEW NOTES on 3 hooks */
-function rateTodayPool() {
-  const jump = blk => {
-    try {
-      buildBlocks();
-    } catch (e) {
-      quiet(e);
-    }
-    const F = songOrder(),
-      at = F.indexOf(blk);
-    songJump(at < 0 ? 0 : at, { bars: 8 });
-  };
-  /* only the packs that ride on the PEAK (house packs without a ride play open hats there instead) */
-  const rides = PACKS.map((pk, i) => [pk, i])
-    .filter(([pk]) => DRUM_DISCO[pk.id] || (PACK_A11[pk.id] || {}).ride)
-    .map(([pk, i]) => ({
-    id: 'today/pat/ride-' + pk.id,
-    name: 'RIDE ON THE PEAK · ' + pk.n,
-    use: () => {
-      rateDeal(1000 + i, pk);
-      jump(6);
-    },
-    play: () => jump(6)
-  }));
-  const drops = ['munich', 'cosmic', 'jack', 'rink']
-    .map(id => PACKS.findIndex(pk => pk.id === id))
-    .filter(i => i >= 0)
-    .map(i => {
-      const pk = PACKS[i],
-        play = () => {
-          try {
-            buildBlocks();
-          } catch (e) {
-            quiet(e);
-          }
-          const at = audAt('hook');
-          songJump(at < 0 ? 0 : at, { fromBar: 4, bars: 8 });
-        };
-      return {
-        id: 'today/pat/drop2-' + pk.id,
-        name: 'NEW DROP · ' + pk.n + ' · ' + (DROP_TAG[pk.drop[0]] || pk.drop[0]),
-        use: () => {
-          rateDeal(1100 + i, pk);
-          play();
-        },
-        play
-      };
-    });
-  const fl = ratePool('flour')
-    .filter(x => /PICKUP RUN \(4|WALK-UP|CHORD SLIDE/.test(x.name))
-    .map(x => ({ ...x, id: x.id.replace('flour/pat/', 'today/pat/fl2-'), name: 'LOUDER FLOURISH · ' + x.name }));
-  const nn = [0, 1, 2].map(k => ({
-    id: 'today/pat/newnotes-' + k,
-    name: 'NEW NOTES ON THE HOOK · TRY ' + (k + 1),
-    use: () => {
-      rateDeal(1200 + k, PACKS[(k * 4 + 1) % PACKS.length]);
-      hookNewNotes();
-    }
-  }));
-  /* v1.307 the last fixes: two chord sounds with more character, the thinner choir (groove 6) and the filled bass line (groove 27) */
-  const fix = [
-    ['snd-fmep', 'CHORD SOUND · PHASER E.PIANO (new)', 3, () => setSnd('keys', 'fmep')],
-    ['snd-fmclav', 'CHORD SOUND · DIRTY CLAV (new)', 7, () => setSnd('keys', 'fmclav')],
-    ['g6', 'CHOIR PAD · THINNER, NO LONGER MUFFLES', 5, () => setSnd('keys', 'choir')],
-    [
-      'g27',
-      'BASS · STRUT GROOVE 2 NO LONGER CUTS OFF',
-      26,
-      () => {
-        for (let k = 0; k < 800; k++) {
-          const c = card('bass', true);
-          if (c.title === 'STRUT GROOVE 2') {
-            c.snd = 'round';
-            applyCard(c);
-            S.walk.cur.bass = c;
-            break;
-          }
-        }
-      }
-    ]
-  ].map(([id, name, n, f]) => ({
-    id: 'today/pat/' + id,
-    name,
-    use: () => {
-      rateDeal(n, PACKS[n % PACKS.length]);
-      if (f) f();
-    }
-  }));
-  /* v1.310 the six new beats */
-  const beats = ['HALF-OPEN', 'RIDE DISCO', 'ITALO DRIVE', 'HI-NRG', 'JERSEY', 'TRIBAL'].map((n, i) => ({
-    id: 'today/pat/beat-' + n,
-    name: 'NEW BEAT · ' + n,
-    use: () => {
-      rateDeal(1300 + i, PACKS[(i * 2) % PACKS.length]);
-      for (let k = 0; k < 400; k++) {
-        const c = card('drums', true);
-        if (c.title.startsWith(n + ' ') || c.title === n) {
-          applyCard(c);
-          S.walk.cur.drums = c;
-          break;
-        }
-      }
-    }
-  }));
-  /* v1.311 the half-beat shift: one pack per kind (bass in the last PEAK, chord stabs in GROOVE B, the hook the second time) */
-  const shiftAt = () => {
-    const F = songOrder(),
-      keep = [S.songPos, S.auto];
-    let at = -1;
-    for (let i = 0; i < F.length && at < 0; i++) {
-      S.songPos = i;
-      S.auto = true;
-      const P = Array.from({ length: 8 }, () => ({ parts: ['drums', 'bass', 'keys', 'lead'], hook: true }));
-      try {
-        packPlan(P, F[i], 1);
-      } catch (e) {
-        quiet(e);
-      }
-      if (P.some(b => b.halfShift)) at = i;
-    }
-    [S.songPos, S.auto] = keep;
-    return at;
-  };
-  const shifts = [
-    ['paris', 'BASS HALF A BEAT LATER IN THE LAST PEAK'],
-    ['modern', 'CHORD STABS HALF A BEAT LATER IN GROOVE B'],
-    ['italo', 'THE HOOK HALF A BEAT LATER, SECOND TIME']
-  ].map(([id, what], i) => {
-    const play = () => {
-      try {
-        buildBlocks();
-      } catch (e) {
-        quiet(e);
-      }
-      const at = shiftAt();
-      songJump(at < 0 ? 0 : at, { bars: 8 });
-    };
-    return {
-      id: 'today/pat/shift-' + id,
-      name: 'HALF-BEAT SHIFT · ' + (PACK_BY[id] ? PACK_BY[id].n : id) + ' · ' + what,
-      use: () => {
-        rateDeal(1400 + i, PACK_BY[id]);
-        play();
-      },
-      play
-    };
-  });
-  const hum = [
-    {
-      id: 'today/pat/hum-4bars',
-      name: 'HUM IT · 4 BARS, KEEP GOING FOR 3 TAKES, ◂ ▸ ▲ ▼ (hook and bass; vocals take 3 takes too)',
-      use: () => {
-        rateDeal(1500, PACKS[0]);
-        humSheet('lead');
-      }
-    }
-  ];
-  /* v1.320 the eight hooks written from the research, each on its own groove */
-  const newHooks = ['TRESILLO CALL', 'ARCH MOTIF', 'OCTAVE PICKUP', 'REPEAT AND LEAP', 'SEQUENCE', 'ANTICIPATED ONE', 'OCTAVE ANSWER', 'DOUBLE TRESILLO'].map(
-    (n, k) => ({
-      id: 'today/pat/newhook-' + n,
-      name: 'NEW HOOK · ' + n,
-      use: () => {
-        rateDeal(1700 + k, PACKS[(k * 3 + 1) % PACKS.length]);
-        for (let t = 0; t < 600; t++) {
-          const c = card('lead', true);
-          if (c.title === n) {
-            applyCard(c);
-            S.walk.cur.lead = c;
-            break;
-          }
-        }
-      }
-    })
-  );
-  /* v1.319 the catchier hook deal: three fresh hook cards, each as it is dealt now */
-  const hooks = [0, 1, 2].map(k => ({
-    id: 'today/pat/hookdeal-' + k,
-    name: 'HOOK CARD AS DEALT NOW · TRY ' + (k + 1) + ' (the catchiest come round more)',
-    use: () => {
-      rateDeal(1600 + k, PACKS[(k * 5 + 2) % PACKS.length]);
-      const c = card('lead', true);
-      applyCard(c);
-      S.walk.cur.lead = c;
-    }
-  }));
-  /* v1.323 this round: every hook sound after the upgrade (contrast partners, chorus, drift, late vibrato), on one groove and one riff,
-     so only the sound changes from item to item; the four new ones are marked NEW. The earlier items were rated (Wim's list of 9 Dec) */
-  const NEWSND = { silkpoly: 1, glowkeys: 1, breathlead: 1, softhorns: 1, synclead: 1, steelpan: 1, whistle: 1, quack: 1 };
-  const sounds = SOUNDS.lead.map(([id, nm], k) => ({
-    id: 'today/snd/lead-' + id,
-    name: 'HOOK SOUND · ' + nm + (NEWSND[id] ? ' (NEW)' : { pluckbell: 1, kalimba: 1, spacelead: 1, voxsynth: 1 }[id] ? ' (REWORKED)' : ''),
-    use: () => {
-      rateDeal(1800, PACK_BY.modern);
-      for (let t = 0; t < 800; t++) {
-        const c = card('lead', true);
-        if (c.title === 'FUNK RIFF') {
-          c.snd = id;
-          applyCard(c);
-          S.walk.cur.lead = c;
-          break;
-        }
-      }
-    }
-  }));
-  if (sounds.length) return sounds;
-  return rides.concat(drops, fl, nn, fix, beats, shifts, hum, newHooks, hooks);
-}
-function ratePool(p, tab) {
-  if (p === 'today') return rateTodayPool();
-  if (p === 'flour')
-    return RATE_FLOUR.map(([q, k, name], i) => ({
-      id: 'flour/pat/' + q + '-' + k,
-      name,
-      use: () => {
-        rateDeal(700 + i, PACKS[(i * 3) % PACKS.length]);
-        FL_PARTS.forEach(r => S.players[r] && (S.players[r].spec = { ...(S.players[r].spec || {}), runs: r === q ? 1 : -1 }));
-        S.flForce = { p: q, k };
-        if (S.players[q]) S.players[q].mute = false;
-      }
-    }));
-  if (p === 'songs')
-    return PACKS.map((pk, i) => ({
-      id: 'songs/pat/' + pk.id,
-      name: 'SONG · ' + pk.n,
-      use: () => {
-        const info = rateDeal(500 + i, pk);
-        S.revOrder = revOrderFor();
-        S.revShort = true;
-        info.order = S.revOrder.map(k => BLOCKS[k].name).join(' ');
-        try {
-          const G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
-          G['song:' + pk.id] = info;
-          localStorage.setItem(RATE_GROOVES, JSON.stringify(G));
-        } catch (e) {
-          quiet(e);
-        }
-        try {
-          buildBlocks();
-        } catch (e) {
-          quiet(e);
-        }
-        songJump(0, { fromBar: 4 });
-      }
-    }));
-  /* v1.123 SONG: every section of the song on the pack that is picked (SECTIONS), or every pack (PACKS) */
-  if (p === 'groove') {
-    let G = {};
-    try {
-      G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
-    } catch (e) {
-      quiet(e);
-    }
-    return Array.from({ length: 30 }, (_, i) => ({
-      id: 'groove/pat/' + (i + 1),
-      name: 'GROOVE ' + (i + 1) + (G[i + 1] ? ' · ' + G[i + 1].pack.toUpperCase() : ''),
-      use: () => {
-        const info = rateDeal(i, PACKS[i % PACKS.length]);
-        G[i + 1] = info;
-        try {
-          localStorage.setItem(RATE_GROOVES, JSON.stringify(G));
-        } catch (e) {
-          quiet(e);
-        }
-      }
-    }));
-  }
-  if (p === 'song') {
-    if (tab === 'snd') return PACKS.map(pk => ({ id: 'song/snd/' + pk.id, name: pk.n, use: () => setPack(pk.id) }));
-    const pkn = (curPack() || {}).n || 'NO PACK';
-    return BLOCKS.map((B, i) => ({
-      id: 'song/pat/' + (S.pack || '') + '/' + B.id,
-      name: pkn + ' · ' + B.name,
-      use: () => {
-        if (S.playing) stop();
-        S.mode = 'track';
-        try {
-          buildBlocks();
-        } catch (e) {
-          quiet(e);
-        }
-        pickBlock(i);
-      }
-    }));
-  }
-  if (tab === 'snd')
-    return (p === 'key' ? [] : SOUNDS[p] || []).map(([id, nm]) => ({
-      id: p + '/snd/' + id,
-      name: nm,
-      use: () => {
-        /* v1.161 a sound is heard as it comes: an amp, GRIT or sound knobs you set on your own groove used to colour every sound here
-           (an amp picked once made all guitar sounds play through it, so they all sounded alike) */
-        if (p === 'chank') S.gtrAmp = null;
-        if (S.pgrit) delete S.pgrit[p];
-        if (S.kn) S.kn[p] = {};
-        setSnd(p, id);
-        if (ctx) applySounds();
-        if (typeof setDrive === 'function') setDrive(p);
-      }
-    }));
+function libPatterns(p) {
   const P = S.players[p],
     re = () => {
       P.mor = null;
@@ -37331,477 +36896,928 @@ function ratePool(p, tab) {
     }));
   return [];
 }
-/* v0.183: only cards that are in the app now are listed (ratings of removed cards stay stored but are not copied) */
-const TODAY_MAX = 5,
-  TODAY_FLAWS = ['TOO DARK', 'HARSH', 'THIN', 'MUDDY', 'CHEAP', 'WEAK', 'TOO LOUD', 'BORING'];
-function rateText() {
-  const R0 = rateLoad(),
-    R = {};
-  RATE_STEPS.forEach(p =>
-    ['pat', 'snd'].forEach(t => {
-      let L = [];
+
+const REV_KEY = 'dd_review',
+  REV_AUTO = 'dd_review_auto',
+  REV_PARTS = ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'],
+  REV_PNAME = {
+    drums: 'DRUMS',
+    perc: 'PERC',
+    bass: 'BASS',
+    keys: 'CHORDS',
+    chank: 'GUITAR',
+    lead: 'HOOK',
+    hstr: 'STRINGS',
+    key: 'SCALE',
+    flour: 'FLOURISH'
+  },
+  REV_KINDS = [
+    ['sound', 'SOUNDS'],
+    ['pattern', 'PATTERNS'],
+    ['pack', 'PACKS'],
+    ['groove', 'GROOVES']
+  ];
+let REV = null;
+const revStore = k => {
+  try {
+    return JSON.parse(localStorage.getItem(k) || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+};
+const revPut = (k, v) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch (e) {
+    quiet(e);
+  }
+};
+const revLoad = () => revStore(REV_KEY);
+const revSave = R => revPut(REV_KEY, R);
+const revVer = v => Math.round(parseFloat(v || '0') * 1000);
+const revStale = x => !!(x && x.v && x.r) && revVer(VERSION) - revVer(x.v) >= 3;
+const revSlug = s =>
+  String(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+/* ---- the queue ---- */
+function revQueue() {
+  const Q = [];
+  REV_PARTS.forEach(p =>
+    (SOUNDS[p] || []).forEach(([id, nm]) =>
+      Q.push({ id: 'sound:' + p + ':' + id, kind: 'sound', part: p, name: nm, sid: id })
+    )
+  );
+  ['key', ...REV_PARTS].forEach(p =>
+    libPatterns(p).forEach(x =>
+      Q.push({ id: 'pattern:' + p + ':' + x.id.split('/pat/')[1], kind: 'pattern', part: p, name: x.name, use: x.use })
+    )
+  );
+  REV_FLOUR.forEach(([q, k, name]) =>
+    Q.push({ id: 'pattern:flour:' + q + '-' + k, kind: 'pattern', part: 'flour', name, fl: [q, k] })
+  );
+  PACKS.forEach(pk => {
+    REV_SECTIONS.forEach(([sec, nm]) =>
+      Q.push({ id: 'pack:' + pk.id + ':' + sec, kind: 'pack', part: pk.id, name: pk.n + ' · ' + nm, pack: pk, sec })
+    );
+  });
+  try {
+    crateList().forEach(g =>
+      Q.push({ id: 'groove:' + g.name, kind: 'groove', part: 'groove', name: g.name, groove: g })
+    );
+  } catch (e) {
+    quiet(e);
+  }
+  return Q;
+}
+const REV_SECTIONS = [
+  ['overall', 'WHOLE PACK (every section once)'],
+  ['buildup', 'BUILD-UP into the PEAK'],
+  ['landing', 'LANDING on the HOOK'],
+  ['break', 'BREAK'],
+  ['intro', 'INTRO'],
+  ['ride', 'RIDE'],
+  ['outro', 'OUTRO'],
+  ['fills', 'FILL at a block end']
+];
+/* RATE ALL's flourish list, carried over: each run on its own, at the end of every 4 bars, only that part plays it */
+const REV_FLOUR = [
+  ['lead', 0, 'HOOK · PICKUP RUN (4 notes, up)'],
+  ['lead', 1, 'HOOK · PICKUP RUN (3 notes, down)'],
+  ['lead', 'orn', 'HOOK · GRACE NOTES AND TURNS'],
+  ['hstr', 0, 'STRINGS · SCALE RUN UP'],
+  ['hstr', 1, 'STRINGS · HARP SWEEP'],
+  ['bass', 0, 'BASS · WALK-UP'],
+  ['bass', 1, 'BASS · OCTAVE JUMPS'],
+  ['chank', 0, 'GUITAR · CHORD SLIDE'],
+  ['chank', 1, 'GUITAR · HAMMER-ON LICK']
+];
+/* ---- the test groove: clean (your loop, vocals, knobs, feel and pack tricks off), seeded from the item, the same every time ---- */
+function revSeed(id) {
+  let h = 7;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 2147483647;
+  return h;
+}
+function revNeutral() {
+  S.flForce = null;
+  try {
+    if (S.keyLift) keyLift(false);
+  } catch (e) {
+    quiet(e);
+  }
+  if (S.smp) S.smp.on = false;
+  try {
+    smpApply();
+  } catch (e) {
+    quiet(e);
+  }
+  S.voxSilent = true;
+  S.solo = null;
+  S.kn = {};
+  S.feel = {};
+  S.drummer = null;
+  S.pkKn = {};
+  S.blkSet = {};
+  S.tileSet = {};
+  S.leadDbl = 0;
+  S.hookLenMul = 1;
+  S.bassFollow = S.gtrFollow = undefined;
+  S.bassStyle = S.hookKind = null;
+  S.kit = S.percSnd = S.bassTone = S.gtrSnd = S.keysSound = S.hookTone = S.strSnd = null;
+  S.swing = null;
+  S.scale = 'aeolian';
+  try {
+    flagsClear();
+  } catch (e) {
+    quiet(e);
+  }
+  PL.forEach(p => {
+    const P = S.players[p];
+    P.mute = false;
+    P.kept = false;
+    P.lock = false;
+    P.mor = null;
+    P.dens = DEFDENS[p];
+  });
+}
+function revDeal(seed, pk) {
+  revNeutral();
+  const r0 = Math.random;
+  let s = 1000 + (seed % 100000) * 7919;
+  Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  try {
+    S.mode = 'walk';
+    S.plan = null;
+    setPack((pk || PACKS[seed % PACKS.length]).id);
+    const bc = dealBpm();
+    pickBpm(bc[Math.floor(Math.random() * bc.length)]);
+    S.key = Math.floor(Math.random() * 12);
+    const kc = dealKeys();
+    pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
+    REV_PARTS.forEach(q => {
+      S.walk.step = WALK.indexOf(q);
+      applyCard(dealFit(q)[0]);
+    });
+    S.walk.step = WALK.length - 1;
+  } finally {
+    Math.random = r0;
+  }
+}
+/* the whole pack as a short song: every section once, the PEAK twice (RATE ALL's review song) */
+const revOrderFor = () => {
+  const F = repOrder(packOrder(curPack(), 'radio')),
+    out = [];
+  let pk = 0;
+  F.forEach(k => {
+    if (k === 6 ? ++pk > 2 : out.includes(k)) return;
+    out.push(k);
+  });
+  return out;
+};
+/* set the groove up for an item (does not start it). mode: 'ctx' (in the groove), 'solo', 'A' / 'B' (sound A/B) */
+function revSetup(x, mode) {
+  S.revOrder = null;
+  S.revShort = false;
+  if (x.kind === 'groove') {
+    grooveApply({ s: x.groove.s, name: x.groove.name });
+    S.voxSilent = false;
+    return;
+  }
+  revDeal(revSeed(x.id), x.kind === 'pack' ? x.pack : null);
+  if (x.kind === 'sound') {
+    if (x.part === 'chank') S.gtrAmp = null;
+    if (S.pgrit) delete S.pgrit[x.part];
+    if (!REV.ab || REV.ab.id !== x.id) {
+      const ref0 = sndId(x.part),
+        other = (SOUNDS[x.part] || []).map(s => s[0]).find(s => s !== x.sid);
+      REV.ab = { id: x.id, ref: ref0 !== x.sid ? ref0 : other, aIsCand: Math.random() < 0.5, voted: null };
+    }
+    const cand = mode === 'B' ? !REV.ab.aIsCand : REV.ab.aIsCand;
+    setSnd(x.part, cand ? x.sid : REV.ab.ref);
+    if (typeof setDrive === 'function') setDrive(x.part);
+    if (mode === 'solo') S.solo = x.part;
+    return;
+  }
+  if (x.kind === 'pattern') {
+    if (x.fl) {
+      FL_PARTS.forEach(
+        r => S.players[r] && (S.players[r].spec = { ...(S.players[r].spec || {}), runs: r === x.fl[0] ? 1 : -1 })
+      );
+      S.flForce = { p: x.fl[0], k: x.fl[1] };
+    } else x.use();
+    if (mode === 'solo' && REV_PARTS.includes(x.part)) S.solo = x.part;
+    return;
+  }
+  if (x.kind === 'pack') {
+    S.mode = 'track';
+    if (x.sec === 'overall') {
+      S.revOrder = revOrderFor();
+      S.revShort = true;
+    }
+    try {
+      buildBlocks();
+    } catch (e) {
+      quiet(e);
+    }
+  }
+}
+/* where a pack item starts in the song: [block position, bar in the block] */
+function revPackStart(x) {
+  const O = songOrder(),
+    at = id => O.findIndex(k => BLOCKS[k] && BLOCKS[k].id === id),
+    before = i => Math.max(0, i - 1);
+  if (x.sec === 'overall') return [0, 4];
+  if (x.sec === 'buildup') return [before(at('peak') > 0 ? at('peak') : at('hook')), 4];
+  if (x.sec === 'landing') return [before(at('hook') > 0 ? at('hook') : at('peak')), 6];
+  if (x.sec === 'fills') return [Math.max(0, at('hook')), 4];
+  const i = at(x.sec);
+  return [Math.max(0, i), 0];
+}
+/* ---- one owner of the sound ---- */
+function revBlocksStart() {
+  return !!(REV && REV.open && !REV.starting);
+}
+function revStart() {
+  REV.starting = true;
+  try {
+    start();
+  } finally {
+    REV.starting = false;
+  }
+}
+/* a short fade, then stop (never a hard cut) */
+function revFadeStop(then) {
+  if (!S.playing) return Promise.resolve(then && then());
+  try {
+    const g = M.out && M.out.gain,
+      now = ctx.currentTime;
+    if (g) {
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(0.0001, now + 0.08);
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  return new Promise(res =>
+    setTimeout(() => {
       try {
-        L = ratePool(p, t);
+        stop();
       } catch (e) {
         quiet(e);
       }
-      L.forEach(x => {
-        if (R0[x.id]) R[x.id] = R0[x.id];
-      });
-    })
-  );
-  let out = 'DISCO DASCO RATINGS\n';
-  RATE_STEPS.forEach(p =>
-    ['pat', 'snd'].forEach(tab => {
-      const by = { keep: [], maybe: [], drop: [] };
-      let n = 0;
-      for (const id in R) {
-        const [q, t, ...rest] = id.split('/');
-        if (q === p && q !== 'today' && t === tab && by[R[id]]) {
-          by[R[id]].push(rest.join('/'));
-          n++;
-        }
+      try {
+        M.out.gain.cancelScheduledValues(ctx.currentTime);
+        M.out.gain.setValueAtTime(1, ctx.currentTime);
+      } catch (e) {
+        quiet(e);
       }
-      if (n)
-        out +=
-          '\n' +
-          RATE_LABEL[p] +
-          ' ' +
-          (tab === 'pat' ? 'PATTERNS' : 'SOUNDS') +
-          ' (' +
-          n +
-          ')\nKEEP: ' +
-          by.keep.join(', ') +
-          '\nMAYBE: ' +
-          by.maybe.join(', ') +
-          '\nDROP: ' +
-          by.drop.join(', ') +
-          '\n';
-    })
+      res(then && then());
+    }, 100)
   );
-  {
-    let G = {};
-    try {
-      G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
-    } catch (e) {
-      quiet(e);
-    }
-    /* v1.213 TODAY: stars, with the note, in the order of the review */
-    {
-      const N = rateNotes(),
-        T = rateTodayPool().filter(x => R0[x.id]);
-      if (T.length)
-        out +=
-          '\nTODAY (1-' + TODAY_MAX + ', with flaws)\n' +
-          T.map(x => x.name + ': ' + (/^t\d+$/.test(R0[x.id]) ? R0[x.id].slice(1) + '/' + TODAY_MAX : /^s\d$/.test(R0[x.id]) ? R0[x.id].slice(1) + '★' : R0[x.id].toUpperCase()) + (N[x.id] ? ' · ' + N[x.id] : '')).join('\n') +
-          '\n';
-    }
-    const rated = Object.keys(R0).filter(k => k.startsWith('groove/pat/') && /^g\d+$/.test(R0[k]));
-    if (rated.length)
-      out +=
-        '\nGROOVE RATINGS (out of 10)\n' +
-        rated
-          .map(k => {
-            const n = k.split('/')[2],
-              g = G[n] || {};
-            const pr = RATE_PARTS.map(p => [p, R0['groove/part/' + n + '/' + p]])
-              .filter(([, v]) => v)
-              .map(([p, v]) => RATE_LABEL[p] + ' ' + v)
-              .join(', ');
-            return (
-              'GROOVE ' + n + ': ' + R0[k].slice(1) + '/10' + (pr ? ' [' + pr + ']' : '') + ' · ' + (g.pack || '') + ' ' + (g.bpm || '') + ' ' + (g.key || '') + ' · ' +
-              Object.entries(g.cards || {}).map(([p, c]) => p + ': ' + c).join(' | ')
-            );
-          })
-          .join('\n') +
-        '\n';
-  }
-  {
-    let G = {};
-    try {
-      G = JSON.parse(localStorage.getItem(RATE_GROOVES) || '{}');
-    } catch (e) {
-      quiet(e);
-    }
-    const rated = Object.keys(R0).filter(k => k.startsWith('songs/pat/') && /^g\d+$/.test(R0[k]));
-    if (rated.length)
-      out +=
-        '\nSONG RATINGS (out of 10, short review songs)\n' +
-        rated
-          .map(k => {
-            const id = k.split('/')[2],
-              g = G['song:' + id] || {},
-              bad = Object.keys(R0)
-                .filter(q => q.startsWith('songs/part/' + id + '/'))
-                .map(q => q.split('/').slice(3).join('/'));
-            return (
-              'SONG ' + id + ': ' + R0[k].slice(1) + '/10' + (bad.length ? ' [✗ ' + bad.join(', ') + ']' : '') + ' · ' + (g.bpm || '') + ' ' + (g.key || '') +
-              ' · ' + (g.order || '') + ' · ' + Object.entries(g.cards || {}).map(([p, c]) => p + ': ' + c).join(' | ')
-            );
-          })
-          .join('\n') +
-        '\n';
-  }
-  const N = rateNotes(),
-    ks = Object.keys(N);
-  if (ks.length) out += '\nNOTES\n' + ks.map(k => k.replace('/pat/', ' ').replace('/snd/', ' sound ') + ': ' + N[k]).join('\n') + '\n';
-  return out;
 }
-let rateP = 'bass',
-  rateTab = 'pat',
-  rateI = -1,
-  rateSnap = null;
-function rateSnapTake() {
-  rateSnap = {
-    players: JSON.parse(JSON.stringify(PL.map(p => snapPart(p)))),
-    slots: S.slots.slice(),
-    scale: S.scale,
-    swing: S.swing,
-    bassStyle: S.bassStyle,
-    hookKind: S.hookKind,
-    leadDbl: S.leadDbl,
-    snd: PL.map(p => sndId(p)),
-    kn: JSON.parse(JSON.stringify(S.kn || {})),
-    gtrAmp: S.gtrAmp,
-    pgrit: S.pgrit ? JSON.parse(JSON.stringify(S.pgrit)) : S.pgrit,
-    step: S.walk.step
+function revPlay(x, mode) {
+  ensureAudio();
+  REV.mode = mode;
+  REV.playing = x.id;
+  const go = () => {
+    revSetup(x, mode);
+    if (x.kind === 'pack') {
+      const [i, bar] = revPackStart(x);
+      REV.starting = true;
+      try {
+        songJump(i, { fromBar: bar });
+        if (!S.playing) start();
+      } finally {
+        REV.starting = false;
+      }
+    } else revStart();
+  };
+  revFadeStop(go);
+}
+/* A <-> B while it plays: a short dip, the sound swaps, back up (the same loudness, so the louder side can not give it away) */
+function revSwap(x, side) {
+  if (!S.playing || REV.playing !== x.id || x.kind !== 'sound') return revPlay(x, side);
+  REV.mode = side;
+  try {
+    const g = M.out.gain,
+      now = ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(0.0001, now + 0.05);
+    g.linearRampToValueAtTime(1, now + 0.16);
+  } catch (e) {
+    quiet(e);
+  }
+  setTimeout(() => {
+    const cand = side === 'B' ? !REV.ab.aIsCand : REV.ab.aIsCand;
+    setSnd(x.part, cand ? x.sid : REV.ab.ref);
+    if (typeof setDrive === 'function') setDrive(x.part);
+  }, 55);
+}
+/* everything the review may touch, taken when it opens */
+function revTake() {
+  return {
+    snap: snapshot(),
+    name: S.loopName || '',
+    smpOn: !!(S.smp && S.smp.on),
+    mode: S.mode,
+    step: S.walk.step,
+    solo: S.solo,
+    synOff: S.synOff,
+    voxSilent: S.voxSilent,
+    playing: S.playing
   };
 }
-function rateRestore() {
+function revGive(T) {
   S.flForce = null;
   S.revOrder = null;
   S.revShort = false;
-  S.voxSilent = false;
-  if (rateFull) {
-    const F = rateFull;
-    rateFull = null;
-    rateSnap = null;
+  grooveApply({ s: T.snap, name: T.name });
+  if (S.smp) S.smp.on = T.smpOn;
+  try {
+    smpApply();
+  } catch (e) {
+    quiet(e);
+  }
+  S.mode = T.mode;
+  S.walk.step = T.step;
+  S.solo = T.solo;
+  S.synOff = T.synOff;
+  S.voxSilent = T.voxSilent;
+  PL.forEach(q => dropCache(q));
+  if (ctx) applySounds();
+  dirty();
+}
+/* called by closeSheet: leaving REVIEW (any way) puts everything back, even mid-play */
+function revClosed() {
+  if (!REV || !REV.open) return;
+  const T = REV.take;
+  REV.open = false;
+  REV.playing = null;
+  const back = () => {
     try {
-      if (S.playing) stop();
-      grooveApply({ s: F.snap, name: F.name });
-      if (S.smp) S.smp.on = F.smpOn;
-      smpApply();
-      dirty();
+      revGive(T);
+    } catch (e) {
+      quiet(e);
+    }
+    try {
       refreshWalk();
     } catch (e) {
       quiet(e);
     }
-    return;
+    if (T.playing) start();
+  };
+  if (S.playing) {
+    try {
+      stop();
+    } catch (e) {
+      quiet(e);
+    }
   }
-  const R = rateSnap;
-  if (!R) return;
-  PL.forEach((p, i) => {
-    restorePart(p, R.players[i]);
-    setSnd(p, R.snd[i]);
-  });
-  S.slots = R.slots;
-  S.scale = R.scale;
-  applyScale();
-  S.swing = R.swing;
-  S.bassStyle = R.bassStyle;
-  S.hookKind = R.hookKind;
-  S.leadDbl = R.leadDbl;
-  S.kn = R.kn;
-  S.gtrAmp = R.gtrAmp;
-  S.pgrit = R.pgrit;
-  if (ctx) PL.forEach(q => setDrive(q));
-  if (R.step != null) S.walk.step = R.step;
-  PL.forEach(q => dropCache(q));
-  if (ctx) applySounds();
-  rateSnap = null;
-  dirty();
-  refreshWalk();
+  back();
 }
-function rateSheet(p) {
-  ensureAudio();
-  if (typeof p === 'string' && RATE_STEPS.includes(p)) {
-    if (p !== rateP) {
-      rateP = p;
-      rateI = -1;
+/* ---- AUTO SCORE: the groove scorer's note checks on the planner's notes (offline, nothing you hear) ---- */
+async function revPlanNotes(prep) {
+  const keep = revTake(),
+    w = ms => new Promise(r => setTimeout(r, ms));
+  if (S.playing) stop();
+  let out = null,
+    t0 = null;
+  const keepStep = window.schedStep;
+  try {
+    dropMI();
+  } catch (e) {
+    quiet(e);
+  }
+  try {
+    if (ctx && !OFFCTX) ctx.close();
+  } catch (e) {
+    quiet(e);
+  }
+  ctx = null;
+  for (const k in M) delete M[k];
+  PERF_OFF = { live: true, noVerb: true };
+  OFFBUSY = true;
+  OFFCTX = new OfflineAudioContext(2, 48000 * 40, 48000);
+  try {
+    prep();
+    ensureAudio();
+    await w(60);
+    MREC = { t0: 0, ev: [] };
+    window.schedStep = function (t) {
+      if (t0 == null) t0 = t;
+      return keepStep.call(this, t);
+    };
+    REV.starting = true;
+    try {
+      start();
+    } finally {
+      REV.starting = false;
     }
-  } else if (S.mode === 'walk') {
-    const w = WALK[S.walk.step];
-    if (RATE_STEPS.includes(w) && w !== rateP) {
-      rateP = w;
-      rateI = -1;
+    const d = sd(),
+      len = 8 * 16 * d;
+    let g = 0;
+    while (S.nextT < (t0 ?? S.nextT) + len + d && g++ < 300) {
+      schedStep(S.nextT);
+      S.nextT += sd();
     }
-  }
-  if (!rateSnap) rateTake();
-  if (rateP !== 'songs') {
-    S.revOrder = null;
-    S.revShort = false;
-  }
-  let L = ratePool(rateP, rateTab);
-  if (!L.length && rateTab === 'snd') {
-    rateTab = 'pat';
-    L = ratePool(rateP, rateTab);
-  }
-  const R0 = rateLoad();
-  if (rateI < 0 || rateI >= L.length) {
-    const f = L.findIndex(x => !R0[x.id]);
-    rateI = f < 0 ? 0 : f;
-  }
-  /* make sure this step (and the ones before it) play */
-  if (S.mode === 'walk') {
-    const wi = WALK.indexOf(rateP);
-    if (wi >= 0 && S.walk.step < wi) S.walk.step = wi;
-  }
-  if (S.players[rateP]) S.players[rateP].mute = false;
-  const x = L[rateI];
-  if (x) x.use();
-  if (!S.playing) start();
-  sheet(b => {
-    const R = rateLoad(),
-      done = L.filter(y => R[y.id]).length,
-      cur = x && R[x.id];
-    const go = d => {
-      rateI = (rateI + d + L.length) % L.length;
-      rateSheet(rateP);
+    out = {
+      ev: (MREC.ev || []).filter(e => e[1] >= t0 - 0.01 && e[1] < t0 + len),
+      t0,
+      d,
+      root: S.key,
+      sc: ((SCALES[S.scale] || SCALES.aeolian).s || []).map(q => (q + S.key) % 12),
+      slots: S.slots.slice()
     };
-    const rate = v => {
-      const R2 = rateLoad();
-      R2[x.id] = v;
-      rateSave(R2);
-      const nx = L.findIndex((y, k) => k > rateI && !R2[y.id]);
-      rateI = nx < 0 ? (rateI + 1) % L.length : nx;
-      rateSheet(rateP);
-    };
-    const steps = el('div', 'rsteps');
-    RATE_STEPS.forEach(q => {
-      const bt = btn(RATE_LABEL[q], () => {
-        rateP = q;
-        rateI = -1;
-        rateTab = 'pat';
-        rateSheet(rateP);
-      });
-      if (q === rateP) bt.classList.add('on');
-      steps.append(bt);
-    });
-    const tabs = row(
-      ...[
-        ['pat', 'PATTERNS'],
-        ['snd', 'SOUNDS']
-      ]
-        .filter(([t]) => t === 'pat' || rateP === 'song' || (SOUNDS[rateP] || []).length)
-        .map(([t, l]) => {
-          if (rateP === 'song') l = t === 'pat' ? 'SECTIONS' : 'PACKS';
-          if (rateP === 'groove') l = 'GROOVES';
-          const bt = btn(l, () => {
-            rateTab = t;
-            rateI = -1;
-            rateSheet(rateP);
-          });
-          if (t === rateTab) bt.classList.add('on');
-          return bt;
-        })
-    );
-    const mk = (t, v, cls) => {
-      const bt = btn(t, () => rate(v), cls);
-      if (cur === v) bt.classList.add('on');
-      return bt;
-    };
-    const ta = el('textarea', 'rtext');
-    ta.readOnly = true;
-    ta.value = rateText();
-    ta.hidden = true;
-    b.append(
-      el('h2', '', 'RATE · ' + RATE_LABEL[rateP]),
-      steps,
-      rateP === 'groove' && x ? rateGroovePartsUI(x.id) : rateP === 'songs' && x ? rateSongPartsUI(x) : tabs,
-      el(
-        'p',
-        'rcount',
-        rateI +
-          1 +
-          ' / ' +
-          L.length +
-          ' · rated ' +
-          done +
-          (cur
-            ? ' · this one: ' +
-              (/^t\d+$/.test(cur) ? cur.slice(1) + '/10' : /^s\d$/.test(cur) ? cur.slice(1) + '★' : cur.toUpperCase())
-            : '')
-      ),
-      el('p', 'rname', x ? x.name : '—')
-    );
-
-    if (x && rateP !== 'today') {
-      const ni = el('input', 'rnote');
-      ni.type = 'text';
-      ni.placeholder = 'NOTE: what should change?';
-      ni.value = rateNotes()[x.id] || '';
-      ni.style.cssText = 'width:100%;box-sizing:border-box;padding:8px;font:inherit;margin:4px 0';
-      ni.addEventListener('input', () => {
-        const N = rateNotes();
-        if (ni.value.trim()) N[x.id] = ni.value;
-        else delete N[x.id];
-        try {
-          localStorage.setItem(RATE_NOTES, JSON.stringify(N));
-        } catch (e) {
-          quiet(e);
+  } catch (e) {
+    quiet(e);
+  } finally {
+    window.schedStep = keepStep;
+    MREC = null;
+    try {
+      S.playing = false;
+      stop();
+    } catch (e) {
+      quiet(e);
+    }
+    try {
+      dropMI();
+    } catch (e) {
+      quiet(e);
+    }
+    OFFCTX = null;
+    ctx = null;
+    for (const k in M) delete M[k];
+    OFFBUSY = false;
+    PERF_OFF = null;
+    try {
+      revGive(keep);
+    } catch (e) {
+      quiet(e);
+    }
+    ensureAudio();
+  }
+  return out;
+}
+/* the checks, 0..1 each, and the score: their geometric mean */
+function revChecks(N) {
+  const st = e => Math.round((e[1] - N.t0) / N.d),
+    pc = m => ((m % 12) + 12) % 12,
+    pitched = N.ev.filter(e => e[0] !== 'drums' && e[0] !== 'perc'),
+    by = p => N.ev.filter(e => e[0] === p),
+    C = {},
+    clamp = v => Math.max(0, Math.min(1, v));
+  C.in_key = pitched.length ? pitched.filter(e => N.sc.includes(pc(e[2]))).length / pitched.length : 1;
+  {
+    const at = {};
+    pitched.forEach(e => (at[st(e)] = at[st(e)] || []).push(e));
+    let pairs = 0,
+      rubs = 0;
+    Object.values(at).forEach(L => {
+      for (let i = 0; i < L.length; i++)
+        for (let j = i + 1; j < L.length; j++) {
+          if (L[i][0] === L[j][0]) continue;
+          pairs++;
+          const iv = Math.abs(L[i][2] - L[j][2]) % 12;
+          if (iv === 1 || iv === 11) rubs++;
         }
+    });
+    C.no_clashes = clamp(1 - (pairs ? rubs / pairs : 0) * 10);
+  }
+  {
+    const kicks = by('drums')
+        .filter(e => e[2] === 36)
+        .map(st),
+      bass = by('bass');
+    if (kicks.length && bass.length) {
+      let hit = 0;
+      kicks.forEach(k => {
+        const b = bass.filter(e => Math.abs(st(e) - k) <= 1);
+        if (!b.length) return;
+        const bar = Math.floor(k / 16),
+          ci = N.slots[bar % N.slots.length],
+          root = CH[ci] ? pc(N.root + CH[ci].off) : null;
+        if (root != null && b.some(e => pc(e[2]) === root)) hit++;
       });
-      b.append(ni);
+      C.bass_root_on_kick = clamp(hit / kicks.length / 0.5);
     }
-    if (x && x.line) {
-      const pic = el('div', 'rpic');
-      parseBass(x.line, 0.6).forEach((e, s) => {
-        const i = el('i');
-        const h = !e
-          ? 0
-          : e.ghost
-            ? 0.15
-            : e.ap
-              ? 0.35
-              : { 0: 0.3, 3: 0.5, 4: 0.55, 5: 0.62, b: 0.78, o: 1, 2: 0.4, 6: 0.7, l: 0.1, h: 1 }[e.tone] || 0.4;
-        i.style.height = 6 + h * 94 + '%';
-        i.style.opacity = e ? 1 : 0.15;
-        if (e && e.len > 1) i.style.flexGrow = 1;
-        if (s % 16 === 0 && s) i.classList.add('bar');
-        pic.append(i);
+  }
+  {
+    const H = by('lead').sort((a, b) => a[1] - b[1]),
+      bassOn = new Set(by('bass').map(st));
+    if (H.length >= 3) {
+      let steps = 0;
+      for (let i = 1; i < H.length; i++) if (Math.abs(H[i][2] - H[i - 1][2]) <= 2) steps++;
+      C.hook_steps = clamp(steps / (H.length - 1) / 0.5);
+      C.hook_in_gaps = clamp(H.filter(e => !bassOn.has(st(e))).length / H.length / 0.6);
+    }
+  }
+  {
+    const A = new Set(),
+      B = new Set();
+    pitched.forEach(e => (st(e) < 64 ? A : B).add(e[0] + ':' + (st(e) % 64) + ':' + e[2]));
+    const same = [...A].filter(k => B.has(k)).length,
+      all = new Set([...A, ...B]).size;
+    C.bars_vary = all ? clamp((1 - same / all) / 0.1) : 1;
+  }
+  {
+    const busy = { bass: [2, 12], keys: [1, 16], chank: [2, 24], lead: [1, 10], hstr: [0.5, 12] };
+    const v = Object.entries(busy)
+      .filter(([p]) => by(p).length)
+      .map(([p, [lo, hi]]) => {
+        const n = by(p).length / 8;
+        return n < lo ? n / lo : n > hi ? hi / n : 1;
       });
-      b.append(pic);
+    if (v.length) C.busyness = v.reduce((a, b) => a + b, 0) / v.length;
+  }
+  const vals = Object.values(C);
+  C._score = vals.length ? Math.exp(vals.reduce((a, b) => a + Math.log(Math.max(0.02, b)), 0) / vals.length) : null;
+  return C;
+}
+async function revScore(x) {
+  if (!x || (x.kind !== 'pattern' && x.kind !== 'groove')) return null;
+  const N = await revPlanNotes(() => revSetup(x, 'ctx'));
+  if (!N || !N.ev.length) return null;
+  const C = revChecks(N),
+    A = revStore(REV_AUTO);
+  A[x.id] = {
+    s: +C._score.toFixed(3),
+    c: Object.fromEntries(
+      Object.entries(C)
+        .filter(([k]) => k[0] !== '_')
+        .map(([k, v]) => [k, +v.toFixed(2)])
+    ),
+    v: VERSION
+  };
+  revPut(REV_AUTO, A);
+  return A[x.id];
+}
+/* ---- the report ---- */
+const revHuman = r => (r ? (r.r === 'KEEP' ? 1 : r.r === 'MAYBE' ? 0.5 : r.r === 'DROP' ? 0 : null) : null);
+function revRows() {
+  const R = revLoad(),
+    A = revStore(REV_AUTO);
+  return revQueue().map(x => {
+    const r = R[x.id] || null,
+      a = A[x.id] || null,
+      h = r && r.st ? (revHuman(r) + r.st / 5) / 2 : revHuman(r);
+    return { x, r, a, delta: a && h != null ? +(a.s - h).toFixed(2) : null };
+  });
+}
+function revPromptText() {
+  const L = revRows(),
+    done = L.filter(o => o.r && o.r.r),
+    ord = { DROP: 0, MAYBE: 1, KEEP: 2 };
+  done.sort((p, q) => ord[p.r.r] - ord[q.r.r] || Math.abs(q.delta || 0) - Math.abs(p.delta || 0));
+  const lines = done.map(o =>
+    [
+      o.x.id,
+      o.r.r,
+      o.r.st ? o.r.st + '★' : '-',
+      o.a ? o.a.s.toFixed(2) : '-',
+      o.delta != null ? (o.delta > 0 ? '+' : '') + o.delta.toFixed(2) : '-',
+      (o.r.c || '').replace(/\s*\n\s*/g, ' / ') + (o.r.n ? ' (note: ' + o.r.n + ')' : '')
+    ].join(' | ')
+  );
+  return (
+    'Review results from Disco Dasco v' +
+    VERSION +
+    ', ' +
+    new Date().toISOString().slice(0, 10) +
+    '.\n' +
+    'One line per rated item, worst first: id | rating | stars | auto score (0-1, from the note checks; - = none) | delta (auto minus human, -1..1) | comment.\n' +
+    lines.join('\n') +
+    '\n' +
+    'Not rated yet: ' +
+    (L.length - done.length) +
+    ' items.\n' +
+    'DROP = candidate for removal or rework. A big delta means the scorer and the ears disagree: a scorer blind spot or a hidden gem, check both.'
+  );
+}
+function revPlainText() {
+  const L = revRows();
+  return (
+    'REVIEW v' +
+    VERSION +
+    '\n' +
+    L.filter(o => o.r && o.r.r)
+      .map(
+        o =>
+          o.x.name +
+          ' (' +
+          o.x.id +
+          '): ' +
+          o.r.r +
+          (o.r.st ? ' ' + o.r.st + '★' : '') +
+          (o.r.c ? ' · ' + o.r.c.replace(/\n/g, ' / ') : '') +
+          (o.r.n ? ' · ' + o.r.n : '')
+      )
+      .join('\n')
+  );
+}
+async function revCopy(txt, say) {
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(txt);
+    ok = true;
+  } catch (e) {
+    try {
+      const t = el('textarea');
+      t.value = txt;
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.append(t);
+      t.select();
+      ok = document.execCommand('copy');
+      t.remove();
+    } catch (e2) {
+      quiet(e2);
     }
+  }
+  say(ok ? 'Copied ' + (txt.match(/\n/g) || []).length + ' lines.' : 'Copy blocked here.');
+}
+/* ---- the screen: a list (pages, no scrolling) and one item at a time ---- */
+function revFiltered() {
+  const R = revLoad();
+  return revQueue().filter(x => {
+    if (x.kind !== REV.kind) return false;
+    if ((REV.kind === 'sound' || REV.kind === 'pattern') && REV.part && x.part !== REV.part) return false;
+    const r = R[x.id];
+    if (REV.show === 'todo') return !r || !r.r;
+    if (REV.show === 'stale') return r && revStale(r);
+    if (REV.show === 'drop') return r && r.r === 'DROP';
+    return true;
+  });
+}
+function reviewSheet(part) {
+  ensureAudio();
+  if (!REV || !REV.open) {
+    REV = {
+      open: true,
+      take: revTake(),
+      kind: 'pattern',
+      part: part && REV_PARTS.includes(part) ? part : 'bass',
+      show: 'all',
+      pg: 0,
+      item: null,
+      ab: null,
+      ...(REV ? { kind: REV.kind, part: REV.part, show: REV.show } : {})
+    };
+    if (part && REV_PARTS.includes(part)) REV.part = part;
+    if (S.playing) revFadeStop();
+  }
+  revDraw();
+}
+function revDraw() {
+  sheet(b => {
+    b.classList.add('revbox');
+    const R = revLoad(),
+      Q = revQueue(),
+      rated = Q.filter(x => R[x.id] && R[x.id].r).length,
+      stale = Q.filter(x => R[x.id] && revStale(R[x.id])).length,
+      say = el('p', 'revsay', '');
+    b.append(el('h2', '', 'REVIEW'), el('p', 'revcov', rated + '/' + Q.length + ' reviewed · ' + stale + ' stale'));
+    if (REV.item) return revItemView(b, say);
+    const kinds = el('div', 'revchips');
+    REV_KINDS.forEach(([k, n]) => {
+      const x = btn(n, () => {
+        REV.kind = k;
+        REV.pg = 0;
+        revDraw();
+      });
+      if (REV.kind === k) x.classList.add('on');
+      kinds.append(x);
+    });
+    b.append(kinds);
+    if (REV.kind === 'sound' || REV.kind === 'pattern') {
+      const parts = el('div', 'revchips revparts');
+      (REV.kind === 'pattern' ? ['key', ...REV_PARTS, 'flour'] : REV_PARTS).forEach(p => {
+        const x = btn(REV_PNAME[p], () => {
+          REV.part = p;
+          REV.pg = 0;
+          revDraw();
+        });
+        if (REV.part === p) x.classList.add('on');
+        parts.append(x);
+      });
+      b.append(parts);
+    }
+    const L = revFiltered(),
+      A = revStore(REV_AUTO),
+      per = 6,
+      pages = Math.max(1, Math.ceil(L.length / per)),
+      pg = Math.min(REV.pg, pages - 1),
+      list = el('div', 'revlist');
+    L.slice(pg * per, pg * per + per).forEach(x => {
+      const r = R[x.id] || {},
+        a = A[x.id],
+        it = el('button', 'revitem' + (r.r ? ' r' + r.r.toLowerCase() : ''));
+      it.append(
+        el('b', '', x.name.split(' · ')[0].slice(0, 30)),
+        el(
+          'small',
+          '',
+          [
+            r.r || 'to do',
+            r.st ? r.st + '★' : '',
+            r.c ? '💬' : '',
+            revStale(r) ? '⚠ stale' : '',
+            a ? 'auto ' + a.s.toFixed(2) : ''
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        )
+      );
+      it.addEventListener('click', () => {
+        REV.item = x.id;
+        revDraw();
+      });
+      list.append(it);
+    });
+    if (!L.length) list.append(el('p', 'minehint', 'Nothing here.'));
+    b.append(list);
     b.append(
-      /* v1.322 TODAY: a score from 1 to 10, or UNSURE (Wim: no notes, just a number) */
-      ...(rateP === 'today'
-        ? [
-            /* v1.326 this sound run: 1 to 5 (Wim), plus character flaws to tap on or off before the score; they go out with the rating */
-            row(...[1, 2, 3, 4, 5].map(n => mk(String(n), 't' + n, n <= 2 ? 'rdrop' : n >= 4 ? 'gold' : '')), mk('UNSURE', 'unsure', '')),
-            ...[TODAY_FLAWS.slice(0, 4), TODAY_FLAWS.slice(4)].map(F =>
-              row(
-                ...F.map(f => {
-                  const on = () => (rateNotes()[x.id] || '').split(', ').includes(f),
-                    bt = btn(f, () => {
-                      const N = rateNotes(),
-                        L = (N[x.id] || '').split(', ').filter(Boolean),
-                        i = L.indexOf(f);
-                      if (i < 0) L.push(f);
-                      else L.splice(i, 1);
-                      if (L.length) N[x.id] = L.join(', ');
-                      else delete N[x.id];
-                      try {
-                        localStorage.setItem(RATE_NOTES, JSON.stringify(N));
-                      } catch (e) {
-                        quiet(e);
-                      }
-                      bt.classList.toggle('on', on());
-                    });
-                  if (on()) bt.classList.add('on');
-                  return bt;
-                })
+      row(
+        btn('◀', () => {
+          REV.pg = Math.max(0, pg - 1);
+          revDraw();
+        }),
+        el('span', 'minepg', pg + 1 + ' / ' + pages),
+        btn('▶', () => {
+          REV.pg = Math.min(pages - 1, pg + 1);
+          revDraw();
+        }),
+        btn('SHOW: ' + { all: 'ALL', todo: 'TO DO', stale: 'STALE', drop: 'DROP' }[REV.show], () => {
+          REV.show = { all: 'todo', todo: 'stale', stale: 'drop', drop: 'all' }[REV.show];
+          REV.pg = 0;
+          revDraw();
+        })
+      ),
+      row(
+        btn('📋 COPY FOR PROMPT', () => revCopy(revPromptText(), t => (say.textContent = t)), 'gold'),
+        btn('COPY TEXT', () => revCopy(revPlainText(), t => (say.textContent = t))),
+        btn('DONE', closeSheet)
+      ),
+      say
+    );
+  });
+}
+function revItemView(b, say) {
+  const Q = revQueue(),
+    i = Q.findIndex(q => q.id === REV.item),
+    x = Q[i];
+  if (!x) {
+    REV.item = null;
+    return revDraw();
+  }
+  const R = revLoad(),
+    r = R[x.id] || {},
+    A = revStore(REV_AUTO)[x.id],
+    put = o => {
+      const R2 = revLoad();
+      R2[x.id] = { ...(R2[x.id] || {}), ...o, v: VERSION, t: Date.now() };
+      revSave(R2);
+    },
+    on = (el0, b0) => (b0 && el0.classList.add('on'), el0);
+  b.append(
+    el('p', 'revname', x.name),
+    el('p', 'revid', x.id + (A ? ' · auto ' + A.s.toFixed(2) : '') + (revStale(r) ? ' · ⚠ stale (v' + r.v + ')' : ''))
+  );
+  /* play */
+  const playing = S.playing && REV.playing === x.id;
+  if (x.kind === 'sound') {
+    const ab = REV.ab && REV.ab.id === x.id ? REV.ab : null;
+    b.append(
+      row(
+        on(
+          btn('▶ A', () => (playing ? revSwap(x, 'A') : revPlay(x, 'A')) || setTimeout(revDraw, 150)),
+          playing && REV.mode === 'A'
+        ),
+        on(
+          btn('▶ B', () => (playing ? revSwap(x, 'B') : revPlay(x, 'B')) || setTimeout(revDraw, 150)),
+          playing && REV.mode === 'B'
+        ),
+        btn('■', () => revFadeStop(revDraw))
+      ),
+      el('p', 'minehint', 'Blind: one side is ' + x.name + ", the other the groove's own sound. Which is better?"),
+      row(
+        ...['A', 'B', 'SAME'].map(v =>
+          on(
+            btn(v === 'SAME' ? 'SAME' : v + ' BETTER', () => {
+              if (!ab) return (say.textContent = 'Play A and B first.');
+              const candSide = ab.aIsCand ? 'A' : 'B',
+                res = v === 'SAME' ? 'same' : v === candSide ? 'won' : 'lost';
+              ab.voted = v;
+              put({ ab: res, abRef: ab.ref });
+              say.textContent = candSide + ' was ' + x.name + ': it ' + (res === 'same' ? 'tied' : res) + '.';
+              setTimeout(revDraw, 900);
+            }),
+            ab && ab.voted === v
+          )
+        )
+      )
+    );
+  } else
+    b.append(
+      row(
+        on(
+          btn(x.kind === 'pack' ? '▶ PLAY' : '▶ IN THE GROOVE', () => (revPlay(x, 'ctx'), setTimeout(revDraw, 150))),
+          playing && REV.mode === 'ctx'
+        ),
+        ...(x.kind === 'pattern' && REV_PARTS.includes(x.part)
+          ? [
+              on(
+                btn('▶ SOLO', () => (revPlay(x, 'solo'), setTimeout(revDraw, 150))),
+                playing && REV.mode === 'solo'
               )
-            )
+            ]
+          : []),
+        btn('■', () => revFadeStop(revDraw))
+      )
+    );
+  /* rate */
+  const keep = async () => {
+    put({ r: 'KEEP' });
+    if (x.kind === 'pattern' || x.kind === 'groove') {
+      say.textContent = 'Scoring...';
+      const was = S.playing && REV.playing === x.id;
+      await revFadeStop();
+      await revScore(x);
+      revDraw();
+      if (was) revPlay(x, REV.mode || 'ctx');
+    } else revDraw();
+  };
+  b.append(
+    row(
+      ...['KEEP', 'MAYBE', 'DROP'].map(v =>
+        on(
+          btn(v, () => {
+            if (v === 'KEEP') return keep();
+            put({ r: v });
+            revDraw();
+          }),
+          r.r === v
+        )
+      )
+    ),
+    row(
+      ...[1, 2, 3, 4, 5].map(n =>
+        on(
+          btn(n + '★', () => {
+            put({ st: r.st === n ? 0 : n });
+            revDraw();
+          }),
+          r.st === n
+        )
+      )
+    )
+  );
+  const cm = el('textarea', 'revcm');
+  cm.rows = 3;
+  cm.maxLength = 300;
+  cm.placeholder = 'Comment: why (1 to 3 lines)';
+  cm.value = r.c || '';
+  cm.addEventListener('change', () => put({ c: cm.value.trim() }));
+  const nt = el('input', 'revnt');
+  nt.maxLength = 80;
+  nt.placeholder = 'One-line note (what to change)';
+  nt.value = r.n || '';
+  nt.addEventListener('change', () => put({ n: nt.value.trim() }));
+  b.append(cm, nt);
+  /* move on */
+  const L = revFiltered(),
+    k = L.findIndex(q => q.id === x.id),
+    go = d => {
+      const y = L[k + d];
+      if (!y) return;
+      REV.item = y.id;
+      REV.ab = null;
+      revFadeStop(revDraw);
+    };
+  b.append(
+    row(
+      btn('◂ LIST', () => {
+        REV.item = null;
+        revFadeStop(revDraw);
+      }),
+      btn('◀', () => go(-1)),
+      btn('▶', () => go(1)),
+      ...(x.kind === 'pattern' || x.kind === 'groove'
+        ? [
+            btn('SCORE', async () => {
+              say.textContent = 'Scoring...';
+              await revFadeStop();
+              await revScore(x);
+              revDraw();
+            })
           ]
         : []),
-      rateP === 'today'
-        ? el('span')
-        : rateP === 'groove' || rateP === 'songs'
-        ? row(...[2, 4, 6, 8, 10].map(n => mk(String(n), 'g' + n, n >= 8 ? 'gold' : n <= 2 ? 'rdrop' : '')))
-        : row(mk('DROP', 'drop', 'rdrop'), mk('MAYBE', 'maybe', ''), mk('KEEP', 'keep', 'gold')),
-      row(
-        btn('◂ PREV', () => go(-1)),
-        (() => {
-          /* v1.181 PLAY / PAUSE for the item you are rating */
-          const pb = btn(S.playing ? '❚❚ PAUSE' : '▶ PLAY', () => {
-            if (S.playing) stop();
-            else if (rateP === 'songs' && S.revOrder) songJump(Math.max(0, S.songPos || 0), { fromBar: 4 });
-            else if (x && x.play) x.play();
-            else start();
-            pb.textContent = S.playing ? '❚❚ PAUSE' : '▶ PLAY';
-          });
-          return pb;
-        })(),
-        btn('NEXT ▸', () => go(1))
-      ),
-      row(
-        btn('COPY ALL RATINGS', async () => {
-          ta.value = rateText();
-          ta.hidden = false;
-          ta.select();
-          try {
-            await navigator.clipboard.writeText(ta.value);
-            toast('Ratings copied. Paste them in the chat.');
-          } catch (e) {
-            toast('Select the text below and copy it');
-          }
-        }),
-        btn(
-          'DONE',
-          () => {
-            rateRestore();
-            closeSheet();
-          },
-          'gold'
-        )
-      ),
-      ta
-    );
-  });
-}
-/* v1.137 GROOVE REVIEW: the whole groove plays together; tap a part to mark it ✗ (not liked), tap again to clear.
-   Copied with the total and the note. */
-const RATE_PARTS = ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'],
-  RATE_PV = ['', 'bad'],
-  RATE_PI = { good: '✓', ok: '~', bad: '✗', '': '' };
-function rateSongPartsUI(x) {
-  const id = x.id.split('/')[2],
-    F = S.revOrder || revOrderFor(),
-    box = el('div', 'rparts'),
-    now = el('p', 'rcount', '');
-  box.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0';
-  revSongParts(F, id).forEach(p => {
-    const key = 'songs/part/' + id + '/' + p,
-      on = () => !!rateLoad()[key],
-      b = btn(p + (on() ? ' ✗' : ''), () => {
-        const R = rateLoad();
-        if (on()) delete R[key];
-        else R[key] = 'bad';
-        rateSave(R);
-        b.textContent = p + (on() ? ' ✗' : '');
-        b.classList.toggle('on', on());
-      });
-    if (on()) b.classList.add('on');
-    b.style.cssText = 'padding:6px 2px;font-size:10px';
-    box.append(b);
-  });
-  /* where the song is now, so you know what you are hearing */
-  const tick = () => {
-    if (!now.isConnected && now._t) return clearInterval(now._t);
-    const blk = BLOCKS[S.blk];
-    now.textContent = S.playing && S.revOrder ? 'NOW: ' + (blk ? blk.name : '') + ' · ' + (S.songPos + 1) + ' / ' + F.length : 'Song over: rate it, then NEXT';
-  };
-  now._t = setInterval(tick, 400);
-  setTimeout(tick, 50);
-  const w = el('div');
-  w.append(now, box);
-  return w;
-}
-function rateGroovePartsUI(gid) {
-  const n = gid.split('/')[2],
-    box = el('div', 'rparts');
-  box.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0';
-  RATE_PARTS.forEach(p => {
-    const key = 'groove/part/' + n + '/' + p,
-      cur = () => rateLoad()[key] || '',
-      lab = () => RATE_LABEL[p] + (cur() ? ' ' + RATE_PI[cur()] : ''),
-      b = btn(lab(), () => {
-        const R = rateLoad(),
-          nx = RATE_PV[(RATE_PV.indexOf(cur()) + 1) % RATE_PV.length];
-        if (nx) R[key] = nx;
-        else delete R[key];
-        rateSave(R);
-        b.textContent = lab();
-        b.classList.toggle('on', !!nx);
-      });
-    if (cur()) b.classList.add('on');
-    b.style.padding = '8px 2px';
-    box.append(b);
-  });
-  return box;
-}
-function rateTake() {
-  rateSnapTake();
+      btn('DONE', closeSheet)
+    ),
+    say
+  );
 }
 /* ===== 48-rolledit.js ===== */
 /* ---------- RE-ROLL, CHORD SLOTS AND HOOKS OF YOUR OWN ----------
@@ -42112,6 +42128,8 @@ function nextBarTime() {
   return S.nextT + ((16 - (S.vstep % 16)) % 16) * sd();
 }
 function start() {
+  /* v1.480 one owner of the sound: while REVIEW is open only REVIEW starts the band */
+  if (typeof revBlocksStart === 'function' && revBlocksStart()) return;
   ensureAudio();
   if (S.playing) return;
   /* KEEP PITCH: stretch the loop before the first beat, not during it */ try {
@@ -45950,10 +45968,9 @@ const mineUndoBtn = (p, tab) =>
 
 /* ---------- LIBRARY: every pattern of the part, in groups where there are many (hook roles, bass styles, chords / rhythms). Pages, no scrolling ---------- */
 function mineLib(b, p) {
-  const R = rateLoad(),
-    rank = x => (R[x.id] === 'keep' ? 0 : R[x.id] === 'maybe' ? 1 : 2),
-    hk = x => HOOK_LIB.find(h => 'lead/pat/' + h.n === x.id);
-  let pool = ratePool(p, 'pat').filter(x => R[x.id] !== 'drop');
+  /* v1.480 the library as it is: review ratings never filter or order it (they are a dev tool, RATE ALL's KEEP-first and DROP-hidden went) */
+  const hk = x => HOOK_LIB.find(h => 'lead/pat/' + h.n === x.id);
+  let pool = libPatterns(p);
   if (p === 'lead')
     pool = pool.filter(x => {
       const H = hk(x);
@@ -45990,14 +46007,12 @@ function mineLib(b, p) {
     b.append(rs);
     pool = pool.filter(x => grp(x) === g);
   }
-  pool.sort((a, c) => rank(a) - rank(c));
   const per = G.length > 8 ? 5 : 6,
     pages = Math.max(1, Math.ceil(pool.length / per)),
     pg = Math.min(S.minePg || 0, pages - 1);
   const list = el('div', 'minelist');
   pool.slice(pg * per, pg * per + per).forEach(x => {
-    const r = R[x.id],
-      nm = x.name.split(' · ')[0],
+    const nm = x.name.split(' · ')[0],
       it = el('button', 'mineitem' + (S.mineSel === x.id ? ' sel' : ''));
     let info = x.name.split(' · ').slice(1).join(' · ');
     if (!info && x.line)
@@ -46008,7 +46023,7 @@ function mineLib(b, p) {
       } catch (e) {
         quiet(e);
       }
-    it.append(el('b', '', nm), el('small', '', (r === 'keep' ? '★ ' : r === 'maybe' ? '☆ ' : '') + info));
+    it.append(el('b', '', nm), el('small', '', info));
     it.addEventListener('click', () => {
       ensureAudio();
       const P = S.players[p];
@@ -46032,7 +46047,7 @@ function mineLib(b, p) {
     el(
       'p',
       'minehint',
-      'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.' + (isDev() ? ' ★ = KEEP.' : '')
+      'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'
     )
   );
   const r = row(
@@ -49576,7 +49591,7 @@ async function backupAll(only) {
               hooks: JSON.parse(localStorage.getItem(MINE_KEY) || '[]'),
               more: JSON.parse(localStorage.getItem(MINE2_KEY) || '{}')
             },
-        ratings: only ? {} : rateLoad(),
+        ratings: only ? {} : revLoad() /* v1.480 REVIEW ratings (RATE ALL's are gone) */,
         stash: only ? [] : stashAll(),
         loops: [],
         vocals: []
@@ -49707,11 +49722,12 @@ async function restoreFrom(zipBuf, fname, after) {
       })
     );
     mine2Store();
-    const R = rateLoad();
+    /* v1.480 REVIEW ratings come back too (old RATE ALL ratings in a backup are words, not records: left out) */
+    const R = revLoad();
     Object.entries(meta.ratings || {}).forEach(([k, v]) => {
-      if (R[k] == null) R[k] = v;
+      if (R[k] == null && v && typeof v === 'object') R[k] = v;
     });
-    rateSave(R);
+    revSave(R);
     {
       const st = stashAll();
       (meta.stash || []).forEach(x => {
@@ -51659,6 +51675,13 @@ function closeSheet() {
   S.singHear = null;
   S.barLoop = null;
   if (S.mineWriting) mineWritingEnd();
+  /* v1.480 leaving REVIEW puts the groove back */
+  if (typeof revClosed === 'function')
+    try {
+      revClosed();
+    } catch (e) {
+      quiet(e);
+    }
   /* v1.0 MINE: leaving the sheet keeps your work and throws away a pattern without notes */ if (
     typeof mineClosed === 'function'
   )
@@ -52454,7 +52477,7 @@ function perfGroove(seed, pk) {
     S.key = Math.floor(Math.random() * 12);
     const kc = dealKeys();
     pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
-    RATE_PARTS.forEach(q => applyCard(dealFit(q)[0]));
+    REV_PARTS.forEach(q => applyCard(dealFit(q)[0]));
     S.walk.step = WALK.length - 1;
   } finally {
     Math.random = r0;
@@ -52470,7 +52493,7 @@ function perfLoads(seed) {
   try {
     const L = {},
       cur = S.walk.cur || {};
-    RATE_PARTS.forEach(p => {
+    REV_PARTS.forEach(p => {
       const a = dealFit(p),
         c0 = cur[p];
       L[p] = a.find(c => !c0 || c.title !== c0.title || c.snd !== c0.snd) || a[0];
@@ -54174,7 +54197,7 @@ function menuSheet() {
       ...(isDev()
         ? [
             row(
-              btn('RATE ALL', () => rateSheet()),
+              btn('★ REVIEW', () => reviewSheet()) /* v1.480 replaces RATE ALL */,
               btn('MIX LAB', () => mixLabSheet()),
               btn('PERF TEST', () => perfSheet())
             ),

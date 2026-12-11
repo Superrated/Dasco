@@ -6385,3 +6385,78 @@ header #bMenu {
   color: #e9b949;
   font-size: 18px;
 }
+/* v1.480 REVIEW (dev): fits a 360 px phone, no scrolling: pages of 6 items, one item at a time */
+#box.revbox {
+  gap: 5px;
+}
+#box.revbox h2 {
+  margin: 0;
+}
+#box.revbox .revcov,
+#box.revbox .revid,
+#box.revbox .revsay {
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.75;
+}
+#box.revbox .revname {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+#box.revbox .revchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#box.revbox .revchips button {
+  flex: 1 1 auto;
+  min-height: 30px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+#box.revbox .revchips button.on,
+#box.revbox .frow button.on {
+  background: var(--gold, #e8c547);
+  color: #1a1410;
+}
+#box.revbox .revlist {
+  display: grid;
+  gap: 4px;
+}
+#box.revbox .revitem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-height: 40px;
+  padding: 4px 8px;
+}
+#box.revbox .revitem small {
+  font-size: 10px;
+  opacity: 0.75;
+}
+#box.revbox .revitem.rkeep {
+  border-left: 4px solid #8bc34a;
+}
+#box.revbox .revitem.rmaybe {
+  border-left: 4px solid #e8c547;
+}
+#box.revbox .revitem.rdrop {
+  border-left: 4px solid #e0533c;
+}
+#box.revbox .revcm,
+#box.revbox .revnt {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.3);
+  color: inherit;
+}
+#box.revbox .revcm {
+  resize: none;
+}

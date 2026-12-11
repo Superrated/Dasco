@@ -31,6 +31,8 @@ function nextBarTime() {
   return S.nextT + ((16 - (S.vstep % 16)) % 16) * sd();
 }
 function start() {
+  /* v1.480 one owner of the sound: while REVIEW is open only REVIEW starts the band */
+  if (typeof revBlocksStart === 'function' && revBlocksStart()) return;
   ensureAudio();
   if (S.playing) return;
   /* KEEP PITCH: stretch the loop before the first beat, not during it */ try {

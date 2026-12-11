@@ -184,7 +184,7 @@ async function backupAll(only) {
               hooks: JSON.parse(localStorage.getItem(MINE_KEY) || '[]'),
               more: JSON.parse(localStorage.getItem(MINE2_KEY) || '{}')
             },
-        ratings: only ? {} : rateLoad(),
+        ratings: only ? {} : revLoad() /* v1.480 REVIEW ratings (RATE ALL's are gone) */,
         stash: only ? [] : stashAll(),
         loops: [],
         vocals: []
@@ -315,11 +315,12 @@ async function restoreFrom(zipBuf, fname, after) {
       })
     );
     mine2Store();
-    const R = rateLoad();
+    /* v1.480 REVIEW ratings come back too (old RATE ALL ratings in a backup are words, not records: left out) */
+    const R = revLoad();
     Object.entries(meta.ratings || {}).forEach(([k, v]) => {
-      if (R[k] == null) R[k] = v;
+      if (R[k] == null && v && typeof v === 'object') R[k] = v;
     });
-    rateSave(R);
+    revSave(R);
     {
       const st = stashAll();
       (meta.stash || []).forEach(x => {
