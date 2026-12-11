@@ -8408,7 +8408,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.624';
+const VERSION = '1.625';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -56463,7 +56463,7 @@ function menuSheet() {
         btn('HOW IT WORKS', () => helpSheet(0)),
         btn('SETTINGS', () => setSheet())
       ),
-      row(btn('★ REVIEW', () => reviewSheet())), /* v1.597 review always visible */
+      ...(isDev() ? [row(btn('★ REVIEW', () => reviewSheet()))] : []), /* v1.625 review dev only */
       ...(isDev()
         ? [
             row(
