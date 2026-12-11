@@ -1062,7 +1062,7 @@ function reviewSheet(part) {
     if (part && REV_PARTS.includes(part)) REV.part = part;
     if (S.playing) revFadeStop();
   }
-  revDraw();
+  try { revDraw(); } catch (e) { sheet(b => b.append(el('h2', '', 'REVIEW ERROR'), el('p', '', String(e && e.message || e)))); } /* v1.598 surface review error */
 }
 function revDraw() {
   if (REV && REV.cueTimer) clearInterval(REV.cueTimer);
