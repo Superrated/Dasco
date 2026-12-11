@@ -175,11 +175,18 @@ const REV_KEY = 'dd_review',
     key: 'SCALE',
     flour: 'FLOURISH'
   },
+  /* v1.481 Wim: rate by ear only what the scorer can not judge: HOOK SOUNDS, full GROOVES, the SONG MOVES, and REPORTS. ALL keeps everything */
   REV_KINDS = [
+    ['hook', 'HOOK SOUNDS'],
+    ['groove', 'GROOVES'],
+    ['song', 'SONG MOVES'],
+    ['report', 'REPORTS'],
+    ['all', 'ALL']
+  ],
+  REV_ALLK = [
     ['sound', 'SOUNDS'],
     ['pattern', 'PATTERNS'],
-    ['pack', 'PACKS'],
-    ['groove', 'GROOVES']
+    ['pack', 'PACKS']
   ];
 let REV = null;
 const revStore = k => {
@@ -199,7 +206,30 @@ const revPut = (k, v) => {
 const revLoad = () => revStore(REV_KEY);
 const revSave = R => revPut(REV_KEY, R);
 const revVer = v => Math.round(parseFloat(v || '0') * 1000);
-const revStale = x => !!(x && x.v && x.r) && revVer(VERSION) - revVer(x.v) >= 3;
+/* v1.481 a rating comes back only when the thing itself changed: its fingerprint (the sound's settings and level, the test groove's
+   cards, the saved groove) differs from the one it was rated with. No fingerprint (patterns, packs, song moves): it stays */
+const revHash = v => {
+  const t = JSON.stringify(v) || '';
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0;
+  return h.toString(36);
+};
+function revFp(x) {
+  if (!x) return null;
+  if (x.kind === 'sound')
+    return revHash([
+      (SOUNDS[x.part] || []).find(q => q[0] === x.sid),
+      (TRIM[x.part] || {})[x.sid],
+      x.part === 'lead' ? HOOK2[x.sid] : x.part === 'hstr' ? [STRP[x.sid], STR_LV[x.sid]] : null
+    ]);
+  if (x.kind === 'groove') return x.groove ? revHash(x.groove.s) : (REV && REV.gfp && REV.gfp[x.id]) || null;
+  return null;
+}
+const revStale = (r, x) => {
+  if (!r || !r.r || !r.fp) return false;
+  const f = x ? revFp(x) : null;
+  return !!f && f !== r.fp;
+};
 const revSlug = s =>
   String(s)
     .toLowerCase()
@@ -226,6 +256,14 @@ function revQueue() {
       Q.push({ id: 'pack:' + pk.id + ':' + sec, kind: 'pack', part: pk.id, name: pk.n + ' · ' + nm, pack: pk, sec })
     );
   });
+  for (let i = 1; i <= 20; i++)
+    Q.push({
+      id: 'groove:test-' + String(i).padStart(2, '0'),
+      kind: 'groove',
+      part: 'groove',
+      name: 'TEST GROOVE ' + i,
+      test: i
+    });
   try {
     crateList().forEach(g =>
       Q.push({ id: 'groove:' + g.name, kind: 'groove', part: 'groove', name: g.name, groove: g })
@@ -233,7 +271,51 @@ function revQueue() {
   } catch (e) {
     quiet(e);
   }
+  revSongMoves().forEach(m => Q.push(m));
+  Object.entries(revLoad())
+    .filter(([id]) => id.startsWith('report:'))
+    .forEach(([id, r]) =>
+      Q.push({ id, kind: 'report', part: 'report', name: (r.c || 'report').split('\n')[0].slice(0, 40), rep: r })
+    );
   return Q;
+}
+/* v1.481 the focus a tab shows: HOOK SOUNDS are the hook's sound items */
+const revInKind = (x, k) => (k === 'hook' ? x.kind === 'sound' && x.part === 'lead' : x.kind === k);
+/* v1.481 SONG MOVES: every move the packs use, once (the first pack that has it), played where it happens in that pack's song */
+const REV_MOVE = {
+  fill: ['FILL', ['at a block end', 'inside a block']],
+  build: ['BUILD-UP', ['into the HOOK', 'into the PEAK']],
+  drop: ['LANDING', ['on the HOOK', 'on the PEAK']],
+  down: ['WAY DOWN', ['into the BREAK', 'into the OUTRO']],
+  brk: ['BREAK', ['']],
+  mid: ['MID-BLOCK', ['']],
+  sig: ['SIGNATURE', ['']]
+};
+function revSongMoves() {
+  const seen = new Set(),
+    out = [];
+  PACKS.forEach(pk =>
+    Object.keys(REV_MOVE).forEach(f => {
+      const v = pk[f];
+      if (v == null) return;
+      (Array.isArray(v) ? v : [v]).forEach((m, i) => {
+        if (typeof m !== 'string' || m === 'none' || seen.has(f + ':' + m)) return;
+        seen.add(f + ':' + m);
+        const [lab, where] = REV_MOVE[f];
+        out.push({
+          id: 'song:' + f + ':' + m,
+          kind: 'song',
+          part: f,
+          name: lab + ' · ' + m + (where[i] ? ' (' + where[i] + ')' : '') + ' · ' + pk.n,
+          pack: pk,
+          f,
+          i,
+          mv: m
+        });
+      });
+    })
+  );
+  return out;
 }
 const REV_SECTIONS = [
   ['overall', 'WHOLE PACK (every section once)'],
@@ -305,7 +387,7 @@ function revNeutral() {
     P.dens = DEFDENS[p];
   });
 }
-function revDeal(seed, pk) {
+function revDeal(seed, pk, human) {
   revNeutral();
   const r0 = Math.random;
   let s = 1000 + (seed % 100000) * 7919;
@@ -321,7 +403,8 @@ function revDeal(seed, pk) {
     pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
     REV_PARTS.forEach(q => {
       S.walk.step = WALK.indexOf(q);
-      applyCard(dealFit(q)[0]);
+      const D = dealFit(q);
+      applyCard(human ? D[Math.floor(Math.random() * D.length)] : D[0]);
     });
     S.walk.step = WALK.length - 1;
   } finally {
@@ -343,9 +426,31 @@ const revOrderFor = () => {
 function revSetup(x, mode) {
   S.revOrder = null;
   S.revShort = false;
+  if (x.kind === 'groove' && x.test) {
+    /* a fixed test groove: dealt the way you pick (one of the four cards, at random), seeded, so it is the same groove every time */
+    revDeal(9000 + x.test * 131, PACKS[x.test % PACKS.length], true);
+    REV.gfp = REV.gfp || {};
+    REV.gfp[x.id] = revHash(REV_PARTS.map(q => [(S.walk.cur[q] || {}).title, sndId(q)]).concat([S.bpm, S.key, S.pack]));
+    return;
+  }
   if (x.kind === 'groove') {
     grooveApply({ s: x.groove.s, name: x.groove.name });
     S.voxSilent = false;
+    return;
+  }
+  if (x.kind === 'report') {
+    if (x.rep && x.rep.snap) grooveApply({ s: x.rep.snap, name: 'report' });
+    S.voxSilent = false;
+    return;
+  }
+  if (x.kind === 'song') {
+    revDeal(revSeed(x.id), x.pack);
+    S.mode = 'track';
+    try {
+      buildBlocks();
+    } catch (e) {
+      quiet(e);
+    }
     return;
   }
   revDeal(revSeed(x.id), x.kind === 'pack' ? x.pack : null);
@@ -390,7 +495,24 @@ function revSetup(x, mode) {
 function revPackStart(x) {
   const O = songOrder(),
     at = id => O.findIndex(k => BLOCKS[k] && BLOCKS[k].id === id),
-    before = i => Math.max(0, i - 1);
+    before = i => Math.max(0, i - 1),
+    nth = (id, n) => {
+      let c = 0;
+      for (let k = 0; k < O.length; k++) if (BLOCKS[O[k]] && BLOCKS[O[k]].id === id && ++c === n) return k;
+      return -1;
+    };
+  if (x.kind === 'song') {
+    const f = x.f,
+      i = x.i,
+      pre = k => [before(k), 4];
+    if (f === 'build' || f === 'drop')
+      return pre(i ? (at('peak') > 0 ? at('peak') : at('hook')) : at('hook') > 0 ? at('hook') : at('peak'));
+    if (f === 'down') return pre(i ? at('outro') : at('break'));
+    if (f === 'brk') return [Math.max(0, at('break')), 0];
+    if (f === 'fill') return [Math.max(0, at('hook')), i ? 1 : 4];
+    if (f === 'mid') return [Math.max(0, nth('hook', 2) >= 0 ? nth('hook', 2) : at('hook')), 2];
+    if (f === 'sig') return pre(nth('peak', 2) >= 0 ? nth('peak', 2) : at('peak'));
+  }
   if (x.sec === 'overall') return [0, 4];
   if (x.sec === 'buildup') return [before(at('peak') > 0 ? at('peak') : at('hook')), 4];
   if (x.sec === 'landing') return [before(at('hook') > 0 ? at('hook') : at('peak')), 6];
@@ -447,7 +569,7 @@ function revPlay(x, mode) {
   REV.playing = x.id;
   const go = () => {
     revSetup(x, mode);
-    if (x.kind === 'pack') {
+    if (x.kind === 'pack' || x.kind === 'song') {
       const [i, bar] = revPackStart(x);
       REV.starting = true;
       try {
@@ -754,10 +876,33 @@ function revPromptText() {
     'One line per rated item, worst first: id | rating | stars | auto score (0-1, from the note checks; - = none) | delta (auto minus human, -1..1) | comment.\n' +
     lines.join('\n') +
     '\n' +
+    revReportLines() +
     'Not rated yet: ' +
     (L.length - done.length) +
     ' items.\n' +
     'DROP = candidate for removal or rework. A big delta means the scorer and the ears disagree: a scorer blind spot or a hidden gem, check both.'
+  );
+}
+function revReportLines() {
+  const R = revLoad(),
+    L = Object.entries(R)
+      .filter(([id]) => id.startsWith('report:'))
+      .sort((a, b) => (a[1].status === 'FIXED') - (b[1].status === 'FIXED') || b[0].localeCompare(a[0]));
+  if (!L.length) return '';
+  return (
+    'Reports (problems noticed while playing), open first: id | status | what went wrong | phone, engine and groove | errors | dev note.\n' +
+    L.map(([id, r]) => {
+      const I = (r.info || '').split('\n');
+      return [
+        id,
+        r.status || 'OPEN',
+        (r.c || '').replace(/\s*\n\s*/g, ' / '),
+        I.slice(1, 5).join('; '),
+        I.slice(6).join(' ').trim() || 'none',
+        r.dev || ''
+      ].join(' | ');
+    }).join('\n') +
+    '\n'
   );
 }
 function revPlainText() {
@@ -804,16 +949,36 @@ async function revCopy(txt, say) {
 }
 /* ---- the screen: a list (pages, no scrolling) and one item at a time ---- */
 function revFiltered() {
-  const R = revLoad();
-  return revQueue().filter(x => {
-    if (x.kind !== REV.kind) return false;
-    if ((REV.kind === 'sound' || REV.kind === 'pattern') && REV.part && x.part !== REV.part) return false;
+  const R = revLoad(),
+    k = REV.kind === 'all' ? REV.sub : REV.kind;
+  const L = revQueue().filter(x => {
+    if (!revInKind(x, k)) return false;
+    if (REV.kind === 'all' && (k === 'sound' || k === 'pattern') && REV.part && x.part !== REV.part) return false;
     const r = R[x.id];
-    if (REV.show === 'todo') return !r || !r.r;
-    if (REV.show === 'stale') return r && revStale(r);
+    if (REV.show === 'todo') return x.kind === 'report' ? (r || {}).status !== 'FIXED' : !r || !r.r || revStale(r, x);
+    if (REV.show === 'stale') return r && revStale(r, x);
     if (REV.show === 'drop') return r && r.r === 'DROP';
     return true;
   });
+  /* reports: open ones first, the newest first */
+  if (k === 'report')
+    L.sort(
+      (a, b) => ((R[a.id] || {}).status === 'FIXED') - ((R[b.id] || {}).status === 'FIXED') || b.id.localeCompare(a.id)
+    );
+  return L;
+}
+/* what is left to do in the four tabs that count (rated means: rated, and not changed since) */
+function revCover(Q, R) {
+  const F = Q.filter(x => ['hook', 'groove', 'song'].some(k => revInKind(x, k))),
+    ok = F.filter(x => R[x.id] && R[x.id].r && !revStale(R[x.id], x)).length,
+    open = Q.filter(x => x.kind === 'report' && (R[x.id] || {}).status !== 'FIXED').length;
+  return (
+    ok +
+    '/' +
+    F.length +
+    ' rated (hook sounds, grooves, song moves)' +
+    (open ? ' · ' + open + ' open report' + (open > 1 ? 's' : '') : '')
+  );
 }
 function reviewSheet(part) {
   ensureAudio();
@@ -821,7 +986,8 @@ function reviewSheet(part) {
     REV = {
       open: true,
       take: revTake(),
-      kind: 'pattern',
+      kind: part === 'lead' ? 'hook' : part && REV_PARTS.includes(part) ? 'all' : 'hook',
+      sub: 'pattern',
       part: part && REV_PARTS.includes(part) ? part : 'bass',
       show: 'all',
       pg: 0,
@@ -839,10 +1005,8 @@ function revDraw() {
     b.classList.add('revbox');
     const R = revLoad(),
       Q = revQueue(),
-      rated = Q.filter(x => R[x.id] && R[x.id].r).length,
-      stale = Q.filter(x => R[x.id] && revStale(R[x.id])).length,
       say = el('p', 'revsay', '');
-    b.append(el('h2', '', 'REVIEW'), el('p', 'revcov', rated + '/' + Q.length + ' reviewed · ' + stale + ' stale'));
+    b.append(el('h2', '', 'REVIEW'), el('p', 'revcov', revCover(Q, R)));
     if (REV.item) return revItemView(b, say);
     const kinds = el('div', 'revchips');
     REV_KINDS.forEach(([k, n]) => {
@@ -855,9 +1019,22 @@ function revDraw() {
       kinds.append(x);
     });
     b.append(kinds);
-    if (REV.kind === 'sound' || REV.kind === 'pattern') {
+    if (REV.kind === 'all') {
+      const subs = el('div', 'revchips');
+      REV_ALLK.forEach(([k, n]) => {
+        const x = btn(n, () => {
+          REV.sub = k;
+          REV.pg = 0;
+          revDraw();
+        });
+        if (REV.sub === k) x.classList.add('on');
+        subs.append(x);
+      });
+      b.append(subs);
+    }
+    if (REV.kind === 'all' && (REV.sub === 'sound' || REV.sub === 'pattern')) {
       const parts = el('div', 'revchips revparts');
-      (REV.kind === 'pattern' ? ['key', ...REV_PARTS, 'flour'] : REV_PARTS).forEach(p => {
+      (REV.sub === 'pattern' ? ['key', ...REV_PARTS, 'flour'] : REV_PARTS).forEach(p => {
         const x = btn(REV_PNAME[p], () => {
           REV.part = p;
           REV.pg = 0;
@@ -877,17 +1054,29 @@ function revDraw() {
     L.slice(pg * per, pg * per + per).forEach(x => {
       const r = R[x.id] || {},
         a = A[x.id],
-        it = el('button', 'revitem' + (r.r ? ' r' + r.r.toLowerCase() : ''));
+        it = el(
+          'button',
+          'revitem' + (r.r ? ' r' + r.r.toLowerCase() : x.kind === 'report' && r.status !== 'FIXED' ? ' rdrop' : '')
+        );
       it.append(
-        el('b', '', x.name.split(' · ')[0].slice(0, 30)),
+        el(
+          'b',
+          '',
+          x.name
+            .split(' · ')
+            .slice(0, x.kind === 'song' ? 2 : 1)
+            .join(' · ')
+            .slice(0, 34)
+        ),
         el(
           'small',
           '',
           [
-            r.r || 'to do',
+            x.kind === 'report' ? '' : r.r || 'to do',
             r.st ? r.st + '★' : '',
             r.c ? '💬' : '',
-            revStale(r) ? '⚠ stale' : '',
+            revStale(r, x) ? '⚠ changed' : '',
+            x.kind === 'report' ? (r.status === 'FIXED' ? 'fixed' : 'OPEN') : '',
             a ? 'auto ' + a.s.toFixed(2) : ''
           ]
             .filter(Boolean)
@@ -936,18 +1125,25 @@ function revItemView(b, say) {
     REV.item = null;
     return revDraw();
   }
+  if (x.kind === 'report') return revReportView(b, say, x);
   const R = revLoad(),
     r = R[x.id] || {},
     A = revStore(REV_AUTO)[x.id],
     put = o => {
       const R2 = revLoad();
-      R2[x.id] = { ...(R2[x.id] || {}), ...o, v: VERSION, t: Date.now() };
+      R2[x.id] = { ...(R2[x.id] || {}), ...o, v: VERSION, t: Date.now(), fp: revFp(x) || (R2[x.id] || {}).fp };
       revSave(R2);
     },
     on = (el0, b0) => (b0 && el0.classList.add('on'), el0);
   b.append(
     el('p', 'revname', x.name),
-    el('p', 'revid', x.id + (A ? ' · auto ' + A.s.toFixed(2) : '') + (revStale(r) ? ' · ⚠ stale (v' + r.v + ')' : ''))
+    el(
+      'p',
+      'revid',
+      x.id +
+        (A ? ' · auto ' + A.s.toFixed(2) : '') +
+        (revStale(r, x) ? ' · ⚠ changed since you rated it (v' + r.v + ')' : '')
+    )
   );
   /* play */
   const playing = S.playing && REV.playing === x.id;
@@ -1078,6 +1274,158 @@ function revItemView(b, say) {
             })
           ]
         : []),
+      btn('DONE', closeSheet)
+    ),
+    say
+  );
+}
+
+/* v1.481 moved here from 47b-twist.js. REPORT A PROBLEM: what went wrong lately. quiet() and uncaught errors land in DBG_ERR (the last 12, each once) */
+const DBG_ERR = [];
+function dbgNote(kind, e) {
+  try {
+    const m = kind + ': ' + String((e && (e.message || e.reason)) || e).slice(0, 140);
+    if (DBG_ERR.some(x => x.m === m)) return;
+    DBG_ERR.push({ m, t: new Date().toTimeString().slice(0, 8) });
+    if (DBG_ERR.length > 12) DBG_ERR.shift();
+  } catch (x) {
+    /* never throw from here */
+  }
+}
+window.addEventListener('error', e => dbgNote('error', e.error || e.message));
+window.addEventListener('unhandledrejection', e => dbgNote('promise', e.reason));
+function dbgReport() {
+  const ua = navigator.userAgent,
+    phone = (ua.match(/\(([^)]+)\)/) || [0, ua])[1].slice(0, 70),
+    A = ctx;
+  return [
+    'DISCO DASCO v' + VERSION + ' · ' + new Date().toLocaleString(),
+    'Phone: ' + phone,
+    'Screen: ' + innerWidth + '×' + innerHeight + ' @' + (devicePixelRatio || 1).toFixed(1),
+    'Engine: ' +
+      (typeof ecoFx === 'function' && ecoFx() ? 'LIGHT' : 'RICH') +
+      (A
+        ? ' · ' +
+          A.sampleRate +
+          ' Hz · ' +
+          A.state +
+          ' · latency ' +
+          Math.round(((A.baseLatency || 0) + (A.outputLatency || 0)) * 1000) +
+          ' ms'
+        : ' · no audio yet'),
+    'Groove: ' +
+      S.bpm +
+      ' BPM · ' +
+      keyLabel() +
+      ' · ' +
+      (S.world || '-') +
+      ' · pack ' +
+      (S.pack || '-') +
+      ' · ' +
+      S.mode +
+      (S.playing ? ' · playing' : ''),
+    'Stutters: ' + (clockTick.stutters || 0) + ' since start',
+    'Errors: ' + (DBG_ERR.length ? '' : 'none'),
+    ...DBG_ERR.map(x => '  ' + x.t + ' ' + x.m)
+  ].join('\n');
+}
+
+/* v1.481 🐞 REPORT feeds REVIEW (Wim): what went wrong, in your words, saved with the groove exactly as it was (so REVIEW can play it
+   again), the phone, the engine and the last errors. It shows in REVIEW › REPORTS (open ones first), counts there until FIXED, and goes
+   into COPY FOR PROMPT. COPY still copies it for the chat right away (every user has 🐞 REPORT; REVIEW is the dev side) */
+function reportSheet() {
+  const info = dbgReport();
+  sheet(b => {
+    b.classList.add('revbox');
+    const ta = el('textarea', 'revcm'),
+      st = el('p', 'revsay', 'The groove as it is now is saved with it, so it can be played again.');
+    ta.rows = 3;
+    ta.maxLength = 300;
+    ta.placeholder = 'What went wrong? What did you hear, and where?';
+    const save = () => {
+      const R = revLoad(),
+        id = 'report:' + new Date().toISOString().replace(/\.\d+Z$/, '');
+      let snap = null;
+      try {
+        snap = snapshot();
+      } catch (e) {
+        quiet(e);
+      }
+      R[id] = { c: ta.value.trim(), info, snap, status: 'OPEN', v: VERSION, t: Date.now() };
+      revSave(R);
+      return id;
+    };
+    b.append(
+      el('h2', '', '🐞 REPORT A PROBLEM'),
+      ta,
+      el('p', 'revid', info.split('\n').slice(0, 4).join(' · ')),
+      st,
+      row(
+        btn(
+          '💾 SAVE',
+          () => {
+            if (!ta.value.trim()) return (st.textContent = 'Say what went wrong first.');
+            save();
+            st.textContent = 'Saved. It is in REVIEW › REPORTS.';
+            setTimeout(closeSheet, 900);
+          },
+          'gold'
+        ),
+        btn('📋 COPY', () => {
+          if (ta.value.trim()) save();
+          revCopy(
+            (ta.value.trim() ? 'PROBLEM: ' + ta.value.trim() + '\n' : '') + info,
+            m => (st.textContent = m.startsWith('Copied') ? 'Saved and copied. Paste it in the chat.' : m)
+          );
+        }),
+        btn('CLOSE', closeSheet)
+      )
+    );
+  });
+}
+function revReportView(b, say, x) {
+  const R = revLoad(),
+    r = R[x.id] || {},
+    put = o => {
+      const R2 = revLoad();
+      R2[x.id] = { ...(R2[x.id] || {}), ...o };
+      revSave(R2);
+    },
+    playing = S.playing && REV.playing === x.id;
+  b.append(
+    el('p', 'revname', r.c || '(no words)'),
+    el('p', 'revid', (r.info || '').split('\n').slice(0, 5).join(' · '))
+  );
+  b.append(
+    row(
+      ...(r.snap
+        ? [btn(playing ? '▶ PLAYING' : '▶ PLAY IT AGAIN', () => (revPlay(x, 'ctx'), setTimeout(revDraw, 150)))]
+        : []),
+      btn('■', () => revFadeStop(revDraw))
+    ),
+    row(
+      ...['OPEN', 'FIXED'].map(v => {
+        const q = btn(v, () => {
+          put({ status: v, v: VERSION });
+          revDraw();
+        });
+        if ((r.status || 'OPEN') === v) q.classList.add('on');
+        return q;
+      })
+    )
+  );
+  const cm = el('textarea', 'revcm');
+  cm.rows = 3;
+  cm.placeholder = 'Dev note: what it was, what was done';
+  cm.value = r.dev || '';
+  cm.addEventListener('change', () => put({ dev: cm.value.trim() }));
+  b.append(
+    cm,
+    row(
+      btn('◂ LIST', () => {
+        REV.item = null;
+        revFadeStop(revDraw);
+      }),
       btn('DONE', closeSheet)
     ),
     say

@@ -365,7 +365,10 @@ async def review_never_disturbs_the_groove(b, url):
       revPlay(it,'solo');await w(700);o.solo=S.solo==='bass';
       const sn=revQueue().find(x=>x.id.startsWith('sound:lead:'));revPlay(sn,'A');await w(600);revSwap(sn,'B');await w(400);o.ab=REV.mode==='B'&&S.playing;
       const pk=revQueue().find(x=>x.id.endsWith(':break'));revPlay(pk,'ctx');await w(1000);o.pack=S.playing&&S.mode==='track';
-      const R=revLoad();R[it.id]={r:'DROP',st:2,c:'too busy',n:'thin it',v:'1.400',t:1};revSave(R);o.kept=revLoad()[it.id].c==='too busy';o.stale=revStale(revLoad()[it.id]);
+      const R=revLoad();R[it.id]={r:'DROP',st:2,c:'too busy',n:'thin it',v:'1.400',t:1};const hk=revQueue().find(x=>revInKind(x,'hook'));R[hk.id]={r:'KEEP',v:'1.400',fp:'old'};R[sn.id+'x']={};revSave(R);o.kept=revLoad()[it.id].c==='too busy';o.stale=revStale(revLoad()[hk.id],hk)&&!revStale(revLoad()[it.id],it);
+      const F=revQueue();o.focus=['hook','groove','song'].reduce((n,k)=>n+F.filter(x=>revInKind(x,k)).length,0);o.moves=F.filter(x=>x.kind==='song').length;
+      reportSheet();document.querySelector('#box textarea').value='the hook clicks';[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('SAVE')).click();await w(1000);
+      const rp=revQueue().find(x=>x.kind==='report');o.report=!!rp&&rp.rep.c==='the hook clicks'&&!!rp.rep.snap&&/Reports/.test(revPromptText())&&revPromptText().includes('the hook clicks');reviewSheet('bass');await w(200);
       await revFadeStop();const sc=await revScore(it);o.auto=!!sc&&sc.s>0&&sc.s<=1;
       const tx=revPromptText().split('\\n');o.prompt=tx[0].startsWith('Review results from Disco Dasco v')&&tx[2].startsWith(it.id+' | DROP')&&/Not rated yet/.test(tx.join(' '));
       closeSheet();await w(700);window.schedStep=ks;
@@ -377,6 +380,7 @@ async def review_never_disturbs_the_groove(b, url):
     check(r['plays'] and r['solo'] and r['ab'] and r['pack'], f"review playback: {r}")
     check(r['dbl'] == 0, f"steps planned twice: {r['dbl']}")
     check(r['kept'] and r['stale'] and r['auto'] and r['prompt'], f"ratings, auto score, prompt: {r}")
+    check(r['report'] and 90 <= r['focus'] <= 140 and r['moves'] >= 40, f"reports and the rating set: {r}")
     check(r['back'] and r['again'], f"groove not restored: {r}")
     check(r['rateGone'], 'RATE ALL still there')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
