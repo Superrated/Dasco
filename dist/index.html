@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.588';
+const VERSION = '1.589';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -46875,7 +46875,7 @@ function flBar(x) {
     L = [];
   FL_PARTS.forEach(p => {
     if (!x.on(p) || flRuns(p) < 0) return;
-    const pr = flCard(p) ? (end ? 0.85 : 0.35) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.08) : 0;
+    const pr = flCard(p) ? (end ? 0.85 : 0.2) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.05) : 0; /* v1.589 flourish restraint + call-response: bar4 rarer, bar8 answer leads */
     if (pr && Math.random() < pr) L.push(p);
   });
   /* v1.497 (5) the end of 8 bars always answers: if no card or world part volunteered, the hook (else strings,
