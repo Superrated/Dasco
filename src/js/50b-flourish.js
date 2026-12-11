@@ -43,6 +43,12 @@ function flBar(x) {
     const pr = flCard(p) ? (end ? 0.85 : 0.35) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.08) : 0;
     if (pr && Math.random() < pr) L.push(p);
   });
+  /* v1.497 (5) the end of 8 bars always answers: if no card or world part volunteered, the hook (else strings,
+     guitar, bass) leads the turnaround, so bars 5-8 never just copy bars 1-4 */
+  if (!L.length && end) {
+    const ans = FL_PARTS.find(q => x.on(q) && flRuns(q) >= 0);
+    if (ans) L.push(ans);
+  }
   if (!L.length) return;
   /* one part leads (the card ones first); at bar 4 it is small (the last beat) and only about half the time */
   L.sort(() => Math.random() - 0.5).sort((a, c) => flCard(c) - flCard(a));

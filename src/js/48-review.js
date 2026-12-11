@@ -260,7 +260,7 @@ function revQueue() {
       Q.push({ id: 'pack:' + pk.id + ':' + sec, kind: 'pack', part: pk.id, name: pk.n + ' · ' + nm, pack: pk, sec })
     );
   });
-  for (let i = 1; i <= 20; i++)
+  for (let i = 1; i <= 50; i++)
     Q.push({
       id: 'groove:test-' + String(i).padStart(2, '0'),
       kind: 'groove',
@@ -1272,25 +1272,25 @@ function revItemView(b, say) {
 }
 
 
-/* v1.495 RENDER 20 LOOPS (dev, MENU): the 20 test grooves as 8-bar MIDI files in one zip, to send for note analysis.
+/* v1.495 RENDER 50 LOOPS (dev, MENU): the 50 test grooves as 8-bar MIDI files in one zip, to send for note analysis.
    Each groove is dealt like a person picks (revDeal human: a card chosen from the fit cards, pack rotating), then planned
    offline with revPlanNotes (the same planner REVIEW's auto score uses), so no audio is rendered and it stays fast.
    The groove you had is put back after every loop. info.txt lists pack, tempo, key and the card on every part. */
 function devLoopsSheet() {
   sheet(b => {
     b.classList.add('revbox');
-    const say = el('p', 'revsay', '20 grooves, 8 bars each, one MIDI file per groove (a track per part) plus info.txt, in one zip.');
+    const say = el('p', 'revsay', '50 grooves, 8 bars each, one MIDI file per groove (a track per part) plus info.txt, in one zip.');
     const go = btn(
-      '🎹 RENDER 20 LOOPS',
+      '🎹 RENDER 50 LOOPS',
       async () => {
         go.disabled = true;
         const hadRev = REV;
         if (!REV) REV = { open: false };
         const files = [],
-          lines = ['Disco Dasco v' + VERSION + ' · 20 test grooves · 8 bars each · ' + new Date().toISOString().slice(0, 10), ''];
+          lines = ['Disco Dasco v' + VERSION + ' · 50 test grooves · 8 bars each · ' + new Date().toISOString().slice(0, 10), ''];
         try {
-          for (let i = 1; i <= 20; i++) {
-            say.textContent = 'Rendering groove ' + i + ' of 20…';
+          for (let i = 1; i <= 50; i++) {
+            say.textContent = 'Rendering groove ' + i + ' of 50…';
             await new Promise(r => setTimeout(r, 30));
             const x = { id: 'groove:test-' + String(i).padStart(2, '0'), kind: 'groove', part: 'groove', name: 'TEST GROOVE ' + i, test: i };
             let info = null;
@@ -1323,7 +1323,7 @@ function devLoopsSheet() {
           }
           files.push(fileOf('info.txt', new TextEncoder().encode(lines.join('\n'))));
           const zip = makeZipParts(files),
-            zname = 'disco-dasco-20-loops-v' + VERSION + '.zip';
+            zname = 'disco-dasco-50-loops-v' + VERSION + '.zip';
           say.textContent = 'Ready: ' + zname + ' (' + Math.round(zip.size / 1024) + ' KB). Save it and send it over.';
           b.append(
             btn(
@@ -1341,7 +1341,7 @@ function devLoopsSheet() {
             btn('SHARE ZIP', async () => {
               try {
                 const f = new File([zip], zname, { type: 'application/zip' });
-                if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Disco Dasco 20 loops' });
+                if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Disco Dasco 50 loops' });
                 else say.textContent = 'Sharing files is not possible in this browser. Use SAVE ZIP.';
               } catch (e) {
                 if (!e || e.name !== 'AbortError') say.textContent = 'Could not share here. Use SAVE ZIP.';
@@ -1357,7 +1357,7 @@ function devLoopsSheet() {
       },
       'gold'
     );
-    b.append(el('h2', '', 'RENDER 20 LOOPS'), say, go, row(btn('CLOSE', closeSheet)));
+    b.append(el('h2', '', 'RENDER 50 LOOPS'), say, go, row(btn('CLOSE', closeSheet)));
   });
 }
 

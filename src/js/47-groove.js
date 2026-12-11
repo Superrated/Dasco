@@ -253,6 +253,45 @@ const overlap = (a, b) => {
   return n / a.size;
 };
 const reached = p => WALK.indexOf(p) < S.walk.step;
+
+/* v1.497 COHERENT DEALING (20-groove MIDI test): the dealer scored rhythm only, never pitch. dealNotes gives the
+   approximate pitches a pattern will play (chord voicings for keys/guitar/strings, hookPitchOf for the hook), so
+   fitScore can weigh half-step rubs against the parts already chosen, register lanes, a band density budget and
+   (for the hook) whether the line is singable. Approximation is fine: it ranks candidates, it does not play them. */
+function dealNotes(p, pat, cand) {
+  const out = [];
+  if (!pat || !pat.length) return out;
+  const slots = S.slots && S.slots.length ? S.slots : [0];
+  const keepSpec = cand && S.players[p] ? S.players[p].spec : undefined;
+  if (cand && S.players[p]) S.players[p].spec = cand.f;
+  try {
+    for (let s = 0; s < 64; s++) {
+      const e = pat[s % pat.length];
+      if (!e) { out.push([]); continue; }
+      const ci = slots[Math.floor(s / 16) % slots.length] ?? 0;
+      let n = [];
+      try {
+        if (p === 'keys') n = keysChord(ci, 60);
+        else if (p === 'chank') {
+          if (e.k === 'R' || e.k === 'r') n = chordNotes(ci, 64);
+          else if (e.ln != null) { const v = chordNotes(ci, 64); n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)]; }
+        } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
+        else if (p === 'hstr') {
+          if (e.t === 'line') n = [scStep(72, (e.i ?? 7) - 7)];
+          else if (e.t) n = strNotes(ci, 0.5);
+        } else if (p === 'bass') n = [36 + ((S.key + CH[ci].off) % 12)];
+      } catch (err) { n = []; }
+      out.push(n.filter(m => Number.isFinite(m)));
+    }
+  } finally {
+    if (cand && S.players[p]) S.players[p].spec = keepSpec;
+  }
+  return out;
+}
+const dealMedian = notes => {
+  const a = notes.flat().sort((x, y) => x - y);
+  return a.length ? a[Math.floor(a.length / 2)] : null;
+};
 /* v1.460 SHARPER DEALING: on top of each part's own fit, every card after the bass is weighed on two more things:
    rhythm (a guitar or string card that plays on the bass's 16ths fits less), and the band's busyness (a busy groove gets calmer cards,
    a sparse one livelier ones) */
@@ -272,8 +311,67 @@ function fitScore(c, pat) {
       m = [...onsets(pat)].map(i => i % 16);
     x -= (c.p === 'hstr' ? 0.6 : 0.3) * (m.length ? m.filter(i => b16.has(i)).length / m.length : 0);
   }
-  if (band > 7) x -= 0.04 * Math.max(0, mine - 6);
-  else if (band < 4) x -= 0.04 * Math.max(0, 5 - mine);
+  /* v1.497 (2) BAND DENSITY BUDGET: total pitched onsets a bar, not an average that never triggers. The 20-groove
+     test averaged 3.4 pitched parts sounding per 16th with the hook buried (3.8 notes/bar against guitar 18.5).
+     Over budget, busy cards lose; a thin band deals livelier ones. The hook is protected: it is never the part
+     asked to thin out, the others make room for it. */
+  const pitched = ['bass', 'keys', 'chank', 'lead', 'hstr'].filter(
+      q => q !== c.p && reached(q) && pl[q] && pl[q].pat && !pl[q].mute
+    ),
+    bandTotal = pitched.reduce((a, q) => a + per(pl[q].pat), 0),
+    total = bandTotal + mine;
+  if (c.p !== 'lead' && total > 24) x -= 0.07 * (total - 24);
+  if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
+  /* v1.497 (1) PITCH RUBS + (3) REGISTER LANES: a candidate whose notes sit a half step from a chosen part's notes
+     (close register weighs full, across octaves a third) loses; so does one whose median pitch crowds another
+     part's lane. Guitar against chords was 594 rub step-pairs in the test, 320 of them close. */
+  if (['keys', 'chank', 'lead', 'hstr'].includes(c.p)) {
+    const mineN = dealNotes(c.p, pat, c),
+      myMed = dealMedian(mineN),
+      lane = { keys: 64, chank: 70, lead: 74, hstr: 79 }[c.p];
+    if (myMed != null) x -= Math.min(0.35, 0.025 * Math.abs(myMed - lane));
+    let rub = 0,
+      tot = 0;
+    for (const q of pitched) {
+      if (q === 'bass') continue;
+      const other = dealNotes(q, pl[q].pat, null),
+        oMed = dealMedian(other);
+      if (myMed != null && oMed != null && Math.abs(myMed - oMed) < 6) x -= 0.3 * (1 - Math.abs(myMed - oMed) / 6);
+      for (let s = 0; s < 64; s++)
+        for (const m of mineN[s] || [])
+          for (const o of other[s] || []) {
+            tot++;
+            const d = Math.abs(m - o) % 12;
+            if (d === 1 || d === 11) rub += Math.abs(m - o) <= 13 ? 1 : 0.3;
+          }
+    }
+    if (tot) x -= 2.5 * (rub / tot);
+    /* single-note parts also answer to the chord itself */
+    if (c.p === 'lead' || c.p === 'hstr') {
+      const slots = S.slots && S.slots.length ? S.slots : [0];
+      let bad = 0,
+        nn = 0;
+      mineN.forEach((ns, s) => ns.forEach(m => { nn++; if (rubsOn(m, slots[Math.floor(s / 16) % slots.length] ?? 0)) bad++; }));
+      if (nn) x -= 1.5 * (bad / nn);
+    }
+  }
+  /* v1.497 (4) A SINGABLE HOOK: stepwise motion and a motif that repeats (bar 2 echoing bar 1) score up. The test
+     hooks moved stepwise only 40% of the time; the dealer never rewarded melody, only avoiding the bass. */
+  if (c.p === 'lead') {
+    const seq = dealNotes('lead', pat, c).map(ns => (ns.length ? ns[0] : null)),
+      notes = seq.filter(m => m != null);
+    if (notes.length > 2) {
+      let step = 0;
+      for (let i = 1; i < notes.length; i++) if (Math.abs(notes[i] - notes[i - 1]) <= 2) step++;
+      x += 0.5 * (step / (notes.length - 1));
+      const b1 = seq.slice(0, 16).filter(m => m != null),
+        b2 = seq.slice(16, 32).filter(m => m != null);
+      if (b1.length && b2.length) {
+        const same = b2.filter((m, i) => b1[i] === m).length;
+        x += 0.3 * (same / Math.max(b1.length, b2.length));
+      }
+    }
+  }
   return base + x;
 }
 function fitScore0(c, pat) {
@@ -515,6 +613,22 @@ function dealFit(p) {
         c.sub += ' · ✨ flourish';
       }
     });
+  /* v1.497 (2)+(4) THE HOOK IS PRESENT AND SINGABLE: every hook deal holds at least one card with a real presence
+     (4+ onsets a bar; test grooves 04/19 dealt hooks of 1.1 notes/bar) — it takes the wild card's place, the way
+     off-beat comping and the bass-made card already do. Candidates were scored above, so the best such card wins. */
+  if (p === 'lead' && out.length >= 4) {
+    const perBar = c => { const pv = previewPat(c); return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0; };
+    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 4)) {
+      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 4);
+      if (cand) out[out.length - 1] = cand;
+    }
+  }
+  /* v1.497 (5) AN ANSWER FOR BARS 5-8: bars 5-8 differed from 1-4 by only 0.17 in the test. One dealt hook or
+     string card always carries the flourish (the bar-8 answer), so the loop ends written, not just looped. */
+  if ((p === 'lead' || p === 'hstr') && out.length && !out.some(c => c.f && c.f.runs)) {
+    const c = out.find(c => c.f && !c.mem && !c.mine && !fromBass(c));
+    if (c) { c.f.runs = 1; if (!c.sub.includes('flourish')) c.sub += ' · ✨ flourish'; }
+  }
   /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */
   try {
     const W = worldNow(),
