@@ -1,0 +1,208 @@
+/* ---------- v1.487 PHASE 3: the first start, saving, the mode always in sight ----------
+   WELCOME (first start only): the disco ball, one line, ▶ HEAR IT (the band plays a dealt groove), I'M NEW = SIMPLE (recommended) or
+   I PRODUCE = FULL, START. HOW IT WORKS and MY GROOVES under it. It replaces the three tour pages on a first start (they stay in the MENU).
+   AUTOSAVE: from your first card pick the groove has a name ("Groove 7") and keeps itself in MY GROOVES, a few seconds after every change
+   (when the phone is idle; its loop and vocals at most once a minute). 💾 in the top bar shows it: a check when all is kept. Tapping it
+   names the groove (an automatic name you replace is not kept twice).
+   THE MODE: SIMPLE or FULL under the tempo and key in the top bar (that button opens SETTINGS, where VIEW switches it).
+   INSTALL: the offer to install waits until you have finished a first groove. ---------- */
+/* var: the app saves while it starts, before this file has run (AUTO is then undefined and nothing autosaves yet) */
+var AUTO = { on: false, saved: true, t: 0, au: 0 };
+function autoArm() {
+  if (!AUTO || AUTO.on) return;
+  AUTO.on = true;
+  autoSaveSoon();
+}
+function autoName() {
+  if (S.loopName) return;
+  const names = crateList().map(x => x.name);
+  let n = names.length + 1;
+  while (names.includes('Groove ' + n)) n++;
+  S.loopName = 'Groove ' + n;
+  S.loopAuto = true;
+}
+function autoSaveSoon() {
+  if (!AUTO || !AUTO.on || S.mode === 'review' || (typeof REV !== 'undefined' && REV && REV.open)) return;
+  AUTO.saved = false;
+  saveBtnDraw();
+  clearTimeout(AUTO.t);
+  AUTO.t = setTimeout(() => heavyRun(autoSaveNow), 6000);
+}
+function autoSaveNow() {
+  if (!AUTO || !AUTO.on || OFFBUSY || (typeof REV !== 'undefined' && REV && REV.open)) return;
+  try {
+    autoName();
+    const L = crateList(),
+      e = { name: S.loopName, date: Date.now(), s: snapshot() },
+      i = L.findIndex(x => x.name === e.name);
+    if (i >= 0) L[i] = e;
+    else L.unshift(e);
+    if (!crateWrite(L)) return;
+    const hasAu = !!(SMP || S.vox.some(v => v.buf));
+    if (hasAu && Date.now() - AUTO.au > 60000) {
+      AUTO.au = Date.now();
+      grooveAudioSave(e.name)
+        .then(() => auSweep())
+        .catch(quiet);
+    }
+    AUTO.saved = true;
+    saveBtnDraw();
+  } catch (e) {
+    quiet(e);
+  }
+}
+/* a groove you name yourself: the automatic name goes */
+function autoRenamed(old) {
+  if (S.loopAuto && old && old !== S.loopName) crateWrite(crateList().filter(x => x.name !== old));
+  S.loopAuto = false;
+  if (!AUTO) return;
+  AUTO.on = true;
+  AUTO.saved = true;
+  saveBtnDraw();
+}
+function saveBtnDraw() {
+  const b = $('#bSave');
+  if (!b || !AUTO) return;
+  const ok = AUTO.on && AUTO.saved;
+  b.classList.toggle('saved', ok);
+  b.title = ok ? 'Saved in MY GROOVES as "' + S.loopName + '"' : 'Save this groove';
+}
+/* the mode under the tempo and key */
+function modeChip() {
+  const b = $('#bSet');
+  if (!b) return;
+  b.textContent = '';
+  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()), el('small', 'bsmode', simpleView() ? 'SIMPLE' : 'FULL'));
+}
+
+/* ---- WELCOME ---- */
+function welcomeShow() {
+  const W = el('div', '');
+  W.id = 'welcome';
+  let pick = 'simple';
+  const ball = el('canvas', 'wlball');
+  ball.width = ball.height = 160;
+  const hear = el('button', 'wlhear');
+  hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
+  hear.addEventListener('click', () => {
+    ensureAudio();
+    if (S.playing) stop();
+    else {
+      try {
+        bandWalkIn();
+      } catch (e) {
+        quiet(e);
+      }
+      start();
+    }
+    hearDraw();
+  });
+  const hearDraw = () => {
+    hear.querySelector('.wlplay').textContent = S.playing ? '■' : '▶';
+    hear.classList.toggle('on', S.playing);
+  };
+  const choice = (k, t, s) => {
+    const c = el('button', 'wlch');
+    c.dataset.k = k;
+    c.append(el('b', '', t), el('small', '', s), el('i', 'wlck', '✓'));
+    c.addEventListener('click', () => {
+      pick = k;
+      draw();
+    });
+    return c;
+  };
+  const cs = [
+      choice('simple', 'I’M NEW · SIMPLE', 'safe choices, everything fits'),
+      choice('full', 'I PRODUCE · FULL', 'every knob, every option')
+    ],
+    go = btn('', () => done(), 'gold wlgo');
+  const draw = () => {
+    cs.forEach(c => c.classList.toggle('on', c.dataset.k === pick));
+    go.textContent = 'START IN ' + pick.toUpperCase() + ' ▸';
+  };
+  const done = then => {
+    setView(pick);
+    tourDone();
+    W.remove();
+    cancelAnimationFrame(raf);
+    modeChip();
+    try {
+      refresh();
+      if (S.mode === 'walk') refreshWalk();
+    } catch (e) {
+      quiet(e);
+    }
+    if (then) then();
+  };
+  const top = el('div', 'wltop');
+  const ttl = el('h1', 'wltitle');
+  ttl.append('DISCO ', el('span', '', 'DASCO'));
+  top.append(ttl, el('p', 'wllead', 'Make a disco song.'), el('p', 'wlgold', 'No experience needed.'));
+  W.append(
+    ball,
+    top,
+    hear,
+    ...cs,
+    go,
+    row(
+      btn('HOW IT WORKS', () => done(() => tourSheet(0))),
+      btn('MY GROOVES', () => done(() => libSheet('grooves')))
+    )
+  );
+  draw();
+  document.body.append(W);
+  let raf = 0;
+  const g = ball.getContext('2d'),
+    t0 = performance.now();
+  const spin = now => {
+    g.clearRect(0, 0, 160, 160);
+    try {
+      drawDiscoBall(g, 80, 80, 66, ((now - t0) / 1000) * 0.8, 16);
+    } catch (e) {
+      quiet(e);
+    }
+    hearDraw();
+    raf = requestAnimationFrame(spin);
+  };
+  raf = requestAnimationFrame(spin);
+}
+/* ---- INSTALL, after the first finished groove ---- */
+function installOffer() {
+  try {
+    if (standalone() || navigator.webdriver || localStorage.getItem('dd_inst_never')) return;
+    if (!localStorage.getItem('dd_done1')) return;
+    if (installOffer.done || !$('#sheet').hidden) return;
+    installOffer.done = 1;
+    sheet(b => {
+      b.append(
+        el('h2', '', 'GET DISCO DASCO AS AN APP'),
+        el('p', '', 'Its own icon, full screen, works offline. Free, no store needed.'),
+        installRow(),
+        row(
+          btn('NOT NOW', closeSheet),
+          btn('NEVER ASK', () => {
+            try {
+              localStorage.setItem('dd_inst_never', '1');
+            } catch (e) {
+              quiet(e);
+            }
+            closeSheet();
+          })
+        )
+      );
+    });
+  } catch (e) {
+    quiet(e);
+  }
+}
+function firstGrooveDone() {
+  try {
+    if (localStorage.getItem('dd_done1')) return;
+    localStorage.setItem('dd_done1', '1');
+  } catch (e) {
+    quiet(e);
+  }
+  setTimeout(installOffer, 20000);
+}
+/* a groove that already has a name (it was saved or kept before) goes on keeping itself */
+if (S.loopName) AUTO.on = true;

@@ -113,6 +113,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |
 | `src/js/70b-listen.js` | 🛋 LISTEN TEST (dev, MENU): a blind A/B of synergy on and off, 8 bars each, vote A / B / SAME, next groove by itself, COPY the tally |
 | `src/js/80-main.js` | Button wiring and boot |
+| `src/js/81-welcome.js` | v1.487 the first start (`welcomeShow`: HEAR IT, SIMPLE or FULL), AUTOSAVE into MY GROOVES from the first pick (`autoArm`, `autoSaveNow`, 💾 `saveBtnDraw`), the mode under tempo and key (`modeChip`), the install offer after a first finished groove (`installOffer`, `firstGrooveDone`) |
 | `mi-worklet.js` | Audio-thread voices ported from Mutable Instruments Plaits and Rings (MIT, Emilie Gillet) |
 
 Files in `src/js/` are joined in name order, so the number prefix is the load order.

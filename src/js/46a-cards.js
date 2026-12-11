@@ -900,6 +900,7 @@ function applyCard(c) {
 }
 function pickCard(c) {
   ensureAudio();
+  autoArm(); /* v1.487 from the first pick the groove saves itself */
   walkInEnd();
   if (c.p === 'bpm') {
     pickBpm(c);
@@ -1031,6 +1032,7 @@ function dealStyles() {
   return STYLES.map(s => ({ p: 'style', w: s.w, title: s.n, sub: s.bpm + ' BPM · ' + s.d, rs: s.bpm, short: s.d }));
 }
 function pickStyle(c) {
+  autoArm();
   ensureAudio();
   const st = STYLES.find(s => s.w === c.w);
   if (!st) return;

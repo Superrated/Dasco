@@ -243,7 +243,13 @@ function setSheet() {
       adv,
       ...setInfo,
       row(
-        btn('START OVER', () => {
+        /* v1.487 START OVER wipes the groove you are on: red, and a second tap to be sure (your saved grooves stay) */
+        btn('START OVER', function () {
+          if (!this.classList.contains('libsure')) {
+            this.classList.add('libsure');
+            this.textContent = 'SURE? TAP AGAIN';
+            return;
+          }
           try {
             localStorage.removeItem('discodasco1');
           } catch (e) {
@@ -260,7 +266,7 @@ function setSheet() {
           S.mode = 'hook';
           closeSheet();
           sizeLater();
-        }),
+        }, 'danger'),
         btn('HINTS AGAIN', () => {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");

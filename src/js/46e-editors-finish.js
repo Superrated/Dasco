@@ -181,6 +181,7 @@ function tapSheet() {
 /* ---------- the finish: mirror ball reveal, then the crate ---------- */
 function finish() {
   ensureAudio();
+  firstGrooveDone(); /* v1.487 the install offer waits for this */
   if (!S.playing) start();
   const t = S.playing ? nextBarTime() : ctx.currentTime + 0.1;
   crash(t, 1);
@@ -203,9 +204,11 @@ function finish() {
       crateList().map(x => x.name),
       ask,
       n => {
+        const old = S.loopName;
         S.loopName = n;
         name.value = n;
         crateSave(n);
+        autoRenamed(old);
         msg.textContent = '"' + n + '" is in MY GROOVES. Now what, cool cat?';
         save.hidden = true;
       }
@@ -311,6 +314,8 @@ function newLoop(startup) {
   S.strV = 2;
   S.bassV = 2;
   S.loopName = '';
+  S.loopAuto = false;
+  if (typeof AUTO !== 'undefined' && AUTO) AUTO.on = false; /* v1.487 a new groove saves itself from its first pick */
   S.era = 'disco';
   S.key = 9;
   S.pump = 0.12;

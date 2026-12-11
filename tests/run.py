@@ -246,6 +246,26 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def first_start_and_autosave(b, url):
+    """v1.487 PHASE 3: the welcome fits the phone and sets SIMPLE or FULL (shown under tempo and key); from the first pick the groove keeps
+    itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER asks twice."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];ensureAudio();const o={};
+      welcomeShow();await w(200);const W=q('#welcome');o.fit=W.scrollHeight<=W.clientHeight+1;qa('#welcome .wlch')[1].click();q('#welcome .wlgo').click();await w(100);
+      o.full=VIEW==='full'&&!q('#welcome')&&q('#bSet .bsmode').textContent==='FULL';setView('simple');
+      const n0=crateList().length;goStep(WALK.indexOf('drums'));pickCard(S.walk.cards.drums[1]);stop();await w(8500);
+      o.auto=crateList().length===n0+1&&/^Groove /.test(S.loopName)&&q('#bSave').classList.contains('saved');const auto=S.loopName;
+      q('#bSave').click();await w(150);q('#box .sname').value='Test Disco';qa('#box button').find(x=>x.textContent==='SAVE').click();await w(300);
+      o.named=crateList().some(x=>x.name==='Test Disco')&&!crateList().some(x=>x.name===auto)&&crateList().length===n0+1;
+      newGrooveAsk();await w(100);o.ask=qa('#box button').map(x=>x.textContent).join(',')==='CANCEL,START NEW';closeSheet();
+      setSheet();await w(100);const so=qa('#box button').find(x=>x.textContent==='START OVER');o.danger=so.classList.contains('danger');so.click();o.sure=so.textContent==='SURE? TAP AGAIN'&&!!q('#sheet:not([hidden])');closeSheet();
+      return o}''')
+    check(r['fit'] and r['full'], f"welcome fits and sets the mode: {r}")
+    check(r['auto'] and r['named'], f"autosave and naming: {r}")
+    check(r['ask'] and r['danger'] and r['sure'], f"confirmations: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def song_starts_with_packs_and_moments(b, url):
     """v1.485 the way into a song, two full-screen SONG tabs: 4 fitting packs, then the pack's moments (FEEL, BUILD-UP, BREAK, MOVES) as
     variations of the pack, 3 strengths each; a pick reaches the pack's dial, is saved with the groove, another pack keeps its own, and both

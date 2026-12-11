@@ -144,6 +144,7 @@ const SESSION_KEYS = [
   'lite',
   'engSet',
   'loopName',
+  'loopAuto',
   'mode',
   'nextT',
   'padPass',

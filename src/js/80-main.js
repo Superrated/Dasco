@@ -104,6 +104,7 @@ function wire() {
   }); /* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click', () => newGrooveAsk());
+  $('#bSave').addEventListener('click', () => grooveSaveSheet()); /* v1.487 */
   $('#songTabs').addEventListener('click', e => {
     const v = e.target.dataset.v;
     if (!v) return;
@@ -356,8 +357,7 @@ setTimeout(() => {
   try {
     if (navigator.webdriver || localStorage.getItem('dd_tour')) return;
     window.TOUR_ON = 1;
-    tourDone();
-    tourSheet(0);
+    welcomeShow(); /* v1.487 the welcome screen (the tour pages stay in the MENU) */
   } catch (e) {
     quiet(e);
   }
@@ -410,30 +410,8 @@ setTimeout(() => {
     quiet(e);
   }
 }, 1100);
-/* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
+/* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking.
+   v1.487 only after a first finished groove (the handoff: it covered the first screen) */
 setTimeout(() => {
-  try {
-    if (standalone() || navigator.webdriver || localStorage.getItem('dd_inst_never') || window.TOUR_ON) return;
-    if (!$('#sheet').hidden) return;
-    sheet(b => {
-      b.append(
-        el('h2', '', 'GET DISCO DASCO AS AN APP'),
-        el('p', '', 'Its own icon, full screen, works offline. Free, no store needed.'),
-        installRow(),
-        row(
-          btn('NOT NOW', closeSheet),
-          btn('NEVER ASK', () => {
-            try {
-              localStorage.setItem('dd_inst_never', '1');
-            } catch (e) {
-              quiet(e);
-            }
-            closeSheet();
-          })
-        )
-      );
-    });
-  } catch (e) {
-    quiet(e);
-  }
+  if (!window.TOUR_ON) installOffer();
 }, 1500);

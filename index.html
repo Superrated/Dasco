@@ -6535,6 +6535,159 @@ header #bMenu {
   height: 34px;
 }
 
+/* v1.487 PHASE 3: the top bar's SAVE and the mode under the tempo and key */
+#bSave {
+  flex: none;
+  min-width: 36px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 16px;
+  position: relative;
+}
+#bSave.saved::after {
+  content: '✓';
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #2fa89a;
+}
+#bSet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+#bSet .bsmode {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #2fa89a;
+  font-weight: 800;
+}
+button.danger {
+  border-color: #e4572e;
+  color: #e4572e;
+}
+button.danger.libsure {
+  background: #e4572e;
+  color: #1d1316;
+}
+/* the welcome screen */
+#welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: radial-gradient(circle at 50% 18%, #3a2030 0, #1d1316 55%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  max-width: 540px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+#welcome .wlball {
+  width: 150px;
+  height: 150px;
+  align-self: center;
+  flex: none;
+}
+#welcome .wltop {
+  text-align: center;
+}
+#welcome .wltitle {
+  display: block;
+  font-family: var(--display);
+  font-size: 30px;
+  margin: 0;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+#welcome .wltitle span {
+  color: #e9b949;
+}
+#welcome .wllead {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+#welcome .wlgold {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #e9b949;
+}
+#welcome .wlhear {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 12px;
+  text-align: left;
+}
+#welcome .wlplay {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e9b949;
+  color: #1d1316;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+#welcome .wlhear.on {
+  border-color: #e9b949;
+}
+#welcome .wlch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 44px 10px 14px;
+  text-align: left;
+}
+#welcome .wlch b {
+  font-size: 16px;
+}
+#welcome .wlch small {
+  text-transform: none;
+  opacity: 0.8;
+}
+#welcome .wlck {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  color: transparent;
+}
+#welcome .wlch.on {
+  border-color: #e9b949;
+  background: rgba(233, 185, 73, 0.1);
+}
+#welcome .wlch.on .wlck {
+  background: #e9b949;
+  border-color: #e9b949;
+  color: #1d1316;
+}
+#welcome .wlgo {
+  min-height: 54px;
+  font-size: 16px;
+  margin-top: 6px;
+}
+
 </style>
 </head>
 <body>
@@ -6546,6 +6699,7 @@ header #bMenu {
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button></div>
     <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
     <button id="bPlay" class="gold">PLAY</button>
+    <button id="bSave" aria-label="Save this groove">💾</button>
     <button id="bMenu" data-m="save" aria-label="Menu">☰</button>
   </header>
   <div id="start" hidden>
@@ -8013,7 +8167,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.486';
+const VERSION = '1.487';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -30560,6 +30714,7 @@ function applyCard(c) {
 }
 function pickCard(c) {
   ensureAudio();
+  autoArm(); /* v1.487 from the first pick the groove saves itself */
   walkInEnd();
   if (c.p === 'bpm') {
     pickBpm(c);
@@ -30691,6 +30846,7 @@ function dealStyles() {
   return STYLES.map(s => ({ p: 'style', w: s.w, title: s.n, sub: s.bpm + ' BPM · ' + s.d, rs: s.bpm, short: s.d }));
 }
 function pickStyle(c) {
+  autoArm();
   ensureAudio();
   const st = STYLES.find(s => s.w === c.w);
   if (!st) return;
@@ -33793,6 +33949,7 @@ function tapSheet() {
 /* ---------- the finish: mirror ball reveal, then the crate ---------- */
 function finish() {
   ensureAudio();
+  firstGrooveDone(); /* v1.487 the install offer waits for this */
   if (!S.playing) start();
   const t = S.playing ? nextBarTime() : ctx.currentTime + 0.1;
   crash(t, 1);
@@ -33815,9 +33972,11 @@ function finish() {
       crateList().map(x => x.name),
       ask,
       n => {
+        const old = S.loopName;
         S.loopName = n;
         name.value = n;
         crateSave(n);
+        autoRenamed(old);
         msg.textContent = '"' + n + '" is in MY GROOVES. Now what, cool cat?';
         save.hidden = true;
       }
@@ -33923,6 +34082,8 @@ function newLoop(startup) {
   S.strV = 2;
   S.bassV = 2;
   S.loopName = '';
+  S.loopAuto = false;
+  if (typeof AUTO !== 'undefined' && AUTO) AUTO.on = false; /* v1.487 a new groove saves itself from its first pick */
   S.era = 'disco';
   S.key = 9;
   S.pump = 0.12;
@@ -34087,6 +34248,7 @@ const SESSION_KEYS = [
   'lite',
   'engSet',
   'loopName',
+  'loopAuto',
   'mode',
   'nextT',
   'padPass',
@@ -35173,6 +35335,28 @@ function pickBpm(c) {
 
 /* v0.232 NEW GROOVE: one tap from anywhere. Offers to save the one you have first */
 function newGrooveAsk() {
+  /* v1.487 the groove keeps itself in MY GROOVES: then it is one question, no saving needed */
+  if (AUTO && AUTO.on && S.loopName) {
+    autoSaveNow();
+    sheet(b =>
+      b.append(
+        el('h2', '', 'NEW GROOVE'),
+        el('p', '', '“' + S.loopName + '” is kept in MY GROOVES. Start a new one?'),
+        row(
+          btn('CANCEL', closeSheet),
+          btn(
+            'START NEW',
+            () => {
+              closeSheet();
+              newGrooveGo();
+            },
+            'gold'
+          )
+        )
+      )
+    );
+    return;
+  }
   let sure = false;
   sheet(b => {
     const nm = el('input');
@@ -49244,9 +49428,11 @@ function grooveSaveSheet() {
               L.map(x => x.name),
               ask,
               n => {
+                const old = S.loopName;
                 S.loopName = n;
                 clockCalm(2.5);
                 crateSave(n);
+                autoRenamed(old);
                 toast('Saved "' + n + '"');
                 closeSheet();
               }
@@ -51009,6 +51195,7 @@ const heavyRun = f =>
     ? (clockCalm(3), setTimeout(() => idleRun(f), 1000))
     : idleRun(f);
 function saveSoon() {
+  if (typeof autoSaveSoon === 'function') autoSaveSoon(); /* v1.487 the groove keeps itself in MY GROOVES */
   clearTimeout(saveT);
   saveT = setTimeout(() => idleRun(() => {
     clockCalm(1);
@@ -51047,6 +51234,7 @@ function saveSoon() {
         bassFollow: S.bassFollow,
         chordsSet: S.chordsSet,
         loopName: S.loopName,
+        loopAuto: S.loopAuto,
         gtrSnd: S.gtrSnd,
         strSnd: S.strSnd,
         blk: S.blk,
@@ -51119,6 +51307,7 @@ function load() {
       'walk',
       'bassFollow',
       'loopName',
+      'loopAuto',
       'percSnd',
       'gtrSnd',
       'strSnd',
@@ -51329,7 +51518,7 @@ function refresh() {
   if (walk) refreshWalk();
   $('#bPlay').textContent = S.playing ? 'STOP' : 'PLAY';
   $('#bPlay').className = S.playing ? 'on' : 'gold';
-  $('#bSet').textContent = S.bpm + ' ' + keyLabel();
+  modeChip(); /* v1.487 the tempo and key, with SIMPLE or FULL under them */
 
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   $('#fxopts').style.visibility = S.tab === 'fx' ? 'visible' : 'hidden';
@@ -52248,7 +52437,13 @@ function setSheet() {
       adv,
       ...setInfo,
       row(
-        btn('START OVER', () => {
+        /* v1.487 START OVER wipes the groove you are on: red, and a second tap to be sure (your saved grooves stay) */
+        btn('START OVER', function () {
+          if (!this.classList.contains('libsure')) {
+            this.classList.add('libsure');
+            this.textContent = 'SURE? TAP AGAIN';
+            return;
+          }
           try {
             localStorage.removeItem('discodasco1');
           } catch (e) {
@@ -52265,7 +52460,7 @@ function setSheet() {
           S.mode = 'hook';
           closeSheet();
           sizeLater();
-        }),
+        }, 'danger'),
         btn('HINTS AGAIN', () => {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
@@ -55050,6 +55245,7 @@ function wire() {
   }); /* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click', () => newGrooveAsk());
+  $('#bSave').addEventListener('click', () => grooveSaveSheet()); /* v1.487 */
   $('#songTabs').addEventListener('click', e => {
     const v = e.target.dataset.v;
     if (!v) return;
@@ -55302,8 +55498,7 @@ setTimeout(() => {
   try {
     if (navigator.webdriver || localStorage.getItem('dd_tour')) return;
     window.TOUR_ON = 1;
-    tourDone();
-    tourSheet(0);
+    welcomeShow(); /* v1.487 the welcome screen (the tour pages stay in the MENU) */
   } catch (e) {
     quiet(e);
   }
@@ -55356,11 +55551,187 @@ setTimeout(() => {
     quiet(e);
   }
 }, 1100);
-/* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking */
+/* v0.201: offer the app install on startup (not when it already runs as an app). NOT NOW asks again next start, NEVER stops asking.
+   v1.487 only after a first finished groove (the handoff: it covered the first screen) */
 setTimeout(() => {
+  if (!window.TOUR_ON) installOffer();
+}, 1500);
+/* ===== 81-welcome.js ===== */
+/* ---------- v1.487 PHASE 3: the first start, saving, the mode always in sight ----------
+   WELCOME (first start only): the disco ball, one line, ▶ HEAR IT (the band plays a dealt groove), I'M NEW = SIMPLE (recommended) or
+   I PRODUCE = FULL, START. HOW IT WORKS and MY GROOVES under it. It replaces the three tour pages on a first start (they stay in the MENU).
+   AUTOSAVE: from your first card pick the groove has a name ("Groove 7") and keeps itself in MY GROOVES, a few seconds after every change
+   (when the phone is idle; its loop and vocals at most once a minute). 💾 in the top bar shows it: a check when all is kept. Tapping it
+   names the groove (an automatic name you replace is not kept twice).
+   THE MODE: SIMPLE or FULL under the tempo and key in the top bar (that button opens SETTINGS, where VIEW switches it).
+   INSTALL: the offer to install waits until you have finished a first groove. ---------- */
+/* var: the app saves while it starts, before this file has run (AUTO is then undefined and nothing autosaves yet) */
+var AUTO = { on: false, saved: true, t: 0, au: 0 };
+function autoArm() {
+  if (!AUTO || AUTO.on) return;
+  AUTO.on = true;
+  autoSaveSoon();
+}
+function autoName() {
+  if (S.loopName) return;
+  const names = crateList().map(x => x.name);
+  let n = names.length + 1;
+  while (names.includes('Groove ' + n)) n++;
+  S.loopName = 'Groove ' + n;
+  S.loopAuto = true;
+}
+function autoSaveSoon() {
+  if (!AUTO || !AUTO.on || S.mode === 'review' || (typeof REV !== 'undefined' && REV && REV.open)) return;
+  AUTO.saved = false;
+  saveBtnDraw();
+  clearTimeout(AUTO.t);
+  AUTO.t = setTimeout(() => heavyRun(autoSaveNow), 6000);
+}
+function autoSaveNow() {
+  if (!AUTO || !AUTO.on || OFFBUSY || (typeof REV !== 'undefined' && REV && REV.open)) return;
   try {
-    if (standalone() || navigator.webdriver || localStorage.getItem('dd_inst_never') || window.TOUR_ON) return;
-    if (!$('#sheet').hidden) return;
+    autoName();
+    const L = crateList(),
+      e = { name: S.loopName, date: Date.now(), s: snapshot() },
+      i = L.findIndex(x => x.name === e.name);
+    if (i >= 0) L[i] = e;
+    else L.unshift(e);
+    if (!crateWrite(L)) return;
+    const hasAu = !!(SMP || S.vox.some(v => v.buf));
+    if (hasAu && Date.now() - AUTO.au > 60000) {
+      AUTO.au = Date.now();
+      grooveAudioSave(e.name)
+        .then(() => auSweep())
+        .catch(quiet);
+    }
+    AUTO.saved = true;
+    saveBtnDraw();
+  } catch (e) {
+    quiet(e);
+  }
+}
+/* a groove you name yourself: the automatic name goes */
+function autoRenamed(old) {
+  if (S.loopAuto && old && old !== S.loopName) crateWrite(crateList().filter(x => x.name !== old));
+  S.loopAuto = false;
+  if (!AUTO) return;
+  AUTO.on = true;
+  AUTO.saved = true;
+  saveBtnDraw();
+}
+function saveBtnDraw() {
+  const b = $('#bSave');
+  if (!b || !AUTO) return;
+  const ok = AUTO.on && AUTO.saved;
+  b.classList.toggle('saved', ok);
+  b.title = ok ? 'Saved in MY GROOVES as "' + S.loopName + '"' : 'Save this groove';
+}
+/* the mode under the tempo and key */
+function modeChip() {
+  const b = $('#bSet');
+  if (!b) return;
+  b.textContent = '';
+  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()), el('small', 'bsmode', simpleView() ? 'SIMPLE' : 'FULL'));
+}
+
+/* ---- WELCOME ---- */
+function welcomeShow() {
+  const W = el('div', '');
+  W.id = 'welcome';
+  let pick = 'simple';
+  const ball = el('canvas', 'wlball');
+  ball.width = ball.height = 160;
+  const hear = el('button', 'wlhear');
+  hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
+  hear.addEventListener('click', () => {
+    ensureAudio();
+    if (S.playing) stop();
+    else {
+      try {
+        bandWalkIn();
+      } catch (e) {
+        quiet(e);
+      }
+      start();
+    }
+    hearDraw();
+  });
+  const hearDraw = () => {
+    hear.querySelector('.wlplay').textContent = S.playing ? '■' : '▶';
+    hear.classList.toggle('on', S.playing);
+  };
+  const choice = (k, t, s) => {
+    const c = el('button', 'wlch');
+    c.dataset.k = k;
+    c.append(el('b', '', t), el('small', '', s), el('i', 'wlck', '✓'));
+    c.addEventListener('click', () => {
+      pick = k;
+      draw();
+    });
+    return c;
+  };
+  const cs = [
+      choice('simple', 'I’M NEW · SIMPLE', 'safe choices, everything fits'),
+      choice('full', 'I PRODUCE · FULL', 'every knob, every option')
+    ],
+    go = btn('', () => done(), 'gold wlgo');
+  const draw = () => {
+    cs.forEach(c => c.classList.toggle('on', c.dataset.k === pick));
+    go.textContent = 'START IN ' + pick.toUpperCase() + ' ▸';
+  };
+  const done = then => {
+    setView(pick);
+    tourDone();
+    W.remove();
+    cancelAnimationFrame(raf);
+    modeChip();
+    try {
+      refresh();
+      if (S.mode === 'walk') refreshWalk();
+    } catch (e) {
+      quiet(e);
+    }
+    if (then) then();
+  };
+  const top = el('div', 'wltop');
+  const ttl = el('h1', 'wltitle');
+  ttl.append('DISCO ', el('span', '', 'DASCO'));
+  top.append(ttl, el('p', 'wllead', 'Make a disco song.'), el('p', 'wlgold', 'No experience needed.'));
+  W.append(
+    ball,
+    top,
+    hear,
+    ...cs,
+    go,
+    row(
+      btn('HOW IT WORKS', () => done(() => tourSheet(0))),
+      btn('MY GROOVES', () => done(() => libSheet('grooves')))
+    )
+  );
+  draw();
+  document.body.append(W);
+  let raf = 0;
+  const g = ball.getContext('2d'),
+    t0 = performance.now();
+  const spin = now => {
+    g.clearRect(0, 0, 160, 160);
+    try {
+      drawDiscoBall(g, 80, 80, 66, ((now - t0) / 1000) * 0.8, 16);
+    } catch (e) {
+      quiet(e);
+    }
+    hearDraw();
+    raf = requestAnimationFrame(spin);
+  };
+  raf = requestAnimationFrame(spin);
+}
+/* ---- INSTALL, after the first finished groove ---- */
+function installOffer() {
+  try {
+    if (standalone() || navigator.webdriver || localStorage.getItem('dd_inst_never')) return;
+    if (!localStorage.getItem('dd_done1')) return;
+    if (installOffer.done || !$('#sheet').hidden) return;
+    installOffer.done = 1;
     sheet(b => {
       b.append(
         el('h2', '', 'GET DISCO DASCO AS AN APP'),
@@ -55382,7 +55753,18 @@ setTimeout(() => {
   } catch (e) {
     quiet(e);
   }
-}, 1500);
+}
+function firstGrooveDone() {
+  try {
+    if (localStorage.getItem('dd_done1')) return;
+    localStorage.setItem('dd_done1', '1');
+  } catch (e) {
+    quiet(e);
+  }
+  setTimeout(installOffer, 20000);
+}
+/* a groove that already has a name (it was saved or kept before) goes on keeping itself */
+if (S.loopName) AUTO.on = true;
 
 </script>
 </body>

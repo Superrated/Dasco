@@ -757,9 +757,11 @@ function grooveSaveSheet() {
               L.map(x => x.name),
               ask,
               n => {
+                const old = S.loopName;
                 S.loopName = n;
                 clockCalm(2.5);
                 crateSave(n);
+                autoRenamed(old);
                 toast('Saved "' + n + '"');
                 closeSheet();
               }

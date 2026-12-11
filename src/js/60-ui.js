@@ -16,6 +16,7 @@ const heavyRun = f =>
     ? (clockCalm(3), setTimeout(() => idleRun(f), 1000))
     : idleRun(f);
 function saveSoon() {
+  if (typeof autoSaveSoon === 'function') autoSaveSoon(); /* v1.487 the groove keeps itself in MY GROOVES */
   clearTimeout(saveT);
   saveT = setTimeout(() => idleRun(() => {
     clockCalm(1);
@@ -54,6 +55,7 @@ function saveSoon() {
         bassFollow: S.bassFollow,
         chordsSet: S.chordsSet,
         loopName: S.loopName,
+        loopAuto: S.loopAuto,
         gtrSnd: S.gtrSnd,
         strSnd: S.strSnd,
         blk: S.blk,
@@ -126,6 +128,7 @@ function load() {
       'walk',
       'bassFollow',
       'loopName',
+      'loopAuto',
       'percSnd',
       'gtrSnd',
       'strSnd',
@@ -336,7 +339,7 @@ function refresh() {
   if (walk) refreshWalk();
   $('#bPlay').textContent = S.playing ? 'STOP' : 'PLAY';
   $('#bPlay').className = S.playing ? 'on' : 'gold';
-  $('#bSet').textContent = S.bpm + ' ' + keyLabel();
+  modeChip(); /* v1.487 the tempo and key, with SIMPLE or FULL under them */
 
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   $('#fxopts').style.visibility = S.tab === 'fx' ? 'visible' : 'hidden';

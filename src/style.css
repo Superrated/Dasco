@@ -6515,3 +6515,156 @@ header #bMenu {
   width: 100%;
   height: 34px;
 }
+
+/* v1.487 PHASE 3: the top bar's SAVE and the mode under the tempo and key */
+#bSave {
+  flex: none;
+  min-width: 36px;
+  min-height: 40px;
+  padding: 0;
+  font-size: 16px;
+  position: relative;
+}
+#bSave.saved::after {
+  content: '✓';
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #2fa89a;
+}
+#bSet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+#bSet .bsmode {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #2fa89a;
+  font-weight: 800;
+}
+button.danger {
+  border-color: #e4572e;
+  color: #e4572e;
+}
+button.danger.libsure {
+  background: #e4572e;
+  color: #1d1316;
+}
+/* the welcome screen */
+#welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: radial-gradient(circle at 50% 18%, #3a2030 0, #1d1316 55%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 18px 16px;
+  max-width: 540px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+#welcome .wlball {
+  width: 150px;
+  height: 150px;
+  align-self: center;
+  flex: none;
+}
+#welcome .wltop {
+  text-align: center;
+}
+#welcome .wltitle {
+  display: block;
+  font-family: var(--display);
+  font-size: 30px;
+  margin: 0;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+#welcome .wltitle span {
+  color: #e9b949;
+}
+#welcome .wllead {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+#welcome .wlgold {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #e9b949;
+}
+#welcome .wlhear {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 12px;
+  text-align: left;
+}
+#welcome .wlplay {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e9b949;
+  color: #1d1316;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+#welcome .wlhear.on {
+  border-color: #e9b949;
+}
+#welcome .wlch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 44px 10px 14px;
+  text-align: left;
+}
+#welcome .wlch b {
+  font-size: 16px;
+}
+#welcome .wlch small {
+  text-transform: none;
+  opacity: 0.8;
+}
+#welcome .wlck {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  color: transparent;
+}
+#welcome .wlch.on {
+  border-color: #e9b949;
+  background: rgba(233, 185, 73, 0.1);
+}
+#welcome .wlch.on .wlck {
+  background: #e9b949;
+  border-color: #e9b949;
+  color: #1d1316;
+}
+#welcome .wlgo {
+  min-height: 54px;
+  font-size: 16px;
+  margin-top: 6px;
+}

@@ -545,6 +545,28 @@ function pickBpm(c) {
 
 /* v0.232 NEW GROOVE: one tap from anywhere. Offers to save the one you have first */
 function newGrooveAsk() {
+  /* v1.487 the groove keeps itself in MY GROOVES: then it is one question, no saving needed */
+  if (AUTO && AUTO.on && S.loopName) {
+    autoSaveNow();
+    sheet(b =>
+      b.append(
+        el('h2', '', 'NEW GROOVE'),
+        el('p', '', '“' + S.loopName + '” is kept in MY GROOVES. Start a new one?'),
+        row(
+          btn('CANCEL', closeSheet),
+          btn(
+            'START NEW',
+            () => {
+              closeSheet();
+              newGrooveGo();
+            },
+            'gold'
+          )
+        )
+      )
+    );
+    return;
+  }
   let sure = false;
   sheet(b => {
     const nm = el('input');
