@@ -466,6 +466,18 @@ const GEN = {
       L(54, 8, 1, { ap: 2, nine: 1 });
       L(55, 8, 1, { ap: 1, nine: 1 });
       L(56, 8, 8, { nine: 1, slide: 1 });
+    } else if (st === 'violinrise') { [0,4,8,12].forEach((s,k)=>p[s]={t:'line',i:7+k,len:4}); [16,20,24].forEach((s,k)=>p[s]={t:'line',i:10-k,len:4}); p[28]={t:'fall'};
+    } else if (st === 'celloanswer') { p[0]={t:'swell',len:12}; [16,20,24,28].forEach((s,k)=>p[s]={t:'line',i:4-k,len:3});
+    } else if (st === 'offentry') { [2,10,18,26].forEach(s=>p[s]={t:'hit',v:0.9}); p[6]={t:'swell',len:8};
+    } else if (st === 'contrary') { [0,8,16,24].forEach((s,k)=>p[s]={t:'line',i:11-k*2,len:7});
+    } else if (st === 'loftstab') { [0,6,16,22].forEach(s=>p[s]={t:'hit',v:1}); p[12]={t:'fall'};
+    } else if (st === 'salsoul') { [0,3,6,10,16,19,22,26].forEach((s,k)=>p[s]={t:'hit',v:k%2?0.75:1});
+    } else if (st === 'mutant') { [0,7,16,23].forEach(s=>p[s]={t:'drip',v:0.9}); p[14]={t:'hit',v:0.8};
+    } else if (st === 'chopped') { [0,2,8,16,18,24].forEach(s=>p[s]={t:'hit',v:0.95});
+    } else if (st === 'longfirst') { p[0]={t:'swell',len:20}; [24,28].forEach(s=>p[s]={t:'hit',v:0.9});
+    } else if (st === 'borrowed') { [0,8].forEach((s,k)=>p[s]={t:'line',i:9-k,len:7}); p[16]={t:'swell',len:14};
+    } else if (st === 'answerfall') { p[0]={t:'swell',len:10}; p[14]={t:'fall'}; p[16]={t:'swell',len:10}; p[30]={t:'fall'};
+    } else if (st === 'tremanswer') { for(let s=0;s<12;s++)p[s]={t:'trem',v:0.5+s/24}; [16,22].forEach(s=>p[s]={t:'hit',v:0.9});
     } else if (st === 'glidepad') {
       /* v1.475 GLIDING PAD: one held chord, kept going bar by bar; on a change its voices move one at a time (strGlidePad) */
       p[0] = { t: 'gpad' };

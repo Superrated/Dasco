@@ -484,7 +484,10 @@ const STR_STYLES = [
   'glidepad',
   'countermel',
   'pizzost',
-  'phraseruns'
+  'phraseruns',
+  /* v1.567 twelve conversational underground string patterns (Wim: patterns meh) */
+  'violinrise', 'celloanswer', 'offentry', 'contrary', 'loftstab', 'salsoul',
+  'mutant', 'chopped', 'longfirst', 'borrowed', 'answerfall', 'tremanswer'
 ];
 const STR_N0 = 32,
   strByK = k =>
