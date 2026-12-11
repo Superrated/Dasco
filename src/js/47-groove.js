@@ -525,6 +525,14 @@ function pickBonus(c) {
      HELD OCTAVES/SWELL/SWELL+DROP/SLOW BLOOM were 34 of 50 deals. Cap the big four, lift the rest. */
   if (c.p === 'hstr')
     x += /HELD OCTAVES|^SWELL$|SWELL \+ DROP|SLOW BLOOM/.test(c.title) ? -0.25 : 0.2;
+  /* v1.537 Wim: not a lot sounded like disco house. In house worlds the genre grammar deals first:
+     offbeat bass, piano/memory stabs, looped hook figures, stab strings. */
+  if (S.world === 'french' || S.world === 'ny') {
+    if (c.p === 'bass') x += /OFFBEAT|AFTER THE KICK|OCTAVE/.test(c.title) ? 0.35 : 0;
+    if (c.p === 'keys') x += /MEMORY|PIANO|STAB/.test(c.title) ? 0.35 : 0;
+    if (c.p === 'hstr') x += /STAB/.test(c.title) ? 0.3 : 0;
+    if (c.p === 'lead') x += /STAB|CALL|MOTIF/.test(c.title) ? 0.25 : 0;
+  }
   /* v1.533 hook sound era-lock: a hook patch from the groove's era deals first */
   try {
     if (c.p === 'lead' && typeof HOOK2 !== 'undefined' && HOOK2[c.snd] && S.era)
