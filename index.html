@@ -8405,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.584';
+const VERSION = '1.585';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -37315,6 +37315,7 @@ function dealFit(p) {
   C.sort((a, b) => b._score - a._score);
   const out = [],
     used = new Set(),
+    usedTitle = new Set(), /* v1.585 no two SAME CHORDS cards */
     key = c =>
       c.p === 'bass'
         ? c.f.style
@@ -37329,11 +37330,11 @@ function dealFit(p) {
     for (const c of C) {
       if (out.length >= 3) break;
       /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE */ if (
-        used.has(key(c)) ||
+        used.has(key(c)) || usedTitle.has(c.title) ||
         (!pass && seen.includes(c.title))
       )
         continue;
-      used.add(key(c));
+      used.add(key(c)); usedTitle.add(c.title);
       out.push(c);
     }
   const wild =
