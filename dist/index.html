@@ -8386,7 +8386,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.503';
+const VERSION = '1.504';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -8687,10 +8687,18 @@ function keysChord(ci, base) {
   return T.map(t => up(t, base)).sort((a, b) => a - b);
 }
 /* v1.172 PEDAL: one note (the key's root or fifth) stays on top while the chords move underneath */
-function pedalTop(v) {
+function pedalTop(v, ci) {
   const pd = ((S.players && S.players.keys && S.players.keys.spec) || {}).pedal;
   if (pd == null || !v || !v.length) return v;
-  const pc = (S.key + pd) % 12;
+  let pc = (S.key + pd) % 12;
+  /* v1.504 the pedal answers to the chord: when it would sit a half step from a chord tone (colour progressions),
+     it moves to the nearest chord tone instead of rubbing all bar */
+  if (ci != null && CH[ci]) {
+    const rp = (S.key + CH[ci].off) % 12,
+      ct = CH[ci].t.map(t => (rp + t) % 12);
+    if (!ct.includes(pc) && (ct.includes((pc + 11) % 12) || ct.includes((pc + 1) % 12)))
+      pc = ct.reduce((a, b) => (Math.min((b - pc + 12) % 12, (pc - b + 12) % 12) < Math.min((a - pc + 12) % 12, (pc - a + 12) % 12) ? b : a), ct[0]);
+  }
   let p = 72;
   while (((p % 12) + 12) % 12 !== pc) p++;
   return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);
@@ -23835,7 +23843,7 @@ function gtrHoldFix(m, ci) {
   const rp = (S.key + CH[ci].off) % 12,
     ct = CH[ci].v.map(t => (rp + t) % 12),
     pc = x => ((x % 12) + 12) % 12;
-  return !ct.includes(pc(m)) && ct.includes(pc(m - 1)) ? m - 1 : m;
+  return !ct.includes(pc(m)) && ct.includes(pc(m - 1)) ? m - 1 : !ct.includes(pc(m)) && ct.includes(pc(m + 1)) ? m + 1 : m; /* v1.504 both sides */
 }
 function gtrVoicing(ci, sus) {
   const gv = S.gtrShape && S.gtrShape !== 'auto' && S.gtrShape !== 'hold' ? S.gtrShape : null,
@@ -24739,7 +24747,7 @@ function hsPitch(e, ci, nci) {
      eleventh or thirteenth); it only moves when it would sit a half step above a chord note. pk: the PEDAL style sits a little lower, so its top stays below C#6 in every key */
   if (e.ped) {
     const ct = tones(ci);
-    if (ct.includes(pc(m)) || !ct.includes(pc(m - 1))) return m;
+    if (ct.includes(pc(m)) || (!ct.includes(pc(m - 1)) && !ct.includes(pc(m + 1)))) return m; /* v1.504 both sides: a pedal a half step BELOW a chord note rubs just as much */
   }
   const land = c => {
     const ct = tones(c);
@@ -24770,7 +24778,7 @@ function hsPitch(e, ci, nci) {
     }
   }
   const ct = tones(ci),
-    rub = x => !ct.includes(pc(x)) && ct.includes(pc(x - 1));
+    rub = x => !ct.includes(pc(x)) && (ct.includes(pc(x - 1)) || ct.includes(pc(x + 1))); /* v1.504 both sides */
   /* a passing note: of the four scale steps on that side of the landing note, the two nearest that do not rub (a half step above a note of the chord that is sounding).
      ap 1 is the nearer one, ap 2 the farther, so a run keeps its shape and never repeats a note */
   if (e.ap) {
@@ -24779,7 +24787,7 @@ function hsPitch(e, ci, nci) {
       w = ok[Math.min(ok.length - 1, Math.abs(e.ap) - 1)];
     return w != null ? w : out;
   }
-  if (e.nine && rub(out)) out -= 1;
+  if (e.nine && rub(out)) out = land(ci); /* v1.504 the ninth that rubs (either side) lands on the chord instead */
   return out;
 }
 function hsNote(t, m, len, slide, vel) {
@@ -36622,7 +36630,10 @@ function fitScore(c, pat) {
     if (notes.length > 2) {
       let step = 0;
       for (let i = 1; i < notes.length; i++) if (Math.abs(notes[i] - notes[i - 1]) <= 2) step++;
-      x += 0.5 * (step / (notes.length - 1));
+      x += 0.9 * (step / (notes.length - 1)); /* v1.504 stronger: stepwise was only 38% in the v1.503 render */
+      const range = Math.max(...notes) - Math.min(...notes);
+      if (range > 14) x -= 0.03 * (range - 14); /* a hook you can hum stays in a singable range */
+      if (typeof rubsOn === 'function' && !rubsOn(notes[notes.length - 1], (S.slots || [0])[3] || 0)) x += 0.15; /* phrase ends clear of a rub */
       const b1 = seq.slice(0, 16).filter(m => m != null),
         b2 = seq.slice(16, 32).filter(m => m != null);
       if (b1.length && b2.length) {
@@ -44925,7 +44936,7 @@ const PLAY = {
                 )
               : voiceNotes(vlead(keysChord(cc, 55)), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
-            return keysFloor(pedalTop(v));
+            return keysFloor(pedalTop(v, cc));
           })()),
           e.len * x.d * syl,
           {
@@ -45206,7 +45217,7 @@ function strNotes(ci, w) {
   if (typeof keysChord === 'function') {
     const pc = m => ((m % 12) + 12) % 12,
       sp = new Set(n.map(pc)),
-      kx = keysChord(ci, 60).map(pc).filter(q => !sp.has(q)),
+      kx = [...keysChord(ci, 60).map(pc), (S.key + CH[ci].off) % 12].filter(q => !sp.has(q)), /* v1.504 and the bass root: held strings over a moving bass */
       ok = n.filter(m => !kx.some(q => (pc(m) - q + 12) % 12 === 1 || (q - pc(m) + 12) % 12 === 1));
     if (ok.length >= 2) n = ok;
   }
@@ -45316,7 +45327,11 @@ function playStr(e, t, d, ci, nci) {
     hsNote(t, top, d * 0.9, 0);
     hsNote(t + d, scStepC(top, -1, ci), d * 0.7, 1);
   } else if (e.t === 'line') {
-    const m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0),
+    let m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0);
+    /* v1.504 LANE: a string line in the hook's register moves up an octave, so strings and hook do not rub
+       note against note (strings-vs-hook 4.7% in the 50-groove test) */
+    const hm = typeof hookMid === 'function' ? hookMid() : null;
+    if (hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93) m += 12;
       L = e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
       v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
     if (strMoves(t, m, L, v, ci, d)) return;
@@ -46489,7 +46504,9 @@ function secVoice(part, t, notes) {
         o[0] !== part && (o[0] === 'keys' || o[0] === 'chank' || o[0] === 'hstr') && o[1] <= t + 0.02 && o[2] > t + 0.01
     ).map(o => o[3])
   );
-  const keep = notes.filter(m => !other.has(m));
+  /* v1.504 also leave out a note a half step from another chord part's sounding note in close register
+     (guitar-vs-keys was the biggest close-rub count in the 50-groove test); nobody hears the missing note */
+  const keep = notes.filter(m => !other.has(m) && ![...other].some(o => Math.abs(o - m) <= 13 && Math.abs(o - m) % 12 === 1));
   return keep.length >= 2 ? keep : notes;
 }
 
