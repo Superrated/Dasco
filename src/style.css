@@ -6909,3 +6909,4 @@ input[type="text"] { scroll-margin-bottom: 120px; }
 #bMark { display: none !important; }
 header button { font-size: 13px; }
 #bPlay, #bSave { font-size: 15px; }
+#sheet .box { min-height: 100dvh; max-height: 100dvh; border-radius: 0; }
