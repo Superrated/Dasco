@@ -6924,3 +6924,4 @@ header button { font-size: 13px; }
 #sheet .box .row button { height: auto !important; }
 #wcards .wcard { grid-column: auto !important; width: auto !important; min-height: 64px !important; }
 #wcards .wcard.wsing, #wcards .wcard.wvfile, #wcards .wcard.wvdig, #wcards .wcard.wvskip { grid-column: 1 / -1 !important; width: 100% !important; }
+#sheet .box { display: block !important; }
