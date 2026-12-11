@@ -47,7 +47,7 @@ function flBar(x) {
     L = [];
   FL_PARTS.forEach(p => {
     if (!x.on(p) || flRuns(p) < 0) return;
-    const pr = flCard(p) ? (end ? 0.85 : 0.35) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.08) : 0;
+    const pr = flCard(p) ? (end ? 0.85 : 0.2) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.05) : 0; /* v1.589 flourish restraint + call-response: bar4 rarer, bar8 answer leads */
     if (pr && Math.random() < pr) L.push(p);
   });
   /* v1.497 (5) the end of 8 bars always answers: if no card or world part volunteered, the hook (else strings,
