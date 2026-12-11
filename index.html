@@ -8398,7 +8398,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.555';
+const VERSION = '1.556';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -24984,7 +24984,10 @@ function hsPitch(e, ci, nci) {
     return best;
   };
   const lc = e.nx && nci != null ? nci : ci;
-  let out = land(lc);
+  /* v1.556 Wim: 1-on-1 chord snapping sounds boring. Keep the scale note when it does not rub
+     the sounding chord (passing colour, 9ths/11ths); only land on a chord tone to avoid a rub. */
+  const ct0 = tones(lc);
+  let out = ct0.includes(pc(m - 1)) || ct0.includes(pc(m + 1)) ? land(lc) : m;
   if (e.nine) {
     const want = pc(S.key + CH[lc].off + 2),
       sc = SCALE.map(x => pc(x + S.key));
