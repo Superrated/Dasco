@@ -746,7 +746,7 @@ function dealFit(p) {
     /* v1.517 dealing discipline (50-loop render): ARP hooks dealt first at 10.8 notes/bar, HOLDS THE BASS in the
        worst grooves. ARP is demoted below melodic hooks for first place; unscored cards stay behind. */
     const rank = c =>
-      (c._score ?? -1) -
+      (c._score ?? -999) - /* v1.525 unscored truly last: scored cards can go below -1 */
       (c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP' ? 0.6 : 0) -
       /* v1.523 HIGH WHISTLE took 22% of first cards: sparse high calls score well on every term.
          A title dealt in the last deal cannot deal first again. */
