@@ -761,7 +761,7 @@ const VOX_TIPS_PAGES = [
     ]
   ]
 ];
-/* ---------- v1.424 PERF TEST (dev): one tap, about 3 minutes. Two questions: do we need three engines, and what costs the most?
+/* ---------- v1.424 PERF TEST (dev): one tap, about 3 minutes (v1.470: about half that). Two questions: do we need three engines, and what costs the most?
    1) LIVE (about 40 s, RICH, cold start): a full groove (all seven parts, dealt from a seed) plays, then new cards for every part, a new key,
       a new tempo, a whole other groove, seven cards tapped in a second, and the song with three block changes. It counts stutters (the planner
       ran late), audio stalls (the audio clock stood still), screen freezes and the smallest planning margin. RICH is the heaviest engine: when it
@@ -798,6 +798,8 @@ function perfGroove(seed, pk) {
     } catch (e) {
       quiet(e);
     }
+    /* v1.470 a fixed groove (70d-perf-groove.js): the deal below is only used if it is missing */
+    if (PERF_GROOVES[seed]) return { s: JSON.parse(JSON.stringify(PERF_GROOVES[seed])), name: 'perf test' };
     setPack(pk.id);
     const bc = dealBpm();
     pickBpm(bc[Math.floor(Math.random() * bc.length)]);
@@ -1125,6 +1127,7 @@ async function perfRender(G, eng, o, bars) {
     sr = perfRender.sr || 48000,
     STEP = perfRender.step || 0.5,
     keepStep = window.schedStep,
+    keepRnd = Math.random,
     keepPlay = {};
   PERF_OFF = { live: true, noVerb: !!o.noVerb };
   OFFBUSY = true;
@@ -1168,6 +1171,9 @@ async function perfRender(G, eng, o, bars) {
         }
       };
     });
+    /* v1.470 the same notes every run: the humanising and the variations are drawn from a seeded random during the render */
+    let rs = 12345;
+    Math.random = () => (rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648;
     const t0 = performance.now();
     start();
     for (let t = STEP; t < R.len + 0.25; t += STEP)
@@ -1186,6 +1192,7 @@ async function perfRender(G, eng, o, bars) {
     R.wall = performance.now() - t0;
     R.ok = !!buf && buf.length > 0;
   } finally {
+    Math.random = keepRnd;
     window.schedStep = keepStep;
     Object.assign(PLAY, keepPlay);
     PERF_OFF = null;
@@ -1327,7 +1334,8 @@ function perfLiveSum(R) {
 /* both phases. O: { say(text), quit(), bars (4), steady (ms, 6000), dwell (ms after every load, 800), live (true) }.
    Puts your groove and engine back. Returns { live, cost, info } */
 async function perfRun(O) {
-  O = { bars: 4, steady: 6000, dwell: 800, live: true, lat: true, latSecs: 8, ...(O || {}) };
+  /* v1.470 Wim: half as long (was 4 bars, 6 s steady, 800 ms after every load, 8 s per buffer size) */
+  O = { bars: 2, steady: 3000, dwell: 400, live: true, lat: true, latSecs: 4, ...(O || {}) };
   ensureAudio();
   perfRender.sr = ctx.sampleRate; /* the renders use the phone's own rate */
   const cur0 = { ...((S.walk && S.walk.cur) || {}) },
