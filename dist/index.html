@@ -8386,7 +8386,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.508';
+const VERSION = '1.509';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15529,12 +15529,46 @@ function blockPlan(k, v) {
       strRun: false,
       sweep: Math.min(P[7].sweep, 0.42)
     });
+  coherencePass(P, k);
   try {
-    blkApply(P, k);
+    blkApply(P, k); /* the user's tile edits still win over the coherence pass */
   } catch (e) {
     quiet(e);
   }
   return P;
+}
+/* v1.509 COHERENCE PASS 1-3 (measured on the pack-songs render): a dozen layers mutate this plan and a bar could
+   stack moves none of which knew about the others; sections lost their identity between repeats, the BREAK hook
+   was denser than the PEAK, subtraction was by notes not parts. One pass at the end, before user tile edits:
+   (1) ONE MOVE AT A TIME per bar, by priority. (2) ENERGY: warm-up/outro blocks carry no hook or strings, the
+   verse hook waits for the second half. (3) SUBTRACTION CEILINGS: the break keeps at most bass + one pitched
+   voice (hook or chords), strings sit out under a break hook; peak fills only at the phrase ends. */
+const MOVE_PRIO = ['bandStop', 'hush', 'gap8', 'echoOut', 'strRun', 'roll', 'eroll', 'tomFill', 'dub', 'halfTime', 'stab4', 'fill'];
+function coherencePass(P, k) {
+  const id = BLOCKS[k].id;
+  P.forEach((b, i) => {
+    const moves = MOVE_PRIO.filter(m => b[m]);
+    moves.slice(1).forEach(m => (b[m] = false));
+    if (id === 'intro' || id === 'ride' || id === 'outro') {
+      b.hook = false;
+      b.strings = false;
+    }
+    if (id === 'grvA' && i < 4) b.hook = false;
+    if (id === 'peak' && i !== 3 && i !== 7) {
+      b.tomFill = false;
+      b.roll = false;
+      b.eroll = false;
+    }
+    if (id === 'break' && !b.teaseHook) {
+      if (b.hook) {
+        b.strings = false;
+        b.parts = b.parts.filter(p => p !== 'chank' && p !== 'keys');
+      } else {
+        b.parts = b.parts.filter(p => p !== 'chank');
+        if (b.strings && b.parts.includes('keys')) b.strings = false;
+      }
+    }
+  });
 }
 /* VARIATION ON REPEATS: the 2nd, 3rd... time a block plays, two of these change, picked per block and per visit
    so a repeat never sounds like a copy-paste, but the same song always varies the same way. */
