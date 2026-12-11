@@ -348,6 +348,10 @@ function fitScore(c, pat) {
       const bOn = onsets(pl.bass.pat),
         myOn = [...onsets(pat)];
       if (myOn.length) x += 0.5 * (myOn.filter(s => !bOn.has(s)).length / myOn.length);
+      /* v1.522 HOOK+BASS PAIR: in bar 4 the hook and bass share a rhythm figure (the band lands together),
+         while bars 1-3 interlock. Score the pair as a sentence, not two parts. */
+      const bar4 = myOn.filter(s => s >= 48);
+      if (bar4.length) x += 0.4 * (bar4.filter(s => bOn.has(s)).length / bar4.length);
     }
   }
   /* v1.497 (1) PITCH RUBS + (3) REGISTER LANES: a candidate whose notes sit a half step from a chosen part's notes

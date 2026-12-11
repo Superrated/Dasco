@@ -244,6 +244,9 @@ function coherencePass(P, k) {
        Identity: groove B answers in the second half only; the first half stays the section you know. */
     if (id === 'grvB' && i < 4) b.strings = false;
     if (b.run === 'add' && i < 4) b.groove = 'A';
+    /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
+       The loop breathes: statement, statement, space, answer. */
+    if (i % 4 === 2 && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB')) b.strings = false;
     if (id === 'peak' && i !== 3 && i !== 7) {
       b.tomFill = false;
       b.roll = false;
@@ -297,7 +300,8 @@ function varyPlan(P, k, v) {
     a = ids[Math.floor(r() * ids.length)];
   let b = a;
   while (b === a) b = ids[Math.floor(r() * ids.length)];
-  [a, b].forEach(id => VARY[id](P));
+  /* v1.522 REPETITION LADDER: first repeat changes ONE thing, later repeats two. Same, same, same-but-one. */
+  (v >= 2 ? [a, b] : [a]).forEach(id => VARY[id](P));
   P.forEach(x => (x.vary = a + '+' + b));
 }
 /* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
