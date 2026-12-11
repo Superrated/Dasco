@@ -561,7 +561,6 @@ const PACKS = [
   }
 ];
 /* v1.591 LOFT UNDERGROUND 12th pack appended at end (middle insertion broke saved pack index -> blank view) */
-PACKS.push(Object.assign({}, PACKS.find(p => p.id === 'philly'), { id: 'loft', n: 'LOFT UNDERGROUND', d: 'underground disco: bass first, latin perc, long rhythm break, strings answer' }));
 /* v1.430 one list of every pack's setting k, the way the code reads it (PACK_LOCK = packTab('lock') is { philly: 1, rink: 1, ... }) */
 function packTab(k) {
   const o = {};
