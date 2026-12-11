@@ -337,7 +337,7 @@ function fitScore(c, pat) {
   if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
   /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
      keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
-  const ceil = { bass: 11, keys: 8, hstr: 10, perc: 20 }[c.p];
+  const ceil = { bass: 11, keys: 8, hstr: 10, perc: 14 }[c.p]; /* v1.533 perc restraint: hats/shaker carry, congas answer */
   if (ceil && mine > ceil) x -= 0.06 * (mine - ceil);
   /* v1.527 DEALER REWEIGHTED ON WIM'S 50 GROOVE RATINGS (mean 2.72, no 5-star dealt groove):
      bass density +0.26, hook-in-bass-gaps +0.24, keys density -0.14, clash ~0, stepwise -0.22, variation -0.24.
@@ -352,9 +352,15 @@ function fitScore(c, pat) {
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
-  if (c.p === 'bass') x += /STRUT|FUNK|OCTAVE|AFTER THE KICK/.test(c.title) ? 0.3 : /MOOG SEQUENCE|ITALO OCTAVES/.test(c.title) ? -0.15 : 0;
+  if (c.p === 'bass') x += /STRUT|FUNK|OCTAVE|AFTER THE KICK/.test(c.title) ? 0.3 : 0 /* sequencer bass stays (Wim) */;
   if (c.p === 'chank')
     x += /RING|LAZY|THIRDS|POPS|AROUND|GALLOP/.test(c.title) ? 0.35 : /SCRATCH|TIGHT 16THS|CHOP LINE/.test(c.title) ? -0.2 : 0;
+  /* v1.533 SHARED RHYTHM MOTIF: the band lands together on the and-of-2 / and-of-4 figure */
+  if (['keys', 'chank', 'lead'].includes(c.p)) {
+    const fig = new Set([6, 14, 22, 30, 38, 46, 54, 62]),
+      my = [...onsets(pat)];
+    if (my.length) x += 0.25 * (my.filter(s => fig.has(s)).length / my.length);
+  }
   if (c.p === 'lead' && c.f && hookOf(c.f))
     x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : 0;
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
@@ -500,6 +506,11 @@ function pickRemember(c) {
 function pickBonus(c) {
   const L = picksGet()[c.p];
   let x = L ? 0.12 * Math.min(3, L[c.title] || 0) + 0.08 * Math.min(3, L['snd:' + c.snd] || 0) : 0;
+  /* v1.533 hook sound era-lock: a hook patch from the groove's era deals first */
+  try {
+    if (c.p === 'lead' && typeof HOOK2 !== 'undefined' && HOOK2[c.snd] && S.era)
+      x += (HOOK2[c.snd].era === 'c') === (S.era === 'disco') ? 0.2 : -0.1;
+  } catch (e) {}
   /* v1.517 TOP GROOVES: your REVIEW stars steer the deal. A 5-star sound or pattern deals first more often,
      a 1-2 star one sinks. Curation by ear beats another scoring term. */
   try {

@@ -404,7 +404,7 @@ function revDeal(seed, pk, human) {
        whatever slots the current groove had (usually [0,2,0,2]), so half the test grooves shared one progression */
     try { S.slots = vibePick().c.slice(); S.chordRate = 1; } catch (e) { quiet(e); }
     const bc = dealBpm();
-    pickBpm(bc[Math.floor(Math.random() * bc.length)]);
+    pickBpm(bc[[2, 3, 3, 4, 4, 4, 5, 5, 1, 0][Math.floor(Math.random() * 10)]]); /* v1.533 genre tempo: 116-127 mostly, boogie/cosmic rare */
     S.key = Math.floor(Math.random() * 12);
     const kc = dealKeys();
     pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
