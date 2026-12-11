@@ -6922,6 +6922,10 @@ button.danger.libsure {
 /* v1.557 Wim: BUILD/SONG too small on the new UI */
 #modes button { min-height: 52px; padding: 12px 22px; font-size: 15px; letter-spacing: .08em; }
 
+/* v1.558 UI P1 grouped: bigger cards, finish input stays visible above keyboard */
+.card { min-height: 64px; }
+input[type="text"] { scroll-margin-bottom: 120px; }
+
 </style>
 </head>
 <body>
@@ -8401,7 +8405,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.557';
+const VERSION = '1.559';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -20929,13 +20933,13 @@ function driftStep(t) {
 function spaceIR() {
   const live = !offFull(),
     h = makeRoomIR(
-      live ? (LIGHT_DEV ? (ecoFx() ? 0.95 : 1.1) : 1.6) : 2.2,
+      live ? (LIGHT_DEV ? (ecoFx() ? 0.8 : 0.95) : 1.25) : 2.2, /* v1.559 perf: reverb 117ms/s, shorter live impulse */
       [24, 17, 11],
       0.02,
       0.45,
       irEnergy(makeIR(2.6, 0.025, 0.8, 9000, 1500))
     ),
-    p = makeIR(live ? (LIGHT_DEV ? (ecoFx() ? 0.8 : 0.9) : 1.3) : 1.9, 0.012, 0.15, 12000, 3500);
+    p = makeIR(live ? (LIGHT_DEV ? (ecoFx() ? 0.65 : 0.8) : 1.0) : 1.9, 0.012, 0.15, 12000, 3500);
   for (let c = 0; c < 2; c++) {
     const a = h.getChannelData(c),
       b = p.getChannelData(Math.min(c, p.numberOfChannels - 1)),
