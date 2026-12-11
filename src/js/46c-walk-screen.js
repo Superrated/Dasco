@@ -318,6 +318,8 @@ function refreshWalkNow() {
       if (!got.length) {
         card('wsing', '🎙 SING', '4 3 2 1, then sing up to 4 bars · it loops in your groove', () => singSheet());
         card('wvfile', '📂 USE A FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+        /* v1.487 PHASE 4: a clear way past this step, no microphone asked */
+        card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () => goStep(Math.min(WALK.length - 1, S.walk.step + 1)));
       } else {
         got.forEach(([v, k]) => {
           const x = card(
@@ -605,12 +607,32 @@ function keyPrev(c) {
 }
 /* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
 /* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
-function sndSheet(p) {
+/* v1.487 PHASE 4: SIMPLE shows a short list per part, each with what it sounds like (the machine names mean nothing to a beginner);
+   the sound playing now is always in it, and ALL SOUNDS opens the full list */
+const SND_SIMPLE = {
+  drums: [['ITALO', 'punchy and bright'], ['808', 'deep boom, soft snare'], ['LIVE', 'a real drummer in a room'], ['909', 'crisp club house'], ['LINN', 'tight 80s pop'], ['FRENCH', 'filtered, pumping'], ['NUDISCO', 'clean and wide'], ['LOFI', 'dusty and warm']],
+  perc: [['congas', 'warm hand drums'], ['bongos', 'small, bright hand drums'], ['tamb', 'a shaking jingle'], ['727', 'electronic congas and bells'], ['cabasa', 'a soft shaker'], ['timbales', 'metal Latin drums'], ['gclaps', 'a crowd clapping'], ['triangle', 'a light ting']],
+  bass: [['round', 'warm finger bass'], ['slap', 'popping funk'], ['moog', 'fat synth'], ['juno', 'deep, smooth synth'], ['obx', 'big and fat'], ['seq', 'a pulsing sequencer'], ['steel', 'picked, bright and tight'], ['organ', 'organ bass']],
+  keys: [['rhodes', 'warm electric piano'], ['piano', 'bright house piano'], ['wurli', 'soft, reedy piano'], ['clav', 'funky and plucky'], ['organ', 'organ chords'], ['pad', 'a soft synth pad'], ['strings', '70s string machine'], ['brass', 'synth brass hits']],
+  chank: [['strat', 'clean funk guitar'], ['muted', 'tight muted chicks'], ['wah', 'wah guitar'], ['tele', 'bright and twangy'], ['phase', 'swirly'], ['chorus', 'shimmering']],
+  lead: [['warmbrass', 'warm brass'], ['fatsoft', 'a fat, soft synth'], ['flute', 'an airy flute'], ['minilead', 'a classic synth'], ['italosq', 'an Italo square wave'], ['housepiano', 'house piano'], ['supersaw', 'a big, wide synth'], ['frenchfilter', 'filtered French house']],
+  hstr: [['philly', 'lush disco strings'], ['solina', '70s string machine'], ['violins', 'high violins'], ['pizz', 'plucked strings'], ['juno', 'soft synth strings'], ['pbrsec', 'a brass section'], ['harp', 'a harp'], ['glass', 'glassy and bright']]
+};
+function sndSheet(p, all) {
   sheet(b => {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
-    const g = el('div', 'sndgrid');
-    SOUNDS[p].forEach(([id, n]) => {
+    const g = el('div', 'sndgrid'),
+      easy = simpleView() && !all && SND_SIMPLE[p],
+      D = easy ? Object.fromEntries(SND_SIMPLE[p]) : {};
+    let L = SOUNDS[p];
+    if (easy) {
+      L = SND_SIMPLE[p].map(([id]) => SOUNDS[p].find(x => x[0] === id)).filter(Boolean);
+      const now = SOUNDS[p].find(x => x[0] === sndId(p));
+      if (now && !L.includes(now)) L = [now, ...L.slice(0, -1)];
+      g.classList.add('sndeasy');
+    }
+    L.forEach(([id, n]) => {
       const x = btn(n, () => {
         ensureAudio();
         pushHist(p);
@@ -626,14 +648,16 @@ function sndSheet(p) {
             sgtDJ() ? 'Ah, ' + n + '. Lovely.' : n + '. Good choice, recruit.'
           ])
         );
-        sndSheet(p);
+        sndSheet(p, all);
       });
+      if (easy && D[id]) x.append(el('small', 'sndd', D[id]));
       if (id === sndId(p)) x.classList.add('on');
       g.append(x);
     });
     b.append(
       g,
       el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
+      ...(easy ? [row(btn('ALL ' + SOUNDS[p].length + ' SOUNDS', () => sndSheet(p, true)))] : []),
       row(
         btn(
           'DONE',

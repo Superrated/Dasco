@@ -78,7 +78,8 @@ const SGT_HINTS = {
   ],
   vox: [
     ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
-    ['📂 USE A FILE', '📂 USE A FILE: a vocal from your phone or your library instead of singing.']
+    ['📂 USE A FILE', '📂 USE A FILE: a vocal from your phone or your library instead of singing.'],
+    ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],

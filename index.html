@@ -6205,8 +6205,13 @@ header #bMenu {
   grid-row: span 3;
 }
 /* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
-.wcard.wvfile {
+.wcard.wvfile,
+.wcard.wvskip {
   grid-column: 1 / -1;
+}
+.wcard.wvskip {
+  border-style: dashed;
+  opacity: 0.85;
 }
 /* v1.442 the band walks in: a part's step flashes as it comes in; the next move glows */
 @keyframes walkin {
@@ -6686,6 +6691,28 @@ button.danger.libsure {
   min-height: 54px;
   font-size: 16px;
   margin-top: 6px;
+}
+.mixerbox .mixer.mxsimple {
+  grid-template-columns: 76px repeat(2, minmax(0, 1fr));
+}
+.sndbox .sndgrid.sndeasy {
+  grid-template-columns: 1fr 1fr;
+}
+.sndbox .sndgrid.sndeasy button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  text-align: left;
+  padding: 6px 10px;
+}
+.sndbox .sndd {
+  font-size: 11px;
+  text-transform: none;
+  opacity: 0.8;
+  letter-spacing: 0;
 }
 
 </style>
@@ -8167,7 +8194,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.487';
+const VERSION = '1.488';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -18568,7 +18595,21 @@ function tileEditor(box) {
     });
     box.append(sub);
   }
-  if (g === 'main') {
+  /* v1.487 PHASE 4 SIMPLE: only PARTS + PACK here; the producer tabs say where they are */
+  const gated = simpleView() && D[0] !== 'main';
+  if (gated)
+    box.append(
+      el('p', 'bslab', 'AVAILABLE IN FULL'),
+      el('p', 'minehint', 'Who plays, the sound, the way in and out and the repeats are producer tools. Switch to FULL to use them.'),
+      row(
+        btn('SWITCH TO FULL', () => {
+          setView('full');
+          modeChip();
+          tileEditor(box);
+        })
+      )
+    );
+  else if (g === 'main') {
     /* PARTS: tap for ON, OFF or THIN (every other bar) */
     box.append(el('p', 'bslab', 'PARTS'));
     const opts = el('div', 'bsopts'),
@@ -19134,6 +19175,12 @@ function packSheet() {
     /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
     const pmOn = () => S.packMoves !== false,
       pm = btn('PACK MOVES: ' + (pmOn() ? 'ON' : 'OFF'), () => {
+        /* v1.487 PHASE 4: ON is the safe way; turning it off asks first (it takes the builds, drops and breaks out of the song) */
+        if (pmOn() && !pm.classList.contains('libsure')) {
+          pm.classList.add('libsure');
+          pm.textContent = 'OFF = NO BUILDS, DROPS OR BREAKS. TAP AGAIN';
+          return;
+        }
         S.packMoves = !pmOn();
         S.plan = null;
         saveSoon();
@@ -31474,6 +31521,8 @@ function refreshWalkNow() {
       if (!got.length) {
         card('wsing', '🎙 SING', '4 3 2 1, then sing up to 4 bars · it loops in your groove', () => singSheet());
         card('wvfile', '📂 USE A FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+        /* v1.487 PHASE 4: a clear way past this step, no microphone asked */
+        card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () => goStep(Math.min(WALK.length - 1, S.walk.step + 1)));
       } else {
         got.forEach(([v, k]) => {
           const x = card(
@@ -31761,12 +31810,32 @@ function keyPrev(c) {
 }
 /* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
 /* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
-function sndSheet(p) {
+/* v1.487 PHASE 4: SIMPLE shows a short list per part, each with what it sounds like (the machine names mean nothing to a beginner);
+   the sound playing now is always in it, and ALL SOUNDS opens the full list */
+const SND_SIMPLE = {
+  drums: [['ITALO', 'punchy and bright'], ['808', 'deep boom, soft snare'], ['LIVE', 'a real drummer in a room'], ['909', 'crisp club house'], ['LINN', 'tight 80s pop'], ['FRENCH', 'filtered, pumping'], ['NUDISCO', 'clean and wide'], ['LOFI', 'dusty and warm']],
+  perc: [['congas', 'warm hand drums'], ['bongos', 'small, bright hand drums'], ['tamb', 'a shaking jingle'], ['727', 'electronic congas and bells'], ['cabasa', 'a soft shaker'], ['timbales', 'metal Latin drums'], ['gclaps', 'a crowd clapping'], ['triangle', 'a light ting']],
+  bass: [['round', 'warm finger bass'], ['slap', 'popping funk'], ['moog', 'fat synth'], ['juno', 'deep, smooth synth'], ['obx', 'big and fat'], ['seq', 'a pulsing sequencer'], ['steel', 'picked, bright and tight'], ['organ', 'organ bass']],
+  keys: [['rhodes', 'warm electric piano'], ['piano', 'bright house piano'], ['wurli', 'soft, reedy piano'], ['clav', 'funky and plucky'], ['organ', 'organ chords'], ['pad', 'a soft synth pad'], ['strings', '70s string machine'], ['brass', 'synth brass hits']],
+  chank: [['strat', 'clean funk guitar'], ['muted', 'tight muted chicks'], ['wah', 'wah guitar'], ['tele', 'bright and twangy'], ['phase', 'swirly'], ['chorus', 'shimmering']],
+  lead: [['warmbrass', 'warm brass'], ['fatsoft', 'a fat, soft synth'], ['flute', 'an airy flute'], ['minilead', 'a classic synth'], ['italosq', 'an Italo square wave'], ['housepiano', 'house piano'], ['supersaw', 'a big, wide synth'], ['frenchfilter', 'filtered French house']],
+  hstr: [['philly', 'lush disco strings'], ['solina', '70s string machine'], ['violins', 'high violins'], ['pizz', 'plucked strings'], ['juno', 'soft synth strings'], ['pbrsec', 'a brass section'], ['harp', 'a harp'], ['glass', 'glassy and bright']]
+};
+function sndSheet(p, all) {
   sheet(b => {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
-    const g = el('div', 'sndgrid');
-    SOUNDS[p].forEach(([id, n]) => {
+    const g = el('div', 'sndgrid'),
+      easy = simpleView() && !all && SND_SIMPLE[p],
+      D = easy ? Object.fromEntries(SND_SIMPLE[p]) : {};
+    let L = SOUNDS[p];
+    if (easy) {
+      L = SND_SIMPLE[p].map(([id]) => SOUNDS[p].find(x => x[0] === id)).filter(Boolean);
+      const now = SOUNDS[p].find(x => x[0] === sndId(p));
+      if (now && !L.includes(now)) L = [now, ...L.slice(0, -1)];
+      g.classList.add('sndeasy');
+    }
+    L.forEach(([id, n]) => {
       const x = btn(n, () => {
         ensureAudio();
         pushHist(p);
@@ -31782,14 +31851,16 @@ function sndSheet(p) {
             sgtDJ() ? 'Ah, ' + n + '. Lovely.' : n + '. Good choice, recruit.'
           ])
         );
-        sndSheet(p);
+        sndSheet(p, all);
       });
+      if (easy && D[id]) x.append(el('small', 'sndd', D[id]));
       if (id === sndId(p)) x.classList.add('on');
       g.append(x);
     });
     b.append(
       g,
       el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
+      ...(easy ? [row(btn('ALL ' + SOUNDS[p].length + ' SOUNDS', () => sndSheet(p, true)))] : []),
       row(
         btn(
           'DONE',
@@ -32128,6 +32199,7 @@ try {
 const simpleView = () => VIEW === 'simple';
 function setView(v) {
   VIEW = v;
+  if (typeof modeChip === 'function') setTimeout(modeChip, 0); /* v1.487 the chip under tempo and key follows */
   try {
     localStorage.setItem('dd_view', v);
   } catch (e) {
@@ -35565,7 +35637,8 @@ const SGT_HINTS = {
   ],
   vox: [
     ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
-    ['📂 USE A FILE', '📂 USE A FILE: a vocal from your phone or your library instead of singing.']
+    ['📂 USE A FILE', '📂 USE A FILE: a vocal from your phone or your library instead of singing.'],
+    ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
@@ -51880,8 +51953,10 @@ function mixerSheet(focus) {
   sheet(b => {
     b.classList.add('mixerbox');
     b.append(el('h2', '', 'MIXER'));
-    const g = el('div', 'mixer');
-    g.append(el('span', 'mxh', ''), ...['LEVEL', 'FILTER', 'GRIT', 'SPACE'].map(l => el('span', 'mxh', l)));
+    /* v1.487 PHASE 4: SIMPLE shows LEVEL and FILTER only (GRIT and SPACE are producer knobs) */
+    const COLS = simpleView() ? ['FILTER'] : ['FILTER', 'GRIT', ['SPACE', 'ECHO']],
+      g = el('div', 'mixer' + (simpleView() ? ' mxsimple' : ''));
+    g.append(el('span', 'mxh', ''), ...['LEVEL', 'FILTER', 'GRIT', 'SPACE'].slice(0, COLS.length + 1).map(l => el('span', 'mxh', l)));
     MIXP.forEach(p => {
       const nm = el('b', 'mxn' + (p === focus ? ' on' : ''), MIXL[p] || LABEL[p]);
       nm.style.setProperty('--c', COL[p] || COL.vox);
@@ -51906,7 +51981,7 @@ function mixerSheet(focus) {
       });
       g.append(lv);
       if (!PL.includes(p)) {
-        g.append(el('span'), el('span'), el('span'));
+        COLS.forEach(() => g.append(el('span')));
         return;
       }
       const was = (S.kPg || {})[p];
@@ -51921,7 +51996,7 @@ function mixerSheet(focus) {
       KN_MIXER = false;
       S.kPg[p] = was;
       if (was == null) delete S.kPg[p];
-      ['FILTER', 'GRIT', ['SPACE', 'ECHO']].forEach(l => {
+      COLS.forEach(l => {
         const k = K.find(x => (Array.isArray(l) ? l.includes(x.l) : x.l === l));
         if (!k) {
           g.append(el('span'));

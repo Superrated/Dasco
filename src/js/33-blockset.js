@@ -694,7 +694,21 @@ function tileEditor(box) {
     });
     box.append(sub);
   }
-  if (g === 'main') {
+  /* v1.487 PHASE 4 SIMPLE: only PARTS + PACK here; the producer tabs say where they are */
+  const gated = simpleView() && D[0] !== 'main';
+  if (gated)
+    box.append(
+      el('p', 'bslab', 'AVAILABLE IN FULL'),
+      el('p', 'minehint', 'Who plays, the sound, the way in and out and the repeats are producer tools. Switch to FULL to use them.'),
+      row(
+        btn('SWITCH TO FULL', () => {
+          setView('full');
+          modeChip();
+          tileEditor(box);
+        })
+      )
+    );
+  else if (g === 'main') {
     /* PARTS: tap for ON, OFF or THIN (every other bar) */
     box.append(el('p', 'bslab', 'PARTS'));
     const opts = el('div', 'bsopts'),

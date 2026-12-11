@@ -6186,8 +6186,13 @@ header #bMenu {
   grid-row: span 3;
 }
 /* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
-.wcard.wvfile {
+.wcard.wvfile,
+.wcard.wvskip {
   grid-column: 1 / -1;
+}
+.wcard.wvskip {
+  border-style: dashed;
+  opacity: 0.85;
 }
 /* v1.442 the band walks in: a part's step flashes as it comes in; the next move glows */
 @keyframes walkin {
@@ -6667,4 +6672,26 @@ button.danger.libsure {
   min-height: 54px;
   font-size: 16px;
   margin-top: 6px;
+}
+.mixerbox .mixer.mxsimple {
+  grid-template-columns: 76px repeat(2, minmax(0, 1fr));
+}
+.sndbox .sndgrid.sndeasy {
+  grid-template-columns: 1fr 1fr;
+}
+.sndbox .sndgrid.sndeasy button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  text-align: left;
+  padding: 6px 10px;
+}
+.sndbox .sndd {
+  font-size: 11px;
+  text-transform: none;
+  opacity: 0.8;
+  letter-spacing: 0;
 }

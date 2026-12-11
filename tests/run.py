@@ -246,6 +246,24 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def simple_is_simple(b, url):
+    """v1.487 PHASE 4: in SIMPLE the sound lists are short with a description each (the sound playing is always in it, ALL opens the rest),
+    the mixer has LEVEL and FILTER only, EDIT TILE's producer tabs say they are in FULL, VOCALS can be skipped; FULL keeps everything."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();const o={};setView('simple');
+      sndSheet('bass');await w(50);o.snd=qa('#box .sndgrid button').length;o.desc=qa('#box .sndd').length>=6;o.now=qa('#box .sndgrid button.on').length===1;
+      qa('#box button').find(x=>/^ALL \d+ SOUNDS/.test(x.textContent)).click();await w(50);o.all=qa('#box .sndgrid button').length===SOUNDS.bass.length;closeSheet();
+      mixerSheet();await w(50);o.mix=qa('#box .mxh').length;closeSheet();
+      for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);setPack('paris');S.mode='track';buildBlocks();S.selAt=2;tileSheet();await w(100);qa('#box .bsdoors button')[1].click();await w(50);
+      o.gate=document.querySelector('#box').innerText.includes('AVAILABLE IN FULL');closeSheet();S.mode='walk';goStep(WALK.indexOf('vox'));await w(100);o.skip=qa('#wcards .wcard b').some(x=>/NO VOCALS/.test(x.textContent));
+      setView('full');sndSheet('bass');await w(50);o.fullsnd=qa('#box .sndgrid button').length===SOUNDS.bass.length;closeSheet();mixerSheet();await w(50);o.fullmix=qa('#box .mxh').length;closeSheet();
+      S.mode='track';S.selAt=2;tileSheet();await w(100);qa('#box .bsdoors button')[1].click();await w(50);o.fullgate=document.querySelector('#box').innerText.includes('AVAILABLE IN FULL');closeSheet();S.mode='walk';return o}''')
+    check(r['snd'] <= 8 and r['desc'] and r['now'] and r['all'], f"SIMPLE sound list: {r}")
+    check(r['mix'] == 3 and r['gate'] and r['skip'], f"SIMPLE mixer, tile tabs, vocals skip: {r}")
+    check(r['fullsnd'] and r['fullmix'] == 5 and not r['fullgate'], f"FULL keeps everything: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def first_start_and_autosave(b, url):
     """v1.487 PHASE 3: the welcome fits the phone and sets SIMPLE or FULL (shown under tempo and key); from the first pick the groove keeps
     itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER asks twice."""

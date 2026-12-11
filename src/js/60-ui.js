@@ -701,8 +701,10 @@ function mixerSheet(focus) {
   sheet(b => {
     b.classList.add('mixerbox');
     b.append(el('h2', '', 'MIXER'));
-    const g = el('div', 'mixer');
-    g.append(el('span', 'mxh', ''), ...['LEVEL', 'FILTER', 'GRIT', 'SPACE'].map(l => el('span', 'mxh', l)));
+    /* v1.487 PHASE 4: SIMPLE shows LEVEL and FILTER only (GRIT and SPACE are producer knobs) */
+    const COLS = simpleView() ? ['FILTER'] : ['FILTER', 'GRIT', ['SPACE', 'ECHO']],
+      g = el('div', 'mixer' + (simpleView() ? ' mxsimple' : ''));
+    g.append(el('span', 'mxh', ''), ...['LEVEL', 'FILTER', 'GRIT', 'SPACE'].slice(0, COLS.length + 1).map(l => el('span', 'mxh', l)));
     MIXP.forEach(p => {
       const nm = el('b', 'mxn' + (p === focus ? ' on' : ''), MIXL[p] || LABEL[p]);
       nm.style.setProperty('--c', COL[p] || COL.vox);
@@ -727,7 +729,7 @@ function mixerSheet(focus) {
       });
       g.append(lv);
       if (!PL.includes(p)) {
-        g.append(el('span'), el('span'), el('span'));
+        COLS.forEach(() => g.append(el('span')));
         return;
       }
       const was = (S.kPg || {})[p];
@@ -742,7 +744,7 @@ function mixerSheet(focus) {
       KN_MIXER = false;
       S.kPg[p] = was;
       if (was == null) delete S.kPg[p];
-      ['FILTER', 'GRIT', ['SPACE', 'ECHO']].forEach(l => {
+      COLS.forEach(l => {
         const k = K.find(x => (Array.isArray(l) ? l.includes(x.l) : x.l === l));
         if (!k) {
           g.append(el('span'));

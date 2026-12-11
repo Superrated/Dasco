@@ -418,6 +418,12 @@ function packSheet() {
     /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
     const pmOn = () => S.packMoves !== false,
       pm = btn('PACK MOVES: ' + (pmOn() ? 'ON' : 'OFF'), () => {
+        /* v1.487 PHASE 4: ON is the safe way; turning it off asks first (it takes the builds, drops and breaks out of the song) */
+        if (pmOn() && !pm.classList.contains('libsure')) {
+          pm.classList.add('libsure');
+          pm.textContent = 'OFF = NO BUILDS, DROPS OR BREAKS. TAP AGAIN';
+          return;
+        }
         S.packMoves = !pmOn();
         S.plan = null;
         saveSoon();

@@ -45,6 +45,7 @@ try {
 const simpleView = () => VIEW === 'simple';
 function setView(v) {
   VIEW = v;
+  if (typeof modeChip === 'function') setTimeout(modeChip, 0); /* v1.487 the chip under tempo and key follows */
   try {
     localStorage.setItem('dd_view', v);
   } catch (e) {
