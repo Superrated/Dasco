@@ -28,6 +28,13 @@ function flBar(x) {
   S.flTurn = null;
   const b = x.b,
     pos = x.track && b ? b.i : x.bar % 8;
+  /* v1.519 SOLO: bar 1 quotes the groove, then the soloist flourishes every bar, bigger at the end */
+  if (b && b.solo && pos >= 1 && x.on(b.solo)) {
+    if (!FL_PARTS.includes(b.solo)) return; /* drums/keys solo through fills and stabs in the plan */
+    S.flNow = { [b.solo]: pos % 4 };
+    S.flSmall = pos < 7;
+    return;
+  }
   if (pos !== 7 && pos !== 3) return;
   /* the dev FLOURISH review: one part, one kind, every 4 bars ('orn' = only the hook's grace notes and turns) */
   if (S.flForce) {

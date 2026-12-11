@@ -265,6 +265,25 @@ function blkApply(P, k) {
     if (mu.smp === 'on') b.smp = true;
   });
   if (X.vox && X.vox !== 'auto' && mu.vox !== 'off') P.forEach(b => (b.voxMode = X.vox));
+  /* v1.519 SOLO (Wim): one band member steps forward on this tile. The band drops to a vamp
+     (drums + bass, or drums + chords when the bass solos), the soloist flourishes every bar
+     after quoting the groove in bar 1. */
+  if (X.solo && X.solo !== 'none')
+    P.forEach((b, i) => {
+      b.solo = X.solo;
+      if (i > 0) {
+        const vamp = X.solo === 'bass' ? ['drums', 'perc', 'keys'] : ['drums', 'perc', 'bass'];
+        b.parts = [...new Set([...vamp, X.solo])].filter(p => CORE.includes(p));
+        b.hook = X.solo === 'lead';
+        b.strings = X.solo === 'hstr' ? 'line' : false;
+        if (X.solo === 'drums') {
+          b.tomFill = i % 2 === 1;
+          b.roll = i === 7 ? 0.8 : false;
+          b.ghost = true;
+        }
+        if (X.solo === 'keys') b.stab4 = i % 2 === 0;
+      }
+    });
   if (X.party === 'off')
     P.forEach(b => {
       b.clapAlong = b.clapLand = b.whistle = false;
@@ -739,6 +758,32 @@ function tileEditor(box) {
       opts.append(x);
     });
     box.append(opts);
+    /* v1.519 SOLO: tap to cycle who steps forward on this tile */
+    box.append(el('p', 'bslab', '★ SOLO'));
+    {
+      const SOLOS = [
+          ['none', 'NO SOLO'],
+          ['bass', 'SERGEANT · BASS'],
+          ['drums', 'OCTOPUS · DRUMS'],
+          ['chank', 'FOX · GUITAR'],
+          ['keys', 'OWL · KEYS'],
+          ['lead', 'FLAMINGO · HOOK'],
+          ['hstr', 'SWAN · STRINGS']
+        ],
+        cur = X.solo || 'none',
+        rowEl = el('div', 'bsopts');
+      SOLOS.forEach(([id, l]) => {
+        const x = btn(l, () =>
+          edit(Y => {
+            if (id === 'none') delete Y.solo;
+            else Y.solo = id;
+          })
+        );
+        if (id === cur) x.classList.add('on');
+        rowEl.append(x);
+      });
+      box.append(rowEl);
+    }
     /* WHAT THE PACK DOES HERE: tap to switch a move off or on, ⇄ swaps it for another of its kind */
     box.append(el('p', 'bslab', 'WHAT THE PACK DOES HERE'));
     const mvs = el('div', 'bsopts bsmv'),
