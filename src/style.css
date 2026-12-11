@@ -6926,3 +6926,5 @@ header button { font-size: 13px; }
 #wcards .wcard.wsing, #wcards .wcard.wvfile, #wcards .wcard.wvdig, #wcards .wcard.wvskip { grid-column: 1 / -1 !important; width: 100% !important; }
 #sheet .box { display: block !important; }
 #sheet input[type="text"] { height: 56px !important; min-height: 56px !important; flex: none !important; }
+#sheet .box button { min-height: 52px; }
+.mpad, .wcard { min-height: 72px; }
