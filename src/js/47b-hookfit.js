@@ -633,8 +633,19 @@ function phrase8Pat(p, pat, bar) {
     if (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6) barOf(pb - 4);
   }
   if (p === 'bass' && pb === 7) {
-    if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
-    if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
+    /* v1.751 bass batch: bar 8 varies ONLY its ending, built from the card's own approach material (on the records
+       62% of main loops are 8 bars and bar 8 differs from bar 4 in 85% of them). The usual card ends bar 4 with an
+       approach at step 63; bar 8 doubles it — step 62 takes the same approach from twice as far out, landing on the
+       card's own step-63 approach — so the second pass walks further home. A plain note at 62 gives way; an accent,
+       an approach or a ghost never does. A card with no approach in its last bar keeps the older plain fill */
+    const ap63 = out[63] && out[63].ap != null ? out[63] : null,
+      o62 = out[62];
+    if (ap63 && (!o62 || (o62.ap == null && !o62.acc && !o62.ghost)))
+      out[62] = { ap: ap63.ap, dir: (ap63.dir || -1) * 2, len: 1, v: 0.85 };
+    else if (!out.some((e, i) => e && e.ap != null && i >= 56 && i < 64)) {
+      if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
+      if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
+    }
   }
   PHRASE8_CACHE.set(pat, { pb, seed, out });
   return out;
