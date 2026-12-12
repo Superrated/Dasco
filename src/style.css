@@ -6954,3 +6954,4 @@ input[type="range"] { height: 44px; }
 .minebox .row button { min-height: 52px; font-size: 14px; }
 input[type="range"] { width: 100%; }
 .bstabs { gap: 8px; }
+.minebox .mladder button { min-height: 64px; }
