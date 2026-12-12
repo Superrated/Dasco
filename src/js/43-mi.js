@@ -155,7 +155,11 @@ function miCfg() {
         hkP: HOOK2,
         bassMode: bassMode(),
         bsMix: bassMode() === 2 ? 2.5 : 1,
-        strV2: strV2()
+        strV2: strV2(),
+        /* v1.748 the PERF levers cross into the worklet here (null outside a PERF render, so normal playing is untouched) */
+        lpPark: PERF_LEV ? !!PERF_LEV.park : null,
+        lpStr: PERF_LEV ? !!PERF_LEV.str : null,
+        lpHk: PERF_LEV ? !!PERF_LEV.hk : null
       },
       MICFG[S.era]
     )

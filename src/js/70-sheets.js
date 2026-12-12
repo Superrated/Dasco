@@ -717,7 +717,7 @@ const VOX_TIPS_PAGES = [
     ]
   ]
 ];
-/* ---------- v1.424 PERF TEST (dev): one tap, about 3 minutes (v1.470: about half that). Two questions: do we need three engines, and what costs the most?
+/* ---------- v1.424 PERF TEST (dev): one tap, about 3 minutes (v1.470: about half that; v1.748: four LIGHT lever renders added, about a minute more). Two questions: do we need three engines, and what costs the most?
    1) LIVE (about 40 s, RICH, cold start): a full groove (all seven parts, dealt from a seed) plays, then new cards for every part, a new key,
       a new tempo, a whole other groove, seven cards tapped in a second, and the song with three block changes. It counts stutters (the planner
       ran late), audio stalls (the audio clock stood still), screen freezes and the smallest planning margin. RICH is the heaviest engine: when it
@@ -1086,6 +1086,7 @@ async function perfRender(G, eng, o, bars) {
     keepRnd = Math.random,
     keepPlay = {};
   PERF_OFF = { live: true, noVerb: !!o.noVerb };
+  PERF_LEV = o.lev || null; /* v1.748 the LIGHT lever variants: forwarded into the worklet by miCfg before the engine is built */
   OFFBUSY = true;
   try {
     OFFCTX = new OfflineAudioContext(2, Math.ceil((R.len + 0.3) * sr), sr);
@@ -1152,6 +1153,7 @@ async function perfRender(G, eng, o, bars) {
     window.schedStep = keepStep;
     Object.assign(PLAY, keepPlay);
     PERF_OFF = null;
+    PERF_LEV = null;
     try {
       S.playing = false;
       stop();
@@ -1180,6 +1182,11 @@ async function perfRenders(G, O) {
     list = [
       ['RICH', 'RICH', {}],
       ['LIGHT', 'LIGHT', {}],
+      /* v1.748 the LIGHT prototype levers, one at a time and all together (same groove, same seeded notes as LIGHT) */
+      ['L-PARK', 'LIGHT', { lev: { park: true } }],
+      ['L-STR', 'LIGHT', { lev: { str: true } }],
+      ['L-HK', 'LIGHT', { lev: { hk: true } }],
+      ['L-ALL', 'LIGHT', { lev: { park: true, str: true, hk: true } }],
       ['PEAK', 'RICH', { blk: 6 }],
       ...all.map(p => ['-' + p, 'RICH', { mute: [p] }]),
       ['-verb', 'RICH', { noVerb: true }],
@@ -1259,7 +1266,20 @@ function perfCostRows(C) {
     x[1] = Math.max(0, x[1]);
   });
   parts.sort((a, b2) => b2[1] + b2[2] - (a[1] + a[2]));
-  return [rows, parts];
+  /* v1.748 lever rows: [label, audio, main, share vs LIGHT] — a lever that measures the same as LIGHT did not reach the engine */
+  const L0 = c('LIGHT'),
+    lev = [
+      ['L-PARK', 'LIGHT + L1 park'],
+      ['L-STR', 'LIGHT + L2 strings'],
+      ['L-HK', 'LIGHT + L3 hook'],
+      ['L-ALL', 'LIGHT + L1+L2+L3']
+    ]
+      .map(([k, lab]) => {
+        const x = c(k);
+        return x && L0 && [lab, x.audio, x.main, (x.audio + x.main) / (L0.audio + L0.main) - 1];
+      })
+      .filter(Boolean);
+  return [rows, parts, lev];
 }
 /* how much the two rounds of the same render differed, on average (share) */
 function perfNoise(C) {
@@ -1371,13 +1391,15 @@ function perfText(res) {
         ')'
     ];
   if (res.cost) {
-    const [eng, parts] = perfCostRows(res.cost),
-      nz = perfNoise(res.cost);
+    const [eng, parts, lev] = perfCostRows(res.cost),
+      nz = perfNoise(res.cost),
+      pcL = x => (x == null ? '' : ' (' + (x >= 0 ? '+' : '') + n(x * 100) + '% vs LIGHT)');
     out.push(
       'COST in ms per second of music (audio thread + main thread = total; 1000 = a whole core)' +
         (nz == null ? '' : ' · wobble ' + n(nz * 100) + '%')
     );
     (eng || []).forEach(([k, a, m, d]) => out.push('  ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m) + pc(d)));
+    (lev || []).forEach(([k, a, m, d]) => out.push('  ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m) + pcL(d)));
     out.push('  on RICH, what each part costs (saved by leaving it out):');
     (parts || []).forEach(([k, a, m]) => out.push('    ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m)));
     Object.entries(res.cost).forEach(([k, r]) => {
@@ -1436,8 +1458,12 @@ function perfTable(res) {
     f = x => (x == null ? '–' : String(Math.round(x))),
     add = (a, cls) => a.forEach(x => t.append(el('span', cls || '', x)));
   add(['ms per s', 'audio', 'main', 'total'], 'h');
-  const [eng, parts] = perfCostRows(res.cost || {});
+  const [eng, parts, lev] = perfCostRows(res.cost || {});
   (eng || []).forEach(([k, a, m, d]) => {
+    t.append(el('span', 'k', k));
+    add([f(a), f(m), f(a + m) + (d == null ? '' : ' (' + (d >= 0 ? '+' : '') + Math.round(d * 100) + '%)')]);
+  });
+  (lev || []).forEach(([k, a, m, d]) => {
     t.append(el('span', 'k', k));
     add([f(a), f(m), f(a + m) + (d == null ? '' : ' (' + (d >= 0 ? '+' : '') + Math.round(d * 100) + '%)')]);
   });
@@ -1459,7 +1485,7 @@ async function perfSheet() {
       el(
         'p',
         '',
-        "About 5 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 28 times to time every engine and part. Keep the screen on, don't touch it."
+        "About 6 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 36 times to time every engine and part, plus the four LIGHT lever variants (v1.748 prototype). Keep the screen on, don't touch it."
       ),
       out,
       row(

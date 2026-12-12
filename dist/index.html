@@ -9694,6 +9694,7 @@ return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }
 }
 const HK_MOD0 = { cut: 1, fe: 1, drv: 0, gl: 0 };
 let HK_GS = 1;
+let HK_LIGHT = false;
 const blep = (t, dt) => { if (t < dt) { const x = t / dt; return x + x - x * x - 1; } if (t > 1 - dt) { const x = (t - 1) / dt; return x * x + x + x + 1; } return 0; };
 const ftanh = x => { if (x > 3) return 1; if (x < -3) return -1; const x2 = x * x; return x * (27 + x2) / (27 + 9 * x2); };
 class Ladder {
@@ -9735,7 +9736,7 @@ this.f0 = this.hz * this.dc * Math.pow(2, vd * SINE[Math.floor(this.lfo * 4096)]
 let lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
 if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
 const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * lf / SR;
-const dv = Math.min(1, (P.drv || 0) + md.drv); this.fl.set(cut, P.res || 0, dv); this.fr.set(cut, P.res || 0, dv);
+const dv = Math.min(1, (P.drv || 0) + md.drv); this.fl.set(cut, P.res || 0, dv); if (!HK_LIGHT) this.fr.set(cut, P.res || 0, dv);  
 this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
 if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }
 if (P.vow) { const A = VOWEL[P.vow[0]], B = VOWEL[P.vow[1]], m = Math.min(1, fe); this.v1.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v2.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v3.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v4.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v5.set((P.f3 || 2600) / SR, 4); this.v6.set((P.f3 || 2600) / SR, 4); }
@@ -9746,10 +9747,13 @@ for (let li = 0; li < P.L.length; li++) { const Ly = P.L[li], fl = f0 * Ly.mul; 
 const F = this.cF;
 for (let li = 0; li < P.L.length; li++) { const Ly = P.L[li]; const g = Ly.g * (li ? this.layer : 1); if (!g) { oi += Ly.u; continue; }
 if (Ly.w === 'sq') { const y = this.age / SR * 0.7 + li * 0.3; Ly.pwN = (Ly.pw || 0.5) + (Ly.pwm || 0) * SINE[Math.floor((y - Math.floor(y)) * 4096)]; }
-for (let k = 0; k < Ly.u; k++) { const x = this.osc(Ly, k, F[oi], oi++) * g; L += x * Ly.pl[k]; R += x * Ly.pr[k]; } }
-let ol = this.fl.run(L), or = this.fr.run(R);
-if (P.vow) {   const g3 = P.f3g == null ? 0.9 : P.f3g, dr = P.vdry == null ? 0.28 : P.vdry; ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + this.v5.bp(ol) * g3 + ol * dr; or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + this.v6.bp(or) * g3 + or * dr; }
-if (P.hol) { ol -= P.hol * this.n1.bp(ol); or -= P.hol * this.n2.bp(or); }  
+const ku = HK_LIGHT ? Math.min(Ly.u, 2) : Ly.u, gn = g * Math.sqrt(Ly.u / ku);  
+for (let k = 0; k < Ly.u; k++) { if (k >= ku) { oi++; continue; } const x = this.osc(Ly, k, F[oi], oi++) * gn; L += x * Ly.pl[k]; R += x * Ly.pr[k]; } }
+let ol, or;
+if (HK_LIGHT) ol = or = this.fl.run((L + R) * 0.5);  
+else { ol = this.fl.run(L); or = this.fr.run(R); }
+if (P.vow) {   const g3 = P.f3g == null ? 0.9 : P.f3g, dr = P.vdry == null ? 0.28 : P.vdry; ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + this.v5.bp(ol) * g3 + ol * dr; if (HK_LIGHT) or = ol; else or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + this.v6.bp(or) * g3 + or * dr; }
+if (P.hol) { ol -= P.hol * this.n1.bp(ol); if (HK_LIGHT) or = ol; else or -= P.hol * this.n2.bp(or); }  
 if (P.bits) { if (((this.shc = (this.shc || 0) + 1) % (P.srd || 2)) === 1 || P.srd === 1) { const q = Math.pow(2, P.bits - 1); this.shl = Math.round(ol * q) / q; this.shr = Math.round(or * q) / q; } ol = this.shl || 0; or = this.shr || 0; }
 const a = this.env.tick() * this.vel * (P.out || 0.3);
 this.l = ol * a; this.r = or * a; }
@@ -9881,7 +9885,7 @@ this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf();   this.
 this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) this.gone.fill(0); else this.gone[k] = 0; } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
 this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
 }
-cfg(m) { if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+cfg(m) { if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
 strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
 orc = STR_V2 && orc && bus; let si = 0;
 for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
@@ -9899,7 +9903,7 @@ else if (ev === 'strOff') { const off = v => { if (v.sid === e.id && v.env.stage
 else if (ev === 'ps') { let si = 0; for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); v.sid = e.id; v.si = si++; if (e.a) {   v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
 else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
 else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
-for (let k = 0; k < 4; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage; v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true, orc); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
+for (let k = 0, KH = this.lpStr ? 1 : 4; k < KH; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage;   v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true, orc); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
 if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true, orc); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
 else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
 else if (ev === 'hk') { const ttl = e.len != null ? Math.round(e.len * SR) : 0;
@@ -9922,13 +9926,16 @@ else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1);
 else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
 else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.dxv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
 }
-idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false;   for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < 6000) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
+ensLim() { return this.lpPark ? 750 : 6000; }  
+idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false;   for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < this.ensLim()) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;
 const c = this.chank; if (c.q.length || c.nz > 0 || c.pk > 0) return false; for (const v of c.st) if (v.hz) return false;
 for (const v of this.str) if (v.env.stage) return false; if (this.hs.env.stage || this.hs2.env.stage || this.hk.env.stage || this.hk2.env.stage || this.hsx.some(v => v.env.stage)) return false;
-for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; for (const v of this.dxv) if (v.env.stage) return false; return this.ensIdle >= 6000; }
+for (const v of this.lead) if (v.env.stage) return false; for (const v of this.hv) if (v.env.stage) return false; for (const v of this.dxv) if (v.env.stage) return false; return this.ensIdle >= this.ensLim(); }
 process(inputs, outputs) {
 const oB = outputs[0][0], oC = outputs[1], oS = outputs[2], oL = outputs[3][0], oL2 = outputs[3][1] || null, oK = outputs[4] ? outputs[4][0] : null, oH = outputs[5] || null, n = oB.length;
-const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; this.quiet(outputs, true); return true; } this.bass.setup(n); this.chank.setup(n);
+const t0 = currentTime;if ((!this.q.length || this.q[0].t > t0 + n / SR) && this.idle()) { this.frame += n; this.quiet(outputs, true); return true; }  
+if (!this.lpPark || this.bass.env.stage || this.bassOffAt || (this.bass.v2() && !this.bass.bs.quiet()) || ((this.bass.tone === 'steel' || this.bass.tone === 'muted') && Math.abs(this.bass.sv.s.o0) >= 1e-5)) this.bass.setup(n);
+if (!this.lpPark || this.chank.q.length || this.chank.nz > 0 || this.chank.pk > 0 || this.chank.st.some(v => v.hz)) this.chank.setup(n);
 this.act();
 for (let i = 0; i < n; i++) {
 const tNow = t0 + i / SR;
@@ -9945,9 +9952,9 @@ let l = 0, r = 0, l2 = 0, r2 = 0;
 } { const A = this.aH; for (let q = 0, Q = A.n; q < Q; q++) { const h = A.h[q], v = A[q]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); if (h < 2) { l2 += x * (1 - v.pan); r2 += x * v.pan; } else { l += x * (1 - v.pan); r += x * v.pan; } }
 } { const A = this.aHsx; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick(); l2 += x * (1 - v.pan); r2 += x * v.pan; }
 } { const A = this.aPs; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } const x = v.tick() * 0.5; l2 += x * (1 - v.pan); r2 += x * v.pan; } }
-if (oH) { if (l2 !== 0 || r2 !== 0) this.ens2Idle = 0; else this.ens2Idle++; if (this.ens2Idle < 6000) { this.ens2.tick(l2, r2); oH[0][i] = this.s2L.lp(this.ens2.ol); oH[1][i] = this.s2R.lp(this.ens2.or); } else { oH[0][i] = 0; oH[1][i] = 0; } } else { l += l2; r += r2; }
+if (oH) { if (l2 !== 0 || r2 !== 0) this.ens2Idle = 0; else this.ens2Idle++; if (this.lpStr) {   if (this.ens2Idle < 750) { oH[0][i] = this.s2L.lp(l2); oH[1][i] = this.s2R.lp(r2); } else { oH[0][i] = 0; oH[1][i] = 0; } } else if (this.ens2Idle < this.ensLim()) { this.ens2.tick(l2, r2); oH[0][i] = this.s2L.lp(this.ens2.ol); oH[1][i] = this.s2R.lp(this.ens2.or); } else { oH[0][i] = 0; oH[1][i] = 0; } } else { l += l2; r += r2; }
 if (l !== 0 || r !== 0) this.ensIdle = 0; else this.ensIdle++;
-if (this.ensIdle < 6000) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
+if (this.ensIdle < this.ensLim()) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
 if (this.lfoAmt && (f & 63) === 0) { this.lfo += 64 * 0.13 / SR; const c = this.strCut * Math.pow(2, this.lfoAmt * Math.sin(2 * Math.PI * this.lfo)); this.slpL.set(c, this.strQ); this.slpR.set(c, this.strQ); { const c2 = c * (this.hsCut || this.strCut) / this.strCut; this.s2L.set(c2, this.strQ); this.s2R.set(c2, this.strQ); } }
 oS[0][i] = l; oS[1][i] = r;
 let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (!v.env.stage) continue;   if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; { const A = this.aHv; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } } { const A = this.aDx; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
@@ -10522,7 +10529,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.747';
+const VERSION = '1.748';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -22544,6 +22551,7 @@ return o;
 }
 let OFFCTX = null;
 let PERF_OFF = null;
+let PERF_LEV = null;
 function latPick() {
 let pref = 'auto',
 fb = false;
@@ -23077,7 +23085,8 @@ ds.gain.value = -3;
 mk.gain.value = 1.26;
 M.voxComp = cp;
 M.voxMake = mk;
-M.vox.connect(hp).connect(cp).connect(pr).connect(ds).connect(mk).connect(M.musicBus);
+if (PERF_LEV && PERF_LEV.park) M.vox.connect(M.musicBus);
+else M.vox.connect(hp).connect(cp).connect(pr).connect(ds).connect(mk).connect(M.musicBus);
 }
 M.BG =
 {
@@ -27685,7 +27694,10 @@ lead: ERA[S.era].lead,
 hkP: HOOK2,
 bassMode: bassMode(),
 bsMix: bassMode() === 2 ? 2.5 : 1,
-strV2: strV2()
+strV2: strV2(),
+lpPark: PERF_LEV ? !!PERF_LEV.park : null,
+lpStr: PERF_LEV ? !!PERF_LEV.str : null,
+lpHk: PERF_LEV ? !!PERF_LEV.hk : null
 },
 MICFG[S.era]
 )
@@ -57451,6 +57463,7 @@ keepStep = window.schedStep,
 keepRnd = Math.random,
 keepPlay = {};
 PERF_OFF = { live: true, noVerb: !!o.noVerb };
+PERF_LEV = o.lev || null;  
 OFFBUSY = true;
 try {
 OFFCTX = new OfflineAudioContext(2, Math.ceil((R.len + 0.3) * sr), sr);
@@ -57514,6 +57527,7 @@ Math.random = keepRnd;
 window.schedStep = keepStep;
 Object.assign(PLAY, keepPlay);
 PERF_OFF = null;
+PERF_LEV = null;
 try {
 S.playing = false;
 stop();
@@ -57538,6 +57552,10 @@ const all = Object.keys(PERF_NAMES),
 list = [
 ['RICH', 'RICH', {}],
 ['LIGHT', 'LIGHT', {}],
+['L-PARK', 'LIGHT', { lev: { park: true } }],
+['L-STR', 'LIGHT', { lev: { str: true } }],
+['L-HK', 'LIGHT', { lev: { hk: true } }],
+['L-ALL', 'LIGHT', { lev: { park: true, str: true, hk: true } }],
 ['PEAK', 'RICH', { blk: 6 }],
 ...all.map(p => ['-' + p, 'RICH', { mute: [p] }]),
 ['-verb', 'RICH', { noVerb: true }],
@@ -57613,7 +57631,19 @@ parts.forEach(x => {
 x[1] = Math.max(0, x[1]);
 });
 parts.sort((a, b2) => b2[1] + b2[2] - (a[1] + a[2]));
-return [rows, parts];
+const L0 = c('LIGHT'),
+lev = [
+['L-PARK', 'LIGHT + L1 park'],
+['L-STR', 'LIGHT + L2 strings'],
+['L-HK', 'LIGHT + L3 hook'],
+['L-ALL', 'LIGHT + L1+L2+L3']
+]
+.map(([k, lab]) => {
+const x = c(k);
+return x && L0 && [lab, x.audio, x.main, (x.audio + x.main) / (L0.audio + L0.main) - 1];
+})
+.filter(Boolean);
+return [rows, parts, lev];
 }
 function perfNoise(C) {
 const d = Object.values(C)
@@ -57720,13 +57750,15 @@ I.latWhy +
 ')'
 ];
 if (res.cost) {
-const [eng, parts] = perfCostRows(res.cost),
-nz = perfNoise(res.cost);
+const [eng, parts, lev] = perfCostRows(res.cost),
+nz = perfNoise(res.cost),
+pcL = x => (x == null ? '' : ' (' + (x >= 0 ? '+' : '') + n(x * 100) + '% vs LIGHT)');
 out.push(
 'COST in ms per second of music (audio thread + main thread = total; 1000 = a whole core)' +
 (nz == null ? '' : ' · wobble ' + n(nz * 100) + '%')
 );
 (eng || []).forEach(([k, a, m, d]) => out.push('  ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m) + pc(d)));
+(lev || []).forEach(([k, a, m, d]) => out.push('  ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m) + pcL(d)));
 out.push('  on RICH, what each part costs (saved by leaving it out):');
 (parts || []).forEach(([k, a, m]) => out.push('    ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m)));
 Object.entries(res.cost).forEach(([k, r]) => {
@@ -57784,8 +57816,12 @@ const t = el('div', 'perftab'),
 f = x => (x == null ? '–' : String(Math.round(x))),
 add = (a, cls) => a.forEach(x => t.append(el('span', cls || '', x)));
 add(['ms per s', 'audio', 'main', 'total'], 'h');
-const [eng, parts] = perfCostRows(res.cost || {});
+const [eng, parts, lev] = perfCostRows(res.cost || {});
 (eng || []).forEach(([k, a, m, d]) => {
+t.append(el('span', 'k', k));
+add([f(a), f(m), f(a + m) + (d == null ? '' : ' (' + (d >= 0 ? '+' : '') + Math.round(d * 100) + '%)')]);
+});
+(lev || []).forEach(([k, a, m, d]) => {
 t.append(el('span', 'k', k));
 add([f(a), f(m), f(a + m) + (d == null ? '' : ' (' + (d >= 0 ? '+' : '') + Math.round(d * 100) + '%)')]);
 });
@@ -57807,7 +57843,7 @@ el('h2', '', 'PERF TEST'),
 el(
 'p',
 '',
-"About 5 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 28 times to time every engine and part. Keep the screen on, don't touch it."
+"About 6 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 36 times to time every engine and part, plus the four LIGHT lever variants (v1.748 prototype). Keep the screen on, don't touch it."
 ),
 out,
 row(

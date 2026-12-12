@@ -57,6 +57,9 @@ let OFFCTX = null;
 /* v1.424 PERF TEST: PERF_OFF.live renders offline with the live engine's settings (LIGHT, the phone's shorter reverbs) instead of the
    full export engine; PERF_OFF.noVerb leaves the reverbs empty, to time what they cost */
 let PERF_OFF = null;
+/* v1.748 PERF PROTOTYPE levers (PERF TEST only, never in normal playing): { park (L1 idle parking), str (L2 strings trim), hk (L3 hook light) }.
+   perfRender sets it from its options before the engine is built; miCfg forwards it into the worklet as lpPark/lpStr/lpHk */
+let PERF_LEV = null;
 /* v1.425 the audio buffer size the browser is asked for: 'playback' (largest, safest), 'balanced' or 'interactive' (smallest). The PERF TEST
    tries all three (perfLatency) to see how low it can safely go.
    v1.426 LOW LATENCY: 'interactive' (on Wim's phone 29 ms instead of 64 ms from tap to sound, no stutters), except on a weak phone or when this
@@ -637,7 +640,10 @@ function ensureAudio() {
     mk.gain.value = 1.26;
     M.voxComp = cp;
     M.voxMake = mk;
-    M.vox.connect(hp).connect(cp).connect(pr).connect(ds).connect(mk).connect(M.musicBus);
+    /* v1.748 L1 (PERF prototype only): the polish chain is left out of the graph, the vocal bus goes straight to the music bus.
+       In a groove render nothing ever feeds M.vox, so the chain (compressor + 3 filters) only ever processes silence */
+    if (PERF_LEV && PERF_LEV.park) M.vox.connect(M.musicBus);
+    else M.vox.connect(hp).connect(cp).connect(pr).connect(ds).connect(mk).connect(M.musicBus);
   }
   /* v0.174 sound check: keys and strings were 12 dB under the mix, too quiet for the AI ear to notice them */ /* v0.176 GAIN STAGING: every part enters its drive stage 6 dB lower (it was clipping there: chords and bass grew distortion in the mids) and gets the 6 dB back after it */ M.BG =
     {
