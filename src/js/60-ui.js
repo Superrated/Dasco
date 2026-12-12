@@ -727,33 +727,83 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  /* v1.490 the one mixer, with M as the ON/OFF of the block playing now */
-  const board = el('div');
-  mixBoard(board, { song: true, redraw: () => songViewDraw() });
-  const lr = el('div', 'mixrow mstrow'),
-    ll = el('input');
-  ll.type = 'range';
-  ll.min = 0;
-  ll.max = 1;
-  ll.step = 0.01;
-  ll.value = mst('loud');
-  ll.addEventListener('input', () => {
-    ensureAudio();
-    mstSet('loud', +ll.value);
-    songViewDraw.k && 0;
-  });
-  lr.append(el('b', '', 'LOUDNESS'), ll);
-  box.append(board, lr, ...mixFeel());
+  /* v1.490 the one mixer; v1.736 under it the master: six sliders (no presets, dropped v1.703),
+     BASS/AIR/WIDTH reachable again instead of frozen at whatever an old preset left behind */
+  const board = el('div', 'mxwrap');
+  mixBoard(board, { song: true, noReset: true, redraw: () => songViewDraw() });
+  box.append(board, masterBoard());
 }
-/* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
-/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
-const MST_PRE = [
-  ['PUNCHY', { loud: 0.5, bass: 0.5, air: 0.55, width: 0.5, tape: 0.3, pump: 0.25 }],
-  ['WARM', { loud: 0.45, bass: 0.65, air: 0.35, width: 0.45, tape: 0.55, pump: 0.2 }],
-  ['CLUB', { loud: 0.68, bass: 0.68, air: 0.55, width: 0.4, tape: 0.35, pump: 0.4 }],
-  ['RADIO', { loud: 0.8, bass: 0.5, air: 0.7, width: 0.55, tape: 0.3, pump: 0.2 }],
-  ['OPEN', { loud: 0.35, bass: 0.45, air: 0.6, width: 0.65, tape: 0.15, pump: 0.15 }]
+/* MASTER: LOUDNESS, BASS, AIR, WIDTH, PUMP, GRIT (tape) and VINTAGE (vinyl, also in settings).
+   Centre is neutral on the first four; every slider shows its value and snaps to centre. */
+const MST_SLIDERS = [
+  ['loud', 'LOUDNESS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
+  ['bass', 'BASS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
+  ['air', 'AIR', v => ((v - 0.5) * 10).toFixed(1) + ' dB', 0.5],
+  ['width', 'WIDTH', v => Math.round(v * 100) + '%', 0.5],
+  ['pump', 'PUMP', v => Math.round(v * 100) + '%', 0.2],
+  ['tape', 'GRIT', v => Math.round(v * 100) + '%', 0.3],
+  ['vint', 'VINTAGE', v => Math.round(v * 100) + '%', 0.35]
 ];
+function masterBoard() {
+  const wrap = el('div', 'mstboard');
+  wrap.append(
+    el('p', 'mxlab', 'THE WHOLE TRACK'),
+    el('p', 'mstsay', 'The sound of the finished song. Centre is neutral.')
+  );
+  const grid = el('div', 'mstgrid');
+  MST_SLIDERS.forEach(([k, lab, fmt, def]) => {
+    const get = () => (k === 'vint' ? vint() : mst(k)),
+      set = v => {
+        if (k === 'vint') {
+          S.vint = v;
+          if (ctx) vinylLevel();
+          saveSoon();
+        } else mstSet(k, v);
+      },
+      c = el('label', 'mstcell' + (def === 0.5 ? ' centre' : '')),
+      top = el('span', 'msttop'),
+      val = el('span', 'mstval', fmt(get())),
+      i = el('input');
+    i.type = 'range';
+    i.min = 0;
+    i.max = 1;
+    i.step = 0.01;
+    i.value = get();
+    i.dataset.mst = k;
+    i.setAttribute('aria-label', lab);
+    i.addEventListener('input', () => {
+      ensureAudio();
+      let v = +i.value;
+      if (def === 0.5 && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
+      i.value = v;
+      set(v);
+      val.textContent = fmt(v);
+    });
+    i.addEventListener('dblclick', () => {
+      i.value = def;
+      set(def);
+      val.textContent = fmt(def);
+    });
+    top.append(el('b', '', lab), val);
+    c.append(top, i);
+    grid.append(c);
+  });
+  wrap.append(grid);
+  const foot = el('div', 'mstfoot'),
+    db = btn('', () => {
+      S.dense = S.dense === false;
+      drawDg();
+      saveSoon();
+    }),
+    drawDg = () => {
+      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
+      db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
+    };
+  drawDg();
+  foot.append(db, mxResetBtn(() => songViewDraw()));
+  wrap.append(foot);
+  return wrap;
+}
 function mst(k) {
   const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
   if (k === 'tape') return S.grit ?? 0.3;
@@ -805,73 +855,3 @@ function PERSIST_X() {
   ];
 }
 
-function mixFeel() {
-  const sl = (lab, get, set) => {
-    const r = el('div', 'mixrow mstrow'),
-      i = el('input');
-    i.type = 'range';
-    i.min = 0;
-    i.max = 1;
-    i.step = 0.01;
-    i.value = get();
-    i.addEventListener('input', () => {
-      ensureAudio();
-      set(+i.value);
-      saveSoon();
-    });
-    r.append(el('b', '', lab), i);
-    return r;
-  };
-  const d = el('div', 'mixrow mstrow dgrow'),
-    db = btn(S.dense === false ? 'OFF' : 'ON', () => {
-      S.dense = S.dense === false;
-      db.textContent = S.dense === false ? 'OFF' : 'ON';
-      db.className = S.dense === false ? 'mute' : 'on';
-      saveSoon();
-    });
-  db.className = S.dense === false ? 'mute' : 'on';
-  d.append(el('b', '', 'DENSITY GUARD'), el('small', 'dgh', 'max 4 parts at once'), db);
-  /* compact: three small sliders side by side */ const tri = el('div', 'mixtri');
-  [
-    [
-      'ALL PUMP',
-      () => S.pump,
-      v => {
-        S.pump = v;
-        S.pumpSet = true;
-      }
-    ],
-    [
-      'ALL GRIT',
-      () => S.grit,
-      v => {
-        S.grit = v;
-        setGrit();
-      }
-    ],
-    [
-      'VINTAGE',
-      () => vint(),
-      v => {
-        S.vint = v;
-        if (ctx) vinylLevel();
-      }
-    ]
-  ].forEach(([l, g, f]) => {
-    const c = el('label', 'mixmini'),
-      i = el('input');
-    i.type = 'range';
-    i.min = 0;
-    i.max = 1;
-    i.step = 0.01;
-    i.value = g();
-    i.addEventListener('input', () => {
-      ensureAudio();
-      f(+i.value);
-      saveSoon();
-    });
-    c.append(el('b', '', l), i);
-    tri.append(c);
-  });
-  return [tri, d];
-}

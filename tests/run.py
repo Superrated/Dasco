@@ -845,6 +845,55 @@ async def pack_moves(b, url):
     check(all(v['move'] >= 1 for v in M.values()), f"moves {M}")
     check(not pg.errs, pg.errs)
 
+
+@test
+async def song_master_finish(b, url):
+    """Batch 3: master six sliders (+VINTAGE) reach the master chain with centre detent; no presets;
+    HEAR THE MOVES plays the pack's major moves 4 bars each, named, and stops on reselect;
+    LENGTH has no duplicate button; edit-tile NEXT walks every door, DONE is gold."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      setPack('paris');enterTrack();S.songView='mix';songTabsUI();refresh();await w(200);
+      o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).join(',');
+      o.presets=typeof MST_PRE;
+      const set=(k,v)=>{const i=document.querySelector('[data-mst="'+k+'"]');i.value=v;i.dispatchEvent(new Event('input'))};
+      set('bass',0.9);set('air',0.1);set('width',0.8);set('loud',0.52);await w(150);
+      o.mst=[mst('bass'),mst('air'),mst('width'),mst('loud')];
+      o.nodes=[M.mBass&&M.mBass.gain.value>2,M.air&&M.air.gain.value<-8,M.widen&&M.widen.gain.value>0.45];
+      o.chip=document.querySelector('.mxmute').textContent;
+      songStartSheet(1);await w(300);
+      o.moves=packMovesList().map(x=>x.label);
+      document.querySelector('.hearmoves').click();await w(600);
+      o.hm=[HM.on,S.playing,document.querySelector('.hearmoves b').textContent];
+      hearMovesNext();await w(600);
+      o.hm2=[HM.i,document.querySelector('.hearmoves b').textContent];
+      const other=[...document.querySelectorAll('.sscard')].find(c=>!c.classList.contains('on'));
+      if(other)other.click();await w(300);
+      o.hmStop=HM.on;
+      songStartSheet(2);await w(300);
+      o.len=[document.querySelectorAll('.sslength').length,
+        [...document.querySelectorAll('button')].filter(x=>/^LENGTH:/.test(x.textContent)).length];
+      S.songView='arr';songTabsUI();refresh();tileSheet();await w(300);
+      const seen=[];
+      for(let n=0;n<16;n++){seen.push(S.tileTab||'main');
+        const nx=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent.startsWith('NEXT:'));
+        if(!nx)break;nx.click();await w(50)}
+      o.walk=seen;
+      o.done=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent==='DONE').className;
+      closeSheet();stop();return o}''')
+    check(r['sliders'] == 'loud,bass,air,width,pump,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
+    check(r['mst'] == [0.9, 0.1, 0.8, 0.5] and all(r['nodes']), f"sliders reach the chain, centre detent: {r}")
+    check('·' in r['chip'], f"ON/OFF names its tile: {r['chip']}")
+    check(len(r['moves']) >= 3 and any('DROP' in m for m in r['moves']), f"major moves listed: {r['moves']}")
+    check(r['hm'][0] and r['hm'][1] and 'HEAR THE MOVES' not in r['hm'][2], f"hear moves plays named: {r['hm']}")
+    check(r['hm2'][0] == 1 and r['hm2'][1] != r['hm'][2], f"label advances: {r['hm2']}")
+    check(r['hmStop'] is False, 'reselect stops the check')
+    check(r['len'] == [8, 0], f"length rows, no duplicate: {r['len']}")
+    check(len(set(r['walk'][:15])) == 15 and r['walk'][15] == 'main', f"NEXT walks every door: {r['walk']}")
+    check(r['done'] == 'gold', 'DONE is the gold primary')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass

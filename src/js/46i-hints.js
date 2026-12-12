@@ -82,7 +82,7 @@ const SGT_HINTS = {
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   mix: [
-    ['↺ RESET', '↺ RESET puts every level back to 0 dB and every sound back to how it came.'],
+    ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],

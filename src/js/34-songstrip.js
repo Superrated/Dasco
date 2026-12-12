@@ -65,8 +65,8 @@ function tilePlanAt(k, at) {
     S.songPos = keep;
   }
 }
-function tileSky(k, at, cls) {
-  const P = tilePlanAt(k, at),
+function tileSky(k, at, cls, plan) {
+  const P = plan || tilePlanAt(k, at),
     box = el('span', 'tilesky' + (cls ? ' ' + cls : ''));
   if (!P) return box;
   const hue = BLK_HUE[BLOCKS[k].id] || '#8d8791';
@@ -194,10 +194,33 @@ function songTilesBuild() {
       i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
       parts.append(i);
     });
+    /* v1.736 one plain line in the tile's empty middle, from the same plan the skyline draws */
+    const P = tilePlanAt(r.k, r.at);
+    let say = '';
+    if (P && P.length) {
+      const hk = P.filter(x => x.hook).length,
+        st = P.filter(x => x.strings).length,
+        full = P.reduce((a, x) => a + x.parts.length, 0) / P.length;
+      say =
+        hk >= 6 && st >= 6
+          ? 'hook + strings'
+          : hk >= 6
+            ? 'hook plays'
+            : st >= 6
+              ? 'strings play'
+              : hk === 0 && st === 0
+                ? full <= 2.5
+                  ? 'stripped back'
+                  : 'no hook, no strings'
+                : hk > 0 && hk < 6
+                  ? 'hook comes and goes'
+                  : 'strings come and go';
+    }
     b.append(
       el('b', '', names[j]),
       parts,
-      tileSky(r.k, r.at),
+      el('small', 'blksay', say),
+      tileSky(r.k, r.at, '', P),
       el('em', '', r.n > 1 ? '×' + r.n : ''),
       el('span', 'fill')
     );
@@ -442,6 +465,120 @@ function audPlay(m) {
   }
   songJump(i, { fromBar: 4, bars: 8 });
 }
+/* v1.736 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
+   One tap plays each move as a 4-bar loop in song order, named big on the button while it plays;
+   tap again (or pick another pack, or close) to stop. A check, not the song: selection is unchanged
+   and TO THE SONG still starts the song. Moves are read from the pack + the real plan (tileMoves),
+   never a hardcoded list, so pack content changes flow through. */
+const HM = { on: false, items: [], i: 0, timer: null };
+function packMovesList() {
+  const pk = curPack();
+  if (!pk) return [];
+  const F = songOrder(),
+    items = [],
+    seen = new Set(),
+    add = (label, pos, fromBar, key) => {
+      if (pos < 0 || seen.has(key || label)) return;
+      seen.add(key || label);
+      items.push({ label, pos, fromBar });
+    };
+  /* the way into the break, with what the break is made of */
+  const bi = F.findIndex((k, i) => k === 5 && i > 0);
+  if (bi > 0) add('THE BREAK · ' + (BRK_NAME[pk.brk] || mvName(pk.brk)), bi - 1, 7);
+  /* the pack's signature moves, where the plan actually puts them (each kind once, first time) */
+  const MAJOR = ['falseDrop', 'tease', 'hand', 'strdbl', 'solo', 'echo', 'key', 'party', 'shift'];
+  F.forEach((k, pos) => {
+    let rows = [];
+    try {
+      rows = tileMoves(pos);
+    } catch (e) {
+      quiet(e);
+    }
+    rows
+      .filter(r => MAJOR.includes(r.id))
+      .forEach(r => add(r.text.toUpperCase(), pos, r.id === 'tease' || r.id === 'echo' ? 5 : 1, r.id));
+  });
+  /* the drop into the peak (or the hook): the pack's own landing, with two bars of build before it */
+  let di = F.findIndex((k, i) => k === 6 && i > 0);
+  if (di < 0) di = F.findIndex((k, i) => k === 4 && i > 0 && F[i - 1] !== 5);
+  if (di > 0 && pk.drop && pk.drop[0]) add('THE DROP · ' + mvName(pk.drop[0]).toUpperCase(), di - 1, 7);
+  items.sort((a, b) => a.pos - b.pos || a.fromBar - b.fromBar);
+  const cap = (S.bpm || 120) < 100 ? 5 : 6;
+  if (items.length <= cap) return items;
+  /* keep the break and the drop whatever else the plan offered */
+  const keep = items.filter(x => /^(THE BREAK|THE DROP)/.test(x.label)),
+    rest = items.filter(x => !keep.includes(x)).slice(0, cap - keep.length);
+  return [...keep, ...rest].sort((a, b) => a.pos - b.pos || a.fromBar - b.fromBar);
+}
+function hearMovesDraw() {
+  document.querySelectorAll('.hearmoves').forEach(b => {
+    const big = b.querySelector('b'),
+      small = b.querySelector('small');
+    if (!big || !small) return;
+    if (HM.on && HM.items[HM.i]) {
+      big.textContent = '▶ ' + HM.items[HM.i].label;
+      small.textContent = 'tap to stop · move ' + (HM.i + 1) + ' of ' + HM.items.length;
+      b.classList.add('playing');
+    } else {
+      big.textContent = '▶ HEAR THE MOVES';
+      small.textContent = "this pack's tricks on your groove, 4 bars each";
+      b.classList.remove('playing');
+    }
+  });
+}
+function hearMovesStop() {
+  if (!HM.on) return;
+  HM.on = false;
+  clearTimeout(HM.timer);
+  clearInterval(HM.sync);
+  HM.timer = null;
+  if (S.playing) stop();
+  S.auto = false;
+  hearMovesDraw();
+  try {
+    refresh();
+  } catch (e) {
+    quiet(e);
+  }
+}
+function hearMovesNext() {
+  if (!HM.on) return;
+  HM.i++;
+  if (HM.i >= HM.items.length) {
+    hearMovesStop();
+    toast('That was ' + (curPack() ? curPack().n : 'the pack') + ' — tap a pack, then NEXT');
+    return;
+  }
+  hearMovesPlay();
+}
+function hearMovesPlay() {
+  const it = HM.items[HM.i];
+  if (!it) return hearMovesStop();
+  songJump(it.pos, { fromBar: it.fromBar, bars: 99 });
+  hearMovesDraw();
+  clearTimeout(HM.timer);
+  HM.timer = setTimeout(hearMovesNext, 4 * 16 * sd() * 1000);
+}
+function hearMovesToggle() {
+  if (HM.on) return hearMovesStop();
+  if (!curPack()) return toast('Pick a pack first');
+  if (S.packMoves === false) return toast('PACK MOVES is off — turn it on in PACK DETAILS to hear them');
+  ensureAudio();
+  HM.items = packMovesList();
+  if (!HM.items.length) return toast('No major moves planned at this song length');
+  HM.on = true;
+  HM.i = 0;
+  /* redraws (refresh, sheet rebuilds) replace the button: keep its label honest */
+  HM.sync = setInterval(hearMovesDraw, 400);
+  hearMovesPlay();
+}
+function hearMovesBtn() {
+  const b = btn('', () => hearMovesToggle());
+  b.classList.add('hearmoves');
+  b.append(el('b', '', '▶ HEAR THE MOVES'), el('small', '', "this pack's tricks on your groove, 4 bars each"));
+  setTimeout(hearMovesDraw, 0);
+  return b;
+}
 /* what this pack does on its own, in words, for the pack sheet */
 /* what this pack does on its own, as short tags under its description */
 const DROP_TAG = {
@@ -486,12 +623,52 @@ function packTags(id) {
   if (BREAK_MEL[id]) L.push('BREAK MELODY');
   return L;
 }
+/* a pack tile's shape in miniature: one column per block, taller = fuller, gold line = brighter/open */
+function packShapeMini(q) {
+  const box = el('span', 'pkshape');
+  try {
+    const F = packOrder(q),
+      W = 100,
+      H = 26,
+      st = PACK_STORY[q.id];
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+    F.forEach((k, i) => {
+      const h = Math.max(2, (blockEnergy(k) / 7) * (H - 4)),
+        w = W / F.length;
+      svg +=
+        '<rect rx="1" x="' + (i * w + 0.4).toFixed(1) + '" y="' + (H - h).toFixed(1) +
+        '" width="' + (w - 0.8).toFixed(1) + '" height="' + h.toFixed(1) +
+        '" fill="' + (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.5 : 0.85) + '"/>';
+    });
+    let d = '';
+    F.forEach((k, i) => {
+      const x = ((i + 0.5) * W) / F.length,
+        y = H - 2 - storyAt(st, F.length > 1 ? i / (F.length - 1) : 0, k) * (H - 6);
+      d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    });
+    box.innerHTML =
+      svg + '<path d="' + d + '" fill="none" stroke="#e8c547" stroke-width="1.6" ' +
+      'vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+  } catch (e) {
+    quiet(e);
+  }
+  return box;
+}
+/* one plain sentence for a pack tile: what kind of song, and how it grows */
+const packTileSay = q => {
+  const genre = (q.d || '').split(':')[0],
+    story = STORY_NAME[PACK_STORY[q.id]] || '';
+  return (genre.charAt(0).toUpperCase() + genre.slice(1) + (story ? ', ' + story : '') + '.').replace('..', '.');
+};
+const PACK_SHAPE_SAY = 'Bars: how full each part is. Gold line: how bright and open the sound gets.';
 function packSheet() {
   sheet(b => {
+    b.classList.add('packbox');
     const pk = curPack() || PACKS[0],
       i = PACKS.indexOf(pk);
     if (!curPack()) setPack(pk.id);
     const go = d => {
+      hearMovesStop();
       clearTimeout(_audT);
       if (S.playing) stop();
       setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id, true);
@@ -511,65 +688,36 @@ function packSheet() {
       packSheet();
     };
     const head = el('div', 'aphead');
-    head.append(
-      btn('‹', () => go(-1)),
-      el('h2', '', pk.n),
-      btn('›', () => go(1))
-    );
+    head.append(btn('‹', () => go(-1)), el('h2', '', pk.n), btn('›', () => go(1)));
     b.append(
       head,
-      el('p', '', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
+      el('p', 'pkdesc', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
-    /* v1.460 the packs of your STYLE first: one tap each (‹ › still go through all of them) */
-    {
-      const st = typeof styleNow === 'function' ? styleNow() : null;
-      if (st) {
-        const r = el('div', 'row');
-        st.packs
-          .filter(id => PACK_BY[id])
-          .forEach(id => {
-            const x = btn(PACK_BY[id].n, () => go(PACKS.indexOf(PACK_BY[id]) - i));
-            if (id === pk.id) x.classList.add('on');
-            r.append(x);
-          });
-        b.append(r);
-      }
-    }
-    {
-      /* v1.630 pack tiles */
-      const grid = el('div', 'packgrid');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
-      PACKS.forEach((q, qi) => {
-        const x = btn(q.n, () => go(qi - i));
-        x.style.cssText = 'padding:10px 2px;font-size:11px';
-        if (q.id === pk.id) x.classList.add('on');
-        grid.append(x);
-      });
-      b.append(grid);
-    }
-    {
-      const tg = el('div', 'packtags');
-      /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
-      packTags(pk.id)
-        .slice(0, 4)
-        .forEach(t => tg.append(el('span', '', t)));
-      b.append(tg);
-    }
-    const g = el('div', 'apgrid');
-    AUD_MOMENTS.forEach(([m, l]) => {
-      const play = btn('▶ ' + audLabel(m, l), () => audPlay(m), 'gold apmom');
-      if (audAt(m) < 0) play.disabled = true;
-      g.append(play);
+    /* v1.736 one grid of all 11 packs (the style row above it only duplicated these tiles);
+       each tile shows its shape and says in plain words what kind of song it makes */
+    const grid = el('div', 'packgrid');
+    PACKS.forEach((q, qi) => {
+      const x = btn('', () => go(qi - i));
+      x.classList.add('pktile');
+      if (q.id === pk.id) x.classList.add('on');
+      x.append(el('b', '', q.n), packShapeMini(q), el('small', '', packTileSay(q)));
+      grid.append(x);
     });
+    b.append(grid, el('p', 'pkshape-say', PACK_SHAPE_SAY));
+    const tg = el('div', 'packtags');
+    packTags(pk.id)
+      .slice(0, 4)
+      .forEach(t => tg.append(el('span', '', t)));
+    b.append(tg, hearMovesBtn());
     /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
     const pmOn = () => S.packMoves !== false,
       pm = btn('PACK MOVES: ' + (pmOn() ? 'ON' : 'OFF'), () => {
-        /* v1.487 PHASE 4: ON is the safe way; turning it off asks first (it takes the builds, drops and breaks out of the song) */
         if (pmOn() && !pm.classList.contains('libsure')) {
           pm.classList.add('libsure');
           pm.textContent = 'OFF = NO BUILDS, DROPS OR BREAKS. TAP AGAIN';
           return;
         }
+        hearMovesStop();
         S.packMoves = !pmOn();
         S.plan = null;
         saveSoon();
@@ -581,84 +729,17 @@ function packSheet() {
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
-    /* v1.143 one LENGTH button instead of eight: it opens the list, then comes back here */
     const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
-      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(packSheet));
-    /* v1.510 MAKE IT YOURS: the four pack knobs (v1.124) with plain names, every step visible, presets first.
-       SIMPLE sees ENERGY + SPACE only; FULL all four. AS PACK is the marked middle step. */
-    const kr = el('div', 'pktune');
-    const TUNE = [
-      ['vibe', 'ENERGY', 'how bright and big it feels'],
-      ['brk', 'SPACE', 'how empty the break gets'],
-      ['build', 'DRAMA', 'how big the builds are'],
-      ['moves', 'SURPRISES', 'how often tricks happen']
-    ];
-    const PRESETS = [
-      ['AS PACK', { vibe: 2, brk: 2, build: 2, moves: 2 }],
-      ['CLUB', { vibe: 3, brk: 3, build: 3, moves: 2 }],
-      ['RADIO', { vibe: 2, brk: 1, build: 1, moves: 1 }],
-      ['STRIPPED', { vibe: 1, brk: 4, build: 0, moves: 0 }]
-    ];
-    const setKn = (k, v) => {
-      S.pkKn = S.pkKn || {};
-      const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
-      o[k] = v;
-      S.plan = null;
-      saveSoon();
-      try {
-        buildBlocks();
-        topLiftSet();
-      } catch (e) {
-        quiet(e);
-      }
-    };
-    const drawTune = () => {
-      kr.innerHTML = '';
-      const pr = el('div', 'row');
-      PRESETS.forEach(([n, vals]) => {
-        const x = btn(n, () => {
-          Object.entries(vals).forEach(([k, v]) => setKn(k, v));
-          drawTune();
-        });
-        if (Object.entries(vals).every(([k, v]) => pkKn(k) === v)) x.classList.add('on');
-        pr.append(x);
+      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => {
+        hearMovesStop();
+        formSheet(packSheet);
       });
-      kr.append(el('p', 'aphear', 'Make it yours:'), pr);
-      TUNE.forEach(([k, cap, desc]) => {
-        const W = PK_KN.find(q => q[0] === k)[2],
-          rowEl = el('div', '');
-        rowEl.style.cssText = 'margin:6px 0';
-        const lab = el('div', '', cap + ' · ' + W[pkKn(k)] + ' — ' + desc);
-        lab.style.cssText = 'font-size:11px;letter-spacing:.06em;opacity:.85;margin-bottom:3px';
-        const seg = el('div', '');
-        seg.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px';
-        W.forEach((w, v) => {
-          const x = btn(v === 2 ? '• ' + w : w, () => {
-            setKn(k, v);
-            drawTune();
-          });
-          x.style.cssText = 'padding:6px 1px;font-size:10px';
-          if (pkKn(k) === v) x.classList.add('on');
-          seg.append(x);
-        });
-        rowEl.append(lab, seg);
-        kr.append(rowEl);
-      });
-      if (TUNE.some(([k]) => pkKn(k) !== 2)) {
-        const rs = btn('RESET TO AS PACK', () => {
-          TUNE.forEach(([k]) => setKn(k, 2));
-          drawTune();
-        });
-        kr.append(rs);
-      }
-    };
-    drawTune();
     b.append(
-      /* v1.629 pack screen simple: no previews, no tuning here */
       row(lg),
       row(
         pm,
         btn('CLOSE', () => {
+          hearMovesStop();
           clearTimeout(_audT);
           if (S.playing) stop();
           closeSheet();

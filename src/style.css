@@ -8459,3 +8459,478 @@ button.on {
     height: 34px;
   }
 }
+
+/* ===== v1.736 batch 3: song/master finish ===== */
+/* HEAR THE MOVES: one big check button; while playing it names the move */
+.hearmoves {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex: 1;
+  min-height: 56px;
+  border-radius: 14px;
+  padding: 6px 10px;
+}
+.hearmoves b {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.hearmoves small {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.hearmoves.playing {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+}
+.hearmoves.playing b {
+  color: var(--gold);
+}
+.pkshape-say {
+  margin: 0 2px;
+  font-size: 11px;
+  color: var(--dim);
+  text-align: center;
+}
+/* pack sheet tiles: name, shape, one plain sentence */
+#sheet .packgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#sheet .packgrid button.pktile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 7px !important;
+  text-align: left;
+}
+#sheet .pktile b {
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+#sheet .pktile small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--dim);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+#sheet .pktile .pkshape svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+}
+#sheet .packbox .pkdesc {
+  margin: 2px 2px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+/* arrange tile plain line */
+#blocks .blk .blksay {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+/* MIX: rows share the height, so master always fits; ON is a filled part-colour chip */
+#songView .mxwrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+#songView .mxrows {
+  flex: 1;
+  min-height: 0;
+}
+#songView .mxrow {
+  flex: 1;
+  min-height: 36px;
+}
+#songView .mxrows.mxsong .mxrow {
+  grid-template-columns: 66px minmax(0, 1fr) 44px 34px 96px;
+}
+#songView .mxrow button {
+  height: 100%;
+  min-height: 36px;
+}
+#songView .mxrow input[type='range'] {
+  height: 36px;
+}
+#songView .mxrow button.mxmute {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  padding: 0 2px;
+  white-space: nowrap;
+}
+#songView .mxrow button.mxmute.mxon {
+  background: var(--c);
+  border: 2px solid var(--c);
+  color: var(--night);
+  font-weight: 800;
+}
+#songView .mxrow.muted input[type='range'],
+#songView .mxrow.muted .mxval {
+  opacity: 0.35;
+}
+#songView .mxrow.muted .mxname {
+  opacity: 0.55;
+}
+.mxresetrow {
+  display: flex;
+  justify-content: flex-end;
+}
+.mxreset {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+/* master sliders */
+.mstboard {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mstboard .mxlab {
+  margin: 2px 0 0;
+}
+.mstsay {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.mstgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.mstcell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.mstcell.centre::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 2px;
+  height: 8px;
+  background: var(--dim);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.msttop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11px;
+}
+.msttop b {
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+.mstval {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mstcell input[type='range'] {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--gold);
+}
+.mstfoot {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.mstfoot .dgbtn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  padding: 0 8px;
+}
+.mstfoot .dgbtn.on {
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+.mstfoot .dgbtn.mute {
+  color: var(--dim);
+  opacity: 0.7;
+}
+/* LENGTH rows never clip: they share the height, at least 48px */
+#songView.ssv .ssmid {
+  flex: 1;
+  min-height: 0;
+}
+#songView.ssv .sslength {
+  min-height: 48px;
+  overflow: hidden;
+}
+/* edit tile: options take the space instead of leaving a void under PARTS */
+#tileEd .bsopts {
+  flex: 1;
+  align-content: stretch;
+}
+#tileEd .bsopts button {
+  min-height: 52px;
+}
+/* short phones: same screens, tighter, targets stay >= 44px where this batch touches them */
+@media (max-height: 720px) and (max-width: 560px) {
+  #songTabs button {
+    min-height: 44px;
+  }
+  #tileEd .bstabs button {
+    min-height: 44px;
+  }
+  #songView.ssv h2 {
+    font-size: 20px;
+    margin-top: 2px;
+  }
+  #songView.ssv .sssay {
+    font-size: 12.5px;
+    margin-bottom: 0;
+  }
+  #songView.ssv .sscard {
+    padding: 10px;
+    gap: 4px;
+  }
+  #songView.ssv .sscard b {
+    font-size: 15px;
+  }
+  #songView.ssv .sscard small {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  #songView.ssv .sscard .wprev svg {
+    height: 52px;
+  }
+  #songView.ssv .pkshape-say {
+    display: none;
+  }
+  .hearmoves {
+    min-height: 48px;
+  }
+  .hearmoves b {
+    font-size: 13.5px;
+  }
+  #songView.ssv .ssfoot button {
+    min-height: 48px;
+  }
+  #songView.ssv .sslength {
+    padding: 3px 12px;
+    gap: 1px;
+  }
+  #songView.ssv .ssltop {
+    font-size: 14px;
+  }
+  #songView.ssv .sslstrip svg {
+    height: 10px;
+  }
+  #songView.ssv .sslength small {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #sheet .pktile .pkshape svg {
+    height: 18px;
+  }
+  #sheet .pktile small {
+    font-size: 9.5px;
+    line-height: 1.2;
+  }
+  #sheet .packbox .pkdesc {
+    font-size: 12px;
+  }
+  .mstcell input[type='range'] {
+    height: 28px;
+  }
+  #songView .mxhint {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  /* MIX fits 360x640: rows share what's left, master stays whole */
+  #songView .mxrow {
+    min-height: 30px;
+  }
+  #songView .mxrow button {
+    min-height: 30px;
+  }
+  #songView .mxrow input[type='range'] {
+    height: 30px;
+  }
+  #songView .mxrows {
+    gap: 4px;
+  }
+  .mstsay {
+    display: none;
+  }
+  .mstcell input[type='range'] {
+    height: 26px;
+  }
+  /* LENGTH fits 360x640: one footer row, no description line, rows stay >= 48px */
+  #songView.ssv .sssay {
+    display: none;
+  }
+  #songView.ssv .ssmid {
+    gap: 4px;
+  }
+  #songView.ssv .sslength small {
+    display: none;
+  }
+  #songView.ssv .sslstrip svg {
+    height: 9px;
+  }
+  #songView.ssv .ssfoot {
+    flex-direction: row;
+    gap: 6px;
+  }
+  #songView.ssv .ssfoot .row {
+    flex: 1;
+    min-width: 0;
+  }
+  #songView.ssv .ssfoot .row:last-child {
+    flex: 2.2;
+  }
+  #songView.ssv .ssfoot button {
+    font-size: 11.5px;
+    padding: 0 4px;
+    min-width: 0;
+  }
+  /* pack sheet fits 360x640 whole: length, pack moves and close on screen */
+  #sheet .packbox .aphead button {
+    min-height: 44px;
+  }
+  #sheet .packbox .pkdesc {
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+  #sheet .packgrid {
+    gap: 5px;
+  }
+  #sheet .packgrid button.pktile {
+    padding: 6px !important;
+    gap: 3px;
+  }
+  #sheet .packbox .pkshape-say {
+    font-size: 10px;
+  }
+  #sheet .packbox .packtags span {
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+  #sheet .packbox .hearmoves {
+    min-height: 48px;
+  }
+  #sheet .packbox .row button {
+    min-height: 44px;
+  }
+  /* arrange tiles on short phones: skyline only, the line returns on taller screens */
+  #blocks .blk .blksay {
+    display: none;
+  }
+  #blocks .blk .tilesky svg {
+    height: 22px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #songView.ssv .ssfoot button {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  #sheet .packbox {
+    gap: 5px;
+  }
+  #sheet .packbox .aphead h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  #sheet .pktile b {
+    font-size: 10.5px;
+  }
+  #sheet .pktile .pkshape svg {
+    height: 14px;
+  }
+  #sheet .pktile small {
+    font-size: 9px;
+    line-height: 1.15;
+  }
+  #sheet .packbox .pkshape-say {
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+  #sheet .packbox .hearmoves small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .packbox .packtags {
+    display: none;
+  }
+  #sheet .packbox .hearmoves {
+    min-height: 44px;
+  }
+  #tileEd .minehint {
+    display: none;
+  }
+  #tileEd .tilesky.big svg {
+    height: 26px;
+  }
+  #tileEd .bsnow {
+    font-size: 11.5px;
+    margin: 2px 0;
+  }
+  #tileEd .bssub button {
+    min-height: 40px;
+  }
+  #tileEd .bsopts button {
+    min-height: 44px;
+  }
+  #tileEd .bsfoot button {
+    min-height: 48px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd .bscard .bspic svg {
+    height: 20px;
+  }
+  #tileEd .bsopts {
+    gap: 6px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .packbox .frow button {
+    min-height: 48px;
+    height: 48px;
+  }
+}
+#songView.ssv .sscard .wprev svg {
+  height: 92px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #songView.ssv .sscard .wprev svg {
+    height: 52px;
+  }
+}

@@ -1,9 +1,9 @@
 /* ---------- v1.490 PHASE 5: ONE MIXER (Wim: the mixer as the last BUILD step in FULL) ----------
    The same board on the MIX step (FULL only, after SAMPLE IT), in the MIXER sheet and in SONG › MIX: one row per part with its name,
    the LEVEL slider and its value in dB, S (solo) and M (mute). Tap a part's name for its FILTER, GRIT and SPACE (or ECHO), each with its
-   value, under that row. Under the parts: the sound of the whole track (PUNCHY, WARM ...; the one in use is lit) and RESET (every level
-   back to 0 dB and every filter, grit and space back to how the sounds came). The band keeps playing while you mix.
-   In SONG the M is the ON/OFF of the block playing now (as before: the next block keeps its own). Samples and vocals get a row once there
+   value, under that row. Under the parts: RESET (every level back to 0 dB and every filter, grit and space back to how the sounds
+   came). No whole-track presets (dropped v1.703): the master sliders live in SONG › MIX (60-ui.js mixView). The band keeps playing.
+   In SONG the M is the ON/OFF of one named tile (the button says which; the next block keeps its own). Samples and vocals get a row once there
    is one. Never scrolls: one line per part, the knobs open for one part at a time. */
 const MXB = { open: null };
 const mxParts = () => MIXP.filter(p => (p === 'smp' ? !!SMP : p === 'vox' ? S.vox.some(v => v.buf) : true));
@@ -115,9 +115,10 @@ function mixBoard(box, o) {
     redraw = o.redraw || (() => mixBoard(box, o));
   box.textContent = '';
   box.classList.add('mxboard');
-  const rows = el('div', 'mxrows');
+  const rows = el('div', 'mxrows' + (song ? ' mxsong' : ''));
   mxParts().forEach(p => {
-    const r = el('div', 'mxrow' + (MXB.open === p ? ' open' : ''));
+    const mu0 = mxMuted(p, song),
+      r = el('div', 'mxrow' + (MXB.open === p ? ' open' : '') + (mu0 ? ' muted' : ''));
     r.style.setProperty('--c', COL[p] || COL.vox);
     const name = MIXL[p] || LABEL[p],
       nm = btn(name, () => {
@@ -151,10 +152,12 @@ function mixBoard(box, o) {
             redraw();
           })
         : el('span'),
-      mu = mxMuted(p, song),
-      m = btn(song ? (mu ? 'OFF' : 'ON') : 'M', () => mxMute(p, song, redraw));
+      mu = mu0,
+      /* v1.736 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
+      m = btn(song ? (mu ? 'OFF' : 'ON') + ' · ' + tileNameOf(S.blk) : 'M', () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
-    if (mu) m.classList.add('mxm');
+    if (song && !mu) m.classList.add('mxon');
+    else if (mu) m.classList.add('mxm');
     m.classList.add('mxmute');
     r.append(nm, lv, val, solo, m);
     rows.append(r);
@@ -183,20 +186,27 @@ function mixBoard(box, o) {
       rows.append(d);
     }
   });
-  const pr = el('div', 'mxpre');
-  MST_PRE.forEach(([n, V]) => {
-    const on = Object.entries(V).every(([k, x]) => Math.abs(mst(k) - x) < 0.02),
-      b = btn(n, () => {
-        ensureAudio();
-        Object.entries(V).forEach(([k, x]) => mstSet(k, x));
-        saveSoon();
-        redraw();
-      });
-    if (on) b.classList.add('on');
-    pr.append(b);
-  });
+  box.append(
+    rows,
+    el(
+      'p',
+      'mxhint',
+      song
+        ? 'ON / OFF changes only the tile named on the button. Tap a name for its knobs.'
+        : 'Tap a name for its filter, grit and space.'
+    )
+  );
+  if (!o.noReset) {
+    const rr = el('div', 'mxresetrow');
+    rr.append(mxResetBtn(redraw));
+    box.append(rr);
+  }
+  return box;
+}
+/* small, asks twice: levels and part knobs back to how the sounds came (master sliders keep theirs) */
+function mxResetBtn(redraw) {
   let sure = false;
-  const rs = btn('↺ RESET', () => {
+  const rs = btn('↺ RESET LEVELS', () => {
     if (!sure) {
       sure = true;
       rs.textContent = 'RESET ALL? TAP AGAIN';
@@ -208,11 +218,6 @@ function mixBoard(box, o) {
     toast('Every level at 0 dB, every sound as it came');
     redraw();
   });
-  box.append(
-    rows,
-    el('p', 'mxhint', song ? 'ON / OFF: only in ' + tileNameOf(S.blk) + ', the block playing now. Tap a name for its knobs.' : 'Tap a name for its filter, grit and space.'),
-    el('p', 'mxlab', 'THE WHOLE TRACK')
-  );
-  if (!o.noReset) box.append(row(rs));
-  return box;
+  rs.classList.add('mxreset');
+  return rs;
 }

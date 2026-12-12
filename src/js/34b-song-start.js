@@ -104,6 +104,7 @@ function songStartDraw(b, step) {
       }
       x.addEventListener('click', () => {
         if (S.pack !== id) {
+          hearMovesStop();
           if (S.playing) stop();
           setPack(id, true); /* a tap on a pack: tempo may nudge a tad */
           S.selAt = null;
@@ -113,16 +114,14 @@ function songStartDraw(b, step) {
       });
       g.append(x);
     });
-    const nx = btn('NEXT: SONG LENGTH ▸', () => songStartSheet(2), 'gold');
+    const nx = btn('NEXT: SONG LENGTH ▸', () => {
+      hearMovesStop();
+      songStartSheet(2);
+    }, 'gold');
     nx.disabled = !S.pack;
     const ft = el('div', 'ssfoot');
-    ft.append(
-      row(
-        btn('ALL PACKS', () => packSheet()),
-        nx
-      )
-    );
-    b.append(g, ft);
+    ft.append(row(btn('ALL PACKS', () => packSheet()), hearMovesBtn()), row(nx));
+    b.append(g, el('p', 'pkshape-say', PACK_SHAPE_SAY), ft);
     return;
   }
   const pk = PACK_BY[S.pack];
@@ -179,19 +178,20 @@ function songStartDraw(b, step) {
     });
     mid.append(x);
   });
-  const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
+  /* v1.736 no duplicate LENGTH button: the list above is the length picker */
   ft.append(
+    row(btn('⚙ PACK DETAILS', () => packSheet())),
     row(
-      btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(() => (closeSheet(), redraw()))),
-      btn('⚙ PACK DETAILS', () => packSheet())
-    ),
-    row(
-      btn('◂ PACKS', () => songStartSheet(1)),
+      btn('◂ PACKS', () => {
+        hearMovesStop();
+        songStartSheet(1);
+      }),
       btn(
         'TO THE SONG ▸',
         () => {
+          hearMovesStop();
           S.songView = 'arr';
           try {
             buildBlocks();

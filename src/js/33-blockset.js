@@ -1315,23 +1315,26 @@ function tileEditor(box) {
         blkRedo();
       })
     );
+  /* v1.736 NEXT walks every door in order and names where it goes (it used to skip nine groups);
+     DONE is the gold primary: it is the way out */
+  const order = ['main', 'moves', 'solo', 'vox', 'hook', 'filt', 'fx', 'party', 'bass', 'drums', 'build', 'end', 'trans', 'key', 'rep'],
+    nxt = order[(order.indexOf(g) + 1) % order.length],
+    nxtName = { main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] || (BS_GROUPS.find(x => x[0] === nxt) || [])[1] || nxt.toUpperCase();
+  foot.append(
+    btn('NEXT: ' + nxtName + ' ▸', () => {
+      S.tileTab = nxt;
+      tileEditor(box);
+    })
+  );
   foot.append(
     btn(
-      'NEXT ▸',
+      'DONE',
       () => {
-        const order = ['main', 'solo', 'vox', 'filt', 'build', 'rep'];
-        const i = order.indexOf(g);
-        S.tileTab = order[(i + 1) % order.length];
-        tileEditor(box);
+        S.tileEd = false;
+        closeSheet();
       },
       'gold'
     )
-  ); /* v1.660 wizard */
-  foot.append(
-    btn('DONE', () => {
-      S.tileEd = false;
-      closeSheet();
-    })
   );
   box.append(foot);
 }
