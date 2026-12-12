@@ -8452,7 +8452,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.718';
+const VERSION = '1.719';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -13648,7 +13648,7 @@ GTR_LINES.push(
     ]
   }
 );
-const GTR_SKIP = [21],
+const GTR_SKIP = [21, 5] /* v1.719 RING BOUNCE dropped: its high ringing colour notes sat a half step from the string pads (50-groove render) */,
   GTR_LINE_SKIP = [2],
   dealIdx = (n, skip) => {
     const ok = [];
@@ -32200,6 +32200,11 @@ function dealFor(p) {
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
 function goStep(i) {
   nextGlow(false);
+  try {
+    pickCommit(); /* v1.719 the card you leave a layer with is the one you kept */
+  } catch (e) {
+    quiet(e);
+  }
   if (S.walkSolo) walkSolo(null);
   S.walk.step = i;
   /* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */ if (
@@ -37290,31 +37295,78 @@ function fitScore0(c, pat) {
 /* deal: twelve candidates, the three that fit best plus one wild card */
 /* v1.0 DEAL MEMORY: a layer does not deal a card you saw in its last 2 deals (when there is enough to choose from) */
 /* v1.187 YOUR PICKS: the dealer remembers the cards you pick (pattern and sound, per layer) and deals them and their kind more often, marked ★ */
-const PICKS_KEY = 'dd_picks';
+/* v1.719 YOUR PICKS, fixed: only the card you KEEP counts (the one still on the layer when you move on), not every card you tap to hear.
+   Since v1.480 nothing was saved at all (pickRemember read the removed rateFull and threw), so phones dealt from an old, frozen set of
+   audition taps. Those old counts move to dd_picks2 at 1 each, so an old favourite keeps a small nudge and nothing more. */
+const PICKS_KEY = 'dd_picks2';
 let _picks = null;
+let PICK_PEND = {}; /* layer -> the card picked last; counted once, when you leave that layer with it still chosen */
 function picksGet() {
-  if (!_picks)
+  if (!_picks) {
     try {
-      _picks = JSON.parse(localStorage.getItem(PICKS_KEY)) || {};
+      _picks = JSON.parse(localStorage.getItem(PICKS_KEY));
     } catch (e) {
-      _picks = {};
+      quiet(e);
     }
+    if (!_picks) {
+      _picks = {};
+      try {
+        const old = JSON.parse(localStorage.getItem('dd_picks') || '{}');
+        Object.entries(old).forEach(([p, L]) => {
+          _picks[p] = {};
+          Object.keys(L || {}).forEach(k => (_picks[p][k] = 1));
+        });
+        localStorage.setItem(PICKS_KEY, JSON.stringify(_picks));
+      } catch (e) {
+        quiet(e);
+      }
+    }
+  }
   return _picks;
 }
 function pickRemember(c) {
-  if (!c || !c.p || c.mine || c.loop || c.p === 'bpm' || c.p === 'key' || c.p === 'pack' || rateFull) return;
-  const P = picksGet(),
-    L = (P[c.p] = P[c.p] || {});
-  [c.title, 'snd:' + c.snd].forEach(k => k && (L[k] = Math.min(9, (L[k] || 0) + 1)));
+  if (!c || !c.p || c.mine || c.loop || c.none || c.p === 'bpm' || c.p === 'key' || c.p === 'pack') return;
+  PICK_PEND[c.p] = c;
+}
+/* called when you leave a layer: the card still chosen there is the one you kept */
+function pickCommit() {
+  const P = picksGet();
+  let changed = false;
+  Object.entries(PICK_PEND).forEach(([p, c]) => {
+    const cur = S.walk && S.walk.cur ? S.walk.cur[p] : null;
+    if (!cur || cur.title !== c.title) return;
+    const L = (P[p] = P[p] || {});
+    [c.title, 'snd:' + c.snd].forEach(k => k && (L[k] = Math.min(9, (L[k] || 0) + 1)));
+    changed = true;
+  });
+  PICK_PEND = {};
+  if (changed)
+    try {
+      localStorage.setItem(PICKS_KEY, JSON.stringify(P));
+    } catch (e) {
+      quiet(e);
+    }
+}
+/* v1.719 YOUR TASTE IS A NUDGE, NOT A VETO: picks and REVIEW stars together move a card at most +0.2 / -0.25.
+   Before, a tapped card could get +0.6 and a starred one +0.4, more than the whole fit score, so the same few cards came back on a
+   phone that was used a lot, clashing ones included (50-groove render: half-step clashes 3.0% fresh vs 6.1% on the phone). */
+function pickPersonal(c) {
+  const L = picksGet()[c.p];
+  let x = L ? 0.04 * Math.min(3, L[c.title] || 0) + 0.03 * Math.min(3, L['snd:' + c.snd] || 0) : 0;
   try {
-    localStorage.setItem(PICKS_KEY, JSON.stringify(P));
+    const R = JSON.parse(localStorage.getItem('dd_review') || '{}'),
+      slug = String(c.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      rs = (R['sound:' + c.p + ':' + c.snd] || {}).stars,
+      rp = (R['pattern:' + c.p + ':' + slug] || {}).stars;
+    if (rs) x += (rs - 3) * 0.05;
+    if (rp) x += (rp - 3) * 0.06;
   } catch (e) {
     quiet(e);
   }
+  return Math.max(-0.25, Math.min(0.2, x));
 }
 function pickBonus(c) {
-  const L = picksGet()[c.p];
-  let x = L ? 0.12 * Math.min(3, L[c.title] || 0) + 0.08 * Math.min(3, L['snd:' + c.snd] || 0) : 0;
+  let x = 0; /* v1.719 the code's own curation only; your picks and stars are pickPersonal */
   /* v1.535 CURATION BY EAR (50 rated grooves x deal record): specific offenders demoted, winners boosted.
      Hook sounds TAPE KEYS/FM WARM SAX/POLY STAB/MINI LEAD/ITALO SQUARE 2.5-2.7; WARM BRASS/HOUSE PIANO 3.8-4.0.
      Strings JUNO/POLYSIX/SOLINA 2.5-2.9, STAB+ECHO 2.8; SOFT/HARP/SLOW BLOOM 3.6-3.8.
@@ -37350,30 +37402,40 @@ function pickBonus(c) {
   /* v1.607 Wim: remove 1-2 star hooks, 3-star no-comment remove, 3-star comment rewrite pending */
   try {
     if (c.p === 'lead' && /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER|SUNDAY BEST|STARLIGHT|ONE-TWO|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE|PUSHED HITS|FUNK RIFF|BASS ANSWER|SPACE LEAD|HEY CALL|DISCO HOOK|PUSH STAB|BLEEP PAIRS|AFTER THE BEAT|THREE-NOTE|MONTUNO|ONE NOTE GALLOP|MOTIF ONE|ANTICIPATE$|UPSTAIRS/.test(c.t || '')) x -= 2;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.606 full hook rating: rewrite melodies 1-star, arp/stab/gospel winners */
   try {
     if (c.p === 'lead' && /SUNDAY BEST|STARLIGHT|ONE-TWO ANSWER|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED ONE|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|CHAMPAGNE$|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE/.test(c.t || '')) x -= 0.6;
     if (c.p === 'lead' && /GOSPEL ROLLS|ITALO TRIPLETS|GAP CHOP|MOTIF FOUR|REPEAT AND LEAP|HIGH SHADOW/.test(c.t || '')) x += 0.35;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.605 hook card stars: melodic lines weak, arp/stab/piano strong */
   try {
     if (c.p === 'lead' && /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|GAP FILLER|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER/.test(c.t || '')) x -= 0.45;
     if (c.p === 'lead' && /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/.test(c.t || '')) x += 0.35;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.603 restore interlock/density: dense lead/perc/chank penalised hard */
   try {
     const dens = (c.notes || []).length / 4;
     if (c.p === 'lead' && dens > 8) x -= (dens - 8) * 0.15;
     if (c.p === 'perc' && dens > 16) x -= (dens - 16) * 0.1;
     if (c.p === 'keys' && dens > 10) x -= (dens - 10) * 0.12;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.602 v1.601 stars: SPACE ARP/JUNO PLUCK/TIGHT FUNK concentration in 2-star grooves */
   try {
     if (c.p === 'lead' && /SPACE ARP/.test(c.t || '')) x -= 0.5;
     if (c.snd === 'junopluck') x -= 0.4;
     if (c.p === 'bass' && /TIGHT FUNK/.test(c.t || '')) x -= 0.25;
-  } catch (e) {}
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.593 beam-lite in real dealer: whole-combination bonus when bass+hook+strings already present */
   try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) {}
   /* v1.580 rewrite: written hook lines deal first */
@@ -37396,19 +37458,10 @@ function pickBonus(c) {
   try {
     if (c.p === 'lead' && typeof HOOK2 !== 'undefined' && HOOK2[c.snd] && S.era)
       x += (HOOK2[c.snd].era === 'c') === (S.era === 'disco') ? 0.45 : -0.35; /* v1.534 hook sound not fitting, twice in comments */
-  } catch (e) {}
-  /* v1.517 TOP GROOVES: your REVIEW stars steer the deal. A 5-star sound or pattern deals first more often,
-     a 1-2 star one sinks. Curation by ear beats another scoring term. */
-  try {
-    const R = JSON.parse(localStorage.getItem('dd_review') || '{}'),
-      slug = String(c.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-      rs = (R['sound:' + c.p + ':' + c.snd] || {}).stars,
-      rp = (R['pattern:' + c.p + ':' + slug] || {}).stars;
-    if (rs) x += (rs - 3) * 0.15;
-    if (rp) x += (rp - 3) * 0.2;
   } catch (e) {
     quiet(e);
   }
+  /* v1.517 TOP GROOVES (your REVIEW stars) moved to pickPersonal in v1.719 */
   return x;
 }
 function dealFit(p) {
@@ -37417,13 +37470,19 @@ function dealFit(p) {
   for (let k = 0; k < 22; k++) {
     const c = card(p, k >= 10);
     const pv = previewPat(c);
-    c._score = fitScore(c, pv) + Math.random() * 0.25 + pickBonus(c);
+    c._fit = fitScore(c, pv);
+    c._pers = pickPersonal(c);
+    c._score = c._fit + Math.random() * 0.25 + pickBonus(c);
     /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
     if (busyClash(c, pv)) c._clash = 1;
     C.push(c);
   }
   const fit = C.filter(c => !c._clash);
   if (fit.length >= 4) C.splice(0, C.length, ...fit);
+  /* v1.719 a favourite only gets its nudge when it fits about as well as the best card here: taste picks between good cards, it never
+     pulls a clashing one to the front */
+  const bestFit = Math.max(...C.map(c => c._fit));
+  C.forEach(c => (c._score += c._pers > 0 && c._fit < bestFit - 0.3 ? 0 : c._pers));
   C.sort((a, b) => b._score - a._score);
   const out = [],
     used = new Set(),
@@ -37625,7 +37684,7 @@ function dealFit(p) {
     }
     snds.add(c.snd);
   });
-  out.forEach(c => (c.fav = pickBonus(c) > 0.2));
+  out.forEach(c => (c.fav = ((picksGet()[c.p] || {})[c.title] || 0) >= 2)); /* v1.719 ★ = kept at least twice */
   /* v1.207 the dealt kits are built ahead, so tapping a card plays at once */
   if (p === 'drums' || p === 'perc') out.forEach(c => kitWarm(p === 'drums' ? 'd' : 'p', c.snd));
   /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
@@ -57392,6 +57451,11 @@ function autoSaveSoon() {
   AUTO.t = setTimeout(() => heavyRun(autoSaveNow), 6000);
 }
 function autoSaveNow() {
+  try {
+    pickCommit(); /* v1.719 the last layer's pick counts too (no NEXT after it) */
+  } catch (e) {
+    quiet(e);
+  }
   if (!AUTO || !AUTO.on || OFFBUSY || (typeof REV !== 'undefined' && REV && REV.open)) return;
   try {
     autoName();

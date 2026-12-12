@@ -29,6 +29,11 @@ function autoSaveSoon() {
   AUTO.t = setTimeout(() => heavyRun(autoSaveNow), 6000);
 }
 function autoSaveNow() {
+  try {
+    pickCommit(); /* v1.719 the last layer's pick counts too (no NEXT after it) */
+  } catch (e) {
+    quiet(e);
+  }
   if (!AUTO || !AUTO.on || OFFBUSY || (typeof REV !== 'undefined' && REV && REV.open)) return;
   try {
     autoName();

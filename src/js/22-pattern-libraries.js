@@ -816,7 +816,7 @@ GTR_LINES.push(
     ]
   }
 );
-const GTR_SKIP = [21],
+const GTR_SKIP = [21, 5] /* v1.719 RING BOUNCE dropped: its high ringing colour notes sat a half step from the string pads (50-groove render) */,
   GTR_LINE_SKIP = [2],
   dealIdx = (n, skip) => {
     const ok = [];

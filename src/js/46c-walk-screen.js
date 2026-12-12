@@ -228,6 +228,11 @@ function dealFor(p) {
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
 function goStep(i) {
   nextGlow(false);
+  try {
+    pickCommit(); /* v1.719 the card you leave a layer with is the one you kept */
+  } catch (e) {
+    quiet(e);
+  }
   if (S.walkSolo) walkSolo(null);
   S.walk.step = i;
   /* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */ if (
