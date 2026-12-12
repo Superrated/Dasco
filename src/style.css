@@ -6943,3 +6943,5 @@ input[type="range"] { height: 44px; }
 .minebox { display: flex; flex-direction: column; }
 .minebox .mpad { flex: 1; min-height: 84px; }
 .minefoot { position: sticky; bottom: 0; background: #1a1210; padding: 8px 0; }
+.mpad { border-width: 2px; }
+.minebox .row { gap: 8px; }
