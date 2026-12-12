@@ -71,7 +71,7 @@ function grooveInfo(x) {
 function grooveCol(x) {
   const s = x.s || {},
     i = PACKS.findIndex(pk => pk.id === s.pack || pk.id === PACK_ALIAS[s.pack]);
-  return i < 0 ? '' : ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'][i % 6];
+  return i < 0 ? '' : ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8'][i % 6];
 }
 function crateWrite(L) {
   try {
@@ -529,13 +529,14 @@ async function libDraw(tab, after) {
           '',
           {
             grooves:
-              'Nothing saved yet. ☰ MENU → SAVE THIS GROOVE keeps every part, sound and knob, the arrangement, and its loop and vocals.',
+              'Nothing saved yet. Saving keeps every part, sound and knob, the arrangement, and its loop and vocals.',
             loops: 'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',
             cards: 'No patterns of your own yet. Tap MINE → WRITE on a step.',
             vocals: 'No vocals yet. Recordings on a vocal pad and cuts from SAMPLE IT are kept here.'
           }[tab]
         )
       );
+    if (!items.length && G) b.append(row(btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')));
     else if (G)
       b.append(
         el(
@@ -712,17 +713,20 @@ async function libDraw(tab, after) {
         )
       );
     } else if (G) b.append(row(btn('LOOPS, VOCALS, PATTERNS ▸', () => libSheet('loops', after))));
-    const nav = [
-      btn('◀', () => {
-        S.libPg = Math.max(0, pg - 1);
-        re();
-      }),
-      el('span', 'minepg', pg + 1 + ' / ' + pages),
-      btn('▶', () => {
-        S.libPg = Math.min(pages - 1, pg + 1);
-        re();
-      })
-    ];
+    const nav =
+      pages > 1
+        ? [
+            btn('◀', () => {
+              S.libPg = Math.max(0, pg - 1);
+              re();
+            }),
+            el('span', 'minepg', pg + 1 + ' / ' + pages),
+            btn('▶', () => {
+              S.libPg = Math.min(pages - 1, pg + 1);
+              re();
+            })
+          ]
+        : [];
     if (!G && !after)
       nav.push(
         btn('◂ GROOVES', () => {
@@ -785,6 +789,7 @@ function grooveSaveSheet() {
 /* MENU → BACKUP: everything you saved in one file, and back again */
 function backupSheet() {
   sheet(b => {
+    b.classList.add('smallbox');
     b.append(
       el('h2', '', 'BACKUP'),
       el(
@@ -792,10 +797,8 @@ function backupSheet() {
         '',
         'One zip file with all your grooves, loops, vocals and patterns. Keep it somewhere safe; RESTORE reads it back and leaves what you already have alone.'
       ),
-      row(
-        btn('⬇ BACKUP ALL', () => backupAll(), 'gold'),
-        btn('⬆ RESTORE', () => restoreAll(() => {}))
-      ),
+      row(btn('⬇ BACKUP ALL', () => backupAll(), 'gold')),
+      row(btn('⬆ RESTORE', () => restoreAll(() => {}))),
       row(btn('CLOSE', closeSheet))
     );
   });

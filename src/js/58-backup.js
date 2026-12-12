@@ -530,6 +530,7 @@ function exportAllAsk() {
     m = Math.floor(L / 60) + ':' + String(Math.round(L % 60)).padStart(2, '0'),
     b8 = (8 * 4 * 60) / S.bpm;
   sheet(b => {
+    b.classList.add('smallbox');
     b.append(
       el('h2', '', 'EXPORT'),
       el(

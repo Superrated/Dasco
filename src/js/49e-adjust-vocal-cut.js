@@ -30,7 +30,7 @@ function drawDig(cv, zoom) {
       const h = p[x] * H * 0.9;
       g.fillRect(x, H / 2 - h / 2, 1, Math.max(1, h));
     }
-    g.fillStyle = 'rgba(232,197,71,.35)';
+    g.fillStyle = 'rgba(233,185,73,.35)';
     g.fillRect((DIG.st / n) * W, 0, Math.max(2, (N / n) * W), H);
     return;
   }
@@ -50,7 +50,7 @@ function drawDig(cv, zoom) {
   }
   for (let b = 0; b <= 8; b++) {
     const x = ((pad + ((b * 60) / DIG.bpm) * sr) / len) * W;
-    g.fillStyle = b % 4 === 0 ? '#e8c547' : 'rgba(232,197,71,.5)';
+    g.fillStyle = b % 4 === 0 ? '#e9b949' : 'rgba(233,185,73,.5)';
     g.fillRect(x, 0, b % 4 === 0 ? 2 : 1, H);
   }
   g.fillStyle = 'rgba(0,0,0,.45)';

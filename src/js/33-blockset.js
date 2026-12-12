@@ -823,7 +823,7 @@ const BS_SAY = {
   'rep:3': 'this tile three times'
 };
 function bsPic(g, v) {
-  const GOLD = '#e8c547',
+  const GOLD = '#e9b949',
     DIM = 'rgba(243,230,208,0.28)',
     INK = 'rgba(243,230,208,0.75)';
   let s = '';
@@ -968,7 +968,7 @@ function bsSoloPic(id) {
     const x = 8 + i * 11,
       solo = p === id,
       back = id !== 'none' && vamp.includes(p);
-    if (solo) s += '<circle cx="' + x + '" cy="16" r="8.6" fill="none" stroke="#e8c547" stroke-width="2"/>';
+    if (solo) s += '<circle cx="' + x + '" cy="16" r="8.6" fill="none" stroke="#e9b949" stroke-width="2"/>';
     s += '<circle cx="' + x + '" cy="16" r="' + (solo ? 6.4 : back || id === 'none' ? 4.6 : 3) +
       '" fill="' + COL[p] + '" fill-opacity="' + (id === 'none' || solo || back ? 0.95 : 0.35) + '"/>';
   });
@@ -976,7 +976,7 @@ function bsSoloPic(id) {
 }
 /* where in the tile a pack move happens: start, all through, or the last bar */
 function bsMovePic(id) {
-  const GOLD = '#e8c547',
+  const GOLD = '#e9b949',
     DIM = 'rgba(243,230,208,0.3)';
   let s = '';
   const bar = (i, h, fill, op) => {

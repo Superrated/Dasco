@@ -1736,7 +1736,7 @@ function packPrev(c) {
   svg +=
     '<path d="' +
     d +
-    '" fill="none" stroke="#e8c547" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+    '" fill="none" stroke="#e9b949" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
   box.innerHTML = svg;
   /* v1.135 the card shows the song in its section colours and the pack's three most distinctive tricks */
   const tg = el('span', 'packtags pkmini');

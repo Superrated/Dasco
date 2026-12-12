@@ -315,12 +315,16 @@ function stylePrev(c) {
   return box;
 }
 /* v1.724 vocal cards show a voice: bars like a sung line, in the vocals colour */
-function voxWave(cls) {
+function voxWave(buf) {
   const box = el('span', 'voxwave'),
-    seed = cls.length * 7 + cls.charCodeAt(1);
+    d = buf.getChannelData(0),
+    per = Math.max(1, Math.floor(d.length / 24));
   let svg = '<svg viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">';
   for (let i = 0; i < 24; i++) {
-    const h = 4 + 26 * Math.abs(Math.sin(seed + i * 0.9)) * (0.45 + 0.55 * Math.sin((i / 23) * Math.PI));
+    let peak = 0;
+    for (let j = i * per; j < Math.min(d.length, (i + 1) * per); j += 16)
+      peak = Math.max(peak, Math.abs(d[j]));
+    const h = 3 + 30 * Math.min(1, peak);
     svg +=
       '<rect x="' + (i * 5 + 1) + '" y="' + ((36 - h) / 2).toFixed(1) + '" width="3" height="' +
       h.toFixed(1) + '" rx="1.5" fill="' + (COL.vox || '#e889a8') + '" fill-opacity="0.85"/>';
@@ -373,18 +377,19 @@ function refreshWalkNow() {
          WHERE THEY PLAY. The four pads are still there: only the filled ones show, SING fills the next free one */
       const got = S.vox.map((v, k) => [v, k]).filter(([v]) => v.buf),
         free = S.vox.findIndex(v => !v.buf),
-        card = (cls, t, sub, fn) => {
+        card = (cls, t, sub, fn, buf, hint) => {
           const x = el('button', 'wcard ' + cls);
           x.append(el('b', '', t), el('small', '', sub));
-          if (!cls.includes('wvskip')) x.append(voxWave(cls));
+          if (hint) x.append(el('em', 'whint', hint));
+          if (buf) x.append(voxWave(buf));
           x.addEventListener('click', fn);
           box.append(x);
           return x;
         };
       if (!got.length) {
-        card('wsing', '🎙 SING', '4 3 2 1, then sing up to 4 bars · it loops in your groove', () => singSheet());
-        card('wvfile', '📂 USE A FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
+        card('wsing', '🎙 SING', '4 3 2 1, then sing up to 4 bars · it loops in your groove', () => singSheet(), null, 'count-in → sing → it loops in the groove, cleaned up for you');
+        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'), null, 'trimmed to whole bars and tuned to your key');
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig(), null, 'a random record, the singer always credited');
         /* v1.487 PHASE 4: a clear way past this step, no microphone asked */
         card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () => goStep(Math.min(WALK.length - 1, S.walk.step + 1)));
       } else {
@@ -396,7 +401,8 @@ function refreshWalkNow() {
             () => {
               ensureAudio();
               playVox(k, ctx.currentTime + 0.02);
-            }
+            },
+            v.buf
           );
           const ed = el('em', 'wtap wtapbig', '✎ EDIT');
           ed.addEventListener('click', ev => {
@@ -411,7 +417,7 @@ function refreshWalkNow() {
           free >= 0 ? 'a second line, an answer, a shout' : 'all four used: replaces VOCAL ' + (singPad() + 1),
           () => singSheet()
         );
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig());
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
       }
     } else {

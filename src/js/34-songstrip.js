@@ -130,7 +130,7 @@ function songShape() {
       '<rect rx="1.5" x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
       (w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' +
       (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.55 : 0.9) + '"' +
-      (sel ? ' stroke="#e8c547" stroke-width="1.4"' : '') + '/>';
+      (sel ? ' stroke="#e9b949" stroke-width="1.4"' : '') + '/>';
   });
   box.innerHTML = svg + '</svg>';
   box.append(el('i', 'shapemark'));
@@ -647,7 +647,7 @@ function packShapeMini(q) {
       d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
     });
     box.innerHTML =
-      svg + '<path d="' + d + '" fill="none" stroke="#e8c547" stroke-width="1.6" ' +
+      svg + '<path d="' + d + '" fill="none" stroke="#e9b949" stroke-width="1.6" ' +
       'vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
   } catch (e) {
     quiet(e);

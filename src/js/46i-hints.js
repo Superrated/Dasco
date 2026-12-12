@@ -82,19 +82,19 @@ const SGT_HINTS = {
   ],
   vox: [
     ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
-    ['📂 USE A FILE', '📂 USE A FILE: a vocal from your phone or your library instead of singing.'],
-    ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
+    ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
+    ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   mix: [
     ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
   ],
   sample: [
-    ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
-    ['CRATE', 'CRATE picks which records you dig in.'],
+    ['💿 DIG', '💿 DIG pulls a loop from an old record.'],
+    ['DISCO & BOOGIE', 'The crate button picks which records you dig in.'],
     ['MY SONG', 'MY SONG: sample your own groove.'],
-    ['WAV FILE', 'WAV FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ADJUST fine-tunes.'],
-    ['SAVED', 'SAVED holds the loops you kept.']
+    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ADJUST fine-tunes.'],
+    ['MY LOOPS', 'MY LOOPS holds the loops you kept.']
   ],
 };
 const HINT_SEEN = 'dd_hints',

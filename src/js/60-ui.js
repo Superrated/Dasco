@@ -227,7 +227,7 @@ function buildUI() {
 }
 const FXN = ['fl', 'ph', 'fi', 'ec', 'rv'];
 const FXL = { fl: 'FLANGER', ph: 'PHASER', fi: 'FILTER', ec: 'ECHO', rv: 'REVERB' };
-const FXC = { fl: '#2fa89a', ph: '#a297e0', fi: '#e8c547', ec: '#e4572e', rv: '#a7c957' };
+const FXC = { fl: '#2fa89a', ph: '#a297e0', fi: '#e9b949', ec: '#e4572e', rv: '#a7c957' };
 function buildPads() {
   const pads = $('#pads');
   pads.textContent = '';
@@ -382,13 +382,13 @@ let bgDrawn = false,
    A cream ball with a thin dark grid of mirror tiles (rows narrower toward the poles, columns curving round), a flat darker crescent
    on the lower right for shape, every column of tiles in one of the app's six colours, and one gold four-point sparkle.
    g = 2d context, (cx, cy) centre, R radius, rot = turn in radians (the grid turns slowly), rows = tile rows pole to pole. */
-const BALL_COLS = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'];
+const BALL_COLS = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8'];
 function drawDiscoBall(g, cx, cy, R, rot, rows) {
   const N = Math.max(8, Math.round((rows || 14) * 0.45)),
     ink = '#261a1f',
     cream = '#f3e6d0',
     shade = '#d8c7a8',
-    gold = '#e8c547',
+    gold = '#e9b949',
     lw = Math.max(0.9, R * 0.026),
     tw = Math.PI / N,
     P = (a, o) => [cx + R * Math.cos(a) * Math.sin(o), cy - R * Math.sin(a)];
@@ -476,7 +476,7 @@ function drawBg(now) {
     const cx = w / 2,
       cy = -h * 0.08,
       R = Math.hypot(w, h) * 1.2,
-      cols = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8'];
+      cols = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8'];
     for (let i = 0; i < 36; i++) {
       const a0 = Math.PI * (0.08 + (0.84 * i) / 36),
         a1 = a0 + (Math.PI * 0.84) / 72;

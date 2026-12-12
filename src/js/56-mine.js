@@ -1527,7 +1527,7 @@ function mineWrite(b, p) {
           },
           lp ? 'on' : ''
         ),
-        ...(p === 'keys' ? [btn('🎹 VOICING', () => { const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'], TK=[null,null,'arch','rise','fall','wave'], cur=S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0, n=(cur+1)%SH.length; S.parallel=n===1; S.keysTop=TK[n]; saveSoon(); regen('keys'); toast('Voicing: '+SH[n]); redraw(); })] : []), btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))), btn('🎤 HUM', () => humSheet(p === 'bass' ? 'bass' : 'lead')), btn('✨ MAGIC', () => { if (O.ev) O.ev = O.ev.filter(() => p !== 'keys' || Math.random() > 0.15).map(e => Math.random() < 0.2 ? [e[0], Math.max(0, Math.min(p === 'keys' ? 2 : 7, e[1] + (Math.random() < 0.5 ? -1 : 1))), e[2], e[3]] : e); commit(); toast('✨ Magic variation applied'); }),
+        ...(p === 'keys' ? [btn('🎹 VOICING', () => { const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'], TK=[null,null,'arch','rise','fall','wave'], cur=S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0, n=(cur+1)%SH.length; S.parallel=n===1; S.keysTop=TK[n]; saveSoon(); regen('keys'); toast('Voicing: '+SH[n]); redraw(); })] : []), btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))), btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')), btn('✨ MAGIC', () => { if (O.ev) O.ev = O.ev.filter(() => p !== 'keys' || Math.random() > 0.15).map(e => Math.random() < 0.2 ? [e[0], Math.max(0, Math.min(p === 'keys' ? 2 : 7, e[1] + (Math.random() < 0.5 ? -1 : 1))), e[2], e[3]] : e); commit(); toast('✨ Magic variation applied'); }),
         btn(
           'DONE',
           () => {

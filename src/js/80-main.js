@@ -281,8 +281,7 @@ function installRow() {
           row(btn('DONE', closeSheet, 'gold'))
         );
       });
-    },
-    'gold'
+    }
   );
   return row(b);
 }

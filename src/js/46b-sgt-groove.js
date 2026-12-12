@@ -218,6 +218,6 @@ function drawSgt() {
   g.closePath();
   g.fill();
   g.fillRect(14 * k, 24 * k, 52 * k, 5 * k);
-  C(40, 19, 4, '#e8c547');
+  C(40, 19, 4, '#e9b949');
   g.restore();
 }

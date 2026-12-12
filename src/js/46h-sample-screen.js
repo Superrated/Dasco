@@ -104,16 +104,29 @@ function smpTop(p) {
     if (pk === 'rec') {
       const big = act('', digGo, 'kgo kbig kdig' + (SMP ? '' : ' nosmp'));
       big.append(
-        el('b', '', S.digging ? 'DIGGING…' : '💿 DIG A RECORD'),
+        el('b', '', S.digging ? 'DIGGING…' : '💿 DIG'),
         el('small', '', 'from the ' + digCrateName() + ' crate')
       );
       R.push(rowOf('digrow' + (SMP ? '' : ' nosmp'), big));
       R.push(
         rowOf(
-          'optrow',
-          act('CRATE: ' + digCrateName() + ' ▾', () => digCrateSheet(redo), 'kset')
+          'optrow craterow',
+          el('span', 'olab', 'crate:'),
+          act(digCrateName() + ' ▾', () => digCrateSheet(redo), 'kset ksmall')
         )
       );
+      const dh = el('div', 'dighint');
+      dh.append(
+        el('b', '', 'HOW DIGGING WORKS'),
+        el(
+          'small',
+          '',
+          'One tap pulls a random record from the crate and cuts the best loop for your groove. ' +
+            'The original artist is always credited, and the credit travels into your export. ' +
+            'Not feeling it? Dig again, or use your own song, a file, or a saved loop below.'
+        )
+      );
+      R.push(dh);
     } else
       R.push(
         rowOf(
@@ -133,8 +146,8 @@ function smpTop(p) {
         'optrow orow',
         el('span', 'olab', 'or use:'),
         other('song', 'MY SONG'),
-        other('file', 'WAV FILE'),
-        other('lib', 'SAVED')
+        other('file', 'FILE'),
+        other('lib', 'MY LOOPS')
       )
     );
     if (pk === 'song')

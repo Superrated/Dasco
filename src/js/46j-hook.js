@@ -84,7 +84,7 @@ function sleeveSvg(x) {
   let h = 2166136261;
   for (const ch of nm + (s.bpm || '') + (s.key || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const R = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) / 4294967296),
-    pal = ['#e4572e', '#f3a712', '#e8c547', '#2fa89a', '#a297e0', '#e889a8', '#f3e6d0'],
+    pal = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8', '#f3e6d0'],
     c2 = pal[Math.floor(R() * pal.length)],
     c3 = pal[Math.floor(R() * pal.length)],
     bg = ['#261a1f', '#1d2333', '#2b1630', '#14241f'][Math.floor(R() * 4)],
