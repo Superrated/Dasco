@@ -835,7 +835,7 @@ function drawKnobs(p) {
       saveSoon();
     });
     tools.append(sb);
-    /* v1.736 COLOUR: one dial for the whole band's chord colour */
+    /* v1.737 COLOUR: one dial for the whole band's chord colour */
     {
       const cur = () => Math.max(0, COLOURS.indexOf(chordColour())),
         cc = kchip(
@@ -1504,7 +1504,7 @@ function kchip(kind, cap, val, fn, on) {
   b.addEventListener('click', fn);
   return b;
 }
-/* v1.736 FOLLOW chip: AS WRITTEN (the old sound) then OFF/HOME/SCALE/SNAP/CHORD, one tap each,
+/* v1.737 FOLLOW chip: AS WRITTEN (the old sound) then OFF/HOME/SCALE/SNAP/CHORD, one tap each,
    Sgt. Groove says what changed so you hear the difference while it plays */
 function followChip(p, who) {
   const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
@@ -1565,13 +1565,13 @@ function preview(c) {
     r.classList.add('rows');
     (c.p === 'perc'
       ? /* v1.433 one row per instrument that plays (high and low drum apart), so a sparse card still shows its rhythm */
-        (R => (R.length ? R : R.concat([['HI', e => e.hi]])))(
+        (R => (R.length ? R : R.concat([['C', e => e.hi]])))(
           [
-            ['HI', e => e.hi],
-            ['LO', e => e.lo],
-            ['BELL', e => e.cb],
-            ['SHAKE', e => e.sh],
-            ['TAMB', e => e.tb]
+            ['H', e => e.hi],
+            ['L', e => e.lo],
+            ['B', e => e.cb],
+            ['S', e => e.sh],
+            ['T', e => e.tb]
           ].filter(([, f]) => pat.slice(0, 32).some(e => e && f(e)))
         )
       : [
@@ -1584,7 +1584,6 @@ function preview(c) {
         /* v1.433 Wim: percussion cards showed too little. Their parts are two or four bars and only bar 1 was drawn; now two bars */
         N = c.p === 'perc' ? 32 : 16;
       if (N > 16) row.classList.add('w32');
-      row.append(el('small', 'wlab', l)); /* batch 2: row labels were built, never shown */
       for (let s = 0; s < N; s++) {
         const v = pat[s] ? f(pat[s]) || 0 : 0,
           i = el('i');

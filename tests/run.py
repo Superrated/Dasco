@@ -607,49 +607,6 @@ async def parts_fit_together(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def hook_space_fit_grown(b, url):
-    """Batch 2 + FIT + GROWN: hook deals hold a MELODY/LINE and a GROWN card, at most
-    one ARP and two stab/call; perc deals spread families; preview rows are labelled;
-    FIT cycles OFF/GENTLE/TIGHT/OFF restoring the card exactly; GROWN re-grows."""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{let sd0=4242;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
-      ensureAudio();const o={mel:0,grown:0,arpBad:0,stabBad:0,percBad:0,deals:0,rest:0};
-      for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealFit(q)[0]);
-      for(let g=0;g<25;g++){const cs=dealFit('lead');o.deals++;
-        const roles=cs.map(dealHookRole);
-        if(roles.some(x=>x==='MELODY'||x==='LINE'))o.mel++;
-        if(cs.some(c=>c.title==='GROWN'))o.grown++;
-        if(roles.filter(x=>x==='ARP').length>1)o.arpBad++;
-        if(roles.filter(x=>x==='STAB'||x==='CALL').length>2)o.stabBad++;
-        if(cs.some(c=>c.f&&c.f.restBar!=null))o.rest++;
-        const pc=dealFit('perc'),fams=pc.map(percFamily);
-        if(fams.some(f=>fams.filter(x=>x===f).length>2))o.percBad++}
-      goStep(WALK.indexOf('drums'));await new Promise(r=>setTimeout(r,150));
-      o.labels=[...document.querySelectorAll('.wlab')].map(x=>x.textContent);
-      goStep(WALK.indexOf('lead'));await new Promise(r=>setTimeout(r,150));
-      let cs=S.walk.cards.lead,g=cs.find(c=>c.f&&c.f.grown);for(let k=0;!g&&k<10;k++){cs=dealFit('lead');g=cs.find(c=>c.f&&c.f.grown)}g=g||cs[0];
-      applyCard(g);stop();const ev0=JSON.stringify(g.f.hookEv||null);
-      if(g.f.grown){S.qCard=null;S.walk.cur.lead=g;grownRegrow(g);stop();o.regrown=JSON.stringify(g.f.hookEv)!==ev0;o.kept=!!S.players.lead.kept}
-      const before=JSON.stringify(S.players.lead.pat);
-      fitCycle();o.amt1=S.players.lead.spec.fitAmt;fitCycle();o.amt2=S.players.lead.spec.fitAmt;
-      o.tightNotes=S.players.lead.pat.filter(Boolean).length;
-      fitCycle();o.amt0=S.players.lead.spec.fitAmt||0;
-      o.restored=JSON.stringify(S.players.lead.pat)===before;
-      o.fitBtn=document.querySelector('#wfit').textContent;
-      S.loop8=true;const lp=patFor('lead'),a=phrase8Pat('lead',lp,5),b2=phrase8Pat('lead',lp,5);
-      o.phraseSame=a===b2;o.phraseFirst=phrase8Pat('lead',lp,1)===lp;
-      o.loopBtn=document.querySelector('#wloop').textContent;S.loop8=false;stop();return o}''')
-    check(r['mel'] == r['deals'], f"every hook deal holds a melody/line: {r}")
-    check(r['grown'] >= 20, f"GROWN in the deal: {r}")
-    check(not r['arpBad'] and not r['stabBad'] and not r['percBad'], f"quotas: {r}")
-    check(r['rest'] >= 5, f"rest-bar cards dealt: {r}")
-    check(any(x in r['labels'] for x in ('KICK','SNARE','HATS')), f"preview labels: {r['labels']}")
-    check(r.get('regrown') and r.get('kept'), f"grown re-grows, kept editable: {r}")
-    check(r['phraseSame'] and r['phraseFirst'], f"8-bar phrase deterministic, first half as written: {r}")
-    check(r['amt1'] == 1 and r['amt2'] == 2 and r['amt0'] == 0 and r['restored'], f"FIT cycle restores exactly: {r}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-@test
 async def parts_play_in_different_places(b, url):
     """v1.004 (checked against how disco records are arranged): string chords move above the guitar, a string hit waits when the hook plays a note
     in its register, a ringing guitar chord turns into a chop where the chords stab, the chord knobs reach all 4 bars, and a pushed chord card
@@ -887,6 +844,55 @@ async def pack_moves(b, url):
     check(M['cosmic']['stag'] >= 1, f"cosmic {M['cosmic']}")
     check(all(v['move'] >= 1 for v in M.values()), f"moves {M}")
     check(not pg.errs, pg.errs)
+
+
+@test
+async def song_master_finish(b, url):
+    """Batch 3: master six sliders (+VINTAGE) reach the master chain with centre detent; no presets;
+    HEAR THE MOVES plays the pack's major moves 4 bars each, named, and stops on reselect;
+    LENGTH has no duplicate button; edit-tile NEXT walks every door, DONE is gold."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      setPack('paris');enterTrack();S.songView='mix';songTabsUI();refresh();await w(200);
+      o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).join(',');
+      o.presets=typeof MST_PRE;
+      const set=(k,v)=>{const i=document.querySelector('[data-mst="'+k+'"]');i.value=v;i.dispatchEvent(new Event('input'))};
+      set('bass',0.9);set('air',0.1);set('width',0.8);set('loud',0.52);await w(150);
+      o.mst=[mst('bass'),mst('air'),mst('width'),mst('loud')];
+      o.nodes=[M.mBass&&M.mBass.gain.value>2,M.air&&M.air.gain.value<-8,M.widen&&M.widen.gain.value>0.45];
+      o.chip=document.querySelector('.mxmute').textContent;
+      songStartSheet(1);await w(300);
+      o.moves=packMovesList().map(x=>x.label);
+      document.querySelector('.hearmoves').click();await w(600);
+      o.hm=[HM.on,S.playing,document.querySelector('.hearmoves b').textContent];
+      hearMovesNext();await w(600);
+      o.hm2=[HM.i,document.querySelector('.hearmoves b').textContent];
+      const other=[...document.querySelectorAll('.sscard')].find(c=>!c.classList.contains('on'));
+      if(other)other.click();await w(300);
+      o.hmStop=HM.on;
+      songStartSheet(2);await w(300);
+      o.len=[document.querySelectorAll('.sslength').length,
+        [...document.querySelectorAll('button')].filter(x=>/^LENGTH:/.test(x.textContent)).length];
+      S.songView='arr';songTabsUI();refresh();tileSheet();await w(300);
+      const seen=[];
+      for(let n=0;n<16;n++){seen.push(S.tileTab||'main');
+        const nx=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent.startsWith('NEXT:'));
+        if(!nx)break;nx.click();await w(50)}
+      o.walk=seen;
+      o.done=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent==='DONE').className;
+      closeSheet();stop();return o}''')
+    check(r['sliders'] == 'loud,bass,air,width,pump,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
+    check(r['mst'] == [0.9, 0.1, 0.8, 0.5] and all(r['nodes']), f"sliders reach the chain, centre detent: {r}")
+    check('·' in r['chip'], f"ON/OFF names its tile: {r['chip']}")
+    check(len(r['moves']) >= 3 and any('DROP' in m for m in r['moves']), f"major moves listed: {r['moves']}")
+    check(r['hm'][0] and r['hm'][1] and 'HEAR THE MOVES' not in r['hm'][2], f"hear moves plays named: {r['hm']}")
+    check(r['hm2'][0] == 1 and r['hm2'][1] != r['hm'][2], f"label advances: {r['hm2']}")
+    check(r['hmStop'] is False, 'reselect stops the check')
+    check(r['len'] == [8, 0], f"length rows, no duplicate: {r['len']}")
+    check(len(set(r['walk'][:15])) == 15 and r['walk'][15] == 'main', f"NEXT walks every door: {r['walk']}")
+    check(r['done'] == 'gold', 'DONE is the gold primary')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def palette_follow_colour(b, url):

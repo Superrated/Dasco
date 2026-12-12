@@ -1315,7 +1315,7 @@ function tileEditor(box) {
         blkRedo();
       })
     );
-  /* v1.736 NEXT walks every door in order and names where it goes (it used to skip nine groups);
+  /* v1.737 NEXT walks every door in order and names where it goes (it used to skip nine groups);
      DONE is the gold primary: it is the way out */
   const order = ['main', 'moves', 'solo', 'vox', 'hook', 'filt', 'fx', 'party', 'bass', 'drums', 'build', 'end', 'trans', 'key', 'rep'],
     nxt = order[(order.indexOf(g) + 1) % order.length],

@@ -180,7 +180,7 @@ function songStartDraw(b, step) {
   });
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
-  /* v1.736 no duplicate LENGTH button: the list above is the length picker */
+  /* v1.737 no duplicate LENGTH button: the list above is the length picker */
   ft.append(
     row(btn('⚙ PACK DETAILS', () => packSheet())),
     row(

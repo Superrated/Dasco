@@ -727,7 +727,7 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  /* v1.490 the one mixer; v1.736 under it the master: six sliders (no presets, dropped v1.703),
+  /* v1.490 the one mixer; v1.737 under it the master: six sliders (no presets, dropped v1.703),
      BASS/AIR/WIDTH reachable again instead of frozen at whatever an old preset left behind */
   const board = el('div', 'mxwrap');
   mixBoard(board, { song: true, noReset: true, redraw: () => songViewDraw() });

@@ -234,7 +234,7 @@ function gtrFrag(ci, sus) {
     quiet(e);
   }
   const rp = (S.key + CH[ci].off) % 12,
-    /* v1.736 the guitar shape wears the band colour too (triads chop triads, six chops 6/9) */
+    /* v1.737 the guitar shape wears the band colour too (triads chop triads, six chops 6/9) */
     iv = colourIntervals(ci).slice(),
     pcs = iv.map(t => (rp + t) % 12);
   if (sus) {
@@ -1175,7 +1175,7 @@ function leadNote(t, m, len, slide, op) {
    nine: the long note is the chord's ninth where that note is in the key, and the nearest chord note where it is not
    and whatever comes out a half step above a note of the chord that is sounding drops onto that chord note */
 function hsPitch(e, ci, nci) {
-  /* v1.736 FOLLOW for the string line: default is the written line below, unchanged */
+  /* v1.737 FOLLOW for the string line: default is the written line below, unchanged */
   const mode = followMode('hstr');
   if (!mode) return hsPitchRaw(e, ci, nci);
   if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
@@ -1237,7 +1237,7 @@ function hsPitchRaw(e, ci, nci) {
   return out;
 }
 function hsNote(t, m, len, slide, vel) {
-  /* v1.736 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
+  /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
   m =
     (['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);

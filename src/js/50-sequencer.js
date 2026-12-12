@@ -723,7 +723,7 @@ function setCi(x) {
     /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds */
     x.kci = 14;
   }
-  /* v1.736 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
+  /* v1.737 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
   x.slot = x.ci === slotAt(x.bar) || (splitBar(x.bar % 4) && x.bs >= 8) ? slotIx(x.bar, x.bs) : null;
   x.nslot = slotIx(x.bar + 1, 0);
   if (S.turnaround && x.bar % 8 === 7) x.slot = null;
@@ -883,7 +883,7 @@ function schedStep(t) {
   };
   x.pat = p => {
     const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
-    return track && b && b.halfShift === p ? halfShifted(L) : track ? L : phrase8Pat(p, L, x.bar);
+    return track && b && b.halfShift === p ? halfShifted(L) : L;
   };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
@@ -1401,7 +1401,7 @@ const PLAY = {
         }
       }
     } else m = snap(bassRoot(cc) + e.off);
-    /* v1.736 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
+    /* v1.737 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
     if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) m += slashDelta(cc, push ? x.nslot : x.slot);
     /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
     if (
@@ -1754,7 +1754,7 @@ const PLAY = {
           }
         }
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
-        /* v1.736 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
+        /* v1.737 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
         if (followMode('lead')) {
           const rd = CH[x.ci].off - CH[S.slots[0]].off,
             m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
@@ -2690,7 +2690,7 @@ function hookSimple() {
   return out;
 }
 /* the pitch of one hook note, the way the hook's own player works it out (without its per-note touches).
-   v1.736 FOLLOW wraps it, so the dealer (dealNotes) scores the hook as it will actually sound. */
+   v1.737 FOLLOW wraps it, so the dealer (dealNotes) scores the hook as it will actually sound. */
 function hookPitchOf(e, ci, s) {
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;

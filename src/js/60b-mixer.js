@@ -153,7 +153,7 @@ function mixBoard(box, o) {
           })
         : el('span'),
       mu = mu0,
-      /* v1.736 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
+      /* v1.737 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
       m = btn(song ? (mu ? 'OFF' : 'ON') + ' · ' + tileNameOf(S.blk) : 'M', () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
     if (song && !mu) m.classList.add('mxon');

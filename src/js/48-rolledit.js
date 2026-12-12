@@ -58,7 +58,7 @@ const CH_MOOD = [
   'fifths pull',
   'turnaround'
 ];
-/* v1.736 grouped picker: IN KEY / BORROWED / PULLS TO, roman numeral + mood, tap to hear.
+/* v1.737 grouped picker: IN KEY / BORROWED / PULLS TO, roman numeral + mood, tap to hear.
    Borrowed chords bring a note or two from outside the key on purpose; pulls-to chords
    lean into the next chord. Slash bass for this slot sits under the grid. */
 function slotSheet(k, after) {

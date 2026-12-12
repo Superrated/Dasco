@@ -194,7 +194,7 @@ function songTilesBuild() {
       i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
       parts.append(i);
     });
-    /* v1.736 one plain line in the tile's empty middle, from the same plan the skyline draws */
+    /* v1.737 one plain line in the tile's empty middle, from the same plan the skyline draws */
     const P = tilePlanAt(r.k, r.at);
     let say = '';
     if (P && P.length) {
@@ -465,7 +465,7 @@ function audPlay(m) {
   }
   songJump(i, { fromBar: 4, bars: 8 });
 }
-/* v1.736 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
+/* v1.737 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
    One tap plays each move as a 4-bar loop in song order, named big on the button while it plays;
    tap again (or pick another pack, or close) to stop. A check, not the song: selection is unchanged
    and TO THE SONG still starts the song. Moves are read from the pack + the real plan (tileMoves),
@@ -693,7 +693,7 @@ function packSheet() {
       head,
       el('p', 'pkdesc', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
-    /* v1.736 one grid of all 11 packs (the style row above it only duplicated these tiles);
+    /* v1.737 one grid of all 11 packs (the style row above it only duplicated these tiles);
        each tile shows its shape and says in plain words what kind of song it makes */
     const grid = el('div', 'packgrid');
     PACKS.forEach((q, qi) => {

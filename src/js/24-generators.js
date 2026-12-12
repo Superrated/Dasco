@@ -259,22 +259,6 @@ const GEN = {
     }
     /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
     const sp = spec('lead');
-    /* GROWN: a hook grown from this bassline, kept as written events in the spec
-       ([step, chord note, length, flags, scale-step offset]) so it saves, edits and
-       replays like a card. restBar: a dealt variant with bar 2 or 4 left empty. */
-    if (sp && sp.hookEv) {
-      p.length = 64;
-      p.fill(null);
-      sp.hookEv.forEach(([s, i, len, fl, sd]) => {
-        if (s < 0 || s >= 64 || (sp.restBar != null && Math.floor(s / 16) === sp.restBar)) return;
-        const e = { c: i, len: len || 1 };
-        if (sd) e.sd = sd;
-        if (fl && fl.includes('a')) e.acc = 1;
-        if (fl && fl.includes('s')) e.slide = 1;
-        p[s] = e;
-      });
-      return p;
-    }
     if (sp && sp.hook != null) {
       const H = hookOf(sp);
       if (H.ev.some(e => e[0] >= 32) || (H.bars && H.bars < 4)) {
@@ -295,15 +279,6 @@ const GEN = {
         if (fl && fl.includes('a')) e.acc = 1;
         p[s] = e;
       });
-      if (sp.restBar != null) {
-        if (p.length < 64) {
-          const q = Array(64).fill(null);
-          for (let s = 0; s < 64; s++) q[s] = p[s % p.length] ? { ...p[s % p.length] } : null;
-          p.length = 0;
-          p.push(...q);
-        }
-        for (let s = sp.restBar * 16; s < sp.restBar * 16 + 16; s++) p[s] = null;
-      }
       return p;
     }
     const mo = sp && sp.mo != null ? MOTIFS[sp.mo] : pick(r, MOTIFS),
@@ -681,7 +656,7 @@ function hookAnswer(ev, H) {
 }
 const leadBase = () => pcNear(S.key, 57);
 function chordTone(ci, c, base) {
-  /* v1.736 the hook's chord tones wear the band colour: triads land on 1-3-5-9, six on 1-3-6-9 */
+  /* v1.737 the hook's chord tones wear the band colour: triads land on 1-3-5-9, six on 1-3-6-9 */
   const col = typeof chordColour === 'function' ? chordColour() : 'nine',
     C = CH[ci],
     t =

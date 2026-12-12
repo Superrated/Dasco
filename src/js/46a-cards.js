@@ -192,12 +192,12 @@ function vibePick() {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
     /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
        the scale is not dealt in that key (MIDNIGHT SOUL and COSMIC SIXTH clashed with the guitar and strings in major and dorian) */
-    /* v1.736 the guard reads the chord itself, not its index: a fixed shape landing 3+ notes
+    /* v1.737 the guard reads the chord itself, not its index: a fixed shape landing 3+ notes
        outside the scale is not dealt here; borrowed colour (1-2 outside) and the PULLS TO
        chords (I9/II9/iiø, outside on purpose) deal fine */
     const clash = v.c.some(i => chordGroup(i) !== 'pulls' && chordOutside(i) >= 3);
     if (clash) return 0;
-    /* v1.736 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
+    /* v1.737 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
        Two-chord shuttles deal a little more often than four-chord journeys */
     const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
     return (k + 3) * stay * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1);
@@ -275,7 +275,7 @@ VIBES.push(
   { n: 'CLAV STRUT', s: 'i sus – IV13 – iv – V7', c: [7, 8, 13, 10] },
   { n: 'HOUSE PIANO', s: 'VI6 – VII – i – i sus', c: [9, 5, 0, 7] }
 );
-/* v1.736 PALETTE cards: the new chords, and corpus shuttles (stay on two chords, colour does
+/* v1.737 PALETTE cards: the new chords, and corpus shuttles (stay on two chords, colour does
    the moving). col/rate/slash ride on the card: colour, 2-bars-each, slash bass per slot. */
 VIBES.push(
   { n: 'PHILLY FALL', s: 'i – VII maj9 – VI – V7', c: [0, 15, 4, 10] },
@@ -710,9 +710,9 @@ function card(p, free) {
       house = wid === 'french' || wid === 'ny';
     c.f = {
       chords: v.c,
-      /* v1.736 house holds chords longer: 2 bars each dealt more in house worlds */
+      /* v1.737 house holds chords longer: 2 bars each dealt more in house worlds */
       rate: v.rate || (!v.c.some((x, i) => x === v.c[(i + 1) % 4]) && Math.random() < (house ? 0.55 : 0.3) ? 2 : 1),
-      /* v1.736 slash bass dealt now and then: the bass sits on the 3rd or 7th of a later slot */
+      /* v1.737 slash bass dealt now and then: the bass sits on the 3rd or 7th of a later slot */
       slash: v.slash || (Math.random() < 0.12 ? [null, null, rnd([1, 1, 3]), rnd([null, 1])] : [null, null, null, null]),
       l: keysDealL(c.snd)
     };
@@ -736,7 +736,7 @@ function card(p, free) {
       /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
       if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
-      /* v1.736 COLOUR by world (corpus): house = 9ths/quartal/sus, live disco = triads/6-9,
+      /* v1.737 COLOUR by world (corpus): house = 9ths/quartal/sus, live disco = triads/6-9,
          boogie = 13ths/9sus. The card's own colour (shuttle cards) wins. Band-wide from here. */
       const wcol = (pairs, r) => {
         for (const [w, name] of pairs) if ((r -= w) < 0) return name;
@@ -825,7 +825,7 @@ function card(p, free) {
       ' · ' +
       (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
   } else if (p === 'lead') {
-    const k = free && Math.random() < 0.15 ? 'arp' : 'riff'; /* batch 2: SPACE ARP was 20% of the pool */
+    const k = free && Math.random() < 0.3 ? 'arp' : 'riff'; /* v1.110 the ACID LINE card is dropped (Wim) */
     c.dens = 0.45;
     if (k === 'riff') {
       /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);
@@ -845,9 +845,7 @@ function card(p, free) {
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
-          /* batch 2: MELODY/LINE were 4.5% of candidates; LINE hooks rated +0.41 stars */
-          const rw = { MELODY: 0.75, LINE: 0.9, ARP: 0.45, CHOP: 0.65, STAB: 0.8, CALL: 0.9, PIANO: 0.8 }[H.r] ?? 1;
-          return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
+          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
@@ -959,8 +957,7 @@ function applyCard(c) {
     S.swing = DRUM_ALL[c.f.tpl].sw;
   if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
   setSnd(c.p, c.snd);
-  regen(c.p);
-  if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */
+  regen(c.p); /* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
   if (false) {
   } else {
     S.walk.cur[c.p] = c;
@@ -1035,10 +1032,6 @@ function pickCard(c) {
   if (S.players[c.p] && S.players[c.p].mute) {
     S.players[c.p].mute = false;
     dirty();
-  }
-  if (again && c.f && c.f.grown && !S.wTweak) {
-    grownRegrow(c);
-    return;
   }
   if (again) {
     S.wTweak = true;
