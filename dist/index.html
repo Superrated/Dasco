@@ -3861,8 +3861,8 @@ details.adv summary {
     grid-row: 2;
     gap: 10px;
   }
-#blkPanel,
-#tileEd {
+  #blkPanel,
+  #tileEd {
     grid-column: 2;
     grid-row: 1/3;
     overflow: hidden;
@@ -4612,8 +4612,9 @@ details.adv summary {
   border-color: #e9b949;
   color: #e9b949;
 }
-@media (max-height: 720px) and (max-width: 560px) {#blkPanel .bsopts p.minehint,
-#tileEd .bsopts p.minehint {
+@media (max-height: 720px) and (max-width: 560px) {
+  #blkPanel .bsopts p.minehint,
+  #tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -4655,8 +4656,8 @@ details.adv summary {
     justify-content: center;
     gap: 4px;
   }
-#blkPanel .bsopts p.minehint,
-#tileEd .bsopts p.minehint {
+  #blkPanel .bsopts p.minehint,
+  #tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -5348,8 +5349,7 @@ details.adv summary {
 /* C4 four doors,
 then the groups behind a door */
 #blkPanel .bsdoors,
-then the groups behind a door */
-#tileEd .bsdoors {
+then the groups behind a door */ #tileEd .bsdoors {
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important; /* v1.431 PACK is the fifth door */
 }
 #blkPanel .bsdoors button,
@@ -5808,8 +5808,15 @@ header:has(#bMark:not([hidden])) #ball {
 }
 
 /* v1.1 what's new */
-.newlist p{margin:0 0 7px;font-size:13px;line-height:1.35}
-.newlist b{color:var(--gold,#e8c547);letter-spacing:.05em}
+.newlist p {
+  margin: 0 0 7px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.newlist b {
+  color: var(--gold, #e8c547);
+  letter-spacing: 0.05em;
+}
 
 /* v1.135 the trick chips on a pack card: small, one line */
 .pkmini {
@@ -6185,9 +6192,13 @@ header #bMenu {
   grid-column: 1 / -1;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 4px 0 var(--c), 0 0 0 2px #e9b949;
+  box-shadow:
+    inset 0 4px 0 var(--c),
+    0 0 0 2px #e9b949;
 }
-.wcard.wsing b { font-size: inherit; }
+.wcard.wsing b {
+  font-size: inherit;
+}
 .wcard.wvmore {
   grid-column: 1 / -1;
 }
@@ -6206,7 +6217,9 @@ header #bMenu {
   text-align: center;
   min-height: 2.6em;
 }
-#wcards:not(:has(.wvmore.on)) .wcard.wsing { grid-row: auto; }
+#wcards:not(:has(.wvmore.on)) .wcard.wsing {
+  grid-row: auto;
+}
 /* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
 .wcard.wvfile,
 .wcard.wvskip {
@@ -6911,67 +6924,456 @@ button.danger.libsure {
 }
 
 /* v1.540 UI audit P1: sheet footers stick, song view scrolls as fallback */
-#box { overflow-y: auto; }
-#box > .row:last-child { position: sticky; bottom: 0; background: var(--panel, #1d1316); padding: 6px 0; z-index: 2; }
-#songView { overflow-y: auto; }
+#box {
+  overflow-y: auto;
+}
+#box > .row:last-child {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel, #1d1316);
+  padding: 6px 0;
+  z-index: 2;
+}
+#songView {
+  overflow-y: auto;
+}
 
 /* v1.557 Wim: BUILD/SONG too small on the new UI */
-#modes button { min-height: 52px; padding: 12px 22px; font-size: 15px; letter-spacing: .08em; }
+#modes button {
+  min-height: 52px;
+  padding: 12px 22px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
 
 /* v1.558 UI P1 grouped: bigger cards, finish input stays visible above keyboard */
-.card { min-height: 64px; }
-input[type="text"] { scroll-margin-bottom: 120px; }
-#bMark { display: none !important; }
-header button { font-size: 13px; }
-#bPlay, #bSave { font-size: 15px; }
-#sheet .box { min-height: 100dvh; max-height: 100dvh; border-radius: 0; }
-#sheet .box { display: flex; flex-direction: column; }
-#sheet .box .row { flex: 1; align-items: stretch; }
-#sheet .box .row button { height: 100%; }
-.card { width: 100%; }
-@keyframes ballspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-#welcome .wlball { animation: ballspin 12s linear infinite; }
-#wcards .wcard { grid-column: 1 / -1 !important; width: 100% !important; min-height: 64px !important; }
-#wcards .wcard.wsing { min-height: 64px !important; }
-#wcards .wcard.wsing { border-color: #e8c832 !important; }
-#sheet .box .row { flex: none !important; }
-#sheet .box .row button { height: auto !important; }
-#wcards .wcard { grid-column: auto !important; width: auto !important; min-height: 64px !important; }
-#wcards .wcard.wsing, #wcards .wcard.wvfile, #wcards .wcard.wvdig, #wcards .wcard.wvskip { grid-column: 1 / -1 !important; width: 100% !important; }
-#sheet .box { display: block !important; }
-#sheet input[type="text"] { height: 56px !important; min-height: 56px !important; flex: none !important; }
-#sheet .box button { min-height: 52px; }
-#wcards .wcard b { font-family: inherit; }
-.wcard { min-height: 64px; }
-#sheet .box { min-height: 100dvh; }
-#sheet .box button { min-height: 56px; font-size: 15px; }
-#sheet .box .gold { background: #e8c832 !important; color: #111 !important; }
-#sheet .box .prec { border-color: #e0653a !important; color: #ff8a5c !important; }
-.mpad { min-height: 76px !important; }
-input[type="range"] { height: 44px; }
-.bstabs button { min-height: 56px; font-size: 15px; }
-.blk, .tile { min-height: 72px; font-size: 15px; }
-.minebox { min-height: 100dvh; }
-.minebox button { min-height: 60px; }
-.mpad[data-k="0"] { border-color: #ffd23f; }
-.mpad { font-weight: 700; }
-.minebox { display: flex; flex-direction: column; }
-.minebox .mpad { flex: 1; min-height: 84px; }
-.minefoot { position: sticky; bottom: 0; background: #1a1210; padding: 8px 0; }
-.mpad { border-width: 2px; }
-.minebox .row { gap: 8px; }
-.minebox .row button { flex: 1; }
-.mladder button.rootnote { border: 3px solid #ffd23f; }
-.mladder button.chordnote { filter: brightness(1.25); }
-.mladder button.passingnote { opacity: .65; }
-.mladder button.rootnote { border: 3px solid #ffd23f !important; color: #ffd23f !important; }
-.minebox .row { margin: 6px 0; }
-.minebox .row button { min-height: 52px; font-size: 14px; }
-input[type="range"] { width: 100%; }
-.bstabs { gap: 8px; }
-.minebox .mladder button { min-height: 64px; }
-.minebox .row { border-top: 1px solid #ffffff22; padding-top: 6px; }
-.energybar{height:10px;background:#222;border-radius:5px;overflow:hidden;margin:6px 0}.energybar i{display:block;height:100%;background:linear-gradient(90deg,#7c4dff,#ffd54f,#ff5252)}
+.card {
+  min-height: 64px;
+}
+input[type='text'] {
+  scroll-margin-bottom: 120px;
+}
+#bMark {
+  display: none !important;
+}
+header button {
+  font-size: 13px;
+}
+#bPlay,
+#bSave {
+  font-size: 15px;
+}
+#sheet .box {
+  min-height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+#sheet .box {
+  display: flex;
+  flex-direction: column;
+}
+#sheet .box .row {
+  flex: 1;
+  align-items: stretch;
+}
+#sheet .box .row button {
+  height: 100%;
+}
+.card {
+  width: 100%;
+}
+@keyframes ballspin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+#welcome .wlball {
+  animation: ballspin 12s linear infinite;
+}
+#wcards .wcard {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-height: 64px !important;
+}
+#wcards .wcard.wsing {
+  min-height: 64px !important;
+}
+#wcards .wcard.wsing {
+  border-color: #e8c832 !important;
+}
+#sheet .box .row {
+  flex: none !important;
+}
+#sheet .box .row button {
+  height: auto !important;
+}
+#wcards .wcard {
+  grid-column: auto !important;
+  width: auto !important;
+  min-height: 64px !important;
+}
+#wcards .wcard.wsing,
+#wcards .wcard.wvfile,
+#wcards .wcard.wvdig,
+#wcards .wcard.wvskip {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+#sheet .box {
+  display: block !important;
+}
+#sheet input[type='text'] {
+  height: 56px !important;
+  min-height: 56px !important;
+  flex: none !important;
+}
+#sheet .box button {
+  min-height: 52px;
+}
+#wcards .wcard b {
+  font-family: inherit;
+}
+.wcard {
+  min-height: 64px;
+}
+#sheet .box {
+  min-height: 100dvh;
+}
+#sheet .box button {
+  min-height: 56px;
+  font-size: 15px;
+}
+#sheet .box .gold {
+  background: #e8c832 !important;
+  color: #111 !important;
+}
+#sheet .box .prec {
+  border-color: #e0653a !important;
+  color: #ff8a5c !important;
+}
+.mpad {
+  min-height: 76px !important;
+}
+input[type='range'] {
+  height: 44px;
+}
+.bstabs button {
+  min-height: 56px;
+  font-size: 15px;
+}
+.blk,
+.tile {
+  min-height: 72px;
+  font-size: 15px;
+}
+.minebox {
+  min-height: 100dvh;
+}
+.minebox button {
+  min-height: 60px;
+}
+.mpad[data-k='0'] {
+  border-color: #ffd23f;
+}
+.mpad {
+  font-weight: 700;
+}
+.minebox {
+  display: flex;
+  flex-direction: column;
+}
+.minebox .mpad {
+  flex: 1;
+  min-height: 84px;
+}
+.minefoot {
+  position: sticky;
+  bottom: 0;
+  background: #1a1210;
+  padding: 8px 0;
+}
+.mpad {
+  border-width: 2px;
+}
+.minebox .row {
+  gap: 8px;
+}
+.minebox .row button {
+  flex: 1;
+}
+.mladder button.rootnote {
+  border: 3px solid #ffd23f;
+}
+.mladder button.chordnote {
+  filter: brightness(1.25);
+}
+.mladder button.passingnote {
+  opacity: 0.65;
+}
+.mladder button.rootnote {
+  border: 3px solid #ffd23f !important;
+  color: #ffd23f !important;
+}
+.minebox .row {
+  margin: 6px 0;
+}
+.minebox .row button {
+  min-height: 52px;
+  font-size: 14px;
+}
+input[type='range'] {
+  width: 100%;
+}
+.bstabs {
+  gap: 8px;
+}
+.minebox .mladder button {
+  min-height: 64px;
+}
+.minebox .row {
+  border-top: 1px solid #ffffff22;
+  padding-top: 6px;
+}
+.energybar {
+  height: 10px;
+  background: #222;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.energybar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7c4dff, #ffd54f, #ff5252);
+}
+
+/* ===== v1.723 song graphics: skylines, song shape, pack + length shapes (scoped to song screens) ===== */
+#blocks .blk {
+  justify-content: flex-start;
+  border-top-width: 5px;
+}
+#blocks .blk .tilesky {
+  display: block;
+  width: 100%;
+  margin-top: auto;
+}
+#blocks .blk .tilesky svg {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+#blocks .blk.now {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+#blkPanel .tilelegend {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  font-size: 10px;
+  gap: 3px;
+  margin: 2px 0;
+}
+#blkPanel .songshape {
+  position: relative;
+  margin: 2px 0 6px;
+  padding: 4px 2px 0;
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#blkPanel .songshape svg {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+#blkPanel .shapemark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gold);
+  border-radius: 1px;
+  pointer-events: none;
+}
+#blkPanel .shapemark.playing {
+  background: var(--ink);
+  box-shadow: 0 0 6px var(--gold);
+}
+#blkPanel .bshead {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+#blkPanel .bshead b {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+#blkPanel .bshead button {
+  flex: 1;
+  min-height: 48px;
+}
+#blkPanel .bshead.brow {
+  margin-top: 6px;
+}
+#blkPanel .bshead.brow button {
+  min-height: 42px;
+  font-size: 12px;
+  padding: 0 2px;
+}
+/* pack cards: the shape is the card, not a footnote */
+#songView.ssv .sscard {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 12px;
+}
+#songView.ssv .sscard.on {
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  color: var(--ink);
+}
+#songView.ssv .sscard.on b {
+  color: var(--gold);
+}
+.ssv .sscard .wprev {
+  margin-top: auto;
+}
+.ssv .sscard .wprev svg {
+  height: 72px;
+}
+.ssv .sscard .pkmini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.ssv .sscard .pkmini span {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--dim);
+}
+/* length: every option shows its song shape */
+#songView.ssv .ssmid {
+  justify-content: flex-start;
+  gap: 6px;
+}
+#songView.ssv .sslength {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 14px;
+  text-align: left;
+  min-height: 0;
+}
+#songView.ssv .sslength.on {
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  color: var(--ink);
+}
+#songView.ssv .sslength.on b {
+  color: var(--gold);
+}
+#songView.ssv .ssltop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+#songView.ssv .ssltime {
+  color: var(--dim);
+  font-size: 14px;
+}
+#songView.ssv .sslstrip svg {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+#songView.ssv .sslength small {
+  color: var(--dim);
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+/* edit tile: skyline header, part chips, DONE always on screen */
+#tileEd .tilesky.big {
+  display: block;
+  margin: 4px 0 8px;
+  padding: 4px 2px 0;
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#tileEd .tilesky.big svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+#tileEd .partchip {
+  display: inline-block;
+  min-width: 15px;
+  padding: 1px 3px;
+  margin-right: 5px;
+  border-radius: 3px;
+  font-style: normal;
+  font-weight: 800;
+  color: #1d1316;
+  text-align: center;
+}
+#tileEd {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 24px);
+}
+#tileEd .bsfoot {
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  background: var(--night);
+  padding: 8px 0 4px;
+}
+#tileEd .bsopts button {
+  min-height: 44px;
+}
+#songView.ssv .sscard .wprev svg {
+  height: 118px;
+}
+#songView.ssv .ssmid {
+  min-height: 0;
+}
+#songView.ssv .sslength {
+  padding: 4px 14px;
+  gap: 2px;
+}
+#songView.ssv .sslstrip svg {
+  height: 15px;
+}
+#songView.ssv .ssltop {
+  font-size: 15px;
+}
+#blkPanel .shapemark {
+  z-index: 2;
+}
+#songView.ssv .sscard .wprev svg {
+  flex: none;
+}
+#songView.ssv .sscard .wprev svg {
+  max-height: none;
+}
+#blkPanel .laddersay { margin: 0 0 6px; font-size: 12px; color: var(--dim); letter-spacing: .04em; }
+#blkPanel .browlab { margin: 8px 0 3px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
+#blkPanel .songshape { cursor: pointer; }
 
 </style>
 </head>
@@ -8452,7 +8854,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.722';
+const VERSION = '1.723';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -15800,7 +16202,9 @@ function blockPlan(k, v) {
   }
   /* v1.185 B: the warm-up blocks (INTRO, RIDE, GROOVE IN) never stand still for 8 bars: halfway, the next part joins */
   if ((k === 0 || k === 1 || k === 8) && P[4] && !P[4].kickOnly && !P[4].hush) {
-    const nx = ['bass', 'perc', 'keys', 'chank'].find(q => !P[4].parts.includes(q) && !(S.players[q] && S.players[q].mute));
+    const nx = ['bass', 'perc', 'keys', 'chank'].find(
+      q => !P[4].parts.includes(q) && !(S.players[q] && S.players[q].mute)
+    );
     if (nx) for (let i = 4; i < 8; i++) if (P[i] && !P[i].parts.includes(nx)) P[i].parts = P[i].parts.concat(nx);
   }
   /* the BASS BREAK has the last word over the pack's own break moves */
@@ -15830,7 +16234,20 @@ function blockPlan(k, v) {
    (1) ONE MOVE AT A TIME per bar, by priority. (2) ENERGY: warm-up/outro blocks carry no hook or strings, the
    verse hook waits for the second half. (3) SUBTRACTION CEILINGS: the break keeps at most bass + one pitched
    voice (hook or chords), strings sit out under a break hook; peak fills only at the phrase ends. */
-const MOVE_PRIO = ['bandStop', 'hush', 'gap8', 'echoOut', 'strRun', 'roll', 'eroll', 'tomFill', 'dub', 'halfTime', 'stab4', 'fill'];
+const MOVE_PRIO = [
+  'bandStop',
+  'hush',
+  'gap8',
+  'echoOut',
+  'strRun',
+  'roll',
+  'eroll',
+  'tomFill',
+  'dub',
+  'halfTime',
+  'stab4',
+  'fill'
+];
 function coherencePass(P, k) {
   const id = BLOCKS[k].id;
   P.forEach((b, i) => {
@@ -15849,7 +16266,16 @@ function coherencePass(P, k) {
       b.strings = false;
       /* v1.523 VERSE B ceiling: max 4 pitched parts, chank sits out so HOOK is the step forward */
       if (b.hook) b.parts = b.parts.filter(p => p !== 'chank');
+      /* v1.723 measured (11 packs, classic, note plan): VERSE B was again denser than HOOK
+         (68-71 vs 61-65 notes/bar) because groove B's drums/keys/perc patterns are busier.
+         Percussion rests the first half and joins with the hook: verse B builds inside itself
+         instead of out-shouting the hook. */
+      if (i < 4) b.parts = b.parts.filter(p => p !== 'perc');
     }
+    /* v1.723 HOOK steps forward: strings were peak-only in practice (HOOK 18% of bars, all in
+       the first half; VERSE B and BREAK 0%). They join the hook's second half (bar 7 keeps the
+       phrase-arc space), so HOOK is fuller than the verses and PEAK still adds the rest. */
+    if (id === 'hook' && i >= 4 && i !== 6 && b.hook && !b.strings) b.strings = 'line';
     if (b.run === 'add' && i < 4) b.groove = 'A';
     /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
        The loop breathes: statement, statement, space, answer. */
@@ -15872,7 +16298,9 @@ function coherencePass(P, k) {
         b.parts = b.parts.filter(p => p !== 'chank' && p !== 'keys');
       } else {
         b.parts = b.parts.filter(p => p !== 'chank');
-        if (b.strings && b.parts.includes('keys')) b.strings = false;
+        /* v1.723 the break keeps its string swell (measured 0% of break bars: the keys always
+           won). One pitched voice still: the chords sit out under the swell instead. */
+        if (b.strings && b.parts.includes('keys')) b.parts = b.parts.filter(p => p !== 'keys');
       }
     }
   });
@@ -18848,7 +19276,7 @@ function blkApply(P, k) {
 /* the song order with REPEAT applied: each run of the same block becomes 1, 2 or 3 of it */
 function repOrder(F) {
   const out = [];
-  for (let i = 0; i < F.length; ) {
+  for (let i = 0; i < F.length;) {
     let j = i;
     while (j < F.length && F[j] === F[i]) j++;
     const r = blkSetType(BLOCKS[F[i]].id).rep,
@@ -19094,16 +19522,80 @@ function blkPanel() {
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
-  head.append(el('b', '', S.selName || B.name), lp, ed, btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B: ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('A/B: ' + (S.bAB || 'B'), () => { if ((S.bAB||'B')==='B'){S.bLiftSaved=S.bLift??0.5;S.bLift=0;S.bAB='A';}else{S.bLift=S.bLiftSaved??0.5;S.bAB='B';} refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
+  head.append(el('b', '', S.selName || B.name), lp, ed);
+  const brow = el('div', 'bshead brow');
+  brow.append(
+    btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => {
+      S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25;
+      refreshB();
+      saveSoon();
+      blkPanel();
+    }),
+    btn('B: ' + (S.bPartMode || 'ALL'), () => {
+      const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
+      S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
+      S.bParts =
+        S.bPartMode === 'ALL'
+          ? null
+          : {
+              drums: S.bPartMode === 'DRUMS',
+              perc: S.bPartMode === 'DRUMS',
+              bass: S.bPartMode === 'BASS',
+              keys: S.bPartMode === 'CHORDS',
+              chank: S.bPartMode === 'CHORDS'
+            };
+      refreshB();
+      saveSoon();
+      blkPanel();
+    }),
+    btn('A/B: ' + (S.bAB || 'B'), () => {
+      if ((S.bAB || 'B') === 'B') {
+        S.bLiftSaved = S.bLift ?? 0.5;
+        S.bLift = 0;
+        S.bAB = 'A';
+      } else {
+        S.bLift = S.bLiftSaved ?? 0.5;
+        S.bAB = 'B';
+      }
+      refreshB();
+      saveSoon();
+      blkPanel();
+    }),
+    btn('🎲 ROLL B', () => {
+      S.bSeed = (S.bSeed || 0) + 1;
+      refreshB();
+      saveSoon();
+      blkPanel();
+    })
+  );
   /* v1.490 (handoff) what the letters on the tiles mean: the parts in their colours, the loop and vocals once there are some */
   const lg = el('div', 'tilelegend');
   TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {
     const i = el('i', '', l);
     i.style.background = q === 'smp' ? '#f3e6d0' : COL[q] || COL.vox;
     lg.append(el('span', '', ''), i);
-    lg.lastChild.after(el('span', '', ({ drums: 'drums', perc: 'perc', bass: 'bass', chank: 'guitar', keys: 'chords', lead: 'hook', hstr: 'strings', smp: 'loop', vox: 'vocals' })[q]));
+    lg.lastChild.after(
+      el(
+        'span',
+        '',
+        {
+          drums: 'drums',
+          perc: 'perc',
+          bass: 'bass',
+          chank: 'guitar',
+          keys: 'chords',
+          lead: 'hook',
+          hstr: 'strings',
+          smp: 'loop',
+          vox: 'vocals'
+        }[q]
+      )
+    );
   });
-  const eb=el('div','energybar'); eb.innerHTML='<i style="width:'+({INTRO:20,BREAK:30,HOOK:75,PEAK:100,OUTRO:15}[B.name]||50)+'%"> </i>'; box.append(lg, el('p','minehint','⚡ Energy curve'), eb, head);
+  /* v1.723 the song's shape, real plan heights in section colours (was a rainbow bar) */
+  const shape = songShape();
+  box.append(lg, shape, el('p', 'laddersay', shape.dataset.say || ''), head, el('p', 'browlab', 'GROOVE B'), brow);
+  songTilesTick();
 }
 function tileSheet() {
   ensureAudio();
@@ -19150,6 +19642,8 @@ function tileEditor(box) {
     })
   );
   box.append(head);
+  /* v1.723 this tile's 8 bars, same skyline as the arrange tiles: you edit what you see */
+  box.append(tileSky(k, pos, 'big'));
   /* the tabs: MAIN (parts + pack) and the other settings */
   const chg = id =>
     id === 'main'
@@ -19161,7 +19655,8 @@ function tileEditor(box) {
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
-  DOORS.forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
+  DOORS.forEach(([id, l, gs]) => {
+    /* v1.541 hide gated doors in SIMPLE */
     const x = btn(l, () => {
       S.tileTab = gs[0];
       tileEditor(box);
@@ -19171,7 +19666,19 @@ function tileEditor(box) {
     tabs.append(x);
   });
   box.append(tabs);
-  box.append(el('p', 'minehint', { main: '↻ Looping this tile. Tap parts on/off, pick a solo, pack moves below.', who: '🎤 ↻ Looping — hear it. Vocals/hook in this tile.', snd: '🔊 ↻ Looping — hear it. How this tile sounds.', io: '↔ ↻ Looping — hear it. How tile comes in/out.', rep: '🔁 ↻ Looping — hear it. How tile repeats.' }[D[0]] || '↻ Looping this tile.')); /* v1.628 hints */
+  box.append(
+    el(
+      'p',
+      'minehint',
+      {
+        main: '↻ Looping this tile. Tap parts on/off, pick a solo, pack moves below.',
+        who: '🎤 ↻ Looping — hear it. Vocals/hook in this tile.',
+        snd: '🔊 ↻ Looping — hear it. How this tile sounds.',
+        io: '↔ ↻ Looping — hear it. How tile comes in/out.',
+        rep: '🔁 ↻ Looping — hear it. How tile repeats.'
+      }[D[0]] || '↻ Looping this tile.'
+    )
+  ); /* v1.628 hints */
   if (D[2].length > 1) {
     const sub = el('div', 'bstabs bssub');
     sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
@@ -19192,7 +19699,11 @@ function tileEditor(box) {
   if (gated)
     box.append(
       el('p', 'bslab', 'AVAILABLE IN FULL'),
-      el('p', 'minehint', 'Who plays, the sound, the way in and out and the repeats are producer tools. Switch to FULL to use them.'),
+      el(
+        'p',
+        'minehint',
+        'Who plays, the sound, the way in and out and the repeats are producer tools. Switch to FULL to use them.'
+      ),
       row(
         btn('SWITCH TO FULL', () => {
           setView('full');
@@ -19221,6 +19732,10 @@ function tileEditor(box) {
         );
       x.classList.add(st === 'off' ? 'bsoff' : st === 'thin' ? 'bsthin' : 'bson');
       if (mu[p]) x.classList.add('bschg');
+      /* v1.723 the part's letter in its colour, same as on the arrange tiles */
+      const chip = el('i', 'partchip', (TILE_L.find(q => q[0] === p) || ['', ''])[1]);
+      chip.style.background = p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox;
+      x.prepend(chip);
       opts.append(x);
     });
     box.append(opts);
@@ -19342,7 +19857,14 @@ function tileEditor(box) {
         blkRedo();
       })
     );
-  foot.append(btn('NEXT ▸', () => { const order=['main','vox','filt','build','rep']; const i=order.indexOf(g); S.tileTab=order[(i+1)%order.length]; tileEditor(box); })); /* v1.660 wizard */
+  foot.append(
+    btn('NEXT ▸', () => {
+      const order = ['main', 'vox', 'filt', 'build', 'rep'];
+      const i = order.indexOf(g);
+      S.tileTab = order[(i + 1) % order.length];
+      tileEditor(box);
+    })
+  ); /* v1.660 wizard */
   foot.append(
     btn(
       'DONE',
@@ -19423,6 +19945,125 @@ function runNames(runs) {
     return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'GROOVE B' : 'GROOVE';
   });
 }
+/* v1.723 the tile's 8 bars as a skyline: one column per bar, height = how much of the band
+   plays, stacked in the tile's colour with the hook (lime) and strings (pink) on top, so a
+   tile shows its shape — build, strip, answer — before you tap it. Real plan, not a label. */
+function tilePlanAt(k, at) {
+  const keep = S.songPos;
+  try {
+    S.songPos = at;
+    const F = songOrder();
+    let v = 0;
+    for (let i = 0; i < at; i++) if (F[i] === k) v++;
+    return blockPlan(k, v);
+  } catch (e) {
+    quiet(e);
+    return null;
+  } finally {
+    S.songPos = keep;
+  }
+}
+function tileSky(k, at, cls) {
+  const P = tilePlanAt(k, at),
+    box = el('span', 'tilesky' + (cls ? ' ' + cls : ''));
+  if (!P) return box;
+  const hue = BLK_HUE[BLOCKS[k].id] || '#8d8791';
+  let svg = '<svg viewBox="0 0 80 30" preserveAspectRatio="none" aria-hidden="true">';
+  P.forEach((b, i) => {
+    const base = Math.min(5, b.parts.length),
+      hk = b.hook ? 1 : 0,
+      st = b.strings ? 1 : 0,
+      unit = 30 / 7.4,
+      x = (i * 10 + 1).toFixed(1);
+    let y = 30;
+    const seg = (n, fill, op) => {
+      if (!n) return;
+      const h = n * unit;
+      y -= h;
+      svg +=
+        '<rect x="' +
+        x +
+        '" y="' +
+        y.toFixed(1) +
+        '" width="8" height="' +
+        h.toFixed(1) +
+        '" fill="' +
+        fill +
+        '" fill-opacity="' +
+        op +
+        '"/>';
+    };
+    seg(base, hue, 0.85);
+    seg(st, '#e889a8', 0.95);
+    seg(hk, '#a7c957', 0.95);
+    if (b.hush || b.bandStop)
+      svg += '<rect x="' + x + '" y="27" width="8" height="3" fill="#f3e6d0" fill-opacity="0.7"/>';
+  });
+  box.innerHTML = svg + '</svg>';
+  return box;
+}
+/* v1.723 the whole song's shape in one strip: one column per block in playing order, height =
+   how full that block really plans, in the section colours, with a marker for the selected
+   tile (gold) that the playhead takes over while playing. Replaces the old rainbow bar. */
+function songShape() {
+  const F = songOrder(),
+    box = el('div', 'songshape');
+  if (!F.length) return box;
+  const W = 210,
+    H = 34,
+    full = F.map((k, i) => {
+      const P = tilePlanAt(k, i);
+      let f = blockEnergy(k);
+      if (P) f = P.reduce((a, b) => a + b.parts.length + (b.hook ? 1 : 0) + (b.strings ? 1 : 0), 0) / 8;
+      /* B LIFT shows in the strip: groove B blocks stand taller as you lift them */
+      if (k === 3) f += ((S.bLift ?? 0.5) - 0.5) * 1.6;
+      return f;
+    });
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+  F.forEach((k, i) => {
+    const h = Math.max(3, (full[i] / 7) * (H - 4)),
+      w = W / F.length,
+      sel = S.selAt != null && i >= S.selAt && i < S.selAt + (songRuns().find(r => r.at === S.selAt) || { n: 1 }).n;
+    svg +=
+      '<rect x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
+      (w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' +
+      (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.55 : 0.9) + '"' +
+      (sel ? ' stroke="#e8c547" stroke-width="1.4"' : '') + '/>';
+  });
+  box.innerHTML = svg + '</svg>';
+  box.append(el('i', 'shapemark'));
+  box.dataset.n = F.length;
+  /* tap a bar, select that tile (same as tapping the tile itself) */
+  box.addEventListener('click', e => {
+    const r = box.getBoundingClientRect(),
+      i = Math.min(F.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * F.length))),
+      run = songRuns().find(q => i >= q.at && i < q.at + q.n);
+    if (!run) return;
+    ensureAudio();
+    if (S.selAt !== run.at) S.selJ = 0;
+    S.selAt = run.at;
+    S.selBlk = run.k;
+    if (S.playing) songPlaySel();
+    else pickBlock(run.k);
+    songTilesBuild();
+    saveSoon();
+  });
+  /* the ladder in plain words, from the same numbers the strip draws */
+  const avg = id => {
+    const L = F.map((k, i) => (BLOCKS[k].id === id ? full[i] : null)).filter(x => x != null);
+    return L.length ? L.reduce((a, x) => a + x, 0) / L.length : null;
+  };
+  const hook = avg('hook'),
+    verseB = avg('grvB'),
+    peak = avg('peak'),
+    brk = avg('break');
+  let say = 'Ladder OK — break dips, hook steps up, peak biggest';
+  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Verse B is fuller than the hook';
+  else if (peak != null && hook != null && peak < hook) say = 'The peak is not the biggest part';
+  else if (brk != null && hook != null && brk > hook - 1) say = 'The break is not much of a dip';
+  box.dataset.say = say;
+  return box;
+}
 function songTilesBuild() {
   const g = $('#blocks');
   if (!g) return;
@@ -19451,7 +20092,13 @@ function songTilesBuild() {
       i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
       parts.append(i);
     });
-    b.append(el('b', '', names[j]), parts, el('em', '', r.n > 1 ? '×' + r.n : ''), el('span', 'fill'));
+    b.append(
+      el('b', '', names[j]),
+      parts,
+      tileSky(r.k, r.at),
+      el('em', '', r.n > 1 ? '×' + r.n : ''),
+      el('span', 'fill')
+    );
     b.setAttribute('aria-label', names[j] + ', ' + r.n + (r.n > 1 ? ' blocks' : ' block'));
     /* v1.431 the dot: this tile (one of its blocks) has settings of its own */
     for (let q = 0; q < r.n; q++) if (tileChanged(r.at + q)) b.classList.add('bsset');
@@ -19543,6 +20190,14 @@ function songTilesTick() {
     b.classList.toggle('now', now);
     b.lastChild.style.width = now ? (S.auto ? (pos - at + (pb + 1) / 8) / n : (pb + 1) / 8) * 100 + '%' : '0';
   });
+  /* v1.723 the shape strip's marker: the playhead while playing, else the selected tile */
+  const mk = document.querySelector('#blkPanel .shapemark');
+  if (mk) {
+    const n = +(mk.parentElement.dataset.n || 1),
+      at = on && S.auto ? pos + (pb + 1) / 8 : (S.selAt || 0) + 0.5;
+    mk.style.left = 'calc(' + ((at / n) * 100).toFixed(2) + '% - 1px)';
+    mk.classList.toggle('playing', !!(on && S.auto));
+  }
   const L = $('#songLine');
   if (L) {
     const pk = curPack(),
@@ -19717,7 +20372,8 @@ function packTags(id) {
   if (PACK_FALSE[id]) L.push('FALSE DROP');
   if (PACK_TEASE[id]) L.push('BASS TEASE');
   if (PACK_ECHOOUT[id]) L.push('ECHO OUT');
-  if (PACK_TRANS[id]) L.push(PACK_TRANS[id] === 'stop' ? 'FULL STOP' : PACK_TRANS[id] === 'rev' ? 'REVERSE CRASH' : 'STOP + CRASH');
+  if (PACK_TRANS[id])
+    L.push(PACK_TRANS[id] === 'stop' ? 'FULL STOP' : PACK_TRANS[id] === 'rev' ? 'REVERSE CRASH' : 'STOP + CRASH');
   if (PACK_VAMP[id]) L.push('NEW CHORDS');
   if (PACK_BASSBRK[id]) L.push('BASS BREAK');
   if (PACK_STRIP[id]) L.push('KICK + HOOK');
@@ -19777,7 +20433,8 @@ function packSheet() {
         b.append(r);
       }
     }
-    { /* v1.630 pack tiles */
+    {
+      /* v1.630 pack tiles */
       const grid = el('div', '');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
       PACKS.forEach((q, qi) => {
@@ -19846,13 +20503,21 @@ function packSheet() {
       o[k] = v;
       S.plan = null;
       saveSoon();
-      try { buildBlocks(); topLiftSet(); } catch (e) { quiet(e); }
+      try {
+        buildBlocks();
+        topLiftSet();
+      } catch (e) {
+        quiet(e);
+      }
     };
     const drawTune = () => {
       kr.innerHTML = '';
       const pr = el('div', 'row');
       PRESETS.forEach(([n, vals]) => {
-        const x = btn(n, () => { Object.entries(vals).forEach(([k, v]) => setKn(k, v)); drawTune(); });
+        const x = btn(n, () => {
+          Object.entries(vals).forEach(([k, v]) => setKn(k, v));
+          drawTune();
+        });
         if (Object.entries(vals).every(([k, v]) => pkKn(k) === v)) x.classList.add('on');
         pr.append(x);
       });
@@ -19866,7 +20531,10 @@ function packSheet() {
         const seg = el('div', '');
         seg.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px';
         W.forEach((w, v) => {
-          const x = btn(v === 2 ? '• ' + w : w, () => { setKn(k, v); drawTune(); });
+          const x = btn(v === 2 ? '• ' + w : w, () => {
+            setKn(k, v);
+            drawTune();
+          });
           x.style.cssText = 'padding:6px 1px;font-size:10px';
           if (pkKn(k) === v) x.classList.add('on');
           seg.append(x);
@@ -19875,7 +20543,10 @@ function packSheet() {
         kr.append(rowEl);
       });
       if (TUNE.some(([k]) => pkKn(k) !== 2)) {
-        const rs = btn('RESET TO AS PACK', () => { TUNE.forEach(([k]) => setKn(k, 2)); drawTune(); });
+        const rs = btn('RESET TO AS PACK', () => {
+          TUNE.forEach(([k]) => setKn(k, 2));
+          drawTune();
+        });
         kr.append(rs);
       }
     };
@@ -20023,12 +20694,59 @@ function songStartDraw(b, step) {
     return;
   }
   const pk = PACK_BY[S.pack];
-  b.append(
-    el('h2', '', pk.n),
-    el('p', 'sssay', 'How long should the song be?')
-  );
+  b.append(el('h2', '', pk.n), el('p', 'sssay', 'How long should the song be?'));
   const mid = el('div', 'ssmid');
-  FORMS.forEach(([id, label]) => { const x = btn(label + ' · ' + formMins(id), () => { S.form = id; S.plan = null; saveSoon(); try { buildBlocks(); } catch (e) { quiet(e); } redraw(); }); x.style.cssText='display:block;width:100%;padding:16px;margin:6px 0;font-size:16px'; if (formOf() === id) x.classList.add('on'); mid.append(x); }); /* v1.643 length options */
+  /* v1.723 each length shows its song: the pack's order at that length as section-coloured
+     columns (taller = fuller), its story in one line, and the time. Choose by shape, not name. */
+  FORMS.forEach(([id, label, desc]) => {
+    const x = el('button', 'sslength' + (formOf() === id ? ' on' : ''));
+    const top = el('span', 'ssltop');
+    top.append(el('b', '', label), el('span', 'ssltime', formMins(id)));
+    let strip = null;
+    try {
+      const F = packOrder(curPack(), id),
+        W = 210,
+        H = 26;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+      F.forEach((k, i) => {
+        const h = Math.max(3, (blockEnergy(k) / 7) * (H - 3)),
+          w = W / F.length;
+        svg +=
+          '<rect x="' +
+          (i * w + 0.5).toFixed(1) +
+          '" y="' +
+          (H - h).toFixed(1) +
+          '" width="' +
+          (w - 1).toFixed(1) +
+          '" height="' +
+          h.toFixed(1) +
+          '" fill="' +
+          (BLK_HUE[BLOCKS[k].id] || '#8d8791') +
+          '" fill-opacity="' +
+          (k === 5 ? 0.55 : 0.9) +
+          '"/>';
+      });
+      strip = el('span', 'sslstrip');
+      strip.innerHTML = svg + '</svg>';
+    } catch (e) {
+      quiet(e);
+    }
+    x.append(top);
+    if (strip) x.append(strip);
+    x.append(el('small', '', desc));
+    x.addEventListener('click', () => {
+      S.form = id;
+      S.plan = null;
+      saveSoon();
+      try {
+        buildBlocks();
+      } catch (e) {
+        quiet(e);
+      }
+      redraw();
+    });
+    mid.append(x);
+  });
   const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
@@ -20051,7 +20769,8 @@ function songStartDraw(b, step) {
           songTabsUI();
           refresh();
           saveSoon();
-          if (!S.playing) play(); /* v1.631 song starts after TO THE SONG */
+          if (!S.playing)
+            songPlaySel(); /* v1.631 song starts after TO THE SONG; v1.723 play() never existed, the tap threw */
         },
         'gold'
       )
