@@ -10316,7 +10316,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.743';
+const VERSION = '1.744';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -17632,6 +17632,37 @@ if (id === 'grvB') {
 b.strings = false;
 if (b.hook) b.parts = b.parts.filter(p => p !== 'chank');
 if (i < 4) b.parts = b.parts.filter(p => p !== 'perc');
+if (!S.bPartMode || S.bPartMode === 'ALL') {
+const fam = {
+paris: 'house', garage: 'house', jack: 'house',
+philly: 'live', rink: 'live',
+cosmic: 'space', sunset: 'space', plateau: 'space',
+munich: 'machine', italo: 'machine', modern: 'boogie'
+}[S.pack];
+const add = q => { if (!b.parts.includes(q)) b.parts = b.parts.concat(q); };
+const drop = q => { b.parts = b.parts.filter(p => p !== q); };
+if (fam === 'house') {
+drop('chank');
+if (i < 4) drop('keys'); else add('keys');
+b.sweep = Math.min(b.sweep, 0.55 + (0.45 * i) / 7);
+} else if (fam === 'live') {
+if (i >= 2) add('perc');
+add('chank');
+if (i === 7) b.strings = 'line';
+} else if (fam === 'space') {
+drop('chank');
+if (i % 2 === 1) drop('perc');
+if (S.pack === 'plateau' && i >= 4 && i % 2 === 1) drop('keys');
+if (i >= 4 && i !== 6 && !b.hook) b.strings = 'swell';
+} else if (fam === 'machine') {
+drop('chank');
+if (i < 4) drop('keys'); else add('keys');
+if (i === 7 && b.hook) b.hookOct = true;
+} else if (fam === 'boogie') {
+if (i >= 2) add('perc');
+if (i < 4) drop('chank'); else add('chank');
+}
+}
 }
 if (id === 'hook' && i >= 4 && i !== 6 && b.hook && !b.strings) b.strings = 'line';
 if (b.run === 'add' && i < 4) b.groove = 'A';
@@ -32896,6 +32927,59 @@ DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () => (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
 worldNow = () => WORLDS[worldId()] || null;
+const PACK_POOL = {
+munich: {  
+drums: ['ITALO', '707', 'LINN'], perc: ['syndrum', '727', 'claves'], bass: ['seq', 'sh101', 'saw'],
+chank: ['muted', 'env'], keys: ['vapoly', 'bitstr', 'strings'],
+lead: ['minilead', 'synclead', 'italosq', 'spacelead'], hstr: ['juno', 'celesta', 'polysix']
+},
+italo: {  
+drums: ['LINN', 'DMX', '808'], perc: ['808', 'tamb', 'agogo'], bass: ['moog', 'odyssey', 'juno'],
+chank: ['phasechorus', 'env', 'muted'], keys: ['pad', 'choir', 'vapoly'],
+lead: ['moroder', 'junopoly', 'obbrass', 'fmsax', 'polystab'], hstr: ['solina', 'obx', 'harp']
+},
+garage: {  
+drums: ['SP12', 'LOFI', '707'], perc: ['gclaps', 'tamb', 'cabasa'], bass: ['organ', 'juno', 'fm'],
+chank: ['jazz', 'chorus', 'twelve'], keys: ['organ', 'meanorgan', 'm1piano'],
+lead: ['garageorgan', 'dxhammond', 'housepiano', 'm1organ'], hstr: ['pstr', 'solina', 'philly']
+},
+jack: {  
+drums: ['909', 'P808', 'MINIMAL'], perc: ['727', 'snaps', 'cabasa'], bass: ['sub', 'vabass', 'fm'],
+chank: ['muted', 'phase', 'env'], keys: ['squelch', 'vasyncs', 'choir'],
+lead: ['lofistab', 'sublead', 'polystab', 'voxsynth', 'hornens'], hstr: ['juno', 'pfmstr']
+},
+philly: {  
+drums: ['LIVE', 'ROOM', 'PDISCO'], perc: ['timbales', 'congas', 'bongos'], bass: ['round', 'steel', 'muted'],
+chank: ['wah', 'strat', 'wahphase'], keys: ['rhodes', 'piano', 'organ'],
+lead: ['dxstrings', 'obbrass', 'softhorns', 'hornens', 'flute'], hstr: ['philly', 'violins', 'pstr', 'spicc']
+},
+rink: {  
+drums: ['NUDISCO', 'DMX', 'ROOM'], perc: ['tamb', 'cabasa', 'gclaps'], bass: ['slap', 'mutedx', 'boogie'],
+chank: ['tele', 'phase', 'envphase'], keys: ['clav', 'meanorgan', 'wurli'],
+lead: ['dxclav', 'quack', 'steelpan', 'breathlead', 'solinalead'], hstr: ['harp', 'pizz', 'spicc']
+},
+cosmic: {  
+drums: ['CR78', '606', 'LOFI'], perc: ['congas', 'bongos', 'triangle'], bass: ['sub', 'juno', 'round'],
+chank: ['chorus', 'twelve', 'jazz'], keys: ['vibes', 'pad', 'choir', 'dxep'],
+lead: ['flute', 'glasskeys', 'tapekeys', 'kalimba', 'spacelead'], hstr: ['celesta', 'harp', 'glass', 'marimba']
+},
+sunset: {  
+drums: ['NUDISCO', 'PDISCO', '707'], perc: ['cabasa', 'claves', 'tamb'], bass: ['odyssey', 'round', 'muted'],
+chank: ['phasechorus', 'strat', 'jazz'], keys: ['wurli', 'rhodes', 'fmep'],
+lead: ['nupluck', 'junopoly', 'silkpoly', 'glowkeys', 'warmbrass'], hstr: ['pfmstr', 'solina', 'glass']
+},
+paris: {  
+drums: ['FRENCH', '909', 'SP12'], perc: ['tamb', 'snaps', '727'], bass: ['muted', 'fm', 'steel'],
+chank: ['wahphase', 'wah', 'telephase'], keys: ['m1piano', 'squelch', 'vasyncs'],
+lead: ['frenchfilter', 'lofistab', 'talkbox', 'ridestab', 'italosq'], hstr: ['philly', 'pstr']
+},
+plateau: {  
+drums: ['MINIMAL', 'LOFI', '606'], perc: ['cabasa', 'triangle', 'claves'], bass: ['juno', 'round', 'sub'],
+chank: ['phase', 'muted', 'chorus'], keys: ['rhodes', 'organ', 'pad'],
+lead: ['velvetstab', 'samplerpoly', 'fatsoft', 'housepiano'], hstr: ['solina', 'pfmstr']
+}
+};
+const packPool = p => (S.pack && PACK_POOL[S.pack] && PACK_POOL[S.pack][p]) || null;
 function worldFromBpm(bpm) {
 const near = Object.keys(BPM_WORLD)
 .map(Number)
@@ -32909,7 +32993,10 @@ S.era = WORLD_ERA[S.world] || S.era;
 function worldPick(p, L) {
 const W = worldNow(),
 ok = L.filter(x => !DEAL_BAN.has(x)),
+pool = packPool(p),
+inP = pool ? ok.filter(x => pool.includes(x)) : [],
 inW = W && W[p] ? ok.filter(x => W[p].includes(x)) : [];
+if (inP.length && Math.random() < 0.85) return rnd(inP);
 return rnd(inW.length ? inW : ok.length ? ok : L);
 }
 const pickSnd0 = (p, era) =>
@@ -32921,7 +33008,9 @@ p === 'keys' && era
 ? sndId(p)
 : rnd(SOUNDS[p])[0];
 const pickSnd = (p, era) => {
-const W = worldNow();
+const W = worldNow(),
+pool = era ? packPool(p) : null;
+if (pool && Math.random() < 0.85) return rnd(pool.filter(x => !DEAL_BAN.has(x)));
 if (W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
 const s = pickSnd0(p, era);
 return DEAL_BAN.has(s) ? worldPick(p, SOUNDS[p].map(x => x[0])) : s;
@@ -33189,13 +33278,19 @@ Object.assign(c.f.kn, arpKn(ARP_PRESETS[H.n]));
 }
 {
 const W = worldNow(),
+pool = free ? null : packPool('lead'),
 own = (H.snd || []).map(hkMap),
-both = W ? own.filter(x => W.lead.includes(x)) : [];
+both = W ? own.filter(x => W.lead.includes(x)) : [],
+bothP = pool ? own.filter(x => pool.includes(x)) : [];
 c.snd = free
 ? worldPick(
 'lead',
 SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x) || (W && W.lead.includes(x)))
 )  
+: bothP.length && Math.random() < 0.85
+? rnd(bothP)
+: pool && Math.random() < 0.8
+? rnd(pool)
 : both.length
 ? rnd(both)
 : W && Math.random() < 0.75
@@ -38630,7 +38725,13 @@ H = HOOK_LIB[h],
 W = worldNow(),
 all = SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x))  ,
 free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
-pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
+pkPool = typeof packPool === 'function' ? packPool('lead') : null,
+pool =
+pkPool && free(pkPool).length && Math.random() < 0.85
+? free(pkPool)
+: W && W.lead && free(W.lead).length && Math.random() < 0.75
+? free(W.lead)
+: free(all),
 snd = rnd(pool.length ? pool : all);
 return {
 p: 'lead',
@@ -39373,7 +39474,7 @@ if (c) { c.f.runs = 1; if (!c.sub.includes('flourish')) c.sub += ' · ✨ flouri
 }
 try {
 const W = worldNow(),
-sig = W && W[p] && W[p][0];
+sig = (typeof packPool === 'function' && (packPool(p) || [])[0]) || (W && W[p] && W[p][0]);
 if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
 const c = out[1] || out[0],
 nm = SOUNDS[p].find(x => x[0] === sig)[1];
@@ -39386,11 +39487,15 @@ quiet(e);
 }
 const snds = new Set();
 out.forEach(c => {
-if (p === 'bass' && !WARM_BASS.includes(c.snd) && c.f.style !== 'bounce' && Math.random() < 0.55)
+if (p === 'bass' && !WARM_BASS.includes(c.snd) && !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) && c.f.style !== 'bounce' && Math.random() < 0.55)
 ((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
 (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
-if (snds.has(c.snd) && !(c === out[1] && worldNow() && (worldNow()[p] || [])[0] === c.snd)) {
-const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
+if (snds.has(c.snd) && !(c === out[1] && ((typeof packPool === 'function' && (packPool(p) || [])[0]) || (worldNow() && (worldNow()[p] || [])[0])) === c.snd)) {
+const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => !snds.has(x)) : [],
+free = (poolFree.length && Math.random() < 0.85
+? poolFree
+: p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])
+).filter(x => !snds.has(x));
 const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
 if (free.length) {
 c.snd = rnd(okFree.length ? okFree : free);
