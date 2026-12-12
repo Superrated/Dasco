@@ -8977,6 +8977,212 @@ font-size: var(--t-xs);
 flex: 1;
 justify-content: center;
 }
+#wtools #wfollow.on,
+#wtools #wgfollow.on {
+background: rgba(233, 185, 73, 0.12);
+color: var(--gold);
+border: 1.5px solid var(--gold);
+}
+#wtools #wfit,
+#wtools #wloop {
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 1px;
+padding: 4px 2px;
+}
+#wtools #wfit b,
+#wtools #wloop b {
+font-size: var(--t-s);
+letter-spacing: 0.03em;
+white-space: nowrap;
+}
+#wtools #wfit small,
+#wtools #wloop small {
+font-size: 9.5px;
+line-height: 1.15;
+color: var(--dim);
+letter-spacing: 0.01em;
+text-transform: none;
+}
+#wtools #wfit.on small,
+#wtools #wloop.on small {
+color: inherit;
+opacity: 0.85;
+}
+#wtools #wfit:disabled {
+opacity: 0.55;
+}
+#songView.ssv .sscard {
+min-height: 0;
+overflow: hidden;
+}
+#songView.ssv .sscard .wprev {
+display: flex;
+flex-direction: column;
+min-height: 0;
+}
+#songView.ssv .sscard .pkmini {
+flex-wrap: nowrap;
+margin-top: 4px;
+}
+#songView.ssv .sscard .pkmini span:nth-child(n + 3) {
+display: none;
+}
+#wcards .wcard.wsing,
+#wcards .wcard.wvfile,
+#wcards .wcard.wvdig {
+justify-content: space-between;
+padding: 14px;
+}
+#wcards .wcard .whint {
+margin-top: auto;
+padding-top: 10px;
+border-top: 1px solid var(--line);
+width: 100%;
+text-align: left;
+}
+#wknobs .digrow .kdig {
+min-height: 118px;
+}
+#wknobs .dighint {
+justify-content: center;
+}
+#wknobs button.ksmp,
+#wknobs .srow2 button,
+#wknobs .optrow button {
+min-height: 44px;
+}
+#songView .mxrow {
+flex: 0 1 48px;
+min-height: 44px;
+}
+#songView .mxrows {
+justify-content: flex-start;
+}
+.mstgrid {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 2px 16px;
+}
+.mstcell input[type='range'] {
+height: 44px;
+}
+.mstcell.centre::after {
+bottom: 6px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+#blocks .blk {
+padding: 5px 6px 3px;
+gap: 2px;
+min-height: 0;
+}
+#blocks .blk b {
+font-size: 11px;
+letter-spacing: 0;
+line-height: 1.1;
+white-space: nowrap;
+overflow: hidden;
+}
+#blocks .blk .bpl {
+flex-wrap: nowrap;
+gap: 2px;
+overflow: hidden;
+}
+#blocks .blk .bpl i {
+min-width: 11px;
+padding: 0 1px;
+font-size: 9.5px;
+line-height: 1.35;
+}
+#blocks .blk .tilesky {
+margin-top: auto;
+min-height: 20px;
+}
+#blocks .blk .tilesky svg {
+height: 20px;
+min-height: 20px;
+}
+#blkPanel {
+gap: 4px;
+}
+#blkPanel .songshape svg {
+height: 28px;
+}
+#blkPanel .laddersay {
+font-size: 11px;
+white-space: nowrap;
+overflow: hidden;
+}
+#blkPanel .bsay {
+font-size: 11px;
+line-height: 1.3;
+}
+#blkPanel .brow button {
+min-height: 44px;
+font-size: 10.5px;
+padding: 0 2px;
+white-space: normal;
+line-height: 1.15;
+}
+.mstgrid {
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 0 10px;
+}
+.mstcell input[type='range'] {
+height: 36px;
+}
+#songView .mxrow {
+flex: 0 1 38px;
+min-height: 34px;
+}
+#songView .mxrow button {
+min-height: 34px;
+}
+}
+#wknobs .optrow button.ksmp.ksmall {
+min-height: 44px;
+}
+#songLine {
+min-height: 44px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+#blkPanel .brow button {
+flex: 1 1 0;
+height: 44px;
+min-height: 44px;
+}
+}
+@media (max-width: 400px) {
+#songView.ssv .ssfoot .hearmoves {
+padding: 4px 6px;
+min-width: 0;
+}
+#songView.ssv .ssfoot .hearmoves b {
+font-size: 11px;
+letter-spacing: 0.01em;
+white-space: normal;
+text-align: center;
+line-height: 1.15;
+}
+#songView.ssv .ssfoot .hearmoves small {
+font-size: 9px;
+text-align: center;
+line-height: 1.15;
+}
+#songView.ssv .ssfoot button {
+font-size: 11px;
+white-space: normal;
+line-height: 1.15;
+}
+}
+#wtools #wfit small,
+#wtools #wloop small {
+font-size: 9px;
+}
+#wknobs .orow .ksmall {
+min-height: 44px !important;
+}
 
 </style>
 </head>
@@ -10316,7 +10522,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.744';
+const VERSION = '1.745';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -20701,7 +20907,11 @@ saveSoon();
 blkPanel();
 }
 ),
-btn('B: ' + (S.bPartMode || 'ALL'), () => {
+btn(
+{ ALL: 'B CHANGES: ALL PARTS', DRUMS: 'B CHANGES: ONLY DRUMS', BASS: 'B CHANGES: ONLY BASS', CHORDS: 'B CHANGES: ONLY CHORDS' }[
+S.bPartMode || 'ALL'
+],
+() => {
 const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
 S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
 S.bParts =
@@ -21847,8 +22057,9 @@ big.textContent = '▶ ' + HM.items[HM.i].label;
 small.textContent = 'tap to stop · move ' + (HM.i + 1) + ' of ' + HM.items.length;
 b.classList.add('playing');
 } else {
-big.textContent = '▶ HEAR THE MOVES';
-small.textContent = "this pack's tricks on your groove, 4 bars each";
+const pk = curPack();
+big.textContent = pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES';
+small.textContent = pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each";
 b.classList.remove('playing');
 }
 });
@@ -21901,7 +22112,11 @@ hearMovesPlay();
 function hearMovesBtn() {
 const b = btn('', () => hearMovesToggle());
 b.classList.add('hearmoves');
-b.append(el('b', '', '▶ HEAR THE MOVES'), el('small', '', "this pack's tricks on your groove, 4 bars each"));
+const pk = curPack();
+b.append(
+el('b', '', pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES'),
+el('small', '', pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each")
+);
 setTimeout(hearMovesDraw, 0);
 return b;
 }
@@ -22072,7 +22287,9 @@ L = ((st && st.packs) || []).filter(id => PACK_BY[id]);
 const era = L.length ? PACK_ERA[L[0]] : S.era || 'disco';
 PACKS.forEach(p => L.length < 4 && p.era === era && !L.includes(p.id) && L.push(p.id));
 PACKS.forEach(p => L.length < 4 && !L.includes(p.id) && L.push(p.id));
-return L.slice(0, 4);
+const out = L.slice(0, 4);
+if (S.pack && PACK_BY[S.pack] && !out.includes(S.pack)) out[3] = S.pack;
+return out;
 }
 const SONG_MV = [
 ['vibe', 'ENERGY', 'how bright and big it feels', [0, 1, 2, 3, 4]],
@@ -33057,6 +33274,34 @@ sy = odd / n;
 if (c.p !== 'drums' && c.p !== 'perc' && c.p !== 'chank' ? sy >= 0.22 : sy >= 0.42) return 'PUSHED';
 return per >= T[0] ? 'BUSY' : per <= T[1] ? 'SPARSE' : 'STEADY';
 }
+function percMainWord(c) {
+const sn = id => (SOUNDS.perc.find(x => x[0] === id) || [0, id])[1];
+if (!c.f) return sn(c.snd);
+if (c.f.main === 'shaker') return c.snd === 'tamb' ? 'TAMBOURINE' : c.snd === 'cabasa' ? 'CABASA' : 'SHAKER';
+if (c.f.main === 'bell')
+return c.snd === 'agogo' ? 'AGOGO' : c.snd === 'claves' ? 'CLAVES' : c.snd === 'triangle' ? 'TRIANGLE' : 'COWBELL';
+return sn(c.snd);
+}
+function percSync(c) {
+if (!c || c.p !== 'perc' || !c.f) return c;
+const word = m =>
+m === 'hand'
+? (SOUNDS.perc.find(x => x[0] === c.snd) || [0, c.snd])[1]
+: m === 'shaker'
+? percMainWord({ ...c, f: { ...c.f, main: 'shaker' } })
+: 'COWBELL';
+const mainW = percMainWord(c);
+const named = ['CABASA', 'TAMBOURINE', 'SHAKER', 'CONGA', 'BONGO', 'CLAVE', 'COWBELL', 'TIMBALE', 'AGOGO', 'SYNDRUM'];
+for (const w of named)
+if (c.title.includes(w) && !mainW.startsWith(w) && !(w === 'CLAVE' && mainW === 'CLAVES'))
+c.title = c.title.replace(w, mainW.replace(/S$/, ''));
+c.sub =
+mainW +
+(c.f.help ? ' + ' + word(c.f.help).toLowerCase() : '') +
+' · ' +
+(c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
+return c;
+}
 function deal(p, wild) {
 const out = [],
 used = new Set(),
@@ -33224,22 +33469,8 @@ cb && main !== 'bell'
 : 'hand'
 : null;
 c.f = { cb: main === 'bell' || help === 'bell', pv, main, help };
-const word = m =>
-m === 'hand'
-? sn(c.snd)
-: m === 'shaker'
-? c.snd === 'tamb'
-? 'TAMBOURINE'
-: c.snd === 'cabasa'
-? 'CABASA'
-: 'SHAKER'
-: 'COWBELL';
 c.title = PERC_NAMES[pv].toUpperCase();
-c.sub =
-word(main) +
-(help ? ' + ' + word(help).toLowerCase() : '') +
-' · ' +
-(c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
+percSync(c);  
 } else if (p === 'lead') {
 const k = free && Math.random() < 0.15 ? 'arp' : 'riff';  
 c.dens = 0.45;
@@ -34360,13 +34591,31 @@ gb.classList.toggle('on', gm !== 'hold');
 }
 {
 const fb2 = $('#wfit'),
-amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0;
+amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0,
+hasHook = !!(S.players.lead && S.players.lead.pat && !S.players.lead.mute);
 fb2.hidden = p !== 'lead';
-fb2.textContent = 'FIT: ' + ['OFF', 'GENTLE', 'TIGHT'][amt];
+fb2.disabled = !hasHook;
+fb2.innerHTML =
+'<b>FIT: ' +
+['OFF', 'GENTLE', 'TIGHT'][amt] +
+'</b><small>' +
+(!hasHook
+? 'pick a hook first'
+: amt === 0
+? 'tap to lock hook to bass'
+: amt === 1
+? 'locked gently · tap for tighter'
+: 'tight + sparse · tap for off') +
+'</small>';
 fb2.classList.toggle('on', amt > 0);
 const lb = $('#wloop');
 lb.hidden = p !== 'lead' || !!T;
-lb.textContent = S.loop8 ? 'LOOP: 8 BARS' : 'LOOP: 4 BARS';
+lb.innerHTML =
+'<b>LOOP: ' +
+(S.loop8 ? '8 BARS' : '4 BARS') +
+'</b><small>' +
+(S.loop8 ? 'phrase breathes · tap for 4' : 'tap for an 8-bar phrase') +
+'</small>';
 lb.classList.toggle('on', !!S.loop8);
 }
 $('#wdice').classList.toggle('on', S.walkSolo === p);
@@ -39362,15 +39611,16 @@ if (b2) out[1] = b2;
 }
 }
 if (p === 'lead' && bg && out.length >= 4) {
+const gSlot = Math.random() < 0.5 ? 3 : 2;
 const gc = dealInsert(
 Array.from({ length: 6 }, () =>
 grownCard(
 out.map(c => c.snd)
 )
 ),
-out[3]
+out[gSlot]
 );
-if (gc) out[3] = gc;
+if (gc) out[gSlot] = gc;
 }
 dealQuotaFix(p, out, C);
 if (p === 'hstr' && bassGroup() && out.length >= 3 && Math.random() < 0.5  ) {
@@ -39472,40 +39722,63 @@ if ((p === 'lead' || p === 'hstr') && out.length && !out.some(c => c.f && c.f.ru
 const c = out.find(c => c.f && !c.mem && !c.mine && !fromBass(c));
 if (c) { c.f.runs = 1; if (!c.sub.includes('flourish')) c.sub += ' · ✨ flourish'; }
 }
+const setCardSnd = (c, ns) => {
+if (!c || !ns || c.snd === ns) return;
+const oldNm = (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1],
+nm = (SOUNDS[p].find(x => x[0] === ns) || [0, ns])[1];
+c.snd = ns;
+if (p === 'perc') percSync(c);
+else if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
+else if (p === 'drums') c.sub = 'on a ' + nm;
+else if (c.sub && c.sub.includes(oldNm)) c.sub = c.sub.split(oldNm).join(nm);
+};
 try {
 const W = worldNow(),
 sig = (typeof packPool === 'function' && (packPool(p) || [])[0]) || (W && W[p] && W[p][0]);
 if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
-const c = out[1] || out[0],
-nm = SOUNDS[p].find(x => x[0] === sig)[1];
-c.snd = sig;
-if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
-else if (p === 'drums') c.sub = 'on a ' + nm;
+const c = out[1] || out[0];
+if (p !== 'perc' || !c.f || !PERC_FIT[c.f.pv] || PERC_FIT[c.f.pv].includes(sig)) setCardSnd(c, sig);
 }
 } catch (e) {
 quiet(e);
 }
 const snds = new Set();
 out.forEach(c => {
-if (p === 'bass' && !WARM_BASS.includes(c.snd) && !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) && c.f.style !== 'bounce' && Math.random() < 0.55)
-((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
-(c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
-if (snds.has(c.snd) && !(c === out[1] && ((typeof packPool === 'function' && (packPool(p) || [])[0]) || (worldNow() && (worldNow()[p] || [])[0])) === c.snd)) {
-const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => !snds.has(x)) : [],
-free = (poolFree.length && Math.random() < 0.85
-? poolFree
-: p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])
-).filter(x => !snds.has(x));
+const others = new Set(out.filter(o => o !== c).map(o => o.snd));
+if (p === 'bass' && !WARM_BASS.includes(c.snd) && !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) && c.f.style !== 'bounce' && Math.random() < 0.55) {
+const warm = WARM_BASS.filter(x => !others.has(x));
+if (warm.length) setCardSnd(c, rnd(warm));
+}
+if (snds.has(c.snd)) {
+let pool =
+p === 'perc' && c.f && PERC_FIT[c.f.pv]
+? PERC_FIT[c.f.pv].slice()  
+: p === 'bass' && c.f.style !== 'bounce'
+? WARM_BASS.slice()
+: p === 'bass'
+? ['organ', 'fm', 'juno', 'plfm']
+: SOUNDS[p].map(x => x[0]);
+const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => pool.includes(x)) : [];
+if (poolFree.length && Math.random() < 0.85) pool = poolFree;
+const free = pool.filter(x => !others.has(x));
 const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
-if (free.length) {
-c.snd = rnd(okFree.length ? okFree : free);
-const nm = SOUNDS[p].find(x => x[0] === c.snd)[1];
-if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
-else if (p === 'drums') c.sub = 'on a ' + nm;
+if (free.length) setCardSnd(c, rnd(okFree.length ? okFree : free));
 }
-}
+if (p === 'perc') percSync(c);
 snds.add(c.snd);
 });
+dealQuotaFix(p, out, C);
+{
+const seenT = new Set();
+out.forEach(c => {
+if (seenT.has(c.title)) {
+const nm = (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1];
+c.title = c.title + ' · ' + nm;
+if (seenT.has(c.title)) c.title += ' 2';
+}
+seenT.add(c.title);
+});
+}
 if (p === 'keys') {
 const taken = new Set(out.filter(c => !c.keepChords).map(c => c.title));
 out
@@ -39906,17 +40179,55 @@ return true;
 }
 function dealQuotaFix(p, out, C) {
 if (p !== 'lead' || out.length < 4) return;
-const isMel = c => ['MELODY', 'LINE'].includes(dealHookRole(c));
-if (out.some(isMel)) return;
-const cand = C.find(c => !out.includes(c) && isMel(c) && !c.mine && !c.mem);
-if (!cand) return;
-let k = out.length - 1;
+const role = dealHookRole,
+isMel = c => ['MELODY', 'LINE'].includes(role(c)),
+isMelEq = c => ['MELODY', 'LINE', 'PIANO', 'CHOP'].includes(role(c)),
+swappable = c => c && !c.mine && !c.mem && !(c.f && c.f.grown),
+sndFree = c => !out.some(o => o !== c && o.snd === c.snd);
+const findCand = pred => {
+let cand = (C || []).find(c => !out.includes(c) && pred(c) && !c.mine && !c.mem && sndFree(c));
+if (cand) return cand;
+for (let t = 0; t < 80 && !cand; t++) {
+const c = card('lead', false);
+if (pred(c) && !out.some(o => o.title === c.title) && sndFree(c) && !dealDemoted(c)) {
+dealScore(c);
+if (!c._clash) cand = c;
+}
+}
+return cand || null;
+};
+const swapIn = (cand, avoid) => {
+if (!cand) return false;
+let k = -1;
 for (let i = out.length - 1; i >= 0; i--)
-if (!out[i].mine && !out[i].mem && !(out[i].f && out[i].f.grown)) {
+if (swappable(out[i]) && !(avoid && avoid(out[i]))) {
 k = i;
 break;
 }
+if (k < 0) return false;
 out[k] = cand;
+return true;
+};
+for (let guard = 0; guard < 4; guard++) {
+const roles = out.map(role),
+arpN = roles.filter(r => r === 'ARP').length,
+stabN = roles.filter(r => r === 'STAB' || r === 'CALL').length;
+if (arpN <= 1 && stabN <= 2) break;
+const excess = arpN > 1 ? 'ARP' : null;
+let k = -1;
+for (let i = out.length - 1; i >= 0; i--)
+if (swappable(out[i]) && (excess ? role(out[i]) === 'ARP' : ['STAB', 'CALL'].includes(role(out[i])))) {
+k = i;
+break;
+}
+if (k < 0) break;
+const cand = findCand(c => isMelEq(c) && role(c) !== 'ARP');
+if (!cand) break;
+out[k] = cand;
+}
+if (out.some(isMel)) return;
+const cand = findCand(isMel);
+if (cand) swapIn(cand, isMelEq);
 }
 const hookCi = bar => {
 const slots = S.slots && S.slots.length ? S.slots : [0];
