@@ -639,7 +639,7 @@ function blkPanel() {
     lg.append(el('span', '', ''), i);
     lg.lastChild.after(el('span', '', ({ drums: 'drums', perc: 'perc', bass: 'bass', chank: 'guitar', keys: 'chords', lead: 'hook', hstr: 'strings', smp: 'loop', vox: 'vocals' })[q]));
   });
-  box.append(lg, el('p','minehint','⚡ Energy curve: ' + ({INTRO:'▁ low',BREAK:'▂ low',HOOK:'▅ high',PEAK:'█ peak',OUTRO:'▁ low'}[B.name] || '▄ medium')), head);
+  const eb=el('div','energybar'); eb.innerHTML='<i style="width:'+({INTRO:20,BREAK:30,HOOK:75,PEAK:100,OUTRO:15}[B.name]||50)+'%"> </i>'; box.append(lg, el('p','minehint','⚡ Energy curve'), eb, head);
 }
 function tileSheet() {
   ensureAudio();
