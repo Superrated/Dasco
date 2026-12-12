@@ -16,6 +16,11 @@ function strCi(x) {
 /* the chord k steps ahead, worked out without touching the step being played (setCi rewrites CH[14] for passing chords) */
 function strChordAhead(x, k) {
   const keep = CH[14] ? { ...CH[14] } : null,
+    /* v1.751 ENGINE CONFLICTS 2: setCi also writes the globals S.ciNow/S.bsNow ("the chord
+       sounding now"), and only CH[14] was restored — so after any strings lookahead, the
+       keys, guitar and hook scheduled later in the same step judged their FOLLOW/chordFix/
+       rub decisions against the LOOKAHEAD chord. The full chord state is restored now */
+    keepNow = [S.ciNow, S.bsNow],
     y = { bar: x.bar, bs: x.bs + k, track: x.track, b: x.b };
   if (y.bs >= 16) {
     y.bar++;
@@ -28,6 +33,7 @@ function strChordAhead(x, k) {
     return x.ci;
   } finally {
     if (keep) CH[14] = keep;
+    [S.ciNow, S.bsNow] = keepNow;
   }
   return y.ci === 14 ? null : y.ci;
 }
@@ -169,10 +175,14 @@ function strGlidePad(t, d, ci) {
     return;
   }
   let n = strSpread(strVoiceLeadPad(strNotes(ci, w), ci), ci); /* v1.721 */
-  const was = S.strFollowOff;
-  S.strFollowOff = false; /* the gliding pad always glides */
+  /* v1.751 the pad no longer forces S.strFollowOff off for its own duration: a deliberate
+     FOLLOW OFF (the dev A/B) is the user's call, and with it the pad is a plain held chord */
+  if (!strfOn()) {
+    keysNote(t, n, len, { forceStr: 1, reg: SP.reg, a: 0.35, lv: strLv('sw') });
+    STRF.pad = null;
+    return;
+  }
   const id = strHeld(t, n, len, { forceStr: 1, reg: SP.reg, a: 0.35, lv: strLv('sw') }, true);
-  S.strFollowOff = was;
   STRF.pad = { id, notes: n, end: t + len };
 }
 function strVoiceLeadPad(n, ci) {

@@ -382,7 +382,7 @@ const TAG_RULES = [
   ['bass-melodic', 'title', /STRUT|FUNK|OCTAVE|AFTER THE KICK/],
   ['gtr-scratch', 'title', /SCRATCH|TIGHT 16THS|CHOP LINE/],
   ['bass-rhythm', 'title', /STRUT|FUNK|OCTAVE|AFTER/],
-  ['str-counter', 'title', /COUNTER|HOLDS/],
+  ['str-counter', 'title', /COUNTER/] /* v1.751 HOLDS THE BASS is a deliberate insertion, not a counter card */,
   ['bass-written', 'title', /STRUT|FUNK|OCTAVE|WALKING|AFTER/],
   ['keys-piano', 'title', /PIANO|MEMORY|STATEMENT|GOSPEL/],
   ['keys-pad', 'title', /CHOIR|PAD/],
@@ -406,13 +406,7 @@ const TAG_RULES = [
   ['str-stab-echo', 'exact', 'STAB + ECHO'],
   ['str-slow-bloom', 'exact', 'SLOW BLOOM']
 ];
-/* TONIGHT A/B only (v1.750): with CURATE_OFF set, no card has tags — the exact pre-v1.743
-   state, when the tag rules tested a field cards never had and curation never fired.
-   Never set outside the TONIGHT sheet; tnResetAB clears it on leaving. */
-let CURATE_OFF = false;
-const NO_TAGS = new Set();
 function cardTags(c) {
-  if (CURATE_OFF) return NO_TAGS;
   if (c._tags) return c._tags;
   if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags));
   const tags = new Set();
@@ -464,7 +458,7 @@ function fitScore(c, pat) {
      bass density +0.26, hook-in-bass-gaps +0.24, keys density -0.14, clash ~0, stepwise -0.22, variation -0.24.
      Sergeant carries: present bass scores up. Keys leave room. Hooks may leap. */
   if (c.p === 'bass') x += 0.08 * Math.min(mine, 8) - (mine < 5 ? 0.15 * (5 - mine) : 0);
-  if (c.p === 'keys') x -= 0.05 * Math.max(0, mine - 5);
+  /* v1.751 keys density is paid once, by the ceiling above (was also -0.05/note over 5 here) */
   /* v1.531 Wim: string patterns bad (used to be better), hook takes the rating down.
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
@@ -500,15 +494,20 @@ function fitScore(c, pat) {
     } catch (e) { quiet(e); }
   }
   /* v1.505 HOOK INTERLOCK, batch 2: the density reward is gone (records play 2.26
-     notes/bar with rest bars; busy is not better). Gap terms stay: removing them
-     measured worse (rub 5.76->7.66) — they restrain collisions. */
+     notes/bar with rest bars; busy is not better).
+     v1.751 ENGINE CONFLICTS 6/9: the gap payment is gone too. It was the same fact paid
+     three times (here +0.8 for off-bass onsets, fitScore0 -1.6 for on-bass onsets, and the
+     pool's gap weight), and it pointed the wrong way: the corpus says hooks land ON the
+     bass's onsets (57% on Forget Me Nots; gaps measured chance-level), which is what
+     FIT and GROWN already prefer. One policy now, everywhere: landings are good, rubs are
+     policed by the rub terms below, not by onset avoidance. Bar 4 keeps its explicit
+     landing reward: the band lands together at the phrase end. */
   if (c.p === 'lead') {
     if (reached('bass') && pl.bass.pat) {
       const bOn = onsets(pl.bass.pat),
         myOn = [...onsets(pat)];
-      if (myOn.length) x += 0.8 * (myOn.filter(s => !bOn.has(s)).length / myOn.length); /* v1.527 interlock is what ears reward */
-      /* v1.522 HOOK+BASS PAIR: in bar 4 the hook and bass share a rhythm figure (the band lands together),
-         while bars 1-3 interlock. Score the pair as a sentence, not two parts. */
+      /* v1.522 HOOK+BASS PAIR: in bar 4 the hook and bass share a rhythm figure (the band lands together).
+         Score the pair as a sentence, not two parts. */
       const bar4 = myOn.filter(s => s >= 48);
       if (bar4.length) x += 0.4 * (bar4.filter(s => bOn.has(s)).length / bar4.length);
     }
@@ -521,21 +520,17 @@ function fitScore(c, pat) {
       myMed = dealMedian(mineN),
       lane = { keys: 64, chank: 70, lead: 74, hstr: 79 }[c.p];
     if (myMed != null) x -= Math.min(0.35, 0.025 * Math.abs(myMed - lane));
-    let rub = 0,
-      tot = 0;
+    /* v1.751 ENGINE CONFLICTS 9: the onset-pair rub term that stood here (-2.5) counted the
+       sounding-rub fact a second time — every onset step of a held note is also a sounding
+       step in the exposure term below. Rub is now paid exactly twice, for two different
+       facts: sounding exposure (what actually rings together, below) and the chord rub
+       after it (a note against the bar's chord, sounding or not). The register-proximity
+       term stays: crowding a lane is a different fact from rubbing a note. */
     for (const q of pitched) {
       const other = dealNotes(q, pl[q].pat, null),
         oMed = dealMedian(other);
       if (myMed != null && oMed != null && Math.abs(myMed - oMed) < 6) x -= 0.3 * (1 - Math.abs(myMed - oMed) / 6);
-      for (let s = 0; s < 64; s++)
-        for (const m of mineN[s] || [])
-          for (const o of other[s] || []) {
-            tot++;
-            const d = Math.abs(m - o) % 12;
-            if (d === 1 || d === 11) rub += (Math.abs(m - o) <= 13 ? 1 : 0.3) * (q === 'bass' && c.p === 'hstr' ? 1 : q === 'bass' || c.p === 'bass' ? 0.5 : 1);
-          }
     }
-    if (tot) x -= 2.5 * (rub / tot);
     /* sounding rub exposure: share of this card's sounding note-steps a half step from a sounding note
        of another part (held pads/swells included). The hook weighs most, it is the exposed melody. */
     try {
@@ -565,9 +560,8 @@ function fitScore(c, pat) {
     const seq = dealNotes('lead', pat, c).map(ns => (ns.length ? ns[0] : null)),
       notes = seq.filter(m => m != null);
     if (notes.length > 2) {
-      let step = 0;
-      for (let i = 1; i < notes.length; i++) if (Math.abs(notes[i] - notes[i - 1]) <= 2) step++;
-      x += 0.25 * (step / (notes.length - 1)); /* v1.527 ratings: stepwise correlated -0.22 with stars; leaps have character */
+      /* v1.751 the stepwise payment is gone: its own evidence said the opposite
+         (v1.527 ratings: stepwise correlated -0.22 with stars; leaps have character) */
       const range = Math.max(...notes) - Math.min(...notes);
       if (range > 14) x -= 0.03 * (range - 14); /* a hook you can hum stays in a singable range */
       if (typeof rubsOn === 'function' && !rubsOn(notes[notes.length - 1], (S.slots || [0])[3] || 0)) x += 0.15; /* phrase ends clear of a rub */
@@ -591,9 +585,10 @@ function fitScore0(c, pat) {
       off = 1 - overlap(on, kick);
     return -Math.abs(off - 0.6);
   }
-  /* v1.025 a hook that plays in the gaps of the bass wins clearly (the overlap used to weigh about as much as the dealer's random pick) */
-  /* v1.107 and out of the way of the chord stabs: a hook on the very rhythm of the chords can't stand out (7 of 10 clashing test grooves) */
-  if (c.p === 'lead') return -1.6 * overlap(on, ref('bass')) - 1.2 * overlap(on, ref('keys')) - (on.size > 10 ? 0.3 : 0);
+  /* v1.107 out of the way of the chord stabs: a hook on the very rhythm of the chords can't stand out (7 of 10 clashing test grooves).
+     v1.751: the -1.6 bass-overlap term is gone — it paid the gap fact against fitScore (see the
+     interlock note there); the shared policy is landings on the bass, not avoidance of it */
+  if (c.p === 'lead') return -1.2 * overlap(on, ref('keys')) - (on.size > 10 ? 0.3 : 0);
   if (c.p === 'chank')
     return -overlap(
       onsets(pat, e => e.k === 'R' || e.ln != null) /* v1.108 single-note lines ring too */,
@@ -720,16 +715,15 @@ function pickBonus(c) {
   if (DEAL_CUR[c.p] && DEAL_CUR[c.p][c.snd]) x += DEAL_CUR[c.p][c.snd];
   if (c.p === 'hstr' && hasTag(c, 'str-stab-echo')) x -= 0.35;
   if (c.p === 'hstr' && hasTag(c, 'str-slow-bloom')) x += 0.3;
-  /* v1.555 grouped: bass joins the shared rhythm figure; strings that answer (stab/echo figures) score up */
-  if (c.p === 'bass' && hasTag(c, 'bass-rhythm')) x += 0.15;
   /* v1.570 cull weakest half from dealing (archived hook-library-archive-v1569.js, recoverable):
-     RIFF/CALL/ARP excess, counter/holds strings, choir/juno/polysix sounds wait behind */
-  try { if (c.p === 'lead' && c.f && hookOf(c.f) && ['RIFF','CALL','ARP'].includes(hookOf(c.f).r)) x -= 0.6; } catch (e) { quiet(e); }
+     RIFF/CALL/ARP excess, counter/holds strings, choir/juno/polysix sounds wait behind.
+     v1.751 ENGINE CONFLICTS 9: the RIFF/CALL/ARP -0.6 that stood here is gone — hook role is
+     paid once, in fitScore (MELODY/LINE +0.3, CALL -0.25, RIFF -0.2), and capped structurally
+     by the deal quotas; this was the third payment of the same fact.
+     The bass style fact is likewise paid once, in fitScore (bass-melodic +0.3): the flat
+     +0.25 for every bass, +0.15 bass-rhythm and +0.45 bass-written that stood here stacked
+     to +1.15 for the single fact "written melodic bass style". Total effective now: +0.3. */
   if (c.p === 'hstr' && hasTag(c, 'str-counter')) x -= 0.8;
-  /* v1.569 bass is the star/composer: melodic basslines deal first, hook answers */
-  if (c.p === 'bass') x += 0.25;
-  /* v1.587 bass rewrite: written melodic lines are the star */
-  if (c.p === 'bass' && hasTag(c, 'bass-written')) x += 0.45;
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
   if (c.p === 'keys' && hasTag(c, 'keys-piano')) x += 0.3;
   /* v1.586 wild funky keyboard progression cards deal first */
@@ -738,32 +732,32 @@ function pickBonus(c) {
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
   if (c.p === 'chank' && hasTag(c, 'gtr-ring')) x += 0.3;
   if (c.p === 'bass' && hasTag(c, 'bass-sparse')) x -= 0.3;
-  /* v1.607 Wim: remove 1-2 star hooks, 3-star no-comment remove, 3-star comment rewrite pending */
+  /* v1.607 Wim: remove 1-2 star hooks, 3-star no-comment remove, 3-star comment rewrite pending.
+     v1.751 ENGINE CONFLICTS 9: the cull tiers are exclusive now. hook-cull-hard is DEFINED as
+     soft+mid+extra, so a mid card used to collect -2 (hard) -0.6 (cull) -0.45 (soft) = -2.6 for
+     one fact. One tier, one payment: hard -2, else cull -0.6, else soft -0.45. */
   try {
     if (c.p === 'lead' && hasTag(c, 'hook-cull-hard')) x -= 2;
-  } catch (e) {
-    quiet(e);
-  }
-  /* v1.606 full hook rating: rewrite melodies 1-star, arp/stab/gospel winners */
-  try {
-    if (c.p === 'lead' && hasTag(c, 'hook-cull')) x -= 0.6;
+    else if (c.p === 'lead' && hasTag(c, 'hook-cull')) x -= 0.6;
+    else if (c.p === 'lead' && hasTag(c, 'hook-cull-soft')) x -= 0.45;
+    /* v1.606 full hook rating: rewrite melodies 1-star, arp/stab/gospel winners */
     if (c.p === 'lead' && hasTag(c, 'hook-winner')) x += 0.35;
-  } catch (e) {
-    quiet(e);
-  }
-  /* v1.605 hook card stars: melodic lines weak, arp/stab/piano strong */
-  try {
-    if (c.p === 'lead' && hasTag(c, 'hook-cull-soft')) x -= 0.45;
+    /* v1.605 hook card stars: melodic lines weak, arp/stab/piano strong */
     if (c.p === 'lead' && hasTag(c, 'hook-arp-win')) x += 0.35;
   } catch (e) {
     quiet(e);
   }
-  /* v1.603 restore interlock/density: dense lead/perc/chank penalised hard */
+  /* v1.603 restore interlock/density: dense lead penalised hard.
+     v1.751 ENGINE CONFLICTS 8: this read c.notes, a field no card has ever had — dens was
+     always 0 and all three terms were dead since v1.603. Density now comes from the card's
+     own preview pattern (the onsets fitScore sees), cached on the card. Only the lead term
+     survives: perc and keys density are already paid by fitScore's per-part ceilings, and
+     one fact gets one term. */
   try {
-    const dens = (c.notes || []).length / 4;
-    if (c.p === 'lead' && dens > 8) x -= (dens - 8) * 0.15;
-    if (c.p === 'perc' && dens > 16) x -= (dens - 16) * 0.1;
-    if (c.p === 'keys' && dens > 10) x -= (dens - 10) * 0.12;
+    if (c.p === 'lead') {
+      const dens = c._dens ?? (c._dens = onsets(previewPat(c)).size / 4);
+      if (dens > 8) x -= (dens - 8) * 0.15;
+    }
   } catch (e) {
     quiet(e);
   }
@@ -963,7 +957,7 @@ function dealFit(p) {
       snd,
       f: { fromBass: kind },
       title: { double: 'DOUBLES THE BASS', chops: 'BASS CHOPS', hold: 'HOLDS THE BASS' }[kind],
-      tags: kind === 'hold' ? ['str-counter'] : [],
+      tags: [] /* v1.751 ENGINE CONFLICTS 10: no str-counter tag — pickBonus charges it -0.8, so the deliberate HOLDS THE BASS insertion kept failing its own insertion floor and silently not happening */,
       sub:
         {
           double: 'your bassline up high, note for note',
@@ -1038,19 +1032,28 @@ function dealFit(p) {
      near 2.26 with rest bars), and dealt written hooks may carry a rest bar
      (bar 2 or 4 empty, a deal-time variant in the spec — library untouched). */
   if (p === 'lead' && out.length >= 4) {
-    const perBar = c => { const pv = previewPat(c); return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0; };
-    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 2)) {
-      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 2);
-      if (cand) out[out.length - 1] = cand;
-    }
-    dealQuotaFix(p, out, C);
+    const perBar = c => {
+      const pv = previewPat(c);
+      return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0;
+    };
+    /* v1.751 ENGINE CONFLICTS 5: rest bars are stamped FIRST and presence is measured after,
+       on the pattern as it will play — the rest assignment used to run after the presence
+       insertion and could empty a bar of the very card inserted for presence. Presence is
+       the last repair in this block, and dealQuotaFix below is presence-aware, so nothing
+       after this point can undo it. */
     for (const c of out) {
       if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
       if (perBar(c) < 3 || Math.random() >= 0.65) continue;
       c.f = { ...c.f, restBar: Math.random() < 0.5 ? 1 : 3 };
       if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
       delete c._pv;
+      delete c._dens;
     }
+    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 2)) {
+      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && !c._clash && perBar(c) >= 2);
+      if (cand) out[out.length - 1] = cand;
+    }
+    dealQuotaFix(p, out, C);
   }
   /* v1.497 (5) AN ANSWER FOR BARS 5-8: bars 5-8 differed from 1-4 by only 0.17 in the test. One dealt hook or
      string card always carries the flourish (the bar-8 answer), so the loop ends written, not just looped. */
@@ -1435,29 +1438,33 @@ const DRUMMERS = {
     fill: 'hatRoll'
   }
 };
-/* TONIGHT A/B only (v1.750): the pre-v1.746 hand-set pocket, kept reachable until Wim
-   rates the calibrated table in TONIGHT. Italo was not recalibrated, so it has no entry
-   and falls through to the current table. Never set outside the TONIGHT sheet. */
-const DRUMMERS_OLD = {
-  disco: { n: 'DISCO', feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 }, human: 0.22, sw: 0.01, ghost: 0.3, fill: 'tom' },
-  boogie: { n: 'BOOGIE', feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 }, human: 0.28, sw: 0.04, ghost: 0.45, fill: 'pickup' },
-  house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
-};
-let DRUM_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
+const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
+/* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the
+   default (a drum card or the world always names one), and TIGHT could never work at all: its
+   all-zero timing is falsy, so the old check read it as "no feel set". One owner per fact now:
+   a FEEL value the user set (preset, HUMAN/BAND knob, pocket drag) wins for that part, zero
+   included — presence is the test, never truthiness. The drummer keeps what FEEL does not
+   name: the other parts' timing, the swing, the ghosts, the fills. Picking a drummer (the
+   DRUMMER button or a drum card) hands the pocket back: feelHandBack clears the FEEL values. */
+const feelSet = k => S.feel && S.feel[k] != null;
+const feelHandBack = () => {
+  if (!S.feel) return;
+  FEEL_KEYS.forEach(k => delete S.feel[k]);
+  delete S.feel.human;
+};
 /* the drummer that fits the beat's world, until you pick one */
 const drummerOf = () => {
   if (S.drummer === 'own') return null;
-  /* a groove saved with its own FEEL timing keeps it */
-  if (S.drummer == null && S.feel && ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'].some(k => S.feel[k]))
-    return null;
   if (DRUMMERS[S.drummer]) return S.drummer;
+  /* a groove saved with its own FEEL timing keeps it (no drummer named: its FEEL is the pocket) */
+  if (S.feel && FEEL_KEYS.some(k => feelSet(k))) return null;
   const w = (typeof KIT_WORLD !== 'undefined' && KIT_WORLD[sndId('drums')]) || S.world;
   return (
     { live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' }[w] || 'disco'
   );
 };
-const drummer = () => (DRUM_OLD && DRUMMERS_OLD[drummerOf()]) || DRUMMERS[drummerOf()] || null;
+const drummer = () => DRUMMERS[drummerOf()] || null;
 /* the Sound World's own drummer */
 const worldDrummer = () =>
   ({ live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' })[S.world] ||
@@ -1466,20 +1473,22 @@ const worldDrummer = () =>
 S.drBreath = 0;
 const feelMs = k => {
   if (feelOff()) return 0;
+  if (feelSet(k)) return S.feel[k]; /* your FEEL wins for this part, zero included (TIGHT) */
   const D = drummer();
-  if (!D) return (S.feel && S.feel[k]) || 0;
+  if (!D) return 0;
   /* v1.458 Wim: the synergy was too subtle: each drummer's push and lay-back is 1.5x stronger, so the four sound clearly apart */
   return 1.5 * (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
 };
 const feelT = k => feelMs(k) / 1000;
-/* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves */
+/* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves.
+   v1.751: your HUMAN knob wins over the drummer's looseness, like every other FEEL value */
 const human = () =>
   feelOff()
     ? 0
-    : drummer()
-      ? Math.min(0.45, drummer().human * 1.3)
-      : S.feel && S.feel.human != null
-        ? S.feel.human
+    : S.feel && S.feel.human != null
+      ? S.feel.human
+      : drummer()
+        ? Math.min(0.45, drummer().human * 1.3)
         : 0.15;
 
 /* ---------- REC MOVES: knob moves recorded over 4 bars, then replayed in the loop ---------- */

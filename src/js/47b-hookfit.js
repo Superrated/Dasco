@@ -44,19 +44,33 @@ function dealQuotaOk(p, out, c) {
    sings, a chop answers), so they satisfy it only when no MELODY/LINE can be had.
    Runs last in dealFit, after bass-made/GROWN/fresh insertions, and also repairs
    ARP>1 / STAB+CALL>2 that an insertion may have created. */
-/* TONIGHT A/B only (v1.750): with QUOTA_OFF set, the Honesty II melody guarantee and
-   role caps do not run — the pre-v1.745 deal. Never set outside the TONIGHT sheet. */
-let QUOTA_OFF = false;
 function dealQuotaFix(p, out, C) {
-  if (QUOTA_OFF) return;
   if (p !== 'lead' || out.length < 4) return;
   const role = dealHookRole,
     isMel = c => ['MELODY', 'LINE'].includes(role(c)),
     isMelEq = c => ['MELODY', 'LINE', 'PIANO', 'CHOP'].includes(role(c)),
     swappable = c => c && !c.mine && !c.mem && !(c.f && c.f.grown),
     sndFree = c => !out.some(o => o !== c && o.snd === c.snd);
+  /* v1.751 ENGINE CONFLICTS 5: presence is an invariant of this repair, not a hope.
+     A candidate the dealer vetoed (busyClash) never comes back through the pool branch
+     (the fresh-draw branch already checked _clash; the pool branch did not), and no swap
+     may remove the deal's only presence card (>=2 onsets/bar) for a card without it. */
+  const presOf = c => {
+      if (!c || c.mine || c.mem) return false;
+      try {
+        const pv = previewPat(c);
+        return pv && pv.length ? onsets(pv).size / (pv.length / 16) >= 2 : false;
+      } catch (e) {
+        quiet(e);
+        return false;
+      }
+    },
+    solePres = () => {
+      const ps = out.filter(presOf);
+      return ps.length === 1 ? ps[0] : null;
+    };
   const findCand = pred => {
-    let cand = (C || []).find(c => !out.includes(c) && pred(c) && !c.mine && !c.mem && sndFree(c));
+    let cand = (C || []).find(c => !out.includes(c) && pred(c) && !c.mine && !c.mem && !c._clash && sndFree(c));
     if (cand) return cand;
     /* the candidate pool can run dry: draw fresh written hooks until one fits */
     for (let t = 0; t < 80 && !cand; t++) {
@@ -70,9 +84,10 @@ function dealQuotaFix(p, out, C) {
   };
   const swapIn = (cand, avoid) => {
     if (!cand) return false;
+    const sp = solePres();
     let k = -1;
     for (let i = out.length - 1; i >= 0; i--)
-      if (swappable(out[i]) && !(avoid && avoid(out[i]))) {
+      if (swappable(out[i]) && !(avoid && avoid(out[i])) && !(sp && out[i] === sp && !presOf(cand))) {
         k = i;
         break;
       }
@@ -87,21 +102,33 @@ function dealQuotaFix(p, out, C) {
       stabN = roles.filter(r => r === 'STAB' || r === 'CALL').length;
     if (arpN <= 1 && stabN <= 2) break;
     const excess = arpN > 1 ? 'ARP' : null;
+    const cand = findCand(c => isMelEq(c) && role(c) !== 'ARP');
+    if (!cand) break;
+    const sp = solePres();
     let k = -1;
     for (let i = out.length - 1; i >= 0; i--)
-      if (swappable(out[i]) && (excess ? role(out[i]) === 'ARP' : ['STAB', 'CALL'].includes(role(out[i])))) {
+      if (
+        swappable(out[i]) &&
+        (excess ? role(out[i]) === 'ARP' : ['STAB', 'CALL'].includes(role(out[i]))) &&
+        !(sp && out[i] === sp && !presOf(cand))
+      ) {
         k = i;
         break;
       }
     if (k < 0) break;
-    const cand = findCand(c => isMelEq(c) && role(c) !== 'ARP');
-    if (!cand) break;
     out[k] = cand;
   }
-  if (out.some(isMel)) return;
-  /* prefer a true MELODY/LINE; PIANO/CHOP already in the deal satisfies the guarantee */
-  const cand = findCand(isMel);
-  if (cand) swapIn(cand, isMelEq);
+  if (!out.some(isMel)) {
+    /* prefer a true MELODY/LINE; PIANO/CHOP already in the deal satisfies the guarantee */
+    const cand = findCand(isMel);
+    if (cand) swapIn(cand, isMelEq);
+  }
+  /* v1.751 presence repair runs LAST (it used to run in dealFit, before two more quota
+     calls and the rest-bar stamping, either of which could undo it) */
+  if (!out.some(presOf)) {
+    const cand = findCand(c => presOf(c));
+    if (cand) swapIn(cand, c => isMel(c));
+  }
 }
 const hookCi = bar => {
   const slots = S.slots && S.slots.length ? S.slots : [0];
@@ -186,7 +213,9 @@ function ladderSpread(notes, amount, others) {
   if (hm == null || sm == null || hm >= sm) return notes;
   const rubFrac = ns => ns.filter(n => hookRubAt(n.m, n.s, n.e.len, others)).length / Math.max(1, ns.length),
     base = rubFrac(notes);
-  for (const shift of [3, 4, 7, 8, 11]) {
+  /* v1.751 Wim's ear (TONIGHT): FIT GENTLE rewrote too much of the line. GENTLE only ever
+     takes the smallest lift (3-4 semitones); the bigger climbs stay TIGHT-only */
+  for (const shift of amount === 1 ? [3, 4] : [3, 4, 7, 8, 11]) {
     if (hm + shift < sm || hm + shift > sm + 7 || hm + shift > 86) continue;
     const up = notes.map(n => ({ ...n, m: n.m + shift }));
     if (rubFrac(up) <= base + 0.05) return up;
@@ -266,15 +295,29 @@ function fitToBassPat(base, amount) {
   }
   /* a deliberate FOLLOW OFF/HOME is the user's call: FIT then touches only
      rhythm, density and register, never pitch */
-  const pitchOff = typeof followMode === 'function' && ['off', 'home'].includes(followMode('lead'));
+  const pitchOff = typeof followMode === 'function' && ['off', 'home'].includes(followMode('lead')),
+    fMode = typeof followMode === 'function' ? followMode('lead') : null;
   for (const n of pitchOff ? [] : notes) {
     const ci = hookCi(Math.floor(n.s / 16)),
       { chord, scale } = hookChordPcs(ci),
       strong = n.s % 4 === 0,
       rubs = hookRubAt(n.m, n.s, n.e.len, others);
-    if (amount === 1 && !(rubs && ((n.e.len || 1) >= 2 || strong))) continue;
+    /* v1.751 Wim's ear (TONIGHT): even GENTLE was too aggressive (the offline prototype kept
+       59% of the line and that still rewrote too much). GENTLE now moves only HELD notes
+       that actually rub — short passing notes are the line's character and stay put */
+    if (amount === 1 && !(rubs && (n.e.len || 1) >= 2)) continue;
     if (amount >= 2 && !(rubs || (strong && !chord.has(((n.m % 12) + 12) % 12)))) continue;
-    const pool = amount >= 2 && strong ? chord : new Set([...chord, ...scale]);
+    /* v1.751 ENGINE CONFLICTS 6: FIT proposes in FOLLOW's pitch space. Under FOLLOW SNAP the
+       player snaps every note to chordPcs, so a FIT move to a colour tone outside that set
+       was moved again at playback (FIT and FOLLOW did not commute). Under SNAP, FIT's pool
+       IS the snap set. (CHORD mode already targets colourIntervals — hookChordPcs' set;
+       SCALE keeps chord tones and the chord's own scale, the same pool as below.) */
+    const pool =
+      fMode === 'snap'
+        ? new Set(chordPcs(ci).map(x => (S.key + x) % 12))
+        : amount >= 2 && strong
+          ? chord
+          : new Set([...chord, ...scale]);
     const cand = [];
     for (let d = -4; d <= 4; d++) {
       if (!d) continue;
@@ -284,7 +327,9 @@ function fitToBassPat(base, amount) {
     if (cand.length) n.m = cand.sort((a, b) => Math.abs(a - n.m) - Math.abs(b - n.m) || a - b)[0];
   }
   const taken = new Set(notes.map(n => n.s));
-  for (const n of dense ? [] : notes) {
+  /* v1.751 Wim's ear: GENTLE does not move notes in time at all — identity first means the
+     rhythm you wrote is the rhythm you keep. Step shifts are a TIGHT tool now */
+  for (const n of dense || amount === 1 ? [] : notes) {
     if (n.s % 4 !== 1 && n.s % 4 !== 3) continue;
     for (const d of [-1, 1]) {
       const t = n.s + d;
@@ -347,11 +392,14 @@ function fitCycle() {
   if (!next) {
     if (P.spec.fitBase) {
       P.pat = hookPat64(P.spec.fitBase);
-      P.patB = P.pat;
+      /* v1.751 ENGINE CONFLICTS 6: groove B gets its own base back — FIT used to overwrite
+         patB with the fitted A pattern, silently replacing groove B for the hook */
+      P.patB = P.spec.fitBaseB || P.pat;
       P.kept = !!P.spec.fitKept;
     }
     delete P.spec.fitAmt;
     delete P.spec.fitBase;
+    delete P.spec.fitBaseB;
     delete P.spec.fitKept;
     sgtSay('FIT off. Your hook as written.');
   } else {
@@ -363,10 +411,15 @@ function fitCycle() {
     if (!P.spec.fitBase) {
       pushHist('lead');
       P.spec.fitBase = hookPat64(P.pat);
+      P.spec.fitBaseB = P.patB ? hookPat64(P.patB) : null;
       P.spec.fitKept = !!P.kept;
     }
     P.pat = pat;
-    P.patB = pat;
+    /* groove B is fitted from its own base, never replaced by fitted A */
+    if (P.spec.fitBaseB) {
+      const patB = fitToBassPat(P.spec.fitBaseB, next);
+      if (patB) P.patB = patB;
+    }
     P.kept = true;
     P.spec.fitAmt = next;
     sgtSay(
@@ -403,7 +456,8 @@ function grownArpEv(r, flav) {
     target = Math.max(70, Math.min(82, (sm ?? 76) + 3)),
     ev = [];
   for (let b = 0; b < 4; b++) {
-    if (b === 1 && r() < (full ? 0.2 : 0.5)) continue; /* rest bar */
+    if (b === 1 && r() < (full ? 0.35 : 0.6))
+      continue; /* rest bar (v1.751: oftener — Wim's ear: GROWN was way too busy) */
     const ci = hookCi(b),
       { chord } = hookChordPcs(ci),
       ladder = [];
@@ -421,7 +475,7 @@ function grownArpEv(r, flav) {
         ? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > 0.18)
         : [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > 0.3);
     if (!steps.includes(b * 16)) steps.unshift(b * 16);
-    steps.slice(0, full ? 12 : 6).forEach((s, i) => {
+    steps.slice(0, full ? 9 : 5).forEach((s, i) => {
       let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
       if (hookRubAt(m, s, 1, others)) {
         const alt = ladder.find(x => Math.abs(x - m) <= 4 && !hookRubAt(x, s, 1, others));
@@ -479,8 +533,12 @@ function grownEv(r, flav) {
     }
     return chosen.sort((a, b2) => a - b2);
   };
-  const motif = pickSteps(0, r() < 0.5 ? 4 : 5),
-    plan = [motif, r() < 0.4 ? [] : pickSteps(1, 2), pickSteps(2, 0, motif), pickSteps(3, r() < 0.5 ? 2 : 3)];
+  /* v1.751 Wim's ear (TONIGHT): GROWN was "way too busy most of the time" — the density was
+     the failure, not the direction. The corpus target is 2-3 notes/bar with real rest bars
+     (records: lead 2.26/bar, 54% rest bars), so the line flavour now grows 3-4 note motifs,
+     rests bar 2 more than half the time, and answers with 2: 8-12 notes over the 4 bars */
+  const motif = pickSteps(0, r() < 0.5 ? 3 : 4),
+    plan = [motif, r() < 0.55 ? [] : pickSteps(1, r() < 0.5 ? 1 : 2), pickSteps(2, 0, motif), pickSteps(3, 2)];
   if (r() < 0.35 && plan[2].length > 2) {
     const k = 1 + Math.floor(r() * (plan[2].length - 1));
     plan[2][k] = Math.min(47, plan[2][k] + (r() < 0.5 ? 1 : -1));

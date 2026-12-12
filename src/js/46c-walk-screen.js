@@ -141,10 +141,11 @@ function buildWalk() {
   $('#wdrummer').addEventListener('click', () => {
     const i = DRUMMER_IDS.indexOf(drummerOf() || '');
     S.drummer = DRUMMER_IDS[(i + 1) % DRUMMER_IDS.length];
+    feelHandBack(); /* v1.751 picking a drummer hands the pocket back (FEEL values cleared) */
     const D = drummer();
     sgtSay(
       {
-        disco: 'DISCO: hats a hair ahead, snare laid back, ghost notes. Philly and New York.',
+        disco: 'DISCO: hats a hair behind the kick, snare right with it, ghost notes. Philly and New York.',
         boogie: 'BOOGIE: a heavy late backbeat and a lazy swing. Funk.',
         italo: 'ITALO: dead on the grid, machine-tight. Hi-NRG.',
         house: 'HOUSE: the swung pocket of a sampler. Shuffle.'

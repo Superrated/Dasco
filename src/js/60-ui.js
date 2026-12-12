@@ -734,11 +734,13 @@ function mixView(box) {
   box.append(board, masterBoard());
 }
 /* MASTER: LOUDNESS, BASS, AIR, WIDTH, PUMP, GRIT (tape) and VINTAGE (vinyl, also in settings).
-   Centre is neutral on the first four; every slider shows its value and snaps to centre. */
+   Every slider shows its value and snaps to centre. v1.751: centre is the REFERENCE TUNE,
+   not neutral — applyMaster deliberately runs BASS -2 dB and AIR -5 dB at centre (the v1.0
+   mastering match), and the readouts now show the dB actually applied instead of 0.0 */
 const MST_SLIDERS = [
   ['loud', 'LOUDNESS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
-  ['bass', 'BASS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
-  ['air', 'AIR', v => ((v - 0.5) * 10).toFixed(1) + ' dB', 0.5],
+  ['bass', 'BASS', v => ((v - 0.5) * 12 - 2).toFixed(1) + ' dB', 0.5],
+  ['air', 'AIR', v => ((v - 0.5) * 10 - 5).toFixed(1) + ' dB', 0.5],
   ['width', 'WIDTH', v => Math.round(v * 100) + '%', 0.5],
   ['pump', 'PUMP', v => Math.round(v * 100) + '%', 0.2],
   ['tape', 'GRIT', v => Math.round(v * 100) + '%', 0.3],
@@ -748,7 +750,7 @@ function masterBoard() {
   const wrap = el('div', 'mstboard');
   wrap.append(
     el('p', 'mxlab', 'THE WHOLE TRACK'),
-    el('p', 'mstsay', 'The sound of the finished song. Centre is neutral.')
+    el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.')
   );
   const grid = el('div', 'mstgrid');
   MST_SLIDERS.forEach(([k, lab, fmt, def]) => {
@@ -833,9 +835,8 @@ function applyMaster() {
     0.05
   );
   if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2, t, 0.05);
-  /* v1.0 reference check (23 songs): the top end measured ~3.5 dB hot, so the AIR centre is 0 dB now (was +3) */ if (
-    M.air
-  )
+  /* v1.0 reference check (23 songs): the top end measured hot, so AIR runs -5 dB at centre
+     (the readout shows the applied value; an old comment here claimed centre was 0 dB) */ if (M.air)
     M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);
   if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
 }

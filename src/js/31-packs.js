@@ -1342,6 +1342,10 @@ function packPlan(P, k, v) {
       P[2].riser = 1;
       P[3].roll = 0.6;
       P[3].hush = true;
+      /* v1.751 ENGINE CONFLICTS 3: this roll is the pack's signature, not a stock roll —
+         the roll conversion below (non-roll packs turn stock rolls into tom fills) used
+         to zero it in this same function, before coherencePass ever saw it */
+      P[3].fdRoll = 1;
       P[4] && (P[4].noKick = true);
     }
     if (k === 3 && v >= 1 && PACK_SOLO[pk.id] && on('solo')) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
@@ -1379,7 +1383,8 @@ function packPlan(P, k, v) {
   if (on('vhook')) verseHook(P, k, v, pk);
   if (S.packMoves !== false && !ROLL_PACKS[pk.id])
     P.forEach(b => {
-      if (!b.roll) return;
+      if (!b.roll || b.fdRoll || b.rollBuilt)
+        return; /* v1.751 signature rolls (FALSE DROP, builds) are not converted */
       b.roll = 0;
       if (b.i === 7 && !b.hush) b.tomFill = true;
     });
@@ -1949,6 +1954,11 @@ function applyBuild(id, at) {
     for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.5 + 0.13 * (i - 4));
     at(6).roll = 0.45;
     at(7).roll = 0.95;
+    /* v1.751 ENGINE CONFLICTS 3: a build roll is the pack's signature, not a stock roll —
+       paris's big build IS rollRiser, yet paris is not a ROLL_PACK, so packTame and the
+       packPlan conversion used to zero the build's own rolls in the same pass */
+    at(6).rollBuilt = 1;
+    at(7).rollBuilt = 1;
     at(7).tomFill = false;
     at(7).fill = null;
     at(6).riser = 2;
@@ -1964,6 +1974,8 @@ function applyBuild(id, at) {
   } else if (id === 'snareBuild') {
     at(6).roll = 0.45;
     at(7).roll = 0.95;
+    at(6).rollBuilt = 1; /* v1.751 signature roll, see rollRiser */
+    at(7).rollBuilt = 1;
     at(7).tomFill = false;
     at(7).fill = null;
   } else if (id === 'kickDrop') {
@@ -2048,7 +2060,8 @@ function packTame(at, pk) {
   for (let i = 4; i < 8; i++) {
     const x = at(i);
     if (!x) continue;
-    if (!ROLL_PACKS[pk.id] && x.roll) {
+    if (!ROLL_PACKS[pk.id] && x.roll && !x.rollBuilt) {
+      /* v1.751 only stock rolls are tamed; a build's own roll (rollBuilt) is the signature */
       x.roll = 0;
       if (i === 7 && !x.hush && !x.fill) x.fill = pk.fill[0] === 'tom' ? null : pk.fill[0];
       if (i === 7 && pk.fill[0] === 'tom') x.tomFill = true;

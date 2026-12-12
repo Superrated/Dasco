@@ -460,8 +460,19 @@ function barStart(t, x) {
         } else if (up < 0) {
           b.hush = true;
         }
-      } else if (up > 0) packBuild(PK, b, r);
-      else if (up < 0) packDown(PK, b, r);
+      } else if (up > 0) {
+        packBuild(PK, b, r);
+        /* v1.751 ENGINE CONFLICTS 3: packBuild writes bars 4-7 after coherencePass already
+           separated the moves; re-apply the same one-move rule (claims win) so a build
+           cannot re-stack a bar the plan had settled. packDown needs no re-check: it
+           clears its own conflicts (tomFill/fill/dub) before setting its move */
+        try {
+          for (let i = 4; i < 8; i++) if (S.plan[i]) oneMovePerBar(S.plan[i]);
+          oneMovePerBar(b);
+        } catch (e) {
+          quiet(e);
+        }
+      } else if (up < 0) packDown(PK, b, r);
     }
   }
   if (PK) {
@@ -2020,12 +2031,24 @@ function strTop(ci, mv, lo, hi) {
   S.strTopM = pick;
   return pick;
 }
+/* v1.751 ENGINE CONFLICTS 4: ONE string voicing, in one order, for every entry point.
+   The register lane runs FIRST (it used to shift the finished voicing up an octave
+   wholesale, voiding the voice leading whenever the guitar was on), voice leading works
+   inside the lane, then the spread — and in strChain the guards run LAST, on the final
+   pitches (the spread's +12 used to land a semitone from a cleared note, unchecked).
+   stringStab's default voicing (41-drums.js) uses the same pre-guard chain, so a stab
+   sounds the same chord as a hit on the same step. */
+function strVoiceChain(ci) {
+  const w = kn('hstr', 'width', 0.3);
+  return strSpread(strVoiceLead(strLane(strNotes(ci, w))), ci);
+}
+const strChain = (ci, t) => secVoice('hstr', t, rubGuard('hstr', t, strVoiceChain(ci), ci));
 function playStr(e, t, d, ci, nci) {
   const SEC = strSec();
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = strSpread(secVoice('hstr', t, rubGuard('hstr', t, strLane(strVoiceLead(strNotes(ci, w))), ci)), ci) /* v1.475 voice leading, v1.721 spread */,
+    n = strChain(ci, t) /* v1.475 voice leading, v1.721 spread, v1.751 guards last */,
     HI = strLv('hi'),
     SW = strLv('sw');
   /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */
@@ -2724,7 +2747,12 @@ function verseLine(x) {
 /* v1.433 NO HELD CLASHES: the chord at each 16th from here on (a bar can change chord halfway, at the turnaround or with a passing chord),
    as [first step, how many steps, chord] runs, so a note held over the bar can follow the chords instead of ringing over them */
 function ciSegs(x, steps) {
-  const out = [];
+  /* v1.751 ENGINE CONFLICTS 2: this borrows setCi for future steps, so it restores the
+     chord state it found (CH[14], S.ciNow, S.bsNow) — the same leak as strChordAhead,
+     from barStart, ahead of every part that reads the sounding chord */
+  const keep = CH[14] ? { ...CH[14] } : null,
+    keepNow = [S.ciNow, S.bsNow],
+    out = [];
   for (let q = 0; q < steps; q++) {
     const at = x.bs + q,
       y = { ...x, bs: at % 16, bar: x.bar + Math.floor(at / 16) };
@@ -2733,6 +2761,8 @@ function ciSegs(x, steps) {
     if (L && L[2] === y.ci) L[1]++;
     else out.push([q, 1, y.ci]);
   }
+  if (keep) CH[14] = keep;
+  [S.ciNow, S.bsNow] = keepNow;
   return out;
 }
 /* a note that is not in the chord and sits a half step from one of its notes (either side: v1.494, the solo guard missed below) */

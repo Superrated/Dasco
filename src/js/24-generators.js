@@ -1033,8 +1033,11 @@ const B_LIFT = {
     }),
   keys: (A, lift, seed) => {
     const B = A.slice();
-    (seed % 2 ? [32, 48] : [16, 48]).forEach((s, i) => {
-      if (B[s] && !B[s - 1] && !B[s - 2] && lift > (i ? 0.5 : 0)) {
+    /* v1.751 the second push-early was gated lift > 0.5, so B LIFT 25% and 50% did exactly
+       the same thing for keys. Both moves are graded by bRank like every other part:
+       at lift 1 both always apply (the default is unchanged), below that they thin out */
+    (seed % 2 ? [32, 48] : [16, 48]).forEach(s => {
+      if (B[s] && !B[s - 1] && !B[s - 2] && bRank(s, seed, 9) < lift) {
         B[s - 1] = { ...B[s], len: (B[s].len || 1) + 1 };
         B[s] = null;
       }

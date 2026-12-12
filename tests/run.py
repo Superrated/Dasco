@@ -1127,11 +1127,9 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT (dev): 33 items (16 + 10 CHORDS & PACKS + 7 SINCE v1.742), every side sets up and plays on its seeded groove,
+    """TONIGHT (dev): 26 items (16 + 10 CHORDS & PACKS), every side sets up and plays on its seeded groove,
     a star saves + advances + auto-plays, resume lands on the first unrated,
-    COPY text carries stars/comments, leaving puts the groove back, fits 390+360.
-    Part 3 A/B flags (DRUM_OLD / CURATE_OFF / QUOTA_OFF / LVL_OFF) flip with the sides
-    and are all reset by a plain item's setup, so they can never leak into the app."""
+    COPY text carries stars/comments, leaving puts the groove back, fits 390+360."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
@@ -1147,12 +1145,7 @@ async def tonight_listening_queue(b, url):
         if(x.kind==='prog')o.audit[x.id+':'+k]=JSON.stringify(S.slots)===JSON.stringify(VIBES.find(v=>v.n===x.sides[k]).c);
         if(x.id==='slash-bass')o.audit['slash'+k]=[slashDelta(S.slots[1],1),slashDelta(S.slots[2],2)];
         if(x.id==='pack-break'&&k===1)o.audit.breakParts=packParts(5);
-        if(x.id==='pack-moves')o.audit.moves=TN.cur.moves.map(m=>m.label);
-        if(x.kind==='drums')o.audit['drum:'+x.id+':'+k]=DRUM_OLD===!x.sides[k]&&(x.id!=='drums-disco'||drummer().feel.hat===(x.sides[k]?3:-3));
-        if(x.kind==='curate')o.audit['cur:'+k]=CURATE_OFF===!x.sides[k];
-        if(x.kind==='quota')o.audit['quo:'+k]=QUOTA_OFF===!x.sides[k];
-        if(x.kind==='levels'){TN.side=k;tnSetup(x);o.audit['lvl:'+x.id+':'+k]=LVL_OFF===!x.sides[k]&&(lvlOf(2,0)===null)===LVL_OFF}}}
-      tnSetup(TONIGHT[0]);o.audit.flagsReset=!CURATE_OFF&&!QUOTA_OFF&&!DRUM_OLD&&!LVL_OFF;
+        if(x.id==='pack-moves')o.audit.moves=TN.cur.moves.map(m=>m.label)}}
       /* star flow on item 1: play OFF, switch GENTLE live, comment, star advances */
       TN.i=0;TN.cur=null;tnDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
@@ -1168,27 +1161,11 @@ async def tonight_listening_queue(b, url):
       o.breakPlay=S.playing&&S.mode==='track'&&REV.playing==='pack-break';
       TN.i=25;TN.cur=null;tnDraw();await w(80);tnPlay(TONIGHT[25],1);await w(900);
       o.movePlay=S.playing&&S.mode==='track'&&REV.playing==='pack-moves';o.moveSide=tnSide(TONIGHT[25],1);
-      /* part 3: drummer pocket switches live on the playing groove; levels play in the song */
-      TN.i=26;TN.cur=null;tnDraw();await w(80);
-      [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
-      o.drumPlay=S.playing&&REV.playing==='drums-disco'&&DRUM_OLD===false;
-      [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
-      o.drumOld=S.playing&&DRUM_OLD===true&&drummer().feel.hat===-3;
-      TN.i=29;TN.cur=null;tnDraw();await w(80);tnPlay(TONIGHT[29],1);await w(900);
-      o.curatePlay=S.playing&&REV.playing==='curate-deals'&&CURATE_OFF===true;
-      TN.i=31;TN.cur=null;tnDraw();await w(80);tnPlay(TONIGHT[31],0);await w(900);
-      o.lvlPlay=S.playing&&S.mode==='track'&&REV.playing==='levels-verse'&&LVL_OFF===false;
       closeSheet();await w(200);
-      o.flagsAfterClose=!CURATE_OFF&&!QUOTA_OFF&&!DRUM_OLD&&!LVL_OFF;
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
       tonightSheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    check(r['n'] == 33 and r['q'], f"queue: {r['n']} {r['q']}")
-    p3bad = [k for k, v in r['audit'].items() if (k.startswith(('drum:', 'cur:', 'quo:', 'lvl:')) or k == 'flagsReset') and not v]
-    check(not p3bad and r['audit'].get('flagsReset'), f"part 3 A/B flags flip + reset: {p3bad} {r['audit']}")
-    check(r['drumPlay'] and r['drumOld'], f"drummer pocket A/B live: {r['drumPlay']} {r['drumOld']}")
-    check(r['curatePlay'] and r['lvlPlay'] and r['flagsAfterClose'], f"part 3 plays + flags cleared on close: {r['curatePlay']} {r['lvlPlay']} {r['flagsAfterClose']}")
-    check('SINCE v1.742 (part 3)' in r['text'], f"copy text has the part 3 separator: {r['text'][:80]}")
+    check(r['n'] == 26 and r['q'], f"queue: {r['n']} {r['q']}")
     check(r['oldResume'] == 1 and 'old rating' in r['oldText'] and 'CHORDS & PACKS' in r['oldText'], 'old ratings survive the append')
     check(all(v for k, v in r['audit'].items() if ':' in k), f"prog sides set their chords: {r['audit']}")
     check(r['audit']['slash0'] == [0, 0] and any(r['audit']['slash1']), f"slash bass sounds: {r['audit']}")
@@ -1207,13 +1184,77 @@ async def tonight_listening_queue(b, url):
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
       TN.i=17;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
       o.fitProg=bx.scrollHeight<=bx.clientHeight+1;o.progQ=document.querySelector('.revcov').textContent;
-      TN.i=26;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
-      o.fitP3=bx.scrollHeight<=bx.clientHeight+1;o.p3Q=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
     check(r2['fitProg'] and 'CHORDS & PACKS' in r2['progQ'], f"chords item fits 360x640: {r2}")
-    check(r2['fitP3'] and 'part 3' in r2['p3Q'], f"part 3 item fits 360x640 + header: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
+
+
+@test
+async def engine_conflicts_fixed(b, url):
+    """v1.751 ENGINE CONFLICTS batch: FEEL presets beat the drummer per part and TIGHT (all-zero) really zeroes;
+    the strings lookahead leaves the sounding chord alone; pack signature moves survive coherencePass
+    (FALSE DROP roll+hush, the stock BREAK roll full length, Sunset's break tomFill, Plateau's VERSE B strings);
+    the hook presence guarantee holds over 100 deals; GROWN lines stay near the records' 2-3 notes/bar;
+    FIT GENTLE keeps most of the written line; the dead BAND_DYN table is gone; master readouts show applied dB."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{const o={};ensureAudio();newLoop();
+      /* FEEL: a set value wins per part even with a drummer named; zero is a real value */
+      S.drummer='disco';S.feel={sn:12};o.feelSn=feelMs('sn');o.drummerKept=drummerOf();
+      S.feel={hat:0,sn:0,bass:0,chank:0,keys:0,perc:0,lead:0};o.tight=[feelMs('hat'),feelMs('sn'),feelMs('bass')];
+      S.feel={human:0.4};o.human=human();
+      S.feel={sn:5};feelHandBack();o.afterHand=feelMs('sn');o.handDrummer=1.5*((DRUMMERS.disco.feel.sn)||0);
+      S.feel={};
+      /* strings lookahead must not leak the chord it peeked at */
+      S.ciNow=3;S.bsNow=7;const x={bar:0,bs:0,track:false,b:0};
+      strChordAhead(x,4);o.ciAfter1=[S.ciNow,S.bsNow];
+      ciSegs({bar:0,bs:0,track:false,b:0},16);o.ciAfter2=[S.ciNow,S.bsNow];
+      /* pack claims over coherence cuts */
+      S.mode='track';S.visits={};
+      setPack('paris');const fd=blockPlan(5,0);o.falseDrop=[!!fd[3].roll,!!fd[3].hush];
+      setPack('modern');const br=blockPlan(5,0);o.breakRoll=[6,7].map(i=>!!br[i].eroll);
+      setPack('sunset');const sb=blockPlan(5,0);o.sunset7=[!!sb[3].tomFill];
+      setPack('plateau');const vb=blockPlan(3,0);o.plateauVB=vb.filter(bb=>bb.strings).length;
+      /* dead table gone, master readouts honest */
+      o.bandDyn=typeof BAND_DYN;o.mstFmt=MST_SLIDERS.filter(s=>s[0]==='bass'||s[0]==='air').map(s=>s[2](0.5));
+      /* B LIFT keys: 25% and 50% are no longer the same thing */
+      const kp=Array(64).fill(null);kp[16]={m:60,len:2};kp[48]={m:62,len:2};let diff=0;
+      for(let sd=0;sd<12;sd++){const a=B_LIFT.keys(kp,0.25,sd),c=B_LIFT.keys(kp,0.5,sd);
+        if(JSON.stringify(a)!==JSON.stringify(c))diff++}
+      o.liftDiff=diff;const full=B_LIFT.keys(kp,1,0);o.liftFull=[!!full[15],!!full[47]];
+      return o}''')
+    check(r['feelSn'] == 12 and r['drummerKept'] == 'disco', f"FEEL per-part wins: {r}")
+    check(r['tight'] == [0, 0, 0], f"TIGHT zeroes: {r['tight']}")
+    check(r['human'] == 0.4, f"HUMAN knob wins: {r['human']}")
+    check(abs(r['afterHand'] - r['handDrummer']) <= 5, f"hand-back restores the drummer: {r}")
+    check(r['ciAfter1'] == [3, 7] and r['ciAfter2'] == [3, 7], f"lookahead leak: {r}")
+    check(r['falseDrop'] == [True, True], f"FALSE DROP roll+hush: {r['falseDrop']}")
+    check(r['breakRoll'] == [True, True], f"BREAK epic roll bars 6-7 survive (incl. the climax bar the stock hush used to erase): {r['breakRoll']}")
+    check(r['sunset7'] == [True], f"Sunset break bar 4 tomFill survives: {r['sunset7']}")
+    check(r['plateauVB'] >= 4, f"Plateau VERSE B strings survive: {r['plateauVB']}")
+    check(r['bandDyn'] == 'undefined', 'BAND_DYN still defined')
+    check(r['mstFmt'] == ['-2.0 dB', '-5.0 dB'], f"master centre readouts: {r['mstFmt']}")
+    check(r['liftDiff'] > 0 and r['liftFull'] == [True, True], f"B LIFT keys graded: {r}")
+    r2 = await pg.evaluate('''()=>{const o={pres:0,deals:0};ensureAudio();newLoop();
+      for(const q of ['drums','bass'])applyCard(dealFit(q)[0]);
+      const perBar=c=>{const pv=previewPat(c);return pv&&pv.length?onsets(pv).size/(pv.length/16):0};
+      for(let i=0;i<100;i++){const out=dealFit('lead');o.deals++;if(out.some(c=>!c.mine&&!c.mem&&perBar(c)>=2))o.pres++}
+      /* GROWN density: line flavour near the records, arp flavour capped */
+      const line=[],arp=[];for(let i=0;i<80;i++){const g=grownCard([]),n=g.f.hookEv.filter(e=>e&&e[0]!=null).length;
+        if(g.f.grownFlav===0)line.push(n);else arp.push(n)}
+      o.grownLine=line.reduce((a,c)=>a+c,0)/Math.max(1,line.length);
+      o.grownArpMax=arp.length?Math.max(...arp)/4:0;
+      /* FIT GENTLE keeps the written line */
+      applyCard(dealFit('keys')[0]);let kept=0,tot=0;
+      for(let i=0;i<12;i++){applyCard(dealFit('lead')[0]);const pat=S.players.lead.pat;
+        const fit=fitToBassPat(pat,1);if(!fit)continue;
+        for(let s=0;s<64;s++){const a=pat[s],c=fit[s];if(a){tot++;if(c&&c[0]===a[0])kept++}}}
+      o.fitKeep=tot?kept/tot:1;return o}''')
+    check(r2['pres'] == r2['deals'] == 100, f"presence guarantee: {r2['pres']}/100 deals")
+    check(6 <= r2['grownLine'] <= 12.5, f"GROWN line notes per 4 bars: {r2['grownLine']}")
+    check(r2['grownArpMax'] <= 9, f"GROWN arp notes per bar: {r2['grownArpMax']}")
+    check(r2['fitKeep'] >= 0.75, f"FIT GENTLE keep rate: {r2['fitKeep']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 def serve():

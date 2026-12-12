@@ -317,7 +317,8 @@ function ensureAudio() {
       (M.yld = M.yld || {})[p] = { g: G(1), sh: BQ('highshelf', 2500, 0.7) };
       n = n.connect(M.yld[p].g).connect(M.yld[p].sh);
     }
-    /* v1.441 SYNERGY: the band follows the section's dynamics with the drums (BAND_DYN) */
+    /* v1.441 SYNERGY: the band follows the section's dynamics with the drums (synGain in
+       50c-synergy.js drives these nodes; the drums use DRUM_DYN) */
     if (p === 'bass' || p === 'keys' || p === 'chank' || p === 'perc')
       n = n.connect(((M.bdyn = M.bdyn || {})[p] = G(1)));
     n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);

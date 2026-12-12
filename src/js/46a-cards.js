@@ -1101,14 +1101,19 @@ function card(p, free) {
     if (k === 'riff') {
       /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);
          the cheesy ones were busy tunes. Fewer notes deal more often, the MELODY tunes a third as often */
-      /* v1.321 FITS THE BASS: hooks whose notes fall in the gaps of the bassline that plays now come round more (arps may overlap more) */
+      /* v1.321 FITS THE BASS. v1.751 ENGINE CONFLICTS 6/9: the direction flipped. The corpus
+         says hooks land ON the bass's onsets (Forget Me Nots lead: 57% on bass onsets; in-the-gaps
+         measured chance-level, 45%), and FIT/GROWN already prefer landings — the pool, the
+         dealer and FIT/GROWN now share that one policy, and rubs are policed by the rub terms,
+         not by onset avoidance. Hooks whose notes land on the bassline that plays now come
+         round more (arps may overlap more) */
       const Bp = (S.players.bass && S.players.bass.pat) || [],
         bOn = new Set(Bp.map((e, s) => (e ? s % 16 : -1)).filter(s => s >= 0)),
-        gapFit = H => {
+        landFit = H => {
           const ev = (H.ev || []).filter(e => e && e[0] != null);
           if (!bOn.size || !ev.length) return 1;
-          const g = ev.filter(e => !bOn.has(e[0] % 16)).length / ev.length,
-            lo = H.r === 'ARP' || H.r === 'CHOP' ? 0.3 : 0.55;
+          const g = ev.filter(e => bOn.has(e[0] % 16)).length / ev.length,
+            lo = H.r === 'ARP' || H.r === 'CHOP' ? 0.3 : 0.45;
           return 0.35 + 0.65 * (g >= lo ? 1 : Math.exp(-Math.pow((lo - g) / 0.2, 2)));
         };
       /* v1.424 the hooks made from the bassline come from bassCard (47-groove.js), one in every deal that fits the bass */
@@ -1118,7 +1123,7 @@ function card(p, free) {
             n = (H.ev || []).length || 12;
           /* batch 2: MELODY/LINE were 4.5% of candidates; LINE hooks rated +0.41 stars */
           const rw = { MELODY: 0.75, LINE: 0.9, ARP: 0.45, CHOP: 0.65, STAB: 0.8, CALL: 0.9, PIANO: 0.8 }[H.r] ?? 1;
-          return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
+          return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * landFit(H);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
@@ -1238,7 +1243,10 @@ function applyCard(c) {
   /* v1.731 the drum card's swing only where no pack (and no manual SWING) owns it */
   if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw && !S.pack && !S.swingSet)
     S.swing = DRUM_ALL[c.f.tpl].sw;
-  if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
+  if (c.p === 'drums' && c.drummer) {
+    S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
+    feelHandBack(); /* v1.751 and the pocket is his again: FEEL values cleared */
+  }
   setSnd(c.p, c.snd);
   regen(c.p);
   if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */

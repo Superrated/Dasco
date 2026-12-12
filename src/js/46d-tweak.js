@@ -197,6 +197,9 @@ function knobsFor(p) {
   /* v1.001 FEEL: each part is dragged ahead or back in the picture itself. The knobs are SWING (it used to hide in SETTINGS), HUMAN and BAND (the whole band earlier or later together) */
   if (p === 'feel') {
     const FK = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
+    /* v1.751 the knobs read and move the EFFECTIVE pocket (your FEEL where you set it, the
+       drummer's elsewhere), so the first drag never jumps from a hidden zero base */
+    const eff = k => (S.feel && S.feel[k] != null ? S.feel[k] : drummer() ? 1.5 * (drummer().feel[k] || 0) : 0);
     add(
       'SWING',
       () => clamp((swing() - 0.5) / 0.12, 0, 1),
@@ -208,8 +211,9 @@ function knobsFor(p) {
     );
     add(
       'HUMAN',
-      () => (S.feel && S.feel.human != null ? S.feel.human : 0.15),
+      () => (S.feel && S.feel.human != null ? S.feel.human : drummer() ? Math.min(0.45, drummer().human * 1.3) : 0.15),
       v => {
+        S.feel = S.feel || {};
         S.feel.human = v;
       },
       v => (v < 0.05 ? 'machine' : v < 0.4 ? 'loose' : 'drunk')
@@ -217,19 +221,21 @@ function knobsFor(p) {
     add(
       'BAND',
       () => {
-        const a = FK.reduce((x, k) => x + ((S.feel && S.feel[k]) || 0), 0) / FK.length;
+        const a = FK.reduce((x, k) => x + eff(k), 0) / FK.length;
         return (a + 25) / 50;
       },
       v => {
-        const a = FK.reduce((x, k) => x + ((S.feel && S.feel[k]) || 0), 0) / FK.length,
+        const a = FK.reduce((x, k) => x + eff(k), 0) / FK.length,
           dl = Math.round(v * 50 - 25 - a);
-        if (dl)
+        if (dl) {
+          S.feel = S.feel || {};
           FK.forEach(k => {
-            S.feel[k] = clamp((S.feel[k] || 0) + dl, -25, 25);
+            S.feel[k] = clamp(eff(k) + dl, -25, 25);
           });
+        }
       },
       () => {
-        const a = Math.round(FK.reduce((x, k) => x + ((S.feel && S.feel[k]) || 0), 0) / FK.length);
+        const a = Math.round(FK.reduce((x, k) => x + eff(k), 0) / FK.length);
         return a === 0 ? 'in the middle' : a < 0 ? 'all ' + -a + ' ms ahead' : 'all ' + a + ' ms back';
       }
     );
@@ -836,7 +842,7 @@ function drawKnobs(p) {
                 thirteen: 'Colour: 13ths. Boogie grease on every chord.',
                 quartal: 'Colour: stacked fourths. Deep and floaty.',
                 sus: 'Colour: sus chords. Never quite resolving.',
-                spread: 'Colour: spread wide, root low and colour high.'
+                spread: 'Colour: the chords spread wide, root low and colour high.'
               }[COLOURS[n]]
             );
             dropCache('keys');

@@ -1401,7 +1401,14 @@ function riser(t0, t1) {
 }
 /* string stab with an echo throw: the signpost from the case studies */
 function stringStab(t, ci, nn, ec) {
-  const notes = rubGuard('hstr', t, nn || chordNotes(ci, 67, true).slice(1), ci);
+  /* v1.751: the default voicing is the player's own chain (lane, voice leading, spread),
+     so a pack/band stab voices the chord the same way a hit does; rubGuard stays last */
+  const notes = rubGuard(
+    'hstr',
+    t,
+    nn || (typeof strVoiceChain === 'function' ? strVoiceChain(ci) : chordNotes(ci, 67, true).slice(1)),
+    ci
+  );
   MT('hstr', t, notes, 0.3, 0.8);
   if (NOTE_ONLY) return;
   const SP = strP(),

@@ -188,6 +188,13 @@ function blockPlan(k, v) {
     });
   B.moves.forEach(([at, mv, n, opt]) => MOVES[mv](P, at, n, opt));
   if (v > 0 && (S._tileBare || tileOn(k, 'vary'))) varyPlan(P, k, v);
+  /* v1.751 ENGINE CONFLICTS 3: claims, tier 1 — the moves the block itself (and its repeat
+     variation) asked for by name, and the strings state at this point. coherencePass may
+     tidy unclaimed moves, but a claimed move is the section's signature and survives */
+  P.forEach(b => {
+    b.blkClaim = MOVE_PRIO.filter(m => b[m]);
+    b.blkStrings = b.strings;
+  });
   packPlan(P, k, v || 0);
   try {
     packMove(P, k, v || 0);
@@ -216,6 +223,13 @@ function blockPlan(k, v) {
       strRun: false,
       sweep: Math.min(P[7].sweep, 0.42)
     });
+  /* claims, tier 2: everything the pack layer added on top (packPlan/packMove/packWild, the
+     bass break, the hook tease) outranks tier 1, and a strings state the pack layer changed
+     is the pack's arrangement, not coherence's to clear */
+  P.forEach(b => {
+    b.pkClaim = MOVE_PRIO.filter(m => b[m]);
+    b.pkStrings = b.strings;
+  });
   coherencePass(P, k);
   lvlPlan(P, k, v || 0);
   try {
@@ -272,11 +286,32 @@ const MOVE_PRIO = [
   'stab4',
   'fill'
 ];
+/* v1.751 ONE MOVE PER BAR, with claims (ENGINE CONFLICTS 3): a move the pack layer asked
+   for by name (in pkClaim, not in blkClaim) beats a block move, which beats an unclaimed
+   one. Within the pack tier every move stays — FALSE DROP is a roll INTO a hush, both are
+   the gesture, and the old priority race deleted the roll every time. Within the lower
+   tiers the old rule stands: first by MOVE_PRIO wins. Shared with the sequencer: barStart
+   re-applies this after packBuild writes bars 4-7 at playback time */
+function oneMovePerBar(b) {
+  const pk = b.pkClaim || [],
+    blk = b.blkClaim || [],
+    tier = m => (pk.includes(m) && !blk.includes(m) ? 2 : blk.includes(m) ? 1 : 0),
+    moves = MOVE_PRIO.filter(m => b[m]);
+  if (moves.length < 2) return;
+  const top = Math.max(...moves.map(tier));
+  moves.forEach(m => {
+    if (tier(m) < top) b[m] = false;
+  });
+  if (top < 2)
+    MOVE_PRIO.filter(m => b[m])
+      .slice(1)
+      .forEach(m => (b[m] = false));
+}
 function coherencePass(P, k) {
   const id = BLOCKS[k].id;
   P.forEach((b, i) => {
-    const moves = MOVE_PRIO.filter(m => b[m]);
-    moves.slice(1).forEach(m => (b[m] = false));
+    const claimedM = m => (b.pkClaim || []).includes(m) || (b.blkClaim || []).includes(m);
+    oneMovePerBar(b);
     if (id === 'intro' || id === 'ride' || id === 'outro') {
       b.hook = false;
       b.strings = false;
@@ -287,7 +322,9 @@ function coherencePass(P, k) {
        Verse B ceiling: strings sit out the first half, so HOOK is where the band steps forward.
        Identity: groove B answers in the second half only; the first half stays the section you know. */
     if (id === 'grvB') {
-      b.strings = false;
+      /* v1.751 a strings state the pack layer set is claimed (Plateau's VERSE B strings
+         were erased here on every plan); the ceiling below still applies to the rest */
+      b.strings = b.pkStrings !== b.blkStrings ? b.pkStrings : false;
       /* v1.523 VERSE B ceiling: max 4 pitched parts, chank sits out so HOOK is the step forward */
       if (b.hook) b.parts = b.parts.filter(p => p !== 'chank');
       /* v1.723 measured (11 packs, classic, note plan): VERSE B was again denser than HOOK
@@ -344,18 +381,21 @@ function coherencePass(P, k) {
     if (b.run === 'add' && i < 4) b.groove = 'A';
     /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
        The loop breathes: statement, statement, space, answer. */
-    if (i % 4 === 2 && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB')) b.strings = false;
+    if (i % 4 === 2 && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB') && b.pkStrings === b.blkStrings)
+      b.strings = false;
     /* v1.563 Wim arrangement/transitions: packs keep distinct shapes (arc = guardrails only),
        peak count follows track length (form), fills consistent per pack at phrase ends only,
        no noise sweeps (string fall/tremolo/filter joins), drop gap by pack. */
+    /* v1.751 claimed fills keep their bars: the stock BREAK roll spans bars 4-7 by name in
+       the block definition, and this position rule used to erase bars 4-6 of it */
     if (i !== 3 && i !== 7) {
-      b.tomFill = false;
-      b.roll = false;
+      if (!claimedM('tomFill')) b.tomFill = false;
+      if (!claimedM('roll')) b.roll = false;
     }
     if (id === 'peak' && i !== 3 && i !== 7) {
-      b.tomFill = false;
-      b.roll = false;
-      b.eroll = false;
+      if (!claimedM('tomFill')) b.tomFill = false;
+      if (!claimedM('roll')) b.roll = false;
+      if (!claimedM('eroll')) b.eroll = false;
     }
     if (id === 'break' && !b.teaseHook) {
       if (b.hook) {

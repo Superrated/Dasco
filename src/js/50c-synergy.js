@@ -2,7 +2,7 @@
    The drummer leads: the bass locks to the kick and leaves the snare free, the guitar's strokes follow the hi-hat's timing and accents.
    The chords stop fighting the drums: softer where the snare or the kick hits, a too-busy stab pattern loses its last-16th stabs.
    Room for the melody: while the hook or a vocal sings, guitar and chords thin out (fewer 16ths, shorter stabs) and duck (yieldBar).
-   Sections move together: the whole band follows the section's dynamics (BAND_DYN), every step into the HOOK or the PEAK holds its breath.
+   Sections move together: the whole band follows the section's dynamics (synGain, below), every step into the HOOK or the PEAK holds its breath.
    Only cards that fit are dealt: a busy card on the same 16ths as another busy part is never dealt (busyClash in dealFit). */
 /* v1.455 the A/B switch: S.synOff plays the band without the synergy (the LISTEN TEST flips it).
    v1.456 in groups, so the test can tell which part helps: true = all off, or { lock, room, hits, energy, voice } = just those off.
@@ -35,10 +35,12 @@ function synStabs(P) {
   SYN_BUSY.set(P, r);
   return r;
 }
-/* the section's dynamics for the band (the drums use DRUM_DYN): a little softer in the verses and the break, more on the PEAK */
-const BAND_DYN = { 0: 0.94, 1: 0.95, 2: 0.95, 3: 0.97, 4: 1, 5: 0.9, 6: 1.06, 7: 0.94, 8: 0.95 };
+/* v1.751 ENGINE CONFLICTS 7: BAND_DYN is deleted. The table was defined here and read
+   nowhere — the band's section dynamics have exactly one owner, synGain below (SEC_E
+   through SYN_ARC, clamped), and the drums have DRUM_DYN in 40-audio.js. Two comments
+   (here and in 40-audio.js) claimed BAND_DYN drove the band gain nodes; it never did. */
 /* v1.747 VARIATION LEVELS (JJazzLab's Main A-D idea, in Dasco's own terms): one named layer over the section
-   energy that was already here (SEC_E, BAND_DYN, DRUM_DYN) - not a second energy system. A block's role gives
+   energy that was already here (SEC_E, synGain, DRUM_DYN) - not a second energy system. A block's role gives
    its base level: the warm-ups and VERSE A play A, VERSE B plays B (the same groove, one level up), the HOOK
    plays C, the PEAK plays D. The BREAK and the OUTRO keep their own identity: no level, never levelled up.
    A repeat visit escalates a verse one step (capped at D), so a verse that comes back fuller is a rule, not
@@ -49,9 +51,6 @@ const BAND_DYN = { 0: 0.94, 1: 0.95, 2: 0.95, 3: 0.97, 4: 1, 5: 0.9, 6: 1.06, 7:
    share of the planned phrase-end fills that play) and a density step (the perc sits out some bars at A/B) -
    the last two are applied to the plan by lvlPlan in 30-blocks.js. Pack character still comes from the pack
    tables; the level table is shared by every pack. */
-/* TONIGHT A/B only (v1.750): LVL_OFF makes lvlOf return null everywhere — the pre-v1.747
-   plan (no velocity factor, no fill policy, no perc rests). Never set outside TONIGHT. */
-let LVL_OFF = false;
 const LVL_NAMES = ['A', 'B', 'C', 'D'],
   LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
   LVL = {
@@ -65,7 +64,6 @@ const lvlIdx = (k, v) => {
     return b == null ? -1 : Math.min(3, b + (v > 0 && (k === 2 || k === 3) ? 1 : 0));
   },
   lvlOf = (k, v) => {
-    if (LVL_OFF) return null; /* TONIGHT A/B: levels off = the pre-v1.747 plan */
     const i = lvlIdx(k, v || 0);
     return i < 0 ? null : LVL_NAMES[i];
   },
@@ -126,6 +124,12 @@ const SEC_E = { 0: 0.45, 1: 0.5, 2: 0.6, 3: 0.66, 4: 0.82, 5: 0.35, 6: 1, 7: 0.5
   /* v1.458 Wim: too subtle. The phrase arc swings wider, and the band's level follows the energy over about 5 dB (-3 dB in a break,
      +2 dB on the peak); below 0.5 the guitar and chords drop their in-between 16ths and the perc plays only on the 8ths */
   SYN_ARC = [1, 0.9, 0.98, 1.08, 0.96, 0.9, 1.02, 1.12],
+  /* v1.751 LOUDNESS OWNERSHIP (ENGINE CONFLICTS 7), the whole stack, each factor one owner:
+     band parts (bass/keys/chank/perc gain nodes): synGain = SEC_E section energy through
+     SYN_ARC, clamped >= 0.62, times lvlVel (variation level A .92 / B .98 / C 1.03 / D 1.07).
+     Drums: DRUM_DYN (40-audio.js) times the same lvlVel. Master: peakGain in 40-audio.js
+     adds 1.07 on PEAK blocks only — the single extra PEAK lift, nowhere else. Product at
+     the extremes: PEAK/D ~= 1.49x, VERSE A ~= 0.79x. Nothing else multiplies section level. */
   synGain = () => Math.max(0.62, 1 + 0.8 * ((S.synE ?? 0.72) - 0.72)) * lvlVel(),
   HOOK_RECENT = [];
 function pocketBar(x) {
