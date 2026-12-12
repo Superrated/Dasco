@@ -962,8 +962,9 @@ function bsPartPic(p, st) {
   }
   return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
 }
-/* the band as dots in part colours: the soloist big with a gold ring, the vamp
-   behind them medium, everyone else small and dim — who steps forward, at a glance */
+/* the band as dots in part colours: the vamp behind medium, everyone else small
+   and dim — and since v1.751 (BAND A) the soloist steps forward as their drawn
+   face over their dot, gold-ringed: who solos, at a glance */
 function bsSoloPic(id) {
   const band = ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr'],
     vamp = id === 'bass' ? ['drums', 'perc', 'keys'] : ['drums', 'perc', 'bass'];
@@ -972,11 +973,16 @@ function bsSoloPic(id) {
     const x = 8 + i * 11,
       solo = p === id,
       back = id !== 'none' && vamp.includes(p);
-    if (solo) s += '<circle cx="' + x + '" cy="16" r="8.6" fill="none" stroke="#e9b949" stroke-width="2"/>';
     s += '<circle cx="' + x + '" cy="16" r="' + (solo ? 6.4 : back || id === 'none' ? 4.6 : 3) +
       '" fill="' + COL[p] + '" fill-opacity="' + (id === 'none' || solo || back ? 0.95 : 0.35) + '"/>';
   });
-  return '<svg viewBox="0 0 80 32" aria-hidden="true">' + s + '</svg>';
+  let h = '<svg viewBox="0 0 80 32" aria-hidden="true">' + s + '</svg>';
+  if (id !== 'none' && band.includes(id)) {
+    const i = band.indexOf(id);
+    h += '<span class="bandface soloface sf' + i + ((BAND_FRAMES[id] || 4) === 3 ? ' bf3' : '') +
+      '"><img src="' + bandSrc(id) + '" alt=""></span>';
+  }
+  return '<span class="solopic">' + h + '</span>';
 }
 /* where in the tile a pack move happens: start, all through, or the last bar */
 function bsMovePic(id) {

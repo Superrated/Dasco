@@ -6664,15 +6664,15 @@ button.danger.libsure {
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   padding: 18px 18px 16px;
   max-width: 540px;
   margin: 0 auto;
   overflow: hidden;
 }
 #welcome .wlball {
-  width: min(210px, 32vh);
-  height: min(210px, 32vh);
+  width: min(190px, 30vh);
+  height: min(190px, 30vh);
   align-self: center;
   flex: none;
 }
@@ -6744,7 +6744,7 @@ button.danger.libsure {
 }
 .mxrow {
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) 50px 36px 40px;
+  grid-template-columns: 30px 74px minmax(0, 1fr) 50px 36px 40px;
   gap: 6px;
   align-items: center;
 }
@@ -6791,7 +6791,7 @@ button.danger.libsure {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  padding: 4px 6px 8px 80px;
+  padding: 4px 6px 8px 116px;
 }
 .mxdetail .mxk {
   display: flex;
@@ -8582,7 +8582,7 @@ button.on {
   min-height: 36px;
 }
 #songView .mxrows.mxsong .mxrow {
-  grid-template-columns: 66px minmax(0, 1fr) 44px 34px 96px;
+  grid-template-columns: 30px 66px minmax(0, 1fr) 44px 34px 96px;
 }
 #songView .mxrow button {
   height: 100%;
@@ -9407,4 +9407,134 @@ header #modes button.on {
 /* Honesty II finish: sample source buttons keep the 44px floor (beats the old 34px !important) */
 #wknobs .orow .ksmall {
   min-height: 44px !important;
+}
+
+/* ---------- v1.751 BAND A: the animal musicians' faces ----------
+   A face is a square window over the player's drawn sprite strip; the strip
+   slides in steps so the animal plays. Faces come from 05-band.js. */
+.bandface {
+  display: block;
+  overflow: hidden;
+  border-radius: 24%;
+  background: var(--panel);
+  flex: none;
+  position: relative;
+}
+.bandface img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  image-rendering: pixelated;
+  animation: bandplay4 1.5s steps(4) infinite;
+}
+.bandface.bf3 img {
+  animation: bandplay3 1.5s steps(3) infinite;
+}
+@keyframes bandplay4 {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-75%);
+  }
+}
+@keyframes bandplay3 {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-66.7%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bandface img {
+    animation: none;
+  }
+}
+/* the walk header: this step's player, right of Sgt. Groove's bubble */
+#wface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+}
+#wface[hidden] {
+  display: none;
+}
+#wfacebox {
+  width: 38px;
+  height: 38px;
+}
+#wfacename {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+/* EDIT TILE solo cards: the soloist's face over their dot */
+#tileEd .bspic .solopic {
+  position: relative;
+  display: block;
+}
+#tileEd .bspic .soloface {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+}
+#tileEd .bs2 .bspic .soloface {
+  width: 38px;
+  height: 38px;
+}
+#tileEd .bscompact .bspic .soloface {
+  width: 24px;
+  height: 24px;
+}
+#tileEd .bspic .sf0 {
+  left: 10%;
+}
+#tileEd .bspic .sf1 {
+  left: 23.75%;
+}
+#tileEd .bspic .sf2 {
+  left: 37.5%;
+}
+#tileEd .bspic .sf3 {
+  left: 51.25%;
+}
+#tileEd .bspic .sf4 {
+  left: 65%;
+}
+#tileEd .bspic .sf5 {
+  left: 78.75%;
+}
+#tileEd .bspic .sf6 {
+  left: 92.5%;
+}
+/* MIX rows: the player's face leads the row */
+.mxrow .mxface {
+  width: 28px;
+  height: 28px;
+  justify-self: center;
+}
+.mxrow.muted .mxface {
+  opacity: 0.35;
+}
+/* welcome: the whole band in a row */
+#welcome .wlband {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  width: 100%;
+}
+#welcome .wlface {
+  flex: 1;
+  max-width: 48px;
+  aspect-ratio: 1;
+  height: auto;
 }

@@ -146,9 +146,13 @@ function welcomeShow() {
   const ttl = el('h1', 'wltitle');
   ttl.append('DISCO ', el('span', '', 'DASCO'));
   top.append(ttl, el('p', 'wllead', 'Make a disco song.'), el('p', 'wlgold', 'No experience needed.'));
+  /* v1.751 BAND A: the band itself, in a row under the title */
+  const band = el('div', 'wlband');
+  ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'].forEach(p => band.append(bandFaceEl(p, 'wlface')));
   W.append(
     ball,
     top,
+    band,
     hear,
     go,
     row(

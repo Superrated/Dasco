@@ -343,6 +343,7 @@ function refreshWalkNow() {
     b.classList.toggle('done', k !== i && (k < i || !!S.walk.cur[WALK[k]]));
   });
   markSwap();
+  bandHead(); /* v1.751 BAND A: this step's player beside the bubble */
   {
     const st = $('#wsteps'),
       b = st.children[i];

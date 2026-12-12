@@ -159,7 +159,8 @@ function mixBoard(box, o) {
     if (song && !mu) m.classList.add('mxon');
     else if (mu) m.classList.add('mxm');
     m.classList.add('mxmute');
-    r.append(nm, lv, val, solo, m);
+    /* v1.751 BAND A: the player's face leads the row, so a part is found by face, not by name alone */
+    r.append(bandFaceEl(p, 'mxface'), nm, lv, val, solo, m);
     rows.append(r);
     if (MXB.open === p && PL.includes(p)) {
       const d = el('div', 'mxdetail');
