@@ -717,6 +717,271 @@ function tileSheet() {
   });
 }
 /* the tile editor: PARTS and what the pack does here on the first page; MORE opens the other settings */
+/* EDIT TILE pictures: every option draws what it does to this tile's 8 bars, in the
+   skyline language of the arrange tiles (one column per bar, part colours, gold = the
+   thing that changes). A label alone never has to carry the meaning. */
+const BS_SAY = {
+  'vox:auto': 'as the song planned',
+  'vox:none': 'no singing here',
+  'vox:hookonly': 'only the hook vocal',
+  'vox:chop': 'voice cut into chops',
+  'vox:echo': 'last word echoes out',
+  'vox:rev': 'swells reversed into next',
+  'hook:auto': 'as the song planned',
+  'hook:off': 'hook rests this tile',
+  'hook:on': 'hook plays every bar',
+  'hook:alt': 'hook every other bar',
+  'hook:oct': 'hook an octave higher',
+  'hook:bloom': 'longer, opens, more echo',
+  'filt:auto': 'the pack rides it',
+  'filt:open': 'bright, all the way open',
+  'filt:closed': 'muffled, underwater',
+  'filt:up': 'opens up over the tile',
+  'filt:down': 'closes down over the tile',
+  'filt:wobble': 'filter wobbles in time',
+  'filt:hpup': 'bass thins away upward',
+  'filt:hpdown': 'bass comes back down',
+  'filt:hpthin': 'thin, no low end',
+  'fx:auto': 'the pack decides',
+  'fx:flanger': 'a sweeping whoosh',
+  'fx:phaser': 'a swirling shimmer',
+  'fx:hatsph': 'hats shimmer and phase',
+  'fx:off': 'no effect here',
+  'party:auto': 'the pack decides',
+  'party:clap': 'claps join the beat',
+  'party:off': 'no clap-along',
+  'bass:auto': 'bass as planned',
+  'bass:lastout': 'bass drops the last bar',
+  'bass:oct': 'bass an octave lower',
+  'bass:late': 'bass enters halfway',
+  'bass:off': 'no bass this tile',
+  'drums:auto': 'the full kit',
+  'drums:thin': 'a thinner beat',
+  'drums:hats': 'only the hats tick',
+  'drums:half': 'half-time, wide and slow',
+  'drums:nokick': 'kick out, beat floats',
+  'drums:four': 'kick alone, four on floor',
+  'drums:ride': 'ride cymbal on top',
+  'build:auto': 'the pack builds it',
+  'build:none': 'no build, straight in',
+  'build:loopShrink': 'loop shrinks to a buzz',
+  'build:chime': 'chimes sparkle upward',
+  'build:timp': 'timpani roll grows',
+  'build:riser': 'a riser lifts into it',
+  'build:snareBuild': 'snare roll builds up',
+  'build:kickDrop': 'kick drops, then lands',
+  'build:sweepUp': 'filter opens into it',
+  'build:stripDown': 'strips down to the hats',
+  'build:crash4': 'crash on every beat',
+  'build:hookTease': 'hook teased at the end',
+  'build:stringSwell': 'strings swell into it',
+  'build:halfTime': 'half-time before it lands',
+  'build:lighten': 'beat thins out, then lands',
+  'end:auto': 'the pack ends it',
+  'end:tom': 'tom fill rolls down',
+  'end:roll': 'snare roll into the next',
+  'end:clap': 'clap roll at the end',
+  'end:kick': 'kick drops the last bar',
+  'end:crash4': 'crash on every beat',
+  'end:gap': 'a beat of silence',
+  'end:riser': 'riser into the next tile',
+  'end:rev': 'reverse cymbal sucks in',
+  'trans:auto': 'as the song planned',
+  'trans:cut': 'hard cut, no tail',
+  'trans:filter': 'filter closes into next',
+  'trans:echo': 'echo throws into next',
+  'trans:fade': 'band stops, tape-style',
+  'key:auto': 'the pack decides',
+  'key:up': 'everything up a whole tone',
+  'key:home': 'back to the home key',
+  'rep:auto': 'as many as the form says',
+  'rep:1': 'this tile once',
+  'rep:2': 'this tile twice in a row',
+  'rep:3': 'this tile three times'
+};
+function bsPic(g, v) {
+  const GOLD = '#e8c547',
+    DIM = 'rgba(243,230,208,0.28)',
+    INK = 'rgba(243,230,208,0.75)';
+  let s = '';
+  const bar = (i, h, fill, op) => {
+    if (h <= 0) return;
+    s +=
+      '<rect x="' + (i * 10 + 1.5) + '" y="' + (30 - h).toFixed(1) + '" width="7" rx="1.5" height="' +
+      h.toFixed(1) + '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.9 : op) + '"/>';
+  };
+  const dot = (x, y, r, fill, op) => {
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.95 : op) + '"/>';
+  };
+  const line = (pts, fill, w) => {
+    s += '<polyline points="' + pts + '" fill="none" stroke="' + fill + '" stroke-width="' + (w || 2) + '" stroke-linecap="round"/>';
+  };
+  const base = (h, fill) => {
+    for (let i = 0; i < 8; i++) bar(i, h == null ? 13 : h, fill || DIM, 0.55);
+  };
+  const ramp = (a, b, fill) => {
+    for (let i = 0; i < 8; i++) bar(i, a + ((b - a) * i) / 7, fill || GOLD);
+  };
+  const key = g + ':' + v;
+  if (g === 'rep') {
+    const n = v === 'auto' ? 2 : +v;
+    for (let j = 0; j < n; j++) {
+      const x = 6 + j * 26;
+      s += '<rect x="' + x + '" y="8" width="20" height="18" rx="3" fill="' + GOLD + '" fill-opacity="' +
+        (v === 'auto' ? 0.35 : 0.85) + '"/>';
+      if (j < n - 1) line((x + 21) + ',17 ' + (x + 25) + ',17', INK, 2);
+    }
+    if (v === 'auto') line('6,4 52,4', DIM, 1.6);
+  } else if (v === 'auto') {
+    base(12);
+    line('2,22 22,16 42,19 62,11 78,14', GOLD);
+    dot(78, 14, 2.4, GOLD);
+  } else if (key === 'vox:none' || key === 'hook:off' || key === 'bass:off' || key === 'fx:off' || key === 'party:off') {
+    base(10);
+    line('8,6 72,26', '#e4572e', 2.4);
+    line('72,6 8,26', '#e4572e', 2.4);
+  } else if (g === 'vox') {
+    base(9);
+    if (v === 'hookonly') [1, 3, 5, 7].forEach(i => bar(i, 24, COL.lead));
+    else if (v === 'chop') for (let i = 0; i < 8; i++) { bar(i, 8 + (i % 3) * 5, COL.vox); }
+    else if (v === 'echo') { bar(1, 26, COL.vox); bar(3, 18, COL.vox, 0.65); bar(5, 12, COL.vox, 0.45); bar(7, 7, COL.vox, 0.3); }
+    else if (v === 'rev') { ramp(4, 26, COL.vox); line('66,6 78,6 74,2', GOLD); }
+  } else if (g === 'hook') {
+    base(9);
+    if (v === 'on') for (let i = 0; i < 8; i++) bar(i, 24, COL.lead);
+    else if (v === 'alt') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.lead));
+    else if (v === 'oct') { for (let i = 0; i < 8; i++) bar(i, 27, COL.lead); line('70,12 70,3 66,7', GOLD); line('70,3 74,7', GOLD); }
+    else if (v === 'bloom') { ramp(10, 27, COL.lead); dot(72, 5, 3.4, GOLD, 0.8); dot(60, 9, 2.2, GOLD, 0.6); }
+  } else if (g === 'filt') {
+    if (v === 'open') { base(24, INK); line('2,7 78,7', GOLD); }
+    else if (v === 'closed') { base(7, INK); line('2,25 78,25', GOLD); }
+    else if (v === 'up') ramp(5, 26, INK);
+    else if (v === 'down') ramp(26, 9, INK);
+    else if (v === 'wobble') { base(14, INK); line('2,20 12,9 22,20 32,9 42,20 52,9 62,20 72,9 78,14', GOLD); }
+    else if (v === 'hpup' || v === 'hpdown' || v === 'hpthin') {
+      for (let i = 0; i < 8; i++) {
+        const cut = v === 'hpthin' ? 13 : v === 'hpup' ? 2 + i * 2.2 : 17 - i * 2.2;
+        s += '<rect x="' + (i * 10 + 1.5) + '" y="6" width="7" rx="1.5" height="' + (24 - cut).toFixed(1) +
+          '" fill="' + INK + '" fill-opacity="0.85"/>';
+      }
+      line(v === 'hpdown' ? '2,15 78,28' : v === 'hpup' ? '2,28 78,15' : '2,19 78,19', GOLD);
+    }
+  } else if (g === 'fx') {
+    base(12);
+    if (v === 'flanger') line('2,24 20,8 40,22 60,8 78,20', GOLD, 2.4);
+    else if (v === 'phaser') { line('2,16 16,7 30,16 44,25 58,16 72,7 78,12', GOLD); [16, 44, 72].forEach(x => dot(x, x === 44 ? 25 : 7, 2.4, GOLD)); }
+    else if (v === 'hatsph') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 8 + (i % 2) * 7, 2.6, GOLD);
+  } else if (g === 'party') {
+    base(11);
+    [0, 2, 4, 6].forEach(i => { dot(i * 10 + 5, 7, 3.2, GOLD); dot(i * 10 + 5, 7, 1.4, '#2a1d22'); });
+  } else if (g === 'bass') {
+    base(8);
+    if (v === 'lastout') for (let i = 0; i < 7; i++) bar(i, 22, COL.bass);
+    else if (v === 'oct') { for (let i = 0; i < 8; i++) bar(i, 10, COL.bass); line('70,20 70,27 66,24', GOLD); line('70,27 74,24', GOLD); }
+    else if (v === 'late') for (let i = 4; i < 8; i++) bar(i, 22, COL.bass);
+  } else if (g === 'drums') {
+    if (v === 'thin') [0, 2, 4, 6].forEach(i => bar(i, 16, COL.drums));
+    else if (v === 'hats') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 6, 2.4, COL.perc);
+    else if (v === 'half') [0, 4].forEach(i => { bar(i, 26, COL.drums); bar(i + 2, 15, COL.perc); });
+    else if (v === 'nokick') { for (let i = 0; i < 8; i++) bar(i, 12, COL.perc); [2, 6].forEach(i => bar(i, 20, COL.drums)); }
+    else if (v === 'four') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.drums));
+    else if (v === 'ride') { base(15, COL.drums); line('2,5 78,5', GOLD); [10, 30, 50, 70].forEach(x => dot(x, 5, 2, GOLD)); }
+  } else if (g === 'build' || g === 'end' || g === 'trans') {
+    const endish = g !== 'build';
+    if (v === 'none') base(14, INK);
+    else if (v === 'riser' || v === 'sweepUp') ramp(5, 27, GOLD);
+    else if (v === 'stringSwell') ramp(6, 25, COL.hstr);
+    else if (v === 'snareBuild' || v === 'roll' || v === 'timp' || v === 'clap') {
+      base(9);
+      for (let i = 0; i < 8; i++) bar(i, 6 + i * 2.8, v === 'timp' ? COL.drums : GOLD, 0.45 + i * 0.07);
+    } else if (v === 'kickDrop' || v === 'kick') { base(18, INK); bar(7, 3, '#e4572e'); }
+    else if (v === 'stripDown' || v === 'lighten') { ramp(24, 8, INK); [5, 6, 7].forEach(i => dot(i * 10 + 5, 6, 2.2, COL.perc)); }
+    else if (v === 'crash4') { base(12); [0, 2, 4, 6].forEach(i => { dot(i * 10 + 5, 6, 3.4, GOLD); }); }
+    else if (v === 'hookTease') { base(8); bar(7, 25, COL.lead); }
+    else if (v === 'halfTime') [0, 4].forEach(i => { bar(i, 25, INK); bar(i + 2, 14, DIM); });
+    else if (v === 'chime') { base(10); [8, 26, 44, 62, 76].forEach((x, i) => dot(x, 20 - i * 3.4, 2.6, GOLD)); }
+    else if (v === 'loopShrink') [0, 2, 4, 5, 6, 7].forEach((i, j) => bar(i, 20 - j * 2, COL.smp || INK));
+    else if (v === 'tom') { base(10); [16, 20, 15, 10].forEach((h, j) => bar(4 + j, h, COL.drums)); }
+    else if (v === 'gap' || v === 'cut') { for (let i = 0; i < 7; i++) bar(i, 18, INK); line('76,4 76,28', '#e4572e', 2.6); }
+    else if (v === 'rev') ramp(24, 6, GOLD);
+    else if (v === 'filter') ramp(22, 7, INK);
+    else if (v === 'echo') { bar(4, 24, GOLD); bar(6, 15, GOLD, 0.6); bar(7, 9, GOLD, 0.4); }
+    else if (v === 'fade') ramp(24, 3, INK);
+    else base(14, INK);
+    if (endish) line('78,2 78,30', DIM, 1.4);
+  } else if (g === 'key') {
+    if (v === 'up') { [0, 1, 2, 3].forEach(i => bar(i, 13, INK)); [4, 5, 6, 7].forEach(i => bar(i, 23, GOLD)); }
+    else if (v === 'home') { [0, 1, 2, 3].forEach(i => bar(i, 22, DIM)); [4, 5, 6, 7].forEach(i => bar(i, 13, GOLD)); }
+  } else base(14, INK);
+  return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
+}
+/* one option card: picture, name, plain sentence */
+function bsCard(g, v, label, fn) {
+  const x = btn('', fn);
+  x.classList.add('bscard');
+  const pic = el('span', 'bspic');
+  pic.innerHTML = bsPic(g, v);
+  x.append(pic, el('b', 'bsname', label), el('small', 'bssay', BS_SAY[g + ':' + v] || ''));
+  return x;
+}
+/* a part on this tile: its 8 bars in its colour — full, every other, or silent */
+function bsPartPic(p, st) {
+  let s = '';
+  for (let i = 0; i < 8; i++) {
+    const on = st === 'on' || (st === 'thin' && i % 2 === 0);
+    s += '<rect x="' + (i * 10 + 1.5) + '" y="' + (on ? 6 : 24) + '" width="7" rx="1.5" height="' +
+      (on ? 20 : 3) + '" fill="' + (p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox) +
+      '" fill-opacity="' + (on ? 0.95 : 0.3) + '"/>';
+  }
+  return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
+}
+/* the band as dots in part colours: the soloist big with a gold ring, the vamp
+   behind them medium, everyone else small and dim — who steps forward, at a glance */
+function bsSoloPic(id) {
+  const band = ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr'],
+    vamp = id === 'bass' ? ['drums', 'perc', 'keys'] : ['drums', 'perc', 'bass'];
+  let s = '';
+  band.forEach((p, i) => {
+    const x = 8 + i * 11,
+      solo = p === id,
+      back = id !== 'none' && vamp.includes(p);
+    if (solo) s += '<circle cx="' + x + '" cy="16" r="8.6" fill="none" stroke="#e8c547" stroke-width="2"/>';
+    s += '<circle cx="' + x + '" cy="16" r="' + (solo ? 6.4 : back || id === 'none' ? 4.6 : 3) +
+      '" fill="' + COL[p] + '" fill-opacity="' + (id === 'none' || solo || back ? 0.95 : 0.35) + '"/>';
+  });
+  return '<svg viewBox="0 0 80 32" aria-hidden="true">' + s + '</svg>';
+}
+/* where in the tile a pack move happens: start, all through, or the last bar */
+function bsMovePic(id) {
+  const GOLD = '#e8c547',
+    DIM = 'rgba(243,230,208,0.3)';
+  let s = '';
+  const bar = (i, h, fill, op) => {
+    s += '<rect x="' + (i * 10 + 1.5) + '" y="' + (30 - h) + '" width="7" rx="1.5" height="' + h +
+      '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.95 : op) + '"/>';
+  };
+  const all = (h, fill) => { for (let i = 0; i < 8; i++) bar(i, h, fill || GOLD); };
+  if (id === 'in') for (let i = 0; i < 8; i++) bar(i, i < 3 ? 8 + i * 7 : 22, i < 3 ? GOLD : DIM);
+  else if (id === 'land') { bar(0, 26, GOLD); for (let i = 1; i < 8; i++) bar(i, 16, DIM); }
+  else if (id === 'fill') { for (let i = 0; i < 7; i++) bar(i, 14, DIM); bar(7, 26, GOLD); }
+  else if (id === 'mid') for (let i = 0; i < 8; i++) bar(i, i === 4 ? 5 : 20, i === 4 ? GOLD : DIM);
+  else if (id === 'vary') for (let i = 0; i < 8; i++) bar(i, i < 6 ? 16 : 24, i < 6 ? DIM : GOLD);
+  else if (id === 'run') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 15 : 24, i < 4 ? DIM : GOLD);
+  else if (id === 'hook' || id === 'solo') all(22, COL.lead);
+  else if (id === 'vhook' || id === 'tease') for (let i = 0; i < 8; i++) bar(i, i >= (id === 'tease' ? 7 : 4) ? 24 : 10, i >= (id === 'tease' ? 7 : 4) ? COL.lead : DIM);
+  else if (id === 'verse' || id === 'strdbl') all(22, COL.hstr);
+  else if (id === 'lock') { all(14, COL.bass); for (let i = 0; i < 8; i++) bar(i, 24, COL.lead, 0.55); }
+  else if (id === 'fx' || id === 'hand') {
+    all(13, DIM);
+    s += '<polyline points="2,22 20,8 40,20 60,8 78,18" fill="none" stroke="' + GOLD + '" stroke-width="2.4" stroke-linecap="round"/>';
+  } else if (id === 'falseDrop') for (let i = 0; i < 8; i++) bar(i, i === 3 ? 3 : 20, i === 3 ? '#e4572e' : DIM);
+  else if (id === 'echo') { bar(4, 24, GOLD); bar(6, 15, GOLD, 0.6); bar(7, 9, GOLD, 0.4); }
+  else if (id === 'party') { all(12, DIM); [0, 2, 4, 6].forEach(i => { s += '<circle cx="' + (i * 10 + 5) + '" cy="7" r="3.2" fill="' + GOLD + '"/>'; }); }
+  else if (id === 'key') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 13 : 23, i < 4 ? DIM : GOLD);
+  else if (id === 'shift') for (let i = 0; i < 8; i++) bar(i, i % 2 ? 24 : 14, i % 2 ? GOLD : DIM);
+  else all(20, GOLD);
+  return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
+}
 function tileEditor(box) {
   box.textContent = '';
   const { r, j, pos, k } = tileSel(),
@@ -752,14 +1017,40 @@ function tileEditor(box) {
   box.append(head);
   /* v1.723 this tile's 8 bars, same skyline as the arrange tiles: you edit what you see */
   box.append(tileSky(k, pos, 'big'));
+  /* live preview in words: what your choices do to THIS tile, updated on every tap */
+  {
+    const bits = [];
+    Object.entries(X.mute || {}).forEach(([q, st]) =>
+      bits.push((PART_NAME[q] || q) + (st === 'off' ? ' out' : st === 'thin' ? ' every other bar' : ' in'))
+    );
+    if (X.solo && X.solo !== 'none') bits.push((PART_NAME[X.solo] || X.solo) + ' solo');
+    BS_GROUPS.forEach(([id, , opts]) => {
+      if (opts && X[id] && X[id] !== 'auto') {
+        const o = opts.find(q => q[0] === X[id]);
+        if (o) bits.push(o[1].toLowerCase());
+      }
+    });
+    const off = Object.keys(T.mv || {}).length,
+      swp = Object.keys(T.sw || {}).length;
+    if (off) bits.push(off + ' pack move' + (off > 1 ? 's' : '') + ' off');
+    if (swp) bits.push(swp + ' swapped');
+    box.append(
+      el('p', 'bsnow', 'THIS TILE NOW: ' + (bits.length ? bits.join(' · ') : 'as the pack planned it'))
+    );
+  }
   /* the tabs: MAIN (parts + pack) and the other settings */
   const chg = id =>
     id === 'main'
-      ? Object.keys(X.mute || {}).length + Object.keys(T.mv || {}).length + Object.keys(T.sw || {}).length
-      : X[id] && X[id] !== 'auto';
+      ? Object.keys(X.mute || {}).length
+      : id === 'moves'
+        ? Object.keys(T.mv || {}).length + Object.keys(T.sw || {}).length
+        : id === 'solo'
+          ? X.solo && X.solo !== 'none'
+          : X[id] && X[id] !== 'auto';
   const DOORS = [
-      ['main', '🎛 PARTS', ['main']],
-      ...BS_DOORS.map(d => [d[0], { who: '🎤 VOCALS', io: '↔ IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
+      ['main', 'PARTS', ['main', 'moves']],
+      ['solo', '★ SOLO', ['solo']],
+      ...BS_DOORS.map(d => [d[0], { who: 'VOCALS', snd: 'SOUND', io: 'IN/OUT', rep: 'REPEAT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
@@ -779,11 +1070,12 @@ function tileEditor(box) {
       'p',
       'minehint',
       {
-        main: '↻ Looping this tile. Tap parts on/off, pick a solo, pack moves below.',
-        who: '🎤 ↻ Looping — hear it. Vocals/hook in this tile.',
-        snd: '🔊 ↻ Looping — hear it. How this tile sounds.',
-        io: '↔ ↻ Looping — hear it. How tile comes in/out.',
-        rep: '🔁 ↻ Looping — hear it. How tile repeats.'
+        main: g === 'moves' ? '↻ Looping — hear it. Gold shows where in the tile each pack move happens.' : '↻ Looping this tile. Each picture is the part\'s 8 bars: full, every other, or silent.',
+        solo: '↻ Looping — hear it. One band member steps forward, the rest drop back.',
+        who: '↻ Looping — hear it. How the vocals and hook behave in this tile.',
+        snd: '↻ Looping — hear it. Each picture is the sound over this tile\'s 8 bars.',
+        io: '↻ Looping — hear it. How this tile builds, ends and hands over.',
+        rep: '↻ Looping — hear it. How many times this tile plays in a row.'
       }[D[0]] || '↻ Looping this tile.'
     )
   ); /* v1.628 hints */
@@ -792,7 +1084,7 @@ function tileEditor(box) {
     sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
     D[2].forEach(id => {
       const G = BS_GROUPS.find(x => x[0] === id);
-      const x = btn(G[1], () => {
+      const x = btn({ main: 'PARTS', moves: 'PACK MOVES' }[id] || G[1], () => {
         S.tileTab = id;
         tileEditor(box);
       });
@@ -821,14 +1113,14 @@ function tileEditor(box) {
       )
     );
   else if (g === 'main') {
-    /* PARTS: tap for ON, OFF or THIN (every other bar) */
-    box.append(el('p', 'bslab', 'PARTS'));
-    const opts = el('div', 'bsopts'),
+    /* PARTS: each card draws the part's 8 bars. Tap cycles ON → OFF → THIN (every other bar) */
+    box.append(el('p', 'bslab', 'TAP A PART: ON → OFF → EVERY OTHER BAR'));
+    const opts = el('div', 'bsopts bs3'),
       mu = X.mute || {};
     BS_PARTS.forEach(([p, l]) => {
       const def = blkDefOn(k, p) ? 'on' : 'off',
         st = mu[p] || def,
-        x = btn(l + (st === 'off' ? ' · OFF' : st === 'thin' ? ' · THIN' : ' · ON'), () =>
+        x = btn('', () =>
           edit(Y => {
             Y.mute = Y.mute || {};
             const nx = (def === 'on' ? { on: 'off', off: 'thin', thin: 'on' } : { off: 'on', on: 'thin', thin: 'off' })[
@@ -838,43 +1130,55 @@ function tileEditor(box) {
             else Y.mute[p] = nx;
           })
         );
-      x.classList.add(st === 'off' ? 'bsoff' : st === 'thin' ? 'bsthin' : 'bson');
+      x.classList.add('bscard', st === 'off' ? 'bsoff' : st === 'thin' ? 'bsthin' : 'bson');
       if (mu[p]) x.classList.add('bschg');
-      /* v1.723 the part's letter in its colour, same as on the arrange tiles */
+      const pic = el('span', 'bspic');
+      pic.innerHTML = bsPartPic(p, st);
       const chip = el('i', 'partchip', (TILE_L.find(q => q[0] === p) || ['', ''])[1]);
       chip.style.background = p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox;
-      x.prepend(chip);
+      const nm = el('b', 'bsname');
+      nm.append(chip, document.createTextNode(l + ' · ' + st.toUpperCase()));
+      x.append(
+        pic,
+        nm,
+        el('small', 'bssay', st === 'on' ? 'plays every bar' : st === 'thin' ? 'every other bar' : 'silent here')
+      );
       opts.append(x);
     });
     box.append(opts);
-    /* v1.519 SOLO: tap to cycle who steps forward on this tile */
-    box.append(el('p', 'bslab', '★ SOLO'));
-    {
-      const SOLOS = [
-          ['none', 'NO SOLO'],
-          ['bass', 'SERGEANT GROOVE · BASS'],
-          ['drums', 'OTTO · DRUMS'],
-          ['chank', 'FOXY · GUITAR'],
-          ['keys', 'PROF. RHODES · KEYS'],
-          ['lead', 'LOLA · HOOK'],
-          ['hstr', 'ODETTE · STRINGS']
-        ],
-        cur = X.solo || 'none',
-        rowEl = el('div', 'bsopts');
-      SOLOS.forEach(([id, l]) => {
-        const x = btn(l, () =>
-          edit(Y => {
-            if (id === 'none') delete Y.solo;
-            else Y.solo = id;
-          })
-        );
-        if (id === cur) x.classList.add('on');
-        rowEl.append(x);
-      });
-      box.append(rowEl);
-    }
-    /* WHAT THE PACK DOES HERE: tap to switch a move off or on, ⇄ swaps it for another of its kind */
-    box.append(el('p', 'bslab', 'WHAT THE PACK DOES HERE'));
+  } else if (g === 'solo') {
+    /* SOLO: the band as dots — soloist ringed in gold, vamp behind, rest dim */
+    box.append(el('p', 'bslab', 'WHO STEPS FORWARD?'));
+    const SOLOS = [
+        ['none', 'NO SOLO', 'the whole band together'],
+        ['bass', 'SERGEANT GROOVE', 'bass solo, band vamps'],
+        ['drums', 'OTTO', 'drums solo, fills + rolls'],
+        ['chank', 'FOXY', 'guitar solo over the vamp'],
+        ['keys', 'PROF. RHODES', 'keys solo, stabs answer'],
+        ['lead', 'LOLA', 'hook solo, front and centre'],
+        ['hstr', 'ODETTE', 'strings solo, long lines']
+      ],
+      cur = X.solo || 'none',
+      opts = el('div', 'bsopts bs2');
+    SOLOS.forEach(([id, l, say]) => {
+      const x = btn('', () =>
+        edit(Y => {
+          if (id === 'none') delete Y.solo;
+          else Y.solo = id;
+        })
+      );
+      x.classList.add('bscard', 'bssolo');
+      if (id === cur) x.classList.add('on');
+      const pic = el('span', 'bspic');
+      pic.innerHTML = bsSoloPic(id);
+      x.append(pic, el('b', 'bsname', l), el('small', 'bssay', say));
+      opts.append(x);
+    });
+    box.append(opts);
+  } else if (g === 'moves') {
+    /* WHAT THE PACK DOES HERE: picture shows where in the tile it happens.
+       Tap switches a move off/on, ⇄ swaps it for another of its kind */
+    box.append(el('p', 'bslab', 'TAP TO SWITCH OFF · ⇄ SWAPS IT'));
     const mvs = el('div', 'bsopts bsmv'),
       R = tileMoves(pos),
       mv = T.mv || {},
@@ -885,15 +1189,26 @@ function tileEditor(box) {
       const off = mv[m.id] === 0,
         cur = sw[m.id] || m.def,
         w = el('div', 'bsmvrow'),
-        t = btn((off ? '○ ' : '✓ ') + m.text + (m.pool ? ': ' + mvName(cur) : ''), () =>
+        t = btn('', () =>
           edit(Y => {
             Y.mv = Y.mv || {};
             if (off) delete Y.mv[m.id];
             else Y.mv[m.id] = 0;
           })
         );
+      t.classList.add('bsmvbtn');
       if (off) t.classList.add('bsoff');
       if (off || sw[m.id]) t.classList.add('bschg');
+      const pic = el('span', 'bspic bsmvpic');
+      pic.innerHTML = bsMovePic(m.id);
+      t.append(
+        pic,
+        el(
+          'span',
+          'bsmvtext',
+          (off ? '○ ' : '✓ ') + m.text + (m.pool ? ': ' + mvName(cur) : '') + (off ? ' — off' : '')
+        )
+      );
       w.append(t);
       if (m.pool && !off) {
         const x = btn('⇄', () =>
@@ -913,32 +1228,44 @@ function tileEditor(box) {
     box.append(mvs);
   } else {
     const G = BS_GROUPS.find(x => x[0] === g),
-      opts = el('div', 'bsopts bsfill');
-    if (G[2].length > 9) opts.classList.add('bs4');
-    G[2]
-      .filter(([v]) => v !== 'loopShrink' || (typeof SMP !== 'undefined' && !!SMP))
-      .forEach(([v, l]) => {
-        const x = btn(l, () => {
-          /* REPEAT changes the song's order: it stays with the block */
-          if (g === 'rep') {
-            S.blkSet = S.blkSet || {};
-            const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
-            if (v === 'auto') delete Y.rep;
-            else Y.rep = v;
-            blkRedo();
-            return;
-          }
-          edit(Y => {
-            if (v === 'auto') delete Y[g];
-            else Y[g] = v;
-          });
+      list = G[2].filter(([v]) => v !== 'loopShrink' || (typeof SMP !== 'undefined' && !!SMP)),
+      opts = el('div', 'bsopts ' + (list.length <= 4 ? 'bs2' : list.length > 9 ? 'bs3 bscompact' : 'bs3'));
+    list.forEach(([v, l]) => {
+      const x = bsCard(g, v, l, () => {
+        /* REPEAT changes the song's order: it stays with the block */
+        if (g === 'rep') {
+          S.blkSet = S.blkSet || {};
+          const Y = (S.blkSet[B.id] = S.blkSet[B.id] || {});
+          if (v === 'auto') delete Y.rep;
+          else Y.rep = v;
+          blkRedo();
+          return;
+        }
+        edit(Y => {
+          if (v === 'auto') delete Y[g];
+          else Y[g] = v;
         });
-        if ((X[g] || 'auto') === v) x.classList.add('on');
-        opts.append(x);
       });
-    if (g === 'rep')
-      opts.append(el('p', 'minehint', 'REPEAT counts for every ' + name + ' tile: it changes the song itself.'));
+      if ((X[g] || 'auto') === v) x.classList.add('on');
+      opts.append(x);
+    });
     box.append(opts);
+    if (g === 'rep') {
+      /* the song around this tile, with the repeat applied: see the form change */
+      const F = songOrder(),
+        strip = el('div', 'bsrepstrip');
+      F.forEach((q, i) => {
+        const c = el('i', q === k ? 'here' : '', BLOCKS[q].name.slice(0, 4));
+        c.style.background = BLK_HUE[BLOCKS[q].id] || '#8d8791';
+        if (i === pos) c.classList.add('sel');
+        strip.append(c);
+      });
+      box.append(
+        el('p', 'bslab', 'THE SONG WITH THIS REPEAT'),
+        strip,
+        el('p', 'minehint', 'REPEAT counts for every ' + name + ' tile: it changes the song itself.')
+      );
+    }
   }
   /* foot: copy to the other tiles of this kind, reset, done */
   const twins = songOrder().filter(q => q === k).length,
@@ -969,7 +1296,7 @@ function tileEditor(box) {
     btn(
       'NEXT ▸',
       () => {
-        const order = ['main', 'vox', 'filt', 'build', 'rep'];
+        const order = ['main', 'solo', 'vox', 'filt', 'build', 'rep'];
         const i = order.indexOf(g);
         S.tileTab = order[(i + 1) % order.length];
         tileEditor(box);

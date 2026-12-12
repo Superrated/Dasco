@@ -8239,3 +8239,257 @@ button.on {
 #sheet .box.libbox .librow .libname.hasleeve {
   padding-left: 58px;
 }
+
+/* ===== edit tile pictures: every option draws what it does to the tile's 8 bars ===== */
+#tileEd .bsdoors {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#tileEd .bsnow {
+  margin: 0 2px;
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tileEd .bsopts.bs2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#tileEd .bsopts.bs3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#tileEd .bscard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-height: 0;
+  padding: 8px 8px 7px;
+  border-radius: 14px;
+  text-align: left;
+}
+#tileEd .bspic {
+  display: block;
+  background: var(--floor);
+  border-radius: 9px;
+  padding: 4px 5px 2px;
+}
+#tileEd .bspic svg {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+#tileEd .bs2 .bspic svg {
+  height: 46px;
+}
+#tileEd .bscompact .bspic svg {
+  height: 27px;
+}
+#tileEd .bsname {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+}
+#tileEd .bssay {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+}
+#tileEd .bscard.on .bssay {
+  color: var(--gold);
+}
+#tileEd .bscard.bsoff {
+  opacity: 0.55;
+  text-decoration: none;
+}
+#tileEd .bsopts.bsmv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#tileEd .bsmvrow {
+  display: flex;
+  gap: 6px;
+}
+#tileEd .bsmvbtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 14px;
+  text-align: left;
+}
+#tileEd .bsmvpic {
+  flex: none;
+  width: 76px;
+}
+#tileEd .bsmvpic svg {
+  height: 30px;
+}
+#tileEd .bsmvtext {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+#tileEd .bsmvrow > button + button {
+  flex: none;
+  width: 52px;
+  border-radius: 14px;
+  font-size: 17px;
+}
+#tileEd .bsrepstrip {
+  display: flex;
+  gap: 3px;
+}
+#tileEd .bsrepstrip i {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+  color: rgba(26, 18, 16, 0.85);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 3px;
+  overflow: hidden;
+  opacity: 0.45;
+}
+#tileEd .bsrepstrip i.here {
+  opacity: 1;
+}
+#tileEd .bsrepstrip i.sel {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+/* short phones: same pictures, tighter rhythm, still no scrolling */
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd .bspic svg {
+    height: 23px;
+  }
+  #tileEd .bs2 .bspic svg {
+    height: 30px;
+  }
+  #tileEd .bscompact .bspic svg {
+    height: 19px;
+  }
+  #tileEd .bscard {
+    padding: 5px 6px;
+    gap: 2px;
+  }
+  #tileEd .bsname {
+    font-size: 11px;
+  }
+  #tileEd .bssay {
+    font-size: 9.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #tileEd .bsmvbtn {
+    min-height: 40px;
+  }
+  #tileEd .bsmvpic svg {
+    height: 22px;
+  }
+  #tileEd .bsnow {
+    font-size: 11px;
+  }
+}
+#tileEd .bsdoors {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+#tileEd .bsdoors button {
+  font-size: 10.5px !important;
+  padding: 0 1px;
+  letter-spacing: 0.02em;
+}
+#tileEd .bssub {
+  display: flex !important;
+}
+#tileEd .bssub button {
+  flex: 1;
+  min-width: 0;
+}
+#tileEd .bscompact .bspic svg {
+  height: 22px;
+}
+#tileEd .bscompact .bsname {
+  font-size: 11.5px;
+}
+#tileEd .bscompact .bssay {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd .bscompact .bspic svg {
+    height: 16px;
+  }
+  #tileEd .minehint {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd .bshead b {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  #tileEd .bshead button {
+    min-height: 38px;
+  }
+  #tileEd .tilesky.big svg {
+    height: 24px;
+  }
+  #tileEd .bstabs button {
+    min-height: 36px;
+  }
+  #tileEd .minehint {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #tileEd .bscompact .bscard {
+    padding: 4px 6px;
+  }
+  #tileEd .bscompact .bspic svg {
+    height: 14px;
+  }
+  #tileEd .bscompact .bsname {
+    font-size: 10.5px;
+  }
+  #tileEd .bscompact .bssay {
+    font-size: 8.5px;
+  }
+  #tileEd .bsfoot button {
+    min-height: 48px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd:has(.bscompact) .minehint {
+    display: none;
+  }
+  #tileEd .tilesky.big {
+    padding: 5px 8px 2px;
+  }
+}
+#tileEd .bssolo .bspic svg {
+  height: 52px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd .bssolo .bspic svg {
+    height: 34px;
+  }
+}
