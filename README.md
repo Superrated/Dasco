@@ -7,7 +7,7 @@
 
 A disco, space disco and house groovebox, by Superrated.
 
-Play it: https://claude.ai/artifact/BxZvfkx8RQ7YD9ku6dPpdY · current version v1.0
+Play it: https://superrated.github.io/Dasco/
 
 `index.html` in the repo root is the built app (same as `dist/index.html`).
 
@@ -46,7 +46,7 @@ Files for this: `manifest.webmanifest`, `sw.js` (offline cache, written by the b
 ## Build
 
 ```
-python3 build.py        # writes dist/index.html and dist/mi-worklet.js
+python3 build.py        # writes index.html, sw.js, dist/index.html, dist/sw.js (and dist/mi-worklet.js)
 ```
 
 `dist/index.html` is the whole app in one file. Publish that (plus `mi-worklet.js` as a fallback).
@@ -87,7 +87,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/56-mine.js` | **MINE**, the same on every layer: tabs LIBRARY (tap = it plays and it is yours, ↩ UNDO restores the snapshot `MINE_BACK`), MY OWN (play, EDIT, RENAME, DELETE, ＋ NEW) and WRITE (`mineWrite`: tap selects, tap again deletes; note bar; one LOUD button; figures for an empty bar in `MFIG`; bar tools work on all drum lanes). The writer can put down what the cards play: SLIDE and POP (bass), SLIDE (hook), a RIM lane, string moves and guitar notes in the row `W.how`, hooks in scale notes (`MINE_WS`, with ✨ PASSING NOTES and ✨ ANSWER), and the ARP DESIGNER (`mineArp`, step mask in `spec.mask`). `mineClosed` (called by `closeSheet`) keeps your work and drops a pattern without notes (`mineTidy`). |
 | `src/js/57-library.js` | MY GROOVES: the list of saved grooves (open, rename, delete, bring back) |
 | `src/js/59-marks.js` | Dev mode MARKS: flag what sounds wrong while it plays, copy the list |
-| `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), DRUMMERS (`DRUMMERS`, `drummerOf`: the band's timing, swing, ghosts and fills; the FEEL step is gone since v1.438) |
+| `src/js/47-groove.js` | **Groove tools:** 4-bar phrases (`patFor`, `PHRASE`), cards that fit (`dealFit`; scoring reads card tags via `cardTags`/`hasTag`, derived once in `TAG_RULES` — never score on card titles), picks/taste (`pickCommit` counts the card kept when leaving a layer, storage `dd_picks2`, `pickPersonal` capped +0.2/-0.25 within 0.3 of best fit; ★ = kept at least twice), `improvise`, undo and A/B (`pushHist`), MORPH, recorded knob moves (`S.lanes`, `playLanes`), DRUMMERS (`DRUMMERS`, `drummerOf`: the band's timing, swing, ghosts and fills; the FEEL step is gone since v1.438) |
 | `src/js/48-review.js` | v1.480 Dev mode **REVIEW** (replaces RATE ALL): a queue derived from SOUNDS, the pattern libraries, every pack section and your saved grooves; every item plays in a seeded test groove (sounds blind A/B, patterns in the groove or soloed); KEEP / MAYBE / DROP, stars, comment and note, stamped with the version (stale after 3); an auto score from the groove scorer's note checks (offline planner); COPY FOR PROMPT and COPY TEXT. One owner of the sound (start() is blocked while it is open), everything put back on leaving. Also `libPatterns(p)`, the pattern library MINE lists, and `PERC_NAMES`. v1.481 focus tabs HOOK SOUNDS, GROOVES, SONG MOVES, REPORTS (ALL keeps everything), staleness by fingerprint (`revFp`); 🐞 REPORT A PROBLEM (`reportSheet`, `dbgReport`, errors in `DBG_ERR`) saves into REVIEW |
 | `src/js/48-rolledit.js` | RE-ROLL, hook NEW NOTES (`hookNewNotes`), FIT to the chords (`fitK`), HUM IT for hook and bass (`humNotes`, `humApply`, `humSheet`: 4 bars, best of 3 takes, ◂ ▸ ▲ ▼; v1.446 MIX with the bass cards `humCards`, `humBlend`; v1.453 the bass hum sets the key and scale `humKey`, ↶ OLD KEY), chord slots; a tap on the roll opens the writer |
 | `src/js/30-blocks.js` | **The Track step.** `BLOCKS` (8-bar blocks as data), `SONG` (AUTO order), `MOVES`, `LIVE` (live move buttons) |
@@ -110,7 +110,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/50d-str-follow.js` | v1.475 **Strings with the chords**: held string notes glide onto the new chord on the change (passing chords skipped), pushes land on the new chord, swells on a change start an 8th early, string chords voice-led (`strVoiceLead`); A/B in the dev MENU (`S.strFollowOff`). The new cards GLIDING PAD (`strGlidePad`, one voice moves at a time) and COUNTER MELODY (`strCounter`); string deals hold four different roles (`STR_ROLE`, `strRole`) |
 | `src/js/55-strip.js` | The always-listening note strip and KEEP |
 | `src/js/60-ui.js` | Drawing (tiles, blocks, mirror ball), `refresh()` |
-| `src/js/60b-mixer.js` | v1.490 THE ONE MIXER (`mixBoard`): a row per part (level in dB, S, M; tap the name for FILTER, GRIT, SPACE/ECHO with values), the track's sound presets (the one in use lit) and RESET. Used by the MIX step (FULL only, `walkMixSync` in 46a-cards.js), the MIXER sheet and SONG › MIX (M = the block's ON/OFF) |
+| `src/js/60b-mixer.js` | v1.490 THE ONE MIXER (`mixBoard`): a row per part (level in dB, S, M; tap the name for FILTER, GRIT, SPACE/ECHO with values), RESET (whole-track mix presets removed v1.703; master is six sliders in SONG › MASTER). Used by the MIX step (`walkMixSync` in 46a-cards.js), the MIXER sheet and SONG › MIX (M = the block's ON/OFF) |
 | `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |
 | `src/js/70b-listen.js` | 🛋 LISTEN TEST (dev, MENU): a blind A/B of synergy on and off, 8 bars each, vote A / B / SAME, next groove by itself, COPY the tally |
 | `src/js/80-main.js` | Button wiring and boot |
