@@ -692,7 +692,7 @@ function tileEditor(box) {
       ? Object.keys(X.mute || {}).length + Object.keys(T.mv || {}).length + Object.keys(T.sw || {}).length
       : X[id] && X[id] !== 'auto';
   const DOORS = [
-      ['main', '🎛 PARTS + PACK', ['main']],
+      ['main', '🎛 PARTS', ['main']],
       ...BS_DOORS.map(d => [d[0], { who: 'VOCALS', io: 'IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
