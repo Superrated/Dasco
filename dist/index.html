@@ -9958,7 +9958,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.733';
+const VERSION = '1.734';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -17679,20 +17679,23 @@ function formSheet(after) {
 }
 /* the pack fades out at the end (unless ENDING says otherwise) */
 const packFades = () => (curPack() || {}).end !== 'cold';
+/* v1.734 corpus breaks (47 dance tracks, PACKS.md): classic/boogie/euro breaks halve the
+   density but keep bass, kick, keys and guitar (100/100/100/88% of break bars); horns and
+   density drop. House/cosmic breaks keep the house rule instead: bass and kick drop out. */
 const BRK_PARTS = {
   discoBreak: ['drums', 'perc', 'bass'],
-  sequencer: ['perc', 'bass'], /* v1.731 sequencer bass + perc only: the lead made every break bar a hook bar */
+  sequencer: ['drums', 'perc', 'bass'], /* munich: the machine kick never stops */
   beatless: ['keys', 'hstr'],
   chordsOnly: ['keys'],
   percBass: ['perc', 'bass'],
   congaBreak: ['perc'],
-  drumBreak: ['drums', 'perc'],
-  bassAlone: ['bass', 'perc'],
+  drumBreak: ['drums', 'perc', 'bass', 'chank'], /* philly: rhythm section + guitar, strings out */
+  bassAlone: ['drums', 'perc', 'bass', 'chank'], /* rink: clap-along groove break */
   filterLoop: ['chank', 'keys'],
-  hookBreak: ['perc', 'keys', 'lead'],
-  melody: ['keys', 'lead'],
+  hookBreak: ['drums', 'perc', 'bass', 'keys', 'lead'], /* modern: band under, hook last 2 bars */
+  melody: ['drums', 'perc', 'bass', 'keys', 'lead'], /* italo: melody over the rhythm */
   topsOnly: ['drums', 'perc'],
-  tomBreak: ['drums', 'perc', 'keys'], /* sunset: toms + chords, no kick, hook saved */
+  tomBreak: ['drums', 'perc', 'bass', 'keys'], /* sunset: toms + bass + chords, no kick, hook saved */
   deepBreak: ['perc', 'keys'] /* plateau: hats/perc + chords, patient */
 };
 const PACKS = [
@@ -17782,7 +17785,8 @@ const PACKS = [
     form: 'club',
     blk: {
       intro: { parts: ['drums', 'chank'], sweep: [0.45, 0.75], set: { hook: true } },
-      ride: { parts: ['drums', 'perc', 'chank'] }
+      ride: { parts: ['drums', 'perc', 'chank'] },
+      outro: { parts: ['drums', 'perc', 'bass', 'chank', 'keys'] } /* v1.734 cold end: band plays out */
     }
   },
   {
@@ -17813,7 +17817,7 @@ const PACKS = [
     pump: 0.12,
     swing: 0.52,
     fill: ['tom', 'pickup'],
-    fillRate: 1,
+    fillRate: 0.6, /* v1.734 corpus fills are rare (phrase-end spike 0.96, Dasco 1.25) */
     build: ['strRun', 'crash4'],
     drop: ['stab', 'stab'],
     down: ['gap', 'dub'],
@@ -17821,7 +17825,10 @@ const PACKS = [
     brk: 'drumBreak',
     form: 'classic',
     sig: null,
-    blk: { intro: { parts: ['drums', 'perc'] } }
+    blk: {
+      intro: { parts: ['drums', 'perc', 'bass', 'chank'] }, /* v1.734 corpus band in by bar 2 */
+      outro: { parts: ['drums', 'perc', 'bass', 'chank', 'keys'] }
+    }
   },
   {
     id: 'munich',
@@ -17857,7 +17864,7 @@ const PACKS = [
     brk: 'sequencer',
     form: 'hypnotic',
     blk: {
-      intro: { parts: ['drums', 'bass'], sweep: [0.35, 0.75], set: { hatsOnly: true } },
+      intro: { parts: ['drums', 'bass', 'keys'], sweep: [0.35, 0.75], set: { hatsOnly: true } },
       outro: { parts: ['drums', 'bass'], sweep: [0.9, 0.4] }
     }
   },
@@ -17889,14 +17896,17 @@ const PACKS = [
     pump: 0.3,
     swing: 0.5,
     fill: ['tom', 'laser'],
-    fillRate: 0.75,
+    fillRate: 0.5,
     build: ['riser', 'sweepRiser'],
     drop: ['octDrop', 'octDrop'],
     down: ['gap', 'gap'],
     mid: 'none',
     brk: 'melody',
     form: 'classic',
-    blk: { intro: { parts: ['drums', 'keys'], sweep: [0.5, 0.8] } }
+    blk: {
+      intro: { parts: ['drums', 'bass', 'keys'], sweep: [0.5, 0.8] },
+      outro: { parts: ['drums', 'perc', 'bass', 'chank', 'keys'] }
+    }
   },
   {
     id: 'cosmic',
@@ -17921,7 +17931,7 @@ const PACKS = [
     pump: 0.15,
     swing: 0.54,
     fill: ['conga', 'cowbell'],
-    fillRate: 0.75,
+    fillRate: 0.5,
     build: ['stringSwell', 'washBuild'],
     drop: ['dubDrop', 'dubDrop'],
     down: ['dub', 'powerDown'],
@@ -18033,14 +18043,17 @@ const PACKS = [
     pump: 0.18,
     swing: 0.57,
     fill: ['clapRoll', 'tom'],
-    fillRate: 1,
+    fillRate: 0.6,
     build: ['revSnare', 'snareBuild'],
     drop: ['bassUp', 'bassUp'],
     down: ['gap', 'gap'],
     mid: 'none',
     brk: 'bassAlone',
     form: 'club',
-    blk: { intro: { parts: ['drums', 'bass'] } }
+    blk: {
+      intro: { parts: ['drums', 'perc', 'bass', 'chank'] },
+      outro: { parts: ['drums', 'perc', 'bass', 'chank', 'keys'] }
+    }
   },
   /* v1.0 SUNSET DISCO, from an arrangement breakdown of a recent nu-disco hit (120 BPM): a string stab and a kick without its lows to open, then one new part per section
     (the chords, then the bass, then the guitar), a short first break, a breakdown without the kick where the toms come back, a build of snare fills that get denser
@@ -18081,11 +18094,11 @@ const PACKS = [
     brk: 'tomBreak',
     form: 'club',
     blk: {
-      intro: { parts: ['drums'], sweep: [0.6, 0.85] },
+      intro: { parts: ['drums', 'perc', 'bass', 'chank'], sweep: [0.6, 0.85] },
       ride: { parts: ['drums', 'perc', 'keys'], sweep: [0.7, 1] },
       grvA: { parts: ['drums', 'perc', 'bass', 'keys'] },
       grvB: { parts: ['drums', 'perc', 'bass', 'keys', 'chank'] },
-      outro: { parts: ['drums', 'perc', 'keys'], sweep: [1, 0.5] }
+      outro: { parts: ['drums', 'perc', 'bass', 'chank', 'keys'], sweep: [1, 0.5] }
     }
   },
   /* v1.0 DEEP PLATEAU, from measuring an early-90s deep house record (127 BPM, one chord all the way): 16 bars of chords and cymbals with no kick and no bass,
@@ -18671,14 +18684,16 @@ const packBassBrk = () => {
 };
 function bassBreak(P) {
   const n = P.length,
-    steps = [['bass'], ['bass', 'drums'], ['bass', 'drums', 'chank'], ['bass', 'drums', 'chank', 'keys']];
+    steps = [['bass'], ['bass', 'drums'], ['bass', 'drums', 'chank', 'keys'], ['bass', 'drums', 'chank', 'keys']];
   P.forEach((b, i) => {
     const st = Math.min(3, Math.floor((i * 4) / n));
     b.parts = steps[st].slice();
     if (st >= 1 && curPack() && curPack().id === 'jack') b.parts.push('perc');
-    b.hatsOnly = st === 1 || st === 2;
+    b.hatsOnly = st === 1;
     b.kickOnly = false;
-    b.noKick = st < 3 ? true : b.noKick;
+    /* v1.734 corpus: the kick rarely leaves a classic break (100% of break bars);
+       it waits only for the bass-alone opening, then the band is back */
+    b.noKick = st < 2 ? true : b.noKick;
     b.strings = null;
     b.vox = false;
     b.hook = false;
