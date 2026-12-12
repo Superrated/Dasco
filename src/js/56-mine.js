@@ -1469,7 +1469,7 @@ function mineWrite(b, p) {
         /* v1.196 FIT: notes that rub against the chords move onto them (hook and bass) */
         ...(W.fit && !rows
           ? [
-              btn('🎯 FIT', () => {
+              btn('🎯 FIX NOTES', () => {
                 snap();
                 const n = W.fit(O);
                 if (!n) {
