@@ -410,7 +410,7 @@ function fitScore(c, pat) {
   const arpHook = c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP';
   if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 20) x -= 0.1 * (total - 20); /* v1.529 Wim: grooves try to do too much at once; budget 24->20 */
   /* v1.619 Wim: chord stabs stay when guitar plays */
-  if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
+  if (total < 13 && mine < 4 && c.p !== 'lead') x -= 0.05 * (4 - mine); /* hook space: sparse is not a fault */
   /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
      keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
   const ceil = { bass: 11, keys: 8, hstr: 10, perc: 14 }[c.p]; /* v1.533 perc restraint: hats/shaker carry, congas answer */
@@ -454,13 +454,10 @@ function fitScore(c, pat) {
       }
     } catch (e) { quiet(e); }
   }
-  /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
-     gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more.
-     2026-12-12: gap fit does not predict Wim's stars (225 rated grooves), but removing the gap terms measured
-     worse (rub 5.76->7.66, crowding up) — they restrain collisions. Kept until FIT TO BASS tailoring replaces them. */
+  /* v1.505 HOOK INTERLOCK, batch 2: the density reward is gone (records play 2.26
+     notes/bar with rest bars; busy is not better). Gap terms stay: removing them
+     measured worse (rub 5.76->7.66) — they restrain collisions. */
   if (c.p === 'lead') {
-    x += 0.1 * Math.min(mine, 6);
-    if (mine < 3) x -= 0.25 * (3 - mine);
     if (reached('bass') && pl.bass.pat) {
       const bOn = onsets(pl.bass.pat),
         myOn = [...onsets(pat)];
@@ -818,22 +815,27 @@ function dealFit(p) {
             : c.p === 'perc'
               ? c.title + c.sub
               : c.title;
-  for (const pass of [0, 1])
+  for (const pass of [0, 1, 2])
     for (const c of C) {
       if (out.length >= 3) break;
-      /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE */ if (
+      /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE. Batch 2 quotas
+         (hook roles, perc families) hold in the first passes, then relax. */ if (
         used.has(key(c)) || usedTitle.has(c.title) ||
-        (!pass && seen.includes(c.title))
+        (!pass && seen.includes(c.title)) ||
+        (pass < 2 && !dealQuotaOk(p, out, c))
       )
         continue;
       used.add(key(c)); usedTitle.add(c.title);
       out.push(c);
     }
   const wild =
+    C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title) && dealQuotaOk(p, out, c)) ||
+    C.slice(8).find(c => !used.has(key(c)) && dealQuotaOk(p, out, c)) ||
     C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title)) ||
     C.slice(8).find(c => !used.has(key(c))) ||
     C.at(-1);
   out.push(wild);
+  dealQuotaFix(p, out, C);
   if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
     const mc = dealInsert(Array.from({ length: 8 }, () => memCard()), out[out.length - 1]);
     if (mc) out[out.length - 1] = mc;
@@ -878,6 +880,20 @@ function dealFit(p) {
       if (b2) out[1] = b2;
     }
   }
+  /* GROWN: one card grown from this bassline in every hook deal with a bass to grow
+     from. It must clear the same insertion floor as every inserted card. */
+  if (p === 'lead' && bg && out.length >= 4) {
+    const gc = dealInsert(
+      Array.from({ length: 6 }, () =>
+        grownCard(
+          out.map(c => c.snd)
+        )
+      ),
+      out[3]
+    );
+    if (gc) out[3] = gc;
+  }
+  dealQuotaFix(p, out, C);
   /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
      Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
      rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
@@ -968,14 +984,22 @@ function dealFit(p) {
         c.sub += ' · ✨ flourish';
       }
     });
-  /* v1.497 (2)+(4) THE HOOK IS PRESENT AND SINGABLE: every hook deal holds at least one card with a real presence
-     (4+ onsets a bar; test grooves 04/19 dealt hooks of 1.1 notes/bar) — it takes the wild card's place, the way
-     off-beat comping and the bass-made card already do. Candidates were scored above, so the best such card wins. */
+  /* Batch 2 HOOK SPACE: presence guarantee is 2+ onsets/bar (was 4+; records sit
+     near 2.26 with rest bars), and dealt written hooks may carry a rest bar
+     (bar 2 or 4 empty, a deal-time variant in the spec — library untouched). */
   if (p === 'lead' && out.length >= 4) {
     const perBar = c => { const pv = previewPat(c); return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0; };
-    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 4)) {
-      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 4);
+    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 2)) {
+      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 2);
       if (cand) out[out.length - 1] = cand;
+    }
+    dealQuotaFix(p, out, C);
+    for (const c of out) {
+      if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
+      if (perBar(c) < 3 || Math.random() >= 0.65) continue;
+      c.f = { ...c.f, restBar: Math.random() < 0.5 ? 1 : 3 };
+      if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
+      delete c._pv;
     }
   }
   /* v1.497 (5) AN ANSWER FOR BARS 5-8: bars 5-8 differed from 1-4 by only 0.17 in the test. One dealt hook or

@@ -1565,13 +1565,13 @@ function preview(c) {
     r.classList.add('rows');
     (c.p === 'perc'
       ? /* v1.433 one row per instrument that plays (high and low drum apart), so a sparse card still shows its rhythm */
-        (R => (R.length ? R : R.concat([['C', e => e.hi]])))(
+        (R => (R.length ? R : R.concat([['HI', e => e.hi]])))(
           [
-            ['H', e => e.hi],
-            ['L', e => e.lo],
-            ['B', e => e.cb],
-            ['S', e => e.sh],
-            ['T', e => e.tb]
+            ['HI', e => e.hi],
+            ['LO', e => e.lo],
+            ['BELL', e => e.cb],
+            ['SHAKE', e => e.sh],
+            ['TAMB', e => e.tb]
           ].filter(([, f]) => pat.slice(0, 32).some(e => e && f(e)))
         )
       : [
@@ -1584,6 +1584,7 @@ function preview(c) {
         /* v1.433 Wim: percussion cards showed too little. Their parts are two or four bars and only bar 1 was drawn; now two bars */
         N = c.p === 'perc' ? 32 : 16;
       if (N > 16) row.classList.add('w32');
+      row.append(el('small', 'wlab', l)); /* batch 2: row labels were built, never shown */
       for (let s = 0; s < N; s++) {
         const v = pat[s] ? f(pat[s]) || 0 : 0,
           i = el('i');

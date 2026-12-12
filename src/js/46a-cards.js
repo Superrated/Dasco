@@ -825,7 +825,7 @@ function card(p, free) {
       ' · ' +
       (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
   } else if (p === 'lead') {
-    const k = free && Math.random() < 0.3 ? 'arp' : 'riff'; /* v1.110 the ACID LINE card is dropped (Wim) */
+    const k = free && Math.random() < 0.15 ? 'arp' : 'riff'; /* batch 2: SPACE ARP was 20% of the pool */
     c.dens = 0.45;
     if (k === 'riff') {
       /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);
@@ -845,7 +845,9 @@ function card(p, free) {
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
-          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
+          /* batch 2: MELODY/LINE were 4.5% of candidates; LINE hooks rated +0.41 stars */
+          const rw = { MELODY: 0.75, LINE: 0.9, ARP: 0.45, CHOP: 0.65, STAB: 0.8, CALL: 0.9, PIANO: 0.8 }[H.r] ?? 1;
+          return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
@@ -957,7 +959,8 @@ function applyCard(c) {
     S.swing = DRUM_ALL[c.f.tpl].sw;
   if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
   setSnd(c.p, c.snd);
-  regen(c.p); /* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
+  regen(c.p);
+  if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */
   if (false) {
   } else {
     S.walk.cur[c.p] = c;
@@ -1032,6 +1035,10 @@ function pickCard(c) {
   if (S.players[c.p] && S.players[c.p].mute) {
     S.players[c.p].mute = false;
     dirty();
+  }
+  if (again && c.f && c.f.grown && !S.wTweak) {
+    grownRegrow(c);
+    return;
   }
   if (again) {
     S.wTweak = true;

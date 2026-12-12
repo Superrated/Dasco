@@ -883,7 +883,7 @@ function schedStep(t) {
   };
   x.pat = p => {
     const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
-    return track && b && b.halfShift === p ? halfShifted(L) : L;
+    return track && b && b.halfShift === p ? halfShifted(L) : track ? L : phrase8Pat(p, L, x.bar);
   };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
