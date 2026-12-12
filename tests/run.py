@@ -973,6 +973,52 @@ async def palette_follow_colour(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def tonight_listening_queue(b, url):
+    """TONIGHT (dev): 16 items, every side sets up and plays on its seeded groove,
+    a star saves + advances + auto-plays, resume lands on the first unrated,
+    COPY text carries stars/comments, leaving puts the groove back, fits 390+360."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
+      const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
+      localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
+      const o={n:TONIGHT.length,fit390:document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1,
+        q:document.querySelector('.tnq').textContent};
+      /* every item, every side: setup + apply without errors, hook has notes */
+      o.sides=[];for(const x of TONIGHT){tnSetup(x);for(let k=0;k<x.sides.length;k++){tnApply(x,k);
+        o.sides.push(x.id+':'+TN_SIDE[x.kind](x.sides[k])+':'+(S.players.lead.pat||[]).filter(Boolean).length)}}
+      /* star flow on item 1: play OFF, switch GENTLE live, comment, star advances */
+      TN.i=0;TN.cur=null;tnDraw();await w(80);
+      [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
+      o.playing=S.playing&&REV.playing==='fit-gentle-1';
+      [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
+      o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='still mine';
+      cm.dispatchEvent(new Event('input'));
+      [...document.querySelectorAll('.revstars button')][3].click();await w(900);
+      o.advanced=TN.i===1&&S.playing;o.saved=tnLoad()['fit-gentle-1'];
+      o.text=tnText();
+      closeSheet();await w(200);
+      o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
+      tonightSheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
+      return o}''')
+    check(r['n'] == 16 and r['q'], f"queue: {r['n']} {r['q']}")
+    bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
+    check(not bad, f"sides with an empty hook: {bad}")
+    check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
+    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'still mine' and r['saved']['side'] == 'GENTLE', f"star saves + advances: {r['saved']}")
+    check('fit-gentle-1 | 4★' in r['text'] and 'still mine' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
+    check(r['fit390'], 'fits 390x844')
+    pg2 = await page(b, url, 360, 640)
+    r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
+      await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
+      const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
+      closeSheet();return o}''')
+    check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
+    check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
+
+
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass

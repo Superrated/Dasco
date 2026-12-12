@@ -2483,6 +2483,7 @@ function menuSheet() {
     if (isDev())
       dev.append(
         el('summary', '', 'DEV'),
+        btn('🌙 TONIGHT', () => tonightSheet()), /* listening queue for what just shipped */
         btn('★ REVIEW', () => reviewSheet()), /* v1.625 review dev only */
         btn('MIX LAB', () => mixLabSheet()),
         btn('PERF TEST', () => perfSheet()),

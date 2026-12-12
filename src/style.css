@@ -6504,6 +6504,16 @@ header #bMenu {
   text-align: center;
   opacity: 0.9;
 }
+/* TONIGHT: the one plain question, big */
+#box.tnbox .tnq {
+  margin: 2px 0;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+#box.tnbox .tnplay button {
+  font-size: 17px;
+}
 
 /* v1.485 the way into a song: 4 pack cards, then the big moments */
 .ssv .sssay {
