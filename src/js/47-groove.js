@@ -920,17 +920,21 @@ function dealFit(p) {
     }
   }
   /* GROWN: one card grown from this bassline in every hook deal with a bass to grow
-     from. It must clear the same insertion floor as every inserted card. */
+     from. It must clear the same insertion floor as every inserted card.
+     Honesty II: GROWN used to eat the wild slot in every deal (wild kept 0/100).
+     Now it alternates: half the deals it takes the wild slot, half it takes the
+     third card's place and the true wild card (surprise outside the ranking) stays. */
   if (p === 'lead' && bg && out.length >= 4) {
+    const gSlot = Math.random() < 0.5 ? 3 : 2;
     const gc = dealInsert(
       Array.from({ length: 6 }, () =>
         grownCard(
           out.map(c => c.snd)
         )
       ),
-      out[3]
+      out[gSlot]
     );
-    if (gc) out[3] = gc;
+    if (gc) out[gSlot] = gc;
   }
   dealQuotaFix(p, out, C);
   /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
@@ -1050,45 +1054,77 @@ function dealFit(p) {
   }
   /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...)
      v1.744: with a pack picked it is the pack's signature (first in its pool), so twins don't share it */
+  /* Honesty II: whenever a dealt card's sound is reassigned, its words follow.
+     The sub used to keep naming the old sound (perc titles lied outright). */
+  const setCardSnd = (c, ns) => {
+    if (!c || !ns || c.snd === ns) return;
+    const oldNm = (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1],
+      nm = (SOUNDS[p].find(x => x[0] === ns) || [0, ns])[1];
+    c.snd = ns;
+    if (p === 'perc') percSync(c);
+    else if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
+    else if (p === 'drums') c.sub = 'on a ' + nm;
+    else if (c.sub && c.sub.includes(oldNm)) c.sub = c.sub.split(oldNm).join(nm);
+  };
   try {
     const W = worldNow(),
       sig = (typeof packPool === 'function' && (packPool(p) || [])[0]) || (W && W[p] && W[p][0]);
     if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
-      const c = out[1] || out[0],
-        nm = SOUNDS[p].find(x => x[0] === sig)[1];
-      c.snd = sig;
-      if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
-      else if (p === 'drums') c.sub = 'on a ' + nm;
+      const c = out[1] || out[0];
+      /* a perc signature only lands if the pattern is written for that instrument */
+      if (p !== 'perc' || !c.f || !PERC_FIT[c.f.pv] || PERC_FIT[c.f.pv].includes(sig)) setCardSnd(c, sig);
     }
   } catch (e) {
     quiet(e);
   }
-  /* five cards (v0.183), five different sounds */
+  /* five cards (v0.183), five different sounds. Honesty II: a replacement must
+     avoid every other card's sound, not just the ones already walked past —
+     the old sequential set let a replacement collide with a later card
+     (two FM FUNK PLUCK hooks in one deal). */
   const snds = new Set();
   out.forEach(c => {
+    const others = new Set(out.filter(o => o !== c).map(o => o.snd));
     /* v1.102: the warm basses lead, but the other basses (SEQUENCER, WOBBLE, ITALO SAW, DX, ORGAN, JUNO, SLAP) get dealt too, about 1 card in 4;
        HOUSE BOUNCE keeps its own short house bass */
     /* v1.744 a pack-pool bass (munich seq, jack sub...) is identity, not a cold bass to warm up */
-    if (p === 'bass' && !WARM_BASS.includes(c.snd) && !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) && c.f.style !== 'bounce' && Math.random() < 0.55)
-      ((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
-        (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
-    if (snds.has(c.snd) && !(c === out[1] && ((typeof packPool === 'function' && (packPool(p) || [])[0]) || (worldNow() && (worldNow()[p] || [])[0])) === c.snd)) {
-      const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => !snds.has(x)) : [],
-        free = (poolFree.length && Math.random() < 0.85
-          ? poolFree
-          : p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])
-        ).filter(x => !snds.has(x));
+    if (p === 'bass' && !WARM_BASS.includes(c.snd) && !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) && c.f.style !== 'bounce' && Math.random() < 0.55) {
+      const warm = WARM_BASS.filter(x => !others.has(x));
+      if (warm.length) setCardSnd(c, rnd(warm));
+    }
+    if (snds.has(c.snd)) {
+      let pool =
+        p === 'perc' && c.f && PERC_FIT[c.f.pv]
+          ? PERC_FIT[c.f.pv].slice() /* perc stays in the family its pattern is written for */
+          : p === 'bass' && c.f.style !== 'bounce'
+            ? WARM_BASS.slice()
+            : p === 'bass'
+              ? ['organ', 'fm', 'juno', 'plfm']
+              : SOUNDS[p].map(x => x[0]);
+      const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => pool.includes(x)) : [];
+      if (poolFree.length && Math.random() < 0.85) pool = poolFree;
+      const free = pool.filter(x => !others.has(x));
       /* a replacement sound is not a back door for a demoted one */
       const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
-      if (free.length) {
-        c.snd = rnd(okFree.length ? okFree : free);
-        const nm = SOUNDS[p].find(x => x[0] === c.snd)[1];
-        if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
-        else if (p === 'drums') c.sub = 'on a ' + nm;
-      }
+      if (free.length) setCardSnd(c, rnd(okFree.length ? okFree : free));
     }
+    if (p === 'perc') percSync(c);
     snds.add(c.snd);
   });
+  /* Honesty II: quota repair runs last, after every insertion and reassignment */
+  dealQuotaFix(p, out, C);
+  /* Honesty II: no two cards in a deal share a title (perc dealt two ANSWER HITS);
+     the second one is named by the sound that tells it apart */
+  {
+    const seenT = new Set();
+    out.forEach(c => {
+      if (seenT.has(c.title)) {
+        const nm = (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1];
+        c.title = c.title + ' · ' + nm;
+        if (seenT.has(c.title)) c.title += ' 2';
+      }
+      seenT.add(c.title);
+    });
+  }
   /* keeper chord cards are named by what differs between them (their sound, then their figure), so a deal
      never shows two cards with the same title (the v1.585 dedupe used to be undone by the SAME CHORDS rename) */
   if (p === 'keys') {

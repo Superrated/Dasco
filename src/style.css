@@ -9189,3 +9189,222 @@ header #modes button.on {
   flex: 1;
   justify-content: center;
 }
+
+/* ===== Honesty II + song clarity ===== */
+/* follow toggles are a selected state, not a second primary next to NEXT */
+#wtools #wfollow.on,
+#wtools #wgfollow.on {
+  background: rgba(233, 185, 73, 0.12);
+  color: var(--gold);
+  border: 1.5px solid var(--gold);
+}
+/* FIT / LOOP say what a tap does, before the tap */
+#wtools #wfit,
+#wtools #wloop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 2px;
+}
+#wtools #wfit b,
+#wtools #wloop b {
+  font-size: var(--t-s);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+#wtools #wfit small,
+#wtools #wloop small {
+  font-size: 9.5px;
+  line-height: 1.15;
+  color: var(--dim);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+#wtools #wfit.on small,
+#wtools #wloop.on small {
+  color: inherit;
+  opacity: 0.85;
+}
+#wtools #wfit:disabled {
+  opacity: 0.55;
+}
+/* pack cards: tag row never clips at the card's bottom edge */
+#songView.ssv .sscard {
+  min-height: 0;
+  overflow: hidden;
+}
+#songView.ssv .sscard .wprev {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+#songView.ssv .sscard .pkmini {
+  flex-wrap: nowrap;
+  margin-top: 4px;
+}
+#songView.ssv .sscard .pkmini span:nth-child(n + 3) {
+  display: none;
+}
+/* vocals: title top, hint bottom — composed, no empty middle */
+#wcards .wcard.wsing,
+#wcards .wcard.wvfile,
+#wcards .wcard.wvdig {
+  justify-content: space-between;
+  padding: 14px;
+}
+#wcards .wcard .whint {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  text-align: left;
+}
+/* sample: DIG card to content, hint takes the room; every button >= 44px */
+#wknobs .digrow .kdig {
+  min-height: 118px;
+}
+#wknobs .dighint {
+  justify-content: center;
+}
+#wknobs button.ksmp,
+#wknobs .srow2 button,
+#wknobs .optrow button {
+  min-height: 44px;
+}
+/* MIX: part rows compress so master sliders can be 2-across and taller */
+#songView .mxrow {
+  flex: 0 1 48px;
+  min-height: 44px;
+}
+#songView .mxrows {
+  justify-content: flex-start;
+}
+.mstgrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 16px;
+}
+.mstcell input[type='range'] {
+  height: 44px;
+}
+.mstcell.centre::after {
+  bottom: 6px;
+}
+/* arrange on short phones: name one line, chips one row, skyline readable */
+@media (max-height: 720px) and (max-width: 560px) {
+  #blocks .blk {
+    padding: 5px 6px 3px;
+    gap: 2px;
+    min-height: 0;
+  }
+  #blocks .blk b {
+    font-size: 11px;
+    letter-spacing: 0;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #blocks .blk .bpl {
+    flex-wrap: nowrap;
+    gap: 2px;
+    overflow: hidden;
+  }
+  #blocks .blk .bpl i {
+    min-width: 11px;
+    padding: 0 1px;
+    font-size: 9.5px;
+    line-height: 1.35;
+  }
+  #blocks .blk .tilesky {
+    margin-top: auto;
+    min-height: 20px;
+  }
+  #blocks .blk .tilesky svg {
+    height: 20px;
+    min-height: 20px;
+  }
+  #blkPanel {
+    gap: 4px;
+  }
+  #blkPanel .songshape svg {
+    height: 28px;
+  }
+  #blkPanel .laddersay {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #blkPanel .bsay {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  #blkPanel .brow button {
+    min-height: 44px;
+    font-size: 10.5px;
+    padding: 0 2px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  /* master stays 3-across on short phones, but sliders keep a real target */
+  .mstgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 10px;
+  }
+  .mstcell input[type='range'] {
+    height: 36px;
+  }
+  #songView .mxrow {
+    flex: 0 1 38px;
+    min-height: 34px;
+  }
+  #songView .mxrow button {
+    min-height: 34px;
+  }
+}
+#wknobs .optrow button.ksmp.ksmall {
+  min-height: 44px;
+}
+#songLine {
+  min-height: 44px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #blkPanel .brow button {
+    flex: 1 1 0;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Honesty II finish: pack footer labels never truncate on narrow phones */
+@media (max-width: 400px) {
+  #songView.ssv .ssfoot .hearmoves {
+    padding: 4px 6px;
+    min-width: 0;
+  }
+  #songView.ssv .ssfoot .hearmoves b {
+    font-size: 11px;
+    letter-spacing: 0.01em;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+  }
+  #songView.ssv .ssfoot .hearmoves small {
+    font-size: 9px;
+    text-align: center;
+    line-height: 1.15;
+  }
+  #songView.ssv .ssfoot button {
+    font-size: 11px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+#wtools #wfit small,
+#wtools #wloop small {
+  font-size: 9px;
+}
+/* Honesty II finish: sample source buttons keep the 44px floor (beats the old 34px !important) */
+#wknobs .orow .ksmall {
+  min-height: 44px !important;
+}

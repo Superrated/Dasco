@@ -881,6 +881,39 @@ function cardTag(c) {
   if (c.p !== 'drums' && c.p !== 'perc' && c.p !== 'chank' ? sy >= 0.22 : sy >= 0.42) return 'PUSHED';
   return per >= T[0] ? 'BUSY' : per <= T[1] ? 'SPARSE' : 'STEADY';
 }
+/* Honesty II: a perc card's title and sub must name the instrument you will hear.
+   Sound reassignment after naming (signature/dedupe in dealFit) used to leave
+   "CABASA 16THS" playing tambourine. percSync re-derives both from the actual
+   sound; call it after any snd change on a perc card. */
+function percMainWord(c) {
+  const sn = id => (SOUNDS.perc.find(x => x[0] === id) || [0, id])[1];
+  if (!c.f) return sn(c.snd);
+  if (c.f.main === 'shaker') return c.snd === 'tamb' ? 'TAMBOURINE' : c.snd === 'cabasa' ? 'CABASA' : 'SHAKER';
+  if (c.f.main === 'bell')
+    return c.snd === 'agogo' ? 'AGOGO' : c.snd === 'claves' ? 'CLAVES' : c.snd === 'triangle' ? 'TRIANGLE' : 'COWBELL';
+  return sn(c.snd);
+}
+function percSync(c) {
+  if (!c || c.p !== 'perc' || !c.f) return c;
+  const word = m =>
+    m === 'hand'
+      ? (SOUNDS.perc.find(x => x[0] === c.snd) || [0, c.snd])[1]
+      : m === 'shaker'
+        ? percMainWord({ ...c, f: { ...c.f, main: 'shaker' } })
+        : 'COWBELL';
+  const mainW = percMainWord(c);
+  /* title: swap a named instrument that is not the one playing for the real one */
+  const named = ['CABASA', 'TAMBOURINE', 'SHAKER', 'CONGA', 'BONGO', 'CLAVE', 'COWBELL', 'TIMBALE', 'AGOGO', 'SYNDRUM'];
+  for (const w of named)
+    if (c.title.includes(w) && !mainW.startsWith(w) && !(w === 'CLAVE' && mainW === 'CLAVES'))
+      c.title = c.title.replace(w, mainW.replace(/S$/, ''));
+  c.sub =
+    mainW +
+    (c.f.help ? ' + ' + word(c.f.help).toLowerCase() : '') +
+    ' · ' +
+    (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
+  return c;
+}
 function deal(p, wild) {
   const out = [],
     used = new Set(),
@@ -1060,22 +1093,8 @@ function card(p, free) {
               : 'hand'
             : null;
     c.f = { cb: main === 'bell' || help === 'bell', pv, main, help };
-    const word = m =>
-      m === 'hand'
-        ? sn(c.snd)
-        : m === 'shaker'
-          ? c.snd === 'tamb'
-            ? 'TAMBOURINE'
-            : c.snd === 'cabasa'
-              ? 'CABASA'
-              : 'SHAKER'
-          : 'COWBELL';
     c.title = PERC_NAMES[pv].toUpperCase();
-    c.sub =
-      word(main) +
-      (help ? ' + ' + word(help).toLowerCase() : '') +
-      ' · ' +
-      (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
+    percSync(c); /* title + sub name the instrument that will actually play */
   } else if (p === 'lead') {
     const k = free && Math.random() < 0.15 ? 'arp' : 'riff'; /* batch 2: SPACE ARP was 20% of the pool */
     c.dens = 0.45;

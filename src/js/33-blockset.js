@@ -646,7 +646,11 @@ function blkPanel() {
         blkPanel();
       }
     ),
-    btn('B: ' + (S.bPartMode || 'ALL'), () => {
+    btn(
+      { ALL: 'B CHANGES: ALL PARTS', DRUMS: 'B CHANGES: ONLY DRUMS', BASS: 'B CHANGES: ONLY BASS', CHORDS: 'B CHANGES: ONLY CHORDS' }[
+        S.bPartMode || 'ALL'
+      ],
+      () => {
       const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
       S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
       S.bParts =

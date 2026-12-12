@@ -651,6 +651,36 @@ async def hook_space_fit_grown(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def honesty2_deals(b, url):
+    """Honesty II: melody guarantee hard (MELODY/LINE or PIANO/CHOP equivalent),
+    caps survive insertions, GROWN alternates with a true wild card, no two hook
+    cards share a sound, perc titles name the instrument that plays."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
+      ensureAudio();const o={mel:0,melEq:0,arpBad:0,stabBad:0,grown:0,wild:0,dupSnd:0,percBad:0,deals:60};
+      for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealFit(q)[0]);
+      const inst=['CABASA','TAMBOURINE','CONGA','BONGO','COWBELL','CLAVE','SHAKER','TIMBALE','AGOGO','SYNDRUM'];
+      for(let g=0;g<o.deals;g++){const cs=dealFit('lead'),roles=cs.map(dealHookRole);
+        if(roles.some(x=>x==='MELODY'||x==='LINE'))o.mel++;
+        if(roles.some(x=>['MELODY','LINE','PIANO','CHOP'].includes(x)))o.melEq++;
+        if(roles.filter(x=>x==='ARP').length>1)o.arpBad++;
+        if(roles.filter(x=>x==='STAB'||x==='CALL').length>2)o.stabBad++;
+        if(cs.some(c=>c.f&&c.f.grown))o.grown++;
+        const last=cs[3];
+        if(last&&!(last.f&&last.f.grown)&&!fromBass(last)&&!last.mem)o.wild++;
+        const snds=cs.map(c=>c.snd);
+        if(new Set(snds).size<snds.length)o.dupSnd++;
+        for(const c of dealFit('perc'))for(const w of inst)
+          if(c.title.includes(w)&&!(c.sub||'').toUpperCase().includes(w.slice(0,5)))o.percBad++}
+      return o}''')
+    check(r['melEq'] == r['deals'], f"melody guarantee hard: {r}")
+    check(not r['arpBad'] and not r['stabBad'], f"caps survive insertions: {r}")
+    check(r['grown'] >= 50 and r['wild'] >= 15, f"GROWN alternates with wild: {r}")
+    check(not r['dupSnd'], f"no two hook cards share a sound: {r}")
+    check(not r['percBad'], f"perc title names the instrument: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def card_tags_are_explicit(b, url):
     """Batch 5: library cards carry explicit dealer tags (renaming cannot change
     dealing) and the curation tags actually fire — they were dead while the rules

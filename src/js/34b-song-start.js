@@ -10,7 +10,11 @@ function songPackChoices() {
   const era = L.length ? PACK_ERA[L[0]] : S.era || 'disco';
   PACKS.forEach(p => L.length < 4 && p.era === era && !L.includes(p.id) && L.push(p.id));
   PACKS.forEach(p => L.length < 4 && !L.includes(p.id) && L.push(p.id));
-  return L.slice(0, 4);
+  const out = L.slice(0, 4);
+  /* Honesty II: the selected pack is always one of the four shown (outlined),
+     never an invisible selection you can audition but not see */
+  if (S.pack && PACK_BY[S.pack] && !out.includes(S.pack)) out[3] = S.pack;
+  return out;
 }
 /* v1.485 Wim: the moments are variations of the song pack. Each is one of the pack's own dials (PK_KN: VIBE, BUILD, BREAK, MOVES) at three
    strengths: less, the pack as it is (★), more. A tap sets it and plays that moment in your song */

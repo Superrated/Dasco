@@ -39,20 +39,65 @@ function dealQuotaOk(p, out, c) {
   }
   return true;
 }
+/* Honesty II: the melody guarantee is hard, and the caps survive insertions.
+   MELODY/LINE is the guarantee; PIANO/CHOP are melodic choices too (a piano hook
+   sings, a chop answers), so they satisfy it only when no MELODY/LINE can be had.
+   Runs last in dealFit, after bass-made/GROWN/fresh insertions, and also repairs
+   ARP>1 / STAB+CALL>2 that an insertion may have created. */
 function dealQuotaFix(p, out, C) {
   if (p !== 'lead' || out.length < 4) return;
-  const isMel = c => ['MELODY', 'LINE'].includes(dealHookRole(c));
-  if (out.some(isMel)) return;
-  const cand = C.find(c => !out.includes(c) && isMel(c) && !c.mine && !c.mem);
-  if (!cand) return;
-  /* swap out the last card that is not the only one of its kind in the deal */
-  let k = out.length - 1;
-  for (let i = out.length - 1; i >= 0; i--)
-    if (!out[i].mine && !out[i].mem && !(out[i].f && out[i].f.grown)) {
-      k = i;
-      break;
+  const role = dealHookRole,
+    isMel = c => ['MELODY', 'LINE'].includes(role(c)),
+    isMelEq = c => ['MELODY', 'LINE', 'PIANO', 'CHOP'].includes(role(c)),
+    swappable = c => c && !c.mine && !c.mem && !(c.f && c.f.grown),
+    sndFree = c => !out.some(o => o !== c && o.snd === c.snd);
+  const findCand = pred => {
+    let cand = (C || []).find(c => !out.includes(c) && pred(c) && !c.mine && !c.mem && sndFree(c));
+    if (cand) return cand;
+    /* the candidate pool can run dry: draw fresh written hooks until one fits */
+    for (let t = 0; t < 80 && !cand; t++) {
+      const c = card('lead', false);
+      if (pred(c) && !out.some(o => o.title === c.title) && sndFree(c) && !dealDemoted(c)) {
+        dealScore(c);
+        if (!c._clash) cand = c;
+      }
     }
-  out[k] = cand;
+    return cand || null;
+  };
+  const swapIn = (cand, avoid) => {
+    if (!cand) return false;
+    let k = -1;
+    for (let i = out.length - 1; i >= 0; i--)
+      if (swappable(out[i]) && !(avoid && avoid(out[i]))) {
+        k = i;
+        break;
+      }
+    if (k < 0) return false;
+    out[k] = cand;
+    return true;
+  };
+  /* caps first: an excess ARP/STAB/CALL goes, a melodic card comes in its place */
+  for (let guard = 0; guard < 4; guard++) {
+    const roles = out.map(role),
+      arpN = roles.filter(r => r === 'ARP').length,
+      stabN = roles.filter(r => r === 'STAB' || r === 'CALL').length;
+    if (arpN <= 1 && stabN <= 2) break;
+    const excess = arpN > 1 ? 'ARP' : null;
+    let k = -1;
+    for (let i = out.length - 1; i >= 0; i--)
+      if (swappable(out[i]) && (excess ? role(out[i]) === 'ARP' : ['STAB', 'CALL'].includes(role(out[i])))) {
+        k = i;
+        break;
+      }
+    if (k < 0) break;
+    const cand = findCand(c => isMelEq(c) && role(c) !== 'ARP');
+    if (!cand) break;
+    out[k] = cand;
+  }
+  if (out.some(isMel)) return;
+  /* prefer a true MELODY/LINE; PIANO/CHOP already in the deal satisfies the guarantee */
+  const cand = findCand(isMel);
+  if (cand) swapIn(cand, isMelEq);
 }
 const hookCi = bar => {
   const slots = S.slots && S.slots.length ? S.slots : [0];

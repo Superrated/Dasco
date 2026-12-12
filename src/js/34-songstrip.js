@@ -520,8 +520,9 @@ function hearMovesDraw() {
       small.textContent = 'tap to stop · move ' + (HM.i + 1) + ' of ' + HM.items.length;
       b.classList.add('playing');
     } else {
-      big.textContent = '▶ HEAR THE MOVES';
-      small.textContent = "this pack's tricks on your groove, 4 bars each";
+      const pk = curPack();
+      big.textContent = pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES';
+      small.textContent = pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each";
       b.classList.remove('playing');
     }
   });
@@ -575,7 +576,11 @@ function hearMovesToggle() {
 function hearMovesBtn() {
   const b = btn('', () => hearMovesToggle());
   b.classList.add('hearmoves');
-  b.append(el('b', '', '▶ HEAR THE MOVES'), el('small', '', "this pack's tricks on your groove, 4 bars each"));
+  const pk = curPack();
+  b.append(
+    el('b', '', pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES'),
+    el('small', '', pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each")
+  );
   setTimeout(hearMovesDraw, 0);
   return b;
 }

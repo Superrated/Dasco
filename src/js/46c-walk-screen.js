@@ -567,15 +567,35 @@ function refreshWalkNow() {
     gb.classList.toggle('on', gm !== 'hold');
   }
   {
-    /* FIT TO BASS: tidies this hook around the bassline, your notes stay yours */
+    /* FIT TO BASS: tidies this hook around the bassline, your notes stay yours.
+       Honesty II: plain sublabel BEFORE the tap; disabled with its reason
+       until a hook is picked, instead of cryptic-live. */
     const fb2 = $('#wfit'),
-      amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0;
+      amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0,
+      hasHook = !!(S.players.lead && S.players.lead.pat && !S.players.lead.mute);
     fb2.hidden = p !== 'lead';
-    fb2.textContent = 'FIT: ' + ['OFF', 'GENTLE', 'TIGHT'][amt];
+    fb2.disabled = !hasHook;
+    fb2.innerHTML =
+      '<b>FIT: ' +
+      ['OFF', 'GENTLE', 'TIGHT'][amt] +
+      '</b><small>' +
+      (!hasHook
+        ? 'pick a hook first'
+        : amt === 0
+          ? 'tap to lock hook to bass'
+          : amt === 1
+            ? 'locked gently · tap for tighter'
+            : 'tight + sparse · tap for off') +
+      '</small>';
     fb2.classList.toggle('on', amt > 0);
     const lb = $('#wloop');
     lb.hidden = p !== 'lead' || !!T;
-    lb.textContent = S.loop8 ? 'LOOP: 8 BARS' : 'LOOP: 4 BARS';
+    lb.innerHTML =
+      '<b>LOOP: ' +
+      (S.loop8 ? '8 BARS' : '4 BARS') +
+      '</b><small>' +
+      (S.loop8 ? 'phrase breathes · tap for 4' : 'tap for an 8-bar phrase') +
+      '</small>';
     lb.classList.toggle('on', !!S.loop8);
   }
   $('#wdice').classList.toggle('on', S.walkSolo === p);
