@@ -638,7 +638,7 @@ const SND_SIMPLE = {
   lead: [['warmbrass', 'warm brass'], ['fatsoft', 'a fat, soft synth'], ['flute', 'an airy flute'], ['minilead', 'a classic synth'], ['italosq', 'an Italo square wave'], ['housepiano', 'house piano'], ['supersaw', 'a big, wide synth'], ['frenchfilter', 'filtered French house']],
   hstr: [['philly', 'lush disco strings'], ['solina', '70s string machine'], ['violins', 'high violins'], ['pizz', 'plucked strings'], ['juno', 'soft synth strings'], ['pbrsec', 'a brass section'], ['harp', 'a harp'], ['glass', 'glassy and bright']]
 };
-function sndSheet(p, all) {
+function sndSheet(p, all, back) {
   sheet(b => {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
@@ -682,6 +682,7 @@ function sndSheet(p, all) {
         btn(
           'DONE',
           () => {
+            if (back) { back(); return; }
             closeSheet();
             $('#wknobs').dataset.k = '';
             refreshWalk();
