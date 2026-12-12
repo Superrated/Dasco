@@ -1389,22 +1389,27 @@ const feelOff = () => !!S.feelOff && S.mode === 'walk' && WALK[S.walk.step] === 
 /* v1.438 DRUMMERS: the FEEL step is gone; a drummer trained in one style sets the pocket for the whole band.
    feel: ms per part (minus = ahead, plus = laid back); human: looseness; sw: swing added to the beat's own;
    ghost: how often a soft snare ghost note slips in; fill: the fill they play where no song pack decides.
-   The band follows: the same offsets and swing reach bass, chords, guitar and hook. A groove saved with its own FEEL keeps it (no drummer) */
+   The band follows: the same offsets and swing reach bass, chords, guitar and hook. A groove saved with its own FEEL keeps it (no drummer)
+   v1.746 the hat/snare/perc offsets, swing and ghost rates are calibrated on the Groove MIDI Dataset (Google/Magenta, CC BY 4.0):
+   dance/funk/soul/afrobeat human drumming, offsets measured relative to the kick (the kick never moves). The closed hat sits
+   behind the kick in every style (the old negative hat feel had the sign backwards), the disco snare is with the kick, not laid
+   back, and the open hat pushes ahead, which the perc offset carries. House has no separable subset in the data, so it is the
+   disco pocket tightened. Bass/chank/keys/lead offsets have no witness in drum data and stay hand-set. */
 const DRUMMERS = {
   disco: {
     n: 'DISCO',
-    feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 },
-    human: 0.22,
-    sw: 0.01,
-    ghost: 0.3,
+    feel: { hat: 3, sn: 1, bass: 2, chank: -4, keys: 4, perc: -4, lead: 3 },
+    human: 0.2,
+    sw: 0.02,
+    ghost: 0.35,
     fill: 'tom'
   },
   boogie: {
     n: 'BOOGIE',
-    feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 },
+    feel: { hat: 5, sn: 4, bass: 4, chank: -3, keys: 6, perc: -2, lead: 5 },
     human: 0.28,
-    sw: 0.04,
-    ghost: 0.45,
+    sw: 0.02,
+    ghost: 0.55,
     fill: 'pickup'
   },
   italo: {
@@ -1417,10 +1422,10 @@ const DRUMMERS = {
   },
   house: {
     n: 'HOUSE',
-    feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 },
+    feel: { hat: 2, sn: 2, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 },
     human: 0.12,
-    sw: 0.05,
-    ghost: 0.15,
+    sw: 0.03,
+    ghost: 0.2,
     fill: 'hatRoll'
   }
 };

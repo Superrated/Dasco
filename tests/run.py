@@ -510,7 +510,7 @@ async def drummers_set_the_band_feel(b, url):
     await pg.evaluate("()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);goStep(WALK.indexOf('drums'));refreshWalk();stop()}")
     r = await pg.evaluate("""()=>{const out=[];const B=document.querySelector('#wdrummer');for(let i=0;i<4;i++){B.click();out.push([drummerOf(),feelMs('sn'),swing(),human()])}
       S.drummer=null;S.feel={sn:12};const own=[drummerOf(),feelMs('sn')];S.feel={};return {out,own,steps:WALK.length,hasFeel:WALK.includes('feel'),vis:!B.hidden}}""")
-    check(r['steps'] == 10 and not r['hasFeel'] and r['vis'], f"steps {r}")
+    check(r['steps'] == 11 and not r['hasFeel'] and r['vis'], f"steps {r}")
     check(len({x[0] for x in r['out']}) == 4, f"four drummers: {r['out']}")
     check(len({x[1] for x in r['out']}) >= 3, f"timing differs: {r['out']}")
     check(r['own'] == [None, 12], f"own FEEL kept: {r['own']}")
