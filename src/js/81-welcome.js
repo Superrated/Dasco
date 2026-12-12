@@ -72,14 +72,14 @@ function modeChip() {
   const b = $('#bSet');
   if (!b) return;
   b.textContent = '';
-  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()), el('small', 'bsmode', simpleView() ? 'SIMPLE' : 'FULL'));
+  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()), el('small', 'bsmode', ''));
 }
 
 /* ---- WELCOME ---- */
 function welcomeShow() {
   const W = el('div', '');
   W.id = 'welcome';
-  let pick = 'simple';
+  let pick = 'full';
   const ball = el('canvas', 'wlball');
   ball.width = ball.height = 160;
   const hear = el('button', 'wlhear');
@@ -112,13 +112,13 @@ function welcomeShow() {
     return c;
   };
   const cs = [
-      choice('simple', 'I’M NEW · SIMPLE', 'safe choices, everything fits'),
-      choice('full', 'I PRODUCE · FULL', 'every knob, every option')
+      choice('full', 'I’M NEW', 'safe choices, everything fits'),
+      choice('full', 'I PRODUCE', 'every knob, every option')
     ],
     go = btn('', () => done(), 'gold wlgo');
   const draw = () => {
     cs.forEach(c => c.classList.toggle('on', c.dataset.k === pick));
-    go.textContent = 'START IN ' + pick.toUpperCase() + ' ▸';
+    go.textContent = 'START ▸';
   };
   const done = then => {
     setView(pick);

@@ -16,9 +16,9 @@ const BS_PARTS = [
 /* v1.1 the ten groups sit behind four doors */
 const BS_DOORS = [
   ['who', 'WHO PLAYS', ['parts', 'vox', 'hook']],
-  ['snd', 'SOUND', ['filt', 'fx', 'party', 'bass', 'drums']],
+  ['snd', '🔊 SOUND', ['filt', 'fx', 'party', 'bass', 'drums']],
   ['io', 'IN AND OUT', ['build', 'end', 'trans', 'key']],
-  ['rep', 'REPEAT', ['rep']]
+  ['rep', '🔁 REPEAT', ['rep']]
 ];
 const doorOf = g => BS_DOORS.find(d => d[2].includes(g)) || BS_DOORS[0];
 const BS_GROUPS = [
@@ -630,7 +630,7 @@ function blkPanel() {
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
-  head.append(el('b', '', S.selName || B.name), lp, ed, btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B: ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
+  head.append(el('b', '', S.selName || B.name), lp, ed, btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B: ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('A/B: ' + (S.bAB || 'B'), () => { if ((S.bAB||'B')==='B'){S.bLiftSaved=S.bLift??0.5;S.bLift=0;S.bAB='A';}else{S.bLift=S.bLiftSaved??0.5;S.bAB='B';} refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
   /* v1.490 (handoff) what the letters on the tiles mean: the parts in their colours, the loop and vocals once there are some */
   const lg = el('div', 'tilelegend');
   TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {

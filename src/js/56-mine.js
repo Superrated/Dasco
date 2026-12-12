@@ -1938,7 +1938,7 @@ function mineWrite(b, p) {
       );
     r.classList.add('mtools');
     if (!E) r.classList.add('nosel');
-    b.append(r);
+    b.append(el('p','bslab','EDIT NOTE'), r);
   }
   /* the bar: UNDO, CLEAR, COPY, PASTE, TO ALL, and the length of the line (4, 2 or 1 bar; a shorter line repeats, later bars are kept but not played) */
   {
@@ -2019,7 +2019,7 @@ function mineWrite(b, p) {
       );
     r.classList.add('mtools6');
     r.classList.add('mtools');
-    b.append(r);
+    b.append(el('p','bslab','BAR'), r);
   }
   bottom();
 }

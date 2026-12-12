@@ -49,7 +49,6 @@ function lab(t) {
 function viewSeg() {
   const sg = el('div', 'seg');
   [
-    ['simple', 'SIMPLE'],
     ['full', 'FULL']
   ].forEach(([k, l]) => {
     const x = btn(l, () => {
