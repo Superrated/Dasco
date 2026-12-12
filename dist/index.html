@@ -1582,15 +1582,6 @@ input[type='range'] {
   background: var(--c);
   border-radius: 2px;
 }
-.wcard .wrow .wlab {
-  flex: none;
-  width: 38px;
-  align-self: center;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--dim);
-  font-weight: 700;
-}
 .wcard .wprev i {
   flex: 1;
   background: var(--c);
@@ -2492,7 +2483,7 @@ input.sname {
   background: var(--gold);
   color: #2a1d22;
 }
-/* v1.736 grouped chord picker */
+/* v1.737 grouped chord picker */
 .chsub {
   margin: 2px 0 6px;
 }
@@ -8519,6 +8510,481 @@ button.on {
   }
 }
 
+/* ===== v1.737 batch 3: song/master finish ===== */
+/* HEAR THE MOVES: one big check button; while playing it names the move */
+.hearmoves {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex: 1;
+  min-height: 56px;
+  border-radius: 14px;
+  padding: 6px 10px;
+}
+.hearmoves b {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.hearmoves small {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.hearmoves.playing {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+}
+.hearmoves.playing b {
+  color: var(--gold);
+}
+.pkshape-say {
+  margin: 0 2px;
+  font-size: 11px;
+  color: var(--dim);
+  text-align: center;
+}
+/* pack sheet tiles: name, shape, one plain sentence */
+#sheet .packgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#sheet .packgrid button.pktile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 7px !important;
+  text-align: left;
+}
+#sheet .pktile b {
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+#sheet .pktile small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--dim);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+#sheet .pktile .pkshape svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+}
+#sheet .packbox .pkdesc {
+  margin: 2px 2px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+/* arrange tile plain line */
+#blocks .blk .blksay {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+/* MIX: rows share the height, so master always fits; ON is a filled part-colour chip */
+#songView .mxwrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+#songView .mxrows {
+  flex: 1;
+  min-height: 0;
+}
+#songView .mxrow {
+  flex: 1;
+  min-height: 36px;
+}
+#songView .mxrows.mxsong .mxrow {
+  grid-template-columns: 66px minmax(0, 1fr) 44px 34px 96px;
+}
+#songView .mxrow button {
+  height: 100%;
+  min-height: 36px;
+}
+#songView .mxrow input[type='range'] {
+  height: 36px;
+}
+#songView .mxrow button.mxmute {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  padding: 0 2px;
+  white-space: nowrap;
+}
+#songView .mxrow button.mxmute.mxon {
+  background: var(--c);
+  border: 2px solid var(--c);
+  color: var(--night);
+  font-weight: 800;
+}
+#songView .mxrow.muted input[type='range'],
+#songView .mxrow.muted .mxval {
+  opacity: 0.35;
+}
+#songView .mxrow.muted .mxname {
+  opacity: 0.55;
+}
+.mxresetrow {
+  display: flex;
+  justify-content: flex-end;
+}
+.mxreset {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+/* master sliders */
+.mstboard {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mstboard .mxlab {
+  margin: 2px 0 0;
+}
+.mstsay {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.mstgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.mstcell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.mstcell.centre::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 2px;
+  height: 8px;
+  background: var(--dim);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.msttop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11px;
+}
+.msttop b {
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+.mstval {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mstcell input[type='range'] {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--gold);
+}
+.mstfoot {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.mstfoot .dgbtn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  padding: 0 8px;
+}
+.mstfoot .dgbtn.on {
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+.mstfoot .dgbtn.mute {
+  color: var(--dim);
+  opacity: 0.7;
+}
+/* LENGTH rows never clip: they share the height, at least 48px */
+#songView.ssv .ssmid {
+  flex: 1;
+  min-height: 0;
+}
+#songView.ssv .sslength {
+  min-height: 48px;
+  overflow: hidden;
+}
+/* edit tile: options take the space instead of leaving a void under PARTS */
+#tileEd .bsopts {
+  flex: 1;
+  align-content: stretch;
+}
+#tileEd .bsopts button {
+  min-height: 52px;
+}
+/* short phones: same screens, tighter, targets stay >= 44px where this batch touches them */
+@media (max-height: 720px) and (max-width: 560px) {
+  #songTabs button {
+    min-height: 44px;
+  }
+  #tileEd .bstabs button {
+    min-height: 44px;
+  }
+  #songView.ssv h2 {
+    font-size: 20px;
+    margin-top: 2px;
+  }
+  #songView.ssv .sssay {
+    font-size: 12.5px;
+    margin-bottom: 0;
+  }
+  #songView.ssv .sscard {
+    padding: 10px;
+    gap: 4px;
+  }
+  #songView.ssv .sscard b {
+    font-size: 15px;
+  }
+  #songView.ssv .sscard small {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  #songView.ssv .sscard .wprev svg {
+    height: 52px;
+  }
+  #songView.ssv .pkshape-say {
+    display: none;
+  }
+  .hearmoves {
+    min-height: 48px;
+  }
+  .hearmoves b {
+    font-size: 13.5px;
+  }
+  #songView.ssv .ssfoot button {
+    min-height: 48px;
+  }
+  #songView.ssv .sslength {
+    padding: 3px 12px;
+    gap: 1px;
+  }
+  #songView.ssv .ssltop {
+    font-size: 14px;
+  }
+  #songView.ssv .sslstrip svg {
+    height: 10px;
+  }
+  #songView.ssv .sslength small {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #sheet .pktile .pkshape svg {
+    height: 18px;
+  }
+  #sheet .pktile small {
+    font-size: 9.5px;
+    line-height: 1.2;
+  }
+  #sheet .packbox .pkdesc {
+    font-size: 12px;
+  }
+  .mstcell input[type='range'] {
+    height: 28px;
+  }
+  #songView .mxhint {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  /* MIX fits 360x640: rows share what's left, master stays whole */
+  #songView .mxrow {
+    min-height: 30px;
+  }
+  #songView .mxrow button {
+    min-height: 30px;
+  }
+  #songView .mxrow input[type='range'] {
+    height: 30px;
+  }
+  #songView .mxrows {
+    gap: 4px;
+  }
+  .mstsay {
+    display: none;
+  }
+  .mstcell input[type='range'] {
+    height: 26px;
+  }
+  /* LENGTH fits 360x640: one footer row, no description line, rows stay >= 48px */
+  #songView.ssv .sssay {
+    display: none;
+  }
+  #songView.ssv .ssmid {
+    gap: 4px;
+  }
+  #songView.ssv .sslength small {
+    display: none;
+  }
+  #songView.ssv .sslstrip svg {
+    height: 9px;
+  }
+  #songView.ssv .ssfoot {
+    flex-direction: row;
+    gap: 6px;
+  }
+  #songView.ssv .ssfoot .row {
+    flex: 1;
+    min-width: 0;
+  }
+  #songView.ssv .ssfoot .row:last-child {
+    flex: 2.2;
+  }
+  #songView.ssv .ssfoot button {
+    font-size: 11.5px;
+    padding: 0 4px;
+    min-width: 0;
+  }
+  /* pack sheet fits 360x640 whole: length, pack moves and close on screen */
+  #sheet .packbox .aphead button {
+    min-height: 44px;
+  }
+  #sheet .packbox .pkdesc {
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+  #sheet .packgrid {
+    gap: 5px;
+  }
+  #sheet .packgrid button.pktile {
+    padding: 6px !important;
+    gap: 3px;
+  }
+  #sheet .packbox .pkshape-say {
+    font-size: 10px;
+  }
+  #sheet .packbox .packtags span {
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+  #sheet .packbox .hearmoves {
+    min-height: 48px;
+  }
+  #sheet .packbox .row button {
+    min-height: 44px;
+  }
+  /* arrange tiles on short phones: skyline only, the line returns on taller screens */
+  #blocks .blk .blksay {
+    display: none;
+  }
+  #blocks .blk .tilesky svg {
+    height: 22px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #songView.ssv .ssfoot button {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  #sheet .packbox {
+    gap: 5px;
+  }
+  #sheet .packbox .aphead h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  #sheet .pktile b {
+    font-size: 10.5px;
+  }
+  #sheet .pktile .pkshape svg {
+    height: 14px;
+  }
+  #sheet .pktile small {
+    font-size: 9px;
+    line-height: 1.15;
+  }
+  #sheet .packbox .pkshape-say {
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+  #sheet .packbox .hearmoves small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .packbox .packtags {
+    display: none;
+  }
+  #sheet .packbox .hearmoves {
+    min-height: 44px;
+  }
+  #tileEd .minehint {
+    display: none;
+  }
+  #tileEd .tilesky.big svg {
+    height: 26px;
+  }
+  #tileEd .bsnow {
+    font-size: 11.5px;
+    margin: 2px 0;
+  }
+  #tileEd .bssub button {
+    min-height: 40px;
+  }
+  #tileEd .bsopts button {
+    min-height: 44px;
+  }
+  #tileEd .bsfoot button {
+    min-height: 48px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd .bscard .bspic svg {
+    height: 20px;
+  }
+  #tileEd .bsopts {
+    gap: 6px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .packbox .frow button {
+    min-height: 48px;
+    height: 48px;
+  }
+}
+#songView.ssv .sscard .wprev svg {
+  height: 92px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #songView.ssv .sscard .wprev svg {
+    height: 52px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -8554,7 +9020,7 @@ button.on {
       <div id="wknobs" hidden></div>
       <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
       <div id="wtweaks"></div>
-      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wfit" hidden>FIT: OFF</button><button id="wloop" hidden>LOOP: 4 BARS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wrate">★ REVIEW</button><button id="wcardsb">◂ CARDS</button></div>
+      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wrate">★ REVIEW</button><button id="wcardsb">◂ CARDS</button></div>
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div></div>
     </section>
     <section id="track" hidden>
@@ -10077,7 +10543,7 @@ const CH = [
   { off: 9, t: [0, 3, 7, 10], v: [3, 7, 10, 17], n: 'm11' },
   /* v1.0: the minor iv (the gospel chord): the IV turning minor */
   { off: 5, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' },
-  /* v1.736 PALETTE: index 14 stays the passing-chord scratch slot (setCi rewrites it), never a slot chord.
+  /* v1.737 PALETTE: index 14 stays the passing-chord scratch slot (setCi rewrites it), never a slot chord.
      New chords append from 15 so saved grooves keep their slots: VII maj9, I9 (pulls to iv), II9 (pulls to V),
      ii half-diminished (the turnaround). applyScale gives each its scale-aware root. */
   { off: 0, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'pass' },
@@ -10169,14 +10635,14 @@ function applyScale() {
   CH[11].off = st(1);
   CH[13].off = st(3);
   CH[12].off = 9;
-  /* v1.736 the appended chords, scale-aware: VII maj9 sits on the seventh degree, I9 on home,
+  /* v1.737 the appended chords, scale-aware: VII maj9 sits on the seventh degree, I9 on home,
      II9 and ii half-diminished on the supertonic (the pull to V and the turnaround in every scale) */
   CH[15].off = st(6);
   CH[16].off = 0;
   CH[17].off = 2;
   CH[18].off = 2;
 }
-/* v1.736 PALETTE + FOLLOW helpers. Every chord carries the scale it implies, so a part can follow
+/* v1.737 PALETTE + FOLLOW helpers. Every chord carries the scale it implies, so a part can follow
    the chord's own colour (a dominant brings mixolydian, half-diminished brings locrian). */
 const CH_META = {
   15: { mood: 'bright lift', say: 'the bright major chord under home' },
@@ -10266,7 +10732,7 @@ const slotRaw = bar => (S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S
 const chorusRot = () =>
   S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3 ? 2 * (S.chordRate === 2 ? 2 : 1) : 0;
 const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
-/* v1.736 SLASH BASS: S.slotBass[slot] is a chord-tone index (1 = 3rd, 2 = 5th, 3 = 7th) the bass
+/* v1.737 SLASH BASS: S.slotBass[slot] is a chord-tone index (1 = 3rd, 2 = 5th, 3 = 7th) the bass
    sits on instead of the root, for descending-bass lines (15% of corpus bars are inversions).
    slotIx is which slot sounds at a bar/16th, so the bass knows whose slash it is. */
 function slotIx(bar, bs) {
@@ -10353,7 +10819,7 @@ function chordFix(m, ci) {
   }
   return m;
 }
-/* v1.736 BAND-WIDE COLOUR: the chord colour the keys card dealt now colours the whole band
+/* v1.737 BAND-WIDE COLOUR: the chord colour the keys card dealt now colours the whole band
    (guitar shapes, string chords, hook chord tones read the same intervals). Corpus: triads 28%
    of bars, 6/add9 19%, sus ~8% — SIX and THIRTEEN join nine/seven/triad/quartal/sus/spread. */
 const COLOURS = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 'spread'],
@@ -10432,7 +10898,7 @@ function pedalTop(v, ci) {
   while (((p % 12) + 12) % 12 !== pc) p++;
   return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);
 }
-/* v1.736 FOLLOW: how a written part travels over the chords. Default (no mode) is AS WRITTEN,
+/* v1.737 FOLLOW: how a written part travels over the chords. Default (no mode) is AS WRITTEN,
    exactly the old sound; the user can pick OFF (stays on the first chord), HOME (stays in the
    key), SCALE (the sounding chord's own scale), SNAP (lands on chord notes) or CHORD (the
    colour's chord tones 1-3-5-7-9). Playback only: saved patterns are never rewritten. */
@@ -16183,22 +16649,6 @@ const GEN = {
     }
     /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
     const sp = spec('lead');
-    /* GROWN: a hook grown from this bassline, kept as written events in the spec
-       ([step, chord note, length, flags, scale-step offset]) so it saves, edits and
-       replays like a card. restBar: a dealt variant with bar 2 or 4 left empty. */
-    if (sp && sp.hookEv) {
-      p.length = 64;
-      p.fill(null);
-      sp.hookEv.forEach(([s, i, len, fl, sd]) => {
-        if (s < 0 || s >= 64 || (sp.restBar != null && Math.floor(s / 16) === sp.restBar)) return;
-        const e = { c: i, len: len || 1 };
-        if (sd) e.sd = sd;
-        if (fl && fl.includes('a')) e.acc = 1;
-        if (fl && fl.includes('s')) e.slide = 1;
-        p[s] = e;
-      });
-      return p;
-    }
     if (sp && sp.hook != null) {
       const H = hookOf(sp);
       if (H.ev.some(e => e[0] >= 32) || (H.bars && H.bars < 4)) {
@@ -16219,15 +16669,6 @@ const GEN = {
         if (fl && fl.includes('a')) e.acc = 1;
         p[s] = e;
       });
-      if (sp.restBar != null) {
-        if (p.length < 64) {
-          const q = Array(64).fill(null);
-          for (let s = 0; s < 64; s++) q[s] = p[s % p.length] ? { ...p[s % p.length] } : null;
-          p.length = 0;
-          p.push(...q);
-        }
-        for (let s = sp.restBar * 16; s < sp.restBar * 16 + 16; s++) p[s] = null;
-      }
       return p;
     }
     const mo = sp && sp.mo != null ? MOTIFS[sp.mo] : pick(r, MOTIFS),
@@ -16605,7 +17046,7 @@ function hookAnswer(ev, H) {
 }
 const leadBase = () => pcNear(S.key, 57);
 function chordTone(ci, c, base) {
-  /* v1.736 the hook's chord tones wear the band colour: triads land on 1-3-5-9, six on 1-3-6-9 */
+  /* v1.737 the hook's chord tones wear the band colour: triads land on 1-3-5-9, six on 1-3-6-9 */
   const col = typeof chordColour === 'function' ? chordColour() : 'nine',
     C = CH[ci],
     t =
@@ -21646,7 +22087,7 @@ function tileEditor(box) {
         blkRedo();
       })
     );
-  /* v1.736 NEXT walks every door in order and names where it goes (it used to skip nine groups);
+  /* v1.737 NEXT walks every door in order and names where it goes (it used to skip nine groups);
      DONE is the gold primary: it is the way out */
   const order = ['main', 'moves', 'solo', 'vox', 'hook', 'filt', 'fx', 'party', 'bass', 'drums', 'build', 'end', 'trans', 'key', 'rep'],
     nxt = order[(order.indexOf(g) + 1) % order.length],
@@ -21884,7 +22325,7 @@ function songTilesBuild() {
       i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
       parts.append(i);
     });
-    /* v1.736 one plain line in the tile's empty middle, from the same plan the skyline draws */
+    /* v1.737 one plain line in the tile's empty middle, from the same plan the skyline draws */
     const P = tilePlanAt(r.k, r.at);
     let say = '';
     if (P && P.length) {
@@ -22155,7 +22596,7 @@ function audPlay(m) {
   }
   songJump(i, { fromBar: 4, bars: 8 });
 }
-/* v1.736 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
+/* v1.737 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
    One tap plays each move as a 4-bar loop in song order, named big on the button while it plays;
    tap again (or pick another pack, or close) to stop. A check, not the song: selection is unchanged
    and TO THE SONG still starts the song. Moves are read from the pack + the real plan (tileMoves),
@@ -22383,7 +22824,7 @@ function packSheet() {
       head,
       el('p', 'pkdesc', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
-    /* v1.736 one grid of all 11 packs (the style row above it only duplicated these tiles);
+    /* v1.737 one grid of all 11 packs (the style row above it only duplicated these tiles);
        each tile shows its shape and says in plain words what kind of song it makes */
     const grid = el('div', 'packgrid');
     PACKS.forEach((q, qi) => {
@@ -22621,7 +23062,7 @@ function songStartDraw(b, step) {
   });
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
-  /* v1.736 no duplicate LENGTH button: the list above is the length picker */
+  /* v1.737 no duplicate LENGTH button: the list above is the length picker */
   ft.append(
     row(btn('⚙ PACK DETAILS', () => packSheet())),
     row(
@@ -26850,7 +27291,7 @@ function gtrFrag(ci, sus) {
     quiet(e);
   }
   const rp = (S.key + CH[ci].off) % 12,
-    /* v1.736 the guitar shape wears the band colour too (triads chop triads, six chops 6/9) */
+    /* v1.737 the guitar shape wears the band colour too (triads chop triads, six chops 6/9) */
     iv = colourIntervals(ci).slice(),
     pcs = iv.map(t => (rp + t) % 12);
   if (sus) {
@@ -27791,7 +28232,7 @@ function leadNote(t, m, len, slide, op) {
    nine: the long note is the chord's ninth where that note is in the key, and the nearest chord note where it is not
    and whatever comes out a half step above a note of the chord that is sounding drops onto that chord note */
 function hsPitch(e, ci, nci) {
-  /* v1.736 FOLLOW for the string line: default is the written line below, unchanged */
+  /* v1.737 FOLLOW for the string line: default is the written line below, unchanged */
   const mode = followMode('hstr');
   if (!mode) return hsPitchRaw(e, ci, nci);
   if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
@@ -27853,7 +28294,7 @@ function hsPitchRaw(e, ci, nci) {
   return out;
 }
 function hsNote(t, m, len, slide, vel) {
-  /* v1.736 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
+  /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
   m =
     (['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
@@ -33409,12 +33850,12 @@ function vibePick() {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
     /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
        the scale is not dealt in that key (MIDNIGHT SOUL and COSMIC SIXTH clashed with the guitar and strings in major and dorian) */
-    /* v1.736 the guard reads the chord itself, not its index: a fixed shape landing 3+ notes
+    /* v1.737 the guard reads the chord itself, not its index: a fixed shape landing 3+ notes
        outside the scale is not dealt here; borrowed colour (1-2 outside) and the PULLS TO
        chords (I9/II9/iiø, outside on purpose) deal fine */
     const clash = v.c.some(i => chordGroup(i) !== 'pulls' && chordOutside(i) >= 3);
     if (clash) return 0;
-    /* v1.736 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
+    /* v1.737 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
        Two-chord shuttles deal a little more often than four-chord journeys */
     const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
     return (k + 3) * stay * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1);
@@ -33492,7 +33933,7 @@ VIBES.push(
   { n: 'CLAV STRUT', s: 'i sus – IV13 – iv – V7', c: [7, 8, 13, 10] },
   { n: 'HOUSE PIANO', s: 'VI6 – VII – i – i sus', c: [9, 5, 0, 7] }
 );
-/* v1.736 PALETTE cards: the new chords, and corpus shuttles (stay on two chords, colour does
+/* v1.737 PALETTE cards: the new chords, and corpus shuttles (stay on two chords, colour does
    the moving). col/rate/slash ride on the card: colour, 2-bars-each, slash bass per slot. */
 VIBES.push(
   { n: 'PHILLY FALL', s: 'i – VII maj9 – VI – V7', c: [0, 15, 4, 10] },
@@ -33927,9 +34368,9 @@ function card(p, free) {
       house = wid === 'french' || wid === 'ny';
     c.f = {
       chords: v.c,
-      /* v1.736 house holds chords longer: 2 bars each dealt more in house worlds */
+      /* v1.737 house holds chords longer: 2 bars each dealt more in house worlds */
       rate: v.rate || (!v.c.some((x, i) => x === v.c[(i + 1) % 4]) && Math.random() < (house ? 0.55 : 0.3) ? 2 : 1),
-      /* v1.736 slash bass dealt now and then: the bass sits on the 3rd or 7th of a later slot */
+      /* v1.737 slash bass dealt now and then: the bass sits on the 3rd or 7th of a later slot */
       slash: v.slash || (Math.random() < 0.12 ? [null, null, rnd([1, 1, 3]), rnd([null, 1])] : [null, null, null, null]),
       l: keysDealL(c.snd)
     };
@@ -33953,7 +34394,7 @@ function card(p, free) {
       /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
       if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
-      /* v1.736 COLOUR by world (corpus): house = 9ths/quartal/sus, live disco = triads/6-9,
+      /* v1.737 COLOUR by world (corpus): house = 9ths/quartal/sus, live disco = triads/6-9,
          boogie = 13ths/9sus. The card's own colour (shuttle cards) wins. Band-wide from here. */
       const wcol = (pairs, r) => {
         for (const [w, name] of pairs) if ((r -= w) < 0) return name;
@@ -34042,7 +34483,7 @@ function card(p, free) {
       ' · ' +
       (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
   } else if (p === 'lead') {
-    const k = free && Math.random() < 0.15 ? 'arp' : 'riff'; /* batch 2: SPACE ARP was 20% of the pool */
+    const k = free && Math.random() < 0.3 ? 'arp' : 'riff'; /* v1.110 the ACID LINE card is dropped (Wim) */
     c.dens = 0.45;
     if (k === 'riff') {
       /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);
@@ -34062,9 +34503,7 @@ function card(p, free) {
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
-          /* batch 2: MELODY/LINE were 4.5% of candidates; LINE hooks rated +0.41 stars */
-          const rw = { MELODY: 0.75, LINE: 0.9, ARP: 0.45, CHOP: 0.65, STAB: 0.8, CALL: 0.9, PIANO: 0.8 }[H.r] ?? 1;
-          return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
+          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
@@ -34176,8 +34615,7 @@ function applyCard(c) {
     S.swing = DRUM_ALL[c.f.tpl].sw;
   if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
   setSnd(c.p, c.snd);
-  regen(c.p);
-  if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */
+  regen(c.p); /* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
   if (false) {
   } else {
     S.walk.cur[c.p] = c;
@@ -34252,10 +34690,6 @@ function pickCard(c) {
   if (S.players[c.p] && S.players[c.p].mute) {
     S.players[c.p].mute = false;
     dirty();
-  }
-  if (again && c.f && c.f.grown && !S.wTweak) {
-    grownRegrow(c);
-    return;
   }
   if (again) {
     S.wTweak = true;
@@ -34745,17 +35179,6 @@ function buildWalk() {
     saveSoon();
     refreshWalk();
   });
-  $('#wfit').addEventListener('click', () => fitCycle());
-  $('#wloop').addEventListener('click', () => {
-    S.loop8 = !S.loop8;
-    sgtSay(
-      S.loop8
-        ? 'LOOP 8 BARS: same patterns, second half breathes — hook rests or answers, strings move, bass turns around.'
-        : 'LOOP 4 BARS: fast building, the loop as written.'
-    );
-    saveSoon();
-    refreshWalk();
-  });
   $('#wdeal').addEventListener('click', () => {
     const p = WALK[S.walk.step];
     S.walk.cards[p] = dealFor(p);
@@ -35209,18 +35632,6 @@ function refreshWalkNow() {
     gb.textContent =
       gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR FOLLOWS CHORDS' : 'GUITAR HOLDS ONE CHORD';
     gb.classList.toggle('on', gm !== 'hold');
-  }
-  {
-    /* FIT TO BASS: tidies this hook around the bassline, your notes stay yours */
-    const fb2 = $('#wfit'),
-      amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0;
-    fb2.hidden = p !== 'lead';
-    fb2.textContent = 'FIT: ' + ['OFF', 'GENTLE', 'TIGHT'][amt];
-    fb2.classList.toggle('on', amt > 0);
-    const lb = $('#wloop');
-    lb.hidden = p !== 'lead' || !!T;
-    lb.textContent = S.loop8 ? 'LOOP: 8 BARS' : 'LOOP: 4 BARS';
-    lb.classList.toggle('on', !!S.loop8);
   }
   $('#wdice').classList.toggle('on', S.walkSolo === p);
   $('#wdice').textContent = S.walkSolo === p ? 'SOLO ON' : 'SOLO';
@@ -36517,7 +36928,7 @@ function drawKnobs(p) {
       saveSoon();
     });
     tools.append(sb);
-    /* v1.736 COLOUR: one dial for the whole band's chord colour */
+    /* v1.737 COLOUR: one dial for the whole band's chord colour */
     {
       const cur = () => Math.max(0, COLOURS.indexOf(chordColour())),
         cc = kchip(
@@ -37186,7 +37597,7 @@ function kchip(kind, cap, val, fn, on) {
   b.addEventListener('click', fn);
   return b;
 }
-/* v1.736 FOLLOW chip: AS WRITTEN (the old sound) then OFF/HOME/SCALE/SNAP/CHORD, one tap each,
+/* v1.737 FOLLOW chip: AS WRITTEN (the old sound) then OFF/HOME/SCALE/SNAP/CHORD, one tap each,
    Sgt. Groove says what changed so you hear the difference while it plays */
 function followChip(p, who) {
   const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
@@ -37247,13 +37658,13 @@ function preview(c) {
     r.classList.add('rows');
     (c.p === 'perc'
       ? /* v1.433 one row per instrument that plays (high and low drum apart), so a sparse card still shows its rhythm */
-        (R => (R.length ? R : R.concat([['HI', e => e.hi]])))(
+        (R => (R.length ? R : R.concat([['C', e => e.hi]])))(
           [
-            ['HI', e => e.hi],
-            ['LO', e => e.lo],
-            ['BELL', e => e.cb],
-            ['SHAKE', e => e.sh],
-            ['TAMB', e => e.tb]
+            ['H', e => e.hi],
+            ['L', e => e.lo],
+            ['B', e => e.cb],
+            ['S', e => e.sh],
+            ['T', e => e.tb]
           ].filter(([, f]) => pat.slice(0, 32).some(e => e && f(e)))
         )
       : [
@@ -37266,7 +37677,6 @@ function preview(c) {
         /* v1.433 Wim: percussion cards showed too little. Their parts are two or four bars and only bar 1 was drawn; now two bars */
         N = c.p === 'perc' ? 32 : 16;
       if (N > 16) row.classList.add('w32');
-      row.append(el('small', 'wlab', l)); /* batch 2: row labels were built, never shown */
       for (let s = 0; s < N; s++) {
         const v = pat[s] ? f(pat[s]) || 0 : 0,
           i = el('i');
@@ -37782,7 +38192,7 @@ function flagsClear() {
   });
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
-  /* v1.736 slash bass + FOLLOW belong to the groove; an older groove without them loads as written */
+  /* v1.737 slash bass + FOLLOW belong to the groove; an older groove without them loads as written */
   S.slotBass = [null, null, null, null];
   S.follow = {};
   /* groove B belongs to the groove too; an older groove without it gets the full lift it always played */
@@ -37796,7 +38206,6 @@ function flagsClear() {
 const SONG_KEYS = [
   ...GROOVE_FLAGS,
   'bLift',
-  'loop8',
   'bSeed',
   'bParts',
   'bPartMode',
@@ -39254,8 +39663,6 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
   ],
   lead: [
-    ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
-    ['FIT', 'FIT tidies this hook around the bassline: GENTLE, then TIGHT. Your notes stay yours.'],
     ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
     ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
@@ -39281,7 +39688,7 @@ const SGT_HINTS = {
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   mix: [
-    ['↺ RESET', '↺ RESET puts every level back to 0 dB and every sound back to how it came.'],
+    ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
@@ -40025,7 +40432,7 @@ function fitScore(c, pat) {
   const arpHook = c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP';
   if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 20) x -= 0.1 * (total - 20); /* v1.529 Wim: grooves try to do too much at once; budget 24->20 */
   /* v1.619 Wim: chord stabs stay when guitar plays */
-  if (total < 13 && mine < 4 && c.p !== 'lead') x -= 0.05 * (4 - mine); /* hook space: sparse is not a fault */
+  if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
   /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
      keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
   const ceil = { bass: 11, keys: 8, hstr: 10, perc: 14 }[c.p]; /* v1.533 perc restraint: hats/shaker carry, congas answer */
@@ -40069,10 +40476,13 @@ function fitScore(c, pat) {
       }
     } catch (e) { quiet(e); }
   }
-  /* v1.505 HOOK INTERLOCK, batch 2: the density reward is gone (records play 2.26
-     notes/bar with rest bars; busy is not better). Gap terms stay: removing them
-     measured worse (rub 5.76->7.66) — they restrain collisions. */
+  /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
+     gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more.
+     2026-12-12: gap fit does not predict Wim's stars (225 rated grooves), but removing the gap terms measured
+     worse (rub 5.76->7.66, crowding up) — they restrain collisions. Kept until FIT TO BASS tailoring replaces them. */
   if (c.p === 'lead') {
+    x += 0.1 * Math.min(mine, 6);
+    if (mine < 3) x -= 0.25 * (3 - mine);
     if (reached('bass') && pl.bass.pat) {
       const bOn = onsets(pl.bass.pat),
         myOn = [...onsets(pat)];
@@ -40170,7 +40580,7 @@ function fitScore0(c, pat) {
       ref('keys')
     );
   if (c.p === 'keys') {
-    /* v1.736 half-diminished is turnaround spice: one iiø late in the loop is welcome,
+    /* v1.737 half-diminished is turnaround spice: one iiø late in the loop is welcome,
        a loop built on it (or starting on it) still scores down */
     const hd = c.f.chords.map((i, k) => (CH[i].n === 'm7♭5' ? k : -1)).filter(k => k >= 0),
       bad = hd.length > 1 || hd[0] === 0 ? 1 : hd.length ? 0.15 : 0;
@@ -40430,27 +40840,22 @@ function dealFit(p) {
             : c.p === 'perc'
               ? c.title + c.sub
               : c.title;
-  for (const pass of [0, 1, 2])
+  for (const pass of [0, 1])
     for (const c of C) {
       if (out.length >= 3) break;
-      /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE. Batch 2 quotas
-         (hook roles, perc families) hold in the first passes, then relax. */ if (
+      /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE */ if (
         used.has(key(c)) || usedTitle.has(c.title) ||
-        (!pass && seen.includes(c.title)) ||
-        (pass < 2 && !dealQuotaOk(p, out, c))
+        (!pass && seen.includes(c.title))
       )
         continue;
       used.add(key(c)); usedTitle.add(c.title);
       out.push(c);
     }
   const wild =
-    C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title) && dealQuotaOk(p, out, c)) ||
-    C.slice(8).find(c => !used.has(key(c)) && dealQuotaOk(p, out, c)) ||
     C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title)) ||
     C.slice(8).find(c => !used.has(key(c))) ||
     C.at(-1);
   out.push(wild);
-  dealQuotaFix(p, out, C);
   if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
     const mc = dealInsert(Array.from({ length: 8 }, () => memCard()), out[out.length - 1]);
     if (mc) out[out.length - 1] = mc;
@@ -40495,20 +40900,6 @@ function dealFit(p) {
       if (b2) out[1] = b2;
     }
   }
-  /* GROWN: one card grown from this bassline in every hook deal with a bass to grow
-     from. It must clear the same insertion floor as every inserted card. */
-  if (p === 'lead' && bg && out.length >= 4) {
-    const gc = dealInsert(
-      Array.from({ length: 6 }, () =>
-        grownCard(
-          out.map(c => c.snd)
-        )
-      ),
-      out[3]
-    );
-    if (gc) out[3] = gc;
-  }
-  dealQuotaFix(p, out, C);
   /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
      Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
      rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
@@ -40599,22 +40990,14 @@ function dealFit(p) {
         c.sub += ' · ✨ flourish';
       }
     });
-  /* Batch 2 HOOK SPACE: presence guarantee is 2+ onsets/bar (was 4+; records sit
-     near 2.26 with rest bars), and dealt written hooks may carry a rest bar
-     (bar 2 or 4 empty, a deal-time variant in the spec — library untouched). */
+  /* v1.497 (2)+(4) THE HOOK IS PRESENT AND SINGABLE: every hook deal holds at least one card with a real presence
+     (4+ onsets a bar; test grooves 04/19 dealt hooks of 1.1 notes/bar) — it takes the wild card's place, the way
+     off-beat comping and the bass-made card already do. Candidates were scored above, so the best such card wins. */
   if (p === 'lead' && out.length >= 4) {
     const perBar = c => { const pv = previewPat(c); return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0; };
-    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 2)) {
-      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 2);
+    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 4)) {
+      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 4);
       if (cand) out[out.length - 1] = cand;
-    }
-    dealQuotaFix(p, out, C);
-    for (const c of out) {
-      if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
-      if (perBar(c) < 3 || Math.random() >= 0.65) continue;
-      c.f = { ...c.f, restBar: Math.random() < 0.5 ? 1 : 3 };
-      if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
-      delete c._pv;
     }
   }
   /* v1.497 (5) AN ANSWER FOR BARS 5-8: bars 5-8 differed from 1-4 by only 0.17 in the test. One dealt hook or
@@ -41057,452 +41440,6 @@ function playLanes(step) {
       }
     }
   }
-}
-/* ===== 47b-hookfit.js ===== */
-/* ---------- HOOK SPACE: FIT TO BASS + GROWN (corpus-informed, 67 disco MIDIs) ----------
-   Records: lead 2.26 notes/bar, rest bars 54%, 84% onsets on beat/offbeat, register
-   just above strings. Dasco dealt hooks were 5+/bar, no rest bars, buried under
-   strings. FIT tailors the hook you picked around this bassline (explicit amount,
-   undoable, editable); GROWN grows one card from the bassline itself. Corpus sets
-   target ranges only, never melodies. Pitch step is local SNAP/CHORD+SCALE until
-   FOLLOW lands, then it can delegate to FOLLOW semantics. */
-const dealHookRole = c => {
-  if (!c || c.p !== 'lead') return null;
-  if (c.f && c.f.grown) return 'LINE';
-  if (c.f && c.f.kind === 'arp') return 'ARP';
-  const H = c.f && hookOf(c.f);
-  return H ? H.r : null;
-};
-const percFamily = c => {
-  if (!c || c.p !== 'perc' || !c.f) return null;
-  const sndFam =
-    c.snd === 'tamb'
-      ? 'tamb'
-      : c.snd === 'cabasa'
-        ? 'cabasa'
-        : c.snd === 'congas' || c.snd === 'bongos'
-          ? 'hand'
-          : c.snd;
-  return (c.f.main || '?') + ':' + (c.f.main === 'hand' ? sndFam : c.f.main);
-};
-/* batch 2 quotas: a hook deal always offers a melody, never three stabs and an arp;
-   a perc deal spreads families instead of three tambourines */
-function dealQuotaOk(p, out, c) {
-  if (p === 'lead') {
-    const roles = out.map(dealHookRole),
-      r = dealHookRole(c);
-    if (r === 'ARP' && roles.filter(x => x === 'ARP').length >= 1) return false;
-    if ((r === 'STAB' || r === 'CALL') && roles.filter(x => x === 'STAB' || x === 'CALL').length >= 2) return false;
-  }
-  if (p === 'perc') {
-    const f = percFamily(c);
-    if (f && out.filter(x => percFamily(x) === f).length >= 2) return false;
-  }
-  return true;
-}
-function dealQuotaFix(p, out, C) {
-  if (p !== 'lead' || out.length < 4) return;
-  const isMel = c => ['MELODY', 'LINE'].includes(dealHookRole(c));
-  if (out.some(isMel)) return;
-  const cand = C.find(c => !out.includes(c) && isMel(c) && !c.mine && !c.mem);
-  if (!cand) return;
-  /* swap out the last card that is not the only one of its kind in the deal */
-  let k = out.length - 1;
-  for (let i = out.length - 1; i >= 0; i--)
-    if (!out[i].mine && !out[i].mem && !(out[i].f && out[i].f.grown)) {
-      k = i;
-      break;
-    }
-  out[k] = cand;
-}
-const hookCi = bar => {
-  const slots = S.slots && S.slots.length ? S.slots : [0];
-  return slots[((bar % slots.length) + slots.length) % slots.length] ?? 0;
-};
-const hookChordPcs = ci => {
-  /* FOLLOW semantics (v1.736): chord tones are the colour's tones, passing notes
-     come from the sounding chord's own scale */
-  const rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
-    tones = typeof colourIntervals === 'function' ? colourIntervals(ci) : CH[ci].t,
-    sc = typeof chordScale === 'function' ? chordScale(ci) : SCALE;
-  return {
-    root: rp,
-    chord: new Set(tones.map(t => (rp + t) % 12)),
-    scale: new Set(sc.map(t => (rp + t) % 12))
-  };
-};
-/* sounding notes of the other pitched parts, 64 steps (held pads/swells included) */
-function hookOthers() {
-  const by = Array.from({ length: 64 }, () => []);
-  for (const q of ['bass', 'keys', 'chank', 'hstr']) {
-    const P = S.players[q];
-    if (!P || !P.pat || P.mute || !reached(q)) continue;
-    try {
-      const snd = dealSounding(dealNotes(q, P.pat, null), P.pat);
-      snd.forEach((ns, s) => by[s].push(...ns));
-    } catch (e) {
-      quiet(e);
-    }
-  }
-  return by;
-}
-const hookRubAt = (m, s, len, others) => {
-  for (let q = s; q < Math.min(64, s + Math.max(1, len || 1)); q++)
-    if (
-      (others[q] || []).some(o => (Math.abs(m - o) % 12 === 1 || Math.abs(m - o) % 12 === 11) && Math.abs(m - o) <= 13)
-    )
-      return true;
-  return false;
-};
-/* midi -> written hook note [chord-note index, scale-step offset] for this bar */
-function hookCOf(midi, ci, s) {
-  let best = [4, 0],
-    bd = 1e9;
-  for (let c = -4; c <= 12; c++)
-    for (const sd of [0, -1, 1, -2, 2]) {
-      const d = Math.abs(hookPitchOf({ c, sd }, ci, s % 16) - midi) + Math.abs(sd) * 0.1;
-      if (d < bd) {
-        bd = d;
-        best = [c, sd];
-      }
-    }
-  return best;
-}
-const hookBarWeight = (s, bassOn, prevEnd) => {
-  const pos = s % 16;
-  let w = { 0: 8, 8: 6, 4: 5, 12: 5, 2: 3, 6: 3, 10: 3, 14: 4 }[pos] ?? 1;
-  if (pos === 15) w = 5;
-  if ([3, 7, 11].includes(pos)) w = 3;
-  if (bassOn.has(s)) w += 2;
-  if (prevEnd != null && s - prevEnd >= 4) w += 2;
-  return w;
-};
-const hookPat64 = pat => {
-  const out = Array(64).fill(null);
-  if (!pat || !pat.length) return out;
-  for (let s = 0; s < 64; s++) out[s] = pat[s % pat.length] ? { ...pat[s % pat.length] } : null;
-  return out;
-};
-/* FIT TO BASS: amount 1 GENTLE (identity first), 2 TIGHT (corpus first).
-   SPREAD octave is TIGHT-only: it changes brightness as much as register. */
-function fitToBassPat(base, amount) {
-  const pat = hookPat64(base);
-  let notes = [];
-  pat.forEach((e, s) => {
-    if (e && (e.c != null || e.i != null || e.mo != null))
-      notes.push({ s, e: { ...e }, m: hookPitchOf(e, hookCi(Math.floor(s / 16)), s % 16) });
-  });
-  if (!notes.length) return null;
-  const bass = (S.players.bass && S.players.bass.pat) || [],
-    bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
-    others = hookOthers(),
-    med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null);
-  if (amount >= 2) {
-    const hm = med(notes.map(n => n.m)),
-      sm =
-        S.players.hstr && S.players.hstr.pat && reached('hstr')
-          ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
-          : null;
-    if (hm != null && sm != null && hm < sm - 2 && hm + 12 <= 86) {
-      const rubFrac = ns => ns.filter(n => hookRubAt(n.m, n.s, n.e.len, others)).length / Math.max(1, ns.length);
-      const up = notes.map(n => ({ ...n, m: n.m + 12 }));
-      if (rubFrac(up) <= rubFrac(notes) + 0.02) notes = up;
-    }
-  }
-  /* a deliberate FOLLOW OFF/HOME is the user's call: FIT then touches only
-     rhythm, density and register, never pitch */
-  const pitchOff = typeof followMode === 'function' && ['off', 'home'].includes(followMode('lead'));
-  for (const n of pitchOff ? [] : notes) {
-    const ci = hookCi(Math.floor(n.s / 16)),
-      { chord, scale } = hookChordPcs(ci),
-      strong = n.s % 4 === 0,
-      rubs = hookRubAt(n.m, n.s, n.e.len, others);
-    if (amount === 1 && !(rubs && ((n.e.len || 1) >= 2 || strong))) continue;
-    if (amount >= 2 && !(rubs || (strong && !chord.has(((n.m % 12) + 12) % 12)))) continue;
-    const pool = amount >= 2 && strong ? chord : new Set([...chord, ...scale]);
-    const cand = [];
-    for (let d = -4; d <= 4; d++) {
-      if (!d) continue;
-      const m = n.m + d;
-      if (pool.has(((m % 12) + 12) % 12) && !hookRubAt(m, n.s, n.e.len, others)) cand.push(m);
-    }
-    if (cand.length) n.m = cand.sort((a, b) => Math.abs(a - n.m) - Math.abs(b - n.m) || a - b)[0];
-  }
-  const taken = new Set(notes.map(n => n.s));
-  for (const n of notes) {
-    if (n.s % 4 !== 1 && n.s % 4 !== 3) continue;
-    for (const d of [-1, 1]) {
-      const t = n.s + d;
-      if (t < 0 || t >= 64 || taken.has(t)) continue;
-      if (amount < 2 && !bassOn.has(t) && t % 16 !== 0) continue;
-      taken.delete(n.s);
-      taken.add(t);
-      n.s = t;
-      break;
-    }
-  }
-  notes.sort((a, b) => a.s - b.s);
-  const cap = amount === 1 ? 7 : 5,
-    keep = [];
-  for (let b = 0; b < 4; b++) {
-    const ns = notes.filter(n => Math.floor(n.s / 16) === b);
-    if (ns.length <= cap) {
-      keep.push(...ns);
-      continue;
-    }
-    let prevEnd = null;
-    const scored = ns.map(n => {
-      const w = hookBarWeight(n.s, bassOn, prevEnd) + Math.min(n.e.len || 1, 4) * 0.5 + (n.e.acc ? 1 : 0);
-      prevEnd = n.s + (n.e.len || 1);
-      return [w, n];
-    });
-    scored.sort((a, b) => b[0] - a[0]);
-    keep.push(...scored.slice(0, cap).map(x => x[1]));
-  }
-  notes = keep.sort((a, b) => a.s - b.s);
-  if (amount >= 2) {
-    const counts = [0, 1, 2, 3].map(b => notes.filter(n => Math.floor(n.s / 16) === b).length);
-    if (!counts.includes(0) && counts[0] && counts[2]) {
-      const rest = counts[1] <= counts[3] ? 1 : 3;
-      notes = notes.filter(n => Math.floor(n.s / 16) !== rest);
-    }
-  }
-  const out = Array(64).fill(null);
-  for (const n of notes) {
-    const [c, sd] = hookCOf(n.m, hookCi(Math.floor(n.s / 16)), n.s),
-      e = { ...n.e, c };
-    delete e.i;
-    delete e.mo;
-    if (sd) e.sd = sd;
-    else delete e.sd;
-    out[n.s] = e;
-  }
-  return out;
-}
-function fitCycle() {
-  ensureAudio();
-  const P = S.players.lead;
-  if (!P || !P.pat || P.mute) {
-    sgtSay('Pick a hook first, then FIT tidies it around the bassline.');
-    return;
-  }
-  P.spec = P.spec || {};
-  const cur = P.spec.fitAmt || 0,
-    next = (cur + 1) % 3;
-  if (!next) {
-    if (P.spec.fitBase) {
-      P.pat = hookPat64(P.spec.fitBase);
-      P.patB = P.pat;
-      P.kept = !!P.spec.fitKept;
-    }
-    delete P.spec.fitAmt;
-    delete P.spec.fitBase;
-    delete P.spec.fitKept;
-    sgtSay('FIT off. Your hook as written.');
-  } else {
-    const pat = fitToBassPat(P.spec.fitBase || P.pat, next);
-    if (!pat) {
-      sgtSay('This hook has no notes to fit. Pick a written hook first.');
-      return;
-    }
-    if (!P.spec.fitBase) {
-      pushHist('lead');
-      P.spec.fitBase = hookPat64(P.pat);
-      P.spec.fitKept = !!P.kept;
-    }
-    P.pat = pat;
-    P.patB = pat;
-    P.kept = true;
-    P.spec.fitAmt = next;
-    sgtSay(
-      next === 1
-        ? 'FIT GENTLE: your hook, locked to the bassline. Tap again for TIGHT, UNDO brings it back.'
-        : 'FIT TIGHT: sparser, higher, a bar of air. Your notes, tailored. Tap again for OFF.'
-    );
-  }
-  dropCache('lead');
-  dirty();
-  saveSoon();
-  if (!S.playing) start();
-  refreshWalk();
-  try {
-    drawRoll();
-  } catch (e) {
-    quiet(e);
-  }
-}
-/* GROWN: motif / rest-or-sparse / motif / bar-4 answer, onsets from bass accents,
-   chord tones strong, chord-scale passing weak, corpus contour with spice
-   (inner-16th pushes and leaps, grid near 84% not 100%). */
-function grownEv(r) {
-  const bass = (S.players.bass && S.players.bass.pat) || [],
-    bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
-    bassAt = {};
-  try {
-    dealNotes('bass', bass, null).forEach((ns, s) => {
-      if (ns.length) bassAt[s] = ns[0];
-    });
-  } catch (x) {
-    quiet(x);
-  }
-  const others = hookOthers(),
-    med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null),
-    sm =
-      S.players.hstr && S.players.hstr.pat && reached('hstr')
-        ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
-        : 76,
-    gm =
-      S.players.chank && S.players.chank.pat && reached('chank')
-        ? med(dealNotes('chank', S.players.chank.pat, null).flat())
-        : 65,
-    target = Math.max(70, Math.min(82, (sm ?? 76) + 1, (gm ?? 65) + 13));
-  const pickSteps = (b, count, motif) => {
-    if (motif) return motif.map(s => b * 16 + (s % 16));
-    const cands = [];
-    for (let s = b * 16; s < b * 16 + 16; s++) {
-      const pos = s % 16;
-      let w = r();
-      if (pos % 4 === 0 || pos % 4 === 2) w += 3;
-      if (pos === 14) w += 2.2;
-      if (pos === 15) w += 2.4;
-      if (pos % 2 === 1) w += 1.7; /* spice: records sit 84% on grid, not 100 */
-      if (bassOn.has(s)) w += 1.4;
-      if (pos === 0) w += b === 0 ? 5 : 2; /* records start phrases on step 0/4 */
-      if (pos === 4) w += 2.5;
-      cands.push([w, s]);
-    }
-    cands.sort((a, b2) => b2[0] - a[0]);
-    const chosen = [];
-    for (const [, s] of cands) {
-      if (chosen.every(c => Math.abs(s - c) >= 2)) chosen.push(s);
-      if (chosen.length >= count) break;
-    }
-    return chosen.sort((a, b2) => a - b2);
-  };
-  const motif = pickSteps(0, r() < 0.5 ? 4 : 5),
-    plan = [motif, r() < 0.4 ? [] : pickSteps(1, 2), pickSteps(2, 0, motif), pickSteps(3, r() < 0.5 ? 2 : 3)];
-  if (r() < 0.35 && plan[2].length > 2) {
-    const k = 1 + Math.floor(r() * (plan[2].length - 1));
-    plan[2][k] = Math.min(47, plan[2][k] + (r() < 0.5 ? 1 : -1));
-    plan[2] = [...new Set(plan[2])].sort((a, b) => a - b);
-  }
-  const steps = [...new Set(plan.flat())].sort((a, b) => a - b),
-    ev = [];
-  let prev = null;
-  steps.forEach((s, i) => {
-    const b = Math.floor(s / 16),
-      ci = hookCi(b),
-      { root, chord, scale } = hookChordPcs(ci),
-      strong = s % 4 === 0 || s % 4 === 2,
-      pool = strong ? chord : new Set([...chord, ...scale]),
-      last = i === steps.length - 1;
-    let best = null,
-      bs = -1e9;
-    const leapNow = prev != null && r() < 0.2;
-    for (let m = 62; m <= 88; m++) {
-      if (!pool.has(((m % 12) + 12) % 12)) continue;
-      let sc = -Math.abs(m - target) * 0.6 + r() * 1.6;
-      const pc = ((m % 12) + 12) % 12;
-      if (strong) sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc) ? 1.2 : pc === (root + 10) % 12 ? -1.2 : 0;
-      if (hookRubAt(m, s, 2, others)) sc -= 8;
-      if (prev != null) {
-        const iv = Math.abs(m - prev);
-        sc += { 0: 1.4, 1: 0.5, 2: 1.4, 3: 1.3, 4: 1, 5: 1.6, 7: 1.9, 9: 1.2, 12: 2 }[iv] ?? (iv > 12 ? -2 : 0);
-        if (leapNow && iv >= 5 && iv <= 12) sc += 3; /* spice: leap ~17% on records */
-        const bl = Object.keys(bassAt)
-          .map(Number)
-          .filter(x => x <= s)
-          .slice(-2);
-        if (bl.length === 2 && bassAt[bl[1]] !== bassAt[bl[0]] && m !== prev)
-          sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? 1 : -0.5;
-      }
-      if (last) {
-        sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? 4 : -2; /* cadence root/5 */
-        if (prev != null && m < prev) sc += 1;
-      }
-      if (sc > bs) {
-        bs = sc;
-        best = m;
-      }
-    }
-    const nxt = steps[i + 1] ?? s + 4,
-      len = Math.max(1, Math.min(s % 4 === 0 ? 2 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2), nxt - s)),
-      [c, sd] = hookCOf(best, ci, s);
-    ev.push([s, c, len, s % 4 === 0 ? 'a' : '', sd || 0]);
-    prev = best;
-  });
-  return ev;
-}
-function grownCard(used) {
-  const W = worldNow(),
-    all = SOUNDS.lead.map(x => x[0]).filter(x => ((DEAL_CUR.lead || {})[x] || 0) > -0.3),
-    free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
-    pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
-    snd = rnd(pool.length ? pool : all),
-    nm = (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1];
-  return {
-    p: 'lead',
-    rs: rint(),
-    dens: 0.45,
-    snd,
-    f: { kind: 'riff', grown: 1, hookEv: grownEv(Math.random), kn: { echo: 0.2 } },
-    title: 'GROWN',
-    sub: 'grown from this bassline · tap again to re-grow · ' + nm
-  };
-}
-function grownRegrow(c) {
-  c.f = { ...c.f, hookEv: grownEv(Math.random) };
-  c.rs = rint();
-  delete c._pv;
-  pushHist('lead');
-  applyCard(c);
-  S.players.lead.kept = true;
-  if (!S.playing) start();
-  sgtSay('GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.');
-  refreshWalk();
-}
-
-/* 8-BAR PHRASE: patterns stay 4 bars; playback's second half plays them
-   differently, seeded per groove so every pass is the same. Bars 1-4 as
-   written; bar 6 hook rests (or bar 8 answers to root/5), strings join late
-   or drop, bass turns around in bar 8. Song mode already has its blocks. */
-const PHRASE8_CACHE = new WeakMap();
-function phrase8Seed() {
-  return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
-}
-function phrase8Pat(p, pat, bar) {
-  if (!S.loop8 || !pat || bar % 8 < 4) return pat;
-  const pb = bar % 8,
-    hit = PHRASE8_CACHE.get(pat);
-  if (hit && hit.pb === pb && hit.seed === phrase8Seed()) return hit.out;
-  const seed = phrase8Seed(),
-    out = pat.slice(),
-    barOf = b => {
-      for (let s = b * 16; s < b * 16 + 16; s++) out[s] = null;
-    };
-  if (p === 'lead') {
-    if (hash01(seed + 7) < 0.55) {
-      if (pb === 5) barOf(1);
-    } else if (pb === 7) {
-      let last = -1;
-      for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
-      if (last >= 0) {
-        const c = out[last].c,
-          cand = [Math.floor(c / 4) * 4, Math.floor(c / 4) * 4 + 2, Math.floor(c / 4) * 4 + 4];
-        out[last] = { ...out[last], c: cand.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0] };
-        delete out[last].sd;
-      }
-    }
-  }
-  if (p === 'hstr') {
-    if (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6) barOf(pb - 4);
-  }
-  if (p === 'bass' && pb === 7) {
-    if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
-    if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
-  }
-  PHRASE8_CACHE.set(pat, { pb, seed, out });
-  return out;
 }
 /* ===== 48-review.js ===== */
 /* v1.494 REVIEW simplified (Wim): one preview, 1-5 stars, one comment. No blind A/B, KEEP/MAYBE/DROP, note or SCORE on screen;
@@ -43406,7 +43343,7 @@ const CH_MOOD = [
   'fifths pull',
   'turnaround'
 ];
-/* v1.736 grouped picker: IN KEY / BORROWED / PULLS TO, roman numeral + mood, tap to hear.
+/* v1.737 grouped picker: IN KEY / BORROWED / PULLS TO, roman numeral + mood, tap to hear.
    Borrowed chords bring a note or two from outside the key on purpose; pulls-to chords
    lean into the next chord. Slash bass for this slot sits under the grid. */
 function slotSheet(k, after) {
@@ -48465,7 +48402,7 @@ function setCi(x) {
     /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds */
     x.kci = 14;
   }
-  /* v1.736 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
+  /* v1.737 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
   x.slot = x.ci === slotAt(x.bar) || (splitBar(x.bar % 4) && x.bs >= 8) ? slotIx(x.bar, x.bs) : null;
   x.nslot = slotIx(x.bar + 1, 0);
   if (S.turnaround && x.bar % 8 === 7) x.slot = null;
@@ -48625,7 +48562,7 @@ function schedStep(t) {
   };
   x.pat = p => {
     const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
-    return track && b && b.halfShift === p ? halfShifted(L) : track ? L : phrase8Pat(p, L, x.bar);
+    return track && b && b.halfShift === p ? halfShifted(L) : L;
   };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
@@ -49143,7 +49080,7 @@ const PLAY = {
         }
       }
     } else m = snap(bassRoot(cc) + e.off);
-    /* v1.736 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
+    /* v1.737 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
     if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) m += slashDelta(cc, push ? x.nslot : x.slot);
     /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
     if (
@@ -49496,7 +49433,7 @@ const PLAY = {
           }
         }
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
-        /* v1.736 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
+        /* v1.737 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
         if (followMode('lead')) {
           const rd = CH[x.ci].off - CH[S.slots[0]].off,
             m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
@@ -50432,7 +50369,7 @@ function hookSimple() {
   return out;
 }
 /* the pitch of one hook note, the way the hook's own player works it out (without its per-note touches).
-   v1.736 FOLLOW wraps it, so the dealer (dealNotes) scores the hook as it will actually sound. */
+   v1.737 FOLLOW wraps it, so the dealer (dealNotes) scores the hook as it will actually sound. */
 function hookPitchOf(e, ci, s) {
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
@@ -57242,7 +57179,7 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  /* v1.490 the one mixer; v1.736 under it the master: six sliders (no presets, dropped v1.703),
+  /* v1.490 the one mixer; v1.737 under it the master: six sliders (no presets, dropped v1.703),
      BASS/AIR/WIDTH reachable again instead of frozen at whatever an old preset left behind */
   const board = el('div', 'mxwrap');
   mixBoard(board, { song: true, noReset: true, redraw: () => songViewDraw() });
@@ -57526,7 +57463,7 @@ function mixBoard(box, o) {
           })
         : el('span'),
       mu = mu0,
-      /* v1.736 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
+      /* v1.737 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
       m = btn(song ? (mu ? 'OFF' : 'ON') + ' · ' + tileNameOf(S.blk) : 'M', () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
     if (song && !mu) m.classList.add('mxon');
