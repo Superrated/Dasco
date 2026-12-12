@@ -315,6 +315,21 @@ const dealMedian = notes => {
   const a = notes.flat().sort((x, y) => x - y);
   return a.length ? a[Math.floor(a.length / 2)] : null;
 };
+/* v1.732 SOUNDING-AWARE DEALING: dealNotes only sees onsets, so a held keys pad or string swell was
+   nearly invisible to the dealer and hooks got dealt over a held half-step rub (worst groove: 48% of hook
+   note-steps rubbing). dealSounding stretches each onset over its event length so fitScore can weigh the
+   rub exposure the ear actually hears. RENDER 50 on v1.731: clash 3.43->3.12%, hook rub 7.71->6.09%,
+   worst hook rub 41.7->20.0% (renders vary run to run; v1.730 sample was flat-to-worse on mean). */
+const dealSounding = (notes, pat) => {
+  const by = Array.from({ length: 64 }, () => []);
+  for (let s = 0; s < 64; s++) {
+    const e = pat[s % pat.length];
+    if (!e || !notes[s] || !notes[s].length) continue;
+    const len = Math.min(16, Math.max(1, Math.round(e.len || 1)));
+    for (let q = s; q < Math.min(64, s + len); q++) by[q].push(...notes[s]);
+  }
+  return by;
+};
 /* v1.460 SHARPER DEALING: on top of each part's own fit, every card after the bass is weighed on two more things:
    rhythm (a guitar or string card that plays on the bass's 16ths fits less), and the band's busyness (a busy groove gets calmer cards,
    a sparse one livelier ones) */
@@ -438,7 +453,9 @@ function fitScore(c, pat) {
     } catch (e) { quiet(e); }
   }
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
-     gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
+     gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more.
+     2026-12-12: gap fit does not predict Wim's stars (225 rated grooves), but removing the gap terms measured
+     worse (rub 5.76->7.66, crowding up) — they restrain collisions. Kept until FIT TO BASS tailoring replaces them. */
   if (c.p === 'lead') {
     x += 0.1 * Math.min(mine, 6);
     if (mine < 3) x -= 0.25 * (3 - mine);
@@ -475,6 +492,20 @@ function fitScore(c, pat) {
           }
     }
     if (tot) x -= 2.5 * (rub / tot);
+    /* sounding rub exposure: share of this card's sounding note-steps a half step from a sounding note
+       of another part (held pads/swells included). The hook weighs most, it is the exposed melody. */
+    try {
+      const mineS = dealSounding(mineN, pat),
+        othersS = pitched.map(q => dealSounding(dealNotes(q, pl[q].pat, null), pl[q].pat));
+      let bad = 0,
+        sounding = 0;
+      for (let s = 0; s < 64; s++)
+        for (const m of mineS[s]) {
+          sounding++;
+          if (othersS.some(by => by[s].some(o => (Math.abs(m - o) % 12 === 1 || Math.abs(m - o) % 12 === 11) && Math.abs(m - o) <= 13))) bad++;
+        }
+      if (sounding) x -= (c.p === 'lead' ? 3 : 1.5) * (bad / sounding);
+    } catch (e) { quiet(e); }
     /* single-note parts also answer to the chord itself */
     if (c.p === 'lead' || c.p === 'hstr') {
       const slots = S.slots && S.slots.length ? S.slots : [0];
@@ -624,22 +655,20 @@ function pickPersonal(c) {
   }
   return Math.max(-0.25, Math.min(0.2, x));
 }
-/* v1.535 curation by ear, one table: pickBonus reads it as a nudge for scored cards, the insertion floor
-   (dealInsert) reads it as a hard demotion for cards that bypass the ranking */
-const DEAL_CUR = {
-  lead: { tapekeys: -0.4, fmsax: -0.35, warmsax: -0.35, polystab: -0.35, minilead: -0.35, italosq: -0.35, warmbrass: 0.35, housepiano: 0.35 },
-  hstr: { juno: -0.4, polysix: -0.35, solina: -0.3, pstr: 0.3, harp: 0.3 },
-  bass: { moog: -0.35, round: 0.3, sub: 0.3 },
-  chank: { wah: -0.3, env: -0.3, phase: 0.3 },
-  keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
-};
 function pickBonus(c) {
   let x = 0; /* v1.719 the code's own curation only; your picks and stars are pickPersonal */
   /* v1.535 CURATION BY EAR (50 rated grooves x deal record): specific offenders demoted, winners boosted.
      Hook sounds TAPE KEYS/FM WARM SAX/POLY STAB/MINI LEAD/ITALO SQUARE 2.5-2.7; WARM BRASS/HOUSE PIANO 3.8-4.0.
      Strings JUNO/POLYSIX/SOLINA 2.5-2.9, STAB+ECHO 2.8; SOFT/HARP/SLOW BLOOM 3.6-3.8.
      Bass MOOG sound 2.4; FINGER P-BASS/DEEP SUB 3.6-3.7. Guitar WAH/ENVELOPE 2.8; PHASE 90 3.5. CHOIR PAD chords 2.8. */
-  if (DEAL_CUR[c.p] && DEAL_CUR[c.p][c.snd]) x += DEAL_CUR[c.p][c.snd];
+  const CUR = {
+    lead: { tapekeys: -0.4, fmsax: -0.35, warmsax: -0.35, polystab: -0.35, minilead: -0.35, italosq: -0.35, warmbrass: 0.35, housepiano: 0.35 },
+    hstr: { juno: -0.4, polysix: -0.35, solina: -0.3, pstr: 0.3, harp: 0.3 },
+    bass: { moog: -0.35, round: 0.3, sub: 0.3 },
+    chank: { wah: -0.3, env: -0.3, phase: 0.3 },
+    keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
+  };
+  if (CUR[c.p] && CUR[c.p][c.snd]) x += CUR[c.p][c.snd];
   if (c.p === 'hstr' && hasTag(c, 'str-stab-echo')) x -= 0.35;
   if (c.p === 'hstr' && hasTag(c, 'str-slow-bloom')) x += 0.3;
   /* v1.555 grouped: bass joins the shared rhythm figure; strings that answer (stab/echo figures) score up */
@@ -725,30 +754,6 @@ function pickBonus(c) {
   /* v1.517 TOP GROOVES (your REVIEW stars) moved to pickPersonal in v1.719 */
   return x;
 }
-/* Honesty batch: cards inserted after the ranking (memory chords, fresh hook, bass-made hook, HOLDS THE BASS,
-   counter melody) used to bypass the scoring entirely, so demoted sounds and clashing patterns walked in
-   unscored. Now an insertion is scored the same way as a dealt card and must clear a floor: no busy clash,
-   no demoted sound, and a score within 0.6 of the card it replaces. Callers reroll a few instances and keep
-   the best passing one; if none passes, the dealt card stays. */
-function dealScore(c) {
-  const pv = previewPat(c);
-  c._fit = fitScore(c, pv);
-  c._score = c._fit + pickBonus(c) + pickPersonal(c);
-  if (busyClash(c, pv)) c._clash = 1;
-  return c;
-}
-const dealDemoted = c => ((DEAL_CUR[c.p] || {})[c.snd] || 0) <= -0.3;
-function dealInsert(cands, replaced) {
-  const floor = ((replaced && replaced._score) ?? 0) - 0.6;
-  let best = null;
-  for (const c of cands) {
-    if (!c || dealDemoted(c)) continue;
-    dealScore(c);
-    if (c._clash || c._score < floor) continue;
-    if (!best || c._score > best._score) best = c;
-  }
-  return best;
-}
 function dealFit(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
@@ -798,31 +803,23 @@ function dealFit(p) {
     C.slice(8).find(c => !used.has(key(c))) ||
     C.at(-1);
   out.push(wild);
-  if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
-    const mc = dealInsert(Array.from({ length: 8 }, () => memCard()), out[out.length - 1]);
-    if (mc) out[out.length - 1] = mc;
-  }
+  if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) out[out.length - 1] = memCard();
   /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
   if (p === 'lead' && !out.some(c => hasTag(c, 'hook-fresh')) && Math.random() < 0.1) {
-    const fresh = [];
-    for (let t = 0; t < 400 && fresh.length < 6; t++) {
+    for (let t = 0; t < 400; t++) {
       const c = card('lead', false);
-      if (hasTag(c, 'hook-fresh') && !out.some(o => o.title === c.title)) fresh.push(c);
+      if (hasTag(c, 'hook-fresh') && !out.some(o => o.title === c.title)) {
+        out[out.length - 1] = c;
+        break;
+      }
     }
-    const fc = dealInsert(fresh, out[out.length - 1]);
-    if (fc) out[out.length - 1] = fc;
   }
   /* v1.424 every hook deal holds one card made from the bassline that fits the bass (it takes the third best card's place, the wild card stays) */
   const bg = p === 'lead' ? bassGroup() : null;
   if (bg && out.length >= 3) {
-    const bc = dealInsert(
-      Array.from({ length: 8 }, () =>
-        bassCard(
-          bg,
-          out.map(c => c.snd)
-        )
-      ),
-      out[2]
+    const bc = bassCard(
+      bg,
+      out.map(c => c.snd)
     );
     /* v1.478 Wim: a bit less (100 grooves: the dealt hooks were sparser and less melodic than the library's): one in about 7 deals in 10,
        a second one in about 3 in 10 (was always one, and a second 2 in 3) */
@@ -830,16 +827,16 @@ function dealFit(p) {
     if (useBc) out[2] = bc;
     /* v1.463 Wim: deal them more often: two of the four hook cards are made from the bassline (two different ones) about 2 deals in 3 */
     if (useBc && Math.random() < 0.3) {
-      const b2 = dealInsert(
-        Array.from({ length: 8 }, () =>
-          bassCard(
-            bg,
-            out.map(c => c.snd)
-          )
-        ).filter(c => c && c.title !== bc.title),
-        out[1]
-      );
-      if (b2) out[1] = b2;
+      for (let k = 0; k < 6; k++) {
+        const b2 = bassCard(
+          bg,
+          out.map(c => c.snd)
+        );
+        if (b2 && b2.title !== bc.title) {
+          out[1] = b2;
+          break;
+        }
+      }
     }
   }
   /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
@@ -849,13 +846,11 @@ function dealFit(p) {
   if (p === 'hstr' && bassGroup() && out.length >= 3 && Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */) {
     const kind = 'hold',
       used = out.map(c => c.snd),
-      L = SOUNDS[p]
-        .map(x => x[0])
-        .filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+      L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x)),
       W = worldNow(),
       wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
       snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
-    const hold = {
+    out[2] = {
       p,
       rs: rint(),
       dens: 0.6,
@@ -871,20 +866,18 @@ function dealFit(p) {
         ' · ' +
         (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
     };
-    if (dealInsert([hold], out[2])) out[2] = hold;
   }
   /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place */
   if (p === 'hstr' && !out.some(c => c.f && c.f.style === 'countermel') && Math.random() < 0.33) {
     const k = out.findIndex(c => strRole(c) === 'line' && !c.mem && !c.mine);
-    if (k >= 0) {
-      const counters = [];
-      for (let t = 0; t < 300 && counters.length < 6; t++) {
+    if (k >= 0)
+      for (let t = 0; t < 200; t++) {
         const c = card('hstr', false);
-        if (c.f && c.f.style === 'countermel') counters.push(c);
+        if (c.f && c.f.style === 'countermel') {
+          out[k] = c;
+          break;
+        }
       }
-      const cc = dealInsert(counters, out[k]);
-      if (cc) out[k] = cc;
-    }
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so two of the four chord cards keep it (they choose the
@@ -896,8 +889,8 @@ function dealFit(p) {
       .forEach(c => {
         c.f.chords = S.slots.slice();
         c.f.rate = S.chordRate || 1;
-        c.keepChords = 1; /* named below, once sounds settle: KEEP · <sound>, never two SAME CHORDS */
-        c.sub = 'keeps the bass chords · ' + c.sub.split(' · ').slice(1).join(' · ');
+        c.title = 'SAME CHORDS';
+        c.sub = 'what the bass plays · ' + c.sub.split(' · ').slice(1).join(' · ');
       });
   /* v1.477 OFF-BEAT COMPING (100 grooves test: the chords hit on the beat in 9 of 11): every chord deal holds at least two stab cards that comp
      mostly off the beat. A card below that gets an off-beat rhythm of its own sound; pads and held chords keep theirs */
@@ -972,10 +965,8 @@ function dealFit(p) {
         (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
     if (snds.has(c.snd) && !(c === out[1] && worldNow() && (worldNow()[p] || [])[0] === c.snd)) {
       const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
-      /* a replacement sound is not a back door for a demoted one */
-      const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
       if (free.length) {
-        c.snd = rnd(okFree.length ? okFree : free);
+        c.snd = rnd(free);
         const nm = SOUNDS[p].find(x => x[0] === c.snd)[1];
         if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
         else if (p === 'drums') c.sub = 'on a ' + nm;
@@ -983,20 +974,6 @@ function dealFit(p) {
     }
     snds.add(c.snd);
   });
-  /* keeper chord cards are named by what differs between them (their sound, then their figure), so a deal
-     never shows two cards with the same title (the v1.585 dedupe used to be undone by the SAME CHORDS rename) */
-  if (p === 'keys') {
-    const taken = new Set(out.filter(c => !c.keepChords).map(c => c.title));
-    out
-      .filter(c => c.keepChords)
-      .forEach(c => {
-        const nm = (SOUNDS.keys.find(x => x[0] === c.snd) || [0, c.snd])[1];
-        c.title = 'KEEP · ' + nm;
-        if (taken.has(c.title)) c.title += ' · ' + ((c.f.tags || '').split(' · ')[0] || c.f.col || 'stabs').toUpperCase();
-        if (taken.has(c.title)) c.title += ' 2';
-        taken.add(c.title);
-      });
-  }
   out.forEach(c => (c.fav = ((picksGet()[c.p] || {})[c.title] || 0) >= 2)); /* v1.719 ★ = kept at least twice */
   /* v1.207 the dealt kits are built ahead, so tapping a card plays at once */
   if (p === 'drums' || p === 'perc') out.forEach(c => kitWarm(p === 'drums' ? 'd' : 'p', c.snd));
