@@ -707,7 +707,7 @@ function tileEditor(box) {
     tabs.append(x);
   });
   box.append(tabs);
-  box.append(el('p', 'minehint', { main: '↻ Looping this tile. Tap parts on/off, pick a solo, pack moves below.', who: '↻ Looping. Who plays in this tile.', snd: '↻ Looping. How this tile sounds.', io: '↻ Looping. How this tile comes in and goes out.', rep: '↻ Looping. How this tile repeats and varies.' }[D[0]] || '↻ Looping this tile.')); /* v1.628 hints */
+  box.append(el('p', 'minehint', { main: '↻ Looping this tile. Tap parts on/off, pick a solo, pack moves below.', who: '🎤 ↻ Looping — hear it. Vocals/hook in this tile.', snd: '🔊 ↻ Looping — hear it. How this tile sounds.', io: '↔ ↻ Looping — hear it. How tile comes in/out.', rep: '🔁 ↻ Looping — hear it. How tile repeats.' }[D[0]] || '↻ Looping this tile.')); /* v1.628 hints */
   if (D[2].length > 1) {
     const sub = el('div', 'bstabs bssub');
     sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
