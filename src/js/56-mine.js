@@ -1061,7 +1061,7 @@ function mineUse(H) {
 const mineCi = (p, bar) => (p === 'bass' ? bassCi(bar) : slotAt(bar));
 /* with 2 bars per chord a 4-bar line plays twice per progression: the bar label shows both chords */
 const mineChordLab = (p, bar) =>
-  chordName(mineCi(p, bar)) + (p === 'keys' ? ' · ' + chordNotes(mineCi(p, bar), 60).map(m => ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m % 12]).join(' ') : '') +
+  chordName(mineCi(p, bar)) + (p === 'keys' ? ' · ' + (sndId('keys') || '') + ' · ' + chordNotes(mineCi(p, bar), 60).map(m => ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m % 12]).join(' ') : '') +
   (S.chordRate === 2 && (p !== 'bass' || bassFollows()) ? ' / ' + chShort(mineCi(p, bar + 4)) : '');
 function mineBassPc(k, ci) {
   const t = BLAD[k];
