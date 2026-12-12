@@ -878,7 +878,7 @@ function tileEditor(box) {
         blkRedo();
       })
     );
-  foot.append(btn('NEXT ▸', () => { const order=['main','who','snd','io','rep']; const i=order.indexOf(D[0]); S.tileTab=order[(i+1)%order.length]; tileEditor(box); })); /* v1.660 wizard */
+  foot.append(btn('NEXT ▸', () => { const order=['main','vox','filt','build','rep']; const i=order.indexOf(g); S.tileTab=order[(i+1)%order.length]; tileEditor(box); })); /* v1.660 wizard */
   foot.append(
     btn(
       'DONE',
