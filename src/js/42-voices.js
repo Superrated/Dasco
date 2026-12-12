@@ -219,7 +219,20 @@ function bassNote(t, m, len, o) {
    chords in its own register to stay out of the way), moving as little as possible from the last chord (voice leading).
    sus: the 3rd becomes a 4th for one stroke, the classic minor-7 sus4 flick. */
 let gtrLast = null;
+/* v1.721 down here the guitar shares the keyboard's octave: a shape with a note a semitone from the keys' voicing (their 9ths, sus and
+   7ths) costs more, so the guitar picks the inversion that does not rub */
+let RUBK = null;
+function rubKeys(f) {
+  if (!RUBK || !S.players.keys || S.players.keys.mute) return 0;
+  return f.reduce((a, m) => a + (RUBK.some(q => Math.abs(m - q) === 1) ? 8 : 0), 0);
+}
 function gtrFrag(ci, sus) {
+  try {
+    RUBK = typeof keysChord === 'function' ? keysChord(ci, 60) : null;
+  } catch (e) {
+    RUBK = null;
+    quiet(e);
+  }
   const rp = (S.key + CH[ci].off) % 12,
     iv = CH[ci].v.slice(),
     pcs = iv.map(t => (rp + t) % 12);
@@ -228,14 +241,16 @@ function gtrFrag(ci, sus) {
     pcs[pcs.indexOf((rp + t3) % 12)] = (rp + 5) % 12;
   }
   const all = [];
-  for (let m = 64; m <= 84; m++) if (pcs.includes(((m % 12) + 12) % 12)) all.push(m);
+  for (let m = 57; m <= 84; m++) if (pcs.includes(((m % 12) + 12) % 12)) all.push(m);
   let best = null,
     bc = 1e9;
   for (let i = 0; i + 2 < all.length; i++) {
     const f = [all[i], all[i + 1], all[i + 2]];
-    if (f[2] - f[0] > 10 || f[2] < 73 || f[2] > 84) continue;
-    /* v0.242: tight triads high on the neck, top note near the 2nd string, smooth moves */ const c =
-      (gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - 78) * 0.6;
+    /* v1.721 GUITAR UNDER THE HOOK: the chord shapes sat above the hook in 73% of 150 rendered grooves (guitar middle note B4, hook G4)
+       and in the string pads' octave. Top note now 66-75 (around B4, was 73-84 around F#5): the chank sits under the melody, as on the records */
+    if (f[2] - f[0] > 10 || f[2] < 66 || f[2] > 75) continue;
+    /* v0.242: tight triads, smooth moves */ const c =
+      (gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - 71) * 0.6 + rubKeys(f);
     if (c < bc) {
       bc = c;
       best = f;
@@ -290,7 +305,7 @@ function chankHit(t, notes, kind, up, vel, len) {
   if (vel != null && typeof hookHitAt === 'function' && hookHitAt(t)) vel *= 0.79; /* v1.321 steps aside for the hook */
   notes = notes.map(m => {
     while (m < 52) m += 12;
-    /* v1.003: the guitar stays under C6 (it crowded the top with the strings) */ while (m > 84) m -= 12;
+    /* v1.003: the guitar stays under C6 (it crowded the top with the strings); v1.721 chords under G5 */ while (m > (notes.length > 1 ? 79 : 84)) m -= 12;
     return m;
   });
   if (notes.length > 1 || !len || len > 0.2)

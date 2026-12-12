@@ -1881,7 +1881,8 @@ const STR_LV = {
 };
 const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
-const strSwellNotes = ci => {
+const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci); /* v1.721 no half steps inside the swell */
+const strSwellRaw = ci => {
   const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
   if (!(S.players.chank && !S.players.chank.mute)) return n;
   const g = chordNotes(ci, 64),

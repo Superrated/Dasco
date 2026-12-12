@@ -280,7 +280,7 @@ function dealNotes(p, pat, cand) {
       try {
         if (p === 'keys') n = keysChord(ci, 60);
         else if (p === 'chank') {
-          if (e.k === 'R' || e.k === 'r') n = chordNotes(ci, 64);
+          if (e.k === 'R' || e.k === 'r') n = gtrVoicing(ci); /* v1.721 the real shape */
           else if (e.ln != null) { const v = chordNotes(ci, 64); n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)]; }
         } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
         else if (p === 'hstr') {

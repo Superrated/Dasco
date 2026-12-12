@@ -168,7 +168,7 @@ function strGlidePad(t, d, ci) {
     if (h) h.end = P.end;
     return;
   }
-  let n = strVoiceLeadPad(strNotes(ci, w), ci);
+  let n = strSpread(strVoiceLeadPad(strNotes(ci, w), ci), ci); /* v1.721 */
   const was = S.strFollowOff;
   S.strFollowOff = false; /* the gliding pad always glides */
   const id = strHeld(t, n, len, { forceStr: 1, reg: SP.reg, a: 0.35, lv: strLv('sw') }, true);

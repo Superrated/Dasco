@@ -1943,6 +1943,32 @@ function strNotes(ci, w) {
   }
   return n;
 }
+/* v1.721 NO HALF STEPS INSIDE THE STRINGS: SLOW BLOOM, SWELL + HIT and LONG FIRST stacked the 9th right next to the minor 3rd (or a 7th next
+   to the root) for 20-24% of the time they sounded. A string section spreads that: a note a semitone from another string note goes up an
+   octave (the non-triad one; under A6), or is left out if that is too high, as long as two notes remain */
+function strSpread(n, ci) {
+  if (!n || n.length < 2) return n;
+  const pc = m => ((m % 12) + 12) % 12,
+    rp = (S.key + CH[ci].off) % 12,
+    tri = new Set(CH[ci].t.slice(0, 3).map(x => (rp + x) % 12));
+  let o = [...new Set(n)].sort((a, b) => a - b);
+  for (let k = 0; k < 4; k++) {
+    let moved = false;
+    for (let i = 0; i < o.length && !moved; i++)
+      for (let j = 0; j < o.length && !moved; j++) {
+        if (i === j || Math.abs(o[i] - o[j]) !== 1) continue;
+        const a = tri.has(pc(o[i])) && !tri.has(pc(o[j])) ? j : tri.has(pc(o[j])) && !tri.has(pc(o[i])) ? i : Math.max(i, j);
+        const up = o[a] + 12;
+        if (up <= 93 && !o.some(m => Math.abs(m - up) === 1)) o[a] = up;
+        else if (o.length > 2) o.splice(a, 1);
+        else break;
+        o = [...new Set(o)].sort((x, y) => x - y);
+        moved = true;
+      }
+    if (!moved) break;
+  }
+  return o;
+}
 /* v1.004 when the guitar plays, string chords move out of its lane (under G5) up an octave, never above A6 */
 function strLane(n) {
   if (!S.strLift) return n;
@@ -1978,7 +2004,7 @@ function playStr(e, t, d, ci, nci) {
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
     SP = strP(),
-    n = secVoice('hstr', t, rubGuard('hstr', t, strLane(strVoiceLead(strNotes(ci, w))), ci)) /* v1.475 voice leading */,
+    n = strSpread(secVoice('hstr', t, rubGuard('hstr', t, strLane(strVoiceLead(strNotes(ci, w))), ci)), ci) /* v1.475 voice leading, v1.721 spread */,
     HI = strLv('hi'),
     SW = strLv('sw');
   /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */
