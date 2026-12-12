@@ -10529,7 +10529,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.750';
+const VERSION = '1.751';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -39231,7 +39231,10 @@ const TAG_RULES = [
 ['str-stab-echo', 'exact', 'STAB + ECHO'],
 ['str-slow-bloom', 'exact', 'SLOW BLOOM']
 ];
+let CURATE_OFF = false;
+const NO_TAGS = new Set();
 function cardTags(c) {
+if (CURATE_OFF) return NO_TAGS;
 if (c._tags) return c._tags;
 if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags));
 const tags = new Set();
@@ -40094,6 +40097,12 @@ ghost: 0.2,
 fill: 'hatRoll'
 }
 };
+const DRUMMERS_OLD = {
+disco: { n: 'DISCO', feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 }, human: 0.22, sw: 0.01, ghost: 0.3, fill: 'tom' },
+boogie: { n: 'BOOGIE', feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 }, human: 0.28, sw: 0.04, ghost: 0.45, fill: 'pickup' },
+house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
+};
+let DRUM_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const drummerOf = () => {
 if (S.drummer === 'own') return null;
@@ -40105,7 +40114,7 @@ return (
 { live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' }[w] || 'disco'
 );
 };
-const drummer = () => DRUMMERS[drummerOf()] || null;
+const drummer = () => (DRUM_OLD && DRUMMERS_OLD[drummerOf()]) || DRUMMERS[drummerOf()] || null;
 const worldDrummer = () =>
 ({ live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' })[S.world] ||
 'disco';
@@ -40219,7 +40228,9 @@ if (f && out.filter(x => percFamily(x) === f).length >= 2) return false;
 }
 return true;
 }
+let QUOTA_OFF = false;
 function dealQuotaFix(p, out, C) {
+if (QUOTA_OFF) return;
 if (p !== 'lead' || out.length < 4) return;
 const role = dealHookRole,
 isMel = c => ['MELODY', 'LINE'].includes(role(c)),
@@ -41427,6 +41438,7 @@ if (ctx) applySounds();
 dirty();
 }
 function revClosed() {
+if (typeof tnResetAB === 'function') tnResetAB();  
 if (REV && REV.cueTimer) clearInterval(REV.cueTimer);
 if (!REV || !REV.open) return;
 const T = REV.take;
@@ -43452,6 +43464,88 @@ kind: 'moves',
 sides: [0, 1, 2],
 seed: 3111,
 pack: 'paris'
+},
+{
+id: 'drums-disco',
+g: 'DRUMMERS',
+t: 'CALIBRATED POCKET · DISCO',
+q: 'Hat behind the kick, snare with it — tighter, or did the old pocket swing more?',
+kind: 'drums',
+drum: 'disco',
+sides: [true, false],
+seed: 4101,
+pack: 'philly',
+p3: 1
+},
+{
+id: 'drums-boogie',
+g: 'DRUMMERS',
+t: 'CALIBRATED POCKET · BOOGIE',
+q: 'More ghosts, less swing — funkier, or busier?',
+kind: 'drums',
+drum: 'boogie',
+sides: [true, false],
+seed: 4102,
+pack: 'modern',
+p3: 1
+},
+{
+id: 'drums-house',
+g: 'DRUMMERS',
+t: 'CALIBRATED POCKET · HOUSE',
+q: 'The house pocket, tightened — club-tight or stiff?',
+kind: 'drums',
+drum: 'house',
+sides: [true, false],
+seed: 4103,
+pack: 'paris',
+p3: 1
+},
+{
+id: 'curate-deals',
+g: 'DEALING',
+t: 'CURATION ON / OFF',
+q: 'Same seed with the curation off — does the deal feel worse?',
+kind: 'curate',
+sides: [true, false],
+seed: 4104,
+pack: 'philly',
+p3: 1
+},
+{
+id: 'quota-melody',
+g: 'DEALING',
+t: 'MELODY GUARANTEE',
+q: 'Guarantee off — is the hook still a melody?',
+kind: 'quota',
+sides: [true, false],
+seed: 4105,
+pack: 'rink',
+p3: 1
+},
+{
+id: 'levels-verse',
+g: 'SONG LEVELS',
+t: 'VARIATION LEVELS · VERSE',
+q: 'The verse at level A — space, or just emptier?',
+kind: 'levels',
+sec: 'grvA',
+sides: [true, false],
+seed: 4106,
+pack: 'modern',
+p3: 1
+},
+{
+id: 'levels-peak',
+g: 'SONG LEVELS',
+t: 'VARIATION LEVELS · PEAK',
+q: 'The peak at level D — does it lift, or just get louder?',
+kind: 'levels',
+sec: 'peak',
+sides: [true, false],
+seed: 4107,
+pack: 'philly',
+p3: 1
 }
 ];
 const TN_SIDE = {
@@ -43468,7 +43562,11 @@ packsec: (v, x) =>
 v
 ? { break: 'RHYTHM STAYS', intro: 'BAND EARLY', outro: 'PLAYS OUT' }[x.sec]
 : { break: 'STRIPPED', intro: 'DRUMS ONLY', outro: 'STRIPPED' }[x.sec],
-moves: (v, x) => (TN && TN.cur && TN.cur.id === x.id && TN.cur.moves[v] ? TN.cur.moves[v].label : 'MOVE ' + (v + 1))
+moves: (v, x) => (TN && TN.cur && TN.cur.id === x.id && TN.cur.moves[v] ? TN.cur.moves[v].label : 'MOVE ' + (v + 1)),
+drums: v => (v ? 'CALIBRATED' : 'OLD POCKET'),
+curate: v => (v ? 'CURATION ON' : 'CURATION OFF'),
+quota: v => (v ? 'MELODY KEPT' : 'NO GUARANTEE'),
+levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -43478,8 +43576,18 @@ function tnRng(seed) {
 let s = 1000 + (seed % 100000) * 7919;
 return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 }
+function tnResetAB() {
+CURATE_OFF = false;
+QUOTA_OFF = false;
+DRUM_OLD = false;
+LVL_OFF = false;
+}
 function tnSetup(x) {
+tnResetAB();
+if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 revDeal(x.seed, PACK_BY[x.pack]);
+if (x.kind === 'drums') S.drummer = x.drum;  
 for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
 revDeal(x.seed + k * 999, PACK_BY[x.pack]);
 S.mode = 'walk';
@@ -43493,7 +43601,8 @@ base = hookPat64(P.pat),
 cur = { id: x.id, base, evs: {}, buried: null, col: (S.players.keys.spec || {}).col || 'nine', moves: [], pos: 0, fromBar: 0 };
 if (x.kind === 'grown') x.sides.forEach(f => (cur.evs[f] = grownEv(tnRng(x.seed + f * 131), f)));
 if (x.kind === 'ladder') cur.buried = base.map(e => (e && e.c != null ? { ...e, c: e.c - 4 } : e ? { ...e } : null));
-if (x.kind === 'packsec' || x.kind === 'moves') {
+if (x.kind === 'packsec' || x.kind === 'moves' || x.kind === 'levels') {
+if (x.kind === 'levels') LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0];  
 S.mode = 'track';
 try {
 buildBlocks();
@@ -43561,13 +43670,19 @@ TN.cur.pos = m.pos;
 TN.cur.fromBar = m.fromBar;
 }
 PL.forEach(q => (S.players[q].mute = false));
+} else if (x.kind === 'drums') {
+DRUM_OLD = !v;
+} else if (x.kind === 'curate' || x.kind === 'quota') {
+TN.side = side;
+tnSetup(x);
 }
 dirty();
 }
 function tnPlay(x, side) {
 ensureAudio();
 TN.side = side;
-const live = S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && x.kind !== 'moves';
+const live =
+S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && !['moves', 'curate', 'quota', 'levels'].includes(x.kind);
 if (live) {
 try {
 const g = M.out.gain,
@@ -43586,7 +43701,7 @@ REV.playing = x.id;
 revFadeStop(() => {
 tnSetup(x);
 tnApply(x, side);
-if (x.kind === 'packsec' || x.kind === 'moves') {
+if (x.kind === 'packsec' || x.kind === 'moves' || x.kind === 'levels') {
 REV.starting = true;
 try {
 songJump(TN.cur.pos, { fromBar: TN.cur.fromBar });
@@ -43604,6 +43719,7 @@ const lines = ['TONIGHT v' + VERSION + ' — ' + done.length + '/' + TONIGHT.len
 TONIGHT.forEach((x, i) => {
 if (i === 0) lines.push('— TONIGHT (part 1) —');
 if (x.g === 'CHORDS & PACKS' && TONIGHT[i - 1].g !== 'CHORDS & PACKS') lines.push('— CHORDS & PACKS (part 2) —');
+if (x.p3 && !TONIGHT[i - 1].p3) lines.push('— SINCE v1.742 (part 3) —');
 const r = R[x.id] || {};
 lines.push(
 x.id +
@@ -43659,7 +43775,12 @@ setTimeout(tnDraw, 200);
 };
 b.append(
 el('h2', '', '🌙 TONIGHT'),
-el('p', 'revcov', TN.i + 1 + ' / ' + TONIGHT.length + ' · ' + done + ' rated · ' + (x.g === 'CHORDS & PACKS' ? 'CHORDS & PACKS · part 2' : 'TONIGHT · part 1 · ' + x.g)),
+el(
+'p',
+'revcov',
+TN.i + 1 + ' / ' + TONIGHT.length + ' · ' + done + ' rated · ' +
+(x.p3 ? 'SINCE v1.742 · part 3 · ' + x.g : x.g === 'CHORDS & PACKS' ? 'CHORDS & PACKS · part 2' : 'TONIGHT · part 1 · ' + x.g)
+),
 el('p', 'tnq', x.q),
 el('p', 'revname', x.t + (r.st ? ' · ' + '★'.repeat(r.st) : ''))
 );
@@ -49875,6 +49996,7 @@ SYN_BUSY.set(P, r);
 return r;
 }
 const BAND_DYN = { 0: 0.94, 1: 0.95, 2: 0.95, 3: 0.97, 4: 1, 5: 0.9, 6: 1.06, 7: 0.94, 8: 0.95 };
+let LVL_OFF = false;
 const LVL_NAMES = ['A', 'B', 'C', 'D'],
 LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
 LVL = {
@@ -49888,6 +50010,7 @@ const b = LVL_BASE[k];
 return b == null ? -1 : Math.min(3, b + (v > 0 && (k === 2 || k === 3) ? 1 : 0));
 },
 lvlOf = (k, v) => {
+if (LVL_OFF) return null;  
 const i = lvlIdx(k, v || 0);
 return i < 0 ? null : LVL_NAMES[i];
 },
