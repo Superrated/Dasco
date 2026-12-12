@@ -954,7 +954,7 @@ function drawKnobs(p) {
     tools.append(
       kchip(
         'cyc',
-        has ? 'FOLLOWS' : 'NO CHORDS',
+        has ? 'BASS FOLLOWS' : 'NO CHORDS',
         !has ? 'ONE NOTE' : fo ? 'THE CHORDS' : 'THE ROOT',
         () => {
           if (!has) {
@@ -974,7 +974,7 @@ function drawKnobs(p) {
       (() => {
         const ab = kchip(
           'cyc',
-          'ANSWERS HOOK',
+          'PLAYS IN HOOK GAPS',
           S.bassAnswer ? 'ON' : 'OFF',
           () => {
             S.bassAnswer = !S.bassAnswer;
