@@ -7375,6 +7375,96 @@ input[type='range'] {
 #blkPanel .browlab { margin: 8px 0 3px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
 #blkPanel .songshape { cursor: pointer; }
 
+/* ===== v1.724 whole-app coherence: one selected state, one primary, cards show their thing ===== */
+/* selected = gold outline on panel (like pack/length cards); red is only danger/record.
+   Filled gold stays the one primary action per screen (NEXT, PLAY, DONE, SAVE). */
+button.on {
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  box-shadow: none;
+}
+/* style cards: pack shape + pack names fill the card */
+#wcards .wcard .styleprev {
+  display: block;
+  margin-top: auto;
+  width: 100%;
+}
+#wcards .wcard .styleprev .wprev {
+  display: block;
+  width: 100%;
+}
+#wcards .wcard .styleprev .wprev svg {
+  width: 100%;
+  height: 64px;
+  max-height: none;
+  flex: none;
+}
+#wcards .wcard .stylenames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+#wcards .wcard .stylenames span {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--dim);
+}
+/* vocal cards: the wave fills the card, title stays top */
+#wcards .wcard .voxwave {
+  display: block;
+  margin-top: auto;
+  width: 100%;
+}
+#wcards .wcard .voxwave svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+/* sheets fill the phone: menu/library/settings buttons share the height, no void */
+#sheet .box.menubox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#sheet .box.menubox .frow {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+}
+#sheet .box.menubox .frow button {
+  flex: 1;
+  min-height: 64px;
+  font-size: 16px;
+}
+#sheet .box h2 {
+  font-family: var(--display);
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+/* sample screen: the dig card is the screen, not a strip on top of a void */
+#wknobs .kdig {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#wknobs .kdig b {
+  font-size: 24px;
+  letter-spacing: 0.08em;
+}
+#sheet .box.menubox { display: flex !important; height: 100dvh; }
+#wknobs .digrow .kdig { min-height: 170px; }
+#wknobs .digrow .kdig b { font-size: 26px; }
+#sheet .box.menubox .frow { align-items: stretch; }
+#sheet .box.menubox .frow button { height: auto; }
+
 </style>
 </head>
 <body>
@@ -8854,7 +8944,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.723';
+const VERSION = '1.724';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -32999,6 +33089,38 @@ function refreshWalk() {
     });
   }
 }
+/* v1.724 a style card shows its world: the first pack's song shape (same picture as the
+   pack cards) and the pack names, instead of an empty card under the title */
+function stylePrev(c) {
+  const st = STYLES.find(s => s.w === c.w),
+    box = el('span', 'styleprev');
+  if (!st) return box;
+  try {
+    box.append(packPrev({ pk: st.packs[0] }));
+  } catch (e) {
+    quiet(e);
+  }
+  const names = el('span', 'stylenames');
+  st.packs.forEach(id => {
+    if (PACK_BY[id]) names.append(el('span', '', PACK_BY[id].n));
+  });
+  box.append(names);
+  return box;
+}
+/* v1.724 vocal cards show a voice: bars like a sung line, in the vocals colour */
+function voxWave(cls) {
+  const box = el('span', 'voxwave'),
+    seed = cls.length * 7 + cls.charCodeAt(1);
+  let svg = '<svg viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">';
+  for (let i = 0; i < 24; i++) {
+    const h = 4 + 26 * Math.abs(Math.sin(seed + i * 0.9)) * (0.45 + 0.55 * Math.sin((i / 23) * Math.PI));
+    svg +=
+      '<rect x="' + (i * 5 + 1) + '" y="' + ((36 - h) / 2).toFixed(1) + '" width="3" height="' +
+      h.toFixed(1) + '" rx="1.5" fill="' + (COL.vox || '#e889a8') + '" fill-opacity="0.85"/>';
+  }
+  box.innerHTML = svg + '</svg>';
+  return box;
+}
 function refreshWalkNow() {
   if (S.mode !== 'walk') return;
   const i = S.walk.step,
@@ -33047,6 +33169,7 @@ function refreshWalkNow() {
         card = (cls, t, sub, fn) => {
           const x = el('button', 'wcard ' + cls);
           x.append(el('b', '', t), el('small', '', sub));
+          if (!cls.includes('wvskip')) x.append(voxWave(cls));
           x.addEventListener('click', fn);
           box.append(x);
           return x;
@@ -33114,7 +33237,7 @@ function refreshWalkNow() {
               : cardSub(c)
           ),
           p === 'style'
-            ? el('span')
+            ? stylePrev(c)
             : p === 'bpm'
             ? on
               ? bpmPulse(c.bpm)
@@ -51926,7 +52049,7 @@ async function libDraw(tab, after) {
           libSheet('grooves');
         })
       );
-    nav.push(btn('CLOSE', () => libClose(after), 'gold'));
+    nav.push(btn('CLOSE', () => libClose(after)));
     b.append(row(...nav));
   });
 }
@@ -53682,7 +53805,7 @@ function markCopy() {
         const a = el('textarea', 'marktext');
         a.value = t;
         a.readOnly = true;
-        b.append(a, row(btn('CLOSE', closeSheet, 'gold')));
+        b.append(a, row(btn('CLOSE', closeSheet)));
         setTimeout(() => {
           try {
             a.focus();
@@ -55050,7 +55173,7 @@ function setSheet() {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
         }),
-        btn('CLOSE', closeSheet, 'gold')
+        btn('CLOSE', closeSheet)
       )
     );
     up();
@@ -57280,12 +57403,12 @@ function menuSheet() {
     b.append(
       el('h2', '', 'MENU'),
       row(
-        btn('＋ NEW GROOVE', () => newGrooveAsk(), 'gold'),
+        btn('＋ NEW GROOVE', () => newGrooveAsk()),
         btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')
       ),
       row(
         btn('MY GROOVES', () => libSheet('grooves')),
-        btn('🎧 MAKE A CLIP', () => clipSheet(), 'gold')
+        btn('🎧 MAKE A CLIP', () => clipSheet())
       ),
       /* v1.454 two buttons a row, so the menu never scrolls */
       row(
@@ -57317,7 +57440,7 @@ function menuSheet() {
               btn('🎼 PACK SONGS', () => devSongsSheet()),
               btn('🔊 10 WAV', () => devWavSheet()),
               btn('🎺 HOOK SNDS', () => devHookSheet()),
-              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold'),
+              btn('🛋 LISTEN TEST', () => listenSheet()),
               /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
               btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
                 S.strFollowOff = !S.strFollowOff;
