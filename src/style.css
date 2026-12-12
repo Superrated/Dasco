@@ -7355,3 +7355,93 @@ input[type='range'] {
 #blkPanel .laddersay { margin: 0 0 6px; font-size: 12px; color: var(--dim); letter-spacing: .04em; }
 #blkPanel .browlab { margin: 8px 0 3px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
 #blkPanel .songshape { cursor: pointer; }
+
+/* ===== v1.724 whole-app coherence: one selected state, one primary, cards show their thing ===== */
+/* selected = gold outline on panel (like pack/length cards); red is only danger/record.
+   Filled gold stays the one primary action per screen (NEXT, PLAY, DONE, SAVE). */
+button.on {
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  box-shadow: none;
+}
+/* style cards: pack shape + pack names fill the card */
+#wcards .wcard .styleprev {
+  display: block;
+  margin-top: auto;
+  width: 100%;
+}
+#wcards .wcard .styleprev .wprev {
+  display: block;
+  width: 100%;
+}
+#wcards .wcard .styleprev .wprev svg {
+  width: 100%;
+  height: 64px;
+  max-height: none;
+  flex: none;
+}
+#wcards .wcard .stylenames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+#wcards .wcard .stylenames span {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--dim);
+}
+/* vocal cards: the wave fills the card, title stays top */
+#wcards .wcard .voxwave {
+  display: block;
+  margin-top: auto;
+  width: 100%;
+}
+#wcards .wcard .voxwave svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+/* sheets fill the phone: menu/library/settings buttons share the height, no void */
+#sheet .box.menubox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#sheet .box.menubox .frow {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+}
+#sheet .box.menubox .frow button {
+  flex: 1;
+  min-height: 64px;
+  font-size: 16px;
+}
+#sheet .box h2 {
+  font-family: var(--display);
+  color: var(--gold);
+  letter-spacing: 0.02em;
+}
+/* sample screen: the dig card is the screen, not a strip on top of a void */
+#wknobs .kdig {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#wknobs .kdig b {
+  font-size: 24px;
+  letter-spacing: 0.08em;
+}
+#sheet .box.menubox { display: flex !important; height: 100dvh; }
+#wknobs .digrow .kdig { min-height: 170px; }
+#wknobs .digrow .kdig b { font-size: 26px; }
+#sheet .box.menubox .frow { align-items: stretch; }
+#sheet .box.menubox .frow button { height: auto; }

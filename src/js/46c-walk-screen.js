@@ -285,6 +285,38 @@ function refreshWalk() {
     });
   }
 }
+/* v1.724 a style card shows its world: the first pack's song shape (same picture as the
+   pack cards) and the pack names, instead of an empty card under the title */
+function stylePrev(c) {
+  const st = STYLES.find(s => s.w === c.w),
+    box = el('span', 'styleprev');
+  if (!st) return box;
+  try {
+    box.append(packPrev({ pk: st.packs[0] }));
+  } catch (e) {
+    quiet(e);
+  }
+  const names = el('span', 'stylenames');
+  st.packs.forEach(id => {
+    if (PACK_BY[id]) names.append(el('span', '', PACK_BY[id].n));
+  });
+  box.append(names);
+  return box;
+}
+/* v1.724 vocal cards show a voice: bars like a sung line, in the vocals colour */
+function voxWave(cls) {
+  const box = el('span', 'voxwave'),
+    seed = cls.length * 7 + cls.charCodeAt(1);
+  let svg = '<svg viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">';
+  for (let i = 0; i < 24; i++) {
+    const h = 4 + 26 * Math.abs(Math.sin(seed + i * 0.9)) * (0.45 + 0.55 * Math.sin((i / 23) * Math.PI));
+    svg +=
+      '<rect x="' + (i * 5 + 1) + '" y="' + ((36 - h) / 2).toFixed(1) + '" width="3" height="' +
+      h.toFixed(1) + '" rx="1.5" fill="' + (COL.vox || '#e889a8') + '" fill-opacity="0.85"/>';
+  }
+  box.innerHTML = svg + '</svg>';
+  return box;
+}
 function refreshWalkNow() {
   if (S.mode !== 'walk') return;
   const i = S.walk.step,
@@ -333,6 +365,7 @@ function refreshWalkNow() {
         card = (cls, t, sub, fn) => {
           const x = el('button', 'wcard ' + cls);
           x.append(el('b', '', t), el('small', '', sub));
+          if (!cls.includes('wvskip')) x.append(voxWave(cls));
           x.addEventListener('click', fn);
           box.append(x);
           return x;
@@ -400,7 +433,7 @@ function refreshWalkNow() {
               : cardSub(c)
           ),
           p === 'style'
-            ? el('span')
+            ? stylePrev(c)
             : p === 'bpm'
             ? on
               ? bpmPulse(c.bpm)

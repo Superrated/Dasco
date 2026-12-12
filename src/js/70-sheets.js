@@ -244,7 +244,7 @@ function setSheet() {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
         }),
-        btn('CLOSE', closeSheet, 'gold')
+        btn('CLOSE', closeSheet)
       )
     );
     up();
@@ -2474,12 +2474,12 @@ function menuSheet() {
     b.append(
       el('h2', '', 'MENU'),
       row(
-        btn('＋ NEW GROOVE', () => newGrooveAsk(), 'gold'),
+        btn('＋ NEW GROOVE', () => newGrooveAsk()),
         btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')
       ),
       row(
         btn('MY GROOVES', () => libSheet('grooves')),
-        btn('🎧 MAKE A CLIP', () => clipSheet(), 'gold')
+        btn('🎧 MAKE A CLIP', () => clipSheet())
       ),
       /* v1.454 two buttons a row, so the menu never scrolls */
       row(
@@ -2511,7 +2511,7 @@ function menuSheet() {
               btn('🎼 PACK SONGS', () => devSongsSheet()),
               btn('🔊 10 WAV', () => devWavSheet()),
               btn('🎺 HOOK SNDS', () => devHookSheet()),
-              btn('🛋 LISTEN TEST', () => listenSheet(), 'gold'),
+              btn('🛋 LISTEN TEST', () => listenSheet()),
               /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
               btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
                 S.strFollowOff = !S.strFollowOff;

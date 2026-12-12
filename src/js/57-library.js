@@ -728,7 +728,7 @@ async function libDraw(tab, after) {
           libSheet('grooves');
         })
       );
-    nav.push(btn('CLOSE', () => libClose(after), 'gold'));
+    nav.push(btn('CLOSE', () => libClose(after)));
     b.append(row(...nav));
   });
 }

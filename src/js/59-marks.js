@@ -220,7 +220,7 @@ function markCopy() {
         const a = el('textarea', 'marktext');
         a.value = t;
         a.readOnly = true;
-        b.append(a, row(btn('CLOSE', closeSheet, 'gold')));
+        b.append(a, row(btn('CLOSE', closeSheet)));
         setTimeout(() => {
           try {
             a.focus();
