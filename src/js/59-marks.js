@@ -159,6 +159,7 @@ function markSheet(snap) {
     markP = MARK_PARTS.some(x => x[0] === st) ? st : 'mix';
   }
   sheet(b => {
+    b.classList.add('markbox');
     b.append(el('h2', '', 'MARK WHAT YOU HEAR'), el('p', 'minehint', '1. Which part?'));
     const g = el('div', 'markgrid');
     MARK_PARTS.forEach(([p, l]) => {

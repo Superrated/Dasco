@@ -2,6 +2,7 @@ const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2
 /* ---------- sheets ---------- */
 function sheet(build) {
   const b = $('#box');
+  b.className = 'box'; /* one sheet, one look: the last sheet's classes never leak into this one */
   b.textContent = '';
   build(b);
   $('#sheet').hidden = false;
@@ -47,6 +48,7 @@ function lab(t) {
 }
 function setSheet() {
   sheet(b => {
+    b.classList.add('setbox');
     const bv = el('span', 'val'),
       kv = el('span', 'val');
     const up = () => {
@@ -185,8 +187,7 @@ function setSheet() {
           () => {
             closeSheet();
             resetAudio();
-          },
-          'gold'
+          }
         )
       ),
       el('p', '', 'Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.')
@@ -2460,32 +2461,47 @@ function helpSheet(i) {
     );
   });
 }
-/* v1.0 MENU: big buttons only, one screen */
+/* MENU: one clean list, one button beneath another (Wim: not tiles filling the screen) */
 function menuSheet() {
   sheet(b => {
     const prev = (() => {
       try {
         return localStorage.getItem('dd_prev');
       } catch (e) {
+        quiet(e);
         return null;
       }
     })();
     b.classList.add('menubox');
+    const dev = el('details', 'menudev');
+    if (isDev())
+      dev.append(
+        el('summary', '', 'DEV'),
+        btn('★ REVIEW', () => reviewSheet()), /* v1.625 review dev only */
+        btn('MIX LAB', () => mixLabSheet()),
+        btn('PERF TEST', () => perfSheet()),
+        btn('COMPARE', () => cmpSheet()),
+        btn('🎹 50 LOOPS', () => devLoopsSheet()),
+        btn('🎼 PACK SONGS', () => devSongsSheet()),
+        btn('🔊 10 WAV', () => devWavSheet()),
+        btn('🎺 HOOK SNDS', () => devHookSheet()),
+        btn('🛋 LISTEN TEST', () => listenSheet()),
+        /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
+        btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
+          S.strFollowOff = !S.strFollowOff;
+          STRF.held = [];
+          STRF.lastV = null;
+          menuSheet();
+        })
+      );
     b.append(
       el('h2', '', 'MENU'),
-      row(
-        btn('＋ NEW GROOVE', () => newGrooveAsk()),
-        btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')
-      ),
-      row(
-        btn('MY GROOVES', () => libSheet('grooves')),
-        btn('🎧 MAKE A CLIP', () => clipSheet())
-      ),
-      /* v1.454 two buttons a row, so the menu never scrolls */
-      row(
-        btn('⬇ EXPORT', () => exportAllAsk()),
-        btn('BACKUP', () => backupSheet())
-      ),
+      btn('＋ NEW GROOVE', () => newGrooveAsk()),
+      btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold'),
+      btn('MY GROOVES', () => libSheet('grooves')),
+      btn('🎧 MAKE A CLIP', () => clipSheet()),
+      btn('⬇ EXPORT', () => exportAllAsk()),
+      btn('BACKUP', () => backupSheet()),
       ...(prev
         ? [
             btn('↶ BRING BACK THE LAST GROOVE', () => {
@@ -2494,38 +2510,11 @@ function menuSheet() {
             })
           ]
         : []),
-      row(
-        btn('HOW IT WORKS', () => helpSheet(0)),
-        btn('SETTINGS', () => setSheet())
-      ),
-      ...(isDev() ? [row(btn('★ REVIEW', () => reviewSheet()))] : []), /* v1.625 review dev only */
-      ...(isDev()
-        ? [
-            row(
-              btn('MIX LAB', () => mixLabSheet()),
-              btn('PERF TEST', () => perfSheet())
-            ),
-            row(
-              btn('COMPARE', () => cmpSheet()),
-              btn('🎹 50 LOOPS', () => devLoopsSheet()),
-              btn('🎼 PACK SONGS', () => devSongsSheet()),
-              btn('🔊 10 WAV', () => devWavSheet()),
-              btn('🎺 HOOK SNDS', () => devHookSheet()),
-              btn('🛋 LISTEN TEST', () => listenSheet()),
-              /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
-              btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
-                S.strFollowOff = !S.strFollowOff;
-                STRF.held = [];
-                STRF.lastV = null;
-                menuSheet();
-              })
-            )
-          ]
-        : []),
-      row(
-        btn('🐞 REPORT', () => reportSheet()),
-        btn('CLOSE', closeSheet)
-      )
+      btn('HOW IT WORKS', () => helpSheet(0)),
+      btn('SETTINGS', () => setSheet()),
+      ...(isDev() ? [dev] : []),
+      btn('🐞 REPORT', () => reportSheet()),
+      btn('CLOSE', closeSheet, 'menuclose')
     );
   });
 }
