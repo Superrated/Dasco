@@ -95,7 +95,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/32-shape.js` | Sound knobs ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings |
 | `src/js/33-blockset.js` | Block settings: shape each block of the song (`S.blkSet`, applied in `blkApply`) |
 | `src/js/34-songstrip.js` | **The song screen:** the tiles are the song in playing order (`songTilesBuild`, names from `runNames`), PLAY from the selected tile or LOOP TILE (`songPlaySel`), jump (`songJump`), and the pack + length sheet (`packSheet`) |
-| `src/js/34b-song-start.js` | v1.485 THE WAY INTO A SONG: SONG's first two full-screen tabs (before ARRANGE and MIX). PACK (`songStartDraw`): one of 4 fitting packs (`songPackChoices`) with the song's shape (`packPrev`); MOMENTS: the pack's own dials (FEEL, BUILD-UP, BREAK, MOVES) in three strengths, each tap plays it in your song (`songMvHear`) |
+| `src/js/34b-song-start.js` | v1.485 THE WAY INTO A SONG: SONG's first two full-screen tabs (before ARRANGE and MIX). PACK (`songStartDraw`): one of 4 fitting packs (`songPackChoices`) with the song's shape (`packPrev`); MOMENTS (pending decision): the pack's own dials (FEEL, BUILD-UP, BREAK, MOVES) in three strengths, each tap plays it in your song (`songMvHear`) |
 | `src/js/40-audio.js` | Audio graph: buses, per-part low-pass, music sweep filter, effects, tape grit |
 | `src/js/41-drums.js` | TR-808 / 909 / 707 drum machines rendered to one-shots; `hit()` and drum wrappers |
 | `src/js/41-plaits.js` | Drum models ported from Mutable Instruments Plaits (analog kick, snare, hi-hat), rendered into the kits |
@@ -114,7 +114,7 @@ python3 build.py        # writes dist/index.html and dist/mi-worklet.js
 | `src/js/70-sheets.js` | Settings, vocal hook sheet, recording |
 | `src/js/70b-listen.js` | 🛋 LISTEN TEST (dev, MENU): a blind A/B of synergy on and off, 8 bars each, vote A / B / SAME, next groove by itself, COPY the tally |
 | `src/js/80-main.js` | Button wiring and boot |
-| `src/js/81-welcome.js` | v1.487 the first start (`welcomeShow`: HEAR IT, SIMPLE or FULL), AUTOSAVE into MY GROOVES from the first pick (`autoArm`, `autoSaveNow`, 💾 `saveBtnDraw`), the mode under tempo and key (`modeChip`), the install offer after a first finished groove (`installOffer`, `firstGrooveDone`) |
+| `src/js/81-welcome.js` | v1.487 the first start (`welcomeShow`: HEAR IT, one FULL interface (SIMPLE removed v1.720; last SIMPLE commit 9b9fff7 v1.718)), AUTOSAVE into MY GROOVES from the first pick (`autoArm`, `autoSaveNow`, 💾 `saveBtnDraw`), the mode under tempo and key (`modeChip`), the install offer after a first finished groove (`installOffer`, `firstGrooveDone`) |
 | `mi-worklet.js` | Audio-thread voices ported from Mutable Instruments Plaits and Rings (MIT, Emilie Gillet) |
 
 Files in `src/js/` are joined in name order, so the number prefix is the load order.
