@@ -1002,7 +1002,7 @@ function makeB(p) {
   if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat);
   if (p === 'lead' || p === 'hstr') return P.pat;
   const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
-  const cand = GEN[p](mutSeed(S.seed, 0.35, rng(P.rs + 7)), dens, rng(P.rs + 13)),
+  const cand = GEN[p](mutSeed(S.seed, 0.35, rng(P.rs + 7 + (S.bSeed || 0) * 101)), dens, rng(P.rs + 13)),
     r = rng(P.rs + 29);
   if (p === 'drums' || p === 'chank') return cand; /* a whole different beat / strum for B */
   return P.pat.map((e, s) => (r() < 0.45 ? cand[s] : e));
