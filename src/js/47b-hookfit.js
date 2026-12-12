@@ -477,6 +477,10 @@ function grownArpEv(r, flav) {
     if (!steps.includes(b * 16)) steps.unshift(b * 16);
     steps.slice(0, full ? 9 : 5).forEach((s, i) => {
       let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
+      /* v1.752 Wim's ear (TONIGHT, GROWN ARP 4★): muddy in the low end — the ladder's bottom
+         notes ring in the bass's register. Anything under 65 folds up an octave (same chord
+         tone, the arp's own register), so the arp stays off the bass's turf */
+      if (m < 65 && ladder.includes(m + 12)) m += 12;
       if (hookRubAt(m, s, 1, others)) {
         const alt = ladder.find(x => Math.abs(x - m) <= 4 && !hookRubAt(x, s, 1, others));
         if (alt != null) m = alt;
@@ -588,6 +592,15 @@ function grownEv(r, flav) {
       [c, sd] = hookCOf(best, ci, s);
     ev.push([s, c, len, s % 4 === 0 ? 'a' : '', sd || 0]);
     prev = best;
+  });
+  /* v1.752 Wim's ear (TONIGHT, GROWN LINE 4★ "pretty good"): the highest note's volume was
+     too forward — a peak note that also lands on a downbeat carries the accent, so it plays
+     double-forward. The line's top notes lose their accent; register alone gives presence.
+     (ev stores degree codes, so the peak is judged on the decoded pitch) */
+  const pitchOf = e => hookPitchOf({ c: e[1], sd: e[4] }, hookCi(Math.floor(e[0] / 16)), e[0] % 16),
+    top = Math.max(...ev.map(pitchOf));
+  ev.forEach(e => {
+    if (pitchOf(e) === top) e[3] = '';
   });
   return ev;
 }

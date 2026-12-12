@@ -446,7 +446,7 @@ const PACKS = [
   },
   {
     id: 'rink',
-    end: 'cold' /* v1.435 the pack's own ending: 'fade' out, or 'cold' (the full outro and one last hit) */,
+    end: 'fade' /* v1.752 Wim ruled (TONIGHT contradiction resolved): ROLLER BOOGIE's outro STRIPS like the fade packs, it does not play out cold */,
     /* v1.430 everything else this pack does, in one place (the lists PACK_LOCK, PACK_SHIFT ... are made from it by packTab) */
     x: {
       moves: { gap: 1, rev: 1, throw: 'hook', move: 'percJoin' },

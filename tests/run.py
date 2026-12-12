@@ -1244,6 +1244,13 @@ async def engine_conflicts_fixed(b, url):
         if(g.f.grownFlav===0)line.push(n);else arp.push(n)}
       o.grownLine=line.reduce((a,c)=>a+c,0)/Math.max(1,line.length);
       o.grownArpMax=arp.length?Math.max(...arp)/4:0;
+      /* v1.752 ear verdicts: the grown line's top note carries no accent; arp notes stay
+         out of the bass's register; Rink's outro is a fade (stripped), not cold */
+      const pit=e=>hookPitchOf({c:e[1],sd:e[4]},hookCi(Math.floor(e[0]/16)),e[0]%16);
+      let peakAcc=0,arpMin=99;for(let i=0;i<80;i++){const g=grownCard([]),ev=g.f.hookEv.filter(e=>e&&e[0]!=null);
+        if(g.f.grownFlav===0){const top=Math.max(...ev.map(pit));if(ev.some(e=>pit(e)===top&&e[3]))peakAcc++}
+        else ev.forEach(e=>{arpMin=Math.min(arpMin,pit(e))})}
+      o.peakAcc=peakAcc;o.arpMin=arpMin;o.rinkEnd=PACKS.find(p=>p.id==='rink').end;
       /* FIT GENTLE keeps the written line */
       applyCard(dealFit('keys')[0]);let kept=0,tot=0;
       for(let i=0;i<12;i++){applyCard(dealFit('lead')[0]);const pat=S.players.lead.pat;
@@ -1254,6 +1261,9 @@ async def engine_conflicts_fixed(b, url):
     check(6 <= r2['grownLine'] <= 12.5, f"GROWN line notes per 4 bars: {r2['grownLine']}")
     check(r2['grownArpMax'] <= 9, f"GROWN arp notes per bar: {r2['grownArpMax']}")
     check(r2['fitKeep'] >= 0.75, f"FIT GENTLE keep rate: {r2['fitKeep']}")
+    check(r2['peakAcc'] == 0, f"GROWN peak note still accented in {r2['peakAcc']} cards")
+    check(r2['arpMin'] >= 63, f"GROWN arp lowest decoded pitch: {r2['arpMin']}")
+    check(r2['rinkEnd'] == 'fade', f"Rink outro: {r2['rinkEnd']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
