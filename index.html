@@ -1582,6 +1582,15 @@ input[type='range'] {
   background: var(--c);
   border-radius: 2px;
 }
+.wcard .wrow .wlab {
+  flex: none;
+  width: 38px;
+  align-self: center;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+  font-weight: 700;
+}
 .wcard .wprev i {
   flex: 1;
   background: var(--c);
@@ -8545,7 +8554,7 @@ button.on {
       <div id="wknobs" hidden></div>
       <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
       <div id="wtweaks"></div>
-      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wrate">★ REVIEW</button><button id="wcardsb">◂ CARDS</button></div>
+      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wfit" hidden>FIT: OFF</button><button id="wloop" hidden>LOOP: 4 BARS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wrate">★ REVIEW</button><button id="wcardsb">◂ CARDS</button></div>
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div></div>
     </section>
     <section id="track" hidden>
@@ -9989,7 +9998,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.736';
+const VERSION = '1.737';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16174,6 +16183,22 @@ const GEN = {
     }
     /* riff: a short disco motif on the seed's rhythm; bar 2 answers by changing the last note */
     const sp = spec('lead');
+    /* GROWN: a hook grown from this bassline, kept as written events in the spec
+       ([step, chord note, length, flags, scale-step offset]) so it saves, edits and
+       replays like a card. restBar: a dealt variant with bar 2 or 4 left empty. */
+    if (sp && sp.hookEv) {
+      p.length = 64;
+      p.fill(null);
+      sp.hookEv.forEach(([s, i, len, fl, sd]) => {
+        if (s < 0 || s >= 64 || (sp.restBar != null && Math.floor(s / 16) === sp.restBar)) return;
+        const e = { c: i, len: len || 1 };
+        if (sd) e.sd = sd;
+        if (fl && fl.includes('a')) e.acc = 1;
+        if (fl && fl.includes('s')) e.slide = 1;
+        p[s] = e;
+      });
+      return p;
+    }
     if (sp && sp.hook != null) {
       const H = hookOf(sp);
       if (H.ev.some(e => e[0] >= 32) || (H.bars && H.bars < 4)) {
@@ -16194,6 +16219,15 @@ const GEN = {
         if (fl && fl.includes('a')) e.acc = 1;
         p[s] = e;
       });
+      if (sp.restBar != null) {
+        if (p.length < 64) {
+          const q = Array(64).fill(null);
+          for (let s = 0; s < 64; s++) q[s] = p[s % p.length] ? { ...p[s % p.length] } : null;
+          p.length = 0;
+          p.push(...q);
+        }
+        for (let s = sp.restBar * 16; s < sp.restBar * 16 + 16; s++) p[s] = null;
+      }
       return p;
     }
     const mo = sp && sp.mo != null ? MOTIFS[sp.mo] : pick(r, MOTIFS),
@@ -21612,23 +21646,26 @@ function tileEditor(box) {
         blkRedo();
       })
     );
+  /* v1.736 NEXT walks every door in order and names where it goes (it used to skip nine groups);
+     DONE is the gold primary: it is the way out */
+  const order = ['main', 'moves', 'solo', 'vox', 'hook', 'filt', 'fx', 'party', 'bass', 'drums', 'build', 'end', 'trans', 'key', 'rep'],
+    nxt = order[(order.indexOf(g) + 1) % order.length],
+    nxtName = { main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] || (BS_GROUPS.find(x => x[0] === nxt) || [])[1] || nxt.toUpperCase();
+  foot.append(
+    btn('NEXT: ' + nxtName + ' ▸', () => {
+      S.tileTab = nxt;
+      tileEditor(box);
+    })
+  );
   foot.append(
     btn(
-      'NEXT ▸',
+      'DONE',
       () => {
-        const order = ['main', 'solo', 'vox', 'filt', 'build', 'rep'];
-        const i = order.indexOf(g);
-        S.tileTab = order[(i + 1) % order.length];
-        tileEditor(box);
+        S.tileEd = false;
+        closeSheet();
       },
       'gold'
     )
-  ); /* v1.660 wizard */
-  foot.append(
-    btn('DONE', () => {
-      S.tileEd = false;
-      closeSheet();
-    })
   );
   box.append(foot);
 }
@@ -21718,8 +21755,8 @@ function tilePlanAt(k, at) {
     S.songPos = keep;
   }
 }
-function tileSky(k, at, cls) {
-  const P = tilePlanAt(k, at),
+function tileSky(k, at, cls, plan) {
+  const P = plan || tilePlanAt(k, at),
     box = el('span', 'tilesky' + (cls ? ' ' + cls : ''));
   if (!P) return box;
   const hue = BLK_HUE[BLOCKS[k].id] || '#8d8791';
@@ -21847,10 +21884,33 @@ function songTilesBuild() {
       i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
       parts.append(i);
     });
+    /* v1.736 one plain line in the tile's empty middle, from the same plan the skyline draws */
+    const P = tilePlanAt(r.k, r.at);
+    let say = '';
+    if (P && P.length) {
+      const hk = P.filter(x => x.hook).length,
+        st = P.filter(x => x.strings).length,
+        full = P.reduce((a, x) => a + x.parts.length, 0) / P.length;
+      say =
+        hk >= 6 && st >= 6
+          ? 'hook + strings'
+          : hk >= 6
+            ? 'hook plays'
+            : st >= 6
+              ? 'strings play'
+              : hk === 0 && st === 0
+                ? full <= 2.5
+                  ? 'stripped back'
+                  : 'no hook, no strings'
+                : hk > 0 && hk < 6
+                  ? 'hook comes and goes'
+                  : 'strings come and go';
+    }
     b.append(
       el('b', '', names[j]),
       parts,
-      tileSky(r.k, r.at),
+      el('small', 'blksay', say),
+      tileSky(r.k, r.at, '', P),
       el('em', '', r.n > 1 ? '×' + r.n : ''),
       el('span', 'fill')
     );
@@ -22095,6 +22155,120 @@ function audPlay(m) {
   }
   songJump(i, { fromBar: 4, bars: 8 });
 }
+/* v1.736 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
+   One tap plays each move as a 4-bar loop in song order, named big on the button while it plays;
+   tap again (or pick another pack, or close) to stop. A check, not the song: selection is unchanged
+   and TO THE SONG still starts the song. Moves are read from the pack + the real plan (tileMoves),
+   never a hardcoded list, so pack content changes flow through. */
+const HM = { on: false, items: [], i: 0, timer: null };
+function packMovesList() {
+  const pk = curPack();
+  if (!pk) return [];
+  const F = songOrder(),
+    items = [],
+    seen = new Set(),
+    add = (label, pos, fromBar, key) => {
+      if (pos < 0 || seen.has(key || label)) return;
+      seen.add(key || label);
+      items.push({ label, pos, fromBar });
+    };
+  /* the way into the break, with what the break is made of */
+  const bi = F.findIndex((k, i) => k === 5 && i > 0);
+  if (bi > 0) add('THE BREAK · ' + (BRK_NAME[pk.brk] || mvName(pk.brk)), bi - 1, 7);
+  /* the pack's signature moves, where the plan actually puts them (each kind once, first time) */
+  const MAJOR = ['falseDrop', 'tease', 'hand', 'strdbl', 'solo', 'echo', 'key', 'party', 'shift'];
+  F.forEach((k, pos) => {
+    let rows = [];
+    try {
+      rows = tileMoves(pos);
+    } catch (e) {
+      quiet(e);
+    }
+    rows
+      .filter(r => MAJOR.includes(r.id))
+      .forEach(r => add(r.text.toUpperCase(), pos, r.id === 'tease' || r.id === 'echo' ? 5 : 1, r.id));
+  });
+  /* the drop into the peak (or the hook): the pack's own landing, with two bars of build before it */
+  let di = F.findIndex((k, i) => k === 6 && i > 0);
+  if (di < 0) di = F.findIndex((k, i) => k === 4 && i > 0 && F[i - 1] !== 5);
+  if (di > 0 && pk.drop && pk.drop[0]) add('THE DROP · ' + mvName(pk.drop[0]).toUpperCase(), di - 1, 7);
+  items.sort((a, b) => a.pos - b.pos || a.fromBar - b.fromBar);
+  const cap = (S.bpm || 120) < 100 ? 5 : 6;
+  if (items.length <= cap) return items;
+  /* keep the break and the drop whatever else the plan offered */
+  const keep = items.filter(x => /^(THE BREAK|THE DROP)/.test(x.label)),
+    rest = items.filter(x => !keep.includes(x)).slice(0, cap - keep.length);
+  return [...keep, ...rest].sort((a, b) => a.pos - b.pos || a.fromBar - b.fromBar);
+}
+function hearMovesDraw() {
+  document.querySelectorAll('.hearmoves').forEach(b => {
+    const big = b.querySelector('b'),
+      small = b.querySelector('small');
+    if (!big || !small) return;
+    if (HM.on && HM.items[HM.i]) {
+      big.textContent = '▶ ' + HM.items[HM.i].label;
+      small.textContent = 'tap to stop · move ' + (HM.i + 1) + ' of ' + HM.items.length;
+      b.classList.add('playing');
+    } else {
+      big.textContent = '▶ HEAR THE MOVES';
+      small.textContent = "this pack's tricks on your groove, 4 bars each";
+      b.classList.remove('playing');
+    }
+  });
+}
+function hearMovesStop() {
+  if (!HM.on) return;
+  HM.on = false;
+  clearTimeout(HM.timer);
+  clearInterval(HM.sync);
+  HM.timer = null;
+  if (S.playing) stop();
+  S.auto = false;
+  hearMovesDraw();
+  try {
+    refresh();
+  } catch (e) {
+    quiet(e);
+  }
+}
+function hearMovesNext() {
+  if (!HM.on) return;
+  HM.i++;
+  if (HM.i >= HM.items.length) {
+    hearMovesStop();
+    toast('That was ' + (curPack() ? curPack().n : 'the pack') + ' — tap a pack, then NEXT');
+    return;
+  }
+  hearMovesPlay();
+}
+function hearMovesPlay() {
+  const it = HM.items[HM.i];
+  if (!it) return hearMovesStop();
+  songJump(it.pos, { fromBar: it.fromBar, bars: 99 });
+  hearMovesDraw();
+  clearTimeout(HM.timer);
+  HM.timer = setTimeout(hearMovesNext, 4 * 16 * sd() * 1000);
+}
+function hearMovesToggle() {
+  if (HM.on) return hearMovesStop();
+  if (!curPack()) return toast('Pick a pack first');
+  if (S.packMoves === false) return toast('PACK MOVES is off — turn it on in PACK DETAILS to hear them');
+  ensureAudio();
+  HM.items = packMovesList();
+  if (!HM.items.length) return toast('No major moves planned at this song length');
+  HM.on = true;
+  HM.i = 0;
+  /* redraws (refresh, sheet rebuilds) replace the button: keep its label honest */
+  HM.sync = setInterval(hearMovesDraw, 400);
+  hearMovesPlay();
+}
+function hearMovesBtn() {
+  const b = btn('', () => hearMovesToggle());
+  b.classList.add('hearmoves');
+  b.append(el('b', '', '▶ HEAR THE MOVES'), el('small', '', "this pack's tricks on your groove, 4 bars each"));
+  setTimeout(hearMovesDraw, 0);
+  return b;
+}
 /* what this pack does on its own, in words, for the pack sheet */
 /* what this pack does on its own, as short tags under its description */
 const DROP_TAG = {
@@ -22139,12 +22313,52 @@ function packTags(id) {
   if (BREAK_MEL[id]) L.push('BREAK MELODY');
   return L;
 }
+/* a pack tile's shape in miniature: one column per block, taller = fuller, gold line = brighter/open */
+function packShapeMini(q) {
+  const box = el('span', 'pkshape');
+  try {
+    const F = packOrder(q),
+      W = 100,
+      H = 26,
+      st = PACK_STORY[q.id];
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+    F.forEach((k, i) => {
+      const h = Math.max(2, (blockEnergy(k) / 7) * (H - 4)),
+        w = W / F.length;
+      svg +=
+        '<rect rx="1" x="' + (i * w + 0.4).toFixed(1) + '" y="' + (H - h).toFixed(1) +
+        '" width="' + (w - 0.8).toFixed(1) + '" height="' + h.toFixed(1) +
+        '" fill="' + (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.5 : 0.85) + '"/>';
+    });
+    let d = '';
+    F.forEach((k, i) => {
+      const x = ((i + 0.5) * W) / F.length,
+        y = H - 2 - storyAt(st, F.length > 1 ? i / (F.length - 1) : 0, k) * (H - 6);
+      d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    });
+    box.innerHTML =
+      svg + '<path d="' + d + '" fill="none" stroke="#e8c547" stroke-width="1.6" ' +
+      'vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+  } catch (e) {
+    quiet(e);
+  }
+  return box;
+}
+/* one plain sentence for a pack tile: what kind of song, and how it grows */
+const packTileSay = q => {
+  const genre = (q.d || '').split(':')[0],
+    story = STORY_NAME[PACK_STORY[q.id]] || '';
+  return (genre.charAt(0).toUpperCase() + genre.slice(1) + (story ? ', ' + story : '') + '.').replace('..', '.');
+};
+const PACK_SHAPE_SAY = 'Bars: how full each part is. Gold line: how bright and open the sound gets.';
 function packSheet() {
   sheet(b => {
+    b.classList.add('packbox');
     const pk = curPack() || PACKS[0],
       i = PACKS.indexOf(pk);
     if (!curPack()) setPack(pk.id);
     const go = d => {
+      hearMovesStop();
       clearTimeout(_audT);
       if (S.playing) stop();
       setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id, true);
@@ -22164,65 +22378,36 @@ function packSheet() {
       packSheet();
     };
     const head = el('div', 'aphead');
-    head.append(
-      btn('‹', () => go(-1)),
-      el('h2', '', pk.n),
-      btn('›', () => go(1))
-    );
+    head.append(btn('‹', () => go(-1)), el('h2', '', pk.n), btn('›', () => go(1)));
     b.append(
       head,
-      el('p', '', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
+      el('p', 'pkdesc', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
-    /* v1.460 the packs of your STYLE first: one tap each (‹ › still go through all of them) */
-    {
-      const st = typeof styleNow === 'function' ? styleNow() : null;
-      if (st) {
-        const r = el('div', 'row');
-        st.packs
-          .filter(id => PACK_BY[id])
-          .forEach(id => {
-            const x = btn(PACK_BY[id].n, () => go(PACKS.indexOf(PACK_BY[id]) - i));
-            if (id === pk.id) x.classList.add('on');
-            r.append(x);
-          });
-        b.append(r);
-      }
-    }
-    {
-      /* v1.630 pack tiles */
-      const grid = el('div', 'packgrid');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
-      PACKS.forEach((q, qi) => {
-        const x = btn(q.n, () => go(qi - i));
-        x.style.cssText = 'padding:10px 2px;font-size:11px';
-        if (q.id === pk.id) x.classList.add('on');
-        grid.append(x);
-      });
-      b.append(grid);
-    }
-    {
-      const tg = el('div', 'packtags');
-      /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
-      packTags(pk.id)
-        .slice(0, 4)
-        .forEach(t => tg.append(el('span', '', t)));
-      b.append(tg);
-    }
-    const g = el('div', 'apgrid');
-    AUD_MOMENTS.forEach(([m, l]) => {
-      const play = btn('▶ ' + audLabel(m, l), () => audPlay(m), 'gold apmom');
-      if (audAt(m) < 0) play.disabled = true;
-      g.append(play);
+    /* v1.736 one grid of all 11 packs (the style row above it only duplicated these tiles);
+       each tile shows its shape and says in plain words what kind of song it makes */
+    const grid = el('div', 'packgrid');
+    PACKS.forEach((q, qi) => {
+      const x = btn('', () => go(qi - i));
+      x.classList.add('pktile');
+      if (q.id === pk.id) x.classList.add('on');
+      x.append(el('b', '', q.n), packShapeMini(q), el('small', '', packTileSay(q)));
+      grid.append(x);
     });
+    b.append(grid, el('p', 'pkshape-say', PACK_SHAPE_SAY));
+    const tg = el('div', 'packtags');
+    packTags(pk.id)
+      .slice(0, 4)
+      .forEach(t => tg.append(el('span', '', t)));
+    b.append(tg, hearMovesBtn());
     /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
     const pmOn = () => S.packMoves !== false,
       pm = btn('PACK MOVES: ' + (pmOn() ? 'ON' : 'OFF'), () => {
-        /* v1.487 PHASE 4: ON is the safe way; turning it off asks first (it takes the builds, drops and breaks out of the song) */
         if (pmOn() && !pm.classList.contains('libsure')) {
           pm.classList.add('libsure');
           pm.textContent = 'OFF = NO BUILDS, DROPS OR BREAKS. TAP AGAIN';
           return;
         }
+        hearMovesStop();
         S.packMoves = !pmOn();
         S.plan = null;
         saveSoon();
@@ -22234,84 +22419,17 @@ function packSheet() {
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
-    /* v1.143 one LENGTH button instead of eight: it opens the list, then comes back here */
     const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
-      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(packSheet));
-    /* v1.510 MAKE IT YOURS: the four pack knobs (v1.124) with plain names, every step visible, presets first.
-       SIMPLE sees ENERGY + SPACE only; FULL all four. AS PACK is the marked middle step. */
-    const kr = el('div', 'pktune');
-    const TUNE = [
-      ['vibe', 'ENERGY', 'how bright and big it feels'],
-      ['brk', 'SPACE', 'how empty the break gets'],
-      ['build', 'DRAMA', 'how big the builds are'],
-      ['moves', 'SURPRISES', 'how often tricks happen']
-    ];
-    const PRESETS = [
-      ['AS PACK', { vibe: 2, brk: 2, build: 2, moves: 2 }],
-      ['CLUB', { vibe: 3, brk: 3, build: 3, moves: 2 }],
-      ['RADIO', { vibe: 2, brk: 1, build: 1, moves: 1 }],
-      ['STRIPPED', { vibe: 1, brk: 4, build: 0, moves: 0 }]
-    ];
-    const setKn = (k, v) => {
-      S.pkKn = S.pkKn || {};
-      const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
-      o[k] = v;
-      S.plan = null;
-      saveSoon();
-      try {
-        buildBlocks();
-        topLiftSet();
-      } catch (e) {
-        quiet(e);
-      }
-    };
-    const drawTune = () => {
-      kr.innerHTML = '';
-      const pr = el('div', 'row');
-      PRESETS.forEach(([n, vals]) => {
-        const x = btn(n, () => {
-          Object.entries(vals).forEach(([k, v]) => setKn(k, v));
-          drawTune();
-        });
-        if (Object.entries(vals).every(([k, v]) => pkKn(k) === v)) x.classList.add('on');
-        pr.append(x);
+      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => {
+        hearMovesStop();
+        formSheet(packSheet);
       });
-      kr.append(el('p', 'aphear', 'Make it yours:'), pr);
-      TUNE.forEach(([k, cap, desc]) => {
-        const W = PK_KN.find(q => q[0] === k)[2],
-          rowEl = el('div', '');
-        rowEl.style.cssText = 'margin:6px 0';
-        const lab = el('div', '', cap + ' · ' + W[pkKn(k)] + ' — ' + desc);
-        lab.style.cssText = 'font-size:11px;letter-spacing:.06em;opacity:.85;margin-bottom:3px';
-        const seg = el('div', '');
-        seg.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px';
-        W.forEach((w, v) => {
-          const x = btn(v === 2 ? '• ' + w : w, () => {
-            setKn(k, v);
-            drawTune();
-          });
-          x.style.cssText = 'padding:6px 1px;font-size:10px';
-          if (pkKn(k) === v) x.classList.add('on');
-          seg.append(x);
-        });
-        rowEl.append(lab, seg);
-        kr.append(rowEl);
-      });
-      if (TUNE.some(([k]) => pkKn(k) !== 2)) {
-        const rs = btn('RESET TO AS PACK', () => {
-          TUNE.forEach(([k]) => setKn(k, 2));
-          drawTune();
-        });
-        kr.append(rs);
-      }
-    };
-    drawTune();
     b.append(
-      /* v1.629 pack screen simple: no previews, no tuning here */
       row(lg),
       row(
         pm,
         btn('CLOSE', () => {
+          hearMovesStop();
           clearTimeout(_audT);
           if (S.playing) stop();
           closeSheet();
@@ -22427,6 +22545,7 @@ function songStartDraw(b, step) {
       }
       x.addEventListener('click', () => {
         if (S.pack !== id) {
+          hearMovesStop();
           if (S.playing) stop();
           setPack(id, true); /* a tap on a pack: tempo may nudge a tad */
           S.selAt = null;
@@ -22436,16 +22555,14 @@ function songStartDraw(b, step) {
       });
       g.append(x);
     });
-    const nx = btn('NEXT: SONG LENGTH ▸', () => songStartSheet(2), 'gold');
+    const nx = btn('NEXT: SONG LENGTH ▸', () => {
+      hearMovesStop();
+      songStartSheet(2);
+    }, 'gold');
     nx.disabled = !S.pack;
     const ft = el('div', 'ssfoot');
-    ft.append(
-      row(
-        btn('ALL PACKS', () => packSheet()),
-        nx
-      )
-    );
-    b.append(g, ft);
+    ft.append(row(btn('ALL PACKS', () => packSheet()), hearMovesBtn()), row(nx));
+    b.append(g, el('p', 'pkshape-say', PACK_SHAPE_SAY), ft);
     return;
   }
   const pk = PACK_BY[S.pack];
@@ -22502,19 +22619,20 @@ function songStartDraw(b, step) {
     });
     mid.append(x);
   });
-  const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
+  /* v1.736 no duplicate LENGTH button: the list above is the length picker */
   ft.append(
+    row(btn('⚙ PACK DETAILS', () => packSheet())),
     row(
-      btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(() => (closeSheet(), redraw()))),
-      btn('⚙ PACK DETAILS', () => packSheet())
-    ),
-    row(
-      btn('◂ PACKS', () => songStartSheet(1)),
+      btn('◂ PACKS', () => {
+        hearMovesStop();
+        songStartSheet(1);
+      }),
       btn(
         'TO THE SONG ▸',
         () => {
+          hearMovesStop();
           S.songView = 'arr';
           try {
             buildBlocks();
@@ -33924,7 +34042,7 @@ function card(p, free) {
       ' · ' +
       (c.dens < 0.4 ? 'laid back' : c.dens < 0.6 ? 'grooving' : 'busy');
   } else if (p === 'lead') {
-    const k = free && Math.random() < 0.3 ? 'arp' : 'riff'; /* v1.110 the ACID LINE card is dropped (Wim) */
+    const k = free && Math.random() < 0.15 ? 'arp' : 'riff'; /* batch 2: SPACE ARP was 20% of the pool */
     c.dens = 0.45;
     if (k === 'riff') {
       /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);
@@ -33944,7 +34062,9 @@ function card(p, free) {
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
-          return ((H.r === 'MELODY' ? 0.33 : H.r === 'LINE' ? 0.6 : 1) / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
+          /* batch 2: MELODY/LINE were 4.5% of candidates; LINE hooks rated +0.41 stars */
+          const rw = { MELODY: 0.75, LINE: 0.9, ARP: 0.45, CHOP: 0.65, STAB: 0.8, CALL: 0.9, PIANO: 0.8 }[H.r] ?? 1;
+          return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * gapFit(H);
         },
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
@@ -34056,7 +34176,8 @@ function applyCard(c) {
     S.swing = DRUM_ALL[c.f.tpl].sw;
   if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
   setSnd(c.p, c.snd);
-  regen(c.p); /* v1.0: asked once, only when there is a bass to follow (the switch is on the BASS screen) */
+  regen(c.p);
+  if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */
   if (false) {
   } else {
     S.walk.cur[c.p] = c;
@@ -34131,6 +34252,10 @@ function pickCard(c) {
   if (S.players[c.p] && S.players[c.p].mute) {
     S.players[c.p].mute = false;
     dirty();
+  }
+  if (again && c.f && c.f.grown && !S.wTweak) {
+    grownRegrow(c);
+    return;
   }
   if (again) {
     S.wTweak = true;
@@ -34620,6 +34745,17 @@ function buildWalk() {
     saveSoon();
     refreshWalk();
   });
+  $('#wfit').addEventListener('click', () => fitCycle());
+  $('#wloop').addEventListener('click', () => {
+    S.loop8 = !S.loop8;
+    sgtSay(
+      S.loop8
+        ? 'LOOP 8 BARS: same patterns, second half breathes — hook rests or answers, strings move, bass turns around.'
+        : 'LOOP 4 BARS: fast building, the loop as written.'
+    );
+    saveSoon();
+    refreshWalk();
+  });
   $('#wdeal').addEventListener('click', () => {
     const p = WALK[S.walk.step];
     S.walk.cards[p] = dealFor(p);
@@ -35073,6 +35209,18 @@ function refreshWalkNow() {
     gb.textContent =
       gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR FOLLOWS CHORDS' : 'GUITAR HOLDS ONE CHORD';
     gb.classList.toggle('on', gm !== 'hold');
+  }
+  {
+    /* FIT TO BASS: tidies this hook around the bassline, your notes stay yours */
+    const fb2 = $('#wfit'),
+      amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0;
+    fb2.hidden = p !== 'lead';
+    fb2.textContent = 'FIT: ' + ['OFF', 'GENTLE', 'TIGHT'][amt];
+    fb2.classList.toggle('on', amt > 0);
+    const lb = $('#wloop');
+    lb.hidden = p !== 'lead' || !!T;
+    lb.textContent = S.loop8 ? 'LOOP: 8 BARS' : 'LOOP: 4 BARS';
+    lb.classList.toggle('on', !!S.loop8);
   }
   $('#wdice').classList.toggle('on', S.walkSolo === p);
   $('#wdice').textContent = S.walkSolo === p ? 'SOLO ON' : 'SOLO';
@@ -37099,13 +37247,13 @@ function preview(c) {
     r.classList.add('rows');
     (c.p === 'perc'
       ? /* v1.433 one row per instrument that plays (high and low drum apart), so a sparse card still shows its rhythm */
-        (R => (R.length ? R : R.concat([['C', e => e.hi]])))(
+        (R => (R.length ? R : R.concat([['HI', e => e.hi]])))(
           [
-            ['H', e => e.hi],
-            ['L', e => e.lo],
-            ['B', e => e.cb],
-            ['S', e => e.sh],
-            ['T', e => e.tb]
+            ['HI', e => e.hi],
+            ['LO', e => e.lo],
+            ['BELL', e => e.cb],
+            ['SHAKE', e => e.sh],
+            ['TAMB', e => e.tb]
           ].filter(([, f]) => pat.slice(0, 32).some(e => e && f(e)))
         )
       : [
@@ -37118,6 +37266,7 @@ function preview(c) {
         /* v1.433 Wim: percussion cards showed too little. Their parts are two or four bars and only bar 1 was drawn; now two bars */
         N = c.p === 'perc' ? 32 : 16;
       if (N > 16) row.classList.add('w32');
+      row.append(el('small', 'wlab', l)); /* batch 2: row labels were built, never shown */
       for (let s = 0; s < N; s++) {
         const v = pat[s] ? f(pat[s]) || 0 : 0,
           i = el('i');
@@ -37647,6 +37796,7 @@ function flagsClear() {
 const SONG_KEYS = [
   ...GROOVE_FLAGS,
   'bLift',
+  'loop8',
   'bSeed',
   'bParts',
   'bPartMode',
@@ -39104,6 +39254,8 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
   ],
   lead: [
+    ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
+    ['FIT', 'FIT tidies this hook around the bassline: GENTLE, then TIGHT. Your notes stay yours.'],
     ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
     ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
@@ -39873,7 +40025,7 @@ function fitScore(c, pat) {
   const arpHook = c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP';
   if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 20) x -= 0.1 * (total - 20); /* v1.529 Wim: grooves try to do too much at once; budget 24->20 */
   /* v1.619 Wim: chord stabs stay when guitar plays */
-  if (total < 13 && mine < 4) x -= 0.05 * (4 - mine);
+  if (total < 13 && mine < 4 && c.p !== 'lead') x -= 0.05 * (4 - mine); /* hook space: sparse is not a fault */
   /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
      keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
   const ceil = { bass: 11, keys: 8, hstr: 10, perc: 14 }[c.p]; /* v1.533 perc restraint: hats/shaker carry, congas answer */
@@ -39917,13 +40069,10 @@ function fitScore(c, pat) {
       }
     } catch (e) { quiet(e); }
   }
-  /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
-     gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more.
-     2026-12-12: gap fit does not predict Wim's stars (225 rated grooves), but removing the gap terms measured
-     worse (rub 5.76->7.66, crowding up) — they restrain collisions. Kept until FIT TO BASS tailoring replaces them. */
+  /* v1.505 HOOK INTERLOCK, batch 2: the density reward is gone (records play 2.26
+     notes/bar with rest bars; busy is not better). Gap terms stay: removing them
+     measured worse (rub 5.76->7.66) — they restrain collisions. */
   if (c.p === 'lead') {
-    x += 0.1 * Math.min(mine, 6);
-    if (mine < 3) x -= 0.25 * (3 - mine);
     if (reached('bass') && pl.bass.pat) {
       const bOn = onsets(pl.bass.pat),
         myOn = [...onsets(pat)];
@@ -40281,22 +40430,27 @@ function dealFit(p) {
             : c.p === 'perc'
               ? c.title + c.sub
               : c.title;
-  for (const pass of [0, 1])
+  for (const pass of [0, 1, 2])
     for (const c of C) {
       if (out.length >= 3) break;
-      /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE */ if (
+      /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE. Batch 2 quotas
+         (hook roles, perc families) hold in the first passes, then relax. */ if (
         used.has(key(c)) || usedTitle.has(c.title) ||
-        (!pass && seen.includes(c.title))
+        (!pass && seen.includes(c.title)) ||
+        (pass < 2 && !dealQuotaOk(p, out, c))
       )
         continue;
       used.add(key(c)); usedTitle.add(c.title);
       out.push(c);
     }
   const wild =
+    C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title) && dealQuotaOk(p, out, c)) ||
+    C.slice(8).find(c => !used.has(key(c)) && dealQuotaOk(p, out, c)) ||
     C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title)) ||
     C.slice(8).find(c => !used.has(key(c))) ||
     C.at(-1);
   out.push(wild);
+  dealQuotaFix(p, out, C);
   if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
     const mc = dealInsert(Array.from({ length: 8 }, () => memCard()), out[out.length - 1]);
     if (mc) out[out.length - 1] = mc;
@@ -40341,6 +40495,20 @@ function dealFit(p) {
       if (b2) out[1] = b2;
     }
   }
+  /* GROWN: one card grown from this bassline in every hook deal with a bass to grow
+     from. It must clear the same insertion floor as every inserted card. */
+  if (p === 'lead' && bg && out.length >= 4) {
+    const gc = dealInsert(
+      Array.from({ length: 6 }, () =>
+        grownCard(
+          out.map(c => c.snd)
+        )
+      ),
+      out[3]
+    );
+    if (gc) out[3] = gc;
+  }
+  dealQuotaFix(p, out, C);
   /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
      Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
      rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
@@ -40431,14 +40599,22 @@ function dealFit(p) {
         c.sub += ' · ✨ flourish';
       }
     });
-  /* v1.497 (2)+(4) THE HOOK IS PRESENT AND SINGABLE: every hook deal holds at least one card with a real presence
-     (4+ onsets a bar; test grooves 04/19 dealt hooks of 1.1 notes/bar) — it takes the wild card's place, the way
-     off-beat comping and the bass-made card already do. Candidates were scored above, so the best such card wins. */
+  /* Batch 2 HOOK SPACE: presence guarantee is 2+ onsets/bar (was 4+; records sit
+     near 2.26 with rest bars), and dealt written hooks may carry a rest bar
+     (bar 2 or 4 empty, a deal-time variant in the spec — library untouched). */
   if (p === 'lead' && out.length >= 4) {
     const perBar = c => { const pv = previewPat(c); return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0; };
-    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 4)) {
-      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 4);
+    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 2)) {
+      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && perBar(c) >= 2);
       if (cand) out[out.length - 1] = cand;
+    }
+    dealQuotaFix(p, out, C);
+    for (const c of out) {
+      if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
+      if (perBar(c) < 3 || Math.random() >= 0.65) continue;
+      c.f = { ...c.f, restBar: Math.random() < 0.5 ? 1 : 3 };
+      if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
+      delete c._pv;
     }
   }
   /* v1.497 (5) AN ANSWER FOR BARS 5-8: bars 5-8 differed from 1-4 by only 0.17 in the test. One dealt hook or
@@ -40881,6 +41057,452 @@ function playLanes(step) {
       }
     }
   }
+}
+/* ===== 47b-hookfit.js ===== */
+/* ---------- HOOK SPACE: FIT TO BASS + GROWN (corpus-informed, 67 disco MIDIs) ----------
+   Records: lead 2.26 notes/bar, rest bars 54%, 84% onsets on beat/offbeat, register
+   just above strings. Dasco dealt hooks were 5+/bar, no rest bars, buried under
+   strings. FIT tailors the hook you picked around this bassline (explicit amount,
+   undoable, editable); GROWN grows one card from the bassline itself. Corpus sets
+   target ranges only, never melodies. Pitch step is local SNAP/CHORD+SCALE until
+   FOLLOW lands, then it can delegate to FOLLOW semantics. */
+const dealHookRole = c => {
+  if (!c || c.p !== 'lead') return null;
+  if (c.f && c.f.grown) return 'LINE';
+  if (c.f && c.f.kind === 'arp') return 'ARP';
+  const H = c.f && hookOf(c.f);
+  return H ? H.r : null;
+};
+const percFamily = c => {
+  if (!c || c.p !== 'perc' || !c.f) return null;
+  const sndFam =
+    c.snd === 'tamb'
+      ? 'tamb'
+      : c.snd === 'cabasa'
+        ? 'cabasa'
+        : c.snd === 'congas' || c.snd === 'bongos'
+          ? 'hand'
+          : c.snd;
+  return (c.f.main || '?') + ':' + (c.f.main === 'hand' ? sndFam : c.f.main);
+};
+/* batch 2 quotas: a hook deal always offers a melody, never three stabs and an arp;
+   a perc deal spreads families instead of three tambourines */
+function dealQuotaOk(p, out, c) {
+  if (p === 'lead') {
+    const roles = out.map(dealHookRole),
+      r = dealHookRole(c);
+    if (r === 'ARP' && roles.filter(x => x === 'ARP').length >= 1) return false;
+    if ((r === 'STAB' || r === 'CALL') && roles.filter(x => x === 'STAB' || x === 'CALL').length >= 2) return false;
+  }
+  if (p === 'perc') {
+    const f = percFamily(c);
+    if (f && out.filter(x => percFamily(x) === f).length >= 2) return false;
+  }
+  return true;
+}
+function dealQuotaFix(p, out, C) {
+  if (p !== 'lead' || out.length < 4) return;
+  const isMel = c => ['MELODY', 'LINE'].includes(dealHookRole(c));
+  if (out.some(isMel)) return;
+  const cand = C.find(c => !out.includes(c) && isMel(c) && !c.mine && !c.mem);
+  if (!cand) return;
+  /* swap out the last card that is not the only one of its kind in the deal */
+  let k = out.length - 1;
+  for (let i = out.length - 1; i >= 0; i--)
+    if (!out[i].mine && !out[i].mem && !(out[i].f && out[i].f.grown)) {
+      k = i;
+      break;
+    }
+  out[k] = cand;
+}
+const hookCi = bar => {
+  const slots = S.slots && S.slots.length ? S.slots : [0];
+  return slots[((bar % slots.length) + slots.length) % slots.length] ?? 0;
+};
+const hookChordPcs = ci => {
+  /* FOLLOW semantics (v1.736): chord tones are the colour's tones, passing notes
+     come from the sounding chord's own scale */
+  const rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
+    tones = typeof colourIntervals === 'function' ? colourIntervals(ci) : CH[ci].t,
+    sc = typeof chordScale === 'function' ? chordScale(ci) : SCALE;
+  return {
+    root: rp,
+    chord: new Set(tones.map(t => (rp + t) % 12)),
+    scale: new Set(sc.map(t => (rp + t) % 12))
+  };
+};
+/* sounding notes of the other pitched parts, 64 steps (held pads/swells included) */
+function hookOthers() {
+  const by = Array.from({ length: 64 }, () => []);
+  for (const q of ['bass', 'keys', 'chank', 'hstr']) {
+    const P = S.players[q];
+    if (!P || !P.pat || P.mute || !reached(q)) continue;
+    try {
+      const snd = dealSounding(dealNotes(q, P.pat, null), P.pat);
+      snd.forEach((ns, s) => by[s].push(...ns));
+    } catch (e) {
+      quiet(e);
+    }
+  }
+  return by;
+}
+const hookRubAt = (m, s, len, others) => {
+  for (let q = s; q < Math.min(64, s + Math.max(1, len || 1)); q++)
+    if (
+      (others[q] || []).some(o => (Math.abs(m - o) % 12 === 1 || Math.abs(m - o) % 12 === 11) && Math.abs(m - o) <= 13)
+    )
+      return true;
+  return false;
+};
+/* midi -> written hook note [chord-note index, scale-step offset] for this bar */
+function hookCOf(midi, ci, s) {
+  let best = [4, 0],
+    bd = 1e9;
+  for (let c = -4; c <= 12; c++)
+    for (const sd of [0, -1, 1, -2, 2]) {
+      const d = Math.abs(hookPitchOf({ c, sd }, ci, s % 16) - midi) + Math.abs(sd) * 0.1;
+      if (d < bd) {
+        bd = d;
+        best = [c, sd];
+      }
+    }
+  return best;
+}
+const hookBarWeight = (s, bassOn, prevEnd) => {
+  const pos = s % 16;
+  let w = { 0: 8, 8: 6, 4: 5, 12: 5, 2: 3, 6: 3, 10: 3, 14: 4 }[pos] ?? 1;
+  if (pos === 15) w = 5;
+  if ([3, 7, 11].includes(pos)) w = 3;
+  if (bassOn.has(s)) w += 2;
+  if (prevEnd != null && s - prevEnd >= 4) w += 2;
+  return w;
+};
+const hookPat64 = pat => {
+  const out = Array(64).fill(null);
+  if (!pat || !pat.length) return out;
+  for (let s = 0; s < 64; s++) out[s] = pat[s % pat.length] ? { ...pat[s % pat.length] } : null;
+  return out;
+};
+/* FIT TO BASS: amount 1 GENTLE (identity first), 2 TIGHT (corpus first).
+   SPREAD octave is TIGHT-only: it changes brightness as much as register. */
+function fitToBassPat(base, amount) {
+  const pat = hookPat64(base);
+  let notes = [];
+  pat.forEach((e, s) => {
+    if (e && (e.c != null || e.i != null || e.mo != null))
+      notes.push({ s, e: { ...e }, m: hookPitchOf(e, hookCi(Math.floor(s / 16)), s % 16) });
+  });
+  if (!notes.length) return null;
+  const bass = (S.players.bass && S.players.bass.pat) || [],
+    bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
+    others = hookOthers(),
+    med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null);
+  if (amount >= 2) {
+    const hm = med(notes.map(n => n.m)),
+      sm =
+        S.players.hstr && S.players.hstr.pat && reached('hstr')
+          ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
+          : null;
+    if (hm != null && sm != null && hm < sm - 2 && hm + 12 <= 86) {
+      const rubFrac = ns => ns.filter(n => hookRubAt(n.m, n.s, n.e.len, others)).length / Math.max(1, ns.length);
+      const up = notes.map(n => ({ ...n, m: n.m + 12 }));
+      if (rubFrac(up) <= rubFrac(notes) + 0.02) notes = up;
+    }
+  }
+  /* a deliberate FOLLOW OFF/HOME is the user's call: FIT then touches only
+     rhythm, density and register, never pitch */
+  const pitchOff = typeof followMode === 'function' && ['off', 'home'].includes(followMode('lead'));
+  for (const n of pitchOff ? [] : notes) {
+    const ci = hookCi(Math.floor(n.s / 16)),
+      { chord, scale } = hookChordPcs(ci),
+      strong = n.s % 4 === 0,
+      rubs = hookRubAt(n.m, n.s, n.e.len, others);
+    if (amount === 1 && !(rubs && ((n.e.len || 1) >= 2 || strong))) continue;
+    if (amount >= 2 && !(rubs || (strong && !chord.has(((n.m % 12) + 12) % 12)))) continue;
+    const pool = amount >= 2 && strong ? chord : new Set([...chord, ...scale]);
+    const cand = [];
+    for (let d = -4; d <= 4; d++) {
+      if (!d) continue;
+      const m = n.m + d;
+      if (pool.has(((m % 12) + 12) % 12) && !hookRubAt(m, n.s, n.e.len, others)) cand.push(m);
+    }
+    if (cand.length) n.m = cand.sort((a, b) => Math.abs(a - n.m) - Math.abs(b - n.m) || a - b)[0];
+  }
+  const taken = new Set(notes.map(n => n.s));
+  for (const n of notes) {
+    if (n.s % 4 !== 1 && n.s % 4 !== 3) continue;
+    for (const d of [-1, 1]) {
+      const t = n.s + d;
+      if (t < 0 || t >= 64 || taken.has(t)) continue;
+      if (amount < 2 && !bassOn.has(t) && t % 16 !== 0) continue;
+      taken.delete(n.s);
+      taken.add(t);
+      n.s = t;
+      break;
+    }
+  }
+  notes.sort((a, b) => a.s - b.s);
+  const cap = amount === 1 ? 7 : 5,
+    keep = [];
+  for (let b = 0; b < 4; b++) {
+    const ns = notes.filter(n => Math.floor(n.s / 16) === b);
+    if (ns.length <= cap) {
+      keep.push(...ns);
+      continue;
+    }
+    let prevEnd = null;
+    const scored = ns.map(n => {
+      const w = hookBarWeight(n.s, bassOn, prevEnd) + Math.min(n.e.len || 1, 4) * 0.5 + (n.e.acc ? 1 : 0);
+      prevEnd = n.s + (n.e.len || 1);
+      return [w, n];
+    });
+    scored.sort((a, b) => b[0] - a[0]);
+    keep.push(...scored.slice(0, cap).map(x => x[1]));
+  }
+  notes = keep.sort((a, b) => a.s - b.s);
+  if (amount >= 2) {
+    const counts = [0, 1, 2, 3].map(b => notes.filter(n => Math.floor(n.s / 16) === b).length);
+    if (!counts.includes(0) && counts[0] && counts[2]) {
+      const rest = counts[1] <= counts[3] ? 1 : 3;
+      notes = notes.filter(n => Math.floor(n.s / 16) !== rest);
+    }
+  }
+  const out = Array(64).fill(null);
+  for (const n of notes) {
+    const [c, sd] = hookCOf(n.m, hookCi(Math.floor(n.s / 16)), n.s),
+      e = { ...n.e, c };
+    delete e.i;
+    delete e.mo;
+    if (sd) e.sd = sd;
+    else delete e.sd;
+    out[n.s] = e;
+  }
+  return out;
+}
+function fitCycle() {
+  ensureAudio();
+  const P = S.players.lead;
+  if (!P || !P.pat || P.mute) {
+    sgtSay('Pick a hook first, then FIT tidies it around the bassline.');
+    return;
+  }
+  P.spec = P.spec || {};
+  const cur = P.spec.fitAmt || 0,
+    next = (cur + 1) % 3;
+  if (!next) {
+    if (P.spec.fitBase) {
+      P.pat = hookPat64(P.spec.fitBase);
+      P.patB = P.pat;
+      P.kept = !!P.spec.fitKept;
+    }
+    delete P.spec.fitAmt;
+    delete P.spec.fitBase;
+    delete P.spec.fitKept;
+    sgtSay('FIT off. Your hook as written.');
+  } else {
+    const pat = fitToBassPat(P.spec.fitBase || P.pat, next);
+    if (!pat) {
+      sgtSay('This hook has no notes to fit. Pick a written hook first.');
+      return;
+    }
+    if (!P.spec.fitBase) {
+      pushHist('lead');
+      P.spec.fitBase = hookPat64(P.pat);
+      P.spec.fitKept = !!P.kept;
+    }
+    P.pat = pat;
+    P.patB = pat;
+    P.kept = true;
+    P.spec.fitAmt = next;
+    sgtSay(
+      next === 1
+        ? 'FIT GENTLE: your hook, locked to the bassline. Tap again for TIGHT, UNDO brings it back.'
+        : 'FIT TIGHT: sparser, higher, a bar of air. Your notes, tailored. Tap again for OFF.'
+    );
+  }
+  dropCache('lead');
+  dirty();
+  saveSoon();
+  if (!S.playing) start();
+  refreshWalk();
+  try {
+    drawRoll();
+  } catch (e) {
+    quiet(e);
+  }
+}
+/* GROWN: motif / rest-or-sparse / motif / bar-4 answer, onsets from bass accents,
+   chord tones strong, chord-scale passing weak, corpus contour with spice
+   (inner-16th pushes and leaps, grid near 84% not 100%). */
+function grownEv(r) {
+  const bass = (S.players.bass && S.players.bass.pat) || [],
+    bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
+    bassAt = {};
+  try {
+    dealNotes('bass', bass, null).forEach((ns, s) => {
+      if (ns.length) bassAt[s] = ns[0];
+    });
+  } catch (x) {
+    quiet(x);
+  }
+  const others = hookOthers(),
+    med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null),
+    sm =
+      S.players.hstr && S.players.hstr.pat && reached('hstr')
+        ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
+        : 76,
+    gm =
+      S.players.chank && S.players.chank.pat && reached('chank')
+        ? med(dealNotes('chank', S.players.chank.pat, null).flat())
+        : 65,
+    target = Math.max(70, Math.min(82, (sm ?? 76) + 1, (gm ?? 65) + 13));
+  const pickSteps = (b, count, motif) => {
+    if (motif) return motif.map(s => b * 16 + (s % 16));
+    const cands = [];
+    for (let s = b * 16; s < b * 16 + 16; s++) {
+      const pos = s % 16;
+      let w = r();
+      if (pos % 4 === 0 || pos % 4 === 2) w += 3;
+      if (pos === 14) w += 2.2;
+      if (pos === 15) w += 2.4;
+      if (pos % 2 === 1) w += 1.7; /* spice: records sit 84% on grid, not 100 */
+      if (bassOn.has(s)) w += 1.4;
+      if (pos === 0) w += b === 0 ? 5 : 2; /* records start phrases on step 0/4 */
+      if (pos === 4) w += 2.5;
+      cands.push([w, s]);
+    }
+    cands.sort((a, b2) => b2[0] - a[0]);
+    const chosen = [];
+    for (const [, s] of cands) {
+      if (chosen.every(c => Math.abs(s - c) >= 2)) chosen.push(s);
+      if (chosen.length >= count) break;
+    }
+    return chosen.sort((a, b2) => a - b2);
+  };
+  const motif = pickSteps(0, r() < 0.5 ? 4 : 5),
+    plan = [motif, r() < 0.4 ? [] : pickSteps(1, 2), pickSteps(2, 0, motif), pickSteps(3, r() < 0.5 ? 2 : 3)];
+  if (r() < 0.35 && plan[2].length > 2) {
+    const k = 1 + Math.floor(r() * (plan[2].length - 1));
+    plan[2][k] = Math.min(47, plan[2][k] + (r() < 0.5 ? 1 : -1));
+    plan[2] = [...new Set(plan[2])].sort((a, b) => a - b);
+  }
+  const steps = [...new Set(plan.flat())].sort((a, b) => a - b),
+    ev = [];
+  let prev = null;
+  steps.forEach((s, i) => {
+    const b = Math.floor(s / 16),
+      ci = hookCi(b),
+      { root, chord, scale } = hookChordPcs(ci),
+      strong = s % 4 === 0 || s % 4 === 2,
+      pool = strong ? chord : new Set([...chord, ...scale]),
+      last = i === steps.length - 1;
+    let best = null,
+      bs = -1e9;
+    const leapNow = prev != null && r() < 0.2;
+    for (let m = 62; m <= 88; m++) {
+      if (!pool.has(((m % 12) + 12) % 12)) continue;
+      let sc = -Math.abs(m - target) * 0.6 + r() * 1.6;
+      const pc = ((m % 12) + 12) % 12;
+      if (strong) sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc) ? 1.2 : pc === (root + 10) % 12 ? -1.2 : 0;
+      if (hookRubAt(m, s, 2, others)) sc -= 8;
+      if (prev != null) {
+        const iv = Math.abs(m - prev);
+        sc += { 0: 1.4, 1: 0.5, 2: 1.4, 3: 1.3, 4: 1, 5: 1.6, 7: 1.9, 9: 1.2, 12: 2 }[iv] ?? (iv > 12 ? -2 : 0);
+        if (leapNow && iv >= 5 && iv <= 12) sc += 3; /* spice: leap ~17% on records */
+        const bl = Object.keys(bassAt)
+          .map(Number)
+          .filter(x => x <= s)
+          .slice(-2);
+        if (bl.length === 2 && bassAt[bl[1]] !== bassAt[bl[0]] && m !== prev)
+          sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? 1 : -0.5;
+      }
+      if (last) {
+        sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? 4 : -2; /* cadence root/5 */
+        if (prev != null && m < prev) sc += 1;
+      }
+      if (sc > bs) {
+        bs = sc;
+        best = m;
+      }
+    }
+    const nxt = steps[i + 1] ?? s + 4,
+      len = Math.max(1, Math.min(s % 4 === 0 ? 2 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2), nxt - s)),
+      [c, sd] = hookCOf(best, ci, s);
+    ev.push([s, c, len, s % 4 === 0 ? 'a' : '', sd || 0]);
+    prev = best;
+  });
+  return ev;
+}
+function grownCard(used) {
+  const W = worldNow(),
+    all = SOUNDS.lead.map(x => x[0]).filter(x => ((DEAL_CUR.lead || {})[x] || 0) > -0.3),
+    free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
+    pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
+    snd = rnd(pool.length ? pool : all),
+    nm = (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1];
+  return {
+    p: 'lead',
+    rs: rint(),
+    dens: 0.45,
+    snd,
+    f: { kind: 'riff', grown: 1, hookEv: grownEv(Math.random), kn: { echo: 0.2 } },
+    title: 'GROWN',
+    sub: 'grown from this bassline · tap again to re-grow · ' + nm
+  };
+}
+function grownRegrow(c) {
+  c.f = { ...c.f, hookEv: grownEv(Math.random) };
+  c.rs = rint();
+  delete c._pv;
+  pushHist('lead');
+  applyCard(c);
+  S.players.lead.kept = true;
+  if (!S.playing) start();
+  sgtSay('GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.');
+  refreshWalk();
+}
+
+/* 8-BAR PHRASE: patterns stay 4 bars; playback's second half plays them
+   differently, seeded per groove so every pass is the same. Bars 1-4 as
+   written; bar 6 hook rests (or bar 8 answers to root/5), strings join late
+   or drop, bass turns around in bar 8. Song mode already has its blocks. */
+const PHRASE8_CACHE = new WeakMap();
+function phrase8Seed() {
+  return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
+}
+function phrase8Pat(p, pat, bar) {
+  if (!S.loop8 || !pat || bar % 8 < 4) return pat;
+  const pb = bar % 8,
+    hit = PHRASE8_CACHE.get(pat);
+  if (hit && hit.pb === pb && hit.seed === phrase8Seed()) return hit.out;
+  const seed = phrase8Seed(),
+    out = pat.slice(),
+    barOf = b => {
+      for (let s = b * 16; s < b * 16 + 16; s++) out[s] = null;
+    };
+  if (p === 'lead') {
+    if (hash01(seed + 7) < 0.55) {
+      if (pb === 5) barOf(1);
+    } else if (pb === 7) {
+      let last = -1;
+      for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
+      if (last >= 0) {
+        const c = out[last].c,
+          cand = [Math.floor(c / 4) * 4, Math.floor(c / 4) * 4 + 2, Math.floor(c / 4) * 4 + 4];
+        out[last] = { ...out[last], c: cand.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0] };
+        delete out[last].sd;
+      }
+    }
+  }
+  if (p === 'hstr') {
+    if (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6) barOf(pb - 4);
+  }
+  if (p === 'bass' && pb === 7) {
+    if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
+    if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
+  }
+  PHRASE8_CACHE.set(pat, { pb, seed, out });
+  return out;
 }
 /* ===== 48-review.js ===== */
 /* v1.494 REVIEW simplified (Wim): one preview, 1-5 stars, one comment. No blind A/B, KEEP/MAYBE/DROP, note or SCORE on screen;
@@ -48003,7 +48625,7 @@ function schedStep(t) {
   };
   x.pat = p => {
     const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
-    return track && b && b.halfShift === p ? halfShifted(L) : L;
+    return track && b && b.halfShift === p ? halfShifted(L) : track ? L : phrase8Pat(p, L, x.bar);
   };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
@@ -56620,33 +57242,83 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  /* v1.490 the one mixer, with M as the ON/OFF of the block playing now */
-  const board = el('div');
-  mixBoard(board, { song: true, redraw: () => songViewDraw() });
-  const lr = el('div', 'mixrow mstrow'),
-    ll = el('input');
-  ll.type = 'range';
-  ll.min = 0;
-  ll.max = 1;
-  ll.step = 0.01;
-  ll.value = mst('loud');
-  ll.addEventListener('input', () => {
-    ensureAudio();
-    mstSet('loud', +ll.value);
-    songViewDraw.k && 0;
-  });
-  lr.append(el('b', '', 'LOUDNESS'), ll);
-  box.append(board, lr, ...mixFeel());
+  /* v1.490 the one mixer; v1.736 under it the master: six sliders (no presets, dropped v1.703),
+     BASS/AIR/WIDTH reachable again instead of frozen at whatever an old preset left behind */
+  const board = el('div', 'mxwrap');
+  mixBoard(board, { song: true, noReset: true, redraw: () => songViewDraw() });
+  box.append(board, masterBoard());
 }
-/* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
-/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
-const MST_PRE = [
-  ['PUNCHY', { loud: 0.5, bass: 0.5, air: 0.55, width: 0.5, tape: 0.3, pump: 0.25 }],
-  ['WARM', { loud: 0.45, bass: 0.65, air: 0.35, width: 0.45, tape: 0.55, pump: 0.2 }],
-  ['CLUB', { loud: 0.68, bass: 0.68, air: 0.55, width: 0.4, tape: 0.35, pump: 0.4 }],
-  ['RADIO', { loud: 0.8, bass: 0.5, air: 0.7, width: 0.55, tape: 0.3, pump: 0.2 }],
-  ['OPEN', { loud: 0.35, bass: 0.45, air: 0.6, width: 0.65, tape: 0.15, pump: 0.15 }]
+/* MASTER: LOUDNESS, BASS, AIR, WIDTH, PUMP, GRIT (tape) and VINTAGE (vinyl, also in settings).
+   Centre is neutral on the first four; every slider shows its value and snaps to centre. */
+const MST_SLIDERS = [
+  ['loud', 'LOUDNESS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
+  ['bass', 'BASS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
+  ['air', 'AIR', v => ((v - 0.5) * 10).toFixed(1) + ' dB', 0.5],
+  ['width', 'WIDTH', v => Math.round(v * 100) + '%', 0.5],
+  ['pump', 'PUMP', v => Math.round(v * 100) + '%', 0.2],
+  ['tape', 'GRIT', v => Math.round(v * 100) + '%', 0.3],
+  ['vint', 'VINTAGE', v => Math.round(v * 100) + '%', 0.35]
 ];
+function masterBoard() {
+  const wrap = el('div', 'mstboard');
+  wrap.append(
+    el('p', 'mxlab', 'THE WHOLE TRACK'),
+    el('p', 'mstsay', 'The sound of the finished song. Centre is neutral.')
+  );
+  const grid = el('div', 'mstgrid');
+  MST_SLIDERS.forEach(([k, lab, fmt, def]) => {
+    const get = () => (k === 'vint' ? vint() : mst(k)),
+      set = v => {
+        if (k === 'vint') {
+          S.vint = v;
+          if (ctx) vinylLevel();
+          saveSoon();
+        } else mstSet(k, v);
+      },
+      c = el('label', 'mstcell' + (def === 0.5 ? ' centre' : '')),
+      top = el('span', 'msttop'),
+      val = el('span', 'mstval', fmt(get())),
+      i = el('input');
+    i.type = 'range';
+    i.min = 0;
+    i.max = 1;
+    i.step = 0.01;
+    i.value = get();
+    i.dataset.mst = k;
+    i.setAttribute('aria-label', lab);
+    i.addEventListener('input', () => {
+      ensureAudio();
+      let v = +i.value;
+      if (def === 0.5 && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
+      i.value = v;
+      set(v);
+      val.textContent = fmt(v);
+    });
+    i.addEventListener('dblclick', () => {
+      i.value = def;
+      set(def);
+      val.textContent = fmt(def);
+    });
+    top.append(el('b', '', lab), val);
+    c.append(top, i);
+    grid.append(c);
+  });
+  wrap.append(grid);
+  const foot = el('div', 'mstfoot'),
+    db = btn('', () => {
+      S.dense = S.dense === false;
+      drawDg();
+      saveSoon();
+    }),
+    drawDg = () => {
+      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
+      db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
+    };
+  drawDg();
+  foot.append(db, mxResetBtn(() => songViewDraw()));
+  wrap.append(foot);
+  return wrap;
+}
 function mst(k) {
   const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
   if (k === 'tape') return S.grit ?? 0.3;
@@ -56698,83 +57370,13 @@ function PERSIST_X() {
   ];
 }
 
-function mixFeel() {
-  const sl = (lab, get, set) => {
-    const r = el('div', 'mixrow mstrow'),
-      i = el('input');
-    i.type = 'range';
-    i.min = 0;
-    i.max = 1;
-    i.step = 0.01;
-    i.value = get();
-    i.addEventListener('input', () => {
-      ensureAudio();
-      set(+i.value);
-      saveSoon();
-    });
-    r.append(el('b', '', lab), i);
-    return r;
-  };
-  const d = el('div', 'mixrow mstrow dgrow'),
-    db = btn(S.dense === false ? 'OFF' : 'ON', () => {
-      S.dense = S.dense === false;
-      db.textContent = S.dense === false ? 'OFF' : 'ON';
-      db.className = S.dense === false ? 'mute' : 'on';
-      saveSoon();
-    });
-  db.className = S.dense === false ? 'mute' : 'on';
-  d.append(el('b', '', 'DENSITY GUARD'), el('small', 'dgh', 'max 4 parts at once'), db);
-  /* compact: three small sliders side by side */ const tri = el('div', 'mixtri');
-  [
-    [
-      'ALL PUMP',
-      () => S.pump,
-      v => {
-        S.pump = v;
-        S.pumpSet = true;
-      }
-    ],
-    [
-      'ALL GRIT',
-      () => S.grit,
-      v => {
-        S.grit = v;
-        setGrit();
-      }
-    ],
-    [
-      'VINTAGE',
-      () => vint(),
-      v => {
-        S.vint = v;
-        if (ctx) vinylLevel();
-      }
-    ]
-  ].forEach(([l, g, f]) => {
-    const c = el('label', 'mixmini'),
-      i = el('input');
-    i.type = 'range';
-    i.min = 0;
-    i.max = 1;
-    i.step = 0.01;
-    i.value = g();
-    i.addEventListener('input', () => {
-      ensureAudio();
-      f(+i.value);
-      saveSoon();
-    });
-    c.append(el('b', '', l), i);
-    tri.append(c);
-  });
-  return [tri, d];
-}
 /* ===== 60b-mixer.js ===== */
 /* ---------- v1.490 PHASE 5: ONE MIXER (Wim: the mixer as the last BUILD step in FULL) ----------
    The same board on the MIX step (FULL only, after SAMPLE IT), in the MIXER sheet and in SONG › MIX: one row per part with its name,
    the LEVEL slider and its value in dB, S (solo) and M (mute). Tap a part's name for its FILTER, GRIT and SPACE (or ECHO), each with its
-   value, under that row. Under the parts: the sound of the whole track (PUNCHY, WARM ...; the one in use is lit) and RESET (every level
-   back to 0 dB and every filter, grit and space back to how the sounds came). The band keeps playing while you mix.
-   In SONG the M is the ON/OFF of the block playing now (as before: the next block keeps its own). Samples and vocals get a row once there
+   value, under that row. Under the parts: RESET (every level back to 0 dB and every filter, grit and space back to how the sounds
+   came). No whole-track presets (dropped v1.703): the master sliders live in SONG › MIX (60-ui.js mixView). The band keeps playing.
+   In SONG the M is the ON/OFF of one named tile (the button says which; the next block keeps its own). Samples and vocals get a row once there
    is one. Never scrolls: one line per part, the knobs open for one part at a time. */
 const MXB = { open: null };
 const mxParts = () => MIXP.filter(p => (p === 'smp' ? !!SMP : p === 'vox' ? S.vox.some(v => v.buf) : true));
@@ -56886,9 +57488,10 @@ function mixBoard(box, o) {
     redraw = o.redraw || (() => mixBoard(box, o));
   box.textContent = '';
   box.classList.add('mxboard');
-  const rows = el('div', 'mxrows');
+  const rows = el('div', 'mxrows' + (song ? ' mxsong' : ''));
   mxParts().forEach(p => {
-    const r = el('div', 'mxrow' + (MXB.open === p ? ' open' : ''));
+    const mu0 = mxMuted(p, song),
+      r = el('div', 'mxrow' + (MXB.open === p ? ' open' : '') + (mu0 ? ' muted' : ''));
     r.style.setProperty('--c', COL[p] || COL.vox);
     const name = MIXL[p] || LABEL[p],
       nm = btn(name, () => {
@@ -56922,10 +57525,12 @@ function mixBoard(box, o) {
             redraw();
           })
         : el('span'),
-      mu = mxMuted(p, song),
-      m = btn(song ? (mu ? 'OFF' : 'ON') : 'M', () => mxMute(p, song, redraw));
+      mu = mu0,
+      /* v1.736 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
+      m = btn(song ? (mu ? 'OFF' : 'ON') + ' · ' + tileNameOf(S.blk) : 'M', () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
-    if (mu) m.classList.add('mxm');
+    if (song && !mu) m.classList.add('mxon');
+    else if (mu) m.classList.add('mxm');
     m.classList.add('mxmute');
     r.append(nm, lv, val, solo, m);
     rows.append(r);
@@ -56954,20 +57559,27 @@ function mixBoard(box, o) {
       rows.append(d);
     }
   });
-  const pr = el('div', 'mxpre');
-  MST_PRE.forEach(([n, V]) => {
-    const on = Object.entries(V).every(([k, x]) => Math.abs(mst(k) - x) < 0.02),
-      b = btn(n, () => {
-        ensureAudio();
-        Object.entries(V).forEach(([k, x]) => mstSet(k, x));
-        saveSoon();
-        redraw();
-      });
-    if (on) b.classList.add('on');
-    pr.append(b);
-  });
+  box.append(
+    rows,
+    el(
+      'p',
+      'mxhint',
+      song
+        ? 'ON / OFF changes only the tile named on the button. Tap a name for its knobs.'
+        : 'Tap a name for its filter, grit and space.'
+    )
+  );
+  if (!o.noReset) {
+    const rr = el('div', 'mxresetrow');
+    rr.append(mxResetBtn(redraw));
+    box.append(rr);
+  }
+  return box;
+}
+/* small, asks twice: levels and part knobs back to how the sounds came (master sliders keep theirs) */
+function mxResetBtn(redraw) {
   let sure = false;
-  const rs = btn('↺ RESET', () => {
+  const rs = btn('↺ RESET LEVELS', () => {
     if (!sure) {
       sure = true;
       rs.textContent = 'RESET ALL? TAP AGAIN';
@@ -56979,13 +57591,8 @@ function mixBoard(box, o) {
     toast('Every level at 0 dB, every sound as it came');
     redraw();
   });
-  box.append(
-    rows,
-    el('p', 'mxhint', song ? 'ON / OFF: only in ' + tileNameOf(S.blk) + ', the block playing now. Tap a name for its knobs.' : 'Tap a name for its filter, grit and space.'),
-    el('p', 'mxlab', 'THE WHOLE TRACK')
-  );
-  if (!o.noReset) box.append(row(rs));
-  return box;
+  rs.classList.add('mxreset');
+  return rs;
 }
 /* ===== 70-sheets.js ===== */
 const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
