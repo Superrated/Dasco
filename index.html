@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.754';
+const VERSION = '1.755';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -30395,7 +30395,7 @@ out: 0.72,
 L: [
 { w: 'sin', g: 0.8 },
 { w: 'tri', o: -12, g: 0.35 },
-{ w: 'fm', o: 12, fr: 2.76, fi: 1.4, fie: 3, g: 0.3 }
+{ w: 'fm', o: 12, fr: 3, fi: 1.4, fie: 3, g: 0.3 }
 ],
 cut: 7000,
 kt: 0.2,
@@ -44366,7 +44366,7 @@ for (let k = 1; k < 6 && (S.players[part].pat || []).filter(Boolean).length < 4;
 revDeal(x.seed + k * 999, PACK_BY[x.pack]);
 S.mode = 'walk';
 S.loop8 = false;
-PL.forEach(q => (S.players[q].mute = false));
+revKeepOnly(['drums', 'bass', part]);
 setSnd(part, x.snd);
 PP.cur = { id: x.id };
 }
@@ -44529,7 +44529,7 @@ btn('DONE', closeSheet)
 nav.classList.add('revnav');
 b.append(
 nav,
-el('p', 'revsay', PP.say || 'Tap NOW or WARMER to hear that side. A star moves on and plays the next.')
+el('p', 'revsay', PP.say || 'You hear drums, bass and the sound being judged. Tap NOW or WARMER to hear that side. A star moves on and plays the next.')
 );
 });
 }
