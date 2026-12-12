@@ -313,11 +313,11 @@ async def dig_a_vocal(b, url):
 
 @test
 async def first_start_and_autosave(b, url):
-    """v1.487 PHASE 3: the welcome fits the phone and sets SIMPLE or FULL (shown under tempo and key); from the first pick the groove keeps
+    """v1.487 PHASE 3: the welcome fits the phone (one FULL interface, no fake I'M NEW / I PRODUCE choice); from the first pick the groove keeps
     itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER asks twice."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];ensureAudio();const o={};
-      welcomeShow();await w(200);const W=q('#welcome');o.fit=W.scrollHeight<=W.clientHeight+1;qa('#welcome .wlch')[1].click();q('#welcome .wlgo').click();await w(100);
+      welcomeShow();await w(200);const W=q('#welcome');o.fit=W.scrollHeight<=W.clientHeight+1;o.noChoice=!qa('#welcome .wlch').length&&!W.textContent.includes('I PRODUCE');q('#welcome .wlgo').click();await w(100);
       o.full=!q('#welcome');
       const n0=crateList().length;goStep(WALK.indexOf('drums'));pickCard(S.walk.cards.drums[1]);stop();await w(8500);
       o.auto=crateList().length===n0+1&&/^Groove /.test(S.loopName)&&q('#bSave').classList.contains('saved');const auto=S.loopName;
@@ -326,9 +326,46 @@ async def first_start_and_autosave(b, url):
       newGrooveAsk();await w(100);o.ask=qa('#box button').map(x=>x.textContent).join(',')==='CANCEL,START NEW';closeSheet();
       setSheet();await w(100);const so=qa('#box button').find(x=>x.textContent==='START OVER');o.danger=so.classList.contains('danger');so.click();o.sure=so.textContent==='SURE? TAP AGAIN'&&!!q('#sheet:not([hidden])');closeSheet();
       return o}''')
-    check(r['fit'] and r['full'], f"welcome fits and sets the mode: {r}")
+    check(r['fit'] and r['full'] and r['noChoice'], f"welcome fits, no fake choice, START enters: {r}")
     check(r['auto'] and r['named'], f"autosave and naming: {r}")
     check(r['ask'] and r['danger'] and r['sure'], f"confirmations: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def honesty_batch(b, url):
+    """Honesty batch: B LIFT % really scales groove B (and ROLL B changes it), B settings save with the groove,
+    no duplicate chord-card titles, every dealt card is scored (insertions included), a failed audio autosave
+    does not claim saved, and saving a pattern lands on its piano roll."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const q=s=>document.querySelector(s);ensureAudio();const o={};
+      for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(dealFit(p)[0]);
+      const patB=()=>JSON.stringify(PL.map(p=>S.players[p].patB));
+      const lifts=[];for(const l of [0,.25,.5,.75,1]){S.bLift=l;S.bSeed=0;refreshB();lifts.push(patB())}
+      o.liftDistinct=new Set(lifts).size;o.lift0=lifts[0]===JSON.stringify(PL.map(p=>S.players[p].pat));
+      S.bLift=.5;refreshB();const r0=patB();S.bSeed=1;refreshB();o.rollHalf=patB()!==r0;
+      S.bLift=1;S.bSeed=0;refreshB();const r1=patB();S.bSeed=1;refreshB();o.rollFull=patB()!==r1;
+      S.bLift=.5;S.bSeed=3;S.bPartMode='DRUMS';S.bParts={drums:true,perc:true,bass:false,keys:false,chank:false};S.bAB='B';
+      const snap=snapshot();o.snapB=snap.bLift===.5&&snap.bSeed===3&&snap.bPartMode==='DRUMS';
+      flagsClear();grooveApply({name:'Honesty B',s:snap});
+      o.restoredB=S.bLift===.5&&S.bSeed===3&&S.bPartMode==='DRUMS'&&S.bParts&&S.bParts.drums===true&&S.bParts.bass===false;
+      o.dup=0;for(let i=0;i<80;i++){const t=dealFit('keys').map(c=>c.title);if(new Set(t).size!==t.length)o.dup++}
+      o.unscored=0;for(const p of ['lead','hstr','keys'])for(let i=0;i<40;i++)for(const c of dealFit(p))if(c._score==null)o.unscored++;
+      const realSave=grooveAudioSave;grooveAudioSave=async()=>false;
+      AUTO.on=true;AUTO.au=0;S.loopName='Honesty Audio';S.vox[0].buf={};
+      autoSaveNow();await w(400);
+      o.audioHonest=AUTO.saved===false&&q('#toast').textContent.includes('could not be kept');
+      S.vox[0].buf=null;grooveAudioSave=realSave;
+      const O=MINE_W.bass.make(false);O.ev=[[0,0,2],[8,3,2],[16,0,2]];O.n='HONESTY BASS';
+      mineLandOnRoll('bass',O);await w(200);
+      o.land=q('#sheet').hidden&&S.wTweak&&WALK[S.walk.step]==='bass'&&S.walk.cur.bass.title==='HONESTY BASS'&&!!q('#roll');
+      stop();return o}''')
+    check(r['liftDistinct'] == 5 and r['lift0'], f"B lift scales: {r}")
+    check(r['rollHalf'] and r['rollFull'], f"ROLL B changes B: {r}")
+    check(r['snapB'] and r['restoredB'], f"B settings persist: {r}")
+    check(r['dup'] == 0, f"duplicate chord titles in {r['dup']} deals")
+    check(r['unscored'] == 0, f"{r['unscored']} dealt cards unscored")
+    check(r['audioHonest'], f"autosave audio failure is honest: {r}")
+    check(r['land'], f"pattern save lands on the roll: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @skip('pending decision')

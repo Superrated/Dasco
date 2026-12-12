@@ -30,9 +30,22 @@ function flagsClear() {
   });
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
+  /* groove B belongs to the groove too; an older groove without it gets the full lift it always played */
+  S.bLift = 1;
+  S.bSeed = 0;
+  S.bParts = null;
+  S.bPartMode = 'ALL';
+  S.bAB = 'B';
+  delete S.bLiftSaved;
 }
 const SONG_KEYS = [
   ...GROOVE_FLAGS,
+  'bLift',
+  'bSeed',
+  'bParts',
+  'bPartMode',
+  'bAB',
+  'bLiftSaved',
   'smpPadPat',
   'pumpSet',
   'swingSet', /* v1.731 manual swing survives saving */
@@ -267,7 +280,10 @@ function crateSave(name) {
     crateWrite(L)
   ) {
     try {
-      grooveAudioSave(name).then(() => auSweep());
+      grooveAudioSave(name).then(ok => {
+        auSweep();
+        if (!ok) toast('Groove saved, but its loop/vocals could not be kept');
+      });
     } catch (e) {
       quiet(e);
     }

@@ -149,7 +149,8 @@ const VOX_PAD_KEYS = q => {
   }
   return o;
 };
-/* after a groove is saved: put its loop and vocals next to it */
+/* after a groove is saved: put its loop and vocals next to it. Returns true only when the audio really landed,
+   so callers never claim "saved" over a swallowed failure */
 async function grooveAudioSave(name) {
   try {
     const au = { loop: null, vox: [] };
@@ -174,12 +175,12 @@ async function grooveAudioSave(name) {
     }
     const L = crateList(),
       y = L.find(x => x.name === name);
-    if (y) {
-      y.au = au;
-      crateWrite(L);
-    }
+    if (!y) return false;
+    y.au = au;
+    return crateWrite(L);
   } catch (e) {
     quiet(e);
+    return false;
   }
 }
 /* bring a groove's loop and vocals back. A groove saved before this update has no audio list: then what is loaded stays as it is */

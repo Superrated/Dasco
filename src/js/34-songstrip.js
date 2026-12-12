@@ -117,8 +117,8 @@ function songShape() {
       const P = tilePlanAt(k, i);
       let f = blockEnergy(k);
       if (P) f = P.reduce((a, b) => a + b.parts.length + (b.hook ? 1 : 0) + (b.strings ? 1 : 0), 0) / 8;
-      /* B LIFT shows in the strip: groove B blocks stand taller as you lift them */
-      if (k === 3) f += ((S.bLift ?? 0.5) - 0.5) * 1.6;
+      /* B LIFT shows in the strip: full lift (100%, the default) is the planned height, less lift stands shorter */
+      if (k === 3) f += (((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) - 1) * 1.6;
       return f;
     });
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';

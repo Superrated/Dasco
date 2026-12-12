@@ -633,12 +633,19 @@ function blkPanel() {
   head.append(el('b', '', S.selName || B.name), lp, ed);
   const brow = el('div', 'bshead brow');
   brow.append(
-    btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => {
-      S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25;
-      refreshB();
-      saveSoon();
-      blkPanel();
-    }),
+    btn(
+      'B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%',
+      () => {
+        const steps = [1, 0.75, 0.5, 0.25, 0],
+          cur = (S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1,
+          next = steps[(steps.indexOf(cur) + 1) % steps.length];
+        if (S.bAB === 'A') S.bLiftSaved = next;
+        else S.bLift = next;
+        refreshB();
+        saveSoon();
+        blkPanel();
+      }
+    ),
     btn('B: ' + (S.bPartMode || 'ALL'), () => {
       const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
       S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
@@ -656,13 +663,13 @@ function blkPanel() {
       saveSoon();
       blkPanel();
     }),
-    btn('A/B: ' + (S.bAB || 'B'), () => {
+    btn('HEAR: ' + (S.bAB || 'B'), () => {
       if ((S.bAB || 'B') === 'B') {
-        S.bLiftSaved = S.bLift ?? 0.5;
+        S.bLiftSaved = S.bLift ?? 1;
         S.bLift = 0;
         S.bAB = 'A';
       } else {
-        S.bLift = S.bLiftSaved ?? 0.5;
+        S.bLift = S.bLiftSaved ?? 1;
         S.bAB = 'B';
       }
       refreshB();
@@ -702,7 +709,23 @@ function blkPanel() {
   });
   /* v1.723 the song's shape, real plan heights in section colours (was a rainbow bar) */
   const shape = songShape();
-  box.append(lg, shape, el('p', 'laddersay', shape.dataset.say || ''), head, el('p', 'browlab', 'GROOVE B'), brow);
+  const bSay =
+    'Your groove one notch up. LIFT is how many extra moves happen' +
+    ((S.bPartMode || 'ALL') === 'ALL'
+      ? ', in every part.'
+      : '; only ' +
+        { DRUMS: 'drums and perc', BASS: 'the bass', CHORDS: 'chords and guitar' }[S.bPartMode] +
+        ' change, the rest plays A.') +
+    ((S.bAB || 'B') === 'A' ? ' You are hearing A (no lift).' : '');
+  box.append(
+    lg,
+    shape,
+    el('p', 'laddersay', shape.dataset.say || ''),
+    head,
+    el('p', 'browlab', 'GROOVE B'),
+    brow,
+    el('p', 'bsay', bSay)
+  );
   songTilesTick();
 }
 function tileSheet() {

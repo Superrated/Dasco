@@ -1,10 +1,11 @@
 /* ---------- v1.487 PHASE 3: the first start, saving, the mode always in sight ----------
-   WELCOME (first start only): the disco ball, one line, ▶ HEAR IT (the band plays a dealt groove), I'M NEW = SIMPLE (recommended) or
-   I PRODUCE = FULL, START. HOW IT WORKS and MY GROOVES under it. It replaces the three tour pages on a first start (they stay in the MENU).
+   WELCOME (first start only): the disco ball, one line, ▶ HEAR IT (the band plays a dealt groove), START. HOW IT WORKS and MY GROOVES
+   under it. One FULL interface, no mode choice (SIMPLE removed v1.720; the fake I'M NEW / I PRODUCE cards went in the honesty batch).
+   It replaces the three tour pages on a first start (they stay in the MENU).
    AUTOSAVE: from your first card pick the groove has a name ("Groove 7") and keeps itself in MY GROOVES, a few seconds after every change
-   (when the phone is idle; its loop and vocals at most once a minute). 💾 in the top bar shows it: a check when all is kept. Tapping it
+   (when the phone is idle; its loop and vocals at most once a minute). 💾 in the top bar shows it: a check only when ALL is kept, the
+   audio included — the check waits for the audio write, and a failed audio write says so instead of checking anyway. Tapping it
    names the groove (an automatic name you replace is not kept twice).
-   THE MODE: SIMPLE or FULL under the tempo and key in the top bar (that button opens SETTINGS, where VIEW switches it).
    INSTALL: the offer to install waits until you have finished a first groove. ---------- */
 /* var: the app saves while it starts, before this file has run (AUTO is then undefined and nothing autosaves yet) */
 var AUTO = { on: false, saved: true, t: 0, au: 0 };
@@ -45,10 +46,32 @@ function autoSaveNow() {
     if (!crateWrite(L)) return;
     const hasAu = !!(SMP || S.vox.some(v => v.buf));
     if (hasAu && Date.now() - AUTO.au > 60000) {
+      /* the check waits: groove JSON alone is not "all kept" while loop/vocal audio is still writing */
       AUTO.au = Date.now();
-      grooveAudioSave(e.name)
-        .then(() => auSweep())
-        .catch(quiet);
+      AUTO.saved = false;
+      saveBtnDraw();
+      const nm = e.name;
+      grooveAudioSave(nm)
+        .then(ok => {
+          auSweep();
+          if (ok) {
+            AUTO.saved = true;
+            saveBtnDraw();
+          } else toast('Groove saved, but its loop/vocals could not be kept');
+        })
+        .catch(e2 => {
+          quiet(e2);
+          toast('Groove saved, but its loop/vocals could not be kept');
+        });
+      return;
+    }
+    if (hasAu) {
+      /* audio changed inside the once-a-minute window: not all kept yet, retry when the window opens */
+      AUTO.saved = false;
+      saveBtnDraw();
+      clearTimeout(AUTO.t);
+      AUTO.t = setTimeout(() => heavyRun(autoSaveNow), 60000 - (Date.now() - AUTO.au) + 250);
+      return;
     }
     AUTO.saved = true;
     saveBtnDraw();
@@ -84,9 +107,8 @@ function modeChip() {
 function welcomeShow() {
   const W = el('div', '');
   W.id = 'welcome';
-  let pick = 'full';
   const ball = el('canvas', 'wlball');
-  ball.width = ball.height = 160;
+  ball.width = ball.height = 220;
   const hear = el('button', 'wlhear');
   hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
   hear.addEventListener('click', () => {
@@ -106,27 +128,9 @@ function welcomeShow() {
     hear.querySelector('.wlplay').textContent = S.playing ? '■' : '▶';
     hear.classList.toggle('on', S.playing);
   };
-  const choice = (k, t, s) => {
-    const c = el('button', 'wlch');
-    c.dataset.k = k;
-    c.append(el('b', '', t), el('small', '', s), el('i', 'wlck', '✓'));
-    c.addEventListener('click', () => {
-      pick = k;
-      draw();
-    });
-    return c;
-  };
-  const cs = [
-      choice('full', 'I’M NEW', 'safe choices, everything fits'),
-      choice('full', 'I PRODUCE', 'every knob, every option')
-    ],
-    go = btn('', () => done(), 'gold wlgo');
-  const draw = () => {
-    cs.forEach(c => c.classList.toggle('on', c.dataset.k === pick));
-    go.textContent = 'START ▸';
-  };
+  const go = btn('START ▸', () => done(), 'gold wlgo');
   const done = then => {
-    setView(pick);
+    setView('full');
     tourDone();
     W.remove();
     cancelAnimationFrame(raf);
@@ -147,22 +151,20 @@ function welcomeShow() {
     ball,
     top,
     hear,
-    ...cs,
     go,
     row(
       btn('HOW IT WORKS', () => done(() => tourSheet(0))),
       btn('MY GROOVES', () => done(() => libSheet('grooves')))
     )
   );
-  draw();
   document.body.append(W);
   let raf = 0;
   const g = ball.getContext('2d'),
     t0 = performance.now();
   const spin = now => {
-    g.clearRect(0, 0, 160, 160);
+    g.clearRect(0, 0, 220, 220);
     try {
-      drawDiscoBall(g, 80, 80, 66, ((now - t0) / 1000) * 0.8, 16);
+      drawDiscoBall(g, 110, 110, 92, ((now - t0) / 1000) * 0.8, 16);
     } catch (e) {
       quiet(e);
     }

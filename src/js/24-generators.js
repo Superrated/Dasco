@@ -956,56 +956,67 @@ function mutSeed(seed, a, r) {
 }
 /* v1.430 GROOVE B is written from A, one notch up, so it sounds like the same band lifting rather than a different one: the hats open on the
    offbeats and fill in the 16ths, the percussion answers on the last 16th of each beat, the bass pops up an octave on empty offbeats, the chord
-   on the 1 of bars 2 and 4 is pushed a 16th early, the guitar digs in a little. The hook and the strings stay as they are (their own variety lives in the song) */
+   on the 1 of bars 2 and 4 is pushed a 16th early, the guitar digs in a little. The hook and the strings stay as they are (their own variety lives in the song).
+   Honesty batch: B LIFT % is the fraction of those moves that happen (it used to be a label: every % above 0 gave the same B, while the song
+   strip drew it taller). 100% is the old full lift and stays the default, so existing grooves sound the same; lower % keeps fewer moves.
+   ROLL B (bSeed) picks WHICH moves and their variants, so it changes B at every % — it used to do nothing for these five parts. */
+const bRank = (step, seed, salt) => {
+  let h = (Math.imul(step + 1, 2654435761) ^ Math.imul((seed || 0) + 1, 40503) ^ Math.imul(salt, 97)) >>> 0;
+  h ^= h >> 13;
+  h = Math.imul(h, 1274126177) >>> 0;
+  return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+};
 const B_LIFT = {
-  drums: A =>
+  drums: (A, lift, seed) =>
     A.map((e, s) => {
       const x = { ...(e || {}) };
-      if (s % 4 === 2 && !x.sn && !x.cl) {
-        x.oh = Math.max(x.oh || 0, 0.82);
+      if (s % 4 === 2 && !x.sn && !x.cl && bRank(s, seed, 1) < lift) {
+        x.oh = Math.max(x.oh || 0, 0.55 + 0.27 * lift);
         delete x.ch;
-      } else if (s % 2 === 1 && !x.ch && !x.oh) x.ch = 0.42;
+      } else if (s % 2 === 1 && !x.ch && !x.oh && bRank(s, seed, 2) < lift) x.ch = 0.3 + 0.12 * lift;
       return x;
     }),
-  perc: A =>
+  perc: (A, lift, seed) =>
     A.map((e, s) => {
       const x = { ...(e || {}) };
-      if (s % 4 === 3 && !Object.keys(x).length) x[s % 8 === 7 ? 'lo' : 'hi'] = 0.62;
+      if (s % 4 === 3 && !Object.keys(x).length && bRank(s, seed, 3) < lift)
+        x[(s % 8 === 7) !== !!(seed % 2) ? 'lo' : 'hi'] = 0.45 + 0.17 * lift;
       return x;
     }),
-  bass: A =>
+  bass: (A, lift, seed) =>
     A.map((e, s) => {
       if (e) return e;
       const pv = A[(s + A.length - 1) % A.length],
         lp = A[(s + A.length - 2) % A.length];
-      return s % 4 === 2 && s % 16 >= 8 && !(pv && pv.len > 1) && !(lp && lp.len > 2)
-        ? { tone: 'o', len: 1, v: 0.72 }
+      return s % 4 === 2 && s % 16 >= 8 && !(pv && pv.len > 1) && !(lp && lp.len > 2) && bRank(s, seed, 4) < lift
+        ? { tone: 'o', len: 1, v: 0.55 + 0.17 * lift }
         : null;
     }),
-  keys: A => {
+  keys: (A, lift, seed) => {
     const B = A.slice();
-    [16, 48].forEach(s => {
-      if (B[s] && !B[s - 1] && !B[s - 2]) {
+    (seed % 2 ? [32, 48] : [16, 48]).forEach((s, i) => {
+      if (B[s] && !B[s - 1] && !B[s - 2] && lift > (i ? 0.5 : 0)) {
         B[s - 1] = { ...B[s], len: (B[s].len || 1) + 1 };
         B[s] = null;
       }
     });
     return B;
   },
-  chank: A => A.map(e => (e && e.v ? { ...e, v: Math.min(1, e.v * 1.08) } : e))
+  chank: (A, lift) => A.map(e => (e && e.v ? { ...e, v: Math.min(1, e.v * (1 + 0.08 * lift)) } : e))
 };
 function makeB(p) {
-  const P = S.players[p];
-  if ((S.bLift ?? 0.5) < 0.05) return P.pat;
+  const P = S.players[p],
+    lift = S.bLift ?? 1;
+  if (lift < 0.05) return P.pat;
   if (S.bParts && S.bParts[p] === false) return P.pat;
   if (P.kept) return P.pat;
-  if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat);
+  if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat, lift, S.bSeed || 0);
   if (p === 'lead' || p === 'hstr') return P.pat;
   const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
   const cand = GEN[p](mutSeed(S.seed, 0.35, rng(P.rs + 7 + (S.bSeed || 0) * 101)), dens, rng(P.rs + 13)),
     r = rng(P.rs + 29);
   if (p === 'drums' || p === 'chank') return cand; /* a whole different beat / strum for B */
-  return P.pat.map((e, s) => (r() < 0.45 ? cand[s] : e));
+  return P.pat.map((e, s) => (r() < 0.45 * lift ? cand[s] : e));
 }
 function refreshB() {
   PL.forEach(p => {

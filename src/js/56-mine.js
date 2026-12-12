@@ -80,6 +80,29 @@ function mineTweak(p) {
   const t = bandTip(p) || sgtHint(p) || tweakLine(p);
   if (t) sgtSay(t);
 }
+/* Saving a pattern lands on that layer's tweak screen, piano roll showing the pattern just saved (Wim).
+   Explicit, not "close sheets and hope": the saved pattern is applied, the walk step is set to its layer,
+   and the roll is drawn with it in the groove. */
+function mineLandOnRoll(p, O) {
+  closeSheet();
+  try {
+    if (O && mineNotes(O) && MINE_W[p]) MINE_W[p].apply(O);
+  } catch (e) {
+    quiet(e);
+  }
+  const i = WALK.indexOf(p);
+  if (i >= 0) S.walk.step = i;
+  S.mode = 'walk';
+  S.wTweak = true;
+  refresh();
+  refreshWalk();
+  try {
+    if (typeof sizeRoll === 'function') sizeRoll();
+    if (typeof drawRoll === 'function') drawRoll();
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (chord rhythms you saved earlier stay under MY OWN) */
 const mineCanWrite = p => !!MINE_W[p];
 let MINE_BACK = null,
@@ -1521,8 +1544,11 @@ function mineWrite(b, p) {
             ) {
               const n = O.n,
                 kept = mineNotes(O) > 0;
-              closeSheet();
-              refreshWalk();
+              if (kept) mineLandOnRoll(p, O);
+              else {
+                closeSheet();
+                refreshWalk();
+              }
               if (kept) sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
             } else mineNameSheet(p, O);
           },
@@ -2394,8 +2420,8 @@ function mineNameSheet(p, O, back) {
               mineSheet(p, 'own');
               return;
             }
-            closeSheet();
-            closeSheet(); refreshWalk(); toast('Saved — pattern in your groove');
+            mineLandOnRoll(p, O);
+            toast('Saved — pattern in your groove');
             sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
           },
           'gold'
