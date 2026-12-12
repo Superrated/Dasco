@@ -6168,9 +6168,7 @@ header #bMenu {
   justify-content: center;
   box-shadow: inset 0 4px 0 var(--c), 0 0 0 2px #e9b949;
 }
-.wcard.wsing b {
-  font-size: 34px;
-}
+.wcard.wsing b { font-size: inherit; }
 .wcard.wvmore {
   grid-column: 1 / -1;
 }
@@ -6189,9 +6187,7 @@ header #bMenu {
   text-align: center;
   min-height: 2.6em;
 }
-#wcards:not(:has(.wvmore.on)) .wcard.wsing {
-  grid-row: span 3;
-}
+#wcards:not(:has(.wvmore.on)) .wcard.wsing { grid-row: auto; }
 /* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
 .wcard.wvfile,
 .wcard.wvskip {
