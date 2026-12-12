@@ -1503,7 +1503,7 @@ function mineWrite(b, p) {
           },
           lp ? 'on' : ''
         ),
-        btn('🔊 SOUND', () => sndSheet(p)), btn('✨ MAGIC', () => { if (O.ev) O.ev = O.ev.map(e => Math.random() < 0.2 ? [e[0], Math.max(0, Math.min(7, e[1] + (Math.random() < 0.5 ? -1 : 1))), e[2], e[3]] : e); commit(); toast('Magic variation'); }),
+        btn('🔊 SOUND', () => sndSheet(p)), btn('🎤 HUM', () => humSheet(p === 'bass' ? 'bass' : 'lead')), btn('✨ MAGIC', () => { if (O.ev) O.ev = O.ev.map(e => Math.random() < 0.2 ? [e[0], Math.max(0, Math.min(7, e[1] + (Math.random() < 0.5 ? -1 : 1))), e[2], e[3]] : e); commit(); toast('Magic variation'); }),
         btn(
           'DONE',
           () => {
