@@ -680,6 +680,30 @@ async def review_never_disturbs_the_groove(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def patch_preview_isolates_the_judged_part(b, url):
+    """v1.755 PATCH PREVIEW fix (Wim on item 1: 'didnt hear things'): ppSetup keeps REVIEW's stripped bed -
+    drums + bass + the judged part only, for a string item (hstr) and a hook item (lead) alike; leaving the
+    sheet restores the take (mutes included). The kalimba tine ratio is an integer (the v1.151 DX BELL rule
+    for bell sounds) after the old 2.76 measured inharmonic sidebands at 3.52x/7.51x on a dealt stab."""
+    pg = await page(b, url, 360, 740)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      ensureAudio();const G=perfGroove(0,PACKS[0]);grooveApply(G);S.mode='walk';
+      const before=JSON.stringify(PL.map(p=>S.players[p].mute));
+      patchPrevSheet();await w(200);
+      const live=()=>PL.filter(p=>!S.players[p].mute);
+      ppSetup(PATCH_PREV[0]);o.str=live();
+      ppSetup(PATCH_PREV.find(x=>x.kind==='hook'));o.hook=live();
+      o.kal=HOOK2.kalimba.L.every(l=>l.w!=='fm'||Number.isInteger(l.fr));
+      closeSheet();await w(400);
+      o.back=JSON.stringify(PL.map(p=>S.players[p].mute))===before;
+      return o}''')
+    check(r['str'] == ['drums', 'bass', 'hstr'], f"string item bed: {r}")
+    check(r['hook'] == ['drums', 'bass', 'lead'], f"hook item bed: {r}")
+    check(r['kal'], 'kalimba FM ratio not an integer')
+    check(r['back'], f"mutes not restored on close: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def sgt_hints_point_at_real_buttons(b, url):
     """v1.023 Sgt. Groove's hints: every hint names a button that is really on its layer (cards or tweak view), a hint makes that button glow,
     the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""

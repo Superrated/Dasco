@@ -121,7 +121,10 @@ function ppSetup(x) {
     revDeal(x.seed + k * 999, PACK_BY[x.pack]);
   S.mode = 'walk';
   S.loop8 = false;
-  PL.forEach(q => (S.players[q].mute = false));
+  /* v1.755 (Wim on item 1: 'didnt hear things'): a full groove buries the pad being judged - same stripped bed as
+     REVIEW's ctx mode (revKeepOnly): drums + bass + the judged part, everything else muted. Leaving the sheet
+     restores the take (ppClosed -> revClosed), mutes included, exactly like a REVIEW item. */
+  revKeepOnly(['drums', 'bass', part]);
   setSnd(part, x.snd);
   PP.cur = { id: x.id };
 }
@@ -288,7 +291,7 @@ function ppDraw() {
     nav.classList.add('revnav');
     b.append(
       nav,
-      el('p', 'revsay', PP.say || 'Tap NOW or WARMER to hear that side. A star moves on and plays the next.')
+      el('p', 'revsay', PP.say || 'You hear drums, bass and the sound being judged. Tap NOW or WARMER to hear that side. A star moves on and plays the next.')
     );
   });
 }

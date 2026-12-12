@@ -1003,9 +1003,13 @@ const HOOK2 = {
     L: [
       { w: 'sin', g: 0.8 },
       { w: 'tri', o: -12, g: 0.35 },
-      { w: 'fm', o: 12, fr: 2.76, fi: 1.4, fie: 3, g: 0.3 }
+      { w: 'fm', o: 12, fr: 3, fi: 1.4, fie: 3, g: 0.3 }
     ],
     /* v1.324 reimagined: triangle body an octave down, tine rings longer */
+    /* v1.755 (Wim, PATCH PREVIEW item 1: 'the bells or kalimba were out of tune'): the tine ratio was 2.76, whose
+       sidebands land at 3.52x/7.51x the fundamental - measured -24 dB on a dealt stab, inharmonic against everything.
+       Same fix as DX BELL v1.151: integer ratio 3, sidebands land on the 4x/8x harmonics (A/B render: 7.51x -24 -> -50 dB,
+       8x -48 -> -28 dB; notes always followed the key - chord-tone stabs, this was the ring, not the pitch) */
     cut: 7000,
     kt: 0.2,
     drv: 0.15,
