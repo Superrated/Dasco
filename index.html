@@ -18665,7 +18665,7 @@ form: 'dj'
 },
 {
 id: 'rink',
-end: 'cold'  ,
+end: 'fade'  ,
 x: {
 moves: { gap: 1, rev: 1, throw: 'hook', move: 'percJoin' },
 epic: { noRiser: 1, roll: 'conga', stab4: 1, swell: 1 },
@@ -40876,6 +40876,7 @@ steps = full
 if (!steps.includes(b * 16)) steps.unshift(b * 16);
 steps.slice(0, full ? 9 : 5).forEach((s, i) => {
 let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
+if (m < 65 && ladder.includes(m + 12)) m += 12;
 if (hookRubAt(m, s, 1, others)) {
 const alt = ladder.find(x => Math.abs(x - m) <= 4 && !hookRubAt(x, s, 1, others));
 if (alt != null) m = alt;
@@ -40983,6 +40984,11 @@ len = Math.max(1, Math.min(s % 4 === 0 ? 2 + Math.floor(r() * 3) : 1 + Math.floo
 [c, sd] = hookCOf(best, ci, s);
 ev.push([s, c, len, s % 4 === 0 ? 'a' : '', sd || 0]);
 prev = best;
+});
+const pitchOf = e => hookPitchOf({ c: e[1], sd: e[4] }, hookCi(Math.floor(e[0] / 16)), e[0] % 16),
+top = Math.max(...ev.map(pitchOf));
+ev.forEach(e => {
+if (pitchOf(e) === top) e[3] = '';
 });
 return ev;
 }
