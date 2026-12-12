@@ -369,6 +369,41 @@ const TONIGHT = [
     seed: 4107,
     pack: 'philly',
     p3: 1
+  },
+  /* the bass batch (v1.754): the rewritten cards cannot be A/B'd (the library itself changed),
+     but the three behaviour changes can — world vote, generated approaches, bar-8 ending */
+  {
+    id: 'wgate-philly',
+    g: 'BASS',
+    t: 'WORLD-GATED BASS · PHILLY',
+    q: 'The sound world votes on the bass style — same seed without the vote: does philly bounce more?',
+    kind: 'wgate',
+    sides: [true, false],
+    seed: 4108,
+    pack: 'philly',
+    p3: 1
+  },
+  {
+    id: 'appr-bass',
+    g: 'BASS',
+    t: 'BASS APPROACHES',
+    q: 'Chromatic approaches into the next root at the bar ends — does the bass walk like the records, or is it fuss?',
+    kind: 'appr',
+    sides: [true, false],
+    seed: 4109,
+    pack: 'philly',
+    p3: 1
+  },
+  {
+    id: 'bar8-ending',
+    g: 'BASS',
+    t: 'LOOP 8 · BAR-8 ENDING',
+    q: "Bar 8 doubles the card's own approach — a livelier second pass, or too much walking?",
+    kind: 'bar8',
+    sides: [true, false],
+    seed: 4202,
+    pack: 'rink',
+    p3: 1
   }
 ];
 const TN_SIDE = {
@@ -389,7 +424,10 @@ const TN_SIDE = {
   drums: v => (v ? 'CALIBRATED' : 'OLD POCKET'),
   curate: v => (v ? 'CURATION ON' : 'CURATION OFF'),
   quota: v => (v ? 'MELODY KEPT' : 'NO GUARANTEE'),
-  levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF')
+  levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF'),
+  wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
+  appr: v => (v ? 'APPROACHES ON' : 'APPROACHES OFF'),
+  bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -407,6 +445,9 @@ function tnResetAB() {
   QUOTA_OFF = false;
   DRUM_OLD = false;
   LVL_OFF = false;
+  WGATE_OFF = false;
+  APPR_OFF = false;
+  BAR8_OLD = false;
 }
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
@@ -414,6 +455,7 @@ function tnSetup(x) {
   /* deal-time A/Bs: the flag must be set before the deal reads it */
   if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   revDeal(x.seed, PACK_BY[x.pack]);
   if (x.kind === 'drums') S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
   /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
@@ -506,10 +548,18 @@ function tnApply(x, side) {
     /* the whole drummer table is read live by the sequencer (feel, swing, ghosts),
        so the pocket switches on the playing groove, like-for-like */
     DRUM_OLD = !v;
-  } else if (x.kind === 'curate' || x.kind === 'quota') {
+  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
+  } else if (x.kind === 'appr') {
+    /* bassApproach reads the flag live at every bar end, so the pocket switches on the playing groove */
+    APPR_OFF = !v;
+  } else if (x.kind === 'bar8') {
+    /* both sides loop 8; the flag picks which bar-8 ending phrase8Pat builds (dropCache: its cache ignores flags) */
+    S.loop8 = true;
+    BAR8_OLD = !v;
+    dropCache('bass');
   }
   dirty();
 }
@@ -517,7 +567,7 @@ function tnPlay(x, side) {
   ensureAudio();
   TN.side = side;
   const live =
-    S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && !['moves', 'curate', 'quota', 'levels'].includes(x.kind);
+    S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && !['moves', 'curate', 'quota', 'levels', 'wgate'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {

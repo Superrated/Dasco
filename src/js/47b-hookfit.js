@@ -657,6 +657,8 @@ function grownRegrow(c) {
    differently, seeded per groove so every pass is the same. Bars 1-4 as
    written; bar 6 hook rests (or bar 8 answers to root/5), strings join late
    or drop, bass turns around in bar 8. Song mode already has its blocks. */
+/* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = bar 8 keeps the pre-batch plain fill */
+let BAR8_OLD = false;
 const PHRASE8_CACHE = new WeakMap();
 function phrase8Seed() {
   return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
@@ -708,8 +710,23 @@ function phrase8Pat(p, pat, bar) {
     if (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6) barOf(pb - 4);
   }
   if (p === 'bass' && pb === 7) {
-    if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
-    if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
+    /* v1.754 bass batch: bar 8 varies ONLY its ending, built from the card's own approach material (on the records
+       62% of main loops are 8 bars and bar 8 differs from bar 4 in 85% of them). The usual card ends bar 4 with an
+       approach at step 63; bar 8 doubles it — step 62 takes the same approach from twice as far out, landing on the
+       card's own step-63 approach — so the second pass walks further home. A plain note at 62 gives way; an accent,
+       an approach or a ghost never does. A card with no approach in its last bar keeps the older plain fill */
+    const ap63 = out[63] && out[63].ap != null ? out[63] : null,
+      o62 = out[62];
+    if (BAR8_OLD) {
+      /* the pre-batch ending, kept reachable for the TONIGHT A/B: fill an empty 62/63, never touch the card's own */
+      if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
+      if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
+    } else if (ap63 && (!o62 || (o62.ap == null && !o62.acc && !o62.ghost)))
+      out[62] = { ap: ap63.ap, dir: (ap63.dir || -1) * 2, len: 1, v: 0.85 };
+    else if (!out.some((e, i) => e && e.ap != null && i >= 56 && i < 64)) {
+      if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
+      if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
+    }
   }
   PHRASE8_CACHE.set(pat, { pb, seed, out });
   return out;

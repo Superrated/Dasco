@@ -1161,6 +1161,36 @@ function breakMel(x) {
     [S.hookTone, S.hookEvery, S.hkVelMul] = keep;
   }
 }
+/* v1.754 bass batch: INTERNAL APPROACHES. On the records, 37-68% of root changes carry a chromatic approach in
+   the last beat of the bar, the last approach note two steps before the barline (step 14), about 60% from below;
+   the written cards only ever approach at the loop point (step 63). So at a root change, about 45% of bars get a
+   step-14 approach here, at play time, where the true chords are known: a one-step passing note into the next
+   root, never held, so it cannot rub. Seeded by the card (rs) and the bar's place in the phrase — the same bar
+   gets the same approach every pass. A line you wrote yourself is never touched (FIX NOTES rule), a bar the card
+   already walks or approaches is left alone, and the verse-B vamp, the bass lock and BASS ANSWER keep their bars */
+/* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = no generated approaches, the pre-batch bass */
+let APPR_OFF = false;
+function bassApproach(x, occ) {
+  if (APPR_OFF || x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
+  if (x.track && x.b && x.b.bassLock) return false;
+  const sp = S.players.bass && S.players.bass.spec;
+  if (sp && (sp.own || sp.ownN)) return false;
+  if (!CH[x.ci] || !CH[x.nci] || CH[x.ci].off === CH[x.nci].off) return false;
+  const B = x.pat('bass'),
+    b0 = x.s - x.bs;
+  if ((B[b0 + 12] && B[b0 + 13] && B[b0 + 14]) || [12, 13, 14, 15].some(k => B[b0 + k] && B[b0 + k].ap != null)) return false;
+  const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
+  if (hash01(salt) >= 0.45) return false;
+  if (occ && (occ.acc || occ.ap != null || occ.ghost || (occ.len || 1) > 1)) return false;
+  bassNote(
+    x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0),
+    bassRoot(x.nci) + (hash01(salt + 3) < 0.6 ? -1 : 1) + 12 * kn('bass', 'oct', 0),
+    x.d * 0.9 * kn('bass', 'len', 1),
+    { len: 1, tone: '0', v: 0.7 }
+  );
+  return true;
+}
+
 const PLAY = {
   drums(x) {
     if (smpOn()) {
@@ -1377,6 +1407,9 @@ const PLAY = {
           );
       }
     }
+    /* v1.754 internal approaches (bassApproach above): fills an empty step 14 at a root change, or takes the step
+       over from a plain short note; an accent, an approach or a ghost there is always left as written */
+    if (bassApproach(x, e)) return;
     if (!e) return;
     /* v1.215 BASS ANSWERS THE HOOK (an option on the bass, off by default): while the hook plays a note, the bass keeps only its notes on the beat
        and rests between them; in the hook's gaps it plays its full line, so the two take turns */

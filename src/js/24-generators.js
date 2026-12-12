@@ -103,11 +103,15 @@ const GEN = {
     return p;
   },
   bass(seed, d, r) {
-    const lib = BASS_LIB[bassStyle()] || BASS_LIB.chic,
+    const st = bassStyle(),
+      lib = BASS_LIB[st] || BASS_LIB.chic,
       sp = spec('bass');
-    const line =
-      sp && sp.own ? sp.own : sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(bassStyle(), r)];
-    /* v0.216: sp.own = a line you wrote */ return parseBass(line, d);
+    const line = sp && sp.own ? sp.own : sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(st, r)];
+    /* v1.754 bass batch: italo and bounce lines deal at 10.5-16 notes a bar against record worlds of about 8.7 (italo)
+       and 6 (garage); a style ceiling in parseBass thins the plainest inner 16ths back toward the record density.
+       A line you wrote yourself (sp.own) is never thinned */
+    const ceil = !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
+    /* v0.216: sp.own = a line you wrote */ return parseBass(line, d, ceil);
   },
   chank(seed, d, r) {
     /* v1.462 made from the bassline (see dealFit) */
@@ -560,7 +564,7 @@ function evLoop(ev, bars) {
 }
 const VEL_GAIN = [0.35, 0.6, 0.9, 1.15],
   VEL_NAME = ['GHOST', 'SOFT', 'MID', 'ACCENT'];
-function parseBass(line, d) {
+function parseBass(line, d, ceil) {
   const toks = line.split(',').map(t => t.trim().split(' ')),
     N = toks.some(t => +t[0] >= 32) ? 64 : 32,
     p = Array(N).fill(null);
@@ -593,6 +597,24 @@ function parseBass(line, d) {
     if (d < 0.3 && !e.acc && s % 4 !== 0) return;
     if (s >= 0 && s < N) p[s] = e;
   });
+  /* v1.754 style density ceiling (GEN.bass passes it for italo/bounce): a bar over the ceiling loses its plainest
+     notes first — inner 16ths, then offbeat 8ths, last in the bar first. Accents, approaches, ghosts and beat
+     notes are never dropped, so the line keeps its shape; deterministic, no rng */
+  if (ceil)
+    for (let b0 = 0; b0 < N; b0 += 16) {
+      let c = 0;
+      for (let s = b0; s < b0 + 16; s++) if (p[s]) c++;
+      const drop = s => {
+        const e = p[s];
+        if (e && !e.acc && e.ap == null && !e.ghost && s % 4 !== 0) {
+          p[s] = null;
+          return 1;
+        }
+        return 0;
+      };
+      for (let s = b0 + 15; s >= b0 && c > ceil; s -= 2) c -= drop(s);
+      for (let s = b0 + 14; s >= b0 && c > ceil; s -= 4) c -= drop(s);
+    }
   return p;
 }
 /* bass tone letter -> semitones above the chord root */

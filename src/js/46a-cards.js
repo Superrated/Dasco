@@ -953,9 +953,12 @@ function card(p, free) {
     c.sub = 'on a ' + sn(c.snd);
   } else if (p === 'bass') {
     const wst = () => {
-        let t = Math.random() * BASS_STYLES.reduce((a, s) => a + BASS_TIER[s], 0);
+        /* v1.754 bass batch: the sound world votes on the style (BASS_WORLD bends BASS_TIER); no world, no vote */
+        const wf = typeof BASS_WORLD !== 'undefined' && !WGATE_OFF ? BASS_WORLD[worldId()] : null,
+          wOf = s => BASS_TIER[s] * (wf ? wf[s] || 1 : 1);
+        let t = Math.random() * BASS_STYLES.reduce((a, s) => a + wOf(s), 0);
         for (const s of BASS_STYLES) {
-          t -= BASS_TIER[s];
+          t -= wOf(s);
           if (t < 0) return s;
         }
         return 'chic';

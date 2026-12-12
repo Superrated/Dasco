@@ -1160,7 +1160,7 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT (dev): 26 items (16 + 10 CHORDS & PACKS), every side sets up and plays on its seeded groove,
+    """TONIGHT (dev): 36 items (16 + 10 CHORDS & PACKS + 7 since v1.742 + 3 bass batch), every side sets up and plays on its seeded groove,
     a star saves + advances + auto-plays, resume lands on the first unrated,
     COPY text carries stars/comments, leaving puts the groove back, fits 390+360."""
     pg = await page(b, url)
@@ -1198,7 +1198,7 @@ async def tonight_listening_queue(b, url):
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
       tonightSheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    check(r['n'] == 26 and r['q'], f"queue: {r['n']} {r['q']}")
+    check(r['n'] == 36 and r['q'], f"queue: {r['n']} {r['q']}")
     check(r['oldResume'] == 1 and 'old rating' in r['oldText'] and 'CHORDS & PACKS' in r['oldText'], 'old ratings survive the append')
     check(all(v for k, v in r['audit'].items() if ':' in k), f"prog sides set their chords: {r['audit']}")
     check(r['audit']['slash0'] == [0, 0] and any(r['audit']['slash1']), f"slash bass sounds: {r['audit']}")

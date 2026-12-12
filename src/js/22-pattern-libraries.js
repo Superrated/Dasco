@@ -195,14 +195,16 @@ const BASS_LIB = {
     '0 0 2 A,2 0 1 5,4 0 2 A,8 o 1,14 5 1,18 0 1 5,20 o 1 q,26 5 1,30 <0 1,32 0 2 A,34 0 1 5,36 0 2 A,40 o 1,46 5 1,50 0 1 5,54 3 1,56 4 1,58 5 1 /,60 6 1,62 <<0 1,63 <0 1',
     '0 0 2 A,2 o 1 5,6 o 1 5,8 0 2 A,12 3 2 A,16 0 2 A,18 o 1 5,22 5 1,24 4 2 A,30 ^0 1,32 0 2 A,34 o 1 5,38 o 1 5,40 0 2 A,44 3 2 A,48 0 2 A,50 o 1 5,54 5 1,56 4 1 A,57 x,58 3 1,59 2 1,60 0 1 A,61 x,62 <<0 1,63 <0 1',
     '0 0 2 A,3 0 1,6 o 1,10 5 1,14 o 1,16 0 2 A,19 0 1,22 o 1,26 b 2 A,29 5 1,32 0 2 A,35 0 1,38 o 1,42 5 1,46 o 1,48 0 2 A,51 0 1,54 o 1,56 0 1 A,57 o 1,58 5 1,59 b 1,60 5 1,61 x,62 <0 1,63 0 1 An',
-    '0 0 2 A,3 o 1,6 0 1,8 5 2 A,13 b 1,16 0 2 A,19 o 1,22 0 1,24 3 2 A,30 o 1,32 0 2 A,35 o 1,38 0 1,40 5 2 A,45 b 1,48 0 2 A,51 o 1,54 0 1,56 5 1 A,58 b 1,59 o 1,60 x,61 5 1,62 4 1,63 <0 1',
+    /* v1.754 bass batch: the scatter card of the default deck (grid 64%, jumps 2.5/bar vs classic main-bar 0.23); rewritten on the 8th grid (grid 78%, jumps 1.0/bar) */
+    '0 0 2 A,3 0 1,6 o 1,10 5 1,14 b 1,16 0 2 A,19 0 1,22 o 1,26 3 1,30 5 1,32 0 2 A,35 0 1,38 o 1,42 5 1,46 b 1,48 0 2 A,51 0 1,54 o 1,56 5 1,58 3 1,60 b 1,62 5 1,63 <0 1',
     '0 0 2 A,2 0 1,4 o 1 p,10 o 1 p,13 5 1,16 0 2 A,18 0 1,20 o 1 p,26 o 1 p,29 4 1,32 0 2 A,34 0 1,36 o 1 p,42 o 1 p,45 5 1,48 0 2 A,50 0 1,52 o 1 p,56 b 1 A,57 x,58 5 1,59 o 1 p,60 5 1,61 3 1,62 2 1,63 <0 1',
     '0 0 2 A,3 0 1,5 o 1,10 0 2 A,14 b 1,16 0 2 A,19 0 1,21 o 1,26 3 2 A,30 o 1,32 0 2 A,35 0 1,37 o 1,42 0 2 A,46 b 1,48 0 2 A,51 0 1,53 o 1,56 b 1 A,57 o 1,58 x,59 5 1,60 4 1,61 x,62 <0 1,63 0 1 An'
   ],
   funk: [
     '0 0 3 A,7 o 2 A,10 5 2,12 b 3,16 0 3 A,23 o 2 A,26 4 2,28 5 3,32 0 3 A,39 o 2 A,42 5 2,44 b 3,48 0 3 A,55 o 2 A,58 5 1,59 x,60 b 1,61 5 1,62 4 1,63 <0 1',
     '0 0 2 A,3 0 1 q,6 b 4 A/,10 o 2,12 5 4,16 0 2 A,19 0 1 q,22 b 4 A/,26 o 2,30 <0 2,32 0 2 A,35 0 1 q,38 b 4 A/,42 o 2,44 5 4,48 0 2 A,51 0 1 q,54 b 2 A/,56 o 1,58 5 1,59 x,60 3 2,62 <<0 1,63 <0 1',
-    '0 l 1 A,1 o 1 p,4 o 1 p,9 o 1 p,12 o 1 p,16 l 1 A,17 o 1 p,20 o 1 p,25 o 1 p,30 3 1,32 l 1 A,33 o 1 p,36 o 1 p,41 o 1 p,44 o 1 p,48 l 1 A,49 o 1 p,52 o 1 p,56 l 1 A,57 o 1 p,58 x,59 5 1,60 o 1 p,61 b 1,62 5 1,63 <0 1',
+    /* v1.754 bass batch: was an octave-pulse line in the funk deck (octave notes 58%, root 19%); rewritten to classic/funk grammar (root family 48%, one pop per bar) */
+    '0 0 2 A,3 5 1,6 o 1 p,11 0 1,14 b 1,16 0 2 A,19 3 1,22 o 1 p,27 5 1,30 b 1,32 0 2 A,35 0 1,38 o 1 p,43 3 1,46 5 1,48 0 2 A,51 0 1,54 o 1,56 x,57 3 1,58 4 1,59 5 1,60 b 1,62 o 1,63 <0 1',
     '0 0 2 A,3 0 1,6 o 1,11 5 1,14 3 1,16 0 2 A,19 0 1,22 o 1,27 4 1,30 3 1,32 0 2 A,35 0 1,38 o 1,43 5 1,46 3 1,48 0 2 A,51 0 1,54 o 1,56 x,57 0 1,58 o 1 A,59 x,60 5 1,61 4 1,62 3 1,63 <0 1',
     '0 0 2 A,3 o 1 6,7 m 1 /,8 3 2 A,14 5 1,16 0 2 A,19 o 1 6,23 m 1 /,24 3 2 A,30 <0 1,32 0 2 A,35 o 1 6,39 m 1 /,40 3 2 A,46 5 1,48 0 2 A,51 o 1 6,55 m 1 /,56 3 1 A,58 5 1,59 6 1,60 b 1,61 o 1 A,62 b 1,63 <0 1',
     '0 0 2 A,3 0 1 7,5 o 2 A,10 0 2 A,13 5 1,16 0 2 A,19 0 1 7,21 o 2 A,26 4 1,30 2 1,32 0 2 A,35 0 1 7,37 o 2 A,42 0 2 A,45 5 1,48 0 2 A,51 0 1 7,53 o 2 A,56 5 1,57 x,58 4 1,59 m 1 /,60 3 1,61 2 1,62 0 1,63 <0 1',
@@ -224,7 +226,8 @@ const BASS_LIB = {
     '0 0 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 0 2 A,18 o 1,22 o 1,26 o 1,30 b 1,32 0 2 A,34 o 1,38 o 1,42 o 1,46 o 1,48 0 2 A,50 o 1,54 o 1,56 b 1 A,57 x,58 o 1,59 5 1,60 x,61 4 1,62 <0 1,63 0 1 q'
   ],
   italo: [
-    '0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1',
+    /* v1.754 bass batch: was 16 notes/bar of wall-to-wall 16ths; rewritten as the record italo 8th pulse (8.5/bar, bounce kept at 5.75 jumps/bar) */
+    '0 0 1 A,2 o 1,4 0 1 A,6 o 1,8 0 1 A,10 o 1,12 0 1 A,14 o 1,16 0 1 A,18 o 1,20 0 1 A,22 o 1,24 5 1 A,26 o 1,28 3 1 A,30 o 1,32 0 1 A,34 o 1,36 0 1 A,38 o 1,40 0 1 A,42 o 1,44 0 1 A,46 o 1,48 0 1 A,50 o 1,52 0 1 A,54 o 1,56 3 1 A,57 5 1,58 b 1,60 o 1,62 5 1,63 <0 1',
     '0 0 1 A,1 o 1 5,2 0 1 6,3 o 1 5,4 0 1 A,5 o 1 5,6 5 1 6,7 o 1 5,8 0 1 A,9 o 1 5,10 0 1 6,11 o 1 5,12 0 1 A,13 o 1 5,14 b 1 6,15 o 1 5,16 0 1 A,17 o 1 5,18 0 1 6,19 o 1 5,20 0 1 A,21 o 1 5,22 5 1 6,23 o 1 5,24 0 1 A,25 o 1 5,26 0 1 6,27 o 1 5,28 3 1 A,29 5 1 5,30 o 1 6,31 b 1 5',
     '0 0 1 A,1 0 1 4,2 o 1,3 o 1 5,4 0 1 A,5 0 1 4,6 o 1,7 o 1 5,8 0 1 A,9 0 1 4,10 o 1,11 o 1 5,12 0 1 A,13 0 1 4,14 o 1,15 o 1 5,16 0 1 A,17 0 1 4,18 o 1,19 o 1 5,20 0 1 A,21 0 1 4,22 o 1,23 o 1 5,24 0 1 A,25 0 1 4,26 o 1,27 o 1 5,28 0 1 A,29 0 1 4,30 o 1,31 o 1 5,32 0 1 A,33 0 1 4,34 o 1,35 o 1 5,36 0 1 A,37 0 1 4,38 o 1,39 o 1 5,40 0 1 A,41 0 1 4,42 o 1,43 o 1 5,44 0 1 A,45 0 1 4,46 o 1,47 o 1 5,48 0 1 A,49 0 1 4,50 o 1,51 o 1 5,52 0 1 A,53 0 1 4,54 o 1,55 o 1 5,56 0 1 A,57 0 1 4,58 o 1,59 o 1 5,60 3 1 A,61 5 1 5,62 b 1,63 <0 1',
     '0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 b 1 A,25 b 1 5,26 o 1,27 o 1 5,28 5 1 A,29 5 1 5,30 o 1,31 o 1 5,32 0 1 A,33 0 1 5,34 o 1,35 o 1 5,36 0 1 A,37 0 1 5,38 o 1,39 o 1 5,40 0 1 A,41 0 1 5,42 o 1,43 o 1 5,44 0 1 A,45 0 1 5,46 o 1,47 o 1 5,48 0 1 A,49 0 1 5,50 o 1,51 o 1 5,52 0 1 A,53 0 1 5,54 o 1,55 o 1 5,56 5 1 A,57 5 1 5,58 4 1,59 4 1 5,60 3 1 A,61 3 1 5,62 2 1,63 <0 1',
@@ -234,7 +237,8 @@ const BASS_LIB = {
   one: [
     '0 0 2 A,3 0 1 q,4 0 2,8 0 2 A,12 0 2,16 0 2 A,19 0 1 q,20 0 2,24 0 2 A,30 5 1,32 0 2,35 0 1 q,36 0 2,40 0 2 A,44 0 2,48 0 2 A,51 0 1 q,52 0 2,56 0 1 A,57 x,58 o 1,60 5 1,61 x,62 b 1,63 <0 1',
     '0 0 2 A,2 0 1 q,4 0 2 A,8 0 2 A,12 0 2 A,16 0 2 A,18 0 1 q,20 0 2 A,24 0 2 A,30 o 2 A,32 0 2 A,34 0 1 q,36 0 2 A,40 0 2 A,44 0 2 A,48 0 2 A,50 0 1 q,52 0 2 A,56 0 2 A,58 0 1 q,60 5 2 A,62 b 1,63 <0 1',
-    '0 l 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 l 2 A,18 o 1,22 o 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1',
+    /* v1.754 bass batch: ONE-NOTE PUMP that pumped octaves (50%); rewritten as a true root pump (root 76%, octave 8%) */
+    '0 0 2 A,3 0 1 q,6 0 1,8 0 2 A,11 0 1 q,14 0 1,16 0 2 A,19 0 1 q,22 0 1,24 0 2 A,27 o 1,30 5 1,32 0 2 A,35 0 1 q,38 0 1,40 0 2 A,44 0 2,48 0 2 A,51 0 1 q,54 0 1,56 0 1 A,58 o 1,60 5 1,62 b 1,63 <0 1',
     '0 0 3 A,6 0 2,8 0 3 A,14 0 2,16 0 3 A,22 0 2,24 0 3 A,31 0 1 An,32 0 2,38 0 2,40 0 3 A,46 0 2,48 0 3 A,54 0 2,56 0 1 A,58 0 1,59 o 1,61 5 1,63 <0 1',
     '0 0 2 A,3 0 1,6 0 1,8 0 2 A,14 0 1,16 0 2 A,19 0 1,22 0 1,24 0 2 A,30 o 1,32 0 2 A,35 0 1,38 0 1,40 0 2 A,46 0 1,48 0 2 A,51 0 1,54 0 1,56 0 1 A,57 0 1 q,58 o 1,59 0 1,60 5 1,62 b 1,63 <0 1',
     '0 0 2 A,2 0 1 q,4 0 2 A,10 0 1 q,12 0 2 A,16 0 2 A,18 0 1 q,20 0 2 A,26 0 1 q,30 o 1,32 0 2 A,34 0 1 q,36 0 2 A,42 0 1 q,44 0 2 A,48 0 2 A,50 0 1 q,52 0 2 A,56 0 1 A,57 x,58 o 1 p,59 0 1 q,60 5 1,61 x,62 <0 1,63 0 1 q',
@@ -242,7 +246,8 @@ const BASS_LIB = {
     '0 0 2 A,3 0 1,4 0 2 A,8 0 2 A,12 0 2 A,16 0 2 A,19 0 1,20 0 2 A,27 o 1 p,28 0 2 A,32 0 2 A,35 0 1,36 0 2 A,40 0 2 A,44 0 2 A,48 0 2 A,51 0 1,52 0 2 A,56 0 1 A,58 o 1 p,59 x,60 5 1 A,61 x,62 <0 1,63 0 1'
   ],
   moog: [
-    '0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 4 2 A,26 5 2,28 b 2,30 o 2 /',
+    /* v1.754 bass batch: the 2-bar sequence stretched to the 4-bar form the other decks use, same 0-5-b-o cycle, bar 4 walks (3-5-b-approach) into the loop point */
+    '0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 0 2 A,26 5 2,28 b 2,30 o 2 /,32 0 2 A,34 o 2,36 5 2,38 b 2,40 0 2 A,42 o 2,44 5 2,46 b 2,48 0 2 A,50 o 2,52 5 2,54 b 2,56 3 2 A,58 o 1,59 5 1,60 b 1,61 5 1,62 4 1,63 <0 1',
     '0 0 1 A,2 o 1 6,4 0 1,6 o 1 6,8 3 1 A,10 o 1 6,12 5 1,14 o 1 6,16 0 1 A,18 o 1 6,20 0 1,22 o 1 6,24 b 1 A,26 o 1 6,28 5 1,30 3 1 6',
     '0 0 1 A,2 o 1 6,4 b 1,6 o 1 6,8 5 1 A,10 o 1 6,12 3 1,14 o 1 6,16 0 1 A,18 o 1 6,20 b 1,22 o 1 6,24 5 1 A,26 4 1 6,28 3 1,30 2 1 6',
     '0 0 1 A,2 o 1,4 0 1,6 5 1,8 0 1 A,10 o 1,12 b 1,14 5 1,16 0 1 A,18 o 1,20 0 1,22 5 1,24 3 1 A,26 o 1,28 5 1,30 b 1,32 0 1 A,34 o 1,36 0 1,38 5 1,40 0 1 A,42 o 1,44 b 1,46 5 1,48 0 1 A,50 o 1,52 0 1,54 5 1,56 b 1 A,58 o 1,60 5 1,61 4 1,62 3 1,63 <0 1',
@@ -260,8 +265,10 @@ const BASS_LIB = {
     '0 0 6 A,8 0 1 q,10 o 2 p,13 x,16 0 6 A,23 x,24 5 2,26 b 4,32 0 6 A,40 0 1 q,42 o 2 p,45 x,48 0 6 A,56 0 1 q,58 o 1 p,59 5 1,61 b 1,62 5 1,63 <0 1',
     '0 l 8 A,10 0 2 /,12 5 2,16 l 8 A,26 b 4 /,32 l 8 A,42 0 2 /,44 3 2,48 4 6 A,56 5 4 /,60 b 2,62 <0 2',
     '0 0 4 A,6 0 1 q,8 o 2 /,12 x,13 0 1 q,16 0 4 A,22 b 1 q,24 5 4 /,30 0 1 q,32 0 4 A,38 0 1 q,40 o 2 /,44 x,45 0 1 q,48 0 4 A,54 0 1 q,56 o 2 /,59 5 1,60 b 2,62 <0 2',
-    '0 0 4 A,4 x,6 0 1 q,8 o 2 p,11 x,12 0 2,14 x,16 0 4 A,20 x,22 0 1 q,24 5 2,27 x,28 b 2,30 x,32 0 4 A,36 x,38 0 1 q,40 o 2 p,43 x,44 0 2,46 x,48 0 4 A,52 x,54 0 1 q,56 o 1 p,57 x,58 5 1,60 b 1,61 x,62 <0 2',
-    '0 l 3 A,3 x,4 0 1,6 o 1 p,8 x,10 0 2,13 x,14 0 1 q,16 l 3 A,19 x,20 0 1,22 o 1 p,24 x,26 5 2,29 x,30 b 1 q,32 l 3 A,35 x,36 0 1,38 o 1 p,40 x,42 0 2,45 x,46 0 1 q,48 l 3 A,51 x,52 0 1,54 o 1 p,56 x,57 0 1,58 5 1,59 x,60 b 1,61 o 1,62 <0 2',
+    /* v1.754 bass batch: DUB HOLD in name only (7.5/bar, 40% ghosts, nothing held); rewritten held and sparse (3.25/bar, lengths 4-6) */
+    '0 l 6 A,8 0 4 /,14 x,16 l 6 A,24 5 4 /,30 b 2,32 l 6 A,40 0 4 /,46 x,48 4 6 A,56 5 4 /,60 b 2,62 <0 2',
+    /* v1.754 bass batch: same failure, worse (8.75/bar, 34% ghosts, jumps 3.5/bar); rewritten as long held roots (2.5/bar) */
+    '0 0 10 A,14 x,16 0 8 A,27 5 2 /,32 0 10 A,45 x,48 b 6 A,56 5 4 /,60 4 2,62 <0 2',
     '0 0 6 A,7 x,8 0 1 q,10 o 2 p,13 x,14 0 1,16 0 6 A,23 x,24 5 1 q,26 b 2 p,29 x,30 5 1,32 0 6 A,39 x,40 0 1 q,42 o 2 p,45 x,46 0 1,48 0 6 A,55 x,56 0 1 q,58 o 1 p,59 x,60 5 1,61 4 1,62 <0 2'
   ],
   evolve: [
@@ -516,7 +523,8 @@ BASS_LIB.after = [
   '1 0 2 A,5 0 2 A,9 0 2 A,13 0 1 A,17 0 2 A,21 0 2 A,25 0 2 A,29 0 1 A,33 0 2 A,37 0 2 A,41 0 2 A,45 o 1 A,49 5 2 A,53 5 2 A,57 b 2 A,61 o 1 A,63 <0 1 q',
   '5 0 2 A,9 0 3 A,13 0 3 A,21 0 2 A,25 0 2 A,27 5 1 q,29 0 3 A,37 0 2 A,41 0 3 A,45 0 3 A,53 5 2 A,57 b 2 A,59 o 1 q,61 5 2 A,63 <0 1 q',
   '2 0 5,8 0 2 A,15 o 1 q,18 0 5,24 0 2 A,31 o 1 q,34 0 5,40 0 2 A,47 o 1 q,50 5 5,56 b 2,63 <0 1 q',
-  '0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 o 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q',
+  /* v1.754 bass batch: was an octave-disco line (octave 42%, jumps 5.25/bar) whose onsets were not after the kick; rewritten on the after-kick steps (all odd 16ths), root-led. Hand-written with its own bar-2 answer, so BASS_ANSWER no longer touches it */
+  '1 0 2 A,5 0 2,9 o 2,13 0 1,17 0 2 A,21 0 2,25 5 2,29 b 1,33 0 2 A,37 0 2,41 o 2,45 0 1,49 5 2 A,53 5 2,57 b 2,61 o 1,63 <0 1 q',
   '1 0 1 A,2 o 1,3 o 2,5 0 2 A,9 0 2 A,13 0 2 A,15 5 1 q,17 0 1 A,18 o 1,19 o 2,21 0 2 A,25 0 2 A,29 0 2 A,31 5 1 q,33 0 1 A,34 o 1,35 o 2,37 0 2 A,41 0 2 A,45 0 2 A,47 5 1 q,49 5 1 A,50 o 1,51 o 2,53 5 2 A,57 b 2 A,61 o 2 A,63 <0 1 q',
   '1 0 1 A,5 0 2 A,9 0 2 A,13 0 1 A,14 5 2,17 0 1 A,21 0 2 A,25 0 1 A,29 0 1 A,30 o 2,33 0 1 A,37 0 2 A,41 0 2 A,45 0 1 A,46 5 2,49 5 1 A,53 5 2 A,57 b 1 A,61 o 1 A,62 5 1,63 <0 1 q',
   '1 0 6 A,7 0 1 q,8 0 2 A,11 5 5,20 o 2,22 5 2,26 b 1,27 5 1 q,28 5 4,33 0 6 A,39 0 1 q,40 0 2 A,43 5 5,52 b 2,54 o 2,58 5 2,60 b 2,62 <0 1',
@@ -531,9 +539,11 @@ BASS_LIB.after = [
    6 MINOR WALK sixth and seventh walking down, 7 SKIP syncopated, 8 ANSWER low bar then high bar */
 BASS_LIB.bounce = [
   '1 0 1,2 0 1 A,3 0 1 6,5 3 1,6 5 1 A,7 3 1 6,9 5 2,11 5 1 6,13 4 1,14 3 1 A,15 2 1 6,17 o 2,19 o 1 6,21 5 2,23 3 1 6,26 0 1 A,27 0 1 6,30 b 2 A,33 0 1,34 0 1 A,35 0 1 6,37 3 1,38 5 1 A,39 3 1 6,41 5 2,43 5 1 6,45 4 1,46 3 1 A,47 2 1 6,49 0 1,50 0 1 A,51 0 1 6,53 3 1,54 5 1 A,55 3 1 6,57 5 1,58 o 1 A,59 5 1 6,61 4 1,62 3 1 A,63 <0 1 q',
-  '2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q',
+  /* v1.754 bass batch: AND-A was an octave metronome (octave 41%, jumps 4.25/bar); rewritten root-led (root 50%, octave 5%), the and-a rhythm kept */
+  '2 0 1 A,3 o 1 6,6 0 1 A,10 0 1 A,14 5 1 A,15 b 1 6,18 0 1 A,22 0 1 A,26 3 1 A,30 5 1 A,34 0 1 A,38 0 1 A,42 0 1 A,46 5 1 A,47 b 1 6,50 0 1 A,54 0 1 A,58 5 1 A,62 b 1 A,63 <0 1 q',
   '1 0 1,2 0 2 A,5 o 1,6 0 2 A,9 0 1,10 0 2 A,13 5 1,14 b 2 A,17 0 1,18 0 2 A,21 o 1,22 0 2 A,25 3 1,26 3 2 A,29 5 1,30 o 2 A,33 0 1,34 0 2 A,37 o 1,38 0 2 A,41 0 1,42 0 2 A,45 5 1,46 b 2 A,49 0 1,50 0 2 A,53 o 1,54 0 2 A,57 5 1,58 5 2 A,61 b 1,62 5 1 A,63 <0 1 q',
-  '1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q',
+  /* v1.754 bass batch: ROLLER rolled octaves (12/bar, jumps 3.0/bar vs garage main-bar 6/bar, jumps 0); rewritten denser-rooted (8.25/bar) */
+  '1 0 1,2 o 1 A,5 5 1,6 0 1 A,9 0 1,10 o 1 A,13 b 1,14 5 1 A,17 0 1,18 o 1 A,21 5 1,22 0 1 A,25 3 1,26 o 1 A,29 5 1,30 o 1 A,33 0 1,34 o 1 A,37 5 1,38 0 1 A,41 0 1,42 o 1 A,45 b 1,46 5 1 A,49 0 1,50 o 1 A,53 3 1,54 5 1 A,57 5 1,58 o 1 A,61 4 1,62 3 1 A,63 <0 1 q',
   '2 0 1 A,3 o 1 p,7 o 1 p,10 0 1 A,11 o 1 p,14 5 1 A,15 o 1 p,18 0 1 A,19 o 1 p,23 o 1 p,26 0 1 A,27 o 1 p,30 b 1 A,31 o 1 p,34 0 1 A,35 o 1 p,39 o 1 p,42 0 1 A,43 o 1 p,46 5 1 A,47 o 1 p,50 0 1 A,51 o 1 p,54 5 1 A,55 o 1 p,58 b 1 A,59 o 1 p,62 4 1 A,63 <0 1 q',
   '2 0 1 A,3 b 1 6,6 6 2 A,10 5 2 A,13 4 1,14 3 2 A,18 0 1 A,19 o 1 6,22 b 2 A,26 6 2 A,29 5 1,30 4 2 A,34 0 1 A,35 b 1 6,38 6 2 A,42 5 2 A,45 4 1,46 3 2 A,50 0 1 A,51 o 1 6,54 b 1 A,55 6 1 6,58 5 1 A,59 4 1 6,61 3 1,62 2 1 A,63 <0 1 q',
   '1 0 3,6 0 1 A,7 o 1 6,11 0 1 6,14 5 2 A,18 0 2 A,21 0 2,23 o 1 6,27 5 1 6,29 b 3,33 0 3,38 0 1 A,39 o 1 6,43 0 1 6,46 5 2 A,50 0 2 A,53 0 2,55 o 1 6,58 5 1 A,59 b 1 6,62 o 1 A,63 <0 1 q',
@@ -651,11 +661,13 @@ Object.keys(BASS_ADD).forEach(st => {
    Now the last note of bar 2 moves to the fifth (a leading note); the pulse stays. Found with the groove score (tools/groove_score) */
 
 /* v1.588 bass rewrite: 6 chic/funk + 6 house written lines */
+/* v1.754 bass batch: the second offbeat push line was all octaves (69%); rewritten as a root pump (root 69%, octave 13%), bar 3's octave moved to step 46 so it is not a copy of line 10 */
 BASS_LIB.chic.push('0 0 2 A,3 0 1,6 o 1,10 5 1,14 b 1,16 0 2 A,19 0 1,22 o 1,26 3 1,30 5 1,32 0 2 A,38 o 1,42 5 1,46 b 1,48 0 2 A,54 o 1,58 5 1,62 b 1,63 <0 1','0 0 2 A,6 o 1,8 5 1,14 3 1,16 0 2 A,22 o 1,24 b 1,30 5 1,32 0 2 A,38 o 1,40 3 1,46 5 1,48 0 2 A,54 b 1,58 o 1,62 5 1,63 <0 1','0 0 3 A,7 o 1,10 5 2,16 0 3 A,23 o 1,26 b 2,32 0 3 A,39 o 1,42 3 2,48 0 3 A,55 o 1,58 5 1,62 b 1,63 <0 1');
 BASS_LIB.funk.push('0 0 2 A,3 5 1,6 o 1,12 b 1,16 0 2 A,19 3 1,22 o 1,28 5 1,32 0 2 A,35 b 1,38 o 1,44 3 1,48 0 2 A,51 5 1,54 o 1,60 b 1,63 <0 1','0 0 2 A,4 o 2,10 5 1,14 o 1,16 0 2 A,20 o 2,26 b 1,30 o 1,32 0 2 A,36 o 2,42 3 1,46 o 1,48 0 2 A,52 o 2,58 5 1,62 b 1,63 <0 1','0 0 2 A,2 0 1,6 o 1,11 5 1,16 0 2 A,18 0 1,22 o 1,27 b 1,32 0 2 A,34 0 1,38 o 1,43 3 1,48 0 2 A,50 0 1,54 o 1,59 5 1,63 <0 1');
-BASS_LIB.offbeat.push('2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 o 2,46 0 2,50 0 2 A,54 5 2,58 b 2,62 0 2','2 o 2 A,6 o 2,10 0 2,14 o 2,18 o 2 A,22 o 2,26 5 2,30 o 2,34 o 2 A,38 o 2,42 0 2,46 o 2,50 o 2 A,54 b 2,58 5 2,62 o 2','0 0 1 A,2 0 2,6 o 2,10 0 2,14 5 2,16 0 1 A,18 0 2,22 o 2,26 0 2,30 b 2,32 0 1 A,34 0 2,38 o 2,42 0 2,46 3 2,48 0 1 A,50 0 2,54 o 2,58 5 2,62 0 2');
+BASS_LIB.offbeat.push('2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 o 2,46 0 2,50 0 2 A,54 5 2,58 b 2,62 0 2','2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 0 2,46 o 2,50 0 2 A,54 5 2,58 b 2,62 0 2','0 0 1 A,2 0 2,6 o 2,10 0 2,14 5 2,16 0 1 A,18 0 2,22 o 2,26 0 2,30 b 2,32 0 1 A,34 0 2,38 o 2,42 0 2,46 3 2,48 0 1 A,50 0 2,54 o 2,58 5 2,62 0 2');
 BASS_LIB.after.push('2 0 3 A,10 o 3,18 0 3 A,26 5 3,34 0 3 A,42 o 3,50 0 3 A,58 b 3','2 0 2 A,6 5 2,10 o 2,14 b 2,18 0 2 A,22 3 2,26 o 2,30 5 2,34 0 2 A,38 b 2,42 o 2,46 3 2,50 0 2 A,54 5 2,58 o 2,62 b 2','0 0 2 A,4 0 2,8 o 2,12 0 2,16 5 2 A,20 5 2,24 o 2,28 5 2,32 0 2 A,36 0 2,40 o 2,44 0 2,48 b 2 A,52 b 2,56 o 2,60 5 2');
-const BASS_ANSWER = { octave: [0], offbeat: [4], after: [0, 3, 4] };
+/* v1.754 after 3 left the list: its line was rewritten by hand with its own bar-2 answer (see BASS_LIB.after) */
+const BASS_ANSWER = { octave: [0], offbeat: [4], after: [0, 4] };
 Object.entries(BASS_ANSWER).forEach(([st, L]) =>
   L.forEach(i => {
     const ln = BASS_LIB[st] && BASS_LIB[st][i];
@@ -678,6 +690,41 @@ const BASS_SKIP = {
   after: [2, 5],
   one: [6]
 };
+/* v1.754 bass batch: the world votes on the bass style (used by wst in 46a-cards.js). On the records, octave
+   bounce, density and colour are world traits — italo bounces, the live worlds stay low — but BASS_TIER alone
+   dealt every style everywhere. These multipliers bend the tier weights per sound world; a bias, never a ban */
+/* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-batch dealer, no world vote
+   and no jump-rate bias, so Wim can hear the gating before it becomes the only behaviour */
+let WGATE_OFF = false;
+const BASS_WORLD = {
+  live: { chic: 2, funk: 2, octave: 0.25, italo: 0.2, one: 0.7, moog: 0.45, offbeat: 0.6, dub: 0.5, evolve: 0.5, after: 0.6, bounce: 0.5 },
+  boogie: { chic: 1.2, funk: 1.4, octave: 0.4, italo: 0.25, one: 1.6, moog: 0.7, offbeat: 0.8, dub: 0.7, evolve: 0.6, after: 0.9, bounce: 0.9 },
+  italo: { chic: 0.5, funk: 0.5, octave: 1.8, italo: 2.2, one: 0.7, moog: 1, offbeat: 0.5, dub: 0.4, evolve: 0.5, after: 0.5, bounce: 0.6 },
+  cosmic: { chic: 0.7, funk: 0.7, octave: 0.6, italo: 0.6, one: 0.6, moog: 2, offbeat: 0.5, dub: 1, evolve: 1.2, after: 0.5, bounce: 0.5 },
+  french: { chic: 0.8, funk: 0.8, octave: 0.35, italo: 0.3, one: 1.2, moog: 0.7, offbeat: 1.1, dub: 1.6, evolve: 1.4, after: 1.1, bounce: 1.1 },
+  ny: { chic: 0.6, funk: 0.7, octave: 0.3, italo: 0.25, one: 1.5, moog: 0.6, offbeat: 1.7, dub: 1, evolve: 0.8, after: 1.7, bounce: 1.6 }
+};
+/* v1.754 each style's record octave-jump rate (main bars, jumps a bar) and every line's own rate, decoded once:
+   within a style, a line that bounces over its own world's rate is dealt less, in any world */
+const BASS_JUMP_T = { chic: 0.25, funk: 0.25, octave: 0.75, italo: 4.25, one: 0.05, moog: 0.15, offbeat: 0, dub: 0, evolve: 0, after: 0, bounce: 0 },
+  BASS_JUMPS = {};
+function bassLineJumps(st, i) {
+  const K = st + ':' + i;
+  if (BASS_JUMPS[K] == null) {
+    const seq = [];
+    let bars = 2;
+    (BASS_LIB[st][i] || '').split(',').forEach(tk => {
+      const t = tk.trim().split(' ');
+      if (+t[0] >= 32) bars = 4;
+      if (!t[1] || t[1][0] === '<' || t[1][0] === '^') return;
+      seq.push(t[1] === 'x' ? 0 : bassOff(t[1], 0));
+    });
+    let j = 0;
+    for (let k = 1; k < seq.length; k++) if (Math.abs(seq[k] - seq[k - 1]) === 12) j++;
+    BASS_JUMPS[K] = j / bars;
+  }
+  return BASS_JUMPS[K];
+}
 function bassDealLine(st) {
   const lib = BASS_LIB[st] || BASS_LIB.chic,
     skip = BASS_SKIP[st] || [],
@@ -686,7 +733,21 @@ function bassDealLine(st) {
     ok = lib.map((_, i) => i).filter(i => !skip.includes(i)),
     main = ok.filter(i => i < t || i >= n0),
     P = Math.random() < 0.8 && main.length ? main : ok;
-  return P[Math.floor(Math.random() * P.length)];
+  if (WGATE_OFF) return P[Math.floor(Math.random() * P.length)];
+  /* v1.754 weighted pick: the excess-bounce lines of a deck come up less (weight falls with the square of the excess) */
+  let tw = 0;
+  const W = P.map(i => {
+    const ex = Math.max(0, bassLineJumps(st, i) - (BASS_JUMP_T[st] || 0)),
+      w = 1 / (1 + ex) / (1 + ex);
+    tw += w;
+    return w;
+  });
+  let r = Math.random() * tw;
+  for (let k = 0; k < P.length; k++) {
+    r -= W[k];
+    if (r < 0) return P[k];
+  }
+  return P[P.length - 1];
 }
 /* CHORD RHYTHMS: four more 4-bar rhythms per sound family (bar 2 answers, bar 4 turns around). They live beside KEYS_LIB and are reached with l = 3000 + index,
    so the old numbers (l below 1000 = any rhythm, 1000+ = a 4-bar one) still mean what they meant */
