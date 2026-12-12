@@ -8451,7 +8451,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.705';
+const VERSION = '1.706';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19093,7 +19093,7 @@ function blkPanel() {
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
-  head.append(el('b', '', S.selName || B.name), lp, ed);
+  head.append(el('b', '', S.selName || B.name), lp, ed, btn('GROOVE B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }));
   /* v1.490 (handoff) what the letters on the tiles mean: the parts in their colours, the loop and vocals once there are some */
   const lg = el('div', 'tilelegend');
   TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {
