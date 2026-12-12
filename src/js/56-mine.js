@@ -1503,7 +1503,7 @@ function mineWrite(b, p) {
           },
           lp ? 'on' : ''
         ),
-        btn('🔊 SOUND', () => sndSheet(p)),
+        btn('🔊 SOUND', () => sndSheet(p)), btn('✨ MAGIC', () => { toast('Magic variation'); }),
         btn(
           'DONE',
           () => {
