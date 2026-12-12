@@ -8455,7 +8455,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.690';
+const VERSION = '1.691';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -49031,7 +49031,7 @@ function mineUse(H) {
 const mineCi = (p, bar) => (p === 'bass' ? bassCi(bar) : slotAt(bar));
 /* with 2 bars per chord a 4-bar line plays twice per progression: the bar label shows both chords */
 const mineChordLab = (p, bar) =>
-  chordName(mineCi(p, bar)) + (p === 'keys' ? ' · ' + chordNotes(mineCi(p, bar), 60).map(m => ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m % 12]).join(' ') : '') +
+  chordName(mineCi(p, bar)) + (p === 'keys' ? ' · ' + (sndId('keys') || '') + ' · ' + chordNotes(mineCi(p, bar), 60).map(m => ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m % 12]).join(' ') : '') +
   (S.chordRate === 2 && (p !== 'bass' || bassFollows()) ? ' / ' + chShort(mineCi(p, bar + 4)) : '');
 function mineBassPc(k, ci) {
   const t = BLAD[k];
