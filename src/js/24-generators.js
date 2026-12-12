@@ -996,6 +996,8 @@ const B_LIFT = {
 };
 function makeB(p) {
   const P = S.players[p];
+  if ((S.bLift ?? 0.5) < 0.05) return P.pat;
+  if (S.bParts && S.bParts[p] === false) return P.pat;
   if (P.kept) return P.pat;
   if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat);
   if (p === 'lead' || p === 'hstr') return P.pat;
