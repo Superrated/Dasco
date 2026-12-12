@@ -8944,7 +8944,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.724';
+const VERSION = '1.725';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -29759,10 +29759,10 @@ const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci); /* v1.721 no half steps inside the swell */
 const strSwellRaw = ci => {
   const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
-  if (!(S.players.chank && !S.players.chank.mute)) return n;
+  const rootPc = (S.key + CH[ci].off) % 12;
   const g = chordNotes(ci, 64),
     tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
-    ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || !g.some(q => Math.abs(m - q) === 1));
+    ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || (!g.some(q => Math.abs(m - q) === 1) && [1, 11].includes((((m % 12) + 12) % 12 - rootPc + 12) % 12) === false));
   return ok.length >= 2 ? ok : n;
 }; /* v1.483 OCTAVE moves the swells too */
 const strP = () => STRP[strKind()] || STRP.solina;
@@ -38061,7 +38061,7 @@ function fitScore(c, pat) {
           for (const o of other[s] || []) {
             tot++;
             const d = Math.abs(m - o) % 12;
-            if (d === 1 || d === 11) rub += (Math.abs(m - o) <= 13 ? 1 : 0.3) * (q === 'bass' || c.p === 'bass' ? 0.5 : 1);
+            if (d === 1 || d === 11) rub += (Math.abs(m - o) <= 13 ? 1 : 0.3) * (q === 'bass' && c.p === 'hstr' ? 1 : q === 'bass' || c.p === 'bass' ? 0.5 : 1);
           }
     }
     if (tot) x -= 2.5 * (rub / tot);
