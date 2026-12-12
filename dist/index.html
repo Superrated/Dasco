@@ -6645,8 +6645,8 @@ button.danger.libsure {
   overflow: hidden;
 }
 #welcome .wlball {
-  width: 150px;
-  height: 150px;
+  width: min(210px, 32vh);
+  height: min(210px, 32vh);
   align-self: center;
   flex: none;
 }
@@ -6656,7 +6656,7 @@ button.danger.libsure {
 #welcome .wltitle {
   display: block;
   font-family: var(--display);
-  font-size: 30px;
+  font-size: clamp(30px, 6vh, 42px);
   margin: 0;
   letter-spacing: 0.04em;
   color: var(--ink);
@@ -6696,49 +6696,9 @@ button.danger.libsure {
 #welcome .wlhear.on {
   border-color: #e9b949;
 }
-#welcome .wlch {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 64px;
-  padding: 10px 44px 10px 14px;
-  text-align: left;
-}
-#welcome .wlch b {
-  font-size: 16px;
-}
-#welcome .wlch small {
-  text-transform: none;
-  opacity: 0.8;
-}
-#welcome .wlck {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 2px solid var(--line);
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  color: transparent;
-}
-#welcome .wlch.on {
-  border-color: #e9b949;
-  background: rgba(233, 185, 73, 0.1);
-}
-#welcome .wlch.on .wlck {
-  background: #e9b949;
-  border-color: #e9b949;
-  color: #1d1316;
-}
 #welcome .wlgo {
-  min-height: 54px;
-  font-size: 16px;
+  min-height: 60px;
+  font-size: 18px;
   margin-top: 6px;
 }
 .mixerbox .mixer.mxsimple {
@@ -7722,6 +7682,12 @@ button.on {
   font-size: 12.5px;
   letter-spacing: 0.03em;
   padding: 0 4px;
+}
+#blkPanel .bsay {
+  margin: 0 2px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--dim);
 }
 /* edit tile: same selected state, bigger targets, tabs that never truncate, no void */
 #tileEd {
@@ -9992,7 +9958,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.731';
+const VERSION = '1.732';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -16720,56 +16686,67 @@ function mutSeed(seed, a, r) {
 }
 /* v1.430 GROOVE B is written from A, one notch up, so it sounds like the same band lifting rather than a different one: the hats open on the
    offbeats and fill in the 16ths, the percussion answers on the last 16th of each beat, the bass pops up an octave on empty offbeats, the chord
-   on the 1 of bars 2 and 4 is pushed a 16th early, the guitar digs in a little. The hook and the strings stay as they are (their own variety lives in the song) */
+   on the 1 of bars 2 and 4 is pushed a 16th early, the guitar digs in a little. The hook and the strings stay as they are (their own variety lives in the song).
+   Honesty batch: B LIFT % is the fraction of those moves that happen (it used to be a label: every % above 0 gave the same B, while the song
+   strip drew it taller). 100% is the old full lift and stays the default, so existing grooves sound the same; lower % keeps fewer moves.
+   ROLL B (bSeed) picks WHICH moves and their variants, so it changes B at every % — it used to do nothing for these five parts. */
+const bRank = (step, seed, salt) => {
+  let h = (Math.imul(step + 1, 2654435761) ^ Math.imul((seed || 0) + 1, 40503) ^ Math.imul(salt, 97)) >>> 0;
+  h ^= h >> 13;
+  h = Math.imul(h, 1274126177) >>> 0;
+  return ((h ^ (h >> 16)) >>> 0) / 4294967296;
+};
 const B_LIFT = {
-  drums: A =>
+  drums: (A, lift, seed) =>
     A.map((e, s) => {
       const x = { ...(e || {}) };
-      if (s % 4 === 2 && !x.sn && !x.cl) {
-        x.oh = Math.max(x.oh || 0, 0.82);
+      if (s % 4 === 2 && !x.sn && !x.cl && bRank(s, seed, 1) < lift) {
+        x.oh = Math.max(x.oh || 0, 0.55 + 0.27 * lift);
         delete x.ch;
-      } else if (s % 2 === 1 && !x.ch && !x.oh) x.ch = 0.42;
+      } else if (s % 2 === 1 && !x.ch && !x.oh && bRank(s, seed, 2) < lift) x.ch = 0.3 + 0.12 * lift;
       return x;
     }),
-  perc: A =>
+  perc: (A, lift, seed) =>
     A.map((e, s) => {
       const x = { ...(e || {}) };
-      if (s % 4 === 3 && !Object.keys(x).length) x[s % 8 === 7 ? 'lo' : 'hi'] = 0.62;
+      if (s % 4 === 3 && !Object.keys(x).length && bRank(s, seed, 3) < lift)
+        x[(s % 8 === 7) !== !!(seed % 2) ? 'lo' : 'hi'] = 0.45 + 0.17 * lift;
       return x;
     }),
-  bass: A =>
+  bass: (A, lift, seed) =>
     A.map((e, s) => {
       if (e) return e;
       const pv = A[(s + A.length - 1) % A.length],
         lp = A[(s + A.length - 2) % A.length];
-      return s % 4 === 2 && s % 16 >= 8 && !(pv && pv.len > 1) && !(lp && lp.len > 2)
-        ? { tone: 'o', len: 1, v: 0.72 }
+      return s % 4 === 2 && s % 16 >= 8 && !(pv && pv.len > 1) && !(lp && lp.len > 2) && bRank(s, seed, 4) < lift
+        ? { tone: 'o', len: 1, v: 0.55 + 0.17 * lift }
         : null;
     }),
-  keys: A => {
+  keys: (A, lift, seed) => {
     const B = A.slice();
-    [16, 48].forEach(s => {
-      if (B[s] && !B[s - 1] && !B[s - 2]) {
+    (seed % 2 ? [32, 48] : [16, 48]).forEach((s, i) => {
+      if (B[s] && !B[s - 1] && !B[s - 2] && lift > (i ? 0.5 : 0)) {
         B[s - 1] = { ...B[s], len: (B[s].len || 1) + 1 };
         B[s] = null;
       }
     });
     return B;
   },
-  chank: A => A.map(e => (e && e.v ? { ...e, v: Math.min(1, e.v * 1.08) } : e))
+  chank: (A, lift) => A.map(e => (e && e.v ? { ...e, v: Math.min(1, e.v * (1 + 0.08 * lift)) } : e))
 };
 function makeB(p) {
-  const P = S.players[p];
-  if ((S.bLift ?? 0.5) < 0.05) return P.pat;
+  const P = S.players[p],
+    lift = S.bLift ?? 1;
+  if (lift < 0.05) return P.pat;
   if (S.bParts && S.bParts[p] === false) return P.pat;
   if (P.kept) return P.pat;
-  if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat);
+  if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat, lift, S.bSeed || 0);
   if (p === 'lead' || p === 'hstr') return P.pat;
   const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
   const cand = GEN[p](mutSeed(S.seed, 0.35, rng(P.rs + 7 + (S.bSeed || 0) * 101)), dens, rng(P.rs + 13)),
     r = rng(P.rs + 29);
   if (p === 'drums' || p === 'chank') return cand; /* a whole different beat / strum for B */
-  return P.pat.map((e, s) => (r() < 0.45 ? cand[s] : e));
+  return P.pat.map((e, s) => (r() < 0.45 * lift ? cand[s] : e));
 }
 function refreshB() {
   PL.forEach(p => {
@@ -20704,12 +20681,19 @@ function blkPanel() {
   head.append(el('b', '', S.selName || B.name), lp, ed);
   const brow = el('div', 'bshead brow');
   brow.append(
-    btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => {
-      S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25;
-      refreshB();
-      saveSoon();
-      blkPanel();
-    }),
+    btn(
+      'B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%',
+      () => {
+        const steps = [1, 0.75, 0.5, 0.25, 0],
+          cur = (S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1,
+          next = steps[(steps.indexOf(cur) + 1) % steps.length];
+        if (S.bAB === 'A') S.bLiftSaved = next;
+        else S.bLift = next;
+        refreshB();
+        saveSoon();
+        blkPanel();
+      }
+    ),
     btn('B: ' + (S.bPartMode || 'ALL'), () => {
       const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
       S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
@@ -20727,13 +20711,13 @@ function blkPanel() {
       saveSoon();
       blkPanel();
     }),
-    btn('A/B: ' + (S.bAB || 'B'), () => {
+    btn('HEAR: ' + (S.bAB || 'B'), () => {
       if ((S.bAB || 'B') === 'B') {
-        S.bLiftSaved = S.bLift ?? 0.5;
+        S.bLiftSaved = S.bLift ?? 1;
         S.bLift = 0;
         S.bAB = 'A';
       } else {
-        S.bLift = S.bLiftSaved ?? 0.5;
+        S.bLift = S.bLiftSaved ?? 1;
         S.bAB = 'B';
       }
       refreshB();
@@ -20773,7 +20757,23 @@ function blkPanel() {
   });
   /* v1.723 the song's shape, real plan heights in section colours (was a rainbow bar) */
   const shape = songShape();
-  box.append(lg, shape, el('p', 'laddersay', shape.dataset.say || ''), head, el('p', 'browlab', 'GROOVE B'), brow);
+  const bSay =
+    'Your groove one notch up. LIFT is how many extra moves happen' +
+    ((S.bPartMode || 'ALL') === 'ALL'
+      ? ', in every part.'
+      : '; only ' +
+        { DRUMS: 'drums and perc', BASS: 'the bass', CHORDS: 'chords and guitar' }[S.bPartMode] +
+        ' change, the rest plays A.') +
+    ((S.bAB || 'B') === 'A' ? ' You are hearing A (no lift).' : '');
+  box.append(
+    lg,
+    shape,
+    el('p', 'laddersay', shape.dataset.say || ''),
+    head,
+    el('p', 'browlab', 'GROOVE B'),
+    brow,
+    el('p', 'bsay', bSay)
+  );
   songTilesTick();
 }
 function tileSheet() {
@@ -21521,8 +21521,8 @@ function songShape() {
       const P = tilePlanAt(k, i);
       let f = blockEnergy(k);
       if (P) f = P.reduce((a, b) => a + b.parts.length + (b.hook ? 1 : 0) + (b.strings ? 1 : 0), 0) / 8;
-      /* B LIFT shows in the strip: groove B blocks stand taller as you lift them */
-      if (k === 3) f += ((S.bLift ?? 0.5) - 0.5) * 1.6;
+      /* B LIFT shows in the strip: full lift (100%, the default) is the planned height, less lift stands shorter */
+      if (k === 3) f += (((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) - 1) * 1.6;
       return f;
     });
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
@@ -37264,9 +37264,22 @@ function flagsClear() {
   });
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
+  /* groove B belongs to the groove too; an older groove without it gets the full lift it always played */
+  S.bLift = 1;
+  S.bSeed = 0;
+  S.bParts = null;
+  S.bPartMode = 'ALL';
+  S.bAB = 'B';
+  delete S.bLiftSaved;
 }
 const SONG_KEYS = [
   ...GROOVE_FLAGS,
+  'bLift',
+  'bSeed',
+  'bParts',
+  'bPartMode',
+  'bAB',
+  'bLiftSaved',
   'smpPadPat',
   'pumpSet',
   'swingSet', /* v1.731 manual swing survives saving */
@@ -37501,7 +37514,10 @@ function crateSave(name) {
     crateWrite(L)
   ) {
     try {
-      grooveAudioSave(name).then(() => auSweep());
+      grooveAudioSave(name).then(ok => {
+        auSweep();
+        if (!ok) toast('Groove saved, but its loop/vocals could not be kept');
+      });
     } catch (e) {
       quiet(e);
     }
@@ -39679,20 +39695,22 @@ function pickPersonal(c) {
   }
   return Math.max(-0.25, Math.min(0.2, x));
 }
+/* v1.535 curation by ear, one table: pickBonus reads it as a nudge for scored cards, the insertion floor
+   (dealInsert) reads it as a hard demotion for cards that bypass the ranking */
+const DEAL_CUR = {
+  lead: { tapekeys: -0.4, fmsax: -0.35, warmsax: -0.35, polystab: -0.35, minilead: -0.35, italosq: -0.35, warmbrass: 0.35, housepiano: 0.35 },
+  hstr: { juno: -0.4, polysix: -0.35, solina: -0.3, pstr: 0.3, harp: 0.3 },
+  bass: { moog: -0.35, round: 0.3, sub: 0.3 },
+  chank: { wah: -0.3, env: -0.3, phase: 0.3 },
+  keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
+};
 function pickBonus(c) {
   let x = 0; /* v1.719 the code's own curation only; your picks and stars are pickPersonal */
   /* v1.535 CURATION BY EAR (50 rated grooves x deal record): specific offenders demoted, winners boosted.
      Hook sounds TAPE KEYS/FM WARM SAX/POLY STAB/MINI LEAD/ITALO SQUARE 2.5-2.7; WARM BRASS/HOUSE PIANO 3.8-4.0.
      Strings JUNO/POLYSIX/SOLINA 2.5-2.9, STAB+ECHO 2.8; SOFT/HARP/SLOW BLOOM 3.6-3.8.
      Bass MOOG sound 2.4; FINGER P-BASS/DEEP SUB 3.6-3.7. Guitar WAH/ENVELOPE 2.8; PHASE 90 3.5. CHOIR PAD chords 2.8. */
-  const CUR = {
-    lead: { tapekeys: -0.4, fmsax: -0.35, warmsax: -0.35, polystab: -0.35, minilead: -0.35, italosq: -0.35, warmbrass: 0.35, housepiano: 0.35 },
-    hstr: { juno: -0.4, polysix: -0.35, solina: -0.3, pstr: 0.3, harp: 0.3 },
-    bass: { moog: -0.35, round: 0.3, sub: 0.3 },
-    chank: { wah: -0.3, env: -0.3, phase: 0.3 },
-    keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
-  };
-  if (CUR[c.p] && CUR[c.p][c.snd]) x += CUR[c.p][c.snd];
+  if (DEAL_CUR[c.p] && DEAL_CUR[c.p][c.snd]) x += DEAL_CUR[c.p][c.snd];
   if (c.p === 'hstr' && hasTag(c, 'str-stab-echo')) x -= 0.35;
   if (c.p === 'hstr' && hasTag(c, 'str-slow-bloom')) x += 0.3;
   /* v1.555 grouped: bass joins the shared rhythm figure; strings that answer (stab/echo figures) score up */
@@ -39778,6 +39796,30 @@ function pickBonus(c) {
   /* v1.517 TOP GROOVES (your REVIEW stars) moved to pickPersonal in v1.719 */
   return x;
 }
+/* Honesty batch: cards inserted after the ranking (memory chords, fresh hook, bass-made hook, HOLDS THE BASS,
+   counter melody) used to bypass the scoring entirely, so demoted sounds and clashing patterns walked in
+   unscored. Now an insertion is scored the same way as a dealt card and must clear a floor: no busy clash,
+   no demoted sound, and a score within 0.6 of the card it replaces. Callers reroll a few instances and keep
+   the best passing one; if none passes, the dealt card stays. */
+function dealScore(c) {
+  const pv = previewPat(c);
+  c._fit = fitScore(c, pv);
+  c._score = c._fit + pickBonus(c) + pickPersonal(c);
+  if (busyClash(c, pv)) c._clash = 1;
+  return c;
+}
+const dealDemoted = c => ((DEAL_CUR[c.p] || {})[c.snd] || 0) <= -0.3;
+function dealInsert(cands, replaced) {
+  const floor = ((replaced && replaced._score) ?? 0) - 0.6;
+  let best = null;
+  for (const c of cands) {
+    if (!c || dealDemoted(c)) continue;
+    dealScore(c);
+    if (c._clash || c._score < floor) continue;
+    if (!best || c._score > best._score) best = c;
+  }
+  return best;
+}
 function dealFit(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
@@ -39827,23 +39869,31 @@ function dealFit(p) {
     C.slice(8).find(c => !used.has(key(c))) ||
     C.at(-1);
   out.push(wild);
-  if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) out[out.length - 1] = memCard();
+  if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
+    const mc = dealInsert(Array.from({ length: 8 }, () => memCard()), out[out.length - 1]);
+    if (mc) out[out.length - 1] = mc;
+  }
   /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
   if (p === 'lead' && !out.some(c => hasTag(c, 'hook-fresh')) && Math.random() < 0.1) {
-    for (let t = 0; t < 400; t++) {
+    const fresh = [];
+    for (let t = 0; t < 400 && fresh.length < 6; t++) {
       const c = card('lead', false);
-      if (hasTag(c, 'hook-fresh') && !out.some(o => o.title === c.title)) {
-        out[out.length - 1] = c;
-        break;
-      }
+      if (hasTag(c, 'hook-fresh') && !out.some(o => o.title === c.title)) fresh.push(c);
     }
+    const fc = dealInsert(fresh, out[out.length - 1]);
+    if (fc) out[out.length - 1] = fc;
   }
   /* v1.424 every hook deal holds one card made from the bassline that fits the bass (it takes the third best card's place, the wild card stays) */
   const bg = p === 'lead' ? bassGroup() : null;
   if (bg && out.length >= 3) {
-    const bc = bassCard(
-      bg,
-      out.map(c => c.snd)
+    const bc = dealInsert(
+      Array.from({ length: 8 }, () =>
+        bassCard(
+          bg,
+          out.map(c => c.snd)
+        )
+      ),
+      out[2]
     );
     /* v1.478 Wim: a bit less (100 grooves: the dealt hooks were sparser and less melodic than the library's): one in about 7 deals in 10,
        a second one in about 3 in 10 (was always one, and a second 2 in 3) */
@@ -39851,16 +39901,16 @@ function dealFit(p) {
     if (useBc) out[2] = bc;
     /* v1.463 Wim: deal them more often: two of the four hook cards are made from the bassline (two different ones) about 2 deals in 3 */
     if (useBc && Math.random() < 0.3) {
-      for (let k = 0; k < 6; k++) {
-        const b2 = bassCard(
-          bg,
-          out.map(c => c.snd)
-        );
-        if (b2 && b2.title !== bc.title) {
-          out[1] = b2;
-          break;
-        }
-      }
+      const b2 = dealInsert(
+        Array.from({ length: 8 }, () =>
+          bassCard(
+            bg,
+            out.map(c => c.snd)
+          )
+        ).filter(c => c && c.title !== bc.title),
+        out[1]
+      );
+      if (b2) out[1] = b2;
     }
   }
   /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
@@ -39870,11 +39920,13 @@ function dealFit(p) {
   if (p === 'hstr' && bassGroup() && out.length >= 3 && Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */) {
     const kind = 'hold',
       used = out.map(c => c.snd),
-      L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x)),
+      L = SOUNDS[p]
+        .map(x => x[0])
+        .filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
       W = worldNow(),
       wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
       snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
-    out[2] = {
+    const hold = {
       p,
       rs: rint(),
       dens: 0.6,
@@ -39890,18 +39942,20 @@ function dealFit(p) {
         ' · ' +
         (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
     };
+    if (dealInsert([hold], out[2])) out[2] = hold;
   }
   /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place */
   if (p === 'hstr' && !out.some(c => c.f && c.f.style === 'countermel') && Math.random() < 0.33) {
     const k = out.findIndex(c => strRole(c) === 'line' && !c.mem && !c.mine);
-    if (k >= 0)
-      for (let t = 0; t < 200; t++) {
+    if (k >= 0) {
+      const counters = [];
+      for (let t = 0; t < 300 && counters.length < 6; t++) {
         const c = card('hstr', false);
-        if (c.f && c.f.style === 'countermel') {
-          out[k] = c;
-          break;
-        }
+        if (c.f && c.f.style === 'countermel') counters.push(c);
       }
+      const cc = dealInsert(counters, out[k]);
+      if (cc) out[k] = cc;
+    }
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so two of the four chord cards keep it (they choose the
@@ -39913,8 +39967,8 @@ function dealFit(p) {
       .forEach(c => {
         c.f.chords = S.slots.slice();
         c.f.rate = S.chordRate || 1;
-        c.title = 'SAME CHORDS';
-        c.sub = 'what the bass plays · ' + c.sub.split(' · ').slice(1).join(' · ');
+        c.keepChords = 1; /* named below, once sounds settle: KEEP · <sound>, never two SAME CHORDS */
+        c.sub = 'keeps the bass chords · ' + c.sub.split(' · ').slice(1).join(' · ');
       });
   /* v1.477 OFF-BEAT COMPING (100 grooves test: the chords hit on the beat in 9 of 11): every chord deal holds at least two stab cards that comp
      mostly off the beat. A card below that gets an off-beat rhythm of its own sound; pads and held chords keep theirs */
@@ -39989,8 +40043,10 @@ function dealFit(p) {
         (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
     if (snds.has(c.snd) && !(c === out[1] && worldNow() && (worldNow()[p] || [])[0] === c.snd)) {
       const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
+      /* a replacement sound is not a back door for a demoted one */
+      const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
       if (free.length) {
-        c.snd = rnd(free);
+        c.snd = rnd(okFree.length ? okFree : free);
         const nm = SOUNDS[p].find(x => x[0] === c.snd)[1];
         if (p === 'bass') c.sub = nm + ' · ' + c.sub.split(' · ').slice(1).join(' · ');
         else if (p === 'drums') c.sub = 'on a ' + nm;
@@ -39998,6 +40054,20 @@ function dealFit(p) {
     }
     snds.add(c.snd);
   });
+  /* keeper chord cards are named by what differs between them (their sound, then their figure), so a deal
+     never shows two cards with the same title (the v1.585 dedupe used to be undone by the SAME CHORDS rename) */
+  if (p === 'keys') {
+    const taken = new Set(out.filter(c => !c.keepChords).map(c => c.title));
+    out
+      .filter(c => c.keepChords)
+      .forEach(c => {
+        const nm = (SOUNDS.keys.find(x => x[0] === c.snd) || [0, c.snd])[1];
+        c.title = 'KEEP · ' + nm;
+        if (taken.has(c.title)) c.title += ' · ' + ((c.f.tags || '').split(' · ')[0] || c.f.col || 'stabs').toUpperCase();
+        if (taken.has(c.title)) c.title += ' 2';
+        taken.add(c.title);
+      });
+  }
   out.forEach(c => (c.fav = ((picksGet()[c.p] || {})[c.title] || 0) >= 2)); /* v1.719 ★ = kept at least twice */
   /* v1.207 the dealt kits are built ahead, so tapping a card plays at once */
   if (p === 'drums' || p === 'perc') out.forEach(c => kitWarm(p === 'drums' ? 'd' : 'p', c.snd));
@@ -50457,6 +50527,29 @@ function mineTweak(p) {
   const t = bandTip(p) || sgtHint(p) || tweakLine(p);
   if (t) sgtSay(t);
 }
+/* Saving a pattern lands on that layer's tweak screen, piano roll showing the pattern just saved (Wim).
+   Explicit, not "close sheets and hope": the saved pattern is applied, the walk step is set to its layer,
+   and the roll is drawn with it in the groove. */
+function mineLandOnRoll(p, O) {
+  closeSheet();
+  try {
+    if (O && mineNotes(O) && MINE_W[p]) MINE_W[p].apply(O);
+  } catch (e) {
+    quiet(e);
+  }
+  const i = WALK.indexOf(p);
+  if (i >= 0) S.walk.step = i;
+  S.mode = 'walk';
+  S.wTweak = true;
+  refresh();
+  refreshWalk();
+  try {
+    if (typeof sizeRoll === 'function') sizeRoll();
+    if (typeof drawRoll === 'function') drawRoll();
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (chord rhythms you saved earlier stay under MY OWN) */
 const mineCanWrite = p => !!MINE_W[p];
 let MINE_BACK = null,
@@ -51898,8 +51991,11 @@ function mineWrite(b, p) {
             ) {
               const n = O.n,
                 kept = mineNotes(O) > 0;
-              closeSheet();
-              refreshWalk();
+              if (kept) mineLandOnRoll(p, O);
+              else {
+                closeSheet();
+                refreshWalk();
+              }
               if (kept) sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
             } else mineNameSheet(p, O);
           },
@@ -52771,8 +52867,8 @@ function mineNameSheet(p, O, back) {
               mineSheet(p, 'own');
               return;
             }
-            closeSheet();
-            closeSheet(); refreshWalk(); toast('Saved — pattern in your groove');
+            mineLandOnRoll(p, O);
+            toast('Saved — pattern in your groove');
             sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
           },
           'gold'
@@ -52942,7 +53038,8 @@ const VOX_PAD_KEYS = q => {
   }
   return o;
 };
-/* after a groove is saved: put its loop and vocals next to it */
+/* after a groove is saved: put its loop and vocals next to it. Returns true only when the audio really landed,
+   so callers never claim "saved" over a swallowed failure */
 async function grooveAudioSave(name) {
   try {
     const au = { loop: null, vox: [] };
@@ -52967,12 +53064,12 @@ async function grooveAudioSave(name) {
     }
     const L = crateList(),
       y = L.find(x => x.name === name);
-    if (y) {
-      y.au = au;
-      crateWrite(L);
-    }
+    if (!y) return false;
+    y.au = au;
+    return crateWrite(L);
   } catch (e) {
     quiet(e);
+    return false;
   }
 }
 /* bring a groove's loop and vocals back. A groove saved before this update has no audio list: then what is loaded stays as it is */
@@ -59733,12 +59830,13 @@ setTimeout(() => {
 }, 1500);
 /* ===== 81-welcome.js ===== */
 /* ---------- v1.487 PHASE 3: the first start, saving, the mode always in sight ----------
-   WELCOME (first start only): the disco ball, one line, ▶ HEAR IT (the band plays a dealt groove), I'M NEW = SIMPLE (recommended) or
-   I PRODUCE = FULL, START. HOW IT WORKS and MY GROOVES under it. It replaces the three tour pages on a first start (they stay in the MENU).
+   WELCOME (first start only): the disco ball, one line, ▶ HEAR IT (the band plays a dealt groove), START. HOW IT WORKS and MY GROOVES
+   under it. One FULL interface, no mode choice (SIMPLE removed v1.720; the fake I'M NEW / I PRODUCE cards went in the honesty batch).
+   It replaces the three tour pages on a first start (they stay in the MENU).
    AUTOSAVE: from your first card pick the groove has a name ("Groove 7") and keeps itself in MY GROOVES, a few seconds after every change
-   (when the phone is idle; its loop and vocals at most once a minute). 💾 in the top bar shows it: a check when all is kept. Tapping it
+   (when the phone is idle; its loop and vocals at most once a minute). 💾 in the top bar shows it: a check only when ALL is kept, the
+   audio included — the check waits for the audio write, and a failed audio write says so instead of checking anyway. Tapping it
    names the groove (an automatic name you replace is not kept twice).
-   THE MODE: SIMPLE or FULL under the tempo and key in the top bar (that button opens SETTINGS, where VIEW switches it).
    INSTALL: the offer to install waits until you have finished a first groove. ---------- */
 /* var: the app saves while it starts, before this file has run (AUTO is then undefined and nothing autosaves yet) */
 var AUTO = { on: false, saved: true, t: 0, au: 0 };
@@ -59779,10 +59877,32 @@ function autoSaveNow() {
     if (!crateWrite(L)) return;
     const hasAu = !!(SMP || S.vox.some(v => v.buf));
     if (hasAu && Date.now() - AUTO.au > 60000) {
+      /* the check waits: groove JSON alone is not "all kept" while loop/vocal audio is still writing */
       AUTO.au = Date.now();
-      grooveAudioSave(e.name)
-        .then(() => auSweep())
-        .catch(quiet);
+      AUTO.saved = false;
+      saveBtnDraw();
+      const nm = e.name;
+      grooveAudioSave(nm)
+        .then(ok => {
+          auSweep();
+          if (ok) {
+            AUTO.saved = true;
+            saveBtnDraw();
+          } else toast('Groove saved, but its loop/vocals could not be kept');
+        })
+        .catch(e2 => {
+          quiet(e2);
+          toast('Groove saved, but its loop/vocals could not be kept');
+        });
+      return;
+    }
+    if (hasAu) {
+      /* audio changed inside the once-a-minute window: not all kept yet, retry when the window opens */
+      AUTO.saved = false;
+      saveBtnDraw();
+      clearTimeout(AUTO.t);
+      AUTO.t = setTimeout(() => heavyRun(autoSaveNow), 60000 - (Date.now() - AUTO.au) + 250);
+      return;
     }
     AUTO.saved = true;
     saveBtnDraw();
@@ -59818,9 +59938,8 @@ function modeChip() {
 function welcomeShow() {
   const W = el('div', '');
   W.id = 'welcome';
-  let pick = 'full';
   const ball = el('canvas', 'wlball');
-  ball.width = ball.height = 160;
+  ball.width = ball.height = 220;
   const hear = el('button', 'wlhear');
   hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
   hear.addEventListener('click', () => {
@@ -59840,27 +59959,9 @@ function welcomeShow() {
     hear.querySelector('.wlplay').textContent = S.playing ? '■' : '▶';
     hear.classList.toggle('on', S.playing);
   };
-  const choice = (k, t, s) => {
-    const c = el('button', 'wlch');
-    c.dataset.k = k;
-    c.append(el('b', '', t), el('small', '', s), el('i', 'wlck', '✓'));
-    c.addEventListener('click', () => {
-      pick = k;
-      draw();
-    });
-    return c;
-  };
-  const cs = [
-      choice('full', 'I’M NEW', 'safe choices, everything fits'),
-      choice('full', 'I PRODUCE', 'every knob, every option')
-    ],
-    go = btn('', () => done(), 'gold wlgo');
-  const draw = () => {
-    cs.forEach(c => c.classList.toggle('on', c.dataset.k === pick));
-    go.textContent = 'START ▸';
-  };
+  const go = btn('START ▸', () => done(), 'gold wlgo');
   const done = then => {
-    setView(pick);
+    setView('full');
     tourDone();
     W.remove();
     cancelAnimationFrame(raf);
@@ -59881,22 +59982,20 @@ function welcomeShow() {
     ball,
     top,
     hear,
-    ...cs,
     go,
     row(
       btn('HOW IT WORKS', () => done(() => tourSheet(0))),
       btn('MY GROOVES', () => done(() => libSheet('grooves')))
     )
   );
-  draw();
   document.body.append(W);
   let raf = 0;
   const g = ball.getContext('2d'),
     t0 = performance.now();
   const spin = now => {
-    g.clearRect(0, 0, 160, 160);
+    g.clearRect(0, 0, 220, 220);
     try {
-      drawDiscoBall(g, 80, 80, 66, ((now - t0) / 1000) * 0.8, 16);
+      drawDiscoBall(g, 110, 110, 92, ((now - t0) / 1000) * 0.8, 16);
     } catch (e) {
       quiet(e);
     }
