@@ -49,6 +49,9 @@ const BAND_DYN = { 0: 0.94, 1: 0.95, 2: 0.95, 3: 0.97, 4: 1, 5: 0.9, 6: 1.06, 7:
    share of the planned phrase-end fills that play) and a density step (the perc sits out some bars at A/B) -
    the last two are applied to the plan by lvlPlan in 30-blocks.js. Pack character still comes from the pack
    tables; the level table is shared by every pack. */
+/* TONIGHT A/B only (v1.750): LVL_OFF makes lvlOf return null everywhere — the pre-v1.747
+   plan (no velocity factor, no fill policy, no perc rests). Never set outside TONIGHT. */
+let LVL_OFF = false;
 const LVL_NAMES = ['A', 'B', 'C', 'D'],
   LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
   LVL = {
@@ -62,6 +65,7 @@ const lvlIdx = (k, v) => {
     return b == null ? -1 : Math.min(3, b + (v > 0 && (k === 2 || k === 3) ? 1 : 0));
   },
   lvlOf = (k, v) => {
+    if (LVL_OFF) return null; /* TONIGHT A/B: levels off = the pre-v1.747 plan */
     const i = lvlIdx(k, v || 0);
     return i < 0 ? null : LVL_NAMES[i];
   },

@@ -12,7 +12,10 @@ const TN_KEY = 'dd_tonight';
    ladder (buried vs GENTLE), follow (sides = modes), colour (sides = colours),
    groove (as dealt, no sides), prog (sides = VIBES card names on the same groove),
    slash (DESCENDING BASS, slash on/off), packsec (a pack section, stripped vs new),
-   moves (the pack's HEAR THE MOVES, one side per move). seed+pack deal the same
+   moves (the pack's HEAR THE MOVES, one side per move), drums (calibrated drummer
+   table vs the old pocket, live), curate (same seed dealt with card-tag curation
+   on/off), quota (same seed dealt with the melody guarantee on/off), levels (a song
+   section with variation levels on/off). seed+pack deal the same
    groove every visit. Ids are stable: append only, saved ratings survive. */
 const TONIGHT = [
   {
@@ -278,6 +281,94 @@ const TONIGHT = [
     sides: [0, 1, 2],
     seed: 3111,
     pack: 'paris'
+  },
+  /* ---- SINCE v1.742 (part 3): everything audible that shipped after the first queue.
+     Standing rule (CLAUDE.md): a batch that changes dealt/generated sound adds its
+     items here in the same commit, A/B built from a flag that keeps the previous
+     behaviour reachable until Wim rates it (DRUM_OLD, CURATE_OFF, QUOTA_OFF, LVL_OFF).
+     GROWN/wild 50-50 (v1.745) has no item: it is a share across deals, not a sound
+     one groove can judge. ---- */
+  {
+    id: 'drums-disco',
+    g: 'DRUMMERS',
+    t: 'CALIBRATED POCKET · DISCO',
+    q: 'Hat behind the kick, snare with it — tighter, or did the old pocket swing more?',
+    kind: 'drums',
+    drum: 'disco',
+    sides: [true, false],
+    seed: 4101,
+    pack: 'philly',
+    p3: 1
+  },
+  {
+    id: 'drums-boogie',
+    g: 'DRUMMERS',
+    t: 'CALIBRATED POCKET · BOOGIE',
+    q: 'More ghosts, less swing — funkier, or busier?',
+    kind: 'drums',
+    drum: 'boogie',
+    sides: [true, false],
+    seed: 4102,
+    pack: 'modern',
+    p3: 1
+  },
+  {
+    id: 'drums-house',
+    g: 'DRUMMERS',
+    t: 'CALIBRATED POCKET · HOUSE',
+    q: 'The house pocket, tightened — club-tight or stiff?',
+    kind: 'drums',
+    drum: 'house',
+    sides: [true, false],
+    seed: 4103,
+    pack: 'paris',
+    p3: 1
+  },
+  {
+    id: 'curate-deals',
+    g: 'DEALING',
+    t: 'CURATION ON / OFF',
+    q: 'Same seed with the curation off — does the deal feel worse?',
+    kind: 'curate',
+    sides: [true, false],
+    seed: 4104,
+    pack: 'philly',
+    p3: 1
+  },
+  {
+    id: 'quota-melody',
+    g: 'DEALING',
+    t: 'MELODY GUARANTEE',
+    q: 'Guarantee off — is the hook still a melody?',
+    kind: 'quota',
+    sides: [true, false],
+    seed: 4105,
+    pack: 'rink',
+    p3: 1
+  },
+  {
+    id: 'levels-verse',
+    g: 'SONG LEVELS',
+    t: 'VARIATION LEVELS · VERSE',
+    q: 'The verse at level A — space, or just emptier?',
+    kind: 'levels',
+    sec: 'grvA',
+    sides: [true, false],
+    seed: 4106,
+    pack: 'modern',
+    p3: 1
+  },
+  {
+    id: 'levels-peak',
+    g: 'SONG LEVELS',
+    t: 'VARIATION LEVELS · PEAK',
+    q: 'The peak at level D — does it lift, or just get louder?',
+    kind: 'levels',
+    sec: 'peak',
+    sides: [true, false],
+    seed: 4107,
+    pack: 'philly',
+    p3: 1
   }
 ];
 const TN_SIDE = {
@@ -294,7 +385,11 @@ const TN_SIDE = {
     v
       ? { break: 'RHYTHM STAYS', intro: 'BAND EARLY', outro: 'PLAYS OUT' }[x.sec]
       : { break: 'STRIPPED', intro: 'DRUMS ONLY', outro: 'STRIPPED' }[x.sec],
-  moves: (v, x) => (TN && TN.cur && TN.cur.id === x.id && TN.cur.moves[v] ? TN.cur.moves[v].label : 'MOVE ' + (v + 1))
+  moves: (v, x) => (TN && TN.cur && TN.cur.id === x.id && TN.cur.moves[v] ? TN.cur.moves[v].label : 'MOVE ' + (v + 1)),
+  drums: v => (v ? 'CALIBRATED' : 'OLD POCKET'),
+  curate: v => (v ? 'CURATION ON' : 'CURATION OFF'),
+  quota: v => (v ? 'MELODY KEPT' : 'NO GUARANTEE'),
+  levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -304,9 +399,23 @@ function tnRng(seed) {
   let s = 1000 + (seed % 100000) * 7919;
   return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 }
+/* every A/B flag back to the shipped behaviour; an item sets only its own flag.
+   Called on every setup and on leaving the sheet (revClosed), so a flag can never
+   leak into the app: the app always plays the current, rated-or-unrated build. */
+function tnResetAB() {
+  CURATE_OFF = false;
+  QUOTA_OFF = false;
+  DRUM_OLD = false;
+  LVL_OFF = false;
+}
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
+  tnResetAB();
+  /* deal-time A/Bs: the flag must be set before the deal reads it */
+  if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   revDeal(x.seed, PACK_BY[x.pack]);
+  if (x.kind === 'drums') S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
   /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
   for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
     revDeal(x.seed + k * 999, PACK_BY[x.pack]);
@@ -321,8 +430,9 @@ function tnSetup(x) {
     cur = { id: x.id, base, evs: {}, buried: null, col: (S.players.keys.spec || {}).col || 'nine', moves: [], pos: 0, fromBar: 0 };
   if (x.kind === 'grown') x.sides.forEach(f => (cur.evs[f] = grownEv(tnRng(x.seed + f * 131), f)));
   if (x.kind === 'ladder') cur.buried = base.map(e => (e && e.c != null ? { ...e, c: e.c - 4 } : e ? { ...e } : null));
-  if (x.kind === 'packsec' || x.kind === 'moves') {
-    /* the pack section / moves play in the song, on this item's dealt groove */
+  if (x.kind === 'packsec' || x.kind === 'moves' || x.kind === 'levels') {
+    /* the pack section / moves / levels play in the song, on this item's dealt groove */
+    if (x.kind === 'levels') LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: lvlPlan reads it */
     S.mode = 'track';
     try {
       buildBlocks();
@@ -392,13 +502,22 @@ function tnApply(x, side) {
       TN.cur.fromBar = m.fromBar;
     }
     PL.forEach(q => (S.players[q].mute = false));
+  } else if (x.kind === 'drums') {
+    /* the whole drummer table is read live by the sequencer (feel, swing, ghosts),
+       so the pocket switches on the playing groove, like-for-like */
+    DRUM_OLD = !v;
+  } else if (x.kind === 'curate' || x.kind === 'quota') {
+    /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
+    TN.side = side;
+    tnSetup(x);
   }
   dirty();
 }
 function tnPlay(x, side) {
   ensureAudio();
   TN.side = side;
-  const live = S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && x.kind !== 'moves';
+  const live =
+    S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && !['moves', 'curate', 'quota', 'levels'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {
@@ -418,7 +537,7 @@ function tnPlay(x, side) {
   revFadeStop(() => {
     tnSetup(x);
     tnApply(x, side);
-    if (x.kind === 'packsec' || x.kind === 'moves') {
+    if (x.kind === 'packsec' || x.kind === 'moves' || x.kind === 'levels') {
       REV.starting = true;
       try {
         songJump(TN.cur.pos, { fromBar: TN.cur.fromBar });
@@ -436,6 +555,7 @@ function tnText() {
   TONIGHT.forEach((x, i) => {
     if (i === 0) lines.push('— TONIGHT (part 1) —');
     if (x.g === 'CHORDS & PACKS' && TONIGHT[i - 1].g !== 'CHORDS & PACKS') lines.push('— CHORDS & PACKS (part 2) —');
+    if (x.p3 && !TONIGHT[i - 1].p3) lines.push('— SINCE v1.742 (part 3) —');
     const r = R[x.id] || {};
     lines.push(
       x.id +
@@ -491,7 +611,12 @@ function tnDraw() {
       };
     b.append(
       el('h2', '', '🌙 TONIGHT'),
-      el('p', 'revcov', TN.i + 1 + ' / ' + TONIGHT.length + ' · ' + done + ' rated · ' + (x.g === 'CHORDS & PACKS' ? 'CHORDS & PACKS · part 2' : 'TONIGHT · part 1 · ' + x.g)),
+      el(
+        'p',
+        'revcov',
+        TN.i + 1 + ' / ' + TONIGHT.length + ' · ' + done + ' rated · ' +
+          (x.p3 ? 'SINCE v1.742 · part 3 · ' + x.g : x.g === 'CHORDS & PACKS' ? 'CHORDS & PACKS · part 2' : 'TONIGHT · part 1 · ' + x.g)
+      ),
       el('p', 'tnq', x.q),
       el('p', 'revname', x.t + (r.st ? ' · ' + '★'.repeat(r.st) : ''))
     );

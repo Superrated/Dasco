@@ -702,6 +702,7 @@ function revGive(T) {
 }
 /* called by closeSheet: leaving REVIEW (any way) puts everything back, even mid-play */
 function revClosed() {
+  if (typeof tnResetAB === 'function') tnResetAB(); /* TONIGHT A/B flags never leak into the app */
   if (REV && REV.cueTimer) clearInterval(REV.cueTimer);
   if (!REV || !REV.open) return;
   const T = REV.take;
