@@ -6938,3 +6938,5 @@ input[type="range"] { height: 44px; }
 .blk, .tile { min-height: 72px; font-size: 15px; }
 .minebox { min-height: 100dvh; }
 .minebox button { min-height: 60px; }
+.mpad[data-k="0"] { border-color: #ffd23f; }
+.mpad { font-weight: 700; }
