@@ -674,7 +674,7 @@ const MINE_W = {
       const sp = S.players.keys && S.players.keys.spec;
       return sp && sp.ownN ? MINE2.keys.find(O => O.n === sp.ownN) || null : null;
     },
-    name: e => ['soft', 'mid', 'HARD'][e[1]],
+    name: e => ['GHOST', 'MID', 'ACCENT'][e[1]],
     h: e => (e[1] + 1) / 3,
     make: from => {
       const O = { n: 'MY CHORDS ' + (MINE2.keys.length + 1), ev: [] };
@@ -682,7 +682,7 @@ const MINE_W = {
         const pat = regenPat('keys');
         if (pat)
           pat.forEach((e, s) => {
-            if (e && s < 64) O.ev.push([s, e.v > 0.85 ? 2 : e.v > 0.6 ? 1 : 0, 1]);
+            if (e && s < 64) O.ev.push([s, e.v > 0.85 ? 2 : e.v > 0.6 ? 1 : 0, e.len || 1]);
           });
       }
       MINE2.keys.push(O);
