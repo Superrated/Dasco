@@ -217,12 +217,40 @@ function blockPlan(k, v) {
       sweep: Math.min(P[7].sweep, 0.42)
     });
   coherencePass(P, k);
+  lvlPlan(P, k, v || 0);
   try {
-    blkApply(P, k); /* the user's tile edits still win over the coherence pass */
+    blkApply(P, k); /* the user's tile edits still win over the level pass */
   } catch (e) {
     quiet(e);
   }
   return P;
+}
+/* v1.747 VARIATION LEVELS at plan time (the level itself lives in 50c-synergy.js, with the section energy):
+   the fill policy and the density step, deterministic per block and visit (seeded rng), so the same song
+   always varies the same way. Fills: only the planned phrase-end fills (bars 3 and 7, where the coherence
+   pass leaves them) are policy fills; a level keeps its share of them (A a quarter, D all). Density: at A
+   the perc sits out every other bar, at B one bar in the second half; C and D play everything planned.
+   Blocks without a level (BREAK, OUTRO) are stamped null and never touched. */
+function lvlPlan(P, k, v) {
+  const lv = typeof lvlOf === 'function' ? lvlOf(k, v || 0) : null;
+  P.forEach(b => (b.lvl = lv));
+  if (!lv || typeof LVL === 'undefined') return;
+  const R = LVL[lv],
+    r = rng(k * 331 + (v || 0) * 17 + 5);
+  P.forEach((b, i) => {
+    if ((b.tomFill || b.fill) && r() >= R.fill) {
+      b.tomFill = false;
+      b.fill = null;
+    }
+    if (lv === 'A' && i % 2 === 1 && b.parts.includes('perc')) {
+      b.mute = b.mute || {};
+      b.mute.perc = true;
+    }
+    if (lv === 'B' && i === 5 && b.parts.includes('perc')) {
+      b.mute = b.mute || {};
+      b.mute.perc = true;
+    }
+  });
 }
 /* v1.509 COHERENCE PASS 1-3 (measured on the pack-songs render): a dozen layers mutate this plan and a bar could
    stack moves none of which knew about the others; sections lost their identity between repeats, the BREAK hook

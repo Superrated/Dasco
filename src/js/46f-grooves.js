@@ -227,6 +227,7 @@ const SESSION_KEYS = [
   'synOff',
   'pocket',
   'synE',
+  'curLvl',
   'ansBar',
   'walkIn',
   'drBreath',

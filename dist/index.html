@@ -10522,7 +10522,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.746';
+const VERSION = '1.747';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -17803,12 +17803,34 @@ strRun: false,
 sweep: Math.min(P[7].sweep, 0.42)
 });
 coherencePass(P, k);
+lvlPlan(P, k, v || 0);
 try {
 blkApply(P, k);  
 } catch (e) {
 quiet(e);
 }
 return P;
+}
+function lvlPlan(P, k, v) {
+const lv = typeof lvlOf === 'function' ? lvlOf(k, v || 0) : null;
+P.forEach(b => (b.lvl = lv));
+if (!lv || typeof LVL === 'undefined') return;
+const R = LVL[lv],
+r = rng(k * 331 + (v || 0) * 17 + 5);
+P.forEach((b, i) => {
+if ((b.tomFill || b.fill) && r() >= R.fill) {
+b.tomFill = false;
+b.fill = null;
+}
+if (lv === 'A' && i % 2 === 1 && b.parts.includes('perc')) {
+b.mute = b.mute || {};
+b.mute.perc = true;
+}
+if (lv === 'B' && i === 5 && b.parts.includes('perc')) {
+b.mute = b.mute || {};
+b.mute.perc = true;
+}
+});
 }
 const MOVE_PRIO = [
 'bandStop',
@@ -21757,11 +21779,12 @@ parts.append(i);
 });
 const P = tilePlanAt(r.k, r.at);
 let say = '';
+if (P && P.length && P[0].lvl) say = 'level ' + P[0].lvl;
 if (P && P.length) {
 const hk = P.filter(x => x.hook).length,
 st = P.filter(x => x.strings).length,
 full = P.reduce((a, x) => a + x.parts.length, 0) / P.length;
-say =
+const what =
 hk >= 6 && st >= 6
 ? 'hook + strings'
 : hk >= 6
@@ -21775,6 +21798,7 @@ hk >= 6 && st >= 6
 : hk > 0 && hk < 6
 ? 'hook comes and goes'
 : 'strings come and go';
+say = say ? say + ' · ' + what : what;
 }
 b.append(
 el('b', '', names[j]),
@@ -24264,7 +24288,8 @@ quiet(e);
 M.peakGain.gain.setTargetAtTime(peak ? 1.07 : 1, tt, 0.4);
 const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
 if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
-if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
+if (M.dyn)
+M.dyn.gain.setTargetAtTime(S.mode === 'track' ? (DRUM_DYN[S.blk] || 1) * (typeof lvlVel === 'function' ? lvlVel() : 1) : 1, tt, 0.5);
 if (M.sideG) M.sideG.gain.setTargetAtTime(0.56 * SP[1], tt, 0.8);  
 }
 const DRUM_DYN = { 0: 0.94, 1: 0.94, 2: 0.93, 3: 0.95, 4: 1, 5: 0.9, 6: 1.06, 7: 0.95, 8: 0.94 };
@@ -37253,6 +37278,7 @@ const SESSION_KEYS = [
 'synOff',
 'pocket',
 'synE',
+'curLvl',
 'ansBar',
 'walkIn',
 'drBreath',
@@ -49832,6 +49858,23 @@ SYN_BUSY.set(P, r);
 return r;
 }
 const BAND_DYN = { 0: 0.94, 1: 0.95, 2: 0.95, 3: 0.97, 4: 1, 5: 0.9, 6: 1.06, 7: 0.94, 8: 0.95 };
+const LVL_NAMES = ['A', 'B', 'C', 'D'],
+LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
+LVL = {
+A: { vel: 0.92, fill: 0.25 },
+B: { vel: 0.98, fill: 0.5 },
+C: { vel: 1.03, fill: 0.75 },
+D: { vel: 1.07, fill: 1 }
+};
+const lvlIdx = (k, v) => {
+const b = LVL_BASE[k];
+return b == null ? -1 : Math.min(3, b + (v > 0 && (k === 2 || k === 3) ? 1 : 0));
+},
+lvlOf = (k, v) => {
+const i = lvlIdx(k, v || 0);
+return i < 0 ? null : LVL_NAMES[i];
+},
+lvlVel = () => (S.curLvl && LVL[S.curLvl] ? LVL[S.curLvl].vel : 1);
 const SYN_RHY = ['bass', 'chank', 'keys', 'lead'];  
 function busyClash(c, pat) {
 if (!SYN_RHY.includes(c.p) || !pat) return false;
@@ -49874,7 +49917,7 @@ return false;
 }
 const SEC_E = { 0: 0.45, 1: 0.5, 2: 0.6, 3: 0.66, 4: 0.82, 5: 0.35, 6: 1, 7: 0.5, 8: 0.55 },
 SYN_ARC = [1, 0.9, 0.98, 1.08, 0.96, 0.9, 1.02, 1.12],
-synGain = () => Math.max(0.62, 1 + 0.8 * ((S.synE ?? 0.72) - 0.72)),
+synGain = () => Math.max(0.62, 1 + 0.8 * ((S.synE ?? 0.72) - 0.72)) * lvlVel(),
 HOOK_RECENT = [];
 function pocketBar(x) {
 const P = { hook: Array(16).fill(0), acc: Array(16).fill(0) };
@@ -49929,6 +49972,7 @@ S.pocket = P;
 }
 function synBar(x) {
 ltBar(x);  
+S.curLvl = x.track && x.b ? lvlOf(S.blk, ((S.visits && S.visits[S.blk]) || 1) - 1) : null;
 const b = x.b,
 pb = b ? (b.i ?? S.pbar) : x.bar % 8,
 base = x.track && b ? (SEC_E[S.blk] ?? 0.7) : 0.72;

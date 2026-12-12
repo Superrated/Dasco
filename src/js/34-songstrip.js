@@ -197,11 +197,13 @@ function songTilesBuild() {
     /* v1.737 one plain line in the tile's empty middle, from the same plan the skyline draws */
     const P = tilePlanAt(r.k, r.at);
     let say = '';
+    /* v1.747 the tile's variation level leads the line, when the block has one (breaks and outros have none) */
+    if (P && P.length && P[0].lvl) say = 'level ' + P[0].lvl;
     if (P && P.length) {
       const hk = P.filter(x => x.hook).length,
         st = P.filter(x => x.strings).length,
         full = P.reduce((a, x) => a + x.parts.length, 0) / P.length;
-      say =
+      const what =
         hk >= 6 && st >= 6
           ? 'hook + strings'
           : hk >= 6
@@ -215,6 +217,7 @@ function songTilesBuild() {
                 : hk > 0 && hk < 6
                   ? 'hook comes and goes'
                   : 'strings come and go';
+      say = say ? say + ' · ' + what : what;
     }
     b.append(
       el('b', '', names[j]),

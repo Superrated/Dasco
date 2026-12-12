@@ -1946,7 +1946,9 @@ function topLiftSet(t) {
      The song opens and closes without a note changing. [hall return, stereo width] */
   const SP = S.mode === 'track' && S.packMoves !== false ? SEC_SPACE[S.blk] || [1, 1] : [1, 1];
   if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
-  if (M.dyn) M.dyn.gain.setTargetAtTime(S.mode === 'track' ? DRUM_DYN[S.blk] || 1 : 1, tt, 0.5);
+  /* v1.747 the drums follow the bar's variation level too (lvlVel, 50c-synergy.js) */
+  if (M.dyn)
+    M.dyn.gain.setTargetAtTime(S.mode === 'track' ? (DRUM_DYN[S.blk] || 1) * (typeof lvlVel === 'function' ? lvlVel() : 1) : 1, tt, 0.5);
   /* v1.452 the band's level follows the energy curve (synBar, 50c-synergy.js) */
   if (M.sideG) M.sideG.gain.setTargetAtTime(0.56 * SP[1], tt, 0.8); /* v1.508 a touch wider */
 }

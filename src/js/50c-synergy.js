@@ -37,6 +37,35 @@ function synStabs(P) {
 }
 /* the section's dynamics for the band (the drums use DRUM_DYN): a little softer in the verses and the break, more on the PEAK */
 const BAND_DYN = { 0: 0.94, 1: 0.95, 2: 0.95, 3: 0.97, 4: 1, 5: 0.9, 6: 1.06, 7: 0.94, 8: 0.95 };
+/* v1.747 VARIATION LEVELS (JJazzLab's Main A-D idea, in Dasco's own terms): one named layer over the section
+   energy that was already here (SEC_E, BAND_DYN, DRUM_DYN) - not a second energy system. A block's role gives
+   its base level: the warm-ups and VERSE A play A, VERSE B plays B (the same groove, one level up), the HOOK
+   plays C, the PEAK plays D. The BREAK and the OUTRO keep their own identity: no level, never levelled up.
+   A repeat visit escalates a verse one step (capped at D), so a verse that comes back fuller is a rule, not
+   a pack accident. The hook does not escalate here: its own ladder (THE HOOK GROWS in 31-packs.js: sketch,
+   grow, harmony) already grows it across the song, and two ladders on one section would fight. A level is
+   three levers, all existing ones: a velocity factor on the section
+   dynamics (lvlVel, folded into synGain below and into the drums' dyn in 40-audio.js), a fill policy (the
+   share of the planned phrase-end fills that play) and a density step (the perc sits out some bars at A/B) -
+   the last two are applied to the plan by lvlPlan in 30-blocks.js. Pack character still comes from the pack
+   tables; the level table is shared by every pack. */
+const LVL_NAMES = ['A', 'B', 'C', 'D'],
+  LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
+  LVL = {
+    A: { vel: 0.92, fill: 0.25 },
+    B: { vel: 0.98, fill: 0.5 },
+    C: { vel: 1.03, fill: 0.75 },
+    D: { vel: 1.07, fill: 1 }
+  };
+const lvlIdx = (k, v) => {
+    const b = LVL_BASE[k];
+    return b == null ? -1 : Math.min(3, b + (v > 0 && (k === 2 || k === 3) ? 1 : 0));
+  },
+  lvlOf = (k, v) => {
+    const i = lvlIdx(k, v || 0);
+    return i < 0 ? null : LVL_NAMES[i];
+  },
+  lvlVel = () => (S.curLvl && LVL[S.curLvl] ? LVL[S.curLvl].vel : 1);
 /* only cards that fit: busy on the 16ths in between (odd steps) right where another busy part already plays */
 const SYN_RHY = ['bass', 'chank', 'keys', 'lead']; /* perc shakers ride the 16ths by nature: not a talker */
 function busyClash(c, pat) {
@@ -93,7 +122,7 @@ const SEC_E = { 0: 0.45, 1: 0.5, 2: 0.6, 3: 0.66, 4: 0.82, 5: 0.35, 6: 1, 7: 0.5
   /* v1.458 Wim: too subtle. The phrase arc swings wider, and the band's level follows the energy over about 5 dB (-3 dB in a break,
      +2 dB on the peak); below 0.5 the guitar and chords drop their in-between 16ths and the perc plays only on the 8ths */
   SYN_ARC = [1, 0.9, 0.98, 1.08, 0.96, 0.9, 1.02, 1.12],
-  synGain = () => Math.max(0.62, 1 + 0.8 * ((S.synE ?? 0.72) - 0.72)),
+  synGain = () => Math.max(0.62, 1 + 0.8 * ((S.synE ?? 0.72) - 0.72)) * lvlVel(),
   HOOK_RECENT = [];
 function pocketBar(x) {
   const P = { hook: Array(16).fill(0), acc: Array(16).fill(0) };
@@ -149,6 +178,8 @@ function pocketBar(x) {
 }
 function synBar(x) {
   ltBar(x); /* v1.455 the LISTEN TEST switches A and B here, on the bar line */
+  /* v1.747 the bar's variation level: the role's level, escalated on a repeat visit (lvlOf in this file) */
+  S.curLvl = x.track && x.b ? lvlOf(S.blk, ((S.visits && S.visits[S.blk]) || 1) - 1) : null;
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     base = x.track && b ? (SEC_E[S.blk] ?? 0.7) : 0.72;

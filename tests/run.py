@@ -140,6 +140,29 @@ async def packs_song_maps_and_strip(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def variation_levels_assign_and_escalate(b, url):
+    """Variation levels: role gives the level (verse A=A, verse B=B, hook=C, peak=D), break/outro have none,
+    a repeat visit escalates a verse or the hook one step, and the level levers are monotonic A<B<C<D."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();S.pack='paris';S.mode='track';S.auto=true;
+      const lv=(k,v)=>lvlOf(k,v), plan={};
+      for(const k of [1,2,3,5]){ const P=blockPlan(k,0); plan[k]=P.map(x=>x.lvl); }
+      const ride=blockPlan(1,0);
+      return { a:lv(2,0), b:lv(3,0), c:lv(4,0), d:lv(6,0), brk:lv(5,0), out:lv(7,0),
+        a2:lv(2,1), b2:lv(3,1), c2:lv(4,1), d2:lv(6,1), warm2:lv(0,1),
+        vel:['A','B','C','D'].map(x=>LVL[x].vel), fill:['A','B','C','D'].map(x=>LVL[x].fill),
+        planA:plan[2][0], planB:plan[3][0], planBrk:plan[5][0],
+        percOut:ride.filter((x,i)=>i%2===1).map(x=>!!(x.mute&&x.mute.perc)) }}''')
+    check(r['a'] == 'A' and r['b'] == 'B' and r['c'] == 'C' and r['d'] == 'D', f"role levels wrong: {r}")
+    check(r['brk'] is None and r['out'] is None, f"break/outro must have no level: {r}")
+    check(r['a2'] == 'B' and r['b2'] == 'C' and r['c2'] == 'C' and r['d2'] == 'D', f"repeat escalation wrong (verses escalate, the hook keeps its own ladder): {r}")
+    check(r['warm2'] == 'A', f"a repeated warm-up must not escalate: {r}")
+    check(r['vel'] == sorted(r['vel']) and r['fill'] == sorted(r['fill']), f"level levers not monotonic: {r}")
+    check(r['planA'] == 'A' and r['planB'] == 'B' and r['planBrk'] is None, f"plans not stamped with their level: {r}")
+    check(all(r['percOut']), f"level A must rest the perc on the odd bars: {r['percOut']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def sample_it_cuts_and_chops(b, url):
     """SAMPLE IT: a made-up record with a beat gives three cuts with fit scores, a made-up pad becomes stab / held chord / phrase; chop picker and role switch work."""
     pg = await page(b, url)
