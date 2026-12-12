@@ -6936,3 +6936,5 @@ header button { font-size: 13px; }
 input[type="range"] { height: 44px; }
 .bstabs button { min-height: 56px; font-size: 15px; }
 .blk, .tile { min-height: 72px; font-size: 15px; }
+.minebox { min-height: 100dvh; }
+.minebox button { min-height: 60px; }
