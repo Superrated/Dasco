@@ -9738,7 +9738,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.728';
+const VERSION = '1.729';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -38746,6 +38746,50 @@ const dealMedian = notes => {
 /* v1.460 SHARPER DEALING: on top of each part's own fit, every card after the bass is weighed on two more things:
    rhythm (a guitar or string card that plays on the bass's 16ths fits less), and the band's busyness (a busy groove gets calmer cards,
    a sparse one livelier ones) */
+/* Card tags: dealer scoring reads explicit tags, not card titles, so renaming a card cannot
+   silently change dealing. Tags are derived once per card from the title/sub it was dealt with
+   (the old title-regex rules, kept in one table) and cached on the card. New cards should set
+   c.tags directly; derivation is the fallback for library cards. */
+const TAG_RULES = [
+  ['str-classic', 't', /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/],
+  ['bass-melodic', 't', /STRUT|FUNK|OCTAVE|AFTER THE KICK/],
+  ['gtr-scratch', 't', /SCRATCH|TIGHT 16THS|CHOP LINE/],
+  ['bass-rhythm', 't', /STRUT|FUNK|OCTAVE|AFTER/],
+  ['str-counter', 't', /COUNTER|HOLDS/],
+  ['bass-written', 't', /STRUT|FUNK|OCTAVE|WALKING|AFTER/],
+  ['keys-piano', 't', /PIANO|MEMORY|STATEMENT|GOSPEL/],
+  ['keys-pad', 't', /CHOIR|PAD/],
+  ['gtr-ring', 't', /RING|LAZY|THIRDS|POPS/],
+  ['bass-sparse', 't', /ONE|PUMP|HOLD/],
+  ['hook-cull-hard', 't', /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER|SUNDAY BEST|STARLIGHT|ONE-TWO|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE|PUSHED HITS|FUNK RIFF|BASS ANSWER|SPACE LEAD|HEY CALL|DISCO HOOK|PUSH STAB|BLEEP PAIRS|AFTER THE BEAT|THREE-NOTE|MONTUNO|ONE NOTE GALLOP|MOTIF ONE|ANTICIPATE$|UPSTAIRS/],
+  ['hook-cull', 't', /SUNDAY BEST|STARLIGHT|ONE-TWO ANSWER|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED ONE|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|CHAMPAGNE$|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE/],
+  ['hook-winner', 't', /GOSPEL ROLLS|ITALO TRIPLETS|GAP CHOP|MOTIF FOUR|REPEAT AND LEAP|HIGH SHADOW/],
+  ['hook-cull-soft', 't', /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|GAP FILLER|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER/],
+  ['hook-arp-win', 't', /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/],
+  ['hook-space-arp', 't', /SPACE ARP/],
+  ['bass-tight-funk', 't', /TIGHT FUNK/],
+  ['hook-written', 't', /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/],
+  ['str-answer', 't', /ANSWER|ECHO|STAB/],
+  ['str-big-four', 't', /HELD OCTAVES|^SWELL$|SWELL \+ DROP|SLOW BLOOM/],
+  ['house-bass', 't', /OFFBEAT|AFTER THE KICK|OCTAVE/],
+  ['house-keys', 't', /MEMORY|PIANO|STAB/],
+  ['house-str', 't', /STAB/],
+  ['house-hook', 't', /STAB|CALL|MOTIF/],
+  ['keys-funk', 'titlesub', /CLAV|WURLI|FUNK|CALL AND REST/],
+  ['str-stab-echo', 'exact', 'STAB + ECHO'],
+  ['str-slow-bloom', 'exact', 'SLOW BLOOM'],
+];
+function cardTags(c) {
+  if (c._tags) return c._tags;
+  const tags = new Set(c.tags || []);
+  if (typeof HOOK_FRESH !== 'undefined' && HOOK_FRESH.includes(c.title)) tags.add('hook-fresh');
+  for (const [tag, field, re] of TAG_RULES) {
+    const v = field === 't' ? c.t || '' : field === 'titlesub' ? (c.title || '') + (c.sub || '') : c.title || '';
+    if (field === 'exact' ? v === re : re.test(v)) tags.add(tag);
+  }
+  return (c._tags = tags);
+}
+const hasTag = (c, tag) => cardTags(c).has(tag);
 function fitScore(c, pat) {
   const base = fitScore0(c, pat);
   if (!['bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
@@ -38791,13 +38835,13 @@ function fitScore(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.55 : 0; /* v1.534 strings still not good */
+    x += hasTag(c, 'str-classic') ? 0.55 : 0; /* v1.534 strings still not good */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
-  if (c.p === 'bass') x += /STRUT|FUNK|OCTAVE|AFTER THE KICK/.test(c.title) ? 0.3 : 0 /* sequencer bass stays (Wim) */;
+  if (c.p === 'bass') x += hasTag(c, 'bass-melodic') ? 0.3 : 0 /* sequencer bass stays (Wim) */;
   if (c.p === 'chank')
-    x += /SCRATCH|TIGHT 16THS|CHOP LINE/.test(c.title) ? -0.2 : 0;
+    x += hasTag(c, 'gtr-scratch') ? -0.2 : 0;
   /* v1.533 SHARED RHYTHM MOTIF: the band lands together on the and-of-2 / and-of-4 figure */
   if (['keys', 'chank', 'lead'].includes(c.p)) {
     const fig = new Set([6, 14, 22, 30, 38, 46, 54, 62]),
@@ -39022,43 +39066,43 @@ function pickBonus(c) {
     keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
   };
   if (CUR[c.p] && CUR[c.p][c.snd]) x += CUR[c.p][c.snd];
-  if (c.p === 'hstr' && c.title === 'STAB + ECHO') x -= 0.35;
-  if (c.p === 'hstr' && c.title === 'SLOW BLOOM') x += 0.3;
+  if (c.p === 'hstr' && hasTag(c, 'str-stab-echo')) x -= 0.35;
+  if (c.p === 'hstr' && hasTag(c, 'str-slow-bloom')) x += 0.3;
   /* v1.555 grouped: bass joins the shared rhythm figure; strings that answer (stab/echo figures) score up */
-  if (c.p === 'bass' && /STRUT|FUNK|OCTAVE|AFTER/.test(c.title || '')) x += 0.15;
+  if (c.p === 'bass' && hasTag(c, 'bass-rhythm')) x += 0.15;
   /* v1.570 cull weakest half from dealing (archived hook-library-archive-v1569.js, recoverable):
      RIFF/CALL/ARP excess, counter/holds strings, choir/juno/polysix sounds wait behind */
   try { if (c.p === 'lead' && c.f && hookOf(c.f) && ['RIFF','CALL','ARP'].includes(hookOf(c.f).r)) x -= 0.6; } catch (e) { quiet(e); }
-  if (c.p === 'hstr' && /COUNTER|HOLDS/.test(c.title || '')) x -= 0.8;
+  if (c.p === 'hstr' && hasTag(c, 'str-counter')) x -= 0.8;
   /* v1.569 bass is the star/composer: melodic basslines deal first, hook answers */
   if (c.p === 'bass') x += 0.25;
   /* v1.587 bass rewrite: written melodic lines are the star */
-  if (c.p === 'bass' && /STRUT|FUNK|OCTAVE|WALKING|AFTER/.test(c.title || '')) x += 0.45;
+  if (c.p === 'bass' && hasTag(c, 'bass-written')) x += 0.45;
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
-  if (c.p === 'keys' && /PIANO|MEMORY|STATEMENT|GOSPEL/.test(c.title || '')) x += 0.3;
+  if (c.p === 'keys' && hasTag(c, 'keys-piano')) x += 0.3;
   /* v1.586 wild funky keyboard progression cards deal first */
-  if (c.p === 'keys' && /CLAV|WURLI|FUNK|CALL AND REST/.test((c.title || '') + (c.sub || ''))) x += 0.4;
-  if (c.p === 'keys' && /CHOIR|PAD/.test(c.title || '')) x -= 0.3;
+  if (c.p === 'keys' && hasTag(c, 'keys-funk')) x += 0.4;
+  if (c.p === 'keys' && hasTag(c, 'keys-pad')) x -= 0.3;
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
-  if (c.p === 'chank' && /RING|LAZY|THIRDS|POPS/.test(c.title || '')) x += 0.3;
-  if (c.p === 'bass' && /ONE|PUMP|HOLD/.test(c.title || '')) x -= 0.3;
+  if (c.p === 'chank' && hasTag(c, 'gtr-ring')) x += 0.3;
+  if (c.p === 'bass' && hasTag(c, 'bass-sparse')) x -= 0.3;
   /* v1.607 Wim: remove 1-2 star hooks, 3-star no-comment remove, 3-star comment rewrite pending */
   try {
-    if (c.p === 'lead' && /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER|SUNDAY BEST|STARLIGHT|ONE-TWO|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE|PUSHED HITS|FUNK RIFF|BASS ANSWER|SPACE LEAD|HEY CALL|DISCO HOOK|PUSH STAB|BLEEP PAIRS|AFTER THE BEAT|THREE-NOTE|MONTUNO|ONE NOTE GALLOP|MOTIF ONE|ANTICIPATE$|UPSTAIRS/.test(c.t || '')) x -= 2;
+    if (c.p === 'lead' && hasTag(c, 'hook-cull-hard')) x -= 2;
   } catch (e) {
     quiet(e);
   }
   /* v1.606 full hook rating: rewrite melodies 1-star, arp/stab/gospel winners */
   try {
-    if (c.p === 'lead' && /SUNDAY BEST|STARLIGHT|ONE-TWO ANSWER|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED ONE|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|CHAMPAGNE$|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE/.test(c.t || '')) x -= 0.6;
-    if (c.p === 'lead' && /GOSPEL ROLLS|ITALO TRIPLETS|GAP CHOP|MOTIF FOUR|REPEAT AND LEAP|HIGH SHADOW/.test(c.t || '')) x += 0.35;
+    if (c.p === 'lead' && hasTag(c, 'hook-cull')) x -= 0.6;
+    if (c.p === 'lead' && hasTag(c, 'hook-winner')) x += 0.35;
   } catch (e) {
     quiet(e);
   }
   /* v1.605 hook card stars: melodic lines weak, arp/stab/piano strong */
   try {
-    if (c.p === 'lead' && /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|GAP FILLER|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER/.test(c.t || '')) x -= 0.45;
-    if (c.p === 'lead' && /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/.test(c.t || '')) x += 0.35;
+    if (c.p === 'lead' && hasTag(c, 'hook-cull-soft')) x -= 0.45;
+    if (c.p === 'lead' && hasTag(c, 'hook-arp-win')) x += 0.35;
   } catch (e) {
     quiet(e);
   }
@@ -39073,29 +39117,29 @@ function pickBonus(c) {
   }
   /* v1.602 v1.601 stars: SPACE ARP/JUNO PLUCK/TIGHT FUNK concentration in 2-star grooves */
   try {
-    if (c.p === 'lead' && /SPACE ARP/.test(c.t || '')) x -= 0.5;
+    if (c.p === 'lead' && hasTag(c, 'hook-space-arp')) x -= 0.5;
     if (c.snd === 'junopluck') x -= 0.4;
-    if (c.p === 'bass' && /TIGHT FUNK/.test(c.t || '')) x -= 0.25;
+    if (c.p === 'bass' && hasTag(c, 'bass-tight-funk')) x -= 0.25;
   } catch (e) {
     quiet(e);
   }
   /* v1.593 beam-lite in real dealer: whole-combination bonus when bass+hook+strings already present */
   try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) { quiet(e); }
   /* v1.580 rewrite: written hook lines deal first */
-  if (c.p === 'lead' && /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/.test(c.title || '')) x += 0.35;
-  if (c.p === 'hstr' && /ANSWER|ECHO|STAB/.test(c.title || '')) x += 0.15;
+  if (c.p === 'lead' && hasTag(c, 'hook-written')) x += 0.35;
+  if (c.p === 'hstr' && hasTag(c, 'str-answer')) x += 0.15;
   /* v1.536 Wim: string patterns sound alike and should follow the progression 1-on-1.
      Line pitches already snap to the sounding chord (hsPitch); the alike-ness is concentration:
      HELD OCTAVES/SWELL/SWELL+DROP/SLOW BLOOM were 34 of 50 deals. Cap the big four, lift the rest. */
   if (c.p === 'hstr')
-    x += /HELD OCTAVES|^SWELL$|SWELL \+ DROP|SLOW BLOOM/.test(c.title) ? -0.25 : 0.2;
+    x += hasTag(c, 'str-big-four') ? -0.25 : 0.2;
   /* v1.537 Wim: not a lot sounded like disco house. In house worlds the genre grammar deals first:
      offbeat bass, piano/memory stabs, looped hook figures, stab strings. */
   if (S.world === 'french' || S.world === 'ny') {
-    if (c.p === 'bass') x += /OFFBEAT|AFTER THE KICK|OCTAVE/.test(c.title) ? 0.6 : 0; /* v1.565 house vibes missing */
-    if (c.p === 'keys') x += /MEMORY|PIANO|STAB/.test(c.title) ? 0.6 : 0; /* v1.565 house vibes missing */
-    if (c.p === 'hstr') x += /STAB/.test(c.title) ? 0.5 : 0;
-    if (c.p === 'lead') x += /STAB|CALL|MOTIF/.test(c.title) ? 0.45 : 0;
+    if (c.p === 'bass') x += hasTag(c, 'house-bass') ? 0.6 : 0; /* v1.565 house vibes missing */
+    if (c.p === 'keys') x += hasTag(c, 'house-keys') ? 0.6 : 0; /* v1.565 house vibes missing */
+    if (c.p === 'hstr') x += hasTag(c, 'house-str') ? 0.5 : 0;
+    if (c.p === 'lead') x += hasTag(c, 'house-hook') ? 0.45 : 0;
   }
   /* v1.533 hook sound era-lock: a hook patch from the groove's era deals first */
   try {
@@ -39158,10 +39202,10 @@ function dealFit(p) {
   out.push(wild);
   if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) out[out.length - 1] = memCard();
   /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
-  if (p === 'lead' && !out.some(c => HOOK_FRESH.includes(c.title)) && Math.random() < 0.1) {
+  if (p === 'lead' && !out.some(c => hasTag(c, 'hook-fresh')) && Math.random() < 0.1) {
     for (let t = 0; t < 400; t++) {
       const c = card('lead', false);
-      if (HOOK_FRESH.includes(c.title) && !out.some(o => o.title === c.title)) {
+      if (hasTag(c, 'hook-fresh') && !out.some(o => o.title === c.title)) {
         out[out.length - 1] = c;
         break;
       }
