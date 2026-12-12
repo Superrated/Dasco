@@ -630,7 +630,7 @@ function blkPanel() {
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
-  head.append(el('b', '', S.selName || B.name), lp, ed, btn('GROOVE B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B PARTS ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
+  head.append(el('b', '', S.selName || B.name), lp, ed, btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B: ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
   /* v1.490 (handoff) what the letters on the tiles mean: the parts in their colours, the loop and vocals once there are some */
   const lg = el('div', 'tilelegend');
   TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {
@@ -693,7 +693,7 @@ function tileEditor(box) {
       : X[id] && X[id] !== 'auto';
   const DOORS = [
       ['main', '🎛 PARTS', ['main']],
-      ...BS_DOORS.map(d => [d[0], { who: 'VOCALS', io: 'IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
+      ...BS_DOORS.map(d => [d[0], { who: '🎤 VOCALS', io: '↔ IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
