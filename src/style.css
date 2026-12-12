@@ -6949,3 +6949,4 @@ input[type="range"] { height: 44px; }
 .mladder button.rootnote { border: 3px solid #ffd23f; }
 .mladder button.chordnote { filter: brightness(1.25); }
 .mladder button.passingnote { opacity: .65; }
+.mladder button.rootnote { border: 3px solid #ffd23f !important; color: #ffd23f !important; }
