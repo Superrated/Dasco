@@ -266,7 +266,10 @@ VIBES.push(
   { n: 'SALSOUL TURN', s: 'iv – VI – ii – V7', c: [2, 4, 11, 10] },
   { n: 'UNDERGROUND', s: 'i – iv – VI6 – ii', c: [0, 13, 9, 11] },
   { n: 'BASSLINE FIRST', s: 'i – i sus – iv – IV13', c: [0, 7, 2, 8] },
-  { n: 'NIGHT BUS', s: 'VI6 – iv – i – V7', c: [9, 13, 0, 10] }
+  { n: 'NIGHT BUS', s: 'VI6 – iv – i – V7', c: [9, 13, 0, 10] },
+  { n: 'FUNKY KEYS', s: 'i9 – IV13 – i9 – V7', c: [0, 8, 0, 10] },
+  { n: 'CLAV STRUT', s: 'i sus – IV13 – iv – V7', c: [7, 8, 13, 10] },
+  { n: 'HOUSE PIANO', s: 'VI6 – VII – i – i sus', c: [9, 5, 0, 7] }
 );
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',
