@@ -6928,3 +6928,8 @@ header button { font-size: 13px; }
 #sheet .box button { min-height: 52px; }
 #wcards .wcard b { font-family: inherit; }
 .wcard { min-height: 64px; }
+#sheet .box { min-height: 100dvh; }
+#sheet .box button { min-height: 56px; font-size: 15px; }
+#sheet .box .gold { background: #e8c832 !important; color: #111 !important; }
+#sheet .box .prec { border-color: #e0653a !important; color: #ff8a5c !important; }
+.mpad { min-height: 76px !important; }

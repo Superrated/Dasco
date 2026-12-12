@@ -1354,7 +1354,7 @@ function mineWrite(b, p) {
       )
     );
     if (p === 'lead') {
-      const sc = S.mineHookMode === 'scale',
+      S.mineHookMode = 'chord'; const sc = false,
         sg = el('div', 'seg minetabs');
       [
         ['chord', 'CHORD NOTES'],
