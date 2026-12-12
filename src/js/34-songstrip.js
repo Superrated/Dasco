@@ -47,6 +47,125 @@ function runNames(runs) {
     return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'GROOVE B' : 'GROOVE';
   });
 }
+/* v1.723 the tile's 8 bars as a skyline: one column per bar, height = how much of the band
+   plays, stacked in the tile's colour with the hook (lime) and strings (pink) on top, so a
+   tile shows its shape — build, strip, answer — before you tap it. Real plan, not a label. */
+function tilePlanAt(k, at) {
+  const keep = S.songPos;
+  try {
+    S.songPos = at;
+    const F = songOrder();
+    let v = 0;
+    for (let i = 0; i < at; i++) if (F[i] === k) v++;
+    return blockPlan(k, v);
+  } catch (e) {
+    quiet(e);
+    return null;
+  } finally {
+    S.songPos = keep;
+  }
+}
+function tileSky(k, at, cls) {
+  const P = tilePlanAt(k, at),
+    box = el('span', 'tilesky' + (cls ? ' ' + cls : ''));
+  if (!P) return box;
+  const hue = BLK_HUE[BLOCKS[k].id] || '#8d8791';
+  let svg = '<svg viewBox="0 0 80 30" preserveAspectRatio="none" aria-hidden="true">';
+  P.forEach((b, i) => {
+    const base = Math.min(5, b.parts.length),
+      hk = b.hook ? 1 : 0,
+      st = b.strings ? 1 : 0,
+      unit = 30 / 7.4,
+      x = (i * 10 + 1).toFixed(1);
+    let y = 30;
+    const seg = (n, fill, op) => {
+      if (!n) return;
+      const h = n * unit;
+      y -= h;
+      svg +=
+        '<rect x="' +
+        x +
+        '" y="' +
+        y.toFixed(1) +
+        '" width="8" height="' +
+        h.toFixed(1) +
+        '" fill="' +
+        fill +
+        '" fill-opacity="' +
+        op +
+        '"/>';
+    };
+    seg(base, hue, 0.85);
+    seg(st, '#e889a8', 0.95);
+    seg(hk, '#a7c957', 0.95);
+    if (b.hush || b.bandStop)
+      svg += '<rect x="' + x + '" y="27" width="8" height="3" fill="#f3e6d0" fill-opacity="0.7"/>';
+  });
+  box.innerHTML = svg + '</svg>';
+  return box;
+}
+/* v1.723 the whole song's shape in one strip: one column per block in playing order, height =
+   how full that block really plans, in the section colours, with a marker for the selected
+   tile (gold) that the playhead takes over while playing. Replaces the old rainbow bar. */
+function songShape() {
+  const F = songOrder(),
+    box = el('div', 'songshape');
+  if (!F.length) return box;
+  const W = 210,
+    H = 34,
+    full = F.map((k, i) => {
+      const P = tilePlanAt(k, i);
+      let f = blockEnergy(k);
+      if (P) f = P.reduce((a, b) => a + b.parts.length + (b.hook ? 1 : 0) + (b.strings ? 1 : 0), 0) / 8;
+      /* B LIFT shows in the strip: groove B blocks stand taller as you lift them */
+      if (k === 3) f += ((S.bLift ?? 0.5) - 0.5) * 1.6;
+      return f;
+    });
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+  F.forEach((k, i) => {
+    const h = Math.max(3, (full[i] / 7) * (H - 4)),
+      w = W / F.length,
+      sel = S.selAt != null && i >= S.selAt && i < S.selAt + (songRuns().find(r => r.at === S.selAt) || { n: 1 }).n;
+    svg +=
+      '<rect x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
+      (w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' +
+      (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.55 : 0.9) + '"' +
+      (sel ? ' stroke="#e8c547" stroke-width="1.4"' : '') + '/>';
+  });
+  box.innerHTML = svg + '</svg>';
+  box.append(el('i', 'shapemark'));
+  box.dataset.n = F.length;
+  /* tap a bar, select that tile (same as tapping the tile itself) */
+  box.addEventListener('click', e => {
+    const r = box.getBoundingClientRect(),
+      i = Math.min(F.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * F.length))),
+      run = songRuns().find(q => i >= q.at && i < q.at + q.n);
+    if (!run) return;
+    ensureAudio();
+    if (S.selAt !== run.at) S.selJ = 0;
+    S.selAt = run.at;
+    S.selBlk = run.k;
+    if (S.playing) songPlaySel();
+    else pickBlock(run.k);
+    songTilesBuild();
+    saveSoon();
+  });
+  /* the ladder in plain words, from the same numbers the strip draws */
+  const avg = id => {
+    const L = F.map((k, i) => (BLOCKS[k].id === id ? full[i] : null)).filter(x => x != null);
+    return L.length ? L.reduce((a, x) => a + x, 0) / L.length : null;
+  };
+  const hook = avg('hook'),
+    verseB = avg('grvB'),
+    peak = avg('peak'),
+    brk = avg('break');
+  let say = 'Ladder OK — break dips, hook steps up, peak biggest';
+  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Verse B is fuller than the hook';
+  else if (peak != null && hook != null && peak < hook) say = 'The peak is not the biggest part';
+  else if (brk != null && hook != null && brk > hook - 1) say = 'The break is not much of a dip';
+  box.dataset.say = say;
+  return box;
+}
 function songTilesBuild() {
   const g = $('#blocks');
   if (!g) return;
@@ -75,7 +194,13 @@ function songTilesBuild() {
       i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
       parts.append(i);
     });
-    b.append(el('b', '', names[j]), parts, el('em', '', r.n > 1 ? '×' + r.n : ''), el('span', 'fill'));
+    b.append(
+      el('b', '', names[j]),
+      parts,
+      tileSky(r.k, r.at),
+      el('em', '', r.n > 1 ? '×' + r.n : ''),
+      el('span', 'fill')
+    );
     b.setAttribute('aria-label', names[j] + ', ' + r.n + (r.n > 1 ? ' blocks' : ' block'));
     /* v1.431 the dot: this tile (one of its blocks) has settings of its own */
     for (let q = 0; q < r.n; q++) if (tileChanged(r.at + q)) b.classList.add('bsset');
@@ -167,6 +292,14 @@ function songTilesTick() {
     b.classList.toggle('now', now);
     b.lastChild.style.width = now ? (S.auto ? (pos - at + (pb + 1) / 8) / n : (pb + 1) / 8) * 100 + '%' : '0';
   });
+  /* v1.723 the shape strip's marker: the playhead while playing, else the selected tile */
+  const mk = document.querySelector('#blkPanel .shapemark');
+  if (mk) {
+    const n = +(mk.parentElement.dataset.n || 1),
+      at = on && S.auto ? pos + (pb + 1) / 8 : (S.selAt || 0) + 0.5;
+    mk.style.left = 'calc(' + ((at / n) * 100).toFixed(2) + '% - 1px)';
+    mk.classList.toggle('playing', !!(on && S.auto));
+  }
   const L = $('#songLine');
   if (L) {
     const pk = curPack(),
@@ -341,7 +474,8 @@ function packTags(id) {
   if (PACK_FALSE[id]) L.push('FALSE DROP');
   if (PACK_TEASE[id]) L.push('BASS TEASE');
   if (PACK_ECHOOUT[id]) L.push('ECHO OUT');
-  if (PACK_TRANS[id]) L.push(PACK_TRANS[id] === 'stop' ? 'FULL STOP' : PACK_TRANS[id] === 'rev' ? 'REVERSE CRASH' : 'STOP + CRASH');
+  if (PACK_TRANS[id])
+    L.push(PACK_TRANS[id] === 'stop' ? 'FULL STOP' : PACK_TRANS[id] === 'rev' ? 'REVERSE CRASH' : 'STOP + CRASH');
   if (PACK_VAMP[id]) L.push('NEW CHORDS');
   if (PACK_BASSBRK[id]) L.push('BASS BREAK');
   if (PACK_STRIP[id]) L.push('KICK + HOOK');
@@ -401,7 +535,8 @@ function packSheet() {
         b.append(r);
       }
     }
-    { /* v1.630 pack tiles */
+    {
+      /* v1.630 pack tiles */
       const grid = el('div', '');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
       PACKS.forEach((q, qi) => {
@@ -470,13 +605,21 @@ function packSheet() {
       o[k] = v;
       S.plan = null;
       saveSoon();
-      try { buildBlocks(); topLiftSet(); } catch (e) { quiet(e); }
+      try {
+        buildBlocks();
+        topLiftSet();
+      } catch (e) {
+        quiet(e);
+      }
     };
     const drawTune = () => {
       kr.innerHTML = '';
       const pr = el('div', 'row');
       PRESETS.forEach(([n, vals]) => {
-        const x = btn(n, () => { Object.entries(vals).forEach(([k, v]) => setKn(k, v)); drawTune(); });
+        const x = btn(n, () => {
+          Object.entries(vals).forEach(([k, v]) => setKn(k, v));
+          drawTune();
+        });
         if (Object.entries(vals).every(([k, v]) => pkKn(k) === v)) x.classList.add('on');
         pr.append(x);
       });
@@ -490,7 +633,10 @@ function packSheet() {
         const seg = el('div', '');
         seg.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px';
         W.forEach((w, v) => {
-          const x = btn(v === 2 ? '• ' + w : w, () => { setKn(k, v); drawTune(); });
+          const x = btn(v === 2 ? '• ' + w : w, () => {
+            setKn(k, v);
+            drawTune();
+          });
           x.style.cssText = 'padding:6px 1px;font-size:10px';
           if (pkKn(k) === v) x.classList.add('on');
           seg.append(x);
@@ -499,7 +645,10 @@ function packSheet() {
         kr.append(rowEl);
       });
       if (TUNE.some(([k]) => pkKn(k) !== 2)) {
-        const rs = btn('RESET TO AS PACK', () => { TUNE.forEach(([k]) => setKn(k, 2)); drawTune(); });
+        const rs = btn('RESET TO AS PACK', () => {
+          TUNE.forEach(([k]) => setKn(k, 2));
+          drawTune();
+        });
         kr.append(rs);
       }
     };

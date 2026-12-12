@@ -384,7 +384,7 @@ function blkApply(P, k) {
 /* the song order with REPEAT applied: each run of the same block becomes 1, 2 or 3 of it */
 function repOrder(F) {
   const out = [];
-  for (let i = 0; i < F.length; ) {
+  for (let i = 0; i < F.length;) {
     let j = i;
     while (j < F.length && F[j] === F[i]) j++;
     const r = blkSetType(BLOCKS[F[i]].id).rep,
@@ -630,16 +630,80 @@ function blkPanel() {
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
-  head.append(el('b', '', S.selName || B.name), lp, ed, btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B: ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('A/B: ' + (S.bAB || 'B'), () => { if ((S.bAB||'B')==='B'){S.bLiftSaved=S.bLift??0.5;S.bLift=0;S.bAB='A';}else{S.bLift=S.bLiftSaved??0.5;S.bAB='B';} refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
+  head.append(el('b', '', S.selName || B.name), lp, ed);
+  const brow = el('div', 'bshead brow');
+  brow.append(
+    btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => {
+      S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25;
+      refreshB();
+      saveSoon();
+      blkPanel();
+    }),
+    btn('B: ' + (S.bPartMode || 'ALL'), () => {
+      const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
+      S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
+      S.bParts =
+        S.bPartMode === 'ALL'
+          ? null
+          : {
+              drums: S.bPartMode === 'DRUMS',
+              perc: S.bPartMode === 'DRUMS',
+              bass: S.bPartMode === 'BASS',
+              keys: S.bPartMode === 'CHORDS',
+              chank: S.bPartMode === 'CHORDS'
+            };
+      refreshB();
+      saveSoon();
+      blkPanel();
+    }),
+    btn('A/B: ' + (S.bAB || 'B'), () => {
+      if ((S.bAB || 'B') === 'B') {
+        S.bLiftSaved = S.bLift ?? 0.5;
+        S.bLift = 0;
+        S.bAB = 'A';
+      } else {
+        S.bLift = S.bLiftSaved ?? 0.5;
+        S.bAB = 'B';
+      }
+      refreshB();
+      saveSoon();
+      blkPanel();
+    }),
+    btn('🎲 ROLL B', () => {
+      S.bSeed = (S.bSeed || 0) + 1;
+      refreshB();
+      saveSoon();
+      blkPanel();
+    })
+  );
   /* v1.490 (handoff) what the letters on the tiles mean: the parts in their colours, the loop and vocals once there are some */
   const lg = el('div', 'tilelegend');
   TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {
     const i = el('i', '', l);
     i.style.background = q === 'smp' ? '#f3e6d0' : COL[q] || COL.vox;
     lg.append(el('span', '', ''), i);
-    lg.lastChild.after(el('span', '', ({ drums: 'drums', perc: 'perc', bass: 'bass', chank: 'guitar', keys: 'chords', lead: 'hook', hstr: 'strings', smp: 'loop', vox: 'vocals' })[q]));
+    lg.lastChild.after(
+      el(
+        'span',
+        '',
+        {
+          drums: 'drums',
+          perc: 'perc',
+          bass: 'bass',
+          chank: 'guitar',
+          keys: 'chords',
+          lead: 'hook',
+          hstr: 'strings',
+          smp: 'loop',
+          vox: 'vocals'
+        }[q]
+      )
+    );
   });
-  const eb=el('div','energybar'); eb.innerHTML='<i style="width:'+({INTRO:20,BREAK:30,HOOK:75,PEAK:100,OUTRO:15}[B.name]||50)+'%"> </i>'; box.append(lg, el('p','minehint','⚡ Energy curve'), eb, head);
+  /* v1.723 the song's shape, real plan heights in section colours (was a rainbow bar) */
+  const shape = songShape();
+  box.append(lg, shape, el('p', 'laddersay', shape.dataset.say || ''), head, el('p', 'browlab', 'GROOVE B'), brow);
+  songTilesTick();
 }
 function tileSheet() {
   ensureAudio();
@@ -686,6 +750,8 @@ function tileEditor(box) {
     })
   );
   box.append(head);
+  /* v1.723 this tile's 8 bars, same skyline as the arrange tiles: you edit what you see */
+  box.append(tileSky(k, pos, 'big'));
   /* the tabs: MAIN (parts + pack) and the other settings */
   const chg = id =>
     id === 'main'
@@ -697,7 +763,8 @@ function tileEditor(box) {
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
-  DOORS.forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
+  DOORS.forEach(([id, l, gs]) => {
+    /* v1.541 hide gated doors in SIMPLE */
     const x = btn(l, () => {
       S.tileTab = gs[0];
       tileEditor(box);
@@ -707,7 +774,19 @@ function tileEditor(box) {
     tabs.append(x);
   });
   box.append(tabs);
-  box.append(el('p', 'minehint', { main: '↻ Looping this tile. Tap parts on/off, pick a solo, pack moves below.', who: '🎤 ↻ Looping — hear it. Vocals/hook in this tile.', snd: '🔊 ↻ Looping — hear it. How this tile sounds.', io: '↔ ↻ Looping — hear it. How tile comes in/out.', rep: '🔁 ↻ Looping — hear it. How tile repeats.' }[D[0]] || '↻ Looping this tile.')); /* v1.628 hints */
+  box.append(
+    el(
+      'p',
+      'minehint',
+      {
+        main: '↻ Looping this tile. Tap parts on/off, pick a solo, pack moves below.',
+        who: '🎤 ↻ Looping — hear it. Vocals/hook in this tile.',
+        snd: '🔊 ↻ Looping — hear it. How this tile sounds.',
+        io: '↔ ↻ Looping — hear it. How tile comes in/out.',
+        rep: '🔁 ↻ Looping — hear it. How tile repeats.'
+      }[D[0]] || '↻ Looping this tile.'
+    )
+  ); /* v1.628 hints */
   if (D[2].length > 1) {
     const sub = el('div', 'bstabs bssub');
     sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
@@ -728,7 +807,11 @@ function tileEditor(box) {
   if (gated)
     box.append(
       el('p', 'bslab', 'AVAILABLE IN FULL'),
-      el('p', 'minehint', 'Who plays, the sound, the way in and out and the repeats are producer tools. Switch to FULL to use them.'),
+      el(
+        'p',
+        'minehint',
+        'Who plays, the sound, the way in and out and the repeats are producer tools. Switch to FULL to use them.'
+      ),
       row(
         btn('SWITCH TO FULL', () => {
           setView('full');
@@ -757,6 +840,10 @@ function tileEditor(box) {
         );
       x.classList.add(st === 'off' ? 'bsoff' : st === 'thin' ? 'bsthin' : 'bson');
       if (mu[p]) x.classList.add('bschg');
+      /* v1.723 the part's letter in its colour, same as on the arrange tiles */
+      const chip = el('i', 'partchip', (TILE_L.find(q => q[0] === p) || ['', ''])[1]);
+      chip.style.background = p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox;
+      x.prepend(chip);
       opts.append(x);
     });
     box.append(opts);
@@ -878,7 +965,14 @@ function tileEditor(box) {
         blkRedo();
       })
     );
-  foot.append(btn('NEXT ▸', () => { const order=['main','vox','filt','build','rep']; const i=order.indexOf(g); S.tileTab=order[(i+1)%order.length]; tileEditor(box); })); /* v1.660 wizard */
+  foot.append(
+    btn('NEXT ▸', () => {
+      const order = ['main', 'vox', 'filt', 'build', 'rep'];
+      const i = order.indexOf(g);
+      S.tileTab = order[(i + 1) % order.length];
+      tileEditor(box);
+    })
+  ); /* v1.660 wizard */
   foot.append(
     btn(
       'DONE',

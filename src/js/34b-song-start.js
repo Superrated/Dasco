@@ -126,12 +126,59 @@ function songStartDraw(b, step) {
     return;
   }
   const pk = PACK_BY[S.pack];
-  b.append(
-    el('h2', '', pk.n),
-    el('p', 'sssay', 'How long should the song be?')
-  );
+  b.append(el('h2', '', pk.n), el('p', 'sssay', 'How long should the song be?'));
   const mid = el('div', 'ssmid');
-  FORMS.forEach(([id, label]) => { const x = btn(label + ' · ' + formMins(id), () => { S.form = id; S.plan = null; saveSoon(); try { buildBlocks(); } catch (e) { quiet(e); } redraw(); }); x.style.cssText='display:block;width:100%;padding:16px;margin:6px 0;font-size:16px'; if (formOf() === id) x.classList.add('on'); mid.append(x); }); /* v1.643 length options */
+  /* v1.723 each length shows its song: the pack's order at that length as section-coloured
+     columns (taller = fuller), its story in one line, and the time. Choose by shape, not name. */
+  FORMS.forEach(([id, label, desc]) => {
+    const x = el('button', 'sslength' + (formOf() === id ? ' on' : ''));
+    const top = el('span', 'ssltop');
+    top.append(el('b', '', label), el('span', 'ssltime', formMins(id)));
+    let strip = null;
+    try {
+      const F = packOrder(curPack(), id),
+        W = 210,
+        H = 26;
+      let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+      F.forEach((k, i) => {
+        const h = Math.max(3, (blockEnergy(k) / 7) * (H - 3)),
+          w = W / F.length;
+        svg +=
+          '<rect x="' +
+          (i * w + 0.5).toFixed(1) +
+          '" y="' +
+          (H - h).toFixed(1) +
+          '" width="' +
+          (w - 1).toFixed(1) +
+          '" height="' +
+          h.toFixed(1) +
+          '" fill="' +
+          (BLK_HUE[BLOCKS[k].id] || '#8d8791') +
+          '" fill-opacity="' +
+          (k === 5 ? 0.55 : 0.9) +
+          '"/>';
+      });
+      strip = el('span', 'sslstrip');
+      strip.innerHTML = svg + '</svg>';
+    } catch (e) {
+      quiet(e);
+    }
+    x.append(top);
+    if (strip) x.append(strip);
+    x.append(el('small', '', desc));
+    x.addEventListener('click', () => {
+      S.form = id;
+      S.plan = null;
+      saveSoon();
+      try {
+        buildBlocks();
+      } catch (e) {
+        quiet(e);
+      }
+      redraw();
+    });
+    mid.append(x);
+  });
   const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
@@ -154,7 +201,8 @@ function songStartDraw(b, step) {
           songTabsUI();
           refresh();
           saveSoon();
-          if (!S.playing) play(); /* v1.631 song starts after TO THE SONG */
+          if (!S.playing)
+            songPlaySel(); /* v1.631 song starts after TO THE SONG; v1.723 play() never existed, the tap threw */
         },
         'gold'
       )

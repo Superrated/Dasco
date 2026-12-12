@@ -197,7 +197,9 @@ function blockPlan(k, v) {
   }
   /* v1.185 B: the warm-up blocks (INTRO, RIDE, GROOVE IN) never stand still for 8 bars: halfway, the next part joins */
   if ((k === 0 || k === 1 || k === 8) && P[4] && !P[4].kickOnly && !P[4].hush) {
-    const nx = ['bass', 'perc', 'keys', 'chank'].find(q => !P[4].parts.includes(q) && !(S.players[q] && S.players[q].mute));
+    const nx = ['bass', 'perc', 'keys', 'chank'].find(
+      q => !P[4].parts.includes(q) && !(S.players[q] && S.players[q].mute)
+    );
     if (nx) for (let i = 4; i < 8; i++) if (P[i] && !P[i].parts.includes(nx)) P[i].parts = P[i].parts.concat(nx);
   }
   /* the BASS BREAK has the last word over the pack's own break moves */
@@ -227,7 +229,20 @@ function blockPlan(k, v) {
    (1) ONE MOVE AT A TIME per bar, by priority. (2) ENERGY: warm-up/outro blocks carry no hook or strings, the
    verse hook waits for the second half. (3) SUBTRACTION CEILINGS: the break keeps at most bass + one pitched
    voice (hook or chords), strings sit out under a break hook; peak fills only at the phrase ends. */
-const MOVE_PRIO = ['bandStop', 'hush', 'gap8', 'echoOut', 'strRun', 'roll', 'eroll', 'tomFill', 'dub', 'halfTime', 'stab4', 'fill'];
+const MOVE_PRIO = [
+  'bandStop',
+  'hush',
+  'gap8',
+  'echoOut',
+  'strRun',
+  'roll',
+  'eroll',
+  'tomFill',
+  'dub',
+  'halfTime',
+  'stab4',
+  'fill'
+];
 function coherencePass(P, k) {
   const id = BLOCKS[k].id;
   P.forEach((b, i) => {
@@ -246,7 +261,16 @@ function coherencePass(P, k) {
       b.strings = false;
       /* v1.523 VERSE B ceiling: max 4 pitched parts, chank sits out so HOOK is the step forward */
       if (b.hook) b.parts = b.parts.filter(p => p !== 'chank');
+      /* v1.723 measured (11 packs, classic, note plan): VERSE B was again denser than HOOK
+         (68-71 vs 61-65 notes/bar) because groove B's drums/keys/perc patterns are busier.
+         Percussion rests the first half and joins with the hook: verse B builds inside itself
+         instead of out-shouting the hook. */
+      if (i < 4) b.parts = b.parts.filter(p => p !== 'perc');
     }
+    /* v1.723 HOOK steps forward: strings were peak-only in practice (HOOK 18% of bars, all in
+       the first half; VERSE B and BREAK 0%). They join the hook's second half (bar 7 keeps the
+       phrase-arc space), so HOOK is fuller than the verses and PEAK still adds the rest. */
+    if (id === 'hook' && i >= 4 && i !== 6 && b.hook && !b.strings) b.strings = 'line';
     if (b.run === 'add' && i < 4) b.groove = 'A';
     /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
        The loop breathes: statement, statement, space, answer. */
@@ -269,7 +293,9 @@ function coherencePass(P, k) {
         b.parts = b.parts.filter(p => p !== 'chank' && p !== 'keys');
       } else {
         b.parts = b.parts.filter(p => p !== 'chank');
-        if (b.strings && b.parts.includes('keys')) b.strings = false;
+        /* v1.723 the break keeps its string swell (measured 0% of break bars: the keys always
+           won). One pitched voice still: the chords sit out under the swell instead. */
+        if (b.strings && b.parts.includes('keys')) b.parts = b.parts.filter(p => p !== 'keys');
       }
     }
   });

@@ -3842,8 +3842,8 @@ details.adv summary {
     grid-row: 2;
     gap: 10px;
   }
-#blkPanel,
-#tileEd {
+  #blkPanel,
+  #tileEd {
     grid-column: 2;
     grid-row: 1/3;
     overflow: hidden;
@@ -4593,8 +4593,9 @@ details.adv summary {
   border-color: #e9b949;
   color: #e9b949;
 }
-@media (max-height: 720px) and (max-width: 560px) {#blkPanel .bsopts p.minehint,
-#tileEd .bsopts p.minehint {
+@media (max-height: 720px) and (max-width: 560px) {
+  #blkPanel .bsopts p.minehint,
+  #tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -4636,8 +4637,8 @@ details.adv summary {
     justify-content: center;
     gap: 4px;
   }
-#blkPanel .bsopts p.minehint,
-#tileEd .bsopts p.minehint {
+  #blkPanel .bsopts p.minehint,
+  #tileEd .bsopts p.minehint {
     display: none;
   }
 }
@@ -5329,8 +5330,7 @@ details.adv summary {
 /* C4 four doors,
 then the groups behind a door */
 #blkPanel .bsdoors,
-then the groups behind a door */
-#tileEd .bsdoors {
+then the groups behind a door */ #tileEd .bsdoors {
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important; /* v1.431 PACK is the fifth door */
 }
 #blkPanel .bsdoors button,
@@ -5789,8 +5789,15 @@ header:has(#bMark:not([hidden])) #ball {
 }
 
 /* v1.1 what's new */
-.newlist p{margin:0 0 7px;font-size:13px;line-height:1.35}
-.newlist b{color:var(--gold,#e8c547);letter-spacing:.05em}
+.newlist p {
+  margin: 0 0 7px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.newlist b {
+  color: var(--gold, #e8c547);
+  letter-spacing: 0.05em;
+}
 
 /* v1.135 the trick chips on a pack card: small, one line */
 .pkmini {
@@ -6166,9 +6173,13 @@ header #bMenu {
   grid-column: 1 / -1;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 4px 0 var(--c), 0 0 0 2px #e9b949;
+  box-shadow:
+    inset 0 4px 0 var(--c),
+    0 0 0 2px #e9b949;
 }
-.wcard.wsing b { font-size: inherit; }
+.wcard.wsing b {
+  font-size: inherit;
+}
 .wcard.wvmore {
   grid-column: 1 / -1;
 }
@@ -6187,7 +6198,9 @@ header #bMenu {
   text-align: center;
   min-height: 2.6em;
 }
-#wcards:not(:has(.wvmore.on)) .wcard.wsing { grid-row: auto; }
+#wcards:not(:has(.wvmore.on)) .wcard.wsing {
+  grid-row: auto;
+}
 /* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
 .wcard.wvfile,
 .wcard.wvskip {
@@ -6892,64 +6905,453 @@ button.danger.libsure {
 }
 
 /* v1.540 UI audit P1: sheet footers stick, song view scrolls as fallback */
-#box { overflow-y: auto; }
-#box > .row:last-child { position: sticky; bottom: 0; background: var(--panel, #1d1316); padding: 6px 0; z-index: 2; }
-#songView { overflow-y: auto; }
+#box {
+  overflow-y: auto;
+}
+#box > .row:last-child {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel, #1d1316);
+  padding: 6px 0;
+  z-index: 2;
+}
+#songView {
+  overflow-y: auto;
+}
 
 /* v1.557 Wim: BUILD/SONG too small on the new UI */
-#modes button { min-height: 52px; padding: 12px 22px; font-size: 15px; letter-spacing: .08em; }
+#modes button {
+  min-height: 52px;
+  padding: 12px 22px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
 
 /* v1.558 UI P1 grouped: bigger cards, finish input stays visible above keyboard */
-.card { min-height: 64px; }
-input[type="text"] { scroll-margin-bottom: 120px; }
-#bMark { display: none !important; }
-header button { font-size: 13px; }
-#bPlay, #bSave { font-size: 15px; }
-#sheet .box { min-height: 100dvh; max-height: 100dvh; border-radius: 0; }
-#sheet .box { display: flex; flex-direction: column; }
-#sheet .box .row { flex: 1; align-items: stretch; }
-#sheet .box .row button { height: 100%; }
-.card { width: 100%; }
-@keyframes ballspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-#welcome .wlball { animation: ballspin 12s linear infinite; }
-#wcards .wcard { grid-column: 1 / -1 !important; width: 100% !important; min-height: 64px !important; }
-#wcards .wcard.wsing { min-height: 64px !important; }
-#wcards .wcard.wsing { border-color: #e8c832 !important; }
-#sheet .box .row { flex: none !important; }
-#sheet .box .row button { height: auto !important; }
-#wcards .wcard { grid-column: auto !important; width: auto !important; min-height: 64px !important; }
-#wcards .wcard.wsing, #wcards .wcard.wvfile, #wcards .wcard.wvdig, #wcards .wcard.wvskip { grid-column: 1 / -1 !important; width: 100% !important; }
-#sheet .box { display: block !important; }
-#sheet input[type="text"] { height: 56px !important; min-height: 56px !important; flex: none !important; }
-#sheet .box button { min-height: 52px; }
-#wcards .wcard b { font-family: inherit; }
-.wcard { min-height: 64px; }
-#sheet .box { min-height: 100dvh; }
-#sheet .box button { min-height: 56px; font-size: 15px; }
-#sheet .box .gold { background: #e8c832 !important; color: #111 !important; }
-#sheet .box .prec { border-color: #e0653a !important; color: #ff8a5c !important; }
-.mpad { min-height: 76px !important; }
-input[type="range"] { height: 44px; }
-.bstabs button { min-height: 56px; font-size: 15px; }
-.blk, .tile { min-height: 72px; font-size: 15px; }
-.minebox { min-height: 100dvh; }
-.minebox button { min-height: 60px; }
-.mpad[data-k="0"] { border-color: #ffd23f; }
-.mpad { font-weight: 700; }
-.minebox { display: flex; flex-direction: column; }
-.minebox .mpad { flex: 1; min-height: 84px; }
-.minefoot { position: sticky; bottom: 0; background: #1a1210; padding: 8px 0; }
-.mpad { border-width: 2px; }
-.minebox .row { gap: 8px; }
-.minebox .row button { flex: 1; }
-.mladder button.rootnote { border: 3px solid #ffd23f; }
-.mladder button.chordnote { filter: brightness(1.25); }
-.mladder button.passingnote { opacity: .65; }
-.mladder button.rootnote { border: 3px solid #ffd23f !important; color: #ffd23f !important; }
-.minebox .row { margin: 6px 0; }
-.minebox .row button { min-height: 52px; font-size: 14px; }
-input[type="range"] { width: 100%; }
-.bstabs { gap: 8px; }
-.minebox .mladder button { min-height: 64px; }
-.minebox .row { border-top: 1px solid #ffffff22; padding-top: 6px; }
-.energybar{height:10px;background:#222;border-radius:5px;overflow:hidden;margin:6px 0}.energybar i{display:block;height:100%;background:linear-gradient(90deg,#7c4dff,#ffd54f,#ff5252)}
+.card {
+  min-height: 64px;
+}
+input[type='text'] {
+  scroll-margin-bottom: 120px;
+}
+#bMark {
+  display: none !important;
+}
+header button {
+  font-size: 13px;
+}
+#bPlay,
+#bSave {
+  font-size: 15px;
+}
+#sheet .box {
+  min-height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+#sheet .box {
+  display: flex;
+  flex-direction: column;
+}
+#sheet .box .row {
+  flex: 1;
+  align-items: stretch;
+}
+#sheet .box .row button {
+  height: 100%;
+}
+.card {
+  width: 100%;
+}
+@keyframes ballspin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+#welcome .wlball {
+  animation: ballspin 12s linear infinite;
+}
+#wcards .wcard {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-height: 64px !important;
+}
+#wcards .wcard.wsing {
+  min-height: 64px !important;
+}
+#wcards .wcard.wsing {
+  border-color: #e8c832 !important;
+}
+#sheet .box .row {
+  flex: none !important;
+}
+#sheet .box .row button {
+  height: auto !important;
+}
+#wcards .wcard {
+  grid-column: auto !important;
+  width: auto !important;
+  min-height: 64px !important;
+}
+#wcards .wcard.wsing,
+#wcards .wcard.wvfile,
+#wcards .wcard.wvdig,
+#wcards .wcard.wvskip {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+#sheet .box {
+  display: block !important;
+}
+#sheet input[type='text'] {
+  height: 56px !important;
+  min-height: 56px !important;
+  flex: none !important;
+}
+#sheet .box button {
+  min-height: 52px;
+}
+#wcards .wcard b {
+  font-family: inherit;
+}
+.wcard {
+  min-height: 64px;
+}
+#sheet .box {
+  min-height: 100dvh;
+}
+#sheet .box button {
+  min-height: 56px;
+  font-size: 15px;
+}
+#sheet .box .gold {
+  background: #e8c832 !important;
+  color: #111 !important;
+}
+#sheet .box .prec {
+  border-color: #e0653a !important;
+  color: #ff8a5c !important;
+}
+.mpad {
+  min-height: 76px !important;
+}
+input[type='range'] {
+  height: 44px;
+}
+.bstabs button {
+  min-height: 56px;
+  font-size: 15px;
+}
+.blk,
+.tile {
+  min-height: 72px;
+  font-size: 15px;
+}
+.minebox {
+  min-height: 100dvh;
+}
+.minebox button {
+  min-height: 60px;
+}
+.mpad[data-k='0'] {
+  border-color: #ffd23f;
+}
+.mpad {
+  font-weight: 700;
+}
+.minebox {
+  display: flex;
+  flex-direction: column;
+}
+.minebox .mpad {
+  flex: 1;
+  min-height: 84px;
+}
+.minefoot {
+  position: sticky;
+  bottom: 0;
+  background: #1a1210;
+  padding: 8px 0;
+}
+.mpad {
+  border-width: 2px;
+}
+.minebox .row {
+  gap: 8px;
+}
+.minebox .row button {
+  flex: 1;
+}
+.mladder button.rootnote {
+  border: 3px solid #ffd23f;
+}
+.mladder button.chordnote {
+  filter: brightness(1.25);
+}
+.mladder button.passingnote {
+  opacity: 0.65;
+}
+.mladder button.rootnote {
+  border: 3px solid #ffd23f !important;
+  color: #ffd23f !important;
+}
+.minebox .row {
+  margin: 6px 0;
+}
+.minebox .row button {
+  min-height: 52px;
+  font-size: 14px;
+}
+input[type='range'] {
+  width: 100%;
+}
+.bstabs {
+  gap: 8px;
+}
+.minebox .mladder button {
+  min-height: 64px;
+}
+.minebox .row {
+  border-top: 1px solid #ffffff22;
+  padding-top: 6px;
+}
+.energybar {
+  height: 10px;
+  background: #222;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.energybar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7c4dff, #ffd54f, #ff5252);
+}
+
+/* ===== v1.723 song graphics: skylines, song shape, pack + length shapes (scoped to song screens) ===== */
+#blocks .blk {
+  justify-content: flex-start;
+  border-top-width: 5px;
+}
+#blocks .blk .tilesky {
+  display: block;
+  width: 100%;
+  margin-top: auto;
+}
+#blocks .blk .tilesky svg {
+  display: block;
+  width: 100%;
+  height: 34px;
+}
+#blocks .blk.now {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+#blkPanel .tilelegend {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  font-size: 10px;
+  gap: 3px;
+  margin: 2px 0;
+}
+#blkPanel .songshape {
+  position: relative;
+  margin: 2px 0 6px;
+  padding: 4px 2px 0;
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#blkPanel .songshape svg {
+  display: block;
+  width: 100%;
+  height: 36px;
+}
+#blkPanel .shapemark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gold);
+  border-radius: 1px;
+  pointer-events: none;
+}
+#blkPanel .shapemark.playing {
+  background: var(--ink);
+  box-shadow: 0 0 6px var(--gold);
+}
+#blkPanel .bshead {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+#blkPanel .bshead b {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+#blkPanel .bshead button {
+  flex: 1;
+  min-height: 48px;
+}
+#blkPanel .bshead.brow {
+  margin-top: 6px;
+}
+#blkPanel .bshead.brow button {
+  min-height: 42px;
+  font-size: 12px;
+  padding: 0 2px;
+}
+/* pack cards: the shape is the card, not a footnote */
+#songView.ssv .sscard {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 12px;
+}
+#songView.ssv .sscard.on {
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  color: var(--ink);
+}
+#songView.ssv .sscard.on b {
+  color: var(--gold);
+}
+.ssv .sscard .wprev {
+  margin-top: auto;
+}
+.ssv .sscard .wprev svg {
+  height: 72px;
+}
+.ssv .sscard .pkmini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.ssv .sscard .pkmini span {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--dim);
+}
+/* length: every option shows its song shape */
+#songView.ssv .ssmid {
+  justify-content: flex-start;
+  gap: 6px;
+}
+#songView.ssv .sslength {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 14px;
+  text-align: left;
+  min-height: 0;
+}
+#songView.ssv .sslength.on {
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  color: var(--ink);
+}
+#songView.ssv .sslength.on b {
+  color: var(--gold);
+}
+#songView.ssv .ssltop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+#songView.ssv .ssltime {
+  color: var(--dim);
+  font-size: 14px;
+}
+#songView.ssv .sslstrip svg {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+#songView.ssv .sslength small {
+  color: var(--dim);
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+/* edit tile: skyline header, part chips, DONE always on screen */
+#tileEd .tilesky.big {
+  display: block;
+  margin: 4px 0 8px;
+  padding: 4px 2px 0;
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#tileEd .tilesky.big svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+#tileEd .partchip {
+  display: inline-block;
+  min-width: 15px;
+  padding: 1px 3px;
+  margin-right: 5px;
+  border-radius: 3px;
+  font-style: normal;
+  font-weight: 800;
+  color: #1d1316;
+  text-align: center;
+}
+#tileEd {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 24px);
+}
+#tileEd .bsfoot {
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  background: var(--night);
+  padding: 8px 0 4px;
+}
+#tileEd .bsopts button {
+  min-height: 44px;
+}
+#songView.ssv .sscard .wprev svg {
+  height: 118px;
+}
+#songView.ssv .ssmid {
+  min-height: 0;
+}
+#songView.ssv .sslength {
+  padding: 4px 14px;
+  gap: 2px;
+}
+#songView.ssv .sslstrip svg {
+  height: 15px;
+}
+#songView.ssv .ssltop {
+  font-size: 15px;
+}
+#blkPanel .shapemark {
+  z-index: 2;
+}
+#songView.ssv .sscard .wprev svg {
+  flex: none;
+}
+#songView.ssv .sscard .wprev svg {
+  max-height: none;
+}
+#blkPanel .laddersay { margin: 0 0 6px; font-size: 12px; color: var(--dim); letter-spacing: .04em; }
+#blkPanel .browlab { margin: 8px 0 3px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
+#blkPanel .songshape { cursor: pointer; }
