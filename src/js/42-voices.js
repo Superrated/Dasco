@@ -234,7 +234,8 @@ function gtrFrag(ci, sus) {
     quiet(e);
   }
   const rp = (S.key + CH[ci].off) % 12,
-    iv = CH[ci].v.slice(),
+    /* v1.736 the guitar shape wears the band colour too (triads chop triads, six chops 6/9) */
+    iv = colourIntervals(ci).slice(),
     pcs = iv.map(t => (rp + t) % 12);
   if (sus) {
     const t3 = CH[ci].t[1];
@@ -995,7 +996,7 @@ function leadNote(t, m, len, slide, op) {
   op = op || {};
   /* v1.449 CALL AND RESPONSE: the hook rests while your vocal sings and answers in its gaps */
   if (!op.orn && voxSinging(t)) return;
-  m = chordFix(m, S.ciNow);
+  if (!['off', 'home'].includes(followMode('lead'))) m = chordFix(m, S.ciNow);
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
@@ -1174,6 +1175,14 @@ function leadNote(t, m, len, slide, op) {
    nine: the long note is the chord's ninth where that note is in the key, and the nearest chord note where it is not
    and whatever comes out a half step above a note of the chord that is sounding drops onto that chord note */
 function hsPitch(e, ci, nci) {
+  /* v1.736 FOLLOW for the string line: default is the written line below, unchanged */
+  const mode = followMode('hstr');
+  if (!mode) return hsPitchRaw(e, ci, nci);
+  if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
+  if (mode === 'home') return pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
+  return followPitch('hstr', hsPitchRaw(e, ci, nci), ci);
+}
+function hsPitchRaw(e, ci, nci) {
   const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
     pc = x => ((x % 12) + 12) % 12,
     tones = c => chordNotes(c, 60, true).map(pc);
@@ -1228,7 +1237,9 @@ function hsPitch(e, ci, nci) {
   return out;
 }
 function hsNote(t, m, len, slide, vel) {
-  m = chordFix(m, S.ciNow) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
+  /* v1.736 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
+  m =
+    (['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   if (NOTE_ONLY) return;

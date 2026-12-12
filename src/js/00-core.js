@@ -77,7 +77,15 @@ const CH = [
   { off: 2, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' },
   { off: 9, t: [0, 3, 7, 10], v: [3, 7, 10, 17], n: 'm11' },
   /* v1.0: the minor iv (the gospel chord): the IV turning minor */
-  { off: 5, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' }
+  { off: 5, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' },
+  /* v1.736 PALETTE: index 14 stays the passing-chord scratch slot (setCi rewrites it), never a slot chord.
+     New chords append from 15 so saved grooves keep their slots: VII maj9, I9 (pulls to iv), II9 (pulls to V),
+     ii half-diminished (the turnaround). applyScale gives each its scale-aware root. */
+  { off: 0, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'pass' },
+  { off: 10, t: [0, 4, 7, 11], v: [4, 7, 11, 14], n: 'maj9' },
+  { off: 0, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' },
+  { off: 2, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' },
+  { off: 2, t: [0, 3, 6, 10], v: [3, 6, 10, 14], n: 'm7♭5' }
 ];
 const PL = ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr'];
 const LABEL = {
@@ -162,6 +170,62 @@ function applyScale() {
   CH[11].off = st(1);
   CH[13].off = st(3);
   CH[12].off = 9;
+  /* v1.736 the appended chords, scale-aware: VII maj9 sits on the seventh degree, I9 on home,
+     II9 and ii half-diminished on the supertonic (the pull to V and the turnaround in every scale) */
+  CH[15].off = st(6);
+  CH[16].off = 0;
+  CH[17].off = 2;
+  CH[18].off = 2;
+}
+/* v1.736 PALETTE + FOLLOW helpers. Every chord carries the scale it implies, so a part can follow
+   the chord's own colour (a dominant brings mixolydian, half-diminished brings locrian). */
+const CH_META = {
+  15: { mood: 'bright lift', say: 'the bright major chord under home' },
+  16: { mood: 'gospel pull', say: 'pulls to the iv chord' },
+  17: { mood: 'fifths pull', say: 'pulls to the V chord' },
+  18: { mood: 'turnaround', say: 'the half-diminished turn home' }
+};
+function chordScale(ci) {
+  const t = (CH[ci] || CH[0]).t;
+  if (t[1] === 3 && t[2] === 6) return [0, 1, 3, 5, 6, 8, 10]; /* locrian */
+  if (t[1] === 3) return [0, 2, 3, 5, 7, 9, 10]; /* dorian */
+  if (t[1] === 5) return [0, 2, 4, 5, 7, 9, 10]; /* sus: mixolydian */
+  if (t[3] === 11) return [0, 2, 4, 6, 7, 9, 11]; /* maj9: lydian */
+  return [0, 2, 4, 5, 7, 9, 10]; /* dominant: mixolydian */
+}
+const chordPcs = ci => [...new Set((CH[ci].t.concat(CH[ci].v)).map(q => (CH[ci].off + q) % 12))];
+function chordOutside(ci) {
+  const sc = (SCALES[S.scale] || SCALES.aeolian).s;
+  return chordPcs(ci).filter(pc => !sc.includes(pc)).length;
+}
+function chordGroup(ci) {
+  if ([10, 16, 17, 18].includes(ci)) return 'pulls';
+  return chordOutside(ci) === 0 ? 'inkey' : 'borrowed';
+}
+function chordRoman(ci) {
+  const sc = (SCALES[S.scale] || SCALES.aeolian).s,
+    off = CH[ci].off % 12,
+    RN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  let d = sc.indexOf(off),
+    acc = '';
+  if (d < 0) {
+    d = sc.findIndex(x => x > off);
+    if (d < 0) d = 0;
+    acc = (off - sc[(d + 6) % 7] + 12) % 12 === 1 ? '♯' : '♭';
+    d = (d + 6) % 7;
+  }
+  const t = CH[ci].t,
+    rn = t[1] === 3 ? RN[d].toLowerCase() : RN[d];
+  return acc + rn + (t[1] === 3 && t[2] === 6 ? 'ø' : '');
+}
+/* the picker hides the scratch slot, exact duplicates in this scale, VII maj9 where it turns to
+   mush (major/harmonic), and fixed shapes that land 3+ notes outside the scale */
+function chordShown(ci) {
+  if (ci === 14 || !CH[ci]) return false;
+  if (ci === 15 && (S.scale === 'ionian' || S.scale === 'harmonic')) return false;
+  const key = c => c.off % 12 + ':' + c.t.join(',') + ':' + c.v.join(',');
+  for (let i = 0; i < ci; i++) if (i !== 14 && key(CH[i]) === key(CH[ci])) return false;
+  return chordGroup(ci) === 'pulls' || chordOutside(ci) < 3;
 }
 /* note names spelled for the key: sharp keys get sharps, flat keys get flats */
 const NOTE_S = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
@@ -203,6 +267,23 @@ const slotRaw = bar => (S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S
 const chorusRot = () =>
   S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3 ? 2 * (S.chordRate === 2 ? 2 : 1) : 0;
 const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
+/* v1.736 SLASH BASS: S.slotBass[slot] is a chord-tone index (1 = 3rd, 2 = 5th, 3 = 7th) the bass
+   sits on instead of the root, for descending-bass lines (15% of corpus bars are inversions).
+   slotIx is which slot sounds at a bar/16th, so the bass knows whose slash it is. */
+function slotIx(bar, bs) {
+  if (VB) return null;
+  const b = bar + chorusRot();
+  if (S.chordRate === 2) return Math.floor(b / 2) % 4;
+  let k = ((b % 4) + 4) % 4;
+  if (bs >= 8 && typeof splitBar === 'function' && splitBar(b % 4)) k = (k + 1) % 4;
+  return k;
+}
+function slashDelta(ci, slot) {
+  const v = slot != null && S.slotBass ? S.slotBass[slot] : null;
+  if (!v || !CH[ci] || ci === 14) return 0;
+  const iv = CH[ci].t[v] || 0;
+  return iv > 6 ? iv - 12 : iv;
+}
 /* the two vamp chords, by scale: the pair that shares the fewest chords with the verse wins (first pair on a tie); never a diminished chord */
 const VB_PAIRS = {
   aeolian: [
@@ -273,9 +354,38 @@ function chordFix(m, ci) {
   }
   return m;
 }
+/* v1.736 BAND-WIDE COLOUR: the chord colour the keys card dealt now colours the whole band
+   (guitar shapes, string chords, hook chord tones read the same intervals). Corpus: triads 28%
+   of bars, 6/add9 19%, sus ~8% — SIX and THIRTEEN join nine/seven/triad/quartal/sus/spread. */
+const COLOURS = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 'spread'],
+  COLOUR_N = {
+    nine: '9THS',
+    seven: '7THS',
+    triad: 'TRIADS',
+    six: '6/9',
+    thirteen: '13THS',
+    quartal: 'QUARTAL',
+    sus: 'SUS',
+    spread: 'SPREAD'
+  };
+const chordColour = () => ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
+function colourIntervals(ci, col) {
+  const C = CH[ci],
+    t = C.t;
+  col = col || chordColour();
+  if (col === 'seven' || col === 'spread') return t;
+  if (col === 'triad') return t.slice(0, 3);
+  if (col === 'six') return [t[1] === 5 ? 5 : t[1], t[2], 9, 14];
+  if (col === 'thirteen') return [t[1], t[3], 14, t[1] === 3 ? 17 : 21];
+  if (col === 'sus') return [t[1] === 3 ? 2 : 5, 7, t[3], 12];
+  if (col === 'quartal') return [5, 10, 15, 20];
+  return C.v;
+}
 function chordNotes(ci, base, full) {
   const rp = (S.key + CH[ci].off) % 12;
-  return (full ? CH[ci].t : CH[ci].v).map(t => base + ((((rp + t - base) % 12) + 12) % 12)).sort((a, b) => a - b);
+  return [...new Set((full ? CH[ci].t : colourIntervals(ci)).map(t => base + ((((rp + t - base) % 12) + 12) % 12)))].sort(
+    (a, b) => a - b
+  );
 }
 
 /* v1.160 CHORD COLOUR per chord card: 'nine' (the soft rootless 9th voicings, as before), 'seven' (root, 3rd, 5th, 7th) or 'triad'
@@ -296,7 +406,14 @@ function keysChord(ci, base) {
     const r = up(0, base - 7);
     return [r, r + 7, r + 12 + C.t[1], r + 12 + C.t[3]];
   }
-  const T = col === 'triad' ? C.t.slice(0, 3) : col === 'sus' ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]] : C.t;
+  const T =
+    col === 'triad'
+      ? C.t.slice(0, 3)
+      : col === 'sus'
+        ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
+        : col === 'six' || col === 'thirteen'
+          ? colourIntervals(ci, col)
+          : C.t;
   return T.map(t => up(t, base)).sort((a, b) => a - b);
 }
 /* v1.172 PEDAL: one note (the key's root or fifth) stays on top while the chords move underneath */
@@ -315,6 +432,41 @@ function pedalTop(v, ci) {
   let p = 72;
   while (((p % 12) + 12) % 12 !== pc) p++;
   return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);
+}
+/* v1.736 FOLLOW: how a written part travels over the chords. Default (no mode) is AS WRITTEN,
+   exactly the old sound; the user can pick OFF (stays on the first chord), HOME (stays in the
+   key), SCALE (the sounding chord's own scale), SNAP (lands on chord notes) or CHORD (the
+   colour's chord tones 1-3-5-7-9). Playback only: saved patterns are never rewritten. */
+const FOLLOW_MODES = [null, 'off', 'home', 'scale', 'snap', 'chord'],
+  FOLLOW_N = { off: 'OFF', home: 'HOME', scale: 'SCALE', snap: 'SNAP', chord: 'CHORD' },
+  FOLLOW_SAY = {
+    off: 'stays on the first chord while the others move. Hypnotic.',
+    home: 'stays in the key and ignores the chord changes.',
+    scale: "moves with each chord's own scale.",
+    snap: 'lands on chord notes, every bar.',
+    chord: 'plays the chord tones, 1-3-5-7-9, over every chord.'
+  };
+const followMode = p => (S.follow && S.follow[p]) || null;
+function nearestPc(m, pcs) {
+  const pc = x => ((x % 12) + 12) % 12;
+  for (let d = 0; d <= 6; d++) {
+    if (pcs.includes(pc(m - d))) return m - d;
+    if (pcs.includes(pc(m + d))) return m + d;
+  }
+  return m;
+}
+function followPitch(p, m, ci, m0) {
+  const mode = followMode(p);
+  if (!mode || ci == null || !CH[ci] || !isFinite(m)) return m;
+  if (mode === 'off') return m0 != null && isFinite(m0) ? m0 : m;
+  const rp = CH[ci].off % 12;
+  if (mode === 'home') return nearestPc(m, SCALE.map(x => (x + S.key) % 12));
+  if (mode === 'scale') {
+    if (chordPcs(ci).includes(((m - S.key) % 12 + 12) % 12)) return m;
+    return nearestPc(m, chordScale(ci).map(x => (S.key + rp + x) % 12));
+  }
+  if (mode === 'snap') return nearestPc(m, chordPcs(ci).map(x => (S.key + x) % 12));
+  return nearestPc(m, colourIntervals(ci).map(x => (S.key + rp + x) % 12));
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const swing = () => {

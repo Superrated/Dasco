@@ -8,6 +8,8 @@ const S = {
   sel: 'bass',
   seed: [],
   slots: [0, 2, 0, 2],
+  slotBass: [null, null, null, null],
+  follow: {},
   lpf: {},
   auto: false,
   songPos: 0,

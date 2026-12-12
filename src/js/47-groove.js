@@ -301,6 +301,8 @@ function dealNotes(p, pat, cand) {
           else if (e.lnTo != null) m = bassRoot(ci) - 1;
           else if (e.tone != null) m = bassRoot(cc) + bassOff(e.tone, cc);
           else m = bassRoot(cc) + (e.off || 0);
+          if (e.tone === '0' || e.tone === 'o')
+            m += slashDelta(cc, slotIx(Math.floor(s / 16) + (push ? 1 : 0), s % 16));
           n = [m + 12 * kn('bass', 'oct', 0)];
         }
       } catch (err) { n = []; }
@@ -556,7 +558,10 @@ function fitScore0(c, pat) {
       ref('keys')
     );
   if (c.p === 'keys') {
-    const bad = c.f.chords.some(i => CH[i].n === 'm7♭5') ? 1 : 0;
+    /* v1.736 half-diminished is turnaround spice: one iiø late in the loop is welcome,
+       a loop built on it (or starting on it) still scores down */
+    const hd = c.f.chords.map((i, k) => (CH[i].n === 'm7♭5' ? k : -1)).filter(k => k >= 0),
+      bad = hd.length > 1 || hd[0] === 0 ? 1 : hd.length ? 0.15 : 0;
     /* v1.444 SYNERGY: stabs on the kick (off the one) fight the drums: chords that play between the kicks fit better (pads are left alone) */
     let onK = 0;
     if (reached('drums') && !SUSTAIN.has(keysKind())) {

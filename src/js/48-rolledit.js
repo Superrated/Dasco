@@ -51,34 +51,78 @@ const CH_MOOD = [
   'tension',
   'jazzy',
   'deep',
-  'gospel'
+  'gospel',
+  '',
+  'bright lift',
+  'gospel pull',
+  'fifths pull',
+  'turnaround'
 ];
+/* v1.736 grouped picker: IN KEY / BORROWED / PULLS TO, roman numeral + mood, tap to hear.
+   Borrowed chords bring a note or two from outside the key on purpose; pulls-to chords
+   lean into the next chord. Slash bass for this slot sits under the grid. */
 function slotSheet(k, after) {
   ensureAudio();
   sheet(b => {
-    b.append(
-      el('h2', '', 'CHORD ' + (k + 1)),
-      el('p', '', 'Every chord here fits the key. Tap one to hear it and put it in slot ' + (k + 1) + '.')
-    );
-    const g = el('div', 'chgrid');
-    CH.forEach((c, i) => {
-      const x = btn('', () => {
-        S.slots[k] = i;
-        try {
-          pianoChord(ctx.currentTime + 0.02, chordNotes(i, 60), 0.9, 0.08);
-        } catch (e) {
-          quiet(e);
-        }
+    b.append(el('h2', '', 'CHORD ' + (k + 1)), el('p', 'chsub', 'Tap a chord to hear it and put it in slot ' + (k + 1) + '.'));
+    const all = [];
+    for (const [grp, label] of [
+      ['inkey', 'IN KEY'],
+      ['borrowed', 'BORROWED · a note or two from outside'],
+      ['pulls', 'PULLS TO · leans into the next chord']
+    ]) {
+      const idx = CH.map((c, i) => i).filter(i => chordShown(i) && chordGroup(i) === grp);
+      if (!idx.length) continue;
+      b.append(el('div', 'chgrp', label));
+      const g = el('div', 'chgrid');
+      idx.forEach(i => {
+        const x = btn('', () => {
+          S.slots[k] = i;
+          try {
+            pianoChord(ctx.currentTime + 0.02, chordNotes(i, 60), 0.9, 0.08);
+          } catch (e) {
+            quiet(e);
+          }
+          dirty();
+          saveSoon();
+          all.forEach(([y, j]) => y.classList.toggle('on', j === i));
+          const meta = CH_META[i];
+          if (meta) sgtSay(chordName(i) + ': ' + meta.say + '.');
+        });
+        x.append(el('b', '', chordName(i)), el('small', '', chordRoman(i) + ' · ' + (CH_MOOD[i] || '')));
+        if (S.slots[k] === i) x.classList.add('on');
+        all.push([x, i]);
+        g.append(x);
+      });
+      b.append(g);
+    }
+    /* slash bass for this slot: root, or sit on the 3rd / 5th / 7th */
+    const sb = el('div', 'chslash'),
+      cur = () => (S.slotBass && S.slotBass[k]) || null;
+    sb.append(el('span', '', 'BASS SITS ON'));
+    for (const [v, label] of [
+      [null, 'ROOT'],
+      [1, '3RD'],
+      [2, '5TH'],
+      [3, '7TH']
+    ]) {
+      const x = btn(label, () => {
+        S.slotBass = S.slotBass || [null, null, null, null];
+        S.slotBass[k] = v;
+        [...sb.querySelectorAll('button')].forEach(y => y.classList.toggle('on', y === x));
         dirty();
         saveSoon();
-        [...g.children].forEach((y, j) => y.classList.toggle('on', j === i));
+        sgtSay(
+          v
+            ? 'Slash bass: under this chord the bass sits on the ' + label.toLowerCase() + '.'
+            : 'The bass sits on the root again.'
+        );
       });
-      x.append(el('b', '', chordName(i)), el('small', '', CH_MOOD[i] || ''));
-      if (S.slots[k] === i) x.classList.add('on');
-      g.append(x);
-    });
+      if (cur() === v) x.classList.add('on');
+      sb.append(x);
+    }
     b.append(
-      g,
+      sb,
       row(
         btn(
           'DONE',

@@ -723,6 +723,10 @@ function setCi(x) {
     /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds */
     x.kci = 14;
   }
+  /* v1.736 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
+  x.slot = x.ci === slotAt(x.bar) || (splitBar(x.bar % 4) && x.bs >= 8) ? slotIx(x.bar, x.bs) : null;
+  x.nslot = slotIx(x.bar + 1, 0);
+  if (S.turnaround && x.bar % 8 === 7) x.slot = null;
   S.ciNow = x.ci;
   S.bsNow = x.bs;
 }
@@ -1397,6 +1401,8 @@ const PLAY = {
         }
       }
     } else m = snap(bassRoot(cc) + e.off);
+    /* v1.736 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
+    if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) m += slashDelta(cc, push ? x.nslot : x.slot);
     /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
     if (
       x.bs % 4 === 0 &&
@@ -1748,21 +1754,27 @@ const PLAY = {
           }
         }
         let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
+        /* v1.736 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
+        if (followMode('lead')) {
+          const rd = CH[x.ci].off - CH[S.slots[0]].off,
+            m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
+          mm = followPitch('lead', mm, x.ci, m0);
+        }
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
           !(o && o.nf)
         )
           while (mm < 60) mm += 12;
         /* v1.115 ANSWER VARIATION: the last note of every 4th bar moves to the next chord tone, down in bar 4 and up in bar 8,
            so the loop answers itself a little differently (repeat the rhythm, change one note) */
-        if (o && o.var) {
+        if (o && o.var && !['off', 'home'].includes(followMode('lead'))) {
           const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
           let q = Math.round(mm) + o.var;
           for (let k = 0; k < 6 && !ct.includes(((q % 12) + 12) % 12); k++) q += o.var;
           if (Math.abs(q - mm) <= 5) mm = q;
         }
         /* v1.0 bug fix: on a strong beat a hook note that sits a half step above a chord note drops onto that chord note. The ACID LINE could land a C on the turnaround's E chord (a half step above its B) */ if (
-          x.bs % 4 ===
-          0
+          x.bs % 4 === 0 &&
+          !['off', 'home'].includes(followMode('lead'))
         ) {
           const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12),
             pc = ((Math.round(mm) % 12) + 12) % 12;
@@ -1770,7 +1782,7 @@ const PLAY = {
         }
         /* v1.321 NOT THE SAME NOTE AS THE BASS: when bass and hook start on the same 16th on the same note name (the root or the fifth),
            the hook moves to the nearest other chord note, a 3rd or 5th, so the two fill the chord instead of doubling */
-        if (!(o && (o.nf || o.chord)) && x.on && x.on('bass') && !(S.players.bass && S.players.bass.mute)) {
+        if (!(o && (o.nf || o.chord)) && !['off', 'home'].includes(followMode('lead')) && x.on && x.on('bass') && !(S.players.bass && S.players.bass.mute)) {
           const Bp = x.pat('bass'),
             be = Bp && Bp[x.s % (Bp.length || 64)];
           if (be && be.tone) {
@@ -2677,8 +2689,14 @@ function hookSimple() {
   HS_CACHE.out = out;
   return out;
 }
-/* the pitch of one hook note, the way the hook's own player works it out (without its per-note touches) */
+/* the pitch of one hook note, the way the hook's own player works it out (without its per-note touches).
+   v1.736 FOLLOW wraps it, so the dealer (dealNotes) scores the hook as it will actually sound. */
 function hookPitchOf(e, ci, s) {
+  const m = hookPitchRaw(e, ci, s);
+  if (!followMode('lead')) return m;
+  return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));
+}
+function hookPitchRaw(e, ci, s) {
   return e.c != null
     ? scStep(chordTone(ci, e.c, 50), e.sd) + 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12))
     : e.arp != null

@@ -192,11 +192,15 @@ function vibePick() {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
     /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
        the scale is not dealt in that key (MIDNIGHT SOUL and COSMIC SIXTH clashed with the guitar and strings in major and dorian) */
-    const sc = (SCALES[S.scale] || SCALES.aeolian).s,
-      clash = v.c.some(i => i >= 6 && (!sc.includes(CH[i].off % 12) || CH[i].t.filter(q => !sc.includes((CH[i].off + q) % 12)).length >= 2));
-    /* v1.404 the sunny IV9 (CH[6]) is a dorian chord: outside dorian it put 2 notes outside the scale too, so it gets the same guard */
+    /* v1.736 the guard reads the chord itself, not its index: a fixed shape landing 3+ notes
+       outside the scale is not dealt here; borrowed colour (1-2 outside) and the PULLS TO
+       chords (I9/II9/iiø, outside on purpose) deal fine */
+    const clash = v.c.some(i => chordGroup(i) !== 'pulls' && chordOutside(i) >= 3);
     if (clash) return 0;
-    return (k + 3) /* v1.526 Wim: progressions a bit basic; minor-squared weighting flattened variety */ * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1); /* v1.102: +3 (was +0.5), so every progression still comes up now and then. v1.184: the world's own progressions 4x as often */
+    /* v1.736 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
+       Two-chord shuttles deal a little more often than four-chord journeys */
+    const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
+    return (k + 3) * stay * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1);
   });
   let t = Math.random() * W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < VIBES.length; i++) {
@@ -270,6 +274,22 @@ VIBES.push(
   { n: 'FUNKY KEYS', s: 'i9 – IV13 – i9 – V7', c: [0, 8, 0, 10] },
   { n: 'CLAV STRUT', s: 'i sus – IV13 – iv – V7', c: [7, 8, 13, 10] },
   { n: 'HOUSE PIANO', s: 'VI6 – VII – i – i sus', c: [9, 5, 0, 7] }
+);
+/* v1.736 PALETTE cards: the new chords, and corpus shuttles (stay on two chords, colour does
+   the moving). col/rate/slash ride on the card: colour, 2-bars-each, slash bass per slot. */
+VIBES.push(
+  { n: 'PHILLY FALL', s: 'i – VII maj9 – VI – V7', c: [0, 15, 4, 10] },
+  { n: 'GOSPEL PULL', s: 'i – I9 – iv – V7', c: [0, 16, 2, 10] },
+  { n: 'FIFTHS HOME', s: 'II9 – V7 – i – i', c: [17, 10, 0, 0] },
+  { n: 'HALF-DIM TURN', s: 'i – VI – iiø – V7', c: [0, 4, 18, 10], slash: [null, null, null, 1] },
+  { n: 'SUNDAY SHUTTLE', s: 'VI – V7 – i – ♭VII', c: [4, 10, 0, 5], col: 'six' },
+  { n: 'TRIAD SHUTTLE', s: 'i – iv, plain triads', c: [0, 2, 0, 2], col: 'triad' },
+  { n: 'SIX SHUTTLE', s: 'i – VI6/9', c: [0, 9, 0, 9], col: 'six' },
+  { n: 'MAJOR SHUTTLE', s: 'I – IV6/9', c: [0, 6, 0, 6], col: 'six' },
+  { n: 'HOUSE HOLD', s: 'i – i – VI – VI, 2 bars each', c: [0, 0, 4, 4], rate: 2, col: 'nine' },
+  { n: 'DORIAN HOLD', s: 'i9 – IV9, 2 bars each', c: [0, 6, 0, 6], rate: 2, col: 'quartal' },
+  { n: 'DESCENDING BASS', s: 'i – VI – iv – V7, bass walks down', c: [0, 4, 2, 10], slash: [null, 1, 3, 1] },
+  { n: 'BOOGIE THIRTEEN', s: 'i – IV13 – i – V7', c: [0, 8, 0, 10], col: 'thirteen' }
 );
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',
@@ -405,7 +425,7 @@ const WORLDS = {
       keys: ['rhodes', 'piano', 'clav', 'meanorgan', 'organ', 'wurli'],
       lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead', 'steelpan', 'whistle', 'quack'],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
-      vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS']
+      vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS', 'PHILLY FALL', 'GOSPEL PULL', 'TRIAD SHUTTLE', 'MAJOR SHUTTLE', 'DESCENDING BASS']
     },
     boogie: {
       drums: ['DMX', 'LINN', '707', 'NUDISCO'],
@@ -428,7 +448,7 @@ const WORLDS = {
         'fmsax'
       ],
       hstr: ['polysix', 'obx', 'pbrsec', 'solina'],
-      vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS']
+      vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS', 'BOOGIE THIRTEEN', 'SIX SHUTTLE', 'MAJOR SHUTTLE']
     },
     italo: {
       drums: ['LINN', '808', 'ITALO', 'DMX', '707'],
@@ -502,7 +522,7 @@ const WORLDS = {
         'fmgrowl'
       ],
       hstr: ['philly', 'pstr', 'solina', 'pfmstr'],
-      vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP']
+      vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP', 'HOUSE HOLD', 'DORIAN HOLD', 'SIX SHUTTLE']
     },
     ny: {
       drums: ['909', '808', 'P808', 'MINIMAL', 'SP12'],
@@ -512,7 +532,7 @@ const WORLDS = {
       keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir', 'meanorgan'],
       lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens', 'voxsynth'],
       hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
-      vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT']
+      vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT', 'HOUSE HOLD', 'HALF-DIM TURN', 'FIFTHS HOME']
     }
   },
   /* the tempo cards name a style: that style is the world (two of them can go two ways) */
@@ -685,10 +705,15 @@ function card(p, free) {
     c.title = BASS_NAMES[st] + (n > 1 ? ' ' + (c.f.line + 1) : '');
     c.sub = sn(c.snd) + ' · ' + art[0];
   } else if (p === 'keys') {
-    const v = vibePick();
+    const v = vibePick(),
+      wid = worldId(),
+      house = wid === 'french' || wid === 'ny';
     c.f = {
       chords: v.c,
-      rate: !v.c.some((x, i) => x === v.c[(i + 1) % 4]) && Math.random() < 0.3 ? 2 : 1,
+      /* v1.736 house holds chords longer: 2 bars each dealt more in house worlds */
+      rate: v.rate || (!v.c.some((x, i) => x === v.c[(i + 1) % 4]) && Math.random() < (house ? 0.55 : 0.3) ? 2 : 1),
+      /* v1.736 slash bass dealt now and then: the bass sits on the 3rd or 7th of a later slot */
+      slash: v.slash || (Math.random() < 0.12 ? [null, null, rnd([1, 1, 3]), rnd([null, 1])] : [null, null, null, null]),
       l: keysDealL(c.snd)
     };
     c.dens = 0.55;
@@ -711,10 +736,26 @@ function card(p, free) {
       /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
       if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
-      /* v1.160 CHORD COLOUR: 9ths on soft sounds, plain 7ths or bright triads on stabs now and then (a pad stays lush) */
-      c.f.col = !stab
-        ? (r => (r < 0.55 ? 'nine' : r < 0.75 ? 'seven' : r < 0.9 ? 'sus' : 'spread'))(R())
-        : (r => (r < 0.32 ? 'nine' : r < 0.52 ? 'seven' : r < 0.66 ? 'triad' : r < 0.8 ? 'quartal' : r < 0.9 ? 'sus' : 'spread'))(R());
+      /* v1.736 COLOUR by world (corpus): house = 9ths/quartal/sus, live disco = triads/6-9,
+         boogie = 13ths/9sus. The card's own colour (shuttle cards) wins. Band-wide from here. */
+      const wcol = (pairs, r) => {
+        for (const [w, name] of pairs) if ((r -= w) < 0) return name;
+        return 'nine';
+      };
+      c.f.col =
+        v.col ||
+        wcol(
+          house
+            ? [[0.42, 'nine'], [0.18, 'quartal'], [0.14, 'sus'], [0.12, 'seven'], [0.05, 'six'], [0.06, 'spread']]
+            : wid === 'live'
+              ? [[0.3, 'triad'], [0.24, 'six'], [0.18, 'nine'], [0.14, 'seven'], [0.08, 'sus'], [0.06, 'spread']]
+              : wid === 'boogie'
+                ? [[0.28, 'thirteen'], [0.2, 'sus'], [0.2, 'nine'], [0.14, 'six'], [0.1, 'triad'], [0.08, 'seven']]
+                : !stab
+                  ? [[0.45, 'nine'], [0.2, 'seven'], [0.09, 'six'], [0.14, 'sus'], [0.12, 'spread']]
+                  : [[0.3, 'nine'], [0.2, 'seven'], [0.17, 'triad'], [0.09, 'six'], [0.12, 'quartal'], [0.12, 'sus']],
+          R()
+        );
       /* v1.172 one card in five keeps a pedal note on top (the root or the fifth) */
       c.f.pedal = R() < 0.2 ? rnd([0, 7]) : null;
       /* and a little more life in the stab rhythms: one stab card in four comes busier */
@@ -722,7 +763,8 @@ function card(p, free) {
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
         c.f.pass ? 'slide-ins' : c.f.lift ? 'lift' : '',
-        ['quartal', 'sus', 'spread'].includes(c.f.col) ? c.f.col : '',
+        ['quartal', 'sus', 'spread', 'triad', 'six', 'thirteen'].includes(c.f.col) ? COLOUR_N[c.f.col].toLowerCase() : '',
+        c.f.slash && c.f.slash.some(Boolean) ? 'slash bass' : '',
         c.f.pedal != null ? 'pedal' : ''
       ]
         .filter(Boolean)
@@ -893,6 +935,7 @@ function applyCard(c) {
   if (c.p === 'lead') S.hookKind = c.f.kind;
   if (c.p === 'keys') {
     S.slots = c.f.chords.slice();
+    S.slotBass = (c.f.slash || [null, null, null, null]).slice();
     S.chordRate = c.f.rate === 2 ? 2 : 1;
     S.parallel = !!c.f.par;
     /* v1.0 the card's own variety (cards from before it leave these as they are) */ if ('top' in c.f) {

@@ -59,7 +59,15 @@ function rollNotes(p, src) {
                 : e.off != null
                   ? snap(bassRoot(b) + e.off)
                   : bassRoot(b) - 1;
-      out.push({ s, len: e.len || 1, m: m + 12 * kn('bass', 'oct', 0), v: e.ghost ? 0.4 : 1 });
+      out.push({
+        s,
+        len: e.len || 1,
+        m:
+          m +
+          (bassFollows() && (e.tone === '0' || e.tone === 'o') ? slashDelta(b, slotIx(s >> 4, s % 16)) : 0) +
+          12 * kn('bass', 'oct', 0),
+        v: e.ghost ? 0.4 : 1
+      });
     } else if (p === 'lead') {
       const m =
         e.c != null
@@ -69,7 +77,14 @@ function rollNotes(p, src) {
             : e.mo != null
               ? snap(pcNear((S.key + CH[c].off) % 12, 60) + e.mo)
               : leadPitch(e);
-      out.push({ s, len: e.len || 1, m: m + 12 * kn('lead', 'oct', 0), v: 1 });
+      out.push({
+        s,
+        len: e.len || 1,
+        m:
+          followPitch('lead', m, c, e.c != null || e.mo != null ? m - (CH[c].off - CH[S.slots[0]].off) : m) +
+          12 * kn('lead', 'oct', 0),
+        v: 1
+      });
     } else if (p === 'keys')
       voiceNotes(chordNotes(c, 55), e.inv, e.open).forEach(m => out.push({ s, len: e.len || 1, m, v: e.v || 0.8 }));
     else if (p === 'chank' && e.ln != null)

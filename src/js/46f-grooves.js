@@ -30,6 +30,9 @@ function flagsClear() {
   });
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
+  /* v1.736 slash bass + FOLLOW belong to the groove; an older groove without them loads as written */
+  S.slotBass = [null, null, null, null];
+  S.follow = {};
   /* groove B belongs to the groove too; an older groove without it gets the full lift it always played */
   S.bLift = 1;
   S.bSeed = 0;
@@ -53,6 +56,8 @@ const SONG_KEYS = [
   'packMoves',
   'pkKn',
   'chordRate',
+  'slotBass',
+  'follow',
   'gtrShape',
   'gtrAmp',
   'mst',

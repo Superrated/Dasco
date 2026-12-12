@@ -783,6 +783,7 @@ function drawKnobs(p) {
     );
     tools.append(ab);
   }
+  if (p === 'lead') tools.append(followChip('lead', 'the hook'));
   if (p === 'bass' || p === 'lead') {
     const LN = [32, 16, 8, 4],
       NM = { 32: 'ALL BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
@@ -834,6 +835,39 @@ function drawKnobs(p) {
       saveSoon();
     });
     tools.append(sb);
+    /* v1.736 COLOUR: one dial for the whole band's chord colour */
+    {
+      const cur = () => Math.max(0, COLOURS.indexOf(chordColour())),
+        cc = kchip(
+          'cyc',
+          'COLOUR',
+          COLOUR_N[COLOURS[cur()]],
+          () => {
+            const n = (cur() + 1) % COLOURS.length,
+              P = S.players.keys;
+            P.spec = P.spec || {};
+            P.spec.col = COLOURS[n];
+            kset(cc, COLOUR_N[COLOURS[n]], n > 0);
+            sgtSay(
+              {
+                nine: 'Colour: soft 9ths everywhere. The deep-house blanket.',
+                seven: 'Colour: plain 7ths. Tighter, more soul.',
+                triad: 'Colour: plain triads, whole band. Bright and funky, like the records.',
+                six: 'Colour: 6/9 chords. Sunny, open, classic disco.',
+                thirteen: 'Colour: 13ths. Boogie grease on every chord.',
+                quartal: 'Colour: stacked fourths. Deep and floaty.',
+                sus: 'Colour: sus chords. Never quite resolving.',
+                spread: 'Colour: spread wide, root low and colour high.'
+              }[COLOURS[n]]
+            );
+            dropCache('keys');
+            saveSoon();
+            drawRoll();
+          },
+          cur() > 0
+        );
+      tools.append(cc);
+    }
     if (!SUSTAIN.has(keysKind()))
       tools.append(
         kchip('menu', '', 'RHYTHM', () => {
@@ -1062,6 +1096,7 @@ function drawKnobs(p) {
       S.strDbl
     );
     tools.append(dh);
+    tools.append(followChip('hstr', 'the string line'));
   }
   if (
     (p === 'keys' && keysKind() === 'brass') ||
@@ -1343,8 +1378,8 @@ function drawKnobs(p) {
   /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
   /* v1.311 the bass as well: HUM IT joined, so REPEATS and ANSWERS HOOK moved under ⋯ MORE */
   const MORE_KEEP = {
-      lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH/,
-      keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS/,
+      lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH|FOLLOW/,
+      keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS|COLOUR/,
       bass: /RE-ROLL|HUM IT|LENGTH|FLOURISH|FOLLOWS/
     },
     MORE_NAME = { lead: 'HOOK', keys: 'CHORDS', bass: 'BASS' };
@@ -1467,6 +1502,35 @@ function kchip(kind, cap, val, fn, on) {
   else if (kind === 'menu') b.textContent = val + ' ▾';
   else b.append(el('small', '', cap), el('b', '', val));
   b.addEventListener('click', fn);
+  return b;
+}
+/* v1.736 FOLLOW chip: AS WRITTEN (the old sound) then OFF/HOME/SCALE/SNAP/CHORD, one tap each,
+   Sgt. Groove says what changed so you hear the difference while it plays */
+function followChip(p, who) {
+  const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
+    label = () => (FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS WRITTEN'),
+    b = kchip(
+      'cyc',
+      'FOLLOW',
+      label(),
+      () => {
+        const n = (cur() + 1) % FOLLOW_MODES.length,
+          mode = FOLLOW_MODES[n];
+        S.follow = S.follow || {};
+        if (mode) S.follow[p] = mode;
+        else delete S.follow[p];
+        kset(b, label(), n > 0);
+        sgtSay(
+          mode
+            ? 'FOLLOW ' + FOLLOW_N[mode] + ': ' + who + ' ' + FOLLOW_SAY[mode]
+            : 'FOLLOW as written: ' + who + ' plays the card exactly as made.'
+        );
+        dropCache(p);
+        saveSoon();
+        drawRoll();
+      },
+      cur() > 0
+    );
   return b;
 }
 function sgtTip(kind, p, x) {

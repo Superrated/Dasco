@@ -656,7 +656,21 @@ function hookAnswer(ev, H) {
 }
 const leadBase = () => pcNear(S.key, 57);
 function chordTone(ci, c, base) {
-  const t = CH[ci].t,
+  /* v1.736 the hook's chord tones wear the band colour: triads land on 1-3-5-9, six on 1-3-6-9 */
+  const col = typeof chordColour === 'function' ? chordColour() : 'nine',
+    C = CH[ci],
+    t =
+      col === 'triad'
+        ? [0, C.t[1], C.t[2], 14]
+        : col === 'six'
+          ? [0, C.t[1] === 5 ? 5 : C.t[1], 9, 14]
+          : col === 'thirteen'
+            ? [0, C.t[1], C.t[3], C.t[1] === 3 ? 17 : 21]
+            : col === 'sus'
+              ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
+              : col === 'quartal'
+                ? [0, 5, 10, 12 + (C.t[1] === 5 ? 4 : C.t[1])]
+                : C.t,
     root = pcNear((S.key + CH[ci].off) % 12, base || 62);
   return root + t[((c % 4) + 4) % 4] + 12 * Math.floor(c / 4);
 }

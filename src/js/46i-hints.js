@@ -39,6 +39,7 @@ const SGT_HINTS = {
     ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
+    ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['⋯ MORE', '⋯ MORE: slide-ins, voicing and how each phrase ends.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
@@ -65,6 +66,7 @@ const SGT_HINTS = {
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['⋯ MORE', '⋯ MORE: arp, doubling, answer, how often it plays.'],
+    ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [
@@ -73,6 +75,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['FOLLOWS', 'FOLLOWS: the strings follow the hook or play their own line.'],
+    ['FOLLOW', 'FOLLOW: how the string line travels over the chords.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
   ],
   vox: [
@@ -82,7 +85,7 @@ const SGT_HINTS = {
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   mix: [
-    ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
+    ['↺ RESET', '↺ RESET puts every level back to 0 dB and every sound back to how it came.'],
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],

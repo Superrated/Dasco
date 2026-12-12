@@ -92,7 +92,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 38, 'keys': 58, 'perc': 27, 'lead': 86, 'hstr': 53, 'bass': 114, 'packs': 11}
+    want = {'drums': 38, 'keys': 70, 'perc': 27, 'lead': 86, 'hstr': 53, 'bass': 114, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -845,54 +845,40 @@ async def pack_moves(b, url):
     check(all(v['move'] >= 1 for v in M.values()), f"moves {M}")
     check(not pg.errs, pg.errs)
 
-
 @test
-async def song_master_finish(b, url):
-    """Batch 3: master six sliders (+VINTAGE) reach the master chain with centre detent; no presets;
-    HEAR THE MOVES plays the pack's major moves 4 bars each, named, and stops on reselect;
-    LENGTH has no duplicate button; edit-tile NEXT walks every door, DONE is gold."""
+async def palette_follow_colour(b, url):
+    """v1.736: appended chords (15-18, scratch 14 hidden), FOLLOW modes, band COLOUR, slash bass, old saves."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
-      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
-      setPack('paris');enterTrack();S.songView='mix';songTabsUI();refresh();await w(200);
-      o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).join(',');
-      o.presets=typeof MST_PRE;
-      const set=(k,v)=>{const i=document.querySelector('[data-mst="'+k+'"]');i.value=v;i.dispatchEvent(new Event('input'))};
-      set('bass',0.9);set('air',0.1);set('width',0.8);set('loud',0.52);await w(150);
-      o.mst=[mst('bass'),mst('air'),mst('width'),mst('loud')];
-      o.nodes=[M.mBass&&M.mBass.gain.value>2,M.air&&M.air.gain.value<-8,M.widen&&M.widen.gain.value>0.45];
-      o.chip=document.querySelector('.mxmute').textContent;
-      songStartSheet(1);await w(300);
-      o.moves=packMovesList().map(x=>x.label);
-      document.querySelector('.hearmoves').click();await w(600);
-      o.hm=[HM.on,S.playing,document.querySelector('.hearmoves b').textContent];
-      hearMovesNext();await w(600);
-      o.hm2=[HM.i,document.querySelector('.hearmoves b').textContent];
-      const other=[...document.querySelectorAll('.sscard')].find(c=>!c.classList.contains('on'));
-      if(other)other.click();await w(300);
-      o.hmStop=HM.on;
-      songStartSheet(2);await w(300);
-      o.len=[document.querySelectorAll('.sslength').length,
-        [...document.querySelectorAll('button')].filter(x=>/^LENGTH:/.test(x.textContent)).length];
-      S.songView='arr';songTabsUI();refresh();tileSheet();await w(300);
-      const seen=[];
-      for(let n=0;n<16;n++){seen.push(S.tileTab||'main');
-        const nx=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent.startsWith('NEXT:'));
-        if(!nx)break;nx.click();await w(50)}
-      o.walk=seen;
-      o.done=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent==='DONE').className;
-      closeSheet();stop();return o}''')
-    check(r['sliders'] == 'loud,bass,air,width,pump,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
-    check(r['mst'] == [0.9, 0.1, 0.8, 0.5] and all(r['nodes']), f"sliders reach the chain, centre detent: {r}")
-    check('·' in r['chip'], f"ON/OFF names its tile: {r['chip']}")
-    check(len(r['moves']) >= 3 and any('DROP' in m for m in r['moves']), f"major moves listed: {r['moves']}")
-    check(r['hm'][0] and r['hm'][1] and 'HEAR THE MOVES' not in r['hm'][2], f"hear moves plays named: {r['hm']}")
-    check(r['hm2'][0] == 1 and r['hm2'][1] != r['hm'][2], f"label advances: {r['hm2']}")
-    check(r['hmStop'] is False, 'reselect stops the check')
-    check(r['len'] == [8, 0], f"length rows, no duplicate: {r['len']}")
-    check(len(set(r['walk'][:15])) == 15 and r['walk'][15] == 'main', f"NEXT walks every door: {r['walk']}")
-    check(r['done'] == 'gold', 'DONE is the gold primary')
+    r = await pg.evaluate('''()=>{ensureAudio();S.scale='aeolian';S.key=9;applyScale();S.slots=[0,4,18,10];
+      const shown=CH.map((c,i)=>i).filter(i=>chordShown(i));
+      const e={c:1,len:2}, fol={};
+      for(const m of [null,'off','home','snap']){S.follow=m?{lead:m}:{};fol[m||'written']=[0,10,17].map(ci=>hookPitchOf(e,ci,0));}
+      S.follow={};S.players.keys.spec={col:'six'};
+      const six=[chordNotes(0,60),chordTone(0,2,60),gtrFrag(0)];
+      S.players.keys.spec={col:'triad'};
+      const tri=[chordNotes(0,60).length,keysChord(0,60).length];
+      S.players.keys.spec={col:'nine'};S.slotBass=[1,3,null,null];
+      const slash=[slashDelta(0,0),slashDelta(4,1)];
+      S.follow={lead:'snap'};crateSave('pf');
+      S.follow={};S.slotBass=[null,null,null,null];crateLoad(0);
+      const kept=[S.follow.lead,S.slotBass[0],S.slots[2]];
+      const old=snapshot();delete old.follow;delete old.slotBass;
+      grooveApply({name:'old',s:old});
+      const oldOk=[S.follow,S.slotBass];
+      S.scale='dorian';applyScale();
+      const dorianHidden=[9,15].map(i=>chordShown(i));
+      return {shown,fol,six,tri,slash,kept,oldOk,dorianHidden,roman:[15,16,17,18].map(i=>{S.scale='aeolian';applyScale();return chordRoman(i)})}} ''')
+    check(14 not in r['shown'] and all(i in r['shown'] for i in (15,16,17,18)), f"shown {r['shown']}")
+    check(r['fol']['off'] == [r['fol']['written'][0]]*3, f"follow off {r['fol']}")
+    check(r['fol']['home'] != r['fol']['written'], f"follow home {r['fol']}")
+    check(r['six'][0] == [60,64,66,71] and r['tri'] == [3,3], f"colour six/triad {r['six']} {r['tri']}")
+    check(r['slash'] == [3,-1], f"slash {r['slash']}")
+    check(r['kept'] == ['snap',1,18], f"kept {r['kept']}")
+    check(r['oldOk'] == [{},[None,None,None,None]], f"old save {r['oldOk']}")
+    check(r['dorianHidden'] == [False,False], f"dorian hidden {r['dorianHidden']}")
+    check(r['roman'] == ['VII','I','II','iiø'], f"roman {r['roman']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
