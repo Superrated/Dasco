@@ -81,7 +81,7 @@ function mineTweak(p) {
   if (t) sgtSay(t);
 }
 /* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (chord rhythms you saved earlier stay under MY OWN) */
-const mineCanWrite = p => !!MINE_W[p] && p !== 'keys';
+const mineCanWrite = p => !!MINE_W[p];
 let MINE_BACK = null,
   MINE_PRE = null,
   MINE_UNDO = { o: null, st: [] },
