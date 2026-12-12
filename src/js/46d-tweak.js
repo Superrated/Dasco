@@ -342,7 +342,7 @@ function knobsFor(p) {
       () => kSwing(swing())
     );
     add(
-      'PUMP',
+      p === 'bass' ? 'DUCK UNDER KICK' : 'PUMP',
       () => S.pump,
       v => {
         S.pump = v;
