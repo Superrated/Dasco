@@ -427,7 +427,7 @@ function fitScore(c, pat) {
           for (const o of other[s] || []) {
             tot++;
             const d = Math.abs(m - o) % 12;
-            if (d === 1 || d === 11) rub += (Math.abs(m - o) <= 13 ? 1 : 0.3) * (q === 'bass' || c.p === 'bass' ? 0.5 : 1);
+            if (d === 1 || d === 11) rub += (Math.abs(m - o) <= 13 ? 1 : 0.3) * (q === 'bass' && c.p === 'hstr' ? 1 : q === 'bass' || c.p === 'bass' ? 0.5 : 1);
           }
     }
     if (tot) x -= 2.5 * (rub / tot);

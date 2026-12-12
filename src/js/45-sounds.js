@@ -1884,10 +1884,10 @@ const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci); /* v1.721 no half steps inside the swell */
 const strSwellRaw = ci => {
   const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
-  if (!(S.players.chank && !S.players.chank.mute)) return n;
+  const rootPc = (S.key + CH[ci].off) % 12;
   const g = chordNotes(ci, 64),
     tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
-    ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || !g.some(q => Math.abs(m - q) === 1));
+    ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || (!g.some(q => Math.abs(m - q) === 1) && [1, 11].includes((((m % 12) + 12) % 12 - rootPc + 12) % 12) === false));
   return ok.length >= 2 ? ok : n;
 }; /* v1.483 OCTAVE moves the swells too */
 const strP = () => STRP[strKind()] || STRP.solina;
