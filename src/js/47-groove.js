@@ -291,7 +291,18 @@ function dealNotes(p, pat, cand) {
             S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
             try { n = strLane(strNotes(ci, kn('hstr', 'width', 0.3))); } finally { S.strLift = lift; }
           }
-        } else if (p === 'bass') n = [36 + ((S.key + CH[ci].off) % 12)];
+        } else if (p === 'bass') {
+          const nci = slots[(Math.floor(s / 16) + 1) % slots.length] ?? ci,
+            push = e.nx || (s % 16 === 15 && ['0', 'o', 'l'].includes(e.tone)),
+            cc = push ? nci : ci;
+          let m;
+          if (e.ap != null) m = bassRoot(push || s % 16 >= 12 ? nci : ci) + bassOff(e.ap, push || s % 16 >= 12 ? nci : ci) + (e.dir || -1);
+          else if (e.ln) m = nci !== ci ? bassRoot(nci) - 1 : bassRoot(ci) + 11;
+          else if (e.lnTo != null) m = bassRoot(ci) - 1;
+          else if (e.tone != null) m = bassRoot(cc) + bassOff(e.tone, cc);
+          else m = bassRoot(cc) + (e.off || 0);
+          n = [m + 12 * kn('bass', 'oct', 0)];
+        }
       } catch (err) { n = []; }
       out.push(n.filter(m => Number.isFinite(m)));
     }
@@ -400,7 +411,7 @@ function fitScore(c, pat) {
   /* v1.497 (1) PITCH RUBS + (3) REGISTER LANES: a candidate whose notes sit a half step from a chosen part's notes
      (close register weighs full, across octaves a third) loses; so does one whose median pitch crowds another
      part's lane. Guitar against chords was 594 rub step-pairs in the test, 320 of them close. */
-  if (['keys', 'chank', 'lead', 'hstr'].includes(c.p)) {
+  if (['bass', 'keys', 'chank', 'lead', 'hstr'].includes(c.p)) {
     const mineN = dealNotes(c.p, pat, c),
       myMed = dealMedian(mineN),
       lane = { keys: 64, chank: 70, lead: 74, hstr: 79 }[c.p];
@@ -408,7 +419,6 @@ function fitScore(c, pat) {
     let rub = 0,
       tot = 0;
     for (const q of pitched) {
-      if (q === 'bass') continue;
       const other = dealNotes(q, pl[q].pat, null),
         oMed = dealMedian(other);
       if (myMed != null && oMed != null && Math.abs(myMed - oMed) < 6) x -= 0.3 * (1 - Math.abs(myMed - oMed) / 6);
@@ -417,7 +427,7 @@ function fitScore(c, pat) {
           for (const o of other[s] || []) {
             tot++;
             const d = Math.abs(m - o) % 12;
-            if (d === 1 || d === 11) rub += Math.abs(m - o) <= 13 ? 1 : 0.3;
+            if (d === 1 || d === 11) rub += (Math.abs(m - o) <= 13 ? 1 : 0.3) * (q === 'bass' || c.p === 'bass' ? 0.5 : 1);
           }
     }
     if (tot) x -= 2.5 * (rub / tot);
