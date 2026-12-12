@@ -699,7 +699,7 @@ const MINE_W = {
     },
     play: (e, ci) => {
       try {
-        keysNote(ctx.currentTime + 0.01, chordNotes(ci, 55), 0.25, {});
+        const v = kn('keys', 'voice', 0.15), base = v < 0.2 ? 55 : v < 0.45 ? 57 : v < 0.7 ? 60 : 64; keysNote(ctx.currentTime + 0.01, voiceNotes(chordNotes(ci, base), v < 0.45 ? 0 : 1, v >= 0.7), Math.max(0.25, (e[2] || 1) * 0.12), {});
       } catch (x) {
         quiet(x);
       }
