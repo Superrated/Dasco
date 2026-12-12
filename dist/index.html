@@ -7465,6 +7465,550 @@ button.on {
 #sheet .box.menubox .frow { align-items: stretch; }
 #sheet .box.menubox .frow button { height: auto; }
 
+/* ===== v1.726 song mode refinement: one visual language for the whole song journey =====
+   Rules, everywhere in song mode (pack, length, arrange, edit tile, mix, pack sheet):
+   selected = gold outline + warm tint (never a gold fill); gold fill = the one primary
+   action on the screen; red = danger/record only; cards/tiles/buttons share radius 14
+   and one spacing rhythm; the skyline/shape motif sits on the same floor with the same
+   baseline; labels use one type scale and tighter letter-spacing so nothing truncates. */
+#songTabs {
+  gap: 4px;
+  padding: 4px;
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#songTabs button {
+  min-height: 44px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dim);
+  font-size: 12.5px !important;
+  letter-spacing: 0.05em;
+}
+#songTabs button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: none;
+}
+/* pack + length: same header, same cards, same footer as each other */
+#songView.ssv {
+  gap: 8px;
+}
+#songView.ssv h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  margin: 6px 2px 0;
+}
+#songView.ssv .sssay {
+  margin: 0 2px 4px;
+  font-size: 14px;
+  color: var(--dim);
+  opacity: 1;
+}
+#songView.ssv .ssgrid {
+  gap: 10px;
+}
+#songView.ssv .sscard,
+#songView.ssv .sslength {
+  border-radius: 14px;
+  letter-spacing: 0.03em;
+}
+#songView.ssv .sscard {
+  padding: 14px;
+  gap: 7px;
+}
+#songView.ssv .sscard b {
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+#songView.ssv .sscard small {
+  font-size: 12.5px;
+  color: var(--dim);
+  opacity: 1;
+}
+#songView.ssv .sscard .wprev {
+  background: var(--floor);
+  border-radius: 10px;
+  padding: 8px 6px 4px;
+}
+#songView.ssv .sscard.on,
+#songView.ssv .sslength.on {
+  background: rgba(232, 197, 71, 0.08);
+}
+#songView.ssv .ssmid {
+  gap: 7px;
+}
+#songView.ssv .sslength {
+  padding: 4px 14px;
+  gap: 2px;
+}
+#songView.ssv .ssltop {
+  font-size: 15.5px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+#songView.ssv .sslength.on .ssltime {
+  color: var(--gold);
+}
+#songView.ssv .sslstrip {
+  background: var(--floor);
+  border-radius: 8px;
+  padding: 3px 6px 1px;
+}
+#songView.ssv .sslstrip svg {
+  height: 15px;
+}
+#songView.ssv .sslength small {
+  font-size: 11.5px;
+  line-height: 1.1;
+}
+#songView.ssv .ssfoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#songView.ssv .ssfoot .row {
+  gap: 8px;
+  margin: 0;
+}
+#songView.ssv .ssfoot button {
+  min-height: 56px;
+  border-radius: 14px;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+}
+/* the quiet secondary row on LENGTH (details, not the next step) */
+#songView.ssv .ssfoot .row:first-child:not(:last-child) button {
+  min-height: 44px;
+  font-size: 12px;
+  color: var(--dim);
+}
+/* arrange: tiles read as one grid, skyline is the tile's picture, playing is unmistakable */
+#blkHead #songLine {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--floor);
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+#blkHead #songLine i {
+  color: var(--gold);
+}
+#blocks {
+  gap: 8px;
+}
+#blocks .blk {
+  border-radius: 14px;
+  border-top-width: 4px;
+  padding: 9px 9px 8px;
+  gap: 5px;
+  letter-spacing: 0.03em;
+}
+#blocks .blk b {
+  font-size: clamp(12px, 3.6vw, 15px);
+}
+#blocks .blk .bpl {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+#blocks .blk .bpl i {
+  min-width: 13px;
+  padding: 1px 2px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  opacity: 0.92;
+}
+#blocks .blk .tilesky {
+  border-bottom: 2px solid var(--line);
+  padding: 0 1px;
+}
+#blocks .blk .tilesky svg {
+  height: 38px;
+}
+#blocks .blk.bssel {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+  background: rgba(232, 197, 71, 0.09);
+}
+#blocks .blk.bssel b {
+  color: var(--gold);
+}
+#blocks .blk.twin {
+  outline: 1px dashed rgba(243, 230, 208, 0.4);
+  outline-offset: -2px;
+}
+#blocks .blk.now {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  background: rgba(232, 197, 71, 0.16);
+}
+#blocks .blk.now b {
+  color: var(--gold);
+}
+#blocks .blk .fill {
+  height: 5px;
+  border-radius: 0 3px 3px 0;
+}
+/* arrange panel: legend + shape + ladder as one quiet caption block, then the actions */
+#blkPanel {
+  gap: 7px;
+}
+#blkPanel .tilelegend {
+  font-size: 11px;
+  color: var(--dim);
+  gap: 4px;
+  margin: 2px 2px 0;
+}
+#blkPanel .tilelegend i {
+  border-radius: 4px;
+  padding: 1px 4px;
+  opacity: 0.92;
+}
+#blkPanel .songshape {
+  border-radius: 12px;
+  padding: 6px 6px 3px;
+  margin: 0;
+}
+#blkPanel .songshape svg {
+  height: 42px;
+}
+#blkPanel .laddersay {
+  margin: 0 2px;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+#blkPanel .bshead {
+  gap: 8px;
+  align-items: stretch;
+}
+#blkPanel .bshead b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  padding-left: 2px;
+}
+#blkPanel .bshead button {
+  min-height: 54px;
+  border-radius: 14px;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+}
+#blkPanel .bshead button.on,
+#tileEd .bshead button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+#blkPanel .browlab {
+  margin: 4px 2px 0;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+}
+#blkPanel .bshead.brow {
+  margin-top: 0;
+}
+#blkPanel .bshead.brow button {
+  min-height: 50px;
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  padding: 0 4px;
+}
+/* edit tile: same selected state, bigger targets, tabs that never truncate, no void */
+#tileEd {
+  gap: 7px;
+}
+#tileEd .bshead {
+  gap: 8px;
+  align-items: stretch;
+}
+#tileEd .bshead b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  padding-left: 2px;
+}
+#tileEd .bshead button {
+  min-height: 46px;
+  border-radius: 14px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  padding: 0 14px;
+}
+#tileEd .tilesky.big {
+  border-radius: 12px;
+  padding: 8px 8px 4px;
+  margin: 0;
+}
+#tileEd .tilesky.big svg {
+  height: 40px;
+}
+#tileEd .bstabs {
+  gap: 6px;
+}
+#tileEd .bstabs button {
+  min-height: 45px;
+  border-radius: 12px;
+  font-size: 11.5px !important;
+  letter-spacing: 0.02em;
+  padding: 0 1px;
+}
+#tileEd .bstabs button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+#tileEd .bstabs button.has:not(.on) {
+  border-color: rgba(232, 197, 71, 0.55);
+  color: var(--ink);
+}
+#tileEd .bssub button {
+  min-height: 46px;
+}
+#tileEd .minehint {
+  margin: 0;
+  padding: 7px 12px;
+  background: var(--floor);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+#tileEd .bslab {
+  margin: 5px 2px 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+}
+#tileEd .bsopts {
+  gap: 7px;
+}
+#tileEd .bsopts button {
+  min-height: 43px;
+  border-radius: 12px;
+  font-size: 12.5px !important;
+  letter-spacing: 0.03em;
+  padding: 4px 6px;
+  line-height: 1.2;
+}
+#tileEd .bsopts button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+#tileEd .bsopts .bson {
+  border-color: rgba(243, 230, 208, 0.4);
+  color: var(--ink);
+}
+#tileEd .bsopts .bsoff {
+  opacity: 0.55;
+  text-decoration: none;
+  color: var(--dim);
+}
+#tileEd .bsopts .bsthin {
+  border-style: dashed;
+  border-color: rgba(232, 197, 71, 0.6);
+  color: var(--gold);
+}
+#tileEd .bsopts .bschg {
+  box-shadow: inset 0 0 0 1px rgba(232, 197, 71, 0.65);
+}
+#tileEd .bsopts.bsfill {
+  flex: 1;
+  align-content: space-evenly;
+  grid-auto-rows: minmax(56px, auto);
+}
+#tileEd .bsmvrow {
+  gap: 8px;
+}
+#tileEd .bsfoot {
+  display: flex;
+  gap: 8px;
+  padding: 10px 0 4px;
+}
+#tileEd .bsfoot button {
+  flex: 1;
+  min-height: 55px;
+  border-radius: 14px;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+/* song mix: ON is the selected state, OFF is quiet (red stays danger/record only) */
+#songView .mxrow {
+  min-height: 46px;
+}
+#songView .mxrow .mxname {
+  border-radius: 12px;
+  min-height: 44px;
+  letter-spacing: 0.04em;
+}
+#songView .mxrow button:not(.mxname) {
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 12px;
+  letter-spacing: 0.03em;
+}
+#songView .mxrow button.mxmute {
+  background: rgba(232, 197, 71, 0.08);
+  border: 2px solid rgba(232, 197, 71, 0.65);
+  color: var(--gold);
+}
+#songView .mxrow button.mxmute.mxm {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+#songView .mxrow button.mxs.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+#songView .mxpre button,
+#songView .mstpre button {
+  min-height: 44px;
+  border-radius: 12px;
+  letter-spacing: 0.03em;
+}
+#songView .mxpre button.on,
+#songView .mstpre button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+#songView .dgrow button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+#songView .mxhint {
+  color: var(--dim);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+/* pack sheet (ALL PACKS / PACK DETAILS): same cards, moments demoted from four golds */
+#sheet .packgrid {
+  gap: 8px !important;
+}
+#sheet .packgrid button {
+  min-height: 52px;
+  padding: 8px 4px !important;
+  font-size: 12px !important;
+  border-radius: 12px;
+  letter-spacing: 0.03em;
+}
+#sheet .packgrid button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+#sheet .apgrid {
+  gap: 8px;
+}
+#sheet .apgrid button {
+  min-height: 54px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+#sheet .apgrid button.gold {
+  background: var(--panel);
+  border: 1px solid rgba(232, 197, 71, 0.55);
+  color: var(--gold);
+}
+#sheet .apgrid button.gold:disabled {
+  border-color: var(--line);
+  color: var(--dim);
+  opacity: 0.55;
+}
+#sheet .packtags span {
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+/* short phones: same language, tighter rhythm, still no scrolling */
+@media (max-height: 720px) and (max-width: 560px) {
+  #songTabs button {
+    min-height: 38px;
+  }
+  #blocks .blk .tilesky svg {
+    height: 24px;
+  }
+  #blkPanel .songshape svg {
+    height: 30px;
+  }
+  #blkPanel .bshead button {
+    min-height: 44px;
+  }
+  #blkPanel .bshead.brow button {
+    min-height: 42px;
+  }
+  #tileEd .tilesky.big svg {
+    height: 40px;
+  }
+  #tileEd .bstabs button {
+    min-height: 44px;
+  }
+  #tileEd .bsopts button {
+    min-height: 44px;
+  }
+  #songView.ssv .sscard .wprev svg {
+    height: 72px;
+  }
+  #songView.ssv .ssfoot button {
+    min-height: 48px;
+  }
+}
+/* pack sheet fills the phone like the other song screens; its pack grid takes the room */
+#sheet .box:has(.packgrid) {
+  height: 92dvh;
+  display: flex !important; /* beats the sheet-wide display:block !important */
+  flex-direction: column;
+  gap: 10px;
+}
+#sheet .packgrid {
+  flex: 1;
+  grid-auto-rows: 1fr;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #blocks .blk {
+    padding: 6px 7px;
+    gap: 3px;
+  }
+  #blocks .blk .bpl {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  #blocks .blk .tilesky svg {
+    height: 18px;
+  }
+  #tileEd .tilesky.big svg {
+    height: 30px;
+  }
+  #tileEd .bsopts button {
+    min-height: 39px;
+  }
+  #tileEd .bstabs button {
+    min-height: 41px;
+  }
+  #tileEd .minehint {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -8944,7 +9488,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.725';
+const VERSION = '1.726';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19607,7 +20151,7 @@ function blkPanel() {
   if (!B) return;
   const head = el('div', 'bshead'),
     lp = btn('↻ LOOP TILE', () => loopBlkToggle()),
-    ed = btn('✎ EDIT TILE', () => tileSheet());
+    ed = btn('✎ EDIT TILE', () => tileSheet(), 'gold');
   if (S.loopBlk) lp.classList.add('on');
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
@@ -19895,7 +20439,7 @@ function tileEditor(box) {
     box.append(mvs);
   } else {
     const G = BS_GROUPS.find(x => x[0] === g),
-      opts = el('div', 'bsopts');
+      opts = el('div', 'bsopts bsfill');
     if (G[2].length > 9) opts.classList.add('bs4');
     G[2]
       .filter(([v]) => v !== 'loopShrink' || (typeof SMP !== 'undefined' && !!SMP))
@@ -19948,22 +20492,22 @@ function tileEditor(box) {
       })
     );
   foot.append(
-    btn('NEXT ▸', () => {
-      const order = ['main', 'vox', 'filt', 'build', 'rep'];
-      const i = order.indexOf(g);
-      S.tileTab = order[(i + 1) % order.length];
-      tileEditor(box);
-    })
-  ); /* v1.660 wizard */
-  foot.append(
     btn(
-      'DONE',
+      'NEXT ▸',
       () => {
-        S.tileEd = false;
-        closeSheet();
+        const order = ['main', 'vox', 'filt', 'build', 'rep'];
+        const i = order.indexOf(g);
+        S.tileTab = order[(i + 1) % order.length];
+        tileEditor(box);
       },
       'gold'
     )
+  ); /* v1.660 wizard */
+  foot.append(
+    btn('DONE', () => {
+      S.tileEd = false;
+      closeSheet();
+    })
   );
   box.append(foot);
 }
@@ -20064,7 +20608,7 @@ function tileSky(k, at, cls) {
       hk = b.hook ? 1 : 0,
       st = b.strings ? 1 : 0,
       unit = 30 / 7.4,
-      x = (i * 10 + 1).toFixed(1);
+      x = (i * 10 + 1.5).toFixed(1);
     let y = 30;
     const seg = (n, fill, op) => {
       if (!n) return;
@@ -20075,7 +20619,7 @@ function tileSky(k, at, cls) {
         x +
         '" y="' +
         y.toFixed(1) +
-        '" width="8" height="' +
+        '" width="7" rx="1.5" height="' +
         h.toFixed(1) +
         '" fill="' +
         fill +
@@ -20087,7 +20631,7 @@ function tileSky(k, at, cls) {
     seg(st, '#e889a8', 0.95);
     seg(hk, '#a7c957', 0.95);
     if (b.hush || b.bandStop)
-      svg += '<rect x="' + x + '" y="27" width="8" height="3" fill="#f3e6d0" fill-opacity="0.7"/>';
+      svg += '<rect x="' + x + '" y="27" width="7" rx="1.5" height="3" fill="#f3e6d0" fill-opacity="0.7"/>';
   });
   box.innerHTML = svg + '</svg>';
   return box;
@@ -20115,7 +20659,7 @@ function songShape() {
       w = W / F.length,
       sel = S.selAt != null && i >= S.selAt && i < S.selAt + (songRuns().find(r => r.at === S.selAt) || { n: 1 }).n;
     svg +=
-      '<rect x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
+      '<rect rx="1.5" x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
       (w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' +
       (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.55 : 0.9) + '"' +
       (sel ? ' stroke="#e8c547" stroke-width="1.4"' : '') + '/>';
@@ -20525,7 +21069,7 @@ function packSheet() {
     }
     {
       /* v1.630 pack tiles */
-      const grid = el('div', '');
+      const grid = el('div', 'packgrid');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
       PACKS.forEach((q, qi) => {
         const x = btn(q.n, () => go(qi - i));
@@ -20802,7 +21346,7 @@ function songStartDraw(b, step) {
         const h = Math.max(3, (blockEnergy(k) / 7) * (H - 3)),
           w = W / F.length;
         svg +=
-          '<rect x="' +
+          '<rect rx="1.5" x="' +
           (i * w + 0.5).toFixed(1) +
           '" y="' +
           (H - h).toFixed(1) +
