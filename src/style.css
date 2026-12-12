@@ -6946,3 +6946,6 @@ input[type="range"] { height: 44px; }
 .mpad { border-width: 2px; }
 .minebox .row { gap: 8px; }
 .minebox .row button { flex: 1; }
+.mladder button.rootnote { border: 3px solid #ffd23f; }
+.mladder button.chordnote { filter: brightness(1.25); }
+.mladder button.passingnote { opacity: .65; }
