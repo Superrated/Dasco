@@ -693,7 +693,7 @@ function tileEditor(box) {
       : X[id] && X[id] !== 'auto';
   const DOORS = [
       ['main', '🎛 PARTS + PACK', ['main']],
-      ...BS_DOORS.map(d => [d[0], { who: 'PLAYERS', io: 'IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
+      ...BS_DOORS.map(d => [d[0], { who: 'VOCALS', io: 'IN/OUT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
