@@ -76,7 +76,7 @@ function tileSky(k, at, cls) {
       hk = b.hook ? 1 : 0,
       st = b.strings ? 1 : 0,
       unit = 30 / 7.4,
-      x = (i * 10 + 1).toFixed(1);
+      x = (i * 10 + 1.5).toFixed(1);
     let y = 30;
     const seg = (n, fill, op) => {
       if (!n) return;
@@ -87,7 +87,7 @@ function tileSky(k, at, cls) {
         x +
         '" y="' +
         y.toFixed(1) +
-        '" width="8" height="' +
+        '" width="7" rx="1.5" height="' +
         h.toFixed(1) +
         '" fill="' +
         fill +
@@ -99,7 +99,7 @@ function tileSky(k, at, cls) {
     seg(st, '#e889a8', 0.95);
     seg(hk, '#a7c957', 0.95);
     if (b.hush || b.bandStop)
-      svg += '<rect x="' + x + '" y="27" width="8" height="3" fill="#f3e6d0" fill-opacity="0.7"/>';
+      svg += '<rect x="' + x + '" y="27" width="7" rx="1.5" height="3" fill="#f3e6d0" fill-opacity="0.7"/>';
   });
   box.innerHTML = svg + '</svg>';
   return box;
@@ -127,7 +127,7 @@ function songShape() {
       w = W / F.length,
       sel = S.selAt != null && i >= S.selAt && i < S.selAt + (songRuns().find(r => r.at === S.selAt) || { n: 1 }).n;
     svg +=
-      '<rect x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
+      '<rect rx="1.5" x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
       (w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' +
       (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.55 : 0.9) + '"' +
       (sel ? ' stroke="#e8c547" stroke-width="1.4"' : '') + '/>';
@@ -537,7 +537,7 @@ function packSheet() {
     }
     {
       /* v1.630 pack tiles */
-      const grid = el('div', '');
+      const grid = el('div', 'packgrid');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
       PACKS.forEach((q, qi) => {
         const x = btn(q.n, () => go(qi - i));

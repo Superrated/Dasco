@@ -625,7 +625,7 @@ function blkPanel() {
   if (!B) return;
   const head = el('div', 'bshead'),
     lp = btn('↻ LOOP TILE', () => loopBlkToggle()),
-    ed = btn('✎ EDIT TILE', () => tileSheet());
+    ed = btn('✎ EDIT TILE', () => tileSheet(), 'gold');
   if (S.loopBlk) lp.classList.add('on');
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
@@ -913,7 +913,7 @@ function tileEditor(box) {
     box.append(mvs);
   } else {
     const G = BS_GROUPS.find(x => x[0] === g),
-      opts = el('div', 'bsopts');
+      opts = el('div', 'bsopts bsfill');
     if (G[2].length > 9) opts.classList.add('bs4');
     G[2]
       .filter(([v]) => v !== 'loopShrink' || (typeof SMP !== 'undefined' && !!SMP))
@@ -966,22 +966,22 @@ function tileEditor(box) {
       })
     );
   foot.append(
-    btn('NEXT ▸', () => {
-      const order = ['main', 'vox', 'filt', 'build', 'rep'];
-      const i = order.indexOf(g);
-      S.tileTab = order[(i + 1) % order.length];
-      tileEditor(box);
-    })
-  ); /* v1.660 wizard */
-  foot.append(
     btn(
-      'DONE',
+      'NEXT ▸',
       () => {
-        S.tileEd = false;
-        closeSheet();
+        const order = ['main', 'vox', 'filt', 'build', 'rep'];
+        const i = order.indexOf(g);
+        S.tileTab = order[(i + 1) % order.length];
+        tileEditor(box);
       },
       'gold'
     )
+  ); /* v1.660 wizard */
+  foot.append(
+    btn('DONE', () => {
+      S.tileEd = false;
+      closeSheet();
+    })
   );
   box.append(foot);
 }

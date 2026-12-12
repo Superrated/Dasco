@@ -144,7 +144,7 @@ function songStartDraw(b, step) {
         const h = Math.max(3, (blockEnergy(k) / 7) * (H - 3)),
           w = W / F.length;
         svg +=
-          '<rect x="' +
+          '<rect rx="1.5" x="' +
           (i * w + 0.5).toFixed(1) +
           '" y="' +
           (H - h).toFixed(1) +
