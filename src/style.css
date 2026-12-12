@@ -6955,3 +6955,4 @@ input[type="range"] { height: 44px; }
 input[type="range"] { width: 100%; }
 .bstabs { gap: 8px; }
 .minebox .mladder button { min-height: 64px; }
+.minebox .row { border-top: 1px solid #ffffff22; padding-top: 6px; }
