@@ -1495,7 +1495,7 @@ function mineWrite(b, p) {
           solo ? 'on' : ''
         ),
         btn(
-          lp ? '🔁 BAR ' + (bar + 1) + ' ON' : '🔁 THIS BAR',
+          lp ? '🔁 BAR ' + (bar + 1) + ' ON' : '🔁 LOOP BAR',
           () => {
             ensureAudio();
             S.barLoop = lp ? null : bar;
@@ -1987,7 +1987,7 @@ function mineWrite(b, p) {
           },
           clip ? 'on' : ''
         ),
-        btn('TO ALL', () => {
+        btn('COPY TO ALL BARS', () => {
           snap();
           const cl = getBar(bar);
           MINE_CLIP = { o: O, bar, cl };
@@ -1999,7 +1999,7 @@ function mineWrite(b, p) {
           redraw();
         }),
         btn(
-          'LEN ' + NB,
+          'BARS ' + NB,
           () => {
             snap();
             O.bars = NB === 4 ? 2 : NB === 2 ? 1 : 4;
