@@ -1265,6 +1265,91 @@ async def tonight_listening_queue(b, url):
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
+
+@test
+async def tonight3_basslines(b, url):
+    """TONIGHT 3 (dev): the v1.754 rewritten basslines as their own suite — 4 style-group items,
+    the 11 pre-batch strings in TN3_OLD byte-match git 21d4973^ and differ from the shipped cards,
+    OLD/NEW sides rebuild the bass pattern from the side's string (BASS_OLD3 flips, resets on
+    leaving), the bed is drums+bass only, a star saves + advances + auto-plays, resume lands on
+    the first unrated, COPY text is headed TONIGHT 3, leaving puts the groove back, fits 390+360."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
+      const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
+      const OLD3={"chic": {"6": "0 0 2 A,3 o 1,6 0 1,8 5 2 A,13 b 1,16 0 2 A,19 o 1,22 0 1,24 3 2 A,30 o 1,32 0 2 A,35 o 1,38 0 1,40 5 2 A,45 b 1,48 0 2 A,51 o 1,54 0 1,56 5 1 A,58 b 1,59 o 1,60 x,61 5 1,62 4 1,63 <0 1"}, "funk": {"2": "0 l 1 A,1 o 1 p,4 o 1 p,9 o 1 p,12 o 1 p,16 l 1 A,17 o 1 p,20 o 1 p,25 o 1 p,30 3 1,32 l 1 A,33 o 1 p,36 o 1 p,41 o 1 p,44 o 1 p,48 l 1 A,49 o 1 p,52 o 1 p,56 l 1 A,57 o 1 p,58 x,59 5 1,60 o 1 p,61 b 1,62 5 1,63 <0 1"}, "italo": {"0": "0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1"}, "one": {"2": "0 l 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 l 2 A,18 o 1,22 o 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1"}, "moog": {"0": "0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 4 2 A,26 5 2,28 b 2,30 o 2 /"}, "offbeat": {"11": "2 o 2 A,6 o 2,10 0 2,14 o 2,18 o 2 A,22 o 2,26 5 2,30 o 2,34 o 2 A,38 o 2,42 0 2,46 o 2,50 o 2 A,54 b 2,58 5 2,62 o 2"}, "dub": {"4": "0 0 4 A,4 x,6 0 1 q,8 o 2 p,11 x,12 0 2,14 x,16 0 4 A,20 x,22 0 1 q,24 5 2,27 x,28 b 2,30 x,32 0 4 A,36 x,38 0 1 q,40 o 2 p,43 x,44 0 2,46 x,48 0 4 A,52 x,54 0 1 q,56 o 1 p,57 x,58 5 1,60 b 1,61 x,62 <0 2", "5": "0 l 3 A,3 x,4 0 1,6 o 1 p,8 x,10 0 2,13 x,14 0 1 q,16 l 3 A,19 x,20 0 1,22 o 1 p,24 x,26 5 2,29 x,30 b 1 q,32 l 3 A,35 x,36 0 1,38 o 1 p,40 x,42 0 2,45 x,46 0 1 q,48 l 3 A,51 x,52 0 1,54 o 1 p,56 x,57 0 1,58 5 1,59 x,60 b 1,61 o 1,62 <0 2"}, "after": {"3": "0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 5 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q"}, "bounce": {"1": "2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q", "3": "1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q"}};
+      const data={cards:0,match:0,differ:0};
+      for(const st in OLD3)for(const i in OLD3[st]){data.cards++;
+        if(TN3_OLD[st][i]===OLD3[st][i])data.match++;
+        if(TN3_OLD[st][i]!==BASS_LIB[st][+i])data.differ++;}
+      tonight3Sheet();await w(150);
+      const o={data,n:TONIGHT3.length,ids:TONIGHT3.map(x=>x.id),
+        title:document.querySelector('.tnbox h2').textContent,
+        fit390:document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1,
+        q:document.querySelector('.tnq').textContent,cover:document.querySelector('.revcov').textContent};
+      /* every item, every card, both sides: the pin lands, the flag flips, the pattern really changes */
+      o.audit={};o.bed={};
+      for(let ix=0;ix<TONIGHT3.length;ix++){const x=TONIGHT3[ix];T3.i=ix;T3.lineIx=0;T3.cur=null;t3Setup(x);
+        o.bed[x.id]=[S.players.drums.mute,S.players.bass.mute,S.players.lead.mute,S.players.keys.mute];
+        o.audit[x.id]=[];
+        for(let k=0;k<x.cards.length;k++){T3.lineIx=k;
+          t3Apply(x,0);const pOld=JSON.stringify(S.players.bass.pat),fOld=BASS_OLD3,appr=APPR_OFF,
+            spec=[S.players.bass.spec.style,S.players.bass.spec.line];
+          t3Apply(x,1);const pNew=JSON.stringify(S.players.bass.pat),fNew=BASS_OLD3;
+          o.audit[x.id].push({k,spec,diff:pOld!==pNew,fOld,fNew,appr,
+            notes:(S.players.bass.pat||[]).filter(Boolean).length});}
+        t3ResetAB();o.audit[x.id+':reset']=[BASS_OLD3,APPR_OFF];T3.cur=null;}
+      /* star flow on item 1: play OLD LINE, switch NEW LINE live, step the line, comment, star advances */
+      T3.i=0;T3.lineIx=0;T3.cur=null;t3Draw();await w(80);
+      [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
+      o.playing=S.playing&&REV.playing==='t3-chic-funk'&&BASS_OLD3;
+      [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
+      o.side=T3.side;o.liveNew=!BASS_OLD3&&S.playing;
+      [...document.querySelectorAll('.tnlines button')][1].click();await w(300);
+      o.stepped=T3.lineIx===1&&S.players.bass.spec.style==='funk'&&S.players.bass.spec.line===2;
+      const cm=document.querySelector('.revcm');cm.value='lines checked';
+      cm.dispatchEvent(new Event('input'));
+      [...document.querySelectorAll('.revstars button')][4].click();await w(900);
+      o.advanced=T3.i===1&&S.playing;o.saved=t3Load()['t3-chic-funk'];
+      o.text=t3Text();
+      closeSheet();await w(200);
+      o.restored=ident()===before&&!S.playing;
+      o.flagsAfterClose=[BASS_OLD3,APPR_OFF];
+      tonight3Sheet();await w(150);o.resume=T3.i;closeSheet();await w(100);
+      return o}''')
+    check(r['n'] == 4 and r['ids'] == ['t3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house']
+          and len(set(r['ids'])) == 4, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TONIGHT 3', f"title: {r['title']}")
+    check(r['data'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['data']}")
+    check(all(v == [False, False, True, True] for v in r['bed'].values()), f"bed is drums+bass only: {r['bed']}")
+    for iid, rows in r['audit'].items():
+        if iid.endswith(':reset'):
+            check(rows == [False, False], f"reset after {iid}: {rows}")
+            continue
+        for row in rows:
+            check(row['diff'] and row['fOld'] and not row['fNew'] and row['appr'] and row['notes'] > 0,
+                  f"{iid} card {row['k']}: {row}")
+    check(r['playing'] and r['side'] == 1 and r['liveNew'], f"play + live side switch: {r}")
+    check(r['stepped'], 'line stepper pins the next rewritten card')
+    check(r['advanced'] and r['saved']['st'] == 5 and r['saved']['c'] == 'lines checked'
+          and r['saved']['side'] == 'NEW LINE', f"star saves + advances: {r['saved']}")
+    check(r['text'].split('\n')[0].endswith('— 1/4 rated') and r['text'].startswith('TONIGHT 3 v')
+          and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
+    check(r['flagsAfterClose'] == [False, False], f"flags reset on leaving: {r['flagsAfterClose']}")
+    check(r['fit390'], 'fits 390x844')
+    pg2 = await page(b, url, 360, 640)
+    r2 = await pg2.evaluate('''async()=>{ensureAudio();tonight3Sheet();
+      await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
+      const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
+      T3.i=2;T3.lineIx=0;T3.cur=null;t3Draw();await new Promise(r=>setTimeout(r,150));
+      o.fitStepper=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
+      closeSheet();return o}''')
+    check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
+    check(r2['fitStepper'] and '3 / 4' in r2['cover'] and 'TONIGHT 3' in r2['cover'],
+          f"stepper item fits 360x640: {r2}")
+    check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
+
 @test
 async def engine_conflicts_fixed(b, url):
     """v1.751 ENGINE CONFLICTS batch: FEEL presets beat the drummer per part and TIGHT (all-zero) really zeroes;

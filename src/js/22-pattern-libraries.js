@@ -696,6 +696,10 @@ const BASS_SKIP = {
 /* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-batch dealer, no world vote
    and no jump-rate bias, so Wim can hear the gating before it becomes the only behaviour */
 let WGATE_OFF = false;
+/* TONIGHT 3 A/B flag (48d-tonight3.js, reset by t3ResetAB): true = GEN.bass plays the pre-v1.754 line
+   string for the 11 rewritten cards (kept in TN3_OLD) and the italo/bounce density ceiling is off,
+   so Wim can hear the rewritten basslines against the ones they replaced */
+let BASS_OLD3 = false;
 const BASS_WORLD = {
   live: { chic: 2, funk: 2, octave: 0.25, italo: 0.2, one: 0.7, moog: 0.45, offbeat: 0.6, dub: 0.5, evolve: 0.5, after: 0.6, bounce: 0.5 },
   boogie: { chic: 1.2, funk: 1.4, octave: 0.4, italo: 0.25, one: 1.6, moog: 0.7, offbeat: 0.8, dub: 0.7, evolve: 0.6, after: 0.9, bounce: 0.9 },

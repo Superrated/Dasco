@@ -106,11 +106,17 @@ const GEN = {
     const st = bassStyle(),
       lib = BASS_LIB[st] || BASS_LIB.chic,
       sp = spec('bass');
-    const line = sp && sp.own ? sp.own : sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(st, r)];
+    /* TONIGHT 3 (48d-tonight3.js): with BASS_OLD3 on, a rewritten card plays its pre-v1.754 string from
+       TN3_OLD instead — only inside that suite, the flag is reset on leaving */
+    const old3 =
+      BASS_OLD3 && sp && sp.line != null && typeof TN3_OLD !== 'undefined' && TN3_OLD[st] ? TN3_OLD[st][sp.line] : null;
+    const line =
+      sp && sp.own ? sp.own : old3 || (sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(st, r)]);
     /* v1.754 bass batch: italo and bounce lines deal at 10.5-16 notes a bar against record worlds of about 8.7 (italo)
        and 6 (garage); a style ceiling in parseBass thins the plainest inner 16ths back toward the record density.
-       A line you wrote yourself (sp.own) is never thinned */
-    const ceil = !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
+       A line you wrote yourself (sp.own) is never thinned. The ceiling is part of the same batch, so the
+       TONIGHT 3 OLD side (pre-batch behaviour) plays without it */
+    const ceil = !BASS_OLD3 && !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
     /* v0.216: sp.own = a line you wrote */ return parseBass(line, d, ceil);
   },
   chank(seed, d, r) {
