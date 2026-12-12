@@ -1503,6 +1503,7 @@ function mineWrite(b, p) {
           },
           lp ? 'on' : ''
         ),
+        btn('🔊 SOUND', () => sndSheet(p)),
         btn(
           'DONE',
           () => {
