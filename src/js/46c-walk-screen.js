@@ -648,7 +648,7 @@ function sndSheet(p, all, back) {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
     const g = el('div', 'sndgrid'),
-      easy = simpleView() && !all && SND_SIMPLE[p],
+      easy = false,
       D = easy ? Object.fromEntries(SND_SIMPLE[p]) : {};
     let L = SOUNDS[p];
     if (easy) {

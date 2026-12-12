@@ -434,7 +434,7 @@ function smpTop(p) {
 }
 function smpTabs(p) {
   const t = el('div', 'seg smptabs');
-  [['sound', 'SOUND'], ...(simpleView() ? [] : [['groove', 'RHYTHM'], ['tools', 'TOOLS']])] /* v1.540 SIMPLE: no producer tools */.forEach(([k, l]) => {
+  [['sound', 'SOUND'], ['groove', 'RHYTHM'], ['tools', 'TOOLS']] /* v1.540 SIMPLE: no producer tools */.forEach(([k, l]) => {
     const b = btn(l, () => {
       S.smpPage = k;
       drawKnobs(p);

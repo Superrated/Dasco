@@ -284,8 +284,13 @@ function dealNotes(p, pat, cand) {
           else if (e.ln != null) { const v = chordNotes(ci, 64); n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)]; }
         } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
         else if (p === 'hstr') {
-          if (e.t === 'line') n = [scStep(72, (e.i ?? 7) - 7)];
-          else if (e.t) n = strNotes(ci, 0.5);
+          if (e.t === 'line') n = [hsPitch(e, ci, ci)];
+          else if (e.t === 'swell') n = strSwellNotes(ci);
+          else if (e.t) {
+            const lift = S.strLift;
+            S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
+            try { n = strLane(strNotes(ci, kn('hstr', 'width', 0.3))); } finally { S.strLift = lift; }
+          }
         } else if (p === 'bass') n = [36 + ((S.key + CH[ci].off) % 12)];
       } catch (err) { n = []; }
       out.push(n.filter(m => Number.isFinite(m)));
@@ -347,13 +352,13 @@ function fitScore(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.55 : /COUNTER|LINE|HOLDS/.test(c.title) ? -0.55 : 0; /* v1.534 strings still not good */
+    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.55 : 0; /* v1.534 strings still not good */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
   if (c.p === 'bass') x += /STRUT|FUNK|OCTAVE|AFTER THE KICK/.test(c.title) ? 0.3 : 0 /* sequencer bass stays (Wim) */;
   if (c.p === 'chank')
-    x += /RING|LAZY|THIRDS|POPS|AROUND|GALLOP/.test(c.title) ? 0.35 : /SCRATCH|TIGHT 16THS|CHOP LINE/.test(c.title) ? -0.2 : 0;
+    x += /SCRATCH|TIGHT 16THS|CHOP LINE/.test(c.title) ? -0.2 : 0;
   /* v1.533 SHARED RHYTHM MOTIF: the band lands together on the and-of-2 / and-of-4 figure */
   if (['keys', 'chank', 'lead'].includes(c.p)) {
     const fig = new Set([6, 14, 22, 30, 38, 46, 54, 62]),
@@ -375,7 +380,7 @@ function fitScore(c, pat) {
         if (short && ['MELODY', 'LINE'].includes(role)) x -= 0.3;
         if (long && ['CALL', 'ARP'].includes(role)) x -= 0.3;
       }
-    } catch (e) {}
+    } catch (e) { quiet(e); }
   }
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
      gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
@@ -585,7 +590,7 @@ function pickBonus(c) {
   if (c.p === 'bass' && /STRUT|FUNK|OCTAVE|AFTER/.test(c.title || '')) x += 0.15;
   /* v1.570 cull weakest half from dealing (archived hook-library-archive-v1569.js, recoverable):
      RIFF/CALL/ARP excess, counter/holds strings, choir/juno/polysix sounds wait behind */
-  try { if (c.p === 'lead' && c.f && hookOf(c.f) && ['RIFF','CALL','ARP'].includes(hookOf(c.f).r)) x -= 0.6; } catch (e) {}
+  try { if (c.p === 'lead' && c.f && hookOf(c.f) && ['RIFF','CALL','ARP'].includes(hookOf(c.f).r)) x -= 0.6; } catch (e) { quiet(e); }
   if (c.p === 'hstr' && /COUNTER|HOLDS/.test(c.title || '')) x -= 0.8;
   /* v1.569 bass is the star/composer: melodic basslines deal first, hook answers */
   if (c.p === 'bass') x += 0.25;
@@ -637,7 +642,7 @@ function pickBonus(c) {
     quiet(e);
   }
   /* v1.593 beam-lite in real dealer: whole-combination bonus when bass+hook+strings already present */
-  try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) {}
+  try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) { quiet(e); }
   /* v1.580 rewrite: written hook lines deal first */
   if (c.p === 'lead' && /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/.test(c.title || '')) x += 0.35;
   if (c.p === 'hstr' && /ANSWER|ECHO|STAB/.test(c.title || '')) x += 0.15;

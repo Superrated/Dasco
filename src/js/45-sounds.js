@@ -1881,7 +1881,14 @@ const STR_LV = {
 };
 const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
-const strSwellNotes = ci => chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0)); /* v1.483 OCTAVE moves the swells too */
+const strSwellNotes = ci => {
+  const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
+  if (!(S.players.chank && !S.players.chank.mute)) return n;
+  const g = chordNotes(ci, 64),
+    tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
+    ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || !g.some(q => Math.abs(m - q) === 1));
+  return ok.length >= 2 ? ok : n;
+}; /* v1.483 OCTAVE moves the swells too */
 const strP = () => STRP[strKind()] || STRP.solina;
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */

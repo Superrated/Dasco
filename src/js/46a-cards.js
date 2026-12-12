@@ -8,7 +8,7 @@
 const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample'];
 /* v1.490 FULL ends with an 11th step, MIX (the one mixer, 60b-mixer.js); SIMPLE keeps ten (its levels come from the cards) */
 function walkMixSync() {
-  const want = typeof simpleView === 'function' && !simpleView(),
+  const want = true,
     has = WALK[WALK.length - 1] === 'mix';
   if (want === has) return;
   if (want) WALK.push('mix');

@@ -697,7 +697,7 @@ function tileEditor(box) {
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
-  DOORS.filter(([id]) => !simpleView() || id === 'main').forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
+  DOORS.forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
     const x = btn(l, () => {
       S.tileTab = gs[0];
       tileEditor(box);
@@ -724,7 +724,7 @@ function tileEditor(box) {
     box.append(sub);
   }
   /* v1.487 PHASE 4 SIMPLE: only PARTS + PACK here; the producer tabs say where they are */
-  const gated = simpleView() && D[0] !== 'main';
+  const gated = false;
   if (gated)
     box.append(
       el('p', 'bslab', 'AVAILABLE IN FULL'),

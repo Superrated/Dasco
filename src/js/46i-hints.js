@@ -37,7 +37,6 @@ const SGT_HINTS = {
   keys: [
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
-    ['MORE', 'MORE has every chord progression in the library.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
@@ -84,7 +83,6 @@ const SGT_HINTS = {
   ],
   mix: [
     ['↺ RESET', '↺ RESET puts every level back to 0 dB and every sound back to how it came.'],
-    ['PUNCHY', 'PUNCHY, WARM, CLUB, RADIO, OPEN: the sound of the whole track.']
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],

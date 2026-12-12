@@ -42,7 +42,6 @@ try {
 } catch (e) {
   VIEW = 'full';
 }
-const simpleView = () => false; /* v1.655 SIMPLE dropped */
 function setView(v) {
   VIEW = 'full';
   if (typeof modeChip === 'function') setTimeout(modeChip, 0); /* v1.487 the chip under tempo and key follows */
@@ -57,33 +56,11 @@ function setView(v) {
    (Wim wants it always in sight there); hook and strings keep their everyday buttons */
 const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
 function knobsFor(p) {
-  if (simpleView() && KPAGED(p) && !knobsFor.inner) {
-    const pg = S.kPg,
-      page = k => {
-        S.kPg = { ...(pg || {}), [p]: k };
-        return knobsFor(p);
-      };
-    let A = [],
-      B = [],
-      C = [];
-    knobsFor.inner = 1;
-    try {
-      A = page('notes');
-      B = SND_SHAPE[p] ? page('sound') : [];
-      C = page('mix');
-    } finally {
-      S.kPg = pg;
-      knobsFor.inner = 0;
-    }
-    const f = B.find(k => k.l === 'FILTER'),
-      l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
-    return [f, A[0], A[1], f ? null : A[2], l].filter(Boolean).slice(0, 4);
-  }
   /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
   /* v1.421 Wim: LEVEL first on the percussion's first page (NOTES = LEVEL, BUSY, CONGAS, TAMB). The COWBELL level moves to the MIX page.
      The drums keep their eight knobs: BUSY, KICK, SNARE, CLAP, GHOSTS, OPEN HATS, FILLS, HATS */
-  if (!simpleView() && p === 'perc' && !knobsFor.inner && !KN_MIXER) {
+  if (p === 'perc' && !knobsFor.inner && !KN_MIXER) {
     const pg = S.kPg,
       cur = (pg || {})[p] || 'notes',
       page = k => {
@@ -105,7 +82,7 @@ function knobsFor(p) {
     if (l && cur === 'notes') return [l, ...A.filter(k => k !== hats)];
     if (l && cur === 'mix') return C.filter(k => k !== l).concat(hats || []).slice(0, 5);
   }
-  if (!simpleView() && SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
+  if (SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
     const pg = S.kPg,
       cur = (pg || {})[p] || 'notes',
       page = k => {
@@ -1312,7 +1289,6 @@ function drawKnobs(p) {
   if (p === 'sample') {
     if (smpView() === 'get') return;
     if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
-    if (simpleView() && S.smpPage === 'groove') S.smpPage = 'sound'; /* v1.492 RHYTHM is a FULL tab */
     box.append(smpTabs(p));
     if ((S.smpPage || 'sound') === 'tools') {
       box.append(smpTools(p));
@@ -1369,7 +1345,7 @@ function drawKnobs(p) {
       bass: /RE-ROLL|HUM IT|LENGTH|FLOURISH|FOLLOWS/
     },
     MORE_NAME = { lead: 'HOOK', keys: 'CHORDS', bass: 'BASS' };
-  if (MORE_KEEP[p] && !simpleView()) {
+  if (MORE_KEEP[p]) {
     const KEEP = MORE_KEEP[p],
       more = [...chips.children].filter(c => !KEEP.test(c.textContent));
     if (more.length > 1) {
@@ -1402,11 +1378,7 @@ function drawKnobs(p) {
       if (anyOn) chips.lastChild.classList.add('kmoreon');
     }
   }
-  if (simpleView())
-    [...chips.children].forEach(
-      c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent) || (/FOLLOWS/.test(c.textContent) && !['bass', 'chank'].includes(p)))
-    );
-  if (KPAGED(p) && !simpleView()) {
+  if (KPAGED(p)) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';
     [
@@ -1428,7 +1400,6 @@ function drawKnobs(p) {
   knobsFor(p)
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
     /* v1.492 PHASE 6: SIMPLE keeps FILTER, SWEEP and VINYL on the sample's SOUND page (RES, TYPE and PHASER are producer knobs) */
-    .filter(K => !(p === 'sample' && simpleView() && ['RES', 'TYPE', 'PHASER'].includes(K.l)))
     .forEach(K => {
       const w = el('div', 'knob'),
         dial = el('div', 'dial'),

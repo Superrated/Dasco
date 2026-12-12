@@ -45,31 +45,6 @@ function lab(t) {
   const l = el('label', '', t);
   return l;
 }
-/* SIMPLE / FULL, the same two buttons in SETTINGS and on the first page of the welcome */
-function viewSeg() {
-  const sg = el('div', 'seg');
-  [
-    ['full', 'FULL']
-  ].forEach(([k, l]) => {
-    const x = btn(l, () => {
-      setView(k);
-      [...sg.children].forEach(c => c.classList.toggle('on', c === x));
-      toast(
-        k === 'simple'
-          ? 'SIMPLE: one row of knobs and the main buttons per layer'
-          : 'FULL: every knob page and every button'
-      );
-      try {
-        if (S.wTweak) refreshWalk();
-      } catch (e) {
-        quiet(e);
-      }
-    });
-    if (VIEW === k) x.classList.add('on');
-    sg.append(x);
-  });
-  return sg;
-}
 function setSheet() {
   sheet(b => {
     const bv = el('span', 'val'),
@@ -238,7 +213,6 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       row(lab('BAND ENDING'), be),
-      row(lab('VIEW'), viewSeg()),
       adv,
       ...setInfo,
       row(

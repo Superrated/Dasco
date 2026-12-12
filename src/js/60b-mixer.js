@@ -24,7 +24,7 @@ function mxKnobs(p) {
   return ['FILTER', 'GRIT', ['SPACE', 'ECHO']]
     .map(l => K.find(x => (Array.isArray(l) ? l.includes(x.l) : x.l === l)))
     .filter(Boolean)
-    .filter(k => !simpleView() || k.l === 'FILTER');
+    ;
 }
 /* the M of a part: in BUILD the part's own mute; in SONG the block that plays now */
 function mxMuted(p, song) {

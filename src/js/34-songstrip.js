@@ -481,7 +481,7 @@ function packSheet() {
         pr.append(x);
       });
       kr.append(el('p', 'aphear', 'Make it yours:'), pr);
-      TUNE.filter(([k]) => !simpleView() || k === 'vibe' || k === 'brk').forEach(([k, cap, desc]) => {
+      TUNE.forEach(([k, cap, desc]) => {
         const W = PK_KN.find(q => q[0] === k)[2],
           rowEl = el('div', '');
         rowEl.style.cssText = 'margin:6px 0';

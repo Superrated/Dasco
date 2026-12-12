@@ -322,7 +322,6 @@ function tourSheet(i) {
       el('p', 'tourlead', s),
       el('p', '', p),
       /* v1.028 the first page asks how much of the app you want to see (it can be changed in SETTINGS at any time) */
-      ...(i === 0 ? [el('p', 'vlab', 'HOW MUCH DO YOU WANT TO SEE?'), viewSeg()] : []),
       row(
         ...(i < 2
           ? [
