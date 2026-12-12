@@ -8479,6 +8479,481 @@ button.on {
   }
 }
 
+/* ===== v1.736 batch 3: song/master finish ===== */
+/* HEAR THE MOVES: one big check button; while playing it names the move */
+.hearmoves {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex: 1;
+  min-height: 56px;
+  border-radius: 14px;
+  padding: 6px 10px;
+}
+.hearmoves b {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.hearmoves small {
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.hearmoves.playing {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+}
+.hearmoves.playing b {
+  color: var(--gold);
+}
+.pkshape-say {
+  margin: 0 2px;
+  font-size: 11px;
+  color: var(--dim);
+  text-align: center;
+}
+/* pack sheet tiles: name, shape, one plain sentence */
+#sheet .packgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#sheet .packgrid button.pktile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 7px !important;
+  text-align: left;
+}
+#sheet .pktile b {
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+#sheet .pktile small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--dim);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+#sheet .pktile .pkshape svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+}
+#sheet .packbox .pkdesc {
+  margin: 2px 2px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+/* arrange tile plain line */
+#blocks .blk .blksay {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+/* MIX: rows share the height, so master always fits; ON is a filled part-colour chip */
+#songView .mxwrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+#songView .mxrows {
+  flex: 1;
+  min-height: 0;
+}
+#songView .mxrow {
+  flex: 1;
+  min-height: 36px;
+}
+#songView .mxrows.mxsong .mxrow {
+  grid-template-columns: 66px minmax(0, 1fr) 44px 34px 96px;
+}
+#songView .mxrow button {
+  height: 100%;
+  min-height: 36px;
+}
+#songView .mxrow input[type='range'] {
+  height: 36px;
+}
+#songView .mxrow button.mxmute {
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  padding: 0 2px;
+  white-space: nowrap;
+}
+#songView .mxrow button.mxmute.mxon {
+  background: var(--c);
+  border: 2px solid var(--c);
+  color: var(--night);
+  font-weight: 800;
+}
+#songView .mxrow.muted input[type='range'],
+#songView .mxrow.muted .mxval {
+  opacity: 0.35;
+}
+#songView .mxrow.muted .mxname {
+  opacity: 0.55;
+}
+.mxresetrow {
+  display: flex;
+  justify-content: flex-end;
+}
+.mxreset {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+/* master sliders */
+.mstboard {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mstboard .mxlab {
+  margin: 2px 0 0;
+}
+.mstsay {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.mstgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 12px;
+}
+.mstcell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.mstcell.centre::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 2px;
+  height: 8px;
+  background: var(--dim);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.msttop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 11px;
+}
+.msttop b {
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+.mstval {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mstcell input[type='range'] {
+  width: 100%;
+  height: 32px;
+  accent-color: var(--gold);
+}
+.mstfoot {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.mstfoot .dgbtn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  padding: 0 8px;
+}
+.mstfoot .dgbtn.on {
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+.mstfoot .dgbtn.mute {
+  color: var(--dim);
+  opacity: 0.7;
+}
+/* LENGTH rows never clip: they share the height, at least 48px */
+#songView.ssv .ssmid {
+  flex: 1;
+  min-height: 0;
+}
+#songView.ssv .sslength {
+  min-height: 48px;
+  overflow: hidden;
+}
+/* edit tile: options take the space instead of leaving a void under PARTS */
+#tileEd .bsopts {
+  flex: 1;
+  align-content: stretch;
+}
+#tileEd .bsopts button {
+  min-height: 52px;
+}
+/* short phones: same screens, tighter, targets stay >= 44px where this batch touches them */
+@media (max-height: 720px) and (max-width: 560px) {
+  #songTabs button {
+    min-height: 44px;
+  }
+  #tileEd .bstabs button {
+    min-height: 44px;
+  }
+  #songView.ssv h2 {
+    font-size: 20px;
+    margin-top: 2px;
+  }
+  #songView.ssv .sssay {
+    font-size: 12.5px;
+    margin-bottom: 0;
+  }
+  #songView.ssv .sscard {
+    padding: 10px;
+    gap: 4px;
+  }
+  #songView.ssv .sscard b {
+    font-size: 15px;
+  }
+  #songView.ssv .sscard small {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  #songView.ssv .sscard .wprev svg {
+    height: 52px;
+  }
+  #songView.ssv .pkshape-say {
+    display: none;
+  }
+  .hearmoves {
+    min-height: 48px;
+  }
+  .hearmoves b {
+    font-size: 13.5px;
+  }
+  #songView.ssv .ssfoot button {
+    min-height: 48px;
+  }
+  #songView.ssv .sslength {
+    padding: 3px 12px;
+    gap: 1px;
+  }
+  #songView.ssv .ssltop {
+    font-size: 14px;
+  }
+  #songView.ssv .sslstrip svg {
+    height: 10px;
+  }
+  #songView.ssv .sslength small {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #sheet .pktile .pkshape svg {
+    height: 18px;
+  }
+  #sheet .pktile small {
+    font-size: 9.5px;
+    line-height: 1.2;
+  }
+  #sheet .packbox .pkdesc {
+    font-size: 12px;
+  }
+  .mstcell input[type='range'] {
+    height: 28px;
+  }
+  #songView .mxhint {
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  /* MIX fits 360x640: rows share what's left, master stays whole */
+  #songView .mxrow {
+    min-height: 30px;
+  }
+  #songView .mxrow button {
+    min-height: 30px;
+  }
+  #songView .mxrow input[type='range'] {
+    height: 30px;
+  }
+  #songView .mxrows {
+    gap: 4px;
+  }
+  .mstsay {
+    display: none;
+  }
+  .mstcell input[type='range'] {
+    height: 26px;
+  }
+  /* LENGTH fits 360x640: one footer row, no description line, rows stay >= 48px */
+  #songView.ssv .sssay {
+    display: none;
+  }
+  #songView.ssv .ssmid {
+    gap: 4px;
+  }
+  #songView.ssv .sslength small {
+    display: none;
+  }
+  #songView.ssv .sslstrip svg {
+    height: 9px;
+  }
+  #songView.ssv .ssfoot {
+    flex-direction: row;
+    gap: 6px;
+  }
+  #songView.ssv .ssfoot .row {
+    flex: 1;
+    min-width: 0;
+  }
+  #songView.ssv .ssfoot .row:last-child {
+    flex: 2.2;
+  }
+  #songView.ssv .ssfoot button {
+    font-size: 11.5px;
+    padding: 0 4px;
+    min-width: 0;
+  }
+  /* pack sheet fits 360x640 whole: length, pack moves and close on screen */
+  #sheet .packbox .aphead button {
+    min-height: 44px;
+  }
+  #sheet .packbox .pkdesc {
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+  #sheet .packgrid {
+    gap: 5px;
+  }
+  #sheet .packgrid button.pktile {
+    padding: 6px !important;
+    gap: 3px;
+  }
+  #sheet .packbox .pkshape-say {
+    font-size: 10px;
+  }
+  #sheet .packbox .packtags span {
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+  #sheet .packbox .hearmoves {
+    min-height: 48px;
+  }
+  #sheet .packbox .row button {
+    min-height: 44px;
+  }
+  /* arrange tiles on short phones: skyline only, the line returns on taller screens */
+  #blocks .blk .blksay {
+    display: none;
+  }
+  #blocks .blk .tilesky svg {
+    height: 22px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #songView.ssv .ssfoot button {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  #sheet .packbox {
+    gap: 5px;
+  }
+  #sheet .packbox .aphead h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  #sheet .pktile b {
+    font-size: 10.5px;
+  }
+  #sheet .pktile .pkshape svg {
+    height: 14px;
+  }
+  #sheet .pktile small {
+    font-size: 9px;
+    line-height: 1.15;
+  }
+  #sheet .packbox .pkshape-say {
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+  #sheet .packbox .hearmoves small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .packbox .packtags {
+    display: none;
+  }
+  #sheet .packbox .hearmoves {
+    min-height: 44px;
+  }
+  #tileEd .minehint {
+    display: none;
+  }
+  #tileEd .tilesky.big svg {
+    height: 26px;
+  }
+  #tileEd .bsnow {
+    font-size: 11.5px;
+    margin: 2px 0;
+  }
+  #tileEd .bssub button {
+    min-height: 40px;
+  }
+  #tileEd .bsopts button {
+    min-height: 44px;
+  }
+  #tileEd .bsfoot button {
+    min-height: 48px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #tileEd .bscard .bspic svg {
+    height: 20px;
+  }
+  #tileEd .bsopts {
+    gap: 6px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .packbox .frow button {
+    min-height: 48px;
+    height: 48px;
+  }
+}
+#songView.ssv .sscard .wprev svg {
+  height: 92px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #songView.ssv .sscard .wprev svg {
+    height: 52px;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -9958,7 +10433,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.735';
+const VERSION = '1.736';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -21413,23 +21888,26 @@ function tileEditor(box) {
         blkRedo();
       })
     );
+  /* v1.736 NEXT walks every door in order and names where it goes (it used to skip nine groups);
+     DONE is the gold primary: it is the way out */
+  const order = ['main', 'moves', 'solo', 'vox', 'hook', 'filt', 'fx', 'party', 'bass', 'drums', 'build', 'end', 'trans', 'key', 'rep'],
+    nxt = order[(order.indexOf(g) + 1) % order.length],
+    nxtName = { main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] || (BS_GROUPS.find(x => x[0] === nxt) || [])[1] || nxt.toUpperCase();
+  foot.append(
+    btn('NEXT: ' + nxtName + ' ▸', () => {
+      S.tileTab = nxt;
+      tileEditor(box);
+    })
+  );
   foot.append(
     btn(
-      'NEXT ▸',
+      'DONE',
       () => {
-        const order = ['main', 'solo', 'vox', 'filt', 'build', 'rep'];
-        const i = order.indexOf(g);
-        S.tileTab = order[(i + 1) % order.length];
-        tileEditor(box);
+        S.tileEd = false;
+        closeSheet();
       },
       'gold'
     )
-  ); /* v1.660 wizard */
-  foot.append(
-    btn('DONE', () => {
-      S.tileEd = false;
-      closeSheet();
-    })
   );
   box.append(foot);
 }
@@ -21519,8 +21997,8 @@ function tilePlanAt(k, at) {
     S.songPos = keep;
   }
 }
-function tileSky(k, at, cls) {
-  const P = tilePlanAt(k, at),
+function tileSky(k, at, cls, plan) {
+  const P = plan || tilePlanAt(k, at),
     box = el('span', 'tilesky' + (cls ? ' ' + cls : ''));
   if (!P) return box;
   const hue = BLK_HUE[BLOCKS[k].id] || '#8d8791';
@@ -21648,10 +22126,33 @@ function songTilesBuild() {
       i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
       parts.append(i);
     });
+    /* v1.736 one plain line in the tile's empty middle, from the same plan the skyline draws */
+    const P = tilePlanAt(r.k, r.at);
+    let say = '';
+    if (P && P.length) {
+      const hk = P.filter(x => x.hook).length,
+        st = P.filter(x => x.strings).length,
+        full = P.reduce((a, x) => a + x.parts.length, 0) / P.length;
+      say =
+        hk >= 6 && st >= 6
+          ? 'hook + strings'
+          : hk >= 6
+            ? 'hook plays'
+            : st >= 6
+              ? 'strings play'
+              : hk === 0 && st === 0
+                ? full <= 2.5
+                  ? 'stripped back'
+                  : 'no hook, no strings'
+                : hk > 0 && hk < 6
+                  ? 'hook comes and goes'
+                  : 'strings come and go';
+    }
     b.append(
       el('b', '', names[j]),
       parts,
-      tileSky(r.k, r.at),
+      el('small', 'blksay', say),
+      tileSky(r.k, r.at, '', P),
       el('em', '', r.n > 1 ? '×' + r.n : ''),
       el('span', 'fill')
     );
@@ -21896,6 +22397,120 @@ function audPlay(m) {
   }
   songJump(i, { fromBar: 4, bars: 8 });
 }
+/* v1.736 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
+   One tap plays each move as a 4-bar loop in song order, named big on the button while it plays;
+   tap again (or pick another pack, or close) to stop. A check, not the song: selection is unchanged
+   and TO THE SONG still starts the song. Moves are read from the pack + the real plan (tileMoves),
+   never a hardcoded list, so pack content changes flow through. */
+const HM = { on: false, items: [], i: 0, timer: null };
+function packMovesList() {
+  const pk = curPack();
+  if (!pk) return [];
+  const F = songOrder(),
+    items = [],
+    seen = new Set(),
+    add = (label, pos, fromBar, key) => {
+      if (pos < 0 || seen.has(key || label)) return;
+      seen.add(key || label);
+      items.push({ label, pos, fromBar });
+    };
+  /* the way into the break, with what the break is made of */
+  const bi = F.findIndex((k, i) => k === 5 && i > 0);
+  if (bi > 0) add('THE BREAK · ' + (BRK_NAME[pk.brk] || mvName(pk.brk)), bi - 1, 7);
+  /* the pack's signature moves, where the plan actually puts them (each kind once, first time) */
+  const MAJOR = ['falseDrop', 'tease', 'hand', 'strdbl', 'solo', 'echo', 'key', 'party', 'shift'];
+  F.forEach((k, pos) => {
+    let rows = [];
+    try {
+      rows = tileMoves(pos);
+    } catch (e) {
+      quiet(e);
+    }
+    rows
+      .filter(r => MAJOR.includes(r.id))
+      .forEach(r => add(r.text.toUpperCase(), pos, r.id === 'tease' || r.id === 'echo' ? 5 : 1, r.id));
+  });
+  /* the drop into the peak (or the hook): the pack's own landing, with two bars of build before it */
+  let di = F.findIndex((k, i) => k === 6 && i > 0);
+  if (di < 0) di = F.findIndex((k, i) => k === 4 && i > 0 && F[i - 1] !== 5);
+  if (di > 0 && pk.drop && pk.drop[0]) add('THE DROP · ' + mvName(pk.drop[0]).toUpperCase(), di - 1, 7);
+  items.sort((a, b) => a.pos - b.pos || a.fromBar - b.fromBar);
+  const cap = (S.bpm || 120) < 100 ? 5 : 6;
+  if (items.length <= cap) return items;
+  /* keep the break and the drop whatever else the plan offered */
+  const keep = items.filter(x => /^(THE BREAK|THE DROP)/.test(x.label)),
+    rest = items.filter(x => !keep.includes(x)).slice(0, cap - keep.length);
+  return [...keep, ...rest].sort((a, b) => a.pos - b.pos || a.fromBar - b.fromBar);
+}
+function hearMovesDraw() {
+  document.querySelectorAll('.hearmoves').forEach(b => {
+    const big = b.querySelector('b'),
+      small = b.querySelector('small');
+    if (!big || !small) return;
+    if (HM.on && HM.items[HM.i]) {
+      big.textContent = '▶ ' + HM.items[HM.i].label;
+      small.textContent = 'tap to stop · move ' + (HM.i + 1) + ' of ' + HM.items.length;
+      b.classList.add('playing');
+    } else {
+      big.textContent = '▶ HEAR THE MOVES';
+      small.textContent = "this pack's tricks on your groove, 4 bars each";
+      b.classList.remove('playing');
+    }
+  });
+}
+function hearMovesStop() {
+  if (!HM.on) return;
+  HM.on = false;
+  clearTimeout(HM.timer);
+  clearInterval(HM.sync);
+  HM.timer = null;
+  if (S.playing) stop();
+  S.auto = false;
+  hearMovesDraw();
+  try {
+    refresh();
+  } catch (e) {
+    quiet(e);
+  }
+}
+function hearMovesNext() {
+  if (!HM.on) return;
+  HM.i++;
+  if (HM.i >= HM.items.length) {
+    hearMovesStop();
+    toast('That was ' + (curPack() ? curPack().n : 'the pack') + ' — tap a pack, then NEXT');
+    return;
+  }
+  hearMovesPlay();
+}
+function hearMovesPlay() {
+  const it = HM.items[HM.i];
+  if (!it) return hearMovesStop();
+  songJump(it.pos, { fromBar: it.fromBar, bars: 99 });
+  hearMovesDraw();
+  clearTimeout(HM.timer);
+  HM.timer = setTimeout(hearMovesNext, 4 * 16 * sd() * 1000);
+}
+function hearMovesToggle() {
+  if (HM.on) return hearMovesStop();
+  if (!curPack()) return toast('Pick a pack first');
+  if (S.packMoves === false) return toast('PACK MOVES is off — turn it on in PACK DETAILS to hear them');
+  ensureAudio();
+  HM.items = packMovesList();
+  if (!HM.items.length) return toast('No major moves planned at this song length');
+  HM.on = true;
+  HM.i = 0;
+  /* redraws (refresh, sheet rebuilds) replace the button: keep its label honest */
+  HM.sync = setInterval(hearMovesDraw, 400);
+  hearMovesPlay();
+}
+function hearMovesBtn() {
+  const b = btn('', () => hearMovesToggle());
+  b.classList.add('hearmoves');
+  b.append(el('b', '', '▶ HEAR THE MOVES'), el('small', '', "this pack's tricks on your groove, 4 bars each"));
+  setTimeout(hearMovesDraw, 0);
+  return b;
+}
 /* what this pack does on its own, in words, for the pack sheet */
 /* what this pack does on its own, as short tags under its description */
 const DROP_TAG = {
@@ -21940,12 +22555,52 @@ function packTags(id) {
   if (BREAK_MEL[id]) L.push('BREAK MELODY');
   return L;
 }
+/* a pack tile's shape in miniature: one column per block, taller = fuller, gold line = brighter/open */
+function packShapeMini(q) {
+  const box = el('span', 'pkshape');
+  try {
+    const F = packOrder(q),
+      W = 100,
+      H = 26,
+      st = PACK_STORY[q.id];
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+    F.forEach((k, i) => {
+      const h = Math.max(2, (blockEnergy(k) / 7) * (H - 4)),
+        w = W / F.length;
+      svg +=
+        '<rect rx="1" x="' + (i * w + 0.4).toFixed(1) + '" y="' + (H - h).toFixed(1) +
+        '" width="' + (w - 0.8).toFixed(1) + '" height="' + h.toFixed(1) +
+        '" fill="' + (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.5 : 0.85) + '"/>';
+    });
+    let d = '';
+    F.forEach((k, i) => {
+      const x = ((i + 0.5) * W) / F.length,
+        y = H - 2 - storyAt(st, F.length > 1 ? i / (F.length - 1) : 0, k) * (H - 6);
+      d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    });
+    box.innerHTML =
+      svg + '<path d="' + d + '" fill="none" stroke="#e8c547" stroke-width="1.6" ' +
+      'vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+  } catch (e) {
+    quiet(e);
+  }
+  return box;
+}
+/* one plain sentence for a pack tile: what kind of song, and how it grows */
+const packTileSay = q => {
+  const genre = (q.d || '').split(':')[0],
+    story = STORY_NAME[PACK_STORY[q.id]] || '';
+  return (genre.charAt(0).toUpperCase() + genre.slice(1) + (story ? ', ' + story : '') + '.').replace('..', '.');
+};
+const PACK_SHAPE_SAY = 'Bars: how full each part is. Gold line: how bright and open the sound gets.';
 function packSheet() {
   sheet(b => {
+    b.classList.add('packbox');
     const pk = curPack() || PACKS[0],
       i = PACKS.indexOf(pk);
     if (!curPack()) setPack(pk.id);
     const go = d => {
+      hearMovesStop();
       clearTimeout(_audT);
       if (S.playing) stop();
       setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id, true);
@@ -21965,65 +22620,36 @@ function packSheet() {
       packSheet();
     };
     const head = el('div', 'aphead');
-    head.append(
-      btn('‹', () => go(-1)),
-      el('h2', '', pk.n),
-      btn('›', () => go(1))
-    );
+    head.append(btn('‹', () => go(-1)), el('h2', '', pk.n), btn('›', () => go(1)));
     b.append(
       head,
-      el('p', '', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
+      el('p', 'pkdesc', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
     );
-    /* v1.460 the packs of your STYLE first: one tap each (‹ › still go through all of them) */
-    {
-      const st = typeof styleNow === 'function' ? styleNow() : null;
-      if (st) {
-        const r = el('div', 'row');
-        st.packs
-          .filter(id => PACK_BY[id])
-          .forEach(id => {
-            const x = btn(PACK_BY[id].n, () => go(PACKS.indexOf(PACK_BY[id]) - i));
-            if (id === pk.id) x.classList.add('on');
-            r.append(x);
-          });
-        b.append(r);
-      }
-    }
-    {
-      /* v1.630 pack tiles */
-      const grid = el('div', 'packgrid');
-      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px';
-      PACKS.forEach((q, qi) => {
-        const x = btn(q.n, () => go(qi - i));
-        x.style.cssText = 'padding:10px 2px;font-size:11px';
-        if (q.id === pk.id) x.classList.add('on');
-        grid.append(x);
-      });
-      b.append(grid);
-    }
-    {
-      const tg = el('div', 'packtags');
-      /* v1.143 calmer: only the pack's first four tricks (its signature ones) */
-      packTags(pk.id)
-        .slice(0, 4)
-        .forEach(t => tg.append(el('span', '', t)));
-      b.append(tg);
-    }
-    const g = el('div', 'apgrid');
-    AUD_MOMENTS.forEach(([m, l]) => {
-      const play = btn('▶ ' + audLabel(m, l), () => audPlay(m), 'gold apmom');
-      if (audAt(m) < 0) play.disabled = true;
-      g.append(play);
+    /* v1.736 one grid of all 11 packs (the style row above it only duplicated these tiles);
+       each tile shows its shape and says in plain words what kind of song it makes */
+    const grid = el('div', 'packgrid');
+    PACKS.forEach((q, qi) => {
+      const x = btn('', () => go(qi - i));
+      x.classList.add('pktile');
+      if (q.id === pk.id) x.classList.add('on');
+      x.append(el('b', '', q.n), packShapeMini(q), el('small', '', packTileSay(q)));
+      grid.append(x);
     });
+    b.append(grid, el('p', 'pkshape-say', PACK_SHAPE_SAY));
+    const tg = el('div', 'packtags');
+    packTags(pk.id)
+      .slice(0, 4)
+      .forEach(t => tg.append(el('span', '', t)));
+    b.append(tg, hearMovesBtn());
     /* PACK MOVES: one switch for everything the pack does on its own (drop-outs, builds, new chords in VERSE B, the strip-down, the big finish) */
     const pmOn = () => S.packMoves !== false,
       pm = btn('PACK MOVES: ' + (pmOn() ? 'ON' : 'OFF'), () => {
-        /* v1.487 PHASE 4: ON is the safe way; turning it off asks first (it takes the builds, drops and breaks out of the song) */
         if (pmOn() && !pm.classList.contains('libsure')) {
           pm.classList.add('libsure');
           pm.textContent = 'OFF = NO BUILDS, DROPS OR BREAKS. TAP AGAIN';
           return;
         }
+        hearMovesStop();
         S.packMoves = !pmOn();
         S.plan = null;
         saveSoon();
@@ -22035,84 +22661,17 @@ function packSheet() {
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
-    /* v1.143 one LENGTH button instead of eight: it opens the list, then comes back here */
     const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
-      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(packSheet));
-    /* v1.510 MAKE IT YOURS: the four pack knobs (v1.124) with plain names, every step visible, presets first.
-       SIMPLE sees ENERGY + SPACE only; FULL all four. AS PACK is the marked middle step. */
-    const kr = el('div', 'pktune');
-    const TUNE = [
-      ['vibe', 'ENERGY', 'how bright and big it feels'],
-      ['brk', 'SPACE', 'how empty the break gets'],
-      ['build', 'DRAMA', 'how big the builds are'],
-      ['moves', 'SURPRISES', 'how often tricks happen']
-    ];
-    const PRESETS = [
-      ['AS PACK', { vibe: 2, brk: 2, build: 2, moves: 2 }],
-      ['CLUB', { vibe: 3, brk: 3, build: 3, moves: 2 }],
-      ['RADIO', { vibe: 2, brk: 1, build: 1, moves: 1 }],
-      ['STRIPPED', { vibe: 1, brk: 4, build: 0, moves: 0 }]
-    ];
-    const setKn = (k, v) => {
-      S.pkKn = S.pkKn || {};
-      const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
-      o[k] = v;
-      S.plan = null;
-      saveSoon();
-      try {
-        buildBlocks();
-        topLiftSet();
-      } catch (e) {
-        quiet(e);
-      }
-    };
-    const drawTune = () => {
-      kr.innerHTML = '';
-      const pr = el('div', 'row');
-      PRESETS.forEach(([n, vals]) => {
-        const x = btn(n, () => {
-          Object.entries(vals).forEach(([k, v]) => setKn(k, v));
-          drawTune();
-        });
-        if (Object.entries(vals).every(([k, v]) => pkKn(k) === v)) x.classList.add('on');
-        pr.append(x);
+      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => {
+        hearMovesStop();
+        formSheet(packSheet);
       });
-      kr.append(el('p', 'aphear', 'Make it yours:'), pr);
-      TUNE.forEach(([k, cap, desc]) => {
-        const W = PK_KN.find(q => q[0] === k)[2],
-          rowEl = el('div', '');
-        rowEl.style.cssText = 'margin:6px 0';
-        const lab = el('div', '', cap + ' · ' + W[pkKn(k)] + ' — ' + desc);
-        lab.style.cssText = 'font-size:11px;letter-spacing:.06em;opacity:.85;margin-bottom:3px';
-        const seg = el('div', '');
-        seg.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px';
-        W.forEach((w, v) => {
-          const x = btn(v === 2 ? '• ' + w : w, () => {
-            setKn(k, v);
-            drawTune();
-          });
-          x.style.cssText = 'padding:6px 1px;font-size:10px';
-          if (pkKn(k) === v) x.classList.add('on');
-          seg.append(x);
-        });
-        rowEl.append(lab, seg);
-        kr.append(rowEl);
-      });
-      if (TUNE.some(([k]) => pkKn(k) !== 2)) {
-        const rs = btn('RESET TO AS PACK', () => {
-          TUNE.forEach(([k]) => setKn(k, 2));
-          drawTune();
-        });
-        kr.append(rs);
-      }
-    };
-    drawTune();
     b.append(
-      /* v1.629 pack screen simple: no previews, no tuning here */
       row(lg),
       row(
         pm,
         btn('CLOSE', () => {
+          hearMovesStop();
           clearTimeout(_audT);
           if (S.playing) stop();
           closeSheet();
@@ -22228,6 +22787,7 @@ function songStartDraw(b, step) {
       }
       x.addEventListener('click', () => {
         if (S.pack !== id) {
+          hearMovesStop();
           if (S.playing) stop();
           setPack(id, true); /* a tap on a pack: tempo may nudge a tad */
           S.selAt = null;
@@ -22237,16 +22797,14 @@ function songStartDraw(b, step) {
       });
       g.append(x);
     });
-    const nx = btn('NEXT: SONG LENGTH ▸', () => songStartSheet(2), 'gold');
+    const nx = btn('NEXT: SONG LENGTH ▸', () => {
+      hearMovesStop();
+      songStartSheet(2);
+    }, 'gold');
     nx.disabled = !S.pack;
     const ft = el('div', 'ssfoot');
-    ft.append(
-      row(
-        btn('ALL PACKS', () => packSheet()),
-        nx
-      )
-    );
-    b.append(g, ft);
+    ft.append(row(btn('ALL PACKS', () => packSheet()), hearMovesBtn()), row(nx));
+    b.append(g, el('p', 'pkshape-say', PACK_SHAPE_SAY), ft);
     return;
   }
   const pk = PACK_BY[S.pack];
@@ -22303,19 +22861,20 @@ function songStartDraw(b, step) {
     });
     mid.append(x);
   });
-  const fn = (FORMS.find(x => x[0] === formOf()) || FORMS[0])[1];
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
+  /* v1.736 no duplicate LENGTH button: the list above is the length picker */
   ft.append(
+    row(btn('⚙ PACK DETAILS', () => packSheet())),
     row(
-      btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => formSheet(() => (closeSheet(), redraw()))),
-      btn('⚙ PACK DETAILS', () => packSheet())
-    ),
-    row(
-      btn('◂ PACKS', () => songStartSheet(1)),
+      btn('◂ PACKS', () => {
+        hearMovesStop();
+        songStartSheet(1);
+      }),
       btn(
         'TO THE SONG ▸',
         () => {
+          hearMovesStop();
           S.songView = 'arr';
           try {
             buildBlocks();
@@ -38789,7 +39348,7 @@ const SGT_HINTS = {
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   mix: [
-    ['↺ RESET', '↺ RESET puts every level back to 0 dB and every sound back to how it came.'],
+    ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
@@ -56213,33 +56772,83 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  /* v1.490 the one mixer, with M as the ON/OFF of the block playing now */
-  const board = el('div');
-  mixBoard(board, { song: true, redraw: () => songViewDraw() });
-  const lr = el('div', 'mixrow mstrow'),
-    ll = el('input');
-  ll.type = 'range';
-  ll.min = 0;
-  ll.max = 1;
-  ll.step = 0.01;
-  ll.value = mst('loud');
-  ll.addEventListener('input', () => {
-    ensureAudio();
-    mstSet('loud', +ll.value);
-    songViewDraw.k && 0;
-  });
-  lr.append(el('b', '', 'LOUDNESS'), ll);
-  box.append(board, lr, ...mixFeel());
+  /* v1.490 the one mixer; v1.736 under it the master: six sliders (no presets, dropped v1.703),
+     BASS/AIR/WIDTH reachable again instead of frozen at whatever an old preset left behind */
+  const board = el('div', 'mxwrap');
+  mixBoard(board, { song: true, noReset: true, redraw: () => songViewDraw() });
+  box.append(board, masterBoard());
 }
-/* v1.0 moved here from Settings: PUMP, GRIT, VINTAGE and DENSITY GUARD shape the whole track */
-/* MASTER: five sounds to start from, then six sliders. 50% is neutral */
-const MST_PRE = [
-  ['PUNCHY', { loud: 0.5, bass: 0.5, air: 0.55, width: 0.5, tape: 0.3, pump: 0.25 }],
-  ['WARM', { loud: 0.45, bass: 0.65, air: 0.35, width: 0.45, tape: 0.55, pump: 0.2 }],
-  ['CLUB', { loud: 0.68, bass: 0.68, air: 0.55, width: 0.4, tape: 0.35, pump: 0.4 }],
-  ['RADIO', { loud: 0.8, bass: 0.5, air: 0.7, width: 0.55, tape: 0.3, pump: 0.2 }],
-  ['OPEN', { loud: 0.35, bass: 0.45, air: 0.6, width: 0.65, tape: 0.15, pump: 0.15 }]
+/* MASTER: LOUDNESS, BASS, AIR, WIDTH, PUMP, GRIT (tape) and VINTAGE (vinyl, also in settings).
+   Centre is neutral on the first four; every slider shows its value and snaps to centre. */
+const MST_SLIDERS = [
+  ['loud', 'LOUDNESS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
+  ['bass', 'BASS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
+  ['air', 'AIR', v => ((v - 0.5) * 10).toFixed(1) + ' dB', 0.5],
+  ['width', 'WIDTH', v => Math.round(v * 100) + '%', 0.5],
+  ['pump', 'PUMP', v => Math.round(v * 100) + '%', 0.2],
+  ['tape', 'GRIT', v => Math.round(v * 100) + '%', 0.3],
+  ['vint', 'VINTAGE', v => Math.round(v * 100) + '%', 0.35]
 ];
+function masterBoard() {
+  const wrap = el('div', 'mstboard');
+  wrap.append(
+    el('p', 'mxlab', 'THE WHOLE TRACK'),
+    el('p', 'mstsay', 'The sound of the finished song. Centre is neutral.')
+  );
+  const grid = el('div', 'mstgrid');
+  MST_SLIDERS.forEach(([k, lab, fmt, def]) => {
+    const get = () => (k === 'vint' ? vint() : mst(k)),
+      set = v => {
+        if (k === 'vint') {
+          S.vint = v;
+          if (ctx) vinylLevel();
+          saveSoon();
+        } else mstSet(k, v);
+      },
+      c = el('label', 'mstcell' + (def === 0.5 ? ' centre' : '')),
+      top = el('span', 'msttop'),
+      val = el('span', 'mstval', fmt(get())),
+      i = el('input');
+    i.type = 'range';
+    i.min = 0;
+    i.max = 1;
+    i.step = 0.01;
+    i.value = get();
+    i.dataset.mst = k;
+    i.setAttribute('aria-label', lab);
+    i.addEventListener('input', () => {
+      ensureAudio();
+      let v = +i.value;
+      if (def === 0.5 && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
+      i.value = v;
+      set(v);
+      val.textContent = fmt(v);
+    });
+    i.addEventListener('dblclick', () => {
+      i.value = def;
+      set(def);
+      val.textContent = fmt(def);
+    });
+    top.append(el('b', '', lab), val);
+    c.append(top, i);
+    grid.append(c);
+  });
+  wrap.append(grid);
+  const foot = el('div', 'mstfoot'),
+    db = btn('', () => {
+      S.dense = S.dense === false;
+      drawDg();
+      saveSoon();
+    }),
+    drawDg = () => {
+      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
+      db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
+    };
+  drawDg();
+  foot.append(db, mxResetBtn(() => songViewDraw()));
+  wrap.append(foot);
+  return wrap;
+}
 function mst(k) {
   const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
   if (k === 'tape') return S.grit ?? 0.3;
@@ -56291,83 +56900,13 @@ function PERSIST_X() {
   ];
 }
 
-function mixFeel() {
-  const sl = (lab, get, set) => {
-    const r = el('div', 'mixrow mstrow'),
-      i = el('input');
-    i.type = 'range';
-    i.min = 0;
-    i.max = 1;
-    i.step = 0.01;
-    i.value = get();
-    i.addEventListener('input', () => {
-      ensureAudio();
-      set(+i.value);
-      saveSoon();
-    });
-    r.append(el('b', '', lab), i);
-    return r;
-  };
-  const d = el('div', 'mixrow mstrow dgrow'),
-    db = btn(S.dense === false ? 'OFF' : 'ON', () => {
-      S.dense = S.dense === false;
-      db.textContent = S.dense === false ? 'OFF' : 'ON';
-      db.className = S.dense === false ? 'mute' : 'on';
-      saveSoon();
-    });
-  db.className = S.dense === false ? 'mute' : 'on';
-  d.append(el('b', '', 'DENSITY GUARD'), el('small', 'dgh', 'max 4 parts at once'), db);
-  /* compact: three small sliders side by side */ const tri = el('div', 'mixtri');
-  [
-    [
-      'ALL PUMP',
-      () => S.pump,
-      v => {
-        S.pump = v;
-        S.pumpSet = true;
-      }
-    ],
-    [
-      'ALL GRIT',
-      () => S.grit,
-      v => {
-        S.grit = v;
-        setGrit();
-      }
-    ],
-    [
-      'VINTAGE',
-      () => vint(),
-      v => {
-        S.vint = v;
-        if (ctx) vinylLevel();
-      }
-    ]
-  ].forEach(([l, g, f]) => {
-    const c = el('label', 'mixmini'),
-      i = el('input');
-    i.type = 'range';
-    i.min = 0;
-    i.max = 1;
-    i.step = 0.01;
-    i.value = g();
-    i.addEventListener('input', () => {
-      ensureAudio();
-      f(+i.value);
-      saveSoon();
-    });
-    c.append(el('b', '', l), i);
-    tri.append(c);
-  });
-  return [tri, d];
-}
 /* ===== 60b-mixer.js ===== */
 /* ---------- v1.490 PHASE 5: ONE MIXER (Wim: the mixer as the last BUILD step in FULL) ----------
    The same board on the MIX step (FULL only, after SAMPLE IT), in the MIXER sheet and in SONG › MIX: one row per part with its name,
    the LEVEL slider and its value in dB, S (solo) and M (mute). Tap a part's name for its FILTER, GRIT and SPACE (or ECHO), each with its
-   value, under that row. Under the parts: the sound of the whole track (PUNCHY, WARM ...; the one in use is lit) and RESET (every level
-   back to 0 dB and every filter, grit and space back to how the sounds came). The band keeps playing while you mix.
-   In SONG the M is the ON/OFF of the block playing now (as before: the next block keeps its own). Samples and vocals get a row once there
+   value, under that row. Under the parts: RESET (every level back to 0 dB and every filter, grit and space back to how the sounds
+   came). No whole-track presets (dropped v1.703): the master sliders live in SONG › MIX (60-ui.js mixView). The band keeps playing.
+   In SONG the M is the ON/OFF of one named tile (the button says which; the next block keeps its own). Samples and vocals get a row once there
    is one. Never scrolls: one line per part, the knobs open for one part at a time. */
 const MXB = { open: null };
 const mxParts = () => MIXP.filter(p => (p === 'smp' ? !!SMP : p === 'vox' ? S.vox.some(v => v.buf) : true));
@@ -56479,9 +57018,10 @@ function mixBoard(box, o) {
     redraw = o.redraw || (() => mixBoard(box, o));
   box.textContent = '';
   box.classList.add('mxboard');
-  const rows = el('div', 'mxrows');
+  const rows = el('div', 'mxrows' + (song ? ' mxsong' : ''));
   mxParts().forEach(p => {
-    const r = el('div', 'mxrow' + (MXB.open === p ? ' open' : ''));
+    const mu0 = mxMuted(p, song),
+      r = el('div', 'mxrow' + (MXB.open === p ? ' open' : '') + (mu0 ? ' muted' : ''));
     r.style.setProperty('--c', COL[p] || COL.vox);
     const name = MIXL[p] || LABEL[p],
       nm = btn(name, () => {
@@ -56515,10 +57055,12 @@ function mixBoard(box, o) {
             redraw();
           })
         : el('span'),
-      mu = mxMuted(p, song),
-      m = btn(song ? (mu ? 'OFF' : 'ON') : 'M', () => mxMute(p, song, redraw));
+      mu = mu0,
+      /* v1.736 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
+      m = btn(song ? (mu ? 'OFF' : 'ON') + ' · ' + tileNameOf(S.blk) : 'M', () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
-    if (mu) m.classList.add('mxm');
+    if (song && !mu) m.classList.add('mxon');
+    else if (mu) m.classList.add('mxm');
     m.classList.add('mxmute');
     r.append(nm, lv, val, solo, m);
     rows.append(r);
@@ -56547,20 +57089,27 @@ function mixBoard(box, o) {
       rows.append(d);
     }
   });
-  const pr = el('div', 'mxpre');
-  MST_PRE.forEach(([n, V]) => {
-    const on = Object.entries(V).every(([k, x]) => Math.abs(mst(k) - x) < 0.02),
-      b = btn(n, () => {
-        ensureAudio();
-        Object.entries(V).forEach(([k, x]) => mstSet(k, x));
-        saveSoon();
-        redraw();
-      });
-    if (on) b.classList.add('on');
-    pr.append(b);
-  });
+  box.append(
+    rows,
+    el(
+      'p',
+      'mxhint',
+      song
+        ? 'ON / OFF changes only the tile named on the button. Tap a name for its knobs.'
+        : 'Tap a name for its filter, grit and space.'
+    )
+  );
+  if (!o.noReset) {
+    const rr = el('div', 'mxresetrow');
+    rr.append(mxResetBtn(redraw));
+    box.append(rr);
+  }
+  return box;
+}
+/* small, asks twice: levels and part knobs back to how the sounds came (master sliders keep theirs) */
+function mxResetBtn(redraw) {
   let sure = false;
-  const rs = btn('↺ RESET', () => {
+  const rs = btn('↺ RESET LEVELS', () => {
     if (!sure) {
       sure = true;
       rs.textContent = 'RESET ALL? TAP AGAIN';
@@ -56572,13 +57121,8 @@ function mixBoard(box, o) {
     toast('Every level at 0 dB, every sound as it came');
     redraw();
   });
-  box.append(
-    rows,
-    el('p', 'mxhint', song ? 'ON / OFF: only in ' + tileNameOf(S.blk) + ', the block playing now. Tap a name for its knobs.' : 'Tap a name for its filter, grit and space.'),
-    el('p', 'mxlab', 'THE WHOLE TRACK')
-  );
-  if (!o.noReset) box.append(row(rs));
-  return box;
+  rs.classList.add('mxreset');
+  return rs;
 }
 /* ===== 70-sheets.js ===== */
 const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
