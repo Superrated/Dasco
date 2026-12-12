@@ -164,9 +164,9 @@ function mineSheet(p, tab) {
   if (!MINE_BACK || MINE_BACK.p !== p) MINE_BACK = mineSnap(p);
   sheet(b => {
     b.classList.add('minebox');
-    const T = [['lib', 'LIBRARY']];
-    if (can || own.length) T.push(['own', 'MY OWN' + (own.length ? ' · ' + own.length : '')]);
-    if (can) T.push(['write', 'WRITE']);
+    const T = [['lib', '📂 LOAD CARD']];
+    if (can || own.length) T.push(['own', '⭐ MY CARDS' + (own.length ? ' · ' + own.length : '')]);
+    if (can) T.push(['write', '✏ WRITE PATTERN']);
     const seg = el('div', 'seg minetabs');
     T.forEach(([k, l]) => {
       const x = btn(l, () => {
