@@ -116,6 +116,78 @@ const hookBarWeight = (s, bassOn, prevEnd) => {
   if (prevEnd != null && s - prevEnd >= 4) w += 2;
   return w;
 };
+/* arp by world: straight disco gets the record gesture (8ths, ~5 notes, holes,
+   then rest); italo/cosmic/house worlds may run fuller arp texture. Corpus is a
+   guardrail, not a cage (Wim loves arp, and it belongs in those worlds). */
+const arpFullWorld = () => ['italo', 'cosmic', 'french', 'ny'].includes(typeof worldId === 'function' ? worldId() : null);
+/* MAGNET: bar-weight order first (records thin/fill a known mask by weight),
+   seeded chance only as spice on top. Deterministic per groove seed. */
+const magnetScore = (n, bassOn, prevEnd, seed) =>
+  hookBarWeight(n.s, bassOn, prevEnd) + Math.min(n.e.len || 1, 4) * 0.5 + (n.e.acc ? 1 : 0) + hash01(seed + n.s * 7) * 1.5;
+const hookSeed = () => ['lead', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
+/* LADDER SPREAD: climb chord-tone steps (3-4 st at a time) toward strings +0..+7
+   instead of the blunt octave; octave stays TIGHT-only, and only if still buried. */
+function ladderSpread(notes, amount, others) {
+  const med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null),
+    hm = med(notes.map(n => n.m)),
+    sm =
+      S.players.hstr && S.players.hstr.pat && reached('hstr')
+        ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
+        : null;
+  if (hm == null || sm == null || hm >= sm) return notes;
+  const rubFrac = ns => ns.filter(n => hookRubAt(n.m, n.s, n.e.len, others)).length / Math.max(1, ns.length),
+    base = rubFrac(notes);
+  for (const shift of [3, 4, 7, 8, 11]) {
+    if (hm + shift < sm || hm + shift > sm + 7 || hm + shift > 86) continue;
+    const up = notes.map(n => ({ ...n, m: n.m + shift }));
+    if (rubFrac(up) <= base + 0.05) return up;
+  }
+  if (amount >= 2 && hm < sm - 2 && hm + 12 <= 86) {
+    const up = notes.map(n => ({ ...n, m: n.m + 12 }));
+    if (rubFrac(up) <= base + 0.02) return up;
+  }
+  return notes;
+}
+/* FIT-arp transform: a dense arp card is reshaped, not thinned into a line.
+   Straight worlds: 8th-clock up-down/down-up gesture with holes. Full worlds:
+   16ths kept, converge/diverge contour seeded. Chord tones, register kept. */
+function arpTransform(notes, others) {
+  const full = arpFullWorld(),
+    seed = hookSeed(),
+    med = notes.map(n => n.m).sort((a, b) => a - b)[Math.floor(notes.length / 2)],
+    out = [];
+  for (let b = 0; b < 4; b++) {
+    let ns = notes.filter(n => Math.floor(n.s / 16) === b);
+    if (!ns.length) continue;
+    if (!full) {
+      ns = ns.filter(n => n.s % 2 === 0);
+      const cap = b === 1 ? 3 : 6;
+      if (ns.length > cap) ns = ns.filter((_, i) => i % Math.ceil(ns.length / cap) === 0).slice(0, cap);
+    }
+    const ci = hookCi(b),
+      { chord } = hookChordPcs(ci),
+      ladder = [];
+    for (let m = med - 12; m <= med + 14; m++) if (chord.has(((m % 12) + 12) % 12)) ladder.push(m);
+    const mid = ladder.reduce((bi, m, i) => (Math.abs(m - med) < Math.abs(ladder[bi] - med) ? i : bi), 0),
+      shape = full
+        ? hash01(seed + b) < 0.5
+          ? [3, 1, 4, 0, 5, -1, 4, 1]
+          : [-2, 0, 2, 4, 6, 4, 2, 0]
+        : b === 3
+          ? [4, 2, 0, 2, 4]
+          : [0, 2, 4, 6, 4, 2];
+    ns.forEach((n, i) => {
+      if (!full && hash01(seed + n.s) < 0.18 && i > 0) return; /* holes ~30% with the 8th clock */
+      let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 2))];
+      if (hookRubAt(m, n.s, 1, others)) {
+        const alt = ladder.find(x => Math.abs(x - m) <= 4 && !hookRubAt(x, n.s, 1, others));
+        if (alt != null) m = alt;
+      }
+      out.push({ ...n, m, e: { ...n.e, len: full ? 1 : 2 } });
+    });
+  }
+  return out.length >= 4 ? out : null;
+}
 const hookPat64 = pat => {
   const out = Array(64).fill(null);
   if (!pat || !pat.length) return out;
@@ -136,17 +208,12 @@ function fitToBassPat(base, amount) {
     bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
     others = hookOthers(),
     med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null);
-  if (amount >= 2) {
-    const hm = med(notes.map(n => n.m)),
-      sm =
-        S.players.hstr && S.players.hstr.pat && reached('hstr')
-          ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
-          : null;
-    if (hm != null && sm != null && hm < sm - 2 && hm + 12 <= 86) {
-      const rubFrac = ns => ns.filter(n => hookRubAt(n.m, n.s, n.e.len, others)).length / Math.max(1, ns.length);
-      const up = notes.map(n => ({ ...n, m: n.m + 12 }));
-      if (rubFrac(up) <= rubFrac(notes) + 0.02) notes = up;
-    }
+  notes = ladderSpread(notes, amount, others);
+  /* dense arp card: transform its shape instead of thinning it into a line */
+  const dense = notes.length / 4 >= 8;
+  if (dense) {
+    const at = arpTransform(notes, others);
+    if (at) notes = at;
   }
   /* a deliberate FOLLOW OFF/HOME is the user's call: FIT then touches only
      rhythm, density and register, never pitch */
@@ -168,7 +235,7 @@ function fitToBassPat(base, amount) {
     if (cand.length) n.m = cand.sort((a, b) => Math.abs(a - n.m) - Math.abs(b - n.m) || a - b)[0];
   }
   const taken = new Set(notes.map(n => n.s));
-  for (const n of notes) {
+  for (const n of dense ? [] : notes) {
     if (n.s % 4 !== 1 && n.s % 4 !== 3) continue;
     for (const d of [-1, 1]) {
       const t = n.s + d;
@@ -191,7 +258,7 @@ function fitToBassPat(base, amount) {
     }
     let prevEnd = null;
     const scored = ns.map(n => {
-      const w = hookBarWeight(n.s, bassOn, prevEnd) + Math.min(n.e.len || 1, 4) * 0.5 + (n.e.acc ? 1 : 0);
+      const w = magnetScore(n, bassOn, prevEnd, hookSeed());
       prevEnd = n.s + (n.e.len || 1);
       return [w, n];
     });
@@ -273,7 +340,52 @@ function fitCycle() {
 /* GROWN: motif / rest-or-sparse / motif / bar-4 answer, onsets from bass accents,
    chord tones strong, chord-scale passing weak, corpus contour with spice
    (inner-16th pushes and leaps, grid near 84% not 100%). */
-function grownEv(r) {
+/* GROWN arp flavour: straight worlds get the record gesture (8ths, up-down,
+   holes, rest bar); italo/cosmic/house get fuller 16th texture with
+   converge/diverge spice. Flavour 2 is the down-up answer shape. */
+function grownArpEv(r, flav) {
+  const full = arpFullWorld(),
+    others = hookOthers(),
+    med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null),
+    sm =
+      S.players.hstr && S.players.hstr.pat && reached('hstr')
+        ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
+        : 76,
+    target = Math.max(70, Math.min(82, (sm ?? 76) + 3)),
+    ev = [];
+  for (let b = 0; b < 4; b++) {
+    if (b === 1 && r() < (full ? 0.2 : 0.5)) continue; /* rest bar */
+    const ci = hookCi(b),
+      { chord } = hookChordPcs(ci),
+      ladder = [];
+    for (let m = target - 14; m <= target + 14; m++) if (chord.has(((m % 12) + 12) % 12)) ladder.push(m);
+    const mid = ladder.reduce((bi, m, i) => (Math.abs(m - target) < Math.abs(ladder[bi] - target) ? i : bi), 0),
+      shape =
+        flav === 2
+          ? [5, 3, 1, 3, 5, 3]
+          : full
+            ? r() < 0.35
+              ? [4, 1, 5, 0, 6, -1, 5, 1, 4, 2]
+              : [0, 2, 4, 6, 8, 6, 4, 2, 4, 6]
+            : [0, 2, 4, 6, 4, 2],
+      steps = full
+        ? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > 0.18)
+        : [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > 0.3);
+    if (!steps.includes(b * 16)) steps.unshift(b * 16);
+    steps.slice(0, full ? 12 : 6).forEach((s, i) => {
+      let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
+      if (hookRubAt(m, s, 1, others)) {
+        const alt = ladder.find(x => Math.abs(x - m) <= 4 && !hookRubAt(x, s, 1, others));
+        if (alt != null) m = alt;
+      }
+      const [c, sd] = hookCOf(m, ci, s);
+      ev.push([s, c, full ? 1 : 2, s % 16 === 0 ? 'a' : '', sd || 0]);
+    });
+  }
+  return ev.sort((a, b2) => a[0] - b2[0]);
+}
+function grownEv(r, flav) {
+  if (flav === 1 || flav === 2) return grownArpEv(r, flav);
   const bass = (S.players.bass && S.players.bass.pat) || [],
     bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
     bassAt = {};
@@ -378,26 +490,45 @@ function grownCard(used) {
     free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
     pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
     snd = rnd(pool.length ? pool : all),
-    nm = (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1];
+    nm = (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1],
+    /* arp by world: full worlds deal the arp flavour often, straight worlds
+       mostly the line, sometimes the gesture */
+    flav = Math.random() < (arpFullWorld() ? 0.55 : 0.2) ? 1 : 0;
   return {
     p: 'lead',
     rs: rint(),
     dens: 0.45,
     snd,
-    f: { kind: 'riff', grown: 1, hookEv: grownEv(Math.random), kn: { echo: 0.2 } },
+    f: { kind: 'riff', grown: 1, grownFlav: flav, hookEv: grownEv(Math.random, flav), kn: { echo: 0.2 } },
     title: 'GROWN',
-    sub: 'grown from this bassline · tap again to re-grow · ' + nm
+    sub: grownSub(flav, nm)
   };
 }
+const grownSub = (flav, nm) =>
+  (flav === 1
+    ? 'arp grown from this bassline'
+    : flav === 2
+      ? 'answer arp from this bassline'
+      : 'grown from this bassline') +
+  ' · tap again for another flavour · ' +
+  nm;
 function grownRegrow(c) {
-  c.f = { ...c.f, hookEv: grownEv(Math.random) };
+  const flav = ((c.f.grownFlav || 0) + 1) % 3;
+  c.f = { ...c.f, grownFlav: flav, hookEv: grownEv(Math.random, flav) };
+  c.sub = grownSub(flav, (SOUNDS.lead.find(x => x[0] === c.snd) || [0, c.snd])[1]);
   c.rs = rint();
   delete c._pv;
   pushHist('lead');
   applyCard(c);
   S.players.lead.kept = true;
   if (!S.playing) start();
-  sgtSay('GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.');
+  sgtSay(
+    flav === 1
+      ? 'GROWN ARP: chord tones climbing around the bassline. Tap again for the answer shape.'
+      : flav === 2
+        ? 'GROWN ANSWER: starts high, dips, comes back. Tap again for the line.'
+        : 'GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.'
+  );
   refreshWalk();
 }
 
@@ -422,7 +553,26 @@ function phrase8Pat(p, pat, bar) {
   if (p === 'lead') {
     if (hash01(seed + 7) < 0.55) {
       if (pb === 5) barOf(1);
-    } else if (pb === 7) {
+    } else if (pb === 5) {
+      /* MAGNET thin: second-half bar 6 keeps its strongest notes, seeded */
+      const bass = (S.players.bass && S.players.bass.pat) || [],
+        bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
+        ns = [];
+      for (let s = 16; s < 32; s++) if (out[s]) ns.push({ s, e: out[s] });
+      if (ns.length > 3) {
+        const keep = new Set(
+          ns
+            .map(n => [magnetScore(n, bassOn, null, seed), n.s])
+            .sort((a, b) => b[0] - a[0])
+            .slice(0, Math.ceil(ns.length / 2))
+            .map(x => x[1])
+        );
+        ns.forEach(n => {
+          if (!keep.has(n.s)) out[n.s] = null;
+        });
+      }
+    }
+    if (pb === 7 && hash01(seed + 7) >= 0.55) {
       let last = -1;
       for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
       if (last >= 0) {

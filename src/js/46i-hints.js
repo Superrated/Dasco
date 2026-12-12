@@ -61,7 +61,7 @@ const SGT_HINTS = {
   ],
   lead: [
     ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
-    ['FIT', 'FIT tidies this hook around the bassline: GENTLE, then TIGHT. Your notes stay yours.'],
+    ['FIT', 'FIT tidies this hook around the bassline: GENTLE, then TIGHT. Arps keep their shape. Your notes stay yours.'],
     ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
     ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],

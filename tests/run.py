@@ -629,7 +629,7 @@ async def hook_space_fit_grown(b, url):
       goStep(WALK.indexOf('lead'));await new Promise(r=>setTimeout(r,150));
       let cs=S.walk.cards.lead,g=cs.find(c=>c.f&&c.f.grown);for(let k=0;!g&&k<10;k++){cs=dealFit('lead');g=cs.find(c=>c.f&&c.f.grown)}g=g||cs[0];
       applyCard(g);stop();const ev0=JSON.stringify(g.f.hookEv||null);
-      if(g.f.grown){S.qCard=null;S.walk.cur.lead=g;grownRegrow(g);stop();o.regrown=JSON.stringify(g.f.hookEv)!==ev0;o.kept=!!S.players.lead.kept}
+      if(g.f.grown){S.qCard=null;S.walk.cur.lead=g;const f0=g.f.grownFlav||0;grownRegrow(g);stop();o.regrown=JSON.stringify(g.f.hookEv)!==ev0;o.kept=!!S.players.lead.kept;o.flavCycled=(g.f.grownFlav||0)===(f0+1)%3;o.arpEv=grownEv(Math.random,1).length;o.arpFull=typeof arpFullWorld()==='boolean';o.magnet=typeof magnetScore==='function'&&typeof ladderSpread==='function'}
       const before=JSON.stringify(S.players.lead.pat);
       fitCycle();o.amt1=S.players.lead.spec.fitAmt;fitCycle();o.amt2=S.players.lead.spec.fitAmt;
       o.tightNotes=S.players.lead.pat.filter(Boolean).length;
@@ -645,6 +645,7 @@ async def hook_space_fit_grown(b, url):
     check(r['rest'] >= 5, f"rest-bar cards dealt: {r}")
     check(any(x in r['labels'] for x in ('KICK','SNARE','HATS')), f"preview labels: {r['labels']}")
     check(r.get('regrown') and r.get('kept'), f"grown re-grows, kept editable: {r}")
+    check(r.get('flavCycled') and r.get('arpEv', 0) >= 4 and r.get('arpFull') and r.get('magnet'), f"arp flavours + magnet + ladder: {r}")
     check(r['phraseSame'] and r['phraseFirst'], f"8-bar phrase deterministic, first half as written: {r}")
     check(r['amt1'] == 1 and r['amt2'] == 2 and r['amt0'] == 0 and r['restored'], f"FIT cycle restores exactly: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
