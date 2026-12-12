@@ -8455,7 +8455,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.695';
+const VERSION = '1.696';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -49439,7 +49439,7 @@ function mineWrite(b, p) {
         /* v1.196 FIT: notes that rub against the chords move onto them (hook and bass) */
         ...(W.fit && !rows
           ? [
-              btn('🎯 FIT', () => {
+              btn('🎯 FIX NOTES', () => {
                 snap();
                 const n = W.fit(O);
                 if (!n) {
