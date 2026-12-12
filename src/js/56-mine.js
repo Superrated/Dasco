@@ -706,7 +706,7 @@ const MINE_W = {
     }
   }
 };
-const SKIND = ['NOTE', 'STAB', 'SWELL', 'TREM', 'FALL'];
+const SKIND = ['NOTE', 'STAB', 'SWELL', 'TREM', 'FALL', 'OSTINATO', 'RUN'];
 /* v0.228 drums, percussion, guitar and strings */
 const velCh = v => '579'[v],
   chV = x => (x > 0.85 ? 2 : x > 0.6 ? 1 : 0);

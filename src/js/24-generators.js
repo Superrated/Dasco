@@ -311,6 +311,8 @@ const GEN = {
           else if (kd === 2) q[st] = { t: 'swell', len: Math.max(2, len) };
           else if (kd === 3) q[st] = { t: 'trem', v: g ?? 0.8 };
           else if (kd === 4) q[st] = { t: 'fall' };
+          else if (kd === 5) q[st] = { t: 'ost', c: Math.max(0, Math.min(2, i - 7)), len };
+          else if (kd === 6) q[st] = { t: 'run', i: off + i, len: Math.max(1, len) };
           else {
             q[st] = { t: 'line', i: off + i, len };
             if (vl != null) q[st].vl = vl;
