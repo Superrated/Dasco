@@ -78,7 +78,7 @@ const CH = [
   { off: 9, t: [0, 3, 7, 10], v: [3, 7, 10, 17], n: 'm11' },
   /* v1.0: the minor iv (the gospel chord): the IV turning minor */
   { off: 5, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'm9' },
-  /* v1.737 PALETTE: index 14 stays the passing-chord scratch slot (setCi rewrites it), never a slot chord.
+  /* v1.736 PALETTE: index 14 stays the passing-chord scratch slot (setCi rewrites it), never a slot chord.
      New chords append from 15 so saved grooves keep their slots: VII maj9, I9 (pulls to iv), II9 (pulls to V),
      ii half-diminished (the turnaround). applyScale gives each its scale-aware root. */
   { off: 0, t: [0, 3, 7, 10], v: [3, 7, 10, 14], n: 'pass' },
@@ -170,14 +170,14 @@ function applyScale() {
   CH[11].off = st(1);
   CH[13].off = st(3);
   CH[12].off = 9;
-  /* v1.737 the appended chords, scale-aware: VII maj9 sits on the seventh degree, I9 on home,
+  /* v1.736 the appended chords, scale-aware: VII maj9 sits on the seventh degree, I9 on home,
      II9 and ii half-diminished on the supertonic (the pull to V and the turnaround in every scale) */
   CH[15].off = st(6);
   CH[16].off = 0;
   CH[17].off = 2;
   CH[18].off = 2;
 }
-/* v1.737 PALETTE + FOLLOW helpers. Every chord carries the scale it implies, so a part can follow
+/* v1.736 PALETTE + FOLLOW helpers. Every chord carries the scale it implies, so a part can follow
    the chord's own colour (a dominant brings mixolydian, half-diminished brings locrian). */
 const CH_META = {
   15: { mood: 'bright lift', say: 'the bright major chord under home' },
@@ -267,7 +267,7 @@ const slotRaw = bar => (S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S
 const chorusRot = () =>
   S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3 ? 2 * (S.chordRate === 2 ? 2 : 1) : 0;
 const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
-/* v1.737 SLASH BASS: S.slotBass[slot] is a chord-tone index (1 = 3rd, 2 = 5th, 3 = 7th) the bass
+/* v1.736 SLASH BASS: S.slotBass[slot] is a chord-tone index (1 = 3rd, 2 = 5th, 3 = 7th) the bass
    sits on instead of the root, for descending-bass lines (15% of corpus bars are inversions).
    slotIx is which slot sounds at a bar/16th, so the bass knows whose slash it is. */
 function slotIx(bar, bs) {
@@ -354,7 +354,7 @@ function chordFix(m, ci) {
   }
   return m;
 }
-/* v1.737 BAND-WIDE COLOUR: the chord colour the keys card dealt now colours the whole band
+/* v1.736 BAND-WIDE COLOUR: the chord colour the keys card dealt now colours the whole band
    (guitar shapes, string chords, hook chord tones read the same intervals). Corpus: triads 28%
    of bars, 6/add9 19%, sus ~8% — SIX and THIRTEEN join nine/seven/triad/quartal/sus/spread. */
 const COLOURS = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 'spread'],
@@ -433,7 +433,7 @@ function pedalTop(v, ci) {
   while (((p % 12) + 12) % 12 !== pc) p++;
   return v.filter(m => m < p && ((m % 12) + 12) % 12 !== pc).concat(p);
 }
-/* v1.737 FOLLOW: how a written part travels over the chords. Default (no mode) is AS WRITTEN,
+/* v1.736 FOLLOW: how a written part travels over the chords. Default (no mode) is AS WRITTEN,
    exactly the old sound; the user can pick OFF (stays on the first chord), HOME (stays in the
    key), SCALE (the sounding chord's own scale), SNAP (lands on chord notes) or CHORD (the
    colour's chord tones 1-3-5-7-9). Playback only: saved patterns are never rewritten. */
