@@ -1355,7 +1355,7 @@ function mineWrite(b, p) {
       )
     );
     if (p === 'lead') {
-      S.mineHookMode = 'chord'; const sc = false,
+      S.mineHookMode = S.mineHookMode || 'chord'; const sc = S.mineHookMode === 'scale',
         sg = el('div', 'seg minetabs');
       [
         ['chord', 'CHORD NOTES'],
@@ -2105,7 +2105,7 @@ function mineArp(b) {
   );
   segRow(
     'ORDER',
-    ['UP', 'DOWN', 'UP/DN', 'EDGE', 'DICE', 'PEDAL', 'OCT', 'CELL', 'FALL'],
+    ['UP', 'DN', 'U/D', 'EDGE', 'DICE', 'PED', 'OCT', 'CELL', 'FALL'],
     ARP_ORD.indexOf(arpOrd()),
     i => set('arpOrd', i, 9)
   );
