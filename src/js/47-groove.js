@@ -406,7 +406,13 @@ const TAG_RULES = [
   ['str-stab-echo', 'exact', 'STAB + ECHO'],
   ['str-slow-bloom', 'exact', 'SLOW BLOOM']
 ];
+/* TONIGHT TWO A/B only: with CURATE_OFF set, no card has tags — the exact pre-v1.743
+   state, when the tag rules tested a field cards never had and curation never fired.
+   Never set outside the TONIGHT TWO sheet; tnResetAB clears it on leaving. */
+let CURATE_OFF = false;
+const NO_TAGS = new Set();
 function cardTags(c) {
+  if (CURATE_OFF) return NO_TAGS;
   if (c._tags) return c._tags;
   if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags));
   const tags = new Set();
@@ -1438,6 +1444,15 @@ const DRUMMERS = {
     fill: 'hatRoll'
   }
 };
+/* TONIGHT TWO A/B only: the pre-v1.746 hand-set pocket, kept reachable until Wim
+   rates the calibrated table in TONIGHT TWO. Italo was not recalibrated, so it has
+   no entry and falls through to the current table. Never set outside the sheet. */
+const DRUMMERS_OLD = {
+  disco: { n: 'DISCO', feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 }, human: 0.22, sw: 0.01, ghost: 0.3, fill: 'tom' },
+  boogie: { n: 'BOOGIE', feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 }, human: 0.28, sw: 0.04, ghost: 0.45, fill: 'pickup' },
+  house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
+};
+let DRUM_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the
@@ -1464,7 +1479,7 @@ const drummerOf = () => {
     { live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' }[w] || 'disco'
   );
 };
-const drummer = () => DRUMMERS[drummerOf()] || null;
+const drummer = () => (DRUM_OLD && DRUMMERS_OLD[drummerOf()]) || DRUMMERS[drummerOf()] || null;
 /* the Sound World's own drummer */
 const worldDrummer = () =>
   ({ live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' })[S.world] ||

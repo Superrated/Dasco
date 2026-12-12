@@ -2508,7 +2508,7 @@ function menuSheet() {
     if (isDev())
       dev.append(
         el('summary', '', 'DEV'),
-        btn('🌙 TONIGHT', () => tonightSheet()), /* listening queue for what just shipped */
+        btn('🌙 TONIGHT TWO', () => tonightSheet()), /* listening queue: only the new things left to hear */
         btn('🎛 PATCH PREVIEW', () => patchPrevSheet()), /* v1.751 zero-overhead quality pass: A/B the retuned patches */
         btn('★ REVIEW', () => reviewSheet()), /* v1.625 review dev only */
         btn('MIX LAB', () => mixLabSheet()),

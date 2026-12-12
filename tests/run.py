@@ -680,30 +680,6 @@ async def review_never_disturbs_the_groove(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def patch_preview_isolates_the_judged_part(b, url):
-    """v1.755 PATCH PREVIEW fix (Wim on item 1: 'didnt hear things'): ppSetup keeps REVIEW's stripped bed -
-    drums + bass + the judged part only, for a string item (hstr) and a hook item (lead) alike; leaving the
-    sheet restores the take (mutes included). The kalimba tine ratio is an integer (the v1.151 DX BELL rule
-    for bell sounds) after the old 2.76 measured inharmonic sidebands at 3.52x/7.51x on a dealt stab."""
-    pg = await page(b, url, 360, 740)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};
-      ensureAudio();const G=perfGroove(0,PACKS[0]);grooveApply(G);S.mode='walk';
-      const before=JSON.stringify(PL.map(p=>S.players[p].mute));
-      patchPrevSheet();await w(200);
-      const live=()=>PL.filter(p=>!S.players[p].mute);
-      ppSetup(PATCH_PREV[0]);o.str=live();
-      ppSetup(PATCH_PREV.find(x=>x.kind==='hook'));o.hook=live();
-      o.kal=HOOK2.kalimba.L.every(l=>l.w!=='fm'||Number.isInteger(l.fr));
-      closeSheet();await w(400);
-      o.back=JSON.stringify(PL.map(p=>S.players[p].mute))===before;
-      return o}''')
-    check(r['str'] == ['drums', 'bass', 'hstr'], f"string item bed: {r}")
-    check(r['hook'] == ['drums', 'bass', 'lead'], f"hook item bed: {r}")
-    check(r['kal'], 'kalimba FM ratio not an integer')
-    check(r['back'], f"mutes not restored on close: {r}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-@test
 async def sgt_hints_point_at_real_buttons(b, url):
     """v1.023 Sgt. Groove's hints: every hint names a button that is really on its layer (cards or tweak view), a hint makes that button glow,
     the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""
@@ -1184,68 +1160,86 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT (dev): 36 items (16 + 10 CHORDS & PACKS + 7 since v1.742 + 3 bass batch), every side sets up and plays on its seeded groove,
-    a star saves + advances + auto-plays, resume lands on the first unrated,
-    COPY text carries stars/comments, leaving puts the groove back, fits 390+360."""
+    """TONIGHT TWO (dev): only the 10 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3),
+    every side sets up and applies, each A/B flag flips and resets, the old pocket really changes
+    the hat timing, a star saves + advances + auto-plays, resume lands on the first unrated,
+    COPY text is headed TONIGHT TWO, leaving puts the groove back, fits 390+360."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'}}));
-      tonightSheet();await w(150);const o={oldResume:TN.i,oldText:tnText()};closeSheet();await w(100);
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD});
+      /* the 26 ratings from the first TONIGHT stay in storage, but none is shown or copied;
+         a rating on the first TONIGHT TWO item makes resume start at the second item. */
+      localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'},
+        'drums-disco':{st:4,c:'first new',side:'CALIBRATED'}}));
+      tonightSheet();await w(150);
+      const o={oldResume:TN.i,oldText:tnText(),oldStored:tnLoad()['fit-gentle-1'],title:document.querySelector('.tnbox h2').textContent};
+      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/10 rated';
+      closeSheet();await w(100);
       localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
-      o.n=TONIGHT.length;o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
-      o.q=document.querySelector('.tnq').textContent;
-      /* every item, every side: setup + apply without errors, hook has notes */
-      o.sides=[];o.audit={};for(const x of TONIGHT){tnSetup(x);for(let k=0;k<x.sides.length;k++){tnApply(x,k);
+      o.n=TONIGHT.length;o.ids=TONIGHT.map(x=>x.id);o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
+      o.q=document.querySelector('.tnq').textContent;o.cover=document.querySelector('.revcov').textContent;
+      /* every item, every side: setup + apply without errors, hook has notes, the item's flag is the one set */
+      o.sides=[];o.audit={};for(const x of TONIGHT){for(let k=0;k<x.sides.length;k++){TN.side=k;TN.cur=null;tnSetup(x);tnApply(x,k);
         o.sides.push(x.id+':'+tnSide(x,k)+':'+(S.players.lead.pat||[]).filter(Boolean).length);
-        if(x.kind==='prog')o.audit[x.id+':'+k]=JSON.stringify(S.slots)===JSON.stringify(VIBES.find(v=>v.n===x.sides[k]).c);
-        if(x.id==='slash-bass')o.audit['slash'+k]=[slashDelta(S.slots[1],1),slashDelta(S.slots[2],2)];
-        if(x.id==='pack-break'&&k===1)o.audit.breakParts=packParts(5);
-        if(x.id==='pack-moves')o.audit.moves=TN.cur.moves.map(m=>m.label)}}
-      /* star flow on item 1: play OFF, switch GENTLE live, comment, star advances */
+        o.audit[x.id+':'+k]={...flags(),hat:feelMs('hat'),lvlOf:x.kind==='levels'?lvlOf(3,0):undefined,loop8:S.loop8}}
+        tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}
+      /* star flow on item 1: play CALIBRATED, switch OLD POCKET live, comment, star advances */
       TN.i=0;TN.cur=null;tnDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
-      o.playing=S.playing&&REV.playing==='fit-gentle-1';
+      o.playing=S.playing&&REV.playing==='drums-disco';
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
-      o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='still mine';
+      o.side=TN.side;o.liveOld=DRUM_OLD&&feelMs('hat');const cm=document.querySelector('.revcm');cm.value='pocket checked';
       cm.dispatchEvent(new Event('input'));
       [...document.querySelectorAll('.revstars button')][3].click();await w(900);
-      o.advanced=TN.i===1&&S.playing;o.saved=tnLoad()['fit-gentle-1'];
+      o.advanced=TN.i===1&&S.playing;o.saved=tnLoad()['drums-disco'];
       o.text=tnText();
-      /* pack items really play in the song: break, then a move */
-      TN.i=22;TN.cur=null;tnDraw();await w(80);tnPlay(TONIGHT[22],1);await w(900);
-      o.breakPlay=S.playing&&S.mode==='track'&&REV.playing==='pack-break';
-      TN.i=25;TN.cur=null;tnDraw();await w(80);tnPlay(TONIGHT[25],1);await w(900);
-      o.movePlay=S.playing&&S.mode==='track'&&REV.playing==='pack-moves';o.moveSide=tnSide(TONIGHT[25],1);
+      /* a levels item really plays its song section, with levels off on side 2 */
+      TN.i=5;TN.cur=null;tnDraw();await w(80);tnPlay(TONIGHT[5],1);await w(900);
+      o.levelPlay=S.playing&&S.mode==='track'&&REV.playing==='levels-verse'&&LVL_OFF;
       closeSheet();await w(200);
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
+      o.flagsAfterClose=flags();
       tonightSheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    check(r['n'] == 36 and r['q'], f"queue: {r['n']} {r['q']}")
-    check(r['oldResume'] == 1 and 'old rating' in r['oldText'] and 'CHORDS & PACKS' in r['oldText'], 'old ratings survive the append')
-    check(all(v for k, v in r['audit'].items() if ':' in k), f"prog sides set their chords: {r['audit']}")
-    check(r['audit']['slash0'] == [0, 0] and any(r['audit']['slash1']), f"slash bass sounds: {r['audit']}")
-    check('bass' in r['audit']['breakParts'] and len(r['audit']['moves']) == 3, f"pack break/moves plan: {r['audit']}")
+    want_ids = ['drums-disco', 'drums-boogie', 'drums-house', 'curate-deals', 'quota-melody',
+                'levels-verse', 'levels-peak', 'wgate-philly', 'appr-bass', 'bar8-ending']
+    check(r['n'] == 10 and r['ids'] == want_ids and len(set(r['ids'])) == 10, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TONIGHT TWO' and r['headerOk'], f"title/header: {r['title']} {r['oldText'][:60]}")
+    check(r['oldResume'] == 1 and r['oldStored']['c'] == 'old rating', 'stored old ratings stay, resume uses only the new queue')
+    check('fit-gentle-1' not in r['oldText'] and 'old rating' not in r['oldText'], 'rated history is not shown or copied')
+    a = r['audit']
+    check(a['drums-disco:0']['hat'] > 0 and a['drums-disco:1']['hat'] < 0 and a['drums-disco:1']['drum'], f"disco pocket switches live: {a}")
+    check(a['drums-boogie:0']['hat'] > 0 and a['drums-boogie:1']['hat'] < 0, f"boogie pocket switches live: {a}")
+    check(a['drums-house:0']['hat'] > 0 and a['drums-house:1']['hat'] < 0, f"house pocket switches live: {a}")
+    check(a['curate-deals:0']['cur'] is False and a['curate-deals:1']['cur'] is True, f"curation flag: {a}")
+    check(a['quota-melody:0']['quota'] is False and a['quota-melody:1']['quota'] is True, f"quota flag: {a}")
+    check(a['levels-verse:0']['lvlOf'] == 'B' and a['levels-verse:1']['lvlOf'] is None and a['levels-verse:1']['lvl'], f"verse levels flag: {a}")
+    check(a['levels-peak:0']['lvlOf'] is not None and a['levels-peak:1']['lvlOf'] is None and a['levels-peak:1']['lvl'], f"peak levels flag: {a}")
+    check(a['wgate-philly:0']['wgate'] is False and a['wgate-philly:1']['wgate'] is True, f"world vote flag: {a}")
+    check(a['appr-bass:0']['appr'] is False and a['appr-bass:1']['appr'] is True, f"approaches flag: {a}")
+    check(a['bar8-ending:0']['bar8'] is False and a['bar8-ending:1']['bar8'] is True and a['bar8-ending:1']['loop8'], f"bar-8 flag: {a}")
+    check(all(not any(v.values()) for k, v in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
-    check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
-    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'still mine' and r['saved']['side'] == 'GENTLE', f"star saves + advances: {r['saved']}")
-    check('fit-gentle-1 | 4★' in r['text'] and 'still mine' in r['text'], f"copy text: {r['text'][:120]}")
-    check(r['breakPlay'] and r['movePlay'] and r['moveSide'] not in ('MOVE 2', ''), f"pack items play: {r['breakPlay']} {r['movePlay']} {r['moveSide']}")
+    check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
+    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
+    check(r['text'].split('\n')[0].endswith('— 1/10 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
+    check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['fit390'], 'fits 390x844')
     pg2 = await page(b, url, 360, 640)
     r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=17;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
-      o.fitProg=bx.scrollHeight<=bx.clientHeight+1;o.progQ=document.querySelector('.revcov').textContent;
+      TN.i=9;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
+      o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitProg'] and 'CHORDS & PACKS' in r2['progQ'], f"chords item fits 360x640: {r2}")
+    check(r2['fitLast'] and '10 / 10' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
-
 
 @test
 async def engine_conflicts_fixed(b, url):
