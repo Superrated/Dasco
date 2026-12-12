@@ -6510,6 +6510,10 @@ header #bMenu {
 }
 #box.tnbox .tnplay button {
   font-size: 17px;
+  min-height: 64px;
+  white-space: normal;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 /* v1.485 the way into a song: 4 pack cards, then the big moments */
