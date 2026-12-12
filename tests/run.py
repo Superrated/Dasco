@@ -799,6 +799,31 @@ async def limiter_ceiling(b, url):
     check(pk <= -0.9, f'peak {pk:.2f} dB')
 
 @test
+async def lufs_readout_measures_known_signals(b, url):
+    """LUFS readout (v1.749): known signals give the ffmpeg ebur128 numbers (checked offline before shipping)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const sr=48000,mk=(secs,fn)=>{const N=Math.floor(sr*secs),L=new Float32Array(N),R=new Float32Array(N);
+      for(let i=0;i<N;i++){const v=fn(i/sr);L[i]=v;R[i]=v}return [L,R]},go=(L,R)=>{const S=loudNew(sr);loudPush(S,L,R);return loudDone(S)},
+      db=x=>x>0?20*Math.log10(x):-999,out={};
+      {const [L,R]=mk(5,t=>0.1*Math.sin(2*Math.PI*1000*t)),q=go(L,R);out.sine=+q.lufs.toFixed(2)}
+      {const [L,R]=mk(2,()=>0),q=go(L,R);out.sil=isFinite(q.lufs)?1:0}
+      {const [L,R]=mk(3,t=>0.9*Math.sin(2*Math.PI*12000*t+Math.PI/4)),q=go(L,R);out.pk=+db(q.pk).toFixed(2);out.tp=+db(q.tp).toFixed(2)}
+      {const [L,R]=mk(12,t=>((t>=4&&t<8)?0.003:0.3)*Math.sin(2*Math.PI*1000*t)),q=go(L,R);out.gate=+q.lufs.toFixed(2)}
+      {const N=5*sr,q=new Int16Array(44/2+N*2);const dv=new DataView(q.buffer);const s='RIFF';for(let i=0;i<4;i++)dv.setUint8(i,s.charCodeAt(i));
+      dv.setUint32(4,36+N*4,true);const w='WAVEfmt ';for(let i=0;i<8;i++)dv.setUint8(8+i,w.charCodeAt(i));dv.setUint32(16,16,true);
+      dv.setUint16(20,1,true);dv.setUint16(22,2,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*4,true);dv.setUint16(32,4,true);
+      dv.setUint16(34,16,true);const dt='data';for(let i=0;i<4;i++)dv.setUint8(36+i,dt.charCodeAt(i));dv.setUint32(40,N*4,true);
+      for(let i=0;i<N;i++){const v=Math.round(0.1*Math.sin(2*Math.PI*1000*i/sr)*32767);q[22+2*i]=v;q[22+2*i+1]=v}
+      const m=await loudOfBlob(new Blob([q.buffer]),sr);out.blob=+m.lufs.toFixed(2)}
+      return out}''')
+    check(abs(r['sine'] - -20.04) < 0.25, f"sine LUFS {r['sine']} (want -20.04, ffmpeg -20.0)")
+    check(r['sil'] == 0, 'silence must give no loudness')
+    check(abs(r['pk'] - -3.93) < 0.1 and abs(r['tp'] - -0.91) < 0.2, f"fs/4 peak pk {r['pk']} tp {r['tp']} (want -3.93 / -0.91)")
+    check(abs(r['gate'] - -10.66) < 0.25, f"gated LUFS {r['gate']} (want -10.66, ffmpeg -10.6)")
+    check(abs(r['blob'] - -20.04) < 0.25, f"blob-path LUFS {r['blob']} (want -20.04)")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def no_strong_beat_clashes(b, url):
     """Random songs: no note on a strong beat a semitone against the chord."""
     pg = await page(b, url)

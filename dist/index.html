@@ -10529,7 +10529,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.748';
+const VERSION = '1.749';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -55089,6 +55089,144 @@ OFFSTOP = true;
 });
 }
 }
+function loudK(sr) {
+const shelf = (f0, G, Q) => {
+const K = Math.tan((Math.PI * f0) / sr),
+Vh = Math.pow(10, G / 20),
+Vb = Math.pow(Vh, 0.4996667741545416),
+a0 = 1 + K / Q + K * K;
+return {
+b: [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0],
+a1: (2 * (K * K - 1)) / a0,
+a2: (1 - K / Q + K * K) / a0
+};
+};
+const hp = (f0, Q) => {
+const K = Math.tan((Math.PI * f0) / sr),
+a0 = 1 + K / Q + K * K;
+return { b: [1 / a0, -2 / a0, 1 / a0], a1: (2 * (K * K - 1)) / a0, a2: (1 - K / Q + K * K) / a0 };
+};
+return [shelf(1681.9744509555319, 3.999843853973347, 0.7071752369554193), hp(38.13547087602409, 0.5003270373238773)];
+}
+function loudNew(sr) {
+const [pre, rlb] = loudK(sr),
+taps = [];
+for (let p = 1; p < 4; p++) {
+const ph = p / 4,
+row = [];
+for (let m = -7; m <= 8; m++) {
+const t = m - ph,
+w = 0.42 - 0.5 * Math.cos((2 * Math.PI * (t + 8)) / 16) + 0.08 * Math.cos((4 * Math.PI * (t + 8)) / 16);
+row.push((t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t)) * w);
+}
+taps.push(row);
+}
+return {
+sr,
+pre,
+rlb,
+taps,
+f: [
+{ z1: 0, z2: 0, z3: 0, z4: 0 },
+{ z1: 0, z2: 0, z3: 0, z4: 0 }
+],
+hopLen: Math.round(sr * 0.1),
+hopN: 0,
+hopSum: 0,
+hops: [],
+totSum: 0,
+totN: 0,
+pk: 0,
+tp: 0,
+pend: [new Float32Array(0), new Float32Array(0)]
+};
+}
+function loudFilt(S, ch, x) {
+const f = S.f[ch],
+p = S.pre,
+r = S.rlb;
+let y = p.b[0] * x + f.z1;
+f.z1 = p.b[1] * x - p.a1 * y + f.z2;
+f.z2 = p.b[2] * x - p.a2 * y;
+const o = y;
+y = r.b[0] * o + f.z3;
+f.z3 = r.b[1] * o - r.a1 * y + f.z4;
+f.z4 = r.b[2] * o - r.a2 * y;
+return y;
+}
+function loudPeak(S, ch, A) {
+const prev = S.pend[ch],
+n = prev.length + A.length,
+buf = new Float32Array(n);
+buf.set(prev);
+buf.set(A, prev.length);
+const trig = S.tp * 0.75;
+for (let i = 7; i + 8 < n; i++) {
+if (Math.max(Math.abs(buf[i]), Math.abs(buf[i + 1]), Math.abs(buf[i - 1]), Math.abs(buf[i + 2])) <= trig) continue;
+for (let p = 0; p < 3; p++) {
+const row = S.taps[p];
+let v = 0;
+for (let m = 0; m < 16; m++) v += row[m] * buf[i - 7 + m];
+if (Math.abs(v) > S.tp) S.tp = Math.abs(v);
+}
+}
+S.pend[ch] = buf.slice(Math.max(0, n - 15));
+}
+function loudPush(S, L, R) {
+for (let i = 0; i < L.length; i++) {
+const a = Math.abs(L[i]),
+b = Math.abs(R[i]);
+if (a > S.pk) S.pk = a;
+if (b > S.pk) S.pk = b;
+const yl = loudFilt(S, 0, L[i]),
+yr = loudFilt(S, 1, R[i]);
+S.hopSum += yl * yl + yr * yr;
+S.totSum += yl * yl + yr * yr;
+S.totN++;
+if (++S.hopN >= S.hopLen) {
+S.hops.push(S.hopSum / S.hopN);
+S.hopSum = 0;
+S.hopN = 0;
+}
+}
+if (S.pk > S.tp) S.tp = S.pk;
+loudPeak(S, 0, L);
+loudPeak(S, 1, R);
+}
+function loudDone(S) {
+let blocks = [];
+if (S.hops.length >= 4) {
+for (let j = 0; j + 3 < S.hops.length; j++)
+blocks.push((S.hops[j] + S.hops[j + 1] + S.hops[j + 2] + S.hops[j + 3]) / 4);
+} else if (S.totN > 0) blocks = [S.totSum / S.totN];
+const L = z => -0.691 + 10 * Math.log10(z),
+abs = blocks.filter(z => z > 0 && L(z) > -70);
+let lufs = -Infinity;
+if (abs.length) {
+const pre = abs.reduce((a, z) => a + z, 0) / abs.length,
+fin = abs.filter(z => L(z) > L(pre) - 10);
+if (fin.length) lufs = L(fin.reduce((a, z) => a + z, 0) / fin.length);
+}
+return { lufs, tp: S.tp, pk: S.pk };
+}
+async function loudOfBlob(blob, sr) {
+if (!blob || blob.size < 46) return null;
+const S = loudNew(sr),
+SL = 1 << 18;
+for (let off = 44; off < blob.size; off += SL) {
+const d = new Int16Array(await blob.slice(off, off + SL).arrayBuffer()),
+n = d.length >> 1,
+L = new Float32Array(n),
+R = new Float32Array(n);
+for (let i = 0; i < n; i++) {
+L[i] = d[2 * i] / 32768;
+R[i] = d[2 * i + 1] / 32768;
+}
+loudPush(S, L, R);
+await new Promise(r => setTimeout(r, 0));
+}
+return loudDone(S);
+}
 function exportDone(zip, name, mix, lv) {
 expBar(null);
 sheet(b => {
@@ -55123,6 +55261,21 @@ dB(lv.rms) +
 : 'Healthy level, no clipping.')
 )
 : null;
+const ld = el('p', 'minehint', 'LOUDNESS: MEASURING...');
+loudOfBlob(mix.blob, ctx ? ctx.sampleRate : 48000)
+.then(r => {
+if (!r || !ld.isConnected) return;
+const f1 = x => x.toFixed(1).replace('-', '−');
+ld.textContent =
+r.pk <= 0
+? 'LOUDNESS: SILENCE'
+: 'LOUDNESS ' +
+(isFinite(r.lufs) ? f1(r.lufs) : '< −70') +
+' LUFS · PEAK ' +
+f1(20 * Math.log10(Math.max(r.tp, 1e-6))) +
+' dBTP';
+})
+.catch(e => quiet(e));
 const share = async (blob, nm) => {
 try {
 const f = new File([blob], nm, { type: blob.type || 'application/octet-stream' });
@@ -55138,6 +55291,7 @@ b.append(
 el('h2', '', 'YOUR EXPORT'),
 msg,
 ...(chk ? [chk] : []),
+ld,
 btn(
 '⬇ SAVE ZIP',
 async () => {
