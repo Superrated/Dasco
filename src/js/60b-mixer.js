@@ -211,8 +211,7 @@ function mixBoard(box, o) {
   box.append(
     rows,
     el('p', 'mxhint', song ? 'ON / OFF: only in ' + tileNameOf(S.blk) + ', the block playing now. Tap a name for its knobs.' : 'Tap a name for its filter, grit and space.'),
-    el('p', 'mxlab', 'THE WHOLE TRACK'),
-    pr
+    el('p', 'mxlab', 'THE WHOLE TRACK')
   );
   if (!o.noReset) box.append(row(rs));
   return box;
