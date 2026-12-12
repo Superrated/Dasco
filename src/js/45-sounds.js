@@ -1890,7 +1890,76 @@ const strSwellRaw = ci => {
     ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || (!g.some(q => Math.abs(m - q) === 1) && [1, 11].includes((((m % 12) + 12) % 12 - rootPc + 12) % 12) === false));
   return ok.length >= 2 ? ok : n;
 }; /* v1.483 OCTAVE moves the swells too */
-const strP = () => STRP[strKind()] || STRP.solina;
+/* v1.751 zero-overhead quality pass (Wim): the sore spots are parameter values, not missing processing —
+   strings read tiny/harsh because the registrations run bright (top octave of saw harmonics) over a wide
+   string-bus filter, so the B side below darkens the REGISTRATION and the bus, never a compensating layer.
+   PATCH_B is the PATCH PREVIEW flag (48c-patchprev.js): with it off every value below is inert and strP()
+   returns exactly the shipped table. Defaults change only if Wim's preview stars say so. */
+let PATCH_B = false;
+const STRP_B = {
+  solina: { reg: 0.55, hsP: { reg: 0.48 } },
+  philly: { reg: 0.36, hsP: { reg: 0.36 } },
+  obx: { reg: 0.74, hsP: { reg: 0.58 } },
+  polysix: { reg: 0.6, hsP: { reg: 0.5 } },
+  juno: { reg: 0.26, hsP: { reg: 0.28 } },
+  violins: { reg: 0.29, hsP: { reg: 0.31 } },
+  pstr: { sh: 0.12 },
+  pstrhi: { sh: 0.08 }
+};
+const strP = () => {
+  const base = STRP[strKind()] || STRP.solina,
+    b = PATCH_B && STRP_B[strKind()];
+  if (!b) return base;
+  const out = { ...base, ...b };
+  if (b.hsP) out.hsP = { ...(base.hsP || {}), ...b.hsP };
+  return out;
+};
+/* the hook half of the same pass: every HOOK2 patch was rendered on the same hook line and ranked by its
+   5-10 kHz share; the six harshest non-DX patches (and no DX — see below) get one shared softening recipe
+   as factors on their own values (cut x0.78, res x0.75, drv x0.8, filter env -0.3), applied in place by
+   ppHookB and put back exactly, so PATCH PREVIEW can switch sides live. Values only: no new processing. */
+const HOOK2_B = {
+  synclead: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
+  widestab: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
+  frenchfilter: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
+  minilead: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
+  odyssey: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
+  nupluck: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 }
+};
+/* the two measured DX candidates (dxclav3, dxclav) are NOT here: their only values-only lever is the part
+   filter multiplier, and it measured worse (5-10 kHz share flat or up, centroid up at x0.8 and x0.65) —
+   FM brightness lives in the harmonics, not behind that filter. Dropped at the gate, not shipped. */
+let HOOK2_B_SAVED = null;
+function ppHookB(on) {
+  if (on === !!HOOK2_B_SAVED) return;
+  if (on) {
+    HOOK2_B_SAVED = {};
+    for (const id in HOOK2_B) {
+      const p = HOOK2[id],
+        f = HOOK2_B[id];
+      if (!p) continue;
+      HOOK2_B_SAVED[id] = { cut: p.cut, res: p.res, drv: p.drv, fe: p.fe };
+      if (f.cut != null && p.cut != null) p.cut *= f.cut;
+      if (f.res != null && p.res != null) p.res *= f.res;
+      if (f.drv != null && p.drv != null) p.drv *= f.drv;
+      if (f.fe != null && p.fe != null) p.fe += f.fe;
+      if (f.lp != null && p.lp != null) p.lp *= f.lp;
+    }
+  } else {
+    for (const id in HOOK2_B_SAVED) {
+      const p = HOOK2[id],
+        s = HOOK2_B_SAVED[id];
+      if (!p) continue;
+      for (const k of ['cut', 'res', 'drv', 'fe']) {
+        if (s[k] === undefined) delete p[k];
+        else p[k] = s[k];
+      }
+    }
+    HOOK2_B_SAVED = null;
+  }
+  if (typeof miCfg === 'function') miCfg();
+  if (typeof dropCache === 'function') dropCache('lead');
+}
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 /* v0.195 levels re-matched: every sound measured on the same pattern, then set to the middle of its part */

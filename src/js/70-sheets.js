@@ -12,6 +12,13 @@ function closeSheet() {
   S.singHear = null;
   S.barLoop = null;
   if (S.mineWriting) mineWritingEnd();
+  /* v1.751 leaving PATCH PREVIEW restores the A side first (its patch values are only borrowed) */
+  if (typeof ppClosed === 'function')
+    try {
+      ppClosed();
+    } catch (e) {
+      quiet(e);
+    }
   /* v1.480 leaving REVIEW puts the groove back */
   if (typeof revClosed === 'function')
     try {
@@ -2502,6 +2509,7 @@ function menuSheet() {
       dev.append(
         el('summary', '', 'DEV'),
         btn('🌙 TONIGHT', () => tonightSheet()), /* listening queue for what just shipped */
+        btn('🎛 PATCH PREVIEW', () => patchPrevSheet()), /* v1.751 zero-overhead quality pass: A/B the retuned patches */
         btn('★ REVIEW', () => reviewSheet()), /* v1.625 review dev only */
         btn('MIX LAB', () => mixLabSheet()),
         btn('PERF TEST', () => perfSheet()),
