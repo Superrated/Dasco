@@ -6933,3 +6933,5 @@ header button { font-size: 13px; }
 #sheet .box .gold { background: #e8c832 !important; color: #111 !important; }
 #sheet .box .prec { border-color: #e0653a !important; color: #ff8a5c !important; }
 .mpad { min-height: 76px !important; }
+input[type="range"] { height: 44px; }
+.bstabs button { min-height: 56px; font-size: 15px; }
