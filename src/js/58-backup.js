@@ -893,10 +893,24 @@ async function makeAlsFile(o, fileNames) {
 let EXPA = null;
 /* v1.750 the mix's loudness, measured once while the pack is built (info.txt) and reused on the result sheet */
 let EXP_LOUD = null;
+/* v1.751 whole-song stems are opt-in (set by the ask sheet below): a song pack is mix-only unless STEMS
+   is on, because 9 WAVs of a whole song run to about 150 MB a minute. The 8-bar loop always has its stems. */
+let EXP_STEMS = false;
 function exportAllAsk() {
   const L = songSecs(),
     m = Math.floor(L / 60) + ':' + String(Math.round(L % 60)).padStart(2, '0'),
-    b8 = (8 * 4 * 60) / S.bpm;
+    b8 = (8 * 4 * 60) / S.bpm,
+    mb = Math.max(1, Math.round((L * 48000 * 6) / 1048576));
+  let songStems = false;
+  const stSeg = el('div', 'seg');
+  ['STEMS OFF', 'STEMS ON'].forEach((t, i) => {
+    const x = btn(t, () => {
+      songStems = i === 1;
+      [...stSeg.children].forEach((c, j) => c.classList.toggle('on', (j === 1) === songStems));
+    });
+    x.classList.toggle('on', (i === 1) === songStems);
+    stSeg.append(x);
+  });
   sheet(b => {
     b.classList.add('smallbox');
     b.append(
@@ -904,11 +918,22 @@ function exportAllAsk() {
       el(
         'p',
         '',
-        'WHOLE SONG or 8-BAR LOOP: the mix, a WAV per part (stems), the MIDI notes with sections and a chord guide, an info file, and project files for Ableton Live and Reaper. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
+        'WHOLE SONG: the mix, the MIDI notes with sections and a chord guide, an info file, and project files for Ableton Live and Reaper. 8-BAR LOOP: the same, with a WAV per part (stems) always in. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
+      ),
+      stSeg,
+      el(
+        'p',
+        'minehint',
+        'STEMS add a WAV per part (9 files) for remixing: this song is about ' +
+          mb +
+          ' MB without them, about ' +
+          mb * 9 +
+          ' MB with.'
       ),
       btn(
         '⬇ WHOLE SONG · ' + m,
         () => {
+          EXP_STEMS = songStems;
           closeSheet();
           exportAllGo('song');
         },
@@ -926,7 +951,11 @@ function exportAllAsk() {
    v1.750 DAW HANDOVER: one pack per export, named after the groove, its tempo and its key. Every WAV is
    48 kHz / 24-bit with its tempo inside (ACID), the stems cover the whole song (not only the loop), the MIDI
    carries the sections and a chord guide, and the pack opens as a project in Ableton Live (.als, checked by
-   makeAlsFile) and Reaper (.rpp) — or by dragging the stems in, in Live, FL Studio or any other DAW. */
+   makeAlsFile) and Reaper (.rpp) — or by dragging the stems in, in Live, FL Studio or any other DAW.
+   v1.751 a whole-song pack only carries stems when the ask sheet's STEMS was on (EXP_STEMS): with mix-only
+   taps the project files are built on the mix as the single track (unmuted — it is the whole project then),
+   so they never point at files the pack does not hold. The wording follows what is actually in the pack. */
+let EXP_PACK_STEMS = true;
 async function exportPack(taps, t0, len, kind) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
@@ -961,6 +990,8 @@ async function exportPack(taps, t0, len, kind) {
     if (pr.length) secList = '\n\nChords: ' + pr.join(', ');
   }
   let lufsLine = '';
+  const hasStems = taps.length > 1;
+  EXP_PACK_STEMS = hasStems;
   const files = taps.map(([n, t]) => t.file(n === 'mix' ? P + '-mix.wav' : 'stems/' + P + '-' + n + '.wav'));
   /* the LUFS lane's measurement (v1.749), read once here so info.txt can carry it; the result sheet reuses it */
   EXP_LOUD = null;
@@ -998,8 +1029,10 @@ async function exportPack(taps, t0, len, kind) {
     ' s)\n' +
     'Files: 48 kHz / 24-bit WAV, tempo and key inside every WAV (ACID).' +
     lufsLine +
-    '\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n' +
-    'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), so you can add your own.\n' +
+    (hasStems
+      ? '\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n' +
+        'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), so you can add your own.\n'
+      : '\n\nThis pack has no stems: the mix only. Export the whole song with STEMS on for a WAV per part (a much bigger pack).\n') +
     P +
     '.mid holds the tempo, the key, a marker at every section and a chord guide track.' +
     secList +
@@ -1017,7 +1050,7 @@ async function exportPack(taps, t0, len, kind) {
         makeRpp({
           bpm: S.bpm,
           len,
-          tracks: tracks.map(t => ({ ...t, mute: t.name === 'mix' ? 1 : 0 })),
+          tracks: tracks.map(t => ({ ...t, mute: hasStems && t.name === 'mix' ? 1 : 0 })),
           marks: marks.map(([t, n]) => [t - t0, n])
         })
       )
@@ -1051,7 +1084,9 @@ async function exportPack(taps, t0, len, kind) {
     (als
       ? 'Open ' +
         P +
-        '.als (keep it in this folder, next to the WAVs it points at): the stems sit at bar 1, ' +
+        '.als (keep it in this folder, next to the WAVs it points at): ' +
+        (hasStems ? 'the stems sit' : 'the mix sits') +
+        ' at bar 1, ' +
         'the tempo is set and the sections are locators. The .als was generated and checked by the app, but not ' +
         'opened in Live itself — if Live complains, use the drag-in below instead.\n'
       : '') +
@@ -1062,20 +1097,30 @@ async function exportPack(taps, t0, len, kind) {
     'FL STUDIO\n' +
     'Set the project tempo to ' +
     S.bpm +
-    ' BPM and drag the stems from stems/ onto the playlist at bar 1: ' +
+    ' BPM and drag ' +
+    (hasStems ? 'the stems from stems/' : 'the mix WAV') +
+    ' onto the playlist at bar 1: ' +
     'every WAV carries its tempo, so FL stretches them to the grid. Import ' +
     P +
     '.mid for the notes, ' +
     'the section markers and the chord guide track.\n\n' +
     'REAPER AND EVERY OTHER DAW\n' +
-    P +
-    '.rpp opens the whole thing in Reaper (stems placed, tempo set, sections as markers, the mix on a ' +
-    'muted track as the reference). Or drag the stems + the MIDI into your DAW at ' +
-    S.bpm +
-    ' BPM — ' +
-    'everything starts at the same moment, so it all lines up at bar 1.\n\n' +
-    'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), ' +
-    'so you can add your own. ' +
+    (hasStems
+      ? P +
+        '.rpp opens the whole thing in Reaper (stems placed, tempo set, sections as markers, the mix on a ' +
+        'muted track as the reference). Or drag the stems + the MIDI into your DAW at ' +
+        S.bpm +
+        ' BPM — ' +
+        'everything starts at the same moment, so it all lines up at bar 1.\n\n' +
+        'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), ' +
+        'so you can add your own. '
+      : P +
+        '.rpp opens the mix in Reaper (at bar 1, tempo set, sections as markers). Or drag the mix + ' +
+        'the MIDI into your DAW at ' +
+        S.bpm +
+        ' BPM.\n\n' +
+        'No stems in this pack: the project files hold the mix. Export the whole song with STEMS on ' +
+        'if you want a WAV per part to remix. ') +
     P +
     '-mix.wav is the finished mix.\n';
   files.push(fileOf('README.txt', enc.encode(readme)));
@@ -1153,7 +1198,11 @@ async function exportFast(kind, clip) {
   expBar(0, true);
   $('#bRec').hidden = true;
   sgtSay(
-    kind === 'clip' ? 'Cutting your clip: the build into the drop.' : kind === 'song' ? 'Rendering the whole song with stems. This goes faster than playing it.' : 'Rendering 8 bars with stems...'
+    kind === 'clip'
+      ? 'Cutting your clip: the build into the drop.'
+      : kind === 'song'
+        ? 'Rendering the whole song' + (EXP_STEMS ? ' with stems' : '') + '. This goes faster than playing it.'
+        : 'Rendering 8 bars with stems...'
   );
   try {
     /* v1.312 an export always renders with the full engine, whatever the phone plays live (LIGHT and LIGHTEST are for live playing only) */
@@ -1185,27 +1234,29 @@ async function exportFast(kind, clip) {
       const F = songOrder();
       S.plan = blockPlan(F[clip.pos], S.visits[F[clip.pos]] - 1);
     }
-    const src = (
-      kind !== 'song' && kind !== 'loop'
-        ? [['mix', M.out]]
-        : [
-            ['mix', M.out],
-            ...PL.map(p => [
-              {
-                drums: 'drums',
-                perc: 'perc',
-                bass: 'bass',
-                chank: 'guitar',
-                keys: 'chords',
-                lead: 'hook',
-                hstr: 'strings'
-              }[p],
-              M.post[p]
-            ]),
-            ['vocals', M.vox],
-            ...(SMP ? [['loop', M.smpOut]] : [])
-          ]
-    ).filter(x => x[1]);
+    /* v1.751 stems: the loop always, a song only with STEMS on (EXP_STEMS); anything else is mix-only */
+    const wantStems = kind === 'loop' || (kind === 'song' && EXP_STEMS),
+      src = (
+        !wantStems
+          ? [['mix', M.out]]
+          : [
+              ['mix', M.out],
+              ...PL.map(p => [
+                {
+                  drums: 'drums',
+                  perc: 'perc',
+                  bass: 'bass',
+                  chank: 'guitar',
+                  keys: 'chords',
+                  lead: 'hook',
+                  hstr: 'strings'
+                }[p],
+                M.post[p]
+              ]),
+              ['vocals', M.vox],
+              ...(SMP ? [['loop', M.smpOut]] : [])
+            ]
+      ).filter(x => x[1]);
     const mg = M.master.gain.value;
     taps = src.map(([n, node]) => {
       if (n !== 'mix') {
@@ -1347,8 +1398,10 @@ function exportSlow(kind) {
   start();
   setTimeout(() => {
     const t0 = ctx.currentTime + 0.05,
+      /* v1.751 same stems rule as the fast render: the loop always, a song only with STEMS on */
+      wantStems = kind === 'loop' || (kind === 'song' && EXP_STEMS),
       src = (
-        kind !== 'song' && kind !== 'loop'
+        !wantStems
           ? [['mix', M.out]]
           : [
               ['mix', M.out],
@@ -1401,7 +1454,11 @@ function exportSlow(kind) {
     };
     tick();
   }, 80);
-  sgtSay(kind === 'song' ? 'Exporting the whole song with stems. Hands off, enjoy the show!' : 'Exporting 8 bars with stems...');
+  sgtSay(
+    kind === 'song'
+      ? 'Exporting the whole song' + (EXP_STEMS ? ' with stems' : '') + '. Hands off, enjoy the show!'
+      : 'Exporting 8 bars with stems...'
+  );
 }
 /* after the export: SAVE the zip, SHARE it (the phone's share menu), or share just the mix */
 /* v1.0: a progress bar across the top of the screen while an export records */
@@ -1621,7 +1678,9 @@ function exportDone(zip, name, mix, lv, mixName) {
         name +
         ' (' +
         (zip.size / 1048576).toFixed(1) +
-        ' MB). It holds the mix, a stems folder, the MIDI, project files for Live and Reaper, and a README that walks it into your DAW.'
+        ' MB). It holds the mix, ' +
+        (EXP_PACK_STEMS ? 'a stems folder, ' : 'no stems (export with STEMS on for a WAV per part), ') +
+        'the MIDI, project files for Live and Reaper, and a README that walks it into your DAW.'
     );
     /* v1.001 SOUND CHECK: the mix was measured while it was recorded */ const dB = x =>
         (20 * Math.log10(Math.max(x, 1e-6))).toFixed(1),

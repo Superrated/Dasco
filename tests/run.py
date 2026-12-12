@@ -531,7 +531,9 @@ async def daw_handover_pack(b, url):
     """v1.750 DAW HANDOVER: a real loop export makes one pack named after the groove, its tempo and its key — mix + stems
     at 48 kHz/24-bit with the ACID tempo inside, every WAV the same length; the MIDI carries a chord guide; the .rpp and
     the .als point only at files in the pack; the README leads with Live and FL Studio. A direct exportPack call with a
-    fake song checks the sections land in info.txt, the MIDI markers and the Reaper markers."""
+    fake song checks the sections land in info.txt, the MIDI markers and the Reaper markers. v1.751: whole-song stems are
+    opt-in — a mix-only song pack holds no stems/ entries, its .als/.rpp point at the mix alone (unmuted), the pack says
+    so in info/README, and the ask sheet's STEMS control defaults to OFF and reaches EXP_STEMS via the WHOLE SONG button."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(1200);
       const o={};
@@ -554,6 +556,28 @@ async def daw_handover_pack(b, url):
       o.songInfo=new TextDecoder().decode(sz2['info.txt']);
       o.songMid=new TextDecoder('latin1').decode(sz2[o.songEnts.find(e=>e.endsWith('.mid'))]);
       o.songRpp=new TextDecoder().decode(sz2[o.songEnts.find(e=>e.endsWith('.rpp'))]);
+      o.songReadme=new TextDecoder().decode(sz2['README.txt']);
+      /* v1.751 STEMS OFF: a mix-only song pack — no stems/ entries, the project files point at the mix alone and leave it unmuted */
+      MREC={ev:[],marks:[[.05,'INTRO'],[8.05,'HOOK']],chords:[[.05,0,[48,52,55,59],'Am9'],[8.05,0,[48,52,55,59],'Am9']]};
+      window.exportDone=(zip,name)=>{o.off={zip,name}};
+      await exportPack([['mix',fake]],.05,16,'song');
+      const sz3=readZip(await o.off.zip.arrayBuffer());o.offEnts=Object.keys(sz3);
+      o.offInfo=new TextDecoder().decode(sz3['info.txt']);
+      o.offReadme=new TextDecoder().decode(sz3['README.txt']);
+      o.offRpp=new TextDecoder().decode(sz3[o.offEnts.find(e=>e.endsWith('.rpp'))]);
+      const offAls=o.offEnts.find(e=>e.endsWith('.als'));o.offHasAls=!!offAls;
+      if(offAls){const back=await new Response(new Blob([sz3[offAls]]).stream().pipeThrough(new DecompressionStream('gzip'))).text();const doc=new DOMParser().parseFromString(back,'text/xml');o.offAlsRefs=[...doc.querySelectorAll('SampleRef FileRef RelativePath')].map(e=>e.getAttribute('Value'))}
+      /* the ask sheet: STEMS defaults to OFF and the WHOLE SONG button carries the choice into EXP_STEMS */
+      const goCalls=[];const keepGo=exportAllGo;exportAllGo=k=>{goCalls.push([k,EXP_STEMS])};
+      const findB=t=>[...document.querySelectorAll('button')].find(b=>b.textContent===t);
+      const findSong=()=>[...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('⬇ WHOLE SONG'));
+      exportAllAsk();await w(200);
+      o.askDefOff=!!(findB('STEMS OFF')&&findB('STEMS OFF').classList.contains('on'));
+      o.askDefOn=!!(findB('STEMS ON')&&!findB('STEMS ON').classList.contains('on'));
+      findSong().click();await w(100);
+      exportAllAsk();await w(200);
+      findB('STEMS ON').click();findSong().click();await w(100);
+      o.goCalls=goCalls;exportAllGo=keepGo;EXP_STEMS=false;
       o.bpm=S.bpm;o.key=S.key;return o}''')
     P = r['pack']
     check(P['name'].endswith('.zip') and f"-{r['bpm']}bpm-" in P['name'], f"pack name: {P['name']}")
@@ -576,6 +600,15 @@ async def daw_handover_pack(b, url):
     check('bar 1-' in r['songInfo'] and 'INTRO' in r['songInfo'] and 'Am9' in r['songInfo'] and 'Fmaj9' in r['songInfo'], f"song info sections: {r['songInfo'][:300]}")
     check('MARKER 1' in r['songRpp'] and 'INTRO' in r['songRpp'], "song RPP markers")
     check(any(e.startswith('stems/') for e in r['songEnts']), f"song stems: {r['songEnts']}")
+    check('drag the stems from stems/' in r['songReadme'] and 'MUTESOLO 1' in r['songRpp'], "stems-on song: README stems wording, mix muted in the RPP")
+    check(not any(e.startswith('stems/') for e in r['offEnts']), f"stems-off pack holds stems: {r['offEnts']}")
+    check([e for e in r['offEnts'] if e.endswith('.wav')] == [P['mixName']], f"stems-off WAVs: {r['offEnts']}")
+    check('This pack has no stems' in r['offInfo'], "stems-off info says so")
+    check('No stems in this pack' in r['offReadme'], "stems-off README says why")
+    check('MUTESOLO 0' in r['offRpp'] and 'MUTESOLO 1' not in r['offRpp'], "stems-off RPP: the mix is not muted")
+    check(r['offHasAls'] and r['offAlsRefs'] == [P['mixName']], f"stems-off als refs: {r.get('offAlsRefs')}")
+    check(r['askDefOff'] and r['askDefOn'], "ask sheet: STEMS OFF is the default")
+    check(r['goCalls'] == [['song', False], ['song', True]], f"ask sheet carries the STEMS choice: {r['goCalls']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
