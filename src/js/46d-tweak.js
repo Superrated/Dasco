@@ -429,7 +429,7 @@ function knobsFor(p) {
     );
     sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
     sh('chop', 'CHOP', 0, v => (v < 0.05 ? 'off' : v < 0.35 ? 'doubles' : v < 0.65 ? 'triplets' : 'stutter'));
-    sh('voice', 'VOICE', 0.15, v => (v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'));
+    sh('voice', 'REGISTER', 0.15, v => (v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'));
   } else if (p === 'chank') {
     busy();
     /* v1.483 NOTES: BUSY and FILLS (what it plays); RING goes to SOUND, WAH to MIX */
