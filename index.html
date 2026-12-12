@@ -6529,6 +6529,10 @@ header #bMenu {
 }
 #box.tnbox .tnplay button {
   font-size: 17px;
+  min-height: 64px;
+  white-space: normal;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 /* v1.485 the way into a song: 4 pack cards, then the big moments */
@@ -10712,7 +10716,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.741';
+const VERSION = '1.742';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -44947,7 +44951,8 @@ function humSheet(part, o) {
 /* ---------- TONIGHT (dev): one sitting of listening for what just shipped ----------
    Wim, 2026-12-12: "a nice easy to use test suite" = to LISTEN in the app tonight.
    A short queue over today's unheard work (FIT, GROWN flavours, LOOP 8, ladder
-   SPREAD, MAGNET, fresh deals, FOLLOW/COLOUR). Same groove, sides switch live
+   SPREAD, MAGNET, fresh deals, FOLLOW/COLOUR), then CHORDS & PACKS (the new
+   progression cards, slash bass, pack break/intro/outro, HEAR THE MOVES). Same groove, sides switch live
    while it plays; one plain question per item; stars advance and auto-play the
    next; results in localStorage 'dd_tonight', version-stamped, COPY gives plain
    text to paste back. Reuses REVIEW's owner rules: the groove you had is put
@@ -44955,7 +44960,10 @@ function humSheet(part, o) {
 const TN_KEY = 'dd_tonight';
 /* kind: fit (sides = FIT amounts), grown (sides = flavours), loop (sides = loop8),
    ladder (buried vs GENTLE), follow (sides = modes), colour (sides = colours),
-   groove (as dealt, no sides). seed+pack deal the same groove every visit. */
+   groove (as dealt, no sides), prog (sides = VIBES card names on the same groove),
+   slash (DESCENDING BASS, slash on/off), packsec (a pack section, stripped vs new),
+   moves (the pack's HEAR THE MOVES, one side per move). seed+pack deal the same
+   groove every visit. Ids are stable: append only, saved ratings survive. */
 const TONIGHT = [
   {
     id: 'fit-gentle-1',
@@ -45116,6 +45124,110 @@ const TONIGHT = [
     sides: [0],
     seed: 2004,
     pack: 'modern'
+  },
+  /* ---- CHORDS & PACKS: the new progressions and corpus packs, unheard ---- */
+  {
+    id: 'prog-shuttle',
+    g: 'CHORDS & PACKS',
+    t: 'SHUTTLE vs JOURNEY',
+    q: 'Staying on two chords — hypnotic or samey?',
+    kind: 'prog',
+    sides: ['SIX SHUTTLE', 'PHILLY FALL'],
+    seed: 3101,
+    pack: 'paris'
+  },
+  {
+    id: 'prog-philly-gospel',
+    g: 'CHORDS & PACKS',
+    t: 'PHILLY FALL vs GOSPEL PULL',
+    q: 'Which one would you keep building on?',
+    kind: 'prog',
+    sides: ['PHILLY FALL', 'GOSPEL PULL'],
+    seed: 3102,
+    pack: 'philly'
+  },
+  {
+    id: 'prog-house-hold',
+    g: 'CHORDS & PACKS',
+    t: 'HOUSE HOLD vs DORIAN HOLD',
+    q: 'Two bars each — house, or just slow?',
+    kind: 'prog',
+    sides: ['HOUSE HOLD', 'DORIAN HOLD'],
+    seed: 3103,
+    pack: 'garage'
+  },
+  {
+    id: 'prog-boogie',
+    g: 'CHORDS & PACKS',
+    t: 'BOOGIE THIRTEEN vs TRIAD SHUTTLE',
+    q: 'Rich 13ths or plain triads?',
+    kind: 'prog',
+    sides: ['BOOGIE THIRTEEN', 'TRIAD SHUTTLE'],
+    seed: 3104,
+    pack: 'sunset'
+  },
+  {
+    id: 'prog-pull',
+    g: 'CHORDS & PACKS',
+    t: 'FIFTHS HOME vs HALF-DIM TURN',
+    q: 'The pull chords — spice or wrong note?',
+    kind: 'prog',
+    sides: ['FIFTHS HOME', 'HALF-DIM TURN'],
+    seed: 3105,
+    pack: 'modern'
+  },
+  {
+    id: 'slash-bass',
+    g: 'CHORDS & PACKS',
+    t: 'SLASH BASS · DESCENDING BASS',
+    q: 'Bass sits on the 3rd — smooth or lost?',
+    kind: 'slash',
+    sides: [false, true],
+    seed: 3107,
+    pack: 'philly'
+  },
+  {
+    id: 'pack-break',
+    g: 'CHORDS & PACKS',
+    t: 'PACK BREAK · PHILLY',
+    q: 'Break keeps the rhythm section — floor stays?',
+    kind: 'packsec',
+    sec: 'break',
+    sides: [false, true],
+    seed: 3108,
+    pack: 'philly'
+  },
+  {
+    id: 'pack-intro',
+    g: 'CHORDS & PACKS',
+    t: 'PACK INTRO · MODERN',
+    q: 'Band in early — keen, or no build?',
+    kind: 'packsec',
+    sec: 'intro',
+    sides: [false, true],
+    seed: 3109,
+    pack: 'modern'
+  },
+  {
+    id: 'pack-outro',
+    g: 'CHORDS & PACKS',
+    t: 'PACK OUTRO · RINK',
+    q: 'Outro plays out — ending, or just stops?',
+    kind: 'packsec',
+    sec: 'outro',
+    sides: [false, true],
+    seed: 3110,
+    pack: 'rink'
+  },
+  {
+    id: 'pack-moves',
+    g: 'CHORDS & PACKS',
+    t: 'HEAR THE MOVES · PARIS',
+    q: "This pack's moves on the groove — do they fit?",
+    kind: 'moves',
+    sides: [0, 1, 2],
+    seed: 3111,
+    pack: 'paris'
   }
 ];
 const TN_SIDE = {
@@ -45125,8 +45237,16 @@ const TN_SIDE = {
   ladder: a => (a ? 'GENTLE (LADDER)' : 'BURIED'),
   follow: m => (m ? FOLLOW_N[m] : 'AS WRITTEN'),
   colour: c => COLOUR_N[c] || c,
-  groove: () => 'PLAY'
+  groove: () => 'PLAY',
+  prog: n => n,
+  slash: v => (v ? 'SLASH ON' : 'ROOTS'),
+  packsec: (v, x) =>
+    v
+      ? { break: 'RHYTHM STAYS', intro: 'BAND EARLY', outro: 'PLAYS OUT' }[x.sec]
+      : { break: 'STRIPPED', intro: 'DRUMS ONLY', outro: 'STRIPPED' }[x.sec],
+  moves: (v, x) => (TN && TN.cur && TN.cur.id === x.id && TN.cur.moves[v] ? TN.cur.moves[v].label : 'MOVE ' + (v + 1))
 };
+const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
 const tnLoad = () => revStore(TN_KEY);
 const tnSave = R => revPut(TN_KEY, R);
@@ -45143,11 +45263,39 @@ function tnSetup(x) {
   S.mode = 'walk';
   S.loop8 = false;
   S.follow = {};
+  S.revOrder = null;
+  S.packMoves = true;
+  PL.forEach(q => (S.players[q].mute = false));
   const P = S.players.lead,
     base = hookPat64(P.pat),
-    cur = { id: x.id, base, evs: {}, buried: null };
+    cur = { id: x.id, base, evs: {}, buried: null, col: (S.players.keys.spec || {}).col || 'nine', moves: [], pos: 0, fromBar: 0 };
   if (x.kind === 'grown') x.sides.forEach(f => (cur.evs[f] = grownEv(tnRng(x.seed + f * 131), f)));
   if (x.kind === 'ladder') cur.buried = base.map(e => (e && e.c != null ? { ...e, c: e.c - 4 } : e ? { ...e } : null));
+  if (x.kind === 'packsec' || x.kind === 'moves') {
+    /* the pack section / moves play in the song, on this item's dealt groove */
+    S.mode = 'track';
+    try {
+      buildBlocks();
+    } catch (e) {
+      quiet(e);
+    }
+    if (x.kind === 'moves') {
+      cur.moves = packMovesList().slice(0, x.sides.length);
+      if (cur.moves[0]) {
+        cur.pos = cur.moves[0].pos;
+        cur.fromBar = cur.moves[0].fromBar;
+      }
+    } else {
+      const O = songOrder(),
+        ix = O.map((k, i) => (BLOCKS[k] && BLOCKS[k].id === x.sec ? i : -1)).filter(i => i >= 0);
+      cur.pos = ix.length ? (x.sec === 'outro' ? ix[ix.length - 1] : ix[0]) : 0;
+      /* break/outro: two bars of groove first, so the change is heard landing */
+      if (x.sec !== 'intro' && cur.pos > 0) {
+        cur.pos -= 1;
+        cur.fromBar = 6;
+      }
+    }
+  }
   TN.cur = cur;
 }
 function tnApply(x, side) {
@@ -45175,13 +45323,32 @@ function tnApply(x, side) {
     const K = S.players.keys;
     K.spec = { ...(K.spec || {}), col: v };
     ['keys', 'chank', 'hstr', 'lead'].forEach(dropCache);
+  } else if (x.kind === 'prog' || x.kind === 'slash') {
+    const vb = VIBES.find(y => y.n === (x.kind === 'slash' ? 'DESCENDING BASS' : v)) || VIBES[0],
+      K = S.players.keys;
+    S.slots = vb.c.slice();
+    S.slotBass = (x.kind === 'slash' && !v ? [null, null, null, null] : vb.slash || [null, null, null, null]).slice();
+    S.chordRate = vb.rate === 2 ? 2 : 1;
+    K.spec = { ...(K.spec || {}), col: vb.col || TN.cur.col };
+    PL.forEach(dropCache);
+  } else if (x.kind === 'packsec') {
+    /* stripped side mutes the rhythm section the corpus break/intro/outro now keeps */
+    const strip = { break: ['drums', 'perc', 'bass', 'chank'], intro: ['perc', 'bass', 'chank', 'keys', 'hstr', 'lead'], outro: ['bass', 'chank', 'keys', 'hstr', 'lead'] }[x.sec] || [];
+    PL.forEach(q => (S.players[q].mute = !v && strip.includes(q)));
+  } else if (x.kind === 'moves') {
+    const m = TN.cur.moves[v];
+    if (m) {
+      TN.cur.pos = m.pos;
+      TN.cur.fromBar = m.fromBar;
+    }
+    PL.forEach(q => (S.players[q].mute = false));
   }
   dirty();
 }
 function tnPlay(x, side) {
   ensureAudio();
   TN.side = side;
-  const live = S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id;
+  const live = S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && x.kind !== 'moves';
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {
@@ -45201,14 +45368,24 @@ function tnPlay(x, side) {
   revFadeStop(() => {
     tnSetup(x);
     tnApply(x, side);
-    revStart();
+    if (x.kind === 'packsec' || x.kind === 'moves') {
+      REV.starting = true;
+      try {
+        songJump(TN.cur.pos, { fromBar: TN.cur.fromBar });
+        if (!S.playing) revStart();
+      } finally {
+        REV.starting = false;
+      }
+    } else revStart();
   });
 }
 function tnText() {
   const R = tnLoad(),
     done = TONIGHT.filter(x => R[x.id] && R[x.id].st);
   const lines = ['TONIGHT v' + VERSION + ' — ' + done.length + '/' + TONIGHT.length + ' rated'];
-  TONIGHT.forEach(x => {
+  TONIGHT.forEach((x, i) => {
+    if (i === 0) lines.push('— TONIGHT (part 1) —');
+    if (x.g === 'CHORDS & PACKS' && TONIGHT[i - 1].g !== 'CHORDS & PACKS') lines.push('— CHORDS & PACKS (part 2) —');
     const r = R[x.id] || {};
     lines.push(
       x.id +
@@ -45264,15 +45441,16 @@ function tnDraw() {
       };
     b.append(
       el('h2', '', '🌙 TONIGHT'),
-      el('p', 'revcov', TN.i + 1 + ' / ' + TONIGHT.length + ' · ' + done + ' rated · ' + x.g),
+      el('p', 'revcov', TN.i + 1 + ' / ' + TONIGHT.length + ' · ' + done + ' rated · ' + (x.g === 'CHORDS & PACKS' ? 'CHORDS & PACKS · part 2' : 'TONIGHT · part 1 · ' + x.g)),
       el('p', 'tnq', x.q),
       el('p', 'revname', x.t + (r.st ? ' · ' + '★'.repeat(r.st) : ''))
     );
     /* sides: tap to hear that side on this groove; PLAY/STOP beside them */
     const sideRow = el('div', 'frow revplay tnplay');
     x.sides.forEach((v, k) => {
-      const bt = btn((playing && TN.side === k ? '▶ ' : '') + TN_SIDE[x.kind](v), () => {
-        put({ side: TN_SIDE[x.kind](v) });
+      const bt = btn((playing && TN.side === k ? '▶ ' : '') + tnSide(x, k), () => {
+        if (x.kind === 'moves' && (!TN.cur || TN.cur.id !== x.id)) tnSetup(x); /* so the saved side is the move's name */
+        put({ side: tnSide(x, k) });
         tnPlay(x, k);
         setTimeout(tnDraw, 200);
       });
