@@ -8011,6 +8011,254 @@ button.on {
   }
 }
 
+/* ===== menu clean list: one button beneath another, natural height (Wim) =====
+   Undoes the v1.724 big-tiles-fill-the-phone menu. Menu, settings, library and
+   marks read as one family: same sheet, radius 14, spacing, type; selected =
+   gold outline + tint; gold fill = the one primary; CLOSE plain, last.
+   Nothing stretches to fill the screen and no sheet is taller than its list. */
+#sheet .box.menubox,
+#sheet .box.setbox,
+#sheet .box.libbox,
+#sheet .box.markbox {
+  display: flex !important; /* beats the sheet-wide display:block !important */
+  flex-direction: column;
+  gap: 8px;
+  height: auto;
+  min-height: 0;
+  max-height: 94dvh;
+  padding: 16px;
+  border-radius: 18px 18px 0 0;
+}
+#sheet .box.menubox h2,
+#sheet .box.setbox h2,
+#sheet .box.libbox h2,
+#sheet .box.markbox h2 {
+  margin: 2px 2px 6px;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+#sheet .box.menubox .frow,
+#sheet .box.setbox .frow,
+#sheet .box.libbox .frow,
+#sheet .box.markbox .frow {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  align-items: stretch;
+}
+#sheet .box.menubox button,
+#sheet .box.setbox button,
+#sheet .box.libbox .frow button,
+#sheet .box.markbox button {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 14px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  padding: 0 12px;
+}
+/* the menu itself: a calm full-width list, labels left like a list */
+#sheet .box.menubox {
+  gap: 7px;
+}
+#sheet .box.menubox > button {
+  flex: none;
+  width: 100%;
+  min-height: 54px;
+  text-align: left;
+  padding: 0 18px;
+}
+#sheet .box.menubox > button.menuclose {
+  margin-top: 8px;
+  color: var(--dim);
+  text-align: center;
+}
+#sheet .box.menubox .menudev {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 2px 10px 10px;
+}
+#sheet .box.menubox .menudev summary {
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-size: 12.5px;
+  padding: 12px 8px;
+  color: var(--dim);
+}
+#sheet .box.menubox .menudev[open] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+#sheet .box.menubox .menudev[open] summary {
+  grid-column: 1 / -1;
+  padding: 10px 8px 2px;
+}
+#sheet .box.menubox .menudev button {
+  min-height: 44px;
+  font-size: 12.5px;
+  padding: 0 6px;
+}
+/* settings: control rows at natural height, labels one column */
+#sheet .box.setbox .frow label {
+  flex: none;
+  width: 92px;
+  align-self: center;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+#sheet .box.setbox .frow .val {
+  align-self: center;
+}
+#sheet .box.setbox .seg {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+}
+#sheet .box.setbox .seg button.on,
+#sheet .box.libbox .libtabs button.on,
+#sheet .box.markbox .markgrid button.on {
+  background: rgba(232, 197, 71, 0.1);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  outline: none;
+  box-shadow: none;
+}
+#sheet .box.setbox details.adv {
+  margin: 0;
+  border-radius: 14px;
+  padding: 2px 12px 12px;
+}
+#sheet .box.setbox details.adv summary {
+  padding: 14px 2px;
+  color: var(--dim);
+}
+#sheet .box.setbox details.adv .frow {
+  margin-top: 8px;
+}
+/* library: groove rows are the list; footer rows natural, CLOSE plain last */
+#sheet .box.libbox .liblist {
+  gap: 7px;
+  margin: 0;
+}
+#sheet .box.libbox .librow {
+  gap: 7px;
+}
+#sheet .box.libbox .librow .libname {
+  min-height: 54px;
+  border-radius: 14px;
+  padding: 6px 14px;
+}
+#sheet .box.libbox .librow .libname.sel {
+  border: 2px solid var(--gold);
+  background: rgba(232, 197, 71, 0.08);
+}
+#sheet .box.libbox .librow .libname.sel b {
+  color: var(--gold);
+}
+#sheet .box.libbox .librow > button:not(.libname) {
+  min-height: 54px;
+  border-radius: 14px;
+}
+#sheet .box.libbox .libtabs {
+  display: flex;
+  gap: 8px;
+}
+#sheet .box.libbox .libtabs button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+/* marks (dev): same rows and selected state */
+#sheet .box.markbox .markgrid {
+  gap: 7px;
+  margin: 0;
+}
+#sheet .box.markbox .markgrid button {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+/* short phones: same list, tighter rhythm, still no scrolling */
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .box.menubox,
+  #sheet .box.setbox,
+  #sheet .box.libbox,
+  #sheet .box.markbox {
+    gap: 6px;
+    padding: 12px 14px;
+  }
+  #sheet .box.menubox h2,
+  #sheet .box.setbox h2,
+  #sheet .box.libbox h2,
+  #sheet .box.markbox h2 {
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+  #sheet .box.menubox > button {
+    min-height: 45px;
+  }
+  #sheet .box.menubox > button.menuclose {
+    margin-top: 4px;
+  }
+  #sheet .box.menubox .menudev summary {
+    padding: 9px 8px;
+  }
+  #sheet .box.setbox button,
+  #sheet .box.libbox .frow button,
+  #sheet .box.markbox button {
+    min-height: 46px;
+  }
+  #sheet .box.libbox .librow .libname,
+  #sheet .box.libbox .librow > button:not(.libname) {
+    min-height: 48px;
+  }
+}
+/* dev menu: one extra row must still fit; opening DEV swaps the list, never stacks */
+#sheet .box.menubox:has(.menudev) {
+  gap: 6px;
+}
+#sheet .box.menubox:has(.menudev) > button {
+  min-height: 48px;
+}
+#sheet .box.menubox:has(.menudev[open]) > button:not(.menuclose) {
+  display: none;
+}
+#sheet .box.menubox .menudev[open] button {
+  min-height: 48px;
+  font-size: 13px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .box.menubox:has(.menudev) {
+    gap: 5px;
+  }
+  #sheet .box.menubox:has(.menudev) > button {
+    min-height: 40px;
+  }
+  #sheet .box.menubox .menudev summary {
+    padding: 7px 8px;
+  }
+  #sheet .box.menubox .menudev[open] button {
+    min-height: 44px;
+  }
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  #sheet .box.menubox:has(.menudev) > button {
+    min-height: 39px;
+  }
+}
+#sheet .box.menubox .menudev button {
+  width: 100%;
+}
+#sheet .box.libbox .librow .libname.hasleeve {
+  padding-left: 58px;
+}
+
 </style>
 </head>
 <body>
@@ -9490,7 +9738,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.727';
+const VERSION = '1.728';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -54290,6 +54538,7 @@ function markSheet(snap) {
     markP = MARK_PARTS.some(x => x[0] === st) ? st : 'mix';
   }
   sheet(b => {
+    b.classList.add('markbox');
     b.append(el('h2', '', 'MARK WHAT YOU HEAR'), el('p', 'minehint', '1. Which part?'));
     const g = el('div', 'markgrid');
     MARK_PARTS.forEach(([p, l]) => {
@@ -55477,6 +55726,7 @@ const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2
 /* ---------- sheets ---------- */
 function sheet(build) {
   const b = $('#box');
+  b.className = 'box'; /* one sheet, one look: the last sheet's classes never leak into this one */
   b.textContent = '';
   build(b);
   $('#sheet').hidden = false;
@@ -55522,6 +55772,7 @@ function lab(t) {
 }
 function setSheet() {
   sheet(b => {
+    b.classList.add('setbox');
     const bv = el('span', 'val'),
       kv = el('span', 'val');
     const up = () => {
@@ -55660,8 +55911,7 @@ function setSheet() {
           () => {
             closeSheet();
             resetAudio();
-          },
-          'gold'
+          }
         )
       ),
       el('p', '', 'Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.')
@@ -57935,32 +58185,47 @@ function helpSheet(i) {
     );
   });
 }
-/* v1.0 MENU: big buttons only, one screen */
+/* MENU: one clean list, one button beneath another (Wim: not tiles filling the screen) */
 function menuSheet() {
   sheet(b => {
     const prev = (() => {
       try {
         return localStorage.getItem('dd_prev');
       } catch (e) {
+        quiet(e);
         return null;
       }
     })();
     b.classList.add('menubox');
+    const dev = el('details', 'menudev');
+    if (isDev())
+      dev.append(
+        el('summary', '', 'DEV'),
+        btn('★ REVIEW', () => reviewSheet()), /* v1.625 review dev only */
+        btn('MIX LAB', () => mixLabSheet()),
+        btn('PERF TEST', () => perfSheet()),
+        btn('COMPARE', () => cmpSheet()),
+        btn('🎹 50 LOOPS', () => devLoopsSheet()),
+        btn('🎼 PACK SONGS', () => devSongsSheet()),
+        btn('🔊 10 WAV', () => devWavSheet()),
+        btn('🎺 HOOK SNDS', () => devHookSheet()),
+        btn('🛋 LISTEN TEST', () => listenSheet()),
+        /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
+        btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
+          S.strFollowOff = !S.strFollowOff;
+          STRF.held = [];
+          STRF.lastV = null;
+          menuSheet();
+        })
+      );
     b.append(
       el('h2', '', 'MENU'),
-      row(
-        btn('＋ NEW GROOVE', () => newGrooveAsk()),
-        btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold')
-      ),
-      row(
-        btn('MY GROOVES', () => libSheet('grooves')),
-        btn('🎧 MAKE A CLIP', () => clipSheet())
-      ),
-      /* v1.454 two buttons a row, so the menu never scrolls */
-      row(
-        btn('⬇ EXPORT', () => exportAllAsk()),
-        btn('BACKUP', () => backupSheet())
-      ),
+      btn('＋ NEW GROOVE', () => newGrooveAsk()),
+      btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold'),
+      btn('MY GROOVES', () => libSheet('grooves')),
+      btn('🎧 MAKE A CLIP', () => clipSheet()),
+      btn('⬇ EXPORT', () => exportAllAsk()),
+      btn('BACKUP', () => backupSheet()),
       ...(prev
         ? [
             btn('↶ BRING BACK THE LAST GROOVE', () => {
@@ -57969,38 +58234,11 @@ function menuSheet() {
             })
           ]
         : []),
-      row(
-        btn('HOW IT WORKS', () => helpSheet(0)),
-        btn('SETTINGS', () => setSheet())
-      ),
-      ...(isDev() ? [row(btn('★ REVIEW', () => reviewSheet()))] : []), /* v1.625 review dev only */
-      ...(isDev()
-        ? [
-            row(
-              btn('MIX LAB', () => mixLabSheet()),
-              btn('PERF TEST', () => perfSheet())
-            ),
-            row(
-              btn('COMPARE', () => cmpSheet()),
-              btn('🎹 50 LOOPS', () => devLoopsSheet()),
-              btn('🎼 PACK SONGS', () => devSongsSheet()),
-              btn('🔊 10 WAV', () => devWavSheet()),
-              btn('🎺 HOOK SNDS', () => devHookSheet()),
-              btn('🛋 LISTEN TEST', () => listenSheet()),
-              /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
-              btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
-                S.strFollowOff = !S.strFollowOff;
-                STRF.held = [];
-                STRF.lastV = null;
-                menuSheet();
-              })
-            )
-          ]
-        : []),
-      row(
-        btn('🐞 REPORT', () => reportSheet()),
-        btn('CLOSE', closeSheet)
-      )
+      btn('HOW IT WORKS', () => helpSheet(0)),
+      btn('SETTINGS', () => setSheet()),
+      ...(isDev() ? [dev] : []),
+      btn('🐞 REPORT', () => reportSheet()),
+      btn('CLOSE', closeSheet, 'menuclose')
     );
   });
 }
