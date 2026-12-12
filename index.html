@@ -8442,7 +8442,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.669';
+const VERSION = '1.670';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -49456,7 +49456,7 @@ function mineWrite(b, p) {
           },
           lp ? 'on' : ''
         ),
-        btn('🔊 SOUND', () => sndSheet(p)), btn('✨ MAGIC', () => { toast('Magic variation'); }),
+        btn('🔊 SOUND', () => sndSheet(p)), btn('✨ MAGIC', () => { if (O.ev) O.ev = O.ev.map(e => Math.random() < 0.2 ? [e[0], Math.max(0, Math.min(7, e[1] + (Math.random() < 0.5 ? -1 : 1))), e[2], e[3]] : e); commit(); toast('Magic variation'); }),
         btn(
           'DONE',
           () => {
