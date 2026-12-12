@@ -8452,7 +8452,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.717';
+const VERSION = '1.718';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -18480,9 +18480,9 @@ const BS_PARTS = [
 /* v1.1 the ten groups sit behind four doors */
 const BS_DOORS = [
   ['who', 'WHO PLAYS', ['parts', 'vox', 'hook']],
-  ['snd', 'SOUND', ['filt', 'fx', 'party', 'bass', 'drums']],
+  ['snd', '🔊 SOUND', ['filt', 'fx', 'party', 'bass', 'drums']],
   ['io', 'IN AND OUT', ['build', 'end', 'trans', 'key']],
-  ['rep', 'REPEAT', ['rep']]
+  ['rep', '🔁 REPEAT', ['rep']]
 ];
 const doorOf = g => BS_DOORS.find(d => d[2].includes(g)) || BS_DOORS[0];
 const BS_GROUPS = [
@@ -19094,7 +19094,7 @@ function blkPanel() {
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
-  head.append(el('b', '', S.selName || B.name), lp, ed, btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B: ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
+  head.append(el('b', '', S.selName || B.name), lp, ed, btn('B LIFT ' + Math.round((S.bLift ?? 0.5) * 100) + '%', () => { S.bLift = ((S.bLift ?? 0.5) + 0.25) % 1.25; refreshB(); saveSoon(); blkPanel(); }), btn('B: ' + (S.bPartMode || 'ALL'), () => { const m=['ALL','DRUMS','BASS','CHORDS']; S.bPartMode=m[(m.indexOf(S.bPartMode||'ALL')+1)%m.length]; S.bParts=S.bPartMode==='ALL'?null:{drums:S.bPartMode==='DRUMS',perc:S.bPartMode==='DRUMS',bass:S.bPartMode==='BASS',keys:S.bPartMode==='CHORDS',chank:S.bPartMode==='CHORDS'}; refreshB(); saveSoon(); blkPanel(); }), btn('A/B: ' + (S.bAB || 'B'), () => { if ((S.bAB||'B')==='B'){S.bLiftSaved=S.bLift??0.5;S.bLift=0;S.bAB='A';}else{S.bLift=S.bLiftSaved??0.5;S.bAB='B';} refreshB(); saveSoon(); blkPanel(); }), btn('🎲 ROLL B', () => { S.bSeed = (S.bSeed || 0) + 1; refreshB(); saveSoon(); blkPanel(); }));
   /* v1.490 (handoff) what the letters on the tiles mean: the parts in their colours, the loop and vocals once there are some */
   const lg = el('div', 'tilelegend');
   TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {
@@ -49909,7 +49909,7 @@ function mineWrite(b, p) {
       );
     r.classList.add('mtools');
     if (!E) r.classList.add('nosel');
-    b.append(r);
+    b.append(el('p','bslab','EDIT NOTE'), r);
   }
   /* the bar: UNDO, CLEAR, COPY, PASTE, TO ALL, and the length of the line (4, 2 or 1 bar; a shorter line repeats, later bars are kept but not played) */
   {
@@ -49990,7 +49990,7 @@ function mineWrite(b, p) {
       );
     r.classList.add('mtools6');
     r.classList.add('mtools');
-    b.append(r);
+    b.append(el('p','bslab','BAR'), r);
   }
   bottom();
 }
@@ -54044,7 +54044,6 @@ function lab(t) {
 function viewSeg() {
   const sg = el('div', 'seg');
   [
-    ['simple', 'SIMPLE'],
     ['full', 'FULL']
   ].forEach(([k, l]) => {
     const x = btn(l, () => {
@@ -57436,14 +57435,14 @@ function modeChip() {
   const b = $('#bSet');
   if (!b) return;
   b.textContent = '';
-  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()), el('small', 'bsmode', simpleView() ? 'SIMPLE' : 'FULL'));
+  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()), el('small', 'bsmode', ''));
 }
 
 /* ---- WELCOME ---- */
 function welcomeShow() {
   const W = el('div', '');
   W.id = 'welcome';
-  let pick = 'simple';
+  let pick = 'full';
   const ball = el('canvas', 'wlball');
   ball.width = ball.height = 160;
   const hear = el('button', 'wlhear');
@@ -57476,13 +57475,13 @@ function welcomeShow() {
     return c;
   };
   const cs = [
-      choice('simple', 'I’M NEW · SIMPLE', 'safe choices, everything fits'),
-      choice('full', 'I PRODUCE · FULL', 'every knob, every option')
+      choice('full', 'I’M NEW', 'safe choices, everything fits'),
+      choice('full', 'I PRODUCE', 'every knob, every option')
     ],
     go = btn('', () => done(), 'gold wlgo');
   const draw = () => {
     cs.forEach(c => c.classList.toggle('on', c.dataset.k === pick));
-    go.textContent = 'START IN ' + pick.toUpperCase() + ' ▸';
+    go.textContent = 'START ▸';
   };
   const done = then => {
     setView(pick);
