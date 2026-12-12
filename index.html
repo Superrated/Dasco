@@ -8452,7 +8452,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.719';
+const VERSION = '1.720';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -19161,7 +19161,7 @@ function tileEditor(box) {
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
-  DOORS.filter(([id]) => !simpleView() || id === 'main').forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
+  DOORS.forEach(([id, l, gs]) => { /* v1.541 hide gated doors in SIMPLE */
     const x = btn(l, () => {
       S.tileTab = gs[0];
       tileEditor(box);
@@ -19188,7 +19188,7 @@ function tileEditor(box) {
     box.append(sub);
   }
   /* v1.487 PHASE 4 SIMPLE: only PARTS + PACK here; the producer tabs say where they are */
-  const gated = simpleView() && D[0] !== 'main';
+  const gated = false;
   if (gated)
     box.append(
       el('p', 'bslab', 'AVAILABLE IN FULL'),
@@ -19857,7 +19857,7 @@ function packSheet() {
         pr.append(x);
       });
       kr.append(el('p', 'aphear', 'Make it yours:'), pr);
-      TUNE.filter(([k]) => !simpleView() || k === 'vibe' || k === 'brk').forEach(([k, cap, desc]) => {
+      TUNE.forEach(([k, cap, desc]) => {
         const W = PK_KN.find(q => q[0] === k)[2],
           rowEl = el('div', '');
         rowEl.style.cssText = 'margin:6px 0';
@@ -28932,7 +28932,14 @@ const STR_LV = {
 };
 const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
-const strSwellNotes = ci => chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0)); /* v1.483 OCTAVE moves the swells too */
+const strSwellNotes = ci => {
+  const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
+  if (!(S.players.chank && !S.players.chank.mute)) return n;
+  const g = chordNotes(ci, 64),
+    tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
+    ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || !g.some(q => Math.abs(m - q) === 1));
+  return ok.length >= 2 ? ok : n;
+}; /* v1.483 OCTAVE moves the swells too */
 const strP = () => STRP[strKind()] || STRP.solina;
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
@@ -30599,7 +30606,7 @@ function breath(t, dest, vel) {
 const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample'];
 /* v1.490 FULL ends with an 11th step, MIX (the one mixer, 60b-mixer.js); SIMPLE keeps ten (its levels come from the cards) */
 function walkMixSync() {
-  const want = typeof simpleView === 'function' && !simpleView(),
+  const want = true,
     has = WALK[WALK.length - 1] === 'mix';
   if (want === has) return;
   if (want) WALK.push('mix');
@@ -32620,7 +32627,7 @@ function sndSheet(p, all, back) {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
     const g = el('div', 'sndgrid'),
-      easy = simpleView() && !all && SND_SIMPLE[p],
+      easy = false,
       D = easy ? Object.fromEntries(SND_SIMPLE[p]) : {};
     let L = SOUNDS[p];
     if (easy) {
@@ -32991,7 +32998,6 @@ try {
 } catch (e) {
   VIEW = 'full';
 }
-const simpleView = () => false; /* v1.655 SIMPLE dropped */
 function setView(v) {
   VIEW = 'full';
   if (typeof modeChip === 'function') setTimeout(modeChip, 0); /* v1.487 the chip under tempo and key follows */
@@ -33006,33 +33012,11 @@ function setView(v) {
    (Wim wants it always in sight there); hook and strings keep their everyday buttons */
 const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
 function knobsFor(p) {
-  if (simpleView() && KPAGED(p) && !knobsFor.inner) {
-    const pg = S.kPg,
-      page = k => {
-        S.kPg = { ...(pg || {}), [p]: k };
-        return knobsFor(p);
-      };
-    let A = [],
-      B = [],
-      C = [];
-    knobsFor.inner = 1;
-    try {
-      A = page('notes');
-      B = SND_SHAPE[p] ? page('sound') : [];
-      C = page('mix');
-    } finally {
-      S.kPg = pg;
-      knobsFor.inner = 0;
-    }
-    const f = B.find(k => k.l === 'FILTER'),
-      l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
-    return [f, A[0], A[1], f ? null : A[2], l].filter(Boolean).slice(0, 4);
-  }
   /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
   /* v1.421 Wim: LEVEL first on the percussion's first page (NOTES = LEVEL, BUSY, CONGAS, TAMB). The COWBELL level moves to the MIX page.
      The drums keep their eight knobs: BUSY, KICK, SNARE, CLAP, GHOSTS, OPEN HATS, FILLS, HATS */
-  if (!simpleView() && p === 'perc' && !knobsFor.inner && !KN_MIXER) {
+  if (p === 'perc' && !knobsFor.inner && !KN_MIXER) {
     const pg = S.kPg,
       cur = (pg || {})[p] || 'notes',
       page = k => {
@@ -33054,7 +33038,7 @@ function knobsFor(p) {
     if (l && cur === 'notes') return [l, ...A.filter(k => k !== hats)];
     if (l && cur === 'mix') return C.filter(k => k !== l).concat(hats || []).slice(0, 5);
   }
-  if (!simpleView() && SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
+  if (SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
     const pg = S.kPg,
       cur = (pg || {})[p] || 'notes',
       page = k => {
@@ -34261,7 +34245,6 @@ function drawKnobs(p) {
   if (p === 'sample') {
     if (smpView() === 'get') return;
     if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
-    if (simpleView() && S.smpPage === 'groove') S.smpPage = 'sound'; /* v1.492 RHYTHM is a FULL tab */
     box.append(smpTabs(p));
     if ((S.smpPage || 'sound') === 'tools') {
       box.append(smpTools(p));
@@ -34318,7 +34301,7 @@ function drawKnobs(p) {
       bass: /RE-ROLL|HUM IT|LENGTH|FLOURISH|FOLLOWS/
     },
     MORE_NAME = { lead: 'HOOK', keys: 'CHORDS', bass: 'BASS' };
-  if (MORE_KEEP[p] && !simpleView()) {
+  if (MORE_KEEP[p]) {
     const KEEP = MORE_KEEP[p],
       more = [...chips.children].filter(c => !KEEP.test(c.textContent));
     if (more.length > 1) {
@@ -34351,11 +34334,7 @@ function drawKnobs(p) {
       if (anyOn) chips.lastChild.classList.add('kmoreon');
     }
   }
-  if (simpleView())
-    [...chips.children].forEach(
-      c => (c.hidden = !SIMPLE_CHIPS.test(c.textContent) || (/FOLLOWS/.test(c.textContent) && !['bass', 'chank'].includes(p)))
-    );
-  if (KPAGED(p) && !simpleView()) {
+  if (KPAGED(p)) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';
     [
@@ -34377,7 +34356,6 @@ function drawKnobs(p) {
   knobsFor(p)
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
     /* v1.492 PHASE 6: SIMPLE keeps FILTER, SWEEP and VINYL on the sample's SOUND page (RES, TYPE and PHASER are producer knobs) */
-    .filter(K => !(p === 'sample' && simpleView() && ['RES', 'TYPE', 'PHASER'].includes(K.l)))
     .forEach(K => {
       const w = el('div', 'knob'),
         dial = el('div', 'dial'),
@@ -36112,7 +36090,7 @@ function smpTop(p) {
 }
 function smpTabs(p) {
   const t = el('div', 'seg smptabs');
-  [['sound', 'SOUND'], ...(simpleView() ? [] : [['groove', 'RHYTHM'], ['tools', 'TOOLS']])] /* v1.540 SIMPLE: no producer tools */.forEach(([k, l]) => {
+  [['sound', 'SOUND'], ['groove', 'RHYTHM'], ['tools', 'TOOLS']] /* v1.540 SIMPLE: no producer tools */.forEach(([k, l]) => {
     const b = btn(l, () => {
       S.smpPage = k;
       drawKnobs(p);
@@ -36419,7 +36397,6 @@ const SGT_HINTS = {
   keys: [
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
-    ['MORE', 'MORE has every chord progression in the library.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
@@ -36466,7 +36443,6 @@ const SGT_HINTS = {
   ],
   mix: [
     ['↺ RESET', '↺ RESET puts every level back to 0 dB and every sound back to how it came.'],
-    ['PUNCHY', 'PUNCHY, WARM, CLUB, RADIO, OPEN: the sound of the whole track.']
   ],
   sample: [
     ['💿 DIG A RECORD', '💿 DIG A RECORD pulls a loop from an old record.'],
@@ -37084,8 +37060,13 @@ function dealNotes(p, pat, cand) {
           else if (e.ln != null) { const v = chordNotes(ci, 64); n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)]; }
         } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
         else if (p === 'hstr') {
-          if (e.t === 'line') n = [scStep(72, (e.i ?? 7) - 7)];
-          else if (e.t) n = strNotes(ci, 0.5);
+          if (e.t === 'line') n = [hsPitch(e, ci, ci)];
+          else if (e.t === 'swell') n = strSwellNotes(ci);
+          else if (e.t) {
+            const lift = S.strLift;
+            S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
+            try { n = strLane(strNotes(ci, kn('hstr', 'width', 0.3))); } finally { S.strLift = lift; }
+          }
         } else if (p === 'bass') n = [36 + ((S.key + CH[ci].off) % 12)];
       } catch (err) { n = []; }
       out.push(n.filter(m => Number.isFinite(m)));
@@ -37147,13 +37128,13 @@ function fitScore(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.55 : /COUNTER|LINE|HOLDS/.test(c.title) ? -0.55 : 0; /* v1.534 strings still not good */
+    x += /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/.test(c.title) ? 0.55 : 0; /* v1.534 strings still not good */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
   if (c.p === 'bass') x += /STRUT|FUNK|OCTAVE|AFTER THE KICK/.test(c.title) ? 0.3 : 0 /* sequencer bass stays (Wim) */;
   if (c.p === 'chank')
-    x += /RING|LAZY|THIRDS|POPS|AROUND|GALLOP/.test(c.title) ? 0.35 : /SCRATCH|TIGHT 16THS|CHOP LINE/.test(c.title) ? -0.2 : 0;
+    x += /SCRATCH|TIGHT 16THS|CHOP LINE/.test(c.title) ? -0.2 : 0;
   /* v1.533 SHARED RHYTHM MOTIF: the band lands together on the and-of-2 / and-of-4 figure */
   if (['keys', 'chank', 'lead'].includes(c.p)) {
     const fig = new Set([6, 14, 22, 30, 38, 46, 54, 62]),
@@ -37175,7 +37156,7 @@ function fitScore(c, pat) {
         if (short && ['MELODY', 'LINE'].includes(role)) x -= 0.3;
         if (long && ['CALL', 'ARP'].includes(role)) x -= 0.3;
       }
-    } catch (e) {}
+    } catch (e) { quiet(e); }
   }
   /* v1.505 HOOK PRESENCE + INTERLOCK: the hook was under 3 notes/bar in 22 of 50 grooves and played in the bass's
      gaps only 51% of the time. Present hooks score up; hooks answering in the gaps score up more. */
@@ -37385,7 +37366,7 @@ function pickBonus(c) {
   if (c.p === 'bass' && /STRUT|FUNK|OCTAVE|AFTER/.test(c.title || '')) x += 0.15;
   /* v1.570 cull weakest half from dealing (archived hook-library-archive-v1569.js, recoverable):
      RIFF/CALL/ARP excess, counter/holds strings, choir/juno/polysix sounds wait behind */
-  try { if (c.p === 'lead' && c.f && hookOf(c.f) && ['RIFF','CALL','ARP'].includes(hookOf(c.f).r)) x -= 0.6; } catch (e) {}
+  try { if (c.p === 'lead' && c.f && hookOf(c.f) && ['RIFF','CALL','ARP'].includes(hookOf(c.f).r)) x -= 0.6; } catch (e) { quiet(e); }
   if (c.p === 'hstr' && /COUNTER|HOLDS/.test(c.title || '')) x -= 0.8;
   /* v1.569 bass is the star/composer: melodic basslines deal first, hook answers */
   if (c.p === 'bass') x += 0.25;
@@ -37437,7 +37418,7 @@ function pickBonus(c) {
     quiet(e);
   }
   /* v1.593 beam-lite in real dealer: whole-combination bonus when bass+hook+strings already present */
-  try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) {}
+  try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) { quiet(e); }
   /* v1.580 rewrite: written hook lines deal first */
   if (c.p === 'lead' && /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/.test(c.title || '')) x += 0.35;
   if (c.p === 'hstr' && /ANSWER|ECHO|STAB/.test(c.title || '')) x += 0.15;
@@ -39149,7 +39130,7 @@ function revDraw() {
     b.append(el('h2', '', 'REVIEW'), el('p', 'revcov', revCover(Q, R)));
     if (REV.item) return revItemView(b, say);
     const kinds = el('div', 'revchips');
-    REV_KINDS.filter(([k]) => !(simpleView() && k === 'all')).forEach(([k, n]) => { /* v1.544 SIMPLE: no dev ALL */
+    REV_KINDS.forEach(([k, n]) => { /* v1.544 SIMPLE: no dev ALL */
       const x = btn(n, () => {
         REV.kind = k;
         REV.pg = 0;
@@ -53859,7 +53840,7 @@ function mxKnobs(p) {
   return ['FILTER', 'GRIT', ['SPACE', 'ECHO']]
     .map(l => K.find(x => (Array.isArray(l) ? l.includes(x.l) : x.l === l)))
     .filter(Boolean)
-    .filter(k => !simpleView() || k.l === 'FILTER');
+    ;
 }
 /* the M of a part: in BUILD the part's own mute; in SONG the block that plays now */
 function mxMuted(p, song) {
@@ -54099,31 +54080,6 @@ function lab(t) {
   const l = el('label', '', t);
   return l;
 }
-/* SIMPLE / FULL, the same two buttons in SETTINGS and on the first page of the welcome */
-function viewSeg() {
-  const sg = el('div', 'seg');
-  [
-    ['full', 'FULL']
-  ].forEach(([k, l]) => {
-    const x = btn(l, () => {
-      setView(k);
-      [...sg.children].forEach(c => c.classList.toggle('on', c === x));
-      toast(
-        k === 'simple'
-          ? 'SIMPLE: one row of knobs and the main buttons per layer'
-          : 'FULL: every knob page and every button'
-      );
-      try {
-        if (S.wTweak) refreshWalk();
-      } catch (e) {
-        quiet(e);
-      }
-    });
-    if (VIEW === k) x.classList.add('on');
-    sg.append(x);
-  });
-  return sg;
-}
 function setSheet() {
   sheet(b => {
     const bv = el('span', 'val'),
@@ -54292,7 +54248,6 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       row(lab('BAND ENDING'), be),
-      row(lab('VIEW'), viewSeg()),
       adv,
       ...setInfo,
       row(
@@ -57326,7 +57281,6 @@ function tourSheet(i) {
       el('p', 'tourlead', s),
       el('p', '', p),
       /* v1.028 the first page asks how much of the app you want to see (it can be changed in SETTINGS at any time) */
-      ...(i === 0 ? [el('p', 'vlab', 'HOW MUCH DO YOU WANT TO SEE?'), viewSeg()] : []),
       row(
         ...(i < 2
           ? [
