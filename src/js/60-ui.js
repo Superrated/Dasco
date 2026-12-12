@@ -339,7 +339,7 @@ function refresh() {
   if (walk) refreshWalk();
   $('#bPlay').textContent = S.playing ? 'STOP' : 'PLAY';
   $('#bPlay').className = S.playing ? 'on' : 'gold';
-  modeChip(); /* v1.487 the tempo and key, with SIMPLE or FULL under them */
+  modeChip(); /* v1.487 the tempo and key over the settings button */
 
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   $('#fxopts').style.visibility = S.tab === 'fx' ? 'visible' : 'hidden';

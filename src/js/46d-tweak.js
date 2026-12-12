@@ -33,28 +33,7 @@ const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TON
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
   !!SND_SHAPE[p] || p === 'drums' || p === 'perc';
-/* v1.023 SIMPLE / FULL view. SIMPLE: one page of four knobs per layer (FILTER, the two main pattern knobs, LEVEL) and only the main chips.
-   FULL: everything. A first start opens in SIMPLE; anyone who used the app before keeps FULL. The switch is in SETTINGS */
-let VIEW = null;
-try {
-  VIEW =
-    localStorage.getItem('dd_view') || (localStorage.getItem('dd_tour') || navigator.webdriver ? 'full' : 'simple');
-} catch (e) {
-  VIEW = 'full';
-}
-function setView(v) {
-  VIEW = 'full';
-  if (typeof modeChip === 'function') setTimeout(modeChip, 0); /* v1.487 the chip under tempo and key follows */
-  if (typeof walkMixSync === 'function') setTimeout(walkMixSync, 0); /* v1.490 MIX is a FULL step */
-  try {
-    localStorage.setItem('dd_view', v);
-  } catch (e) {
-    quiet(e);
-  }
-}
-/* v1.319 the easy view never shows more than the full one: ANSWER is an extra (under ⋯ MORE in FULL), FOLLOWS stays only on bass and guitar
-   (Wim wants it always in sight there); hook and strings keep their everyday buttons */
-const SIMPLE_CHIPS = /RE-ROLL|NEW NOTES|HUM IT|FOLLOWS|STYLE|SOUND|AGAIN|FLOURISH|LENGTH/;
+/* v1.743 one FULL interface: the old two-view plumbing (VIEW/setView and the short chip list) is deleted */
 function knobsFor(p) {
   /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
@@ -1437,7 +1416,6 @@ function drawKnobs(p) {
   const grid = el('div', 'kgrid');
   knobsFor(p)
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
-    /* v1.492 PHASE 6: SIMPLE keeps FILTER, SWEEP and VINYL on the sample's SOUND page (RES, TYPE and PHASER are producer knobs) */
     .forEach(K => {
       const w = el('div', 'knob'),
         dial = el('div', 'dial'),

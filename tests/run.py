@@ -651,6 +651,27 @@ async def hook_space_fit_grown(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def card_tags_are_explicit(b, url):
+    """Batch 5: library cards carry explicit dealer tags (renaming cannot change
+    dealing) and the curation tags actually fire — they were dead while the rules
+    tested c.t, a field cards never had."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{const o={};
+      o.hookTagged=HOOK_LIB.every(H=>Array.isArray(H.tags));
+      o.spaceArp=hasTag({p:'lead',title:'SPACE ARP',tags:['hook-arp-win','hook-space-arp']},'hook-space-arp');
+      const gap=HOOK_LIB.find(H=>H.n==='GAP FILLER');
+      o.gapCull=!!gap&&gap.tags.includes('hook-cull-soft');
+      o.renamed=hasTag({p:'lead',title:'RENAMED',tags:gap?gap.tags:[]},'hook-cull-soft');
+      o.fallback=hasTag({p:'lead',title:'FRENCH CHOP'},'hook-cull-hard');
+      o.bassTags=Object.keys(BASS_NAMES).every(st=>Array.isArray(BASS_TAGS[st]));
+      o.strTags=Object.keys(STR_NAMES).every(st=>Array.isArray(STR_TAGS[st]));
+      o.vibeTags=VIBES.every(v=>Array.isArray(VIBE_TAGS[v.n]));
+      o.gtrTags=GTR_TAGS.length===GTR_NAMES.length;
+      return o}''')
+    check(all(r.values()), f"explicit card tags: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def parts_play_in_different_places(b, url):
     """v1.004 (checked against how disco records are arranged): string chords move above the guitar, a string hit waits when the hook plays a note
     in its register, a ringing guitar chord turns into a chop where the chords stab, the chord knobs reach all 4 bars, and a pushed chord card

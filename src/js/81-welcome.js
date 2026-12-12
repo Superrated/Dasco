@@ -95,12 +95,12 @@ function saveBtnDraw() {
   b.classList.toggle('saved', ok);
   b.title = ok ? 'Saved in MY GROOVES as "' + S.loopName + '"' : 'Save this groove';
 }
-/* the mode under the tempo and key */
+/* the tempo and key on the settings button */
 function modeChip() {
   const b = $('#bSet');
   if (!b) return;
   b.textContent = '';
-  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()), el('small', 'bsmode', ''));
+  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()));
 }
 
 /* ---- WELCOME ---- */
@@ -130,7 +130,6 @@ function welcomeShow() {
   };
   const go = btn('START ▸', () => done(), 'gold wlgo');
   const done = then => {
-    setView('full');
     tourDone();
     W.remove();
     cancelAnimationFrame(raf);

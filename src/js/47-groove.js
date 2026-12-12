@@ -168,6 +168,7 @@ function bassCard(g, used) {
     snd,
     f: { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
     title: H.n,
+    tags: H.tags || [],
     sub: (H.r || 'riff').toLowerCase() + ' · ' + H.d + ' · ' + (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1]
   };
 }
@@ -336,44 +337,76 @@ const dealSounding = (notes, pat) => {
    rhythm (a guitar or string card that plays on the bass's 16ths fits less), and the band's busyness (a busy groove gets calmer cards,
    a sparse one livelier ones) */
 /* Card tags: dealer scoring reads explicit tags, not card titles, so renaming a card cannot
-   silently change dealing. Tags are derived once per card from the title/sub it was dealt with
-   (the old title-regex rules, kept in one table) and cached on the card. New cards should set
-   c.tags directly; derivation is the fallback for library cards. */
+   silently change dealing. Library cards carry their tags (HOOK_TAGS in 21-hook-library.js,
+   BASS/GTR/STR/VIBE/MEM_TAGS in 46a-cards.js, generated once from the old title rules);
+   TAG_RULES below is only the fallback for cards without tags (your own, generated ones).
+   v1.743 BUG FIX: the rules used to test c.t, a field cards never had, so every 't' rule was
+   dead — the hook cull, SPACE ARP demotion and the bass/strings/keys curation bonuses had
+   not fired since v1.729 (the hook-cull ones never fired at all). The fallback now tests the
+   title, and the explicit tables carry the intended tags, so curation scores as written. */
+/* the three hook-cull lists, shared: soft (26) and mid (69) are disjoint, hard is both plus the extras */
+const HOOK_CULL_SOFT = [
+  'FRENCH CHOP', 'BRASS FALL', 'DUB STAB', 'ORGAN STABS', 'PARTY HITS', 'HORN SHOTS', 'GRIT LINE', 'SKIP RIFF',
+  'BELL ARP', 'SOARING LINE', 'GLIDE LINE', 'BRASS LINE', 'TALK BACK', 'GAP FILLER', 'SHOUT BACK', 'STRING THEME',
+  'SUNNY TUNE', 'NIGHT MELODY', 'ITALO MELODY', 'OCTAVE LICK', 'BLUES GRACE', 'GLISS DROP', 'SEVENTH SWING',
+  'LONG RISE', 'SLOW SIGH', 'QUESTION ANSWER'
+];
+
+const HOOK_CULL_MID = [
+  'SUNDAY BEST', 'STARLIGHT', 'ONE-TWO ANSWER', 'SLOW SIGNAL', 'PUSHED THIRDS', 'DOTTED SPACE', 'WHISTLE TUNE',
+  'CHOP IT', 'OCTAVE HICCUP', 'STAMMER', 'GLASS RAIN', 'ROLL AND HOLD', 'BASS SHADOW', 'ONE NOTE PUSH', 'MOTIF TWO',
+  'MOTIF THREE', 'AND OF FOUR', 'PUSH RIFF', 'PUSHED STAB', 'IN THE GAPS', 'TRESILLO', 'OCTAVE PICKUP', 'SEQUENCE',
+  'ANTICIPATED ONE', 'OCTAVE ANSWER', 'BASS TWINKLE', 'BASS ECHO', 'PHILLY LINE', 'MIRROR BALL', 'VELVET ROPE',
+  'SATIN STAIRS', 'CHAMPAGNE$', 'LAST DANCE', 'WARM RIFF', 'BRASS SWELL', 'SLOW RIDE', 'BASS HARMONY', 'FILTER LOOP',
+  'MEMORY PIANO', 'FRENCH TOUCH', 'CLUB STAIRS', 'DISCO FILTER', 'LOFT', 'SALS', 'MUTANT', 'NIGHT BUS', 'VELVET',
+  'CHAMPAGNE', 'DISCO STAIRS', 'STRING ANSWER', 'BASS CALL BACK', 'HOUSE MEMORY', 'CLUB ANSWER', 'PHILLY',
+  'UNDERGROUND', 'MIRROR ANSWER', 'SATIN ANSWER', 'GROOVE ANSWER', 'HOOK STAIRS', 'SING BACK', 'CALL HOME',
+  'DISCO ANSWER', 'NIGHT ANSWER', 'NIGHT LINE', 'DISCO LINE', 'STRING LINE', 'HOUSE LINE', 'FRENCH LINE',
+  'CLUB LINE'
+];
+
+const HOOK_CULL_EXTRA = [
+  'ONE-TWO', 'ANTICIPATED', 'PUSHED HITS', 'FUNK RIFF', 'BASS ANSWER', 'SPACE LEAD', 'HEY CALL', 'DISCO HOOK',
+  'PUSH STAB', 'BLEEP PAIRS', 'AFTER THE BEAT', 'THREE-NOTE', 'MONTUNO', 'ONE NOTE GALLOP', 'MOTIF ONE',
+  'ANTICIPATE$', 'UPSTAIRS'
+];
+const rxOf = list => new RegExp(list.join('|'));
 const TAG_RULES = [
-  ['str-classic', 't', /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/],
-  ['bass-melodic', 't', /STRUT|FUNK|OCTAVE|AFTER THE KICK/],
-  ['gtr-scratch', 't', /SCRATCH|TIGHT 16THS|CHOP LINE/],
-  ['bass-rhythm', 't', /STRUT|FUNK|OCTAVE|AFTER/],
-  ['str-counter', 't', /COUNTER|HOLDS/],
-  ['bass-written', 't', /STRUT|FUNK|OCTAVE|WALKING|AFTER/],
-  ['keys-piano', 't', /PIANO|MEMORY|STATEMENT|GOSPEL/],
-  ['keys-pad', 't', /CHOIR|PAD/],
-  ['gtr-ring', 't', /RING|LAZY|THIRDS|POPS/],
-  ['bass-sparse', 't', /ONE|PUMP|HOLD/],
-  ['hook-cull-hard', 't', /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER|SUNDAY BEST|STARLIGHT|ONE-TWO|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE|PUSHED HITS|FUNK RIFF|BASS ANSWER|SPACE LEAD|HEY CALL|DISCO HOOK|PUSH STAB|BLEEP PAIRS|AFTER THE BEAT|THREE-NOTE|MONTUNO|ONE NOTE GALLOP|MOTIF ONE|ANTICIPATE$|UPSTAIRS/],
-  ['hook-cull', 't', /SUNDAY BEST|STARLIGHT|ONE-TWO ANSWER|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED ONE|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|CHAMPAGNE$|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE/],
-  ['hook-winner', 't', /GOSPEL ROLLS|ITALO TRIPLETS|GAP CHOP|MOTIF FOUR|REPEAT AND LEAP|HIGH SHADOW/],
-  ['hook-cull-soft', 't', /FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|GAP FILLER|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER/],
-  ['hook-arp-win', 't', /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/],
-  ['hook-space-arp', 't', /SPACE ARP/],
-  ['bass-tight-funk', 't', /TIGHT FUNK/],
-  ['hook-written', 't', /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/],
-  ['str-answer', 't', /ANSWER|ECHO|STAB/],
-  ['str-big-four', 't', /HELD OCTAVES|^SWELL$|SWELL \+ DROP|SLOW BLOOM/],
-  ['house-bass', 't', /OFFBEAT|AFTER THE KICK|OCTAVE/],
-  ['house-keys', 't', /MEMORY|PIANO|STAB/],
-  ['house-str', 't', /STAB/],
-  ['house-hook', 't', /STAB|CALL|MOTIF/],
+  ['str-classic', 'title', /SWELL|STAB|HELD|SLOW BLOOM|HIGH HELD/],
+  ['bass-melodic', 'title', /STRUT|FUNK|OCTAVE|AFTER THE KICK/],
+  ['gtr-scratch', 'title', /SCRATCH|TIGHT 16THS|CHOP LINE/],
+  ['bass-rhythm', 'title', /STRUT|FUNK|OCTAVE|AFTER/],
+  ['str-counter', 'title', /COUNTER|HOLDS/],
+  ['bass-written', 'title', /STRUT|FUNK|OCTAVE|WALKING|AFTER/],
+  ['keys-piano', 'title', /PIANO|MEMORY|STATEMENT|GOSPEL/],
+  ['keys-pad', 'title', /CHOIR|PAD/],
+  ['gtr-ring', 'title', /RING|LAZY|THIRDS|POPS/],
+  ['bass-sparse', 'title', /ONE|PUMP|HOLD/],
+  ['hook-cull-hard', 'title', rxOf([...HOOK_CULL_SOFT.filter(x => x !== 'GAP FILLER'), ...HOOK_CULL_MID, ...HOOK_CULL_EXTRA])],
+  ['hook-cull', 'title', rxOf(HOOK_CULL_MID)],
+  ['hook-winner', 'title', /GOSPEL ROLLS|ITALO TRIPLETS|GAP CHOP|MOTIF FOUR|REPEAT AND LEAP|HIGH SHADOW/],
+  ['hook-cull-soft', 'title', rxOf(HOOK_CULL_SOFT)],
+  ['hook-arp-win', 'title', /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/],
+  ['hook-space-arp', 'title', /SPACE ARP/],
+  ['bass-tight-funk', 'title', /TIGHT FUNK/],
+  ['hook-written', 'title', /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/],
+  ['str-answer', 'title', /ANSWER|ECHO|STAB/],
+  ['str-big-four', 'title', /HELD OCTAVES|^SWELL$|SWELL \+ DROP|SLOW BLOOM/],
+  ['house-bass', 'title', /OFFBEAT|AFTER THE KICK|OCTAVE/],
+  ['house-keys', 'title', /MEMORY|PIANO|STAB/],
+  ['house-str', 'title', /STAB/],
+  ['house-hook', 'title', /STAB|CALL|MOTIF/],
   ['keys-funk', 'titlesub', /CLAV|WURLI|FUNK|CALL AND REST/],
   ['str-stab-echo', 'exact', 'STAB + ECHO'],
-  ['str-slow-bloom', 'exact', 'SLOW BLOOM'],
+  ['str-slow-bloom', 'exact', 'SLOW BLOOM']
 ];
 function cardTags(c) {
   if (c._tags) return c._tags;
-  const tags = new Set(c.tags || []);
+  if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags));
+  const tags = new Set();
   if (typeof HOOK_FRESH !== 'undefined' && HOOK_FRESH.includes(c.title)) tags.add('hook-fresh');
   for (const [tag, field, re] of TAG_RULES) {
-    const v = field === 't' ? c.t || '' : field === 'titlesub' ? (c.title || '') + (c.sub || '') : c.title || '';
+    const v = field === 'titlesub' ? (c.title || '') + (c.sub || '') : c.title || '';
     if (field === 'exact' ? v === re : re.test(v)) tags.add(tag);
   }
   return (c._tags = tags);
@@ -914,6 +947,7 @@ function dealFit(p) {
       snd,
       f: { fromBass: kind },
       title: { double: 'DOUBLES THE BASS', chops: 'BASS CHOPS', hold: 'HOLDS THE BASS' }[kind],
+      tags: kind === 'hold' ? ['str-counter'] : [],
       sub:
         {
           double: 'your bassline up high, note for note',

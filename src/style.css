@@ -6646,12 +6646,6 @@ header #bMenu {
   justify-content: center;
   line-height: 1.05;
 }
-#bSet .bsmode {
-  font-size: var(--t-xs);
-  letter-spacing: 0.1em;
-  color: var(--cyan);
-  font-weight: 800;
-}
 button.danger {
   border-color: var(--red);
   color: var(--red);
@@ -6732,28 +6726,6 @@ button.danger.libsure {
   min-height: 60px;
   font-size: 18px;
   margin-top: 6px;
-}
-.mixerbox .mixer.mxsimple {
-  grid-template-columns: 76px repeat(2, minmax(0, 1fr));
-}
-.sndbox .sndgrid.sndeasy {
-  grid-template-columns: 1fr 1fr;
-}
-.sndbox .sndgrid.sndeasy button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 2px;
-  min-height: 52px;
-  text-align: left;
-  padding: 6px 10px;
-}
-.sndbox .sndd {
-  font-size: var(--t-xs);
-  text-transform: none;
-  opacity: 0.8;
-  letter-spacing: 0;
 }
 /* v1.490 the one mixer */
 .mxboard {

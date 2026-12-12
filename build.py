@@ -10,12 +10,102 @@
 
 Output: dist/index.html (+ dist/mi-worklet.js as a fallback file).
 
+v1.743 payload: comments, blank lines and indentation are stripped from the
+OUTPUT only (app JS, CSS, worklet); source keeps its history comments.
+Vendor code is untouched (licence headers). The stripper is a small tokenizer:
+strings, template literals and regex literals pass through byte for byte.
+
   python3 build.py          build
   python3 build.py --bump   raise the version by .001, then build (once per publish)
 """
 import os,re,glob,sys,base64
 here=os.path.dirname(os.path.abspath(__file__))
 rd=lambda *p:open(os.path.join(here,*p)).read()
+KEYWORDS = {'return','typeof','case','delete','void','in','of','instanceof','new','yield','await','else','do'}
+def strip_js(s):
+    out=[]; i=0; n=len(s); last='start'; tpl=[]; line_start=True
+    def emit(t):
+        nonlocal line_start
+        out.append(t)
+        if t: line_start = t.endswith('\n')
+    while i<n:
+        c=s[i]
+        if tpl and tpl[-1]=='tpl':
+            if c=='\\': emit(s[i:i+2]); i+=2; continue
+            if c=='`': emit(c); i+=1; tpl.pop(); last='value'; continue
+            if c=='$' and i+1<n and s[i+1]=='{': emit('${'); i+=2; tpl.append(0); last='op'; continue
+            emit(c); i+=1; continue
+        if c in ' \t\r':
+            if not line_start: emit(c)
+            i+=1; continue
+        if c=='\n':
+            if out and not out[-1].endswith('\n'): emit('\n')
+            i+=1; continue
+        if c=='/' and i+1<n and s[i+1]=='/':
+            j=s.find('\n',i); i=n if j<0 else j; continue
+        if c=='/' and i+1<n and s[i+1]=='*':
+            j=s.find('*/',i+2); j=n-2 if j<0 else j
+            if '\n' in s[i:j+2] and out and not out[-1].endswith('\n'): emit('\n')
+            elif not line_start: emit(' ')
+            i=j+2; continue
+        if c in '\'"':
+            j=i+1
+            while j<n:
+                if s[j]=='\\': j+=2; continue
+                if s[j]==c: j+=1; break
+                if s[j]=='\n': break
+                j+=1
+            emit(s[i:j]); i=j; last='value'; continue
+        if c=='`': emit(c); i+=1; tpl.append('tpl'); continue
+        if c=='/' and last!='value':
+            j=i+1; cls=False
+            while j<n:
+                ch=s[j]
+                if ch=='\\': j+=2; continue
+                if ch=='[': cls=True
+                elif ch==']': cls=False
+                elif ch=='/' and not cls: j+=1; break
+                elif ch=='\n': break
+                j+=1
+            while j<n and s[j].isalpha(): j+=1
+            emit(s[i:j]); i=j; last='value'; continue
+        if c=='{':
+            if tpl and isinstance(tpl[-1],int): tpl[-1]+=1
+            emit(c); i+=1; last='op'; continue
+        if c=='}':
+            if tpl and isinstance(tpl[-1],int):
+                if tpl[-1]==0: tpl.pop(); emit(c); i+=1; continue
+                tpl[-1]-=1
+            emit(c); i+=1; last='op'; continue
+        if c.isalnum() or c in '_$':
+            j=i
+            while j<n and (s[j].isalnum() or s[j] in '_$'): j+=1
+            w=s[i:j]; emit(w); i=j; last='op' if w in KEYWORDS else 'value'; continue
+        emit(c); i+=1; last='value' if c in ')]' else 'op'
+    return ''.join(out)
+def strip_css(s):
+    out=[]; i=0; n=len(s); line_start=True
+    while i<n:
+        c=s[i]
+        if c=='/' and i+1<n and s[i+1]=='*':
+            j=s.find('*/',i+2); j=n-2 if j<0 else j
+            if '\n' in s[i:j+2] and out and not out[-1].endswith('\n'): out.append('\n'); line_start=True
+            i=j+2; continue
+        if c in '\'"':
+            j=i+1
+            while j<n:
+                if s[j]=='\\': j+=2; continue
+                if s[j]==c: j+=1; break
+                j+=1
+            out.append(s[i:j]); line_start=False; i=j; continue
+        if c in ' \t\r':
+            if not line_start: out.append(c)
+            i+=1; continue
+        if c=='\n':
+            if out and not out[-1].endswith('\n'): out.append('\n'); line_start=True
+            i+=1; continue
+        out.append(c); line_start=False; i+=1
+    return ''.join(out)
 # --bump: the version goes up by .001 (do this once for every publish). It lives in src/js/00-core.js as VERSION='1.001'
 if '--bump' in sys.argv:
   cp=os.path.join(here,'src','js','00-core.js');c=open(cp).read();m=re.search(r"VERSION\s*=\s*'(\d+)\.(\d+)'",c)
@@ -23,11 +113,11 @@ if '--bump' in sys.argv:
 # the fonts travel inside the page (src/fonts/*.woff2, SIL Open Font License), so it looks the same offline and inside Claude
 FONTS=[('Barlow Condensed',500,'barlow-condensed-latin-500-normal.woff2'),('Barlow Condensed',600,'barlow-condensed-latin-600-normal.woff2'),('Barlow Condensed',700,'barlow-condensed-latin-700-normal.woff2'),('Shrikhand',400,'shrikhand-latin-400-normal.woff2')]
 fontcss=''.join("@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}\n"%(f,wt,base64.b64encode(open(os.path.join(here,'src','fonts',fn),'rb').read()).decode()) for f,wt,fn in FONTS)
-w=rd('mi-worklet.js').replace('__SVF_SHIFT__',rd('svf_shift.txt').strip())
+w=strip_js(rd('mi-worklet.js').replace('__SVF_SHIFT__',rd('svf_shift.txt').strip()))
 # third-party code (src/vendor, each file keeps its own licence header) goes first, untouched
 js=''.join('/* ===== vendor/'+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','vendor','*.js'))))
-js+=''.join('/* ===== '+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','js','*.js'))))
-h=rd('src','shell.html').replace('/*@CSS*/',fontcss+rd('src','style.css')).replace('/*@JS*/',js)
+js+=''.join(strip_js(open(f).read())+'\n' for f in sorted(glob.glob(os.path.join(here,'src','js','*.js'))))
+h=rd('src','shell.html').replace('/*@CSS*/',fontcss+strip_css(rd('src','style.css'))).replace('/*@JS*/',js)
 h=h.replace('<!--MI-START--><script type="text/plain" id="mi-src"></script><!--MI-END-->','<script type="text/plain" id="mi-src">\n'+w+'\n</script>')
 os.makedirs(os.path.join(here,'dist'),exist_ok=True)
 open(os.path.join(here,'dist','index.html'),'w').write(h)

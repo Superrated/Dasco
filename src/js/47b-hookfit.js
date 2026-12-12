@@ -501,6 +501,7 @@ function grownCard(used) {
     snd,
     f: { kind: 'riff', grown: 1, grownFlav: flav, hookEv: grownEv(Math.random, flav), kn: { echo: 0.2 } },
     title: 'GROWN',
+    tags: [],
     sub: grownSub(flav, nm)
   };
 }

@@ -5,24 +5,8 @@
 /* v1.438 the FEEL step is gone: the drummer (DRUMMER on the DRUMS step) sets the feel */
 /* v1.459 Wim: the SONG PACK step moved to SONG mode (its taster played over the groove, right where the song starts): pick the pack there */
 /* v1.460 STYLE (the Sound World with tempo, key and scale) replaces the TEMPO and KEY steps */
-const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample'];
-/* v1.490 FULL ends with an 11th step, MIX (the one mixer, 60b-mixer.js); SIMPLE keeps ten (its levels come from the cards) */
-function walkMixSync() {
-  const want = true,
-    has = WALK[WALK.length - 1] === 'mix';
-  if (want === has) return;
-  if (want) WALK.push('mix');
-  else {
-    if (S.walk && S.walk.step >= WALK.length - 1) S.walk.step = WALK.length - 2;
-    WALK.pop();
-  }
-  try {
-    if ($('#wsteps') && $('#wsteps').children.length) stepsBuild();
-    if (S.mode === 'walk') refreshWalk();
-  } catch (e) {
-    quiet(e);
-  }
-}
+const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'mix'];
+/* v1.490 the walk ends with an 11th step, MIX (the one mixer, 60b-mixer.js) */
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort = i => {
   const n = chordName(i),
@@ -181,6 +165,7 @@ function memCard() {
     f: { chords: m.c.slice(), rate: 1, own: m.own, par: !m.np },
     dens: 0.55,
     title: m.n,
+    tags: MEM_TAGS[m.n] || [],
     sub: m.s + (m.np ? ' · ' : ' · chord memory · ') + nm,
     mem: 1
   };
@@ -380,6 +365,204 @@ const STR_NAMES = {
   violinrise: 'violin rise', celloanswer: 'cello answer', offentry: 'offbeat entry', contrary: 'contrary motion',
   loftstab: 'loft stab', salsoul: 'salsoul', mutant: 'mutant', chopped: 'chopped', longfirst: 'long first',
   borrowed: 'borrowed', answerfall: 'answer fall', tremanswer: 'tremolo answer'
+};
+/* v1.743 explicit dealer tags per bass style */
+const BASS_TAGS = {
+  'chic': ['bass-melodic', 'bass-rhythm', 'bass-written'],
+  'funk': ['bass-melodic', 'bass-rhythm', 'bass-written', 'bass-tight-funk', 'keys-funk'],
+  'italo': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  'octave': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  'one': ['bass-sparse'],
+  'moog': ['hook-cull-hard', 'hook-cull'],
+  'offbeat': ['hook-written', 'house-bass'],
+  'after': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  'smooth': ['bass-written'],
+  'dub': ['bass-sparse'],
+  'held': [],
+  'evolve': [],
+  'bounce': ['hook-written'],
+  'pulse': ['bass-sparse'],
+};
+/* v1.743 explicit dealer tags per guitar pattern (same order as GTR_NAMES) */
+const GTR_TAGS = [
+  ['gtr-scratch'],
+  ['gtr-ring'],
+  ['gtr-scratch'],
+  ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  ['bass-sparse'],
+  ['gtr-ring'],
+  ['gtr-scratch'],
+  [],
+  ['gtr-ring', 'house-bass'],
+  ['gtr-scratch'],
+  [],
+  [],
+  ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  [],
+  ['gtr-ring'],
+  [],
+  [],
+  ['house-bass'],
+  [],
+  ['bass-melodic', 'bass-rhythm', 'bass-written'],
+  ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook', 'keys-funk'],
+  [],
+  ['gtr-ring'],
+  ['gtr-scratch'],
+  ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  [],
+];
+/* v1.743 explicit dealer tags per guitar line */
+const GTR_LINE_TAGS = {
+  'OCTAVE PLUCK': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  'RIFF UP': [],
+  'FUNK PICK': ['bass-melodic', 'bass-rhythm', 'bass-written', 'keys-funk'],
+  'ANSWER LINE': ['str-answer'],
+  'PEDAL 16THS': [],
+  'SKIP & POP': [],
+  'PUSH & ANSWER': ['str-answer'],
+  'LAZY THIRDS': ['gtr-ring'],
+};
+/* v1.743 explicit dealer tags per string style */
+const STR_TAGS = {
+  'swell': ['str-classic', 'str-big-four'],
+  'stab': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook', 'str-stab-echo'],
+  'offbeat': ['house-bass'],
+  'trem': [],
+  'ost': [],
+  'line': [],
+  'falls': [],
+  'held': ['str-classic', 'bass-melodic', 'bass-rhythm', 'bass-written', 'str-big-four', 'house-bass'],
+  'susrep': ['str-classic'],
+  'bloom': ['str-classic', 'str-big-four', 'str-slow-bloom'],
+  'pushed': ['hook-cull-hard'],
+  'dotted': [],
+  'clave': ['keys-funk'],
+  'answer': ['str-answer'],
+  'climb': [],
+  'descend': [],
+  'octpulse': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  'tremrise': [],
+  'tremgate': [],
+  'rain': [],
+  'offfalls': ['house-bass'],
+  'swellhit': ['str-classic'],
+  'fastost': [],
+  'slowost': [],
+  'twostabs': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  'roll': ['bass-sparse'],
+  'runs': [],
+  'swelldrop': ['str-classic', 'str-big-four'],
+  'counter': ['str-counter'],
+  'quarter': [],
+  'discooct': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  'pedal': [],
+  'callswell': ['str-classic', 'house-hook'],
+  'soar': ['bass-melodic', 'bass-rhythm', 'bass-written', 'gtr-ring', 'house-bass'],
+  'octanswer': ['bass-melodic', 'bass-rhythm', 'bass-written', 'hook-cull-hard', 'hook-cull', 'str-answer', 'house-bass'],
+  'highhold': ['str-classic'],
+  'octwalk': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  'glidepad': ['keys-pad'],
+  'countermel': ['str-counter'],
+  'pizzost': [],
+  'phraseruns': [],
+  'violinrise': [],
+  'celloanswer': ['str-answer'],
+  'offentry': ['house-bass'],
+  'contrary': [],
+  'loftstab': ['str-classic', 'hook-cull-hard', 'hook-cull', 'hook-written', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  'salsoul': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'mutant': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'chopped': [],
+  'longfirst': [],
+  'borrowed': [],
+  'answerfall': ['str-answer'],
+  'tremanswer': ['str-answer'],
+};
+/* v1.743 explicit dealer tags per progression (see HOOK_TAGS in 21-hook-library.js) */
+const VIBE_TAGS = {
+  'MOODY': [],
+  'SUNNY DORIAN': [],
+  'ITALO DRAMA': [],
+  'DEEP GROOVE': [],
+  'ONE-CHORD TRANCE': ['bass-sparse'],
+  'CITY NIGHTS': [],
+  'LATE NIGHT': [],
+  'SPACE LIFT': [],
+  'UPLIFT': [],
+  'FRENCH FILTER': ['hook-written'],
+  'MIDNIGHT DRIVE': [],
+  'GOSPEL LIFT': ['keys-piano'],
+  'NEON': [],
+  'SLOW BURN': [],
+  'ROOFTOP': [],
+  'BOOGIE': [],
+  'COSMIC': [],
+  'UPTOWN': [],
+  'DREAMER': [],
+  'TENSION': [],
+  'DORIAN STRUT': ['bass-melodic', 'bass-rhythm', 'bass-written'],
+  'SUS CHORUS': [],
+  'MINOR TO MAJOR': [],
+  'SUNSET LOOP': [],
+  'COSMIC SIXTH': [],
+  'PEDAL DEEP': [],
+  'SOUL TURN': [],
+  'TWO-FIVE': [],
+  'SUS FLOAT': [],
+  'VOYAGE': [],
+  'MIDNIGHT SOUL': [],
+  'STAR GLOW': [],
+  'GOSPEL WALK': ['keys-piano'],
+  'CINEMA': [],
+  'BOOGIE TURN': [],
+  'DRAMA LIFT': [],
+  'ITALO STAIRS': [],
+  'MIDNIGHT RUN': [],
+  'SOUL TURNAROUND': [],
+  'PHILLY CIRCLE': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'CHURCH STEPS': [],
+  'RISE UP': [],
+  'SUNRISE': [],
+  'BORROWED SUN': [],
+  'SUS RESOLVE': [],
+  'DESCENDING': [],
+  'SOUL CLIMB': [],
+  'DORIAN TURN': [],
+  'LOFT PEDAL': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'MUTANT WALK': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'SALSOUL TURN': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'UNDERGROUND': ['hook-cull-hard', 'hook-cull'],
+  'BASSLINE FIRST': [],
+  'NIGHT BUS': ['hook-cull-hard', 'hook-cull'],
+  'FUNKY KEYS': ['bass-melodic', 'bass-rhythm', 'bass-written', 'keys-funk'],
+  'CLAV STRUT': ['bass-melodic', 'bass-rhythm', 'bass-written', 'keys-funk'],
+  'HOUSE PIANO': ['keys-piano', 'hook-written', 'house-keys'],
+  'PHILLY FALL': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'GOSPEL PULL': ['keys-piano'],
+  'FIFTHS HOME': [],
+  'HALF-DIM TURN': [],
+  'SUNDAY SHUTTLE': [],
+  'TRIAD SHUTTLE': [],
+  'SIX SHUTTLE': [],
+  'MAJOR SHUTTLE': [],
+  'HOUSE HOLD': ['bass-sparse', 'hook-written'],
+  'DORIAN HOLD': ['bass-sparse'],
+  'DESCENDING BASS': [],
+  'BOOGIE THIRTEEN': [],
+};
+/* v1.743 explicit dealer tags per chord-memory card */
+const MEM_TAGS = {
+  'MEMORY STAB': ['str-classic', 'keys-piano', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  'ORGAN MEMORY': ['keys-piano', 'house-keys'],
+  'FRENCH SLIDE': ['hook-written'],
+  'PUSHED MEMORY': ['keys-piano', 'house-keys'],
+  'DEEP MEMORY': ['keys-piano', 'house-keys'],
+  'BRASS MEMORY': ['keys-piano', 'house-keys'],
+  'PIANO HOUSE': ['keys-piano', 'hook-written', 'house-keys'],
+  'STRING STABS': ['str-classic', 'gtr-ring', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  'PIANO ANTHEM': ['keys-piano', 'house-keys'],
+  'DEEP BREATH': [],
 };
 
 /* ---------- cards ---------- */
@@ -703,6 +886,7 @@ function card(p, free) {
     if (lng) art[0] = 'evolving';
     c.dens = 0.6;
     c.title = BASS_NAMES[st] + (n > 1 ? ' ' + (c.f.line + 1) : '');
+    c.tags = BASS_TAGS[st] || [];
     c.sub = sn(c.snd) + ' · ' + art[0];
   } else if (p === 'keys') {
     const v = vibePick(),
@@ -771,6 +955,8 @@ function card(p, free) {
         .join(' · ');
     }
     c.title = v.n;
+    /* keys-funk also follows the sound (a clav/wurli card is funky whatever the progression is called) */
+    c.tags = [...(VIBE_TAGS[v.n] || []), ...(['clav', 'fmclav', 'wurli'].includes(c.snd) ? ['keys-funk'] : [])];
     c.sub = v.s + ' · ' + sn(c.snd) + (c.f.tags ? ' · ' + c.f.tags : '');
   } else if (p === 'chank') {
     if (Math.random() < 0.25) {
@@ -778,12 +964,14 @@ function card(p, free) {
       c.f = { line: l };
       c.dens = 0.7;
       c.title = GTR_LINES[l].n;
+      c.tags = GTR_LINE_TAGS[c.title] || [];
       c.sub = 'single notes · ' + sn(c.snd);
     } else {
       const g = dealIdx(GTR_LIB.length, GTR_SKIP);
       c.f = { g };
       c.dens = 0.7;
       c.title = GTR_NAMES[g];
+      c.tags = GTR_TAGS[g] || [];
       c.sub = sn(c.snd);
     }
   } else if (p === 'perc') {
@@ -887,12 +1075,14 @@ function card(p, free) {
       )
         c.snd = rnd(['glasskeys', 'junopoly', 'dxbell', 'tapekeys', 'kalimba', 'pluckbell']);
       c.title = H.n;
+      c.tags = H.tags || [];
       c.sub = (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d + ' · ' + sn(c.snd);
     } else {
       c.f = { kind: k };
       c.dens = k === 'acid' ? 0.12 : 0.3;
       c.snd = hkMap(k === 'arp' ? rnd(['juno', 'pluck', 'bell']) : 'square');
       /* the sound's own name on the card, not its old id */ c.title = k === 'arp' ? 'SPACE ARP' : 'ACID LINE';
+      c.tags = k === 'arp' ? ['hook-arp-win', 'hook-space-arp'] : [];
       c.sub = (k === 'arp' ? 'rolling chord notes' : 'squelchy 303-style line') + ' · ' + sn(c.snd);
     }
   } else if (p === 'hstr') {
@@ -913,6 +1103,7 @@ function card(p, free) {
     /* the pedal line is doubled in octaves */ c.dens = 0.5;
     /* v1.0: the move is the title (it is what the picture shows), the sound is the small print, like the other parts */ c.title =
       STR_NAMES[st].toUpperCase();
+    c.tags = STR_TAGS[st] || [];
     c.sub = sn(c.snd);
   }
   return c;

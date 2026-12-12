@@ -57,18 +57,6 @@ function setSheet() {
       setTempoNodes();
       saveSoon();
     };
-    const pr = el('input');
-    pr.type = 'range';
-    pr.id = 'pumpR';
-    pr.min = 0;
-    pr.max = 100;
-    pr.value = Math.round(S.pump * 100);
-    pr.addEventListener('input', () => {
-      S.pump = pr.value / 100;
-      saveSoon();
-    });
-    const pl = lab('ALL PUMP');
-    pl.htmlFor = 'pumpR';
     const swv = el('span', 'val'),
       swu = () => {
         swv.textContent = kSwing(swing());
@@ -88,32 +76,6 @@ function setSheet() {
     const ll = lab('SWING');
     ll.htmlFor = 'swingR';
     swu();
-    const gr = el('input');
-    gr.type = 'range';
-    gr.id = 'gritR';
-    gr.min = 0;
-    gr.max = 100;
-    gr.value = Math.round(S.grit * 100);
-    gr.addEventListener('input', () => {
-      S.grit = gr.value / 100;
-      setGrit();
-      saveSoon();
-    });
-    const gl = lab('ALL GRIT');
-    gl.htmlFor = 'gritR';
-    const vi = el('input');
-    vi.type = 'range';
-    vi.id = 'vintR';
-    vi.min = 0;
-    vi.max = 100;
-    vi.value = Math.round(vint() * 100);
-    vi.addEventListener('input', () => {
-      S.vint = vi.value / 100;
-      if (ctx) vinylLevel();
-      saveSoon();
-    });
-    const vl = lab('VINTAGE');
-    vl.htmlFor = 'vintR';
     const eng = el('div', 'seg');
     /* v1.312 engines (40-audio.js ecoFx): RICH and LIGHT (every voice, lighter effects). Exports always render with the full engine.
        v1.427 LIGHTEST (no Mutable Instruments voices) is gone: it changed the sound a lot for little; a phone that had it plays LIGHT */
@@ -217,6 +179,7 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       row(lab('BAND ENDING'), be),
+      el('p', 'minehint', 'How the band ends every 8th bar: a turnaround pull, bass and hook walking up together, or nothing.'),
       adv,
       ...setInfo,
       row(
