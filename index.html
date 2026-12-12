@@ -9958,7 +9958,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 /* ===== 00-core.js ===== */
 'use strict';
-const VERSION = '1.734';
+const VERSION = '1.735';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -17573,7 +17573,8 @@ function pickBlock(k) {
 /* ---------- SONG PACKS (v1.0 rework) ----------
    The last card pick of the walk. A pack is one coherent song recipe for one style: every transition of the same kind
    sounds the same all song long, and the biggest version is kept for the way into the PEAK.
-   - era, pump, swing: the style's sounds and feel (only used where you have not chosen your own). A pack never changes the tempo: that is yours, from the TEMPO step
+   - era, pump, swing: the style's sounds and feel (only used where you have not chosen your own). Tempo is yours: a pack pick
+     only nudges it a tad (max 4 BPM) toward the pack's range, and never if you set it by hand (bpmSet)
    - fill:  [block-end fill, mid-block fill]      fillRate: how many of the planned fills actually play
    - build: [the normal build-up, the big one into the PEAK]     drop: [normal landing, the big landing]
    - down:  [into the BREAK, into the OUTRO]      mid: the one way the beat breathes inside a repeated block
@@ -17617,7 +17618,8 @@ const FORMS = [
   ['hypnotic', 'HYPNOTIC', 'long, slow-moving grooves, French-house style'],
   ['djcut', 'DJ CUT', 'the long version: about 12 minutes at club tempo']
 ];
-const formOf = () => (SONG_FORMS[S.form] ? S.form : 'classic');
+/* Wim: a song starts as a radio edit unless you chose a length (this session or saved with the groove) */
+const formOf = () => (SONG_FORMS[S.form] ? S.form : 'radio');
 const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
   return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
@@ -19319,12 +19321,45 @@ function packPrev(c) {
   return box;
 }
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
-/* choosing a pack: its pump and swing (unless you set them yourself) and its era of default sounds. Never the tempo, never the song length */
-function setPack(id) {
+/* each pack's home tempo range (Wim: a tad is ok): corpus dance median 116 [108-124], filter house 120-131,
+   classic live pace ~116, cosmic slow, warehouse peak-time. A user pack pick nudges at most 4 BPM toward the
+   range, never all the way, and never a tempo set by hand (bpmSet). Toward-range + capped cannot ratchet:
+   switching A-B-A settles inside the overlap instead of drifting. */
+const PACK_TEMPO = {
+  paris: [122, 126],
+  modern: [112, 118],
+  philly: [114, 120],
+  munich: [118, 124],
+  italo: [116, 122],
+  cosmic: [108, 114],
+  garage: [122, 126],
+  jack: [122, 126],
+  rink: [112, 118],
+  sunset: [114, 120],
+  plateau: [118, 124]
+};
+function packTempoNudge(id) {
+  const r = PACK_TEMPO[id];
+  if (!r || S.bpmSet || !S.bpm) return 0;
+  const to = S.bpm < r[0] ? Math.min(r[0], S.bpm + 4) : S.bpm > r[1] ? Math.max(r[1], S.bpm - 4) : S.bpm;
+  if (to === S.bpm) return 0;
+  const from = S.bpm;
+  S.bpm = to;
+  try {
+    setTempoNodes();
+  } catch (e) {
+    quiet(e);
+  }
+  return to - from;
+}
+/* choosing a pack: its pump and swing (unless you set them yourself), its era of default sounds, and on a user
+   pick a tempo nudge of a tad. Never the song length: radio edit is the default, your choice stays yours */
+function setPack(id, user) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   if (PACK_BY[id] && !S.swingSet) S.swing = PACK_BY[id].swing; /* v1.731 pack swing wins over the drum card */
+  if (user && packTempoNudge(id)) toast(PACK_BY[id].n + ': tempo nudged to ' + S.bpm + ' BPM');
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
   if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
@@ -19341,7 +19376,7 @@ function pickPack(c) {
     stop();
     S.tasterResume = 1;
   }
-  setPack(c.pk);
+  setPack(c.pk, true);
   if (typeof refresh === 'function') refresh();
   S.walk.cur.pack = c;
   const p = PACK_BY[c.pk],
@@ -21913,7 +21948,7 @@ function packSheet() {
     const go = d => {
       clearTimeout(_audT);
       if (S.playing) stop();
-      setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id);
+      setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id, true);
       if (S.plan)
         try {
           S.plan = blockPlan(S.blk, 0);
@@ -22194,7 +22229,7 @@ function songStartDraw(b, step) {
       x.addEventListener('click', () => {
         if (S.pack !== id) {
           if (S.playing) stop();
-          setPack(id);
+          setPack(id, true); /* a tap on a pack: tempo may nudge a tad */
           S.selAt = null;
         }
         saveSoon();
@@ -35553,6 +35588,7 @@ function knobsFor(p) {
       () => (S.bpm - 90) / 44,
       v => {
         S.bpm = Math.round(90 + v * 44);
+        S.bpmSet = true; /* your tempo: a pack pick never nudges it */
         setTempoNodes();
       },
       () => S.bpm + ' bpm'
@@ -37173,6 +37209,7 @@ function newLoop(startup) {
   flagsClear();
   if (typeof smpForget === 'function') smpForget(startup);
   S.bpmSet = false;
+  delete S.form; /* a new groove starts at the radio-edit default length */
   S.pumpSet = false;
   S.swingSet = false; /* v1.731 a new groove: the next pack owns the swing again */
   S.blkSet = {};
@@ -37298,6 +37335,7 @@ const SONG_KEYS = [
   'smpPadPat',
   'pumpSet',
   'swingSet', /* v1.731 manual swing survives saving */
+  'bpmSet', /* manual tempo survives saving: a pack pick never nudges it */
   'packMoves',
   'pkKn',
   'chordRate',
@@ -37378,7 +37416,6 @@ const SESSION_KEYS = [
   'alt',
   'blockFresh',
   'flyIn',
-  'bpmSet',
   'bsNow',
   'chordsSet',
   'voxSilent',
@@ -40892,6 +40929,7 @@ function revNeutral() {
   S.kit = S.percSnd = S.bassTone = S.gtrSnd = S.keysSound = S.hookTone = S.strSnd = null;
   S.swing = null;
   S.swingSet = false;
+  S.bpmSet = false;
   S.scale = 'aeolian';
   try {
     flagsClear();
@@ -53179,6 +53217,7 @@ function grooveApply(x) {
     if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
   }, 0);
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: a pack pick never nudges it */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;
   S.loopName = x.name;
@@ -56244,7 +56283,6 @@ function PERSIST_X() {
       'songView',
       'smpPadKey',
       'smpRptRate',
-      'bpmSet',
       'pumpSet',
       'voxMute',
       'smpWhole',
@@ -56744,11 +56782,13 @@ function setSheet() {
         lab('TEMPO'),
         btn('−', () => {
           S.bpm = clamp(S.bpm - 1, 90, 134);
+          S.bpmSet = true; /* your tempo: a pack pick never nudges it */
           up();
         }),
         bv,
         btn('+', () => {
           S.bpm = clamp(S.bpm + 1, 90, 134);
+          S.bpmSet = true;
           up();
         })
       ),
@@ -56782,6 +56822,8 @@ function setSheet() {
           S.live = {};
           S.swing = null;
           S.swingSet = false;
+          S.bpmSet = false;
+          delete S.form; /* back to the radio-edit default */
           S.slots = [0, 2, 0, 2];
           initState();
           S.mode = 'hook';
