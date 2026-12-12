@@ -159,7 +159,13 @@ function bassCard(g, used) {
     W = worldNow(),
     all = SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x)) /* v1.429 */,
     free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
-    pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
+    pkPool = typeof packPool === 'function' ? packPool('lead') : null,
+    pool =
+      pkPool && free(pkPool).length && Math.random() < 0.85
+        ? free(pkPool)
+        : W && W.lead && free(W.lead).length && Math.random() < 0.75
+          ? free(W.lead)
+          : free(all),
     snd = rnd(pool.length ? pool : all);
   return {
     p: 'lead',
@@ -1042,10 +1048,11 @@ function dealFit(p) {
     const c = out.find(c => c.f && !c.mem && !c.mine && !fromBass(c));
     if (c) { c.f.runs = 1; if (!c.sub.includes('flourish')) c.sub += ' · ✨ flourish'; }
   }
-  /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...) */
+  /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...)
+     v1.744: with a pack picked it is the pack's signature (first in its pool), so twins don't share it */
   try {
     const W = worldNow(),
-      sig = W && W[p] && W[p][0];
+      sig = (typeof packPool === 'function' && (packPool(p) || [])[0]) || (W && W[p] && W[p][0]);
     if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
       const c = out[1] || out[0],
         nm = SOUNDS[p].find(x => x[0] === sig)[1];
@@ -1061,11 +1068,16 @@ function dealFit(p) {
   out.forEach(c => {
     /* v1.102: the warm basses lead, but the other basses (SEQUENCER, WOBBLE, ITALO SAW, DX, ORGAN, JUNO, SLAP) get dealt too, about 1 card in 4;
        HOUSE BOUNCE keeps its own short house bass */
-    if (p === 'bass' && !WARM_BASS.includes(c.snd) && c.f.style !== 'bounce' && Math.random() < 0.55)
+    /* v1.744 a pack-pool bass (munich seq, jack sub...) is identity, not a cold bass to warm up */
+    if (p === 'bass' && !WARM_BASS.includes(c.snd) && !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) && c.f.style !== 'bounce' && Math.random() < 0.55)
       ((c.snd = rnd(WARM_BASS.filter(x => !snds.has(x)))),
         (c.sub = SOUNDS.bass.find(x => x[0] === c.snd)[1] + ' · ' + c.sub.split(' · ').slice(1).join(' · ')));
-    if (snds.has(c.snd) && !(c === out[1] && worldNow() && (worldNow()[p] || [])[0] === c.snd)) {
-      const free = (p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])).filter(x => !snds.has(x));
+    if (snds.has(c.snd) && !(c === out[1] && ((typeof packPool === 'function' && (packPool(p) || [])[0]) || (worldNow() && (worldNow()[p] || [])[0])) === c.snd)) {
+      const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => !snds.has(x)) : [],
+        free = (poolFree.length && Math.random() < 0.85
+          ? poolFree
+          : p === 'bass' && c.f.style !== 'bounce' ? WARM_BASS : p === 'bass' ? ['organ', 'fm', 'juno', 'plfm'] : SOUNDS[p].map(x => x[0])
+        ).filter(x => !snds.has(x));
       /* a replacement sound is not a back door for a demoted one */
       const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
       if (free.length) {

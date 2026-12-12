@@ -737,6 +737,63 @@ const WORLDS = {
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () => (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
   worldNow = () => WORLDS[worldId()] || null;
+/* v1.744 PACK POOLS (packs audit 6): twin packs share a sound world, so their arrangements differed
+   but their sounds came from the same pool three times in four. Each twin now deals mostly from its
+   own corner of the world (first entry = its signature sound). Bias only: every sound stays in the
+   SOUND lists, nothing renumbered, saved grooves keep playing. Modern owns boogie, so no pool. */
+const PACK_POOL = {
+  munich: { /* machine: sequencer, straight, synth */
+    drums: ['ITALO', '707', 'LINN'], perc: ['syndrum', '727', 'claves'], bass: ['seq', 'sh101', 'saw'],
+    chank: ['muted', 'env'], keys: ['vapoly', 'bitstr', 'strings'],
+    lead: ['minilead', 'synclead', 'italosq', 'spacelead'], hstr: ['juno', 'celesta', 'polysix']
+  },
+  italo: { /* melodic night: toms, lasers, sung synth lines */
+    drums: ['LINN', 'DMX', '808'], perc: ['808', 'tamb', 'agogo'], bass: ['moog', 'odyssey', 'juno'],
+    chank: ['phasechorus', 'env', 'muted'], keys: ['pad', 'choir', 'vapoly'],
+    lead: ['moroder', 'junopoly', 'obbrass', 'fmsax', 'polystab'], hstr: ['solina', 'obx', 'harp']
+  },
+  garage: { /* deep: organ chords, warm kit */
+    drums: ['SP12', 'LOFI', '707'], perc: ['gclaps', 'tamb', 'cabasa'], bass: ['organ', 'juno', 'fm'],
+    chank: ['jazz', 'chorus', 'twelve'], keys: ['organ', 'meanorgan', 'm1piano'],
+    lead: ['garageorgan', 'dxhammond', 'housepiano', 'm1organ'], hstr: ['pstr', 'solina', 'philly']
+  },
+  jack: { /* raw: 909, rim, sub, squelch */
+    drums: ['909', 'P808', 'MINIMAL'], perc: ['727', 'snaps', 'cabasa'], bass: ['sub', 'vabass', 'fm'],
+    chank: ['muted', 'phase', 'env'], keys: ['squelch', 'vasyncs', 'choir'],
+    lead: ['lofistab', 'sublead', 'polystab', 'voxsynth', 'hornens'], hstr: ['juno', 'pfmstr']
+  },
+  philly: { /* live strings: room kit, toms, horns */
+    drums: ['LIVE', 'ROOM', 'PDISCO'], perc: ['timbales', 'congas', 'bongos'], bass: ['round', 'steel', 'muted'],
+    chank: ['wah', 'strat', 'wahphase'], keys: ['rhodes', 'piano', 'organ'],
+    lead: ['dxstrings', 'obbrass', 'softhorns', 'hornens', 'flute'], hstr: ['philly', 'violins', 'pstr', 'spicc']
+  },
+  rink: { /* roller boogie: bass up front, claps, clav */
+    drums: ['NUDISCO', 'DMX', 'ROOM'], perc: ['tamb', 'cabasa', 'gclaps'], bass: ['slap', 'mutedx', 'boogie'],
+    chank: ['tele', 'phase', 'envphase'], keys: ['clav', 'meanorgan', 'wurli'],
+    lead: ['dxclav', 'quack', 'steelpan', 'breathlead', 'solinalead'], hstr: ['harp', 'pizz', 'spicc']
+  },
+  cosmic: { /* spacious: congas, bells, beatless */
+    drums: ['CR78', '606', 'LOFI'], perc: ['congas', 'bongos', 'triangle'], bass: ['sub', 'juno', 'round'],
+    chank: ['chorus', 'twelve', 'jazz'], keys: ['vibes', 'pad', 'choir', 'dxep'],
+    lead: ['flute', 'glasskeys', 'tapekeys', 'kalimba', 'spacelead'], hstr: ['celesta', 'harp', 'glass', 'marimba']
+  },
+  sunset: { /* warm nu-disco: sunny, one part at a time */
+    drums: ['NUDISCO', 'PDISCO', '707'], perc: ['cabasa', 'claves', 'tamb'], bass: ['odyssey', 'round', 'muted'],
+    chank: ['phasechorus', 'strat', 'jazz'], keys: ['wurli', 'rhodes', 'fmep'],
+    lead: ['nupluck', 'junopoly', 'silkpoly', 'glowkeys', 'warmbrass'], hstr: ['pfmstr', 'solina', 'glass']
+  },
+  paris: { /* filter pump: loop, wah, stab */
+    drums: ['FRENCH', '909', 'SP12'], perc: ['tamb', 'snaps', '727'], bass: ['muted', 'fm', 'steel'],
+    chank: ['wahphase', 'wah', 'telephase'], keys: ['m1piano', 'squelch', 'vasyncs'],
+    lead: ['frenchfilter', 'lofistab', 'talkbox', 'ridestab', 'italosq'], hstr: ['philly', 'pstr']
+  },
+  plateau: { /* deep patient: chords first, soft landings */
+    drums: ['MINIMAL', 'LOFI', '606'], perc: ['cabasa', 'triangle', 'claves'], bass: ['juno', 'round', 'sub'],
+    chank: ['phase', 'muted', 'chorus'], keys: ['rhodes', 'organ', 'pad'],
+    lead: ['velvetstab', 'samplerpoly', 'fatsoft', 'housepiano'], hstr: ['solina', 'pfmstr']
+  }
+};
+const packPool = p => (S.pack && PACK_POOL[S.pack] && PACK_POOL[S.pack][p]) || null;
 /* the tempo card picked: set the world (and the era that goes with it, so beats and defaults match) */
 function worldFromBpm(bpm) {
   /* v1.437 any tempo, not only the six on the cards: the nearest card tempo within 4 BPM decides */
@@ -749,11 +806,15 @@ function worldFromBpm(bpm) {
   S.world = rnd(L);
   S.era = WORLD_ERA[S.world] || S.era;
 }
-/* the sounds of list L that fit this groove's world, never a banned one; falls back to the list itself */
+/* the sounds of list L that fit this groove's world, never a banned one; falls back to the list itself.
+   v1.744: inside the world, the pack's own pool wins most of the time (twin split) */
 function worldPick(p, L) {
   const W = worldNow(),
     ok = L.filter(x => !DEAL_BAN.has(x)),
+    pool = packPool(p),
+    inP = pool ? ok.filter(x => pool.includes(x)) : [],
     inW = W && W[p] ? ok.filter(x => W[p].includes(x)) : [];
+  if (inP.length && Math.random() < 0.85) return rnd(inP);
   return rnd(inW.length ? inW : ok.length ? ok : L);
 }
 const pickSnd0 = (p, era) =>
@@ -764,9 +825,12 @@ const pickSnd0 = (p, era) =>
       : era && Math.random() < 0.5
         ? sndId(p)
         : rnd(SOUNDS[p])[0];
-/* the world decides three times in four; a banned sound is swapped */
+/* the world decides three times in four; a banned sound is swapped.
+   v1.744: with a pack picked, its own pool decides most non-wild cards (era = not a wild card) */
 const pickSnd = (p, era) => {
-  const W = worldNow();
+  const W = worldNow(),
+    pool = era ? packPool(p) : null;
+  if (pool && Math.random() < 0.85) return rnd(pool.filter(x => !DEAL_BAN.has(x)));
   if (W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
   const s = pickSnd0(p, era);
   return DEAL_BAN.has(s) ? worldPick(p, SOUNDS[p].map(x => x[0])) : s;
@@ -1055,20 +1119,27 @@ function card(p, free) {
         Object.assign(c.f.kn, arpKn(ARP_PRESETS[H.n]));
       }
       {
-        /* v1.184 the hook's own sound list, narrowed to the world; when they share none, the world's hook sounds three times in four */
+        /* v1.184 the hook's own sound list, narrowed to the world; when they share none, the world's hook sounds three times in four.
+           v1.744 narrowed further to the pack's pool first, so twin packs sing with different voices */
         const W = worldNow(),
+          pool = free ? null : packPool('lead'),
           own = (H.snd || []).map(hkMap),
-          both = W ? own.filter(x => W.lead.includes(x)) : [];
+          both = W ? own.filter(x => W.lead.includes(x)) : [],
+          bothP = pool ? own.filter(x => pool.includes(x)) : [];
         c.snd = free
           ? worldPick(
               'lead',
               SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x) || (W && W.lead.includes(x)))
             ) /* v1.429 a wild card only brings a warm sound in its own world */
-          : both.length
-            ? rnd(both)
-            : W && Math.random() < 0.75
-              ? rnd(W.lead)
-              : hkMap(worldPick('lead', own));
+          : bothP.length && Math.random() < 0.85
+            ? rnd(bothP)
+            : pool && Math.random() < 0.8
+              ? rnd(pool)
+              : both.length
+                ? rnd(both)
+                : W && Math.random() < 0.75
+                  ? rnd(W.lead)
+                  : hkMap(worldPick('lead', own));
       }
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'

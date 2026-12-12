@@ -267,6 +267,47 @@ function coherencePass(P, k) {
          Percussion rests the first half and joins with the hook: verse B builds inside itself
          instead of out-shouting the hook. */
       if (i < 4) b.parts = b.parts.filter(p => p !== 'perc');
+      /* v1.744 PACK B CHARACTER (packs audit 7): groove B used to lift the same way in every pack.
+         Now Verse B has a family shape. User B PARTS choice wins: only when B is ALL (default).
+         Tile edits (blkApply) still run after this and win over everything here. */
+      if (!S.bPartMode || S.bPartMode === 'ALL') {
+        const fam = {
+          paris: 'house', garage: 'house', jack: 'house',
+          philly: 'live', rink: 'live',
+          cosmic: 'space', sunset: 'space', plateau: 'space',
+          munich: 'machine', italo: 'machine', modern: 'boogie'
+        }[S.pack];
+        const add = q => { if (!b.parts.includes(q)) b.parts = b.parts.concat(q); };
+        const drop = q => { b.parts = b.parts.filter(p => p !== q); };
+        if (fam === 'house') {
+          /* stripped loop: drums/perc/bass, chords join for the second half, filter opens across B */
+          drop('chank');
+          if (i < 4) drop('keys'); else add('keys');
+          b.sweep = Math.min(b.sweep, 0.55 + (0.45 * i) / 7);
+        } else if (fam === 'live') {
+          /* fuller band answers, tempered so B stays under HOOK: perc returns bar 3, guitar stays
+             under the hook, strings answer in the last bar only */
+          if (i >= 2) add('perc');
+          add('chank');
+          if (i === 7) b.strings = 'line';
+        } else if (fam === 'space') {
+          /* spacier: no guitar, perc thins to every other bar, strings swell in the second half;
+             plateau also thins the chords in the second half (patient) */
+          drop('chank');
+          if (i % 2 === 1) drop('perc');
+          if (S.pack === 'plateau' && i >= 4 && i % 2 === 1) drop('keys');
+          if (i >= 4 && i !== 6 && !b.hook) b.strings = 'swell';
+        } else if (fam === 'machine') {
+          /* sequencer variation: bass + drums carry the first half, chords/hook answer late */
+          drop('chank');
+          if (i < 4) drop('keys'); else add('keys');
+          if (i === 7 && b.hook) b.hookOct = true;
+        } else if (fam === 'boogie') {
+          /* bass-led: perc returns bar 3, guitar waits for the second half */
+          if (i >= 2) add('perc');
+          if (i < 4) drop('chank'); else add('chank');
+        }
+      }
     }
     /* v1.723 HOOK steps forward: strings were peak-only in practice (HOOK 18% of bars, all in
        the first half; VERSE B and BREAK 0%). They join the hook's second half (bar 7 keeps the
