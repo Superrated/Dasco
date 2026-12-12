@@ -96,6 +96,17 @@ function buildWalk() {
     saveSoon();
     refreshWalk();
   });
+  $('#wfit').addEventListener('click', () => fitCycle());
+  $('#wloop').addEventListener('click', () => {
+    S.loop8 = !S.loop8;
+    sgtSay(
+      S.loop8
+        ? 'LOOP 8 BARS: same patterns, second half breathes — hook rests or answers, strings move, bass turns around.'
+        : 'LOOP 4 BARS: fast building, the loop as written.'
+    );
+    saveSoon();
+    refreshWalk();
+  });
   $('#wdeal').addEventListener('click', () => {
     const p = WALK[S.walk.step];
     S.walk.cards[p] = dealFor(p);
@@ -549,6 +560,18 @@ function refreshWalkNow() {
     gb.textContent =
       gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR FOLLOWS CHORDS' : 'GUITAR HOLDS ONE CHORD';
     gb.classList.toggle('on', gm !== 'hold');
+  }
+  {
+    /* FIT TO BASS: tidies this hook around the bassline, your notes stay yours */
+    const fb2 = $('#wfit'),
+      amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0;
+    fb2.hidden = p !== 'lead';
+    fb2.textContent = 'FIT: ' + ['OFF', 'GENTLE', 'TIGHT'][amt];
+    fb2.classList.toggle('on', amt > 0);
+    const lb = $('#wloop');
+    lb.hidden = p !== 'lead' || !!T;
+    lb.textContent = S.loop8 ? 'LOOP: 8 BARS' : 'LOOP: 4 BARS';
+    lb.classList.toggle('on', !!S.loop8);
   }
   $('#wdice').classList.toggle('on', S.walkSolo === p);
   $('#wdice').textContent = S.walkSolo === p ? 'SOLO ON' : 'SOLO';

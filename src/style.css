@@ -1563,6 +1563,15 @@ input[type='range'] {
   background: var(--c);
   border-radius: 2px;
 }
+.wcard .wrow .wlab {
+  flex: none;
+  width: 38px;
+  align-self: center;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+  font-weight: 700;
+}
 .wcard .wprev i {
   flex: 1;
   background: var(--c);

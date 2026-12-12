@@ -1,0 +1,445 @@
+/* ---------- HOOK SPACE: FIT TO BASS + GROWN (corpus-informed, 67 disco MIDIs) ----------
+   Records: lead 2.26 notes/bar, rest bars 54%, 84% onsets on beat/offbeat, register
+   just above strings. Dasco dealt hooks were 5+/bar, no rest bars, buried under
+   strings. FIT tailors the hook you picked around this bassline (explicit amount,
+   undoable, editable); GROWN grows one card from the bassline itself. Corpus sets
+   target ranges only, never melodies. Pitch step is local SNAP/CHORD+SCALE until
+   FOLLOW lands, then it can delegate to FOLLOW semantics. */
+const dealHookRole = c => {
+  if (!c || c.p !== 'lead') return null;
+  if (c.f && c.f.grown) return 'LINE';
+  if (c.f && c.f.kind === 'arp') return 'ARP';
+  const H = c.f && hookOf(c.f);
+  return H ? H.r : null;
+};
+const percFamily = c => {
+  if (!c || c.p !== 'perc' || !c.f) return null;
+  const sndFam =
+    c.snd === 'tamb'
+      ? 'tamb'
+      : c.snd === 'cabasa'
+        ? 'cabasa'
+        : c.snd === 'congas' || c.snd === 'bongos'
+          ? 'hand'
+          : c.snd;
+  return (c.f.main || '?') + ':' + (c.f.main === 'hand' ? sndFam : c.f.main);
+};
+/* batch 2 quotas: a hook deal always offers a melody, never three stabs and an arp;
+   a perc deal spreads families instead of three tambourines */
+function dealQuotaOk(p, out, c) {
+  if (p === 'lead') {
+    const roles = out.map(dealHookRole),
+      r = dealHookRole(c);
+    if (r === 'ARP' && roles.filter(x => x === 'ARP').length >= 1) return false;
+    if ((r === 'STAB' || r === 'CALL') && roles.filter(x => x === 'STAB' || x === 'CALL').length >= 2) return false;
+  }
+  if (p === 'perc') {
+    const f = percFamily(c);
+    if (f && out.filter(x => percFamily(x) === f).length >= 2) return false;
+  }
+  return true;
+}
+function dealQuotaFix(p, out, C) {
+  if (p !== 'lead' || out.length < 4) return;
+  const isMel = c => ['MELODY', 'LINE'].includes(dealHookRole(c));
+  if (out.some(isMel)) return;
+  const cand = C.find(c => !out.includes(c) && isMel(c) && !c.mine && !c.mem);
+  if (!cand) return;
+  /* swap out the last card that is not the only one of its kind in the deal */
+  let k = out.length - 1;
+  for (let i = out.length - 1; i >= 0; i--)
+    if (!out[i].mine && !out[i].mem && !(out[i].f && out[i].f.grown)) {
+      k = i;
+      break;
+    }
+  out[k] = cand;
+}
+const hookCi = bar => {
+  const slots = S.slots && S.slots.length ? S.slots : [0];
+  return slots[((bar % slots.length) + slots.length) % slots.length] ?? 0;
+};
+const hookChordPcs = ci => {
+  /* FOLLOW semantics (v1.736): chord tones are the colour's tones, passing notes
+     come from the sounding chord's own scale */
+  const rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
+    tones = typeof colourIntervals === 'function' ? colourIntervals(ci) : CH[ci].t,
+    sc = typeof chordScale === 'function' ? chordScale(ci) : SCALE;
+  return {
+    root: rp,
+    chord: new Set(tones.map(t => (rp + t) % 12)),
+    scale: new Set(sc.map(t => (rp + t) % 12))
+  };
+};
+/* sounding notes of the other pitched parts, 64 steps (held pads/swells included) */
+function hookOthers() {
+  const by = Array.from({ length: 64 }, () => []);
+  for (const q of ['bass', 'keys', 'chank', 'hstr']) {
+    const P = S.players[q];
+    if (!P || !P.pat || P.mute || !reached(q)) continue;
+    try {
+      const snd = dealSounding(dealNotes(q, P.pat, null), P.pat);
+      snd.forEach((ns, s) => by[s].push(...ns));
+    } catch (e) {
+      quiet(e);
+    }
+  }
+  return by;
+}
+const hookRubAt = (m, s, len, others) => {
+  for (let q = s; q < Math.min(64, s + Math.max(1, len || 1)); q++)
+    if (
+      (others[q] || []).some(o => (Math.abs(m - o) % 12 === 1 || Math.abs(m - o) % 12 === 11) && Math.abs(m - o) <= 13)
+    )
+      return true;
+  return false;
+};
+/* midi -> written hook note [chord-note index, scale-step offset] for this bar */
+function hookCOf(midi, ci, s) {
+  let best = [4, 0],
+    bd = 1e9;
+  for (let c = -4; c <= 12; c++)
+    for (const sd of [0, -1, 1, -2, 2]) {
+      const d = Math.abs(hookPitchOf({ c, sd }, ci, s % 16) - midi) + Math.abs(sd) * 0.1;
+      if (d < bd) {
+        bd = d;
+        best = [c, sd];
+      }
+    }
+  return best;
+}
+const hookBarWeight = (s, bassOn, prevEnd) => {
+  const pos = s % 16;
+  let w = { 0: 8, 8: 6, 4: 5, 12: 5, 2: 3, 6: 3, 10: 3, 14: 4 }[pos] ?? 1;
+  if (pos === 15) w = 5;
+  if ([3, 7, 11].includes(pos)) w = 3;
+  if (bassOn.has(s)) w += 2;
+  if (prevEnd != null && s - prevEnd >= 4) w += 2;
+  return w;
+};
+const hookPat64 = pat => {
+  const out = Array(64).fill(null);
+  if (!pat || !pat.length) return out;
+  for (let s = 0; s < 64; s++) out[s] = pat[s % pat.length] ? { ...pat[s % pat.length] } : null;
+  return out;
+};
+/* FIT TO BASS: amount 1 GENTLE (identity first), 2 TIGHT (corpus first).
+   SPREAD octave is TIGHT-only: it changes brightness as much as register. */
+function fitToBassPat(base, amount) {
+  const pat = hookPat64(base);
+  let notes = [];
+  pat.forEach((e, s) => {
+    if (e && (e.c != null || e.i != null || e.mo != null))
+      notes.push({ s, e: { ...e }, m: hookPitchOf(e, hookCi(Math.floor(s / 16)), s % 16) });
+  });
+  if (!notes.length) return null;
+  const bass = (S.players.bass && S.players.bass.pat) || [],
+    bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
+    others = hookOthers(),
+    med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null);
+  if (amount >= 2) {
+    const hm = med(notes.map(n => n.m)),
+      sm =
+        S.players.hstr && S.players.hstr.pat && reached('hstr')
+          ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
+          : null;
+    if (hm != null && sm != null && hm < sm - 2 && hm + 12 <= 86) {
+      const rubFrac = ns => ns.filter(n => hookRubAt(n.m, n.s, n.e.len, others)).length / Math.max(1, ns.length);
+      const up = notes.map(n => ({ ...n, m: n.m + 12 }));
+      if (rubFrac(up) <= rubFrac(notes) + 0.02) notes = up;
+    }
+  }
+  /* a deliberate FOLLOW OFF/HOME is the user's call: FIT then touches only
+     rhythm, density and register, never pitch */
+  const pitchOff = typeof followMode === 'function' && ['off', 'home'].includes(followMode('lead'));
+  for (const n of pitchOff ? [] : notes) {
+    const ci = hookCi(Math.floor(n.s / 16)),
+      { chord, scale } = hookChordPcs(ci),
+      strong = n.s % 4 === 0,
+      rubs = hookRubAt(n.m, n.s, n.e.len, others);
+    if (amount === 1 && !(rubs && ((n.e.len || 1) >= 2 || strong))) continue;
+    if (amount >= 2 && !(rubs || (strong && !chord.has(((n.m % 12) + 12) % 12)))) continue;
+    const pool = amount >= 2 && strong ? chord : new Set([...chord, ...scale]);
+    const cand = [];
+    for (let d = -4; d <= 4; d++) {
+      if (!d) continue;
+      const m = n.m + d;
+      if (pool.has(((m % 12) + 12) % 12) && !hookRubAt(m, n.s, n.e.len, others)) cand.push(m);
+    }
+    if (cand.length) n.m = cand.sort((a, b) => Math.abs(a - n.m) - Math.abs(b - n.m) || a - b)[0];
+  }
+  const taken = new Set(notes.map(n => n.s));
+  for (const n of notes) {
+    if (n.s % 4 !== 1 && n.s % 4 !== 3) continue;
+    for (const d of [-1, 1]) {
+      const t = n.s + d;
+      if (t < 0 || t >= 64 || taken.has(t)) continue;
+      if (amount < 2 && !bassOn.has(t) && t % 16 !== 0) continue;
+      taken.delete(n.s);
+      taken.add(t);
+      n.s = t;
+      break;
+    }
+  }
+  notes.sort((a, b) => a.s - b.s);
+  const cap = amount === 1 ? 7 : 5,
+    keep = [];
+  for (let b = 0; b < 4; b++) {
+    const ns = notes.filter(n => Math.floor(n.s / 16) === b);
+    if (ns.length <= cap) {
+      keep.push(...ns);
+      continue;
+    }
+    let prevEnd = null;
+    const scored = ns.map(n => {
+      const w = hookBarWeight(n.s, bassOn, prevEnd) + Math.min(n.e.len || 1, 4) * 0.5 + (n.e.acc ? 1 : 0);
+      prevEnd = n.s + (n.e.len || 1);
+      return [w, n];
+    });
+    scored.sort((a, b) => b[0] - a[0]);
+    keep.push(...scored.slice(0, cap).map(x => x[1]));
+  }
+  notes = keep.sort((a, b) => a.s - b.s);
+  if (amount >= 2) {
+    const counts = [0, 1, 2, 3].map(b => notes.filter(n => Math.floor(n.s / 16) === b).length);
+    if (!counts.includes(0) && counts[0] && counts[2]) {
+      const rest = counts[1] <= counts[3] ? 1 : 3;
+      notes = notes.filter(n => Math.floor(n.s / 16) !== rest);
+    }
+  }
+  const out = Array(64).fill(null);
+  for (const n of notes) {
+    const [c, sd] = hookCOf(n.m, hookCi(Math.floor(n.s / 16)), n.s),
+      e = { ...n.e, c };
+    delete e.i;
+    delete e.mo;
+    if (sd) e.sd = sd;
+    else delete e.sd;
+    out[n.s] = e;
+  }
+  return out;
+}
+function fitCycle() {
+  ensureAudio();
+  const P = S.players.lead;
+  if (!P || !P.pat || P.mute) {
+    sgtSay('Pick a hook first, then FIT tidies it around the bassline.');
+    return;
+  }
+  P.spec = P.spec || {};
+  const cur = P.spec.fitAmt || 0,
+    next = (cur + 1) % 3;
+  if (!next) {
+    if (P.spec.fitBase) {
+      P.pat = hookPat64(P.spec.fitBase);
+      P.patB = P.pat;
+      P.kept = !!P.spec.fitKept;
+    }
+    delete P.spec.fitAmt;
+    delete P.spec.fitBase;
+    delete P.spec.fitKept;
+    sgtSay('FIT off. Your hook as written.');
+  } else {
+    const pat = fitToBassPat(P.spec.fitBase || P.pat, next);
+    if (!pat) {
+      sgtSay('This hook has no notes to fit. Pick a written hook first.');
+      return;
+    }
+    if (!P.spec.fitBase) {
+      pushHist('lead');
+      P.spec.fitBase = hookPat64(P.pat);
+      P.spec.fitKept = !!P.kept;
+    }
+    P.pat = pat;
+    P.patB = pat;
+    P.kept = true;
+    P.spec.fitAmt = next;
+    sgtSay(
+      next === 1
+        ? 'FIT GENTLE: your hook, locked to the bassline. Tap again for TIGHT, UNDO brings it back.'
+        : 'FIT TIGHT: sparser, higher, a bar of air. Your notes, tailored. Tap again for OFF.'
+    );
+  }
+  dropCache('lead');
+  dirty();
+  saveSoon();
+  if (!S.playing) start();
+  refreshWalk();
+  try {
+    drawRoll();
+  } catch (e) {
+    quiet(e);
+  }
+}
+/* GROWN: motif / rest-or-sparse / motif / bar-4 answer, onsets from bass accents,
+   chord tones strong, chord-scale passing weak, corpus contour with spice
+   (inner-16th pushes and leaps, grid near 84% not 100%). */
+function grownEv(r) {
+  const bass = (S.players.bass && S.players.bass.pat) || [],
+    bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
+    bassAt = {};
+  try {
+    dealNotes('bass', bass, null).forEach((ns, s) => {
+      if (ns.length) bassAt[s] = ns[0];
+    });
+  } catch (x) {
+    quiet(x);
+  }
+  const others = hookOthers(),
+    med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null),
+    sm =
+      S.players.hstr && S.players.hstr.pat && reached('hstr')
+        ? med(dealNotes('hstr', S.players.hstr.pat, null).flat())
+        : 76,
+    gm =
+      S.players.chank && S.players.chank.pat && reached('chank')
+        ? med(dealNotes('chank', S.players.chank.pat, null).flat())
+        : 65,
+    target = Math.max(70, Math.min(82, (sm ?? 76) + 1, (gm ?? 65) + 13));
+  const pickSteps = (b, count, motif) => {
+    if (motif) return motif.map(s => b * 16 + (s % 16));
+    const cands = [];
+    for (let s = b * 16; s < b * 16 + 16; s++) {
+      const pos = s % 16;
+      let w = r();
+      if (pos % 4 === 0 || pos % 4 === 2) w += 3;
+      if (pos === 14) w += 2.2;
+      if (pos === 15) w += 2.4;
+      if (pos % 2 === 1) w += 1.7; /* spice: records sit 84% on grid, not 100 */
+      if (bassOn.has(s)) w += 1.4;
+      if (pos === 0) w += b === 0 ? 5 : 2; /* records start phrases on step 0/4 */
+      if (pos === 4) w += 2.5;
+      cands.push([w, s]);
+    }
+    cands.sort((a, b2) => b2[0] - a[0]);
+    const chosen = [];
+    for (const [, s] of cands) {
+      if (chosen.every(c => Math.abs(s - c) >= 2)) chosen.push(s);
+      if (chosen.length >= count) break;
+    }
+    return chosen.sort((a, b2) => a - b2);
+  };
+  const motif = pickSteps(0, r() < 0.5 ? 4 : 5),
+    plan = [motif, r() < 0.4 ? [] : pickSteps(1, 2), pickSteps(2, 0, motif), pickSteps(3, r() < 0.5 ? 2 : 3)];
+  if (r() < 0.35 && plan[2].length > 2) {
+    const k = 1 + Math.floor(r() * (plan[2].length - 1));
+    plan[2][k] = Math.min(47, plan[2][k] + (r() < 0.5 ? 1 : -1));
+    plan[2] = [...new Set(plan[2])].sort((a, b) => a - b);
+  }
+  const steps = [...new Set(plan.flat())].sort((a, b) => a - b),
+    ev = [];
+  let prev = null;
+  steps.forEach((s, i) => {
+    const b = Math.floor(s / 16),
+      ci = hookCi(b),
+      { root, chord, scale } = hookChordPcs(ci),
+      strong = s % 4 === 0 || s % 4 === 2,
+      pool = strong ? chord : new Set([...chord, ...scale]),
+      last = i === steps.length - 1;
+    let best = null,
+      bs = -1e9;
+    const leapNow = prev != null && r() < 0.2;
+    for (let m = 62; m <= 88; m++) {
+      if (!pool.has(((m % 12) + 12) % 12)) continue;
+      let sc = -Math.abs(m - target) * 0.6 + r() * 1.6;
+      const pc = ((m % 12) + 12) % 12;
+      if (strong) sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc) ? 1.2 : pc === (root + 10) % 12 ? -1.2 : 0;
+      if (hookRubAt(m, s, 2, others)) sc -= 8;
+      if (prev != null) {
+        const iv = Math.abs(m - prev);
+        sc += { 0: 1.4, 1: 0.5, 2: 1.4, 3: 1.3, 4: 1, 5: 1.6, 7: 1.9, 9: 1.2, 12: 2 }[iv] ?? (iv > 12 ? -2 : 0);
+        if (leapNow && iv >= 5 && iv <= 12) sc += 3; /* spice: leap ~17% on records */
+        const bl = Object.keys(bassAt)
+          .map(Number)
+          .filter(x => x <= s)
+          .slice(-2);
+        if (bl.length === 2 && bassAt[bl[1]] !== bassAt[bl[0]] && m !== prev)
+          sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? 1 : -0.5;
+      }
+      if (last) {
+        sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? 4 : -2; /* cadence root/5 */
+        if (prev != null && m < prev) sc += 1;
+      }
+      if (sc > bs) {
+        bs = sc;
+        best = m;
+      }
+    }
+    const nxt = steps[i + 1] ?? s + 4,
+      len = Math.max(1, Math.min(s % 4 === 0 ? 2 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2), nxt - s)),
+      [c, sd] = hookCOf(best, ci, s);
+    ev.push([s, c, len, s % 4 === 0 ? 'a' : '', sd || 0]);
+    prev = best;
+  });
+  return ev;
+}
+function grownCard(used) {
+  const W = worldNow(),
+    all = SOUNDS.lead.map(x => x[0]).filter(x => ((DEAL_CUR.lead || {})[x] || 0) > -0.3),
+    free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
+    pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
+    snd = rnd(pool.length ? pool : all),
+    nm = (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1];
+  return {
+    p: 'lead',
+    rs: rint(),
+    dens: 0.45,
+    snd,
+    f: { kind: 'riff', grown: 1, hookEv: grownEv(Math.random), kn: { echo: 0.2 } },
+    title: 'GROWN',
+    sub: 'grown from this bassline · tap again to re-grow · ' + nm
+  };
+}
+function grownRegrow(c) {
+  c.f = { ...c.f, hookEv: grownEv(Math.random) };
+  c.rs = rint();
+  delete c._pv;
+  pushHist('lead');
+  applyCard(c);
+  S.players.lead.kept = true;
+  if (!S.playing) start();
+  sgtSay('GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.');
+  refreshWalk();
+}
+
+/* 8-BAR PHRASE: patterns stay 4 bars; playback's second half plays them
+   differently, seeded per groove so every pass is the same. Bars 1-4 as
+   written; bar 6 hook rests (or bar 8 answers to root/5), strings join late
+   or drop, bass turns around in bar 8. Song mode already has its blocks. */
+const PHRASE8_CACHE = new WeakMap();
+function phrase8Seed() {
+  return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
+}
+function phrase8Pat(p, pat, bar) {
+  if (!S.loop8 || !pat || bar % 8 < 4) return pat;
+  const pb = bar % 8,
+    hit = PHRASE8_CACHE.get(pat);
+  if (hit && hit.pb === pb && hit.seed === phrase8Seed()) return hit.out;
+  const seed = phrase8Seed(),
+    out = pat.slice(),
+    barOf = b => {
+      for (let s = b * 16; s < b * 16 + 16; s++) out[s] = null;
+    };
+  if (p === 'lead') {
+    if (hash01(seed + 7) < 0.55) {
+      if (pb === 5) barOf(1);
+    } else if (pb === 7) {
+      let last = -1;
+      for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
+      if (last >= 0) {
+        const c = out[last].c,
+          cand = [Math.floor(c / 4) * 4, Math.floor(c / 4) * 4 + 2, Math.floor(c / 4) * 4 + 4];
+        out[last] = { ...out[last], c: cand.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0] };
+        delete out[last].sd;
+      }
+    }
+  }
+  if (p === 'hstr') {
+    if (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6) barOf(pb - 4);
+  }
+  if (p === 'bass' && pb === 7) {
+    if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
+    if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
+  }
+  PHRASE8_CACHE.set(pat, { pb, seed, out });
+  return out;
+}

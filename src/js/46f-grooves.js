@@ -44,6 +44,7 @@ function flagsClear() {
 const SONG_KEYS = [
   ...GROOVE_FLAGS,
   'bLift',
+  'loop8',
   'bSeed',
   'bParts',
   'bPartMode',
