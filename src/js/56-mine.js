@@ -2394,7 +2394,7 @@ function mineNameSheet(p, O, back) {
               return;
             }
             closeSheet();
-            if (typeof tweakOpen === 'function') tweakOpen(p); else refreshWalk(); /* v1.651 saved pattern in roll */
+            closeSheet(); refreshWalk(); toast('Saved — pattern in your groove');
             sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
           },
           'gold'

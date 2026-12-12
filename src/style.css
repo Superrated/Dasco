@@ -6950,3 +6950,5 @@ input[type="range"] { height: 44px; }
 .mladder button.chordnote { filter: brightness(1.25); }
 .mladder button.passingnote { opacity: .65; }
 .mladder button.rootnote { border: 3px solid #ffd23f !important; color: #ffd23f !important; }
+.minebox .row { margin: 6px 0; }
+.minebox .row button { min-height: 52px; font-size: 14px; }
