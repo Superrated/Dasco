@@ -909,7 +909,8 @@ function applyCard(c) {
     S.hookTop = !!H.ctop;
     S.hookOne = !!H.osw;
   }
-  if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw)
+  /* v1.731 the drum card's swing only where no pack (and no manual SWING) owns it */
+  if (c.p === 'drums' && c.f && c.f.tpl != null && DRUM_ALL[c.f.tpl] && DRUM_ALL[c.f.tpl].sw && !S.pack && !S.swingSet)
     S.swing = DRUM_ALL[c.f.tpl].sw;
   if (c.p === 'drums' && c.drummer) S.drummer = c.drummer; /* v1.460 the card's drummer plays it */
   setSnd(c.p, c.snd);

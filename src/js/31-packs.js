@@ -109,7 +109,7 @@ function formSheet(after) {
 const packFades = () => (curPack() || {}).end !== 'cold';
 const BRK_PARTS = {
   discoBreak: ['drums', 'perc', 'bass'],
-  sequencer: ['perc', 'bass', 'lead'],
+  sequencer: ['perc', 'bass'], /* v1.731 sequencer bass + perc only: the lead made every break bar a hook bar */
   beatless: ['keys', 'hstr'],
   chordsOnly: ['keys'],
   percBass: ['perc', 'bass'],
@@ -119,7 +119,9 @@ const BRK_PARTS = {
   filterLoop: ['chank', 'keys'],
   hookBreak: ['perc', 'keys', 'lead'],
   melody: ['keys', 'lead'],
-  topsOnly: ['drums', 'perc']
+  topsOnly: ['drums', 'perc'],
+  tomBreak: ['drums', 'perc', 'keys'], /* sunset: toms + chords, no kick, hook saved */
+  deepBreak: ['perc', 'keys'] /* plateau: hats/perc + chords, patient */
 };
 const PACKS = [
   {
@@ -134,7 +136,6 @@ const PACKS = [
       fx: { build: 'flanger', groove: 'hatsph' },
       hand: { rise: 'lead', dip: 'keys', wave: 'keys', close: 'keys' },
       fly: 1,
-      bassBrk: 1,
       falseDrop: 1,
       echoOut: 1,
       tease: 1,
@@ -182,10 +183,8 @@ const PACKS = [
       fx: { brk: 'phaserLite' },
       hand: { rise: 'lead', dip: 'keys' },
       fly: 1,
-      bassBrk: 1,
       tease: 1,
       echoOut: 1,
-      tease: 1,
       falseDrop: 1,
       trans: 'stop+rev',
       rolls: 1,
@@ -237,7 +236,7 @@ const PACKS = [
     },
     map: 'I1 R1 A2 H2 P1 B2 K1 r1 g1 h1 P3 O2',
     n: 'PHILLY STRINGS',
-    d: 'classic disco: tom fills, string runs, a drum break, a key change at the end',
+    d: 'classic disco: tom fills, string runs, a drum break, strings doubled at the finish',
     era: 'disco',
     pump: 0.12,
     swing: 0.52,
@@ -262,7 +261,6 @@ const PACKS = [
       fx: { build: 'flanger' },
       hand: { rise: 'bass', dip: 'bass', wave: 'bass', close: 'bass' },
       strip: 1,
-      hand: 1,
       falseDrop: 1,
       trans: 'rev',
       solo: ['minilead', 'lead'],
@@ -304,7 +302,6 @@ const PACKS = [
       hand: { rise: 'lead', wave: 'bass' },
       strip: 1,
       strDbl: 1,
-      falseDrop: 1,
       falseDrop: 1,
       trans: 'stop+rev',
       solo: ['moroder', 'lead'],
@@ -385,7 +382,7 @@ const PACKS = [
     },
     map: 'I1 R1 G1 A2 H2 P1 B2 K1 r1 a1 P3 O2',
     n: 'NIGHT GARAGE',
-    d: 'deep house: chords before the bass, hat and clap rolls, a sub boom on the peak',
+    d: 'deep house: hat and clap rolls, a chords-only break, a sub boom on the peak',
     era: 'house',
     pump: 0.35,
     swing: 0.6,
@@ -450,7 +447,6 @@ const PACKS = [
       strip: 1,
       strDbl: 1,
       tease: 1,
-      tease: 1,
       trans: 'rev',
       solo: ['dxclav', 'chank'],
       rolls: 1,
@@ -487,7 +483,6 @@ const PACKS = [
       lock: 1,
       shift: { p: 'keys', at: 'grvB' },
       hand: { rise: 'lead', dip: 'keys' },
-      bassBrk: 1,
       strDbl: 1,
       tease: 1,
       falseDrop: 1,
@@ -511,6 +506,7 @@ const PACKS = [
     drop: ['chordHit', 'chordHit'],
     down: ['gap', 'filterDown'],
     mid: 'thin',
+    brk: 'tomBreak',
     form: 'club',
     blk: {
       intro: { parts: ['drums'], sweep: [0.6, 0.85] },
@@ -550,9 +546,10 @@ const PACKS = [
     drop: ['softLand', 'softLand'],
     down: ['filterDown', 'filterDown'],
     mid: 'none',
+    brk: 'deepBreak',
     form: 'hypnotic',
     blk: {
-      intro: { parts: ['drums', 'keys'], sweep: [0.45, 0.7] },
+      intro: { parts: ['perc', 'keys'], sweep: [0.45, 0.7] }, /* v1.731 chords + cymbals, no kick, no bass */
       ride: { parts: ['drums', 'bass', 'keys'], sweep: [0.6, 0.85] },
       grvA: { parts: ['drums', 'perc', 'bass', 'keys'], sweep: [0.85, 1] },
       grvB: { parts: ['drums', 'perc', 'bass', 'keys'] },
@@ -655,7 +652,40 @@ function packOrder(pk, form) {
       out.splice(q + 1, 0, ...moved.map(k => (k === 1 ? 3 : k)));
     }
   }
-  return (_poCache[key] = breakRuns(quickStart(out, form), form, pk));
+  return (_poCache[key] = peakCap(breakRuns(quickStart(out, form), form, pk)));
+}
+/* v1.731 PEAK CAP (measured 11 packs x 3 seeds, CLASSIC): map fitting inflated PEAK to 8-9 of 21 blocks
+   (paris, sunset), so the peak stopped being a peak and sunset peaked at block 3. No pack now peaks
+   more than 6 blocks in 21 at any length (cap is a share). Excess peaks breathe as HOOK; a peak that
+   comes before any HOOK in the first third becomes VERSE B instead, so the hook is not spent early
+   and the first real peak lands later. The last peak (the finish) and a sane first peak are kept. */
+function peakCap(out) {
+  const o = out.slice(),
+    cap = Math.max(2, Math.floor((o.length * 6) / 21));
+  let peaks = o.filter(k => k === 6).length,
+    guard = 60;
+  while (peaks > cap && guard-- > 0) {
+    const at = o.map((k, i) => (k === 6 ? i : -1)).filter(i => i >= 0),
+      last = at[at.length - 1];
+    let best = -1,
+      bestScore = -1;
+    at.forEach(i => {
+      if (i === last) return;
+      let score = 0;
+      if (o[i - 1] === 6) score += 2; /* inside a peak run: breathe in the middle */
+      if (o[i + 1] === 6) score += 2;
+      if (i < o.length / 3 && !o.slice(0, i).includes(4)) score += 3; /* peaking before the hook even arrives */
+      if (i === at[0] && i >= 4) score -= 4; /* a well-placed first peak stays */
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    });
+    if (best < 0) break;
+    o[best] = best < o.length / 3 && !o.slice(0, best).includes(4) ? 3 : 4;
+    peaks--;
+  }
+  return o;
 }
 /* v1.430 NO WALLPAPER: stretching a map to a long song made long runs of one block (4 HOOKs in a row, up to 8 PEAKs = 64 bars).
    A run is now at most 3 blocks (4 in the long DJ and HYPNOTIC lengths, where long is the point); the blocks over that take the run's partner
@@ -818,6 +848,7 @@ function packWild(P, k, v) {
     /* the intro is chords and cymbals only; strings play through every VERSE B and stay out of VERSE A */ if (k === 0)
       P.forEach(b => {
         b.hatsOnly = true;
+        b.noKick = true; /* v1.731 chords + cymbals only: no kick, and no bass joining halfway (30-blocks) */
         b.kickHP = false;
         b.tomFill = false;
       });
@@ -1246,11 +1277,13 @@ function packPlan(P, k, v) {
     if (o.set) P.forEach(b => Object.assign(b, o.set));
   }
   if (k === 5 && BRK_PARTS[pk.brk]) {
-    P.forEach(b => {
+    P.forEach((b, i) => {
       b.parts = BRK_PARTS[pk.brk].slice();
-      if (b.parts.includes('lead')) b.hook = true;
+      /* v1.731 break identity: the hook carries the whole break only where that IS the pack
+         (italo melody); modern's hook break lets it in for the last two bars into the drop */
+      if (b.parts.includes('lead')) b.hook = pk.brk === 'melody' || i >= 6;
       if (pk.brk === 'beatless') b.strings = b.strings || 'swell';
-      if (pk.brk === 'topsOnly') b.noKick = true;
+      if (pk.brk === 'topsOnly' || pk.brk === 'tomBreak') b.noKick = true;
       /* the block's stock riser + snare roll make way for the pack's own big build */ b.riser = 0;
       b.roll = 0;
     });
@@ -1699,11 +1732,12 @@ function packPrev(c) {
   return box;
 }
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
-/* choosing a pack: its pump (unless you set PUMP yourself) and its era of default sounds. Never the tempo, never the song length */
+/* choosing a pack: its pump and swing (unless you set them yourself) and its era of default sounds. Never the tempo, never the song length */
 function setPack(id) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
+  if (PACK_BY[id] && !S.swingSet) S.swing = PACK_BY[id].swing; /* v1.731 pack swing wins over the drum card */
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
   if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));

@@ -223,6 +223,7 @@ function knobsFor(p) {
       () => clamp((swing() - 0.5) / 0.12, 0, 1),
       v => {
         S.swing = Math.round((0.5 + v * 0.12) * 100) / 100;
+        S.swingSet = true; /* v1.731 manual swing wins over the pack */
       },
       () => kSwing(swing()) + ' · ' + Math.round(swing() * 100) + '%'
     );
@@ -315,6 +316,7 @@ function knobsFor(p) {
       () => (swing() - 0.5) / 0.12,
       v => {
         S.swing = 0.5 + v * 0.12;
+        S.swingSet = true;
       },
       () => kSwing(swing())
     );

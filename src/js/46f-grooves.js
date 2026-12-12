@@ -35,6 +35,7 @@ const SONG_KEYS = [
   ...GROOVE_FLAGS,
   'smpPadPat',
   'pumpSet',
+  'swingSet', /* v1.731 manual swing survives saving */
   'packMoves',
   'pkKn',
   'chordRate',

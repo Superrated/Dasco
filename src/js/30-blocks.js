@@ -196,7 +196,8 @@ function blockPlan(k, v) {
     quiet(e);
   }
   /* v1.185 B: the warm-up blocks (INTRO, RIDE, GROOVE IN) never stand still for 8 bars: halfway, the next part joins */
-  if ((k === 0 || k === 1 || k === 8) && P[4] && !P[4].kickOnly && !P[4].hush) {
+  /* v1.731 plateau's intro is chords + cymbals for its whole length: no part joins halfway */
+  if ((k === 0 || k === 1 || k === 8) && P[4] && !P[4].kickOnly && !P[4].hush && !(k === 0 && curPack() && curPack().id === 'plateau')) {
     const nx = ['bass', 'perc', 'keys', 'chank'].find(
       q => !P[4].parts.includes(q) && !(S.players[q] && S.players[q].mute)
     );
@@ -292,7 +293,8 @@ function coherencePass(P, k) {
         b.strings = false;
         b.parts = b.parts.filter(p => p !== 'chank' && p !== 'keys');
       } else {
-        b.parts = b.parts.filter(p => p !== 'chank');
+        /* v1.731 paris's break IS the guitar + chords loop behind the filter: the chank stays */
+        if (!(curPack() && curPack().brk === 'filterLoop')) b.parts = b.parts.filter(p => p !== 'chank');
         /* v1.723 the break keeps its string swell (measured 0% of break bars: the keys always
            won). One pitched voice still: the chords sit out under the swell instead. */
         if (b.strings && b.parts.includes('keys')) b.parts = b.parts.filter(p => p !== 'keys');

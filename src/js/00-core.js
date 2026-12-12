@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.730';
+const VERSION = '1.731';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -318,8 +318,13 @@ function pedalTop(v, ci) {
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const swing = () => {
-  const pk = typeof curPack === 'function' && curPack(),
-    base = S.swing != null ? S.swing : (pk && pk.swing) || ERA[S.era].swing,
+  /* v1.731 pack swing wins (measured: munich 'straight machine' swung 56-67% because the drum
+     card wrote S.swing and the drummer added on top). Your own SWING knob (swingSet) wins over
+     the pack and is never overridden; with a pack and no manual swing, the pack's swing is exact. */
+  if (S.swingSet && S.swing != null) return S.swing;
+  const pk = typeof curPack === 'function' && curPack();
+  if (pk) return pk.swing;
+  const base = S.swing != null ? S.swing : ERA[S.era].swing,
     D = typeof drummer === 'function' && drummer();
   /* v1.438 the drummer's own swing on top (the whole band swings with it) */
   return D ? Math.min(0.67, base + 1.5 * D.sw) : base; /* v1.458 the drummer's swing 1.5x */

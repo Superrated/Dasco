@@ -265,6 +265,7 @@ function newLoop(startup) {
   if (typeof smpForget === 'function') smpForget(startup);
   S.bpmSet = false;
   S.pumpSet = false;
+  S.swingSet = false; /* v1.731 a new groove: the next pack owns the swing again */
   S.blkSet = {};
   S.tileSet = {};
   S.plan = null;

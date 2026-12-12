@@ -1076,11 +1076,11 @@ function halfShifted(L) {
 const DRUM_DISCO = { philly: 1, munich: 1, italo: 1, rink: 1, sunset: 1, cosmic: 1, modern: 1 };
 const BREAK_MEL = {
   philly: ['dxstrings', 0.75, 'half'],
-  paris: ['housepiano', 0.7, 'sparse'],
+  /* paris: no break melody, its break is the guitar + chords filter loop */
   cosmic: ['spacelead', 0.65, 'half'],
   italo: ['moroder', 0.7, 'arp'],
   munich: ['solinalead', 0.7, 'half'],
-  modern: ['dxepiano', 0.7, 'first'],
+  /* modern: no break melody, its hook break brings the hook in for the last two bars */
   sunset: ['solinalead', 0.65, 'sparse'],
   garage: ['dxepiano', 0.7, 'first'],
   rink: ['dxstrings', 0.7, 'half']
@@ -1090,12 +1090,18 @@ const BREAK_MEL = {
 function breakMel(x) {
   const B = BREAK_MEL[S.pack];
   if (!x.track || !B || S.packMoves === false || (BLOCKS[S.blk] || {}).id !== 'break') return;
+  /* v1.731 break identity (measured: hook notes in 92-100% of break bars in 8 packs): the break
+     melody answers in bar 5 only (echo spill reaches the neighbours), so the break keeps its
+     own character; italo/cosmic keep the
+     full break melody, that is their identity. The last-bar hook tease still leads into the drop. */
+  const pb0 = x.b && x.b.i != null ? x.b.i : Math.max(0, S.pbar || 0); /* plan bar, not S.pbar (offset while planning ahead) */
+  if (S.pack !== 'italo' && S.pack !== 'cosmic' && pb0 !== 4) return;
   if (x.on && x.on('lead')) return;
   const P = S.players.lead,
     bk = pkKn('brk');
   if (!P || P.mute || !P.spec || bk === 0) return;
   const style = bk === 1 ? 'first' : B[2] || 'half',
-    pb = Math.max(0, S.pbar || 0),
+    pb = pb0,
     keep = [S.hookTone, S.hookEvery, S.hkVelMul];
   try {
     S.hookEvery = 1;

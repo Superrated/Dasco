@@ -201,8 +201,8 @@ function bandHit(x) {
     ci = x.nci ?? x.ci,
     on = x.hitNow;
   try {
-    if (x.on('drums')) {
-      kick(t, 1, kn('drums', 'kick', 1));
+    if (x.on('drums') && !(x.b && x.b.noKick)) {
+      kick(t, 1, kn('drums', 'kick', 1)); /* v1.731 no-kick bars (plateau intro) stay kick-free */
       clap(t, 0.95, 0);
       /* v1.458 the drums accent it: an open hat, and a crash on the one at the end of the 8-bar phrase */
       hat(t, true, 0.7);

@@ -81,6 +81,7 @@ function setSheet() {
     lr.value = Math.round(swing() * 100);
     lr.addEventListener('input', () => {
       S.swing = lr.value / 100;
+      S.swingSet = true; /* v1.731 manual swing wins over the pack */
       swu();
       saveSoon();
     });
@@ -235,6 +236,7 @@ function setSheet() {
           S.auto = false;
           S.live = {};
           S.swing = null;
+          S.swingSet = false;
           S.slots = [0, 2, 0, 2];
           initState();
           S.mode = 'hook';
