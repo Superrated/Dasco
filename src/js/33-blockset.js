@@ -639,7 +639,7 @@ function blkPanel() {
     lg.append(el('span', '', ''), i);
     lg.lastChild.after(el('span', '', ({ drums: 'drums', perc: 'perc', bass: 'bass', chank: 'guitar', keys: 'chords', lead: 'hook', hstr: 'strings', smp: 'loop', vox: 'vocals' })[q]));
   });
-  box.append(lg, el('p','minehint','⚡ Energy: ' + ({INTRO:'▁ low',BREAK:'▂ low',HOOK:'▅ high',PEAK:'█ peak',OUTRO:'▁ low'}[B.name] || '▄ medium')), head);
+  box.append(lg, el('p','minehint','⚡ Energy curve: ' + ({INTRO:'▁ low',BREAK:'▂ low',HOOK:'▅ high',PEAK:'█ peak',OUTRO:'▁ low'}[B.name] || '▄ medium')), head);
 }
 function tileSheet() {
   ensureAudio();
