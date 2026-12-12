@@ -2101,8 +2101,8 @@ function toggleRec() {
       la = new Int16Array(a.length),
       lb = new Int16Array(a.length);
     for (let i = 0; i < a.length; i++) {
-      la[i] = Math.max(-32768, Math.min(32767, Math.round(a[i] * 32767)));
-      lb[i] = Math.max(-32768, Math.min(32767, Math.round(b[i] * 32767)));
+      la[i] = f2i16(a[i]);
+      lb[i] = f2i16(b[i]);
     }
     L.push(la);
     R.push(lb);
@@ -2175,18 +2175,21 @@ function makeWav(L, R, sr) {
   }
   return new Blob([buf], { type: 'audio/wav' });
 }
-/* standard MIDI file, type 1: a tempo track plus one track per part. Drums and percussion on channel 10 with General MIDI drum notes. */
+/* standard MIDI file, type 1: a tempo track plus one track per part. Drums and percussion on channel 10 with General MIDI drum notes.
+   v1.750 the track names are the stem names, so the MIDI and the WAVs line up side by side in a DAW. */
 const MIDI_PARTS = [
-  ['drums', 'Drums', 9],
-  ['perc', 'Percussion', 9],
-  ['bass', 'Bass', 0],
-  ['keys', 'Chords', 1],
-  ['chank', 'Guitar', 2],
-  ['lead', 'Hook', 3],
-  ['hstr', 'Strings', 4]
+  ['drums', 'drums', 9],
+  ['perc', 'perc', 9],
+  ['bass', 'bass', 0],
+  ['keys', 'chords', 1],
+  ['chank', 'guitar', 2],
+  ['lead', 'hook', 3],
+  ['hstr', 'strings', 4]
 ];
 /* v1.015 key signature for the MIDI file: sharps (+) or flats (-) of the key, and whether it is minor */
-function makeMidi(ev, t0, bpm, marks) {
+/* v1.750 chords: [time, chord index, [midi notes], name] per bar, recorded while the export played (50-sequencer.js);
+   they become a 'chord guide' track, one held chord per bar, so the harmony is visible on the piano roll */
+function makeMidi(ev, t0, bpm, marks, chords) {
   const PPQ = 480,
     tk = t => Math.max(0, Math.round((((t - t0) * bpm) / 60) * PPQ)),
     vlq = x => {
@@ -2252,6 +2255,32 @@ function makeMidi(ev, t0, bpm, marks) {
     }
     msgs.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
     const d = [0, 255, 3, ...vlq(str(name).length), ...str(name)];
+    let last = 0;
+    for (const [at, , b] of msgs) {
+      d.push(...vlq(at - last), ...b);
+      last = at;
+    }
+    d.push(0, 255, 47, 0);
+    tracks.push(trk(d));
+  }
+  /* the chord guide: the same chord held over consecutive bars becomes one long note per chord tone */
+  if (chords && chords.length) {
+    const barTk = PPQ * 4,
+      runs = [];
+    for (const [t, , notes] of chords) {
+      const at = tk(t),
+        key = notes.join(','),
+        r = runs[runs.length - 1];
+      if (r && r.key === key && at - r.end < barTk * 0.6) r.end = Math.max(r.end, at + barTk);
+      else runs.push({ key, notes, at, end: at + barTk });
+    }
+    const msgs = [];
+    for (const r of runs)
+      for (const m of r.notes)
+        msgs.push([r.at, 1, [0x90 | 5, m, 70]], [Math.max(r.at + 10, r.end - 10), 0, [0x80 | 5, m, 0]]);
+    msgs.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    const nm = str('chord guide'),
+      d = [0, 255, 3, ...vlq(nm.length), ...nm];
     let last = 0;
     for (const [at, , b] of msgs) {
       d.push(...vlq(at - last), ...b);

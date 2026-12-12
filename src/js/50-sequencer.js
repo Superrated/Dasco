@@ -758,6 +758,9 @@ function schedStep(t) {
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
   if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
   setCi(x);
+  /* v1.750 an export remembers the chord that sounds at every bar line, so the MIDI gets a chord guide track
+     and the info file can name the progression per section (the notes are frozen here, key lifts included) */
+  if (MREC && x.bs === 0) (MREC.chords = MREC.chords || []).push([t, x.ci, chordNotes(x.ci, 48, true), chordName(x.ci)]);
   try {
     if (x.s % 4 === 0) hookMeter(); /* v1.514 PERF: the hook lift only needs a few samples a bar, not every 16th */
   } catch (e) {

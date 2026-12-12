@@ -513,7 +513,7 @@ async def fast_export_matches_real_time(b, url):
     (level within 3 dB, same length), the mix must not clip, and the live engine must be back afterwards. This is also the app's sound check."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd0=42;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(1500);
- const grab=()=>new Promise(res=>{window.exportPack=async(taps,t0,len,kind)=>{const o={};for(const [n,t] of taps){const f=t.file(n),ab=await f.blob.arrayBuffer(),d=new Int16Array(ab,44),N=d.length;let s=0,pk=0,first=-1;for(let i=0;i<N;i++){const v=d[i]/32768;s+=v*v;if(Math.abs(v)>pk)pk=Math.abs(v);if(first<0&&Math.abs(v)>.01)first=i}o[n]={rms:+(10*Math.log10(s/N+1e-12)).toFixed(1),peak:+pk.toFixed(3),first:+(first/2/44100).toFixed(3),secs:+(N/2/ctx.sampleRate).toFixed(2)}}MREC=null;res(o)}});
+ const grab=()=>new Promise(res=>{window.exportPack=async(taps,t0,len,kind)=>{const o={};for(const [n,t] of taps){const f=t.file(n),ab=await f.blob.arrayBuffer(),u=new Uint8Array(ab),dv=new DataView(ab);let off=12,doff=0,dlen=0;while(off<u.length-8){const id=String.fromCharCode(u[off],u[off+1],u[off+2],u[off+3]),sz=dv.getUint32(off+4,true);if(id==='data'){doff=off+8;dlen=sz;break}off+=8+sz+(sz%2)}const N=dlen/6;let s=0,pk=0,first=-1;for(let i=0;i<N;i++){const b=doff+i*6;let v=u[b]|u[b+1]<<8|u[b+2]<<16;if(v>8388607)v-=16777216;v/=8388608;s+=v*v;if(Math.abs(v)>pk)pk=Math.abs(v);if(first<0&&Math.abs(v)>.01)first=i}o[n]={rms:+(10*Math.log10(s/N+1e-12)).toFixed(1),peak:+pk.toFixed(3),first:+(first/48000).toFixed(3),secs:+(N/48000).toFixed(2)}}MREC=null;res(o)}});
  const out={};let g=grab();const t0=performance.now();let err=null;await exportFast('loop').catch(e=>{err=String(e)});out.fastErr=err;if(!err){out.fast=await g;out.fastTook=+((performance.now()-t0)/1000).toFixed(1);out.last=exportFast.last}
  out.liveBack={state:ctx&&ctx.state,off:!!OFFCTX,mi:!!MI};await w(800);
  g=grab();const t1=performance.now();exportSlow('loop');out.slow=await g;out.slowTook=+((performance.now()-t1)/1000).toFixed(1);stop();return out}''')
@@ -524,6 +524,58 @@ async def fast_export_matches_real_time(b, url):
     check(not off, f"stem levels differ more than 3 dB (fast, real time): {off}")
     check(f['mix']['peak'] < .999 and -16 < f['mix']['rms'] < -7, f"mix level: peak {f['mix']['peak']} rms {f['mix']['rms']}")
     check(all(f[k]['rms'] > -55 for k in ('drums', 'bass', 'chords', 'hook')), f"a main part is silent: { {k: f[k]['rms'] for k in f} }")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def daw_handover_pack(b, url):
+    """v1.750 DAW HANDOVER: a real loop export makes one pack named after the groove, its tempo and its key — mix + stems
+    at 48 kHz/24-bit with the ACID tempo inside, every WAV the same length; the MIDI carries a chord guide; the .rpp and
+    the .als point only at files in the pack; the README leads with Live and FL Studio. A direct exportPack call with a
+    fake song checks the sections land in info.txt, the MIDI markers and the Reaper markers."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(1200);
+      const o={};
+      window.exportDone=(zip,name,mix,lv,mixName)=>{o.pack={zip,name,mixName}};
+      await exportFast('loop');
+      const P=o.pack,z=readZip(await P.zip.arrayBuffer());P.ents=Object.keys(z);
+      const txt=n=>new TextDecoder().decode(z[n]);
+      const wav=n=>{const d=z[n],dv=new DataView(d.buffer,d.byteOffset,d.byteLength),o2={};let off=12;while(off<d.length-8){const id=String.fromCharCode(d[off],d[off+1],d[off+2],d[off+3]),sz=dv.getUint32(off+4,true);if(id==='fmt '){o2.rate=dv.getUint32(off+12,true);o2.bits=dv.getUint16(off+22,true)}if(id==='acid'){o2.root=dv.getUint16(off+12,true);o2.beats=dv.getUint32(off+20,true);o2.bpm=dv.getFloat32(off+28,true)}if(id==='data'){o2.frames=sz/6;break}off+=8+sz+(sz%2)}return o2};
+      P.wavs={};for(const e of P.ents)if(e.endsWith('.wav'))P.wavs[e]=wav(e);
+      P.readme=txt('README.txt');P.info=txt('info.txt');
+      P.midTxt=new TextDecoder('latin1').decode(z[P.ents.find(e=>e.endsWith('.mid'))]);
+      P.rpp=txt(P.ents.find(e=>e.endsWith('.rpp')));
+      const alsName=P.ents.find(e=>e.endsWith('.als'));P.hasAls=!!alsName;
+      if(alsName){const back=await new Response(new Blob([z[alsName]]).stream().pipeThrough(new DecompressionStream('gzip'))).text();const doc=new DOMParser().parseFromString(back,'text/xml');const tm=doc.querySelector('MasterTrack Tempo Manual');P.alsTempo=tm&&tm.getAttribute('Value');P.alsRefs=[...doc.querySelectorAll('SampleRef FileRef RelativePath')].map(e=>e.getAttribute('Value'));P.alsLocs=doc.querySelectorAll('Locator').length}
+      const fake={file:n=>fileOf(n,new Uint8Array(64)),blob:new Blob([new Uint8Array(64)]),size:1000,pk:.5,sq:1,nn:100};
+      MREC={ev:[],marks:[[.05,'INTRO'],[8.05,'HOOK']],chords:[[.05,0,[48,52,55,59],'Am9'],[2.05,0,[48,52,55,59],'Am9'],[4.05,5,[53,57,60,64],'Fmaj9'],[8.05,0,[48,52,55,59],'Am9']]};
+      window.exportDone=(zip,name)=>{o.song={zip,name}};
+      await exportPack([['mix',fake],['drums',fake]],.05,16,'song');
+      const sz2=readZip(await o.song.zip.arrayBuffer());o.songEnts=Object.keys(sz2);
+      o.songInfo=new TextDecoder().decode(sz2['info.txt']);
+      o.songMid=new TextDecoder('latin1').decode(sz2[o.songEnts.find(e=>e.endsWith('.mid'))]);
+      o.songRpp=new TextDecoder().decode(sz2[o.songEnts.find(e=>e.endsWith('.rpp'))]);
+      o.bpm=S.bpm;o.key=S.key;return o}''')
+    P = r['pack']
+    check(P['name'].endswith('.zip') and f"-{r['bpm']}bpm-" in P['name'], f"pack name: {P['name']}")
+    check(P['mixName'] in P['ents'], f"mix file {P['mixName']} in {P['ents']}")
+    stems = [e for e in P['ents'] if e.startswith('stems/')]
+    check(len(stems) >= 7 and all(e.startswith('stems/' + P['name'][:-4] + '-') for e in stems), f"stems: {stems}")
+    check(all(w['rate'] == 48000 and w['bits'] == 24 for w in P['wavs'].values()), f"wav format: {P['wavs']}")
+    root = 60 + ((r['key'] % 12) + 12) % 12
+    check(all(abs(w['bpm'] - r['bpm']) < 0.01 and w['beats'] == 32 and w['root'] == root for w in P['wavs'].values()), f"acid: {P['wavs']}")
+    check(len({w['frames'] for w in P['wavs'].values()}) == 1, f"wav lengths differ: { {k: v['frames'] for k, v in P['wavs'].items()} }")
+    check('chord guide' in P['midTxt'], "MIDI chord guide track missing")
+    check('ABLETON LIVE' in P['readme'] and 'FL STUDIO' in P['readme'], "README does not lead with Live + FL")
+    check('48 kHz / 24-bit' in P['info'], "info format line missing")
+    check('Loudness:' in P['info'] and 'LUFS' in P['info'], f"info loudness line (LUFS lane readout): {P['info'][:300]}")
+    check('TEMPO ' + str(r['bpm']) in P['rpp'] and P['mixName'] in P['rpp'], "RPP tempo/files")
+    check(P['hasAls'], "no .als in the pack (its structural validation failed)")
+    check(abs(float(P['alsTempo']) - r['bpm']) < 0.01, f"als tempo {P['alsTempo']}")
+    check(len(P['alsRefs']) == len(P['wavs']) and all(x in P['ents'] for x in P['alsRefs']), f"als refs: {P['alsRefs']}")
+    check('INTRO' in r['songMid'] and 'HOOK' in r['songMid'] and 'chord guide' in r['songMid'], "song MIDI markers/guide")
+    check('bar 1-' in r['songInfo'] and 'INTRO' in r['songInfo'] and 'Am9' in r['songInfo'] and 'Fmaj9' in r['songInfo'], f"song info sections: {r['songInfo'][:300]}")
+    check('MARKER 1' in r['songRpp'] and 'INTRO' in r['songRpp'], "song RPP markers")
+    check(any(e.startswith('stems/') for e in r['songEnts']), f"song stems: {r['songEnts']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

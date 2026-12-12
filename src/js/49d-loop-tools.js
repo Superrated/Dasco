@@ -190,7 +190,7 @@ function smpWav() {
   const done = (L, R) => {
     const i16 = a => {
       const o = new Int16Array(a.length);
-      for (let i = 0; i < a.length; i++) o[i] = Math.max(-32768, Math.min(32767, Math.round(a[i] * 32767)));
+      for (let i = 0; i < a.length; i++) o[i] = f2i16(a[i]);
       return o;
     };
     const nm =

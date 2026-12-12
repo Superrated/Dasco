@@ -102,7 +102,7 @@ const safeName = s =>
     .slice(0, 40) || 'untitled';
 const toI16 = a => {
   const o = new Int16Array(a.length);
-  for (let i = 0; i < a.length; i++) o[i] = Math.max(-32768, Math.min(32767, Math.round(a[i] * 32767)));
+  for (let i = 0; i < a.length; i++) o[i] = f2i16(a[i]);
   return o;
 };
 /* v1.0: the loop and vocals that live inside saved grooves go into the backup too, as small mono WAV files, and come back bit for bit */
@@ -448,28 +448,53 @@ function makeZipParts(files) {
 function fileOf(name, u8) {
   return { name, blob: new Blob([u8]), size: u8.length, crc: crc32(u8) };
 }
-/* a stem: exactly N frames, so the WAV header is known up front and the zip checksum runs along while recording */
-function stemTap(node, t0, sr, N) {
-  const n = N * 4,
-    h = new DataView(new ArrayBuffer(44)),
+/* a stem: exactly N frames, so the WAV header is known up front and the zip checksum runs along while recording.
+   v1.750 DAW HANDOVER: the export passes opt {bits:24, acid, outSr:48000} — 24-bit WAV at a fixed 48 kHz with an
+   ACID chunk (tempo, beat count, root key) inside, so Ableton Live warps it and FL Studio stretches it onto the
+   grid on import with no setup. No opt = the old 16-bit file (the dev renders in 48-review.js read the raw chunks). */
+function stemTap(node, t0, sr, N, opt) {
+  const bits = opt && opt.bits ? opt.bits : 16,
+    outSr = opt && opt.outSr ? opt.outSr : sr,
+    acid = opt && opt.acid ? opt.acid : null,
+    fb = bits === 24 ? 6 : 4 /* bytes per stereo frame */,
+    outN = Math.round((N * outSr) / sr),
+    dataN = outN * fb,
+    hLen = acid ? 76 : 44,
+    h = new DataView(new ArrayBuffer(hLen)),
     w = (o, s) => {
       for (let i = 0; i < s.length; i++) h.setUint8(o + i, s.charCodeAt(i));
     };
   w(0, 'RIFF');
-  h.setUint32(4, 36 + n, true);
+  h.setUint32(4, hLen - 8 + dataN, true);
   w(8, 'WAVE');
   w(12, 'fmt ');
   h.setUint32(16, 16, true);
   h.setUint16(20, 1, true);
   h.setUint16(22, 2, true);
-  h.setUint32(24, sr, true);
-  h.setUint32(28, sr * 4, true);
-  h.setUint16(32, 4, true);
-  h.setUint16(34, 16, true);
-  w(36, 'data');
-  h.setUint32(40, n, true);
+  h.setUint32(24, outSr, true);
+  h.setUint32(28, outSr * fb, true);
+  h.setUint16(32, fb, true);
+  h.setUint16(34, bits, true);
+  let doff = 36;
+  if (acid) {
+    /* the ACID chunk as libsndfile/ACID define it: flags (root set + stretch + the Acidizer high-root bit),
+       root note 60..71, 0x8000, 0, beats, meter 4/4 (denominator first), tempo as a float */
+    w(36, 'acid');
+    h.setUint32(40, 24, true);
+    h.setUint32(44, 0x02 | 0x04 | 0x10, true);
+    h.setUint16(48, acid.root, true);
+    h.setUint16(50, 0x8000, true);
+    h.setFloat32(52, 0, true);
+    h.setUint32(56, acid.beats, true);
+    h.setUint16(60, 4, true);
+    h.setUint16(62, 4, true);
+    h.setFloat32(64, acid.bpm, true);
+    doff = 68;
+  }
+  w(doff, 'data');
+  h.setUint32(doff + 4, dataN, true);
   const hu = new Uint8Array(h.buffer),
-    st = { chunks: [hu], crc: crc32Up(0, hu), size: 44, pk: 0, sq: 0, nn: 0 };
+    st = { chunks: [hu], crc: crc32Up(0, hu), size: hLen, pk: 0, sq: 0, nn: 0 };
   const rn = new AudioWorkletNode(ctx, 'dd-tap', {
       numberOfInputs: 1,
       numberOfOutputs: 1,
@@ -481,6 +506,47 @@ function stemTap(node, t0, sr, N) {
     mute = G(0);
   node.connect(rn);
   rn.connect(mute).connect(ctx.destination);
+  /* the real-time fallback records at the phone's own rate: a small streaming resampler (linear, carried phase)
+     still writes 48 kHz, so every export has the same rate whatever phone it came from */
+  const rs = outSr !== sr ? { step: sr / outSr, pos: 0, base: 0, l: 0, r: 0, done: 0 } : null;
+  const emit = (L, R, n) => {
+    if (!n) return;
+    let u;
+    if (bits === 24) {
+      u = new Uint8Array(n * 6);
+      for (let i = 0; i < n; i++) {
+        for (let c = 0; c < 2; c++) {
+          const v = c ? R[i] : L[i],
+            a = Math.abs(v);
+          if (a > st.pk) st.pk = a;
+          st.sq += v * v;
+          st.nn++;
+          let x = Math.round(Math.max(-1, Math.min(0.9999999, v)) * 8388607),
+            o = i * 6 + c * 3;
+          if (x < 0) x += 16777216;
+          u[o] = x & 255;
+          u[o + 1] = (x >> 8) & 255;
+          u[o + 2] = (x >> 16) & 255;
+        }
+      }
+    } else {
+      const o = new Int16Array(n * 2);
+      for (let i = 0; i < n; i++) {
+        const a = Math.abs(L[i]),
+          c = Math.abs(R[i]);
+        if (a > st.pk) st.pk = a;
+        if (c > st.pk) st.pk = c;
+        st.sq += L[i] * L[i] + R[i] * R[i];
+        st.nn += 2;
+        o[2 * i] = f2i16(L[i]);
+        o[2 * i + 1] = f2i16(R[i]);
+      }
+      u = new Uint8Array(o.buffer);
+    }
+    st.crc = crc32Up(st.crc, u);
+    st.chunks.push(new Blob([u]));
+    st.size += u.length;
+  };
   st.end = new Promise(res => {
     rn.port.onmessage = e => {
       if (e.data.end) {
@@ -494,37 +560,339 @@ function stemTap(node, t0, sr, N) {
         return;
       }
       const L = e.data.L,
-        R = e.data.R,
-        o = new Int16Array(L.length * 2);
-      for (let i = 0; i < L.length; i++) {
-        const a = Math.abs(L[i]),
-          c = Math.abs(R[i]);
-        if (a > st.pk) st.pk = a;
-        if (c > st.pk) st.pk = c;
-        st.sq += L[i] * L[i] + R[i] * R[i];
-        st.nn += 2;
-        o[2 * i] = Math.max(-32768, Math.min(32767, Math.round(L[i] * 32767)));
-        o[2 * i + 1] = Math.max(-32768, Math.min(32767, Math.round(R[i] * 32767)));
+        R = e.data.R;
+      if (!rs) {
+        emit(L, R, L.length);
+        return;
       }
-      const u = new Uint8Array(o.buffer);
-      st.crc = crc32Up(st.crc, u);
-      st.chunks.push(new Blob([u]));
-      st.size += u.length;
+      const oL = [],
+        oR = [];
+      while (rs.done < outN) {
+        const i = Math.floor(rs.pos - rs.base);
+        if (i >= L.length - 1) break;
+        const f = rs.pos - rs.base - i,
+          aL = i < 0 ? rs.l : L[i],
+          aR = i < 0 ? rs.r : R[i];
+        oL.push(aL + (L[i + 1] - aL) * f);
+        oR.push(aR + (R[i + 1] - aR) * f);
+        rs.pos += rs.step;
+        rs.done++;
+      }
+      rs.l = L[L.length - 1];
+      rs.r = R[R.length - 1];
+      rs.base += L.length;
+      emit(oL, oR, oL.length);
     };
   });
   st.stop = () => rn.port.postMessage('stop');
   st.file = name => {
-    if (st.size < 44 + n) {
-      const pad = new Uint8Array(44 + n - st.size);
+    if (st.size < hLen + dataN) {
+      const pad = new Uint8Array(hLen + dataN - st.size);
       st.crc = crc32Up(st.crc, pad);
       st.chunks.push(new Blob([pad]));
-      st.size = 44 + n;
+      st.size = hLen + dataN;
     }
     return { name, blob: new Blob(st.chunks), size: st.size, crc: st.crc };
   };
   return st;
 }
+/* v1.750 the ACID tag every export WAV carries: the tempo, the musical beat count (a song's reverb tail is not
+   music) and the root key, so Live warps and FL Studio stretches the file onto the grid by themselves */
+function expAcid(kind, len) {
+  const music = kind === 'song' ? len - 2.5 : len;
+  return { bpm: S.bpm, beats: Math.max(1, Math.round((music * S.bpm) / 60)), root: 60 + (((S.key % 12) + 12) % 12) };
+}
+/* v1.750 the name every file in the pack shares: the groove's name, its tempo and its key */
+function expPrefix() {
+  const base = safeName(S.loopName || '') || 'disco-dasco',
+    key = keyLabel().replace(/\s+/g, '').replace('#', 's');
+  return base + '-' + S.bpm + 'bpm-' + key;
+}
+const xmlEsc = x =>
+  String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/* v1.750 a Reaper project for the pack: plain text, one track per stem at time 0, the song's tempo,
+   the sections as markers, and the mix on its own muted track as the reference */
+function makeRpp(o) {
+  let gid = 0;
+  const guid = () => {
+    gid++;
+    const h = n =>
+      Math.floor(Math.random() * 16 ** n)
+        .toString(16)
+        .padStart(n, '0')
+        .toUpperCase();
+    return '{' + h(8) + '-' + h(4) + '-4' + h(3) + '-A' + h(3) + '-' + h(12) + '-' + gid + '}';
+  };
+  const L = [
+    '<REAPER_PROJECT 0.1 "7.40" 0',
+    '  RECORD_PATH ""',
+    '  SAMPLERATE 48000 0 0',
+    '  TEMPO ' + o.bpm + ' 4 4',
+    '  PLAYRATE 1 0 0.25 4'
+  ];
+  o.marks.forEach(([pos, name], i) => {
+    L.push(
+      '  MARKER ' + (i + 1) + ' ' + pos.toFixed(6) + ' "' + String(name).replace(/"/g, "'") + '" 0 0 B ' + guid() + ' 0'
+    );
+  });
+  for (const t of o.tracks) {
+    const g = guid();
+    L.push(
+      '  <TRACK ' + g,
+      '    NAME ' + t.name,
+      '    PEAKCOL 16576',
+      '    BEATBASE 1',
+      '    AUTOMODE 0',
+      '    VOLPAN 1 0 -1 -1 1',
+      '    MUTESOLO ' + (t.mute ? 1 : 0) + ' 0 0',
+      '    IPHASE 1',
+      '    TRACKID ' + g,
+      '    MAINSEND 1 0',
+      '    <ITEM',
+      '      POSITION 0',
+      '      SNAPOFFS 0',
+      '      LENGTH ' + o.len.toFixed(6),
+      '      LOOP 0',
+      '      ALLTAKES 0',
+      '      FADEIN 0 0 0 0 0 0 0',
+      '      FADEOUT 0 0 0 0 0 0 0',
+      '      MUTE 0 0',
+      '      IGUID ' + guid(),
+      '      IID 1',
+      '      NAME ' + t.name,
+      '      VOLPAN 1 0 1 -1',
+      '      SOFFS 0',
+      '      PLAYRATE 1 1 0 -1 0 0.0025',
+      '      CHANMODE 0',
+      '      GUID ' + guid(),
+      '      <SOURCE WAVE',
+      '        FILE "' + t.file + '"',
+      '      >',
+      '    >',
+      '  >'
+    );
+  }
+  L.push('>');
+  return L.join('\n') + '\n';
+}
+/* v1.750 an Ableton Live set for the pack: gzipped XML in Live 11's shape — one audio track per WAV, a clip at
+   bar 1 with two warp markers (the ACID tempo says the same thing), the tempo on the master track and the
+   sections as locators. Live does not document the format, so the file is only shipped after it has checked
+   itself (see makeAlsFile), and the README says it was not opened in Live. */
+function makeAlsXml(o) {
+  let id = 0;
+  const nid = () => id++;
+  const beats = o.beats.toFixed(3),
+    secs = o.len.toFixed(6);
+  const clip = (t, cid) =>
+    '<AudioClip Id="' +
+    cid +
+    '" Time="0">' +
+    '<LomId Value="0"/><LomIdView Value="0"/>' +
+    '<CurrentStart Value="0"/><CurrentEnd Value="' +
+    beats +
+    '"/>' +
+    '<Loop><LoopStart Value="0"/><LoopEnd Value="' +
+    beats +
+    '"/><StartRelative Value="0"/><LoopOn Value="false"/>' +
+    '<OutMarker Value="' +
+    beats +
+    '"/><HiddenLoopStart Value="0"/><HiddenLoopEnd Value="' +
+    beats +
+    '"/></Loop>' +
+    '<Name Value="' +
+    xmlEsc(t.name) +
+    '"/><Annotation Value=""/><Color Value="0"/>' +
+    '<LaunchMode Value="0"/><LaunchQuantisation Value="0"/>' +
+    '<TimeSelection><AnchorTime Value="0"/><OtherTime Value="0"/></TimeSelection>' +
+    '<Legato Value="false"/><Ram Value="false"/><Groove Value=""/><Disabled Value="false"/><VelocityAmount Value="0"/>' +
+    '<FollowInfo><FollowActionA Value="0"/><FollowActionB Value="0"/><IsLinked Value="true"/><LinkState Value="0"/>' +
+    '<FollowTime Value="4"/><IsJumpGate Value="false"/><JumpOffsetA Value="0"/><JumpOffsetB Value="0"/></FollowInfo>' +
+    '<Grid><FixedNumerator Value="1"/><FixedDenominator Value="16"/><GridIntervalPixel Value="20"/><Ntoles Value="2"/><SnapToGrid Value="true"/><Fixed Value="false"/></Grid>' +
+    '<Freeze Value="false"/><IsWarped Value="true"/><TakeId Value="1"/>' +
+    '<SampleRef><FileRef><RelativePathType Value="3"/><RelativePath Value="' +
+    xmlEsc(t.file) +
+    '"/>' +
+    '<Type Value="1"/><LivePackName Value=""/><LivePackId Value=""/>' +
+    '<OriginalFileSize Value="' +
+    t.size +
+    '"/><OriginalCrc Value="' +
+    t.crc +
+    '"/></FileRef>' +
+    '<LastModDate Value="0"/><SourceId Value="0"/><SampleUsageHint Value="0"/>' +
+    '<DefaultDuration Value="' +
+    Math.round(o.len * 48000) +
+    '"/><DefaultSampleRate Value="48000"/>' +
+    '<SamplesCount Value="' +
+    Math.round(o.len * 48000) +
+    '"/></SampleRef>' +
+    '<SlicingStyle Value="0"/>' +
+    '<WarpProperties><WarpMode Value="0"/><GranulationResolution Value="0"/><TransientResolution Value="0"/>' +
+    '<TransientLoopMode Value="0"/><TransientEnvelope Value="100"/><ComplexProFormants Value="100"/><ComplexProEnvelope Value="128"/></WarpProperties>' +
+    '<WarpMarkers><WarpMarker Id="0" SecTime="0" BeatTime="0"/>' +
+    '<WarpMarker Id="1" SecTime="' +
+    secs +
+    '" BeatTime="' +
+    beats +
+    '"/></WarpMarkers>' +
+    '<SavedPlayingOffset Value="0"/>' +
+    '<TransientSettings><Onsets><UserOnsets/></Onsets><Mode Value="0"/><Divisions Value="0"/></TransientSettings>' +
+    '</AudioClip>';
+  const track = t =>
+    '<AudioTrack Id="' +
+    nid() +
+    '" Selected="false">' +
+    '<LomId Value="0"/><LomIdView Value="0"/>' +
+    '<Name><EffectiveName Value="' +
+    xmlEsc(t.name) +
+    '"/><UserName Value=""/><Annotation Value=""/><MemorizedFirstClipName Value=""/></Name>' +
+    '<Color Value="0"/><AutomationLanes/><AutomationEnvelopes/><TrackGroupId Value="-1"/><TrackUnfolded Value="true"/>' +
+    '<DevicesListWrapper LomId="0"/><ClipIdsListWrapper LomId="0"/>' +
+    '<ViewStateMainWindowVisibility Value="true"/><ViewStateSessionMixerHeight Value="0"/><ViewStateArrangerTrackHeight Value="52"/>' +
+    '<DeviceChain><AutomationLanes/><AutomationEnvelopes/>' +
+    '<Mixer><LomId Value="0"/><LomIdView Value="0"/>' +
+    '<On><LomId Value="0"/><ModulationSourceCount Value="0"/><ParametersListWrapper LomId="0"/></On>' +
+    '<ModulationTargets/><IsPanEnabled Value="true"/>' +
+    '<Volume><LomId Value="0"/><Manual Value="1"/><ModulationTarget Id="' +
+    nid() +
+    '"/><AutomationTarget Id="' +
+    nid() +
+    '"/></Volume>' +
+    '<Pan><LomId Value="0"/><Manual Value="0.5"/><ModulationTarget Id="' +
+    nid() +
+    '"/><AutomationTarget Id="' +
+    nid() +
+    '"/></Pan>' +
+    '<Sends/></Mixer>' +
+    '<AudioToAudioDeviceChain><LomId Value="0"/><LomIdView Value="0"/><Devices/><SignalSplitters/>' +
+    '<MainSequencer><LomId Value="0"/><LomIdView Value="0"/>' +
+    '<On><LomId Value="0"/><ModulationSourceCount Value="0"/><ParametersListWrapper LomId="0"/></On>' +
+    '<NonModulationTargetSpecification Value="0"/>' +
+    '<ClipSlotList>' +
+    Array.from(
+      { length: 8 },
+      () =>
+        '<ClipSlot Id="' +
+        nid() +
+        '"><LomId Value="0"/><HasStopButton Value="true"/><NeedRefreeze Value="true"/></ClipSlot>'
+    ).join('') +
+    '</ClipSlotList>' +
+    '<Sample><LomId Value="0"/><LomIdView Value="0"/><ArrangerAutomation><Events>' +
+    clip(t, nid()) +
+    '</Events><UnknownComponentsWithoutArguments/></ArrangerAutomation></Sample>' +
+    '<SequencerNavigator><LomId Value="0"/><LomIdView Value="0"/><ClientTime Value="0"/><ClientOffset Value="0"/>' +
+    '<PixelsPerBeat Value="100"/><MinPixelsPerBeat Value="1"/><MaxPixelsPerBeat Value="1000"/></SequencerNavigator>' +
+    '</MainSequencer>' +
+    '<FreezeSequencer><LomId Value="0"/><LomIdView Value="0"/><Sample/></FreezeSequencer>' +
+    '<PostProcessFreezeSequencer><LomId Value="0"/><LomIdView Value="0"/><Sample/></PostProcessFreezeSequencer>' +
+    '</AudioToAudioDeviceChain></DeviceChain></AudioTrack>';
+  const locs = o.marks
+    .map(
+      ([bt, name], i) =>
+        '<Locator Id="' +
+        nid() +
+        '"><LomId Value="0"/><Time Value="' +
+        bt.toFixed(3) +
+        '"/>' +
+        '<Name Value="' +
+        xmlEsc(name) +
+        '"/><Annotation Value=""/><IsSongStart Value="' +
+        (i === 0 ? 'true' : 'false') +
+        '"/></Locator>'
+    )
+    .join('');
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<Ableton MajorVersion="5" MinorVersion="11.0_433" SchemaChangeCount="3" Creator="Disco Dasco" Revision="">' +
+    '<LiveSet><NextPointeeId Value="' +
+    (id + 100) +
+    '"/><OverwriteProtectionNumber Value="1"/>' +
+    '<LomId Value="0"/><LomIdView Value="0"/>' +
+    '<Tracks>' +
+    o.tracks.map(track).join('') +
+    '</Tracks>' +
+    '<MasterTrack><LomId Value="0"/><LomIdView Value="0"/>' +
+    '<Name><EffectiveName Value="Master"/><UserName Value=""/><Annotation Value=""/><MemorizedFirstClipName Value=""/></Name>' +
+    '<Color Value="0"/><AutomationLanes/><AutomationEnvelopes/><TrackGroupId Value="-1"/><TrackUnfolded Value="true"/>' +
+    '<DevicesListWrapper LomId="0"/><ClipIdsListWrapper LomId="0"/>' +
+    '<DeviceChain><AutomationLanes/><AutomationEnvelopes/>' +
+    '<Mixer><LomId Value="0"/><LomIdView Value="0"/>' +
+    '<On><LomId Value="0"/><ModulationSourceCount Value="0"/><ParametersListWrapper LomId="0"/></On>' +
+    '<ModulationTargets/><IsPanEnabled Value="true"/>' +
+    '<Tempo><LomId Value="0"/><Manual Value="' +
+    o.bpm +
+    '"/><ModulationTarget Id="' +
+    nid() +
+    '"/><AutomationTarget Id="' +
+    nid() +
+    '"/></Tempo>' +
+    '<TimeSignature><TimeSignatures><RemoteableTimeSignature Id="' +
+    nid() +
+    '">' +
+    '<LomId Value="0"/><LomIdView Value="0"/><Numerator Value="4"/><Denominator Value="4"/><EditorNumerator Value="4"/><EditorDenominator Value="4"/>' +
+    '</RemoteableTimeSignature></TimeSignatures></TimeSignature>' +
+    '<Volume><LomId Value="0"/><Manual Value="1"/><ModulationTarget Id="' +
+    nid() +
+    '"/><AutomationTarget Id="' +
+    nid() +
+    '"/></Volume>' +
+    '<Pan><LomId Value="0"/><Manual Value="0.5"/><ModulationTarget Id="' +
+    nid() +
+    '"/><AutomationTarget Id="' +
+    nid() +
+    '"/></Pan>' +
+    '<Sends/></Mixer>' +
+    '<AudioToAudioDeviceChain><LomId Value="0"/><LomIdView Value="0"/><Devices/><SignalSplitters/></AudioToAudioDeviceChain>' +
+    '</DeviceChain></MasterTrack>' +
+    '<PreHearTrack><LomId Value="0"/><LomIdView Value="0"/>' +
+    '<Name><EffectiveName Value="Click"/><UserName Value=""/><Annotation Value=""/><MemorizedFirstClipName Value=""/></Name>' +
+    '<Color Value="0"/><DeviceChain><Mixer><LomId Value="0"/><LomIdView Value="0"/></Mixer></DeviceChain></PreHearTrack>' +
+    '<Locators><Locators>' +
+    locs +
+    '</Locators><PointsListWrapper LomId="0"/></Locators>' +
+    '<Scenes><Scene Id="' +
+    nid() +
+    '">' +
+    '<Name><EffectiveName Value="Scene 1"/><UserName Value=""/><Annotation Value=""/><MemorizedFirstClipName Value=""/></Name>' +
+    '<Color Value="0"/><ClipSlotsListWrapper LomId="0"/>' +
+    '<Tempo><IsTempoEnabled Value="false"/><Manual Value="' +
+    o.bpm +
+    '"/></Tempo>' +
+    '<TimeSignature><IsTimeSigEnabled Value="false"/></TimeSignature>' +
+    '<FollowInfo><FollowActionA Value="0"/><FollowActionB Value="0"/><IsLinked Value="true"/><LinkState Value="0"/>' +
+    '<FollowTime Value="4"/><IsJumpGate Value="false"/><JumpOffsetA Value="0"/><JumpOffsetB Value="0"/></FollowInfo>' +
+    '</Scene></Scenes>' +
+    '<GroovePool><Grooves/></GroovePool>' +
+    '<MasterColor Value="0"/>' +
+    '<GlobalQuantisation Value="4"/><GlobalGrooveAmount Value="0"/>' +
+    '</LiveSet></Ableton>'
+  );
+}
+/* the .als only joins the pack when it passes its own check: it gunzips back, the XML parses, the tempo and the
+   locators are in it, and every clip's file is one of the pack's own files. Anything else: no .als at all. */
+async function makeAlsFile(o, fileNames) {
+  try {
+    if (typeof CompressionStream === 'undefined' || typeof DecompressionStream === 'undefined') return null;
+    const xml = makeAlsXml(o),
+      gz = await new Response(new Blob([xml]).stream().pipeThrough(new CompressionStream('gzip'))).blob(),
+      back = await new Response(gz.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    if (back !== xml) return null;
+    const doc = new DOMParser().parseFromString(back, 'text/xml');
+    if (!doc.querySelector('Ableton') || doc.querySelector('parsererror')) return null;
+    const tempo = doc.querySelector('MasterTrack Tempo Manual');
+    if (!tempo || Math.abs(parseFloat(tempo.getAttribute('Value')) - o.bpm) > 0.01) return null;
+    if (doc.querySelectorAll('Locator').length !== o.marks.length) return null;
+    const refs = [...doc.querySelectorAll('SampleRef FileRef RelativePath')].map(e => e.getAttribute('Value'));
+    if (refs.length !== o.tracks.length || refs.some(r => !fileNames.has(r))) return null;
+    return fileOf(o.name, new Uint8Array(await gz.arrayBuffer()));
+  } catch (e) {
+    quiet(e);
+    return null;
+  }
+}
 let EXPA = null;
+/* v1.750 the mix's loudness, measured once while the pack is built (info.txt) and reused on the result sheet */
+let EXP_LOUD = null;
 function exportAllAsk() {
   const L = songSecs(),
     m = Math.floor(L / 60) + ':' + String(Math.round(L % 60)).padStart(2, '0'),
@@ -536,7 +904,7 @@ function exportAllAsk() {
       el(
         'p',
         '',
-        'WHOLE SONG: the mix, the MIDI notes and an info file. 8-BAR LOOP: the same, plus a WAV per part (stems: drums, bass, chords…) for remixing. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
+        'WHOLE SONG or 8-BAR LOOP: the mix, a WAV per part (stems), the MIDI notes with sections and a chord guide, an info file, and project files for Ableton Live and Reaper. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
       ),
       btn(
         '⬇ WHOLE SONG · ' + m,
@@ -554,19 +922,62 @@ function exportAllAsk() {
     );
   });
 }
-/* the stems are recorded: write the MIDI and the info file, zip it all and offer it */
+/* the stems are recorded: write the MIDI, the project files and the info file, zip it all and offer it.
+   v1.750 DAW HANDOVER: one pack per export, named after the groove, its tempo and its key. Every WAV is
+   48 kHz / 24-bit with its tempo inside (ACID), the stems cover the whole song (not only the loop), the MIDI
+   carries the sections and a chord guide, and the pack opens as a project in Ableton Live (.als, checked by
+   makeAlsFile) and Reaper (.rpp) — or by dragging the stems in, in Live, FL Studio or any other DAW. */
 async function exportPack(taps, t0, len, kind) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
-    marks = MREC && MREC.marks ? MREC.marks.filter(m => m[0] < t0 + len - 0.5) : [];
+    marks = MREC && MREC.marks ? MREC.marks.filter(m => m[0] < t0 + len - 0.5) : [],
+    chords = MREC && MREC.chords ? MREC.chords.filter(c => c[0] < t0 + len) : [];
   MREC = null;
-  const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm, marks).arrayBuffer()),
+  const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm, marks, chords).arrayBuffer()),
     barLen = (60 / S.bpm) * 4,
-    secList = marks.length
-      ? '\n\nSections (bar: name):\n' +
-        marks.map(([t, n]) => 'bar ' + (1 + Math.round((t - t0) / barLen)) + ': ' + n).join('\n')
-      : '';
-  const enc = new TextEncoder();
+    bars = Math.round(len / barLen),
+    P = expPrefix(),
+    enc = new TextEncoder();
+  /* the sections with the chords that sound in each (consecutive repeats folded away) */
+  const progOf = (a, b) => {
+    const out = [];
+    for (const [t, , , nm] of chords) if (t >= a && t < b && out[out.length - 1] !== nm) out.push(nm);
+    return out;
+  };
+  let secList = '';
+  if (marks.length) {
+    secList =
+      '\n\nSections and chords:\n' +
+      marks
+        .map(([t, n], i) => {
+          const b0 = 1 + Math.round((t - t0) / barLen),
+            b1 = i + 1 < marks.length ? Math.round((marks[i + 1][0] - t0) / barLen) : bars,
+            pr = progOf(t, i + 1 < marks.length ? marks[i + 1][0] : t0 + len);
+          return 'bar ' + b0 + '-' + b1 + ' ' + n + (pr.length ? ': ' + pr.join(', ') : '');
+        })
+        .join('\n');
+  } else if (chords.length) {
+    const pr = progOf(t0, t0 + len);
+    if (pr.length) secList = '\n\nChords: ' + pr.join(', ');
+  }
+  let lufsLine = '';
+  const files = taps.map(([n, t]) => t.file(n === 'mix' ? P + '-mix.wav' : 'stems/' + P + '-' + n + '.wav'));
+  /* the LUFS lane's measurement (v1.749), read once here so info.txt can carry it; the result sheet reuses it */
+  EXP_LOUD = null;
+  try {
+    const ld = await loudOfBlob(files[0].blob, 48000);
+    if (ld && ld.pk > 0) {
+      EXP_LOUD = ld;
+      lufsLine =
+        '\nLoudness: ' +
+        (isFinite(ld.lufs) ? ld.lufs.toFixed(1) + ' LUFS' : 'under -70 LUFS') +
+        ', true peak ' +
+        (20 * Math.log10(Math.max(ld.tp, 1e-6))).toFixed(1) +
+        ' dBTP';
+    }
+  } catch (e) {
+    quiet(e);
+  }
   const info =
     'Disco Dasco ' +
     VERSION +
@@ -580,25 +991,100 @@ async function exportPack(taps, t0, len, kind) {
     (curPack() ? curPack().n : 'none') +
     '\nLength: ' +
     (kind === 'song' ? (FORMS.find(x => x[0] === formOf()) || ['', ''])[1] : '8-bar loop') +
+    ' (' +
+    bars +
+    ' bars, ' +
+    Math.round(len) +
+    ' s)\n' +
+    'Files: 48 kHz / 24-bit WAV, tempo and key inside every WAV (ACID).' +
+    lufsLine +
     '\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n' +
     'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), so you can add your own.\n' +
-    'song.mid holds the tempo, the key and a marker at every section.' +
+    P +
+    '.mid holds the tempo, the key, a marker at every section and a chord guide track.' +
     secList +
     '\n' +
     (SMP && SMP.credit && !SMP.credit.file ? '\nSample: ' + creditFull(SMP.credit) + '\n' : '');
-  const files = taps.map(([n, t]) => t.file((n === 'mix' ? '' : 'stems/') + n + '.wav'));
-  files.push(fileOf('song.mid', mid), fileOf('info.txt', enc.encode(info)));
-  const name =
-      'disco-dasco-' +
-      (kind === 'song' ? 'song' : 'loop') +
-      '-' +
-      new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') +
-      '.zip',
+  const wavInfo = {};
+  taps.forEach(([n], i) => {
+    wavInfo[n] = { file: files[i].name, size: files[i].size, crc: files[i].crc };
+  });
+  const tracks = taps.map(([n]) => ({ name: n, ...wavInfo[n] }));
+  files.push(
+    fileOf(
+      P + '.rpp',
+      enc.encode(
+        makeRpp({
+          bpm: S.bpm,
+          len,
+          tracks: tracks.map(t => ({ ...t, mute: t.name === 'mix' ? 1 : 0 })),
+          marks: marks.map(([t, n]) => [t - t0, n])
+        })
+      )
+    )
+  );
+  const als = await makeAlsFile(
+    {
+      name: P + '.als',
+      bpm: S.bpm,
+      len,
+      beats: (len * S.bpm) / 60,
+      tracks,
+      marks: marks.map(([t, n]) => [((t - t0) * S.bpm) / 60, n])
+    },
+    new Set(files.map(f => f.name))
+  );
+  if (als) files.push(als);
+  files.push(fileOf(P + '.mid', mid), fileOf('info.txt', enc.encode(info)));
+  const readme =
+    'Disco Dasco export — ' +
+    P +
+    '\n' +
+    'Tempo ' +
+    S.bpm +
+    ' BPM · Key ' +
+    keyLabel() +
+    ' · ' +
+    bars +
+    ' bars · 48 kHz / 24-bit WAV\n\n' +
+    'ABLETON LIVE\n' +
+    (als
+      ? 'Open ' +
+        P +
+        '.als (keep it in this folder, next to the WAVs it points at): the stems sit at bar 1, ' +
+        'the tempo is set and the sections are locators. The .als was generated and checked by the app, but not ' +
+        'opened in Live itself — if Live complains, use the drag-in below instead.\n'
+      : '') +
+    'Or set Live to ' +
+    S.bpm +
+    ' BPM and drag the WAVs in: every WAV carries its tempo inside it, ' +
+    'so Live warps them onto the grid by itself.\n\n' +
+    'FL STUDIO\n' +
+    'Set the project tempo to ' +
+    S.bpm +
+    ' BPM and drag the stems from stems/ onto the playlist at bar 1: ' +
+    'every WAV carries its tempo, so FL stretches them to the grid. Import ' +
+    P +
+    '.mid for the notes, ' +
+    'the section markers and the chord guide track.\n\n' +
+    'REAPER AND EVERY OTHER DAW\n' +
+    P +
+    '.rpp opens the whole thing in Reaper (stems placed, tempo set, sections as markers, the mix on a ' +
+    'muted track as the reference). Or drag the stems + the MIDI into your DAW at ' +
+    S.bpm +
+    ' BPM — ' +
+    'everything starts at the same moment, so it all lines up at bar 1.\n\n' +
+    'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), ' +
+    'so you can add your own. ' +
+    P +
+    '-mix.wav is the finished mix.\n';
+  files.push(fileOf('README.txt', enc.encode(readme)));
+  const name = P + '.zip',
     zip = makeZipParts(files);
   $('#bRec').textContent = '● REC SONG';
   $('#bRec').hidden = true;
   const mx = taps[0][1];
-  exportDone(zip, name, files[0], mx.nn ? { pk: mx.pk, rms: Math.sqrt(mx.sq / mx.nn) } : null);
+  exportDone(zip, name, files[0], mx.nn ? { pk: mx.pk, rms: Math.sqrt(mx.sq / mx.nn) } : null, P + '-mix.wav');
 }
 /* ---------- v1.001 FAST EXPORT: the song is rendered on an offline copy of the sound engine, as fast as the phone can (usually several times faster than real time).
    The same sequencer plans the notes; the render pauses every 0.12 s of song time so the planning always stays ahead. If anything fails, the real-time export takes over. ---------- */
@@ -642,7 +1128,8 @@ async function exportFast(kind, clip) {
     }
     refresh();
   }
-  const sr = ctx.sampleRate,
+  /* v1.750 an export always renders at 48 kHz, whatever the phone's own rate is, so a DAW always gets the same files */
+  const sr = 48000,
     len = clip ? clip.len : (kind === 'song' ? songSecs() : ((kind === 'devhook' ? 4 : 8) * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
     NF = Math.round(len * sr),
     /* v1.205 FASTER EXPORT: the render pauses every 0.5 s of song (was 0.12 s) to plan the next notes; each pause costs a round trip,
@@ -666,7 +1153,7 @@ async function exportFast(kind, clip) {
   expBar(0, true);
   $('#bRec').hidden = true;
   sgtSay(
-    kind === 'clip' ? 'Cutting your clip: the build into the drop.' : kind === 'song' ? 'Rendering the whole song. This goes faster than playing it.' : 'Rendering 8 bars with stems...'
+    kind === 'clip' ? 'Cutting your clip: the build into the drop.' : kind === 'song' ? 'Rendering the whole song with stems. This goes faster than playing it.' : 'Rendering 8 bars with stems...'
   );
   try {
     /* v1.312 an export always renders with the full engine, whatever the phone plays live (LIGHT and LIGHTEST are for live playing only) */
@@ -699,7 +1186,7 @@ async function exportFast(kind, clip) {
       S.plan = blockPlan(F[clip.pos], S.visits[F[clip.pos]] - 1);
     }
     const src = (
-      kind !== 'loop'
+      kind !== 'song' && kind !== 'loop'
         ? [['mix', M.out]]
         : [
             ['mix', M.out],
@@ -745,7 +1232,7 @@ async function exportFast(kind, clip) {
         fg.gain.linearRampToValueAtTime(0, t0 + len);
         node = fg;
       }
-      return [n, stemTap(node, t0, sr, NF)];
+      return [n, stemTap(node, t0, sr, NF, { bits: 24, acid: expAcid(kind, len) })];
     });
     MREC = { t0, ev: [] };
     for (let t = STEP; t < pre + len + 0.25; t += STEP) {
@@ -771,7 +1258,7 @@ async function exportFast(kind, clip) {
     if (OFFSTOP) throw new Error('stopped');
     taps.forEach(([, t]) => t.stop());
     await Promise.race([Promise.all(taps.map(([, t]) => t.end)), new Promise(r => setTimeout(r, 4000))]);
-    ok = taps[0][1].size > 44 + NF * 2;
+    ok = taps[0][1].size > NF * 3;
   } catch (e) {
     ok = false;
   }
@@ -861,7 +1348,7 @@ function exportSlow(kind) {
   setTimeout(() => {
     const t0 = ctx.currentTime + 0.05,
       src = (
-        kind === 'song'
+        kind !== 'song' && kind !== 'loop'
           ? [['mix', M.out]]
           : [
               ['mix', M.out],
@@ -890,7 +1377,7 @@ function exportSlow(kind) {
           node.connect(g);
           node = g;
         }
-        return [n, stemTap(node, t0, sr, NF)];
+        return [n, stemTap(node, t0, sr, NF, { bits: 24, acid: expAcid(kind, len), outSr: 48000 })];
       });
     MREC = { t0, ev: [] };
     EXPA = { t0, len, taps, kind };
@@ -914,7 +1401,7 @@ function exportSlow(kind) {
     };
     tick();
   }, 80);
-  sgtSay(kind === 'song' ? 'Exporting the whole song. Hands off, enjoy the show!' : 'Exporting 8 bars with stems...');
+  sgtSay(kind === 'song' ? 'Exporting the whole song with stems. Hands off, enjoy the show!' : 'Exporting 8 bars with stems...');
 }
 /* after the export: SAVE the zip, SHARE it (the phone's share menu), or share just the mix */
 /* v1.0: a progress bar across the top of the screen while an export records */
@@ -1071,26 +1558,60 @@ function loudDone(S) {
   }
   return { lufs, tp: S.tp, pk: S.pk };
 }
-/* read the mix WAV (44-byte header, stereo 16-bit, the stemTap format) in slices, so a long song never blocks the UI */
+/* read the mix WAV in slices, so a long song never blocks the UI. v1.750: the header is parsed instead of
+   assumed — an export WAV is 48 kHz / 24-bit with an ACID chunk since the DAW handover; older 16-bit files
+   (the stemTap format this was written for) read exactly as before */
 async function loudOfBlob(blob, sr) {
   if (!blob || blob.size < 46) return null;
-  const S = loudNew(sr),
-    SL = 1 << 18;
-  for (let off = 44; off < blob.size; off += SL) {
-    const d = new Int16Array(await blob.slice(off, off + SL).arrayBuffer()),
-      n = d.length >> 1,
+  const hd = new Uint8Array(await blob.slice(0, 512).arrayBuffer()),
+    hv = new DataView(hd.buffer, hd.byteOffset, hd.byteLength);
+  let off = 12,
+    doff = 44,
+    bits = 16,
+    rate = sr;
+  while (off + 8 <= hd.length) {
+    const id = String.fromCharCode(hd[off], hd[off + 1], hd[off + 2], hd[off + 3]),
+      sz = hv.getUint32(off + 4, true);
+    if (id === 'fmt ') {
+      bits = hv.getUint16(off + 22, true);
+      rate = hv.getUint32(off + 12, true);
+    }
+    if (id === 'data') {
+      doff = off + 8;
+      break;
+    }
+    off += 8 + sz + (sz % 2);
+  }
+  const S = loudNew(rate),
+    fb = bits === 24 ? 6 : 4,
+    SL = (1 << 18) - ((1 << 18) % fb);
+  for (let o = doff; o < blob.size; o += SL) {
+    const ab = await blob.slice(o, o + SL).arrayBuffer(),
+      n = (ab.byteLength / fb) | 0,
       L = new Float32Array(n),
       R = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      L[i] = d[2 * i] / 32768;
-      R[i] = d[2 * i + 1] / 32768;
+    if (bits === 24) {
+      const u = new Uint8Array(ab);
+      for (let i = 0; i < n; i++)
+        for (let c = 0; c < 2; c++) {
+          const b = (i * 2 + c) * 3;
+          let v = u[b] | (u[b + 1] << 8) | (u[b + 2] << 16);
+          if (v > 8388607) v -= 16777216;
+          (c ? R : L)[i] = v / 8388608;
+        }
+    } else {
+      const d = new Int16Array(ab);
+      for (let i = 0; i < n; i++) {
+        L[i] = d[2 * i] / 32768;
+        R[i] = d[2 * i + 1] / 32768;
+      }
     }
     loudPush(S, L, R);
     await new Promise(r => setTimeout(r, 0));
   }
   return loudDone(S);
 }
-function exportDone(zip, name, mix, lv) {
+function exportDone(zip, name, mix, lv, mixName) {
   expBar(null);
   sheet(b => {
     const msg = el(
@@ -1100,9 +1621,7 @@ function exportDone(zip, name, mix, lv) {
         name +
         ' (' +
         (zip.size / 1048576).toFixed(1) +
-        ' MB). It holds mix.wav, ' +
-        (name.includes('-loop-') ? 'a stems folder, ' : '') +
-        'song.mid and info.txt.'
+        ' MB). It holds the mix, a stems folder, the MIDI, project files for Live and Reaper, and a README that walks it into your DAW.'
     );
     /* v1.001 SOUND CHECK: the mix was measured while it was recorded */ const dB = x =>
         (20 * Math.log10(Math.max(x, 1e-6))).toFixed(1),
@@ -1126,7 +1645,8 @@ function exportDone(zip, name, mix, lv) {
         : null;
     /* v1.749 LOUDNESS: measured from the mix WAV itself, in the background; the line fills in when it is done */
     const ld = el('p', 'minehint', 'LOUDNESS: MEASURING...');
-    loudOfBlob(mix.blob, ctx ? ctx.sampleRate : 48000)
+    /* v1.750 exportPack already measured this mix for info.txt (EXP_LOUD); measure here only when it did not */
+    (EXP_LOUD ? Promise.resolve(EXP_LOUD) : loudOfBlob(mix.blob, 48000))
       .then(r => {
         if (!r || !ld.isConnected) return;
         const f1 = x => x.toFixed(1).replace('-', '−');
@@ -1169,7 +1689,7 @@ function exportDone(zip, name, mix, lv) {
         'gold'
       ),
       btn('SHARE ZIP', () => share(zip, name)),
-      btn('SHARE JUST THE MIX', () => share(mix.blob, name.replace('.zip', '.wav'))),
+      btn('SHARE JUST THE MIX', () => share(mix.blob, mixName || name.replace('.zip', '.wav'))),
       row(btn('CLOSE', closeSheet))
     );
   });

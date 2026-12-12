@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.749';
+const VERSION = '1.750';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -484,6 +484,12 @@ const swing = () => {
 
 /* ---------- MIDI capture (export): while REC runs, every note any part plays is written down here ---------- */
 let MREC = null;
+/* v1.750 TPDF dither for every float -> 16-bit write (two dice of noise at the last bit), so quiet tails and
+   fades sink into hiss instead of quantization distortion; 24-bit writes (the DAW export) do not need it */
+const f2i16 = v => {
+  const x = v * 32767 + (Math.random() + Math.random() - 1);
+  return x < -32768 ? -32768 : x > 32767 ? 32767 : Math.round(x);
+};
 /* v1.502 NOTE_ONLY: planning notes for MIDI (pack songs) without building audio voices; a whole song scheduled
    into an offline context piled up tens of thousands of nodes and crashed the page after 7-8 packs */
 let NOTE_ONLY = false;
