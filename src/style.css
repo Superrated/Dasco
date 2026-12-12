@@ -6940,3 +6940,6 @@ input[type="range"] { height: 44px; }
 .minebox button { min-height: 60px; }
 .mpad[data-k="0"] { border-color: #ffd23f; }
 .mpad { font-weight: 700; }
+.minebox { display: flex; flex-direction: column; }
+.minebox .mpad { flex: 1; min-height: 84px; }
+.minefoot { position: sticky; bottom: 0; background: #1a1210; padding: 8px 0; }
