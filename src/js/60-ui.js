@@ -797,7 +797,6 @@ function PERSIST_X() {
       'songView',
       'smpPadKey',
       'smpRptRate',
-      'bpmSet',
       'pumpSet',
       'voxMute',
       'smpWhole',

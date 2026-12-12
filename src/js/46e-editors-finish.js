@@ -264,6 +264,7 @@ function newLoop(startup) {
   flagsClear();
   if (typeof smpForget === 'function') smpForget(startup);
   S.bpmSet = false;
+  delete S.form; /* a new groove starts at the radio-edit default length */
   S.pumpSet = false;
   S.swingSet = false; /* v1.731 a new groove: the next pack owns the swing again */
   S.blkSet = {};

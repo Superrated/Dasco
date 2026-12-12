@@ -49,6 +49,7 @@ const SONG_KEYS = [
   'smpPadPat',
   'pumpSet',
   'swingSet', /* v1.731 manual swing survives saving */
+  'bpmSet', /* manual tempo survives saving: a pack pick never nudges it */
   'packMoves',
   'pkKn',
   'chordRate',
@@ -129,7 +130,6 @@ const SESSION_KEYS = [
   'alt',
   'blockFresh',
   'flyIn',
-  'bpmSet',
   'bsNow',
   'chordsSet',
   'voxSilent',

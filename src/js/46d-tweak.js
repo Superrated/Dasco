@@ -307,6 +307,7 @@ function knobsFor(p) {
       () => (S.bpm - 90) / 44,
       v => {
         S.bpm = Math.round(90 + v * 44);
+        S.bpmSet = true; /* your tempo: a pack pick never nudges it */
         setTempoNodes();
       },
       () => S.bpm + ' bpm'

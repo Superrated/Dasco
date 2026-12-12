@@ -1,7 +1,8 @@
 /* ---------- SONG PACKS (v1.0 rework) ----------
    The last card pick of the walk. A pack is one coherent song recipe for one style: every transition of the same kind
    sounds the same all song long, and the biggest version is kept for the way into the PEAK.
-   - era, pump, swing: the style's sounds and feel (only used where you have not chosen your own). A pack never changes the tempo: that is yours, from the TEMPO step
+   - era, pump, swing: the style's sounds and feel (only used where you have not chosen your own). Tempo is yours: a pack pick
+     only nudges it a tad (max 4 BPM) toward the pack's range, and never if you set it by hand (bpmSet)
    - fill:  [block-end fill, mid-block fill]      fillRate: how many of the planned fills actually play
    - build: [the normal build-up, the big one into the PEAK]     drop: [normal landing, the big landing]
    - down:  [into the BREAK, into the OUTRO]      mid: the one way the beat breathes inside a repeated block
@@ -45,7 +46,8 @@ const FORMS = [
   ['hypnotic', 'HYPNOTIC', 'long, slow-moving grooves, French-house style'],
   ['djcut', 'DJ CUT', 'the long version: about 12 minutes at club tempo']
 ];
-const formOf = () => (SONG_FORMS[S.form] ? S.form : 'classic');
+/* Wim: a song starts as a radio edit unless you chose a length (this session or saved with the groove) */
+const formOf = () => (SONG_FORMS[S.form] ? S.form : 'radio');
 const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
   return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
@@ -1747,12 +1749,45 @@ function packPrev(c) {
   return box;
 }
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
-/* choosing a pack: its pump and swing (unless you set them yourself) and its era of default sounds. Never the tempo, never the song length */
-function setPack(id) {
+/* each pack's home tempo range (Wim: a tad is ok): corpus dance median 116 [108-124], filter house 120-131,
+   classic live pace ~116, cosmic slow, warehouse peak-time. A user pack pick nudges at most 4 BPM toward the
+   range, never all the way, and never a tempo set by hand (bpmSet). Toward-range + capped cannot ratchet:
+   switching A-B-A settles inside the overlap instead of drifting. */
+const PACK_TEMPO = {
+  paris: [122, 126],
+  modern: [112, 118],
+  philly: [114, 120],
+  munich: [118, 124],
+  italo: [116, 122],
+  cosmic: [108, 114],
+  garage: [122, 126],
+  jack: [122, 126],
+  rink: [112, 118],
+  sunset: [114, 120],
+  plateau: [118, 124]
+};
+function packTempoNudge(id) {
+  const r = PACK_TEMPO[id];
+  if (!r || S.bpmSet || !S.bpm) return 0;
+  const to = S.bpm < r[0] ? Math.min(r[0], S.bpm + 4) : S.bpm > r[1] ? Math.max(r[1], S.bpm - 4) : S.bpm;
+  if (to === S.bpm) return 0;
+  const from = S.bpm;
+  S.bpm = to;
+  try {
+    setTempoNodes();
+  } catch (e) {
+    quiet(e);
+  }
+  return to - from;
+}
+/* choosing a pack: its pump and swing (unless you set them yourself), its era of default sounds, and on a user
+   pick a tempo nudge of a tad. Never the song length: radio edit is the default, your choice stays yours */
+function setPack(id, user) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   if (PACK_BY[id] && !S.swingSet) S.swing = PACK_BY[id].swing; /* v1.731 pack swing wins over the drum card */
+  if (user && packTempoNudge(id)) toast(PACK_BY[id].n + ': tempo nudged to ' + S.bpm + ' BPM');
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
   if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
@@ -1769,7 +1804,7 @@ function pickPack(c) {
     stop();
     S.tasterResume = 1;
   }
-  setPack(c.pk);
+  setPack(c.pk, true);
   if (typeof refresh === 'function') refresh();
   S.walk.cur.pack = c;
   const p = PACK_BY[c.pk],

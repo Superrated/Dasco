@@ -244,6 +244,7 @@ function grooveApply(x) {
     if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
   }, 0);
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: a pack pick never nudges it */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;
   S.loopName = x.name;

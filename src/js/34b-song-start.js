@@ -105,7 +105,7 @@ function songStartDraw(b, step) {
       x.addEventListener('click', () => {
         if (S.pack !== id) {
           if (S.playing) stop();
-          setPack(id);
+          setPack(id, true); /* a tap on a pack: tempo may nudge a tad */
           S.selAt = null;
         }
         saveSoon();

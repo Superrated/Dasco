@@ -494,7 +494,7 @@ function packSheet() {
     const go = d => {
       clearTimeout(_audT);
       if (S.playing) stop();
-      setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id);
+      setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id, true);
       if (S.plan)
         try {
           S.plan = blockPlan(S.blk, 0);

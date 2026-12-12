@@ -389,6 +389,7 @@ function revNeutral() {
   S.kit = S.percSnd = S.bassTone = S.gtrSnd = S.keysSound = S.hookTone = S.strSnd = null;
   S.swing = null;
   S.swingSet = false;
+  S.bpmSet = false;
   S.scale = 'aeolian';
   try {
     flagsClear();

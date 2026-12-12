@@ -199,11 +199,13 @@ function setSheet() {
         lab('TEMPO'),
         btn('−', () => {
           S.bpm = clamp(S.bpm - 1, 90, 134);
+          S.bpmSet = true; /* your tempo: a pack pick never nudges it */
           up();
         }),
         bv,
         btn('+', () => {
           S.bpm = clamp(S.bpm + 1, 90, 134);
+          S.bpmSet = true;
           up();
         })
       ),
@@ -237,6 +239,8 @@ function setSheet() {
           S.live = {};
           S.swing = null;
           S.swingSet = false;
+          S.bpmSet = false;
+          delete S.form; /* back to the radio-edit default */
           S.slots = [0, 2, 0, 2];
           initState();
           S.mode = 'hook';
