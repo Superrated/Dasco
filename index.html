@@ -2094,6 +2094,36 @@ letter-spacing: 0.05em;
 .knob small {
 font-size: var(--t-xs);
 }
+.knob {
+position: relative;
+}
+.knob .kdot,
+.ksslot .kdot {
+position: absolute;
+top: 5px;
+right: 5px;
+width: 7px;
+height: 7px;
+border-radius: 50%;
+background: var(--gold);
+pointer-events: none;
+}
+.ksslot {
+position: relative;
+}
+.ktabs button {
+position: relative;
+}
+.ktabs button .tdot {
+position: absolute;
+top: 4px;
+right: 5px;
+width: 6px;
+height: 6px;
+border-radius: 50%;
+background: var(--gold);
+pointer-events: none;
+}
 #wtools button {
 min-height: 42px;
 }
@@ -11003,7 +11033,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.791';
+const VERSION = '1.792';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -21589,7 +21619,7 @@ v => (v < 0.3 ? 'thin' : v < 0.6 ? 'as made' : v < 0.85 ? 'heavy' : 'huge')
 return;
 }
 if (p === 'perc') {
-add(
+const pk = add(
 'PITCH',
 () => kn('perc', 'ptune', 0.5),
 v => setKn('perc', 'ptune', v),
@@ -21598,6 +21628,7 @@ const st = Math.round((v - 0.5) * 8);
 return st === 0 ? 'as made' : (st > 0 ? '+' : '') + st;
 }
 );
+if (pk && typeof pk === 'object') pk.steps = 9;  
 add(
 'WIDTH',
 () => kn('perc', 'width', 0.5),
@@ -21637,7 +21668,7 @@ M.roomSend.gain.setTargetAtTime(v * 0.5, ctx.currentTime, 0.05);
 },
 v => (v < 0.1 ? 'dry' : v < 0.4 ? 'studio' : v < 0.75 ? 'room' : 'hall')
 );
-add(
+const kp = add(
 'KICK PITCH',
 () => kn('drums', 'ktune', 0.5),
 v => setKn('drums', 'ktune', v),
@@ -21646,6 +21677,7 @@ const st = Math.round((v - 0.5) * 8);
 return st === 0 ? 'in key' : (st > 0 ? '+' : '') + st;
 }
 );
+if (kp && typeof kp === 'object') kp.steps = 9;  
 return;
 }
 if (p === 'lead') {
@@ -37918,7 +37950,11 @@ if (cur === 'mix') return C.filter(k => k !== l && k !== f).concat(rest.slice(1)
 }
 const P = S.players[p],
 K = [];
-const add = (l, get, set, show) => K.push({ l, get, set, show });
+const add = (l, get, set, show) => {
+const o = { l, get, set, show };
+K.push(o);
+return o;
+};
 const BM = { drums: [0.3, 0.8], perc: [0, 0.8] }[p] || [0, 1];
 const busy = () =>
 add(
@@ -37930,13 +37966,16 @@ regenKeep(p);
 },
 v => (v < 0.35 ? 'calm' : v < 0.7 ? 'grooving' : 'busy')
 );
-const oct = () =>
-add(
+const oct = () => {
+const o = add(
 'OCTAVE',
 () => (kn(p, 'oct', 0) + 1) / 2,
 v => setKn(p, 'oct', step3(v, [-1, 0, 1])),
 v => ['low', 'mid', 'high'][Math.min(2, Math.floor(v * 3))]
 );
+o.steps = 3;  
+return o;
+};
 const len = () =>
 add(
 'LENGTH',
@@ -37979,6 +38018,8 @@ if (kpg === 'sound') {
 if (p === 'perc') {
 const T = [];
 sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
+const pk = T.find(k => k.l === 'PITCH');
+if (pk) pk.steps = 9;  
 return T.filter(k => k.l === 'PITCH' || k.l === 'WIDTH');
 }
 filt();
@@ -38437,22 +38478,35 @@ if (k) {
 const key = k[1] + '_' + k[2];
 let v = kn('drums', key, 0.5);
 const dial = el('div', 'dial ksd'),
-val = el('small', '', '');
+val = el('small', '', ''),
+dot = el('i', 'kdot');
+dot.style.display = 'none';
 const show = () => {
 dial.style.setProperty('--v', v);
 val.textContent = KW2[k[1]][Math.min(4, Math.floor(v * 5))];
+dot.style.display = Math.abs(v - 0.5) > 0.01 ? '' : 'none';  
 };
 let y0 = null,
-v0 = 0;
+v0 = 0,
+lastTap = 0;
 dial.addEventListener('pointerdown', e => {
 ensureAudio();
 dial.setPointerCapture(e.pointerId);
 y0 = e.clientY;
 v0 = v;
+const now = performance.now();
+if (now - lastTap < 300) {
+v = 0.5;  
+setKn('drums', key, v);
+show();
+saveSoon();
+}
+lastTap = now;
 });
 dial.addEventListener('pointermove', e => {
 if (y0 == null) return;
 v = clamp(v0 + (y0 - e.clientY) / 140, 0, 1);
+if (Math.abs(v - 0.5) < 0.035) v = 0.5;  
 setKn('drums', key, v);
 show();
 });
@@ -38460,7 +38514,7 @@ dial.addEventListener('pointerup', () => {
 y0 = null;
 saveSoon();
 });
-slot.append(dial, el('b', '', k[0]), val);
+slot.append(dial, el('b', '', k[0]), val, dot);
 show();
 }
 r.append(slot);
@@ -38472,6 +38526,61 @@ el('p', 'minehint', 'TONE is the brightness, SNAP the attack click, DECAY how lo
 row(btn('DONE', closeSheet, 'gold'))
 );
 });
+}
+const _knobDefs = {};
+function knobDefs(p) {
+let sid = '';
+try {
+sid = sndId(p);
+} catch (e) {
+quiet(e);
+}
+const ck = p + '|' + sid;
+if (_knobDefs[ck]) return _knobDefs[ck];
+const out = {},
+save = { knobs: S.knobs, lpf: S.lpf, pspace: S.pspace, pgrit: S.pgrit, kPg: S.kPg };
+try {
+S.knobs = {};
+S.lpf = {};
+S.pspace = {};
+S.pgrit = {};
+for (const pg of ['notes', 'sound', 'mix']) {
+S.kPg = { ...(save.kPg || {}), [p]: pg };
+out[pg] = {};
+knobsFor(p)
+.filter(K => !K.hidden)
+.forEach(K => {
+try {
+out[pg][K.l] = clamp(K.get(), 0, 1);
+} catch (e) {
+quiet(e);
+}
+});
+}
+} catch (e) {
+quiet(e);
+} finally {
+S.knobs = save.knobs;
+S.lpf = save.lpf;
+S.pspace = save.pspace;
+S.pgrit = save.pgrit;
+S.kPg = save.kPg;
+}
+return (_knobDefs[ck] = out);
+}
+function pageHasDiff(p, pg, defs) {
+const d = defs[pg];
+if (!d) return false;
+const save = S.kPg;
+try {
+S.kPg = { ...(save || {}), [p]: pg };
+return knobsFor(p).some(K => !K.hidden && d[K.l] != null && Math.abs(clamp(K.get(), 0, 1) - d[K.l]) > 0.01);
+} catch (e) {
+quiet(e);
+return false;
+} finally {
+S.kPg = save;
+}
 }
 function drawKnobs(p) {
 try {
@@ -39261,6 +39370,7 @@ drawKnobs(p);
 if (anyOn) chips.lastChild.classList.add('kmoreon');
 }
 }
+const tabBtns = {};
 if (KPAGED(p)) {
 const t = el('div', 'seg smptabs ktabs'),
 cur = (S.kPg || {})[p] || 'notes';
@@ -39275,21 +39385,33 @@ S.kPg = { ...(S.kPg || {}), [p]: k };
 drawKnobs(p);
 });
 if (cur === k) b.classList.add('on');
+const td = el('i', 'tdot');
+td.style.display = 'none';
+b.append(td);
+tabBtns[k] = b;
 t.append(b);
 });
 box.append(t);
 }
 const grid = el('div', 'kgrid');
+const defs = KPAGED(p) ? knobDefs(p) : {},
+curPage = (S.kPg || {})[p] || 'notes',
+pageDefs = defs[curPage] || {};
 knobsFor(p)
 .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
 .forEach(K => {
 const w = el('div', 'knob'),
 dial = el('div', 'dial'),
-val = el('small');
+val = el('small'),
+dot = el('i', 'kdot');
 let v = clamp(K.get(), 0, 1);
+const def = pageDefs[K.l];
 const show = () => {
 dial.style.setProperty('--v', v);
 val.textContent = K.show(v);
+dot.style.display = def != null && Math.abs(v - def) > 0.01 ? '' : 'none';
+const tb = tabBtns[curPage];
+if (tb) tb.querySelector('.tdot').style.display = pageHasDiff(p, curPage, defs) ? '' : 'none';
 };
 if (S.lanes && S.lanes[p] && S.lanes[p][K.l]) w.classList.add('auto');
 let y0 = null,
@@ -39303,7 +39425,7 @@ y0 = e.clientY;
 v0 = v;
 const now = performance.now();
 if (now - lastTap < 300) {
-K.set(0.5);
+K.set(def != null ? def : 0.5);
 v = clamp(K.get(), 0, 1);
 show();
 saveSoon();
@@ -39312,7 +39434,9 @@ lastTap = now;
 });
 dial.addEventListener('pointermove', e => {
 if (y0 == null) return;
-const nv = clamp(v0 + (y0 - e.clientY) / 160, 0, 1);
+let nv = clamp(v0 + (y0 - e.clientY) / 160, 0, 1);
+if (K.steps) nv = Math.round(nv * (K.steps - 1)) / (K.steps - 1);  
+if (def != null && Math.abs(nv - def) < 0.035) nv = def;  
 if (Math.abs(nv - v) < 0.004) return;
 v = nv;
 K.set(v);
@@ -39333,11 +39457,14 @@ sgtSay(t);
 };
 dial.addEventListener('pointerup', up);
 dial.addEventListener('pointercancel', up);
-w.append(dial, el('b', '', K.l), val);
+dot.style.display = 'none';
+w.append(dial, el('b', '', K.l), val, dot);
 show();
 grid.append(w);
 });
 box.append(grid);
+for (const [k, b] of Object.entries(tabBtns))
+b.querySelector('.tdot').style.display = pageHasDiff(p, k, defs) ? '' : 'none';
 }
 function kchip(kind, cap, val, fn, on) {
 const b = el('button', 'kevery k' + kind + (on ? ' on' : ''));
