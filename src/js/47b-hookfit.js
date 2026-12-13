@@ -59,7 +59,7 @@ function dealQuotaFix(p, out, C) {
       if (!c || c.mine || c.mem) return false;
       try {
         const pv = previewPat(c);
-        return pv && pv.length ? onsets(pv).size / (pv.length / 16) >= 2 : false;
+        return pv && pv.length ? onsets(pv).size / (pv.length / 16) >= (HOOKCORP_OLD ? 2 : 4) : false; /* v1.787 */
       } catch (e) {
         quiet(e);
         return false;

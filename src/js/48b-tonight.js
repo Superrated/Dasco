@@ -506,16 +506,8 @@ const TODAY = [
      cworlds are deal-time (the flag is set before the deal, cached per side); cstr/cappr
      read their flag live in the sequencer and switch on the playing groove. The judged
      part plays isolated over a minimal bed where it needs to be forward. */
-  {
-    id: 'cf-hook-rest',
-    g: 'HOOK',
-    t: 'HOOK RESTS · SPACE TO BREATHE',
-    q: 'Hooks on the records rest whole bars — a third to three quarters of the loop sits empty. The deal now stamps rest bars per world instead of one bar on a third of cards. Does the hook breathe, or does it feel missing?',
-    kind: 'crest',
-    sides: [true, false],
-    seed: 4401,
-    pack: 'philly'
-  },
+  /* v1.787: cf-hook-rest left the queue — Wim decided the corpus rest-bar stamp is undone
+     (HOOKCORP_OLD in 47-groove.js); its dd_today rating, if any, stays. */
   {
     id: 'cf-perc',
     g: 'PERC',

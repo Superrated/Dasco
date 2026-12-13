@@ -1067,7 +1067,7 @@ async def corpus_fix_batch(b, url):
           for(const c of out)if(c.f)b+=(c.f.restBars?c.f.restBars.length:0)+(c.f.restBar!=null?1:0);
           if(b)hit++;bars+=b}
         REST_OFF=false;S.pack=null;return{share:n?+(hit/n).toFixed(2):0,bars:n?+(bars/n).toFixed(2):0}};
-      o.restNew=restShare(false);o.restOld=restShare(true);
+      HOOKCORP_OLD=true;o.restNew=restShare(false);o.restOld=restShare(true);HOOKCORP_OLD=false;o.restNone=restShare(false); /* v1.787: the corpus rest stamp only runs behind HOOKCORP_OLD */
       const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
       const strMed=off=>{STR_PAD_OFF=off;const all=[];for(let ci=0;ci<12;ci++)all.push(...strNotes(ci,0.3));STR_PAD_OFF=false;return med(all)};
       o.strMedNew=strMed(false);o.strMedOld=strMed(true);
@@ -1090,6 +1090,7 @@ async def corpus_fix_batch(b, url):
     check(abs(r['jItaloDeckOn'] - 3.0) < abs(r['jItaloDeckOff'] - 3.0), f"italo pack pulls its own bouncy deck down toward the 3.0 target: {r['jItaloDeckOff']} -> {r['jItaloDeckOn']}")
     check(r['jPhillyOn'] < r['jPhillyOff'] - 0.15, f"philly picks sit still with the pack kernel: {r['jPhillyOff']} -> {r['jPhillyOn']}")
     check(r['restNew']['share'] > r['restOld']['share'] + 0.08 and r['restNew']['bars'] > r['restOld']['bars'] + 0.3, f"dealt hooks carry rest bars far more often, and more of them: {r['restOld']} -> {r['restNew']}")
+    check(r['restNone']['bars'] == 0, f"v1.787: no stamped rest bars by default: {r['restNone']}")
     check(r['strMedNew'] < r['strMedOld'] - 3, f"strings sit lower: median {r['strMedOld']} -> {r['strMedNew']}")
     check(r['padParis'] == 3.2 and r['padOff'] == 1, f"pad stretch reads the world, flag restores: {r['padParis']} {r['padOff']}")
     check(r['ffKernel'] < r['ffUniform'] - 0.08 and abs(r['ffKernel'] - 0.22) < abs(r['ffUniform'] - 0.22), f"cosmic drum pick kernels toward its 0.22 four-floor target: {r['ffUniform']} -> {r['ffKernel']}")
@@ -1232,6 +1233,7 @@ async def hook_space_fit_grown(b, url):
     r = await pg.evaluate('''async()=>{let sd0=4242;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
       ensureAudio();const o={mel:0,grown:0,arpBad:0,stabBad:0,percBad:0,deals:0,rest:0};
       for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealFit(q)[0]);
+      HOOKCORP_OLD=true; /* v1.787: the batch-2 rest-bar stamp is the old corpus rule, checked behind its flag */
       for(let g=0;g<25;g++){const cs=dealFit('lead');o.deals++;
         const roles=cs.map(dealHookRole);
         if(roles.some(x=>x==='MELODY'||x==='LINE'))o.mel++;
@@ -1241,6 +1243,7 @@ async def hook_space_fit_grown(b, url):
         if(cs.some(c=>c.f&&c.f.restBars))o.rest++;
         const pc=dealFit('perc'),fams=pc.map(percFamily);
         if(fams.some(f=>fams.filter(x=>x===f).length>2))o.percBad++}
+      HOOKCORP_OLD=false;o.restNow=0;for(let g=0;g<15;g++){if(dealFit('lead').some(c=>c.f&&(c.f.restBars||c.f.restBar!=null)))o.restNow++}
       goStep(WALK.indexOf('drums'));await new Promise(r=>setTimeout(r,150));
       o.labels=[...document.querySelectorAll('.wlab')].map(x=>x.textContent);
       goStep(WALK.indexOf('lead'));await new Promise(r=>setTimeout(r,150));
@@ -1260,6 +1263,7 @@ async def hook_space_fit_grown(b, url):
     check(r['grown'] >= 20, f"GROWN in the deal: {r}")
     check(not r['arpBad'] and not r['stabBad'] and not r['percBad'], f"quotas: {r}")
     check(r['rest'] >= 5, f"rest-bar cards dealt: {r}")
+    check(r['restNow'] == 0, f"v1.787: no stamped rest bars outside HOOKCORP_OLD: {r['restNow']}")
     check(any(x in r['labels'] for x in ('KICK','SNARE','HATS')), f"preview labels: {r['labels']}")
     check(r.get('regrown') and r.get('kept'), f"grown re-grows, kept editable: {r}")
     check(r.get('flavCycled') and r.get('arpEv', 0) >= 4 and r.get('arpFull') and r.get('magnet'), f"arp flavours + magnet + ladder: {r}")
@@ -1785,10 +1789,10 @@ async def today_listening_sheet(b, url):
                 't3-moog-house', 'italo-bite', 'dub-growl', 'percw-italo', 'strw-philly', 'brass-fix',
                 'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina',
                 'fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown',
-                'cf-hook-rest', 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
+                'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
                 'pend-answer', 'pend-long', 'pend-space', 'pend-bar8']
-    check(r['n'] == 41 and r['ids'] == want_ids and len(set(r['ids'])) == 41, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/41 rated'), f"title/header: {r['title']} {r['header']}")
+    check(r['n'] == 40 and r['ids'] == want_ids and len(set(r['ids'])) == 40, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/40 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -1850,7 +1854,6 @@ async def today_listening_sheet(b, url):
     check(r['hf']['fit-gentle-2']['differ'], 'FIT GENTLE audibly touches the judged hook (the tnSetup re-deal guard found a written hook it moves, not the spec seed\'s shadow hook)')
     check(r['hf']['fit-grown']['differ'], 'FIT GENTLE audibly touches the grown line (the tnSetup re-deal guard found a groove whose grown line it moves)')
     check(r['brassPat'][0] == r['brassPat'][1] == r['brassPat'][2] and len(r['brassPat'][0]) > 10, f"brass note plan identical across side switches (values only): {[len(x) for x in r['brassPat']]}")
-    check(a['cf-hook-rest:0']['rest'] is False and a['cf-hook-rest:1']['rest'] is True, f"hook rest flag: {a}")
     check(a['cf-perc:0']['pthin'] is False and a['cf-perc:1']['pthin'] is True, f"perc thinning flag: {a}")
     check(a['cf-worlds:0']['wgate'] is False and a['cf-worlds:0']['gtrw'] is False and a['cf-worlds:1']['wgate'] is True and a['cf-worlds:1']['gtrw'] is True, f"world shapes flags: {a}")
     check(a['cf-strings:0']['spad'] is False and a['cf-strings:1']['spad'] is True, f"strings pad flag: {a}")
@@ -1874,7 +1877,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/41 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/40 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 0, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for kk, v in r['flagsAfterClose'].items() if kk != 'pend' and v) and r['flagsAfterClose']['pend'] is True, f"A/B flags reset on leaving (pend back to the shipped stack): {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -1886,7 +1889,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '41 / 41' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '40 / 40' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2001,7 +2004,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/41 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/40 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 0, f"resume at first unrated across all stores: {r['resume']}")
@@ -2371,6 +2374,11 @@ async def engine_conflicts2_fixed(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
     # 13: FOLLOW OFF plays the written note (old stack: pentaSnap + floor lift it above 60, exact note depends on the scale)
     r2 = await pg.evaluate('''()=>{const o={};ensureAudio();newLoop();
+      /* v1.787: pin the scale — newLoop deals a random one, and the {mo} note is built with
+         snap() against it: in phrygian (5% of deals) D is not a scale note, so the written
+         note itself is 49, not 50, and this check failed at random on every tree, main too.
+         FOLLOW OFF was never rewriting it: LN passes the snapped note through unchanged. */
+      S.scale='aeolian';applyScale();
       S.mode='track';S.key=0;S.penta=true;S.follow={lead:'off'};S.slots=[0,2,0,2];S.kn={};
       S.players.lead.spec={};S.players.lead.snd='minilead';
       const pat=Array(64).fill(null);pat[1]={mo:-10,len:1}; /* a written note on D3; {m} means a fixed shadow note since v1.766 */
