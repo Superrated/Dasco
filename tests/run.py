@@ -123,6 +123,47 @@ async def strings_every_sound_survives_a_stab(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def strings_survive_quiet_outputs_and_stalls(b, url):
+    """v1.758 strings went missing three ways: a quiet report could unplug the strings output after a note for it
+    was already queued, a failed reconnect was never retried, and string notes over 60 ms late were dropped."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();if(ctx.state!=='running')await ctx.resume();
+      const w=ms=>new Promise(r=>setTimeout(r,ms));let t=0;while(!MI&&t<10000){await w(100);t+=100}
+      if(!MI)return {ok:false,why:'no engine'};
+      const an=ctx.createAnalyser();an.fftSize=2048;M.miHs.connect(an);const buf=new Float32Array(an.fftSize);
+      const en=()=>{an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];return Math.sqrt(s/buf.length)};
+      const waitOff=async want=>{const t0=performance.now();while(performance.now()-t0<20000){if(!!miOff[5]===want)return true;await w(20)}return false};
+      const out={};
+      out.off0=await waitOff(true);
+      const tP=ctx.currentTime;miPost({t:tP+0.8,ev:'hs',m:69,len:1.2,vel:1,vs:1,a:null,reg:null});
+      let flipped=false,eMax=0;const t0=performance.now();
+      while(performance.now()-t0<6000){const el=(performance.now()-t0)/1000;if(miOff[5])flipped=true;if(el>0.7)eMax=Math.max(eMax,en());if(eMax>0.02&&el>2.5)break;await w(20)}
+      out.flipped=flipped;out.eNote=+eMax.toFixed(4);
+      out.off1=await waitOff(true);
+      const real=MI.connect.bind(MI);let calls=0;
+      MI.connect=(d,k)=>{if(k===5){calls++;throw new Error('test: connect fails')}return real(d,k)};
+      miPost({t:ctx.currentTime+0.1,ev:'hs',m:69,len:0.5,vel:1,vs:1,a:null,reg:null});
+      out.offAfterThrow=!!miOff[5];out.calls1=calls;
+      MI.connect=real;
+      miPost({t:ctx.currentTime+0.1,ev:'hs',m:72,len:0.5,vel:1,vs:1,a:null,reg:null});
+      out.offAfterRetry=!!miOff[5];
+      const realQ=miQuiet;miQuiet=()=>{};
+      try{MI.connect(miDest[5],5)}catch(e){quiet(e)}
+      miOff[5]=false;await w(700);miPost({t:ctx.currentTime+0.02,ev:'hsOff'});
+      let eBase=9;const t2=performance.now();
+      while(performance.now()-t2<8000){const e=en();if(e<0.005){eBase=e;break}await w(25)}
+      out.eBase=+eBase.toFixed(4);
+      miPost({t:ctx.currentTime-0.15,ev:'hs',m:65,len:0.9,vel:1,vs:1,a:null,reg:null});
+      let eLate=0;const t1=performance.now();
+      while(performance.now()-t1<1000){eLate=Math.max(eLate,en());await w(15)}
+      miQuiet=realQ;out.eLate=+eLate.toFixed(4);
+      return out}''')
+    check(r.get('off0') and not r['flipped'] and r['eNote'] > 0.02, f"queued string note eaten by the quiet outputs: {r}")
+    check(r.get('off1') and r['offAfterThrow'] and r['calls1'] == 1 and not r['offAfterRetry'], f"failed reconnect not retried: {r}")
+    check(r['eLate'] > 0.03 and r['eLate'] > r['eBase'] + 0.015, f"late string note dropped: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def walk_all_steps(b, url):
     """Every walkthrough step: pick a card, open its tweak page, no errors."""
     pg = await page(b, url)

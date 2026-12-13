@@ -760,7 +760,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
     this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
-    this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) this.gone.fill(0); else this.gone[k] = 0; } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
+    this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) { this.gone.fill(0); this.qt.fill(0); } else { this.gone[k] = 0; this.qt[k] = 0; } } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
   cfg(m) { if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk; /* v1.748 PERF PROTOTYPE levers (PERF TEST only) */ if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
@@ -824,7 +824,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     for (let i = 0; i < n; i++) {
       const tNow = t0 + i / SR;
       while (this.q.length && this.q[0].t <= tNow) { const m = this.q.shift(); /* v1.192 after a stutter, notes that are more than 60 ms late are dropped (note-offs still apply), so the band never rushes to catch up */
-        if (tNow - m.t > 0.06 && !/Off$|^panic$|^hkcut$/.test(m.ev)) continue; try { this.apply(m); } catch (e) { /* one bad note must never silence the whole band */ } this.actDirty = true; }
+        if (tNow - m.t > 0.06 && !/Off$|^panic$|^hkcut$|^str$|^hs$|^ps$|^strMv$/.test(m.ev)) continue; try { this.apply(m); } catch (e) { /* one bad note must never silence the whole band */ } this.actDirty = true; } /* v1.758 string notes (str/hs/ps/strMv) are exempt from the late drop: one onset per bar or two, so a dropped late note is a whole missing swell, not one hit among hundreds */
       if (this.actDirty) this.act();
       const f = this.frame;
       if (this.bassOffAt && f >= this.bassOffAt) { this.bass.off(); this.bassOffAt = 0; }
@@ -865,7 +865,9 @@ class DiscoEngine extends AudioWorkletProcessor {
       if (!z && o) { z = true; for (let c = 0; c < o.length && z; c++) { const a = o[c]; for (let i = 0; i < a.length; i++) if (a[i] > 1e-6 || a[i] < -1e-6) { z = false; break; } } }
       if (!z) { this.qt[k] = 0; this.gone[k] = 0; continue; }
       this.qt[k] += 128;
-      if (this.qt[k] >= lim && !this.gone[k]) { this.gone[k] = 1; this.port.postMessage({ quiet: k, seq: this.seq }); }
+      if (this.qt[k] >= lim && !this.gone[k]) { /* v1.758 never report an output quiet while a note for it is still queued: the main thread would unplug it before the note sounds (strings after a rest went missing this way — the planner works 0.5-1.2 s ahead, past this 0.4 s window) */
+        let pend = false; for (let j = 0; j < this.q.length && !pend; j++) { const ok = MI_OUT_OF(this.q[j]); if (ok === k || ok < 0) pend = true; }
+        if (!pend) { this.gone[k] = 1; this.port.postMessage({ quiet: k, seq: this.seq }); } }
     }
   }
 }

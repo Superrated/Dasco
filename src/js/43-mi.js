@@ -26,9 +26,11 @@ let miSeq = 0,
   miLast = [];
 function miPlug(k) {
   if (!MI || !miOff[k]) return;
-  miOff[k] = false;
+  /* v1.758 the flag clears only after the connect lands: a failed connect used to leave the output
+     marked plugged while physically dead, and no later note ever retried the connection */
   try {
     MI.connect(miDest[k], k);
+    miOff[k] = false;
   } catch (e) {
     quiet(e);
   }
