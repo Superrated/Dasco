@@ -1,0 +1,120 @@
+# Disco Dasco — handoff: state of the app (2026-12-13)
+
+Read this before starting work. `CLAUDE.md` carries the rules; this file
+carries the state. Several assistants (Claude included) work this repo in
+parallel lanes — this brief exists so nobody does the same work twice or
+re-proposes something already decided.
+
+## Where the app is
+
+- **Version 1.782 on main** (2026-12-13). Parallel lanes have repeatedly
+  taken the same version number, so cite content, not just numbers — and
+  verify a pushed tree file-by-file afterwards: a confirmed push SHA does
+  not guarantee every file arrived.
+- The last batch run (v1.771–v1.782) shipped: the whole VOCALS world
+  (vocal timing nudge, WORDS lyric-inspiration cards, the VOCAL WIZARD's
+  LEAD/ANSWER/CHANT/SPOKEN takes, written call-and-response pairs, GUIDE
+  IN EAR + HUM IT / 1 NOTE singing modes, and the 📦 VOCAL PACKAGE export
+  zip); nine corpus-measured generation gaps closed behind TODAY flags
+  (v1.778 — the hook register lift was cut at its render gate and that gap
+  stays open); the STYLE screen (v1.779); `LEAD_SKIP`, which stops the
+  dealer dealing widestab/minilead without touching the library
+  (v1.780); export tabs (v1.781); and the phrase-ending merge — five
+  stacked writers replaced by one `phraseEnd` owner, shipped as an
+  audition behind `PEND_OLD`, which defaults TRUE, so the old stack is
+  still the product default (v1.782).
+
+## In flight right now — do not duplicate
+
+- **The patch fix lane** is fixing the patch audit's confirmed defects in
+  one version: FM register discipline (pitch-tracked index scaling —
+  dxclav, dxclav3, fmclav, fmep, pfmstr), the strings' fixed 6800 Hz
+  cutoff learning to track register, buried keys pad/strings levels,
+  plfm/vabass low end, the steelpan/silkpoly/spacelead wash trims, and
+  the perc triangle's level — each behind its own TODAY `fix-*` A/B item.
+  Findings it works from: `docs/patch-audit.md` and
+  `docs/patch-assessment.md`.
+
+## The TODAY queue is the gate
+
+- Around 41 items sit unrated in the TODAY sheet on main; the fix lane
+  adds its `fix-*` items on top. Wim's star ratings are the deciding gate
+  for the `cf-*` items (the v1.778 corpus batch), the `pend-*` items
+  (whether the phrase-end merge ever becomes the default), and the
+  `fix-*` items.
+- Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
+  changes dealt or generated sound adds its items in the same commit,
+  append-only ids, A/B built from a flag with the old behaviour reachable
+  until Wim has rated it. All listening-test results are compiled into a
+  single document that lives in Wim's workspace — deliberately not in
+  this public repo.
+
+## Parked or decided — do not re-propose or redo
+
+- **Brute-force study** (combination hunting over thousands of deals):
+  paused at 160 of 2,000 deals, no conclusions. Resuming needs Wim's
+  word and a quiet machine.
+- **Harmony phase 2** (chords 19–21 + three cards): built, tests pass,
+  but FAILED its RENDER 50 gate on purpose metrics and was never pushed.
+  A per-world re-judgment is owed before any retry.
+- **SOLO research**: report only, nothing built (roadmap phase 4).
+- **Band Batch B** (the seven band members reacting and appearing across
+  the app): specced and approved by Wim, not built; queued behind the
+  patch work.
+- **Ear-model dealer training** (letting ratings steer dealing):
+  REJECTED by Wim. Do not build it.
+- **Rating-API quick test** (Essentia features vs Wim's logged stars):
+  designed, then deprioritised by Wim. Not in the queue.
+- **Item-3 worst-groove floor** (deal-time clash proxy + bounded
+  re-deals): fully built, then measured uncorrelated with rendered clash
+  (Spearman 0.133) and NOT shipped; the code is preserved as a patch in
+  the workspace. The rendered clash tail actually lives in chank×keys
+  and chank×strings semitone adjacencies in a shared register — a
+  voicing question, not a dealing one.
+- Two tests fail identically on pristine main — `engine_conflicts2_fixed`
+  and `hook_space_fit_grown`. Pre-existing, named as fix-or-retire
+  candidates for a code-cleanup pass; do not chase them as regressions
+  from your change.
+
+## Standing rules that are not in CLAUDE.md
+
+- **Never renumber or remove library entries** (patterns, sounds,
+  chords); saved grooves must keep playing. Retire things through the
+  `*_SKIP` lists instead.
+- **The metric rule:** before trusting an engine improvement, define
+  the real outcome first; validate any cheap proxy against full renders
+  and ears before it may gate anything; if proxy and render disagree,
+  the proxy loses. The item-3 floor above is the founding example.
+- **Fix the actual patch or source**, never a compensating layer on top.
+- **Bigger batches:** group related fixes into one push and verify once
+  at the end. Wim strongly dislikes small pushes. Ask only about taste,
+  consequential, or destructive choices.
+- **Patterns stay 4 bars** (smartphone editing); variation lives inside
+  the pattern or in playback flourishes.
+- **The guitar is a disco chank track by purpose** — its dense muted
+  chopping is the point; do not thin it. Chord stabs stay stabs: they
+  must not disappear or turn into held notes when the guitar plays.
+
+## Measurement infrastructure
+
+- **Node RENDER 50 harness**: renders 50 pinned deals headlessly in
+  plain Node with a pinned RNG stream; byte-identical across runs and
+  proven note-equivalent to the Chromium render. It measures NOTE PLANS
+  only, never audio — clash/held/density gates come from it.
+- **Patch audit harness**: every patch rendered solo on one fixed phrase
+  per family and measured against its family's median (loudness,
+  harsh-band share, low-band share, wash proxy). Method and ranked
+  results: `docs/patch-audit.md`; every patch judged against the
+  research rubric: `docs/patch-assessment.md`; the rubric itself:
+  `docs/synth-patch-research.md`; the engine's signal flow:
+  `docs/engine-map.md`.
+- **Corpus**: 271 admitted disco MIDI files, measured for grammar and
+  distributions only — never copy melodies, and review files before
+  admitting them. `docs/corpus-report.md` and `docs/corpus-genre.md`.
+
+## Not in this repo, on purpose
+
+This repo is public. Strategy and commercial documents — the roadmap,
+the monetisation game plan, the compiled listening-test results, the
+per-layer to-do lists — live in Wim's private workspace, not here. If a
+document seems missing, ask Wim rather than reconstructing it.
