@@ -182,3 +182,46 @@ function dealLyric() {
   lyricNow = pick.L;
   return lyricNow;
 }
+
+/* ---------- CALL-AND-RESPONSE PAIRS (lyrics DB v1.2): a lead line and the answer written for it, dealt as ONE unit ----------
+   The answer echoes the lead's key words and is always shorter, so the backing voice replies instead of competing.
+   The VOCAL WIZARD deals a pair for its LEAD step and keeps the paired answer for its ANSWER step. */
+const LYRIC_PAIRS = [
+  { lead: 'Tonight we dance, tonight we shine', answer: 'Shine, shine tonight', as: 4 },
+  { lead: 'Let the music set you free', answer: 'Free, free, set me free', as: 5 },
+  { lead: 'You make my heart go boom', answer: 'Boom boom, just for you', as: 5 },
+  { lead: 'Dance, dance, dance all night', answer: 'All night, here we go', as: 5 },
+  { lead: 'Move your body to the beat', answer: 'To the beat, to the beat', as: 6 },
+  { lead: 'Tonight is our night', answer: 'Our night, yours and mine', as: 5 },
+  { lead: 'Under the mirror light', answer: 'Mirror light, shine on me', as: 6 },
+  { lead: 'Give me your love tonight', answer: 'Tonight, give me more', as: 5 },
+  { lead: 'Hold me closer, hold me tight', answer: "Hold me tight, don't let go", as: 6 },
+  { lead: 'I am free tonight', answer: 'Free tonight, watch me fly', as: 6 },
+  { lead: 'We were born to be free', answer: 'Born to be free', as: 4 },
+  { lead: 'Boogie down, boogie down', answer: 'Down, down, boogie down', as: 5 },
+  { lead: 'Feel it in your hips', answer: 'In your hips, feel it now', as: 6 },
+  { lead: 'Let the rhythm take control', answer: 'Take control, take control', as: 6 },
+  { lead: 'We own the night, we own the stars', answer: 'Own the stars tonight', as: 5 },
+  { lead: 'Your love keeps me dancing', answer: 'Dancing, dancing for you', as: 6 },
+  { lead: 'Get down on the floor', answer: 'On the floor, get down', as: 5 },
+  { lead: "The party's just begun", answer: 'Just begun, here we go', as: 6 },
+  { lead: 'You set my soul on fire', answer: 'Fire in my soul', as: 4 },
+  { lead: 'Leave your troubles at the door', answer: 'At the door, leave them there', as: 6 },
+  { lead: 'Dancing is my freedom', answer: 'Freedom, freedom in me', as: 6 },
+  { lead: 'Feel the bass in your chest', answer: 'In your chest, boom boom', as: 5 },
+  { lead: 'Kiss me under disco lights', answer: 'Disco lights, kiss me now', as: 6 },
+  { lead: "Nothing's gonna stop us now", answer: 'Stop us now, no way', as: 5 }
+];
+/* deal one pair: the lead is fitted like a WORDS line (hook syllables + world); avoid = lead phrases already used this run */
+function dealLyricPair(avoid) {
+  const t = lyricTarget(),
+    ws = S.pack && LYRIC_WORLDS.includes(S.pack) ? [S.pack] : LYRIC_STYLE[S.world] || [],
+    scored = LYRIC_PAIRS.map(P => {
+      const L = LYRIC_BANK.find(x => x.p === P.lead);
+      return { P, L, sc: L ? Math.abs(L.s - t) * 10 - (ws.some(w => L.w.includes(w)) ? 3 : 0) + Math.random() * 2 : 99 };
+    })
+      .filter(x => x.L)
+      .sort((a, b) => a.sc - b.sc);
+  const pick = scored.find(x => !(avoid || []).includes(x.P.lead)) || scored[0];
+  return { lead: pick.L, answer: { p: pick.P.answer, s: pick.P.as, w: pick.L.w, e: pick.L.e, c: 'answer' } };
+}

@@ -4,10 +4,15 @@
    on the beat for the drops, the SPOKEN bit said over the break where the band drops out. Each step deals a line from the
    WORDS bank fitted to that delivery, then hands over to the normal SING sheet on the step's own pad; KEEP in the sing sheet
    calls wizKept, which sets the pad's role and opens the next step. Skipping is allowed at every step; the wizard needs at
-   least two free pads (a lead and an answer) to make a whole. */
+   least two free pads (a lead and an answer) to make a whole.
+   v1.774 INTERPLAY WITH THE GROOVE is the point of the wizard, not decoration: the lead line is fitted to the hook's own notes
+   and the groove's world; the lead step can play the hook IN the groove as a melodic guide, so the line is sung on the groove's
+   melody; the ANSWER is a written pair to the lead (LYRIC_PAIRS) and the hook/answer cycle places it in the gap after the lead
+   phrase ends; the CHANT and SPOKEN parts sit where the arrangement peaks or drops out; and the finish sheet plays the whole
+   arrangement against the groove so the interplay can be judged, not guessed. */
 const WIZ_STEPS = [
   { kind: 'sing', role: 'hook', fx: null, t: 'THE LEAD', d: 'The main line, sung out. This is the one the whole song hangs on.', how: 'sing it', done: 'LEAD — sings the hook' },
-  { kind: 'answer', role: 'answer', fx: 'harm', t: 'THE ANSWER', d: 'A short reply in the gaps after the lead, like a backing singer. The harmony sound is already on.', how: 'sing it short', done: 'ANSWER — replies in the gaps, harmony on' },
+  { kind: 'answer', role: 'answer', fx: 'harm', t: 'THE ANSWER', d: 'A short reply that lands in the gap right after your lead phrase ends, like a backing singer answering the lead. This line is the written answer to your lead, and the harmony sound is already on.', how: 'sing it short', done: 'ANSWER — replies in the gaps, harmony on' },
   { kind: 'chant', role: 'drop', fx: null, t: 'THE CHANT', d: 'A dance command, shouted on the beat. It lands on the drops, where the song peaks.', how: 'chant it on the beat', done: 'CHANT — shouts on the drops' },
   { kind: 'spoken', role: 'break', fx: null, t: 'THE SPOKEN BIT', d: 'Said, not sung. It plays in the break, where the band drops out and there is room for words.', how: 'say it on the beat', done: 'SPOKEN — talks over the break' }
 ];
@@ -37,6 +42,33 @@ function wizSetRole(k, role) {
   S.voxManual[k] = true;
   saveSoon();
 }
+/* the line for a step: lead and answer come from the dealt pair, everything else deals on its own */
+function wizLineFor(kind) {
+  if (wiz.pair && kind === 'sing') return wiz.pair.lead;
+  if (wiz.pair && kind === 'answer') return wiz.pair.answer;
+  return wizDeal(kind);
+}
+/* the melodic guide: the groove itself plays, hook and all, so the lead is sung ON the groove's melody, not beside it */
+function wizGuide() {
+  if (!wiz) return;
+  if (wiz.guide) wizGuideOff();
+  else {
+    wiz.guide = true;
+    if (!S.playing) {
+      wiz.guideStarted = true;
+      start();
+    }
+  }
+  wizSheet();
+}
+function wizGuideOff() {
+  if (!wiz || !wiz.guide) return;
+  wiz.guide = false;
+  if (wiz.guideStarted) {
+    wiz.guideStarted = false;
+    stop();
+  }
+}
 function wizStart() {
   const free = S.vox.map((v, k) => k).filter(k => !S.vox[k].buf);
   if (free.length < 2) {
@@ -50,38 +82,54 @@ function wizStart() {
     return;
   }
   const steps = WIZ_STEPS.slice(0, Math.min(4, free.length));
-  wiz = { pads: free.slice(0, steps.length), steps, step: 0, got: [], used: [], line: null };
-  wiz.line = wizDeal(steps[0].kind);
+  wiz = { pads: free.slice(0, steps.length), steps, step: 0, got: [], used: [], line: null, pair: null, pairLeads: [], guide: false, guideStarted: false };
+  wiz.pair = dealLyricPair(wiz.pairLeads);
+  wiz.pairLeads.push(wiz.pair.lead.p);
+  wiz.line = wiz.pair.lead;
   wizSheet();
 }
 function wizSheet() {
   const st = wiz.steps[wiz.step],
     L = wiz.line;
+  const paired = st.kind === 'answer' && wiz.pair;
   sheet(b => {
-    b.append(
+    const head = [
       el('h2', '', '🪄 VOCAL WIZARD'),
       el('p', 'singst', 'Recording ' + (wiz.step + 1) + ' of ' + wiz.steps.length),
       el('p', 'vlab', st.t),
-      el('p', '', st.d),
-      el('p', 'wizline', '“' + L.p + '”'),
-      el('p', 'singst', st.how + ' · ' + L.s + ' syllables')
-    );
-    b.append(
-      btn('🎙 SING IT', () => wizSing(), 'gold'),
-      btn('↻ ANOTHER LINE', () => {
-        wiz.line = wizDeal(st.kind);
-        wizSheet();
-      }),
+      el('p', '', st.d)
+    ];
+    if (paired) head.push(el('p', 'singst', 'answers your lead: “' + wiz.pair.lead.p + '”'));
+    head.push(el('p', 'wizline', '“' + L.p + '”'), el('p', 'singst', st.how + ' · ' + L.s + ' syllables'));
+    if (st.kind === 'sing') head.push(el('p', 'singst', 'Hear the hook in the groove first if you want — then sing your line on that melody.'));
+    b.append(...head);
+    const bs = [btn('🎙 SING IT', () => wizSing(), 'gold')];
+    if (st.kind === 'sing' && S.walk.cards && S.walk.cards.lead) bs.push(btn(wiz.guide ? '■ STOP THE HOOK' : '▶ HEAR THE HOOK', () => wizGuide()));
+    if (!paired)
+      bs.push(
+        btn('↻ ANOTHER LINE', () => {
+          if (st.kind === 'sing') {
+            wiz.pair = dealLyricPair(wiz.pairLeads);
+            wiz.pairLeads.push(wiz.pair.lead.p);
+            wiz.line = wiz.pair.lead;
+          } else wiz.line = wizDeal(st.kind);
+          wizSheet();
+        })
+      );
+    bs.push(
       btn('SKIP ▸', () => wizNext()),
       btn('■ STOP', () => {
+        wizGuideOff();
         wiz = null;
         closeSheet();
         refreshWalk();
       })
     );
+    b.append(...bs);
   });
 }
 function wizSing() {
+  wizGuideOff();
   const st = wiz.steps[wiz.step],
     k = wiz.pads[wiz.step];
   if (st.fx) S.vox[k].fx = st.fx;
@@ -107,31 +155,43 @@ function wizKept(i) {
   wiz.step++;
   if (wiz.step >= wiz.steps.length) wizFinish();
   else {
-    wiz.line = wizDeal(wiz.steps[wiz.step].kind);
+    wiz.line = wizLineFor(wiz.steps[wiz.step].kind);
     wizSheet();
   }
   return true;
 }
 function wizNext() {
+  wizGuideOff();
+  if (wiz.steps[wiz.step].kind === 'sing') wiz.pair = null;
   wiz.step++;
   if (wiz.step >= wiz.steps.length) wizFinish();
   else {
-    wiz.line = wizDeal(wiz.steps[wiz.step].kind);
+    wiz.line = wizLineFor(wiz.steps[wiz.step].kind);
     wizSheet();
   }
 }
 function wizFinish() {
+  wizGuideOff();
   const got = wiz.got;
   wiz = null;
   sheet(b => {
     b.append(el('h2', '', '🪄 YOUR VOCALS'), el('p', '', got.length ? 'Recorded as one arrangement:' : 'Nothing recorded. The groove is complete without vocals, and the wizard is here when you want it.'));
     got.forEach(st => b.append(el('p', 'vlab', st.done)));
-    if (got.length) b.append(el('p', '', 'They play together in the groove and in the song: each one in its place, never on top of each other.'));
+    if (got.length) {
+      b.append(el('p', '', 'They play together in the groove and in the song: each one in its place, never on top of each other. Hear them against the groove — that is where the interplay shows.'));
+      b.append(
+        btn('▶ HEAR IT TOGETHER', () => {
+          closeSheet();
+          refreshWalk();
+          if (!S.playing) start();
+        }, 'gold')
+      );
+    }
     b.append(
       btn('✓ DONE', () => {
         closeSheet();
         refreshWalk();
-      }, 'gold')
+      }, got.length ? undefined : 'gold')
     );
   });
   if (got.length) sgtSay('That is a whole vocal arrangement now: ' + got.map(st => st.done.split(' — ')[0].toLowerCase()).join(', ') + '.');

@@ -426,11 +426,13 @@ async def vocal_wizard_builds_an_arrangement(b, url):
     the answer carrying the harmony fx, takes named LEAD/ANSWER/CHANT/SPOKEN, KEY FIX on for the sung parts and off for chant/spoken."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
-      S.vox.forEach(v=>{v.buf=null});wizStart();await w(60);
+      S.vox.forEach(v=>{v.buf=null});S.walk.cards.lead=dealFor('lead');wizStart();await w(60);
       if(!wiz)return {err:'wizard did not start'};
+      const o={pairOk:!!(wiz.pair&&wiz.pair.lead===wiz.line),guideBtn:document.querySelector('#box').textContent.includes('HEAR THE HOOK')};
       const seen=[];
       for(let s=0;s<4;s++){
         const st=wiz.steps[wiz.step],k=wiz.pads[wiz.step];
+        if(s===1){o.answerIsPair=!!(wiz.pair&&wiz.line===wiz.pair.answer);o.pairedNote=document.querySelector('#box').textContent.includes('answers your lead')}
         wizSing();
         if(S.singPad!==k)return {err:'singPad mismatch at step '+s};
         closeSheet();
@@ -439,13 +441,15 @@ async def vocal_wizard_builds_an_arrangement(b, url):
         seen.push({kind:st.kind,role:voxRole(k),name:S.vox[k].name,fix:S.vox[k].fix,fx:S.vox[k].fx||null,manual:!!(S.voxManual&&S.voxManual[k])});
         await w(30);
       }
-      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS')}}''')
+      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS'),hearBtn:document.querySelector('#box').textContent.includes('HEAR IT TOGETHER'),...o}}''')
     check('err' not in r, f"wizard run: {r}")
     check([x['role'] for x in r['seen']] == ['hook', 'answer', 'drop', 'break'], f"roles in order: {r['seen']}")
     check([x['name'] for x in r['seen']] == ['LEAD', 'ANSWER', 'CHANT', 'SPOKEN'], f"take names: {r['seen']}")
     check([x['fix'] for x in r['seen']] == [True, True, False, False], f"KEY FIX sung on, speech off: {r['seen']}")
     check(r['seen'][1]['fx'] == 'harm' and all(x['manual'] for x in r['seen']), f"answer harmony + manual roles: {r['seen']}")
     check(r['done'] and r['summary'], f"wizard finished with its summary sheet: {r}")
+    check(r['pairOk'] and r['answerIsPair'] and r['pairedNote'], f"lead and answer dealt as one written pair: {r}")
+    check(r['guideBtn'] and r['hearBtn'], f"melodic guide on the lead step, hear-it-together at the end: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
