@@ -35,6 +35,31 @@ re-proposes something already decided.
   Findings it works from: `docs/patch-audit.md` and
   `docs/patch-assessment.md`.
 
+## Who does what
+
+Two workforces share this repo. One owner per item; no simultaneous
+pushes; whoever ships updates this handoff and the relevant
+`docs/todo/` list in the same push.
+
+- **Knipoog (workspace side):** the patch fix lane, listening tests and
+  the TODAY queue, performance / the LIGHT engine, musical engine work
+  gated on RENDER 50 + the corpus, vocals, and the final gating of
+  pushes (diff-0 renders, file-by-file tree checks).
+- **Claude (repo side):** the Phase 8 code-cleanup passes, score
+  export, groove links / Web MIDI, the Band Batch B build (its spec
+  must be added to `docs/` before that build starts) — and the
+  brute-force study:
+  - **Brute-force study — handed to Claude to run.** Package:
+    `tools/brute-force/` (harness + analysers, the study document, and
+    `partA.jsonl` with Part A at 160 of 2,000 deals; Parts B and C not
+    started; no conclusions yet). Before resuming, the cross-check in
+    `tools/brute-force/README.md` is mandatory: re-run the first 160
+    deals on the v1.766 tree and confirm they reproduce `partA.jsonl`
+    exactly — if they don't, stop and report the mismatch. Parts A/B
+    are measurement; Part C is measurement only and must never become
+    dealer training (rejected above). Results return as a report;
+    changes are decided with Wim against full renders and his ears.
+
 ## The TODAY queue is the gate
 
 - Around 41 items sit unrated in the TODAY sheet on main; the fix lane
@@ -61,8 +86,9 @@ the same round of work.
 ## Parked or decided — do not re-propose or redo
 
 - **Brute-force study** (combination hunting over thousands of deals):
-  paused at 160 of 2,000 deals, no conclusions. Resuming needs Wim's
-  word and a quiet machine.
+  handed to Claude — see "Who does what" below. The complete package
+  (scripts, method, the 160 completed deals, guardrails) lives in
+  `tools/brute-force/`; a mandatory cross-check applies before resuming.
 - **Harmony phase 2** (chords 19–21 + three cards): built, tests pass,
   but FAILED its RENDER 50 gate on purpose metrics and was never pushed.
   A per-world re-judgment is owed before any retry.
