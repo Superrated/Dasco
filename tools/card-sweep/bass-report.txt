@@ -1,0 +1,22 @@
+library medians: {'nb': 5.75, 'med': 37.5, 'span': 19.33, 'off_strong': 0.0, 'out_scale': 0.05, 'leaps': 0.11, 'tritones': 0.33, 'rub': 0.0, 'oct': 1.08, 'bar_off': 0.0}
+p90: {'nb': 8.25, 'med': 43.33, 'span': 22, 'off_strong': 0.27, 'out_scale': 0.08, 'leaps': 0.22, 'tritones': 0.67, 'rub': 0.02, 'oct': 3.25, 'bar_off': 0.0}
+
+bass: 114 cards, 18 flagged, 0 duplicate groups
+ [2] ITALO OCTAVES 7: bar starts off the chord 33%; strong-beat notes off the chord 56%
+ [1] TIGHT FUNK 5: bar starts off the chord 50%
+ [1] ITALO OCTAVES 3: 6.1 octave jumps/bar, above the records' range
+ [1] ITALO OCTAVES 5: strong-beat notes off the chord 56%
+ [1] ITALO OCTAVES 6: strong-beat notes off the chord 67%
+ [1] ITALO OCTAVES 8: strong-beat notes off the chord 67%
+ [1] ONE-NOTE PUMP 1: strong-beat notes off the chord 58%
+ [1] OFFBEAT HOUSE 10: 3.5 notes/bar, outside the records' range (3.6-13.8)
+ [1] AFTER THE KICK 3: 3.4 notes/bar, outside the records' range (3.6-13.8)
+ [1] AFTER THE KICK 12: 2.5 notes/bar, outside the records' range (3.6-13.8)
+ [1] DUB HOLD 2: bar starts off the chord 33%
+ [1] DUB HOLD 3: 3.4 notes/bar, outside the records' range (3.6-13.8)
+ [1] DUB HOLD 5: 3.3 notes/bar, outside the records' range (3.6-13.8)
+ [1] DUB HOLD 6: 2.7 notes/bar, outside the records' range (3.6-13.8)
+ [1] EVOLVING 1: 2.9 notes/bar, outside the records' range (3.6-13.8)
+ [1] EVOLVING 5: 3.2 notes/bar, outside the records' range (3.6-13.8)
+ [1] EVOLVING 7: 3.0 notes/bar, outside the records' range (3.6-13.8)
+ [1] HOUSE BOUNCE 6: bar starts off the chord 100%

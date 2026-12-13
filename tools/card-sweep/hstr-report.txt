@@ -1,0 +1,13 @@
+library medians: {'nb': 3.38, 'med': 82.33, 'span': 10.67, 'off_strong': 0.0, 'out_scale': 0.09, 'leaps': 0.13, 'tritones': 0.0, 'rub': 0.14, 'oct': 0.04, 'bar_off': 0.0}
+p90: {'nb': 7.96, 'med': 86.67, 'span': 18, 'off_strong': 0.38, 'out_scale': 0.14, 'leaps': 0.26, 'tritones': 0.67, 'rub': 0.24, 'oct': 0.25, 'bar_off': 0.1}
+
+hstr: 53 cards, 8 flagged, 1 duplicate groups
+ [1] FALLS: strong-beat notes off the chord 50%
+ [1] SLOW BLOOM: strong-beat notes off the chord 50%
+ [1] DOTTED HITS: strong-beat notes off the chord 38%
+ [1] CLAVE HITS: strong-beat notes off the chord 38%
+ [1] TREMOLO RISE: strong-beat notes off the chord 51%
+ [1] OFFBEAT FALLS: strong-beat notes off the chord 34%
+ [1] FAST OSTINATO: strong-beat notes off the chord 61%
+ [1] GLIDING PAD: half-step rubs with other parts 32%
+ DUP: ['OSTINATO', 'PIZZICATO PATTERN']

@@ -1,0 +1,40 @@
+library medians: {'nb': 2.67, 'med': 66, 'span': 7.33, 'off_strong': 0.17, 'out_scale': 0.1, 'leaps': 0.0, 'tritones': 0.33, 'rub': 0.12, 'oct': 0.0, 'bar_off': 0.0}
+p90: {'nb': 3.17, 'med': 67.33, 'span': 9, 'off_strong': 0.57, 'out_scale': 0.23, 'leaps': 0.09, 'tritones': 1.0, 'rub': 0.2, 'oct': 0.04, 'bar_off': 0.22}
+
+keys: 88 cards, 36 flagged, 0 duplicate groups
+ [2] DORIAN HOLD · i9 – IV9, 2 bars each: strong-beat notes off the chord 53%; notes outside both key and chord 20%
+ [2] BOOGIE THIRTEEN · i – IV13 – i – V7: strong-beat notes off the chord 65%; notes outside both key and chord 22%
+ [1] TWO-FIVE · ii – V7 – i – i: notes outside both key and chord 20%
+ [1] VOYAGE · i – vi m11 – VI – ♭VII: strong-beat notes off the chord 57%
+ [1] MIDNIGHT SOUL · ii m9 – V7 – i – VI6: notes outside both key and chord 21%
+ [1] GOSPEL WALK · IV9 – iv – i – V7: notes outside both key and chord 31%
+ [1] CINEMA · i – III – VI6 – V7: strong-beat notes off the chord 36%
+ [1] SOUL TURNAROUND · ii – V – i – VI: notes outside both key and chord 20%
+ [1] GOSPEL LIFT · i – IV – iv – V: notes outside both key and chord 23%
+ [1] CHURCH STEPS · VI – IV13 – iv – i: strong-beat notes off the chord 68%
+ [1] BORROWED SUN · i – IV13 – VI6 – V7: notes outside both key and chord 20%
+ [1] SUS RESOLVE · i sus – i – ii – V7: notes outside both key and chord 20%
+ [1] DESCENDING · i – VII – VI6 – V7: strong-beat notes off the chord 61%
+ [1] DORIAN TURN · i – IV13 – ii – IV13: strong-beat notes off the chord 68%
+ [1] LOFT PEDAL · i – VI6 – i – iv: strong-beat notes off the chord 70%
+ [1] MUTANT WALK · i – ii – iv – V7: notes outside both key and chord 22%
+ [1] NIGHT BUS · VI6 – iv – i – V7: notes outside both key and chord 24%
+ [1] FUNKY KEYS · i9 – IV13 – i9 – V7: notes outside both key and chord 28%
+ [1] CLAV STRUT · i sus – IV13 – iv – V7: notes outside both key and chord 26%
+ [1] PHILLY FALL · i – VII maj9 – VI – V7: notes outside both key and chord 28%
+ [1] GOSPEL PULL · i – I9 – iv – V7: notes outside both key and chord 30%
+ [1] FIFTHS HOME · II9 – V7 – i – i: notes outside both key and chord 31%
+ [1] HALF-DIM TURN · i – VI – iiø – V7: notes outside both key and chord 25%
+ [1] SUNDAY SHUTTLE · VI – V7 – i – ♭VII: strong-beat notes off the chord 75%
+ [1] TRIAD SHUTTLE · i – iv, plain triads: strong-beat notes off the chord 53%
+ [1] SIX SHUTTLE · i – VI6/9: strong-beat notes off the chord 61%
+ [1] DESCENDING BASS · i – VI – iv – V7, bass walks down: strong-beat notes off the chord 65%
+ [1] RHYTHM 1 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 2 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 4 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 5 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 6 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 7 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 8 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 9 · 1 bar: strong-beat notes off the chord 39%
+ [1] RHYTHM 10 · 1 bar: strong-beat notes off the chord 39%

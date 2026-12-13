@@ -1,0 +1,18 @@
+library medians: {'nb': 6.71, 'med': 69.0, 'span': 6, 'off_strong': 0.34, 'out_scale': 0.1, 'leaps': 0.0, 'tritones': 0.0, 'rub': 0.09, 'oct': 0.0, 'bar_off': 0.0}
+p90: {'nb': 8.21, 'med': 69.67, 'span': 7.33, 'off_strong': 0.51, 'out_scale': 0.12, 'leaps': 0.0, 'tritones': 0.33, 'rub': 0.15, 'oct': 0.0, 'bar_off': 0.24}
+
+chank: 26 cards, 14 flagged, 0 duplicate groups
+ [1] CHOP & RING: strong-beat notes off the chord 36%
+ [1] E-STABS: strong-beat notes off the chord 47%
+ [1] PUSH THE ONE: strong-beat notes off the chord 45%
+ [1] RING BOUNCE: strong-beat notes off the chord 40%
+ [1] AROUND THE BEAT: strong-beat notes off the chord 51%
+ [1] THREE-THREE-TWO: strong-beat notes off the chord 36%
+ [1] SINGLE-NOTE POPS: strong-beat notes off the chord 41%
+ [1] UPSTROKES: strong-beat notes off the chord 49%
+ [1] ROLLING THREES: strong-beat notes off the chord 53%
+ [1] BACKBEAT CHUCK: strong-beat notes off the chord 34%
+ [1] STRUT: strong-beat notes off the chord 64%
+ [1] CLAVE STABS: strong-beat notes off the chord 34%
+ [1] MUTED ARP: strong-beat notes off the chord 39%
+ [1] EIGHTH SCRATCH: strong-beat notes off the chord 38%

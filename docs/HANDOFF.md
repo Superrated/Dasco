@@ -157,12 +157,12 @@ diagnosed the one failing test, and shipped it. What landed:
 - RENDER 50: keep as a "did we break anything" net, not as the judge of
   "better" (notes only, first card only, 8-bar loops, misses taste).
 
-**Claimed by Claude (Wim, 2026-12-13 18:42): the card review** — items 1
-and 2 below (bassline cards vs the corpus; the hook card sweep + Wim's
-ear pass), widened to every melodic library (keys, bass, hook, strings,
-guitar; drums/perc later). Pass 1 is an automatic sweep that only flags
-suspects (no app change); pass 2 is Wim by ear in chat. Results become
-`*_SKIP` entries, shipped by Claude. Knipoog: please leave these two.
+**Card review (2026-12-13 19:20): pass 1 done by Claude, pass 2 handed to
+Knipoog (Wim).** The automatic sweep is in `docs/card-sweep.md` (tools +
+raw reports in `tools/card-sweep/`). It ends with Wim's EAR LIST — 13 hook,
+8 bass, 2 strings suspects incl. 2 duplicate pairs — for Knipoog to render
+and play to Wim (one neutral groove per card, keep/maybe/drop; drops go on
+the `*_SKIP` lists). Keys and guitar have no reliable automatic suspects.
 
 **Queued by Wim, not started (in this order):**
 1. Bassline cards vs the corpus (bass numbers are trustworthy: main-bar

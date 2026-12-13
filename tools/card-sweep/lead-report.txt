@@ -1,0 +1,23 @@
+library medians: {'nb': 3.83, 'med': 67.83, 'span': 16, 'off_strong': 0.16, 'out_scale': 0.07, 'leaps': 0.13, 'tritones': 0.33, 'rub': 0.16, 'oct': 0.08, 'bar_off': 0.0}
+p90: {'nb': 8.04, 'med': 72.67, 'span': 26, 'off_strong': 0.33, 'out_scale': 0.16, 'leaps': 0.32, 'tritones': 2.0, 'rub': 0.24, 'oct': 0.67, 'bar_off': 0.29}
+
+lead: 86 cards, 18 flagged, 1 duplicate groups
+ [2] BASS CALL · call · calls the bass back in its gaps: notes outside both key and chord 22%; half-step rubs with other parts 31%
+ [1] BROKEN ARP · arp · a skipping arp with gaps: big non-octave leaps 32% of moves
+ [1] SWELL LINE · line · one big swell per bar: big non-octave leaps 31% of moves
+ [1] GOSPEL FILL · piano · a quick run up into a chord: big non-octave leaps 35% of moves
+ [1] ROLLED CHORDS · piano · chords played from the bottom up: big non-octave leaps 42% of moves
+ [1] TWO-HAND BOUNCE · piano · a low note on the beat, a chord af: big non-octave leaps 87% of moves
+ [1] CASCADE · arp · a waterfall of 16ths from high up: tritone jumps ~5 per 4 bars
+ [1] LONG CLIMB · arp · up an octave and a half and back down: tritone jumps ~4 per 4 bars
+ [1] PEDAL ARP · arp · a high note that stays while the low ones : big non-octave leaps 39% of moves
+ [1] GAP RIFF · riff · an off-16th riff that ducks around every c: notes outside both key and chord 21%
+ [1] STRING RUN EARLY · riff · rewrite: big non-octave leaps 32% of moves
+ [1] CALL LICK SPARSE · call · rewrite: big non-octave leaps 50% of moves
+ [1] CHICAGO STRAIGHT · stab · rewrite: big non-octave leaps 32% of moves
+ [1] DOTTED ARP FIT · arp · rewrite: big non-octave leaps 35% of moves
+ [1] MACHINE ARP SPARSE · arp · rewrite: big non-octave leaps 32% of moves
+ [1] FIFTH BOUNCE SPARSE · call · rewrite: big non-octave leaps 32% of moves
+ [1] WHISTLE SOFT · melody · rewrite: big non-octave leaps 32% of moves
+ [1] VOCAL HOOK 2 · melody · rewrite: big non-octave leaps 71% of moves
+ DUP: ['SHADOW GLOW · riff · bass note held high, moving with bass', 'SHADOW LINE · line · shadow line over bass']
