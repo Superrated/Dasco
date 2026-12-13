@@ -10905,7 +10905,13 @@ const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
 const bassFollows = () => S.bassFollow !== false;
 let VB = null;
-const slotRaw = bar => (S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S.slots[((bar % 4) + 4) % 4]);
+let PROG_TASTE = null;
+const slotRaw = bar =>
+PROG_TASTE
+? PROG_TASTE[((bar % 4) + 4) % 4]
+: S.chordRate === 2
+? S.slots[Math.floor(bar / 2) % 4]
+: S.slots[((bar % 4) + 4) % 4];
 const chorusRot = () =>
 S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3 ? 2 * (S.chordRate === 2 ? 2 : 1) : 0;
 const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
@@ -10997,12 +11003,14 @@ quartal: 'QUARTAL',
 sus: 'SUS',
 spread: 'SPREAD'
 };
-const chordColour = () => ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
+let VOICE_TASTE = null;
+const chordColour = () => VOICE_TASTE || ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
 function colourIntervals(ci, col) {
 const C = CH[ci],
 t = C.t;
 col = col || chordColour();
 if (col === 'seven' || col === 'spread') return t;
+if (col === 'sus2') return [2, t[2], t[3], 12];
 if (col === 'triad') return t.slice(0, 3);
 if (col === 'six') return [t[1] === 5 ? 5 : t[1], t[2], 9, 14];
 if (col === 'thirteen') return [t[1], t[3], 14, t[1] === 3 ? 17 : 21];
@@ -11017,8 +11025,8 @@ return [...new Set((full ? CH[ci].t : colourIntervals(ci)).map(t => base + ((((r
 );
 }
 function keysChord(ci, base) {
-const col = ((S.players && S.players.keys && S.players.keys.spec) || {}).col;
-if (!col || col === 'nine') return chordNotes(ci, base);
+const col = chordColour();
+if (col === 'nine') return chordNotes(ci, base);
 const C = CH[ci],
 rp = (S.key + C.off) % 12,
 up = (t, b) => b + ((((rp + t - b) % 12) + 12) % 12);
@@ -11033,6 +11041,8 @@ return [r, r + 7, r + 12 + C.t[1], r + 12 + C.t[3]];
 const T =
 col === 'triad'
 ? C.t.slice(0, 3)
+: col === 'sus2'
+? [0, 2, C.t[2], C.t[3]]  
 : col === 'sus'
 ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
 : col === 'six' || col === 'thirteen'
@@ -31088,53 +31098,6 @@ hkSet('frenchfilter', { cut: 1400, res: 0.65, fe: 3, fd: 0.45, fs: 0.3, a: 0.006
 hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
 hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
 hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
-const BRASS_FIX = {
-hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.92 },
-obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
-softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
-p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
-warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
-};
-const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
-let BRASS_OLD = false;
-let BRASS_PRE = null,
-BRASS_IS_OLD = true;  
-function brassSnap() {
-BRASS_PRE = {};
-for (const id in BRASS_FIX) {
-const p = HOOK2[id];
-if (!p) continue;
-const s = { keys: {}, layers: {} };
-for (const k in BRASS_FIX[id]) s.keys[k] = p[k];
-for (const li in BRASS_FIX_L[id] || {}) s.layers[li] = { g: (p.L[+li] || {}).g };
-BRASS_PRE[id] = s;
-}
-}
-function brassApply(old, fx) {
-if (!BRASS_PRE) brassSnap();
-if (old === BRASS_IS_OLD) return;
-BRASS_IS_OLD = old;
-for (const id in BRASS_FIX) {
-const p = HOOK2[id],
-s = BRASS_PRE[id];
-if (!p || !s) continue;
-if (old) {
-for (const k in BRASS_FIX[id]) {
-if (s.keys[k] === undefined) delete p[k];
-else p[k] = s.keys[k];
-}
-for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) p.L[+li].g = s.layers[li].g;
-} else {
-Object.assign(p, BRASS_FIX[id]);
-for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
-}
-}
-if (fx === false) return;  
-if (typeof miCfg === 'function') miCfg();
-if (typeof dropCache === 'function') dropCache('lead');
-}
-brassSnap();
-brassApply(false, false);
 Object.values(HOOK2).forEach(P => {
 if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
 });
@@ -44376,15 +44339,44 @@ seed: 4212,
 pack: 'paris'
 },
 {
-id: 'brass-fix',
-g: 'SOUND FIX',
-t: 'BRASS · HORN ENSEMBLE',
-q: 'The horn patch that kept ruining grooves, opened up and shaped — brass with bite, or was the old honk better?',
-kind: 'brass',
-snd: 'hornens',
-sides: [true, false],
-seed: 4108,
+id: 'chords-stay',
+g: 'CHORDS',
+t: 'STAY OR OSCILLATE',
+q: 'Staying on one chord — hypnotic or stuck?',
+kind: 'prog',
+sides: ['stay', 'osc'],
+seed: 4110,
 pack: 'philly'
+},
+{
+id: 'chords-plain',
+g: 'CHORDS',
+t: 'PLAIN OR RICH CHORDS',
+q: 'Plain chords — clean or too bare?',
+kind: 'voice',
+sides: ['plain', 'rich'],
+seed: 4113,
+pack: 'philly'
+},
+{
+id: 'chords-sus2',
+g: 'CHORDS',
+t: 'SUS2 CHORDS',
+q: 'Sus2 — open or vague?',
+kind: 'voice',
+sides: ['sus2', 'rich'],
+seed: 4113,
+pack: 'philly'
+},
+{
+id: 'chords-italo-rotation',
+g: 'CHORDS',
+t: 'ITALO ROTATION',
+q: 'Does the rotation lift it?',
+kind: 'prog',
+sides: ['rot', 'osc'],
+seed: 4134,
+pack: 'italo'
 }
 ];
 const TN_SIDE = {
@@ -44403,12 +44395,14 @@ arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
 xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
 str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
 strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER'),
-brass: v => (v ? 'FIXED' : 'OLD BRASS')
+prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
+voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v]
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
 const tnLoad = () => revStore(TN_KEY);
 const tnSave = R => revPut(TN_KEY, R);
+let TN_SEEN = null;
 function tnResetAB() {
 CURATE_OFF = false;
 QUOTA_OFF = false;
@@ -44424,17 +44418,77 @@ CB_OLD = false;
 ARP_OLD = false;
 XFORM_OFF = false;
 STR_OLD = false;
-BRASS_OLD = false;
-brassApply(false);
+PROG_TASTE = null;
+VOICE_TASTE = null;
+if (TN_SEEN) {
+S.dealSeen = TN_SEEN;
+TN_SEEN = null;
 }
+}
+const TN_CACHE = {};
 function tnSetup(x) {
 tnResetAB();
+if (!TN_SEEN) TN_SEEN = S.dealSeen || {};
+S.dealSeen = {};
+S.key = 9;
+S.scale = 'aeolian';
+S.era = 'disco';
+S.kn = {};
+S.bassStyle = null;
+S.hookKind = null;
+S.slotBass = [null, null, null, null];
+S.parallel = false;
+S.passing = false;
+S.keysTop = null;
+S.keysLift = null;
+S.leadDbl = 0;
+S.hookDbl = false;
+S.hookTop = false;
+S.hookOne = false;
+S.penta = false;
+S.kit = null;
+S.percSnd = null;
+S.bassTone = null;
+S.gtrSnd = null;
+S.keysSound = null;
+S.hookTone = null;
+S.strSnd = null;
+keysFamLast = [];
+if (S.walk) S.walk.cur = {};
+try {
+applyScale();
+} catch (e) {
+quiet(e);
+}
+PL.forEach(p => {
+S.players[p].pat = [];
+S.players[p].spec = null;
+S.players[p].mute = false;
+});
+S.seed.fill(false);
+DEFSEED.forEach(s => (S.seed[s] = true));
 if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+const cacheKey =
+x.id +
+'|' +
+(['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal'].includes(x.kind)
+? TN && TN.side
+? TN.side
+: 0
+: '');
+if (TN_CACHE[cacheKey]) {
+grooveApply({ s: TN_CACHE[cacheKey], name: '' });
+if (x.kind === 'drums' || x.kind === 'fill')
+S.drummer = x.drum;  
+} else {
+const _tips = [bandTip, sgtHint, theoryBite];
+bandTip = sgtHint = theoryBite = () => '';
+try {
 revDeal(x.seed, PACK_BY[x.pack]);
 if (x.kind === 'str') {
 const P = S.players.hstr;
@@ -44448,7 +44502,8 @@ S.hookKind = 'arp';
 const LP = S.players.lead;
 LP.spec = { ...(LP.spec || {}), kind: 'arp' };
 delete LP.spec.mask;
-if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
+if (S.kn && S.kn.lead)
+for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
 regen('lead');
 }
 if (x.kind === 'drums' || x.kind === 'fill')
@@ -44468,6 +44523,15 @@ if (x.kind === 'xform')
 const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
 S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
 });
+} finally {
+[bandTip, sgtHint, theoryBite] = _tips;
+}
+try {
+TN_CACHE[cacheKey] = snapshot();
+} catch (e) {
+quiet(e);
+}
+}
 S.mode = 'walk';
 S.loop8 = false;
 S.follow = {};
@@ -44491,10 +44555,6 @@ if (cur.pos > 0) {
 cur.pos -= 1;
 cur.fromBar = 6;
 }
-}
-if (x.kind === 'brass') {
-revKeepOnly(['drums', 'bass', 'lead']);
-setSnd('lead', x.snd);
 }
 TN.cur = cur;
 }
@@ -44523,9 +44583,10 @@ dropCache('bass');
 dropCache('keys');
 } else if (x.kind === 'xform') {
 XFORM_OFF = !v;
-} else if (x.kind === 'brass') {
-BRASS_OLD = !v;
-brassApply(BRASS_OLD);
+} else if (x.kind === 'prog') {
+PROG_TASTE = v === 'stay' ? [0, 0, 0, 0] : v === 'rot' ? [0, 2, 5, 0] : [0, 2, 0, 2];
+} else if (x.kind === 'voice') {
+VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
 }
 dirty();
 }
