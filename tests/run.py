@@ -1392,9 +1392,9 @@ async def palette_follow_colour(b, url):
 
 @test
 async def today_listening_sheet(b, url):
-    """TODAY (dev): every listening test in one sheet — the 27-item queue after the verdicts
-    batch (decided items retired: drummers, approaches, LOOP 8, fills, four-floor x4, curation,
-    quota, the rated bassline groups) plus the held-items and WARMER additions: levels peak
+    """TODAY (dev): every listening test in one sheet — the 31-item queue: the 27 items left
+    after the verdicts batch (decided items retired: drummers, approaches, LOOP 8, fills,
+    four-floor x4, curation, quota, the rated bassline groups) plus the held-items and WARMER additions: levels peak
     re-ask, wgate re-ask, cf2 re-asks x2 with isolated beds, four-floor cosmic in plain words,
     cabasa with body on a drums+perc bed, arp x2, flourish x2, strings x3, chords taste x4,
     bassline groups x3 — moog+house kept, italo bite, dub growl — corpus weights x2, brass
@@ -1402,8 +1402,10 @@ async def today_listening_sheet(b, url):
     up and applies, each A/B flag flips and resets, the plain side really sounds triads and
     sus2 drops the 3rd, the brass A/B really swaps the patch values while the note plan stays
     identical, the bassline items pin their cards on a drums+bass-only bed with a working
-    stepper, the dub-growl sides pin the bass sound (sub vs vabass) on the same line, items
-    are identical on a second setup
+    stepper, the dub-growl sides pin the bass sound (sub vs vabass) on the same line, the
+    v1.770 FIT/GROWN second takes x4 (written vs FIT GENTLE, written vs grown line, grown
+    line vs grown arp, grown raw vs grown+FIT — the fit/grown pats built per setup in
+    TN_HF, on a drums+bass+hook bed), items are identical on a second setup
     (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
     on the first unrated, COPY text is headed TODAY, leaving puts the groove back and restores
     dealSeen, fits 390+360."""
@@ -1450,10 +1452,19 @@ async def today_listening_sheet(b, url):
       tnApply(bx,0);o.brassPat.push(JSON.stringify(S.players.lead.pat));tnResetAB();TN.cur=null;
       /* stability: setup, pollute the session with another deal, setup again = identical groove */
       o.stable={};
-      for(const id of ['chords-stay','t3-moog-house','italo-bite']){const x=TODAY.find(y=>y.id===id);
+      for(const id of ['chords-stay','t3-moog-house','italo-bite','fit-gentle-2','grown-line-2','grown-arp-2','fit-grown']){const x=TODAY.find(y=>y.id===id);
         TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);const a=ident();
         revDeal(777,PACK_BY.rink);tnResetAB();TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
         o.stable[id]=ident()===a;tnResetAB();TN.cur=null}
+      /* v1.770 hookfit: each new item's sides are the pats built at setup (TN_HF) —
+         capture both sides' lead pats and note counts on the canonical groove */
+      o.hf={};
+      for(const id of ['fit-gentle-2','grown-line-2','grown-arp-2','fit-grown']){const x=TODAY.find(y=>y.id===id);
+        TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);const a=JSON.stringify(S.players.lead.pat);
+        const na=(S.players.lead.pat||[]).filter(Boolean).length;
+        tnApply(x,1);const b2=JSON.stringify(S.players.lead.pat);
+        o.hf[id]={differ:a!==b2,na,nb:(S.players.lead.pat||[]).filter(Boolean).length,hfLeft:Object.keys(TN_HF).length};
+        tnResetAB();o.hf[id].hfAfterReset=Object.keys(TN_HF).length;TN.cur=null}
       /* star flow on the cabasa item (index 5, a live kind): play SHAKER WITH BODY,
          switch THIN SHAKER live, comment, star advances */
       TN.i=5;TN.cur=null;tdDraw();await w(80);
@@ -1492,9 +1503,10 @@ async def today_listening_sheet(b, url):
                 'str-violinrise', 'str-celloanswer', 'str-deal',
                 'chords-stay', 'chords-plain', 'chords-sus2', 'chords-italo-rotation',
                 't3-moog-house', 'italo-bite', 'dub-growl', 'percw-italo', 'strw-philly', 'brass-fix',
-                'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina']
-    check(r['n'] == 27 and r['ids'] == want_ids and len(set(r['ids'])) == 27, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/27 rated'), f"title/header: {r['title']} {r['header']}")
+                'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina',
+                'fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown']
+    check(r['n'] == 31 and r['ids'] == want_ids and len(set(r['ids'])) == 31, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/31 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -1543,6 +1555,15 @@ async def today_listening_sheet(b, url):
     check(a['solens-solina:0']['solens'] is False and a['solens-solina:1']['solens'] is True, f"solina depth flag: {a}")
     check(bed_is(a['solens-solina:0'], {'drums', 'bass', 'hstr'}), f"solens bed is drums+bass+strings only: {a['solens-solina:0']}")
     check(bed_is(a['brass-fix:0'], {'drums', 'bass', 'lead'}), f"brass bed is drums+bass+lead only: {a['brass-fix:0']}")
+    for it in ('fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown'):
+        for k in (0, 1):
+            check(bed_is(a[it + ':' + str(k)], {'drums', 'bass', 'lead'}), f"{it} bed is drums+bass+hook only: {a[it + ':' + str(k)]}")
+        check(r['hf'][it]['na'] > 0 and r['hf'][it]['nb'] > 0, f"{it} both sides carry hook notes: {r['hf'][it]}")
+        check(r['hf'][it]['hfLeft'] > 0 and r['hf'][it]['hfAfterReset'] == 0, f"{it} fit/grown stash built at setup and cleared by tnResetAB: {r['hf'][it]}")
+    check(r['hf']['grown-line-2']['differ'], 'grown line differs from the written card')
+    check(r['hf']['grown-arp-2']['differ'], 'grown arp differs from the grown line')
+    check(r['hf']['fit-gentle-2']['differ'], 'FIT GENTLE audibly touches the judged hook (the tnSetup re-deal guard found a written hook it moves, not the spec seed\'s shadow hook)')
+    check(r['hf']['fit-grown']['differ'], 'FIT GENTLE audibly touches the grown line (the tnSetup re-deal guard found a groove whose grown line it moves)')
     check(r['brassPat'][0] == r['brassPat'][1] == r['brassPat'][2] and len(r['brassPat'][0]) > 10, f"brass note plan identical across side switches (values only): {[len(x) for x in r['brassPat']]}")
     check(all(all(v in (False, None) for v in row.values()) for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     # the shadow items' OLD LIVE side has no lead pattern by design (the hook is derived
@@ -1559,7 +1580,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/27 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/31 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 0, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for v in r['flagsAfterClose'].values() if v), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -1568,10 +1589,10 @@ async def today_listening_sheet(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=26;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=30;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '27 / 27' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '31 / 31' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1607,7 +1628,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/27 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/31 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 0, f"resume at first unrated across all stores: {r['resume']}")

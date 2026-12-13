@@ -79,7 +79,14 @@ const tdSave = R => revPut(TD_KEY, R);
    one-roll fill accounting vs the old two rolls behind FILLACC_OLD).
    solens (the solina ensemble depth: the repaired [0.55, 0.45] vs the old
    [0.85, 0.85] wash behind SOLENS_OLD, live, on a drums+bass+strings bed
-   with the solina pinned).
+   with the solina pinned), fit (the dealt written hook as written vs the
+   same hook run through FIT GENTLE, fitToBassPat(base, 1), live, on a
+   drums+bass+hook bed), grown (a line grown from this groove's bassline
+   with a seeded r, grownEv: the written card vs the grown line, or the
+   grown line vs the grown arp flavour, live, same bed), grownfit (that
+   grown line raw vs the same line run through FIT GENTLE, live, same
+   bed). The fit/grown pats are built once per setup in tnSetup and
+   stashed in TN_HF; tnResetAB clears the stash, so nothing leaks.
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
@@ -430,6 +437,59 @@ const TODAY = [
     sides: [true, false],
     seed: 4101,
     pack: 'philly'
+  },
+  /* v1.770: the FIT/GROWN second takes (Wim approved 2026-12-13, appended after the
+     v1.769 verdicts rebuild landed, per spec dasco-today-hookfit-tests.md). FIT and
+     GROWN were rated in TONIGHT v1.750, then changed on his verdicts (v1.751 FIT
+     GENTLE softened — only held rubbing notes move, never in time; v1.751 GROWN
+     density cut; v1.752 GROWN LINE top-note accent removed, GROWN ARP low notes
+     folded up) and never re-heard. All four on a drums+bass+hook bed, the hook
+     judged against its bass. Append-only: no existing item moved or renumbered.
+     One deviation from the spec, measured and forced: at the spec's own seeds the
+     fit items' sides came out byte-identical (4220 deals a shadow hook FIT cannot
+     move; 4223's grown line never rubs), so tnSetup re-deals those two items
+     (seed + k*999, the sparse-hook remedy) until FIT GENTLE audibly touches the
+     judged hook — the ids, questions, packs and FIT/GROWN construction are the
+     spec's, only the dealt groove moves to the first judgeable one. */
+  {
+    id: 'fit-gentle-2',
+    g: 'HOOK',
+    t: 'FIT GENTLE · SECOND TAKE',
+    q: 'GENTLE now only moves held notes that rub, and never moves a note in time — still your hook, just tidier, or does it still steal character?',
+    kind: 'fit',
+    sides: [false, true],
+    seed: 4220,
+    pack: 'philly'
+  },
+  {
+    id: 'grown-line-2',
+    g: 'HOOK',
+    t: 'GROWN LINE · SECOND TAKE',
+    q: 'The grown line is sparser now — motif, a resting bar, an answer. Can you sing it back, and does the space feel alive or empty?',
+    kind: 'grown',
+    sides: ['written', 'line'],
+    seed: 4221,
+    pack: 'philly'
+  },
+  {
+    id: 'grown-arp-2',
+    g: 'HOOK',
+    t: 'GROWN ARP · ITALO, LOW END',
+    q: 'Grown arp in italo, low notes folded up off the bass — mud gone, or did it lose its weight?',
+    kind: 'grown',
+    sides: ['line', 'arp'],
+    seed: 4222,
+    pack: 'italo'
+  },
+  {
+    id: 'fit-grown',
+    g: 'HOOK',
+    t: 'FIT ON A GROWN HOOK',
+    q: 'A grown line, then the same line run through FIT GENTLE — does FIT tidy it, or flatten what made it sing?',
+    kind: 'grownfit',
+    sides: [false, true],
+    seed: 4223,
+    pack: 'philly'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -474,10 +534,50 @@ const TN_SIDE = {
   brass: v => (v ? 'FIXED' : 'OLD BRASS'),
   shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
   fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
-  solens: v => (v ? 'LESS WASH' : 'OLD WASH')
+  solens: v => (v ? 'LESS WASH' : 'OLD WASH'),
+  fit: v => (v ? 'FIT GENTLE' : 'AS WRITTEN'),
+  grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
+  grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
+/* v1.770 the fit/grown items' hook pats, built once per setup by tnHookfitBuild
+   and stashed here by item id: the dealt written pat (base), its FIT GENTLE
+   version, and the grown line/arp grown from the groove's bassline. tnApply
+   swaps the lead pat between the stash entries live; tnResetAB clears the
+   stash, so a fit/grown pat can never leak into the app. */
+const TN_HF = {};
+/* grown events ([step, chord note, length, flags, scale-step offset], the
+   grownEv shape) -> a lead pattern, the same conversion GEN.lead applies
+   to a grown card's hookEv (24-generators.js) */
+function tnGrownPat(ev) {
+  if (!ev || !ev.length) return null;
+  const out = Array(64).fill(null);
+  ev.forEach(([s, c, len, fl, sd]) => {
+    if (s < 0 || s >= 64) return;
+    const e = { c, len: len || 1 };
+    if (sd) e.sd = sd;
+    if (fl && fl.includes('a')) e.acc = 1;
+    if (fl && fl.includes('s')) e.slide = 1;
+    out[s] = e;
+  });
+  return out.some(Boolean) ? out : null;
+}
+/* build the fit/grown pats for one item on its just-dealt groove. The grown
+   lines use a seeded r (rng of the item's own seed), so the same line is
+   grown every open; FIT runs fitToBassPat(amount 1, GENTLE) on the written
+   base or on the grown line, exactly as the FIT button would. */
+function tnHookfitBuild(x) {
+  const base = hookPat64(S.players.lead.pat),
+    hf = { base };
+  if (x.kind === 'fit') hf.fit = fitToBassPat(base, 1) || base;
+  if (x.kind === 'grown' || x.kind === 'grownfit') {
+    hf.line = tnGrownPat(grownEv(rng(x.seed * 31 + 7), 0)) || base;
+    if (x.kind === 'grown') hf.arp = tnGrownPat(grownEv(rng(x.seed * 31 + 8), 1)) || hf.line;
+    if (x.kind === 'grownfit') hf.fit = fitToBassPat(hf.line, 1) || hf.line;
+  }
+  TN_HF[x.id] = hf;
+}
 /* every A/B flag back to the shipped behaviour; an item sets only its own flag.
    Called on every setup and on leaving the sheet (revClosed), so a flag can never
    leak into the app: the app always plays the current, rated-or-unrated build. */
@@ -509,6 +609,7 @@ function tnResetAB() {
   VOICE_TASTE = null;
   BASS_OLD3 = false;
   SOLENS_OLD = false;
+  for (const k in TN_HF) delete TN_HF[k]; /* fit/grown pats are TODAY-only: never leak into the app */
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
     TN_SEEN = null;
@@ -646,6 +747,28 @@ function tnSetup(x) {
       if (x.kind === 'solens')
         for (let k = 1; k < 6 && (S.players.hstr.pat || []).filter(Boolean).length < 4; k++)
           revDeal(x.seed + (k + 5) * 999, PACK_BY[x.pack]);
+      /* v1.770: the fit/grownfit questions need a hook FIT GENTLE actually touches.
+         The spec's seeds do not deal one: 4220's hook is a SHADOW LINE (no written
+         notes for FIT to move, fitToBassPat returns null) and 4223's grown line is
+         rub-free by construction, so both items' sides would be byte-identical —
+         the same re-deal remedy as the sparse-hook loop above, bounded, checking
+         the exact pats tnHookfitBuild will build on the final groove. Measured:
+         fit-gentle-2 lands at k=1 (FRENCH STAIRS), fit-grown at k=4. */
+      if (x.kind === 'fit' || x.kind === 'grownfit')
+        for (let k = 1; k < 10; k++) {
+          const b0 = hookPat64(S.players.lead.pat);
+          let touched = false;
+          if (x.kind === 'fit') {
+            const f0 = fitToBassPat(b0, 1);
+            touched = !!f0 && JSON.stringify(f0) !== JSON.stringify(b0);
+          } else {
+            const l0 = tnGrownPat(grownEv(rng(x.seed * 31 + 7), 0)),
+              f0 = l0 && fitToBassPat(l0, 1);
+            touched = !!f0 && JSON.stringify(f0) !== JSON.stringify(l0);
+          }
+          if (touched) break;
+          revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+        }
     } finally {
       [bandTip, sgtHint, theoryBite] = _tips;
     }
@@ -728,9 +851,15 @@ function tnSetup(x) {
       quiet(e);
     }
   }
+  /* v1.770: the fit/grown pats are built on the full dealt groove (FIT reads the
+     other parts' sounding notes, GROWN grows from this bassline), before the
+     bed below mutes everything but drums+bass+hook */
+  if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') tnHookfitBuild(x);
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
   if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   if (x.kind === 'solens') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit')
+    revKeepOnly(['drums', 'bass', 'lead']); /* the hook judged against its bass: drums + bass + hook only */
   if (x.bed) revKeepOnly(x.bed); /* an item may name its own isolated bed (the cf2 re-asks, cabasa-b) */
   const cur = { id: x.id, pos: 0, fromBar: 0 };
   if (x.kind === 'levels' || x.kind === 'fills21') {
@@ -817,6 +946,32 @@ function tnApply(x, side) {
     BASS_OLD3 = x.sameLines ? false : v === true;
     if (x.tones) S.bassTone = x.tones[side];
     tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
+  } else if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') {
+    /* the side's hook pat was built at setup (tnHookfitBuild) and stashed in
+       TN_HF: fit swaps written <-> FIT GENTLE, grown swaps written / grown
+       line / grown arp, grownfit swaps grown raw <-> grown + FIT — all live
+       on the same groove, like cf2live (dropCache so the new pat plays) */
+    const hf = TN_HF[x.id];
+    if (hf) {
+      const pat =
+        x.kind === 'fit'
+          ? v
+            ? hf.fit
+            : hf.base
+          : x.kind === 'grownfit'
+            ? v
+              ? hf.fit
+              : hf.line
+            : v === 'written'
+              ? hf.base
+              : v === 'arp'
+                ? hf.arp
+                : hf.line;
+      if (pat) {
+        S.players.lead.pat = pat.map(e => (e ? { ...e } : null));
+        dropCache('lead');
+      }
+    }
   }
   dirty();
 }
