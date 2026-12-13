@@ -10027,11 +10027,11 @@ kdeep: { s1: .55, s2: .45, dt: 1.005, m2: .55, cut: 1.5, env: 3.4, q: 1.3, a: .0
 kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .006, d: .5, sus: .65, vib: .03, mo: 1 },
 bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
 bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
-bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
+bfm: { pfm: 1, h: .235, t: .34, m: .52, tE: .2, cut: 2.6, env: 1.2, q: .8,   a: .001, d: .22, sus: .35, vib: 0 },
 pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 4.2, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
 pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 6, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
 pbrsec: { va: 1, h: .52, t: .55, m: .45, tE: .3, cut: 2, env: 9, q: 1, a: .045, d: .5, sus: .68, vib: .06 },
-pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
+pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1, rt: 1.8 },  
 vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
 vaobstab: { va: 1, h: .525, t: .1, m: .5, tE: .1, cut: 1.8, env: 5, q: .7, a: .002, d: .25, sus: .2, vib: 0 },
 vasquare: { va: 1, h: .5, t: .0, m: .0, tE: 0, cut: 3, env: 2, q: .5, a: .003, d: .3, sus: .65, vib: .08 },
@@ -10258,7 +10258,7 @@ super(); this.q = []; this.frame = 0;
 this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
 this.hs = new StrVoice(); this.hs2 = new StrVoice();   this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()];   this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
 this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf();   this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
-this.hsReg = 0; this.hsNote = 69; this.hsRegF = 1;  
+this.hsReg = 0.55; this.hsNote = 69; this.hsRegF = 1;  
 this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) { this.gone.fill(0); this.qt.fill(0); } else { this.gone[k] = 0; this.qt[k] = 0; } } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
 this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
 }
@@ -10908,7 +10908,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.785';
+const VERSION = '1.786';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -28956,8 +28956,6 @@ ev: 'cfg',
 bpm: S.bpm,
 lead: ERA[S.era].lead,
 hkP: HOOK2,
-leadP: typeof leadFixCfg === 'function' ? leadFixCfg() : null,
-hsReg: typeof FIXSET !== 'undefined' && FIXSET.hstr ? 0 : typeof HSREG_SLOPE !== 'undefined' ? HSREG_SLOPE : 0,
 bassMode: bassMode(),
 bsMix: bassMode() === 2 ? 2.5 : 1,
 strV2: strV2(),
@@ -31335,8 +31333,8 @@ pl: 0.3,
 lp: 3,
 fb: 'filter'
 },
-dxclav: { n: 'FUNK CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
-dxclav3: { n: 'CLAV PHASE', era: 'c', out: 0.429  , br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+dxclav: { n: 'FUNK CLAV', era: 'c', out: 0.85, br: -0.3, rg: 2.0, rc: 10  , dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+dxclav3: { n: 'CLAV PHASE', era: 'c', out: 0.429  , br: -0.04, rg: 2.4, rc: 10  , dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
 dxbrass: { n: 'FM BRASS', era: 'c', out: 0.45, dx64: 'MWMcRGJiWwAnNjIFPAhSAgBNJClHY2JiACcAAA9ACGICAE0kKUdjYmIAJwAADzgIYwIATUxSR2NiYgAnAAAPKAhjAgA+Mx1HUl9gABsABwdwAFYAAEhMY0djWGAAJwAOD3AAYgAAVF9fPDIyMjIVDyUABQA4GEJSQVNTICAgMSA=', L: [], cho: 0.15, pl: 0.2, lp: 3.5, fb: 'brass' },
 dxtrumpet: { n: 'FM TRUMPET', era: 'c', out: 1.043  , dx64: 'KjgURmMAAAAAAAAAPwxjDhUwDBYyYz09AAAAAAA1ADIMBEJMFjJjPT0APwAAAD0QSgIAKQwWMmM9PQAAAAAAPQRPAgBjDBYyVQAAAEQAYAQ6HDIEBUYYEzdjVlYAAAAAADoQYwIAVkNfPDQyMjIRDyItBQAgGEJSIFRSVU1QRVQ=', L: [], cho: 0.05, pl: 0.25, lp: 3.5, fb: 'brass' },
 dxstrings: { n: 'FM STRINGS', era: 'c', out: 0.75, dx64: 'SEwKIGNcAAAAAAAAOABGEABMSQocY1wAAAAAAAA4AEIEADFKCiBiYiQAYgAAADgATAQAMw8KL2NcAAAAAAAAaABcBABRDQcZY1wcAAAAAAAIAEoEADA4Ci9iYiQAYgAAADgAXAQAVF9fPDIyMjIBDx5RCAAoDFNUUklOR1MgMiA=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
@@ -31930,13 +31928,13 @@ fs: 0.5,
 a: 0.02,
 d: 0.6,
 s: 0.85,
-r: 0.6,
+r: 0.35,
 vib: 0.12,
 vd: 0.4,
 vr: 4.8,
 drift: 0.4,
-cho: 0.6,
-pl: 0.6,
+cho: 0.3,
+pl: 0.35  ,
 lp: 3,
 fb: 'juno'
 },
@@ -32217,7 +32215,7 @@ breathlead: { n: 'BREATH LEAD', era: 'c', out: 0.397  , L: [{ w: 'tri', u: 2, de
 cut: 3000, kt: 0.4, res: 0.05, drv: 0.2, fe: 0.6, fa: 0.06, fd: 0.5, fs: 0.7, a: 0.04, d: 0.5, s: 0.8, r: 0.3, vel: 0.6, vib: 0.1, vd: 0.3, vr: 5, gl: 0.04, drift: 0.4, cho: 0.4, pl: 0.5, lp: 4.5, fb: 'sine' },
 softhorns: { n: 'SOFT HORNS', era: 'c', out: 0.5, L: [{ w: 'saw', u: 2, det: 6, wid: 0.5, g: 0.65 }, { w: 'tri', o: -12, g: 0.25 }],
 cut: 900, kt: 0.7, res: 0.1, drv: 0.25, fe: 0.9, fa: 0.08, fd: 0.5, fs: 0.6, a: 0.05, d: 0.5, s: 0.85, r: 0.3, vel: 0.8, vib: 0.06, vd: 0.45, drift: 0.45, cho: 0.4, pl: 0.4, lp: 3.8, fb: 'brass' },
-synclead: { n: 'SYNC LEAD', era: 'c', out: 0.659  , L: [{ w: 'sync', g: 0.7 }, { w: 'sq', o: -12, pw: 0.5, g: 0.25 }], sy: 1.6, sye: 1.2,
+synclead: { n: 'SYNC LEAD', era: 'c', out: 0.659  , L: [{ w: 'sync', g: 0.7 }, { w: 'sq', o: -12, pw: 0.5, g: 0.25 }], sy: 1.35, sye: 0.6  ,
 cut: 3500, kt: 0.4, res: 0.15, drv: 0.35, fe: 0.8, fa: 0.002, fd: 0.35, fs: 0.3, a: 0.003, d: 0.4, s: 0.75, r: 0.15, vel: 0.7, vib: 0.08, vd: 0.4, gl: 0.03, drift: 0.3, cho: 0.25, pl: 0.3, lp: 3.5, fb: 'sync' },
 steelpan: { n: 'STEEL DRUM', era: 'c', out: 0.82  , L: [{ w: 'fm', fr: 3.03, fi: 0.9, fie: 1.8, g: 0.7 }, { w: 'sin', o: 12, g: 0.22 }],
 cut: 6000, kt: 0.2, drv: 0.1, fe: 0.4, fd: 0.1, fs: 0, a: 0.001, d: 0.55, s: 0, r: 0.3, vel: 0.6, drift: 0.2, cho: 0.2, pl: 0.4, lp: 4, fb: 'pluck' },
@@ -32366,14 +32364,14 @@ P.fs = Math.min(P.fs != null ? P.fs : 0.5, 0.35);
 hkSet('velvetstab', { cut: 2800, res: 0.25, fe: 1.8, fd: 0.18, fs: 0.25, a: 0.004, d: 0.22, s: 0.3, r: 0.25, cho: 0.55, pl: 0.35, vel: 0.9 });
 hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d: 0.14, s: 0.15, r: 0.12, cho: 0.1, pl: 0.1, vel: 1 });
 hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
-hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.6, cho: 0.8, pl: 0.55, vib: 0.08, vd: 0.4 });
+hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.35, cho: 0.35, pl: 0.35, vib: 0.08, vd: 0.4 });  
 hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
 hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 });  
 hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
 hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 });  
 hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 });  
 hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 });  
-hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.6, cho: 0.3, pl: 0.45, vel: 0.85 });
+hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.35, cho: 0.18, pl: 0.3, vel: 0.85 });  
 hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
 hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 });  
 hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
@@ -32942,7 +32940,7 @@ tamb: 0.3,
 syndrum: -2.8,
 727: 1.9,
 congas: 1.3,
-triangle: 6,
+triangle: 2  ,
 guiro: 8,
 snaps: 8,
 vibra: 6.5,
@@ -32998,9 +32996,9 @@ m1piano: 7.3,
 bitstr: 5.5,
 organ: 7,
 brass: 7,
-pad: -2.7,
+pad: 3.3  ,
 choir: -4.2  ,
-strings: -4.9  ,
+strings: 0.1  ,
 dxep: -3,
 vibes: -2.3,
 clav: 1.1
@@ -33113,92 +33111,6 @@ steelpan: -4
 const partGain = p =>
 M.BG[p] *
 Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
-const FIXSET = { fm: false, sync: false, hstr: false, keys: false, bass: false, wash: false, tri: false };
-const HSREG_SLOPE = 0.55;  
-const DX_FIX = {
-dxclav: { rg: 2.0, rc: 10 },
-dxclav3: { rg: 2.4, rc: 10 }
-};  
-const LEADP_FIX_NEW = {
-pfmstr: {
-rt: 1.8
-}  ,
-bfm: { t: 0.34, tE: 0.2, m: 0.52, cut: 2.6, env: 1.2 }  ,
-bva: {
-cut: 1.1,
-env: 5,
-q: 1.3
-}  
-},
-LEADP_FIX_OLD = {
-pfmstr: { rt: 0 },
-bfm: { t: 0.5, tE: 0.4, m: 0.62, cut: 3.5, env: 2 },
-bva: { cut: 1.1, env: 5, q: 1.3 }
-};
-function leadFixCfg() {
-return {
-pfmstr: FIXSET.fm ? LEADP_FIX_OLD.pfmstr : LEADP_FIX_NEW.pfmstr,
-bfm: FIXSET.bass ? LEADP_FIX_OLD.bfm : LEADP_FIX_NEW.bfm,
-bva: FIXSET.bass ? LEADP_FIX_OLD.bva : LEADP_FIX_NEW.bva
-};
-}
-const HK_FIX_NEW = {
-synclead: {
-sy: 1.35,
-sye: 0.6
-}  ,
-steelpan: { r: 0.35, cho: 0.18, pl: 0.3 }  ,
-silkpoly: { r: 0.35, cho: 0.35, pl: 0.35 },
-spacelead: { r: 0.35, cho: 0.3, pl: 0.35 }
-},
-TRIM_FIX_NEW = {
-pad: 3.3,
-strings: 0.1,
-triangle: 2
-}; 
-let FIX_PRE = null;
-function fixSnap() {
-FIX_PRE = { hk: {}, trim: { pad: TRIM.keys.pad, strings: TRIM.keys.strings, triangle: TRIM.perc.triangle } };
-for (const id in HK_FIX_NEW) {
-const p = HOOK2[id];
-if (!p) continue;
-FIX_PRE.hk[id] = {};
-for (const k in HK_FIX_NEW[id]) FIX_PRE.hk[id][k] = p[k];
-}
-}
-function fixApply(fx) {
-if (!FIX_PRE) fixSnap();
-for (const id in DX_FIX) {
-const p = HOOK2[id];
-if (!p) continue;
-if (FIXSET.fm) {
-delete p.rg;
-delete p.rc;
-} else {
-p.rg = DX_FIX[id].rg;
-p.rc = DX_FIX[id].rc;
-}
-}
-for (const id in HK_FIX_NEW) {
-const p = HOOK2[id],
-s = FIX_PRE.hk[id];
-if (!p || !s) continue;
-const old = id === 'synclead' ? FIXSET.sync : FIXSET.wash;
-for (const k in HK_FIX_NEW[id]) {
-const v = old ? s[k] : HK_FIX_NEW[id][k];
-if (v === undefined) delete p[k];
-else p[k] = v;
-}
-}
-TRIM.keys.pad = FIXSET.keys ? FIX_PRE.trim.pad : TRIM_FIX_NEW.pad;
-TRIM.keys.strings = FIXSET.keys ? FIX_PRE.trim.strings : TRIM_FIX_NEW.strings;
-TRIM.perc.triangle = FIXSET.tri ? FIX_PRE.trim.triangle : TRIM_FIX_NEW.triangle;
-if (fx === false) return;  
-if (typeof miCfg === 'function') miCfg();
-if (typeof dropCache === 'function') dropCache('lead');
-}
-fixSnap();
-fixApply(false);
 const STR_BODY = ['philly', 'violins', 'pstr', 'pstrhi', 'pizz'];
 function strBody() {
 if (!M.hsBody) return;
@@ -46911,132 +46823,6 @@ need: 'bar8',
 sides: [true, false],
 seed: 4504,
 pack: 'modern'
-},
-{
-id: 'fix-fm',
-g: 'SOUND FIX',
-t: 'DX CLAV · HIGH NOTES',
-q: 'The FM clav turned glassy and harsh on high notes — measured six times its family up there. The FM now backs off as the notes climb. Still got its bite, or better before?',
-kind: 'fix',
-fix: 'fm',
-fxPart: 'lead',
-fxSnd: 'dxclav',
-bed: ['drums', 'bass', 'lead'],
-sides: [true, false],
-seed: 4301,
-pack: 'rink'
-},
-{
-id: 'fix-sync',
-g: 'SOUND FIX',
-t: 'SYNC LEAD · THE TEAR',
-q: 'The sync lead tore too hard at the top of its sweep and measured harsh. The sweep is narrower now — still tears, or was the wild one better?',
-kind: 'fix',
-fix: 'sync',
-fxPart: 'lead',
-fxSnd: 'synclead',
-bed: ['drums', 'bass', 'lead'],
-sides: [true, false],
-seed: 4302,
-pack: 'rink'
-},
-{
-id: 'fix-hstr',
-g: 'SOUND FIX',
-t: 'FM STRINGS · HIGH LINE',
-q: 'On a high line the FM string machine was nearly all harsh band — the one outright fail in the patch audit. Its FM backs off up high and the strings filter darkens as the line climbs. Smooth up top, or did it lose its shine?',
-kind: 'fix',
-fixes: ['hstr', 'fm'],
-fxPart: 'hstr',
-fxSnd: 'pfmstr',
-bed: ['drums', 'bass', 'hstr'],
-sides: [true, false],
-seed: 4303,
-pack: 'paris'
-},
-{
-id: 'fix-keys-pad',
-g: 'SOUND FIX',
-t: 'KEYS · SPACE PAD',
-q: 'The space pad sat about 8 dB under the other keys sounds and got buried. It is up at family level now — present, or too much?',
-kind: 'fix',
-fix: 'keys',
-fxPart: 'keys',
-fxSnd: 'pad',
-bed: ['drums', 'bass', 'keys'],
-sides: [true, false],
-seed: 4304,
-pack: 'paris'
-},
-{
-id: 'fix-keys-strings',
-g: 'SOUND FIX',
-t: 'KEYS · STRING MACHINE',
-q: 'The keys string machine sat about 11 dB under its family and disappeared. Up at family level now — present, or too much?',
-kind: 'fix',
-fix: 'keys',
-fxPart: 'keys',
-fxSnd: 'strings',
-bed: ['drums', 'bass', 'keys'],
-sides: [true, false],
-seed: 4305,
-pack: 'paris'
-},
-{
-id: 'fix-bass-plfm',
-g: 'SOUND FIX',
-t: 'BASS · FM BASS',
-q: 'The FM bass was the loudest bass of all and nearly all mids — no low end under it. The voicing puts the weight back down low. Got bottom now, or better before?',
-kind: 'fix',
-fix: 'bass',
-fxPart: 'bass',
-fxSnd: 'plfm',
-bed: ['drums', 'bass'],
-sides: [true, false],
-seed: 4306,
-pack: 'rink'
-},
-{
-id: 'fix-bass-vabass',
-g: 'SOUND FIX',
-t: 'BASS · VA BASS',
-q: 'The VA bass had the same problem — a resonant filter swept up through the mids and left no bottom. Calmed down now. Got bottom, or better before?',
-kind: 'fix',
-fix: 'bass',
-fxPart: 'bass',
-fxSnd: 'vabass',
-bed: ['drums', 'bass'],
-sides: [true, false],
-seed: 4307,
-pack: 'rink'
-},
-{
-id: 'fix-wash',
-g: 'SOUND FIX',
-t: 'SILK POLY · THE WASH',
-q: 'Silk poly — and the steel drum and space lead with it — rang and washed on far longer than the rest of the family. Releases and chorus trimmed. Tighter now, or was the wash the charm?',
-kind: 'fix',
-fix: 'wash',
-fxPart: 'lead',
-fxSnd: 'silkpoly',
-bed: ['drums', 'bass', 'lead'],
-sides: [true, false],
-seed: 4308,
-pack: 'rink'
-},
-{
-id: 'fix-tri',
-g: 'SOUND FIX',
-t: 'PERC · TRIANGLE',
-q: 'The triangle set peaked about 6 dB over the other percussion sets. Down to family level now — balanced, or did it vanish?',
-kind: 'fix',
-fix: 'tri',
-fxPart: 'perc',
-fxSnd: 'triangle',
-bed: ['drums', 'perc'],
-sides: [true, false],
-seed: 4309,
-pack: 'rink'
 }
 ];
 const TN3_OLD = {
@@ -47154,8 +46940,6 @@ APPR_RATE_OLD = false;
 STYLEDEAL_OFF = false;
 BRASS_OLD = false;
 brassApply(false);
-for (const k in FIXSET) FIXSET[k] = false;
-fixApply();
 APPR_OFF = false;
 SHADOW_OLD = false;
 FILLACC_OLD = false;
@@ -47494,11 +47278,6 @@ if (x.kind === 'solens') {
 SOLENS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 setSnd('hstr', 'solina');  
 }
-if (x.kind === 'fix') {
-for (const k of x.fixes || [x.fix]) FIXSET[k] = !x.sides[TN && TN.side ? TN.side : 0];
-fixApply();
-if (x.fxSnd) setSnd(x.fxPart, x.fxSnd);
-}
 TN.cur = cur;
 }
 function tnApply(x, side) {
@@ -47540,9 +47319,6 @@ VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
 } else if (x.kind === 'brass') {
 BRASS_OLD = !v;
 brassApply(BRASS_OLD);
-} else if (x.kind === 'fix') {
-for (const k of x.fixes || [x.fix]) FIXSET[k] = !v;
-fixApply();
 } else if (x.kind === 'pend') {
 PEND_OLD = !v;
 if (x.loop8) S.loop8 = true;

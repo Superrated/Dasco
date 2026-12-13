@@ -264,8 +264,8 @@ const HOOK2 = {
   },
   /* v1.118 FM HOOKS: six-operator FM patches from Mutable Instruments Plaits' built-in banks (MIT), played by the DX engine in mi-worklet.js.
      dx = the 128-byte patch (base64, decoded below); tr = semitones; br = brightness offset (the hook's TONE and filter opening move it too) */
-  dxclav: { n: 'FUNK CLAV', era: 'c', out: 0.85, br: -0.3, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
-  dxclav3: { n: 'CLAV PHASE', era: 'c', out: 0.429 /* v1.516 level from hook-sounds render */, br: -0.04, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+  dxclav: { n: 'FUNK CLAV', era: 'c', out: 0.85, br: -0.3, rg: 2.0, rc: 10 /* v1.783 fix-fm: FM register discipline (index level per octave above MIDI 60 + register ceiling), kept by ear v1.785 */, dx64: 'YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
+  dxclav3: { n: 'CLAV PHASE', era: 'c', out: 0.429 /* v1.516 level from hook-sounds render */, br: -0.04, rg: 2.4, rc: 10 /* v1.783 fix-fm, kept by ear v1.785 */, dx64: 'XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=', L: [], cho: 0.45, pl: 0.18, lp: 2.8, fb: 'pluck' },
   dxbrass: { n: 'FM BRASS', era: 'c', out: 0.45, dx64: 'MWMcRGJiWwAnNjIFPAhSAgBNJClHY2JiACcAAA9ACGICAE0kKUdjYmIAJwAADzgIYwIATUxSR2NiYgAnAAAPKAhjAgA+Mx1HUl9gABsABwdwAFYAAEhMY0djWGAAJwAOD3AAYgAAVF9fPDIyMjIVDyUABQA4GEJSQVNTICAgMSA=', L: [], cho: 0.15, pl: 0.2, lp: 3.5, fb: 'brass' },
   dxtrumpet: { n: 'FM TRUMPET', era: 'c', out: 1.043 /* v1.516 level from hook-sounds render */, dx64: 'KjgURmMAAAAAAAAAPwxjDhUwDBYyYz09AAAAAAA1ADIMBEJMFjJjPT0APwAAAD0QSgIAKQwWMmM9PQAAAAAAPQRPAgBjDBYyVQAAAEQAYAQ6HDIEBUYYEzdjVlYAAAAAADoQYwIAVkNfPDQyMjIRDyItBQAgGEJSIFRSVU1QRVQ=', L: [], cho: 0.05, pl: 0.25, lp: 3.5, fb: 'brass' },
   dxstrings: { n: 'FM STRINGS', era: 'c', out: 0.75, dx64: 'SEwKIGNcAAAAAAAAOABGEABMSQocY1wAAAAAAAA4AEIEADFKCiBiYiQAYgAAADgATAQAMw8KL2NcAAAAAAAAaABcBABRDQcZY1wcAAAAAAAIAEoEADA4Ci9iYiQAYgAAADgAXAQAVF9fPDIyMjIBDx5RCAAoDFNUUklOR1MgMiA=', L: [], cho: 0.3, pl: 0.3, lp: 3.5, fb: 'saw' },
@@ -869,13 +869,13 @@ const HOOK2 = {
     a: 0.02,
     d: 0.6,
     s: 0.85,
-    r: 0.6,
+    r: 0.35,
     vib: 0.12,
     vd: 0.4,
     vr: 4.8,
     drift: 0.4,
-    cho: 0.6,
-    pl: 0.6,
+    cho: 0.3,
+    pl: 0.35 /* v1.783 fix-wash (was r .6 cho .6 pl .6), kept by ear v1.785 */,
     lp: 3,
     fb: 'juno'
   },
@@ -1182,7 +1182,7 @@ const HOOK2 = {
     cut: 900, kt: 0.7, res: 0.1, drv: 0.25, fe: 0.9, fa: 0.08, fd: 0.5, fs: 0.6, a: 0.05, d: 0.5, s: 0.85, r: 0.3, vel: 0.8, vib: 0.06, vd: 0.45, drift: 0.45, cho: 0.4, pl: 0.4, lp: 3.8, fb: 'brass' },
   /* v1.332 Wim: four sounds really different from the rest. Nothing else in the list has a hard-sync tear, a steel pan's
      inharmonic ring, a pure disco whistle or an envelope-wah quack */
-  synclead: { n: 'SYNC LEAD', era: 'c', out: 0.659 /* v1.516 level from hook-sounds render */, L: [{ w: 'sync', g: 0.7 }, { w: 'sq', o: -12, pw: 0.5, g: 0.25 }], sy: 1.6, sye: 1.2,
+  synclead: { n: 'SYNC LEAD', era: 'c', out: 0.659 /* v1.516 level from hook-sounds render */, L: [{ w: 'sync', g: 0.7 }, { w: 'sq', o: -12, pw: 0.5, g: 0.25 }], sy: 1.35, sye: 0.6 /* v1.783 fix-sync: the sweep stops at ~2x f0 (was 1.6 / 1.2), kept by ear v1.785 */,
     cut: 3500, kt: 0.4, res: 0.15, drv: 0.35, fe: 0.8, fa: 0.002, fd: 0.35, fs: 0.3, a: 0.003, d: 0.4, s: 0.75, r: 0.15, vel: 0.7, vib: 0.08, vd: 0.4, gl: 0.03, drift: 0.3, cho: 0.25, pl: 0.3, lp: 3.5, fb: 'sync' },
   steelpan: { n: 'STEEL DRUM', era: 'c', out: 0.82 /* v1.516 level from hook-sounds render */, L: [{ w: 'fm', fr: 3.03, fi: 0.9, fie: 1.8, g: 0.7 }, { w: 'sin', o: 12, g: 0.22 }],
     cut: 6000, kt: 0.2, drv: 0.1, fe: 0.4, fd: 0.1, fs: 0, a: 0.001, d: 0.55, s: 0, r: 0.3, vel: 0.6, drift: 0.2, cho: 0.2, pl: 0.4, lp: 4, fb: 'pluck' },
@@ -1355,14 +1355,14 @@ HOOK2.fmsax && (HOOK2.fmsax.drv = Math.max(0, (HOOK2.fmsax.drv || 0.4) - 0.15));
 hkSet('velvetstab', { cut: 2800, res: 0.25, fe: 1.8, fd: 0.18, fs: 0.25, a: 0.004, d: 0.22, s: 0.3, r: 0.25, cho: 0.55, pl: 0.35, vel: 0.9 });
 hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d: 0.14, s: 0.15, r: 0.12, cho: 0.1, pl: 0.1, vel: 1 });
 hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
-hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.6, cho: 0.8, pl: 0.55, vib: 0.08, vd: 0.4 });
+hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.35, cho: 0.35, pl: 0.35, vib: 0.08, vd: 0.4 }); /* v1.786: r/cho/pl = the v1.783 fix-wash trims, kept by ear v1.785 (was r .6 cho .8 pl .55) */
 hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
 hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values (3200/0.3/0.65/2 through the recipe) */
 hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
 hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
 hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
 hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.6, cho: 0.3, pl: 0.45, vel: 0.85 });
+hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.35, cho: 0.18, pl: 0.3, vel: 0.85 }); /* v1.786: r/cho/pl = the v1.783 fix-wash trims, kept by ear v1.785 (was r .6 cho .3 pl .45) */
 hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
 hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
 hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
@@ -2003,7 +2003,7 @@ const TRIM = {
     syndrum: -2.8,
     727: 1.9,
     congas: 1.3,
-    triangle: 6,
+    triangle: 2 /* v1.785: the v1.783 fix-tri cut (6 -> 0) was a tad too silent by ear: -4 dB */,
     guiro: 8,
     snaps: 8,
     vibra: 6.5,
@@ -2061,9 +2061,9 @@ const TRIM = {
     bitstr: 5.5,
     organ: 7,
     brass: 7,
-    pad: -2.7,
+    pad: 3.3 /* v1.783 fix-keys: +6 dB, the pad was buried; kept by ear v1.785 */,
     choir: -4.2 /* v1.554 CHOIR PAD 2.8 stars: sits behind, a colour not a layer */,
-    strings: -4.9 /* v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
+    strings: 0.1 /* v1.785: +5 dB (the v1.783 fix-keys +9 was too loud by ear). Was -4.9:  v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
     dxep: -3,
     vibes: -2.3,
     clav: 1.1
@@ -2180,100 +2180,10 @@ const LEAD_TRIM_323 = {
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
-/* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, ASSESSMENT.md): six measured defects fixed at the
-   patch/voice, never with a compensating layer. Every fix ships as the default; the pre-fix behaviour
-   stays reachable behind the TODAY items (fix-fm / fix-sync / fix-hstr / fix-keys-* / fix-bass-* /
-   fix-wash / fix-tri) until Wim rates them — FIXSET[key] = true means that fix is switched back to OLD.
-   fixApply is the brassApply pattern: snapshots of the shipped values are taken at load, the sides swap
-   live, and miCfg re-sends everything (hkP, the LEADP overrides, the strings register slope). */
-const FIXSET = { fm: false, sync: false, hstr: false, keys: false, bass: false, wash: false, tri: false };
-const HSREG_SLOPE = 0.55; /* fix-hstr: the strings cut falls this many octaves per octave above MIDI 69 */
-const DX_FIX = {
-  dxclav: { rg: 2.0, rc: 10 },
-  dxclav3: { rg: 2.4, rc: 10 }
-}; /* fix-fm: DXVoice rg (modulator index level per octave above MIDI 60) + rc (register ceiling, kHz at MIDI 69) — measured: the clavs' harsh band is mostly fixed-ratio carrier partials, which the index alone cannot reach; on high-register deals the pair roughly halves the harsh share, at low register it is inert by design */
-const LEADP_FIX_NEW = {
-    pfmstr: {
-      rt: 1.8
-    } /* fix-fm: PlFM register tame on the carrier note (the built-in tame keys on carrier-24 and never bites) */,
-    bfm: { t: 0.34, tE: 0.2, m: 0.52, cut: 2.6, env: 1.2 } /* fix-bass-low: less index + feedback, a calmer filter */,
-    bva: {
-      cut: 1.1,
-      env: 5,
-      q: 1.3
-    } /* v1.785 Wim rejected fix-bass-vabass by ear (blind A/B, 2026-12-13): the old resonant sweep through the mids is the VA bass's character ("B, the old one, much better"), so the new side carries the old values again. The v1.783 candidate was cut 1.0 / env 2.6 / q 1.0 */
-  },
-  LEADP_FIX_OLD = {
-    pfmstr: { rt: 0 },
-    bfm: { t: 0.5, tE: 0.4, m: 0.62, cut: 3.5, env: 2 },
-    bva: { cut: 1.1, env: 5, q: 1.3 }
-  };
-function leadFixCfg() {
-  return {
-    pfmstr: FIXSET.fm ? LEADP_FIX_OLD.pfmstr : LEADP_FIX_NEW.pfmstr,
-    bfm: FIXSET.bass ? LEADP_FIX_OLD.bfm : LEADP_FIX_NEW.bfm,
-    bva: FIXSET.bass ? LEADP_FIX_OLD.bva : LEADP_FIX_NEW.bva
-  };
-}
-const HK_FIX_NEW = {
-    synclead: {
-      sy: 1.35,
-      sye: 0.6
-    } /* fix-sync: the sync sweep stops at ~2x f0 instead of ~3.7x (the rated WARMER filter values stay) */,
-    steelpan: { r: 0.35, cho: 0.18, pl: 0.3 } /* fix-wash: release + chorus + plate trimmed to the family floor */,
-    silkpoly: { r: 0.35, cho: 0.35, pl: 0.35 },
-    spacelead: { r: 0.35, cho: 0.3, pl: 0.35 }
-  },
-  TRIM_FIX_NEW = {
-    pad: 3.3,
-    strings: 0.1,
-    triangle: 2
-  }; /* fix-keys: pad +6 dB, strings +9 dB (the audit's full +7.7/+10.8 overshot on a third dealt groove — the burial is partly phrase length, so the raise is moderated); fix-tri: triangle -6 dB.
-     v1.785 Wim's blind A/B verdicts (2026-12-13): pad +6 kept ("more alive"); the string machine at +9 was "too loud now" -> +5 dB (4.1 -> 0.1);
-     the triangle at -6 was "a tad too silent" -> -4 dB (0 -> 2) */
-let FIX_PRE = null;
-function fixSnap() {
-  FIX_PRE = { hk: {}, trim: { pad: TRIM.keys.pad, strings: TRIM.keys.strings, triangle: TRIM.perc.triangle } };
-  for (const id in HK_FIX_NEW) {
-    const p = HOOK2[id];
-    if (!p) continue;
-    FIX_PRE.hk[id] = {};
-    for (const k in HK_FIX_NEW[id]) FIX_PRE.hk[id][k] = p[k];
-  }
-}
-function fixApply(fx) {
-  if (!FIX_PRE) fixSnap();
-  for (const id in DX_FIX) {
-    const p = HOOK2[id];
-    if (!p) continue;
-    if (FIXSET.fm) {
-      delete p.rg;
-      delete p.rc;
-    } else {
-      p.rg = DX_FIX[id].rg;
-      p.rc = DX_FIX[id].rc;
-    }
-  }
-  for (const id in HK_FIX_NEW) {
-    const p = HOOK2[id],
-      s = FIX_PRE.hk[id];
-    if (!p || !s) continue;
-    const old = id === 'synclead' ? FIXSET.sync : FIXSET.wash;
-    for (const k in HK_FIX_NEW[id]) {
-      const v = old ? s[k] : HK_FIX_NEW[id][k];
-      if (v === undefined) delete p[k];
-      else p[k] = v;
-    }
-  }
-  TRIM.keys.pad = FIXSET.keys ? FIX_PRE.trim.pad : TRIM_FIX_NEW.pad;
-  TRIM.keys.strings = FIXSET.keys ? FIX_PRE.trim.strings : TRIM_FIX_NEW.strings;
-  TRIM.perc.triangle = FIXSET.tri ? FIX_PRE.trim.triangle : TRIM_FIX_NEW.triangle;
-  if (fx === false) return; /* at load there is no engine yet to re-send to */
-  if (typeof miCfg === 'function') miCfg();
-  if (typeof dropCache === 'function') dropCache('lead');
-}
-fixSnap();
-fixApply(false);
+/* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, docs/patch-assessment.md): the fixes were judged by Wim
+   in blind A/B (2026-12-13) and v1.786 baked the decided values into the patches themselves — HOOK2
+   (dxclav/dxclav3 rg+rc, synclead sy/sye, the wash trio r/cho/pl), TRIM (keys pad/strings, perc triangle)
+   and the worklet (LEADP bfm/pfmstr, the strings register slope hsReg). The FIXSET A/B scaffolding is gone. */
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */

@@ -513,13 +513,13 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .006, d: .5, sus: .65, vib: .03, mo: 1 },
   bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
   bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
-  bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
+  bfm: { pfm: 1, h: .235, t: .34, m: .52, tE: .2, cut: 2.6, env: 1.2, q: .8, /* v1.786: the v1.783 fix-bass-low values baked in (was t .5 m .62 tE .4 cut 3.5 env 2) */ a: .001, d: .22, sus: .35, vib: 0 },
   /* v0.191 Plaits strings (strings layer, polyphonic, through the strings ensemble) */
   /* v1.0: the four string voices open up (they were filtered at about 3x the note, which left a dull organ pad) */
   pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 4.2, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
   pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 6, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
   pbrsec: { va: 1, h: .52, t: .55, m: .45, tE: .3, cut: 2, env: 9, q: 1, a: .045, d: .5, sus: .68, vib: .06 },
-  pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
+  pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1, rt: 1.8 }, /* v1.786: rt (register tame, v1.783 fix-fm) baked in */
   /* v0.196 hook sounds: 7 VA + 4 FM */
   vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
   vaobstab: { va: 1, h: .525, t: .1, m: .5, tE: .1, cut: 1.8, env: 5, q: .7, a: .002, d: .25, sus: .2, vib: 0 },
@@ -769,7 +769,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
     this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
     this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
-    this.hsReg = 0; this.hsNote = 69; this.hsRegF = 1; /* v1.783: strings filter register tracking (slope via cfg, 0 = off = the old fixed cut) */
+    this.hsReg = 0.55; this.hsNote = 69; this.hsRegF = 1; /* v1.783: strings filter register tracking; v1.786 the decided slope 0.55 is the default here (cfg hsReg can still set it, 0 = the old fixed cut) */
     this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) { this.gone.fill(0); this.qt.fill(0); } else { this.gone[k] = 0; this.qt[k] = 0; } } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }

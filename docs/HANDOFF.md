@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.785 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.786 on main** (2026-12-13). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -48,8 +48,15 @@ re-proposes something already decided.
   both sides → new `HSTR_SKIP` (22-pattern-libraries.js) folded into
   `DEAL_BAN`: never dealt, still in the library, saved grooves keep it.
   Wim said he won't re-check these small level changes, so no new TODAY
-  items. The FIXSET A/B scaffolding can now be retired by whoever cleans
-  it up (all nine are decided).
+  items.
+- **v1.786 — cleanup, sound-identical:** the decided fix values are baked
+  into the patches themselves (HOOK2 incl. the later `hkSet` rows for
+  silkpoly/steelpan, TRIM, and the worklet's LEADP bfm/pfmstr + the
+  strings register slope `hsReg` 0.55 as its default); FIXSET, fixApply,
+  leadFixCfg and the cfg leadP/hsReg sends are deleted, and the nine
+  `fix-*` items left the TODAY queue (50 → 41; their dd_today ratings
+  stay). Checked identical at load: all 61 HOOK2 patches, TRIM, worklet
+  LEADP, hsReg, DEAL_BAN.
 
 ## In flight / next up — do not duplicate
 
@@ -94,8 +101,8 @@ pushes; whoever ships updates this handoff and the relevant
 
 ## The TODAY queue is the gate
 
-- 50 items sit in the TODAY sheet on main (the earlier 41 plus the fix
-  lane's 9 `fix-*` items). **Rated in chat on 2026-12-13** (not in the
+- 41 items sit in the TODAY sheet on main (the nine `fix-*` items left
+  in v1.786). **Rated in chat on 2026-12-13** (not in the
   app, so the in-app sheet still shows them unrated): all nine `fix-*`
   (applied in v1.785) and `levels-peak-b` (barely audible difference;
   the groove itself was bad — a chromatic F9-Fm9-C9-G9 progression, a

@@ -391,10 +391,12 @@ async def card_pass_deals_and_old_numbers(b, url):
       for(const w of Object.keys(WORLDS)){S.world=w;S.pack=null;dealAll(w)}
       for(const pk of Object.keys(PACK_POOL)){S.pack=pk;S.world='live';dealAll('pack '+pk)}
       S.pack=null;return {bad:bad.slice(0,6),seen:seen.size,kept:SOUNDS.hstr.some(x=>x[0]==='pfmstr'),
-        vals:[TRIM_FIX_NEW.strings,TRIM_FIX_NEW.triangle,TRIM.bass.plfm,LEADP_FIX_NEW.bva.env,LEADP_FIX_NEW.bva.q,LEADP_FIX_NEW.bva.cut]}}''')
+        vals:[TRIM.keys.strings,TRIM.keys.pad,TRIM.perc.triangle,TRIM.bass.plfm,HOOK2.synclead.sy,HOOK2.synclead.sye,HOOK2.dxclav.rg,HOOK2.dxclav3.rg,HOOK2.silkpoly.r,HOOK2.steelpan.pl,HOOK2.spacelead.cho],
+        wk:(()=>{const t=document.getElementById('mi-src').textContent;return [t.includes('bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3'),t.includes('t: .34, m: .52, tE: .2, cut: 2.6, env: 1.2'),t.includes('vib: .1, rt: 1.8 }'),t.includes('this.hsReg = 0.55;')]})()}}''')
     check(not r3['bad'], f"HSTR_SKIP string sounds dealt in some world/pack (v1.785): {r3['bad']}")
     check(r3['kept'] and r3['seen'] >= 5, f"pfmstr kept in the library ({r3['kept']}), string sound variety {r3['seen']}")
-    check(r3['vals'] == [0.1, 2, 4.5, 5, 1.3, 1.1], f"v1.785 by-ear patch values: {r3['vals']}")
+    check(r3['vals'] == [0.1, 3.3, 2, 4.5, 1.35, 0.6, 2.0, 2.4, 0.35, 0.3, 0.3], f"v1.785/v1.786 by-ear patch values baked into the patches: {r3['vals']}")
+    check(all(r3['wk']), f"worklet patch values baked (bva old, bfm fixed, pfmstr rt, hsReg 0.55): {r3['wk']}")
     check(r['newBass'] >= 9 and r['newKeys'] >= 12 and r['newG'] and r['newL'], f"new patterns dealt: bass {r['newBass']} keys {r['newKeys']} guitar {r['newG']} lines {r['newL']}")
     check(r['old'] and r['names'], f"old chord rhythm numbers changed ({r['old']}) or guitar names off ({r['names']})")
     check(all(2 <= x <= 13 for x in r['pats']), f"new bass lines notes per bar: {r['pats']}")
@@ -1682,7 +1684,7 @@ async def today_listening_sheet(b, url):
     line vs grown arp, grown raw vs grown+FIT — the fit/grown pats built per setup in
     TN_HF, on a drums+bass+hook bed), v1.778 corpus-fix x5 (hook rest bars, perc density,
     world chank/bass shapes, strings pads, bass approaches — three deal-time, two live,
-    judged parts isolated on minimal beds), plus the style-deal item (the style card deals the key and scale, behind STYLEDEAL_OFF), plus the phrase-end merge audition x4 (one phraseEnd owner vs the shipped five-writer stack, behind PEND_OLD — the one inverted flag, resetting to TRUE, the shipped stack), plus the v1.783 patch-fix auditions x9 (the audit's six fixes — FM register, sync sweep, strings register, buried keys x2, bass low end x2, wash, triangle — each swapping its patch values live behind FIXSET via fixApply, the judged sound forced on an isolated bed), items are identical on a second setup
+    judged parts isolated on minimal beds), plus the style-deal item (the style card deals the key and scale, behind STYLEDEAL_OFF), plus the phrase-end merge audition x4 (one phraseEnd owner vs the shipped five-writer stack, behind PEND_OLD — the one inverted flag, resetting to TRUE, the shipped stack) (the v1.783 patch-fix auditions x9 left the queue in v1.786: decided by ear, values baked into the patches), items are identical on a second setup
     (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
     on the first unrated, COPY text is headed TODAY, leaving puts the groove back and restores
     dealSeen, fits 390+360."""
@@ -1784,11 +1786,9 @@ async def today_listening_sheet(b, url):
                 'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina',
                 'fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown',
                 'cf-hook-rest', 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
-                'pend-answer', 'pend-long', 'pend-space', 'pend-bar8',
-                'fix-fm', 'fix-sync', 'fix-hstr', 'fix-keys-pad', 'fix-keys-strings',
-                'fix-bass-plfm', 'fix-bass-vabass', 'fix-wash', 'fix-tri']
-    check(r['n'] == 50 and r['ids'] == want_ids and len(set(r['ids'])) == 50, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/50 rated'), f"title/header: {r['title']} {r['header']}")
+                'pend-answer', 'pend-long', 'pend-space', 'pend-bar8']
+    check(r['n'] == 41 and r['ids'] == want_ids and len(set(r['ids'])) == 41, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/41 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -1874,7 +1874,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/50 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/41 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 0, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for kk, v in r['flagsAfterClose'].items() if kk != 'pend' and v) and r['flagsAfterClose']['pend'] is True, f"A/B flags reset on leaving (pend back to the shipped stack): {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -1883,10 +1883,10 @@ async def today_listening_sheet(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=49;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '50 / 50' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '41 / 41' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2001,7 +2001,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/50 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/41 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 0, f"resume at first unrated across all stores: {r['resume']}")
