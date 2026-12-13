@@ -1,0 +1,862 @@
+[
+ {
+  "part": "bass",
+  "id": "juno",
+  "suffix": "",
+  "criterion": "sh_sub",
+  "evidence": "MEASURED",
+  "dev": 0.12397720398435413,
+  "median": 0.0019161987449348022,
+  "severity": 3
+ },
+ {
+  "part": "bass",
+  "id": "sh101",
+  "suffix": "",
+  "criterion": "sh_sub",
+  "evidence": "MEASURED",
+  "dev": 0.1291788351875113,
+  "median": 0.0019161987449348022,
+  "severity": 3
+ },
+ {
+  "part": "bass",
+  "id": "wobble",
+  "suffix": "",
+  "criterion": "sh_sub",
+  "evidence": "MEASURED",
+  "dev": 0.18378380080454723,
+  "median": 0.0019161987449348022,
+  "severity": 3
+ },
+ {
+  "part": "drums",
+  "id": "909",
+  "suffix": "",
+  "criterion": "sh_lomid",
+  "evidence": "MEASURED",
+  "dev": 0.126434726898399,
+  "median": 0.022814799609400485,
+  "severity": 3
+ },
+ {
+  "part": "drums",
+  "id": "ITALO",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.007661439764933617,
+  "median": 0.038926098910474126,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "glass",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.18105596864721574,
+  "median": 0.014245265252410495,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "glass",
+  "suffix": "__B",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.05119001892765236,
+  "median": 0.5715027611286924,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "harp",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.1721205543518141,
+  "median": 0.014245265252410495,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "marimba",
+  "suffix": "__B",
+  "criterion": "sh_lomid",
+  "evidence": "MEASURED",
+  "dev": 0.36975092282079597,
+  "median": 0.00015490678195358216,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "marimba",
+  "suffix": "__B",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.01123502915819574,
+  "median": 0.5715027611286924,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "pfmstr",
+  "suffix": "__B",
+  "criterion": "rms_db",
+  "evidence": "MEASURED",
+  "dev": -15.6536756639373,
+  "median": -24.31230446842396,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "pizz",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.4728616856077481,
+  "median": 0.10852599884183406,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "pizz",
+  "suffix": "__B",
+  "criterion": "rms_db",
+  "evidence": "MEASURED",
+  "dev": -31.950049619105307,
+  "median": -24.31230446842396,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "pstr",
+  "suffix": "__B",
+  "criterion": "rms_db",
+  "evidence": "MEASURED",
+  "dev": -18.30528396704932,
+  "median": -24.31230446842396,
+  "severity": 3
+ },
+ {
+  "part": "hstr",
+  "id": "pstrhi",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.05331072827276223,
+  "median": 0.007549484798530387,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "choir",
+  "suffix": "__B",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.6870561257032458,
+  "median": 0.1382953112751881,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "clav",
+  "suffix": "__B",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.11420930151261814,
+  "median": 0.0077614536349062905,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "dxep",
+  "suffix": "__B",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.551310120243279,
+  "median": 0.1382953112751881,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "fmclav",
+  "suffix": "__B",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.12217652418564659,
+  "median": 0.0077614536349062905,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "fmep",
+  "suffix": "__B",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.0756782621462403,
+  "median": 0.0077614536349062905,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "meanorgan",
+  "suffix": "__B",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.09590123603823919,
+  "median": 0.0077614536349062905,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "pad",
+  "suffix": "__B",
+  "criterion": "rms_db",
+  "evidence": "MEASURED",
+  "dev": -24.81482896429938,
+  "median": -17.109145559171207,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "strings",
+  "suffix": "__B",
+  "criterion": "rms_db",
+  "evidence": "MEASURED",
+  "dev": -27.911129568890235,
+  "median": -17.109145559171207,
+  "severity": 3
+ },
+ {
+  "part": "keys",
+  "id": "vibes",
+  "suffix": "__B",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.5725925975736625,
+  "median": 0.1382953112751881,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "dxclav",
+  "suffix": "",
+  "criterion": "sh_lomid",
+  "evidence": "MEASURED",
+  "dev": 0.03841488011554144,
+  "median": 0.3195211116888058,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "dxclav",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.23679033437375865,
+  "median": 0.041954410755916265,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "dxclav",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.017513656825304872,
+  "median": 0.0026439422429185722,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "dxclav3",
+  "suffix": "",
+  "criterion": "sh_lomid",
+  "evidence": "MEASURED",
+  "dev": 0.039311080741957,
+  "median": 0.3195211116888058,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "dxclav3",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.25069486385785317,
+  "median": 0.041954410755916265,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "dxfullstr",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.12283947024777105,
+  "median": 0.0193661348025796,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "ridestab",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.017501102891615897,
+  "median": 0.0026439422429185722,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "silkpoly",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.10593488017853088,
+  "median": 0.0193661348025796,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "spacelead",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.08918933877824692,
+  "median": 0.0193661348025796,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "steelpan",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.10716344338430368,
+  "median": 0.0193661348025796,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "synclead",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.1506473377153712,
+  "median": 0.041954410755916265,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "synclead",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.04699269565977802,
+  "median": 0.0026439422429185722,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "whistle",
+  "suffix": "",
+  "criterion": "sh_lomid",
+  "evidence": "MEASURED",
+  "dev": 8.141126064260317e-05,
+  "median": 0.3195211116888058,
+  "severity": 3
+ },
+ {
+  "part": "lead",
+  "id": "widestab",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.10011204097147668,
+  "median": 0.0193661348025796,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "agogo",
+  "suffix": "",
+  "criterion": "sh_mid",
+  "evidence": "MEASURED",
+  "dev": 0.8901921229167595,
+  "median": 0.06732433293613792,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "snaps",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.34469607505258343,
+  "median": 0.06683266888751399,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "snaps",
+  "suffix": "",
+  "criterion": "sh_air",
+  "evidence": "MEASURED",
+  "dev": 0.08080152871497215,
+  "median": 0.009996923054388167,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "syndrum",
+  "suffix": "",
+  "criterion": "sh_mid",
+  "evidence": "MEASURED",
+  "dev": 0.8690150495930167,
+  "median": 0.06732433293613792,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "triangle",
+  "suffix": "",
+  "criterion": "rms_db",
+  "evidence": "MEASURED",
+  "dev": -20.357393537121865,
+  "median": -26.59473230152528,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "triangle",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.8365925121793942,
+  "median": 0.0916955600506204,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "triangle",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.2695732872175099,
+  "median": 0.06825155415781556,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "vibra",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.2784201734881004,
+  "median": 0.06683266888751399,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "vibra",
+  "suffix": "",
+  "criterion": "sh_air",
+  "evidence": "MEASURED",
+  "dev": 0.043992411740528745,
+  "median": 0.009996923054388167,
+  "severity": 3
+ },
+ {
+  "part": "perc",
+  "id": "whistle",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.9489058510917044,
+  "median": 0.0916955600506204,
+  "severity": 3
+ },
+ {
+  "part": "bass",
+  "id": "plfm",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 588.6148467249162,
+  "median": 317.1349389777245,
+  "severity": 2
+ },
+ {
+  "part": "bass",
+  "id": "plfm",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.35666236919526745,
+  "median": 0.10889567249316548,
+  "severity": 2
+ },
+ {
+  "part": "bass",
+  "id": "vabass",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 540.3659739216085,
+  "median": 317.1349389777245,
+  "severity": 2
+ },
+ {
+  "part": "drums",
+  "id": "909",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.045226023926452565,
+  "median": 0.016607733245777676,
+  "severity": 2
+ },
+ {
+  "part": "drums",
+  "id": "CR78",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.04664937280406184,
+  "median": 0.016607733245777676,
+  "severity": 2
+ },
+ {
+  "part": "drums",
+  "id": "FRENCH",
+  "suffix": "",
+  "criterion": "sh_mid",
+  "evidence": "MEASURED",
+  "dev": 0.09145316978289027,
+  "median": 0.03309789525366722,
+  "severity": 2
+ },
+ {
+  "part": "drums",
+  "id": "NUDISCO",
+  "suffix": "",
+  "criterion": "sh_mid",
+  "evidence": "MEASURED",
+  "dev": 0.11043358947590483,
+  "median": 0.03309789525366722,
+  "severity": 2
+ },
+ {
+  "part": "drums",
+  "id": "NUDISCO",
+  "suffix": "",
+  "criterion": "sh_bright",
+  "evidence": "MEASURED",
+  "dev": 0.047753859832606195,
+  "median": 0.016607733245777676,
+  "severity": 2
+ },
+ {
+  "part": "drums",
+  "id": "NUDISCO",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 837.9682320428376,
+  "median": 340.31146949721756,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "celesta",
+  "suffix": "",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 18.43515353189352,
+  "median": 23.27715054937449,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "harp",
+  "suffix": "",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 17.484561332290532,
+  "median": 23.27715054937449,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "marimba",
+  "suffix": "__B",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 608.7982429728345,
+  "median": 2192.7866774171243,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "marimba",
+  "suffix": "__B",
+  "criterion": "corr",
+  "evidence": "MEASURED",
+  "dev": 0.817143069808173,
+  "median": 0.40806763308954425,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "marimba",
+  "suffix": "__B",
+  "criterion": "corr_low",
+  "evidence": "MEASURED",
+  "dev": 0.41881493244412893,
+  "median": -0.08193894475428763,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "pizz",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 1953.9569730213848,
+  "median": 1029.0679385652072,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "pizz",
+  "suffix": "__B",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 30.924251457776997,
+  "median": 18.349767975716244,
+  "severity": 2
+ },
+ {
+  "part": "hstr",
+  "id": "spicc",
+  "suffix": "__B",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 26.286487181150626,
+  "median": 18.349767975716244,
+  "severity": 2
+ },
+ {
+  "part": "keys",
+  "id": "clav",
+  "suffix": "__B",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 1211.301559500657,
+  "median": 558.2720911774476,
+  "severity": 2
+ },
+ {
+  "part": "keys",
+  "id": "dxep",
+  "suffix": "__B",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 11.795530662643458,
+  "median": 15.700161776412552,
+  "severity": 2
+ },
+ {
+  "part": "keys",
+  "id": "strings",
+  "suffix": "__B",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 19.010785074445717,
+  "median": 15.700161776412552,
+  "severity": 2
+ },
+ {
+  "part": "keys",
+  "id": "vibes",
+  "suffix": "__B",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 11.651361426383342,
+  "median": 15.700161776412552,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "dxclav",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 1718.4942846389167,
+  "median": 661.3010703178347,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "dxclav3",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 1587.4548634204843,
+  "median": 661.3010703178347,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "polystab",
+  "suffix": "",
+  "criterion": "crest_db",
+  "evidence": "MEASURED",
+  "dev": 22.326049426967177,
+  "median": 16.47687997991154,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "solinalead",
+  "suffix": "",
+  "criterion": "corr_low",
+  "evidence": "MEASURED",
+  "dev": 0.18687135574056818,
+  "median": 0.6018983682157256,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "steelpan",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.12589542818807406,
+  "median": 0.041954410755916265,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "steelpan",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 1115.083733205769,
+  "median": 661.3010703178347,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "synclead",
+  "suffix": "",
+  "criterion": "centroid",
+  "evidence": "MEASURED",
+  "dev": 1375.407337791745,
+  "median": 661.3010703178347,
+  "severity": 2
+ },
+ {
+  "part": "lead",
+  "id": "whistle",
+  "suffix": "",
+  "criterion": "corr_low",
+  "evidence": "MEASURED",
+  "dev": -0.05855291236975732,
+  "median": 0.6018983682157256,
+  "severity": 2
+ },
+ {
+  "part": "perc",
+  "id": "gclaps",
+  "suffix": "",
+  "criterion": "sh_air",
+  "evidence": "MEASURED",
+  "dev": 0.030521619475297544,
+  "median": 0.009996923054388167,
+  "severity": 2
+ },
+ {
+  "part": "perc",
+  "id": "snaps",
+  "suffix": "",
+  "criterion": "corr_low",
+  "evidence": "MEASURED",
+  "dev": -0.5885711050970327,
+  "median": -0.14412740527904222,
+  "severity": 2
+ },
+ {
+  "part": "perc",
+  "id": "syndrum",
+  "suffix": "",
+  "criterion": "corr_low",
+  "evidence": "MEASURED",
+  "dev": -0.5073419446319681,
+  "median": -0.14412740527904222,
+  "severity": 2
+ },
+ {
+  "part": "perc",
+  "id": "vibra",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.21433554556342665,
+  "median": 0.06825155415781556,
+  "severity": 2
+ },
+ {
+  "part": "bass",
+  "id": "plfm",
+  "suffix": "",
+  "criterion": "sh_mid",
+  "evidence": "MEASURED",
+  "dev": 0.8566603076800569,
+  "median": 0.3525539220164223,
+  "severity": 1
+ },
+ {
+  "part": "drums",
+  "id": "808",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.07856763567527118,
+  "median": 0.038926098910474126,
+  "severity": 1
+ },
+ {
+  "part": "drums",
+  "id": "NUDISCO",
+  "suffix": "",
+  "criterion": "sh_harsh",
+  "evidence": "MEASURED",
+  "dev": 0.09908763856755963,
+  "median": 0.038926098910474126,
+  "severity": 1
+ },
+ {
+  "part": "drums",
+  "id": "ROOM",
+  "suffix": "",
+  "criterion": "floor_ratio",
+  "evidence": "MEASURED",
+  "dev": 0.026614152029690457,
+  "median": 0.012103661944709033,
+  "severity": 1
+ },
+ {
+  "part": "hstr",
+  "id": "glass",
+  "suffix": "__B",
+  "criterion": "sh_mid",
+  "evidence": "MEASURED",
+  "dev": 0.937485592082572,
+  "median": 0.39174303815677186,
+  "severity": 1
+ }
+]

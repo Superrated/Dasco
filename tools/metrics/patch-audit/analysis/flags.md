@@ -1,0 +1,88 @@
+# Render flags (MEASURED) — 86 flags
+
+- sev3 bass/juno A sh_sub: 0.12397720398435413 vs family median 0.0019161987449348022
+- sev3 bass/sh101 A sh_sub: 0.1291788351875113 vs family median 0.0019161987449348022
+- sev3 bass/wobble A sh_sub: 0.18378380080454723 vs family median 0.0019161987449348022
+- sev3 drums/909 A sh_lomid: 0.126434726898399 vs family median 0.022814799609400485
+- sev3 drums/ITALO A sh_harsh: 0.007661439764933617 vs family median 0.038926098910474126
+- sev3 hstr/glass A floor_ratio: 0.18105596864721574 vs family median 0.014245265252410495
+- sev3 hstr/glass__B sh_harsh: 0.05119001892765236 vs family median 0.5715027611286924
+- sev3 hstr/harp A floor_ratio: 0.1721205543518141 vs family median 0.014245265252410495
+- sev3 hstr/marimba__B sh_lomid: 0.36975092282079597 vs family median 0.00015490678195358216
+- sev3 hstr/marimba__B sh_harsh: 0.01123502915819574 vs family median 0.5715027611286924
+- sev3 hstr/pfmstr__B rms_db: -15.6536756639373 vs family median -24.31230446842396
+- sev3 hstr/pizz A sh_harsh: 0.4728616856077481 vs family median 0.10852599884183406
+- sev3 hstr/pizz__B rms_db: -31.950049619105307 vs family median -24.31230446842396
+- sev3 hstr/pstr__B rms_db: -18.30528396704932 vs family median -24.31230446842396
+- sev3 hstr/pstrhi A sh_bright: 0.05331072827276223 vs family median 0.007549484798530387
+- sev3 keys/choir__B floor_ratio: 0.6870561257032458 vs family median 0.1382953112751881
+- sev3 keys/clav__B sh_harsh: 0.11420930151261814 vs family median 0.0077614536349062905
+- sev3 keys/dxep__B floor_ratio: 0.551310120243279 vs family median 0.1382953112751881
+- sev3 keys/fmclav__B sh_harsh: 0.12217652418564659 vs family median 0.0077614536349062905
+- sev3 keys/fmep__B sh_harsh: 0.0756782621462403 vs family median 0.0077614536349062905
+- sev3 keys/meanorgan__B sh_harsh: 0.09590123603823919 vs family median 0.0077614536349062905
+- sev3 keys/pad__B rms_db: -24.81482896429938 vs family median -17.109145559171207
+- sev3 keys/strings__B rms_db: -27.911129568890235 vs family median -17.109145559171207
+- sev3 keys/vibes__B floor_ratio: 0.5725925975736625 vs family median 0.1382953112751881
+- sev3 lead/dxclav A sh_lomid: 0.03841488011554144 vs family median 0.3195211116888058
+- sev3 lead/dxclav A sh_harsh: 0.23679033437375865 vs family median 0.041954410755916265
+- sev3 lead/dxclav A sh_bright: 0.017513656825304872 vs family median 0.0026439422429185722
+- sev3 lead/dxclav3 A sh_lomid: 0.039311080741957 vs family median 0.3195211116888058
+- sev3 lead/dxclav3 A sh_harsh: 0.25069486385785317 vs family median 0.041954410755916265
+- sev3 lead/dxfullstr A floor_ratio: 0.12283947024777105 vs family median 0.0193661348025796
+- sev3 lead/ridestab A sh_bright: 0.017501102891615897 vs family median 0.0026439422429185722
+- sev3 lead/silkpoly A floor_ratio: 0.10593488017853088 vs family median 0.0193661348025796
+- sev3 lead/spacelead A floor_ratio: 0.08918933877824692 vs family median 0.0193661348025796
+- sev3 lead/steelpan A floor_ratio: 0.10716344338430368 vs family median 0.0193661348025796
+- sev3 lead/synclead A sh_harsh: 0.1506473377153712 vs family median 0.041954410755916265
+- sev3 lead/synclead A sh_bright: 0.04699269565977802 vs family median 0.0026439422429185722
+- sev3 lead/whistle A sh_lomid: 8.141126064260317e-05 vs family median 0.3195211116888058
+- sev3 lead/widestab A floor_ratio: 0.10011204097147668 vs family median 0.0193661348025796
+- sev3 perc/agogo A sh_mid: 0.8901921229167595 vs family median 0.06732433293613792
+- sev3 perc/snaps A sh_bright: 0.34469607505258343 vs family median 0.06683266888751399
+- sev3 perc/snaps A sh_air: 0.08080152871497215 vs family median 0.009996923054388167
+- sev3 perc/syndrum A sh_mid: 0.8690150495930167 vs family median 0.06732433293613792
+- sev3 perc/triangle A rms_db: -20.357393537121865 vs family median -26.59473230152528
+- sev3 perc/triangle A sh_harsh: 0.8365925121793942 vs family median 0.0916955600506204
+- sev3 perc/triangle A floor_ratio: 0.2695732872175099 vs family median 0.06825155415781556
+- sev3 perc/vibra A sh_bright: 0.2784201734881004 vs family median 0.06683266888751399
+- sev3 perc/vibra A sh_air: 0.043992411740528745 vs family median 0.009996923054388167
+- sev3 perc/whistle A sh_harsh: 0.9489058510917044 vs family median 0.0916955600506204
+- sev2 bass/plfm A centroid: 588.6148467249162 vs family median 317.1349389777245
+- sev2 bass/plfm A floor_ratio: 0.35666236919526745 vs family median 0.10889567249316548
+- sev2 bass/vabass A centroid: 540.3659739216085 vs family median 317.1349389777245
+- sev2 drums/909 A sh_bright: 0.045226023926452565 vs family median 0.016607733245777676
+- sev2 drums/CR78 A sh_bright: 0.04664937280406184 vs family median 0.016607733245777676
+- sev2 drums/FRENCH A sh_mid: 0.09145316978289027 vs family median 0.03309789525366722
+- sev2 drums/NUDISCO A sh_mid: 0.11043358947590483 vs family median 0.03309789525366722
+- sev2 drums/NUDISCO A sh_bright: 0.047753859832606195 vs family median 0.016607733245777676
+- sev2 drums/NUDISCO A centroid: 837.9682320428376 vs family median 340.31146949721756
+- sev2 hstr/celesta A crest_db: 18.43515353189352 vs family median 23.27715054937449
+- sev2 hstr/harp A crest_db: 17.484561332290532 vs family median 23.27715054937449
+- sev2 hstr/marimba__B centroid: 608.7982429728345 vs family median 2192.7866774171243
+- sev2 hstr/marimba__B corr: 0.817143069808173 vs family median 0.40806763308954425
+- sev2 hstr/marimba__B corr_low: 0.41881493244412893 vs family median -0.08193894475428763
+- sev2 hstr/pizz A centroid: 1953.9569730213848 vs family median 1029.0679385652072
+- sev2 hstr/pizz__B crest_db: 30.924251457776997 vs family median 18.349767975716244
+- sev2 hstr/spicc__B crest_db: 26.286487181150626 vs family median 18.349767975716244
+- sev2 keys/clav__B centroid: 1211.301559500657 vs family median 558.2720911774476
+- sev2 keys/dxep__B crest_db: 11.795530662643458 vs family median 15.700161776412552
+- sev2 keys/strings__B crest_db: 19.010785074445717 vs family median 15.700161776412552
+- sev2 keys/vibes__B crest_db: 11.651361426383342 vs family median 15.700161776412552
+- sev2 lead/dxclav A centroid: 1718.4942846389167 vs family median 661.3010703178347
+- sev2 lead/dxclav3 A centroid: 1587.4548634204843 vs family median 661.3010703178347
+- sev2 lead/polystab A crest_db: 22.326049426967177 vs family median 16.47687997991154
+- sev2 lead/solinalead A corr_low: 0.18687135574056818 vs family median 0.6018983682157256
+- sev2 lead/steelpan A sh_harsh: 0.12589542818807406 vs family median 0.041954410755916265
+- sev2 lead/steelpan A centroid: 1115.083733205769 vs family median 661.3010703178347
+- sev2 lead/synclead A centroid: 1375.407337791745 vs family median 661.3010703178347
+- sev2 lead/whistle A corr_low: -0.05855291236975732 vs family median 0.6018983682157256
+- sev2 perc/gclaps A sh_air: 0.030521619475297544 vs family median 0.009996923054388167
+- sev2 perc/snaps A corr_low: -0.5885711050970327 vs family median -0.14412740527904222
+- sev2 perc/syndrum A corr_low: -0.5073419446319681 vs family median -0.14412740527904222
+- sev2 perc/vibra A floor_ratio: 0.21433554556342665 vs family median 0.06825155415781556
+- sev1 bass/plfm A sh_mid: 0.8566603076800569 vs family median 0.3525539220164223
+- sev1 drums/808 A sh_harsh: 0.07856763567527118 vs family median 0.038926098910474126
+- sev1 drums/NUDISCO A sh_harsh: 0.09908763856755963 vs family median 0.038926098910474126
+- sev1 drums/ROOM A floor_ratio: 0.026614152029690457 vs family median 0.012103661944709033
+- sev1 hstr/glass__B sh_mid: 0.937485592082572 vs family median 0.39174303815677186

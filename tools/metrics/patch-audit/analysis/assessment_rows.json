@@ -1,0 +1,6504 @@
+{
+ "bass/boogie": {
+  "LOUD": [
+   "PASS",
+   "rms -18.6 dB (-0.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.104",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 16.3 dB, low share 0.28",
+   "M",
+   null
+  ]
+ },
+ "bass/flat": {
+  "LOUD": [
+   "PASS",
+   "rms -21.1 dB (-2.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.103",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 23.1 dB, low share 0.56",
+   "M",
+   null
+  ]
+ },
+ "bass/fm": {
+  "LOUD": [
+   "PASS",
+   "rms -19.9 dB (-1.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.078",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 19.8 dB, low share 0.40",
+   "M",
+   null
+  ]
+ },
+ "bass/juno": {
+  "LOUD": [
+   "PASS",
+   "rms -18.8 dB (-0.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.109",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 13.7 dB, low share 0.47",
+   "M",
+   null
+  ],
+  "SUB": [
+   "FLAG",
+   "sub (20\u201360 Hz) share 0.124 vs family median 0.002 (\u00a72 flag: sub energy below the musical note \u2014 sub-osc design, watch)",
+   "M",
+   "sub rumble risk"
+  ]
+ },
+ "bass/moog": {
+  "LOUD": [
+   "PASS",
+   "rms -19.5 dB (-1.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.082",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 15.8 dB, low share 0.29",
+   "M",
+   null
+  ]
+ },
+ "bass/muted": {
+  "LOUD": [
+   "PASS",
+   "rms -20.8 dB (-2.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.109",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 19.9 dB, low share 0.45",
+   "M",
+   null
+  ]
+ },
+ "bass/mutedx": {
+  "LOUD": [
+   "PASS",
+   "rms -20.3 dB (-1.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.102",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 19.5 dB, low share 0.35",
+   "M",
+   null
+  ]
+ },
+ "bass/obx": {
+  "LOUD": [
+   "PASS",
+   "rms -18.4 dB (+0.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.090",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 17.0 dB, low share 0.27",
+   "M",
+   null
+  ]
+ },
+ "bass/odyssey": {
+  "LOUD": [
+   "PASS",
+   "rms -17.4 dB (+1.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.094",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 14.4 dB, low share 0.09",
+   "M",
+   null
+  ]
+ },
+ "bass/organ": {
+  "LOUD": [
+   "PASS",
+   "rms -18.4 dB (+0.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.148",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 18.3 dB, low share 0.26",
+   "M",
+   null
+  ]
+ },
+ "bass/plfm": {
+  "LOUD": [
+   "FLAG",
+   "rms -15.6 dB, +3.0 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.357 vs family 0.109 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "F0": [
+   "FLAG",
+   "f0 prominence 11.1 dB (family min zone); 60\u2013120 Hz share 0.025 vs \u00a72 'strong f0' (family median 0.29) \u2014 f0 present but weak (\u00a71.1; \u00a76 'thin / no weight')",
+   "M",
+   "thin / no weight"
+  ]
+ },
+ "bass/round": {
+  "LOUD": [
+   "PASS",
+   "rms -20.6 dB (-2.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.139",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 21.6 dB, low share 0.47",
+   "M",
+   null
+  ]
+ },
+ "bass/saw": {
+  "LOUD": [
+   "PASS",
+   "rms -18.4 dB (+0.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.117",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 19.0 dB, low share 0.27",
+   "M",
+   null
+  ]
+ },
+ "bass/seq": {
+  "LOUD": [
+   "PASS",
+   "rms -21.2 dB (-2.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.06 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.177",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 17.7 dB, low share 0.41",
+   "M",
+   null
+  ]
+ },
+ "bass/sh101": {
+  "LOUD": [
+   "PASS",
+   "rms -19.0 dB (-0.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.095",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 12.7 dB, low share 0.29",
+   "M",
+   null
+  ],
+  "SUB": [
+   "FLAG",
+   "sub (20\u201360 Hz) share 0.129 vs family median 0.002 (\u00a72 flag: sub energy below the musical note \u2014 sub-osc design, watch)",
+   "M",
+   "sub rumble risk"
+  ]
+ },
+ "bass/slap": {
+  "LOUD": [
+   "PASS",
+   "rms -16.3 dB (+2.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.197",
+   "P",
+   null
+  ],
+  "F0": [
+   "FLAG",
+   "f0 prominence 10.6 dB (family min zone) \u2014 slap character is bright by \u00a72 choice; f0 prominence is the family minimum, watch only",
+   "M",
+   "thin / no weight"
+  ]
+ },
+ "bass/steel": {
+  "LOUD": [
+   "PASS",
+   "rms -18.4 dB (+0.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.210",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 18.8 dB, low share 0.33",
+   "M",
+   null
+  ]
+ },
+ "bass/sub": {
+  "LOUD": [
+   "PASS",
+   "rms -18.5 dB (+0.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.046",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 22.4 dB, low share 0.29",
+   "M",
+   null
+  ]
+ },
+ "bass/taurus": {
+  "LOUD": [
+   "PASS",
+   "rms -18.5 dB (+0.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.091",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 14.7 dB, low share 0.20",
+   "M",
+   null
+  ]
+ },
+ "bass/vabass": {
+  "LOUD": [
+   "PASS",
+   "rms -16.9 dB (+1.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.99, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.213",
+   "P",
+   null
+  ],
+  "F0": [
+   "FLAG",
+   "60\u2013120 Hz share 0.005 vs \u00a72 'strong f0' (family median 0.29) \u2014 f0 present but weak (\u00a71.1; \u00a76 'thin / no weight')",
+   "M",
+   "thin / no weight"
+  ]
+ },
+ "bass/wobble": {
+  "LOUD": [
+   "PASS",
+   "rms -17.9 dB (+0.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.126",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 15.4 dB, low share 0.20",
+   "M",
+   null
+  ],
+  "SUB": [
+   "FLAG",
+   "sub (20\u201360 Hz) share 0.184 vs family median 0.002 (\u00a72 flag: sub energy below the musical note \u2014 sub-osc design, watch)",
+   "M",
+   "sub rumble risk"
+  ]
+ },
+ "chank/chorus": {
+  "LOUD": [
+   "PASS",
+   "rms -28.0 dB (+2.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.01, mono loss 1.99 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.019",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 260 ms (census outlier) \u2014 latent only: renders show no wash consequence (floor \u22640.029); per the yardstick the render wins, noted as a watch",
+   "P",
+   null
+  ]
+ },
+ "chank/env": {
+  "LOUD": [
+   "PASS",
+   "rms -30.8 dB (-0.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.07, mono loss 1.73 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.023",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 160 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/envphase": {
+  "LOUD": [
+   "PASS",
+   "rms -31.7 dB (-1.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.05, mono loss 1.47 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.027",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 160 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/jazz": {
+  "LOUD": [
+   "PASS",
+   "rms -28.5 dB (+1.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.03, mono loss 1.72 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.022",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 40 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 220 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/muted": {
+  "LOUD": [
+   "PASS",
+   "rms -29.7 dB (+0.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.05, mono loss 1.82 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.017",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 14 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "muted ring 30 ms (\u00a72A: muted stroke is tens of ms)",
+   "P",
+   null
+  ]
+ },
+ "chank/phase": {
+  "LOUD": [
+   "PASS",
+   "rms -30.0 dB (+0.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.00, mono loss 1.47 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.024",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 240 ms (census outlier) \u2014 latent only: renders show no wash consequence (floor \u22640.029); per the yardstick the render wins, noted as a watch",
+   "P",
+   null
+  ]
+ },
+ "chank/phasechorus": {
+  "LOUD": [
+   "PASS",
+   "rms -31.0 dB (-0.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.11, mono loss 1.96 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.020",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 180 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/strat": {
+  "LOUD": [
+   "PASS",
+   "rms -29.5 dB (+0.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.01, mono loss 1.58 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.022",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 160 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/tele": {
+  "LOUD": [
+   "PASS",
+   "rms -31.8 dB (-1.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.00, mono loss 1.68 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.029",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 30 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 150 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/telephase": {
+  "LOUD": [
+   "PASS",
+   "rms -31.6 dB (-1.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.00, mono loss 1.43 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.028",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 30 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 150 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/twelve": {
+  "LOUD": [
+   "PASS",
+   "rms -31.4 dB (-1.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.13, mono loss 2.02 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.024",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 200 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/wah": {
+  "LOUD": [
+   "PASS",
+   "rms -27.3 dB (+3.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.07, mono loss 1.70 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.025",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 160 ms",
+   "P",
+   null
+  ]
+ },
+ "chank/wahphase": {
+  "LOUD": [
+   "PASS",
+   "rms -30.3 dB (+0.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.02, mono loss 1.72 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.026",
+   "P",
+   null
+  ],
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 35 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 160 ms",
+   "P",
+   null
+  ]
+ },
+ "drums/606": {
+  "LOUD": [
+   "PASS",
+   "rms -15.1 dB (-0.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ]
+ },
+ "drums/707": {
+  "LOUD": [
+   "PASS",
+   "rms -14.0 dB (+0.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0005",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ]
+ },
+ "drums/808": {
+  "LOUD": [
+   "PASS",
+   "rms -14.4 dB (+0.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.02 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.012",
+   "P",
+   null
+  ]
+ },
+ "drums/909": {
+  "LOUD": [
+   "PASS",
+   "rms -14.4 dB (-0.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.014",
+   "P",
+   null
+  ]
+ },
+ "drums/CR78": {
+  "LOUD": [
+   "PASS",
+   "rms -15.2 dB (-0.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0005",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.02 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ]
+ },
+ "drums/DMX": {
+  "LOUD": [
+   "PASS",
+   "rms -14.3 dB (+0.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.013",
+   "P",
+   null
+  ]
+ },
+ "drums/FRENCH": {
+  "LOUD": [
+   "PASS",
+   "rms -13.8 dB (+0.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.018",
+   "P",
+   null
+  ]
+ },
+ "drums/ITALO": {
+  "LOUD": [
+   "PASS",
+   "rms -13.9 dB (+0.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0005",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.00 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ]
+ },
+ "drums/LINN": {
+  "LOUD": [
+   "PASS",
+   "rms -13.8 dB (+0.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0005",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ]
+ },
+ "drums/LIVE": {
+  "LOUD": [
+   "PASS",
+   "rms -14.2 dB (+0.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0005",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.016",
+   "P",
+   null
+  ]
+ },
+ "drums/LOFI": {
+  "LOUD": [
+   "PASS",
+   "rms -14.9 dB (-0.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.015",
+   "P",
+   null
+  ]
+ },
+ "drums/MINIMAL": {
+  "LOUD": [
+   "PASS",
+   "rms -13.6 dB (+0.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0005",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.008",
+   "P",
+   null
+  ]
+ },
+ "drums/NUDISCO": {
+  "LOUD": [
+   "PASS",
+   "rms -14.6 dB (-0.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.02 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.013",
+   "P",
+   null
+  ]
+ },
+ "drums/P808": {
+  "LOUD": [
+   "PASS",
+   "rms -14.7 dB (-0.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.012",
+   "P",
+   null
+  ]
+ },
+ "drums/PDISCO": {
+  "LOUD": [
+   "PASS",
+   "rms -14.6 dB (-0.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ]
+ },
+ "drums/ROOM": {
+  "LOUD": [
+   "PASS",
+   "rms -13.5 dB (+0.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0006",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.027",
+   "P",
+   null
+  ]
+ },
+ "drums/SP12": {
+  "LOUD": [
+   "PASS",
+   "rms -14.6 dB (-0.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 1.00, mono loss 0.01 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ]
+ },
+ "hstr/celesta": {
+  "LOUD": [
+   "PASS",
+   "rms -27.2 dB (-2.9)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 38/35 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.037 \u2192 B 0.649 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "FLAG",
+   "harsh share \u00d717.5 low\u2192high phrase \u2014 beyond even the family's own \u00d75 register pattern (\u00a71.10)",
+   "M",
+   "register glass"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.01, mono loss 1.49 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.021",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.14 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/glass": {
+  "LOUD": [
+   "PASS",
+   "rms -26.2 dB (-1.9)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 40/41 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share A 0.051 / B 0.051",
+   "M",
+   null
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d71.0, level swing +2.0 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.40, mono loss 1.58 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.181 vs family 0.014 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.14 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/harp": {
+  "LOUD": [
+   "PASS",
+   "rms -29.1 dB (-0.9)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 38/41 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share A 0.002 / B 0.268",
+   "M",
+   null
+  ],
+  "CONS": [
+   "FLAG",
+   "harsh share \u00d7121.3 low\u2192high phrase \u2014 beyond even the family's own \u00d75 register pattern (\u00a71.10)",
+   "M",
+   "register glass"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.12, mono loss 1.47 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.172 vs family 0.014 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.20 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/juno": {
+  "LOUD": [
+   "PASS",
+   "rms -26.0 dB (+2.2)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 35/29 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share A 0.041 / B 0.216",
+   "M",
+   null
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d75.3, level swing +1.7 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.11, mono loss 1.97 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "FLAG",
+   "STRP attack 0.45 s (\u00a72 strings flag: attack so slow stabs can't stab)",
+   "P",
+   "slow stab attack"
+  ]
+ },
+ "hstr/marimba": {
+  "LOUD": [
+   "PASS",
+   "rms -27.6 dB (+0.6)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 30/32 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share A 0.099 / B 0.011",
+   "M",
+   null
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d70.1, level swing +3.8 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.42, mono loss 0.76 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.013",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.14 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/obx": {
+  "LOUD": [
+   "PASS",
+   "rms -29.7 dB (-1.5)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 22/26 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.209 \u2192 B 0.644 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "FLAG",
+   "level swing +6.4 dB between stab and line phrases (\u00a71.10 phrase-role mismatch)",
+   "M",
+   "phrase-role mismatch"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.05, mono loss 2.24 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.017",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.01 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/orch": {
+  "LOUD": [
+   "PASS",
+   "rms -31.2 dB (-3.0)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 32/24 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.109 \u2192 B 0.659 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "FLAG",
+   "level swing +6.7 dB between stab and line phrases (\u00a71.10 phrase-role mismatch)",
+   "M",
+   "phrase-role mismatch"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.09, mono loss 2.15 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.019",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.14 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/pbrsec": {
+  "LOUD": [
+   "FLAG",
+   "rms -19.2 dB, +5.1 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "presence bought with level"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 31/33 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share A 0.148 / B 0.374",
+   "M",
+   null
+  ],
+  "CONS": [
+   "FLAG",
+   "level swing +8.9 dB between stab and line phrases (\u00a71.10 phrase-role mismatch)",
+   "M",
+   "phrase-role mismatch"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.11, mono loss 1.97 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.014",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.05 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/pfmstr": {
+  "LOUD": [
+   "FLAG",
+   "rms -15.7 dB, +8.7 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "presence bought with level"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 35/29 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FAIL",
+   "harsh share A 0.030 \u2192 B 0.941 (\u00a71.2: body effectively gone at register)",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "FLAG",
+   "harsh share \u00d731.0 low\u2192high phrase \u2014 beyond even the family's own \u00d75 register pattern (\u00a71.10)",
+   "M",
+   "register glass"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.08, mono loss 2.05 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.012",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.25 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/philly": {
+  "LOUD": [
+   "PASS",
+   "rms -25.8 dB (-1.5)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 33/29 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share A 0.045 / B 0.442",
+   "M",
+   null
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d79.8, level swing +1.1 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.12, mono loss 2.09 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.20 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/pizz": {
+  "LOUD": [
+   "FLAG",
+   "rms -32.0 dB, -7.6 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "buried"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 28/31 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.473 \u2192 B 0.600 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d71.3, level swing -3.1 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.06, mono loss 1.65 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.017",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.14 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/polysix": {
+  "LOUD": [
+   "PASS",
+   "rms -24.2 dB (+0.1)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27/22 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.152 \u2192 B 0.584 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d73.8, level swing +4.0 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.09, mono loss 2.20 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.014",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.18 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/pstr": {
+  "LOUD": [
+   "FLAG",
+   "rms -18.3 dB, +6.0 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "presence bought with level"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 31/34 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.126 \u2192 B 0.572 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "FLAG",
+   "level swing +8.6 dB between stab and line phrases (\u00a71.10 phrase-role mismatch)",
+   "M",
+   "phrase-role mismatch"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.04, mono loss 2.08 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.013",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "FLAG",
+   "STRP attack 0.42 s (\u00a72 strings flag: attack so slow stabs can't stab)",
+   "P",
+   "slow stab attack"
+  ]
+ },
+ "hstr/pstrhi": {
+  "LOUD": [
+   "PASS",
+   "rms -21.2 dB (+3.1)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 30/35 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.282 \u2192 B 0.662 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "FLAG",
+   "level swing +9.0 dB between stab and line phrases (\u00a71.10 phrase-role mismatch)",
+   "M",
+   "phrase-role mismatch"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.07, mono loss 1.96 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.018",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.20 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/solina": {
+  "LOUD": [
+   "PASS",
+   "rms -26.9 dB (+1.3)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 31/36 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.128 \u2192 B 0.561 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d74.4, level swing +1.6 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.06, mono loss 2.22 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.012",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.08 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/spicc": {
+  "LOUD": [
+   "PASS",
+   "rms -27.3 dB (-3.0)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 37/47 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share A 0.006 / B 0.462",
+   "M",
+   null
+  ],
+  "CONS": [
+   "FLAG",
+   "harsh share \u00d774.9 low\u2192high phrase \u2014 beyond even the family's own \u00d75 register pattern (\u00a71.10)",
+   "M",
+   "register glass"
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.11, mono loss 1.58 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.015",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.14 s",
+   "P",
+   null
+  ]
+ },
+ "hstr/violins": {
+  "LOUD": [
+   "PASS",
+   "rms -23.5 dB (+0.8)",
+   "M",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 28/25 dB (A/B)",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share A 0.154 \u2192 B 0.731 \u2014 at the family's own (already glassy) B-phrase level: the failure is the family's \u00a71.10, itemised in the family summary",
+   "M",
+   "register glass"
+  ],
+  "CONS": [
+   "PASS",
+   "harsh \u00d74.8, level swing +4.0 dB across phrases",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.05, mono loss 1.72 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.012",
+   "P",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "STRP attack 0.16 s",
+   "P",
+   null
+  ]
+ },
+ "keys/bitstr": {
+  "LOUD": [
+   "PASS",
+   "rms -19.3 dB (-2.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.89, mono loss 0.18 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.037",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.042",
+   "M",
+   null
+  ]
+ },
+ "keys/brass": {
+  "LOUD": [
+   "PASS",
+   "rms -17.8 dB (-0.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.88, mono loss 0.23 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.360",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.003",
+   "M",
+   null
+  ]
+ },
+ "keys/choir": {
+  "LOUD": [
+   "PASS",
+   "rms -14.5 dB (+2.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.64, mono loss 0.39 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.687 \u2014 high, but sustained sound IS this instrument's \u00a72 job (audit: character); not a smear verdict",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.008",
+   "M",
+   null
+  ]
+ },
+ "keys/clav": {
+  "LOUD": [
+   "PASS",
+   "rms -19.9 dB (-2.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.82, mono loss 0.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.101",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.114 \u2014 elevated but under the \u00a71.2 dominance line; audit's family-relative flag is a median artefact for this patch's documented band (see family summary)",
+   "M",
+   null
+  ]
+ },
+ "keys/dxep": {
+  "LOUD": [
+   "PASS",
+   "rms -16.7 dB (+0.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.88, mono loss 0.12 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.551 vs family 0.138 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.000",
+   "M",
+   null
+  ]
+ },
+ "keys/fmclav": {
+  "LOUD": [
+   "PASS",
+   "rms -18.3 dB (-1.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.86, mono loss 0.36 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.121",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.122 \u2014 elevated but under the \u00a71.2 dominance line; audit's family-relative flag is a median artefact for this patch's documented band (see family summary)",
+   "M",
+   null
+  ]
+ },
+ "keys/fmep": {
+  "LOUD": [
+   "PASS",
+   "rms -18.6 dB (-1.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.86, mono loss 0.36 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.138",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.076",
+   "M",
+   null
+  ]
+ },
+ "keys/m1piano": {
+  "LOUD": [
+   "PASS",
+   "rms -16.6 dB (+0.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.86, mono loss 0.24 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.186",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.011",
+   "M",
+   null
+  ]
+ },
+ "keys/meanorgan": {
+  "LOUD": [
+   "PASS",
+   "rms -18.2 dB (-1.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.64, mono loss 0.65 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.250",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.096",
+   "M",
+   null
+  ]
+ },
+ "keys/organ": {
+  "LOUD": [
+   "PASS",
+   "rms -16.7 dB (+0.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.79, mono loss 0.37 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.119",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.001",
+   "M",
+   null
+  ]
+ },
+ "keys/pad": {
+  "LOUD": [
+   "FLAG",
+   "rms -24.8 dB, -7.7 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "buried"
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.67, mono loss 0.63 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.049",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.023",
+   "M",
+   null
+  ]
+ },
+ "keys/piano": {
+  "LOUD": [
+   "PASS",
+   "rms -15.5 dB (+1.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.83, mono loss 0.18 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.221",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.001",
+   "M",
+   null
+  ]
+ },
+ "keys/rhodes": {
+  "LOUD": [
+   "PASS",
+   "rms -16.0 dB (+1.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.83, mono loss 0.25 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.503 \u2014 high, but sustained sound IS this instrument's \u00a72 job (audit: character); not a smear verdict",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.001",
+   "M",
+   null
+  ]
+ },
+ "keys/squelch": {
+  "LOUD": [
+   "PASS",
+   "rms -17.5 dB (-0.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.84, mono loss 0.27 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.116",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.035",
+   "M",
+   null
+  ]
+ },
+ "keys/strings": {
+  "LOUD": [
+   "FLAG",
+   "rms -27.9 dB, -10.8 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "buried"
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.61, mono loss 0.64 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.049",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.039",
+   "M",
+   null
+  ]
+ },
+ "keys/vapoly": {
+  "LOUD": [
+   "PASS",
+   "rms -17.1 dB (+0.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.83, mono loss 0.20 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.099",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.003",
+   "M",
+   null
+  ]
+ },
+ "keys/vasyncs": {
+  "LOUD": [
+   "PASS",
+   "rms -16.8 dB (+0.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.84, mono loss 0.22 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.084",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.003",
+   "M",
+   null
+  ]
+ },
+ "keys/vibes": {
+  "LOUD": [
+   "PASS",
+   "rms -16.5 dB (+0.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.90, mono loss 0.11 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.573 \u2014 high, but sustained sound IS this instrument's \u00a72 job (audit: character); not a smear verdict",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.000",
+   "M",
+   null
+  ]
+ },
+ "keys/wurli": {
+  "LOUD": [
+   "PASS",
+   "rms -15.8 dB (+1.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.84, mono loss 0.21 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.313",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.002",
+   "M",
+   null
+  ]
+ },
+ "lead/breathlead": {
+  "LOUD": [
+   "PASS",
+   "rms -20.4 dB (-0.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.63, mono loss 0.48 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.037",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 48 dB, low-mid 0.32",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.002",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 40 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/dxbell": {
+  "LOUD": [
+   "PASS",
+   "rms -17.8 dB (+1.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.52, mono loss 0.52 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.013",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 28 dB, low-mid 0.14",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.057",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "REL": [
+   "FLAG",
+   "release 0.6 s in census (\u00a71.9: spans ~5 steps of the 16th grid at disco tempo)",
+   "P",
+   "chord-change smear"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.45 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/dxbrass": {
+  "LOUD": [
+   "PASS",
+   "rms -17.1 dB (+2.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.60, mono loss 0.54 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 20 dB, low-mid 0.23",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.067",
+   "M",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/dxclav": {
+  "LOUD": [
+   "PASS",
+   "rms -19.8 dB (-0.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.49, mono loss 0.72 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 21 dB, low-mid 0.04",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share 0.237 (\u00a71.2; \u00a76 'tiring over a loop')",
+   "M",
+   "tiring / harsh"
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/dxclav3": {
+  "LOUD": [
+   "PASS",
+   "rms -17.7 dB (+1.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.48, mono loss 0.60 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 29 dB, low-mid 0.04",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share 0.251 (\u00a71.2; \u00a76 'tiring over a loop')",
+   "M",
+   "tiring / harsh"
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/dxepiano": {
+  "LOUD": [
+   "PASS",
+   "rms -15.9 dB (+3.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.36, mono loss 0.48 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.007",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 28 dB, low-mid 0.19",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.017",
+   "M",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/dxfullstr": {
+  "LOUD": [
+   "PASS",
+   "rms -16.1 dB (+3.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.53, mono loss 0.44 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.123 vs family 0.019 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 26 dB, low-mid 0.33",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.008",
+   "M",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/dxhammond": {
+  "LOUD": [
+   "PASS",
+   "rms -16.4 dB (+3.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.64, mono loss 0.38 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.007",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 33 dB, low-mid 0.38",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.017",
+   "M",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/dxstrings": {
+  "LOUD": [
+   "PASS",
+   "rms -17.7 dB (+1.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.59, mono loss 0.45 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 32 dB, low-mid 0.31",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.014",
+   "M",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/dxtrumpet": {
+  "LOUD": [
+   "PASS",
+   "rms -17.6 dB (+2.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.56, mono loss 0.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 26 dB, low-mid 0.24",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.062",
+   "M",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "no HOOK2 vel field \u2014 DX-voice path handles velocity outside this table; not judgeable from census",
+   "P",
+   null
+  ]
+ },
+ "lead/fatsoft": {
+  "LOUD": [
+   "PASS",
+   "rms -16.1 dB (+3.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.55, mono loss 0.47 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 25 dB, low-mid 0.45",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.005",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 20 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "DRIFT": [
+   "FLAG",
+   "drift 0.7 = census outlier (median 0.375); per-note random pitch \u2014 cents conversion not in audit data (\u00a71.6, PROXY only)",
+   "P",
+   null
+  ]
+ },
+ "lead/flute": {
+  "LOUD": [
+   "PASS",
+   "rms -16.0 dB (+3.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.61, mono loss 0.33 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.007",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 37 dB, low-mid 0.37",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.002",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 70 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/fmgrowl": {
+  "LOUD": [
+   "PASS",
+   "rms -15.9 dB (+3.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.55, mono loss 0.44 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 24 dB, low-mid 0.28",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.001",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 10 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/fmpluck": {
+  "LOUD": [
+   "PASS",
+   "rms -18.5 dB (+1.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.59, mono loss 0.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.008",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 30 dB, low-mid 0.38",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.051",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.8 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/fmsax": {
+  "LOUD": [
+   "PASS",
+   "rms -16.4 dB (+3.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.52, mono loss 0.49 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 28 dB, low-mid 0.18",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.003",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 45 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.7 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/fmwah": {
+  "LOUD": [
+   "PASS",
+   "rms -16.1 dB (+3.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.57, mono loss 0.38 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.007",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 32 dB, low-mid 0.34",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.001",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 5 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.8 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/frenchfilter": {
+  "LOUD": [
+   "PASS",
+   "rms -22.5 dB (-2.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.83, mono loss 0.52 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.031",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 31 dB, low-mid 0.38",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.056",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 6 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.95 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "TUNE": [
+   "PASS",
+   "layer detune 14\u00a2 (inside \u00a73B warmth band)",
+   "P",
+   null
+  ]
+ },
+ "lead/garageorgan": {
+  "LOUD": [
+   "PASS",
+   "rms -21.9 dB (-2.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.67, mono loss 0.41 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.029",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 40 dB, low-mid 0.41",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.041",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 4 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.95 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/glasskeys": {
+  "LOUD": [
+   "PASS",
+   "rms -20.9 dB (-1.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.76, mono loss 0.53 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.051",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 32 dB, low-mid 0.28",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.007",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 3 ms",
+   "P",
+   null
+  ],
+  "REL": [
+   "FLAG",
+   "release 0.5 s in census (\u00a71.9: spans ~5 steps of the 16th grid at disco tempo)",
+   "P",
+   "chord-change smear"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.8 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/glowkeys": {
+  "LOUD": [
+   "PASS",
+   "rms -19.6 dB (+0.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.66, mono loss 0.48 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.037",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 36 dB, low-mid 0.42",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.000",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 3 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/hornens": {
+  "LOUD": [
+   "PASS",
+   "rms -24.2 dB (-4.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.81, mono loss 0.53 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.035",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 34 dB, low-mid 0.32",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.062",
+   "M",
+   null
+  ],
+  "ATK": [
+   "FLAG",
+   "attack 25 ms \u2014 between the \u00a73B zones (stab \u226410 ms; swell 50\u2013200 ms); legitimate for a swell, fails if dealt as a stab",
+   "P",
+   "swell attack (role-dependent)"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.92 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/housepiano": {
+  "LOUD": [
+   "PASS",
+   "rms -20.8 dB (-1.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.48, mono loss 0.41 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.040",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 37 dB, low-mid 0.17",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.047",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "FLAG",
+   "no vel parameter in census (\u00a71.5 fail sign: accents cannot change timbre via this table)",
+   "P",
+   null
+  ]
+ },
+ "lead/italosq": {
+  "LOUD": [
+   "PASS",
+   "rms -15.6 dB (+4.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.55, mono loss 0.51 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.25",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.049",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 4 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.7 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/junopluck": {
+  "LOUD": [
+   "PASS",
+   "rms -17.8 dB (+1.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.56, mono loss 0.48 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.008",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 25 dB, low-mid 0.31",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.022",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.8 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/junopoly": {
+  "LOUD": [
+   "PASS",
+   "rms -20.5 dB (-0.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.52, mono loss 0.80 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.054",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 36 dB, low-mid 0.46",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.025",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 30 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.8 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "CHOR": [
+   "FLAG",
+   "chorus 0.85 (census max zone, median 0.3) (\u00a71.8/\u00a72: depth that can beat chords out of tune)",
+   "P",
+   null
+  ]
+ },
+ "lead/kalimba": {
+  "LOUD": [
+   "PASS",
+   "rms -21.5 dB (-1.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.64, mono loss 0.36 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.032",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 37 dB, low-mid 0.50",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.022",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.5 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/lofisq": {
+  "LOUD": [
+   "PASS",
+   "rms -22.8 dB (-3.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.73, mono loss 0.48 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.020",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 34 dB, low-mid 0.46",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.015",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 5 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "DRIFT": [
+   "FLAG",
+   "drift 1.0 = census outlier (median 0.375); per-note random pitch \u2014 cents conversion not in audit data (\u00a71.6, PROXY only)",
+   "P",
+   null
+  ]
+ },
+ "lead/lofistab": {
+  "LOUD": [
+   "PASS",
+   "rms -22.2 dB (-2.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.78, mono loss 0.55 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.030",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.26",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.032",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 2 ms (stab zone \u00a73B)",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "TUNE": [
+   "FLAG",
+   "layer detune 16\u00a2 \u2014 above \u00a73B's 5\u201315\u00a2 warmth band",
+   "P",
+   null
+  ],
+  "DRIFT": [
+   "FLAG",
+   "drift 1.0 = census outlier (median 0.375); per-note random pitch \u2014 cents conversion not in audit data (\u00a71.6, PROXY only)",
+   "P",
+   null
+  ]
+ },
+ "lead/m1organ": {
+  "LOUD": [
+   "PASS",
+   "rms -21.0 dB (-1.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.60, mono loss 0.56 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.028",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 35 dB, low-mid 0.30",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.044",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 4 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/minilead": {
+  "LOUD": [
+   "PASS",
+   "rms -17.1 dB (+2.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.62, mono loss 0.48 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.008",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 23 dB, low-mid 0.44",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.057",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 5 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.8 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/moroder": {
+  "LOUD": [
+   "PASS",
+   "rms -17.2 dB (+2.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0004",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.58, mono loss 0.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 24 dB, low-mid 0.28",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.031",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 1 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/nupluck": {
+  "LOUD": [
+   "PASS",
+   "rms -22.3 dB (-2.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.89, mono loss 0.42 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.025",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 28 dB, low-mid 0.37",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.052",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 3 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 1 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/obbrass": {
+  "LOUD": [
+   "PASS",
+   "rms -17.0 dB (+2.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.51, mono loss 0.53 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 26 dB, low-mid 0.27",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.042",
+   "M",
+   null
+  ],
+  "ATK": [
+   "FLAG",
+   "attack 30 ms \u2014 between the \u00a73B zones (stab \u226410 ms; swell 50\u2013200 ms); legitimate for a swell, fails if dealt as a stab",
+   "P",
+   "swell attack (role-dependent)"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/odyssey": {
+  "LOUD": [
+   "PASS",
+   "rms -22.2 dB (-2.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.81, mono loss 0.45 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.031",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 36 dB, low-mid 0.37",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.042",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 10 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/p5brass": {
+  "LOUD": [
+   "PASS",
+   "rms -16.8 dB (+2.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.52, mono loss 0.44 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 29 dB, low-mid 0.25",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.038",
+   "M",
+   null
+  ],
+  "ATK": [
+   "FLAG",
+   "attack 40 ms \u2014 between the \u00a73B zones (stab \u226410 ms; swell 50\u2013200 ms); legitimate for a swell, fails if dealt as a stab",
+   "P",
+   "swell attack (role-dependent)"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 1 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/pluckbell": {
+  "LOUD": [
+   "PASS",
+   "rms -20.2 dB (-0.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.86, mono loss 0.59 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.043",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 33 dB, low-mid 0.21",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.107 \u2014 elevated but under the \u00a71.2 dominance line; audit's family-relative flag is a median artefact for this patch's documented band (see family summary)",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.7 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/polystab": {
+  "LOUD": [
+   "PASS",
+   "rms -23.3 dB (-3.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.79, mono loss 0.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.024",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.27",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.059",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 1 ms (stab zone \u00a73B)",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "TUNE": [
+   "PASS",
+   "layer detune 13\u00a2 (inside \u00a73B warmth band)",
+   "P",
+   null
+  ]
+ },
+ "lead/quack": {
+  "LOUD": [
+   "FLAG",
+   "rms -25.3 dB, -5.7 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "buried"
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.86, mono loss 0.39 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.021",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 26 dB, low-mid 0.51",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.059",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 2 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/ridestab": {
+  "LOUD": [
+   "PASS",
+   "rms -21.7 dB (-2.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.64, mono loss 0.41 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.009",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 25 dB, low-mid 0.33",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.055",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 3 ms (stab zone \u00a73B)",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 1 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "DRIFT": [
+   "FLAG",
+   "drift 0.8 = census outlier (median 0.375); per-note random pitch \u2014 cents conversion not in audit data (\u00a71.6, PROXY only)",
+   "P",
+   null
+  ]
+ },
+ "lead/samplerpoly": {
+  "LOUD": [
+   "PASS",
+   "rms -17.7 dB (+1.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.54, mono loss 0.57 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.37",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.051",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 5 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.85 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/silkpoly": {
+  "LOUD": [
+   "PASS",
+   "rms -18.8 dB (+0.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.47, mono loss 0.78 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.106 vs family 0.019 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 48 dB, low-mid 0.34",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.037",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 40 ms",
+   "P",
+   null
+  ],
+  "REL": [
+   "FLAG",
+   "release 0.6 s in census (\u00a71.9: spans ~5 steps of the 16th grid at disco tempo)",
+   "P",
+   "chord-change smear"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.5 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "CHOR": [
+   "FLAG",
+   "chorus 0.8 (census max zone, median 0.3) (\u00a71.8/\u00a72: depth that can beat chords out of tune)",
+   "P",
+   null
+  ]
+ },
+ "lead/softhorns": {
+  "LOUD": [
+   "PASS",
+   "rms -23.0 dB (-3.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.83, mono loss 0.49 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.042",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 37 dB, low-mid 0.34",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.042",
+   "M",
+   null
+  ],
+  "ATK": [
+   "FLAG",
+   "attack 50 ms \u2014 swell zone (\u00a72A/\u00a73B: 50\u2013200 ms); legitimate for a swell, fails if dealt as a stab",
+   "P",
+   "swell attack (role-dependent)"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/solinalead": {
+  "LOUD": [
+   "PASS",
+   "rms -16.9 dB (+2.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.19, mono loss 0.94 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.011",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 32 dB, low-mid 0.14",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.042",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 50 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "CHOR": [
+   "FLAG",
+   "chorus 0.95 (census max zone, median 0.3) (\u00a71.8/\u00a72: depth that can beat chords out of tune)",
+   "P",
+   null
+  ]
+ },
+ "lead/spacelead": {
+  "LOUD": [
+   "PASS",
+   "rms -21.8 dB (-2.2)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.76, mono loss 0.73 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.089 vs family 0.019 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 34 dB, low-mid 0.32",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.057",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 20 ms",
+   "P",
+   null
+  ],
+  "REL": [
+   "FLAG",
+   "release 0.6 s in census (\u00a71.9: spans ~5 steps of the 16th grid at disco tempo)",
+   "P",
+   "chord-change smear"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/steelpan": {
+  "LOUD": [
+   "PASS",
+   "rms -20.3 dB (-0.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.80, mono loss 0.67 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.107 vs family 0.019 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 35 dB, low-mid 0.15",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.126 \u2014 elevated but under the \u00a71.2 dominance line; audit's family-relative flag is a median artefact for this patch's documented band (see family summary)",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 3 ms",
+   "P",
+   null
+  ],
+  "REL": [
+   "FLAG",
+   "release 0.6 s in census (\u00a71.9: spans ~5 steps of the 16th grid at disco tempo)",
+   "P",
+   "chord-change smear"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.85 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/sublead": {
+  "LOUD": [
+   "PASS",
+   "rms -24.2 dB (-4.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.83, mono loss 0.43 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.016",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 30 dB, low-mid 0.42",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.036",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 3 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/supersaw": {
+  "LOUD": [
+   "PASS",
+   "rms -21.1 dB (-1.5)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.74, mono loss 0.78 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.045",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 32 dB, low-mid 0.35",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.073",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 20 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.7 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "TUNE": [
+   "FLAG",
+   "layer detune 18\u00a2 \u2014 above \u00a73B's 5\u201315\u00a2 warmth band",
+   "P",
+   null
+  ]
+ },
+ "lead/synclead": {
+  "LOUD": [
+   "PASS",
+   "rms -23.9 dB (-4.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.89, mono loss 0.55 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.031",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.23",
+   "M",
+   null
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share 0.151 (\u00a71.2; \u00a76 'tiring over a loop')",
+   "M",
+   "tiring / harsh"
+  ],
+  "ATK": [
+   "PASS",
+   "attack 5 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/talkbox": {
+  "LOUD": [
+   "PASS",
+   "rms -15.9 dB (+3.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.46, mono loss 0.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.008",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.12",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.024",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 10 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/tapekeys": {
+  "LOUD": [
+   "PASS",
+   "rms -22.9 dB (-3.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.76, mono loss 0.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.033",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 38 dB, low-mid 0.48",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.005",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 6 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.4 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "DRIFT": [
+   "FLAG",
+   "drift 1.0 = census outlier (median 0.375); per-note random pitch \u2014 cents conversion not in audit data (\u00a71.6, PROXY only)",
+   "P",
+   null
+  ]
+ },
+ "lead/velvetstab": {
+  "LOUD": [
+   "PASS",
+   "rms -18.7 dB (+0.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0002",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.49, mono loss 0.64 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.008",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.35",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.055",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 4 ms (stab zone \u00a73B)",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.9 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "TUNE": [
+   "PASS",
+   "layer detune 14\u00a2 (inside \u00a73B warmth band)",
+   "P",
+   null
+  ],
+  "DRIFT": [
+   "FLAG",
+   "drift 0.8 = census outlier (median 0.375); per-note random pitch \u2014 cents conversion not in audit data (\u00a71.6, PROXY only)",
+   "P",
+   null
+  ]
+ },
+ "lead/voxsynth": {
+  "LOUD": [
+   "PASS",
+   "rms -21.7 dB (-2.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.60, mono loss 0.45 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.029",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 33 dB, low-mid 0.31",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.023",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 30 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.6 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/warmbrass": {
+  "LOUD": [
+   "PASS",
+   "rms -16.3 dB (+3.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.50, mono loss 0.57 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.010",
+   "P",
+   null
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 27 dB, low-mid 0.35",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.038",
+   "M",
+   null
+  ],
+  "ATK": [
+   "FLAG",
+   "attack 60 ms \u2014 swell zone (\u00a72A/\u00a73B: 50\u2013200 ms); legitimate for a swell, fails if dealt as a stab",
+   "P",
+   "swell attack (role-dependent)"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.7 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "DRIFT": [
+   "FLAG",
+   "drift 0.9 = census outlier (median 0.375); per-note random pitch \u2014 cents conversion not in audit data (\u00a71.6, PROXY only)",
+   "P",
+   null
+  ]
+ },
+ "lead/whistle": {
+  "LOUD": [
+   "FLAG",
+   "rms -25.4 dB, -5.8 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "buried"
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.06, mono loss 0.34 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.019",
+   "P",
+   null
+  ],
+  "F0": [
+   "FLAG",
+   "low-mid share 0.0001 \u2014 no body under the f0 (\u00a71.1/\u00a72 lead job)",
+   "M",
+   "no body"
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.002",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 15 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.4 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/widestab": {
+  "LOUD": [
+   "PASS",
+   "rms -18.0 dB (+1.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0003",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low 0.67, mono loss 0.79 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.100 vs family 0.019 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "F0": [
+   "PASS",
+   "f0prom 30 dB, low-mid 0.35",
+   "M",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.070",
+   "M",
+   null
+  ],
+  "ATK": [
+   "PASS",
+   "attack 4 ms (stab zone \u00a73B)",
+   "P",
+   null
+  ],
+  "REL": [
+   "FLAG",
+   "release 0.5 s in census (\u00a71.9: spans ~5 steps of the 16th grid at disco tempo)",
+   "P",
+   "chord-change smear"
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.95 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ],
+  "TUNE": [
+   "FLAG",
+   "layer detune 23\u00a2 exceeds \u00a73B's >20\u00a2 'washes chords' line (orientation)",
+   "P",
+   "detune wash"
+  ]
+ },
+ "perc/727": {
+  "LOUD": [
+   "PASS",
+   "rms -25.8 dB (+0.8)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.12, mono loss 2.38 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.051",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.036",
+   "M",
+   null
+  ]
+ },
+ "perc/808": {
+  "LOUD": [
+   "PASS",
+   "rms -29.0 dB (-2.4)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.12, mono loss 2.46 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.041",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.014",
+   "M",
+   null
+  ]
+ },
+ "perc/agogo": {
+  "LOUD": [
+   "PASS",
+   "rms -25.3 dB (+1.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.08, mono loss 2.90 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.061",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.064",
+   "M",
+   null
+  ]
+ },
+ "perc/bongos": {
+  "LOUD": [
+   "PASS",
+   "rms -26.6 dB (+0.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.34, mono loss 2.06 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.097",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.092",
+   "M",
+   null
+  ]
+ },
+ "perc/cabasa": {
+  "LOUD": [
+   "PASS",
+   "rms -29.5 dB (-2.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.14, mono loss 2.42 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.052",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.043 \u2014 noise/pitched-click instrument: the 2\u20135 kHz band is its body (\u00a72); the raw-hiss criterion needs per-voice band data (see gaps)",
+   "M",
+   null
+  ]
+ },
+ "perc/claves": {
+  "LOUD": [
+   "PASS",
+   "rms -26.5 dB (+0.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.24, mono loss 2.36 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.096",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.168 \u2014 noise/pitched-click instrument: the 2\u20135 kHz band is its body (\u00a72); the raw-hiss criterion needs per-voice band data (see gaps)",
+   "M",
+   null
+  ]
+ },
+ "perc/congas": {
+  "LOUD": [
+   "PASS",
+   "rms -27.7 dB (-1.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.02, mono loss 2.34 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.066",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.060",
+   "M",
+   null
+  ]
+ },
+ "perc/gclaps": {
+  "LOUD": [
+   "PASS",
+   "rms -27.9 dB (-1.3)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.46, mono loss 2.03 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.110",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.473 \u2014 noise/pitched-click instrument: the 2\u20135 kHz band is its body (\u00a72); the raw-hiss criterion needs per-voice band data (see gaps)",
+   "M",
+   null
+  ]
+ },
+ "perc/snaps": {
+  "LOUD": [
+   "PASS",
+   "rms -28.6 dB (-2.1)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.59, mono loss 1.62 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.138",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.331 \u2014 noise/pitched-click instrument: the 2\u20135 kHz band is its body (\u00a72); the raw-hiss criterion needs per-voice band data (see gaps)",
+   "M",
+   null
+  ]
+ },
+ "perc/syndrum": {
+  "LOUD": [
+   "PASS",
+   "rms -25.0 dB (+1.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.51, mono loss 2.60 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.047",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.004",
+   "M",
+   null
+  ]
+ },
+ "perc/tamb": {
+  "LOUD": [
+   "PASS",
+   "rms -27.6 dB (-1.0)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.13, mono loss 2.39 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.055",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.036 \u2014 noise/pitched-click instrument: the 2\u20135 kHz band is its body (\u00a72); the raw-hiss criterion needs per-voice band data (see gaps)",
+   "M",
+   null
+  ]
+ },
+ "perc/timbales": {
+  "LOUD": [
+   "PASS",
+   "rms -24.9 dB (+1.7)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.07, mono loss 2.26 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.082",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.140 \u2014 elevated but under the \u00a71.2 dominance line; audit's family-relative flag is a median artefact for this patch's documented band (see family summary)",
+   "M",
+   null
+  ]
+ },
+ "perc/triangle": {
+  "LOUD": [
+   "FLAG",
+   "rms -20.4 dB, +6.2 vs family median (\u00a75: outlier + \u22652 dB materiality)",
+   "M",
+   "presence bought with level"
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.33, mono loss 2.19 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "FLAG",
+   "floor ratio 0.270 vs family 0.068 (\u00a71.9 chord-change smear; in-phrase PROXY per \u00a73A)",
+   "P",
+   "chord-change smear"
+  ],
+  "HARS": [
+   "FLAG",
+   "harsh share 0.837 \u2014 2\u20135 kHz dominates (\u00a71.2; \u00a76 'tiring over a loop')",
+   "M",
+   "tiring / harsh"
+  ]
+ },
+ "perc/vibra": {
+  "LOUD": [
+   "PASS",
+   "rms -28.5 dB (-1.9)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0000",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.14, mono loss 2.11 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.214 \u2014 a vibraslap's decaying rattle is the whole instrument; one-shot accent, not a chord voice, so \u00a71.9 chord-smear does not apply",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.633 \u2014 noise/pitched-click instrument: the 2\u20135 kHz band is its body (\u00a72); the raw-hiss criterion needs per-voice band data (see gaps)",
+   "M",
+   null
+  ]
+ },
+ "perc/whistle": {
+  "LOUD": [
+   "PASS",
+   "rms -24.0 dB (+2.6)",
+   "M",
+   null
+  ],
+  "HYG": [
+   "PASS",
+   "clip 0, |dc| 0.0001",
+   "M",
+   null
+  ],
+  "STER": [
+   "PASS",
+   "corr_low -0.19, mono loss 2.42 dB (\u00a73A: broadband mono loss of 1\u20133 dB is stereo-width physics, not lost body)",
+   "M",
+   null
+  ],
+  "WASH": [
+   "PASS",
+   "floor ratio 0.068",
+   "P",
+   null
+  ],
+  "HARS": [
+   "PASS",
+   "harsh share 0.949 \u2014 noise/pitched-click instrument: the 2\u20135 kHz band is its body (\u00a72); the raw-hiss criterion needs per-voice band data (see gaps)",
+   "M",
+   null
+  ]
+ },
+ "lead/acidline": {
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "PASS",
+   "vel 0.7 present (parameter only \u2014 behaviour unmeasured, \u00a71.5)",
+   "P",
+   null
+  ]
+ },
+ "lead/pBell": {
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "FLAG",
+   "no vel parameter in census (\u00a71.5 fail sign: accents cannot change timbre via this table)",
+   "P",
+   null
+  ]
+ },
+ "lead/pClick": {
+  "ATK": [
+   "PASS",
+   "attack 1 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "FLAG",
+   "no vel parameter in census (\u00a71.5 fail sign: accents cannot change timbre via this table)",
+   "P",
+   null
+  ]
+ },
+ "lead/pStr": {
+  "ATK": [
+   "FLAG",
+   "attack 220 ms on a hook patch (\u00a71.3: cannot phrase at tempo)",
+   "P",
+   "slow attack"
+  ],
+  "REL": [
+   "FLAG",
+   "release 0.6 s in census (\u00a71.9: spans ~5 steps of the 16th grid at disco tempo)",
+   "P",
+   "chord-change smear"
+  ],
+  "DYN": [
+   "FLAG",
+   "no vel parameter in census (\u00a71.5 fail sign: accents cannot change timbre via this table)",
+   "P",
+   null
+  ]
+ },
+ "lead/pSub": {
+  "ATK": [
+   "PASS",
+   "attack 4 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "FLAG",
+   "no vel parameter in census (\u00a71.5 fail sign: accents cannot change timbre via this table)",
+   "P",
+   null
+  ]
+ },
+ "lead/pWide": {
+  "ATK": [
+   "PASS",
+   "attack 30 ms",
+   "P",
+   null
+  ],
+  "DYN": [
+   "FLAG",
+   "no vel parameter in census (\u00a71.5 fail sign: accents cannot change timbre via this table)",
+   "P",
+   null
+  ]
+ },
+ "chank/octave": {
+  "MUTE": [
+   "PASS",
+   "muted-stroke time 50 ms (\u00a72A: tens of ms)",
+   "P",
+   null
+  ],
+  "RING": [
+   "PASS",
+   "ring 180 ms",
+   "P",
+   null
+  ]
+ }
+}
