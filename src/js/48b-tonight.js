@@ -10,7 +10,9 @@
    conversational lines + world-weighted dealing, the chords-taste items
    (stay vs oscillate, plain vs rich, sus2, the italo
    rotation), the brass fix (the retuned VA brass values vs the pre-fix
-   values behind BRASS_OLD, on a drums+bass+lead bed) and the TONIGHT 3 bassline groups (old line vs new line on a
+   values behind BRASS_OLD, on a drums+bass+lead bed), the phrase-end merge
+   audition (one phraseEnd owner vs the shipped five-writer stack, behind
+   PEND_OLD) and the TONIGHT 3 bassline groups (old line vs new line on a
    drums+bass-only bed, with their line stepper — properties of those items,
    not of a separate sheet). Same groove every visit, sides switch live while
    it plays; one plain question per item; stars advance and auto-play the
@@ -87,6 +89,15 @@ const tdSave = R => revPut(TD_KEY, R);
    grown line raw vs the same line run through FIT GENTLE, live, same
    bed). The fit/grown pats are built once per setup in tnSetup and
    stashed in TN_HF; tnResetAB clears the stash, so nothing leaks.
+   pend (the phrase-end merge, finding 12's held half: one phraseEnd owner vs
+   the shipped five-writer stack, behind PEND_OLD — inverted from the other
+   flags: PEND_OLD defaults TRUE, so the MERGED side is the one that sets it
+   false, and tnResetAB restores true. One groove for both sides: the side
+   flips the flag and rebuilds the hook from the same spec, the way the
+   ANSWER toggle does, so only the ending writers differ — a re-deal per
+   side was tried first and the dealer is not that deterministic: the two
+   sides came out as different grooves. On a drums+bass+lead bed, the item's
+   chip/vary/restBar conditions pinned on the dealt groove).
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
@@ -559,6 +570,63 @@ const TODAY = [
     sides: [true, false],
     seed: 4315,
     pack: 'philly'
+  },
+  /* the phrase-end merge (v1.782, finding 12's held half): five writers used to fight
+     over the hook's last notes; one phraseEnd owner now writes them, behind PEND_OLD.
+     Wim rules on the merge from these items before it can become the default — until
+     then normal play runs the old stack. The call-response retarget is a separate
+     later batch and is NOT part of what these items judge. */
+  {
+    id: 'pend-answer',
+    g: 'PHRASE ENDINGS',
+    t: 'THE ANSWER · PHILLY',
+    q: 'Bar 2 asks, bar 4 answers — one owner sets the answer to the root and locks it. Does the ending land home, or did the old stacked lift sound better?',
+    kind: 'pend',
+    chip: true,
+    vary: 0.5,
+    need: 'card',
+    sides: [true, false],
+    seed: 4501,
+    pack: 'philly'
+  },
+  {
+    id: 'pend-long',
+    g: 'PHRASE ENDINGS',
+    t: 'LONG HOOK · ITALO',
+    q: 'A four-bar hook never got an ending at all — now its last note lifts like a short hook\u2019s. Better, or should long hooks stay as written?',
+    kind: 'pend',
+    chip: false,
+    need: 'long',
+    sides: [true, false],
+    seed: 4502,
+    pack: 'italo'
+  },
+  {
+    id: 'pend-space',
+    g: 'PHRASE ENDINGS',
+    t: 'ONE SPACE OR TWO · PARIS',
+    q: 'The hook already sits out the last bar of the first half — in the second half the old stack sits it out again. One space, or two?',
+    kind: 'pend',
+    chip: false,
+    restBar: 3,
+    loop8: true,
+    need: 'line',
+    sides: [true, false],
+    seed: 4503,
+    pack: 'paris'
+  },
+  {
+    id: 'pend-bar8',
+    g: 'PHRASE ENDINGS',
+    t: 'BAR 8 COMES HOME · MODERN',
+    q: 'Bar 8 used to snap home by its own rule — now it answers the same way bar 4 does. Right?',
+    kind: 'pend',
+    chip: false,
+    loop8: true,
+    need: 'bar8',
+    sides: [true, false],
+    seed: 4504,
+    pack: 'modern'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -632,7 +700,8 @@ const TN_SIDE = {
   solens: v => (v ? 'LESS WASH' : 'OLD WASH'),
   fit: v => (v ? 'FIT GENTLE' : 'AS WRITTEN'),
   grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
-  grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW')
+  grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
+  pend: v => (v ? 'MERGED' : 'OLD STACK')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -706,6 +775,7 @@ function tnResetAB() {
   APPR_OFF = false;
   SHADOW_OLD = false;
   FILLACC_OLD = false;
+  PEND_OLD = true; /* the merge's shipped state IS the old stack, until Wim rates it */
   PROG_TASTE = null;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
@@ -834,13 +904,30 @@ function tnSetup(x) {
   if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'shadow')
     SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* GEN.lead reads it during the deal: materialise or not */
+  if (x.kind === 'pend') {
+    /* the merge is a generation-time A/B too (hookAnswer's moves live in GEN), so the
+       side's flag — and the item's ANSWER chip state — go in before the deal reads them */
+    PEND_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    S.hookAns = !!x.chip;
+  }
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
     '|' +
-    (['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'crest', 'cperc', 'cworlds', 'styledeal'].includes(
-      x.kind
-    )
+    ([
+      'wgate',
+      'ffloor',
+      'arp',
+      'str',
+      'strdeal',
+      'percw',
+      'strw',
+      'shadow',
+      'crest',
+      'cperc',
+      'cworlds',
+      'styledeal'
+    ].includes(x.kind)
       ? TN && TN.side
         ? TN.side
         : 0
@@ -961,6 +1048,82 @@ function tnSetup(x) {
         }
       }
     }
+    if (x.kind === 'pend') {
+      /* the judged thing is the hook's phrase ending, so the item's conditions are
+         pinned on the dealt groove and the hook is rebuilt the way the ANSWER toggle
+         rebuilds it (dropCache + regenKeep), under the side's PEND_OLD. The deal
+         overwrites S.hookAns with the dealt groove's own state, so the chip is
+         pinned after the deal — a pre-deal set alone never survives. Two items
+         also hunt for the groove their question needs: the bar-8 answer only
+         exists on phrase8Pat's >=0.55 seed branch, and the space question needs
+         a restBar that really emptied its bar (a motif hook ignores restBar)
+         plus a bar 6 the old stack really thins or wipes. */
+      const pin = () => {
+        S.hookAns = !!x.chip;
+        if (x.vary != null) {
+          S.kn = S.kn || {};
+          S.kn.lead = { ...(S.kn.lead || {}), vary: x.vary };
+        }
+        const LQ = S.players.lead;
+        if (x.restBar != null && LQ.spec) LQ.spec = { ...LQ.spec, restBar: x.restBar };
+        dropCache('lead');
+        regenKeep('lead');
+      };
+      const fits = () => {
+        const LQ = S.players.lead;
+        return (
+          !x.need ||
+          (LQ.spec &&
+            (x.need === 'line'
+              ? LQ.spec.hook != null || LQ.spec.hookEv
+              : LQ.spec.hook != null && (x.need !== 'long' || (LQ.pat || []).length >= 64)))
+        );
+      };
+      for (let k = 1; k < 6 && !fits(); k++) revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+      pin();
+      const lastVal = pat => {
+        /* the bar-8 note's pitch only — a field difference (sd, len) is not a
+           difference Wim can hear, and the hunt must not accept one */
+        for (let s = 63; s >= 48; s--)
+          if (pat[s]) return pat[s].c != null ? 'c' + pat[s].c : pat[s].i != null ? 'i' + pat[s].i : 'x';
+        return '';
+      };
+      if (x.need === 'bar8') {
+        const fits8 = () => {
+          if (hash01(phrase8Seed() + 7) < 0.55) return false;
+          const pat = patFor('lead'),
+            keep = PEND_OLD;
+          S.loop8 = true;
+          PEND_OLD = false;
+          const m = lastVal(phrase8Pat('lead', pat.slice(), 15));
+          PEND_OLD = true;
+          const o = lastVal(phrase8Pat('lead', pat.slice(), 15));
+          PEND_OLD = keep;
+          return m !== o;
+        };
+        for (let k = 1; k < 8 && !fits8(); k++) {
+          revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+          pin();
+        }
+      }
+      if (x.restBar != null) {
+        const spaceFits = () => {
+          const pat = patFor('lead');
+          if (pat.slice(x.restBar * 16, x.restBar * 16 + 16).some(Boolean)) return false;
+          const src = pat.slice(16, 32).filter(Boolean).length,
+            keep = PEND_OLD;
+          S.loop8 = true;
+          PEND_OLD = true;
+          const old = phrase8Pat('lead', pat.slice(), 13).slice(16, 32).filter(Boolean).length;
+          PEND_OLD = keep;
+          return src >= 2 && old < src;
+        };
+        for (let k = 1; k < 8 && !spaceFits(); k++) {
+          revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+          pin();
+        }
+      }
+    }
     if (x.kind === 'xform')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop */
@@ -1039,6 +1202,9 @@ function tnSetup(x) {
   }
   if (x.kind === 'shadow')
     revKeepOnly(['drums', 'bass', 'lead']); /* the shadow is judged against its bass: drums + bass + hook only */
+  if (x.kind === 'pend')
+    /* the ending lands against the bass root, so the bed is drums + bass + the hook itself */
+    revKeepOnly(['drums', 'bass', 'lead']);
   if (x.kind === 'solens') {
     /* the solina pinned and the starting side's depth set before anything plays:
        strP() reads SOLENS_OLD when applySounds posts the ensemble depth */
@@ -1102,6 +1268,14 @@ function tnApply(x, side) {
     /* brassApply swaps the patch values in place and re-sends them (miCfg), so the side switches live */
     BRASS_OLD = !v;
     brassApply(BRASS_OLD);
+  } else if (x.kind === 'pend') {
+    /* one groove, both sides: flip the flag and rebuild the hook from the same spec
+       (dropCache + regenKeep, the ANSWER toggle's own move), so the groove cannot
+       drift between sides; a LOOP 8 item also needs the second pass switched on */
+    PEND_OLD = !v;
+    if (x.loop8) S.loop8 = true;
+    dropCache('lead');
+    regenKeep('lead');
   } else if (x.kind === 'solens') {
     /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
        on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */

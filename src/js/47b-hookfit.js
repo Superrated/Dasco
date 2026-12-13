@@ -195,11 +195,15 @@ const hookBarWeight = (s, bassOn, prevEnd) => {
 /* arp by world: straight disco gets the record gesture (8ths, ~5 notes, holes,
    then rest); italo/cosmic/house worlds may run fuller arp texture. Corpus is a
    guardrail, not a cage (Wim loves arp, and it belongs in those worlds). */
-const arpFullWorld = () => ['italo', 'cosmic', 'french', 'ny'].includes(typeof worldId === 'function' ? worldId() : null);
+const arpFullWorld = () =>
+  ['italo', 'cosmic', 'french', 'ny'].includes(typeof worldId === 'function' ? worldId() : null);
 /* MAGNET: bar-weight order first (records thin/fill a known mask by weight),
    seeded chance only as spice on top. Deterministic per groove seed. */
 const magnetScore = (n, bassOn, prevEnd, seed) =>
-  hookBarWeight(n.s, bassOn, prevEnd) + Math.min(n.e.len || 1, 4) * 0.5 + (n.e.acc ? 1 : 0) + hash01(seed + n.s * 7) * 1.5;
+  hookBarWeight(n.s, bassOn, prevEnd) +
+  Math.min(n.e.len || 1, 4) * 0.5 +
+  (n.e.acc ? 1 : 0) +
+  hash01(seed + n.s * 7) * 1.5;
 const hookSeed = () => ['lead', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
 /* LADDER SPREAD: climb chord-tone steps (3-4 st at a time) toward strings +0..+7
    instead of the blunt octave; octave stays TIGHT-only, and only if still buried. */
@@ -629,7 +633,8 @@ function grownEv(r, flav) {
       if (prev != null) {
         const iv = Math.abs(m - prev);
         sc += GROWN_G.ivW[iv] ?? (iv > GROWN_G.maxInt ? GROWN_G.wideW : 0);
-        if (leapNow && iv >= GROWN_G.leapLo && iv <= GROWN_G.maxInt) sc += GROWN_G.leapW; /* spice: leap ~17% on records */
+        if (leapNow && iv >= GROWN_G.leapLo && iv <= GROWN_G.maxInt)
+          sc += GROWN_G.leapW; /* spice: leap ~17% on records */
         const bl = Object.keys(bassAt)
           .map(Number)
           .filter(x => x <= s)
@@ -638,7 +643,9 @@ function grownEv(r, flav) {
           sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? GROWN_G.withBass : GROWN_G.agBass;
       }
       if (last) {
-        sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? GROWN_G.cadW : GROWN_G.cadOffW; /* cadence root/5 */
+        sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12)
+          ? GROWN_G.cadW
+          : GROWN_G.cadOffW; /* cadence root/5 */
         if (prev != null && m < prev) sc += GROWN_G.cadDownW;
       }
       if (sc > bs) {
@@ -737,15 +744,21 @@ function phrase8Pat(p, pat, bar) {
       for (let s = b * 16; s < b * 16 + 16; s++) out[s] = null;
     };
   if (p === 'lead') {
+    /* v1.782 phrase-end merge: the second half delegates to the same owner — a groove
+       whose hook already rests a bar (the deal-time restBar) does not also lose bar 6
+       here, and bar 8 answers with the owner's rule (the bar-4 answer: root, sd
+       cleared, scale-mode notes included) instead of its own nearest-root/5th snap.
+       PEND_OLD (the shipped stack, still the default) keeps this whole branch as was. */
+    const restBarred = !PEND_OLD && S.players.lead && S.players.lead.spec && S.players.lead.spec.restBar != null;
     if (hash01(seed + 7) < 0.55) {
-      if (pb === 5) barOf(1);
+      if (pb === 5 && !restBarred) barOf(1);
     } else if (pb === 5) {
       /* MAGNET thin: second-half bar 6 keeps its strongest notes, seeded */
       const bass = (S.players.bass && S.players.bass.pat) || [],
         bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
         ns = [];
       for (let s = 16; s < 32; s++) if (out[s]) ns.push({ s, e: out[s] });
-      if (ns.length > 3) {
+      if (ns.length > 3 && !restBarred) {
         const keep = new Set(
           ns
             .map(n => [magnetScore(n, bassOn, null, seed), n.s])
@@ -759,13 +772,26 @@ function phrase8Pat(p, pat, bar) {
       }
     }
     if (pb === 7 && hash01(seed + 7) >= 0.55) {
-      let last = -1;
-      for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
-      if (last >= 0) {
-        const c = out[last].c,
-          cand = [Math.floor(c / 4) * 4, Math.floor(c / 4) * 4 + 2, Math.floor(c / 4) * 4 + 4];
-        out[last] = { ...out[last], c: cand.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0] };
-        delete out[last].sd;
+      if (!PEND_OLD) {
+        let last = -1;
+        for (let s = 48; s < 64; s++) if (out[s] && (out[s].c != null || out[s].i != null)) last = s;
+        if (last >= 0) {
+          const e = { ...out[last] };
+          if (e.c != null) e.c = e.c >= 3 ? 4 : 0;
+          else e.i = e.i >= 5 ? 7 : 0;
+          delete e.sd;
+          out[last] = e;
+          if (S.players.lead) S.players.lead.pend8 = { s: last, l: e.len || 1 };
+        }
+      } else {
+        let last = -1;
+        for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
+        if (last >= 0) {
+          const c = out[last].c,
+            cand = [Math.floor(c / 4) * 4, Math.floor(c / 4) * 4 + 2, Math.floor(c / 4) * 4 + 4];
+          out[last] = { ...out[last], c: cand.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0] };
+          delete out[last].sd;
+        }
       }
     }
   }
