@@ -336,7 +336,8 @@ function wav(b) {
 $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wav(G.ai)], { type: 'audio/wav' }));
   a.download = 'ai-vocal ' + G.bpm + 'bpm ' + G.key + '.wav'; a.click(); };
 
-$('s1').onclick = async () => { say('sLog', 'Making the robot vocal...'); try { if (!G.back) await new Promise(r => setTimeout(r, 800)); await sing(); play(); say('sLog', 'Playing: groove + robot singer. This robot is only the guide; the AI would replace its voice.', 'ok'); } catch (e) { say('sLog', 'Failed: ' + e.message, 'bad'); } };
+$('s1').onclick = async () => { const a = ac(); a.resume(); const u = a.createBufferSource(); u.buffer = a.createBuffer(1, 1, SR); u.connect(a.destination); u.start(); stopAll();
+  say('sLog', 'Making the robot vocal...'); try { if (!G.back) await new Promise(r => setTimeout(r, 800)); await sing(); play({ only: 'guide' }); say('sLog', 'Playing: groove + robot singer. This robot is only the guide; the AI would replace its voice.', 'ok'); } catch (e) { say('sLog', 'Failed: ' + e.message, 'bad'); } };
 $('s2').onclick = async () => { say('sLog', 'Asking Kits with a fake key...');
   try { const r = await fetch(API + '/voice-models?perPage=1', { headers: { Authorization: 'Bearer not-a-real-key' } });
     say('sLog', 'Kits answered (code ' + r.status + '). Good: browser calls work, so a paid key should work here.', 'ok'); }
