@@ -451,6 +451,29 @@ const TODAY = [
     sides: [true, false],
     seed: 4304,
     pack: 'paris'
+  },
+  /* Impro-Visor part 2 (v1.764): the corpus-weighted perc/strings pattern tables. Each item
+     is a deal-time A/B on one flag (PERCW_OFF / STRW_OFF); the judged part plays isolated
+     over a minimal bed (drums+perc / drums+bass+strings), per the REVIEW rule. */
+  {
+    id: 'percw-italo',
+    g: 'PERC',
+    t: 'PERC DEALING · CORPUS WEIGHTS',
+    q: 'Italo percussion used to be dealt flat — now the corpus weights favour the full shaker layer. Does the groove breathe better?',
+    kind: 'percw',
+    sides: [true, false],
+    seed: 4213,
+    pack: 'italo'
+  },
+  {
+    id: 'strw-philly',
+    g: 'STRINGS',
+    t: 'STRING DEALING · CORPUS WEIGHTS',
+    q: 'Philly strings in the records lean long and colourful — the corpus factor now deals them that way. More Philly, or too lush?',
+    kind: 'strw',
+    sides: [true, false],
+    seed: 4214,
+    pack: 'philly'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -485,6 +508,8 @@ const TN_SIDE = {
   xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
   str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
   strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER'),
+  percw: v => (v ? 'CORPUS WEIGHTS' : 'OLD DEAL'),
+  strw: v => (v ? 'CORPUS WEIGHTS' : 'OLD WEIGHTS'),
   prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
   voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
   lines: v => (v ? 'OLD LINE' : 'NEW LINE')
@@ -514,6 +539,8 @@ function tnResetAB() {
   ARP_OLD = false;
   XFORM_OFF = false;
   STR_OLD = false;
+  PERCW_OFF = false;
+  STRW_OFF = false;
   PROG_TASTE = null;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
@@ -631,11 +658,13 @@ function tnSetup(x) {
   if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'percw') PERCW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'strw') STRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* generated approaches are a separate item; the written line is judged here */
   const cacheKey =
     x.id +
     '|' +
-    (['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
+    (['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
     (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
   const cached = x.kind !== 'levels' && TN_CACHE[cacheKey];
   if (cached) {
@@ -712,6 +741,8 @@ function tnSetup(x) {
       quiet(e);
     }
   }
+  if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
+  if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   const cur = { id: x.id, pos: 0, fromBar: 0 };
   if (x.kind === 'levels') {
     /* the level section plays in the song, on this item's dealt groove */
@@ -742,7 +773,7 @@ function tnApply(x, side) {
     /* the whole drummer table is read live by the sequencer (feel, swing, ghosts),
        so the pocket switches on the playing groove, like-for-like */
     DRUM_OLD = !v;
-  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal') {
+  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
@@ -795,7 +826,7 @@ function tnPlay(x, side) {
     REV.playing === x.id &&
     TN.cur &&
     TN.cur.id === x.id &&
-    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal'].includes(x.kind);
+    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {

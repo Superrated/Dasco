@@ -709,6 +709,75 @@ async def drum_weights_match_the_records(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def perc_strings_corpus_weights(b, url):
+    """v1.764 IMPRO-VISOR PART 2 (EXTRACT-ALL lanes 3+4): the perc and strings pattern picks read
+    corpus-weighted tables — PERC_WORLD targets (density, shaker/tambourine shares) scored
+    against each variant's own profile counted the way GEN.perc reads it, STR_CORP_T targets
+    (long-note share, colour share) scored against STR_PROF's measured style profiles over the
+    hand score strBaseW — blended (0.65 perc / 0.6 strings) and normalised to redistribute, not
+    inflate. ny has no table in either lane (garage is low-confidence in both extractions) and
+    keeps the pre-batch pick exactly; PERCW_OFF / STRW_OFF restore the old picks; the two queue
+    items (percw-italo, strw-philly) are stable across two setups per side (TODAY's
+    canonicalised deal + session cache restore the identical judged cards)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();
+      const o={};
+      o.percWorlds=Object.keys(PERC_WORLD).sort();o.strWorlds=Object.keys(STR_CORP_T).sort();
+      o.profCover=STR_STYLES.every(st=>STR_PROF[st]&&STR_PROF[st].length===2&&STR_PROF[st].every(v=>v>=0&&v<=1));
+      o.profCount=Object.keys(STR_PROF).length;
+      o.pvDens=PERC_VAR.map((_,i)=>percVarProf(i).dens);
+      const pool=[...Array(27).keys()];
+      o.pw={};for(const w in PERC_WORLD){const W=percWeights(pool,PERC_WORLD[w]);
+        o.pw[w]={min:+Math.min(...W).toFixed(4),mean:+(W.reduce((a,x)=>a+x,0)/W.length).toFixed(6)}}
+      o.kNy=STR_STYLES.slice(0,5).map(st=>strCorpK('ny',st));
+      o.kRange={};for(const w in STR_CORP_T){const ks=STR_STYLES.map(st=>strCorpK(w,st));
+        o.kRange[w]=[+Math.min(...ks).toFixed(3),+Math.max(...ks).toFixed(3)]}
+      o.factorMean={};for(const w in STR_CORP_T){let tw=0,m=0;for(const st of STR_STYLES){if(STR_SKIP.includes(st))continue;
+        const bw=strBaseW(st,w);tw+=bw;m+=bw*strCorpFactor(w,st)}o.factorMean[w]=+(m/tw).toFixed(6)}
+      STRW_OFF=true;o.factorOff=STR_STYLES.slice(0,5).map(st=>strCorpFactor('french',st));STRW_OFF=false;
+      o.factorNy=STR_STYLES.slice(0,5).map(st=>strCorpFactor('ny',st));
+      const dealPerc=(w,off)=>{let sd=777;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+        PERCW_OFF=off;S.pack=null;S.world=w;S.era=WORLD_ERA[w];let n=0;
+        for(let i=0;i<300;i++){const p=previewPat(card('perc',false))||[];let c=0;p.forEach(e=>{if(e)c+=Object.keys(e).length});n+=c/(p.length/16||4)}
+        PERCW_OFF=false;return +(n/300).toFixed(2)};
+      o.percItaloOn=dealPerc('italo',false);o.percItaloOff=dealPerc('italo',true);
+      o.percLiveOn=dealPerc('live',false);o.percLiveOff=dealPerc('live',true);
+      o.percNyOn=dealPerc('ny',false);o.percNyOff=dealPerc('ny',true);
+      const dealStr=(w,off)=>{let sd=31337;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+        STRW_OFF=off;S.pack=null;S.world=w;S.era=WORLD_ERA[w];let tw=0,tl=0,tc=0;
+        for(let i=0;i<300;i++){const P=STR_PROF[card('hstr',false).f.style];tw+=1;tl+=P[0];tc+=P[1]}
+        STRW_OFF=false;return{long:+(tl/tw).toFixed(3),col:+(tc/tw).toFixed(3)}};
+      o.strFrenchOn=dealStr('french',false);o.strFrenchOff=dealStr('french',true);
+      o.strCosmicOn=dealStr('cosmic',false);o.strCosmicOff=dealStr('cosmic',true);
+      o.items=TODAY.filter(x=>x.kind==='percw'||x.kind==='strw').map(x=>x.id);
+      /* stability: TODAY canonicalises the deal and caches the groove per item+side
+         (tnSetup), so a repeated setup on the same side restores the identical judged
+         cards — the flag is the only difference between sides */
+      o.stable={};
+      for(const x of TODAY.filter(q=>q.kind==='percw'||q.kind==='strw')){
+        for(let k=0;k<2;k++){TN={side:k,lineIx:0,cur:null};tnSetup(x);
+          const a=JSON.stringify(S.players.perc.spec)+JSON.stringify(S.players.perc.pat)+JSON.stringify(S.players.hstr.spec)+JSON.stringify(S.players.hstr.pat);
+          TN={side:k,lineIx:0,cur:null};tnSetup(x);
+          const b2=JSON.stringify(S.players.perc.spec)+JSON.stringify(S.players.perc.pat)+JSON.stringify(S.players.hstr.spec)+JSON.stringify(S.players.hstr.pat);
+          o.stable[x.id+':'+k]=a===b2&&((x.kind==='percw'?PERCW_OFF:STRW_OFF)===!x.sides[k])}}
+      tnResetAB();
+      return o}''')
+    check(r['percWorlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live'] and r['strWorlds'] == r['percWorlds'], f"tables claim the five witnessed worlds, ny falls back: {r['percWorlds']} {r['strWorlds']}")
+    check(r['profCover'] and r['profCount'] == 53, f"STR_PROF covers every style with [long, col] in [0,1]: {r['profCount']}")
+    check(all(d > 0 for d in r['pvDens']) and len(r['pvDens']) == 27, f"every perc variant has a positive intrinsic density: {r['pvDens']}")
+    check(all(v['min'] > 0 and abs(v['mean'] - 1) < 1e-6 for v in r['pw'].values()), f"perc weights positive and normalised to mean 1 per world: {r['pw']}")
+    check(all(k == 1 for k in r['kNy']) and all(v[0] >= 0.12 and v[1] <= 3 for v in r['kRange'].values()), f"kernel abstains in ny, floored/capped in tabled worlds: {r['kNy']} {r['kRange']}")
+    check(all(abs(v - 1) < 1e-6 for v in r['factorMean'].values()), f"string factor redistributes (deal-weighted mean 1 per world): {r['factorMean']}")
+    check(all(f == 1 for f in r['factorOff']) and all(f == 1 for f in r['factorNy']), f"STRW_OFF and ny both neutralise the factor: {r['factorOff']} {r['factorNy']}")
+    check(r['percItaloOn'] > r['percItaloOff'] + 1, f"italo perc deals denser with corpus weights: {r['percItaloOff']} -> {r['percItaloOn']}")
+    check(r['percLiveOn'] < r['percLiveOff'] - 1, f"live perc deals lighter with corpus weights: {r['percLiveOff']} -> {r['percLiveOn']}")
+    check(r['percNyOn'] == r['percNyOff'], f"ny perc pick untouched (fallback): {r['percNyOff']} -> {r['percNyOn']}")
+    check(r['strFrenchOn']['long'] > r['strFrenchOff']['long'] + 0.03, f"french strings deal longer-held with the factor: {r['strFrenchOff']} -> {r['strFrenchOn']}")
+    check(abs(r['strCosmicOn']['long'] - r['strCosmicOff']['long']) <= 0.01 and abs(r['strCosmicOn']['col'] - r['strCosmicOff']['col']) <= 0.01 and r['strCosmicOn']['col'] < 0.06, f"cosmic strings were already nearest their corpus profile, so the factor leaves them alone: {r['strCosmicOff']} -> {r['strCosmicOn']}")
+    check(r['items'] == ['percw-italo', 'strw-philly'] and all(r['stable'].values()) and len(r['stable']) == 4, f"queue items present and stable across two setups per side: {r['items']} {r['stable']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def house_bounce_dodges_kick(b, url):
     """v1.017 HOUSE BOUNCE bass cards: 8 lines, the bass never starts on the beat (where the four-on-the-floor kick is), and the deck deals them"""
     pg = await page(b, url)
@@ -1268,9 +1337,9 @@ async def palette_follow_colour(b, url):
 
 @test
 async def today_listening_sheet(b, url):
-    """TODAY (dev): every listening test in one sheet — the 33-item queue (drummers x3, deal A/Bs x2,
+    """TODAY (dev): every listening test in one sheet — the 35-item queue (drummers x3, deal A/Bs x2,
     levels x2, bass x3, engine conflicts x2, drum-weights x5, arp x3, flourish x2, strings x3,
-    chords taste x4, bassline groups x4), every side sets up and applies, each A/B flag flips and resets, the plain side
+    chords taste x4, bassline groups x4, corpus weights x2), every side sets up and applies, each A/B flag flips and resets, the plain side
     really sounds triads and sus2 drops the 3rd, the bassline items pin their cards on a
     drums+bass-only bed with a working stepper, items are identical on a second setup
     (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
@@ -1281,7 +1350,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -1348,9 +1417,9 @@ async def today_listening_sheet(b, url):
                 'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
                 'arp-italo', 'arp-munich', 'arp-paris', 'xform-hook', 'xform-band', 'str-violinrise', 'str-celloanswer', 'str-deal',
                 'chords-stay', 'chords-plain', 'chords-sus2', 'chords-italo-rotation',
-                't3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house']
-    check(r['n'] == 33 and r['ids'] == want_ids and len(set(r['ids'])) == 33, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/33 rated'), f"title/header: {r['title']} {r['header']}")
+                't3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house', 'percw-italo', 'strw-philly']
+    check(r['n'] == 35 and r['ids'] == want_ids and len(set(r['ids'])) == 35, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/35 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     a = r['audit']
     check(a['drums-disco:0']['hat'] > 0 and a['drums-disco:1']['hat'] < 0 and a['drums-disco:1']['drum'], f"disco pocket switches live: {a}")
@@ -1378,6 +1447,8 @@ async def today_listening_sheet(b, url):
     check(a['str-violinrise:0']['str'] is False and a['str-violinrise:1']['str'] is True, f"violinrise STR_OLD flag: {a}")
     check(a['str-celloanswer:0']['str'] is False and a['str-celloanswer:1']['str'] is True, f"celloanswer STR_OLD flag: {a}")
     check(a['str-deal:0']['str'] is False and a['str-deal:1']['str'] is True, f"string dealing STR_OLD flag: {a}")
+    check(a['percw-italo:0']['pw'] is False and a['percw-italo:1']['pw'] is True, f"perc corpus weights flag: {a}")
+    check(a['strw-philly:0']['sw'] is False and a['strw-philly:1']['sw'] is True, f"strings corpus weights flag: {a}")
     check(a['chords-stay:0']['prog'] == [0, 0, 0, 0] and a['chords-stay:1']['prog'] == [0, 2, 0, 2], f"stay vs oscillate slots: {a}")
     check(a['chords-italo-rotation:0']['prog'] == [0, 2, 5, 0] and a['chords-italo-rotation:1']['prog'] == [0, 2, 0, 2], f"italo rotation slots: {a}")
     check(a['chords-plain:0']['voice'] == 'triad' and a['chords-plain:1']['voice'] is None, f"plain voice flag: {a}")
@@ -1402,7 +1473,7 @@ async def today_listening_sheet(b, url):
     check(r['linePlaying'] and r['lineSide'] == 1 and r['lineLiveNew'], f"bassline play + live side switch: {r}")
     check(r['stepped'], 'line stepper pins the next rewritten card')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'lines checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/33 rated') and r['text'].startswith('TODAY v') and 'drums-disco | 4★' in r['text'] and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/35 rated') and r['text'].startswith('TODAY v') and 'drums-disco | 4★' in r['text'] and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for v in r['flagsAfterClose'].values() if v), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -1411,10 +1482,10 @@ async def today_listening_sheet(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=32;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=34;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '33 / 33' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '35 / 35' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1449,7 +1520,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 3/33 rated') and 't3-italo | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text counts migrated ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 3/35 rated') and 't3-italo | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text counts migrated ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
     check('3 rated' in r['cover'], f"cover counts migrated ratings: {r['cover']}")

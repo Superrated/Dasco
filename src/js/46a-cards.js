@@ -993,6 +993,160 @@ function drumWorldPick(pool) {
   if (!ff.length || !sy.length) return rnd(pool);
   return rnd(Math.random() < T ? ff : sy);
 }
+/* v1.764 IMPRO-VISOR PART 2 (EXTRACT-ALL lanes 3+4): the perc and strings pattern picks stop
+   being uniform / purely hand-weighted and read corpus-weighted tables in style-file shape —
+   per world, a target profile; per pattern, a measured profile; the pick is the hand score
+   blended toward the corpus match (0.65 perc, 0.6 strings), never a replacement. The corpus
+   is a guardrail, not a cage: every pattern stays in its pool, and a world the extraction
+   flags low-confidence gets no table and keeps today's behaviour (ny: garage is lane 3's
+   low-confidence world for perc and lane 4's for strings, n=7 — STR_WORLD's ny vote from
+   v1.762 is hand reasoning and stays, the corpus factor simply abstains there). */
+/* TONIGHT TWO A/B flags (48b-tonight.js, reset by tnResetAB): true = the pre-batch pick
+   (uniform perc pool, hand string weights without the corpus factor) */
+let PERCW_OFF = false,
+  STRW_OFF = false;
+/* lane 3 perc targets per Dasco world: dens = median perc notes/bar in the records,
+   sh/tb = the shaker-family and tambourine shares of the perc notes. live blends
+   classic/philly/sunset/rink (perc optional and light: medians 0.65-4.4, conga + tambourine
+   + cabasa), boogie reads modern (cabasa-led, 2.2/bar), italo is the full shaker layer
+   (9.4/bar, shaker pooled 4.03 + cabasa), cosmic is sparse colour (0.73/bar), french
+   reads paris (4.3/bar, shaker runs under busy hats, woodblock colour). */
+const PERC_WORLD = {
+    live: { dens: 3.2, sh: 0.35, tb: 0.25 },
+    boogie: { dens: 2.4, sh: 0.45, tb: 0.1 },
+    italo: { dens: 9.2, sh: 0.58, tb: 0.05 },
+    cosmic: { dens: 1.6, sh: 0.3, tb: 0.05 },
+    french: { dens: 4.4, sh: 0.4, tb: 0.1 }
+  },
+  PERC_PROF_C = new Map();
+/* a variant's own profile, counted the way GEN.perc reads the maps (full cycle, all voices):
+   notes/bar and the shaker/tambourine shares of them */
+function percVarProf(i) {
+  if (!PERC_PROF_C.has(i)) {
+    const PT = PERC_VAR[i],
+      N4 = Object.values(PT).some(q => typeof q === 'string' && q.length > 32) ? 64 : 32,
+      cnt = { sh: 0, hi: 0, lo: 0, tb: 0, cb: 0 };
+    for (const v in cnt) {
+      if (!PT[v]) continue;
+      for (let s = 0; s < N4; s++) if (vel(PT[v], s)) cnt[v]++;
+    }
+    const bars = N4 / 16,
+      tot = (cnt.sh + cnt.hi + cnt.lo + cnt.tb + cnt.cb) / bars;
+    PERC_PROF_C.set(i, { dens: tot, sh: tot ? cnt.sh / bars / tot : 0, tb: tot ? cnt.tb / bars / tot : 0 });
+  }
+  return PERC_PROF_C.get(i);
+}
+/* the blended weight of each pool variant against a world target: the corpus kernel
+   (gaussian on log density, shaker share, tambourine share) normalised to mean 1 over the
+   pool, then blended 0.65 corpus / 0.35 uniform — every weight stays positive */
+function percWeights(pool, T) {
+  let tw = 0;
+  const K = pool.map(i => {
+    const P = percVarProf(i),
+      dd = Math.log((P.dens || 1) / T.dens) / 0.65,
+      ds = (P.sh - T.sh) / 0.3,
+      dt = (P.tb - T.tb) / 0.25,
+      k = Math.exp(-0.5 * (dd * dd + ds * ds + dt * dt));
+    tw += k;
+    return k;
+  });
+  const mean = tw / pool.length;
+  return K.map(k => 0.35 + 0.65 * (k / mean));
+}
+function percPick(pool) {
+  const w = typeof worldId === 'function' ? worldId() : null,
+    T = !PERCW_OFF && w ? PERC_WORLD[w] : null;
+  if (!T || pool.length < 2) return rnd(pool);
+  const W = percWeights(pool, T);
+  let tot = 0;
+  W.forEach(x => (tot += x));
+  let r = Math.random() * tot;
+  for (let j = 0; j < pool.length; j++) {
+    r -= W[j];
+    if (r < 0) return pool[j];
+  }
+  return pool[pool.length - 1];
+}
+/* lane 4 strings targets per Dasco world: long = share of string notes held >= 2 beats,
+   col = share of colour tones (9/11/13 against the bar's chord, the v1.556 rule quantified:
+   strings mostly follow, the non-following is colour and pedal, never random notes).
+   live blends classic/philly/sunset/rink (philly is the colour world, 32.5%), boogie
+   reads modern (the true pad: 61% long), french reads paris (75% long, the corpus max),
+   cosmic is the chord-faithful outlier (8% colour). */
+const STR_CORP_T = {
+    live: { long: 0.3, col: 0.26 },
+    boogie: { long: 0.61, col: 0.23 },
+    italo: { long: 0.44, col: 0.25 },
+    cosmic: { long: 0.21, col: 0.08 },
+    french: { long: 0.75, col: 0.18 }
+  },
+  /* every style's measured profile [long, col], taken with the dealer's own note model
+     (dealNotes/dealSounding over slots [0,2,0,2], 6 seeds a style, pattern level like the
+     v1.762 clash substitute). glidepad/countermel resolve through the chord lane in that
+     model and read [0,0] — the kernel floor (0.12) plus the blend keeps them in the deal. */
+  STR_PROF = {
+    swell: [0.8, 0], stab: [0, 0], offbeat: [0, 0], trem: [0, 0], ost: [0, 0], line: [0.1, 0.07],
+    falls: [0, 0], held: [0.56, 0.05], susrep: [0.16, 0], bloom: [0.29, 0], pushed: [0, 0],
+    dotted: [0, 0], clave: [0, 0], answer: [0.11, 0.14], climb: [0.26, 0.11], descend: [0.22, 0.16],
+    octpulse: [0, 0], tremrise: [0, 0], tremgate: [0, 0], rain: [0, 0], offfalls: [0, 0],
+    swellhit: [0.43, 0], fastost: [0, 0], slowost: [0, 0], twostabs: [0, 0], roll: [0, 0],
+    runs: [0, 0], swelldrop: [0.53, 0], counter: [0, 0.22], quarter: [0, 0], discooct: [0, 0],
+    callswell: [0.32, 0], pedal: [0.06, 0.06], soar: [0.11, 0.05], octanswer: [0, 0.06],
+    highhold: [0.46, 0.08], octwalk: [0, 0.03], glidepad: [0, 0], countermel: [0, 0],
+    pizzost: [0, 0], phraseruns: [0, 0], violinrise: [0.06, 0.23], celloanswer: [0, 0.26],
+    offentry: [0.08, 0.06], contrary: [0, 0.13], loftstab: [0, 0], salsoul: [0, 0.02],
+    mutant: [0, 0.06], chopped: [0, 0.12], longfirst: [0.19, 0.21], borrowed: [0.33, 0.08],
+    answerfall: [0.31, 0.11], tremanswer: [0, 0.03]
+  },
+  STR_CORP_C = new Map();
+/* how well a style's measured profile matches a world's corpus target (1 = on target) */
+function strCorpK(w, st) {
+  const T = STR_CORP_T[w],
+    P = STR_PROF[st];
+  if (!T || !P) return 1;
+  const key = w + ':' + st;
+  if (!STR_CORP_C.has(key)) {
+    const dl = (P[0] - T.long) / 0.28,
+      dc = (P[1] - T.col) / 0.16;
+    STR_CORP_C.set(key, Math.min(3, Math.max(0.12, Math.exp(-0.5 * (dl * dl + dc * dc)))));
+  }
+  return STR_CORP_C.get(key);
+}
+/* the hand score a string style carries into the deal, before the corpus factor:
+   group vote x per-style boost x the world's STR_WORLD vote (v1.762) */
+function strBaseW(st, wid) {
+  const SW = (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
+    wf = STR_OLD ? null : STR_WORLD[wid];
+  return (
+    (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 })[STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW] || 1) *
+    ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1) /* v1.475 the new cards come up often enough to be heard; STR_OLD also restores the pre-batch group weight for the conversational cards (they had no group, so they fell back to LINES 2) */ *
+    (wf && wf[st] != null ? wf[st] : 1)
+  );
+}
+const STR_CORP_M = new Map();
+/* the deal-weighted mean kernel for a world, so the factor redistributes the hand score
+   instead of inflating it: the wBase-weighted mean factor over the deck is 1 */
+function strCorpMean(wid) {
+  if (!STR_CORP_M.has(wid)) {
+    let tw = 0,
+      mean = 0;
+    for (const x of STR_STYLES) {
+      if (STR_SKIP.includes(x)) continue;
+      const w = strBaseW(x, wid);
+      tw += w;
+      mean += w * strCorpK(wid, x);
+    }
+    STR_CORP_M.set(wid, tw ? mean / tw : 1);
+  }
+  return STR_CORP_M.get(wid);
+}
+/* the corpus factor on one style: blend 0.6 toward the corpus match; abstains (1) under
+   STR_OLD (the strings batch's own A/B world), STRW_OFF (this batch's A/B) and in
+   table-less worlds */
+function strCorpFactor(wid, st) {
+  if (STR_OLD || STRW_OFF || !STR_CORP_T[wid]) return 1;
+  return 0.4 + 0.6 * (strCorpK(wid, st) / strCorpMean(wid));
+}
 function card(p, free) {
   const c = { p, rs: rint(), snd: pickSnd(p, !free), f: {} };
   const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
@@ -1134,7 +1288,7 @@ function card(p, free) {
       pool = PERC_VAR.map((_, i) => i).filter(
         i => acc(i) || (PERC_FIT[i] ? PERC_FIT[i].includes(c.snd) : HAND.includes(c.snd))
       ),
-      pv = rnd(pool.length ? pool : [16]),
+      pv = percPick(pool.length ? pool : [16]) /* v1.764 the world weights the pool (PERC_WORLD above); PERCW_OFF or a table-less world keeps the uniform pick */,
       main = PERC_MAIN[pv],
       cb = Math.random() < 0.2;
     const help =
@@ -1241,9 +1395,11 @@ function card(p, free) {
     }
   } else if (p === 'hstr') {
     /* v1.413 Wim: too many string cards were chords. now about 6 in 10 string cards are lines */
-    const SW = st => (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
-      wf = STR_OLD ? null : STR_WORLD[worldId()] /* v1.762 the world votes on the string style (STR_WORLD above) */,
-      wOf = st => (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 })[STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW(st)] || 1) * ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1) /* v1.475 the new cards come up often enough to be heard; STR_OLD also restores the pre-batch group weight for the conversational cards (they had no group, so they fell back to LINES 2) */ * (wf && wf[st] != null ? wf[st] : 1),
+    const wid = worldId(),
+      /* v1.762 the world votes on the string style (STR_WORLD, inside strBaseW);
+         v1.764 the corpus factor (strCorpFactor) redistributes that hand score toward
+         the world's measured long-note/colour profile */
+      wOf = st => strBaseW(st, wid) * strCorpFactor(wid, st),
       L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
     let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
       st = L[0];
