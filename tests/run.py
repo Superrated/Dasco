@@ -1337,10 +1337,11 @@ async def palette_follow_colour(b, url):
 
 @test
 async def today_listening_sheet(b, url):
-    """TODAY (dev): every listening test in one sheet — the 35-item queue (drummers x3, deal A/Bs x2,
+    """TODAY (dev): every listening test in one sheet — the 36-item queue (drummers x3, deal A/Bs x2,
     levels x2, bass x3, engine conflicts x2, drum-weights x5, arp x3, flourish x2, strings x3,
-    chords taste x4, bassline groups x4, corpus weights x2), every side sets up and applies, each A/B flag flips and resets, the plain side
-    really sounds triads and sus2 drops the 3rd, the bassline items pin their cards on a
+    chords taste x4, bassline groups x4, corpus weights x2, brass fix x1), every side sets up and applies, each A/B flag flips and resets, the plain side
+    really sounds triads and sus2 drops the 3rd, the brass A/B really swaps the patch values
+    while the note plan stays identical, the bassline items pin their cards on a
     drums+bass-only bed with a working stepper, items are identical on a second setup
     (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
     on the first unrated, COPY text is headed TODAY, leaving puts the groove back and restores
@@ -1350,7 +1351,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -1373,8 +1374,13 @@ async def today_listening_sheet(b, url):
           voiceInts:x.kind==='voice'?colourIntervals(S.slots[0]).map(t=>((t%12)+12)%12):undefined,
           chordT:x.kind==='voice'?CH[S.slots[0]].t.map(t=>((t%12)+12)%12):undefined,
           bassSpec:x.kind==='lines'?[S.players.bass.spec.style,S.players.bass.spec.line]:undefined,
-          bed:x.kind==='lines'?[S.players.drums.mute,S.players.bass.mute,S.players.lead.mute,S.players.keys.mute]:undefined}
+          brassCut:x.kind==='brass'?HOOK2.hornens.cut:undefined,
+          bed:x.kind==='lines'||x.kind==='brass'?[S.players.drums.mute,S.players.bass.mute,S.players.lead.mute,S.players.keys.mute]:undefined}
         tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}}
+      /* brass: one setup, the sides swap patch values only — the dealt pattern must not move */
+      TN.side=0;TN.lineIx=0;TN.cur=null;const bx=TODAY[TODAY.length-1];tnSetup(bx);tnApply(bx,0);
+      o.brassPat=[JSON.stringify(S.players.lead.pat)];tnApply(bx,1);o.brassPat.push(JSON.stringify(S.players.lead.pat));
+      tnApply(bx,0);o.brassPat.push(JSON.stringify(S.players.lead.pat));tnResetAB();TN.cur=null;
       /* stability: setup, pollute the session with another deal, setup again = identical groove */
       o.stable={};
       for(const id of ['drums-disco','chords-stay','t3-bounce-dub']){const x=TODAY.find(y=>y.id===id);
@@ -1417,9 +1423,9 @@ async def today_listening_sheet(b, url):
                 'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
                 'arp-italo', 'arp-munich', 'arp-paris', 'xform-hook', 'xform-band', 'str-violinrise', 'str-celloanswer', 'str-deal',
                 'chords-stay', 'chords-plain', 'chords-sus2', 'chords-italo-rotation',
-                't3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house', 'percw-italo', 'strw-philly']
-    check(r['n'] == 35 and r['ids'] == want_ids and len(set(r['ids'])) == 35, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/35 rated'), f"title/header: {r['title']} {r['header']}")
+                't3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house', 'percw-italo', 'strw-philly', 'brass-fix']
+    check(r['n'] == 36 and r['ids'] == want_ids and len(set(r['ids'])) == 36, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/36 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     a = r['audit']
     check(a['drums-disco:0']['hat'] > 0 and a['drums-disco:1']['hat'] < 0 and a['drums-disco:1']['drum'], f"disco pocket switches live: {a}")
@@ -1461,6 +1467,10 @@ async def today_listening_sheet(b, url):
             check(row['bed'] == [False, False, True, True], f"{it} bed is drums+bass only: {row}")
             check(row['old3'] is (k == 0) and row['appr'], f"{it} side {k} old-line flag + approaches off: {row}")
     check(a['t3-chic-funk:0']['bassSpec'] == ['chic', 6] and a['t3-italo:0']['bassSpec'] == ['italo', 0], f"lines pins land: {a}")
+    check(a['brass-fix:0']['brass'] is False and a['brass-fix:1']['brass'] is True, f"brass flag: {a}")
+    check(a['brass-fix:0']['brassCut'] == 1500 and abs(a['brass-fix:1']['brassCut'] - 1012.5) < 0.01, f"brass values swap: {a['brass-fix:0']} {a['brass-fix:1']}")
+    check(a['brass-fix:0']['bed'] == [False, False, False, True], f"brass bed is drums+bass+lead only: {a['brass-fix:0']}")
+    check(r['brassPat'][0] == r['brassPat'][1] == r['brassPat'][2] and len(r['brassPat'][0]) > 10, f"brass note plan identical across side switches (values only): {[len(x) for x in r['brassPat']]}")
     check(all(all(v in (False, None) for v in row.values()) for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 2)[1]) < 1 and not s.startswith('t3-')]
     check(not bad, f"sides with an empty hook: {bad}")
@@ -1473,7 +1483,7 @@ async def today_listening_sheet(b, url):
     check(r['linePlaying'] and r['lineSide'] == 1 and r['lineLiveNew'], f"bassline play + live side switch: {r}")
     check(r['stepped'], 'line stepper pins the next rewritten card')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'lines checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/35 rated') and r['text'].startswith('TODAY v') and 'drums-disco | 4★' in r['text'] and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/36 rated') and r['text'].startswith('TODAY v') and 'drums-disco | 4★' in r['text'] and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for v in r['flagsAfterClose'].values() if v), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -1482,10 +1492,10 @@ async def today_listening_sheet(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=34;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=35;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '35 / 35' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '36 / 36' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1520,7 +1530,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 3/35 rated') and 't3-italo | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text counts migrated ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 3/36 rated') and 't3-italo | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text counts migrated ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
     check('3 rated' in r['cover'], f"cover counts migrated ratings: {r['cover']}")

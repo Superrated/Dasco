@@ -9,7 +9,8 @@
    the Impro-Visor batch's flourish vocabulary, the strings batch's written
    conversational lines + world-weighted dealing, the chords-taste items
    (stay vs oscillate, plain vs rich, sus2, the italo
-   rotation) and the TONIGHT 3 bassline groups (old line vs new line on a
+   rotation), the brass fix (the retuned VA brass values vs the pre-fix
+   values behind BRASS_OLD, on a drums+bass+lead bed) and the TONIGHT 3 bassline groups (old line vs new line on a
    drums+bass-only bed, with their line stepper — properties of those items,
    not of a separate sheet). Same groove every visit, sides switch live while
    it plays; one plain question per item; stars advance and auto-play the
@@ -62,7 +63,9 @@ const tdSave = R => revPut(TD_KEY, R);
    forces over the keys card's own, live: plain triads or sus2 vs the dealt
    rich voicings), lines (a bassline group: the groove's bass pinned to one
    of the group's rewritten cards — stepper when there are several — on a
-   drums+bass-only bed, OLD LINE vs NEW LINE via BASS_OLD3).
+   drums+bass-only bed, OLD LINE vs NEW LINE via BASS_OLD3),
+   brass (the retuned brass values vs the pre-fix values behind BRASS_OLD,
+   live, on a drums+bass+lead bed with the judged horn patch forced).
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
@@ -474,6 +477,21 @@ const TODAY = [
     sides: [true, false],
     seed: 4214,
     pack: 'philly'
+  },
+  /* the brass fix (v1.763): the VA brass family (hornens above all) kept ruining these items' grooves,
+     so the retuned values ship as the default and the pre-fix values stay reachable behind BRASS_OLD.
+     The item was lost in the v1.763 three-lane interleave (the TODAY unification overwrote the queue
+     without it) and is re-appended verbatim here — append-only, so no rating moves. */
+  {
+    id: 'brass-fix',
+    g: 'SOUND FIX',
+    t: 'BRASS · HORN ENSEMBLE',
+    q: 'The horn patch that kept ruining grooves, opened up and shaped — brass with bite, or was the old honk better?',
+    kind: 'brass',
+    snd: 'hornens',
+    sides: [true, false],
+    seed: 4108,
+    pack: 'philly'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -512,7 +530,8 @@ const TN_SIDE = {
   strw: v => (v ? 'CORPUS WEIGHTS' : 'OLD WEIGHTS'),
   prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
   voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
-  lines: v => (v ? 'OLD LINE' : 'NEW LINE')
+  lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
+  brass: v => (v ? 'FIXED' : 'OLD BRASS')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -541,6 +560,8 @@ function tnResetAB() {
   STR_OLD = false;
   PERCW_OFF = false;
   STRW_OFF = false;
+  BRASS_OLD = false;
+  brassApply(false);
   PROG_TASTE = null;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
@@ -762,6 +783,12 @@ function tnSetup(x) {
       cur.fromBar = 6;
     }
   }
+  if (x.kind === 'brass') {
+    /* the PATCH PREVIEW lesson (v1.755): a full groove buries the patch being judged — drums + bass +
+       the judged part only, the patch forced, on the groove whose horn line Wim kept rejecting */
+    revKeepOnly(['drums', 'bass', 'lead']);
+    setSnd('lead', x.snd);
+  }
   TN.cur = cur;
 }
 
@@ -810,6 +837,10 @@ function tnApply(x, side) {
        but the colour is 'triad' — chordColour/colourIntervals only know colour names, and
        an unknown colour falls through to the rich v voicing everywhere but keysChord. */
     VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
+  } else if (x.kind === 'brass') {
+    /* brassApply swaps the patch values in place and re-sends them (miCfg), so the side switches live */
+    BRASS_OLD = !v;
+    brassApply(BRASS_OLD);
   } else if (x.kind === 'lines') {
     /* BASS_OLD3 makes GEN.bass build the pinned card from its pre-batch string instead;
        re-pinning rebuilds the bass pattern from the side's string, live on the same bed */
