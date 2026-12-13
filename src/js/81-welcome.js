@@ -107,8 +107,10 @@ function modeChip() {
 function welcomeShow() {
   const W = el('div', '');
   W.id = 'welcome';
-  const ball = el('canvas', 'wlball');
-  ball.width = ball.height = 220;
+  /* v1.796 the welcome ball is the STYLE tile's disco ball artwork, not the retired canvas drawing */
+  const ball = el('img', 'wlball');
+  ball.src = document.getElementById('tilesrc-style').src;
+  ball.alt = '';
   const hear = el('button', 'wlhear');
   hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
   hear.addEventListener('click', () => {
@@ -132,7 +134,6 @@ function welcomeShow() {
   const done = then => {
     tourDone();
     W.remove();
-    cancelAnimationFrame(raf);
     modeChip();
     try {
       refresh();
@@ -161,20 +162,6 @@ function welcomeShow() {
     )
   );
   document.body.append(W);
-  let raf = 0;
-  const g = ball.getContext('2d'),
-    t0 = performance.now();
-  const spin = now => {
-    g.clearRect(0, 0, 220, 220);
-    try {
-      drawDiscoBall(g, 110, 110, 92, ((now - t0) / 1000) * 0.8, 16);
-    } catch (e) {
-      quiet(e);
-    }
-    hearDraw();
-    raf = requestAnimationFrame(spin);
-  };
-  raf = requestAnimationFrame(spin);
 }
 /* ---- INSTALL, after the first finished groove ---- */
 function installOffer() {

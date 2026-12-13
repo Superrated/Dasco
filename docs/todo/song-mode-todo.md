@@ -37,6 +37,14 @@
   rules, swap-art.py replaces one data URI and rebuilds, strips/ holds the exact embedded files). New test
   layer_sheet (11 tiles, icon assertions, one-tap BASS->STRINGS jump, DONE closes, no scroll at 360x640);
   band_batch_b/navigation_fixes/walk_all_steps/phone_layout green. Audio n/a; live label not tested
+- [x] New ball + heartbeats removed v1.796 (Wim: "the loading screen discoball needs updating; the heartbeats
+  bpms dont work — remove them"; then his correction on the render: "Bpm info needs to stay"): the welcome ball and
+  the header ball are now the STYLE tile's disco ball artwork (tilesrc-style, set from JS — one master copy);
+  drawDiscoBall + BALL_COLS deleted with both canvas callers. The style cards' heart-pulse scope, thump glow and
+  the tempo cards' pulsing dot (bpmPulse/.wpulse) are removed with all their CSS/keyframes; the style card KEEPS
+  its big BPM number in the world colour as standing information (stylePrev reduced to number + label). Test
+  style_card_deals_key_and_scale now asserts number present AND pulse absent; 8/8 covering tests green
+  (style/first_start/navigation/walk/phone_layout/band/layer_sheet/sgt_hints). Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold

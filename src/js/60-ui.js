@@ -340,6 +340,11 @@ function refresh() {
   $('#bPlay').textContent = S.playing ? 'STOP' : 'PLAY';
   $('#bPlay').className = S.playing ? 'on' : 'gold';
   modeChip(); /* v1.487 the tempo and key over the settings button */
+  const hb = $('#ball');
+  if (hb && !hb.dataset.set) {
+    hb.dataset.set = '1';
+    hb.src = document.getElementById('tilesrc-style').src; /* v1.796 the header ball wears the new ball art */
+  }
 
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   $('#fxopts').style.visibility = S.tab === 'fx' ? 'visible' : 'hidden';
@@ -378,92 +383,8 @@ function sizeCanvases() {
 /* background: a still 70s sunburst, drawn once per resize; only the small mirror ball moves */
 let bgDrawn = false,
   frame = 0;
-/* v1.316 THE DISCO BALL, the app's logo (header ball, the reveal, the home-screen icons). Wim: simpler, flat colours, stylish, no name.
-   A cream ball with a thin dark grid of mirror tiles (rows narrower toward the poles, columns curving round), a flat darker crescent
-   on the lower right for shape, every column of tiles in one of the app's six colours, and one gold four-point sparkle.
-   g = 2d context, (cx, cy) centre, R radius, rot = turn in radians (the grid turns slowly), rows = tile rows pole to pole. */
-const BALL_COLS = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8'];
-function drawDiscoBall(g, cx, cy, R, rot, rows) {
-  const N = Math.max(8, Math.round((rows || 14) * 0.45)),
-    ink = '#261a1f',
-    cream = '#f3e6d0',
-    shade = '#d8c7a8',
-    gold = '#e9b949',
-    lw = Math.max(0.9, R * 0.026),
-    tw = Math.PI / N,
-    P = (a, o) => [cx + R * Math.cos(a) * Math.sin(o), cy - R * Math.sin(a)];
-  g.save();
-  g.beginPath();
-  g.arc(cx, cy, R, 0, 6.2832);
-  g.fillStyle = cream;
-  g.fill();
-  g.clip();
-  /* v1.318 the whole ball in the app's six colours: every column of tiles has its own colour, in the order of the stripe under the top bar;
-     the colours travel round as the ball turns */
-  const off = ((rot % tw) + tw) % tw,
-    sh = Math.floor(rot / tw);
-  for (let j = -1; j <= N; j++) {
-    const o0 = -Math.PI / 2 + j * tw + off,
-      o1 = o0 + tw;
-    if (o1 <= -Math.PI / 2 || o0 >= Math.PI / 2) continue;
-    const a = Math.max(-Math.PI / 2, o0),
-      z = Math.min(Math.PI / 2, o1);
-    g.fillStyle = BALL_COLS[(((j - sh) % 6) + 6) % 6];
-    g.beginPath();
-    g.moveTo(cx + R * Math.sin(a), cy - R);
-    for (let k = 0; k <= 24; k++) {
-      const la = Math.PI / 2 - (k * Math.PI) / 24;
-      g.lineTo(cx + R * Math.cos(la) * Math.sin(z), cy - R * Math.sin(la));
-    }
-    for (let k = 24; k >= 0; k--) {
-      const la = Math.PI / 2 - (k * Math.PI) / 24;
-      g.lineTo(cx + R * Math.cos(la) * Math.sin(a), cy - R * Math.sin(la));
-    }
-    g.fill();
-  }
-  /* the flat shadow: a darker crescent on the lower right */
-  g.fillStyle = 'rgba(29,20,24,.28)';
-  g.beginPath();
-  g.arc(cx, cy, R, 0, 6.2832);
-  g.arc(cx - R * 0.22, cy - R * 0.22, R * 0.98, 0, 6.2832, true);
-  g.fill('evenodd');
-  /* the grid: rows (straight) and columns (curving ellipses) */
-  g.strokeStyle = ink;
-  g.lineWidth = lw;
-  g.beginPath();
-  for (let i = 1; i < N; i++) {
-    const y = cy - R * Math.sin(-Math.PI / 2 + i * tw);
-    g.moveTo(cx - R, y);
-    g.lineTo(cx + R, y);
-  }
-  for (let j = 0; j <= N; j++) {
-    const o = -Math.PI / 2 + j * tw + off;
-    if (o <= -Math.PI / 2 || o >= Math.PI / 2) continue;
-    const rx = Math.abs(R * Math.sin(o));
-    g.moveTo(cx + Math.sign(Math.sin(o)) * rx, cy - R);
-    g.ellipse(cx, cy, Math.max(0.01, rx), R, 0, -Math.PI / 2, Math.PI / 2, Math.sin(o) < 0);
-  }
-  g.stroke();
-  g.restore();
-  g.lineWidth = lw * 1.6;
-  g.strokeStyle = ink;
-  g.beginPath();
-  g.arc(cx, cy, R, 0, 6.2832);
-  g.stroke();
-  /* one gold sparkle, top right; it breathes a little as the ball turns */
-  const sx = cx + R * 0.95,
-    sy = cy - R * 0.92,
-    r = R * (0.3 + 0.04 * Math.sin(rot * 3));
-  g.fillStyle = gold;
-  g.beginPath();
-  for (let n = 0; n < 8; n++) {
-    const a = (n * Math.PI) / 4 - Math.PI / 2,
-      rr = n % 2 ? r * 0.22 : r;
-    g[n ? 'lineTo' : 'moveTo'](sx + rr * Math.cos(a), sy + rr * Math.sin(a));
-  }
-  g.closePath();
-  g.fill();
-}
+/* v1.796 the drawn disco ball (drawDiscoBall) is retired: the header ball and the welcome ball
+   are the STYLE tile's disco ball artwork (tilesrc-style), the same picture everywhere. */
 function drawBg(now) {
   const cv = $('#bg');
   if (!bgDrawn) {
@@ -495,18 +416,6 @@ function drawBg(now) {
     c.fillStyle = gr;
     c.fillRect(0, 0, w, h);
   }
-  const t = now / 1000,
-    b = $('#ball'),
-    g = b.getContext('2d'),
-    R = 30;
-  /* sharp on a phone screen: draw at the screen's pixel density */
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
-  if (b.width !== Math.round(68 * dpr)) b.width = b.height = Math.round(68 * dpr);
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, 68, 68);
-  g.fillStyle = '#f3e6d088';
-  g.fillRect(33, 0, 2, 7);
-  drawDiscoBall(g, 34, 37, R, t * (S.playing ? 0.5 : 0.15), 16);
 }
 function loop(now) {
   frame++;

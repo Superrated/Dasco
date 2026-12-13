@@ -534,12 +534,8 @@ function dealBpm() {
     rs: b
   }));
 }
-/* v1.0 calmer tempo cards: just the tempo and its style; only the picked card pulses, on the beat */
-function bpmPulse(bpm) {
-  const i = el('span', 'wpulse');
-  i.style.animationDuration = (60 / bpm).toFixed(3) + 's';
-  return i;
-}
+/* v1.796 the tempo cards' pulsing dot is removed (Wim: the heartbeat BPMs don't work) —
+   a tempo card is its number and name only. */
 function pickBpm(c) {
   ensureAudio();
   S.bpm = c.bpm;

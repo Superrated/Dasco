@@ -361,71 +361,12 @@ function refreshWalk() {
     });
   }
 }
-/* v1.724 a style card shows its world instead of an empty card under the title */
-/* v1.779 the card IS the world: its tempo as one big number in the world's own colour. Under
-   it there was a signature progression route line; Wim killed the numerals ("something a
-   noob doesn't get"), rejected an EQ-bar animation and an emblem pass, and landed on his
-   own idea: a heart-pulse kick waveform swept like an oscilloscope at the world's
-   own BPM (pulseLine,
-   below) — tempo made visible. On the first render he also removed the pack-name chips
-   inside the card — display-only labels; the packs live in SONG and the card tap still
-   sets the world's first pack, so no function is lost. */
+/* SP_HUE: the four worlds' colours (card edge, and the key/scale the style deals) */
 const SP_HUE = { live: '#e4572e', boogie: '#f3a712', italo: '#a297e0', french: '#2fa89a' };
-/* Wim's own idea, replacing the progression line (and the emblem pass after it): a
-   heart-pulse kick waveform at the world's own BPM. One beat of the shape — a calm flat
-   rest, a sharp attack rise, a rounded peak, a decaying tail with one soft undershoot —
-   drawn as a single crisp vector path. The scope window is SMALL (Wim, on the two-beat
-   sweep pass: "Like a scope with a small time window"): the window shows ~one beat, so
-   ONE pulse fills it, big — roughly double the height of the earlier trace — and the
-   scope is TRIGGERED on the beat. Each beat the trace draws fast (first ~25% of the
-   cycle), then holds and fades with phosphor decay until the next beat re-triggers it:
-   flash-draw, fade, rest — thump. The cycle is exactly one beat of the world (--beat,
-   set in stylePrev from the world's BPM): LIVE 116, BOOGIE 108, ITALO 118, HOUSE 124
-   thump at four visibly different rates. Trigger lock: the pulse never scrolls or
-   drifts, the spike is always at the same x. Same shape for every world; only tempo
-   and hue differ. Wim then asked for the line itself more stylized — "Thinner,
-   neon": the trace is now a neon tube. The lit trace is a fine core in the
-   card's own colour (~1 unit, ~2px on screen; .pwcore brightens the world hue
-   via color-mix 80% hue / 20% white — pulse5, Wim: the core line should be the
-   card's colour, not white) wrapped in three layered glow strokes of the same
-   path in the full hue at decreasing opacity (the innermost eased to 0.45 so
-   the coloured core stays the sharpest element) — layered vector strokes, no
-   blur filter, so it stays cheap and crisp. Between triggers the unlit tube rests very dim: the same thin line
-   in the plain hue, faint halo under it. Layers, all the same one-beat path: the
-   dim resting trace, the neon copy drawn by a CSS stroke-dashoffset cycle over
-   one --beat (the phosphor fade now runs on the layer, so each glow stroke keeps
-   its own opacity), and a small neon dot riding the path on SMIL animateMotion
-   during the draw phase only, fading out with the trace. */
-const PULSE_BEAT =
-  'M0 32H33C36 32 37.5 29 39 20C40.2 12.5 41.2 6.5 43 6.5C44.8 6.5 45.8 13 47.2 23' +
-  'C48.4 31 49.8 37.5 52.5 38C55.2 38.5 56.8 32 59.2 30.2C61.2 28.8 62.8 32 65.5 32H75';
-function pulseLine(hue, beatS) {
-  const bar = el('span', 'pulse');
-  bar.style.color = hue;
-  const dur = beatS.toFixed(3) + 's';
-  const rest =
-    '<path d="' + PULSE_BEAT + '" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" opacity="0.04"/>' +
-    '<path class="pwline" d="' + PULSE_BEAT + '" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.12"/>';
-  const glow =
-    ' fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>';
-  const bright =
-    '<path d="' + PULSE_BEAT + '" stroke-width="7.5" opacity="0.16"' + glow +
-    '<path d="' + PULSE_BEAT + '" stroke-width="4.4" opacity="0.30"' + glow +
-    '<path d="' + PULSE_BEAT + '" stroke-width="2.2" opacity="0.45"' + glow +
-    '<path class="pwbrightline pwcore" d="' + PULSE_BEAT + '" pathLength="100" fill="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>';
-  /* the dot rides the draw phase (first quarter of the beat), then fades with the trace:
-     a neon point — soft halo, hue mid, brightened-hue centre in the card's own
-     colour (CSS .pwdcore; pulse5: no white centre) */
-  const dot =
-    '<g><circle r="8" fill="currentColor" opacity="0.30"/><circle r="3.2" fill="currentColor" opacity="0.85"/><circle class="pwdcore" r="1.7"/>' +
-    '<animateMotion dur="' + dur + '" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.25;1" path="' + PULSE_BEAT + '"/>' +
-    '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.25;0.45;1" dur="' + dur + '" repeatCount="indefinite"/></g>';
-  bar.innerHTML =
-    '<svg class="pwrest" viewBox="0 0 75 60" preserveAspectRatio="none" aria-hidden="true">' + rest + '</svg>' +
-    '<svg class="pwbright" viewBox="0 0 75 60" preserveAspectRatio="none" aria-hidden="true">' + bright + '</svg>' +
-    '<svg class="pwdot" viewBox="0 0 75 60" preserveAspectRatio="none" aria-hidden="true">' + dot + '</svg>';
-  return bar;
-}
+/* v1.796 Wim: "the heartbeats bpms dont work. Remove them." — then, on the render: "Bpm info
+   needs to stay." So the heart-pulse scope and the thump glow are gone, the tempo cards' pulsing
+   dot (bpmPulse) is gone, but the style card keeps its BPM number: tempo as information, not
+   as a heartbeat. */
 function stylePrev(c) {
   const st = STYLES.find(s => s.w === c.w),
     box = el('span', 'styleprev');
@@ -433,17 +374,10 @@ function stylePrev(c) {
   const zone = el('span', 'spvF'),
     row = el('span', 'spvD'),
     n = el('span', 'bignum', '' + st.bpm),
-    l = el('span', 'biglab', 'BPM'),
-    th = el('span', 'thump'),
-    hue = SP_HUE[st.w];
-  n.style.color = hue;
-  /* the beat clock for the whole card: the triggered scope cycle (one beat long) and
-     the picked card's thump-glow behind the number both run on --beat, the world's
-     own BPM */
-  box.style.setProperty('--beat', (60 / st.bpm).toFixed(3) + 's');
-  th.style.background = 'radial-gradient(circle, ' + hue + ' 0%, transparent 65%)';
-  row.append(th, n, l);
-  zone.append(row, pulseLine(hue, 60 / st.bpm));
+    l = el('span', 'biglab', 'BPM');
+  n.style.color = SP_HUE[st.w];
+  row.append(n, l);
+  zone.append(row);
   box.append(zone);
   return box;
 }
@@ -605,16 +539,14 @@ function refreshWalkNow() {
             '',
             (p === 'bpm' || p === 'style') && c.short
               ? p === 'style'
-                ? c.short /* v1.779 the tempo is the card's big number now; the line under the title is the description only */
+                ? c.short /* the line under the title is the description only */
                 : c.short
               : cardSub(c)
           ),
           p === 'style'
             ? stylePrev(c)
             : p === 'bpm'
-            ? on
-              ? bpmPulse(c.bpm)
-              : el('span')
+            ? el('span')
             : p === 'key'
               ? c._pv || (c._pv = keyPrev(c))
               : p === 'pack'

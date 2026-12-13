@@ -4837,30 +4837,6 @@ details.adv summary {
   border-color: var(--gold);
 }
 
-/* v1.0 tempo cards: one pulsing dot on the picked card */
-.wpulse {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--gold);
-  margin-top: auto;
-  animation: wpulse linear infinite;
-}
-@keyframes wpulse {
-  0% {
-    transform: scale(1.3);
-    opacity: 1;
-  }
-  25% {
-    transform: scale(0.85);
-    opacity: 0.4;
-  }
-  100% {
-    transform: scale(0.85);
-    opacity: 0.4;
-  }
-}
 /* v1.0 SAMPLE IT rework: three cuts with a fit meter, OFF/ON/SOLO, the role switch, the chop picker, tools in two groups */
 .candrow {
   display: grid !important;
@@ -7460,22 +7436,6 @@ button.on {
   color: var(--gold);
   box-shadow: none;
 }
-/* style cards: pack shape + pack names fill the card */
-#wcards .wcard .styleprev {
-  display: block;
-  margin-top: auto;
-  width: 100%;
-}
-#wcards .wcard .styleprev .wprev {
-  display: block;
-  width: 100%;
-}
-#wcards .wcard .styleprev .wprev svg {
-  width: 100%;
-  height: 64px;
-  max-height: none;
-  flex: none;
-}
 /* vocal cards: the wave fills the card, title stays top */
 #wcards .wcard .voxwave {
   display: block;
@@ -9255,15 +9215,6 @@ header #modes button.on {
   letter-spacing: 0.02em;
   margin-top: 8px;
 }
-#wcards .wcard .styleprev {
-  margin-top: auto;
-  width: 100%;
-}
-@media (min-height: 700px) {
-  #wcards .wcard .styleprev .wprev svg {
-    height: 110px;
-  }
-}
 @media (max-width: 400px) {
   #wsteps button {
     padding: 0 8px;
@@ -9743,16 +9694,15 @@ body.banddoze #wfacebox img {
    override #wcards .wcard b { font-family: inherit } outranks it, so walk titles inherited
    the body font. Scoped to style cards, this wins it back — the KEY readout never had the
    override, which is why it alone showed real Shrikhand. */
-#wcards .wcard:has(.styleprev) b {
+#wcards .wcard.sty b {
   font-family: var(--display);
 }
 /* a style card wears its world's colour on its top edge */
 #wcards .wcard.sty {
   box-shadow: inset 0 4px 0 var(--wc, var(--c));
 }
-/* the preview zone composes the card: number + progression group centred in the free
-   space (it was bottom-anchored under a void); with the in-card pack pills removed the
-   group centres in the whole card, which is the breathing room Wim asked for */
+/* the style card's BPM number, centred in the free space (v1.796: the number stays as
+   information; the heart-pulse scope and thump glow that sat under it are removed) */
 #wcards .wcard .styleprev {
   display: flex;
   flex-direction: column;
@@ -9784,6 +9734,9 @@ body.banddoze #wfacebox img {
   color: var(--dim);
   font-weight: 700;
 }
+/* the preview zone composes the card: number + progression group centred in the free
+   space (it was bottom-anchored under a void); with the in-card pack pills removed the
+   group centres in the whole card, which is the breathing room Wim asked for */
 /* CALM air, as in the alternatives Wim picked the layout from: a wider grid gap and
    roomier style cards */
 #wcards {
@@ -9794,139 +9747,6 @@ body.banddoze #wfacebox img {
 }
 #wcards .wcard .bignum {
   font-size: 50px;
-}
-/* THE PULSE: one heart-pulse kick waveform per card, on an oscilloscope with a SMALL
-   time window — the window shows ~one beat, so one pulse fills it, big (the trace slot
-   is roughly double the height of the earlier two-beat pass). The scope is TRIGGERED
-   on the beat (--beat is one beat, set per card from the world's own BPM): the bright
-   trace draws fast in the first ~25% of the cycle (stroke-dashoffset), then holds and
-   fades with phosphor decay until the next beat re-triggers it — flash-draw, fade,
-   rest, thump. Trigger lock: the path never translates, the spike is always at the
-   same x. A very dim resting trace stays visible between triggers, and a glow dot
-   rides the path during the draw phase only. The picked card's trace runs brighter,
-   and a thump-glow behind the BPM number swells once per beat on the same clock.
-   The line itself is a NEON TUBE (Wim: "Thinner, neon"): a fine core in the
-   card's own colour, brightened a touch like a lit tube (.pwcore, ~1 unit
-   ≈ 2px, 80% hue / 20% white — pulse5: the core is the world's colour, not
-   white) inside three layered glow strokes in the full hue at decreasing
-   opacity — all vector strokes, no blur filter. The phosphor fade animates the bright LAYER's opacity so every
-   glow stroke keeps its own strength; the paths only animate their dashoffset. */
-#wcards .wcard .spvD {
-  position: relative;
-}
-#wcards .wcard .thump {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 160px;
-  height: 118px;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  pointer-events: none;
-}
-#wcards .wcard .bignum,
-#wcards .wcard .biglab {
-  position: relative;
-  z-index: 1;
-}
-#wcards .wcard.on .thump {
-  animation: thump var(--beat, 0.52s) ease-out infinite;
-}
-@keyframes thump {
-  0% {
-    opacity: 0.5;
-    transform: translate(-50%, -50%) scale(0.82);
-  }
-  22% {
-    opacity: 0.2;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.18);
-  }
-}
-#wcards .wcard .pulse {
-  display: block;
-  position: relative;
-  width: 100%;
-  height: 104px;
-  margin-top: 6px;
-}
-#wcards .wcard .pulse svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#wcards .wcard .pulse .pwbright,
-#wcards .wcard .pulse .pwdot {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-/* the triggered draw: the bright paths (pathLength=100) start fully hidden by their
-   dash offset and draw in over the first 25% of the beat; the phosphor decay is a
-   fade of the whole bright layer, so the neon glow strokes keep their own opacity
-   while the layer dims — flash, hold, decay, rest */
-#wcards .wcard .pulse .pwbright {
-  animation: pwfade var(--beat, 0.52s) linear infinite;
-}
-#wcards .wcard .pulse .pwbright path {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: pwdraw var(--beat, 0.52s) linear infinite;
-}
-@keyframes pwdraw {
-  0% {
-    stroke-dashoffset: 100;
-  }
-  25% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes pwfade {
-  0% {
-    opacity: 1;
-  }
-  25% {
-    opacity: 1;
-  }
-  60% {
-    opacity: 0.35;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-/* the neon core: the card's world hue itself, brightened only as much as a lit
-   neon tube of that colour would be (80% hue / 20% white) — the tube IS the
-   world's colour, not a white tube in a coloured halo (Wim, pulse5) */
-#wcards .wcard .pulse .pwcore {
-  stroke: color-mix(in srgb, currentColor 80%, #ffffff);
-}
-#wcards .wcard .pulse .pwdcore {
-  fill: color-mix(in srgb, currentColor 80%, #ffffff);
-}
-#wcards .wcard.on .pulse .pwbright,
-#wcards .wcard.on .pulse .pwdot {
-  filter: brightness(1.45);
-}
-@media (prefers-reduced-motion: reduce) {
-  #wcards .wcard .pulse .pwbright,
-  #wcards .wcard .pulse .pwdot,
-  #wcards .wcard.on .thump {
-    animation: none;
-  }
-  #wcards .wcard .pulse .pwbright,
-  #wcards .wcard .pulse .pwdot {
-    display: none;
-  }
-  #wcards .wcard .pulse .pwline {
-    opacity: 0.9;
-  }
 }
 /* the bubble steps back: a dark panel with a thin gold edge, so the cards lead */
 #wsay {
@@ -9990,16 +9810,8 @@ header .seg button {
   #wcards .wcard .bignum {
     font-size: 28px;
   }
-  #wcards .wcard .pulse {
-    margin-top: 4px;
-    height: 76px;
-  }
 }
-/* welcome: the ball already turns in its drawing — the CSS spin on the canvas turned it twice.
-   The band strip gets the room the padding was keeping, so the faces read bigger. */
-#welcome .wlball {
-  animation: none;
-}
+/* welcome: the band strip gets the room the padding was keeping, so the faces read bigger. */
 #welcome {
   padding-left: 12px;
   padding-right: 12px;

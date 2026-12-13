@@ -207,7 +207,7 @@ async def style_card_deals_key_and_scale(b, url):
       o.flagOff=S.key===5&&S.scale==='dorian';STYLEDEAL_OFF=false;
       /* the F card face on the style step */
       goStep(0);const card=document.querySelector('#wcards .wcard.sty');
-      o.face={sty:!!card,num:card?card.querySelector('.bignum').textContent:null,
+      o.face={sty:!!card,num:card?(card.querySelector('.bignum')||{textContent:null}).textContent:null,
         nums:card?[...card.querySelectorAll('.pnum')].map(e=>e.textContent):[],
         pulses:document.querySelectorAll('#wcards .wcard .pulse .pwline').length,
         beams:document.querySelectorAll('#wcards .wcard .pulse .pwbrightline').length,
@@ -229,7 +229,7 @@ async def style_card_deals_key_and_scale(b, url):
     check(r['pillWins'] and r['redeal'], f"pill override / card re-deal: {r['pillWins']} {r['redeal']}")
     check(r['flagOff'], 'STYLEDEAL_OFF leaves key and scale alone')
     f = r['face']
-    check(f['sty'] and f['num'] == '116' and f['nums'] == [] and f['pulses'] == 4 and f['beams'] == 4 and f['emblems'] == 0, f"F card face (one stationary one-beat triggered pulse per card, no numerals, no emblems): {f}")
+    check(f['sty'] and f['num'] == '116' and f['nums'] == [] and f['pulses'] == 0 and f['beams'] == 0 and f['emblems'] == 0, f"F card face (BPM number stays as information — Wim's v1.796 correction; heart-pulse and thump removed; no numerals, no emblems): {f}")
     check('Shrikhand' in f['font'], f"style title font: {f['font']}")
     check('rgb(228, 87, 46)' in f['edge'], f"style card top edge in the world hue: {f['edge']}")
     check(f['chips'] == 0, f"no pack pills inside the card (Wim, after the first render): {f['chips']}")
