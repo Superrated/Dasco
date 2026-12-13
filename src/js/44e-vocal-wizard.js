@@ -99,6 +99,10 @@ function wizKept(i) {
   }
   const st = wiz.steps[wiz.step];
   wizSetRole(i, st.role);
+  /* the take is named after its part (LEAD / ANSWER / CHANT / SPOKEN), not 'Sung <date>': the parts stay tellable apart on the pads.
+     KEY FIX stays on for the sung parts and goes OFF for the chant and the spoken bit: pitch-snapping speech only smears it. */
+  S.vox[i].name = { sing: 'LEAD', answer: 'ANSWER', chant: 'CHANT', spoken: 'SPOKEN' }[st.kind];
+  if (st.kind === 'chant' || st.kind === 'spoken') S.vox[i].fix = false;
   wiz.got.push(st);
   wiz.step++;
   if (wiz.step >= wiz.steps.length) wizFinish();

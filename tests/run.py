@@ -421,6 +421,34 @@ async def dig_a_vocal(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def vocal_wizard_builds_an_arrangement(b, url):
+    """v1.773 THE VOCAL WIZARD: four fake takes through wizSing/wizKept come out as one arrangement - roles hook/answer/drop/break,
+    the answer carrying the harmony fx, takes named LEAD/ANSWER/CHANT/SPOKEN, KEY FIX on for the sung parts and off for chant/spoken."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      S.vox.forEach(v=>{v.buf=null});wizStart();await w(60);
+      if(!wiz)return {err:'wizard did not start'};
+      const seen=[];
+      for(let s=0;s<4;s++){
+        const st=wiz.steps[wiz.step],k=wiz.pads[wiz.step];
+        wizSing();
+        if(S.singPad!==k)return {err:'singPad mismatch at step '+s};
+        closeSheet();
+        S.vox[k].buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);S.vox[k].name='Sung fake';S.vox[k].fix=true;
+        if(!wizKept(k))return {err:'wizKept refused step '+s};
+        seen.push({kind:st.kind,role:voxRole(k),name:S.vox[k].name,fix:S.vox[k].fix,fx:S.vox[k].fx||null,manual:!!(S.voxManual&&S.voxManual[k])});
+        await w(30);
+      }
+      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS')}}''')
+    check('err' not in r, f"wizard run: {r}")
+    check([x['role'] for x in r['seen']] == ['hook', 'answer', 'drop', 'break'], f"roles in order: {r['seen']}")
+    check([x['name'] for x in r['seen']] == ['LEAD', 'ANSWER', 'CHANT', 'SPOKEN'], f"take names: {r['seen']}")
+    check([x['fix'] for x in r['seen']] == [True, True, False, False], f"KEY FIX sung on, speech off: {r['seen']}")
+    check(r['seen'][1]['fx'] == 'harm' and all(x['manual'] for x in r['seen']), f"answer harmony + manual roles: {r['seen']}")
+    check(r['done'] and r['summary'], f"wizard finished with its summary sheet: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def first_start_and_autosave(b, url):
     """v1.487 PHASE 3: the welcome fits the phone (one FULL interface, no fake I'M NEW / I PRODUCE choice); from the first pick the groove keeps
     itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER asks twice."""
