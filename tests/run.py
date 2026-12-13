@@ -836,7 +836,7 @@ async def daw_handover_pack(b, url):
 
 @test
 async def export_tabs(b, url):
-    """v1.779 EXPORT TABS: a pack whose recorded notes hold bass + guitar carries tabs.pdf and
+    """v1.781 EXPORT TABS: a pack whose recorded notes hold bass + guitar carries tabs.pdf and
     tabs.txt — the sequencer's own chord names on the bars, the guitar's muted chops as x, the
     bass's quiet notes as ghosts, a synth voicing no guitar can reach revoiced (never dropped:
     EXP_TABS.dropped stays 0 and every recorded note is counted), and the note on bar 1 step 0

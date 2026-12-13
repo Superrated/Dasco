@@ -956,6 +956,7 @@ function exportAllAsk() {
    taps the project files are built on the mix as the single track (unmuted — it is the whole project then),
    so they never point at files the pack does not hold. The wording follows what is actually in the pack. */
 let EXP_PACK_STEMS = true;
+let EXP_TABS = null; /* v1.781 the last pack's tab stats {notes, revoiced, dropped}, for the covering test */
 async function exportPack(taps, t0, len, kind) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
@@ -1009,6 +1010,15 @@ async function exportPack(taps, t0, len, kind) {
   } catch (e) {
     quiet(e);
   }
+  /* v1.781 the bass + guitar tabs (58b-tabs.js): an addition to the pack, never a
+     dependency — if they fail, the pack still ships without them */
+  let tabs = null;
+  try {
+    tabs = makeTabs(ev, chords, marks, t0, bars, barLen, kind);
+  } catch (e) {
+    quiet(e);
+  }
+  EXP_TABS = tabs ? tabs.stats : null;
   const info =
     'Disco Dasco ' +
     VERSION +
@@ -1035,6 +1045,7 @@ async function exportPack(taps, t0, len, kind) {
       : '\n\nThis pack has no stems: the mix only. Export the whole song with STEMS on for a WAV per part (a much bigger pack).\n') +
     P +
     '.mid holds the tempo, the key, a marker at every section and a chord guide track.' +
+    (tabs ? ' tabs.pdf prints the bass and guitar parts as tablature (tabs.txt is the same as plain text).' : '') +
     secList +
     '\n' +
     (SMP && SMP.credit && !SMP.credit.file ? '\nSample: ' + creditFull(SMP.credit) + '\n' : '');
@@ -1069,6 +1080,7 @@ async function exportPack(taps, t0, len, kind) {
   );
   if (als) files.push(als);
   files.push(fileOf(P + '.mid', mid), fileOf('info.txt', enc.encode(info)));
+  if (tabs) files.push(fileOf('tabs.pdf', tabs.pdf), fileOf('tabs.txt', enc.encode(tabs.txt)));
   const readme =
     'Disco Dasco export — ' +
     P +
@@ -1121,6 +1133,13 @@ async function exportPack(taps, t0, len, kind) {
         ' BPM.\n\n' +
         'No stems in this pack: the project files hold the mix. Export the whole song with STEMS on ' +
         'if you want a WAV per part to remix. ') +
+    (tabs
+      ? 'PLAY IT YOURSELF\n' +
+        'tabs.pdf prints the bass and guitar parts as tablature — one part per page, easy on ink — ' +
+        'and tabs.txt holds the same tabs as plain text. The fingering is worked out for a real bass ' +
+        'and guitar in standard tuning; where the synth plays a voicing no guitar can reach, that ' +
+        'note sits an octave lower in the tab.\n\n'
+      : '') +
     P +
     '-mix.wav is the finished mix.\n';
   files.push(fileOf('README.txt', enc.encode(readme)));
