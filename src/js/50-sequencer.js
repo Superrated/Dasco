@@ -2653,10 +2653,14 @@ function hookVar(x) {
 function clockCalm(sec) {
   if (ctx) clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + (sec || 2));
   if (clockTick.busy) return;
+  const rd = Math.random;
+  Math.random = NATIVE_RANDOM; /* v1.787: playback never draws from a seeded deal's stream */
   try {
     clockTick();
   } catch (e) {
     quiet(e);
+  } finally {
+    Math.random = rd;
   }
 }
 /* v1.429 ADAPTIVE LOOKAHEAD: how far ahead the planner works follows how long this phone's main thread really pauses. The planner is woken
@@ -2750,12 +2754,15 @@ function prePlan() {
   if (!ctx || !S.playing || clockTick.busy || OFFCTX || OFFBUSY) return;
   clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + 3);
   clockTick.burst = true;
+  const rd = Math.random;
+  Math.random = NATIVE_RANDOM; /* v1.787: a deal calls prePlan mid-deal; the planned notes' humanize draws must not eat the deal's seeded stream */
   try {
     clockTick();
   } catch (e) {
     quiet(e);
   } finally {
     clockTick.burst = false;
+    Math.random = rd;
   }
 }
 /* v1.112: coming back to the app: wake the audio and give the planner extra room for 1.5 s while the screen redraws */

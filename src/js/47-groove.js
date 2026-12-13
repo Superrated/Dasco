@@ -572,6 +572,11 @@ function dealNotes(p, pat, cand) {
   const slots = S.slots && S.slots.length ? S.slots : [0];
   const keepSpec = cand && S.players[p] ? S.players[p].spec : undefined;
   if (cand && S.players[p]) S.players[p].spec = cand.f;
+  /* v1.787: the guitar voice-leads from the last shape it PLAYED (gtrLast) — right for playback,
+     wrong for a deal-time measure, which then depended on what happened to play before. The
+     measure starts from a clean slate and leaves the playing voice-leading untouched. */
+  const keepGtr = typeof gtrLast !== 'undefined' ? gtrLast : null;
+  if (typeof gtrLast !== 'undefined') gtrLast = null;
   try {
     for (let s = 0; s < 64; s++) {
       const e = pat[s % pat.length];
@@ -591,16 +596,17 @@ function dealNotes(p, pat, cand) {
           }
         } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
         else if (p === 'hstr') {
-          if (e.t === 'line') n = [hsPitch(e, ci, ci)];
-          else if (e.t === 'swell') n = strSwellNotes(ci);
-          else if (e.t) {
-            const lift = S.strLift;
-            S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
-            try {
-              n = strLane(strNotes(ci, kn('hstr', 'width', 0.3)));
-            } finally {
-              S.strLift = lift;
-            }
+          /* v1.787: every string note here reads the lane lift from the groove itself, never
+             from whatever the playing sequencer last left in S.strLift (lines and swells used
+             to read the live value, so a deal-time measure changed with playback state) */
+          const lift = S.strLift;
+          S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
+          try {
+            if (e.t === 'line') n = [hsPitch(e, ci, ci)];
+            else if (e.t === 'swell') n = strSwellNotes(ci);
+            else if (e.t) n = strLane(strNotes(ci, kn('hstr', 'width', 0.3)));
+          } finally {
+            S.strLift = lift;
           }
         } else if (p === 'bass') {
           const nci = slots[(Math.floor(s / 16) + 1) % slots.length] ?? ci,
@@ -627,6 +633,7 @@ function dealNotes(p, pat, cand) {
     }
   } finally {
     if (cand && S.players[p]) S.players[p].spec = keepSpec;
+    if (typeof gtrLast !== 'undefined') gtrLast = keepGtr; /* v1.787 */
   }
   return out;
 }
@@ -957,6 +964,12 @@ function fitScore(c, pat) {
      policed by the rub terms below, not by onset avoidance. Bar 4 keeps its explicit
      landing reward: the band lands together at the phrase end. */
   if (c.p === 'lead') {
+    /* v1.787: the presence/density reward is back (the pre-v1.737 terms) unless HOOKCORP_OLD */
+    if (!HOOKCORP_OLD) {
+      const mine = pat && pat.length ? onsets(pat).size / (pat.length / 16) : 0;
+      x += 0.1 * Math.min(mine, 6);
+      if (mine < 3) x -= 0.25 * (3 - mine);
+    }
     if (reached('bass') && pl.bass.pat) {
       const bOn = onsets(pl.bass.pat),
         myOn = [...onsets(pat)];
@@ -1192,6 +1205,15 @@ const DEAL_CUR = {
    ny 50% of bars; the corpus medians include song-form bars, so the stamp aims a little
    under them). Never set outside the TODAY sheet. */
 let REST_OFF = false;
+/* v1.787 HOOK RULES UNDONE (Wim, 2026-12-13). The 2026-12-13 corpus check showed the corpus
+   "lead" is a guess in 63% of files (the highest part, or any GM synth-lead program), so its
+   sparse hook numbers (2.26 notes/bar, ~50% rest bars, beat/offbeat grid) measured strings, pads
+   and flutes, not hooks — and Wim wants busy arps and piano hooks, and rules the corpus out for
+   feel. Four corpus-only hook rules are undone: the dealt rest-bar stamp (v1.738/v1.778), the
+   grid-lock dealer bias (v1.778), the presence floor 2+/bar (back to 4+, v1.738), and the
+   removed density reward (back, v1.737). HOOKCORP_OLD = true brings all four back (a deal-time
+   change across deals, so no single-groove TODAY item). GROWN keeps its own ear-set thinning. */
+var HOOKCORP_OLD = false; /* var: read by fitScore/dealQuotaFix at deal time */
 const REST_P = {
   live: [0.88, 0.62, 0.45],
   boogie: [0.92, 0.7, 0.5],
@@ -1264,7 +1286,7 @@ function pickBonus(c) {
      munich, garage and rink). A mild dealer bias toward grid-locked cards — a nudge in the
      score, never a rewrite of a written hook. */
   try {
-    if (c.p === 'lead') {
+    if (c.p === 'lead' && HOOKCORP_OLD) {
       const pv = previewPat(c);
       if (pv && pv.length) {
         let on = 0,
@@ -1576,6 +1598,7 @@ function dealFit(p) {
        the last repair in this block, and dealQuotaFix below is presence-aware, so nothing
        after this point can undo it. */
     for (const c of out) {
+      if (!HOOKCORP_OLD) break; /* v1.787: no stamped rest bars — written hooks play as written */
       if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
       if (perBar(c) < 3) continue;
       if (REST_OFF) {
@@ -1603,8 +1626,9 @@ function dealFit(p) {
       delete c._pv;
       delete c._dens;
     }
-    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 2)) {
-      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && !c._clash && perBar(c) >= 2);
+    const PRES = HOOKCORP_OLD ? 2 : 4; /* v1.787: the presence floor is 4+ onsets/bar again */
+    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= PRES)) {
+      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && !c._clash && perBar(c) >= PRES);
       if (cand) out[out.length - 1] = cand;
     }
     dealQuotaFix(p, out, C);
