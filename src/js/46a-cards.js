@@ -926,8 +926,9 @@ const WORLDS = {
   },
   WORLD_ERA = { live: 'disco', boogie: 'disco', cosmic: 'space', italo: 'space', french: 'house', ny: 'house' },
   KIT_WORLD = {},
-  /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt */
-  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
+  /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt.
+     v1.780 LEAD_SKIP (22-pattern-libraries.js) folds in: widestab and minilead are not dealt either */
+  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP]);
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
     (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
@@ -1700,9 +1701,11 @@ function card(p, free) {
            v1.744 narrowed further to the pack's pool first, so twin packs sing with different voices */
         const W = worldNow(),
           pool = free ? null : packPool('lead'),
-          own = (H.snd || []).map(hkMap),
+          own = (H.snd || []).map(hkMap).filter(x => !LEAD_SKIP.includes(x)) /* v1.780 */,
           both = W ? own.filter(x => W.lead.includes(x)) : [],
-          bothP = pool ? own.filter(x => pool.includes(x)) : [];
+          bothP = pool ? own.filter(x => pool.includes(x)) : [],
+          poolF = pool ? pool.filter(x => !LEAD_SKIP.includes(x)) : null,
+          WL = W ? W.lead.filter(x => !LEAD_SKIP.includes(x)) : [];
         c.snd = free
           ? worldPick(
               'lead',
@@ -1710,13 +1713,18 @@ function card(p, free) {
             ) /* v1.429 a wild card only brings a warm sound in its own world */
           : bothP.length && Math.random() < 0.85
             ? rnd(bothP)
-            : pool && Math.random() < 0.8
-              ? rnd(pool)
+            : poolF && poolF.length && Math.random() < 0.8
+              ? rnd(poolF)
               : both.length
                 ? rnd(both)
-                : W && Math.random() < 0.75
-                  ? rnd(W.lead)
-                  : hkMap(worldPick('lead', own));
+                : W && WL.length && Math.random() < 0.75
+                  ? rnd(WL)
+                  : hkMap(
+                      worldPick(
+                        'lead',
+                        own.length ? own : SOUNDS.lead.map(x => x[0]).filter(x => !LEAD_SKIP.includes(x))
+                      )
+                    );
       }
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'

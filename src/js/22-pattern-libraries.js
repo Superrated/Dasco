@@ -968,7 +968,7 @@ function keysRhy(kk, l) {
 }
 /* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
 const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
-/* v1.779 not dealt as hook sounds: widestab and minilead (Wim rated both 2 stars in PATCH PREVIEW;
+/* v1.780 not dealt as hook sounds: widestab and minilead (Wim rated both 2 stars in PATCH PREVIEW;
    their WARMER values stay baked into the patches — the patches themselves are what he rejected).
    Nothing is removed or renumbered: both stay in HOOK2, SOUNDS and every pool list, saved grooves
    keep playing them and the sound editor still offers them; only the dealers skip them — card()'s

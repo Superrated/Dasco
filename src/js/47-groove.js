@@ -353,7 +353,7 @@ function bassCard(g, used) {
     W = worldNow(),
     all = SOUNDS.lead
       .map(x => x[0])
-      .filter(x => !WARM_SND.includes(x) && !LEAD_SKIP.includes(x)) /* v1.429; v1.779 LEAD_SKIP honoured too */,
+      .filter(x => !WARM_SND.includes(x) && !LEAD_SKIP.includes(x)) /* v1.429; v1.780 LEAD_SKIP honoured too */,
     free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
     pkPool = typeof packPool === 'function' ? packPool('lead') : null,
     pool =
