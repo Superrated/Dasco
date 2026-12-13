@@ -1381,6 +1381,26 @@ async def hum_reads_a_melody(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def hum_cleanup_repairs_tracker_mistakes(b, url):
+    """HUM IT refinement: the note-level clean-up in humNotes repairs what the per-step tracker gets wrong — a step tracked an
+    octave high inside one held note folds back and the note merges whole; a slow glide the tracker split into three notes
+    merges into one; a lone far-off step between two agreeing notes is dropped as a blip. And in humApply a hook note too
+    high for the writer's range folds down a scale octave instead of clamping flat onto the top step."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();S.bpm=120;S.key=9;S.scale='aeolian';applyScale();S.slots=[0,0,0,0];
+      const sr=ctx.sampleRate,sd=60/S.bpm/4,SEG=[[0,69,4],[4,81,1],[5,69,3],[16,69,2],[18,70,2],[20,71,2],[32,69,4],[36,76,1],[37,69,3]],
+        buf=ctx.createBuffer(1,Math.ceil((0.12+64*sd+0.3)*sr),sr),d=buf.getChannelData(0);let ph=0,s0=999;const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
+      SEG.forEach(([s,m,l])=>{const a=Math.floor((0.12+s*sd)*sr),e=Math.floor((0.12+(s+l)*sd-0.02)*sr);for(let i=a;i<e;i++){const t=(i-a)/sr,f=440*Math.pow(2,(m-69)/12)*(1+0.006*Math.sin(2*Math.PI*5.5*t)),env=Math.min(1,t/0.03,(e-i)/sr/0.03);
+        ph+=2*Math.PI*f/sr;d[i]=env*(0.5*Math.sin(ph)+0.2*Math.sin(2*ph)+0.08*Math.sin(3*ph))+0.01*(rnd()-0.5)}});
+      const H=humNotes(buf,64);
+      const wide=humApply('lead',[[0,57,2],[4,60,2],[8,62,2],[12,88,2]],4).slice(0,16).filter(Boolean);
+      return {on:H.map(q=>q[0]),m:H.map(q=>Math.round(q[1])),len:H.map(q=>q[2]),wide:wide.map(e=>e.i)}}''')
+    check(r['on'] == [0, 16, 32] and r['len'] == [8, 6, 8], f"octave fold, glide merge, blip drop: {r}")
+    check(r['m'] == [69, 70, 69], f"cleaned pitches: {r}")
+    check(r['wide'] == [7, 9, 10, 11], f"a note 31 semitones up folds down to the top neighbour step, never clamps flat: {r['wide']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def saved_groove_bass_follows_chords(b, url):
     """v1.005: a groove opened from MY GROOVES keeps its bass on the chords (it used to stay on the home chord until a chords card was tapped).
     v1.491 bass first (v1.46x): the bass follows the chords from the start, a fresh groove too; an opened groove, old or new, plays its own chords."""

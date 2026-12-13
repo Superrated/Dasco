@@ -294,6 +294,40 @@ function humNotes(buf, steps) {
     }
   }
   const out = N.map(q => [q.s, q.ms.slice().sort((a, b) => a - b)[q.ms.length >> 1], q.len]);
+  /* the note-level clean-up: the tracker is good per step, but three mistakes survive into whole notes and are safe to repair here.
+     OCTAVE: a short note a full octave from both neighbours (which agree with each other) is the tracker jumping, not the singer.
+     BLIP: a lone step far from both neighbours, again with the neighbours agreeing, is a cough or a breath, not a note.
+     FRAGMENTS: neighbouring notes within a semitone and a half are one sung note the tracker split on a glide or a wide vibrato:
+     they merge (the pitch is the length-weighted middle), so the bass stops retriggering what was one held note. */
+  for (let i = 0; i < out.length; i++) {
+    const q = out[i],
+      pv = out[i - 1],
+      nx = out[i + 1];
+    if (q[2] > 2) continue;
+    if (pv && nx && Math.abs(pv[1] - nx[1]) <= 1.5) {
+      if (Math.abs(Math.abs(q[1] - pv[1]) - 12) <= 0.7) q[1] += pv[1] > q[1] ? 12 : -12;
+    } else if (!pv && nx && q[2] <= 2 && Math.abs(Math.abs(q[1] - nx[1]) - 12) <= 0.7) q[1] += nx[1] > q[1] ? 12 : -12;
+    else if (!nx && pv && q[2] <= 2 && Math.abs(Math.abs(q[1] - pv[1]) - 12) <= 0.7) q[1] += pv[1] > q[1] ? 12 : -12;
+  }
+  for (let i = out.length - 2; i >= 1; i--) {
+    const q = out[i],
+      pv = out[i - 1],
+      nx = out[i + 1];
+    if (q[2] === 1 && Math.abs(pv[1] - nx[1]) <= 1 && Math.abs(q[1] - pv[1]) > 2.5 && q[0] === pv[0] + pv[2] && nx[0] <= q[0] + 2) {
+      pv[2] += q[2];
+      out.splice(i, 1);
+    }
+  }
+  for (let i = out.length - 2; i >= 0; i--) {
+    const q = out[i],
+      nx = out[i + 1];
+    if (nx[0] === q[0] + q[2] && Math.abs(nx[1] - q[1]) <= 1.5) {
+      const tot = q[2] + nx[2];
+      q[1] = (q[1] * q[2] + nx[1] * nx[2]) / tot;
+      q[2] = tot;
+      out.splice(i + 1, 1);
+    }
+  }
   out.forEach((q, i) => {
     const free = i === 0 || out[i - 1][0] + out[i - 1][2] <= q[0] - 1;
     if (q[0] % 2 === 1 && q[2] >= 3 && free) {
@@ -347,12 +381,20 @@ function humApply(p, notes, bars) {
         phrase[s] = null;
       } else last = { e, s };
     });
-    /* keep the notes where the pattern writer can show them (steps 3 to 17): move the whole phrase by octaves */
+    /* keep the notes where the pattern writer can show them (steps 3 to 17): move the whole phrase by octaves first;
+       a note still outside folds by a scale octave (it keeps its place in the melody's shape) and only a note that
+       cannot fold either way is clamped */
     const ks = phrase.filter(Boolean).map(e => e.i);
     let o = 0;
     while (Math.min(...ks) + o < 3) o += 7;
     while (Math.max(...ks) + o > 17 && Math.min(...ks) + o - 7 >= 3) o -= 7;
-    phrase.forEach(e => e && (e.i = Math.max(3, Math.min(17, e.i + o))));
+    phrase.forEach(e => {
+      if (!e) return;
+      e.i += o;
+      while (e.i > 17 && e.i - 7 >= 3) e.i -= 7;
+      while (e.i < 3 && e.i + 7 <= 17) e.i += 7;
+      e.i = Math.max(3, Math.min(17, e.i));
+    });
   }
   const Lp = Math.max(L, (P.pat && P.pat.length) || 64),
     pat = Array(Lp).fill(null);
@@ -520,7 +562,7 @@ function humSheet(part, o) {
     const showTakes = () => {
       tk.innerHTML = '';
       tk.hidden = takes.length < 2;
-      const best = takes.reduce((a, t, i) => (t.score > takes[a].score ? i : a), 0);
+      const best = takes.reduce((a, t, i) => (t.score > takes[a].score + 0.05 || (Math.abs(t.score - takes[a].score) <= 0.05 && t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length) ? i : a), 0);
       takes.forEach((t, i) => {
         const x = btn('TAKE ' + (i + 1) + (i === best ? ' ★' : ''), () => {
           pick = i;
@@ -591,7 +633,7 @@ function humSheet(part, o) {
                 st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
                 return;
               }
-              pick = takes.reduce((a, t, i) => (t.score > takes[a].score ? i : a), 0);
+              pick = takes.reduce((a, t, i) => (t.score > takes[a].score + 0.05 || (Math.abs(t.score - takes[a].score) <= 0.05 && t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length) ? i : a), 0);
               put(takes[pick]);
               showTakes();
               tools.hidden = false;
