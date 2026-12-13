@@ -1430,7 +1430,7 @@ async def band_batch_b(b, url):
       S.lite=true;S.engSet=true;bandFaces(performance.now());out.liteStill=!document.querySelector('#wfacebox').classList.contains('live');
       S.lite=false;S.engSet=false;S.playing=false;stop();
       /* finish bow: seven members, named */
-      finish();await W(80);out.bow=document.querySelectorAll('.bowmem').length===7&&[...document.querySelectorAll('.bowmem small')].some(x=>x.textContent==='SERGEANT GROOVE');
+      finish();await W(80);out.bow=document.querySelectorAll('.bowmem').length===7&&[...document.querySelectorAll('.bowmem small')].every(x=>x.textContent.trim().length>0&&!x.textContent.includes(' '));
       document.querySelector('#reveal').hidden=true;stop();
       /* SING sheet: Lola beside the mic */
       singSheet(false);await W(150);out.lola=!!document.querySelector('.singface')&&!!document.querySelector('.singtop');closeSheet();

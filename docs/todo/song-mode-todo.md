@@ -54,6 +54,14 @@
   the v1.793 one again (Wim: "I liked the face better"), rebuilt as a 6-frame strip (A B C A B C) via
   tools/band-art/swap-art.py; the 6-frame face is kept as band-bass-6f-alt.webp in the art archive.
   8/8 covering tests green; screenshots 390x844 + 360x640. Live label not tested
+- [x] Coherence six v1.798 (whole-app audit: 24 screens, ~750 buttons measured — no screen scrolls, no label
+  truncates): (1) the tweak tabs (.ktabs NOTES/SOUND/MOVE/MIX) get the seg tray construction — their buttons
+  were square in a clipped tray; (2) song MIX's ON button wore the part's colour as a fill — now the gold
+  selection treatment like everywhere else; (3) mixer rows one size in both views (44px names at 13px, one
+  radius, mute labels 10.5 -> 12px); (4) song tabs 12.5px orphan -> 13px (two !important locks released);
+  (5) walk/tweak tool rows 11px -> 12px (the 11px !important lock keeps captions only); (6) finish bow names
+  one word each (SERGEANT / RHODES, = BAND_NAME). Covering tests green; measurements re-crawled after the fix.
+  Left for a later pass: the tile editor's option buttons still sit at 12.5px. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
