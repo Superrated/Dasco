@@ -34,6 +34,13 @@ function BQ(type, f, q) {
   b.type = type;
   b.frequency.value = f;
   if (q) b.Q.value = q;
+  /* v1.797 PERF, LIGHT only: a swept filter reads its settings once per 128 samples (2.7 ms), not every sample. RICH and exports unchanged */
+  if (ecoFx()) {
+    kRate(b.frequency);
+    kRate(b.Q);
+    kRate(b.gain);
+    kRate(b.detune);
+  }
   return b;
 }
 /* v1.433 a param moved by a slow LFO is read once per 128 samples (2.7 ms) instead of every sample: a chorus, doubler, phaser or wobble this

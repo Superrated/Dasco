@@ -49,13 +49,13 @@ class Svf {
 
 /* plaits::DelayLine */
 class DelayLine {
-  constructor(n) { this.n = n; this.b = new Float32Array(n); this.w = 0; }
-  write(x) { this.b[this.w] = x; this.w = (this.w - 1 + this.n) % this.n; }
-  read(d) { const i = Math.floor(d), f = d - i, n = this.n; const a = this.b[(this.w + i) % n], b = this.b[(this.w + i + 1) % n]; return a + (b - a) * f; }
-  readHermite(d) { const i = Math.floor(d), f = d - i, n = this.n, B = this.b, t = this.w + i + n;
-    const xm1 = B[(t - 1) % n], x0 = B[t % n], x1 = B[(t + 1) % n], x2 = B[(t + 2) % n];
+  constructor(n) { this.n = n; this.b = new Float32Array(n); this.w = 0; this.m = n - 1; /* v1.797 PERF: n is always a power of two, so & m replaces % n */ }
+  write(x) { this.b[this.w] = x; this.w = (this.w - 1) & this.m; }
+  read(d) { const i = Math.floor(d), f = d - i, m = this.m; const a = this.b[(this.w + i) & m], b = this.b[(this.w + i + 1) & m]; return a + (b - a) * f; }
+  readHermite(d) { const i = Math.floor(d), f = d - i, n = this.n, m = this.m, B = this.b, t = this.w + i + n;
+    const xm1 = B[(t - 1) & m], x0 = B[t & m], x1 = B[(t + 1) & m], x2 = B[(t + 2) & m];
     const c = (x1 - xm1) * 0.5, v = x0 - x1, w = c + v, a = w + v + (x2 - x0) * 0.5, bn = w + a; return (((a * f) - bn) * f + c) * f + x0; }
-  allpass(x, d, g) { d = Math.floor(d); const r = this.b[(this.w + d) % this.n]; const wv = x + g * r; this.write(wv); return -wv * g + r; }
+  allpass(x, d, g) { d = Math.floor(d); const r = this.b[(this.w + d) & this.m]; const wv = x + g * r; this.write(wv); return -wv * g + r; }
   reset() { this.b.fill(0); this.w = 0; }
 }
 
@@ -619,7 +619,17 @@ class HookVoice {
       /* v1.474 x - floor(x) is exactly x % 1 for x >= 0, without the slow float modulo */
       if (Ly.w === 'sq') { const y = this.age / SR * 0.7 + li * 0.3; Ly.pwN = (Ly.pw || 0.5) + (Ly.pwm || 0) * SINE[Math.floor((y - Math.floor(y)) * 4096)]; }
       const ku = HK_LIGHT ? Math.min(Ly.u, 2) : Ly.u, gn = g * Math.sqrt(Ly.u / ku); /* v1.748 L3: unison capped at 2, level made up */
-      for (let k = 0; k < Ly.u; k++) { if (k >= ku) { oi++; continue; } const x = this.osc(Ly, k, F[oi], oi++) * gn; L += x * Ly.pl[k]; R += x * Ly.pr[k]; } }
+      /* v1.797 PERF: the common waves run in their own loops (no per-oscillator call or wave test each sample); the maths is osc()'s */
+      const w = Ly.w, ph = this.ph, pl = Ly.pl, pr = Ly.pr;
+      if (w === 'saw') { for (let k = 0; k < ku; k++) { const i = oi + k, f = F[i]; let t = ph[i] + f; if (t >= 1) t -= 1; ph[i] = t; let v = 2 * t - 1;
+          if (t < f) { const x = t / f; v -= x + x - x * x - 1; } else if (t > 1 - f) { const x = (t - 1) / f; v -= x * x + x + x + 1; }
+          v *= gn; L += v * pl[k]; R += v * pr[k]; } }
+      else if (w === 'sq') { const pw = Ly.pwN; for (let k = 0; k < ku; k++) { const i = oi + k, f = F[i]; let t = ph[i] + f; if (t >= 1) t -= 1; ph[i] = t;
+          let v = t < pw ? 1 : -1; if (t < f) { const x = t / f; v += x + x - x * x - 1; } else if (t > 1 - f) { const x = (t - 1) / f; v += x * x + x + x + 1; }
+          let t2 = t + 1 - pw; if (t2 >= 1) t2 -= 1; if (t2 < f) { const x = t2 / f; v -= x + x - x * x - 1; } else if (t2 > 1 - f) { const x = (t2 - 1) / f; v -= x * x + x + x + 1; }
+          v = v * 0.8 * gn; L += v * pl[k]; R += v * pr[k]; } }
+      else for (let k = 0; k < ku; k++) { const x = this.osc(Ly, k, F[oi + k], oi + k) * gn; L += x * pl[k]; R += x * pr[k]; }
+      oi += Ly.u; }
     let ol, or;
     if (HK_LIGHT) ol = or = this.fl.run((L + R) * 0.5); /* v1.748 L3: the shared ladder runs the mono sum (the unison pan weights are symmetric, so the level holds) */
     else { ol = this.fl.run(L); or = this.fr.run(R); }
