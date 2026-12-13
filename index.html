@@ -23930,6 +23930,15 @@ ctx = new AC({ latencyHint: LAT_HINT });
 }
 ctx.resume().catch(() => {});
 }
+if (ensureAudio.sr && ensureAudio.sr !== ctx.sampleRate) {
+for (const k in KITS) delete KITS[k];
+for (const k in PKITS) delete PKITS[k];
+ksCache.clear();
+NOTE_CACHE.clear();
+NC_SEEN.clear();
+hit.lastD = hit.lastP = null;
+}
+ensureAudio.sr = ctx.sampleRate;
 const DC = (th, ra, kn, at, re) => {
 const c = ctx.createDynamicsCompressor();
 c.threshold.value = th;
@@ -25611,9 +25620,49 @@ const SEC_SPACE = { 2: [0.85, 0.9], 3: [0.85, 0.9], 5: [1.35, 1.1], 6: [1.1, 1.1
 
 const pcNear = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
 const kitName = () => S.kit || ERA[S.era].kit;
+const kitSr = () => (ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate);
+let KIT_FIR = null;
+const KIT_AIR = 0.065;
+function kitDown(x) {
+const H = 32;
+if (!KIT_FIR) {
+const fc = (2 * 17300) / 48000;
+KIT_FIR = [0, 1, 2].map(ph => {
+const t = new Float32Array(2 * H);
+let sum = 0;
+for (let k = 0; k < 2 * H; k++) {
+const d = k - H + 1 - ph / 3,
+a = Math.PI * fc * d,
+w = 0.42 + 0.5 * Math.cos((Math.PI * d) / H) + 0.08 * Math.cos((2 * Math.PI * d) / H);
+t[k] = fc * (d ? Math.sin(a) / a : 1) * w;
+sum += t[k];
+}
+return t.map(v => v / sum);
+});
+}
+const y = new Float32Array(Math.ceil((x.length * 3) / 4));
+for (let i = 0; i < y.length; i++) {
+const j = Math.floor((i * 4) / 3),
+t = KIT_FIR[(i * 4) % 3],
+from = j - H + 1;
+let v = 0;
+for (let k = Math.max(0, -from), K = Math.min(2 * H, x.length - from); k < K; k++) v += t[k] * x[from + k];
+y[i] = v;
+}
+const z = y.slice(),
+at = i => (i < 0 || i >= y.length ? 0 : y[i]);
+for (let i = 0; i < y.length; i++) z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2));
+return z;
+}
+function kitBuffer(data) {
+const d = ctx.sampleRate === kitSr() ? data : kitDown(data),
+b = ctx.createBuffer(1, d.length, ctx.sampleRate);
+b.getChannelData(0).set(d);
+return b;
+}
 const DSP = {
 lp(a, f) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 k = 1 - Math.exp((-2 * Math.PI * f) / sr);
 let y = 0;
 for (let i = 0; i < a.length; i++) {
@@ -25623,7 +25672,7 @@ a[i] = y;
 return a;
 },
 hp(a, f) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 k = 1 - Math.exp((-2 * Math.PI * f) / sr);
 let y = 0;
 for (let i = 0; i < a.length; i++) {
@@ -25633,7 +25682,7 @@ a[i] -= y;
 return a;
 },
 bp(a, f, q) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 w = (2 * Math.PI * f) / sr,
 al = Math.sin(w) / (2 * q),
 b0 = al,
@@ -25682,7 +25731,7 @@ for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
 return a;
 },
 metal(n, freqs) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 a = new Float32Array(n),
 ph = freqs.map(() => Math.random());
 for (let i = 0; i < n; i++) {
@@ -25697,12 +25746,12 @@ a[i] = x / freqs.length;
 return a;
 },
 env(a, fn) {
-const sr = ctx.sampleRate;
+const sr = kitSr();
 for (let i = 0; i < a.length; i++) a[i] *= fn(i / sr);
 return a;
 },
 tone(n, f0, f1, tau, shape) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 a = new Float32Array(n);
 let ph = 0;
 for (let i = 0; i < n; i++) {
@@ -25720,7 +25769,7 @@ for (const [p, g] of ps) for (let i = 0; i < p.length; i++) a[i] += p[i] * g;
 return a;
 },
 gate(a, len, room) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 n = a.length,
 out = new Float32Array(n),
 N = Math.floor(sr * len);
@@ -25911,7 +25960,7 @@ t: [1.2, 0.1]
 }
 };
 function renderKit(name) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 N = s => Math.floor(sr * s),
 K = {},
 key = S.key;
@@ -26314,9 +26363,7 @@ K.kick = o.subarray(0, Math.min(o.length, t0 + Math.round(6 * tc)));
 }
 const B = {};
 for (const k in K) {
-const b = ctx.createBuffer(1, K[k].length, sr);
-b.getChannelData(0).set(K[k]);
-B[k] = b;
+B[k] = kitBuffer(K[k]);
 }
 return B;
 }
@@ -27100,7 +27147,7 @@ M.strEcho.gain.setTargetAtTime(0, t + 0.2, 0.05);
 let TAMBS = null,
 tambI = 0;
 function renderTambs() {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 N = s => Math.floor(sr * s),
 out = { down: [], up: [] };
 for (const kind of ['down', 'up'])
@@ -27129,9 +27176,7 @@ a[i] = hp;
 }
 let pk = 0;
 for (const v of a) pk = Math.max(pk, Math.abs(v));
-const b = ctx.createBuffer(1, n, sr);
-b.getChannelData(0).set(a.map(v => (v / pk) * 0.8));
-out[kind].push(b);
+out[kind].push(kitBuffer(a.map(v => (v / pk) * 0.8)));
 }
 return out;
 }
@@ -33416,14 +33461,12 @@ if (PKITS[id]) return PKITS[id];
 const K = renderRng(id, () => renderPerc(n)),
 B = {};
 for (const k in K) {
-const b = ctx.createBuffer(1, K[k].length, ctx.sampleRate);
-b.getChannelData(0).set(K[k]);
-B[k] = b;
+B[k] = kitBuffer(K[k]);
 }
 return (PKITS[id] = B);
 }
 function renderPerc(name) {
-const sr = ctx.sampleRate,
+const sr = kitSr(),
 N = s => Math.floor(sr * s),
 f = m => 440 * Math.pow(2, (pcNear(S.key, m) - 69) / 12),
 K = {};

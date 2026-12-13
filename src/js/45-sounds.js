@@ -2357,14 +2357,12 @@ function percKitBy(n) {
   const K = renderRng(id, () => renderPerc(n)),
     B = {};
   for (const k in K) {
-    const b = ctx.createBuffer(1, K[k].length, ctx.sampleRate);
-    b.getChannelData(0).set(K[k]);
-    B[k] = b;
+    B[k] = kitBuffer(K[k]);
   }
   return (PKITS[id] = B);
 }
 function renderPerc(name) {
-  const sr = ctx.sampleRate,
+  const sr = kitSr(),
     N = s => Math.floor(sr * s),
     f = m => 440 * Math.pow(2, (pcNear(S.key, m) - 69) / 12),
     K = {};

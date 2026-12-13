@@ -161,6 +161,17 @@ function ensureAudio() {
     }
     ctx.resume().catch(() => {});
   }
+  /* v1.797 the engine's rate can differ now (LIGHT 36 kHz, exports 48 kHz): sounds built for one rate are built again for the other,
+     or an export would use LIGHT's drum kits (and LIGHT would play 48 kHz ones, losing top) */
+  if (ensureAudio.sr && ensureAudio.sr !== ctx.sampleRate) {
+    for (const k in KITS) delete KITS[k];
+    for (const k in PKITS) delete PKITS[k];
+    ksCache.clear();
+    NOTE_CACHE.clear();
+    NC_SEEN.clear();
+    hit.lastD = hit.lastP = null;
+  }
+  ensureAudio.sr = ctx.sampleRate;
   /* master: glue compressor, tape, then a limiter (M.comp) */
   const DC = (th, ra, kn, at, re) => {
     const c = ctx.createDynamicsCompressor();

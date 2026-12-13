@@ -3,9 +3,54 @@
    808: fully analogue recipes. 909: analogue drums, 6-bit cymbals. 707/727: 8-bit samples, gated room. */
 const pcNear = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
 const kitName = () => S.kit || ERA[S.era].kit;
+/* v1.797 LIGHT runs at 36 kHz, but hats and percussion built AT 36 kHz came out 3-9 dB different on top. So the drum sounds are still
+   built at 48 kHz and then converted down properly (windowed sinc; 36/48 = 3/4, so only 3 different filter phases) */
+const kitSr = () => (ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate);
+let KIT_FIR = null;
+const KIT_AIR = 0.065;
+function kitDown(x) {
+  const H = 32;
+  if (!KIT_FIR) {
+    const fc = (2 * 17300) / 48000;
+    KIT_FIR = [0, 1, 2].map(ph => {
+      const t = new Float32Array(2 * H);
+      let sum = 0;
+      for (let k = 0; k < 2 * H; k++) {
+        const d = k - H + 1 - ph / 3,
+          a = Math.PI * fc * d,
+          w = 0.42 + 0.5 * Math.cos((Math.PI * d) / H) + 0.08 * Math.cos((2 * Math.PI * d) / H);
+        t[k] = fc * (d ? Math.sin(a) / a : 1) * w;
+        sum += t[k];
+      }
+      return t.map(v => v / sum);
+    });
+  }
+  const y = new Float32Array(Math.ceil((x.length * 3) / 4));
+  for (let i = 0; i < y.length; i++) {
+    const j = Math.floor((i * 4) / 3),
+      t = KIT_FIR[(i * 4) % 3],
+      from = j - H + 1;
+    let v = 0;
+    for (let k = Math.max(0, -from), K = Math.min(2 * H, x.length - from); k < K; k++) v += t[k] * x[from + k];
+    y[i] = v;
+  }
+  /* make up what the engine loses on top at 36 kHz (Chrome's low-passes lift less near the edge, and hits played a touch faster or slower
+     lose more): about +2 dB at 9 kHz and +4 dB at 12 kHz, next to nothing below 5 kHz. Measured against the 48 kHz engine */
+  const z = y.slice(),
+    at = i => (i < 0 || i >= y.length ? 0 : y[i]);
+  for (let i = 0; i < y.length; i++) z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2));
+  return z;
+}
+/* a drum sound made at kitSr() as a buffer at the engine's own rate */
+function kitBuffer(data) {
+  const d = ctx.sampleRate === kitSr() ? data : kitDown(data),
+    b = ctx.createBuffer(1, d.length, ctx.sampleRate);
+  b.getChannelData(0).set(d);
+  return b;
+}
 const DSP = {
   lp(a, f) {
-    const sr = ctx.sampleRate,
+    const sr = kitSr(),
       k = 1 - Math.exp((-2 * Math.PI * f) / sr);
     let y = 0;
     for (let i = 0; i < a.length; i++) {
@@ -15,7 +60,7 @@ const DSP = {
     return a;
   },
   hp(a, f) {
-    const sr = ctx.sampleRate,
+    const sr = kitSr(),
       k = 1 - Math.exp((-2 * Math.PI * f) / sr);
     let y = 0;
     for (let i = 0; i < a.length; i++) {
@@ -25,7 +70,7 @@ const DSP = {
     return a;
   },
   bp(a, f, q) {
-    const sr = ctx.sampleRate,
+    const sr = kitSr(),
       w = (2 * Math.PI * f) / sr,
       al = Math.sin(w) / (2 * q),
       b0 = al,
@@ -74,7 +119,7 @@ const DSP = {
     return a;
   },
   metal(n, freqs) {
-    const sr = ctx.sampleRate,
+    const sr = kitSr(),
       a = new Float32Array(n),
       ph = freqs.map(() => Math.random());
     for (let i = 0; i < n; i++) {
@@ -89,12 +134,12 @@ const DSP = {
     return a;
   },
   env(a, fn) {
-    const sr = ctx.sampleRate;
+    const sr = kitSr();
     for (let i = 0; i < a.length; i++) a[i] *= fn(i / sr);
     return a;
   },
   tone(n, f0, f1, tau, shape) {
-    const sr = ctx.sampleRate,
+    const sr = kitSr(),
       a = new Float32Array(n);
     let ph = 0;
     for (let i = 0; i < n; i++) {
@@ -112,7 +157,7 @@ const DSP = {
     return a;
   },
   gate(a, len, room) {
-    const sr = ctx.sampleRate,
+    const sr = kitSr(),
       n = a.length,
       out = new Float32Array(n),
       N = Math.floor(sr * len);
@@ -308,7 +353,7 @@ const KITX = {
   }
 };
 function renderKit(name) {
-  const sr = ctx.sampleRate,
+  const sr = kitSr(),
     N = s => Math.floor(sr * s),
     K = {},
     key = S.key;
@@ -715,9 +760,7 @@ function renderKit(name) {
   }
   const B = {};
   for (const k in K) {
-    const b = ctx.createBuffer(1, K[k].length, sr);
-    b.getChannelData(0).set(K[k]);
-    B[k] = b;
+    B[k] = kitBuffer(K[k]);
   }
   return B;
 }
@@ -1566,7 +1609,7 @@ function stringStab(t, ci, nn, ec) {
 let TAMBS = null,
   tambI = 0;
 function renderTambs() {
-  const sr = ctx.sampleRate,
+  const sr = kitSr(),
     N = s => Math.floor(sr * s),
     out = { down: [], up: [] };
   for (const kind of ['down', 'up'])
@@ -1595,9 +1638,7 @@ function renderTambs() {
       }
       let pk = 0;
       for (const v of a) pk = Math.max(pk, Math.abs(v));
-      const b = ctx.createBuffer(1, n, sr);
-      b.getChannelData(0).set(a.map(v => (v / pk) * 0.8));
-      out[kind].push(b);
+      out[kind].push(kitBuffer(a.map(v => (v / pk) * 0.8)));
     }
   return out;
 }
