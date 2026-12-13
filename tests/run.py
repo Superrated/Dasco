@@ -948,6 +948,58 @@ async def daw_handover_pack(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def export_lead_sheet(b, url):
+    """v1.795 EXPORT LEAD SHEET: a pack whose recorded notes hold a hook or a bass line carries
+    <prefix>-leadsheet.musicxml — a valid MusicXML score with the hook and bass staves, the
+    sequencer's chord symbols (root + kind), the tempo, the key signature, loop repeat signs
+    (song packs: section names as rehearsal marks instead), notes on the 16th grid with ties
+    across bar lines, every recorded note counted; no hook and no bass, no lead sheet."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(1200);
+      S.bpm=120;S.key=9;S.scale='aeolian';S.loopName='Score Test';
+      const fake={file:n=>fileOf(n,new Uint8Array(64)),blob:new Blob([new Uint8Array(64)]),size:1000,pk:.5,sq:1,nn:100};
+      const o={};const sd=.125;
+      const ev=[['lead',0,69,sd*4,.9],['lead',0,72,sd*4,.9],['lead',sd*6+.01,76,sd*14,.9],['lead',sd*32,74,sd*2,.9],
+        ['bass',0,33,sd*2,.9],['bass',sd*8,45,sd*2,.9],['bass',sd*16,38,sd*4,.9]];
+      MREC={ev,marks:[],chords:[[0,0,[],'Am7'],[2,0,[],'Am7'],[4,0,[],'Fmaj7'],[6,0,[],'G']]};
+      window.exportDone=zip=>{o.loop={zip}};
+      await exportPack([['mix',fake],['drums',fake]],0,16,'loop');
+      o.st=EXP_SCORE;
+      const z=readZip(await o.loop.zip.arrayBuffer());o.ents=Object.keys(z);
+      const name=o.ents.find(n=>n.endsWith('-leadsheet.musicxml'));o.name=name;
+      if(name){const x=new TextDecoder().decode(z[name]);o.len=x.length;const d=new DOMParser().parseFromString(x,'application/xml');
+        o.err=!!d.querySelector('parsererror');o.parts=[...d.querySelectorAll('score-part part-name')].map(e=>e.textContent);
+        o.measures=d.querySelectorAll('part')[0].querySelectorAll('measure').length;
+        o.harm=[...d.querySelectorAll('harmony')].map(h=>h.querySelector('root-step').textContent+(h.querySelector('root-alter')?.textContent||'')+':'+h.querySelector('kind').textContent+':'+h.querySelector('kind').getAttribute('text'));
+        o.fifths=d.querySelector('key fifths').textContent;o.tempo=d.querySelector('sound').getAttribute('tempo');
+        o.repeat=d.querySelectorAll('repeat').length;o.ties=d.querySelectorAll('tie[type="start"]').length;
+        o.bad=[...d.querySelectorAll('part')].map(p=>[...p.querySelectorAll('measure')].map(m=>{let t=0;for(const n of m.querySelectorAll('note')){if(n.querySelector('chord'))continue;t+=+n.querySelector('duration').textContent}return t}).filter(t=>t!==16).length);}
+      o.info=new TextDecoder().decode(z['info.txt']);o.readme=new TextDecoder().decode(z['README.txt']);
+      MREC={ev,marks:[[0,'INTRO'],[8,'HOOK']],chords:[[0,0,[],'Am7']]};
+      window.exportDone=zip=>{o.song={zip}};
+      await exportPack([['mix',fake]],0,16,'song');
+      const z2=readZip(await o.song.zip.arrayBuffer());const n2=Object.keys(z2).find(n=>n.endsWith('-leadsheet.musicxml'));
+      const x2=new TextDecoder().decode(z2[n2]);o.reh=[...new DOMParser().parseFromString(x2,'application/xml').querySelectorAll('rehearsal')].map(e=>e.textContent);o.songRepeat=x2.includes('<repeat');
+      MREC={ev:[['chank',0,64,.1,.9]],marks:[],chords:[]};
+      window.exportDone=zip=>{o.none={zip}};
+      await exportPack([['mix',fake]],0,16,'loop');
+      o.noneEnts=Object.keys(readZip(await o.none.zip.arrayBuffer()));o.noneSt=EXP_SCORE;
+      return o}''')
+    check(r['name'] and not r['err'], f"lead sheet in the pack and valid XML: {r['ents']}")
+    check(r['parts'] == ['Hook', 'Bass'] and r['measures'] == 8, f"two staves, 8 bars: {r['parts']} {r['measures']}")
+    check(r['bad'] == [0, 0], f"every bar adds up to 4/4 on both staves: {r['bad']}")
+    check(r['harm'] == ['A:minor-seventh:m7', 'F:major-seventh:maj7', 'G:major:'], f"chord symbols, repeats folded: {r['harm']}")
+    check(r['fifths'] == '0' and r['tempo'] == '120', f"A minor = no sharps/flats, tempo 120: {r['fifths']} {r['tempo']}")
+    check(r['repeat'] == 4 and r['ties'] >= 1, f"loop repeat signs (2 per staff) and a tie across the bar line: {r['repeat']} ties {r['ties']}")
+    st = r['st']
+    check(st and st['notes'] == 7 and st['dropped'] == 0 and st['snapped'] >= 1 and st['chords'] == 3, f"stats: {st}")
+    check('leadsheet.musicxml' in r['info'] and 'READ IT AS A SCORE' in r['readme'], "info.txt and README name the lead sheet")
+    check(r['reh'] == ['INTRO', 'HOOK'] and not r['songRepeat'], f"song: section names as rehearsal marks, no repeats: {r['reh']}")
+    check(not any(n.endswith('leadsheet.musicxml') for n in r['noneEnts']) and r['noneSt'] is None, f"no hook, no bass: no lead sheet {r['noneEnts']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def export_tabs(b, url):
     """v1.781 EXPORT TABS: a pack whose recorded notes hold bass + guitar carries tabs.pdf and
     tabs.txt — the sequencer's own chord names on the bars, the guitar's muted chops as x, the

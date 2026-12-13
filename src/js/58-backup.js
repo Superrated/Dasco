@@ -957,6 +957,7 @@ function exportAllAsk() {
    so they never point at files the pack does not hold. The wording follows what is actually in the pack. */
 let EXP_PACK_STEMS = true;
 let EXP_TABS = null; /* v1.781 the last pack's tab stats {notes, revoiced, dropped}, for the covering test */
+let EXP_SCORE = null; /* v1.795 the last pack's lead sheet stats {notes, snapped, cut, dropped, chords, parts} */
 async function exportPack(taps, t0, len, kind) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   const ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
@@ -1019,6 +1020,15 @@ async function exportPack(taps, t0, len, kind) {
     quiet(e);
   }
   EXP_TABS = tabs ? tabs.stats : null;
+  /* v1.795 the lead sheet (58c-score.js): the hook + bass + chord symbols as MusicXML — like the
+     tabs, an addition that never blocks the pack */
+  let score = null;
+  try {
+    score = makeLeadSheet(ev, chords, marks, t0, bars, barLen, kind);
+  } catch (e) {
+    quiet(e);
+  }
+  EXP_SCORE = score ? score.stats : null;
   const info =
     'Disco Dasco ' +
     VERSION +
@@ -1046,6 +1056,7 @@ async function exportPack(taps, t0, len, kind) {
     P +
     '.mid holds the tempo, the key, a marker at every section and a chord guide track.' +
     (tabs ? ' tabs.pdf prints the bass and guitar parts as tablature (tabs.txt is the same as plain text).' : '') +
+    (score ? ' ' + P + '-leadsheet.musicxml is the hook and bass as a score with the chord symbols (open it in MuseScore, Dorico, Sibelius or Logic).' : '') +
     secList +
     '\n' +
     (SMP && SMP.credit && !SMP.credit.file ? '\nSample: ' + creditFull(SMP.credit) + '\n' : '');
@@ -1081,6 +1092,7 @@ async function exportPack(taps, t0, len, kind) {
   if (als) files.push(als);
   files.push(fileOf(P + '.mid', mid), fileOf('info.txt', enc.encode(info)));
   if (tabs) files.push(fileOf('tabs.pdf', tabs.pdf), fileOf('tabs.txt', enc.encode(tabs.txt)));
+  if (score) files.push(fileOf(P + '-leadsheet.musicxml', enc.encode(score.xml)));
   const readme =
     'Disco Dasco export — ' +
     P +
@@ -1139,6 +1151,14 @@ async function exportPack(taps, t0, len, kind) {
         'and tabs.txt holds the same tabs as plain text. The fingering is worked out for a real bass ' +
         'and guitar in standard tuning; where the synth plays a voicing no guitar can reach, that ' +
         'note sits an octave lower in the tab.\n\n'
+      : '') +
+    (score
+      ? 'READ IT AS A SCORE\n' +
+        P +
+        '-leadsheet.musicxml is a lead sheet: the hook on top with the chord symbols over it, the bass ' +
+        'line below, the tempo, the key and the section names. Open it in MuseScore (free), Dorico, ' +
+        'Sibelius, Finale or Logic to read, print or edit it. The notes sit on the 16th grid; the swing ' +
+        'and the human feel are in the audio and the MIDI.\n\n'
       : '') +
     P +
     '-mix.wav is the finished mix.\n';

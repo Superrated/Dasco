@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.787 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.795 on main** (2026-12-13). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -163,6 +163,14 @@ raw reports in `tools/card-sweep/`). It ends with Wim's EAR LIST — 13 hook,
 8 bass, 2 strings suspects incl. 2 duplicate pairs — for Knipoog to render
 and play to Wim (one neutral groove per card, keep/maybe/drop; drops go on
 the `*_SKIP` lists). Keys and guitar have no reliable automatic suspects.
+
+**v1.795 — score export (Claude):** DAW packs now carry
+`<prefix>-leadsheet.musicxml` (hook + bass + chord symbols, tempo, key,
+loop repeats / song sections) next to the tabs; `58c-score.js`, test
+`export_lead_sheet`. MusicXML instead of Verovio on purpose: no extra weight
+for the offline app; a PDF is the follow-up (song-mode to-do).
+`fast_export_matches_real_time` is flaky on this 2-core machine (hook stem
+±3 dB between runs, with and without this change).
 
 **Measurement done by Claude (2026-12-13 19:45), for Knipoog to act on:**
 - `tools/taste-check/` — a taste check for what the clash count misses
