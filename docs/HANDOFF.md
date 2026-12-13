@@ -72,6 +72,11 @@ re-proposes something already decided.
 
 ## Who does what
 
+**Change 2026-12-13 15:36 (Wim):** the musical engine (dealing, pattern
+generation, hook rules, phrase endings) moves to **Claude**, working with
+Wim. Knipoog: please don't start engine work; UI and the rest of your
+lane stand. The entries below are otherwise unchanged.
+
 Two workforces share this repo. One owner per item; no simultaneous
 pushes; whoever ships updates this handoff and the relevant
 `docs/todo/` list in the same push.
