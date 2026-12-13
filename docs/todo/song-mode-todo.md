@@ -90,6 +90,14 @@
   average, transients don't yank it), a thin tick holds the true peak for ~1 s, then lets go. Scale
   -30..+3, gold running into red at the top. The number stays the BS.1770 integral. Verified live:
   bars track the playing song, no page errors. Live label not tested
+- [x] MASTER slider explanations + group colours v1.803 (Wim: "Each slider needs a small explanation —
+  nobody will know what new york does. Make it less yellow and colour group different sections"): every
+  slider now carries a one-line explanation under it (NEW YORK: "Squashed band underneath", PUMP: "Dips
+  under every kick", WARMTH: "Warm low-mids, no mud", ...), written from what each stage actually does in
+  40-audio.js. Each group wears its own colour from the palette — LEVEL gold, TONE orange, SPACE cyan,
+  TEXTURE pink — on its title, the slider names and the slider accents (a --gc variable set per group);
+  gold now belongs to LEVEL and the meter only. Fits without scrolling at 390x844 and 360x640, help lines
+  unclipped at both. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold

@@ -8708,7 +8708,7 @@ button.on {
 }
 .msttop b {
   letter-spacing: 0.06em;
-  color: var(--gold);
+  color: var(--gc, var(--gold));
 }
 .mstval {
   color: var(--dim);
@@ -8718,7 +8718,7 @@ button.on {
 .mstcell input[type='range'] {
   width: 100%;
   height: 32px;
-  accent-color: var(--gold);
+  accent-color: var(--gc, var(--gold));
 }
 .mstfoot {
   display: flex;
@@ -10089,9 +10089,17 @@ header #bMenu {
   overflow: hidden;
 }
 .mstgh b {
-  color: var(--gold);
+  color: var(--gc, var(--gold));
   font-size: var(--t-s);
   letter-spacing: 0.1em;
+}
+.msthelp {
+  font-size: 10.5px;
+  line-height: 1.15;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mstgh span {
   color: var(--dim);
