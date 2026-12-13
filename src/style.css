@@ -10048,3 +10048,25 @@ header #bMenu {
   flex: 1;
   justify-content: space-around;
 }
+
+/* ===== v1.800 MASTER METER + MIX LAB (Wim) ===== */
+.mstmeter {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: 8px 12px;
+  margin: 2px 0;
+}
+.mstmeter b {
+  font-size: 22px;
+  color: var(--gold);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.mstmeter span {
+  font-size: var(--t-s);
+  color: var(--dim);
+}

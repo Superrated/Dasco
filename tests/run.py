@@ -748,12 +748,14 @@ async def master_own_page(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();S.mode='track';buildBlocks();enterTrack();await w(200);
       document.querySelector('#songTabs [data-v="mst"]').click();await w(250);const v=$('#songView');const o={tab:!!document.querySelector('#songTabs [data-v="mst"]'),
-      tabOn:document.querySelector('#songTabs [data-v="mst"]').classList.contains('on'),sliders:v.querySelectorAll('.mstboard input[type=range]').length,
+      tabOn:document.querySelector('#songTabs [data-v="mst"]').classList.contains('on'),sliders:v.querySelectorAll('.mstboard .mstgrid input[type=range]').length,
+      meter:!!v.querySelector('.mstmeter'),labNames:[...v.querySelectorAll('.mstboard .mstcell b')].map(x=>x.textContent).join(','),
       noBoard:!v.querySelector('.mxboard'),fit:document.scrollingElement.scrollHeight<=innerHeight+1};
       document.querySelector('#songTabs [data-v="mix"]').click();await w(250);o.mixBoard=!!v.querySelector('.mxboard');o.mixNoMaster=!v.querySelector('.mstboard');
       o.mixFoot=!!v.querySelector('.dgbtn');S.mode='walk';refresh();return o}''')
     check(r['tab'] and r['tabOn'], f"MASTER tab exists and selects: {r}")
-    check(r['sliders'] == 7 and r['noBoard'], f"MASTER page: the 7 whole-track sliders, no mixer: {r}")
+    check(r['sliders'] == 11 and r['noBoard'], f"MASTER page: 7 master + 4 MIX LAB sliders, no mixer: {r}")
+    check(r['meter'] and 'NEW YORK' in r['labNames'] and 'TAPE BUMP' in r['labNames'], f"LUFS meter + the four lab tricks present: {r}")
     check(r['mixBoard'] and r['mixNoMaster'] and r['mixFoot'], f"MIX keeps the board + foot row, loses the master: {r}")
     check(r['fit'], f"MASTER page fits without scrolling: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')

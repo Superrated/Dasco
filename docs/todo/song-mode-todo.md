@@ -68,6 +68,15 @@
   their screen — the master grid and the song mixer rows spread over the full height instead of leaving a
   dead slab. Five tabs fit at 360px (they step down to 12px under 400px wide, no truncation). New test
   master_own_page; covering tests green. Live label not tested
+- [x] MASTER grows: LUFS meter + MIX LAB sliders v1.800 (Wim: "Needs a lufs meter. Add some more sliders:
+  there was this dev page with parallel compression and 3 other things"): the meter is the export's own
+  BS.1770 measurement (loudNew/loudPush/loudDone) fed live from a tap on the final output (M.out) — it
+  integrates while the song plays, shows integrated LUFS + true peak, freezes at the final value on stop,
+  and a fresh play starts a fresh measurement. The four MIX LAB tricks (NEW YORK parallel compression,
+  WARMTH, ROOM, TAPE BUMP) are sliders on the page in the master grid's own style, writing the same
+  dd_mixlab storage through mixLabApply — the dev sheet still works, one owner; touching a slider ends the
+  sheet's A/B off. 11 sliders + meter fit one screen at 390x844 and 360x640. Meter verified live in the
+  harness (reads LUFS/TP while a song plays). Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold

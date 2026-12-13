@@ -681,7 +681,8 @@ function masterBoard() {
   const wrap = el('div', 'mstboard');
   wrap.append(
     el('p', 'mxlab', 'THE WHOLE TRACK'),
-    el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.')
+    el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.'),
+    mstMeterRow()
   );
   const grid = el('div', 'mstgrid');
   MST_SLIDERS.forEach(([k, lab, fmt, def]) => {
@@ -722,7 +723,108 @@ function masterBoard() {
     grid.append(c);
   });
   wrap.append(grid);
+  /* v1.800 the MIX LAB moves in (Wim: "there was this dev page with parallel compression
+     and 3 other things"): the four fattening tricks as sliders on this page, same
+     dd_mixlab storage and mixLabApply path as the dev sheet — one owner */
+  wrap.append(
+    el('p', 'mxlab', 'MIX LAB'),
+    el('p', 'mstsay', 'The four fattening tricks. They work while the song plays.')
+  );
+  const lab = el('div', 'mstgrid');
+  MIXLAB.forEach(([k, lab_name, def, mx, fmt]) => {
+    const o = mixLabGet(),
+      c = el('label', 'mstcell'),
+      top = el('span', 'msttop'),
+      val = el('span', 'mstval', fmt(o[k] ?? def)),
+      i = el('input');
+    i.type = 'range';
+    i.min = 0;
+    i.max = mx;
+    i.step = mx / 200;
+    i.value = o[k] ?? def;
+    i.setAttribute('aria-label', lab_name);
+    const put = v => {
+      const oo = mixLabGet();
+      oo[k] = v;
+      delete oo.off; /* touching a slider ends the lab sheet's A/B off */
+      try {
+        localStorage.setItem('dd_mixlab', JSON.stringify(oo));
+      } catch (e) {
+        quiet(e);
+      }
+      mixLabApply();
+    };
+    i.addEventListener('input', () => {
+      ensureAudio();
+      put(+i.value);
+      val.textContent = fmt(+i.value);
+    });
+    i.addEventListener('dblclick', () => {
+      i.value = def;
+      put(def);
+      val.textContent = fmt(def);
+    });
+    top.append(el('b', '', lab_name), val);
+    c.append(top, i);
+    lab.append(c);
+  });
+  wrap.append(lab);
   return wrap;
+}
+/* v1.800 LUFS METER (Wim): the export's own BS.1770 measurement (loudNew/loudPush/loudDone,
+   58-backup) fed live from a tap on the final output (M.out, post-limiter post-fade) — the number on this page is the
+   number the export prints. It integrates while the song plays and freezes at the final
+   value when it stops; pressing play again starts a fresh measurement. */
+let MSTL = { st: null, wasPlaying: false };
+function lufsTap() {
+  if (MSTL.proc || !ctx || !M.out || !ctx.createScriptProcessor) return;
+  try {
+    const proc = ctx.createScriptProcessor(4096, 2, 2),
+      zero = ctx.createGain();
+    zero.gain.value = 0;
+    proc.onaudioprocess = e => {
+      if (!S.playing) return;
+      if (!MSTL.st) MSTL.st = loudNew(ctx.sampleRate);
+      loudPush(MSTL.st, e.inputBuffer.getChannelData(0), e.inputBuffer.getChannelData(1));
+    };
+    M.out.connect(proc);
+    proc.connect(zero);
+    zero.connect(ctx.destination);
+    MSTL.proc = proc;
+  } catch (e) {
+    quiet(e);
+  }
+}
+function mstMeterRow() {
+  lufsTap();
+  const row = el('div', 'mstmeter'),
+    big = el('b', '', '— LUFS'),
+    sub = el('span', '', 'press play — the meter reads the song as it plays');
+  row.append(big, sub);
+  let seen = false;
+  const tick = () => {
+    if (document.contains(row)) seen = true;
+    else if (seen) {
+      clearInterval(iv);
+      return;
+    }
+    if (S.playing && !MSTL.wasPlaying) MSTL.st = null; /* a fresh play, a fresh measurement */
+    MSTL.wasPlaying = !!S.playing;
+    if (MSTL.st) {
+      const d = loudDone(MSTL.st);
+      if (isFinite(d.lufs)) {
+        big.textContent = d.lufs.toFixed(1) + ' LUFS';
+        sub.textContent =
+          'true peak ' + (isFinite(d.tp) ? (20 * Math.log10(Math.max(d.tp, 1e-6))).toFixed(1) : '—') + ' dB' + (S.playing ? ' · measuring…' : ' · final');
+      } else {
+        big.textContent = '— LUFS';
+        sub.textContent = 'measuring…';
+      }
+    }
+  };
+  const iv = setInterval(tick, 500);
+  tick();
+  return row;
 }
 function mst(k) {
   const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };
