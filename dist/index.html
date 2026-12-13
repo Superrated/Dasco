@@ -10660,7 +10660,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.772';
+const VERSION = '1.773';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -30082,6 +30082,8 @@ return false;
 }
 const st = wiz.steps[wiz.step];
 wizSetRole(i, st.role);
+S.vox[i].name = { sing: 'LEAD', answer: 'ANSWER', chant: 'CHANT', spoken: 'SPOKEN' }[st.kind];
+if (st.kind === 'chant' || st.kind === 'spoken') S.vox[i].fix = false;
 wiz.got.push(st);
 wiz.step++;
 if (wiz.step >= wiz.steps.length) wizFinish();
