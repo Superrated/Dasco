@@ -90,6 +90,28 @@
   average, transients don't yank it), a thin tick holds the true peak for ~1 s, then lets go. Scale
   -30..+3, gold running into red at the top. The number stays the BS.1770 integral. Verified live:
   bars track the playing song, no page errors. Live label not tested
+- [x] MASTER slider explanations + group colours v1.803 (Wim: "Each slider needs a small explanation —
+  nobody will know what new york does. Make it less yellow and colour group different sections"): every
+  slider now carries a one-line explanation under it (NEW YORK: "Squashed band underneath", PUMP: "Dips
+  under every kick", WARMTH: "Warm low-mids, no mud", ...), written from what each stage actually does in
+  40-audio.js. Each group wears its own colour from the palette — LEVEL gold, TONE orange, SPACE cyan,
+  TEXTURE pink — on its title, the slider names and the slider accents (a --gc variable set per group);
+  gold now belongs to LEVEL and the meter only. Fits without scrolling at 390x844 and 360x640, help lines
+  unclipped at both. Live label not tested
+- [x] MASTER faders v1.804 (Wim: "the spacing and alignment can be better. Bigger faders are needed"):
+  the master sliders are now real faders — a 32px cap with a reading line in the group colour, a thick
+  track that fills in the group colour up to the cap (a --v variable the cell builder keeps in step with
+  the value, drag-verified), the centre notch drawn into the track itself. Alignment: cell content
+  centres in its row, group headers carry a hairline in their colour, and a group's lone last fader
+  (PUMP / TAPE BUMP / VINTAGE) spans the full row on the tall layout instead of leaving a hole. Fits
+  without scrolling at both phone sizes; tests green. Live label not tested
+- [x] MASTER full-width faders, style reverted v1.805 (Wim: "all faders need to be full window width.
+  Fader style revert back"): the v1.804 fader styling is fully reverted (plain sliders, group colour as
+  the accent, centre notch now a tick behind the track) and the page is one column — every fader spans
+  the full window width as a strip: name + explanation on the left, the fader filling the middle, the
+  value at the right. Group headers size to their line; the eleven faders share the rest. Short phones
+  compress the strips (24px inputs, smaller meter, the page say line steps aside) so all eleven still
+  fit 360x640 without scrolling. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold

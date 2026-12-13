@@ -687,9 +687,22 @@ function masterBoard() {
     el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.'),
     mstMeterRow()
   );
+  const HELP = {
+    LOUDNESS: 'Level into the limiter',
+    'NEW YORK': 'Squashed band underneath',
+    PUMP: 'Dips under every kick',
+    BASS: 'Low-end weight',
+    AIR: 'Top-end sparkle',
+    'TAPE BUMP': 'Tape bump near 95 Hz',
+    WIDTH: 'Stereo spread',
+    ROOM: 'Short room reflections',
+    WARMTH: 'Warm low-mids, no mud',
+    GRIT: 'Tape saturation crunch',
+    VINTAGE: 'Vinyl crackle and age'
+  };
   const cell = (lab, fmt, get, set, def, centre) => {
     const c = el('label', 'mstcell' + (centre ? ' centre' : '')),
-      top = el('span', 'msttop'),
+      labels = el('span', 'mstlabels'),
       val = el('span', 'mstval', fmt(get())),
       i = el('input');
     i.type = 'range';
@@ -711,8 +724,8 @@ function masterBoard() {
       set(def);
       val.textContent = fmt(def);
     });
-    top.append(el('b', '', lab), val);
-    c.append(top, i);
+    labels.append(el('b', '', lab), el('small', 'msthelp', HELP[lab] || ''));
+    c.append(labels, i, val);
     return c;
   };
   const mstCell = ([k, lab, fmt, def]) =>
@@ -749,15 +762,17 @@ function masterBoard() {
   const M = Object.fromEntries(MST_SLIDERS.map(s => [s[0], s])),
     L = Object.fromEntries(MIXLAB.map(s => [s[0], s])),
     groups = [
-      ['LEVEL', 'How loud and dense the song feels.', [mstCell(M.loud), labCell(L.ny), mstCell(M.pump)]],
-      ['TONE', 'Low end, top end, and the low tape bump.', [mstCell(M.bass), mstCell(M.air), labCell(L.tape)]],
-      ['SPACE', 'How wide it spreads, and the room it sits in.', [mstCell(M.width), labCell(L.room)]],
-      ['TEXTURE', 'Warmth, tape grit and vinyl age.', [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]]
+      ['LEVEL', 'var(--gold)', 'How loud and dense the song feels.', [mstCell(M.loud), labCell(L.ny), mstCell(M.pump)]],
+      ['TONE', 'var(--orange)', 'Low end, top end, and the low tape bump.', [mstCell(M.bass), mstCell(M.air), labCell(L.tape)]],
+      ['SPACE', 'var(--cyan)', 'How wide it spreads, and the room it sits in.', [mstCell(M.width), labCell(L.room)]],
+      ['TEXTURE', 'var(--pink)', 'Warmth, tape grit and vinyl age.', [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]]
     ];
   const grid = el('div', 'mstgrid');
-  groups.forEach(([name, help, cells]) => {
+  groups.forEach(([name, colour, help, cells]) => {
     const h = el('p', 'mstgh');
+    h.style.setProperty('--gc', colour);
     h.append(el('b', '', name), el('span', '', help));
+    cells.forEach(c => c.style.setProperty('--gc', colour));
     grid.append(h, ...cells);
   });
   wrap.append(grid);

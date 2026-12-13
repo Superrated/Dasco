@@ -8708,7 +8708,7 @@ button.on {
 }
 .msttop b {
   letter-spacing: 0.06em;
-  color: var(--gold);
+  color: var(--gc, var(--gold));
 }
 .mstval {
   color: var(--dim);
@@ -8718,7 +8718,7 @@ button.on {
 .mstcell input[type='range'] {
   width: 100%;
   height: 32px;
-  accent-color: var(--gold);
+  accent-color: var(--gc, var(--gold));
 }
 .mstfoot {
   display: flex;
@@ -10089,9 +10089,17 @@ header #bMenu {
   overflow: hidden;
 }
 .mstgh b {
-  color: var(--gold);
+  color: var(--gc, var(--gold));
   font-size: var(--t-s);
   letter-spacing: 0.1em;
+}
+.msthelp {
+  font-size: 10.5px;
+  line-height: 1.15;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mstgh span {
   color: var(--dim);
@@ -10153,4 +10161,75 @@ header #bMenu {
   width: 2px;
   background: var(--ink);
   left: 0;
+}
+
+/* ===== v1.805 MASTER FULL-WIDTH (Wim: all faders full window width, fader
+   style reverted) =====
+   One column: every fader spans the window. Each cell is a strip — name and
+   its explanation on the left, the fader (back to the plain slider with the
+   group colour as its accent) filling the middle, the value at the right.
+   Group headers size to their line; the eleven faders share what is left. */
+.mstgrid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows:
+    auto repeat(3, minmax(0, 1fr))
+    auto repeat(3, minmax(0, 1fr))
+    auto repeat(2, minmax(0, 1fr))
+    auto repeat(3, minmax(0, 1fr));
+  gap: 2px 0;
+}
+.mstcell {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.mstlabels {
+  flex: 0 0 118px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.mstlabels b {
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  color: var(--gc, var(--gold));
+  white-space: nowrap;
+}
+.mstcell input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--gc, var(--gold));
+}
+.mstcell .mstval {
+  flex: 0 0 48px;
+  text-align: right;
+}
+.mstcell.centre::after {
+  display: none;
+}
+.mstcell.centre input[type='range'] {
+  background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(243, 230, 208, 0.5) calc(50% - 1px), rgba(243, 230, 208, 0.5) calc(50% + 1px), transparent calc(50% + 1px))
+    center / 2px 16px no-repeat;
+}
+.mstgh {
+  align-self: center;
+  border-bottom: 1px solid color-mix(in srgb, var(--gc, var(--gold)) 35%, transparent);
+  padding-bottom: 3px;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  /* the full-width master still fits a short phone: slimmer strips, the
+     page's own say line steps aside (the group helpers stay) */
+  .mstcell input[type='range'] {
+    height: 24px;
+  }
+  .msthelp {
+    font-size: 10px;
+  }
+  .mstmeter {
+    padding: 5px 10px;
+  }
+  .mstsay {
+    display: none;
+  }
 }
