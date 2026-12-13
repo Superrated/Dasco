@@ -157,6 +157,13 @@ diagnosed the one failing test, and shipped it. What landed:
 - RENDER 50: keep as a "did we break anything" net, not as the judge of
   "better" (notes only, first card only, 8-bar loops, misses taste).
 
+**Claimed by Claude (Wim, 2026-12-13 18:42): the card review** — items 1
+and 2 below (bassline cards vs the corpus; the hook card sweep + Wim's
+ear pass), widened to every melodic library (keys, bass, hook, strings,
+guitar; drums/perc later). Pass 1 is an automatic sweep that only flags
+suspects (no app change); pass 2 is Wim by ear in chat. Results become
+`*_SKIP` entries, shipped by Claude. Knipoog: please leave these two.
+
 **Queued by Wim, not started (in this order):**
 1. Bassline cards vs the corpus (bass numbers are trustworthy: main-bar
    density, octave jumps, approaches) — flag outlier cards.
