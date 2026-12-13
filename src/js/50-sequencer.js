@@ -1187,7 +1187,10 @@ function breakMel(x) {
    root, never held, so it cannot rub. Seeded by the card (rs) and the bar's place in the phrase — the same bar
    gets the same approach every pass. A line you wrote yourself is never touched (FIX NOTES rule), a bar the card
    already walks or approaches is left alone, and the verse-B vamp, the bass lock and BASS ANSWER keep their bars */
-/* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = no generated approaches, the pre-batch bass */
+/* TODAY lines-item guard (48b-tonight.js, reset by tnResetAB): true while a bassline
+   item judges a written line, so generated approaches never decorate the line under
+   judgement. (The old appr-bass A/B item is decided and gone since the verdicts
+   batch; approaches themselves are simply how the app plays.) */
 let APPR_OFF = false;
 /* the takeover decision alone, with no note played: shadowMat (47-groove.js) asks the
    same question at generation time, so the materialised shadow hook and the live bass
@@ -1342,15 +1345,14 @@ const PLAY = {
       if (b && b.fill) packFill(b.fill, t, bs, d);
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
       else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
-      /* v1.438 where no song pack chooses, the drummer plays the fill of their style.
-         v1.759: FILL_OLD (TODAY only) hands house/italo their pre-batch rolls back */ else if (
+      /* v1.438 where no song pack chooses, the drummer plays the fill of their style */ else if (
         tomFill &&
         bs >= 10 &&
         DR &&
-        ((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill) !== 'tom' &&
+        DR.fill !== 'tom' &&
         !(b && b.fill)
       )
-        packFill((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill, t, bs, d);
+        packFill(DR.fill, t, bs, d);
       else if (tomFill && bs >= 12)
         tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
     }

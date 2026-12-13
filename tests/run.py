@@ -717,10 +717,11 @@ async def drum_weights_match_the_records(b, url):
     """v1.758 EXTRACT-ALL lane 3: drum dealing follows the corpus's bimodal four-on-the-floor split
     (per-world weights: live ~30% of dealt bars, cosmic ~22%, italo/french ~85%; the old uniform
     dealer dealt 100% in the disco era), three syncopated beats are appended (deck 38 -> 41, the
-    first 38 keep their indices), the house/italo drummer fills are tom-led with the old rolls
-    reachable behind FILL_OLD, the v1.746 pocket numbers are untouched, LVL fill shares are
+    first 38 keep their indices), the house/italo drummer fills are tom-led (v1.766: Wim rated
+    them 5 and 4 stars in TODAY, so the old hat/kick rolls and their FILL_OLD reachability are
+    gone), the v1.746 pocket numbers are untouched, LVL fill shares are
     tightened but still monotonic, and a cabasa sound's bell hits play the shaker voice (GM 70),
-    not the cowbell (GM 56) — unless CB_OLD asks for the old routing."""
+    not the cowbell (GM 56)."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();
       const ff=pat=>{let bars=0,f=0;for(let b0=0;b0+16<=pat.length;b0+=16){bars++;const k=s=>!!(pat[b0+s]&&pat[b0+s].k);if(k(0)&&k(4)&&k(8)&&k(12))f++}return bars?f/bars:0};
@@ -730,12 +731,11 @@ async def drum_weights_match_the_records(b, url):
         italo:dealFF('italo',false),french:dealFF('french',false),
         deck:DRUM_ALL.length,first:DRUM_ALL[0].n,at27:DRUM_ALL[27].n,at32:DRUM_ALL[32].n,at37:DRUM_ALL[37].n,newNames:DRUM_ALL.slice(38).map(T=>T.n),
         fills:{house:DRUMMERS.house.fill,italo:DRUMMERS.italo.fill,disco:DRUMMERS.disco.fill,boogie:DRUMMERS.boogie.fill},
-        oldFills:DRUM_FILL_OLD,pocket:[DRUMMERS.disco.feel.hat,DRUMMERS.disco.feel.sn,DRUMMERS.disco.ghost,
+        pocket:[DRUMMERS.disco.feel.hat,DRUMMERS.disco.feel.sn,DRUMMERS.disco.ghost,
           DRUMMERS.boogie.feel.hat,DRUMMERS.boogie.ghost,DRUMMERS.house.feel.hat,DRUMMERS.house.feel.sn,DRUMMERS.house.ghost],
         lvl:['A','B','C','D'].map(x=>LVL[x].fill)};
       const bellNote=()=>{MREC={t0:0,ev:[]};cowbell(0,0.8);const ev=MREC.ev;MREC=null;return ev.length?ev[0][2]:null};
-      S.percSnd='cabasa';CB_OLD=false;o.cbCabasa=bellNote();
-      CB_OLD=true;o.cbCabasaOld=bellNote();CB_OLD=false;
+      S.percSnd='cabasa';o.cbCabasa=bellNote();
       S.percSnd='congas';o.cbCongas=bellNote();
       return o}''')
     check(0.18 < r['live'] < 0.42, f"live four-floor share (target .30): {r['live']}")
@@ -745,10 +745,9 @@ async def drum_weights_match_the_records(b, url):
     check(0.72 < r['french'] < 0.97, f"french four-floor share (target .85): {r['french']}")
     check(r['deck'] == 41 and r['first'] == 'PHILLY' and r['at27'] == 'NEBULA' and r['at32'] == 'ROLLER' and r['at37'] == 'TRIBAL' and r['newNames'] == ['PHILLY ONE-THREE', 'SUNSET ONE-THREE', 'GARAGE SYNC'], f"deck appended, indices stable: {r['deck']} {r['at27']} {r['at32']} {r['at37']} {r['newNames']}")
     check(r['fills'] == {'house': 'tom', 'italo': 'tom', 'disco': 'tom', 'boogie': 'pickup'}, f"drummer fills: {r['fills']}")
-    check(r['oldFills'] == {'house': 'hatRoll', 'italo': 'kickRoll'}, f"old fills reachable: {r['oldFills']}")
     check(r['pocket'] == [3, 1, 0.35, 5, 0.55, 2, 2, 0.2], f"v1.746 pocket untouched: {r['pocket']}")
     check(r['lvl'] == sorted(r['lvl']) and r['lvl'][0] < 0.25 and r['lvl'][3] < 1, f"LVL fill shares tightened, monotonic: {r['lvl']}")
-    check(r['cbCabasa'] == 70 and r['cbCabasaOld'] == 56 and r['cbCongas'] == 56, f"cabasa routing: {r['cbCabasa']} {r['cbCabasaOld']} {r['cbCongas']}")
+    check(r['cbCabasa'] == 70 and r['cbCongas'] == 56, f"cabasa routing: {r['cbCabasa']} {r['cbCongas']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -1393,13 +1392,18 @@ async def palette_follow_colour(b, url):
 
 @test
 async def today_listening_sheet(b, url):
-    """TODAY (dev): every listening test in one sheet — the 40-item queue (drummers x3, deal A/Bs x2,
-    levels x2, bass x3, engine conflicts x2, drum-weights x5, arp x3, flourish x2, strings x3,
-    chords taste x4, bassline groups x4, corpus weights x2, brass fix x1, shadow materialisation x2,
-    fill accounting x1, solina ensemble x1), every side sets up and applies, each A/B flag flips and resets, the plain side
-    really sounds triads and sus2 drops the 3rd, the brass A/B really swaps the patch values
-    while the note plan stays identical, the bassline items pin their cards on a
-    drums+bass-only bed with a working stepper, items are identical on a second setup
+    """TODAY (dev): every listening test in one sheet — the 27-item queue after the verdicts
+    batch (decided items retired: drummers, approaches, LOOP 8, fills, four-floor x4, curation,
+    quota, the rated bassline groups) plus the held-items and WARMER additions: levels peak
+    re-ask, wgate re-ask, cf2 re-asks x2 with isolated beds, four-floor cosmic in plain words,
+    cabasa with body on a drums+perc bed, arp x2, flourish x2, strings x3, chords taste x4,
+    bassline groups x3 — moog+house kept, italo bite, dub growl — corpus weights x2, brass
+    fix, shadow materialisation x2, fill accounting x1, solina ensemble x1. Every side sets
+    up and applies, each A/B flag flips and resets, the plain side really sounds triads and
+    sus2 drops the 3rd, the brass A/B really swaps the patch values while the note plan stays
+    identical, the bassline items pin their cards on a drums+bass-only bed with a working
+    stepper, the dub-growl sides pin the bass sound (sub vs vabass) on the same line, items
+    are identical on a second setup
     (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
     on the first unrated, COPY text is headed TODAY, leaving puts the groove back and restores
     dealSeen, fits 390+360."""
@@ -1408,31 +1412,37 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD});
+      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
         header:tdText().split('\\n')[0],fit390:document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1,
         q:document.querySelector('.tnq').textContent,cover:document.querySelector('.revcov').textContent};
-      /* the bassline old strings byte-match history and differ from the shipped cards */
+      /* the bassline old strings byte-match history and differ from the shipped cards;
+         the polite italo line is kept verbatim in TN3_POLITE (checked before any
+         italo-bite setup swaps it into TN3_OLD.italo) */
       const OLD3={"chic": {"6": "0 0 2 A,3 o 1,6 0 1,8 5 2 A,13 b 1,16 0 2 A,19 o 1,22 0 1,24 3 2 A,30 o 1,32 0 2 A,35 o 1,38 0 1,40 5 2 A,45 b 1,48 0 2 A,51 o 1,54 0 1,56 5 1 A,58 b 1,59 o 1,60 x,61 5 1,62 4 1,63 <0 1"}, "funk": {"2": "0 l 1 A,1 o 1 p,4 o 1 p,9 o 1 p,12 o 1 p,16 l 1 A,17 o 1 p,20 o 1 p,25 o 1 p,30 3 1,32 l 1 A,33 o 1 p,36 o 1 p,41 o 1 p,44 o 1 p,48 l 1 A,49 o 1 p,52 o 1 p,56 l 1 A,57 o 1 p,58 x,59 5 1,60 o 1 p,61 b 1,62 5 1,63 <0 1"}, "italo": {"0": "0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1"}, "one": {"2": "0 l 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 l 2 A,18 o 1,22 o 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1"}, "moog": {"0": "0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 4 2 A,26 5 2,28 b 2,30 o 2 /"}, "offbeat": {"11": "2 o 2 A,6 o 2,10 0 2,14 o 2,18 o 2 A,22 o 2,26 5 2,30 o 2,34 o 2 A,38 o 2,42 0 2,46 o 2,50 o 2 A,54 b 2,58 5 2,62 o 2"}, "dub": {"4": "0 0 4 A,4 x,6 0 1 q,8 o 2 p,11 x,12 0 2,14 x,16 0 4 A,20 x,22 0 1 q,24 5 2,27 x,28 b 2,30 x,32 0 4 A,36 x,38 0 1 q,40 o 2 p,43 x,44 0 2,46 x,48 0 4 A,52 x,54 0 1 q,56 o 1 p,57 x,58 5 1,60 b 1,61 x,62 <0 2", "5": "0 l 3 A,3 x,4 0 1,6 o 1 p,8 x,10 0 2,13 x,14 0 1 q,16 l 3 A,19 x,20 0 1,22 o 1 p,24 x,26 5 2,29 x,30 b 1 q,32 l 3 A,35 x,36 0 1,38 o 1 p,40 x,42 0 2,45 x,46 0 1 q,48 l 3 A,51 x,52 0 1,54 o 1 p,56 x,57 0 1,58 5 1,59 x,60 b 1,61 o 1,62 <0 2"}, "after": {"3": "0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 5 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q"}, "bounce": {"1": "2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q", "3": "1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q"}};
       const data={cards:0,match:0,differ:0};
       for(const st in OLD3)for(const i in OLD3[st]){data.cards++;
         if(TN3_OLD[st][i]===OLD3[st][i])data.match++;
         if(TN3_OLD[st][i]!==BASS_LIB[st][+i])data.differ++;}
       o.old3=data;
+      o.polite=TN3_POLITE.italo[0];
+      o.politeVsLib=TN3_POLITE.italo[0]!==BASS_LIB.italo[0];
       /* every item, every side: setup + apply without errors, the item's flag is the one set */
       o.sides=[];o.audit={};o.bed={};
       for(const x of TODAY){for(let k=0;k<x.sides.length;k++){TN.side=k;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,k);
         o.sides.push(x.id+':'+tnSide(x,k)+':'+(S.players.lead.pat||[]).filter(Boolean).length+':'+(S.players.bass.pat||[]).filter(Boolean).length);
-        o.audit[x.id+':'+k]={...flags(),hat:feelMs('hat'),lvlOf:x.kind==='levels'?lvlOf(3,0):undefined,loop8:S.loop8,
+        o.audit[x.id+':'+k]={...flags(),lvlOf:x.kind==='levels'?lvlOf(3,0):undefined,
           percCb:x.kind==='cabasa'?(S.players.perc.pat||[]).filter(e=>e&&e.cb).length:undefined,percSnd:x.kind==='cabasa'?S.percSnd:undefined,
           progSlots:x.kind==='prog'?[slotRaw(0),slotRaw(1),slotRaw(2),slotRaw(3)]:undefined,
           voiceInts:x.kind==='voice'?colourIntervals(S.slots[0]).map(t=>((t%12)+12)%12):undefined,
           chordT:x.kind==='voice'?CH[S.slots[0]].t.map(t=>((t%12)+12)%12):undefined,
           bassSpec:x.kind==='lines'?[S.players.bass.spec.style,S.players.bass.spec.line]:undefined,
+          bassTone:x.kind==='lines'?S.bassTone:undefined,
+          bassGhosts:x.kind==='lines'?(S.players.bass.pat||[]).filter(e=>e&&e.ghost).length:undefined,
           brassCut:x.kind==='brass'?HOOK2.hornens.cut:undefined,
-          bed:x.kind==='lines'||x.kind==='brass'||x.kind==='solens'?[S.players.drums.mute,S.players.bass.mute,S.players.lead.mute,S.players.keys.mute]:undefined}
+          bed:PL.map(q=>S.players[q].mute)}
         tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}}
       /* brass: one setup, the sides swap patch values only — the dealt pattern must not move */
       TN.side=0;TN.lineIx=0;TN.cur=null;const bx=TODAY.find(y=>y.id==='brass-fix');tnSetup(bx);tnApply(bx,0);
@@ -1440,71 +1450,62 @@ async def today_listening_sheet(b, url):
       tnApply(bx,0);o.brassPat.push(JSON.stringify(S.players.lead.pat));tnResetAB();TN.cur=null;
       /* stability: setup, pollute the session with another deal, setup again = identical groove */
       o.stable={};
-      for(const id of ['drums-disco','chords-stay','t3-bounce-dub']){const x=TODAY.find(y=>y.id===id);
+      for(const id of ['chords-stay','t3-moog-house','italo-bite']){const x=TODAY.find(y=>y.id===id);
         TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);const a=ident();
         revDeal(777,PACK_BY.rink);tnResetAB();TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
         o.stable[id]=ident()===a;tnResetAB();TN.cur=null}
-      /* star flow on item 1: play CALIBRATED, switch OLD POCKET live, comment, star advances */
-      TN.i=0;TN.cur=null;tdDraw();await w(80);
+      /* star flow on the cabasa item (index 5, a live kind): play SHAKER WITH BODY,
+         switch THIN SHAKER live, comment, star advances */
+      TN.i=5;TN.cur=null;tdDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
-      o.playing=S.playing&&REV.playing==='drums-disco';
+      o.playing=S.playing&&REV.playing==='cabasa-b';
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
-      o.side=TN.side;o.liveOld=DRUM_OLD&&feelMs('hat');const cm=document.querySelector('.revcm');cm.value='pocket checked';
+      o.side=TN.side;o.liveOld=CB_BODY_OLD;const cm=document.querySelector('.revcm');cm.value='cabasa checked';
       cm.dispatchEvent(new Event('input'));
       [...document.querySelectorAll('.revstars button')][3].click();await w(900);
-      o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['drums-disco'];
+      o.advanced=TN.i===6&&S.playing;o.saved=tdLoad()['cabasa-b'];
       /* a levels item really plays its song section, with levels off on side 2 */
-      TN.i=5;TN.cur=null;tdDraw();await w(80);tnPlay(TODAY[5],1);await w(900);
-      o.levelPlay=S.playing&&S.mode==='track'&&REV.playing==='levels-verse'&&LVL_OFF;
-      /* bassline flow: play OLD LINE, switch NEW LINE live, step the line, comment, star advances */
-      TN.i=29;TN.lineIx=0;TN.cur=null;tdDraw();await w(80);
+      TN.i=0;TN.cur=null;tdDraw();await w(80);tnPlay(TODAY[0],1);await w(900);
+      o.levelPlay=S.playing&&S.mode==='track'&&REV.playing==='levels-peak-b'&&LVL_OFF;
+      /* bassline flow on italo-bite (index 18): play OLD (polite) LINE, switch NEW
+         (bitten) LINE live, star advances onto dub-growl, whose stepper pins line 2 */
+      TN.i=18;TN.lineIx=0;TN.cur=null;tdDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
-      o.linePlaying=S.playing&&REV.playing==='t3-chic-funk'&&BASS_OLD3;
+      o.linePlaying=S.playing&&REV.playing==='italo-bite'&&BASS_OLD3;
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
       o.lineSide=TN.side;o.lineLiveNew=!BASS_OLD3&&S.playing;
-      [...document.querySelectorAll('.tnlines button')][1].click();await w(300);
-      o.stepped=TN.lineIx===1&&S.players.bass.spec.style==='funk'&&S.players.bass.spec.line===2;
-      const cm2=document.querySelector('.revcm');cm2.value='lines checked';
+      o.lineGhosts=(S.players.bass.pat||[]).filter(e=>e&&e.ghost).length;
+      const cm2=document.querySelector('.revcm');cm2.value='bite checked';
       cm2.dispatchEvent(new Event('input'));
       [...document.querySelectorAll('.revstars button')][4].click();await w(900);
-      o.lineAdvanced=TN.i===30&&S.playing;o.lineSaved=tdLoad()['t3-chic-funk'];
+      o.lineAdvanced=TN.i===19&&S.playing;o.lineSaved=tdLoad()['italo-bite'];
+      [...document.querySelectorAll('.tnlines button')][1].click();await w(300);
+      o.stepped=TN.lineIx===1&&S.players.bass.spec.style==='dub'&&S.players.bass.spec.line===5&&S.bassTone==='sub';
       o.text=tdText();
       closeSheet();await w(200);
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
       o.flagsAfterClose=flags();o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['drums-disco', 'drums-boogie', 'drums-house', 'curate-deals', 'quota-melody',
-                'levels-verse', 'levels-peak', 'wgate-philly', 'appr-bass', 'bar8-ending',
-                'cf2-follow-off', 'cf2-bass-ends',
-                'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
-                'arp-italo', 'arp-munich', 'arp-paris', 'xform-hook', 'xform-band', 'str-violinrise', 'str-celloanswer', 'str-deal',
+    want_ids = ['levels-peak-b', 'wgate-philly-b', 'cf2-follow-off-b', 'cf2-bass-ends-b',
+                'ff-cosmic-b', 'cabasa-b', 'arp-munich', 'arp-paris', 'xform-hook', 'xform-band',
+                'str-violinrise', 'str-celloanswer', 'str-deal',
                 'chords-stay', 'chords-plain', 'chords-sus2', 'chords-italo-rotation',
-                't3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house', 'percw-italo', 'strw-philly', 'brass-fix',
+                't3-moog-house', 'italo-bite', 'dub-growl', 'percw-italo', 'strw-philly', 'brass-fix',
                 'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina']
-    check(r['n'] == 40 and r['ids'] == want_ids and len(set(r['ids'])) == 40, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/40 rated'), f"title/header: {r['title']} {r['header']}")
+    check(r['n'] == 27 and r['ids'] == want_ids and len(set(r['ids'])) == 27, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/27 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
+    check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
-    check(a['drums-disco:0']['hat'] > 0 and a['drums-disco:1']['hat'] < 0 and a['drums-disco:1']['drum'], f"disco pocket switches live: {a}")
-    check(a['drums-boogie:0']['hat'] > 0 and a['drums-boogie:1']['hat'] < 0, f"boogie pocket switches live: {a}")
-    check(a['drums-house:0']['hat'] > 0 and a['drums-house:1']['hat'] < 0, f"house pocket switches live: {a}")
-    check(a['curate-deals:0']['cur'] is False and a['curate-deals:1']['cur'] is True, f"curation flag: {a}")
-    check(a['quota-melody:0']['quota'] is False and a['quota-melody:1']['quota'] is True, f"quota flag: {a}")
-    check(a['levels-verse:0']['lvlOf'] == 'B' and a['levels-verse:1']['lvlOf'] is None and a['levels-verse:1']['lvl'], f"verse levels flag: {a}")
-    check(a['levels-peak:0']['lvlOf'] is not None and a['levels-peak:1']['lvlOf'] is None and a['levels-peak:1']['lvl'], f"peak levels flag: {a}")
-    check(a['wgate-philly:0']['wgate'] is False and a['wgate-philly:1']['wgate'] is True, f"world vote flag: {a}")
-    check(a['appr-bass:0']['appr'] is False and a['appr-bass:1']['appr'] is True, f"approaches flag: {a}")
-    check(a['bar8-ending:0']['bar8'] is False and a['bar8-ending:1']['bar8'] is True and a['bar8-ending:1']['loop8'], f"bar-8 flag: {a}")
-    check(a['cf2-follow-off:0']['cf2'] is False and a['cf2-follow-off:1']['cf2'] is True, f"cf2 follow flag: {a}")
-    check(a['cf2-bass-ends:0']['cf2'] is False and a['cf2-bass-ends:1']['cf2'] is True, f"cf2 bass flag: {a}")
-    check(a['ff-live:0']['drumw'] is False and a['ff-live:1']['drumw'] is True, f"four-floor weights flag (live): {a}")
-    check(a['ff-cosmic:0']['drumw'] is False and a['ff-cosmic:1']['drumw'] is True, f"four-floor weights flag (cosmic): {a}")
-    check(a['fill-house:0']['fill'] is False and a['fill-house:1']['fill'] is True, f"house fill flag: {a}")
-    check(a['fill-italo:0']['fill'] is False and a['fill-italo:1']['fill'] is True, f"italo fill flag: {a}")
-    check(a['cabasa-shaker:0']['cb'] is False and a['cabasa-shaker:1']['cb'] is True, f"cabasa flag: {a}")
-    check(a['cabasa-shaker:0']['percSnd'] == 'cabasa' and a['cabasa-shaker:0']['percCb'] > 0, f"cabasa item plays bell hits under the cabasa sound: {a}")
-    for it in ('arp-italo', 'arp-munich', 'arp-paris'):
+    check(a['levels-peak-b:0']['lvlOf'] is not None and a['levels-peak-b:1']['lvlOf'] is None and a['levels-peak-b:1']['lvl'], f"peak levels flag: {a}")
+    check(a['wgate-philly-b:0']['wgate'] is False and a['wgate-philly-b:1']['wgate'] is True, f"world vote flag: {a}")
+    check(a['cf2-follow-off-b:0']['cf2'] is False and a['cf2-follow-off-b:1']['cf2'] is True, f"cf2 follow flag: {a}")
+    check(a['cf2-bass-ends-b:0']['cf2'] is False and a['cf2-bass-ends-b:1']['cf2'] is True, f"cf2 bass flag: {a}")
+    check(a['ff-cosmic-b:0']['drumw'] is False and a['ff-cosmic-b:1']['drumw'] is True, f"four-floor weights flag (cosmic): {a}")
+    check(a['cabasa-b:0']['cbBody'] is False and a['cabasa-b:1']['cbBody'] is True, f"cabasa body flag: {a}")
+    check(a['cabasa-b:0']['percSnd'] == 'cabasa' and a['cabasa-b:0']['percCb'] > 0, f"cabasa item plays bell hits under the cabasa sound: {a}")
+    for it in ('arp-munich', 'arp-paris'):
         check(a[it + ':0']['arp'] is False and a[it + ':1']['arp'] is True, f"arp flag {it}: {a}")
     check(a['xform-hook:0']['xf'] is False and a['xform-hook:1']['xf'] is True, f"flourish vocabulary flag: {a}")
     check(a['xform-band:0']['xf'] is False and a['xform-band:1']['xf'] is True, f"band flourish flag: {a}")
@@ -1519,37 +1520,47 @@ async def today_listening_sheet(b, url):
     check(len(a['chords-plain:0']['voiceInts']) == 3 and len(a['chords-plain:1']['voiceInts']) > 3, f"plain side sounds triad pitch classes: {a}")
     check(a['chords-sus2:0']['voice'] == 'sus2' and a['chords-sus2:1']['voice'] is None, f"sus2 voice flag: {a}")
     check(2 in a['chords-sus2:0']['voiceInts'] and a['chords-sus2:0']['chordT'][1] not in a['chords-sus2:0']['voiceInts'], f"sus2 drops the 3rd: {a}")
-    for it in ('t3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house'):
+    bedmap = {p: i for i, p in enumerate(['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr'])}
+    def bed_is(row, keep):
+        return all(row['bed'][bedmap[p]] is (p not in keep) for p in bedmap)
+    for it in ('t3-moog-house', 'italo-bite', 'dub-growl'):
         for k in (0, 1):
-            row = a[it + ':' + str(k)]
-            check(row['bed'] == [False, False, True, True], f"{it} bed is drums+bass only: {row}")
-            check(row['old3'] is (k == 0) and row['appr'], f"{it} side {k} old-line flag + approaches off: {row}")
-    check(a['t3-chic-funk:0']['bassSpec'] == ['chic', 6] and a['t3-italo:0']['bassSpec'] == ['italo', 0], f"lines pins land: {a}")
+            check(bed_is(a[it + ':' + str(k)], {'drums', 'bass'}), f"{it} bed is drums+bass only: {a[it + ':' + str(k)]}")
+    check(bed_is(a['cf2-follow-off-b:0'], {'drums', 'bass', 'lead'}), f"cf2 follow bed is hook+bass+drums: {a['cf2-follow-off-b:0']}")
+    check(bed_is(a['cf2-bass-ends-b:0'], {'drums', 'bass', 'perc'}), f"cf2 bass bed is drums+bass+perc: {a['cf2-bass-ends-b:0']}")
+    check(bed_is(a['cabasa-b:0'], {'drums', 'perc'}), f"cabasa bed is drums+perc: {a['cabasa-b:0']}")
+    check(a['t3-moog-house:0']['old3'] is True and a['t3-moog-house:1']['old3'] is False, f"moog-house old-line flag: {a}")
+    check(a['italo-bite:0']['old3'] is True and a['italo-bite:1']['old3'] is False, f"italo-bite old-line flag: {a}")
+    check(a['italo-bite:0']['bassGhosts'] == 0 and a['italo-bite:1']['bassGhosts'] > 0, f"bitten line has the ghosts, polite has none: {a['italo-bite:0']['bassGhosts']} {a['italo-bite:1']['bassGhosts']}")
+    check(a['dub-growl:0']['old3'] is False and a['dub-growl:1']['old3'] is False, f"dub-growl plays the shipped line both sides: {a}")
+    check(a['dub-growl:0']['bassTone'] == 'sub' and a['dub-growl:1']['bassTone'] == 'vabass', f"dub-growl sides pin the bass sound: {a['dub-growl:0']['bassTone']} {a['dub-growl:1']['bassTone']}")
+    check(a['t3-moog-house:0']['bassSpec'] == ['moog', 0] and a['italo-bite:0']['bassSpec'] == ['italo', 0] and a['dub-growl:0']['bassSpec'] == ['dub', 4], f"lines pins land: {a}")
     check(a['brass-fix:0']['brass'] is False and a['brass-fix:1']['brass'] is True, f"brass flag: {a}")
     check(a['brass-fix:0']['brassCut'] == 1500 and abs(a['brass-fix:1']['brassCut'] - 1012.5) < 0.01, f"brass values swap: {a['brass-fix:0']} {a['brass-fix:1']}")
-    check(a['brass-fix:0']['bed'] == [False, False, False, True], f"brass bed is drums+bass+lead only: {a['brass-fix:0']}")
     check(a['shadow-dbl:0']['shd'] is False and a['shadow-dbl:1']['shd'] is True, f"shadow materialisation flag (dbl): {a}")
     check(a['shadow-glow:0']['shd'] is False and a['shadow-glow:1']['shd'] is True, f"shadow materialisation flag (glow): {a}")
     check(a['fills-one-roll:0']['facc'] is False and a['fills-one-roll:1']['facc'] is True, f"fill accounting flag: {a}")
     check(a['solens-solina:0']['solens'] is False and a['solens-solina:1']['solens'] is True, f"solina depth flag: {a}")
-    check(a['solens-solina:0']['bed'] == [False, False, True, True], f"solens bed is drums+bass+strings only: {a['solens-solina:0']}")
+    check(bed_is(a['solens-solina:0'], {'drums', 'bass', 'hstr'}), f"solens bed is drums+bass+strings only: {a['solens-solina:0']}")
+    check(bed_is(a['brass-fix:0'], {'drums', 'bass', 'lead'}), f"brass bed is drums+bass+lead only: {a['brass-fix:0']}")
     check(r['brassPat'][0] == r['brassPat'][1] == r['brassPat'][2] and len(r['brassPat'][0]) > 10, f"brass note plan identical across side switches (values only): {[len(x) for x in r['brassPat']]}")
     check(all(all(v in (False, None) for v in row.values()) for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     # the shadow items' OLD LIVE side has no lead pattern by design (the hook is derived
     # live from the bass — its notes are proven in held_items_15_21_22), so it is exempt
     bad = [s for s in r['sides'] if int(s.rsplit(':', 2)[1]) < 1 and not s.startswith('t3-') and ':OLD LIVE:' not in s]
     check(not bad, f"sides with an empty hook: {bad}")
-    badb = [s for s in r['sides'] if s.startswith('t3-') and int(s.rsplit(':', 1)[1]) < 1]
+    badb = [s for s in r['sides'] if s.split(':')[0] in ('t3-moog-house', 'italo-bite', 'dub-growl') and int(s.rsplit(':', 1)[1]) < 1]
     check(not badb, f"bassline sides with an empty bass: {badb}")
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
-    check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
-    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
+    check(r['playing'] and r['side'] == 1 and r['liveOld'], f"play + live side switch: {r}")
+    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'cabasa checked' and r['saved']['side'] == 'THIN SHAKER', f"star saves + advances: {r['saved']}")
     check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['linePlaying'] and r['lineSide'] == 1 and r['lineLiveNew'], f"bassline play + live side switch: {r}")
-    check(r['stepped'], 'line stepper pins the next rewritten card')
-    check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'lines checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/40 rated') and r['text'].startswith('TODAY v') and 'drums-disco | 4★' in r['text'] and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
-    check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
+    check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
+    check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
+    check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
+    check(r['text'].split('\n')[0].endswith('— 2/27 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['restored'] and r['resume'] == 0, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for v in r['flagsAfterClose'].values() if v), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -1557,10 +1568,10 @@ async def today_listening_sheet(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=39;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=26;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '40 / 40' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '27 / 27' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1571,7 +1582,8 @@ async def today_ratings_migration(b, url):
     TONIGHT TWO queue, dd_tonight3 from the bassline suite) are found intact in TODAY —
     stars, comments and heard-side — the merged store is written to dd_today, a dd_today
     entry wins over a legacy entry for the same id, the old stores are left untouched,
-    ratings for ids no longer in the queue stay stored but are never shown or copied,
+    ratings for ids no longer in the queue (drums-disco and t3-italo both left the queue
+    in v1.769, their verdicts applied) stay stored but are never shown or copied,
     and resume lands on the first item unrated across all three stores."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
@@ -1595,11 +1607,96 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 3/40 rated') and 't3-italo | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text counts migrated ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/27 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
-    check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
-    check('3 rated' in r['cover'], f"cover counts migrated ratings: {r['cover']}")
+    check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
+    check(r['resume'] == 0, f"resume at first unrated across all stores: {r['resume']}")
+    check('1 rated' in r['cover'], f"cover counts migrated ratings: {r['cover']}")
     check(not pg.errs, f'page errors: {pg.errs[:2]}')
+
+
+@test
+async def cabasa_shaker_has_body(b, url):
+    """v1.769 CABASA: Wim's first cabasa TODAY listen heard no difference (1 star) — the
+    routing already played the bell hits on the shaker voice, but that voice was all high
+    dust (measured: ~1% of its energy at 500-2000 Hz, nothing under 5 kHz but hiss), so in
+    a groove it read as the same faint tick as the cowbell. The voice got body in
+    renderPerc (2.4/3.4 kHz bands): the rendered shaker now carries real midrange energy,
+    the old bands stay reachable behind CB_BODY_OLD for the cabasa-b re-ask, and the
+    routing itself is unchanged (bell hits under the cabasa sound = shaker, GM 70)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();
+      const share=(buf,lo,hi)=>{const d=buf.getChannelData(0),sr=buf.sampleRate;
+        const band=(a,c)=>{let e=0;for(let f=a;f<c;f+=25){const w=2*Math.PI*f/sr;let re=0,im=0;
+          for(let i=0;i<d.length;i++){re+=d[i]*Math.cos(w*i);im-=d[i]*Math.sin(w*i)}e+=re*re+im*im}return e};
+        const tot=band(100,16000)||1;return band(lo,hi)/tot};
+      const render=old=>{CB_BODY_OLD=old;for(const k in PKITS)if(k.startsWith('cabasa|'))delete PKITS[k];
+        S.percSnd='cabasa';return percKit()['sh']};
+      const nw=render(false),od=render(true);CB_BODY_OLD=false;
+      for(const k in PKITS)if(k.startsWith('cabasa|'))delete PKITS[k];
+      return {newMid:share(nw,500,2000),oldMid:share(od,500,2000),newDur:nw.duration,oldDur:od.duration,
+        newHi:share(nw,5000,16000),oldHi:share(od,5000,16000)}}''')
+    check(r['newMid'] > 0.05 and r['newMid'] > r['oldMid'] * 4, f"shaker midrange body (500-2000 Hz share): new {r['newMid']:.3f} vs old {r['oldMid']:.3f}")
+    check(r['oldMid'] < 0.03, f"old shaker was all dust: {r['oldMid']:.3f}")
+    check(r['newHi'] > 0.3 and r['newDur'] > r['oldDur'], f"shaker keeps its dust and lengthens: hi {r['newHi']:.3f}, dur {r['newDur']} vs {r['oldDur']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def dub_growl_deal_is_canonical(b, url):
+    """v1.769 DUB HOLD GROWL: Wim heard the rewritten dub lines 'sometimes' render as a
+    smooth sine sub with no mid growl. One proven half of that: the kit and perc
+    renders drew from Math.random, so the same kit came out different on every
+    render — nothing downstream of a render could be visit-stable. Renders now run
+    on their own seeded stream (renderRng in 41-drums.js): this test renders the
+    same drum kit and the same perc kit twice with the caches cleared in between
+    and demands byte-identical samples (on pristine v1.765 both differ), and the
+    dub-growl item's dealt bass pattern — the part Wim judges — is identical with
+    cold and warm kit caches. (Whole-groove deals still carry older residual
+    state-dependence in other parts' sound picks; that is what TN_CACHE exists
+    for, and the item is snapshot-cached like every TODAY item.) The item's two
+    sides are the same shipped line on the sub-only tone ('sub') vs the growl
+    tone (vabass): in a bass-only render, the vabass side's later long holds
+    attack with mid-band energy, the sub side's holds stay near-pure sine. (The
+    first builder draft used the juno tone as the sub side; measured, juno
+    carries as much midrange as vabass at the early holds — the tone actually
+    named 'sub' is the honest sub-only side.)"""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();
+      const sig=b=>{const d=b.getChannelData?b.getChannelData(0):b;let s=0;
+        for(let i=0;i<d.length;i+=7)s+=d[i]*(i%97+1);return s.toFixed(4)};
+      const kitSig=()=>{const K=kitBy('P808');return Object.keys(K).sort().map(k=>k+':'+sig(K[k])).join('|')};
+      const percSig=()=>{const K=percKitBy('cabasa');return Object.keys(K).sort().map(k=>k+':'+sig(K[k])).join('|')};
+      const k1=kitSig(); delete KITS['P808|'+S.key]; const k2=kitSig();
+      const p1=percSig(); delete PKITS['cabasa|'+S.key]; const p2=percSig();
+      TN={i:0,side:0,lineIx:0,cur:null,say:''};
+      const x=TODAY.find(y=>y.id==='dub-growl');
+      const deal=()=>{for(const k in TN_CACHE)delete TN_CACHE[k];TN.lineIx=0;TN.cur=null;tnSetup(x);
+        return JSON.stringify(S.players.bass.pat)};
+      const a=deal();
+      revDeal(777,PACK_BY.rink);tnResetAB();
+      for(const k in KITS)delete KITS[k];for(const k in PKITS)delete PKITS[k];
+      const b2=deal();
+      /* bass-only renders of both sides, mid-band (250-1500 Hz) share at the hold attacks */
+      const midAt=async side=>{TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,side);
+        PL.forEach(p=>{if(p!=='bass')S.players[p].mute=true});
+        const rr=await exportFast('devloop');const f=rr.taps[0][1].file('mix');
+        const buf=await ctx.decodeAudioData(await (await f.blob).arrayBuffer());
+        const d=buf.getChannelData(0),sr=buf.sampleRate,step=60/S.bpm/4;
+        const shareAt=st=>{const t0=st*step,seg=d.slice(Math.floor(t0*sr),Math.floor((t0+0.11)*sr));
+          const band=(lo,hi)=>{let e=0;for(let f=lo;f<hi;f+=20){const w=2*Math.PI*f/sr;let re=0,im=0;
+            for(let i=0;i<seg.length;i++){re+=seg[i]*Math.cos(w*i);im-=seg[i]*Math.sin(w*i)}e+=re*re+im*im}return e};
+          return band(250,1500)/(band(30,8000)||1)};
+        /* the line's later long holds (steps 32 and 48), averaged: the growl lives
+           in those attacks; a single window wobbles with the render's humanise */
+        return (shareAt(32)+shareAt(48))/2};
+      const growl=await midAt(1),sub=await midAt(0);
+      return {kit:k1===k2,perc:p1===p2,a,b:b2,growl,sub}}''')
+    check(r['kit'] and r['perc'], 'kit and perc renders byte-identical across cache clears (renderRng)')
+    check(r['a'] == r['b'], 'dub-growl dealt bass pattern identical with cold kit caches')
+    check(r['growl'] > 0.4, f"vabass side attacks the later holds with growl (mid share, steps 32+48 avg): {r['growl']:.3f}")
+    check(r['sub'] < 0.3 and r['growl'] > 2 * r['sub'], f"sub side stays a smooth sine by comparison: {r['sub']:.3f} vs {r['growl']:.3f}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 @test

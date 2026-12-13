@@ -22,7 +22,14 @@
    ratings migrate too but those ids are not in this queue, so they are never
    shown or copied.) COPY gives plain text to paste back. Reuses REVIEW's
    owner rules: the groove you had is put back on leaving (revTake/revGive
-   via revClosed), one owner of the sound. */
+   via revClosed), one owner of the sound.
+   v1.769: Wim's v1.763 verdicts applied — the decided items (drummers,
+   curation, melody guarantee, approaches, bar-8 ending, four-floor LIVE, tom
+   fills, arp italo, chic+funk/italo lines) left the queue and their A/B
+   scaffolding was deleted from the engine; the inconclusive ones were
+   rewritten with isolated beds / the fixed brass / plain words, and the
+   cabasa, italo-line and dub-growl fixes got their own items. Ratings for
+   removed ids stay in dd_today untouched. */
 const TN_KEY = 'dd_tonight'; /* legacy store, migrated into dd_today on load */
 const TN3_KEY = 'dd_tonight3'; /* legacy store, migrated into dd_today on load */
 const TD_KEY = 'dd_today';
@@ -44,26 +51,26 @@ function tdLoad() {
   return R;
 }
 const tdSave = R => revPut(TD_KEY, R);
-/* kind: drums (calibrated drummer table vs the old pocket, live), curate (same
-   seed dealt with card-tag curation on/off), quota (same seed dealt with the
-   melody guarantee on/off), levels (a song section with variation levels
-   on/off), wgate (same seed dealt with the bass world vote on/off), appr
-   (generated bass approaches on/off, live), bar8 (LOOP 8 with the doubled
-   bar-8 approach vs the plain ending), ffloor (same seed dealt with the
-   per-world four-floor weights on/off), fill (the drummer's tom fill vs the
-   pre-v1.759 roll, live), cabasa (bell hits under the cabasa sound as shaker
-   vs cowbell, live), arp (the hook forced to the knob-free algorithmic arp:
-   the world's corpus recipe vs the pre-rebuild defaults, ARP_OLD), xform
-   (the transform table's new flourish/ornament vocabulary vs the classics
-   only, live), str (one conversational string style pinned on the dealt
-   groove, written line vs the old stub, STR_OLD), strdeal (same seed dealt
-   with the strings batch on/off, STR_OLD),
+/* kind: levels (a song section with variation levels on/off), wgate (same
+   seed dealt with the bass world vote on/off), cf2live (the engine-conflicts
+   fixes live via CF2_OLD, some items with an isolated bed), ffloor (same
+   seed dealt with the per-world four-floor weights on/off), cabasa (the
+   cabasa kit's shaker with its v1.769 body vs the old thin bands,
+   CB_BODY_OLD, on a drums+perc bed), arp (the hook forced to the knob-free
+   algorithmic arp: the world's corpus recipe vs the pre-rebuild defaults,
+   ARP_OLD), xform (the transform table's new flourish/ornament vocabulary
+   vs the classics only, live), str (one conversational string style pinned
+   on the dealt groove, written line vs the old stub, STR_OLD), strdeal
+   (same seed dealt with the strings batch on/off, STR_OLD),
    prog (a progression the flag deals over the groove's own slots, live:
    stay / oscillate / the italo rotation), voice (a voicing colour the flag
    forces over the keys card's own, live: plain triads or sus2 vs the dealt
    rich voicings), lines (a bassline group: the groove's bass pinned to one
    of the group's rewritten cards — stepper when there are several — on a
-   drums+bass-only bed, OLD LINE vs NEW LINE via BASS_OLD3),
+   drums+bass-only bed, OLD LINE vs NEW LINE via BASS_OLD3; a polite item
+   judges against TN3_POLITE instead, a sameLines item keeps the shipped
+   line on both sides and switches only the bass sound, x.tones),
+   percw / strw (corpus-weighted pattern tables, deal-time flags),
    brass (the retuned brass values vs the pre-fix values behind BRASS_OLD,
    live, on a drums+bass+lead bed with the judged horn patch forced),
    shadow (a bass-shadow hook forced on the dealt groove: materialised into a
@@ -76,205 +83,81 @@ const tdSave = R => revPut(TD_KEY, R);
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
-  /* Only unrated items live here now; future batches append under the standing rule. */
+  /* v1.769 VERDICTS APPLIED: Wim's v1.763 session (23/33) closed the decided items —
+     calibrated drummers, curation, melody guarantee, bass approaches, LOOP 8 double
+     approach, four-floor LIVE, tom fills, arp italo, chic+funk and italo lines — so
+     those items and their A/B scaffolding are gone (ratings stay in dd_today and in
+     the compiled doc). What is left: the still-unrated items, the inconclusive ones
+     rewritten so they can actually be judged (isolated beds, the retuned brass as
+     the default, plain words), and two new items for this batch's fixes. */
   {
-    id: 'drums-disco',
-    g: 'DRUMMERS',
-    t: 'CALIBRATED POCKET · DISCO',
-    q: 'Hat behind the kick, snare with it — tighter, or did the old pocket swing more?',
-    kind: 'drums',
-    drum: 'disco',
-    sides: [true, false],
-    seed: 4101,
-    pack: 'philly'
-  },
-  {
-    id: 'drums-boogie',
-    g: 'DRUMMERS',
-    t: 'CALIBRATED POCKET · BOOGIE',
-    q: 'More ghosts, less swing — funkier, or busier?',
-    kind: 'drums',
-    drum: 'boogie',
-    sides: [true, false],
-    seed: 4102,
-    pack: 'modern'
-  },
-  {
-    id: 'drums-house',
-    g: 'DRUMMERS',
-    t: 'CALIBRATED POCKET · HOUSE',
-    q: 'The house pocket, tightened — club-tight or stiff?',
-    kind: 'drums',
-    drum: 'house',
-    sides: [true, false],
-    seed: 4103,
-    pack: 'paris'
-  },
-  {
-    id: 'curate-deals',
-    g: 'DEALING',
-    t: 'CURATION ON / OFF',
-    q: 'Same seed with the curation off — does the deal feel worse?',
-    kind: 'curate',
-    sides: [true, false],
-    seed: 4104,
-    pack: 'philly'
-  },
-  {
-    id: 'quota-melody',
-    g: 'DEALING',
-    t: 'MELODY GUARANTEE',
-    q: 'Guarantee off — is the hook still a melody?',
-    kind: 'quota',
-    sides: [true, false],
-    seed: 4105,
-    pack: 'rink'
-  },
-  {
-    id: 'levels-verse',
-    g: 'LEVELS',
-    t: 'VARIATION LEVELS · VERSE',
-    q: 'The verse at level A — space, or just emptier?',
-    kind: 'levels',
-    sec: 'grvA',
-    sides: [true, false],
-    seed: 4106,
-    pack: 'modern'
-  },
-  {
-    id: 'levels-peak',
+    id: 'levels-peak-b',
     g: 'LEVELS',
     t: 'VARIATION LEVELS · PEAK',
-    q: 'The peak at level D — does it lift, or just get louder?',
+    q: 'The peak at level D — does it lift, or just get louder? (Re-ask: last time a bad brass patch shouted over both sides; the brass is fixed now.)',
     kind: 'levels',
     sec: 'peak',
     sides: [true, false],
     seed: 4107,
     pack: 'philly'
   },
-  /* the bass batch (v1.754): the rewritten cards cannot be A/B'd (the library itself changed),
-     but the three behaviour changes can — world vote, generated approaches, bar-8 ending */
   {
-    id: 'wgate-philly',
+    id: 'wgate-philly-b',
     g: 'BASS',
     t: 'WORLD-GATED BASS · PHILLY',
-    q: 'The sound world votes on the bass style — same seed without the vote: does philly bounce more?',
+    q: 'The sound world votes on the bass style — same seed without the vote: does philly bounce more? (Re-ask with the brass fixed.)',
     kind: 'wgate',
     sides: [true, false],
     seed: 4108,
     pack: 'philly'
   },
   {
-    id: 'appr-bass',
-    g: 'BASS',
-    t: 'BASS APPROACHES',
-    q: 'Chromatic approaches into the next root at the bar ends — does the bass walk like the records, or is it fuss?',
-    kind: 'appr',
-    sides: [true, false],
-    seed: 4109,
-    pack: 'philly'
-  },
-  {
-    id: 'bar8-ending',
-    g: 'BASS',
-    t: 'LOOP 8 · BAR-8 ENDING',
-    q: "Bar 8 doubles the card's own approach — a livelier second pass, or too much walking?",
-    kind: 'bar8',
-    sides: [true, false],
-    seed: 4202,
-    pack: 'rink'
-  },
-  /* the engine-conflicts 12-23 batch (v1.758): the fixes that change sound, behind
-     CF2_OLD. (Finding 18's dealer re-score also changes dealing, but a re-deal per
-     side cannot be A/B'd inside one groove — it is named in the v1.758 commit
-     message instead, per the CLAUDE.md rule.) */
-  {
-    id: 'cf2-follow-off',
+    id: 'cf2-follow-off-b',
     g: 'ENGINE FIXES',
     t: 'FOLLOW OFF · TRUE BYPASS',
-    q: 'FOLLOW is OFF for the hook: it now plays exactly as written (no pentatonic snap, no register lift) — truer to the card, or did the old safety net sound better?',
+    q: 'FOLLOW is OFF for the hook: it plays exactly as written (no pentatonic snap, no register lift) — truer to the card, or did the old safety net sound better? Hook, bass and drums only this time, so you can hear the hook itself.',
     kind: 'cf2live',
     follow: 'off',
+    bed: ['drums', 'bass', 'lead'],
     sides: [true, false],
     seed: 4110,
     pack: 'philly'
   },
   {
-    id: 'cf2-bass-ends',
+    id: 'cf2-bass-ends-b',
     g: 'ENGINE FIXES',
     t: 'BASS & PERC FIXES',
-    q: 'Slash bass notes checked against the chord, one bass duck instead of two, tambourine no longer doubled, shifted patterns refitted — tighter low end, or did something lose weight?',
+    q: 'Slash bass notes checked against the chord, one bass duck instead of two, tambourine no longer doubled, shifted patterns refitted — tighter low end, or did something lose weight? Drums, bass and percussion only this time.',
     kind: 'cf2live',
+    bed: ['drums', 'bass', 'perc'],
     sides: [true, false],
     seed: 4111,
     pack: 'modern'
   },
-  /* the drum-weights batch (v1.759): per-world four-floor dealing, tom-led drummer fills,
-     sparser song fills, cabasa as the shaker it is on the records */
   {
-    id: 'ff-live',
-    g: 'DRUMS',
-    t: 'FOUR-FLOOR WEIGHTS · LIVE',
-    q: 'Same seed dealt the old way: every beat four on the floor. With the world weights the philly beat sits on 1 & 3 — looser, or missing the drive?',
-    kind: 'ffloor',
-    sides: [true, false],
-    seed: 4110,
-    pack: 'philly'
-  },
-  {
-    id: 'ff-cosmic',
+    id: 'ff-cosmic-b',
     g: 'DRUMS',
     t: 'FOUR-FLOOR WEIGHTS · COSMIC',
-    q: 'Cosmic dealt four-floor 60% of bars; the records say about 20%. Sparser kick — more space, or less motor?',
+    q: 'Four on the floor means the kick drum hits every beat (1-2-3-4). Cosmic grooves used to deal that in about 60% of bars; on the records it is about 20%, so the weights now deal it that way. Listen to the kick: sparser — more space, or less motor?',
     kind: 'ffloor',
     sides: [true, false],
     seed: 4111,
     pack: 'cosmic'
   },
   {
-    id: 'fill-house',
-    g: 'DRUMS',
-    t: 'HOUSE FILL · TOM VS HAT ROLL',
-    q: 'The house drummer filled with a hat roll; the records fill on toms (garage: 92% of fills). Every 8th bar — which fill belongs?',
-    kind: 'fill',
-    drum: 'house',
-    sides: [true, false],
-    seed: 4112,
-    pack: 'paris'
-  },
-  {
-    id: 'fill-italo',
-    g: 'DRUMS',
-    t: 'ITALO FILL · TOM VS KICK ROLL',
-    q: 'The italo drummer filled with a kick roll; the records fill on toms (70% of fills). Every 8th bar — which fill belongs?',
-    kind: 'fill',
-    drum: 'italo',
-    sides: [true, false],
-    seed: 4113,
-    pack: 'italo'
-  },
-  {
-    id: 'cabasa-shaker',
+    id: 'cabasa-b',
     g: 'PERC',
-    t: 'CABASA · SHAKER OR COWBELL',
-    q: 'On the records the cabasa is a shaker, not a bell. This pattern’s bell hits under the cabasa sound: shaker voice, or the old cowbell ring?',
+    t: 'CABASA · SHAKER WITH BODY',
+    q: 'Last time the cabasa’s shaker was all high hiss, so it sounded the same as everything else (1 star, fair). The shaker voice now has body in the midrange too. Drums and percussion only: can you hear the shaker now, and does it sit better than the old thin one?',
     kind: 'cabasa',
+    bed: ['drums', 'perc'],
     sides: [true, false],
     seed: 4114,
     pack: 'philly'
   },
   /* the arp rebuild (v1.760): the dealt hook is forced to the algorithmic arp with no knobs
-     turned, so each side is pure defaults — the world's corpus recipe vs the old climb */
-  {
-    id: 'arp-italo',
-    g: 'ARP',
-    t: 'ARP REBUILD · ITALO',
-    q: 'The italo arp now falls in 8ths over a 3-note cell instead of climbing — more machine, or miss the climb?',
-    kind: 'arp',
-    sides: [true, false],
-    seed: 4110,
-    pack: 'italo'
-  },
+     turned, so each side is pure defaults — the world's corpus recipe vs the old climb.
+     Munich stays from the first round (3 stars, unsure, leaning old) for a second listen. */
   {
     id: 'arp-munich',
     g: 'ARP',
@@ -403,49 +286,7 @@ const TODAY = [
      in the group's world, its bass card pinned to one of the group's rewritten cards (line
      stepper when there are several). sides: true = OLD LINE (pre-v1.754 string, BASS_OLD3
      on), false = NEW LINE (the card as it ships now). The bed is drums + bass only
-     (revKeepOnly): the line is the whole judgement. Generated approaches stay off in here
-     (APPR_OFF): the written line is what is judged, approaches are their own item above. */
-  {
-    id: 't3-chic-funk',
-    g: 'BASSLINES',
-    t: 'REWRITTEN LINES · CHIC + FUNK',
-    q: 'Two scatter cards rewritten on the records’ grammar — tighter and rooted, or did the old sprawl have the funk?',
-    kind: 'lines',
-    cards: [
-      ['chic', 6],
-      ['funk', 2]
-    ],
-    sides: [true, false],
-    seed: 4301,
-    pack: 'philly'
-  },
-  {
-    id: 't3-italo',
-    g: 'BASSLINES',
-    t: 'REWRITTEN LINE · ITALO',
-    q: 'The wall of 16ths became the records’ 8th pulse, bounce kept — still italo, or too polite?',
-    kind: 'lines',
-    cards: [['italo', 0]],
-    sides: [true, false],
-    seed: 4302,
-    pack: 'italo'
-  },
-  {
-    id: 't3-bounce-dub',
-    g: 'BASSLINES',
-    t: 'REWRITTEN LINES · BOUNCE + DUB',
-    q: 'Bounce rooted, dub held — weight like the records, or did the old chatter groove harder?',
-    kind: 'lines',
-    cards: [
-      ['bounce', 1],
-      ['bounce', 3],
-      ['dub', 4],
-      ['dub', 5]
-    ],
-    sides: [true, false],
-    seed: 4303,
-    pack: 'garage'
-  },
+     (revKeepOnly): the line is the whole judgement. */
   {
     id: 't3-moog-house',
     g: 'BASSLINES',
@@ -461,6 +302,45 @@ const TODAY = [
     sides: [true, false],
     seed: 4304,
     pack: 'paris'
+  },
+  /* v1.769: the italo pulse Wim rated "too polite" (2 stars) got its bite back — accents
+     pulled off the beat roots, octave pops and ghost 16ths at the bar ends, quieter inner
+     octaves. OLD LINE here is the polite v1.754 line (TN3_POLITE), NEW LINE the bitten one. */
+  {
+    id: 'italo-bite',
+    g: 'BASSLINES',
+    t: 'ITALO LINE · THE BITE',
+    q: 'The italo 8th pulse, with the bite put back: pops, ghosts and accents that lean. Still the records’ pulse — or did the polite one sit better?',
+    kind: 'lines',
+    cards: [['italo', 0]],
+    polite: true,
+    sides: [true, false],
+    seed: 4302,
+    pack: 'italo'
+  },
+  /* v1.769: the DUB HOLD growl bug. The line itself never changed — the groove's bass
+     SOUND changed between visits: kit/perc renders drew from Math.random, so the same
+     kit never sounded twice alike and nothing downstream of a render was visit-stable.
+     Renders are deterministic now (renderRng, 41-drums.js) and this item, like every
+     TODAY item, is snapshot-cached per session. On a sub-only tone the long holds were
+     just a smooth sine. Same new line both sides, drums + bass only: SUB ONLY is that
+     tone (the 'sub' bass), WITH GROWL is the VA bass the line was written against. */
+  {
+    id: 'dub-growl',
+    g: 'BASSLINES',
+    t: 'DUB HOLD · THE GROWL',
+    q: 'The dub hold line on two bass sounds: the smooth sub you sometimes got, and the growly one. Is the growl the line’s character — and is it there on every long hold now?',
+    kind: 'lines',
+    cards: [
+      ['dub', 4],
+      ['dub', 5]
+    ],
+    sameLines: true,
+    tones: ['sub', 'vabass'],
+    sideNames: ['SUB ONLY', 'WITH GROWL'],
+    sides: ['sub', 'vabass'],
+    seed: 4303,
+    pack: 'garage'
   },
   /* Impro-Visor part 2 (v1.764): the corpus-weighted perc/strings pattern tables. Each item
      is a deal-time A/B on one flag (PERCW_OFF / STRW_OFF); the judged part plays isolated
@@ -568,18 +448,20 @@ const TN3_OLD = {
   after: { 3: '0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 5 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q' },
   bounce: { 1: '2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q', 3: '1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q' }
 };
+/* the polite v1.754 italo line (BASS_LIB.italo[0] before v1.769 put the bite back):
+   the italo-bite item swaps it into TN3_OLD.italo at setup, so its OLD LINE side
+   plays this string through the same BASS_OLD3 path as the other line groups. */
+const TN3_POLITE = {
+  italo: {
+    0: '0 0 1 A,2 o 1,4 0 1 A,6 o 1,8 0 1 A,10 o 1,12 0 1 A,14 o 1,16 0 1 A,18 o 1,20 0 1 A,22 o 1,24 5 1 A,26 o 1,28 3 1 A,30 o 1,32 0 1 A,34 o 1,36 0 1 A,38 o 1,40 0 1 A,42 o 1,44 0 1 A,46 o 1,48 0 1 A,50 o 1,52 0 1 A,54 o 1,56 3 1 A,57 5 1,58 b 1,60 o 1,62 5 1,63 <0 1'
+  }
+};
 const TN_SIDE = {
-  drums: v => (v ? 'CALIBRATED' : 'OLD POCKET'),
-  curate: v => (v ? 'CURATION ON' : 'CURATION OFF'),
-  quota: v => (v ? 'MELODY KEPT' : 'NO GUARANTEE'),
   levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF'),
   wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
-  appr: v => (v ? 'APPROACHES ON' : 'APPROACHES OFF'),
-  bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING'),
   cf2live: v => (v ? 'FIXED' : 'OLD WAY'),
   ffloor: v => (v ? 'WORLD WEIGHTS' : 'OLD DEAL'),
-  fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
-  cabasa: v => (v ? 'SHAKER' : 'COWBELL'),
+  cabasa: v => (v ? 'SHAKER WITH BODY' : 'THIN SHAKER'),
   arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
   xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
   str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
@@ -594,7 +476,7 @@ const TN_SIDE = {
   fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
   solens: v => (v ? 'LESS WASH' : 'OLD WASH')
 };
-const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
+const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
 /* every A/B flag back to the shipped behaviour; an item sets only its own flag.
    Called on every setup and on leaving the sheet (revClosed), so a flag can never
@@ -605,17 +487,14 @@ let TN = null;
    sheet and reset the dealer's anti-repeat memory for the rest of the session. */
 let TN_SEEN = null;
 function tnResetAB() {
-  CURATE_OFF = false;
-  QUOTA_OFF = false;
-  DRUM_OLD = false;
   LVL_OFF = false;
   WGATE_OFF = false;
-  APPR_OFF = false;
-  BAR8_OLD = false;
   CF2_OLD = false;
   DRUMW_OFF = false;
-  FILL_OLD = false;
-  CB_OLD = false;
+  CB_BODY_OLD = false;
+  /* the cabasa kit may have been rendered with the old thin shaker while the
+     cabasa-b item's B side was up: drop it, so the app never keeps that voice */
+  for (const k in PKITS) if (k.startsWith('cabasa|')) delete PKITS[k];
   ARP_OLD = false;
   XFORM_OFF = false;
   STR_OLD = false;
@@ -623,6 +502,7 @@ function tnResetAB() {
   STRW_OFF = false;
   BRASS_OLD = false;
   brassApply(false);
+  APPR_OFF = false;
   SHADOW_OLD = false;
   FILLACC_OLD = false;
   PROG_TASTE = null;
@@ -639,7 +519,7 @@ function tnResetAB() {
    clone/restore of S still dealt one item differently — a close call deep in
    dealFit flips on state outside S), so the first setup of an item deals it once
    and every later setup in the session puts that exact groove back from the
-   snapshot. Deal-time-flag kinds (curate/quota/wgate/ffloor/arp) cache per side,
+   snapshot. Deal-time-flag kinds (wgate/ffloor/arp) cache per side,
    lines items per stepped line; levels items are not cached (their song build
    must re-run per side) and rely on the canonicalisation below. */
 const TN_CACHE = {};
@@ -737,8 +617,6 @@ function tnSetup(x) {
   S.seed.fill(false);
   DEFSEED.forEach(s => (S.seed[s] = true));
   /* deal-time A/Bs: the flag must be set before the deal reads it */
-  if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -746,25 +624,21 @@ function tnSetup(x) {
   if (x.kind === 'percw') PERCW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strw') STRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'shadow') SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* GEN.lead reads it during the deal: materialise or not */
-  if (x.kind === 'lines') APPR_OFF = true; /* generated approaches are a separate item; the written line is judged here */
+  if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
     '|' +
-    (['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
+    (['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
     (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
   const cached = x.kind !== 'levels' && x.kind !== 'fills21' && TN_CACHE[cacheKey];
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
     grooveApply({ s: cached, name: '' });
-    if (x.kind === 'drums' || x.kind === 'fill')
-      S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
   } else {
     const _tips = [bandTip, sgtHint, theoryBite];
     bandTip = sgtHint = theoryBite = () => '';
     try {
       revDeal(x.seed, PACK_BY[x.pack]);
-      if (x.kind === 'drums' || x.kind === 'fill')
-        S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
       /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
       for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
         revDeal(x.seed + k * 999, PACK_BY[x.pack]);
@@ -831,7 +705,11 @@ function tnSetup(x) {
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
       });
     if (x.kind === 'lines') {
-      /* the judged part IS the bass: pin the group's card, drums + bass only */
+      /* the judged part IS the bass: pin the group's card, drums + bass only.
+         A polite item (italo-bite) judges against the pre-bite line instead of the
+         pre-v1.754 string: swap it into TN3_OLD for this item's style, so the
+         BASS_OLD3 side builds it through the same path. */
+      if (x.polite) TN3_OLD[x.cards[0][0]] = TN3_POLITE[x.cards[0][0]];
       tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
       revKeepOnly(['drums', 'bass']);
     }
@@ -853,6 +731,7 @@ function tnSetup(x) {
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
   if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   if (x.kind === 'solens') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.bed) revKeepOnly(x.bed); /* an item may name its own isolated bed (the cf2 re-asks, cabasa-b) */
   const cur = { id: x.id, pos: 0, fromBar: 0 };
   if (x.kind === 'levels' || x.kind === 'fills21') {
     /* the level section plays in the song, on this item's dealt groove */
@@ -893,28 +772,15 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'drums') {
-    /* the whole drummer table is read live by the sequencer (feel, swing, ghosts),
-       so the pocket switches on the playing groove, like-for-like */
-    DRUM_OLD = !v;
-  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw' || x.kind === 'shadow') {
+  if (x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw' || x.kind === 'shadow') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
-  } else if (x.kind === 'fill') {
-    /* the sequencer reads the drummer's fill name live, so the fill switches on the playing groove */
-    FILL_OLD = !v;
   } else if (x.kind === 'cabasa') {
-    /* cowbell() reads CB_OLD live: the same hits, the other voice */
-    CB_OLD = !v;
-  } else if (x.kind === 'appr') {
-    /* bassApproach reads the flag live at every bar end, so the pocket switches on the playing groove */
-    APPR_OFF = !v;
-  } else if (x.kind === 'bar8') {
-    /* both sides loop 8; the flag picks which bar-8 ending phrase8Pat builds (dropCache: its cache ignores flags) */
-    S.loop8 = true;
-    BAR8_OLD = !v;
-    dropCache('bass');
+    /* renderPerc reads CB_BODY_OLD when the cabasa kit is built: drop the cached
+       kit so the next hit renders the side's shaker bands */
+    CB_BODY_OLD = !v;
+    for (const k in PKITS) if (k.startsWith('cabasa|')) delete PKITS[k];
   } else if (x.kind === 'cf2live') {
     /* the gated fixes all read CF2_OLD live at playback; the pattern caches ignore
        flags, so drop them (the half-shift refit and the vamp fit are cached) */
@@ -945,8 +811,11 @@ function tnApply(x, side) {
     if (typeof miCfg === 'function') miCfg();
   } else if (x.kind === 'lines') {
     /* BASS_OLD3 makes GEN.bass build the pinned card from its pre-batch string instead;
-       re-pinning rebuilds the bass pattern from the side's string, live on the same bed */
-    BASS_OLD3 = v;
+       re-pinning rebuilds the bass pattern from the side's string, live on the same bed.
+       A sameLines item (dub-growl) plays the shipped line on both sides and switches
+       only the bass sound (x.tones), so the sound is the whole judgement. */
+    BASS_OLD3 = x.sameLines ? false : v === true;
+    if (x.tones) S.bassTone = x.tones[side];
     tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
   }
   dirty();
@@ -959,7 +828,7 @@ function tnPlay(x, side) {
     REV.playing === x.id &&
     TN.cur &&
     TN.cur.id === x.id &&
-    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'fills21'].includes(x.kind);
+    !['levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'fills21'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {
@@ -1122,7 +991,9 @@ function tdDraw() {
         'revsay',
         TN.say ||
           (x.kind === 'lines'
-            ? 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
+            ? x.sameLines
+              ? 'You hear drums and bass only. Same line on both sides — only the bass sound changes.'
+              : 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
             : 'Tap a side to hear it. A star moves on and plays the next.')
       )
     );

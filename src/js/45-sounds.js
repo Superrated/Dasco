@@ -2350,7 +2350,7 @@ function percKit() {
 function percKitBy(n) {
   const id = n + '|' + S.key;
   if (PKITS[id]) return PKITS[id];
-  const K = renderPerc(n),
+  const K = renderRng(id, () => renderPerc(n)),
     B = {};
   for (const k in K) {
     const b = ctx.createBuffer(1, K[k].length, ctx.sampleRate);
@@ -2511,20 +2511,43 @@ function renderPerc(name) {
       len: 0.18
     });
   } else if (name === 'cabasa') {
-    /* beads on metal: dense dust through high bands */
-    K.sh = PT({
-      len: 0.18,
-      decay: 0.05,
-      att: 0.012,
-      density: 24,
-      densEnv: 1,
-      bands: [
-        [5200, 2.5],
-        [7600, 3, 0.8],
-        [10400, 4, 0.5]
-      ],
-      hiss: 0.08
-    });
+    /* beads on metal: dense dust through high bands. v1.769: three lower bands with
+       real weight (1.5 / 2.4 / 3.4 kHz) and a slightly longer body — measured, the old
+       voice had ~0.3% of its energy at 500-2000 Hz and nothing under 5 kHz but hiss,
+       so against the cowbell it read as the same faint tick in a groove (Wim's 1-star
+       cabasa TODAY item). The shaker now has a midrange scrape under the dust
+       (500-2000 Hz share ~7x the old voice). CB_BODY_OLD (TODAY only) renders the
+       old bands for the re-ask. */
+    K.sh = CB_BODY_OLD
+      ? PT({
+          len: 0.18,
+          decay: 0.05,
+          att: 0.012,
+          density: 24,
+          densEnv: 1,
+          bands: [
+            [5200, 2.5],
+            [7600, 3, 0.8],
+            [10400, 4, 0.5]
+          ],
+          hiss: 0.08
+        })
+      : PT({
+          len: 0.22,
+          decay: 0.065,
+          att: 0.012,
+          density: 24,
+          densEnv: 1,
+          bands: [
+            [1500, 1.2, 2.6],
+            [2400, 2, 0.85],
+            [3400, 2.5, 0.9],
+            [5200, 2.5, 0.7],
+            [7600, 3, 0.55],
+            [10400, 4, 0.35]
+          ],
+          hiss: 0.08
+        });
     K.tb = PT({
       len: 0.35,
       decay: 0.12,

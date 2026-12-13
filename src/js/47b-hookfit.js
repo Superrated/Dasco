@@ -44,11 +44,7 @@ function dealQuotaOk(p, out, c) {
    sings, a chop answers), so they satisfy it only when no MELODY/LINE can be had.
    Runs last in dealFit, after bass-made/GROWN/fresh insertions, and also repairs
    ARP>1 / STAB+CALL>2 that an insertion may have created. */
-/* TODAY A/B only: with QUOTA_OFF set, the Honesty II melody guarantee and
-   role caps do not run — the pre-v1.745 deal. Never set outside the sheet. */
-let QUOTA_OFF = false;
 function dealQuotaFix(p, out, C) {
-  if (QUOTA_OFF) return;
   if (p !== 'lead' || out.length < 4) return;
   const role = dealHookRole,
     isMel = c => ['MELODY', 'LINE'].includes(role(c)),
@@ -720,8 +716,6 @@ function grownRegrow(c) {
    differently, seeded per groove so every pass is the same. Bars 1-4 as
    written; bar 6 hook rests (or bar 8 answers to root/5), strings join late
    or drop, bass turns around in bar 8. Song mode already has its blocks. */
-/* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = bar 8 keeps the pre-batch plain fill */
-let BAR8_OLD = false;
 const PHRASE8_CACHE = new WeakMap();
 function phrase8Seed() {
   /* v1.757 CONFLICTS 12: the seed also hashes the bass pattern's CONTENT. It used to be
@@ -786,11 +780,7 @@ function phrase8Pat(p, pat, bar) {
        an approach or a ghost never does. A card with no approach in its last bar keeps the older plain fill */
     const ap63 = out[63] && out[63].ap != null ? out[63] : null,
       o62 = out[62];
-    if (BAR8_OLD) {
-      /* the pre-batch ending, kept reachable for the TONIGHT A/B: fill an empty 62/63, never touch the card's own */
-      if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
-      if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
-    } else if (ap63 && (!o62 || (o62.ap == null && !o62.acc && !o62.ghost)))
+    if (ap63 && (!o62 || (o62.ap == null && !o62.acc && !o62.ghost)))
       out[62] = { ap: ap63.ap, dir: (ap63.dir || -1) * 2, len: 1, v: 0.85 };
     else if (!out.some((e, i) => e && e.ap != null && i >= 56 && i < 64)) {
       if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };

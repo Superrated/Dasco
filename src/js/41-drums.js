@@ -953,9 +953,31 @@ const DBAL = {
 const KITS = {};
 DBAL.P808 = { snare: 1.7, oh: 1.25, ch: 0.8 };
 DBAL.PDISCO = { snare: 1.3, oh: 1.25, ch: 0.8 };
+/* v1.769: kit and perc renders run on their own random stream, seeded by the kit
+   id. They used to draw from Math.random, so the same kit rendered differently
+   every time — and any render that happened while a seeded deal (REVIEW / TODAY /
+   RENDER 50) had swapped its own stream in ate that stream and bent the deal.
+   Wim heard the visible end of this class of bug as the DUB HOLD line "sometimes"
+   losing its growl between visits. Renders are now byte-identical in every
+   session (proven in the dub_growl test), and a deal's own stream is never eaten
+   by a render. */
+function renderRng(id, fn) {
+  const keep = Math.random;
+  let s = 2166136261;
+  for (let i = 0; i < id.length; i++) s = Math.imul(s ^ id.charCodeAt(i), 16777619);
+  Math.random = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  try {
+    return fn();
+  } finally {
+    Math.random = keep;
+  }
+}
 function kitBy(n) {
   const id = n + '|' + S.key;
-  if (!KITS[id]) KITS[id] = renderKit(n);
+  if (!KITS[id]) KITS[id] = renderRng(id, () => renderKit(n));
   return KITS[id];
 }
 function kit() {
@@ -965,7 +987,7 @@ function kit() {
     /* v1.207 keep up to 12 kits (was: one per kit name), so going back to a kit or a key is instant */
     const ks = Object.keys(KITS);
     if (ks.length >= 12) delete KITS[ks[0]];
-    KITS[id] = renderKit(n);
+    KITS[id] = renderRng(id, () => renderKit(n));
   }
   return KITS[id];
 }
@@ -1349,15 +1371,20 @@ function clap(t, vel, pan) {
     hit.inner = 0;
   }
 }
-/* TODAY A/B only (48b-tonight.js, reset by tnResetAB): the pre-v1.759 routing */
-let CB_OLD = false;
+/* TODAY A/B only (48b-tonight.js, reset by tnResetAB): true = the cabasa kit's
+   shaker renders with the pre-v1.769 bands (all high dust, no body). */
+let CB_BODY_OLD = false;
 function cowbell(t, vel) {
   /* v1.759 EXTRACT-ALL lane 3: in the records the cabasa IS the shaker — the continuous
      subdivision voice in most worlds, filed under other_perc, not a bell accent. Dasco's
      cb lane fell through to the drum kit's cowbell voice even when the perc sound was the
      cabasa, so a cabasa card's bell hits rang as cowbell. Under the cabasa sound they now
-     play the kit's own shaker voice; every other perc sound keeps the cowbell. */
-  if (!CB_OLD && typeof percKind === 'function' && percKind() === 'cabasa') {
+     play the kit's own shaker voice; every other perc sound keeps the cowbell.
+     v1.769: Wim's first TODAY listen heard no difference (1 star) — the routing was
+     already right, but the cabasa kit's shaker was all high dust (nothing under 5 kHz),
+     so in a groove it read as the same faint tick either way. The voice itself got
+     body in renderPerc (45-sounds.js); the old cowbell split is gone. */
+  if (typeof percKind === 'function' && percKind() === 'cabasa') {
     shaker(t, vel, 0.5);
     return;
   }

@@ -596,11 +596,6 @@ const TAG_RULES = [
   ['str-stab-echo', 'exact', 'STAB + ECHO'],
   ['str-slow-bloom', 'exact', 'SLOW BLOOM']
 ];
-/* TODAY A/B only: with CURATE_OFF set, no card has tags — the exact pre-v1.743
-   state, when the tag rules tested a field cards never had and curation never fired.
-   Never set outside the TODAY sheet; tnResetAB clears it on leaving. */
-let CURATE_OFF = false;
-const NO_TAGS = new Set();
 /* v1.757 CONFLICTS 23: the explicit per-part tag tables carry cross-part tags
    (BASS_TAGS['moog'] held hook-cull-hard, STR_TAGS['held'] held bass tags...). Every
    hasTag call site today is part-gated, so they are inert — but any future un-gated
@@ -628,7 +623,6 @@ const tagForPart = (tag, p) => {
   return true;
 };
 function cardTags(c) {
-  if (CURATE_OFF) return NO_TAGS;
   if (c._tags) return c._tags;
   if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags.filter(t => tagForPart(t, c.p))));
   const tags = new Set();
@@ -1673,18 +1667,9 @@ const DRUMMERS = {
    70.3% (kick is 12.4% of fill notes), so the house hatRoll and italo kickRoll above became tom
    fills. Only the fill field changed: the v1.746 calibrated feel/human/swing/ghost numbers are
    untouched. Boogie's pickup has no boogie world in this corpus to test against and stays.
-   TODAY A/B: the two old rolls stay reachable behind FILL_OLD until Wim rates them. */
-let FILL_OLD = false;
-const DRUM_FILL_OLD = { house: 'hatRoll', italo: 'kickRoll' };
-/* TODAY A/B only: the pre-v1.746 hand-set pocket, kept reachable until Wim
-   rates the calibrated table in TODAY. Italo was not recalibrated, so it has
-   no entry and falls through to the current table. Never set outside the sheet. */
-const DRUMMERS_OLD = {
-  disco: { n: 'DISCO', feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 }, human: 0.22, sw: 0.01, ghost: 0.3, fill: 'tom' },
-  boogie: { n: 'BOOGIE', feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 }, human: 0.28, sw: 0.04, ghost: 0.45, fill: 'pickup' },
-  house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
-};
-let DRUM_OLD = false;
+   v1.766 TODAY verdicts: Wim rated the tom fills (house 5, italo 4) and the calibrated
+   pocket (disco 4, boogie 3, house 5), so the old hatRoll/kickRoll fills and the
+   pre-v1.746 hand-set pocket table are gone — the calibrated table is the only pocket. */
 /* v1.757 ENGINE CONFLICTS 12-23 A/B flag (TODAY, reset by tnResetAB): true = the
    pre-batch behaviour of the gated fixes (FOLLOW OFF stack, tambourine doubling, dealer
    scores taken before card mutations, slash-bass unchecked, double bass duck, half-shift
@@ -1724,7 +1709,7 @@ const drummerOf = () => {
     { live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' }[w] || 'disco'
   );
 };
-const drummer = () => (DRUM_OLD && DRUMMERS_OLD[drummerOf()]) || DRUMMERS[drummerOf()] || null;
+const drummer = () => DRUMMERS[drummerOf()] || null;
 /* the Sound World's own drummer */
 const worldDrummer = () =>
   ({ live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' })[S.world] ||
