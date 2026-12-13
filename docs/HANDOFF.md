@@ -181,9 +181,9 @@ recommends:**
    ear before it gates anything; keep RENDER 50 as a "did we break it" net.
 4. Ears + fair blind A/B (one groove, one flag flipped) is the gate; the
    TODAY determinism fix makes in-app A/B trustworthy again.
-5. Claude now works on an AI-vocal integration proof of concept (Wim's
-   request, 19:41) — vocals research/prototype only, outside the app's src
-   until Wim decides; Knipoog keeps the shipped vocal layer.
+5. AI vocals (Wim's request, 19:41): concept in `docs/ai-vocals-concept.md`,
+   proof of concept at `tools/ai-vocal-poc/` (outside `src`; no app change).
+   Knipoog keeps the shipped vocal layer.
 
 **v1.795 — score export (Claude):** DAW packs now carry
 `<prefix>-leadsheet.musicxml` (hook + bass + chord symbols, tempo, key,

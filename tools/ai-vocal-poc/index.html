@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI singer proof of concept</title>
+<meta name="claude:search" content="A Disco Dasco proof of concept that turns a groove's melody and your lyrics into a sung vocal. A built-in demo singer sings the words on the notes offline; an AI voice service with your own key turns that guide, or your own humming, into a real-sounding singer, lined up on bar 1 over the groove. Dark disco-coloured single page with a melody strip, lyric box and mixer.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170b24;--panel:#231238;--ink:#f6eefc;--dim:#c4b2d8;--gold:#ffc43d;--pink:#ff4fa3;--cyan:#3fe0d0;--line:#3b2257}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,7vw,48px);font-weight:800}
+h2{font-size:22px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+h2 b{color:var(--gold);font-size:15px;font-weight:600}
+.band{padding:22px max(16px,4vw);max-width:900px;margin:0 auto}
+p{margin:.4em 0;color:var(--dim)}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:#2e1748;border:1px solid var(--line);border-radius:12px}
+button{min-height:44px;padding:0 16px;font-weight:600;cursor:pointer}
+button.go{background:var(--gold);color:#1a0d00;border-color:var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+input,select{min-height:44px;padding:0 12px}textarea{padding:10px 12px;width:100%;min-height:84px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.card{background:var(--panel);border-radius:18px;padding:16px;margin-top:12px}
+.log{font-size:14px;color:var(--dim);white-space:pre-wrap;margin-top:8px;max-height:9em;overflow:auto}
+.ok{color:var(--cyan)}.bad{color:var(--pink)}
+label{color:var(--dim);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(160deg,#2b0f45,#170b24 70%);border-bottom:1px solid var(--line)}
+#roll{width:100%;height:170px;display:block;border-radius:14px;background:#120820;margin-top:14px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px;font-size:13px;color:var(--dim)}
+.steps span{background:#2a1442;border-radius:10px;padding:8px;text-align:center}
+.steps span.on{background:var(--gold);color:#1a0d00;font-weight:600}
+</style>
+<header><div class="band">
+<h1>AI singer</h1>
+<p>Proof of concept for Disco Dasco: the groove's melody plus your words become a sung vocal, lined up on bar 1, ready for a vocal pad.</p>
+<canvas id="roll" aria-label="The melody with its syllables"></canvas>
+<div class="steps" id="steps"><span class="on">1 · Groove</span><span>2 · Words</span><span>3 · Guide</span><span>4 · AI voice</span></div>
+</div></header>
+
+<section class="band">
+<h2>Groove <b>the melody to sing</b></h2>
+<p>Starts on a demo groove (sample: 4 bars, 120 BPM, A minor). Or load a Dasco vocal package: its BACKING.wav and a MIDI file of the melody.</p>
+<div class="row">
+<button id="demo">Use the demo groove</button>
+<label>Backing WAV <input type="file" id="fBack" accept="audio/*"></label>
+<label>Melody MIDI <input type="file" id="fMid" accept=".mid,.midi,audio/midi"></label>
+</div>
+<div class="row"><button id="playBack">Play the groove</button><span id="info" class="log"></span></div>
+</section>
+
+<section class="band">
+<h2>Words <b>one syllable per note</b></h2>
+<p>Split long words with a hyphen (to-night). A dash on its own holds the previous vowel over a note.</p>
+<textarea id="lyr" spellcheck="false">get up and dance to-night ooh we can feel the light -</textarea>
+<p id="fit" class="log"></p>
+</section>
+
+<section class="band">
+<h2>Guide <b>what the AI voice will copy</b></h2>
+<p>The AI voice keeps the guide's notes and timing and swaps the voice. Two ways to make a guide:</p>
+<div class="card">
+<div class="row"><button class="go" id="sing">Demo singer sings it</button><button id="playGuide" disabled>Play guide over groove</button></div>
+<p>An offline formant singer: robotic on purpose. It is only the guide; the voice comes in step 4.</p>
+</div>
+<div class="card">
+<div class="row"><button id="rec">Record yourself (count-in 1 bar)</button></div>
+<p>Hum or sing over the groove with the melody as a quiet tone. Use headphones. Works on the hosted page, not inside a chat preview.</p>
+</div>
+<p id="gLog" class="log"></p>
+</section>
+
+<section class="band">
+<h2>AI voice <b>your own key, sent only to the service</b></h2>
+<div class="card">
+<p>Service: Kits.ai voice conversion (REST API, multipart upload, then a job you poll). The key stays in this browser.</p>
+<div class="row"><input id="key" type="password" placeholder="Kits API key" autocomplete="off" style="flex:1 1 240px"><button id="voices">Load voices</button></div>
+<div class="row"><select id="model" style="flex:1 1 240px"><option value="">Voice model id (load voices or type)</option></select><input id="modelId" inputmode="numeric" placeholder="or id" style="width:120px"></div>
+<div class="row"><label>Strength <input id="str" type="range" min="0" max="1" step=".05" value=".6"></label><label>Match volume <input id="mix" type="range" min="0" max="1" step=".05" value=".5"></label></div>
+<div class="row"><button class="go" id="conv" disabled>Turn the guide into a singer</button></div>
+<p id="aLog" class="log"></p>
+</div>
+</section>
+
+<section class="band">
+<h2>Listen and take it home</h2>
+<div class="card">
+<div class="row"><label><input type="checkbox" id="mB" checked> groove</label><label><input type="checkbox" id="mG"> guide</label><label><input type="checkbox" id="mA" checked> AI vocal</label><label>Vocal level <input id="lvl" type="range" min="0" max="1.5" step=".05" value="1"></label></div>
+<div class="row"><button class="go" id="play">Play the loop</button><button id="stop">Stop</button><button id="dl" disabled>Download vocal WAV</button></div>
+<p>The WAV starts exactly on bar 1 and is one loop long: in Dasco, open VOCALS, tap a free pad, GET, load it.</p>
+</div>
+<p class="log">What this proves, and what not: the chain melody → words → guide → AI voice → aligned stem. Not proven yet: Kits.ai accepting calls straight from a browser (if not, a small proxy is needed), costs, and which voices suit disco.</p>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const SR = 48000;
+let AC = null;
+const ac = () => (AC = AC || new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }));
+const G = { bpm: 120, bars: 4, notes: [], back: null, guide: null, ai: null, key: 'A minor' };
+const barLen = () => 240 / G.bpm, loopLen = () => G.bars * barLen(), sd = () => barLen() / 16;
+const say = (el, t, cls) => { const p = $(el); p.textContent = t; p.className = 'log ' + (cls || ''); };
+const step = n => [...$('steps').children].forEach((s, i) => s.classList.toggle('on', i <= n));
+
+/* ---------- demo groove: A minor disco, 4 bars, melody in 16ths ---------- */
+const DEMO_MEL = [[0,4,69],[4,2,72],[6,4,76],[12,4,74],[16,6,72],[24,4,71],[28,4,69],
+  [32,4,69],[36,2,72],[38,4,76],[44,4,79],[48,10,76],[60,4,74]];
+const DEMO_BASS = [45,45,53,53,48,48,52,52];
+function demo() {
+  G.bpm = 120; G.bars = 4; G.key = 'A minor';
+  G.notes = DEMO_MEL.map(([s, l, m]) => ({ s, l, m }));
+  renderBacking().then(b => { G.back = b; say('info', 'Demo groove: 4 bars, 120 BPM, A minor, ' + G.notes.length + ' melody notes.', 'ok'); draw(); fit(); });
+}
+async function renderBacking() {
+  const oc = new OfflineAudioContext(2, Math.ceil(loopLen() * SR), SR), b = barLen(), q = b / 4;
+  const out = oc.createGain(); out.gain.value = .5; out.connect(oc.destination);
+  const noise = oc.createBuffer(1, SR, SR); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (let bar = 0; bar < G.bars; bar++) for (let k = 0; k < 4; k++) {
+    const t = bar * b + k * q;
+    const o = oc.createOscillator(), g = oc.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+    g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g).connect(out); o.start(t); o.stop(t + .32);
+    const h = oc.createBufferSource(), hf = oc.createBiquadFilter(), hg = oc.createGain(); h.buffer = noise; hf.type = 'highpass'; hf.frequency.value = 8000;
+    hg.gain.setValueAtTime(.25, t + q / 2); hg.gain.exponentialRampToValueAtTime(.001, t + q / 2 + .06); h.connect(hf).connect(hg).connect(out); h.start(t + q / 2); h.stop(t + q / 2 + .08);
+    if (k % 2) { const c = oc.createBufferSource(), cf = oc.createBiquadFilter(), cg = oc.createGain(); c.buffer = noise; cf.type = 'bandpass'; cf.frequency.value = 1500;
+      cg.gain.setValueAtTime(.5, t); cg.gain.exponentialRampToValueAtTime(.001, t + .18); c.connect(cf).connect(cg).connect(out); c.start(t); c.stop(t + .2); }
+    const bm = DEMO_BASS[(bar * 2 + (k >> 1)) % 8], bo = oc.createOscillator(), bf = oc.createBiquadFilter(), bg = oc.createGain();
+    bo.type = 'sawtooth'; bo.frequency.value = 440 * 2 ** ((bm - 69) / 12); bf.type = 'lowpass'; bf.frequency.value = 600;
+    bg.gain.setValueAtTime(.35, t + q / 2); bg.gain.exponentialRampToValueAtTime(.001, t + q / 2 + q * .45); bo.connect(bf).connect(bg).connect(out); bo.start(t + q / 2); bo.stop(t + q);
+  }
+  return oc.startRendering();
+}
+
+/* ---------- loading a Dasco vocal package: BACKING.wav + a melody MIDI ---------- */
+$('fBack').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  G.back = await ac().decodeAudioData(await f.arrayBuffer()); say('info', 'Backing loaded: ' + G.back.duration.toFixed(1) + ' s.', 'ok'); };
+$('fMid').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  try { const r = parseMidi(new Uint8Array(await f.arrayBuffer())); Object.assign(G, r); draw(); fit();
+    say('info', 'Melody: ' + G.notes.length + ' notes, ' + G.bars + ' bars, ' + G.bpm + ' BPM.' + (G.back ? '' : ' Load the backing WAV too, or the demo groove plays.'), 'ok');
+    if (!G.back) G.back = await renderBacking();
+  } catch (err) { say('info', 'That MIDI file could not be read: ' + err.message, 'bad'); } };
+function parseMidi(u) {
+  let p = 0; const rd = n => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + u[p++]; return v; };
+  const vlq = () => { let v = 0, b; do { b = u[p++]; v = v * 128 + (b & 127); } while (b & 128); return v; };
+  if (String.fromCharCode(...u.slice(0, 4)) !== 'MThd') throw new Error('not a MIDI file');
+  p = 8; rd(2); const nt = rd(2), ppq = rd(2); let tempo = 500000; const tracks = [];
+  for (let t = 0; t < nt; t++) {
+    p += 4; const len = rd(4), end = p + len; let tick = 0, run = 0; const on = {}, notes = [];
+    while (p < end) { tick += vlq(); let st = u[p]; if (st < 128) st = run; else p++; run = st;
+      const ty = st & 0xf0;
+      if (st === 0xff) { const mt = u[p++], ml = vlq(); if (mt === 0x51) tempo = (u[p] << 16) | (u[p + 1] << 8) | u[p + 2]; p += ml; }
+      else if (st === 0xf0 || st === 0xf7) p += vlq();
+      else if (ty === 0x90 || ty === 0x80) { const n = u[p++], v = u[p++]; if (ty === 0x90 && v) on[n] = tick; else if (on[n] != null) { notes.push({ t: on[n], e: tick, m: n }); delete on[n]; } }
+      else if (ty === 0xc0 || ty === 0xd0) p += 1; else p += 2; }
+    p = end; tracks.push(notes);
+  }
+  const best = tracks.filter(n => n.length).sort((a, b) => b.filter(x => x.m >= 55).length - a.filter(x => x.m >= 55).length)[0] || [];
+  const st = ppq / 4, bpm = Math.round(60e6 / tempo);
+  const notes = best.map(n => ({ s: Math.round(n.t / st), l: Math.max(1, Math.round((n.e - n.t) / st)), m: n.m })).sort((a, b) => a.s - b.s);
+  const mono = notes.filter((n, i) => !i || n.s !== notes[i - 1].s);
+  const bars = Math.max(1, Math.ceil((Math.max(...mono.map(n => n.s + n.l)) || 16) / 16));
+  return { notes: mono, bpm, bars: Math.min(bars, 16) };
+}
+
+/* ---------- words onto notes ---------- */
+let SYL = [];
+function fit() {
+  const words = $('lyr').value.trim().split(/\s+/).flatMap(w => w === '-' ? ['-'] : w.split('-').filter(Boolean));
+  SYL = G.notes.map((_, i) => words[i] || '-');
+  const extra = Math.max(0, words.length - G.notes.length);
+  say('fit', G.notes.length + ' notes, ' + words.length + ' syllables' + (extra ? ' — the last ' + extra + ' do not fit and are left out.' : words.length < G.notes.length ? ' — the remaining notes hold the last vowel.' : ' — one each.'), extra ? 'bad' : 'ok');
+  step(1); draw();
+}
+$('lyr').oninput = fit;
+
+/* ---------- the melody strip ---------- */
+function draw() {
+  const c = $('roll'), w = c.clientWidth, h = c.clientHeight, x = c.getContext('2d');
+  c.width = w * devicePixelRatio; c.height = h * devicePixelRatio; x.scale(devicePixelRatio, devicePixelRatio); x.clearRect(0, 0, w, h);
+  const N = G.bars * 16; if (!G.notes.length) return;
+  const lo = Math.min(...G.notes.map(n => n.m)) - 2, hi = Math.max(...G.notes.map(n => n.m)) + 2, y = m => 12 + (hi - m) / (hi - lo) * (h - 46);
+  x.strokeStyle = '#3b2257'; for (let b = 0; b <= G.bars; b++) { const X = b * 16 / N * w; x.beginPath(); x.moveTo(X, 0); x.lineTo(X, h); x.stroke(); }
+  x.font = '13px Inter, sans-serif'; x.textBaseline = 'top';
+  G.notes.forEach((n, i) => { const X = n.s / N * w, W = Math.max(4, n.l / N * w - 2);
+    x.fillStyle = i % 2 ? '#ff4fa3' : '#ffc43d'; x.fillRect(X, y(n.m) - 5, W, 10);
+    const s = SYL[i]; if (s && s !== '-') { x.fillStyle = '#f6eefc'; x.fillText(s, X, h - 26); } });
+}
+addEventListener('resize', draw);
+
+/* ---------- the demo singer: offline formant synthesis ---------- */
+const VOW = { a: [800, 1150, 2900], e: [530, 1840, 2480], i: [300, 2250, 2950], o: [480, 820, 2830], u: [330, 760, 2500], y: [300, 2250, 2950] };
+const vowelOf = s => (s.toLowerCase().match(/[aeiouy]/) || ['a'])[0];
+async function sing() {
+  if (!G.notes.length) return;
+  const oc = new OfflineAudioContext(1, Math.ceil(loopLen() * SR), SR), out = oc.createGain(); out.gain.value = .6; out.connect(oc.destination);
+  const noise = oc.createBuffer(1, SR / 4, SR), nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  let last = 'a';
+  G.notes.forEach((n, i) => {
+    const s = SYL[i] || '-', t = n.s * sd(), d = Math.max(.08, n.l * sd() - .02), f0 = 440 * 2 ** ((n.m - 69) / 12);
+    const v = s === '-' ? last : vowelOf(s); last = v;
+    const src = oc.createOscillator(); src.type = 'sawtooth'; src.frequency.value = f0;
+    const lfo = oc.createOscillator(), lg = oc.createGain(); lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f0 * .012, t + Math.min(d, .4)); lfo.connect(lg).connect(src.frequency);
+    const env = oc.createGain(); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + .04); env.gain.setValueAtTime(1, t + d - .05); env.gain.linearRampToValueAtTime(0, t + d);
+    src.connect(env);
+    VOW[v].forEach((F, k) => { const bp = oc.createBiquadFilter(), g = oc.createGain(); bp.type = 'bandpass'; bp.frequency.value = F; bp.Q.value = [9, 12, 14][k]; g.gain.value = [1, .55, .3][k] * 3; env.connect(bp).connect(g).connect(out); });
+    const con = s !== '-' && /^[^aeiouy]/i.test(s) ? s[0].toLowerCase() : null;
+    if (con) { const b = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(); b.buffer = noise;
+      f.type = /[sfzc]/.test(con) ? 'highpass' : 'bandpass'; f.frequency.value = /[sfzc]/.test(con) ? 4500 : /[mnl]/.test(con) ? 400 : 1800;
+      const cl = /[sfz]/.test(con) ? .09 : .03; g.gain.setValueAtTime(/[mnl]/.test(con) ? .15 : .4, t); g.gain.exponentialRampToValueAtTime(.001, t + cl);
+      b.connect(f).connect(g).connect(out); b.start(t); b.stop(t + cl + .01); }
+    src.start(t); src.stop(t + d + .02); lfo.start(t); lfo.stop(t + d + .02);
+  });
+  G.guide = await oc.startRendering();
+  say('gLog', 'Guide ready: ' + G.guide.duration.toFixed(1) + ' s, starts on bar 1.', 'ok'); $('playGuide').disabled = false; $('conv').disabled = false; step(2);
+}
+$('sing').onclick = () => sing().catch(e => say('gLog', 'The demo singer failed: ' + e.message, 'bad'));
+
+/* ---------- record yourself: one bar count-in, then exactly one loop ---------- */
+$('rec').onclick = async () => {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { return say('gLog', 'No microphone here (' + e.name + '). Open the hosted page in the browser to record.', 'bad'); }
+  const a = ac(); await a.resume(); const src = a.createMediaStreamSource(stream), proc = a.createScriptProcessor(4096, 1, 1), buf = [];
+  const t0 = a.currentTime + .2, start = t0 + barLen(), end = start + loopLen();
+  for (let k = 0; k < 4; k++) { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = k ? 1000 : 1500; g.gain.setValueAtTime(.3, t0 + k * barLen() / 4); g.gain.exponentialRampToValueAtTime(.001, t0 + k * barLen() / 4 + .05); o.connect(g).connect(a.destination); o.start(t0 + k * barLen() / 4); o.stop(t0 + k * barLen() / 4 + .06); }
+  play({ at: start, guideTone: true });
+  proc.onaudioprocess = e => { const t = e.playbackTime; if (t + 4096 / SR >= start && t < end) buf.push([t, new Float32Array(e.inputBuffer.getChannelData(0))]); };
+  src.connect(proc); proc.connect(a.destination);
+  say('gLog', 'Count-in… then sing for ' + loopLen().toFixed(1) + ' s.');
+  setTimeout(() => { proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+    const out = new Float32Array(Math.ceil(loopLen() * SR));
+    for (const [t, d] of buf) { const off = Math.round((t - start) * SR); for (let i = 0; i < d.length; i++) { const j = off + i; if (j >= 0 && j < out.length) out[j] = d[i]; } }
+    G.guide = a.createBuffer(1, out.length, SR); G.guide.copyToChannel(out, 0);
+    say('gLog', 'Take recorded: ' + loopLen().toFixed(1) + ' s from bar 1.', 'ok'); $('playGuide').disabled = false; $('conv').disabled = false; step(2);
+  }, (end - a.currentTime + .4) * 1000);
+};
+
+/* ---------- playback ---------- */
+let live = [];
+function stopAll() { live.forEach(n => { try { n.stop(); } catch (e) {} }); live = []; }
+function play(o = {}) {
+  const a = ac(); a.resume(); stopAll(); const at = o.at || a.currentTime + .08;
+  const add = (b, g) => { if (!b) return; const s = a.createBufferSource(), v = a.createGain(); s.buffer = b; v.gain.value = g; s.connect(v).connect(a.destination); s.start(at); live.push(s); };
+  if (o.only === 'back') return add(G.back, 1);
+  if (o.guideTone) { add(G.back, .8); G.notes.forEach(n => { const os = a.createOscillator(), g = a.createGain(), t = at + n.s * sd(); os.type = 'triangle'; os.frequency.value = 440 * 2 ** ((n.m - 69) / 12);
+      g.gain.setValueAtTime(.08, t); g.gain.setValueAtTime(.08, t + n.l * sd() - .03); g.gain.linearRampToValueAtTime(0, t + n.l * sd()); os.connect(g).connect(a.destination); os.start(t); os.stop(t + n.l * sd()); live.push(os); }); return; }
+  if ($('mB').checked || o.only === 'guide') add(G.back, .8);
+  if ($('mG').checked || o.only === 'guide') add(G.guide, 1);
+  if ($('mA').checked && o.only !== 'guide') add(G.ai, +$('lvl').value);
+}
+$('playBack').onclick = () => play({ only: 'back' });
+$('playGuide').onclick = () => play({ only: 'guide' });
+$('play').onclick = () => play();
+$('stop').onclick = stopAll;
+
+/* ---------- AI voice: Kits.ai voice conversion ---------- */
+const API = 'https://arpeggi.io/api/kits/v1';
+try { $('key').value = localStorage.getItem('dd_kits_key') || ''; } catch (e) {}
+$('key').onchange = () => { try { localStorage.setItem('dd_kits_key', $('key').value); } catch (e) {} };
+const hdr = () => ({ Authorization: 'Bearer ' + $('key').value.trim() });
+const blocked = e => 'The browser could not reach the service (' + e.message + '). It may not accept calls from web pages (CORS); then a small proxy is needed. The same call from a terminal:\ncurl -X POST ' + API + '/voice-conversions -H "Authorization: Bearer YOUR_KEY" -F voiceModelId=ID -F soundFile=@guide.wav';
+$('voices').onclick = async () => {
+  if (!$('key').value.trim()) return say('aLog', 'Paste your Kits API key first.', 'bad');
+  say('aLog', 'Loading voices…');
+  try { const r = await fetch(API + '/voice-models?perPage=50', { headers: hdr() }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(), list = j.data || j.voiceModels || j;
+    $('model').innerHTML = '<option value="">Pick a voice</option>' + (Array.isArray(list) ? list : []).map(v => { const o = document.createElement('option'); o.value = v.id; o.textContent = (v.title || v.name || 'voice') + ' · ' + v.id; return o.outerHTML; }).join('');
+    say('aLog', 'Voices loaded.', 'ok');
+  } catch (e) { say('aLog', /HTTP/.test(e.message) ? 'The service answered ' + e.message + '. Check the key.' : blocked(e), 'bad'); }
+};
+const findUrl = o => { let u = null; const walk = v => { if (u || v == null) return; if (typeof v === 'string' && /^https?:\/\/\S+\.(wav|mp3|flac)(\?|$)/i.test(v)) u = v; else if (typeof v === 'object') Object.values(v).forEach(walk); }; walk(o); return u; };
+$('conv').onclick = async () => {
+  const id = $('modelId').value.trim() || $('model').value; if (!$('key').value.trim() || !id) return say('aLog', 'A key and a voice model id are needed.', 'bad');
+  if (!G.guide) return say('aLog', 'Make a guide first (step 3).', 'bad');
+  const fd = new FormData(); fd.append('voiceModelId', id); fd.append('soundFile', new Blob([wav(G.guide)], { type: 'audio/wav' }), 'guide.wav');
+  fd.append('conversionStrength', $('str').value); fd.append('modelVolumeMix', $('mix').value);
+  $('conv').disabled = true; say('aLog', 'Uploading the guide…');
+  try {
+    const r = await fetch(API + '/voice-conversions', { method: 'POST', headers: hdr(), body: fd }); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 160));
+    let job = await r.json(); const t0 = Date.now();
+    while (!findUrl(job) && !/fail|error|cancel/i.test(job.status || '') && Date.now() - t0 < 300000) {
+      say('aLog', 'Converting… (' + (job.status || 'queued') + ', ' + Math.round((Date.now() - t0) / 1000) + ' s)');
+      await new Promise(res => setTimeout(res, 3000));
+      const p = await fetch(API + '/voice-conversions/' + job.id, { headers: hdr() }); if (!p.ok) throw new Error('HTTP ' + p.status); job = await p.json();
+    }
+    const url = findUrl(job); if (!url) throw new Error('no audio came back (status ' + job.status + ')');
+    const raw = await ac().decodeAudioData(await (await fetch(url)).arrayBuffer());
+    G.ai = fitLoop(raw); $('dl').disabled = false; step(3); say('aLog', 'The AI vocal is back, lined up on bar 1. Press Play the loop.', 'ok');
+  } catch (e) { say('aLog', /HTTP|audio came back/.test(e.message) ? 'Conversion failed: ' + e.message : blocked(e), 'bad'); }
+  $('conv').disabled = false;
+};
+/* the returned vocal is laid on the loop: same start as the guide, cut or padded to one loop, peak at -1 dB */
+function fitLoop(b) {
+  const n = Math.ceil(loopLen() * SR), a = ac(), out = a.createBuffer(1, n, SR), o = out.getChannelData(0);
+  const ch = [...Array(b.numberOfChannels)].map((_, k) => b.getChannelData(k)), r = b.sampleRate / SR;
+  for (let i = 0; i < n; i++) { const j = Math.floor(i * r); if (j >= b.length) break; let s = 0; for (const c of ch) s += c[j]; o[i] = s / ch.length; }
+  let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(o[i])); if (pk > 0) { const g = .89 / pk; for (let i = 0; i < n; i++) o[i] *= g; }
+  return out;
+}
+/* ---------- WAV out (48 kHz / 16-bit mono), named so Dasco's vocal pad gets tempo + key ---------- */
+function wav(b) {
+  const d = b.getChannelData(0), n = d.length, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, b.sampleRate, true); v.setUint32(28, b.sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+  return v.buffer;
+}
+$('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wav(G.ai)], { type: 'audio/wav' }));
+  a.download = 'ai-vocal ' + G.bpm + 'bpm ' + G.key + '.wav'; a.click(); };
+
+demo();
+}
+</script>
+</body>
+</html>
