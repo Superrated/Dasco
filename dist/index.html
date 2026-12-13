@@ -10900,7 +10900,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.781';
+const VERSION = '1.782';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -17950,12 +17950,14 @@ const A = ev.filter(e => e[0] < 32).map(e => e.slice()),
 out = A.concat(A.map(e => [e[0] + 32, ...e.slice(1)])),
 chord = H.mode === 'chord',
 lastIn = (a, z) => out.filter(e => e[0] >= a && e[0] < z).at(-1);
+if (PEND_OLD) {
 const q = lastIn(16, 32),
 r = lastIn(48, 64);
 if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
 if (r) {
 r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
 r[4] = 0;
+}
 }
 return out.filter(e => chord || e[1] >= -3);
 }
@@ -18709,6 +18711,9 @@ return e.m;
 };
 const N = o.length;
 const varied = !!(S.kn && S.kn.lead && S.kn.lead.vary != null);  
+const spL = P.spec,
+HL = spL && spL.hook != null ? hookOf(spL) : null,
+ansLock = !PEND_OLD && S.hookAns && HL && HL.r !== 'ARP' && !P.noPhrase;
 for (let q = 0; q + 32 <= N; q += varied ? 32 : N) {
 const b1 = o.slice(q, q + 16),
 has1 = b1.some(Boolean),
@@ -18719,14 +18724,19 @@ if (vary >= 0.2) {
 let last = -1;
 for (let s = q + 16; s < q + 32; s++) if (o[s]) last = s;
 if (last >= 0 && deg(o[last])) {
-if (o[last].m != null) o[last].m = mStep(o[last], last >> 4, pick(r, [-1, 1]));
-else o[last][F(o[last])] += pick(r, [-1, 1, 2, -2]);
+if (o[last].m != null) {
+const mv = pick(r, [-1, 1]);
+if (!ansLock) o[last].m = mStep(o[last], last >> 4, mv);
+} else {
+const mv = pick(r, [-1, 1, 2, -2]);
+if (!ansLock) o[last][F(o[last])] += mv;
+}
 }
 if (vary > 0.6) {
 const f0 = b1.find(Boolean),
 first = f0.m != null ? f0.m : f0[F(f0)];
 for (let s = q + 16; s < q + 32; s++)
-if (deg(o[s])) {
+if (deg(o[s]) && !(ansLock && s === last)) {
 if (o[s].m != null) o[s].m = vary > 0.8 ? Math.max(0, 2 * first - o[s].m) : mStep(o[s], s >> 4, 1);
 else {
 const k = F(o[s]);
@@ -41509,6 +41519,61 @@ o[last] = e;
 },
 hstr() {}
 };
+let PEND_OLD = true;
+function phraseEnd(pat, ctx) {
+const P = ctx.P,
+out = pat.slice(),
+sp = P.spec,
+H = sp && sp.hook != null ? hookOf(sp) : null,
+own = !!(sp && (sp.ownN || sp.own || sp.ownEv)) || (H && H.own) || mineOwnSpec('lead'),
+vary = kn('lead', 'vary', 0.3),
+lastIn = (a, z) => {
+for (let s = z - 1; s >= a; s--) if (out[s]) return s;
+return -1;
+};
+let claimed4 = false;
+if (S.hookAns && H && H.r !== 'ARP') {
+const chord = H.mode === 'chord',
+q = lastIn(16, 32),
+r = lastIn(48, 64);
+if (q >= 0) {
+const e = out[q];
+if (chord && e.c != null) out[q] = { ...e, c: e.c >= 4 ? 5 : 1 };
+else if (!chord && e.i != null) out[q] = { ...e, i: e.i >= 7 ? 9 : 4 };
+}
+if (r >= 0) {
+const e = out[r];
+if (chord && e.c != null) {
+out[r] = { ...e, c: e.c >= 3 ? 4 : 0 };
+delete out[r].sd;
+claimed4 = true;
+} else if (!chord && e.i != null) {
+out[r] = { ...e, i: e.i >= 5 ? 7 : 0 };
+delete out[r].sd;
+claimed4 = true;
+}
+}
+}
+if (!claimed4 && vary >= 0.2 && !S.hookOne && !(own && !ctx.tiled)) {
+const last = lastIn(48, 64);
+if (last >= 0) {
+const e = out[last],
+k = e.c != null ? 'c' : e.i != null ? 'i' : null;
+if (k) out[last] = { ...e, [k]: e[k] + (vary > 0.6 ? 2 : 1) };
+else if (vary > 0.6 && ctx.tiled) out[last] = null;
+}
+}
+return out;
+}
+const pendMark = (P, pat) => {
+let ls = -1;
+for (let s = Math.min(64, pat.length) - 1; s >= 0; s--)
+if (pat[s]) {
+ls = s;
+break;
+}
+P.pend = ls >= 0 ? { s: ls, l: pat[ls].len || 1 } : null;
+};
 function patFor(p, which) {
 const P = S.players[p];
 let src = which === 'B' && P.patB ? P.patB : P.pat;
@@ -41534,17 +41599,23 @@ return x && x.len ? { ...x, len: Math.min(x.len, LP - (s % LP)) } : x;
 });
 }
 if (base.length >= 64) {
+if (p === 'lead' && !PEND_OLD && !P.noPhrase) base = phraseEnd(base, { P, tiled: false });
 base = fitPass(p, base);
+if (p === 'lead') pendMark(P, base);
 C[key] = { src, out: base, dr: dsrc, on: SYN('lock') };
 return base;
 }
-const out = Array(64);
+let out = Array(64);
 for (let s = 0; s < 32; s++) out[s] = base[s];
 for (let s = 0; s < 16; s++) {
 out[32 + s] = base[s];
 out[48 + s] = base[16 + s];
 }
-if (PHRASE[p] && !P.noPhrase) PHRASE[p](out, rng((P.rs || 1) + 911));
+if (PHRASE[p] && !P.noPhrase) {
+if (p === 'lead' && !PEND_OLD) out = phraseEnd(out, { P, tiled: true });
+else PHRASE[p](out, rng((P.rs || 1) + 911));
+}
+if (p === 'lead') pendMark(P, out);
 const fo = fitPass(p, out);
 C[key] = { src, out: fo, dr: dsrc, on: SYN('lock') };
 return fo;
@@ -43323,9 +43394,13 @@ if (bassOn.has(s)) w += 2;
 if (prevEnd != null && s - prevEnd >= 4) w += 2;
 return w;
 };
-const arpFullWorld = () => ['italo', 'cosmic', 'french', 'ny'].includes(typeof worldId === 'function' ? worldId() : null);
+const arpFullWorld = () =>
+['italo', 'cosmic', 'french', 'ny'].includes(typeof worldId === 'function' ? worldId() : null);
 const magnetScore = (n, bassOn, prevEnd, seed) =>
-hookBarWeight(n.s, bassOn, prevEnd) + Math.min(n.e.len || 1, 4) * 0.5 + (n.e.acc ? 1 : 0) + hash01(seed + n.s * 7) * 1.5;
+hookBarWeight(n.s, bassOn, prevEnd) +
+Math.min(n.e.len || 1, 4) * 0.5 +
+(n.e.acc ? 1 : 0) +
+hash01(seed + n.s * 7) * 1.5;
 const hookSeed = () => ['lead', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
 function ladderSpread(notes, amount, others) {
 const med = a => (a.length ? a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)] : null),
@@ -43701,7 +43776,8 @@ if (hookRubAt(m, s, 2, others)) sc -= GROWN_G.rubW;
 if (prev != null) {
 const iv = Math.abs(m - prev);
 sc += GROWN_G.ivW[iv] ?? (iv > GROWN_G.maxInt ? GROWN_G.wideW : 0);
-if (leapNow && iv >= GROWN_G.leapLo && iv <= GROWN_G.maxInt) sc += GROWN_G.leapW;  
+if (leapNow && iv >= GROWN_G.leapLo && iv <= GROWN_G.maxInt)
+sc += GROWN_G.leapW;  
 const bl = Object.keys(bassAt)
 .map(Number)
 .filter(x => x <= s)
@@ -43710,7 +43786,9 @@ if (bl.length === 2 && bassAt[bl[1]] !== bassAt[bl[0]] && m !== prev)
 sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? GROWN_G.withBass : GROWN_G.agBass;
 }
 if (last) {
-sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? GROWN_G.cadW : GROWN_G.cadOffW;  
+sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12)
+? GROWN_G.cadW
+: GROWN_G.cadOffW;  
 if (prev != null && m < prev) sc += GROWN_G.cadDownW;
 }
 if (sc > bs) {
@@ -43795,14 +43873,15 @@ barOf = b => {
 for (let s = b * 16; s < b * 16 + 16; s++) out[s] = null;
 };
 if (p === 'lead') {
+const restBarred = !PEND_OLD && S.players.lead && S.players.lead.spec && S.players.lead.spec.restBar != null;
 if (hash01(seed + 7) < 0.55) {
-if (pb === 5) barOf(1);
+if (pb === 5 && !restBarred) barOf(1);
 } else if (pb === 5) {
 const bass = (S.players.bass && S.players.bass.pat) || [],
 bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
 ns = [];
 for (let s = 16; s < 32; s++) if (out[s]) ns.push({ s, e: out[s] });
-if (ns.length > 3) {
+if (ns.length > 3 && !restBarred) {
 const keep = new Set(
 ns
 .map(n => [magnetScore(n, bassOn, null, seed), n.s])
@@ -43816,6 +43895,18 @@ if (!keep.has(n.s)) out[n.s] = null;
 }
 }
 if (pb === 7 && hash01(seed + 7) >= 0.55) {
+if (!PEND_OLD) {
+let last = -1;
+for (let s = 48; s < 64; s++) if (out[s] && (out[s].c != null || out[s].i != null)) last = s;
+if (last >= 0) {
+const e = { ...out[last] };
+if (e.c != null) e.c = e.c >= 3 ? 4 : 0;
+else e.i = e.i >= 5 ? 7 : 0;
+delete e.sd;
+out[last] = e;
+if (S.players.lead) S.players.lead.pend8 = { s: last, l: e.len || 1 };
+}
+} else {
 let last = -1;
 for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
 if (last >= 0) {
@@ -43823,6 +43914,7 @@ const c = out[last].c,
 cand = [Math.floor(c / 4) * 4, Math.floor(c / 4) * 4 + 2, Math.floor(c / 4) * 4 + 4];
 out[last] = { ...out[last], c: cand.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0] };
 delete out[last].sd;
+}
 }
 }
 }
@@ -46670,6 +46762,58 @@ world: 'live',
 sides: [true, false],
 seed: 4315,
 pack: 'philly'
+},
+{
+id: 'pend-answer',
+g: 'PHRASE ENDINGS',
+t: 'THE ANSWER · PHILLY',
+q: 'Bar 2 asks, bar 4 answers — one owner sets the answer to the root and locks it. Does the ending land home, or did the old stacked lift sound better?',
+kind: 'pend',
+chip: true,
+vary: 0.5,
+need: 'card',
+sides: [true, false],
+seed: 4501,
+pack: 'philly'
+},
+{
+id: 'pend-long',
+g: 'PHRASE ENDINGS',
+t: 'LONG HOOK · ITALO',
+q: 'A four-bar hook never got an ending at all — now its last note lifts like a short hook\u2019s. Better, or should long hooks stay as written?',
+kind: 'pend',
+chip: false,
+need: 'long',
+sides: [true, false],
+seed: 4502,
+pack: 'italo'
+},
+{
+id: 'pend-space',
+g: 'PHRASE ENDINGS',
+t: 'ONE SPACE OR TWO · PARIS',
+q: 'The hook already sits out the last bar of the first half — in the second half the old stack sits it out again. One space, or two?',
+kind: 'pend',
+chip: false,
+restBar: 3,
+loop8: true,
+need: 'line',
+sides: [true, false],
+seed: 4503,
+pack: 'paris'
+},
+{
+id: 'pend-bar8',
+g: 'PHRASE ENDINGS',
+t: 'BAR 8 COMES HOME · MODERN',
+q: 'Bar 8 used to snap home by its own rule — now it answers the same way bar 4 does. Right?',
+kind: 'pend',
+chip: false,
+loop8: true,
+need: 'bar8',
+sides: [true, false],
+seed: 4504,
+pack: 'modern'
 }
 ];
 const TN3_OLD = {
@@ -46735,7 +46879,8 @@ fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
 solens: v => (v ? 'LESS WASH' : 'OLD WASH'),
 fit: v => (v ? 'FIT GENTLE' : 'AS WRITTEN'),
 grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
-grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW')
+grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
+pend: v => (v ? 'MERGED' : 'OLD STACK')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -46788,6 +46933,7 @@ brassApply(false);
 APPR_OFF = false;
 SHADOW_OLD = false;
 FILLACC_OLD = false;
+PEND_OLD = true;  
 PROG_TASTE = null;
 VOICE_TASTE = null;
 BASS_OLD3 = false;
@@ -46872,13 +47018,28 @@ GTRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'shadow')
 SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0];  
+if (x.kind === 'pend') {
+PEND_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+S.hookAns = !!x.chip;
+}
 if (x.kind === 'lines') APPR_OFF = true;  
 const cacheKey =
 x.id +
 '|' +
-(['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'crest', 'cperc', 'cworlds', 'styledeal'].includes(
-x.kind
-)
+([
+'wgate',
+'ffloor',
+'arp',
+'str',
+'strdeal',
+'percw',
+'strw',
+'shadow',
+'crest',
+'cperc',
+'cworlds',
+'styledeal'
+].includes(x.kind)
 ? TN && TN.side
 ? TN.side
 : 0
@@ -46971,6 +47132,71 @@ quiet(e);
 }
 }
 }
+if (x.kind === 'pend') {
+const pin = () => {
+S.hookAns = !!x.chip;
+if (x.vary != null) {
+S.kn = S.kn || {};
+S.kn.lead = { ...(S.kn.lead || {}), vary: x.vary };
+}
+const LQ = S.players.lead;
+if (x.restBar != null && LQ.spec) LQ.spec = { ...LQ.spec, restBar: x.restBar };
+dropCache('lead');
+regenKeep('lead');
+};
+const fits = () => {
+const LQ = S.players.lead;
+return (
+!x.need ||
+(LQ.spec &&
+(x.need === 'line'
+? LQ.spec.hook != null || LQ.spec.hookEv
+: LQ.spec.hook != null && (x.need !== 'long' || (LQ.pat || []).length >= 64)))
+);
+};
+for (let k = 1; k < 6 && !fits(); k++) revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+pin();
+const lastVal = pat => {
+for (let s = 63; s >= 48; s--)
+if (pat[s]) return pat[s].c != null ? 'c' + pat[s].c : pat[s].i != null ? 'i' + pat[s].i : 'x';
+return '';
+};
+if (x.need === 'bar8') {
+const fits8 = () => {
+if (hash01(phrase8Seed() + 7) < 0.55) return false;
+const pat = patFor('lead'),
+keep = PEND_OLD;
+S.loop8 = true;
+PEND_OLD = false;
+const m = lastVal(phrase8Pat('lead', pat.slice(), 15));
+PEND_OLD = true;
+const o = lastVal(phrase8Pat('lead', pat.slice(), 15));
+PEND_OLD = keep;
+return m !== o;
+};
+for (let k = 1; k < 8 && !fits8(); k++) {
+revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+pin();
+}
+}
+if (x.restBar != null) {
+const spaceFits = () => {
+const pat = patFor('lead');
+if (pat.slice(x.restBar * 16, x.restBar * 16 + 16).some(Boolean)) return false;
+const src = pat.slice(16, 32).filter(Boolean).length,
+keep = PEND_OLD;
+S.loop8 = true;
+PEND_OLD = true;
+const old = phrase8Pat('lead', pat.slice(), 13).slice(16, 32).filter(Boolean).length;
+PEND_OLD = keep;
+return src >= 2 && old < src;
+};
+for (let k = 1; k < 8 && !spaceFits(); k++) {
+revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+pin();
+}
+}
+}
 if (x.kind === 'xform')
 ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
 const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
@@ -47036,6 +47262,8 @@ setSnd('lead', x.snd);
 }
 if (x.kind === 'shadow')
 revKeepOnly(['drums', 'bass', 'lead']);  
+if (x.kind === 'pend')
+revKeepOnly(['drums', 'bass', 'lead']);
 if (x.kind === 'solens') {
 SOLENS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 setSnd('hstr', 'solina');  
@@ -47081,6 +47309,11 @@ VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
 } else if (x.kind === 'brass') {
 BRASS_OLD = !v;
 brassApply(BRASS_OLD);
+} else if (x.kind === 'pend') {
+PEND_OLD = !v;
+if (x.loop8) S.loop8 = true;
+dropCache('lead');
+regenKeep('lead');
 } else if (x.kind === 'solens') {
 SOLENS_OLD = !v;
 if (typeof miCfg === 'function') miCfg();
