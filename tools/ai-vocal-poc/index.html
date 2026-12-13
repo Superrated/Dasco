@@ -38,6 +38,16 @@ header{background:linear-gradient(160deg,#2b0f45,#170b24 70%);border-bottom:1px 
 .steps span{background:#2a1442;border-radius:10px;padding:8px;text-align:center}
 .steps span.on{background:var(--gold);color:#1a0d00;font-weight:600}
 </style>
+<section class="band" id="simple">
+<h1>AI singer test</h1>
+<p>Three buttons. That's it.</p>
+<div class="row"><button class="go" id="s1" style="flex:1 1 100%;padding:16px">1 · Hear the robot sing on a groove</button></div>
+<div class="row"><button class="go" id="s2" style="flex:1 1 100%;padding:16px">2 · Free check: does Kits let us in?</button></div>
+<div class="row"><button class="go" id="s3" style="flex:1 1 100%;padding:16px">3 · Download the robot vocal (to try on the Kits website)</button></div>
+<div class="row"><button id="s0" style="flex:1 1 100%">Stop</button></div>
+<p id="sLog" class="log"></p>
+</section>
+<details class="band"><summary>Advanced (your own words, groove, recording, API key)</summary>
 <header><div class="band">
 <h1>AI singer</h1>
 <p>Proof of concept for Disco Dasco: the groove's melody plus your words become a sung vocal, lined up on bar 1, ready for a vocal pad.</p>
@@ -100,6 +110,7 @@ header{background:linear-gradient(160deg,#2b0f45,#170b24 70%);border-bottom:1px 
 <p class="log">What this proves, and what not: the chain melody → words → guide → AI voice → aligned stem. Not proven yet: Kits.ai accepting calls straight from a browser (if not, a small proxy is needed), costs, and which voices suit disco.</p>
 </section>
 
+</details>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -325,6 +336,14 @@ function wav(b) {
 $('dl').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wav(G.ai)], { type: 'audio/wav' }));
   a.download = 'ai-vocal ' + G.bpm + 'bpm ' + G.key + '.wav'; a.click(); };
 
+$('s1').onclick = async () => { say('sLog', 'Making the robot vocal...'); try { if (!G.back) await new Promise(r => setTimeout(r, 800)); await sing(); play(); say('sLog', 'Playing: groove + robot singer. This robot is only the guide; the AI would replace its voice.', 'ok'); } catch (e) { say('sLog', 'Failed: ' + e.message, 'bad'); } };
+$('s2').onclick = async () => { say('sLog', 'Asking Kits with a fake key...');
+  try { const r = await fetch(API + '/voice-models?perPage=1', { headers: { Authorization: 'Bearer not-a-real-key' } });
+    say('sLog', 'Kits answered (code ' + r.status + '). Good: browser calls work, so a paid key should work here.', 'ok'); }
+  catch (e) { say('sLog', 'Blocked. Kits does not let a web page in, so paying for a key would not help yet. Do not pay.', 'bad'); } };
+$('s3').onclick = async () => { if (!G.guide) await sing(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wav(G.guide)], { type: 'audio/wav' }));
+  a.download = 'robot vocal 120bpm A minor.wav'; a.click(); say('sLog', 'Downloaded. Upload it on kits.ai, pick a voice, and listen.', 'ok'); };
+$('s0').onclick = stopAll;
 demo();
 }
 </script>
