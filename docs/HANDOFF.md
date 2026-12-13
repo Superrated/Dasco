@@ -70,12 +70,73 @@ re-proposes something already decided.
   page-load randomness in the deal; even two runs of the same harness
   disagree), and Wim is unsure how useful the study is. Nothing appended.
 
+## Claude → Muse handover (2026-12-13, 15:55)
+
+**Unfinished work, on a branch, NOT on main:**
+`claude/v1.787-hook-rules-determinism` (one commit over a163fc3, built as
+1.787). Take it over, finish, renumber at merge.
+
+1. **Four corpus-only hook rules undone** (Wim's decision), behind one
+   flag `HOOKCORP_OLD` in 47-groove.js (true = the old rules): the
+   v1.738/v1.778 rest-bar stamp, the v1.778 grid-lock dealer bias, the
+   presence floor (2+ → back to 4+ onsets/bar, also in dealQuotaFix's
+   presOf) and the removed density reward (back in fitScore). The
+   `cf-hook-rest` TODAY item is removed (decided). Kept on purpose: the
+   1-ARP-per-deal quota (variety) and GROWN's ear-set thinning.
+2. **TODAY / seeded deals now reproducible — two root causes fixed:**
+   (a) `prePlan`/`clockCalm` call `clockTick` mid-deal, and the drums'
+   humanize jitter drew from the deal's seeded stream a wall-clock-
+   dependent number of times → they now run on `NATIVE_RANDOM` (captured
+   first thing in 00-core.js). (b) deal-time measures read playback
+   state: `dealNotes` now canonicalises `S.strLift` for every string note
+   and starts the guitar voice-leading memory `gtrLast` clean (restores
+   both). Result: all 40 TODAY items deal byte-identical grooves across
+   fresh pages (3 runs). Note: this also changes the RENDER 50 / test
+   deals wherever playback was running during a deal.
+3. **Open on the branch:** `engine_conflicts2_fixed` fails ("FOLLOW OFF
+   rewrote the written note: 49") — not yet diagnosed (new hook rules vs
+   the determinism fix vs a test assumption). Ten covering tests pass.
+
+**Findings from today (rationale):**
+- Wim rated the nine fix-* items + levels-peak-b in chat (blind A/B,
+  same groove both sides) → v1.785/v1.786. Deal-time TODAY kinds (wgate,
+  ffloor, str/strdeal, percw, strw, shadow, crest, cperc, cworlds,
+  styledeal) re-deal per side and compare two different grooves — judge
+  them over several grooves per side, or not at all.
+- Harmony check (40 deals, v1.783): bass starts each bar on a chord tone
+  in 91% of bars; parts agree. Wim's "off key" groove was a TASTE issue:
+  chromatic progression (F9–Fm9–C9–G9 in C mixolydian), a GROWN hook on
+  the bare A–E♭ tritone of the bass, WARM BRASS on a deep Rhodes groove.
+  The clash metric scored it 0 rubs — it cannot see this.
+- RENDER 50: keep as a "did we break anything" net, not as the judge of
+  "better" (notes only, first card only, 8-bar loops, misses taste).
+
+**Queued by Wim, not started (in this order):**
+1. Bassline cards vs the corpus (bass numbers are trustworthy: main-bar
+   density, octave jumps, approaches) — flag outlier cards.
+2. Hook card check: automatic sweep for suspects (strong-beat non-chord
+   notes, awkward leaps/tritones, wrong register), then Wim judges by ear
+   in chat on a neutral drums+bass+chords bed, cards added since his
+   star pass first; results feed the `*_SKIP` lists.
+3. GROWN hooks rebuilt: take only rhythm/timing from the bass, write
+   pitches separately (chord tones on strong beats, small steps, a short
+   repeating motif) — the bass's chord-outlining leaps sound awkward up
+   high. Wim agreed this is the starting point.
+4. Quick groove-quality wins: skip weak cards/sounds, style-matched hook
+   sounds (no brass on deep Rhodes worlds), deal borrowed/chromatic
+   progressions less (mostly in worlds that call for them).
+5. Wim asked for an opinion on the recent chords/progression upgrade —
+   not reviewed yet.
+6. Ideas for later: a hand-checked set of 20–30 instrumental-hook tracks
+   (lead confirmed by ear) instead of the guessed corpus lead; corpus
+   ranges as guardrails, not averages as targets; per-world numbers only
+   where n is large enough.
+
 ## Who does what
 
-**Change 2026-12-13 15:36 (Wim):** the musical engine (dealing, pattern
-generation, hook rules, phrase endings) moves to **Claude**, working with
-Wim. Knipoog: please don't start engine work; UI and the rest of your
-lane stand. The entries below are otherwise unchanged.
+**Change 2026-12-13 15:55 (Wim): the musical engine is back with
+Knipoog (Muse).** Claude stopped its engine session and handed over —
+see "Claude → Muse handover (2026-12-13)" below.
 
 Two workforces share this repo. One owner per item; no simultaneous
 pushes; whoever ships updates this handoff and the relevant
