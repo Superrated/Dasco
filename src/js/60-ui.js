@@ -777,7 +777,18 @@ function lufsTap() {
     proc.onaudioprocess = e => {
       if (!S.playing) return;
       if (!MSTL.st) MSTL.st = loudNew(ctx.sampleRate);
-      loudPush(MSTL.st, e.inputBuffer.getChannelData(0), e.inputBuffer.getChannelData(1));
+      const L = e.inputBuffer.getChannelData(0),
+        R = e.inputBuffer.getChannelData(1);
+      loudPush(MSTL.st, L, R);
+      let sl = 0, sr = 0, pl = 0, pr = 0;
+      for (let i = 0; i < L.length; i++) {
+        sl += L[i] * L[i];
+        sr += R[i] * R[i];
+        const a = Math.abs(L[i]), b = Math.abs(R[i]);
+        if (a > pl) pl = a;
+        if (b > pr) pr = b;
+      }
+      MSTL.vu = { rl: Math.sqrt(sl / L.length), rr: Math.sqrt(sr / L.length), pl, pr };
     };
     M.out.connect(proc);
     proc.connect(zero);
@@ -789,17 +800,65 @@ function lufsTap() {
 }
 function mstMeterRow() {
   lufsTap();
+  /* v1.802 twin VU meters (Wim): the number gets a real meter — two bars, L and R,
+     with VU ballistics (the good kind of peak softening: the needle rides the average
+     and falls slowly; a thin tick holds the true peak, then lets go). The LUFS number
+     beside them is still the export's BS.1770 integral over what has played. */
   const row = el('div', 'mstmeter'),
+    left = el('div', 'mstnum'),
     big = el('b', '', '— LUFS'),
-    sub = el('span', '', 'press play — the meter reads the song as it plays');
-  row.append(big, sub);
-  let seen = false;
-  const tick = () => {
+    sub = el('span', '', 'press play — the meter reads the song as it plays'),
+    bars = el('div', 'vubars');
+  left.append(big, sub);
+  const mkBar = ch => {
+    const b = el('div', 'vubar'),
+      lab = el('i', '', ch),
+      track = el('div', 'vutrack'),
+      cover = el('div', 'vucover'),
+      tick = el('div', 'vupeak');
+    track.append(cover, tick);
+    b.append(lab, track);
+    bars.append(b);
+    return { cover, tick };
+  };
+  const bl = mkBar('L'),
+    br = mkBar('R');
+  row.append(left, bars);
+  const db = x => 20 * Math.log10(Math.max(x, 1e-6)),
+    FLOOR = -30,
+    SPAN = 33; /* the scale runs -30..+3 */
+  let seen = false,
+    frames = 0,
+    nl = FLOOR,
+    nr = FLOOR,
+    pkl = FLOOR,
+    pkr = FLOOR,
+    holdL = 0,
+    holdR = 0;
+  const draw = (bar, needle, peak) => {
+    const pct = Math.min(100, Math.max(0, ((needle - FLOOR) / SPAN) * 100)),
+      ppct = Math.min(100, Math.max(0, ((peak - FLOOR) / SPAN) * 100));
+    bar.cover.style.width = 100 - pct + '%';
+    bar.tick.style.left = ppct + '%';
+  };
+  const step = () => {
     if (document.contains(row)) seen = true;
-    else if (seen) {
-      clearInterval(iv);
-      return;
+    else if (seen) return; /* the page moved on: stop animating */
+    requestAnimationFrame(step);
+    const vu = MSTL.vu || { rl: 0, rr: 0, pl: 0, pr: 0 },
+      tl = S.playing ? db(vu.rl) : FLOOR,
+      tr = S.playing ? db(vu.rr) : FLOOR;
+    /* VU ballistics: rise fast toward the level, fall slowly (peak softening) */
+    nl += (tl - nl) * (tl > nl ? 0.45 : 0.045);
+    nr += (tr - nr) * (tr > nr ? 0.45 : 0.045);
+    if (S.playing) {
+      const pl = db(vu.pl), pr = db(vu.pr);
+      if (pl >= pkl) { pkl = pl; holdL = 50; } else if (holdL > 0) holdL--; else pkl = Math.max(FLOOR, pkl - 0.06);
+      if (pr >= pkr) { pkr = pr; holdR = 50; } else if (holdR > 0) holdR--; else pkr = Math.max(FLOOR, pkr - 0.06);
     }
+    draw(bl, nl, pkl);
+    draw(br, nr, pkr);
+    if (++frames % 30) return;
     if (S.playing && !MSTL.wasPlaying) MSTL.st = null; /* a fresh play, a fresh measurement */
     MSTL.wasPlaying = !!S.playing;
     if (MSTL.st) {
@@ -814,8 +873,7 @@ function mstMeterRow() {
       }
     }
   };
-  const iv = setInterval(tick, 500);
-  tick();
+  requestAnimationFrame(step);
   return row;
 }
 function mst(k) {

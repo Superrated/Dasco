@@ -84,6 +84,12 @@
   song feels."), TONE (BASS / AIR / TAPE BUMP), SPACE (WIDTH / ROOM), TEXTURE (WARMTH / GRIT / VINTAGE).
   One cell builder serves both owners (master chain + MIX LAB storage). master_own_page asserts the group
   order; fits without scrolling at 390x844 and 360x640 (3 columns there). Live label not tested
+- [x] Twin VU meters v1.802 (Wim: "Lufs meter needs an actual meter with the good kind of peak
+  softening / Or vu meters / Maybe twin vu meters fit better"): the LUFS number now sits beside twin
+  L/R VU bars fed by the same output tap — VU ballistics (fast rise, slow fall: the needle rides the
+  average, transients don't yank it), a thin tick holds the true peak for ~1 s, then lets go. Scale
+  -30..+3, gold running into red at the top. The number stays the BS.1770 integral. Verified live:
+  bars track the playing song, no page errors. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
