@@ -1349,7 +1349,18 @@ function clap(t, vel, pan) {
     hit.inner = 0;
   }
 }
+/* TONIGHT TWO A/B only (48b-tonight.js, reset by tnResetAB): the pre-v1.759 routing */
+let CB_OLD = false;
 function cowbell(t, vel) {
+  /* v1.759 EXTRACT-ALL lane 3: in the records the cabasa IS the shaker — the continuous
+     subdivision voice in most worlds, filed under other_perc, not a bell accent. Dasco's
+     cb lane fell through to the drum kit's cowbell voice even when the perc sound was the
+     cabasa, so a cabasa card's bell hits rang as cowbell. Under the cabasa sound they now
+     play the kit's own shaker voice; every other perc sound keeps the cowbell. */
+  if (!CB_OLD && typeof percKind === 'function' && percKind() === 'cabasa') {
+    shaker(t, vel, 0.5);
+    return;
+  }
   hit('cb', t, vel * 0.45, 0.5, M.perc);
 }
 function shaker(t, vel, pan) {

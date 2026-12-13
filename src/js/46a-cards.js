@@ -941,12 +941,47 @@ function deal(p, wild) {
   }
   return wild ? out[0] : out;
 }
+/* v1.759 EXTRACT-ALL lane 3: four-on-the-floor is bimodal in the records — the house-side worlds
+   (italo/paris/munich/garage, Dasco italo/french/ny) live on it (85-89% of bars) while the typical
+   classic/philly/sunset file never plays it (medians 0-7%; pooled, the four-floor mask still leads
+   at 18-36% of bars with beats 1&3 second). Cosmic sits between (median 19.9%). The dealer used to
+   pick a beat uniformly from the era deck, which dealt four-floor on 100% of disco-era cards and
+   the same 60% to italo and cosmic alike. Now the world names its target share of four-floor bars
+   (a bias, never a ban: the class is picked by the share, the beat uniformly inside the class, and
+   every beat stays in the deck). Boogie has no corpus world of its own; modern's bimodal 39.6%
+   is its nearest witness. */
+/* TONIGHT TWO A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-batch uniform dealer */
+let DRUMW_OFF = false;
+const DRUM_FF_W = { live: 0.3, boogie: 0.45, cosmic: 0.22, italo: 0.85, french: 0.85, ny: 0.87 },
+  DRUM_FF_C = new Map();
+function drumFF(T) {
+  if (!DRUM_FF_C.has(T)) {
+    const L = T.k ? T.k.length : 0;
+    let bars = 0,
+      f = 0;
+    for (let b0 = 0; b0 + 16 <= L; b0 += 16) {
+      bars++;
+      if (vel(T.k, b0) && vel(T.k, b0 + 4) && vel(T.k, b0 + 8) && vel(T.k, b0 + 12)) f++;
+    }
+    DRUM_FF_C.set(T, bars ? f / bars : 0);
+  }
+  return DRUM_FF_C.get(T);
+}
+function drumWorldPick(pool) {
+  const w = typeof worldId === 'function' ? worldId() : null,
+    T = w ? DRUM_FF_W[w] : null;
+  if (T == null) return rnd(pool);
+  const ff = pool.filter(([x]) => drumFF(x) >= 0.5),
+    sy = pool.filter(([x]) => drumFF(x) < 0.5);
+  if (!ff.length || !sy.length) return rnd(pool);
+  return rnd(Math.random() < T ? ff : sy);
+}
 function card(p, free) {
   const c = { p, rs: rint(), snd: pickSnd(p, !free), f: {} };
   const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
   if (p === 'drums') {
     const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => free || T.era === S.era),
-      [T, i] = rnd(pool);
+      [T, i] = free || DRUMW_OFF ? rnd(pool) : drumWorldPick(pool);
     c.f = { tpl: i, oh: true, cs: 'both', gh: true };
     c.dens = 0.6;
     c.title = T.n + ' BEAT';

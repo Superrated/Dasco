@@ -16,8 +16,11 @@ const TN_KEY = 'dd_tonight';
    melody guarantee on/off), levels (a song section with variation levels
    on/off), wgate (same seed dealt with the bass world vote on/off), appr
    (generated bass approaches on/off, live), bar8 (LOOP 8 with the doubled
-   bar-8 approach vs the plain ending). seed+pack deal the same groove every
-   visit. Ids are stable: append only, saved ratings survive. */
+   bar-8 approach vs the plain ending), ffloor (same seed dealt with the
+   per-world four-floor weights on/off), fill (the drummer's tom fill vs the
+   pre-v1.759 roll, live), cabasa (bell hits under the cabasa sound as shaker
+   vs cowbell, live). seed+pack deal the same groove every visit. Ids are
+   stable: append only, saved ratings survive. */
 const TONIGHT = [
   /* Only unrated items live here now; future batches append under the standing rule. */
   {
@@ -127,9 +130,9 @@ const TONIGHT = [
     seed: 4202,
     pack: 'rink'
   },
-  /* the engine-conflicts 12-23 batch (v1.757): the fixes that change sound, behind
+  /* the engine-conflicts 12-23 batch (v1.758): the fixes that change sound, behind
      CF2_OLD. (Finding 18's dealer re-score also changes dealing, but a re-deal per
-     side cannot be A/B'd inside one groove — it is named in the v1.757 commit
+     side cannot be A/B'd inside one groove — it is named in the v1.758 commit
      message instead, per the CLAUDE.md rule.) */
   {
     id: 'cf2-follow-off',
@@ -151,6 +154,60 @@ const TONIGHT = [
     sides: [true, false],
     seed: 4111,
     pack: 'modern'
+  },
+  /* the drum-weights batch (v1.759): per-world four-floor dealing, tom-led drummer fills,
+     sparser song fills, cabasa as the shaker it is on the records */
+  {
+    id: 'ff-live',
+    g: 'DRUMS',
+    t: 'FOUR-FLOOR WEIGHTS · LIVE',
+    q: 'Same seed dealt the old way: every beat four on the floor. With the world weights the philly beat sits on 1 & 3 — looser, or missing the drive?',
+    kind: 'ffloor',
+    sides: [true, false],
+    seed: 4110,
+    pack: 'philly'
+  },
+  {
+    id: 'ff-cosmic',
+    g: 'DRUMS',
+    t: 'FOUR-FLOOR WEIGHTS · COSMIC',
+    q: 'Cosmic dealt four-floor 60% of bars; the records say about 20%. Sparser kick — more space, or less motor?',
+    kind: 'ffloor',
+    sides: [true, false],
+    seed: 4111,
+    pack: 'cosmic'
+  },
+  {
+    id: 'fill-house',
+    g: 'DRUMS',
+    t: 'HOUSE FILL · TOM VS HAT ROLL',
+    q: 'The house drummer filled with a hat roll; the records fill on toms (garage: 92% of fills). Every 8th bar — which fill belongs?',
+    kind: 'fill',
+    drum: 'house',
+    sides: [true, false],
+    seed: 4112,
+    pack: 'paris'
+  },
+  {
+    id: 'fill-italo',
+    g: 'DRUMS',
+    t: 'ITALO FILL · TOM VS KICK ROLL',
+    q: 'The italo drummer filled with a kick roll; the records fill on toms (70% of fills). Every 8th bar — which fill belongs?',
+    kind: 'fill',
+    drum: 'italo',
+    sides: [true, false],
+    seed: 4113,
+    pack: 'italo'
+  },
+  {
+    id: 'cabasa-shaker',
+    g: 'PERC',
+    t: 'CABASA · SHAKER OR COWBELL',
+    q: 'On the records the cabasa is a shaker, not a bell. This pattern’s bell hits under the cabasa sound: shaker voice, or the old cowbell ring?',
+    kind: 'cabasa',
+    sides: [true, false],
+    seed: 4114,
+    pack: 'philly'
   }
 ];
 const TN_SIDE = {
@@ -161,7 +218,10 @@ const TN_SIDE = {
   wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
   appr: v => (v ? 'APPROACHES ON' : 'APPROACHES OFF'),
   bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING'),
-  cf2live: v => (v ? 'FIXED' : 'OLD WAY')
+  cf2live: v => (v ? 'FIXED' : 'OLD WAY'),
+  ffloor: v => (v ? 'WORLD WEIGHTS' : 'OLD DEAL'),
+  fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
+  cabasa: v => (v ? 'SHAKER' : 'COWBELL')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -179,6 +239,9 @@ function tnResetAB() {
   APPR_OFF = false;
   BAR8_OLD = false;
   CF2_OLD = false;
+  DRUMW_OFF = false;
+  FILL_OLD = false;
+  CB_OLD = false;
 }
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
@@ -187,11 +250,23 @@ function tnSetup(x) {
   if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   revDeal(x.seed, PACK_BY[x.pack]);
-  if (x.kind === 'drums') S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
+  if (x.kind === 'drums' || x.kind === 'fill')
+    S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
   /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
   for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
     revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+  if (x.kind === 'cabasa') {
+    /* the judged pattern is a bell-main perc pattern under the cabasa sound, so the
+       only thing the sides change is which voice its hits play (sequencer perc) */
+    S.percSnd = 'cabasa';
+    const P = S.players.perc;
+    P.spec = { pv: 8, main: 'bell' };
+    P.dens = 0.75;
+    dropCache('perc');
+    regen('perc');
+  }
   S.mode = 'walk';
   S.loop8 = false;
   S.follow = {};
@@ -228,10 +303,16 @@ function tnApply(x, side) {
     /* the whole drummer table is read live by the sequencer (feel, swing, ghosts),
        so the pocket switches on the playing groove, like-for-like */
     DRUM_OLD = !v;
-  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate') {
+  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
+  } else if (x.kind === 'fill') {
+    /* the sequencer reads the drummer's fill name live, so the fill switches on the playing groove */
+    FILL_OLD = !v;
+  } else if (x.kind === 'cabasa') {
+    /* cowbell() reads CB_OLD live: the same hits, the other voice */
+    CB_OLD = !v;
   } else if (x.kind === 'appr') {
     /* bassApproach reads the flag live at every bar end, so the pocket switches on the playing groove */
     APPR_OFF = !v;
@@ -253,7 +334,11 @@ function tnPlay(x, side) {
   ensureAudio();
   TN.side = side;
   const live =
-    S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && !['curate', 'quota', 'levels', 'wgate'].includes(x.kind);
+    S.playing &&
+    REV.playing === x.id &&
+    TN.cur &&
+    TN.cur.id === x.id &&
+    !['curate', 'quota', 'levels', 'wgate', 'ffloor'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {

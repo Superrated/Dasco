@@ -1329,14 +1329,15 @@ const PLAY = {
       if (b && b.fill) packFill(b.fill, t, bs, d);
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
       else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
-      /* v1.438 where no song pack chooses, the drummer plays the fill of their style */ else if (
+      /* v1.438 where no song pack chooses, the drummer plays the fill of their style.
+         v1.759: FILL_OLD (TONIGHT TWO only) hands house/italo their pre-batch rolls back */ else if (
         tomFill &&
         bs >= 10 &&
         DR &&
-        DR.fill !== 'tom' &&
+        ((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill) !== 'tom' &&
         !(b && b.fill)
       )
-        packFill(DR.fill, t, bs, d);
+        packFill((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill, t, bs, d);
       else if (tomFill && bs >= 12)
         tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
     }

@@ -56,11 +56,15 @@ function synStabs(P) {
 let LVL_OFF = false;
 const LVL_NAMES = ['A', 'B', 'C', 'D'],
   LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
+  /* v1.759 fill shares tightened toward the records (EXTRACT-ALL lane 3: fills are 1.6% of all
+     bars, and only 0.3-4.3% even of bar-4s): planned fills sit on 2 of 8 bars, so A now keeps
+     about 3.75% of bars filled — the corpus's own bar-4 rate — and even D leaves some out.
+     Velocity factors untouched; the A<B<C<D order is unchanged. */
   LVL = {
-    A: { vel: 0.92, fill: 0.25 },
-    B: { vel: 0.98, fill: 0.5 },
-    C: { vel: 1.03, fill: 0.75 },
-    D: { vel: 1.07, fill: 1 }
+    A: { vel: 0.92, fill: 0.15 },
+    B: { vel: 0.98, fill: 0.35 },
+    C: { vel: 1.03, fill: 0.6 },
+    D: { vel: 1.07, fill: 0.85 }
   };
 const lvlIdx = (k, v) => {
     const b = LVL_BASE[k];
@@ -348,7 +352,9 @@ function secVoice(part, t, notes) {
   );
   /* v1.504 also leave out a note a half step from another chord part's sounding note in close register
      (guitar-vs-keys was the biggest close-rub count in the 50-groove test); nobody hears the missing note */
-  const keep = notes.filter(m => !other.has(m) && ![...other].some(o => Math.abs(o - m) <= 13 && Math.abs(o - m) % 12 === 1));
+  const keep = notes.filter(
+    m => !other.has(m) && ![...other].some(o => Math.abs(o - m) <= 13 && Math.abs(o - m) % 12 === 1)
+  );
   return keep.length >= 2 ? keep : notes;
 }
 

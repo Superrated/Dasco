@@ -1473,7 +1473,7 @@ const DRUMMERS = {
     human: 0.05,
     sw: 0,
     ghost: 0,
-    fill: 'kickRoll'
+    fill: 'tom'
   },
   house: {
     n: 'HOUSE',
@@ -1481,9 +1481,17 @@ const DRUMMERS = {
     human: 0.12,
     sw: 0.03,
     ghost: 0.2,
-    fill: 'hatRoll'
+    fill: 'tom'
   }
 };
+/* v1.759 EXTRACT-ALL lane 3 (fills): fills in the records are rare (1.6% of bars) and tom-led —
+   garage fills carry toms in 91.7% of fill bars (hats are 8.5% of fill notes) and italo fills in
+   70.3% (kick is 12.4% of fill notes), so the house hatRoll and italo kickRoll above became tom
+   fills. Only the fill field changed: the v1.746 calibrated feel/human/swing/ghost numbers are
+   untouched. Boogie's pickup has no boogie world in this corpus to test against and stays.
+   TONIGHT TWO A/B: the two old rolls stay reachable behind FILL_OLD until Wim rates them. */
+let FILL_OLD = false;
+const DRUM_FILL_OLD = { house: 'hatRoll', italo: 'kickRoll' };
 /* TONIGHT TWO A/B only: the pre-v1.746 hand-set pocket, kept reachable until Wim
    rates the calibrated table in TONIGHT TWO. Italo was not recalibrated, so it has
    no entry and falls through to the current table. Never set outside the sheet. */

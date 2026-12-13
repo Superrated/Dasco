@@ -92,7 +92,7 @@ async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
     r = await pg.evaluate('()=>({drums:DRUM_ALL.length,keys:VIBES.length,perc:PERC_VAR.length,lead:HOOK_LIB.length,hstr:STR_STYLES.length,bass:Object.values(BASS_LIB).reduce((a,x)=>a+x.length,0),packs:PACKS.length})')
-    want = {'drums': 38, 'keys': 70, 'perc': 27, 'lead': 86, 'hstr': 53, 'bass': 114, 'packs': 11}
+    want = {'drums': 41, 'keys': 70, 'perc': 27, 'lead': 86, 'hstr': 53, 'bass': 114, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -622,6 +622,45 @@ async def drummers_set_the_band_feel(b, url):
     check(len({x[0] for x in r['out']}) == 4, f"four drummers: {r['out']}")
     check(len({x[1] for x in r['out']}) >= 3, f"timing differs: {r['out']}")
     check(r['own'] == [None, 12], f"own FEEL kept: {r['own']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def drum_weights_match_the_records(b, url):
+    """v1.758 EXTRACT-ALL lane 3: drum dealing follows the corpus's bimodal four-on-the-floor split
+    (per-world weights: live ~30% of dealt bars, cosmic ~22%, italo/french ~85%; the old uniform
+    dealer dealt 100% in the disco era), three syncopated beats are appended (deck 38 -> 41, the
+    first 38 keep their indices), the house/italo drummer fills are tom-led with the old rolls
+    reachable behind FILL_OLD, the v1.746 pocket numbers are untouched, LVL fill shares are
+    tightened but still monotonic, and a cabasa sound's bell hits play the shaker voice (GM 70),
+    not the cowbell (GM 56) — unless CB_OLD asks for the old routing."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();
+      const ff=pat=>{let bars=0,f=0;for(let b0=0;b0+16<=pat.length;b0+=16){bars++;const k=s=>!!(pat[b0+s]&&pat[b0+s].k);if(k(0)&&k(4)&&k(8)&&k(12))f++}return bars?f/bars:0};
+      const dealFF=(w,off)=>{let sd=4242;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;DRUMW_OFF=off;S.pack=null;S.world=w;S.era=WORLD_ERA[w];
+        let bars=0,f=0;for(let i=0;i<200;i++){const p=previewPat(card('drums',false))||[];const nb=p.length/16;bars+=nb;f+=ff(p)*nb}DRUMW_OFF=false;return +(f/bars).toFixed(3)};
+      const o={live:dealFF('live',false),liveOld:dealFF('live',true),cosmic:dealFF('cosmic',false),
+        italo:dealFF('italo',false),french:dealFF('french',false),
+        deck:DRUM_ALL.length,first:DRUM_ALL[0].n,at27:DRUM_ALL[27].n,at32:DRUM_ALL[32].n,at37:DRUM_ALL[37].n,newNames:DRUM_ALL.slice(38).map(T=>T.n),
+        fills:{house:DRUMMERS.house.fill,italo:DRUMMERS.italo.fill,disco:DRUMMERS.disco.fill,boogie:DRUMMERS.boogie.fill},
+        oldFills:DRUM_FILL_OLD,pocket:[DRUMMERS.disco.feel.hat,DRUMMERS.disco.feel.sn,DRUMMERS.disco.ghost,
+          DRUMMERS.boogie.feel.hat,DRUMMERS.boogie.ghost,DRUMMERS.house.feel.hat,DRUMMERS.house.feel.sn,DRUMMERS.house.ghost],
+        lvl:['A','B','C','D'].map(x=>LVL[x].fill)};
+      const bellNote=()=>{MREC={t0:0,ev:[]};cowbell(0,0.8);const ev=MREC.ev;MREC=null;return ev.length?ev[0][2]:null};
+      S.percSnd='cabasa';CB_OLD=false;o.cbCabasa=bellNote();
+      CB_OLD=true;o.cbCabasaOld=bellNote();CB_OLD=false;
+      S.percSnd='congas';o.cbCongas=bellNote();
+      return o}''')
+    check(0.18 < r['live'] < 0.42, f"live four-floor share (target .30): {r['live']}")
+    check(r['liveOld'] > 0.78 and r['liveOld'] > r['live'] + 0.4, f"old uniform dealer still reachable (DRUMW_OFF, 13 of 15 disco beats are four-floor): {r['liveOld']}")
+    check(0.10 < r['cosmic'] < 0.36, f"cosmic four-floor share (target .22): {r['cosmic']}")
+    check(0.72 < r['italo'] < 0.97, f"italo four-floor share (target .85): {r['italo']}")
+    check(0.72 < r['french'] < 0.97, f"french four-floor share (target .85): {r['french']}")
+    check(r['deck'] == 41 and r['first'] == 'PHILLY' and r['at27'] == 'NEBULA' and r['at32'] == 'ROLLER' and r['at37'] == 'TRIBAL' and r['newNames'] == ['PHILLY ONE-THREE', 'SUNSET ONE-THREE', 'GARAGE SYNC'], f"deck appended, indices stable: {r['deck']} {r['at27']} {r['at32']} {r['at37']} {r['newNames']}")
+    check(r['fills'] == {'house': 'tom', 'italo': 'tom', 'disco': 'tom', 'boogie': 'pickup'}, f"drummer fills: {r['fills']}")
+    check(r['oldFills'] == {'house': 'hatRoll', 'italo': 'kickRoll'}, f"old fills reachable: {r['oldFills']}")
+    check(r['pocket'] == [3, 1, 0.35, 5, 0.55, 2, 2, 0.2], f"v1.746 pocket untouched: {r['pocket']}")
+    check(r['lvl'] == sorted(r['lvl']) and r['lvl'][0] < 0.25 and r['lvl'][3] < 1, f"LVL fill shares tightened, monotonic: {r['lvl']}")
+    check(r['cbCabasa'] == 70 and r['cbCabasaOld'] == 56 and r['cbCongas'] == 56, f"cabasa routing: {r['cbCabasa']} {r['cbCabasaOld']} {r['cbCongas']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -1184,22 +1223,22 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT TWO (dev): only the 10 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3),
-    every side sets up and applies, each A/B flag flips and resets, the old pocket really changes
-    the hat timing, a star saves + advances + auto-plays, resume lands on the first unrated,
-    COPY text is headed TONIGHT TWO, leaving puts the groove back, fits 390+360."""
+    """TONIGHT TWO (dev): only the 15 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
+    drum-weights x5), every side sets up and applies, each A/B flag flips and resets, the old pocket
+    really changes the hat timing, a star saves + advances + auto-plays, resume lands on the first
+    unrated, COPY text is headed TONIGHT TWO, leaving puts the groove back, fits 390+360."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD});
       /* the 26 ratings from the first TONIGHT stay in storage, but none is shown or copied;
          a rating on the first TONIGHT TWO item makes resume start at the second item. */
       localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'},
         'drums-disco':{st:4,c:'first new',side:'CALIBRATED'}}));
       tonightSheet();await w(150);
       const o={oldResume:TN.i,oldText:tnText(),oldStored:tnLoad()['fit-gentle-1'],title:document.querySelector('.tnbox h2').textContent};
-      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/12 rated';
+      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/17 rated';
       closeSheet();await w(100);
       localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
       o.n=TONIGHT.length;o.ids=TONIGHT.map(x=>x.id);o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
@@ -1207,7 +1246,8 @@ async def tonight_listening_queue(b, url):
       /* every item, every side: setup + apply without errors, hook has notes, the item's flag is the one set */
       o.sides=[];o.audit={};for(const x of TONIGHT){for(let k=0;k<x.sides.length;k++){TN.side=k;TN.cur=null;tnSetup(x);tnApply(x,k);
         o.sides.push(x.id+':'+tnSide(x,k)+':'+(S.players.lead.pat||[]).filter(Boolean).length);
-        o.audit[x.id+':'+k]={...flags(),hat:feelMs('hat'),lvlOf:x.kind==='levels'?lvlOf(3,0):undefined,loop8:S.loop8}}
+        o.audit[x.id+':'+k]={...flags(),hat:feelMs('hat'),lvlOf:x.kind==='levels'?lvlOf(3,0):undefined,loop8:S.loop8,
+          percCb:x.kind==='cabasa'?(S.players.perc.pat||[]).filter(e=>e&&e.cb).length:undefined,percSnd:x.kind==='cabasa'?S.percSnd:undefined}}
         tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}
       /* star flow on item 1: play CALIBRATED, switch OLD POCKET live, comment, star advances */
       TN.i=0;TN.cur=null;tnDraw();await w(80);
@@ -1229,8 +1269,9 @@ async def tonight_listening_queue(b, url):
       return o}''')
     want_ids = ['drums-disco', 'drums-boogie', 'drums-house', 'curate-deals', 'quota-melody',
                 'levels-verse', 'levels-peak', 'wgate-philly', 'appr-bass', 'bar8-ending',
-                'cf2-follow-off', 'cf2-bass-ends']
-    check(r['n'] == 12 and r['ids'] == want_ids and len(set(r['ids'])) == 12, f"queue: {r['n']} {r['ids']}")
+                'cf2-follow-off', 'cf2-bass-ends',
+                'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker']
+    check(r['n'] == 17 and r['ids'] == want_ids and len(set(r['ids'])) == 17, f"queue: {r['n']} {r['ids']}")
     check(r['title'] == '🌙 TONIGHT TWO' and r['headerOk'], f"title/header: {r['title']} {r['oldText'][:60]}")
     check(r['oldResume'] == 1 and r['oldStored']['c'] == 'old rating', 'stored old ratings stay, resume uses only the new queue')
     check('fit-gentle-1' not in r['oldText'] and 'old rating' not in r['oldText'], 'rated history is not shown or copied')
@@ -1247,12 +1288,18 @@ async def tonight_listening_queue(b, url):
     check(a['bar8-ending:0']['bar8'] is False and a['bar8-ending:1']['bar8'] is True and a['bar8-ending:1']['loop8'], f"bar-8 flag: {a}")
     check(a['cf2-follow-off:0']['cf2'] is False and a['cf2-follow-off:1']['cf2'] is True, f"cf2 follow flag: {a}")
     check(a['cf2-bass-ends:0']['cf2'] is False and a['cf2-bass-ends:1']['cf2'] is True, f"cf2 bass flag: {a}")
+    check(a['ff-live:0']['drumw'] is False and a['ff-live:1']['drumw'] is True, f"four-floor weights flag (live): {a}")
+    check(a['ff-cosmic:0']['drumw'] is False and a['ff-cosmic:1']['drumw'] is True, f"four-floor weights flag (cosmic): {a}")
+    check(a['fill-house:0']['fill'] is False and a['fill-house:1']['fill'] is True, f"house fill flag: {a}")
+    check(a['fill-italo:0']['fill'] is False and a['fill-italo:1']['fill'] is True, f"italo fill flag: {a}")
+    check(a['cabasa-shaker:0']['cb'] is False and a['cabasa-shaker:1']['cb'] is True, f"cabasa flag: {a}")
+    check(a['cabasa-shaker:0']['percSnd'] == 'cabasa' and a['cabasa-shaker:0']['percCb'] > 0, f"cabasa item plays bell hits under the cabasa sound: {a}")
     check(all(not any(v.values()) for k, v in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/12 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/17 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
@@ -1261,10 +1308,10 @@ async def tonight_listening_queue(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=11;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=16;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '12 / 12' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '17 / 17' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
