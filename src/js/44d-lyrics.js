@@ -399,12 +399,19 @@ const LYRIC_PAIRS = [
   { lead: 'Boogie in my bloodstream', answer: 'In my bloodstream now', as: 5 }
 ];
 /* deal one pair: the lead is fitted like a WORDS line (hook syllables + world); avoid = lead phrases already used this run */
-function dealLyricPair(avoid) {
+function dealLyricPair(avoid, easy) {
   const t = lyricTarget(),
     ws = S.pack && LYRIC_WORLDS.includes(S.pack) ? [S.pack] : LYRIC_STYLE[S.world] || [],
     scored = LYRIC_PAIRS.map(P => {
       const L = LYRIC_BANK.find(x => x.p === P.lead);
-      return { P, L, sc: L ? Math.abs(L.s - t) * 10 - (ws.some(w => L.w.includes(w)) ? 3 : 0) + Math.random() * 2 : 99 };
+      if (!L) return { P, L, sc: 99 };
+      /* easy (a first wizard run): the shortest lead wins, a repeated word makes it easier still; the world stays a tiebreak */
+      if (easy) {
+        const wds = L.p.toLowerCase().replace(/[^a-z ]/g, '').split(' '),
+          rep = new Set(wds).size < wds.length ? 4 : 0;
+        return { P, L, sc: L.s * 10 - (ws.some(w => L.w.includes(w)) ? 3 : 0) - rep + Math.random() * 2 };
+      }
+      return { P, L, sc: Math.abs(L.s - t) * 10 - (ws.some(w => L.w.includes(w)) ? 3 : 0) + Math.random() * 2 };
     })
       .filter(x => x.L)
       .sort((a, b) => a.sc - b.sc);

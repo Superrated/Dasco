@@ -428,7 +428,7 @@ async def vocal_wizard_builds_an_arrangement(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       S.vox.forEach(v=>{v.buf=null});S.walk.cards.lead=dealFor('lead');wizStart();await w(60);
       if(!wiz)return {err:'wizard did not start'};
-      const o={pairOk:!!(wiz.pair&&wiz.pair.lead===wiz.line),guideBtn:document.querySelector('#box').textContent.includes('HEAR THE HOOK')};
+      const o={pairOk:!!(wiz.pair&&wiz.pair.lead===wiz.line),guideBtn:document.querySelector('#box').textContent.includes('HEAR THE HOOK'),easyFirst:!!(wiz.easy&&wiz.line.s<=6),modeBtns:document.querySelector('#box').textContent.includes('HUM IT')&&document.querySelector('#box').textContent.includes('1 NOTE'),breath:document.querySelector('#box').textContent.includes('breathe')||wiz.line.p.split(' ').length<=3};
       const seen=[];
       for(let s=0;s<4;s++){
         const st=wiz.steps[wiz.step],k=wiz.pads[wiz.step];
@@ -441,7 +441,7 @@ async def vocal_wizard_builds_an_arrangement(b, url):
         seen.push({kind:st.kind,role:voxRole(k),name:S.vox[k].name,fix:S.vox[k].fix,fx:S.vox[k].fx||null,manual:!!(S.voxManual&&S.voxManual[k])});
         await w(30);
       }
-      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS'),hearBtn:document.querySelector('#box').textContent.includes('HEAR IT TOGETHER'),bankN:LYRIC_BANK.length,pairN:LYRIC_PAIRS.length,stockN:DELIVERY_STOCK.chant.length+DELIVERY_STOCK.spoken.length+DELIVERY_STOCK.answer.length,...o}}''')
+      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS'),hearBtn:document.querySelector('#box').textContent.includes('HEAR IT TOGETHER'),bankN:LYRIC_BANK.length,pairN:LYRIC_PAIRS.length,stockN:DELIVERY_STOCK.chant.length+DELIVERY_STOCK.spoken.length+DELIVERY_STOCK.answer.length,easyDone:localStorage.getItem('dd_wiz_easy_done')==='1',...o}}''')
     check('err' not in r, f"wizard run: {r}")
     check([x['role'] for x in r['seen']] == ['hook', 'answer', 'drop', 'break'], f"roles in order: {r['seen']}")
     check([x['name'] for x in r['seen']] == ['LEAD', 'ANSWER', 'CHANT', 'SPOKEN'], f"take names: {r['seen']}")
@@ -451,6 +451,8 @@ async def vocal_wizard_builds_an_arrangement(b, url):
     check(r['pairOk'] and r['answerIsPair'] and r['pairedNote'], f"lead and answer dealt as one written pair: {r}")
     check(r['guideBtn'] and r['hearBtn'], f"melodic guide on the lead step, hear-it-together at the end: {r}")
     check(r['bankN'] == 300 and r['pairN'] == 60 and r['stockN'] == 48, f"lyrics library sizes (300 phrases / 60 pairs / 48 delivery stock): {r}")
+    check(r['easyFirst'] and r['easyDone'], f"first wizard run deals easy lines and remembers it: {r}")
+    check(r['modeBtns'] and r['breath'], f"hum / one-note modes offered, line printed with a breathe mark: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

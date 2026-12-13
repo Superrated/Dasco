@@ -462,10 +462,17 @@ try {
 } catch (e) {
   quiet(e);
 }
+/* GUIDE IN EAR (v1.776): with headphones on, the hook can stay in softly during a take instead of sitting out */
+try {
+  S.voxGuide = localStorage.getItem('dd_guide') === '1';
+} catch (e) {
+  quiet(e);
+}
 /* v1.315 TAKES: with takes > 1 you just keep going: every pass of BARS bars is a take, up to `takes`; tap STOP (voxRun.stop) whenever
    you like and the recording is cut into its takes. done(buf, cancelled, takeBufs): buf is the first pass, takeBufs every pass that was sung */
 /* v1.439 o (SING): big = the countdown number, level = the mic meter, pre = seconds kept before the bar (an early start is not lost),
-   lat = the phone's output delay (you sing to what you hear, that late), duck = with headphones the band plays 3 dB down and the hook sits out */
+   lat = the phone's output delay (you sing to what you hear, that late), duck = with headphones the band plays 3 dB down and the hook sits out,
+   guide = instead of sitting out, the hook stays in at half level to sing along with (headphones only, or it would leak into the take) */
 async function voxGuided(st, ball, done, bars, takes, o) {
   o = o || {};
   const bl = 60 / S.bpm,
@@ -580,7 +587,7 @@ async function voxGuided(st, ball, done, bars, takes, o) {
         ducked = true;
         try {
           M.out.gain.setTargetAtTime(0.71, now, 0.05);
-          if (M.lead) M.lead.gain.setTargetAtTime(0, now, 0.05);
+          if (M.lead) M.lead.gain.setTargetAtTime(o.guide ? partGain('lead') * 0.5 : 0, now, 0.05);
         } catch (e) {
           quiet(e);
         }

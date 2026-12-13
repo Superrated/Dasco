@@ -139,21 +139,44 @@ function singSheet(again) {
           ? 'KEEP SINGING: the groove loops, every pass is a new take. Stop when you have a good one.'
           : 'One take of up to 4 bars.';
       }),
+      guideB = btn('', () => {
+        S.voxGuide = !S.voxGuide;
+        try {
+          localStorage.setItem('dd_guide', S.voxGuide ? '1' : '');
+        } catch (e) {
+          quiet(e);
+        }
+        if (S.voxGuide && !S.voxPhones) {
+          S.voxPhones = true;
+          try {
+            localStorage.setItem('dd_phones', '1');
+          } catch (e) {
+            quiet(e);
+          }
+        }
+        lab();
+        st.textContent = S.voxGuide
+          ? 'GUIDE IN EAR: the hook plays softly in your headphones while you sing — sing along with it. Headphones are on, so it cannot leak into the take.'
+          : 'Guide off: with headphones the band plays along and the hook sits out while you sing.';
+      }),
       lab = () => {
         hpB.textContent = S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF';
         hpB.classList.toggle('on', !!S.voxPhones);
         loopB.textContent = S.singLoop ? '🔁 KEEP SINGING: ON' : '🔁 KEEP SINGING: OFF';
         loopB.classList.toggle('on', !!S.singLoop);
+        guideB.textContent = S.voxGuide ? '🎧 GUIDE IN EAR: ON' : '🎧 GUIDE IN EAR: OFF';
+        guideB.classList.toggle('on', !!S.voxGuide);
       },
       rowGo = row(go),
       rowOpt = row(hpB, loopB),
+      rowOpt2 = row(guideB),
       rowStop = row(stopB),
       rowDone = row(againB, keepB),
       rowTk = el('div', 'row');
     lab();
     go.classList.add('vrec');
     const phase = p => {
-      rowGo.hidden = rowOpt.hidden = p !== 'ready';
+      rowGo.hidden = rowOpt.hidden = rowOpt2.hidden = p !== 'ready';
       rowStop.hidden = p !== 'rec';
       rowDone.hidden = rowTk.hidden = p !== 'done';
       meter.hidden = p !== 'rec';
@@ -256,6 +279,7 @@ function singSheet(again) {
           {
             big,
             duck: true,
+            guide: !!S.voxGuide,
             pre: Math.min(0.25, bl * 0.4),
             lat: (ctx.outputLatency || 0) + (ctx.baseLatency || 0),
             level: pk => {
@@ -282,6 +306,7 @@ function singSheet(again) {
       ball,
       rowGo,
       rowOpt,
+      rowOpt2,
       rowStop,
       rowDone,
       rowTk,
