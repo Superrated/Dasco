@@ -1963,6 +1963,45 @@ text-transform: none;
 font-variant-numeric: tabular-nums;
 white-space: nowrap;
 }
+.ksrow {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 7px 0;
+border-bottom: 1px solid var(--line);
+}
+.ksname {
+flex: 0 0 74px;
+font-size: var(--t-s);
+letter-spacing: 0.07em;
+}
+.ksslot {
+flex: 1;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 2px;
+}
+.ksslot b {
+font-size: var(--t-xs);
+letter-spacing: 0.07em;
+}
+.ksslot small {
+font-size: var(--t-xs);
+color: var(--dim);
+}
+.dial.ksd {
+width: 48px;
+height: 48px;
+}
+.dial.ksd::before {
+inset: 6px;
+}
+.dial.ksd::after {
+top: 7px;
+height: 12px;
+transform-origin: 50% 17px;
+}
 .khint {
 margin: 0;
 font-size: var(--t-s);
@@ -5759,12 +5798,6 @@ font-weight: 700;
 padding: 6px 0;
 border-radius: var(--r-m);
 }
-#wtools button#wedit.big {
-background: var(--c);
-color: var(--floor);
-font-weight: 700;
-flex: 2 1 auto;
-}
 #box .kchips.kmore {
 display: grid;
 grid-template-columns: repeat(3, 1fr);
@@ -6735,29 +6768,6 @@ right: 0;
 #wstepswrap .wsarr[hidden] {
 display: none;
 }
-.tilelegend {
-display: flex;
-flex-wrap: wrap;
-align-items: center;
-gap: 2px 4px;
-font-size: 10px;
-opacity: 0.85;
-margin-bottom: 4px;
-}
-.tilelegend i {
-font-style: normal;
-font-weight: 800;
-color: var(--deep);
-border-radius: 3px;
-padding: 0 3px;
-line-height: 14px;
-}
-.tilelegend span:empty {
-display: none;
-}
-.tilelegend span {
-margin-right: 4px;
-}
 #box {
 overflow-y: auto;
 }
@@ -6996,13 +7006,6 @@ height: 34px;
 #blocks .blk.now {
 outline: 2px solid var(--gold);
 outline-offset: -2px;
-}
-#blkPanel .tilelegend {
-flex-wrap: nowrap;
-overflow: hidden;
-font-size: 10px;
-gap: 3px;
-margin: 2px 0;
 }
 #blkPanel .songshape {
 position: relative;
@@ -7450,17 +7453,6 @@ border-radius: 0 3px 3px 0;
 }
 #blkPanel {
 gap: 7px;
-}
-#blkPanel .tilelegend {
-font-size: var(--t-xs);
-color: var(--dim);
-gap: 4px;
-margin: 2px 2px 0;
-}
-#blkPanel .tilelegend i {
-border-radius: 4px;
-padding: 1px 4px;
-opacity: 0.92;
 }
 #blkPanel .songshape {
 border-radius: 12px;
@@ -9077,9 +9069,8 @@ white-space: nowrap;
 overflow: hidden;
 }
 #blocks .blk .bpl {
-flex-wrap: nowrap;
+flex-wrap: wrap;
 gap: 2px;
-overflow: hidden;
 }
 #blocks .blk .bpl i {
 min-width: 11px;
@@ -10909,7 +10900,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.787';
+const VERSION = '1.788';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -19350,59 +19341,6 @@ const formMins = k => {
 const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
 return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
 };
-function formSheet(after) {
-sheet(b => {
-b.append(
-el('h2', '', 'SONG LENGTH'),
-el('p', '', 'How long AUTO plays your song. Times are at ' + S.bpm + ' BPM.')
-);
-const L = el('div', 'liblist');
-FORMS.forEach(([k, n, d]) => {
-const x = el('button', 'libname' + (formOf() === k ? ' sel' : ''));
-x.append(el('b', '', n + ' · ' + formMins(k)), el('small', '', d));
-x.addEventListener('click', () => {
-S.form = k;
-S.songPos = Math.max(0, SONG_FORMS[k].indexOf(S.blk));
-saveSoon();
-try {
-refresh();
-} catch (e) {
-quiet(e);
-}
-if (after) {
-S.selAt = null;
-try {
-buildBlocks();
-} catch (e) {
-quiet(e);
-}
-after();
-} else closeSheet();
-toast(n + ': ' + formMins(k));
-});
-L.append(x);
-});
-const endL = () =>
-S.fadeOut == null
-? 'ENDING: PACK (' + (packFades() ? 'FADE' : 'COLD') + ')'
-: S.fadeOut === false
-? 'ENDING: FULL OUTRO'
-: 'ENDING: FADE OUT';
-const end = btn(endL(), () => {
-S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
-end.textContent = endL();
-saveSoon();
-toast(
-S.fadeOut == null
-? 'The song ends the way this pack does'
-: S.fadeOut === false
-? 'The song ends with its full outro'
-: 'The song fades out at the end'
-);
-});
-b.append(L, row(end), row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
-});
-}
 const packFades = () => (curPack() || {}).end !== 'cold';
 const BRK_PARTS = {
 discoBreak: ['drums', 'perc', 'bass'],
@@ -22256,29 +22194,6 @@ saveSoon();
 blkPanel();
 })
 );
-const lg = el('div', 'tilelegend');
-TILE_L.filter(([q]) => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : true)).forEach(([q, l]) => {
-const i = el('i', '', l);
-i.style.background = q === 'smp' ? '#f3e6d0' : COL[q] || COL.vox;
-lg.append(el('span', '', ''), i);
-lg.lastChild.after(
-el(
-'span',
-'',
-{
-drums: 'drums',
-perc: 'perc',
-bass: 'bass',
-chank: 'guitar',
-keys: 'chords',
-lead: 'hook',
-hstr: 'strings',
-smp: 'loop',
-vox: 'vocals'
-}[q]
-)
-);
-});
 const shape = songShape();
 const bSay =
 'Your groove one notch up. LIFT is how many extra moves happen' +
@@ -22289,7 +22204,6 @@ const bSay =
 ' change, the rest plays A.') +
 ((S.bAB || 'B') === 'A' ? ' You are hearing A (no lift).' : '');
 box.append(
-lg,
 shape,
 el('p', 'laddersay', shape.dataset.say || ''),
 head,
@@ -23576,13 +23490,7 @@ quiet(e);
 packSheet();
 });
 if (pmOn()) pm.classList.add('on');
-const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
-lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => {
-hearMovesStop();
-formSheet(packSheet);
-});
 b.append(
-row(lg),
 row(
 pm,
 btn('CLOSE', () => {
@@ -23721,8 +23629,19 @@ mid.append(x);
 });
 const ft = el('div', 'ssfoot');
 b.append(mid, ft);
+const endL2 = () =>
+S.fadeOut == null
+? 'ENDING: AS THE PACK (' + (packFades() ? 'FADES' : 'COLD') + ')'
+: S.fadeOut === false
+? 'ENDING: FULL OUTRO'
+: 'ENDING: FADE OUT';
+const endB2 = btn(endL2(), () => {
+S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
+endB2.textContent = endL2();
+saveSoon();
+});
 ft.append(
-row(btn('⚙ PACK DETAILS', () => packSheet())),
+row(endB2),
 row(
 btn('◂ PACKS', () => {
 hearMovesStop();
@@ -26628,6 +26547,66 @@ best = d;
 });
 return Math.pow(2, best / 12) * kt;
 }
+const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride' };
+const ksVal = (id, kind) => {
+try {
+return kn('drums', kind + '_' + id, 0.5);
+} catch (e) {
+quiet(e);
+return 0.5;
+}
+};
+const ksDecF = v => (v <= 0.5 ? 0.5 + v : 1 + (v - 0.5) * 1.2);  
+function ksToneNode(g, id) {
+const v = ksVal(id, 'tone');
+if (v === 0.5) return g;
+const f = ctx.createBiquadFilter();
+if (v < 0.5) {
+f.type = 'lowpass';
+f.frequency.value = 2500 * Math.pow(5.6, v * 2);
+f.Q.value = 0.4;
+} else {
+f.type = 'highshelf';
+f.frequency.value = 3200;
+f.gain.value = (v - 0.5) * 14;
+}
+g.connect(f);
+return f;
+}
+function ksDecay(g, s, b, t, id, strong) {
+const v = ksVal(id, 'dec');
+if (v === 0.5) return;
+if (v < 0.5) {
+const f = 0.3 + 1.4 * v,
+dur = b.duration / Math.abs(s.playbackRate.value);
+g.gain.setTargetAtTime(0, t + dur * f * 0.35, Math.max(0.004, dur * f * 0.15));
+} else if (strong) s.playbackRate.value /= 1 + (v - 0.5) * 0.2;
+else s.playbackRate.value /= 1 + (v - 0.5) * 0.8;
+}
+function ksSnap(g, t, vel, id) {
+const v = ksVal(id, 'snap');
+if (v === 0.5 || !M.noise) return;
+if (v < 0.5) {
+const gv = g.gain.value;
+g.gain.setValueAtTime(0.0001, t);
+g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gv), t + (0.5 - v) * 0.07);
+} else {
+const cs = ctx.createBufferSource();
+cs.buffer = M.noise;
+const bp = ctx.createBiquadFilter();
+bp.type = 'bandpass';
+bp.frequency.value = id === 'kick' ? 3800 : 5200;
+bp.Q.value = 1.1;
+const cg = G(vel * (v - 0.5) * 1.1);
+cs.connect(bp).connect(cg).connect(M.drums);
+cs.start(t);
+cs.stop(t + 0.03);
+}
+}
+function ksChain(g, s, b, t, id) {
+ksDecay(g, s, b, t, id, false);
+return ksToneNode(g, id);
+}
 function hit(name, t, vel, pan, bus, room) {
 if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
 if (NOTE_ONLY) return;
@@ -26684,18 +26663,27 @@ if (name === 'clap' && !isP && typeof kn === 'function') {
 const v = kn('drums', 'clap', 0.5);
 s.playbackRate.value *= Math.pow(2, ((v - 0.5) * 6) / 12);
 const dur = b.duration / s.playbackRate.value,
-f = (v < 0.48 ? 0.35 + 0.65 * (v / 0.48) : 1 + (v - 0.48) * 0.8) * 0.55;
+f = (v < 0.48 ? 0.35 + 0.65 * (v / 0.48) : 1 + (v - 0.48) * 0.8) * 0.55 * ksDecF(ksVal('clap', 'dec'));
 if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
 }
 if (name === 'snare' && !isP && typeof kn === 'function') {
 const v = kn('drums', 'sn', 1),
-f = (v < 1 ? 0.4 + 0.6 * v : 1 + (v - 1) * 0.6) * 0.6,
+f = (v < 1 ? 0.4 + 0.6 * v : 1 + (v - 1) * 0.6) * 0.6 * ksDecF(ksVal('sn', 'dec')),
 dur = b.duration / s.playbackRate.value;
 if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.35, dur * f * 0.15);
 if (v > 1) s.playbackRate.value /= 1 + (v - 1) * 0.15;
 }
+let ksNode = null;
+const ksId = !isP && typeof kn === 'function' ? KS_HIT[name] : null;
+if (ksId) {
+if (name === 'kick') ksDecay(g, s, b, t, 'kick', true);
+if (name === 'rd') ksDecay(g, s, b, t, 'ride', false);
+if (name === 'kick' || name === 'snare') ksSnap(g, t, vel, ksId);
+const tn = ksToneNode(g, ksId);
+if (tn !== g) ksNode = tn;
+}
 const B = bus || M.drums;
-let out = g;
+let out = ksNode || g;
 if (pan && ctx.createStereoPanner) {
 if (M.panCtx !== ctx) {
 M.panC = new Map();
@@ -26716,7 +26704,7 @@ p.connect(B);
 if (room) p.connect(M.roomSend);
 pm.set(key, p);
 }
-g.connect(p);
+(ksNode || g).connect(p);
 s.onended = () => {
 try {
 g.disconnect();
@@ -26760,7 +26748,8 @@ const s = ctx.createBufferSource();
 s.buffer = b;
 s.playbackRate.value = RR[rr++ % 5][0];
 const g = G(vel * 0.8 * (open ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
-s.connect(g).connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
+s.connect(g);
+ksChain(g, s, b, t, open ? 'ohat' : 'hat').connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
 s.start(t);
 if (open) M.oh = g;
 }
@@ -26781,7 +26770,8 @@ const s = ctx.createBufferSource();
 s.buffer = b;
 s.playbackRate.value = RR[rr++ % 5][0];
 const g = G(vel * 0.8 * (kind === 'ho' ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
-s.connect(g).connect(M.hatIn || M.hatBus);
+s.connect(g);
+ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat').connect(M.hatIn || M.hatBus);
 s.start(t);
 if (kind === 'ho') M.oh = g;
 }
@@ -38192,6 +38182,11 @@ k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k
 );
 if (m) K.push(m);
 else filt();
+if (p === 'drums')
+['PUNCH', 'ROOM'].forEach(l => {
+const k = T.find(x => x.l === l);
+if (k) K.push(k);
+});
 } else filt();
 if ((PUMP_OWN[p] != null || p === 'bass') && kpg === 'mix' && !KN_MIXER)
 add(
@@ -38257,6 +38252,71 @@ return K;
 }
 const SHOW_MORPH = false;
 const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind());
+function kitSoundSheet() {
+const KW2 = {
+tone: ['deep', 'warm', 'as made', 'bright', 'hard'],
+snap: ['soft', 'round', 'as made', 'snappy', 'click'],
+dec: ['cut', 'short', 'as made', 'long', 'ringing']
+};
+const KSROWS = [
+['KICK', [['TONE', 'tone', 'kick'], ['SNAP', 'snap', 'kick'], ['DECAY', 'dec', 'kick']]],
+['SNARE', [['TONE', 'tone', 'sn'], ['SNAP', 'snap', 'sn'], ['DECAY', 'dec', 'sn']]],
+['CLAP', [['TONE', 'tone', 'clap'], ['DECAY', 'dec', 'clap']]],
+['HAT', [['TONE', 'tone', 'hat'], ['DECAY', 'dec', 'hat']]],
+['OPEN HAT', [['TONE', 'tone', 'ohat'], ['DECAY', 'dec', 'ohat']]],
+['RIDE', [['TONE', 'tone', 'ride'], ['DECAY', 'dec', 'ride']]]
+];
+sheet(b => {
+b.append(
+el('h2', '', 'KIT SOUND'),
+el('p', '', 'Every drum in the kit, its own character. The kick stays tuned to the key.')
+);
+KSROWS.forEach(([name, ks]) => {
+const r = el('div', 'ksrow');
+r.append(el('b', 'ksname', name));
+for (let i = 0; i < 3; i++) {
+const slot = el('div', 'ksslot'),
+k = ks[i];
+if (k) {
+const key = k[1] + '_' + k[2];
+let v = kn('drums', key, 0.5);
+const dial = el('div', 'dial ksd'),
+val = el('small', '', '');
+const show = () => {
+dial.style.setProperty('--v', v);
+val.textContent = KW2[k[1]][Math.min(4, Math.floor(v * 5))];
+};
+let y0 = null,
+v0 = 0;
+dial.addEventListener('pointerdown', e => {
+ensureAudio();
+dial.setPointerCapture(e.pointerId);
+y0 = e.clientY;
+v0 = v;
+});
+dial.addEventListener('pointermove', e => {
+if (y0 == null) return;
+v = clamp(v0 + (y0 - e.clientY) / 140, 0, 1);
+setKn('drums', key, v);
+show();
+});
+dial.addEventListener('pointerup', () => {
+y0 = null;
+saveSoon();
+});
+slot.append(dial, el('b', '', k[0]), val);
+show();
+}
+r.append(slot);
+}
+b.append(r);
+});
+b.append(
+el('p', 'minehint', 'TONE is the brightness, SNAP the attack click, DECAY how long it rings. Centre is the kit as made.'),
+row(btn('DONE', closeSheet, 'gold'))
+);
+});
+}
 function drawKnobs(p) {
 try {
 markSwap();
@@ -38329,6 +38389,13 @@ sgtTip('reroll', p);
 })
 );
 }
+if (p === 'drums')
+tools.append(
+kchip('act', '', 'KIT SOUND \u25b8', () => {
+ensureAudio();
+kitSoundSheet();
+})
+);
 if (p === 'lead' && !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow))  
 tools.append(
 kchip('act', '', '♪ NEW NOTES', () => {
@@ -41091,6 +41158,7 @@ drums: [
 ['MINE', 'MINE has every beat in the library, and room for your own.'],
 ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
 ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same beat.'],
+['KIT SOUND ▸', 'KIT SOUND ▸: every drum its own tone, snap and decay.'],
 ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays.'],
 ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
 ['UNDO', 'UNDO takes back your last change.']
@@ -65736,7 +65804,7 @@ S.songView = v;
 songTabsUI();
 saveSoon();
 });
-$('#bForm').addEventListener('click', () => formSheet());
+$('#bForm').addEventListener('click', () => songStartSheet(2));
 $('#bLoop').addEventListener('click', () => {
 S.smpWhole = S.smpWhole === false;
 try {
