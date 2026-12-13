@@ -772,27 +772,114 @@ const arpI = (k, n, d) => {
   const v = kn('lead', k, null);
   return v == null ? d : Math.max(0, Math.min(n - 1, Math.floor(v * n)));
 };
-const arpOrd = () => ARP_ORD[arpI('arpOrd', 9, ARP_SHAPES.indexOf(arpShape()))];
+/* v1.760 ARP REBUILD (EXTRACT-ALL lane 5: 271 corpus files, 8,073 detected passages). Pure "up" is
+   at most 13% of the records' locked arp passages, so it stops being the default. The corpus arp is
+   a 3 pitch-class cell (median pc set 3, cycle 3-4 notes, range 5-8 st) cycled up-down / down-up /
+   ostinato / random-walk, and each world has its own flavour: italo synth lines FALL at 8ths (the
+   synth subset is 60% down, 3 pcs, ~5 st), munich is a 16th repeated-note pulse (57% ostinato,
+   1-2 pcs), paris bounces down-up first (36%, chord purity .90), cosmic keeps ~20% dotted/triplet
+   rates, modern walks (37% random-walk, the riff-arp). These are DEFAULTS only: a knob the player
+   turned, a written arp's preset and a saved groove's old knobs all win over the world, so old
+   grooves play exactly as they did. ARP_OLD (TONIGHT TWO) keeps the pre-rebuild defaults reachable
+   until Wim has rated the new ones. Corpus is a guardrail, not a cage: weights are rounded from
+   the lane's locked non-bass table, not fitted to the decimal. */
+let ARP_OLD = false;
+const ARP_WORLD = {
+  /* ord/rhy: [value, weight] pairs ('down & up', 'walk' and 'pulse' are internal orders the knobs
+     never name; 'pulse' and 'pedal' split the corpus ostinato share). rng/tones: ARP_RNG/ARP_TONES idx */
+  italo: {
+    ord: [['down', 32], ['up & down', 23], ['walk', 20], ['pulse', 8], ['pedal', 8], ['down & up', 7], ['up', 2]],
+    rhy: [['8', 61], ['16', 39]],
+    rng: 0,
+    tones: 2
+  },
+  munich: {
+    ord: [['pulse', 34], ['pedal', 23], ['up & down', 19], ['down', 10], ['walk', 9], ['down & up', 5]],
+    rhy: [['16', 70], ['8', 30]],
+    rng: 0,
+    tones: 1
+  },
+  paris: {
+    ord: [['down & up', 36], ['walk', 18], ['pulse', 17], ['pedal', 15], ['up & down', 13], ['up', 1]],
+    rhy: [['16', 55], ['8', 45]],
+    rng: 0,
+    tones: 2
+  },
+  cosmic: {
+    ord: [['walk', 29], ['down & up', 20], ['up & down', 16], ['pulse', 14], ['pedal', 14], ['down', 4], ['up', 3]],
+    rhy: [['8', 53], ['16', 28], ['trip', 12], ['dot', 7]],
+    rng: 0,
+    tones: 2
+  },
+  modern: {
+    ord: [['walk', 37], ['down & up', 24], ['up & down', 21], ['pulse', 8], ['pedal', 7], ['down', 3]],
+    rhy: [['16', 58], ['8', 42]],
+    rng: 1,
+    tones: 0
+  },
+  classic: {
+    ord: [['up & down', 29], ['walk', 24], ['pulse', 14], ['pedal', 13], ['down', 11], ['down & up', 9]],
+    rhy: [['8', 58], ['16', 42]],
+    rng: 1,
+    tones: 2
+  }
+};
+/* the recipe follows the pack where packs split a world (munich and paris are their own recipes,
+   modern is the house riff-arp), else the sound world; straight disco falls back to classic */
+const arpWorldKey = () => {
+  const p = S.pack;
+  if (p === 'munich' || p === 'paris' || p === 'modern') return p;
+  const w = typeof worldId === 'function' ? worldId() : null;
+  if (w === 'italo') return 'italo';
+  if (w === 'cosmic') return 'cosmic';
+  if (w === 'french') return 'paris';
+  return w === 'ny' ? 'modern' : 'classic';
+};
+const arpWorld = () => ARP_WORLD[arpWorldKey()];
+/* one stable weighted pick per groove (seeded by the parts' card rolls), so a groove's arp
+   flavour is the same every time it plays and only changes when the groove is re-dealt */
+const arpPick = pairs => {
+  const seed = ['lead', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
+  /* rng (mulberry), not hash01: the card rolls run to 1e9, and the sin hash loses its
+     fractional precision at that magnitude, which clustered the picks on real grooves */
+  let t = rng(seed * 31 + 7)() * pairs.reduce((a, x) => a + x[1], 0);
+  for (const [v, w] of pairs) if ((t -= w) < 0) return v;
+  return pairs[pairs.length - 1][0];
+};
+const arpOrd = () => {
+  if (ARP_OLD || kn('lead', 'arpOrd', null) != null || kn('lead', 'arpShape', null) != null)
+    return ARP_ORD[arpI('arpOrd', 9, ARP_SHAPES.indexOf(arpShape()))];
+  return arpPick(arpWorld().ord);
+};
 const arpRate = d => {
   const r = kn('lead', 'arpRhy', null);
   if (r != null) return ARP_RHY[arpI('arpRhy', 7, 0)];
   const v = kn('lead', 'arpRate', null);
-  return v == null ? (d > 0.5 ? '16' : '8') : ARP_RATES[Math.min(2, Math.floor(v * 3))];
+  if (v != null) return ARP_RATES[Math.min(2, Math.floor(v * 3))];
+  return ARP_OLD ? (d > 0.5 ? '16' : '8') : arpPick(arpWorld().rhy);
 };
-const arpRngI = () => arpI('arpRng', 5, Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3)));
+const arpRngI = () => {
+  if (!ARP_OLD && kn('lead', 'arpRng', null) == null && kn('lead', 'arpRange', null) == null) return arpWorld().rng;
+  return arpI('arpRng', 5, Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3)));
+};
 const arpRange = () => ARP_RNG[arpRngI()][0];
 const arpPhr = () => ARP_PHR[arpI('arpPhr', 4, 0)];
 const arpGate = () => ARP_GATE[arpI('arpGate', 4, 0)];
-const arpTones = () => ARP_TONES[arpI('arpTones', 5, 0)];
+const arpTones = () => {
+  if (!ARP_OLD && kn('lead', 'arpTones', null) == null) return ARP_TONES[arpWorld().tones];
+  return ARP_TONES[arpI('arpTones', 5, 0)];
+};
 /* the knob value that picks option i of n (the middle of its slice) */
 const arpV = (i, n) => +((i + 0.5) / n).toFixed(3);
 /* [ORDER, RHYTHM, RANGE, PHRASE, GATE, TONES] for the written arps: they are dealt as arps with these settings, ready to turn */
 const ARP_PRESETS = {
   'MACHINE ARP': [5, 1, 1, 2, 1, 3],
   'SPACE ARP': [2, 0, 1, 0, 0, 2],
-  'BROKEN ARP': [0, 5, 1, 1, 3, 2],
+  /* v1.760 the three presets that ran pure "up" now bounce up & down (order 2): up alone is
+     at most 13% of the records' arps (EXTRACT-ALL lane 5) */
+  'BROKEN ARP': [2, 5, 1, 1, 3, 2],
   'BELL ARP': [3, 3, 3, 1, 2, 0],
-  'DOTTED ARP': [0, 3, 1, 2, 3, 2],
+  'DOTTED ARP': [2, 3, 1, 2, 3, 2],
   'DOWN ARP': [1, 0, 1, 1, 0, 2],
   'PULSE ARP': [5, 0, 1, 2, 0, 1],
   'ROLLING ARP': [7, 1, 1, 3, 3, 1],
@@ -803,7 +890,7 @@ const ARP_PRESETS = {
   'PEDAL ARP': [5, 1, 1, 0, 0, 2],
   'GLASS RAIN': [4, 3, 3, 0, 2, 0],
   'OFFBEAT RUN': [2, 4, 1, 2, 3, 1],
-  'ROLL AND HOLD': [0, 6, 1, 2, 0, 2]
+  'ROLL AND HOLD': [2, 6, 1, 2, 0, 2]
 };
 const ARP_KEYS = ['arpOrd', 'arpRhy', 'arpRng', 'arpPhr', 'arpGate', 'arpTones'],
   ARP_N = [9, 7, 5, 4, 4, 5];
@@ -835,6 +922,14 @@ function arpPool(ci, tones) {
 /* where note n of the arp sits in a list of L notes (b = notes per octave) */
 function arpIndex(ord, n, L, b, seed) {
   if (ord === 'down') return L - 1 - (n % L);
+  /* v1.760 DOWN & UP (the paris bounce): fall through the cell, climb back from the bottom */
+  if (ord === 'down & up') {
+    const P = Math.max(1, 2 * L - 2),
+      q = n % P;
+    return q < L ? L - 1 - q : q - L + 1;
+  }
+  /* v1.760 PULSE (the munich ostinato): one note holds the bed, every 8th note steps to the next tone */
+  if (ord === 'pulse') return n % 8 === 7 ? Math.min(L - 1, 1) : 0;
   if (ord === 'up & down') {
     const P = Math.max(1, 2 * L - 2),
       q = n % P;
@@ -862,6 +957,27 @@ function arpIndex(ord, n, L, b, seed) {
   }
   return n % L;
 }
+/* v1.760 WALK: a stepwise wander over the cell (the modern/cosmic riff-arp) — mostly one tone at a
+   time, now and then two, turning round at the edges. Simulated from the bar's first note with a
+   bar-seeded rng, so every play of the bar walks the same way */
+function arpWalk(n, L, seed) {
+  if (L < 2) return 0;
+  const rr = rng(seed + 1);
+  let i = Math.floor(rr() * L),
+    dir = 1;
+  for (let k = 0; k < n; k++) {
+    if (rr() < 0.3) dir = -dir;
+    i += dir * (rr() < 0.18 ? 2 : 1);
+    if (i >= L) {
+      i = Math.max(0, 2 * (L - 1) - i);
+      dir = -1;
+    } else if (i < 0) {
+      i = Math.min(L - 1, -i);
+      dir = 1;
+    }
+  }
+  return i;
+}
 function arpPitch(e, ci, s, dr) {
   const base = arpPool(ci),
     b = base.length,
@@ -872,8 +988,12 @@ function arpPitch(e, ci, s, dr) {
   const L = full.length,
     n = e.arp,
     bar = e.bar || 0,
-    ph = arpPhr();
-  let i = arpIndex(arpOrd(), n, L, b, n * 7919 + ci * 131 + ((s || 0) >> 4) * 17);
+    ph = arpPhr(),
+    ord = arpOrd();
+  let i =
+    ord === 'walk'
+      ? arpWalk(n, L, ci * 131 + bar * 17)
+      : arpIndex(ord, n, L, b, n * 7919 + ci * 131 + ((s || 0) >> 4) * 17);
   /* PHRASE: ANSWER turns bars 2 and 4 upside down, CLIMB starts each bar a note higher, TURNAROUND runs down from the top to the root in the last half bar */
   if (ph === 'answer' && bar % 2) i = L - 1 - i;
   else if (ph === 'climb') {

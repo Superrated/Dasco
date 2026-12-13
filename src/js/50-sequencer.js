@@ -1945,7 +1945,10 @@ const PLAY = {
       LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s, fx.dr), gl * d, 0, {
         kind: 'arp',
         cut: 0.4 + cut * 2.2 + (ac ? 0.5 : 0),
-        vel: ac ? 1.12 : G === 'accents' || fx.acc ? 0.84 : 0.92 + 0.08 * (bs % 4 === 0) - 0.06 * (bs % 2 === 1)
+        /* v1.760 EXTRACT-ALL lane 5: in the records' 16th arps the odd 16ths sit 10-20 velocity
+           points under the 8th grid (an accented 8th skeleton with quieter pickups), so the
+           odd-step dip deepens from .06 to .12 */
+        vel: ac ? 1.12 : G === 'accents' || fx.acc ? 0.84 : 0.92 + 0.08 * (bs % 4 === 0) - 0.12 * (bs % 2 === 1)
       });
     } else if (e.ac != null)
       LN(t, snap(leadPitch(e)), e.len * d * (e.slide ? 1.05 : 0.6), e.slide, {

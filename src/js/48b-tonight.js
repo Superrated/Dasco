@@ -2,9 +2,10 @@
    Wim, 2026-12-12: "I want TONIGHT only the new things I need to hear. Call it
    TONIGHT TWO and remove the previous TONIGHT." The first queue's 26 items were
    all rated on v1.750 and their results are exported outside the app, so this
-   queue holds only the 10 unrated items: calibrated drummers, curation and
-   melody-guarantee deal A/Bs, variation levels, and the bass batch's world
-   vote / generated approaches / LOOP 8 bar-8 ending. Same groove every visit,
+   queue holds only the unrated items: calibrated drummers, curation and
+   melody-guarantee deal A/Bs, variation levels, the bass batch's world
+   vote / generated approaches / LOOP 8 bar-8 ending, and the arp rebuild's
+   per-world recipes vs the old climb. Same groove every visit,
    sides switch live while it plays; one plain question per item; stars advance
    and auto-play the next; results stay in localStorage 'dd_tonight' (the old
    ratings are left stored, just no longer shown), COPY gives plain text to
@@ -19,8 +20,10 @@ const TN_KEY = 'dd_tonight';
    bar-8 approach vs the plain ending), ffloor (same seed dealt with the
    per-world four-floor weights on/off), fill (the drummer's tom fill vs the
    pre-v1.759 roll, live), cabasa (bell hits under the cabasa sound as shaker
-   vs cowbell, live). seed+pack deal the same groove every visit. Ids are
-   stable: append only, saved ratings survive. */
+   vs cowbell, live), arp (the hook forced to the knob-free algorithmic arp:
+   the world's corpus recipe vs the pre-rebuild defaults, ARP_OLD).
+   seed+pack deal the same groove every visit. Ids are stable: append only,
+   saved ratings survive. */
 const TONIGHT = [
   /* Only unrated items live here now; future batches append under the standing rule. */
   {
@@ -208,6 +211,38 @@ const TONIGHT = [
     sides: [true, false],
     seed: 4114,
     pack: 'philly'
+  },
+  /* the arp rebuild (v1.760): the dealt hook is forced to the algorithmic arp with no knobs
+     turned, so each side is pure defaults — the world's corpus recipe vs the old climb */
+  {
+    id: 'arp-italo',
+    g: 'ARP',
+    t: 'ARP REBUILD · ITALO',
+    q: 'The italo arp now falls in 8ths over a 3-note cell instead of climbing — more machine, or miss the climb?',
+    kind: 'arp',
+    sides: [true, false],
+    seed: 4110,
+    pack: 'italo'
+  },
+  {
+    id: 'arp-munich',
+    g: 'ARP',
+    t: 'ARP REBUILD · MUNICH',
+    q: 'Munich now pulses one note at 16ths instead of arpeggiating up — the sequencer bed, or boring?',
+    kind: 'arp',
+    sides: [true, false],
+    seed: 4112,
+    pack: 'munich'
+  },
+  {
+    id: 'arp-paris',
+    g: 'ARP',
+    t: 'ARP REBUILD · PARIS',
+    q: 'The paris arp dips then climbs back, chord-pure, instead of running up — textbook, or tame?',
+    kind: 'arp',
+    sides: [true, false],
+    seed: 4111,
+    pack: 'paris'
   }
 ];
 const TN_SIDE = {
@@ -221,7 +256,8 @@ const TN_SIDE = {
   cf2live: v => (v ? 'FIXED' : 'OLD WAY'),
   ffloor: v => (v ? 'WORLD WEIGHTS' : 'OLD DEAL'),
   fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
-  cabasa: v => (v ? 'SHAKER' : 'COWBELL')
+  cabasa: v => (v ? 'SHAKER' : 'COWBELL'),
+  arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -242,6 +278,7 @@ function tnResetAB() {
   DRUMW_OFF = false;
   FILL_OLD = false;
   CB_OLD = false;
+  ARP_OLD = false;
 }
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
@@ -251,7 +288,19 @@ function tnSetup(x) {
   if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   revDeal(x.seed, PACK_BY[x.pack]);
+  if (x.kind === 'arp') {
+    /* the question is the arp itself: the dealt hook becomes the algorithmic arp with every
+       arp knob cleared, so what plays is pure defaults — the world's recipe on one side,
+       the pre-rebuild climb (ARP_OLD) on the other */
+    S.hookKind = 'arp';
+    const LP = S.players.lead;
+    LP.spec = { ...(LP.spec || {}), kind: 'arp' };
+    delete LP.spec.mask;
+    if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
+    regen('lead');
+  }
   if (x.kind === 'drums' || x.kind === 'fill')
     S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
   /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
@@ -338,7 +387,7 @@ function tnPlay(x, side) {
     REV.playing === x.id &&
     TN.cur &&
     TN.cur.id === x.id &&
-    !['curate', 'quota', 'levels', 'wgate', 'ffloor'].includes(x.kind);
+    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {

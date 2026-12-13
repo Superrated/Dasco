@@ -1223,22 +1223,23 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT TWO (dev): only the 15 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
-    drum-weights x5), every side sets up and applies, each A/B flag flips and resets, the old pocket
-    really changes the hat timing, a star saves + advances + auto-plays, resume lands on the first
-    unrated, COPY text is headed TONIGHT TWO, leaving puts the groove back, fits 390+360."""
+    """TONIGHT TWO (dev): only the 20 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
+    engine conflicts x2, drum-weights x5, arp x3), every side sets up and applies, each A/B flag flips
+    and resets, the old pocket really changes the hat timing, a star saves + advances + auto-plays,
+    resume lands on the first unrated, COPY text is headed TONIGHT TWO, leaving puts the groove back,
+    fits 390+360."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD});
       /* the 26 ratings from the first TONIGHT stay in storage, but none is shown or copied;
          a rating on the first TONIGHT TWO item makes resume start at the second item. */
       localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'},
         'drums-disco':{st:4,c:'first new',side:'CALIBRATED'}}));
       tonightSheet();await w(150);
       const o={oldResume:TN.i,oldText:tnText(),oldStored:tnLoad()['fit-gentle-1'],title:document.querySelector('.tnbox h2').textContent};
-      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/17 rated';
+      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/20 rated';
       closeSheet();await w(100);
       localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
       o.n=TONIGHT.length;o.ids=TONIGHT.map(x=>x.id);o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
@@ -1270,8 +1271,9 @@ async def tonight_listening_queue(b, url):
     want_ids = ['drums-disco', 'drums-boogie', 'drums-house', 'curate-deals', 'quota-melody',
                 'levels-verse', 'levels-peak', 'wgate-philly', 'appr-bass', 'bar8-ending',
                 'cf2-follow-off', 'cf2-bass-ends',
-                'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker']
-    check(r['n'] == 17 and r['ids'] == want_ids and len(set(r['ids'])) == 17, f"queue: {r['n']} {r['ids']}")
+                'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
+                'arp-italo', 'arp-munich', 'arp-paris']
+    check(r['n'] == 20 and r['ids'] == want_ids and len(set(r['ids'])) == 20, f"queue: {r['n']} {r['ids']}")
     check(r['title'] == '🌙 TONIGHT TWO' and r['headerOk'], f"title/header: {r['title']} {r['oldText'][:60]}")
     check(r['oldResume'] == 1 and r['oldStored']['c'] == 'old rating', 'stored old ratings stay, resume uses only the new queue')
     check('fit-gentle-1' not in r['oldText'] and 'old rating' not in r['oldText'], 'rated history is not shown or copied')
@@ -1294,12 +1296,14 @@ async def tonight_listening_queue(b, url):
     check(a['fill-italo:0']['fill'] is False and a['fill-italo:1']['fill'] is True, f"italo fill flag: {a}")
     check(a['cabasa-shaker:0']['cb'] is False and a['cabasa-shaker:1']['cb'] is True, f"cabasa flag: {a}")
     check(a['cabasa-shaker:0']['percSnd'] == 'cabasa' and a['cabasa-shaker:0']['percCb'] > 0, f"cabasa item plays bell hits under the cabasa sound: {a}")
+    for it in ('arp-italo', 'arp-munich', 'arp-paris'):
+        check(a[it + ':0']['arp'] is False and a[it + ':1']['arp'] is True, f"arp flag {it}: {a}")
     check(all(not any(v.values()) for k, v in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/17 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/20 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
@@ -1308,10 +1312,10 @@ async def tonight_listening_queue(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=16;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=19;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '17 / 17' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '20 / 20' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1399,6 +1403,50 @@ async def tonight3_basslines(b, url):
     check(r2['fitStepper'] and '3 / 4' in r2['cover'] and 'TONIGHT 3' in r2['cover'],
           f"stepper item fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
+
+@test
+async def arp_rebuild_follows_the_corpus(b, url):
+    """v1.758 ARP REBUILD (EXTRACT-ALL lane 5): with no arp knobs turned, the default order is the
+    world's corpus recipe (italo falls, munich pulses, paris bounces down-up, up is rare), the rate
+    follows the world (italo 8ths, munich 16ths, cosmic sometimes triplets/dotted), ARP_OLD brings
+    the pre-rebuild climb back, and a turned knob or a written preset still wins over the world."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{const o={};ensureAudio();newLoop();S.kn={};
+      const dist=(pack,fn)=>{S.pack=pack;const c={};for(let i=0;i<200;i++){S.players.lead.rs=i*997+13;S.players.bass.rs=i*331+7;const v=fn();c[v]=(c[v]||0)+1}return c};
+      o.italoOrd=dist('italo',()=>arpOrd());o.munichOrd=dist('munich',()=>arpOrd());
+      o.parisOrd=dist('paris',()=>arpOrd());o.cosmicOrd=dist('cosmic',()=>arpOrd());
+      o.italoRhy=dist('italo',()=>arpRate(0.45));o.munichRhy=dist('munich',()=>arpRate(0.45));
+      o.cosmicRhy=dist('cosmic',()=>arpRate(0.45));
+      const top=c=>Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+      o.tops={italo:top(o.italoOrd),munich:top(o.munichOrd),paris:top(o.parisOrd),
+        italoRhy:top(o.italoRhy),munichRhy:top(o.munichRhy)};
+      o.upShare=['italoOrd','munichOrd','parisOrd','cosmicOrd'].map(k=>(o[k].up||0)/200);
+      o.cosmicOther=((o.cosmicRhy.trip||0)+(o.cosmicRhy.dot||0))/200;
+      /* pitches: italo's first bar falls, paris starts at the top and dips, munich holds one note */
+      const seq=(pack,want)=>{S.pack=pack;ARP_OLD=false;S.players.bass.rs=17;
+        for(let rs=1;rs<900;rs++){S.players.lead.rs=rs;if(arpOrd()===want)break}
+        return Array.from({length:8},(_,n)=>arpPitch({arp:n,bar:0,st:n},0,n))};
+      o.italoSeq=seq('italo','down');o.parisSeq=seq('paris','down & up');o.munichSeq=seq('munich','pulse');
+      o.oldSeq=(()=>{S.pack='italo';ARP_OLD=true;const s=Array.from({length:8},(_,n)=>arpPitch({arp:n,bar:0,st:n},0,n));ARP_OLD=false;return s})();
+      o.munichHeld=new Set(o.munichSeq.slice(0,7)).size;
+      /* ARP_OLD restores the old defaults exactly */
+      ARP_OLD=true;S.pack='italo';o.oldOrd=arpOrd();o.oldRate=arpRate(0.45);ARP_OLD=false;
+      /* a turned knob wins over the world, and the retuned presets no longer run pure up */
+      S.kn={lead:{arpOrd:arpV(1,9)}};S.pack='paris';o.knobOrd=arpOrd();S.kn={};
+      o.presetOrd=[ARP_PRESETS['BROKEN ARP'][0],ARP_PRESETS['DOTTED ARP'][0],ARP_PRESETS['ROLL AND HOLD'][0]];
+      return o}''')
+    check(r['tops'] == {'italo': 'down', 'munich': 'pulse', 'paris': 'down & up', 'italoRhy': '8', 'munichRhy': '16'},
+          f"world tops: {r['tops']}")
+    check(all(x <= 0.13 for x in r['upShare']), f"up share per world: {r['upShare']}")
+    check(r['cosmicOther'] > 0.05, f"cosmic dotted/triplet share: {r['cosmicOther']}")
+    check(r['italoSeq'][0] > r['italoSeq'][3] and r['italoSeq'][7] < r['italoSeq'][0], f"italo falls: {r['italoSeq']}")
+    check(r['parisSeq'][0] == max(r['parisSeq']) and r['parisSeq'][3] == min(r['parisSeq']), f"paris down-up: {r['parisSeq']}")
+    check(r['munichHeld'] == 1, f"munich pulses one note: {r['munichSeq']}")
+    check(r['oldOrd'] == 'up' and r['oldRate'] == '8' and r['oldSeq'] == sorted(r['oldSeq']),
+          f"ARP_OLD is the old climb: {r['oldOrd']} {r['oldRate']} {r['oldSeq']}")
+    check(r['knobOrd'] == 'down', f"knob wins over world: {r['knobOrd']}")
+    check(r['presetOrd'] == [2, 2, 2], f"presets retuned off pure up: {r['presetOrd']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def engine_conflicts_fixed(b, url):

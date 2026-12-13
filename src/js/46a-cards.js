@@ -1134,7 +1134,11 @@ function card(p, free) {
     c.title = PERC_NAMES[pv].toUpperCase();
     percSync(c); /* title + sub name the instrument that will actually play */
   } else if (p === 'lead') {
-    const k = free && Math.random() < 0.15 ? 'arp' : 'riff'; /* batch 2: SPACE ARP was 20% of the pool */
+    /* v1.760 arp share by world (EXTRACT-ALL lane 5 arp-bar shares: italo 22% / munich 18% /
+       paris 17% / cosmic 16% of part-bars vs philly 4% / sunset 5%): the free hook card turns
+       into an arp often in the sequencer worlds, rarely in straight disco */
+    const arpShare = typeof arpFullWorld === 'function' && arpFullWorld() ? 0.22 : 0.08,
+      k = free && Math.random() < arpShare ? 'arp' : 'riff';
     c.dens = 0.45;
     if (k === 'riff') {
       /* v1.183 LESS CHEESE (Wim's groove ratings): the hooks he liked were short calls and riffs with space (ECHO CALL, TWO NOTE, LATE STAB);

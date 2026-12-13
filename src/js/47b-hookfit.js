@@ -250,11 +250,19 @@ function arpTransform(notes, others) {
       { chord } = hookChordPcs(ci),
       ladder = [];
     for (let m = med - 12; m <= med + 14; m++) if (chord.has(((m % 12) + 12) % 12)) ladder.push(m);
-    const mid = ladder.reduce((bi, m, i) => (Math.abs(m - med) < Math.abs(ladder[bi] - med) ? i : bi), 0),
+    /* v1.760 the reshaped arp wears its world's shape (EXTRACT-ALL lane 5): italo falls,
+       munich pulses on one tone, paris dips and climbs back (down-up) */
+    const wk = full && typeof arpWorldKey === 'function' ? arpWorldKey() : null,
       shape = full
-        ? hash01(seed + b) < 0.5
-          ? [3, 1, 4, 0, 5, -1, 4, 1]
-          : [-2, 0, 2, 4, 6, 4, 2, 0]
+        ? wk === 'italo'
+          ? [6, 5, 3, 1, 0, 2, 4, 3]
+          : wk === 'munich'
+            ? [2, 2, 2, 4, 2, 2, 2, 4]
+            : wk === 'paris'
+              ? [4, 2, 0, 2, 4, 6, 4, 2]
+              : hash01(seed + b) < 0.5
+                ? [3, 1, 4, 0, 5, -1, 4, 1]
+                : [-2, 0, 2, 4, 6, 4, 2, 0]
         : b === 3
           ? [4, 2, 0, 2, 4]
           : [0, 2, 4, 6, 4, 2];
@@ -466,20 +474,30 @@ function grownArpEv(r, flav) {
       { chord } = hookChordPcs(ci),
       ladder = [];
     for (let m = target - 14; m <= target + 14; m++) if (chord.has(((m % 12) + 12) % 12)) ladder.push(m);
-    const mid = ladder.reduce((bi, m, i) => (Math.abs(m - target) < Math.abs(ladder[bi] - target) ? i : bi), 0),
+    /* v1.760 GROWN arp wears its world too (EXTRACT-ALL lane 5): italo falls at 8ths over its
+       3-pc cell, munich pulses one tone at 16ths, paris dips then climbs (down-up) */
+    const wk = full && typeof arpWorldKey === 'function' ? arpWorldKey() : null,
+      mid = ladder.reduce((bi, m, i) => (Math.abs(m - target) < Math.abs(ladder[bi] - target) ? i : bi), 0),
       shape =
         flav === 2
           ? [5, 3, 1, 3, 5, 3]
-          : full
-            ? r() < 0.35
-              ? [4, 1, 5, 0, 6, -1, 5, 1, 4, 2]
-              : [0, 2, 4, 6, 8, 6, 4, 2, 4, 6]
-            : [0, 2, 4, 6, 4, 2],
-      steps = full
-        ? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > 0.18)
-        : [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > 0.3);
+          : wk === 'italo'
+            ? [6, 4, 2, 0, 2, 4, 6, 4]
+            : wk === 'munich'
+              ? [3, 3, 3, 5, 3, 3, 3, 5, 3, 3]
+              : wk === 'paris'
+                ? [6, 4, 2, 0, 2, 4, 6, 4, 2, 0]
+                : full
+                  ? r() < 0.35
+                    ? [4, 1, 5, 0, 6, -1, 5, 1, 4, 2]
+                    : [0, 2, 4, 6, 8, 6, 4, 2, 4, 6]
+                  : [0, 2, 4, 6, 4, 2],
+      steps =
+        full && wk !== 'italo'
+          ? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > 0.18)
+          : [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > 0.3);
     if (!steps.includes(b * 16)) steps.unshift(b * 16);
-    steps.slice(0, full ? 9 : 5).forEach((s, i) => {
+    steps.slice(0, full && wk !== 'italo' ? 9 : wk === 'italo' ? 8 : 5).forEach((s, i) => {
       let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
       /* v1.752 Wim's ear (TONIGHT, GROWN ARP 4★): muddy in the low end — the ladder's bottom
          notes ring in the bass's register. Anything under 65 folds up an octave (same chord
