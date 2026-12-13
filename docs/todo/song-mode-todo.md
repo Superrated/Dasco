@@ -105,6 +105,13 @@
   centres in its row, group headers carry a hairline in their colour, and a group's lone last fader
   (PUMP / TAPE BUMP / VINTAGE) spans the full row on the tall layout instead of leaving a hole. Fits
   without scrolling at both phone sizes; tests green. Live label not tested
+- [x] MASTER full-width faders, style reverted v1.805 (Wim: "all faders need to be full window width.
+  Fader style revert back"): the v1.804 fader styling is fully reverted (plain sliders, group colour as
+  the accent, centre notch now a tick behind the track) and the page is one column — every fader spans
+  the full window width as a strip: name + explanation on the left, the fader filling the middle, the
+  value at the right. Group headers size to their line; the eleven faders share the rest. Short phones
+  compress the strips (24px inputs, smaller meter, the page say line steps aside) so all eleven still
+  fit 360x640 without scrolling. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
