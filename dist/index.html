@@ -10660,7 +10660,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.775';
+const VERSION = '1.776';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -29654,21 +29654,44 @@ st.textContent = S.singLoop
 ? 'KEEP SINGING: the groove loops, every pass is a new take. Stop when you have a good one.'
 : 'One take of up to 4 bars.';
 }),
+guideB = btn('', () => {
+S.voxGuide = !S.voxGuide;
+try {
+localStorage.setItem('dd_guide', S.voxGuide ? '1' : '');
+} catch (e) {
+quiet(e);
+}
+if (S.voxGuide && !S.voxPhones) {
+S.voxPhones = true;
+try {
+localStorage.setItem('dd_phones', '1');
+} catch (e) {
+quiet(e);
+}
+}
+lab();
+st.textContent = S.voxGuide
+? 'GUIDE IN EAR: the hook plays softly in your headphones while you sing — sing along with it. Headphones are on, so it cannot leak into the take.'
+: 'Guide off: with headphones the band plays along and the hook sits out while you sing.';
+}),
 lab = () => {
 hpB.textContent = S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF';
 hpB.classList.toggle('on', !!S.voxPhones);
 loopB.textContent = S.singLoop ? '🔁 KEEP SINGING: ON' : '🔁 KEEP SINGING: OFF';
 loopB.classList.toggle('on', !!S.singLoop);
+guideB.textContent = S.voxGuide ? '🎧 GUIDE IN EAR: ON' : '🎧 GUIDE IN EAR: OFF';
+guideB.classList.toggle('on', !!S.voxGuide);
 },
 rowGo = row(go),
 rowOpt = row(hpB, loopB),
+rowOpt2 = row(guideB),
 rowStop = row(stopB),
 rowDone = row(againB, keepB),
 rowTk = el('div', 'row');
 lab();
 go.classList.add('vrec');
 const phase = p => {
-rowGo.hidden = rowOpt.hidden = p !== 'ready';
+rowGo.hidden = rowOpt.hidden = rowOpt2.hidden = p !== 'ready';
 rowStop.hidden = p !== 'rec';
 rowDone.hidden = rowTk.hidden = p !== 'done';
 meter.hidden = p !== 'rec';
@@ -29771,6 +29794,7 @@ S.singLoop ? SING_TAKES : 1,
 {
 big,
 duck: true,
+guide: !!S.voxGuide,
 pre: Math.min(0.25, bl * 0.4),
 lat: (ctx.outputLatency || 0) + (ctx.baseLatency || 0),
 level: pk => {
@@ -29796,6 +29820,7 @@ meter,
 ball,
 rowGo,
 rowOpt,
+rowOpt2,
 rowStop,
 rowDone,
 rowTk,
@@ -30203,12 +30228,18 @@ const LYRIC_PAIRS = [
 { lead: 'My body is a drum', answer: 'Beat me like a drum', as: 5 },
 { lead: 'Boogie in my bloodstream', answer: 'In my bloodstream now', as: 5 }
 ];
-function dealLyricPair(avoid) {
+function dealLyricPair(avoid, easy) {
 const t = lyricTarget(),
 ws = S.pack && LYRIC_WORLDS.includes(S.pack) ? [S.pack] : LYRIC_STYLE[S.world] || [],
 scored = LYRIC_PAIRS.map(P => {
 const L = LYRIC_BANK.find(x => x.p === P.lead);
-return { P, L, sc: L ? Math.abs(L.s - t) * 10 - (ws.some(w => L.w.includes(w)) ? 3 : 0) + Math.random() * 2 : 99 };
+if (!L) return { P, L, sc: 99 };
+if (easy) {
+const wds = L.p.toLowerCase().replace(/[^a-z ]/g, '').split(' '),
+rep = new Set(wds).size < wds.length ? 4 : 0;
+return { P, L, sc: L.s * 10 - (ws.some(w => L.w.includes(w)) ? 3 : 0) - rep + Math.random() * 2 };
+}
+return { P, L, sc: Math.abs(L.s - t) * 10 - (ws.some(w => L.w.includes(w)) ? 3 : 0) + Math.random() * 2 };
 })
 .filter(x => x.L)
 .sort((a, b) => a.sc - b.sc);
@@ -30238,6 +30269,7 @@ else if (kind === 'answer') pool = pool.concat(DELIVERY_STOCK.answer.map((L, ix)
 else if (kind === 'spoken') pool = pool.filter(x => x.L.e === 'mid').concat(DELIVERY_STOCK.spoken.map((L, ix) => ({ L, ix: 30000 + ix, sc: 0 })));
 pool.forEach(x => {
 x.sc = kind === 'answer' ? x.L.s * 10 - inWorld(x.L) + Math.random() * 4 : Math.abs(x.L.s - t) * 10 - inWorld(x.L) + Math.random() * 2;
+if (wiz && wiz.easy && kind !== 'answer') x.sc += (x.L.s - 5) * 8;
 });
 pool.sort((a, b) => a.sc - b.sc);
 let pick = pool[0];
@@ -30290,8 +30322,13 @@ b.append(btn('✓ OK', () => closeSheet(), 'gold'));
 return;
 }
 const steps = WIZ_STEPS.slice(0, Math.min(4, free.length));
-wiz = { pads: free.slice(0, steps.length), steps, step: 0, got: [], used: [], line: null, pair: null, pairLeads: [], guide: false, guideStarted: false };
-wiz.pair = dealLyricPair(wiz.pairLeads);
+wiz = { pads: free.slice(0, steps.length), steps, step: 0, got: [], used: [], line: null, pair: null, pairLeads: [], guide: false, guideStarted: false, easy: false, mode: null };
+try {
+wiz.easy = localStorage.getItem('dd_wiz_easy_done') !== '1';
+} catch (e) {
+quiet(e);
+}
+wiz.pair = dealLyricPair(wiz.pairLeads, wiz.easy);
 wiz.pairLeads.push(wiz.pair.lead.p);
 wiz.line = wiz.pair.lead;
 wizSheet();
@@ -30308,11 +30345,41 @@ el('p', 'vlab', st.t),
 el('p', '', st.d)
 ];
 if (paired) head.push(el('p', 'singst', 'answers your lead: “' + wiz.pair.lead.p + '”'));
-head.push(el('p', 'wizline', '“' + L.p + '”'), el('p', 'singst', st.how + ' · ' + L.s + ' syllables'));
+const wds = L.p.split(' ');
+if ((st.kind === 'sing' || st.kind === 'answer') && wds.length > 3) {
+let cut = 1,
+bd = 1e9;
+for (let c = 1; c < wds.length; c++) {
+const dd = Math.abs(wds.slice(0, c).join(' ').length - wds.slice(c).join(' ').length);
+if (dd < bd) {
+bd = dd;
+cut = c;
+}
+}
+head.push(el('p', 'wizline', '“' + wds.slice(0, cut).join(' ') + '”'), el('p', 'singst', '— breathe —'), el('p', 'wizline', '“' + wds.slice(cut).join(' ') + '”'));
+} else head.push(el('p', 'wizline', '“' + L.p + '”'));
+head.push(el('p', 'singst', st.how + ' · ' + L.s + ' syllables'));
+if (st.kind === 'sing' && wiz.easy) head.push(el('p', 'singst', 'Easy line first: short and simple, on purpose.'));
+if (wiz.mode === 'hum') head.push(el('p', 'singst', 'No words this time: hum it, or sing la-la. Nothing to get wrong — the tune is the take.'));
+if (wiz.mode === 'one') head.push(el('p', 'singst', 'ONE NOTE: sing every word on your starting note, like a chant. The rhythm does the work, KEY FIX keeps you honest.'));
 if (st.kind === 'sing') head.push(el('p', 'singst', 'Hear the hook in the groove first if you want — then sing your line on that melody.'));
 b.append(...head);
 const bs = [btn('🎙 SING IT', () => wizSing(), 'gold')];
 if (st.kind === 'sing' && S.walk.cards && S.walk.cards.lead) bs.push(btn(wiz.guide ? '■ STOP THE HOOK' : '▶ HEAR THE HOOK', () => wizGuide()));
+if (st.kind === 'sing' || st.kind === 'answer')
+bs.push(
+btn(wiz.mode === 'hum' ? '🎵 HUM IT: ON' : '🎵 HUM IT', () => {
+wiz.mode = wiz.mode === 'hum' ? null : 'hum';
+wizSheet();
+}, wiz.mode === 'hum' ? 'on' : '')
+);
+if (st.kind === 'sing')
+bs.push(
+btn(wiz.mode === 'one' ? '1 NOTE: ON' : '1 NOTE', () => {
+wiz.mode = wiz.mode === 'one' ? null : 'one';
+wizSheet();
+}, wiz.mode === 'one' ? 'on' : '')
+);
 if (!paired)
 bs.push(
 btn('↻ ANOTHER LINE', () => {
@@ -30354,6 +30421,9 @@ return false;
 const st = wiz.steps[wiz.step];
 wizSetRole(i, st.role);
 S.vox[i].name = { sing: 'LEAD', answer: 'ANSWER', chant: 'CHANT', spoken: 'SPOKEN' }[st.kind];
+if (wiz.mode === 'hum') S.vox[i].name += ' (HUM)';
+if (wiz.mode === 'one') S.vox[i].name += ' (ONE NOTE)';
+wiz.mode = null;
 if (st.kind === 'chant' || st.kind === 'spoken') S.vox[i].fix = false;
 wiz.got.push(st);
 wiz.step++;
@@ -30366,6 +30436,7 @@ return true;
 }
 function wizNext() {
 wizGuideOff();
+wiz.mode = null;
 if (wiz.steps[wiz.step].kind === 'sing') wiz.pair = null;
 wiz.step++;
 if (wiz.step >= wiz.steps.length) wizFinish();
@@ -30378,6 +30449,12 @@ function wizFinish() {
 wizGuideOff();
 const got = wiz.got;
 wiz = null;
+if (got.length)
+try {
+localStorage.setItem('dd_wiz_easy_done', '1');
+} catch (e) {
+quiet(e);
+}
 sheet(b => {
 b.append(el('h2', '', '🪄 YOUR VOCALS'), el('p', '', got.length ? 'Recorded as one arrangement:' : 'Nothing recorded. The groove is complete without vocals, and the wizard is here when you want it.'));
 got.forEach(st => b.append(el('p', 'vlab', st.done)));
@@ -38774,6 +38851,7 @@ const SESSION_KEYS = [
 'voff',
 'vox',
 'voxPhones',
+'voxGuide',
 'vstep',
 'wPlay',
 'wTweak',
@@ -60067,6 +60145,11 @@ S.voxPhones = localStorage.getItem('dd_phones') === '1';
 } catch (e) {
 quiet(e);
 }
+try {
+S.voxGuide = localStorage.getItem('dd_guide') === '1';
+} catch (e) {
+quiet(e);
+}
 async function voxGuided(st, ball, done, bars, takes, o) {
 o = o || {};
 const bl = 60 / S.bpm,
@@ -60180,7 +60263,7 @@ if (o.duck && hp && !ducked && S.playing) {
 ducked = true;
 try {
 M.out.gain.setTargetAtTime(0.71, now, 0.05);
-if (M.lead) M.lead.gain.setTargetAtTime(0, now, 0.05);
+if (M.lead) M.lead.gain.setTargetAtTime(o.guide ? partGain('lead') * 0.5 : 0, now, 0.05);
 } catch (e) {
 quiet(e);
 }
