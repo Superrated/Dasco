@@ -2,13 +2,14 @@
    Wim, 2026-12-12: "I want TONIGHT only the new things I need to hear. Call it
    TONIGHT TWO and remove the previous TONIGHT." The first queue's 26 items were
    all rated on v1.750 and their results are exported outside the app, so this
-   queue holds only the 25 unrated items: calibrated drummers, curation and
+   queue holds only the 26 unrated items: calibrated drummers, curation and
    melody-guarantee deal A/Bs, variation levels, the bass batch's world
    vote / generated approaches / LOOP 8 bar-8 ending, the engine-conflicts
    fixes, the drum-weights batch's four-floor deals / drummer fills / cabasa,
-   the arp rebuild's per-world recipes vs the old climb, and the Impro-Visor
-   batch's flourish vocabulary, and the strings batch's written
-   conversational lines + world-weighted dealing. Same groove every visit,
+   the arp rebuild's per-world recipes vs the old climb, the Impro-Visor
+   batch's flourish vocabulary, the strings batch's written
+   conversational lines + world-weighted dealing, and the brass fix vs the
+   pre-fix patch values. Same groove every visit,
    sides switch live while it plays; one plain question per item; stars advance
    and auto-play the next; results stay in localStorage 'dd_tonight' (the old
    ratings are left stored, just no longer shown), COPY gives plain text to
@@ -28,7 +29,9 @@ const TN_KEY = 'dd_tonight';
    (the transform table's new flourish/ornament vocabulary vs the classics
    only, live), str (one conversational string style pinned on the dealt
    groove, written line vs the old stub, STR_OLD), strdeal (same seed dealt
-   with the strings batch on/off, STR_OLD). seed+pack deal the same groove every visit. Ids are stable:
+   with the strings batch on/off, STR_OLD), brass (the retuned brass values
+   vs the pre-fix values behind BRASS_OLD, live, on an isolated bed).
+   seed+pack deal the same groove every visit. Ids are stable:
    append only, saved ratings survive. */
 const TONIGHT = [
   /* Only unrated items live here now; future batches append under the standing rule. */
@@ -309,6 +312,19 @@ const TONIGHT = [
     sides: [true, false],
     seed: 4212,
     pack: 'paris'
+  },
+  /* the brass fix (v1.763): the VA brass family (hornens above all) kept ruining these items' grooves,
+     so the retuned values ship as the default and the pre-fix values stay reachable behind BRASS_OLD */
+  {
+    id: 'brass-fix',
+    g: 'SOUND FIX',
+    t: 'BRASS · HORN ENSEMBLE',
+    q: 'The horn patch that kept ruining grooves, opened up and shaped — brass with bite, or was the old honk better?',
+    kind: 'brass',
+    snd: 'hornens',
+    sides: [true, false],
+    seed: 4108,
+    pack: 'philly'
   }
 ];
 const TN_SIDE = {
@@ -326,7 +342,8 @@ const TN_SIDE = {
   arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
   xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
   str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
-  strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER')
+  strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER'),
+  brass: v => (v ? 'FIXED' : 'OLD BRASS')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -350,6 +367,8 @@ function tnResetAB() {
   ARP_OLD = false;
   XFORM_OFF = false;
   STR_OLD = false;
+  BRASS_OLD = false;
+  brassApply(false);
 }
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
@@ -429,6 +448,12 @@ function tnSetup(x) {
       cur.fromBar = 6;
     }
   }
+  if (x.kind === 'brass') {
+    /* the PATCH PREVIEW lesson (v1.755): a full groove buries the patch being judged — drums + bass +
+       the judged part only, the patch forced, on the groove whose horn line Wim kept rejecting */
+    revKeepOnly(['drums', 'bass', 'lead']);
+    setSnd('lead', x.snd);
+  }
   TN.cur = cur;
 }
 function tnApply(x, side) {
@@ -466,6 +491,10 @@ function tnApply(x, side) {
   } else if (x.kind === 'xform') {
     /* the transform pick reads the flag live at every phrase end, so the vocabulary switches on the playing groove */
     XFORM_OFF = !v;
+  } else if (x.kind === 'brass') {
+    /* brassApply swaps the patch values in place and re-sends them (miCfg), so the side switches live */
+    BRASS_OLD = !v;
+    brassApply(BRASS_OLD);
   }
   dirty();
 }

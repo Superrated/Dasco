@@ -1368,6 +1368,62 @@ hkSet('frenchfilter', { cut: 1400, res: 0.65, fe: 3, fd: 0.45, fs: 0.3, a: 0.006
 hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
 hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
 hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
+/* v1.763 BRASS FIX (Wim, TONIGHT TWO on v1.756): the VA brass family kept ruining grooves — hornens dealt
+   into wgate-philly, appr-bass and curate-deals ("lead patch horrible again"), obbrass into appr-bass,
+   softhorns into levels-peak. Measured lead-only on the wgate hook line: the whole family sits at a
+   550-780 Hz centroid with 71-85% of its energy in 200-800 Hz and only 2-5% in the 2-5 kHz presence
+   band (frenchfilter, rated 4 stars: 985 Hz, 8%), held at a flat 0.75-0.9 sustain behind a filter that
+   barely opens — a boxy, muffled honk with no bite and no settle; obbrass/p5brass add ~10% sub-200 boom
+   from the sub saw. The fix is values only, at the patch: open the base filter, let the filter envelope
+   speak on the attack and settle, shape the amp envelope down from its flat top, pull the sub layer back.
+   BRASS_OLD (the TONIGHT TWO brass-fix item) restores the exact pre-fix values until Wim rates it. */
+const BRASS_FIX = {
+  hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.92 },
+  obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
+  softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
+  p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
+  warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
+};
+const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
+let BRASS_OLD = false;
+let BRASS_PRE = null,
+  BRASS_IS_OLD = true; /* at load the table still holds the pre-fix values; brassApply(false) moves it */
+function brassSnap() {
+  BRASS_PRE = {};
+  for (const id in BRASS_FIX) {
+    const p = HOOK2[id];
+    if (!p) continue;
+    const s = { keys: {}, layers: {} };
+    for (const k in BRASS_FIX[id]) s.keys[k] = p[k];
+    for (const li in BRASS_FIX_L[id] || {}) s.layers[li] = { g: (p.L[+li] || {}).g };
+    BRASS_PRE[id] = s;
+  }
+}
+function brassApply(old, fx) {
+  if (!BRASS_PRE) brassSnap();
+  if (old === BRASS_IS_OLD) return;
+  BRASS_IS_OLD = old;
+  for (const id in BRASS_FIX) {
+    const p = HOOK2[id],
+      s = BRASS_PRE[id];
+    if (!p || !s) continue;
+    if (old) {
+      for (const k in BRASS_FIX[id]) {
+        if (s.keys[k] === undefined) delete p[k];
+        else p[k] = s.keys[k];
+      }
+      for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) p.L[+li].g = s.layers[li].g;
+    } else {
+      Object.assign(p, BRASS_FIX[id]);
+      for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
+    }
+  }
+  if (fx === false) return; /* at load there is no engine or pattern cache yet to re-send to */
+  if (typeof miCfg === 'function') miCfg();
+  if (typeof dropCache === 'function') dropCache('lead');
+}
+brassSnap();
+brassApply(false, false);
 /* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
 Object.values(HOOK2).forEach(P => {
   if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
