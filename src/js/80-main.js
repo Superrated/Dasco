@@ -112,7 +112,7 @@ function wire() {
     songTabsUI();
     saveSoon();
   });
-  $('#bForm').addEventListener('click', () => formSheet());
+  $('#bForm').addEventListener('click', () => songStartSheet(2));
   $('#bLoop').addEventListener('click', () => {
     S.smpWhole = S.smpWhole === false;
     try {
@@ -320,7 +320,6 @@ function tourSheet(i) {
       el('h2', '', i + 1 + ' / 3 · ' + h),
       el('p', 'tourlead', s),
       el('p', '', p),
-      /* v1.028 the first page asks how much of the app you want to see (it can be changed in SETTINGS at any time) */
       row(
         ...(i < 2
           ? [

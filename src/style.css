@@ -1962,6 +1962,46 @@ input[type='range'] {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* KIT SOUND (drums): one row per drum, its own small dials; six rows fit the sheet, dial columns line up */
+.ksrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ksname {
+  flex: 0 0 74px;
+  font-size: var(--t-s);
+  letter-spacing: 0.07em;
+}
+.ksslot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.ksslot b {
+  font-size: var(--t-xs);
+  letter-spacing: 0.07em;
+}
+.ksslot small {
+  font-size: var(--t-xs);
+  color: var(--dim);
+}
+.dial.ksd {
+  width: 48px;
+  height: 48px;
+}
+.dial.ksd::before {
+  inset: 6px;
+}
+.dial.ksd::after {
+  top: 7px;
+  height: 12px;
+  transform-origin: 50% 17px;
+}
 .khint {
   margin: 0;
   font-size: var(--t-s);
@@ -5863,12 +5903,6 @@ header:has(#bMark:not([hidden])) #ball {
   padding: 6px 0;
   border-radius: var(--r-m);
 }
-#wtools button#wedit.big {
-  background: var(--c);
-  color: var(--floor);
-  font-weight: 700;
-  flex: 2 1 auto;
-}
 /* v1.206 the hook's MORE sheet: its buttons in a grid of three */
 #box .kchips.kmore {
   display: grid;
@@ -6871,30 +6905,6 @@ button.danger.libsure {
 #wstepswrap .wsarr[hidden] {
   display: none;
 }
-.tilelegend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 4px;
-  font-size: 10px;
-  opacity: 0.85;
-  margin-bottom: 4px;
-}
-.tilelegend i {
-  font-style: normal;
-  font-weight: 800;
-  color: var(--deep);
-  border-radius: 3px;
-  padding: 0 3px;
-  line-height: 14px;
-}
-.tilelegend span:empty {
-  display: none;
-}
-.tilelegend span {
-  margin-right: 4px;
-}
-
 /* v1.540 UI audit P1: sheet footers stick, song view scrolls as fallback */
 #box {
   overflow-y: auto;
@@ -7140,13 +7150,6 @@ input[type='range'] {
 #blocks .blk.now {
   outline: 2px solid var(--gold);
   outline-offset: -2px;
-}
-#blkPanel .tilelegend {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  font-size: 10px;
-  gap: 3px;
-  margin: 2px 0;
 }
 #blkPanel .songshape {
   position: relative;
@@ -7613,20 +7616,9 @@ button.on {
   height: 5px;
   border-radius: 0 3px 3px 0;
 }
-/* arrange panel: legend + shape + ladder as one quiet caption block, then the actions */
+/* arrange panel: shape + ladder as one quiet caption block, then the actions */
 #blkPanel {
   gap: 7px;
-}
-#blkPanel .tilelegend {
-  font-size: var(--t-xs);
-  color: var(--dim);
-  gap: 4px;
-  margin: 2px 2px 0;
-}
-#blkPanel .tilelegend i {
-  border-radius: 4px;
-  padding: 1px 4px;
-  opacity: 0.92;
 }
 #blkPanel .songshape {
   border-radius: 12px;
@@ -9298,9 +9290,8 @@ header #modes button.on {
     overflow: hidden;
   }
   #blocks .blk .bpl {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 2px;
-    overflow: hidden;
   }
   #blocks .blk .bpl i {
     min-width: 11px;

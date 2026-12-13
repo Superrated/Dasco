@@ -52,61 +52,6 @@ const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
   return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
 };
-function formSheet(after) {
-  sheet(b => {
-    b.append(
-      el('h2', '', 'SONG LENGTH'),
-      el('p', '', 'How long AUTO plays your song. Times are at ' + S.bpm + ' BPM.')
-    );
-    const L = el('div', 'liblist');
-    FORMS.forEach(([k, n, d]) => {
-      const x = el('button', 'libname' + (formOf() === k ? ' sel' : ''));
-      x.append(el('b', '', n + ' · ' + formMins(k)), el('small', '', d));
-      x.addEventListener('click', () => {
-        S.form = k;
-        S.songPos = Math.max(0, SONG_FORMS[k].indexOf(S.blk));
-        saveSoon();
-        try {
-          refresh();
-        } catch (e) {
-          quiet(e);
-        }
-        if (after) {
-          S.selAt = null;
-          try {
-            buildBlocks();
-          } catch (e) {
-            quiet(e);
-          }
-          after();
-        } else closeSheet();
-        toast(n + ': ' + formMins(k));
-      });
-      L.append(x);
-    });
-    /* v1.429 ENDING: the song fades out over its last 16 bars (like most disco records) or keeps its full OUTRO. DJ EDIT and DJ CUT always keep it */
-    /* v1.435 three ways: AS THE PACK (its own ending), FADE OUT, FULL OUTRO */
-    const endL = () =>
-      S.fadeOut == null
-        ? 'ENDING: PACK (' + (packFades() ? 'FADE' : 'COLD') + ')'
-        : S.fadeOut === false
-          ? 'ENDING: FULL OUTRO'
-          : 'ENDING: FADE OUT';
-    const end = btn(endL(), () => {
-      S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
-      end.textContent = endL();
-      saveSoon();
-      toast(
-        S.fadeOut == null
-          ? 'The song ends the way this pack does'
-          : S.fadeOut === false
-            ? 'The song ends with its full outro'
-            : 'The song fades out at the end'
-      );
-    });
-    b.append(L, row(end), row(btn(after ? '◂ BACK' : 'CLOSE', after || closeSheet)));
-  });
-}
 /* the pack fades out at the end (unless ENDING says otherwise) */
 const packFades = () => (curPack() || {}).end !== 'cold';
 /* v1.734 corpus breaks (47 dance tracks, PACKS.md): classic/boogie/euro breaks halve the

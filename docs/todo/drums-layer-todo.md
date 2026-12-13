@@ -4,7 +4,7 @@
 - [x] Editor lanes clear, busy audit browser
 - [x] Plain labels, group order (v1.700)
 
-## Phase 2 sound editing (max 2 params per sound)
+## Phase 2 sound editing (max 2 params per sound) — superseded by KIT SOUND v1.787 below
 - [x] Kick: KICK PITCH + PUNCH
 - [x] Snare/clap: level + clap tone/length
 - [x] Hats: level + open hats
@@ -15,3 +15,10 @@
 
 ## Open: four-on-the-floor share is far above the corpus target
 - [ ] Measured on v1.783 (200 seeded deals per world): share of dealt drum-card bars that are four-on-the-floor: live 68% (target 30%), cosmic 55% (target 22%), italo 86% (target 85%, fine). Single cards: live 56%, cosmic 29%. The kernel pick (v1.778) is too weak and the best-scored pick pushes it back up. Test `drum_weights_match_the_records` fails on this. A taste call for Wim before changing.
+
+## KIT SOUND (v1.787, Wim's design 2026-12-13)
+- [x] Dedicated KIT SOUND screen (chip on the drums tweak page): one row per drum — TONE + DECAY for every drum, SNAP for kick and snare; the kick has NO tune knob (kickRate() tunes it to the key; DECAY past centre only rings it a touch longer, capped so the pitch barely moves)
+- [x] Wiring in 41-drums.js: ksToneNode / ksSnap / ksDecay read the tone_/snap_/dec_ drums knobs at hit time (hats included via ksChain); centre 0.5 = the kit as made, every path a no-op, so untouched grooves sound identical; snare/clap DECAY folds into their existing tail cuts (factor exactly 1 at centre)
+- [x] PUNCH + ROOM (kit-wide, existed in sndKnobs but were unreachable) now on the drums MIX page: FILTER, PUNCH, ROOM, GRIT, SPACE, LEVEL
+- [x] Rule from Wim: at most 8 knobs per page (drums NOTES is the fullest at 8)
+- [x] Test kit_sound_screen (chip, 6 rows, 14 dials, no TUNE, drag writes the knob, playback with knobs at extremes throws nothing)

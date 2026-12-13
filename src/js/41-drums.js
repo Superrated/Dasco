@@ -1114,6 +1114,70 @@ function kickRate(b) {
   });
   return Math.pow(2, best / 12) * kt;
 }
+/* KIT SOUND: every kit drum has its own TONE, SNAP and DECAY (knobs tone_/snap_/dec_<id> on the drums part, centre 0.5 = the kit
+   as made). At centre every path below is a no-op, so a groove that never opened KIT SOUND sounds exactly as before. The kick is
+   never retuned here: kickRate() keeps it on the key, so its DECAY past centre only lets it ring a touch longer (the snare trick,
+   v1.410, kept small so the pitch barely moves). */
+const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride' };
+const ksVal = (id, kind) => {
+  try {
+    return kn('drums', kind + '_' + id, 0.5);
+  } catch (e) {
+    quiet(e);
+    return 0.5;
+  }
+};
+const ksDecF = v => (v <= 0.5 ? 0.5 + v : 1 + (v - 0.5) * 1.2); /* multiplies the snare/clap tail cuts; exactly 1 at centre */
+function ksToneNode(g, id) {
+  const v = ksVal(id, 'tone');
+  if (v === 0.5) return g;
+  const f = ctx.createBiquadFilter();
+  if (v < 0.5) {
+    f.type = 'lowpass';
+    f.frequency.value = 2500 * Math.pow(5.6, v * 2);
+    f.Q.value = 0.4;
+  } else {
+    f.type = 'highshelf';
+    f.frequency.value = 3200;
+    f.gain.value = (v - 0.5) * 14;
+  }
+  g.connect(f);
+  return f;
+}
+function ksDecay(g, s, b, t, id, strong) {
+  const v = ksVal(id, 'dec');
+  if (v === 0.5) return;
+  if (v < 0.5) {
+    const f = 0.3 + 1.4 * v,
+      dur = b.duration / Math.abs(s.playbackRate.value);
+    g.gain.setTargetAtTime(0, t + dur * f * 0.35, Math.max(0.004, dur * f * 0.15));
+  } else if (strong) s.playbackRate.value /= 1 + (v - 0.5) * 0.2;
+  else s.playbackRate.value /= 1 + (v - 0.5) * 0.8;
+}
+function ksSnap(g, t, vel, id) {
+  const v = ksVal(id, 'snap');
+  if (v === 0.5 || !M.noise) return;
+  if (v < 0.5) {
+    const gv = g.gain.value;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gv), t + (0.5 - v) * 0.07);
+  } else {
+    const cs = ctx.createBufferSource();
+    cs.buffer = M.noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = id === 'kick' ? 3800 : 5200;
+    bp.Q.value = 1.1;
+    const cg = G(vel * (v - 0.5) * 1.1);
+    cs.connect(bp).connect(cg).connect(M.drums);
+    cs.start(t);
+    cs.stop(t + 0.03);
+  }
+}
+function ksChain(g, s, b, t, id) {
+  ksDecay(g, s, b, t, id, false);
+  return ksToneNode(g, id);
+}
 function hit(name, t, vel, pan, bus, room) {
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
   if (NOTE_ONLY) return;
@@ -1178,19 +1242,30 @@ function hit(name, t, vel, pan, bus, room) {
     s.playbackRate.value *= Math.pow(2, ((v - 0.5) * 6) / 12);
     const dur = b.duration / s.playbackRate.value,
       /* v1.457 Wim: claps sometimes too long. Every clap is now cut to 55% of its sample (the knob still shortens it, or lets it ring longer) */
-      f = (v < 0.48 ? 0.35 + 0.65 * (v / 0.48) : 1 + (v - 0.48) * 0.8) * 0.55;
+      f = (v < 0.48 ? 0.35 + 0.65 * (v / 0.48) : 1 + (v - 0.48) * 0.8) * 0.55 * ksDecF(ksVal('clap', 'dec'));
     if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.3, dur * f * 0.12);
   }
   if (name === 'snare' && !isP && typeof kn === 'function') {
     /* v1.448 Wim: the snares rang too long. Every snare is now cut to 60% of its sample (the knob still shortens it further, or lets it ring) */
     const v = kn('drums', 'sn', 1),
-      f = (v < 1 ? 0.4 + 0.6 * v : 1 + (v - 1) * 0.6) * 0.6,
+      f = (v < 1 ? 0.4 + 0.6 * v : 1 + (v - 1) * 0.6) * 0.6 * ksDecF(ksVal('sn', 'dec')),
       dur = b.duration / s.playbackRate.value;
     if (f < 0.98) g.gain.setTargetAtTime(0, t + dur * f * 0.35, dur * f * 0.15);
     if (v > 1) s.playbackRate.value /= 1 + (v - 1) * 0.15;
   }
+  /* KIT SOUND on the way out: DECAY for the kick and ride (snare and clap fold theirs into their tail cuts above),
+     SNAP for kick and snare, TONE as a filter the hit plays through. All no-ops at centre. */
+  let ksNode = null;
+  const ksId = !isP && typeof kn === 'function' ? KS_HIT[name] : null;
+  if (ksId) {
+    if (name === 'kick') ksDecay(g, s, b, t, 'kick', true);
+    if (name === 'rd') ksDecay(g, s, b, t, 'ride', false);
+    if (name === 'kick' || name === 'snare') ksSnap(g, t, vel, ksId);
+    const tn = ksToneNode(g, ksId);
+    if (tn !== g) ksNode = tn;
+  }
   const B = bus || M.drums;
-  let out = g;
+  let out = ksNode || g;
   if (pan && ctx.createStereoPanner) {
     if (M.panCtx !== ctx) {
       M.panC = new Map();
@@ -1211,7 +1286,7 @@ function hit(name, t, vel, pan, bus, room) {
       if (room) p.connect(M.roomSend);
       pm.set(key, p);
     }
-    g.connect(p);
+    (ksNode || g).connect(p);
     s.onended = () => {
       try {
         g.disconnect();
@@ -1256,7 +1331,8 @@ function hat(t, open, vel) {
   s.buffer = b;
   s.playbackRate.value = RR[rr++ % 5][0];
   const g = G(vel * 0.8 * (open ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
-  s.connect(g).connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
+  s.connect(g);
+  ksChain(g, s, b, t, open ? 'ohat' : 'hat').connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
   s.start(t);
   if (open) M.oh = g;
 }
@@ -1278,7 +1354,8 @@ function hatX(t, kind, vel) {
   s.buffer = b;
   s.playbackRate.value = RR[rr++ % 5][0];
   const g = G(vel * 0.8 * (kind === 'ho' ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
-  s.connect(g).connect(M.hatIn || M.hatBus);
+  s.connect(g);
+  ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat').connect(M.hatIn || M.hatBus);
   s.start(t);
   if (kind === 'ho') M.oh = g;
 }

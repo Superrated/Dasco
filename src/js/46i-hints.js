@@ -18,6 +18,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE has every beat in the library, and room for your own.'],
     ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
     ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same beat.'],
+    ['KIT SOUND ▸', 'KIT SOUND ▸: every drum its own tone, snap and decay.'],
     ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays.'],
     ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
     ['UNDO', 'UNDO takes back your last change.']

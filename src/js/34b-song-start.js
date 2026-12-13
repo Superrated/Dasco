@@ -1,6 +1,6 @@
 /* ---------- v1.485 THE WAY INTO A SONG (Wim): SONG starts on two full-screen tabs before ARRANGE and MIX. PACK: one of 4 song packs that
    fit your groove (with the song's shape on each card). MOMENTS: the pack's big moments in three strengths each (variations of the pack,
-   its own dials). A tap picks it and plays it in your song, so you choose by ear. ⚙ PACK DETAILS keeps the full pack sheet; LENGTH sets
+   its own dials). A tap picks it and plays it in your song, so you choose by ear. LENGTH sets
    the song's length. ---------- */
 
 /* the 4 packs: your STYLE's own first, then the packs of the same era, then any */
@@ -139,8 +139,20 @@ function songStartDraw(b, step) {
   const ft = el('div', 'ssfoot');
   b.append(mid, ft);
   /* v1.737 no duplicate LENGTH button: the list above is the length picker */
+  /* the ENDING lives here now (it was inside the old formSheet, the second length picker — deleted) */
+  const endL2 = () =>
+    S.fadeOut == null
+      ? 'ENDING: AS THE PACK (' + (packFades() ? 'FADES' : 'COLD') + ')'
+      : S.fadeOut === false
+        ? 'ENDING: FULL OUTRO'
+        : 'ENDING: FADE OUT';
+  const endB2 = btn(endL2(), () => {
+    S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
+    endB2.textContent = endL2();
+    saveSoon();
+  });
   ft.append(
-    row(btn('⚙ PACK DETAILS', () => packSheet())),
+    row(endB2),
     row(
       btn('◂ PACKS', () => {
         hearMovesStop();

@@ -445,9 +445,33 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def kit_sound_screen(b, url):
+    """KIT SOUND (Wim, 2026-12-13): a drums-only screen with one row per drum — TONE+DECAY for every drum, SNAP for kick and
+    snare, 14 dials, no tune knob for the kick (it is tuned to the key) — reached from the KIT SOUND chip on the drums tweak
+    page; the dials write the tone_/snap_/dec_ knobs the drum engine reads at hit time; the screen fits the phone."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('drums'));
+      S.wTweak=true;refreshWalk();await w(250);const o={chip:!![...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND'))};
+      [...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND')).click();await w(250);
+      o.rows=document.querySelectorAll('#sheet .ksrow').length;o.dials=document.querySelectorAll('#sheet .dial.ksd').length;
+      o.names=[...document.querySelectorAll('#sheet .ksname')].map(x=>x.textContent).join(',');
+      o.tune=[...document.querySelectorAll('#sheet .ksslot b')].some(x=>x.textContent==='TUNE');
+      o.fit=document.querySelector('#sheet .box').scrollHeight<=innerHeight+40;
+      const d=document.querySelector('#sheet .dial.ksd');d.dispatchEvent(new PointerEvent('pointerdown',{clientY:200,bubbles:true}));
+      d.dispatchEvent(new PointerEvent('pointermove',{clientY:100,bubbles:true}));d.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
+      o.knob=kn('drums','tone_kick',0.5);closeSheet();
+      setKn('drums','snap_kick',1);setKn('drums','dec_hat',0);setKn('drums','tone_sn',0);setKn('drums','dec_clap',1);setKn('drums','snap_sn',0);
+      start();await w(1200);o.plays=S.playing;stop();return o}''')
+    check(r['chip'] and r['rows'] == 6 and r['dials'] == 14, f"KIT SOUND chip, 6 rows, 14 dials: {r}")
+    check(r['names'] == 'KICK,SNARE,CLAP,HAT,OPEN HAT,RIDE' and not r['tune'], f"the six drums, no tune knob: {r}")
+    check(r['knob'] > 0.9 and r['fit'], f"dragging a dial writes its knob; the screen fits: {r}")
+    check(r['plays'], f"playing with the knobs turned throws nothing and plays: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def navigation_fixes(b, url):
     """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS FOLLOWS CHORDS waits for chords on the BASS step (CHORDS
-    always has it); the ARRANGE tiles have a legend for their letters; coming into SONG from BUILD always lands on ARRANGE (PACK without a pack)."""
+    always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE (PACK without a pack)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(300);o.a0=$('#wsr').hidden===false&&$('#wsl').hidden;
       goStep(WALK.length-1);await w(600);o.a1=$('#wsl').hidden===false;
@@ -457,7 +481,7 @@ async def navigation_fixes(b, url):
       o.leg=document.querySelectorAll('#blkPanel .tilelegend i').length;S.mode='walk';return o}''')
     check(r['a0'] and r['a1'], f"step row arrows: {r}")
     check(r['f0'] and r['fk'] and r['f1'], f"BASS FOLLOWS CHORDS after chords: {r}")
-    check(r['p'] == 'pack' and r['arr'] == 'arr' and r['leg'] >= 7, f"SONG landing and the legend: {r}")
+    check(r['p'] == 'pack' and r['arr'] == 'arr' and r['leg'] == 0, f"SONG landing; legend row removed (Wim: letters stay, legend goes): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

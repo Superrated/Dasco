@@ -737,13 +737,7 @@ function packSheet() {
         packSheet();
       });
     if (pmOn()) pm.classList.add('on');
-    const fn = (FORMS.find(f => f[0] === formOf()) || FORMS[0])[1],
-      lg = btn('LENGTH: ' + fn + ' · ' + formMins(formOf()), () => {
-        hearMovesStop();
-        formSheet(packSheet);
-      });
     b.append(
-      row(lg),
       row(
         pm,
         btn('CLOSE', () => {

@@ -531,6 +531,12 @@ function knobsFor(p) {
     );
     if (m) K.push(m);
     else filt();
+    /* the kit-wide pair from the drums sound list joins the MIX page (PUNCH and ROOM were unreachable before) */
+    if (p === 'drums')
+      ['PUNCH', 'ROOM'].forEach(l => {
+        const k = T.find(x => x.l === l);
+        if (k) K.push(k);
+      });
   } else filt();
   /* v1.0 bass, hook, chords, strings and guitar have PUMP on their MIX page where GRIT was (GRIT stays on the mixer screen). The bass PUMP is how deep it ducks under the kick */
   if ((PUMP_OWN[p] != null || p === 'bass') && kpg === 'mix' && !KN_MIXER)
@@ -598,6 +604,74 @@ function knobsFor(p) {
 }
 const SHOW_MORPH = false;
 const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind());
+/* KIT SOUND: one row per drum in the kit — TONE and DECAY for every drum, SNAP for the kick and snare. The kick gets no tune
+   knob: kickRate() already tunes it to the key. Centre on every dial is the kit as made. Entry: the KIT SOUND chip on the
+   drums tweak page. The wiring lives in 41-drums.js (ksToneNode / ksSnap / ksDecay) and reads these knobs at hit time. */
+function kitSoundSheet() {
+  const KW2 = {
+    tone: ['deep', 'warm', 'as made', 'bright', 'hard'],
+    snap: ['soft', 'round', 'as made', 'snappy', 'click'],
+    dec: ['cut', 'short', 'as made', 'long', 'ringing']
+  };
+  const KSROWS = [
+    ['KICK', [['TONE', 'tone', 'kick'], ['SNAP', 'snap', 'kick'], ['DECAY', 'dec', 'kick']]],
+    ['SNARE', [['TONE', 'tone', 'sn'], ['SNAP', 'snap', 'sn'], ['DECAY', 'dec', 'sn']]],
+    ['CLAP', [['TONE', 'tone', 'clap'], ['DECAY', 'dec', 'clap']]],
+    ['HAT', [['TONE', 'tone', 'hat'], ['DECAY', 'dec', 'hat']]],
+    ['OPEN HAT', [['TONE', 'tone', 'ohat'], ['DECAY', 'dec', 'ohat']]],
+    ['RIDE', [['TONE', 'tone', 'ride'], ['DECAY', 'dec', 'ride']]]
+  ];
+  sheet(b => {
+    b.append(
+      el('h2', '', 'KIT SOUND'),
+      el('p', '', 'Every drum in the kit, its own character. The kick stays tuned to the key.')
+    );
+    KSROWS.forEach(([name, ks]) => {
+      const r = el('div', 'ksrow');
+      r.append(el('b', 'ksname', name));
+      for (let i = 0; i < 3; i++) {
+        const slot = el('div', 'ksslot'),
+          k = ks[i];
+        if (k) {
+          const key = k[1] + '_' + k[2];
+          let v = kn('drums', key, 0.5);
+          const dial = el('div', 'dial ksd'),
+            val = el('small', '', '');
+          const show = () => {
+            dial.style.setProperty('--v', v);
+            val.textContent = KW2[k[1]][Math.min(4, Math.floor(v * 5))];
+          };
+          let y0 = null,
+            v0 = 0;
+          dial.addEventListener('pointerdown', e => {
+            ensureAudio();
+            dial.setPointerCapture(e.pointerId);
+            y0 = e.clientY;
+            v0 = v;
+          });
+          dial.addEventListener('pointermove', e => {
+            if (y0 == null) return;
+            v = clamp(v0 + (y0 - e.clientY) / 140, 0, 1);
+            setKn('drums', key, v);
+            show();
+          });
+          dial.addEventListener('pointerup', () => {
+            y0 = null;
+            saveSoon();
+          });
+          slot.append(dial, el('b', '', k[0]), val);
+          show();
+        }
+        r.append(slot);
+      }
+      b.append(r);
+    });
+    b.append(
+      el('p', 'minehint', 'TONE is the brightness, SNAP the attack click, DECAY how long it rings. Centre is the kit as made.'),
+      row(btn('DONE', closeSheet, 'gold'))
+    );
+  });
+}
 function drawKnobs(p) {
   try {
     markSwap();
@@ -671,6 +745,13 @@ function drawKnobs(p) {
       })
     );
   }
+  if (p === 'drums')
+    tools.append(
+      kchip('act', '', 'KIT SOUND \u25b8', () => {
+        ensureAudio();
+        kitSoundSheet();
+      })
+    );
   if (p === 'lead' && !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)) /* v1.633 no hum on shadow hooks */
     tools.append(
       kchip('act', '', '♪ NEW NOTES', () => {
