@@ -23907,6 +23907,7 @@ return;
 W.w = w;
 W.a = a;
 }
+const LIGHT_SR = 36000;
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function ensureAudio() {
 if (S.light && !OFFCTX) {
@@ -23921,7 +23922,12 @@ return;
 const AC = window.AudioContext || window.webkitAudioContext;
 if (OFFCTX) ctx = OFFCTX;
 else {
+try {
+ctx = new AC(ecoFx() ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
+} catch (e) {
+quiet(e);
 ctx = new AC({ latencyHint: LAT_HINT });
+}
 ctx.resume().catch(() => {});
 }
 const DC = (th, ra, kn, at, re) => {

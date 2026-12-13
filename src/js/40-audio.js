@@ -135,6 +135,7 @@ function latWatch() {
   W.w = w;
   W.a = a;
 }
+const LIGHT_SR = 36000;
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function ensureAudio() {
   /* v1.427 LIGHTEST is gone: a phone that had it plays LIGHT */
@@ -150,7 +151,14 @@ function ensureAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (OFFCTX) ctx = OFFCTX;
   else {
-    ctx = new AC({ latencyHint: LAT_HINT });
+    /* v1.797 PERF, LIGHT only: the engine runs at 36 kHz (top end to about 17 kHz), a quarter fewer samples to work out.
+       RICH and exports stay as they were; a phone that refuses the rate gets its own */
+    try {
+      ctx = new AC(ecoFx() ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
+    } catch (e) {
+      quiet(e);
+      ctx = new AC({ latencyHint: LAT_HINT });
+    }
     ctx.resume().catch(() => {});
   }
   /* master: glue compressor, tape, then a limiter (M.comp) */
