@@ -411,8 +411,8 @@ kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .
 bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
 bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
 bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
-pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 6, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
-pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 11, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
+pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 4.2, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
+pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 6, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
 pbrsec: { va: 1, h: .52, t: .55, m: .45, tE: .3, cut: 2, env: 9, q: 1, a: .045, d: .5, sus: .68, vib: .06 },
 pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
 vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
@@ -427,11 +427,9 @@ fmmarimba: { pfm: 1, h: .756, t: .35, m: .1, tE: .4, cut: 9, env: 0, q: .5, a: .
 fmorgan: { pfm: 1, h: .48, t: .25, m: .15, tE: 0, cut: 6, env: 0, q: .5, a: .005, d: .2, sus: 1, vib: .05 },
 fmvibes: { pfm: 1, h: .654, t: .22, m: .2, tE: .3, cut: 9, env: 0, q: .5, a: .002, d: 1.3, sus: 0, vib: .06 },
 fmhorn: { pfm: 1, h: .235, t: .42, m: .66, tE: .25, cut: 3, env: 3, q: .7, a: .03, d: .4, sus: .75, vib: .07 } };
-const LEADP_B = { pstr: { cut: 4.2 }, pstrhi: { cut: 6 } };
-let PATCH_B_W = false;
 class LeadVoice {
 constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
-on(m, vel, kind, slide, cut) { const base = LEADP[kind] || LEADP.brass; const P = PATCH_B_W && LEADP_B[kind] ? Object.assign({}, base, LEADP_B[kind]) : base; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
+on(m, vel, kind, slide, cut) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
 if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((kind === 'acid' ? 0.04 : 0.025) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
 this.glide = 1; this.hz = this.target; this.age = 0; this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); if (P.fa) this.fenv.on(P.fa, 0.4, 0.6, 0.2); else this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
 off() { this.env.off(); this.fenv.off(); }
@@ -641,7 +639,7 @@ this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf();   this.
 this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) this.gone.fill(0); else this.gone[k] = 0; } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
 this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
 }
-cfg(m) { if (m.patchB != null) PATCH_B_W = !!m.patchB;   if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+cfg(m) { if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
 strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
 orc = STR_V2 && orc && bus; let si = 0;
 for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
