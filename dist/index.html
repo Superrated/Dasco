@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.763';
+const VERSION = '1.764';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -31098,6 +31098,53 @@ hkSet('frenchfilter', { cut: 1400, res: 0.65, fe: 3, fd: 0.45, fs: 0.3, a: 0.006
 hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
 hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
 hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
+const BRASS_FIX = {
+hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.92 },
+obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
+softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
+p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
+warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
+};
+const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
+let BRASS_OLD = false;
+let BRASS_PRE = null,
+BRASS_IS_OLD = true;  
+function brassSnap() {
+BRASS_PRE = {};
+for (const id in BRASS_FIX) {
+const p = HOOK2[id];
+if (!p) continue;
+const s = { keys: {}, layers: {} };
+for (const k in BRASS_FIX[id]) s.keys[k] = p[k];
+for (const li in BRASS_FIX_L[id] || {}) s.layers[li] = { g: (p.L[+li] || {}).g };
+BRASS_PRE[id] = s;
+}
+}
+function brassApply(old, fx) {
+if (!BRASS_PRE) brassSnap();
+if (old === BRASS_IS_OLD) return;
+BRASS_IS_OLD = old;
+for (const id in BRASS_FIX) {
+const p = HOOK2[id],
+s = BRASS_PRE[id];
+if (!p || !s) continue;
+if (old) {
+for (const k in BRASS_FIX[id]) {
+if (s.keys[k] === undefined) delete p[k];
+else p[k] = s.keys[k];
+}
+for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) p.L[+li].g = s.layers[li].g;
+} else {
+Object.assign(p, BRASS_FIX[id]);
+for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
+}
+}
+if (fx === false) return;  
+if (typeof miCfg === 'function') miCfg();
+if (typeof dropCache === 'function') dropCache('lead');
+}
+brassSnap();
+brassApply(false, false);
 Object.values(HOOK2).forEach(P => {
 if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
 });
@@ -34120,6 +34167,121 @@ sy = pool.filter(([x]) => drumFF(x) < 0.5);
 if (!ff.length || !sy.length) return rnd(pool);
 return rnd(Math.random() < T ? ff : sy);
 }
+let PERCW_OFF = false,
+STRW_OFF = false;
+const PERC_WORLD = {
+live: { dens: 3.2, sh: 0.35, tb: 0.25 },
+boogie: { dens: 2.4, sh: 0.45, tb: 0.1 },
+italo: { dens: 9.2, sh: 0.58, tb: 0.05 },
+cosmic: { dens: 1.6, sh: 0.3, tb: 0.05 },
+french: { dens: 4.4, sh: 0.4, tb: 0.1 }
+},
+PERC_PROF_C = new Map();
+function percVarProf(i) {
+if (!PERC_PROF_C.has(i)) {
+const PT = PERC_VAR[i],
+N4 = Object.values(PT).some(q => typeof q === 'string' && q.length > 32) ? 64 : 32,
+cnt = { sh: 0, hi: 0, lo: 0, tb: 0, cb: 0 };
+for (const v in cnt) {
+if (!PT[v]) continue;
+for (let s = 0; s < N4; s++) if (vel(PT[v], s)) cnt[v]++;
+}
+const bars = N4 / 16,
+tot = (cnt.sh + cnt.hi + cnt.lo + cnt.tb + cnt.cb) / bars;
+PERC_PROF_C.set(i, { dens: tot, sh: tot ? cnt.sh / bars / tot : 0, tb: tot ? cnt.tb / bars / tot : 0 });
+}
+return PERC_PROF_C.get(i);
+}
+function percWeights(pool, T) {
+let tw = 0;
+const K = pool.map(i => {
+const P = percVarProf(i),
+dd = Math.log((P.dens || 1) / T.dens) / 0.65,
+ds = (P.sh - T.sh) / 0.3,
+dt = (P.tb - T.tb) / 0.25,
+k = Math.exp(-0.5 * (dd * dd + ds * ds + dt * dt));
+tw += k;
+return k;
+});
+const mean = tw / pool.length;
+return K.map(k => 0.35 + 0.65 * (k / mean));
+}
+function percPick(pool) {
+const w = typeof worldId === 'function' ? worldId() : null,
+T = !PERCW_OFF && w ? PERC_WORLD[w] : null;
+if (!T || pool.length < 2) return rnd(pool);
+const W = percWeights(pool, T);
+let tot = 0;
+W.forEach(x => (tot += x));
+let r = Math.random() * tot;
+for (let j = 0; j < pool.length; j++) {
+r -= W[j];
+if (r < 0) return pool[j];
+}
+return pool[pool.length - 1];
+}
+const STR_CORP_T = {
+live: { long: 0.3, col: 0.26 },
+boogie: { long: 0.61, col: 0.23 },
+italo: { long: 0.44, col: 0.25 },
+cosmic: { long: 0.21, col: 0.08 },
+french: { long: 0.75, col: 0.18 }
+},
+STR_PROF = {
+swell: [0.8, 0], stab: [0, 0], offbeat: [0, 0], trem: [0, 0], ost: [0, 0], line: [0.1, 0.07],
+falls: [0, 0], held: [0.56, 0.05], susrep: [0.16, 0], bloom: [0.29, 0], pushed: [0, 0],
+dotted: [0, 0], clave: [0, 0], answer: [0.11, 0.14], climb: [0.26, 0.11], descend: [0.22, 0.16],
+octpulse: [0, 0], tremrise: [0, 0], tremgate: [0, 0], rain: [0, 0], offfalls: [0, 0],
+swellhit: [0.43, 0], fastost: [0, 0], slowost: [0, 0], twostabs: [0, 0], roll: [0, 0],
+runs: [0, 0], swelldrop: [0.53, 0], counter: [0, 0.22], quarter: [0, 0], discooct: [0, 0],
+callswell: [0.32, 0], pedal: [0.06, 0.06], soar: [0.11, 0.05], octanswer: [0, 0.06],
+highhold: [0.46, 0.08], octwalk: [0, 0.03], glidepad: [0, 0], countermel: [0, 0],
+pizzost: [0, 0], phraseruns: [0, 0], violinrise: [0.06, 0.23], celloanswer: [0, 0.26],
+offentry: [0.08, 0.06], contrary: [0, 0.13], loftstab: [0, 0], salsoul: [0, 0.02],
+mutant: [0, 0.06], chopped: [0, 0.12], longfirst: [0.19, 0.21], borrowed: [0.33, 0.08],
+answerfall: [0.31, 0.11], tremanswer: [0, 0.03]
+},
+STR_CORP_C = new Map();
+function strCorpK(w, st) {
+const T = STR_CORP_T[w],
+P = STR_PROF[st];
+if (!T || !P) return 1;
+const key = w + ':' + st;
+if (!STR_CORP_C.has(key)) {
+const dl = (P[0] - T.long) / 0.28,
+dc = (P[1] - T.col) / 0.16;
+STR_CORP_C.set(key, Math.min(3, Math.max(0.12, Math.exp(-0.5 * (dl * dl + dc * dc)))));
+}
+return STR_CORP_C.get(key);
+}
+function strBaseW(st, wid) {
+const SW = (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
+wf = STR_OLD ? null : STR_WORLD[wid];
+return (
+(({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 })[STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW] || 1) *
+({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1)   *
+(wf && wf[st] != null ? wf[st] : 1)
+);
+}
+const STR_CORP_M = new Map();
+function strCorpMean(wid) {
+if (!STR_CORP_M.has(wid)) {
+let tw = 0,
+mean = 0;
+for (const x of STR_STYLES) {
+if (STR_SKIP.includes(x)) continue;
+const w = strBaseW(x, wid);
+tw += w;
+mean += w * strCorpK(wid, x);
+}
+STR_CORP_M.set(wid, tw ? mean / tw : 1);
+}
+return STR_CORP_M.get(wid);
+}
+function strCorpFactor(wid, st) {
+if (STR_OLD || STRW_OFF || !STR_CORP_T[wid]) return 1;
+return 0.4 + 0.6 * (strCorpK(wid, st) / strCorpMean(wid));
+}
 function card(p, free) {
 const c = { p, rs: rint(), snd: pickSnd(p, !free), f: {} };
 const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
@@ -34249,7 +34411,7 @@ acc = i => i >= 16 && i <= 20,
 pool = PERC_VAR.map((_, i) => i).filter(
 i => acc(i) || (PERC_FIT[i] ? PERC_FIT[i].includes(c.snd) : HAND.includes(c.snd))
 ),
-pv = rnd(pool.length ? pool : [16]),
+pv = percPick(pool.length ? pool : [16])  ,
 main = PERC_MAIN[pv],
 cb = Math.random() < 0.2;
 const help =
@@ -34339,9 +34501,8 @@ c.tags = k === 'arp' ? ['hook-arp-win', 'hook-space-arp'] : [];
 c.sub = (k === 'arp' ? 'rolling chord notes' : 'squelchy 303-style line') + ' · ' + sn(c.snd);
 }
 } else if (p === 'hstr') {
-const SW = st => (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
-wf = STR_OLD ? null : STR_WORLD[worldId()]  ,
-wOf = st => (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 })[STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW(st)] || 1) * ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1)   * (wf && wf[st] != null ? wf[st] : 1),
+const wid = worldId(),
+wOf = st => strBaseW(st, wid) * strCorpFactor(wid, st),
 L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
 let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
 st = L[0];
@@ -44451,6 +44612,26 @@ cards: [
 sides: [true, false],
 seed: 4304,
 pack: 'paris'
+},
+{
+id: 'percw-italo',
+g: 'PERC',
+t: 'PERC DEALING · CORPUS WEIGHTS',
+q: 'Italo percussion used to be dealt flat — now the corpus weights favour the full shaker layer. Does the groove breathe better?',
+kind: 'percw',
+sides: [true, false],
+seed: 4213,
+pack: 'italo'
+},
+{
+id: 'strw-philly',
+g: 'STRINGS',
+t: 'STRING DEALING · CORPUS WEIGHTS',
+q: 'Philly strings in the records lean long and colourful — the corpus factor now deals them that way. More Philly, or too lush?',
+kind: 'strw',
+sides: [true, false],
+seed: 4214,
+pack: 'philly'
 }
 ];
 const TN3_OLD = {
@@ -44480,6 +44661,8 @@ arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
 xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
 str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
 strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER'),
+percw: v => (v ? 'CORPUS WEIGHTS' : 'OLD DEAL'),
+strw: v => (v ? 'CORPUS WEIGHTS' : 'OLD WEIGHTS'),
 prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
 voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
 lines: v => (v ? 'OLD LINE' : 'NEW LINE')
@@ -44502,6 +44685,8 @@ CB_OLD = false;
 ARP_OLD = false;
 XFORM_OFF = false;
 STR_OLD = false;
+PERCW_OFF = false;
+STRW_OFF = false;
 PROG_TASTE = null;
 VOICE_TASTE = null;
 BASS_OLD3 = false;
@@ -44575,11 +44760,13 @@ if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'percw') PERCW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'strw') STRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'lines') APPR_OFF = true;  
 const cacheKey =
 x.id +
 '|' +
-(['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
+(['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
 (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
 const cached = x.kind !== 'levels' && TN_CACHE[cacheKey];
 if (cached) {
@@ -44645,6 +44832,8 @@ TN_CACHE[cacheKey] = snapshot();
 quiet(e);
 }
 }
+if (x.kind === 'percw') revKeepOnly(['drums', 'perc']);  
+if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']);  
 const cur = { id: x.id, pos: 0, fromBar: 0 };
 if (x.kind === 'levels') {
 LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0];  
@@ -44670,7 +44859,7 @@ if (!cur || cur.id !== x.id) tnSetup(x);
 const v = x.sides[side];
 if (x.kind === 'drums') {
 DRUM_OLD = !v;
-} else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal') {
+} else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw') {
 TN.side = side;
 tnSetup(x);
 } else if (x.kind === 'fill') {
@@ -44707,7 +44896,7 @@ S.playing &&
 REV.playing === x.id &&
 TN.cur &&
 TN.cur.id === x.id &&
-!['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal'].includes(x.kind);
+!['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw'].includes(x.kind);
 if (live) {
 try {
 const g = M.out.gain,
