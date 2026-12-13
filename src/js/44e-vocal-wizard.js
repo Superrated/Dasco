@@ -24,8 +24,9 @@ function wizDeal(kind) {
     ws = S.pack && LYRIC_WORLDS.includes(S.pack) ? [S.pack] : LYRIC_STYLE[S.world] || [],
     inWorld = L => (ws.some(w => L.w.includes(w)) ? 3 : 0);
   let pool = LYRIC_BANK.map((L, ix) => ({ L, ix, sc: 0 }));
-  if (kind === 'chant') pool = pool.filter(x => x.L.c === 'dance command');
-  else if (kind === 'spoken') pool = pool.filter(x => x.L.e === 'mid');
+  if (kind === 'chant') pool = pool.filter(x => x.L.c === 'dance command').concat(DELIVERY_STOCK.chant.map((L, ix) => ({ L, ix: 10000 + ix, sc: 0 })));
+  else if (kind === 'answer') pool = pool.concat(DELIVERY_STOCK.answer.map((L, ix) => ({ L, ix: 20000 + ix, sc: 0 })));
+  else if (kind === 'spoken') pool = pool.filter(x => x.L.e === 'mid').concat(DELIVERY_STOCK.spoken.map((L, ix) => ({ L, ix: 30000 + ix, sc: 0 })));
   pool.forEach(x => {
     x.sc = kind === 'answer' ? x.L.s * 10 - inWorld(x.L) + Math.random() * 4 : Math.abs(x.L.s - t) * 10 - inWorld(x.L) + Math.random() * 2;
   });

@@ -441,7 +441,7 @@ async def vocal_wizard_builds_an_arrangement(b, url):
         seen.push({kind:st.kind,role:voxRole(k),name:S.vox[k].name,fix:S.vox[k].fix,fx:S.vox[k].fx||null,manual:!!(S.voxManual&&S.voxManual[k])});
         await w(30);
       }
-      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS'),hearBtn:document.querySelector('#box').textContent.includes('HEAR IT TOGETHER'),...o}}''')
+      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS'),hearBtn:document.querySelector('#box').textContent.includes('HEAR IT TOGETHER'),bankN:LYRIC_BANK.length,pairN:LYRIC_PAIRS.length,stockN:DELIVERY_STOCK.chant.length+DELIVERY_STOCK.spoken.length+DELIVERY_STOCK.answer.length,...o}}''')
     check('err' not in r, f"wizard run: {r}")
     check([x['role'] for x in r['seen']] == ['hook', 'answer', 'drop', 'break'], f"roles in order: {r['seen']}")
     check([x['name'] for x in r['seen']] == ['LEAD', 'ANSWER', 'CHANT', 'SPOKEN'], f"take names: {r['seen']}")
@@ -450,6 +450,7 @@ async def vocal_wizard_builds_an_arrangement(b, url):
     check(r['done'] and r['summary'], f"wizard finished with its summary sheet: {r}")
     check(r['pairOk'] and r['answerIsPair'] and r['pairedNote'], f"lead and answer dealt as one written pair: {r}")
     check(r['guideBtn'] and r['hearBtn'], f"melodic guide on the lead step, hear-it-together at the end: {r}")
+    check(r['bankN'] == 300 and r['pairN'] == 60 and r['stockN'] == 48, f"lyrics library sizes (300 phrases / 60 pairs / 48 delivery stock): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
