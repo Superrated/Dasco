@@ -2352,16 +2352,19 @@ function percKit() {
   return percKitBy(percKind());
 }
 function percKitBy(n) {
-  const id = n + '|' + S.key;
-  if (PKITS[id]) return PKITS[id];
-  const K = renderRng(id, () => renderPerc(n)),
+  return PKITS[n + '|' + S.key] || kitNow(n, 'p');
+}
+/* v1.806 a percussion set in steps, like the drum kits (renderKitSteps) */
+function* percSteps(name) {
+  const K = yield* renderPerc(name),
     B = {};
   for (const k in K) {
+    yield;
     B[k] = kitBuffer(K[k]);
   }
-  return (PKITS[id] = B);
+  return B;
 }
-function renderPerc(name) {
+function* renderPerc(name) {
   const sr = kitSr(),
     N = s => Math.floor(sr * s),
     f = m => 440 * Math.pow(2, (pcNear(S.key, m) - 69) / 12),
@@ -2408,8 +2411,11 @@ function renderPerc(name) {
       ...o
     });
   if (name === 'congas') {
+    yield;
     K.congaH = conga(64, { decay: 0.13 });
+    yield;
     K.congaL = conga(57, { decay: 0.2 });
+    yield;
     K.sh = PT({
       len: 0.12,
       decay: 0.035,
@@ -2422,11 +2428,16 @@ function renderPerc(name) {
       hiss: 0.04
     });
   } else if (name === 'bongos') {
+    yield;
     K.congaH = conga(74, { decay: 0.06, bright: 0.65, click: 0.8, bend: 0.09, len: 0.35 });
+    yield;
     K.congaL = conga(69, { decay: 0.08, bright: 0.6, click: 0.7, bend: 0.08, len: 0.4 });
   } else if (name === '808') {
+    yield;
     K.congaH = drum(62, 0.17, 1.02, 0);
+    yield;
     K.congaL = drum(55, 0.22, 1.02, 0);
+    yield;
     K.sh = sh(7000, 0.001, 0.012, 0.08);
   } else if (name === 'timbales') {
     /* metal shells: a stiffer, ringing head with a bright stick, and a modal cowbell */
@@ -2443,8 +2454,11 @@ function renderPerc(name) {
         mallet: 0.003,
         len: 0.9
       });
+    yield;
     K.congaH = tb(72);
+    yield;
     K.congaL = tb(65);
+    yield;
     K.cb = MD(81, {
       stiff: 0.18,
       decay: 0.09,
@@ -2471,11 +2485,15 @@ function renderPerc(name) {
         mallet: 0.0015,
         len: 0.8
       });
+    yield;
     K.congaH = ag(81, 0.16);
+    yield;
     K.congaL = ag(76, 0.18);
+    yield;
     K.cb = ag(84, 0.12);
   } else if (name === 'claves') {
     /* hard wood: few partials far apart, very short */
+    yield;
     K.congaH = MD(91, {
       stiff: 0.6,
       decay: 0.03,
@@ -2488,6 +2506,7 @@ function renderPerc(name) {
       mallet: 0.001,
       len: 0.15
     });
+    yield;
     K.congaL = MD(79, {
       stiff: 0.45,
       decay: 0.045,
@@ -2500,6 +2519,7 @@ function renderPerc(name) {
       mallet: 0.0015,
       len: 0.2
     });
+    yield;
     K.cb = MD(86, {
       stiff: 0.5,
       decay: 0.035,
@@ -2520,6 +2540,7 @@ function renderPerc(name) {
        cabasa TODAY item). The shaker now has a midrange scrape under the dust
        (500-2000 Hz share ~7x the old voice). CB_BODY_OLD (TODAY only) renders the
        old bands for the re-ask. */
+    yield;
     K.sh = CB_BODY_OLD
       ? PT({
           len: 0.18,
@@ -2550,6 +2571,7 @@ function renderPerc(name) {
           ],
           hiss: 0.08
         });
+    yield;
     K.tb = PT({
       len: 0.35,
       decay: 0.12,
@@ -2564,6 +2586,7 @@ function renderPerc(name) {
     });
   } else if (name === 'tamb') {
     /* jingles: sparse metal dust through ringing bands, plus the slap of the frame */
+    yield;
     K.sh = DSP.norm(
       DSP.mix(
         [
@@ -2585,6 +2608,7 @@ function renderPerc(name) {
       ),
       0.75
     );
+    yield;
     K.tb = PT({
       len: 0.45,
       decay: 0.16,
@@ -2597,8 +2621,11 @@ function renderPerc(name) {
       ]
     });
   } else if (name === 'syndrum') {
+    yield;
     K.congaH = drum(69, 0.3, 2, 0, 0.12);
+    yield;
     K.congaL = drum(62, 0.35, 2, 0, 0.12);
+    yield;
     K.cb = drum(81, 0.15, 1.5, 0, 0.05);
   } else if (name === 'triangle') {
   /* v1.1 A7 new sets, all synthesized */
@@ -2609,9 +2636,13 @@ function renderPerc(name) {
         [5.4, 0.3, 0.5],
         [8.93, 0.16, 0.35]
       ]);
+    yield;
     K.cb = tri(0.7);
+    yield;
     K.congaH = tri(0.06);
+    yield;
     K.congaL = tri(0.18);
+    yield;
     K.sh = tri(0.04);
   } else if (name === 'guiro') {
     const tk = DSP.env(DSP.bp(DSP.noise(N(0.012)), 3300, 3), t => Math.exp(-t / 0.0016)),
@@ -2624,9 +2655,13 @@ function renderPerc(name) {
         }
         return DSP.norm(a, 0.7);
       };
+    yield;
     K.sh = scr(0.09, 95);
+    yield;
     K.tb = scr(0.22, 70);
+    yield;
     K.congaH = scr(0.06, 110);
+    yield;
     K.congaL = scr(0.16, 60);
   } else if (name === 'snaps') {
     const snap = (fc, dec) =>
@@ -2637,8 +2672,11 @@ function renderPerc(name) {
         ),
         0.85
       );
+    yield;
     K.congaH = snap(2600, 0.009);
+    yield;
     K.congaL = snap(2000, 0.012);
+    yield;
     K.sh = snap(3200, 0.006);
   } else if (name === 'vibra') {
     const rat = (len, g0) => {
@@ -2655,8 +2693,11 @@ function renderPerc(name) {
       }
       return DSP.norm(a, 0.75);
     };
+    yield;
     K.cb = rat(0.9, 1);
+    yield;
     K.congaH = rat(0.35, 1);
+    yield;
     K.congaL = rat(0.55, 1);
   } else if (name === 'gclaps') {
     const crowd = (n, spread, warm) => {
@@ -2670,8 +2711,11 @@ function renderPerc(name) {
       }
       return DSP.norm(a, 0.85);
     };
+    yield;
     K.congaH = crowd(14, 0.028, 900);
+    yield;
     K.congaL = crowd(9, 0.022, 700);
+    yield;
     K.cb = crowd(20, 0.035, 1000);
   } else if (name === 'whistle') {
     const wh = (fr, len) => {
@@ -2687,8 +2731,11 @@ function renderPerc(name) {
       }
       return DSP.norm(a, 0.55);
     };
+    yield;
     K.congaH = wh(3050, 0.16);
+    yield;
     K.congaL = wh(2560, 0.2);
+    yield;
     K.cb = wh(2800, 0.38);
   }
   return K;

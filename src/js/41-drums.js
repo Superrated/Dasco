@@ -1109,23 +1109,44 @@ function renderRng(id, fn) {
 }
 /* kits being built right now: each keeps its own random stream and key between steps */
 const KIT_JOBS = {};
-function kitJob(n, key) {
-  const id = n + '|' + key;
-  if (!KIT_JOBS[id] || KIT_JOBS[id].ctx !== ctx) KIT_JOBS[id] = { id, n, key, ctx, rnd: rngFor(id), gen: null };
-  return KIT_JOBS[id];
+function kitJob(n, key, kind = 'd') {
+  const id = n + '|' + key,
+    jid = kind + id;
+  if (!KIT_JOBS[jid] || KIT_JOBS[jid].ctx !== ctx)
+    KIT_JOBS[jid] = { jid, id, n, key, kind, ctx, ms: 0, rnd: rngFor(id), gen: null };
+  return KIT_JOBS[jid];
+}
+/* v1.806 SLOW PHONE: the first drum kit of a visit is timed (only the work, not the gaps between steps). Over 400 ms (a fast computer
+   takes about 150) this phone gets the SAFE sound buffer from the next start: fewer stutters, a touch more delay. Counting cores missed
+   old 8-core phones. SETTINGS FAST or SAFE still wins */
+const KIT_SLOW_MS = 400;
+let kitTimed = false;
+function kitTime(ms) {
+  if (kitTimed || OFFCTX || document.hidden) return;
+  kitTimed = true;
+  try {
+    if (ms > KIT_SLOW_MS) localStorage.setItem('dd_latslow', '1');
+    else localStorage.removeItem('dd_latslow');
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* one step; the finished kit after the last one, else null */
 function kitStep(J) {
   const keep = Math.random,
-    k0 = S.key;
+    k0 = S.key,
+    t = performance.now();
   S.key = J.key;
   Math.random = J.rnd;
   let done = false;
   try {
-    if (!J.gen) J.gen = renderKitSteps(J.n);
+    if (!J.gen) J.gen = J.kind === 'p' ? percSteps(J.n) : renderKitSteps(J.n);
     const r = J.gen.next();
+    J.ms += performance.now() - t;
     done = r.done;
     if (!done) return null;
+    if (J.kind === 'p') return (PKITS[J.id] = r.value);
+    kitTime(J.ms);
     /* v1.207 keep up to 12 kits (was: one per kit name), so going back to a kit or a key is instant */
     const ks = Object.keys(KITS);
     if (ks.length >= 12) delete KITS[ks[0]];
@@ -1136,11 +1157,11 @@ function kitStep(J) {
   } finally {
     Math.random = keep;
     S.key = k0;
-    if (done) delete KIT_JOBS[J.id];
+    if (done) delete KIT_JOBS[J.jid];
   }
 }
-function kitNow(n) {
-  const J = kitJob(n, S.key);
+function kitNow(n, kind) {
+  const J = kitJob(n, S.key, kind);
   let K = null;
   while (!K) K = kitStep(J);
   return K;
@@ -1185,12 +1206,12 @@ function kitWarm(kind, n, key) {
   kitPump();
 }
 /* run a kit's steps for a few ms, then let the screen have a turn; done() when the kit is there */
-function kitSlices(n, key, done, budget = 6) {
-  const id = n + '|' + key,
-    J = kitJob(n, key),
+function kitSlices(n, key, done, budget = 6, kind = 'd') {
+  const J = kitJob(n, key, kind),
+    store = kind === 'p' ? PKITS : KITS,
     run = () => {
       try {
-        if (!KITS[id] && J.ctx === ctx && KIT_JOBS[id] === J) {
+        if (!store[J.id] && J.ctx === ctx && KIT_JOBS[J.jid] === J) {
           const t = performance.now();
           let K = null;
           do K = kitStep(J);
@@ -1215,17 +1236,7 @@ function kitPump() {
     const [k, n, key] = KIT_Q.shift();
     if (!ctx) return next();
     /* built for that key (a song's KEY UP needs the kit two semitones up ready before the drop) */
-    if (k === 'd') return kitSlices(n, key, next);
-    const k0 = S.key;
-    try {
-      S.key = key;
-      percKitBy(n);
-    } catch (e) {
-      quiet(e);
-    } finally {
-      S.key = k0;
-    }
-    next();
+    kitSlices(n, key, next, 6, k);
   });
 }
 const kitWarmGroove = () => {

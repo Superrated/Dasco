@@ -89,6 +89,13 @@ function latPick() {
   if (pref === 'safe') return ['playback', 'your choice'];
   if (cores <= 4) return ['playback', 'auto, ' + cores + ' cores'];
   if (fb) return ['playback', 'auto, after two hiccups'];
+  let slow = false;
+  try {
+    slow = localStorage.getItem('dd_latslow') === '1'; /* v1.806 kitTime */
+  } catch (e) {
+    quiet(e);
+  }
+  if (slow) return ['playback', 'auto, a slower phone'];
   return ['interactive', 'auto'];
 }
 let [LAT_HINT, LAT_WHY] = latPick();

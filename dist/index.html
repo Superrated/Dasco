@@ -24210,6 +24210,13 @@ if (pref === 'fast') return ['interactive', 'your choice'];
 if (pref === 'safe') return ['playback', 'your choice'];
 if (cores <= 4) return ['playback', 'auto, ' + cores + ' cores'];
 if (fb) return ['playback', 'auto, after two hiccups'];
+let slow = false;
+try {
+slow = localStorage.getItem('dd_latslow') === '1';  
+} catch (e) {
+quiet(e);
+}
+if (slow) return ['playback', 'auto, a slower phone'];
 return ['interactive', 'auto'];
 }
 let [LAT_HINT, LAT_WHY] = latPick();
@@ -27042,22 +27049,40 @@ Math.random = keep;
 }
 }
 const KIT_JOBS = {};
-function kitJob(n, key) {
-const id = n + '|' + key;
-if (!KIT_JOBS[id] || KIT_JOBS[id].ctx !== ctx) KIT_JOBS[id] = { id, n, key, ctx, rnd: rngFor(id), gen: null };
-return KIT_JOBS[id];
+function kitJob(n, key, kind = 'd') {
+const id = n + '|' + key,
+jid = kind + id;
+if (!KIT_JOBS[jid] || KIT_JOBS[jid].ctx !== ctx)
+KIT_JOBS[jid] = { jid, id, n, key, kind, ctx, ms: 0, rnd: rngFor(id), gen: null };
+return KIT_JOBS[jid];
+}
+const KIT_SLOW_MS = 400;
+let kitTimed = false;
+function kitTime(ms) {
+if (kitTimed || OFFCTX || document.hidden) return;
+kitTimed = true;
+try {
+if (ms > KIT_SLOW_MS) localStorage.setItem('dd_latslow', '1');
+else localStorage.removeItem('dd_latslow');
+} catch (e) {
+quiet(e);
+}
 }
 function kitStep(J) {
 const keep = Math.random,
-k0 = S.key;
+k0 = S.key,
+t = performance.now();
 S.key = J.key;
 Math.random = J.rnd;
 let done = false;
 try {
-if (!J.gen) J.gen = renderKitSteps(J.n);
+if (!J.gen) J.gen = J.kind === 'p' ? percSteps(J.n) : renderKitSteps(J.n);
 const r = J.gen.next();
+J.ms += performance.now() - t;
 done = r.done;
 if (!done) return null;
+if (J.kind === 'p') return (PKITS[J.id] = r.value);
+kitTime(J.ms);
 const ks = Object.keys(KITS);
 if (ks.length >= 12) delete KITS[ks[0]];
 return (KITS[J.id] = r.value);
@@ -27067,11 +27092,11 @@ throw e;
 } finally {
 Math.random = keep;
 S.key = k0;
-if (done) delete KIT_JOBS[J.id];
+if (done) delete KIT_JOBS[J.jid];
 }
 }
-function kitNow(n) {
-const J = kitJob(n, S.key);
+function kitNow(n, kind) {
+const J = kitJob(n, S.key, kind);
 let K = null;
 while (!K) K = kitStep(J);
 return K;
@@ -27111,12 +27136,12 @@ if ((kind === 'd' ? KITS : PKITS)[id] || KIT_Q.some(q => q[0] === kind && q[1] =
 KIT_Q.push([kind, n, key]);
 kitPump();
 }
-function kitSlices(n, key, done, budget = 6) {
-const id = n + '|' + key,
-J = kitJob(n, key),
+function kitSlices(n, key, done, budget = 6, kind = 'd') {
+const J = kitJob(n, key, kind),
+store = kind === 'p' ? PKITS : KITS,
 run = () => {
 try {
-if (!KITS[id] && J.ctx === ctx && KIT_JOBS[id] === J) {
+if (!store[J.id] && J.ctx === ctx && KIT_JOBS[J.jid] === J) {
 const t = performance.now();
 let K = null;
 do K = kitStep(J);
@@ -27140,17 +27165,7 @@ kitPump();
 heavyRun(() => {
 const [k, n, key] = KIT_Q.shift();
 if (!ctx) return next();
-if (k === 'd') return kitSlices(n, key, next);
-const k0 = S.key;
-try {
-S.key = key;
-percKitBy(n);
-} catch (e) {
-quiet(e);
-} finally {
-S.key = k0;
-}
-next();
+kitSlices(n, key, next, 6, k);
 });
 }
 const kitWarmGroove = () => {
@@ -33965,16 +33980,18 @@ function percKit() {
 return percKitBy(percKind());
 }
 function percKitBy(n) {
-const id = n + '|' + S.key;
-if (PKITS[id]) return PKITS[id];
-const K = renderRng(id, () => renderPerc(n)),
+return PKITS[n + '|' + S.key] || kitNow(n, 'p');
+}
+function* percSteps(name) {
+const K = yield* renderPerc(name),
 B = {};
 for (const k in K) {
+yield;
 B[k] = kitBuffer(K[k]);
 }
-return (PKITS[id] = B);
+return B;
 }
-function renderPerc(name) {
+function* renderPerc(name) {
 const sr = kitSr(),
 N = s => Math.floor(sr * s),
 f = m => 440 * Math.pow(2, (pcNear(S.key, m) - 69) / 12),
@@ -34020,8 +34037,11 @@ len: 0.6,
 ...o
 });
 if (name === 'congas') {
+yield;
 K.congaH = conga(64, { decay: 0.13 });
+yield;
 K.congaL = conga(57, { decay: 0.2 });
+yield;
 K.sh = PT({
 len: 0.12,
 decay: 0.035,
@@ -34034,11 +34054,16 @@ bands: [
 hiss: 0.04
 });
 } else if (name === 'bongos') {
+yield;
 K.congaH = conga(74, { decay: 0.06, bright: 0.65, click: 0.8, bend: 0.09, len: 0.35 });
+yield;
 K.congaL = conga(69, { decay: 0.08, bright: 0.6, click: 0.7, bend: 0.08, len: 0.4 });
 } else if (name === '808') {
+yield;
 K.congaH = drum(62, 0.17, 1.02, 0);
+yield;
 K.congaL = drum(55, 0.22, 1.02, 0);
+yield;
 K.sh = sh(7000, 0.001, 0.012, 0.08);
 } else if (name === 'timbales') {
 const tb = m =>
@@ -34054,8 +34079,11 @@ clickHz: 6000,
 mallet: 0.003,
 len: 0.9
 });
+yield;
 K.congaH = tb(72);
+yield;
 K.congaL = tb(65);
+yield;
 K.cb = MD(81, {
 stiff: 0.18,
 decay: 0.09,
@@ -34082,10 +34110,14 @@ clickHz: 7000,
 mallet: 0.0015,
 len: 0.8
 });
+yield;
 K.congaH = ag(81, 0.16);
+yield;
 K.congaL = ag(76, 0.18);
+yield;
 K.cb = ag(84, 0.12);
 } else if (name === 'claves') {
+yield;
 K.congaH = MD(91, {
 stiff: 0.6,
 decay: 0.03,
@@ -34098,6 +34130,7 @@ clickHz: 8000,
 mallet: 0.001,
 len: 0.15
 });
+yield;
 K.congaL = MD(79, {
 stiff: 0.45,
 decay: 0.045,
@@ -34110,6 +34143,7 @@ clickHz: 4000,
 mallet: 0.0015,
 len: 0.2
 });
+yield;
 K.cb = MD(86, {
 stiff: 0.5,
 decay: 0.035,
@@ -34123,6 +34157,7 @@ mallet: 0.001,
 len: 0.18
 });
 } else if (name === 'cabasa') {
+yield;
 K.sh = CB_BODY_OLD
 ? PT({
 len: 0.18,
@@ -34153,6 +34188,7 @@ bands: [
 ],
 hiss: 0.08
 });
+yield;
 K.tb = PT({
 len: 0.35,
 decay: 0.12,
@@ -34166,6 +34202,7 @@ bands: [
 hiss: 0.06
 });
 } else if (name === 'tamb') {
+yield;
 K.sh = DSP.norm(
 DSP.mix(
 [
@@ -34187,6 +34224,7 @@ bands: [
 ),
 0.75
 );
+yield;
 K.tb = PT({
 len: 0.45,
 decay: 0.16,
@@ -34199,8 +34237,11 @@ bands: [
 ]
 });
 } else if (name === 'syndrum') {
+yield;
 K.congaH = drum(69, 0.3, 2, 0, 0.12);
+yield;
 K.congaL = drum(62, 0.35, 2, 0, 0.12);
+yield;
 K.cb = drum(81, 0.15, 1.5, 0, 0.05);
 } else if (name === 'triangle') {
 const tri = dec =>
@@ -34210,9 +34251,13 @@ bell(2650, dec, [
 [5.4, 0.3, 0.5],
 [8.93, 0.16, 0.35]
 ]);
+yield;
 K.cb = tri(0.7);
+yield;
 K.congaH = tri(0.06);
+yield;
 K.congaL = tri(0.18);
+yield;
 K.sh = tri(0.04);
 } else if (name === 'guiro') {
 const tk = DSP.env(DSP.bp(DSP.noise(N(0.012)), 3300, 3), t => Math.exp(-t / 0.0016)),
@@ -34225,9 +34270,13 @@ for (let i = 0; i < tk.length && o + i < a.length; i++) a[o + i] += tk[i] * g;
 }
 return DSP.norm(a, 0.7);
 };
+yield;
 K.sh = scr(0.09, 95);
+yield;
 K.tb = scr(0.22, 70);
+yield;
 K.congaH = scr(0.06, 110);
+yield;
 K.congaL = scr(0.16, 60);
 } else if (name === 'snaps') {
 const snap = (fc, dec) =>
@@ -34238,8 +34287,11 @@ DSP.mix(
 ),
 0.85
 );
+yield;
 K.congaH = snap(2600, 0.009);
+yield;
 K.congaL = snap(2000, 0.012);
+yield;
 K.sh = snap(3200, 0.006);
 } else if (name === 'vibra') {
 const rat = (len, g0) => {
@@ -34256,8 +34308,11 @@ iv *= 1.035;
 }
 return DSP.norm(a, 0.75);
 };
+yield;
 K.cb = rat(0.9, 1);
+yield;
 K.congaH = rat(0.35, 1);
+yield;
 K.congaL = rat(0.55, 1);
 } else if (name === 'gclaps') {
 const crowd = (n, spread, warm) => {
@@ -34271,8 +34326,11 @@ for (let i = 0; i < c.length && o + i < a.length; i++) a[o + i] += c[i] * g;
 }
 return DSP.norm(a, 0.85);
 };
+yield;
 K.congaH = crowd(14, 0.028, 900);
+yield;
 K.congaL = crowd(9, 0.022, 700);
+yield;
 K.cb = crowd(20, 0.035, 1000);
 } else if (name === 'whistle') {
 const wh = (fr, len) => {
@@ -34288,8 +34346,11 @@ a[i] = (Math.sin(ph) * 0.9 + (Math.random() * 2 - 1) * 0.05) * env * (0.72 + 0.2
 }
 return DSP.norm(a, 0.55);
 };
+yield;
 K.congaH = wh(3050, 0.16);
+yield;
 K.congaL = wh(2560, 0.2);
+yield;
 K.cb = wh(2800, 0.38);
 }
 return K;
@@ -54494,6 +54555,37 @@ setTimeout(() => {
 if (document.hidden && !S.playing && ctx.state === 'running') ctx.suspend().catch(() => {});
 }, 400);
 }
+const NAP_MS = 30000;
+let napTouch = performance.now(),
+napping = null;
+function napWake() {
+napTouch = performance.now();
+if (napping && napping === ctx) ctx.resume().catch(() => {});
+napping = null;
+}
+['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, napWake, { capture: true, passive: true }));
+function napCheck() {
+if (!ctx || OFFCTX || OFFBUSY || S.playing || ctx.state !== 'running' || !M.out) return;
+if (performance.now() - napTouch < NAP_MS) return;
+if ((typeof EXPA !== 'undefined' && EXPA) || (typeof rec !== 'undefined' && rec) || (typeof voxRun !== 'undefined' && voxRun))
+return;
+if (typeof micRec !== 'undefined' && micRec) return;
+if (!M.napEar) {
+M.napEar = ctx.createAnalyser();
+M.napEar.fftSize = 2048;
+M.out.connect(M.napEar);
+return;
+}
+const d = new Float32Array(M.napEar.fftSize);
+M.napEar.getFloatTimeDomainData(d);
+if (d.some(v => Math.abs(v) > 0.015)) {
+napTouch = performance.now();
+return;
+}
+napping = ctx;
+ctx.suspend().catch(() => {});
+}
+setInterval(napCheck, 3000);
 document.addEventListener('visibilitychange', () => {
 if (document.hidden) bgAway();
 else {

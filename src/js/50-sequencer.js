@@ -2794,6 +2794,40 @@ function bgAway() {
     if (document.hidden && !S.playing && ctx.state === 'running') ctx.suspend().catch(() => {});
   }, 400);
 }
+/* v1.806 ENGINE ASLEEP: stopped, nothing to hear and no tap for 30 s: the sound engine sleeps (it used a good part of a core doing
+   nothing, which is battery and heat, and a hot phone slows down). Any tap or key wakes it */
+const NAP_MS = 30000;
+let napTouch = performance.now(),
+  napping = null;
+function napWake() {
+  napTouch = performance.now();
+  if (napping && napping === ctx) ctx.resume().catch(() => {});
+  napping = null;
+}
+['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, napWake, { capture: true, passive: true }));
+function napCheck() {
+  if (!ctx || OFFCTX || OFFBUSY || S.playing || ctx.state !== 'running' || !M.out) return;
+  if (performance.now() - napTouch < NAP_MS) return;
+  if ((typeof EXPA !== 'undefined' && EXPA) || (typeof rec !== 'undefined' && rec) || (typeof voxRun !== 'undefined' && voxRun))
+    return;
+  if (typeof micRec !== 'undefined' && micRec) return;
+  /* listen to the output: a preview loop or a tail still sounding counts as awake. The tape hiss (about 0.005) does not */
+  if (!M.napEar) {
+    M.napEar = ctx.createAnalyser();
+    M.napEar.fftSize = 2048;
+    M.out.connect(M.napEar);
+    return;
+  }
+  const d = new Float32Array(M.napEar.fftSize);
+  M.napEar.getFloatTimeDomainData(d);
+  if (d.some(v => Math.abs(v) > 0.015)) {
+    napTouch = performance.now();
+    return;
+  }
+  napping = ctx;
+  ctx.suspend().catch(() => {});
+}
+setInterval(napCheck, 3000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) bgAway();
   else {
