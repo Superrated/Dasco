@@ -84,6 +84,7 @@ const SGT_HINTS = {
     ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
     ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
+    ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again for another.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   mix: [

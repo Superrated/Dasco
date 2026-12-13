@@ -2,6 +2,12 @@ function playVox(i, t) {
   const v = S.vox[i];
   /* v1.191 any SOLO (the loop's SOLO, the sample pick page, a part's SOLO) silences the vocals too, unless the vocals themselves are soloed */
   if (!v.buf || !ctx || S.voxSilent || (S.smpSolo && smpOn()) || (S.walkSolo && S.walkSolo !== 'vox')) return;
+  /* NUDGE: the player can push this vocal a 16th or two early or late (VOCAL › SOUND › FINE TUNE › TIMING).
+     The planner works far enough ahead that an early start is still in the future; a tap-to-hear preview clamps to now. */
+  if (v.nudge) {
+    t += (v.nudge * (60 / S.bpm)) / 4;
+    if (t < ctx.currentTime + 0.01) t = ctx.currentTime + 0.01;
+  }
   /* v1.204 no heavy work while the band plays (it stuttered and then rushed on the VOCALS step): the reversed copy and the quick tune
      are made when the phone is idle; until then the take plays as it is */
   if (v.rev && !v.bufR && !v._revQ) {

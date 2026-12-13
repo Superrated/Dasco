@@ -31,7 +31,7 @@ const S = {
   qChord: null,
   editSlot: null,
   stopSlot: 0,
-  vox: [0, 1, 2, 3].map(i => ({ buf: null, tune: 0, stut: false, echo: false, loop: 0, worn: 0 })),
+  vox: [0, 1, 2, 3].map(i => ({ buf: null, tune: 0, stut: false, echo: false, loop: 0, worn: 0, nudge: 0 })),
   loose: 0.3,
   walk: { step: 0, cards: {}, cur: {} },
   qCard: null,

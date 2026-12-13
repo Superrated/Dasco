@@ -1972,7 +1972,7 @@ function voxSheet(i, tab) {
           )
         );
     } else if (T === 'style') {
-      /* v1.140 STYLE is 8 big sound cards, one tap each. FINE TUNE holds only TUNING, PITCH, ECHO, SPACE and the start and end (TRIM) */
+      /* v1.140 STYLE is 8 big sound cards, one tap each. FINE TUNE holds only TUNING, PITCH, TIMING, ECHO, SPACE and the start and end (TRIM) */
       const fine = !!S.voxMore;
       if (!fine) {
         const g = el('div', 'vstyles');
@@ -2032,11 +2032,20 @@ function voxSheet(i, tab) {
           voxSheet(i, 'style');
           play();
         };
+        const nstep = d => () => {
+          v.nudge = clamp((v.nudge || 0) + d, -2, 2);
+          saveSoon();
+          voxSheet(i, 'style');
+          play();
+        };
+        const nlab = !v.nudge ? 'on the beat' : Math.abs(v.nudge) + '/16 ' + (v.nudge < 0 ? 'early' : 'late');
         b.append(
           el('p', 'vlab', tunable ? 'TUNING' : 'TUNING: already part of this sound'),
           tunable ? row(tg) : el('span'),
           el('p', 'vlab', 'PITCH'),
           row(btn('−', step(-1)), el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st'), btn('+', step(1))),
+          el('p', 'vlab', 'TIMING'),
+          row(btn('−', nstep(-1)), el('span', 'val', nlab), btn('+', nstep(1))),
           el('p', 'vlab', 'ROOM'),
           row(sw('echo', 'ECHO'), sw('space', 'SPACE')),
           row(
