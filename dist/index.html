@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.769';
+const VERSION = '1.770';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -44643,6 +44643,46 @@ kind: 'solens',
 sides: [true, false],
 seed: 4101,
 pack: 'philly'
+},
+{
+id: 'fit-gentle-2',
+g: 'HOOK',
+t: 'FIT GENTLE · SECOND TAKE',
+q: 'GENTLE now only moves held notes that rub, and never moves a note in time — still your hook, just tidier, or does it still steal character?',
+kind: 'fit',
+sides: [false, true],
+seed: 4220,
+pack: 'philly'
+},
+{
+id: 'grown-line-2',
+g: 'HOOK',
+t: 'GROWN LINE · SECOND TAKE',
+q: 'The grown line is sparser now — motif, a resting bar, an answer. Can you sing it back, and does the space feel alive or empty?',
+kind: 'grown',
+sides: ['written', 'line'],
+seed: 4221,
+pack: 'philly'
+},
+{
+id: 'grown-arp-2',
+g: 'HOOK',
+t: 'GROWN ARP · ITALO, LOW END',
+q: 'Grown arp in italo, low notes folded up off the bass — mud gone, or did it lose its weight?',
+kind: 'grown',
+sides: ['line', 'arp'],
+seed: 4222,
+pack: 'italo'
+},
+{
+id: 'fit-grown',
+g: 'HOOK',
+t: 'FIT ON A GROWN HOOK',
+q: 'A grown line, then the same line run through FIT GENTLE — does FIT tidy it, or flatten what made it sing?',
+kind: 'grownfit',
+sides: [false, true],
+seed: 4223,
+pack: 'philly'
 }
 ];
 const TN3_OLD = {
@@ -44679,10 +44719,38 @@ lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
 brass: v => (v ? 'FIXED' : 'OLD BRASS'),
 shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
 fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
-solens: v => (v ? 'LESS WASH' : 'OLD WASH')
+solens: v => (v ? 'LESS WASH' : 'OLD WASH'),
+fit: v => (v ? 'FIT GENTLE' : 'AS WRITTEN'),
+grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
+grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
+const TN_HF = {};
+function tnGrownPat(ev) {
+if (!ev || !ev.length) return null;
+const out = Array(64).fill(null);
+ev.forEach(([s, c, len, fl, sd]) => {
+if (s < 0 || s >= 64) return;
+const e = { c, len: len || 1 };
+if (sd) e.sd = sd;
+if (fl && fl.includes('a')) e.acc = 1;
+if (fl && fl.includes('s')) e.slide = 1;
+out[s] = e;
+});
+return out.some(Boolean) ? out : null;
+}
+function tnHookfitBuild(x) {
+const base = hookPat64(S.players.lead.pat),
+hf = { base };
+if (x.kind === 'fit') hf.fit = fitToBassPat(base, 1) || base;
+if (x.kind === 'grown' || x.kind === 'grownfit') {
+hf.line = tnGrownPat(grownEv(rng(x.seed * 31 + 7), 0)) || base;
+if (x.kind === 'grown') hf.arp = tnGrownPat(grownEv(rng(x.seed * 31 + 8), 1)) || hf.line;
+if (x.kind === 'grownfit') hf.fit = fitToBassPat(hf.line, 1) || hf.line;
+}
+TN_HF[x.id] = hf;
+}
 let TN_SEEN = null;
 function tnResetAB() {
 LVL_OFF = false;
@@ -44705,6 +44773,7 @@ PROG_TASTE = null;
 VOICE_TASTE = null;
 BASS_OLD3 = false;
 SOLENS_OLD = false;
+for (const k in TN_HF) delete TN_HF[k];  
 if (TN_SEEN) {
 S.dealSeen = TN_SEEN;
 TN_SEEN = null;
@@ -44795,6 +44864,21 @@ revDeal(x.seed + k * 999, PACK_BY[x.pack]);
 if (x.kind === 'solens')
 for (let k = 1; k < 6 && (S.players.hstr.pat || []).filter(Boolean).length < 4; k++)
 revDeal(x.seed + (k + 5) * 999, PACK_BY[x.pack]);
+if (x.kind === 'fit' || x.kind === 'grownfit')
+for (let k = 1; k < 10; k++) {
+const b0 = hookPat64(S.players.lead.pat);
+let touched = false;
+if (x.kind === 'fit') {
+const f0 = fitToBassPat(b0, 1);
+touched = !!f0 && JSON.stringify(f0) !== JSON.stringify(b0);
+} else {
+const l0 = tnGrownPat(grownEv(rng(x.seed * 31 + 7), 0)),
+f0 = l0 && fitToBassPat(l0, 1);
+touched = !!f0 && JSON.stringify(f0) !== JSON.stringify(l0);
+}
+if (touched) break;
+revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+}
 } finally {
 [bandTip, sgtHint, theoryBite] = _tips;
 }
@@ -44862,9 +44946,12 @@ TN_CACHE[cacheKey] = snapshot();
 quiet(e);
 }
 }
+if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') tnHookfitBuild(x);
 if (x.kind === 'percw') revKeepOnly(['drums', 'perc']);  
 if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']);  
 if (x.kind === 'solens') revKeepOnly(['drums', 'bass', 'hstr']);  
+if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit')
+revKeepOnly(['drums', 'bass', 'lead']);  
 if (x.bed) revKeepOnly(x.bed);  
 const cur = { id: x.id, pos: 0, fromBar: 0 };
 if (x.kind === 'levels' || x.kind === 'fills21') {
@@ -44925,6 +45012,28 @@ if (typeof miCfg === 'function') miCfg();
 BASS_OLD3 = x.sameLines ? false : v === true;
 if (x.tones) S.bassTone = x.tones[side];
 tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
+} else if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') {
+const hf = TN_HF[x.id];
+if (hf) {
+const pat =
+x.kind === 'fit'
+? v
+? hf.fit
+: hf.base
+: x.kind === 'grownfit'
+? v
+? hf.fit
+: hf.line
+: v === 'written'
+? hf.base
+: v === 'arp'
+? hf.arp
+: hf.line;
+if (pat) {
+S.players.lead.pat = pat.map(e => (e ? { ...e } : null));
+dropCache('lead');
+}
+}
 }
 dirty();
 }
