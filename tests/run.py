@@ -1268,24 +1268,26 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT TWO (dev): only the 26 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
-    engine fixes x2, drum-weights x5, arp x3, flourish vocabulary x2, strings x3, brass fix x1), every
-    side sets up and applies, each A/B flag flips and resets, the old pocket really changes the hat
-    timing, the brass A/B really swaps the patch values while the note plan stays identical, a star
-    saves + advances + auto-plays, resume lands on the first unrated, COPY text is headed TONIGHT TWO,
-    leaving puts the groove back, fits 390+360."""
+    """TONIGHT TWO (dev): only the 29 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
+    engine fixes x2, drum-weights x5, arp x3, flourish vocabulary x2, strings x3, chords taste x4),
+    every side sets up and applies, each A/B flag flips and resets, the old pocket really changes
+    the hat timing, plain really deals triads and sus2 drops the 3rd, the prog flag really deals
+    stay/oscillate/rotation, the same item set up twice deals the identical groove (stability
+    canonicalisation), a star saves + advances + auto-plays, resume lands on the first unrated,
+    COPY text is headed TONIGHT TWO, leaving puts the groove back (dealSeen included),
+    fits 390+360."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,brass:BRASS_OLD});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE});
       /* the 26 ratings from the first TONIGHT stay in storage, but none is shown or copied;
          a rating on the first TONIGHT TWO item makes resume start at the second item. */
       localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'},
         'drums-disco':{st:4,c:'first new',side:'CALIBRATED'}}));
       tonightSheet();await w(150);
       const o={oldResume:TN.i,oldText:tnText(),oldStored:tnLoad()['fit-gentle-1'],title:document.querySelector('.tnbox h2').textContent};
-      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/26 rated';
+      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/29 rated';
       closeSheet();await w(100);
       localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
       o.n=TONIGHT.length;o.ids=TONIGHT.map(x=>x.id);o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
@@ -1294,13 +1296,28 @@ async def tonight_listening_queue(b, url):
       o.sides=[];o.audit={};for(const x of TONIGHT){for(let k=0;k<x.sides.length;k++){TN.side=k;TN.cur=null;tnSetup(x);tnApply(x,k);
         o.sides.push(x.id+':'+tnSide(x,k)+':'+(S.players.lead.pat||[]).filter(Boolean).length);
         o.audit[x.id+':'+k]={...flags(),hat:feelMs('hat'),lvlOf:x.kind==='levels'?lvlOf(3,0):undefined,loop8:S.loop8,
-          percCb:x.kind==='cabasa'?(S.players.perc.pat||[]).filter(e=>e&&e.cb).length:undefined,percSnd:x.kind==='cabasa'?S.percSnd:undefined,
-          brassCut:x.kind==='brass'?HOOK2.hornens.cut:undefined}}
+          percCb:x.kind==='cabasa'?(S.players.perc.pat||[]).filter(e=>e&&e.cb).length:undefined,percSnd:x.kind==='cabasa'?S.percSnd:undefined}}
         tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}
-      /* brass: one setup, the sides swap patch values only — the dealt pattern must not move */
-      TN.side=0;TN.cur=null;const bx=TONIGHT[TONIGHT.length-1];tnSetup(bx);tnApply(bx,0);
-      o.brassPat=[JSON.stringify(S.players.lead.pat)];tnApply(bx,1);o.brassPat.push(JSON.stringify(S.players.lead.pat));
-      tnApply(bx,0);o.brassPat.push(JSON.stringify(S.players.lead.pat));tnResetAB();TN.cur=null;
+      /* chords taste: the flags really change the sounding chords (plain = triad pcs, sus2 drops the 3rd) */
+      const cx=id=>TONIGHT.find(x=>x.id===id);
+      TN.side=0;TN.cur=null;tnSetup(cx('chords-plain'));tnApply(cx('chords-plain'),0);
+      const ci0=S.slots[0];o.taste={plainFlag:VOICE_TASTE,plainPcs:[...new Set(keysChord(ci0,60).map(n=>(((n-S.key-CH[ci0].off)%12)+12)%12))].sort((a,b)=>a-b),
+        plainWant:[0,CH[ci0].t[1],CH[ci0].t[2]],susIvWant:0};
+      tnApply(cx('chords-plain'),1);o.taste.richFlag=VOICE_TASTE;tnResetAB();
+      TN.side=0;TN.cur=null;tnSetup(cx('chords-sus2'));tnApply(cx('chords-sus2'),0);
+      o.taste.susFlag=VOICE_TASTE;o.taste.susIv=colourIntervals(S.slots[0]);o.taste.susThird=CH[S.slots[0]].t[1];tnResetAB();
+      TN.side=0;TN.cur=null;tnSetup(cx('chords-stay'));tnApply(cx('chords-stay'),0);
+      o.taste.stay=[0,1,2,3].map(b=>slotRaw(b));tnApply(cx('chords-stay'),1);o.taste.osc=[0,1,2,3].map(b=>slotRaw(b));tnResetAB();
+      TN.side=0;TN.cur=null;tnSetup(cx('chords-italo-rotation'));tnApply(cx('chords-italo-rotation'),0);
+      o.taste.rot=[0,1,2,3].map(b=>slotRaw(b));tnResetAB();
+      /* stability: the same item set up twice, with a polluting deal and a grown dealSeen in
+         between, deals the identical groove (the canonicalisation in tnSetup) */
+      o.stable={};for(const id of ['chords-stay','chords-italo-rotation','drums-disco']){const x=cx(id);
+        TN.side=0;TN.cur=null;tnSetup(x);const a1=ident();revDeal(777,PACK_BY.rink);S.dealSeen={lead:['POLLUTE']};
+        TN.cur=null;tnSetup(x);o.stable[id]=a1===ident()}
+      tnResetAB();
+      /* a dealSeen marker set before the visit must survive it (stash/restore, no leak) */
+      S.dealSeen={lead:['MARKER']};
       /* star flow on item 1: play CALIBRATED, switch OLD POCKET live, comment, star advances */
       TN.i=0;TN.cur=null;tnDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
@@ -1316,6 +1333,7 @@ async def tonight_listening_queue(b, url):
       o.levelPlay=S.playing&&S.mode==='track'&&REV.playing==='levels-verse'&&LVL_OFF;
       closeSheet();await w(200);
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
+      o.seenBack=((S.dealSeen||{}).lead||[]).includes('MARKER');
       o.flagsAfterClose=flags();
       tonightSheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
@@ -1325,8 +1343,9 @@ async def tonight_listening_queue(b, url):
                 'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
                 'arp-italo', 'arp-munich', 'arp-paris',
                 'xform-hook', 'xform-band',
-                'str-violinrise', 'str-celloanswer', 'str-deal', 'brass-fix']
-    check(r['n'] == 26 and r['ids'] == want_ids and len(set(r['ids'])) == 26, f"queue: {r['n']} {r['ids']}")
+                'str-violinrise', 'str-celloanswer', 'str-deal',
+                'chords-stay', 'chords-plain', 'chords-sus2', 'chords-italo-rotation']
+    check(r['n'] == 29 and r['ids'] == want_ids and len(set(r['ids'])) == 29, f"queue: {r['n']} {r['ids']}")
     check(r['title'] == '🌙 TONIGHT TWO' and r['headerOk'], f"title/header: {r['title']} {r['oldText'][:60]}")
     check(r['oldResume'] == 1 and r['oldStored']['c'] == 'old rating', 'stored old ratings stay, resume uses only the new queue')
     check('fit-gentle-1' not in r['oldText'] and 'old rating' not in r['oldText'], 'rated history is not shown or copied')
@@ -1356,15 +1375,22 @@ async def tonight_listening_queue(b, url):
     check(a['str-violinrise:0']['str'] is False and a['str-violinrise:1']['str'] is True, f"violinrise STR_OLD flag: {a}")
     check(a['str-celloanswer:0']['str'] is False and a['str-celloanswer:1']['str'] is True, f"celloanswer STR_OLD flag: {a}")
     check(a['str-deal:0']['str'] is False and a['str-deal:1']['str'] is True, f"string dealing STR_OLD flag: {a}")
-    check(a['brass-fix:0']['brass'] is False and a['brass-fix:1']['brass'] is True, f"brass flag: {a}")
-    check(a['brass-fix:0']['brassCut'] == 1500 and abs(a['brass-fix:1']['brassCut'] - 1012.5) < 0.01, f"brass values swap: {a['brass-fix:0']} {a['brass-fix:1']}")
-    check(r['brassPat'][0] == r['brassPat'][1] == r['brassPat'][2] and len(r['brassPat'][0]) > 10, f"brass note plan identical across side switches (values only): {[len(x) for x in r['brassPat']]}")
+    check(a['chords-stay:0']['prog'] == [0, 0, 0, 0] and a['chords-stay:1']['prog'] == [0, 2, 0, 2], f"stay/oscillate flag: {a}")
+    check(a['chords-italo-rotation:0']['prog'] == [0, 2, 5, 0] and a['chords-italo-rotation:1']['prog'] == [0, 2, 0, 2], f"rotation flag: {a}")
+    check(a['chords-plain:0']['voice'] == 'triad' and a['chords-plain:1']['voice'] is None, f"plain flag is the triad colour: {a}")
+    check(a['chords-sus2:0']['voice'] == 'sus2' and a['chords-sus2:1']['voice'] is None, f"sus2 flag: {a}")
+    t = r['taste']
+    check(t['plainFlag'] == 'triad' and t['plainPcs'] == t['plainWant'] and t['richFlag'] is None, f"plain really sounds triads: {t}")
+    check(t['susFlag'] == 'sus2' and 2 in t['susIv'] and t['susThird'] not in t['susIv'], f"sus2 drops the 3rd: {t}")
+    check(t['stay'] == [0, 0, 0, 0] and t['osc'] == [0, 2, 0, 2] and t['rot'] == [0, 2, 5, 0], f"prog sides deal their progressions: {t}")
+    check(all(r['stable'].values()), f"same item twice deals identically: {r['stable']}")
+    check(r['seenBack'], 'dealSeen from before the visit is restored on leaving (no leak)')
     check(all(not any(v.values()) for k, v in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/26 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/29 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
@@ -1373,10 +1399,10 @@ async def tonight_listening_queue(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=25;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=28;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '26 / 26' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '29 / 29' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 

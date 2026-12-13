@@ -2,14 +2,15 @@
    Wim, 2026-12-12: "I want TONIGHT only the new things I need to hear. Call it
    TONIGHT TWO and remove the previous TONIGHT." The first queue's 26 items were
    all rated on v1.750 and their results are exported outside the app, so this
-   queue holds only the 26 unrated items: calibrated drummers, curation and
+   queue holds only the 25 unrated items: calibrated drummers, curation and
    melody-guarantee deal A/Bs, variation levels, the bass batch's world
    vote / generated approaches / LOOP 8 bar-8 ending, the engine-conflicts
    fixes, the drum-weights batch's four-floor deals / drummer fills / cabasa,
-   the arp rebuild's per-world recipes vs the old climb, the Impro-Visor
+   the arp rebuild's per-world recipes vs the old climb, and the Impro-Visor
    batch's flourish vocabulary, the strings batch's written
-   conversational lines + world-weighted dealing, and the brass fix vs the
-   pre-fix patch values. Same groove every visit,
+   conversational lines + world-weighted dealing, and the chords taste
+   batch (stay vs oscillate, plain vs rich voicings, sus2, the italo
+   rotation). Same groove every visit,
    sides switch live while it plays; one plain question per item; stars advance
    and auto-play the next; results stay in localStorage 'dd_tonight' (the old
    ratings are left stored, just no longer shown), COPY gives plain text to
@@ -29,10 +30,12 @@ const TN_KEY = 'dd_tonight';
    (the transform table's new flourish/ornament vocabulary vs the classics
    only, live), str (one conversational string style pinned on the dealt
    groove, written line vs the old stub, STR_OLD), strdeal (same seed dealt
-   with the strings batch on/off, STR_OLD), brass (the retuned brass values
-   vs the pre-fix values behind BRASS_OLD, live, on an isolated bed).
-   seed+pack deal the same groove every visit. Ids are stable:
-   append only, saved ratings survive. */
+   with the strings batch on/off, STR_OLD), prog (a progression the flag
+   deals over the groove's own slots, live: stay / oscillate / the italo
+   rotation), voice (a voicing colour the flag forces over the keys card's
+   own, live: plain triads or sus2 vs the dealt rich voicings). seed+pack
+   deal the same groove every visit. Ids are stable: append only, saved
+   ratings survive. */
 const TONIGHT = [
   /* Only unrated items live here now; future batches append under the standing rule. */
   {
@@ -313,18 +316,49 @@ const TONIGHT = [
     seed: 4212,
     pack: 'paris'
   },
-  /* the brass fix (v1.763): the VA brass family (hornens above all) kept ruining these items' grooves,
-     so the retuned values ship as the default and the pre-fix values stay reachable behind BRASS_OLD */
+  /* the chords taste batch (EXTRACT-ALL lane 1, corpus): Wim's ears decide the two open taste
+     calls — stay/oscillation vs journeys, and plain triads vs the m9-first palette (+ sus2).
+     Defaults are NOT changed: both kinds only set a flag the harness reads, reset on leaving.
+     The prog items' seeds deal aeolian grooves, where the scale-built slots are i=0, iv=2, VII=5. */
   {
-    id: 'brass-fix',
-    g: 'SOUND FIX',
-    t: 'BRASS · HORN ENSEMBLE',
-    q: 'The horn patch that kept ruining grooves, opened up and shaped — brass with bite, or was the old honk better?',
-    kind: 'brass',
-    snd: 'hornens',
-    sides: [true, false],
-    seed: 4108,
+    id: 'chords-stay',
+    g: 'CHORDS',
+    t: 'STAY OR OSCILLATE',
+    q: 'Staying on one chord — hypnotic or stuck?',
+    kind: 'prog',
+    sides: ['stay', 'osc'],
+    seed: 4110,
     pack: 'philly'
+  },
+  {
+    id: 'chords-plain',
+    g: 'CHORDS',
+    t: 'PLAIN OR RICH CHORDS',
+    q: 'Plain chords — clean or too bare?',
+    kind: 'voice',
+    sides: ['plain', 'rich'],
+    seed: 4113,
+    pack: 'philly'
+  },
+  {
+    id: 'chords-sus2',
+    g: 'CHORDS',
+    t: 'SUS2 CHORDS',
+    q: 'Sus2 — open or vague?',
+    kind: 'voice',
+    sides: ['sus2', 'rich'],
+    seed: 4113,
+    pack: 'philly'
+  },
+  {
+    id: 'chords-italo-rotation',
+    g: 'CHORDS',
+    t: 'ITALO ROTATION',
+    q: 'Does the rotation lift it?',
+    kind: 'prog',
+    sides: ['rot', 'osc'],
+    seed: 4134,
+    pack: 'italo'
   }
 ];
 const TN_SIDE = {
@@ -343,7 +377,8 @@ const TN_SIDE = {
   xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
   str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
   strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER'),
-  brass: v => (v ? 'FIXED' : 'OLD BRASS')
+  prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
+  voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v]
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -352,6 +387,11 @@ const tnSave = R => revPut(TN_KEY, R);
 /* every A/B flag back to the shipped behaviour; an item sets only its own flag.
    Called on every setup and on leaving the sheet (revClosed), so a flag can never
    leak into the app: the app always plays the current, rated-or-unrated build. */
+/* the session's dealSeen, stashed by the first tnSetup of a visit and put back by
+   tnResetAB (revClosed calls it on leaving): dealSeen is session scratch that the groove
+   snapshot does NOT carry, so clearing it in tnSetup would otherwise leak out of the
+   sheet and reset the dealer's anti-repeat memory for the rest of the session. */
+let TN_SEEN = null;
 function tnResetAB() {
   CURATE_OFF = false;
   QUOTA_OFF = false;
@@ -367,12 +407,92 @@ function tnResetAB() {
   ARP_OLD = false;
   XFORM_OFF = false;
   STR_OLD = false;
-  BRASS_OLD = false;
-  brassApply(false);
+  PROG_TASTE = null;
+  VOICE_TASTE = null;
+  if (TN_SEEN) {
+    S.dealSeen = TN_SEEN;
+    TN_SEEN = null;
+  }
 }
+/* one dealt groove per item per session, kept: the dealer reads incumbent groove
+   state in more places than any reset list can enumerate (measured: even a full
+   clone/restore of S still dealt one item differently — a close call deep in
+   dealFit flips on state outside S), so the first setup of an item deals it once
+   and every later setup in the session puts that exact groove back from the
+   snapshot. Deal-time-flag kinds (curate/quota/wgate/ffloor/arp/str/strdeal)
+   cache per side. */
+const TN_CACHE = {};
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
   tnResetAB();
+  /* the deal must be the same every open (Wim caught an item changing between opens).
+     What made the same seed deal a different groove the second time, all canonicalised
+     here: dealFit reads S.dealSeen (grows with every deal in the session); fitScore's band
+     terms read the incumbent groove's patterns for the parts REV_PARTS deals after perc;
+     applyCard ends in a Sgt tip whose chain (bandTip/sgtHint/theoryBite) draws a different
+     number of randoms per card depending on hint state, bending the seeded sequence;
+     revDeal's vibePick weighs progressions by chordOutside, which reads the INCUMBENT
+     S.scale (and the CH offsets applyScale built from it) before the deal picks its own
+     key — so the scale of whatever groove was open bent the slots, and everything after
+     them; previewPat's GEN reads the incumbent SPECS of the parts not yet dealt
+     (plus several GEN paths read the incumbent walk.cur card), so specs and walk.cur are
+     canonicalised too, with bassStyle/hookKind at their fresh nulls; fitScore's hook-era
+     term and GEN.drums' template pool read S.era (revDeal never sets it — a style pick
+     does), and GEN reads the incumbent S.kn knobs of the part being previewed; GEN reads
+     slotBass while the bass is dealt (before this deal's own keys card can set it), and
+     the keys/lead previews read parallel/passing/keysTop/keysLift and the hook doubles;
+     pickSnd/sndId read the incumbent tone mirrors (kit, percSnd, bassTone, gtrSnd,
+     keysSound, hookTone, strSnd) while candidates are drawn; and keysFamLast (46a-cards.js),
+     a module-level anti-repeat queue for keys sound families, changes how many randoms
+     keysSndDeal draws, shifting the seeded sequence for every part dealt after keys.
+     These resets make the session's FIRST deal of an item the canonical one; the identity
+     guarantee itself is TN_CACHE above (the resets alone were measured not to suffice —
+     one close call in the lead deal still flipped on state outside S). Pats, specs, seed
+     flags, key, scale, era and kn ride in the groove snapshot (revGive puts them back on
+     leaving); dealSeen does not, so it is stashed here and tnResetAB restores it on
+     leaving. Sgt speaks again the moment the setup ends. */
+  if (!TN_SEEN) TN_SEEN = S.dealSeen || {};
+  S.dealSeen = {};
+  S.key = 9;
+  S.scale = 'aeolian';
+  S.era = 'disco';
+  S.kn = {};
+  S.bassStyle = null;
+  S.hookKind = null;
+  /* the applyCard mirrors of the incumbent keys/lead cards, back to fresh nulls */
+  S.slotBass = [null, null, null, null];
+  S.parallel = false;
+  S.passing = false;
+  S.keysTop = null;
+  S.keysLift = null;
+  S.leadDbl = 0;
+  S.hookDbl = false;
+  S.hookTop = false;
+  S.hookOne = false;
+  S.penta = false;
+  /* the incumbent SOUNDS, back to fresh-app nulls, assigned directly (setSnd would
+     regen and warm kits mid-setup). All are groove-saved, so revGive restores Wim's. */
+  S.kit = null;
+  S.percSnd = null;
+  S.bassTone = null;
+  S.gtrSnd = null;
+  S.keysSound = null;
+  S.hookTone = null;
+  S.strSnd = null;
+  keysFamLast = [];
+  if (S.walk) S.walk.cur = {};
+  try {
+    applyScale();
+  } catch (e) {
+    quiet(e);
+  }
+  PL.forEach(p => {
+    S.players[p].pat = [];
+    S.players[p].spec = null;
+    S.players[p].mute = false;
+  });
+  S.seed.fill(false);
+  DEFSEED.forEach(s => (S.seed[s] = true));
   /* deal-time A/Bs: the flag must be set before the deal reads it */
   if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
@@ -380,48 +500,76 @@ function tnSetup(x) {
   if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  revDeal(x.seed, PACK_BY[x.pack]);
-  if (x.kind === 'str') {
-    /* pin the item's conversational style on this groove: the side (STR_OLD) is the only difference */
-    const P = S.players.hstr;
-    P.spec = { style: x.strStyle };
-    P.mor = null;
-    dropCache('hstr');
-    regen('hstr');
+  const cacheKey =
+    x.id +
+    '|' +
+    (['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal'].includes(x.kind)
+      ? TN && TN.side
+        ? TN.side
+        : 0
+      : '');
+  if (TN_CACHE[cacheKey]) {
+    /* this item was already dealt this session: put that exact groove back (the
+       snapshot was taken after the kind's post-deal processing below) */
+    grooveApply({ s: TN_CACHE[cacheKey], name: '' });
+    if (x.kind === 'drums' || x.kind === 'fill')
+      S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
+  } else {
+    const _tips = [bandTip, sgtHint, theoryBite];
+    bandTip = sgtHint = theoryBite = () => '';
+    try {
+      revDeal(x.seed, PACK_BY[x.pack]);
+      if (x.kind === 'str') {
+        /* pin the item's conversational style on this groove: the side (STR_OLD) is the only difference */
+        const P = S.players.hstr;
+        P.spec = { style: x.strStyle };
+        P.mor = null;
+        dropCache('hstr');
+        regen('hstr');
+      }
+      if (x.kind === 'arp') {
+        /* the question is the arp itself: the dealt hook becomes the algorithmic arp with every
+           arp knob cleared, so what plays is pure defaults — the world's recipe on one side,
+           the pre-rebuild climb (ARP_OLD) on the other */
+        S.hookKind = 'arp';
+        const LP = S.players.lead;
+        LP.spec = { ...(LP.spec || {}), kind: 'arp' };
+        delete LP.spec.mask;
+        if (S.kn && S.kn.lead)
+          for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
+        regen('lead');
+      }
+      if (x.kind === 'drums' || x.kind === 'fill')
+        S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
+      /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
+      for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
+        revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+      if (x.kind === 'cabasa') {
+        /* the judged pattern is a bell-main perc pattern under the cabasa sound, so the
+           only thing the sides change is which voice its hits play (sequencer perc) */
+        S.percSnd = 'cabasa';
+        const P = S.players.perc;
+        P.spec = { pv: 8, main: 'bell' };
+        P.dens = 0.75;
+        dropCache('perc');
+        regen('perc');
+      }
+      if (x.kind === 'xform')
+        /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
+           so the vocabulary is actually heard inside the preview loop */
+        ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
+          const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
+          S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
+        });
+    } finally {
+      [bandTip, sgtHint, theoryBite] = _tips;
+    }
+    try {
+      TN_CACHE[cacheKey] = snapshot();
+    } catch (e) {
+      quiet(e);
+    }
   }
-  if (x.kind === 'arp') {
-    /* the question is the arp itself: the dealt hook becomes the algorithmic arp with every
-       arp knob cleared, so what plays is pure defaults — the world's recipe on one side,
-       the pre-rebuild climb (ARP_OLD) on the other */
-    S.hookKind = 'arp';
-    const LP = S.players.lead;
-    LP.spec = { ...(LP.spec || {}), kind: 'arp' };
-    delete LP.spec.mask;
-    if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
-    regen('lead');
-  }
-  if (x.kind === 'drums' || x.kind === 'fill')
-    S.drummer = x.drum; /* the named pocket plays, whatever kit the deal picked */
-  /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
-  for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
-    revDeal(x.seed + k * 999, PACK_BY[x.pack]);
-  if (x.kind === 'cabasa') {
-    /* the judged pattern is a bell-main perc pattern under the cabasa sound, so the
-       only thing the sides change is which voice its hits play (sequencer perc) */
-    S.percSnd = 'cabasa';
-    const P = S.players.perc;
-    P.spec = { pv: 8, main: 'bell' };
-    P.dens = 0.75;
-    dropCache('perc');
-    regen('perc');
-  }
-  if (x.kind === 'xform')
-    /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
-       so the vocabulary is actually heard inside the preview loop */
-    ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
-      const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
-      S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
-    });
   S.mode = 'walk';
   S.loop8 = false;
   S.follow = {};
@@ -447,12 +595,6 @@ function tnSetup(x) {
       cur.pos -= 1;
       cur.fromBar = 6;
     }
-  }
-  if (x.kind === 'brass') {
-    /* the PATCH PREVIEW lesson (v1.755): a full groove buries the patch being judged — drums + bass +
-       the judged part only, the patch forced, on the groove whose horn line Wim kept rejecting */
-    revKeepOnly(['drums', 'bass', 'lead']);
-    setSnd('lead', x.snd);
   }
   TN.cur = cur;
 }
@@ -491,10 +633,16 @@ function tnApply(x, side) {
   } else if (x.kind === 'xform') {
     /* the transform pick reads the flag live at every phrase end, so the vocabulary switches on the playing groove */
     XFORM_OFF = !v;
-  } else if (x.kind === 'brass') {
-    /* brassApply swaps the patch values in place and re-sends them (miCfg), so the side switches live */
-    BRASS_OLD = !v;
-    brassApply(BRASS_OLD);
+  } else if (x.kind === 'prog') {
+    /* slotRaw reads the flag live, so the progression switches on the playing groove.
+       The slot numbers are the aeolian scale-built chords (i=0, iv=2, VII=5) both seeds deal. */
+    PROG_TASTE = v === 'stay' ? [0, 0, 0, 0] : v === 'rot' ? [0, 2, 5, 0] : [0, 2, 0, 2];
+  } else if (x.kind === 'voice') {
+    /* chordColour reads the flag live: plain forces the triad colour, sus2 the sus2 colour,
+       rich hands the voicing back to the groove's own keys card. The side name is 'plain'
+       but the colour is 'triad' — chordColour/colourIntervals only know colour names, and
+       an unknown colour falls through to the rich v voicing everywhere but keysChord. */
+    VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
   }
   dirty();
 }

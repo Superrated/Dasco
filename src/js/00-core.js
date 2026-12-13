@@ -283,7 +283,16 @@ const bassFollows = () => S.bassFollow !== false;
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;
-const slotRaw = bar => (S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S.slots[((bar % 4) + 4) % 4]);
+/* v1.758 TONIGHT TWO chords taste: while PROG_TASTE holds 4 slot indices, slotRaw deals those
+   instead of the groove's own slots, so a listening item can play the same groove staying on one
+   chord, oscillating or rotating. Only 48b-tonight.js sets it, tnResetAB clears it; null = shipped. */
+let PROG_TASTE = null;
+const slotRaw = bar =>
+  PROG_TASTE
+    ? PROG_TASTE[((bar % 4) + 4) % 4]
+    : S.chordRate === 2
+      ? S.slots[Math.floor(bar / 2) % 4]
+      : S.slots[((bar % 4) + 4) % 4];
 /* v1.215 CHORUS LIFT: in the HOOK and the PEAK the progression starts on its third chord (i-VI-III-VII becomes III-VII-i-VI), so the chorus
    feels like a new place with the same chords. Only when the progression has 3 or more different chords, and only in a song */
 const chorusRot = () =>
@@ -390,12 +399,18 @@ const COLOURS = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 
     sus: 'SUS',
     spread: 'SPREAD'
   };
-const chordColour = () => ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
+/* v1.758 TONIGHT TWO chords taste: VOICE_TASTE ('triad' = the plain side, 'sus2') overrides the
+   keys card's colour while a listening item plays, so the same groove sounds plain or sus2 without
+   touching its card. Only 48b-tonight.js sets it, tnResetAB clears it; null = the card's own colour.
+   'sus2' is not in COLOURS, so no card can ever deal it. */
+let VOICE_TASTE = null;
+const chordColour = () => VOICE_TASTE || ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
 function colourIntervals(ci, col) {
   const C = CH[ci],
     t = C.t;
   col = col || chordColour();
   if (col === 'seven' || col === 'spread') return t;
+  if (col === 'sus2') return [2, t[2], t[3], 12];
   if (col === 'triad') return t.slice(0, 3);
   if (col === 'six') return [t[1] === 5 ? 5 : t[1], t[2], 9, 14];
   if (col === 'thirteen') return [t[1], t[3], 14, t[1] === 3 ? 17 : 21];
@@ -415,8 +430,8 @@ function chordNotes(ci, base, full) {
 /* v1.172 three more colours: 'quartal' (stacked fourths with the third on top: the Larry Heard / Kerri Chandler deep house chord),
    'sus' (sus2 on minor chords, sus4 on the others: open, never quite resolving) and 'spread' (root and fifth low, third and seventh an octave up) */
 function keysChord(ci, base) {
-  const col = ((S.players && S.players.keys && S.players.keys.spec) || {}).col;
-  if (!col || col === 'nine') return chordNotes(ci, base);
+  const col = chordColour();
+  if (col === 'nine') return chordNotes(ci, base);
   const C = CH[ci],
     rp = (S.key + C.off) % 12,
     up = (t, b) => b + ((((rp + t - b) % 12) + 12) % 12);
@@ -431,11 +446,13 @@ function keysChord(ci, base) {
   const T =
     col === 'triad'
       ? C.t.slice(0, 3)
-      : col === 'sus'
-        ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
-        : col === 'six' || col === 'thirteen'
-          ? colourIntervals(ci, col)
-          : C.t;
+      : col === 'sus2'
+        ? [0, 2, C.t[2], C.t[3]] /* v1.758 taste only: the 2nd replaces the 3rd on every chord */
+        : col === 'sus'
+          ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
+          : col === 'six' || col === 'thirteen'
+            ? colourIntervals(ci, col)
+            : C.t;
   return T.map(t => up(t, base)).sort((a, b) => a - b);
 }
 /* v1.172 PEDAL: one note (the key's root or fifth) stays on top while the chords move underneath */
