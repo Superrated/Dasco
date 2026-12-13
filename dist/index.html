@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.760';
+const VERSION = '1.761';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -10833,6 +10833,22 @@ if (t[3] === 11) return [0, 2, 4, 6, 7, 9, 11];
 return [0, 2, 4, 5, 7, 9, 10];  
 }
 const chordPcs = ci => [...new Set((CH[ci].t.concat(CH[ci].v)).map(q => (CH[ci].off + q) % 12))];
+function chordApproaches(ci) {
+const C = CH[ci];
+if (!C) return [];
+const sc = chordScale(ci),
+ext = [...sc.map(s => s - 24), ...sc.map(s => s - 12), ...sc, ...sc.map(s => s + 12), ...sc.map(s => s + 24)];
+return C.t.map(tv => {
+const i = ext.indexOf(tv, sc.length * 2);
+return { tone: tv, semi: [tv - 1, tv + 1], step: i > 0 ? [ext[i - 1], ext[i + 1]] : [tv - 2, tv + 2] };
+});
+}
+function chordStepOff(ci, n) {
+if (!n || !CH[ci]) return 0;
+const sc = chordScale(ci),
+ext = [...sc.map(s => s - 24), ...sc.map(s => s - 12), ...sc, ...sc.map(s => s + 12), ...sc.map(s => s + 24)];
+return ext[ext.indexOf(0, sc.length * 2) + n];
+}
 function chordOutside(ci) {
 const sc = (SCALES[S.scale] || SCALES.aeolian).s;
 return chordPcs(ci).filter(pc => !sc.includes(pc)).length;
@@ -41124,6 +41140,30 @@ drawRoll();
 quiet(e);
 }
 }
+const GROWN_G = {
+ctW: 1.2,
+colW: -1.2,
+scaleW: 0,
+distW: 0.6,
+jitW: 1.6,
+rubW: 8,
+ivW: { 0: 1.4, 1: 0.5, 2: 1.4, 3: 1.3, 4: 1, 5: 1.6, 7: 1.9, 9: 1.2, 12: 2 },
+leapP: 0.2,
+leapW: 3,
+leapLo: 5,
+maxInt: 12,
+wideW: -2,
+restP: 0.55,
+withBass: 1,
+agBass: -0.5,
+cadW: 4,
+cadOffW: -2,
+cadDownW: 1,
+arpRestF: 0.35,
+arpRest: 0.6,
+arpDropF: 0.18,
+arpDrop: 0.3
+};
 function grownArpEv(r, flav) {
 const full = arpFullWorld(),
 others = hookOthers(),
@@ -41135,7 +41175,7 @@ S.players.hstr && S.players.hstr.pat && reached('hstr')
 target = Math.max(70, Math.min(82, (sm ?? 76) + 3)),
 ev = [];
 for (let b = 0; b < 4; b++) {
-if (b === 1 && r() < (full ? 0.35 : 0.6))
+if (b === 1 && r() < (full ? GROWN_G.arpRestF : GROWN_G.arpRest))
 continue;  
 const ci = hookCi(b),
 { chord } = hookChordPcs(ci),
@@ -41159,8 +41199,8 @@ flav === 2
 : [0, 2, 4, 6, 4, 2],
 steps =
 full && wk !== 'italo'
-? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > 0.18)
-: [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > 0.3);
+? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > GROWN_G.arpDropF)
+: [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > GROWN_G.arpDrop);
 if (!steps.includes(b * 16)) steps.unshift(b * 16);
 steps.slice(0, full && wk !== 'italo' ? 9 : wk === 'italo' ? 8 : 5).forEach((s, i) => {
 let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
@@ -41222,7 +41262,7 @@ if (chosen.length >= count) break;
 return chosen.sort((a, b2) => a - b2);
 };
 const motif = pickSteps(0, r() < 0.5 ? 3 : 4),
-plan = [motif, r() < 0.55 ? [] : pickSteps(1, r() < 0.5 ? 1 : 2), pickSteps(2, 0, motif), pickSteps(3, 2)];
+plan = [motif, r() < GROWN_G.restP ? [] : pickSteps(1, r() < 0.5 ? 1 : 2), pickSteps(2, 0, motif), pickSteps(3, 2)];
 if (r() < 0.35 && plan[2].length > 2) {
 const k = 1 + Math.floor(r() * (plan[2].length - 1));
 plan[2][k] = Math.min(47, plan[2][k] + (r() < 0.5 ? 1 : -1));
@@ -41240,27 +41280,32 @@ pool = strong ? chord : new Set([...chord, ...scale]),
 last = i === steps.length - 1;
 let best = null,
 bs = -1e9;
-const leapNow = prev != null && r() < 0.2;
+const leapNow = prev != null && r() < GROWN_G.leapP;
 for (let m = 62; m <= 88; m++) {
 if (!pool.has(((m % 12) + 12) % 12)) continue;
-let sc = -Math.abs(m - target) * 0.6 + r() * 1.6;
+let sc = -Math.abs(m - target) * GROWN_G.distW + r() * GROWN_G.jitW;
 const pc = ((m % 12) + 12) % 12;
-if (strong) sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc) ? 1.2 : pc === (root + 10) % 12 ? -1.2 : 0;
-if (hookRubAt(m, s, 2, others)) sc -= 8;
+if (strong)
+sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc)
+? GROWN_G.ctW
+: pc === (root + 10) % 12
+? GROWN_G.colW
+: 0;
+if (hookRubAt(m, s, 2, others)) sc -= GROWN_G.rubW;
 if (prev != null) {
 const iv = Math.abs(m - prev);
-sc += { 0: 1.4, 1: 0.5, 2: 1.4, 3: 1.3, 4: 1, 5: 1.6, 7: 1.9, 9: 1.2, 12: 2 }[iv] ?? (iv > 12 ? -2 : 0);
-if (leapNow && iv >= 5 && iv <= 12) sc += 3;  
+sc += GROWN_G.ivW[iv] ?? (iv > GROWN_G.maxInt ? GROWN_G.wideW : 0);
+if (leapNow && iv >= GROWN_G.leapLo && iv <= GROWN_G.maxInt) sc += GROWN_G.leapW;  
 const bl = Object.keys(bassAt)
 .map(Number)
 .filter(x => x <= s)
 .slice(-2);
 if (bl.length === 2 && bassAt[bl[1]] !== bassAt[bl[0]] && m !== prev)
-sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? 1 : -0.5;
+sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? GROWN_G.withBass : GROWN_G.agBass;
 }
 if (last) {
-sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? 4 : -2;  
-if (prev != null && m < prev) sc += 1;
+sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? GROWN_G.cadW : GROWN_G.cadOffW;  
+if (prev != null && m < prev) sc += GROWN_G.cadDownW;
 }
 if (sc > bs) {
 bs = sc;
@@ -44015,6 +44060,28 @@ kind: 'arp',
 sides: [true, false],
 seed: 4111,
 pack: 'paris'
+},
+{
+id: 'xform-hook',
+g: 'FLOURISH',
+t: 'NEW FLOURISHES · HOOK',
+q: 'The hook ends its phrases with enclosures, passing climbs and split pickups now — musical, or showing off?',
+kind: 'xform',
+xf: 'lead',
+sides: [true, false],
+seed: 5151,
+pack: 'italo'
+},
+{
+id: 'xform-band',
+g: 'FLOURISH',
+t: 'NEW FLOURISHES · BAND',
+q: 'Strings pass chromatically, the bass encloses its next root, the guitar triplets — does the band answer better?',
+kind: 'xform',
+xf: 'band',
+sides: [true, false],
+seed: 5152,
+pack: 'philly'
 }
 ];
 const TN_SIDE = {
@@ -44029,7 +44096,8 @@ cf2live: v => (v ? 'FIXED' : 'OLD WAY'),
 ffloor: v => (v ? 'WORLD WEIGHTS' : 'OLD DEAL'),
 fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
 cabasa: v => (v ? 'SHAKER' : 'COWBELL'),
-arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB')
+arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
+xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -44048,6 +44116,7 @@ DRUMW_OFF = false;
 FILL_OLD = false;
 CB_OLD = false;
 ARP_OLD = false;
+XFORM_OFF = false;
 }
 function tnSetup(x) {
 tnResetAB();
@@ -44077,6 +44146,11 @@ P.dens = 0.75;
 dropCache('perc');
 regen('perc');
 }
+if (x.kind === 'xform')
+['lead', 'hstr', 'bass', 'chank'].forEach(q => {
+const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
+S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
+});
 S.mode = 'walk';
 S.loop8 = false;
 S.follow = {};
@@ -44126,6 +44200,8 @@ dropCache('bass');
 CF2_OLD = !v;
 dropCache('bass');
 dropCache('keys');
+} else if (x.kind === 'xform') {
+XFORM_OFF = !v;
 }
 dirty();
 }
@@ -49376,9 +49452,11 @@ if ((B[b0 + 12] && B[b0 + 13] && B[b0 + 14]) || [12, 13, 14, 15].some(k => B[b0 
 const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
 if (hash01(salt) >= 0.45) return false;
 if (occ && (occ.acc || occ.ap != null || occ.ghost || (occ.len || 1) > 1)) return false;
+const ap = chordApproaches(x.nci)[0],
+apOff = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
 bassNote(
 x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0),
-bassRoot(x.nci) + (hash01(salt + 3) < 0.6 ? -1 : 1) + 12 * kn('bass', 'oct', 0),
+bassRoot(x.nci) + apOff + 12 * kn('bass', 'oct', 0),
 x.d * 0.9 * kn('bass', 'len', 1),
 { len: 1, tone: '0', v: 0.7 }
 );
@@ -49548,7 +49626,7 @@ const k = togIx(x);
 if (k >= 0 && !x.shadowOnly)
 bassNote(
 x.t + x.f('bass'),
-scStep(bassRoot(x.nci), k - 3) + 12 * kn('bass', 'oct', 0),
+bassRoot(x.nci) + chordStepOff(x.nci, k - 3) + 12 * kn('bass', 'oct', 0),
 x.d * 1.6 * kn('bass', 'len', 1),
 { len: 2, tone: '0' }
 );
@@ -49918,7 +49996,7 @@ const k = togIx(x);
 if (k >= 0) {
 let r = bassRoot(x.nci);
 while (r < 64) r += 12;
-leadNote(x.t + x.f('lead'), scStep(r, k - 3) + 12 * kn('lead', 'oct', 0), x.d * 1.6, 0, { kind: hookTone() });
+leadNote(x.t + x.f('lead'), r + chordStepOff(x.nci, k - 3) + 12 * kn('lead', 'oct', 0), x.d * 1.6, 0, { kind: hookTone() });
 }
 return;
 }
@@ -50859,13 +50937,14 @@ const b = x.b,
 pos = x.track && b ? b.i : x.bar % 8;
 if (b && b.solo && pos >= 1 && x.on(b.solo)) {
 if (!FL_PARTS.includes(b.solo)) return;  
-S.flNow = { [b.solo]: pos % 4 };
+S.flNow = { [b.solo]: XF_CLASSIC[b.solo][pos % 4] };  
 S.flSmall = pos < 7;
 return;
 }
 if (pos !== 7 && pos !== 3) return;
 if (S.flForce) {
-if (S.flForce.k !== 'orn' && x.on(S.flForce.p)) S.flNow = { [S.flForce.p]: S.flForce.k };
+if (S.flForce.k !== 'orn' && x.on(S.flForce.p))
+S.flNow = { [S.flForce.p]: typeof S.flForce.k === 'number' ? XF_CLASSIC[S.flForce.p][S.flForce.k] : S.flForce.k };
 return;
 }
 if (b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime)) return;
@@ -50891,12 +50970,17 @@ if (!L.length) return;
 L.sort(() => frnd() - 0.5).sort((a, c) => flCard(c) - flCard(a));
 if (!end && frnd() < 0.5) return;
 S.flSmall = !end;
-S.flNow = { [L[0]]: Math.floor(frnd() * 4) };
+S.flNow = { [L[0]]: xformPick(L[0], x) };
 if (end && S.chordRate !== 2 && !VB && frnd() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
 }
 function flEmits(p, bs) {
-const k = S.flNow[p],
-from = flFrom(p),
+let k = S.flNow[p];
+if (typeof k === 'string') {
+const e = XFORM.find(q => q.part === p && q.name === k);
+if (!e || e.old < 0) return true;
+k = e.old;
+}
+const from = flFrom(p),
 i = bs - from;
 if (p === 'lead') {
 if (k <= 1) return !(k === 1 && i === 0);
@@ -50961,111 +51045,361 @@ best = n;
 }
 return best;
 }
-function flPlay(p, x) {
-const k = S.flNow[p],
-t = x.t + (x.sw || 0),
-d = x.d,
-bs = x.bs,
-i = bs - flFrom(p),
-span = 16 - flFrom(p);
-if (!S.flSmall && x.hitNow) return;
-if (p === 'lead') {
+function flAppr(ci, m) {
+const A = chordApproaches(ci);
+if (!A.length) return null;
+const rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
+rel = (((m - rp) % 12) + 12) % 12,
+e = A.find(a => (((a.tone % 12) + 12) % 12) === rel) || A[0];
+return {
+target: m,
+stepHi: m + (e.step[1] - e.tone),
+stepLo: m + (e.step[0] - e.tone),
+semiHi: m + (e.semi[1] - e.tone),
+semiLo: m + (e.semi[0] - e.tone)
+};
+}
+let XFORM_OFF = false;
+const XFORM = [
+{
+name: 'pickup-up', type: 'motif', part: 'lead', old: 0, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+leadNote(t, scStepC(T, -(4 - i), x.ci), d * 0.85, false, op);
+}
+},
+{
+name: 'pickup-down', type: 'motif', part: 'lead', old: 1, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p);
+if (i === 0) return;
 const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
-op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 },
-n = 4 - i;
-if (k <= 1) {
-if (k === 1 && i === 0) return;
-leadNote(t, scStepC(T, k === 0 ? -n : n, x.ci), d * 0.85, false, op);
-} else if (k === 2) {
-if (bs === 14)
-[-2, -1].forEach((s, j) =>
-leadNote(t + j * d * 0.5, scStepC(T, s, x.ci), d * 0.45, false, { ...op, vel: 0.8 })
+op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+leadNote(t, scStepC(T, 4 - i, x.ci), d * 0.85, false, op);
+}
+},
+{
+name: 'grace', type: 'embellishment', part: 'lead', old: 2, w: 1, guard: null,
+play(p, x) {
+if (x.bs !== 14) return;
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+[-2, -1].forEach((s, j) => leadNote(t + j * d * 0.5, scStepC(T, s, x.ci), d * 0.45, false, { ...op, vel: 0.8 }));
+}
+},
+{
+name: 'leap', type: 'motif', part: 'lead', old: 3, w: 1, guard: null,
+play(p, x) {
+if (x.bs !== 12 && x.bs !== 14) return;
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+leadNote(t, flSafe(T, x.ci) - (x.bs === 12 ? 12 : 0), d * 1.7, x.bs === 14, op);
+}
+},
+{
+name: 'enclosure', type: 'motif', part: 'lead', old: -1, w: 0.6, guard: x => !!CH[x.nci],
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+op = { kind: hookTone(), nodbl: 1, vel: 0.85, orn: 1 },
+A = flAppr(x.nci, T);
+if (!A) return;
+if (bs === 13) leadNote(t, A.stepHi, d * 0.85, false, op);
+else if (bs === 14) leadNote(t, flSafe(A.semiLo, x.ci), d * 0.85, false, op);
+else if (bs === 15) leadNote(t, T, d * 0.9, false, { ...op, vel: 0.95 });
+}
+},
+{
+name: 'passing', type: 'motif', part: 'lead', old: -1, w: 0.5, guard: x => !!CH[x.nci],
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p), span = 16 - flFrom(p),
+T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+leadNote(t, T - (span - i), d * 0.85, false, op);
+}
+},
+{
+name: 'triplet', type: 'motif', part: 'lead', old: -1, w: 0.5, guard: x => !!CH[x.nci],
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, bs = x.bs;
+if (bs !== 14 && bs !== 15) return;
+const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+op = { kind: hookTone(), nodbl: 1, vel: 0.85, orn: 1 },
+j0 = (bs - 14) * 3;
+[0, 1, 2].forEach(j =>
+leadNote(t + (j * d) / 3, flSafe(chordTone(x.nci, j0 + j - 2, T), x.ci), d * 0.3, false, {
+...op,
+vel: 0.8 + 0.03 * (j0 + j)
+})
 );
-} else if (bs === 12 || bs === 14)
-leadNote(t, flSafe(T, x.ci) - (bs === 12 ? 12 : 0), d * 1.7, bs === 14, op);  
-} else if (p === 'hstr') {
-const T0 = flTarget(x.nci, 74),
+}
+},
+{
+name: 'split', type: 'motif', part: 'lead', old: -1, w: 0.5, guard: x => !!CH[x.nci],
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, bs = x.bs;
+if (bs < 14) return;
+const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+op = { kind: hookTone(), nodbl: 1, vel: 0.9, orn: 1 },
+j0 = (bs - 14) * 2;
+[0, 1].forEach(j => leadNote(t + j * d * 0.5, scStepC(T, j0 + j - 4, x.ci), d * 0.4, false, op));
+}
+},
+{
+name: 'run-up', type: 'motif', part: 'hstr', old: 0, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p), span = 16 - flFrom(p),
+T0 = flTarget(x.nci, 74),
 T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
-if (k === 0) {
 hsNote(t, scStepC(T, i - span, x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
-} else if (k === 2) {
-if (bs === 12) pullDown(t, x.ci);
-} else if (k === 3) {
-if (bs >= 12) [0, 0.5].forEach(h => hsNote(t + h * d, flSafe(T, x.ci), d * 0.45, 0, 0.4 + 0.12 * (bs - 12)));
-} else {
+}
+},
+{
+name: 'gliss', type: 'motif', part: 'hstr', old: 1, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p);
 [0, 0.5].forEach((h, j) => hsNote(t + h * d, flSafe(chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), x.ci), d * 0.6, 0, 0.75));
 }
-} else if (p === 'keys') {
-if (k === 0) {
-const hm = x.on('lead') ? hookMid() : null,
-T = flTarget(x.nci, hm != null ? Math.min(76, hm - 2) : 76);
-keysNote(t, [scStepC(T, i - 6, x.ci)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
-} else if (bs === 12) {
-const V = chordNotes(x.nci, 55);
-V.forEach((m, j) => keysNote(t + j * 0.025, [m], d * 3.6, { vel: 0.07, stab: true }));
+},
+{
+name: 'fall', type: 'embellishment', part: 'hstr', old: 2, w: 1, guard: null,
+play(p, x) {
+if (x.bs === 12) pullDown(x.t + (x.sw || 0), x.ci);
 }
-} else if (p === 'bass') {
-const R = bassRoot(x.ci),
-N = bassRoot(x.nci);
-const o = 12 * kn('bass', 'oct', 0);
-if (k === 2) {
+},
+{
+name: 'tremolo', type: 'motif', part: 'hstr', old: 3, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+T0 = flTarget(x.nci, 74),
+T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
+if (bs >= 12) [0, 0.5].forEach(h => hsNote(t + h * d, flSafe(T, x.ci), d * 0.45, 0, 0.4 + 0.12 * (bs - 12)));
+}
+},
+{
+name: 'passing', type: 'motif', part: 'hstr', old: -1, w: 0.6, guard: x => !!CH[x.nci],
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p), span = 16 - flFrom(p),
+T0 = flTarget(x.nci, 74),
+T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
+hsNote(t, flSafe(T - (span - i), x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
+}
+},
+{
+name: 'walk-up', type: 'motif', part: 'bass', old: 0, w: 1, guard: null,
+play(p, x) {
+const i = x.bs - flFrom(p);
+if (i % 2) return;
+const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2,
+R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0),
+m = j === 0 ? R : scStepC(N, j - span / 2, x.ci);
+bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1 });
+}
+},
+{
+name: 'octave-bounce', type: 'motif', part: 'bass', old: 1, w: 1, guard: null,
+play(p, x) {
+const i = x.bs - flFrom(p);
+if (i % 2) return;
+const t = x.t + (x.sw || 0), d = x.d, j = i / 2,
+R = bassRoot(x.ci), o = 12 * kn('bass', 'oct', 0);
+bassNote(t + x.f('bass'), (j % 2 ? R + 12 : R) + o, d * 1.6, { len: 2, v: 1 });
+}
+},
+{
+name: 'chrom-approach', type: 'motif', part: 'bass', old: 2, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0);
 if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
 else if (bs >= 13) bassNote(t + x.f('bass'), N - (16 - bs) + o, d * 0.9, { len: 1, v: 0.95 });
-return;
 }
-if (k === 3) {
+},
+{
+name: 'octave-drop', type: 'motif', part: 'bass', old: 3, w: 1, guard: null,
+play(p, x) {
+const i = x.bs - flFrom(p);
 if (i % 2) return;
-const j = i / 2,
-steps = span / 2;
+const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2, steps = span / 2,
+R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0);
 bassNote(t + x.f('bass'), (j === 0 ? R + 12 : scStepC(N, steps - j, x.ci)) + o, d * 1.6, { len: 2, v: 1 });
-return;
 }
+},
+{
+name: 'enclosure', type: 'motif', part: 'bass', old: -1, w: 0.6,
+guard: x => !!CH[x.ci] && !!CH[x.nci],
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0),
+A = chordApproaches(x.nci)[0];
+if (!A) return;
+if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
+else if (bs === 13) bassNote(t + x.f('bass'), N + A.step[1] + o, d * 0.9, { len: 1, v: 0.95 });
+else if (bs === 14) bassNote(t + x.f('bass'), N + A.semi[0] + o, d * 0.9, { len: 1, v: 0.95 });
+else if (bs === 15) bassNote(t + x.f('bass'), N + o, d * 0.9, { len: 1, v: 1 });
+}
+},
+{
+name: 'slide', type: 'motif', part: 'chank', old: 0, w: 1, guard: null,
+play(p, x) {
+if (x.bs === 14) chankHit(x.t + (x.sw || 0), chordNotes(x.nci, 60).map(m => m - 1), 'R', false, 1, x.d * 1.8);
+}
+},
+{
+name: 'hammer', type: 'motif', part: 'chank', old: 1, w: 1, guard: null,
+play(p, x) {
+const i = x.bs - flFrom(p);
 if (i % 2) return;
-const j = i / 2;
-let m;
-if (k === 0) m = j === 0 ? R : scStepC(N, j - span / 2, x.ci);
-else m = j % 2 ? R + 12 : R;
-bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1 });
-} else if (p === 'chank') {
-if (k === 2) {
-chankHit(t, gtrVoicing(x.ci), 'm', i % 2 === 1, bs === 14 ? 1 : 0.7);
-return;
-}
-if (k === 3) {
-if (bs === 14)
-chankHit(
-t,
-[chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)].map(m => m - 2),
-'n',
-false,
-1,
-d * 0.8
-);
-if (bs === 15) chankHit(t, [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)], 'n', false, 1, d * 1.4);
-return;
-}
-if (k === 0) {
-if (bs === 14) chankHit(t, chordNotes(x.nci, 60).map(m => m - 1), 'R', false, 1, d * 1.8);
-} else {
-if (i % 2) return;
-const r = chordTone(x.ci, 1, 64),
+const t = x.t + (x.sw || 0), span = 16 - flFrom(p),
+r = chordTone(x.ci, 1, 64),
 L = [r, scStepC(r, 1, x.ci), r, chordTone(x.ci, 2, 64)];
 chankHit(t, [L[(i / 2 + (4 - span / 2)) % 4]], 'n', i === 2, 1);
 }
+},
+{
+name: 'scratch', type: 'embellishment', part: 'chank', old: 2, w: 1, guard: null,
+play(p, x) {
+chankHit(x.t + (x.sw || 0), gtrVoicing(x.ci), 'm', (x.bs - flFrom(p)) % 2 === 1, x.bs === 14 ? 1 : 0.7);
+}
+},
+{
+name: 'dbl-slide', type: 'motif', part: 'chank', old: 3, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d;
+if (x.bs === 14)
+chankHit(t, [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)].map(m => m - 2), 'n', false, 1, d * 0.8);
+if (x.bs === 15) chankHit(t, [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)], 'n', false, 1, d * 1.4);
+}
+},
+{
+name: 'triplet', type: 'motif', part: 'chank', old: -1, w: 0.4, guard: x => !!CH[x.nci],
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, bs = x.bs;
+if (bs !== 14 && bs !== 15) return;
+const V = chordNotes(x.nci, 60),
+seq = [0, 1, 2, 3, 2, 1],
+j0 = (bs - 14) * 3;
+[0, 1, 2].forEach(j =>
+chankHit(t + (j * d) / 3, [V[Math.min(seq[j0 + j], V.length - 1)]], 'n', j0 + j === 3, 0.9, d * 0.3)
+);
+}
+},
+{
+name: 'gospel-run', type: 'motif', part: 'keys', old: 0, w: 1, guard: null,
+play(p, x) {
+const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+hm = x.on('lead') ? hookMid() : null,
+T = flTarget(x.nci, hm != null ? Math.min(76, hm - 2) : 76);
+keysNote(t, [scStepC(T, i - 6, x.ci)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
+}
+},
+{
+name: 'rolled', type: 'motif', part: 'keys', old: 1, w: 1, guard: null,
+play(p, x) {
+if (x.bs !== 12) return;
+const t = x.t + (x.sw || 0), d = x.d,
+V = chordNotes(x.nci, 55);
+V.forEach((m, j) => keysNote(t + j * 0.025, [m], d * 3.6, { vel: 0.07, stab: true }));
 }
 }
-function flOrnament(t, m, len, slide, op) {
+];
+const XF_CLASSIC = {};
+XFORM.forEach(e => {
+if (e.old >= 0) (XF_CLASSIC[e.part] = XF_CLASSIC[e.part] || [])[e.old] = e.name;
+});
+function xformPick(p, x) {
+const pool = XFORM.filter(e => e.part === p && (!XFORM_OFF || e.old >= 0) && (!e.guard || e.guard(x)));
+let tot = 0;
+pool.forEach(e => (tot += e.w));
+let r = Math.random() * tot;
+for (const e of pool) {
+r -= e.w;
+if (r < 0) return e.name;
+}
+return pool[pool.length - 1].name;
+}
+function flPlay(p, x) {
+const e = XFORM.find(q => q.part === p && q.name === S.flNow[p]);
+if (!e) return;
+if (!S.flSmall && x.hitNow) return;
+e.play(p, x);
+}
+let ORN_KIND = null;
+const ORN = [
+{
+name: 'grace', type: 'embellishment', old: 0, w: 1,
+guard: t => t - sd() * 0.5 > ctx.currentTime + 0.01,
+play(t, m, len, op, o) {
 const d = sd();
-if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
-const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
-if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
 leadNote(t - d * 0.5, scStepC(m, -1, S.ciNow), d * 0.45, false, o);
 leadNote(t, m, len, true, { ...op, orn: 1 });
-return true;
 }
+},
+{
+name: 'turn', type: 'embellishment', old: 1, w: 1, guard: null,
+play(t, m, len, op, o) {
+const d = sd();
 leadNote(t, m, d * 0.5, false, { ...op, orn: 1 });
 leadNote(t + d * 0.5, scStepC(m, 1, S.ciNow), d * 0.45, true, o);
 leadNote(t + d, m, len - d, true, { ...op, orn: 1, nodbl: 1 });
+}
+},
+{
+name: 'mordent', type: 'embellishment', old: -1, w: 0.6, guard: null,
+play(t, m, len, op, o) {
+const d = sd();
+leadNote(t, scStepC(m, 1, S.ciNow), d * 0.45, false, o);
+leadNote(t + d * 0.5, m, len - d * 0.5, true, { ...op, orn: 1 });
+}
+},
+{
+name: 'grace2', type: 'embellishment', old: -1, w: 0.5,
+guard: t => t - sd() > ctx.currentTime + 0.01,
+play(t, m, len, op, o) {
+const d = sd();
+leadNote(t - d, scStepC(m, -2, S.ciNow), d * 0.45, false, o);
+leadNote(t - d * 0.5, scStepC(m, -1, S.ciNow), d * 0.45, false, o);
+leadNote(t, m, len, true, { ...op, orn: 1 });
+}
+},
+{
+name: 'enclosure', type: 'embellishment', old: -1, w: 0.5,
+guard: t => t - sd() > ctx.currentTime + 0.01,
+play(t, m, len, op, o) {
+const d = sd(),
+A = flAppr(S.ciNow, m),
+hi = A ? A.stepHi : scStepC(m, 1, S.ciNow),
+lo = A ? flSafe(A.semiLo, S.ciNow) : m - 1;
+leadNote(t - d, hi, d * 0.45, false, o);
+leadNote(t - d * 0.5, lo, d * 0.45, false, o);
+leadNote(t, m, len, true, { ...op, orn: 1 });
+}
+}
+];
+function flOrnament(t, m, len, slide, op) {
+const d = sd();
+if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
+const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 },
+pool = ORN.filter(e => !XFORM_OFF || e.old >= 0);
+let tot = 0;
+pool.forEach(e => (tot += e.w));
+let r = Math.random() * tot,
+pick = pool[pool.length - 1];
+for (const e of pool) {
+r -= e.w;
+if (r < 0) {
+pick = e;
+break;
+}
+}
+if (pick.guard && !pick.guard(t))
+pick = pool.find(e => e.name === 'grace' && !e.guard(t)) || pool.find(e => e.name === 'turn');
+ORN_KIND = pick.name;
+pick.play(t, m, len, op, o);
 return true;
 }
 
