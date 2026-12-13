@@ -45,6 +45,15 @@
   its big BPM number in the world colour as standing information (stylePrev reduced to number + label). Test
   style_card_deals_key_and_scale now asserts number present AND pulse absent; 8/8 covering tests green
   (style/first_start/navigation/walk/phone_layout/band/layer_sheet/sgt_hints). Live label not tested
+- [x] Top rows redo v1.797 (Wim, from his phone screenshot — six points, then "redo the whole top 2 rows"):
+  GROOVE replaces BUILD; the mode seg is a padded tray whose buttons carry their own gold border, so the
+  selected outline follows its corners (same construction for the song-mode seg); ONE geometry for both rows —
+  44px, radius var(--r-m), labels var(--t-m) bold — header buttons, step chips (no longer pills), scroll arrows
+  and BAND all match; at <=400px the seg/settings step down 1px so GROOVE never truncates. The speech bubble's
+  tail is a rotated square carrying the gold border, so the outline follows the triangle. Sergeant's face is
+  the v1.793 one again (Wim: "I liked the face better"), rebuilt as a 6-frame strip (A B C A B C) via
+  tools/band-art/swap-art.py; the 6-frame face is kept as band-bass-6f-alt.webp in the art archive.
+  8/8 covering tests green; screenshots 390x844 + 360x640. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold

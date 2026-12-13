@@ -9848,3 +9848,127 @@ header .seg button {
 #toast {
   bottom: 88px;
 }
+
+/* ===== v1.797 TOP ROWS REDO (Wim, from his phone screenshot 2026-12-13) =====
+   One geometry for the two button rows at the top: 44px high, radius var(--r-m),
+   labels var(--t-m) bold, and the selected one wears a gold tint + a gold border
+   that follows its own corners. The seg's old outline never followed the corners:
+   it was a border colour on a borderless button inside an overflow:hidden tray.
+   Now the seg is a padded tray and every button carries its own border inside it.
+   The step chips stop being pills and take the same radius and type as the header. */
+header .seg,
+#songTabs {
+  padding: 3px;
+  gap: 3px;
+  overflow: visible;
+  background: var(--floor);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+}
+header .seg button,
+#songTabs button {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  min-height: 36px;
+  font-size: var(--t-m);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: transparent;
+}
+header .seg button.on,
+#songTabs button.on {
+  background: rgba(233, 185, 73, 0.16);
+  color: var(--gold);
+  border-color: var(--gold);
+  box-shadow: none;
+}
+header #bSet,
+header #bPlay,
+header #bSave,
+header #bMenu {
+  border-radius: var(--r-m);
+  font-size: var(--t-m);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  min-height: 44px;
+}
+header #bPlay {
+  border: 1.5px solid var(--gold);
+  background: var(--panel);
+  color: var(--gold);
+}
+header #bMenu {
+  font-size: 18px; /* the hamburger is an icon, not a label */
+}
+#wsteps button {
+  min-height: 44px;
+  border-radius: var(--r-m);
+  font-size: var(--t-m);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0 12px;
+}
+#wsteps button.on {
+  background: rgba(233, 185, 73, 0.16);
+  color: var(--ink);
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+#wstepswrap .wsarr {
+  width: 32px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: var(--r-m);
+  font-size: var(--t-m);
+  background: var(--floor);
+}
+#wcount {
+  font-size: var(--t-m);
+}
+#wband {
+  border-radius: var(--r-m);
+  border-width: 1.5px;
+  font-size: var(--t-m);
+  min-height: 44px;
+  padding: 0 12px;
+}
+@media (max-width: 400px) {
+  header {
+    gap: 5px;
+  }
+  header #modes button,
+  header #bSet {
+    font-size: var(--t-s); /* one step down at this width so GROOVE never truncates */
+    letter-spacing: 0.01em;
+    padding: 0 1px;
+  }
+  header #bSet {
+    padding: 0 5px;
+  }
+  header #bPlay {
+    font-size: var(--t-m);
+    min-width: 50px;
+  }
+  header #bSave {
+    font-size: var(--t-m);
+  }
+  #wsteps button {
+    padding: 0 10px;
+    font-size: var(--t-m);
+  }
+}
+/* the speech bubble's tail is a rotated square carrying the same gold border, so
+   the outline follows the triangle instead of stopping at the bubble's edge */
+#wsay::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 16px;
+  width: 13px;
+  height: 13px;
+  background: var(--panel);
+  border: 0;
+  border-left: 1px solid var(--gold);
+  border-bottom: 1px solid var(--gold);
+  transform: rotate(45deg);
+}
