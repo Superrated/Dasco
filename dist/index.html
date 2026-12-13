@@ -176,19 +176,6 @@ display: flex;
 align-items: stretch;
 gap: 5px;
 }
-.row .pname {
-width: 58px;
-flex: none;
-min-height: 0;
-padding: 0;
-font-size: var(--t-xs);
-border-radius: 8px;
-border-left: 5px solid var(--c);
-}
-.row .pname.mute {
-opacity: 0.35;
-text-decoration: line-through;
-}
 .row canvas {
 flex: 1;
 min-width: 0;
@@ -238,11 +225,6 @@ letter-spacing: 0.12em;
 color: var(--gold);
 pointer-events: none;
 text-shadow: 0 0 6px #000;
-}
-#bSeedRoll {
-width: 58px;
-flex: none;
-min-height: 0;
 }
 #focus {
 display: flex;
@@ -295,11 +277,6 @@ background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 25
 #strip i.hit {
 background: var(--c);
 box-shadow: 0 0 14px var(--c);
-}
-#bKeep {
-flex: none;
-width: 62px;
-min-height: 46px;
 }
 #hint {
 font-size: var(--t-xs);
@@ -740,12 +717,6 @@ background-clip: text;
 h1 small {
 font-weight: 500;
 }
-.row .pname {
-border-radius: 5px;
-border-left: 3px solid var(--c);
-font-size: var(--t-xs);
-letter-spacing: 0.06em;
-}
 .row canvas {
 border-radius: 5px;
 background: #0c0516;
@@ -1034,14 +1005,6 @@ box-shadow: inset 0 -3px 0 var(--gold);
 }
 input[type='range'] {
 accent-color: var(--orange);
-}
-.row .pname {
-background: var(--panel);
-border-left: 4px solid var(--c);
-border-radius: 8px;
-}
-.row .pname.mute {
-opacity: 0.4;
 }
 .row canvas {
 background: var(--night2);
@@ -1401,10 +1364,6 @@ font-size: var(--t-xs);
 padding: 0 4px;
 line-height: 1.1;
 width: auto;
-}
-#bWalk {
-color: var(--gold);
-border-color: rgba(233, 185, 73, 0.55);
 }
 #walk {
 flex: 1;
@@ -2312,41 +2271,11 @@ font-family: var(--display);
 font-size: 20px;
 color: var(--red);
 }
-.rpic {
-display: flex;
-align-items: flex-end;
-gap: 2px;
-height: 90px;
-margin: 4px 0 12px;
-padding: 6px;
-background: var(--night2);
-border: 1px solid var(--line);
-border-radius: var(--r-m);
-}
-.rpic i {
-flex: 1 0 0;
-background: var(--red);
-border-radius: 2px;
-}
-.rpic i.bar {
-margin-left: 6px;
-}
 #sheet .rdrop {
 color: var(--red);
 }
 #sheet .frow button.on {
 outline: 2px solid var(--ink);
-}
-.rtext {
-width: 100%;
-min-height: 110px;
-margin-top: 8px;
-font-size: var(--t-m);
-background: var(--floor);
-color: var(--ink);
-border: 1px solid var(--line);
-border-radius: 8px;
-padding: 8px;
 }
 #wrate {
 color: var(--red);
@@ -2363,17 +2292,6 @@ animation: blink 0.6s steps(2) infinite;
 .kchips button.on {
 background: var(--gold);
 color: var(--floor);
-}
-.rsteps {
-display: flex;
-flex-wrap: wrap;
-gap: 6px;
-margin: 6px 0 10px;
-}
-.rsteps button {
-flex: 1 1 22%;
-padding: 8px 4px;
-font-size: var(--t-s);
 }
 .rsteps button.on,
 #box .row button.on {
@@ -2476,20 +2394,6 @@ border: 1px solid rgba(243, 230, 208, 0.25);
 border-radius: 8px;
 padding: 10px;
 font: inherit;
-}
-.wprev.ptxt {
-font-size: var(--t-xs);
-letter-spacing: 0.04em;
-opacity: 0.75;
-display: block;
-margin-top: 6px;
-height: auto;
-}
-#walk .rhint {
-font-size: var(--t-xs);
-opacity: 0.6;
-margin: 4px 2px 0;
-line-height: 1.3;
 }
 #roll {
 touch-action: none;
@@ -2717,41 +2621,6 @@ font-size: var(--t-xs);
 #blkInfo::after {
 content: ' · ' attr(data-pack);
 color: var(--gold);
-}
-.mixrows {
-display: flex;
-flex-direction: column;
-gap: 6px;
-margin: 8px 0;
-}
-.mixrow {
-display: grid;
-grid-template-columns: 72px 52px 52px 1fr 52px;
-gap: 6px;
-align-items: center;
-border-left: 3px solid var(--c);
-padding-left: 8px;
-}
-.mixrow b {
-font-size: var(--t-s);
-letter-spacing: 0.06em;
-}
-.mixrow button {
-min-height: 36px;
-font-size: var(--t-xs);
-padding: 0;
-}
-.mixrow button.mute {
-opacity: 0.45;
-}
-.mixrow button.on {
-background: var(--c);
-color: var(--floor);
-}
-.mixrow .val {
-font-size: var(--t-xs);
-text-align: right;
-color: var(--dim);
 }
 .libtabs {
 margin: 4px 0 8px;
@@ -3164,25 +3033,6 @@ min-width: 44px;
 text-align: right;
 opacity: 0.8;
 }
-.blk .blkloop {
-position: absolute;
-top: 6px;
-right: 6px;
-z-index: 2;
-font-style: normal;
-font-size: var(--t-xs);
-font-weight: 800;
-letter-spacing: 0.06em;
-padding: 3px 5px;
-border-radius: 5px;
-border: 1px solid rgba(233, 185, 73, 0.5);
-color: rgba(233, 185, 73, 0.6);
-}
-.blk .blkloop.on {
-background: var(--gold);
-color: var(--deep);
-border-color: var(--gold);
-}
 .wprev.lpv {
 display: flex;
 align-items: center;
@@ -3329,36 +3179,9 @@ background: rgba(233, 185, 73, 0.12);
 outline: 2px solid var(--ink);
 outline-offset: -2px;
 }
-.mbig {
-font-size: 20px !important;
-}
-.minepad {
-width: 100%;
-min-height: 76px;
-margin: 6px 0;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-border: 2px dashed var(--gold);
-color: var(--gold);
-background: transparent;
-}
-.minepad small {
-font-size: var(--t-xs);
-opacity: 0.75;
-text-transform: none;
-letter-spacing: 0;
-}
-.minepad.on {
-background: rgba(233, 185, 73, 0.2);
-}
 #box.minebox .frow button {
 font-size: var(--t-s);
 padding: 0 6px;
-}
-#box.minebox .frow .mbig {
-font-size: 20px !important;
 }
 #box.libbox .libtabs {
 display: flex;
@@ -3430,10 +3253,6 @@ min-width: 0;
 .mtile {
 min-height: 46px;
 }
-.minepad {
-min-height: 58px;
-margin: 4px 0;
-}
 #box.minebox .frow {
 margin-top: 4px;
 }
@@ -3456,9 +3275,6 @@ text-overflow: ellipsis;
 #box.minebox.rowsmode .mtile {
 min-height: 40px;
 }
-#box.minebox.rowsmode .minepad {
-min-height: 46px;
-}
 .minerows button {
 font-size: 11px !important;
 padding: 0 2px !important;
@@ -3477,12 +3293,6 @@ flex-shrink: 0;
 }
 #box.minebox.rowsmode .mtile {
 min-height: 36px;
-}
-#box.minebox.rowsmode .minepad small {
-display: none;
-}
-#box.minebox.rowsmode .minepad {
-min-height: 40px;
 }
 #box.minebox.rowsmode .frow button {
 min-height: 36px;
@@ -3608,15 +3418,6 @@ z-index: 2;
 outline: 2px solid var(--gold);
 outline-offset: -2px;
 }
-#blkPanel .bsopts.bs4,
-#tileEd .bsopts.bs4 {
-grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-#blkPanel .bsopts.bs4 button,
-#tileEd .bsopts.bs4 button {
-font-size: var(--t-xs);
-min-height: 34px;
-}
 #blkPanel .bsopts .bson,
 #tileEd .bsopts .bson {
 border-color: rgba(243, 230, 208, 0.5);
@@ -3665,31 +3466,9 @@ gap: 6px;
 flex: 1;
 min-height: 0;
 }
-#songView .songmix .mixrow {
-display: grid;
-grid-template-columns: 72px 1fr 54px;
-gap: 8px;
-align-items: center;
-min-height: 34px;
-}
-#songView .songmix .mixrow b {
-font-size: 11.5px;
-color: var(--c);
-}
 #songView .songmix input {
 accent-color: var(--c);
 width: 100%;
-}
-#songView .songmix .mixrow button {
-min-height: 30px;
-font-size: var(--t-xs);
-padding: 0;
-}
-#songView .mixh {
-margin: 6px 0 0;
-font-size: var(--t-s);
-letter-spacing: 0.1em;
-color: var(--gold);
 }
 #songView .mstpre button {
 flex: 1;
@@ -4154,41 +3933,6 @@ animation: none;
 white-space: normal !important;
 line-height: 1.1;
 }
-#songView .dgh {
-flex: 1;
-font-size: var(--t-xs);
-opacity: 0.7;
-text-align: left;
-padding-left: 6px;
-}
-#songView .songmix .mixrow {
-min-height: 28px;
-}
-#songView .songmix .mixrow button {
-min-height: 26px;
-}
-#songView .mixrows {
-gap: 3px;
-}
-#songView .mixtri {
-display: grid;
-grid-template-columns: repeat(3, minmax(0, 1fr));
-gap: 8px;
-margin-top: 4px;
-}
-#songView .mixmini {
-display: flex;
-flex-direction: column;
-gap: 2px;
-}
-#songView .mixmini b {
-font-size: var(--t-xs);
-letter-spacing: 0.06em;
-color: var(--gold);
-}
-#songView .mixmini input {
-width: 100%;
-}
 #songView .mstrow {
 min-height: 28px !important;
 }
@@ -4196,34 +3940,10 @@ min-height: 28px !important;
 min-height: 26px !important;
 width: 54px;
 }
-#songView .mixhint {
-font-size: var(--t-xs);
-margin: 2px 0;
-}
 @media (max-height: 700px) {
-#songView .songmix .mixrow {
-min-height: 25px;
-}
-#songView .songmix .mixrow button {
-min-height: 23px;
-}
 #songView .mstpre button {
 min-height: 28px;
 }
-#songView .mixh {
-margin-top: 2px;
-}
-}
-#songView .dgrow {
-display: flex !important;
-align-items: center;
-gap: 8px;
-}
-#songView .dgrow b {
-white-space: nowrap;
-}
-#songView .dgrow button {
-flex: 0 0 54px;
 }
 #box .mtools button {
 padding: 0 3px !important;
@@ -4379,17 +4099,6 @@ padding: 0 2px;
 #box .mtools button {
 padding: 0 3px;
 }
-.bpmpv i {
-opacity: 0.15;
-}
-.bpmpv i.bk {
-opacity: 0.4;
-transition: opacity 0.08s;
-}
-.bpmpv i.bk.hit {
-opacity: 1;
-background: var(--gold);
-}
 #box.keyown .konotes {
 display: grid;
 grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -4511,14 +4220,6 @@ color: var(--deep);
 }
 #box.rhybox .rhygrid button.on .rhyv i.h {
 background: var(--deep);
-}
-#box .mchordb {
-flex: 1.6;
-min-width: 0;
-font-size: var(--t-s);
-letter-spacing: 0.04em;
-padding: 0 4px;
-border-color: rgba(233, 185, 73, 0.5);
 }
 #box.rhybox .rhygrid.rhy3 {
 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5354,42 +5055,11 @@ line-height: 1.15;
 color: var(--deep);
 text-align: center;
 }
-#songView .dgrow button.on {
-background: var(--gold);
-color: var(--floor);
-border-color: var(--gold);
-}
-#songView .dgrow button.mute {
-opacity: 1;
-color: var(--dim);
-border-color: var(--line);
-}
 .mixerbox .mixer {
 display: grid;
 grid-template-columns: 76px repeat(4, minmax(0, 1fr));
 gap: 6px 6px;
 align-items: center;
-}
-.mixerbox .mxh {
-font-size: var(--t-xs);
-font-weight: 700;
-letter-spacing: 0.06em;
-color: var(--dim);
-text-align: center;
-}
-.mixerbox .mxn {
-font-size: var(--t-s);
-letter-spacing: 0.04em;
-color: var(--c);
-border-left: 3px solid var(--c);
-padding-left: 5px;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-.mixerbox .mxn.on {
-background: rgba(243, 230, 208, 0.1);
-border-radius: 0 6px 6px 0;
 }
 .mixerbox input[type='range'] {
 width: 100%;
@@ -6203,12 +5873,6 @@ inset 0 4px 0 var(--c),
 .wcard.wsing b {
 font-size: inherit;
 }
-.wcard.wvmore {
-grid-column: 1 / -1;
-}
-#walk:has(.wvmore.on) .wcard.wvmore {
-grid-column: auto;
-}
 .singbig {
 font-family: var(--display);
 font-size: 64px;
@@ -6789,21 +6453,6 @@ opacity: 0.75;
 font-weight: 800;
 letter-spacing: 0.08em;
 }
-.mxpre {
-display: grid;
-grid-template-columns: repeat(5, minmax(0, 1fr));
-gap: 5px;
-}
-.mxpre button {
-min-height: 36px;
-padding: 0;
-font-size: var(--t-xs);
-}
-.mxpre button.on {
-background: var(--gold);
-color: var(--deep);
-border-color: var(--gold);
-}
 #wstepswrap {
 position: relative;
 flex: 1 1 0;
@@ -7016,18 +6665,8 @@ gap: 8px;
 .minebox .row button {
 flex: 1;
 }
-.mladder button.rootnote {
-border: 3px solid var(--gold);
-}
 .mladder button.chordnote {
 filter: brightness(1.25);
-}
-.mladder button.passingnote {
-opacity: 0.65;
-}
-.mladder button.rootnote {
-border: 3px solid var(--gold) !important;
-color: var(--gold) !important;
 }
 .minebox .row {
 margin: 6px 0;
@@ -7048,18 +6687,6 @@ min-height: 64px;
 .minebox .row {
 border-top: 1px solid #ffffff22;
 padding-top: 6px;
-}
-.energybar {
-height: 10px;
-background: #222;
-border-radius: 5px;
-overflow: hidden;
-margin: 6px 0;
-}
-.energybar i {
-display: block;
-height: 100%;
-background: linear-gradient(90deg, #7c4dff, #ffd54f, #ff5252);
 }
 #blocks .blk {
 justify-content: flex-start;
@@ -7671,11 +7298,6 @@ color: var(--gold);
 #tileEd .bsopts .bschg {
 box-shadow: inset 0 0 0 1px rgba(233, 185, 73, 0.65);
 }
-#tileEd .bsopts.bsfill {
-flex: 1;
-align-content: space-evenly;
-grid-auto-rows: minmax(56px, auto);
-}
 #tileEd .bsmvrow {
 gap: 8px;
 }
@@ -7728,11 +7350,6 @@ letter-spacing: 0.03em;
 }
 #songView .mxpre button.on,
 #songView .mstpre button.on {
-background: rgba(233, 185, 73, 0.1);
-border: 2px solid var(--gold);
-color: var(--gold);
-}
-#songView .dgrow button.on {
 background: rgba(233, 185, 73, 0.1);
 border: 2px solid var(--gold);
 color: var(--gold);
@@ -11287,7 +10904,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.806';
+const VERSION = '1.807';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -21164,18 +20781,6 @@ g.setValueAtTime(1, t);
 g.linearRampToValueAtTime(0.12, t + dur);
 g.setValueAtTime(1, t + dur + 0.004);
 }
-function gateChop(t, dur) {
-if (!M.out) return;
-const g = M.out.gain,
-n = 8,
-s = dur / n;
-g.cancelScheduledValues(t);
-for (let i = 0; i < n; i++) {
-g.setValueAtTime(1, t + i * s);
-g.setValueAtTime(0.06, t + i * s + s * 0.5);
-}
-g.setValueAtTime(1, t + dur + 0.002);
-}
 function washBuild(t, dur) {
 if (!M.roomSend) return;
 const g = M.roomSend.gain,
@@ -22022,7 +21627,6 @@ const BS_DOORS = [
 ['io', 'IN AND OUT', ['build', 'end', 'trans', 'key']],
 ['rep', '🔁 REPEAT', ['rep']]
 ];
-const doorOf = g => BS_DOORS.find(d => d[2].includes(g)) || BS_DOORS[0];
 const BS_GROUPS = [
 [
 'key',
@@ -23690,12 +23294,6 @@ refresh();
 quiet(e);
 }
 }
-const AUD_MOMENTS = [
-['bass', 'THE BASS COMES IN'],
-['hook', 'INTO THE HOOK'],
-['down', 'INTO THE BREAK'],
-['up', 'OUT OF THE BREAK']
-];
 function audAt(m) {
 const F = songOrder(),
 has = (k, p) => packParts(k).includes(p);
@@ -23710,15 +23308,6 @@ if (m === 'up' && a === 5) return i;
 }
 if (m === 'bass') for (let i = 0; i < F.length - 1; i++) if (F[i] !== F[i + 1]) return i;
 return -1;
-}
-const audLabel = (m, l) => (m === 'bass' && packParts(songOrder()[0]).includes('bass') ? 'THE BEAT COMES IN' : l);
-function audPlay(m) {
-const i = audAt(m);
-if (i < 0) {
-toast('This pack has no such moment at this song length');
-return;
-}
-songJump(i, { fromBar: 4, bars: 8 });
 }
 const HM = { on: false, items: [], i: 0, timer: null };
 function packMovesList() {
@@ -45198,7 +44787,6 @@ if (dirty) revPut(REV_KEY, R);
 return R;
 };
 const revSave = R => revPut(REV_KEY, R);
-const revVer = v => Math.round(parseFloat(v || '0') * 1000);
 const revHash = v => {
 const t = JSON.stringify(v) || '';
 let h = 2166136261;
@@ -45221,11 +44809,6 @@ if (!r || !r.r || !r.fp) return false;
 const f = x ? revFp(x) : null;
 return !!f && f !== r.fp;
 };
-const revSlug = s =>
-String(s)
-.toLowerCase()
-.replace(/[^a-z0-9]+/g, '-')
-.replace(/^-|-$/g, '');
 function revQueue() {
 const Q = [];
 REV_PARTS.forEach(p =>
@@ -45920,27 +45503,6 @@ r.dev || ''
 ].join(' | ');
 }).join('\n') +
 '\n'
-);
-}
-function revPlainText() {
-const L = revRows();
-return (
-'REVIEW v' +
-VERSION +
-'\n' +
-L.filter(o => o.r && o.r.r)
-.map(
-o =>
-o.x.name +
-' (' +
-o.x.id +
-'): ' +
-o.r.r +
-(o.r.st ? ' ' + o.r.st + '★' : '') +
-(o.r.c ? ' · ' + o.r.c.replace(/\n/g, ' / ') : '') +
-(o.r.n ? ' · ' + o.r.n : '')
-)
-.join('\n')
 );
 }
 async function revCopy(txt, say) {
@@ -47225,12 +46787,6 @@ return k < 0 ? e : { ...e, tone: HUM_LADDER[Math.max(0, Math.min(HUM_LADDER.leng
 return e.i != null ? { ...e, i: Math.max(0, Math.min(20, e.i + dp)) } : e;
 });
 humPut(p, out);
-}
-function hookFromHum(buf) {
-const pat = humApply('lead', humNotes(buf, 32), 2);
-if (!pat) return 0;
-humPut('lead', pat);
-return pat.slice(0, 32).filter(Boolean).length;
 }
 function humSheet(part, o) {
 o = o || {};
@@ -55371,16 +54927,6 @@ if (!SYN('room')) return false;
 if (S.pocket ? S.pocket.hook[x.bs] : x.on && x.on('lead') && x.t - leadHitT < 6 * x.d && x.t - leadHitT > -x.d)
 return true;
 return S.vox.some(q => q.liveEnd > x.t && (q.liveT ?? 0) <= x.t);
-}
-const SYN_BUSY = new WeakMap();
-function synStabs(P) {
-if (!P || !SYN('room')) return 0;
-if (SYN_BUSY.has(P)) return SYN_BUSY.get(P);
-let n = 0;
-for (let i = 0; i < P.length; i++) if (P[i] && P[i].stab) n++;
-const r = n / Math.max(1, P.length / 16);
-SYN_BUSY.set(P, r);
-return r;
 }
 let LVL_OFF = false;
 const LVL_NAMES = ['A', 'B', 'C', 'D'],
@@ -63836,11 +63382,6 @@ setKn(p, 'db', db);
 applySounds();
 }
 saveSoon();
-}
-function mixShow(nm, name, v) {
-nm.textContent = (v > 0 ? '+' : '') + v + ' dB';
-clearTimeout(nm._t);
-nm._t = setTimeout(() => (nm.textContent = name), 1200);
 }
 function mixerSheet(focus) {
 if (focus !== undefined) MXB.open = focus || null;

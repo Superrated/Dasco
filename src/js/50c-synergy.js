@@ -24,17 +24,6 @@ function synMelody(x) {
     return true;
   return S.vox.some(q => q.liveEnd > x.t && (q.liveT ?? 0) <= x.t);
 }
-/* how many stabs a chord pattern plays per bar (cached per pattern) */
-const SYN_BUSY = new WeakMap();
-function synStabs(P) {
-  if (!P || !SYN('room')) return 0;
-  if (SYN_BUSY.has(P)) return SYN_BUSY.get(P);
-  let n = 0;
-  for (let i = 0; i < P.length; i++) if (P[i] && P[i].stab) n++;
-  const r = n / Math.max(1, P.length / 16);
-  SYN_BUSY.set(P, r);
-  return r;
-}
 /* v1.751 ENGINE CONFLICTS 7: BAND_DYN is deleted. The table was defined here and read
    nowhere — the band's section dynamics have exactly one owner, synGain below (SEC_E
    through SYN_ARC, clamped), and the drums have DRUM_DYN in 40-audio.js. Two comments

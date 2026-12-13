@@ -522,13 +522,6 @@ function humMove(p, dt, dp) {
     });
   humPut(p, out);
 }
-/* old name, kept for the tests and anything that still calls it: a 2-bar hook from one recording */
-function hookFromHum(buf) {
-  const pat = humApply('lead', humNotes(buf, 32), 2);
-  if (!pat) return 0;
-  humPut('lead', pat);
-  return pat.slice(0, 32).filter(Boolean).length;
-}
 function humSheet(part, o) {
   o = o || {};
   const p = part === 'bass' ? 'bass' : 'lead',

@@ -1582,19 +1582,6 @@ function powerDown(t, dur) {
   g.linearRampToValueAtTime(0.12, t + dur);
   g.setValueAtTime(1, t + dur + 0.004);
 }
-/* stutter: the whole mix chopped in 32nds on the last beat */
-function gateChop(t, dur) {
-  if (!M.out) return;
-  const g = M.out.gain,
-    n = 8,
-    s = dur / n;
-  g.cancelScheduledValues(t);
-  for (let i = 0; i < n; i++) {
-    g.setValueAtTime(1, t + i * s);
-    g.setValueAtTime(0.06, t + i * s + s * 0.5);
-  }
-  g.setValueAtTime(1, t + dur + 0.002);
-}
 /* reverb swell: the room send rises over the build and falls back on the drop */
 function washBuild(t, dur) {
   if (!M.roomSend) return;

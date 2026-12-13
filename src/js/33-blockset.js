@@ -20,7 +20,6 @@ const BS_DOORS = [
   ['io', 'IN AND OUT', ['build', 'end', 'trans', 'key']],
   ['rep', '🔁 REPEAT', ['rep']]
 ];
-const doorOf = g => BS_DOORS.find(d => d[2].includes(g)) || BS_DOORS[0];
 const BS_GROUPS = [
   [
     'key',
