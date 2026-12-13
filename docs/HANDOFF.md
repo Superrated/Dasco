@@ -167,6 +167,19 @@ the same round of work.
 
 ## Standing rules that are not in CLAUDE.md
 
+- **The MIDI corpus is not a source for feel (Wim, 2026-12-13).** No
+  timing, swing, grid-lock, velocity or ghost-note targets from the
+  corpus: fan transcriptions are quantised and their velocities are flat,
+  so they describe MIDI files, not records. Feel comes from Wim's ears.
+- **Corpus hook numbers are under review (2026-12-13).** The hook/lead
+  targets (≈2.3 notes/bar, ~54% rest bars, beat/offbeat grid) came from
+  a lead-track heuristic (GM program / track name / register) on files
+  whose vocal lines are often missing or merged — the "lead" may often
+  be the sung melody, not an instrument riff. Check pending: per admitted
+  file, which track was picked as lead and whether it is a vocal/melody
+  or an instrumental riff/arp; then re-measure on the riff files only.
+  Do not tighten hook density or rest rules from the corpus until then.
+
 - **Never renumber or remove library entries** (patterns, sounds,
   chords); saved grooves must keep playing. Retire things through the
   `*_SKIP` lists instead.
