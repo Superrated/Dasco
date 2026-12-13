@@ -2097,6 +2097,13 @@ const HOOK_NEW = HOOK_LIB.length - HOOK_OLD;
 function hookOf(sp) {
   if (!sp || sp.hook == null) return null;
   if (sp.hookN) {
+    /* v1.797 fault-check F1: a spec whose number and name AGREE plays that exact
+       card — duplicate names (ECHO CALL, IN THE GAPS) made name-first lookup
+       silently substitute the first card of the name, so the second card was
+       unreachable when dealt. Name search stays as the fallback for specs
+       whose number no longer points at a card of that name (old saves). */
+    const byNum = HOOK_LIB[sp.hook];
+    if (byNum && byNum.n === sp.hookN && !byNum.del) return byNum;
     const h = HOOK_LIB.find(x => x.n === sp.hookN && !x.del);
     if (h) return h;
   }

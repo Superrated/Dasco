@@ -2058,6 +2058,13 @@ let CF2_OLD = false;
    derived live at playback as before the materialisation; false = they materialise a
    pattern at deal time and go through SHAPE like every other hook. */
 let SHADOW_OLD = false;
+/* v1.797 FAULT-CHECK F2 A/B flag (TONIGHT, reset by tnResetAB): true = a lead note
+   held across a chord change rings on at its written pitch, as before; false = the
+   ringing continuation is re-voiced to the new chord at the boundary, the rescue
+   keys/strings already had via ciSegs (PLAY.lead in 50-sequencer.js). Shipped
+   default is the rescue (false): the held rub is a proven defect (GOSPEL PUSH's
+   changeover hold, fault check 2026-12-13); the OLD side stays until Wim rates. */
+let HOLD_OLD = false;
 /* v1.762+ CONFLICTS 21 A/B flag (TONIGHT, reset by tnResetAB): true = the pre-merge
    fill accounting (packPlan rolls fillRate, then lvlPlan rolls its share on what
    survives); false = one merged roll in lvlPlan. Never set outside the TONIGHT sheet. */

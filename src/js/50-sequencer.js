@@ -1936,7 +1936,49 @@ const PLAY = {
         /* v1.321 the band steps aside: chords and guitar that hit together with a hook note play a little softer (hookHitAt) */
         HOOK_HITS.push(t + x.sw);
         if (HOOK_HITS.length > 48) HOOK_HITS.splice(0, 16);
-        leadNote(t + x.f('lead') + x.sw, mm, len * ll, sl || (lg && !(o && o.nodbl)), o);
+        /* v1.797 FAULT-CHECK F2: a lead note held across a chord change used to ring on
+           at its written pitch even when that pitch rubs the new chord (GOSPEL PUSH's
+           changeover hold) — keys/strings were rescued by ciSegs segmentation, the
+           lead never was. Now the same rule: segment the hold at chord boundaries
+           (ciSegs) and re-voice only the segments whose pitch rubs the chord they
+           ring into, to the nearest chord tone. Shadow notes (o.shd) are final
+           pitches and stay exempt, like the rub drop above. HOLD_OLD (TODAY)
+           restores the old single-note ring. */
+        let heldSegs = null;
+        if (!HOLD_OLD && !(o && o.shd)) {
+          const steps = Math.round((len * ll) / x.d);
+          if (steps >= 2) {
+            const segs = ciSegs(x, steps);
+            if (segs.some(sg => sg[2] !== segs[0][2])) {
+              const plan = segs.map(([off, n, ci]) => {
+                let m2 = mm;
+                if (ci !== segs[0][2] && rubsOn(mm, ci)) {
+                  const ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12),
+                    pc = ((Math.round(mm) % 12) + 12) % 12;
+                  for (const dm of [-1, 1, -2, 2]) {
+                    if (ct.includes((pc + dm + 12) % 12) && !rubsOn(mm + dm, ci)) {
+                      m2 = mm + dm;
+                      break;
+                    }
+                  }
+                }
+                return [off, n, m2];
+              });
+              if (plan.some(p => p[2] !== mm)) heldSegs = { plan, steps };
+            }
+          }
+        }
+        if (heldSegs) {
+          heldSegs.plan.forEach(([off, n, m2], j) =>
+            leadNote(
+              t + x.f('lead') + x.sw + off * x.d,
+              m2,
+              (len * ll * n) / heldSegs.steps,
+              j === 0 ? sl || (lg && !(o && o.nodbl)) : 0,
+              o
+            )
+          );
+        } else leadNote(t + x.f('lead') + x.sw, mm, len * ll, sl || (lg && !(o && o.nodbl)), o);
         /* HARMONY: in the last PEAK the long hook notes get a quiet second voice a third above, from the scale */ if (
           x.b &&
           x.b.hookDev === 'harm' &&

@@ -619,6 +619,21 @@ const TODAY = [
     sides: [true, false],
     seed: 4504,
     pack: 'modern'
+  },
+  /* v1.797 FAULT-CHECK F2: the lead never had the held-note rescue keys/strings
+     got via ciSegs — a hook note held across a chord change rang on at its written
+     pitch even when it rubbed the new chord (GOSPEL PUSH's bar-1 hold into bar
+     2, heard and proven in the 2026-12-13 fault check). The rescue ships as the
+     default; this item keeps the old ring on the OLD side until Wim rates it. */
+  {
+    id: 'hold-gospel',
+    g: 'HOOK HOLDS',
+    t: 'HELD INTO THE CHANGE · GOSPEL PUSH',
+    q: 'The hook\u2019s last note of bar 1 hangs over into bar 2\u2019s chord and rubs against it. One side lets it ring exactly as written; the other moves just the ringing tail onto the new chord, the way the keys already do. Which sounds right?',
+    kind: 'hold',
+    sides: [true, false],
+    seed: 4601,
+    pack: 'philly'
   }
   /* v1.786: the nine v1.783 fix-* items (fix-fm .. fix-tri) left the queue — Wim judged them in
      blind A/B on 2026-12-13, v1.785 applied the verdicts and v1.786 baked the values into the
@@ -697,7 +712,8 @@ const TN_SIDE = {
   fit: v => (v ? 'FIT GENTLE' : 'AS WRITTEN'),
   grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
   grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
-  pend: v => (v ? 'MERGED' : 'OLD STACK')
+  pend: v => (v ? 'MERGED' : 'OLD STACK'),
+  hold: v => (v ? 'RESCUED' : 'AS WRITTEN')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -770,6 +786,7 @@ function tnResetAB() {
   brassApply(false);
   APPR_OFF = false;
   SHADOW_OLD = false;
+  HOLD_OLD = false; /* v1.797: the shipped default is the held-note rescue */
   FILLACC_OLD = false;
   PEND_OLD = true; /* the merge's shipped state IS the old stack, until Wim rates it */
   PROG_TASTE = null;
@@ -906,6 +923,10 @@ function tnSetup(x) {
     PEND_OLD = !x.sides[TN && TN.side ? TN.side : 0];
     S.hookAns = !!x.chip;
   }
+  if (x.kind === 'hold')
+    /* v1.797 FAULT-CHECK F2: playback-time A/B — the side's flag only has to be
+       right while the groove plays (PLAY.lead reads HOLD_OLD per note) */
+    HOLD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
@@ -1011,6 +1032,26 @@ function tnSetup(x) {
          groove — with SHADOW_OLD set above, GEN.lead either materialises it into a
          pattern (ONE PATH) or leaves the riff the old live derivation plays from */
       const hi = HOOK_LIB.findIndex(h => h.shadow === x.shk && !h.del && !h.own);
+      if (hi >= 0) {
+        const H = HOOK_LIB[hi];
+        applyCard({
+          p: 'lead',
+          rs: 12345,
+          dens: 0.45,
+          snd: (SOUNDS.lead.find(s2 => !WARM_SND.includes(s2[0])) || SOUNDS.lead[0])[0],
+          f: { kind: 'riff', hook: hi, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+          title: H.n,
+          tags: H.tags || [],
+          sub: ''
+        });
+      }
+    }
+    if (x.kind === 'hold') {
+      /* v1.797 FAULT-CHECK F2: the judged thing is one written hold — GOSPEL PUSH's
+         last note of bar 1 rings into bar 2's chord. Pin that card on the dealt
+         groove (the shadow kind's applyCard route); the side's HOLD_OLD, set in
+         tnPrepAB, is the only difference between the sides. */
+      const hi = HOOK_LIB.findIndex(h => h.n === 'GOSPEL PUSH' && !h.del);
       if (hi >= 0) {
         const H = HOOK_LIB[hi];
         applyCard({
@@ -1272,6 +1313,11 @@ function tnApply(x, side) {
     if (x.loop8) S.loop8 = true;
     dropCache('lead');
     regenKeep('lead');
+  } else if (x.kind === 'hold') {
+    /* v1.797 FAULT-CHECK F2: PLAY.lead reads HOLD_OLD per note, so the side
+       switches live on the playing groove — the patterns are identical on both
+       sides, only the ringing tail's pitch at a chord boundary differs */
+    HOLD_OLD = !v;
   } else if (x.kind === 'solens') {
     /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
        on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */

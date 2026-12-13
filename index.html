@@ -11287,7 +11287,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.805';
+const VERSION = '1.806';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -14687,6 +14687,8 @@ const HOOK_NEW = HOOK_LIB.length - HOOK_OLD;
 function hookOf(sp) {
 if (!sp || sp.hook == null) return null;
 if (sp.hookN) {
+const byNum = HOOK_LIB[sp.hook];
+if (byNum && byNum.n === sp.hookN && !byNum.del) return byNum;
 const h = HOOK_LIB.find(x => x.n === sp.hookN && !x.del);
 if (h) return h;
 }
@@ -44193,6 +44195,7 @@ fill: 'tom'
 };
 let CF2_OLD = false;
 let SHADOW_OLD = false;
+let HOLD_OLD = false;
 let FILLACC_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
@@ -47906,6 +47909,16 @@ need: 'bar8',
 sides: [true, false],
 seed: 4504,
 pack: 'modern'
+},
+{
+id: 'hold-gospel',
+g: 'HOOK HOLDS',
+t: 'HELD INTO THE CHANGE · GOSPEL PUSH',
+q: 'The hook\u2019s last note of bar 1 hangs over into bar 2\u2019s chord and rubs against it. One side lets it ring exactly as written; the other moves just the ringing tail onto the new chord, the way the keys already do. Which sounds right?',
+kind: 'hold',
+sides: [true, false],
+seed: 4601,
+pack: 'philly'
 }
 ];
 const TN3_OLD = {
@@ -47973,7 +47986,8 @@ solens: v => (v ? 'LESS WASH' : 'OLD WASH'),
 fit: v => (v ? 'FIT GENTLE' : 'AS WRITTEN'),
 grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
 grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
-pend: v => (v ? 'MERGED' : 'OLD STACK')
+pend: v => (v ? 'MERGED' : 'OLD STACK'),
+hold: v => (v ? 'RESCUED' : 'AS WRITTEN')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -48025,6 +48039,7 @@ BRASS_OLD = false;
 brassApply(false);
 APPR_OFF = false;
 SHADOW_OLD = false;
+HOLD_OLD = false;  
 FILLACC_OLD = false;
 PEND_OLD = true;  
 PROG_TASTE = null;
@@ -48115,6 +48130,8 @@ if (x.kind === 'pend') {
 PEND_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 S.hookAns = !!x.chip;
 }
+if (x.kind === 'hold')
+HOLD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'lines') APPR_OFF = true;  
 const cacheKey =
 x.id +
@@ -48197,6 +48214,22 @@ regen('hstr');
 }
 if (x.kind === 'shadow') {
 const hi = HOOK_LIB.findIndex(h => h.shadow === x.shk && !h.del && !h.own);
+if (hi >= 0) {
+const H = HOOK_LIB[hi];
+applyCard({
+p: 'lead',
+rs: 12345,
+dens: 0.45,
+snd: (SOUNDS.lead.find(s2 => !WARM_SND.includes(s2[0])) || SOUNDS.lead[0])[0],
+f: { kind: 'riff', hook: hi, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+title: H.n,
+tags: H.tags || [],
+sub: ''
+});
+}
+}
+if (x.kind === 'hold') {
+const hi = HOOK_LIB.findIndex(h => h.n === 'GOSPEL PUSH' && !h.del);
 if (hi >= 0) {
 const H = HOOK_LIB[hi];
 applyCard({
@@ -48407,6 +48440,8 @@ PEND_OLD = !v;
 if (x.loop8) S.loop8 = true;
 dropCache('lead');
 regenKeep('lead');
+} else if (x.kind === 'hold') {
+HOLD_OLD = !v;
 } else if (x.kind === 'solens') {
 SOLENS_OLD = !v;
 if (typeof miCfg === 'function') miCfg();
@@ -53818,7 +53853,41 @@ break;
 }
 HOOK_HITS.push(t + x.sw);
 if (HOOK_HITS.length > 48) HOOK_HITS.splice(0, 16);
-leadNote(t + x.f('lead') + x.sw, mm, len * ll, sl || (lg && !(o && o.nodbl)), o);
+let heldSegs = null;
+if (!HOLD_OLD && !(o && o.shd)) {
+const steps = Math.round((len * ll) / x.d);
+if (steps >= 2) {
+const segs = ciSegs(x, steps);
+if (segs.some(sg => sg[2] !== segs[0][2])) {
+const plan = segs.map(([off, n, ci]) => {
+let m2 = mm;
+if (ci !== segs[0][2] && rubsOn(mm, ci)) {
+const ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12),
+pc = ((Math.round(mm) % 12) + 12) % 12;
+for (const dm of [-1, 1, -2, 2]) {
+if (ct.includes((pc + dm + 12) % 12) && !rubsOn(mm + dm, ci)) {
+m2 = mm + dm;
+break;
+}
+}
+}
+return [off, n, m2];
+});
+if (plan.some(p => p[2] !== mm)) heldSegs = { plan, steps };
+}
+}
+}
+if (heldSegs) {
+heldSegs.plan.forEach(([off, n, m2], j) =>
+leadNote(
+t + x.f('lead') + x.sw + off * x.d,
+m2,
+(len * ll * n) / heldSegs.steps,
+j === 0 ? sl || (lg && !(o && o.nodbl)) : 0,
+o
+)
+);
+} else leadNote(t + x.f('lead') + x.sw, mm, len * ll, sl || (lg && !(o && o.nodbl)), o);
 if (
 x.b &&
 x.b.hookDev === 'harm' &&
