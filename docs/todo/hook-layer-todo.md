@@ -1,0 +1,33 @@
+# Hook layer to-do
+
+## Phase 1 badly located
+- [x] Shadow octave visible/plain label (BASS SHADOW cards)
+- [x] Echo/octave consistent editor/tweak
+- [x] Cards show sound fit (sound sublabel)
+- [x] Hum consistent
+
+## Phase 2 quality (no new cards for now)
+- [ ] Sound brightness/level audit
+- [ ] Rhythmic/shadow dealer weight
+- [x] Sounding-aware dealer shipped v1.732/v1.733 (gap terms kept; RENDER 50 v1.731 clash 3.43->3.12, hook rub 7.71->6.09)
+- [x] FIT TO BASS v1.738 (OFF/GENTLE/TIGHT, SPREAD tight-only): tailor written hook card to bassline, corpus-informed, user amount/undo/edit
+- [x] Generated hook v1.738 GROWN card grown from bassline, corpus-informed density/rests/grid/register
+- [ ] Bass-gap interlock (gap terms kept for now; corpus says records lock to grid, not gaps)
+- [x] Batch 2 v1.738 + LOOP 4/8 8-bar phrase hook space + honest deals (Wim via review chat 2026-12-12): role quota per deal (>=1 MELODY/LINE, <=1 ARP, <=2 stab/call), presence guarantee 4+ -> 2+/bar, density reward removed, rest bars allowed (bar 2/4 empty), perc family quota, preview row labels shown. Gap terms stay. RENDER 50 before/after, clash not worse, density/rest toward corpus. One grouped push with prototype outcome.
+
+- [x] Arp flavours by world + MAGNET + ladder SPREAD v1.739 (GROWN re-tap line/arp/answer, straight gesture vs italo/cosmic/house fuller; FIT arp transform; ladder 3-4st, octave TIGHT only; MAGNET thin FIT+LOOP8; RENDER50 clash 3.38->3.25, hook 3.79->3.13/bar, rub 7.35->6.31)
+
+## Phase 3 verify
+- [x] Browser editor test PASS
+- [ ] Groove rating
+- [ ] TONIGHT listening queue v1.740 (MENU › DEV › 🌙 TONIGHT, 16 items: FIT/GROWN/LOOP8/ladder/FOLLOW/COLOUR/fresh deals, live side switch, stars+comment, COPY RESULTS) — awaiting Wim's ears tonight; paste results back
+- [x] ENGINE CONFLICTS v1.751 (2026-12-12): dealer/FIT/GROWN one direction (land ON bass onsets; gap payments removed ×3, landFit in the pool, bar-4 landing kept); FIT proposes in FOLLOW's pitch space (commutes under SNAP); FIT groove B fitted from its own base; presence guarantee is invariant (rest bars first, dealQuotaFix presence-aware, repair last — 100/100 deals in test)
+- [x] TONIGHT ear verdicts folded in v1.752 (2026-12-12): GROWN thinned toward records (line 3-4-note motifs, rest bar >half the time, ~8-12 notes/4 bars; arp caps 9/5 per bar) — density was the failure; FIT GENTLE keeps the line (only held rubbing notes move, no step shifts, ladder 3-4 st only; ear-confirmed 4★ "sounds the same hook", GENTLE is the FIT identity, TIGHT never a default — verified nothing sets TIGHT but the button); GROWN LINE peak note de-accented (4★, top note was too forward); GROWN ARP low end folded up an octave out of the bass's register (4★, was muddy)
+- [ ] TONIGHT part 2 CHORDS & PACKS v1.742 (10 more items, 26 total: shuttle vs journey, PHILLY FALL/GOSPEL PULL, HOUSE/DORIAN HOLD, BOOGIE THIRTEEN/TRIAD, FIFTHS HOME/HALF-DIM, slash bass, pack break/intro/outro, HEAR THE MOVES; append-only ids, old ratings survive) — awaiting Wim's ears tonight
+
+## Listening tests
+- [x] TODAY unification shipped v1.763 (2026-12-13): TONIGHT TWO (25 items) + TONIGHT 3 basslines (4) + chords-taste (4, landed here) = one 33-item TODAY sheet; ratings migrated from dd_tonight/dd_tonight3 into dd_today (legacy stores kept as backup); future sound-changing batches append items to TODAY only
+- [x] brass-fix listening item restored v1.765 (2026-12-13, remote verified): lost in the v1.763 three-lane interleave (TODAY unification overwrote the queue; its retune + BRASS_OLD had shipped intact), re-appended verbatim (seed 4108, philly, hornens) with its harness pieces; queue 36 after union over Impro-Visor part 2's percw/strw items (v1.764)
+- [ ] Wim's ear judgements on the 36 TODAY items pending (incl 2 xform, 3 strings, 4 chords, 4 bassline groups, brass-fix)
+- [x] FIT/GROWN second-take TODAY items shipped v1.770 (2026-12-13, remote verified): fit-gentle-2, grown-line-2, grown-arp-2, fit-grown appended after the v1.769 verdicts rebuild (queue 27 -> 31, append-only); new kinds fit/grown/grownfit, pats built per setup in TN_HF from fitToBassPat/grownEv (seeded r), drums+bass+hook beds, tnResetAB clears the stash; tests today_listening_sheet + today_ratings_migration PASS (incl. second-open stability for the 4 new items). Measured deviation from the spec: at the spec seeds the fit sides were byte-identical (4220 deals a SHADOW hook FIT cannot move; 4223's grown line never rubs), so tnSetup re-deals those two items (seed + k*999, the sparse-hook remedy) until FIT GENTLE audibly touches the judged hook — fit-gentle-2 lands on the k=1 groove, fit-grown on k=4
+- [ ] Wim's ear judgements on the 4 new FIT/GROWN TODAY items pending (in the 31-item queue)

@@ -49,6 +49,15 @@ re-proposes something already decided.
   single document that lives in Wim's workspace — deliberately not in
   this public repo.
 
+## Working to-do lists
+
+Per-layer to-do lists live in `docs/todo/` — one per layer (bass,
+chords, drums, guitar, hook, mix, perc, strings, vocals) plus the song
+mode list. Standing rule: **the relevant list gets updated after every
+push** — mark what shipped, add what you found. These files mirror the
+lists in Wim's workspace; whoever changes one side updates the other in
+the same round of work.
+
 ## Parked or decided — do not re-propose or redo
 
 - **Brute-force study** (combination hunting over thousands of deals):

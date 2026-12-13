@@ -1,0 +1,20 @@
+# Bass layer to-do (to 9/10)
+
+## Phase 1 inconsistent / weirdly placed
+- [x] FOLLOWS / ANSWERS HOOK plain labels (v1.693)
+- [x] PUMP meaning clear (DUCK UNDER KICK v1.694)
+- [x] Echo default visible (ECHO slider shows sequencer/deep)
+- [x] Hum one place (editor + tweak both HUM)
+- [x] Style vs sound vs line naming clear (FIX NOTES v1.696)
+
+## Phase 2 quality
+- [ ] More funky written lines (paused: no new cards for now, Wim 2026-12-12)
+- [x] Ghost/approach visual in editor (→ approach, velocity labels)
+- [x] Sound rotation anti-samey (dealer concentration caps)
+- [x] Corpus bass batch (v1.754, from BASS-ANALYSIS.md): 11 worst cards rewritten in place (funk 2, italo 0, one 2, dub 4/5, after 3, bounce 1/3, offbeat 11, chic 6, moog 0), italo/bounce density ceiling in parseBass, world-gated dealer (BASS_WORLD + jump-rate line bias), generated bar-end approaches in the sequencer, LOOP 8 bar-8 ending from the card's own approach. RENDER 50: clash 3.21% → ~3.2-3.7%, worst groove 16.6% → ~9-11%, jumps 1.21 → ~1.14/bar overall (italo style on target: 4.65 jumps at 8.9 notes/bar; moog 1.30 → 0.77, bounce 1.25 → 0.50, dub 0.88 → 0.06). NOTE: the first push of this batch (labelled v1.751) silently landed only 2 of 10 files; v1.754 is the verified repair — check the version label in the app reads 1.754 before judging.
+- [ ] Octave jumps 0.6-0.8/bar overall (analysis target) NOT reached: needs the rest of the octave/moog deck lines rewritten (beyond the 11 approved) — Wim's call whether to open that batch.
+
+## Phase 3 verify
+- [x] Browser test editor (v1.695 hint/magic fix)
+- [ ] Groove render / rating
+- [ ] TONIGHT rating pending (Wim): BASS items wgate-philly (world vote on/off), appr-bass (generated approaches on/off), bar8-ending (LOOP 8 ending) — flags WGATE_OFF/APPR_OFF/BAR8_OLD stay until rated, then the old paths can come out.
