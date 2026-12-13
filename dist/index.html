@@ -10900,7 +10900,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.790';
+const VERSION = '1.791';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -37826,6 +37826,11 @@ return v < 0.2 ? 'dark' : v < 0.45 ? 'warm' : v < 0.7 ? 'bright' : 'open';
 }
 );
 if (kpg === 'sound') {
+if (p === 'perc') {
+const T = [];
+sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
+return T.filter(k => k.l === 'PITCH' || k.l === 'WIDTH');
+}
 filt();
 sndKnobs(p, add);
 const i = K.findIndex(
@@ -38225,7 +38230,7 @@ v => (v < 0.03 ? 'off' : v < 0.4 ? 'a touch' : v < 0.7 ? 'sequencer' : 'deep')
 );
 else
 add(
-'SPACE',
+p === 'drums' ? 'PLATE' : 'SPACE',
 () => spaceOf(p),
 v => {
 S.pspace[p] = v;
@@ -39111,7 +39116,7 @@ const t = el('div', 'seg smptabs ktabs'),
 cur = (S.kPg || {})[p] || 'notes';
 [
 ['notes', 'NOTES'],
-...(SND_SHAPE[p] ? [['sound', 'SOUND']] : []),
+...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SOUND']] : []),
 ...(p === 'keys' && keysMoves() ? [['move', 'MOVE']] : []),
 ['mix', 'MIX']
 ].forEach(([k, l]) => {
