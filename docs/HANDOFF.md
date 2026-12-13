@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.786 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.787 on main** (2026-12-13). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -57,6 +57,15 @@ re-proposes something already decided.
   `fix-*` items left the TODAY queue (50 → 41; their dd_today ratings
   stay). Checked identical at load: all 61 HOOK2 patches, TRIM, worklet
   LEADP, hsReg, DEAL_BAN.
+- **v1.787 — hook rules undone + seeded-deal determinism** (Claude's
+  branch, finished by Knipoog — see the handover section below): the
+  four corpus-only hook rules are undone behind `HOOKCORP_OLD`
+  (rest-bar stamp, grid-lock bias, presence floor back to 4+/bar,
+  density reward back), `cf-hook-rest` left the TODAY queue (41 → 40),
+  and TODAY/seeded deals are reproducible (playback humanize runs on
+  `NATIVE_RANDOM`; `dealNotes` canonicalises `S.strLift`/`gtrLast`).
+  No single-groove TODAY item: the undo is a deal-time change across
+  deals, and the old rules stay reachable via `HOOKCORP_OLD`.
 
 ## In flight / next up — do not duplicate
 
@@ -70,11 +79,10 @@ re-proposes something already decided.
   page-load randomness in the deal; even two runs of the same harness
   disagree), and Wim is unsure how useful the study is. Nothing appended.
 
-## Claude → Muse handover (2026-12-13, 15:55)
+## Claude → Muse handover (2026-12-13, 15:55) — TAKEN OVER AND FINISHED by Knipoog (v1.787)
 
-**Unfinished work, on a branch, NOT on main:**
-`claude/v1.787-hook-rules-determinism` (one commit over a163fc3, built as
-1.787). Take it over, finish, renumber at merge.
+**Status: finished and merged as v1.787.** Knipoog took the branch over,
+diagnosed the one failing test, and shipped it. What landed:
 
 1. **Four corpus-only hook rules undone** (Wim's decision), behind one
    flag `HOOKCORP_OLD` in 47-groove.js (true = the old rules): the
@@ -93,9 +101,38 @@ re-proposes something already decided.
    both). Result: all 40 TODAY items deal byte-identical grooves across
    fresh pages (3 runs). Note: this also changes the RENDER 50 / test
    deals wherever playback was running during a deal.
-3. **Open on the branch:** `engine_conflicts2_fixed` fails ("FOLLOW OFF
-   rewrote the written note: 49") — not yet diagnosed (new hook rules vs
-   the determinism fix vs a test assumption). Ten covering tests pass.
+3. **`engine_conflicts2_fixed` — diagnosed: a test assumption, not an
+   engine bug.** The check hard-coded the written `{mo:-10}` note as 50,
+   but that note is built with `snap()` against the current `SCALE`, and
+   the block's `newLoop()` deals a random scale: in phrygian (5% weight)
+   D is not a scale note, so the written note itself is 49 and the check
+   failed at random. Proven on the branch and on pristine main v1.786
+   alike (40 fresh pages each: phrygian 1/40 → newNote 49, snap(50)=49;
+   every other scale → 50). Neither the hook rules nor the determinism
+   fix touches this path — FOLLOW OFF's bypass passes the snapped note
+   through unchanged. Fix is in the test only: it now pins aeolian
+   (`S.scale='aeolian'; applyScale()`); 10/10 runs pass, and all 11
+   covering tests pass (walk_all_steps, card_pass_deals_and_old_numbers,
+   corpus_fix_batch, parts_fit_together, hook_space_fit_grown,
+   today_listening_sheet, phrase_end_single_owner,
+   today_ratings_migration, dub_growl_deal_is_canonical,
+   engine_conflicts_fixed, engine_conflicts2_fixed). (One intermittent
+   flake seen while verifying: `hook_space_fit_grown`'s perc-family
+   quota failed once in 17 branch runs — and once in 16 runs on pristine
+   main. The quota is a deal-time bias that pass 2 and the wild-card
+   fallback deliberately relax, not a hard invariant; pre-existing, not
+   a v1.787 regression.)
+   **RENDER 50 (Node, pinned, v1.786 → v1.787):** the determinism claim
+   is verified — draw counts diverge from groove 1, only 5/50 grooves
+   deal identical cards and 0/50 identical note plans, because plan-time
+   humanize no longer eats the seeded stream and the hook rules change
+   lead dealing directly. So this render is a different deal set, not an
+   A/B: hook density 3.17 → 5.64 notes/bar (the intended undo), hook
+   rest share 0.085 → 0.050, clash mean 3.27 → 4.28 with the tail
+   slightly better (p90 9.18 → 8.33, max 19.62 → 15.90, grooves >8%
+   6 → 7), held 1.23 → 1.27, hook presence 1.00 both sides. Nothing
+   broke; "better" is Wim's ears, not this net. TODAY queue 41 → 40
+   (`cf-hook-rest` removed, decided).
 
 **Findings from today (rationale):**
 - Wim rated the nine fix-* items + levels-peak-b in chat (blind A/B,
@@ -167,8 +204,8 @@ pushes; whoever ships updates this handoff and the relevant
 
 ## The TODAY queue is the gate
 
-- 41 items sit in the TODAY sheet on main (the nine `fix-*` items left
-  in v1.786). **Rated in chat on 2026-12-13** (not in the
+- 40 items sit in the TODAY sheet on main (the nine `fix-*` items left
+  in v1.786; `cf-hook-rest` left in v1.787, decided by Wim). **Rated in chat on 2026-12-13** (not in the
   app, so the in-app sheet still shows them unrated): all nine `fix-*`
   (applied in v1.785) and `levels-peak-b` (barely audible difference;
   the groove itself was bad — a chromatic F9-Fm9-C9-G9 progression, a

@@ -10908,7 +10908,8 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.786';
+const NATIVE_RANDOM = Math.random;
+const VERSION = '1.787';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -41938,6 +41939,8 @@ if (!pat || !pat.length) return out;
 const slots = S.slots && S.slots.length ? S.slots : [0];
 const keepSpec = cand && S.players[p] ? S.players[p].spec : undefined;
 if (cand && S.players[p]) S.players[p].spec = cand.f;
+const keepGtr = typeof gtrLast !== 'undefined' ? gtrLast : null;
+if (typeof gtrLast !== 'undefined') gtrLast = null;
 try {
 for (let s = 0; s < 64; s++) {
 const e = pat[s % pat.length];
@@ -41957,16 +41960,14 @@ n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)];
 }
 } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
 else if (p === 'hstr') {
-if (e.t === 'line') n = [hsPitch(e, ci, ci)];
-else if (e.t === 'swell') n = strSwellNotes(ci);
-else if (e.t) {
 const lift = S.strLift;
 S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
 try {
-n = strLane(strNotes(ci, kn('hstr', 'width', 0.3)));
+if (e.t === 'line') n = [hsPitch(e, ci, ci)];
+else if (e.t === 'swell') n = strSwellNotes(ci);
+else if (e.t) n = strLane(strNotes(ci, kn('hstr', 'width', 0.3)));
 } finally {
 S.strLift = lift;
-}
 }
 } else if (p === 'bass') {
 const nci = slots[(Math.floor(s / 16) + 1) % slots.length] ?? ci,
@@ -41993,6 +41994,7 @@ out.push(n.filter(m => Number.isFinite(m)));
 }
 } finally {
 if (cand && S.players[p]) S.players[p].spec = keepSpec;
+if (typeof gtrLast !== 'undefined') gtrLast = keepGtr;  
 }
 return out;
 }
@@ -42266,6 +42268,11 @@ quiet(e);
 }
 }
 if (c.p === 'lead') {
+if (!HOOKCORP_OLD) {
+const mine = pat && pat.length ? onsets(pat).size / (pat.length / 16) : 0;
+x += 0.1 * Math.min(mine, 6);
+if (mine < 3) x -= 0.25 * (3 - mine);
+}
 if (reached('bass') && pl.bass.pat) {
 const bOn = onsets(pl.bass.pat),
 myOn = [...onsets(pat)];
@@ -42459,6 +42466,7 @@ chank: { wah: -0.3, env: -0.3, phase: 0.3 },
 keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
 };
 let REST_OFF = false;
+var HOOKCORP_OLD = false;  
 const REST_P = {
 live: [0.88, 0.62, 0.45],
 boogie: [0.92, 0.7, 0.5],
@@ -42499,7 +42507,7 @@ if (dens > 8) x -= (dens - 8) * 0.15;
 quiet(e);
 }
 try {
-if (c.p === 'lead') {
+if (c.p === 'lead' && HOOKCORP_OLD) {
 const pv = previewPat(c);
 if (pv && pv.length) {
 let on = 0,
@@ -42762,6 +42770,7 @@ const pv = previewPat(c);
 return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0;
 };
 for (const c of out) {
+if (!HOOKCORP_OLD) break;  
 if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
 if (perBar(c) < 3) continue;
 if (REST_OFF) {
@@ -42782,8 +42791,9 @@ if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
 delete c._pv;
 delete c._dens;
 }
-if (!out.some(c => !c.mine && !c.mem && perBar(c) >= 2)) {
-const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && !c._clash && perBar(c) >= 2);
+const PRES = HOOKCORP_OLD ? 2 : 4;  
+if (!out.some(c => !c.mine && !c.mem && perBar(c) >= PRES)) {
+const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && !c._clash && perBar(c) >= PRES);
 if (cand) out[out.length - 1] = cand;
 }
 dealQuotaFix(p, out, C);
@@ -43279,7 +43289,7 @@ const presOf = c => {
 if (!c || c.mine || c.mem) return false;
 try {
 const pv = previewPat(c);
-return pv && pv.length ? onsets(pv).size / (pv.length / 16) >= 2 : false;
+return pv && pv.length ? onsets(pv).size / (pv.length / 16) >= (HOOKCORP_OLD ? 2 : 4) : false;  
 } catch (e) {
 quiet(e);
 return false;
@@ -46709,16 +46719,6 @@ q: 'A grown line, then the same line run through FIT GENTLE — does FIT tidy it
 kind: 'grownfit',
 sides: [false, true],
 seed: 4223,
-pack: 'philly'
-},
-{
-id: 'cf-hook-rest',
-g: 'HOOK',
-t: 'HOOK RESTS · SPACE TO BREATHE',
-q: 'Hooks on the records rest whole bars — a third to three quarters of the loop sits empty. The deal now stamps rest bars per world instead of one bar on a third of cards. Does the hook breathe, or does it feel missing?',
-kind: 'crest',
-sides: [true, false],
-seed: 4401,
 pack: 'philly'
 },
 {
@@ -53349,10 +53349,14 @@ return x.bar % 8 === 7 ? 1 : -1;
 function clockCalm(sec) {
 if (ctx) clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + (sec || 2));
 if (clockTick.busy) return;
+const rd = Math.random;
+Math.random = NATIVE_RANDOM;  
 try {
 clockTick();
 } catch (e) {
 quiet(e);
+} finally {
+Math.random = rd;
 }
 }
 const PLAN_P = [];
@@ -53431,12 +53435,15 @@ function prePlan() {
 if (!ctx || !S.playing || clockTick.busy || OFFCTX || OFFBUSY) return;
 clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + 3);
 clockTick.burst = true;
+const rd = Math.random;
+Math.random = NATIVE_RANDOM;  
 try {
 clockTick();
 } catch (e) {
 quiet(e);
 } finally {
 clockTick.burst = false;
+Math.random = rd;
 }
 }
 function clockWake() {
