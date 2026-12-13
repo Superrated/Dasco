@@ -9992,9 +9992,11 @@ const PL_FMQ = [-12,-12,-12,-11.84,-11.84,-11.84,-11.11,-10.38,-9.65,-8.92,-8.19
 const sinePM = (ph, pm) => { let p = ph + pm; p -= Math.floor(p); return SINE[Math.floor(p * 4096)]; };
 class PlFM {  
 constructor() { this.cp = 0; this.mp = 0; this.prev = 0; }
-tick(f0, h, t, m) { const hi = clamp(h, 0, 1) * 127, i = Math.min(126, Math.floor(hi)), ratio = PL_FMQ[i] + (PL_FMQ[i + 1] - PL_FMQ[i]) * (hi - i);
+tick(f0, h, t, m, rt) { const hi = clamp(h, 0, 1) * 127, i = Math.min(126, Math.floor(hi)), ratio = PL_FMQ[i] + (PL_FMQ[i + 1] - PL_FMQ[i]) * (hi - i);
 const note = 12 * Math.log2(f0 * SR / 8.1758) - 24 + ratio; let mf = Math.min(f0 / 4 * st2r(ratio), 0.5); let tame = clamp(1 - (note - 72) * 0.025, 0, 1); tame *= tame;
-const amt = 2 * t * t * tame, fb = 2 * m - 1, phfb = fb < 0 ? 0.5 * fb * fb : 0, mfb = fb > 0 ? 0.25 * fb * fb : 0, ci = f0 / 4; let acc = 0;
+let amt = 2 * t * t * tame;
+if (rt) { const cn = 12 * Math.log2(f0 * SR / 8.1758); amt *= Math.pow(2, (-rt * Math.max(0, cn - 74)) / 12); }
+const fb = 2 * m - 1, phfb = fb < 0 ? 0.5 * fb * fb : 0, mfb = fb > 0 ? 0.25 * fb * fb : 0, ci = f0 / 4; let acc = 0;
 for (let j = 0; j < 4; j++) { this.mp += mf * (1 + this.prev * phfb); this.mp -= Math.floor(this.mp); this.cp += ci; this.cp -= Math.floor(this.cp);
 const mod = sinePM(this.mp, mfb * this.prev), car = sinePM(this.cp, amt * mod); this.prev += 0.05 * (car - this.prev); acc += car; }
 return acc / 4; }
@@ -10056,7 +10058,7 @@ const fe = this.fenv.tick();
 if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.mv = P.mo ? P.mo * Math.sin(6.2831853 * currentTime * BPM / 480) : 0; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1) * (1 + 0.55 * this.mv)), P.q); }
 const f0 = this.f0;
 let x;
-if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv)); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m) * 0.9; }
+if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv)); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m, P.rt) * 0.9; }
 else if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
 else x = this.o1.tick(f0, 0.5, P.s1) + this.o2.tick(f0 * P.dt, 0.4, P.s2) * P.m2;
 return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }
@@ -10190,7 +10192,7 @@ return this.val(this.st, this.ph, this.start); }
 }
 class DXVoice {
 constructor() { this.P = null; this.ph = new Float64Array(6); this.amp = new Float32Array(6); this.ai = new Float32Array(6); this.fr = new Float64Array(6);
-this.oe = [0, 1, 2, 3, 4, 5].map(() => new DXEnv()); this.pe = new DXEnv(); this.fb = [0, 0]; this.gate = false; this.note = 60; this.nv = 10;
+this.oe = [0, 1, 2, 3, 4, 5].map(() => new DXEnv()); this.pe = new DXEnv(); this.fb = [0, 0]; this.gate = false; this.note = 60; this.nv = 10; this.rg = 0; this.rc = 0; this.lpS = 0; this.lpK = 1;
 this.env = { stage: 0 }; this.age = 0; this.ttl = 0; this.l = 0; this.r = 0; this.cnt = 0; this.out = 0; this.bright = 0.5; this.lp = 0; this.lfoD = 0; this.quiet = 0; this.gain = 1; this.pan = 0.5; }
 on(m, vel, P, slide, layer, mod) {
 const D = P.dxP; if (!D) return;
@@ -10200,6 +10202,8 @@ this.nv = 16 * (Math.cbrt(Math.max(0.001, Math.min(1, vel * (P.vel != null ? P.v
 if (D.reset) this.ph.fill(0);
 if (D.lfo) { this.lfoD = 0; }
 this.bright = 0.5 + (P.br || 0) + 0.12 * Math.log2(Math.max(0.2, (mod && mod.cut) || 1));
+this.rg = P.rg || 0;  
+this.rc = P.rc || 0;  
 this.gain = P.out || 0.3; this.env.stage = 1; this.cnt = 0; }
 off() { this.gate = false; }
 block() { const D = this.P, n = 16, L = D.lfo;
@@ -10209,6 +10213,8 @@ this.lfoD = Math.min(1, this.lfoD + n * L.di[this.lfoD < 0.5 ? 0 : 1]);
 const ramp = this.lfoD < 0.5 ? 0 : (this.lfoD - 0.5) * 2, pmod = (lv - 0.5) * ramp * L.pd, amod = (1 - lv) * ramp * L.ad;
 const pe = this.pe.render(this.gate, n);
 const f0 = (55 / SR) * 0.25 * Math.pow(2, (this.note - 9 + (pe + pmod) * 12) / 12);
+const rgA = this.rg * Math.max(0, this.note - 60) / 12;  
+if (this.rc) this.lpK = 1 - Math.exp((-2 * Math.PI * Math.min(16000, this.rc * 1000 * Math.pow(2, -Math.max(0, this.note - 69) / 12))) / SR); else this.lpK = 1;
 let alive = false;
 for (let i = 0; i < 6; i++) {
 const op = D.op[i]; this.fr[i] = D.ratio[i] < 0 ? -D.ratio[i] / SR : D.ratio[i] * f0;
@@ -10218,6 +10224,7 @@ const x = this.note - op.bp - 15, crv = x > 0 ? op.rc : op.lc; let t = Math.abs(
 if (crv === 1 || crv === 2) { t = Math.min(t * 0.010467, 1); t = t * t * t * 96; } if (crv < 2) t = -t;
 const kb = t * (x > 0 ? op.rd : op.ld) * 0.02677, vs = this.nv * op.vs, br = DX_ALG[D.alg][i] & 3 ? (this.bright - 0.5) * 32 : 0;
 level += 0.125 * Math.min(kb + vs + br, D.head[i]);
+if (rgA && (DX_ALG[D.alg][i] & 3)) level -= rgA;  
 const lm = 1 - Math.pow(2, 6.4 * (DX_AMS[op.ams] * amod - 1));
 const a = Math.min(4, Math.pow(2, -14 + level * lm));
 this.ai[i] = (a - this.amp[i]) / n;
@@ -10240,7 +10247,7 @@ if (oc & 4) { if (dst === 0) b0 += v; else if (dst === 1) b1 += v; else b2 += v;
 }
 this.age++;
 let y = b0 * 0.25; y = y < -3 ? -1 : y > 3 ? 1 : (y * (27 + y * y)) / (27 + 9 * y * y);  
-y *= this.gain; this.l = y; this.r = y; }
+y *= this.gain; if (this.lpK < 1) { this.lpS += this.lpK * (y - this.lpS); y = this.lpS; } this.l = y; this.r = y; }
 }
 function hookPrep(P) { if (P.dx) { P.dxP = dxUnpack(P.dx); P.L = P.L || []; return P; } P.L.forEach(Ly => { Ly.u = Ly.u || 1; Ly.mul = Math.pow(2, (Ly.o || 0) / 12); const det = Ly.det || 0, w = (Ly.wid == null ? 0.7 : Ly.wid) * 0.6;  
 const offs = Ly.u === 1 ? [0] : Ly.u === 2 ? [-0.5, 0.5] : [-1, 0, 1]; Ly.dm = offs.map(o => Math.pow(2, o * det / 1200));
@@ -10251,10 +10258,11 @@ super(); this.q = []; this.frame = 0;
 this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
 this.hs = new StrVoice(); this.hs2 = new StrVoice();   this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()];   this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
 this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf();   this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
+this.hsReg = 0; this.hsNote = 69; this.hsRegF = 1;  
 this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) { this.gone.fill(0); this.qt.fill(0); } else { this.gone[k] = 0; this.qt[k] = 0; } } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
 this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
 }
-cfg(m) { if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+cfg(m) { if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; if (m.hsReg != null) this.hsReg = m.hsReg; if (m.leadP) for (const k in m.leadP) if (LEADP[k]) Object.assign(LEADP[k], m.leadP[k]);   this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); this.s2R.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); }
 strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
 orc = STR_V2 && orc && bus; let si = 0;
 for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
@@ -10269,9 +10277,9 @@ else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.a
 else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc, e.id);
 else if (ev === 'strMv') { const mv = v => { if (v.sid !== e.id || !v.env.stage || v.env.stage === 3 || (e.i != null && v.si !== e.i)) return; v.target = mtoh(e.m); v.glide = 1 - Math.exp(-1 / (Math.max(0.002, e.g || 0.03) * SR)); if (e.len != null) v.ttl = v.age + Math.max(1, Math.round(e.len * SR)); }; this.str.forEach(mv); this.ps.forEach(mv); }
 else if (ev === 'strOff') { const off = v => { if (v.sid === e.id && v.env.stage) { v.ttl = 0; v.off(); } }; this.str.forEach(off); this.ps.forEach(off); }
-else if (ev === 'ps') { let si = 0; for (const m of e.notes) { const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); v.sid = e.id; v.si = si++; if (e.a) {   v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
+else if (ev === 'ps') { let si = 0; for (const m of e.notes) { if (m > this.hsNote) this.hsNote = m;   const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); v.sid = e.id; v.si = si++; if (e.a) {   v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
 else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
-else if (ev === 'hs') { const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
+else if (ev === 'hs') { this.hsNote = e.oct ? e.m + 12 : e.m;   const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
 for (let k = 0, KH = this.lpStr ? 1 : 4; k < KH; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage;   v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true, orc); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
 if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true, orc); this.hs2.vibDepth = 0.18; this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
 else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
@@ -10324,7 +10332,7 @@ let l = 0, r = 0, l2 = 0, r2 = 0;
 if (oH) { if (l2 !== 0 || r2 !== 0) this.ens2Idle = 0; else this.ens2Idle++; if (this.lpStr) {   if (this.ens2Idle < 750) { oH[0][i] = this.s2L.lp(l2); oH[1][i] = this.s2R.lp(r2); } else { oH[0][i] = 0; oH[1][i] = 0; } } else if (this.ens2Idle < this.ensLim()) { this.ens2.tick(l2, r2); oH[0][i] = this.s2L.lp(this.ens2.ol); oH[1][i] = this.s2R.lp(this.ens2.or); } else { oH[0][i] = 0; oH[1][i] = 0; } } else { l += l2; r += r2; }
 if (l !== 0 || r !== 0) this.ensIdle = 0; else this.ensIdle++;
 if (this.ensIdle < this.ensLim()) { this.ens.tick(l, r); l = this.slpL.lp(this.ens.ol); r = this.slpR.lp(this.ens.or); } else { l = 0; r = 0; }
-if (this.lfoAmt && (f & 63) === 0) { this.lfo += 64 * 0.13 / SR; const c = this.strCut * Math.pow(2, this.lfoAmt * Math.sin(2 * Math.PI * this.lfo)); this.slpL.set(c, this.strQ); this.slpR.set(c, this.strQ); { const c2 = c * (this.hsCut || this.strCut) / this.strCut; this.s2L.set(c2, this.strQ); this.s2R.set(c2, this.strQ); } }
+if ((f & 63) === 0 && (this.lfoAmt || this.hsReg)) { if (this.lfoAmt) this.lfo += 64 * 0.13 / SR; const c = this.strCut * Math.pow(2, this.lfoAmt * Math.sin(2 * Math.PI * this.lfo)); this.slpL.set(c, this.strQ); this.slpR.set(c, this.strQ);   const tgt = this.hsReg ? Math.pow(2, (-this.hsReg * Math.max(0, this.hsNote - 69)) / 12) : 1; this.hsRegF += (tgt - this.hsRegF) * 0.25; { const c2 = c * (this.hsCut || this.strCut) / this.strCut * this.hsRegF; this.s2L.set(c2, this.strQ); this.s2R.set(c2, this.strQ); } }
 oS[0][i] = l; oS[1][i] = r;
 let ld = 0; for (let j = 0; j < 4; j++) { const v = this.lead[j]; if (!v.env.stage) continue;   if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } ld += v.tick(); } let hl = 0, hr = 0; { const A = this.aHv; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } } { const A = this.aDx; for (let j = 0, J = A.n; j < J; j++) { const v = A[j]; if (!v.env.stage) continue; if (v.ttl && v.age >= v.ttl) { v.ttl = 0; v.off(); } v.tick(); hl += v.l; hr += v.r; } } oL[i] = ld + hl; if (oL2) oL2[i] = ld + hr;
 this.frame++;
@@ -10900,7 +10908,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.782';
+const VERSION = '1.783';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -28947,6 +28955,8 @@ ev: 'cfg',
 bpm: S.bpm,
 lead: ERA[S.era].lead,
 hkP: HOOK2,
+leadP: typeof leadFixCfg === 'function' ? leadFixCfg() : null,
+hsReg: typeof FIXSET !== 'undefined' && FIXSET.hstr ? 0 : typeof HSREG_SLOPE !== 'undefined' ? HSREG_SLOPE : 0,
 bassMode: bassMode(),
 bsMix: bassMode() === 2 ? 2.5 : 1,
 strV2: strV2(),
@@ -33102,6 +33112,92 @@ steelpan: -4
 const partGain = p =>
 M.BG[p] *
 Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
+const FIXSET = { fm: false, sync: false, hstr: false, keys: false, bass: false, wash: false, tri: false };
+const HSREG_SLOPE = 0.55;  
+const DX_FIX = {
+dxclav: { rg: 2.0, rc: 10 },
+dxclav3: { rg: 2.4, rc: 10 }
+};  
+const LEADP_FIX_NEW = {
+pfmstr: {
+rt: 1.8
+}  ,
+bfm: { t: 0.34, tE: 0.2, m: 0.52, cut: 2.6, env: 1.2 }  ,
+bva: {
+cut: 1.0,
+env: 2.6,
+q: 1.0
+}  
+},
+LEADP_FIX_OLD = {
+pfmstr: { rt: 0 },
+bfm: { t: 0.5, tE: 0.4, m: 0.62, cut: 3.5, env: 2 },
+bva: { cut: 1.1, env: 5, q: 1.3 }
+};
+function leadFixCfg() {
+return {
+pfmstr: FIXSET.fm ? LEADP_FIX_OLD.pfmstr : LEADP_FIX_NEW.pfmstr,
+bfm: FIXSET.bass ? LEADP_FIX_OLD.bfm : LEADP_FIX_NEW.bfm,
+bva: FIXSET.bass ? LEADP_FIX_OLD.bva : LEADP_FIX_NEW.bva
+};
+}
+const HK_FIX_NEW = {
+synclead: {
+sy: 1.35,
+sye: 0.6
+}  ,
+steelpan: { r: 0.35, cho: 0.18, pl: 0.3 }  ,
+silkpoly: { r: 0.35, cho: 0.35, pl: 0.35 },
+spacelead: { r: 0.35, cho: 0.3, pl: 0.35 }
+},
+TRIM_FIX_NEW = {
+pad: 3.3,
+strings: 4.1,
+triangle: 0
+};  
+let FIX_PRE = null;
+function fixSnap() {
+FIX_PRE = { hk: {}, trim: { pad: TRIM.keys.pad, strings: TRIM.keys.strings, triangle: TRIM.perc.triangle } };
+for (const id in HK_FIX_NEW) {
+const p = HOOK2[id];
+if (!p) continue;
+FIX_PRE.hk[id] = {};
+for (const k in HK_FIX_NEW[id]) FIX_PRE.hk[id][k] = p[k];
+}
+}
+function fixApply(fx) {
+if (!FIX_PRE) fixSnap();
+for (const id in DX_FIX) {
+const p = HOOK2[id];
+if (!p) continue;
+if (FIXSET.fm) {
+delete p.rg;
+delete p.rc;
+} else {
+p.rg = DX_FIX[id].rg;
+p.rc = DX_FIX[id].rc;
+}
+}
+for (const id in HK_FIX_NEW) {
+const p = HOOK2[id],
+s = FIX_PRE.hk[id];
+if (!p || !s) continue;
+const old = id === 'synclead' ? FIXSET.sync : FIXSET.wash;
+for (const k in HK_FIX_NEW[id]) {
+const v = old ? s[k] : HK_FIX_NEW[id][k];
+if (v === undefined) delete p[k];
+else p[k] = v;
+}
+}
+TRIM.keys.pad = FIXSET.keys ? FIX_PRE.trim.pad : TRIM_FIX_NEW.pad;
+TRIM.keys.strings = FIXSET.keys ? FIX_PRE.trim.strings : TRIM_FIX_NEW.strings;
+TRIM.perc.triangle = FIXSET.tri ? FIX_PRE.trim.triangle : TRIM_FIX_NEW.triangle;
+if (fx === false) return;  
+if (typeof miCfg === 'function') miCfg();
+if (typeof dropCache === 'function') dropCache('lead');
+}
+fixSnap();
+fixApply(false);
 const STR_BODY = ['philly', 'violins', 'pstr', 'pstrhi', 'pizz'];
 function strBody() {
 if (!M.hsBody) return;
@@ -46814,6 +46910,132 @@ need: 'bar8',
 sides: [true, false],
 seed: 4504,
 pack: 'modern'
+},
+{
+id: 'fix-fm',
+g: 'SOUND FIX',
+t: 'DX CLAV · HIGH NOTES',
+q: 'The FM clav turned glassy and harsh on high notes — measured six times its family up there. The FM now backs off as the notes climb. Still got its bite, or better before?',
+kind: 'fix',
+fix: 'fm',
+fxPart: 'lead',
+fxSnd: 'dxclav',
+bed: ['drums', 'bass', 'lead'],
+sides: [true, false],
+seed: 4301,
+pack: 'rink'
+},
+{
+id: 'fix-sync',
+g: 'SOUND FIX',
+t: 'SYNC LEAD · THE TEAR',
+q: 'The sync lead tore too hard at the top of its sweep and measured harsh. The sweep is narrower now — still tears, or was the wild one better?',
+kind: 'fix',
+fix: 'sync',
+fxPart: 'lead',
+fxSnd: 'synclead',
+bed: ['drums', 'bass', 'lead'],
+sides: [true, false],
+seed: 4302,
+pack: 'rink'
+},
+{
+id: 'fix-hstr',
+g: 'SOUND FIX',
+t: 'FM STRINGS · HIGH LINE',
+q: 'On a high line the FM string machine was nearly all harsh band — the one outright fail in the patch audit. Its FM backs off up high and the strings filter darkens as the line climbs. Smooth up top, or did it lose its shine?',
+kind: 'fix',
+fixes: ['hstr', 'fm'],
+fxPart: 'hstr',
+fxSnd: 'pfmstr',
+bed: ['drums', 'bass', 'hstr'],
+sides: [true, false],
+seed: 4303,
+pack: 'paris'
+},
+{
+id: 'fix-keys-pad',
+g: 'SOUND FIX',
+t: 'KEYS · SPACE PAD',
+q: 'The space pad sat about 8 dB under the other keys sounds and got buried. It is up at family level now — present, or too much?',
+kind: 'fix',
+fix: 'keys',
+fxPart: 'keys',
+fxSnd: 'pad',
+bed: ['drums', 'bass', 'keys'],
+sides: [true, false],
+seed: 4304,
+pack: 'paris'
+},
+{
+id: 'fix-keys-strings',
+g: 'SOUND FIX',
+t: 'KEYS · STRING MACHINE',
+q: 'The keys string machine sat about 11 dB under its family and disappeared. Up at family level now — present, or too much?',
+kind: 'fix',
+fix: 'keys',
+fxPart: 'keys',
+fxSnd: 'strings',
+bed: ['drums', 'bass', 'keys'],
+sides: [true, false],
+seed: 4305,
+pack: 'paris'
+},
+{
+id: 'fix-bass-plfm',
+g: 'SOUND FIX',
+t: 'BASS · FM BASS',
+q: 'The FM bass was the loudest bass of all and nearly all mids — no low end under it. The voicing puts the weight back down low. Got bottom now, or better before?',
+kind: 'fix',
+fix: 'bass',
+fxPart: 'bass',
+fxSnd: 'plfm',
+bed: ['drums', 'bass'],
+sides: [true, false],
+seed: 4306,
+pack: 'rink'
+},
+{
+id: 'fix-bass-vabass',
+g: 'SOUND FIX',
+t: 'BASS · VA BASS',
+q: 'The VA bass had the same problem — a resonant filter swept up through the mids and left no bottom. Calmed down now. Got bottom, or better before?',
+kind: 'fix',
+fix: 'bass',
+fxPart: 'bass',
+fxSnd: 'vabass',
+bed: ['drums', 'bass'],
+sides: [true, false],
+seed: 4307,
+pack: 'rink'
+},
+{
+id: 'fix-wash',
+g: 'SOUND FIX',
+t: 'SILK POLY · THE WASH',
+q: 'Silk poly — and the steel drum and space lead with it — rang and washed on far longer than the rest of the family. Releases and chorus trimmed. Tighter now, or was the wash the charm?',
+kind: 'fix',
+fix: 'wash',
+fxPart: 'lead',
+fxSnd: 'silkpoly',
+bed: ['drums', 'bass', 'lead'],
+sides: [true, false],
+seed: 4308,
+pack: 'rink'
+},
+{
+id: 'fix-tri',
+g: 'SOUND FIX',
+t: 'PERC · TRIANGLE',
+q: 'The triangle set peaked about 6 dB over the other percussion sets. Down to family level now — balanced, or did it vanish?',
+kind: 'fix',
+fix: 'tri',
+fxPart: 'perc',
+fxSnd: 'triangle',
+bed: ['drums', 'perc'],
+sides: [true, false],
+seed: 4309,
+pack: 'rink'
 }
 ];
 const TN3_OLD = {
@@ -46873,6 +47095,7 @@ prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
 voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
 lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
 brass: v => (v ? 'FIXED' : 'OLD BRASS'),
+fix: v => (v ? 'FIXED' : 'OLD'),
 styledeal: v => (v ? 'DEALT BY THE CARD' : 'OLD WAY'),
 shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
 fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
@@ -46930,6 +47153,8 @@ APPR_RATE_OLD = false;
 STYLEDEAL_OFF = false;
 BRASS_OLD = false;
 brassApply(false);
+for (const k in FIXSET) FIXSET[k] = false;
+fixApply();
 APPR_OFF = false;
 SHADOW_OLD = false;
 FILLACC_OLD = false;
@@ -47268,6 +47493,11 @@ if (x.kind === 'solens') {
 SOLENS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 setSnd('hstr', 'solina');  
 }
+if (x.kind === 'fix') {
+for (const k of x.fixes || [x.fix]) FIXSET[k] = !x.sides[TN && TN.side ? TN.side : 0];
+fixApply();
+if (x.fxSnd) setSnd(x.fxPart, x.fxSnd);
+}
 TN.cur = cur;
 }
 function tnApply(x, side) {
@@ -47309,6 +47539,9 @@ VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
 } else if (x.kind === 'brass') {
 BRASS_OLD = !v;
 brassApply(BRASS_OLD);
+} else if (x.kind === 'fix') {
+for (const k of x.fixes || [x.fix]) FIXSET[k] = !v;
+fixApply();
 } else if (x.kind === 'pend') {
 PEND_OLD = !v;
 if (x.loop8) S.loop8 = true;
