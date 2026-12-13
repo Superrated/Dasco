@@ -157,6 +157,10 @@ function miCfg() {
         bpm: S.bpm,
         lead: ERA[S.era].lead,
         hkP: HOOK2,
+        /* v1.783 patch fix lane: the Plaits patch overrides + the strings register slope ride every cfg,
+           so any re-send keeps the worklet on the FIXSET state the page holds (45-sounds.js) */
+        leadP: typeof leadFixCfg === 'function' ? leadFixCfg() : null,
+        hsReg: typeof FIXSET !== 'undefined' && FIXSET.hstr ? 0 : typeof HSREG_SLOPE !== 'undefined' ? HSREG_SLOPE : 0,
         bassMode: bassMode(),
         bsMix: bassMode() === 2 ? 2.5 : 1,
         strV2: strV2(),

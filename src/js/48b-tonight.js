@@ -627,6 +627,136 @@ const TODAY = [
     sides: [true, false],
     seed: 4504,
     pack: 'modern'
+  },
+  /* v1.783 the patch fix lane (the 2026-12-13 patch audit): six measured defects fixed at the
+     patch/voice, each judged here on the sound it changes, the fixed values shipped as the
+     default and the old ones reachable on the OLD side until rated. fix-hstr toggles the FM
+     register tame too: its judged sound (the FM string machine) carries both fixes. */
+  {
+    id: 'fix-fm',
+    g: 'SOUND FIX',
+    t: 'DX CLAV · HIGH NOTES',
+    q: 'The FM clav turned glassy and harsh on high notes — measured six times its family up there. The FM now backs off as the notes climb. Still got its bite, or better before?',
+    kind: 'fix',
+    fix: 'fm',
+    fxPart: 'lead',
+    fxSnd: 'dxclav',
+    bed: ['drums', 'bass', 'lead'],
+    sides: [true, false],
+    seed: 4301,
+    pack: 'rink'
+  },
+  {
+    id: 'fix-sync',
+    g: 'SOUND FIX',
+    t: 'SYNC LEAD · THE TEAR',
+    q: 'The sync lead tore too hard at the top of its sweep and measured harsh. The sweep is narrower now — still tears, or was the wild one better?',
+    kind: 'fix',
+    fix: 'sync',
+    fxPart: 'lead',
+    fxSnd: 'synclead',
+    bed: ['drums', 'bass', 'lead'],
+    sides: [true, false],
+    seed: 4302,
+    pack: 'rink'
+  },
+  {
+    id: 'fix-hstr',
+    g: 'SOUND FIX',
+    t: 'FM STRINGS · HIGH LINE',
+    q: 'On a high line the FM string machine was nearly all harsh band — the one outright fail in the patch audit. Its FM backs off up high and the strings filter darkens as the line climbs. Smooth up top, or did it lose its shine?',
+    kind: 'fix',
+    fixes: ['hstr', 'fm'],
+    fxPart: 'hstr',
+    fxSnd: 'pfmstr',
+    bed: ['drums', 'bass', 'hstr'],
+    sides: [true, false],
+    seed: 4303,
+    pack: 'paris'
+  },
+  {
+    id: 'fix-keys-pad',
+    g: 'SOUND FIX',
+    t: 'KEYS · SPACE PAD',
+    q: 'The space pad sat about 8 dB under the other keys sounds and got buried. It is up at family level now — present, or too much?',
+    kind: 'fix',
+    fix: 'keys',
+    fxPart: 'keys',
+    fxSnd: 'pad',
+    bed: ['drums', 'bass', 'keys'],
+    sides: [true, false],
+    seed: 4304,
+    pack: 'paris'
+  },
+  {
+    id: 'fix-keys-strings',
+    g: 'SOUND FIX',
+    t: 'KEYS · STRING MACHINE',
+    q: 'The keys string machine sat about 11 dB under its family and disappeared. Up at family level now — present, or too much?',
+    kind: 'fix',
+    fix: 'keys',
+    fxPart: 'keys',
+    fxSnd: 'strings',
+    bed: ['drums', 'bass', 'keys'],
+    sides: [true, false],
+    seed: 4305,
+    pack: 'paris'
+  },
+  {
+    id: 'fix-bass-plfm',
+    g: 'SOUND FIX',
+    t: 'BASS · FM BASS',
+    q: 'The FM bass was the loudest bass of all and nearly all mids — no low end under it. The voicing puts the weight back down low. Got bottom now, or better before?',
+    kind: 'fix',
+    fix: 'bass',
+    fxPart: 'bass',
+    fxSnd: 'plfm',
+    bed: ['drums', 'bass'],
+    sides: [true, false],
+    seed: 4306,
+    pack: 'rink'
+  },
+  {
+    id: 'fix-bass-vabass',
+    g: 'SOUND FIX',
+    t: 'BASS · VA BASS',
+    q: 'The VA bass had the same problem — a resonant filter swept up through the mids and left no bottom. Calmed down now. Got bottom, or better before?',
+    kind: 'fix',
+    fix: 'bass',
+    fxPart: 'bass',
+    fxSnd: 'vabass',
+    bed: ['drums', 'bass'],
+    sides: [true, false],
+    seed: 4307,
+    pack: 'rink'
+  },
+  {
+    id: 'fix-wash',
+    g: 'SOUND FIX',
+    t: 'SILK POLY · THE WASH',
+    q: 'Silk poly — and the steel drum and space lead with it — rang and washed on far longer than the rest of the family. Releases and chorus trimmed. Tighter now, or was the wash the charm?',
+    kind: 'fix',
+    fix: 'wash',
+    fxPart: 'lead',
+    fxSnd: 'silkpoly',
+    bed: ['drums', 'bass', 'lead'],
+    sides: [true, false],
+    seed: 4308,
+    pack: 'rink'
+  },
+  {
+    id: 'fix-tri',
+    g: 'SOUND FIX',
+    t: 'PERC · TRIANGLE',
+    q: 'The triangle set peaked about 6 dB over the other percussion sets. Down to family level now — balanced, or did it vanish?',
+    kind: 'fix',
+    fix: 'tri',
+    fxPart: 'perc',
+    fxSnd: 'triangle',
+    bed: ['drums', 'perc'],
+    sides: [true, false],
+    seed: 4309,
+    pack: 'rink'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -694,6 +824,7 @@ const TN_SIDE = {
   voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
   lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
   brass: v => (v ? 'FIXED' : 'OLD BRASS'),
+  fix: v => (v ? 'FIXED' : 'OLD'),
   styledeal: v => (v ? 'DEALT BY THE CARD' : 'OLD WAY'),
   shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
   fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
@@ -772,6 +903,9 @@ function tnResetAB() {
   STYLEDEAL_OFF = false;
   BRASS_OLD = false;
   brassApply(false);
+  /* v1.783 the patch fixes all ship as the default: leaving TODAY restores every fix */
+  for (const k in FIXSET) FIXSET[k] = false;
+  fixApply();
   APPR_OFF = false;
   SHADOW_OLD = false;
   FILLACC_OLD = false;
@@ -1211,6 +1345,14 @@ function tnSetup(x) {
     SOLENS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
     setSnd('hstr', 'solina'); /* after the flag: its applySounds posts this side's depth */
   }
+  if (x.kind === 'fix') {
+    /* v1.783 the patch fixes swap live (fixApply re-sends the values), so one groove judges
+       both sides; the starting side's flags go in before the sound is forced, and the judged
+       part plays on its isolated bed (x.bed above) */
+    for (const k of x.fixes || [x.fix]) FIXSET[k] = !x.sides[TN && TN.side ? TN.side : 0];
+    fixApply();
+    if (x.fxSnd) setSnd(x.fxPart, x.fxSnd);
+  }
   TN.cur = cur;
 }
 
@@ -1268,6 +1410,10 @@ function tnApply(x, side) {
     /* brassApply swaps the patch values in place and re-sends them (miCfg), so the side switches live */
     BRASS_OLD = !v;
     brassApply(BRASS_OLD);
+  } else if (x.kind === 'fix') {
+    /* fixApply swaps the fix lane's patch values in place and re-sends them (miCfg), live like brass */
+    for (const k of x.fixes || [x.fix]) FIXSET[k] = !v;
+    fixApply();
   } else if (x.kind === 'pend') {
     /* one groove, both sides: flip the flag and rebuild the hook from the same spec
        (dropCache + regenKeep, the ANSWER toggle's own move), so the groove cannot

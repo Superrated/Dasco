@@ -2180,6 +2180,98 @@ const LEAD_TRIM_323 = {
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
+/* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, ASSESSMENT.md): six measured defects fixed at the
+   patch/voice, never with a compensating layer. Every fix ships as the default; the pre-fix behaviour
+   stays reachable behind the TODAY items (fix-fm / fix-sync / fix-hstr / fix-keys-* / fix-bass-* /
+   fix-wash / fix-tri) until Wim rates them — FIXSET[key] = true means that fix is switched back to OLD.
+   fixApply is the brassApply pattern: snapshots of the shipped values are taken at load, the sides swap
+   live, and miCfg re-sends everything (hkP, the LEADP overrides, the strings register slope). */
+const FIXSET = { fm: false, sync: false, hstr: false, keys: false, bass: false, wash: false, tri: false };
+const HSREG_SLOPE = 0.55; /* fix-hstr: the strings cut falls this many octaves per octave above MIDI 69 */
+const DX_FIX = {
+  dxclav: { rg: 2.0, rc: 10 },
+  dxclav3: { rg: 2.4, rc: 10 }
+}; /* fix-fm: DXVoice rg (modulator index level per octave above MIDI 60) + rc (register ceiling, kHz at MIDI 69) — measured: the clavs' harsh band is mostly fixed-ratio carrier partials, which the index alone cannot reach; on high-register deals the pair roughly halves the harsh share, at low register it is inert by design */
+const LEADP_FIX_NEW = {
+    pfmstr: {
+      rt: 1.8
+    } /* fix-fm: PlFM register tame on the carrier note (the built-in tame keys on carrier-24 and never bites) */,
+    bfm: { t: 0.34, tE: 0.2, m: 0.52, cut: 2.6, env: 1.2 } /* fix-bass-low: less index + feedback, a calmer filter */,
+    bva: {
+      cut: 1.0,
+      env: 2.6,
+      q: 1.0
+    } /* fix-bass-low: env 5 / q 1.3 swept a resonant peak through the mids and left no bottom; env 2.6 keeps the v1.769 dub-hold growl on attack while the sustain sits on the fundamental */
+  },
+  LEADP_FIX_OLD = {
+    pfmstr: { rt: 0 },
+    bfm: { t: 0.5, tE: 0.4, m: 0.62, cut: 3.5, env: 2 },
+    bva: { cut: 1.1, env: 5, q: 1.3 }
+  };
+function leadFixCfg() {
+  return {
+    pfmstr: FIXSET.fm ? LEADP_FIX_OLD.pfmstr : LEADP_FIX_NEW.pfmstr,
+    bfm: FIXSET.bass ? LEADP_FIX_OLD.bfm : LEADP_FIX_NEW.bfm,
+    bva: FIXSET.bass ? LEADP_FIX_OLD.bva : LEADP_FIX_NEW.bva
+  };
+}
+const HK_FIX_NEW = {
+    synclead: {
+      sy: 1.35,
+      sye: 0.6
+    } /* fix-sync: the sync sweep stops at ~2x f0 instead of ~3.7x (the rated WARMER filter values stay) */,
+    steelpan: { r: 0.35, cho: 0.18, pl: 0.3 } /* fix-wash: release + chorus + plate trimmed to the family floor */,
+    silkpoly: { r: 0.35, cho: 0.35, pl: 0.35 },
+    spacelead: { r: 0.35, cho: 0.3, pl: 0.35 }
+  },
+  TRIM_FIX_NEW = {
+    pad: 3.3,
+    strings: 4.1,
+    triangle: 0
+  }; /* fix-keys: pad +6 dB, strings +9 dB (the audit's full +7.7/+10.8 overshot on a third dealt groove — the burial is partly phrase length, so the raise is moderated); fix-tri: triangle -6 dB */
+let FIX_PRE = null;
+function fixSnap() {
+  FIX_PRE = { hk: {}, trim: { pad: TRIM.keys.pad, strings: TRIM.keys.strings, triangle: TRIM.perc.triangle } };
+  for (const id in HK_FIX_NEW) {
+    const p = HOOK2[id];
+    if (!p) continue;
+    FIX_PRE.hk[id] = {};
+    for (const k in HK_FIX_NEW[id]) FIX_PRE.hk[id][k] = p[k];
+  }
+}
+function fixApply(fx) {
+  if (!FIX_PRE) fixSnap();
+  for (const id in DX_FIX) {
+    const p = HOOK2[id];
+    if (!p) continue;
+    if (FIXSET.fm) {
+      delete p.rg;
+      delete p.rc;
+    } else {
+      p.rg = DX_FIX[id].rg;
+      p.rc = DX_FIX[id].rc;
+    }
+  }
+  for (const id in HK_FIX_NEW) {
+    const p = HOOK2[id],
+      s = FIX_PRE.hk[id];
+    if (!p || !s) continue;
+    const old = id === 'synclead' ? FIXSET.sync : FIXSET.wash;
+    for (const k in HK_FIX_NEW[id]) {
+      const v = old ? s[k] : HK_FIX_NEW[id][k];
+      if (v === undefined) delete p[k];
+      else p[k] = v;
+    }
+  }
+  TRIM.keys.pad = FIXSET.keys ? FIX_PRE.trim.pad : TRIM_FIX_NEW.pad;
+  TRIM.keys.strings = FIXSET.keys ? FIX_PRE.trim.strings : TRIM_FIX_NEW.strings;
+  TRIM.perc.triangle = FIXSET.tri ? FIX_PRE.trim.triangle : TRIM_FIX_NEW.triangle;
+  if (fx === false) return; /* at load there is no engine yet to re-send to */
+  if (typeof miCfg === 'function') miCfg();
+  if (typeof dropCache === 'function') dropCache('lead');
+}
+fixSnap();
+fixApply(false);
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */
