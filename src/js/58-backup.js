@@ -1131,6 +1131,134 @@ async function exportPack(taps, t0, len, kind) {
   const mx = taps[0][1];
   exportDone(zip, name, files[0], mx.nn ? { pk: mx.pk, rms: Math.sqrt(mx.sq / mx.nn) } : null, P + '-mix.wav');
 }
+/* ---------- v1.777 VOCAL PACKAGE: the AI-vocals handoff, built on the same render as the DAW pack ----------
+   One zip that sends the hook out to be sung — by a singer or a singing program (the ACE lane: MIDI + lyrics in,
+   a dry vocal back) or by converting the player's own take (the takes/ lane). Contents: the backing (the groove
+   mix), the hook stem as the melody guide, every stem, the groove MIDI (HOOK track = the melody, chord guide
+   included), LYRICS.txt with the line saved on each pad, the pad takes as plain WAV, and a README that says what
+   to send back and how it lands on a pad again. Fast render only: the real-time path packs DAW zips, not this. */
+function vocalPackAsk() {
+  const mb = Math.max(1, Math.round((((8 * 4 * 60) / S.bpm) * 48000 * 6 * 10) / 1048576));
+  sheet(b => {
+    b.classList.add('smallbox');
+    b.append(
+      el('h2', '', '📦 VOCAL PACKAGE'),
+      el('p', '', 'One zip to send the hook out to be sung — by a singer, or by a singing program:'),
+      el('p', '', '· BACKING.wav — the whole groove to sing over'),
+      el('p', '', '· GUIDE-hook.wav — the hook melody on its own, to copy'),
+      el('p', '', '· the groove as MIDI — the HOOK track is the melody, chords included'),
+      el('p', '', '· LYRICS.txt — the line on each pad, part by part'),
+      el('p', '', '· your own takes as WAV, if you want your voice converted instead'),
+      el('p', 'minehint', 'It renders the groove (8 bars) and packs the stems too: about ' + mb + ' MB.'),
+      btn(
+        '⬇ MAKE THE PACKAGE',
+        () => {
+          closeSheet();
+          exportVoxPack();
+        },
+        'gold'
+      ),
+      row(btn('CANCEL', closeSheet))
+    );
+  });
+}
+async function exportVoxPack() {
+  if (OFFBUSY || EXPA) {
+    sgtSay('An export is already running — one moment.');
+    return;
+  }
+  if (!window.OfflineAudioContext) {
+    sgtSay('This phone cannot render the package. The DAW export still works.');
+    return;
+  }
+  sgtSay('Rendering your vocal package…');
+  let R = null;
+  try {
+    R = await exportFast('voxpack');
+  } catch (e) {
+    quiet(e);
+  }
+  if (!R || !R.taps || !R.taps.length) {
+    sgtSay('The package render did not work here. Nothing was changed.');
+    return;
+  }
+  const t0 = MREC ? MREC.t0 : 0,
+    len = R.len,
+    ev = MREC ? MREC.ev.filter(e => e[1] < t0 + len) : [],
+    marks = MREC && MREC.marks ? MREC.marks.filter(m => m[0] < t0 + len - 0.5) : [],
+    chords = MREC && MREC.chords ? MREC.chords.filter(c => c[0] < t0 + len) : [];
+  MREC = null;
+  const P = expPrefix(),
+    enc = new TextEncoder(),
+    bars = Math.round(len / ((60 / S.bpm) * 4)),
+    byName = {};
+  R.taps.forEach(([n, t]) => (byName[n] = t));
+  const files = [],
+    backing = byName.mix.file(P + '-BACKING.wav');
+  files.push(backing);
+  if (byName.hook) files.push(byName.hook.file(P + '-GUIDE-hook.wav'));
+  R.taps.forEach(([n, t]) => {
+    if (n !== 'mix') files.push(t.file('stems/' + P + '-' + n + '.wav'));
+  });
+  S.vox.forEach((v, i) => {
+    if (!v.buf) return;
+    const nm = 'TAKE-' + (i + 1) + '-' + String(v.name || 'VOCAL').replace(/[^a-z0-9]+/gi, '-');
+    files.push(fileOf('takes/' + nm + '.wav', wavMono(toI16(v.buf.getChannelData(0)), v.buf.sampleRate)));
+  });
+  const mid = new Uint8Array(await makeMidi(ev, t0, S.bpm, marks, chords).arrayBuffer());
+  files.push(fileOf(P + '.mid', mid));
+  const prog = [];
+  for (const [t, , , nm] of chords) if (t >= t0 && t < t0 + len && prog[prog.length - 1] !== nm) prog.push(nm);
+  const roleName = i => ({ hook: 'LEAD', answer: 'ANSWER', drop: 'CHANT', break: 'SPOKEN', intro: 'INTRO', every: 'EXTRA' })[voxRole(i)] || 'EXTRA';
+  let lyr =
+    'DISCO DASCO — LYRICS FOR THE SINGER\n' +
+    P +
+    '\nTempo ' +
+    S.bpm +
+    ' BPM · Key ' +
+    keyLabel() +
+    ' · ' +
+    bars +
+    ' bars (the groove, looped)\n' +
+    (prog.length ? 'Chords: ' + prog.join(', ') + '\n' : '') +
+    '\nSing the LEAD on the GUIDE-hook melody (the HOOK track in the MIDI file). The ANSWER replies to the lead, in the gaps just after it. The CHANT is shouted on the beat where the groove peaks; the SPOKEN part is said, not sung, where the band drops out.\n';
+  S.vox.forEach((v, i) => {
+    lyr += '\n' + roleName(i) + ' (pad ' + (i + 1) + (v.name ? ', take “' + v.name + '”' : '') + '):\n' + (v.line ? '“' + v.line + '”' : '(no line saved on this pad — write yours here)') + '\n';
+  });
+  if (!S.vox.some(v => v.buf)) lyr += '\nNo takes are recorded yet: every part above is open. Sing them from the GUIDE melody.\n';
+  files.push(fileOf('LYRICS.txt', enc.encode(lyr)));
+  const readme =
+    'Disco Dasco — VOCAL PACKAGE\n' +
+    P +
+    '\nTempo ' +
+    S.bpm +
+    ' BPM · Key ' +
+    keyLabel() +
+    ' · ' +
+    bars +
+    ' bars · WAV 48 kHz / 24-bit (your own takes keep the rate they were recorded at)\n\n' +
+    'WHAT THIS IS\n' +
+    'A groove packed to be sung by someone — or something — else. Two ways to use it:\n\n' +
+    'LANE 1 — A SINGER, OR A SINGING PROGRAM (ACE STUDIO, SYNTHESIZER V…)\n' +
+    'Import ' +
+    P +
+    '.mid: the HOOK track is the melody; the other tracks are the band, and the chord guide shows the harmony.\n' +
+    'The words are in LYRICS.txt, one part per pad (LEAD / ANSWER / CHANT / SPOKEN).\n' +
+    'GUIDE-hook.wav is the melody as audio, to learn it by ear. BACKING.wav is the groove to sing over.\n' +
+    'Sing — or render — each part on its own track.\n\n' +
+    'LANE 2 — CONVERT YOUR OWN TAKE\n' +
+    'takes/ holds your recorded takes as plain WAV. Upload the one you want to a voice-conversion tool and convert it.\n' +
+    'A take is exactly as you recorded it, pitch and all: conversion keeps your pitch, so if the pitch is far off, Lane 1 gives the cleaner result.\n\n' +
+    'WHAT TO SEND BACK\n' +
+    'One DRY WAV per part (no reverb, no echo), the full length of the backing, starting exactly at bar 1 — the same start as BACKING.wav.\n' +
+    '48 kHz / 24-bit if you can; a clean 44.1 kHz file works too.\n\n' +
+    'PUT IT IN THE SONG\n' +
+    'In Disco Dasco, open the VOCALS step, tap a free pad, then GET and load the file. Set the pad role to the part (LEAD / ANSWER / CHANT / SPOKEN) and it plays inside the arrangement.\n\n' +
+    'stems/ holds every part of the groove as its own WAV: mute the hook stem when the real vocal goes on top.\n';
+  files.push(fileOf('README.txt', enc.encode(readme)));
+  const zip = makeZipParts(files);
+  exportDone(zip, P + '-vocal-package.zip', backing, null, P + '-BACKING.wav');
+}
 /* ---------- v1.001 FAST EXPORT: the song is rendered on an offline copy of the sound engine, as fast as the phone can (usually several times faster than real time).
    The same sequencer plans the notes; the render pauses every 0.12 s of song time so the planning always stays ahead. If anything fails, the real-time export takes over. ---------- */
 let OFFBUSY = false,
@@ -1235,7 +1363,7 @@ async function exportFast(kind, clip) {
       S.plan = blockPlan(F[clip.pos], S.visits[F[clip.pos]] - 1);
     }
     /* v1.751 stems: the loop always, a song only with STEMS on (EXP_STEMS); anything else is mix-only */
-    const wantStems = kind === 'loop' || (kind === 'song' && EXP_STEMS),
+    const wantStems = kind === 'loop' || kind === 'voxpack' || (kind === 'song' && EXP_STEMS),
       src = (
         !wantStems
           ? [['mix', M.out]]
@@ -1348,7 +1476,7 @@ async function exportFast(kind, clip) {
     expBar(null);
     throw new Error('fast render failed');
   }
-  if (clip || kind === 'devloop' || kind === 'devhook') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip */
+  if (clip || kind === 'devloop' || kind === 'devhook' || kind === 'voxpack') { /* v1.506 dev WAV grooves: hand the mix tap back instead of packing a zip; voxpack (v1.777) hands the stems back to the vocal package builder */
     expBar(null); /* v1.507 the rendering overlay covered the sheet, so the SAVE ZIP button was unreachable */
     $('#bRec').hidden = false;
     MREC = null;

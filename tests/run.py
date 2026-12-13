@@ -431,14 +431,14 @@ async def vocal_wizard_builds_an_arrangement(b, url):
       const o={pairOk:!!(wiz.pair&&wiz.pair.lead===wiz.line),guideBtn:document.querySelector('#box').textContent.includes('HEAR THE HOOK'),easyFirst:!!(wiz.easy&&wiz.line.s<=6),modeBtns:document.querySelector('#box').textContent.includes('HUM IT')&&document.querySelector('#box').textContent.includes('1 NOTE'),breath:document.querySelector('#box').textContent.includes('breathe')||wiz.line.p.split(' ').length<=3};
       const seen=[];
       for(let s=0;s<4;s++){
-        const st=wiz.steps[wiz.step],k=wiz.pads[wiz.step];
+        const st=wiz.steps[wiz.step],k=wiz.pads[wiz.step],lineP=wiz.line.p;
         if(s===1){o.answerIsPair=!!(wiz.pair&&wiz.line===wiz.pair.answer);o.pairedNote=document.querySelector('#box').textContent.includes('answers your lead')}
         wizSing();
         if(S.singPad!==k)return {err:'singPad mismatch at step '+s};
         closeSheet();
         S.vox[k].buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);S.vox[k].name='Sung fake';S.vox[k].fix=true;
         if(!wizKept(k))return {err:'wizKept refused step '+s};
-        seen.push({kind:st.kind,role:voxRole(k),name:S.vox[k].name,fix:S.vox[k].fix,fx:S.vox[k].fx||null,manual:!!(S.voxManual&&S.voxManual[k])});
+        seen.push({kind:st.kind,role:voxRole(k),name:S.vox[k].name,fix:S.vox[k].fix,fx:S.vox[k].fx||null,manual:!!(S.voxManual&&S.voxManual[k]),ln:S.vox[k].line===lineP});
         await w(30);
       }
       return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS'),hearBtn:document.querySelector('#box').textContent.includes('HEAR IT TOGETHER'),bankN:LYRIC_BANK.length,pairN:LYRIC_PAIRS.length,stockN:DELIVERY_STOCK.chant.length+DELIVERY_STOCK.spoken.length+DELIVERY_STOCK.answer.length,easyDone:localStorage.getItem('dd_wiz_easy_done')==='1',...o}}''')
@@ -453,6 +453,32 @@ async def vocal_wizard_builds_an_arrangement(b, url):
     check(r['bankN'] == 300 and r['pairN'] == 60 and r['stockN'] == 48, f"lyrics library sizes (300 phrases / 60 pairs / 48 delivery stock): {r}")
     check(r['easyFirst'] and r['easyDone'], f"first wizard run deals easy lines and remembers it: {r}")
     check(r['modeBtns'] and r['breath'], f"hum / one-note modes offered, line printed with a breathe mark: {r}")
+    check(all(x['ln'] for x in r['seen']), f"the dealt line is saved on every wizard take (the vocal package carries it): {r['seen']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def vocal_package_builds(b, url):
+    """v1.777 VOCAL PACKAGE (the AI-vocals handoff): one zip out of the groove render — BACKING (the mix), GUIDE-hook
+    (the hook stem), every stem, the groove MIDI, LYRICS.txt carrying the line saved on the pad, the pad's own take
+    as a plain WAV, and a README with the two lanes and the return spec."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(800);
+      const o={};window.exportDone=(zip,name,mix,lv,mixName)=>{o.pack={zip,name}};
+      const buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.sin(i*0.05)*0.4;
+      S.vox[0].buf=buf;S.vox[0].name='LEAD';S.vox[0].line='Tonight we dance, tonight we shine';
+      await exportVoxPack();
+      if(!o.pack)return {err:'no pack built'};
+      const z=readZip(await o.pack.zip.arrayBuffer());o.ents=Object.keys(z);
+      const txt=n=>new TextDecoder().decode(z[n]);
+      o.lyr=txt('LYRICS.txt');o.readme=txt('README.txt');
+      return o}''')
+    check('err' not in r, f"package built: {r.get('err')}")
+    check(any(e.endswith('-BACKING.wav') for e in r['ents']) and any(e.endswith('-GUIDE-hook.wav') for e in r['ents']), f"backing + melody guide in the pack: {r['ents']}")
+    check(any(e.startswith('stems/') for e in r['ents']) and any(e.endswith('.mid') for e in r['ents']), f"stems + MIDI in the pack: {r['ents']}")
+    check('takes/TAKE-1-LEAD.wav' in r['ents'], f"the pad take as plain WAV: {r['ents']}")
+    check('Tonight we dance, tonight we shine' in r['lyr'] and 'BPM' in r['lyr'], f"LYRICS.txt carries the saved line: {r['lyr'][:200]}")
+    check('ACE STUDIO' in r['readme'] and 'VOCALS step' in r['readme'] and 'DRY WAV' in r['readme'], f"README: lanes, return spec, way back in: {r['readme'][:200]}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
