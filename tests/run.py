@@ -436,22 +436,24 @@ async def honesty_batch(b, url):
     check(r['land'], f"pattern save lands on the roll: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
-@skip('pending decision')
+@test
 async def song_starts_with_packs_and_moments(b, url):
-    """v1.485 the way into a song, two full-screen SONG tabs: 4 fitting packs, then the pack's moments (FEEL, BUILD-UP, BREAK, MOVES) as
-    variations of the pack, 3 strengths each; a pick reaches the pack's dial, is saved with the groove, another pack keeps its own, and both
-    tabs fit the phone without scrolling."""
+    """The way into a song: two full-screen SONG tabs, 4 fitting packs then the song LENGTH list; both fit the phone without
+    scrolling. CONFLICTS 22 decided by Wim (2026-12-13): the MOMENTS dial UI this test was skipped for ('pending decision')
+    is DELETED, not wired — SONG_MV / songSet / songMvHear / songMvOwn must not exist, and the PK_KN dials stay internal at
+    their pack defaults (pkKn reads the pack's own value, nothing saved per groove)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealFit(q)[0]);S.mode='track';buildBlocks();
-      enterTrack();songStartSheet(1);await w(200);const box=$('#songView');const pg=document.scrollingElement;const o={tabs:[...$('#songTabs').children].map(x=>x.textContent).join(' '),cards:box.querySelectorAll('.sscard').length,fit1:box.scrollHeight<=box.clientHeight+1&&pg.scrollHeight<=innerHeight+1};
-      box.querySelectorAll('.sscard')[0].click();await w(300);stop();songStartSheet(2);await w(200);const b2=$('#songView');o.rows=[...b2.querySelectorAll('.ssrow')].map(r=>r.querySelectorAll('button').length);o.fit2=b2.scrollHeight<=b2.clientHeight+1&&pg.scrollHeight<=innerHeight+1;
-      const pk0=S.pack;songSet('brk',3);o.plan=pkKn('brk')===3;o.saved=snapshot().pkKn[pk0].brk===3;
-      const other=PACKS.find(p=>p.id!==S.pack).id;setPack(other);o.fresh=pkKn('brk')===2;stop();closeSheet();S.mode='walk';return o}''')
-    check(r['cards'] == 4 and r['rows'] == [3, 3, 3, 3], f"4 packs, 4 moments with 3 strengths: {r}")
-    check(r['plan'] and r['saved'] and r['fresh'], f"a pick reaches the song, is saved, a new pack starts afresh: {r}")
+      enterTrack();songStartSheet(1);await w(200);const box=$('#songView');const pg=document.scrollingElement;const o={cards:box.querySelectorAll('.sscard').length,fit1:box.scrollHeight<=box.clientHeight+1&&pg.scrollHeight<=innerHeight+1};
+      box.querySelectorAll('.sscard')[0].click();await w(300);stop();songStartSheet(2);await w(200);const b2=$('#songView');o.lengths=b2.querySelectorAll('.sslength').length;o.fit2=b2.scrollHeight<=b2.clientHeight+1&&pg.scrollHeight<=innerHeight+1;
+      o.gone=typeof SONG_MV==='undefined'&&typeof songSet==='undefined'&&typeof songMvHear==='undefined'&&typeof songMvOwn==='undefined';
+      o.dials=['vibe','build','brk','moves'].every(f=>pkKn(f)===2);o.noSave=!snapshot().pkKn||!Object.keys(snapshot().pkKn).length;
+      stop();closeSheet();S.mode='walk';return o}''')
+    check(r['cards'] == 4 and r['lengths'] >= 3, f"4 packs, then the length list: {r}")
+    check(r['gone'], f"the orphaned MOMENTS UI is deleted: {r}")
+    check(r['dials'] and r['noSave'], f"PK_KN dials stay internal at pack defaults: {r}")
     check(r['fit1'] and r['fit2'], f"both screens fit: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
 @test
 async def blocks_keep_one_groove(b, url):
     """v1.483 Wim: a block split in two halves too different (22% of block plays switched groove A to B at bar 5, the VARY flip). In every pack,
@@ -1337,9 +1339,10 @@ async def palette_follow_colour(b, url):
 
 @test
 async def today_listening_sheet(b, url):
-    """TODAY (dev): every listening test in one sheet — the 36-item queue (drummers x3, deal A/Bs x2,
+    """TODAY (dev): every listening test in one sheet — the 39-item queue (drummers x3, deal A/Bs x2,
     levels x2, bass x3, engine conflicts x2, drum-weights x5, arp x3, flourish x2, strings x3,
-    chords taste x4, bassline groups x4, corpus weights x2, brass fix x1), every side sets up and applies, each A/B flag flips and resets, the plain side
+    chords taste x4, bassline groups x4, corpus weights x2, brass fix x1, shadow materialisation x2,
+    fill accounting x1), every side sets up and applies, each A/B flag flips and resets, the plain side
     really sounds triads and sus2 drops the 3rd, the brass A/B really swaps the patch values
     while the note plan stays identical, the bassline items pin their cards on a
     drums+bass-only bed with a working stepper, items are identical on a second setup
@@ -1351,7 +1354,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -1378,7 +1381,7 @@ async def today_listening_sheet(b, url):
           bed:x.kind==='lines'||x.kind==='brass'?[S.players.drums.mute,S.players.bass.mute,S.players.lead.mute,S.players.keys.mute]:undefined}
         tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}}
       /* brass: one setup, the sides swap patch values only — the dealt pattern must not move */
-      TN.side=0;TN.lineIx=0;TN.cur=null;const bx=TODAY[TODAY.length-1];tnSetup(bx);tnApply(bx,0);
+      TN.side=0;TN.lineIx=0;TN.cur=null;const bx=TODAY.find(y=>y.id==='brass-fix');tnSetup(bx);tnApply(bx,0);
       o.brassPat=[JSON.stringify(S.players.lead.pat)];tnApply(bx,1);o.brassPat.push(JSON.stringify(S.players.lead.pat));
       tnApply(bx,0);o.brassPat.push(JSON.stringify(S.players.lead.pat));tnResetAB();TN.cur=null;
       /* stability: setup, pollute the session with another deal, setup again = identical groove */
@@ -1423,9 +1426,10 @@ async def today_listening_sheet(b, url):
                 'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
                 'arp-italo', 'arp-munich', 'arp-paris', 'xform-hook', 'xform-band', 'str-violinrise', 'str-celloanswer', 'str-deal',
                 'chords-stay', 'chords-plain', 'chords-sus2', 'chords-italo-rotation',
-                't3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house', 'percw-italo', 'strw-philly', 'brass-fix']
-    check(r['n'] == 36 and r['ids'] == want_ids and len(set(r['ids'])) == 36, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/36 rated'), f"title/header: {r['title']} {r['header']}")
+                't3-chic-funk', 't3-italo', 't3-bounce-dub', 't3-moog-house', 'percw-italo', 'strw-philly', 'brass-fix',
+                'shadow-dbl', 'shadow-glow', 'fills-one-roll']
+    check(r['n'] == 39 and r['ids'] == want_ids and len(set(r['ids'])) == 39, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/39 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     a = r['audit']
     check(a['drums-disco:0']['hat'] > 0 and a['drums-disco:1']['hat'] < 0 and a['drums-disco:1']['drum'], f"disco pocket switches live: {a}")
@@ -1470,9 +1474,14 @@ async def today_listening_sheet(b, url):
     check(a['brass-fix:0']['brass'] is False and a['brass-fix:1']['brass'] is True, f"brass flag: {a}")
     check(a['brass-fix:0']['brassCut'] == 1500 and abs(a['brass-fix:1']['brassCut'] - 1012.5) < 0.01, f"brass values swap: {a['brass-fix:0']} {a['brass-fix:1']}")
     check(a['brass-fix:0']['bed'] == [False, False, False, True], f"brass bed is drums+bass+lead only: {a['brass-fix:0']}")
+    check(a['shadow-dbl:0']['shd'] is False and a['shadow-dbl:1']['shd'] is True, f"shadow materialisation flag (dbl): {a}")
+    check(a['shadow-glow:0']['shd'] is False and a['shadow-glow:1']['shd'] is True, f"shadow materialisation flag (glow): {a}")
+    check(a['fills-one-roll:0']['facc'] is False and a['fills-one-roll:1']['facc'] is True, f"fill accounting flag: {a}")
     check(r['brassPat'][0] == r['brassPat'][1] == r['brassPat'][2] and len(r['brassPat'][0]) > 10, f"brass note plan identical across side switches (values only): {[len(x) for x in r['brassPat']]}")
     check(all(all(v in (False, None) for v in row.values()) for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
-    bad = [s for s in r['sides'] if int(s.rsplit(':', 2)[1]) < 1 and not s.startswith('t3-')]
+    # the shadow items' OLD LIVE side has no lead pattern by design (the hook is derived
+    # live from the bass — its notes are proven in held_items_15_21_22), so it is exempt
+    bad = [s for s in r['sides'] if int(s.rsplit(':', 2)[1]) < 1 and not s.startswith('t3-') and ':OLD LIVE:' not in s]
     check(not bad, f"sides with an empty hook: {bad}")
     badb = [s for s in r['sides'] if s.startswith('t3-') and int(s.rsplit(':', 1)[1]) < 1]
     check(not badb, f"bassline sides with an empty bass: {badb}")
@@ -1483,7 +1492,7 @@ async def today_listening_sheet(b, url):
     check(r['linePlaying'] and r['lineSide'] == 1 and r['lineLiveNew'], f"bassline play + live side switch: {r}")
     check(r['stepped'], 'line stepper pins the next rewritten card')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'lines checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/36 rated') and r['text'].startswith('TODAY v') and 'drums-disco | 4★' in r['text'] and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/39 rated') and r['text'].startswith('TODAY v') and 'drums-disco | 4★' in r['text'] and 't3-chic-funk | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for v in r['flagsAfterClose'].values() if v), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -1492,10 +1501,10 @@ async def today_listening_sheet(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=35;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=38;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '36 / 36' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '39 / 39' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1530,7 +1539,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 3/36 rated') and 't3-italo | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text counts migrated ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 3/39 rated') and 't3-italo | 5★' in r['text'] and 'lines checked' in r['text'], f"copy text counts migrated ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
     check('3 rated' in r['cover'], f"cover counts migrated ratings: {r['cover']}")
@@ -1829,6 +1838,121 @@ async def engine_conflicts2_fixed(b, url):
     check(r2['oldNote'] == 63, f"CF2_OLD stack changed (test premise): {r2['oldNote']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+
+@test
+async def held_items_15_21_22(b, url):
+    """CONFLICTS 15/21/22, decided by Wim 2026-12-13. 15: every shadow hook kind materialises a pattern whose notes, before
+    SHAPE, are the old live derivation note for note (SHADOW_OLD capture vs the materialised base played raw), and BUSY /
+    PUSH / VARY now move the materialised hook through SHAPE like a written hook; a new bass re-materialises the shadow.
+    21: the merged fill accounting (one roll in lvlPlan: level share x pack factor) replaces the old two-roll compounding
+    (FILLACC_OLD reproduces it), level ordering survives, and no accounting stamps leak onto plan bars.
+    22: the orphaned MOMENTS UI stays deleted (also covered by song_starts_with_packs_and_moments)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{let sq=7;Math.random=()=>(sq=(sq*16807)%2147483647)/2147483647;ensureAudio();if(!REV)REV={open:false};const out={kinds:{}};
+      /* captures go through revPlanNotes (the RENDER instrument): it drives the steps
+         itself, so the note grid is exact — a hand-driven start()/schedStep loop races
+         the app's own scheduler and shifts notes a step at random */
+      const cap=async prep=>{const o=await revPlanNotes(prep,4);if(!o)return[];
+        return o.ev.filter(x=>x[0]==='lead').map(x=>Math.round((x[1]-o.t0)/o.d)+':'+x[2])};
+      const capFull=async prep=>{const o=await revPlanNotes(prep,4);if(!o)return{lead:[],bass:[]};
+        const pick=p=>o.ev.filter(x=>x[0]===p).map(x=>Math.round((x[1]-o.t0)/o.d)+':'+x[2]);
+        return{lead:pick('lead'),bass:pick('bass')}};
+      const dif=(a,b)=>{const A=new Set(a);return b.filter(x=>!A.has(x)).length+Math.abs(a.length-b.length)};
+      const kinds=['stab','high','answer','glow','octpop','call'];
+      /* a hand-built bass line (roots, 3rds, 5ths, 7ths, a passing 2/6, an approach, a
+         lead-in, ghosts on and off the clap, plain step-14 notes) over a fixed key and
+         progression: the derivation proof must not depend on what the dealer happened
+         to deal on this page load, so the groove is synthetic and identical every run */
+      const synthBass=()=>{const P=Array(64).fill(null),put=(s,e)=>P[s]=e;
+        put(0,{tone:'0',len:2,acc:1});put(3,{tone:'5',len:1});put(6,{tone:'o',len:1});put(8,{tone:'3',len:2});put(11,{tone:'5',len:1});put(14,{tone:'o',len:1});
+        put(16,{tone:'0',len:2,acc:1});put(19,{tone:'2',len:1});put(22,{tone:'6',len:1});put(24,{tone:'7',len:2});put(26,{tone:'3',len:1,ghost:1});put(28,{tone:'0',len:1,ghost:1});put(30,{tone:'5',len:1});
+        put(32,{tone:'0',len:3,acc:1});put(38,{tone:'b',len:1});put(40,{tone:'4',len:2});put(43,{ap:0,len:1});put(46,{tone:'o',len:1});
+        put(48,{tone:'0',len:2,acc:1});put(51,{tone:'5',len:1});put(54,{tone:'o',len:1});put(56,{tone:'3',len:2});put(59,{ln:1,len:1});put(62,{tone:'5',len:1});
+        return P};
+      const synthDrums=()=>{const P=Array(64).fill(null);
+        for(let b=0;b<4;b++){P[b*16]={k:1};P[b*16+8]={k:1};P[b*16+4]={sn:1};P[b*16+12]={sn:1,cp:1}}
+        return P};
+      for(const shk of kinds){
+        newLoop();S.kn={};for(const q of ['drums','bass','keys','chank'])applyCard(dealFit(q)[0]);
+        S.key=0;S.scale='aeolian';applyScale();S.slots=[0,2,0,2];S.chordRate=1;S.slotBass=[null,null,null,null];
+        const BP=S.players.bass;BP.spec={style:'finger',line:1,kn:{}};BP.rs=1234;BP.pat=synthBass();BP.base=synthBass();BP.patB=null;dropCache('bass');
+        const DP=S.players.drums;DP.pat=synthDrums();dropCache('drums');
+        const hi=HOOK_LIB.findIndex(h=>h.shadow===shk&&!h.del&&!h.own);if(hi<0){out.kinds[shk]={missing:1};continue}
+        const H=HOOK_LIB[hi],LP=S.players.lead;
+        const setHook=()=>applyCard({p:'lead',rs:12345,dens:0.45,snd:(SOUNDS.lead.find(x=>!WARM_SND.includes(x[0]))||SOUNDS.lead[0])[0],
+          f:{kind:'riff',hook:hi,hookN:H.n,kn:{echo:H.echo??0.2}},title:H.n,tags:H.tags||[],sub:''});
+        S.hookEvery=2;S.follow={};S.penta=false;S.swing=0.5;S.swingSet=true;S.bassAnswer=false;S.loop8=false;S.togEnd=false;S.keysLift=null;
+        const noRuns=()=>{for(const q of PL)if(S.players[q].spec)S.players[q].spec.runs=-1;S.flTurn=null};
+        /* the old live derivation is history-dependent (HKD/HARM_NOW/CALL_Q/BASS_HIST carry
+           over between grooves); the proof compares both paths from the same clean state */
+        const cleanState=()=>{HKD.m=null;HKD.abs=-99;HARM_NOW=null;CALL_Q=null;BASS_NOW=null;BASS_HIST.clear()};
+        const cleanKnobs=()=>{for(const k of ['busy','push','vary','len','oct'])delete (S.kn.lead||{})[k]};
+        cleanKnobs();SHADOW_OLD=true;setHook();noRuns();cleanKnobs();
+        const oldFull=await capFull(()=>cleanState());
+        const oldEv=oldFull.lead;
+        /* steps where the RENDER plan muted the bass (the pattern has a note, the old
+           capture has no bass note there): in that shadowOnly pass the old derivation
+           ran a step late and ignored the bass approach — playback-time states the
+           materialised pattern cannot follow (documented edges in shadowMat's header).
+           Those steps and the one after each are excluded from the strict comparison;
+           everywhere else the match must be exact */
+        const oldBassSteps=new Set(oldFull.bass.map(x=>+x.split(':')[0]));
+        const excl=new Set();
+        synthBass().forEach((e,s)=>{if(e&&!oldBassSteps.has(s)){excl.add(s);if(s+1<64)excl.add(s+1)}});
+        /* step 62 (step 14 of the last bar) always: the RENDER plan's last bar is a
+           break bar, whose block state (bass lock, strip-down) decides the approach
+           takeover at playback — the same documented edge family */
+        excl.add(62);excl.add(63);
+        cleanKnobs();SHADOW_OLD=false;setHook();noRuns();cleanKnobs();
+        const baseEv=await cap(()=>{const L=S.players.lead;L.pat=(L.base||[]).map(e=>e?{...e}:null)});
+        reshape('lead');const defEv=await cap(()=>{});
+        setKn('lead','busy',1);reshape('lead');const busyEv=await cap(()=>{});delete (S.kn.lead||{})['busy'];
+        setKn('lead','vary',0.9);reshape('lead');const varyEv=await cap(()=>{});delete (S.kn.lead||{})['vary'];
+        setKn('lead','push',1);reshape('lead');const pushEv=await cap(()=>{});delete (S.kn.lead||{})['push'];reshape('lead');
+        const keep=a=>a.filter(x=>!excl.has(+x.split(':')[0]));
+        out.kinds[shk]={old:oldEv.length,base:baseEv.length,eq:dif(keep(oldEv),keep(baseEv)),def:dif(keep(oldEv),keep(defEv)),
+          od:keep(oldEv).filter(x=>!keep(baseEv).includes(x)),bd:keep(baseEv).filter(x=>!keep(oldEv).includes(x)),excl:[...excl],
+          busy:dif(defEv,busyEv),vary:dif(defEv,varyEv),push:dif(defEv,pushEv)};
+      }
+      SHADOW_OLD=false;
+      /* the shadow follows its bass: a different bass card re-materialises the hook */
+      const before=(S.players.lead.base||[]).filter(Boolean).map(e=>e.m).join(',');
+      const basses=dealFit('bass');applyCard(basses[basses.length-1]);
+      out.remat=before!==(S.players.lead.base||[]).filter(Boolean).map(e=>e.m).join(',');
+      /* 21: fill accounting, old two rolls vs the merged roll, on the same deal set */
+      const fillCount=old=>{FILLACC_OLD=old;const per={};let stamps=0;
+        newLoop();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealFit(q)[0]);
+        S.mode='track';S.auto=true;S.songPos=0;S.visits={};
+        for(const pk of PACKS){S.pack=pk.id;for(let k=0;k<BLOCKS.length;k++)for(let v=0;v<3;v++){
+          const P=blockPlan(k,v),lv=(P[0]&&P[0].lvl)||'none';
+          per[lv]=(per[lv]||0)+P.filter(b2=>b2.tomFill||b2.fill).length;
+          stamps+=P.filter(b2=>b2._fillPk!=null||b2._fillRoll!=null).length}}
+        return {per,stamps}};
+      out.fillsOld=fillCount(true);out.fillsNew=fillCount(false);FILLACC_OLD=false;S.mode='walk';
+      out.gone=typeof SONG_MV==='undefined'&&typeof songSet==='undefined'&&typeof songMvHear==='undefined'&&typeof songMvOwn==='undefined';
+      return out}''')
+    npush = nvary = 0
+    for shk, x in r['kinds'].items():
+        check(not x.get('missing'), f'shadow kind {shk} not in HOOK_LIB')
+        check(x['old'] >= 3, f"{shk}: the old live derivation played almost nothing: {x}")
+        check(x['eq'] == 0, f"{shk}: materialised notes differ from the old derivation before SHAPE: {x}")
+        check(x['busy'] > 0 and (x['vary'] > 0 or x['push'] > 0), f"{shk}: SHAPE dials do not move the materialised hook: {x}")
+        npush += 1 if x['push'] > 0 else 0
+        nvary += 1 if x['vary'] > 0 else 0
+    # PUSH moves a note a 16th early only into a free step: on a dense doubling hook there
+    # is legitimately nothing to move (a dense written hook is the same), so PUSH is
+    # asserted across the kinds, not per kind. VARY answers bar 1 with bar 2, so a kind
+    # whose notes live only in the answer bars (BASS CALL) has nothing to vary against —
+    # a written hook shaped the same is identical there; VARY is asserted across kinds too
+    check(npush >= 3, f"PUSH moved the shadow in only {npush} kinds: {r['kinds']}")
+    check(nvary >= 4, f"VARY moved the shadow in only {nvary} kinds: {r['kinds']}")
+    check(r['remat'], 'a new bass card did not re-materialise the shadow hook')
+    fo, fn = r['fillsOld'], r['fillsNew']
+    check(fo['stamps'] == 0 and fn['stamps'] == 0, f"accounting stamps leaked onto plan bars: old {fo['stamps']}, new {fn['stamps']}")
+    check(fn['per'].get('A', 0) < fn['per'].get('D', 0), f"level ordering lost in the merged accounting: {fn['per']}")
+    check(fo['per'] != fn['per'], f"the merge changed nothing: old {fo['per']} new {fn['per']}")
+    check(r['gone'], 'the deleted MOMENTS UI is back')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):

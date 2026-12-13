@@ -65,7 +65,11 @@ const tdSave = R => revPut(TD_KEY, R);
    of the group's rewritten cards — stepper when there are several — on a
    drums+bass-only bed, OLD LINE vs NEW LINE via BASS_OLD3),
    brass (the retuned brass values vs the pre-fix values behind BRASS_OLD,
-   live, on a drums+bass+lead bed with the judged horn patch forced).
+   live, on a drums+bass+lead bed with the judged horn patch forced),
+   shadow (a bass-shadow hook forced on the dealt groove: materialised into a
+   pattern through SHAPE vs the old live derivation behind SHADOW_OLD, on a
+   drums+bass+lead bed), fills21 (a song section dealt with the merged
+   one-roll fill accounting vs the old two rolls behind FILLACC_OLD).
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
@@ -492,6 +496,43 @@ const TODAY = [
     sides: [true, false],
     seed: 4108,
     pack: 'philly'
+  },
+  /* the held-items batch (CONFLICTS 15 + 21): shadow hooks materialise a pattern and
+     go through SHAPE like every hook (the old live derivation stays behind SHADOW_OLD),
+     and the two compounded fill rolls are one roll in lvlPlan (the old packPlan roll
+     stays behind FILLACC_OLD) — both unrated, so both old behaviours stay reachable */
+  {
+    id: 'shadow-dbl',
+    g: 'HOOKS',
+    t: 'SHADOW STABS · ONE PATH',
+    q: 'The hook that shadows the bass is now written into a pattern and shaped by the same BUSY/PUSH/VARY as every hook — same shadow, or did the live-made one breathe more?',
+    kind: 'shadow',
+    shk: 'stab',
+    sides: [true, false],
+    seed: 4115,
+    pack: 'philly'
+  },
+  {
+    id: 'shadow-glow',
+    g: 'HOOKS',
+    t: 'SHADOW GLOW · ONE PATH',
+    q: 'BASS GLOW, materialised the same way — the held note still floats over the bass, or did it lose the glow?',
+    kind: 'shadow',
+    shk: 'glow',
+    sides: [true, false],
+    seed: 4116,
+    pack: 'modern'
+  },
+  {
+    id: 'fills-one-roll',
+    g: 'SONG FILLS',
+    t: 'FILLS · ONE ROLL',
+    q: 'Song fills used to survive two separate dice rolls (the pack’s, then the level’s); now one roll applies both. The peak’s fills — the right number, or too many/too few?',
+    kind: 'fills21',
+    sec: 'peak',
+    sides: [true, false],
+    seed: 4117,
+    pack: 'philly'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -531,7 +572,9 @@ const TN_SIDE = {
   prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
   voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
   lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
-  brass: v => (v ? 'FIXED' : 'OLD BRASS')
+  brass: v => (v ? 'FIXED' : 'OLD BRASS'),
+  shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
+  fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -562,6 +605,8 @@ function tnResetAB() {
   STRW_OFF = false;
   BRASS_OLD = false;
   brassApply(false);
+  SHADOW_OLD = false;
+  FILLACC_OLD = false;
   PROG_TASTE = null;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
@@ -681,13 +726,14 @@ function tnSetup(x) {
   if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'percw') PERCW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strw') STRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'shadow') SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* GEN.lead reads it during the deal: materialise or not */
   if (x.kind === 'lines') APPR_OFF = true; /* generated approaches are a separate item; the written line is judged here */
   const cacheKey =
     x.id +
     '|' +
-    (['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
+    (['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
     (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
-  const cached = x.kind !== 'levels' && TN_CACHE[cacheKey];
+  const cached = x.kind !== 'levels' && x.kind !== 'fills21' && TN_CACHE[cacheKey];
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
     grooveApply({ s: cached, name: '' });
@@ -735,6 +781,25 @@ function tnSetup(x) {
       dropCache('hstr');
       regen('hstr');
     }
+    if (x.kind === 'shadow') {
+      /* the judged hook IS the item's bass shadow: force that hook card on the dealt
+         groove — with SHADOW_OLD set above, GEN.lead either materialises it into a
+         pattern (ONE PATH) or leaves the riff the old live derivation plays from */
+      const hi = HOOK_LIB.findIndex(h => h.shadow === x.shk && !h.del && !h.own);
+      if (hi >= 0) {
+        const H = HOOK_LIB[hi];
+        applyCard({
+          p: 'lead',
+          rs: 12345,
+          dens: 0.45,
+          snd: (SOUNDS.lead.find(s2 => !WARM_SND.includes(s2[0])) || SOUNDS.lead[0])[0],
+          f: { kind: 'riff', hook: hi, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+          title: H.n,
+          tags: H.tags || [],
+          sub: ''
+        });
+      }
+    }
     if (x.kind === 'xform')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop */
@@ -755,7 +820,7 @@ function tnSetup(x) {
   S.revOrder = null;
   S.packMoves = true;
   if (x.kind !== 'lines') PL.forEach(q => (S.players[q].mute = false));
-  if (!cached && x.kind !== 'levels') {
+  if (!cached && x.kind !== 'levels' && x.kind !== 'fills21') {
     try {
       TN_CACHE[cacheKey] = snapshot();
     } catch (e) {
@@ -765,9 +830,10 @@ function tnSetup(x) {
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
   if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   const cur = { id: x.id, pos: 0, fromBar: 0 };
-  if (x.kind === 'levels') {
+  if (x.kind === 'levels' || x.kind === 'fills21') {
     /* the level section plays in the song, on this item's dealt groove */
     LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: lvlPlan reads it */
+    if (x.kind === 'fills21') FILLACC_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: packPlan reads it */
     S.mode = 'track';
     try {
       buildBlocks();
@@ -789,6 +855,7 @@ function tnSetup(x) {
     revKeepOnly(['drums', 'bass', 'lead']);
     setSnd('lead', x.snd);
   }
+  if (x.kind === 'shadow') revKeepOnly(['drums', 'bass', 'lead']); /* the shadow is judged against its bass: drums + bass + hook only */
   TN.cur = cur;
 }
 
@@ -800,7 +867,7 @@ function tnApply(x, side) {
     /* the whole drummer table is read live by the sequencer (feel, swing, ghosts),
        so the pocket switches on the playing groove, like-for-like */
     DRUM_OLD = !v;
-  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw') {
+  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw' || x.kind === 'shadow') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
@@ -857,7 +924,7 @@ function tnPlay(x, side) {
     REV.playing === x.id &&
     TN.cur &&
     TN.cur.id === x.id &&
-    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw'].includes(x.kind);
+    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'fills21'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {
@@ -877,7 +944,7 @@ function tnPlay(x, side) {
   revFadeStop(() => {
     tnSetup(x);
     tnApply(x, side);
-    if (x.kind === 'levels') {
+    if (x.kind === 'levels' || x.kind === 'fills21') {
       REV.starting = true;
       try {
         songJump(TN.cur.pos, { fromBar: TN.cur.fromBar });

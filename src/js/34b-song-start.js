@@ -16,24 +16,9 @@ function songPackChoices() {
   if (S.pack && PACK_BY[S.pack] && !out.includes(S.pack)) out[3] = S.pack;
   return out;
 }
-/* v1.485 Wim: the moments are variations of the song pack. Each is one of the pack's own dials (PK_KN: VIBE, BUILD, BREAK, MOVES) at three
-   strengths: less, the pack as it is (★), more. A tap sets it and plays that moment in your song */
-/* v1.543 one pack-tuning vocabulary everywhere (UI audit): ENERGY/SPACE/DRAMA/SURPRISES, AS PACK in the middle */
-const SONG_MV = [
-  ['vibe', 'ENERGY', 'how bright and big it feels', [0, 1, 2, 3, 4]],
-  ['build', 'DRAMA', 'how big the builds are', [0, 1, 2, 3, 4]],
-  ['brk', 'SPACE', 'how empty the break gets', [0, 1, 2, 3, 4]],
-  ['moves', 'SURPRISES', 'how often tricks happen', [0, 1, 2, 3, 4]]
-];
-/* what the pack's own move is, said under the row */
-function songMvOwn(f) {
-  const pk = curPack();
-  if (!pk) return '';
-  if (f === 'build') return mvName(pk.build[0]);
-  if (f === 'brk') return BRK_NAME[pk.brk] || mvName(pk.brk);
-  if (f === 'moves') return '';
-  return pk.d.split(':')[0];
-}
+/* v1.762+ CONFLICTS 22 (Wim's call, 2026-12-13): the MOMENTS dial UI that was planned here
+   (SONG_MV / songSet / songMvHear / songMvOwn) was defined but never called — deleted, not
+   wired up. The PK_KN dials themselves stay internal at pack/default values (31-packs.js). */
 const BRK_NAME = {
   discoBreak: 'drums, congas + bass',
   sequencer: 'the sequencer alone',
@@ -48,38 +33,7 @@ const BRK_NAME = {
   melody: 'chords + hook',
   topsOnly: 'hats + congas'
 };
-/* hear a moment where it happens in your song: the feel and the build from 4 bars before the hook; the break from its start; the
-   moves on the second time a groove block comes round */
-function songMvHear(f) {
-  try {
-    buildBlocks();
-  } catch (e) {
-    quiet(e);
-  }
-  const F = songOrder();
-  if (f === 'brk') {
-    const i = F.indexOf(5);
-    if (i >= 0) return songJump(i, { fromBar: 1, bars: 8 });
-  }
-  if (f === 'moves') {
-    const i = F.findIndex((k, j) => [2, 3, 4].includes(k) && F.indexOf(k) < j);
-    if (i >= 0) return songJump(i, { fromBar: 1, bars: 8 });
-  }
-  audPlay('hook');
-}
-function songSet(f, lv) {
-  S.pkKn = S.pkKn || {};
-  const o = (S.pkKn[S.pack] = S.pkKn[S.pack] || {});
-  o[f] = lv;
-  S.plan = null;
-  try {
-    topLiftSet();
-  } catch (e) {
-    quiet(e);
-  }
-  saveSoon();
-}
-/* v1.485 Wim: full-screen tabs, like the groove's layers: PACK and MOMENTS are the first two SONG tabs (before ARRANGE and MIX) */
+/* v1.485 Wim: full-screen tabs, like the groove's layers: PACK and LENGTH are the first two SONG tabs (before ARRANGE and MIX) */
 function songStartSheet(step) {
   ensureAudio();
   if (step === 2 && !S.pack) step = 1;

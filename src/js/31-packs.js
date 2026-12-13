@@ -1388,18 +1388,38 @@ function packPlan(P, k, v) {
       b.roll = 0;
       if (b.i === 7 && !b.hush) b.tomFill = true;
     });
-  /* fills: the pack's own fill on block ends, its second fill mid-block; fillRate keeps them as rare as on the reference songs */
+  /* fills: the pack's own fill on block ends, its second fill mid-block.
+     v1.762+ CONFLICTS 21 (fill-accounting merge, measured first): this loop used to roll the
+     pack's fillRate here, and lvlPlan rolled the level's share later — two uncoordinated
+     thinnings of the same fills (measured on v1.761: of 224 planned fills over 297 plans,
+     the pack roll alone removed 108 before the level policy ever saw them, and the finals
+     matched neither the level claim nor the product of the two). Now this loop only
+     converts the fill and honours the tile's fill switch, and stamps the pack factor on
+     the bar (b._fillPk = fillRate x MOVES factor); lvlPlan applies it together with the
+     level share in ONE roll, so the level policy is the single accounting place. */
   const fSw = !S._tileBare && (tileAt(tileNow(k)).sw || {}).fill;
   P.forEach(b => {
     if (b.tomFill && b.parts.includes('drums')) {
-      if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK] || !on('fill')) {
-        b.tomFill = false;
-        return;
+      if (FILLACC_OLD) {
+        /* the pre-merge accounting, kept for the TONIGHT A/B: the pack roll here,
+           then lvlPlan's own share rolled again on what survives */
+        if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK] || !on('fill')) {
+          b.tomFill = false;
+          return;
+        }
+      } else {
+        if (!on('fill')) {
+          b.tomFill = false;
+          return;
+        }
+        b._fillPk = (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK];
       }
       const f = fSw || (b.i === 7 ? pk.fill[0] : pk.fill[1] || pk.fill[0]);
       b.tomFill = f === 'tom';
-      if (f === 'snareRoll') b.roll = 0.7;
-      else if (f !== 'tom') b.fill = f;
+      if (f === 'snareRoll') {
+        b.roll = 0.7;
+        if (!FILLACC_OLD) b._fillRoll = 1;
+      } else if (f !== 'tom') b.fill = f;
     }
   });
 }

@@ -236,6 +236,14 @@ const GEN = {
     return p;
   },
   lead(seed, d, r) {
+    /* v1.762+ CONFLICTS 15: a shadow hook materialises from the bass pattern (shadowMat,
+       47-groove.js), so SHAPE shapes it like every other hook. SHADOW_OLD keeps the old
+       generation — its pattern was never played; the hook was derived live at playback. */
+    const spS = spec('lead');
+    if (spS && !SHADOW_OLD) {
+      const HS = hookOf(spS);
+      if (HS && HS.shadow) return shadowMat();
+    }
     const k = hookKind(),
       p = Array(32).fill(null);
     /* ARP: RATE sets 8ths, 16ths or triplets (three notes per beat, placed between the 16ths); SHAPE and RANGE are read as it plays */
@@ -1212,6 +1220,7 @@ function regen(p) {
   P.patB = makeB(p);
   shapeIt(p);
   balance(p);
+  if (p === 'bass') shadowRemat(); /* v1.762+ CONFLICTS 15: a shadow hook follows its bass */
 }
 function regenAll(force) {
   PL.forEach(p => {
@@ -1273,6 +1282,7 @@ function reshape(p) {
   P.patB = SHAPE[p](P.baseB || P.base, 1);
   balance(p);
   dirty();
+  if (p === 'bass') shadowRemat(); /* v1.762+ CONFLICTS 15: a shadow hook follows its bass */
 }
 const relen = (o, max) => {
   const N = o.length;
@@ -1456,8 +1466,16 @@ const SHAPE = {
       push = kn('lead', 'push', 0),
       vary = kn('lead', 'vary', 0.3);
     let o = base.map(e => (e ? { ...e } : null));
-    const deg = e => e && (e.i != null || e.c != null),
+    const deg = e => e && (e.i != null || e.c != null || e.m != null),
       F = e => (e.c != null ? 'c' : 'i');
+    /* v1.762+ CONFLICTS 15: a materialised shadow event carries an absolute pitch (m);
+       VARY and BUSY move it the way they move a written note — to the next chord tone */
+    const mStep = (e, bar, dir) => {
+      const pcs = chordNotes(slotAt(bar), 48, true).map(q => ((q % 12) + 12) % 12);
+      for (let q = e.m + dir; Math.abs(q - e.m) <= 6; q += dir)
+        if (pcs.includes(((q % 12) + 12) % 12)) return q;
+      return e.m;
+    };
     /* VARY: bar 2 answers bar 1. Low: an exact repeat. Middle: the last note changes. High: the answer moves up or turns around.
        v1.483 every pair of bars (bars 3-4 of a 4-bar hook too; the dials used to stop after bar 2) */
     const N = o.length;
@@ -1471,14 +1489,20 @@ const SHAPE = {
       if (vary >= 0.2) {
         let last = -1;
         for (let s = q + 16; s < q + 32; s++) if (o[s]) last = s;
-        if (last >= 0 && deg(o[last])) o[last][F(o[last])] += pick(r, [-1, 1, 2, -2]);
+        if (last >= 0 && deg(o[last])) {
+          if (o[last].m != null) o[last].m = mStep(o[last], last >> 4, pick(r, [-1, 1]));
+          else o[last][F(o[last])] += pick(r, [-1, 1, 2, -2]);
+        }
         if (vary > 0.6) {
           const f0 = b1.find(Boolean),
-            first = f0[F(f0)];
+            first = f0.m != null ? f0.m : f0[F(f0)];
           for (let s = q + 16; s < q + 32; s++)
             if (deg(o[s])) {
-              const k = F(o[s]);
-              o[s][k] = vary > 0.8 ? Math.max(0, first - (o[s][k] - first)) : o[s][k] + (k === 'c' ? 1 : 2);
+              if (o[s].m != null) o[s].m = vary > 0.8 ? Math.max(0, 2 * first - o[s].m) : mStep(o[s], s >> 4, 1);
+              else {
+                const k = F(o[s]);
+                o[s][k] = vary > 0.8 ? Math.max(0, first - (o[s][k] - first)) : o[s][k] + (k === 'c' ? 1 : 2);
+              }
             }
         }
       }
@@ -1504,7 +1528,7 @@ const SHAPE = {
         if (!e || !deg(e) || o[s - 1]) continue;
         if (r() < t * 0.6) {
           const k = F(e);
-          o[s - 1] = { [k]: e[k] + 1, len: 1 };
+          o[s - 1] = e.m != null ? { m: mStep(e, s >> 4, 1), len: 1 } : { [k]: e[k] + 1, len: 1 };
         }
       }
       for (let s = 0; s < N - 2; s++) {
@@ -1512,7 +1536,7 @@ const SHAPE = {
         if (e && deg(e) && (e.len || 1) >= 2 && !o[s + 2] && r() < t * 0.5) {
           const k = F(e);
           e.len = 2;
-          o[s + 2] = { [k]: e[k], len: 1 };
+          o[s + 2] = e.m != null ? { m: e.m, len: 1 } : { [k]: e[k], len: 1 };
         }
       }
       relen(o, 6);

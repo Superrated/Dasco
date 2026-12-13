@@ -242,15 +242,34 @@ function blockPlan(k, v) {
 /* v1.747 VARIATION LEVELS at plan time (the level itself lives in 50c-synergy.js, with the section energy):
    the fill policy and the density step, deterministic per block and visit (seeded rng), so the same song
    always varies the same way. Fills: only the planned phrase-end fills (bars 3 and 7, where the coherence
-   pass leaves them) are policy fills; a level keeps its share of them (A a quarter, D all). Density: at A
+   pass leaves them) are policy fills; a level keeps its share of them (the LVL table's fill share, times
+   the pack factor packPlan stamped on the bar — one merged roll in lvlPlan, CONFLICTS 21). Density: at A
    the perc sits out every other bar, at B one bar in the second half; C and D play everything planned.
-   Blocks without a level (BREAK, OUTRO) are stamped null and never touched. */
+   Blocks without a level (BREAK, OUTRO) are stamped null; their fills keep only the pack factor. */
 function lvlPlan(P, k, v) {
   const lv = typeof lvlOf === 'function' ? lvlOf(k, v || 0) : null;
   P.forEach(b => (b.lvl = lv));
+  const r = rng(k * 331 + (v || 0) * 17 + 5);
+  /* v1.762+ CONFLICTS 21 (fill-accounting merge): the ONE fill roll lives here. A
+     pack-planned fill carries its pack factor on the bar (b._fillPk, stamped by
+     packPlan's fill loop: the pack's fillRate x its MOVES factor); the keep chance is
+     the level share times that factor, rolled once, in this one place. Blocks with no
+     level (BREAK, OUTRO) keep just the pack factor — the old packPlan roll, now
+     accounted here. Fills from other writers carry no stamp and face the level share
+     alone, as before. The stamps are deleted again so plan bars stay clean. */
+  P.forEach(b => {
+    const pkF = b._fillPk != null ? b._fillPk : null;
+    if (!(b.tomFill || b.fill || pkF != null)) return;
+    const keep = (lv && typeof LVL !== 'undefined' && LVL[lv] ? LVL[lv].fill : 1) * (pkF != null ? pkF : 1);
+    if (r() >= keep) {
+      b.tomFill = false;
+      b.fill = null;
+      if (b._fillRoll) b.roll = 0;
+    }
+    delete b._fillPk;
+    delete b._fillRoll;
+  });
   if (!lv || typeof LVL === 'undefined') return;
-  const R = LVL[lv],
-    r = rng(k * 331 + (v || 0) * 17 + 5);
   /* v1.757 CONFLICTS 17: a cumulative perc ledger. Coherence, pack moves and this
      level pass each mute perc on their own bars with no layer knowing the total —
      stacked, perc could sound in only 3 of 8 bars. Count the bars already perc-less
@@ -258,10 +277,6 @@ function lvlPlan(P, k, v) {
      no level mutes once half the block is without perc. */
   let percOut = P.filter(b => !b.parts.includes('perc') || (b.mute && b.mute.perc)).length;
   P.forEach((b, i) => {
-    if ((b.tomFill || b.fill) && r() >= R.fill) {
-      b.tomFill = false;
-      b.fill = null;
-    }
     if (percOut >= 4) return;
     if (lv === 'A' && i % 2 === 1 && b.parts.includes('perc')) {
       b.mute = b.mute || {};

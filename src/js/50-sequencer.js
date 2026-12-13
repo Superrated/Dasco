@@ -992,7 +992,7 @@ function schedStep(t) {
       quiet(e);
     }
   /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
-  if (!rest && S.hookDbl && !x.on('bass') && x.on('lead')) {
+  if (!rest && SHADOW_OLD && S.hookDbl && !x.on('bass') && x.on('lead')) {
     x.shadowOnly = true;
     try {
       PLAY.bass(x);
@@ -1189,7 +1189,10 @@ function breakMel(x) {
    already walks or approaches is left alone, and the verse-B vamp, the bass lock and BASS ANSWER keep their bars */
 /* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = no generated approaches, the pre-batch bass */
 let APPR_OFF = false;
-function bassApproach(x, occ) {
+/* the takeover decision alone, with no note played: shadowMat (47-groove.js) asks the
+   same question at generation time, so the materialised shadow hook and the live bass
+   can never disagree about whether step 14 was taken over */
+function bassApproachTakes(x, occ) {
   if (APPR_OFF || x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
   if (x.track && x.b && x.b.bassLock) return false;
   const sp = S.players.bass && S.players.bass.spec;
@@ -1201,6 +1204,11 @@ function bassApproach(x, occ) {
   const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
   if (hash01(salt) >= 0.45) return false;
   if (occ && (occ.acc || occ.ap != null || occ.ghost || (occ.len || 1) > 1)) return false;
+  return true;
+}
+function bassApproach(x, occ) {
+  if (!bassApproachTakes(x, occ)) return false;
+  const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
   /* v1.757 the approach note is the generated approach list's chromatic neighbour of the next
      root (chordApproaches, 00-core.js): the same -1 / +1 as the hand-written step before, now
      sourced from the list every chord type carries */
@@ -1445,79 +1453,12 @@ const PLAY = {
     /* v1.215 BASS ANSWERS THE HOOK (an option on the bass, off by default): while the hook plays a note, the bass keeps only its notes on the beat
        and rests between them; in the hook's gaps it plays its full line, so the two take turns */
     if (S.bassAnswer && !x.shadowOnly && x.bs % 4 !== 0 && !e.nx && x.on('lead') && hookBusy(x)) return;
-    let m;
     /* the bass gives way: a dead note that lands on the clap is left out */
     if (e.ghost) {
       const dr = x.on('drums') && x.pat('drums')[x.s];
       if (dr && (dr.cp || dr.sn)) return;
     }
-    /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
-    const push = e.nx || (x.bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l')),
-      cc = push ? nci : ci;
-    /* sequencer styles keep one fixed shape and move it with the chord root, like the classic Munich sequencer */
-    const shp = SEQ_BASS.includes(st) ? S.slots[0] : cc;
-    if (e.ap != null) {
-      const c2 = push || x.bs >= 12 ? nci : ci;
-      m = bassRoot(c2) + bassOff(e.ap, c2) + (e.dir || -1);
-    } else if (e.ln) m = nci !== ci ? bassRoot(nci) - 1 : bassRoot(ci) + 11;
-    else if (e.lnTo != null) m = bassRoot(ci) - 1;
-    else if (e.tone != null) {
-      m = bassRoot(cc) + bassOff(e.tone, shp);
-      if (e.tone === '2' || e.tone === '6') m = snap(m);
-      /* v1.004 a 2nd or 6th is a passing note: between the beats it stays, on the beat it moves to the nearest chord note */
-      if ((e.tone === '2' || e.tone === '6') && x.bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
-        const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12);
-        for (let dd = 1; dd <= 2; dd++) {
-          if (ct.includes((((m - dd) % 12) + 12) % 12)) {
-            m -= dd;
-            break;
-          }
-          if (ct.includes((((m + dd) % 12) + 12) % 12)) {
-            m += dd;
-            break;
-          }
-        }
-      }
-    } else m = snap(bassRoot(cc) + e.off);
-    /* v1.737 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
-    if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) {
-      m += slashDelta(cc, push ? x.nslot : x.slot);
-      /* v1.757 CONFLICTS 19: the slash was applied after snap(), so a slash tone was
-         never checked against anything — a slash tone from another slot's chord can
-         sit outside the sounding chord and the scale. Check it now (same exemptions
-         as the strong-beat guard below): a slash tone that is neither a tone of the
-         sounding chord nor in the scale snaps to the nearest chord tone. CF2_OLD
-         keeps the unchecked slash for the TONIGHT A/B. */
-      if (
-        !CF2_OLD &&
-        !e.fix &&
-        e.ap == null &&
-        !e.ln &&
-        !(S.players.bass.spec && S.players.bass.spec.ownN)
-      ) {
-        const pc = ((m % 12) + 12) % 12,
-          inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
-          inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
-        if (!inChord && !inScale) m = nearestPc(m, chordPcs(cc).map(q => (S.key + q) % 12));
-      }
-    }
-    /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
-    if (
-      x.bs % 4 === 0 &&
-      !e.fix &&
-      e.ap == null &&
-      !e.ln &&
-      e.lnTo == null &&
-      !(S.players.bass.spec && S.players.bass.spec.ownN)
-    ) {
-      /* v1.0: a line you wrote keeps the notes you picked (the orange dot warns you) */ const ct = chordNotes(
-          cc,
-          48,
-          true
-        ).map(q => ((q % 12) + 12) % 12),
-        pc = ((m % 12) + 12) % 12;
-      if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) m -= 1;
-    }
+    const m = bassPitchAt(e, x.bs, ci, nci, x.slot, x.nslot);
     /* SEQUENCER BASS brings its echo twin (a 16th later, to the side); a busy line turns the echo down so it does not smear */ if (
       M.bassEcho
     )
@@ -1575,7 +1516,7 @@ const PLAY = {
       BASS_HIST.set(S.abs, m);
       BASS_HIST.delete(S.abs - 64);
     }
-    if (SHADOW_DBL.has(shv) && !e.ghost && x.on && x.on('lead') && !togOn(x) && !(shv === 'stab' && x.s % 2)) {
+    if (SHADOW_OLD && SHADOW_DBL.has(shv) && !e.ghost && x.on && x.on('lead') && !togOn(x) && !(shv === 'stab' && x.s % 2)) {
       const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
       if (!(ev > 2 && x.bar % ev >= 2 && !hook4())) {
         let sh = shv === 'high' ? 24 : 12;
@@ -1822,7 +1763,7 @@ const PLAY = {
       }
       return;
     }
-    if (S.hookDbl) return bassDerived(x);
+    if (S.hookDbl && SHADOW_OLD) return bassDerived(x); /* v1.762+ CONFLICTS 15: new path plays the materialised pattern below */
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
     const e = x.pat('lead')[x.s];
@@ -1849,7 +1790,7 @@ const PLAY = {
       lg = kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0) > ((x.s * 53) % 100) / 100,
       LN = (t, m, len, sl, o) => {
         /* v1.120 LAY BACK: a long LINE note that would start together with a bass note starts a 16th later, so the two don't blur */
-        if (len >= x.d * 2.5 && !(o && (o.chord || o.nf)) && hookRole() === 'LINE') {
+        if (len >= x.d * 2.5 && !(o && (o.chord || o.nf || o.shd)) && hookRole() === 'LINE') {
           const Bp = x.pat('bass');
           if (Bp && Bp[x.s % Bp.length]) {
             t += x.d;
@@ -1869,7 +1810,7 @@ const PLAY = {
           mm = followPitch('lead', mm, x.ci, m0);
         }
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
-          !(o && o.nf) &&
+          !(o && (o.nf || o.shd)) &&
           !fwBy
         )
           while (mm < 60) mm += 12;
@@ -1883,6 +1824,7 @@ const PLAY = {
         }
         /* v1.0 bug fix: on a strong beat a hook note that sits a half step above a chord note drops onto that chord note. The ACID LINE could land a C on the turnaround's E chord (a half step above its B) */ if (
           x.bs % 4 === 0 &&
+          !(o && o.shd) &&
           !['off', 'home'].includes(followMode('lead'))
         ) {
           const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12),
@@ -1891,7 +1833,7 @@ const PLAY = {
         }
         /* v1.321 NOT THE SAME NOTE AS THE BASS: when bass and hook start on the same 16th on the same note name (the root or the fifth),
            the hook moves to the nearest other chord note, a 3rd or 5th, so the two fill the chord instead of doubling */
-        if (!(o && (o.nf || o.chord)) && !['off', 'home'].includes(followMode('lead')) && x.on && x.on('bass') && !(S.players.bass && S.players.bass.mute)) {
+        if (!(o && (o.nf || o.chord || o.shd)) && !['off', 'home'].includes(followMode('lead')) && x.on && x.on('bass') && !(S.players.bass && S.players.bass.mute)) {
           const Bp = x.pat('bass'),
             be = Bp && Bp[x.s % (Bp.length || 64)];
           if (be && be.tone) {
@@ -1935,7 +1877,23 @@ const PLAY = {
         if (S.brassFall && /brass/.test(hookTone())) brassFall(t + x.f('lead') + x.sw + len * ll * 0.85, mm, M.lead);
       };
     const { t, d, bs, ci } = x;
-    if (e.arp != null) {
+    if (e.m != null) {
+      /* v1.762+ CONFLICTS 15: a materialised shadow note (shadowMat) — its pitch is final
+         (resolved against the bass note it shadows), so it plays as-is through LN with
+         the shd exemptions: no register floor, no rub drop, no bass-doubling move.
+         A derived kind (lv) still gets hkdNote's bar-4 lift, here at playback, against
+         the sounding chord — a flourish turnaround can change that chord live. */
+      let mm2 = e.m;
+      if (e.lv && x.bar % 4 === 3 && x.bs >= 8) {
+        const pcs = chordNotes(x.ci, 60, true).map(q => ((q % 12) + 12) % 12);
+        for (let q = mm2 + 1; q <= mm2 + 5; q++)
+          if (pcs.includes(((q % 12) + 12) % 12)) {
+            mm2 = q;
+            break;
+          }
+      }
+      LN(t, mm2, e.len * d, 0, { kind: hookTone(), nodbl: 1, vel: e.v, shd: 1 });
+    } else if (e.arp != null) {
       const cut = 1 - Math.abs(bs / 8 - 1),
         fx = arpFx(x.b) || {},
         G = arpGate(),
@@ -2272,6 +2230,61 @@ function hookRole() {
   } catch (e) {
     return '';
   }
+}
+/* v1.762+ CONFLICTS 15: the bass pitch resolution, extracted from PLAY.bass and shared
+   verbatim with the shadow-hook materialiser (47-groove.js shadowMat), so a materialised
+   shadow note is pitched by the same code that pitches the bass note it shadows. */
+function bassPitchAt(e, bs, ci, nci, slot, nslot) {
+  let m;
+  /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
+  const push = e.nx || (bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l')),
+    cc = push ? nci : ci;
+  /* sequencer styles keep one fixed shape and move it with the chord root, like the classic Munich sequencer */
+  const shp = SEQ_BASS.includes(bassStyle()) ? S.slots[0] : cc;
+  if (e.ap != null) {
+    const c2 = push || bs >= 12 ? nci : ci;
+    m = bassRoot(c2) + bassOff(e.ap, c2) + (e.dir || -1);
+  } else if (e.ln) m = nci !== ci ? bassRoot(nci) - 1 : bassRoot(ci) + 11;
+  else if (e.lnTo != null) m = bassRoot(ci) - 1;
+  else if (e.tone != null) {
+    m = bassRoot(cc) + bassOff(e.tone, shp);
+    if (e.tone === '2' || e.tone === '6') m = snap(m);
+    /* v1.004 a 2nd or 6th is a passing note: between the beats it stays, on the beat it moves to the nearest chord note */
+    if ((e.tone === '2' || e.tone === '6') && bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+      const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12);
+      for (let dd = 1; dd <= 2; dd++) {
+        if (ct.includes((((m - dd) % 12) + 12) % 12)) {
+          m -= dd;
+          break;
+        }
+        if (ct.includes((((m + dd) % 12) + 12) % 12)) {
+          m += dd;
+          break;
+        }
+      }
+    }
+  } else m = snap(bassRoot(cc) + e.off);
+  /* v1.737 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
+  if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) {
+    m += slashDelta(cc, push ? nslot : slot);
+    /* v1.757 CONFLICTS 19: the slash tone is checked against the sounding chord and
+       the scale (same exemptions as the strong-beat guard below); CF2_OLD keeps the
+       unchecked slash for the TONIGHT A/B. */
+    if (!CF2_OLD && !e.fix && e.ap == null && !e.ln && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+      const pc = ((m % 12) + 12) % 12,
+        inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
+        inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
+      if (!inChord && !inScale) m = nearestPc(m, chordPcs(cc).map(q => (S.key + q) % 12));
+    }
+  }
+  /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
+  if (bs % 4 === 0 && !e.fix && e.ap == null && !e.ln && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+    /* v1.0: a line you wrote keeps the notes you picked (the orange dot warns you) */
+    const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12),
+      pc = ((m % 12) + 12) % 12;
+    if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) m -= 1;
+  }
+  return m;
 }
 /* v1.424 which hook made from the bassline plays: 1 (BASS SHADOW, also old grooves), 'stab', 'high', 'answer', 'glow', 'twinkle', 'echo' */
 const SHADOW_DBL = new Set([1, 'stab', 'high']); /* the ones that double the bass note by note */

@@ -111,6 +111,189 @@ function patFor(p, which) {
 const dropCache = p => {
   if (S.players[p]) S.players[p]._c = null;
 };
+/* v1.762+ CONFLICTS 15: SHADOW HOOK MATERIALISATION. A hook made from the bassline
+   (about 1 in 5) used to be derived live at playback (the PLAY.bass doubling branch and
+   bassDerived), with its own busy/push/vary re-implementation in hookDials — so SHAPE's
+   dials did nothing for it in the SHAPE path, and the two implementations drifted.
+   Now the derivation runs ONCE, here, at generation time: walk the played bass pattern
+   step by step, resolve each bass pitch with bassPitchAt (the sequencer's own code,
+   shared verbatim), and write the shadow's notes as plain { m, len } events. The
+   pattern then goes through SHAPE.lead like every other hook — one dial implementation
+   for all hooks. Baked: the derivation itself (which steps, which octave, the smoother
+   line and its post-lift memory). NOT baked: hkdNote's bar-4 lift (PLAY.lead applies it
+   to lv events at playback, against the sounding chord), the lead
+   len/oct knobs (playback applies them, as for written hooks) and the hookEvery gate
+   (PLAY.lead still applies it per bar). SHADOW_OLD keeps the old live derivation for
+   the TONIGHT A/B. Known edges, accepted: the LOOP 8 bar-8 bass approach, song-mode
+   vamp chords and the bass-muted shadowOnly pass (in a strip-down the old live path
+   still doubled a step-14 note the approach would have taken in a full pass) are
+   playback-time states, so a materialised shadow does not follow them. */
+function shadowMat() {
+  const out = Array(64).fill(null);
+  const H = hookOf(S.players.lead && S.players.lead.spec),
+    k = (H && H.shadow) || 1;
+  const BP = patFor('bass'),
+    DP = patFor('drums');
+  let cur = null, /* the bass note sounding: { m, abs, len, glow } */
+    harm = null,
+    callQ = null,
+    lastM = null,
+    lastAbs = -99,
+    cs = 0;
+  const hist = new Map();
+  const up = (m, min) => {
+    while (m < min) m += 12;
+    /* the octave nearest the hook's last note, as in bassDerived's up() */
+    const L = lastM != null && cs - lastAbs < 32 ? lastM : null;
+    if (L != null) {
+      while (m + 12 <= min + 14 && Math.abs(m + 12 - L) < Math.abs(m - L)) m += 12;
+      while (m - 12 >= min - 5 && Math.abs(m - 12 - L) < Math.abs(m - L)) m -= 12;
+    }
+    return m;
+  };
+  const put = (s, m, len, vel) => {
+    /* derived kinds carry lv: PLAY.lead applies hkdNote's bar-4 lift to them at
+       playback, against the sounding chord (a flourish turnaround can change it) */
+    out[s] = vel != null ? { m, len, v: vel, lv: 1 } : { m, len, lv: 1 };
+    /* the old path's smoothing memory (HKD) held the post-lift note: keep the same
+       memory here, lifted against the pattern chord */
+    let lm = m;
+    if ((s >> 4) % 4 === 3 && s % 16 >= 8) {
+      const pcs = chordNotes(slotAt(s >> 4), 60, true).map(q => ((q % 12) + 12) % 12);
+      for (let q = m + 1; q <= m + 5; q++)
+        if (pcs.includes(((q % 12) + 12) % 12)) {
+          lm = q;
+          break;
+        }
+    }
+    lastM = lm;
+    lastAbs = s;
+  };
+  for (let s = 0; s < 64; s++) {
+    cs = s;
+    const bar = s >> 4,
+      bs = s % 16;
+    let ci = slotAt(bar),
+      nci = slotAt(bar + 1);
+    if (!VB && S.chordRate !== 2 && typeof splitBar === 'function' && splitBar(bar % 4) && bs >= 8) {
+      ci = nci;
+      nci = slotAt(bar + 2);
+    }
+    const slot = ci === slotAt(bar) || (typeof splitBar === 'function' && splitBar(bar % 4) && bs >= 8) ? slotIx(bar, bs) : null,
+      nslot = slotIx(bar + 1, 0),
+      e = BP[s];
+    /* bassApproach's step-14 takeover (PLAY.bass calls it before BASS_NOW and the
+       doubling, and returns): a plain short note at step 14 — or an empty step — is
+       replaced by the generated approach when the chord changes, so the written note
+       never sounds and the shadow neither follows it nor doubles the approach. The
+       decision itself is the sequencer's own bassApproachTakes, asked with a bare
+       step context, so the two can never drift apart */
+    const taken =
+      bs === 14 &&
+      bassApproachTakes({ bs, s, bar, ci, nci, pat: () => BP, track: false, b: null, shadowOnly: false }, e);
+    if (e && !taken) {
+      /* the bass gives way: a dead note that lands on the clap is left out (as PLAY.bass) */
+      let dropped = false;
+      if (e.ghost) {
+        const dr = DP[s];
+        if (dr && (dr.cp || dr.sn)) dropped = true;
+      }
+      if (!dropped) {
+        const bm = bassPitchAt(e, bs, ci, nci, slot, nslot);
+        if (!e.ghost) {
+          cur = { m: bm, abs: s, len: e.len || 1, glow: 0 };
+          hist.set(s, bm);
+          /* the doubling kinds shadow the bass note by note (SHADOW_DBL) */
+          if (SHADOW_DBL.has(k) && !(k === 'stab' && s % 2)) {
+            let sh = k === 'high' ? 24 : 12;
+            while (bassRoot(S.slots[0]) + sh < (k === 'high' ? 69 : 57)) sh += 12;
+            out[s] = { m: bm + sh, len: k === 'stab' ? 0.9 : Math.min((e.len || 1) * 0.8, 4) };
+          }
+        }
+      }
+    }
+    if (SHADOW_DBL.has(k) || !cur || s - cur.abs > 32) continue;
+    const B = cur;
+    if (k === 'answer') {
+      /* UPSTAIRS PUMP: the offbeat 8ths, where a pulse bass leaves its gaps */
+      if (s % 4 === 2) put(s, up(B.m + 24, 69), 1.1);
+    } else if (k === 'glow') {
+      /* BASS GLOW: one long note when the bass moves */
+      if (s - B.abs <= 1 && !B.glow) {
+        B.glow = 1;
+        put(s, up(B.m + 24, 64), Math.min(B.len, 16) * 0.95);
+      }
+    } else if (k === 'twinkle') {
+      /* BASS TWINKLE: root, octave, fifth, octave in 16ths, the in-between ones softer */
+      put(s, up(B.m + 24, 64) + [0, 12, 7, 12][s % 4], 0.7, s % 2 ? 0.55 : 0.85);
+    } else if (k === 'third') {
+      /* BASS HARMONY: a chord tone a third or so above the bass, on the 8ths, held not repeated */
+      if (B.abs === s && s % 2 === 0) {
+        const base = up(B.m + 24, 64),
+          ch = CH[ci],
+          pc = q => ((q % 12) + 12) % 12;
+        let m = base + 3;
+        if (ch) {
+          const rp = S.key + ch.off,
+            tones = ch.t.map(v => pc(rp + v)),
+            c = [];
+          for (let q = base + 2; q <= base + 9; q++) if (tones.includes(pc(q))) c.push(q);
+          if (c.length) {
+            const want = harm && s - harm.abs < 32 ? harm.m : base + 3.5;
+            c.sort((a, b2) => Math.abs(a - want) - Math.abs(b2 - want) || Math.abs(a - base - 3.5) - Math.abs(b2 - base - 3.5));
+            m = c[0];
+          }
+        }
+        const len = Math.min(8, Math.max(2, B.len));
+        if (!(harm && harm.m === m && s < harm.end && s % 16 !== 0)) {
+          harm = { m, abs: s, end: s + len };
+          put(s, m, len * 0.92, s % 4 === 0 ? 0.8 : 0.68);
+        } else harm.end = Math.max(harm.end, s + len);
+      }
+    } else if (k === 'gaps') {
+      /* IN THE GAPS: on the 8ths where no bass note starts and the last one has ended */
+      if (s % 2 === 0 && s - B.abs >= Math.max(1, Math.round(B.len)) && s - B.abs <= 8)
+        put(s, up(B.m + 24, 66), 0.9, s % 4 === 0 ? 0.85 : 0.7);
+    } else if (k === 'octpop') {
+      /* OCTAVE POP: the bass note up high on every new bass note on the 8ths */
+      if (B.abs === s && s % 2 === 0) put(s, up(B.m + 24, 62) + (s % 4 === 2 ? 12 : 0), 0.8);
+    } else if (k === 'call') {
+      /* BASS CALL: every second bar plays the bar before back, on the 8ths where the bass rests */
+      if (bar % 2 === 1 && s % 2 === 0 && s - B.abs >= Math.max(1, Math.round(B.len))) {
+        const bar0 = s - bs;
+        if (!callQ || callQ.bar !== bar0) {
+          const list = [];
+          for (let a = bar0 - 16; a < bar0; a++) {
+            const hm = hist.get(a);
+            if (hm != null && hm !== list[list.length - 1]) list.push(hm);
+          }
+          callQ = { bar: bar0, list: list.slice(0, 4), i: 0 };
+        }
+        const cm = callQ.list[callQ.i];
+        if (cm != null) {
+          callQ.i++;
+          put(s, up(cm + 24, 64), 1.8);
+        }
+      }
+    } else if (k === 'echo') {
+      /* BASS ECHO: the second half of every second bar repeats the bass of the half bar before */
+      const em = bar % 2 === 1 && bs >= 8 ? hist.get(s - 8) : null;
+      if (em != null) put(s, up(em + 24, 64), 0.9);
+    }
+  }
+  return out;
+}
+/* re-deal the shadow hook when the bass it shadows changes (a new bass card, a bass
+   reshape, a groove restore): the materialised pattern derives from the bass pattern */
+function shadowRemat() {
+  try {
+    if (SHADOW_OLD) return;
+    const H = hookOf(S.players.lead && S.players.lead.spec);
+    if (H && H.shadow) regen('lead');
+  } catch (e) {
+    quiet(e);
+  }
+}
 
 /* ---------- cards that fit what you already have ---------- */
 const HOOK_FRESH = [
@@ -1507,6 +1690,14 @@ let DRUM_OLD = false;
    scores taken before card mutations, slash-bass unchecked, double bass duck, half-shift
    fit before the shift). Never set outside the TONIGHT sheet. */
 let CF2_OLD = false;
+/* v1.762+ CONFLICTS 15 A/B flag (TONIGHT, reset by tnResetAB): true = shadow hooks are
+   derived live at playback as before the materialisation; false = they materialise a
+   pattern at deal time and go through SHAPE like every other hook. */
+let SHADOW_OLD = false;
+/* v1.762+ CONFLICTS 21 A/B flag (TONIGHT, reset by tnResetAB): true = the pre-merge
+   fill accounting (packPlan rolls fillRate, then lvlPlan rolls its share on what
+   survives); false = one merged roll in lvlPlan. Never set outside the TONIGHT sheet. */
+let FILLACC_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the

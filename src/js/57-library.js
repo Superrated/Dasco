@@ -257,6 +257,9 @@ function grooveApply(x) {
   S.selAt = null;
   S.selBlk = null;
   S.qBlk = null;
+  /* v1.762+ CONFLICTS 15: a groove saved before the materialisation carries the shadow
+     hook's never-played generated pattern; re-materialise it from the restored bass */
+  shadowRemat();
 }
 
 /* ----- listen first: the groove you are on is tucked away while you try another ----- */
@@ -320,6 +323,7 @@ function grooveUntuck() {
     quiet(e);
   }
   refresh();
+  shadowRemat(); /* v1.762+ CONFLICTS 15: as grooveApply — the tucked groove's shadow hook follows its bass */
   saveSoon();
 }
 async function groovePreview(x) {
