@@ -10070,3 +10070,32 @@ header #bMenu {
   font-size: var(--t-s);
   color: var(--dim);
 }
+
+/* ===== v1.801 MASTER GROUPS (Wim: spacing consistent, helper text, grouped) =====
+   One grid for every slider: all rows share one height, so the rhythm is the same
+   in every group. A group header is a full-width row hugging its sliders. */
+#songView .mstgrid {
+  grid-auto-rows: minmax(0, 1fr);
+  align-content: stretch;
+}
+.mstgh {
+  grid-column: 1 / -1;
+  align-self: end;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mstgh b {
+  color: var(--gold);
+  font-size: var(--t-s);
+  letter-spacing: 0.1em;
+}
+.mstgh span {
+  color: var(--dim);
+  font-size: var(--t-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

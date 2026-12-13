@@ -678,23 +678,17 @@ const MST_SLIDERS = [
   ['vint', 'VINTAGE', v => Math.round(v * 100) + '%', 0.35]
 ];
 function masterBoard() {
+  /* v1.801 Wim: one grid, one rhythm — the sliders grouped by what they do, each group
+     with its own helper line. One cell builder serves both owners (the master chain
+     and the MIX LAB storage), so a slider is a slider wherever it sits. */
   const wrap = el('div', 'mstboard');
   wrap.append(
     el('p', 'mxlab', 'THE WHOLE TRACK'),
     el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.'),
     mstMeterRow()
   );
-  const grid = el('div', 'mstgrid');
-  MST_SLIDERS.forEach(([k, lab, fmt, def]) => {
-    const get = () => (k === 'vint' ? vint() : mst(k)),
-      set = v => {
-        if (k === 'vint') {
-          S.vint = v;
-          if (ctx) vinylLevel();
-          saveSoon();
-        } else mstSet(k, v);
-      },
-      c = el('label', 'mstcell' + (def === 0.5 ? ' centre' : '')),
+  const cell = (lab, fmt, get, set, def, centre) => {
+    const c = el('label', 'mstcell' + (centre ? ' centre' : '')),
       top = el('span', 'msttop'),
       val = el('span', 'mstval', fmt(get())),
       i = el('input');
@@ -703,12 +697,11 @@ function masterBoard() {
     i.max = 1;
     i.step = 0.01;
     i.value = get();
-    i.dataset.mst = k;
     i.setAttribute('aria-label', lab);
     i.addEventListener('input', () => {
       ensureAudio();
       let v = +i.value;
-      if (def === 0.5 && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
+      if (centre && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
       i.value = v;
       set(v);
       val.textContent = fmt(v);
@@ -720,55 +713,54 @@ function masterBoard() {
     });
     top.append(el('b', '', lab), val);
     c.append(top, i);
-    grid.append(c);
+    return c;
+  };
+  const mstCell = ([k, lab, fmt, def]) =>
+    cell(
+      lab,
+      fmt,
+      () => (k === 'vint' ? vint() : mst(k)),
+      v => {
+        if (k === 'vint') {
+          S.vint = v;
+          if (ctx) vinylLevel();
+          saveSoon();
+        } else mstSet(k, v);
+      },
+      def,
+      def === 0.5
+    );
+  const labCell = ([k, lab, def, mx, fmt]) => {
+    /* the MIX LAB sliders run on their own ranges: rescale onto the cell's 0..1 */
+    const get01 = () => (mixLabGet()[k] ?? def) / mx,
+      c = cell(lab, v => fmt(v * mx), get01, v => {
+        const oo = mixLabGet();
+        oo[k] = Math.round(v * mx * 1000) / 1000;
+        delete oo.off; /* touching a slider ends the lab sheet's A/B off */
+        try {
+          localStorage.setItem('dd_mixlab', JSON.stringify(oo));
+        } catch (e) {
+          quiet(e);
+        }
+        mixLabApply();
+      }, def / mx, false);
+    return c;
+  };
+  const M = Object.fromEntries(MST_SLIDERS.map(s => [s[0], s])),
+    L = Object.fromEntries(MIXLAB.map(s => [s[0], s])),
+    groups = [
+      ['LEVEL', 'How loud and dense the song feels.', [mstCell(M.loud), labCell(L.ny), mstCell(M.pump)]],
+      ['TONE', 'Low end, top end, and the low tape bump.', [mstCell(M.bass), mstCell(M.air), labCell(L.tape)]],
+      ['SPACE', 'How wide it spreads, and the room it sits in.', [mstCell(M.width), labCell(L.room)]],
+      ['TEXTURE', 'Warmth, tape grit and vinyl age.', [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]]
+    ];
+  const grid = el('div', 'mstgrid');
+  groups.forEach(([name, help, cells]) => {
+    const h = el('p', 'mstgh');
+    h.append(el('b', '', name), el('span', '', help));
+    grid.append(h, ...cells);
   });
   wrap.append(grid);
-  /* v1.800 the MIX LAB moves in (Wim: "there was this dev page with parallel compression
-     and 3 other things"): the four fattening tricks as sliders on this page, same
-     dd_mixlab storage and mixLabApply path as the dev sheet — one owner */
-  wrap.append(
-    el('p', 'mxlab', 'MIX LAB'),
-    el('p', 'mstsay', 'The four fattening tricks. They work while the song plays.')
-  );
-  const lab = el('div', 'mstgrid');
-  MIXLAB.forEach(([k, lab_name, def, mx, fmt]) => {
-    const o = mixLabGet(),
-      c = el('label', 'mstcell'),
-      top = el('span', 'msttop'),
-      val = el('span', 'mstval', fmt(o[k] ?? def)),
-      i = el('input');
-    i.type = 'range';
-    i.min = 0;
-    i.max = mx;
-    i.step = mx / 200;
-    i.value = o[k] ?? def;
-    i.setAttribute('aria-label', lab_name);
-    const put = v => {
-      const oo = mixLabGet();
-      oo[k] = v;
-      delete oo.off; /* touching a slider ends the lab sheet's A/B off */
-      try {
-        localStorage.setItem('dd_mixlab', JSON.stringify(oo));
-      } catch (e) {
-        quiet(e);
-      }
-      mixLabApply();
-    };
-    i.addEventListener('input', () => {
-      ensureAudio();
-      put(+i.value);
-      val.textContent = fmt(+i.value);
-    });
-    i.addEventListener('dblclick', () => {
-      i.value = def;
-      put(def);
-      val.textContent = fmt(def);
-    });
-    top.append(el('b', '', lab_name), val);
-    c.append(top, i);
-    lab.append(c);
-  });
-  wrap.append(lab);
   return wrap;
 }
 /* v1.800 LUFS METER (Wim): the export's own BS.1770 measurement (loudNew/loudPush/loudDone,

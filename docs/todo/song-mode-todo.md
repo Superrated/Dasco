@@ -77,6 +77,13 @@
   dd_mixlab storage through mixLabApply — the dev sheet still works, one owner; touching a slider ends the
   sheet's A/B off. 11 sliders + meter fit one screen at 390x844 and 360x640. Meter verified live in the
   harness (reads LUFS/TP while a song plays). Live label not tested
+- [x] MASTER grouped + even spacing v1.801 (Wim: "Spacing not consistant. Need helper text. Group sliders
+  by what they do"): all 11 sliders now live in ONE grid whose rows share a single height, so the rhythm is
+  identical everywhere (the two grids before spread at different pitches). Four groups by function, each a
+  full-width header row with a helper line: LEVEL (LOUDNESS / NEW YORK / PUMP — "How loud and dense the
+  song feels."), TONE (BASS / AIR / TAPE BUMP), SPACE (WIDTH / ROOM), TEXTURE (WARMTH / GRIT / VINTAGE).
+  One cell builder serves both owners (master chain + MIX LAB storage). master_own_page asserts the group
+  order; fits without scrolling at 390x844 and 360x640 (3 columns there). Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
