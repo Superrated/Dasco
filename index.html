@@ -10660,7 +10660,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.778';
+const VERSION = '1.779';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -16115,6 +16115,7 @@ four = lib.filter(q => q.length > 32);
 return l >= 1000 && four.length ? four[l % four.length] : lib[l % lib.length];
 }
 const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
+const LEAD_SKIP = ['widestab', 'minilead'];
 function keysOffFrac(kk, l) {
 const q = keysRhy(kk, l) || '';
 let n = 0,
@@ -35114,7 +35115,7 @@ ny: { aeolian: 35, dorian: 35, phrygian: 10, mixolydian: 10, ionian: 5, harmonic
 },
 WORLD_ERA = { live: 'disco', boogie: 'disco', cosmic: 'space', italo: 'space', french: 'house', ny: 'house' },
 KIT_WORLD = {},
-DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
+DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP]);
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
 (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
@@ -35769,9 +35770,11 @@ Object.assign(c.f.kn, arpKn(ARP_PRESETS[H.n]));
 {
 const W = worldNow(),
 pool = free ? null : packPool('lead'),
-own = (H.snd || []).map(hkMap),
+own = (H.snd || []).map(hkMap).filter(x => !LEAD_SKIP.includes(x))  ,
 both = W ? own.filter(x => W.lead.includes(x)) : [],
-bothP = pool ? own.filter(x => pool.includes(x)) : [];
+bothP = pool ? own.filter(x => pool.includes(x)) : [],
+poolF = pool ? pool.filter(x => !LEAD_SKIP.includes(x)) : null,
+WL = W ? W.lead.filter(x => !LEAD_SKIP.includes(x)) : [];
 c.snd = free
 ? worldPick(
 'lead',
@@ -35779,13 +35782,18 @@ SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x) || (W && W.lead.inc
 )  
 : bothP.length && Math.random() < 0.85
 ? rnd(bothP)
-: pool && Math.random() < 0.8
-? rnd(pool)
+: poolF && poolF.length && Math.random() < 0.8
+? rnd(poolF)
 : both.length
 ? rnd(both)
-: W && Math.random() < 0.75
-? rnd(W.lead)
-: hkMap(worldPick('lead', own));
+: W && WL.length && Math.random() < 0.75
+? rnd(WL)
+: hkMap(
+worldPick(
+'lead',
+own.length ? own : SOUNDS.lead.map(x => x[0]).filter(x => !LEAD_SKIP.includes(x))
+)
+);
 }
 if (
 H.r === 'PIANO'
@@ -41417,7 +41425,9 @@ if (!ids.length) return null;
 const h = rnd(ids),
 H = HOOK_LIB[h],
 W = worldNow(),
-all = SOUNDS.lead.map(x => x[0]).filter(x => !WARM_SND.includes(x))  ,
+all = SOUNDS.lead
+.map(x => x[0])
+.filter(x => !WARM_SND.includes(x) && !LEAD_SKIP.includes(x))  ,
 free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
 pkPool = typeof packPool === 'function' ? packPool('lead') : null,
 pool =
