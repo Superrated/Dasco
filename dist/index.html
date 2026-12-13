@@ -25915,18 +25915,26 @@ sum += t[k];
 return t.map(v => v / sum);
 });
 }
-const y = new Float32Array(Math.ceil((x.length * 3) / 4));
+const n = x.length,
+y = new Float32Array(Math.ceil((n * 3) / 4));
 for (let i = 0; i < y.length; i++) {
 const j = Math.floor((i * 4) / 3),
 t = KIT_FIR[(i * 4) % 3],
 from = j - H + 1;
 let v = 0;
-for (let k = Math.max(0, -from), K = Math.min(2 * H, x.length - from); k < K; k++) v += t[k] * x[from + k];
+if (from >= 0 && from + 2 * H <= n) {
+for (let k = 0; k < 2 * H; k += 4)
+v = v + t[k] * x[from + k] + t[k + 1] * x[from + k + 1] + t[k + 2] * x[from + k + 2] + t[k + 3] * x[from + k + 3];
+} else for (let k = Math.max(0, -from), K = Math.min(2 * H, n - from); k < K; k++) v += t[k] * x[from + k];
 y[i] = v;
 }
 const z = y.slice(),
-at = i => (i < 0 || i >= y.length ? 0 : y[i]);
-for (let i = 0; i < y.length; i++) z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2));
+m = y.length,
+at = i => (i < 0 || i >= m ? 0 : y[i]),
+air = i => (z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2)));
+for (let i = 0; i < Math.min(2, m); i++) air(i);
+for (let i = 2; i < m - 2; i++) z[i] += KIT_AIR * (y[i - 2] - 4 * y[i - 1] + 6 * y[i] - 4 * y[i + 1] + y[i + 2]);
+for (let i = Math.max(2, m - 2); i < m; i++) air(i);
 return z;
 }
 function kitBuffer(data) {
@@ -26234,7 +26242,7 @@ h: [2.4, 0.006, 0.06, 0.6, 9000],
 t: [1.2, 0.1]
 }
 };
-function renderKit(name) {
+function* renderKitSteps(name) {
 const sr = kitSr(),
 N = s => Math.floor(sr * s),
 K = {},
@@ -26325,11 +26333,14 @@ const b = new Float32Array(n);
 b.set(a);
 return b;
 };
+yield;
 const kk = DSP.mix(
 [DSP.env(DSP.tone(N(X.k[3] * 5), kf * X.k[0], kf * X.k[1], X.k[2]), t => Math.exp(-t / X.k[3])), 1],
 [DSP.env(DSP.lp(DSP.noise(N(0.008)), X.kc || 5000), t => Math.max(0, 1 - t / 0.008)), X.kn || 0.2]
 );
+yield;
 K.kick = DSP.norm(X.ksat ? DSP.sat(kk, X.ksat) : kk, 0.95);
+yield;
 K.snare = DSP.norm(
 DSP.mix(
 [DSP.env(DSP.tone(N(0.3), X.s[0], X.s[1], 0.02, X.stri ? 'tri' : 0), t => Math.exp(-t / X.s[2])), X.s[3]],
@@ -26337,7 +26348,9 @@ DSP.mix(
 ),
 0.9
 );
+yield;
 K.clap = clap(X.c[0], X.c[1]);
+yield;
 K.rim = DSP.norm(
 DSP.env(
 DSP.bp(
@@ -26363,23 +26376,34 @@ X.h[3]
 ),
 X.h[4] || 6500
 );
+yield;
 K.ch = DSP.norm(
 DSP.env(cym(0.15), t => Math.exp(-t / X.h[1])),
 0.6
 );
+yield;
 K.oh = DSP.norm(
 DSP.env(cym(0.9), t => Math.exp(-t / X.h[2])),
 0.6
 );
 const tf = X.t || [1.3, 0.18];
+yield;
 K.tomL = tom(pcNear(key, 45), tf[1] * 1.15, tf[0]);
+yield;
 K.tomM = tom(pcNear(key, 50), tf[1], tf[0]);
+yield;
 K.tomH = tom(pcNear(key, 57), tf[1] * 0.9, tf[0]);
+yield;
 K.congaL = conga(pcNear(key, 55), 0.16);
+yield;
 K.congaH = conga(pcNear(key, 62), 0.12);
+yield;
 K.cb = cowbell();
+yield;
 K.sh = shaker();
+yield;
 K.tb = tamb(0);
+yield;
 K.crash = crash(0);
 if (X.room)
 ['kick', 'snare', 'clap', 'tomL', 'tomM', 'tomH'].forEach(
@@ -26389,6 +26413,7 @@ if (X.cg) K.clap = DSP.norm(DSP.gate(pad(K.clap, N(0.5)), X.cg, 0.55), 0.9);
 if (X.sat) for (const k in K) K[k] = DSP.norm(DSP.sat(K[k], X.sat), 0.9);
 if (X.bits) for (const k in K) K[k] = DSP.crush(K[k], X.bits, X.hold || 2);
 } else if (name === '808') {
+yield;
 K.kick = DSP.norm(
 DSP.sat(
 DSP.mix(
@@ -26399,6 +26424,7 @@ DSP.mix(
 ),
 0.95
 );
+yield;
 K.snare = DSP.norm(
 DSP.mix(
 [DSP.env(DSP.tone(N(0.25), 190, 182, 0.02), t => Math.exp(-t / 0.08)), 0.55],
@@ -26407,7 +26433,9 @@ DSP.mix(
 ),
 0.9
 );
+yield;
 K.clap = clap(1050, 0.16);
+yield;
 K.rim = DSP.norm(
 DSP.env(
 DSP.bp(DSP.mix([DSP.tone(N(0.06), 1667, 1667, 1), 0.7], [DSP.tone(N(0.06), 455, 455, 1), 0.6]), 1700, 2),
@@ -26415,25 +26443,38 @@ t => Math.exp(-t / 0.009)
 ),
 0.8
 );
+yield;
 K.ch = DSP.norm(
 DSP.env(DSP.hp(DSP.bp(DSP.metal(N(0.12), CYM808), 10000, 1), 7000), t => Math.exp(-t / 0.018)),
 0.6
 );
+yield;
 K.oh = DSP.norm(
 DSP.env(DSP.hp(DSP.bp(DSP.metal(N(0.7), CYM808), 10000, 1), 7000), t => Math.exp(-t / 0.17)),
 0.6
 );
+yield;
 K.tomL = tom(pcNear(key, 43), 0.22, 1.08);
+yield;
 K.tomM = tom(pcNear(key, 48), 0.2, 1.08);
+yield;
 K.tomH = tom(pcNear(key, 55), 0.17, 1.08);
+yield;
 K.congaL = conga(pcNear(key, 55), 0.16);
+yield;
 K.congaH = conga(pcNear(key, 62), 0.12);
+yield;
 K.cb = cowbell();
+yield;
 K.sh = shaker();
+yield;
 K.tb = tamb(0);
+yield;
 K.crash = crash(0);
 } else if (name === '909') {
+yield;
 const body = DSP.env(DSP.tone(N(0.8), kf * 5.5, kf * 1.05, 0.018), t => Math.exp(-t / 0.11));
+yield;
 K.kick = DSP.norm(
 DSP.sat(
 DSP.mix(
@@ -26445,6 +26486,7 @@ DSP.mix(
 ),
 0.95
 );
+yield;
 K.snare = DSP.norm(
 DSP.mix(
 [DSP.env(DSP.tone(N(0.25), 260, 185, 0.02, 'tri'), t => Math.exp(-t / 0.06)), 0.6],
@@ -26453,7 +26495,9 @@ DSP.mix(
 ),
 0.9
 );
+yield;
 K.clap = clap(1250, 0.22);
+yield;
 K.rim = DSP.crush(
 DSP.norm(
 DSP.env(
@@ -26483,6 +26527,7 @@ CYM808.map(f => f * 1.7)
 ),
 6500
 );
+yield;
 K.ch = DSP.crush(
 DSP.norm(
 DSP.env(cym(0.12), t => Math.exp(-t / 0.022)),
@@ -26491,6 +26536,7 @@ DSP.env(cym(0.12), t => Math.exp(-t / 0.022)),
 6,
 2
 );
+yield;
 K.oh = DSP.crush(
 DSP.norm(
 DSP.env(cym(0.8), t => Math.exp(-t / 0.2)),
@@ -26499,16 +26545,26 @@ DSP.env(cym(0.8), t => Math.exp(-t / 0.2)),
 6,
 2
 );
+yield;
 K.tomL = tom(pcNear(key, 45), 0.18, 1.6);
+yield;
 K.tomM = tom(pcNear(key, 50), 0.16, 1.6);
+yield;
 K.tomH = tom(pcNear(key, 57), 0.14, 1.6);
+yield;
 K.congaL = conga(pcNear(key, 55), 0.16);
+yield;
 K.congaH = conga(pcNear(key, 62), 0.12);
+yield;
 K.cb = cowbell();
+yield;
 K.sh = shaker();
+yield;
 K.tb = tamb(6);
+yield;
 K.crash = crash(6);
 } else {
+yield;
 const kick = DSP.norm(
 DSP.sat(
 DSP.mix(
@@ -26519,7 +26575,9 @@ DSP.mix(
 ),
 0.9
 );
+yield;
 K.kick = DSP.norm(kick, 0.95);
+yield;
 const sn = DSP.norm(
 DSP.mix(
 [DSP.env(DSP.tone(N(0.3), 230, 190, 0.015), t => Math.exp(-t / 0.05)), 0.5],
@@ -26527,8 +26585,11 @@ DSP.mix(
 ),
 0.9
 );
+yield;
 K.snare = DSP.crush(DSP.norm(sn, 0.9), 10, 1);
+yield;
 K.clap = DSP.crush(clap(1150, 0.14), 8, 2);
+yield;
 K.rim = DSP.crush(
 DSP.norm(
 DSP.env(
@@ -26554,6 +26615,7 @@ CYM808.map(f => f * 1.45)
 ),
 6000
 );
+yield;
 K.ch = DSP.crush(
 DSP.norm(
 DSP.env(cym(0.12), t => Math.exp(-t / 0.02)),
@@ -26562,6 +26624,7 @@ DSP.env(cym(0.12), t => Math.exp(-t / 0.02)),
 8,
 2
 );
+yield;
 K.oh = DSP.crush(
 DSP.norm(
 DSP.env(cym(0.6), t => Math.exp(-t / 0.14)),
@@ -26570,18 +26633,31 @@ DSP.env(cym(0.6), t => Math.exp(-t / 0.14)),
 8,
 2
 );
+yield;
 K.tomL = DSP.crush(tom(pcNear(key, 45), 0.2, 1.25), 8, 2);
+yield;
 K.tomM = DSP.crush(tom(pcNear(key, 50), 0.18, 1.25), 8, 2);
+yield;
 K.tomH = DSP.crush(tom(pcNear(key, 57), 0.16, 1.25), 8, 2);
+yield;
 K.congaL = DSP.crush(conga(pcNear(key, 57), 0.15), 8, 2);
+yield;
 K.congaH = DSP.crush(conga(pcNear(key, 64), 0.11), 8, 2);
+yield;
 K.cb = DSP.crush(cowbell(), 8, 2);
+yield;
 K.sh = DSP.crush(shaker(), 8, 2);
+yield;
 K.tb = tamb(8);
+yield;
 K.crash = crash(8);
 }
-if (X && X.pl) plaitsKit(K, X.pl, sr, kf);
-drumUp(K, name, sr, X);
+if (X && X.pl) {
+yield;
+plaitsKit(K, X.pl, sr, kf);
+}
+yield;
+yield* drumUp(K, name, sr, X);
 {
 const cut = (a, dec, len) => {
 const n = Math.min(a.length, N(len)),
@@ -26589,9 +26665,12 @@ o = new Float32Array(n);
 for (let i = 0; i < n; i++) o[i] = a[i] * Math.exp(-i / sr / dec);
 return o;
 };
+yield;
 K.ph = DSP.norm(DSP.lp(cut(K.ch, 0.009, 0.06), 5500), 0.45);
+yield;
 K.ho = DSP.norm(cut(K.oh, 0.075, 0.35), 0.6);
 const rf = X && X.h ? X.h[0] : 1.5;
+yield;
 K.rd = DSP.norm(
 DSP.mix(
 [
@@ -26612,10 +26691,12 @@ t => Math.exp(-t / 0.55)
 ),
 0.5
 );
+yield;
 const sn = K.snare,
 rl = Math.min(sn.length, N(0.45)),
 rv = new Float32Array(rl);
 for (let i = 0; i < rl; i++) rv[i] = sn[rl - 1 - i] * Math.min(1, i / (rl * 0.15));
+yield;
 K.rs = DSP.norm(DSP.hp(rv, 600), 0.7);
 }
 {
@@ -26634,10 +26715,12 @@ const o = Float32Array.from(K.kick),
 t0 = Math.round(0.16 * sr),
 tc = 0.05 * sr;
 for (let i = t0; i < o.length; i++) o[i] *= Math.exp(-(i - t0) / tc);
+yield;
 K.kick = o.subarray(0, Math.min(o.length, t0 + Math.round(6 * tc)));
 }
 const B = {};
 for (const k in K) {
+yield;
 B[k] = kitBuffer(K[k]);
 }
 return B;
@@ -26871,33 +26954,81 @@ rs: 1.104
 const KITS = {};
 DBAL.P808 = { snare: 1.7, oh: 1.25, ch: 0.8 };
 DBAL.PDISCO = { snare: 1.3, oh: 1.25, ch: 0.8 };
-function renderRng(id, fn) {
-const keep = Math.random;
+function rngFor(id) {
 let s = 2166136261;
 for (let i = 0; i < id.length; i++) s = Math.imul(s ^ id.charCodeAt(i), 16777619);
-Math.random = () => {
+return () => {
 s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
 return s / 4294967296;
 };
+}
+function renderRng(id, fn) {
+const keep = Math.random;
+Math.random = rngFor(id);
 try {
 return fn();
 } finally {
 Math.random = keep;
 }
 }
-function kitBy(n) {
-const id = n + '|' + S.key;
-if (!KITS[id]) KITS[id] = renderRng(id, () => renderKit(n));
-return KITS[id];
+const KIT_JOBS = {};
+function kitJob(n, key) {
+const id = n + '|' + key;
+if (!KIT_JOBS[id] || KIT_JOBS[id].ctx !== ctx) KIT_JOBS[id] = { id, n, key, ctx, rnd: rngFor(id), gen: null };
+return KIT_JOBS[id];
 }
+function kitStep(J) {
+const keep = Math.random,
+k0 = S.key;
+S.key = J.key;
+Math.random = J.rnd;
+let done = false;
+try {
+if (!J.gen) J.gen = renderKitSteps(J.n);
+const r = J.gen.next();
+done = r.done;
+if (!done) return null;
+const ks = Object.keys(KITS);
+if (ks.length >= 12) delete KITS[ks[0]];
+return (KITS[J.id] = r.value);
+} catch (e) {
+done = true;
+throw e;
+} finally {
+Math.random = keep;
+S.key = k0;
+if (done) delete KIT_JOBS[J.id];
+}
+}
+function kitNow(n) {
+const J = kitJob(n, S.key);
+let K = null;
+while (!K) K = kitStep(J);
+return K;
+}
+function kitBy(n) {
+return KITS[n + '|' + S.key] || kitNow(n);
+}
+const kitRunning = {};
+function kitSoon(n = kitName()) {
+const key = S.key,
+id = n + '|' + key;
+if (!ctx || KITS[id] || kitRunning[id]) return;
+kitRunning[id] = true;
+setTimeout(() => kitSlices(n, key, () => delete kitRunning[id]), 0);
+}
+let kitLast = null;
 function kit() {
 const n = kitName(),
 id = n + '|' + S.key;
 if (!KITS[id]) {
-const ks = Object.keys(KITS);
-if (ks.length >= 12) delete KITS[ks[0]];
-KITS[id] = renderRng(id, () => renderKit(n));
+if (S.playing && !OFFCTX && kitLast && kitLast.ctx === ctx) {
+kitSoon(n);
+return kitLast.K;
 }
+kitNow(n);
+}
+kitLast = { K: KITS[id], ctx };
 return KITS[id];
 }
 const KIT_Q = [];
@@ -26910,28 +27041,58 @@ if ((kind === 'd' ? KITS : PKITS)[id] || KIT_Q.some(q => q[0] === kind && q[1] =
 KIT_Q.push([kind, n, key]);
 kitPump();
 }
+function kitSlices(n, key, done, budget = 6) {
+const id = n + '|' + key,
+J = kitJob(n, key),
+run = () => {
+try {
+if (!KITS[id] && J.ctx === ctx && KIT_JOBS[id] === J) {
+const t = performance.now();
+let K = null;
+do K = kitStep(J);
+while (!K && performance.now() - t < budget);
+if (!K) return void setTimeout(run, 4);
+}
+} catch (e) {
+quiet(e);
+}
+done();
+};
+run();
+}
 function kitPump() {
 if (kitQBusy || !KIT_Q.length || !ctx) return;
 kitQBusy = true;
+const next = () => {
+kitQBusy = false;
+kitPump();
+};
 heavyRun(() => {
-const [k, n, key] = KIT_Q.shift(),
-k0 = S.key;
+const [k, n, key] = KIT_Q.shift();
+if (!ctx) return next();
+if (k === 'd') return kitSlices(n, key, next);
+const k0 = S.key;
 try {
 S.key = key;
-if (ctx) k === 'd' ? kitBy(n) : percKitBy(n);
+percKitBy(n);
 } catch (e) {
 quiet(e);
 } finally {
 S.key = k0;
 }
-kitQBusy = false;
-kitPump();
+next();
 });
 }
 const kitWarmGroove = () => {
 try {
 kitWarm('d', kitName());
 kitWarm('p', percKind());
+idleRun(() => {
+if (ctx && (!TAMBS || TAMBS._ctx !== ctx)) {
+TAMBS = renderTambs();
+TAMBS._ctx = ctx;
+}
+});
 if (S.mode === 'track') {
 kitWarm('d', kitName(), (S.key + 2) % 12);
 kitWarm('p', percKind(), (S.key + 2) % 12);
@@ -27833,7 +27994,7 @@ r[i] = out[i] + (a >= 0 ? out[a] * 0.18 : 0) + (c >= 0 ? out[c] * 0.1 : 0);
 }
 return DSP.norm(r, 0.9);
 }
-function drumUp(K, name, sr, X) {
+function* drumUp(K, name, sr, X) {
 const U = DRUM_UP[name];
 if (!U || S.drumsV2 === false) return;
 const N = s => Math.floor(sr * s),
@@ -27864,12 +28025,14 @@ for (let i = 0; i < a.length; i++) a[i] *= g;
 return a;
 };
 if (U.s) {
+yield;
 const b = PLAITS.snareDrum(sr, { hz: U.s.hz, tone: U.s.tone, decay: U.s.decay, snappy: U.s.snappy }, 0.45);
 const n = N(0.004);
 for (let i = 0; i < n; i++) b[i] += (Math.random() * 2 - 1) * 0.35 * (1 - i / n);
 K.snare = sc(fx(DSP.norm(fade(b), 0.9)), K.snare, 0.15);
 }
 if (U.h) {
+yield;
 K.ch = sc(
 fx(DSP.norm(fade(PLAITS.hiHat(sr, { hz: U.h.hz, tone: U.h.tone, decay: U.h.chd, noise: U.h.noise }, 0.15)), 0.5)),
 K.ch,
@@ -27882,6 +28045,7 @@ K.oh,
 );
 }
 if (U.c) {
+yield;
 let c = clapModel(sr, U.c[0], U.c[1]);
 if (X && X.cg) {
 const p = new Float32Array(Math.max(c.length, N(0.5)));
@@ -33117,7 +33281,7 @@ function setSnd(p, id) {
 prePlan();  
 if (p === 'drums') {
 S.kit = id;
-if (ctx) kit();
+if (ctx) OFFCTX ? kit() : kitSoon();
 } else if (p === 'perc') S.percSnd = id;
 else if (p === 'bass') S.bassTone = id;
 else if (p === 'chank') S.gtrSnd = id;
@@ -66842,6 +67006,46 @@ quiet(x);
 },
 { passive: true }
 );
+let playPending = 0,
+playSeq = 0;
+function playSoon(go) {
+ensureAudio();
+const n = kitName(),
+key = S.key;
+if (KITS[n + '|' + key]) return go();
+const mine = (playPending = ++playSeq),
+b = $('#bPlay');
+b.textContent = 'STOP';
+b.className = 'on';
+setTimeout(
+() =>
+kitSlices(
+n,
+key,
+() => {
+if (mine !== playPending) return;
+playPending = 0;
+if (!S.playing) go();
+},
+16
+),
+30
+);
+}
+addEventListener(
+'click',
+() =>
+setTimeout(() => {
+try {
+if (OFFCTX || S.playing || playPending) return;
+ensureAudio();
+kitWarmGroove();
+} catch (e) {
+quiet(e);
+}
+}, 60),
+{ once: true }
+);
 function wire() {
 $('#bPlay').addEventListener('click', () => {
 if (S.audT) {
@@ -66850,8 +67054,18 @@ S.audT = null;
 S.solo = S.audPrev;
 S.audPrev = null;
 }
-if (!S.playing && S.mode === 'walk') bandWalkIn();  
-S.playing ? stopAndReset() : S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
+if (playPending) {
+playPending = 0;
+$('#bPlay').textContent = 'PLAY';
+$('#bPlay').className = 'gold';
+return;
+}
+if (S.playing) return stopAndReset();
+ensureAudio();
+if (S.mode === 'walk') bandWalkIn();  
+playSoon(() => {
+S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
+});
 });  
 $('#bSet').addEventListener('click', setSheet);
 $('#bMark').addEventListener('click', () => {

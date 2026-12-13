@@ -1667,7 +1667,7 @@ function setSnd(p, id) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   if (p === 'drums') {
     S.kit = id;
-    if (ctx) kit();
+    if (ctx) OFFCTX ? kit() : kitSoon();
   } else if (p === 'perc') S.percSnd = id;
   else if (p === 'bass') S.bassTone = id;
   else if (p === 'chank') S.gtrSnd = id;

@@ -357,7 +357,7 @@ function clapModel(sr, f, tail) {
   }
   return DSP.norm(r, 0.9);
 }
-function drumUp(K, name, sr, X) {
+function* drumUp(K, name, sr, X) {
   const U = DRUM_UP[name];
   if (!U || S.drumsV2 === false) return;
   const N = s => Math.floor(sr * s),
@@ -389,12 +389,14 @@ function drumUp(K, name, sr, X) {
     return a;
   };
   if (U.s) {
+    yield;
     const b = PLAITS.snareDrum(sr, { hz: U.s.hz, tone: U.s.tone, decay: U.s.decay, snappy: U.s.snappy }, 0.45);
     const n = N(0.004);
     /* a short stick click on top */ for (let i = 0; i < n; i++) b[i] += (Math.random() * 2 - 1) * 0.35 * (1 - i / n);
     K.snare = sc(fx(DSP.norm(fade(b), 0.9)), K.snare, 0.15);
   }
   if (U.h) {
+    yield;
     K.ch = sc(
       fx(DSP.norm(fade(PLAITS.hiHat(sr, { hz: U.h.hz, tone: U.h.tone, decay: U.h.chd, noise: U.h.noise }, 0.15)), 0.5)),
       K.ch,
@@ -407,6 +409,7 @@ function drumUp(K, name, sr, X) {
     );
   }
   if (U.c) {
+    yield;
     let c = clapModel(sr, U.c[0], U.c[1]);
     if (X && X.cg) {
       const p = new Float32Array(Math.max(c.length, N(0.5)));

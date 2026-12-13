@@ -69,6 +69,49 @@ document.addEventListener(
   },
   { passive: true }
 );
+/* v1.806 PLAY answers at once: the button changes first, the drum kit is built in slices if it is not there yet, then the band starts.
+   Before, the first PLAY froze the screen while everything was built. A second tap while waiting calls it off */
+let playPending = 0,
+  playSeq = 0;
+function playSoon(go) {
+  ensureAudio();
+  const n = kitName(),
+    key = S.key;
+  if (KITS[n + '|' + key]) return go();
+  const mine = (playPending = ++playSeq),
+    b = $('#bPlay');
+  b.textContent = 'STOP';
+  b.className = 'on';
+  setTimeout(
+    () =>
+      kitSlices(
+        n,
+        key,
+        () => {
+          if (mine !== playPending) return;
+          playPending = 0;
+          if (!S.playing) go();
+        },
+        16
+      ),
+    30
+  );
+}
+/* v1.806 sound, reverbs and the groove's kit get ready right after your first tap, so PLAY has less to do */
+addEventListener(
+  'click',
+  () =>
+    setTimeout(() => {
+      try {
+        if (OFFCTX || S.playing || playPending) return;
+        ensureAudio();
+        kitWarmGroove();
+      } catch (e) {
+        quiet(e);
+      }
+    }, 60),
+  { once: true }
+);
 function wire() {
   $('#bPlay').addEventListener('click', () => {
     if (S.audT) {
@@ -77,8 +120,18 @@ function wire() {
       S.solo = S.audPrev;
       S.audPrev = null;
     }
-    if (!S.playing && S.mode === 'walk') bandWalkIn(); /* v1.442 the first PLAY: the band walks in */
-    S.playing ? stopAndReset() : S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
+    if (playPending) {
+      playPending = 0;
+      $('#bPlay').textContent = 'PLAY';
+      $('#bPlay').className = 'gold';
+      return;
+    }
+    if (S.playing) return stopAndReset();
+    ensureAudio();
+    if (S.mode === 'walk') bandWalkIn(); /* v1.442 the first PLAY: the band walks in (first, so its kit is the one prepared) */
+    playSoon(() => {
+      S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
+    });
   }); /* v1.0: on the SONG screen PLAY plays the song from the selected tile */
   $('#bSet').addEventListener('click', setSheet);
   $('#bMark').addEventListener('click', () => {

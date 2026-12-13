@@ -25,20 +25,29 @@ function kitDown(x) {
       return t.map(v => v / sum);
     });
   }
-  const y = new Float32Array(Math.ceil((x.length * 3) / 4));
+  const n = x.length,
+    y = new Float32Array(Math.ceil((n * 3) / 4));
   for (let i = 0; i < y.length; i++) {
     const j = Math.floor((i * 4) / 3),
       t = KIT_FIR[(i * 4) % 3],
       from = j - H + 1;
     let v = 0;
-    for (let k = Math.max(0, -from), K = Math.min(2 * H, x.length - from); k < K; k++) v += t[k] * x[from + k];
+    if (from >= 0 && from + 2 * H <= n) {
+      /* the middle of the sound: no edges to watch, four taps at a time */
+      for (let k = 0; k < 2 * H; k += 4)
+        v = v + t[k] * x[from + k] + t[k + 1] * x[from + k + 1] + t[k + 2] * x[from + k + 2] + t[k + 3] * x[from + k + 3];
+    } else for (let k = Math.max(0, -from), K = Math.min(2 * H, n - from); k < K; k++) v += t[k] * x[from + k];
     y[i] = v;
   }
   /* make up what the engine loses on top at 36 kHz (Chrome's low-passes lift less near the edge, and hits played a touch faster or slower
      lose more): about +2 dB at 9 kHz and +4 dB at 12 kHz, next to nothing below 5 kHz. Measured against the 48 kHz engine */
   const z = y.slice(),
-    at = i => (i < 0 || i >= y.length ? 0 : y[i]);
-  for (let i = 0; i < y.length; i++) z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2));
+    m = y.length,
+    at = i => (i < 0 || i >= m ? 0 : y[i]),
+    air = i => (z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2)));
+  for (let i = 0; i < Math.min(2, m); i++) air(i);
+  for (let i = 2; i < m - 2; i++) z[i] += KIT_AIR * (y[i - 2] - 4 * y[i - 1] + 6 * y[i] - 4 * y[i + 1] + y[i + 2]);
+  for (let i = Math.max(2, m - 2); i < m; i++) air(i);
   return z;
 }
 /* a drum sound made at kitSr() as a buffer at the engine's own rate */
@@ -352,7 +361,9 @@ const KITX = {
     t: [1.2, 0.1]
   }
 };
-function renderKit(name) {
+/* v1.806 RESPONSIVE: a kit is built in steps (a generator). One long build froze the screen for 100-400 ms; the warm-up now works
+   a few ms at a time, and a drum that needs the kit right now just runs the steps that are left. Same maths, same order, same sound */
+function* renderKitSteps(name) {
   const sr = kitSr(),
     N = s => Math.floor(sr * s),
     K = {},
@@ -444,11 +455,14 @@ function renderKit(name) {
       b.set(a);
       return b;
     };
+    yield;
     const kk = DSP.mix(
       [DSP.env(DSP.tone(N(X.k[3] * 5), kf * X.k[0], kf * X.k[1], X.k[2]), t => Math.exp(-t / X.k[3])), 1],
       [DSP.env(DSP.lp(DSP.noise(N(0.008)), X.kc || 5000), t => Math.max(0, 1 - t / 0.008)), X.kn || 0.2]
     );
+    yield;
     K.kick = DSP.norm(X.ksat ? DSP.sat(kk, X.ksat) : kk, 0.95);
+    yield;
     K.snare = DSP.norm(
       DSP.mix(
         [DSP.env(DSP.tone(N(0.3), X.s[0], X.s[1], 0.02, X.stri ? 'tri' : 0), t => Math.exp(-t / X.s[2])), X.s[3]],
@@ -456,7 +470,9 @@ function renderKit(name) {
       ),
       0.9
     );
+    yield;
     K.clap = clap(X.c[0], X.c[1]);
+    yield;
     K.rim = DSP.norm(
       DSP.env(
         DSP.bp(
@@ -482,23 +498,34 @@ function renderKit(name) {
         ),
         X.h[4] || 6500
       );
+    yield;
     K.ch = DSP.norm(
       DSP.env(cym(0.15), t => Math.exp(-t / X.h[1])),
       0.6
     );
+    yield;
     K.oh = DSP.norm(
       DSP.env(cym(0.9), t => Math.exp(-t / X.h[2])),
       0.6
     );
     const tf = X.t || [1.3, 0.18];
+    yield;
     K.tomL = tom(pcNear(key, 45), tf[1] * 1.15, tf[0]);
+    yield;
     K.tomM = tom(pcNear(key, 50), tf[1], tf[0]);
+    yield;
     K.tomH = tom(pcNear(key, 57), tf[1] * 0.9, tf[0]);
+    yield;
     K.congaL = conga(pcNear(key, 55), 0.16);
+    yield;
     K.congaH = conga(pcNear(key, 62), 0.12);
+    yield;
     K.cb = cowbell();
+    yield;
     K.sh = shaker();
+    yield;
     K.tb = tamb(0);
+    yield;
     K.crash = crash(0);
     if (X.room)
       ['kick', 'snare', 'clap', 'tomL', 'tomM', 'tomH'].forEach(
@@ -508,6 +535,7 @@ function renderKit(name) {
     if (X.sat) for (const k in K) K[k] = DSP.norm(DSP.sat(K[k], X.sat), 0.9);
     if (X.bits) for (const k in K) K[k] = DSP.crush(K[k], X.bits, X.hold || 2);
   } else if (name === '808') {
+    yield;
     K.kick = DSP.norm(
       DSP.sat(
         DSP.mix(
@@ -518,6 +546,7 @@ function renderKit(name) {
       ),
       0.95
     );
+    yield;
     K.snare = DSP.norm(
       DSP.mix(
         [DSP.env(DSP.tone(N(0.25), 190, 182, 0.02), t => Math.exp(-t / 0.08)), 0.55],
@@ -526,7 +555,9 @@ function renderKit(name) {
       ),
       0.9
     );
+    yield;
     K.clap = clap(1050, 0.16);
+    yield;
     K.rim = DSP.norm(
       DSP.env(
         DSP.bp(DSP.mix([DSP.tone(N(0.06), 1667, 1667, 1), 0.7], [DSP.tone(N(0.06), 455, 455, 1), 0.6]), 1700, 2),
@@ -534,25 +565,38 @@ function renderKit(name) {
       ),
       0.8
     );
+    yield;
     K.ch = DSP.norm(
       DSP.env(DSP.hp(DSP.bp(DSP.metal(N(0.12), CYM808), 10000, 1), 7000), t => Math.exp(-t / 0.018)),
       0.6
     );
+    yield;
     K.oh = DSP.norm(
       DSP.env(DSP.hp(DSP.bp(DSP.metal(N(0.7), CYM808), 10000, 1), 7000), t => Math.exp(-t / 0.17)),
       0.6
     );
+    yield;
     K.tomL = tom(pcNear(key, 43), 0.22, 1.08);
+    yield;
     K.tomM = tom(pcNear(key, 48), 0.2, 1.08);
+    yield;
     K.tomH = tom(pcNear(key, 55), 0.17, 1.08);
+    yield;
     K.congaL = conga(pcNear(key, 55), 0.16);
+    yield;
     K.congaH = conga(pcNear(key, 62), 0.12);
+    yield;
     K.cb = cowbell();
+    yield;
     K.sh = shaker();
+    yield;
     K.tb = tamb(0);
+    yield;
     K.crash = crash(0);
   } else if (name === '909') {
+    yield;
     const body = DSP.env(DSP.tone(N(0.8), kf * 5.5, kf * 1.05, 0.018), t => Math.exp(-t / 0.11));
+    yield;
     K.kick = DSP.norm(
       DSP.sat(
         DSP.mix(
@@ -564,6 +608,7 @@ function renderKit(name) {
       ),
       0.95
     );
+    yield;
     K.snare = DSP.norm(
       DSP.mix(
         [DSP.env(DSP.tone(N(0.25), 260, 185, 0.02, 'tri'), t => Math.exp(-t / 0.06)), 0.6],
@@ -572,7 +617,9 @@ function renderKit(name) {
       ),
       0.9
     );
+    yield;
     K.clap = clap(1250, 0.22);
+    yield;
     K.rim = DSP.crush(
       DSP.norm(
         DSP.env(
@@ -602,6 +649,7 @@ function renderKit(name) {
         ),
         6500
       );
+    yield;
     K.ch = DSP.crush(
       DSP.norm(
         DSP.env(cym(0.12), t => Math.exp(-t / 0.022)),
@@ -610,6 +658,7 @@ function renderKit(name) {
       6,
       2
     );
+    yield;
     K.oh = DSP.crush(
       DSP.norm(
         DSP.env(cym(0.8), t => Math.exp(-t / 0.2)),
@@ -618,17 +667,27 @@ function renderKit(name) {
       6,
       2
     );
+    yield;
     K.tomL = tom(pcNear(key, 45), 0.18, 1.6);
+    yield;
     K.tomM = tom(pcNear(key, 50), 0.16, 1.6);
+    yield;
     K.tomH = tom(pcNear(key, 57), 0.14, 1.6);
+    yield;
     K.congaL = conga(pcNear(key, 55), 0.16);
+    yield;
     K.congaH = conga(pcNear(key, 62), 0.12);
+    yield;
     K.cb = cowbell();
+    yield;
     K.sh = shaker();
+    yield;
     K.tb = tamb(6);
+    yield;
     K.crash = crash(6);
   } else {
     /* 707 + 727 */
+    yield;
     const kick = DSP.norm(
       DSP.sat(
         DSP.mix(
@@ -639,7 +698,9 @@ function renderKit(name) {
       ),
       0.9
     );
+    yield;
     K.kick = DSP.norm(kick, 0.95);
+    yield;
     const sn = DSP.norm(
       DSP.mix(
         [DSP.env(DSP.tone(N(0.3), 230, 190, 0.015), t => Math.exp(-t / 0.05)), 0.5],
@@ -647,8 +708,11 @@ function renderKit(name) {
       ),
       0.9
     );
+    yield;
     K.snare = DSP.crush(DSP.norm(sn, 0.9), 10, 1);
+    yield;
     K.clap = DSP.crush(clap(1150, 0.14), 8, 2);
+    yield;
     K.rim = DSP.crush(
       DSP.norm(
         DSP.env(
@@ -674,6 +738,7 @@ function renderKit(name) {
         ),
         6000
       );
+    yield;
     K.ch = DSP.crush(
       DSP.norm(
         DSP.env(cym(0.12), t => Math.exp(-t / 0.02)),
@@ -682,6 +747,7 @@ function renderKit(name) {
       8,
       2
     );
+    yield;
     K.oh = DSP.crush(
       DSP.norm(
         DSP.env(cym(0.6), t => Math.exp(-t / 0.14)),
@@ -690,19 +756,32 @@ function renderKit(name) {
       8,
       2
     );
+    yield;
     K.tomL = DSP.crush(tom(pcNear(key, 45), 0.2, 1.25), 8, 2);
+    yield;
     K.tomM = DSP.crush(tom(pcNear(key, 50), 0.18, 1.25), 8, 2);
+    yield;
     K.tomH = DSP.crush(tom(pcNear(key, 57), 0.16, 1.25), 8, 2);
+    yield;
     K.congaL = DSP.crush(conga(pcNear(key, 57), 0.15), 8, 2);
+    yield;
     K.congaH = DSP.crush(conga(pcNear(key, 64), 0.11), 8, 2);
+    yield;
     K.cb = DSP.crush(cowbell(), 8, 2);
+    yield;
     K.sh = DSP.crush(shaker(), 8, 2);
+    yield;
     K.tb = tamb(8);
+    yield;
     K.crash = crash(8);
   }
   /* every kit also gets: pedal hat (foot 'chick'), half-open hat, a ride, and a reversed snare */
-  if (X && X.pl) plaitsKit(K, X.pl, sr, kf);
-  drumUp(K, name, sr, X);
+  if (X && X.pl) {
+    yield;
+    plaitsKit(K, X.pl, sr, kf);
+  }
+  yield;
+  yield* drumUp(K, name, sr, X);
   {
     const cut = (a, dec, len) => {
       const n = Math.min(a.length, N(len)),
@@ -710,9 +789,12 @@ function renderKit(name) {
       for (let i = 0; i < n; i++) o[i] = a[i] * Math.exp(-i / sr / dec);
       return o;
     };
+    yield;
     K.ph = DSP.norm(DSP.lp(cut(K.ch, 0.009, 0.06), 5500), 0.45);
+    yield;
     K.ho = DSP.norm(cut(K.oh, 0.075, 0.35), 0.6);
     const rf = X && X.h ? X.h[0] : 1.5;
+    yield;
     K.rd = DSP.norm(
       DSP.mix(
         [
@@ -733,10 +815,12 @@ function renderKit(name) {
       ),
       0.5
     );
+    yield;
     const sn = K.snare,
       rl = Math.min(sn.length, N(0.45)),
       rv = new Float32Array(rl);
     for (let i = 0; i < rl; i++) rv[i] = sn[rl - 1 - i] * Math.min(1, i / (rl * 0.15));
+    yield;
     K.rs = DSP.norm(DSP.hp(rv, 600), 0.7);
   }
   {
@@ -756,10 +840,12 @@ function renderKit(name) {
       t0 = Math.round(0.16 * sr),
       tc = 0.05 * sr;
     for (let i = t0; i < o.length; i++) o[i] *= Math.exp(-(i - t0) / tc);
+    yield;
     K.kick = o.subarray(0, Math.min(o.length, t0 + Math.round(6 * tc)));
   }
   const B = {};
   for (const k in K) {
+    yield;
     B[k] = kitBuffer(K[k]);
   }
   return B;
@@ -1004,34 +1090,86 @@ DBAL.PDISCO = { snare: 1.3, oh: 1.25, ch: 0.8 };
    losing its growl between visits. Renders are now byte-identical in every
    session (proven in the dub_growl test), and a deal's own stream is never eaten
    by a render. */
-function renderRng(id, fn) {
-  const keep = Math.random;
+function rngFor(id) {
   let s = 2166136261;
   for (let i = 0; i < id.length; i++) s = Math.imul(s ^ id.charCodeAt(i), 16777619);
-  Math.random = () => {
+  return () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
+}
+function renderRng(id, fn) {
+  const keep = Math.random;
+  Math.random = rngFor(id);
   try {
     return fn();
   } finally {
     Math.random = keep;
   }
 }
-function kitBy(n) {
-  const id = n + '|' + S.key;
-  if (!KITS[id]) KITS[id] = renderRng(id, () => renderKit(n));
-  return KITS[id];
+/* kits being built right now: each keeps its own random stream and key between steps */
+const KIT_JOBS = {};
+function kitJob(n, key) {
+  const id = n + '|' + key;
+  if (!KIT_JOBS[id] || KIT_JOBS[id].ctx !== ctx) KIT_JOBS[id] = { id, n, key, ctx, rnd: rngFor(id), gen: null };
+  return KIT_JOBS[id];
 }
+/* one step; the finished kit after the last one, else null */
+function kitStep(J) {
+  const keep = Math.random,
+    k0 = S.key;
+  S.key = J.key;
+  Math.random = J.rnd;
+  let done = false;
+  try {
+    if (!J.gen) J.gen = renderKitSteps(J.n);
+    const r = J.gen.next();
+    done = r.done;
+    if (!done) return null;
+    /* v1.207 keep up to 12 kits (was: one per kit name), so going back to a kit or a key is instant */
+    const ks = Object.keys(KITS);
+    if (ks.length >= 12) delete KITS[ks[0]];
+    return (KITS[J.id] = r.value);
+  } catch (e) {
+    done = true;
+    throw e;
+  } finally {
+    Math.random = keep;
+    S.key = k0;
+    if (done) delete KIT_JOBS[J.id];
+  }
+}
+function kitNow(n) {
+  const J = kitJob(n, S.key);
+  let K = null;
+  while (!K) K = kitStep(J);
+  return K;
+}
+function kitBy(n) {
+  return KITS[n + '|' + S.key] || kitNow(n);
+}
+/* v1.806 start building a kit in the background, unless it is there or on its way */
+const kitRunning = {};
+function kitSoon(n = kitName()) {
+  const key = S.key,
+    id = n + '|' + key;
+  if (!ctx || KITS[id] || kitRunning[id]) return;
+  kitRunning[id] = true;
+  setTimeout(() => kitSlices(n, key, () => delete kitRunning[id]), 0);
+}
+let kitLast = null;
 function kit() {
   const n = kitName(),
     id = n + '|' + S.key;
   if (!KITS[id]) {
-    /* v1.207 keep up to 12 kits (was: one per kit name), so going back to a kit or a key is instant */
-    const ks = Object.keys(KITS);
-    if (ks.length >= 12) delete KITS[ks[0]];
-    KITS[id] = renderRng(id, () => renderKit(n));
+    /* v1.806 a new kit picked while the band plays: the old one plays on for the fraction of a second the new one takes, no freeze */
+    if (S.playing && !OFFCTX && kitLast && kitLast.ctx === ctx) {
+      kitSoon(n);
+      return kitLast.K;
+    }
+    kitNow(n);
   }
+  kitLast = { K: KITS[id], ctx };
   return KITS[id];
 }
 /* v1.207 KIT WARM-UP: a drum kit or percussion set is built (50-150 ms) the first time it plays, right in the middle of the beat.
@@ -1046,29 +1184,60 @@ function kitWarm(kind, n, key) {
   KIT_Q.push([kind, n, key]);
   kitPump();
 }
+/* run a kit's steps for a few ms, then let the screen have a turn; done() when the kit is there */
+function kitSlices(n, key, done, budget = 6) {
+  const id = n + '|' + key,
+    J = kitJob(n, key),
+    run = () => {
+      try {
+        if (!KITS[id] && J.ctx === ctx && KIT_JOBS[id] === J) {
+          const t = performance.now();
+          let K = null;
+          do K = kitStep(J);
+          while (!K && performance.now() - t < budget);
+          if (!K) return void setTimeout(run, 4);
+        }
+      } catch (e) {
+        quiet(e);
+      }
+      done();
+    };
+  run();
+}
 function kitPump() {
   if (kitQBusy || !KIT_Q.length || !ctx) return;
   kitQBusy = true;
+  const next = () => {
+    kitQBusy = false;
+    kitPump();
+  };
   heavyRun(() => {
-    const [k, n, key] = KIT_Q.shift(),
-      k0 = S.key;
+    const [k, n, key] = KIT_Q.shift();
+    if (!ctx) return next();
+    /* built for that key (a song's KEY UP needs the kit two semitones up ready before the drop) */
+    if (k === 'd') return kitSlices(n, key, next);
+    const k0 = S.key;
     try {
-      /* built for that key (a song's KEY UP needs the kit two semitones up ready before the drop) */
       S.key = key;
-      if (ctx) k === 'd' ? kitBy(n) : percKitBy(n);
+      percKitBy(n);
     } catch (e) {
       quiet(e);
     } finally {
       S.key = k0;
     }
-    kitQBusy = false;
-    kitPump();
+    next();
   });
 }
 const kitWarmGroove = () => {
   try {
     kitWarm('d', kitName());
     kitWarm('p', percKind());
+    idleRun(() => {
+      if (ctx && (!TAMBS || TAMBS._ctx !== ctx)) {
+        TAMBS = renderTambs();
+        TAMBS._ctx = ctx;
+      }
+    });
     /* v1.216 in a song, the key-up kits too (the stutter on some drops was the kit being built for the new key right there) */
     if (S.mode === 'track') {
       kitWarm('d', kitName(), (S.key + 2) % 12);
