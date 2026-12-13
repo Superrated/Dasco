@@ -164,6 +164,27 @@ raw reports in `tools/card-sweep/`). It ends with Wim's EAR LIST — 13 hook,
 and play to Wim (one neutral groove per card, keep/maybe/drop; drops go on
 the `*_SKIP` lists). Keys and guitar have no reliable automatic suspects.
 
+**Claude's conclusions for Knipoog (2026-12-13 19:45) — the order Claude
+recommends:**
+1. The engine's parts agree (bass on a chord tone in 91% of bars); bad
+   grooves are TASTE combinations: borrowed chords + a hook on tritones /
+   leaps + a sound that doesn't suit the world (brass over soft keys) +
+   hook and keys from the same family. Each part is "correct"; together they
+   sound off. The clash count cannot see any of it.
+2. Quick wins are subtractions, each judged by ear: (a) fix the WIDE STAB
+   skip-list leak (minutes; `docs/sound-pairing-audit.md` §1); (b) Wim's ear
+   pass on the 23 suspect cards (`docs/card-sweep.md`); (c) pairing rules —
+   no brass hook over WURLI/RHODES/VIBES keys, hook and keys not from the
+   same family; (d) deal borrowed progressions less and avoid hooks that
+   bounce on tritones (e.g. GROWN over a dominant 9th).
+3. Calibrate `tools/taste-check/` on ~5 flagged + ~5 unflagged grooves by
+   ear before it gates anything; keep RENDER 50 as a "did we break it" net.
+4. Ears + fair blind A/B (one groove, one flag flipped) is the gate; the
+   TODAY determinism fix makes in-app A/B trustworthy again.
+5. Claude now works on an AI-vocal integration proof of concept (Wim's
+   request, 19:41) — vocals research/prototype only, outside the app's src
+   until Wim decides; Knipoog keeps the shipped vocal layer.
+
 **v1.795 — score export (Claude):** DAW packs now carry
 `<prefix>-leadsheet.musicxml` (hook + bass + chord symbols, tempo, key,
 loop repeats / song sections) next to the tabs; `58c-score.js`, test
