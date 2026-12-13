@@ -54,9 +54,72 @@ function stepsBuild() {
     st.append(b);
   });
 }
+/* ---------- THE BAND SHEET (Phase 3 layer selection, research Option A in ~/workspace/dasco-layer-selection):
+   every layer on one sheet, as the band member who owns it — any layer in two taps (BAND button or the header
+   face, then the tile), from the cards and from the tweak view. The strip and NEXT/BACK stay untouched underneath:
+   the sheet is a shortcut on top of the walk, never a replacement, and its numbered grid teaches the walk order.
+   Faces are never alone (Sergeant owns STYLE/BASS/MIX, Lola HOOK/VOCALS, Mambo PERC/SAMPLE IT) — the word under
+   the face is what names the layer. Tile state: the picked card's title, or what is true instead. ---------- */
+function layerPicked(p) {
+  if (p === 'style') return !!S.world;
+  if (p === 'mix') return false;
+  if (p === 'vox') return !!(S.vox && S.vox.some(v => v.buf));
+  if (p === 'sample') return !!((S.walk.cur.sample && S.walk.cur.sample.title) || (typeof smpOn === 'function' && smpOn()));
+  return !!(S.walk.cur[p] && S.walk.cur[p].title);
+}
+function layerState(p) {
+  if (p === 'style') {
+    const st = typeof STYLES !== 'undefined' && STYLES.find(s => s.w === S.world);
+    return st ? st.n : 'not picked yet';
+  }
+  if (p === 'mix') return 'the whole band';
+  if (p === 'vox') return layerPicked('vox') ? 'your voice is in' : 'optional';
+  if (p === 'sample') return layerPicked('sample') ? S.walk.cur.sample && S.walk.cur.sample.title ? S.walk.cur.sample.title : 'loop is in' : 'optional';
+  const c = S.walk.cur[p];
+  return c && c.title ? c.title : 'not picked yet';
+}
+/* a tile's picture: the owner's face for the played layers; STYLE, MIX and VOCALS get their own icons (disco ball,
+   mixer, microphone, vinyl) — Wim, 2026-12-13: no tile may wear another layer's face (Sergeant is BASS, Lola is
+   HOOK, Mambo is PERC) */
+function tileFace(p) {
+  if (p === 'style' || p === 'mix' || p === 'vox' || p === 'sample') {
+    const w = el('span', 'bandface ltface');
+    w.dataset.bp = p;
+    const im = el('img');
+    im.src = document.getElementById('tilesrc-' + p).src;
+    im.alt = '';
+    w.append(im);
+    return w;
+  }
+  const fe = bandFaceEl(BAND_FACE[p] || 'bass', 'ltface');
+  fe.dataset.bp = p;
+  return fe;
+}
+function layerSheet() {
+  if (S.mode !== 'walk') return;
+  sheet(b => {
+    b.append(el('h2', '', 'LAYERS'), el('p', 'sssay', 'Tap a player to jump to their layer. The walk stays in this order.'));
+    const g = el('div', 'lgrid');
+    WALK.forEach((p, i) => {
+      const swapped = typeof smpOn === 'function' && smpOn() && PL.includes(p) && !smpPartOn(p),
+        t = el('button', 'ltile' + (i === S.walk.step ? ' on' : '') + (swapped ? ' swapped' : ''));
+      t.style.setProperty('--c', COL[p] || COL.vox);
+      t.append(el('span', 'lnum', String(i + 1)), tileFace(p), el('b', 'lword', WLABEL[p]), el('small', 'lstate', swapped ? 'replaced by the loop' : layerState(p)));
+      if (!swapped && layerPicked(p)) t.append(el('span', 'lok', '✓'));
+      t.addEventListener('click', () => {
+        closeSheet();
+        goStep(i);
+      });
+      g.append(t);
+    });
+    b.append(g, row(btn('DONE', closeSheet, 'gold')));
+  });
+}
 function buildWalk() {
   const st = $('#wsteps');
   stepsBuild();
+  $('#wband').addEventListener('click', layerSheet);
+  $('#wface').addEventListener('click', layerSheet);
   st.addEventListener('scroll', stepFade, { passive: true });
   $('#wsl').addEventListener('click', () => st.scrollBy({ left: -st.clientWidth * 0.7, behavior: 'smooth' }));
   $('#wsr').addEventListener('click', () => st.scrollBy({ left: st.clientWidth * 0.7, behavior: 'smooth' }));

@@ -1361,6 +1361,43 @@ async def sgt_hints_point_at_real_buttons(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def layer_sheet(b, url):
+    """THE BAND SHEET (Phase 3 layer selection, research Option A): the BAND button and the header face both open a
+    sheet of 11 layer tiles (owner face + layer word + picked state); a tile tap jumps straight there and closes;
+    the current layer's tile is gold; DONE closes without moving; the sheet fits a short phone without scrolling."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
+      applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('bass'));await W(200);
+      document.querySelector('#wband').click();await W(250);
+      out.tiles=document.querySelectorAll('#sheet .ltile').length;
+      out.open=!document.querySelector('#sheet').hidden;
+      out.onTile=document.querySelectorAll('#sheet .ltile.on .lword')[0]?.textContent;
+      out.state=[...document.querySelectorAll('#sheet .ltile .lstate')].map(x=>x.textContent).join('|');
+      /* STYLE and MIX wear their own icons (disco ball, mixer), never the Sergeant's bass strip */
+      const tiles=document.querySelectorAll('#sheet .ltile');
+      out.icons=tiles[0].querySelector('img').src===document.querySelector('#tilesrc-style').src&&tiles[10].querySelector('img').src===document.querySelector('#tilesrc-mix').src&&tiles[8].querySelector('img').src===document.querySelector('#tilesrc-vox').src&&tiles[9].querySelector('img').src===document.querySelector('#tilesrc-sample').src&&tiles[6].querySelector('img').src===document.querySelector('#bandsrc-lead').src&&tiles[5].querySelector('img').src===document.querySelector('#bandsrc-perc').src&&tiles[0].querySelector('img').src!==document.querySelector('#bandsrc-bass').src;
+      out.fit=document.querySelector('#sheet .box').scrollHeight<=innerHeight+40;
+      /* far jump in one tap from the sheet: BASS -> STRINGS */
+      document.querySelectorAll('#sheet .ltile')[7].click();await W(250);
+      out.jump=WALK[S.walk.step]==='hstr'&&document.querySelector('#sheet').hidden;
+      /* the header face is the second door */
+      document.querySelector('#wface').click();await W(250);
+      out.faceDoor=!document.querySelector('#sheet').hidden&&document.querySelectorAll('#sheet .ltile').length===11;
+      /* DONE closes without moving */
+      [...document.querySelectorAll('#sheet button')].find(x=>x.textContent==='DONE').click();await W(150);
+      out.doneClosed=document.querySelector('#sheet').hidden&&WALK[S.walk.step]==='hstr';
+      return out}""")
+    check(r['tiles'] == 11 and r['open'], f"the BAND button opens a sheet of 11 layer tiles: {r}")
+    check(r['onTile'] == 'BASS', f"the current layer's tile is the gold one: {r}")
+    check('BOOGIE BEAT' in r['state'].upper() or 'BEAT' in r['state'].upper(), f"a picked layer shows its card title on its tile: {r}")
+    check(r['fit'], f"the layer sheet fits the phone without scrolling: {r}")
+    check(r['jump'], f"one tile tap jumps BASS -> STRINGS and closes the sheet: {r}")
+    check(r['faceDoor'], f"the header face opens the same sheet: {r}")
+    check(r['icons'], f"STYLE, MIX, VOCALS and SAMPLE IT tiles carry their own icons; HOOK keeps Lola, PERC keeps Mambo: {r}")
+    check(r['doneClosed'], f"DONE closes the sheet without moving: {r}")
+
+
+@test
 async def band_batch_b(b, url):
     """Band Batch B: the band reacts and speaks. A ★ earned in pickCommit celebrates exactly once (title count 1->2, never 2->3);
     bandStep lights a face only while its part sounds and never in LIGHT; sgtHint speaks in the step owner's voice;

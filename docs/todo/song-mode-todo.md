@@ -27,6 +27,16 @@
   dragging (OCTAVE 3 positions, perc PITCH + KICK PITCH on their semitone grids); a gold dot marks every knob off its
   default, on the knob and on its page tab; KIT SOUND dials follow (home 0.5). Suggestion 1 (numbers while dragging)
   was an earlier settled decision — words stay; 5 (hold-to-compare) and 6 (fine drag) not taken up.
+- [x] Layer sheet v1.795 (Wim, Phase 3 sweep — his pick: layer sheet only): BAND button in the walk steps row + header
+  face tap open a LAYERS sheet — 11 tiles in walk order with each layer's picked card title/state, current tile gold,
+  one-tap jump to any layer (BASS->STRINGS was 3+ actions through the chip strip). Tile rule (Wim, four corrections):
+  one picture per layer — a face appears only on its owner's layer; STYLE disco ball / VOCALS microphone / SAMPLE IT
+  vinyl / MIX fader panel are drawn icons (tilesrc-* imgs in shell.html). First mixer icon rejected as garish; the
+  shipped one is a calm teal panel with gold faders. Bolder v2 icon art accepted; a bolder chibi band redraw was
+  REJECTED (v1.794 members stay). Art packaged for later editing in tools/band-art/ (README id->file map + Wim's
+  rules, swap-art.py replaces one data URI and rebuilds, strips/ holds the exact embedded files). New test
+  layer_sheet (11 tiles, icon assertions, one-tap BASS->STRINGS jump, DONE closes, no scroll at 360x640);
+  band_batch_b/navigation_fixes/walk_all_steps/phone_layout green. Audio n/a; live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
