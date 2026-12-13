@@ -397,12 +397,13 @@ function refreshWalkNow() {
           lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook',
           () => {
             const L = dealLyric();
-            sgtSay('“' + L.p + '” — ' + L.s + ' syllables, ' + L.c + '. Tap WORDS again for another.');
+            sgtSay('“' + L.p + '” — ' + (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') + ' · ' + L.s + ' syllables. Tap WORDS again for another.');
             refreshWalk();
           },
           null,
           lyricNow ? 'tap again for another · ' + lyricNow.s + ' syllables · ' + lyricNow.c : 'fitted to your hook and your world'
         );
+        card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings: a lead, an answer, a chant, a spoken bit', () => wizStart(), null, 'I walk you through it, one part at a time — together they are one whole');
         /* v1.487 PHASE 4: a clear way past this step, no microphone asked */
         card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () => goStep(Math.min(WALK.length - 1, S.walk.step + 1)));
       } else {
@@ -434,9 +435,10 @@ function refreshWalkNow() {
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
         card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {
           const L = dealLyric();
-          sgtSay('“' + L.p + '” — ' + L.s + ' syllables, ' + L.c + '. Tap WORDS again for another.');
+          sgtSay('“' + L.p + '” — ' + (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') + ' · ' + L.s + ' syllables. Tap WORDS again for another.');
           refreshWalk();
         });
+        card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings that become one vocal arrangement', () => wizStart());
       }
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);

@@ -6237,6 +6237,12 @@ header #bMenu {
   text-align: center;
   min-height: 2.6em;
 }
+.wizline {
+  text-align: center;
+  font-size: 1.5em;
+  color: var(--ink);
+  margin: 0.4em 0;
+}
 #wcards:not(:has(.wvmore.on)) .wcard.wsing {
   grid-row: auto;
 }

@@ -106,6 +106,7 @@ function singSheet(again) {
       stopB = btn('■ TAP ANYWHERE TO STOP', () => {}),
       keepB = btn('✓ KEEP', () => {
         S.singHear = null;
+        if (typeof wizKept === 'function' && wizKept(i)) return;
         closeSheet();
         sgtSay('Kept! It loops in your groove now. Tap it to hear it, ✎ EDIT for its sound and where it plays.');
         refreshWalk();

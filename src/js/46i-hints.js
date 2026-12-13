@@ -85,6 +85,7 @@ const SGT_HINTS = {
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
     ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
     ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again for another.'],
+    ['🪄 VOCAL WIZARD', '🪄 VOCAL WIZARD: I walk you through 2-4 recordings — a lead, an answer, a chant and a spoken bit — that play together as one whole.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
   mix: [
