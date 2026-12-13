@@ -44,8 +44,9 @@ header{background:linear-gradient(160deg,#2b0f45,#170b24 70%);border-bottom:1px 
 <div class="row"><button class="go" id="s1" style="flex:1 1 100%;padding:16px">1 · Hear the robot sing on a groove</button></div>
 <div class="row"><button class="go" id="s2" style="flex:1 1 100%;padding:16px">2 · Free check: does Kits let us in?</button></div>
 <div class="row"><button class="go" id="s3" style="flex:1 1 100%;padding:16px">3 · Download the robot vocal (to try on the Kits website)</button></div>
-<div class="row"><button class="go" id="s4" style="flex:1 1 100%;padding:16px">4 · Download the SoulX-Singer file (free test)</button></div>
+<div class="row"><button class="go" id="s5" style="flex:1 1 100%;padding:16px">4 · 🎤 Let SoulX sing it (free, takes 1–3 min)</button></div>
 <div class="row"><button id="s0" style="flex:1 1 100%">Stop</button></div>
+<div class="row"><button id="s4" style="flex:1 1 48%">SoulX file only</button><button id="s6" style="flex:1 1 48%" disabled>Download SoulX vocal</button></div>
 <p id="sLog" class="log"></p>
 </section>
 <details class="band"><summary>Advanced (your own words, groove, recording, API key)</summary>
@@ -382,6 +383,37 @@ $('s4').onclick = async () => { try { const r = await soulx(), a = document.crea
   a.href = URL.createObjectURL(new Blob([r.json], { type: 'application/json' })); a.download = 'dasco target ' + G.bpm + 'bpm.json'; a.click();
   say('sLog', 'Downloaded.' + (r.miss.length ? ' Words I could not spell for the singer (sung as "ooh"): ' + r.miss.join(', ') + '.' : ''), r.miss.length ? 'bad' : 'ok'); }
   catch (e) { say('sLog', 'Failed: ' + e.message, 'bad'); } };
+
+/* ---------- one tap: send score + reference singer to the free SoulX-Singer Hugging Face demo ---------- */
+const SPACE = 'Soul-AILab/SoulX-Singer';
+$('s5').onclick = async () => {
+  const a = ac(); a.resume(); stopAll();
+  const t0 = Date.now(), tick = setInterval(() => say('sLog', 'SoulX is singing... ' + Math.round((Date.now() - t0) / 1000) + ' s (free demo, there can be a queue)'), 1000);
+  try {
+    const { Client, handle_file } = await import('./vendor/browser.js');
+    const score = (await soulx()).json;
+    const pAudio = await (await fetch('en_prompt.mp3')).blob(), pMeta = await (await fetch('en_prompt.json')).blob();
+    const file = (b, n) => handle_file(new File([b], n));
+    const app = await Client.connect(SPACE);
+    let ep = '/_run_synthesis';
+    try { const api = await app.view_api(); const names = Object.keys(api.named_endpoints || {});
+      ep = names.find(n => /run_synthesis/.test(n)) || names.find(n => /synth/i.test(n)) || ep; } catch (e) {}
+    const res = await app.predict(ep, [file(pAudio, 'prompt.mp3'), file(pMeta, 'prompt.json'), file(new Blob([score], { type: 'application/json' }), 'target.json'),
+      'score-controlled', 'yes', 0, 12306]);
+    const out = res.data && res.data[0]; const url = out && (out.url || out.path || out);
+    if (!url) throw new Error('the demo sent nothing back');
+    const buf = await a.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    G.ai = fitLoop(buf); clearInterval(tick);
+    play({ at: a.currentTime + .1 });
+    $('mA').checked = true; $('s6').disabled = false;
+    say('sLog', 'Done in ' + Math.round((Date.now() - t0) / 1000) + ' s. Playing groove + SoulX vocal. Tap 4 again for a new take, or download it.', 'ok');
+  } catch (e) { clearInterval(tick);
+    const m = String(e && (e.message || e));
+    say('sLog', /quota|GPU|exceeded/i.test(m) ? 'The free demo is out of free GPU time for now. Try again later.' :
+      'It did not work: ' + m.slice(0, 160) + '. Send me a screenshot of this.', 'bad'); }
+};
+$('s6').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wav(G.ai)], { type: 'audio/wav' }));
+  a.download = 'soulx vocal ' + G.bpm + 'bpm ' + G.key + '.wav'; a.click(); };
 $('s0').onclick = stopAll;
 demo();
 }

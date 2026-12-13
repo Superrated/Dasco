@@ -66,3 +66,5 @@ Wim's target: the app hands over the groove info, the lyrics, the sung rhythm an
 - Runs on a CUDA GPU (no VRAM figure published). Not runnable in this sandbox (Hugging Face blocked). Free public demo: Hugging Face Space Soul-AILab/SoulX-Singer (web UI takes prompt audio + prompt metadata + target metadata JSON).
 - PoC: `tools/ai-vocal-poc/` button 4 writes the target JSON from the groove's melody and the lyrics (word list `cmu.json`, 14.6k words from CMUdict; unknown words are sung as "ooh" and reported). Multi-note words are split by syllable (to-night → T-AH0 | N-AY1-T).
 - Path to the app if the free test sounds good: Dasco → JSON + chosen voice clip → a GPU server running SoulX (rented on demand, or Wim's PC) → WAV back, aligned on bar 1, onto a vocal pad. Vocal layer stays Knipoog's lane.
+
+- `tools/ai-vocal-poc/` button 4 now calls the free Hugging Face demo itself (gradio client 2.9.0 vendored in `vendor/`, MIT; reference singer `en_prompt.mp3/.json` from the SoulX-Singer repo, Apache-2.0). Untested past the connect step here: Hugging Face is blocked in the sandbox.
