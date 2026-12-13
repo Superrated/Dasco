@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.758';
+const VERSION = '1.759';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -11751,6 +11751,48 @@ DRUM_T[era].push(T);
 DRUM_ALL.push({ ...T, era });
 })
 );
+[
+[
+'disco',
+{
+n: 'PHILLY ONE-THREE',
+k: '9.......9.6.....9.......9.......',
+ch: '7.5.7.5.7.5.7.5.',
+oh: '..8...8...8...8.',
+sn: '....9.......9...',
+cp: '....5.......5...',
+gh: '..........3...............3...............3...............3...',
+sw: 0.54
+}
+],
+[
+'disco',
+{
+n: 'SUNSET ONE-THREE',
+k: '9.....6.9.......9.....6.9.......',
+ch: '6.5.6.5.6.5.6.5.',
+rim: '..4...4...4...4.',
+oh: '..............7.',
+sn: '....8.......8...',
+sw: 0.53
+}
+],
+[
+'house',
+{
+n: 'GARAGE SYNC',
+k: '9.......9.......9.......9...6...',
+ch: '7...7...7...7...',
+oh: '..9...9...9...9.',
+cp: '....9.......9...',
+sn: '....6.......6...',
+sw: 0.6
+}
+]
+].forEach(([era, T]) => {
+DRUM_T[era].push(T);
+DRUM_ALL.push({ ...T, era });
+});
 const MOTIFS = [
 [0, 12],
 [7, 10, 12],
@@ -25889,7 +25931,12 @@ if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * 0.7 * (0.4 + 1.4 * kn('drums', '
 hit.inner = 0;
 }
 }
+let CB_OLD = false;
 function cowbell(t, vel) {
+if (!CB_OLD && typeof percKind === 'function' && percKind() === 'cabasa') {
+shaker(t, vel, 0.5);
+return;
+}
 hit('cb', t, vel * 0.45, 0.5, M.perc);
 }
 function shaker(t, vel, pan) {
@@ -33717,12 +33764,37 @@ out.push(c);
 }
 return wild ? out[0] : out;
 }
+let DRUMW_OFF = false;
+const DRUM_FF_W = { live: 0.3, boogie: 0.45, cosmic: 0.22, italo: 0.85, french: 0.85, ny: 0.87 },
+DRUM_FF_C = new Map();
+function drumFF(T) {
+if (!DRUM_FF_C.has(T)) {
+const L = T.k ? T.k.length : 0;
+let bars = 0,
+f = 0;
+for (let b0 = 0; b0 + 16 <= L; b0 += 16) {
+bars++;
+if (vel(T.k, b0) && vel(T.k, b0 + 4) && vel(T.k, b0 + 8) && vel(T.k, b0 + 12)) f++;
+}
+DRUM_FF_C.set(T, bars ? f / bars : 0);
+}
+return DRUM_FF_C.get(T);
+}
+function drumWorldPick(pool) {
+const w = typeof worldId === 'function' ? worldId() : null,
+T = w ? DRUM_FF_W[w] : null;
+if (T == null) return rnd(pool);
+const ff = pool.filter(([x]) => drumFF(x) >= 0.5),
+sy = pool.filter(([x]) => drumFF(x) < 0.5);
+if (!ff.length || !sy.length) return rnd(pool);
+return rnd(Math.random() < T ? ff : sy);
+}
 function card(p, free) {
 const c = { p, rs: rint(), snd: pickSnd(p, !free), f: {} };
 const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
 if (p === 'drums') {
 const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => free || T.era === S.era),
-[T, i] = rnd(pool);
+[T, i] = free || DRUMW_OFF ? rnd(pool) : drumWorldPick(pool);
 c.f = { tpl: i, oh: true, cs: 'both', gh: true };
 c.dens = 0.6;
 c.title = T.n + ' BEAT';
@@ -40445,7 +40517,7 @@ feel: { hat: 0, sn: 1, bass: 0, chank: 0, keys: 1, perc: 0, lead: 0 },
 human: 0.05,
 sw: 0,
 ghost: 0,
-fill: 'kickRoll'
+fill: 'tom'
 },
 house: {
 n: 'HOUSE',
@@ -40453,9 +40525,11 @@ feel: { hat: 2, sn: 2, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 },
 human: 0.12,
 sw: 0.03,
 ghost: 0.2,
-fill: 'hatRoll'
+fill: 'tom'
 }
 };
+let FILL_OLD = false;
+const DRUM_FILL_OLD = { house: 'hatRoll', italo: 'kickRoll' };
 const DRUMMERS_OLD = {
 disco: { n: 'DISCO', feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 }, human: 0.22, sw: 0.01, ghost: 0.3, fill: 'tom' },
 boogie: { n: 'BOOGIE', feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 }, human: 0.28, sw: 0.04, ghost: 0.45, fill: 'pickup' },
@@ -43750,6 +43824,58 @@ kind: 'cf2live',
 sides: [true, false],
 seed: 4111,
 pack: 'modern'
+},
+{
+id: 'ff-live',
+g: 'DRUMS',
+t: 'FOUR-FLOOR WEIGHTS · LIVE',
+q: 'Same seed dealt the old way: every beat four on the floor. With the world weights the philly beat sits on 1 & 3 — looser, or missing the drive?',
+kind: 'ffloor',
+sides: [true, false],
+seed: 4110,
+pack: 'philly'
+},
+{
+id: 'ff-cosmic',
+g: 'DRUMS',
+t: 'FOUR-FLOOR WEIGHTS · COSMIC',
+q: 'Cosmic dealt four-floor 60% of bars; the records say about 20%. Sparser kick — more space, or less motor?',
+kind: 'ffloor',
+sides: [true, false],
+seed: 4111,
+pack: 'cosmic'
+},
+{
+id: 'fill-house',
+g: 'DRUMS',
+t: 'HOUSE FILL · TOM VS HAT ROLL',
+q: 'The house drummer filled with a hat roll; the records fill on toms (garage: 92% of fills). Every 8th bar — which fill belongs?',
+kind: 'fill',
+drum: 'house',
+sides: [true, false],
+seed: 4112,
+pack: 'paris'
+},
+{
+id: 'fill-italo',
+g: 'DRUMS',
+t: 'ITALO FILL · TOM VS KICK ROLL',
+q: 'The italo drummer filled with a kick roll; the records fill on toms (70% of fills). Every 8th bar — which fill belongs?',
+kind: 'fill',
+drum: 'italo',
+sides: [true, false],
+seed: 4113,
+pack: 'italo'
+},
+{
+id: 'cabasa-shaker',
+g: 'PERC',
+t: 'CABASA · SHAKER OR COWBELL',
+q: 'On the records the cabasa is a shaker, not a bell. This pattern’s bell hits under the cabasa sound: shaker voice, or the old cowbell ring?',
+kind: 'cabasa',
+sides: [true, false],
+seed: 4114,
+pack: 'philly'
 }
 ];
 const TN_SIDE = {
@@ -43760,7 +43886,10 @@ levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF'),
 wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
 appr: v => (v ? 'APPROACHES ON' : 'APPROACHES OFF'),
 bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING'),
-cf2live: v => (v ? 'FIXED' : 'OLD WAY')
+cf2live: v => (v ? 'FIXED' : 'OLD WAY'),
+ffloor: v => (v ? 'WORLD WEIGHTS' : 'OLD DEAL'),
+fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
+cabasa: v => (v ? 'SHAKER' : 'COWBELL')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -43775,16 +43904,29 @@ WGATE_OFF = false;
 APPR_OFF = false;
 BAR8_OLD = false;
 CF2_OLD = false;
+DRUMW_OFF = false;
+FILL_OLD = false;
+CB_OLD = false;
 }
 function tnSetup(x) {
 tnResetAB();
 if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 revDeal(x.seed, PACK_BY[x.pack]);
-if (x.kind === 'drums') S.drummer = x.drum;  
+if (x.kind === 'drums' || x.kind === 'fill')
+S.drummer = x.drum;  
 for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
 revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+if (x.kind === 'cabasa') {
+S.percSnd = 'cabasa';
+const P = S.players.perc;
+P.spec = { pv: 8, main: 'bell' };
+P.dens = 0.75;
+dropCache('perc');
+regen('perc');
+}
 S.mode = 'walk';
 S.loop8 = false;
 S.follow = {};
@@ -43817,9 +43959,13 @@ if (!cur || cur.id !== x.id) tnSetup(x);
 const v = x.sides[side];
 if (x.kind === 'drums') {
 DRUM_OLD = !v;
-} else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate') {
+} else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor') {
 TN.side = side;
 tnSetup(x);
+} else if (x.kind === 'fill') {
+FILL_OLD = !v;
+} else if (x.kind === 'cabasa') {
+CB_OLD = !v;
 } else if (x.kind === 'appr') {
 APPR_OFF = !v;
 } else if (x.kind === 'bar8') {
@@ -43837,7 +43983,11 @@ function tnPlay(x, side) {
 ensureAudio();
 TN.side = side;
 const live =
-S.playing && REV.playing === x.id && TN.cur && TN.cur.id === x.id && !['curate', 'quota', 'levels', 'wgate'].includes(x.kind);
+S.playing &&
+REV.playing === x.id &&
+TN.cur &&
+TN.cur.id === x.id &&
+!['curate', 'quota', 'levels', 'wgate', 'ffloor'].includes(x.kind);
 if (live) {
 try {
 const g = M.out.gain,
@@ -49196,10 +49346,10 @@ else if (
 tomFill &&
 bs >= 10 &&
 DR &&
-DR.fill !== 'tom' &&
+((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill) !== 'tom' &&
 !(b && b.fill)
 )
-packFill(DR.fill, t, bs, d);
+packFill((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill, t, bs, d);
 else if (tomFill && bs >= 12)
 tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
 }
@@ -50796,10 +50946,10 @@ let LVL_OFF = false;
 const LVL_NAMES = ['A', 'B', 'C', 'D'],
 LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
 LVL = {
-A: { vel: 0.92, fill: 0.25 },
-B: { vel: 0.98, fill: 0.5 },
-C: { vel: 1.03, fill: 0.75 },
-D: { vel: 1.07, fill: 1 }
+A: { vel: 0.92, fill: 0.15 },
+B: { vel: 0.98, fill: 0.35 },
+C: { vel: 1.03, fill: 0.6 },
+D: { vel: 1.07, fill: 0.85 }
 };
 const lvlIdx = (k, v) => {
 const b = LVL_BASE[k];
@@ -51050,7 +51200,9 @@ o =>
 o[0] !== part && (o[0] === 'keys' || o[0] === 'chank' || o[0] === 'hstr') && o[1] <= t + 0.02 && o[2] > t + 0.01
 ).map(o => o[3])
 );
-const keep = notes.filter(m => !other.has(m) && ![...other].some(o => Math.abs(o - m) <= 13 && Math.abs(o - m) % 12 === 1));
+const keep = notes.filter(
+m => !other.has(m) && ![...other].some(o => Math.abs(o - m) <= 13 && Math.abs(o - m) % 12 === 1)
+);
 return keep.length >= 2 ? keep : notes;
 }
 function fitPass(p, pat) {
