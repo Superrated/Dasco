@@ -121,16 +121,12 @@ function dropMI() {
   }
 }
 const MICFG = {
-  disco: { strCut: 7000, hsCut: 10000, ens: [0.6, 0.55], lfo: 0 },
-  space: { strCut: 2600, hsCut: 5200, ens: [0.85, 0.85], lfo: 0.8 },
-  house: { strCut: 6000, hsCut: 9000, ens: [0.5, 0.4], lfo: 0 }
+  disco: { strCut: 5600, hsCut: 6800, ens: [0.6, 0.55], lfo: 0 },
+  space: { strCut: 2600, hsCut: 3600, ens: [0.85, 0.85], lfo: 0.8 },
+  house: { strCut: 5000, hsCut: 6400, ens: [0.5, 0.4], lfo: 0 }
 }; /* hsCut: the strings layer's own filter, brighter than the chords' string pad */
-/* v1.751 PATCH PREVIEW (dev): the B side's string filters — the high line closes down, the pad a touch */
-const MICFG_B = {
-  disco: { strCut: 5600, hsCut: 6800 },
-  space: { strCut: 2600, hsCut: 3600 },
-  house: { strCut: 5000, hsCut: 6400 }
-};
+/* v1.758 the cuts are the PATCH PREVIEW B side promoted (the v1.751 MICFG_B table is deleted):
+   disco hsCut 10000 -> 6800 / strCut 7000 -> 5600, house 9000 -> 6400 / 6000 -> 5000, space hsCut 5200 -> 3600 */
 /* v1.429 BASS A/B (dev): the new four-string bass model (mi-worklet.js BassStrings) on or off, kept in this browser until it is approved */
 /* v1.433 the new bass strings and the bowed strings are the sound now; COMPARE (dev) can switch back in this browser: dd_bassab 0 = old, 1 = new, 2 = string in front; dd_strab 0 = old strings */
 const bassMode = () => {
@@ -165,12 +161,9 @@ function miCfg() {
         /* v1.748 the PERF levers cross into the worklet here (null outside a PERF render, so normal playing is untouched) */
         lpPark: PERF_LEV ? !!PERF_LEV.park : null,
         lpStr: PERF_LEV ? !!PERF_LEV.str : null,
-        lpHk: PERF_LEV ? !!PERF_LEV.hk : null,
-        /* v1.751 PATCH PREVIEW: the worklet's Plaits strings use their B cuts while the preview's B side plays */
-        patchB: PATCH_B ? 1 : 0
+        lpHk: PERF_LEV ? !!PERF_LEV.hk : null
       },
-      MICFG[S.era],
-      PATCH_B && MICFG_B[S.era] ? MICFG_B[S.era] : {}
+      MICFG[S.era]
     )
   );
   applySounds();

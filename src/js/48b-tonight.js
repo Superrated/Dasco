@@ -70,6 +70,9 @@ const tdSave = R => revPut(TD_KEY, R);
    pattern through SHAPE vs the old live derivation behind SHADOW_OLD, on a
    drums+bass+lead bed), fills21 (a song section dealt with the merged
    one-roll fill accounting vs the old two rolls behind FILLACC_OLD).
+   solens (the solina ensemble depth: the repaired [0.55, 0.45] vs the old
+   [0.85, 0.85] wash behind SOLENS_OLD, live, on a drums+bass+strings bed
+   with the solina pinned).
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
@@ -533,6 +536,20 @@ const TODAY = [
     sides: [true, false],
     seed: 4117,
     pack: 'philly'
+  },
+  /* the WARMER promotion: every PATCH PREVIEW value Wim rated became the default, except
+     this one step he never A/B'd — the solina ensemble depth repair. The old depth stays
+     behind SOLENS_OLD until he rates it here; same seed and pack as his PATCH PREVIEW
+     item 1, on the stripped bed. */
+  {
+    id: 'solens-solina',
+    g: 'STRINGS',
+    t: 'SOLINA ENSEMBLE · DEPTH',
+    q: 'The tamed solina depth against the old wash — body back, or was the wash the charm?',
+    kind: 'solens',
+    sides: [true, false],
+    seed: 4101,
+    pack: 'philly'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -574,7 +591,8 @@ const TN_SIDE = {
   lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
   brass: v => (v ? 'FIXED' : 'OLD BRASS'),
   shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
-  fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS')
+  fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
+  solens: v => (v ? 'LESS WASH' : 'OLD WASH')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -610,6 +628,7 @@ function tnResetAB() {
   PROG_TASTE = null;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
+  SOLENS_OLD = false;
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
     TN_SEEN = null;
@@ -749,6 +768,10 @@ function tnSetup(x) {
       /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
       for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
         revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+      /* a dealt string part can be just as sparse; the solens question needs strings to judge */
+      if (x.kind === 'solens')
+        for (let k = 1; k < 6 && (S.players.hstr.pat || []).filter(Boolean).length < 4; k++)
+          revDeal(x.seed + (k + 5) * 999, PACK_BY[x.pack]);
     } finally {
       [bandTip, sgtHint, theoryBite] = _tips;
     }
@@ -829,6 +852,7 @@ function tnSetup(x) {
   }
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
   if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.kind === 'solens') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   const cur = { id: x.id, pos: 0, fromBar: 0 };
   if (x.kind === 'levels' || x.kind === 'fills21') {
     /* the level section plays in the song, on this item's dealt groove */
@@ -856,6 +880,12 @@ function tnSetup(x) {
     setSnd('lead', x.snd);
   }
   if (x.kind === 'shadow') revKeepOnly(['drums', 'bass', 'lead']); /* the shadow is judged against its bass: drums + bass + hook only */
+  if (x.kind === 'solens') {
+    /* the solina pinned and the starting side's depth set before anything plays:
+       strP() reads SOLENS_OLD when applySounds posts the ensemble depth */
+    SOLENS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    setSnd('hstr', 'solina'); /* after the flag: its applySounds posts this side's depth */
+  }
   TN.cur = cur;
 }
 
@@ -908,6 +938,11 @@ function tnApply(x, side) {
     /* brassApply swaps the patch values in place and re-sends them (miCfg), so the side switches live */
     BRASS_OLD = !v;
     brassApply(BRASS_OLD);
+  } else if (x.kind === 'solens') {
+    /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
+       on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */
+    SOLENS_OLD = !v;
+    if (typeof miCfg === 'function') miCfg();
   } else if (x.kind === 'lines') {
     /* BASS_OLD3 makes GEN.bass build the pinned card from its pre-batch string instead;
        re-pinning rebuilds the bass pattern from the side's string, live on the same bed */

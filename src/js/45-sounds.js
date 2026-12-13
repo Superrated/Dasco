@@ -330,10 +330,10 @@ const HOOK2 = {
       { w: 'saw', u: 2, det: 8, wid: 0.2, g: 0.8 },
       { w: 'sq', o: -12, g: 0.5 }
     ],
-    cut: 900,
+    cut: 702 /* v1.758 WARMER baked: through the polish x1.35 this lands on the rated 947.7 (was 900) */,
     kt: 0.6,
     res: 0.35,
-    drv: 0.4,
+    drv: 0.29 /* v1.758: +0.15 in the v1.328 block lands on the rated 0.44 */,
     fe: 2.2,
     fa: 0.003,
     fd: 0.35,
@@ -1319,7 +1319,7 @@ hkSet('nupluck', { cho: 0.1, pl: 0.15, d: 0.25, res: 0.42 });
 hkSet('junopluck', { res: 0.1, cho: 0.35 });
 HOOK2.junopluck && HOOK2.junopluck.L[0].w === 'sq' && (HOOK2.junopluck.L[0].pw = 0.22);
 hkSet('odyssey', { gl: 0.1, vib: 0.2, vd: 0.3 });
-hkSet('minilead', { res: 0.5, fe: (HOOK2.minilead.fe || 1) + 0.6 });
+hkSet('minilead', { res: 0.375, fe: 2.9 }); /* v1.758 res/fe = the rated WARMER values (were 0.5 / fe + 0.6) */
 hkSet('sublead', { res: 0.05, cho: 0.35, vib: 0.06 });
 hkSet('widestab', { pl: 0.6, cho: 0.5 });
 hkSet('lofistab', { drv: 0.6 });
@@ -1357,14 +1357,14 @@ hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d
 hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
 hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.6, cho: 0.8, pl: 0.55, vib: 0.08, vd: 0.4 });
 hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
-hkSet('widestab', { cut: 3200, res: 0.3, fe: 2, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 });
+hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values (3200/0.3/0.65/2 through the recipe) */
 hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
-hkSet('odyssey', { cut: 1800, res: 0.45, fe: 1.6, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 });
-hkSet('nupluck', { cut: 2000, res: 0.55, fe: 2.6, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 });
-hkSet('synclead', { cut: 2600, res: 0.5, fe: 2.4, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 });
+hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
+hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
+hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
 hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.6, cho: 0.3, pl: 0.45, vel: 0.85 });
 hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
-hkSet('frenchfilter', { cut: 1400, res: 0.65, fe: 3, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 });
+hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
 hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
 hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
 hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
@@ -1817,17 +1817,17 @@ const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 const STRP = {
   /* v1.167 Wim: most strings too samey and safe. Each one pushed further its own way: SOFT STRINGS darker and slower, OB-X punchy and bright,
      JUNO lush and dark with a deep chorus, POLYSIX a slow swell with a fast shimmer, HIGH VIOLINS thinner and bowed, BRASS SECTION a real brass swell */
-  pstr: { pk: 'pstr', a: 0.42, sh: 0.18 } /* v1.564 strings still harsh */ /* v1.526 Wim: strings alike and piercing: sheen halved */,
-  pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.15 },
+  pstr: { pk: 'pstr', a: 0.42, sh: 0.12 } /* v1.564 strings still harsh */ /* v1.526 Wim: strings alike and piercing: sheen halved */ /* v1.758 sheen .18 -> .12: the PATCH PREVIEW B side, promoted */,
+  pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.08 },
   pbrsec: { pk: 'pbrsec', a: 0.05, sh: 0.4 },
   pfmstr: { pk: 'pfmstr', a: 0.25, sh: 0.35 },
-  solina: { reg: 0.72, a: 0.08, ens: [0.85, 0.85], hsP: { a: 0.06, reg: 0.6, vib: 0.14, g: 1.35 } }, /* v1.549 shimmer machine */
-  philly: { reg: 0.45, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.45, vib: 0.18, g: 1.4 } },
+  solina: { reg: 0.55, a: 0.08, ens: [0.55, 0.45], hsP: { a: 0.06, reg: 0.48, vib: 0.14, g: 1.1 } }, /* v1.549 shimmer machine */ /* v1.758 reg/hsP = the preview's B side; ens [0.85, 0.85] -> [0.55, 0.45] and hsP g 1.35 -> 1.1 are the measured repair (see strP) */
+  philly: { reg: 0.36, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.36, vib: 0.18, g: 1.4 } },
   /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */
-  obx: { reg: 0.9, a: 0.012, ens: [0.1, 0.1], hsP: { a: 0.01, reg: 0.7, vib: 0.03, g: 1.55 } }, /* v1.549 stab strings */
-  juno: { reg: 0.3, a: 0.45, ens: [1, 1], hsP: { a: 0.2, reg: 0.32, vib: 0.04, g: 1.15 } }, /* v1.549 deep chorus pad-strings */
-  polysix: { reg: 0.78, a: 0.18, ens: [0.6, 1], hsP: { a: 0.1, reg: 0.62, vib: 0.16, g: 1.4 } }, /* v1.549 fast shimmer swell */
-  violins: { reg: 0.36, a: 0.16, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.08, reg: 0.38, vib: 0.3, g: 1.4 } }, /* v1.549 bowed vibrato bloom */
+  obx: { reg: 0.74, a: 0.012, ens: [0.1, 0.1], hsP: { a: 0.01, reg: 0.58, vib: 0.03, g: 1.55 } }, /* v1.549 stab strings */
+  juno: { reg: 0.26, a: 0.45, ens: [1, 1], hsP: { a: 0.2, reg: 0.28, vib: 0.04, g: 1.15 } }, /* v1.549 deep chorus pad-strings */
+  polysix: { reg: 0.6, a: 0.18, ens: [0.6, 1], hsP: { a: 0.1, reg: 0.5, vib: 0.16, g: 1.4 } }, /* v1.549 fast shimmer swell */
+  violins: { reg: 0.29, a: 0.16, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.08, reg: 0.31, vib: 0.3, g: 1.4 } }, /* v1.549 bowed vibrato bloom */
   /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */
   pizz: {
     reg: 0.5,
@@ -1950,76 +1950,27 @@ const strSwellRaw = ci => {
     ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || (!g.some(q => Math.abs(m - q) === 1) && [1, 11].includes((((m % 12) + 12) % 12 - rootPc + 12) % 12) === false));
   return ok.length >= 2 ? ok : n;
 }; /* v1.483 OCTAVE moves the swells too */
-/* v1.751 zero-overhead quality pass (Wim): the sore spots are parameter values, not missing processing —
-   strings read tiny/harsh because the registrations run bright (top octave of saw harmonics) over a wide
-   string-bus filter, so the B side below darkens the REGISTRATION and the bus, never a compensating layer.
-   PATCH_B is the PATCH PREVIEW flag (48c-patchprev.js): with it off every value below is inert and strP()
-   returns exactly the shipped table. Defaults change only if Wim's preview stars say so. */
-let PATCH_B = false;
-const STRP_B = {
-  solina: { reg: 0.55, hsP: { reg: 0.48 } },
-  philly: { reg: 0.36, hsP: { reg: 0.36 } },
-  obx: { reg: 0.74, hsP: { reg: 0.58 } },
-  polysix: { reg: 0.6, hsP: { reg: 0.5 } },
-  juno: { reg: 0.26, hsP: { reg: 0.28 } },
-  violins: { reg: 0.29, hsP: { reg: 0.31 } },
-  pstr: { sh: 0.12 },
-  pstrhi: { sh: 0.08 }
-};
+/* v1.758 the zero-overhead quality pass is IN: Wim's PATCH PREVIEW stars (v1.756, 11/11 for the B side)
+   promoted the v1.751 B registrations into the STRP table above, and PATCH_B / STRP_B are gone.
+   One step in this batch was never A/B'd: the solina ensemble depth. At ens [0.85, 0.85] the deep
+   chorus modulation decorrelates the top octave into pitch-less wash — measured on a held swell,
+   the 200-800 Hz fundamental band held only 41.7% of the energy (philly: 86.9%) while 2-6 kHz wash
+   took 52.8%. The repair (ens [0.55, 0.45], hsP g 1.35 -> 1.1, TRIM solina up to philly's 3.2) is
+   measured, and TONIGHT TWO keeps the old depth one flag away until Wim rates it. */
+let SOLENS_OLD = false;
 const strP = () => {
-  const base = STRP[strKind()] || STRP.solina,
-    b = PATCH_B && STRP_B[strKind()];
-  if (!b) return base;
-  const out = { ...base, ...b };
-  if (b.hsP) out.hsP = { ...(base.hsP || {}), ...b.hsP };
-  return out;
+  const base = STRP[strKind()] || STRP.solina;
+  return SOLENS_OLD && base === STRP.solina ? { ...base, ens: [0.85, 0.85] } : base;
 };
-/* the hook half of the same pass: every HOOK2 patch was rendered on the same hook line and ranked by its
-   5-10 kHz share; the six harshest non-DX patches (and no DX — see below) get one shared softening recipe
-   as factors on their own values (cut x0.78, res x0.75, drv x0.8, filter env -0.3), applied in place by
-   ppHookB and put back exactly, so PATCH PREVIEW can switch sides live. Values only: no new processing. */
-const HOOK2_B = {
-  synclead: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-  widestab: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-  frenchfilter: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-  minilead: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-  odyssey: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-  nupluck: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 }
-};
-/* the two measured DX candidates (dxclav3, dxclav) are NOT here: their only values-only lever is the part
-   filter multiplier, and it measured worse (5-10 kHz share flat or up, centroid up at x0.8 and x0.65) —
-   FM brightness lives in the harmonics, not behind that filter. Dropped at the gate, not shipped. */
-let HOOK2_B_SAVED = null;
-function ppHookB(on) {
-  if (on === !!HOOK2_B_SAVED) return;
-  if (on) {
-    HOOK2_B_SAVED = {};
-    for (const id in HOOK2_B) {
-      const p = HOOK2[id],
-        f = HOOK2_B[id];
-      if (!p) continue;
-      HOOK2_B_SAVED[id] = { cut: p.cut, res: p.res, drv: p.drv, fe: p.fe };
-      if (f.cut != null && p.cut != null) p.cut *= f.cut;
-      if (f.res != null && p.res != null) p.res *= f.res;
-      if (f.drv != null && p.drv != null) p.drv *= f.drv;
-      if (f.fe != null && p.fe != null) p.fe += f.fe;
-      if (f.lp != null && p.lp != null) p.lp *= f.lp;
-    }
-  } else {
-    for (const id in HOOK2_B_SAVED) {
-      const p = HOOK2[id],
-        s = HOOK2_B_SAVED[id];
-      if (!p) continue;
-      for (const k of ['cut', 'res', 'drv', 'fe']) {
-        if (s[k] === undefined) delete p[k];
-        else p[k] = s[k];
-      }
-    }
-    HOOK2_B_SAVED = null;
-  }
-  if (typeof miCfg === 'function') miCfg();
-  if (typeof dropCache === 'function') dropCache('lead');
-}
+/* the hook half of the same pass, promoted in v1.758: every HOOK2 patch was rendered on the same hook
+   line and ranked by its 5-10 kHz share; the six harshest non-DX patches (synclead, widestab,
+   frenchfilter, minilead, odyssey, nupluck) got one shared softening recipe on their own runtime
+   values (cut x0.78, res x0.75, drv x0.8, filter env -0.3). In the preview ppHookB applied the
+   factors live; now the results are baked into the patches' own last-writer lines (the v1.547 hkSet
+   definitions, minilead's definition + v1.330 hkSet), so the runtime values are exactly what Wim
+   rated. The two measured DX candidates (dxclav3, dxclav) stay out: their only values-only lever is
+   the part filter multiplier, and it measured worse (5-10 kHz share flat or up, centroid up at x0.8
+   and x0.65) — FM brightness lives in the harmonics, not behind that filter. Dropped at the gate. */
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 /* v0.195 levels re-matched: every sound measured on the same pattern, then set to the middle of its part */
@@ -2168,7 +2119,7 @@ const TRIM = {
     fmvibes: 3.8
   },
   /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */ hstr: {
-    solina: 1.3,
+    solina: 3.2 /* v1.758 measured solina repair: parity with philly (was 1.3, part of why it read faint) */,
     philly: 3.2,
     obx: 0.7,
     juno: 3.3,
