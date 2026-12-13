@@ -82,6 +82,7 @@ header{background:linear-gradient(160deg,#2b0f45,#170b24 70%);border-bottom:1px 
 <div class="card">
 <p>Service: Kits.ai voice conversion (REST API, multipart upload, then a job you poll). The key stays in this browser.</p>
 <div class="row"><input id="key" type="password" placeholder="Kits API key" autocomplete="off" style="flex:1 1 240px"><button id="voices">Load voices</button></div>
+<div class="row"><button id="free">Free check: can this page reach Kits? (no key needed)</button></div>
 <div class="row"><select id="model" style="flex:1 1 240px"><option value="">Voice model id (load voices or type)</option></select><input id="modelId" inputmode="numeric" placeholder="or id" style="width:120px"></div>
 <div class="row"><label>Strength <input id="str" type="range" min="0" max="1" step=".05" value=".6"></label><label>Match volume <input id="mix" type="range" min="0" max="1" step=".05" value=".5"></label></div>
 <div class="row"><button class="go" id="conv" disabled>Turn the guide into a singer</button></div>
@@ -266,6 +267,15 @@ try { $('key').value = localStorage.getItem('dd_kits_key') || ''; } catch (e) {}
 $('key').onchange = () => { try { localStorage.setItem('dd_kits_key', $('key').value); } catch (e) {} };
 const hdr = () => ({ Authorization: 'Bearer ' + $('key').value.trim() });
 const blocked = e => 'The browser could not reach the service (' + e.message + '). It may not accept calls from web pages (CORS); then a small proxy is needed. The same call from a terminal:\ncurl -X POST ' + API + '/voice-conversions -H "Authorization: Bearer YOUR_KEY" -F voiceModelId=ID -F soundFile=@guide.wav';
+$('free').onclick = async () => {
+  say('aLog', 'Asking Kits with a fake key...');
+  try {
+    const r = await fetch(API + '/voice-models?perPage=1', { headers: { Authorization: 'Bearer not-a-real-key' } });
+    say('aLog', 'Good news: Kits answered this page (code ' + r.status + '). Browser calls work, so a paid key should work here without a relay server.', 'ok');
+  } catch (e) {
+    say('aLog', 'Kits did not let this page in (blocked by the browser). A real key would most likely hit the same wall, so the app would need a small relay server. Do not pay yet.', 'bad');
+  }
+};
 $('voices').onclick = async () => {
   if (!$('key').value.trim()) return say('aLog', 'Paste your Kits API key first.', 'bad');
   say('aLog', 'Loading voices…');
