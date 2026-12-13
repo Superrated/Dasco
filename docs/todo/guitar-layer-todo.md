@@ -12,3 +12,4 @@
 
 ## Phase 3 verify
 - [x] Browser editor PASS labels
+- [x] Band B (v1.791): Foxy speaks the guitar hints in her own voice

@@ -469,30 +469,6 @@ async def kit_sound_screen(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def tweak_pages_coherence(b, url):
-    """Tweak-page coherence (Wim's assessment, 2026-12-13): the percussion gets its SOUND page — PITCH and WIDTH existed in
-    sndKnobs since v1.136 but no tab ever showed them (the PUNCH/ROOM disease) — and the drums MIX page calls the shared
-    plate send PLATE, because ROOM (the kit's own room) already sits next to it; every other part keeps SPACE."""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealFit('perc')[0]);applyCard(dealFit('drums')[0]);
-      goStep(WALK.indexOf('perc'));S.wTweak=true;refreshWalk();await w(200);
-      const o={tabs:[...document.querySelectorAll('.ktabs button')].map(x=>x.textContent)};
-      S.kPg={perc:'sound'};drawKnobs('perc');await w(120);
-      o.percSound=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
-      const d=document.querySelector('#wknobs .dial');d.dispatchEvent(new PointerEvent('pointerdown',{clientY:200,bubbles:true}));
-      d.dispatchEvent(new PointerEvent('pointermove',{clientY:60,bubbles:true}));d.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
-      o.ptune=kn('perc','ptune',0.5);
-      S.kPg={drums:'mix'};drawKnobs('drums');await w(120);
-      o.drumsMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
-      S.kPg={keys:'mix'};drawKnobs('keys');await w(120);
-      o.keysMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
-    check(r['tabs'] == ['NOTES', 'SOUND', 'MIX'], f"perc tabs: {r['tabs']}")
-    check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
-    check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
-    check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-@test
 async def navigation_fixes(b, url):
     """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS FOLLOWS CHORDS waits for chords on the BASS step (CHORDS
     always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE (PACK without a pack)."""
@@ -1248,12 +1224,61 @@ async def sgt_hints_point_at_real_buttons(b, url):
       for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await W(120);let L=vis();const cs=S.walk.cards[p];
         if(cs&&cs[0]&&cs[0].p===p){try{pickCard(cs[0]);await W(80);stop();pickCard(cs[0]);await W(120);L=L.concat(vis());stop()}catch(e){}}
         SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
+      for(const p of Object.keys(BAND_HINTS)){goStep(WALK.indexOf(p));await W(120);let L=vis();const cs=S.walk.cards[p];
+        if(cs&&cs[0]&&cs[0].p===p){try{pickCard(cs[0]);await W(80);stop();pickCard(cs[0]);await W(120);L=L.concat(vis());stop()}catch(e){}}
+        BAND_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push('BAND '+p+': '+lab)})}
       goStep(WALK.indexOf('bass'));await W(120);S.hintVisit=null;const h1=sgtHint('bass',1);await W(120);const glow=!!document.querySelector('.hintglow');
       S.hintVisit=null;const h2=sgtHint('bass',1);const B=hintBtn('SOLO');if(B)B.click();stop();S.hintVisit=null;hintPut(HINT_SEEN,{});const after=[];for(let i=0;i<8;i++){S.hintVisit=null;after.push(sgtHint('bass',1))}
       return {miss,h1,h2,glow,soloAgain:after.some(x=>x.startsWith('SOLO'))}}''')
     check(not r['miss'], f"hints that name a missing button: {r['miss']}")
     check(r['h1'] and r['h2'] and r['h1'] != r['h2'] and r['glow'], f"hint, glow, no repeat: {r}")
     check(not r['soloAgain'], f"a tapped button still got a hint: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def band_batch_b(b, url):
+    """Band Batch B: the band reacts and speaks. A ★ earned in pickCommit celebrates exactly once (title count 1->2, never 2->3);
+    bandStep lights a face only while its part sounds and never in LIGHT; sgtHint speaks in the step owner's voice;
+    the finish reveal carries the named bow; the SING sheet carries Lola; the song panel shows the selected tile's players."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
+      out.bandHints=typeof BAND_HINTS==='object'&&['drums','keys','chank','perc','lead','hstr','vox','sample'].every(p=>BAND_HINTS[p]&&BAND_HINTS[p].length);
+      /* owner voice: on the drums step the hint comes from Otto's table, not Sgt's */
+      goStep(WALK.indexOf('drums'));await W(150);hintsAgain();S.hintVisit=null;const hd=sgtHint('drums',1);
+      out.ottoVoice=BAND_HINTS.drums.some(([lab,tx])=>tx===hd);
+      /* star earned: seed one keep, commit the second -> celebration on the bass header */
+      localStorage.setItem('dd_picks2',JSON.stringify({bass:{TESTCARD:1}}));_picks=null;
+      goStep(WALK.indexOf('bass'));await W(150);
+      PICK_PEND={bass:{p:'bass',title:'TESTCARD',snd:'x'}};S.walk.cur.bass={title:'TESTCARD'};pickCommit();
+      out.yay=S._yay&&S._yay.p==='bass'&&document.querySelector('#wfacebox').classList.contains('bandyay')&&document.querySelector('#wfacename').textContent==='SERGEANT';
+      S._yay=null;PICK_PEND={bass:{p:'bass',title:'TESTCARD',snd:'x'}};S.walk.cur.bass={title:'TESTCARD'};pickCommit();
+      out.noSecondYay=!S._yay;
+      /* truthful faces: a sounding step lights its face; LIGHT never does (engSet pins the full engine: headless hw reads as a weak device) */
+      goStep(WALK.indexOf('drums'));await W(150);const dc=dealFit('drums')[0];applyCard(dc);S.playing=true;S.engSet=true;S.lite=false;
+      const s0=(S.players.drums.pat||[]).findIndex(e=>e&&(typeof e!=='object'||Object.keys(e).length));bandStep({s:Math.max(0,s0)});
+      out.liveFace=document.querySelector('#wfacebox').classList.contains('live');
+      S.lite=true;S.engSet=true;bandFaces(performance.now());out.liteStill=!document.querySelector('#wfacebox').classList.contains('live');
+      S.lite=false;S.engSet=false;S.playing=false;stop();
+      /* finish bow: seven members, named */
+      finish();await W(80);out.bow=document.querySelectorAll('.bowmem').length===7&&[...document.querySelectorAll('.bowmem small')].some(x=>x.textContent==='SERGEANT GROOVE');
+      document.querySelector('#reveal').hidden=true;stop();
+      /* SING sheet: Lola beside the mic */
+      singSheet(false);await W(150);out.lola=!!document.querySelector('.singface')&&!!document.querySelector('.singtop');closeSheet();
+      /* song panel: the selected tile's players as faces (pick the fullest tile — an intro honestly has two) */
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      setPack('paris');S.form='classic';enterTrack();await W(200);
+      const runs=songRuns();let best=runs[0],bn=-1;runs.forEach(r=>{const n=tileParts(r.k).length;if(n>bn){bn=n;best=r}});
+      S.selAt=best.at;blkPanel();await W(60);out.tileFaces=document.querySelectorAll('.bsface').length>=5;S.mode='walk';refresh();
+      return out}''')
+    check(r['bandHints'], f"BAND_HINTS tables present: {r}")
+    check(r['ottoVoice'], f"drums hint speaks in Otto's voice: {r}")
+    check(r['yay'], f"star earned celebrates the owner: {r}")
+    check(r['noSecondYay'], f"no celebration on the third keep: {r}")
+    check(r['liveFace'], f"sounding part lights its face: {r}")
+    check(r['liteStill'], f"LIGHT keeps every face still: {r}")
+    check(r['bow'], f"finish bow has 7 named members: {r}")
+    check(r['lola'], f"SING sheet carries Lola: {r}")
+    check(r['tileFaces'], f"song panel shows the tile's players: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

@@ -634,6 +634,17 @@ function blkPanel() {
   let ch = false;
   for (let q = 0; q < r.n; q++) ch = ch || tileChanged(r.at + q);
   if (ch) ed.classList.add('has');
+  /* BAND B: who plays in the selected tile, as a faces row under the tile's
+     name (the tiles themselves keep their letter chips — faces at chip size
+     would be blobs). Lola covers hook and vocals, Mambo covers perc + loop. */
+  const bsfaces = el('div', 'bsfaces'),
+    seenF = new Set();
+  tileParts(k).forEach(([q]) => {
+    const fp = BAND_FACE[q];
+    if (!fp || seenF.has(fp)) return;
+    seenF.add(fp);
+    bsfaces.append(bandFaceEl(q, 'bsface'));
+  });
   head.append(el('b', '', S.selName || B.name), lp, ed);
   const brow = el('div', 'bshead brow');
   brow.append(
@@ -705,6 +716,7 @@ function blkPanel() {
     shape,
     el('p', 'laddersay', shape.dataset.say || ''),
     head,
+    bsfaces,
     el('p', 'browlab', 'GROOVE B'),
     brow,
     el('p', 'bsay', bSay)

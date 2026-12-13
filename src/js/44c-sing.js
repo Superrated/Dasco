@@ -88,6 +88,9 @@ function singSheet(again) {
     full = !again && S.vox[i].buf;
   sheet(b => {
     const big = el('div', 'singbig', '🎙'),
+      /* BAND B: Lola sits beside the mic on her own sheet; she leans in while a take runs */
+      lolaF = typeof bandFaceEl === 'function' ? bandFaceEl('lead', 'singface') : el('span'),
+      topRow = el('div', 'singtop'),
       st = el(
         'p',
         'singst',
@@ -175,11 +178,14 @@ function singSheet(again) {
       rowTk = el('div', 'row');
     lab();
     go.classList.add('vrec');
+    topRow.append(big, lolaF);
     const phase = p => {
       rowGo.hidden = rowOpt.hidden = rowOpt2.hidden = p !== 'ready';
       rowStop.hidden = p !== 'rec';
       rowDone.hidden = rowTk.hidden = p !== 'done';
       meter.hidden = p !== 'rec';
+      lolaF.classList.toggle('lean', p === 'rec');
+      lolaF.classList.toggle('live', p === 'rec');
       b.onclick =
         p === 'rec'
           ? () => {
@@ -300,7 +306,7 @@ function singSheet(again) {
     /* v1.542 UI audit: SING always has a visible exit */
     b.append(
       el('h2', '', 'SING · VOCAL ' + (i + 1)),
-      big,
+      topRow,
       st,
       meter,
       ball,

@@ -523,6 +523,8 @@ function loop(now) {
       if (nb || u.v === 0) refresh();
       /* v1.429 a card waiting for the next bar counts down the beats */
       if (S.qCard && u.v % 4 === 0) qCount(u);
+      /* BAND B: the band's faces follow this heard step (05-band.js) */
+      if (typeof bandStep === 'function') bandStep(u);
     }
     if (ch) dirty();
   }
@@ -538,7 +540,6 @@ function loop(now) {
     if (rc && !rc._drawn) drawRoll();
   }
   if (S.mode === 'walk' && !calm) {
-    if (frame % (S.playing ? 4 : 2) === 0) drawSgt(); /* v1.514 PERF: Sgt at ~15 fps while playing, the scheduler gets the main thread */
     if ((S.wTweak || ['feel', 'sample'].includes(WALK[S.walk.step])) && frame % 3 === 0) drawRoll();
   }
   drawReveal(now);

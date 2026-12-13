@@ -1144,14 +1144,22 @@ function pickRemember(c) {
 function pickCommit() {
   const P = picksGet();
   let changed = false;
+  const yay = []; /* BAND B: parts whose kept card earns its ★ with this commit (title count 1 -> 2) */
   Object.entries(PICK_PEND).forEach(([p, c]) => {
     const cur = S.walk && S.walk.cur ? S.walk.cur[p] : null;
     if (!cur || cur.title !== c.title) return;
     const L = (P[p] = P[p] || {});
-    [c.title, 'snd:' + c.snd].forEach(k => k && (L[k] = Math.min(9, (L[k] || 0) + 1)));
+    [c.title, 'snd:' + c.snd].forEach(k => {
+      if (!k) return;
+      const was = L[k] || 0;
+      L[k] = Math.min(9, was + 1);
+      if (k === c.title && was === 1) yay.push(p);
+    });
     changed = true;
   });
   PICK_PEND = {};
+  /* BAND B: a ★ earned is the band's one celebration moment (Wim, 2026-12-13) */
+  if (yay.length && typeof bandYay === 'function') yay.forEach(p => bandYay(p));
   if (changed)
     try {
       localStorage.setItem(PICKS_KEY, JSON.stringify(P));

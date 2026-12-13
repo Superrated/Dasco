@@ -4,3 +4,4 @@
 - [ ] 2 params per sound tone/decay
 - [ ] Verify
 - [x] Rated by Wim in chat 2026-12-13, applied v1.785: fix-tri KEPT but cut less (-4 dB, TRIM 6 -> 2; -6 was a tad too silent). Was: fix-tri (triangle TRIM 6 -> 0, -5.5 dB measured; built v1.783 2026-12-13, push pending approval)
+- [x] Band B (v1.791): Mambo speaks the percussion and sample hints in his own voice

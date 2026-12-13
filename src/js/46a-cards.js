@@ -1907,6 +1907,8 @@ function pickCard(c) {
     applyCard(c);
     start();
   }
+  /* BAND B rough deal: this picked card carried dealFit's density-clash flag */
+  if (c._clash && typeof bandShake === 'function') bandShake();
   refreshWalk();
 }
 
@@ -1922,11 +1924,13 @@ const THEORY = {
     'Theory: an octave is the same note, twice as high.',
     'Theory: bass and kick share the low end.'
   ],
+  /* BAND B: on the keys step the theory bites are Professor Rhodes' — he
+     owns the face there, and harmony is his subject. Pedantic, of course. */
   keys: [
-    'Theory: a chord is notes stacked in thirds.',
-    'Theory: minor is moody, major is bright.',
-    'Theory: the 9th makes a chord sound rich.',
-    'Theory: a progression is a row of chords.'
+    'Rhodes: a chord is notes stacked in thirds. Precisely thirds.',
+    'Rhodes: minor is moody, major is bright. Do keep them apart.',
+    'Rhodes: the 9th makes a chord sound rich. A ninth, if you please.',
+    'Rhodes: a progression is a row of chords. In an order. Mine.'
   ],
   chank: ['Theory: disco guitar is rhythm first, notes second.', 'Theory: thin guitar chords leave room for the bass.'],
   perc: ['Theory: accents between the beats are syncopation.', 'Theory: congas trade low and high tones.'],

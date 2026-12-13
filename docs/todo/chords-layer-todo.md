@@ -16,3 +16,4 @@
 - [x] Call-rest comping (figure v1.681)
 - [x] Top-note line editor (TOP ARCH/RISE/FALL/WAVE in VOICING cycle)
 - [x] Funky progression cards (v1.690 FUNKY KEYS/CLAV STRUT/HOUSE PIANO)
+- [x] Band B (v1.791): Professor Rhodes speaks the chords hints and the theory bites, in his own voice

@@ -73,6 +73,15 @@ re-proposes something already decided.
   label cleanup in welcome/settings, and the deferred LENGTH dedup
   items. Screenshot-accurate mockups in the real app style first;
   Wim's verdict before anything is built.
+- **Band Batch B SHIPPED v1.791** (Knipoog; spec:
+  `docs/band-batch-b.md`). Reassigned from Claude by Wim 2026-12-13.
+  Truthful face animation (a member moves only while their part
+  sounds; nothing animates in LIGHT), ★-only celebrations (Wim's
+  ruling — the spec's good-deal trigger was stale, item 3 never
+  shipped), per-owner hint voices (BAND_HINTS), the named bow on
+  the finish screen, selected-tile faces, Lola's sheet regenerated
+  bust-style, and the canvas dog removed (the step's player sits in
+  his header slot; Wim's word).
 - **Claude: the listening test with Wim** (the TODAY queue below).
   The brute-force study is **parked by Wim** (2026-12-13): the v1.766
   cross-check did not reproduce `partA.jsonl` (0 of 160 deals matched —
@@ -179,7 +188,8 @@ Two workforces share this repo. One owner per item; no simultaneous
 pushes; whoever ships updates this handoff and the relevant
 `docs/todo/` list in the same push.
 
-- **Knipoog (workspace side):** UI for now (the lane above), performance
+- **Knipoog (workspace side):** UI for now (the lane above), Band
+  Batch B (shipped v1.791, spec in `docs/band-batch-b.md`), performance
   / the LIGHT engine, musical engine work gated on RENDER 50 + the
   corpus, vocals, and the final gating of pushes (diff-0 renders,
   file-by-file tree checks). **Not** listening tests or the TODAY queue
@@ -188,8 +198,7 @@ pushes; whoever ships updates this handoff and the relevant
   the TODAY queue with you; his ratings are compiled into the single
   listening-tests document in his workspace, so do NOT start a second
   results document in this repo — also the Phase 8 code-cleanup passes,
-  score export, groove links / Web MIDI, and the Band Batch B build
-  (its spec must be added to `docs/` before that build starts) — and
+  score export, groove links / Web MIDI — and
   the brute-force study:
   - **Brute-force study — handed to Claude to run.** Package:
     `tools/brute-force/` (harness + analysers, the study document, and
@@ -247,10 +256,8 @@ the same round of work.
   but FAILED its RENDER 50 gate on purpose metrics and was never pushed.
   A per-world re-judgment is owed before any retry.
 - **SOLO research**: report only, nothing built (roadmap phase 4).
-- **Band Batch B** (the seven band members reacting and appearing across
-  the app): specced and approved by Wim, not built; assigned to Claude,
-  and its spec (workspace-only today) must be added under `docs/`
-  before the build starts.
+- **Band Batch B**: SHIPPED v1.791 — see the in-flight entry above
+  and `docs/band-batch-b.md` (its §1 is the band bible).
 - **Ear-model dealer training** (letting ratings steer dealing):
   REJECTED by Wim. Do not build it.
 - **Rating-API quick test** (Essentia features vs Wim's logged stars):

@@ -230,9 +230,21 @@ function finish() {
       'gold'
     )
   );
+  /* BAND B: the band takes a bow, named — sprite faces from the sheets, one
+     member bowing after the other (CSS delay per member). The anonymous
+     revball video keeps playing above; the bow rides on the reveal. */
+  const bow = el('div', 'bandbow');
+  ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'].forEach((p, i) => {
+    const m = el('span', 'bowmem'),
+      f = bandFaceEl(p, 'bowface');
+    m.style.setProperty('--d', i);
+    m.append(f, el('small', '', BAND_FULL[BAND_FACE[p]]));
+    bow.append(m);
+  });
   box.append(
     el('h2', '', 'YOUR GROOVE'),
     msg,
+    bow,
     name,
     ask,
     row(

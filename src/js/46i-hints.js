@@ -101,6 +101,89 @@ const SGT_HINTS = {
     ['MY LOOPS', 'MY LOOPS holds the loops you kept.']
   ],
 };
+/* ---------- BAND B: the band's own hint voices ----------
+   The header face already shows the step's owner; now the hint text matches
+   the face. Same buttons, same labels as SGT_HINTS (the sgt_hints test walks
+   both tables), but each line is written in its owner's voice from the band
+   bible (docs/band-batch-b.md §1): Otto counts, Rhodes corrects, Mambo is
+   unbothered, Foxy is sly, Lola coaches, Odette speaks in images. Bass and
+   the general steps stay Sergeant's — he is the guide. sgtHint() reads the
+   owner's table first and falls back to SGT_HINTS. */
+const BAND_HINTS = {
+  drums: [
+    ['NEW CARDS', 'NEW CARDS. Four fresh beats. Count them in.'],
+    ['DRUMMER', 'DRUMMER. Four drummers, four feels. I count, they play.'],
+    ['SOLO', 'SOLO. Drums alone. Every hit, counted.'],
+    ['MINE', 'MINE. Every beat we have. And yours.'],
+    ['TAP A RHYTHM', 'TAP A RHYTHM. Tap it. I will count it straight.'],
+    ['↻ RE-ROLL', '↻ RE-ROLL. Same beat, new take. One, two...'],
+    ['SOUND ▾', 'SOUND ▾. New kit. Same count.'],
+    ['✏ WRITE', '✏ WRITE. Set every hit yourself. Sixteen steps. Go.'],
+    ['UNDO', 'UNDO. Last change, gone. Back one.']
+  ],
+  keys: [
+    ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
+    ['↔ LENGTH', '↔ LENGTH: longer chords, up to a full hold. Mind the voicing.'],
+    ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
+    ['CHANGES', 'CHANGES: a chord per bar, or slower. Harmony needs time to speak.'],
+    ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
+    ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
+    ['⋯ MORE', '⋯ MORE: slide-ins, voicing, phrase endings. The details harmony deserves.'],
+    ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
+  ],
+  chank: [
+    ['✨ FLOURISH', '✨ FLOURISH: a slide, a little lick at the phrase end. My signature.'],
+    ['GUITAR FOLLOWS CHORDS', 'GUITAR FOLLOWS CHORDS off: one shape, all the way. Bold. I approve.'],
+    ['MINE', 'MINE. Every guitar part we have. Write your own, darling.'],
+    ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
+    ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck I play. Higher sings, lower growls.'],
+    ['AMP', 'AMP: clean, crunchy, or through the wah. The wah is my favourite, obviously.'],
+    ['✏ WRITE', '✏ WRITE: your own strum, stroke by stroke. Show me.']
+  ],
+  perc: [
+    ['SOLO', 'SOLO the percussion. Hear the little parts. No rush.'],
+    ['MINE', 'MINE has every percussion part. They are all fine, man.'],
+    ['↻ RE-ROLL', '↻ RE-ROLL. A new take of the same part. It will be fine.'],
+    ['SOUND ▾', 'SOUND ▾: congas, bongos, claves. Swap them. Still fine.']
+  ],
+  lead: [
+    ['LOOP', 'LOOP: 4 bars to build fast, 8 for the phrase to breathe. Singers need air, honey.'],
+    ['FIT', 'FIT tidies this hook around the bassline: GENTLE, then TIGHT. Your notes stay yours — a diva insists.'],
+    ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes. A little sparkle never hurt a hook.'],
+    ['↔ LENGTH', '↔ LENGTH: longer hook notes. Hold them like you mean them.'],
+    ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
+    ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
+    ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
+    ['⋯ MORE', '⋯ MORE: arp, doubling, answer, how often it plays. How often do I get the spotlight?'],
+    ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP — land every note like a star.'],
+    ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
+  ],
+  hstr: [
+    ['✨ FLOURISH', '✨ FLOURISH: a string run, a harp sweep into the next chord. A breath, rising.'],
+    ['↔ LENGTH', '↔ LENGTH: longer string notes. A held note is a held breath.'],
+    ['MINE', 'MINE has every string part. Each one a different weather.'],
+    ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
+    ['FOLLOWS', 'FOLLOWS: the strings follow the hook, or sing their own line beside it.'],
+    ['FOLLOW', 'FOLLOW: how the string line travels over the chords. Gently, always.'],
+    ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
+  ],
+  vox: [
+    ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove. Your voice, centre stage.'],
+    ['📂 FILE', '📂 FILE: a vocal from your phone or your library. Bring me a voice, I will place it.'],
+    ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that sings in your groove.'],
+    ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again — I have more.'],
+    ['🪄 VOCAL WIZARD', '🪄 VOCAL WIZARD: I walk you through 2-4 recordings — a lead, an answer, a chant and a spoken bit — that play together as one whole. Trust me, darling.'],
+    ['📦 VOCAL PACKAGE', '📦 VOCAL PACKAGE: one zip that sends the hook out to be sung — backing, the melody guide, the MIDI, the words and your takes. What comes back loads onto a pad.'],
+    ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them. I will wait in the wings.']
+  ],
+  sample: [
+    ['💿 DIG', '💿 DIG pulls a loop from an old record. Someone else did the work. Fine by me.'],
+    ['DISCO & BOOGIE', 'The crate button picks which records we dig in. All good crates, man.'],
+    ['MY SONG', 'MY SONG: sample your own groove. Recycling. Very relaxed.'],
+    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ADJUST fine-tunes. Easy.'],
+    ['MY LOOPS', 'MY LOOPS holds the loops you kept. Nice pile.']
+  ]
+};
 const HINT_SEEN = 'dd_hints',
   HINT_USED = 'dd_used';
 function hintGet(k) {
@@ -136,10 +219,12 @@ document.addEventListener(
     const t = hintText(b),
       U = hintGet(HINT_USED);
     let ch = false;
-    Object.values(SGT_HINTS).forEach(L =>
-      L.forEach(([lab]) => {
-        if (!U[lab] && t.startsWith(lab.toUpperCase())) U[lab] = ch = 1;
-      })
+    [SGT_HINTS, BAND_HINTS].forEach(T =>
+      Object.values(T).forEach(L =>
+        L.forEach(([lab]) => {
+          if (!U[lab] && t.startsWith(lab.toUpperCase())) U[lab] = ch = 1;
+        })
+      )
     );
     if (ch) hintPut(HINT_USED, U);
   },
@@ -147,7 +232,8 @@ document.addEventListener(
 );
 /* one hint line for this layer, or '' (and the button glows) */
 function sgtHint(p, force) {
-  const L = SGT_HINTS[p];
+  /* BAND B: the step owner's own table first (their voice), Sgt's as fallback */
+  const L = (typeof BAND_HINTS !== 'undefined' && BAND_HINTS[p]) || SGT_HINTS[p];
   if (!L || (!force && (S.hintVisit === p || navigator.webdriver))) return '';
   if (!force && Math.random() > 0.34) return '';
   const seen = hintGet(HINT_SEEN),
