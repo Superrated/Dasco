@@ -469,6 +469,55 @@ async def kit_sound_screen(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def tweak_finetunes(b, url):
+    """Tweak fine-tunes (Wim's picks, v1.792): double-tap returns a dial to its AS-MADE value — the knob's own default,
+    not a blanket 0.5 (LEVEL's home is 0.8 = 0 dB) — with a soft detent there while dragging; stepped knobs (OCTAVE,
+    perc PITCH) land on their steps; a gold dot marks changed knobs, on the knob and on its page tab; KIT SOUND dials
+    follow the same rules with 0.5 as home."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      const drag=(d,dy)=>{const r0=d.getBoundingClientRect(),x=r0.x+r0.width/2,y=r0.y+r0.height/2,o=yy=>({pointerId:5,clientX:x,clientY:yy,bubbles:true});
+        d.dispatchEvent(new PointerEvent('pointerdown',o(y)));d.dispatchEvent(new PointerEvent('pointermove',o(y+dy)));d.dispatchEvent(new PointerEvent('pointerup',o(y+dy)))};
+      const tap2=d=>{const r0=d.getBoundingClientRect(),x=r0.x+r0.width/2,y=r0.y+r0.height/2,o={pointerId:6,clientX:x,clientY:y,bubbles:true};
+        d.dispatchEvent(new PointerEvent('pointerdown',o));d.dispatchEvent(new PointerEvent('pointerup',o));
+        d.dispatchEvent(new PointerEvent('pointerdown',o));d.dispatchEvent(new PointerEvent('pointerup',o))};
+      const knobEl=l=>[...document.querySelectorAll('#wknobs .knob')].find(k=>k.querySelector('b').textContent===l);
+      const dot=k=>k.querySelector('.kdot').style.display!=='none';
+      const o={};
+      goStep(WALK.indexOf('bass'));S.wTweak=true;refreshWalk();await w(200);
+      const F=knobEl('FILTER');o.fClean=!dot(F);o.f0=lpfHz('bass');o.fDef=knobDefs('bass').notes.FILTER;
+      drag(F.querySelector('.dial'),-120);await w(60);
+      o.fDot=dot(F);o.fTab=document.querySelector('.ktabs button.on .tdot').style.display!=='none';o.fMoved=lpfHz('bass')<16000;
+      tap2(F.querySelector('.dial'));await w(60);
+      o.fHome=Math.abs(lpfHz('bass')-o.f0)<o.f0*0.02&&Math.abs((knobsFor('bass').find(k=>k.l==='FILTER').get())-o.fDef)<0.04;
+      setKn('bass','db',-12);drawKnobs('bass');await w(80);
+      const L=knobEl('LEVEL');o.lDot=dot(L);
+      tap2(L.querySelector('.dial'));await w(60);
+      o.lHome=Math.abs(kn('bass','db',0))<0.01&&!dot(knobEl('LEVEL'));
+      S.kPg={bass:'mix'};drawKnobs('bass');await w(120);
+      drag(knobEl('OCTAVE').querySelector('.dial'),-30);await w(60);
+      o.oct=(kn('bass','oct',0)+1)/2;
+      S.kPg={perc:'sound'};drawKnobs('perc');await w(120);
+      drag(knobEl('PITCH').querySelector('.dial'),-45);await w(60);
+      o.pt=kn('perc','ptune',0.5);
+      applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();await w(250);
+      [...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND')).click();await w(250);
+      const kd=document.querySelector('.ksrow .ksslot .dial'),ks=kd.closest('.ksslot');
+      drag(kd,-70);await w(60);
+      o.kDot=ks.querySelector('.kdot').style.display!=='none';
+      tap2(kd);await w(60);
+      o.kHome=Math.abs(kn('drums','tone_kick',0.5)-0.5)<0.01&&ks.querySelector('.kdot').style.display==='none';
+      closeSheet();return o}''')
+    check(r['fClean'] and r['fDot'] and r['fTab'] and r['fMoved'], f"FILTER: clean at rest, dot + tab dot after a drag: {r}")
+    check(r['fHome'], f"FILTER double-tap returns to as made: {r}")
+    check(r['lDot'] and r['lHome'], f"LEVEL double-tap lands on 0 dB (its home), not 0.5: {r}")
+    check(r['oct'] in (0, 0.5, 1), f"OCTAVE lands on a step: {r}")
+    check(abs(r['pt'] * 8 - round(r['pt'] * 8)) < 0.02, f"perc PITCH lands on the semitone grid: {r}")
+    check(r['kDot'] and r['kHome'], f"KIT SOUND: dot after a drag, double-tap home: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def tweak_pages_coherence(b, url):
     """Tweak-page coherence (Wim's assessment, 2026-12-13): the percussion gets its SOUND page — PITCH and WIDTH existed in
     sndKnobs since v1.136 but no tab ever showed them (the PUNCH/ROOM disease) — and the drums MIX page calls the shared

@@ -273,7 +273,7 @@ function sndKnobs(p, add) {
      ROOM (the drum room) and KICK PITCH (up to 4 semitones around where the kick is tuned to the key) */
   /* v1.136 PERC SOUND (ATTACK, TONE and EVOLVE did little to congas and shakers): PITCH, WIDTH and SPACE */
   if (p === 'perc') {
-    add(
+    const pk = add(
       'PITCH',
       () => kn('perc', 'ptune', 0.5),
       v => setKn('perc', 'ptune', v),
@@ -282,6 +282,7 @@ function sndKnobs(p, add) {
         return st === 0 ? 'as made' : (st > 0 ? '+' : '') + st;
       }
     );
+    if (pk && typeof pk === 'object') pk.steps = 9; /* the engine rounds ptune to semitones: 9 real positions */
     add(
       'WIDTH',
       () => kn('perc', 'width', 0.5),
@@ -321,7 +322,7 @@ function sndKnobs(p, add) {
       },
       v => (v < 0.1 ? 'dry' : v < 0.4 ? 'studio' : v < 0.75 ? 'room' : 'hall')
     );
-    add(
+    const kp = add(
       'KICK PITCH',
       () => kn('drums', 'ktune', 0.5),
       v => setKn('drums', 'ktune', v),
@@ -330,6 +331,7 @@ function sndKnobs(p, add) {
         return st === 0 ? 'in key' : (st > 0 ? '+' : '') + st;
       }
     );
+    if (kp && typeof kp === 'object') kp.steps = 9; /* kickRate rounds ktune to semitones too */
     return;
   }
   if (p === 'lead') {

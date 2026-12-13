@@ -2096,6 +2096,36 @@ input[type='range'] {
 .knob small {
   font-size: var(--t-xs);
 }
+.knob {
+  position: relative;
+}
+.knob .kdot,
+.ksslot .kdot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  pointer-events: none;
+}
+.ksslot {
+  position: relative;
+}
+.ktabs button {
+  position: relative;
+}
+.ktabs button .tdot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  pointer-events: none;
+}
 #wtools button {
   min-height: 42px;
 }

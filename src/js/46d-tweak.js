@@ -100,7 +100,11 @@ function knobsFor(p) {
   }
   const P = S.players[p],
     K = [];
-  const add = (l, get, set, show) => K.push({ l, get, set, show });
+  const add = (l, get, set, show) => {
+    const o = { l, get, set, show };
+    K.push(o);
+    return o;
+  };
   /* v1.483 BUSY spread over the whole dial (measured: the drums only change between 0.3 and 0.8, the percussion between 0 and 0.8) */
   const BM = { drums: [0.3, 0.8], perc: [0, 0.8] }[p] || [0, 1];
   const busy = () =>
@@ -113,13 +117,16 @@ function knobsFor(p) {
       },
       v => (v < 0.35 ? 'calm' : v < 0.7 ? 'grooving' : 'busy')
     );
-  const oct = () =>
-    add(
+  const oct = () => {
+    const o = add(
       'OCTAVE',
       () => (kn(p, 'oct', 0) + 1) / 2,
       v => setKn(p, 'oct', step3(v, [-1, 0, 1])),
       v => ['low', 'mid', 'high'][Math.min(2, Math.floor(v * 3))]
     );
+    o.steps = 3; /* a stepped knob: the dial snaps to its three positions while dragging */
+    return o;
+  };
   const len = () =>
     add(
       'LENGTH',
@@ -169,6 +176,8 @@ function knobsFor(p) {
     if (p === 'perc') {
       const T = [];
       sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
+      const pk = T.find(k => k.l === 'PITCH');
+      if (pk) pk.steps = 9; /* this page wraps sndKnobs' add, so the semitone snap is marked here instead */
       return T.filter(k => k.l === 'PITCH' || k.l === 'WIDTH');
     }
     filt();
@@ -646,22 +655,35 @@ function kitSoundSheet() {
           const key = k[1] + '_' + k[2];
           let v = kn('drums', key, 0.5);
           const dial = el('div', 'dial ksd'),
-            val = el('small', '', '');
+            val = el('small', '', ''),
+            dot = el('i', 'kdot');
+          dot.style.display = 'none';
           const show = () => {
             dial.style.setProperty('--v', v);
             val.textContent = KW2[k[1]][Math.min(4, Math.floor(v * 5))];
+            dot.style.display = Math.abs(v - 0.5) > 0.01 ? '' : 'none'; /* changed from as made */
           };
           let y0 = null,
-            v0 = 0;
+            v0 = 0,
+            lastTap = 0;
           dial.addEventListener('pointerdown', e => {
             ensureAudio();
             dial.setPointerCapture(e.pointerId);
             y0 = e.clientY;
             v0 = v;
+            const now = performance.now();
+            if (now - lastTap < 300) {
+              v = 0.5; /* double-tap: back to as made (0.5 is every kit knob's home) */
+              setKn('drums', key, v);
+              show();
+              saveSoon();
+            }
+            lastTap = now;
           });
           dial.addEventListener('pointermove', e => {
             if (y0 == null) return;
             v = clamp(v0 + (y0 - e.clientY) / 140, 0, 1);
+            if (Math.abs(v - 0.5) < 0.035) v = 0.5; /* the same soft detent at as-made as the tweak pages */
             setKn('drums', key, v);
             show();
           });
@@ -669,7 +691,7 @@ function kitSoundSheet() {
             y0 = null;
             saveSoon();
           });
-          slot.append(dial, el('b', '', k[0]), val);
+          slot.append(dial, el('b', '', k[0]), val, dot);
           show();
         }
         r.append(slot);
@@ -681,6 +703,67 @@ function kitSoundSheet() {
       row(btn('DONE', closeSheet, 'gold'))
     );
   });
+}
+/* every knob's AS-MADE value for one part, per page: the pages are built once with the knob stores cleared, so each get()
+   returns its own default (FILTER from the filter's home, LEVEL from 0 dB, SPACE from its SPACE_DEF). Player-field knobs
+   (the drums/perc BUSY density, MORPH) read the card itself, so their "default" here is the card's value — no dot, and a
+   double-tap leaves them where they are. Cached per part + sound; used for the changed-knob dot, the double-tap reset
+   and the centre detent in drawKnobs. */
+const _knobDefs = {};
+function knobDefs(p) {
+  let sid = '';
+  try {
+    sid = sndId(p);
+  } catch (e) {
+    quiet(e);
+  }
+  const ck = p + '|' + sid;
+  if (_knobDefs[ck]) return _knobDefs[ck];
+  const out = {},
+    save = { knobs: S.knobs, lpf: S.lpf, pspace: S.pspace, pgrit: S.pgrit, kPg: S.kPg };
+  try {
+    S.knobs = {};
+    S.lpf = {};
+    S.pspace = {};
+    S.pgrit = {};
+    for (const pg of ['notes', 'sound', 'mix']) {
+      S.kPg = { ...(save.kPg || {}), [p]: pg };
+      out[pg] = {};
+      knobsFor(p)
+        .filter(K => !K.hidden)
+        .forEach(K => {
+          try {
+            out[pg][K.l] = clamp(K.get(), 0, 1);
+          } catch (e) {
+            quiet(e);
+          }
+        });
+    }
+  } catch (e) {
+    quiet(e);
+  } finally {
+    S.knobs = save.knobs;
+    S.lpf = save.lpf;
+    S.pspace = save.pspace;
+    S.pgrit = save.pgrit;
+    S.kPg = save.kPg;
+  }
+  return (_knobDefs[ck] = out);
+}
+/* does any knob on this page currently sit off its as-made value? (the tab dot) */
+function pageHasDiff(p, pg, defs) {
+  const d = defs[pg];
+  if (!d) return false;
+  const save = S.kPg;
+  try {
+    S.kPg = { ...(save || {}), [p]: pg };
+    return knobsFor(p).some(K => !K.hidden && d[K.l] != null && Math.abs(clamp(K.get(), 0, 1) - d[K.l]) > 0.01);
+  } catch (e) {
+    quiet(e);
+    return false;
+  } finally {
+    S.kPg = save;
+  }
 }
 function drawKnobs(p) {
   try {
@@ -1492,6 +1575,7 @@ function drawKnobs(p) {
       if (anyOn) chips.lastChild.classList.add('kmoreon');
     }
   }
+  const tabBtns = {};
   if (KPAGED(p)) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';
@@ -1506,21 +1590,33 @@ function drawKnobs(p) {
         drawKnobs(p);
       });
       if (cur === k) b.classList.add('on');
+      const td = el('i', 'tdot');
+      td.style.display = 'none';
+      b.append(td);
+      tabBtns[k] = b;
       t.append(b);
     });
     box.append(t);
   }
   const grid = el('div', 'kgrid');
+  const defs = KPAGED(p) ? knobDefs(p) : {},
+    curPage = (S.kPg || {})[p] || 'notes',
+    pageDefs = defs[curPage] || {};
   knobsFor(p)
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
     .forEach(K => {
       const w = el('div', 'knob'),
         dial = el('div', 'dial'),
-        val = el('small');
+        val = el('small'),
+        dot = el('i', 'kdot');
       let v = clamp(K.get(), 0, 1);
+      const def = pageDefs[K.l];
       const show = () => {
         dial.style.setProperty('--v', v);
         val.textContent = K.show(v);
+        dot.style.display = def != null && Math.abs(v - def) > 0.01 ? '' : 'none';
+        const tb = tabBtns[curPage];
+        if (tb) tb.querySelector('.tdot').style.display = pageHasDiff(p, curPage, defs) ? '' : 'none';
       };
       if (S.lanes && S.lanes[p] && S.lanes[p][K.l]) w.classList.add('auto');
       let y0 = null,
@@ -1534,7 +1630,8 @@ function drawKnobs(p) {
         v0 = v;
         const now = performance.now();
         if (now - lastTap < 300) {
-          K.set(0.5);
+          /* double-tap: back to AS MADE — the knob's own default, not a blanket 0.5 (LEVEL's home is 0.8, PUSH's is 0) */
+          K.set(def != null ? def : 0.5);
           v = clamp(K.get(), 0, 1);
           show();
           saveSoon();
@@ -1543,7 +1640,9 @@ function drawKnobs(p) {
       });
       dial.addEventListener('pointermove', e => {
         if (y0 == null) return;
-        const nv = clamp(v0 + (y0 - e.clientY) / 160, 0, 1);
+        let nv = clamp(v0 + (y0 - e.clientY) / 160, 0, 1);
+        if (K.steps) nv = Math.round(nv * (K.steps - 1)) / (K.steps - 1); /* stepped knobs land on their steps, never between */
+        if (def != null && Math.abs(nv - def) < 0.035) nv = def; /* a soft detent at as-made while dragging past it */
         if (Math.abs(nv - v) < 0.004) return;
         v = nv;
         K.set(v);
@@ -1564,11 +1663,14 @@ function drawKnobs(p) {
       };
       dial.addEventListener('pointerup', up);
       dial.addEventListener('pointercancel', up);
-      w.append(dial, el('b', '', K.l), val);
+      dot.style.display = 'none';
+      w.append(dial, el('b', '', K.l), val, dot);
       show();
       grid.append(w);
     });
   box.append(grid);
+  for (const [k, b] of Object.entries(tabBtns))
+    b.querySelector('.tdot').style.display = pageHasDiff(p, k, defs) ? '' : 'none';
 }
 /* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
 function kchip(kind, cap, val, fn, on) {
