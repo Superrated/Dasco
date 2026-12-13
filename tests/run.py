@@ -174,6 +174,68 @@ async def walk_all_steps(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def style_card_deals_key_and_scale(b, url):
+    """v1.779: a style card deals its family's key and scale — only ever the family's two
+    scales (home about twice as often), keys weighted to the family's favourite keys with
+    all twelve possible; a pill tap overrides until the next card tap; STYLEDEAL_OFF (the
+    TODAY A/B) leaves key and scale untouched; the card itself shows the F face (Shrikhand
+    title, big BPM number, one heart-pulse kick waveform sitting still like an
+    oscilloscope trace (a small ~one-beat window, one big pulse, triggered on
+    the beat: fast draw, phosphor fade, rest, on the world's own BPM) — no
+    progression numerals, no emblems,
+    no EQ bars)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      /* the pure deal, seeded: 6000 draws per family */
+      const lcg=s=>()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
+      o.deal={};
+      for(const st of STYLES){const R=lcg(1000+st.w.length*777);const sc={},ky=new Array(12).fill(0);
+        for(let i=0;i<6000;i++){const d=styleDealKeyScale(st.w,R);sc[d.scale]=(sc[d.scale]||0)+1;ky[d.key]++}
+        o.deal[st.w]={scales:sc,home:sc[STYLE_SCALES[st.w][0]]/6000,
+          favShare:STYLE_KEYS[st.w].reduce((a,k)=>a+ky[k],0)/6000,
+          favMin:Math.min(...STYLE_KEYS[st.w].map(k=>ky[k]/6000)),
+          othMax:Math.max(...ky.filter((_,k)=>!STYLE_KEYS[st.w].includes(k)))/6000,
+          allKeys:ky.every(n=>n>0)}}
+      /* the tap itself: card deals, pill overrides, next card re-deals, flag off = old way */
+      S.mode='walk';refresh();goStep(0);
+      o.taps={};
+      for(const st of STYLES){S.key=0;S.scale='aeolian';pickStyle(dealStyles().find(c=>c.w===st.w));stop();
+        o.taps[st.w]={scale:S.scale,key:S.key,world:S.world}}
+      pickKey({p:'key',key:S.key,scale:'dorian',title:'x',rs:1},true);o.pillWins=S.scale==='dorian';
+      pickStyle(dealStyles()[0]);stop();o.redeal=STYLE_SCALES.live.includes(S.scale);
+      STYLEDEAL_OFF=true;S.key=5;S.scale='dorian';pickStyle(dealStyles()[1]);stop();
+      o.flagOff=S.key===5&&S.scale==='dorian';STYLEDEAL_OFF=false;
+      /* the F card face on the style step */
+      goStep(0);const card=document.querySelector('#wcards .wcard.sty');
+      o.face={sty:!!card,num:card?card.querySelector('.bignum').textContent:null,
+        nums:card?[...card.querySelectorAll('.pnum')].map(e=>e.textContent):[],
+        pulses:document.querySelectorAll('#wcards .wcard .pulse .pwline').length,
+        beams:document.querySelectorAll('#wcards .wcard .pulse .pwbrightline').length,
+        emblems:document.querySelectorAll('#wcards .wcard .emblem').length,
+        font:card?getComputedStyle(card.querySelector('b')).fontFamily:'',
+        edge:card?getComputedStyle(card).boxShadow:'',chips:card?card.querySelectorAll('.stylenames span').length:0};
+      return o}''')
+    for w, d in r['deal'].items():
+        check(set(d['scales']) == set({'live': ['ionian', 'mixolydian'], 'boogie': ['dorian', 'mixolydian'],
+                                        'italo': ['aeolian', 'dorian'], 'french': ['aeolian', 'dorian']}[w]),
+              f"{w} dealt scales outside its pair: {d['scales']}")
+        check(0.60 < d['home'] < 0.73, f"{w} home scale share {d['home']} (want ~2/3)")
+        check(d['favShare'] > 0.42 and d['favMin'] > 0.10 and d['othMax'] < 0.085 and d['allKeys'],
+              f"{w} key weights off: fav {d['favShare']} favMin {d['favMin']} othMax {d['othMax']} all {d['allKeys']}")
+    for w, t in r['taps'].items():
+        pair = {'live': ['ionian', 'mixolydian'], 'boogie': ['dorian', 'mixolydian'],
+                'italo': ['aeolian', 'dorian'], 'french': ['aeolian', 'dorian']}[w]
+        check(t['scale'] in pair and t['world'] == w, f"tap on {w} dealt {t}")
+    check(r['pillWins'] and r['redeal'], f"pill override / card re-deal: {r['pillWins']} {r['redeal']}")
+    check(r['flagOff'], 'STYLEDEAL_OFF leaves key and scale alone')
+    f = r['face']
+    check(f['sty'] and f['num'] == '116' and f['nums'] == [] and f['pulses'] == 4 and f['beams'] == 4 and f['emblems'] == 0, f"F card face (one stationary one-beat triggered pulse per card, no numerals, no emblems): {f}")
+    check('Shrikhand' in f['font'], f"style title font: {f['font']}")
+    check('rgb(228, 87, 46)' in f['edge'], f"style card top edge in the world hue: {f['edge']}")
+    check(f['chips'] == 0, f"no pack pills inside the card (Wim, after the first render): {f['chips']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)
@@ -298,30 +360,18 @@ async def dig_ahead_variety_and_stash(b, url):
 
 @test
 async def card_pass_deals_and_old_numbers(b, url):
-    """CARD PASS: retired cards are never dealt, new patterns are, and old saved numbers still give the old pattern.
-    v1.779: LEAD_SKIP hook sounds (widestab, minilead) are never dealt by any lead dealer, in any world or pack pool."""
+    """CARD PASS: retired cards are never dealt, new patterns are, and old saved numbers still give the old pattern."""
     pg = await page(b, url)
-    r = await pg.evaluate('''()=>{ensureAudio();const bad=[],seen={bass:new Set(),keys:new Set(),g:new Set(),gl:new Set(),lead:new Set()};
+    r = await pg.evaluate('''()=>{ensureAudio();const bad=[],seen={bass:new Set(),keys:new Set(),g:new Set(),gl:new Set()};
       for(let k=0;k<1500;k++){let c=card('bass',true);if((BASS_SKIP[c.f.style]||[]).includes(c.f.line))bad.push('bass '+c.title);seen.bass.add(c.f.style+c.f.line);
         c=card('keys',true);if(c.f.l<3000)bad.push('keys l '+c.f.l);else{const A=keysAll(c.snd),i=(c.f.l-3000)%A.length;if((KEYS_SKIP[c.snd]||[]).includes(i))bad.push('keys '+c.snd+i);if(i>=(KEYS_LIB[c.snd]||KEYS_LIB.piano).length)seen.keys.add(c.snd+i)}
         c=card('chank',true);if(c.f.line!=null){if(GTR_LINE_SKIP.includes(c.f.line))bad.push('line '+c.title);seen.gl.add(c.f.line)}else{if(GTR_SKIP.includes(c.f.g))bad.push('gtr '+c.title);seen.g.add(c.f.g)}
-        c=card('lead',false);if(c.f.kind==='riff'&&!hookDealOk(c.f.hook))bad.push('hook '+c.title);if(LEAD_SKIP.includes(c.snd))bad.push('lead snd '+c.snd);seen.lead.add(c.snd);c=card('hstr',true);if(STR_SKIP.includes(c.f.style))bad.push('str '+c.title)}
+        c=card('lead',false);if(c.f.kind==='riff'&&!hookDealOk(c.f.hook))bad.push('hook '+c.title);c=card('hstr',true);if(STR_SKIP.includes(c.f.style))bad.push('str '+c.title)}
       const old=[];for(const k of ['rhodes','piano','clav','brass']){const lib=KEYS_LIB[k],four=lib.filter(q=>q.length>32);for(const l of [0,5,13,77,839,1000,1003,1011])old.push(keysRhy(k,l)===(l>=1000?four[l%four.length]:lib[l%lib.length]))}
       const titles=new Set();HOOK_LIB.forEach((H,i)=>{if(hookDealOk(i)&&!H.own){if(titles.has(H.n))bad.push('dup hook '+H.n);titles.add(H.n)}});
       const pats=[];for(const st of Object.keys(BASS_ADD))for(let i=BASS_N0[st];i<BASS_LIB[st].length;i++){const c={p:'bass',rs:7,snd:SOUNDS.bass[0][0],f:{style:st,line:i,kn:{busy:.5,push:0,walk:0,len:1,oct:0}},dens:.6},pat=previewPat(c);pats.push(pat.filter(e=>e&&Object.keys(e).length).length/(pat.length/16))}
-      return {bad:bad.slice(0,6),newBass:[...seen.bass].filter(x=>{const st=x.replace(/\\d+$/,'');return BASS_N0[st]!=null&&+x.slice(st.length)>=BASS_N0[st]}).length,newKeys:seen.keys.size,newG:seen.g.has(24)&&seen.g.has(25),newL:seen.gl.has(6)&&seen.gl.has(7),leadSeen:seen.lead.size,old:old.every(Boolean),names:GTR_NAMES.length===GTR_LIB.length,pats}}''')
+      return {bad:bad.slice(0,6),newBass:[...seen.bass].filter(x=>{const st=x.replace(/\\d+$/,'');return BASS_N0[st]!=null&&+x.slice(st.length)>=BASS_N0[st]}).length,newKeys:seen.keys.size,newG:seen.g.has(24)&&seen.g.has(25),newL:seen.gl.has(6)&&seen.gl.has(7),old:old.every(Boolean),names:GTR_NAMES.length===GTR_LIB.length,pats}}''')
     check(not r['bad'], f"retired cards dealt: {r['bad']}")
-    check(r['leadSeen'] >= 8, f"lead sounds still dealt: {r['leadSeen']}")
-    r2 = await pg.evaluate('''()=>{const bad=[],seen=new Set();let emptyOwn=0;
-      HOOK_LIB.forEach(H=>{if(!H.own&&((H.snd||[]).map(hkMap).filter(x=>!LEAD_SKIP.includes(x))).length===0)emptyOwn++});
-      const dealAll=tag=>{for(let k=0;k<400;k++){const c=card('lead',k%2===0);if(LEAD_SKIP.includes(c.snd))bad.push(tag+' card '+c.snd);seen.add(c.snd);
-        const s=pickSnd('lead',k%3===0);if(LEAD_SKIP.includes(s))bad.push(tag+' pickSnd '+s);seen.add(s);
-        const bc=bassCard('riff',[]);if(bc){if(LEAD_SKIP.includes(bc.snd))bad.push(tag+' bassCard '+bc.snd);seen.add(bc.snd)}}};
-      for(const w of Object.keys(WORLDS)){S.world=w;S.pack=null;dealAll(w)}
-      for(const pk of Object.keys(PACK_POOL)){S.pack=pk;S.world='live';dealAll('pack '+pk)}
-      S.pack=null;return {bad:bad.slice(0,6),seen:seen.size,emptyOwn}}''')
-    check(not r2['bad'], f"LEAD_SKIP sounds dealt in some world/pack: {r2['bad']}")
-    check(r2['seen'] >= 12, f"lead sound variety across worlds/packs: {r2['seen']}")
     check(r['newBass'] >= 9 and r['newKeys'] >= 12 and r['newG'] and r['newL'], f"new patterns dealt: bass {r['newBass']} keys {r['newKeys']} guitar {r['newG']} lines {r['newL']}")
     check(r['old'] and r['names'], f"old chord rhythm numbers changed ({r['old']}) or guitar names off ({r['names']})")
     check(all(2 <= x <= 13 for x in r['pats']), f"new bass lines notes per bar: {r['pats']}")
@@ -770,6 +820,58 @@ async def daw_handover_pack(b, url):
     check(r['offHasAls'] and r['offAlsRefs'] == [P['mixName']], f"stems-off als refs: {r.get('offAlsRefs')}")
     check(r['askDefOff'] and r['askDefOn'], "ask sheet: STEMS OFF is the default")
     check(r['goCalls'] == [['song', False], ['song', True]], f"ask sheet carries the STEMS choice: {r['goCalls']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def export_tabs(b, url):
+    """v1.779 EXPORT TABS: a pack whose recorded notes hold bass + guitar carries tabs.pdf and
+    tabs.txt — the sequencer's own chord names on the bars, the guitar's muted chops as x, the
+    bass's quiet notes as ghosts, a synth voicing no guitar can reach revoiced (never dropped:
+    EXP_TABS.dropped stays 0 and every recorded note is counted), and the note on bar 1 step 0
+    surviving the |: repeat sign. A song pack prints its section names instead of loop signs;
+    a pack with no bass or guitar notes carries no tabs at all."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(1200);
+      S.bpm=120;S.loopName='Tab Test';
+      const fake={file:n=>fileOf(n,new Uint8Array(64)),blob:new Blob([new Uint8Array(64)]),size:1000,pk:.5,sq:1,nn:100};
+      const o={};
+      const ev=[['bass',.05,33,.4,.9],['bass',.55,45,.4,.9],['bass',1.05,40,.4,.3],['bass',2.05,24,.4,.9],['bass',4.05,36,.4,.9],
+        ['chank',.05,73,.07,.9],['chank',.05,76,.07,.9],['chank',.05,80,.07,.9],
+        ['chank',4.05,73,.5,.9],['chank',4.05,76,.5,.9],['chank',4.05,80,.5,.9],
+        ['chank',6.05,57,.5,.9],['chank',6.05,61,.5,.9],['chank',6.05,64,.5,.9]];
+      MREC={ev,marks:[],chords:[[.05,0,[],'Am7'],[2.05,0,[],'Am7'],[4.05,0,[],'Fmaj7']]};
+      window.exportDone=zip=>{o.loop={zip}};
+      await exportPack([['mix',fake],['drums',fake]],.05,16,'loop');
+      o.loopStats=EXP_TABS;
+      const z=readZip(await o.loop.zip.arrayBuffer());o.ents=Object.keys(z);
+      const txt=n=>new TextDecoder().decode(z[n]);
+      if(z['tabs.txt'])o.txt=txt('tabs.txt');
+      if(z['tabs.pdf']){const p=z['tabs.pdf'];o.pdfHead=new TextDecoder('latin1').decode(p.slice(0,5));o.pdfLen=p.length;o.pdfMid=new TextDecoder('latin1').decode(p.slice(0,Math.min(p.length,200000)))}
+      o.info=txt('info.txt');o.readme=txt('README.txt');
+      MREC={ev,marks:[[.05,'INTRO'],[8.05,'HOOK']],chords:[[.05,0,[],'Am7'],[8.05,0,[],'Am7']]};
+      window.exportDone=zip=>{o.song={zip}};
+      await exportPack([['mix',fake]],.05,16,'song');
+      const z2=readZip(await o.song.zip.arrayBuffer());o.songTxt=new TextDecoder().decode(z2['tabs.txt']);
+      MREC={ev:[],marks:[],chords:[]};
+      window.exportDone=zip=>{o.none={zip}};
+      await exportPack([['mix',fake]],.05,16,'loop');
+      o.noneEnts=Object.keys(readZip(await o.none.zip.arrayBuffer()));o.noneStats=EXP_TABS;
+      return o}''')
+    check('tabs.pdf' in r['ents'] and 'tabs.txt' in r['ents'], f"tab files in pack: {r['ents']}")
+    st = r['loopStats']
+    check(st and st['notes'] == 14 and st['dropped'] == 0 and st['revoiced'] >= 3, f"tab stats (14 recorded notes, none dropped, the unplayable triad + sub-E bass revoiced): {st}")
+    t = r['txt']
+    check('Bass Tab' in t and 'Guitar Tab' in t, "both parts in tabs.txt")
+    check('Bar 1 · Am7' in t and 'Bar 3 · Fmaj7' in t, "the sequencer's chord names on the bars")
+    a_row = next((l for l in t.split('\n') if l.startswith('A|')), '')
+    check(a_row.startswith('A|:') and a_row[3] == '0', f"bar 1 step 0 bass note survives the repeat sign: {a_row[:20]}")
+    check('|:x' in t, "the muted chop prints as x behind the repeat sign")
+    check('(2)' in t, "the quiet bass note prints as a ghost")
+    check(r['pdfHead'] == '%PDF-' and r['pdfLen'] > 20000 and '/CIDFontType2' in r['pdfMid'] and '/FontFile2' in r['pdfMid'], f"tabs.pdf is a real PDF with the app fonts embedded: head {r['pdfHead']} len {r['pdfLen']}")
+    check('tabs.pdf' in r['info'] and 'PLAY IT YOURSELF' in r['readme'], "info.txt and README name the tabs")
+    s = r['songTxt']
+    check('\nINTRO\n' in s and '\nHOOK\n' in s and ':|' not in s, "song tabs carry section names and no loop signs")
+    check('tabs.pdf' not in r['noneEnts'] and r['noneStats'] is None, f"no bass/guitar, no tabs: {r['noneEnts']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -1539,7 +1641,7 @@ async def palette_follow_colour(b, url):
 
 @test
 async def today_listening_sheet(b, url):
-    """TODAY (dev): every listening test in one sheet — the 36-item queue: the 27 items left
+    """TODAY (dev): every listening test in one sheet — the 37-item queue: the 27 items left
     after the verdicts batch (decided items retired: drummers, approaches, LOOP 8, fills,
     four-floor x4, curation, quota, the rated bassline groups) plus the held-items and WARMER additions: levels peak
     re-ask, wgate re-ask, cf2 re-asks x2 with isolated beds, four-floor cosmic in plain words,
@@ -1554,7 +1656,7 @@ async def today_listening_sheet(b, url):
     line vs grown arp, grown raw vs grown+FIT — the fit/grown pats built per setup in
     TN_HF, on a drums+bass+hook bed), v1.778 corpus-fix x5 (hook rest bars, perc density,
     world chank/bass shapes, strings pads, bass approaches — three deal-time, two live,
-    judged parts isolated on minimal beds), items are identical on a second setup
+    judged parts isolated on minimal beds), plus the style-deal item (the style card deals the key and scale, behind STYLEDEAL_OFF), items are identical on a second setup
     (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
     on the first unrated, COPY text is headed TODAY, leaving puts the groove back and restores
     dealSeen, fits 390+360."""
@@ -1563,7 +1665,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD});
+      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -1593,6 +1695,7 @@ async def today_listening_sheet(b, url):
           bassTone:x.kind==='lines'?S.bassTone:undefined,
           bassGhosts:x.kind==='lines'?(S.players.bass.pat||[]).filter(e=>e&&e.ghost).length:undefined,
           brassCut:x.kind==='brass'?HOOK2.hornens.cut:undefined,
+          sdScale:x.kind==='styledeal'?S.scale:undefined,sdKey:x.kind==='styledeal'?S.key:undefined,
           bed:PL.map(q=>S.players[q].mute)}
         tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}}
       /* brass: one setup, the sides swap patch values only — the dealt pattern must not move */
@@ -1654,9 +1757,9 @@ async def today_listening_sheet(b, url):
                 't3-moog-house', 'italo-bite', 'dub-growl', 'percw-italo', 'strw-philly', 'brass-fix',
                 'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina',
                 'fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown',
-                'cf-hook-rest', 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr']
-    check(r['n'] == 36 and r['ids'] == want_ids and len(set(r['ids'])) == 36, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/36 rated'), f"title/header: {r['title']} {r['header']}")
+                'cf-hook-rest', 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live']
+    check(r['n'] == 37 and r['ids'] == want_ids and len(set(r['ids'])) == 37, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/37 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -1698,6 +1801,9 @@ async def today_listening_sheet(b, url):
     check(a['dub-growl:0']['bassTone'] == 'sub' and a['dub-growl:1']['bassTone'] == 'vabass', f"dub-growl sides pin the bass sound: {a['dub-growl:0']['bassTone']} {a['dub-growl:1']['bassTone']}")
     check(a['t3-moog-house:0']['bassSpec'] == ['moog', 0] and a['italo-bite:0']['bassSpec'] == ['italo', 0] and a['dub-growl:0']['bassSpec'] == ['dub', 4], f"lines pins land: {a}")
     check(a['brass-fix:0']['brass'] is False and a['brass-fix:1']['brass'] is True, f"brass flag: {a}")
+    check(a['styledeal-live:0']['sd'] is False and a['styledeal-live:1']['sd'] is True, f"styledeal flag: {a}")
+    check(a['styledeal-live:0']['sdScale'] in ('ionian', 'mixolydian'), f"styledeal ON side deals a live scale: {a['styledeal-live:0']}")
+    check(a['styledeal-live:1']['sdScale'] == 'aeolian' and a['styledeal-live:1']['sdKey'] == 9, f"styledeal OFF side is the old A minor start: {a['styledeal-live:1']}")
     check(a['brass-fix:0']['brassCut'] == 1500 and abs(a['brass-fix:1']['brassCut'] - 1012.5) < 0.01, f"brass values swap: {a['brass-fix:0']} {a['brass-fix:1']}")
     check(a['shadow-dbl:0']['shd'] is False and a['shadow-dbl:1']['shd'] is True, f"shadow materialisation flag (dbl): {a}")
     check(a['shadow-glow:0']['shd'] is False and a['shadow-glow:1']['shd'] is True, f"shadow materialisation flag (glow): {a}")
@@ -1735,7 +1841,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/36 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/37 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 0, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for v in r['flagsAfterClose'].values() if v), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -1744,10 +1850,10 @@ async def today_listening_sheet(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=35;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=36;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '36 / 36' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '37 / 37' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1783,7 +1889,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/36 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/37 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 0, f"resume at first unrated across all stores: {r['resume']}")

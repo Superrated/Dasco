@@ -544,6 +544,21 @@ const TODAY = [
     sides: [true, false],
     seed: 4405,
     pack: 'italo'
+  },
+  /* v1.779 the style card deals the key and scale: each family deals one of its two scales
+     (home twice as often) and a key weighted to its records' keys. A deal-time A/B on
+     STYLEDEAL_OFF (46a-cards.js); the OFF side is the pre-v1.779 start every style shared:
+     A minor, whatever the card. The deal here is seeded, so both sides are the same every open. */
+  {
+    id: 'styledeal-live',
+    g: 'STYLE DEALING',
+    t: 'STYLE CARD DEALS KEY + SCALE',
+    q: 'LIVE DISCO used to start in A minor like everything else — now its card deals its own key and scale (major or mixolydian, the horn keys). Does the groove land in its world faster?',
+    kind: 'styledeal',
+    world: 'live',
+    sides: [true, false],
+    seed: 4315,
+    pack: 'philly'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -611,6 +626,7 @@ const TN_SIDE = {
   voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
   lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
   brass: v => (v ? 'FIXED' : 'OLD BRASS'),
+  styledeal: v => (v ? 'DEALT BY THE CARD' : 'OLD WAY'),
   shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
   fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
   solens: v => (v ? 'LESS WASH' : 'OLD WASH'),
@@ -684,6 +700,7 @@ function tnResetAB() {
   GTRW_OFF = false;
   STR_PAD_OFF = false;
   APPR_RATE_OLD = false;
+  STYLEDEAL_OFF = false;
   BRASS_OLD = false;
   brassApply(false);
   APPR_OFF = false;
@@ -814,13 +831,14 @@ function tnSetup(x) {
     WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
     GTRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   }
+  if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'shadow')
     SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* GEN.lead reads it during the deal: materialise or not */
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
     '|' +
-    (['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'crest', 'cperc', 'cworlds'].includes(
+    (['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'crest', 'cperc', 'cworlds', 'styledeal'].includes(
       x.kind
     )
       ? TN && TN.side
@@ -924,6 +942,25 @@ function tnSetup(x) {
         });
       }
     }
+    if (x.kind === 'styledeal') {
+      /* the judged thing is the key and scale the style card deals. The deal is seeded from
+         the item (the same LCG shape revDeal uses), so the ON side deals the same key and
+         scale every open; the OFF side is the old start: A minor, left alone by the card.
+         Patterns are scale-relative and the planner reads key/scale live (the KEY row's own
+         mechanism), so setting them after the deal re-voices this groove honestly. */
+      let sd = 1000 + (x.seed % 100000) * 7919;
+      const lcg = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648;
+      if (!STYLEDEAL_OFF) styleDealApply(x.world, lcg);
+      else {
+        S.key = 9;
+        S.scale = 'aeolian';
+        try {
+          applyScale();
+        } catch (e) {
+          quiet(e);
+        }
+      }
+    }
     if (x.kind === 'xform')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop */
@@ -1025,7 +1062,8 @@ function tnApply(x, side) {
     x.kind === 'shadow' ||
     x.kind === 'crest' ||
     x.kind === 'cperc' ||
-    x.kind === 'cworlds'
+    x.kind === 'cworlds' ||
+    x.kind === 'styledeal'
   ) {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
@@ -1127,7 +1165,8 @@ function tnPlay(x, side) {
       'fills21',
       'crest',
       'cperc',
-      'cworlds'
+      'cworlds',
+      'styledeal'
     ].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */

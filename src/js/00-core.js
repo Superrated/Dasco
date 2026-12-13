@@ -101,7 +101,7 @@ const LABEL = {
 const COL = {
   key: '#e9b949',
   seed: '#e9b949',
-  drums: '#e9b949',
+  drums: '#e8895a', /* v1.779 divorced from --gold (port of the stopped sweep's choice): the kit is its own warm colour, gold is selection + the primary action only */
   perc: '#f3a712',
   bass: '#e4572e',
   chank: '#2fa89a',

@@ -7372,20 +7372,6 @@ button.on {
   max-height: none;
   flex: none;
 }
-#wcards .wcard .stylenames {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 6px;
-}
-#wcards .wcard .stylenames span {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  padding: 3px 7px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--dim);
-}
 /* vocal cards: the wave fills the card, title stays top */
 #wcards .wcard .voxwave {
   display: block;
@@ -9437,12 +9423,14 @@ header #modes button.on {
 .bandface.bf3 img {
   animation: bandplay3 1.5s steps(3) infinite;
 }
+/* v1.779 the slide travels the whole strip (-100%): at -75%/-66.7% the steps() jumps landed
+   between frames, so the faces showed splices of two animals instead of one centred face */
 @keyframes bandplay4 {
   from {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-75%);
+    transform: translateX(-100%);
   }
 }
 @keyframes bandplay3 {
@@ -9450,7 +9438,7 @@ header #modes button.on {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-66.7%);
+    transform: translateX(-100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -9543,4 +9531,306 @@ header #modes button.on {
   max-width: 48px;
   aspect-ratio: 1;
   height: auto;
+}
+/* ===== v1.779 THE SWEEP: STYLE flagship first — the F card, Shrikhand titles, a calm top,
+   one geometry. Later rules in this block win over the era layers above on purpose. ===== */
+:root {
+  --goldsoft: rgba(233, 185, 73, 0.12);
+}
+/* the title font: the base rule .wcard b already asks for var(--display), but the sheet-era
+   override #wcards .wcard b { font-family: inherit } outranks it, so walk titles inherited
+   the body font. Scoped to style cards, this wins it back — the KEY readout never had the
+   override, which is why it alone showed real Shrikhand. */
+#wcards .wcard:has(.styleprev) b {
+  font-family: var(--display);
+}
+/* a style card wears its world's colour on its top edge */
+#wcards .wcard.sty {
+  box-shadow: inset 0 4px 0 var(--wc, var(--c));
+}
+/* the preview zone composes the card: number + progression group centred in the free
+   space (it was bottom-anchored under a void); with the in-card pack pills removed the
+   group centres in the whole card, which is the breathing room Wim asked for */
+#wcards .wcard .styleprev {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  margin-top: 0;
+}
+#wcards .wcard .spvF {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2px 0 0;
+}
+#wcards .wcard .spvD {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 0 2px;
+}
+#wcards .wcard .bignum {
+  font-family: var(--display);
+  font-size: 46px;
+  line-height: 1;
+}
+#wcards .wcard .biglab {
+  font-size: var(--t-s);
+  letter-spacing: 0.14em;
+  color: var(--dim);
+  font-weight: 700;
+}
+/* CALM air, as in the alternatives Wim picked the layout from: a wider grid gap and
+   roomier style cards */
+#wcards {
+  gap: 14px;
+}
+#wcards .wcard.sty {
+  padding: 16px 14px 14px;
+}
+#wcards .wcard .bignum {
+  font-size: 50px;
+}
+/* THE PULSE: one heart-pulse kick waveform per card, on an oscilloscope with a SMALL
+   time window — the window shows ~one beat, so one pulse fills it, big (the trace slot
+   is roughly double the height of the earlier two-beat pass). The scope is TRIGGERED
+   on the beat (--beat is one beat, set per card from the world's own BPM): the bright
+   trace draws fast in the first ~25% of the cycle (stroke-dashoffset), then holds and
+   fades with phosphor decay until the next beat re-triggers it — flash-draw, fade,
+   rest, thump. Trigger lock: the path never translates, the spike is always at the
+   same x. A very dim resting trace stays visible between triggers, and a glow dot
+   rides the path during the draw phase only. The picked card's trace runs brighter,
+   and a thump-glow behind the BPM number swells once per beat on the same clock.
+   The line itself is a NEON TUBE (Wim: "Thinner, neon"): a fine core in the
+   card's own colour, brightened a touch like a lit tube (.pwcore, ~1 unit
+   ≈ 2px, 80% hue / 20% white — pulse5: the core is the world's colour, not
+   white) inside three layered glow strokes in the full hue at decreasing
+   opacity — all vector strokes, no blur filter. The phosphor fade animates the bright LAYER's opacity so every
+   glow stroke keeps its own strength; the paths only animate their dashoffset. */
+#wcards .wcard .spvD {
+  position: relative;
+}
+#wcards .wcard .thump {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 160px;
+  height: 118px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+}
+#wcards .wcard .bignum,
+#wcards .wcard .biglab {
+  position: relative;
+  z-index: 1;
+}
+#wcards .wcard.on .thump {
+  animation: thump var(--beat, 0.52s) ease-out infinite;
+}
+@keyframes thump {
+  0% {
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(0.82);
+  }
+  22% {
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+}
+#wcards .wcard .pulse {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 104px;
+  margin-top: 6px;
+}
+#wcards .wcard .pulse svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#wcards .wcard .pulse .pwbright,
+#wcards .wcard .pulse .pwdot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* the triggered draw: the bright paths (pathLength=100) start fully hidden by their
+   dash offset and draw in over the first 25% of the beat; the phosphor decay is a
+   fade of the whole bright layer, so the neon glow strokes keep their own opacity
+   while the layer dims — flash, hold, decay, rest */
+#wcards .wcard .pulse .pwbright {
+  animation: pwfade var(--beat, 0.52s) linear infinite;
+}
+#wcards .wcard .pulse .pwbright path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: pwdraw var(--beat, 0.52s) linear infinite;
+}
+@keyframes pwdraw {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  25% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pwfade {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* the neon core: the card's world hue itself, brightened only as much as a lit
+   neon tube of that colour would be (80% hue / 20% white) — the tube IS the
+   world's colour, not a white tube in a coloured halo (Wim, pulse5) */
+#wcards .wcard .pulse .pwcore {
+  stroke: color-mix(in srgb, currentColor 80%, #ffffff);
+}
+#wcards .wcard .pulse .pwdcore {
+  fill: color-mix(in srgb, currentColor 80%, #ffffff);
+}
+#wcards .wcard.on .pulse .pwbright,
+#wcards .wcard.on .pulse .pwdot {
+  filter: brightness(1.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  #wcards .wcard .pulse .pwbright,
+  #wcards .wcard .pulse .pwdot,
+  #wcards .wcard.on .thump {
+    animation: none;
+  }
+  #wcards .wcard .pulse .pwbright,
+  #wcards .wcard .pulse .pwdot {
+    display: none;
+  }
+  #wcards .wcard .pulse .pwline {
+    opacity: 0.9;
+  }
+}
+/* the bubble steps back: a dark panel with a thin gold edge, so the cards lead */
+#wsay {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--gold);
+}
+#wsay::before {
+  border-right-color: var(--panel);
+}
+#wsay .wbtns button {
+  background: var(--floor);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+/* the header: one job, one treatment, one height. BUILD/SONG the segmented pair (already),
+   PLAY outlined, SAVE and menu quiet, everything 44px */
+header #bPlay.gold {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  box-shadow: none;
+}
+header #bPlay {
+  min-height: 44px;
+}
+header .seg button {
+  min-height: 44px;
+}
+/* step pills: full 44px, complete words — the edge fade that clipped labels is gone,
+   the arrows alone say more steps hide */
+#wsteps button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  font-size: var(--t-s);
+}
+#wsteps.fr,
+#wsteps.fl,
+#wsteps.fl.fr {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* the key row on the same geometry as the rest: 44px, the card radius */
+.wkeyrow button {
+  border-radius: var(--r-l);
+}
+/* short phones: the F card tightens */
+@media (max-height: 700px) {
+  #wcards .wcard.sty {
+    padding: 8px 10px 6px;
+    gap: 2px;
+  }
+  /* the description is one line by design; at 360 wide it wrapped */
+  #wcards .wcard.sty small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  #wcards .wcard .bignum {
+    font-size: 28px;
+  }
+  #wcards .wcard .pulse {
+    margin-top: 4px;
+    height: 76px;
+  }
+}
+/* welcome: the ball already turns in its drawing — the CSS spin on the canvas turned it twice.
+   The band strip gets the room the padding was keeping, so the faces read bigger. */
+#welcome .wlball {
+  animation: none;
+}
+#welcome {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+#welcome .wlband {
+  gap: 4px;
+}
+#welcome .wlface {
+  max-width: 54px;
+}
+/* one selection rule everywhere: gold fill is the primary action only; a picked card
+   or an on-toggle is a gold outline on a gold tint, in every step, whatever its part */
+.wcard.on {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 9%, var(--panel2));
+  box-shadow:
+    inset 0 4px 0 var(--c),
+    0 0 0 1px var(--gold);
+}
+#wcards .wcard.sty.on {
+  box-shadow:
+    inset 0 4px 0 var(--wc, var(--c)),
+    0 0 0 1px var(--gold);
+}
+.wcard.on b {
+  color: var(--gold);
+}
+#wtweaks button.on {
+  background: var(--goldsoft);
+  color: var(--gold);
+  border-color: var(--gold);
+}
+/* the toast floats just above the nav row instead of mid-screen (22% covered the cards) */
+#toast {
+  bottom: 88px;
 }

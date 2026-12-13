@@ -926,9 +926,8 @@ const WORLDS = {
   },
   WORLD_ERA = { live: 'disco', boogie: 'disco', cosmic: 'space', italo: 'space', french: 'house', ny: 'house' },
   KIT_WORLD = {},
-  /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt.
-     v1.779 LEAD_SKIP (22-pattern-libraries.js) folds in: widestab and minilead are not dealt either */
-  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP]);
+  /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt */
+  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
     (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
@@ -1701,11 +1700,9 @@ function card(p, free) {
            v1.744 narrowed further to the pack's pool first, so twin packs sing with different voices */
         const W = worldNow(),
           pool = free ? null : packPool('lead'),
-          own = (H.snd || []).map(hkMap).filter(x => !LEAD_SKIP.includes(x)) /* v1.779 */,
+          own = (H.snd || []).map(hkMap),
           both = W ? own.filter(x => W.lead.includes(x)) : [],
-          bothP = pool ? own.filter(x => pool.includes(x)) : [],
-          poolF = pool ? pool.filter(x => !LEAD_SKIP.includes(x)) : null,
-          WL = W ? W.lead.filter(x => !LEAD_SKIP.includes(x)) : [];
+          bothP = pool ? own.filter(x => pool.includes(x)) : [];
         c.snd = free
           ? worldPick(
               'lead',
@@ -1713,18 +1710,13 @@ function card(p, free) {
             ) /* v1.429 a wild card only brings a warm sound in its own world */
           : bothP.length && Math.random() < 0.85
             ? rnd(bothP)
-            : poolF && poolF.length && Math.random() < 0.8
-              ? rnd(poolF)
+            : pool && Math.random() < 0.8
+              ? rnd(pool)
               : both.length
                 ? rnd(both)
-                : W && WL.length && Math.random() < 0.75
-                  ? rnd(WL)
-                  : hkMap(
-                      worldPick(
-                        'lead',
-                        own.length ? own : SOUNDS.lead.map(x => x[0]).filter(x => !LEAD_SKIP.includes(x))
-                      )
-                    );
+                : W && Math.random() < 0.75
+                  ? rnd(W.lead)
+                  : hkMap(worldPick('lead', own));
       }
       /* v1.1 piano hooks are dealt with a piano: the HOUSE PIANO 3 times in 4, else a bell or glass keys */ if (
         H.r === 'PIANO'
@@ -1974,6 +1966,41 @@ const styleNow = () =>
 function dealStyles() {
   return STYLES.map(s => ({ p: 'style', w: s.w, title: s.n, sub: s.bpm + ' BPM · ' + s.d, rs: s.bpm, short: s.d }));
 }
+/* v1.779 THE STYLE CARD DEALS THE KEY AND SCALE (Wim, 2026-12-13): each family deals one of its
+   two scales — the home scale twice as often as the variant — and a key weighted to the keys
+   its records live in (favourites twice as likely each; all twelve keys stay possible).
+   The pills and the KEY arrows stay the override: a card tap re-deals, a pill or arrow tap
+   wins until the next card tap. STYLEDEAL_OFF keeps the pre-v1.779 behaviour (a style tap
+   left key and scale alone) for TODAY's A/B; only 48b-tonight.js sets it, tnResetAB clears it. */
+let STYLEDEAL_OFF = false;
+const STYLE_SCALES = {
+  live: ['ionian', 'mixolydian'],
+  boogie: ['dorian', 'mixolydian'],
+  italo: ['aeolian', 'dorian'],
+  french: ['aeolian', 'dorian']
+};
+const STYLE_KEYS = { live: [3, 10, 8, 5], boogie: [4, 9, 7, 2], italo: [9, 2, 7, 4], french: [9, 6, 7, 2] };
+function styleDealKeyScale(w, R) {
+  const rand = R || Math.random,
+    sc = STYLE_SCALES[w] || ['aeolian', 'dorian'],
+    fav = STYLE_KEYS[w] || [],
+    bag = [];
+  for (let k = 0; k < 12; k++) {
+    bag.push(k);
+    if (fav.includes(k)) bag.push(k);
+  }
+  return { key: bag[Math.floor(rand() * bag.length)], scale: rand() < 2 / 3 ? sc[0] : sc[1] };
+}
+/* deal this family's key and scale onto the groove (silent: no scale run over the style preview) */
+function styleDealApply(w, R) {
+  if (STYLEDEAL_OFF) return null;
+  const d = styleDealKeyScale(w, R);
+  pickKey(
+    { p: 'key', key: d.key, scale: d.scale, title: nnFor(d.key, d.key, d.scale) + ' ' + SCALES[d.scale].n, rs: 1 },
+    true
+  );
+  return d;
+}
 function pickStyle(c) {
   autoArm();
   ensureAudio();
@@ -1990,6 +2017,14 @@ function pickStyle(c) {
   S.walk.cur.bpm = { p: 'bpm', bpm: st.bpm, title: st.bpm + ' BPM', sub: st.n.toLowerCase(), rs: st.bpm };
   try {
     if (typeof setPack === 'function' && PACK_BY[st.packs[0]]) setPack(st.packs[0]);
+  } catch (e) {
+    quiet(e);
+  }
+  /* v1.779 the card deals the key and scale too (before the progression below is picked, so
+     vibePick weighs it in the dealt scale). The row under the cards shows what was dealt. */
+  let dealt = null;
+  try {
+    dealt = styleDealApply(st.w);
   } catch (e) {
     quiet(e);
   }
@@ -2027,7 +2062,20 @@ function pickStyle(c) {
   ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => delete S.walk.cards[p]);
   if (S.playing) stop();
   start();
-  sgtSay(st.n + '! ' + st.bpm + ' BPM, ' + st.d + '. Key and scale are under the cards.');
+  sgtSay(
+    dealt
+      ? st.n +
+          '! ' +
+          st.bpm +
+          ' BPM, ' +
+          st.d +
+          '. Dealt in ' +
+          nnFor(S.key, S.key, S.scale) +
+          ' ' +
+          SCALES[S.scale].n.toLowerCase() +
+          ' — key and scale under the cards are yours to change.'
+      : st.n + '! ' + st.bpm + ' BPM, ' + st.d + '. Key and scale are under the cards.'
+  );
   refresh();
   refreshWalk();
   saveSoon();

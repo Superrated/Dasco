@@ -481,7 +481,7 @@ function drawBg(now) {
       const a0 = Math.PI * (0.08 + (0.84 * i) / 36),
         a1 = a0 + (Math.PI * 0.84) / 72;
       c.fillStyle = cols[i % 6];
-      c.globalAlpha = 0.045;
+      c.globalAlpha = 0.028; /* v1.779 the sunburst sits quieter behind the cards */
       c.beginPath();
       c.moveTo(cx, cy);
       c.arc(cx, cy, R, a0, a1);
