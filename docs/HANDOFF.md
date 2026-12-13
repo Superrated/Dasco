@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.795 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.806 on main** (2026-12-13). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -66,9 +66,48 @@ re-proposes something already decided.
   `NATIVE_RANDOM`; `dealNotes` canonicalises `S.strLift`/`gtrLast`).
   No single-groove TODAY item: the undo is a deal-time change across
   deals, and the old rules stay reachable via `HOOKCORP_OLD`.
+- **v1.806 — the fault-check follow-up: two general rules, no card
+  edited** (Knipoog; Wim's ruling "general rules over curated cards").
+  The ear-round fault check (2026-12-13) proved two defects: (F1) the
+  duplicate hook names — `hookOf` resolved a dealt card by name first,
+  so a dealt ECHO CALL always played the first card of that name and
+  ECHO CALL #31 (and the second IN THE GAPS) was unreachable; now a spec
+  whose number and name agree plays that exact card, name search stays
+  as the fallback for mismatched specs, the no-name remap is untouched.
+  (F2) Held lead notes were never re-voiced — keys/strings had the
+  `ciSegs` rescue, the lead did not (GOSPEL PUSH's bar-1 hold ringing
+  into bar 2's chord was the exhibit); `PLAY.lead` now segments a hold
+  at chord boundaries and re-voices only the segments whose pitch rubs
+  the new chord, shadow notes exempt, behind `HOLD_OLD` (shipped
+  default = the rescue). TODAY gains `hold-gospel` (queue 40 → 41).
+  Wim's ear on the rendered A/B (2026-12-13): hears the difference,
+  no preference — the rescue is ear-neutral on the exhibit bed.
+  Covering tests: new `followup_rules` + `today_listening_sheet`
+  updated (queue 41). Known flake, pre-existing on v1.805:
+  `hook_space_fit_grown`'s unseeded perc-quota sample fails ~2 of 3
+  runs on the clean base too.
 
 ## In flight / next up — do not duplicate
 
+- **Knipoog: the PERFORMANCE LAYER (next engine batch)** — a lead
+  performance layer (melody-read accents that only add, phrase-shaped
+  human timing, growing vibrato + attack scoop, per-patch profiles:
+  FULL / brass / LINE-only / organs / off), ear-approved by Wim on the
+  bench over the whole evening of 2026-12-13 (spec + accent map live
+  outside the repo in the bench workspace; verdicts compiled in Wim's
+  listening-tests doc). Port behind a flag, approved behaviour as the
+  shipped default, TODAY A/B items in the same commit (trumpet, brass,
+  one full-layer, one line-only representative), RENDER 50 in the
+  commit message.
+- **Findings parked from the fault-check round (2026-12-13):** the
+  prepared GROWN rebuild's TODAY item (`grown-line-3`, branch
+  `work/grown2-rebuild`, unpublished) is DEFECTIVE on its own groove —
+  the rebuilt side deals as a 4-note bar-1 fragment, bars 2–4 empty;
+  fix before any publish. And 3 of the 4 phrase-end TODAY items
+  (pend-long, pend-space, pend-bar8) are vacuous on their dealt
+  grooves — both sides play note-identical lead lines (pend-bar8
+  verified in rendered notes); only pend-answer differentiates, and
+  Wim judged it "both sound good" (2026-12-13).
 - **Knipoog: the UI lane** — song-mode coherence leftovers, the SIMPLE
   label cleanup in welcome/settings, and the deferred LENGTH dedup
   items. Screenshot-accurate mockups in the real app style first;

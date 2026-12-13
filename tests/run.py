@@ -1985,7 +1985,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,pend:PEND_OLD});
+      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,pend:PEND_OLD,hold:HOLD_OLD});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -2078,9 +2078,9 @@ async def today_listening_sheet(b, url):
                 'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina',
                 'fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown',
                 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
-                'pend-answer', 'pend-long', 'pend-space', 'pend-bar8']
-    check(r['n'] == 40 and r['ids'] == want_ids and len(set(r['ids'])) == 40, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/40 rated'), f"title/header: {r['title']} {r['header']}")
+                'pend-answer', 'pend-long', 'pend-space', 'pend-bar8', 'hold-gospel']
+    check(r['n'] == 41 and r['ids'] == want_ids and len(set(r['ids'])) == 41, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/41 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2150,6 +2150,7 @@ async def today_listening_sheet(b, url):
         check(a[it + ':0']['pend'] is False and a[it + ':1']['pend'] is True, f"pend flag {it} (MERGED side runs the owner): {a[it + ':0']} {a[it + ':1']}")
         for k in (0, 1):
             check(bed_is(a[it + ':' + str(k)], {'drums', 'bass', 'lead'}), f"{it} bed is drums+bass+lead only: {a[it + ':' + str(k)]}")
+    check(a['hold-gospel:0']['hold'] is False and a['hold-gospel:1']['hold'] is True, f"hold flag (RESCUE side runs the re-voicing): {a['hold-gospel:0']} {a['hold-gospel:1']}")
     check(all(all(v in (False, None) for kk, v in row.items() if kk != 'pend') and row['pend'] is True for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags (pend resets to the shipped stack)')
     # the shadow items' OLD LIVE side has no lead pattern by design (the hook is derived
     # live from the bass — its notes are proven in held_items_15_21_22), so it is exempt
@@ -2165,7 +2166,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/40 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/41 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 0, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for kk, v in r['flagsAfterClose'].items() if kk != 'pend' and v) and r['flagsAfterClose']['pend'] is True, f"A/B flags reset on leaving (pend back to the shipped stack): {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2177,9 +2178,61 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '40 / 40' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '41 / 41' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
+
+
+@test
+async def followup_rules(b, url):
+    """v1.806 FAULT-CHECK FOLLOW-UP, two general rules (Wim: rules over curated cards).
+    F1: hookOf plays the exact card when a spec's number and name agree — the duplicate
+    names (ECHO CALL, IN THE GAPS) made name-first lookup silently substitute the first
+    card of the name, so ECHO CALL #31 was unreachable when dealt; name search stays as
+    the fallback for mismatched specs and the no-name remap is untouched.
+    F2: a lead note held across a chord change is segmented at the boundary and only
+    the rubbing continuation is re-voiced (the ciSegs rescue keys/strings had), behind
+    HOLD_OLD — proven on GOSPEL PUSH in its session bed (BOOGIE keys, Am9-F9-Am9-Gm11):
+    OLD rings the bar-1 hold's top note (70) 2.7 steps into the F chord with no new
+    onset at step 16; NEW cuts it at the barline and re-attacks 69 (the F chord's 3rd),
+    the other voices of the stab untouched."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();
+      let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
+      const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
+      const o={};
+      o.f1={n31:hookOf({hook:31,hookN:'ECHO CALL'})===HOOK_LIB[31],
+        n17:hookOf({hook:17,hookN:'ECHO CALL'})===HOOK_LIB[17],
+        noName:hookOf({hook:31})===HOOK_LIB[31],
+        oldSave:hookOf({hook:60})===HOOK_LIB[72],
+        fallback:hookOf({hook:999,hookN:'ECHO CALL'})===HOOK_LIB[17]};
+      S.key=0;S.scale='aeolian';applyScale();S.slots=[0,8,3,10].map(ciOf);S.bpm=112;
+      pin(424242);
+      const clone=x=>JSON.parse(JSON.stringify(x));
+      const drums=clone(dealFit('drums')[0]), keys=clone(dealFit('keys')[0]);
+      let bass=null; for(let k=0;k<400&&!bass;k++){pin(100000+k*131);const cs=dealFit('bass');bass=cs.find(c=>c.f&&c.f.style==='chic'&&c.f.line===8)||null;}
+      applyCard(drums); applyCard(clone(bass)); applyCard(keys);
+      const H=HOOK_LIB[39];
+      applyCard({p:'lead',rs:1234567,dens:0.45,snd:(H.snd||[])[0],f:{kind:'riff',hook:39,hookN:H.n,kn:{echo:H.echo??0.2}},title:H.n,tags:H.tags||[],sub:''});
+      revKeepOnly(['drums','bass','keys','lead']); stop();
+      const render=async holdOld=>{HOLD_OLD=holdOld;const keepMT=MT;window.__cap=[];
+        MT=(p,t,m,len,vel)=>{if(p==='lead')window.__cap.push([t,m,len]);return keepMT(p,t,m,len,vel);};
+        await exportFast('devloop'); MT=keepMT;
+        const d=60/S.bpm/4,t0=Math.min(...window.__cap.map(c=>c[0]));
+        return window.__cap.map(([t,m,len])=>({st:Math.round((t-t0)/d),m,ls:+(len/d).toFixed(2)}));};
+      const oldN=await render(true), newN=await render(false);
+      const at=(ns,s)=>ns.filter(n=>n.st%64===s);
+      o.old={hold:at(oldN,15).find(n=>n.m===70), at16:at(oldN,16)};
+      o.new={hold:at(newN,15).find(n=>n.m===70), cont:at(newN,16).find(n=>n.m===69)};
+      o.slots=S.slots.map(ci=>CH[ci].off);
+      return o;}''')
+    check(all(r['f1'].values()), f"F1 hookOf resolution: {r['f1']}")
+    check(r['slots'] == [0, 5, 0, 7], f"session bed progression: {r['slots']}")
+    check(r['old']['hold'] and r['old']['hold']['ls'] >= 2.4 and not r['old']['at16'],
+          f"F2 OLD rings the hold through the change: {r['old']}")
+    check(r['new']['hold'] and r['new']['hold']['ls'] <= 1.2 and r['new']['cont'],
+          f"F2 NEW re-voices the ringing tail at the barline: {r['new']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 @test
