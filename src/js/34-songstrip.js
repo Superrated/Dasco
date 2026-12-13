@@ -434,13 +434,6 @@ function songJump(i, o) {
   }
 }
 
-/* ---------- the four moments ---------- */
-const AUD_MOMENTS = [
-  ['bass', 'THE BASS COMES IN'],
-  ['hook', 'INTO THE HOOK'],
-  ['down', 'INTO THE BREAK'],
-  ['up', 'OUT OF THE BREAK']
-];
 /* where in the song a moment happens: the position of the block BEFORE the change (or -1) */
 function audAt(m) {
   const F = songOrder(),
@@ -457,16 +450,6 @@ function audAt(m) {
   /* a pack whose bass plays from bar one (the sequencer packs): its first moment is the beat coming in */
   if (m === 'bass') for (let i = 0; i < F.length - 1; i++) if (F[i] !== F[i + 1]) return i;
   return -1;
-}
-const audLabel = (m, l) => (m === 'bass' && packParts(songOrder()[0]).includes('bass') ? 'THE BEAT COMES IN' : l);
-/* four bars before the change, four bars after it */
-function audPlay(m) {
-  const i = audAt(m);
-  if (i < 0) {
-    toast('This pack has no such moment at this song length');
-    return;
-  }
-  songJump(i, { fromBar: 4, bars: 8 });
 }
 /* v1.737 HEAR THE MOVES (Wim): a quick check of the selected pack's major moves on your own groove.
    One tap plays each move as a 4-bar loop in song order, named big on the button while it plays;

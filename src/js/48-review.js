@@ -221,7 +221,6 @@ const revLoad = () => {
   return R;
 };
 const revSave = R => revPut(REV_KEY, R);
-const revVer = v => Math.round(parseFloat(v || '0') * 1000);
 /* v1.481 a rating comes back only when the thing itself changed: its fingerprint (the sound's settings and level, the test groove's
    cards, the saved groove) differs from the one it was rated with. No fingerprint (patterns, packs, song moves): it stays */
 const revHash = v => {
@@ -246,11 +245,6 @@ const revStale = (r, x) => {
   const f = x ? revFp(x) : null;
   return !!f && f !== r.fp;
 };
-const revSlug = s =>
-  String(s)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
 /* ---- the queue ---- */
 function revQueue() {
   const Q = [];
@@ -972,27 +966,6 @@ function revReportLines() {
       ].join(' | ');
     }).join('\n') +
     '\n'
-  );
-}
-function revPlainText() {
-  const L = revRows();
-  return (
-    'REVIEW v' +
-    VERSION +
-    '\n' +
-    L.filter(o => o.r && o.r.r)
-      .map(
-        o =>
-          o.x.name +
-          ' (' +
-          o.x.id +
-          '): ' +
-          o.r.r +
-          (o.r.st ? ' ' + o.r.st + '★' : '') +
-          (o.r.c ? ' · ' + o.r.c.replace(/\n/g, ' / ') : '') +
-          (o.r.n ? ' · ' + o.r.n : '')
-      )
-      .join('\n')
   );
 }
 async function revCopy(txt, say) {

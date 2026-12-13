@@ -601,15 +601,6 @@ function mixSet(p, db) {
   }
   saveSoon();
 }
-/* v1.1 THE MIXER: one screen for every part, opened from MIXER ▸ on a tweak screen and from SONG > MIX.
-   Each part: LEVEL (dB, the same level as SONG > MIX), FILTER, GRIT and SPACE or ECHO (the knobs that used to sit on each part's MIX page). */
-/* v1.314 MIXER, easier on a phone (Wim: simple is good): fatter sliders (style.css .mixerbox), and a LEVEL shows its dB in place of the part's name while you move it */
-/* while a LEVEL slider moves, the part's name shows its value ("+2 dB"), then turns back into the name */
-function mixShow(nm, name, v) {
-  nm.textContent = (v > 0 ? '+' : '') + v + ' dB';
-  clearTimeout(nm._t);
-  nm._t = setTimeout(() => (nm.textContent = name), 1200);
-}
 /* v1.490 the MIXER sheet is the one mixer (60b-mixer.js) */
 function mixerSheet(focus) {
   if (focus !== undefined) MXB.open = focus || null;
