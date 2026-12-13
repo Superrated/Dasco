@@ -1201,9 +1201,14 @@ function bassApproach(x, occ) {
   const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
   if (hash01(salt) >= 0.45) return false;
   if (occ && (occ.acc || occ.ap != null || occ.ghost || (occ.len || 1) > 1)) return false;
+  /* v1.757 the approach note is the generated approach list's chromatic neighbour of the next
+     root (chordApproaches, 00-core.js): the same -1 / +1 as the hand-written step before, now
+     sourced from the list every chord type carries */
+  const ap = chordApproaches(x.nci)[0],
+    apOff = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
   bassNote(
     x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0),
-    bassRoot(x.nci) + (hash01(salt + 3) < 0.6 ? -1 : 1) + 12 * kn('bass', 'oct', 0),
+    bassRoot(x.nci) + apOff + 12 * kn('bass', 'oct', 0),
     x.d * 0.9 * kn('bass', 'len', 1),
     { len: 1, tone: '0', v: 0.7 }
   );
@@ -1394,7 +1399,9 @@ const PLAY = {
       if (k >= 0 && !x.shadowOnly)
         bassNote(
           x.t + x.f('bass'),
-          scStep(bassRoot(x.nci), k - 3) + 12 * kn('bass', 'oct', 0),
+          /* v1.757 the turnaround walk climbs the next chord's own scale (chordStepOff,
+             generated from CH) instead of the key scale: same steps, the chord's own colour */
+          bassRoot(x.nci) + chordStepOff(x.nci, k - 3) + 12 * kn('bass', 'oct', 0),
           x.d * 1.6 * kn('bass', 'len', 1),
           { len: 2, tone: '0' }
         );
@@ -1810,7 +1817,8 @@ const PLAY = {
       if (k >= 0) {
         let r = bassRoot(x.nci);
         while (r < 64) r += 12;
-        leadNote(x.t + x.f('lead'), scStep(r, k - 3) + 12 * kn('lead', 'oct', 0), x.d * 1.6, 0, { kind: hookTone() });
+        /* v1.757 walks with the bass: the next chord's own scale steps (chordStepOff) */
+        leadNote(x.t + x.f('lead'), r + chordStepOff(x.nci, k - 3) + 12 * kn('lead', 'oct', 0), x.d * 1.6, 0, { kind: hookTone() });
       }
       return;
     }

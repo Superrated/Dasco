@@ -2,10 +2,12 @@
    Wim, 2026-12-12: "I want TONIGHT only the new things I need to hear. Call it
    TONIGHT TWO and remove the previous TONIGHT." The first queue's 26 items were
    all rated on v1.750 and their results are exported outside the app, so this
-   queue holds only the unrated items: calibrated drummers, curation and
+   queue holds only the 22 unrated items: calibrated drummers, curation and
    melody-guarantee deal A/Bs, variation levels, the bass batch's world
-   vote / generated approaches / LOOP 8 bar-8 ending, and the arp rebuild's
-   per-world recipes vs the old climb. Same groove every visit,
+   vote / generated approaches / LOOP 8 bar-8 ending, the engine-conflicts
+   fixes, the drum-weights batch's four-floor deals / drummer fills / cabasa,
+   the arp rebuild's per-world recipes vs the old climb, and the Impro-Visor
+   batch's flourish vocabulary. Same groove every visit,
    sides switch live while it plays; one plain question per item; stars advance
    and auto-play the next; results stay in localStorage 'dd_tonight' (the old
    ratings are left stored, just no longer shown), COPY gives plain text to
@@ -21,9 +23,10 @@ const TN_KEY = 'dd_tonight';
    per-world four-floor weights on/off), fill (the drummer's tom fill vs the
    pre-v1.759 roll, live), cabasa (bell hits under the cabasa sound as shaker
    vs cowbell, live), arp (the hook forced to the knob-free algorithmic arp:
-   the world's corpus recipe vs the pre-rebuild defaults, ARP_OLD).
-   seed+pack deal the same groove every visit. Ids are stable: append only,
-   saved ratings survive. */
+   the world's corpus recipe vs the pre-rebuild defaults, ARP_OLD), xform
+   (the transform table's new flourish/ornament vocabulary vs the classics
+   only, live). seed+pack deal the same groove every visit. Ids are stable:
+   append only, saved ratings survive. */
 const TONIGHT = [
   /* Only unrated items live here now; future batches append under the standing rule. */
   {
@@ -243,6 +246,31 @@ const TONIGHT = [
     sides: [true, false],
     seed: 4111,
     pack: 'paris'
+  },
+  /* the Impro-Visor batch (v1.761): the flourish/ornament vocabulary grew (enclosures,
+     passing climbs, triplets, splits, mordents, double graces) behind the XFORM_OFF A/B;
+     runs are forced on the judged parts so a flourish lands inside the preview loop */
+  {
+    id: 'xform-hook',
+    g: 'FLOURISH',
+    t: 'NEW FLOURISHES · HOOK',
+    q: 'The hook ends its phrases with enclosures, passing climbs and split pickups now — musical, or showing off?',
+    kind: 'xform',
+    xf: 'lead',
+    sides: [true, false],
+    seed: 5151,
+    pack: 'italo'
+  },
+  {
+    id: 'xform-band',
+    g: 'FLOURISH',
+    t: 'NEW FLOURISHES · BAND',
+    q: 'Strings pass chromatically, the bass encloses its next root, the guitar triplets — does the band answer better?',
+    kind: 'xform',
+    xf: 'band',
+    sides: [true, false],
+    seed: 5152,
+    pack: 'philly'
   }
 ];
 const TN_SIDE = {
@@ -257,7 +285,8 @@ const TN_SIDE = {
   ffloor: v => (v ? 'WORLD WEIGHTS' : 'OLD DEAL'),
   fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
   cabasa: v => (v ? 'SHAKER' : 'COWBELL'),
-  arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB')
+  arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
+  xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -279,6 +308,7 @@ function tnResetAB() {
   FILL_OLD = false;
   CB_OLD = false;
   ARP_OLD = false;
+  XFORM_OFF = false;
 }
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
@@ -316,6 +346,13 @@ function tnSetup(x) {
     dropCache('perc');
     regen('perc');
   }
+  if (x.kind === 'xform')
+    /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
+       so the vocabulary is actually heard inside the preview loop */
+    ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
+      const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
+      S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
+    });
   S.mode = 'walk';
   S.loop8 = false;
   S.follow = {};
@@ -376,6 +413,9 @@ function tnApply(x, side) {
     CF2_OLD = !v;
     dropCache('bass');
     dropCache('keys');
+  } else if (x.kind === 'xform') {
+    /* the transform pick reads the flag live at every phrase end, so the vocabulary switches on the playing groove */
+    XFORM_OFF = !v;
   }
   dirty();
 }

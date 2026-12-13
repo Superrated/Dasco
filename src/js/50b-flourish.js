@@ -35,14 +35,16 @@ function flBar(x) {
   /* v1.519 SOLO: bar 1 quotes the groove, then the soloist flourishes every bar, bigger at the end */
   if (b && b.solo && pos >= 1 && x.on(b.solo)) {
     if (!FL_PARTS.includes(b.solo)) return; /* drums/keys solo through fills and stabs in the plan */
-    S.flNow = { [b.solo]: pos % 4 };
+    S.flNow = { [b.solo]: XF_CLASSIC[b.solo][pos % 4] }; /* the soloist cycles the classic four */
     S.flSmall = pos < 7;
     return;
   }
   if (pos !== 7 && pos !== 3) return;
   /* the dev FLOURISH review: one part, one kind, every 4 bars ('orn' = only the hook's grace notes and turns) */
   if (S.flForce) {
-    if (S.flForce.k !== 'orn' && x.on(S.flForce.p)) S.flNow = { [S.flForce.p]: S.flForce.k };
+    /* a number names a classic kind (the REVIEW list), a string names a transform directly */
+    if (S.flForce.k !== 'orn' && x.on(S.flForce.p))
+      S.flNow = { [S.flForce.p]: typeof S.flForce.k === 'number' ? XF_CLASSIC[S.flForce.p][S.flForce.k] : S.flForce.k };
     return;
   }
   if (b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime)) return;
@@ -74,7 +76,7 @@ function flBar(x) {
   L.sort(() => frnd() - 0.5).sort((a, c) => flCard(c) - flCard(a));
   if (!end && frnd() < 0.5) return;
   S.flSmall = !end;
-  S.flNow = { [L[0]]: Math.floor(frnd() * 4) };
+  S.flNow = { [L[0]]: xformPick(L[0], x) };
   if (end && S.chordRate !== 2 && !VB && frnd() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
 }
 /* does the flourish own this part on this step (its own notes rest) */
@@ -85,8 +87,16 @@ function flBar(x) {
    the flourish owns only the steps it actually plays; the rest fall through to the
    part's own player. */
 function flEmits(p, bs) {
-  const k = S.flNow[p],
-    from = flFrom(p),
+  let k = S.flNow[p];
+  /* v1.760 union: flNow holds transform NAMES since the Impro-Visor batch; a classic
+     name maps back to its old index for the step map below, a new transform owns the
+     whole slot (its play self-gates per step, as flOwns alone did before this map) */
+  if (typeof k === 'string') {
+    const e = XFORM.find(q => q.part === p && q.name === k);
+    if (!e || e.old < 0) return true;
+    k = e.old;
+  }
+  const from = flFrom(p),
     i = bs - from;
   if (p === 'lead') {
     if (k <= 1) return !(k === 1 && i === 0);
@@ -157,131 +167,423 @@ function flTarget(nci, m) {
   }
   return best;
 }
-function flPlay(p, x) {
-  const k = S.flNow[p],
-    t = x.t + (x.sw || 0),
-    d = x.d,
-    bs = x.bs,
-    i = bs - flFrom(p),
-    span = 16 - flFrom(p);
-  /* the band hit punctuates the turnaround on the and-of-4 (50c-synergy.js): the fill ends just before it */
-  if (!S.flSmall && x.hitNow) return;
-  if (p === 'lead') {
-    /* pickup run: 4 sixteenths (or 3 and a rest) stepping into the next phrase's first chord tone */
-    const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
-      op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 },
-      n = 4 - i;
-    if (k <= 1) {
-      if (k === 1 && i === 0) return;
-      leadNote(t, scStepC(T, k === 0 ? -n : n, x.ci), d * 0.85, false, op);
-    } else if (k === 2) {
+/* the generated approach notes around the chord tone of ci that m is (00-core.js chordApproaches):
+   the scale steps and the chromatic neighbours that walk into it, as absolute pitches near m */
+function flAppr(ci, m) {
+  const A = chordApproaches(ci);
+  if (!A.length) return null;
+  const rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
+    rel = (((m - rp) % 12) + 12) % 12,
+    e = A.find(a => (((a.tone % 12) + 12) % 12) === rel) || A[0];
+  return {
+    target: m,
+    stepHi: m + (e.step[1] - e.tone),
+    stepLo: m + (e.step[0] - e.tone),
+    semiHi: m + (e.semi[1] - e.tone),
+    semiLo: m + (e.semi[0] - e.tone)
+  };
+}
+/* ---------- v1.757 THE TRANSFORM TABLE (the Impro-Visor steal, reimplemented) ----------
+   Every flourish kind is now a named transform in one table, in the shape Impro-Visor's
+   transforms use: {name, type (embellishment | motif), part, old (the classic kind index it
+   ports, -1 when new), w (weight in the pick), guard (a context test, or null), play}.
+   The four classics per part are ported behaviour-first (old 0-3, weight 1 each, no pick
+   guard); the new vocabulary the format makes cheap stands behind them at lower weights:
+   enclosure (around the target, from the generated approach lists), passing (a chromatic
+   climb into the target), triplet (an arpeggio in triplets), split (the run compressed
+   into the last beat). Transforms only ever play inside a flourish slot (flBar decides
+   where those are, with all its restraint rules) and never touch a written note.
+   TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = only the classics can be
+   picked, the exact pre-v1.757 vocabulary. */
+let XFORM_OFF = false;
+const XFORM = [
+  /* HOOK classics */
+  {
+    name: 'pickup-up', type: 'motif', part: 'lead', old: 0, w: 1, guard: null,
+    play(p, x) {
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+        T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+      leadNote(t, scStepC(T, -(4 - i), x.ci), d * 0.85, false, op);
+    }
+  },
+  {
+    name: 'pickup-down', type: 'motif', part: 'lead', old: 1, w: 1, guard: null,
+    play(p, x) {
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p);
+      if (i === 0) return;
+      const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+      leadNote(t, scStepC(T, 4 - i, x.ci), d * 0.85, false, op);
+    }
+  },
+  {
+    name: 'grace', type: 'embellishment', part: 'lead', old: 2, w: 1, guard: null,
+    play(p, x) {
+      if (x.bs !== 14) return;
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+        T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
       /* grace notes: two quick 32nds from below on the last 8th, into the next phrase */
-      if (bs === 14)
-        [-2, -1].forEach((s, j) =>
-          leadNote(t + j * d * 0.5, scStepC(T, s, x.ci), d * 0.45, false, { ...op, vel: 0.8 })
-        );
-    } else if (bs === 12 || bs === 14)
-      leadNote(t, flSafe(T, x.ci) - (bs === 12 ? 12 : 0), d * 1.7, bs === 14, op); /* octave leap: low, then up */
-  } else if (p === 'hstr') {
-    /* the run starts from a note of the scale (a chord tone outside the scale made the run sound off key) */
-    const T0 = flTarget(x.nci, 74),
-      T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
-    if (k === 0) {
+      [-2, -1].forEach((s, j) => leadNote(t + j * d * 0.5, scStepC(T, s, x.ci), d * 0.45, false, { ...op, vel: 0.8 }));
+    }
+  },
+  {
+    name: 'leap', type: 'motif', part: 'lead', old: 3, w: 1, guard: null,
+    play(p, x) {
+      if (x.bs !== 12 && x.bs !== 14) return;
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+        T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+      /* octave leap: low, then up */
+      leadNote(t, flSafe(T, x.ci) - (x.bs === 12 ? 12 : 0), d * 1.7, x.bs === 14, op);
+    }
+  },
+  /* HOOK new vocabulary */
+  {
+    name: 'enclosure', type: 'motif', part: 'lead', old: -1, w: 0.6, guard: x => !!CH[x.nci],
+    play(p, x) {
+      /* around the target before it lands: a scale step above, the chromatic note below
+         (both from the generated approach list of the next chord), then the target early */
+      const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+        T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.85, orn: 1 },
+        A = flAppr(x.nci, T);
+      if (!A) return;
+      if (bs === 13) leadNote(t, A.stepHi, d * 0.85, false, op);
+      else if (bs === 14) leadNote(t, flSafe(A.semiLo, x.ci), d * 0.85, false, op);
+      else if (bs === 15) leadNote(t, T, d * 0.9, false, { ...op, vel: 0.95 });
+    }
+  },
+  {
+    name: 'passing', type: 'motif', part: 'lead', old: -1, w: 0.5, guard: x => !!CH[x.nci],
+    play(p, x) {
+      /* a chromatic climb into the target, a semitone a step (the bass's chromatic
+         approach, stretched over the whole slot) */
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p), span = 16 - flFrom(p),
+        T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.85 + 0.05 * i, orn: 1 };
+      leadNote(t, T - (span - i), d * 0.85, false, op);
+    }
+  },
+  {
+    name: 'triplet', type: 'motif', part: 'lead', old: -1, w: 0.5, guard: x => !!CH[x.nci],
+    play(p, x) {
+      /* the next chord arpeggiated in triplets over the last beat, climbing to its top */
+      const t = x.t + (x.sw || 0), d = x.d, bs = x.bs;
+      if (bs !== 14 && bs !== 15) return;
+      const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.85, orn: 1 },
+        j0 = (bs - 14) * 3;
+      [0, 1, 2].forEach(j =>
+        leadNote(t + (j * d) / 3, flSafe(chordTone(x.nci, j0 + j - 2, T), x.ci), d * 0.3, false, {
+          ...op,
+          vel: 0.8 + 0.03 * (j0 + j)
+        })
+      );
+    }
+  },
+  {
+    name: 'split', type: 'motif', part: 'lead', old: -1, w: 0.5, guard: x => !!CH[x.nci],
+    play(p, x) {
+      /* split-half: the first half of the slot rests, the pickup run is compressed
+         into the last beat at double speed */
+      const t = x.t + (x.sw || 0), d = x.d, bs = x.bs;
+      if (bs < 14) return;
+      const T = flTarget(x.nci, M.lastLead || leadBase() + 12),
+        op = { kind: hookTone(), nodbl: 1, vel: 0.9, orn: 1 },
+        j0 = (bs - 14) * 2;
+      [0, 1].forEach(j => leadNote(t + j * d * 0.5, scStepC(T, j0 + j - 4, x.ci), d * 0.4, false, op));
+    }
+  },
+  /* STRINGS classics */
+  {
+    name: 'run-up', type: 'motif', part: 'hstr', old: 0, w: 1, guard: null,
+    play(p, x) {
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p), span = 16 - flFrom(p),
+        T0 = flTarget(x.nci, 74),
+        T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
       /* scale run up over the last beats into the next chord */
       hsNote(t, scStepC(T, i - span, x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
-    } else if (k === 2) {
-      /* fall-off: a high note that falls away, on the last beat */
-      if (bs === 12) pullDown(t, x.ci);
-    } else if (k === 3) {
-      /* tremolo swell: the next chord's top note in 32nds, growing into the bar line */
-      if (bs >= 12) [0, 0.5].forEach(h => hsNote(t + h * d, flSafe(T, x.ci), d * 0.45, 0, 0.4 + 0.12 * (bs - 12)));
-    } else {
+    }
+  },
+  {
+    name: 'gliss', type: 'motif', part: 'hstr', old: 1, w: 1, guard: null,
+    play(p, x) {
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p);
       /* glissando: two 32nds per step over the next chord's tones, falling from high */
       [0, 0.5].forEach((h, j) => hsNote(t + h * d, flSafe(chordTone(x.nci, 11 - (i * 2 + j) % 12, 62), x.ci), d * 0.6, 0, 0.75));
     }
-  } else if (p === 'keys') {
-    if (k === 0) {
-      /* gospel run: six notes climbing to the next chord's top */
-      /* the run stays under the hook's middle note, like the chords do (when there is a hook) */
-      const hm = x.on('lead') ? hookMid() : null,
-        T = flTarget(x.nci, hm != null ? Math.min(76, hm - 2) : 76);
-      keysNote(t, [scStepC(T, i - 6, x.ci)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
-    } else if (bs === 12) {
-      /* rolled chord: the next chord, one note after the other, 25 ms apart, from the bottom */
-      const V = chordNotes(x.nci, 55);
-      V.forEach((m, j) => keysNote(t + j * 0.025, [m], d * 3.6, { vel: 0.07, stab: true }));
+  },
+  {
+    name: 'fall', type: 'embellishment', part: 'hstr', old: 2, w: 1, guard: null,
+    play(p, x) {
+      /* fall-off: a high note that falls away, on the last beat */
+      if (x.bs === 12) pullDown(x.t + (x.sw || 0), x.ci);
     }
-  } else if (p === 'bass') {
-    const R = bassRoot(x.ci),
-      N = bassRoot(x.nci);
-    /* in 8ths over beats 3 and 4, so you hear it: the walk-up (root, then three steps up into the next root) or the octave bounce */
-    const o = 12 * kn('bass', 'oct', 0);
-    if (k === 2) {
+  },
+  {
+    name: 'tremolo', type: 'motif', part: 'hstr', old: 3, w: 1, guard: null,
+    play(p, x) {
+      const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+        T0 = flTarget(x.nci, 74),
+        T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
+      /* tremolo swell: the next chord's top note in 32nds, growing into the bar line */
+      if (bs >= 12) [0, 0.5].forEach(h => hsNote(t + h * d, flSafe(T, x.ci), d * 0.45, 0, 0.4 + 0.12 * (bs - 12)));
+    }
+  },
+  /* STRINGS new vocabulary */
+  {
+    name: 'passing', type: 'motif', part: 'hstr', old: -1, w: 0.6, guard: x => !!CH[x.nci],
+    play(p, x) {
+      /* a chromatic riser into the next chord's top note, kept off the sounding chord by flSafe */
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p), span = 16 - flFrom(p),
+        T0 = flTarget(x.nci, 74),
+        T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
+      hsNote(t, flSafe(T - (span - i), x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
+    }
+  },
+  /* BASS classics */
+  {
+    name: 'walk-up', type: 'motif', part: 'bass', old: 0, w: 1, guard: null,
+    play(p, x) {
+      const i = x.bs - flFrom(p);
+      if (i % 2) return;
+      const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2,
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0),
+        m = j === 0 ? R : scStepC(N, j - span / 2, x.ci);
+      bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1 });
+    }
+  },
+  {
+    name: 'octave-bounce', type: 'motif', part: 'bass', old: 1, w: 1, guard: null,
+    play(p, x) {
+      const i = x.bs - flFrom(p);
+      if (i % 2) return;
+      const t = x.t + (x.sw || 0), d = x.d, j = i / 2,
+        R = bassRoot(x.ci), o = 12 * kn('bass', 'oct', 0);
+      bassNote(t + x.f('bass'), (j % 2 ? R + 12 : R) + o, d * 1.6, { len: 2, v: 1 });
+    }
+  },
+  {
+    name: 'chrom-approach', type: 'motif', part: 'bass', old: 2, w: 1, guard: null,
+    play(p, x) {
       /* chromatic approach: the root, then three 16ths climbing a half step at a time into the next root */
+      const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0);
       if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
       else if (bs >= 13) bassNote(t + x.f('bass'), N - (16 - bs) + o, d * 0.9, { len: 1, v: 0.95 });
-      return;
     }
-    if (k === 3) {
+  },
+  {
+    name: 'octave-drop', type: 'motif', part: 'bass', old: 3, w: 1, guard: null,
+    play(p, x) {
       /* octave drop: the octave up, then down the scale in 8ths into the next root */
+      const i = x.bs - flFrom(p);
       if (i % 2) return;
-      const j = i / 2,
-        steps = span / 2;
+      const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2, steps = span / 2,
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0);
       bassNote(t + x.f('bass'), (j === 0 ? R + 12 : scStepC(N, steps - j, x.ci)) + o, d * 1.6, { len: 2, v: 1 });
-      return;
     }
-    if (i % 2) return;
-    const j = i / 2;
-    let m;
-    if (k === 0) m = j === 0 ? R : scStepC(N, j - span / 2, x.ci);
-    else m = j % 2 ? R + 12 : R;
-    bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1 });
-  } else if (p === 'chank') {
-    if (k === 2) {
-      /* scratch run: muted 16ths, the and-of-4 accented */
-      chankHit(t, gtrVoicing(x.ci), 'm', i % 2 === 1, bs === 14 ? 1 : 0.7);
-      return;
+  },
+  /* BASS new vocabulary */
+  {
+    name: 'enclosure', type: 'motif', part: 'bass', old: -1, w: 0.6,
+    guard: x => !!CH[x.ci] && !!CH[x.nci],
+    play(p, x) {
+      /* the anchor root, then around the next root from the generated approach list:
+         the scale step above, the chromatic note below, the root itself a step early */
+      const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0),
+        A = chordApproaches(x.nci)[0];
+      if (!A) return;
+      if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
+      else if (bs === 13) bassNote(t + x.f('bass'), N + A.step[1] + o, d * 0.9, { len: 1, v: 0.95 });
+      else if (bs === 14) bassNote(t + x.f('bass'), N + A.semi[0] + o, d * 0.9, { len: 1, v: 0.95 });
+      else if (bs === 15) bassNote(t + x.f('bass'), N + o, d * 0.9, { len: 1, v: 1 });
     }
-    if (k === 3) {
-      /* double-stop slide: the next chord's third and fifth, sliding up a whole step into place on the and-of-4 */
-      if (bs === 14)
-        chankHit(
-          t,
-          [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)].map(m => m - 2),
-          'n',
-          false,
-          1,
-          d * 0.8
-        );
-      if (bs === 15) chankHit(t, [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)], 'n', false, 1, d * 1.4);
-      return;
-    }
-    if (k === 0) {
+  },
+  /* GUITAR classics */
+  {
+    name: 'slide', type: 'motif', part: 'chank', old: 0, w: 1, guard: null,
+    play(p, x) {
       /* chord slide: the next chord a semitone below on the "and" of beat 4, then into it on the bar line (the bar plays it) */
-      /* one slide only (two hits felt too busy), louder */
-      if (bs === 14) chankHit(t, chordNotes(x.nci, 60).map(m => m - 1), 'R', false, 1, d * 1.8);
-    } else {
+      if (x.bs === 14) chankHit(x.t + (x.sw || 0), chordNotes(x.nci, 60).map(m => m - 1), 'R', false, 1, x.d * 1.8);
+    }
+  },
+  {
+    name: 'hammer', type: 'motif', part: 'chank', old: 1, w: 1, guard: null,
+    play(p, x) {
       /* hammer-on lick in 8ths over beats 3 and 4: the third, a step up, back, and the fifth, louder */
+      const i = x.bs - flFrom(p);
       if (i % 2) return;
-      const r = chordTone(x.ci, 1, 64),
+      const t = x.t + (x.sw || 0), span = 16 - flFrom(p),
+        r = chordTone(x.ci, 1, 64),
         L = [r, scStepC(r, 1, x.ci), r, chordTone(x.ci, 2, 64)];
       chankHit(t, [L[(i / 2 + (4 - span / 2)) % 4]], 'n', i === 2, 1);
     }
+  },
+  {
+    name: 'scratch', type: 'embellishment', part: 'chank', old: 2, w: 1, guard: null,
+    play(p, x) {
+      /* scratch run: muted 16ths, the and-of-4 accented */
+      chankHit(x.t + (x.sw || 0), gtrVoicing(x.ci), 'm', (x.bs - flFrom(p)) % 2 === 1, x.bs === 14 ? 1 : 0.7);
+    }
+  },
+  {
+    name: 'dbl-slide', type: 'motif', part: 'chank', old: 3, w: 1, guard: null,
+    play(p, x) {
+      /* double-stop slide: the next chord's third and fifth, sliding up a whole step into place on the and-of-4 */
+      const t = x.t + (x.sw || 0), d = x.d;
+      if (x.bs === 14)
+        chankHit(t, [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)].map(m => m - 2), 'n', false, 1, d * 0.8);
+      if (x.bs === 15) chankHit(t, [chordTone(x.nci, 1, 64), chordTone(x.nci, 2, 64)], 'n', false, 1, d * 1.4);
+    }
+  },
+  /* GUITAR new vocabulary */
+  {
+    name: 'triplet', type: 'motif', part: 'chank', old: -1, w: 0.4, guard: x => !!CH[x.nci],
+    play(p, x) {
+      /* the next chord arpeggiated in triplets over the last beat, up and back down */
+      const t = x.t + (x.sw || 0), d = x.d, bs = x.bs;
+      if (bs !== 14 && bs !== 15) return;
+      const V = chordNotes(x.nci, 60),
+        seq = [0, 1, 2, 3, 2, 1],
+        j0 = (bs - 14) * 3;
+      [0, 1, 2].forEach(j =>
+        chankHit(t + (j * d) / 3, [V[Math.min(seq[j0 + j], V.length - 1)]], 'n', j0 + j === 3, 0.9, d * 0.3)
+      );
+    }
+  },
+  /* KEYS classics (not in FL_PARTS: reached only when a plan or the dev review names them) */
+  {
+    name: 'gospel-run', type: 'motif', part: 'keys', old: 0, w: 1, guard: null,
+    play(p, x) {
+      /* gospel run: six notes climbing to the next chord's top, under the hook's middle note */
+      const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p),
+        hm = x.on('lead') ? hookMid() : null,
+        T = flTarget(x.nci, hm != null ? Math.min(76, hm - 2) : 76);
+      keysNote(t, [scStepC(T, i - 6, x.ci)], d * 0.9, { vel: 0.06 + 0.004 * i, stab: true });
+    }
+  },
+  {
+    name: 'rolled', type: 'motif', part: 'keys', old: 1, w: 1, guard: null,
+    play(p, x) {
+      /* rolled chord: the next chord, one note after the other, 25 ms apart, from the bottom */
+      if (x.bs !== 12) return;
+      const t = x.t + (x.sw || 0), d = x.d,
+        V = chordNotes(x.nci, 55);
+      V.forEach((m, j) => keysNote(t + j * 0.025, [m], d * 3.6, { vel: 0.07, stab: true }));
+    }
   }
+];
+/* the classic kind names per part, in the old index order (the solo cycle, the REVIEW list) */
+const XF_CLASSIC = {};
+XFORM.forEach(e => {
+  if (e.old >= 0) (XF_CLASSIC[e.part] = XF_CLASSIC[e.part] || [])[e.old] = e.name;
+});
+/* one weighted draw over the part's transforms whose guard passes (the classics always pass);
+   with XFORM_OFF the pool is the four classics at weight 1, which is the old uniform pick */
+function xformPick(p, x) {
+  const pool = XFORM.filter(e => e.part === p && (!XFORM_OFF || e.old >= 0) && (!e.guard || e.guard(x)));
+  let tot = 0;
+  pool.forEach(e => (tot += e.w));
+  let r = Math.random() * tot;
+  for (const e of pool) {
+    r -= e.w;
+    if (r < 0) return e.name;
+  }
+  return pool[pool.length - 1].name;
 }
-/* HOOK ORNAMENTS on a "runs" hook card: a long note now and then gets a grace note from below, or a quick turn (note, step above, note).
-   leadNote asks this first; it returns true when it played the note itself (every note it plays is marked orn, so it never ornaments twice) */
+function flPlay(p, x) {
+  const e = XFORM.find(q => q.part === p && q.name === S.flNow[p]);
+  if (!e) return;
+  /* the band hit punctuates the turnaround on the and-of-4 (50c-synergy.js): the fill ends just before it */
+  if (!S.flSmall && x.hitNow) return;
+  e.play(p, x);
+}
+/* HOOK ORNAMENTS on a "runs" hook card, also transforms (embellishments in the same table
+   shape): the two classics — a grace note from below, a quick turn (note, step above, note) —
+   plus the new vocabulary: a mordent (the step above first, very short, then the note), a
+   double grace (two steps up from below) and an enclosure (a step above, the chromatic note
+   below from the generated approach list, then the note). A guard is a time check: the
+   ornament needs room before the note. A picked ornament whose guard fails falls back to
+   the classics, grace first — exactly what the old 50/50 roll did when the grace had no room.
+   ORN_KIND names the last ornament that fired, for the dev tools. */
+let ORN_KIND = null;
+const ORN = [
+  {
+    name: 'grace', type: 'embellishment', old: 0, w: 1,
+    guard: t => t - sd() * 0.5 > ctx.currentTime + 0.01,
+    play(t, m, len, op, o) {
+      const d = sd();
+      leadNote(t - d * 0.5, scStepC(m, -1, S.ciNow), d * 0.45, false, o);
+      leadNote(t, m, len, true, { ...op, orn: 1 });
+    }
+  },
+  {
+    name: 'turn', type: 'embellishment', old: 1, w: 1, guard: null,
+    play(t, m, len, op, o) {
+      const d = sd();
+      leadNote(t, m, d * 0.5, false, { ...op, orn: 1 });
+      leadNote(t + d * 0.5, scStepC(m, 1, S.ciNow), d * 0.45, true, o);
+      leadNote(t + d, m, len - d, true, { ...op, orn: 1, nodbl: 1 });
+    }
+  },
+  {
+    name: 'mordent', type: 'embellishment', old: -1, w: 0.6, guard: null,
+    play(t, m, len, op, o) {
+      const d = sd();
+      leadNote(t, scStepC(m, 1, S.ciNow), d * 0.45, false, o);
+      leadNote(t + d * 0.5, m, len - d * 0.5, true, { ...op, orn: 1 });
+    }
+  },
+  {
+    name: 'grace2', type: 'embellishment', old: -1, w: 0.5,
+    guard: t => t - sd() > ctx.currentTime + 0.01,
+    play(t, m, len, op, o) {
+      const d = sd();
+      leadNote(t - d, scStepC(m, -2, S.ciNow), d * 0.45, false, o);
+      leadNote(t - d * 0.5, scStepC(m, -1, S.ciNow), d * 0.45, false, o);
+      leadNote(t, m, len, true, { ...op, orn: 1 });
+    }
+  },
+  {
+    name: 'enclosure', type: 'embellishment', old: -1, w: 0.5,
+    guard: t => t - sd() > ctx.currentTime + 0.01,
+    play(t, m, len, op, o) {
+      const d = sd(),
+        A = flAppr(S.ciNow, m),
+        hi = A ? A.stepHi : scStepC(m, 1, S.ciNow),
+        lo = A ? flSafe(A.semiLo, S.ciNow) : m - 1;
+      leadNote(t - d, hi, d * 0.45, false, o);
+      leadNote(t - d * 0.5, lo, d * 0.45, false, o);
+      leadNote(t, m, len, true, { ...op, orn: 1 });
+    }
+  }
+];
+/* leadNote asks this first; it returns true when it played the note itself (every note it
+   plays is marked orn, so it never ornaments twice). One weighted draw picks the ornament;
+   with XFORM_OFF the pool is the two classics at weight 1, the old 50/50 roll. */
 function flOrnament(t, m, len, slide, op) {
   const d = sd();
   if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
-  const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 };
-  if (Math.random() < 0.5 && t - d * 0.5 > ctx.currentTime + 0.01) {
-    leadNote(t - d * 0.5, scStepC(m, -1, S.ciNow), d * 0.45, false, o);
-    leadNote(t, m, len, true, { ...op, orn: 1 });
-    return true;
+  const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 },
+    pool = ORN.filter(e => !XFORM_OFF || e.old >= 0);
+  let tot = 0;
+  pool.forEach(e => (tot += e.w));
+  let r = Math.random() * tot,
+    pick = pool[pool.length - 1];
+  for (const e of pool) {
+    r -= e.w;
+    if (r < 0) {
+      pick = e;
+      break;
+    }
   }
-  leadNote(t, m, d * 0.5, false, { ...op, orn: 1 });
-  leadNote(t + d * 0.5, scStepC(m, 1, S.ciNow), d * 0.45, true, o);
-  leadNote(t + d, m, len - d, true, { ...op, orn: 1, nodbl: 1 });
+  if (pick.guard && !pick.guard(t))
+    pick = pool.find(e => e.name === 'grace' && !e.guard(t)) || pool.find(e => e.name === 'turn');
+  ORN_KIND = pick.name;
+  pick.play(t, m, len, op, o);
   return true;
 }

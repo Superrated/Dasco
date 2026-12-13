@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.760';
+const VERSION = '1.761';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -194,6 +194,28 @@ function chordScale(ci) {
   return [0, 2, 4, 5, 7, 9, 10]; /* dominant: mixolydian */
 }
 const chordPcs = ci => [...new Set((CH[ci].t.concat(CH[ci].v)).map(q => (CH[ci].off + q) % 12))];
+/* v1.757 APPROACH LISTS, generated (Impro-Visor's vocab carries a hand-written approach list per chord
+   tone; Dasco derives its own from CH, so it is right for every chord type — the appended 15-18 and the
+   passing slot included — in every scale applyScale builds). One entry per chord tone (CH[ci].t order),
+   offsets in semitones from the chord root: semi = the chromatic neighbours (tone -1 / +1), step = the
+   nearest tones of the chord's own scale (chordScale) below / above, wrapping over the octave. */
+function chordApproaches(ci) {
+  const C = CH[ci];
+  if (!C) return [];
+  const sc = chordScale(ci),
+    ext = [...sc.map(s => s - 24), ...sc.map(s => s - 12), ...sc, ...sc.map(s => s + 12), ...sc.map(s => s + 24)];
+  return C.t.map(tv => {
+    const i = ext.indexOf(tv, sc.length * 2);
+    return { tone: tv, semi: [tv - 1, tv + 1], step: i > 0 ? [ext[i - 1], ext[i + 1]] : [tv - 2, tv + 2] };
+  });
+}
+/* n scale steps from a chord's root in the chord's own scale, as a semitone offset (the turnaround walk) */
+function chordStepOff(ci, n) {
+  if (!n || !CH[ci]) return 0;
+  const sc = chordScale(ci),
+    ext = [...sc.map(s => s - 24), ...sc.map(s => s - 12), ...sc, ...sc.map(s => s + 12), ...sc.map(s => s + 24)];
+  return ext[ext.indexOf(0, sc.length * 2) + n];
+}
 function chordOutside(ci) {
   const sc = (SCALES[S.scale] || SCALES.aeolian).s;
   return chordPcs(ci).filter(pc => !sc.includes(pc)).length;

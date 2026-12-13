@@ -454,6 +454,42 @@ function fitCycle() {
 /* GROWN: motif / rest-or-sparse / motif / bar-4 answer, onsets from bass accents,
    chord tones strong, chord-scale passing weak, corpus contour with spice
    (inner-16th pushes and leaps, grid near 84% not 100%). */
+/* v1.757 GROWN GRAMMAR KNOBS (the Impro-Visor steal, reimplemented): the line and arp
+   generators used to scatter their probabilities and weights through the scoring code;
+   they are named here, in one place, in Impro-Visor's grammar-parameter shape. The values
+   are the ones the code already used, so a grown line deals exactly as before: ctW/colW
+   the strong-step bonus for a chord tone / penalty for the 7th (a colour tone) on a strong
+   step; scaleW 0 — on weak steps scale tones earn no bonus, they win on distance and
+   interval alone; leapP/leapW — a step is a leap step with this chance, and a leap of
+   leapLo..maxInt earns this; restP the chance bar 2 rests; maxInt/wideW the interval
+   ceiling and what lies past it; ivW the interval weights, whose ivW[0] is the repeat
+   weight: +1.4 — where Impro-Visor's avoid-repeats switch says no, the motif grammar
+   says yes. arpRest/arpDrop are the arp flavour's bar-rest and step-dropout chances
+   (F = the full 16th worlds). */
+const GROWN_G = {
+  ctW: 1.2,
+  colW: -1.2,
+  scaleW: 0,
+  distW: 0.6,
+  jitW: 1.6,
+  rubW: 8,
+  ivW: { 0: 1.4, 1: 0.5, 2: 1.4, 3: 1.3, 4: 1, 5: 1.6, 7: 1.9, 9: 1.2, 12: 2 },
+  leapP: 0.2,
+  leapW: 3,
+  leapLo: 5,
+  maxInt: 12,
+  wideW: -2,
+  restP: 0.55,
+  withBass: 1,
+  agBass: -0.5,
+  cadW: 4,
+  cadOffW: -2,
+  cadDownW: 1,
+  arpRestF: 0.35,
+  arpRest: 0.6,
+  arpDropF: 0.18,
+  arpDrop: 0.3
+};
 /* GROWN arp flavour: straight worlds get the record gesture (8ths, up-down,
    holes, rest bar); italo/cosmic/house get fuller 16th texture with
    converge/diverge spice. Flavour 2 is the down-up answer shape. */
@@ -468,7 +504,7 @@ function grownArpEv(r, flav) {
     target = Math.max(70, Math.min(82, (sm ?? 76) + 3)),
     ev = [];
   for (let b = 0; b < 4; b++) {
-    if (b === 1 && r() < (full ? 0.35 : 0.6))
+    if (b === 1 && r() < (full ? GROWN_G.arpRestF : GROWN_G.arpRest))
       continue; /* rest bar (v1.751: oftener — Wim's ear: GROWN was way too busy) */
     const ci = hookCi(b),
       { chord } = hookChordPcs(ci),
@@ -494,8 +530,8 @@ function grownArpEv(r, flav) {
                   : [0, 2, 4, 6, 4, 2],
       steps =
         full && wk !== 'italo'
-          ? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > 0.18)
-          : [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > 0.3);
+          ? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > GROWN_G.arpDropF)
+          : [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > GROWN_G.arpDrop);
     if (!steps.includes(b * 16)) steps.unshift(b * 16);
     steps.slice(0, full && wk !== 'italo' ? 9 : wk === 'italo' ? 8 : 5).forEach((s, i) => {
       let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
@@ -564,7 +600,7 @@ function grownEv(r, flav) {
      (records: lead 2.26/bar, 54% rest bars), so the line flavour now grows 3-4 note motifs,
      rests bar 2 more than half the time, and answers with 2: 8-12 notes over the 4 bars */
   const motif = pickSteps(0, r() < 0.5 ? 3 : 4),
-    plan = [motif, r() < 0.55 ? [] : pickSteps(1, r() < 0.5 ? 1 : 2), pickSteps(2, 0, motif), pickSteps(3, 2)];
+    plan = [motif, r() < GROWN_G.restP ? [] : pickSteps(1, r() < 0.5 ? 1 : 2), pickSteps(2, 0, motif), pickSteps(3, 2)];
   if (r() < 0.35 && plan[2].length > 2) {
     const k = 1 + Math.floor(r() * (plan[2].length - 1));
     plan[2][k] = Math.min(47, plan[2][k] + (r() < 0.5 ? 1 : -1));
@@ -582,27 +618,32 @@ function grownEv(r, flav) {
       last = i === steps.length - 1;
     let best = null,
       bs = -1e9;
-    const leapNow = prev != null && r() < 0.2;
+    const leapNow = prev != null && r() < GROWN_G.leapP;
     for (let m = 62; m <= 88; m++) {
       if (!pool.has(((m % 12) + 12) % 12)) continue;
-      let sc = -Math.abs(m - target) * 0.6 + r() * 1.6;
+      let sc = -Math.abs(m - target) * GROWN_G.distW + r() * GROWN_G.jitW;
       const pc = ((m % 12) + 12) % 12;
-      if (strong) sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc) ? 1.2 : pc === (root + 10) % 12 ? -1.2 : 0;
-      if (hookRubAt(m, s, 2, others)) sc -= 8;
+      if (strong)
+        sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc)
+          ? GROWN_G.ctW
+          : pc === (root + 10) % 12
+            ? GROWN_G.colW
+            : 0;
+      if (hookRubAt(m, s, 2, others)) sc -= GROWN_G.rubW;
       if (prev != null) {
         const iv = Math.abs(m - prev);
-        sc += { 0: 1.4, 1: 0.5, 2: 1.4, 3: 1.3, 4: 1, 5: 1.6, 7: 1.9, 9: 1.2, 12: 2 }[iv] ?? (iv > 12 ? -2 : 0);
-        if (leapNow && iv >= 5 && iv <= 12) sc += 3; /* spice: leap ~17% on records */
+        sc += GROWN_G.ivW[iv] ?? (iv > GROWN_G.maxInt ? GROWN_G.wideW : 0);
+        if (leapNow && iv >= GROWN_G.leapLo && iv <= GROWN_G.maxInt) sc += GROWN_G.leapW; /* spice: leap ~17% on records */
         const bl = Object.keys(bassAt)
           .map(Number)
           .filter(x => x <= s)
           .slice(-2);
         if (bl.length === 2 && bassAt[bl[1]] !== bassAt[bl[0]] && m !== prev)
-          sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? 1 : -0.5;
+          sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? GROWN_G.withBass : GROWN_G.agBass;
       }
       if (last) {
-        sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? 4 : -2; /* cadence root/5 */
-        if (prev != null && m < prev) sc += 1;
+        sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12) ? GROWN_G.cadW : GROWN_G.cadOffW; /* cadence root/5 */
+        if (prev != null && m < prev) sc += GROWN_G.cadDownW;
       }
       if (sc > bs) {
         bs = sc;

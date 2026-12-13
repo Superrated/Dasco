@@ -1223,23 +1223,23 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT TWO (dev): only the 20 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
-    engine conflicts x2, drum-weights x5, arp x3), every side sets up and applies, each A/B flag flips
-    and resets, the old pocket really changes the hat timing, a star saves + advances + auto-plays,
-    resume lands on the first unrated, COPY text is headed TONIGHT TWO, leaving puts the groove back,
-    fits 390+360."""
+    """TONIGHT TWO (dev): only the 22 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
+    engine fixes x2, drum-weights x5, arp x3, flourish vocabulary x2), every side sets up and applies,
+    each A/B flag flips and resets, the old pocket really changes the hat timing, a star saves +
+    advances + auto-plays, resume lands on the first unrated, COPY text is headed TONIGHT TWO,
+    leaving puts the groove back, fits 390+360."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF});
       /* the 26 ratings from the first TONIGHT stay in storage, but none is shown or copied;
          a rating on the first TONIGHT TWO item makes resume start at the second item. */
       localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'},
         'drums-disco':{st:4,c:'first new',side:'CALIBRATED'}}));
       tonightSheet();await w(150);
       const o={oldResume:TN.i,oldText:tnText(),oldStored:tnLoad()['fit-gentle-1'],title:document.querySelector('.tnbox h2').textContent};
-      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/20 rated';
+      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/22 rated';
       closeSheet();await w(100);
       localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
       o.n=TONIGHT.length;o.ids=TONIGHT.map(x=>x.id);o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
@@ -1272,8 +1272,9 @@ async def tonight_listening_queue(b, url):
                 'levels-verse', 'levels-peak', 'wgate-philly', 'appr-bass', 'bar8-ending',
                 'cf2-follow-off', 'cf2-bass-ends',
                 'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
-                'arp-italo', 'arp-munich', 'arp-paris']
-    check(r['n'] == 20 and r['ids'] == want_ids and len(set(r['ids'])) == 20, f"queue: {r['n']} {r['ids']}")
+                'arp-italo', 'arp-munich', 'arp-paris',
+                'xform-hook', 'xform-band']
+    check(r['n'] == 22 and r['ids'] == want_ids and len(set(r['ids'])) == 22, f"queue: {r['n']} {r['ids']}")
     check(r['title'] == '🌙 TONIGHT TWO' and r['headerOk'], f"title/header: {r['title']} {r['oldText'][:60]}")
     check(r['oldResume'] == 1 and r['oldStored']['c'] == 'old rating', 'stored old ratings stay, resume uses only the new queue')
     check('fit-gentle-1' not in r['oldText'] and 'old rating' not in r['oldText'], 'rated history is not shown or copied')
@@ -1298,12 +1299,14 @@ async def tonight_listening_queue(b, url):
     check(a['cabasa-shaker:0']['percSnd'] == 'cabasa' and a['cabasa-shaker:0']['percCb'] > 0, f"cabasa item plays bell hits under the cabasa sound: {a}")
     for it in ('arp-italo', 'arp-munich', 'arp-paris'):
         check(a[it + ':0']['arp'] is False and a[it + ':1']['arp'] is True, f"arp flag {it}: {a}")
+    check(a['xform-hook:0']['xf'] is False and a['xform-hook:1']['xf'] is True, f"flourish vocabulary flag: {a}")
+    check(a['xform-band:0']['xf'] is False and a['xform-band:1']['xf'] is True, f"band flourish flag: {a}")
     check(all(not any(v.values()) for k, v in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/20 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/22 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
@@ -1312,10 +1315,10 @@ async def tonight_listening_queue(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=19;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=21;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '20 / 20' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '22 / 22' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1447,6 +1450,72 @@ async def arp_rebuild_follows_the_corpus(b, url):
     check(r['knobOrd'] == 'down', f"knob wins over world: {r['knobOrd']}")
     check(r['presetOrd'] == [2, 2, 2], f"presets retuned off pure up: {r['presetOrd']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def improvisor_transforms_and_approaches(b, url):
+    """v1.757 IMPRO-VISOR MACHINERY: every transform and ornament entry carries a guard field, a
+    positive weight and a play function, and the classics cover the old kind indices; the seeded
+    pick survey reaches every entry of every part, and with XFORM_OFF only the classics can be
+    picked (the old vocabulary, kept reachable for the TONIGHT A/B); chordApproaches exists for
+    every CH entry in every scale (semitones a half step from the tone, scale steps inside the
+    chord's own scale, wrapped), an enclosure around a root lands on a chord tone, ornaments
+    fire with table names (classics only when off), and every new transform, forced by name,
+    plays notes in its slot."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{let sd0=4241;const PRNG=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const o={table:[],appr:[],classics:{}};
+      for(const e of XFORM)o.table.push([e.name,typeof e.play==='function',typeof e.w==='number'&&e.w>0,'guard' in e]);
+      for(const e of ORN)o.table.push(['orn:'+e.name,typeof e.play==='function',typeof e.w==='number'&&e.w>0,'guard' in e]);
+      for(const p in XF_CLASSIC)o.classics[p]=XF_CLASSIC[p].filter(Boolean).length;
+      o.allNames=XFORM.map(e=>e.part+':'+e.name);o.classicNames=XFORM.filter(e=>e.old>=0).map(e=>e.part+':'+e.name);
+      o.ornNames=ORN.map(e=>e.name);
+      for(const scn of ['aeolian','dorian','ionian']){S.scale=scn;applyScale();
+        for(let ci=0;ci<CH.length;ci++){const A=chordApproaches(ci),sc=chordScale(ci);let ok=A.length===CH[ci].t.length;
+          A.forEach(a=>{if(a.semi[0]!==a.tone-1||a.semi[1]!==a.tone+1)ok=false;
+            if(!sc.includes(((a.step[0]%12)+12)%12)||!sc.includes(((a.step[1]%12)+12)%12))ok=false;
+            if(!(a.step[0]<a.tone&&a.tone<a.step[1]))ok=false});
+          const R=bassRoot(ci),A2=flAppr(ci,R),ct=chordNotes(ci,48,true).map(q=>((q%12)+12)%12);
+          o.appr.push([scn,ci,ok,ct.includes(((A2.target%12)+12)%12),A2.semiLo===R-1,A2.stepLo<R&&R<A2.stepHi])}}
+      S.scale='aeolian';applyScale();
+      /* the pick survey: seeded draws over a fixed context reach every entry; off = classics only */
+      const fx={ci:0,nci:1};
+      for(const off of [false,true]){XFORM_OFF=off;sd0=31337;Math.random=PRNG;const cnt={};
+        for(let i=0;i<600;i++)for(const p of ['lead','hstr','bass','chank','keys']){const n=xformPick(p,fx);cnt[p+':'+n]=(cnt[p+':'+n]||0)+1}
+        o[off?'surveyOff':'survey']=cnt}
+      XFORM_OFF=false;
+      /* ornaments fire (seeded tries), with a table name; classics only when off */
+      newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
+      S.players.lead.spec={...(S.players.lead.spec||{}),runs:1};
+      o.orn=[];
+      for(const off of [false,true]){XFORM_OFF=off;let kind=null;
+        for(let s=1;s<=60&&!kind;s++){sd0=s*7919;Math.random=PRNG;if(flOrnament(ctx.currentTime+2,72,sd()*4,false,{}))kind=ORN_KIND}
+        o.orn.push([off,kind])}
+      XFORM_OFF=false;
+      /* every new transform, forced by name, plays notes in its slot (bars 4 and 8 of the plan) */
+      o.forced=[];
+      for(const e of XFORM.filter(q=>q.old<0)){sd0=99;Math.random=PRNG;newLoop();
+        for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
+        ['lead','hstr','bass','chank'].forEach(q=>S.players[q].spec={...(S.players[q].spec||{}),runs:1});
+        S.flForce={p:e.part,k:e.name};stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};
+        for(let i=0;i<128;i++){schedStep(S.nextT);S.nextT+=sdv}
+        o.forced.push([e.part+':'+e.name,MREC.ev.filter(ev=>{const st=Math.round((ev[1]-t0)/sdv);
+          return ev[0]===e.part&&((st>=48+FL_FROM[e.part]&&st<64)||(st>=112+FL_FROM[e.part]&&st<128))}).length]);
+        MREC=null;stop();await ctx.resume();S.flForce=null}
+      return o}''')
+    bad = [t for t in r['table'] if not (t[1] and t[2] and t[3])]
+    check(not bad, f'transform entries missing guard/weight/play: {bad}')
+    check(r['classics'] == {'lead': 4, 'hstr': 4, 'bass': 4, 'chank': 4, 'keys': 2}, f"classic coverage: {r['classics']}")
+    bad = [a for a in r['appr'] if not all(a[2:])]
+    check(not bad, f'approach lists broken: {bad[:4]}')
+    missing = [n for n in r['allNames'] if r['survey'].get(n, 0) < 1]
+    check(not missing, f'transforms the pick never reaches: {missing}')
+    leaked = [n for n in r['surveyOff'] if n not in r['classicNames']]
+    check(not leaked, f'XFORM_OFF picked a new transform: {leaked}')
+    check(r['orn'][0][1] in r['ornNames'] and r['orn'][1][1] in ('grace', 'turn'), f"ornaments: {r['orn']}")
+    bad = [f for f in r['forced'] if f[1] < 1]
+    check(not bad, f'new transforms that play nothing when forced: {bad}')
+    check(not pg.errs, f'page errors: {pg.errs[:2]}')
+
 
 @test
 async def engine_conflicts_fixed(b, url):
