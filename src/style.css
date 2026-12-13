@@ -1922,9 +1922,10 @@ input[type='range'] {
   border-radius: 50%;
   touch-action: none;
   cursor: ns-resize;
+  /* the arc is gold on every part (Wim, 2026-12-13): the arc says how much, the part colour lives in the TWEAK THIS title */
   background: conic-gradient(
     from 225deg,
-    var(--c) calc(var(--v) * 270deg),
+    var(--gold) calc(var(--v) * 270deg),
     rgba(243, 230, 208, 0.12) calc(var(--v) * 270deg) 270deg,
     transparent 270deg
   );
