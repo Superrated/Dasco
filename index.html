@@ -6116,6 +6116,12 @@ min-height: 1.1em;
 text-align: center;
 min-height: 2.6em;
 }
+.wizline {
+text-align: center;
+font-size: 1.5em;
+color: var(--ink);
+margin: 0.4em 0;
+}
 #wcards:not(:has(.wvmore.on)) .wcard.wsing {
 grid-row: auto;
 }
@@ -10654,7 +10660,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.771';
+const VERSION = '1.772';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -29615,6 +29621,7 @@ const go = btn('🎙 SING', () => rec(), 'gold'),
 stopB = btn('■ TAP ANYWHERE TO STOP', () => {}),
 keepB = btn('✓ KEEP', () => {
 S.singHear = null;
+if (typeof wizKept === 'function' && wizKept(i)) return;
 closeSheet();
 sgtSay('Kept! It loops in your groove now. Tap it to hear it, ✎ EDIT for its sound and where it plays.');
 refreshWalk();
@@ -29983,6 +29990,130 @@ if (pick.ix === lyricLast && scored.length > 1) pick = scored[1];
 lyricLast = pick.ix;
 lyricNow = pick.L;
 return lyricNow;
+}
+
+const WIZ_STEPS = [
+{ kind: 'sing', role: 'hook', fx: null, t: 'THE LEAD', d: 'The main line, sung out. This is the one the whole song hangs on.', how: 'sing it', done: 'LEAD — sings the hook' },
+{ kind: 'answer', role: 'answer', fx: 'harm', t: 'THE ANSWER', d: 'A short reply in the gaps after the lead, like a backing singer. The harmony sound is already on.', how: 'sing it short', done: 'ANSWER — replies in the gaps, harmony on' },
+{ kind: 'chant', role: 'drop', fx: null, t: 'THE CHANT', d: 'A dance command, shouted on the beat. It lands on the drops, where the song peaks.', how: 'chant it on the beat', done: 'CHANT — shouts on the drops' },
+{ kind: 'spoken', role: 'break', fx: null, t: 'THE SPOKEN BIT', d: 'Said, not sung. It plays in the break, where the band drops out and there is room for words.', how: 'say it on the beat', done: 'SPOKEN — talks over the break' }
+];
+let wiz = null;
+function wizDeal(kind) {
+const t = lyricTarget(),
+ws = S.pack && LYRIC_WORLDS.includes(S.pack) ? [S.pack] : LYRIC_STYLE[S.world] || [],
+inWorld = L => (ws.some(w => L.w.includes(w)) ? 3 : 0);
+let pool = LYRIC_BANK.map((L, ix) => ({ L, ix, sc: 0 }));
+if (kind === 'chant') pool = pool.filter(x => x.L.c === 'dance command');
+else if (kind === 'spoken') pool = pool.filter(x => x.L.e === 'mid');
+pool.forEach(x => {
+x.sc = kind === 'answer' ? x.L.s * 10 - inWorld(x.L) + Math.random() * 4 : Math.abs(x.L.s - t) * 10 - inWorld(x.L) + Math.random() * 2;
+});
+pool.sort((a, b) => a.sc - b.sc);
+let pick = pool[0];
+if (wiz && pool.length > 1 && wiz.used.includes(pick.ix)) pick = pool.find(x => !wiz.used.includes(x.ix)) || pool[0];
+if (wiz) wiz.used.push(pick.ix);
+return pick.L;
+}
+function wizSetRole(k, role) {
+S.voxPlan = S.voxPlan || S.vox.map((_, j) => voxRole(j));
+S.voxManual = S.voxManual || [];
+S.voxPlan[k] = role;
+S.voxManual[k] = true;
+saveSoon();
+}
+function wizStart() {
+const free = S.vox.map((v, k) => k).filter(k => !S.vox[k].buf);
+if (free.length < 2) {
+sheet(b => {
+b.append(
+el('h2', '', '🪄 VOCAL WIZARD'),
+el('p', '', 'The wizard needs at least two free vocal pads: it records a lead and an answer that play together as one whole. Free a pad first (tap a vocal, ✎ EDIT, CLEAR), then come back.')
+);
+b.append(btn('✓ OK', () => closeSheet(), 'gold'));
+});
+return;
+}
+const steps = WIZ_STEPS.slice(0, Math.min(4, free.length));
+wiz = { pads: free.slice(0, steps.length), steps, step: 0, got: [], used: [], line: null };
+wiz.line = wizDeal(steps[0].kind);
+wizSheet();
+}
+function wizSheet() {
+const st = wiz.steps[wiz.step],
+L = wiz.line;
+sheet(b => {
+b.append(
+el('h2', '', '🪄 VOCAL WIZARD'),
+el('p', 'singst', 'Recording ' + (wiz.step + 1) + ' of ' + wiz.steps.length),
+el('p', 'vlab', st.t),
+el('p', '', st.d),
+el('p', 'wizline', '“' + L.p + '”'),
+el('p', 'singst', st.how + ' · ' + L.s + ' syllables')
+);
+b.append(
+btn('🎙 SING IT', () => wizSing(), 'gold'),
+btn('↻ ANOTHER LINE', () => {
+wiz.line = wizDeal(st.kind);
+wizSheet();
+}),
+btn('SKIP ▸', () => wizNext()),
+btn('■ STOP', () => {
+wiz = null;
+closeSheet();
+refreshWalk();
+})
+);
+});
+}
+function wizSing() {
+const st = wiz.steps[wiz.step],
+k = wiz.pads[wiz.step];
+if (st.fx) S.vox[k].fx = st.fx;
+S.singPad = k;
+closeSheet();
+singSheet(true);
+}
+function wizKept(i) {
+if (!wiz) return false;
+if (i !== wiz.pads[wiz.step]) {
+wiz = null;
+return false;
+}
+const st = wiz.steps[wiz.step];
+wizSetRole(i, st.role);
+wiz.got.push(st);
+wiz.step++;
+if (wiz.step >= wiz.steps.length) wizFinish();
+else {
+wiz.line = wizDeal(wiz.steps[wiz.step].kind);
+wizSheet();
+}
+return true;
+}
+function wizNext() {
+wiz.step++;
+if (wiz.step >= wiz.steps.length) wizFinish();
+else {
+wiz.line = wizDeal(wiz.steps[wiz.step].kind);
+wizSheet();
+}
+}
+function wizFinish() {
+const got = wiz.got;
+wiz = null;
+sheet(b => {
+b.append(el('h2', '', '🪄 YOUR VOCALS'), el('p', '', got.length ? 'Recorded as one arrangement:' : 'Nothing recorded. The groove is complete without vocals, and the wizard is here when you want it.'));
+got.forEach(st => b.append(el('p', 'vlab', st.done)));
+if (got.length) b.append(el('p', '', 'They play together in the groove and in the song: each one in its place, never on top of each other.'));
+b.append(
+btn('✓ DONE', () => {
+closeSheet();
+refreshWalk();
+}, 'gold')
+);
+});
+if (got.length) sgtSay('That is a whole vocal arrangement now: ' + got.map(st => st.done.split(' — ')[0].toLowerCase()).join(', ') + '.');
 }
 
 const HOOK2 = {
@@ -35539,12 +35670,13 @@ card(
 lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook',
 () => {
 const L = dealLyric();
-sgtSay('“' + L.p + '” — ' + L.s + ' syllables, ' + L.c + '. Tap WORDS again for another.');
+sgtSay('“' + L.p + '” — ' + (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') + ' · ' + L.s + ' syllables. Tap WORDS again for another.');
 refreshWalk();
 },
 null,
 lyricNow ? 'tap again for another · ' + lyricNow.s + ' syllables · ' + lyricNow.c : 'fitted to your hook and your world'
 );
+card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings: a lead, an answer, a chant, a spoken bit', () => wizStart(), null, 'I walk you through it, one part at a time — together they are one whole');
 card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () => goStep(Math.min(WALK.length - 1, S.walk.step + 1)));
 } else {
 got.forEach(([v, k]) => {
@@ -35575,9 +35707,10 @@ card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut t
 card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
 card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {
 const L = dealLyric();
-sgtSay('“' + L.p + '” — ' + L.s + ' syllables, ' + L.c + '. Tap WORDS again for another.');
+sgtSay('“' + L.p + '” — ' + (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') + ' · ' + L.s + ' syllables. Tap WORDS again for another.');
 refreshWalk();
 });
+card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings that become one vocal arrangement', () => wizStart());
 }
 } else {
 if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
@@ -39650,6 +39783,7 @@ vox: [
 ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
 ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
 ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again for another.'],
+['🪄 VOCAL WIZARD', '🪄 VOCAL WIZARD: I walk you through 2-4 recordings — a lead, an answer, a chant and a spoken bit — that play together as one whole.'],
 ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
 ],
 mix: [
