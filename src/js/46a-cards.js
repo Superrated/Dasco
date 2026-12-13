@@ -487,7 +487,7 @@ const STR_TAGS = {
    and sparse (86% chord tones, 8% colour: borrowed/mutant wait); french (paris/plateau packs) =
    the longest pads in the corpus (paris median 3.5 beats); ny (garage/jack house) = disco-house
    grammar: stab/ostinato/offbeat strings first, long pads wait; boogie (modern) = sectional pads.
-   STR_OLD (TONIGHT TWO) turns the vote off. Unlisted styles weigh 1 everywhere. */
+   STR_OLD (TODAY) turns the vote off. Unlisted styles weigh 1 everywhere. */
 const STR_WORLD = {
   live: { violinrise: 1.8, celloanswer: 1.6, borrowed: 1.7, counter: 1.4, countermel: 1.4, contrary: 1.4, swell: 1.3, held: 1.3, line: 1.3, answer: 1.4, salsoul: 1.3, bloom: 1.2, stab: 0.9, ost: 0.7, fastost: 0.6 },
   boogie: { swell: 1.5, bloom: 1.5, glidepad: 1.5, longfirst: 1.4, held: 1.2, line: 0.8, ost: 0.8, stab: 0.9 },
@@ -967,7 +967,7 @@ function deal(p, wild) {
    (a bias, never a ban: the class is picked by the share, the beat uniformly inside the class, and
    every beat stays in the deck). Boogie has no corpus world of its own; modern's bimodal 39.6%
    is its nearest witness. */
-/* TONIGHT TWO A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-batch uniform dealer */
+/* TODAY A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-batch uniform dealer */
 let DRUMW_OFF = false;
 const DRUM_FF_W = { live: 0.3, boogie: 0.45, cosmic: 0.22, italo: 0.85, french: 0.85, ny: 0.87 },
   DRUM_FF_C = new Map();

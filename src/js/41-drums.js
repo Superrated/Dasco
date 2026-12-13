@@ -1349,7 +1349,7 @@ function clap(t, vel, pan) {
     hit.inner = 0;
   }
 }
-/* TONIGHT TWO A/B only (48b-tonight.js, reset by tnResetAB): the pre-v1.759 routing */
+/* TODAY A/B only (48b-tonight.js, reset by tnResetAB): the pre-v1.759 routing */
 let CB_OLD = false;
 function cowbell(t, vel) {
   /* v1.759 EXTRACT-ALL lane 3: in the records the cabasa IS the shaker — the continuous

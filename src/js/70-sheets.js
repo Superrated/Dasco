@@ -19,13 +19,6 @@ function closeSheet() {
     } catch (e) {
       quiet(e);
     }
-  /* leaving TONIGHT 3 hands the pre-batch basslines back (BASS_OLD3 off) */
-  if (typeof t3Closed === 'function')
-    try {
-      t3Closed();
-    } catch (e) {
-      quiet(e);
-    }
   /* v1.480 leaving REVIEW puts the groove back */
   if (typeof revClosed === 'function')
     try {
@@ -2515,8 +2508,7 @@ function menuSheet() {
     if (isDev())
       dev.append(
         el('summary', '', 'DEV'),
-        btn('🌙 TONIGHT TWO', () => tonightSheet()), /* listening queue: only the new things left to hear */
-        btn('🌙 TONIGHT 3', () => tonight3Sheet()), /* the v1.754 rewritten basslines: old line vs new line */
+        btn('🌙 TODAY', () => todaySheet()), /* every listening test in one queue: the new things left to hear + the rewritten basslines */
         btn('🎛 PATCH PREVIEW', () => patchPrevSheet()), /* v1.751 zero-overhead quality pass: A/B the retuned patches */
         btn('★ REVIEW', () => reviewSheet()), /* v1.625 review dev only */
         btn('MIX LAB', () => mixLabSheet()),

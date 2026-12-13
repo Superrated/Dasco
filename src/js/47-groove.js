@@ -413,9 +413,9 @@ const TAG_RULES = [
   ['str-stab-echo', 'exact', 'STAB + ECHO'],
   ['str-slow-bloom', 'exact', 'SLOW BLOOM']
 ];
-/* TONIGHT TWO A/B only: with CURATE_OFF set, no card has tags — the exact pre-v1.743
+/* TODAY A/B only: with CURATE_OFF set, no card has tags — the exact pre-v1.743
    state, when the tag rules tested a field cards never had and curation never fired.
-   Never set outside the TONIGHT TWO sheet; tnResetAB clears it on leaving. */
+   Never set outside the TODAY sheet; tnResetAB clears it on leaving. */
 let CURATE_OFF = false;
 const NO_TAGS = new Set();
 /* v1.757 CONFLICTS 23: the explicit per-part tag tables carry cross-part tags
@@ -502,7 +502,7 @@ function fitScore(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += hasTag(c, 'str-classic') ? (STR_OLD ? 0.55 : 0.2) : 0; /* v1.534 strings still not good; v1.762 the classic boost is cut to 0.2 (STR_OLD keeps 0.55 for TONIGHT TWO): at 0.55 the big swells crowded out every line the corpus says the worlds actually play */
+    x += hasTag(c, 'str-classic') ? (STR_OLD ? 0.55 : 0.2) : 0; /* v1.534 strings still not good; v1.762 the classic boost is cut to 0.2 (STR_OLD keeps 0.55 for TODAY): at 0.55 the big swells crowded out every line the corpus says the worlds actually play */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
@@ -762,7 +762,7 @@ function pickBonus(c) {
      The bass style fact is likewise paid once, in fitScore (bass-melodic +0.3): the flat
      +0.25 for every bass, +0.15 bass-rhythm and +0.45 bass-written that stood here stacked
      to +1.15 for the single fact "written melodic bass style". Total effective now: +0.3. */
-  if (c.p === 'hstr' && hasTag(c, 'str-counter')) x -= STR_OLD ? 0.8 : 0.25; /* v1.762 -0.8 -> -0.25: counter-lines are real corpus behaviour in philly/munich, and the -0.8 fought the countermel insertion below (it had to clear a floor its own tag had lowered). A mild wait stays (v1.570: counter cards rated low). STR_OLD keeps -0.8 for TONIGHT TWO */
+  if (c.p === 'hstr' && hasTag(c, 'str-counter')) x -= STR_OLD ? 0.8 : 0.25; /* v1.762 -0.8 -> -0.25: counter-lines are real corpus behaviour in philly/munich, and the -0.8 fought the countermel insertion below (it had to clear a floor its own tag had lowered). A mild wait stays (v1.570: counter cards rated low). STR_OLD keeps -0.8 for TODAY */
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
   if (c.p === 'keys' && hasTag(c, 'keys-piano')) x += 0.3;
   /* v1.586 wild funky keyboard progression cards deal first */
@@ -1490,11 +1490,11 @@ const DRUMMERS = {
    70.3% (kick is 12.4% of fill notes), so the house hatRoll and italo kickRoll above became tom
    fills. Only the fill field changed: the v1.746 calibrated feel/human/swing/ghost numbers are
    untouched. Boogie's pickup has no boogie world in this corpus to test against and stays.
-   TONIGHT TWO A/B: the two old rolls stay reachable behind FILL_OLD until Wim rates them. */
+   TODAY A/B: the two old rolls stay reachable behind FILL_OLD until Wim rates them. */
 let FILL_OLD = false;
 const DRUM_FILL_OLD = { house: 'hatRoll', italo: 'kickRoll' };
-/* TONIGHT TWO A/B only: the pre-v1.746 hand-set pocket, kept reachable until Wim
-   rates the calibrated table in TONIGHT TWO. Italo was not recalibrated, so it has
+/* TODAY A/B only: the pre-v1.746 hand-set pocket, kept reachable until Wim
+   rates the calibrated table in TODAY. Italo was not recalibrated, so it has
    no entry and falls through to the current table. Never set outside the sheet. */
 const DRUMMERS_OLD = {
   disco: { n: 'DISCO', feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 }, human: 0.22, sw: 0.01, ghost: 0.3, fill: 'tom' },
@@ -1502,7 +1502,7 @@ const DRUMMERS_OLD = {
   house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
 };
 let DRUM_OLD = false;
-/* v1.757 ENGINE CONFLICTS 12-23 A/B flag (TONIGHT TWO, reset by tnResetAB): true = the
+/* v1.757 ENGINE CONFLICTS 12-23 A/B flag (TODAY, reset by tnResetAB): true = the
    pre-batch behaviour of the gated fixes (FOLLOW OFF stack, tambourine doubling, dealer
    scores taken before card mutations, slash-bass unchecked, double bass duck, half-shift
    fit before the shift). Never set outside the TONIGHT sheet. */

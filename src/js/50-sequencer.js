@@ -913,7 +913,7 @@ function schedStep(t) {
       /* v1.757 CONFLICTS 16: the shift used to be applied AFTER patFor, so the drum-fit
          velocities (fitPass's fv, computed against the drum hits) sat 2 steps away from
          the hits they were fitted to. Refit the shifted pattern so fv lands on its own
-         steps. CF2_OLD (TONIGHT TWO) keeps the pre-shift fit reachable. */
+         steps. CF2_OLD (TODAY) keeps the pre-shift fit reachable. */
       return CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
     }
     return track ? L : phrase8Pat(p, L, x.bar);
@@ -1335,7 +1335,7 @@ const PLAY = {
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
       else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
       /* v1.438 where no song pack chooses, the drummer plays the fill of their style.
-         v1.759: FILL_OLD (TONIGHT TWO only) hands house/italo their pre-batch rolls back */ else if (
+         v1.759: FILL_OLD (TODAY only) hands house/italo their pre-batch rolls back */ else if (
         tomFill &&
         bs >= 10 &&
         DR &&
@@ -1859,7 +1859,7 @@ const PLAY = {
         /* v1.757 CONFLICTS 13: FOLLOW OFF (and HOME) is a true bypass of the pitch stack.
            pentaSnap and the <60 register floor used to run even there, so OFF still
            rewrote written notes while the variation/rub/bass moves below were skipped.
-           CF2_OLD (TONIGHT TWO) keeps the old stack reachable until Wim rates it. */
+           CF2_OLD (TODAY) keeps the old stack reachable until Wim rates it. */
         const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead'));
         let mm = (fwBy ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.737 FOLLOW: transform the sounding pitch (the written pattern is untouched) */

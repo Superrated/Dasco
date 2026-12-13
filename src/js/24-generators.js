@@ -106,8 +106,8 @@ const GEN = {
     const st = bassStyle(),
       lib = BASS_LIB[st] || BASS_LIB.chic,
       sp = spec('bass');
-    /* TONIGHT 3 (48d-tonight3.js): with BASS_OLD3 on, a rewritten card plays its pre-v1.754 string from
-       TN3_OLD instead — only inside that suite, the flag is reset on leaving */
+    /* TODAY (48b-tonight.js): with BASS_OLD3 on, a rewritten card plays its pre-v1.754 string from
+       TN3_OLD instead — only inside that sheet, the flag is reset on leaving */
     const old3 =
       BASS_OLD3 && sp && sp.line != null && typeof TN3_OLD !== 'undefined' && TN3_OLD[st] ? TN3_OLD[st][sp.line] : null;
     const line =
@@ -115,7 +115,7 @@ const GEN = {
     /* v1.754 bass batch: italo and bounce lines deal at 10.5-16 notes a bar against record worlds of about 8.7 (italo)
        and 6 (garage); a style ceiling in parseBass thins the plainest inner 16ths back toward the record density.
        A line you wrote yourself (sp.own) is never thinned. The ceiling is part of the same batch, so the
-       TONIGHT 3 OLD side (pre-batch behaviour) plays without it */
+       TODAY OLD side (pre-batch behaviour) plays without it */
     const ceil = !BASS_OLD3 && !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
     /* v0.216: sp.own = a line you wrote */ return parseBass(line, d, ceil);
   },
@@ -504,7 +504,7 @@ const GEN = {
       L(55, 8, 1, { ap: 1, nine: 1 });
       L(56, 8, 8, { nine: 1, slide: 1 });
     } else if (STR_CONV.includes(st))
-      /* v1.762 the conversational cards are written 4-bar lines now (STR_WRITTEN); STR_OLD keeps the v1.567 stubs for TONIGHT TWO */
+      /* v1.762 the conversational cards are written 4-bar lines now (STR_WRITTEN); STR_OLD keeps the v1.567 stubs for TODAY */
       p = STR_OLD ? strOldConv(st) : strWritten(st, r);
     else if (st === 'glidepad') {
       /* v1.475 GLIDING PAD: one held chord, kept going bar by bar; on a change its voices move one at a time (strGlidePad) */
@@ -771,7 +771,7 @@ const arpI = (k, n, d) => {
    1-2 pcs), paris bounces down-up first (36%, chord purity .90), cosmic keeps ~20% dotted/triplet
    rates, modern walks (37% random-walk, the riff-arp). These are DEFAULTS only: a knob the player
    turned, a written arp's preset and a saved groove's old knobs all win over the world, so old
-   grooves play exactly as they did. ARP_OLD (TONIGHT TWO) keeps the pre-rebuild defaults reachable
+   grooves play exactly as they did. ARP_OLD (TODAY) keeps the pre-rebuild defaults reachable
    until Wim has rated the new ones. Corpus is a guardrail, not a cage: weights are rounded from
    the lane's locked non-bass table, not fitted to the decimal. */
 let ARP_OLD = false;

@@ -44,7 +44,7 @@ function dealQuotaOk(p, out, c) {
    sings, a chop answers), so they satisfy it only when no MELODY/LINE can be had.
    Runs last in dealFit, after bass-made/GROWN/fresh insertions, and also repairs
    ARP>1 / STAB+CALL>2 that an insertion may have created. */
-/* TONIGHT TWO A/B only: with QUOTA_OFF set, the Honesty II melody guarantee and
+/* TODAY A/B only: with QUOTA_OFF set, the Honesty II melody guarantee and
    role caps do not run — the pre-v1.745 deal. Never set outside the sheet. */
 let QUOTA_OFF = false;
 function dealQuotaFix(p, out, C) {

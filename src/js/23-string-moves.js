@@ -1,13 +1,13 @@
-/* v1.762 TONIGHT TWO A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-v1.762 strings —
+/* v1.762 TODAY A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-v1.762 strings —
    the 12 conversational cards as one-line stubs, no per-world dealing weights, the old dealer terms
-   (str-classic +0.55, str-counter -0.8). Never set outside the TONIGHT TWO sheet. */
+   (str-classic +0.55, str-counter -0.8). Never set outside the TODAY sheet. */
 let STR_OLD = false;
 /* the 12 conversational cards (v1.567 names, v1.762 written lines in STR_WRITTEN below) */
 const STR_CONV = [
   'violinrise', 'celloanswer', 'offentry', 'contrary', 'loftstab', 'salsoul',
   'mutant', 'chopped', 'longfirst', 'borrowed', 'answerfall', 'tremanswer'
 ];
-/* v1.762 the pre-batch stubs, kept verbatim for the TONIGHT TWO A/B (STR_OLD): a 2-bar recipe,
+/* v1.762 the pre-batch stubs, kept verbatim for the TODAY A/B (STR_OLD): a 2-bar recipe,
    bars 3-4 still grafted by str4 like they were. Only reached when STR_OLD is set. */
 function strOldConv(st) {
   const p = Array(32).fill(null);

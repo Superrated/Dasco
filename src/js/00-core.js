@@ -283,7 +283,7 @@ const bassFollows = () => S.bassFollow !== false;
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;
-/* v1.758 TONIGHT TWO chords taste: while PROG_TASTE holds 4 slot indices, slotRaw deals those
+/* TODAY chords taste: while PROG_TASTE holds 4 slot indices, slotRaw deals those
    instead of the groove's own slots, so a listening item can play the same groove staying on one
    chord, oscillating or rotating. Only 48b-tonight.js sets it, tnResetAB clears it; null = shipped. */
 let PROG_TASTE = null;
@@ -399,7 +399,7 @@ const COLOURS = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 
     sus: 'SUS',
     spread: 'SPREAD'
   };
-/* v1.758 TONIGHT TWO chords taste: VOICE_TASTE ('triad' = the plain side, 'sus2') overrides the
+/* TODAY chords taste: VOICE_TASTE ('triad' = the plain side, 'sus2') overrides the
    keys card's colour while a listening item plays, so the same groove sounds plain or sus2 without
    touching its card. Only 48b-tonight.js sets it, tnResetAB clears it; null = the card's own colour.
    'sus2' is not in COLOURS, so no card can ever deal it. */
@@ -447,7 +447,7 @@ function keysChord(ci, base) {
     col === 'triad'
       ? C.t.slice(0, 3)
       : col === 'sus2'
-        ? [0, 2, C.t[2], C.t[3]] /* v1.758 taste only: the 2nd replaces the 3rd on every chord */
+        ? [0, 2, C.t[2], C.t[3]] /* TODAY taste only: the 2nd replaces the 3rd on every chord */
         : col === 'sus'
           ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
           : col === 'six' || col === 'thirteen'
