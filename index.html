@@ -4781,29 +4781,6 @@ background: var(--gold);
 color: var(--deep);
 border-color: var(--gold);
 }
-.wpulse {
-display: block;
-width: 16px;
-height: 16px;
-border-radius: 50%;
-background: var(--gold);
-margin-top: auto;
-animation: wpulse linear infinite;
-}
-@keyframes wpulse {
-0% {
-transform: scale(1.3);
-opacity: 1;
-}
-25% {
-transform: scale(0.85);
-opacity: 0.4;
-}
-100% {
-transform: scale(0.85);
-opacity: 0.4;
-}
-}
 .candrow {
 display: grid !important;
 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -7306,21 +7283,6 @@ border: 2px solid var(--gold);
 color: var(--gold);
 box-shadow: none;
 }
-#wcards .wcard .styleprev {
-display: block;
-margin-top: auto;
-width: 100%;
-}
-#wcards .wcard .styleprev .wprev {
-display: block;
-width: 100%;
-}
-#wcards .wcard .styleprev .wprev svg {
-width: 100%;
-height: 64px;
-max-height: none;
-flex: none;
-}
 #wcards .wcard .voxwave {
 display: block;
 margin-top: auto;
@@ -9040,15 +9002,6 @@ font-size: var(--t-m);
 letter-spacing: 0.02em;
 margin-top: 8px;
 }
-#wcards .wcard .styleprev {
-margin-top: auto;
-width: 100%;
-}
-@media (min-height: 700px) {
-#wcards .wcard .styleprev .wprev svg {
-height: 110px;
-}
-}
 @media (max-width: 400px) {
 #wsteps button {
 padding: 0 8px;
@@ -9488,7 +9441,7 @@ height: auto;
 :root {
 --goldsoft: rgba(233, 185, 73, 0.12);
 }
-#wcards .wcard:has(.styleprev) b {
+#wcards .wcard.sty b {
 font-family: var(--display);
 }
 #wcards .wcard.sty {
@@ -9533,116 +9486,6 @@ padding: 16px 14px 14px;
 }
 #wcards .wcard .bignum {
 font-size: 50px;
-}
-#wcards .wcard .spvD {
-position: relative;
-}
-#wcards .wcard .thump {
-position: absolute;
-left: 50%;
-top: 50%;
-width: 160px;
-height: 118px;
-border-radius: 50%;
-transform: translate(-50%, -50%);
-opacity: 0;
-pointer-events: none;
-}
-#wcards .wcard .bignum,
-#wcards .wcard .biglab {
-position: relative;
-z-index: 1;
-}
-#wcards .wcard.on .thump {
-animation: thump var(--beat, 0.52s) ease-out infinite;
-}
-@keyframes thump {
-0% {
-opacity: 0.5;
-transform: translate(-50%, -50%) scale(0.82);
-}
-22% {
-opacity: 0.2;
-}
-100% {
-opacity: 0;
-transform: translate(-50%, -50%) scale(1.18);
-}
-}
-#wcards .wcard .pulse {
-display: block;
-position: relative;
-width: 100%;
-height: 104px;
-margin-top: 6px;
-}
-#wcards .wcard .pulse svg {
-display: block;
-width: 100%;
-height: 100%;
-}
-#wcards .wcard .pulse .pwbright,
-#wcards .wcard .pulse .pwdot {
-position: absolute;
-inset: 0;
-pointer-events: none;
-}
-#wcards .wcard .pulse .pwbright {
-animation: pwfade var(--beat, 0.52s) linear infinite;
-}
-#wcards .wcard .pulse .pwbright path {
-stroke-dasharray: 100;
-stroke-dashoffset: 100;
-animation: pwdraw var(--beat, 0.52s) linear infinite;
-}
-@keyframes pwdraw {
-0% {
-stroke-dashoffset: 100;
-}
-25% {
-stroke-dashoffset: 0;
-}
-100% {
-stroke-dashoffset: 0;
-}
-}
-@keyframes pwfade {
-0% {
-opacity: 1;
-}
-25% {
-opacity: 1;
-}
-60% {
-opacity: 0.35;
-}
-100% {
-opacity: 0;
-}
-}
-#wcards .wcard .pulse .pwcore {
-stroke: color-mix(in srgb, currentColor 80%, #ffffff);
-}
-#wcards .wcard .pulse .pwdcore {
-fill: color-mix(in srgb, currentColor 80%, #ffffff);
-}
-#wcards .wcard.on .pulse .pwbright,
-#wcards .wcard.on .pulse .pwdot {
-filter: brightness(1.45);
-}
-@media (prefers-reduced-motion: reduce) {
-#wcards .wcard .pulse .pwbright,
-#wcards .wcard .pulse .pwdot,
-#wcards .wcard.on .thump {
-animation: none;
-}
-#wcards .wcard .pulse .pwbright,
-#wcards .wcard .pulse .pwdot {
-display: none;
-}
-#wcards .wcard .pulse .pwline {
-opacity: 0.9;
-}
 }
 #wsay {
 background: var(--panel);
@@ -9698,13 +9541,6 @@ max-width: 100%;
 #wcards .wcard .bignum {
 font-size: 28px;
 }
-#wcards .wcard .pulse {
-margin-top: 4px;
-height: 76px;
-}
-}
-#welcome .wlball {
-animation: none;
 }
 #welcome {
 padding-left: 12px;
@@ -9746,7 +9582,7 @@ bottom: 88px;
 <canvas id="bg"></canvas>
 <div id="app">
   <header>
-    <canvas id="ball" width="68" height="68"></canvas>
+    <img id="ball" alt="">
     <h1>DISCO DASCO<small id="ver" hidden></small></h1>
     <div class="seg" id="modes"><button data-m="walk">BUILD</button><button data-m="track">SONG</button></div>
     <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
@@ -11097,7 +10933,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.795';
+const VERSION = '1.796';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -37206,33 +37042,6 @@ refreshWalkNow();
 }
 }
 const SP_HUE = { live: '#e4572e', boogie: '#f3a712', italo: '#a297e0', french: '#2fa89a' };
-const PULSE_BEAT =
-'M0 32H33C36 32 37.5 29 39 20C40.2 12.5 41.2 6.5 43 6.5C44.8 6.5 45.8 13 47.2 23' +
-'C48.4 31 49.8 37.5 52.5 38C55.2 38.5 56.8 32 59.2 30.2C61.2 28.8 62.8 32 65.5 32H75';
-function pulseLine(hue, beatS) {
-const bar = el('span', 'pulse');
-bar.style.color = hue;
-const dur = beatS.toFixed(3) + 's';
-const rest =
-'<path d="' + PULSE_BEAT + '" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" opacity="0.04"/>' +
-'<path class="pwline" d="' + PULSE_BEAT + '" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.12"/>';
-const glow =
-' fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/>';
-const bright =
-'<path d="' + PULSE_BEAT + '" stroke-width="7.5" opacity="0.16"' + glow +
-'<path d="' + PULSE_BEAT + '" stroke-width="4.4" opacity="0.30"' + glow +
-'<path d="' + PULSE_BEAT + '" stroke-width="2.2" opacity="0.45"' + glow +
-'<path class="pwbrightline pwcore" d="' + PULSE_BEAT + '" pathLength="100" fill="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>';
-const dot =
-'<g><circle r="8" fill="currentColor" opacity="0.30"/><circle r="3.2" fill="currentColor" opacity="0.85"/><circle class="pwdcore" r="1.7"/>' +
-'<animateMotion dur="' + dur + '" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.25;1" path="' + PULSE_BEAT + '"/>' +
-'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.25;0.45;1" dur="' + dur + '" repeatCount="indefinite"/></g>';
-bar.innerHTML =
-'<svg class="pwrest" viewBox="0 0 75 60" preserveAspectRatio="none" aria-hidden="true">' + rest + '</svg>' +
-'<svg class="pwbright" viewBox="0 0 75 60" preserveAspectRatio="none" aria-hidden="true">' + bright + '</svg>' +
-'<svg class="pwdot" viewBox="0 0 75 60" preserveAspectRatio="none" aria-hidden="true">' + dot + '</svg>';
-return bar;
-}
 function stylePrev(c) {
 const st = STYLES.find(s => s.w === c.w),
 box = el('span', 'styleprev');
@@ -37240,14 +37049,10 @@ if (!st) return box;
 const zone = el('span', 'spvF'),
 row = el('span', 'spvD'),
 n = el('span', 'bignum', '' + st.bpm),
-l = el('span', 'biglab', 'BPM'),
-th = el('span', 'thump'),
-hue = SP_HUE[st.w];
-n.style.color = hue;
-box.style.setProperty('--beat', (60 / st.bpm).toFixed(3) + 's');
-th.style.background = 'radial-gradient(circle, ' + hue + ' 0%, transparent 65%)';
-row.append(th, n, l);
-zone.append(row, pulseLine(hue, 60 / st.bpm));
+l = el('span', 'biglab', 'BPM');
+n.style.color = SP_HUE[st.w];
+row.append(n, l);
+zone.append(row);
 box.append(zone);
 return box;
 }
@@ -37409,9 +37214,7 @@ el(
 p === 'style'
 ? stylePrev(c)
 : p === 'bpm'
-? on
-? bpmPulse(c.bpm)
-: el('span')
+? el('span')
 : p === 'key'
 ? c._pv || (c._pv = keyPrev(c))
 : p === 'pack'
@@ -41386,11 +41189,6 @@ sub: n.toLowerCase() + ' · ' + d,
 short: n.toLowerCase(),
 rs: b
 }));
-}
-function bpmPulse(bpm) {
-const i = el('span', 'wpulse');
-i.style.animationDuration = (60 / bpm).toFixed(3) + 's';
-return i;
 }
 function pickBpm(c) {
 ensureAudio();
@@ -63069,6 +62867,11 @@ if (walk) refreshWalk();
 $('#bPlay').textContent = S.playing ? 'STOP' : 'PLAY';
 $('#bPlay').className = S.playing ? 'on' : 'gold';
 modeChip();  
+const hb = $('#ball');
+if (hb && !hb.dataset.set) {
+hb.dataset.set = '1';
+hb.src = document.getElementById('tilesrc-style').src;  
+}
 document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
 $('#fxopts').style.visibility = S.tab === 'fx' ? 'visible' : 'hidden';
 $('#bLatch').classList.toggle('on', S.latch);
@@ -63104,83 +62907,6 @@ dirty();
 }
 let bgDrawn = false,
 frame = 0;
-const BALL_COLS = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8'];
-function drawDiscoBall(g, cx, cy, R, rot, rows) {
-const N = Math.max(8, Math.round((rows || 14) * 0.45)),
-ink = '#261a1f',
-cream = '#f3e6d0',
-shade = '#d8c7a8',
-gold = '#e9b949',
-lw = Math.max(0.9, R * 0.026),
-tw = Math.PI / N,
-P = (a, o) => [cx + R * Math.cos(a) * Math.sin(o), cy - R * Math.sin(a)];
-g.save();
-g.beginPath();
-g.arc(cx, cy, R, 0, 6.2832);
-g.fillStyle = cream;
-g.fill();
-g.clip();
-const off = ((rot % tw) + tw) % tw,
-sh = Math.floor(rot / tw);
-for (let j = -1; j <= N; j++) {
-const o0 = -Math.PI / 2 + j * tw + off,
-o1 = o0 + tw;
-if (o1 <= -Math.PI / 2 || o0 >= Math.PI / 2) continue;
-const a = Math.max(-Math.PI / 2, o0),
-z = Math.min(Math.PI / 2, o1);
-g.fillStyle = BALL_COLS[(((j - sh) % 6) + 6) % 6];
-g.beginPath();
-g.moveTo(cx + R * Math.sin(a), cy - R);
-for (let k = 0; k <= 24; k++) {
-const la = Math.PI / 2 - (k * Math.PI) / 24;
-g.lineTo(cx + R * Math.cos(la) * Math.sin(z), cy - R * Math.sin(la));
-}
-for (let k = 24; k >= 0; k--) {
-const la = Math.PI / 2 - (k * Math.PI) / 24;
-g.lineTo(cx + R * Math.cos(la) * Math.sin(a), cy - R * Math.sin(la));
-}
-g.fill();
-}
-g.fillStyle = 'rgba(29,20,24,.28)';
-g.beginPath();
-g.arc(cx, cy, R, 0, 6.2832);
-g.arc(cx - R * 0.22, cy - R * 0.22, R * 0.98, 0, 6.2832, true);
-g.fill('evenodd');
-g.strokeStyle = ink;
-g.lineWidth = lw;
-g.beginPath();
-for (let i = 1; i < N; i++) {
-const y = cy - R * Math.sin(-Math.PI / 2 + i * tw);
-g.moveTo(cx - R, y);
-g.lineTo(cx + R, y);
-}
-for (let j = 0; j <= N; j++) {
-const o = -Math.PI / 2 + j * tw + off;
-if (o <= -Math.PI / 2 || o >= Math.PI / 2) continue;
-const rx = Math.abs(R * Math.sin(o));
-g.moveTo(cx + Math.sign(Math.sin(o)) * rx, cy - R);
-g.ellipse(cx, cy, Math.max(0.01, rx), R, 0, -Math.PI / 2, Math.PI / 2, Math.sin(o) < 0);
-}
-g.stroke();
-g.restore();
-g.lineWidth = lw * 1.6;
-g.strokeStyle = ink;
-g.beginPath();
-g.arc(cx, cy, R, 0, 6.2832);
-g.stroke();
-const sx = cx + R * 0.95,
-sy = cy - R * 0.92,
-r = R * (0.3 + 0.04 * Math.sin(rot * 3));
-g.fillStyle = gold;
-g.beginPath();
-for (let n = 0; n < 8; n++) {
-const a = (n * Math.PI) / 4 - Math.PI / 2,
-rr = n % 2 ? r * 0.22 : r;
-g[n ? 'lineTo' : 'moveTo'](sx + rr * Math.cos(a), sy + rr * Math.sin(a));
-}
-g.closePath();
-g.fill();
-}
 function drawBg(now) {
 const cv = $('#bg');
 if (!bgDrawn) {
@@ -63212,17 +62938,6 @@ gr.addColorStop(1, 'rgba(31,21,25,.85)');
 c.fillStyle = gr;
 c.fillRect(0, 0, w, h);
 }
-const t = now / 1000,
-b = $('#ball'),
-g = b.getContext('2d'),
-R = 30;
-const dpr = Math.min(3, window.devicePixelRatio || 1);
-if (b.width !== Math.round(68 * dpr)) b.width = b.height = Math.round(68 * dpr);
-g.setTransform(dpr, 0, 0, dpr, 0, 0);
-g.clearRect(0, 0, 68, 68);
-g.fillStyle = '#f3e6d088';
-g.fillRect(33, 0, 2, 7);
-drawDiscoBall(g, 34, 37, R, t * (S.playing ? 0.5 : 0.15), 16);
 }
 function loop(now) {
 frame++;
@@ -67062,8 +66777,9 @@ b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()));
 function welcomeShow() {
 const W = el('div', '');
 W.id = 'welcome';
-const ball = el('canvas', 'wlball');
-ball.width = ball.height = 220;
+const ball = el('img', 'wlball');
+ball.src = document.getElementById('tilesrc-style').src;
+ball.alt = '';
 const hear = el('button', 'wlhear');
 hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
 hear.addEventListener('click', () => {
@@ -67087,7 +66803,6 @@ const go = btn('START ▸', () => done(), 'gold wlgo');
 const done = then => {
 tourDone();
 W.remove();
-cancelAnimationFrame(raf);
 modeChip();
 try {
 refresh();
@@ -67115,20 +66830,6 @@ btn('MY GROOVES', () => done(() => libSheet('grooves')))
 )
 );
 document.body.append(W);
-let raf = 0;
-const g = ball.getContext('2d'),
-t0 = performance.now();
-const spin = now => {
-g.clearRect(0, 0, 220, 220);
-try {
-drawDiscoBall(g, 110, 110, 92, ((now - t0) / 1000) * 0.8, 16);
-} catch (e) {
-quiet(e);
-}
-hearDraw();
-raf = requestAnimationFrame(spin);
-};
-raf = requestAnimationFrame(spin);
 }
 function installOffer() {
 try {
