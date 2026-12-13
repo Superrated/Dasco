@@ -3746,7 +3746,7 @@ font-size: 11px !important;
 }
 #songTabs button {
 padding: 0 6px !important;
-font-size: 11px !important;
+font-size: var(--t-m);
 }
 #bar2 {
 gap: 6px;
@@ -3777,12 +3777,9 @@ width: 40px;
 }
 .knob b,
 .knob small,
-#wtools button,
 .wprev small,
 .wcard small,
 #bForm,
-.kevery,
-.kchips button,
 #wknobs .slab,
 .kgrid .knob small {
 font-size: 11px !important;
@@ -7343,7 +7340,7 @@ border: 2px solid transparent;
 border-radius: var(--r-m);
 background: transparent;
 color: var(--dim);
-font-size: 12.5px !important;
+font-size: var(--t-m);
 letter-spacing: 0.05em;
 }
 #songTabs button.on {
@@ -8450,9 +8447,9 @@ padding: 0 2px;
 white-space: nowrap;
 }
 #songView .mxrow button.mxmute.mxon {
-background: var(--c);
-border: 2px solid var(--c);
-color: var(--night);
+background: rgba(233, 185, 73, 0.16);
+border: 2px solid var(--gold);
+color: var(--gold);
 font-weight: 800;
 }
 #songView .mxrow.muted input[type='range'],
@@ -9688,6 +9685,49 @@ border: 0;
 border-left: 1px solid var(--gold);
 border-bottom: 1px solid var(--gold);
 transform: rotate(45deg);
+}
+#wknobs .ktabs {
+padding: 3px;
+gap: 3px;
+overflow: visible;
+background: var(--floor);
+border: 1px solid var(--line);
+border-radius: var(--r-m);
+}
+#wknobs .ktabs button {
+border: 1px solid transparent;
+border-radius: 7px;
+background: transparent;
+min-height: 36px;
+font-size: var(--t-m);
+font-weight: 700;
+letter-spacing: 0.06em;
+}
+#wknobs .ktabs button.on {
+background: rgba(233, 185, 73, 0.16);
+color: var(--gold);
+border-color: var(--gold);
+box-shadow: none;
+}
+.mxrow .mxname {
+min-height: 44px;
+font-size: var(--t-m);
+}
+.mxrow button:not(.mxname) {
+min-height: 44px;
+}
+#songView .mxrow .mxname,
+#songView .mxrow button:not(.mxname) {
+border-radius: var(--r-m);
+}
+#songView .mxrow button.mxmute {
+font-size: var(--t-s);
+}
+#wtools button,
+#wtweaks button,
+#padctl button,
+.kchips button {
+font-size: var(--t-s);
 }
 
 </style>
@@ -11047,7 +11087,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.797';
+const VERSION = '1.798';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -11662,8 +11702,8 @@ hstr: 'ODETTE'
 };
 const BAND_FULL = {
 drums: 'OTTO',
-bass: 'SERGEANT GROOVE',
-keys: 'PROF. RHODES',
+bass: 'SERGEANT',
+keys: 'RHODES',
 chank: 'FOXY',
 perc: 'MAMBO',
 lead: 'LOLA',
