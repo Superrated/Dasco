@@ -469,6 +469,30 @@ async def kit_sound_screen(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def tweak_pages_coherence(b, url):
+    """Tweak-page coherence (Wim's assessment, 2026-12-13): the percussion gets its SOUND page — PITCH and WIDTH existed in
+    sndKnobs since v1.136 but no tab ever showed them (the PUNCH/ROOM disease) — and the drums MIX page calls the shared
+    plate send PLATE, because ROOM (the kit's own room) already sits next to it; every other part keeps SPACE."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealFit('perc')[0]);applyCard(dealFit('drums')[0]);
+      goStep(WALK.indexOf('perc'));S.wTweak=true;refreshWalk();await w(200);
+      const o={tabs:[...document.querySelectorAll('.ktabs button')].map(x=>x.textContent)};
+      S.kPg={perc:'sound'};drawKnobs('perc');await w(120);
+      o.percSound=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
+      const d=document.querySelector('#wknobs .dial');d.dispatchEvent(new PointerEvent('pointerdown',{clientY:200,bubbles:true}));
+      d.dispatchEvent(new PointerEvent('pointermove',{clientY:60,bubbles:true}));d.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
+      o.ptune=kn('perc','ptune',0.5);
+      S.kPg={drums:'mix'};drawKnobs('drums');await w(120);
+      o.drumsMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
+      S.kPg={keys:'mix'};drawKnobs('keys');await w(120);
+      o.keysMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
+    check(r['tabs'] == ['NOTES', 'SOUND', 'MIX'], f"perc tabs: {r['tabs']}")
+    check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
+    check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
+    check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def navigation_fixes(b, url):
     """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS FOLLOWS CHORDS waits for chords on the BASS step (CHORDS
     always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE (PACK without a pack)."""
