@@ -10162,3 +10162,87 @@ header #bMenu {
   background: var(--ink);
   left: 0;
 }
+
+/* ===== v1.804 MASTER FADERS (Wim: spacing/alignment, bigger faders) =====
+   The sliders become faders: a tall cap with a reading line, a thick track that
+   fills in the group colour up to the cap (the fill rides the --v variable the
+   cell builder keeps in step with the value). Cell content centres in its row,
+   group headers get a hairline in their colour, and a group's lone last fader
+   spans the row on the tall layout. */
+.mstcell {
+  justify-content: center;
+  gap: 2px;
+}
+.mstcell.centre::after {
+  display: none;
+}
+.mstcell input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 38px;
+  background:
+    linear-gradient(90deg, var(--gc, var(--gold)) 0, var(--gc, var(--gold)) calc(var(--v, 0.5) * 100%), rgba(243, 230, 208, 0.14) calc(var(--v, 0.5) * 100%))
+    left center / 100% 8px no-repeat;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.mstcell.centre input[type='range'] {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(243, 230, 208, 0.55) calc(50% - 1px), rgba(243, 230, 208, 0.55) calc(50% + 1px), transparent calc(50% + 1px))
+      left center / 100% 16px no-repeat,
+    linear-gradient(90deg, var(--gc, var(--gold)) 0, var(--gc, var(--gold)) calc(var(--v, 0.5) * 100%), rgba(243, 230, 208, 0.14) calc(var(--v, 0.5) * 100%))
+      left center / 100% 8px no-repeat;
+}
+.mstcell input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  background: transparent;
+}
+.mstcell input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 32px;
+  margin-top: -12px;
+  border-radius: 5px;
+  border: 1px solid rgba(243, 230, 208, 0.25);
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), var(--gc, var(--gold)) calc(50% - 1px), var(--gc, var(--gold)) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(180deg, #4a323b, #241a1f);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+.mstcell input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(243, 230, 208, 0.14);
+}
+.mstcell input[type='range']::-moz-range-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--gc, var(--gold));
+}
+.mstcell input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 30px;
+  border-radius: 5px;
+  border: 1px solid rgba(243, 230, 208, 0.25);
+  background: linear-gradient(180deg, #4a323b, #241a1f);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+.mstgh {
+  border-bottom: 1px solid color-mix(in srgb, var(--gc, var(--gold)) 35%, transparent);
+  padding-bottom: 3px;
+}
+.mstcell.solo {
+  grid-column: 1 / -1;
+}
+@media (max-height: 720px) and (max-width: 560px) {
+  .mstcell.solo {
+    grid-column: auto;
+  }
+  .mstcell input[type='range'] {
+    height: 34px;
+  }
+  .mstcell input[type='range']::-webkit-slider-thumb {
+    height: 28px;
+    margin-top: -10px;
+  }
+}

@@ -710,17 +710,20 @@ function masterBoard() {
     i.max = 1;
     i.step = 0.01;
     i.value = get();
+    i.style.setProperty('--v', i.value);
     i.setAttribute('aria-label', lab);
     i.addEventListener('input', () => {
       ensureAudio();
       let v = +i.value;
       if (centre && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
       i.value = v;
+      i.style.setProperty('--v', v);
       set(v);
       val.textContent = fmt(v);
     });
     i.addEventListener('dblclick', () => {
       i.value = def;
+      i.style.setProperty('--v', def);
       set(def);
       val.textContent = fmt(def);
     });
@@ -773,6 +776,7 @@ function masterBoard() {
     h.style.setProperty('--gc', colour);
     h.append(el('b', '', name), el('span', '', help));
     cells.forEach(c => c.style.setProperty('--gc', colour));
+    if (cells.length % 2 === 1) cells[cells.length - 1].classList.add('solo');
     grid.append(h, ...cells);
   });
   wrap.append(grid);

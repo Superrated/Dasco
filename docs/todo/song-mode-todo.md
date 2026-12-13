@@ -98,6 +98,13 @@
   TEXTURE pink — on its title, the slider names and the slider accents (a --gc variable set per group);
   gold now belongs to LEVEL and the meter only. Fits without scrolling at 390x844 and 360x640, help lines
   unclipped at both. Live label not tested
+- [x] MASTER faders v1.804 (Wim: "the spacing and alignment can be better. Bigger faders are needed"):
+  the master sliders are now real faders — a 32px cap with a reading line in the group colour, a thick
+  track that fills in the group colour up to the cap (a --v variable the cell builder keeps in step with
+  the value, drag-verified), the centre notch drawn into the track itself. Alignment: cell content
+  centres in its row, group headers carry a hairline in their colour, and a group's lone last fader
+  (PUMP / TAPE BUMP / VINTAGE) spans the full row on the tall layout instead of leaving a hole. Fits
+  without scrolling at both phone sizes; tests green. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
