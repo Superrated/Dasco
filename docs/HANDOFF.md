@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.784 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.785 on main** (2026-12-13). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -35,6 +35,21 @@ re-proposes something already decided.
   plfm/vabass low end restored; wash trio tails trimmed; triangle
   −5.5 dB. fmclav/fmep untouched (their harsh flags were false
   positives). RENDER 50 diff-0: sound only, zero note plans changed.
+- **v1.785 — Wim's verdicts on the nine `fix-*` items applied** (blind
+  A/B rendered in chat from v1.783: one dealt groove per item, only the
+  fix flag flipped, cards/key/tempo/chords verified identical per side).
+  Kept: fix-fm, fix-sync, fix-keys-pad, fix-wash. Kept with a level
+  change: keys string machine +9 → +5 dB ("too loud now"), triangle
+  −6 → −4 dB ("a tad too silent"), FM bass (plfm) +2 dB ("much better
+  but too quiet"). Rejected: fix-bass-vabass — the old resonant sweep is
+  the VA bass's character, so `LEADP_FIX_NEW.bva` carries the old values
+  again (the in-app fix-bass-vabass item now plays identical sides).
+  Beyond repair: pfmstr (GLASSY STRINGS) on the high line was unusable on
+  both sides → new `HSTR_SKIP` (22-pattern-libraries.js) folded into
+  `DEAL_BAN`: never dealt, still in the library, saved grooves keep it.
+  Wim said he won't re-check these small level changes, so no new TODAY
+  items. The FIXSET A/B scaffolding can now be retired by whoever cleans
+  it up (all nine are decided).
 
 ## In flight / next up — do not duplicate
 
@@ -42,8 +57,11 @@ re-proposes something already decided.
   label cleanup in welcome/settings, and the deferred LENGTH dedup
   items. Screenshot-accurate mockups in the real app style first;
   Wim's verdict before anything is built.
-- **Claude: the listening test with Wim** (the TODAY queue below) and
-  the brute-force study (see "Who does what").
+- **Claude: the listening test with Wim** (the TODAY queue below).
+  The brute-force study is **parked by Wim** (2026-12-13): the v1.766
+  cross-check did not reproduce `partA.jsonl` (0 of 160 deals matched —
+  page-load randomness in the deal; even two runs of the same harness
+  disagree), and Wim is unsure how useful the study is. Nothing appended.
 
 ## Who does what
 
@@ -76,8 +94,20 @@ pushes; whoever ships updates this handoff and the relevant
 
 ## The TODAY queue is the gate
 
-- 50 items sit unrated in the TODAY sheet on main (the earlier 41 plus
-  the fix lane's 9 `fix-*` items). Wim's star ratings are the deciding
+- 50 items sit in the TODAY sheet on main (the earlier 41 plus the fix
+  lane's 9 `fix-*` items). **Rated in chat on 2026-12-13** (not in the
+  app, so the in-app sheet still shows them unrated): all nine `fix-*`
+  (applied in v1.785) and `levels-peak-b` (barely audible difference;
+  the groove itself was bad — a chromatic F9-Fm9-C9-G9 progression, a
+  hook sitting on the A–E♭ tritone, warm brass). Two problems found with
+  the sheet itself: (1) the same item does not deal the same groove on
+  every visit (hook/strings cards change between fresh opens, even with
+  Math.random pinned at page load), so in-app ratings may compare two
+  grooves; (2) the deal-time kinds (wgate, ffloor, str/strdeal, percw,
+  strw, shadow, crest, cperc, cworlds, styledeal) re-deal per side, so
+  their sides differ in far more than the flag (wgate-philly-b: bass
+  style, hook sound, strings sound and most parts' notes) — skipped in
+  the chat test until they can be judged fairly. Wim's star ratings are the deciding
   gate for the `cf-*` items (the v1.778 corpus batch), the `pend-*`
   items (whether the phrase-end merge ever becomes the default), and
   the `fix-*` items. Wim is working through this queue with Claude.

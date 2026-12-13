@@ -361,7 +361,8 @@ async def dig_ahead_variety_and_stash(b, url):
 @test
 async def card_pass_deals_and_old_numbers(b, url):
     """CARD PASS: retired cards are never dealt, new patterns are, and old saved numbers still give the old pattern.
-    v1.780: LEAD_SKIP hook sounds (widestab, minilead) are never dealt by any lead dealer, in any world or pack pool."""
+    v1.780: LEAD_SKIP hook sounds (widestab, minilead) are never dealt by any lead dealer, in any world or pack pool.
+    v1.785: HSTR_SKIP string sounds (pfmstr) are never dealt either, but stay in the library; Wim's by-ear patch values hold."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();const bad=[],seen={bass:new Set(),keys:new Set(),g:new Set(),gl:new Set(),lead:new Set()};
       for(let k=0;k<1500;k++){let c=card('bass',true);if((BASS_SKIP[c.f.style]||[]).includes(c.f.line))bad.push('bass '+c.title);seen.bass.add(c.f.style+c.f.line);
@@ -384,6 +385,16 @@ async def card_pass_deals_and_old_numbers(b, url):
       S.pack=null;return {bad:bad.slice(0,6),seen:seen.size,emptyOwn}}''')
     check(not r2['bad'], f"LEAD_SKIP sounds dealt in some world/pack: {r2['bad']}")
     check(r2['seen'] >= 12, f"lead sound variety across worlds/packs: {r2['seen']}")
+    r3 = await pg.evaluate('''()=>{const bad=[],seen=new Set();
+      const dealAll=tag=>{for(let k=0;k<300;k++){const c=card('hstr',k%2===0);if(HSTR_SKIP.includes(c.snd))bad.push(tag+' card '+c.snd);seen.add(c.snd);
+        const s=pickSnd('hstr',k%3===0);if(HSTR_SKIP.includes(s))bad.push(tag+' pickSnd '+s);seen.add(s)}};
+      for(const w of Object.keys(WORLDS)){S.world=w;S.pack=null;dealAll(w)}
+      for(const pk of Object.keys(PACK_POOL)){S.pack=pk;S.world='live';dealAll('pack '+pk)}
+      S.pack=null;return {bad:bad.slice(0,6),seen:seen.size,kept:SOUNDS.hstr.some(x=>x[0]==='pfmstr'),
+        vals:[TRIM_FIX_NEW.strings,TRIM_FIX_NEW.triangle,TRIM.bass.plfm,LEADP_FIX_NEW.bva.env,LEADP_FIX_NEW.bva.q,LEADP_FIX_NEW.bva.cut]}}''')
+    check(not r3['bad'], f"HSTR_SKIP string sounds dealt in some world/pack (v1.785): {r3['bad']}")
+    check(r3['kept'] and r3['seen'] >= 5, f"pfmstr kept in the library ({r3['kept']}), string sound variety {r3['seen']}")
+    check(r3['vals'] == [0.1, 2, 4.5, 5, 1.3, 1.1], f"v1.785 by-ear patch values: {r3['vals']}")
     check(r['newBass'] >= 9 and r['newKeys'] >= 12 and r['newG'] and r['newL'], f"new patterns dealt: bass {r['newBass']} keys {r['newKeys']} guitar {r['newG']} lines {r['newL']}")
     check(r['old'] and r['names'], f"old chord rhythm numbers changed ({r['old']}) or guitar names off ({r['names']})")
     check(all(2 <= x <= 13 for x in r['pats']), f"new bass lines notes per bar: {r['pats']}")

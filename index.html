@@ -10908,7 +10908,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.784';
+const VERSION = '1.785';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -16364,6 +16364,7 @@ return l >= 1000 && four.length ? four[l % four.length] : lib[l % lib.length];
 }
 const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
 const LEAD_SKIP = ['widestab', 'minilead'];
+const HSTR_SKIP = ['pfmstr'];
 function keysOffFrac(kk, l) {
 const q = keysRhy(kk, l) || '';
 let n = 0,
@@ -32953,7 +32954,7 @@ seq: 2,
 wobble: 2,
 vabass: 1.6,
 vasyncb: 4.5,
-plfm: 2.5,
+plfm: 4.5  ,
 round: -1,
 steel: 5.3  ,
 slap: 6.7,
@@ -33124,9 +33125,9 @@ rt: 1.8
 }  ,
 bfm: { t: 0.34, tE: 0.2, m: 0.52, cut: 2.6, env: 1.2 }  ,
 bva: {
-cut: 1.0,
-env: 2.6,
-q: 1.0
+cut: 1.1,
+env: 5,
+q: 1.3
 }  
 },
 LEADP_FIX_OLD = {
@@ -33152,9 +33153,9 @@ spacelead: { r: 0.35, cho: 0.3, pl: 0.35 }
 },
 TRIM_FIX_NEW = {
 pad: 3.3,
-strings: 4.1,
-triangle: 0
-};  
+strings: 0.1,
+triangle: 2
+}; 
 let FIX_PRE = null;
 function fixSnap() {
 FIX_PRE = { hk: {}, trim: { pad: TRIM.keys.pad, strings: TRIM.keys.strings, triangle: TRIM.perc.triangle } };
@@ -35461,7 +35462,7 @@ ny: { aeolian: 35, dorian: 35, phrygian: 10, mixolydian: 10, ionian: 5, harmonic
 },
 WORLD_ERA = { live: 'disco', boogie: 'disco', cosmic: 'space', italo: 'space', french: 'house', ny: 'house' },
 KIT_WORLD = {},
-DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP]);
+DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP, ...HSTR_SKIP]);  
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
 (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,

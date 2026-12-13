@@ -2015,7 +2015,7 @@ const TRIM = {
     wobble: 2,
     vabass: 1.6,
     vasyncb: 4.5,
-    plfm: 2.5,
+    plfm: 4.5 /* v1.785 Wim: the fixed FM bass (weight moved low) is much better but too quiet: +2 dB */,
     round: -1,
     steel: 5.3 /* v1.433 Wim: the new PICK BASS sounded too loud (same measured level, brighter attack): -1.5 dB */,
     slap: 6.7,
@@ -2198,10 +2198,10 @@ const LEADP_FIX_NEW = {
     } /* fix-fm: PlFM register tame on the carrier note (the built-in tame keys on carrier-24 and never bites) */,
     bfm: { t: 0.34, tE: 0.2, m: 0.52, cut: 2.6, env: 1.2 } /* fix-bass-low: less index + feedback, a calmer filter */,
     bva: {
-      cut: 1.0,
-      env: 2.6,
-      q: 1.0
-    } /* fix-bass-low: env 5 / q 1.3 swept a resonant peak through the mids and left no bottom; env 2.6 keeps the v1.769 dub-hold growl on attack while the sustain sits on the fundamental */
+      cut: 1.1,
+      env: 5,
+      q: 1.3
+    } /* v1.785 Wim rejected fix-bass-vabass by ear (blind A/B, 2026-12-13): the old resonant sweep through the mids is the VA bass's character ("B, the old one, much better"), so the new side carries the old values again. The v1.783 candidate was cut 1.0 / env 2.6 / q 1.0 */
   },
   LEADP_FIX_OLD = {
     pfmstr: { rt: 0 },
@@ -2226,9 +2226,11 @@ const HK_FIX_NEW = {
   },
   TRIM_FIX_NEW = {
     pad: 3.3,
-    strings: 4.1,
-    triangle: 0
-  }; /* fix-keys: pad +6 dB, strings +9 dB (the audit's full +7.7/+10.8 overshot on a third dealt groove — the burial is partly phrase length, so the raise is moderated); fix-tri: triangle -6 dB */
+    strings: 0.1,
+    triangle: 2
+  }; /* fix-keys: pad +6 dB, strings +9 dB (the audit's full +7.7/+10.8 overshot on a third dealt groove — the burial is partly phrase length, so the raise is moderated); fix-tri: triangle -6 dB.
+     v1.785 Wim's blind A/B verdicts (2026-12-13): pad +6 kept ("more alive"); the string machine at +9 was "too loud now" -> +5 dB (4.1 -> 0.1);
+     the triangle at -6 was "a tad too silent" -> -4 dB (0 -> 2) */
 let FIX_PRE = null;
 function fixSnap() {
   FIX_PRE = { hk: {}, trim: { pad: TRIM.keys.pad, strings: TRIM.keys.strings, triangle: TRIM.perc.triangle } };

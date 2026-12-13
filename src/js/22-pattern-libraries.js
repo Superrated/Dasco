@@ -975,6 +975,12 @@ const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6
    lead branch and bassCard() filter on this list, and DEAL_BAN (46a-cards.js) folds it in so
    worldPick/pickSnd never deal them either. */
 const LEAD_SKIP = ['widestab', 'minilead'];
+/* v1.785 not dealt as a string sound: pfmstr (GLASSY STRINGS, the FM string machine). Wim's blind A/B of
+   fix-hstr (2026-12-13): on a high line both the old patch and the fixed one were "plainly unusable
+   musically". Same rule as LEAD_SKIP: it stays in SOUNDS.hstr, LEADP and every world/pack pool,
+   saved grooves keep playing it and the sound editor still offers it; DEAL_BAN folds this list in,
+   so worldPick/pickSnd never deal it. */
+const HSTR_SKIP = ['pfmstr'];
 /* v1.477 how much of a chord rhythm comps off the beat (hits not on a quarter note), 0..1 */
 function keysOffFrac(kk, l) {
   const q = keysRhy(kk, l) || '';

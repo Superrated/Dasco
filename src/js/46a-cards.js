@@ -928,7 +928,7 @@ const WORLDS = {
   KIT_WORLD = {},
   /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt.
      v1.780 LEAD_SKIP (22-pattern-libraries.js) folds in: widestab and minilead are not dealt either */
-  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP]);
+  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP, ...HSTR_SKIP]); /* v1.785 HSTR_SKIP: pfmstr */
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
     (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
