@@ -163,6 +163,14 @@ function knobsFor(p) {
       }
     );
   if (kpg === 'sound') {
+    /* the percussion's own sound knobs (PITCH and WIDTH, v1.136) never had a page: perc has no SND_SHAPE, so no SOUND tab
+       existed and the knobs were unreachable. Its SPACE trim stays behind the MIX page's SPACE send, so no page shows
+       two SPACE knobs (the drums needed the same disambiguation, see PLATE on their MIX page) */
+    if (p === 'perc') {
+      const T = [];
+      sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
+      return T.filter(k => k.l === 'PITCH' || k.l === 'WIDTH');
+    }
     filt();
     sndKnobs(p, add);
     const i = K.findIndex(
@@ -575,7 +583,9 @@ function knobsFor(p) {
     );
   else
     add(
-      'SPACE',
+      /* on the drums page ROOM (the kit's own room) already sits on MIX, so the shared plate send is called PLATE there;
+         on every other part it stays SPACE, where nothing else competes with the word */
+      p === 'drums' ? 'PLATE' : 'SPACE',
       () => spaceOf(p),
       v => {
         S.pspace[p] = v;
@@ -1487,7 +1497,7 @@ function drawKnobs(p) {
       cur = (S.kPg || {})[p] || 'notes';
     [
       ['notes', 'NOTES'],
-      ...(SND_SHAPE[p] ? [['sound', 'SOUND']] : []),
+      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SOUND']] : []),
       ...(p === 'keys' && keysMoves() ? [['move', 'MOVE']] : []),
       ['mix', 'MIX']
     ].forEach(([k, l]) => {
