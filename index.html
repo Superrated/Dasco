@@ -9780,8 +9780,8 @@ kevolve: { va: 1, h: .56, t: .3, m: .3, tE: .15, cut: 2.3, env: 2.5, q: .9, a: .
 bva: { va: 1, h: .5, t: .36, m: .15, tE: .1, cut: 1.1, env: 5, q: 1.3, a: .001, d: .22, sus: .45, vib: 0 },
 bvasync: { va: 1, h: .5, t: .66, m: .3, tE: .25, cut: 1.6, env: 4, q: 1, a: .001, d: .2, sus: .4, vib: 0 },
 bfm: { pfm: 1, h: .235, t: .5, m: .62, tE: .4, cut: 3.5, env: 2, q: .8, a: .001, d: .22, sus: .35, vib: 0 },
-pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 6, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
-pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 11, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
+pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 4.2, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
+pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 6, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
 pbrsec: { va: 1, h: .52, t: .55, m: .45, tE: .3, cut: 2, env: 9, q: 1, a: .045, d: .5, sus: .68, vib: .06 },
 pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1 },
 vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },
@@ -9796,11 +9796,9 @@ fmmarimba: { pfm: 1, h: .756, t: .35, m: .1, tE: .4, cut: 9, env: 0, q: .5, a: .
 fmorgan: { pfm: 1, h: .48, t: .25, m: .15, tE: 0, cut: 6, env: 0, q: .5, a: .005, d: .2, sus: 1, vib: .05 },
 fmvibes: { pfm: 1, h: .654, t: .22, m: .2, tE: .3, cut: 9, env: 0, q: .5, a: .002, d: 1.3, sus: 0, vib: .06 },
 fmhorn: { pfm: 1, h: .235, t: .42, m: .66, tE: .25, cut: 3, env: 3, q: .7, a: .03, d: .4, sus: .75, vib: .07 } };
-const LEADP_B = { pstr: { cut: 4.2 }, pstrhi: { cut: 6 } };
-let PATCH_B_W = false;
 class LeadVoice {
 constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
-on(m, vel, kind, slide, cut) { const base = LEADP[kind] || LEADP.brass; const P = PATCH_B_W && LEADP_B[kind] ? Object.assign({}, base, LEADP_B[kind]) : base; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
+on(m, vel, kind, slide, cut) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
 if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((kind === 'acid' ? 0.04 : 0.025) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
 this.glide = 1; this.hz = this.target; this.age = 0; this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); if (P.fa) this.fenv.on(P.fa, 0.4, 0.6, 0.2); else this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
 off() { this.env.off(); this.fenv.off(); }
@@ -10010,7 +10008,7 @@ this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf();   this.
 this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) this.gone.fill(0); else this.gone[k] = 0; } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
 this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
 }
-cfg(m) { if (m.patchB != null) PATCH_B_W = !!m.patchB;   if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
+cfg(m) { if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set(this.hsCut || this.strCut, this.strQ); this.s2R.set(this.hsCut || this.strCut, this.strQ); }
 strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
 orc = STR_V2 && orc && bus; let si = 0;
 for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
@@ -10654,7 +10652,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.766';
+const VERSION = '1.767';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -28306,15 +28304,10 @@ MI = null;
 }
 }
 const MICFG = {
-disco: { strCut: 7000, hsCut: 10000, ens: [0.6, 0.55], lfo: 0 },
-space: { strCut: 2600, hsCut: 5200, ens: [0.85, 0.85], lfo: 0.8 },
-house: { strCut: 6000, hsCut: 9000, ens: [0.5, 0.4], lfo: 0 }
+disco: { strCut: 5600, hsCut: 6800, ens: [0.6, 0.55], lfo: 0 },
+space: { strCut: 2600, hsCut: 3600, ens: [0.85, 0.85], lfo: 0.8 },
+house: { strCut: 5000, hsCut: 6400, ens: [0.5, 0.4], lfo: 0 }
 };  
-const MICFG_B = {
-disco: { strCut: 5600, hsCut: 6800 },
-space: { strCut: 2600, hsCut: 3600 },
-house: { strCut: 5000, hsCut: 6400 }
-};
 const bassMode = () => {
 try {
 const v = localStorage.getItem('dd_bassab');
@@ -28346,11 +28339,9 @@ bsMix: bassMode() === 2 ? 2.5 : 1,
 strV2: strV2(),
 lpPark: PERF_LEV ? !!PERF_LEV.park : null,
 lpStr: PERF_LEV ? !!PERF_LEV.str : null,
-lpHk: PERF_LEV ? !!PERF_LEV.hk : null,
-patchB: PATCH_B ? 1 : 0
+lpHk: PERF_LEV ? !!PERF_LEV.hk : null
 },
-MICFG[S.era],
-PATCH_B && MICFG_B[S.era] ? MICFG_B[S.era] : {}
+MICFG[S.era]
 )
 );
 applySounds();
@@ -30112,10 +30103,10 @@ L: [
 { w: 'saw', u: 2, det: 8, wid: 0.2, g: 0.8 },
 { w: 'sq', o: -12, g: 0.5 }
 ],
-cut: 900,
+cut: 702  ,
 kt: 0.6,
 res: 0.35,
-drv: 0.4,
+drv: 0.29  ,
 fe: 2.2,
 fa: 0.003,
 fd: 0.35,
@@ -31052,7 +31043,7 @@ hkSet('nupluck', { cho: 0.1, pl: 0.15, d: 0.25, res: 0.42 });
 hkSet('junopluck', { res: 0.1, cho: 0.35 });
 HOOK2.junopluck && HOOK2.junopluck.L[0].w === 'sq' && (HOOK2.junopluck.L[0].pw = 0.22);
 hkSet('odyssey', { gl: 0.1, vib: 0.2, vd: 0.3 });
-hkSet('minilead', { res: 0.5, fe: (HOOK2.minilead.fe || 1) + 0.6 });
+hkSet('minilead', { res: 0.375, fe: 2.9 });  
 hkSet('sublead', { res: 0.05, cho: 0.35, vib: 0.06 });
 hkSet('widestab', { pl: 0.6, cho: 0.5 });
 hkSet('lofistab', { drv: 0.6 });
@@ -31080,14 +31071,14 @@ hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d
 hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
 hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.6, cho: 0.8, pl: 0.55, vib: 0.08, vd: 0.4 });
 hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
-hkSet('widestab', { cut: 3200, res: 0.3, fe: 2, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 });
+hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 });  
 hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
-hkSet('odyssey', { cut: 1800, res: 0.45, fe: 1.6, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 });
-hkSet('nupluck', { cut: 2000, res: 0.55, fe: 2.6, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 });
-hkSet('synclead', { cut: 2600, res: 0.5, fe: 2.4, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 });
+hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 });  
+hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 });  
+hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 });  
 hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.6, cho: 0.3, pl: 0.45, vel: 0.85 });
 hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
-hkSet('frenchfilter', { cut: 1400, res: 0.65, fe: 3, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 });
+hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 });  
 hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
 hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
 hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
@@ -31496,16 +31487,16 @@ return S.wah || gtrP().wah ? 1 : w > 0.55 ? 1 : Math.min(1, w / 0.55);
 };
 const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 const STRP = {
-pstr: { pk: 'pstr', a: 0.42, sh: 0.18 }    ,
-pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.15 },
+pstr: { pk: 'pstr', a: 0.42, sh: 0.12 }      ,
+pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.08 },
 pbrsec: { pk: 'pbrsec', a: 0.05, sh: 0.4 },
 pfmstr: { pk: 'pfmstr', a: 0.25, sh: 0.35 },
-solina: { reg: 0.72, a: 0.08, ens: [0.85, 0.85], hsP: { a: 0.06, reg: 0.6, vib: 0.14, g: 1.35 } },  
-philly: { reg: 0.45, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.45, vib: 0.18, g: 1.4 } },
-obx: { reg: 0.9, a: 0.012, ens: [0.1, 0.1], hsP: { a: 0.01, reg: 0.7, vib: 0.03, g: 1.55 } },  
-juno: { reg: 0.3, a: 0.45, ens: [1, 1], hsP: { a: 0.2, reg: 0.32, vib: 0.04, g: 1.15 } },  
-polysix: { reg: 0.78, a: 0.18, ens: [0.6, 1], hsP: { a: 0.1, reg: 0.62, vib: 0.16, g: 1.4 } },  
-violins: { reg: 0.36, a: 0.16, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.08, reg: 0.38, vib: 0.3, g: 1.4 } },  
+solina: { reg: 0.55, a: 0.08, ens: [0.55, 0.45], hsP: { a: 0.06, reg: 0.48, vib: 0.14, g: 1.1 } },    
+philly: { reg: 0.36, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.36, vib: 0.18, g: 1.4 } },
+obx: { reg: 0.74, a: 0.012, ens: [0.1, 0.1], hsP: { a: 0.01, reg: 0.58, vib: 0.03, g: 1.55 } },  
+juno: { reg: 0.26, a: 0.45, ens: [1, 1], hsP: { a: 0.2, reg: 0.28, vib: 0.04, g: 1.15 } },  
+polysix: { reg: 0.6, a: 0.18, ens: [0.6, 1], hsP: { a: 0.1, reg: 0.5, vib: 0.16, g: 1.4 } },  
+violins: { reg: 0.29, a: 0.16, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.08, reg: 0.31, vib: 0.3, g: 1.4 } },  
 pizz: {
 reg: 0.5,
 a: 0.14,
@@ -31620,64 +31611,11 @@ tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
 ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || (!g.some(q => Math.abs(m - q) === 1) && [1, 11].includes((((m % 12) + 12) % 12 - rootPc + 12) % 12) === false));
 return ok.length >= 2 ? ok : n;
 };  
-let PATCH_B = false;
-const STRP_B = {
-solina: { reg: 0.55, hsP: { reg: 0.48 } },
-philly: { reg: 0.36, hsP: { reg: 0.36 } },
-obx: { reg: 0.74, hsP: { reg: 0.58 } },
-polysix: { reg: 0.6, hsP: { reg: 0.5 } },
-juno: { reg: 0.26, hsP: { reg: 0.28 } },
-violins: { reg: 0.29, hsP: { reg: 0.31 } },
-pstr: { sh: 0.12 },
-pstrhi: { sh: 0.08 }
-};
+let SOLENS_OLD = false;
 const strP = () => {
-const base = STRP[strKind()] || STRP.solina,
-b = PATCH_B && STRP_B[strKind()];
-if (!b) return base;
-const out = { ...base, ...b };
-if (b.hsP) out.hsP = { ...(base.hsP || {}), ...b.hsP };
-return out;
+const base = STRP[strKind()] || STRP.solina;
+return SOLENS_OLD && base === STRP.solina ? { ...base, ens: [0.85, 0.85] } : base;
 };
-const HOOK2_B = {
-synclead: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-widestab: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-frenchfilter: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-minilead: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-odyssey: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 },
-nupluck: { cut: 0.78, res: 0.75, drv: 0.8, fe: -0.3 }
-};
-let HOOK2_B_SAVED = null;
-function ppHookB(on) {
-if (on === !!HOOK2_B_SAVED) return;
-if (on) {
-HOOK2_B_SAVED = {};
-for (const id in HOOK2_B) {
-const p = HOOK2[id],
-f = HOOK2_B[id];
-if (!p) continue;
-HOOK2_B_SAVED[id] = { cut: p.cut, res: p.res, drv: p.drv, fe: p.fe };
-if (f.cut != null && p.cut != null) p.cut *= f.cut;
-if (f.res != null && p.res != null) p.res *= f.res;
-if (f.drv != null && p.drv != null) p.drv *= f.drv;
-if (f.fe != null && p.fe != null) p.fe += f.fe;
-if (f.lp != null && p.lp != null) p.lp *= f.lp;
-}
-} else {
-for (const id in HOOK2_B_SAVED) {
-const p = HOOK2[id],
-s = HOOK2_B_SAVED[id];
-if (!p) continue;
-for (const k of ['cut', 'res', 'drv', 'fe']) {
-if (s[k] === undefined) delete p[k];
-else p[k] = s[k];
-}
-}
-HOOK2_B_SAVED = null;
-}
-if (typeof miCfg === 'function') miCfg();
-if (typeof dropCache === 'function') dropCache('lead');
-}
 const TRIM = {
 drums: {
 606: 2,
@@ -31820,7 +31758,7 @@ fmorgan: 1.7,
 fmvibes: 3.8
 },
 hstr: {
-solina: 1.3,
+solina: 3.2  ,
 philly: 3.2,
 obx: 0.7,
 juno: 3.3,
@@ -44814,6 +44752,16 @@ sec: 'peak',
 sides: [true, false],
 seed: 4117,
 pack: 'philly'
+},
+{
+id: 'solens-solina',
+g: 'STRINGS',
+t: 'SOLINA ENSEMBLE · DEPTH',
+q: 'The tamed solina depth against the old wash — body back, or was the wash the charm?',
+kind: 'solens',
+sides: [true, false],
+seed: 4101,
+pack: 'philly'
 }
 ];
 const TN3_OLD = {
@@ -44850,7 +44798,8 @@ voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
 lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
 brass: v => (v ? 'FIXED' : 'OLD BRASS'),
 shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
-fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS')
+fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
+solens: v => (v ? 'LESS WASH' : 'OLD WASH')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -44879,6 +44828,7 @@ FILLACC_OLD = false;
 PROG_TASTE = null;
 VOICE_TASTE = null;
 BASS_OLD3 = false;
+SOLENS_OLD = false;
 if (TN_SEEN) {
 S.dealSeen = TN_SEEN;
 TN_SEEN = null;
@@ -44972,6 +44922,9 @@ if (x.kind === 'drums' || x.kind === 'fill')
 S.drummer = x.drum;  
 for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
 revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+if (x.kind === 'solens')
+for (let k = 1; k < 6 && (S.players.hstr.pat || []).filter(Boolean).length < 4; k++)
+revDeal(x.seed + (k + 5) * 999, PACK_BY[x.pack]);
 } finally {
 [bandTip, sgtHint, theoryBite] = _tips;
 }
@@ -45040,6 +44993,7 @@ quiet(e);
 }
 if (x.kind === 'percw') revKeepOnly(['drums', 'perc']);  
 if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']);  
+if (x.kind === 'solens') revKeepOnly(['drums', 'bass', 'hstr']);  
 const cur = { id: x.id, pos: 0, fromBar: 0 };
 if (x.kind === 'levels' || x.kind === 'fills21') {
 LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0];  
@@ -45063,6 +45017,10 @@ revKeepOnly(['drums', 'bass', 'lead']);
 setSnd('lead', x.snd);
 }
 if (x.kind === 'shadow') revKeepOnly(['drums', 'bass', 'lead']);  
+if (x.kind === 'solens') {
+SOLENS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+setSnd('hstr', 'solina');  
+}
 TN.cur = cur;
 }
 function tnApply(x, side) {
@@ -45097,6 +45055,9 @@ VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
 } else if (x.kind === 'brass') {
 BRASS_OLD = !v;
 brassApply(BRASS_OLD);
+} else if (x.kind === 'solens') {
+SOLENS_OLD = !v;
+if (typeof miCfg === 'function') miCfg();
 } else if (x.kind === 'lines') {
 BASS_OLD3 = v;
 tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
@@ -45274,287 +45235,6 @@ TN.say ||
 ? 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
 : 'Tap a side to hear it. A star moves on and plays the next.')
 )
-);
-});
-}
-
-const PP_KEY = 'dd_patchprev';
-const PATCH_PREV = [
-{
-id: 'str-solina',
-kind: 'str',
-snd: 'solina',
-t: 'SOLINA STRINGS',
-q: 'Strings with a body — or just darker?',
-seed: 4101,
-pack: 'philly'
-},
-{
-id: 'str-philly',
-kind: 'str',
-snd: 'philly',
-t: 'PHILLY STRINGS',
-q: 'Strings with a body — or just darker?',
-seed: 4102,
-pack: 'philly'
-},
-{
-id: 'str-polysix',
-kind: 'str',
-snd: 'polysix',
-t: 'POLYSIX STRINGS',
-q: 'Strings with a body — or just darker?',
-seed: 4103,
-pack: 'modern'
-},
-{
-id: 'str-obx',
-kind: 'str',
-snd: 'obx',
-t: 'OB-X STRINGS',
-q: 'Strings with a body — or just darker?',
-seed: 4104,
-pack: 'paris'
-},
-{
-id: 'str-pstr',
-kind: 'str',
-snd: 'pstr',
-t: 'SOFT STRINGS',
-q: 'Strings with a body — or just darker?',
-seed: 4105,
-pack: 'rink'
-},
-{
-id: 'hk-synclead',
-kind: 'hook',
-snd: 'synclead',
-t: 'SYNC LEAD',
-q: 'Same hook, less harsh — or did it lose its bite?',
-seed: 4111,
-pack: 'philly'
-},
-{
-id: 'hk-widestab',
-kind: 'hook',
-snd: 'widestab',
-t: 'WIDE STAB',
-q: 'Same hook, less harsh — or did it lose its bite?',
-seed: 4112,
-pack: 'modern'
-},
-{
-id: 'hk-frenchfilter',
-kind: 'hook',
-snd: 'frenchfilter',
-t: 'FRENCH FILTER',
-q: 'Same hook, less harsh — or did it lose its bite?',
-seed: 4113,
-pack: 'paris'
-},
-{
-id: 'hk-minilead',
-kind: 'hook',
-snd: 'minilead',
-t: 'MINI LEAD',
-q: 'Same hook, less harsh — or did it lose its bite?',
-seed: 4114,
-pack: 'rink'
-},
-{
-id: 'hk-odyssey',
-kind: 'hook',
-snd: 'odyssey',
-t: 'ODYSSEY LEAD',
-q: 'Same hook, less harsh — or did it lose its bite?',
-seed: 4115,
-pack: 'philly'
-},
-{
-id: 'hk-nupluck',
-kind: 'hook',
-snd: 'nupluck',
-t: 'NU PLUCK',
-q: 'Same hook, less harsh — or did it lose its bite?',
-seed: 4116,
-pack: 'modern'
-}
-];
-const PP_SIDE = ['NOW', 'WARMER'];
-let PP = null;
-const ppLoad = () => revStore(PP_KEY);
-const ppSave = R => revPut(PP_KEY, R);
-function ppSetup(x) {
-revDeal(x.seed, PACK_BY[x.pack]);
-const part = x.kind === 'str' ? 'hstr' : 'lead';
-for (let k = 1; k < 6 && (S.players[part].pat || []).filter(Boolean).length < 4; k++)
-revDeal(x.seed + k * 999, PACK_BY[x.pack]);
-S.mode = 'walk';
-S.loop8 = false;
-revKeepOnly(['drums', 'bass', part]);
-setSnd(part, x.snd);
-PP.cur = { id: x.id };
-}
-function ppApply(x, side) {
-if (!PP.cur || PP.cur.id !== x.id) ppSetup(x);
-if (x.kind === 'str') {
-ppHookB(false);
-PATCH_B = side === 1;
-} else {
-PATCH_B = false;
-ppHookB(side === 1);
-}
-if (typeof miCfg === 'function') miCfg();
-dirty();
-}
-function ppPlay(x, side) {
-ensureAudio();
-PP.side = side;
-const live = S.playing && REV.playing === x.id && PP.cur && PP.cur.id === x.id;
-if (live) {
-try {
-const g = M.out.gain,
-now = ctx.currentTime;
-g.cancelScheduledValues(now);
-g.setValueAtTime(g.value, now);
-g.linearRampToValueAtTime(0.0001, now + 0.05);
-g.linearRampToValueAtTime(1, now + 0.16);
-} catch (e) {
-quiet(e);
-}
-setTimeout(() => ppApply(x, side), 55);
-return;
-}
-REV.playing = x.id;
-revFadeStop(() => {
-ppSetup(x);
-ppApply(x, side);
-revStart();
-});
-}
-function ppClosed() {
-if (!PP) return;
-PP = null;
-PATCH_B = false;
-if (typeof ppHookB === 'function') ppHookB(false);
-if (typeof miCfg === 'function') miCfg();
-}
-function ppText() {
-const R = ppLoad(),
-done = PATCH_PREV.filter(x => R[x.id] && R[x.id].st);
-const lines = ['PATCH PREVIEW v' + VERSION + ' — ' + done.length + '/' + PATCH_PREV.length + ' rated'];
-PATCH_PREV.forEach((x, i) => {
-if (x.kind === 'hook' && PATCH_PREV[i - 1].kind === 'str') lines.push('— HOOKS —');
-const r = R[x.id] || {};
-lines.push(
-x.id +
-' | ' +
-(r.st ? r.st + '★' : '-') +
-' | ' +
-x.t +
-' — ' +
-x.q +
-(r.side ? ' | heard last: ' + r.side : '') +
-(r.c ? ' | ' + r.c : '')
-);
-});
-return lines.join('\n');
-}
-function patchPrevSheet() {
-ensureAudio();
-const R = ppLoad(),
-first = PATCH_PREV.findIndex(x => !(R[x.id] && R[x.id].st));
-PP = { i: first < 0 ? 0 : first, side: 0, cur: null, say: '' };
-REV = { open: true, take: revTake(), item: null, ab: null, patchprev: true };
-if (S.playing) revFadeStop();
-ppDraw();
-}
-function ppDraw() {
-sheet(b => {
-b.classList.add('revbox', 'tnbox');
-const R = ppLoad(),
-x = PATCH_PREV[PP.i],
-r = R[x.id] || {},
-done = PATCH_PREV.filter(y => R[y.id] && R[y.id].st).length,
-playing = S.playing && REV.playing === x.id,
-put = o => {
-const R2 = ppLoad();
-R2[x.id] = { ...(R2[x.id] || {}), ...o, v: VERSION, t: Date.now() };
-ppSave(R2);
-},
-go = (d, play) => {
-const n = PP.i + d;
-if (n < 0) return;
-if (n >= PATCH_PREV.length) {
-PP.i = PATCH_PREV.length - 1;
-PP.say = 'That was the last one. COPY RESULTS and paste it to me.';
-return revFadeStop(ppDraw);
-}
-PP.i = n;
-PP.side = 0;
-PP.cur = null;
-if (play) {
-ppPlay(PATCH_PREV[n], 0);
-setTimeout(ppDraw, 200);
-} else revFadeStop(ppDraw);
-};
-b.append(
-el('h2', '', '🎛 PATCH PREVIEW'),
-el(
-'p',
-'revcov',
-PP.i + 1 + ' / ' + PATCH_PREV.length + ' · ' + done + ' rated · ' + (x.kind === 'str' ? 'STRINGS' : 'HOOKS')
-),
-el('p', 'tnq', x.q),
-el('p', 'revname', x.t + (r.st ? ' · ' + '★'.repeat(r.st) : ''))
-);
-const sideRow = el('div', 'frow revplay tnplay');
-[0, 1].forEach(k => {
-const bt = btn((playing && PP.side === k ? '▶ ' : '') + PP_SIDE[k], () => {
-put({ side: PP_SIDE[k] });
-ppPlay(x, k);
-setTimeout(ppDraw, 200);
-});
-if (playing && PP.side === k) bt.classList.add('on');
-sideRow.append(bt);
-});
-sideRow.append(btn('■', () => revFadeStop(ppDraw)));
-b.append(sideRow);
-const starRow = el('div', 'frow revstars');
-[1, 2, 3, 4, 5].forEach(n => {
-const bt = btn(n + '★', () => {
-put({ st: n });
-go(1, true);
-});
-if (r.st >= n) bt.classList.add('on');
-starRow.append(bt);
-});
-b.append(starRow);
-const cm = el('textarea', 'revcm');
-cm.rows = 2;
-cm.maxLength = 300;
-cm.placeholder = 'Comment (saved as you type, then tap a star)';
-cm.value = r.c || '';
-cm.addEventListener('input', () => put({ c: cm.value.trim() }));
-b.append(cm);
-const nav = row(
-btn('◀ BACK', () => go(-1)),
-btn('SKIP ▸', () => go(1, true)),
-btn(
-'📋 COPY RESULTS',
-() =>
-revCopy(ppText(), t => {
-PP.say = t;
-ppDraw();
-}),
-'gold'
-),
-btn('DONE', closeSheet)
-);
-nav.classList.add('revnav');
-b.append(
-nav,
-el('p', 'revsay', PP.say || 'You hear drums, bass and the sound being judged. Tap NOW or WARMER to hear that side. A star moves on and plays the next.')
 );
 });
 }
@@ -59359,12 +59039,6 @@ $('#sheet').hidden = true;
 S.singHear = null;
 S.barLoop = null;
 if (S.mineWriting) mineWritingEnd();
-if (typeof ppClosed === 'function')
-try {
-ppClosed();
-} catch (e) {
-quiet(e);
-}
 if (typeof revClosed === 'function')
 try {
 revClosed();
@@ -61747,7 +61421,6 @@ if (isDev())
 dev.append(
 el('summary', '', 'DEV'),
 btn('🌙 TODAY', () => todaySheet()),  
-btn('🎛 PATCH PREVIEW', () => patchPrevSheet()),  
 btn('★ REVIEW', () => reviewSheet()),  
 btn('MIX LAB', () => mixLabSheet()),
 btn('PERF TEST', () => perfSheet()),
