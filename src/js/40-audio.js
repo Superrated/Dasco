@@ -102,7 +102,8 @@ let [LAT_HINT, LAT_WHY] = latPick();
 let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
 /* v1.426 SAFE FALLBACK: while playing, the audio clock is compared with the wall clock every planner tick. When the sound engine runs late
    the audio clock stands still. v1.808: one such hiccup on the small buffer (FAST by AUTO) and the app moves to the safe one for good on
-   this phone. Still two within 10 s on the safe one: SHED takes load off for this visit, first RICH drops to LIGHT, then the reverbs go off */
+   this phone. Losing SOUND takes far more (Wim: not too soon): four on the safe buffer within 30 s, never in the first 10 s of an engine.
+   Then SHED takes load off for this visit, first RICH drops to LIGHT, after four more the reverbs go off */
 let SHED = 0; /* 0 nothing, 1 LIGHT whatever SETTINGS says, 2 LIGHT without reverb. Not saved: a new visit starts whole again */
 function latWatch() {
   const W = latWatch,
@@ -121,12 +122,12 @@ function latWatch() {
     W.w = null;
     W.n = [];
   }
-  if (W.w != null && w - W.w < 0.5 && w - W.t0 > 2) {
+  if (W.w != null && w - W.w < 0.5 && w - W.t0 > (grow ? 2 : 10)) {
     const lag = w - W.w - (a - W.a);
     /* a stall: the audio clock stood still for 60 ms or more; over 2 s is a suspended engine, not a stall */
     if (lag > 0.06 && lag < 2) {
-      W.n = (W.n || []).filter(x => w - x < 10).concat([w]);
-      if (W.n.length >= (grow ? 1 : 2)) {
+      W.n = (W.n || []).filter(x => w - x < 30).concat([w]);
+      if (W.n.length >= (grow ? 1 : 4)) {
         W.n = [];
         W.w = null;
         let say;

@@ -23829,11 +23829,11 @@ W.t0 = w;
 W.w = null;
 W.n = [];
 }
-if (W.w != null && w - W.w < 0.5 && w - W.t0 > 2) {
+if (W.w != null && w - W.w < 0.5 && w - W.t0 > (grow ? 2 : 10)) {
 const lag = w - W.w - (a - W.a);
 if (lag > 0.06 && lag < 2) {
-W.n = (W.n || []).filter(x => w - x < 10).concat([w]);
-if (W.n.length >= (grow ? 1 : 2)) {
+W.n = (W.n || []).filter(x => w - x < 30).concat([w]);
+if (W.n.length >= (grow ? 1 : 4)) {
 W.n = [];
 W.w = null;
 let say;
