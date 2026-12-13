@@ -121,6 +121,12 @@ re-proposes something already decided.
   the finish screen, selected-tile faces, Lola's sheet regenerated
   bust-style, and the canvas dog removed (the step's player sits in
   his header slot; Wim's word).
+- **Claude: code cleanup pass (claimed 2026-12-13 23:10, Wim's pick).**
+  Dead code only, behaviour-identical: unused functions/variables and CSS
+  rules no element can match. Hands OFF the pattern/feel files Knipoog is
+  working in (`21-hook-library`, `22-pattern-libraries`, `24-generators`,
+  `47-groove`, `47b-hookfit`, `50-sequencer`, `48b-tonight`). Listening
+  tests now go through Knipoog (Wim, 23:03).
 - **Claude: the listening test with Wim** (the TODAY queue below).
   The brute-force study is **parked by Wim** (2026-12-13): the v1.766
   cross-check did not reproduce `partA.jsonl` (0 of 160 deals matched —
