@@ -970,7 +970,7 @@ function bsSoloPic(id) {
   let h = '<svg viewBox="0 0 80 32" aria-hidden="true">' + s + '</svg>';
   if (id !== 'none' && band.includes(id)) {
     const i = band.indexOf(id);
-    h += '<span class="bandface soloface sf' + i + ((BAND_FRAMES[id] || 4) === 3 ? ' bf3' : '') +
+    h += '<span class="bandface soloface sf' + i +
       '"><img src="' + bandSrc(id) + '" alt=""></span>';
   }
   return '<span class="solopic">' + h + '</span>';

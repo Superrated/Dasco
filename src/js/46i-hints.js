@@ -231,6 +231,65 @@ document.addEventListener(
   true
 );
 /* one hint line for this layer, or '' (and the button glows) */
+/* ---------- BAND COHERENCE (Wim, 2026-12-13: "the bubble don't follow"): the greetings and card reactions ----------
+   BAND_HINTS gave the button hints the owner's voice, but the step GREETING and the card-pick reaction still spoke
+   Sergeant on every step — Otto's face beside "Atten-HUT, recruit!", Lola's beside drill lines. BAND_GREET carries
+   each owned step's greeting + pick reactions in its owner's voice (band bible, docs/band-batch-b.md §1); steps with
+   no owner (style, key, mix, feel, pack) and the bass (his own step) keep the Sergeant's SGT lines. BAND_YAY is the
+   ★ line each member speaks while their face holds the header in a celebration. */
+const BAND_GREET = {
+  drums: {
+    hi: 'Drums. Pick a beat — I count it in. Four on the floor.',
+    ok: ['Counted. Locked.', 'On the one. Good.', 'Beat set. I keep the count.']
+  },
+  keys: {
+    hi: 'Chords. Mood, colour, movement — choose the harmony. Precisely, please.',
+    ok: ['Correct. Lovely voicing.', 'Harmonically sound. Proceed.', 'Ah — a proper progression.']
+  },
+  chank: {
+    hi: 'Guitar. Sixteen scratches a bar, each one placed. Pick your poison.',
+    ok: ['Sly. I like it.', 'Tight. Very tight.', 'That one slinks. Keep it.']
+  },
+  perc: {
+    hi: 'Percussion. Shakers, congas, cowbell. No rush — the groove finds us.',
+    ok: ['Easy. That sits.', 'Nice and loose.', 'Mmm. Suave.']
+  },
+  lead: {
+    hi: 'The hook, darling. Short, shining, unforgettable. Sing me something.',
+    ok: ['THAT is a hook, darling.', 'Gorgeous. From the top.', 'Stuck in my head already.']
+  },
+  hstr: {
+    hi: 'Strings. A long bow, a little light over the groove. Choose gently.',
+    ok: ['Like silk over water.', 'Graceful. It floats.', 'A quiet shimmer. Yes.']
+  },
+  vox: {
+    hi: 'Your voice, darling. Tap SING, wait for the count — 4, 3, 2, 1 — and give me four bars.',
+    ok: ['Beautiful take, darling.']
+  },
+  sample: {
+    hi: 'Samples. Dig a record, borrow a loop. Unhurried — treasure takes a moment.',
+    ok: ['Dug and dusted. Nice find.', 'A keeper. Suave.']
+  }
+};
+const BAND_YAY = {
+  drums: '★ A favourite. Kept twice — counted and confirmed.',
+  bass: '★ A favourite! Kept twice, soldier. The Sergeant approves.',
+  keys: '★ A favourite. Kept twice — harmonically inevitable.',
+  chank: '★ A favourite. Kept twice. Sly choice.',
+  perc: '★ A favourite. Kept twice. Easy does it.',
+  lead: '★ A favourite, darling! Kept twice. Naturally.',
+  hstr: '★ A favourite. Kept twice — it shimmers on.',
+  vox: '★ A favourite, darling! Kept twice.',
+  sample: '★ A favourite. Kept twice. Treasure, kept.'
+};
+function bandHi(p) {
+  const G = BAND_GREET[p];
+  return G ? G.hi : SGT[p] ? SGT[p].hi : '';
+}
+function bandOk(p) {
+  const G = BAND_GREET[p];
+  return G ? rnd(G.ok) : rnd(SGT[p].ok);
+}
 function sgtHint(p, force) {
   /* BAND B: the step owner's own table first (their voice), Sgt's as fallback */
   const L = (typeof BAND_HINTS !== 'undefined' && BAND_HINTS[p]) || SGT_HINTS[p];

@@ -265,13 +265,15 @@ function goStep(i) {
   S.wTweak = false;
   const p = WALK[i];
   if (p !== 'vox' && p !== 'feel' && p !== 'sample' && !S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
-  sgtSay(SGT[p].hi);
+  /* while a ★ celebration holds the header, the celebrating member keeps the bubble too — the greeting waits */
+  const yayLive = S._yay && Date.now() < S._yay.until;
+  if (!yayLive) sgtSay(bandHi(p));
   S.hintVisit = null;
   refreshWalk();
   /* back on a layer you already picked: now and then a hint about a button you have not tried */
   if (S.walk.cur[p] || p === 'vox' || p === 'sample' || p === 'feel') {
     const h = sgtHint(p);
-    if (h) sgtSay(h);
+    if (h && !yayLive) sgtSay(h);
   }
   saveSoon();
 }
@@ -424,7 +426,7 @@ function refreshWalkNow() {
     if (wc) wc.textContent = i + 1 + ' / ' + WALK.length;
     setTimeout(stepFade, 350);
   }
-  if (!$('#wsay').textContent) sgtSay(sgtText || SGT[p].hi, sgtBtns);
+  if (!$('#wsay').textContent) sgtSay(sgtText || bandHi(p), sgtBtns);
   const col = COL[p] || COL.vox;
   $('#walk').style.setProperty('--c', col);
   $('#wcards').hidden = T;

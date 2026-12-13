@@ -1316,6 +1316,13 @@ async def band_batch_b(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
       out.bandHints=typeof BAND_HINTS==='object'&&['drums','keys','chank','perc','lead','hstr','vox','sample'].every(p=>BAND_HINTS[p]&&BAND_HINTS[p].length);
+      /* six frames per character: every strip is a 768x128 six-cell strip */
+      out.strips6=['drums','bass','keys','chank','perc','lead','hstr'].every(f=>{const i=document.getElementById('bandsrc-'+f);return i&&i.naturalWidth===768&&i.naturalHeight===128});
+      /* the bubble follows the face: on the drums step the greeting is Otto's, not the Sergeant's drill */
+      goStep(WALK.indexOf('drums'));await W(150);
+      out.greetOtto=document.querySelector('#wsay').textContent===BAND_GREET.drums.hi;
+      goStep(WALK.indexOf('keys'));await W(150);
+      out.greetRhodes=document.querySelector('#wsay').textContent===BAND_GREET.keys.hi;
       /* owner voice: on the drums step the hint comes from Otto's table, not Sgt's */
       goStep(WALK.indexOf('drums'));await W(150);hintsAgain();S.hintVisit=null;const hd=sgtHint('drums',1);
       out.ottoVoice=BAND_HINTS.drums.some(([lab,tx])=>tx===hd);
@@ -1324,6 +1331,7 @@ async def band_batch_b(b, url):
       goStep(WALK.indexOf('bass'));await W(150);
       PICK_PEND={bass:{p:'bass',title:'TESTCARD',snd:'x'}};S.walk.cur.bass={title:'TESTCARD'};pickCommit();
       out.yay=S._yay&&S._yay.p==='bass'&&document.querySelector('#wfacebox').classList.contains('bandyay')&&document.querySelector('#wfacename').textContent==='SERGEANT';
+      out.yayBubble=document.querySelector('#wsay').textContent===BAND_YAY.bass;
       S._yay=null;PICK_PEND={bass:{p:'bass',title:'TESTCARD',snd:'x'}};S.walk.cur.bass={title:'TESTCARD'};pickCommit();
       out.noSecondYay=!S._yay;
       /* truthful faces: a sounding step lights its face; LIGHT never does (engSet pins the full engine: headless hw reads as a weak device) */
@@ -1346,6 +1354,9 @@ async def band_batch_b(b, url):
     check(r['bandHints'], f"BAND_HINTS tables present: {r}")
     check(r['ottoVoice'], f"drums hint speaks in Otto's voice: {r}")
     check(r['yay'], f"star earned celebrates the owner: {r}")
+    check(r['strips6'], f"all seven strips are six frames (768x128): {r}")
+    check(r['greetOtto'] and r['greetRhodes'], f"step greetings speak in the owner's voice: {r}")
+    check(r['yayBubble'], f"the celebration bubble speaks the celebrating member's line: {r}")
     check(r['noSecondYay'], f"no celebration on the third keep: {r}")
     check(r['liveFace'], f"sounding part lights its face: {r}")
     check(r['liteStill'], f"LIGHT keeps every face still: {r}")

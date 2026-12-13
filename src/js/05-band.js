@@ -34,8 +34,8 @@ const BAND_FULL = {
   lead: 'LOLA',
   hstr: 'ODETTE'
 };
-/* frames per strip (Sergeant's 4th frame was defective and was cut) */
-const BAND_FRAMES = { bass: 3 };
+/* every strip carries SIX frames (Wim, 2026-12-13: "6 frames per character") —
+   the animation is one steps(6) slide for the whole band, no per-member counts */
 function bandSrc(part) {
   const f = BAND_FACE[part] || part,
     s = document.getElementById('bandsrc-' + f);
@@ -43,7 +43,7 @@ function bandSrc(part) {
 }
 function bandFaceEl(part, cls) {
   const f = BAND_FACE[part] || part,
-    w = el('span', 'bandface ' + (cls || '') + ((BAND_FRAMES[f] || 4) === 3 ? ' bf3' : ''));
+    w = el('span', 'bandface ' + (cls || ''));
   w.dataset.bp = part;
   const im = el('img');
   im.src = bandSrc(part);
@@ -66,7 +66,6 @@ function bandHead() {
   box.hidden = false;
   $('#wfaceimg').src = bandSrc(p);
   const fb = $('#wfacebox');
-  fb.classList.toggle('bf3', (BAND_FRAMES[f] || 4) === 3);
   fb.classList.toggle('bandyay', !!yay);
   fb.classList.toggle('live', !!yay);
   fb.dataset.bp = p === 'vox' ? 'vox' : p === 'sample' ? 'perc' : p;
@@ -122,6 +121,9 @@ function bandYay(p) {
   if (!BAND_FACE[p]) return;
   S._yay = { p, until: Date.now() + 1300 };
   bandHead();
+  /* the bubble follows the face: while the celebrating member holds the header, their own ★ line is what it says
+     (goStep's greeting waits out the celebration — see the yay gate there) */
+  if (typeof sgtSay === 'function' && typeof BAND_YAY !== 'undefined' && BAND_YAY[p]) sgtSay(BAND_YAY[p]);
   setTimeout(() => {
     if (S._yay && Date.now() >= S._yay.until) {
       S._yay = null;

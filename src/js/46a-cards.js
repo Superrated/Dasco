@@ -1829,7 +1829,7 @@ function applyCard(c) {
           : '') ||
         sgtHint(c.p) ||
         theoryBite(c.p) ||
-        (c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + rnd(SGT[c.p].ok)
+        (c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + bandOk(c.p)
     );
   }
   S.walk.cur[c.p] = c;

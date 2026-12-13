@@ -9439,24 +9439,11 @@ header #modes button.on {
 .bandface.live img,
 .bandface.wlface img,
 .bandface.bowface img {
-  animation: bandplay4 var(--banddur, 1.5s) steps(4) infinite;
-}
-.bandface.bf3.live img,
-.bandface.bf3.wlface img,
-.bandface.bf3.bowface img {
-  animation-name: bandplay3;
+  animation: bandplay6 var(--banddur, 1.5s) steps(6) infinite;
 }
 /* v1.779 the slide travels the whole strip (-100%): at -75%/-66.7% the steps() jumps landed
    between frames, so the faces showed splices of two animals instead of one centred face */
-@keyframes bandplay4 {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-@keyframes bandplay3 {
+@keyframes bandplay6 {
   from {
     transform: translateX(0);
   }

@@ -126,7 +126,10 @@ function bandTip(p) {
   const cur = S.walk.cur || {},
     P = S.players,
     on = q => !!cur[q] && P[q] && !P[q].mute,
-    dj = sgtDJ();
+    /* the drill-sergeant variants are only spoken when the Sergeant's own face is on screen (his steps, or a step
+       with no owner); beside another member's face the neutral variants speak, so the words follow the face */
+    spk = typeof WALK !== 'undefined' && S.walk ? WALK[S.walk.step] : p,
+    dj = sgtDJ() || !!(typeof BAND_FACE !== 'undefined' && BAND_FACE[spk] && spk !== 'bass');
   if ((p === 'bass' || p === 'chank') && on('bass') && on('chank') && P.bass.dens > 0.62 && P.chank.dens > 0.62)
     return rnd(
       dj

@@ -32,5 +32,13 @@
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
   star on the cap — he was the only member with no outfit and went muddy at header size. New strip sliced with the
   Batch A method (28,132 B vs 25,994 B); the generated 4th pose repeats the old defect (flying ears, human ear), so he
-  still ships 3 frames. Sheet + slicer at ~/workspace/dasco-sgt-refine/.- [x] Band B (v1.791): the band takes a named bow on the finish screen; the selected tile's players show as faces under its name in the panel
+  still ships 3 frames. Sheet + slicer at ~/workspace/dasco-sgt-refine/.
+- [x] Six frames per character + bubble coherence (Wim, shipped v1.794): every band strip is now 6 frames (768x128;
+  Sergeant/Foxy/Lola needed 3x2 grid sheets — single rows kept returning 4 poses; Otto's first sheet revived the
+  defective owl hybrid and was rejected). One steps(6) animation for the whole band; BAND_FRAMES/bf3 special cases
+  deleted. Strips 238 KB -> 390 KB. Bubble coherence (Wim: "the bubble don't follow"): step greetings + card-pick
+  reactions now speak in the step owner's voice (BAND_GREET in 46i-hints.js, mirroring BAND_HINTS; the Sergeant keeps
+  his own steps), a ★ celebration's bubble speaks the celebrating member's BAND_YAY line while goStep's greeting waits
+  out the celebration, and bandTip's drill variants only sound beside the Sergeant's own face. band_batch_b extended
+  (strips6 / greetOtto / greetRhodes / yayBubble); 6/6 covering tests green. Sheets + slicers at ~/workspace/dasco-band-6f/.- [x] Band B (v1.791): the band takes a named bow on the finish screen; the selected tile's players show as faces under its name in the panel
 - [x] Tweak-page coherence pass v1.791 (Wim's assessment request; audit first, code second): the audit's own findings were corrected against the source — FILTER+LEVEL on NOTES is Wim's v1.405 design, perc LEVEL-first is his v1.421 call, keys' MIX REGISTER is the voicing knob (not a misnamed octave), bass/hook ECHO is a real delay (not a misnamed reverb), and the BUSY centres differ by measured design (v1.483) — all left as they are. What was actually broken and is fixed: (1) perc had NO SOUND page, so its PITCH and WIDTH knobs (in sndKnobs since v1.136, shaping every perc hit) were unreachable — perc now has a SOUND tab with PITCH + WIDTH (its SPACE trim stays behind the MIX SPACE send, so no page shows two SPACE knobs); (2) the drums MIX page showed ROOM (the kit's own room) and SPACE (the shared plate send) side by side — the send is now called PLATE on the drums page only, SPACE everywhere else. New test tweak_pages_coherence; kit_sound/navigation/sgt_hints green; screenshots verified 390x844
