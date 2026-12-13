@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.783 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.784 on main** (2026-12-13). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -121,10 +121,12 @@ the same round of work.
   the workspace. The rendered clash tail actually lives in chank×keys
   and chank×strings semitone adjacencies in a shared register — a
   voicing question, not a dealing one.
-- Two tests fail identically on pristine main — `engine_conflicts2_fixed`
-  and `hook_space_fit_grown`. Pre-existing, named as fix-or-retire
-  candidates for a code-cleanup pass; do not chase them as regressions
-  from your change.
+- Test cleanup (Claude): the nine tests that failed on v1.783 were checked.
+  Seven pass again (six were out of date; `engine_conflicts2_fixed` also
+  caught a real bug, the unseeded flourish transform pick, now fixed).
+  `drum_weights_match_the_records` still fails on a REAL gap (see the drums
+  to-do) — do not loosen it. `load_and_stutters_per_engine` is timing
+  dependent on a 2-core cloud machine.
 
 ## Standing rules that are not in CLAUDE.md
 

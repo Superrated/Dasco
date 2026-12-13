@@ -76,7 +76,7 @@ function flBar(x) {
   L.sort(() => frnd() - 0.5).sort((a, c) => flCard(c) - flCard(a));
   if (!end && frnd() < 0.5) return;
   S.flSmall = !end;
-  S.flNow = { [L[0]]: xformPick(L[0], x) };
+  S.flNow = { [L[0]]: xformPick(L[0], x, frnd) };
   if (end && S.chordRate !== 2 && !VB && frnd() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
 }
 /* does the flourish own this part on this step (its own notes rest) */
@@ -484,11 +484,11 @@ XFORM.forEach(e => {
 });
 /* one weighted draw over the part's transforms whose guard passes (the classics always pass);
    with XFORM_OFF the pool is the four classics at weight 1, which is the old uniform pick */
-function xformPick(p, x) {
+function xformPick(p, x, rand = Math.random) {
   const pool = XFORM.filter(e => e.part === p && (!XFORM_OFF || e.old >= 0) && (!e.guard || e.guard(x)));
   let tot = 0;
   pool.forEach(e => (tot += e.w));
-  let r = Math.random() * tot;
+  let r = rand() * tot;
   for (const e of pool) {
     r -= e.w;
     if (r < 0) return e.name;

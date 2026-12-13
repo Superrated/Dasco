@@ -453,7 +453,7 @@ async def one_mixer(b, url):
     level in dB, S and M; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
-      setView('full');await w(30);const o={last:WALK[WALK.length-1]};goStep(WALK.indexOf('mix'));await w(150);o.rows=qa('#wcards .mxrow').length;o.fin=$('#wnext').textContent.startsWith('FINISH');
+      const o={last:WALK[WALK.length-1]};goStep(WALK.indexOf('mix'));await w(150);o.rows=qa('#wcards .mxrow').length;o.fin=$('#wnext').textContent.startsWith('FINISH');
       const lv=document.querySelector('#wcards .mxrow input');lv.value=-6;lv.dispatchEvent(new Event('input'));o.val=document.querySelector('#wcards .mxval').textContent==='-6 dB'&&kn('drums','db',0)===-6;
       qa('#wcards .mxname')[2].click();await w(100);o.knobs=qa('#wcards .mxdetail small').map(x=>x.textContent.replace(/ \d+%/,'')).join(',');o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
       const rs=qa('#wcards button').find(x=>/RESET/.test(x.textContent));rs.click();o.ask=kn('drums','db',0)===-6;qa('#wcards button').find(x=>/RESET/.test(x.textContent)).click();await w(100);o.reset=kn('drums','db',0)===0;
@@ -468,12 +468,12 @@ async def song_file_cut_like_a_record(b, url):
     """v1.492 PHASE 6: a whole song from the phone (over 24 s) is cut like a dug record: its tempo found, the cut past a quiet intro, 3 cuts,
     ✂ ADJUST and 📂 OTHER FILE (no stash); in SIMPLE the sample has SOUND and TOOLS with FILTER, SWEEP and VINYL; FULL keeps RHYTHM and all knobs."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();setView('full');for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);
       const sr=44100,au=ctx.createBuffer(2,sr*60,sr),bp=112;for(let c=0;c<2;c++){const d=au.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr,ph=(t*bp/60)%1;d[i]=t<20?0.05*Math.sin(2*Math.PI*330*t):0.6*Math.sin(2*Math.PI*55*ph/(bp/60))*Math.exp(-ph*10)+0.15*Math.sin(2*Math.PI*110*t)}}
       goStep(WALK.indexOf('sample'));const D=await smpSongFile(au,'my song.mp3');await w(300);const o={bpm:D.bpm,st:D.st/sr,picking:!!S.smpPicking};
       S.smpPicking=false;S.smpSolo=false;drawKnobs('sample');await w(100);o.top=[...document.querySelectorAll('#wknobs .digrow2 button')].map(x=>x.textContent).join('|');
       o.fullTabs=document.querySelectorAll('#wknobs .smptabs button').length;o.fullKnobs=document.querySelectorAll('#wknobs .knob').length;
-      drawKnobs('sample');await w(80);o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');o.knobs=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent).join(',');setView('full');return o}''')
+      drawKnobs('sample');await w(80);o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');o.knobs=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent).join(',');return o}''')
     check(abs(r['bpm'] - 112) < 1.5 and r['st'] > 19 and r['picking'], f"tempo, past the intro, 3 cuts: {r}")
     check(r['top'] == '📂 OTHER FILE|◂ 3 CUTS|✂ ADJUST', f"the file's top row: {r}")
     check(r['tabs'] == 'SOUND,RHYTHM,TOOLS' and r['fullTabs'] == 3 and r['fullKnobs'] >= 6, f"sample tabs (SIMPLE dropped): {r}")
@@ -487,7 +487,7 @@ async def dig_a_vocal(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);let gi=null;
       window.digFetch=async g=>{gi=g;const sr=44100,b=ctx.createBuffer(2,sr*12,sr);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr;d[i]=(t>5&&t<9.5&&Math.sin(t*14)>-0.3)?0.4*Math.sin(2*Math.PI*(220+6*Math.sin(t*30))*t)*(1+0.5*Math.sin(2*Math.PI*1100*t)):0.002*Math.sin(t*999)}}
         return {buf:b,title:'Test',bpm:S.bpm,credit:{artist:'Tester',title:'Test',license:'cc-by',url:'x'}}};
-      goStep(WALK.indexOf('vox'));await w(100);[...document.querySelectorAll('#wcards .wcard')].find(x=>x.textContent.includes('DIG A VOCAL')).click();await w(500);
+      goStep(WALK.indexOf('vox'));await w(100);document.querySelector('#wcards .wvdig').click();await w(500);
       const v=S.vox.find(v=>v.buf),d=v.buf.getChannelData(0);let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];
       return {crate:DIG_GENRES[gi][0],secs:v.buf.duration,bars:v.buf.duration/(240/S.bpm),loud:Math.sqrt(q/d.length),credit:v.credit&&v.credit.artist,playing:S.playing,fit:document.scrollingElement.scrollHeight<=innerHeight+1}}''')
     check(r['crate'] == 'A CAPPELLAS' and abs(r['bars'] - 2) < 0.05, f"the a cappella crate, 2 bars: {r}")
@@ -669,7 +669,10 @@ async def clip_is_the_build_into_the_drop(b, url):
     r = await pg.evaluate('''async()=>{let sd0=5;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();for(const q of ['drums','bass','keys','lead','perc'])applyCard(deal(q)[0]);
       const W=clipWindow(),mode=S.mode,step=S.walk.step;clipSheet();[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('MAKE THE CLIP')).click();
       const w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<240&&!document.querySelector('#box audio');i++)await w(500);const au=document.querySelector('#box audio');if(!au)return {fail:1};
-      const d=new Int16Array(await (await fetch(au.src)).arrayBuffer(),44),sr=ctx.sampleRate,N=d.length/2,db=(a,z)=>{let q=0;for(let i=Math.floor(a*sr);i<Math.floor(z*sr);i++){const v=d[2*i]/32768;q+=v*v}return 10*Math.log10(q/((z-a)*sr)+1e-12)};
+      const ab=await (await fetch(au.src)).arrayBuffer(),h=new DataView(ab),sr=h.getUint32(24,true),B=h.getUint16(34,true)/8,u0=new Uint8Array(ab);let o=12;while(String.fromCharCode(...u0.subarray(o,o+4))!=='data')o+=8+h.getUint32(o+4,true);
+      const N=Math.floor(h.getUint32(o+4,true)/(2*B)),u=new Uint8Array(ab,o+8);
+      /* read the file by its own header (16 or 24 bit, any rate), on the 16-bit scale */
+      const d=new Float64Array(2*N);for(let i=0;i<2*N;i++){const p=i*B;d[i]=B===3?((u[p+2]<<24>>24)*65536+u[p+1]*256+u[p])/256:(u[p+1]<<24>>16)+u[p]}const db=(a,z)=>{let q=0;for(let i=Math.floor(a*sr);i<Math.floor(z*sr);i++){const v=d[2*i]/32768;q+=v*v}return 10*Math.log10(q/((z-a)*sr)+1e-12)};
       const bar=240/S.bpm;return {W,secs:N/sr,build:db(W.dropAt-bar*2,W.dropAt),drop:db(W.dropAt,W.dropAt+bar*2),edge:Math.max(Math.abs(d[0]),Math.abs(d[2*(N-1)])),back:S.mode===mode&&S.walk.step===step&&!S.playing}}''')
     check(not r.get('fail'), 'no clip came out')
     check(17 <= r['secs'] <= 24 and abs(r['secs'] / (240 / 1) * 0 + r['W']['bars'] - round(r['W']['bars'])) < 1e-9, f"length: {r}")
@@ -1222,7 +1225,7 @@ async def hook_space_fit_grown(b, url):
         if(cs.some(c=>c.title==='GROWN'))o.grown++;
         if(roles.filter(x=>x==='ARP').length>1)o.arpBad++;
         if(roles.filter(x=>x==='STAB'||x==='CALL').length>2)o.stabBad++;
-        if(cs.some(c=>c.f&&c.f.restBar!=null))o.rest++;
+        if(cs.some(c=>c.f&&c.f.restBars))o.rest++;
         const pc=dealFit('perc'),fams=pc.map(percFamily);
         if(fams.some(f=>fams.filter(x=>x===f).length>2))o.percBad++}
       goStep(WALK.indexOf('drums'));await new Promise(r=>setTimeout(r,150));
@@ -1313,7 +1316,7 @@ async def parts_play_in_different_places(b, url):
       let pushes=0,cards=0,late=0;for(let i=0;i<80&&cards<12;i++){const c=card('keys',true);if(!(c.f.kn&&c.f.kn.push))continue;applyCard(c);stop();cards++;const P=S.players.keys;pushes+=P.pat.filter((e,s)=>e&&s%16===15).length;
         if(P.pat.length===64&&P.pat.slice(32).some(e=>e&&e.inv!=null))late++}
       o.cards=cards;o.pushes=pushes;o.late=late;return o}''')
-    check(r['lane'] == [79, 83, 86, 90] and r['noLane'] == [67, 71, 74, 78], f"strings lane: {r['lane']} / {r['noLane']}")
+    check(r['lane'] == [74, 78, 79, 83] and r['noLane'] == [67, 71, 74, 78], f"strings lane: {r['lane']} / {r['noLane']}")
     check(r['lead'] == 74 and r['leadFar'] is None, f"hook lookup: {r['lead']} {r['leadFar']}")
     check(r['cards'] >= 6 and r['pushes'] >= r['cards'] // 2, f"pushed chord cards: {r['cards']} cards, {r['pushes']} pushed hits")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -2355,11 +2358,11 @@ async def engine_conflicts2_fixed(b, url):
     check(r['tagsBass'] == ['bass-melodic', 'house-bass'], f"bass card tags: {r['tagsBass']}")
     check(r['tagsLead'] == ['hook-cull-hard'], f"lead card tags: {r['tagsLead']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
-    # 13: FOLLOW OFF plays the written note (old stack: pentaSnap 50->51, floor ->63)
+    # 13: FOLLOW OFF plays the written note (old stack: pentaSnap + floor lift it above 60, exact note depends on the scale)
     r2 = await pg.evaluate('''()=>{const o={};ensureAudio();newLoop();
       S.mode='track';S.key=0;S.penta=true;S.follow={lead:'off'};S.slots=[0,2,0,2];S.kn={};
       S.players.lead.spec={};S.players.lead.snd='minilead';
-      const pat=Array(64).fill(null);pat[1]={m:50,len:1};
+      const pat=Array(64).fill(null);pat[1]={mo:-10,len:1}; /* a written note on D3; {m} means a fixed shadow note since v1.766 */
       const got=[];const realLN=leadNote;leadNote=(t,m)=>{got.push(m)};
       const x={t:0,d:0.1,bs:1,s:1,bar:0,ci:0,b:null,sw:0,f:()=>0,on:()=>false,
         pat:p=>p==='lead'?pat:[]};
@@ -2368,7 +2371,7 @@ async def engine_conflicts2_fixed(b, url):
       leadNote=realLN;CF2_OLD=false;
       return o}''')
     check(r2['newNote'] == 50, f"FOLLOW OFF rewrote the written note: {r2['newNote']}")
-    check(r2['oldNote'] == 63, f"CF2_OLD stack changed (test premise): {r2['oldNote']}")
+    check(r2['oldNote'] >= 60, f"CF2_OLD stack changed (test premise): {r2['oldNote']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

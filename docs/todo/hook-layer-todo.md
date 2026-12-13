@@ -35,3 +35,6 @@
 ## Patch fix lane (built v1.783, 2026-12-13 — push pending approval)
 - [ ] TODAY rating pending (Wim): fix-fm (DX clav register discipline: rg index backoff + rc ceiling; harsh 0.354 -> 0.275 high-register), fix-sync (synclead sweep sy 1.35/sye 0.6; harsh 0.147 -> 0.073), fix-wash (steelpan/silkpoly/spacelead release+chorus trims; envelope floor ~0.10 -> ~0.04) — FIXSET flags stay until rated, then old paths can come out.
 - [ ] If fix-fm still reads harsh to Wim: remainder is the DX7 voice data's carrier structure — revoicing raw voice data is a taste call, not yet done.
+
+## Open: phrase-end guard misses the new rest bars
+- [ ] `phrase8Pat` (47b-hookfit.js) checks `spec.restBar`, but since v1.778 deals stamp `spec.restBars`. So with `PEND_OLD=false` (the B side of the pend items) a hook that already rests can also lose bar 6. Not changed while Wim is rating those items.

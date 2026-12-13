@@ -10908,7 +10908,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.783';
+const VERSION = '1.784';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -53959,7 +53959,7 @@ if (!L.length) return;
 L.sort(() => frnd() - 0.5).sort((a, c) => flCard(c) - flCard(a));
 if (!end && frnd() < 0.5) return;
 S.flSmall = !end;
-S.flNow = { [L[0]]: xformPick(L[0], x) };
+S.flNow = { [L[0]]: xformPick(L[0], x, frnd) };
 if (end && S.chordRate !== 2 && !VB && frnd() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
 }
 function flEmits(p, bs) {
@@ -54300,11 +54300,11 @@ const XF_CLASSIC = {};
 XFORM.forEach(e => {
 if (e.old >= 0) (XF_CLASSIC[e.part] = XF_CLASSIC[e.part] || [])[e.old] = e.name;
 });
-function xformPick(p, x) {
+function xformPick(p, x, rand = Math.random) {
 const pool = XFORM.filter(e => e.part === p && (!XFORM_OFF || e.old >= 0) && (!e.guard || e.guard(x)));
 let tot = 0;
 pool.forEach(e => (tot += e.w));
-let r = Math.random() * tot;
+let r = rand() * tot;
 for (const e of pool) {
 r -= e.w;
 if (r < 0) return e.name;
