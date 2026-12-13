@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.764';
+const VERSION = '1.765';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -44632,6 +44632,17 @@ kind: 'strw',
 sides: [true, false],
 seed: 4214,
 pack: 'philly'
+},
+{
+id: 'brass-fix',
+g: 'SOUND FIX',
+t: 'BRASS · HORN ENSEMBLE',
+q: 'The horn patch that kept ruining grooves, opened up and shaped — brass with bite, or was the old honk better?',
+kind: 'brass',
+snd: 'hornens',
+sides: [true, false],
+seed: 4108,
+pack: 'philly'
 }
 ];
 const TN3_OLD = {
@@ -44665,7 +44676,8 @@ percw: v => (v ? 'CORPUS WEIGHTS' : 'OLD DEAL'),
 strw: v => (v ? 'CORPUS WEIGHTS' : 'OLD WEIGHTS'),
 prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
 voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
-lines: v => (v ? 'OLD LINE' : 'NEW LINE')
+lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
+brass: v => (v ? 'FIXED' : 'OLD BRASS')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -44687,6 +44699,8 @@ XFORM_OFF = false;
 STR_OLD = false;
 PERCW_OFF = false;
 STRW_OFF = false;
+BRASS_OLD = false;
+brassApply(false);
 PROG_TASTE = null;
 VOICE_TASTE = null;
 BASS_OLD3 = false;
@@ -44851,6 +44865,10 @@ cur.pos -= 1;
 cur.fromBar = 6;
 }
 }
+if (x.kind === 'brass') {
+revKeepOnly(['drums', 'bass', 'lead']);
+setSnd('lead', x.snd);
+}
 TN.cur = cur;
 }
 function tnApply(x, side) {
@@ -44882,6 +44900,9 @@ XFORM_OFF = !v;
 PROG_TASTE = v === 'stay' ? [0, 0, 0, 0] : v === 'rot' ? [0, 2, 5, 0] : [0, 2, 0, 2];
 } else if (x.kind === 'voice') {
 VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
+} else if (x.kind === 'brass') {
+BRASS_OLD = !v;
+brassApply(BRASS_OLD);
 } else if (x.kind === 'lines') {
 BASS_OLD3 = v;
 tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
