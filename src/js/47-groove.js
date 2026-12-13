@@ -502,7 +502,7 @@ function fitScore(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += hasTag(c, 'str-classic') ? 0.55 : 0; /* v1.534 strings still not good */
+    x += hasTag(c, 'str-classic') ? (STR_OLD ? 0.55 : 0.2) : 0; /* v1.534 strings still not good; v1.762 the classic boost is cut to 0.2 (STR_OLD keeps 0.55 for TONIGHT TWO): at 0.55 the big swells crowded out every line the corpus says the worlds actually play */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
@@ -762,7 +762,7 @@ function pickBonus(c) {
      The bass style fact is likewise paid once, in fitScore (bass-melodic +0.3): the flat
      +0.25 for every bass, +0.15 bass-rhythm and +0.45 bass-written that stood here stacked
      to +1.15 for the single fact "written melodic bass style". Total effective now: +0.3. */
-  if (c.p === 'hstr' && hasTag(c, 'str-counter')) x -= 0.8;
+  if (c.p === 'hstr' && hasTag(c, 'str-counter')) x -= STR_OLD ? 0.8 : 0.25; /* v1.762 -0.8 -> -0.25: counter-lines are real corpus behaviour in philly/munich, and the -0.8 fought the countermel insertion below (it had to clear a floor its own tag had lowered). A mild wait stays (v1.570: counter cards rated low). STR_OLD keeps -0.8 for TONIGHT TWO */
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
   if (c.p === 'keys' && hasTag(c, 'keys-piano')) x += 0.3;
   /* v1.586 wild funky keyboard progression cards deal first */
@@ -996,7 +996,7 @@ function dealFit(p) {
       snd,
       f: { fromBass: kind },
       title: { double: 'DOUBLES THE BASS', chops: 'BASS CHOPS', hold: 'HOLDS THE BASS' }[kind],
-      tags: [] /* v1.751 ENGINE CONFLICTS 10: no str-counter tag — pickBonus charges it -0.8, so the deliberate HOLDS THE BASS insertion kept failing its own insertion floor and silently not happening */,
+      tags: [] /* v1.751 ENGINE CONFLICTS 10: no str-counter tag — pickBonus charged it -0.8 (v1.762: -0.25), so the deliberate HOLDS THE BASS insertion kept failing its own insertion floor and silently not happening */,
       sub:
         {
           double: 'your bassline up high, note for note',
@@ -1008,7 +1008,8 @@ function dealFit(p) {
     };
     if (dealInsert([hold], out[2])) out[2] = hold;
   }
-  /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place */
+  /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place.
+     v1.762 kept, and it goes through dealInsert like every insertion: with the str-counter charge cut to -0.25 it now clears the floor on merit instead of fighting its own tag */
   if (p === 'hstr' && !out.some(c => c.f && c.f.style === 'countermel') && Math.random() < 0.33) {
     const k = out.findIndex(c => strRole(c) === 'line' && !c.mem && !c.mine);
     if (k >= 0) {

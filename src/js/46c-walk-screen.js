@@ -765,9 +765,11 @@ const STR_GROUPS = [
   ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell', 'glidepad']],
   ['HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll']],
   ['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'countermel', 'climb', 'descend', 'discooct', 'octpulse', 'runs', 'phraseruns']],
-  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'pizzost', 'falls', 'offfalls', 'rain']]
+  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'pizzost', 'falls', 'offfalls', 'rain']],
+  /* v1.762 the conversational cards were dealt but could not be picked: they had no group in this sheet */
+  ['CONVERSATIONS', ['violinrise', 'celloanswer', 'offentry', 'contrary', 'loftstab', 'salsoul', 'mutant', 'chopped', 'longfirst', 'borrowed', 'answerfall', 'tremanswer']]
 ];
-const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost']);
+const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost', ...STR_CONV]);
 function strStyleNow() {
   const P = S.players.hstr;
   if (!P || !P.spec || P.spec.ownEv) return null;

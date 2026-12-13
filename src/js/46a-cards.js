@@ -473,11 +473,28 @@ const STR_TAGS = {
   'loftstab': ['str-classic', 'hook-cull-hard', 'hook-cull', 'hook-written', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
   'salsoul': ['hook-cull-hard', 'hook-cull', 'hook-written'],
   'mutant': ['hook-cull-hard', 'hook-cull', 'hook-written'],
-  'chopped': [],
-  'longfirst': [],
+  'chopped': ['house-str'],
+  'longfirst': ['str-classic'],
   'borrowed': [],
   'answerfall': ['str-answer'],
   'tremanswer': ['str-answer'],
+};
+/* v1.762 per-world string weights (the STR_WORLD vote, used by card() like BASS_WORLD for bass).
+   From the corpus strings lane (extract-all lane 4), as a guardrail not a cage — a bias, never a ban:
+   live (classic/philly/rink packs) = pads that converse: lines, counter-lines and colour (philly
+   strings are 32% colour tones, the corpus high); italo worlds (italo/munich packs) = the wall:
+   ostinato + pedal + long pads, munich's counter-line share is real (20%); cosmic = chord-faithful
+   and sparse (86% chord tones, 8% colour: borrowed/mutant wait); french (paris/plateau packs) =
+   the longest pads in the corpus (paris median 3.5 beats); ny (garage/jack house) = disco-house
+   grammar: stab/ostinato/offbeat strings first, long pads wait; boogie (modern) = sectional pads.
+   STR_OLD (TONIGHT TWO) turns the vote off. Unlisted styles weigh 1 everywhere. */
+const STR_WORLD = {
+  live: { violinrise: 1.8, celloanswer: 1.6, borrowed: 1.7, counter: 1.4, countermel: 1.4, contrary: 1.4, swell: 1.3, held: 1.3, line: 1.3, answer: 1.4, salsoul: 1.3, bloom: 1.2, stab: 0.9, ost: 0.7, fastost: 0.6 },
+  boogie: { swell: 1.5, bloom: 1.5, glidepad: 1.5, longfirst: 1.4, held: 1.2, line: 0.8, ost: 0.8, stab: 0.9 },
+  italo: { ost: 1.8, fastost: 1.5, slowost: 1.5, pedal: 1.6, held: 1.4, swell: 1.3, counter: 1.5, countermel: 1.5, contrary: 1.3, stab: 0.8, rain: 0.7 },
+  cosmic: { swell: 1.4, held: 1.4, highhold: 1.5, glidepad: 1.3, line: 1.1, borrowed: 0.5, mutant: 0.6, fastost: 0.6, chopped: 0.6 },
+  french: { swell: 1.7, bloom: 1.6, held: 1.5, glidepad: 1.6, longfirst: 1.5, stab: 1.2, twostabs: 1.2, line: 0.9, ost: 0.8 },
+  ny: { stab: 1.8, twostabs: 1.6, offbeat: 1.6, chopped: 1.6, loftstab: 1.5, ost: 1.4, offentry: 1.4, swell: 0.6, bloom: 0.6, held: 0.7, glidepad: 0.6 }
 };
 /* v1.743 explicit dealer tags per progression (see HOOK_TAGS in 21-hook-library.js) */
 const VIBE_TAGS = {
@@ -1225,7 +1242,8 @@ function card(p, free) {
   } else if (p === 'hstr') {
     /* v1.413 Wim: too many string cards were chords. now about 6 in 10 string cards are lines */
     const SW = st => (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
-      wOf = st => (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8 })[SW(st)] || 1) * ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1) /* v1.475 the new cards come up often enough to be heard */,
+      wf = STR_OLD ? null : STR_WORLD[worldId()] /* v1.762 the world votes on the string style (STR_WORLD above) */,
+      wOf = st => (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 })[STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW(st)] || 1) * ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1) /* v1.475 the new cards come up often enough to be heard; STR_OLD also restores the pre-batch group weight for the conversational cards (they had no group, so they fell back to LINES 2) */ * (wf && wf[st] != null ? wf[st] : 1),
       L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
     let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
       st = L[0];

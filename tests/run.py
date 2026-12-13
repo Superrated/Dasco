@@ -64,8 +64,53 @@ async def strings_styles_and_old_grooves(b, url):
     check(r['bad'] == [], f"styles without a 4-bar pattern: {r['bad']}")
     check(r['old'] == {'v1': 1, 'runs': 0.2, 'db': 5} and r['fresh'] is None and r['none'] is None, f"old-groove rule: {r}")
     check(r['dark'] == 3000 and r['bright'] == 4800, f"filter {r['dark']} / {r['bright']}")
-    check(r['groups'] == 41 and r['named'], 'style list does not cover all 41 styles')  # v1.475 four new string cards
+    check(r['groups'] == 53 and r['named'], 'style list does not cover all 53 styles')  # v1.762 every style is in a STR_GROUPS group (CONVERSATIONS added)
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def strings_conversational_cards(b, url):
+    """v1.762 strings batch: every style is pickable (in a STR_GROUPS group or STR_SKIP), the 12
+    conversational cards are written 4-bar lines (64 steps, rests, bars 3-4 not a copy of 1-2),
+    STR_OLD brings the stubs back, STR_WORLD covers all six worlds, and dealing over many cards
+    in a live pack world brings the conversational cards up."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const P=S.players.hstr,o={};
+      const grouped=new Set(STR_GROUPS.flatMap(g=>g[1]));
+      o.unpickable=STR_STYLES.filter(st=>!grouped.has(st)&&!STR_SKIP.includes(st));
+      o.conv={};for(const st of STR_CONV){P.spec={style:st};P.rs=rint();dropCache('hstr');regen('hstr');
+        const pat=P.pat||[],n=pat.filter(Boolean).length,rest=pat.filter(x=>!x).length,
+          same=JSON.stringify(pat.slice(0,32))===JSON.stringify(pat.slice(32));
+        o.conv[st]={len:pat.length,n,rest,same}}
+      STR_OLD=true;P.spec={style:'violinrise'};P.rs=rint();dropCache('hstr');regen('hstr');const oldJ=JSON.stringify(P.pat);
+      STR_OLD=false;P.spec={style:'violinrise'};P.rs=rint();dropCache('hstr');regen('hstr');const newJ=JSON.stringify(P.pat);
+      o.oldDiffers=oldJ!==newJ;
+      o.worlds=Object.keys(STR_WORLD).sort();o.worldOk=Object.values(STR_WORLD).every(w=>Object.values(w).every(v=>v>0&&v<=2));
+      setPack('philly');const seen=new Set();for(let k=0;k<200;k++){const c=card('hstr',false);if(c.f&&c.f.style)seen.add(c.f.style)}
+      o.dealtConv=[...seen].filter(st=>STR_CONV.includes(st));o.dealtN=seen.size;
+      return o}''')
+    check(r['unpickable'] == [], f"styles not pickable: {r['unpickable']}")
+    bad = {k: v for k, v in r['conv'].items() if v['len'] != 64 or v['n'] < 4 or v['rest'] < 20 or v['same']}
+    check(not bad, f"conversational cards not written 4-bar lines with rests: {bad}")
+    check(r['oldDiffers'], 'STR_OLD does not bring the violinrise stub back')
+    check(r['worlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live', 'ny'] and r['worldOk'], f"STR_WORLD: {r['worlds']}")
+    check(len(r['dealtConv']) >= 3 and r['dealtN'] >= 12, f"dealing in philly world: {len(r['dealtConv'])} conversational of {r['dealtN']} styles")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    # the sheet walk itself: all five groups render, tapping a CONVERSATIONS style picks it, DONE leaves
+    r2 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));strStyleSheet();await w(150);
+      const o={groups:[...document.querySelectorAll('#box h3.strgrp')].map(e=>e.textContent),
+        btns:document.querySelectorAll('#box .rhygrid button').length,pageFit:document.scrollingElement.scrollHeight<=innerHeight+1};
+      const bt=[...document.querySelectorAll('#box .rhygrid button')].find(x=>x.textContent.trim()==='VIOLIN RISE');
+      o.hasConv=!!bt;if(bt)bt.click();await w(250);
+      o.picked=strStyleNow();o.stillOpen=!!document.querySelector('#box h2');
+      const done=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='DONE');
+      if(done)done.click();await w(150);o.closed=document.querySelector('#sheet').hidden;
+      return o}''')
+    check(r2['groups'] == ['SWELLS', 'HITS', 'LINES', 'MOVING', 'CONVERSATIONS'] and r2['btns'] == 53,
+          f"style sheet groups/buttons: {r2}")
+    check(r2['hasConv'] and r2['picked'] == 'violinrise' and r2['stillOpen'], f"sheet picks a conversational style: {r2}")
+    check(r2['closed'] and r2['pageFit'], f"sheet DONE leaves, page does not scroll: {r2}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 
 @test
 async def strings_every_sound_survives_a_stab(b, url):
@@ -1223,8 +1268,8 @@ async def palette_follow_colour(b, url):
 
 @test
 async def tonight_listening_queue(b, url):
-    """TONIGHT TWO (dev): only the 22 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
-    engine fixes x2, drum-weights x5, arp x3, flourish vocabulary x2), every side sets up and applies,
+    """TONIGHT TWO (dev): only the 25 unrated items (drummers x3, deal A/Bs x2, levels x2, bass x3,
+    engine fixes x2, drum-weights x5, arp x3, flourish vocabulary x2, strings x3), every side sets up and applies,
     each A/B flag flips and resets, the old pocket really changes the hat timing, a star saves +
     advances + auto-plays, resume lands on the first unrated, COPY text is headed TONIGHT TWO,
     leaving puts the groove back, fits 390+360."""
@@ -1232,14 +1277,14 @@ async def tonight_listening_queue(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD,drumw:DRUMW_OFF,fill:FILL_OLD,cb:CB_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD});
       /* the 26 ratings from the first TONIGHT stay in storage, but none is shown or copied;
          a rating on the first TONIGHT TWO item makes resume start at the second item. */
       localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'},
         'drums-disco':{st:4,c:'first new',side:'CALIBRATED'}}));
       tonightSheet();await w(150);
       const o={oldResume:TN.i,oldText:tnText(),oldStored:tnLoad()['fit-gentle-1'],title:document.querySelector('.tnbox h2').textContent};
-      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/22 rated';
+      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/25 rated';
       closeSheet();await w(100);
       localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
       o.n=TONIGHT.length;o.ids=TONIGHT.map(x=>x.id);o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
@@ -1273,8 +1318,9 @@ async def tonight_listening_queue(b, url):
                 'cf2-follow-off', 'cf2-bass-ends',
                 'ff-live', 'ff-cosmic', 'fill-house', 'fill-italo', 'cabasa-shaker',
                 'arp-italo', 'arp-munich', 'arp-paris',
-                'xform-hook', 'xform-band']
-    check(r['n'] == 22 and r['ids'] == want_ids and len(set(r['ids'])) == 22, f"queue: {r['n']} {r['ids']}")
+                'xform-hook', 'xform-band',
+                'str-violinrise', 'str-celloanswer', 'str-deal']
+    check(r['n'] == 25 and r['ids'] == want_ids and len(set(r['ids'])) == 25, f"queue: {r['n']} {r['ids']}")
     check(r['title'] == '🌙 TONIGHT TWO' and r['headerOk'], f"title/header: {r['title']} {r['oldText'][:60]}")
     check(r['oldResume'] == 1 and r['oldStored']['c'] == 'old rating', 'stored old ratings stay, resume uses only the new queue')
     check('fit-gentle-1' not in r['oldText'] and 'old rating' not in r['oldText'], 'rated history is not shown or copied')
@@ -1301,12 +1347,15 @@ async def tonight_listening_queue(b, url):
         check(a[it + ':0']['arp'] is False and a[it + ':1']['arp'] is True, f"arp flag {it}: {a}")
     check(a['xform-hook:0']['xf'] is False and a['xform-hook:1']['xf'] is True, f"flourish vocabulary flag: {a}")
     check(a['xform-band:0']['xf'] is False and a['xform-band:1']['xf'] is True, f"band flourish flag: {a}")
+    check(a['str-violinrise:0']['str'] is False and a['str-violinrise:1']['str'] is True, f"violinrise STR_OLD flag: {a}")
+    check(a['str-celloanswer:0']['str'] is False and a['str-celloanswer:1']['str'] is True, f"celloanswer STR_OLD flag: {a}")
+    check(a['str-deal:0']['str'] is False and a['str-deal:1']['str'] is True, f"string dealing STR_OLD flag: {a}")
     check(all(not any(v.values()) for k, v in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/22 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/25 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
@@ -1315,10 +1364,10 @@ async def tonight_listening_queue(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=21;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=24;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '22 / 22' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '25 / 25' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 

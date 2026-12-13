@@ -2,12 +2,13 @@
    Wim, 2026-12-12: "I want TONIGHT only the new things I need to hear. Call it
    TONIGHT TWO and remove the previous TONIGHT." The first queue's 26 items were
    all rated on v1.750 and their results are exported outside the app, so this
-   queue holds only the 22 unrated items: calibrated drummers, curation and
+   queue holds only the 25 unrated items: calibrated drummers, curation and
    melody-guarantee deal A/Bs, variation levels, the bass batch's world
    vote / generated approaches / LOOP 8 bar-8 ending, the engine-conflicts
    fixes, the drum-weights batch's four-floor deals / drummer fills / cabasa,
    the arp rebuild's per-world recipes vs the old climb, and the Impro-Visor
-   batch's flourish vocabulary. Same groove every visit,
+   batch's flourish vocabulary, and the strings batch's written
+   conversational lines + world-weighted dealing. Same groove every visit,
    sides switch live while it plays; one plain question per item; stars advance
    and auto-play the next; results stay in localStorage 'dd_tonight' (the old
    ratings are left stored, just no longer shown), COPY gives plain text to
@@ -25,7 +26,9 @@ const TN_KEY = 'dd_tonight';
    vs cowbell, live), arp (the hook forced to the knob-free algorithmic arp:
    the world's corpus recipe vs the pre-rebuild defaults, ARP_OLD), xform
    (the transform table's new flourish/ornament vocabulary vs the classics
-   only, live). seed+pack deal the same groove every visit. Ids are stable:
+   only, live), str (one conversational string style pinned on the dealt
+   groove, written line vs the old stub, STR_OLD), strdeal (same seed dealt
+   with the strings batch on/off, STR_OLD). seed+pack deal the same groove every visit. Ids are stable:
    append only, saved ratings survive. */
 const TONIGHT = [
   /* Only unrated items live here now; future batches append under the standing rule. */
@@ -271,6 +274,41 @@ const TONIGHT = [
     sides: [true, false],
     seed: 5152,
     pack: 'philly'
+  },
+  /* the strings batch: the 12 conversational cards rewritten as written lines, per-world
+     string weights, and the dealer rebalance — all behind STR_OLD, the exact pre-batch behaviour.
+     The line items pin their style on the dealt groove, so the side is the only difference. */
+  {
+    id: 'str-violinrise',
+    g: 'STRINGS',
+    t: 'WRITTEN STRINGS · VIOLIN RISE',
+    q: 'The violin rise as a written 4-bar line — does it sing like a Philly motif, or was the old stub enough?',
+    kind: 'str',
+    strStyle: 'violinrise',
+    sides: [true, false],
+    seed: 4210,
+    pack: 'philly'
+  },
+  {
+    id: 'str-celloanswer',
+    g: 'STRINGS',
+    t: 'WRITTEN STRINGS · CELLO ANSWER',
+    q: 'Low cello answers in the gaps, written out — do the strings converse now, or does it muddy the bottom?',
+    kind: 'str',
+    strStyle: 'celloanswer',
+    sides: [true, false],
+    seed: 4211,
+    pack: 'philly'
+  },
+  {
+    id: 'str-deal',
+    g: 'STRINGS',
+    t: 'STRING DEALING · WORLD WEIGHTS',
+    q: 'Same seed with the old dealer — do the strings fit this world better now?',
+    kind: 'strdeal',
+    sides: [true, false],
+    seed: 4212,
+    pack: 'paris'
   }
 ];
 const TN_SIDE = {
@@ -286,7 +324,9 @@ const TN_SIDE = {
   fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
   cabasa: v => (v ? 'SHAKER' : 'COWBELL'),
   arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
-  xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY')
+  xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
+  str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
+  strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -309,6 +349,7 @@ function tnResetAB() {
   CB_OLD = false;
   ARP_OLD = false;
   XFORM_OFF = false;
+  STR_OLD = false;
 }
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
@@ -319,7 +360,16 @@ function tnSetup(x) {
   if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   revDeal(x.seed, PACK_BY[x.pack]);
+  if (x.kind === 'str') {
+    /* pin the item's conversational style on this groove: the side (STR_OLD) is the only difference */
+    const P = S.players.hstr;
+    P.spec = { style: x.strStyle };
+    P.mor = null;
+    dropCache('hstr');
+    regen('hstr');
+  }
   if (x.kind === 'arp') {
     /* the question is the arp itself: the dealt hook becomes the algorithmic arp with every
        arp knob cleared, so what plays is pure defaults — the world's recipe on one side,
@@ -389,7 +439,7 @@ function tnApply(x, side) {
     /* the whole drummer table is read live by the sequencer (feel, swing, ghosts),
        so the pocket switches on the playing groove, like-for-like */
     DRUM_OLD = !v;
-  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor') {
+  } else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
@@ -427,7 +477,7 @@ function tnPlay(x, side) {
     REV.playing === x.id &&
     TN.cur &&
     TN.cur.id === x.id &&
-    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp'].includes(x.kind);
+    !['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal'].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {
