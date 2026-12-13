@@ -164,6 +164,18 @@ raw reports in `tools/card-sweep/`). It ends with Wim's EAR LIST — 13 hook,
 and play to Wim (one neutral groove per card, keep/maybe/drop; drops go on
 the `*_SKIP` lists). Keys and guitar have no reliable automatic suspects.
 
+**Measurement done by Claude (2026-12-13 19:45), for Knipoog to act on:**
+- `tools/taste-check/` — a taste check for what the clash count misses
+  (borrowed harmony, hook tritones/leaps, hook outside the key). It flags
+  Wim's off-key groove on 3 counts (clash count: 0) and 14/50 RENDER 50
+  grooves on v1.794 — thresholds unvalidated beyond that one groove; get
+  Wim's ears on ~5 flagged + ~5 unflagged before it gates anything.
+- `docs/sound-pairing-audit.md` — 2,000 deals: **a skip-list leak bug**
+  (WIDE STAB still dealt via the `fmstab` alias in hook cards' own sound
+  lists; DEAL_BAN checks the raw id), brass hooks over soft keys (cosmic:
+  WARM BRASS 23% of hooks, mostly over WURLI), and hook/keys from the same
+  family in 16–21% of ny/french deals.
+
 **Queued by Wim, not started (in this order):**
 1. Bassline cards vs the corpus (bass numbers are trustworthy: main-bar
    density, octave jumps, approaches) — flag outlier cards.
