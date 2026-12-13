@@ -18,3 +18,6 @@
 - [x] Browser test editor (v1.695 hint/magic fix)
 - [ ] Groove render / rating
 - [ ] TONIGHT rating pending (Wim): BASS items wgate-philly (world vote on/off), appr-bass (generated approaches on/off), bar8-ending (LOOP 8 ending) — flags WGATE_OFF/APPR_OFF/BAR8_OLD stay until rated, then the old paths can come out.
+
+## Patch fix lane (built v1.783, 2026-12-13 — push pending approval)
+- [ ] TODAY rating pending (Wim): fix-bass-plfm (bfm revoice t 0.34/tE 0.2/m 0.52/cut 2.6/env 1.2; low-band share 0.026 -> 0.096, mid 0.858 -> 0.470), fix-bass-vabass (bva cut 1.0/env 2.6/q 1.0 — env kept for the v1.769 dub-hold growl; low 0.029 -> 0.289, mid 0.837 -> 0.230). LEADP overrides ride cfg leadP; FIXSET.bass restores old.

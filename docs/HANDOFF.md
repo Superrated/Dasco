@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.782 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.783 on main** (2026-12-13). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -23,17 +23,27 @@ re-proposes something already decided.
   stacked writers replaced by one `phraseEnd` owner, shipped as an
   audition behind `PEND_OLD`, which defaults TRUE, so the old stack is
   still the product default (v1.782).
+- **v1.783 — the patch fix batch** (the fix phase of the patch audit in
+  `docs/patch-audit.md` / `docs/patch-assessment.md`): six measured
+  defects fixed at the patch/voice, each behind a TODAY `fix-*` A/B item
+  (queue 41 → 50). Strings register tracking cleared the audit's only
+  absolute FAIL (pfmstr harsh share 0.918 → 0.058); FM register discipline
+  improved dxclav/dxclav3 but is PARTIAL (the remainder is the DX7 voice
+  data's own carrier structure — revoicing it is Wim's taste call, made
+  via `fix-fm`); synclead harsh 0.147 → 0.073; keys pad +4.9 dB / strings
+  +7.7 dB in-mix (deliberately moderated from the audit's full raise);
+  plfm/vabass low end restored; wash trio tails trimmed; triangle
+  −5.5 dB. fmclav/fmep untouched (their harsh flags were false
+  positives). RENDER 50 diff-0: sound only, zero note plans changed.
 
-## In flight right now — do not duplicate
+## In flight / next up — do not duplicate
 
-- **The patch fix lane** is fixing the patch audit's confirmed defects in
-  one version: FM register discipline (pitch-tracked index scaling —
-  dxclav, dxclav3, fmclav, fmep, pfmstr), the strings' fixed 6800 Hz
-  cutoff learning to track register, buried keys pad/strings levels,
-  plfm/vabass low end, the steelpan/silkpoly/spacelead wash trims, and
-  the perc triangle's level — each behind its own TODAY `fix-*` A/B item.
-  Findings it works from: `docs/patch-audit.md` and
-  `docs/patch-assessment.md`.
+- **Knipoog: the UI lane** — song-mode coherence leftovers, the SIMPLE
+  label cleanup in welcome/settings, and the deferred LENGTH dedup
+  items. Screenshot-accurate mockups in the real app style first;
+  Wim's verdict before anything is built.
+- **Claude: the listening test with Wim** (the TODAY queue below) and
+  the brute-force study (see "Who does what").
 
 ## Who does what
 
@@ -41,14 +51,18 @@ Two workforces share this repo. One owner per item; no simultaneous
 pushes; whoever ships updates this handoff and the relevant
 `docs/todo/` list in the same push.
 
-- **Knipoog (workspace side):** the patch fix lane, listening tests and
-  the TODAY queue, performance / the LIGHT engine, musical engine work
-  gated on RENDER 50 + the corpus, vocals, and the final gating of
-  pushes (diff-0 renders, file-by-file tree checks).
-- **Claude (repo side):** the Phase 8 code-cleanup passes, score
-  export, groove links / Web MIDI, the Band Batch B build (its spec
-  must be added to `docs/` before that build starts) — and the
-  brute-force study:
+- **Knipoog (workspace side):** UI for now (the lane above), performance
+  / the LIGHT engine, musical engine work gated on RENDER 50 + the
+  corpus, vocals, and the final gating of pushes (diff-0 renders,
+  file-by-file tree checks). **Not** listening tests or the TODAY queue
+  for now — those are Claude's, below.
+- **Claude (repo side):** the listening test with Wim — he works through
+  the TODAY queue with you; his ratings are compiled into the single
+  listening-tests document in his workspace, so do NOT start a second
+  results document in this repo — also the Phase 8 code-cleanup passes,
+  score export, groove links / Web MIDI, and the Band Batch B build
+  (its spec must be added to `docs/` before that build starts) — and
+  the brute-force study:
   - **Brute-force study — handed to Claude to run.** Package:
     `tools/brute-force/` (harness + analysers, the study document, and
     `partA.jsonl` with Part A at 160 of 2,000 deals; Parts B and C not
@@ -57,16 +71,16 @@ pushes; whoever ships updates this handoff and the relevant
     deals on the v1.766 tree and confirm they reproduce `partA.jsonl`
     exactly — if they don't, stop and report the mismatch. Parts A/B
     are measurement; Part C is measurement only and must never become
-    dealer training (rejected above). Results return as a report;
+    dealer training (rejected below). Results return as a report;
     changes are decided with Wim against full renders and his ears.
 
 ## The TODAY queue is the gate
 
-- Around 41 items sit unrated in the TODAY sheet on main; the fix lane
-  adds its `fix-*` items on top. Wim's star ratings are the deciding gate
-  for the `cf-*` items (the v1.778 corpus batch), the `pend-*` items
-  (whether the phrase-end merge ever becomes the default), and the
-  `fix-*` items.
+- 50 items sit unrated in the TODAY sheet on main (the earlier 41 plus
+  the fix lane's 9 `fix-*` items). Wim's star ratings are the deciding
+  gate for the `cf-*` items (the v1.778 corpus batch), the `pend-*`
+  items (whether the phrase-end merge ever becomes the default), and
+  the `fix-*` items. Wim is working through this queue with Claude.
 - Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
   changes dealt or generated sound adds its items in the same commit,
   append-only ids, A/B built from a flag with the old behaviour reachable
@@ -86,7 +100,7 @@ the same round of work.
 ## Parked or decided — do not re-propose or redo
 
 - **Brute-force study** (combination hunting over thousands of deals):
-  handed to Claude — see "Who does what" below. The complete package
+  handed to Claude — see "Who does what" above. The complete package
   (scripts, method, the 160 completed deals, guardrails) lives in
   `tools/brute-force/`; a mandatory cross-check applies before resuming.
 - **Harmony phase 2** (chords 19–21 + three cards): built, tests pass,
@@ -94,8 +108,9 @@ the same round of work.
   A per-world re-judgment is owed before any retry.
 - **SOLO research**: report only, nothing built (roadmap phase 4).
 - **Band Batch B** (the seven band members reacting and appearing across
-  the app): specced and approved by Wim, not built; queued behind the
-  patch work.
+  the app): specced and approved by Wim, not built; assigned to Claude,
+  and its spec (workspace-only today) must be added under `docs/`
+  before the build starts.
 - **Ear-model dealer training** (letting ratings steer dealing):
   REJECTED by Wim. Do not build it.
 - **Rating-API quick test** (Essentia features vs Wim's logged stars):
@@ -150,6 +165,7 @@ the same round of work.
 ## Not in this repo, on purpose
 
 This repo is public. Strategy and commercial documents — the roadmap,
-the monetisation game plan, the compiled listening-test results, the
-per-layer to-do lists — live in Wim's private workspace, not here. If a
-document seems missing, ask Wim rather than reconstructing it.
+the monetisation game plan, and the compiled listening-test results —
+live in Wim's private workspace, not here. (The per-layer to-do lists
+are NOT in this category: they live in `docs/todo/`.) If a document
+seems missing, ask Wim rather than reconstructing it.

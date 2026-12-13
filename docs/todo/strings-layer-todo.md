@@ -19,3 +19,6 @@
 ## Phase 3 verify
 - [x] Browser editor (54 buttons busy)
 - [ ] Groove rating
+
+## Patch fix lane (built v1.783, 2026-12-13 — push pending approval)
+- [ ] TODAY rating pending (Wim): fix-hstr (hsCut register tracking hsReg 0.55 oct/oct above MIDI 69 + pfmstr PlFM carrier tame rt 1.8; pfmstr harsh 0.918 -> 0.058 — the audit's only absolute FAIL). Family high-line harsh down across solina/orch/violins/pstr/glass; celesta share rose (bell identity, watch only).
