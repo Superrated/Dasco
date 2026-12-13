@@ -44,6 +44,7 @@ header{background:linear-gradient(160deg,#2b0f45,#170b24 70%);border-bottom:1px 
 <div class="row"><button class="go" id="s1" style="flex:1 1 100%;padding:16px">1 · Hear the robot sing on a groove</button></div>
 <div class="row"><button class="go" id="s2" style="flex:1 1 100%;padding:16px">2 · Free check: does Kits let us in?</button></div>
 <div class="row"><button class="go" id="s3" style="flex:1 1 100%;padding:16px">3 · Download the robot vocal (to try on the Kits website)</button></div>
+<div class="row"><button class="go" id="s4" style="flex:1 1 100%;padding:16px">4 · Download the SoulX-Singer file (free test)</button></div>
 <div class="row"><button id="s0" style="flex:1 1 100%">Stop</button></div>
 <p id="sLog" class="log"></p>
 </section>
@@ -344,6 +345,43 @@ $('s2').onclick = async () => { say('sLog', 'Asking Kits with a fake key...');
   catch (e) { say('sLog', 'Blocked. Kits does not let a web page in, so paying for a key would not help yet. Do not pay.', 'bad'); } };
 $('s3').onclick = async () => { if (!G.guide) await sing(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([wav(G.guide)], { type: 'audio/wav' }));
   a.download = 'robot vocal 120bpm A minor.wav'; a.click(); say('sLog', 'Downloaded. Upload it on kits.ai, pick a voice, and listen.', 'ok'); };
+
+/* ---------- SoulX-Singer target metadata (score mode): notes + words, no recording needed ---------- */
+let CMU = null;
+async function soulx() {
+  if (!CMU) CMU = await (await fetch('cmu.json')).json();
+  const isV = x => /\d$/.test(x);
+  const split = (arp, n) => {   // ARPAbet of a word -> n syllable chunks (vowel + the consonants that lead into it)
+    const p = arp.split('-'), vi = p.map((x, i) => isV(x) ? i : -1).filter(i => i >= 0);
+    if (vi.length !== n || n < 2) return null;
+    const cut = [0]; for (let k = 1; k < n; k++) { const a = vi[k - 1], b = vi[k], gap = b - a - 1; cut.push(a + 1 + Math.floor(gap / 2)); }
+    return cut.map((c, k) => p.slice(c, k + 1 < n ? cut[k + 1] : p.length).join('-'));
+  };
+  const toks = $('lyr').value.trim().toLowerCase().split(/\s+/), units = [], miss = new Set();   // one unit per note: {w, ph, hold}
+  toks.forEach(t => { if (t === '-') { units.push({ hold: true }); return; }
+    const parts = t.replace(/[^a-z'-]/g, '').split('-').filter(Boolean), whole = parts.join(''), arp = CMU[whole];
+    if (!arp) { miss.add(whole); parts.forEach(() => units.push({ w: whole, ph: 'UW1' })); return; }
+    const ch = split(arp, parts.length);
+    parts.forEach((_, k) => units.push(ch ? { w: whole, ph: ch[k] } : k ? { hold: true, w: whole } : { w: whole, ph: arp })); });
+  const dur = [], text = [], ph = [], pit = [], typ = [], sec = x => +(x * sd()).toFixed(3);
+  let at = 0, last = null, adj = false;
+  const rest = d => { if (d > .005) { dur.push(d.toFixed(3)); text.push('<SP>'); ph.push('<SP>'); pit.push(0); typ.push(1); adj = false; } };
+  G.notes.forEach((n, i) => {
+    rest(sec(n.s) - at);
+    let u = units[i] || { hold: true };
+    if (u.hold) u = !last ? { w: 'ooh', ph: 'UW1' } : adj ? { ...last, slur: true } : { w: last.w, ph: last.ph.split('-').filter(isV).pop() };
+    dur.push(sec(n.l).toFixed(3)); text.push(u.w); ph.push('en_' + u.ph); pit.push(n.m); typ.push(u.slur ? 3 : 2);
+    last = { w: u.w, ph: u.ph }; adj = true; at = sec(n.s + n.l);
+  });
+  rest(loopLen() - at);
+  const meta = [{ index: 'dasco_0_' + Math.round(loopLen() * 1000), language: 'English', time: [0, Math.round(loopLen() * 1000)],
+    duration: dur.join(' '), text: text.join(' '), phoneme: ph.join(' '), note_pitch: pit.join(' '), note_type: typ.join(' ') }];
+  return { json: JSON.stringify(meta, null, 1), miss: [...miss] };
+}
+$('s4').onclick = async () => { try { const r = await soulx(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([r.json], { type: 'application/json' })); a.download = 'dasco target ' + G.bpm + 'bpm.json'; a.click();
+  say('sLog', 'Downloaded.' + (r.miss.length ? ' Words I could not spell for the singer (sung as "ooh"): ' + r.miss.join(', ') + '.' : ''), r.miss.length ? 'bad' : 'ok'); }
+  catch (e) { say('sLog', 'Failed: ' + e.message, 'bad'); } };
 $('s0').onclick = stopAll;
 demo();
 }

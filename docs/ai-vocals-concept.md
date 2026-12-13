@@ -56,3 +56,13 @@ the public code); costs are the user's.
 ## Not in scope
 No change to the shipped vocal layer (Knipoog's lane). No key, account or
 proxy in the repo.
+
+## Update 2026-12-13 evening: SoulX-Singer (Wim's pick to explore)
+
+Wim's target: the app hands over the groove info, the lyrics, the sung rhythm and the style, and gets a vocal back. That is singing voice synthesis (score in, vocal out).
+
+- SoulX-Singer (Soul-AILab, Apache-2.0, released 2026-02): zero-shot singing synthesis. Score mode needs NO recording: a target metadata JSON (per note: duration s, word, ARPAbet phonemes `en_…`, MIDI pitch, type 1 rest / 2 note / 3 slur) plus a prompt clip (≤30 s reference singer = the style/timbre) and that clip's metadata. Target ≤60 s per call. English, Mandarin, Cantonese.
+- Checked in the code (cli/inference.py, soulxsinger.py): `control="score"` uses `note_pitch` and ignores f0, so Dasco's notes are enough. Every phoneme in our word list is in SoulX's phone set.
+- Runs on a CUDA GPU (no VRAM figure published). Not runnable in this sandbox (Hugging Face blocked). Free public demo: Hugging Face Space Soul-AILab/SoulX-Singer (web UI takes prompt audio + prompt metadata + target metadata JSON).
+- PoC: `tools/ai-vocal-poc/` button 4 writes the target JSON from the groove's melody and the lyrics (word list `cmu.json`, 14.6k words from CMUdict; unknown words are sung as "ooh" and reported). Multi-note words are split by syllable (to-night → T-AH0 | N-AY1-T).
+- Path to the app if the free test sounds good: Dasco → JSON + chosen voice clip → a GPU server running SoulX (rented on demand, or Wim's PC) → WAV back, aligned on bar 1, onto a vocal pad. Vocal layer stays Knipoog's lane.
