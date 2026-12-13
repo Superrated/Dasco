@@ -1424,21 +1424,17 @@ function packBuild(pk, b, r) {
   S.landDrop = tileLand((big && pk.drop[1]) || pk.drop[0]);
   const own = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).build;
   if (own && own !== 'auto') {
-    S.lastBuild = own;
-    return;
+    return; /* v1.757 CONFLICTS 22: the dead build-name state (written here, read nowhere) is deleted */
   } /* v0.231: the block's own BUILD-UP choice wins */
   if (P[0] && P[0].pkBuild && (P[0].pkBuild !== 'none' || nk === 5)) {
-    S.lastBuild = P[0].pkBuild;
     if (nk === 5) S.landDrop = null;
     return;
   } /* the BREAK already carries its build */
   if (PACK_STRIP[pk.id] && S.packMoves !== false && nk === 6 && S.blk !== 5 && lastPeakNext()) {
     applyBuild('kickHook', at);
-    S.lastBuild = 'kickHook';
     return;
   }
   if (bu === 0 || !tileInOn()) {
-    S.lastBuild = 'none';
     if (!tileInOn()) S.landDrop = tileLand(null);
     return;
   } /* v1.124 BUILD: NONE (v1.431 or the next tile's WAY IN switched off) */
@@ -1461,7 +1457,7 @@ function packBuild(pk, b, r) {
   packStages(at, big || nk === 4 || nk === 6, bu !== 1, big);
   packTame(at, pk);
   markBloom(at);
-  /* v1.1: every step up into the HOOK or the PEAK is staged */ S.lastBuild = id;
+  /* v1.1: every step up into the HOOK or the PEAK is staged */
   {
     const F = PACK_FX[pk.id] || {},
       bx = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).fx;
@@ -1941,17 +1937,18 @@ const PACK_PUMP = Object.fromEntries(PACKS.map(p => [p.id, p.pump]));
 function applyBuild(id, at) {
   /* v1.0 rework: three builds straight from the reference songs: the filter opens with a riser on the last 2 bars; the same with the kick out; a snare roll with a riser */
   if (id === 'sweepRiser') {
-    for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
+    /* v1.757 CONFLICTS 21: builds close the sweep with Math.min, but never on a bar whose sweep the user's tile set (filtTile) */
+    for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
     at(6).riser = 2;
   } else if (id === 'bigFilter') {
-    for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.3 + 0.17 * (i - 4));
+    for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.3 + 0.17 * (i - 4));
     at(6).riser = 2;
     at(6).noKick = true;
     at(7).noKick = true;
     at(7).tomFill = false;
     at(7).fill = null;
   } else if (id === 'rollRiser') {
-    for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.5 + 0.13 * (i - 4));
+    for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.5 + 0.13 * (i - 4));
     at(6).roll = 0.45;
     at(7).roll = 0.95;
     /* v1.751 ENGINE CONFLICTS 3: a build roll is the pack's signature, not a stock roll —
@@ -1968,7 +1965,7 @@ function applyBuild(id, at) {
     at(7).revIn = true;
     at(6).riser = at(6).riser || 2;
   } else if (id === 'sweepUp') {
-    for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
+    for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
   } else if (id === 'strRun') {
     at(7).strRun = true;
   } else if (id === 'snareBuild') {
@@ -2052,7 +2049,7 @@ function packOpen(at, pk) {
   const lo = pk.id === 'philly' || pk.id === 'rink' ? 0.62 : 0.48;
   for (let i = 4; i < 8; i++) {
     const x = at(i);
-    if (x) x.sweep = Math.min(x.sweep, lo + ((0.84 - lo) * (i - 4)) / 3);
+    if (x && !x.filtTile) x.sweep = Math.min(x.sweep, lo + ((0.84 - lo) * (i - 4)) / 3);
   }
 }
 function packTame(at, pk) {

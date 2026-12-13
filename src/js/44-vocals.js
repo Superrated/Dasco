@@ -18,18 +18,30 @@ function playVox(i, t) {
   }
   const voxTuned = (v, soft) => voxTunedSoon(v, soft);
   /* v1.111 KEY FIX and TUNE: the Signalsmith render (keeps the voice's character) once it is ready, the quick one until then */
-  const BUF =
-    v.fx === 'tune' && !v.rev
-      ? voxSSGet(v) || voxTuned(v)
-      : (v.fx === 'hook' || v.fx === 'diva') && !v.rev
-        ? voxSSMode(v, v.fx) || voxTuned(v)
-        : (v.fx === 'harm' || v.fx === 'chop') && !v.rev
-          ? voxSSGet(v) || voxTuned(v)
-      : v.rev
-        ? v.bufR || v.buf
-        : v.fix
-          ? voxSSGet(v, true) || voxTuned(v, true)
-          : v.buf;
+  /* v1.757 CONFLICTS 20: the choice above is a race — the moment the async Signalsmith
+     render lands, the same take changes tuning character mid-groove. The winning buffer
+     is now locked per take for a whole 4-bar window (keyed on the take, its fx and the
+     window), so a render landing mid-groove only takes over at the next window's start:
+     swaps happen at groove boundaries, never inside one. */
+  const ssWin = typeof S.abs === 'number' ? Math.floor(S.abs / 64) : 0;
+  let BUF;
+  if (v._bufLock && v._bufLock.w === ssWin && v._bufLock.src === v.buf && v._bufLock.fx === v.fx && v._bufLock.rev === v.rev && v._bufLock.fix === v.fix)
+    BUF = v._bufLock.b;
+  else {
+    BUF =
+      v.fx === 'tune' && !v.rev
+        ? voxSSGet(v) || voxTuned(v)
+        : (v.fx === 'hook' || v.fx === 'diva') && !v.rev
+          ? voxSSMode(v, v.fx) || voxTuned(v)
+          : (v.fx === 'harm' || v.fx === 'chop') && !v.rev
+            ? voxSSGet(v) || voxTuned(v)
+            : v.rev
+              ? v.bufR || v.buf
+              : v.fix
+                ? voxSSGet(v, true) || voxTuned(v, true)
+                : v.buf;
+    v._bufLock = { w: ssWin, src: v.buf, fx: v.fx, rev: v.rev, fix: v.fix, b: BUF };
+  }
   if (v.live)
     v.live.forEach(s => {
       try {

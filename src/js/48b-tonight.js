@@ -126,6 +126,31 @@ const TONIGHT = [
     sides: [true, false],
     seed: 4202,
     pack: 'rink'
+  },
+  /* the engine-conflicts 12-23 batch (v1.757): the fixes that change sound, behind
+     CF2_OLD. (Finding 18's dealer re-score also changes dealing, but a re-deal per
+     side cannot be A/B'd inside one groove — it is named in the v1.757 commit
+     message instead, per the CLAUDE.md rule.) */
+  {
+    id: 'cf2-follow-off',
+    g: 'ENGINE FIXES',
+    t: 'FOLLOW OFF · TRUE BYPASS',
+    q: 'FOLLOW is OFF for the hook: it now plays exactly as written (no pentatonic snap, no register lift) — truer to the card, or did the old safety net sound better?',
+    kind: 'cf2live',
+    follow: 'off',
+    sides: [true, false],
+    seed: 4110,
+    pack: 'philly'
+  },
+  {
+    id: 'cf2-bass-ends',
+    g: 'ENGINE FIXES',
+    t: 'BASS & PERC FIXES',
+    q: 'Slash bass notes checked against the chord, one bass duck instead of two, tambourine no longer doubled, shifted patterns refitted — tighter low end, or did something lose weight?',
+    kind: 'cf2live',
+    sides: [true, false],
+    seed: 4111,
+    pack: 'modern'
   }
 ];
 const TN_SIDE = {
@@ -135,7 +160,8 @@ const TN_SIDE = {
   levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF'),
   wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
   appr: v => (v ? 'APPROACHES ON' : 'APPROACHES OFF'),
-  bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING')
+  bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING'),
+  cf2live: v => (v ? 'FIXED' : 'OLD WAY')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -152,6 +178,7 @@ function tnResetAB() {
   WGATE_OFF = false;
   APPR_OFF = false;
   BAR8_OLD = false;
+  CF2_OLD = false;
 }
 /* deal the item's groove and capture what the sides switch between */
 function tnSetup(x) {
@@ -168,6 +195,7 @@ function tnSetup(x) {
   S.mode = 'walk';
   S.loop8 = false;
   S.follow = {};
+  if (x.follow) S.follow = { lead: x.follow }; /* cf2-follow-off: the item's groove runs FOLLOW OFF */
   S.revOrder = null;
   S.packMoves = true;
   PL.forEach(q => (S.players[q].mute = false));
@@ -212,6 +240,12 @@ function tnApply(x, side) {
     S.loop8 = true;
     BAR8_OLD = !v;
     dropCache('bass');
+  } else if (x.kind === 'cf2live') {
+    /* the gated fixes all read CF2_OLD live at playback; the pattern caches ignore
+       flags, so drop them (the half-shift refit and the vamp fit are cached) */
+    CF2_OLD = !v;
+    dropCache('bass');
+    dropCache('keys');
   }
   dirty();
 }

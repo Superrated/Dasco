@@ -32,7 +32,14 @@ const PHRASE = {
     }
   },
   perc(o, r) {
+    /* v1.757 CONFLICTS 17: balance() deletes perc cb/hi on steps where the guitar
+       rings (k:'R'); this writer used to re-add hi/lo across bar 4 steps 8-15 with no
+       reference to that ring map, undoing balance on exactly the steps it cleared.
+       It respects the same ring map now. */
+    const g = (S.players.chank && S.players.chank.pat) || [];
     for (let s = 8; s < 16; s++) {
+      const gs = g.length ? g[(48 + s) % g.length] : null;
+      if (gs && gs.k === 'R') continue;
       const e = (o[48 + s] = o[48 + s] ? { ...o[48 + s] } : {});
       if (s % 2 === 0) e[s % 4 === 0 ? 'hi' : 'lo'] = 0.5 + (s - 8) * 0.06;
     }
@@ -411,10 +418,36 @@ const TAG_RULES = [
    Never set outside the TONIGHT TWO sheet; tnResetAB clears it on leaving. */
 let CURATE_OFF = false;
 const NO_TAGS = new Set();
+/* v1.757 CONFLICTS 23: the explicit per-part tag tables carry cross-part tags
+   (BASS_TAGS['moog'] held hook-cull-hard, STR_TAGS['held'] held bass tags...). Every
+   hasTag call site today is part-gated, so they are inert — but any future un-gated
+   call would fire them on the wrong part. cardTags now drops a tag whose prefix
+   belongs to a different part than the card's own, so the assertion lives in the one
+   place every tag read goes through. */
+const TAG_PART = [
+  ['bass-', 'bass'],
+  ['hook-', 'lead'],
+  ['str-', 'hstr'],
+  ['gtr-', 'chank'],
+  ['keys-', 'keys'],
+  ['perc-', 'perc'],
+  ['drum-', 'drums'],
+  ['house-bass', 'bass'],
+  ['house-keys', 'keys'],
+  ['house-str', 'hstr'],
+  ['house-hook', 'lead'],
+  ['house-gtr', 'chank'],
+  ['house-perc', 'perc']
+];
+const tagForPart = (tag, p) => {
+  if (!p) return true;
+  for (const [pre, owner] of TAG_PART) if (tag.startsWith(pre)) return owner === p;
+  return true;
+};
 function cardTags(c) {
   if (CURATE_OFF) return NO_TAGS;
   if (c._tags) return c._tags;
-  if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags));
+  if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags.filter(t => tagForPart(t, c.p))));
   const tags = new Set();
   if (typeof HOOK_FRESH !== 'undefined' && HOOK_FRESH.includes(c.title)) tags.add('hook-fresh');
   for (const [tag, field, re] of TAG_RULES) {
@@ -1185,6 +1218,13 @@ function dealFit(p) {
     const wi = out.findIndex(c => c.drummer === wd);
     if (wi > 0) out.unshift(out.splice(wi, 1)[0]);
   }
+  /* v1.757 CONFLICTS 18: the dealer scored every card, then mutated some of them —
+     KEEP-chords overwrote c.f.chords, off-beat comping overwrote c.f.l, BOLD CHORDS
+     overwrote c.f.col, rest bars replaced c.f — and ranked by the pre-mutation scores.
+     BOLD changes the pitch set after the rub score, off-beat changes the rhythm after
+     the stab score. Re-score every dealt card now, on the card as it will actually
+     play, before the best-first ranking reads _score. CF2_OLD keeps the stale scores. */
+  if (!CF2_OLD) for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
   /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
      beginner taps is the safest coherent choice, not an arbitrary one */
   if (out.length > 2) {
@@ -1453,6 +1493,11 @@ const DRUMMERS_OLD = {
   house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
 };
 let DRUM_OLD = false;
+/* v1.757 ENGINE CONFLICTS 12-23 A/B flag (TONIGHT TWO, reset by tnResetAB): true = the
+   pre-batch behaviour of the gated fixes (FOLLOW OFF stack, tambourine doubling, dealer
+   scores taken before card mutations, slash-bass unchecked, double bass duck, half-shift
+   fit before the shift). Never set outside the TONIGHT sheet. */
+let CF2_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the

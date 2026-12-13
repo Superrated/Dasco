@@ -26,6 +26,10 @@ function flBar(x) {
   S.flNow = null;
   S.flSmall = false;
   S.flTurn = null;
+  /* v1.757 CONFLICTS 12: seeded like the rest of the pipeline (was unseeded Math.random,
+     so renders were not reproducible on flourish bars). Same bar, same choices. */
+  let _fc = 0;
+  const frnd = () => hash01((x.bar + 1) * 7919 + ++_fc * 131);
   const b = x.b,
     pos = x.track && b ? b.i : x.bar % 8;
   /* v1.519 SOLO: bar 1 quotes the groove, then the soloist flourishes every bar, bigger at the end */
@@ -48,7 +52,7 @@ function flBar(x) {
   FL_PARTS.forEach(p => {
     if (!x.on(p) || flRuns(p) < 0) return;
     const pr = flCard(p) ? (end ? 0.85 : 0.2) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.05) : 0; /* v1.589 flourish restraint + call-response: bar4 rarer, bar8 answer leads */
-    if (pr && Math.random() < pr) L.push(p);
+    if (pr && frnd() < pr) L.push(p);
   });
   /* v1.497 (5) the end of 8 bars always answers: if no card or world part volunteered, the hook (else strings,
      guitar, bass) leads the turnaround, so bars 5-8 never just copy bars 1-4 */
@@ -61,20 +65,52 @@ function flBar(x) {
     };
     /* v1.532 the turnaround answer rotates through bass and guitar first: Sergeant and Foxy lead */
     const ans =
-      ['bass', 'chank', 'lead', 'hstr'].filter(q => x.on(q) && flRuns(q) >= 0)[Math.floor(Math.random() * 2)] ||
+      ['bass', 'chank', 'lead', 'hstr'].filter(q => x.on(q) && flRuns(q) >= 0)[Math.floor(frnd() * 2)] ||
       FL_PARTS.filter(q => x.on(q) && flRuns(q) >= 0).sort((a, c) => dens(c) - dens(a))[0];
     if (ans) L.push(ans);
   }
   if (!L.length) return;
   /* one part leads (the card ones first); at bar 4 it is small (the last beat) and only about half the time */
-  L.sort(() => Math.random() - 0.5).sort((a, c) => flCard(c) - flCard(a));
-  if (!end && Math.random() < 0.5) return;
+  L.sort(() => frnd() - 0.5).sort((a, c) => flCard(c) - flCard(a));
+  if (!end && frnd() < 0.5) return;
   S.flSmall = !end;
-  S.flNow = { [L[0]]: Math.floor(Math.random() * 4) };
-  if (end && S.chordRate !== 2 && !VB && Math.random() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
+  S.flNow = { [L[0]]: Math.floor(frnd() * 4) };
+  if (end && S.chordRate !== 2 && !VB && frnd() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
 }
 /* does the flourish own this part on this step (its own notes rest) */
-const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= flFrom(p));
+/* v1.757 CONFLICTS 12: the flourish used to own EVERY step from flFrom to 15, but flPlay
+   only emits on some of them per kind (bass k=0/3 silent on odd steps, lead k=2 only at
+   bs 14, chank k=0 only at bs 14...) — the written notes on the other steps were muted
+   by deletion and nothing played in their place. flEmits mirrors flPlay's step map, so
+   the flourish owns only the steps it actually plays; the rest fall through to the
+   part's own player. */
+function flEmits(p, bs) {
+  const k = S.flNow[p],
+    from = flFrom(p),
+    i = bs - from;
+  if (p === 'lead') {
+    if (k <= 1) return !(k === 1 && i === 0);
+    if (k === 2) return bs === 14;
+    return bs === 12 || bs === 14;
+  }
+  if (p === 'hstr') {
+    if (k === 0 || k === 1) return true;
+    if (k === 2) return bs === 12;
+    return bs >= 12;
+  }
+  if (p === 'bass') {
+    if (k === 2) return bs === from || bs >= 13;
+    return i % 2 === 0;
+  }
+  if (p === 'chank') {
+    if (k === 2) return true;
+    if (k === 3) return bs === 14 || bs === 15;
+    if (k === 0) return bs === 14;
+    return i % 2 === 0;
+  }
+  return true;
+}
+const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= flFrom(p) && flEmits(p, x.bs));
 /* v1.402 Wim: the embellishments clashed like the strings did. Runs stepped through the scale, but the chord under them can hold notes
    outside it (MOODY's iv m9 has A-flat in a dorian key whose scale has A). The run's steps now use the scale with the chord's own notes
    swapped in: a scale note a semitone from a note of the sounding chord is replaced by that chord note */

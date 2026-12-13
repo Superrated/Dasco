@@ -191,7 +191,13 @@ function pocketBar(x) {
 function synBar(x) {
   ltBar(x); /* v1.455 the LISTEN TEST switches A and B here, on the bar line */
   /* v1.747 the bar's variation level: the role's level, escalated on a repeat visit (lvlOf in this file) */
-  S.curLvl = x.track && x.b ? lvlOf(S.blk, ((S.visits && S.visits[S.blk]) || 1) - 1) : null;
+  /* v1.757 CONFLICTS 16: the plan bar carries the level lvlPlan stamped when the plan
+     was built (b.lvl, null for level-less blocks). That stamp wins over recomputing
+     from live visits here — a manually picked block used to be planned at one level
+     (fills/perc stamped for it) and played at another. Only an unstamped bar (legacy
+     plans) falls back to the visits recompute. */
+  S.curLvl =
+    x.track && x.b ? (x.b.lvl !== undefined ? x.b.lvl : lvlOf(S.blk, ((S.visits && S.visits[S.blk]) || 1) - 1)) : null;
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     base = x.track && b ? (SEC_E[S.blk] ?? 0.7) : 0.72;
@@ -347,8 +353,9 @@ function secVoice(part, t, notes) {
 }
 
 /* v1.455 FIT IN THE PATTERN (was done while playing): the chord and bass patterns are fitted to the drums when they are made, so a card's
-   picture and the 4-bar pattern are what really plays. A busy stab pattern (more than 6 a bar) loses its last-16th stabs; a stab on the snare
+   picture and the 4-bar pattern are what really plays. A stab on the snare
    plays at 72%, on the kick (off the one) at 86%; a bass note on the snare without a kick at 60% (fv, the fit velocity).
+   (v1.757: the busy-pattern last-16th stab trim that used to live here moved out — PLAY.keys is its one owner now.)
    Your own written patterns (MINE) are never touched. */
 function fitPass(p, pat) {
   if (!SYN('lock') || (p !== 'keys' && p !== 'bass') || !pat || !pat.length) return pat;
@@ -358,10 +365,12 @@ function fitPass(p, pat) {
     dr = s => (D && D.length ? D[s % D.length] || {} : {});
   if (p === 'keys') {
     if (SUSTAIN.has(keysKind())) return pat;
-    const busy = pat.filter(e => e && e.stab).length / Math.max(1, pat.length / 16) > 6;
     return pat.map((e, s) => {
       if (!e || !e.stab) return e;
-      if (busy && s % 4 === 3) return null;
+      /* v1.757 CONFLICTS 14: the s%4===3 stab trim lived here AND in PLAY.keys under a
+         different condition (hook singing / low energy), so a stab this pass kept was
+         still deleted at playback. One owner now: PLAY.keys, which knows the live
+         conditions. fitPass only ducks (fv below). */
       const d = dr(s);
       return d.sn || d.cp ? { ...e, fv: 0.72 } : d.k && s % 16 !== 0 ? { ...e, fv: 0.86 } : e;
     });

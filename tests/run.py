@@ -1192,14 +1192,14 @@ async def tonight_listening_queue(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD});
+      const flags=()=>({cur:CURATE_OFF,quota:QUOTA_OFF,drum:DRUM_OLD,lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,bar8:BAR8_OLD,cf2:CF2_OLD});
       /* the 26 ratings from the first TONIGHT stay in storage, but none is shown or copied;
          a rating on the first TONIGHT TWO item makes resume start at the second item. */
       localStorage.setItem('dd_tonight',JSON.stringify({'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'},
         'drums-disco':{st:4,c:'first new',side:'CALIBRATED'}}));
       tonightSheet();await w(150);
       const o={oldResume:TN.i,oldText:tnText(),oldStored:tnLoad()['fit-gentle-1'],title:document.querySelector('.tnbox h2').textContent};
-      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/10 rated';
+      o.headerOk=o.oldText.split('\\n')[0]==='TONIGHT TWO v'+VERSION+' — 1/12 rated';
       closeSheet();await w(100);
       localStorage.removeItem('dd_tonight');tonightSheet();await w(150);
       o.n=TONIGHT.length;o.ids=TONIGHT.map(x=>x.id);o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
@@ -1228,8 +1228,9 @@ async def tonight_listening_queue(b, url):
       tonightSheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
     want_ids = ['drums-disco', 'drums-boogie', 'drums-house', 'curate-deals', 'quota-melody',
-                'levels-verse', 'levels-peak', 'wgate-philly', 'appr-bass', 'bar8-ending']
-    check(r['n'] == 10 and r['ids'] == want_ids and len(set(r['ids'])) == 10, f"queue: {r['n']} {r['ids']}")
+                'levels-verse', 'levels-peak', 'wgate-philly', 'appr-bass', 'bar8-ending',
+                'cf2-follow-off', 'cf2-bass-ends']
+    check(r['n'] == 12 and r['ids'] == want_ids and len(set(r['ids'])) == 12, f"queue: {r['n']} {r['ids']}")
     check(r['title'] == '🌙 TONIGHT TWO' and r['headerOk'], f"title/header: {r['title']} {r['oldText'][:60]}")
     check(r['oldResume'] == 1 and r['oldStored']['c'] == 'old rating', 'stored old ratings stay, resume uses only the new queue')
     check('fit-gentle-1' not in r['oldText'] and 'old rating' not in r['oldText'], 'rated history is not shown or copied')
@@ -1244,12 +1245,14 @@ async def tonight_listening_queue(b, url):
     check(a['wgate-philly:0']['wgate'] is False and a['wgate-philly:1']['wgate'] is True, f"world vote flag: {a}")
     check(a['appr-bass:0']['appr'] is False and a['appr-bass:1']['appr'] is True, f"approaches flag: {a}")
     check(a['bar8-ending:0']['bar8'] is False and a['bar8-ending:1']['bar8'] is True and a['bar8-ending:1']['loop8'], f"bar-8 flag: {a}")
+    check(a['cf2-follow-off:0']['cf2'] is False and a['cf2-follow-off:1']['cf2'] is True, f"cf2 follow flag: {a}")
+    check(a['cf2-bass-ends:0']['cf2'] is False and a['cf2-bass-ends:1']['cf2'] is True, f"cf2 bass flag: {a}")
     check(all(not any(v.values()) for k, v in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     bad = [s for s in r['sides'] if int(s.rsplit(':', 1)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     check(r['playing'] and r['side'] == 1 and r['liveOld'] < 0, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pocket checked' and r['saved']['side'] == 'OLD POCKET', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/10 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/12 rated') and 'drums-disco | 4★' in r['text'] and 'pocket checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['levelPlay'], 'levels item plays its song section with levels off')
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
@@ -1258,10 +1261,10 @@ async def tonight_listening_queue(b, url):
     r2 = await pg2.evaluate('''async()=>{ensureAudio();tonightSheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
-      TN.i=9;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
+      TN.i=11;TN.cur=null;tnDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '10 / 10' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '12 / 12' in r2['cover'] and 'TONIGHT TWO' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -1424,6 +1427,112 @@ async def engine_conflicts_fixed(b, url):
     check(r2['peakAcc'] == 0, f"GROWN peak note still accented in {r2['peakAcc']} cards")
     check(r2['arpMin'] >= 63, f"GROWN arp lowest decoded pitch: {r2['arpMin']}")
     check(r2['rinkEnd'] == 'fade', f"Rink outro: {r2['rinkEnd']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def engine_conflicts2_fixed(b, url):
+    """v1.757 ENGINE CONFLICTS 12-23: the flourish owns only the steps it plays (flEmits);
+    phrase8's cache follows an in-place bass edit; flBar is seeded (same bar, same choice);
+    FOLLOW OFF is a true bypass (no pentaSnap, no register floor); vlead no longer picks an
+    inversion under SHAPE's rotation; fitPass no longer trims stabs; the shadow-hook PUSH
+    cannot recreate bass doubling; plan levels are stamped, not recomputed; the vamp bass
+    runs through fitPass; lvlPlan keeps a perc ledger; dealFit re-scores after mutation;
+    a tile's filter survives the build layer; cross-part tags are filtered in cardTags."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{const o={};ensureAudio();newLoop();
+      /* 12: flourish step ownership */
+      S.flNow={lead:2};o.flLead=[12,13,14,15].map(bs=>flOwns('lead',{bs}));
+      S.flNow={bass:0};o.flBass=[8,9,10,11].map(bs=>flOwns('bass',{bs}));
+      S.flNow={chank:0};o.flChank=[8,13,14,15].map(bs=>flOwns('chank',{bs}));
+      S.flNow={hstr:3};o.flHstr=[8,11,12].map(bs=>flOwns('hstr',{bs}));
+      S.flNow=null;
+      /* 12: flBar seeded — same bar and state, same choice, twice */
+      const fx={bar:7,track:false,b:null,on:()=>true};
+      flBar(fx);const f1=JSON.stringify([S.flNow,S.flTurn,S.flSmall]);
+      flBar(fx);o.flSeeded=f1===JSON.stringify([S.flNow,S.flTurn,S.flSmall]);
+      /* 12: phrase8 seed follows the bass pattern's content, not only its rs */
+      S.players.bass.rs=5;S.players.bass.pat=Array.from({length:64},(_,s)=>s%4===0?{c:36}:null);
+      const sd1=phrase8Seed();
+      S.players.bass.pat[17]={c:38};
+      o.phrase8Seed=phrase8Seed()!==sd1;
+      /* 14: vlead with noRot keeps the written order (no inversion of its own) */
+      S._kv=[59,62,67];o.vleadNoRot=vlead([55,59,62],true);
+      /* 14: fitPass keeps s%4===3 stabs (PLAY.keys is the one trim owner) */
+      S.keysSound='rhodes';S.players.drums.pat=Array(64).fill(null);S.players.keys.spec={};
+      const kp=Array.from({length:64},(_,s)=>s%2===0?{stab:1,v:1}:null);
+      o.fitStabs=fitPass('keys',kp).filter(Boolean).length;
+      /* 15: PUSH cancelled when the previous step's bass note shares the pitch class */
+      S.abs=32;S.kn={lead:{push:1,busy:0.5,vary:0}};BASS_HIST.clear();BASS_HIST.set(31,36);
+      o.pushSame=hookDials({s:32,bs:8,bar:0,d:0.1},100,60,0.2,{})[0];
+      BASS_HIST.set(31,38);
+      o.pushDiff=hookDials({s:32,bs:8,bar:0,d:0.1},100,60,0.2,{})[0];
+      /* 16: the plan's stamped level wins over the visits recompute */
+      S.mode='track';const pl=blockPlan(3,0);o.lvlStamp=pl[0].lvl;
+      S.visits={3:9};try{synBar({track:true,b:pl[0],blk:3,s:0,bar:0})}catch(e){}
+      o.curLvl=S.curLvl;
+      /* 16: the vamp bass is fitted (fv duck on a snare step) only on the new path */
+      S.players.drums.pat=Array.from({length:64},(_,s)=>s===4?{sn:1}:null);
+      S.players.bass.spec={};S.players.bass.pat=Array.from({length:64},(_,s)=>s%2===0?{c:36,len:1}:null);
+      vbBass.c={};CF2_OLD=true;const vbOld=vbBass();
+      vbBass.c={};CF2_OLD=false;const vbNew=vbBass();
+      o.vampOld=vbOld[4]&&vbOld[4].fv;o.vampNew=vbNew[4]&&vbNew[4].fv;
+      /* 17: perc ledger — half the block already perc-less, the level pass adds no mutes */
+      const mk=(withPerc,i)=>({parts:withPerc?['drums','perc','bass']:['drums','bass'],i});
+      const P1=Array.from({length:8},(_,i)=>mk(i>=4,i));lvlPlan(P1,0,0);
+      o.ledger=P1.filter(bb=>bb.mute&&bb.mute.perc).length;
+      const P2=Array.from({length:8},(_,i)=>mk(true,i));lvlPlan(P2,0,0);
+      o.ledgerBase=P2.filter(bb=>bb.mute&&bb.mute.perc).length;
+      /* 18: dealFit re-scores after mutation (same seeded deals, count dealScore calls) */
+      const origDS=dealScore;let calls=0;dealScore=c=>{calls++;return origDS(c)};
+      const seedRnd=()=>{let s=4242;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648};
+      const r0=Math.random;
+      CF2_OLD=true;seedRnd();calls=0;dealFit('keys');const oldCalls=calls;
+      CF2_OLD=false;seedRnd();calls=0;const dout=dealFit('keys');const newCalls=calls;
+      Math.random=r0;dealScore=origDS;CF2_OLD=false;
+      o.rescoreDelta=newCalls-oldCalls;o.rescoreOut=dout.filter(c=>!c.mine&&!c.mem).length;
+      /* 21: a tile-set sweep survives packOpen; an untiled bar still closes */
+      const bars=Array.from({length:8},()=>({sweep:1}));bars[5].filtTile=true;
+      packOpen(i=>bars[i],PACKS.find(p=>p.id==='modern'));
+      o.sweepTile=bars[5].sweep;o.sweepPlain=bars[4].sweep;
+      /* 22: the dead build-name state is never written */
+      o.lastBuild=typeof S.lastBuild;
+      /* 23: cross-part tags filtered, own tags kept */
+      o.tagsBass=[...cardTags({p:'bass',tags:['hook-cull-hard','bass-melodic','house-bass']})].sort();
+      o.tagsLead=[...cardTags({p:'lead',tags:['hook-cull-hard','bass-melodic']})].sort();
+      return o}''')
+    check(r['flLead'] == [False, False, True, False], f"flourish lead k=2 owns only bs14: {r['flLead']}")
+    check(r['flBass'] == [True, False, True, False], f"flourish bass k=0 owns even steps: {r['flBass']}")
+    check(r['flChank'] == [False, False, True, False], f"flourish chank k=0 owns only bs14: {r['flChank']}")
+    check(r['flHstr'] == [False, False, True], f"flourish hstr k=3 owns from bs12: {r['flHstr']}")
+    check(r['flSeeded'], 'flBar not reproducible for the same bar')
+    check(r['phrase8Seed'], 'phrase8 seed ignores an in-place bass edit')
+    check(r['vleadNoRot'] == [55, 59, 62], f"vlead noRot rotated anyway: {r['vleadNoRot']}")
+    check(r['fitStabs'] == 32, f"fitPass still trims stabs: {r['fitStabs']}")
+    check(r['pushSame'] == 100 and r['pushDiff'] < 100, f"shadow PUSH doubling guard: {r['pushSame']} {r['pushDiff']}")
+    check(r['lvlStamp'] is not None and r['curLvl'] == r['lvlStamp'], f"plan level stamp vs playback: {r['lvlStamp']} {r['curLvl']}")
+    check(r['vampNew'] == 0.6 and not r['vampOld'], f"vamp bass fit: old {r['vampOld']} new {r['vampNew']}")
+    check(r['ledger'] == 0 and r['ledgerBase'] > 0, f"perc ledger: {r['ledger']} vs base {r['ledgerBase']}")
+    check(r['rescoreDelta'] >= r['rescoreOut'], f"dealFit re-score: +{r['rescoreDelta']} calls for {r['rescoreOut']} cards")
+    check(r['sweepTile'] == 1 and r['sweepPlain'] < 1, f"tile sweep vs build layer: {r['sweepTile']} {r['sweepPlain']}")
+    check(r['lastBuild'] == 'undefined', f"S.lastBuild still written: {r['lastBuild']}")
+    check(r['tagsBass'] == ['bass-melodic', 'house-bass'], f"bass card tags: {r['tagsBass']}")
+    check(r['tagsLead'] == ['hook-cull-hard'], f"lead card tags: {r['tagsLead']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    # 13: FOLLOW OFF plays the written note (old stack: pentaSnap 50->51, floor ->63)
+    r2 = await pg.evaluate('''()=>{const o={};ensureAudio();newLoop();
+      S.mode='track';S.key=0;S.penta=true;S.follow={lead:'off'};S.slots=[0,2,0,2];S.kn={};
+      S.players.lead.spec={};S.players.lead.snd='minilead';
+      const pat=Array(64).fill(null);pat[1]={m:50,len:1};
+      const got=[];const realLN=leadNote;leadNote=(t,m)=>{got.push(m)};
+      const x={t:0,d:0.1,bs:1,s:1,bar:0,ci:0,b:null,sw:0,f:()=>0,on:()=>false,
+        pat:p=>p==='lead'?pat:[]};
+      CF2_OLD=true;PLAY.lead(x);o.oldNote=got.pop();
+      CF2_OLD=false;PLAY.lead(x);o.newNote=got.pop();
+      leadNote=realLN;CF2_OLD=false;
+      return o}''')
+    check(r2['newNote'] == 50, f"FOLLOW OFF rewrote the written note: {r2['newNote']}")
+    check(r2['oldNote'] == 63, f"CF2_OLD stack changed (test premise): {r2['oldNote']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

@@ -665,7 +665,13 @@ function grownRegrow(c) {
 let BAR8_OLD = false;
 const PHRASE8_CACHE = new WeakMap();
 function phrase8Seed() {
-  return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
+  /* v1.757 CONFLICTS 12: the seed also hashes the bass pattern's CONTENT. It used to be
+     only the parts' rs sums, so editing the bass in place (same rs) left the cached
+     bar-6 MAGNET thinning computed against the old bass onsets. */
+  const bp = (S.players.bass && S.players.bass.pat) || [];
+  let bh = 0;
+  for (let s = 0; s < bp.length; s++) if (bp[s]) bh += (s + 1) * 7 + ((bp[s].c ?? bp[s].m ?? 3) + 12);
+  return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0) + bh;
 }
 function phrase8Pat(p, pat, bar) {
   if (!S.loop8 || !pat || bar % 8 < 4) return pat;

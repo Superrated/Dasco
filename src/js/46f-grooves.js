@@ -207,7 +207,6 @@ const SESSION_KEYS = [
   'pushed',
   'visits',
   'keyLift',
-  'lastBuild',
   'mineNew',
   'mineArp',
   'mineBar',

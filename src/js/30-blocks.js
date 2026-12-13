@@ -251,18 +251,27 @@ function lvlPlan(P, k, v) {
   if (!lv || typeof LVL === 'undefined') return;
   const R = LVL[lv],
     r = rng(k * 331 + (v || 0) * 17 + 5);
+  /* v1.757 CONFLICTS 17: a cumulative perc ledger. Coherence, pack moves and this
+     level pass each mute perc on their own bars with no layer knowing the total —
+     stacked, perc could sound in only 3 of 8 bars. Count the bars already perc-less
+     (not in parts, or already muted), keep counting this pass's own mutes, and add
+     no level mutes once half the block is without perc. */
+  let percOut = P.filter(b => !b.parts.includes('perc') || (b.mute && b.mute.perc)).length;
   P.forEach((b, i) => {
     if ((b.tomFill || b.fill) && r() >= R.fill) {
       b.tomFill = false;
       b.fill = null;
     }
+    if (percOut >= 4) return;
     if (lv === 'A' && i % 2 === 1 && b.parts.includes('perc')) {
       b.mute = b.mute || {};
       b.mute.perc = true;
+      percOut++;
     }
     if (lv === 'B' && i === 5 && b.parts.includes('perc')) {
       b.mute = b.mute || {};
       b.mute.perc = true;
+      percOut++;
     }
   });
 }

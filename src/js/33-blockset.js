@@ -301,6 +301,10 @@ function blkApply(P, k) {
       b.fx = null;
     });
   else if (X.fx && X.fx !== 'auto') fxMark(P, X.fx);
+  /* v1.757 CONFLICTS 21: a tile's filter choice is stamped filtTile, so the playback
+     build layer (packOpen/applyBuild, which can only Math.min the sweep closed) knows
+     this bar's sweep is the user's and does not re-close what the tile opened. */
+  if (X.filt) P.forEach(b => (b.filtTile = true));
   if (X.filt === 'open') P.forEach(b => (b.sweep = 1));
   else if (X.filt === 'closed') P.forEach(b => (b.sweep = 0.38));
   else if (X.filt === 'up') P.forEach((b, i) => (b.sweep = 0.32 + (0.68 * i) / L));

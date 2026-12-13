@@ -671,12 +671,23 @@ function vbBass() {
   const A = patFor('bass', 'A'),
     n = A.filter(Boolean).length,
     id = n > 22 ? 'pump' : 'oct',
-    C = vbBass.c || (vbBass.c = {});
-  if (!C[id]) {
+    C = vbBass.c || (vbBass.c = {}),
+    dr = S.players.drums && S.players.drums.pat;
+  if (!C[id] || C[id].dr !== dr) {
     const h = parseBass(VB_BASS[id], 0.6).slice(0, 32);
-    C[id] = h.concat(h.map(e => (e ? { ...e } : null)));
+    let out = h.concat(h.map(e => (e ? { ...e } : null)));
+    /* v1.757 CONFLICTS 16: the vamp line used to bypass the stages every other bass
+       pattern goes through (fitPass's drum fit, PHRASE.bass's bar-4 approach), so in a
+       vamp the bass alone ignored the groove's fit velocities. It runs through them
+       now, cached per drum pattern like patFor. CF2_OLD keeps the raw vamp reachable. */
+    if (!CF2_OLD) {
+      const o = out.slice();
+      PHRASE.bass(o, rng(991));
+      out = fitPass('bass', o);
+    }
+    C[id] = { dr, out };
   }
-  return C[id];
+  return C[id].out;
 }
 /* ENDINGS: TOGETHER. Every 8th bar the bass and the hook walk up three scale steps into the next chord, in octaves (8ths on the last beat and a half); the chords rest and the kick and snare hit the same three steps */
 const togOn = x => (S.togEnd || S.keysLift === 'tog') && x.bar % 8 === 7 && x.bs >= 10,
@@ -897,7 +908,15 @@ function schedStep(t) {
   };
   x.pat = p => {
     const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
-    return track && b && b.halfShift === p ? halfShifted(L) : track ? L : phrase8Pat(p, L, x.bar);
+    if (track && b && b.halfShift === p) {
+      const H = halfShifted(L);
+      /* v1.757 CONFLICTS 16: the shift used to be applied AFTER patFor, so the drum-fit
+         velocities (fitPass's fv, computed against the drum hits) sat 2 steps away from
+         the hits they were fitted to. Refit the shifted pattern so fv lands on its own
+         steps. CF2_OLD (TONIGHT TWO) keeps the pre-shift fit reachable. */
+      return CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
+    }
+    return track ? L : phrase8Pat(p, L, x.bar);
   };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
@@ -1334,7 +1353,11 @@ const PLAY = {
     /* the 16th tambourine: accents on the 8ths, heaviest on 2 and 4 */
     {
       const tl = kn('perc', 'tamb', 0.55);
-      if (tl > 0.03 && !(x.s % 2 === 1 && (busy16(x) || percRest()))) {
+      /* v1.757 CONFLICTS 17: this layer was independent of the pattern's written
+         tambourine (e.tb), so a card with written tambourine got tamb() AND tamb16()
+         on the same steps — two samples layered. The layer now sits out steps the
+         pattern already plays (CF2_OLD keeps the doubling for the TONIGHT A/B). */
+      if (tl > 0.03 && (CF2_OLD || !e.tb) && !(x.s % 2 === 1 && (busy16(x) || percRest()))) {
         const bs = x.s % 16,
           acc = bs % 8 === 4 ? 1 : bs % 2 === 0 ? 0.72 : 0.45;
         tamb16(x.t + x.f('perc') + (x.s % 2 ? x.sw : 0) + x.jit() * 0.6, tl * acc * x.hv(), x.s % 2 === 1);
@@ -1449,7 +1472,27 @@ const PLAY = {
       }
     } else m = snap(bassRoot(cc) + e.off);
     /* v1.737 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
-    if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) m += slashDelta(cc, push ? x.nslot : x.slot);
+    if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) {
+      m += slashDelta(cc, push ? x.nslot : x.slot);
+      /* v1.757 CONFLICTS 19: the slash was applied after snap(), so a slash tone was
+         never checked against anything — a slash tone from another slot's chord can
+         sit outside the sounding chord and the scale. Check it now (same exemptions
+         as the strong-beat guard below): a slash tone that is neither a tone of the
+         sounding chord nor in the scale snaps to the nearest chord tone. CF2_OLD
+         keeps the unchecked slash for the TONIGHT A/B. */
+      if (
+        !CF2_OLD &&
+        !e.fix &&
+        e.ap == null &&
+        !e.ln &&
+        !(S.players.bass.spec && S.players.bass.spec.ownN)
+      ) {
+        const pc = ((m % 12) + 12) % 12,
+          inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
+          inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
+        if (!inChord && !inScale) m = nearestPc(m, chordPcs(cc).map(q => (S.key + q) % 12));
+      }
+    }
     /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
     if (
       x.bs % 4 === 0 &&
@@ -1495,7 +1538,11 @@ const PLAY = {
     /* v1.109 LEAVE A GAP FOR THE HOOK (research doc, bass rules): a bass note between the kicks that lands on a hook note plays softer;
        the root on the kick never gives way, and BASS SHADOW (the hook plays the bass riff itself) is left alone */
     let eb = gl ? { ...e, slide: 1 } : e;
-    if (x.s % 4 !== 0 && !S.hookDbl && x.on && x.on('lead')) {
+    /* v1.757 CONFLICTS 19: two systems each owned the bass "step back" — this
+       hook-collision duck (x0.55) and fitPass's fv duck below multiplied to about
+       -8 dB. One owner now: when the pattern carries an fv fit duck, that is the
+       step back and the collision duck does not stack on top. CF2_OLD stacks both. */
+    if (x.s % 4 !== 0 && !S.hookDbl && x.on && x.on('lead') && (CF2_OLD || !e.fv)) {
       const Lp = x.pat('lead'),
         le = Lp && Lp[x.s];
       if (le && Object.keys(le).length) eb = { ...eb, v: (eb.v ?? 1) * 0.55 };
@@ -1713,7 +1760,7 @@ const PLAY = {
                   0,
                   e.open
                 )
-              : voiceNotes(vlead(keysChord(cc, 55)), e.inv, e.open);
+              : voiceNotes(vlead(keysChord(cc, 55), e.inv != null), e.inv, e.open);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(pedalTop(v, cc));
           })()),
@@ -1800,7 +1847,12 @@ const PLAY = {
             len -= x.d;
           }
         }
-        let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
+        /* v1.757 CONFLICTS 13: FOLLOW OFF (and HOME) is a true bypass of the pitch stack.
+           pentaSnap and the <60 register floor used to run even there, so OFF still
+           rewrote written notes while the variation/rub/bass moves below were skipped.
+           CF2_OLD (TONIGHT TWO) keeps the old stack reachable until Wim rates it. */
+        const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead'));
+        let mm = (fwBy ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.737 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
         if (followMode('lead')) {
           const rd = CH[x.ci].off - CH[S.slots[0]].off,
@@ -1808,7 +1860,8 @@ const PLAY = {
           mm = followPitch('lead', mm, x.ci, m0);
         }
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
-          !(o && o.nf)
+          !(o && o.nf) &&
+          !fwBy
         )
           while (mm < 60) mm += 12;
         /* v1.115 ANSWER VARIATION: the last note of every 4th bar moves to the next chord tone, down in bar 4 and up in bar 8,
@@ -2236,7 +2289,15 @@ function hookDials(x, t, m, len, op) {
           break;
         }
     }
-    if (push > 0.05 && x.s % 2 === 0 && x.bs > 0 && h(2) < push * 0.8) t -= x.d;
+    if (push > 0.05 && x.s % 2 === 0 && x.bs > 0 && h(2) < push * 0.8) {
+      /* v1.757 CONFLICTS 15: PUSH moved the note a 16th early — onto the previous step,
+         where the bass note this shadow hook was derived from can still be sounding,
+         recreating the exact doubling the gaps/call/answer kinds exist to avoid. If
+         the previous step's bass note (BASS_HIST) shares the note's pitch class, the
+         push is cancelled for this note. */
+      const pb = BASS_HIST.get(S.abs - 1);
+      if (pb == null || ((pb - m) % 12 + 12) % 12 !== 0) t -= x.d;
+    }
     if (b > 0.5 && h(3) < (b - 0.5) * 1.1) {
       const g = Math.min(len, x.d * 0.8);
       leadNote(t + x.d, m, g, 0, { ...op, vel: (op && op.vel ? op.vel : 0.8) * 0.6 });
@@ -2629,12 +2690,17 @@ function topVoice(n, target) {
 }
 /* chord voicing: inv rolls the lowest notes up an octave (inversions), open drops the second-highest note down (drop 2), 3 = higher and wide */
 /* voice leading: pick the inversion of the new chord that moves least from the last one, so the top line stays smooth (Lost In Music) */
-function vlead(n) {
+function vlead(n, noRot) {
+  /* v1.757 CONFLICTS 14: with noRot, vlead only places the octave (least movement from
+     the last voicing) and does NOT pick an inversion — SHAPE's e.inv rotation in
+     voiceNotes is then the one inversion owner. It used to pick its own inversion
+     first and voiceNotes rotated again on top, history-dependent via S._kv, so the
+     VOICE knob never did what its label said on its own. */
   n = n.slice().sort((a, b) => a - b);
   const prev = S._kv;
   let best = n,
     bd = 1e9;
-  for (let r = 0; r < n.length; r++) {
+  for (let r = 0; r < (noRot ? 1 : n.length); r++) {
     let c = n.slice();
     for (let i = 0; i < r; i++) {
       c.push(c.shift() + 12);
