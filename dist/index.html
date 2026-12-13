@@ -23745,7 +23745,7 @@ const WEAK_DEV =
 const CAPABLE_DEV =
 ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
 ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
-const ecoFx = () => !offFull() && !!(S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
+const ecoFx = () => !offFull() && !!(SHED || S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
 const curScene = () => S.fx;
 let ctx = null;
 const M = {};
@@ -23800,7 +23800,7 @@ const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency
 if (pref === 'fast') return ['interactive', 'your choice'];
 if (pref === 'safe') return ['playback', 'your choice'];
 if (cores <= 4) return ['playback', 'auto, ' + cores + ' cores'];
-if (fb) return ['playback', 'auto, after two hiccups'];
+if (fb) return ['playback', 'auto, after a hiccup'];
 let slow = false;
 try {
 slow = localStorage.getItem('dd_latslow') === '1';  
@@ -23812,9 +23812,12 @@ return ['interactive', 'auto'];
 }
 let [LAT_HINT, LAT_WHY] = latPick();
 let LAT_PERF = false;  
+let SHED = 0;  
 function latWatch() {
-const W = latWatch;
-if (LAT_HINT === 'playback' || LAT_WHY !== 'auto' || LAT_PERF || !ctx || OFFCTX || document.hidden || ctx.state !== 'running') {
+const W = latWatch,
+grow = LAT_HINT === 'interactive' && LAT_WHY === 'auto',
+shed = LAT_HINT === 'playback' && SHED < 2;
+if ((!grow && !shed) || W.off || LAT_PERF || !ctx || OFFCTX || document.hidden || ctx.state !== 'running') {
 W.w = null;
 return;
 }
@@ -23824,25 +23827,36 @@ if (W.cx !== ctx) {
 W.cx = ctx;
 W.t0 = w;
 W.w = null;
+W.n = [];
 }
 if (W.w != null && w - W.w < 0.5 && w - W.t0 > 2) {
 const lag = w - W.w - (a - W.a);
 if (lag > 0.06 && lag < 2) {
 W.n = (W.n || []).filter(x => w - x < 10).concat([w]);
-if (W.n.length >= 2) {
+if (W.n.length >= (grow ? 1 : 2)) {
 W.n = [];
 W.w = null;
+let say;
+if (grow) {
 LAT_HINT = 'playback';
-LAT_WHY = 'auto, after two hiccups';
+LAT_WHY = 'auto, after a hiccup';
 try {
 localStorage.setItem('dd_latfb', 'playback');
 } catch (e) {
 quiet(e);
 }
+say = 'The sound hiccuped, so I gave the engine a bigger buffer.';
+} else {
+SHED = ecoFx() ? 2 : 1;
+say =
+SHED === 1
+? 'Still choppy, so I switched to LIGHT sound for now.'
+: 'Still choppy, so I turned the reverb off for now. It is back next time.';
+}
 const was = S.playing;
 resetAudio(true, true);
 if (was) setTimeout(start, 250);  
-if (typeof sgtSay === 'function') sgtSay('The sound hiccuped, so I gave the engine a bigger buffer. Smooth from here.');
+if (typeof sgtSay === 'function') sgtSay(say);
 return;
 }
 }
@@ -24324,7 +24338,7 @@ M.gChW = wg;
 M.room = ctx.createConvolver();
 irSet(M.room, 'room', () => makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400))));
 M.roomSend = G(0.16);
-M.roomSend.connect(M.room).connect(BQ('highpass', 180, 0.6)).connect(M.drums);  
+if (SHED < 2 || offFull()) M.roomSend.connect(M.room).connect(BQ('highpass', 180, 0.6)).connect(M.drums);  
 M.vox = G(0.9);
 {
 const hp = BQ('highpass', 100, 0.7),
@@ -24621,7 +24635,7 @@ M.echo.connect(M.echoOut).connect(M.master);
 M.verbSend = G(0);
 M.verb = ctx.createConvolver();
 M.verbIn = G(1);
-M.verbIn.connect(M.verb);
+if (SHED < 2 || offFull()) M.verbIn.connect(M.verb);
 M.verbOn = 'conv';
 irSet(M.verb, 'space', spaceIR);
 M.fxOut
@@ -25267,7 +25281,7 @@ return true;
 }
 };
 function verbPick() {
-if (!M.verbIn) return;
+if (!M.verbIn || (SHED > 1 && !offFull())) return;
 const want = M.plateR && ecoFx() && verbNew() ? 'plate' : 'conv';
 if (want === M.verbOn) return;
 try {
@@ -29179,7 +29193,7 @@ quiet(e);
 }
 if (!ok) return;
 try {
-if (M.verbRet && !M.plateR && ecoFx()) {
+if (M.verbRet && !M.plateR && ecoFx() && SHED < 2) {
 M.plateR = new AudioWorkletNode(ctx, 'dd-plate', {
 numberOfInputs: 1,
 numberOfOutputs: 1,
@@ -54157,6 +54171,7 @@ Math.random = rd;
 function clockWake() {
 if (!ctx || document.hidden) return;
 if (ctx.state !== 'running') ctx.resume().catch(() => {});
+latWatch.cx = null;
 clockTick.calmT = ctx.currentTime + 1.5;
 clockTick();
 }
@@ -54185,7 +54200,10 @@ let napTouch = performance.now(),
 napping = null;
 function napWake() {
 napTouch = performance.now();
-if (napping && napping === ctx) ctx.resume().catch(() => {});
+if (napping && napping === ctx) {
+ctx.resume().catch(() => {});
+latWatch.cx = null;  
+}
 napping = null;
 }
 ['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, napWake, { capture: true, passive: true }));
@@ -63984,6 +64002,7 @@ const engNow = () => (ecoFx() ? 'LIGHT' : 'RICH');
 ['RICH', 'LIGHT'].forEach(t => {
 const x = btn(t, () => {
 const was = engNow();
+SHED = 0;  
 S.engSet = true;
 S.lite = t === 'LIGHT';
 S.light = false;
@@ -64040,7 +64059,7 @@ el(
 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'
 ),
 row(lab('RESPONSE'), latSeg()),
-el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after two hiccups. Now ' + latNow() + '.'),
+el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
 row(
 btn(
 'RESET AUDIO',
@@ -64786,6 +64805,7 @@ quiet(e);
 return c && c.n ? { load: (c.avg / c.n) * 100, peak: c.peak * 100, under: c.under * 100 } : null;
 }
 function perfEngineSet(eng) {
+SHED = 0;
 S.engSet = true;
 S.lite = eng === 'LIGHT';
 S.light = eng === 'LIGHTEST';
@@ -65166,12 +65186,14 @@ loopBlk: S.loopBlk
 out = {};
 let G0, G1;
 try {
+latWatch.off = true;  
 G0 = perfGroove(0, PACKS[0]);
 G1 = perfGroove(1, PACKS[Math.min(5, PACKS.length - 1)]);
 if (O.live) out.live = await perfLive(G0, G1, O);
 if (O.lat && !(O.quit && O.quit())) out.lat = await perfLatency(G0, O);
 if (!(O.quit && O.quit())) out.cost = await perfRenders(G0, O);
 } finally {
+latWatch.off = false;
 Object.assign(S, eng0);
 if (S.playing) stop();
 try {

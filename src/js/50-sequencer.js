@@ -2811,6 +2811,7 @@ function prePlan() {
 function clockWake() {
   if (!ctx || document.hidden) return;
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  latWatch.cx = null;
   clockTick.calmT = ctx.currentTime + 1.5;
   clockTick();
 }
@@ -2843,7 +2844,10 @@ let napTouch = performance.now(),
   napping = null;
 function napWake() {
   napTouch = performance.now();
-  if (napping && napping === ctx) ctx.resume().catch(() => {});
+  if (napping && napping === ctx) {
+    ctx.resume().catch(() => {});
+    latWatch.cx = null; /* a waking engine is not a hiccup: 2 s of grace */
+  }
   napping = null;
 }
 ['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, napWake, { capture: true, passive: true }));

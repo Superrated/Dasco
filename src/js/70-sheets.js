@@ -83,6 +83,7 @@ function setSheet() {
     ['RICH', 'LIGHT'].forEach(t => {
       const x = btn(t, () => {
         const was = engNow();
+        SHED = 0; /* your own choice beats the automatic one */
         S.engSet = true;
         S.lite = t === 'LIGHT';
         S.light = false;
@@ -143,7 +144,7 @@ function setSheet() {
         'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'
       ),
       row(lab('RESPONSE'), latSeg()),
-      el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after two hiccups. Now ' + latNow() + '.'),
+      el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
       row(
         btn(
           'RESET AUDIO',
@@ -936,6 +937,7 @@ function perfCapOff(c) {
   return c && c.n ? { load: (c.avg / c.n) * 100, peak: c.peak * 100, under: c.under * 100 } : null;
 }
 function perfEngineSet(eng) {
+  SHED = 0;
   S.engSet = true;
   S.lite = eng === 'LIGHT';
   S.light = eng === 'LIGHTEST';
@@ -1338,12 +1340,14 @@ async function perfRun(O) {
     out = {};
   let G0, G1;
   try {
+    latWatch.off = true; /* v1.808 the test must not change the engine it is timing */
     G0 = perfGroove(0, PACKS[0]);
     G1 = perfGroove(1, PACKS[Math.min(5, PACKS.length - 1)]);
     if (O.live) out.live = await perfLive(G0, G1, O);
     if (O.lat && !(O.quit && O.quit())) out.lat = await perfLatency(G0, O);
     if (!(O.quit && O.quit())) out.cost = await perfRenders(G0, O);
   } finally {
+    latWatch.off = false;
     Object.assign(S, eng0);
     if (S.playing) stop();
     try {

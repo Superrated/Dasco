@@ -14,7 +14,7 @@ const WEAK_DEV =
 const CAPABLE_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
-const ecoFx = () => !offFull() && !!(S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
+const ecoFx = () => !offFull() && !!(SHED || S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -88,7 +88,7 @@ function latPick() {
   if (pref === 'fast') return ['interactive', 'your choice'];
   if (pref === 'safe') return ['playback', 'your choice'];
   if (cores <= 4) return ['playback', 'auto, ' + cores + ' cores'];
-  if (fb) return ['playback', 'auto, after two hiccups'];
+  if (fb) return ['playback', 'auto, after a hiccup'];
   let slow = false;
   try {
     slow = localStorage.getItem('dd_latslow') === '1'; /* v1.806 kitTime */
@@ -101,10 +101,14 @@ function latPick() {
 let [LAT_HINT, LAT_WHY] = latPick();
 let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
 /* v1.426 SAFE FALLBACK: while playing, the audio clock is compared with the wall clock every planner tick. When the sound engine runs late
-   the audio clock stands still; twice within 10 s on the small buffer, and the app moves to the safe one for good on this phone */
+   the audio clock stands still. v1.808: one such hiccup on the small buffer (FAST by AUTO) and the app moves to the safe one for good on
+   this phone. Still two within 10 s on the safe one: SHED takes load off for this visit, first RICH drops to LIGHT, then the reverbs go off */
+let SHED = 0; /* 0 nothing, 1 LIGHT whatever SETTINGS says, 2 LIGHT without reverb. Not saved: a new visit starts whole again */
 function latWatch() {
-  const W = latWatch;
-  if (LAT_HINT === 'playback' || LAT_WHY !== 'auto' || LAT_PERF || !ctx || OFFCTX || document.hidden || ctx.state !== 'running') {
+  const W = latWatch,
+    grow = LAT_HINT === 'interactive' && LAT_WHY === 'auto',
+    shed = LAT_HINT === 'playback' && SHED < 2;
+  if ((!grow && !shed) || W.off || LAT_PERF || !ctx || OFFCTX || document.hidden || ctx.state !== 'running') {
     W.w = null;
     return;
   }
@@ -115,26 +119,37 @@ function latWatch() {
     W.cx = ctx;
     W.t0 = w;
     W.w = null;
+    W.n = [];
   }
   if (W.w != null && w - W.w < 0.5 && w - W.t0 > 2) {
     const lag = w - W.w - (a - W.a);
     /* a stall: the audio clock stood still for 60 ms or more; over 2 s is a suspended engine, not a stall */
     if (lag > 0.06 && lag < 2) {
       W.n = (W.n || []).filter(x => w - x < 10).concat([w]);
-      if (W.n.length >= 2) {
+      if (W.n.length >= (grow ? 1 : 2)) {
         W.n = [];
         W.w = null;
-        LAT_HINT = 'playback';
-        LAT_WHY = 'auto, after two hiccups';
-        try {
-          localStorage.setItem('dd_latfb', 'playback');
-        } catch (e) {
-          quiet(e);
+        let say;
+        if (grow) {
+          LAT_HINT = 'playback';
+          LAT_WHY = 'auto, after a hiccup';
+          try {
+            localStorage.setItem('dd_latfb', 'playback');
+          } catch (e) {
+            quiet(e);
+          }
+          say = 'The sound hiccuped, so I gave the engine a bigger buffer.';
+        } else {
+          SHED = ecoFx() ? 2 : 1;
+          say =
+            SHED === 1
+              ? 'Still choppy, so I switched to LIGHT sound for now.'
+              : 'Still choppy, so I turned the reverb off for now. It is back next time.';
         }
         const was = S.playing;
         resetAudio(true, true);
         if (was) setTimeout(start, 250); /* the music carries on */
-        if (typeof sgtSay === 'function') sgtSay('The sound hiccuped, so I gave the engine a bigger buffer. Smooth from here.');
+        if (typeof sgtSay === 'function') sgtSay(say);
         return;
       }
     }
@@ -656,7 +671,7 @@ function ensureAudio() {
   M.room = ctx.createConvolver();
   irSet(M.room, 'room', () => makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400))));
   /* v1.0: a modelled drum room, about 6.5 x 4.8 m */ M.roomSend = G(0.16);
-  M.roomSend.connect(M.room).connect(BQ('highpass', 180, 0.6)).connect(M.drums); /* v1.409 no drum-room boom under 180 Hz */
+  if (SHED < 2 || offFull()) M.roomSend.connect(M.room).connect(BQ('highpass', 180, 0.6)).connect(M.drums); /* v1.409 no drum-room boom under 180 Hz */
   M.vox = G(0.9);
   /* v1.0 VOCAL POLISH, always on: rumble cut, gentle compression so every word sits level, a little presence, softer S-sounds */ {
     const hp = BQ('highpass', 100, 0.7),
@@ -973,7 +988,7 @@ function ensureAudio() {
   M.verb = ctx.createConvolver();
   /* v1.436 every way into the reverb meets here; verbPick sends it to the convolution reverb or to the plate (LIGHT) */
   M.verbIn = G(1);
-  M.verbIn.connect(M.verb);
+  if (SHED < 2 || offFull()) M.verbIn.connect(M.verb);
   M.verbOn = 'conv';
   /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
      hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
@@ -1670,7 +1685,7 @@ const verbNew = () => {
   }
 };
 function verbPick() {
-  if (!M.verbIn) return;
+  if (!M.verbIn || (SHED > 1 && !offFull())) return;
   const want = M.plateR && ecoFx() && verbNew() ? 'plate' : 'conv';
   if (want === M.verbOn) return;
   try {

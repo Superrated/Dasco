@@ -80,7 +80,7 @@ async function initMI() {
   /* v1.436 the plate reverb (LIGHT) */
   try {
     /* v1.472 only on LIGHT: RICH never uses the plate, but the browser still called it 375 times a second (switching the engine restarts the audio) */
-    if (M.verbRet && !M.plateR && ecoFx()) {
+    if (M.verbRet && !M.plateR && ecoFx() && SHED < 2) {
       M.plateR = new AudioWorkletNode(ctx, 'dd-plate', {
         numberOfInputs: 1,
         numberOfOutputs: 1,
