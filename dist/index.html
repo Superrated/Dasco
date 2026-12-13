@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.768';
+const VERSION = '1.769';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -15438,7 +15438,7 @@ octave: [
 '0 0 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 0 2 A,18 o 1,22 o 1,26 o 1,30 b 1,32 0 2 A,34 o 1,38 o 1,42 o 1,46 o 1,48 0 2 A,50 o 1,54 o 1,56 b 1 A,57 x,58 o 1,59 5 1,60 x,61 4 1,62 <0 1,63 0 1 q'
 ],
 italo: [
-'0 0 1 A,2 o 1,4 0 1 A,6 o 1,8 0 1 A,10 o 1,12 0 1 A,14 o 1,16 0 1 A,18 o 1,20 0 1 A,22 o 1,24 5 1 A,26 o 1,28 3 1 A,30 o 1,32 0 1 A,34 o 1,36 0 1 A,38 o 1,40 0 1 A,42 o 1,44 0 1 A,46 o 1,48 0 1 A,50 o 1,52 0 1 A,54 o 1,56 3 1 A,57 5 1,58 b 1,60 o 1,62 5 1,63 <0 1',
+'0 0 1 A,2 o 1,4 0 1,6 o 1,8 0 1 A,10 o 1 6,12 0 1,14 o 1 p,15 x,16 0 1 A,18 o 1,20 0 1,22 o 1,24 5 1 A,26 o 1 6,28 3 1,30 o 1 p,31 x,32 0 1 A,34 o 1,36 5 1,38 o 1,40 0 1 A,42 o 1 6,44 0 1,46 o 1 p,47 x,48 0 1 A,50 o 1,52 0 1,56 3 1 A,57 5 1,58 b 1,60 o 1,62 5 1,63 <0 1',
 '0 0 1 A,1 o 1 5,2 0 1 6,3 o 1 5,4 0 1 A,5 o 1 5,6 5 1 6,7 o 1 5,8 0 1 A,9 o 1 5,10 0 1 6,11 o 1 5,12 0 1 A,13 o 1 5,14 b 1 6,15 o 1 5,16 0 1 A,17 o 1 5,18 0 1 6,19 o 1 5,20 0 1 A,21 o 1 5,22 5 1 6,23 o 1 5,24 0 1 A,25 o 1 5,26 0 1 6,27 o 1 5,28 3 1 A,29 5 1 5,30 o 1 6,31 b 1 5',
 '0 0 1 A,1 0 1 4,2 o 1,3 o 1 5,4 0 1 A,5 0 1 4,6 o 1,7 o 1 5,8 0 1 A,9 0 1 4,10 o 1,11 o 1 5,12 0 1 A,13 0 1 4,14 o 1,15 o 1 5,16 0 1 A,17 0 1 4,18 o 1,19 o 1 5,20 0 1 A,21 0 1 4,22 o 1,23 o 1 5,24 0 1 A,25 0 1 4,26 o 1,27 o 1 5,28 0 1 A,29 0 1 4,30 o 1,31 o 1 5,32 0 1 A,33 0 1 4,34 o 1,35 o 1 5,36 0 1 A,37 0 1 4,38 o 1,39 o 1 5,40 0 1 A,41 0 1 4,42 o 1,43 o 1 5,44 0 1 A,45 0 1 4,46 o 1,47 o 1 5,48 0 1 A,49 0 1 4,50 o 1,51 o 1 5,52 0 1 A,53 0 1 4,54 o 1,55 o 1 5,56 0 1 A,57 0 1 4,58 o 1,59 o 1 5,60 3 1 A,61 5 1 5,62 b 1,63 <0 1',
 '0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 b 1 A,25 b 1 5,26 o 1,27 o 1 5,28 5 1 A,29 5 1 5,30 o 1,31 o 1 5,32 0 1 A,33 0 1 5,34 o 1,35 o 1 5,36 0 1 A,37 0 1 5,38 o 1,39 o 1 5,40 0 1 A,41 0 1 5,42 o 1,43 o 1 5,44 0 1 A,45 0 1 5,46 o 1,47 o 1 5,48 0 1 A,49 0 1 5,50 o 1,51 o 1 5,52 0 1 A,53 0 1 5,54 o 1,55 o 1 5,56 5 1 A,57 5 1 5,58 4 1,59 4 1 5,60 3 1 A,61 3 1 5,62 2 1,63 <0 1',
@@ -25878,9 +25878,23 @@ rs: 1.104
 const KITS = {};
 DBAL.P808 = { snare: 1.7, oh: 1.25, ch: 0.8 };
 DBAL.PDISCO = { snare: 1.3, oh: 1.25, ch: 0.8 };
+function renderRng(id, fn) {
+const keep = Math.random;
+let s = 2166136261;
+for (let i = 0; i < id.length; i++) s = Math.imul(s ^ id.charCodeAt(i), 16777619);
+Math.random = () => {
+s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+return s / 4294967296;
+};
+try {
+return fn();
+} finally {
+Math.random = keep;
+}
+}
 function kitBy(n) {
 const id = n + '|' + S.key;
-if (!KITS[id]) KITS[id] = renderKit(n);
+if (!KITS[id]) KITS[id] = renderRng(id, () => renderKit(n));
 return KITS[id];
 }
 function kit() {
@@ -25889,7 +25903,7 @@ id = n + '|' + S.key;
 if (!KITS[id]) {
 const ks = Object.keys(KITS);
 if (ks.length >= 12) delete KITS[ks[0]];
-KITS[id] = renderKit(n);
+KITS[id] = renderRng(id, () => renderKit(n));
 }
 return KITS[id];
 }
@@ -26247,9 +26261,9 @@ if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * 0.7 * (0.4 + 1.4 * kn('drums', '
 hit.inner = 0;
 }
 }
-let CB_OLD = false;
+let CB_BODY_OLD = false;
 function cowbell(t, vel) {
-if (!CB_OLD && typeof percKind === 'function' && percKind() === 'cabasa') {
+if (typeof percKind === 'function' && percKind() === 'cabasa') {
 shaker(t, vel, 0.5);
 return;
 }
@@ -31978,7 +31992,7 @@ return percKitBy(percKind());
 function percKitBy(n) {
 const id = n + '|' + S.key;
 if (PKITS[id]) return PKITS[id];
-const K = renderPerc(n),
+const K = renderRng(id, () => renderPerc(n)),
 B = {};
 for (const k in K) {
 const b = ctx.createBuffer(1, K[k].length, ctx.sampleRate);
@@ -32136,7 +32150,8 @@ mallet: 0.001,
 len: 0.18
 });
 } else if (name === 'cabasa') {
-K.sh = PT({
+K.sh = CB_BODY_OLD
+? PT({
 len: 0.18,
 decay: 0.05,
 att: 0.012,
@@ -32146,6 +32161,22 @@ bands: [
 [5200, 2.5],
 [7600, 3, 0.8],
 [10400, 4, 0.5]
+],
+hiss: 0.08
+})
+: PT({
+len: 0.22,
+decay: 0.065,
+att: 0.012,
+density: 24,
+densEnv: 1,
+bands: [
+[1500, 1.2, 2.6],
+[2400, 2, 0.85],
+[3400, 2.5, 0.9],
+[5200, 2.5, 0.7],
+[7600, 3, 0.55],
+[10400, 4, 0.35]
 ],
 hiss: 0.08
 });
@@ -40235,8 +40266,6 @@ const TAG_RULES = [
 ['str-stab-echo', 'exact', 'STAB + ECHO'],
 ['str-slow-bloom', 'exact', 'SLOW BLOOM']
 ];
-let CURATE_OFF = false;
-const NO_TAGS = new Set();
 const TAG_PART = [
 ['bass-', 'bass'],
 ['hook-', 'lead'],
@@ -40258,7 +40287,6 @@ for (const [pre, owner] of TAG_PART) if (tag.startsWith(pre)) return owner === p
 return true;
 };
 function cardTags(c) {
-if (CURATE_OFF) return NO_TAGS;
 if (c._tags) return c._tags;
 if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags.filter(t => tagForPart(t, c.p))));
 const tags = new Set();
@@ -41099,14 +41127,6 @@ ghost: 0.2,
 fill: 'tom'
 }
 };
-let FILL_OLD = false;
-const DRUM_FILL_OLD = { house: 'hatRoll', italo: 'kickRoll' };
-const DRUMMERS_OLD = {
-disco: { n: 'DISCO', feel: { hat: -3, sn: 5, bass: 2, chank: -4, keys: 4, perc: -2, lead: 3 }, human: 0.22, sw: 0.01, ghost: 0.3, fill: 'tom' },
-boogie: { n: 'BOOGIE', feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc: -3, lead: 5 }, human: 0.28, sw: 0.04, ghost: 0.45, fill: 'pickup' },
-house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
-};
-let DRUM_OLD = false;
 let CF2_OLD = false;
 let SHADOW_OLD = false;
 let FILLACC_OLD = false;
@@ -41127,7 +41147,7 @@ return (
 { live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' }[w] || 'disco'
 );
 };
-const drummer = () => (DRUM_OLD && DRUMMERS_OLD[drummerOf()]) || DRUMMERS[drummerOf()] || null;
+const drummer = () => DRUMMERS[drummerOf()] || null;
 const worldDrummer = () =>
 ({ live: 'disco', boogie: 'boogie', italo: 'italo', cosmic: 'italo', french: 'house', ny: 'house' })[S.world] ||
 'disco';
@@ -41242,9 +41262,7 @@ if (f && out.filter(x => percFamily(x) === f).length >= 2) return false;
 }
 return true;
 }
-let QUOTA_OFF = false;
 function dealQuotaFix(p, out, C) {
-if (QUOTA_OFF) return;
 if (p !== 'lead' || out.length < 4) return;
 const role = dealHookRole,
 isMel = c => ['MELODY', 'LINE'].includes(role(c)),
@@ -41833,7 +41851,6 @@ flav === 1
 );
 refreshWalk();
 }
-let BAR8_OLD = false;
 const PHRASE8_CACHE = new WeakMap();
 function phrase8Seed() {
 const bp = (S.players.bass && S.players.bass.pat) || [];
@@ -41889,10 +41906,7 @@ if (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6) barOf(pb - 4);
 if (p === 'bass' && pb === 7) {
 const ap63 = out[63] && out[63].ap != null ? out[63] : null,
 o62 = out[62];
-if (BAR8_OLD) {
-if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
-if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
-} else if (ap63 && (!o62 || (o62.ap == null && !o62.acc && !o62.ghost)))
+if (ap63 && (!o62 || (o62.ap == null && !o62.acc && !o62.ghost)))
 out[62] = { ap: ap63.ap, dir: (ap63.dir || -1) * 2, len: 1, v: 0.85 };
 else if (!out.some((e, i) => e && e.ap != null && i >= 56 && i < 64)) {
 if (!out[62]) out[62] = { ap: '0', dir: 1, len: 1, v: 0.75 };
@@ -44333,74 +44347,10 @@ return R;
 const tdSave = R => revPut(TD_KEY, R);
 const TODAY = [
 {
-id: 'drums-disco',
-g: 'DRUMMERS',
-t: 'CALIBRATED POCKET · DISCO',
-q: 'Hat behind the kick, snare with it — tighter, or did the old pocket swing more?',
-kind: 'drums',
-drum: 'disco',
-sides: [true, false],
-seed: 4101,
-pack: 'philly'
-},
-{
-id: 'drums-boogie',
-g: 'DRUMMERS',
-t: 'CALIBRATED POCKET · BOOGIE',
-q: 'More ghosts, less swing — funkier, or busier?',
-kind: 'drums',
-drum: 'boogie',
-sides: [true, false],
-seed: 4102,
-pack: 'modern'
-},
-{
-id: 'drums-house',
-g: 'DRUMMERS',
-t: 'CALIBRATED POCKET · HOUSE',
-q: 'The house pocket, tightened — club-tight or stiff?',
-kind: 'drums',
-drum: 'house',
-sides: [true, false],
-seed: 4103,
-pack: 'paris'
-},
-{
-id: 'curate-deals',
-g: 'DEALING',
-t: 'CURATION ON / OFF',
-q: 'Same seed with the curation off — does the deal feel worse?',
-kind: 'curate',
-sides: [true, false],
-seed: 4104,
-pack: 'philly'
-},
-{
-id: 'quota-melody',
-g: 'DEALING',
-t: 'MELODY GUARANTEE',
-q: 'Guarantee off — is the hook still a melody?',
-kind: 'quota',
-sides: [true, false],
-seed: 4105,
-pack: 'rink'
-},
-{
-id: 'levels-verse',
-g: 'LEVELS',
-t: 'VARIATION LEVELS · VERSE',
-q: 'The verse at level A — space, or just emptier?',
-kind: 'levels',
-sec: 'grvA',
-sides: [true, false],
-seed: 4106,
-pack: 'modern'
-},
-{
-id: 'levels-peak',
+id: 'levels-peak-b',
 g: 'LEVELS',
 t: 'VARIATION LEVELS · PEAK',
-q: 'The peak at level D — does it lift, or just get louder?',
+q: 'The peak at level D — does it lift, or just get louder? (Re-ask: last time a bad brass patch shouted over both sides; the brass is fixed now.)',
 kind: 'levels',
 sec: 'peak',
 sides: [true, false],
@@ -44408,117 +44358,58 @@ seed: 4107,
 pack: 'philly'
 },
 {
-id: 'wgate-philly',
+id: 'wgate-philly-b',
 g: 'BASS',
 t: 'WORLD-GATED BASS · PHILLY',
-q: 'The sound world votes on the bass style — same seed without the vote: does philly bounce more?',
+q: 'The sound world votes on the bass style — same seed without the vote: does philly bounce more? (Re-ask with the brass fixed.)',
 kind: 'wgate',
 sides: [true, false],
 seed: 4108,
 pack: 'philly'
 },
 {
-id: 'appr-bass',
-g: 'BASS',
-t: 'BASS APPROACHES',
-q: 'Chromatic approaches into the next root at the bar ends — does the bass walk like the records, or is it fuss?',
-kind: 'appr',
-sides: [true, false],
-seed: 4109,
-pack: 'philly'
-},
-{
-id: 'bar8-ending',
-g: 'BASS',
-t: 'LOOP 8 · BAR-8 ENDING',
-q: "Bar 8 doubles the card's own approach — a livelier second pass, or too much walking?",
-kind: 'bar8',
-sides: [true, false],
-seed: 4202,
-pack: 'rink'
-},
-{
-id: 'cf2-follow-off',
+id: 'cf2-follow-off-b',
 g: 'ENGINE FIXES',
 t: 'FOLLOW OFF · TRUE BYPASS',
-q: 'FOLLOW is OFF for the hook: it now plays exactly as written (no pentatonic snap, no register lift) — truer to the card, or did the old safety net sound better?',
+q: 'FOLLOW is OFF for the hook: it plays exactly as written (no pentatonic snap, no register lift) — truer to the card, or did the old safety net sound better? Hook, bass and drums only this time, so you can hear the hook itself.',
 kind: 'cf2live',
 follow: 'off',
+bed: ['drums', 'bass', 'lead'],
 sides: [true, false],
 seed: 4110,
 pack: 'philly'
 },
 {
-id: 'cf2-bass-ends',
+id: 'cf2-bass-ends-b',
 g: 'ENGINE FIXES',
 t: 'BASS & PERC FIXES',
-q: 'Slash bass notes checked against the chord, one bass duck instead of two, tambourine no longer doubled, shifted patterns refitted — tighter low end, or did something lose weight?',
+q: 'Slash bass notes checked against the chord, one bass duck instead of two, tambourine no longer doubled, shifted patterns refitted — tighter low end, or did something lose weight? Drums, bass and percussion only this time.',
 kind: 'cf2live',
+bed: ['drums', 'bass', 'perc'],
 sides: [true, false],
 seed: 4111,
 pack: 'modern'
 },
 {
-id: 'ff-live',
-g: 'DRUMS',
-t: 'FOUR-FLOOR WEIGHTS · LIVE',
-q: 'Same seed dealt the old way: every beat four on the floor. With the world weights the philly beat sits on 1 & 3 — looser, or missing the drive?',
-kind: 'ffloor',
-sides: [true, false],
-seed: 4110,
-pack: 'philly'
-},
-{
-id: 'ff-cosmic',
+id: 'ff-cosmic-b',
 g: 'DRUMS',
 t: 'FOUR-FLOOR WEIGHTS · COSMIC',
-q: 'Cosmic dealt four-floor 60% of bars; the records say about 20%. Sparser kick — more space, or less motor?',
+q: 'Four on the floor means the kick drum hits every beat (1-2-3-4). Cosmic grooves used to deal that in about 60% of bars; on the records it is about 20%, so the weights now deal it that way. Listen to the kick: sparser — more space, or less motor?',
 kind: 'ffloor',
 sides: [true, false],
 seed: 4111,
 pack: 'cosmic'
 },
 {
-id: 'fill-house',
-g: 'DRUMS',
-t: 'HOUSE FILL · TOM VS HAT ROLL',
-q: 'The house drummer filled with a hat roll; the records fill on toms (garage: 92% of fills). Every 8th bar — which fill belongs?',
-kind: 'fill',
-drum: 'house',
-sides: [true, false],
-seed: 4112,
-pack: 'paris'
-},
-{
-id: 'fill-italo',
-g: 'DRUMS',
-t: 'ITALO FILL · TOM VS KICK ROLL',
-q: 'The italo drummer filled with a kick roll; the records fill on toms (70% of fills). Every 8th bar — which fill belongs?',
-kind: 'fill',
-drum: 'italo',
-sides: [true, false],
-seed: 4113,
-pack: 'italo'
-},
-{
-id: 'cabasa-shaker',
+id: 'cabasa-b',
 g: 'PERC',
-t: 'CABASA · SHAKER OR COWBELL',
-q: 'On the records the cabasa is a shaker, not a bell. This pattern’s bell hits under the cabasa sound: shaker voice, or the old cowbell ring?',
+t: 'CABASA · SHAKER WITH BODY',
+q: 'Last time the cabasa’s shaker was all high hiss, so it sounded the same as everything else (1 star, fair). The shaker voice now has body in the midrange too. Drums and percussion only: can you hear the shaker now, and does it sit better than the old thin one?',
 kind: 'cabasa',
+bed: ['drums', 'perc'],
 sides: [true, false],
 seed: 4114,
 pack: 'philly'
-},
-{
-id: 'arp-italo',
-g: 'ARP',
-t: 'ARP REBUILD · ITALO',
-q: 'The italo arp now falls in 8ths over a 3-note cell instead of climbing — more machine, or miss the climb?',
-kind: 'arp',
-sides: [true, false],
-seed: 4110,
-pack: 'italo'
 },
 {
 id: 'arp-munich',
@@ -44635,47 +44526,6 @@ seed: 4134,
 pack: 'italo'
 },
 {
-id: 't3-chic-funk',
-g: 'BASSLINES',
-t: 'REWRITTEN LINES · CHIC + FUNK',
-q: 'Two scatter cards rewritten on the records’ grammar — tighter and rooted, or did the old sprawl have the funk?',
-kind: 'lines',
-cards: [
-['chic', 6],
-['funk', 2]
-],
-sides: [true, false],
-seed: 4301,
-pack: 'philly'
-},
-{
-id: 't3-italo',
-g: 'BASSLINES',
-t: 'REWRITTEN LINE · ITALO',
-q: 'The wall of 16ths became the records’ 8th pulse, bounce kept — still italo, or too polite?',
-kind: 'lines',
-cards: [['italo', 0]],
-sides: [true, false],
-seed: 4302,
-pack: 'italo'
-},
-{
-id: 't3-bounce-dub',
-g: 'BASSLINES',
-t: 'REWRITTEN LINES · BOUNCE + DUB',
-q: 'Bounce rooted, dub held — weight like the records, or did the old chatter groove harder?',
-kind: 'lines',
-cards: [
-['bounce', 1],
-['bounce', 3],
-['dub', 4],
-['dub', 5]
-],
-sides: [true, false],
-seed: 4303,
-pack: 'garage'
-},
-{
 id: 't3-moog-house',
 g: 'BASSLINES',
 t: 'REWRITTEN LINES · MOOG + HOUSE',
@@ -44690,6 +44540,35 @@ cards: [
 sides: [true, false],
 seed: 4304,
 pack: 'paris'
+},
+{
+id: 'italo-bite',
+g: 'BASSLINES',
+t: 'ITALO LINE · THE BITE',
+q: 'The italo 8th pulse, with the bite put back: pops, ghosts and accents that lean. Still the records’ pulse — or did the polite one sit better?',
+kind: 'lines',
+cards: [['italo', 0]],
+polite: true,
+sides: [true, false],
+seed: 4302,
+pack: 'italo'
+},
+{
+id: 'dub-growl',
+g: 'BASSLINES',
+t: 'DUB HOLD · THE GROWL',
+q: 'The dub hold line on two bass sounds: the smooth sub you sometimes got, and the growly one. Is the growl the line’s character — and is it there on every long hold now?',
+kind: 'lines',
+cards: [
+['dub', 4],
+['dub', 5]
+],
+sameLines: true,
+tones: ['sub', 'vabass'],
+sideNames: ['SUB ONLY', 'WITH GROWL'],
+sides: ['sub', 'vabass'],
+seed: 4303,
+pack: 'garage'
 },
 {
 id: 'percw-italo',
@@ -44777,18 +44656,17 @@ dub: { 4: '0 0 4 A,4 x,6 0 1 q,8 o 2 p,11 x,12 0 2,14 x,16 0 4 A,20 x,22 0 1 q,2
 after: { 3: '0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 5 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q' },
 bounce: { 1: '2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q', 3: '1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q' }
 };
+const TN3_POLITE = {
+italo: {
+0: '0 0 1 A,2 o 1,4 0 1 A,6 o 1,8 0 1 A,10 o 1,12 0 1 A,14 o 1,16 0 1 A,18 o 1,20 0 1 A,22 o 1,24 5 1 A,26 o 1,28 3 1 A,30 o 1,32 0 1 A,34 o 1,36 0 1 A,38 o 1,40 0 1 A,42 o 1,44 0 1 A,46 o 1,48 0 1 A,50 o 1,52 0 1 A,54 o 1,56 3 1 A,57 5 1,58 b 1,60 o 1,62 5 1,63 <0 1'
+}
+};
 const TN_SIDE = {
-drums: v => (v ? 'CALIBRATED' : 'OLD POCKET'),
-curate: v => (v ? 'CURATION ON' : 'CURATION OFF'),
-quota: v => (v ? 'MELODY KEPT' : 'NO GUARANTEE'),
 levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF'),
 wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
-appr: v => (v ? 'APPROACHES ON' : 'APPROACHES OFF'),
-bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING'),
 cf2live: v => (v ? 'FIXED' : 'OLD WAY'),
 ffloor: v => (v ? 'WORLD WEIGHTS' : 'OLD DEAL'),
-fill: v => (v ? 'TOM FILL' : 'OLD ROLL'),
-cabasa: v => (v ? 'SHAKER' : 'COWBELL'),
+cabasa: v => (v ? 'SHAKER WITH BODY' : 'THIN SHAKER'),
 arp: v => (v ? 'NEW CELLS' : 'OLD CLIMB'),
 xform: v => (v ? 'NEW VOCABULARY' : 'CLASSICS ONLY'),
 str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
@@ -44803,21 +44681,16 @@ shadow: v => (v ? 'ONE PATH' : 'OLD LIVE'),
 fills21: v => (v ? 'ONE ROLL' : 'TWO ROLLS'),
 solens: v => (v ? 'LESS WASH' : 'OLD WASH')
 };
-const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
+const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
 let TN_SEEN = null;
 function tnResetAB() {
-CURATE_OFF = false;
-QUOTA_OFF = false;
-DRUM_OLD = false;
 LVL_OFF = false;
 WGATE_OFF = false;
-APPR_OFF = false;
-BAR8_OLD = false;
 CF2_OLD = false;
 DRUMW_OFF = false;
-FILL_OLD = false;
-CB_OLD = false;
+CB_BODY_OLD = false;
+for (const k in PKITS) if (k.startsWith('cabasa|')) delete PKITS[k];
 ARP_OLD = false;
 XFORM_OFF = false;
 STR_OLD = false;
@@ -44825,6 +44698,7 @@ PERCW_OFF = false;
 STRW_OFF = false;
 BRASS_OLD = false;
 brassApply(false);
+APPR_OFF = false;
 SHADOW_OLD = false;
 FILLACC_OLD = false;
 PROG_TASTE = null;
@@ -44895,8 +44769,6 @@ S.players[p].mute = false;
 });
 S.seed.fill(false);
 DEFSEED.forEach(s => (S.seed[s] = true));
-if (x.kind === 'curate') CURATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-if (x.kind === 'quota') QUOTA_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -44908,20 +44780,16 @@ if (x.kind === 'lines') APPR_OFF = true;
 const cacheKey =
 x.id +
 '|' +
-(['curate', 'quota', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
+(['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
 (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
 const cached = x.kind !== 'levels' && x.kind !== 'fills21' && TN_CACHE[cacheKey];
 if (cached) {
 grooveApply({ s: cached, name: '' });
-if (x.kind === 'drums' || x.kind === 'fill')
-S.drummer = x.drum;  
 } else {
 const _tips = [bandTip, sgtHint, theoryBite];
 bandTip = sgtHint = theoryBite = () => '';
 try {
 revDeal(x.seed, PACK_BY[x.pack]);
-if (x.kind === 'drums' || x.kind === 'fill')
-S.drummer = x.drum;  
 for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
 revDeal(x.seed + k * 999, PACK_BY[x.pack]);
 if (x.kind === 'solens')
@@ -44975,6 +44843,7 @@ const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
 S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
 });
 if (x.kind === 'lines') {
+if (x.polite) TN3_OLD[x.cards[0][0]] = TN3_POLITE[x.cards[0][0]];
 tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
 revKeepOnly(['drums', 'bass']);
 }
@@ -44996,6 +44865,7 @@ quiet(e);
 if (x.kind === 'percw') revKeepOnly(['drums', 'perc']);  
 if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']);  
 if (x.kind === 'solens') revKeepOnly(['drums', 'bass', 'hstr']);  
+if (x.bed) revKeepOnly(x.bed);  
 const cur = { id: x.id, pos: 0, fromBar: 0 };
 if (x.kind === 'levels' || x.kind === 'fills21') {
 LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0];  
@@ -45029,21 +44899,12 @@ function tnApply(x, side) {
 const cur = TN.cur;
 if (!cur || cur.id !== x.id) tnSetup(x);
 const v = x.sides[side];
-if (x.kind === 'drums') {
-DRUM_OLD = !v;
-} else if (x.kind === 'curate' || x.kind === 'quota' || x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw' || x.kind === 'shadow') {
+if (x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw' || x.kind === 'shadow') {
 TN.side = side;
 tnSetup(x);
-} else if (x.kind === 'fill') {
-FILL_OLD = !v;
 } else if (x.kind === 'cabasa') {
-CB_OLD = !v;
-} else if (x.kind === 'appr') {
-APPR_OFF = !v;
-} else if (x.kind === 'bar8') {
-S.loop8 = true;
-BAR8_OLD = !v;
-dropCache('bass');
+CB_BODY_OLD = !v;
+for (const k in PKITS) if (k.startsWith('cabasa|')) delete PKITS[k];
 } else if (x.kind === 'cf2live') {
 CF2_OLD = !v;
 dropCache('bass');
@@ -45061,7 +44922,8 @@ brassApply(BRASS_OLD);
 SOLENS_OLD = !v;
 if (typeof miCfg === 'function') miCfg();
 } else if (x.kind === 'lines') {
-BASS_OLD3 = v;
+BASS_OLD3 = x.sameLines ? false : v === true;
+if (x.tones) S.bassTone = x.tones[side];
 tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
 }
 dirty();
@@ -45074,7 +44936,7 @@ S.playing &&
 REV.playing === x.id &&
 TN.cur &&
 TN.cur.id === x.id &&
-!['curate', 'quota', 'levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'fills21'].includes(x.kind);
+!['levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'fills21'].includes(x.kind);
 if (live) {
 try {
 const g = M.out.gain,
@@ -45234,7 +45096,9 @@ el(
 'revsay',
 TN.say ||
 (x.kind === 'lines'
-? 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
+? x.sameLines
+? 'You hear drums and bass only. Same line on both sides — only the bass sound changes.'
+: 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
 : 'Tap a side to hear it. A star moves on and plays the next.')
 )
 );
@@ -49910,10 +49774,10 @@ else if (
 tomFill &&
 bs >= 10 &&
 DR &&
-((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill) !== 'tom' &&
+DR.fill !== 'tom' &&
 !(b && b.fill)
 )
-packFill((FILL_OLD && DRUM_FILL_OLD[drummerOf()]) || DR.fill, t, bs, d);
+packFill(DR.fill, t, bs, d);
 else if (tomFill && bs >= 12)
 tomHit(t + x.jit() * 0.5, ['tomH', 'tomH', 'tomM', 'tomL'][bs - 12], 0.85 - (bs - 12) * 0.05);
 }
