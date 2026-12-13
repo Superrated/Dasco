@@ -613,7 +613,13 @@ function barStart(t, x) {
       k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08)
     ); /* and it waits while another vocal is still singing (a DROP vocal may cut in) */
     /* v1.127 the tease */
-    if (!F.length && voxStory() && (b.secId === 'intro' || b.secId === 'grvA') && b.i === 6 && !S.vox.some(q => q.liveEnd > t)) {
+    if (
+      !F.length &&
+      voxStory() &&
+      (b.secId === 'intro' || b.secId === 'grvA') &&
+      b.i === 6 &&
+      !S.vox.some(q => q.liveEnd > t)
+    ) {
       const k = S.vox.findIndex((q, j) => q.buf && voxRole(j) === 'hook');
       if (k >= 0) {
         const q = S.vox[k],
@@ -765,7 +771,15 @@ function hookBusy(x) {
   }
   return false;
 }
-const PLAY_ORDER = ['drums', 'perc', 'bass', 'lead', 'hstr', 'keys', 'chank']; /* v1.108 chords before guitar: the guitar answers where the chords really land (also when they are pushed) */
+const PLAY_ORDER = [
+  'drums',
+  'perc',
+  'bass',
+  'lead',
+  'hstr',
+  'keys',
+  'chank'
+]; /* v1.108 chords before guitar: the guitar answers where the chords really land (also when they are pushed) */
 function schedStep(t) {
   const d = sd(),
     track = S.mode === 'track' && S.plan;
@@ -782,7 +796,8 @@ function schedStep(t) {
   setCi(x);
   /* v1.750 an export remembers the chord that sounds at every bar line, so the MIDI gets a chord guide track
      and the info file can name the progression per section (the notes are frozen here, key lifts included) */
-  if (MREC && x.bs === 0) (MREC.chords = MREC.chords || []).push([t, x.ci, chordNotes(x.ci, 48, true), chordName(x.ci)]);
+  if (MREC && x.bs === 0)
+    (MREC.chords = MREC.chords || []).push([t, x.ci, chordNotes(x.ci, 48, true), chordName(x.ci)]);
   try {
     if (x.s % 4 === 0) hookMeter(); /* v1.514 PERF: the hook lift only needs a few samples a bar, not every 16th */
   } catch (e) {
@@ -944,7 +959,15 @@ function schedStep(t) {
   let rest = !!(track && b && b.dropGap && x.bs >= 14);
   /* v1.215 THE END: the last bar of a song (AUTO, the last block) is one final hit on the one (crash, kick, the chord held, the bass root),
      then the band rests for the rest of the bar before the song starts over. A clear ending instead of running straight into the intro */
-  if (track && b && S.auto && S.pbar === 7 && !S.revShort && S.songPos === songOrder().length - 1 && S.songEndHit !== false) {
+  if (
+    track &&
+    b &&
+    S.auto &&
+    S.pbar === 7 &&
+    !S.revShort &&
+    S.songPos === songOrder().length - 1 &&
+    S.songEndHit !== false
+  ) {
     if (x.bs === 0) {
       crash(x.t, 1);
       kick(x.t, 1, 1);
@@ -959,24 +982,24 @@ function schedStep(t) {
   }
   /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
   if (!rest)
-  for (const p of PLAY_ORDER)
-    if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
-      if (b && x.bs === 0 && S.flyIn && S.flyIn.includes(p)) {
-        const t0 = x.t;
-        x.t = Math.max(t0 - x.d, ctx.currentTime + 0.003);
-        try {
-          PLAY[p](x);
-        } finally {
-          x.t = t0;
-        }
-      } else if (flOwns(p, x))
-        try {
-          flPlay(p, x);
-        } catch (e) {
-          quiet(e);
-        }
-      else PLAY[p](x);
-    }
+    for (const p of PLAY_ORDER)
+      if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
+        if (b && x.bs === 0 && S.flyIn && S.flyIn.includes(p)) {
+          const t0 = x.t;
+          x.t = Math.max(t0 - x.d, ctx.currentTime + 0.003);
+          try {
+            PLAY[p](x);
+          } finally {
+            x.t = t0;
+          }
+        } else if (flOwns(p, x))
+          try {
+            flPlay(p, x);
+          } catch (e) {
+            quiet(e);
+          }
+        else PLAY[p](x);
+      }
   if (!rest)
     try {
       if (x.hitNow) bandHit(x);
@@ -1131,7 +1154,8 @@ function breakMel(x) {
      melody answers in bar 5 only (echo spill reaches the neighbours), so the break keeps its
      own character; italo/cosmic keep the
      full break melody, that is their identity. The last-bar hook tease still leads into the drop. */
-  const pb0 = x.b && x.b.i != null ? x.b.i : Math.max(0, S.pbar || 0); /* plan bar, not S.pbar (offset while planning ahead) */
+  const pb0 =
+    x.b && x.b.i != null ? x.b.i : Math.max(0, S.pbar || 0); /* plan bar, not S.pbar (offset while planning ahead) */
   if (S.pack !== 'italo' && S.pack !== 'cosmic' && pb0 !== 4) return;
   if (x.on && x.on('lead')) return;
   const P = S.players.lead,
@@ -1192,6 +1216,18 @@ function breakMel(x) {
    judgement. (The old appr-bass A/B item is decided and gone since the verdicts
    batch; approaches themselves are simply how the app plays.) */
 let APPR_OFF = false;
+/* v1.778 CORPUS FIX (TODAY, reset by tnResetAB): true = the pre-batch approach RATE (0.45).
+   At 0.45 the measured rate landed at 13-44% of root changes against the records' 37-68%
+   (italo 14.5 vs 50.8, sunset 16.2 vs 47.8, plateau 16.3 vs 50.6) — the guards (a written
+   walk in the last beat, an accent/ghost/long note on step 14) already keep the bad bars
+   out, so the rate itself rises to 0.68. */
+let APPR_RATE_OLD = false;
+/* NOTE: a hook register lift (per-world +1..+5 on the chord-hook anchor) was tried in this
+   batch and CUT at the gate: the render showed every added clash hit in the lead's pairs
+   (chank/keys/strings vs lead +157 hits, mean clash 3.80 -> 4.46, worst groove 17.4 ->
+   21.1) — Dasco's hooks sit under the records because its mix is denser, and lifting them
+   into the comping registers trades register for rubs. The gap stays open; a deal-time
+   clash floor (a later batch) is the right companion for it. */
 /* the takeover decision alone, with no note played: shadowMat (47-groove.js) asks the
    same question at generation time, so the materialised shadow hook and the live bass
    can never disagree about whether step 14 was taken over */
@@ -1203,9 +1239,10 @@ function bassApproachTakes(x, occ) {
   if (!CH[x.ci] || !CH[x.nci] || CH[x.ci].off === CH[x.nci].off) return false;
   const B = x.pat('bass'),
     b0 = x.s - x.bs;
-  if ((B[b0 + 12] && B[b0 + 13] && B[b0 + 14]) || [12, 13, 14, 15].some(k => B[b0 + k] && B[b0 + k].ap != null)) return false;
+  if ((B[b0 + 12] && B[b0 + 13] && B[b0 + 14]) || [12, 13, 14, 15].some(k => B[b0 + k] && B[b0 + k].ap != null))
+    return false;
   const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
-  if (hash01(salt) >= 0.45) return false;
+  if (hash01(salt) >= (APPR_RATE_OLD ? 0.45 : 0.68)) return false;
   if (occ && (occ.acc || occ.ap != null || occ.ghost || (occ.len || 1) > 1)) return false;
   return true;
 }
@@ -1241,7 +1278,12 @@ const PLAY = {
       snFill = b ? false : bar % 16 === 15,
       /* v1.421 FILLS knob: a small snare fill at the end of every 8, 4 or 2 bars (only where the beat plays by itself) */
       fl = kn('drums', 'fills', 0),
-      miniFill = !b && fl >= 0.04 && !tomFill && !snFill && bar % (fl < 0.35 ? 8 : fl < 0.7 ? 4 : 2) === (fl < 0.35 ? 3 : fl < 0.7 ? 3 : 1),
+      miniFill =
+        !b &&
+        fl >= 0.04 &&
+        !tomFill &&
+        !snFill &&
+        bar % (fl < 0.35 ? 8 : fl < 0.7 ? 4 : 2) === (fl < 0.35 ? 3 : fl < 0.7 ? 3 : 1),
       pick = x.turn && !tomFill && !snFill;
     if (on) {
       /* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */ const hT =
@@ -1262,7 +1304,11 @@ const PLAY = {
       if (e.ch) hat(t + fh + x.sw + x.jit(), false, hk * e.ch * x.hv());
       if (kname === '707' && e.ch && S.players.perc.dens > 0.5) tamb(t + x.sw + x.jit(), 0.5 * x.hv());
       if (!(b && (b.roll || b.thin || b.hatsOnly || hT))) {
-        if (e.sn) snare(t + fs + x.jit() * 0.3, sk * e.sn * (kname === '909' ? 0.85 : 1) * (e.cp ? 0.75 : 1)); /* v1.448 under a clap the snare sits back 2.5 dB more */
+        if (e.sn)
+          snare(
+            t + fs + x.jit() * 0.3,
+            sk * e.sn * (kname === '909' ? 0.85 : 1) * (e.cp ? 0.75 : 1)
+          ); /* v1.448 under a clap the snare sits back 2.5 dB more */
         if (e.cp)
           clap(
             t + fs + clapOff() + x.jit() * 0.3,
@@ -1288,7 +1334,8 @@ const PLAY = {
         if (ok >= 0.04 && !e.oh && !(b && b.thin)) {
           const off = bs % 4 === 2,
             between = bs % 4 === 3;
-          if (off || (ok >= 0.7 && between)) hat(t + fh + x.sw * 0.5 + x.jit(), true, hk * (off ? 0.3 + 0.55 * ok : 0.25) * x.hv());
+          if (off || (ok >= 0.7 && between))
+            hat(t + fh + x.sw * 0.5 + x.jit(), true, hk * (off ? 0.3 + 0.55 * ok : 0.25) * x.hv());
         }
       }
       /* v1.127 DRUMS BY SECTION, on any beat (yours too; it only adds hits where your pattern has none):
@@ -1518,7 +1565,15 @@ const PLAY = {
       BASS_HIST.set(S.abs, m);
       BASS_HIST.delete(S.abs - 64);
     }
-    if (SHADOW_OLD && SHADOW_DBL.has(shv) && !e.ghost && x.on && x.on('lead') && !togOn(x) && !(shv === 'stab' && x.s % 2)) {
+    if (
+      SHADOW_OLD &&
+      SHADOW_DBL.has(shv) &&
+      !e.ghost &&
+      x.on &&
+      x.on('lead') &&
+      !togOn(x) &&
+      !(shv === 'stab' && x.s % 2)
+    ) {
       const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
       if (!(ev > 2 && x.bar % ev >= 2 && !hook4())) {
         let sh = shv === 'high' ? 24 : 12;
@@ -1526,7 +1581,13 @@ const PLAY = {
         /* v1.483 the hook dials (BUSY, PUSH, VARY) reach the hooks that double the bass too */
         const ln = (shv === 'stab' ? x.d * 0.9 : Math.min(e.len * x.d * 0.8, x.d * 4)) * kn('lead', 'len', 1),
           op = { kind: hookTone(), nodbl: 1 },
-          q = hookDials(x, x.t + x.f('lead') + x.sw + (e.dt || 0) * x.d, m + sh + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0), ln, op);
+          q = hookDials(
+            x,
+            x.t + x.f('lead') + x.sw + (e.dt || 0) * x.d,
+            m + sh + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0),
+            ln,
+            op
+          );
         if (q) leadNote(q[0], q[1], ln, 0, op);
       }
     }
@@ -1591,7 +1652,11 @@ const PLAY = {
         [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)],
         'l',
         e.up,
-        (e.v || 1) * x.hv() * (x.on('keys') && Math.abs(keysStabT - (x.t + x.f('chank') + x.sw)) < x.d * 0.6 ? 0.6 : 1) /* v1.108 a line note on a chord stab steps back */,
+        (e.v || 1) *
+          x.hv() *
+          (x.on('keys') && Math.abs(keysStabT - (x.t + x.f('chank') + x.sw)) < x.d * 0.6
+            ? 0.6
+            : 1) /* v1.108 a line note on a chord stab steps back */,
         (e.len || 1) * x.d * 0.95 * kn('chank', 'ring', 1)
       );
       return;
@@ -1723,7 +1788,9 @@ const PLAY = {
               (e.v ? 0.04 + 0.045 * e.v : 0.07) *
               kv *
               (e.stab ? (x.bs % 4 === 2 ? 1.12 : x.bs % 4 === 0 ? 0.94 : 1) * x.hv() : 1) *
-              (e.stab && x.on('lead') && Math.abs(leadHitT - x.t) < x.d * 0.5 ? 0.75 : 1) /* v1.107 the hook has right of way (v1.160: 0.55 -> 0.75, the chords had gone too tame) */
+              (e.stab && x.on('lead') && Math.abs(leadHitT - x.t) < x.d * 0.5
+                ? 0.75
+                : 1) /* v1.107 the hook has right of way (v1.160: 0.55 -> 0.75, the chords had gone too tame) */
           }
         ));
       /* CHORD TOP reads the top note of the last stab */
@@ -1740,7 +1807,10 @@ const PLAY = {
       let m = Math.max(...V);
       while (m < 67) m += 12;
       /* v1.120: only when the top line moves (and on the bar's first hit): every chord hit made it a busy repeat, not a melody */
-      const first = !x.pat('lead').slice(Math.floor(x.s / 16) * 16, x.s).some(Boolean);
+      const first = !x
+        .pat('lead')
+        .slice(Math.floor(x.s / 16) * 16, x.s)
+        .some(Boolean);
       if (m === S.ctTop && !first) return;
       S.ctTop = m;
       leadNote(
@@ -1761,11 +1831,14 @@ const PLAY = {
         let r = bassRoot(x.nci);
         while (r < 64) r += 12;
         /* v1.757 walks with the bass: the next chord's own scale steps (chordStepOff) */
-        leadNote(x.t + x.f('lead'), r + chordStepOff(x.nci, k - 3) + 12 * kn('lead', 'oct', 0), x.d * 1.6, 0, { kind: hookTone() });
+        leadNote(x.t + x.f('lead'), r + chordStepOff(x.nci, k - 3) + 12 * kn('lead', 'oct', 0), x.d * 1.6, 0, {
+          kind: hookTone()
+        });
       }
       return;
     }
-    if (S.hookDbl && SHADOW_OLD) return bassDerived(x); /* v1.762+ CONFLICTS 15: new path plays the materialised pattern below */
+    if (S.hookDbl && SHADOW_OLD)
+      return bassDerived(x); /* v1.762+ CONFLICTS 15: new path plays the materialised pattern below */
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
     const e = x.pat('lead')[x.s];
@@ -1835,7 +1908,13 @@ const PLAY = {
         }
         /* v1.321 NOT THE SAME NOTE AS THE BASS: when bass and hook start on the same 16th on the same note name (the root or the fifth),
            the hook moves to the nearest other chord note, a 3rd or 5th, so the two fill the chord instead of doubling */
-        if (!(o && (o.nf || o.chord || o.shd)) && !['off', 'home'].includes(followMode('lead')) && x.on && x.on('bass') && !(S.players.bass && S.players.bass.mute)) {
+        if (
+          !(o && (o.nf || o.chord || o.shd)) &&
+          !['off', 'home'].includes(followMode('lead')) &&
+          x.on &&
+          x.on('bass') &&
+          !(S.players.bass && S.players.bass.mute)
+        ) {
           const Bp = x.pat('bass'),
             be = Bp && Bp[x.s % (Bp.length || 64)];
           if (be && be.tone) {
@@ -1845,7 +1924,7 @@ const PLAY = {
             if (bpc >= 0 && pc === bpc) {
               const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12);
               for (const dm of [-1, 1, -2, 2, -3, 3, -4, 4]) {
-                const q = ((pc + dm + 12) % 12);
+                const q = (pc + dm + 12) % 12;
                 if (q !== bpc && q !== rp && ct.includes(q)) {
                   mm += dm;
                   break;
@@ -1931,7 +2010,11 @@ const PLAY = {
       let m0 =
           scStep(chordTone(ci, e.c, 50), e.sd) +
           (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0),
-        o = { kind: hookTone(), vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len), var: hookVar(x) };
+        o = {
+          kind: hookTone(),
+          vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len),
+          var: hookVar(x)
+        };
       if (e.nf) {
         o.nf = 1;
         while (m0 > 84) m0 -= 12;
@@ -2007,9 +2090,24 @@ const PLAY = {
   }
 };
 
+/* v1.778 CORPUS FIX (TODAY, reset by tnResetAB): true = the pre-batch strings (register
+   as built around G4, hits/lines at their written lengths in every world). The corpus
+   comparison: Dasco strings sat ~10 semitones above every world's records (median 78-84
+   against 57-74) and played 0.8-1.1-beat lines where paris/modern/italo records hold
+   2.3-3.6-beat pads. STR_PAD_W is the pad stretch for the long-note worlds, read live in
+   playStr; the register moves live in strNotes/strLane/strOct/strTop below. */
+let STR_PAD_OFF = false;
+const STR_PAD_W = { french: 3.2, boogie: 2.8, italo: 2.1 };
+const strPadMul = () => {
+  if (STR_PAD_OFF) return 1;
+  const sp = S.players.hstr && S.players.hstr.spec;
+  if (sp && (sp.ownEv || sp.own)) return 1; /* a line you wrote keeps its lengths */
+  const w = typeof worldId === 'function' ? worldId() : null;
+  return (w && STR_PAD_W[w]) || 1;
+};
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
 function strNotes(ci, w) {
-  let n = chordNotes(ci, 67, true)
+  let n = chordNotes(ci, STR_PAD_OFF ? 67 : 60, true)
     .slice(1)
     .sort((a, b) => a - b);
   {
@@ -2027,7 +2125,9 @@ function strNotes(ci, w) {
   if (typeof keysChord === 'function') {
     const pc = m => ((m % 12) + 12) % 12,
       sp = new Set(n.map(pc)),
-      kx = [...keysChord(ci, 60).map(pc), (S.key + CH[ci].off) % 12].filter(q => !sp.has(q)), /* v1.504 and the bass root: held strings over a moving bass */
+      kx = [...keysChord(ci, 60).map(pc), (S.key + CH[ci].off) % 12].filter(
+        q => !sp.has(q)
+      ) /* v1.504 and the bass root: held strings over a moving bass */,
       ok = n.filter(m => !kx.some(q => (pc(m) - q + 12) % 12 === 1 || (q - pc(m) + 12) % 12 === 1));
     if (ok.length >= 2) n = ok;
   }
@@ -2047,7 +2147,8 @@ function strSpread(n, ci) {
     for (let i = 0; i < o.length && !moved; i++)
       for (let j = 0; j < o.length && !moved; j++) {
         if (i === j || Math.abs(o[i] - o[j]) !== 1) continue;
-        const a = tri.has(pc(o[i])) && !tri.has(pc(o[j])) ? j : tri.has(pc(o[j])) && !tri.has(pc(o[i])) ? i : Math.max(i, j);
+        const a =
+          tri.has(pc(o[i])) && !tri.has(pc(o[j])) ? j : tri.has(pc(o[j])) && !tri.has(pc(o[i])) ? i : Math.max(i, j);
         const up = o[a] + 12;
         if (up <= 93 && !o.some(m => Math.abs(m - up) === 1)) o[a] = up;
         else if (o.length > 2) o.splice(a, 1);
@@ -2059,19 +2160,23 @@ function strSpread(n, ci) {
   }
   return o;
 }
-/* v1.004 when the guitar plays, string chords move out of its lane (under G5) up an octave, never above A6 */
+/* v1.004 when the guitar plays, string chords move out of its lane (under G5) up an octave, never above A6.
+   v1.778: the lane edge drops from G5 (79) to D5 (74) with the corpus register fix — the lane
+   still clears the chank's top, the section no longer sits a full band above the records */
 function strLane(n) {
   if (!S.strLift) return n;
-  let o = [...new Set(n.map(m => (m < 79 ? m + 12 : m)).filter(m => m <= 93))].sort((a, b) => a - b);
+  const edge = STR_PAD_OFF ? 79 : 74;
+  let o = [...new Set(n.map(m => (m < edge ? m + 12 : m)).filter(m => m <= 93))].sort((a, b) => a - b);
   return o.length >= 2 ? o : n;
 }
 /* v1.215 STRINGS BY SECTION: in the HOOK and the PEAK the strings hold (notes 1.7x longer, hits become bowed chords), in the verses they stay short stabs */
-const strSec = () => (S.mode !== 'track' || !S.plan ? 1 : S.blk === 4 || S.blk === 6 ? 1.7 : S.blk === 2 || S.blk === 3 ? 0.7 : 1);
+const strSec = () =>
+  S.mode !== 'track' || !S.plan ? 1 : S.blk === 4 || S.blk === 6 ? 1.7 : S.blk === 2 || S.blk === 3 ? 0.7 : 1;
 /* v1.413 STRINGS AS LINES (Wim: too many chords). Disco strings mostly play one line doubled in octaves, the piano and guitar have the chords.
    strTop picks the line's note: a note of the chord nearest the last one (the line moves as little as it can, like a section player),
    or with mv the next chord note up (+1) or down (-1) for a moving line */
 function strOct(ci, keep) {
-  const m = strTop(ci, 0, 60, 74) + 12 * kn('hstr', 'oct', 0) /* v1.483 */,
+  const m = (STR_PAD_OFF ? strTop(ci, 0, 60, 74) : strTop(ci, 0, 56, 70)) + 12 * kn('hstr', 'oct', 0) /* v1.483 */,
     w = kn('hstr', 'width', 0.3);
   return w > 0.66 ? [m - 5, m, m + 12] : [m, m + 12];
 }
@@ -2125,7 +2230,7 @@ function playStr(e, t, d, ci, nci) {
       /* v1.003: these hits are written down too (MIDI export) */ MT('hstr', t, n, 0.2, 0.8 * (e.v || 1));
       SP.stab(t, ci, n, (e.v || 1) * HI);
     } else
-      strHeld(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC), {
+      strHeld(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC) * strPadMul() /* v1.778 pad worlds hold the hit */, {
         /* MOTION: short jabs to longer bowed chords */ forceStr: 1,
         stab: 1,
         reg: SP.reg,
@@ -2133,13 +2238,21 @@ function playStr(e, t, d, ci, nci) {
         lv: HI
       });
   } else if (e.t === 'trem') {
-  /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
+    /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
     if (SP.stab) {
       MT('hstr', t, n, d, 0.5 * (e.v || 1));
       SP.stab(t, ci, n, 0.6 * (e.v || 1) * HI);
-    } else strHeld(t, strOct(ci, true), d * 1.15, { forceStr: 1, stab: 1, trem: 1, reg: SP.reg, vel: 0.05 * (e.v || 1), lv: HI }); /* v1.413 octaves */
+    } else
+      strHeld(t, strOct(ci, true), d * 1.15, {
+        forceStr: 1,
+        stab: 1,
+        trem: 1,
+        reg: SP.reg,
+        vel: 0.05 * (e.v || 1),
+        lv: HI
+      }); /* v1.413 octaves */
   } else if (e.t === 'swell') {
-  /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
+    /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
     if (SP.swell) {
       MT('hstr', t, strSwellNotes(ci), e.len * d, 0.6);
       SP.swell(t, ci, e.len * d * kn('hstr', 'len', 1), SW);
@@ -2153,7 +2266,9 @@ function playStr(e, t, d, ci, nci) {
       });
   } else if (e.t === 'oct') {
     /* v1.413 OCTAVE LINE: one note and its octave, held; mv moves the line to the next chord note up or down */
-    const m = strTop(ci, e.mv || 0, e.hi ? 72 : 64, e.hi ? 86 : 79),
+    const m = STR_PAD_OFF
+        ? strTop(ci, e.mv || 0, e.hi ? 72 : 64, e.hi ? 86 : 79)
+        : strTop(ci, e.mv || 0, e.hi ? 68 : 60, e.hi ? 82 : 75),
       L = (e.len || 4) * d * 0.96 * SEC,
       v = e.v ?? 1;
     if (strMoves(t, m, L, v, ci, d, 12)) return;
@@ -2166,9 +2281,15 @@ function playStr(e, t, d, ci, nci) {
     if (strMoves(t, m, L, 1, ci, d)) return;
     hsNote(t, m, L, 0);
     strHeldLine(t, [m], L, [undefined]);
-  } else if (e.t === 'gpad') strGlidePad(t, d, ci) /* v1.475 GLIDING PAD */;
-  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong) /* v1.475 COUNTER MELODY */;
-  else if (e.t === 'run') hsNote(t, scStepC(pcNear(S.key, 64), e.i, ci), d * 0.9, 0); /* v1.402 steps through the scale with the chord's notes swapped in */
+  } else if (e.t === 'gpad') strGlidePad(t, d, ci); /* v1.475 GLIDING PAD */
+  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong); /* v1.475 COUNTER MELODY */
+  else if (e.t === 'run')
+    hsNote(
+      t,
+      scStepC(pcNear(S.key, 64), e.i, ci),
+      d * 0.9,
+      0
+    ); /* v1.402 steps through the scale with the chord's notes swapped in */
   else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
     const top = chordNotes(ci, 72).at(-1);
@@ -2180,8 +2301,14 @@ function playStr(e, t, d, ci, nci) {
        note against note (strings-vs-hook 4.7% in the 50-groove test) */
     const hm = typeof hookMid === 'function' ? hookMid() : null;
     if (hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93) m += 12;
-      L = e.len * d * 0.95 * (e.vl === 0 ? 0.35 : 1) * SEC,
-      v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
+    ((L =
+      e.len *
+      d *
+      0.95 *
+      (e.vl === 0 ? 0.35 : 1) *
+      SEC *
+      strPadMul()) /* v1.778 pads ring their record lengths in the pad worlds */,
+      (v = e.vl != null ? VEL_GAIN[e.vl] : undefined));
     if (strMoves(t, m, L, v, ci, d)) return;
     hsNote(t, m, L, e.slide, v);
     strHeldLine(t, [m], L, [v]);
@@ -2276,11 +2403,22 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
       const pc = ((m % 12) + 12) % 12,
         inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
         inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
-      if (!inChord && !inScale) m = nearestPc(m, chordPcs(cc).map(q => (S.key + q) % 12));
+      if (!inChord && !inScale)
+        m = nearestPc(
+          m,
+          chordPcs(cc).map(q => (S.key + q) % 12)
+        );
     }
   }
   /* a note on the beat that sits a semitone above a chord note (F over C9, C over G) rubs: drop it onto that chord note */
-  if (bs % 4 === 0 && !e.fix && e.ap == null && !e.ln && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+  if (
+    bs % 4 === 0 &&
+    !e.fix &&
+    e.ap == null &&
+    !e.ln &&
+    e.lnTo == null &&
+    !(S.players.bass.spec && S.players.bass.spec.ownN)
+  ) {
     /* v1.0: a line you wrote keeps the notes you picked (the orange dot warns you) */
     const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12),
       pc = ((m % 12) + 12) % 12;
@@ -2323,7 +2461,7 @@ function hookDials(x, t, m, len, op) {
          the previous step's bass note (BASS_HIST) shares the note's pitch class, the
          push is cancelled for this note. */
       const pb = BASS_HIST.get(S.abs - 1);
-      if (pb == null || ((pb - m) % 12 + 12) % 12 !== 0) t -= x.d;
+      if (pb == null || (((pb - m) % 12) + 12) % 12 !== 0) t -= x.d;
     }
     if (b > 0.5 && h(3) < (b - 0.5) * 1.1) {
       const g = Math.min(len, x.d * 0.8);
@@ -2412,7 +2550,9 @@ function bassDerived(x) {
         for (let q = base + 2; q <= base + 9; q++) if (tones.includes(pc(q))) c.push(q);
         if (c.length) {
           const want = H && S.abs - H.abs < 32 ? H.m : base + 3.5;
-          c.sort((a, b) => Math.abs(a - want) - Math.abs(b - want) || Math.abs(a - base - 3.5) - Math.abs(b - base - 3.5));
+          c.sort(
+            (a, b) => Math.abs(a - want) - Math.abs(b - want) || Math.abs(a - base - 3.5) - Math.abs(b - base - 3.5)
+          );
           m = c[0];
         }
       }
@@ -2629,7 +2769,10 @@ function clockWake() {
    when you come back. A running export or recording keeps going. Back in the app: tap PLAY. */
 function bgAway() {
   if (!ctx) return;
-  const busy = (typeof EXPA !== 'undefined' && EXPA) || (typeof rec !== 'undefined' && rec) || (typeof voxRun !== 'undefined' && voxRun);
+  const busy =
+    (typeof EXPA !== 'undefined' && EXPA) ||
+    (typeof rec !== 'undefined' && rec) ||
+    (typeof voxRun !== 'undefined' && voxRun);
   if (busy) return;
   if (S.playing) {
     S.bgStopped = true;

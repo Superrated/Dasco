@@ -91,8 +91,14 @@ const SGT = {
     hi: 'Strings, my friend. Just a little sparkle on top. Easy does it.',
     ok: ['Smoooth.', 'Silk sheets, baby.']
   },
-  vox: { hi: 'Vocals are optional. Tap SING, wait for 4 3 2 1, sing up to 4 bars: it loops in your groove. Or skip ahead, cool cat.', ok: ['Sweet voice.'] },
-  mix: { hi: 'The mix: every part on one screen. Tap a name for its knobs. Then FINISH.', ok: ['Balanced. Beautiful.'] },
+  vox: {
+    hi: 'Vocals are optional. Tap SING, wait for 4 3 2 1, sing up to 4 bars: it loops in your groove. Or skip ahead, cool cat.',
+    ok: ['Sweet voice.']
+  },
+  mix: {
+    hi: 'The mix: every part on one screen. Tap a name for its knobs. Then FINISH.',
+    ok: ['Balanced. Beautiful.']
+  },
   sample: {
     hi: 'Optional: sample your band, dig a record or use a saved loop. Not today? Just tap NEXT.',
     ok: ['Filter it! Filter it!', 'Ooh, French.']
@@ -362,26 +368,35 @@ const STR_NAMES = {
   countermel: 'counter melody',
   pizzost: 'pizzicato pattern',
   phraseruns: 'phrase-end runs',
-  violinrise: 'violin rise', celloanswer: 'cello answer', offentry: 'offbeat entry', contrary: 'contrary motion',
-  loftstab: 'loft stab', salsoul: 'salsoul', mutant: 'mutant', chopped: 'chopped', longfirst: 'long first',
-  borrowed: 'borrowed', answerfall: 'answer fall', tremanswer: 'tremolo answer'
+  violinrise: 'violin rise',
+  celloanswer: 'cello answer',
+  offentry: 'offbeat entry',
+  contrary: 'contrary motion',
+  loftstab: 'loft stab',
+  salsoul: 'salsoul',
+  mutant: 'mutant',
+  chopped: 'chopped',
+  longfirst: 'long first',
+  borrowed: 'borrowed',
+  answerfall: 'answer fall',
+  tremanswer: 'tremolo answer'
 };
 /* v1.743 explicit dealer tags per bass style */
 const BASS_TAGS = {
-  'chic': ['bass-melodic', 'bass-rhythm', 'bass-written'],
-  'funk': ['bass-melodic', 'bass-rhythm', 'bass-written', 'bass-tight-funk', 'keys-funk'],
-  'italo': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-  'octave': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-  'one': ['bass-sparse'],
-  'moog': ['hook-cull-hard', 'hook-cull'],
-  'offbeat': ['hook-written', 'house-bass'],
-  'after': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-  'smooth': ['bass-written'],
-  'dub': ['bass-sparse'],
-  'held': [],
-  'evolve': [],
-  'bounce': ['hook-written'],
-  'pulse': ['bass-sparse'],
+  chic: ['bass-melodic', 'bass-rhythm', 'bass-written'],
+  funk: ['bass-melodic', 'bass-rhythm', 'bass-written', 'bass-tight-funk', 'keys-funk'],
+  italo: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  octave: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  one: ['bass-sparse'],
+  moog: ['hook-cull-hard', 'hook-cull'],
+  offbeat: ['hook-written', 'house-bass'],
+  after: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  smooth: ['bass-written'],
+  dub: ['bass-sparse'],
+  held: [],
+  evolve: [],
+  bounce: ['hook-written'],
+  pulse: ['bass-sparse']
 };
 /* v1.743 explicit dealer tags per guitar pattern (same order as GTR_NAMES) */
 const GTR_TAGS = [
@@ -410,7 +425,7 @@ const GTR_TAGS = [
   ['gtr-ring'],
   ['gtr-scratch'],
   ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-  [],
+  []
 ];
 /* v1.743 explicit dealer tags per guitar line */
 const GTR_LINE_TAGS = {
@@ -421,63 +436,72 @@ const GTR_LINE_TAGS = {
   'PEDAL 16THS': [],
   'SKIP & POP': [],
   'PUSH & ANSWER': ['str-answer'],
-  'LAZY THIRDS': ['gtr-ring'],
+  'LAZY THIRDS': ['gtr-ring']
 };
 /* v1.743 explicit dealer tags per string style */
 const STR_TAGS = {
-  'swell': ['str-classic', 'str-big-four'],
-  'stab': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook', 'str-stab-echo'],
-  'offbeat': ['house-bass'],
-  'trem': [],
-  'ost': [],
-  'line': [],
-  'falls': [],
-  'held': ['str-classic', 'bass-melodic', 'bass-rhythm', 'bass-written', 'str-big-four', 'house-bass'],
-  'susrep': ['str-classic'],
-  'bloom': ['str-classic', 'str-big-four', 'str-slow-bloom'],
-  'pushed': ['hook-cull-hard'],
-  'dotted': [],
-  'clave': ['keys-funk'],
-  'answer': ['str-answer'],
-  'climb': [],
-  'descend': [],
-  'octpulse': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-  'tremrise': [],
-  'tremgate': [],
-  'rain': [],
-  'offfalls': ['house-bass'],
-  'swellhit': ['str-classic'],
-  'fastost': [],
-  'slowost': [],
-  'twostabs': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-  'roll': ['bass-sparse'],
-  'runs': [],
-  'swelldrop': ['str-classic', 'str-big-four'],
-  'counter': ['str-counter'],
-  'quarter': [],
-  'discooct': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-  'pedal': [],
-  'callswell': ['str-classic', 'house-hook'],
-  'soar': ['bass-melodic', 'bass-rhythm', 'bass-written', 'gtr-ring', 'house-bass'],
-  'octanswer': ['bass-melodic', 'bass-rhythm', 'bass-written', 'hook-cull-hard', 'hook-cull', 'str-answer', 'house-bass'],
-  'highhold': ['str-classic'],
-  'octwalk': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-  'glidepad': ['keys-pad'],
-  'countermel': ['str-counter'],
-  'pizzost': [],
-  'phraseruns': [],
-  'violinrise': [],
-  'celloanswer': ['str-answer'],
-  'offentry': ['house-bass'],
-  'contrary': [],
-  'loftstab': ['str-classic', 'hook-cull-hard', 'hook-cull', 'hook-written', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-  'salsoul': ['hook-cull-hard', 'hook-cull', 'hook-written'],
-  'mutant': ['hook-cull-hard', 'hook-cull', 'hook-written'],
-  'chopped': ['house-str'],
-  'longfirst': ['str-classic'],
-  'borrowed': [],
-  'answerfall': ['str-answer'],
-  'tremanswer': ['str-answer'],
+  swell: ['str-classic', 'str-big-four'],
+  stab: ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook', 'str-stab-echo'],
+  offbeat: ['house-bass'],
+  trem: [],
+  ost: [],
+  line: [],
+  falls: [],
+  held: ['str-classic', 'bass-melodic', 'bass-rhythm', 'bass-written', 'str-big-four', 'house-bass'],
+  susrep: ['str-classic'],
+  bloom: ['str-classic', 'str-big-four', 'str-slow-bloom'],
+  pushed: ['hook-cull-hard'],
+  dotted: [],
+  clave: ['keys-funk'],
+  answer: ['str-answer'],
+  climb: [],
+  descend: [],
+  octpulse: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  tremrise: [],
+  tremgate: [],
+  rain: [],
+  offfalls: ['house-bass'],
+  swellhit: ['str-classic'],
+  fastost: [],
+  slowost: [],
+  twostabs: ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+  roll: ['bass-sparse'],
+  runs: [],
+  swelldrop: ['str-classic', 'str-big-four'],
+  counter: ['str-counter'],
+  quarter: [],
+  discooct: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  pedal: [],
+  callswell: ['str-classic', 'house-hook'],
+  soar: ['bass-melodic', 'bass-rhythm', 'bass-written', 'gtr-ring', 'house-bass'],
+  octanswer: ['bass-melodic', 'bass-rhythm', 'bass-written', 'hook-cull-hard', 'hook-cull', 'str-answer', 'house-bass'],
+  highhold: ['str-classic'],
+  octwalk: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+  glidepad: ['keys-pad'],
+  countermel: ['str-counter'],
+  pizzost: [],
+  phraseruns: [],
+  violinrise: [],
+  celloanswer: ['str-answer'],
+  offentry: ['house-bass'],
+  contrary: [],
+  loftstab: [
+    'str-classic',
+    'hook-cull-hard',
+    'hook-cull',
+    'hook-written',
+    'str-answer',
+    'house-keys',
+    'house-str',
+    'house-hook'
+  ],
+  salsoul: ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  mutant: ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  chopped: ['house-str'],
+  longfirst: ['str-classic'],
+  borrowed: [],
+  answerfall: ['str-answer'],
+  tremanswer: ['str-answer']
 };
 /* v1.762 per-world string weights (the STR_WORLD vote, used by card() like BASS_WORLD for bass).
    From the corpus strings lane (extract-all lane 4), as a guardrail not a cage — a bias, never a ban:
@@ -489,16 +513,76 @@ const STR_TAGS = {
    grammar: stab/ostinato/offbeat strings first, long pads wait; boogie (modern) = sectional pads.
    STR_OLD (TODAY) turns the vote off. Unlisted styles weigh 1 everywhere. */
 const STR_WORLD = {
-  live: { violinrise: 1.8, celloanswer: 1.6, borrowed: 1.7, counter: 1.4, countermel: 1.4, contrary: 1.4, swell: 1.3, held: 1.3, line: 1.3, answer: 1.4, salsoul: 1.3, bloom: 1.2, stab: 0.9, ost: 0.7, fastost: 0.6 },
+  live: {
+    violinrise: 1.8,
+    celloanswer: 1.6,
+    borrowed: 1.7,
+    counter: 1.4,
+    countermel: 1.4,
+    contrary: 1.4,
+    swell: 1.3,
+    held: 1.3,
+    line: 1.3,
+    answer: 1.4,
+    salsoul: 1.3,
+    bloom: 1.2,
+    stab: 0.9,
+    ost: 0.7,
+    fastost: 0.6
+  },
   boogie: { swell: 1.5, bloom: 1.5, glidepad: 1.5, longfirst: 1.4, held: 1.2, line: 0.8, ost: 0.8, stab: 0.9 },
-  italo: { ost: 1.8, fastost: 1.5, slowost: 1.5, pedal: 1.6, held: 1.4, swell: 1.3, counter: 1.5, countermel: 1.5, contrary: 1.3, stab: 0.8, rain: 0.7 },
-  cosmic: { swell: 1.4, held: 1.4, highhold: 1.5, glidepad: 1.3, line: 1.1, borrowed: 0.5, mutant: 0.6, fastost: 0.6, chopped: 0.6 },
-  french: { swell: 1.7, bloom: 1.6, held: 1.5, glidepad: 1.6, longfirst: 1.5, stab: 1.2, twostabs: 1.2, line: 0.9, ost: 0.8 },
-  ny: { stab: 1.8, twostabs: 1.6, offbeat: 1.6, chopped: 1.6, loftstab: 1.5, ost: 1.4, offentry: 1.4, swell: 0.6, bloom: 0.6, held: 0.7, glidepad: 0.6 }
+  italo: {
+    ost: 1.8,
+    fastost: 1.5,
+    slowost: 1.5,
+    pedal: 1.6,
+    held: 1.4,
+    swell: 1.3,
+    counter: 1.5,
+    countermel: 1.5,
+    contrary: 1.3,
+    stab: 0.8,
+    rain: 0.7
+  },
+  cosmic: {
+    swell: 1.4,
+    held: 1.4,
+    highhold: 1.5,
+    glidepad: 1.3,
+    line: 1.1,
+    borrowed: 0.5,
+    mutant: 0.6,
+    fastost: 0.6,
+    chopped: 0.6
+  },
+  french: {
+    swell: 1.7,
+    bloom: 1.6,
+    held: 1.5,
+    glidepad: 1.6,
+    longfirst: 1.5,
+    stab: 1.2,
+    twostabs: 1.2,
+    line: 0.9,
+    ost: 0.8
+  },
+  ny: {
+    stab: 1.8,
+    twostabs: 1.6,
+    offbeat: 1.6,
+    chopped: 1.6,
+    loftstab: 1.5,
+    ost: 1.4,
+    offentry: 1.4,
+    swell: 0.6,
+    bloom: 0.6,
+    held: 0.7,
+    glidepad: 0.6
+  }
 };
 /* v1.743 explicit dealer tags per progression (see HOOK_TAGS in 21-hook-library.js) */
 const VIBE_TAGS = {
-  'MOODY': [],
+  MOODY: [],
   'SUNNY DORIAN': [],
   'ITALO DRAMA': [],
   'DEEP GROOVE': [],
@@ -506,18 +590,18 @@ const VIBE_TAGS = {
   'CITY NIGHTS': [],
   'LATE NIGHT': [],
   'SPACE LIFT': [],
-  'UPLIFT': [],
+  UPLIFT: [],
   'FRENCH FILTER': ['hook-written'],
   'MIDNIGHT DRIVE': [],
   'GOSPEL LIFT': ['keys-piano'],
-  'NEON': [],
+  NEON: [],
   'SLOW BURN': [],
-  'ROOFTOP': [],
-  'BOOGIE': [],
-  'COSMIC': [],
-  'UPTOWN': [],
-  'DREAMER': [],
-  'TENSION': [],
+  ROOFTOP: [],
+  BOOGIE: [],
+  COSMIC: [],
+  UPTOWN: [],
+  DREAMER: [],
+  TENSION: [],
   'DORIAN STRUT': ['bass-melodic', 'bass-rhythm', 'bass-written'],
   'SUS CHORUS': [],
   'MINOR TO MAJOR': [],
@@ -527,11 +611,11 @@ const VIBE_TAGS = {
   'SOUL TURN': [],
   'TWO-FIVE': [],
   'SUS FLOAT': [],
-  'VOYAGE': [],
+  VOYAGE: [],
   'MIDNIGHT SOUL': [],
   'STAR GLOW': [],
   'GOSPEL WALK': ['keys-piano'],
-  'CINEMA': [],
+  CINEMA: [],
   'BOOGIE TURN': [],
   'DRAMA LIFT': [],
   'ITALO STAIRS': [],
@@ -540,16 +624,16 @@ const VIBE_TAGS = {
   'PHILLY CIRCLE': ['hook-cull-hard', 'hook-cull', 'hook-written'],
   'CHURCH STEPS': [],
   'RISE UP': [],
-  'SUNRISE': [],
+  SUNRISE: [],
   'BORROWED SUN': [],
   'SUS RESOLVE': [],
-  'DESCENDING': [],
+  DESCENDING: [],
   'SOUL CLIMB': [],
   'DORIAN TURN': [],
   'LOFT PEDAL': ['hook-cull-hard', 'hook-cull', 'hook-written'],
   'MUTANT WALK': ['hook-cull-hard', 'hook-cull', 'hook-written'],
   'SALSOUL TURN': ['hook-cull-hard', 'hook-cull', 'hook-written'],
-  'UNDERGROUND': ['hook-cull-hard', 'hook-cull'],
+  UNDERGROUND: ['hook-cull-hard', 'hook-cull'],
   'BASSLINE FIRST': [],
   'NIGHT BUS': ['hook-cull-hard', 'hook-cull'],
   'FUNKY KEYS': ['bass-melodic', 'bass-rhythm', 'bass-written', 'keys-funk'],
@@ -566,7 +650,7 @@ const VIBE_TAGS = {
   'HOUSE HOLD': ['bass-sparse', 'hook-written'],
   'DORIAN HOLD': ['bass-sparse'],
   'DESCENDING BASS': [],
-  'BOOGIE THIRTEEN': [],
+  'BOOGIE THIRTEEN': []
 };
 /* v1.743 explicit dealer tags per chord-memory card */
 const MEM_TAGS = {
@@ -579,7 +663,7 @@ const MEM_TAGS = {
   'PIANO HOUSE': ['keys-piano', 'hook-written', 'house-keys'],
   'STRING STABS': ['str-classic', 'gtr-ring', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
   'PIANO ANTHEM': ['keys-piano', 'house-keys'],
-  'DEEP BREATH': [],
+  'DEEP BREATH': []
 };
 
 /* ---------- cards ---------- */
@@ -623,9 +707,40 @@ const WORLDS = {
       bass: ['round', 'slap', 'steel', 'muted', 'mutedx'],
       chank: ['wah', 'strat', 'tele', 'wahphase', 'phase'],
       keys: ['rhodes', 'piano', 'clav', 'meanorgan', 'organ', 'wurli'],
-      lead: ['dxfullstr', 'dxstrings', 'solinalead', 'obbrass', 'dxtrumpet', 'flute', 'dxclav', 'hornens', 'odyssey', 'softhorns', 'breathlead', 'steelpan', 'whistle', 'quack'],
+      lead: [
+        'dxfullstr',
+        'dxstrings',
+        'solinalead',
+        'obbrass',
+        'dxtrumpet',
+        'flute',
+        'dxclav',
+        'hornens',
+        'odyssey',
+        'softhorns',
+        'breathlead',
+        'steelpan',
+        'whistle',
+        'quack'
+      ],
       hstr: ['philly', 'violins', 'pstr', 'harp', 'spicc'],
-      vibes: ['MOODY', 'SOUL TURN', 'GOSPEL LIFT', 'GOSPEL WALK', 'TWO-FIVE', 'BOOGIE', 'UPTOWN', 'MIDNIGHT SOUL', 'DORIAN STRUT', 'CITY NIGHTS', 'PHILLY FALL', 'GOSPEL PULL', 'TRIAD SHUTTLE', 'MAJOR SHUTTLE', 'DESCENDING BASS']
+      vibes: [
+        'MOODY',
+        'SOUL TURN',
+        'GOSPEL LIFT',
+        'GOSPEL WALK',
+        'TWO-FIVE',
+        'BOOGIE',
+        'UPTOWN',
+        'MIDNIGHT SOUL',
+        'DORIAN STRUT',
+        'CITY NIGHTS',
+        'PHILLY FALL',
+        'GOSPEL PULL',
+        'TRIAD SHUTTLE',
+        'MAJOR SHUTTLE',
+        'DESCENDING BASS'
+      ]
     },
     boogie: {
       drums: ['DMX', 'LINN', '707', 'NUDISCO'],
@@ -648,7 +763,19 @@ const WORLDS = {
         'fmsax'
       ],
       hstr: ['polysix', 'obx', 'pbrsec', 'solina'],
-      vibes: ['BOOGIE', 'BOOGIE TURN', 'SUNSET LOOP', 'DORIAN STRUT', 'SUNNY DORIAN', 'UPLIFT', 'TWO-FIVE', 'SUS CHORUS', 'BOOGIE THIRTEEN', 'SIX SHUTTLE', 'MAJOR SHUTTLE']
+      vibes: [
+        'BOOGIE',
+        'BOOGIE TURN',
+        'SUNSET LOOP',
+        'DORIAN STRUT',
+        'SUNNY DORIAN',
+        'UPLIFT',
+        'TWO-FIVE',
+        'SUS CHORUS',
+        'BOOGIE THIRTEEN',
+        'SIX SHUTTLE',
+        'MAJOR SHUTTLE'
+      ]
     },
     italo: {
       drums: ['LINN', '808', 'ITALO', 'DMX', '707'],
@@ -671,7 +798,17 @@ const WORLDS = {
         'fmsax'
       ] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
       hstr: ['juno', 'obx', 'polysix', 'solina', 'celesta'],
-      vibes: ['ITALO DRAMA', 'CINEMA', 'DRAMA LIFT', 'NEON', 'SPACE LIFT', 'MIDNIGHT DRIVE', 'TENSION', 'DREAMER', 'ROOFTOP']
+      vibes: [
+        'ITALO DRAMA',
+        'CINEMA',
+        'DRAMA LIFT',
+        'NEON',
+        'SPACE LIFT',
+        'MIDNIGHT DRIVE',
+        'TENSION',
+        'DREAMER',
+        'ROOFTOP'
+      ]
     },
     cosmic: {
       drums: ['CR78', 'NUDISCO', 'PDISCO', '606', 'LOFI'],
@@ -722,7 +859,18 @@ const WORLDS = {
         'fmgrowl'
       ],
       hstr: ['philly', 'pstr', 'solina', 'pfmstr'],
-      vibes: ['FRENCH FILTER', 'LATE NIGHT', 'DEEP GROOVE', 'MOODY', 'ONE-CHORD TRANCE', 'SLOW BURN', 'PEDAL DEEP', 'HOUSE HOLD', 'DORIAN HOLD', 'SIX SHUTTLE']
+      vibes: [
+        'FRENCH FILTER',
+        'LATE NIGHT',
+        'DEEP GROOVE',
+        'MOODY',
+        'ONE-CHORD TRANCE',
+        'SLOW BURN',
+        'PEDAL DEEP',
+        'HOUSE HOLD',
+        'DORIAN HOLD',
+        'SIX SHUTTLE'
+      ]
     },
     ny: {
       drums: ['909', '808', 'P808', 'MINIMAL', 'SP12'],
@@ -730,13 +878,42 @@ const WORLDS = {
       bass: ['sub', 'organ', 'vabass', 'fm', 'juno'],
       chank: ['muted', 'jazz', 'phase'],
       keys: ['m1piano', 'organ', 'vasyncs', 'squelch', 'piano', 'choir', 'meanorgan'],
-      lead: ['housepiano', 'dxhammond', 'garageorgan', 'lofistab', 'sublead', 'm1organ', 'polystab', 'hornens', 'voxsynth'],
+      lead: [
+        'housepiano',
+        'dxhammond',
+        'garageorgan',
+        'lofistab',
+        'sublead',
+        'm1organ',
+        'polystab',
+        'hornens',
+        'voxsynth'
+      ],
       hstr: ['pstr', 'juno', 'pfmstr', 'solina', 'philly'],
-      vibes: ['DEEP GROOVE', 'PEDAL DEEP', 'GOSPEL WALK', 'LATE NIGHT', 'MOODY', 'UPLIFT', 'DORIAN STRUT', 'SUS FLOAT', 'HOUSE HOLD', 'HALF-DIM TURN', 'FIFTHS HOME']
+      vibes: [
+        'DEEP GROOVE',
+        'PEDAL DEEP',
+        'GOSPEL WALK',
+        'LATE NIGHT',
+        'MOODY',
+        'UPLIFT',
+        'DORIAN STRUT',
+        'SUS FLOAT',
+        'HOUSE HOLD',
+        'HALF-DIM TURN',
+        'FIFTHS HOME'
+      ]
     }
   },
   /* the tempo cards name a style: that style is the world (two of them can go two ways) */
-  BPM_WORLD = { 100: ['boogie'], 108: ['cosmic'], 116: ['live'], 120: ['boogie', 'italo'], 124: ['french'], 127: ['ny', 'italo'] },
+  BPM_WORLD = {
+    100: ['boogie'],
+    108: ['cosmic'],
+    116: ['live'],
+    120: ['boogie', 'italo'],
+    124: ['french'],
+    127: ['ny', 'italo']
+  },
   PACK_WORLD = packTab('world'),
   /* v1.184 the scales each world leans on (out of 100) */
   WORLD_SCALES = {
@@ -752,62 +929,113 @@ const WORLDS = {
   /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt */
   DEAL_BAN = new Set(['whistle', 'guiro', 'vibra']);
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
-const worldId = () => (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
+const worldId = () =>
+    (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
   worldNow = () => WORLDS[worldId()] || null;
 /* v1.744 PACK POOLS (packs audit 6): twin packs share a sound world, so their arrangements differed
    but their sounds came from the same pool three times in four. Each twin now deals mostly from its
    own corner of the world (first entry = its signature sound). Bias only: every sound stays in the
    SOUND lists, nothing renumbered, saved grooves keep playing. Modern owns boogie, so no pool. */
 const PACK_POOL = {
-  munich: { /* machine: sequencer, straight, synth */
-    drums: ['ITALO', '707', 'LINN'], perc: ['syndrum', '727', 'claves'], bass: ['seq', 'sh101', 'saw'],
-    chank: ['muted', 'env'], keys: ['vapoly', 'bitstr', 'strings'],
-    lead: ['minilead', 'synclead', 'italosq', 'spacelead'], hstr: ['juno', 'celesta', 'polysix']
+  munich: {
+    /* machine: sequencer, straight, synth */
+    drums: ['ITALO', '707', 'LINN'],
+    perc: ['syndrum', '727', 'claves'],
+    bass: ['seq', 'sh101', 'saw'],
+    chank: ['muted', 'env'],
+    keys: ['vapoly', 'bitstr', 'strings'],
+    lead: ['minilead', 'synclead', 'italosq', 'spacelead'],
+    hstr: ['juno', 'celesta', 'polysix']
   },
-  italo: { /* melodic night: toms, lasers, sung synth lines */
-    drums: ['LINN', 'DMX', '808'], perc: ['808', 'tamb', 'agogo'], bass: ['moog', 'odyssey', 'juno'],
-    chank: ['phasechorus', 'env', 'muted'], keys: ['pad', 'choir', 'vapoly'],
-    lead: ['moroder', 'junopoly', 'obbrass', 'fmsax', 'polystab'], hstr: ['solina', 'obx', 'harp']
+  italo: {
+    /* melodic night: toms, lasers, sung synth lines */
+    drums: ['LINN', 'DMX', '808'],
+    perc: ['808', 'tamb', 'agogo'],
+    bass: ['moog', 'odyssey', 'juno'],
+    chank: ['phasechorus', 'env', 'muted'],
+    keys: ['pad', 'choir', 'vapoly'],
+    lead: ['moroder', 'junopoly', 'obbrass', 'fmsax', 'polystab'],
+    hstr: ['solina', 'obx', 'harp']
   },
-  garage: { /* deep: organ chords, warm kit */
-    drums: ['SP12', 'LOFI', '707'], perc: ['gclaps', 'tamb', 'cabasa'], bass: ['organ', 'juno', 'fm'],
-    chank: ['jazz', 'chorus', 'twelve'], keys: ['organ', 'meanorgan', 'm1piano'],
-    lead: ['garageorgan', 'dxhammond', 'housepiano', 'm1organ'], hstr: ['pstr', 'solina', 'philly']
+  garage: {
+    /* deep: organ chords, warm kit */
+    drums: ['SP12', 'LOFI', '707'],
+    perc: ['gclaps', 'tamb', 'cabasa'],
+    bass: ['organ', 'juno', 'fm'],
+    chank: ['jazz', 'chorus', 'twelve'],
+    keys: ['organ', 'meanorgan', 'm1piano'],
+    lead: ['garageorgan', 'dxhammond', 'housepiano', 'm1organ'],
+    hstr: ['pstr', 'solina', 'philly']
   },
-  jack: { /* raw: 909, rim, sub, squelch */
-    drums: ['909', 'P808', 'MINIMAL'], perc: ['727', 'snaps', 'cabasa'], bass: ['sub', 'vabass', 'fm'],
-    chank: ['muted', 'phase', 'env'], keys: ['squelch', 'vasyncs', 'choir'],
-    lead: ['lofistab', 'sublead', 'polystab', 'voxsynth', 'hornens'], hstr: ['juno', 'pfmstr']
+  jack: {
+    /* raw: 909, rim, sub, squelch */
+    drums: ['909', 'P808', 'MINIMAL'],
+    perc: ['727', 'snaps', 'cabasa'],
+    bass: ['sub', 'vabass', 'fm'],
+    chank: ['muted', 'phase', 'env'],
+    keys: ['squelch', 'vasyncs', 'choir'],
+    lead: ['lofistab', 'sublead', 'polystab', 'voxsynth', 'hornens'],
+    hstr: ['juno', 'pfmstr']
   },
-  philly: { /* live strings: room kit, toms, horns */
-    drums: ['LIVE', 'ROOM', 'PDISCO'], perc: ['timbales', 'congas', 'bongos'], bass: ['round', 'steel', 'muted'],
-    chank: ['wah', 'strat', 'wahphase'], keys: ['rhodes', 'piano', 'organ'],
-    lead: ['dxstrings', 'obbrass', 'softhorns', 'hornens', 'flute'], hstr: ['philly', 'violins', 'pstr', 'spicc']
+  philly: {
+    /* live strings: room kit, toms, horns */
+    drums: ['LIVE', 'ROOM', 'PDISCO'],
+    perc: ['timbales', 'congas', 'bongos'],
+    bass: ['round', 'steel', 'muted'],
+    chank: ['wah', 'strat', 'wahphase'],
+    keys: ['rhodes', 'piano', 'organ'],
+    lead: ['dxstrings', 'obbrass', 'softhorns', 'hornens', 'flute'],
+    hstr: ['philly', 'violins', 'pstr', 'spicc']
   },
-  rink: { /* roller boogie: bass up front, claps, clav */
-    drums: ['NUDISCO', 'DMX', 'ROOM'], perc: ['tamb', 'cabasa', 'gclaps'], bass: ['slap', 'mutedx', 'boogie'],
-    chank: ['tele', 'phase', 'envphase'], keys: ['clav', 'meanorgan', 'wurli'],
-    lead: ['dxclav', 'quack', 'steelpan', 'breathlead', 'solinalead'], hstr: ['harp', 'pizz', 'spicc']
+  rink: {
+    /* roller boogie: bass up front, claps, clav */
+    drums: ['NUDISCO', 'DMX', 'ROOM'],
+    perc: ['tamb', 'cabasa', 'gclaps'],
+    bass: ['slap', 'mutedx', 'boogie'],
+    chank: ['tele', 'phase', 'envphase'],
+    keys: ['clav', 'meanorgan', 'wurli'],
+    lead: ['dxclav', 'quack', 'steelpan', 'breathlead', 'solinalead'],
+    hstr: ['harp', 'pizz', 'spicc']
   },
-  cosmic: { /* spacious: congas, bells, beatless */
-    drums: ['CR78', '606', 'LOFI'], perc: ['congas', 'bongos', 'triangle'], bass: ['sub', 'juno', 'round'],
-    chank: ['chorus', 'twelve', 'jazz'], keys: ['vibes', 'pad', 'choir', 'dxep'],
-    lead: ['flute', 'glasskeys', 'tapekeys', 'kalimba', 'spacelead'], hstr: ['celesta', 'harp', 'glass', 'marimba']
+  cosmic: {
+    /* spacious: congas, bells, beatless */
+    drums: ['CR78', '606', 'LOFI'],
+    perc: ['congas', 'bongos', 'triangle'],
+    bass: ['sub', 'juno', 'round'],
+    chank: ['chorus', 'twelve', 'jazz'],
+    keys: ['vibes', 'pad', 'choir', 'dxep'],
+    lead: ['flute', 'glasskeys', 'tapekeys', 'kalimba', 'spacelead'],
+    hstr: ['celesta', 'harp', 'glass', 'marimba']
   },
-  sunset: { /* warm nu-disco: sunny, one part at a time */
-    drums: ['NUDISCO', 'PDISCO', '707'], perc: ['cabasa', 'claves', 'tamb'], bass: ['odyssey', 'round', 'muted'],
-    chank: ['phasechorus', 'strat', 'jazz'], keys: ['wurli', 'rhodes', 'fmep'],
-    lead: ['nupluck', 'junopoly', 'silkpoly', 'glowkeys', 'warmbrass'], hstr: ['pfmstr', 'solina', 'glass']
+  sunset: {
+    /* warm nu-disco: sunny, one part at a time */
+    drums: ['NUDISCO', 'PDISCO', '707'],
+    perc: ['cabasa', 'claves', 'tamb'],
+    bass: ['odyssey', 'round', 'muted'],
+    chank: ['phasechorus', 'strat', 'jazz'],
+    keys: ['wurli', 'rhodes', 'fmep'],
+    lead: ['nupluck', 'junopoly', 'silkpoly', 'glowkeys', 'warmbrass'],
+    hstr: ['pfmstr', 'solina', 'glass']
   },
-  paris: { /* filter pump: loop, wah, stab */
-    drums: ['FRENCH', '909', 'SP12'], perc: ['tamb', 'snaps', '727'], bass: ['muted', 'fm', 'steel'],
-    chank: ['wahphase', 'wah', 'telephase'], keys: ['m1piano', 'squelch', 'vasyncs'],
-    lead: ['frenchfilter', 'lofistab', 'talkbox', 'ridestab', 'italosq'], hstr: ['philly', 'pstr']
+  paris: {
+    /* filter pump: loop, wah, stab */
+    drums: ['FRENCH', '909', 'SP12'],
+    perc: ['tamb', 'snaps', '727'],
+    bass: ['muted', 'fm', 'steel'],
+    chank: ['wahphase', 'wah', 'telephase'],
+    keys: ['m1piano', 'squelch', 'vasyncs'],
+    lead: ['frenchfilter', 'lofistab', 'talkbox', 'ridestab', 'italosq'],
+    hstr: ['philly', 'pstr']
   },
-  plateau: { /* deep patient: chords first, soft landings */
-    drums: ['MINIMAL', 'LOFI', '606'], perc: ['cabasa', 'triangle', 'claves'], bass: ['juno', 'round', 'sub'],
-    chank: ['phase', 'muted', 'chorus'], keys: ['rhodes', 'organ', 'pad'],
-    lead: ['velvetstab', 'samplerpoly', 'fatsoft', 'housepiano'], hstr: ['solina', 'pfmstr']
+  plateau: {
+    /* deep patient: chords first, soft landings */
+    drums: ['MINIMAL', 'LOFI', '606'],
+    perc: ['cabasa', 'triangle', 'claves'],
+    bass: ['juno', 'round', 'sub'],
+    chank: ['phase', 'muted', 'chorus'],
+    keys: ['rhodes', 'organ', 'pad'],
+    lead: ['velvetstab', 'samplerpoly', 'fatsoft', 'housepiano'],
+    hstr: ['solina', 'pfmstr']
   }
 };
 const packPool = p => (S.pack && PACK_POOL[S.pack] && PACK_POOL[S.pack][p]) || null;
@@ -850,7 +1078,12 @@ const pickSnd = (p, era) => {
   if (pool && Math.random() < 0.85) return rnd(pool.filter(x => !DEAL_BAN.has(x)));
   if (W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
   const s = pickSnd0(p, era);
-  return DEAL_BAN.has(s) ? worldPick(p, SOUNDS[p].map(x => x[0])) : s;
+  return DEAL_BAN.has(s)
+    ? worldPick(
+        p,
+        SOUNDS[p].map(x => x[0])
+      )
+    : s;
 };
 /* v0.175 ROLE TAGS: what a card's pattern is like, measured from its notes: PUSHED (syncopated), BUSY, SPARSE or STEADY.
    A deal of four tries to hold four different roles, so the choices feel different. */
@@ -987,11 +1220,30 @@ function drumFF(T) {
 function drumWorldPick(pool) {
   const w = typeof worldId === 'function' ? worldId() : null,
     T = w ? DRUM_FF_W[w] : null;
-  if (T == null) return rnd(pool);
-  const ff = pool.filter(([x]) => drumFF(x) >= 0.5),
-    sy = pool.filter(([x]) => drumFF(x) < 0.5);
-  if (!ff.length || !sy.length) return rnd(pool);
-  return rnd(Math.random() < T ? ff : sy);
+  if (T == null || pool.length < 2) return rnd(pool);
+  /* v1.778 CORPUS FIX: the class pick (four-floor class by target share, uniform inside the
+     class) did not survive contact with the deal — the best-scored card is picked from all
+     candidates, and a "syncopated class" beat still plays up to half its bars four-floor, so
+     cosmic dealt ~75% four-floor bars against a 0.22 target and modern ~70% against 0.45.
+     The pick is now a kernel over each beat's own four-floor share (the perc/strings
+     pattern): weight falls with the distance to the world's target, blended 0.65/0.35
+     toward uniform — every beat stays in the deck, the pool's centre of mass moves. */
+  let tw = 0;
+  const K = pool.map(([x]) => {
+    const k = Math.exp(-0.5 * Math.pow((drumFF(x) - T) / 0.28, 2));
+    tw += k;
+    return k;
+  });
+  const mean = tw / pool.length,
+    W = K.map(k => 0.35 + 0.65 * (k / mean));
+  let tot = 0;
+  W.forEach(x => (tot += x));
+  let r = Math.random() * tot;
+  for (let j = 0; j < pool.length; j++) {
+    r -= W[j];
+    if (r < 0) return pool[j];
+  }
+  return pool[pool.length - 1];
 }
 /* v1.764 IMPRO-VISOR PART 2 (EXTRACT-ALL lanes 3+4): the perc and strings pattern picks stop
    being uniform / purely hand-weighted and read corpus-weighted tables in style-file shape —
@@ -1016,7 +1268,10 @@ const PERC_WORLD = {
     boogie: { dens: 2.4, sh: 0.45, tb: 0.1 },
     italo: { dens: 9.2, sh: 0.58, tb: 0.05 },
     cosmic: { dens: 1.6, sh: 0.3, tb: 0.05 },
-    french: { dens: 4.4, sh: 0.4, tb: 0.1 }
+    french: { dens: 4.4, sh: 0.4, tb: 0.1 },
+    /* v1.778: ny (garage/jack) had no table, so its perc was never weighted or thinned —
+       garage records carry a full 9.6/bar layer, jack 7.4, both shaker-led */
+    ny: { dens: 8.2, sh: 0.5, tb: 0.15 }
   },
   PERC_PROF_C = new Map();
 /* a variant's own profile, counted the way GEN.perc reads the maps (full cycle, all voices):
@@ -1085,18 +1340,59 @@ const STR_CORP_T = {
      v1.762 clash substitute). glidepad/countermel resolve through the chord lane in that
      model and read [0,0] — the kernel floor (0.12) plus the blend keeps them in the deal. */
   STR_PROF = {
-    swell: [0.8, 0], stab: [0, 0], offbeat: [0, 0], trem: [0, 0], ost: [0, 0], line: [0.1, 0.07],
-    falls: [0, 0], held: [0.56, 0.05], susrep: [0.16, 0], bloom: [0.29, 0], pushed: [0, 0],
-    dotted: [0, 0], clave: [0, 0], answer: [0.11, 0.14], climb: [0.26, 0.11], descend: [0.22, 0.16],
-    octpulse: [0, 0], tremrise: [0, 0], tremgate: [0, 0], rain: [0, 0], offfalls: [0, 0],
-    swellhit: [0.43, 0], fastost: [0, 0], slowost: [0, 0], twostabs: [0, 0], roll: [0, 0],
-    runs: [0, 0], swelldrop: [0.53, 0], counter: [0, 0.22], quarter: [0, 0], discooct: [0, 0],
-    callswell: [0.32, 0], pedal: [0.06, 0.06], soar: [0.11, 0.05], octanswer: [0, 0.06],
-    highhold: [0.46, 0.08], octwalk: [0, 0.03], glidepad: [0, 0], countermel: [0, 0],
-    pizzost: [0, 0], phraseruns: [0, 0], violinrise: [0.06, 0.23], celloanswer: [0, 0.26],
-    offentry: [0.08, 0.06], contrary: [0, 0.13], loftstab: [0, 0], salsoul: [0, 0.02],
-    mutant: [0, 0.06], chopped: [0, 0.12], longfirst: [0.19, 0.21], borrowed: [0.33, 0.08],
-    answerfall: [0.31, 0.11], tremanswer: [0, 0.03]
+    swell: [0.8, 0],
+    stab: [0, 0],
+    offbeat: [0, 0],
+    trem: [0, 0],
+    ost: [0, 0],
+    line: [0.1, 0.07],
+    falls: [0, 0],
+    held: [0.56, 0.05],
+    susrep: [0.16, 0],
+    bloom: [0.29, 0],
+    pushed: [0, 0],
+    dotted: [0, 0],
+    clave: [0, 0],
+    answer: [0.11, 0.14],
+    climb: [0.26, 0.11],
+    descend: [0.22, 0.16],
+    octpulse: [0, 0],
+    tremrise: [0, 0],
+    tremgate: [0, 0],
+    rain: [0, 0],
+    offfalls: [0, 0],
+    swellhit: [0.43, 0],
+    fastost: [0, 0],
+    slowost: [0, 0],
+    twostabs: [0, 0],
+    roll: [0, 0],
+    runs: [0, 0],
+    swelldrop: [0.53, 0],
+    counter: [0, 0.22],
+    quarter: [0, 0],
+    discooct: [0, 0],
+    callswell: [0.32, 0],
+    pedal: [0.06, 0.06],
+    soar: [0.11, 0.05],
+    octanswer: [0, 0.06],
+    highhold: [0.46, 0.08],
+    octwalk: [0, 0.03],
+    glidepad: [0, 0],
+    countermel: [0, 0],
+    pizzost: [0, 0],
+    phraseruns: [0, 0],
+    violinrise: [0.06, 0.23],
+    celloanswer: [0, 0.26],
+    offentry: [0.08, 0.06],
+    contrary: [0, 0.13],
+    loftstab: [0, 0],
+    salsoul: [0, 0.02],
+    mutant: [0, 0.06],
+    chopped: [0, 0.12],
+    longfirst: [0.19, 0.21],
+    borrowed: [0.33, 0.08],
+    answerfall: [0.31, 0.11],
+    tremanswer: [0, 0.03]
   },
   STR_CORP_C = new Map();
 /* how well a style's measured profile matches a world's corpus target (1 = on target) */
@@ -1118,8 +1414,11 @@ function strBaseW(st, wid) {
   const SW = (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
     wf = STR_OLD ? null : STR_WORLD[wid];
   return (
-    (({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 })[STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW] || 1) *
-    ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] || 1) /* v1.475 the new cards come up often enough to be heard; STR_OLD also restores the pre-batch group weight for the conversational cards (they had no group, so they fell back to LINES 2) */ *
+    ({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 }[
+      STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW
+    ] || 1) *
+    ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] ||
+      1) /* v1.475 the new cards come up often enough to be heard; STR_OLD also restores the pre-batch group weight for the conversational cards (they had no group, so they fell back to LINES 2) */ *
     (wf && wf[st] != null ? wf[st] : 1)
   );
 }
@@ -1152,7 +1451,9 @@ function card(p, free) {
   const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
   if (p === 'drums') {
     const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => free || T.era === S.era),
-      [T, i] = free || DRUMW_OFF ? rnd(pool) : drumWorldPick(pool);
+      /* v1.778: the free (wild) candidates read the world kernel too — half the candidate
+         pool used to bypass it with a uniform pick, which halved the vote before scoring */
+      [T, i] = DRUMW_OFF ? rnd(pool) : drumWorldPick(pool);
     c.f = { tpl: i, oh: true, cs: 'both', gh: true };
     c.dens = 0.6;
     c.title = T.n + ' BEAT';
@@ -1203,7 +1504,8 @@ function card(p, free) {
       /* v1.737 house holds chords longer: 2 bars each dealt more in house worlds */
       rate: v.rate || (!v.c.some((x, i) => x === v.c[(i + 1) % 4]) && Math.random() < (house ? 0.55 : 0.3) ? 2 : 1),
       /* v1.737 slash bass dealt now and then: the bass sits on the 3rd or 7th of a later slot */
-      slash: v.slash || (Math.random() < 0.12 ? [null, null, rnd([1, 1, 3]), rnd([null, 1])] : [null, null, null, null]),
+      slash:
+        v.slash || (Math.random() < 0.12 ? [null, null, rnd([1, 1, 3]), rnd([null, 1])] : [null, null, null, null]),
       l: keysDealL(c.snd)
     };
     c.dens = 0.55;
@@ -1236,14 +1538,48 @@ function card(p, free) {
         v.col ||
         wcol(
           house
-            ? [[0.42, 'nine'], [0.18, 'quartal'], [0.14, 'sus'], [0.12, 'seven'], [0.05, 'six'], [0.06, 'spread']]
+            ? [
+                [0.42, 'nine'],
+                [0.18, 'quartal'],
+                [0.14, 'sus'],
+                [0.12, 'seven'],
+                [0.05, 'six'],
+                [0.06, 'spread']
+              ]
             : wid === 'live'
-              ? [[0.3, 'triad'], [0.24, 'six'], [0.18, 'nine'], [0.14, 'seven'], [0.08, 'sus'], [0.06, 'spread']]
+              ? [
+                  [0.3, 'triad'],
+                  [0.24, 'six'],
+                  [0.18, 'nine'],
+                  [0.14, 'seven'],
+                  [0.08, 'sus'],
+                  [0.06, 'spread']
+                ]
               : wid === 'boogie'
-                ? [[0.28, 'thirteen'], [0.2, 'sus'], [0.2, 'nine'], [0.14, 'six'], [0.1, 'triad'], [0.08, 'seven']]
+                ? [
+                    [0.28, 'thirteen'],
+                    [0.2, 'sus'],
+                    [0.2, 'nine'],
+                    [0.14, 'six'],
+                    [0.1, 'triad'],
+                    [0.08, 'seven']
+                  ]
                 : !stab
-                  ? [[0.45, 'nine'], [0.2, 'seven'], [0.09, 'six'], [0.14, 'sus'], [0.12, 'spread']]
-                  : [[0.3, 'nine'], [0.2, 'seven'], [0.17, 'triad'], [0.09, 'six'], [0.12, 'quartal'], [0.12, 'sus']],
+                  ? [
+                      [0.45, 'nine'],
+                      [0.2, 'seven'],
+                      [0.09, 'six'],
+                      [0.14, 'sus'],
+                      [0.12, 'spread']
+                    ]
+                  : [
+                      [0.3, 'nine'],
+                      [0.2, 'seven'],
+                      [0.17, 'triad'],
+                      [0.09, 'six'],
+                      [0.12, 'quartal'],
+                      [0.12, 'sus']
+                    ],
           R()
         );
       /* v1.172 one card in five keeps a pedal note on top (the root or the fifth) */
@@ -1253,7 +1589,9 @@ function card(p, free) {
       c.f.tags = [
         c.f.top ? 'top line' : vo > 0.7 ? 'high and wide' : vo > 0.45 ? 'open' : vo > 0.2 ? 'inversions' : '',
         c.f.pass ? 'slide-ins' : c.f.lift ? 'lift' : '',
-        ['quartal', 'sus', 'spread', 'triad', 'six', 'thirteen'].includes(c.f.col) ? COLOUR_N[c.f.col].toLowerCase() : '',
+        ['quartal', 'sus', 'spread', 'triad', 'six', 'thirteen'].includes(c.f.col)
+          ? COLOUR_N[c.f.col].toLowerCase()
+          : '',
         c.f.slash && c.f.slash.some(Boolean) ? 'slash bass' : '',
         c.f.pedal != null ? 'pedal' : ''
       ]
@@ -1288,7 +1626,9 @@ function card(p, free) {
       pool = PERC_VAR.map((_, i) => i).filter(
         i => acc(i) || (PERC_FIT[i] ? PERC_FIT[i].includes(c.snd) : HAND.includes(c.snd))
       ),
-      pv = percPick(pool.length ? pool : [16]) /* v1.764 the world weights the pool (PERC_WORLD above); PERCW_OFF or a table-less world keeps the uniform pick */,
+      pv = percPick(
+        pool.length ? pool : [16]
+      ) /* v1.764 the world weights the pool (PERC_WORLD above); PERCW_OFF or a table-less world keeps the uniform pick */,
       main = PERC_MAIN[pv],
       cb = Math.random() < 0.2;
     const help =
@@ -1403,10 +1743,11 @@ function card(p, free) {
       L = STR_STYLES.filter(x => !STR_SKIP.includes(x));
     let r = Math.random() * L.reduce((a, x) => a + wOf(x), 0),
       st = L[0];
-    for (const x of L) if ((r -= wOf(x)) < 0) {
-      st = x;
-      break;
-    }
+    for (const x of L)
+      if ((r -= wOf(x)) < 0) {
+        st = x;
+        break;
+      }
     c.f = { style: st };
     /* v1.475 the pizzicato card is plucked */
     if (st === 'pizzost' && SOUNDS.hstr.some(x => x[0] === 'pizz')) c.snd = 'pizz';

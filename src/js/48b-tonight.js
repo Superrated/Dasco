@@ -490,6 +490,60 @@ const TODAY = [
     sides: [false, true],
     seed: 4223,
     pack: 'philly'
+  },
+  /* Corpus fix batch (v1.778): the render-vs-corpus comparison, five A/Bs. crest/cperc/
+     cworlds are deal-time (the flag is set before the deal, cached per side); cstr/cappr
+     read their flag live in the sequencer and switch on the playing groove. The judged
+     part plays isolated over a minimal bed where it needs to be forward. */
+  {
+    id: 'cf-hook-rest',
+    g: 'HOOK',
+    t: 'HOOK RESTS · SPACE TO BREATHE',
+    q: 'Hooks on the records rest whole bars — a third to three quarters of the loop sits empty. The deal now stamps rest bars per world instead of one bar on a third of cards. Does the hook breathe, or does it feel missing?',
+    kind: 'crest',
+    sides: [true, false],
+    seed: 4401,
+    pack: 'philly'
+  },
+  {
+    id: 'cf-perc',
+    g: 'PERC',
+    t: 'PERC DENSITY · COSMIC',
+    q: 'Cosmic records carry almost no percussion layer at all; Dasco dealt a full one anyway (12 hits a bar against their 1). The dealt variant is now thinned to the world’s record density. Too empty, or finally right?',
+    kind: 'cperc',
+    sides: [true, false],
+    seed: 4402,
+    pack: 'cosmic'
+  },
+  {
+    id: 'cf-worlds',
+    g: 'WORLDS',
+    t: 'COSMIC SHAPE · CHANK + BASS',
+    q: 'Cosmic records: barely any guitar chank, a bass that sits still instead of bouncing. Guitar and bass now deal to the world’s own shape. Does it read as cosmic, or just sparse?',
+    kind: 'cworlds',
+    sides: [true, false],
+    seed: 4403,
+    pack: 'cosmic'
+  },
+  {
+    id: 'cf-strings',
+    g: 'STRINGS',
+    t: 'STRING PADS · PARIS',
+    q: 'Paris strings on the records sit lower and hold their chords for bars; Dasco’s sat high and jabbed. The section drops toward their register and the hits and lines ring longer. Lush, or too dark?',
+    kind: 'cstr',
+    sides: [true, false],
+    seed: 4404,
+    pack: 'paris'
+  },
+  {
+    id: 'cf-appr',
+    g: 'BASS',
+    t: 'BASS APPROACHES · MORE WALKS IN',
+    q: 'Records walk into the next chord far more often than Dasco did. The approach rate is up — roughly two root changes in three get a walk-in now. Does the bass push the groove forward, or get busy?',
+    kind: 'cappr',
+    sides: [true, false],
+    seed: 4405,
+    pack: 'italo'
   }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
@@ -498,15 +552,35 @@ const TODAY = [
    renumbered or touched. GEN.bass reads them only while BASS_OLD3 is on (24-generators.js),
    and tnResetAB turns the flag off on leaving, so they can never sound outside TODAY. */
 const TN3_OLD = {
-  chic: { 6: '0 0 2 A,3 o 1,6 0 1,8 5 2 A,13 b 1,16 0 2 A,19 o 1,22 0 1,24 3 2 A,30 o 1,32 0 2 A,35 o 1,38 0 1,40 5 2 A,45 b 1,48 0 2 A,51 o 1,54 0 1,56 5 1 A,58 b 1,59 o 1,60 x,61 5 1,62 4 1,63 <0 1' },
-  funk: { 2: '0 l 1 A,1 o 1 p,4 o 1 p,9 o 1 p,12 o 1 p,16 l 1 A,17 o 1 p,20 o 1 p,25 o 1 p,30 3 1,32 l 1 A,33 o 1 p,36 o 1 p,41 o 1 p,44 o 1 p,48 l 1 A,49 o 1 p,52 o 1 p,56 l 1 A,57 o 1 p,58 x,59 5 1,60 o 1 p,61 b 1,62 5 1,63 <0 1' },
-  italo: { 0: '0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1' },
-  one: { 2: '0 l 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 l 2 A,18 o 1,22 o 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1' },
-  moog: { 0: '0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 4 2 A,26 5 2,28 b 2,30 o 2 /' },
-  offbeat: { 11: '2 o 2 A,6 o 2,10 0 2,14 o 2,18 o 2 A,22 o 2,26 5 2,30 o 2,34 o 2 A,38 o 2,42 0 2,46 o 2,50 o 2 A,54 b 2,58 5 2,62 o 2' },
-  dub: { 4: '0 0 4 A,4 x,6 0 1 q,8 o 2 p,11 x,12 0 2,14 x,16 0 4 A,20 x,22 0 1 q,24 5 2,27 x,28 b 2,30 x,32 0 4 A,36 x,38 0 1 q,40 o 2 p,43 x,44 0 2,46 x,48 0 4 A,52 x,54 0 1 q,56 o 1 p,57 x,58 5 1,60 b 1,61 x,62 <0 2', 5: '0 l 3 A,3 x,4 0 1,6 o 1 p,8 x,10 0 2,13 x,14 0 1 q,16 l 3 A,19 x,20 0 1,22 o 1 p,24 x,26 5 2,29 x,30 b 1 q,32 l 3 A,35 x,36 0 1,38 o 1 p,40 x,42 0 2,45 x,46 0 1 q,48 l 3 A,51 x,52 0 1,54 o 1 p,56 x,57 0 1,58 5 1,59 x,60 b 1,61 o 1,62 <0 2' },
-  after: { 3: '0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 5 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q' },
-  bounce: { 1: '2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q', 3: '1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q' }
+  chic: {
+    6: '0 0 2 A,3 o 1,6 0 1,8 5 2 A,13 b 1,16 0 2 A,19 o 1,22 0 1,24 3 2 A,30 o 1,32 0 2 A,35 o 1,38 0 1,40 5 2 A,45 b 1,48 0 2 A,51 o 1,54 0 1,56 5 1 A,58 b 1,59 o 1,60 x,61 5 1,62 4 1,63 <0 1'
+  },
+  funk: {
+    2: '0 l 1 A,1 o 1 p,4 o 1 p,9 o 1 p,12 o 1 p,16 l 1 A,17 o 1 p,20 o 1 p,25 o 1 p,30 3 1,32 l 1 A,33 o 1 p,36 o 1 p,41 o 1 p,44 o 1 p,48 l 1 A,49 o 1 p,52 o 1 p,56 l 1 A,57 o 1 p,58 x,59 5 1,60 o 1 p,61 b 1,62 5 1,63 <0 1'
+  },
+  italo: {
+    0: '0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1'
+  },
+  one: {
+    2: '0 l 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 l 2 A,18 o 1,22 o 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1'
+  },
+  moog: {
+    0: '0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 4 2 A,26 5 2,28 b 2,30 o 2 /'
+  },
+  offbeat: {
+    11: '2 o 2 A,6 o 2,10 0 2,14 o 2,18 o 2 A,22 o 2,26 5 2,30 o 2,34 o 2 A,38 o 2,42 0 2,46 o 2,50 o 2 A,54 b 2,58 5 2,62 o 2'
+  },
+  dub: {
+    4: '0 0 4 A,4 x,6 0 1 q,8 o 2 p,11 x,12 0 2,14 x,16 0 4 A,20 x,22 0 1 q,24 5 2,27 x,28 b 2,30 x,32 0 4 A,36 x,38 0 1 q,40 o 2 p,43 x,44 0 2,46 x,48 0 4 A,52 x,54 0 1 q,56 o 1 p,57 x,58 5 1,60 b 1,61 x,62 <0 2',
+    5: '0 l 3 A,3 x,4 0 1,6 o 1 p,8 x,10 0 2,13 x,14 0 1 q,16 l 3 A,19 x,20 0 1,22 o 1 p,24 x,26 5 2,29 x,30 b 1 q,32 l 3 A,35 x,36 0 1,38 o 1 p,40 x,42 0 2,45 x,46 0 1 q,48 l 3 A,51 x,52 0 1,54 o 1 p,56 x,57 0 1,58 5 1,59 x,60 b 1,61 o 1,62 <0 2'
+  },
+  after: {
+    3: '0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 5 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q'
+  },
+  bounce: {
+    1: '2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q',
+    3: '1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q'
+  }
 };
 /* the polite v1.754 italo line (BASS_LIB.italo[0] before v1.769 put the bite back):
    the italo-bite item swaps it into TN3_OLD.italo at setup, so its OLD LINE side
@@ -528,6 +602,11 @@ const TN_SIDE = {
   strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER'),
   percw: v => (v ? 'CORPUS WEIGHTS' : 'OLD DEAL'),
   strw: v => (v ? 'CORPUS WEIGHTS' : 'OLD WEIGHTS'),
+  crest: v => (v ? 'REST BARS' : 'OLD FLOW'),
+  cperc: v => (v ? 'THINNED' : 'OLD DENSITY'),
+  cworlds: v => (v ? 'WORLD SHAPES' : 'FLAT DEAL'),
+  cstr: v => (v ? 'PADS DOWN' : 'OLD STRINGS'),
+  cappr: v => (v ? 'MORE APPROACHES' : 'OLD RATE'),
   prog: v => ({ stay: 'ONE CHORD', osc: 'OSCILLATE', rot: 'ROTATION' })[v],
   voice: v => ({ plain: 'PLAIN', sus2: 'SUS2', rich: 'RICH' })[v],
   lines: v => (v ? 'OLD LINE' : 'NEW LINE'),
@@ -600,6 +679,11 @@ function tnResetAB() {
   STR_OLD = false;
   PERCW_OFF = false;
   STRW_OFF = false;
+  REST_OFF = false;
+  PTHIN_OFF = false;
+  GTRW_OFF = false;
+  STR_PAD_OFF = false;
+  APPR_RATE_OLD = false;
   BRASS_OLD = false;
   brassApply(false);
   APPR_OFF = false;
@@ -724,12 +808,25 @@ function tnSetup(x) {
   if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'percw') PERCW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strw') STRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'shadow') SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* GEN.lead reads it during the deal: materialise or not */
+  if (x.kind === 'crest') REST_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'cperc') PTHIN_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'cworlds') {
+    WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+    GTRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  }
+  if (x.kind === 'shadow')
+    SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* GEN.lead reads it during the deal: materialise or not */
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
     '|' +
-    (['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow'].includes(x.kind) ? (TN && TN.side ? TN.side : 0) : '') +
+    (['wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'crest', 'cperc', 'cworlds'].includes(
+      x.kind
+    )
+      ? TN && TN.side
+        ? TN.side
+        : 0
+      : '') +
     (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
   const cached = x.kind !== 'levels' && x.kind !== 'fills21' && TN_CACHE[cacheKey];
   if (cached) {
@@ -769,6 +866,13 @@ function tnSetup(x) {
           if (touched) break;
           revDeal(x.seed + k * 999, PACK_BY[x.pack]);
         }
+      /* v1.778: a voice item's RICH side hands the voicing back to the dealt keys card —
+         if that card's own colour is triad, both sides sound plain and the question is a
+         dud. The corpus-fix keys pick made seed 4113 deal a triad card; re-deal (the
+         sparse-hook remedy, bounded) until the card carries a real colour. */
+      if (x.kind === 'voice')
+        for (let k = 1; k < 6 && ((S.players.keys.spec || {}).col || 'nine') === 'triad'; k++)
+          revDeal(x.seed + k * 999, PACK_BY[x.pack]);
     } finally {
       [bandTip, sgtHint, theoryBite] = _tips;
     }
@@ -856,8 +960,16 @@ function tnSetup(x) {
      bed below mutes everything but drums+bass+hook */
   if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') tnHookfitBuild(x);
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
-  if (x.kind === 'strw') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
-  if (x.kind === 'solens') revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.kind === 'strw')
+    revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.kind === 'solens')
+    revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.kind === 'cperc') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
+  if (x.kind === 'cworlds')
+    revKeepOnly(['drums', 'bass', 'chank']); /* the judged parts forward: bass and chank over drums */
+  if (x.kind === 'cstr')
+    revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.kind === 'cappr') revKeepOnly(['drums', 'bass']); /* the judged part isolated: bass walks over drums only */
   if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit')
     revKeepOnly(['drums', 'bass', 'lead']); /* the hook judged against its bass: drums + bass + hook only */
   if (x.bed) revKeepOnly(x.bed); /* an item may name its own isolated bed (the cf2 re-asks, cabasa-b) */
@@ -865,7 +977,8 @@ function tnSetup(x) {
   if (x.kind === 'levels' || x.kind === 'fills21') {
     /* the level section plays in the song, on this item's dealt groove */
     LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: lvlPlan reads it */
-    if (x.kind === 'fills21') FILLACC_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: packPlan reads it */
+    if (x.kind === 'fills21')
+      FILLACC_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: packPlan reads it */
     S.mode = 'track';
     try {
       buildBlocks();
@@ -887,7 +1000,8 @@ function tnSetup(x) {
     revKeepOnly(['drums', 'bass', 'lead']);
     setSnd('lead', x.snd);
   }
-  if (x.kind === 'shadow') revKeepOnly(['drums', 'bass', 'lead']); /* the shadow is judged against its bass: drums + bass + hook only */
+  if (x.kind === 'shadow')
+    revKeepOnly(['drums', 'bass', 'lead']); /* the shadow is judged against its bass: drums + bass + hook only */
   if (x.kind === 'solens') {
     /* the solina pinned and the starting side's depth set before anything plays:
        strP() reads SOLENS_OLD when applySounds posts the ensemble depth */
@@ -901,10 +1015,27 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'wgate' || x.kind === 'ffloor' || x.kind === 'str' || x.kind === 'strdeal' || x.kind === 'percw' || x.kind === 'strw' || x.kind === 'shadow') {
+  if (
+    x.kind === 'wgate' ||
+    x.kind === 'ffloor' ||
+    x.kind === 'str' ||
+    x.kind === 'strdeal' ||
+    x.kind === 'percw' ||
+    x.kind === 'strw' ||
+    x.kind === 'shadow' ||
+    x.kind === 'crest' ||
+    x.kind === 'cperc' ||
+    x.kind === 'cworlds'
+  ) {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
+  } else if (x.kind === 'cstr') {
+    /* the strings register and pad lengths are read live in playStr/strNotes, so the side switches on the playing groove */
+    STR_PAD_OFF = !v;
+  } else if (x.kind === 'cappr') {
+    /* bassApproachTakes reads the rate flag live at every bar end, so the rate switches on the playing groove */
+    APPR_RATE_OLD = !v;
   } else if (x.kind === 'cabasa') {
     /* renderPerc reads CB_BODY_OLD when the cabasa kit is built: drop the cached
        kit so the next hit renders the side's shaker bands */
@@ -983,7 +1114,21 @@ function tnPlay(x, side) {
     REV.playing === x.id &&
     TN.cur &&
     TN.cur.id === x.id &&
-    !['levels', 'wgate', 'ffloor', 'arp', 'str', 'strdeal', 'percw', 'strw', 'shadow', 'fills21'].includes(x.kind);
+    ![
+      'levels',
+      'wgate',
+      'ffloor',
+      'arp',
+      'str',
+      'strdeal',
+      'percw',
+      'strw',
+      'shadow',
+      'fills21',
+      'crest',
+      'cperc',
+      'cworlds'
+    ].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
     try {

@@ -134,7 +134,7 @@ function shadowMat() {
     k = (H && H.shadow) || 1;
   const BP = patFor('bass'),
     DP = patFor('drums');
-  let cur = null, /* the bass note sounding: { m, abs, len, glow } */
+  let cur = null /* the bass note sounding: { m, abs, len, glow } */,
     harm = null,
     callQ = null,
     lastM = null,
@@ -179,7 +179,8 @@ function shadowMat() {
       ci = nci;
       nci = slotAt(bar + 2);
     }
-    const slot = ci === slotAt(bar) || (typeof splitBar === 'function' && splitBar(bar % 4) && bs >= 8) ? slotIx(bar, bs) : null,
+    const slot =
+        ci === slotAt(bar) || (typeof splitBar === 'function' && splitBar(bar % 4) && bs >= 8) ? slotIx(bar, bs) : null,
       nslot = slotIx(bar + 1, 0),
       e = BP[s];
     /* bassApproach's step-14 takeover (PLAY.bass calls it before BASS_NOW and the
@@ -240,7 +241,10 @@ function shadowMat() {
           for (let q = base + 2; q <= base + 9; q++) if (tones.includes(pc(q))) c.push(q);
           if (c.length) {
             const want = harm && s - harm.abs < 32 ? harm.m : base + 3.5;
-            c.sort((a, b2) => Math.abs(a - want) - Math.abs(b2 - want) || Math.abs(a - base - 3.5) - Math.abs(b2 - base - 3.5));
+            c.sort(
+              (a, b2) =>
+                Math.abs(a - want) - Math.abs(b2 - want) || Math.abs(a - base - 3.5) - Math.abs(b2 - base - 3.5)
+            );
             m = c[0];
           }
         }
@@ -403,7 +407,9 @@ function bassCardPat(H) {
     /* v1.513 card audit: bass-generated hooks inherited bassline leaps; smooth the contour to at most
        3 chord tones from the previous hook note, so the shadow sings instead of jumping with the bass */
     if (!e) return e;
-    const prev = A.slice(0, i).reverse().find(q => q);
+    const prev = A.slice(0, i)
+      .reverse()
+      .find(q => q);
     if (prev && Math.abs(e.c - prev.c) > 3) e = { c: Math.max(0, Math.min(7, prev.c + (e.c > prev.c ? 3 : -3))) };
     return e;
   });
@@ -471,14 +477,20 @@ function dealNotes(p, pat, cand) {
   try {
     for (let s = 0; s < 64; s++) {
       const e = pat[s % pat.length];
-      if (!e) { out.push([]); continue; }
+      if (!e) {
+        out.push([]);
+        continue;
+      }
       const ci = slots[Math.floor(s / 16) % slots.length] ?? 0;
       let n = [];
       try {
         if (p === 'keys') n = keysChord(ci, 60);
         else if (p === 'chank') {
           if (e.k === 'R' || e.k === 'r') n = gtrVoicing(ci); /* v1.721 the real shape */
-          else if (e.ln != null) { const v = chordNotes(ci, 64); n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)]; }
+          else if (e.ln != null) {
+            const v = chordNotes(ci, 64);
+            n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)];
+          }
         } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
         else if (p === 'hstr') {
           if (e.t === 'line') n = [hsPitch(e, ci, ci)];
@@ -486,14 +498,22 @@ function dealNotes(p, pat, cand) {
           else if (e.t) {
             const lift = S.strLift;
             S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
-            try { n = strLane(strNotes(ci, kn('hstr', 'width', 0.3))); } finally { S.strLift = lift; }
+            try {
+              n = strLane(strNotes(ci, kn('hstr', 'width', 0.3)));
+            } finally {
+              S.strLift = lift;
+            }
           }
         } else if (p === 'bass') {
           const nci = slots[(Math.floor(s / 16) + 1) % slots.length] ?? ci,
             push = e.nx || (s % 16 === 15 && ['0', 'o', 'l'].includes(e.tone)),
             cc = push ? nci : ci;
           let m;
-          if (e.ap != null) m = bassRoot(push || s % 16 >= 12 ? nci : ci) + bassOff(e.ap, push || s % 16 >= 12 ? nci : ci) + (e.dir || -1);
+          if (e.ap != null)
+            m =
+              bassRoot(push || s % 16 >= 12 ? nci : ci) +
+              bassOff(e.ap, push || s % 16 >= 12 ? nci : ci) +
+              (e.dir || -1);
           else if (e.ln) m = nci !== ci ? bassRoot(nci) - 1 : bassRoot(ci) + 11;
           else if (e.lnTo != null) m = bassRoot(ci) - 1;
           else if (e.tone != null) m = bassRoot(cc) + bassOff(e.tone, cc);
@@ -502,7 +522,9 @@ function dealNotes(p, pat, cand) {
             m += slashDelta(cc, slotIx(Math.floor(s / 16) + (push ? 1 : 0), s % 16));
           n = [m + 12 * kn('bass', 'oct', 0)];
         }
-      } catch (err) { n = []; }
+      } catch (err) {
+        n = [];
+      }
       out.push(n.filter(m => Number.isFinite(m)));
     }
   } finally {
@@ -542,29 +564,124 @@ const dealSounding = (notes, pat) => {
    title, and the explicit tables carry the intended tags, so curation scores as written. */
 /* the three hook-cull lists, shared: soft (26) and mid (69) are disjoint, hard is both plus the extras */
 const HOOK_CULL_SOFT = [
-  'FRENCH CHOP', 'BRASS FALL', 'DUB STAB', 'ORGAN STABS', 'PARTY HITS', 'HORN SHOTS', 'GRIT LINE', 'SKIP RIFF',
-  'BELL ARP', 'SOARING LINE', 'GLIDE LINE', 'BRASS LINE', 'TALK BACK', 'GAP FILLER', 'SHOUT BACK', 'STRING THEME',
-  'SUNNY TUNE', 'NIGHT MELODY', 'ITALO MELODY', 'OCTAVE LICK', 'BLUES GRACE', 'GLISS DROP', 'SEVENTH SWING',
-  'LONG RISE', 'SLOW SIGH', 'QUESTION ANSWER'
+  'FRENCH CHOP',
+  'BRASS FALL',
+  'DUB STAB',
+  'ORGAN STABS',
+  'PARTY HITS',
+  'HORN SHOTS',
+  'GRIT LINE',
+  'SKIP RIFF',
+  'BELL ARP',
+  'SOARING LINE',
+  'GLIDE LINE',
+  'BRASS LINE',
+  'TALK BACK',
+  'GAP FILLER',
+  'SHOUT BACK',
+  'STRING THEME',
+  'SUNNY TUNE',
+  'NIGHT MELODY',
+  'ITALO MELODY',
+  'OCTAVE LICK',
+  'BLUES GRACE',
+  'GLISS DROP',
+  'SEVENTH SWING',
+  'LONG RISE',
+  'SLOW SIGH',
+  'QUESTION ANSWER'
 ];
 
 const HOOK_CULL_MID = [
-  'SUNDAY BEST', 'STARLIGHT', 'ONE-TWO ANSWER', 'SLOW SIGNAL', 'PUSHED THIRDS', 'DOTTED SPACE', 'WHISTLE TUNE',
-  'CHOP IT', 'OCTAVE HICCUP', 'STAMMER', 'GLASS RAIN', 'ROLL AND HOLD', 'BASS SHADOW', 'ONE NOTE PUSH', 'MOTIF TWO',
-  'MOTIF THREE', 'AND OF FOUR', 'PUSH RIFF', 'PUSHED STAB', 'IN THE GAPS', 'TRESILLO', 'OCTAVE PICKUP', 'SEQUENCE',
-  'ANTICIPATED ONE', 'OCTAVE ANSWER', 'BASS TWINKLE', 'BASS ECHO', 'PHILLY LINE', 'MIRROR BALL', 'VELVET ROPE',
-  'SATIN STAIRS', 'CHAMPAGNE$', 'LAST DANCE', 'WARM RIFF', 'BRASS SWELL', 'SLOW RIDE', 'BASS HARMONY', 'FILTER LOOP',
-  'MEMORY PIANO', 'FRENCH TOUCH', 'CLUB STAIRS', 'DISCO FILTER', 'LOFT', 'SALS', 'MUTANT', 'NIGHT BUS', 'VELVET',
-  'CHAMPAGNE', 'DISCO STAIRS', 'STRING ANSWER', 'BASS CALL BACK', 'HOUSE MEMORY', 'CLUB ANSWER', 'PHILLY',
-  'UNDERGROUND', 'MIRROR ANSWER', 'SATIN ANSWER', 'GROOVE ANSWER', 'HOOK STAIRS', 'SING BACK', 'CALL HOME',
-  'DISCO ANSWER', 'NIGHT ANSWER', 'NIGHT LINE', 'DISCO LINE', 'STRING LINE', 'HOUSE LINE', 'FRENCH LINE',
+  'SUNDAY BEST',
+  'STARLIGHT',
+  'ONE-TWO ANSWER',
+  'SLOW SIGNAL',
+  'PUSHED THIRDS',
+  'DOTTED SPACE',
+  'WHISTLE TUNE',
+  'CHOP IT',
+  'OCTAVE HICCUP',
+  'STAMMER',
+  'GLASS RAIN',
+  'ROLL AND HOLD',
+  'BASS SHADOW',
+  'ONE NOTE PUSH',
+  'MOTIF TWO',
+  'MOTIF THREE',
+  'AND OF FOUR',
+  'PUSH RIFF',
+  'PUSHED STAB',
+  'IN THE GAPS',
+  'TRESILLO',
+  'OCTAVE PICKUP',
+  'SEQUENCE',
+  'ANTICIPATED ONE',
+  'OCTAVE ANSWER',
+  'BASS TWINKLE',
+  'BASS ECHO',
+  'PHILLY LINE',
+  'MIRROR BALL',
+  'VELVET ROPE',
+  'SATIN STAIRS',
+  'CHAMPAGNE$',
+  'LAST DANCE',
+  'WARM RIFF',
+  'BRASS SWELL',
+  'SLOW RIDE',
+  'BASS HARMONY',
+  'FILTER LOOP',
+  'MEMORY PIANO',
+  'FRENCH TOUCH',
+  'CLUB STAIRS',
+  'DISCO FILTER',
+  'LOFT',
+  'SALS',
+  'MUTANT',
+  'NIGHT BUS',
+  'VELVET',
+  'CHAMPAGNE',
+  'DISCO STAIRS',
+  'STRING ANSWER',
+  'BASS CALL BACK',
+  'HOUSE MEMORY',
+  'CLUB ANSWER',
+  'PHILLY',
+  'UNDERGROUND',
+  'MIRROR ANSWER',
+  'SATIN ANSWER',
+  'GROOVE ANSWER',
+  'HOOK STAIRS',
+  'SING BACK',
+  'CALL HOME',
+  'DISCO ANSWER',
+  'NIGHT ANSWER',
+  'NIGHT LINE',
+  'DISCO LINE',
+  'STRING LINE',
+  'HOUSE LINE',
+  'FRENCH LINE',
   'CLUB LINE'
 ];
 
 const HOOK_CULL_EXTRA = [
-  'ONE-TWO', 'ANTICIPATED', 'PUSHED HITS', 'FUNK RIFF', 'BASS ANSWER', 'SPACE LEAD', 'HEY CALL', 'DISCO HOOK',
-  'PUSH STAB', 'BLEEP PAIRS', 'AFTER THE BEAT', 'THREE-NOTE', 'MONTUNO', 'ONE NOTE GALLOP', 'MOTIF ONE',
-  'ANTICIPATE$', 'UPSTAIRS'
+  'ONE-TWO',
+  'ANTICIPATED',
+  'PUSHED HITS',
+  'FUNK RIFF',
+  'BASS ANSWER',
+  'SPACE LEAD',
+  'HEY CALL',
+  'DISCO HOOK',
+  'PUSH STAB',
+  'BLEEP PAIRS',
+  'AFTER THE BEAT',
+  'THREE-NOTE',
+  'MONTUNO',
+  'ONE NOTE GALLOP',
+  'MOTIF ONE',
+  'ANTICIPATE$',
+  'UPSTAIRS'
 ];
 const rxOf = list => new RegExp(list.join('|'));
 const TAG_RULES = [
@@ -578,11 +695,19 @@ const TAG_RULES = [
   ['keys-pad', 'title', /CHOIR|PAD/],
   ['gtr-ring', 'title', /RING|LAZY|THIRDS|POPS/],
   ['bass-sparse', 'title', /ONE|PUMP|HOLD/],
-  ['hook-cull-hard', 'title', rxOf([...HOOK_CULL_SOFT.filter(x => x !== 'GAP FILLER'), ...HOOK_CULL_MID, ...HOOK_CULL_EXTRA])],
+  [
+    'hook-cull-hard',
+    'title',
+    rxOf([...HOOK_CULL_SOFT.filter(x => x !== 'GAP FILLER'), ...HOOK_CULL_MID, ...HOOK_CULL_EXTRA])
+  ],
   ['hook-cull', 'title', rxOf(HOOK_CULL_MID)],
   ['hook-winner', 'title', /GOSPEL ROLLS|ITALO TRIPLETS|GAP CHOP|MOTIF FOUR|REPEAT AND LEAP|HIGH SHADOW/],
   ['hook-cull-soft', 'title', rxOf(HOOK_CULL_SOFT)],
-  ['hook-arp-win', 'title', /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/],
+  [
+    'hook-arp-win',
+    'title',
+    /SLAP POPS|SPACE ARP|BROKEN ARP|DOWN ARP|PULSE ARP|TWO NOTE|FUNKY MELODY|GOSPEL FILL|ROLLED CHORDS/
+  ],
   ['hook-space-arp', 'title', /SPACE ARP/],
   ['bass-tight-funk', 'title', /TIGHT FUNK/],
   ['hook-written', 'title', /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/],
@@ -663,12 +788,15 @@ function fitScore(c, pat) {
      to thin out falls on keys and strings, who make room for it */
   /* v1.513 card audit: ARP-role hooks are comping (up to 16 notes/bar), not melody; they count in the budget */
   const arpHook = c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP';
-  if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 20) x -= 0.1 * (total - 20); /* v1.529 Wim: grooves try to do too much at once; budget 24->20 */
+  if ((c.p !== 'lead' || arpHook) && c.p !== 'chank' && total > 20)
+    x -= 0.1 * (total - 20); /* v1.529 Wim: grooves try to do too much at once; budget 24->20 */
   /* v1.619 Wim: chord stabs stay when guitar plays */
   if (total < 13 && mine < 4 && c.p !== 'lead') x -= 0.05 * (4 - mine); /* hook space: sparse is not a fault */
   /* v1.505 PER-PART CEILINGS: the budget capped the total, not a part going wild (bass >9/bar in 8 of 50 grooves,
      keys >10 in 5, strings >10 in 3). The chank is exempt, dense by purpose. */
-  const ceil = { bass: 11, keys: 8, hstr: 10, perc: 14 }[c.p]; /* v1.533 perc restraint: hats/shaker carry, congas answer */
+  const ceil = { bass: 11, keys: 8, hstr: 10, perc: 14 }[
+    c.p
+  ]; /* v1.533 perc restraint: hats/shaker carry, congas answer */
   if (ceil && mine > ceil) x -= 0.06 * (mine - ceil);
   /* v1.527 DEALER REWEIGHTED ON WIM'S 50 GROOVE RATINGS (mean 2.72, no 5-star dealt groove):
      bass density +0.26, hook-in-bass-gaps +0.24, keys density -0.14, clash ~0, stepwise -0.22, variation -0.24.
@@ -679,13 +807,16 @@ function fitScore(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += hasTag(c, 'str-classic') ? (STR_OLD ? 0.55 : 0.2) : 0; /* v1.534 strings still not good; v1.762 the classic boost is cut to 0.2 (STR_OLD keeps 0.55 for TODAY): at 0.55 the big swells crowded out every line the corpus says the worlds actually play */
+    x += hasTag(c, 'str-classic')
+      ? STR_OLD
+        ? 0.55
+        : 0.2
+      : 0; /* v1.534 strings still not good; v1.762 the classic boost is cut to 0.2 (STR_OLD keeps 0.55 for TODAY): at 0.55 the big swells crowded out every line the corpus says the worlds actually play */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
-  if (c.p === 'bass') x += hasTag(c, 'bass-melodic') ? 0.3 : 0 /* sequencer bass stays (Wim) */;
-  if (c.p === 'chank')
-    x += hasTag(c, 'gtr-scratch') ? -0.2 : 0;
+  if (c.p === 'bass') x += hasTag(c, 'bass-melodic') ? 0.3 : 0; /* sequencer bass stays (Wim) */
+  if (c.p === 'chank') x += hasTag(c, 'gtr-scratch') ? -0.2 : 0;
   /* v1.533 SHARED RHYTHM MOTIF: the band lands together on the and-of-2 / and-of-4 figure */
   if (['keys', 'chank', 'lead'].includes(c.p)) {
     const fig = new Set([6, 14, 22, 30, 38, 46, 54, 62]),
@@ -693,7 +824,14 @@ function fitScore(c, pat) {
     if (my.length) x += 0.25 * (my.filter(s => fig.has(s)).length / my.length);
   }
   if (c.p === 'lead' && c.f && hookOf(c.f)) {
-    x += hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE' ? 0.3 : hookOf(c.f).r === 'CALL' ? -0.25 : hookOf(c.f).r === 'RIFF' ? -0.2 : 0 /* v1.550 RIFF waits */;
+    x +=
+      hookOf(c.f).r === 'MELODY' || hookOf(c.f).r === 'LINE'
+        ? 0.3
+        : hookOf(c.f).r === 'CALL'
+          ? -0.25
+          : hookOf(c.f).r === 'RIFF'
+            ? -0.2
+            : 0; /* v1.550 RIFF waits */
     /* v1.548 Wim: hook sound aligned with its pattern. Short-envelope sounds (stab/pluck) play
        stab/call/arp patterns; sustaining sounds (pad/lead/brass) play melody/line. Mismatch waits. */
     try {
@@ -707,7 +845,9 @@ function fitScore(c, pat) {
         if (short && ['MELODY', 'LINE'].includes(role)) x -= 0.3;
         if (long && ['CALL', 'ARP'].includes(role)) x -= 0.3;
       }
-    } catch (e) { quiet(e); }
+    } catch (e) {
+      quiet(e);
+    }
   }
   /* v1.505 HOOK INTERLOCK, batch 2: the density reward is gone (records play 2.26
      notes/bar with rest bars; busy is not better).
@@ -757,16 +897,28 @@ function fitScore(c, pat) {
       for (let s = 0; s < 64; s++)
         for (const m of mineS[s]) {
           sounding++;
-          if (othersS.some(by => by[s].some(o => (Math.abs(m - o) % 12 === 1 || Math.abs(m - o) % 12 === 11) && Math.abs(m - o) <= 13))) bad++;
+          if (
+            othersS.some(by =>
+              by[s].some(o => (Math.abs(m - o) % 12 === 1 || Math.abs(m - o) % 12 === 11) && Math.abs(m - o) <= 13)
+            )
+          )
+            bad++;
         }
       if (sounding) x -= (c.p === 'lead' ? 3 : 1.5) * (bad / sounding);
-    } catch (e) { quiet(e); }
+    } catch (e) {
+      quiet(e);
+    }
     /* single-note parts also answer to the chord itself */
     if (c.p === 'lead' || c.p === 'hstr') {
       const slots = S.slots && S.slots.length ? S.slots : [0];
       let bad = 0,
         nn = 0;
-      mineN.forEach((ns, s) => ns.forEach(m => { nn++; if (rubsOn(m, slots[Math.floor(s / 16) % slots.length] ?? 0)) bad++; }));
+      mineN.forEach((ns, s) =>
+        ns.forEach(m => {
+          nn++;
+          if (rubsOn(m, slots[Math.floor(s / 16) % slots.length] ?? 0)) bad++;
+        })
+      );
       if (nn) x -= 1.5 * (bad / nn);
     }
   }
@@ -780,7 +932,8 @@ function fitScore(c, pat) {
          (v1.527 ratings: stepwise correlated -0.22 with stars; leaps have character) */
       const range = Math.max(...notes) - Math.min(...notes);
       if (range > 14) x -= 0.03 * (range - 14); /* a hook you can hum stays in a singable range */
-      if (typeof rubsOn === 'function' && !rubsOn(notes[notes.length - 1], (S.slots || [0])[3] || 0)) x += 0.15; /* phrase ends clear of a rub */
+      if (typeof rubsOn === 'function' && !rubsOn(notes[notes.length - 1], (S.slots || [0])[3] || 0))
+        x += 0.15; /* phrase ends clear of a rub */
       const b1 = seq.slice(0, 16).filter(m => m != null),
         b2 = seq.slice(16, 32).filter(m => m != null);
       if (b1.length && b2.length) {
@@ -903,7 +1056,10 @@ function pickPersonal(c) {
   let x = L ? 0.04 * Math.min(3, L[c.title] || 0) + 0.03 * Math.min(3, L['snd:' + c.snd] || 0) : 0;
   try {
     const R = JSON.parse(localStorage.getItem('dd_review') || '{}'),
-      slug = String(c.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      slug = String(c.title)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, ''),
       rs = (R['sound:' + c.p + ':' + c.snd] || {}).stars,
       rp = (R['pattern:' + c.p + ':' + slug] || {}).stars;
     if (rs) x += (rs - 3) * 0.05;
@@ -916,11 +1072,35 @@ function pickPersonal(c) {
 /* v1.535 curation by ear, one table: pickBonus reads it as a nudge for scored cards, the insertion floor
    (dealInsert) reads it as a hard demotion for cards that bypass the ranking */
 const DEAL_CUR = {
-  lead: { tapekeys: -0.4, fmsax: -0.35, warmsax: -0.35, polystab: -0.35, minilead: -0.35, italosq: -0.35, warmbrass: 0.35, housepiano: 0.35 },
+  lead: {
+    tapekeys: -0.4,
+    fmsax: -0.35,
+    warmsax: -0.35,
+    polystab: -0.35,
+    minilead: -0.35,
+    italosq: -0.35,
+    warmbrass: 0.35,
+    housepiano: 0.35
+  },
   hstr: { juno: -0.4, polysix: -0.35, solina: -0.3, pstr: 0.3, harp: 0.3 },
   bass: { moog: -0.35, round: 0.3, sub: 0.3 },
   chank: { wah: -0.3, env: -0.3, phase: 0.3 },
   keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
+};
+/* v1.778 CORPUS FIX (TODAY, reset by tnResetAB): true = the pre-batch hook rest deal
+   (one card in three rests one bar). REST_P: the per-world chances of resting a first,
+   second and third bar of a dealt hook — expectations tuned to each sound world's record
+   share of hook rest bars (live 45%, boogie 52%, italo 34%, cosmic 52%, french 55%,
+   ny 50% of bars; the corpus medians include song-form bars, so the stamp aims a little
+   under them). Never set outside the TODAY sheet. */
+let REST_OFF = false;
+const REST_P = {
+  live: [0.88, 0.62, 0.45],
+  boogie: [0.92, 0.7, 0.5],
+  italo: [0.78, 0.42, 0.18],
+  cosmic: [0.92, 0.7, 0.5],
+  french: [0.95, 0.8, 0.55],
+  ny: [0.92, 0.7, 0.5]
 };
 function pickBonus(c) {
   let x = 0; /* v1.719 the code's own curation only; your picks and stars are pickPersonal */
@@ -939,7 +1119,10 @@ function pickBonus(c) {
      The bass style fact is likewise paid once, in fitScore (bass-melodic +0.3): the flat
      +0.25 for every bass, +0.15 bass-rhythm and +0.45 bass-written that stood here stacked
      to +1.15 for the single fact "written melodic bass style". Total effective now: +0.3. */
-  if (c.p === 'hstr' && hasTag(c, 'str-counter')) x -= STR_OLD ? 0.8 : 0.25; /* v1.762 -0.8 -> -0.25: counter-lines are real corpus behaviour in philly/munich, and the -0.8 fought the countermel insertion below (it had to clear a floor its own tag had lowered). A mild wait stays (v1.570: counter cards rated low). STR_OLD keeps -0.8 for TODAY */
+  if (c.p === 'hstr' && hasTag(c, 'str-counter'))
+    x -= STR_OLD
+      ? 0.8
+      : 0.25; /* v1.762 -0.8 -> -0.25: counter-lines are real corpus behaviour in philly/munich, and the -0.8 fought the countermel insertion below (it had to clear a floor its own tag had lowered). A mild wait stays (v1.570: counter cards rated low). STR_OLD keeps -0.8 for TODAY */
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
   if (c.p === 'keys' && hasTag(c, 'keys-piano')) x += 0.3;
   /* v1.586 wild funky keyboard progression cards deal first */
@@ -977,6 +1160,29 @@ function pickBonus(c) {
   } catch (e) {
     quiet(e);
   }
+  /* v1.778 CORPUS FIX: hook grid lock. On the records 69-99% of hook onsets sit on the
+     beat/offbeat 8th grid in every world; the app's hooks live on inner 16ths (measured
+     57-89% on-grid once the render's phase is aligned, still 15-20 points under in philly,
+     munich, garage and rink). A mild dealer bias toward grid-locked cards — a nudge in the
+     score, never a rewrite of a written hook. */
+  try {
+    if (c.p === 'lead') {
+      const pv = previewPat(c);
+      if (pv && pv.length) {
+        let on = 0,
+          ev = 0;
+        pv.forEach((e, s) => {
+          if (e) {
+            on++;
+            if (s % 2 === 0) ev++;
+          }
+        });
+        if (on >= 4) x += Math.max(-0.1, Math.min(0.3, (ev / on - 0.6) * 0.75));
+      }
+    }
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.602 v1.601 stars: SPACE ARP/JUNO PLUCK/TIGHT FUNK concentration in 2-star grooves */
   try {
     if (c.p === 'lead' && hasTag(c, 'hook-space-arp')) x -= 0.5;
@@ -986,15 +1192,18 @@ function pickBonus(c) {
     quiet(e);
   }
   /* v1.593 beam-lite in real dealer: whole-combination bonus when bass+hook+strings already present */
-  try { if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2; } catch (e) { quiet(e); }
+  try {
+    if (S.walk && S.walk.cur && S.walk.cur.bass && S.walk.cur.lead && (c.p === 'hstr' || c.p === 'keys')) x += 0.2;
+  } catch (e) {
+    quiet(e);
+  }
   /* v1.580 rewrite: written hook lines deal first */
   if (c.p === 'lead' && hasTag(c, 'hook-written')) x += 0.35;
   if (c.p === 'hstr' && hasTag(c, 'str-answer')) x += 0.15;
   /* v1.536 Wim: string patterns sound alike and should follow the progression 1-on-1.
      Line pitches already snap to the sounding chord (hsPitch); the alike-ness is concentration:
      HELD OCTAVES/SWELL/SWELL+DROP/SLOW BLOOM were 34 of 50 deals. Cap the big four, lift the rest. */
-  if (c.p === 'hstr')
-    x += hasTag(c, 'str-big-four') ? -0.25 : 0.2;
+  if (c.p === 'hstr') x += hasTag(c, 'str-big-four') ? -0.25 : 0.2;
   /* v1.537 Wim: not a lot sounded like disco house. In house worlds the genre grammar deals first:
      offbeat bass, piano/memory stabs, looped hook figures, stab strings. */
   if (S.world === 'french' || S.world === 'ny') {
@@ -1006,7 +1215,10 @@ function pickBonus(c) {
   /* v1.533 hook sound era-lock: a hook patch from the groove's era deals first */
   try {
     if (c.p === 'lead' && typeof HOOK2 !== 'undefined' && HOOK2[c.snd] && S.era)
-      x += (HOOK2[c.snd].era === 'c') === (S.era === 'disco') ? 0.45 : -0.35; /* v1.534 hook sound not fitting, twice in comments */
+      x +=
+        (HOOK2[c.snd].era === 'c') === (S.era === 'disco')
+          ? 0.45
+          : -0.35; /* v1.534 hook sound not fitting, twice in comments */
   } catch (e) {
     quiet(e);
   }
@@ -1059,7 +1271,7 @@ function dealFit(p) {
   C.sort((a, b) => b._score - a._score);
   const out = [],
     used = new Set(),
-    usedTitle = new Set(), /* v1.585 no two SAME CHORDS cards */
+    usedTitle = new Set() /* v1.585 no two SAME CHORDS cards */,
     key = c =>
       c.p === 'bass'
         ? c.f.style
@@ -1075,12 +1287,14 @@ function dealFit(p) {
       if (out.length >= 3) break;
       /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE. Batch 2 quotas
          (hook roles, perc families) hold in the first passes, then relax. */ if (
-        used.has(key(c)) || usedTitle.has(c.title) ||
+        used.has(key(c)) ||
+        usedTitle.has(c.title) ||
         (!pass && seen.includes(c.title)) ||
         (pass < 2 && !dealQuotaOk(p, out, c))
       )
         continue;
-      used.add(key(c)); usedTitle.add(c.title);
+      used.add(key(c));
+      usedTitle.add(c.title);
       out.push(c);
     }
   const wild =
@@ -1092,7 +1306,10 @@ function dealFit(p) {
   out.push(wild);
   dealQuotaFix(p, out, C);
   if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
-    const mc = dealInsert(Array.from({ length: 8 }, () => memCard()), out[out.length - 1]);
+    const mc = dealInsert(
+      Array.from({ length: 8 }, () => memCard()),
+      out[out.length - 1]
+    );
     if (mc) out[out.length - 1] = mc;
   }
   /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
@@ -1143,11 +1360,7 @@ function dealFit(p) {
   if (p === 'lead' && bg && out.length >= 4) {
     const gSlot = Math.random() < 0.5 ? 3 : 2;
     const gc = dealInsert(
-      Array.from({ length: 6 }, () =>
-        grownCard(
-          out.map(c => c.snd)
-        )
-      ),
+      Array.from({ length: 6 }, () => grownCard(out.map(c => c.snd))),
       out[gSlot]
     );
     if (gc) out[gSlot] = gc;
@@ -1157,12 +1370,15 @@ function dealFit(p) {
      Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
      rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
   /* Wim: not for the guitar (the strings only; gtrFromBass stays for later) */
-  if (p === 'hstr' && bassGroup() && out.length >= 3 && Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */) {
+  if (
+    p === 'hstr' &&
+    bassGroup() &&
+    out.length >= 3 &&
+    Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */
+  ) {
     const kind = 'hold',
       used = out.map(c => c.snd),
-      L = SOUNDS[p]
-        .map(x => x[0])
-        .filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+      L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
       W = worldNow(),
       wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
       snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
@@ -1230,7 +1446,10 @@ function dealFit(p) {
     }
   }
   /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
-  if (p === 'keys' && !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))) {
+  if (
+    p === 'keys' &&
+    !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))
+  ) {
     const c = out.find(c => c.f && !c.mem && c.f.chords);
     if (c) {
       c.f.col = rnd(['quartal', 'spread']);
@@ -1260,8 +1479,28 @@ function dealFit(p) {
        after this point can undo it. */
     for (const c of out) {
       if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
-      if (perBar(c) < 3 || Math.random() >= 0.65) continue;
-      c.f = { ...c.f, restBar: Math.random() < 0.5 ? 1 : 3 };
+      if (perBar(c) < 3) continue;
+      if (REST_OFF) {
+        /* the pre-v1.778 deal: one card in three, one bar (2 or 4) */
+        if (Math.random() >= 0.65) continue;
+        c.f = { ...c.f, restBar: Math.random() < 0.5 ? 1 : 3 };
+      } else {
+        /* v1.778 CORPUS FIX: hook rest bars were the single biggest gap in the app — 3-18%
+           of bars against the records' 32-78% in EVERY world (the old stamp rested one bar
+           on a third of cards = ~8%). The stamp now rests one to three bars (never bar 1:
+           a loop starts with its hook) with per-world chances whose expectation is the
+           world's record share of rest bars (REST_P below). The presence repair after
+           this loop still measures the pattern as it will play, rests included. */
+        const P = REST_P[typeof worldId === 'function' ? worldId() : null] || REST_P.live,
+          bars = [];
+        const order = Math.random() < 0.5 ? [1, 2, 3] : [2, 1, 3];
+        if (Math.random() < P[0]) bars.push(order[0]);
+        if (Math.random() < P[1]) bars.push(order[1]);
+        if (bars.length === 2 && Math.random() < 0.3) bars[1] = 3; /* sometimes the turnaround bar rests instead */
+        if (Math.random() < P[2] && bars.length >= 2 && !bars.includes(3)) bars.push(3);
+        if (!bars.length) continue;
+        c.f = { ...c.f, restBars: bars };
+      }
       if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
       delete c._pv;
       delete c._dens;
@@ -1276,7 +1515,10 @@ function dealFit(p) {
      string card always carries the flourish (the bar-8 answer), so the loop ends written, not just looped. */
   if ((p === 'lead' || p === 'hstr') && out.length && !out.some(c => c.f && c.f.runs)) {
     const c = out.find(c => c.f && !c.mem && !c.mine && !fromBass(c));
-    if (c) { c.f.runs = 1; if (!c.sub.includes('flourish')) c.sub += ' · ✨ flourish'; }
+    if (c) {
+      c.f.runs = 1;
+      if (!c.sub.includes('flourish')) c.sub += ' · ✨ flourish';
+    }
   }
   /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...)
      v1.744: with a pack picked it is the pack's signature (first in its pool), so twins don't share it */
@@ -1313,7 +1555,13 @@ function dealFit(p) {
     /* v1.102: the warm basses lead, but the other basses (SEQUENCER, WOBBLE, ITALO SAW, DX, ORGAN, JUNO, SLAP) get dealt too, about 1 card in 4;
        HOUSE BOUNCE keeps its own short house bass */
     /* v1.744 a pack-pool bass (munich seq, jack sub...) is identity, not a cold bass to warm up */
-    if (p === 'bass' && !WARM_BASS.includes(c.snd) && !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) && c.f.style !== 'bounce' && Math.random() < 0.55) {
+    if (
+      p === 'bass' &&
+      !WARM_BASS.includes(c.snd) &&
+      !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) &&
+      c.f.style !== 'bounce' &&
+      Math.random() < 0.55
+    ) {
       const warm = WARM_BASS.filter(x => !others.has(x));
       if (warm.length) setCardSnd(c, rnd(warm));
     }
@@ -1360,7 +1608,8 @@ function dealFit(p) {
       .forEach(c => {
         const nm = (SOUNDS.keys.find(x => x[0] === c.snd) || [0, c.snd])[1];
         c.title = 'KEEP · ' + nm;
-        if (taken.has(c.title)) c.title += ' · ' + ((c.f.tags || '').split(' · ')[0] || c.f.col || 'stabs').toUpperCase();
+        if (taken.has(c.title))
+          c.title += ' · ' + ((c.f.tags || '').split(' · ')[0] || c.f.col || 'stabs').toUpperCase();
         if (taken.has(c.title)) c.title += ' 2';
         taken.add(c.title);
       });
@@ -1409,7 +1658,7 @@ function dealFit(p) {
     /* v1.517 dealing discipline (50-loop render): ARP hooks dealt first at 10.8 notes/bar, HOLDS THE BASS in the
        worst grooves. ARP is demoted below melodic hooks for first place; unscored cards stay behind. */
     const rank = c =>
-      (c._score ?? -999) - /* v1.525 unscored truly last: scored cards can go below -1 */
+      (c._score ?? -999) /* v1.525 unscored truly last: scored cards can go below -1 */ -
       (c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP' ? 0.6 : 0) -
       /* v1.523 HIGH WHISTLE took 22% of first cards: sparse high calls score well on every term.
          A title dealt in the last deal cannot deal first again. */

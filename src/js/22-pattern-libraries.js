@@ -666,10 +666,26 @@ Object.keys(BASS_ADD).forEach(st => {
 
 /* v1.588 bass rewrite: 6 chic/funk + 6 house written lines */
 /* v1.754 bass batch: the second offbeat push line was all octaves (69%); rewritten as a root pump (root 69%, octave 13%), bar 3's octave moved to step 46 so it is not a copy of line 10 */
-BASS_LIB.chic.push('0 0 2 A,3 0 1,6 o 1,10 5 1,14 b 1,16 0 2 A,19 0 1,22 o 1,26 3 1,30 5 1,32 0 2 A,38 o 1,42 5 1,46 b 1,48 0 2 A,54 o 1,58 5 1,62 b 1,63 <0 1','0 0 2 A,6 o 1,8 5 1,14 3 1,16 0 2 A,22 o 1,24 b 1,30 5 1,32 0 2 A,38 o 1,40 3 1,46 5 1,48 0 2 A,54 b 1,58 o 1,62 5 1,63 <0 1','0 0 3 A,7 o 1,10 5 2,16 0 3 A,23 o 1,26 b 2,32 0 3 A,39 o 1,42 3 2,48 0 3 A,55 o 1,58 5 1,62 b 1,63 <0 1');
-BASS_LIB.funk.push('0 0 2 A,3 5 1,6 o 1,12 b 1,16 0 2 A,19 3 1,22 o 1,28 5 1,32 0 2 A,35 b 1,38 o 1,44 3 1,48 0 2 A,51 5 1,54 o 1,60 b 1,63 <0 1','0 0 2 A,4 o 2,10 5 1,14 o 1,16 0 2 A,20 o 2,26 b 1,30 o 1,32 0 2 A,36 o 2,42 3 1,46 o 1,48 0 2 A,52 o 2,58 5 1,62 b 1,63 <0 1','0 0 2 A,2 0 1,6 o 1,11 5 1,16 0 2 A,18 0 1,22 o 1,27 b 1,32 0 2 A,34 0 1,38 o 1,43 3 1,48 0 2 A,50 0 1,54 o 1,59 5 1,63 <0 1');
-BASS_LIB.offbeat.push('2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 o 2,46 0 2,50 0 2 A,54 5 2,58 b 2,62 0 2','2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 0 2,46 o 2,50 0 2 A,54 5 2,58 b 2,62 0 2','0 0 1 A,2 0 2,6 o 2,10 0 2,14 5 2,16 0 1 A,18 0 2,22 o 2,26 0 2,30 b 2,32 0 1 A,34 0 2,38 o 2,42 0 2,46 3 2,48 0 1 A,50 0 2,54 o 2,58 5 2,62 0 2');
-BASS_LIB.after.push('2 0 3 A,10 o 3,18 0 3 A,26 5 3,34 0 3 A,42 o 3,50 0 3 A,58 b 3','2 0 2 A,6 5 2,10 o 2,14 b 2,18 0 2 A,22 3 2,26 o 2,30 5 2,34 0 2 A,38 b 2,42 o 2,46 3 2,50 0 2 A,54 5 2,58 o 2,62 b 2','0 0 2 A,4 0 2,8 o 2,12 0 2,16 5 2 A,20 5 2,24 o 2,28 5 2,32 0 2 A,36 0 2,40 o 2,44 0 2,48 b 2 A,52 b 2,56 o 2,60 5 2');
+BASS_LIB.chic.push(
+  '0 0 2 A,3 0 1,6 o 1,10 5 1,14 b 1,16 0 2 A,19 0 1,22 o 1,26 3 1,30 5 1,32 0 2 A,38 o 1,42 5 1,46 b 1,48 0 2 A,54 o 1,58 5 1,62 b 1,63 <0 1',
+  '0 0 2 A,6 o 1,8 5 1,14 3 1,16 0 2 A,22 o 1,24 b 1,30 5 1,32 0 2 A,38 o 1,40 3 1,46 5 1,48 0 2 A,54 b 1,58 o 1,62 5 1,63 <0 1',
+  '0 0 3 A,7 o 1,10 5 2,16 0 3 A,23 o 1,26 b 2,32 0 3 A,39 o 1,42 3 2,48 0 3 A,55 o 1,58 5 1,62 b 1,63 <0 1'
+);
+BASS_LIB.funk.push(
+  '0 0 2 A,3 5 1,6 o 1,12 b 1,16 0 2 A,19 3 1,22 o 1,28 5 1,32 0 2 A,35 b 1,38 o 1,44 3 1,48 0 2 A,51 5 1,54 o 1,60 b 1,63 <0 1',
+  '0 0 2 A,4 o 2,10 5 1,14 o 1,16 0 2 A,20 o 2,26 b 1,30 o 1,32 0 2 A,36 o 2,42 3 1,46 o 1,48 0 2 A,52 o 2,58 5 1,62 b 1,63 <0 1',
+  '0 0 2 A,2 0 1,6 o 1,11 5 1,16 0 2 A,18 0 1,22 o 1,27 b 1,32 0 2 A,34 0 1,38 o 1,43 3 1,48 0 2 A,50 0 1,54 o 1,59 5 1,63 <0 1'
+);
+BASS_LIB.offbeat.push(
+  '2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 o 2,46 0 2,50 0 2 A,54 5 2,58 b 2,62 0 2',
+  '2 0 2 A,6 0 2,10 o 2,14 0 2,18 0 2 A,22 0 2,26 5 2,30 0 2,34 0 2 A,38 0 2,42 0 2,46 o 2,50 0 2 A,54 5 2,58 b 2,62 0 2',
+  '0 0 1 A,2 0 2,6 o 2,10 0 2,14 5 2,16 0 1 A,18 0 2,22 o 2,26 0 2,30 b 2,32 0 1 A,34 0 2,38 o 2,42 0 2,46 3 2,48 0 1 A,50 0 2,54 o 2,58 5 2,62 0 2'
+);
+BASS_LIB.after.push(
+  '2 0 3 A,10 o 3,18 0 3 A,26 5 3,34 0 3 A,42 o 3,50 0 3 A,58 b 3',
+  '2 0 2 A,6 5 2,10 o 2,14 b 2,18 0 2 A,22 3 2,26 o 2,30 5 2,34 0 2 A,38 b 2,42 o 2,46 3 2,50 0 2 A,54 5 2,58 o 2,62 b 2',
+  '0 0 2 A,4 0 2,8 o 2,12 0 2,16 5 2 A,20 5 2,24 o 2,28 5 2,32 0 2 A,36 0 2,40 o 2,44 0 2,48 b 2 A,52 b 2,56 o 2,60 5 2'
+);
 /* v1.754 after 3 left the list: its line was rewritten by hand with its own bar-2 answer (see BASS_LIB.after) */
 const BASS_ANSWER = { octave: [0], offbeat: [4], after: [0, 4] };
 Object.entries(BASS_ANSWER).forEach(([st, L]) =>
@@ -677,7 +693,10 @@ Object.entries(BASS_ANSWER).forEach(([st, L]) =>
     const ln = BASS_LIB[st] && BASS_LIB[st][i];
     if (!ln) return;
     const P = ln.split(','),
-      k = P.map(q => +q.trim().split(' ')[0]).reduce((b, st2, j) => (st2 >= 16 && st2 < 32 && P[j].trim().split(' ')[1] !== 'x' ? j : b), -1);
+      k = P.map(q => +q.trim().split(' ')[0]).reduce(
+        (b, st2, j) => (st2 >= 16 && st2 < 32 && P[j].trim().split(' ')[1] !== 'x' ? j : b),
+        -1
+      );
     if (k < 0) return;
     const f = P[k].trim().split(' ');
     f[1] = f[1] === '5' ? 'b' : '5';
@@ -705,16 +724,100 @@ let WGATE_OFF = false;
    so Wim can hear the rewritten basslines against the ones they replaced */
 let BASS_OLD3 = false;
 const BASS_WORLD = {
-  live: { chic: 2, funk: 2, octave: 0.25, italo: 0.2, one: 0.7, moog: 0.45, offbeat: 0.6, dub: 0.5, evolve: 0.5, after: 0.6, bounce: 0.5 },
-  boogie: { chic: 1.2, funk: 1.4, octave: 0.4, italo: 0.25, one: 1.6, moog: 0.7, offbeat: 0.8, dub: 0.7, evolve: 0.6, after: 0.9, bounce: 0.9 },
-  italo: { chic: 0.5, funk: 0.5, octave: 1.8, italo: 2.2, one: 0.7, moog: 1, offbeat: 0.5, dub: 0.4, evolve: 0.5, after: 0.5, bounce: 0.6 },
-  cosmic: { chic: 0.7, funk: 0.7, octave: 0.6, italo: 0.6, one: 0.6, moog: 2, offbeat: 0.5, dub: 1, evolve: 1.2, after: 0.5, bounce: 0.5 },
-  french: { chic: 0.8, funk: 0.8, octave: 0.35, italo: 0.3, one: 1.2, moog: 0.7, offbeat: 1.1, dub: 1.6, evolve: 1.4, after: 1.1, bounce: 1.1 },
-  ny: { chic: 0.6, funk: 0.7, octave: 0.3, italo: 0.25, one: 1.5, moog: 0.6, offbeat: 1.7, dub: 1, evolve: 0.8, after: 1.7, bounce: 1.6 }
+  live: {
+    chic: 2,
+    funk: 2,
+    octave: 0.25,
+    italo: 0.2,
+    one: 0.7,
+    moog: 0.45,
+    offbeat: 0.6,
+    dub: 0.5,
+    evolve: 0.5,
+    after: 0.6,
+    bounce: 0.5
+  },
+  boogie: {
+    chic: 1.2,
+    funk: 1.4,
+    octave: 0.4,
+    italo: 0.25,
+    one: 1.6,
+    moog: 0.7,
+    offbeat: 0.8,
+    dub: 0.7,
+    evolve: 0.6,
+    after: 0.9,
+    bounce: 0.9
+  },
+  italo: {
+    chic: 0.5,
+    funk: 0.5,
+    octave: 1.8,
+    italo: 2.2,
+    one: 0.7,
+    moog: 1,
+    offbeat: 0.5,
+    dub: 0.4,
+    evolve: 0.5,
+    after: 0.5,
+    bounce: 0.6
+  },
+  cosmic: {
+    chic: 0.7,
+    funk: 0.7,
+    octave: 0.6,
+    italo: 0.6,
+    one: 0.6,
+    moog: 2,
+    offbeat: 0.5,
+    dub: 1,
+    evolve: 1.2,
+    after: 0.5,
+    bounce: 0.5
+  },
+  french: {
+    chic: 0.8,
+    funk: 0.8,
+    octave: 0.35,
+    italo: 0.3,
+    one: 1.2,
+    moog: 0.7,
+    offbeat: 1.1,
+    dub: 1.6,
+    evolve: 1.4,
+    after: 1.1,
+    bounce: 1.1
+  },
+  ny: {
+    chic: 0.6,
+    funk: 0.7,
+    octave: 0.3,
+    italo: 0.25,
+    one: 1.5,
+    moog: 0.6,
+    offbeat: 1.7,
+    dub: 1,
+    evolve: 0.8,
+    after: 1.7,
+    bounce: 1.6
+  }
 };
 /* v1.754 each style's record octave-jump rate (main bars, jumps a bar) and every line's own rate, decoded once:
    within a style, a line that bounces over its own world's rate is dealt less, in any world */
-const BASS_JUMP_T = { chic: 0.25, funk: 0.25, octave: 0.75, italo: 4.25, one: 0.05, moog: 0.15, offbeat: 0, dub: 0, evolve: 0, after: 0, bounce: 0 },
+const BASS_JUMP_T = {
+    chic: 0.25,
+    funk: 0.25,
+    octave: 0.75,
+    italo: 4.25,
+    one: 0.05,
+    moog: 0.15,
+    offbeat: 0,
+    dub: 0,
+    evolve: 0,
+    after: 0,
+    bounce: 0
+  },
   BASS_JUMPS = {};
 function bassLineJumps(st, i) {
   const K = st + ':' + i;
@@ -733,6 +836,46 @@ function bassLineJumps(st, i) {
   }
   return BASS_JUMPS[K];
 }
+/* v1.778 CORPUS FIX: the v1.754 vote bent the STYLE weights and penalised a line for bouncing
+   over its own style's record rate, but the pooled render still landed per world wrong in both
+   directions (italo 1.46 jumps/bar against its records' 4.26, philly 1.24 against 0.01, cosmic
+   2.02 against 0.14) and bass density stayed world-flat (5.8-6.4 everywhere against record main
+   bars of 6.0-8.7, the machine worlds ~2 notes lean). The line pick now also reads the PACK's
+   own record targets — density (notes/bar) and bounce (jumps/bar) from BASS-ANALYSIS main bars,
+   tempered toward the extracted loops — as a gaussian kernel over each line's decoded density
+   and jump rate: a bias on the pick, never a ban, and WGATE_OFF (the TODAY wgate A/B) still
+   restores the plain uniform pick, so the old dealing stays reachable. */
+const BASS_PACK_T = {
+    paris: [7.4, 0.35],
+    modern: [6.6, 0.1],
+    philly: [6.6, 0.05],
+    munich: [8.2, 0.7],
+    italo: [8.3, 3.0],
+    cosmic: [7.6, 0.15],
+    garage: [5.8, 0.05],
+    jack: [7.0, 0.3],
+    rink: [6.9, 0.1],
+    sunset: [6.6, 0.2],
+    plateau: [6.9, 0.05]
+  },
+  BASS_WORLD_T = {
+    live: [6.6, 0.08],
+    boogie: [6.6, 0.12],
+    italo: [8.2, 1.6],
+    cosmic: [7.6, 0.15],
+    french: [7.4, 0.35],
+    ny: [6.2, 0.15]
+  },
+  BASS_DENS_C = {};
+/* a line's density as GEN.bass actually builds it (the italo/bounce ceiling included), cached */
+function bassLineDens(st, i) {
+  const K = st + ':' + i;
+  if (BASS_DENS_C[K] == null) {
+    const p = parseBass(BASS_LIB[st][i], 0.6, st === 'italo' || st === 'bounce' ? 9 : 0);
+    BASS_DENS_C[K] = p.filter(Boolean).length / (p.length / 16);
+  }
+  return BASS_DENS_C[K];
+}
 function bassDealLine(st) {
   const lib = BASS_LIB[st] || BASS_LIB.chic,
     skip = BASS_SKIP[st] || [],
@@ -743,10 +886,21 @@ function bassDealLine(st) {
     P = Math.random() < 0.8 && main.length ? main : ok;
   if (WGATE_OFF) return P[Math.floor(Math.random() * P.length)];
   /* v1.754 weighted pick: the excess-bounce lines of a deck come up less (weight falls with the square of the excess) */
+  const T =
+      (typeof S !== 'undefined' && S.pack && BASS_PACK_T[S.pack]) ||
+      (typeof worldId === 'function' ? BASS_WORLD_T[worldId()] : null) ||
+      null,
+    kern = (v, tgt, wdt) => Math.exp(-0.5 * Math.pow((v - tgt) / wdt, 2));
   let tw = 0;
   const W = P.map(i => {
-    const ex = Math.max(0, bassLineJumps(st, i) - (BASS_JUMP_T[st] || 0)),
-      w = 1 / (1 + ex) / (1 + ex);
+    /* the excess allowance is the style's own record rate OR the pack's target, whichever
+       is higher: a line bouncing under the WORLD's measured rate is never excess in that
+       world (with the style rate alone, the v1.754 penalty crushed exactly the bouncy
+       lines the italo target needs to favour) */
+    const ex = Math.max(0, bassLineJumps(st, i) - Math.max(BASS_JUMP_T[st] || 0, T ? T[1] : 0));
+    let w = 1 / (1 + ex) / (1 + ex);
+    if (T)
+      w *= (0.3 + 0.7 * kern(bassLineDens(st, i), T[0], 1.7)) * (0.3 + 0.7 * kern(bassLineJumps(st, i), T[1], 1.0));
     tw += w;
     return w;
   });
@@ -840,6 +994,30 @@ function keysDealL(snd) {
     four = ok.filter(i => A[i].length > 32),
     one = ok.filter(i => A[i].length <= 32),
     P = Math.random() < 0.6 && four.length ? four : one.length ? one : ok;
+  /* v1.778 CORPUS FIX: philly's records carry the richest keys in the corpus (13 notes/bar)
+     while the app under-dealt them (10.3) — in the live world the rhythm pick now leans
+     toward the denser comping rhythms (a kernel on the rhythm's own hits/bar, blended with
+     the uniform pick; every rhythm stays in the deck). Other worlds keep the plain pick. */
+  if (typeof worldId === 'function' && worldId() === 'live' && P.length > 1) {
+    const hits = i => {
+        const q = A[i];
+        let n = 0;
+        for (let s = 0; s < q.length; s++) if (q[s] && q[s] !== '.') n++;
+        return n / (q.length / 16);
+      },
+      K = P.map(i => Math.exp(-0.5 * Math.pow((hits(i) - 4.3) / 1.1, 2)));
+    let tw = 0;
+    const W = K.map(k => {
+      const w = 0.35 + 0.65 * k;
+      tw += w;
+      return w;
+    });
+    let r = Math.random() * tw;
+    for (let j = 0; j < P.length; j++) {
+      r -= W[j];
+      if (r < 0) return 3000 + P[j];
+    }
+  }
   return 3000 + P[Math.floor(Math.random() * P.length)];
 }
 /* GUITAR: two cards with air (STAB & SPACE, LATE SKANK) and two single-note lines with rests; MUTED ARP (the same 16 notes as PEDAL 16THS) and FUNK PICK (the same rhythm as OCTAVE PLUCK) are no longer dealt */
@@ -885,7 +1063,9 @@ GTR_LINES.push(
     ]
   }
 );
-const GTR_SKIP = [21, 5] /* v1.719 RING BOUNCE dropped: its high ringing colour notes sat a half step from the string pads (50-groove render) */,
+const GTR_SKIP = [
+    21, 5
+  ] /* v1.719 RING BOUNCE dropped: its high ringing colour notes sat a half step from the string pads (50-groove render) */,
   GTR_LINE_SKIP = [2],
   dealIdx = (n, skip) => {
     const ok = [];
@@ -906,7 +1086,10 @@ const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB', 'CHORD TOP', 'ROLLE
 function hookCatch(H) {
   const busy = H.r === 'ARP' || H.r === 'CHOP',
     few = H.r === 'STAB' || H.r === 'CALL' || /ONE NOTE|TWO NOTE/.test(H.n || '');
-  const ev = (H.ev || []).filter(e => e && e[0] != null).slice().sort((a, b) => a[0] - b[0]);
+  const ev = (H.ev || [])
+    .filter(e => e && e[0] != null)
+    .slice()
+    .sort((a, b) => a[0] - b[0]);
   if (ev.length < 2) return 0;
   const bell = (x, lo, hi, w) => (x >= lo && x <= hi ? 1 : Math.exp(-Math.pow((x < lo ? lo - x : x - hi) / w, 2)));
   const L = Math.max(32, Math.ceil((Math.max(...ev.map(e => e[0])) + 1) / 16) * 16),
@@ -920,7 +1103,11 @@ function hookCatch(H) {
     return i / u.size;
   };
   /* repetition (the strongest predictor of a recognizable melody): the rhythm of bar 1 comes back */
-  const rep = Math.max(nb > 1 ? jac(bars[0], bars[1]) : 0, nb > 2 ? jac(bars[0], bars[2]) : 0, nb > 3 ? jac(bars[1], bars[3]) : 0);
+  const rep = Math.max(
+    nb > 1 ? jac(bars[0], bars[1]) : 0,
+    nb > 2 ? jac(bars[0], bars[2]) : 0,
+    nb > 3 ? jac(bars[1], bars[3]) : 0
+  );
   const n = ev.length / nb;
   const slots = new Set(ev.map(e => e[0] >> 1)),
     empty = 1 - slots.size / (L / 2);
@@ -957,7 +1144,9 @@ function hookCatch(H) {
   }
   const odd = av.some(x => x >= 3) || run3 ? 1 : 0.6;
   /* a 3+3+2 (tresillo) cell or a note pushed just before the bar: the most common syncopations in pop and house */
-  const tres = bars.some(b => (b.has(0) && b.has(3) && b.has(6)) || (b.has(3) && b.has(6)) || b.has(14) || b.has(15)) ? 1 : 0.7;
+  const tres = bars.some(b => (b.has(0) && b.has(3) && b.has(6)) || (b.has(3) && b.has(6)) || b.has(14) || b.has(15))
+    ? 1
+    : 0.7;
   const pitches = new Set(d).size;
   const parts = {
     rep: bell(rep, 0.45, 0.95, 0.2),
@@ -974,7 +1163,20 @@ function hookCatch(H) {
     odd: busy || few ? 1 : odd,
     pitches: few || busy ? bell(pitches, 1, 8, 2) : bell(pitches, 2, 6, 2)
   };
-  const W = { rep: 1.5, intRep: 1, notes: 1, space: 1.2, sync: 1, tres: 0.5, range: 0.6, peak: 0.5, arch: 0.8, steps: 0.6, odd: 0.6, pitches: 0.7 };
+  const W = {
+    rep: 1.5,
+    intRep: 1,
+    notes: 1,
+    space: 1.2,
+    sync: 1,
+    tres: 0.5,
+    range: 0.6,
+    peak: 0.5,
+    arch: 0.8,
+    steps: 0.6,
+    odd: 0.6,
+    pitches: 0.7
+  };
   let sm = 0,
     w = 0;
   for (const k in parts) {

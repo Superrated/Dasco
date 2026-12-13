@@ -1,3 +1,58 @@
+/* v1.778 CORPUS FIX A/B flags (TODAY, reset by tnResetAB): true = the pre-batch behaviour
+   (perc variants unthinned to the world density, chank dealt at its library density in
+   every world). Never set outside the TODAY sheet. */
+let PTHIN_OFF = false,
+  GTRW_OFF = false;
+/* v1.778 CORPUS FIX: chank density is world-shaped on the records (paris 12/bar, cosmic 1,
+   munich 3, sunset 4) but the library dealt 11-20 everywhere. A dealt pattern over its
+   pack's target loses muted/dead strokes first, then plain single notes — ringing strokes
+   and beat strokes are the last to go, so the chank worlds keep their level (Wim's rule:
+   the chank is the signature) and the sparse worlds keep their rings. Targets are tempered
+   from the corpus medians, not equal to them: data is a guardrail, not a cage. */
+const GTR_PACK_T = {
+    paris: 12,
+    modern: 8,
+    philly: 8.5,
+    munich: 4,
+    italo: 8.5,
+    cosmic: 3,
+    garage: 12,
+    jack: 8,
+    rink: 7.5,
+    sunset: 5,
+    plateau: 12
+  },
+  GTR_WORLD_T = { live: 8.5, boogie: 8, italo: 6, cosmic: 3, french: 12, ny: 10 };
+function gtrTarget() {
+  if (typeof S !== 'undefined' && S.pack && GTR_PACK_T[S.pack]) return GTR_PACK_T[S.pack];
+  const w = typeof worldId === 'function' ? worldId() : null;
+  return w ? GTR_WORLD_T[w] || null : null;
+}
+function gtrThin(p) {
+  const T = gtrTarget();
+  if (!T) return p;
+  const bars = p.length / 16;
+  let hits = 0;
+  p.forEach(e => {
+    if (e) hits++;
+  });
+  if (hits / bars <= T) return p;
+  const rank = e => (e.k === 'm' || e.k === 'd' ? 0 : e.k === 'n' ? 1 : 2) /* R/r ring: last */,
+    srank = s => (s % 4 === 0 ? 3 : s % 4 === 2 ? 2 : s % 2 === 0 ? 1 : 0) /* beats keep longest */,
+    cand = [];
+  p.forEach((e, s) => {
+    if (e) cand.push(s);
+  });
+  cand.sort((a, b) => rank(p[a]) - rank(p[b]) || srank(a) - srank(b) || b - a);
+  let ix = 0;
+  while (hits / bars > T && ix < cand.length) {
+    const s = cand[ix++];
+    if (rank(p[s]) === 2 && s % 4 === 0) continue; /* a ringing beat stroke always stays */
+    p[s] = null;
+    hits--;
+  }
+  return p;
+}
 const GEN = {
   drums(seed, d, r) {
     const sp = spec('drums'),
@@ -11,7 +66,11 @@ const GEN = {
        open hats gets a light one on the and of 2 and 4, like the 26 reference songs */
     const ohLen = T.oh ? T.oh.length : 16,
       ohAt = s => (T.oh ? vel(T.oh, s) : 0),
-      ohLate = !own && T.oh && [...Array(ohLen).keys()].some(s => s % 8 === 2 && ohAt(s)) && ![...Array(ohLen).keys()].some(s => s % 8 === 6 && ohAt(s)),
+      ohLate =
+        !own &&
+        T.oh &&
+        [...Array(ohLen).keys()].some(s => s % 8 === 2 && ohAt(s)) &&
+        ![...Array(ohLen).keys()].some(s => s % 8 === 6 && ohAt(s)),
       ohNone = !own && !T.oh;
     for (let s = 0; s < N4; s++) {
       const e = { k: vel(T.k, s) };
@@ -96,9 +155,38 @@ const GEN = {
          first the 16ths between the 8ths go, then the 8ths between the beats */
       if (d < 0.3) {
         const h = ((Math.imul(s + 7, 2654435761) >>> 0) % 1000) / 1000;
-        if ((s % 2 === 1 && h < (0.3 - d) / 0.18) || (s % 4 === 2 && h < (0.18 - d) / 0.18)) for (const k in e) delete e[k];
+        if ((s % 2 === 1 && h < (0.3 - d) / 0.18) || (s % 4 === 2 && h < (0.18 - d) / 0.18))
+          for (const k in e) delete e[k];
       }
       p.push(e);
+    }
+    /* v1.778 CORPUS FIX: the v1.764 corpus weights only choose WHICH variant deals — every
+       variant in the pool is a full layer, so the renders still ran 12-18 perc notes/bar in
+       worlds whose records carry 0.7-10 (cosmic 0.73!). A dealt variant is now thinned to
+       its world's record density (PERC_WORLD, the card's own dens dial still scales it):
+       beat hits keep, offbeat 8ths next, inner 16ths go first, the loudest of a class
+       survives. Deterministic, and a pattern you wrote yourself (ownT) is never thinned.
+       PTHIN_OFF (TODAY) restores the unthinned variant. */
+    if (!PTHIN_OFF && !(sq && sq.ownT) && typeof PERC_WORLD !== 'undefined') {
+      const w = typeof worldId === 'function' ? worldId() : null,
+        T = w ? PERC_WORLD[w] : null;
+      if (T) {
+        const bars = N4 / 16,
+          scale = d <= 0.4 ? 0.75 : d >= 0.7 ? 1.25 : 1,
+          target = Math.round(T.dens * bars * scale),
+          hits = [];
+        p.forEach((e, s) => {
+          for (const k in e) if (e[k]) hits.push([s, k, e[k]]);
+        });
+        if (hits.length > target) {
+          const cls = s => (s % 4 === 0 ? 0 : s % 4 === 2 ? 1 : s % 2 === 0 ? 2 : 3);
+          hits.sort((a, b) => cls(a[0]) - cls(b[0]) || b[2] - a[2] || a[0] - b[0]);
+          const keep = new Set(hits.slice(0, target).map(([s, k]) => s + ':' + k));
+          p.forEach((e, s) => {
+            for (const k in e) if (e[k] && !keep.has(s + ':' + k)) delete e[k];
+          });
+        }
+      }
     }
     return p;
   },
@@ -117,7 +205,22 @@ const GEN = {
        A line you wrote yourself (sp.own) is never thinned. The ceiling is part of the same batch, so the
        TODAY OLD side (pre-batch behaviour) plays without it */
     const ceil = !BASS_OLD3 && !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
-    /* v0.216: sp.own = a line you wrote */ return parseBass(line, d, ceil);
+    /* v0.216: sp.own = a line you wrote */ const p = parseBass(line, d, ceil);
+    /* v1.778 CORPUS FIX: the held-note tail. The records hold 1-33% of bass notes for a beat
+       or more; the app's median length matched but the tail was ~0% — the written lens are
+       short and nothing ever rang into a gap. A dealt line's root/fifth tones now ring into
+       a following gap of a beat or more (never past the bar line, never an approach, ghost
+       or a line you wrote yourself, and the TODAY old-lines side keeps its written lens). */
+    if (!BASS_OLD3 && !(sp && sp.own))
+      for (let s = 0; s < p.length; s++) {
+        const e = p[s];
+        if (!e || e.ap != null || e.ghost || !['0', 'o', 'l', '5'].includes(e.tone)) continue;
+        let gap = 0;
+        while (s + gap + 1 < p.length && !p[s + gap + 1]) gap++;
+        const room = Math.min(gap + 1, 16 - (s % 16), 6);
+        if (room >= 4 && (e.len || 1) < room) e.len = room;
+      }
+    return p;
   },
   chank(seed, d, r) {
     /* v1.462 made from the bassline (see dealFit) */
@@ -144,7 +247,7 @@ const GEN = {
             };
           });
         }
-        return q;
+        return GTRW_OFF ? q : gtrThin(q); /* v1.778 corpus fix: single-note lines thin to the world too */
       }
     }
     const sp = spec('chank'),
@@ -208,6 +311,8 @@ const GEN = {
         if (ring && s % 16 === 0) a *= 0.94;
         e.v = Math.min(1.1, e.v * a);
       }
+    /* v1.778 corpus fix: thin the dealt chank to its world's density (never your own pattern) */
+    if (!GTRW_OFF && !(sp && sp.own)) gtrThin(p);
     return p;
   },
   keys(seed, d, r) {
@@ -283,8 +388,11 @@ const GEN = {
     if (sp && sp.hookEv) {
       p.length = 64;
       p.fill(null);
+      /* v1.778 corpus fix: rest BARS (plural) — the dealer stamps one to three empty bars
+         per world (47-groove.js); the single restBar of the older deals still reads */
+      const restSet = sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
       sp.hookEv.forEach(([s, i, len, fl, sd]) => {
-        if (s < 0 || s >= 64 || (sp.restBar != null && Math.floor(s / 16) === sp.restBar)) return;
+        if (s < 0 || s >= 64 || (restSet && restSet.has(Math.floor(s / 16)))) return;
         const e = { c: i, len: len || 1 };
         if (sd) e.sd = sd;
         if (fl && fl.includes('a')) e.acc = 1;
@@ -313,14 +421,15 @@ const GEN = {
         if (fl && fl.includes('a')) e.acc = 1;
         p[s] = e;
       });
-      if (sp.restBar != null) {
+      const restSet2 = sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
+      if (restSet2) {
         if (p.length < 64) {
           const q = Array(64).fill(null);
           for (let s = 0; s < 64; s++) q[s] = p[s % p.length] ? { ...p[s % p.length] } : null;
           p.length = 0;
           p.push(...q);
         }
-        for (let s = sp.restBar * 16; s < sp.restBar * 16 + 16; s++) p[s] = null;
+        for (const b of restSet2) for (let s = b * 16; s < b * 16 + 16; s++) p[s] = null;
       }
       return p;
     }
@@ -375,15 +484,15 @@ const GEN = {
       p[0] = { t: 'stab' };
       p[30] = { t: 'hit' };
     } else if (st === 'offbeat') {
-    /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
+      /* v1.0: the busiest styles breathe (a gap at the end of the bar, accents that lead somewhere) */
       [2, 6, 10, 18, 22, 26, 30].forEach((s, k) => {
         p[s] = { t: 'hit', v: k === 2 || k === 6 ? 1 : 0.7 };
       });
     } else if (st === 'trem') {
-    /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */
+      /* v1.0: the tremolo shimmers for half a bar and then lets go (it filled three beats of every bar) */
       for (let s = 0; s < 32; s++) if (s % 16 < 8) p[s] = { t: 'trem', v: s % 4 === 0 ? 1 : 0.6 };
     } else if (st === 'falls') {
-    /* research: fast falling notes on every beat, high octave notes held through the chord changes, a long swell with quick repeats on top */
+      /* research: fast falling notes on every beat, high octave notes held through the chord changes, a long swell with quick repeats on top */
       [0, 4, 8, 12, 16, 20, 24, 28].forEach((s, k) => {
         p[s] = { t: 'drip', v: k % 4 === 0 ? 1 : 0.8 };
       });
@@ -393,7 +502,7 @@ const GEN = {
       for (let s = 2; s < 32; s += 2) if (s !== 16) p[s] = { t: 'trem', v: s % 4 === 2 ? 0.8 : 0.55 };
       p[16] = { t: 'swell', len: 15 };
     } else if (st === 'bloom') {
-    /* v0.148: 23 more styles, built from the same string moves */
+      /* v0.148: 23 more styles, built from the same string moves */
       p[0] = { t: 'swell', len: 30 };
     } else if (st === 'pushed') {
       [6, 14, 22, 30].forEach((s, k) => {
@@ -485,9 +594,11 @@ const GEN = {
       p[16] = { t: 'oct', len: 15, hi: 1, v: 0.9 };
     } else if (st === 'octwalk') {
       /* WALKING OCTAVES: quarter notes in octaves stepping up the chord, then back down */
-      [0, 4, 8, 12, 16, 20, 24, 28].forEach((s, k) => (p[s] = { t: 'oct', len: 3, mv: k < 4 ? (k ? 1 : 0) : -1, v: s % 16 === 0 ? 1 : 0.8 }));
+      [0, 4, 8, 12, 16, 20, 24, 28].forEach(
+        (s, k) => (p[s] = { t: 'oct', len: 3, mv: k < 4 ? (k ? 1 : 0) : -1, v: s % 16 === 0 ? 1 : 0.8 })
+      );
     } else if (st === 'pedal') {
-    /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
+      /* v1.0 PEDAL AND PICKUPS, measured on a deep house record: the fifth of the key held and struck again high up, a three-note climb (1-2-3) into bars 2 and 4,
      and at the end a fall from the fifth down the scale onto a long note. The climbing and falling notes are passing notes that lead to the chord note they land on (see hsPitch) */
       p = Array(64).fill(null);
       const L = (s, i, len, o) => {
@@ -521,7 +632,8 @@ const GEN = {
     } else if (st === 'countermel') {
       /* v1.475 COUNTER MELODY: a slow stepwise line in whole and half notes against the hook (strCounter decides each note) */
       [0, 8, 16, 24].forEach(s => (p[s] = { t: 'cm', strong: s % 16 === 0 }));
-    } else if (st === 'pizzost') p = strOst('ost', r) /* v1.475 PIZZICATO PATTERN: the ostinato, plucked (the card's sound) */;
+    } else if (st === 'pizzost')
+      p = strOst('ost', r); /* v1.475 PIZZICATO PATTERN: the ostinato, plucked (the card's sound) */
     else if (st === 'phraseruns') {
       /* v1.475 RUNS AT PHRASE ENDS: nothing else, a short run up into bar 3 and a long one into the next phrase */
       p = Array(64).fill(null);
@@ -787,38 +899,102 @@ const ARP_WORLD = {
   /* ord/rhy: [value, weight] pairs ('down & up', 'walk' and 'pulse' are internal orders the knobs
      never name; 'pulse' and 'pedal' split the corpus ostinato share). rng/tones: ARP_RNG/ARP_TONES idx */
   italo: {
-    ord: [['down', 32], ['up & down', 23], ['walk', 20], ['pulse', 8], ['pedal', 8], ['down & up', 7], ['up', 2]],
-    rhy: [['8', 61], ['16', 39]],
+    ord: [
+      ['down', 32],
+      ['up & down', 23],
+      ['walk', 20],
+      ['pulse', 8],
+      ['pedal', 8],
+      ['down & up', 7],
+      ['up', 2]
+    ],
+    rhy: [
+      ['8', 61],
+      ['16', 39]
+    ],
     rng: 0,
     tones: 2
   },
   munich: {
-    ord: [['pulse', 34], ['pedal', 23], ['up & down', 19], ['down', 10], ['walk', 9], ['down & up', 5]],
-    rhy: [['16', 70], ['8', 30]],
+    ord: [
+      ['pulse', 34],
+      ['pedal', 23],
+      ['up & down', 19],
+      ['down', 10],
+      ['walk', 9],
+      ['down & up', 5]
+    ],
+    rhy: [
+      ['16', 70],
+      ['8', 30]
+    ],
     rng: 0,
     tones: 1
   },
   paris: {
-    ord: [['down & up', 36], ['walk', 18], ['pulse', 17], ['pedal', 15], ['up & down', 13], ['up', 1]],
-    rhy: [['16', 55], ['8', 45]],
+    ord: [
+      ['down & up', 36],
+      ['walk', 18],
+      ['pulse', 17],
+      ['pedal', 15],
+      ['up & down', 13],
+      ['up', 1]
+    ],
+    rhy: [
+      ['16', 55],
+      ['8', 45]
+    ],
     rng: 0,
     tones: 2
   },
   cosmic: {
-    ord: [['walk', 29], ['down & up', 20], ['up & down', 16], ['pulse', 14], ['pedal', 14], ['down', 4], ['up', 3]],
-    rhy: [['8', 53], ['16', 28], ['trip', 12], ['dot', 7]],
+    ord: [
+      ['walk', 29],
+      ['down & up', 20],
+      ['up & down', 16],
+      ['pulse', 14],
+      ['pedal', 14],
+      ['down', 4],
+      ['up', 3]
+    ],
+    rhy: [
+      ['8', 53],
+      ['16', 28],
+      ['trip', 12],
+      ['dot', 7]
+    ],
     rng: 0,
     tones: 2
   },
   modern: {
-    ord: [['walk', 37], ['down & up', 24], ['up & down', 21], ['pulse', 8], ['pedal', 7], ['down', 3]],
-    rhy: [['16', 58], ['8', 42]],
+    ord: [
+      ['walk', 37],
+      ['down & up', 24],
+      ['up & down', 21],
+      ['pulse', 8],
+      ['pedal', 7],
+      ['down', 3]
+    ],
+    rhy: [
+      ['16', 58],
+      ['8', 42]
+    ],
     rng: 1,
     tones: 0
   },
   classic: {
-    ord: [['up & down', 29], ['walk', 24], ['pulse', 14], ['pedal', 13], ['down', 11], ['down & up', 9]],
-    rhy: [['8', 58], ['16', 42]],
+    ord: [
+      ['up & down', 29],
+      ['walk', 24],
+      ['pulse', 14],
+      ['pedal', 13],
+      ['down', 11],
+      ['down & up', 9]
+    ],
+    rhy: [
+      ['8', 58],
+      ['16', 42]
+    ],
     rng: 1,
     tones: 2
   }
@@ -1064,7 +1240,9 @@ function thinHook(pat) {
   if (!pat) return pat;
   const idx = [];
   pat.forEach((e, s) => e && idx.push(s));
-  const keep = new Set(idx.filter(s => pat[s].acc || s % 4 === 0 || s % 8 === 6 || !pat[(s + pat.length - 1) % pat.length]));
+  const keep = new Set(
+    idx.filter(s => pat[s].acc || s % 4 === 0 || s % 8 === 6 || !pat[(s + pat.length - 1) % pat.length])
+  );
   const need = Math.max(3, Math.ceil(idx.length / 2));
   for (const s of idx) {
     if (keep.size >= need) break;
@@ -1349,7 +1527,10 @@ const SHAPE = {
         const e = o[s],
           pv = (s - 1 + N) % N;
         if (!e || s % 4 !== 0) continue;
-        if ((!o[pv] || (o[pv].v || 1) < 0.7) && r() < Math.min(0.95, push * (s % 16 === 0 ? 1.6 : 0.85)) /* v1.483 to most hits at the top (was half) */) {
+        if (
+          (!o[pv] || (o[pv].v || 1) < 0.7) &&
+          r() < Math.min(0.95, push * (s % 16 === 0 ? 1.6 : 0.85)) /* v1.483 to most hits at the top (was half) */
+        ) {
           o[pv] = { ...e, v: Math.min(1, (e.v || 0.8) + 0.1) };
           o[s] = null;
         }
@@ -1472,8 +1653,7 @@ const SHAPE = {
        VARY and BUSY move it the way they move a written note — to the next chord tone */
     const mStep = (e, bar, dir) => {
       const pcs = chordNotes(slotAt(bar), 48, true).map(q => ((q % 12) + 12) % 12);
-      for (let q = e.m + dir; Math.abs(q - e.m) <= 6; q += dir)
-        if (pcs.includes(((q % 12) + 12) % 12)) return q;
+      for (let q = e.m + dir; Math.abs(q - e.m) <= 6; q += dir) if (pcs.includes(((q % 12) + 12) % 12)) return q;
       return e.m;
     };
     /* VARY: bar 2 answers bar 1. Low: an exact repeat. Middle: the last note changes. High: the answer moves up or turns around.
@@ -1481,32 +1661,32 @@ const SHAPE = {
     const N = o.length;
     const varied = !!(S.kn && S.kn.lead && S.kn.lead.vary != null); /* as dealt, bars 3-4 stay as the card made them */
     for (let q = 0; q + 32 <= N; q += varied ? 32 : N) {
-    const b1 = o.slice(q, q + 16),
-      has1 = b1.some(Boolean),
-      has2 = o.slice(q + 16, q + 32).some(Boolean);
-    if (has1 && deg(b1.find(Boolean)) && !S.hookOne) {
-      if (!has2 || vary < 0.2) for (let s = 0; s < 16; s++) o[q + s + 16] = b1[s] ? { ...b1[s] } : null;
-      if (vary >= 0.2) {
-        let last = -1;
-        for (let s = q + 16; s < q + 32; s++) if (o[s]) last = s;
-        if (last >= 0 && deg(o[last])) {
-          if (o[last].m != null) o[last].m = mStep(o[last], last >> 4, pick(r, [-1, 1]));
-          else o[last][F(o[last])] += pick(r, [-1, 1, 2, -2]);
-        }
-        if (vary > 0.6) {
-          const f0 = b1.find(Boolean),
-            first = f0.m != null ? f0.m : f0[F(f0)];
-          for (let s = q + 16; s < q + 32; s++)
-            if (deg(o[s])) {
-              if (o[s].m != null) o[s].m = vary > 0.8 ? Math.max(0, 2 * first - o[s].m) : mStep(o[s], s >> 4, 1);
-              else {
-                const k = F(o[s]);
-                o[s][k] = vary > 0.8 ? Math.max(0, first - (o[s][k] - first)) : o[s][k] + (k === 'c' ? 1 : 2);
+      const b1 = o.slice(q, q + 16),
+        has1 = b1.some(Boolean),
+        has2 = o.slice(q + 16, q + 32).some(Boolean);
+      if (has1 && deg(b1.find(Boolean)) && !S.hookOne) {
+        if (!has2 || vary < 0.2) for (let s = 0; s < 16; s++) o[q + s + 16] = b1[s] ? { ...b1[s] } : null;
+        if (vary >= 0.2) {
+          let last = -1;
+          for (let s = q + 16; s < q + 32; s++) if (o[s]) last = s;
+          if (last >= 0 && deg(o[last])) {
+            if (o[last].m != null) o[last].m = mStep(o[last], last >> 4, pick(r, [-1, 1]));
+            else o[last][F(o[last])] += pick(r, [-1, 1, 2, -2]);
+          }
+          if (vary > 0.6) {
+            const f0 = b1.find(Boolean),
+              first = f0.m != null ? f0.m : f0[F(f0)];
+            for (let s = q + 16; s < q + 32; s++)
+              if (deg(o[s])) {
+                if (o[s].m != null) o[s].m = vary > 0.8 ? Math.max(0, 2 * first - o[s].m) : mStep(o[s], s >> 4, 1);
+                else {
+                  const k = F(o[s]);
+                  o[s][k] = vary > 0.8 ? Math.max(0, first - (o[s][k] - first)) : o[s][k] + (k === 'c' ? 1 : 2);
+                }
               }
-            }
+          }
         }
       }
-    }
     }
     /* BUSY: fewer, longer notes ... or grace notes and repeats */
     if (b < 0.5) {
