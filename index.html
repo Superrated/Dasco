@@ -10654,7 +10654,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
   return SignalsmithStretch;
 })();
 'use strict';
-const VERSION = '1.757';
+const VERSION = '1.758';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -18073,18 +18073,22 @@ P.forEach(b => (b.lvl = lv));
 if (!lv || typeof LVL === 'undefined') return;
 const R = LVL[lv],
 r = rng(k * 331 + (v || 0) * 17 + 5);
+let percOut = P.filter(b => !b.parts.includes('perc') || (b.mute && b.mute.perc)).length;
 P.forEach((b, i) => {
 if ((b.tomFill || b.fill) && r() >= R.fill) {
 b.tomFill = false;
 b.fill = null;
 }
+if (percOut >= 4) return;
 if (lv === 'A' && i % 2 === 1 && b.parts.includes('perc')) {
 b.mute = b.mute || {};
 b.mute.perc = true;
+percOut++;
 }
 if (lv === 'B' && i === 5 && b.parts.includes('perc')) {
 b.mute = b.mute || {};
 b.mute.perc = true;
+percOut++;
 }
 });
 }
@@ -19573,21 +19577,17 @@ big = bu >= 3 || (bu === 2 && (nk === 6 || (S.blk === 5 && nk === 4)));
 S.landDrop = tileLand((big && pk.drop[1]) || pk.drop[0]);
 const own = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).build;
 if (own && own !== 'auto') {
-S.lastBuild = own;
-return;
+return;  
 }  
 if (P[0] && P[0].pkBuild && (P[0].pkBuild !== 'none' || nk === 5)) {
-S.lastBuild = P[0].pkBuild;
 if (nk === 5) S.landDrop = null;
 return;
 }  
 if (PACK_STRIP[pk.id] && S.packMoves !== false && nk === 6 && S.blk !== 5 && lastPeakNext()) {
 applyBuild('kickHook', at);
-S.lastBuild = 'kickHook';
 return;
 }
 if (bu === 0 || !tileInOn()) {
-S.lastBuild = 'none';
 if (!tileInOn()) S.landDrop = tileLand(null);
 return;
 }  
@@ -19608,7 +19608,6 @@ packOpen(at, pk);
 packStages(at, big || nk === 4 || nk === 6, bu !== 1, big);
 packTame(at, pk);
 markBloom(at);
-S.lastBuild = id;
 {
 const F = PACK_FX[pk.id] || {},
 bx = S.plan[0] && blkSet(BLOCKS[S.plan[0].blk].id).fx;
@@ -20046,17 +20045,17 @@ if (!S.playing) start();
 const PACK_PUMP = Object.fromEntries(PACKS.map(p => [p.id, p.pump]));
 function applyBuild(id, at) {
 if (id === 'sweepRiser') {
-for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
+for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
 at(6).riser = 2;
 } else if (id === 'bigFilter') {
-for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.3 + 0.17 * (i - 4));
+for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.3 + 0.17 * (i - 4));
 at(6).riser = 2;
 at(6).noKick = true;
 at(7).noKick = true;
 at(7).tomFill = false;
 at(7).fill = null;
 } else if (id === 'rollRiser') {
-for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.5 + 0.13 * (i - 4));
+for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.5 + 0.13 * (i - 4));
 at(6).roll = 0.45;
 at(7).roll = 0.95;
 at(6).rollBuilt = 1;
@@ -20070,7 +20069,7 @@ at(6).riser = 2;
 at(7).revIn = true;
 at(6).riser = at(6).riser || 2;
 } else if (id === 'sweepUp') {
-for (let i = 4; i < 8; i++) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
+for (let i = 4; i < 8; i++) if (!at(i).filtTile) at(i).sweep = Math.min(at(i).sweep, 0.42 + 0.14 * (i - 4));
 } else if (id === 'strRun') {
 at(7).strRun = true;
 } else if (id === 'snareBuild') {
@@ -20146,7 +20145,7 @@ if (!x4 || !x7 || x4.sweep < 0.8 || x4.kickOnly) return;
 const lo = pk.id === 'philly' || pk.id === 'rink' ? 0.62 : 0.48;
 for (let i = 4; i < 8; i++) {
 const x = at(i);
-if (x) x.sweep = Math.min(x.sweep, lo + ((0.84 - lo) * (i - 4)) / 3);
+if (x && !x.filtTile) x.sweep = Math.min(x.sweep, lo + ((0.84 - lo) * (i - 4)) / 3);
 }
 }
 function packTame(at, pk) {
@@ -20874,6 +20873,7 @@ P.forEach(b => {
 b.fx = null;
 });
 else if (X.fx && X.fx !== 'auto') fxMark(P, X.fx);
+if (X.filt) P.forEach(b => (b.filtTile = true));
 if (X.filt === 'open') P.forEach(b => (b.sweep = 1));
 else if (X.filt === 'closed') P.forEach(b => (b.sweep = 0.38));
 else if (X.filt === 'up') P.forEach((b, i) => (b.sweep = 0.32 + (0.68 * i) / L));
@@ -28062,7 +28062,12 @@ v.bufR = r;
 });
 }
 const voxTuned = (v, soft) => voxTunedSoon(v, soft);
-const BUF =
+const ssWin = typeof S.abs === 'number' ? Math.floor(S.abs / 64) : 0;
+let BUF;
+if (v._bufLock && v._bufLock.w === ssWin && v._bufLock.src === v.buf && v._bufLock.fx === v.fx && v._bufLock.rev === v.rev && v._bufLock.fix === v.fix)
+BUF = v._bufLock.b;
+else {
+BUF =
 v.fx === 'tune' && !v.rev
 ? voxSSGet(v) || voxTuned(v)
 : (v.fx === 'hook' || v.fx === 'diva') && !v.rev
@@ -28074,6 +28079,8 @@ v.fx === 'tune' && !v.rev
 : v.fix
 ? voxSSGet(v, true) || voxTuned(v, true)
 : v.buf;
+v._bufLock = { w: ssWin, src: v.buf, fx: v.fx, rev: v.rev, fix: v.fix, b: BUF };
+}
 if (v.live)
 v.live.forEach(s => {
 try {
@@ -37626,7 +37633,6 @@ const SESSION_KEYS = [
 'pushed',
 'visits',
 'keyLift',
-'lastBuild',
 'mineNew',
 'mineArp',
 'mineBar',
@@ -39247,7 +39253,10 @@ at(15).cp = 0.55;
 }
 },
 perc(o, r) {
+const g = (S.players.chank && S.players.chank.pat) || [];
 for (let s = 8; s < 16; s++) {
+const gs = g.length ? g[(48 + s) % g.length] : null;
+if (gs && gs.k === 'R') continue;
 const e = (o[48 + s] = o[48 + s] ? { ...o[48 + s] } : {});
 if (s % 2 === 0) e[s % 4 === 0 ? 'hi' : 'lo'] = 0.5 + (s - 8) * 0.06;
 }
@@ -39585,10 +39594,30 @@ const TAG_RULES = [
 ];
 let CURATE_OFF = false;
 const NO_TAGS = new Set();
+const TAG_PART = [
+['bass-', 'bass'],
+['hook-', 'lead'],
+['str-', 'hstr'],
+['gtr-', 'chank'],
+['keys-', 'keys'],
+['perc-', 'perc'],
+['drum-', 'drums'],
+['house-bass', 'bass'],
+['house-keys', 'keys'],
+['house-str', 'hstr'],
+['house-hook', 'lead'],
+['house-gtr', 'chank'],
+['house-perc', 'perc']
+];
+const tagForPart = (tag, p) => {
+if (!p) return true;
+for (const [pre, owner] of TAG_PART) if (tag.startsWith(pre)) return owner === p;
+return true;
+};
 function cardTags(c) {
 if (CURATE_OFF) return NO_TAGS;
 if (c._tags) return c._tags;
-if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags));
+if (Array.isArray(c.tags)) return (c._tags = new Set(c.tags.filter(t => tagForPart(t, c.p))));
 const tags = new Set();
 if (typeof HOOK_FRESH !== 'undefined' && HOOK_FRESH.includes(c.title)) tags.add('hook-fresh');
 for (const [tag, field, re] of TAG_RULES) {
@@ -40192,6 +40221,7 @@ const wd = worldDrummer();
 const wi = out.findIndex(c => c.drummer === wd);
 if (wi > 0) out.unshift(out.splice(wi, 1)[0]);
 }
+if (!CF2_OLD) for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
 if (out.length > 2) {
 const rank = c =>
 (c._score ?? -999) -  
@@ -40432,6 +40462,7 @@ boogie: { n: 'BOOGIE', feel: { hat: -5, sn: 9, bass: 4, chank: -3, keys: 6, perc
 house: { n: 'HOUSE', feel: { hat: -2, sn: 3, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 }, human: 0.12, sw: 0.05, ghost: 0.15, fill: 'hatRoll' }
 };
 let DRUM_OLD = false;
+let CF2_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 const feelSet = k => S.feel && S.feel[k] != null;
@@ -41115,7 +41146,10 @@ refreshWalk();
 let BAR8_OLD = false;
 const PHRASE8_CACHE = new WeakMap();
 function phrase8Seed() {
-return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0);
+const bp = (S.players.bass && S.players.bass.pat) || [];
+let bh = 0;
+for (let s = 0; s < bp.length; s++) if (bp[s]) bh += (s + 1) * 7 + ((bp[s].c ?? bp[s].m ?? 3) + 12);
+return ['lead', 'hstr', 'bass'].reduce((a, p) => a + ((S.players[p] && S.players[p].rs) || 0), 0) + bh;
 }
 function phrase8Pat(p, pat, bar) {
 if (!S.loop8 || !pat || bar % 8 < 4) return pat;
@@ -43695,6 +43729,27 @@ kind: 'bar8',
 sides: [true, false],
 seed: 4202,
 pack: 'rink'
+},
+{
+id: 'cf2-follow-off',
+g: 'ENGINE FIXES',
+t: 'FOLLOW OFF · TRUE BYPASS',
+q: 'FOLLOW is OFF for the hook: it now plays exactly as written (no pentatonic snap, no register lift) — truer to the card, or did the old safety net sound better?',
+kind: 'cf2live',
+follow: 'off',
+sides: [true, false],
+seed: 4110,
+pack: 'philly'
+},
+{
+id: 'cf2-bass-ends',
+g: 'ENGINE FIXES',
+t: 'BASS & PERC FIXES',
+q: 'Slash bass notes checked against the chord, one bass duck instead of two, tambourine no longer doubled, shifted patterns refitted — tighter low end, or did something lose weight?',
+kind: 'cf2live',
+sides: [true, false],
+seed: 4111,
+pack: 'modern'
 }
 ];
 const TN_SIDE = {
@@ -43704,7 +43759,8 @@ quota: v => (v ? 'MELODY KEPT' : 'NO GUARANTEE'),
 levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF'),
 wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
 appr: v => (v ? 'APPROACHES ON' : 'APPROACHES OFF'),
-bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING')
+bar8: v => (v ? 'DOUBLE APPROACH' : 'PLAIN ENDING'),
+cf2live: v => (v ? 'FIXED' : 'OLD WAY')
 };
 const tnSide = (x, k) => TN_SIDE[x.kind](x.sides[k], x);
 let TN = null;
@@ -43718,6 +43774,7 @@ LVL_OFF = false;
 WGATE_OFF = false;
 APPR_OFF = false;
 BAR8_OLD = false;
+CF2_OLD = false;
 }
 function tnSetup(x) {
 tnResetAB();
@@ -43731,6 +43788,7 @@ revDeal(x.seed + k * 999, PACK_BY[x.pack]);
 S.mode = 'walk';
 S.loop8 = false;
 S.follow = {};
+if (x.follow) S.follow = { lead: x.follow };  
 S.revOrder = null;
 S.packMoves = true;
 PL.forEach(q => (S.players[q].mute = false));
@@ -43768,6 +43826,10 @@ APPR_OFF = !v;
 S.loop8 = true;
 BAR8_OLD = !v;
 dropCache('bass');
+} else if (x.kind === 'cf2live') {
+CF2_OLD = !v;
+dropCache('bass');
+dropCache('keys');
 }
 dirty();
 }
@@ -48562,12 +48624,19 @@ function vbBass() {
 const A = patFor('bass', 'A'),
 n = A.filter(Boolean).length,
 id = n > 22 ? 'pump' : 'oct',
-C = vbBass.c || (vbBass.c = {});
-if (!C[id]) {
+C = vbBass.c || (vbBass.c = {}),
+dr = S.players.drums && S.players.drums.pat;
+if (!C[id] || C[id].dr !== dr) {
 const h = parseBass(VB_BASS[id], 0.6).slice(0, 32);
-C[id] = h.concat(h.map(e => (e ? { ...e } : null)));
+let out = h.concat(h.map(e => (e ? { ...e } : null)));
+if (!CF2_OLD) {
+const o = out.slice();
+PHRASE.bass(o, rng(991));
+out = fitPass('bass', o);
 }
-return C[id];
+C[id] = { dr, out };
+}
+return C[id].out;
 }
 const togOn = x => (S.togEnd || S.keysLift === 'tog') && x.bar % 8 === 7 && x.bs >= 10,
 togIx = x => [10, 12, 14].indexOf(x.bs);
@@ -48760,7 +48829,11 @@ return b.parts.includes(p);
 };
 x.pat = p => {
 const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
-return track && b && b.halfShift === p ? halfShifted(L) : track ? L : phrase8Pat(p, L, x.bar);
+if (track && b && b.halfShift === p) {
+const H = halfShifted(L);
+return CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
+}
+return track ? L : phrase8Pat(p, L, x.bar);
 };
 x.f = feelT;
 x.sw = x.s % 2 === 1 ? (2 * swing() - 1) * d : 0;
@@ -49141,7 +49214,7 @@ const e = x.pat('perc')[x.s] || {},
 tp = x.t + x.f('perc') + x.sw + x.jit();
 {
 const tl = kn('perc', 'tamb', 0.55);
-if (tl > 0.03 && !(x.s % 2 === 1 && (busy16(x) || percRest()))) {
+if (tl > 0.03 && (CF2_OLD || !e.tb) && !(x.s % 2 === 1 && (busy16(x) || percRest()))) {
 const bs = x.s % 16,
 acc = bs % 8 === 4 ? 1 : bs % 2 === 0 ? 0.72 : 0.45;
 tamb16(x.t + x.f('perc') + (x.s % 2 ? x.sw : 0) + x.jit() * 0.6, tl * acc * x.hv(), x.s % 2 === 1);
@@ -49241,7 +49314,21 @@ break;
 }
 }
 } else m = snap(bassRoot(cc) + e.off);
-if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) m += slashDelta(cc, push ? x.nslot : x.slot);
+if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) {
+m += slashDelta(cc, push ? x.nslot : x.slot);
+if (
+!CF2_OLD &&
+!e.fix &&
+e.ap == null &&
+!e.ln &&
+!(S.players.bass.spec && S.players.bass.spec.ownN)
+) {
+const pc = ((m % 12) + 12) % 12,
+inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
+inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
+if (!inChord && !inScale) m = nearestPc(m, chordPcs(cc).map(q => (S.key + q) % 12));
+}
+}
 if (
 x.bs % 4 === 0 &&
 !e.fix &&
@@ -49283,7 +49370,7 @@ const bm = m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0);
 S.bassHi = Math.max(bm, (S.bassHi || bm) - 0.25);
 }
 let eb = gl ? { ...e, slide: 1 } : e;
-if (x.s % 4 !== 0 && !S.hookDbl && x.on && x.on('lead')) {
+if (x.s % 4 !== 0 && !S.hookDbl && x.on && x.on('lead') && (CF2_OLD || !e.fv)) {
 const Lp = x.pat('lead'),
 le = Lp && Lp[x.s];
 if (le && Object.keys(le).length) eb = { ...eb, v: (eb.v ?? 1) * 0.55 };
@@ -49485,7 +49572,7 @@ topVoice(keysChord(cc, 55), top[(S.chordRate === 2 ? Math.floor(x.bar / 2) : x.b
 0,
 e.open
 )
-: voiceNotes(vlead(keysChord(cc, 55)), e.inv, e.open);
+: voiceNotes(vlead(keysChord(cc, 55), e.inv != null), e.inv, e.open);
 if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
 return keysFloor(pedalTop(v, cc));
 })()),
@@ -49567,14 +49654,16 @@ t += x.d;
 len -= x.d;
 }
 }
-let mm = pentaSnap(m) + lo + (x.b && x.b.hookOct ? 12 : 0);
+const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead'));
+let mm = (fwBy ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
 if (followMode('lead')) {
 const rd = CH[x.ci].off - CH[S.slots[0]].off,
 m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
 mm = followPitch('lead', mm, x.ci, m0);
 }
 if (
-!(o && o.nf)
+!(o && o.nf) &&
+!fwBy
 )
 while (mm < 60) mm += 12;
 if (o && o.var && !['off', 'home'].includes(followMode('lead'))) {
@@ -49947,7 +50036,10 @@ m = q;
 break;
 }
 }
-if (push > 0.05 && x.s % 2 === 0 && x.bs > 0 && h(2) < push * 0.8) t -= x.d;
+if (push > 0.05 && x.s % 2 === 0 && x.bs > 0 && h(2) < push * 0.8) {
+const pb = BASS_HIST.get(S.abs - 1);
+if (pb == null || ((pb - m) % 12 + 12) % 12 !== 0) t -= x.d;
+}
 if (b > 0.5 && h(3) < (b - 0.5) * 1.1) {
 const g = Math.min(len, x.d * 0.8);
 leadNote(t + x.d, m, g, 0, { ...op, vel: (op && op.vel ? op.vel : 0.8) * 0.6 });
@@ -50293,12 +50385,12 @@ best = v;
 S._kv = best;
 return best;
 }
-function vlead(n) {
+function vlead(n, noRot) {
 n = n.slice().sort((a, b) => a - b);
 const prev = S._kv;
 let best = n,
 bd = 1e9;
-for (let r = 0; r < n.length; r++) {
+for (let r = 0; r < (noRot ? 1 : n.length); r++) {
 let c = n.slice();
 for (let i = 0; i < r; i++) {
 c.push(c.shift() + 12);
@@ -50461,6 +50553,8 @@ function flBar(x) {
 S.flNow = null;
 S.flSmall = false;
 S.flTurn = null;
+let _fc = 0;
+const frnd = () => hash01((x.bar + 1) * 7919 + ++_fc * 131);
 const b = x.b,
 pos = x.track && b ? b.i : x.bar % 8;
 if (b && b.solo && pos >= 1 && x.on(b.solo)) {
@@ -50481,7 +50575,7 @@ L = [];
 FL_PARTS.forEach(p => {
 if (!x.on(p) || flRuns(p) < 0) return;
 const pr = flCard(p) ? (end ? 0.85 : 0.2) : w && FL_WORLD[w] === p ? (end ? 0.3 : 0.05) : 0;  
-if (pr && Math.random() < pr) L.push(p);
+if (pr && frnd() < pr) L.push(p);
 });
 if (!L.length && end) {
 const dens = q => {
@@ -50489,18 +50583,44 @@ const P = S.players[q] && S.players[q].pat;
 return P && P.length ? P.filter(e => e).length / P.length : 0;
 };
 const ans =
-['bass', 'chank', 'lead', 'hstr'].filter(q => x.on(q) && flRuns(q) >= 0)[Math.floor(Math.random() * 2)] ||
+['bass', 'chank', 'lead', 'hstr'].filter(q => x.on(q) && flRuns(q) >= 0)[Math.floor(frnd() * 2)] ||
 FL_PARTS.filter(q => x.on(q) && flRuns(q) >= 0).sort((a, c) => dens(c) - dens(a))[0];
 if (ans) L.push(ans);
 }
 if (!L.length) return;
-L.sort(() => Math.random() - 0.5).sort((a, c) => flCard(c) - flCard(a));
-if (!end && Math.random() < 0.5) return;
+L.sort(() => frnd() - 0.5).sort((a, c) => flCard(c) - flCard(a));
+if (!end && frnd() < 0.5) return;
 S.flSmall = !end;
-S.flNow = { [L[0]]: Math.floor(Math.random() * 4) };
-if (end && S.chordRate !== 2 && !VB && Math.random() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
+S.flNow = { [L[0]]: Math.floor(frnd() * 4) };
+if (end && S.chordRate !== 2 && !VB && frnd() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
 }
-const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= flFrom(p));
+function flEmits(p, bs) {
+const k = S.flNow[p],
+from = flFrom(p),
+i = bs - from;
+if (p === 'lead') {
+if (k <= 1) return !(k === 1 && i === 0);
+if (k === 2) return bs === 14;
+return bs === 12 || bs === 14;
+}
+if (p === 'hstr') {
+if (k === 0 || k === 1) return true;
+if (k === 2) return bs === 12;
+return bs >= 12;
+}
+if (p === 'bass') {
+if (k === 2) return bs === from || bs >= 13;
+return i % 2 === 0;
+}
+if (p === 'chank') {
+if (k === 2) return true;
+if (k === 3) return bs === 14 || bs === 15;
+if (k === 0) return bs === 14;
+return i % 2 === 0;
+}
+return true;
+}
+const flOwns = (p, x) => !!(S.flNow && S.flNow[p] != null && x.bs >= flFrom(p) && flEmits(p, x.bs));
 function flPcs(ci) {
 const pc = m => ((m % 12) + 12) % 12,
 C = [...new Set(chordNotes(ci, 60, true).concat(typeof keysChord === 'function' ? keysChord(ci, 60) : []).map(pc))],
@@ -50788,7 +50908,8 @@ S.pocket = P;
 }
 function synBar(x) {
 ltBar(x);  
-S.curLvl = x.track && x.b ? lvlOf(S.blk, ((S.visits && S.visits[S.blk]) || 1) - 1) : null;
+S.curLvl =
+x.track && x.b ? (x.b.lvl !== undefined ? x.b.lvl : lvlOf(S.blk, ((S.visits && S.visits[S.blk]) || 1) - 1)) : null;
 const b = x.b,
 pb = b ? (b.i ?? S.pbar) : x.bar % 8,
 base = x.track && b ? (SEC_E[S.blk] ?? 0.7) : 0.72;
@@ -50940,10 +51061,8 @@ const D = S.players.drums && !S.players.drums.mute ? S.players.drums.pat : null,
 dr = s => (D && D.length ? D[s % D.length] || {} : {});
 if (p === 'keys') {
 if (SUSTAIN.has(keysKind())) return pat;
-const busy = pat.filter(e => e && e.stab).length / Math.max(1, pat.length / 16) > 6;
 return pat.map((e, s) => {
 if (!e || !e.stab) return e;
-if (busy && s % 4 === 3) return null;
 const d = dr(s);
 return d.sn || d.cp ? { ...e, fv: 0.72 } : d.k && s % 16 !== 0 ? { ...e, fv: 0.86 } : e;
 });
