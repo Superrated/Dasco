@@ -1087,7 +1087,7 @@ async function perfRender(G, eng, o, bars) {
   ctx = null;
   for (const k in M) delete M[k];
   const R = { len: bars * 16 * sd(), wall: 0, plan: 0, parts: {}, ok: false },
-    sr = perfRender.sr || 48000,
+    sr = eng === 'LIGHT' ? LIGHT_SR : perfRender.sr || 48000, /* v1.802 measure each engine at the rate it really plays at */
     STEP = perfRender.step || 0.5,
     keepStep = window.schedStep,
     keepRnd = Math.random,
@@ -1320,7 +1320,7 @@ async function perfRun(O) {
   /* v1.470 Wim: half as long (was 4 bars, 6 s steady, 800 ms after every load, 8 s per buffer size) */
   O = { bars: 2, steady: 3000, dwell: 400, live: true, lat: true, latSecs: 4, ...(O || {}) };
   ensureAudio();
-  perfRender.sr = ctx.sampleRate; /* the renders use the phone's own rate */
+  perfRender.sr = ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate; /* RICH at the phone's own rate; LIGHT always at LIGHT_SR */
   const cur0 = { ...((S.walk && S.walk.cur) || {}) },
     step0 = S.walk && S.walk.step,
     empty = !PL.some(p => cur0[p]),

@@ -576,6 +576,7 @@ function songViewDraw() {
   box.textContent = '';
   box.classList.remove('ssv');
   if (S.songView === 'pack' || S.songView === 'mom') songStartDraw(box, S.songView === 'mom' ? 2 : 1);
+  else if (S.songView === 'mst') masterView(box);
   else if (S.songView !== 'arr') mixView(box);
 }
 const MIXP = [...PL, 'smp', 'vox'];
@@ -637,11 +638,31 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  /* v1.490 the one mixer; v1.737 under it the master: six sliders (no presets, dropped v1.703),
-     BASS/AIR/WIDTH reachable again instead of frozen at whatever an old preset left behind */
+  /* v1.490 the one mixer; v1.799 the master has its own page (the MASTER tab, Wim) —
+     the foot row (density guard + reset levels) stays with the mixer it belongs to */
   const board = el('div', 'mxwrap');
   mixBoard(board, { song: true, noReset: true, redraw: () => songViewDraw() });
-  box.append(board, masterBoard());
+  box.append(board, mixFoot());
+}
+/* v1.799 MASTER is its own page: the whole-track sliders, nothing else */
+function masterView(box) {
+  box.append(masterBoard());
+}
+/* the mixer's foot row: the density guard and the level reset */
+function mixFoot() {
+  const foot = el('div', 'mstfoot'),
+    db = btn('', () => {
+      S.dense = S.dense === false;
+      drawDg();
+      saveSoon();
+    }),
+    drawDg = () => {
+      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
+      db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
+    };
+  drawDg();
+  foot.append(db, mxResetBtn(() => songViewDraw()));
+  return foot;
 }
 /* MASTER: LOUDNESS, BASS, AIR, WIDTH, PUMP, GRIT (tape) and VINTAGE (vinyl, also in settings).
    Every slider shows its value and snaps to centre. v1.751: centre is the REFERENCE TUNE,
@@ -657,22 +678,17 @@ const MST_SLIDERS = [
   ['vint', 'VINTAGE', v => Math.round(v * 100) + '%', 0.35]
 ];
 function masterBoard() {
+  /* v1.801 Wim: one grid, one rhythm — the sliders grouped by what they do, each group
+     with its own helper line. One cell builder serves both owners (the master chain
+     and the MIX LAB storage), so a slider is a slider wherever it sits. */
   const wrap = el('div', 'mstboard');
   wrap.append(
     el('p', 'mxlab', 'THE WHOLE TRACK'),
-    el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.')
+    el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.'),
+    mstMeterRow()
   );
-  const grid = el('div', 'mstgrid');
-  MST_SLIDERS.forEach(([k, lab, fmt, def]) => {
-    const get = () => (k === 'vint' ? vint() : mst(k)),
-      set = v => {
-        if (k === 'vint') {
-          S.vint = v;
-          if (ctx) vinylLevel();
-          saveSoon();
-        } else mstSet(k, v);
-      },
-      c = el('label', 'mstcell' + (def === 0.5 ? ' centre' : '')),
+  const cell = (lab, fmt, get, set, def, centre) => {
+    const c = el('label', 'mstcell' + (centre ? ' centre' : '')),
       top = el('span', 'msttop'),
       val = el('span', 'mstval', fmt(get())),
       i = el('input');
@@ -681,12 +697,11 @@ function masterBoard() {
     i.max = 1;
     i.step = 0.01;
     i.value = get();
-    i.dataset.mst = k;
     i.setAttribute('aria-label', lab);
     i.addEventListener('input', () => {
       ensureAudio();
       let v = +i.value;
-      if (def === 0.5 && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
+      if (centre && Math.abs(v - 0.5) < 0.025) v = 0.5; /* centre detent */
       i.value = v;
       set(v);
       val.textContent = fmt(v);
@@ -698,23 +713,168 @@ function masterBoard() {
     });
     top.append(el('b', '', lab), val);
     c.append(top, i);
-    grid.append(c);
+    return c;
+  };
+  const mstCell = ([k, lab, fmt, def]) =>
+    cell(
+      lab,
+      fmt,
+      () => (k === 'vint' ? vint() : mst(k)),
+      v => {
+        if (k === 'vint') {
+          S.vint = v;
+          if (ctx) vinylLevel();
+          saveSoon();
+        } else mstSet(k, v);
+      },
+      def,
+      def === 0.5
+    );
+  const labCell = ([k, lab, def, mx, fmt]) => {
+    /* the MIX LAB sliders run on their own ranges: rescale onto the cell's 0..1 */
+    const get01 = () => (mixLabGet()[k] ?? def) / mx,
+      c = cell(lab, v => fmt(v * mx), get01, v => {
+        const oo = mixLabGet();
+        oo[k] = Math.round(v * mx * 1000) / 1000;
+        delete oo.off; /* touching a slider ends the lab sheet's A/B off */
+        try {
+          localStorage.setItem('dd_mixlab', JSON.stringify(oo));
+        } catch (e) {
+          quiet(e);
+        }
+        mixLabApply();
+      }, def / mx, false);
+    return c;
+  };
+  const M = Object.fromEntries(MST_SLIDERS.map(s => [s[0], s])),
+    L = Object.fromEntries(MIXLAB.map(s => [s[0], s])),
+    groups = [
+      ['LEVEL', 'How loud and dense the song feels.', [mstCell(M.loud), labCell(L.ny), mstCell(M.pump)]],
+      ['TONE', 'Low end, top end, and the low tape bump.', [mstCell(M.bass), mstCell(M.air), labCell(L.tape)]],
+      ['SPACE', 'How wide it spreads, and the room it sits in.', [mstCell(M.width), labCell(L.room)]],
+      ['TEXTURE', 'Warmth, tape grit and vinyl age.', [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]]
+    ];
+  const grid = el('div', 'mstgrid');
+  groups.forEach(([name, help, cells]) => {
+    const h = el('p', 'mstgh');
+    h.append(el('b', '', name), el('span', '', help));
+    grid.append(h, ...cells);
   });
   wrap.append(grid);
-  const foot = el('div', 'mstfoot'),
-    db = btn('', () => {
-      S.dense = S.dense === false;
-      drawDg();
-      saveSoon();
-    }),
-    drawDg = () => {
-      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
-      db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
-    };
-  drawDg();
-  foot.append(db, mxResetBtn(() => songViewDraw()));
-  wrap.append(foot);
   return wrap;
+}
+/* v1.800 LUFS METER (Wim): the export's own BS.1770 measurement (loudNew/loudPush/loudDone,
+   58-backup) fed live from a tap on the final output (M.out, post-limiter post-fade) — the number on this page is the
+   number the export prints. It integrates while the song plays and freezes at the final
+   value when it stops; pressing play again starts a fresh measurement. */
+let MSTL = { st: null, wasPlaying: false };
+function lufsTap() {
+  if (MSTL.proc || !ctx || !M.out || !ctx.createScriptProcessor) return;
+  try {
+    const proc = ctx.createScriptProcessor(4096, 2, 2),
+      zero = ctx.createGain();
+    zero.gain.value = 0;
+    proc.onaudioprocess = e => {
+      if (!S.playing) return;
+      if (!MSTL.st) MSTL.st = loudNew(ctx.sampleRate);
+      const L = e.inputBuffer.getChannelData(0),
+        R = e.inputBuffer.getChannelData(1);
+      loudPush(MSTL.st, L, R);
+      let sl = 0, sr = 0, pl = 0, pr = 0;
+      for (let i = 0; i < L.length; i++) {
+        sl += L[i] * L[i];
+        sr += R[i] * R[i];
+        const a = Math.abs(L[i]), b = Math.abs(R[i]);
+        if (a > pl) pl = a;
+        if (b > pr) pr = b;
+      }
+      MSTL.vu = { rl: Math.sqrt(sl / L.length), rr: Math.sqrt(sr / L.length), pl, pr };
+    };
+    M.out.connect(proc);
+    proc.connect(zero);
+    zero.connect(ctx.destination);
+    MSTL.proc = proc;
+  } catch (e) {
+    quiet(e);
+  }
+}
+function mstMeterRow() {
+  lufsTap();
+  /* v1.802 twin VU meters (Wim): the number gets a real meter — two bars, L and R,
+     with VU ballistics (the good kind of peak softening: the needle rides the average
+     and falls slowly; a thin tick holds the true peak, then lets go). The LUFS number
+     beside them is still the export's BS.1770 integral over what has played. */
+  const row = el('div', 'mstmeter'),
+    left = el('div', 'mstnum'),
+    big = el('b', '', '— LUFS'),
+    sub = el('span', '', 'press play — the meter reads the song as it plays'),
+    bars = el('div', 'vubars');
+  left.append(big, sub);
+  const mkBar = ch => {
+    const b = el('div', 'vubar'),
+      lab = el('i', '', ch),
+      track = el('div', 'vutrack'),
+      cover = el('div', 'vucover'),
+      tick = el('div', 'vupeak');
+    track.append(cover, tick);
+    b.append(lab, track);
+    bars.append(b);
+    return { cover, tick };
+  };
+  const bl = mkBar('L'),
+    br = mkBar('R');
+  row.append(left, bars);
+  const db = x => 20 * Math.log10(Math.max(x, 1e-6)),
+    FLOOR = -30,
+    SPAN = 33; /* the scale runs -30..+3 */
+  let seen = false,
+    frames = 0,
+    nl = FLOOR,
+    nr = FLOOR,
+    pkl = FLOOR,
+    pkr = FLOOR,
+    holdL = 0,
+    holdR = 0;
+  const draw = (bar, needle, peak) => {
+    const pct = Math.min(100, Math.max(0, ((needle - FLOOR) / SPAN) * 100)),
+      ppct = Math.min(100, Math.max(0, ((peak - FLOOR) / SPAN) * 100));
+    bar.cover.style.width = 100 - pct + '%';
+    bar.tick.style.left = ppct + '%';
+  };
+  const step = () => {
+    if (document.contains(row)) seen = true;
+    else if (seen) return; /* the page moved on: stop animating */
+    requestAnimationFrame(step);
+    const vu = MSTL.vu || { rl: 0, rr: 0, pl: 0, pr: 0 },
+      tl = S.playing ? db(vu.rl) : FLOOR,
+      tr = S.playing ? db(vu.rr) : FLOOR;
+    /* VU ballistics: rise fast toward the level, fall slowly (peak softening) */
+    nl += (tl - nl) * (tl > nl ? 0.45 : 0.045);
+    nr += (tr - nr) * (tr > nr ? 0.45 : 0.045);
+    if (S.playing) {
+      const pl = db(vu.pl), pr = db(vu.pr);
+      if (pl >= pkl) { pkl = pl; holdL = 50; } else if (holdL > 0) holdL--; else pkl = Math.max(FLOOR, pkl - 0.06);
+      if (pr >= pkr) { pkr = pr; holdR = 50; } else if (holdR > 0) holdR--; else pkr = Math.max(FLOOR, pkr - 0.06);
+    }
+    draw(bl, nl, pkl);
+    draw(br, nr, pkr);
+    if (++frames % 30) return;
+    if (S.playing && !MSTL.wasPlaying) MSTL.st = null; /* a fresh play, a fresh measurement */
+    MSTL.wasPlaying = !!S.playing;
+    if (MSTL.st) {
+      const d = loudDone(MSTL.st);
+      if (isFinite(d.lufs)) {
+        big.textContent = d.lufs.toFixed(1) + ' LUFS';
+        sub.textContent =
+          'true peak ' + (isFinite(d.tp) ? (20 * Math.log10(Math.max(d.tp, 1e-6))).toFixed(1) : '—') + ' dB' + (S.playing ? ' · measuring…' : ' · final');
+      } else {
+        big.textContent = '— LUFS';
+        sub.textContent = 'measuring…';
+      }
+    }
+  };
+  requestAnimationFrame(step);
+  return row;
 }
 function mst(k) {
   const d = { loud: 0.5, bass: 0.5, air: 0.5, width: 0.5 };

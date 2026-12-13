@@ -27,8 +27,8 @@ const BAND_NAME = {
 /* the names as the finish-screen bow speaks them */
 const BAND_FULL = {
   drums: 'OTTO',
-  bass: 'SERGEANT GROOVE',
-  keys: 'PROF. RHODES',
+  bass: 'SERGEANT',
+  keys: 'RHODES',
   chank: 'FOXY',
   perc: 'MAMBO',
   lead: 'LOLA',

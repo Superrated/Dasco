@@ -45,6 +45,51 @@
   its big BPM number in the world colour as standing information (stylePrev reduced to number + label). Test
   style_card_deals_key_and_scale now asserts number present AND pulse absent; 8/8 covering tests green
   (style/first_start/navigation/walk/phone_layout/band/layer_sheet/sgt_hints). Live label not tested
+- [x] Top rows redo v1.797 (Wim, from his phone screenshot — six points, then "redo the whole top 2 rows"):
+  GROOVE replaces BUILD; the mode seg is a padded tray whose buttons carry their own gold border, so the
+  selected outline follows its corners (same construction for the song-mode seg); ONE geometry for both rows —
+  44px, radius var(--r-m), labels var(--t-m) bold — header buttons, step chips (no longer pills), scroll arrows
+  and BAND all match; at <=400px the seg/settings step down 1px so GROOVE never truncates. The speech bubble's
+  tail is a rotated square carrying the gold border, so the outline follows the triangle. Sergeant's face is
+  the v1.793 one again (Wim: "I liked the face better"), rebuilt as a 6-frame strip (A B C A B C) via
+  tools/band-art/swap-art.py; the 6-frame face is kept as band-bass-6f-alt.webp in the art archive.
+  8/8 covering tests green; screenshots 390x844 + 360x640. Live label not tested
+- [x] Coherence six v1.798 (whole-app audit: 24 screens, ~750 buttons measured — no screen scrolls, no label
+  truncates): (1) the tweak tabs (.ktabs NOTES/SOUND/MOVE/MIX) get the seg tray construction — their buttons
+  were square in a clipped tray; (2) song MIX's ON button wore the part's colour as a fill — now the gold
+  selection treatment like everywhere else; (3) mixer rows one size in both views (44px names at 13px, one
+  radius, mute labels 10.5 -> 12px); (4) song tabs 12.5px orphan -> 13px (two !important locks released);
+  (5) walk/tweak tool rows 11px -> 12px (the 11px !important lock keeps captions only); (6) finish bow names
+  one word each (SERGEANT / RHODES, = BAND_NAME). Covering tests green; measurements re-crawled after the fix.
+  Left for a later pass: the tile editor's option buttons still sit at 12.5px. Live label not tested
+- [x] MASTER is its own page v1.799 (Wim, marking the song MIX screen: "This should be its own page.
+  Master."): a fifth song tab, MASTER, carries the whole-track sliders (masterBoard, 7 sliders); MIX keeps
+  the board plus its foot row (density guard + reset levels, extracted as mixFoot()). Both pages now fill
+  their screen — the master grid and the song mixer rows spread over the full height instead of leaving a
+  dead slab. Five tabs fit at 360px (they step down to 12px under 400px wide, no truncation). New test
+  master_own_page; covering tests green. Live label not tested
+- [x] MASTER grows: LUFS meter + MIX LAB sliders v1.800 (Wim: "Needs a lufs meter. Add some more sliders:
+  there was this dev page with parallel compression and 3 other things"): the meter is the export's own
+  BS.1770 measurement (loudNew/loudPush/loudDone) fed live from a tap on the final output (M.out) — it
+  integrates while the song plays, shows integrated LUFS + true peak, freezes at the final value on stop,
+  and a fresh play starts a fresh measurement. The four MIX LAB tricks (NEW YORK parallel compression,
+  WARMTH, ROOM, TAPE BUMP) are sliders on the page in the master grid's own style, writing the same
+  dd_mixlab storage through mixLabApply — the dev sheet still works, one owner; touching a slider ends the
+  sheet's A/B off. 11 sliders + meter fit one screen at 390x844 and 360x640. Meter verified live in the
+  harness (reads LUFS/TP while a song plays). Live label not tested
+- [x] MASTER grouped + even spacing v1.801 (Wim: "Spacing not consistant. Need helper text. Group sliders
+  by what they do"): all 11 sliders now live in ONE grid whose rows share a single height, so the rhythm is
+  identical everywhere (the two grids before spread at different pitches). Four groups by function, each a
+  full-width header row with a helper line: LEVEL (LOUDNESS / NEW YORK / PUMP — "How loud and dense the
+  song feels."), TONE (BASS / AIR / TAPE BUMP), SPACE (WIDTH / ROOM), TEXTURE (WARMTH / GRIT / VINTAGE).
+  One cell builder serves both owners (master chain + MIX LAB storage). master_own_page asserts the group
+  order; fits without scrolling at 390x844 and 360x640 (3 columns there). Live label not tested
+- [x] Twin VU meters v1.802 (Wim: "Lufs meter needs an actual meter with the good kind of peak
+  softening / Or vu meters / Maybe twin vu meters fit better"): the LUFS number now sits beside twin
+  L/R VU bars fed by the same output tap — VU ballistics (fast rise, slow fall: the needle rides the
+  average, transients don't yank it), a thin tick holds the true peak for ~1 s, then lets go. Scale
+  -30..+3, gold running into red at the top. The number stays the BS.1770 integral. Verified live:
+  bars track the playing song, no page errors. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold
