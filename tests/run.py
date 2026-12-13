@@ -741,6 +741,24 @@ async def song_starts_with_packs_and_moments(b, url):
     check(r['fit1'] and r['fit2'], f"both screens fit: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 @test
+async def master_own_page(b, url):
+    """v1.799 Wim, on the song MIX screen: 'This should be its own page. Master.' The whole-track sliders
+    (masterBoard) leave mixView for a fifth song tab, MASTER; the mixer's foot row (density guard + reset
+    levels) stays on MIX. The MASTER page shows the 7 sliders and nothing of the mixer; MIX shows no master."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();S.mode='track';buildBlocks();enterTrack();await w(200);
+      document.querySelector('#songTabs [data-v="mst"]').click();await w(250);const v=$('#songView');const o={tab:!!document.querySelector('#songTabs [data-v="mst"]'),
+      tabOn:document.querySelector('#songTabs [data-v="mst"]').classList.contains('on'),sliders:v.querySelectorAll('.mstboard input[type=range]').length,
+      noBoard:!v.querySelector('.mxboard'),fit:document.scrollingElement.scrollHeight<=innerHeight+1};
+      document.querySelector('#songTabs [data-v="mix"]').click();await w(250);o.mixBoard=!!v.querySelector('.mxboard');o.mixNoMaster=!v.querySelector('.mstboard');
+      o.mixFoot=!!v.querySelector('.dgbtn');S.mode='walk';refresh();return o}''')
+    check(r['tab'] and r['tabOn'], f"MASTER tab exists and selects: {r}")
+    check(r['sliders'] == 7 and r['noBoard'], f"MASTER page: the 7 whole-track sliders, no mixer: {r}")
+    check(r['mixBoard'] and r['mixNoMaster'] and r['mixFoot'], f"MIX keeps the board + foot row, loses the master: {r}")
+    check(r['fit'], f"MASTER page fits without scrolling: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def blocks_keep_one_groove(b, url):
     """v1.483 Wim: a block split in two halves too different (22% of block plays switched groove A to B at bar 5, the VARY flip). In every pack,
     every block of the song and every repeat keeps one groove through its 8 bars unless the block itself is built that way."""

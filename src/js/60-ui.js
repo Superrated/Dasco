@@ -576,6 +576,7 @@ function songViewDraw() {
   box.textContent = '';
   box.classList.remove('ssv');
   if (S.songView === 'pack' || S.songView === 'mom') songStartDraw(box, S.songView === 'mom' ? 2 : 1);
+  else if (S.songView === 'mst') masterView(box);
   else if (S.songView !== 'arr') mixView(box);
 }
 const MIXP = [...PL, 'smp', 'vox'];
@@ -637,11 +638,31 @@ function mixerSheet(focus) {
   });
 }
 function mixView(box) {
-  /* v1.490 the one mixer; v1.737 under it the master: six sliders (no presets, dropped v1.703),
-     BASS/AIR/WIDTH reachable again instead of frozen at whatever an old preset left behind */
+  /* v1.490 the one mixer; v1.799 the master has its own page (the MASTER tab, Wim) —
+     the foot row (density guard + reset levels) stays with the mixer it belongs to */
   const board = el('div', 'mxwrap');
   mixBoard(board, { song: true, noReset: true, redraw: () => songViewDraw() });
-  box.append(board, masterBoard());
+  box.append(board, mixFoot());
+}
+/* v1.799 MASTER is its own page: the whole-track sliders, nothing else */
+function masterView(box) {
+  box.append(masterBoard());
+}
+/* the mixer's foot row: the density guard and the level reset */
+function mixFoot() {
+  const foot = el('div', 'mstfoot'),
+    db = btn('', () => {
+      S.dense = S.dense === false;
+      drawDg();
+      saveSoon();
+    }),
+    drawDg = () => {
+      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
+      db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
+    };
+  drawDg();
+  foot.append(db, mxResetBtn(() => songViewDraw()));
+  return foot;
 }
 /* MASTER: LOUDNESS, BASS, AIR, WIDTH, PUMP, GRIT (tape) and VINTAGE (vinyl, also in settings).
    Every slider shows its value and snaps to centre. v1.751: centre is the REFERENCE TUNE,
@@ -701,19 +722,6 @@ function masterBoard() {
     grid.append(c);
   });
   wrap.append(grid);
-  const foot = el('div', 'mstfoot'),
-    db = btn('', () => {
-      S.dense = S.dense === false;
-      drawDg();
-      saveSoon();
-    }),
-    drawDg = () => {
-      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
-      db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
-    };
-  drawDg();
-  foot.append(db, mxResetBtn(() => songViewDraw()));
-  wrap.append(foot);
   return wrap;
 }
 function mst(k) {

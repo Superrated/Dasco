@@ -62,6 +62,12 @@
   (5) walk/tweak tool rows 11px -> 12px (the 11px !important lock keeps captions only); (6) finish bow names
   one word each (SERGEANT / RHODES, = BAND_NAME). Covering tests green; measurements re-crawled after the fix.
   Left for a later pass: the tile editor's option buttons still sit at 12.5px. Live label not tested
+- [x] MASTER is its own page v1.799 (Wim, marking the song MIX screen: "This should be its own page.
+  Master."): a fifth song tab, MASTER, carries the whole-track sliders (masterBoard, 7 sliders); MIX keeps
+  the board plus its foot row (density guard + reset levels, extracted as mixFoot()). Both pages now fill
+  their screen — the master grid and the song mixer rows spread over the full height instead of leaving a
+  dead slab. Five tabs fit at 360px (they step down to 12px under 400px wide, no truncation). New test
+  master_own_page; covering tests green. Live label not tested
 
 - [x] Sergeant Groove's look refined (Wim: "his look needs a refine" → approved the regenerated sheet, shipped v1.793):
   same dog, cap and teal/pink glasses, now in a deep-teal sergeant's jacket with gold trim + sleeve chevrons and a gold

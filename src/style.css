@@ -10019,3 +10019,32 @@ header #bMenu {
 .kchips button {
   font-size: var(--t-s);
 }
+
+/* ===== v1.799 MASTER IS ITS OWN PAGE (Wim, on the song MIX screen) =====
+   Five song tabs now; on narrow phones they step down one size so ARRANGE and
+   MASTER never truncate. */
+@media (max-width: 400px) {
+  #songTabs button {
+    font-size: var(--t-s);
+    padding: 0 2px;
+    letter-spacing: 0.03em;
+  }
+}
+/* the master page fills its screen: the slider rows spread over the full height */
+#songView .mstboard {
+  flex: 1;
+}
+#songView .mstgrid {
+  flex: 1;
+  align-content: space-around;
+}
+/* the song MIX page fills its screen the same way: rows spread, foot at the bottom */
+#songView .mxwrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+#songView .mxrows {
+  flex: 1;
+  justify-content: space-around;
+}
