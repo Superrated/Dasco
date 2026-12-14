@@ -2376,7 +2376,7 @@ async def magic_button_varies_written_notes(b, url):
 
 @test
 async def today_blind_pick(b, url):
-    """v1.814 BLIND (Wim): by default the TODAY sides show as A and B in a fixed per-item order,
+    """v1.816 BLIND (Wim): by default the TODAY sides show as A and B in a fixed per-item order,
     the stars give way to A++/A+/SAME/B+/B++, a pick saves the REAL side name and strength,
     the real names appear after the pick, and 👁 switches back to the named sides and stars."""
     pg = await page(b, url)

@@ -1662,7 +1662,7 @@ function tdDraw() {
       b.append(lineRow);
     }
     /* sides: tap to hear that side on this groove; PLAY/STOP beside them */
-    /* v1.814 BLIND (Wim): the side buttons named the new side ("CLOSE BASS" vs "OLD BASS"),
+    /* v1.816 BLIND (Wim): the side buttons named the new side ("CLOSE BASS" vs "OLD BASS"),
        which nudges the ear. With 👁 on (the default, kept in dd_today_blind) the sides are A
        and B in a fixed random order per item (hash of the id), and the stars give way to a
        pick: A++ / A+ / SAME / B+ / B++. The pick is saved as the REAL side name with its
