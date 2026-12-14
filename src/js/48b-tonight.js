@@ -111,6 +111,10 @@ const TN_SIDE = {
   bclose: v => (v ? 'CLOSE BASS' : 'OLD BASS'),
   strw: v => (v ? 'CORPUS WEIGHTS' : 'OLD WEIGHTS'),
   crest: v => (v ? 'REST BARS' : 'OLD FLOW'),
+  stay: v => (v ? 'STAYS IN KEY' : 'FOLLOWS CHORDS'),
+  reshape: v => (v ? 'RESHAPED' : 'FOLLOWS CHORDS'),
+  pedal: v => (v ? 'PEDAL BAR' : 'NO PEDAL'),
+  breathe: v => (v ? 'BREATHING HOOKS' : 'OLD DECK'),
   cperc: v => (v ? 'THINNED' : 'OLD DENSITY'),
   cworlds: v => (v ? 'WORLD SHAPES' : 'FLAT DEAL'),
   cstr: v => (v ? 'PADS DOWN' : 'OLD STRINGS'),
@@ -191,6 +195,10 @@ function tnLight(side) {
 function tnResetAB() {
   LVL_OFF = false;
   BCLOSE_OFF = false;
+  STAY_OFF = false;
+  RESHAPE_OFF = false;
+  PEDAL_OFF = false;
+  BREATH_OFF = false;
   BASSPROG_OLD = false;
   WGATE_OFF = false;
   CF2_OLD = false;
@@ -272,14 +280,14 @@ function tnDealFlags(x, sd) {
   if (x.kind === 'bclose') BCLOSE_OFF = !x.sides[sd];
   if (x.kind === 'strw') STRW_OFF = !x.sides[sd];
   if (x.kind === 'crest') REST_OFF = !x.sides[sd];
+  if (x.kind === 'breathe') BREATH_OFF = !x.sides[sd];
   if (x.kind === 'cperc') PTHIN_OFF = !x.sides[sd];
   if (x.kind === 'cworlds') {
     WGATE_OFF = !x.sides[sd];
     GTRW_OFF = !x.sides[sd];
   }
   if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[sd];
-  if (x.kind === 'shadow')
-    SHADOW_OLD = !x.sides[sd]; /* GEN.lead reads it during the deal: materialise or not */
+  if (x.kind === 'shadow') SHADOW_OLD = !x.sides[sd]; /* GEN.lead reads it during the deal: materialise or not */
 }
 const TN_TRANS = {
     wgate: ['bass'],
@@ -293,6 +301,7 @@ const TN_TRANS = {
     cworlds: ['bass', 'chank'],
     shadow: ['lead'],
     crest: ['lead'],
+    breathe: ['lead'],
     styledeal: ['key']
   },
   TN_PART_KEYS = {
@@ -407,6 +416,10 @@ function tnSetup(x) {
   if (x.kind === 'turn')
     /* v1.807 TURN SEAM FIX: playback-time A/B — PLAY.lead reads TURN_OLD per note */
     TURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* v1.827 the v1.825 stay / reshape / pedal behaviours: playback-time A/Bs, the flag is read per note */
+  if (x.kind === 'stay') STAY_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'reshape') RESHAPE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'pedal') PEDAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
@@ -422,6 +435,7 @@ function tnSetup(x) {
       'strw',
       'shadow',
       'crest',
+      'breathe',
       'cperc',
       'cworlds',
       'styledeal'
@@ -541,6 +555,24 @@ function tnSetup(x) {
           dens: 0.45,
           snd: (SOUNDS.lead.find(s2 => !WARM_SND.includes(s2[0])) || SOUNDS.lead[0])[0],
           f: { kind: 'riff', hook: hi, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+          title: H.n,
+          tags: H.tags || [],
+          sub: ''
+        });
+      }
+    }
+    if (x.kind === 'stay' && x.hookN) {
+      /* v1.827: riff cards are rarely dealt, so the stay item pins one (the hold kind's route);
+         the card carries stay: 1 as a dealt one would, STAY_OFF is the only difference */
+      const hi = HOOK_LIB.findIndex(h => h.n === x.hookN && !h.del);
+      if (hi >= 0) {
+        const H = HOOK_LIB[hi];
+        applyCard({
+          p: 'lead',
+          rs: 12345,
+          dens: 0.45,
+          snd: x.snd || (H.snd || [])[0] || SOUNDS.lead[0][0],
+          f: { kind: 'riff', hook: hi, hookN: H.n, stay: 1, reshape: 0, kn: { echo: H.echo ?? 0.2 } },
           title: H.n,
           tags: H.tags || [],
           sub: ''
@@ -692,6 +724,9 @@ function tnSetup(x) {
      bed below mutes everything but drums+bass+hook */
   if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') tnHookfitBuild(x);
   if (x.kind === 'bclose') revKeepOnly(['drums', 'bass', 'keys']); /* the judged part: bass over drums and chords */
+  /* v1.827: the hook against the chords it stays over / reshapes to / follows; the pedal bass against the chords */
+  if (x.kind === 'stay' || x.kind === 'reshape' || x.kind === 'breathe') revKeepOnly(['drums', 'bass', 'keys', 'lead']);
+  if (x.kind === 'pedal') revKeepOnly(['drums', 'bass', 'keys']);
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
   if (x.kind === 'strw')
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
@@ -763,6 +798,7 @@ function tnApply(x, side) {
     x.kind === 'strw' ||
     x.kind === 'shadow' ||
     x.kind === 'crest' ||
+    x.kind === 'breathe' ||
     x.kind === 'cperc' ||
     x.kind === 'cworlds' ||
     x.kind === 'styledeal'
@@ -822,6 +858,15 @@ function tnApply(x, side) {
        the layer switches live; hookFx re-posts the chorus/plate state */
     PERF_OLD = !v;
     hookFx();
+  } else if (x.kind === 'stay' || x.kind === 'reshape') {
+    /* v1.827: followMode reads the flag per note; the lead cache is dropped so nothing pre-shaped survives */
+    if (x.kind === 'stay') STAY_OFF = !v;
+    else RESHAPE_OFF = !v;
+    dropCache('lead');
+  } else if (x.kind === 'pedal') {
+    /* v1.827: bassPedalBar reads PEDAL_OFF per bar */
+    PEDAL_OFF = !v;
+    dropCache('bass');
   } else if (x.kind === 'turn') {
     /* v1.807: PLAY.lead reads TURN_OLD per note — the side switches live */
     TURN_OLD = !v;
@@ -888,6 +933,7 @@ function tnPlay(x, side) {
       'shadow',
       'fills21',
       'crest',
+      'breathe',
       'cperc',
       'cworlds',
       'styledeal',
@@ -1021,7 +1067,11 @@ function tdDraw() {
       el('h2', '', '🌙 TODAY'),
       el('p', 'revcov', pos + ' / ' + nOn + ' · ' + done + ' rated · TODAY · ' + x.g),
       el('p', 'tnq', x.q),
-      el('p', 'revname', x.t + (lineName ? ' · ' + lineName : '') + (r.st && !tdBlind() ? ' · ' + '★'.repeat(r.st) : ''))
+      el(
+        'p',
+        'revname',
+        x.t + (lineName ? ' · ' + lineName : '') + (r.st && !tdBlind() ? ' · ' + '★'.repeat(r.st) : '')
+      )
     );
     /* a lines group with several rewritten cards: step through them, the side stays */
     if (x.kind === 'lines' && x.cards.length > 1) {
@@ -1131,8 +1181,8 @@ function tdDraw() {
             ? tdBlind()
               ? 'You hear drums and bass only, so the line is the whole judgement. Pick the side you like.'
               : x.sameLines
-              ? 'You hear drums and bass only. Same line on both sides — only the bass sound changes.'
-              : 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
+                ? 'You hear drums and bass only. Same line on both sides — only the bass sound changes.'
+                : 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
             : tdBlind()
               ? 'Tap A and B to hear them, then pick. The pick moves on and plays the next.'
               : 'Tap a side to hear it. A star moves on and plays the next.')

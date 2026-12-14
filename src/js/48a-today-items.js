@@ -728,5 +728,81 @@ const TODAY = [
     sides: [true, false],
     seed: 4702,
     pack: 'philly'
+  },
+  /* v1.827 THE v1.825 STAY / FOLLOW BATCH (Muse built it, Claude added the A/Bs, Wim: fix).
+     Four new behaviours shipped without a way to hear the old one. NEW is v1.825, OLD the v1.824 way:
+     stay / reshape / pedal switch live on the playing groove (STAY_OFF, RESHAPE_OFF, PEDAL_OFF);
+     breathe is deal-time (BREATH_OFF), side B = side A's groove with only the hook from B's own deal. */
+  {
+    id: 'stay-arch',
+    g: 'HOOK FOLLOWS',
+    t: 'RIFF STAYS IN KEY · ARCH MOTIF',
+    q: 'A riff over four chords. One side keeps the riff in the home key while the chords move under it, the other moves the riff along with every chord. Which sounds like a record?',
+    kind: 'stay',
+    hookN: 'ARCH MOTIF',
+    sides: [true, false],
+    seed: 7111,
+    pack: 'philly'
+  },
+  {
+    id: 'stay-gap',
+    g: 'HOOK FOLLOWS',
+    t: 'RIFF STAYS IN KEY · GAP RIFF',
+    q: 'A short riff with gaps over a moving progression: kept in the home key, or moved with each chord?',
+    kind: 'stay',
+    hookN: 'GAP RIFF',
+    sides: [true, false],
+    seed: 7114,
+    pack: 'philly'
+  },
+  {
+    id: 'reshape-stairs',
+    g: 'HOOK FOLLOWS',
+    t: 'MELODY RESHAPED · FRENCH STAIRS',
+    q: 'A sung-style melody over changing chords. One side keeps its shape and only nudges the notes that clash, the other moves the whole melody with each chord. Which one sings better?',
+    kind: 'reshape',
+    sides: [true, false],
+    seed: 7100,
+    pack: 'sunset'
+  },
+  {
+    id: 'pedal-philly',
+    g: 'BASS',
+    t: 'BASS PEDAL BAR · STRUT',
+    q: 'Just before the chords come home, one bass holds the home note for a bar (a pedal), the other plays the chord as it comes. Does the pedal pull you home, or sound wrong?',
+    kind: 'pedal',
+    sides: [true, false],
+    seed: 7110,
+    pack: 'philly'
+  },
+  {
+    id: 'pedal-munich',
+    g: 'BASS',
+    t: 'BASS PEDAL BAR · EVERY OTHER BAR',
+    q: 'A two-chord shuttle: one bass holds the home note under the second chord, the other follows it. Driving or muddy?',
+    kind: 'pedal',
+    sides: [true, false],
+    seed: 7119,
+    pack: 'munich'
+  },
+  {
+    id: 'breathe-sunset',
+    g: 'HOOK',
+    t: 'BREATHING HOOK · SUNSET',
+    q: 'Same groove, two hooks. One is a new breathing melody: a phrase, then whole bars of air. The other is a card from the old deck. Does the air make it, or does the groove feel empty?',
+    kind: 'breathe',
+    sides: [true, false],
+    seed: 7101,
+    pack: 'sunset'
+  },
+  {
+    id: 'breathe-paris',
+    g: 'HOOK',
+    t: 'BREATHING HOOK · PARIS',
+    q: 'A breathing melody against an old-deck hook in a Paris groove. Which one would you keep?',
+    kind: 'breathe',
+    sides: [true, false],
+    seed: 7120,
+    pack: 'paris'
   }
 ];

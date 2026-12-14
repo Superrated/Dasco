@@ -10241,3 +10241,55 @@ button.nowrap {
 .kpdrum .kpkey { min-height: 64px; }
 
 .bandface.pxface img { width: 100%; height: 100%; }
+/* v1.827 the keypad writers on short phones (<=760px tall): smaller rows so the whole writer fits
+   without scrolling; the overview picture shrinks in kpPicH. #sheet .box prefix: the sheet-wide
+   '#sheet .box button { min-height }' rule outranks plain class selectors. */
+@media (max-height: 760px) {
+  #sheet .box .minejump .jface {
+    min-height: 0;
+    width: 40px;
+    height: 40px;
+    padding: 3px;
+  }
+  #sheet .box .minetabs button {
+    min-height: 40px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  #sheet .box .kpsnd {
+    margin: 2px 0;
+  }
+  #sheet .box .kpnav {
+    min-height: 36px;
+  }
+  #sheet .box .kpjobs {
+    margin: 2px 0;
+  }
+  #sheet .box .kpjobs button {
+    min-height: 34px;
+  }
+  #sheet .box .kpkey,
+  #sheet .box .kpdrum .kpkey {
+    min-height: 44px;
+  }
+  #sheet .box .kpkey b {
+    font-size: 20px;
+  }
+  #sheet .box .kpslim .kpkey {
+    min-height: 34px;
+  }
+  #sheet .box .kpact {
+    min-height: 40px;
+  }
+  #sheet .box .kpkeys,
+  #sheet .box .kpslim,
+  #sheet .box .kpacts {
+    margin-top: 4px;
+  }
+  #sheet .box .minefoot button {
+    min-height: 40px;
+  }
+  #sheet .box .kpread {
+    margin: 2px 0;
+  }
+}

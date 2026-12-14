@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.826';
+const VERSION = '1.827';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -105,7 +105,8 @@ const LABEL = {
 const COL = {
   key: '#e9b949',
   seed: '#e9b949',
-  drums: '#e8895a', /* v1.779 divorced from --gold (port of the stopped sweep's choice): the kit is its own warm colour, gold is selection + the primary action only */
+  drums:
+    '#e8895a' /* v1.779 divorced from --gold (port of the stopped sweep's choice): the kit is its own warm colour, gold is selection + the primary action only */,
   perc: '#f3a712',
   bass: '#e4572e',
   chank: '#2fa89a',
@@ -197,7 +198,7 @@ function chordScale(ci) {
   if (t[3] === 11) return [0, 2, 4, 6, 7, 9, 11]; /* maj9: lydian */
   return [0, 2, 4, 5, 7, 9, 10]; /* dominant: mixolydian */
 }
-const chordPcs = ci => [...new Set((CH[ci].t.concat(CH[ci].v)).map(q => (CH[ci].off + q) % 12))];
+const chordPcs = ci => [...new Set(CH[ci].t.concat(CH[ci].v).map(q => (CH[ci].off + q) % 12))];
 /* v1.757 APPROACH LISTS, generated (Impro-Visor's vocab carries a hand-written approach list per chord
    tone; Dasco derives its own from CH, so it is right for every chord type — the appended 15-18 and the
    passing slot included — in every scale applyScale builds). One entry per chord tone (CH[ci].t order),
@@ -249,7 +250,7 @@ function chordRoman(ci) {
 function chordShown(ci) {
   if (ci === 14 || !CH[ci]) return false;
   if (ci === 15 && (S.scale === 'ionian' || S.scale === 'harmonic')) return false;
-  const key = c => c.off % 12 + ':' + c.t.join(',') + ':' + c.v.join(',');
+  const key = c => (c.off % 12) + ':' + c.t.join(',') + ':' + c.v.join(',');
   for (let i = 0; i < ci; i++) if (i !== 14 && key(CH[i]) === key(CH[ci])) return false;
   return chordGroup(ci) === 'pulls' || chordOutside(ci) < 3;
 }
@@ -305,7 +306,9 @@ const slotRaw = bar =>
 /* v1.215 CHORUS LIFT: in the HOOK and the PEAK the progression starts on its third chord (i-VI-III-VII becomes III-VII-i-VI), so the chorus
    feels like a new place with the same chords. Only when the progression has 3 or more different chords, and only in a song */
 const chorusRot = () =>
-  S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3 ? 2 * (S.chordRate === 2 ? 2 : 1) : 0;
+  S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3
+    ? 2 * (S.chordRate === 2 ? 2 : 1)
+    : 0;
 const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
 /* v1.737 SLASH BASS: S.slotBass[slot] is a chord-tone index (1 = 3rd, 2 = 5th, 3 = 7th) the bass
    sits on instead of the root, for descending-bass lines (15% of corpus bars are inversions).
@@ -370,10 +373,11 @@ const bassCi = bar => (bassFollows() ? slotAt(bar) : S.slots[0]);
 /* the home chord of a slot list: the one rooted on the key (off 0),
    else the first slot. Anchored notes resolve against it. */
 const homeCiIn = sl => {
-  const f = (sl || []).find(c => CH[c] && (((CH[c].off % 12) + 12) % 12) === 0);
+  const f = (sl || []).find(c => CH[c] && ((CH[c].off % 12) + 12) % 12 === 0);
   return f != null ? f : sl && sl[0];
 };
 const bassPedalBar = bar => {
+  if (PEDAL_OFF) return false;
   if (!bassFollows() || VB || (S.turnaround && bar % 8 === 7) || S.flTurn === bar) return false;
   const P = S.players && S.players.bass,
     sp = P && (P.spec || P.f);
@@ -459,9 +463,9 @@ function colourIntervals(ci, col) {
 }
 function chordNotes(ci, base, full) {
   const rp = (S.key + CH[ci].off) % 12;
-  return [...new Set((full ? CH[ci].t : colourIntervals(ci)).map(t => base + ((((rp + t - base) % 12) + 12) % 12)))].sort(
-    (a, b) => a - b
-  );
+  return [
+    ...new Set((full ? CH[ci].t : colourIntervals(ci)).map(t => base + ((((rp + t - base) % 12) + 12) % 12)))
+  ].sort((a, b) => a - b);
 }
 
 /* v1.160 CHORD COLOUR per chord card: 'nine' (the soft rootless 9th voicings, as before), 'seven' (root, 3rd, 5th, 7th) or 'triad'
@@ -505,7 +509,11 @@ function pedalTop(v, ci) {
     const rp = (S.key + CH[ci].off) % 12,
       ct = CH[ci].t.map(t => (rp + t) % 12);
     if (!ct.includes(pc) && (ct.includes((pc + 11) % 12) || ct.includes((pc + 1) % 12)))
-      pc = ct.reduce((a, b) => (Math.min((b - pc + 12) % 12, (pc - b + 12) % 12) < Math.min((a - pc + 12) % 12, (pc - a + 12) % 12) ? b : a), ct[0]);
+      pc = ct.reduce(
+        (a, b) =>
+          Math.min((b - pc + 12) % 12, (pc - b + 12) % 12) < Math.min((a - pc + 12) % 12, (pc - a + 12) % 12) ? b : a,
+        ct[0]
+      );
   }
   let p = 72;
   while (((p % 12) + 12) % 12 !== pc) p++;
@@ -536,7 +544,16 @@ const followModeSet = p => (S.follow && S.follow[p]) || null;
    before the feature carry no flag and keep following — their saved sound.
    An explicit FOLLOW setting always wins, and deal-time FIT keeps reading
    the explicit setting alone (followModeSet). */
+/* v1.827 TODAY A/B flags for the v1.825 batch (Claude, Wim: fix): each switches one new
+   behaviour back to the v1.824 way while a TODAY item plays; all reset by tnResetAB().
+   STAY_OFF / RESHAPE_OFF: a dealt hook follows each chord again (the old default);
+   PEDAL_OFF: the bass never pedals; BREATH_OFF: the 8 breathing MELODY cards are not dealt. */
+let STAY_OFF = false,
+  RESHAPE_OFF = false,
+  PEDAL_OFF = false,
+  BREATH_OFF = false;
 const hookStayCard = () => {
+  if (STAY_OFF) return false;
   const P = S.players && S.players.lead,
     sp = P && (P.spec || P.f);
   return !!sp && sp.stay === 1;
@@ -545,17 +562,13 @@ const hookStayCard = () => {
    library and bake f.reshape the same way — they are the sung lines, and
    the records reshape them (39%) more than they transpose them (20%). */
 const hookReshapeCard = () => {
+  if (RESHAPE_OFF) return false;
   const P = S.players && S.players.lead,
     sp = P && (P.spec || P.f);
   return !!sp && sp.reshape === 1;
 };
 const followMode = p =>
-  followModeSet(p) ||
-  (p === 'lead' && hookStayCard()
-    ? 'home'
-    : p === 'lead' && hookReshapeCard()
-      ? 'reshape'
-      : null);
+  followModeSet(p) || (p === 'lead' && hookStayCard() ? 'home' : p === 'lead' && hookReshapeCard() ? 'reshape' : null);
 function nearestPc(m, pcs) {
   const pc = x => ((x % 12) + 12) % 12;
   for (let d = 0; d <= 6; d++) {
@@ -569,7 +582,11 @@ function followPitch(p, m, ci, m0) {
   if (!mode || ci == null || !CH[ci] || !isFinite(m)) return m;
   if (mode === 'off') return m0 != null && isFinite(m0) ? m0 : m;
   const rp = CH[ci].off % 12;
-  if (mode === 'home') return nearestPc(m, SCALE.map(x => (x + S.key) % 12));
+  if (mode === 'home')
+    return nearestPc(
+      m,
+      SCALE.map(x => (x + S.key) % 12)
+    );
   /* RESHAPE (2026-12-14, the corpus's third lead behaviour — stay 41%,
      follow 20%, reshape 39%): start from the note as written over the home
      chord (m0) and move it only if it falls outside the sounding chord's
@@ -581,11 +598,21 @@ function followPitch(p, m, ci, m0) {
     return pcs.includes(((base % 12) + 12) % 12) ? base : nearestPc(base, pcs);
   }
   if (mode === 'scale') {
-    if (chordPcs(ci).includes(((m - S.key) % 12 + 12) % 12)) return m;
-    return nearestPc(m, chordScale(ci).map(x => (S.key + rp + x) % 12));
+    if (chordPcs(ci).includes((((m - S.key) % 12) + 12) % 12)) return m;
+    return nearestPc(
+      m,
+      chordScale(ci).map(x => (S.key + rp + x) % 12)
+    );
   }
-  if (mode === 'snap') return nearestPc(m, chordPcs(ci).map(x => (S.key + x) % 12));
-  return nearestPc(m, colourIntervals(ci).map(x => (S.key + rp + x) % 12));
+  if (mode === 'snap')
+    return nearestPc(
+      m,
+      chordPcs(ci).map(x => (S.key + x) % 12)
+    );
+  return nearestPc(
+    m,
+    colourIntervals(ci).map(x => (S.key + rp + x) % 12)
+  );
 }
 /* chord vamps per era: i–iv, i–♭VII, Dorian i9–IV9, Italo i–VI–VII, ordered per era (indexes into CH, one chord per bar). VAMP cycles through them. */
 const swing = () => {
@@ -662,18 +689,18 @@ const kDb = d =>
     : d <= -18
       ? 'faint'
       : d <= -9
-    ? 'very quiet'
-    : d <= -4
-      ? 'quieter'
-      : d < 0
-        ? 'a bit down'
-        : d < 0.5
-          ? 'as made'
-          : d <= 3
-            ? 'a bit up'
-            : d <= 6
-              ? 'louder'
-              : 'very loud';
+        ? 'very quiet'
+        : d <= -4
+          ? 'quieter'
+          : d < 0
+            ? 'a bit down'
+            : d < 0.5
+              ? 'as made'
+              : d <= 3
+                ? 'a bit up'
+                : d <= 6
+                  ? 'louder'
+                  : 'very loud';
 const kLvl = v =>
   v < 0.03
     ? 'off'

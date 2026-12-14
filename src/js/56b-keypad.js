@@ -1,6 +1,12 @@
 /* suggestion 5 (Wim, 2026-12-14): the finished pattern names itself
    from what it does — register, movement, density — and the name sheet
    opens with that name filled in, ready to accept or change */
+/* v1.827 the overview picture gives way on short phones (360x640, 375x667): every pixel the
+   screen is shorter than 800 comes off it, down to 56px, so the keypad never scrolls */
+function kpPicH(base) {
+  const h = window.innerHeight || 800;
+  return h >= 800 ? base : Math.max(56, base - (800 - h));
+}
 function kpAutoName(p, O) {
   try {
     if (p === 'bass' || p === 'lead' || p === 'hstr') {
@@ -16,10 +22,25 @@ function kpAutoName(p, O) {
         if (d <= 1) move++;
         if (d >= 3) leaps++;
       }
-      const reg = p === 'bass' ? (mean <= 3.4 ? 'LOW' : mean >= 6.5 ? 'HIGH' : '') : mean >= (p === 'lead' ? 6 : 10) ? 'HIGH' : mean <= (p === 'lead' ? 2.4 : 6.4) ? 'LOW' : '';
-      const shape =
-        rest >= 0.55 ? 'OPEN' : steps >= 34 ? 'DRIVE' : leaps > move ? 'BOUNCE' : 'WALK';
-      return ((reg ? reg + ' ' : '') + shape + ' ' + (p === 'bass' ? 'BASS' : p === 'lead' ? 'HOOK' : 'STRINGS')).trim();
+      const reg =
+        p === 'bass'
+          ? mean <= 3.4
+            ? 'LOW'
+            : mean >= 6.5
+              ? 'HIGH'
+              : ''
+          : mean >= (p === 'lead' ? 6 : 10)
+            ? 'HIGH'
+            : mean <= (p === 'lead' ? 2.4 : 6.4)
+              ? 'LOW'
+              : '';
+      const shape = rest >= 0.55 ? 'OPEN' : steps >= 34 ? 'DRIVE' : leaps > move ? 'BOUNCE' : 'WALK';
+      return (
+        (reg ? reg + ' ' : '') +
+        shape +
+        ' ' +
+        (p === 'bass' ? 'BASS' : p === 'lead' ? 'HOOK' : 'STRINGS')
+      ).trim();
     }
     if (p === 'drums') {
       const k = (O.rows && O.rows.k) || [];
@@ -135,11 +156,11 @@ function keypadWrite(b, p, O, W) {
   };
   /* ---- the picture: view only, tap a bar to jump ---- */
   const pic = el('canvas', 'kppic');
-  pic.style.height = '150px';
+  pic.style.height = kpPicH(150) + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = 150;
+      h = kpPicH(150);
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -159,10 +180,12 @@ function keypadWrite(b, p, O, W) {
     }
     let lo = 127,
       hi = 0;
-    sets.forEach(st => st.ns.forEach(n => {
-      lo = Math.min(lo, n.m);
-      hi = Math.max(hi, n.m);
-    }));
+    sets.forEach(st =>
+      st.ns.forEach(n => {
+        lo = Math.min(lo, n.m);
+        hi = Math.max(hi, n.m);
+      })
+    );
     if (hi <= lo) {
       lo = 40;
       hi = 64;
@@ -195,9 +218,7 @@ function keypadWrite(b, p, O, W) {
       }
     }
     const written = new Set(O.ev.map(e => e[0])),
-      anchored = new Set(
-        O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0])
-      );
+      anchored = new Set(O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0]));
     sets.forEach(st => {
       st.ns.forEach(n => {
         const nw = Math.max(3, X(n.len || 1) - 1.5);
@@ -276,8 +297,18 @@ function keypadWrite(b, p, O, W) {
       quiet(x);
     }
     read.textContent =
-      'BAR ' + (K.bar + 1) + ' · STEP ' + (K.pos + 1) + ' · ' + (Math.floor(K.pos / 4) + 1) + '.' + (K.pos % 4 + 1) +
-      ' — ' + ch + ' — ' + mode;
+      'BAR ' +
+      (K.bar + 1) +
+      ' · STEP ' +
+      (K.pos + 1) +
+      ' · ' +
+      (Math.floor(K.pos / 4) + 1) +
+      '.' +
+      ((K.pos % 4) + 1) +
+      ' — ' +
+      ch +
+      ' — ' +
+      mode;
     drawPic();
   };
   /* ---- sound picker ---- */
@@ -286,7 +317,10 @@ function keypadWrite(b, p, O, W) {
   const sndStep = d => {
     const L = SOUNDS[p] || [],
       id = p === 'bass' ? S.bassTone : p === 'hstr' ? S.strSnd : S.hookTone,
-      i = Math.max(0, L.findIndex(x => x[0] === id)),
+      i = Math.max(
+        0,
+        L.findIndex(x => x[0] === id)
+      ),
       n = L[(i + d + L.length) % L.length];
     if (n) {
       setSnd(p, n[0]);
@@ -302,11 +336,13 @@ function keypadWrite(b, p, O, W) {
   sndRow.append(sb1, sndLab, sb2);
   /* ---- bar jobs + tools ---- */
   const getBar = k =>
-      O.ev.filter(x => Math.floor(x[0] / 16) === k).map(x => {
-        const c = x.slice();
-        c[0] -= k * 16;
-        return c;
-      }),
+      O.ev
+        .filter(x => Math.floor(x[0] / 16) === k)
+        .map(x => {
+          const c = x.slice();
+          c[0] -= k * 16;
+          return c;
+        }),
     putBar = (k, cl) => {
       O.ev = O.ev
         .filter(x => Math.floor(x[0] / 16) !== k)
@@ -339,12 +375,16 @@ function keypadWrite(b, p, O, W) {
   }
   const ghostRow = ghostEv
     ? row(
-        btn('👻 SERGEANT HEARS AN ANSWER — KEEP IT', () => {
-          snap();
-          putBar(K.bar, ghostEv);
-          re();
-          redraw();
-        }, 'gold')
+        btn(
+          '👻 SERGEANT HEARS AN ANSWER — KEEP IT',
+          () => {
+            snap();
+            putBar(K.bar, ghostEv);
+            re();
+            redraw();
+          },
+          'gold'
+        )
       )
     : null;
   const jobs = row(
@@ -379,7 +419,11 @@ function keypadWrite(b, p, O, W) {
         tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 4, 2, 4];
       for (let s = 8; s < 16; s += 2)
         if (!have.has(s)) {
-          const e = bass ? [s, tones[(s / 2) % 4], 1] : hstr ? [s, tones[(s / 2) % 4], 2] : [s, tones[(s / 2) % 4], 1, 'h'];
+          const e = bass
+            ? [s, tones[(s / 2) % 4], 1]
+            : hstr
+              ? [s, tones[(s / 2) % 4], 2]
+              : [s, tones[(s / 2) % 4], 1, 'h'];
           if (bass) e[5] = 2;
           cur.push(e);
         }
@@ -445,11 +489,36 @@ function keypadWrite(b, p, O, W) {
     rp = (S.key + CH[c].off) % 12,
     chordPcs = CH[c].t.map(t => (rp + t) % 12),
     mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7],
+    /* v1.827 labels say what the key plays. The hook writer steps through the CHORD's notes
+       (chordTone), so its keys are named by their interval over this bar's root (R, ♭3, 5, ♭7, 9 …),
+       ↑ for each octave up — they said R/2/3/4 and '2' played the third. The string writer steps
+       through the scale from its 2nd degree (step 5 = the root), so step 13/14 are 2↑/3↑ — they
+       were blank (the name list ran out). */
+    IVN = { 0: 'R', 1: '♭9', 2: '9', 3: '♭3', 4: '3', 5: '11', 6: '♭5', 7: '5', 8: '♭6', 9: '6', 10: '♭7', 11: '7' },
+    leadMidi = i => {
+      try {
+        return chordTone(c, i, 50);
+      } catch (x) {
+        return null;
+      }
+    },
     degWord = bass
       ? i => BLADN[BLAD[i]]
       : hstr
-        ? i => ['R', '2', '3', '4', '5', '6', '7', 'R↑'][i - 5]
-        : i => ['R', '2', '3', '4', '5', '6', '7', 'R↑', '↑8', '↑9'][i],
+        ? i => {
+            const deg = (2 + i) % 7,
+              oc = Math.floor((2 + i) / 7) - 1;
+            return ['R', '2', '3', '4', '5', '6', '7'][deg] + (oc > 0 ? '↑'.repeat(oc) : oc < 0 ? '↓' : '');
+          }
+        : i => {
+            const m = leadMidi(i),
+              m0 = leadMidi(0);
+            if (m == null || m0 == null) return ['R', '3', '5', '7', 'R↑', '3↑', '5↑', '7↑', 'R↑↑', '3↑↑'][i] || '';
+            const iv = (((m - m0) % 12) + 12) % 12,
+              /* 9, ♭9 and 11 already name a note above the octave: one ↑ fewer */
+              oc = Math.floor((m - m0) / 12) - ([1, 2, 5].includes(iv) && m - m0 >= 12 ? 1 : 0);
+            return IVN[iv] + (oc > 0 ? '↑'.repeat(oc) : '');
+          },
     noteName = i => {
       try {
         return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((chordTone(c, i, 50) % 12) + 12) % 12);
@@ -509,7 +578,9 @@ function keypadWrite(b, p, O, W) {
         if (bass) e[7] = e[7] ? 0 : 1;
         else e[3] = isAnch(e) ? (e[3] || '').replace('k', '') : (e[3] || 'h') + 'k';
         re();
-        toast(isAnch(e) ? '⚓ Anchored — this note stays while the chords move.' : 'Anchor off — the note follows again.');
+        toast(
+          isAnch(e) ? '⚓ Anchored — this note stays while the chords move.' : 'Anchor off — the note follows again.'
+        );
       } else {
         K.arm = !K.arm;
         toast(K.arm ? '⚓ Armed — the next note you type is anchored.' : 'Anchor disarmed.');
@@ -571,7 +642,14 @@ function keypadWrite(b, p, O, W) {
   const rootIdx = bass ? 1 : hstr ? 5 : 0;
   const borrowSheet = () => {
     sheet(b2 => {
-      b2.append(el('h2', '', 'BORROW A RHYTHM'), el('p', '', 'Take the steps of another part’s bar ' + (K.bar + 1) + ' — the notes land on your root, ready to re-pitch.'));
+      b2.append(
+        el('h2', '', 'BORROW A RHYTHM'),
+        el(
+          'p',
+          '',
+          'Take the steps of another part’s bar ' + (K.bar + 1) + ' — the notes land on your root, ready to re-pitch.'
+        )
+      );
       ['bass', 'lead', 'hstr', 'chank', 'drums', 'perc']
         .filter(q => q !== p)
         .forEach(q => {
@@ -592,7 +670,13 @@ function keypadWrite(b, p, O, W) {
                   const st = n.s - K.bar * 16;
                   if (seen.has(st)) return;
                   seen.add(st);
-                  evs.push(bass ? [st, rootIdx, Math.max(1, Math.min(8, n.len || 1))] : hstr ? [st, rootIdx, Math.max(1, n.len || 2)] : [st, rootIdx, Math.max(1, n.len || 1), 'h']);
+                  evs.push(
+                    bass
+                      ? [st, rootIdx, Math.max(1, Math.min(8, n.len || 1))]
+                      : hstr
+                        ? [st, rootIdx, Math.max(1, n.len || 2)]
+                        : [st, rootIdx, Math.max(1, n.len || 1), 'h']
+                  );
                 });
                 putBar(K.bar, evs);
                 re();
@@ -625,7 +709,11 @@ function keypadWrite(b, p, O, W) {
       pad.style.fontSize = '26px';
       b2.append(
         el('h2', '', 'TAP IT IN'),
-        el('p', '', 'The groove plays; tap the big pad on the steps where this part should speak. The notes land on the root — re-pitch them with the keys after.'),
+        el(
+          'p',
+          '',
+          'The groove plays; tap the big pad on the steps where this part should speak. The notes land on the root — re-pitch them with the keys after.'
+        ),
         pad,
         cnt,
         row(
@@ -659,7 +747,11 @@ function keypadWrite(b, p, O, W) {
       rng.style.width = '100%';
       b2.append(
         el('h2', '', 'MOOD'),
-        el('p', '', 'CALM makes this pattern shorter and softer, WILD makes it longer and louder. It only ever rewrites this pattern’s own notes — never the mix, the feel or the other parts.'),
+        el(
+          'p',
+          '',
+          'CALM makes this pattern shorter and softer, WILD makes it longer and louder. It only ever rewrites this pattern’s own notes — never the mix, the feel or the other parts.'
+        ),
         el('p', 'minehint', 'CALM ⟷ WILD'),
         rng,
         row(
@@ -748,18 +840,7 @@ function keypadWrite(b, p, O, W) {
   );
   foot.classList.add('minefoot');
   /* ---- assemble ---- */
-  b.append(
-    pic,
-    read,
-    sndRow,
-    ...(ghostRow ? [ghostRow] : []),
-    jobs,
-    tools,
-    keys,
-    slimRow,
-    acts,
-    foot
-  );
+  b.append(pic, read, sndRow, ...(ghostRow ? [ghostRow] : []), jobs, tools, keys, slimRow, acts, foot);
   requestAnimationFrame(drawPic);
   kpLight();
 }
@@ -823,11 +904,11 @@ function drumKeypadWrite(b, p, O, W) {
   };
   /* ---- picture: the lane grid, brightness = loudness ---- */
   const pic = el('canvas', 'kppic');
-  pic.style.height = '176px';
+  pic.style.height = kpPicH(176) + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = 176;
+      h = kpPicH(176);
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -893,7 +974,14 @@ function drumKeypadWrite(b, p, O, W) {
   const read = el('p', 'minehint kpread');
   const drawRead = () => {
     read.textContent =
-      'BAR ' + (K.bar + 1) + ' · STEP ' + (K.pos + 1) + ' · ' + (Math.floor(K.pos / 4) + 1) + '.' + (K.pos % 4 + 1) +
+      'BAR ' +
+      (K.bar + 1) +
+      ' · STEP ' +
+      (K.pos + 1) +
+      ' · ' +
+      (Math.floor(K.pos / 4) + 1) +
+      '.' +
+      ((K.pos % 4) + 1) +
       ' — HOLD = ACCENT · RE-TAP A HIT RAISES, THEN ERASES';
   };
   /* ---- sound (kit) picker ---- */
@@ -902,7 +990,10 @@ function drumKeypadWrite(b, p, O, W) {
   const sndStep = d => {
     const L = SOUNDS[p] || [],
       id = p === 'drums' ? S.kit : S.percSnd,
-      i = Math.max(0, L.findIndex(x => x[0] === id)),
+      i = Math.max(
+        0,
+        L.findIndex(x => x[0] === id)
+      ),
       n = L[(i + d + L.length) % L.length];
     if (n) {
       setSnd(p, n[0]);
@@ -919,11 +1010,16 @@ function drumKeypadWrite(b, p, O, W) {
   /* ---- bar jobs over all lanes ---- */
   const getBar = k => {
       const o = {};
-      lanes.forEach(l => (o[l] = (O.rows[l] || []).filter(x => Math.floor(x[0] / 16) === k).map(x => {
-        const c = x.slice();
-        c[0] -= k * 16;
-        return c;
-      })));
+      lanes.forEach(
+        l =>
+          (o[l] = (O.rows[l] || [])
+            .filter(x => Math.floor(x[0] / 16) === k)
+            .map(x => {
+              const c = x.slice();
+              c[0] -= k * 16;
+              return c;
+            }))
+      );
       return o;
     },
     putBar = (k, cl) => {
@@ -954,12 +1050,14 @@ function drumKeypadWrite(b, p, O, W) {
       snap();
       lanes.forEach(l => {
         if (l === 'k' || l === 'sn') return;
-        src[l] = src[l].map(x => {
-          const c = x.slice();
-          if (c[0] % 4 === 2) c[0] += Math.random() < 0.5 ? -1 : 1;
-          if (Math.random() < 0.25) c[1] = Math.max(0, Math.min(2, c[1] + (Math.random() < 0.5 ? -1 : 1)));
-          return c;
-        }).filter((c, i, a) => a.findIndex(q => q[0] === c[0]) === i);
+        src[l] = src[l]
+          .map(x => {
+            const c = x.slice();
+            if (c[0] % 4 === 2) c[0] += Math.random() < 0.5 ? -1 : 1;
+            if (Math.random() < 0.25) c[1] = Math.max(0, Math.min(2, c[1] + (Math.random() < 0.5 ? -1 : 1)));
+            return c;
+          })
+          .filter((c, i, a) => a.findIndex(q => q[0] === c[0]) === i);
       });
       putBar(K.bar, src);
       re();
@@ -969,7 +1067,14 @@ function drumKeypadWrite(b, p, O, W) {
       snap();
       const cl = getBar(K.bar),
         sn = lanes.includes('sn') ? 'sn' : lanes[0];
-      cl[sn] = cl[sn].filter(x => x[0] < 12).concat([[12, 0, 1], [13, 1, 1], [14, 1, 1], [15, 2, 1]]);
+      cl[sn] = cl[sn]
+        .filter(x => x[0] < 12)
+        .concat([
+          [12, 0, 1],
+          [13, 1, 1],
+          [14, 1, 1],
+          [15, 2, 1]
+        ]);
       putBar(K.bar, cl);
       re();
       redraw();
@@ -988,7 +1093,8 @@ function drumKeypadWrite(b, p, O, W) {
         for (let s = 0; s < 16; s += 4) put('k', s, 2);
         put('sn', 4, 2);
         put('sn', 12, 2);
-        for (let s = 0; s < 16; s += 2) if (Math.random() < 0.85) put(Math.random() < 0.12 ? 'oh' : 'ch', s, s % 4 === 0 ? 1 : 0);
+        for (let s = 0; s < 16; s += 2)
+          if (Math.random() < 0.85) put(Math.random() < 0.12 ? 'oh' : 'ch', s, s % 4 === 0 ? 1 : 0);
         if (Math.random() < 0.5) put('cp', 12, 1);
         if (Math.random() < 0.4) put('rim', 14, 0);
       } else {
@@ -1005,11 +1111,14 @@ function drumKeypadWrite(b, p, O, W) {
       const cur = getBar(K.bar);
       if (!lanes.some(l => cur[l].length)) return toast('This bar is empty.');
       snap();
-      lanes.forEach(l => (cur[l] = cur[l].map(x => {
-        const c = x.slice();
-        c[0] = 15 - x[0];
-        return c;
-      })));
+      lanes.forEach(
+        l =>
+          (cur[l] = cur[l].map(x => {
+            const c = x.slice();
+            c[0] = 15 - x[0];
+            return c;
+          }))
+      );
       putBar(K.bar, cur);
       re();
       redraw();
@@ -1097,13 +1206,14 @@ function drumKeypadWrite(b, p, O, W) {
     btn('✨ MAGIC', () => {
       if (!lanes.some(l => (O.rows[l] || []).length)) return toast('Write a few hits first.');
       snap();
-      lanes.forEach(l =>
-        (O.rows[l] = O.rows[l].map(e => {
-          if (Math.random() >= 0.25) return e;
-          const c = e.slice();
-          c[1] = Math.max(0, Math.min(2, e[1] + (Math.random() < 0.5 ? -1 : 1)));
-          return c;
-        }))
+      lanes.forEach(
+        l =>
+          (O.rows[l] = O.rows[l].map(e => {
+            if (Math.random() >= 0.25) return e;
+            const c = e.slice();
+            c[1] = Math.max(0, Math.min(2, e[1] + (Math.random() < 0.5 ? -1 : 1)));
+            return c;
+          }))
       );
       re();
       redraw();
@@ -1196,11 +1306,11 @@ function strokeKeypadWrite(b, p, O, W) {
     advance();
   };
   const pic = el('canvas', 'kppic');
-  pic.style.height = '150px';
+  pic.style.height = kpPicH(150) + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = 150;
+      h = kpPicH(150);
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -1263,14 +1373,24 @@ function strokeKeypadWrite(b, p, O, W) {
   const read = el('p', 'minehint kpread');
   const drawRead = () => {
     read.textContent =
-      'BAR ' + (K.bar + 1) + ' · STEP ' + (K.pos + 1) + ' · ' + (Math.floor(K.pos / 4) + 1) + '.' + (K.pos % 4 + 1) +
+      'BAR ' +
+      (K.bar + 1) +
+      ' · STEP ' +
+      (K.pos + 1) +
+      ' · ' +
+      (Math.floor(K.pos / 4) + 1) +
+      '.' +
+      ((K.pos % 4) + 1) +
       ' — TAP A STROKE';
   };
   const sndRow = el('div', 'kpsnd'),
     sndLab = el('b', '', '');
   const sndStep = d => {
     const L = SOUNDS[p] || [],
-      i = Math.max(0, L.findIndex(x => x[0] === S.gtrSnd)),
+      i = Math.max(
+        0,
+        L.findIndex(x => x[0] === S.gtrSnd)
+      ),
       n = L[(i + d + L.length) % L.length];
     if (n) {
       setSnd(p, n[0]);
@@ -1285,11 +1405,13 @@ function strokeKeypadWrite(b, p, O, W) {
   cb2.classList.add('kpnav');
   sndRow.append(cb1, sndLab, cb2);
   const getBar = k =>
-      O.ev.filter(x => Math.floor(x[0] / 16) === k).map(x => {
-        const c = x.slice();
-        c[0] -= k * 16;
-        return c;
-      }),
+      O.ev
+        .filter(x => Math.floor(x[0] / 16) === k)
+        .map(x => {
+          const c = x.slice();
+          c[0] -= k * 16;
+          return c;
+        }),
     putBar = (k, cl) => {
       O.ev = O.ev
         .filter(x => Math.floor(x[0] / 16) !== k)

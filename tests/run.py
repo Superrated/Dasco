@@ -2429,7 +2429,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,hold:HOLD_OLD,perf:PERF_OLD,turn:TURN_OLD});
+      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,hold:HOLD_OLD,perf:PERF_OLD,turn:TURN_OLD,stay:STAY_OFF,resh:RESHAPE_OFF,ped:PEDAL_OFF,br:BREATH_OFF});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -2524,9 +2524,10 @@ async def today_listening_sheet(b, url):
                 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
                 'pend-answer', 'pend-long', 'pend-space', 'pend-bar8', 'hold-gospel', 'light-36k',
                 'perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line', 'turn-seam',
-                'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k']
-    check(r['n'] == 51 and r['ids'] == want_ids and len(set(r['ids'])) == 51, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/40 rated'), f"title/header: {r['title']} {r['header']}")
+                'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k',
+                'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris']
+    check(r['n'] == 58 and r['ids'] == want_ids and len(set(r['ids'])) == 58, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/47 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2616,7 +2617,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/40 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/47 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2628,7 +2629,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '40 / 40' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '47 / 47' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2839,6 +2840,36 @@ async def magic_button_varies_written_notes(b, url):
 
 
 @test
+async def today_ab_v1825_stay_batch(b, url):
+    """v1.827 (Wim: fix): the v1.825 stay/follow batch shipped without TODAY items. Each new item
+    really switches its one behaviour: stay/reshape change the hook's follow mode and its pitches,
+    pedal turns pedal bars on and off, breathe deals a breathing card on A and an old-deck card on B
+    (the B-side merge is covered by today_ab_changes_only_the_judged_part)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const out={};
+      for(const x of TODAY.filter(x=>['stay','reshape','pedal','breathe'].includes(x.kind))){
+        TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};REV={open:true,take:revTake(),item:null,ab:null,today:true};
+        for(const k in TN_CACHE)delete TN_CACHE[k];
+        const side=sd=>{TN.side=sd;tnSetup(x);tnApply(x,sd);const L=S.players.lead,o={mode:followMode('lead'),
+          pedal:[0,1,2,3,4,5,6,7].filter(b=>bassPedalBar(b)).length,breath:!!(hookOf(L.spec)||{}).breath,hook:(hookOf(L.spec)||{}).n};
+          o.pitches=JSON.stringify(S.slots.map(ci=>(L.pat||[]).map((e,s)=>e?hookPitchOf(e,ci,s%16):null)));return o};
+        const A=side(0),B=side(1);tnResetAB();
+        out[x.id]={kind:x.kind,A:{...A,pitches:undefined},B:{...B,pitches:undefined},samePitch:A.pitches===B.pitches}}
+      return out}''')
+    for k, v in r.items():
+        A, B = v['A'], v['B']
+        if v['kind'] == 'stay':
+            check(A['mode'] == 'home' and B['mode'] is None and not v['samePitch'], f"{k}: stays on A, follows on B: {v}")
+        if v['kind'] == 'reshape':
+            check(A['mode'] == 'reshape' and B['mode'] is None, f"{k}: reshapes on A, follows on B: {v}")
+        if v['kind'] == 'pedal':
+            check(A['pedal'] > 0 and B['pedal'] == 0, f"{k}: pedal bars on A only: {v}")
+        if v['kind'] == 'breathe':
+            check(A['breath'] and not B['breath'], f"{k}: breathing card on A only: {v}")
+    check(len(r) == 7, f"seven items: {list(r)}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def today_blind_pick(b, url):
     """v1.816 BLIND (Wim): by default the TODAY sides show as A and B in a fixed per-item order,
     the stars give way to A++/A+/SAME/B+/B++, a pick saves the REAL side name and strength,
@@ -2892,7 +2923,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/40 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/47 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
@@ -3512,7 +3543,9 @@ async def editor_keypad_v2(b, url):
     check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
     check(r['gridBack'], 'the full grid is still reachable from the keypad menu')
     check(r['leadKp'] and r['leadKeys'] == 11, f"hook writer opens as the keypad (8 keys + 2 slim + the pin): {r['leadKeys']}")
-    check(r['leadEv'] == [[0, 0, 1], [1, 4, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
+    # v1.827: the hook keys are named by the chord note they play, so '5' is chord step 2 (the fifth);
+    # before, the key labelled '5' was step 4 (the root an octave up)
+    check(r['leadEv'] == [[0, 0, 1], [1, 2, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
     check(r['drumKp'], 'drums writer opens as the sound keypad')
     check(r['drumK'] == [[0, 1], [4, 1]], f"typed kick hits at steps 0 and 4: {r['drumK']}")
     check(r['drumK2'] == [[0, 2], [4, 1]], f"re-tapping a hit raises it to an accent: {r['drumK2']}")

@@ -5,6 +5,14 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.827 — Claude fixed the v1.825 review items (Wim: "Fix")
+
+- **TODAY items for the v1.825 stay/follow batch** (7, append-only, group HOOK FOLLOWS / BASS / HOOK): `stay-arch`, `stay-gap` (pinned riff card, STAY_OFF), `reshape-stairs` (RESHAPE_OFF), `pedal-philly`, `pedal-munich` (PEDAL_OFF), `breathe-sunset`, `breathe-paris` (deal-time BREATH_OFF, lead-only merge). Flags in 00-core.js next to `hookStayCard`, all reset by `tnResetAB()`. Test `today_ab_v1825_stay_batch` proves each side switches its one behaviour. Wim has not rated them: the v1.824 paths must stay until he does.
+- **Keypad writers fit short phones** (360×640 and 375×667 overflowed 100–190px): `kpPicH()` shrinks the overview picture below 800px screen height, plus a `max-height: 760px` block in style.css (prefixed `#sheet .box`, which the sheet-wide button min-height outranks otherwise).
+- **Hook keypad labels** name the chord note each key plays (R, ♭3, 5, ♭7, 9 … with ↑ per octave) — they said 2/3/4 over chord-tone steps. **Strings keypad** last keys are 2↑ / 3↑ (were blank).
+- HOW IT WORKS: 🎯 FIT and ⋯ MORE gone, FOLLOW and the keypad named.
+- Still open: the CHORDS writer grid is only ~19px tall at 360×640 (not a scroll, but too small to tap) — not touched.
+
 ## Claude → Muse/Knipoog (2026-12-14, 16:40 — corpus cleaned, Wim: "pass this new info to Muse")
 
 **Read `docs/corpus-cleanup.md` before any corpus-steered work** (Package D included). 44 of the

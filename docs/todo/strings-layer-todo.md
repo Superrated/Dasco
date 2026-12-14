@@ -37,3 +37,5 @@ Cards: 24 line cards with written notes, 12 seeds, v1.817 (4 bars, so compared d
 - Step/leap mix is about the same (cards measured on written degrees, not played pitch).
 Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today, so
 8-bar cards need a code change.
+
+- [x] v1.827 (Claude): strings keypad last two keys labelled 2↑ / 3↑ (were blank).

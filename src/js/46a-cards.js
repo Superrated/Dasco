@@ -955,7 +955,9 @@ function card(p, free) {
           return 0.35 + 0.65 * (g >= lo ? 1 : Math.exp(-Math.pow((lo - g) / 0.2, 2)));
         };
       /* v1.424 the hooks made from the bassline come from bassCard (47-groove.js), one in every deal that fits the bass */
-      const ok = HOOK_LIB.map((H, i) => i).filter(i => hookDealOk(i) && !HOOK_LIB[i].shadow),
+      const ok = HOOK_LIB.map((H, i) => i).filter(
+          i => hookDealOk(i) && !HOOK_LIB[i].shadow && !(BREATH_OFF && HOOK_LIB[i].breath)
+        ),
         wt = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
@@ -974,7 +976,14 @@ function card(p, free) {
         }
       }
       const H = HOOK_LIB[h];
-      c.f = { kind: 'riff', hook: h, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { echo: H.echo ?? 0.2 } };
+      c.f = {
+        kind: 'riff',
+        hook: h,
+        hookN: H.n,
+        stay: H.stay ? 1 : 0,
+        reshape: H.reshape ? 1 : 0,
+        kn: { echo: H.echo ?? 0.2 }
+      };
       /* v1.429 a written ARP hook is dealt as the arp with its settings (ARP_PRESETS): it plays the same figure, and its six knobs are there to turn */
       if (ARP_PRESETS[H.n]) {
         c.f.kind = 'arp';
@@ -1182,10 +1191,7 @@ function pickCard(c) {
     S.wTweak = true;
     refreshWalk();
     const t =
-      (typeof tweakStateLine === 'function' && tweakStateLine(c.p)) ||
-      bandTip(c.p) ||
-      sgtHint(c.p) ||
-      tweakLine(c.p);
+      (typeof tweakStateLine === 'function' && tweakStateLine(c.p)) || bandTip(c.p) || sgtHint(c.p) || tweakLine(c.p);
     if (t) sgtSay(t);
     return;
   }

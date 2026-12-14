@@ -45,3 +45,5 @@ Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass car
 - [ ] **Busy top end missing:** cards top out at ~8 notes/bar (p90), records 11.5. A busy family for jack/paris/munich/italo.
 - [ ] **Two missing rhythm families:** pushed lines (notes a 16th before the beat: Philly / roller-disco style) and busy funk 16ths (boogie / jazz-funk style). 20 records with no close card are listed in the tab.
 - Never-dealt bass cards: 28 of 114 in 1,100 test deals (review sheet, Cards tab).
+
+- [x] v1.827 (Claude): TODAY A/B items for the v1.825 bass pedal bars (pedal-philly, pedal-munich, PEDAL_OFF) — waiting for Wim's ratings.
