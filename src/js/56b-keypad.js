@@ -42,6 +42,96 @@ function kpColour(p, e) {
     return true;
   }
 }
+/* v1.835 PICTURE PASS (Wim: "the graphics need updating"): one look for every keypad picture.
+   A grid you can count — faint 16ths, clearer beats, strong bar lines — the step you type on lit as a gold
+   column, and on the lane pictures (drums, perc, guitar) each lane its own colour with a short name in a
+   left gutter, every hit a cell: an accent full and bright, a plain hit smaller, so the beat reads even on a
+   short phone where the picture is only 56px tall. */
+const KP_LANE_COL = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a7c957', '#a297e0', '#e889a8'],
+  KP_GX = 22; /* the lane pictures' left gutter for the lane names */
+const KP_TAG = {
+  KICK: 'KK',
+  SNARE: 'SN',
+  CLAP: 'CL',
+  HAT: 'HH',
+  OPEN: 'OH',
+  RIM: 'RM',
+  HIGH: 'HI',
+  LOW: 'LO',
+  SHAKER: 'SH',
+  BELL: 'BL',
+  TAMB: 'TB',
+  MUTE: 'MU',
+  SCRATCH: 'SC',
+  POP: 'PO',
+  HALF: 'HF',
+  RING: 'RG'
+};
+/* the grid and the cursor column: x0..x1 is the drawn width, top..bot the height */
+function kpGrid(g, x0, x1, top, bot, cur) {
+  const X = s => x0 + (s / 64) * (x1 - x0),
+    cw = (x1 - x0) / 64;
+  g.fillStyle = 'rgba(233,185,73,.16)';
+  g.fillRect(X(cur), top, cw, bot - top);
+  for (let s = 0; s <= 64; s++) {
+    const bar = s % 16 === 0,
+      beat = s % 4 === 0;
+    if (!bar && !beat && cw < 5) continue;
+    g.strokeStyle = bar ? 'rgba(243,230,208,.30)' : beat ? 'rgba(243,230,208,.13)' : 'rgba(243,230,208,.05)';
+    g.lineWidth = bar ? 1.4 : 1;
+    g.beginPath();
+    g.moveTo(X(s) + 0.5, top);
+    g.lineTo(X(s) + 0.5, bot);
+    g.stroke();
+  }
+}
+/* the lane picture body: bands, names, hits as cells (v: 2 = accent, 1 = plain, below 1 = ghost outline) */
+function kpLanes(g, w, h, top, names, hits) {
+  const n = names.length,
+    rh = (h - top - 4) / n,
+    X = s => KP_GX + (s / 64) * (w - KP_GX),
+    cw = (w - KP_GX) / 64;
+  names.forEach((nm, li) => {
+    const y = top + li * rh;
+    if (li % 2) {
+      g.fillStyle = 'rgba(243,230,208,.035)';
+      g.fillRect(KP_GX, y, w - KP_GX, rh);
+    }
+    g.fillStyle = KP_LANE_COL[li % KP_LANE_COL.length];
+    g.globalAlpha = 0.9;
+    if (rh >= 10) {
+      g.font = '700 ' + Math.min(10, rh - 2) + 'px sans-serif';
+      g.textBaseline = 'middle';
+      g.fillText(KP_TAG[nm] || String(nm).slice(0, 2), 2, y + rh / 2);
+    } else {
+      /* a short phone: no room for names, the lane's colour swatch says which lane it is */
+      g.beginPath();
+      g.roundRect(4, y + 1, KP_GX - 10, Math.max(2, rh - 2), 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  });
+  g.textBaseline = 'alphabetic';
+  hits.forEach(([s, li, v]) => {
+    const y = top + li * rh,
+      col = KP_LANE_COL[li % KP_LANE_COL.length],
+      full = v >= 2,
+      ghost = v < 1,
+      hh = Math.max(2, rh * (full ? 0.82 : 0.58)),
+      ww = Math.max(2, cw - 1);
+    g.fillStyle = col;
+    g.strokeStyle = col;
+    g.globalAlpha = full ? 1 : ghost ? 0.7 : 0.62;
+    g.beginPath();
+    g.roundRect(X(s) + 0.5, y + (rh - hh) / 2, ww, hh, Math.min(3, ww / 2));
+    if (ghost) {
+      g.lineWidth = 1;
+      g.stroke();
+    } else g.fill();
+  });
+  g.globalAlpha = 1;
+}
+let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
 function kpPicH(base) {
   const h = window.innerHeight || 800;
   return h >= 800 ? base : Math.max(56, base - (800 - h));
@@ -239,14 +329,7 @@ function keypadWrite(b, p, O, W) {
     if (hi - lo < 14) hi = lo + 14;
     const X = s => (s / 64) * w,
       Y = m => 22 + (1 - (m - lo) / (hi - lo)) * (h - 40);
-    g.strokeStyle = 'rgba(243,230,208,.09)';
-    g.lineWidth = 1;
-    for (let s = 0; s <= 64; s += 4) {
-      g.beginPath();
-      g.moveTo(X(s), 18);
-      g.lineTo(X(s), h - 8);
-      g.stroke();
-    }
+    kpGrid(g, 0, w, 18, h - 8, abs()); /* v1.835 the grid you can count, the step you type on lit */
     g.font = '700 10px sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
@@ -919,7 +1002,13 @@ function drumKeypadWrite(b, p, O, W) {
     drawRead();
   };
   const hit = (lane, loud) => {
-    const s = abs();
+    /* v1.835 TWO SOUNDS AT ONCE (Wim's editor review: drums are stacked, the typer was one sound per step):
+       a different sound tapped within 0.4 s of the last lands on the SAME step — kick + hat, snare + clap —
+       and the cursor moves on once. The same sound again is a new step, so HAT HAT HAT still types 16ths. */
+    const now = performance.now(),
+      stack = KP_STACK.p === p && now - KP_STACK.t < 400 && KP_STACK.s >= 0 && !KP_STACK.lanes.includes(lane),
+      s = stack ? KP_STACK.s : abs();
+    KP_STACK = stack ? { ...KP_STACK, t: now, lanes: [...KP_STACK.lanes, lane] } : { p, t: now, s, lanes: [lane] };
     S.mineRow = lane;
     const rowArr = O.rows[lane],
       old = rowArr.find(e => e[0] === s);
@@ -939,7 +1028,8 @@ function drumKeypadWrite(b, p, O, W) {
       } catch (x) {
         quiet(x);
       }
-    advance();
+    if (stack) drawPic();
+    else advance();
   };
   /* ---- picture: the lane grid, brightness = loudness ---- */
   const pic = el('canvas', 'kppic');
@@ -957,53 +1047,34 @@ function drumKeypadWrite(b, p, O, W) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#241a1e';
     g.fillRect(0, 0, w, h);
-    const X = s => (s / 64) * w,
-      top = 20,
-      rh = (h - top - 6) / lanes.length;
-    g.strokeStyle = 'rgba(243,230,208,.09)';
-    for (let s = 0; s <= 64; s += 4) {
-      g.beginPath();
-      g.moveTo(X(s), 18);
-      g.lineTo(X(s), h - 4);
-      g.stroke();
-    }
+    const X = s => KP_GX + (s / 64) * (w - KP_GX),
+      top = 18;
+    /* v1.835 the bar heads, then the counted grid, the lit step and the lanes */
     g.font = '700 10px sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
-        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 4, 13);
+        g.fillText('BAR ' + (k + 1) + (w > 330 ? ' · ' + chordName(S.slots[k]) : ''), X(k * 16) + 3, 12);
       } catch (x) {
         quiet(x);
       }
-      if (k === K.bar) {
-        g.strokeStyle = '#e9b949';
-        g.lineWidth = 1.6;
-        g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 21);
-      }
     }
-    lanes.forEach((l, li) => {
-      const y = top + li * rh + rh / 2;
-      (O.rows[l] || []).forEach(e => {
-        const v = e[1] || 0;
-        g.fillStyle = COL[p] || '#e9b949';
-        g.globalAlpha = 0.35 + v * 0.32;
-        g.beginPath();
-        g.arc(X(e[0]) + X(1) / 2, y, 2.5 + v * 1.8, 0, 7);
-        g.fill();
-      });
-    });
-    g.globalAlpha = 1;
-    const cx = X(abs());
+    kpGrid(g, KP_GX, w, top, h - 3, abs());
+    kpLanes(
+      g,
+      w,
+      h,
+      top,
+      W.rows.map(x => x[1]),
+      lanes.flatMap((l, li) => (O.rows[l] || []).map(e => [e[0], li, e[1] || 0]))
+    );
     g.strokeStyle = '#e9b949';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(cx, 18);
-    g.lineTo(cx, h - 4);
-    g.stroke();
+    g.lineWidth = 1.6;
+    g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
   };
   pic.addEventListener('click', ev => {
     const r = pic.getBoundingClientRect(),
-      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
     if (k !== K.bar) {
       K.bar = k;
       K.pos = 0;
@@ -1021,7 +1092,7 @@ function drumKeypadWrite(b, p, O, W) {
       (Math.floor(K.pos / 4) + 1) +
       '.' +
       ((K.pos % 4) + 1) +
-      ' — HOLD = ACCENT · RE-TAP A HIT RAISES, THEN ERASES';
+      ' — TWO SOUNDS AT ONCE = ONE STEP · HOLD = ACCENT';
   };
   /* ---- sound (kit) picker ---- */
   const sndRow = el('div', 'kpsnd'),
@@ -1166,10 +1237,11 @@ function drumKeypadWrite(b, p, O, W) {
   tools.classList.add('kpjobs');
   /* ---- the sound keys ---- */
   const keys = el('div', 'kpkeys kpdrum');
-  lanes.forEach(l => {
+  lanes.forEach((l, li) => {
     const k = el('button', 'kpkey'),
       lab = el('b', '', lname[l]),
       sub = el('small', '', '');
+    k.style.setProperty('--lane', KP_LANE_COL[li % KP_LANE_COL.length]); /* v1.835 the key wears its lane's colour */
     k.append(lab, sub);
     let timer = null,
       fired = false;
@@ -1359,50 +1431,34 @@ function strokeKeypadWrite(b, p, O, W) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#241a1e';
     g.fillRect(0, 0, w, h);
-    const X = s => (s / 64) * w,
-      top = 20,
-      rh = (h - top - 6) / lanes.length;
-    g.strokeStyle = 'rgba(243,230,208,.09)';
-    for (let s = 0; s <= 64; s += 4) {
-      g.beginPath();
-      g.moveTo(X(s), 18);
-      g.lineTo(X(s), h - 4);
-      g.stroke();
-    }
+    const X = s => KP_GX + (s / 64) * (w - KP_GX),
+      top = 18;
+    /* v1.835 the bar heads, then the counted grid, the lit step and the lanes */
     g.font = '700 10px sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
-        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 4, 13);
+        g.fillText('BAR ' + (k + 1) + (w > 330 ? ' · ' + chordName(S.slots[k]) : ''), X(k * 16) + 3, 12);
       } catch (x) {
         quiet(x);
       }
-      if (k === K.bar) {
-        g.strokeStyle = '#e9b949';
-        g.lineWidth = 1.6;
-        g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 21);
-      }
     }
-    O.ev.forEach(e => {
-      const y = top + e[1] * rh + rh / 2;
-      g.fillStyle = COL[p] || '#e9b949';
-      g.globalAlpha = 0.45 + e[1] * 0.12;
-      g.beginPath();
-      g.roundRect(X(e[0]) + 0.75, y - 4, Math.max(3, X(1) - 1.5), 8, 3);
-      g.fill();
-    });
-    g.globalAlpha = 1;
-    const cx = X(abs());
+    kpGrid(g, KP_GX, w, top, h - 3, abs());
+    kpLanes(
+      g,
+      w,
+      h,
+      top,
+      lanes.map(x => x[1]),
+      O.ev.map(e => [e[0], e[1], 1.5])
+    );
     g.strokeStyle = '#e9b949';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(cx, 18);
-    g.lineTo(cx, h - 4);
-    g.stroke();
+    g.lineWidth = 1.6;
+    g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
   };
   pic.addEventListener('click', ev => {
     const r = pic.getBoundingClientRect(),
-      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
     if (k !== K.bar) {
       K.bar = k;
       K.pos = 0;
@@ -1528,8 +1584,9 @@ function strokeKeypadWrite(b, p, O, W) {
   );
   tools.classList.add('kpjobs');
   const keys = el('div', 'kpkeys kpdrum');
-  lanes.forEach(([k, label]) => {
+  lanes.forEach(([k, label], li) => {
     const key = el('button', 'kpkey');
+    key.style.setProperty('--lane', KP_LANE_COL[li % KP_LANE_COL.length]); /* v1.835 the key wears its lane's colour */
     key.append(el('b', '', label));
     key.addEventListener('click', () => stroke(k));
     keys.append(key);

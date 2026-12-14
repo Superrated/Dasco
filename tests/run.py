@@ -3833,6 +3833,39 @@ async def keypad_sus_fifth_and_toast(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def keypad_pictures_and_stacking(b, url):
+    """v1.835 picture pass + two sounds at once: on the drum keypad a different sound tapped right after another
+    lands on the same step (kick + hat), the same sound again types the next step (HAT HAT = two 16ths), a pause
+    moves on; the drum and guitar keys wear their lane colours; the pictures draw (lit step column) on a tall and a
+    short phone."""
+    out = {}
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': vw, 'height': vh})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+          const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+          const tap=word=>{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
+          MINE2.drums=(MINE2.drums||[]).filter(x=>!/^MY BEAT/.test(x.n));
+          S.mineNew=true;mineSheet('drums','write');await w(80);B('START EMPTY').click();await w(150);stop();
+          tap('KICK');await w(30);tap('HAT');await w(500);tap('HAT');await w(30);tap('HAT');await w(500);
+          const R=MINE_W.drums.get().rows;o.k=R.k.map(e=>e[0]);o.ch=R.ch.map(e=>e[0]);o.pos=S.kp.pos;
+          o.lanes=[...document.querySelectorAll('.kpdrum .kpkey')].map(k=>k.style.getPropertyValue('--lane'));
+          const cv=document.querySelector('.kppic'),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
+          let lit=0;for(let i=0;i<d.length;i+=4)if(d[i]>200&&d[i+1]>150&&d[i+2]<120)lit++;o.drumPicLit=lit;
+          closeSheet();await w(60);
+          S.mineNew=true;mineSheet('chank','write');await w(80);B('START EMPTY').click();await w(150);stop();
+          o.gtrLanes=[...document.querySelectorAll('.kpdrum .kpkey')].map(k=>k.style.getPropertyValue('--lane')).filter(Boolean).length;
+          o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
+          closeSheet();return o}''')
+        out[vw] = r
+        check(r['k'] == [0] and r['ch'] == [0, 1, 2] and r['pos'] == 3, f"{vw}: kick+hat share step 1, HAT HAT types two steps: {r}")
+        check(len(set(r['lanes'])) == 6 and all(r['lanes']), f"{vw}: drum keys wear six lane colours: {r['lanes']}")
+        check(r['gtrLanes'] == 5, f"{vw}: guitar keys wear their lane colours: {r['gtrLanes']}")
+        check(r['drumPicLit'] > 50 and r['fit'], f"{vw}: the drum picture draws and the screen fits: {r}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()

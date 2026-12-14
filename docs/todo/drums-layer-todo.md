@@ -24,3 +24,7 @@
 - [x] Test kit_sound_screen (chip, 6 rows, 14 dials, no TUNE, drag writes the knob, playback with knobs at extremes throws nothing)
 - [x] Band B (v1.791): Otto speaks the drums hints in his own voice; his face animates only while the drums sound
 - [ ] Drum-room trim in LIGHT: UNDECIDED (Wim). The perf-roads audit prices trimming/dropping the drum-room reverb in LIGHT at ~-10..15 ms/s of the 454 -> 380 gap (docs/perf-roads.md, road 2). If approved it ships as its own TODAY item, separate from light-32k. Owner: decision Wim; build Knipoog if approved. Do not fold into another batch.
+
+## Editor (v1.837, Wim 2026-12-14: pattern editor graphics)
+- [x] Picture pass on every keypad: counted grid (16ths/beats/bars), the typed step lit as a gold column; drum, perc and guitar pictures are coloured lanes with names (colour swatches on short phones), hits as cells (accent full, plain smaller, ghost outline); the sound keys wear their lane colour.
+- [x] Two sounds at once: a different sound tapped within 0.4 s lands on the same step (kick + hat); the same sound again types the next step.
