@@ -10338,3 +10338,31 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
     min-height: 40px;
   }
 }
+/* v1.836 the SOUND list fills the phone (Wim: the drum sounds used half the page): the box is a
+   full-height column, the grid takes the room left and its buttons grow (capped, so a list of four
+   sounds does not turn into four giant slabs); the hint and the buttons sit at the bottom */
+#sheet #box.sndbox {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-height: 100dvh;
+}
+#box.sndbox .sndgrid {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+  align-content: stretch;
+  gap: 8px;
+  margin: 10px 0;
+}
+#box.sndbox .sndgrid button {
+  min-height: 36px;
+  max-height: 92px;
+  align-self: center;
+  height: 100%;
+  font-size: var(--t-m);
+  border-radius: 12px;
+}
+#box.sndbox > :not(.sndgrid):not(h2) {
+  flex: none;
+}

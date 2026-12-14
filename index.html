@@ -9966,6 +9966,31 @@ grid-template-columns: repeat(5, minmax(0, 1fr));
 min-height: 40px;
 }
 }
+#sheet #box.sndbox {
+display: flex !important;
+flex-direction: column;
+min-height: 100dvh;
+max-height: 100dvh;
+}
+#box.sndbox .sndgrid {
+flex: 1 1 auto;
+min-height: 0;
+grid-auto-rows: minmax(0, 1fr);
+align-content: stretch;
+gap: 8px;
+margin: 10px 0;
+}
+#box.sndbox .sndgrid button {
+min-height: 36px;
+max-height: 92px;
+align-self: center;
+height: 100%;
+font-size: var(--t-m);
+border-radius: 12px;
+}
+#box.sndbox > :not(.sndgrid):not(h2) {
+flex: none;
+}
 
 </style>
 </head>
@@ -11355,7 +11380,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.835';
+const VERSION = '1.836';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {

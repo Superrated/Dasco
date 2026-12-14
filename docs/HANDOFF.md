@@ -5,6 +5,10 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.836 — Claude: the SOUND list fills the phone (Wim: "sounds drums page only uses half the page")
+
+`#sheet #box.sndbox` is a full-height flex column (it needed `!important` against the generic `#sheet .box { display: block !important }`); the sound grid takes the room that is left, rows share it (`grid-auto-rows: minmax(0, 1fr)`), buttons grow up to 92 px (a short list does not turn into giant slabs) with bigger type; hint, SHAPE THE KIT ▸ and HEAR IT ALONE / DONE sit at the bottom. Every part's SOUND list, 390×844 and 360×640: no scroll, fills to the bottom. Tests: phone_layout, tweak_page_honesty_batch, kit_sound_screen, walk_all_steps.
+
 ## v1.835 — Claude: card tweak panels cleaned up (Wim: "do all 5" after Claude's panel review)
 
 1. **Small phones fit:** at 360×640 the knobs slid under the bottom bar on every panel. On short screens the roll now gives up height first (min 44 px, 40 px on the chords' SHAPE page), tabs and page chips get a little slimmer. Checked: every panel × PLAY/SHAPE/MIX at 360×640, 375×667, 412×915 and 390×844 — no knob under the bar, no cut-off chip text.
