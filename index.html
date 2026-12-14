@@ -9650,6 +9650,24 @@ text-overflow: ellipsis;
 flex: none;
 }
 }
+#songView .mstboard,
+#songView .mstgrid {
+min-height: 0;
+}
+@media (max-width: 400px) {
+header #modes {
+min-width: max-content;
+}
+header #modes button {
+min-width: max-content;
+}
+header #bSet {
+min-width: 0;
+flex-shrink: 1;
+letter-spacing: 0;
+padding: 0 4px;
+}
+}
 
 </style>
 </head>
@@ -11017,7 +11035,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.817';
+const VERSION = '1.818';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -21804,7 +21822,7 @@ const BS_GROUPS = [
 'vox',
 'VOCALS',
 [
-['auto', 'AS PLANNED'],
+['auto', 'PACK'],
 ['none', 'NO VOCALS'],
 ['hookonly', 'HOOK VOCAL ONLY'],
 ['chop', 'CHOPPED'],
@@ -21816,7 +21834,7 @@ const BS_GROUPS = [
 'filt',
 'FILTER',
 [
-['auto', 'AUTO'],
+['auto', 'PACK'],
 ['open', 'OPEN'],
 ['closed', 'MUFFLED'],
 ['up', 'OPENS UP'],
@@ -21831,7 +21849,7 @@ const BS_GROUPS = [
 'bass',
 'BASS',
 [
-['auto', 'AUTO'],
+['auto', 'PACK'],
 ['lastout', 'OUT LAST BAR'],
 ['oct', 'OCTAVE DOWN'],
 ['late', 'ENTERS HALFWAY'],
@@ -21842,7 +21860,7 @@ const BS_GROUPS = [
 'drums',
 'DRUMS',
 [
-['auto', 'FULL'],
+['auto', 'PACK'],
 ['thin', 'THIN'],
 ['hats', 'HATS ONLY'],
 ['half', 'HALF TIME'],
@@ -21855,7 +21873,7 @@ const BS_GROUPS = [
 'hook',
 'HOOK',
 [
-['auto', 'AUTO'],
+['auto', 'PACK'],
 ['off', 'OFF'],
 ['on', 'ON'],
 ['alt', 'EVERY OTHER BAR'],
@@ -21901,9 +21919,9 @@ const BS_GROUPS = [
 ],
 [
 'trans',
-'NEXT',
+'INTO NEXT',
 [
-['auto', 'AUTO'],
+['auto', 'PACK'],
 ['cut', 'HARD CUT'],
 ['filter', 'FILTER OUT'],
 ['echo', 'ECHO OUT'],
@@ -21914,7 +21932,7 @@ const BS_GROUPS = [
 'rep',
 'REPEAT',
 [
-['auto', 'AS THE FORM'],
+['auto', 'PACK'],
 ['1', '1×'],
 ['2', '2×'],
 ['3', '3×']
@@ -22311,7 +22329,7 @@ if (run)
 add(
 'run',
 run === 'add'
-? 'This time: GROOVE B and strings'
+? 'This time: VERSE B and strings'
 : k === 4 || k === 6
 ? 'This time: hook rests 4 bars, strings play'
 : 'This time: percussion rests, groove switches halfway'
@@ -22365,9 +22383,7 @@ bsfaces.append(bandFaceEl(q, 'bsface'));
 head.append(el('b', '', S.selName || B.name), lp, ed);
 const brow = el('div', 'bshead brow');
 brow.append(
-btn(
-'B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%',
-() => {
+btn('B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%', () => {
 const steps = [1, 0.75, 0.5, 0.25, 0],
 cur = (S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1,
 next = steps[(steps.indexOf(cur) + 1) % steps.length];
@@ -22376,12 +22392,14 @@ else S.bLift = next;
 refreshB();
 saveSoon();
 blkPanel();
-}
-),
+}),
 btn(
-{ ALL: 'B CHANGES: ALL PARTS', DRUMS: 'B CHANGES: ONLY DRUMS', BASS: 'B CHANGES: ONLY BASS', CHORDS: 'B CHANGES: ONLY CHORDS' }[
-S.bPartMode || 'ALL'
-],
+{
+ALL: 'B CHANGES: ALL PARTS',
+DRUMS: 'B CHANGES: ONLY DRUMS',
+BASS: 'B CHANGES: ONLY BASS',
+CHORDS: 'B CHANGES: ONLY CHORDS'
+}[S.bPartMode || 'ALL'],
 () => {
 const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
 S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
@@ -22398,7 +22416,8 @@ chank: S.bPartMode === 'CHORDS'
 refreshB();
 saveSoon();
 blkPanel();
-}),
+}
+),
 btn('HEAR: ' + (S.bAB || 'B'), () => {
 if ((S.bAB || 'B') === 'B') {
 S.bLiftSaved = S.bLift ?? 1;
@@ -22421,7 +22440,7 @@ blkPanel();
 );
 const shape = songShape();
 const bSay =
-'Your groove one notch up. LIFT is how many extra moves happen' +
+'The verse one notch up. LIFT is how many extra moves happen' +
 ((S.bPartMode || 'ALL') === 'ALL'
 ? ', in every part.'
 : '; only ' +
@@ -22433,9 +22452,7 @@ shape,
 el('p', 'laddersay', shape.dataset.say || ''),
 head,
 bsfaces,
-el('p', 'browlab', 'GROOVE B'),
-brow,
-el('p', 'bsay', bSay)
+...(k === 3 ? [el('p', 'browlab', 'VERSE B'), brow, el('p', 'bsay', bSay)] : [])
 );
 songTilesTick();
 }
@@ -22485,7 +22502,7 @@ const BS_SAY = {
 'bass:oct': 'bass an octave lower',
 'bass:late': 'bass enters halfway',
 'bass:off': 'no bass this tile',
-'drums:auto': 'the full kit',
+'drums:auto': 'the kit as the pack plays it',
 'drums:thin': 'a thinner beat',
 'drums:hats': 'only the hats tick',
 'drums:half': 'half-time, wide and slow',
@@ -22537,14 +22554,41 @@ let s = '';
 const bar = (i, h, fill, op) => {
 if (h <= 0) return;
 s +=
-'<rect x="' + (i * 10 + 1.5) + '" y="' + (30 - h).toFixed(1) + '" width="7" rx="1.5" height="' +
-h.toFixed(1) + '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.9 : op) + '"/>';
+'<rect x="' +
+(i * 10 + 1.5) +
+'" y="' +
+(30 - h).toFixed(1) +
+'" width="7" rx="1.5" height="' +
+h.toFixed(1) +
+'" fill="' +
+fill +
+'" fill-opacity="' +
+(op == null ? 0.9 : op) +
+'"/>';
 };
 const dot = (x, y, r, fill, op) => {
-s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.95 : op) + '"/>';
+s +=
+'<circle cx="' +
+x +
+'" cy="' +
+y +
+'" r="' +
+r +
+'" fill="' +
+fill +
+'" fill-opacity="' +
+(op == null ? 0.95 : op) +
+'"/>';
 };
 const line = (pts, fill, w) => {
-s += '<polyline points="' + pts + '" fill="none" stroke="' + fill + '" stroke-width="' + (w || 2) + '" stroke-linecap="round"/>';
+s +=
+'<polyline points="' +
+pts +
+'" fill="none" stroke="' +
+fill +
+'" stroke-width="' +
+(w || 2) +
+'" stroke-linecap="round"/>';
 };
 const base = (h, fill) => {
 for (let i = 0; i < 8; i++) bar(i, h == null ? 13 : h, fill || DIM, 0.55);
@@ -22557,65 +22601,124 @@ if (g === 'rep') {
 const n = v === 'auto' ? 2 : +v;
 for (let j = 0; j < n; j++) {
 const x = 6 + j * 26;
-s += '<rect x="' + x + '" y="8" width="20" height="18" rx="3" fill="' + GOLD + '" fill-opacity="' +
-(v === 'auto' ? 0.35 : 0.85) + '"/>';
-if (j < n - 1) line((x + 21) + ',17 ' + (x + 25) + ',17', INK, 2);
+s +=
+'<rect x="' +
+x +
+'" y="8" width="20" height="18" rx="3" fill="' +
+GOLD +
+'" fill-opacity="' +
+(v === 'auto' ? 0.35 : 0.85) +
+'"/>';
+if (j < n - 1) line(x + 21 + ',17 ' + (x + 25) + ',17', INK, 2);
 }
 if (v === 'auto') line('6,4 52,4', DIM, 1.6);
 } else if (v === 'auto') {
 base(12);
 line('2,22 22,16 42,19 62,11 78,14', GOLD);
 dot(78, 14, 2.4, GOLD);
-} else if (key === 'vox:none' || key === 'hook:off' || key === 'bass:off' || key === 'fx:off' || key === 'party:off') {
+} else if (
+key === 'vox:none' ||
+key === 'hook:off' ||
+key === 'bass:off' ||
+key === 'fx:off' ||
+key === 'party:off'
+) {
 base(10);
 line('8,6 72,26', '#e4572e', 2.4);
 line('72,6 8,26', '#e4572e', 2.4);
 } else if (g === 'vox') {
 base(9);
 if (v === 'hookonly') [1, 3, 5, 7].forEach(i => bar(i, 24, COL.lead));
-else if (v === 'chop') for (let i = 0; i < 8; i++) { bar(i, 8 + (i % 3) * 5, COL.vox); }
-else if (v === 'echo') { bar(1, 26, COL.vox); bar(3, 18, COL.vox, 0.65); bar(5, 12, COL.vox, 0.45); bar(7, 7, COL.vox, 0.3); }
-else if (v === 'rev') { ramp(4, 26, COL.vox); line('66,6 78,6 74,2', GOLD); }
+else if (v === 'chop')
+for (let i = 0; i < 8; i++) {
+bar(i, 8 + (i % 3) * 5, COL.vox);
+}
+else if (v === 'echo') {
+bar(1, 26, COL.vox);
+bar(3, 18, COL.vox, 0.65);
+bar(5, 12, COL.vox, 0.45);
+bar(7, 7, COL.vox, 0.3);
+} else if (v === 'rev') {
+ramp(4, 26, COL.vox);
+line('66,6 78,6 74,2', GOLD);
+}
 } else if (g === 'hook') {
 base(9);
 if (v === 'on') for (let i = 0; i < 8; i++) bar(i, 24, COL.lead);
 else if (v === 'alt') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.lead));
-else if (v === 'oct') { for (let i = 0; i < 8; i++) bar(i, 27, COL.lead); line('70,12 70,3 66,7', GOLD); line('70,3 74,7', GOLD); }
-else if (v === 'bloom') { ramp(10, 27, COL.lead); dot(72, 5, 3.4, GOLD, 0.8); dot(60, 9, 2.2, GOLD, 0.6); }
+else if (v === 'oct') {
+for (let i = 0; i < 8; i++) bar(i, 27, COL.lead);
+line('70,12 70,3 66,7', GOLD);
+line('70,3 74,7', GOLD);
+} else if (v === 'bloom') {
+ramp(10, 27, COL.lead);
+dot(72, 5, 3.4, GOLD, 0.8);
+dot(60, 9, 2.2, GOLD, 0.6);
+}
 } else if (g === 'filt') {
-if (v === 'open') { base(24, INK); line('2,7 78,7', GOLD); }
-else if (v === 'closed') { base(7, INK); line('2,25 78,25', GOLD); }
-else if (v === 'up') ramp(5, 26, INK);
+if (v === 'open') {
+base(24, INK);
+line('2,7 78,7', GOLD);
+} else if (v === 'closed') {
+base(7, INK);
+line('2,25 78,25', GOLD);
+} else if (v === 'up') ramp(5, 26, INK);
 else if (v === 'down') ramp(26, 9, INK);
-else if (v === 'wobble') { base(14, INK); line('2,20 12,9 22,20 32,9 42,20 52,9 62,20 72,9 78,14', GOLD); }
-else if (v === 'hpup' || v === 'hpdown' || v === 'hpthin') {
+else if (v === 'wobble') {
+base(14, INK);
+line('2,20 12,9 22,20 32,9 42,20 52,9 62,20 72,9 78,14', GOLD);
+} else if (v === 'hpup' || v === 'hpdown' || v === 'hpthin') {
 for (let i = 0; i < 8; i++) {
 const cut = v === 'hpthin' ? 13 : v === 'hpup' ? 2 + i * 2.2 : 17 - i * 2.2;
-s += '<rect x="' + (i * 10 + 1.5) + '" y="6" width="7" rx="1.5" height="' + (24 - cut).toFixed(1) +
-'" fill="' + INK + '" fill-opacity="0.85"/>';
+s +=
+'<rect x="' +
+(i * 10 + 1.5) +
+'" y="6" width="7" rx="1.5" height="' +
+(24 - cut).toFixed(1) +
+'" fill="' +
+INK +
+'" fill-opacity="0.85"/>';
 }
 line(v === 'hpdown' ? '2,15 78,28' : v === 'hpup' ? '2,28 78,15' : '2,19 78,19', GOLD);
 }
 } else if (g === 'fx') {
 base(12);
 if (v === 'flanger') line('2,24 20,8 40,22 60,8 78,20', GOLD, 2.4);
-else if (v === 'phaser') { line('2,16 16,7 30,16 44,25 58,16 72,7 78,12', GOLD); [16, 44, 72].forEach(x => dot(x, x === 44 ? 25 : 7, 2.4, GOLD)); }
-else if (v === 'hatsph') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 8 + (i % 2) * 7, 2.6, GOLD);
+else if (v === 'phaser') {
+line('2,16 16,7 30,16 44,25 58,16 72,7 78,12', GOLD);
+[16, 44, 72].forEach(x => dot(x, x === 44 ? 25 : 7, 2.4, GOLD));
+} else if (v === 'hatsph') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 8 + (i % 2) * 7, 2.6, GOLD);
 } else if (g === 'party') {
 base(11);
-[0, 2, 4, 6].forEach(i => { dot(i * 10 + 5, 7, 3.2, GOLD); dot(i * 10 + 5, 7, 1.4, '#2a1d22'); });
+[0, 2, 4, 6].forEach(i => {
+dot(i * 10 + 5, 7, 3.2, GOLD);
+dot(i * 10 + 5, 7, 1.4, '#2a1d22');
+});
 } else if (g === 'bass') {
 base(8);
 if (v === 'lastout') for (let i = 0; i < 7; i++) bar(i, 22, COL.bass);
-else if (v === 'oct') { for (let i = 0; i < 8; i++) bar(i, 10, COL.bass); line('70,20 70,27 66,24', GOLD); line('70,27 74,24', GOLD); }
-else if (v === 'late') for (let i = 4; i < 8; i++) bar(i, 22, COL.bass);
+else if (v === 'oct') {
+for (let i = 0; i < 8; i++) bar(i, 10, COL.bass);
+line('70,20 70,27 66,24', GOLD);
+line('70,27 74,24', GOLD);
+} else if (v === 'late') for (let i = 4; i < 8; i++) bar(i, 22, COL.bass);
 } else if (g === 'drums') {
 if (v === 'thin') [0, 2, 4, 6].forEach(i => bar(i, 16, COL.drums));
 else if (v === 'hats') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 6, 2.4, COL.perc);
-else if (v === 'half') [0, 4].forEach(i => { bar(i, 26, COL.drums); bar(i + 2, 15, COL.perc); });
-else if (v === 'nokick') { for (let i = 0; i < 8; i++) bar(i, 12, COL.perc); [2, 6].forEach(i => bar(i, 20, COL.drums)); }
-else if (v === 'four') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.drums));
-else if (v === 'ride') { base(15, COL.drums); line('2,5 78,5', GOLD); [10, 30, 50, 70].forEach(x => dot(x, 5, 2, GOLD)); }
+else if (v === 'half')
+[0, 4].forEach(i => {
+bar(i, 26, COL.drums);
+bar(i + 2, 15, COL.perc);
+});
+else if (v === 'nokick') {
+for (let i = 0; i < 8; i++) bar(i, 12, COL.perc);
+[2, 6].forEach(i => bar(i, 20, COL.drums));
+} else if (v === 'four') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.drums));
+else if (v === 'ride') {
+base(15, COL.drums);
+line('2,5 78,5', GOLD);
+[10, 30, 50, 70].forEach(x => dot(x, 5, 2, GOLD));
+}
 } else if (g === 'build' || g === 'end' || g === 'trans') {
 const endish = g !== 'build';
 if (v === 'none') base(14, INK);
@@ -22624,24 +22727,52 @@ else if (v === 'stringSwell') ramp(6, 25, COL.hstr);
 else if (v === 'snareBuild' || v === 'roll' || v === 'timp' || v === 'clap') {
 base(9);
 for (let i = 0; i < 8; i++) bar(i, 6 + i * 2.8, v === 'timp' ? COL.drums : GOLD, 0.45 + i * 0.07);
-} else if (v === 'kickDrop' || v === 'kick') { base(18, INK); bar(7, 3, '#e4572e'); }
-else if (v === 'stripDown' || v === 'lighten') { ramp(24, 8, INK); [5, 6, 7].forEach(i => dot(i * 10 + 5, 6, 2.2, COL.perc)); }
-else if (v === 'crash4') { base(12); [0, 2, 4, 6].forEach(i => { dot(i * 10 + 5, 6, 3.4, GOLD); }); }
-else if (v === 'hookTease') { base(8); bar(7, 25, COL.lead); }
-else if (v === 'halfTime') [0, 4].forEach(i => { bar(i, 25, INK); bar(i + 2, 14, DIM); });
-else if (v === 'chime') { base(10); [8, 26, 44, 62, 76].forEach((x, i) => dot(x, 20 - i * 3.4, 2.6, GOLD)); }
-else if (v === 'loopShrink') [0, 2, 4, 5, 6, 7].forEach((i, j) => bar(i, 20 - j * 2, COL.smp || INK));
-else if (v === 'tom') { base(10); [16, 20, 15, 10].forEach((h, j) => bar(4 + j, h, COL.drums)); }
-else if (v === 'gap' || v === 'cut') { for (let i = 0; i < 7; i++) bar(i, 18, INK); line('76,4 76,28', '#e4572e', 2.6); }
-else if (v === 'rev') ramp(24, 6, GOLD);
+} else if (v === 'kickDrop' || v === 'kick') {
+base(18, INK);
+bar(7, 3, '#e4572e');
+} else if (v === 'stripDown' || v === 'lighten') {
+ramp(24, 8, INK);
+[5, 6, 7].forEach(i => dot(i * 10 + 5, 6, 2.2, COL.perc));
+} else if (v === 'crash4') {
+base(12);
+[0, 2, 4, 6].forEach(i => {
+dot(i * 10 + 5, 6, 3.4, GOLD);
+});
+} else if (v === 'hookTease') {
+base(8);
+bar(7, 25, COL.lead);
+} else if (v === 'halfTime')
+[0, 4].forEach(i => {
+bar(i, 25, INK);
+bar(i + 2, 14, DIM);
+});
+else if (v === 'chime') {
+base(10);
+[8, 26, 44, 62, 76].forEach((x, i) => dot(x, 20 - i * 3.4, 2.6, GOLD));
+} else if (v === 'loopShrink') [0, 2, 4, 5, 6, 7].forEach((i, j) => bar(i, 20 - j * 2, COL.smp || INK));
+else if (v === 'tom') {
+base(10);
+[16, 20, 15, 10].forEach((h, j) => bar(4 + j, h, COL.drums));
+} else if (v === 'gap' || v === 'cut') {
+for (let i = 0; i < 7; i++) bar(i, 18, INK);
+line('76,4 76,28', '#e4572e', 2.6);
+} else if (v === 'rev') ramp(24, 6, GOLD);
 else if (v === 'filter') ramp(22, 7, INK);
-else if (v === 'echo') { bar(4, 24, GOLD); bar(6, 15, GOLD, 0.6); bar(7, 9, GOLD, 0.4); }
-else if (v === 'fade') ramp(24, 3, INK);
+else if (v === 'echo') {
+bar(4, 24, GOLD);
+bar(6, 15, GOLD, 0.6);
+bar(7, 9, GOLD, 0.4);
+} else if (v === 'fade') ramp(24, 3, INK);
 else base(14, INK);
 if (endish) line('78,2 78,30', DIM, 1.4);
 } else if (g === 'key') {
-if (v === 'up') { [0, 1, 2, 3].forEach(i => bar(i, 13, INK)); [4, 5, 6, 7].forEach(i => bar(i, 23, GOLD)); }
-else if (v === 'home') { [0, 1, 2, 3].forEach(i => bar(i, 22, DIM)); [4, 5, 6, 7].forEach(i => bar(i, 13, GOLD)); }
+if (v === 'up') {
+[0, 1, 2, 3].forEach(i => bar(i, 13, INK));
+[4, 5, 6, 7].forEach(i => bar(i, 23, GOLD));
+} else if (v === 'home') {
+[0, 1, 2, 3].forEach(i => bar(i, 22, DIM));
+[4, 5, 6, 7].forEach(i => bar(i, 13, GOLD));
+}
 } else base(14, INK);
 return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
 }
@@ -22657,9 +22788,18 @@ function bsPartPic(p, st) {
 let s = '';
 for (let i = 0; i < 8; i++) {
 const on = st === 'on' || (st === 'thin' && i % 2 === 0);
-s += '<rect x="' + (i * 10 + 1.5) + '" y="' + (on ? 6 : 24) + '" width="7" rx="1.5" height="' +
-(on ? 20 : 3) + '" fill="' + (p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox) +
-'" fill-opacity="' + (on ? 0.95 : 0.3) + '"/>';
+s +=
+'<rect x="' +
+(i * 10 + 1.5) +
+'" y="' +
+(on ? 6 : 24) +
+'" width="7" rx="1.5" height="' +
+(on ? 20 : 3) +
+'" fill="' +
+(p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox) +
+'" fill-opacity="' +
+(on ? 0.95 : 0.3) +
+'"/>';
 }
 return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
 }
@@ -22671,14 +22811,21 @@ band.forEach((p, i) => {
 const x = 8 + i * 11,
 solo = p === id,
 back = id !== 'none' && vamp.includes(p);
-s += '<circle cx="' + x + '" cy="16" r="' + (solo ? 6.4 : back || id === 'none' ? 4.6 : 3) +
-'" fill="' + COL[p] + '" fill-opacity="' + (id === 'none' || solo || back ? 0.95 : 0.35) + '"/>';
+s +=
+'<circle cx="' +
+x +
+'" cy="16" r="' +
+(solo ? 6.4 : back || id === 'none' ? 4.6 : 3) +
+'" fill="' +
+COL[p] +
+'" fill-opacity="' +
+(id === 'none' || solo || back ? 0.95 : 0.35) +
+'"/>';
 });
 let h = '<svg viewBox="0 0 80 32" aria-hidden="true">' + s + '</svg>';
 if (id !== 'none' && band.includes(id)) {
 const i = band.indexOf(id);
-h += '<span class="bandface soloface sf' + i +
-'"><img src="' + bandSrc(id) + '" alt=""></span>';
+h += '<span class="bandface soloface sf' + i + '"><img src="' + bandSrc(id) + '" alt=""></span>';
 }
 return '<span class="solopic">' + h + '</span>';
 }
@@ -22687,27 +22834,57 @@ const GOLD = '#e9b949',
 DIM = 'rgba(243,230,208,0.3)';
 let s = '';
 const bar = (i, h, fill, op) => {
-s += '<rect x="' + (i * 10 + 1.5) + '" y="' + (30 - h) + '" width="7" rx="1.5" height="' + h +
-'" fill="' + fill + '" fill-opacity="' + (op == null ? 0.95 : op) + '"/>';
+s +=
+'<rect x="' +
+(i * 10 + 1.5) +
+'" y="' +
+(30 - h) +
+'" width="7" rx="1.5" height="' +
+h +
+'" fill="' +
+fill +
+'" fill-opacity="' +
+(op == null ? 0.95 : op) +
+'"/>';
 };
-const all = (h, fill) => { for (let i = 0; i < 8; i++) bar(i, h, fill || GOLD); };
+const all = (h, fill) => {
+for (let i = 0; i < 8; i++) bar(i, h, fill || GOLD);
+};
 if (id === 'in') for (let i = 0; i < 8; i++) bar(i, i < 3 ? 8 + i * 7 : 22, i < 3 ? GOLD : DIM);
-else if (id === 'land') { bar(0, 26, GOLD); for (let i = 1; i < 8; i++) bar(i, 16, DIM); }
-else if (id === 'fill') { for (let i = 0; i < 7; i++) bar(i, 14, DIM); bar(7, 26, GOLD); }
-else if (id === 'mid') for (let i = 0; i < 8; i++) bar(i, i === 4 ? 5 : 20, i === 4 ? GOLD : DIM);
+else if (id === 'land') {
+bar(0, 26, GOLD);
+for (let i = 1; i < 8; i++) bar(i, 16, DIM);
+} else if (id === 'fill') {
+for (let i = 0; i < 7; i++) bar(i, 14, DIM);
+bar(7, 26, GOLD);
+} else if (id === 'mid') for (let i = 0; i < 8; i++) bar(i, i === 4 ? 5 : 20, i === 4 ? GOLD : DIM);
 else if (id === 'vary') for (let i = 0; i < 8; i++) bar(i, i < 6 ? 16 : 24, i < 6 ? DIM : GOLD);
 else if (id === 'run') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 15 : 24, i < 4 ? DIM : GOLD);
 else if (id === 'hook' || id === 'solo') all(22, COL.lead);
-else if (id === 'vhook' || id === 'tease') for (let i = 0; i < 8; i++) bar(i, i >= (id === 'tease' ? 7 : 4) ? 24 : 10, i >= (id === 'tease' ? 7 : 4) ? COL.lead : DIM);
+else if (id === 'vhook' || id === 'tease')
+for (let i = 0; i < 8; i++)
+bar(i, i >= (id === 'tease' ? 7 : 4) ? 24 : 10, i >= (id === 'tease' ? 7 : 4) ? COL.lead : DIM);
 else if (id === 'verse' || id === 'strdbl') all(22, COL.hstr);
-else if (id === 'lock') { all(14, COL.bass); for (let i = 0; i < 8; i++) bar(i, 24, COL.lead, 0.55); }
-else if (id === 'fx' || id === 'hand') {
+else if (id === 'lock') {
+all(14, COL.bass);
+for (let i = 0; i < 8; i++) bar(i, 24, COL.lead, 0.55);
+} else if (id === 'fx' || id === 'hand') {
 all(13, DIM);
-s += '<polyline points="2,22 20,8 40,20 60,8 78,18" fill="none" stroke="' + GOLD + '" stroke-width="2.4" stroke-linecap="round"/>';
+s +=
+'<polyline points="2,22 20,8 40,20 60,8 78,18" fill="none" stroke="' +
+GOLD +
+'" stroke-width="2.4" stroke-linecap="round"/>';
 } else if (id === 'falseDrop') for (let i = 0; i < 8; i++) bar(i, i === 3 ? 3 : 20, i === 3 ? '#e4572e' : DIM);
-else if (id === 'echo') { bar(4, 24, GOLD); bar(6, 15, GOLD, 0.6); bar(7, 9, GOLD, 0.4); }
-else if (id === 'party') { all(12, DIM); [0, 2, 4, 6].forEach(i => { s += '<circle cx="' + (i * 10 + 5) + '" cy="7" r="3.2" fill="' + GOLD + '"/>'; }); }
-else if (id === 'key') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 13 : 23, i < 4 ? DIM : GOLD);
+else if (id === 'echo') {
+bar(4, 24, GOLD);
+bar(6, 15, GOLD, 0.6);
+bar(7, 9, GOLD, 0.4);
+} else if (id === 'party') {
+all(12, DIM);
+[0, 2, 4, 6].forEach(i => {
+s += '<circle cx="' + (i * 10 + 5) + '" cy="7" r="3.2" fill="' + GOLD + '"/>';
+});
+} else if (id === 'key') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 13 : 23, i < 4 ? DIM : GOLD);
 else if (id === 'shift') for (let i = 0; i < 8; i++) bar(i, i % 2 ? 24 : 14, i % 2 ? GOLD : DIM);
 else all(20, GOLD);
 return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
@@ -22761,9 +22938,7 @@ const off = Object.keys(T.mv || {}).length,
 swp = Object.keys(T.sw || {}).length;
 if (off) bits.push(off + ' pack move' + (off > 1 ? 's' : '') + ' off');
 if (swp) bits.push(swp + ' swapped');
-box.append(
-el('p', 'bsnow', 'THIS TILE NOW: ' + (bits.length ? bits.join(' · ') : 'as the pack planned it'))
-);
+box.append(el('p', 'bsnow', 'THIS TILE NOW: ' + (bits.length ? bits.join(' · ') : 'as the pack planned it')));
 }
 const chg = id =>
 id === 'main'
@@ -22776,7 +22951,11 @@ id === 'main'
 const DOORS = [
 ['main', 'PARTS', ['main', 'moves']],
 ['solo', '★ SOLO', ['solo']],
-...BS_DOORS.map(d => [d[0], { who: 'VOCALS', snd: 'SOUND', io: 'IN/OUT', rep: 'REPEAT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
+...BS_DOORS.map(d => [
+d[0],
+{ who: 'VOCALS', snd: 'SOUND', io: 'IN/OUT', rep: 'REPEAT' }[d[0]] || d[1],
+d[2].filter(q => q !== 'parts')
+])
 ],
 D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
 tabs = el('div', 'bstabs bsdoors');
@@ -22790,20 +22969,13 @@ if (gs.some(chg)) x.classList.add('has');
 tabs.append(x);
 });
 box.append(tabs);
-box.append(
-el(
-'p',
-'minehint',
-{
-main: g === 'moves' ? '↻ Looping — hear it. Gold shows where in the tile each pack move happens.' : '↻ Looping this tile. Each picture is the part\'s 8 bars: full, every other, or silent.',
-solo: '↻ Looping — hear it. One band member steps forward, the rest drop back.',
-who: '↻ Looping — hear it. How the vocals and hook behave in this tile.',
-snd: '↻ Looping — hear it. Each picture is the sound over this tile\'s 8 bars.',
-io: '↻ Looping — hear it. How this tile builds, ends and hands over.',
-rep: '↻ Looping — hear it. How many times this tile plays in a row.'
-}[D[0]] || '↻ Looping this tile.'
-)
-);  
+const hint = {
+who: '↻ Looping. How the vocals and hook behave here.',
+snd: '↻ Looping. Each picture: the sound over these 8 bars.',
+io: '↻ Looping. How this tile builds, ends and hands over.',
+rep: '↻ Looping. How many times this tile plays in a row.'
+}[D[0]];
+if (hint) box.append(el('p', 'minehint', hint));
 if (D[2].length > 1) {
 const sub = el('div', 'bstabs bssub');
 sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
@@ -22855,7 +23027,7 @@ box.append(opts);
 } else if (g === 'solo') {
 box.append(el('p', 'bslab', 'WHO STEPS FORWARD?'));
 const SOLOS = [
-['none', 'NO SOLO', 'the whole band together'],
+['none', 'PACK', 'the whole band, as the pack plays it'],
 ['bass', 'SERGEANT GROOVE', 'bass solo, band vamps'],
 ['drums', 'OTTO', 'drums solo, fills + rolls'],
 ['chank', 'FOXY', 'guitar solo over the vamp'],
@@ -22992,9 +23164,28 @@ delete S.tileSet[tileKey(pos)];
 blkRedo();
 })
 );
-const order = ['main', 'moves', 'solo', 'vox', 'hook', 'filt', 'fx', 'party', 'bass', 'drums', 'build', 'end', 'trans', 'key', 'rep'],
+const order = [
+'main',
+'moves',
+'solo',
+'vox',
+'hook',
+'filt',
+'fx',
+'party',
+'bass',
+'drums',
+'build',
+'end',
+'trans',
+'key',
+'rep'
+],
 nxt = order[(order.indexOf(g) + 1) % order.length],
-nxtName = { main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] || (BS_GROUPS.find(x => x[0] === nxt) || [])[1] || nxt.toUpperCase();
+nxtName =
+{ main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] ||
+(BS_GROUPS.find(x => x[0] === nxt) || [])[1] ||
+nxt.toUpperCase();
 foot.append(
 btn('NEXT: ' + nxtName + ' ▸', () => {
 S.tileTab = nxt;
@@ -23065,9 +23256,9 @@ pp = prev == null ? [] : packParts(prev),
 np = packParts(k),
 add = ['bass', 'drums', 'chank', 'keys', 'perc'].filter(q => np.includes(q) && !pp.includes(q));
 if (k === 3 && packVamp()) return 'NEW CHORDS';
-if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'GROOVE B' : 'GROOVE';
+if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'VERSE B' : 'VERSE';
 if (add.length) return RUN_IN[add[0]];
-return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'GROOVE B' : 'GROOVE';
+return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'VERSE B' : 'VERSE';
 });
 }
 function tilePlanAt(k, at) {
@@ -23143,10 +23334,21 @@ const h = Math.max(3, (full[i] / 7) * (H - 4)),
 w = W / F.length,
 sel = S.selAt != null && i >= S.selAt && i < S.selAt + (songRuns().find(r => r.at === S.selAt) || { n: 1 }).n;
 svg +=
-'<rect rx="1.5" x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
-(w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' +
-(BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.55 : 0.9) + '"' +
-(sel ? ' stroke="#e9b949" stroke-width="1.4"' : '') + '/>';
+'<rect rx="1.5" x="' +
+(i * w + 0.5).toFixed(1) +
+'" y="' +
+(H - h).toFixed(1) +
+'" width="' +
+(w - 1).toFixed(1) +
+'" height="' +
+h.toFixed(1) +
+'" fill="' +
+(BLK_HUE[BLOCKS[k].id] || '#8d8791') +
+'" fill-opacity="' +
+(k === 5 ? 0.55 : 0.9) +
+'"' +
+(sel ? ' stroke="#e9b949" stroke-width="1.4"' : '') +
+'/>';
 });
 box.innerHTML = svg + '</svg>';
 box.append(el('i', 'shapemark'));
@@ -23173,10 +23375,10 @@ const hook = avg('hook'),
 verseB = avg('grvB'),
 peak = avg('peak'),
 brk = avg('break');
-let say = 'Ladder OK — break dips, hook steps up, peak biggest';
-if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Verse B is fuller than the hook';
-else if (peak != null && hook != null && peak < hook) say = 'The peak is not the biggest part';
-else if (brk != null && hook != null && brk > hook - 1) say = 'The break is not much of a dip';
+let say = 'Good shape: the break dips, each hook lifts, the peak is biggest.';  
+if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Check the shape: verse B is fuller than the hook.';
+else if (peak != null && hook != null && peak < hook) say = 'Check the shape: the peak is not the biggest part.';
+else if (brk != null && hook != null && brk > hook - 1) say = 'Check the shape: the break hardly dips.';
 box.dataset.say = say;
 return box;
 }
@@ -23499,7 +23701,9 @@ b.classList.add('playing');
 } else {
 const pk = curPack();
 big.textContent = pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES';
-small.textContent = pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each";
+small.textContent = pk
+? pk.n + "'s tricks on your groove, 4 bars each"
+: "this pack's tricks on your groove, 4 bars each";
 b.classList.remove('playing');
 }
 });
@@ -23555,7 +23759,11 @@ b.classList.add('hearmoves');
 const pk = curPack();
 b.append(
 el('b', '', pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES'),
-el('small', '', pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each")
+el(
+'small',
+'',
+pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each"
+)
 );
 setTimeout(hearMovesDraw, 0);
 return b;
@@ -23612,9 +23820,19 @@ F.forEach((k, i) => {
 const h = Math.max(2, (blockEnergy(k) / 7) * (H - 4)),
 w = W / F.length;
 svg +=
-'<rect rx="1" x="' + (i * w + 0.4).toFixed(1) + '" y="' + (H - h).toFixed(1) +
-'" width="' + (w - 0.8).toFixed(1) + '" height="' + h.toFixed(1) +
-'" fill="' + (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.5 : 0.85) + '"/>';
+'<rect rx="1" x="' +
+(i * w + 0.4).toFixed(1) +
+'" y="' +
+(H - h).toFixed(1) +
+'" width="' +
+(w - 0.8).toFixed(1) +
+'" height="' +
+h.toFixed(1) +
+'" fill="' +
+(BLK_HUE[BLOCKS[k].id] || '#8d8791') +
+'" fill-opacity="' +
+(k === 5 ? 0.5 : 0.85) +
+'"/>';
 });
 let d = '';
 F.forEach((k, i) => {
@@ -23623,7 +23841,10 @@ y = H - 2 - storyAt(st, F.length > 1 ? i / (F.length - 1) : 0, k) * (H - 6);
 d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
 });
 box.innerHTML =
-svg + '<path d="' + d + '" fill="none" stroke="#e9b949" stroke-width="1.6" ' +
+svg +
+'<path d="' +
+d +
+'" fill="none" stroke="#e9b949" stroke-width="1.6" ' +
 'vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
 } catch (e) {
 quiet(e);
@@ -23663,10 +23884,18 @@ quiet(e);
 packSheet();
 };
 const head = el('div', 'aphead');
-head.append(btn('‹', () => go(-1)), el('h2', '', pk.n), btn('›', () => go(1)));
+head.append(
+btn('‹', () => go(-1)),
+el('h2', '', pk.n),
+btn('›', () => go(1))
+);
 b.append(
 head,
-el('p', 'pkdesc', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
+el(
+'p',
+'pkdesc',
+pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.'
+)
 );
 const grid = el('div', 'packgrid');
 PACKS.forEach((q, qi) => {
@@ -23753,7 +23982,8 @@ if (step === 2 && !S.pack) step = 1;
 b.classList.add('ssv');
 const redraw = () => songViewDraw();
 if (step !== 2) {
-b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song.'));
+if (S.pack) b.append(el('p', 'sssay', 'Pick a song pack: how your groove becomes a song.'));
+else b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song.'));
 const g = el('div', 'ssgrid');
 songPackChoices().forEach(id => {
 const p = PACK_BY[id],
@@ -23776,18 +24006,28 @@ redraw();
 });
 g.append(x);
 });
-const nx = btn('NEXT: SONG LENGTH ▸', () => {
+const nx = btn(
+'NEXT: SONG LENGTH ▸',
+() => {
 hearMovesStop();
 songStartSheet(2);
-}, 'gold');
+},
+'gold'
+);
 nx.disabled = !S.pack;
 const ft = el('div', 'ssfoot');
-ft.append(row(btn('ALL PACKS', () => packSheet()), hearMovesBtn()), row(nx));
+ft.append(
+row(
+btn('ALL PACKS', () => packSheet()),
+hearMovesBtn()
+),
+row(nx)
+);
 b.append(g, el('p', 'pkshape-say', PACK_SHAPE_SAY), ft);
 return;
 }
 const pk = PACK_BY[S.pack];
-b.append(el('h2', '', pk.n), el('p', 'sssay', 'How long should the song be?'));
+b.append(el('p', 'sssay', 'How long should the song be?'));
 const mid = el('div', 'ssmid');
 FORMS.forEach(([id, label, desc]) => {
 const x = el('button', 'sslength' + (formOf() === id ? ' on' : ''));
@@ -64086,7 +64326,7 @@ if (!T) return;
 const arr = v === 'arr' || S.mode !== 'track';
 $('#blocks').hidden = !arr;
 $('#blkPanel').hidden = !arr;
-$('#blkHead').classList.toggle('sshide', !arr && v !== 'mix');
+$('#blkHead').classList.toggle('sshide', !arr && v !== 'mix' && !S.pack);
 $('#songView').hidden = arr;
 if (!arr) songViewDraw();
 }
@@ -64098,6 +64338,9 @@ function songViewDraw() {
 const box = $('#songView');
 box.textContent = '';
 box.classList.remove('ssv');
+if (S.mode === 'track')
+$('#blkHead').classList.toggle('sshide', S.songView !== 'arr' && S.songView !== 'mix' && !S.pack);
+if (typeof songTilesTick === 'function') songTilesTick();  
 if (S.songView === 'pack' || S.songView === 'mom') songStartDraw(box, S.songView === 'mom' ? 2 : 1);
 else if (S.songView === 'mst') masterView(box);
 else if (S.songView !== 'arr') mixView(box);
@@ -64188,8 +64431,7 @@ const MST_SLIDERS = [
 function masterBoard() {
 const wrap = el('div', 'mstboard');
 wrap.append(
-el('p', 'mxlab', 'THE WHOLE TRACK'),
-el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.'),
+el('p', 'mstsay', 'The sound of the whole finished song. Centre is the reference tune.'),
 mstMeterRow()
 );
 const HELP = {
@@ -66206,7 +66448,7 @@ return s;
 const MIXLAB = [
 ['ny', 'NEW YORK', 0.3, 0.8, v => (v * 100).toFixed(0) + '%'],
 ['warm', 'WARMTH', 0.2, 0.4, v => (v * 100).toFixed(0) + '%'],
-['room', 'ROOM', 1.03, 2, v => (v * 100).toFixed(0) + '%'],
+['room', 'ROOM', 1.03, 2, v => ((v / 2) * 100).toFixed(0) + '%']  ,
 ['tape', 'TAPE BUMP', 1.5, 4, v => v.toFixed(1) + ' dB']
 ];
 const MIXLAB_SIG = () => MIXLAB.map(x => x[2]).join(',');

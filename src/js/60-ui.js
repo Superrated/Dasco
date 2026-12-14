@@ -564,7 +564,8 @@ function songTabsUI() {
   $('#blocks').hidden = !arr;
   $('#blkPanel').hidden = !arr;
   /* v1.485 PACK and MOMENTS are full screen: no block header there */
-  $('#blkHead').classList.toggle('sshide', !arr && v !== 'mix');
+  /* v1.818 the pack bar sits on every song tab once there is a pack (it was ARRANGE and MIX only) */
+  $('#blkHead').classList.toggle('sshide', !arr && v !== 'mix' && !S.pack);
   $('#songView').hidden = arr;
   if (!arr) songViewDraw();
 }
@@ -576,6 +577,9 @@ function songViewDraw() {
   const box = $('#songView');
   box.textContent = '';
   box.classList.remove('ssv');
+  if (S.mode === 'track')
+    $('#blkHead').classList.toggle('sshide', S.songView !== 'arr' && S.songView !== 'mix' && !S.pack);
+  if (typeof songTilesTick === 'function') songTilesTick(); /* the pack bar names a pack picked a moment ago */
   if (S.songView === 'pack' || S.songView === 'mom') songStartDraw(box, S.songView === 'mom' ? 2 : 1);
   else if (S.songView === 'mst') masterView(box);
   else if (S.songView !== 'arr') mixView(box);
@@ -678,8 +682,8 @@ function masterBoard() {
      and the MIX LAB storage), so a slider is a slider wherever it sits. */
   const wrap = el('div', 'mstboard');
   wrap.append(
-    el('p', 'mxlab', 'THE WHOLE TRACK'),
-    el('p', 'mstsay', 'The sound of the finished song. Centre is the reference tune.'),
+    /* v1.818 the pack bar now heads MASTER too, so the THE WHOLE TRACK label made way; the say line stays */
+    el('p', 'mstsay', 'The sound of the whole finished song. Centre is the reference tune.'),
     mstMeterRow()
   );
   const HELP = {

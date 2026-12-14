@@ -9966,3 +9966,23 @@ header #bMenu {
     flex: none;
   }
 }
+/* v1.818 MASTER under the pack bar: the board gives way rather than scrolling inside the page */
+#songView .mstboard,
+#songView .mstgrid {
+  min-height: 0;
+}
+/* v1.818 a long key name ("118 A dor") no longer squeezes GROOVE on a narrow phone: the tempo button gives way first */
+@media (max-width: 400px) {
+  header #modes {
+    min-width: max-content;
+  }
+  header #modes button {
+    min-width: max-content;
+  }
+  header #bSet {
+    min-width: 0;
+    flex-shrink: 1;
+    letter-spacing: 0;
+    padding: 0 4px;
+  }
+}

@@ -1614,7 +1614,7 @@ const MIXLAB = [
   /* v1.178 defaults = Wim's MIX LAB values (v1.179: NEW YORK and TAPE BUMP a bit lower, tuned on cheap earbuds) */
   ['ny', 'NEW YORK', 0.3, 0.8, v => (v * 100).toFixed(0) + '%'],
   ['warm', 'WARMTH', 0.2, 0.4, v => (v * 100).toFixed(0) + '%'],
-  ['room', 'ROOM', 1.03, 2, v => (v * 100).toFixed(0) + '%'],
+  ['room', 'ROOM', 1.03, 2, v => ((v / 2) * 100).toFixed(0) + '%'] /* v1.818 shown as how far up (it said 103%) */,
   ['tape', 'TAPE BUMP', 1.5, 4, v => v.toFixed(1) + ' dB']
 ];
 /* v1.180 your own slider values only count while the defaults stay the same: when a new version changes a default, they reset by themselves */

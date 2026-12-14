@@ -48,7 +48,9 @@ function songStartDraw(b, step) {
   b.classList.add('ssv');
   const redraw = () => songViewDraw();
   if (step !== 2) {
-    b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song.'));
+    /* v1.818 with a pack picked the pack bar on top names it (the same bar on every song tab), so the big title steps aside */
+    if (S.pack) b.append(el('p', 'sssay', 'Pick a song pack: how your groove becomes a song.'));
+    else b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song.'));
     const g = el('div', 'ssgrid');
     songPackChoices().forEach(id => {
       const p = PACK_BY[id],
@@ -72,18 +74,28 @@ function songStartDraw(b, step) {
       });
       g.append(x);
     });
-    const nx = btn('NEXT: SONG LENGTH ▸', () => {
-      hearMovesStop();
-      songStartSheet(2);
-    }, 'gold');
+    const nx = btn(
+      'NEXT: SONG LENGTH ▸',
+      () => {
+        hearMovesStop();
+        songStartSheet(2);
+      },
+      'gold'
+    );
     nx.disabled = !S.pack;
     const ft = el('div', 'ssfoot');
-    ft.append(row(btn('ALL PACKS', () => packSheet()), hearMovesBtn()), row(nx));
+    ft.append(
+      row(
+        btn('ALL PACKS', () => packSheet()),
+        hearMovesBtn()
+      ),
+      row(nx)
+    );
     b.append(g, el('p', 'pkshape-say', PACK_SHAPE_SAY), ft);
     return;
   }
   const pk = PACK_BY[S.pack];
-  b.append(el('h2', '', pk.n), el('p', 'sssay', 'How long should the song be?'));
+  b.append(el('p', 'sssay', 'How long should the song be?'));
   const mid = el('div', 'ssmid');
   /* v1.723 each length shows its song: the pack's order at that length as section-coloured
      columns (taller = fuller), its story in one line, and the time. Choose by shape, not name. */

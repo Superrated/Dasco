@@ -42,9 +42,9 @@ function runNames(runs) {
       np = packParts(k),
       add = ['bass', 'drums', 'chank', 'keys', 'perc'].filter(q => np.includes(q) && !pp.includes(q));
     if (k === 3 && packVamp()) return 'NEW CHORDS';
-    if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'GROOVE B' : 'GROOVE';
+    if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'VERSE B' : 'VERSE';
     if (add.length) return RUN_IN[add[0]];
-    return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'GROOVE B' : 'GROOVE';
+    return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'VERSE B' : 'VERSE';
   });
 }
 /* v1.723 the tile's 8 bars as a skyline: one column per bar, height = how much of the band
@@ -127,10 +127,21 @@ function songShape() {
       w = W / F.length,
       sel = S.selAt != null && i >= S.selAt && i < S.selAt + (songRuns().find(r => r.at === S.selAt) || { n: 1 }).n;
     svg +=
-      '<rect rx="1.5" x="' + (i * w + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' +
-      (w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' +
-      (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.55 : 0.9) + '"' +
-      (sel ? ' stroke="#e9b949" stroke-width="1.4"' : '') + '/>';
+      '<rect rx="1.5" x="' +
+      (i * w + 0.5).toFixed(1) +
+      '" y="' +
+      (H - h).toFixed(1) +
+      '" width="' +
+      (w - 1).toFixed(1) +
+      '" height="' +
+      h.toFixed(1) +
+      '" fill="' +
+      (BLK_HUE[BLOCKS[k].id] || '#8d8791') +
+      '" fill-opacity="' +
+      (k === 5 ? 0.55 : 0.9) +
+      '"' +
+      (sel ? ' stroke="#e9b949" stroke-width="1.4"' : '') +
+      '/>';
   });
   box.innerHTML = svg + '</svg>';
   box.append(el('i', 'shapemark'));
@@ -159,10 +170,10 @@ function songShape() {
     verseB = avg('grvB'),
     peak = avg('peak'),
     brk = avg('break');
-  let say = 'Ladder OK — break dips, hook steps up, peak biggest';
-  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Verse B is fuller than the hook';
-  else if (peak != null && hook != null && peak < hook) say = 'The peak is not the biggest part';
-  else if (brk != null && hook != null && brk > hook - 1) say = 'The break is not much of a dip';
+  let say = 'Good shape: the break dips, each hook lifts, the peak is biggest.'; /* v1.818 plain words */
+  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Check the shape: verse B is fuller than the hook.';
+  else if (peak != null && hook != null && peak < hook) say = 'Check the shape: the peak is not the biggest part.';
+  else if (brk != null && hook != null && brk > hook - 1) say = 'Check the shape: the break hardly dips.';
   box.dataset.say = say;
   return box;
 }
@@ -508,7 +519,9 @@ function hearMovesDraw() {
     } else {
       const pk = curPack();
       big.textContent = pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES';
-      small.textContent = pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each";
+      small.textContent = pk
+        ? pk.n + "'s tricks on your groove, 4 bars each"
+        : "this pack's tricks on your groove, 4 bars each";
       b.classList.remove('playing');
     }
   });
@@ -565,7 +578,11 @@ function hearMovesBtn() {
   const pk = curPack();
   b.append(
     el('b', '', pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES'),
-    el('small', '', pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each")
+    el(
+      'small',
+      '',
+      pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each"
+    )
   );
   setTimeout(hearMovesDraw, 0);
   return b;
@@ -627,9 +644,19 @@ function packShapeMini(q) {
       const h = Math.max(2, (blockEnergy(k) / 7) * (H - 4)),
         w = W / F.length;
       svg +=
-        '<rect rx="1" x="' + (i * w + 0.4).toFixed(1) + '" y="' + (H - h).toFixed(1) +
-        '" width="' + (w - 0.8).toFixed(1) + '" height="' + h.toFixed(1) +
-        '" fill="' + (BLK_HUE[BLOCKS[k].id] || '#8d8791') + '" fill-opacity="' + (k === 5 ? 0.5 : 0.85) + '"/>';
+        '<rect rx="1" x="' +
+        (i * w + 0.4).toFixed(1) +
+        '" y="' +
+        (H - h).toFixed(1) +
+        '" width="' +
+        (w - 0.8).toFixed(1) +
+        '" height="' +
+        h.toFixed(1) +
+        '" fill="' +
+        (BLK_HUE[BLOCKS[k].id] || '#8d8791') +
+        '" fill-opacity="' +
+        (k === 5 ? 0.5 : 0.85) +
+        '"/>';
     });
     let d = '';
     F.forEach((k, i) => {
@@ -638,7 +665,10 @@ function packShapeMini(q) {
       d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
     });
     box.innerHTML =
-      svg + '<path d="' + d + '" fill="none" stroke="#e9b949" stroke-width="1.6" ' +
+      svg +
+      '<path d="' +
+      d +
+      '" fill="none" stroke="#e9b949" stroke-width="1.6" ' +
       'vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
   } catch (e) {
     quiet(e);
@@ -679,10 +709,18 @@ function packSheet() {
       packSheet();
     };
     const head = el('div', 'aphead');
-    head.append(btn('‹', () => go(-1)), el('h2', '', pk.n), btn('›', () => go(1)));
+    head.append(
+      btn('‹', () => go(-1)),
+      el('h2', '', pk.n),
+      btn('›', () => go(1))
+    );
     b.append(
       head,
-      el('p', 'pkdesc', pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.')
+      el(
+        'p',
+        'pkdesc',
+        pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.'
+      )
     );
     /* v1.737 one grid of all 11 packs (the style row above it only duplicated these tiles);
        each tile shows its shape and says in plain words what kind of song it makes */

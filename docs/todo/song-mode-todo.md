@@ -134,3 +134,12 @@
   captions, other captions end in … instead of being cut mid-line. Test song_master_finish fixed (it looked for the
   master sliders on the MIX tab since v1.799, and their data-mst tags were lost in the v1.801 regroup). Proposals for
   the rest of the song review are with Wim (see HANDOFF).
+- [x] Song-mode coherence eight v1.818 (Wim: all eight): GROOVE B buttons only under a VERSE B tile; the shape line in plain
+  words ("Good shape: the break dips, each hook lifts, the peak is biggest."); EDIT TILE's leave-it-to-the-pack choice is
+  PACK on every page (was AUTO / AS PLANNED / FULL / AS THE FORM / NO SOLO); the NEXT page is INTO NEXT (no more
+  "NEXT: NEXT"); the pack bar heads all five song tabs once a pack is picked (PACK/LENGTH lose their big title, MASTER
+  its THE WHOLE TRACK label, and the bar updates the moment a pack is tapped); EDIT TILE keeps THIS TILE NOW plus one
+  short hint (none where the page has its own heading); song tiles say VERSE / VERSE B (the GROOVE tab keeps its name);
+  ROOM shows how far up (52%, was 103%). Also: at <=400px a long key name ("118 A dor") no longer cuts GROOVE off.
+  Checked 390x844 + 360x640, no screen or inner panel scrolls.
+

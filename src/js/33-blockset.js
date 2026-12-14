@@ -1,5 +1,5 @@
 /* ---------- v0.231 BLOCK SETTINGS: shape each block of the song. Tap a block, pick a group, pick an option. ----------
-   Everything starts at AUTO (what the block, the pack and the song form already do). Your choices are kept per block in S.blkSet[block id]
+   Everything starts at PACK (v1.818: one name for 'leave it to the pack' on every page; was AUTO / AS PLANNED / FULL / AS THE FORM / NO SOLO) (what the block, the pack and the song form already do). Your choices are kept per block in S.blkSet[block id]
    and applied when the block's 8 bars are planned (blockPlan → blkApply). The vocal roles from the VOCALS step stay as they are:
    the VOCALS group here only says how they behave inside this block. */
 const BS_PARTS = [
@@ -55,7 +55,7 @@ const BS_GROUPS = [
     'vox',
     'VOCALS',
     [
-      ['auto', 'AS PLANNED'],
+      ['auto', 'PACK'],
       ['none', 'NO VOCALS'],
       ['hookonly', 'HOOK VOCAL ONLY'],
       ['chop', 'CHOPPED'],
@@ -67,7 +67,7 @@ const BS_GROUPS = [
     'filt',
     'FILTER',
     [
-      ['auto', 'AUTO'],
+      ['auto', 'PACK'],
       ['open', 'OPEN'],
       ['closed', 'MUFFLED'],
       ['up', 'OPENS UP'],
@@ -82,7 +82,7 @@ const BS_GROUPS = [
     'bass',
     'BASS',
     [
-      ['auto', 'AUTO'],
+      ['auto', 'PACK'],
       ['lastout', 'OUT LAST BAR'],
       ['oct', 'OCTAVE DOWN'],
       ['late', 'ENTERS HALFWAY'],
@@ -93,7 +93,7 @@ const BS_GROUPS = [
     'drums',
     'DRUMS',
     [
-      ['auto', 'FULL'],
+      ['auto', 'PACK'],
       ['thin', 'THIN'],
       ['hats', 'HATS ONLY'],
       ['half', 'HALF TIME'],
@@ -106,7 +106,7 @@ const BS_GROUPS = [
     'hook',
     'HOOK',
     [
-      ['auto', 'AUTO'],
+      ['auto', 'PACK'],
       ['off', 'OFF'],
       ['on', 'ON'],
       ['alt', 'EVERY OTHER BAR'],
@@ -152,9 +152,9 @@ const BS_GROUPS = [
   ],
   [
     'trans',
-    'NEXT',
+    'INTO NEXT',
     [
-      ['auto', 'AUTO'],
+      ['auto', 'PACK'],
       ['cut', 'HARD CUT'],
       ['filter', 'FILTER OUT'],
       ['echo', 'ECHO OUT'],
@@ -165,7 +165,7 @@ const BS_GROUPS = [
     'rep',
     'REPEAT',
     [
-      ['auto', 'AS THE FORM'],
+      ['auto', 'PACK'],
       ['1', '1×'],
       ['2', '2×'],
       ['3', '3×']
@@ -589,7 +589,7 @@ function tileMoves(pos) {
     add(
       'run',
       run === 'add'
-        ? 'This time: GROOVE B and strings'
+        ? 'This time: VERSE B and strings'
         : k === 4 || k === 6
           ? 'This time: hook rests 4 bars, strings play'
           : 'This time: percussion rests, groove switches halfway'
@@ -647,40 +647,41 @@ function blkPanel() {
   head.append(el('b', '', S.selName || B.name), lp, ed);
   const brow = el('div', 'bshead brow');
   brow.append(
+    btn('B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%', () => {
+      const steps = [1, 0.75, 0.5, 0.25, 0],
+        cur = (S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1,
+        next = steps[(steps.indexOf(cur) + 1) % steps.length];
+      if (S.bAB === 'A') S.bLiftSaved = next;
+      else S.bLift = next;
+      refreshB();
+      saveSoon();
+      blkPanel();
+    }),
     btn(
-      'B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%',
+      {
+        ALL: 'B CHANGES: ALL PARTS',
+        DRUMS: 'B CHANGES: ONLY DRUMS',
+        BASS: 'B CHANGES: ONLY BASS',
+        CHORDS: 'B CHANGES: ONLY CHORDS'
+      }[S.bPartMode || 'ALL'],
       () => {
-        const steps = [1, 0.75, 0.5, 0.25, 0],
-          cur = (S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1,
-          next = steps[(steps.indexOf(cur) + 1) % steps.length];
-        if (S.bAB === 'A') S.bLiftSaved = next;
-        else S.bLift = next;
+        const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
+        S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
+        S.bParts =
+          S.bPartMode === 'ALL'
+            ? null
+            : {
+                drums: S.bPartMode === 'DRUMS',
+                perc: S.bPartMode === 'DRUMS',
+                bass: S.bPartMode === 'BASS',
+                keys: S.bPartMode === 'CHORDS',
+                chank: S.bPartMode === 'CHORDS'
+              };
         refreshB();
         saveSoon();
         blkPanel();
       }
     ),
-    btn(
-      { ALL: 'B CHANGES: ALL PARTS', DRUMS: 'B CHANGES: ONLY DRUMS', BASS: 'B CHANGES: ONLY BASS', CHORDS: 'B CHANGES: ONLY CHORDS' }[
-        S.bPartMode || 'ALL'
-      ],
-      () => {
-      const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
-      S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
-      S.bParts =
-        S.bPartMode === 'ALL'
-          ? null
-          : {
-              drums: S.bPartMode === 'DRUMS',
-              perc: S.bPartMode === 'DRUMS',
-              bass: S.bPartMode === 'BASS',
-              keys: S.bPartMode === 'CHORDS',
-              chank: S.bPartMode === 'CHORDS'
-            };
-      refreshB();
-      saveSoon();
-      blkPanel();
-    }),
     btn('HEAR: ' + (S.bAB || 'B'), () => {
       if ((S.bAB || 'B') === 'B') {
         S.bLiftSaved = S.bLift ?? 1;
@@ -704,7 +705,7 @@ function blkPanel() {
   /* v1.723 the song's shape, real plan heights in section colours (was a rainbow bar) */
   const shape = songShape();
   const bSay =
-    'Your groove one notch up. LIFT is how many extra moves happen' +
+    'The verse one notch up. LIFT is how many extra moves happen' +
     ((S.bPartMode || 'ALL') === 'ALL'
       ? ', in every part.'
       : '; only ' +
@@ -716,9 +717,8 @@ function blkPanel() {
     el('p', 'laddersay', shape.dataset.say || ''),
     head,
     bsfaces,
-    el('p', 'browlab', 'GROOVE B'),
-    brow,
-    el('p', 'bsay', bSay)
+    /* v1.818 the B controls only under a VERSE B tile: they change nothing anywhere else */
+    ...(k === 3 ? [el('p', 'browlab', 'VERSE B'), brow, el('p', 'bsay', bSay)] : [])
   );
   songTilesTick();
 }
@@ -772,7 +772,7 @@ const BS_SAY = {
   'bass:oct': 'bass an octave lower',
   'bass:late': 'bass enters halfway',
   'bass:off': 'no bass this tile',
-  'drums:auto': 'the full kit',
+  'drums:auto': 'the kit as the pack plays it',
   'drums:thin': 'a thinner beat',
   'drums:hats': 'only the hats tick',
   'drums:half': 'half-time, wide and slow',
@@ -824,14 +824,41 @@ function bsPic(g, v) {
   const bar = (i, h, fill, op) => {
     if (h <= 0) return;
     s +=
-      '<rect x="' + (i * 10 + 1.5) + '" y="' + (30 - h).toFixed(1) + '" width="7" rx="1.5" height="' +
-      h.toFixed(1) + '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.9 : op) + '"/>';
+      '<rect x="' +
+      (i * 10 + 1.5) +
+      '" y="' +
+      (30 - h).toFixed(1) +
+      '" width="7" rx="1.5" height="' +
+      h.toFixed(1) +
+      '" fill="' +
+      fill +
+      '" fill-opacity="' +
+      (op == null ? 0.9 : op) +
+      '"/>';
   };
   const dot = (x, y, r, fill, op) => {
-    s += '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.95 : op) + '"/>';
+    s +=
+      '<circle cx="' +
+      x +
+      '" cy="' +
+      y +
+      '" r="' +
+      r +
+      '" fill="' +
+      fill +
+      '" fill-opacity="' +
+      (op == null ? 0.95 : op) +
+      '"/>';
   };
   const line = (pts, fill, w) => {
-    s += '<polyline points="' + pts + '" fill="none" stroke="' + fill + '" stroke-width="' + (w || 2) + '" stroke-linecap="round"/>';
+    s +=
+      '<polyline points="' +
+      pts +
+      '" fill="none" stroke="' +
+      fill +
+      '" stroke-width="' +
+      (w || 2) +
+      '" stroke-linecap="round"/>';
   };
   const base = (h, fill) => {
     for (let i = 0; i < 8; i++) bar(i, h == null ? 13 : h, fill || DIM, 0.55);
@@ -844,65 +871,124 @@ function bsPic(g, v) {
     const n = v === 'auto' ? 2 : +v;
     for (let j = 0; j < n; j++) {
       const x = 6 + j * 26;
-      s += '<rect x="' + x + '" y="8" width="20" height="18" rx="3" fill="' + GOLD + '" fill-opacity="' +
-        (v === 'auto' ? 0.35 : 0.85) + '"/>';
-      if (j < n - 1) line((x + 21) + ',17 ' + (x + 25) + ',17', INK, 2);
+      s +=
+        '<rect x="' +
+        x +
+        '" y="8" width="20" height="18" rx="3" fill="' +
+        GOLD +
+        '" fill-opacity="' +
+        (v === 'auto' ? 0.35 : 0.85) +
+        '"/>';
+      if (j < n - 1) line(x + 21 + ',17 ' + (x + 25) + ',17', INK, 2);
     }
     if (v === 'auto') line('6,4 52,4', DIM, 1.6);
   } else if (v === 'auto') {
     base(12);
     line('2,22 22,16 42,19 62,11 78,14', GOLD);
     dot(78, 14, 2.4, GOLD);
-  } else if (key === 'vox:none' || key === 'hook:off' || key === 'bass:off' || key === 'fx:off' || key === 'party:off') {
+  } else if (
+    key === 'vox:none' ||
+    key === 'hook:off' ||
+    key === 'bass:off' ||
+    key === 'fx:off' ||
+    key === 'party:off'
+  ) {
     base(10);
     line('8,6 72,26', '#e4572e', 2.4);
     line('72,6 8,26', '#e4572e', 2.4);
   } else if (g === 'vox') {
     base(9);
     if (v === 'hookonly') [1, 3, 5, 7].forEach(i => bar(i, 24, COL.lead));
-    else if (v === 'chop') for (let i = 0; i < 8; i++) { bar(i, 8 + (i % 3) * 5, COL.vox); }
-    else if (v === 'echo') { bar(1, 26, COL.vox); bar(3, 18, COL.vox, 0.65); bar(5, 12, COL.vox, 0.45); bar(7, 7, COL.vox, 0.3); }
-    else if (v === 'rev') { ramp(4, 26, COL.vox); line('66,6 78,6 74,2', GOLD); }
+    else if (v === 'chop')
+      for (let i = 0; i < 8; i++) {
+        bar(i, 8 + (i % 3) * 5, COL.vox);
+      }
+    else if (v === 'echo') {
+      bar(1, 26, COL.vox);
+      bar(3, 18, COL.vox, 0.65);
+      bar(5, 12, COL.vox, 0.45);
+      bar(7, 7, COL.vox, 0.3);
+    } else if (v === 'rev') {
+      ramp(4, 26, COL.vox);
+      line('66,6 78,6 74,2', GOLD);
+    }
   } else if (g === 'hook') {
     base(9);
     if (v === 'on') for (let i = 0; i < 8; i++) bar(i, 24, COL.lead);
     else if (v === 'alt') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.lead));
-    else if (v === 'oct') { for (let i = 0; i < 8; i++) bar(i, 27, COL.lead); line('70,12 70,3 66,7', GOLD); line('70,3 74,7', GOLD); }
-    else if (v === 'bloom') { ramp(10, 27, COL.lead); dot(72, 5, 3.4, GOLD, 0.8); dot(60, 9, 2.2, GOLD, 0.6); }
+    else if (v === 'oct') {
+      for (let i = 0; i < 8; i++) bar(i, 27, COL.lead);
+      line('70,12 70,3 66,7', GOLD);
+      line('70,3 74,7', GOLD);
+    } else if (v === 'bloom') {
+      ramp(10, 27, COL.lead);
+      dot(72, 5, 3.4, GOLD, 0.8);
+      dot(60, 9, 2.2, GOLD, 0.6);
+    }
   } else if (g === 'filt') {
-    if (v === 'open') { base(24, INK); line('2,7 78,7', GOLD); }
-    else if (v === 'closed') { base(7, INK); line('2,25 78,25', GOLD); }
-    else if (v === 'up') ramp(5, 26, INK);
+    if (v === 'open') {
+      base(24, INK);
+      line('2,7 78,7', GOLD);
+    } else if (v === 'closed') {
+      base(7, INK);
+      line('2,25 78,25', GOLD);
+    } else if (v === 'up') ramp(5, 26, INK);
     else if (v === 'down') ramp(26, 9, INK);
-    else if (v === 'wobble') { base(14, INK); line('2,20 12,9 22,20 32,9 42,20 52,9 62,20 72,9 78,14', GOLD); }
-    else if (v === 'hpup' || v === 'hpdown' || v === 'hpthin') {
+    else if (v === 'wobble') {
+      base(14, INK);
+      line('2,20 12,9 22,20 32,9 42,20 52,9 62,20 72,9 78,14', GOLD);
+    } else if (v === 'hpup' || v === 'hpdown' || v === 'hpthin') {
       for (let i = 0; i < 8; i++) {
         const cut = v === 'hpthin' ? 13 : v === 'hpup' ? 2 + i * 2.2 : 17 - i * 2.2;
-        s += '<rect x="' + (i * 10 + 1.5) + '" y="6" width="7" rx="1.5" height="' + (24 - cut).toFixed(1) +
-          '" fill="' + INK + '" fill-opacity="0.85"/>';
+        s +=
+          '<rect x="' +
+          (i * 10 + 1.5) +
+          '" y="6" width="7" rx="1.5" height="' +
+          (24 - cut).toFixed(1) +
+          '" fill="' +
+          INK +
+          '" fill-opacity="0.85"/>';
       }
       line(v === 'hpdown' ? '2,15 78,28' : v === 'hpup' ? '2,28 78,15' : '2,19 78,19', GOLD);
     }
   } else if (g === 'fx') {
     base(12);
     if (v === 'flanger') line('2,24 20,8 40,22 60,8 78,20', GOLD, 2.4);
-    else if (v === 'phaser') { line('2,16 16,7 30,16 44,25 58,16 72,7 78,12', GOLD); [16, 44, 72].forEach(x => dot(x, x === 44 ? 25 : 7, 2.4, GOLD)); }
-    else if (v === 'hatsph') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 8 + (i % 2) * 7, 2.6, GOLD);
+    else if (v === 'phaser') {
+      line('2,16 16,7 30,16 44,25 58,16 72,7 78,12', GOLD);
+      [16, 44, 72].forEach(x => dot(x, x === 44 ? 25 : 7, 2.4, GOLD));
+    } else if (v === 'hatsph') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 8 + (i % 2) * 7, 2.6, GOLD);
   } else if (g === 'party') {
     base(11);
-    [0, 2, 4, 6].forEach(i => { dot(i * 10 + 5, 7, 3.2, GOLD); dot(i * 10 + 5, 7, 1.4, '#2a1d22'); });
+    [0, 2, 4, 6].forEach(i => {
+      dot(i * 10 + 5, 7, 3.2, GOLD);
+      dot(i * 10 + 5, 7, 1.4, '#2a1d22');
+    });
   } else if (g === 'bass') {
     base(8);
     if (v === 'lastout') for (let i = 0; i < 7; i++) bar(i, 22, COL.bass);
-    else if (v === 'oct') { for (let i = 0; i < 8; i++) bar(i, 10, COL.bass); line('70,20 70,27 66,24', GOLD); line('70,27 74,24', GOLD); }
-    else if (v === 'late') for (let i = 4; i < 8; i++) bar(i, 22, COL.bass);
+    else if (v === 'oct') {
+      for (let i = 0; i < 8; i++) bar(i, 10, COL.bass);
+      line('70,20 70,27 66,24', GOLD);
+      line('70,27 74,24', GOLD);
+    } else if (v === 'late') for (let i = 4; i < 8; i++) bar(i, 22, COL.bass);
   } else if (g === 'drums') {
     if (v === 'thin') [0, 2, 4, 6].forEach(i => bar(i, 16, COL.drums));
     else if (v === 'hats') for (let i = 0; i < 8; i++) dot(i * 10 + 5, 6, 2.4, COL.perc);
-    else if (v === 'half') [0, 4].forEach(i => { bar(i, 26, COL.drums); bar(i + 2, 15, COL.perc); });
-    else if (v === 'nokick') { for (let i = 0; i < 8; i++) bar(i, 12, COL.perc); [2, 6].forEach(i => bar(i, 20, COL.drums)); }
-    else if (v === 'four') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.drums));
-    else if (v === 'ride') { base(15, COL.drums); line('2,5 78,5', GOLD); [10, 30, 50, 70].forEach(x => dot(x, 5, 2, GOLD)); }
+    else if (v === 'half')
+      [0, 4].forEach(i => {
+        bar(i, 26, COL.drums);
+        bar(i + 2, 15, COL.perc);
+      });
+    else if (v === 'nokick') {
+      for (let i = 0; i < 8; i++) bar(i, 12, COL.perc);
+      [2, 6].forEach(i => bar(i, 20, COL.drums));
+    } else if (v === 'four') [0, 2, 4, 6].forEach(i => bar(i, 24, COL.drums));
+    else if (v === 'ride') {
+      base(15, COL.drums);
+      line('2,5 78,5', GOLD);
+      [10, 30, 50, 70].forEach(x => dot(x, 5, 2, GOLD));
+    }
   } else if (g === 'build' || g === 'end' || g === 'trans') {
     const endish = g !== 'build';
     if (v === 'none') base(14, INK);
@@ -911,24 +997,52 @@ function bsPic(g, v) {
     else if (v === 'snareBuild' || v === 'roll' || v === 'timp' || v === 'clap') {
       base(9);
       for (let i = 0; i < 8; i++) bar(i, 6 + i * 2.8, v === 'timp' ? COL.drums : GOLD, 0.45 + i * 0.07);
-    } else if (v === 'kickDrop' || v === 'kick') { base(18, INK); bar(7, 3, '#e4572e'); }
-    else if (v === 'stripDown' || v === 'lighten') { ramp(24, 8, INK); [5, 6, 7].forEach(i => dot(i * 10 + 5, 6, 2.2, COL.perc)); }
-    else if (v === 'crash4') { base(12); [0, 2, 4, 6].forEach(i => { dot(i * 10 + 5, 6, 3.4, GOLD); }); }
-    else if (v === 'hookTease') { base(8); bar(7, 25, COL.lead); }
-    else if (v === 'halfTime') [0, 4].forEach(i => { bar(i, 25, INK); bar(i + 2, 14, DIM); });
-    else if (v === 'chime') { base(10); [8, 26, 44, 62, 76].forEach((x, i) => dot(x, 20 - i * 3.4, 2.6, GOLD)); }
-    else if (v === 'loopShrink') [0, 2, 4, 5, 6, 7].forEach((i, j) => bar(i, 20 - j * 2, COL.smp || INK));
-    else if (v === 'tom') { base(10); [16, 20, 15, 10].forEach((h, j) => bar(4 + j, h, COL.drums)); }
-    else if (v === 'gap' || v === 'cut') { for (let i = 0; i < 7; i++) bar(i, 18, INK); line('76,4 76,28', '#e4572e', 2.6); }
-    else if (v === 'rev') ramp(24, 6, GOLD);
+    } else if (v === 'kickDrop' || v === 'kick') {
+      base(18, INK);
+      bar(7, 3, '#e4572e');
+    } else if (v === 'stripDown' || v === 'lighten') {
+      ramp(24, 8, INK);
+      [5, 6, 7].forEach(i => dot(i * 10 + 5, 6, 2.2, COL.perc));
+    } else if (v === 'crash4') {
+      base(12);
+      [0, 2, 4, 6].forEach(i => {
+        dot(i * 10 + 5, 6, 3.4, GOLD);
+      });
+    } else if (v === 'hookTease') {
+      base(8);
+      bar(7, 25, COL.lead);
+    } else if (v === 'halfTime')
+      [0, 4].forEach(i => {
+        bar(i, 25, INK);
+        bar(i + 2, 14, DIM);
+      });
+    else if (v === 'chime') {
+      base(10);
+      [8, 26, 44, 62, 76].forEach((x, i) => dot(x, 20 - i * 3.4, 2.6, GOLD));
+    } else if (v === 'loopShrink') [0, 2, 4, 5, 6, 7].forEach((i, j) => bar(i, 20 - j * 2, COL.smp || INK));
+    else if (v === 'tom') {
+      base(10);
+      [16, 20, 15, 10].forEach((h, j) => bar(4 + j, h, COL.drums));
+    } else if (v === 'gap' || v === 'cut') {
+      for (let i = 0; i < 7; i++) bar(i, 18, INK);
+      line('76,4 76,28', '#e4572e', 2.6);
+    } else if (v === 'rev') ramp(24, 6, GOLD);
     else if (v === 'filter') ramp(22, 7, INK);
-    else if (v === 'echo') { bar(4, 24, GOLD); bar(6, 15, GOLD, 0.6); bar(7, 9, GOLD, 0.4); }
-    else if (v === 'fade') ramp(24, 3, INK);
+    else if (v === 'echo') {
+      bar(4, 24, GOLD);
+      bar(6, 15, GOLD, 0.6);
+      bar(7, 9, GOLD, 0.4);
+    } else if (v === 'fade') ramp(24, 3, INK);
     else base(14, INK);
     if (endish) line('78,2 78,30', DIM, 1.4);
   } else if (g === 'key') {
-    if (v === 'up') { [0, 1, 2, 3].forEach(i => bar(i, 13, INK)); [4, 5, 6, 7].forEach(i => bar(i, 23, GOLD)); }
-    else if (v === 'home') { [0, 1, 2, 3].forEach(i => bar(i, 22, DIM)); [4, 5, 6, 7].forEach(i => bar(i, 13, GOLD)); }
+    if (v === 'up') {
+      [0, 1, 2, 3].forEach(i => bar(i, 13, INK));
+      [4, 5, 6, 7].forEach(i => bar(i, 23, GOLD));
+    } else if (v === 'home') {
+      [0, 1, 2, 3].forEach(i => bar(i, 22, DIM));
+      [4, 5, 6, 7].forEach(i => bar(i, 13, GOLD));
+    }
   } else base(14, INK);
   return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
 }
@@ -946,9 +1060,18 @@ function bsPartPic(p, st) {
   let s = '';
   for (let i = 0; i < 8; i++) {
     const on = st === 'on' || (st === 'thin' && i % 2 === 0);
-    s += '<rect x="' + (i * 10 + 1.5) + '" y="' + (on ? 6 : 24) + '" width="7" rx="1.5" height="' +
-      (on ? 20 : 3) + '" fill="' + (p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox) +
-      '" fill-opacity="' + (on ? 0.95 : 0.3) + '"/>';
+    s +=
+      '<rect x="' +
+      (i * 10 + 1.5) +
+      '" y="' +
+      (on ? 6 : 24) +
+      '" width="7" rx="1.5" height="' +
+      (on ? 20 : 3) +
+      '" fill="' +
+      (p === 'smp' ? '#f3e6d0' : COL[p] || COL.vox) +
+      '" fill-opacity="' +
+      (on ? 0.95 : 0.3) +
+      '"/>';
   }
   return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
 }
@@ -963,14 +1086,21 @@ function bsSoloPic(id) {
     const x = 8 + i * 11,
       solo = p === id,
       back = id !== 'none' && vamp.includes(p);
-    s += '<circle cx="' + x + '" cy="16" r="' + (solo ? 6.4 : back || id === 'none' ? 4.6 : 3) +
-      '" fill="' + COL[p] + '" fill-opacity="' + (id === 'none' || solo || back ? 0.95 : 0.35) + '"/>';
+    s +=
+      '<circle cx="' +
+      x +
+      '" cy="16" r="' +
+      (solo ? 6.4 : back || id === 'none' ? 4.6 : 3) +
+      '" fill="' +
+      COL[p] +
+      '" fill-opacity="' +
+      (id === 'none' || solo || back ? 0.95 : 0.35) +
+      '"/>';
   });
   let h = '<svg viewBox="0 0 80 32" aria-hidden="true">' + s + '</svg>';
   if (id !== 'none' && band.includes(id)) {
     const i = band.indexOf(id);
-    h += '<span class="bandface soloface sf' + i +
-      '"><img src="' + bandSrc(id) + '" alt=""></span>';
+    h += '<span class="bandface soloface sf' + i + '"><img src="' + bandSrc(id) + '" alt=""></span>';
   }
   return '<span class="solopic">' + h + '</span>';
 }
@@ -980,27 +1110,57 @@ function bsMovePic(id) {
     DIM = 'rgba(243,230,208,0.3)';
   let s = '';
   const bar = (i, h, fill, op) => {
-    s += '<rect x="' + (i * 10 + 1.5) + '" y="' + (30 - h) + '" width="7" rx="1.5" height="' + h +
-      '" fill="' + fill + '" fill-opacity="' + (op == null ? 0.95 : op) + '"/>';
+    s +=
+      '<rect x="' +
+      (i * 10 + 1.5) +
+      '" y="' +
+      (30 - h) +
+      '" width="7" rx="1.5" height="' +
+      h +
+      '" fill="' +
+      fill +
+      '" fill-opacity="' +
+      (op == null ? 0.95 : op) +
+      '"/>';
   };
-  const all = (h, fill) => { for (let i = 0; i < 8; i++) bar(i, h, fill || GOLD); };
+  const all = (h, fill) => {
+    for (let i = 0; i < 8; i++) bar(i, h, fill || GOLD);
+  };
   if (id === 'in') for (let i = 0; i < 8; i++) bar(i, i < 3 ? 8 + i * 7 : 22, i < 3 ? GOLD : DIM);
-  else if (id === 'land') { bar(0, 26, GOLD); for (let i = 1; i < 8; i++) bar(i, 16, DIM); }
-  else if (id === 'fill') { for (let i = 0; i < 7; i++) bar(i, 14, DIM); bar(7, 26, GOLD); }
-  else if (id === 'mid') for (let i = 0; i < 8; i++) bar(i, i === 4 ? 5 : 20, i === 4 ? GOLD : DIM);
+  else if (id === 'land') {
+    bar(0, 26, GOLD);
+    for (let i = 1; i < 8; i++) bar(i, 16, DIM);
+  } else if (id === 'fill') {
+    for (let i = 0; i < 7; i++) bar(i, 14, DIM);
+    bar(7, 26, GOLD);
+  } else if (id === 'mid') for (let i = 0; i < 8; i++) bar(i, i === 4 ? 5 : 20, i === 4 ? GOLD : DIM);
   else if (id === 'vary') for (let i = 0; i < 8; i++) bar(i, i < 6 ? 16 : 24, i < 6 ? DIM : GOLD);
   else if (id === 'run') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 15 : 24, i < 4 ? DIM : GOLD);
   else if (id === 'hook' || id === 'solo') all(22, COL.lead);
-  else if (id === 'vhook' || id === 'tease') for (let i = 0; i < 8; i++) bar(i, i >= (id === 'tease' ? 7 : 4) ? 24 : 10, i >= (id === 'tease' ? 7 : 4) ? COL.lead : DIM);
+  else if (id === 'vhook' || id === 'tease')
+    for (let i = 0; i < 8; i++)
+      bar(i, i >= (id === 'tease' ? 7 : 4) ? 24 : 10, i >= (id === 'tease' ? 7 : 4) ? COL.lead : DIM);
   else if (id === 'verse' || id === 'strdbl') all(22, COL.hstr);
-  else if (id === 'lock') { all(14, COL.bass); for (let i = 0; i < 8; i++) bar(i, 24, COL.lead, 0.55); }
-  else if (id === 'fx' || id === 'hand') {
+  else if (id === 'lock') {
+    all(14, COL.bass);
+    for (let i = 0; i < 8; i++) bar(i, 24, COL.lead, 0.55);
+  } else if (id === 'fx' || id === 'hand') {
     all(13, DIM);
-    s += '<polyline points="2,22 20,8 40,20 60,8 78,18" fill="none" stroke="' + GOLD + '" stroke-width="2.4" stroke-linecap="round"/>';
+    s +=
+      '<polyline points="2,22 20,8 40,20 60,8 78,18" fill="none" stroke="' +
+      GOLD +
+      '" stroke-width="2.4" stroke-linecap="round"/>';
   } else if (id === 'falseDrop') for (let i = 0; i < 8; i++) bar(i, i === 3 ? 3 : 20, i === 3 ? '#e4572e' : DIM);
-  else if (id === 'echo') { bar(4, 24, GOLD); bar(6, 15, GOLD, 0.6); bar(7, 9, GOLD, 0.4); }
-  else if (id === 'party') { all(12, DIM); [0, 2, 4, 6].forEach(i => { s += '<circle cx="' + (i * 10 + 5) + '" cy="7" r="3.2" fill="' + GOLD + '"/>'; }); }
-  else if (id === 'key') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 13 : 23, i < 4 ? DIM : GOLD);
+  else if (id === 'echo') {
+    bar(4, 24, GOLD);
+    bar(6, 15, GOLD, 0.6);
+    bar(7, 9, GOLD, 0.4);
+  } else if (id === 'party') {
+    all(12, DIM);
+    [0, 2, 4, 6].forEach(i => {
+      s += '<circle cx="' + (i * 10 + 5) + '" cy="7" r="3.2" fill="' + GOLD + '"/>';
+    });
+  } else if (id === 'key') for (let i = 0; i < 8; i++) bar(i, i < 4 ? 13 : 23, i < 4 ? DIM : GOLD);
   else if (id === 'shift') for (let i = 0; i < 8; i++) bar(i, i % 2 ? 24 : 14, i % 2 ? GOLD : DIM);
   else all(20, GOLD);
   return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
@@ -1057,9 +1217,7 @@ function tileEditor(box) {
       swp = Object.keys(T.sw || {}).length;
     if (off) bits.push(off + ' pack move' + (off > 1 ? 's' : '') + ' off');
     if (swp) bits.push(swp + ' swapped');
-    box.append(
-      el('p', 'bsnow', 'THIS TILE NOW: ' + (bits.length ? bits.join(' · ') : 'as the pack planned it'))
-    );
+    box.append(el('p', 'bsnow', 'THIS TILE NOW: ' + (bits.length ? bits.join(' · ') : 'as the pack planned it')));
   }
   /* the tabs: MAIN (parts + pack) and the other settings */
   const chg = id =>
@@ -1073,7 +1231,11 @@ function tileEditor(box) {
   const DOORS = [
       ['main', 'PARTS', ['main', 'moves']],
       ['solo', '★ SOLO', ['solo']],
-      ...BS_DOORS.map(d => [d[0], { who: 'VOCALS', snd: 'SOUND', io: 'IN/OUT', rep: 'REPEAT' }[d[0]] || d[1], d[2].filter(q => q !== 'parts')])
+      ...BS_DOORS.map(d => [
+        d[0],
+        { who: 'VOCALS', snd: 'SOUND', io: 'IN/OUT', rep: 'REPEAT' }[d[0]] || d[1],
+        d[2].filter(q => q !== 'parts')
+      ])
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = el('div', 'bstabs bsdoors');
@@ -1087,20 +1249,14 @@ function tileEditor(box) {
     tabs.append(x);
   });
   box.append(tabs);
-  box.append(
-    el(
-      'p',
-      'minehint',
-      {
-        main: g === 'moves' ? '↻ Looping — hear it. Gold shows where in the tile each pack move happens.' : '↻ Looping this tile. Each picture is the part\'s 8 bars: full, every other, or silent.',
-        solo: '↻ Looping — hear it. One band member steps forward, the rest drop back.',
-        who: '↻ Looping — hear it. How the vocals and hook behave in this tile.',
-        snd: '↻ Looping — hear it. Each picture is the sound over this tile\'s 8 bars.',
-        io: '↻ Looping — hear it. How this tile builds, ends and hands over.',
-        rep: '↻ Looping — hear it. How many times this tile plays in a row.'
-      }[D[0]] || '↻ Looping this tile.'
-    )
-  ); /* v1.628 hints */
+  /* v1.628 hints. v1.818 one short line, and none where the page has its own heading (PARTS, PACK MOVES, SOLO) */
+  const hint = {
+    who: '↻ Looping. How the vocals and hook behave here.',
+    snd: '↻ Looping. Each picture: the sound over these 8 bars.',
+    io: '↻ Looping. How this tile builds, ends and hands over.',
+    rep: '↻ Looping. How many times this tile plays in a row.'
+  }[D[0]];
+  if (hint) box.append(el('p', 'minehint', hint));
   if (D[2].length > 1) {
     const sub = el('div', 'bstabs bssub');
     sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
@@ -1154,7 +1310,7 @@ function tileEditor(box) {
     /* SOLO: the band as dots — soloist ringed in gold, vamp behind, rest dim */
     box.append(el('p', 'bslab', 'WHO STEPS FORWARD?'));
     const SOLOS = [
-        ['none', 'NO SOLO', 'the whole band together'],
+        ['none', 'PACK', 'the whole band, as the pack plays it'],
         ['bass', 'SERGEANT GROOVE', 'bass solo, band vamps'],
         ['drums', 'OTTO', 'drums solo, fills + rolls'],
         ['chank', 'FOXY', 'guitar solo over the vamp'],
@@ -1298,9 +1454,28 @@ function tileEditor(box) {
     );
   /* v1.737 NEXT walks every door in order and names where it goes (it used to skip nine groups);
      DONE is the gold primary: it is the way out */
-  const order = ['main', 'moves', 'solo', 'vox', 'hook', 'filt', 'fx', 'party', 'bass', 'drums', 'build', 'end', 'trans', 'key', 'rep'],
+  const order = [
+      'main',
+      'moves',
+      'solo',
+      'vox',
+      'hook',
+      'filt',
+      'fx',
+      'party',
+      'bass',
+      'drums',
+      'build',
+      'end',
+      'trans',
+      'key',
+      'rep'
+    ],
     nxt = order[(order.indexOf(g) + 1) % order.length],
-    nxtName = { main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] || (BS_GROUPS.find(x => x[0] === nxt) || [])[1] || nxt.toUpperCase();
+    nxtName =
+      { main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] ||
+      (BS_GROUPS.find(x => x[0] === nxt) || [])[1] ||
+      nxt.toUpperCase();
   foot.append(
     btn('NEXT: ' + nxtName + ' ▸', () => {
       S.tileTab = nxt;
