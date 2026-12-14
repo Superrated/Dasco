@@ -2066,6 +2066,17 @@ let SHADOW_OLD = false;
    default is the rescue (false): the held rub is a proven defect (GOSPEL PUSH's
    changeover hold, fault check 2026-12-13); the OLD side stays until Wim rates. */
 let HOLD_OLD = false;
+/* v1.807 PERFORMANCE LAYER (TODAY, bench-approved by Wim's ear 2026-12-13 —
+   the trumpet/brass A/B rounds): lead performance per patch profile —
+   melody-placed accents that only add, phrase-shaped human timing, growing
+   vibrato + attack scoop, a detuned section twin, slower/wider hook chorus.
+   PERF_OLD = the shipped pre-layer behaviour on every note. */
+let PERF_OLD = false;
+/* v1.807 TURN SEAM FIX (TODAY): in the flourish turnaround's turned half the
+   hook keeps the bar's own chord instead of re-resolving against the V
+   (PLAY.lead). TURN_OLD = the shipped transplant (a written 68 climax
+   sounding as 83). */
+let TURN_OLD = false;
 /* v1.762+ CONFLICTS 21 A/B flag (TONIGHT, reset by tnResetAB): true = the pre-merge
    fill accounting (packPlan rolls fillRate, then lvlPlan rolls its share on what
    survives); false = one merged roll in lvlPlan. Never set outside the TONIGHT sheet. */

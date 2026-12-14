@@ -655,6 +655,76 @@ const TODAY = [
     seed: 4701,
     pack: 'philly'
   },
+  /* v1.807 PERFORMANCE LAYER (the bench trumpet/brass rounds, Wim-approved):
+     the lead PERFORMED — melody-placed accents that only add, phrase-shaped
+     human timing, vibrato that grows in, a detuned section twin — against
+     the same line AS SHIPPED. One item per profile class: the trumpet (full,
+     DX), the brass (full + both brass switches), the flute (full, layer
+     engine), the sync lead (line rules only: accents + timing). */
+  {
+    id: 'perf-trumpet',
+    g: 'PERFORMANCE',
+    t: 'FM TRUMPET · PERFORMED',
+    q: 'The same VOCAL HOOK line, PERFORMED (accents read off the melody, human timing, vibrato growing in, a detuned twin, plate up) or AS SHIPPED (the static patch).',
+    kind: 'perf',
+    sides: [true, false],
+    seed: 4751,
+    pack: 'philly',
+    snd: 'dxtrumpet',
+    hookIdx: 21
+  },
+  {
+    id: 'perf-brass',
+    g: 'PERFORMANCE',
+    t: 'DX BRASS · PERFORMED',
+    q: 'The brass profile: the full layer, and accented notes land ON the grid with their brightness front-loaded at the attack. PERFORMED or AS SHIPPED.',
+    kind: 'perf',
+    sides: [true, false],
+    seed: 4752,
+    pack: 'philly',
+    snd: 'dxbrass',
+    hookIdx: 21
+  },
+  {
+    id: 'perf-flute',
+    g: 'PERFORMANCE',
+    t: 'FLUTE · PERFORMED',
+    q: 'The full layer on a layer-engine voice (not FM): accents, timing, growing vibrato, the twin. PERFORMED or AS SHIPPED.',
+    kind: 'perf',
+    sides: [true, false],
+    seed: 4753,
+    pack: 'philly',
+    snd: 'flute',
+    hookIdx: 21
+  },
+  {
+    id: 'perf-line',
+    g: 'PERFORMANCE',
+    t: 'SYNC LEAD · LINE RULES',
+    q: 'A line sound gets the two rules only — melody accents and human timing, no vibrato, no twin. PERFORMED or AS SHIPPED.',
+    kind: 'perf',
+    sides: [true, false],
+    seed: 4754,
+    pack: 'philly',
+    snd: 'synclead',
+    hookIdx: 21
+  },
+  /* v1.807 TURN SEAM FIX: in the flourish turnaround the hook used to
+     re-resolve against the V chord and transplant (a written climax
+     sounding far too high); FIXED keeps the bar's own chord. */
+  {
+    id: 'turn-seam',
+    g: 'PERFORMANCE',
+    t: 'BAR 8 TURN · THE CLIMAX',
+    q: 'Eight bars: at the bar-8 turnaround the hook used to jump to the V chord and the climax landed far too high. FIXED keeps the hook on the bar\u2019s own chord (the bass still turns); OLD TURN is the shipped transplant.',
+    kind: 'turn',
+    sides: [true, false],
+    seed: 4755,
+    pack: 'philly',
+    snd: 'dxtrumpet',
+    hookIdx: 21,
+    loop8: true
+  },
   /* v1.786: the nine v1.783 fix-* items (fix-fm .. fix-tri) left the queue — Wim judged them in
      blind A/B on 2026-12-13, v1.785 applied the verdicts and v1.786 baked the values into the
      patches and deleted the FIXSET scaffolding. Their ratings in dd_today stay untouched. */
@@ -770,7 +840,9 @@ const TN_SIDE = {
   grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
   pend: v => (v ? 'MERGED' : 'OLD STACK'),
   hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
-  light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT')
+  light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT'),
+  perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
+  turn: v => (v ? 'FIXED' : 'OLD TURN')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -853,6 +925,8 @@ function tnResetAB() {
   SHADOW_OLD = false;
   HOLD_OLD = false; /* v1.797: the shipped default is the held-note rescue */
   tnLight(null);
+  PERF_OLD = false; /* v1.807: the shipped default is the performance layer */
+  TURN_OLD = false; /* v1.807: the shipped default is the seam fix */
   FILLACC_OLD = false;
   PEND_OLD = true; /* the merge's shipped state IS the old stack, until Wim rates it */
   PROG_TASTE = null;
@@ -1037,6 +1111,13 @@ function tnSetup(x) {
     /* v1.797 FAULT-CHECK F2: playback-time A/B — the side's flag only has to be
        right while the groove plays (PLAY.lead reads HOLD_OLD per note) */
     HOLD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'perf')
+    /* v1.807 PERFORMANCE LAYER: playback-time A/B — perfNote and hookFx read
+       PERF_OLD per note / per sound application */
+    PERF_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'turn')
+    /* v1.807 TURN SEAM FIX: playback-time A/B — PLAY.lead reads TURN_OLD per note */
+    TURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
@@ -1176,6 +1257,39 @@ function tnSetup(x) {
           sub: ''
         });
       }
+    }
+    if (x.kind === 'perf' || x.kind === 'turn') {
+      /* v1.807: the judged thing is one written line (VOCAL HOOK) on the item's
+         sound, over the dealt groove — the bench A/B's exact shape. The side's
+         flag (PERF_OLD / TURN_OLD, set in tnPrepAB) is the only difference. */
+      const H = HOOK_LIB[x.hookIdx];
+      if (H) {
+        applyCard({
+          p: 'lead',
+          rs: 12345,
+          dens: 0.45,
+          snd: x.snd,
+          f: { kind: 'riff', hook: x.hookIdx, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+          title: H.n,
+          tags: H.tags || [],
+          sub: ''
+        });
+      }
+    }
+    if (x.kind === 'turn') {
+      /* v1.807 TURN SEAM: the transplant only happens on the bench's exhibit
+         bed — C aeolian's canonical i-VI-III-VII, drums + bass + the hook, no
+         keys (a dealt groove's own progression can dodge the turn entirely;
+         seed 4705's deal produced NO difference between the sides). Pin the
+         bed, keep the item's dealt drums and bass. */
+      S.key = 0;
+      S.scale = 'aeolian';
+      applyScale();
+      S.slots = [0, 8, 3, 10].map(o => {
+        const i = CH.findIndex(c => c.off === o);
+        return i < 0 ? 0 : i;
+      });
+      revKeepOnly(['drums', 'bass', 'lead']);
     }
     if (x.kind === 'styledeal') {
       /* the judged thing is the key and scale the style card deals. The deal is seeded from
@@ -1451,6 +1565,14 @@ function tnApply(x, side) {
        switches live on the playing groove — the patterns are identical on both
        sides, only the ringing tail's pitch at a chord boundary differs */
     HOLD_OLD = !v;
+  } else if (x.kind === 'perf') {
+    /* v1.807: perfNote reads PERF_OLD per note and hookFx per application, so
+       the layer switches live; hookFx re-posts the chorus/plate state */
+    PERF_OLD = !v;
+    hookFx();
+  } else if (x.kind === 'turn') {
+    /* v1.807: PLAY.lead reads TURN_OLD per note — the side switches live */
+    TURN_OLD = !v;
   } else if (x.kind === 'solens') {
     /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
        on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */

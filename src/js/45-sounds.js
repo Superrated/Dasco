@@ -1503,7 +1503,17 @@ function hookFx() {
     fxGateSet('hkCho', v, t, 0.05);
     M.hkCho.gain.setTargetAtTime(v, t, 0.05);
   }
-  if (M.hkPl) M.hkPl.gain.setTargetAtTime(P.pl * 0.5, t, 0.05);
+  /* v1.807 PERFORMANCE LAYER (bench B3, Wim-approved): on full/brass profiles
+     the hook chorus runs slower (0.3 Hz) and wider (x1.6 sweep), and the FM
+     TRUMPET's plate send is 0.40 instead of its written 0.25. PERF_OLD (or a
+     line/organ/off sound) keeps the shipped values exactly. */
+  if (M.hkChoLfo) {
+    const prof = PERF_OLD ? null : PERF_PROF[hookTone()];
+    const wide = prof === 'full' || prof === 'brass';
+    M.hkChoLfo.frequency.setTargetAtTime(wide ? 0.3 : 0.5, t, 0.05);
+    (M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (wide ? 1.6 : 1), t, 0.05));
+  }
+  if (M.hkPl) M.hkPl.gain.setTargetAtTime((!PERF_OLD && hookTone() === 'dxtrumpet' ? 0.4 : P.pl) * 0.5, t, 0.05);
   miPost({
     ev: 'cfg',
     hkLayer: kn('lead', 'layer', 1),

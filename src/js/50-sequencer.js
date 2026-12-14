@@ -1798,6 +1798,33 @@ const PLAY = {
     }
   },
   lead(x) {
+    /* v1.807 TURN SEAM FIX (TODAY, bench tree-seamfix): the band turnaround
+       (flBar sets S.flTurn; setCi turns the step chord to the V, chord 10,
+       from bs 8 of the turn bar) was designed for BASS AND CHORDS — but the
+       hook reads the same step chord, so a chord-mode hook note in the
+       turned half re-resolves against the V and transplants (bench exhibit:
+       the phrase climax that sounds 68 in every plain bar came out at 83 —
+       the chord swap moved its base 70 -> 79 and hookVar's bar-8 up-walk
+       took it to 83; the bs 14/15 flourish answers inherit it via
+       M.lastLead). In the turn window the hook keeps the bar's own chord,
+       in its player and in leadNote's chordFix (S.ciNow) alike; bass and
+       chords still turn. TURN_OLD keeps the shipped transplant. hookVar's
+       designed bar-8 up-walk is NOT touched (74 vs 68 across statements is
+       by design). */
+    if (!TURN_OLD && S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
+      const keepCi = S.ciNow,
+        sx = Object.create(x);
+      sx.ci = slotAt(x.bar);
+      S.ciNow = sx.ci;
+      try {
+        return this._leadBody(sx);
+      } finally {
+        S.ciNow = keepCi;
+      }
+    }
+    return this._leadBody(x);
+  },
+  _leadBody(x) {
     if (x.bs === 0) oneNoteSweep(x);
     /* CHORD TOP (a hook card): the card's own rhythm, every note the top of the chord that sounds (the last stab's voicing, or the chord itself) */
     if (S.hookTop) {

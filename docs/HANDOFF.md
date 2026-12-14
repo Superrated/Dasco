@@ -7,7 +7,7 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.806 on main** (2026-12-13). Parallel lanes have repeatedly
+- **Version 1.820 on main** (2026-12-14). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
@@ -99,16 +99,35 @@ re-proposes something already decided.
 - **Song-mode coherence (Claude, v1.816–v1.818, Wim's yes):** EDIT TILE fits the phone; song tiles are VERSE / VERSE B; one PACK label for the pack default in EDIT TILE; pack bar on every song tab; B controls only on VERSE B. Details in docs/todo/song-mode-todo.md.
 - **UI consistency fixes (Claude, v1.815, Wim's yes):** 🎤 HUM IT only in the bass and hook writers (drums/perc/guitar/chords/strings opened "hum your hook"); HOW IT WORKS rewritten for GROOVE / SING / DIG and the 11 walk steps (the PICK A PACK page is gone, its line folded into THE SONG); GLIDING PAD / COUNTER MELODY / FALLS cards draw a picture again; the picked card's ✎ EDIT bar no longer covers the pattern; CHORDS MUTE sits left and MINE right like every other step; MINE's write tab closes with a gold DONE bottom right; the groove mixer says ON/OFF (was M); pop-up rows put the gold button on the right (save, share, open, vocal PLAN, hum). Dev sheets (review, TODAY) untouched. `song_master_finish` was already failing before this batch (`[data-mst]` sliders not found) — song-mode lane.
 - **Crash hunt (Claude, 2026-12-14):** `tools/crash-hunt/hunt.py` taps the built app at random and records errors, swallowed errors and scrolling screens. 25,650 taps found two: MINE > WRITE > MAGIC threw `commit is not defined` (every tap), and a humanised drum hit on the first step could start before time 0. Both fixed; a second round was clean. Worth a run after UI batches.
-- **Knipoog: the PERFORMANCE LAYER (next engine batch)** — a lead
-  performance layer (melody-read accents that only add, phrase-shaped
-  human timing, growing vibrato + attack scoop, per-patch profiles:
-  FULL / brass / LINE-only / organs / off), ear-approved by Wim on the
-  bench over the whole evening of 2026-12-13 (spec + accent map live
-  outside the repo in the bench workspace; verdicts compiled in Wim's
-  listening-tests doc). Port behind a flag, approved behaviour as the
-  shipped default, TODAY A/B items in the same commit (trumpet, brass,
-  one full-layer, one line-only representative), RENDER 50 in the
-  commit message.
+- **PERFORMANCE LAYER SHIPPED v1.820 (Knipoog, 2026-12-14)** — the bench
+  port is live: `perfNote` (42-voices.js) reads melody-placed accents
+  (B5-M rule) + phrase-shaped human timing (B4) off the played line per
+  patch profile (`PERF_PROF`: full ×12, brass ×5 incl. dxtrumpet's
+  sibling dxbrass, line ×10, organ ×2, unlisted off); the voices add
+  velocity/brightness/vibrato from the accent (never below the shipped
+  note), full/brass get the growing vibrato + scoop + detuned twin,
+  brass adds both switches (accented notes on the grid; front-loaded
+  accent — DX nv/bright surge, layer-engine cutoff surge), full/brass
+  widen the hook chorus (0.3 Hz ×1.6), dxtrumpet's plate is 0.40 under
+  the layer. The clavs (off-worklet path) get timing + a velocity tilt
+  instead. `PERF_OLD` (default off) restores the shipped behaviour.
+  Riding in the same batch as its own flag + item: the TURN SEAM FIX
+  (`TURN_OLD`, default = fixed) — PLAY.lead keeps the bar's own chord
+  in the flourish turn window; the bench exhibit's climax is 74, not
+  the transplanted 83. TODAY queue 45 → 50 (perf-trumpet, perf-brass,
+  perf-flute, perf-line, turn-seam — the turn item pins the bench bed,
+  C aeolian canonical, drums+bass+lead: a dealt groove can dodge the
+  turn entirely). Tests: new `perf_layer_accents` (accent + timing
+  maps locked to the bench measurements on trumpet and brass;
+  PERF_OLD nulls) + `turn_seam_item` (the item's own setup: exactly
+  one lead diff, step 120 83→74, bass identical) +
+  `today_listening_sheet` at 46. Note-plan footprint: on the exhibit
+  bed the ONLY pitch difference old-vs-new is the seam note — the
+  layer moves no pitches by construction; a strict 50-deal plan diff
+  is not reproducible with the current harness (an old-vs-old control
+  diverges in the flourish regions on its own — see
+  tools/metrics/render50/EQUIVALENCE.md finding 0), so no RENDER 50
+  number is claimed for this batch.
 - **Findings parked from the fault-check round (2026-12-13):** the
   prepared GROWN rebuild's TODAY item (`grown-line-3`, branch
   `work/grown2-rebuild`, unpublished) is DEFECTIVE on its own groove —

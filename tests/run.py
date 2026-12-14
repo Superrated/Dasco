@@ -1987,7 +1987,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,pend:PEND_OLD,hold:HOLD_OLD});
+      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,pend:PEND_OLD,hold:HOLD_OLD,perf:PERF_OLD,turn:TURN_OLD});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -2081,9 +2081,10 @@ async def today_listening_sheet(b, url):
                 'fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown',
                 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
                 'pend-answer', 'pend-long', 'pend-space', 'pend-bar8', 'hold-gospel', 'light-36k',
+                'perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line', 'turn-seam',
                 'bclose-philly', 'bclose-rink', 'bclose-modern']
-    check(r['n'] == 45 and r['ids'] == want_ids and len(set(r['ids'])) == 45, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/36 rated'), f"title/header: {r['title']} {r['header']}")
+    check(r['n'] == 50 and r['ids'] == want_ids and len(set(r['ids'])) == 50, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/41 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2154,6 +2155,9 @@ async def today_listening_sheet(b, url):
         for k in (0, 1):
             check(bed_is(a[it + ':' + str(k)], {'drums', 'bass', 'lead'}), f"{it} bed is drums+bass+lead only: {a[it + ':' + str(k)]}")
     check(a['hold-gospel:0']['hold'] is False and a['hold-gospel:1']['hold'] is True, f"hold flag (RESCUE side runs the re-voicing): {a['hold-gospel:0']} {a['hold-gospel:1']}")
+    for it in ('perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line'):
+        check(a[it + ':0']['perf'] is False and a[it + ':1']['perf'] is True, f"perf flag {it} (PERFORMED side runs the layer): {a[it + ':0']} {a[it + ':1']}")
+    check(a['turn-seam:0']['turn'] is False and a['turn-seam:1']['turn'] is True, f"turn flag (FIXED side keeps the bar's chord): {a['turn-seam:0']} {a['turn-seam:1']}")
     check(all(all(v in (False, None) for kk, v in row.items() if kk != 'pend') and row['pend'] is True for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags (pend resets to the shipped stack)')
     # the shadow items' OLD LIVE side has no lead pattern by design (the hook is derived
     # live from the bass — its notes are proven in held_items_15_21_22), so it is exempt
@@ -2169,7 +2173,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/36 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/41 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(v for kk, v in r['flagsAfterClose'].items() if kk != 'pend' and v) and r['flagsAfterClose']['pend'] is True, f"A/B flags reset on leaving (pend back to the shipped stack): {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2181,7 +2185,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '36 / 36' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '41 / 41' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2235,6 +2239,100 @@ async def followup_rules(b, url):
           f"F2 OLD rings the hold through the change: {r['old']}")
     check(r['new']['hold'] and r['new']['hold']['ls'] <= 1.2 and r['new']['cont'],
           f"F2 NEW re-voices the ringing tail at the barline: {r['new']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def perf_layer_accents(b, url):
+    """v1.807 PERFORMANCE LAYER (bench B5-M/B4/B3, Wim-approved by ear): on the
+    bench bed (C aeolian canonical, VOCAL HOOK), perfNote's decisions are locked
+    to the measured maps — accents placed by the MELODY (peaks .8 at the leap
+    arrivals 4/36/52/54/56, held .5 at 8/27/40, -.5 elsewhere — never the
+    metrical grid), human-timing offsets phrase-shaped (bar start +9, the held
+    beat +11, the held anticipation -1, slew/settle visible), the BRASS profile
+    with the identical accent map but every accented note ON the grid (timing
+    follows the accent), and PERF_OLD returning null on every note."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();
+      let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
+      const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
+      S.key=0;S.scale='aeolian';applyScale();S.slots=[0,8,3,10].map(ciOf);S.bpm=112;
+      pin(424242);
+      const clone=x=>JSON.parse(JSON.stringify(x));
+      const drums=clone(dealFit('drums')[0]), keys=clone(dealFit('keys')[0]);
+      let bass=null; for(let k=0;k<400&&!bass;k++){pin(100000+k*131);const cs=dealFit('bass');bass=cs.find(c=>c.f&&c.f.style==='chic'&&c.f.line===8)||null;}
+      const H=HOOK_LIB[21];
+      const run=async snd=>{ applyCard(clone(drums)); applyCard(clone(bass)); applyCard(clone(keys));
+        applyCard({p:'lead',rs:1234567,dens:0.45,snd,f:{kind:'riff',hook:21,hookN:H.n,kn:{echo:H.echo??0.2}},title:H.n,tags:H.tags||[],sub:''});
+        revKeepOnly(['drums','bass','keys','lead']); stop();
+        const keep=perfNote; const cap=[];
+        perfNote=(hk,t,m,len,op)=>{const rr=keep(hk,t,m,len,op);cap.push({t,m,rr});return rr;};
+        await exportFast('devloop'); perfNote=keep;
+        const d=60/S.bpm/4,t0=cap.length?cap[0].t:0;
+        return cap.map(c=>({st:Math.round((c.t-t0)/d),m:Math.round(c.m),rr:c.rr})).filter(c=>c.st<64); };
+      PERF_OLD=false; const tp=await run('dxtrumpet');
+      PERF_OLD=true; const old=await run('dxtrumpet');
+      PERF_OLD=false; const br=await run('dxbrass');
+      return {tp,old,br,prof:{...PERF_PROF}};}''')
+    steps = [0, 3, 4, 6, 8, 23, 26, 27, 32, 35, 36, 38, 40, 48, 52, 54, 56]
+    accs = [-0.5, -0.5, 0.8, -0.5, 0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.8, -0.5, 0.5, -0.5, 0.8, 0.8, 0.8]
+    offs = [9, -5, 4, 2, 11, -5, 2, -1, 10, -4, 5, 3, 12, 9, 7, 2, 11]
+    tp = {c['st']: c['rr'] for c in r['tp']}
+    check([c['st'] for c in r['tp']] == steps, f"line steps: {[c['st'] for c in r['tp']]}")
+    check([tp[s]['a'] for s in steps] == accs, f"melody accent map: {[tp[s]['a'] for s in steps]}")
+    check([tp[s]['off'] for s in steps] == offs, f"human timing map: {[tp[s]['off'] for s in steps]}")
+    check(all(c['rr'] is None for c in r['old']), 'PERF_OLD silences the layer on every note')
+    br = {c['st']: c['rr'] for c in r['br']}
+    check([br[s]['a'] for s in steps] == accs, f"brass accent map identical: {[br[s]['a'] for s in steps]}")
+    check(all(br[s]['off'] == 0 for s in steps if br[s]['a'] > 0), 'brass: accented notes on the grid')
+    check(br[0]['off'] == 9 and br[3]['off'] == -5, 'brass: unaccented notes keep the human offsets')
+    want = {'dxtrumpet': 'full', 'dxbrass': 'brass', 'fmsax': 'full', 'flute': 'full', 'hornens': 'brass',
+            'warmbrass': 'brass', 'dxclav': 'line', 'synclead': 'line', 'dxhammond': 'organ', 'garageorgan': 'organ'}
+    check(all(r['prof'].get(k) == v for k, v in want.items()) and len(r['prof']) == 28,
+          f"profile table: {len(r['prof'])} entries")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def turn_seam_item(b, url):
+    """v1.807 TURN SEAM FIX on its TODAY item's own setup: the item pins the
+    bench bed (C aeolian canonical, drums+bass+lead), and over the 8-bar pass
+    the ONLY lead difference between OLD TURN and FIXED is the bar-8 climax at
+    step 120 — 83 (the V-chord transplant) against 74 (the bar's own chord) —
+    with every bass note identical (the bass still turns)."""
+    pg = await page(b, url)
+    snap = await pg.evaluate('''async()=>{ensureAudio();
+      localStorage.removeItem('dd_today'); todaySheet(); await new Promise(r=>setTimeout(r,150));
+      const x=TODAY.find(i=>i.id==='turn-seam'); tnSetup(x);
+      const s={slots:S.slots.slice(),key:S.key,scale:S.scale,bpm:S.bpm,pack:S.pack,
+        kn:JSON.parse(JSON.stringify(S.kn||{})),hookAns:!!S.hookAns,loop8:!!S.loop8,parts:{}};
+      for(const p of PL){const P=S.players[p];
+        s.parts[p]={pat:JSON.parse(JSON.stringify(P.pat||[])),spec:JSON.parse(JSON.stringify(P.spec||{})),dens:P.dens,snd:P.snd};}
+      return s;}''')
+    js = '''async(a)=>{const snap=a.snap; ensureAudio();
+      S.key=snap.key;S.scale=snap.scale;applyScale();S.bpm=snap.bpm;S.pack=snap.pack;
+      S.kn=JSON.parse(JSON.stringify(snap.kn||{}));
+      for(const p of PL){const sp=snap.parts[p]; if(!sp||!sp.spec||!Object.keys(sp.spec).length)continue;
+        try{applyCard({p,rs:1234567,dens:sp.dens!=null?sp.dens:0.5,snd:sp.snd,f:JSON.parse(JSON.stringify(sp.spec)),title:'',tags:[],sub:''});}catch(e){}
+        S.players[p].pat=JSON.parse(JSON.stringify(sp.pat)); dropCache(p);}
+      S.slots=snap.slots.slice(); S.hookAns=snap.hookAns; S.loop8=snap.loop8;
+      revKeepOnly(PL.slice()); stop();
+      const keepMT=MT; window.__cap=[];
+      MT=(p,t,m,len,vel)=>{if(p==='lead'||p==='bass')window.__cap.push([p,t,m]);return keepMT(p,t,m,len,vel);};
+      TURN_OLD=!!a.turnOld; PERF_OLD=true;
+      await exportFast('devloop'); MT=keepMT;
+      const d=60/S.bpm/4, t0=Math.min(...window.__cap.map(c=>c[1]));
+      const pick=p=>window.__cap.filter(c=>c[0]===p).map(([q,t,m])=>[Math.round((t-t0)/d),m]);
+      return {lead:pick('lead'),bass:pick('bass'),slots:S.slots.map(ci=>CH[ci].off)};}'''
+    # the renders run on fresh pages: in the sheet's own page state exportFast
+    # captures nothing (the known sheet-state quirk) — the judge-pack transplant
+    pg2 = await page(b, url)
+    old = await pg2.evaluate(js, {'snap': snap, 'turnOld': True})
+    fix = await pg2.evaluate(js, {'snap': snap, 'turnOld': False})
+    check(old['slots'] == [0, 8, 3, 10], f"item bed pinned canonical: {old['slots']}")
+    check(old['bass'] == fix['bass'], 'bass identical on both sides (it still turns)')
+    diffs = [(x, y) for x, y in zip(old['lead'], fix['lead']) if x != y]
+    check(diffs == [([120, 83], [120, 74])], f"the only lead diff is the climax transplant: {diffs}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

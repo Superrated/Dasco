@@ -992,6 +992,67 @@ const LEAD_PARTNER = {
   samplerpoly: ['pSub', -12, 0.25],
   ridestab: ['pSub', -12, 0.25]
 };
+/* v1.807 PERFORMANCE LAYER — per-patch profiles (Wim's bench verdicts
+   2026-12-13, generalised "as you say" with FM SAX waved through):
+   full = melody accents + human timing + growing vibrato/scoop + section
+   twin + slower/wider chorus; brass = full with both brass switches
+   (timing follows the accent, front-loaded accent); line = the two rules
+   only (accents + timing, no vibrato/twin/chorus); organ = accents +
+   timing, NO pitch vibrato. Unlisted = off (bells, pads, chord sounds,
+   string sections, bass keep the shipped behaviour). */
+const PERF_PROF = {
+  dxtrumpet: 'full', dxbrass: 'brass', fmsax: 'full', dxstrings: 'full', dxfullstr: 'full',
+  flute: 'full', breathlead: 'full', solinalead: 'full', voxsynth: 'full', talkbox: 'full',
+  fatsoft: 'full', glowkeys: 'full',
+  hornens: 'brass', p5brass: 'brass', obbrass: 'brass', warmbrass: 'brass',
+  dxclav: 'line', dxclav3: 'line', fmpluck: 'line', nupluck: 'line', glasskeys: 'line',
+  dxepiano: 'line', frenchfilter: 'line', synclead: 'line', supersaw: 'line', odyssey: 'line',
+  dxhammond: 'organ', garageorgan: 'organ'
+};
+/* The layer's two rules, read off the played line itself (bench B5-M/B4,
+   ported unchanged). Returns {a: accent, off: ms offset, prof} or null.
+   ACCENTS (B5-M): placed by the MELODY, not the metre — a new high for the
+   phrase arrived by a leap (>= 3 semitones) or held = peak .8; a held note
+   (>= 3.5 steps) = .5; a leap arrival = .45; everything else = -.5 (no
+   accent — the voices clamp at 0, so the floor holds: accents only ADD).
+   A phrase starts after a real rest (silence > 2.5 steps after the previous
+   note's end); the contour is judged on rounded semitones. TIMING (B4):
+   phrase-shaped micro-offsets off the step in the bar — bar starts +9 ms,
+   beats +7, offbeat 8ths +2, the 16th after a beat +1, anticipation 16ths
+   -5, a held entrance +4 more (cap +12) — slew-limited against the previous
+   real note, settling +1 ms per repeated step+pitch (cap +3). BRASS switch:
+   an accented note plays ON the grid. State: real (non-ghost) notes only. */
+function perfNote(hk, t, m, len, op) {
+  const prof = PERF_OLD ? null : PERF_PROF[hk];
+  if (!prof) return null;
+  const bs = ((S.bsNow || 0) % 16 + 16) % 16;
+  const MA = leadNote._ma || (leadNote._ma = { t: -9, end: -9, prev: null, max: -99, t0: -9, ci0: null });
+  if (t < MA.t - 0.05) { MA.t = -9; MA.end = -9; MA.prev = null; MA.max = -99; MA.t0 = -9; MA.ci0 = null; } /* a new pass restarts the line */
+  const stmtReset = MA.prev !== null && bs === 0 && MA.ci0 !== null && S.ciNow === MA.ci0 && t - MA.t0 > 60 * sd();
+  const newPhr = MA.prev === null || stmtReset || t - MA.end > sd() * 2.5;
+  if (newPhr) MA.max = -99;
+  const mi = Math.round(m),
+    heldN = len != null && len >= 3.5 * sd(),
+    leapN = newPhr ? 0 : mi - MA.prev;
+  let accM = -0.5;
+  if (heldN) accM = 0.5;
+  if (leapN >= 3) accM = Math.max(accM, 0.45);
+  if (MA.max > -90 && mi >= MA.max && (heldN || leapN >= 3)) accM = 0.8;
+  if (!op.ghost) { if (mi > MA.max) MA.max = mi; MA.prev = mi; MA.t = t; MA.end = t + (len || 0); if (MA.ci0 === null) { MA.ci0 = S.ciNow; MA.t0 = t; } else if (stmtReset) MA.t0 = t; }
+  const HT = leadNote._ht || (leadNote._ht = { t: -9, off: 0, seen: {} });
+  if (t < HT.t - 0.05) { HT.t = -9; HT.off = 0; HT.seen = {}; } /* a new pass restarts the feel */
+  let tg = bs === 0 ? 9 : bs % 4 === 0 ? 7 : bs % 2 === 0 ? 2 : bs % 4 === 3 ? -5 : 1;
+  if (heldN) tg += 4;
+  if (tg > 12) tg = 12;
+  const gapSteps = (t - HT.t) / sd();
+  let off = tg;
+  if (HT.t > -1 && gapSteps < 4) { const md = 4 + 5 * Math.max(1, gapSteps); off = HT.off + Math.max(-md, Math.min(md, tg - HT.off)); }
+  const skey = bs + ':' + mi, seen = HT.seen[skey] || 0;
+  if (!op.ghost) { HT.seen[skey] = seen + 1; HT.t = t; HT.off = off; }
+  const baseOff = off + Math.min(seen, 3);
+  /* brass switch A: timing follows the accent — an accented note is on the grid */
+  return { a: accM, off: prof === 'brass' && accM > 0 ? 0 : baseOff, prof };
+}
 function leadNote(t, m, len, slide, op) {
   op = op || {};
   /* v1.449 CALL AND RESPONSE: the hook rests while your vocal sings and answers in its gaps */
@@ -1024,6 +1085,9 @@ function leadNote(t, m, len, slide, op) {
   if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
   while (m > 84) m -= 12; /* v1.183 nothing above C6: the shrill high tunes sounded cheesy */
   m = drift(m, t);
+  /* v1.807 PERFORMANCE LAYER: this note's accent + human-timing offset, read
+     off the line (perfNote). Null on unlisted patches and under PERF_OLD. */
+  const perf = perfNote(hk, t, m, len, op);
   /* v1.168 LAYER PARTNER: a hook on a record is two sounds stacked. Unless you or the card picked a double, each sound brings its own
      quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */
   const own = S.leadDbl || 0,
@@ -1039,8 +1103,13 @@ function leadNote(t, m, len, slide, op) {
      through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
   /* v1.173 the two FM clavs (Wim: cheesy, abrasive, boring) are now a real clavinet: FUNK CLAV (auto-wah) and CLAV PHASE */
   if ((hk === 'dxclav' || hk === 'dxclav3') && ctx) {
-    clavHookNote(t, m, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live), hk === 'dxclav3');
-    if (dbl) clavHookNote(t, m + dbl, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live) * (lay ? lay[1] : 0.55), hk === 'dxclav3');
+    /* v1.807 the clavs play off the worklet path, so the layer reaches them
+       here instead: the same timing offset, the accent as a velocity tilt
+       (accents only add — the tilt never goes below the shipped level) */
+    const ct = perf ? t + perf.off / 1000 : t,
+      cv = perf ? 1 + 0.1 * Math.max(0, perf.a) : 1;
+    clavHookNote(ct, m, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live * cv), hk === 'dxclav3');
+    if (dbl) clavHookNote(ct, m + dbl, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live) * (lay ? lay[1] : 0.55), hk === 'dxclav3');
     M.lastLead = m;
     return { stop() {} };
   }
@@ -1052,7 +1121,7 @@ function leadNote(t, m, len, slide, op) {
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if (MI && HOOK2[hk]) {
     const id = ++miId;
-    miPost({
+    const post = {
       t,
       ev: 'hook2',
       m,
@@ -1065,7 +1134,21 @@ function leadNote(t, m, len, slide, op) {
       dbl: dbl || 0,
       dl: part ? part[2] : lay ? lay[1] : 0.55,
       pk: part ? part[0] : null
-    });
+    };
+    /* v1.807 PERFORMANCE LAYER: the accent travels to the voice (which adds
+       velocity/brightness/vibrato from it — never below the shipped note),
+       the human-timing offset moves the whole event (main voice, twin and
+       partner together); note-offs keep the sequencer's times. */
+    if (perf) {
+      post.perf = {
+        a: perf.a,
+        v: perf.prof === 'full' || perf.prof === 'brass' ? 1 : 0,
+        tw: perf.prof === 'full' || perf.prof === 'brass' ? 1 : 0,
+        fl: perf.prof === 'brass' ? 1 : 0
+      };
+      post.t = t + perf.off / 1000;
+    }
+    miPost(post);
     M.lastLead = m;
     return {
       stop(at) {

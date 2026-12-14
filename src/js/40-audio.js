@@ -762,6 +762,7 @@ function ensureAudio() {
   /* v1.0 hook chorus, Juno-60 style: one slow LFO (0.5 Hz) sweeps two short delays in opposite directions, darkened like a BBD, one side left and one right. Its level comes from the hook sound (hookFx) */
   {
     M.hkCho = G(0);
+    M.hkChoSw = [];
     const lfo = osc('sine', 0.5, 0),
       lp = BQ('lowpass', 8000, 0.5),
       mix = G(1);
@@ -777,9 +778,11 @@ function ensureAudio() {
       const dl = ctx.createDelay(0.03);
       dl.delayTime.value = 0.0035;
       const lg = G(0.0017 * sg);
+      M.hkChoSw.push([lg, sg]);
       lfo.connect(lg).connect(kRate(dl.delayTime));
       lp.connect(dl).connect(mkPan(pn, mix));
     });
+    M.hkChoLfo = lfo;
     lfo.start();
   }
   M.kickHP = BQ('highpass', 20, 0.7);
