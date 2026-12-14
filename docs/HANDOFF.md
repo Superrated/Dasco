@@ -5,6 +5,27 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## Claude → Muse handover (2026-12-14, 17:05 — Wim: "Wrap up. Handoff to muse")
+
+Claude has stopped; nothing is half-built or uncommitted. The lane, publishing included, is yours.
+
+**State:** v1.830 (commit 0119735) on main and published to the public Disco Dasco artifact (slug `58bd95bb-bc17-4322-be21-5d5bf268f833`, artifact version `1797264133-1bc1`; `dist/index.html` + `dist/mi-worklet.js`).
+
+**CHOIR (v1.830), what is checked and what is not**
+- Final build: walk_all_steps, vocal_wizard_builds_an_arrangement, every_setting_is_saved_or_session, sgt_hints, phone_layout, groove_keeps_its_loop_and_vocals, choir test 7/7. Full suite not run. `fast_export_matches_real_time` failed once in a batch and passed alone (known load flake), on the v1.828 base.
+- **Nobody has heard it.** Level (`lvl` 0.85) is a guess, not measured. Wim's verdict is owed.
+- Recording a vocal in the file-opened `dist` build is unchecked.
+
+**Next, offered to Wim, not yet approved**
+- **Pitch bug:** `ssRender` queues `schedule()` entries ahead and the vendor library keeps only the last, so KEY FIX, TUNE, HARMONY and DIVA apply the last correction to the whole take. The fix exists (`timed` argument: suspend/schedule/resume, field is `outputTime`), used by CHOIR only. Turning it on for the others changes their sound: keep the old path behind a flag and add a TODAY A/B.
+
+**Also still open** (from the sections below)
+- Chords run (`docs/chords-run-plan.md`): Batches 0, 1, 5 done; 2 (harmony phase 2), 3 (keys), 4 (chord sound), 6 (song sections, design first) not started.
+- Wim's section-2 FOLLOW OFF phone check; his ratings of the TODAY stay-*/reshape/pedal/breathe/prog-* items (keep old paths until rated).
+- CHORDS writer grid is ~19px tall at 360×640, too small to tap.
+
+**Trap:** do not run `prettier --write src/js` wholesale: it reformats ~40 files that have drifted from `.prettierrc`.
+
 ## v1.827 — Claude fixed the v1.825 review items (Wim: "Fix")
 
 - **TODAY items for the v1.825 stay/follow batch** (7, append-only, group HOOK FOLLOWS / BASS / HOOK): `stay-arch`, `stay-gap` (pinned riff card, STAY_OFF), `reshape-stairs` (RESHAPE_OFF), `pedal-philly`, `pedal-munich` (PEDAL_OFF), `breathe-sunset`, `breathe-paris` (deal-time BREATH_OFF, lead-only merge). Flags in 00-core.js next to `hookStayCard`, all reset by `tnResetAB()`. Test `today_ab_v1825_stay_batch` proves each side switches its one behaviour. Wim has not rated them: the v1.824 paths must stay until he does.
