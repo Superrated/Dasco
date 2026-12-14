@@ -380,8 +380,8 @@ the same round of work.
 - Test cleanup (Claude): the nine tests that failed on v1.783 were checked.
   Seven pass again (six were out of date; `engine_conflicts2_fixed` also
   caught a real bug, the unseeded flourish transform pick, now fixed).
-  `drum_weights_match_the_records` still fails on a REAL gap (see the drums
-  to-do) — do not loosen it. `load_and_stutters_per_engine` is timing
+  `drum_weights_match_the_records` now checks today's drum share: Wim
+  decided (2026-12-14) to leave it as is. `load_and_stutters_per_engine` is timing
   dependent on a 2-core cloud machine.
 
 ## Standing rules that are not in CLAUDE.md

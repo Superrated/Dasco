@@ -14,7 +14,7 @@
 - [ ] Browser editor
 
 ## Open: four-on-the-floor share is far above the corpus target
-- [ ] Measured on v1.783 (200 seeded deals per world): share of dealt drum-card bars that are four-on-the-floor: live 68% (target 30%), cosmic 55% (target 22%), italo 86% (target 85%, fine). Single cards: live 56%, cosmic 29%. The kernel pick (v1.778) is too weak and the best-scored pick pushes it back up. Test `drum_weights_match_the_records` fails on this. A taste call for Wim before changing.
+- [x] Measured on v1.783 (200 seeded deals per world): share of dealt drum-card bars that are four-on-the-floor: live 68% (target 30%), cosmic 55% (target 22%), italo 86% (target 85%, fine). Single cards: live 56%, cosmic 29%. The kernel pick (v1.778) is too weak and the best-scored pick pushes it back up. Test `drum_weights_match_the_records` fails on this. DECIDED (Wim, 2026-12-14): leave as is.
 
 ## KIT SOUND (v1.787, Wim's design 2026-12-13)
 - [x] Dedicated KIT SOUND screen (chip on the drums tweak page): one row per drum — TONE + DECAY for every drum, SNAP for kick and snare; the kick has NO tune knob (kickRate() tunes it to the key; DECAY past centre only rings it a touch longer, capped so the pitch barely moves)

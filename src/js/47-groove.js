@@ -1666,7 +1666,8 @@ function dealFit(p) {
   };
   try {
     const W = worldNow(),
-      sig = (typeof packPool === 'function' && (packPool(p) || [])[0]) || (W && W[p] && W[p][0]);
+      /* a skipped sound is never a signature: the first one in the list that may be dealt */
+      sig = ((typeof packPool === 'function' && packPool(p)) || (W && W[p]) || []).find(x => !sndSkipped(p, x));
     if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
       const c = out[1] || out[0];
       /* a perc signature only lands if the pattern is written for that instrument */
@@ -1706,7 +1707,7 @@ function dealFit(p) {
               : SOUNDS[p].map(x => x[0]);
       const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => pool.includes(x)) : [];
       if (poolFree.length && Math.random() < 0.85) pool = poolFree;
-      const free = pool.filter(x => !others.has(x));
+      const free = pool.filter(x => !others.has(x) && !sndSkipped(p, x));
       /* a replacement sound is not a back door for a demoted one */
       const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
       if (free.length) setCardSnd(c, rnd(okFree.length ? okFree : free));

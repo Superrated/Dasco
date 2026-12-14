@@ -1112,8 +1112,8 @@ async def drum_weights_match_the_records(b, url):
       S.percSnd='cabasa';o.cbCabasa=bellNote();
       S.percSnd='congas';o.cbCongas=bellNote();
       return o}''')
-    check(0.18 < r['live'] < 0.42, f"live four-floor share (target .30): {r['live']}")
-    check(r['liveOld'] > 0.78 and r['liveOld'] > r['live'] + 0.4, f"old uniform dealer still reachable (DRUMW_OFF, 13 of 15 disco beats are four-floor): {r['liveOld']}")
+    check(0.45 < r['live'] < 0.68, f"live four-floor share (Wim 2026-12-14: leave as is, ~.56 per card; records .30): {r['live']}")
+    check(r['liveOld'] > 0.78 and r['liveOld'] > r['live'] + 0.2, f"old uniform dealer still reachable (DRUMW_OFF, 13 of 15 disco beats are four-floor): {r['liveOld']}")
     check(0.10 < r['cosmic'] < 0.36, f"cosmic four-floor share (target .22): {r['cosmic']}")
     check(0.72 < r['italo'] < 0.97, f"italo four-floor share (target .85): {r['italo']}")
     check(0.72 < r['french'] < 0.97, f"french four-floor share (target .85): {r['french']}")
@@ -2317,6 +2317,20 @@ async def phrase_end_single_owner(b, url):
     check(r['restEmpty'] and r['spaceSrc'] >= 2 and r['spaceMerged'] == r['spaceSrc'] and r['spaceOld'] < r['spaceSrc'], f"one space, not two: {r}")
     check(r['listKept'], f"a restBars groove keeps bar 6 whole: {r}")
     check(r['sideMerged'] is False and r['sideOld'] is True and r['afterReset'] is True, f"item sides flip PEND_OLD, reset restores it: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def skipped_sounds_never_dealt(b, url):
+    """Whole deals (not just single cards), in every sound world and every pack, never hand out a skipped hook sound,
+    under its own name or an old one."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();let sd=99;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const bad={};let n=0;
+      const deals=how=>{for(let i=0;i<40;i++)for(const c of dealFit('lead')){if(c.mine||c.mem)continue;n++;if(LEAD_SKIP.includes(hkMap(c.snd)))bad[how+' '+c.snd]=1}};
+      for(const w of Object.keys(WORLDS)){S.pack=null;S.world=w;S.era=WORLD_ERA[w];deals(w)}
+      for(const p of Object.keys(PACK_WORLD)){S.pack=p;deals(p)}
+      return {n,bad:Object.keys(bad)}}''')
+    check(r['n'] > 1000 and not r['bad'], f"skipped hook sounds dealt: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

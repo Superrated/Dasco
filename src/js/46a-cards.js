@@ -929,6 +929,8 @@ const WORLDS = {
   /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt.
      v1.780 LEAD_SKIP (22-pattern-libraries.js) folds in: widestab and minilead are not dealt either */
   DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP, ...HSTR_SKIP]); /* v1.785 HSTR_SKIP: pfmstr */
+/* may this sound be dealt? Hook sounds also go by old names (fmstab is widestab), so those are resolved first */
+const sndSkipped = (p, s) => DEAL_BAN.has(s) || (p === 'lead' && LEAD_SKIP.includes(hkMap(s)));
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
     (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,

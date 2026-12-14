@@ -49,3 +49,4 @@
 - [ ] GROWN rebuild (branch work/grown2-rebuild, unpublished): grown-line-3's rebuilt side deals as a 4-note bar-1 fragment on its own item groove (bars 2-4 empty) — diagnose grownEv2's thinning on that bass before any publish; Wim has not heard it.
 - [ ] PERFORMANCE LAYER (next engine batch): port the bench-approved lead performance layer (melody accents that only add, phrase-shaped human timing, vibrato/scoop, per-patch profiles FULL/brass/LINE-only/organs/off) behind a flag with TODAY A/B items (trumpet, brass, one full, one line-only) + RENDER 50.
 - [x] FIXED: FIT TO BASS on a dense arp hook threw `mid is not defined` (`arpTransform`, declaration lost in v1.760).
+- [x] FIXED: skipped hook sounds (WIDE STAB, minilead) could still be dealt through the signature-sound step and the duplicate-sound swap; `sndSkipped` now guards both (test `skipped_sounds_never_dealt`).

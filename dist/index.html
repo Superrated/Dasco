@@ -10904,7 +10904,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.810';
+const VERSION = '1.811';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -35737,6 +35737,7 @@ ny: { aeolian: 35, dorian: 35, phrygian: 10, mixolydian: 10, ionian: 5, harmonic
 WORLD_ERA = { live: 'disco', boogie: 'disco', cosmic: 'space', italo: 'space', french: 'house', ny: 'house' },
 KIT_WORLD = {},
 DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP, ...HSTR_SKIP]);  
+const sndSkipped = (p, s) => DEAL_BAN.has(s) || (p === 'lead' && LEAD_SKIP.includes(hkMap(s)));
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
 (S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
@@ -43472,7 +43473,7 @@ else if (c.sub && c.sub.includes(oldNm)) c.sub = c.sub.split(oldNm).join(nm);
 };
 try {
 const W = worldNow(),
-sig = (typeof packPool === 'function' && (packPool(p) || [])[0]) || (W && W[p] && W[p][0]);
+sig = ((typeof packPool === 'function' && packPool(p)) || (W && W[p]) || []).find(x => !sndSkipped(p, x));
 if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
 const c = out[1] || out[0];
 if (p !== 'perc' || !c.f || !PERC_FIT[c.f.pv] || PERC_FIT[c.f.pv].includes(sig)) setCardSnd(c, sig);
@@ -43504,7 +43505,7 @@ p === 'perc' && c.f && PERC_FIT[c.f.pv]
 : SOUNDS[p].map(x => x[0]);
 const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => pool.includes(x)) : [];
 if (poolFree.length && Math.random() < 0.85) pool = poolFree;
-const free = pool.filter(x => !others.has(x));
+const free = pool.filter(x => !others.has(x) && !sndSkipped(p, x));
 const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
 if (free.length) setCardSnd(c, rnd(okFree.length ? okFree : free));
 }
