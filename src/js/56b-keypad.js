@@ -31,7 +31,8 @@ function hkOf(e) {
 /* a colour note: a 2, 4 or 6 that is not one of the sounding chord's own notes (over a sus4 chord the 4 IS the
    chord's note) — on the bass (BLAD letters) and on the hook (ladder) */
 function kpColour(p, e) {
-  const deg = p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
+  const deg =
+    p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
   if (!deg) return false;
   try {
     const ci = mineCi(p, Math.floor(e[0] / 16)),
@@ -608,7 +609,11 @@ function keypadWrite(b, p, O, W) {
   const c = ci(),
     rp = (S.key + CH[c].off) % 12,
     chordPcs = CH[c].t.map(t => (rp + t) % 12),
-    mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7] /* R..R↑, like the bass */,
+    mainIdx = bass
+      ? [1, 2, 3, 4, 5, 6, 7, 8]
+      : hstr
+        ? [5, 6, 7, 8, 9, 10, 11, 12]
+        : [0, 1, 2, 3, 4, 5, 6, 7] /* R..R↑, like the bass */,
     /* v1.827 labels say what the key plays. The string writer steps through the scale from its 2nd degree
        (step 5 = the root), so step 13/14 are 2↑/3↑. v1.833: the hook's keys are the bass's R 2 3 4 5 6 7 ladder. */
     degWord = bass
@@ -629,7 +634,7 @@ function keypadWrite(b, p, O, W) {
     },
     isTone = i => {
       try {
-        return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : i % 7 % 2 === 0;
+        return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : (i % 7) % 2 === 0;
       } catch (x) {
         return false;
       }
@@ -656,7 +661,9 @@ function keypadWrite(b, p, O, W) {
     const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : !hstr && [1, 3, 5].includes(i % 7),
       k = el(
         'button',
-        'kpkey' + (slim ? ' slim' : '') + (dup(i) ? ' dup' : sus && is3(i) ? ' ct' : colour ? ' col' : isTone(i) ? ' ct' : '')
+        'kpkey' +
+          (slim ? ' slim' : '') +
+          (dup(i) ? ' dup' : sus && is3(i) ? ' ct' : colour ? ' col' : isTone(i) ? ' ct' : '')
       ),
       lab = el('b', '', word(i)),
       sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
@@ -1663,6 +1670,496 @@ function strokeKeypadWrite(b, p, O, W) {
           row(
             btn('▦ FULL GRID', () => {
               S.kpGrid = 1;
+              mineSheet(p, 'write');
+            })
+          ),
+          row(
+            btn('CLEAR THIS BAR', () => {
+              snap();
+              putBar(K.bar, []);
+              re();
+              mineSheet(p, 'write');
+              toast('Bar ' + (K.bar + 1) + ' cleared.');
+            }),
+            btn('CLEAR ALL BARS', () => {
+              snap();
+              O.ev = [];
+              re();
+              mineSheet(p, 'write');
+              toast('All bars cleared.');
+            })
+          ),
+          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+        );
+      });
+    }),
+    btn('DONE', () => kpDone(p, O), 'gold')
+  );
+  foot.classList.add('minefoot');
+  b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+  requestAnimationFrame(drawPic);
+  drawRead();
+}
+
+/* ================= THE CHORD KEYPAD (v1.837, Wim: "chords editor, do your thing") =================
+   The chords were the last part on the old grid (two rows of empty boxes, three loudness words,
+   eighteen small buttons, and on short phones the loudness row lay over the squares). Now they type
+   like the bass: the keys are the stab's loudness — ACCENT · MID · GHOST — and the step row is the
+   bass's own ⌫ BACK · — REST · ▸ HOLD · NEXT ⏭, so HOLD makes a stab longer step by step.
+   The picture draws the chord itself: every stab as its voiced notes, as wide as it rings, as bright
+   as it is loud, under each bar's chord name. Bar jobs: SAME, PUSH (the stabs a 16th early, the
+   bar-1 stab onto the bar before — the anticipation the records use), FILL (ghost stabs in the
+   second half), DICE (a disco or house rhythm from a short book), MIRROR, and VOICING right there.
+   The full grid, LIVE pads and clearing stay behind ⋯. */
+const CHORD_BOOK = [
+  [
+    '3-3-2',
+    [
+      [0, 2, 2],
+      [3, 1, 2],
+      [6, 2, 2],
+      [8, 1, 2],
+      [11, 1, 2],
+      [14, 2, 2]
+    ]
+  ],
+  [
+    'OFFBEATS',
+    [
+      [2, 1, 1],
+      [6, 2, 1],
+      [10, 1, 1],
+      [14, 2, 1]
+    ]
+  ],
+  [
+    'PUSHED',
+    [
+      [0, 2, 4],
+      [7, 1, 1],
+      [10, 2, 4],
+      [15, 1, 1]
+    ]
+  ],
+  ['ONE HELD', [[0, 2, 16]]],
+  [
+    'CHARLESTON',
+    [
+      [0, 2, 2],
+      [6, 2, 4]
+    ]
+  ],
+  [
+    'GALLOP',
+    [
+      [0, 2, 1],
+      [2, 0, 1],
+      [3, 1, 1],
+      [6, 1, 1],
+      [8, 2, 1],
+      [10, 0, 1],
+      [11, 1, 1],
+      [14, 1, 1]
+    ]
+  ],
+  [
+    'HOUSE STAB',
+    [
+      [3, 2, 1],
+      [7, 1, 1],
+      [11, 2, 1],
+      [15, 1, 1]
+    ]
+  ],
+  [
+    'TWO AND FOUR',
+    [
+      [4, 2, 2],
+      [12, 2, 2]
+    ]
+  ]
+];
+const CHORD_VEL = [
+  ['ACCENT', 2],
+  ['MID', 1],
+  ['GHOST', 0]
+];
+function chordKeypadWrite(b, p, O, W) {
+  const K = kpCur(p);
+  O.ev = O.ev || [];
+  if (O.bars && O.bars < 4) {
+    /* a 1- or 2-bar rhythm opens written out over all four bars (it sounds the same), so the picture shows
+       what plays and every bar can be typed */
+    O.ev = evLoop(O.ev, O.bars).map(e => e.slice());
+    delete O.bars;
+    W.store();
+  }
+  if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+  const U = MINE_UNDO.st,
+    snap = () => {
+      U.push(JSON.stringify(O.ev));
+      if (U.length > 40) U.shift();
+    },
+    re = () => {
+      W.store();
+      W.apply(O);
+    },
+    redraw = () => mineSheet(p, 'write'),
+    abs = () => K.bar * 16 + K.pos,
+    at = s => O.ev.find(e => e[0] === s);
+  const advance = () => {
+    if (K.pos < 15) K.pos++;
+    else if (K.bar < 3) {
+      K.bar++;
+      K.pos = 0;
+      redraw();
+      return;
+    }
+    drawPic();
+    drawRead();
+  };
+  const stab = v => {
+    const s = abs();
+    snap();
+    /* a stab that rang over this step ends here; the new one starts here */
+    const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
+    if (span) span[2] = s - span[0];
+    O.ev = O.ev.filter(e => e[0] !== s);
+    const e = [s, v, 1];
+    O.ev.push(e);
+    O.ev.sort((x, y) => x[0] - y[0]);
+    re();
+    if (ctx)
+      try {
+        W.play([s, v, 2], mineCi(p, K.bar));
+      } catch (x) {
+        quiet(x);
+      }
+    advance();
+  };
+  /* ---- the picture: each stab as its voiced chord notes ---- */
+  const pic = el('canvas', 'kppic');
+  pic.style.height = kpPicH(150) + 'px';
+  const voiced = k => {
+    try {
+      return chordNotes(mineCi(p, k), 60);
+    } catch (x) {
+      return [60, 64, 67];
+    }
+  };
+  const drawPic = () => {
+    const dpr = window.devicePixelRatio || 1,
+      w = pic.clientWidth || 358,
+      h = kpPicH(150);
+    if (pic.width !== w * dpr) {
+      pic.width = w * dpr;
+      pic.height = h * dpr;
+    }
+    const g = pic.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#241a1e';
+    g.fillRect(0, 0, w, h);
+    const X = s => (s / 64) * w,
+      top = 18,
+      bot = h - 4,
+      bars = [0, 1, 2, 3].map(voiced),
+      all = bars.flat();
+    let lo = Math.min(...all) - 2,
+      hi = Math.max(...all) + 2;
+    if (hi - lo < 14) hi = lo + 14;
+    const Y = m => top + 3 + (1 - (m - lo) / (hi - lo)) * (bot - top - 6);
+    g.font = '700 10px sans-serif';
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
+      try {
+        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 3, 12);
+      } catch (x) {
+        quiet(x);
+      }
+    }
+    kpGrid(g, 0, w, top, bot, abs());
+    /* the chord's own notes, faint, across each bar: where the stabs will land */
+    bars.forEach((ns, k) =>
+      ns.forEach(m => {
+        g.fillStyle = 'rgba(162,151,224,.12)';
+        g.fillRect(X(k * 16) + 1, Y(m) - 1, w / 4 - 2, 2);
+      })
+    );
+    const col = COL[p] || '#a297e0';
+    O.ev.forEach(([s, v, len]) => {
+      /* one block per stab, from its lowest to its highest note, as long as it rings and as bright as it is
+         loud; its notes show as darker lines inside, so the voicing moves with the chords */
+      const k = Math.min(3, Math.floor(s / 16)),
+        ns = bars[k],
+        x = X(s) + 0.5,
+        ww = Math.max(3, X(Math.min(64 - s, len || 1)) - 1.5),
+        yt = Y(Math.max(...ns)) - 4,
+        yb = Y(Math.min(...ns)) + 4;
+      g.globalAlpha = v >= 2 ? 1 : v >= 1 ? 0.66 : 0.36;
+      g.fillStyle = col;
+      g.beginPath();
+      g.roundRect(x, yt, ww, yb - yt, Math.min(4, ww / 2));
+      g.fill();
+      if (ww >= 4) {
+        g.globalAlpha = 0.55;
+        g.fillStyle = '#241a1e';
+        ns.forEach(m => g.fillRect(x + 1, Y(m) - 0.75, ww - 2, 1.5));
+      }
+    });
+    g.globalAlpha = 1;
+    g.strokeStyle = '#e9b949';
+    g.lineWidth = 1.6;
+    g.strokeRect(X(K.bar * 16) + 0.8, top - 1, w / 4 - 1.6, bot - top + 2);
+  };
+  pic.addEventListener('click', ev => {
+    const r = pic.getBoundingClientRect(),
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+    if (k !== K.bar) {
+      K.bar = k;
+      K.pos = 0;
+      redraw();
+    }
+  });
+  const read = el('p', 'minehint kpread');
+  const drawRead = () => {
+    let ch = '';
+    try {
+      ch = chordName(S.slots[K.bar]);
+    } catch (x) {
+      quiet(x);
+    }
+    read.textContent =
+      'BAR ' +
+      (K.bar + 1) +
+      ' · STEP ' +
+      (K.pos + 1) +
+      ' · ' +
+      (Math.floor(K.pos / 4) + 1) +
+      '.' +
+      ((K.pos % 4) + 1) +
+      ' — ' +
+      ch +
+      ' · TAP A STAB, ▸ HOLD MAKES IT LONGER';
+  };
+  /* ---- sound ‹ name › ---- */
+  const sndRow = el('div', 'kpsnd'),
+    sndLab = el('b', '', sndName(p));
+  const sndStep = d => {
+    const L = SOUNDS[p] || [],
+      i = Math.max(
+        0,
+        L.findIndex(x => x[0] === sndId(p))
+      ),
+      n = L[(i + d + L.length) % L.length];
+    if (n) {
+      setSnd(p, n[0]);
+      sndLab.textContent = sndName(p);
+      saveSoon();
+    }
+  };
+  const cb1 = btn('‹', () => sndStep(-1)),
+    cb2 = btn('›', () => sndStep(1));
+  cb1.classList.add('kpnav');
+  cb2.classList.add('kpnav');
+  sndRow.append(cb1, sndLab, cb2);
+  /* ---- bar jobs ---- */
+  const getBar = k =>
+      O.ev
+        .filter(x => Math.floor(x[0] / 16) === k)
+        .map(x => {
+          const c = x.slice();
+          c[0] -= k * 16;
+          return c;
+        }),
+    putBar = (k, cl) => {
+      O.ev = O.ev
+        .filter(x => Math.floor(x[0] / 16) !== k)
+        .concat(
+          (cl || []).map(x => {
+            const c = x.slice();
+            c[0] += k * 16;
+            c[2] = Math.max(1, Math.min(c[2] || 1, 64 - c[0]));
+            return c;
+          })
+        )
+        .sort((x, y) => x[0] - y[0]);
+    };
+  const VOICE_N = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+    VOICE_T = [null, null, 'arch', 'rise', 'fall', 'wave'],
+    voiceCur = () => (S.parallel ? 1 : S.keysTop ? Math.max(2, VOICE_T.indexOf(S.keysTop)) : 0);
+  const jobs = row(
+    btn('SAME', () => {
+      if (K.bar === 0) return toast('Write bar 1 first — this works from the bar before.');
+      snap();
+      putBar(K.bar, getBar(K.bar - 1));
+      re();
+      redraw();
+    }),
+    btn('PUSH', () => {
+      const cur = getBar(K.bar);
+      if (!cur.length) return toast('This bar is empty.');
+      snap();
+      const first = cur.find(x => x[0] === 0),
+        rest = cur.filter(x => x !== first).map(x => [x[0] - 1, ...x.slice(1)]);
+      if (first && K.bar > 0) {
+        /* the bar's first stab moves onto the last 16th of the bar before: the push into the chord change */
+        const prev = getBar(K.bar - 1).filter(x => x[0] !== 15);
+        prev.forEach(x => (x[2] = Math.min(x[2] || 1, 15 - x[0])));
+        prev.push([15, first[1], Math.max(1, first[2] || 1)]);
+        putBar(K.bar - 1, prev);
+      } else if (first) rest.unshift(first);
+      putBar(K.bar, rest);
+      re();
+      redraw();
+      toast('Pushed a 16th early — the chord arrives before the beat.');
+    }),
+    btn('FILL', () => {
+      const cur = getBar(K.bar),
+        busy = s => cur.some(x => x[0] <= s && s < x[0] + (x[2] || 1));
+      snap();
+      for (let s = 9; s < 16; s += 2) if (!busy(s)) cur.push([s, 0, 1]);
+      putBar(K.bar, cur);
+      re();
+      redraw();
+    })
+  );
+  jobs.classList.add('kpjobs');
+  const tools = row(
+    btn('🎲 DICE', () => {
+      snap();
+      const [name, ev] = CHORD_BOOK[Math.floor(Math.random() * CHORD_BOOK.length)];
+      putBar(
+        K.bar,
+        ev.map(x => x.slice())
+      );
+      re();
+      redraw();
+      toast('🎲 ' + name + ' in bar ' + (K.bar + 1) + '.');
+    }),
+    btn('⇆ MIRROR', () => {
+      const cur = getBar(K.bar);
+      if (!cur.length) return toast('This bar is empty.');
+      snap();
+      putBar(
+        K.bar,
+        cur.map(x => [Math.max(0, 16 - (x[0] + (x[2] || 1))), ...x.slice(1)])
+      );
+      re();
+      redraw();
+    }),
+    btn('🎹 ' + VOICE_N[voiceCur()], () => {
+      const n = (voiceCur() + 1) % VOICE_N.length;
+      S.parallel = n === 1;
+      S.keysTop = VOICE_T[n];
+      saveSoon();
+      try {
+        regen('keys');
+      } catch (x) {
+        quiet(x);
+      }
+      toast('Voicing: ' + VOICE_N[n]);
+      redraw();
+    })
+  );
+  tools.classList.add('kpjobs');
+  /* ---- the loudness keys ---- */
+  const keys = el('div', 'kpkeys kpdrum kpchord');
+  CHORD_VEL.forEach(([label, v]) => {
+    const key = el('button', 'kpkey' + (v === 2 ? ' ct' : '')),
+      here = at(abs());
+    key.style.setProperty('--lane', ['rgba(162,151,224,.45)', 'rgba(162,151,224,.75)', '#a297e0'][v]);
+    key.append(el('b', '', label), el('small', '', v === 2 ? 'LOUD STAB' : v === 1 ? 'STAB' : 'SOFT'));
+    if (here && here[1] === v) key.classList.add('loud');
+    key.addEventListener('click', () => stab(v));
+    keys.append(key);
+  });
+  const acts = el('div', 'kpacts');
+  const mkAct = (label, fn) => {
+    const k = el('button', 'kpact', label);
+    k.addEventListener('click', fn);
+    return k;
+  };
+  acts.append(
+    mkAct('⌫ BACK', () => {
+      if (K.pos === 0 && K.bar === 0) return;
+      if (K.pos > 0) K.pos--;
+      else {
+        K.bar--;
+        K.pos = 15;
+      }
+      const s = abs(),
+        e = at(s),
+        span = O.ev.find(x => x[0] < s && s < x[0] + (x[2] || 1));
+      if (e || span) {
+        snap();
+        if (e) O.ev = O.ev.filter(x => x !== e);
+        else span[2] = s - span[0];
+        re();
+      }
+      redraw();
+    }),
+    mkAct('— REST', () => advance()),
+    mkAct('▸ HOLD', () => {
+      const s = abs(),
+        e = O.ev.find(x => x[0] < s && x[0] + (x[2] || 1) === s);
+      if (e) {
+        snap();
+        e[2] = Math.min((e[2] || 1) + 1, 64 - e[0]);
+        O.ev = O.ev.filter(x => x === e || x[0] !== s);
+        re();
+        drawPic();
+      }
+      advance();
+    }),
+    mkAct('NEXT ⏭', () => {
+      K.pos = Math.floor(K.pos / 4) * 4 + 4;
+      if (K.pos >= 16) {
+        if (K.bar < 3) {
+          K.bar++;
+          K.pos = 0;
+        } else K.pos = 15;
+      }
+      redraw();
+    })
+  );
+  const foot = row(
+    btn('↩ UNDO', () => {
+      const j = U.pop();
+      if (j == null) return toast('Nothing to undo.');
+      O.ev = JSON.parse(j);
+      re();
+      redraw();
+    }),
+    btn('✨ MAGIC', () => {
+      if (!O.ev.length) return toast('Write a few stabs first.');
+      snap();
+      /* a light hand: one stab in five trades its loudness, one in eight slips a 16th late */
+      O.ev = O.ev.map(e => {
+        const c = e.slice();
+        if (Math.random() < 0.2) c[1] = [2, 1, 0][Math.floor(Math.random() * 3)];
+        if (Math.random() < 0.12 && c[0] % 16 < 15 && !O.ev.some(x => x[0] === c[0] + 1)) c[0]++;
+        return c;
+      });
+      O.ev.sort((x, y) => x[0] - y[0]);
+      re();
+      redraw();
+      toast('✨ Magic variation applied. UNDO goes back.');
+    }),
+    btn('⋯', () => {
+      sheet(b2 => {
+        b2.append(
+          el('h2', '', 'KEYPAD · MORE'),
+          el('p', '', 'The full grid and the LIVE pads stay here.'),
+          row(
+            btn('▦ FULL GRID', () => {
+              S.kpGrid = 1;
+              mineSheet(p, 'write');
+            }),
+            btn('🎹 LIVE PADS', () => {
+              S.kpGrid = 1;
+              S.mineLive = true;
+              ensureAudio();
               mineSheet(p, 'write');
             })
           ),

@@ -10240,6 +10240,13 @@ button.nowrap {
 body:has(.kppic) #toast { top: 64px; bottom: auto; }
 /* v1.835 drum, perc and guitar keys wear their lane's colour from the picture: a coloured bar along the bottom */
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
+/* v1.837 the chord keypad has one row of three loudness keys: tall keys, so the writer fills the phone like the others */
+#sheet .box .kpchord .kpkey { min-height: 140px; }
+#sheet .box .kpchord .kpkey b { font-size: 26px; }
+@media (max-height: 760px) {
+  #sheet .box .kpchord .kpkey { min-height: 118px; }
+  #sheet .box .kpchord .kpkey b { font-size: 22px; }
+}
 .kpkey.loud { background: #57402a; }
 .kpkey:active { background: #46303c; }
 .kpslim { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }

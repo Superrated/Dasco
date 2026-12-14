@@ -9878,6 +9878,12 @@ height: 30px;
 .kpkey.dup { opacity: .38; }
 body:has(.kppic) #toast { top: 64px; bottom: auto; }
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
+#sheet .box .kpchord .kpkey { min-height: 140px; }
+#sheet .box .kpchord .kpkey b { font-size: 26px; }
+@media (max-height: 760px) {
+#sheet .box .kpchord .kpkey { min-height: 118px; }
+#sheet .box .kpchord .kpkey b { font-size: 22px; }
+}
 .kpkey.loud { background: #57402a; }
 .kpkey:active { background: #46303c; }
 .kpslim { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
@@ -11386,7 +11392,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.838';
+const VERSION = '1.840';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -19932,6 +19938,13 @@ blkApply(P, k);
 } catch (e) {
 quiet(e);
 }
+P.forEach(b => (b.visit = v || 0));
+if (B.id === 'peak') {
+if (P[3]) P[3].artic = 'hit';
+if (P[7]) P[7].artic = 'hit';
+}
+if (B.id === 'break' && P[0]) P[0].artic = 'cut';
+if (B.id === 'outro' && P[0]) P[0].artic = 'hold';
 return P;
 }
 function lvlPlan(P, k, v) {
@@ -20011,16 +20024,28 @@ if (b.hook) b.parts = b.parts.filter(p => p !== 'chank');
 if (i < 4) b.parts = b.parts.filter(p => p !== 'perc');
 if (!S.bPartMode || S.bPartMode === 'ALL') {
 const fam = {
-paris: 'house', garage: 'house', jack: 'house',
-philly: 'live', rink: 'live',
-cosmic: 'space', sunset: 'space', plateau: 'space',
-munich: 'machine', italo: 'machine', modern: 'boogie'
+paris: 'house',
+garage: 'house',
+jack: 'house',
+philly: 'live',
+rink: 'live',
+cosmic: 'space',
+sunset: 'space',
+plateau: 'space',
+munich: 'machine',
+italo: 'machine',
+modern: 'boogie'
 }[S.pack];
-const add = q => { if (!b.parts.includes(q)) b.parts = b.parts.concat(q); };
-const drop = q => { b.parts = b.parts.filter(p => p !== q); };
+const add = q => {
+if (!b.parts.includes(q)) b.parts = b.parts.concat(q);
+};
+const drop = q => {
+b.parts = b.parts.filter(p => p !== q);
+};
 if (fam === 'house') {
 drop('chank');
-if (i < 4) drop('keys'); else add('keys');
+if (i < 4) drop('keys');
+else add('keys');
 b.sweep = Math.min(b.sweep, 0.55 + (0.45 * i) / 7);
 } else if (fam === 'live') {
 if (i >= 2) add('perc');
@@ -20033,11 +20058,13 @@ if (S.pack === 'plateau' && i >= 4 && i % 2 === 1) drop('keys');
 if (i >= 4 && i !== 6 && !b.hook) b.strings = 'swell';
 } else if (fam === 'machine') {
 drop('chank');
-if (i < 4) drop('keys'); else add('keys');
+if (i < 4) drop('keys');
+else add('keys');
 if (i === 7 && b.hook) b.hookOct = true;
 } else if (fam === 'boogie') {
 if (i >= 2) add('perc');
-if (i < 4) drop('chank'); else add('chank');
+if (i < 4) drop('chank');
+else add('chank');
 }
 }
 }
@@ -45544,6 +45571,9 @@ let PERF_OLD = false;
 let TURN_OLD = false;
 let STR8_OLD = false;
 let FILLACC_OLD = false;
+let SIB_OLD = false;
+let ARTIC_OLD = false;
+let SUBCH_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 const feelSet = k => S.feel && S.feel[k] != null;
@@ -49541,6 +49571,36 @@ kind: 'gring',
 sides: [true, false],
 seed: 5009,
 pack: 'paris'
+},
+{
+id: 'siblings-philly',
+g: 'SONG',
+t: 'SIBLING REPEATS · SECOND HOOK',
+q: 'The song jumps to its second hook. One side plays the repeated sections exactly as they came round the first time; the other keeps every rhythm, anchor and drum hit but lets some of the pitched notes step to a neighbouring chord or scale tone — the same phrase, played like a band member who has heard it once. Which repeat sounds alive?',
+kind: 'siblings',
+sides: [true, false],
+seed: 4901,
+pack: 'philly'
+},
+{
+id: 'artic-marks',
+g: 'SONG',
+t: 'BAND MARKS · HIT, CUT, HOLD',
+q: 'The song plays into its break. One side plays every section as dealt; the other marks the arrangement together: the peak\u2019s 4th and 8th bars land as band stabs, the break opens with one stab and air, the outro opens on one held chord. Which version sounds arranged?',
+kind: 'artic',
+sides: [true, false],
+seed: 4902,
+pack: 'modern'
+},
+{
+id: 'subchord-final',
+g: 'SONG',
+t: 'FINAL HOOK · SUBSTITUTE CHORD',
+q: 'The last hook, from its second half. One side runs the progression as dealt to the end; the other swaps the last cycle\u2019s fourth chord for the home chord — a chord the song already owns, so the bass, hook and strings resolve it the usual way. Which ending lands better?',
+kind: 'subchord',
+sides: [true, false],
+seed: 4903,
+pack: 'rink'
 }
 ];
 
@@ -49640,6 +49700,9 @@ progdeal: v => (v ? 'NEW CHORDS' : 'OLD CHORDS'),
 perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
 turn: v => (v ? 'FIXED' : 'OLD TURN'),
 str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT'),
+siblings: v => (v ? 'SIBLING REPEATS' : 'EXACT REPEATS'),
+artic: v => (v ? 'BAND MARKS' : 'NO MARKS'),
+subchord: v => (v ? 'NEW LAST CHORD' : 'AS SHIPPED'),
 kgate: v => (v ? 'VARIED GATES' : 'EVERY GATE A 16TH'),
 greg: v => (v ? 'DOWN FIVE' : 'OLD REGISTER'),
 gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT')
@@ -49710,6 +49773,9 @@ tnLight(null);
 PERF_OLD = false;  
 TURN_OLD = false;  
 STR8_OLD = false;  
+SIB_OLD = false;  
+ARTIC_OLD = false;  
+SUBCH_OLD = false;  
 KEYS_GATE_OLD = false;  
 GTR_REG_OLD = false;  
 GTR_RING_OLD = false;  
@@ -49857,6 +49923,9 @@ if (x.kind === 'reshape') RESHAPE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'pedal') PEDAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'str8')
 STR8_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'siblings') SIB_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'artic') ARTIC_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'subchord') SUBCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'kgate') KEYS_GATE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -49886,7 +49955,13 @@ x.id +
 : 0
 : '') +
 (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
-const cached = x.kind !== 'levels' && x.kind !== 'fills21' && TN_CACHE[cacheKey];
+const cached =
+x.kind !== 'levels' &&
+x.kind !== 'fills21' &&
+x.kind !== 'siblings' &&
+x.kind !== 'artic' &&
+x.kind !== 'subchord' &&
+TN_CACHE[cacheKey];
 if (cached) {
 grooveApply({ s: cached, name: '' });
 } else {
@@ -50093,7 +50168,14 @@ if (x.follow) S.follow = { lead: x.follow };
 S.revOrder = null;
 S.packMoves = true;
 if (x.kind !== 'lines') PL.forEach(q => (S.players[q].mute = false));
-if (!cached && x.kind !== 'levels' && x.kind !== 'fills21') {
+if (
+!cached &&
+x.kind !== 'levels' &&
+x.kind !== 'fills21' &&
+x.kind !== 'siblings' &&
+x.kind !== 'artic' &&
+x.kind !== 'subchord'
+) {
 try {
 TN_CACHE[cacheKey] = snapshot();
 } catch (e) {
@@ -50140,6 +50222,29 @@ cur.pos = ix.length ? ix[0] : 0;
 if (cur.pos > 0) {
 cur.pos -= 1;
 cur.fromBar = 6;
+}
+}
+if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
+S.mode = 'track';
+try {
+buildBlocks();
+} catch (e) {
+quiet(e);
+}
+const O = songOrder(),
+sec = x.kind === 'artic' ? 'break' : 'hook',
+ix = O.map((k, i) => (BLOCKS[k] && BLOCKS[k].id === sec ? i : -1)).filter(i => i >= 0);
+if (x.kind === 'subchord') {
+cur.pos = ix.length ? ix[ix.length - 1] : 0;  
+cur.fromBar = 4;
+} else if (x.kind === 'siblings') {
+cur.pos = ix.length > 1 ? ix[1] : ix[0] || 0;  
+} else if (ix.length) {
+cur.pos = ix[0];
+if (cur.pos > 0) {
+cur.pos -= 1;
+cur.fromBar = 6;
+}
 }
 }
 if (x.kind === 'brass') {
@@ -50216,6 +50321,10 @@ dropCache('lead');
 } else if (x.kind === 'pedal') {
 PEDAL_OFF = !v;
 dropCache('bass');
+} else if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
+if (x.kind === 'siblings') SIB_OLD = !v;
+else if (x.kind === 'artic') ARTIC_OLD = !v;
+else SUBCH_OLD = !v;
 } else if (x.kind === 'turn') {
 TURN_OLD = !v;
 } else if (x.kind === 'str8') {
@@ -50307,7 +50416,13 @@ REV.playing = x.id;
 revFadeStop(() => {
 tnSetup(x);
 tnApply(x, side);
-if (x.kind === 'levels' || x.kind === 'fills21') {
+if (
+x.kind === 'levels' ||
+x.kind === 'fills21' ||
+x.kind === 'siblings' ||
+x.kind === 'artic' ||
+x.kind === 'subchord'
+) {
 REV.starting = true;
 try {
 songJump(TN.cur.pos, { fromBar: TN.cur.fromBar });
@@ -54447,14 +54562,14 @@ quiet(e);
 if (PK) {
 if (b.revIn) revSnare(t + 16 * x.d, 0.9);
 if (b.revCrash) revCrash(t + 16 * x.d, 0.9);
-if (b.strRun) strRun(t, x.d, x);
+if (b.strRun && !(b.artic && !ARTIC_OLD)) strRun(t, x.d, x);  
 if (b.wash) washBuild(t, b.wash * 16 * x.d);
 if (b.boom) subBoom(t);
 if (b.tomFlam) {
 tomHit(t - 0.018, 'tomH', 0.8);
 tomHit(t, 'tomL', 1);
 }
-if (b.chordHit)
+if (b.chordHit && !((b.artic === 'hit' || b.artic === 'cut') && !ARTIC_OLD))
 try {
 ciSegs(x, 16).forEach(([o, n, ci], j) =>
 keysNote(t + o * x.d, chordNotes(ci, 55), n * x.d, { vel: j ? 0.08 : 0.11, ci })
@@ -54506,7 +54621,7 @@ bloomBar(b, nb, t, 16 * x.d);
 } catch (e) {
 quiet(e);
 }
-if (b.eswell)
+if (b.eswell && !(b.artic && !ARTIC_OLD))
 try {
 ciSegs(x, 16).forEach(([o, n, ci]) => playStr({ t: 'swell', len: Math.max(1, n - 1) }, t + o * x.d, x.d, ci));
 } catch (e) {
@@ -54662,6 +54777,145 @@ f.setValueAtTime(at(q / 4), x.t);
 f.exponentialRampToValueAtTime(at((q + 1) / 4), x.t + 16 * x.d);
 handOn.lead = 1;
 }
+const SIB_PARTS = ['bass', 'lead', 'keys', 'chank', 'hstr'];
+const SIB_CACHE = new WeakMap();
+function sibSeed(p, visit) {
+const P = S.players[p],
+sp = (P && P.spec) || {};
+let h = 2166136261;
+const str = p + '|' + (sp.title || sp.name || sp.style || '') + '|' + ((P && P.rs) || 0) + '|' + visit;
+for (let i = 0; i < str.length; i++) {
+h ^= str.charCodeAt(i);
+h = Math.imul(h, 16777619);
+}
+return h >>> 0;
+}
+function sibEvent(p, e, s, r) {
+if (!e || typeof e !== 'object' || Array.isArray(e)) return null;
+if (e.anch || e.ap != null || e.ghost) return null;  
+if (s % 16 === 0) return null;  
+if (r() >= 0.38) return null;
+const d = r() < 0.5 ? -1 : 1;
+if (p === 'bass') {
+const LAD = ['2', '3', '4', '5', '6', 'b'];
+const i = LAD.indexOf(e.tone);
+if (i < 0) return null;
+const j = i + d;
+if (j < 0 || j >= LAD.length) return null;
+return { ...e, tone: LAD[j] };
+}
+if (p === 'lead') {
+if (e.c != null) return { ...e, c: e.c + d };  
+if (e.i != null && e.m == null && e.mo == null && e.ac == null && e.arp == null) {
+const ni = e.i + d;
+if (ni < 0 || ni > 20) return null;
+return { ...e, i: ni };
+}
+return null;  
+}
+if (p === 'hstr') {
+if (e.t !== 'line' || e.i == null || e.ped) return null;  
+const ni = e.i + d;
+if (ni < 0 || ni > 17) return null;
+return { ...e, i: ni };
+}
+if (p === 'chank') {
+if (e.ln == null) return null;  
+return { ...e, ln: e.ln + d };
+}
+if (p === 'keys') {
+if (e.inv == null) return null;
+const ni = e.inv + d;
+if (ni < 0 || ni > 3) return null;
+return { ...e, inv: ni };
+}
+return null;
+}
+function sibPat(p, pat, visit) {
+const c = SIB_CACHE.get(pat);
+if (c && c.p === p && c.v === visit && c.old === SIB_OLD) return c.out;
+const r = rng(sibSeed(p, visit));
+const out = pat.map((e, s) => sibEvent(p, e, s, r) || e);
+SIB_CACHE.set(pat, { p, v: visit, old: SIB_OLD, out });
+return out;
+}
+function articPat(p, pat, b, bar) {
+const kind = b.artic,
+L = pat.length;
+if (!kind || !L) return pat;
+const lb = ((bar % 4) + 4) % 4,
+s0 = lb * 16,
+s1 = Math.min(s0 + 16, L);
+let out = null;
+const cp = () => (out = out || pat.slice());
+if (kind === 'hit') {
+const cap = p === 'hstr' && (b.blk === 4 || b.blk === 6) ? 1 : 2;
+for (let s = s0; s < s1; s++) {
+const e = pat[s];
+if (!e || typeof e !== 'object') continue;
+cp();
+const n = { ...e, len: Math.min(e.len || 1, cap) };
+if (e.ring != null) n.ring = Math.min(e.ring, cap);  
+if (typeof e.v === 'number') n.v = Math.min(1.25, e.v * 1.3);
+else if (p === 'lead' || p === 'bass') n.acc = 1;
+out[s] = n;
+}
+} else if (kind === 'cut') {
+if (p === 'bass') return pat;  
+for (let s = s0; s < s1; s++) {
+const e = pat[s];
+if (!e || typeof e !== 'object') continue;
+const sb = s - s0;
+if (sb >= 4) {
+cp();
+out[s] = null;
+} else if ((e.len || 1) > 4 - sb) {
+cp();
+out[s] = { ...e, len: 4 - sb };
+}
+}
+} else if (kind === 'hold') {
+let first = -1;
+for (let s = s0; s < s1; s++)
+if (pat[s]) {
+first = s;
+break;
+}
+if (first < 0) return pat;
+for (let s = s0; s < s1; s++) {
+const e = pat[s];
+if (!e || typeof e !== 'object') continue;
+cp();
+out[s] = s === first ? { ...e, len: Math.max(e.len || 1, 16 - (s - s0)) } : null;
+}
+}
+return out || pat;
+}
+function arrPat(p, pat, x) {
+if (!x.track || !x.b || !SIB_PARTS.includes(p)) return pat;
+let out = pat;
+if (!SIB_OLD && (x.b.visit || 0) >= 1) out = sibPat(p, out, x.b.visit);
+if (!ARTIC_OLD && x.b.artic) out = articPat(p, out, x.b, x.bar);
+return out;
+}
+let _subChKey = null,
+_subChVal = false;
+function subChordActive(x) {
+if (SUBCH_OLD || !x.track || !S.auto) return false;
+const key = x.bar + '|' + S.blk + '|' + (S.songPos || 0) + '|' + S.pbar;
+if (key === _subChKey) return _subChVal;
+_subChKey = key;
+_subChVal = false;
+const hk = BLOCKS.findIndex(q => q.id === 'hook');
+if (hk < 0 || S.blk !== hk || S.slots[3] == null) return false;
+const F = songOrder();
+if (F.filter(q => q === hk).length < 2) return false;
+if (F.slice((S.songPos || 0) + 1).includes(hk)) return false;
+const b = S.plan && S.plan[S.pbar];
+if (!b || (b.i != null ? b.i : S.pbar) < 4) return false;
+_subChVal = slotIx(x.bar, 0) === 3;
+return _subChVal;
+}
 function setCi(x) {
 if (VB && (S.mode !== 'track' || !S.plan || !S.playing)) VB = null;
 x.ci = slotAt(x.bar);
@@ -54676,15 +54930,19 @@ else if (!VB && nk === 3 && nk !== S.blk && packVamp()) x.nci = vbPair()[(x.bar 
 } catch (e) {
 quiet(e);
 }
-if (!VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
+if (subChordActive(x)) {
+x.ci = S.slots[3] !== S.slots[0] ? S.slots[0] : S.slots[1] != null ? S.slots[1] : S.slots[0];
+x.subCh = true;
+}
+if (!x.subCh && !VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
 x.ci = x.nci;
 x.nci = S.slots[(x.bar + 2) % 4];
 }  
-if (S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
+if (!x.subCh && S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
 x.ci = 10;
 x.nci = slotAt(x.bar + 1);
 }
-if (S.turnaround && x.bar % 8 === 7) {
+if (!x.subCh && S.turnaround && x.bar % 8 === 7) {
 if (x.bs < 12 || !S.passing) x.ci = 10;
 x.nci = slotAt(x.bar + 1);
 }
@@ -54847,12 +55105,12 @@ if (p === 'bass') return b.parts.includes(p) && !b.bassOut;
 return b.parts.includes(p);
 };
 x.pat = p => {
-const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
+let L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
 if (track && b && b.halfShift === p) {
 const H = halfShifted(L);
-return CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
-}
-return track ? L : phrase8Pat(p, L, x.bar);
+L = CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
+} else if (!track) L = phrase8Pat(p, L, x.bar);
+return track ? arrPat(p, L, x) : L;
 };
 x.f = feelT;
 x.sw = x.s % 2 === 1 ? (2 * swing() - 1) * d : 0;
@@ -54894,6 +55152,14 @@ quiet(e);
 }
 }
 rest = true;
+}
+if (track && b && b.artic === 'hit' && !ARTIC_OLD && x.bs === 0) {
+try {
+crash(x.t, 1);
+kick(x.t, 1, 1);
+} catch (e) {
+quiet(e);
+}
 }
 if (!rest)
 for (const p of PLAY_ORDER)
@@ -58588,7 +58854,9 @@ n: 'MY HOOK ' + n,
 r: 'MINE',
 d: 'written by you',
 mode: md,
-ev: F ? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice()) : [],
+ev: F
+? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice())
+: [],
 snd: F ? F.snd.slice() : ['vapluck', 'vasquare', 'fmclav'],
 echo: F ? (F.echo ?? 0.2) : 0.2,
 own: 1
@@ -58598,7 +58866,9 @@ let heard = null;
 try {
 if (F && F === hookOf(sp)) {
 heard = {};
-rollNotes('lead').forEach(q => (heard[q.s] = q.m - 12 * kn('lead', 'oct', 0)));  
+rollNotes('lead').forEach(
+q => (heard[q.s] = q.m - 12 * kn('lead', 'oct', 0))
+);  
 }
 } catch (x) {
 heard = null;
@@ -58755,6 +59025,7 @@ if (pat)
 pat.forEach((e, s) => {
 if (e && s < 64) O.ev.push([s, e.v > 0.85 ? 2 : e.v > 0.6 ? 1 : 0, e.len || 1]);
 });
+if (pat && pat.length < 64 && pat.length % 16 === 0) O.bars = pat.length / 16;
 }
 MINE2.keys.push(O);
 return O;
@@ -59511,10 +59782,17 @@ b.append(df);
 return;
 }
 if (
-(p === 'bass' || p === 'drums' || p === 'perc' || p === 'hstr' || p === 'chank' || (p === 'lead' && W === MINE_W.lead)) &&
+(p === 'bass' ||
+p === 'drums' ||
+p === 'perc' ||
+p === 'hstr' ||
+p === 'chank' ||
+p === 'keys' ||
+(p === 'lead' && W === MINE_W.lead)) &&
 !S.kpGrid
 ) {
-if (p === 'drums' || p === 'perc') drumKeypadWrite(b, p, O, W);
+if (p === 'keys') chordKeypadWrite(b, p, O, W);  
+else if (p === 'drums' || p === 'perc') drumKeypadWrite(b, p, O, W);
 else if (p === 'chank') strokeKeypadWrite(b, p, O, W);
 else keypadWrite(b, p, O, W);
 return;
@@ -60603,7 +60881,8 @@ const g = Math.max(0, e[1] || 0);
 return Math.min(HK_MAX, [0, 2, 4, 6][g % 4] + 7 * Math.floor(g / 4) + (e[4] > 0 ? 1 : 0));
 }
 function kpColour(p, e) {
-const deg = p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
+const deg =
+p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
 if (!deg) return false;
 try {
 const ci = mineCi(p, Math.floor(e[0] / 16)),
@@ -61143,7 +61422,11 @@ tools.classList.add('kpjobs');
 const c = ci(),
 rp = (S.key + CH[c].off) % 12,
 chordPcs = CH[c].t.map(t => (rp + t) % 12),
-mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7]  ,
+mainIdx = bass
+? [1, 2, 3, 4, 5, 6, 7, 8]
+: hstr
+? [5, 6, 7, 8, 9, 10, 11, 12]
+: [0, 1, 2, 3, 4, 5, 6, 7]  ,
 degWord = bass
 ? i => BLADN[BLAD[i]]
 : hstr
@@ -61162,7 +61445,7 @@ return '';
 },
 isTone = i => {
 try {
-return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : i % 7 % 2 === 0;
+return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : (i % 7) % 2 === 0;
 } catch (x) {
 return false;
 }
@@ -61187,7 +61470,9 @@ const mkKey = (i, slim) => {
 const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : !hstr && [1, 3, 5].includes(i % 7),
 k = el(
 'button',
-'kpkey' + (slim ? ' slim' : '') + (dup(i) ? ' dup' : sus && is3(i) ? ' ct' : colour ? ' col' : isTone(i) ? ' ct' : '')
+'kpkey' +
+(slim ? ' slim' : '') +
+(dup(i) ? ' dup' : sus && is3(i) ? ' ct' : colour ? ' col' : isTone(i) ? ' ct' : '')
 ),
 lab = el('b', '', word(i)),
 sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
@@ -62166,6 +62451,473 @@ el('p', '', 'The full grid stays here — it is also where a POP stroke picks it
 row(
 btn('▦ FULL GRID', () => {
 S.kpGrid = 1;
+mineSheet(p, 'write');
+})
+),
+row(
+btn('CLEAR THIS BAR', () => {
+snap();
+putBar(K.bar, []);
+re();
+mineSheet(p, 'write');
+toast('Bar ' + (K.bar + 1) + ' cleared.');
+}),
+btn('CLEAR ALL BARS', () => {
+snap();
+O.ev = [];
+re();
+mineSheet(p, 'write');
+toast('All bars cleared.');
+})
+),
+row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+);
+});
+}),
+btn('DONE', () => kpDone(p, O), 'gold')
+);
+foot.classList.add('minefoot');
+b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+requestAnimationFrame(drawPic);
+drawRead();
+}
+const CHORD_BOOK = [
+[
+'3-3-2',
+[
+[0, 2, 2],
+[3, 1, 2],
+[6, 2, 2],
+[8, 1, 2],
+[11, 1, 2],
+[14, 2, 2]
+]
+],
+[
+'OFFBEATS',
+[
+[2, 1, 1],
+[6, 2, 1],
+[10, 1, 1],
+[14, 2, 1]
+]
+],
+[
+'PUSHED',
+[
+[0, 2, 4],
+[7, 1, 1],
+[10, 2, 4],
+[15, 1, 1]
+]
+],
+['ONE HELD', [[0, 2, 16]]],
+[
+'CHARLESTON',
+[
+[0, 2, 2],
+[6, 2, 4]
+]
+],
+[
+'GALLOP',
+[
+[0, 2, 1],
+[2, 0, 1],
+[3, 1, 1],
+[6, 1, 1],
+[8, 2, 1],
+[10, 0, 1],
+[11, 1, 1],
+[14, 1, 1]
+]
+],
+[
+'HOUSE STAB',
+[
+[3, 2, 1],
+[7, 1, 1],
+[11, 2, 1],
+[15, 1, 1]
+]
+],
+[
+'TWO AND FOUR',
+[
+[4, 2, 2],
+[12, 2, 2]
+]
+]
+];
+const CHORD_VEL = [
+['ACCENT', 2],
+['MID', 1],
+['GHOST', 0]
+];
+function chordKeypadWrite(b, p, O, W) {
+const K = kpCur(p);
+O.ev = O.ev || [];
+if (O.bars && O.bars < 4) {
+O.ev = evLoop(O.ev, O.bars).map(e => e.slice());
+delete O.bars;
+W.store();
+}
+if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+const U = MINE_UNDO.st,
+snap = () => {
+U.push(JSON.stringify(O.ev));
+if (U.length > 40) U.shift();
+},
+re = () => {
+W.store();
+W.apply(O);
+},
+redraw = () => mineSheet(p, 'write'),
+abs = () => K.bar * 16 + K.pos,
+at = s => O.ev.find(e => e[0] === s);
+const advance = () => {
+if (K.pos < 15) K.pos++;
+else if (K.bar < 3) {
+K.bar++;
+K.pos = 0;
+redraw();
+return;
+}
+drawPic();
+drawRead();
+};
+const stab = v => {
+const s = abs();
+snap();
+const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
+if (span) span[2] = s - span[0];
+O.ev = O.ev.filter(e => e[0] !== s);
+const e = [s, v, 1];
+O.ev.push(e);
+O.ev.sort((x, y) => x[0] - y[0]);
+re();
+if (ctx)
+try {
+W.play([s, v, 2], mineCi(p, K.bar));
+} catch (x) {
+quiet(x);
+}
+advance();
+};
+const pic = el('canvas', 'kppic');
+pic.style.height = kpPicH(150) + 'px';
+const voiced = k => {
+try {
+return chordNotes(mineCi(p, k), 60);
+} catch (x) {
+return [60, 64, 67];
+}
+};
+const drawPic = () => {
+const dpr = window.devicePixelRatio || 1,
+w = pic.clientWidth || 358,
+h = kpPicH(150);
+if (pic.width !== w * dpr) {
+pic.width = w * dpr;
+pic.height = h * dpr;
+}
+const g = pic.getContext('2d');
+g.setTransform(dpr, 0, 0, dpr, 0, 0);
+g.clearRect(0, 0, w, h);
+g.fillStyle = '#241a1e';
+g.fillRect(0, 0, w, h);
+const X = s => (s / 64) * w,
+top = 18,
+bot = h - 4,
+bars = [0, 1, 2, 3].map(voiced),
+all = bars.flat();
+let lo = Math.min(...all) - 2,
+hi = Math.max(...all) + 2;
+if (hi - lo < 14) hi = lo + 14;
+const Y = m => top + 3 + (1 - (m - lo) / (hi - lo)) * (bot - top - 6);
+g.font = '700 10px sans-serif';
+for (let k = 0; k < 4; k++) {
+g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
+try {
+g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 3, 12);
+} catch (x) {
+quiet(x);
+}
+}
+kpGrid(g, 0, w, top, bot, abs());
+bars.forEach((ns, k) =>
+ns.forEach(m => {
+g.fillStyle = 'rgba(162,151,224,.12)';
+g.fillRect(X(k * 16) + 1, Y(m) - 1, w / 4 - 2, 2);
+})
+);
+const col = COL[p] || '#a297e0';
+O.ev.forEach(([s, v, len]) => {
+const k = Math.min(3, Math.floor(s / 16)),
+ns = bars[k],
+x = X(s) + 0.5,
+ww = Math.max(3, X(Math.min(64 - s, len || 1)) - 1.5),
+yt = Y(Math.max(...ns)) - 4,
+yb = Y(Math.min(...ns)) + 4;
+g.globalAlpha = v >= 2 ? 1 : v >= 1 ? 0.66 : 0.36;
+g.fillStyle = col;
+g.beginPath();
+g.roundRect(x, yt, ww, yb - yt, Math.min(4, ww / 2));
+g.fill();
+if (ww >= 4) {
+g.globalAlpha = 0.55;
+g.fillStyle = '#241a1e';
+ns.forEach(m => g.fillRect(x + 1, Y(m) - 0.75, ww - 2, 1.5));
+}
+});
+g.globalAlpha = 1;
+g.strokeStyle = '#e9b949';
+g.lineWidth = 1.6;
+g.strokeRect(X(K.bar * 16) + 0.8, top - 1, w / 4 - 1.6, bot - top + 2);
+};
+pic.addEventListener('click', ev => {
+const r = pic.getBoundingClientRect(),
+k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+if (k !== K.bar) {
+K.bar = k;
+K.pos = 0;
+redraw();
+}
+});
+const read = el('p', 'minehint kpread');
+const drawRead = () => {
+let ch = '';
+try {
+ch = chordName(S.slots[K.bar]);
+} catch (x) {
+quiet(x);
+}
+read.textContent =
+'BAR ' +
+(K.bar + 1) +
+' · STEP ' +
+(K.pos + 1) +
+' · ' +
+(Math.floor(K.pos / 4) + 1) +
+'.' +
+((K.pos % 4) + 1) +
+' — ' +
+ch +
+' · TAP A STAB, ▸ HOLD MAKES IT LONGER';
+};
+const sndRow = el('div', 'kpsnd'),
+sndLab = el('b', '', sndName(p));
+const sndStep = d => {
+const L = SOUNDS[p] || [],
+i = Math.max(
+0,
+L.findIndex(x => x[0] === sndId(p))
+),
+n = L[(i + d + L.length) % L.length];
+if (n) {
+setSnd(p, n[0]);
+sndLab.textContent = sndName(p);
+saveSoon();
+}
+};
+const cb1 = btn('‹', () => sndStep(-1)),
+cb2 = btn('›', () => sndStep(1));
+cb1.classList.add('kpnav');
+cb2.classList.add('kpnav');
+sndRow.append(cb1, sndLab, cb2);
+const getBar = k =>
+O.ev
+.filter(x => Math.floor(x[0] / 16) === k)
+.map(x => {
+const c = x.slice();
+c[0] -= k * 16;
+return c;
+}),
+putBar = (k, cl) => {
+O.ev = O.ev
+.filter(x => Math.floor(x[0] / 16) !== k)
+.concat(
+(cl || []).map(x => {
+const c = x.slice();
+c[0] += k * 16;
+c[2] = Math.max(1, Math.min(c[2] || 1, 64 - c[0]));
+return c;
+})
+)
+.sort((x, y) => x[0] - y[0]);
+};
+const VOICE_N = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+VOICE_T = [null, null, 'arch', 'rise', 'fall', 'wave'],
+voiceCur = () => (S.parallel ? 1 : S.keysTop ? Math.max(2, VOICE_T.indexOf(S.keysTop)) : 0);
+const jobs = row(
+btn('SAME', () => {
+if (K.bar === 0) return toast('Write bar 1 first — this works from the bar before.');
+snap();
+putBar(K.bar, getBar(K.bar - 1));
+re();
+redraw();
+}),
+btn('PUSH', () => {
+const cur = getBar(K.bar);
+if (!cur.length) return toast('This bar is empty.');
+snap();
+const first = cur.find(x => x[0] === 0),
+rest = cur.filter(x => x !== first).map(x => [x[0] - 1, ...x.slice(1)]);
+if (first && K.bar > 0) {
+const prev = getBar(K.bar - 1).filter(x => x[0] !== 15);
+prev.forEach(x => (x[2] = Math.min(x[2] || 1, 15 - x[0])));
+prev.push([15, first[1], Math.max(1, first[2] || 1)]);
+putBar(K.bar - 1, prev);
+} else if (first) rest.unshift(first);
+putBar(K.bar, rest);
+re();
+redraw();
+toast('Pushed a 16th early — the chord arrives before the beat.');
+}),
+btn('FILL', () => {
+const cur = getBar(K.bar),
+busy = s => cur.some(x => x[0] <= s && s < x[0] + (x[2] || 1));
+snap();
+for (let s = 9; s < 16; s += 2) if (!busy(s)) cur.push([s, 0, 1]);
+putBar(K.bar, cur);
+re();
+redraw();
+})
+);
+jobs.classList.add('kpjobs');
+const tools = row(
+btn('🎲 DICE', () => {
+snap();
+const [name, ev] = CHORD_BOOK[Math.floor(Math.random() * CHORD_BOOK.length)];
+putBar(
+K.bar,
+ev.map(x => x.slice())
+);
+re();
+redraw();
+toast('🎲 ' + name + ' in bar ' + (K.bar + 1) + '.');
+}),
+btn('⇆ MIRROR', () => {
+const cur = getBar(K.bar);
+if (!cur.length) return toast('This bar is empty.');
+snap();
+putBar(
+K.bar,
+cur.map(x => [Math.max(0, 16 - (x[0] + (x[2] || 1))), ...x.slice(1)])
+);
+re();
+redraw();
+}),
+btn('🎹 ' + VOICE_N[voiceCur()], () => {
+const n = (voiceCur() + 1) % VOICE_N.length;
+S.parallel = n === 1;
+S.keysTop = VOICE_T[n];
+saveSoon();
+try {
+regen('keys');
+} catch (x) {
+quiet(x);
+}
+toast('Voicing: ' + VOICE_N[n]);
+redraw();
+})
+);
+tools.classList.add('kpjobs');
+const keys = el('div', 'kpkeys kpdrum kpchord');
+CHORD_VEL.forEach(([label, v]) => {
+const key = el('button', 'kpkey' + (v === 2 ? ' ct' : '')),
+here = at(abs());
+key.style.setProperty('--lane', ['rgba(162,151,224,.45)', 'rgba(162,151,224,.75)', '#a297e0'][v]);
+key.append(el('b', '', label), el('small', '', v === 2 ? 'LOUD STAB' : v === 1 ? 'STAB' : 'SOFT'));
+if (here && here[1] === v) key.classList.add('loud');
+key.addEventListener('click', () => stab(v));
+keys.append(key);
+});
+const acts = el('div', 'kpacts');
+const mkAct = (label, fn) => {
+const k = el('button', 'kpact', label);
+k.addEventListener('click', fn);
+return k;
+};
+acts.append(
+mkAct('⌫ BACK', () => {
+if (K.pos === 0 && K.bar === 0) return;
+if (K.pos > 0) K.pos--;
+else {
+K.bar--;
+K.pos = 15;
+}
+const s = abs(),
+e = at(s),
+span = O.ev.find(x => x[0] < s && s < x[0] + (x[2] || 1));
+if (e || span) {
+snap();
+if (e) O.ev = O.ev.filter(x => x !== e);
+else span[2] = s - span[0];
+re();
+}
+redraw();
+}),
+mkAct('— REST', () => advance()),
+mkAct('▸ HOLD', () => {
+const s = abs(),
+e = O.ev.find(x => x[0] < s && x[0] + (x[2] || 1) === s);
+if (e) {
+snap();
+e[2] = Math.min((e[2] || 1) + 1, 64 - e[0]);
+O.ev = O.ev.filter(x => x === e || x[0] !== s);
+re();
+drawPic();
+}
+advance();
+}),
+mkAct('NEXT ⏭', () => {
+K.pos = Math.floor(K.pos / 4) * 4 + 4;
+if (K.pos >= 16) {
+if (K.bar < 3) {
+K.bar++;
+K.pos = 0;
+} else K.pos = 15;
+}
+redraw();
+})
+);
+const foot = row(
+btn('↩ UNDO', () => {
+const j = U.pop();
+if (j == null) return toast('Nothing to undo.');
+O.ev = JSON.parse(j);
+re();
+redraw();
+}),
+btn('✨ MAGIC', () => {
+if (!O.ev.length) return toast('Write a few stabs first.');
+snap();
+O.ev = O.ev.map(e => {
+const c = e.slice();
+if (Math.random() < 0.2) c[1] = [2, 1, 0][Math.floor(Math.random() * 3)];
+if (Math.random() < 0.12 && c[0] % 16 < 15 && !O.ev.some(x => x[0] === c[0] + 1)) c[0]++;
+return c;
+});
+O.ev.sort((x, y) => x[0] - y[0]);
+re();
+redraw();
+toast('✨ Magic variation applied. UNDO goes back.');
+}),
+btn('⋯', () => {
+sheet(b2 => {
+b2.append(
+el('h2', '', 'KEYPAD · MORE'),
+el('p', '', 'The full grid and the LIVE pads stay here.'),
+row(
+btn('▦ FULL GRID', () => {
+S.kpGrid = 1;
+mineSheet(p, 'write');
+}),
+btn('🎹 LIVE PADS', () => {
+S.kpGrid = 1;
+S.mineLive = true;
+ensureAudio();
 mineSheet(p, 'write');
 })
 ),

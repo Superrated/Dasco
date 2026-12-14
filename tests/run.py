@@ -1885,8 +1885,8 @@ async def editor_hum_scope_and_grid_fill(b, url):
         check(r[p]['hum'], f'{p} writer lost HUM IT')
     check(r['drums']['lanes'] == 6, f"drums shows {r['drums']['lanes']} lane rows, not all 6 at once")
     for p, v in r.items():
-        if p in ('bass', 'lead', 'hstr'):
-            # editor v2: the keypad's degree keys are the writing surface now
+        if p in ('bass', 'lead', 'hstr', 'keys'):
+            # editor v2: the keypad's degree keys are the writing surface now (v1.837: chords too)
             check(v['tile'] >= 54, f"{p} keypad key only {v['tile']}px tall")
         elif p != 'drums':
             check(v['tile'] >= 80, f"{p} tile only {v['tile']}px tall")
@@ -4034,6 +4034,42 @@ async def keypad_pictures_and_stacking(b, url):
         check(len(set(r['lanes'])) == 6 and all(r['lanes']), f"{vw}: drum keys wear six lane colours: {r['lanes']}")
         check(r['gtrLanes'] == 5, f"{vw}: guitar keys wear their lane colours: {r['gtrLanes']}")
         check(r['drumPicLit'] > 50 and r['fit'], f"{vw}: the drum picture draws and the screen fits: {r}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def chord_keypad(b, url):
+    """v1.837 the chords type on a keypad like the bass: ACCENT · MID · GHOST keys, ⌫ BACK · — REST · ▸ HOLD ·
+    NEXT ⏭; HOLD makes a stab longer; PUSH moves the bar's stabs a 16th early (the first onto the bar before);
+    DICE writes a rhythm from the book; VOICING cycles in place; the full grid stays behind ⋯; it fits a short
+    phone and the picture draws."""
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': vw, 'height': vh})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+          const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+          const K=t=>[...document.querySelectorAll('.kpchord .kpkey')].find(x=>x.querySelector('b').textContent===t);
+          const A=t=>[...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes(t));
+          MINE2.keys=(MINE2.keys||[]).filter(x=>!/^MY CHORDS/.test(x.n));
+          S.mineNew=true;mineSheet('keys','write');await w(80);B('START EMPTY').click();await w(150);stop();
+          o.kp=!!document.querySelector('.kpchord');o.keys=[...document.querySelectorAll('.kpchord .kpkey b')].map(x=>x.textContent);
+          K('ACCENT').click();await w(30);A('HOLD').click();await w(30);A('HOLD').click();await w(30);K('MID').click();await w(60);
+          o.ev=MINE_W.keys.get().ev.map(e=>e.slice(0,3));
+          S.kp.bar=1;S.kp.pos=0;mineSheet('keys','write');await w(80);K('ACCENT').click();await w(30);K('GHOST').click();await w(60);
+          B('PUSH').click();await w(80);o.pushed=MINE_W.keys.get().ev.map(e=>e.slice(0,2));
+          B('🎲 DICE').click();await w(80);o.dice=MINE_W.keys.get().ev.filter(e=>e[0]>=16&&e[0]<32).length;
+          const v0=B('🎹').textContent;B('🎹').click();await w(100);o.voice=[v0,B('🎹').textContent];
+          o.patN=(S.players.keys.pat||[]).filter(Boolean).length;
+          const cv=document.querySelector('.kppic'),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
+          let lit=0;for(let i=0;i<d.length;i+=4)if(d[i+2]>180&&d[i]>130&&d[i+1]>120)lit++;o.lit=lit;
+          o.fit=document.scrollingElement.scrollHeight<=innerHeight+1&&(()=>{const bx=document.querySelector('#box');return bx.scrollHeight<=bx.clientHeight+2})();
+          B('⋯').click();await w(80);o.grid=!!B('▦ FULL GRID');
+          closeSheet();return o}''')
+        check(r['kp'] and r['keys'] == ['ACCENT', 'MID', 'GHOST'], f"{vw}: chord keypad with loudness keys: {r}")
+        check(r['ev'] == [[0, 2, 3], [3, 1, 1]], f"{vw}: ACCENT + HOLD HOLD = a 3-step stab, then MID: {r['ev']}")
+        check([15, 2] in r['pushed'] and [16, 0] in r['pushed'], f"{vw}: PUSH moved bar 2's first stab onto bar 1's last 16th: {r['pushed']}")
+        check(r['dice'] >= 1 and r['voice'][0] != r['voice'][1] and r['patN'] > 0, f"{vw}: DICE, VOICING and the groove: {r}")
+        check(r['lit'] > 30 and r['fit'] and r['grid'], f"{vw}: picture draws, fits, full grid behind ⋯: {r}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

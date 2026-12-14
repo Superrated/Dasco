@@ -568,7 +568,9 @@ const MINE_W = {
           r: 'MINE',
           d: 'written by you',
           mode: md,
-          ev: F ? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice()) : [],
+          ev: F
+            ? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice())
+            : [],
           snd: F ? F.snd.slice() : ['vapluck', 'vasquare', 'fmclav'],
           echo: F ? (F.echo ?? 0.2) : 0.2,
           own: 1
@@ -579,7 +581,9 @@ const MINE_W = {
         try {
           if (F && F === hookOf(sp)) {
             heard = {};
-            rollNotes('lead').forEach(q => (heard[q.s] = q.m - 12 * kn('lead', 'oct', 0))); /* the OCTAVE chip stays a chip */
+            rollNotes('lead').forEach(
+              q => (heard[q.s] = q.m - 12 * kn('lead', 'oct', 0))
+            ); /* the OCTAVE chip stays a chip */
           }
         } catch (x) {
           heard = null;
@@ -739,6 +743,8 @@ const MINE_W = {
           pat.forEach((e, s) => {
             if (e && s < 64) O.ev.push([s, e.v > 0.85 ? 2 : e.v > 0.6 ? 1 : 0, e.len || 1]);
           });
+        /* v1.837 a 2-bar chord card repeats: so does its copy (bars 3 and 4 used to come out silent) */
+        if (pat && pat.length < 64 && pat.length % 16 === 0) O.bars = pat.length / 16;
       }
       MINE2.keys.push(O);
       return O;
@@ -1522,10 +1528,17 @@ function mineWrite(b, p) {
      chord-mode hooks. The grid below stays reachable from the keypad's ⋯
      menu (S.kpGrid) — it is the see-everything view, not the typer. */
   if (
-    (p === 'bass' || p === 'drums' || p === 'perc' || p === 'hstr' || p === 'chank' || (p === 'lead' && W === MINE_W.lead)) &&
+    (p === 'bass' ||
+      p === 'drums' ||
+      p === 'perc' ||
+      p === 'hstr' ||
+      p === 'chank' ||
+      p === 'keys' ||
+      (p === 'lead' && W === MINE_W.lead)) &&
     !S.kpGrid
   ) {
-    if (p === 'drums' || p === 'perc') drumKeypadWrite(b, p, O, W);
+    if (p === 'keys') chordKeypadWrite(b, p, O, W); /* v1.837 the chords type on a keypad too */
+    else if (p === 'drums' || p === 'perc') drumKeypadWrite(b, p, O, W);
     else if (p === 'chank') strokeKeypadWrite(b, p, O, W);
     else keypadWrite(b, p, O, W);
     return;
