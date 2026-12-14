@@ -935,15 +935,16 @@ function sndSheet(p, all, back) {
     if (alone) ab.classList.add('on');
     /* v1.833 one place for the drum sound (the panel review: SOUND ▾ and KIT SOUND ▸ were two
        sound buttons side by side): the kit's tone / snap / decay sheet opens from here */
-    const kitRow =
-      p === 'drums' && typeof kitSoundSheet === 'function'
-        ? row(
-            btn('SHAPE THE KIT ▸', () => {
-              ensureAudio();
-              kitSoundSheet();
-            })
-          )
-        : '';
+    /* v1.838 it takes the free cell at the end of the grid (Wim: "there's room for 1 more button") */
+    if (p === 'drums' && typeof kitSoundSheet === 'function') {
+      const kb = btn('SHAPE THE KIT ▸', () => {
+        ensureAudio();
+        kitSoundSheet();
+      });
+      kb.classList.add('sndkit');
+      g.append(kb);
+    }
+    const kitRow = '';
     b.append(
       g,
       el('p', 'minehint', 'Tap a sound to hear it in your groove.'),

@@ -9992,6 +9992,11 @@ border-radius: 12px;
 #box.sndbox > :not(.sndgrid):not(h2) {
 flex: none;
 }
+#box.sndbox .sndgrid button.sndkit {
+border-style: dashed;
+border-color: rgba(243, 230, 208, 0.45);
+color: var(--gold);
+}
 
 </style>
 </head>
@@ -11381,7 +11386,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.837';
+const VERSION = '1.838';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -39150,15 +39155,15 @@ if (!S.playing) start();
 sndSheet(p, all, back);
 });
 if (alone) ab.classList.add('on');
-const kitRow =
-p === 'drums' && typeof kitSoundSheet === 'function'
-? row(
-btn('SHAPE THE KIT ▸', () => {
+if (p === 'drums' && typeof kitSoundSheet === 'function') {
+const kb = btn('SHAPE THE KIT ▸', () => {
 ensureAudio();
 kitSoundSheet();
-})
-)
-: '';
+});
+kb.classList.add('sndkit');
+g.append(kb);
+}
+const kitRow = '';
 b.append(
 g,
 el('p', 'minehint', 'Tap a sound to hear it in your groove.'),

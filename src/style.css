@@ -10368,3 +10368,9 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
 #box.sndbox > :not(.sndgrid):not(h2) {
   flex: none;
 }
+/* v1.838 SHAPE THE KIT ▸ sits in the drum grid's free cell: a tool, not a sound — dashed edge */
+#box.sndbox .sndgrid button.sndkit {
+  border-style: dashed;
+  border-color: rgba(243, 230, 208, 0.45);
+  color: var(--gold);
+}
