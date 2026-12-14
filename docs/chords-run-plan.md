@@ -24,7 +24,7 @@ Today: 70 progression cards = 1 vamp, 14 two-chord, 18 three-chord, 37 four-chor
 - 1c. Vamp variety: only one vamp card exists; if the targets need more, append a few (for example a i9 vamp and a IV vamp), no edits to existing cards.
 - TODAY: old vs new deal on matched seeds, a few worlds.
 
-## Batch 2 — Harmony phase 2, re-judged (lands or is rejected for good)
+## Batch 2 — Harmony phase 2, re-judged (lands or is rejected for good) — IN PROGRESS on branch work/harm2-phase2, handed to Knipoog 2026-12-14 17:05 (see HANDOFF)
 
 - Rebuild from Package D's description: chords 19 ♭VI7, 20 V7♭9, 21 III9 appended; cards SLIDE HOME, HARMONIC TURN, PULL TO SIX; shuttle weight ×1.25 → ×1.0 (may be absorbed by Batch 1).
 - Judge per world (≥100 in-world grooves per card, each card deals ≥2 per 50 in its worlds), safety gates unchanged (clash, hook rub, worst groove).

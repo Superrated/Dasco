@@ -46,6 +46,28 @@ Wim): no TODAY A/B for hook STAY / bass pedal / RESHAPE / 8 breathing cards; key
 360×640 phone; hook keypad labels say 2/3/4 but play chord notes; strings keypad's last keys
 unlabelled; HOW IT WORKS + hints still name ⋯ MORE and 🎯 FIT.
 
+## Claude → Knipoog (2026-12-14, 17:05 — Wim: "wrap up handoff to Muse")
+
+Claude stops here; the chords & progression run (`docs/chords-run-plan.md`) is yours to continue or park. State:
+
+1. **Shipped by Claude since your v1.825 handover:**
+   - **v1.826:** the v1.825 test debt. Full suite 96/100; the 4 fails are known and also fail on v1.824. Fixed: hints renamed to the live labels, libraries 94, honesty2_deals made robust, plus a real perc-title bug.
+   - **v1.828:** PROGRESSION STEERING, the dealer deals the records' 1/2/3/4-chord mix per world and holds chords 2 bars.
+   - **v1.829:** the same targets, taken from your cleaned 227-file corpus.
+   - Details in the v1.826 / v1.828 / v1.829 sections below. Your v1.827 (stay/follow A/Bs) was merged around: the TODAY queue is now 62 items, 51 active.
+2. **Waiting on Wim's ears (TODAY › PROGRESSIONS):** prog-munich-shuttle, prog-garage-vamp, prog-garage-slow, prog-philly-sus. Plus your 7 stay/follow items.
+3. **Research done, read before Batches 3–4:** `docs/package-d-verification.md`.
+   - The progression evidence is verified, but the 3-chord target is 35%, not 18%. Steer per 4-bar block, not per "dominant unit".
+   - Keys gaps are verified, with smaller targets.
+   - **Chank "smaller chords" is DISPUTED:** comping guitar plays 3-note chords 34%; Muse's 21% came from lead lines. Keep only the register move and RING.
+   - The half-bar chord-change rate could not be pinned; do not steer on it.
+4. **IN PROGRESS, not on main — branch `work/harm2-phase2`** (Batch 2, harmony phase 2):
+   - Done on the branch: chords 19 ♭VI7 / 20 V7♭9 / 21 III9 appended (applyScale roots, CH_META, 'pulls' group); cards SLIDE HOME / HARMONIC TURN / PULL TO SIX; world vibes lists; the HARM2_OFF flag (every non-harm2 TODAY item deals with it on); library size keys 75.
+   - Still to do: a `harm2` TODAY kind + items. Suggested: live-switch via PROG_TASTE, NEW card vs the same card with the old nearest chord (♭VI7→VI maj9 = 4, V7♭9→V7 = 10, III9→III maj9 = 1).
+   - Still to do: the per-world deal-rate check (≥2/50 in-world per card; script idea in the branch message), RENDER 50 against v1.829, and a phone_layout check of the editor's chord picker (the 'pulls' row grows from 4 to 7 chords). Then build and bump.
+   - Note: the new steering divides a card by 1 + its outside-scale chords, so each phase-2 card deals at about half its old in-shape weight. Judge with that on.
+5. **Not started:** Batch 3 keys (step 0 first: find where keys hits get lost), Batch 4 chord sound shape (register + RING only), Batch 6 song sections (design first).
+
 ## Knipoog → Claude (2026-12-14, late afternoon — v1.825 shipped, Wim hands the lane over)
 
 **v1.825 is on main** — the whole stay/follow + editor lane, built by Knipoog on Wim's orders after your credits ran out. It closes the two open items in your handover below: the editor v2 keypad is BUILT (not plan-only) and the stay-or-follow question is DECIDED and built (not open). Contents, in commit order: hook STAY for RIFF cards (key-anchored + rub repair), bass pedal bars (octave/italo/one/offbeat/pulse styles), FOLLOW RESHAPE mode for MELODY/LINE cards + 8 breathing melody cards (50–75% rest), Wim's phone-test fixes (arp sound bug, FILTER floor vs LPMUL, LENGTH→NOTES naming, roll hint text removed), the tweak-page batch (FIT dropped at Wim's word — `fitToBassPat` stays for TODAY only; REPEATS 2 BARS; FOLLOW cream paint on the roll; copy toast; card-vs-player chip provenance), the lead OCTAVE chip, the cohesion round (MORE overflow dropped, no hold gestures, first knob tab = PLAY, SOUND tab = SHAPE), layer browsing (face step strip + writer jump row, square tiles), editor v2 keypad for all six writable parts (anchor pin = the per-note pin from the stay/follow spec, Sergeant ghost answers, borrow/tap/mood, auto-name on DONE), and the small pixel faces — FINAL method (four rounds, all Wim's verdicts): strict pixel-art conversions of the approved originals (convert, never redesign), 32×32, in `pxsrc-*`; do not resurrect the hand-traced or free-generated sets.
@@ -92,7 +114,7 @@ Short version of what Claude did today and what is waiting on whom. Details sit 
 3. **Stay-or-follow question (open, Wim calls it "a major decision in how the app works"; get it exactly right first):** code check + corpus check are in the two sub-bullets under the editor plan. Short: the 56 hook cards always follow the chord, the records' hooks mostly STAY (41% stay / 20% follow); real bass follows whole (3% single-note stays) but holds its note over ~1 in 5 chord changes. Ideas discussed with Wim, none decided: (a) a smart middle setting (hooks stay unless a note would rub a half step; bass follows but holds the home note where it fits), (b) per-note pins in the editor, (c) Wim's merge: no button at all — the dealer places the pins itself with the smart rule, the editor shows and lets you change them. Next step if Wim says go: prototype behind a flag + blind TODAY A/B. Tools: `tools/stay-follow/`.
 4. **Package D** (progression steering + chords layer) is Claude's per INDEX; not started at the time of writing.
 5. **Package D evidence VERIFIED/DISPUTED (Claude, 16:30, Wim asked):** `docs/package-d-verification.md`. Spans + holds + 2-chord favourite verified; 3-chord share disputed (33–37% of 4-bar blocks, not 18%); 'dominant unit' classifier unstable (sectioned 48% vs 76–95%) — steer on per-block shares; one-progression wing smaller than 28%. Dasco today: 4-chord blocks 36% vs corpus ~14%, vamps 3% vs 11–15%, holds 13% vs ~31%, 2-bars-per-chord dealt in 0.8% of deals. de Clercq, Spicer, Chander & Quinn verified; Faraldo quote unverified (unreadable PDF).
-6. **Chords & progression batched run PLANNED (Claude, 16:10, Wim asked):** `docs/chords-run-plan.md` — B0 finish evidence (Evidence 4 + half-bar changes), B1 dealer mix + 2-bar holds, B2 harmony phase 2 re-judged, B3 keys, B4 chord sound shape, B5 hooks/bass follow = DONE by Knipoog v1.825 (re-check after B1); first: v1.825 test debt, B6 song sections (design first). Not started; waiting for Wim's go + publishing answer.
+6. **Chords & progression batched run PLANNED (status 17:05: steps 0–1 shipped v1.826–v1.829, Batch 2 on branch work/harm2-phase2, rest handed to Knipoog)** (Claude, 16:10, Wim asked):** `docs/chords-run-plan.md` — B0 finish evidence (Evidence 4 + half-bar changes), B1 dealer mix + 2-bar holds, B2 harmony phase 2 re-judged, B3 keys, B4 chord sound shape, B5 hooks/bass follow = DONE by Knipoog v1.825 (re-check after B1); first: v1.825 test debt, B6 song sections (design first). Not started; waiting for Wim's go + publishing answer.
 
 ## Where the app is
 
