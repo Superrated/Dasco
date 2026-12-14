@@ -176,6 +176,13 @@ function mineClosed() {
   }
   MINE_PRE = null;
 }
+/* starting the writer from a library card forks it into a copy — say so,
+   once a session, instead of letting the player think they edited the card */
+function copyToast() {
+  if (S.__copyTold) return;
+  S.__copyTold = 1;
+  toast('Your copy — the card itself is untouched.');
+}
 function mineSheet(p, tab) {
   tab = tab || S.mineTab || 'lib';
   if (tab === 'pick') tab = 'lib';
@@ -202,6 +209,23 @@ function mineSheet(p, tab) {
       seg.append(x);
     });
     b.append(el('h2', '', (can ? 'MINE · ' : 'MORE · ') + (WLABEL[p] || p).toUpperCase()));
+    /* part jump (layer browsing C, Wim 2026-12-14): the writer is where
+       revisits happen, and it used to cost 6–8 taps to reach another part
+       from here. One tap on a face opens that part's sheet on the same
+       tab — edits in the writer apply live and autosave, so leaving
+       mid-write loses nothing. Faces only, the same pictures as the
+       LAYERS sheet; keys has no writer, so it is not in the row. */
+    const jump = el('div', 'minejump');
+    WALK.filter(q => PL.includes(q) && mineCanWrite(q)).forEach(q => {
+      const jb = el('button', 'jface' + (q === p ? ' on' : ''));
+      jb.append(tileFace(q, 1));
+      jb.title = WLABEL[q];
+      jb.addEventListener('click', () => {
+        if (q !== p) mineSheet(q, tab);
+      });
+      jump.append(jb);
+    });
+    if (jump.children.length > 1) b.append(jump);
     if (T.length > 1) b.append(seg);
     if (tab !== 'write') {
       if (S.mineWriting) mineWritingEnd();
@@ -664,7 +688,8 @@ const MINE_W = {
             const vl = q[5],
               fl =
                 (vl == null ? (s % 16 === 0 && k !== BLEAD ? 'A' : '') : ['g', '5', '', 'A', 'p'][vl]) +
-                (q[6] && k !== BLEAD ? '/' : '');
+                (q[6] && k !== BLEAD ? '/' : '') +
+                (q[7] && k !== BLEAD ? 'a' : ''); /* ANCHOR: the pinned note holds its home pitch */
             return s + ' ' + t + ' ' + l + (fl ? ' ' + fl : '');
           })
           .join(',') || '0 0 1'
@@ -1068,7 +1093,7 @@ function mineUse(H) {
   S.hookTop = false;
   S.hookOne = !!H.osw;
   S.leadDbl = H.dbl || 0;
-  P.spec = { kind: 'riff', hook: i, hookN: H.n };
+  P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0 };
   P.mute = false;
   P.mor = null;
   P.kept = false;
@@ -1385,12 +1410,14 @@ function mineWrite(b, p) {
     const go = from => {
       MINE_PRE = mineSnap(p);
       MINE_MSG = '';
+      const wasOwn = mineOwnSpecAny(p);
       const X = W.make(from);
       if (from === 'top' || from === 'one') mineStartShape(X, from);
       S.mineNew = false;
       W.store();
       W.apply(X);
       if (from && !mineNotes(X)) toast('That card cannot be copied note for note. You start empty.');
+      else if (from && !wasOwn) copyToast();
       else if (MINE_MSG) toast(MINE_MSG);
       MINE_MSG = '';
       if (!S.playing) start();
@@ -1454,6 +1481,27 @@ function mineWrite(b, p) {
     b.append(df);
     return;
   }
+  /* EDITOR V2 (Wim, 2026-12-14): the keypad is the writer for bass and for
+     chord-mode hooks. The grid below stays reachable from the keypad's ⋯
+     menu (S.kpGrid) — it is the see-everything view, not the typer. */
+  if (
+    (p === 'bass' || p === 'drums' || p === 'perc' || p === 'hstr' || p === 'chank' || (p === 'lead' && W === MINE_W.lead)) &&
+    !S.kpGrid
+  ) {
+    if (p === 'drums' || p === 'perc') drumKeypadWrite(b, p, O, W);
+    else if (p === 'chank') strokeKeypadWrite(b, p, O, W);
+    else keypadWrite(b, p, O, W);
+    return;
+  }
+  if (S.kpGrid && (p === 'bass' || p === 'lead' || p === 'drums' || p === 'perc' || p === 'hstr' || p === 'chank'))
+    b.append(
+      row(
+        btn('⌨ BACK TO THE KEYPAD', () => {
+          S.kpGrid = 0;
+          mineSheet(p, 'write');
+        })
+      )
+    );
   const rows = W.rows,
     lanes = rows ? rows.map(x => x[0]) : null;
   let rw = null;
@@ -1528,18 +1576,22 @@ function mineWrite(b, p) {
         /* v1.196 FIT: notes that rub against the chords move onto them (hook and bass) */
         ...(W.fit && !rows
           ? [
-              btn('🎯 FIX NOTES', () => {
-                snap();
-                const n = W.fit(O);
-                if (!n) {
-                  U.pop();
-                  toast('Every note already fits the chords.');
-                  return;
-                }
-                re();
-                toast(n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords. UNDO goes back.');
-                redraw();
-              })
+              btn(
+                '🎯 FIX NOTES',
+                () => {
+                  snap();
+                  const n = W.fit(O);
+                  if (!n) {
+                    U.pop();
+                    toast('Every note already fits the chords.');
+                    return;
+                  }
+                  re();
+                  toast(n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords. UNDO goes back.');
+                  redraw();
+                },
+                'nowrap'
+              )
             ]
           : []),
         btn(
@@ -2485,11 +2537,17 @@ function mineNameSheet(p, O, back) {
       inp = el('input');
     inp.className = 'sname';
     inp.maxLength = 28;
-    inp.value = O.n;
+    inp.value = O.__sug || O.n;
     const ask = el('div', '');
     b.append(
       el('h2', '', 'NAME YOUR ' + W.word),
-      el('p', '', 'This name shows on the card, under MINE → MY OWN and in the LIBRARY.'),
+      el(
+        'p',
+        '',
+        O.__sug
+          ? 'Dasco named it from how it plays. Keep it, or type your own — this name shows on the card, under MINE → MY OWN and in the LIBRARY.'
+          : 'This name shows on the card, under MINE → MY OWN and in the LIBRARY.'
+      ),
       inp,
       ask,
       row(

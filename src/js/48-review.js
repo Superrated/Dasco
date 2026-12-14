@@ -100,7 +100,7 @@ function libPatterns(p) {
         name: BASS_NAMES[st] + ' ' + (k + 1),
         line,
         use: () => {
-          P.spec = { style: st, line: k, kn: { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0 } };
+          P.spec = { style: st, line: k, pedal: BASS_PEDAL[st] ? 1 : 0, kn: { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0 } };
           P.dens = 0.6;
           S.bassStyle = st;
           re();
@@ -143,7 +143,7 @@ function libPatterns(p) {
       id: 'lead/pat/' + H.n,
       name: H.n + ' · ' + (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d,
       use: () => {
-        P.spec = { kind: 'riff', hook: i, hookN: H.n };
+        P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0 };
         S.kn = S.kn || {};
         S.kn.lead = { ...(S.kn.lead || {}), echo: H.echo ?? 0.2 };
         S.hookKind = 'riff';

@@ -8,6 +8,13 @@
    To add a beat: add an entry to DRUM_T[era]. To add a bass line: add one to BASS_LIB[style]. */
 /* v0.181: WALKING, LONG ROOTS and PULSE PUMP were dropped in Wim's ratings; old saves map them to the nearest kept style */
 const BASS_STYLES = ['chic', 'funk', 'octave', 'italo', 'one', 'moog', 'offbeat', 'after', 'dub', 'evolve', 'bounce'];
+/* BASS PEDAL (2026-12-14, stay/follow step 2): root-driven styles carry
+   pedal: 1 onto their dealt cards — on the bar before the progression comes
+   home, such a bass holds the home chord instead of following, when the home
+   root fits the sounding chord (bassPedalBar, 00-core.js). Flip a style here
+   after an ear round; the melodic styles (chic, funk, evolve) never pedal,
+   their lines are written against each chord. */
+const BASS_PEDAL = { octave: 1, italo: 1, one: 1, offbeat: 1, pulse: 1 };
 /* pick a line: the first BASS_TIER lines of a style (KEEPs + research lines) 4 times out of 5 */
 function bassLinePick(st, rf) {
   const n = (typeof BASS_N0 !== 'undefined' && BASS_N0[st]) || (BASS_LIB[st] || BASS_LIB.chic).length,

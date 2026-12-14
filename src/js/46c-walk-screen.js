@@ -44,12 +44,19 @@ function bassBadge() {
   return s;
 }
 /* v1.490 the step row on its own */
+/* faces, not word chips (layer browsing A, Wim 2026-12-14): the strip speaks
+   the LAYERS sheet's language — the owner's face, or the layer's own icon
+   for STYLE/MIX/VOCALS/SAMPLE IT (tileFace, same pictures, same rule: a
+   face appears only on its owner's layer) over a small word, so a revisit
+   is recognised at a glance instead of hunted among near-identical words.
+   The strip still scrolls and re-centres; the BAND sheet stays the map. */
 function stepsBuild() {
   const st = $('#wsteps');
   st.textContent = '';
   WALK.forEach((p, i) => {
-    const b = el('button', '', WLABEL[p]);
+    const b = el('button', 'wstep');
     b.style.setProperty('--c', COL[p] || COL.vox);
+    b.append(tileFace(p, 1), el('span', 'wslab', WLABEL[p]));
     b.addEventListener('click', () => goStep(i));
     st.append(b);
   });
@@ -87,7 +94,7 @@ function layerState(p) {
 /* a tile's picture: the owner's face for the played layers; STYLE, MIX and VOCALS get their own icons (disco ball,
    mixer, microphone, vinyl) — Wim, 2026-12-13: no tile may wear another layer's face (Sergeant is BASS, Lola is
    HOOK, Mambo is PERC) */
-function tileFace(p) {
+function tileFace(p, small) {
   if (p === 'style' || p === 'mix' || p === 'vox' || p === 'sample') {
     const w = el('span', 'bandface ltface');
     w.dataset.bp = p;
@@ -97,7 +104,7 @@ function tileFace(p) {
     w.append(im);
     return w;
   }
-  const fe = bandFaceEl(BAND_FACE[p] || 'bass', 'ltface');
+  const fe = small ? pxFaceEl(BAND_FACE[p] || 'bass', 'ltface') : bandFaceEl(BAND_FACE[p] || 'bass', 'ltface');
   fe.dataset.bp = p;
   return fe;
 }
@@ -120,6 +127,8 @@ function layerSheet() {
         el('small', 'lstate', swapped ? 'replaced by the loop' : layerState(p))
       );
       if (!swapped && layerPicked(p)) t.append(el('span', 'lok', '✓'));
+      if (PL.includes(p) && typeof partTweaked === 'function' && partTweaked(p))
+        t.append(el('span', 'ltweakdot', '●'));
       t.addEventListener('click', () => {
         closeSheet();
         goStep(i);
@@ -172,7 +181,6 @@ function buildWalk() {
     saveSoon();
     refreshWalk();
   });
-  $('#wfit').addEventListener('click', () => fitCycle());
   $('#wloop').addEventListener('click', () => {
     S.loop8 = !S.loop8;
     sgtSay(
@@ -634,6 +642,10 @@ function refreshWalkNow() {
         /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
         if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style')
           b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
+        /* the playing card wears a gold dot when the player has tweaked it
+           away from the card as dealt — the same dot as on the tweak tabs */
+        if (on && PL.includes(p) && typeof partTweaked === 'function' && partTweaked(p))
+          b.append(el('span', 'wtweakdot', '●'));
         /* v1.429 waiting for the next bar: a beat countdown (qCount in 60-ui.js) */
         if (S.qCard === c && S.playing)
           b.append(el('em', 'wcount', 'IN ' + (4 - Math.floor((((S.ui && S.ui.v) || 0) % 16) / 4))));
@@ -717,6 +729,8 @@ function refreshWalkNow() {
   $('#wundo').hidden = !T || p === 'feel' || p === 'sample';
   $('#wedit').hidden = p === 'keys' || !(EDIT[p] || MINE_W[p]) || !T;
   $('#wedit').classList.add('big');
+  /* WRITE explains itself, the way FIT used to: the destination is the point */
+  $('#wedit').innerHTML = '<b>✏ WRITE</b><small>open the note writer</small>';
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
@@ -740,27 +754,11 @@ function refreshWalkNow() {
     gb.classList.toggle('on', gm !== 'hold');
   }
   {
-    /* FIT TO BASS: tidies this hook around the bassline, your notes stay yours.
-       Honesty II: plain sublabel BEFORE the tap; disabled with its reason
-       until a hook is picked, instead of cryptic-live. */
-    const fb2 = $('#wfit'),
-      amt = (S.players.lead && S.players.lead.spec && S.players.lead.spec.fitAmt) || 0,
-      hasHook = !!(S.players.lead && S.players.lead.pat && !S.players.lead.mute);
-    fb2.hidden = p !== 'lead';
-    fb2.disabled = !hasHook;
-    fb2.innerHTML =
-      '<b>FIT: ' +
-      ['OFF', 'GENTLE', 'TIGHT'][amt] +
-      '</b><small>' +
-      (!hasHook
-        ? 'pick a hook first'
-        : amt === 0
-          ? 'tap to lock hook to bass'
-          : amt === 1
-            ? 'locked gently · tap for tighter'
-            : 'tight + sparse · tap for off') +
-      '</small>';
-    fb2.classList.toggle('on', amt > 0);
+    /* FIT TO BASS button removed (Wim, 2026-12-14): measured on 20 dealt
+       grooves, GENTLE moved 0 notes — the dealer + rub repair + reshape
+       already deal hooks that fit, and TIGHT was a re-take wearing a
+       repair's clothes. fitToBassPat stays in the engine for the TODAY
+       auditions; a saved groove with fitAmt keeps its fitted pattern. */
     const lb = $('#wloop');
     lb.hidden = p !== 'lead' || !!T;
     lb.innerHTML =
@@ -889,6 +887,8 @@ function keyPrev(c) {
 }
 /* v1.0: the 6th key card: pick any of the 12 notes and any of the 6 scales yourself */
 /* v1.0: SOUND ▾ opens the whole list of sounds for a part; tap one to hear it, the groove keeps playing */
+let sndSoloBySheet = false,
+  sndSoloPrev = null;
 function sndSheet(p, all, back) {
   sheet(b => {
     b.classList.add('sndbox');
@@ -916,13 +916,36 @@ function sndSheet(p, all, back) {
       if (id === sndId(p)) x.classList.add('on');
       g.append(x);
     });
+    /* hear it alone: Sgt. Groove says "with the band, not alone" — but
+       isolating a sound is how you tell sounds apart (Wim caught the arp
+       bug exactly that way), so the choice belongs to the player */
+    const alone = S.walkSolo === p,
+      ab = btn(alone ? '✓ HEARING IT ALONE' : 'HEAR IT ALONE', () => {
+        if (S.walkSolo === p && sndSoloBySheet) {
+          S.walkSolo = sndSoloPrev;
+          sndSoloBySheet = false;
+        } else if (S.walkSolo === p) S.walkSolo = null;
+        else {
+          sndSoloPrev = S.walkSolo;
+          S.walkSolo = p;
+          sndSoloBySheet = true;
+        }
+        if (!S.playing) start();
+        sndSheet(p, all, back);
+      });
+    if (alone) ab.classList.add('on');
     b.append(
       g,
       el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
       row(
+        ab,
         btn(
           'DONE',
           () => {
+            if (sndSoloBySheet) {
+              S.walkSolo = sndSoloPrev;
+              sndSoloBySheet = false;
+            }
             if (back) {
               back();
               return;

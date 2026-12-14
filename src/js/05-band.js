@@ -65,6 +65,23 @@ function headFace(p) {
     img.className = '';
   }
 }
+/* SMALL FACES (Wim, 2026-12-14): at strip size (~26px) and in the writer's
+   jump row (~30px) the big art rescaled reads muddy — those places wear
+   native 32x32 pixel-art faces instead (pxsrc-* in shell.html, drawn from
+   the approved strips at that resolution, palette-limited, Sergeant's
+   pink lens placed by hand). The big art keeps the header, the LAYERS
+   sheet and the stage. */
+function pxFaceEl(part, cls) {
+  const f = BAND_FACE[part] || part,
+    w = el('span', 'bandface pxface ' + (cls || ''));
+  w.dataset.bp = part;
+  const im = el('img'),
+    s = document.getElementById('pxsrc-' + f);
+  im.src = s ? s.src : bandSrc(part);
+  im.alt = '';
+  w.append(im);
+  return w;
+}
 function bandFaceEl(part, cls) {
   const f = BAND_FACE[part] || part,
     w = el('span', 'bandface ' + (cls || ''));

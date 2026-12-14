@@ -1231,12 +1231,17 @@ let APPR_RATE_OLD = false;
 /* the takeover decision alone, with no note played: shadowMat (47-groove.js) asks the
    same question at generation time, so the materialised shadow hook and the live bass
    can never disagree about whether step 14 was taken over */
+/* BASS PEDAL: the bass's effective chords for a step — on a pedal bar the
+   bass plays the home chord, and the bar before a pedal bar already aims
+   at home (its pushed and approach notes belong to the pedalled bar) */
+const bassCiEff = x => (bassPedalBar(x.bar) ? S.slots[0] : x.ci),
+  bassNciEff = x => (bassPedalBar(x.bar + 1) ? S.slots[0] : x.nci);
 function bassApproachTakes(x, occ) {
   if (APPR_OFF || x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
   if (x.track && x.b && x.b.bassLock) return false;
   const sp = S.players.bass && S.players.bass.spec;
   if (sp && (sp.own || sp.ownN)) return false;
-  if (!CH[x.ci] || !CH[x.nci] || CH[x.ci].off === CH[x.nci].off) return false;
+  if (!CH[bassCiEff(x)] || !CH[bassNciEff(x)] || CH[bassCiEff(x)].off === CH[bassNciEff(x)].off) return false;
   const B = x.pat('bass'),
     b0 = x.s - x.bs;
   if ((B[b0 + 12] && B[b0 + 13] && B[b0 + 14]) || [12, 13, 14, 15].some(k => B[b0 + k] && B[b0 + k].ap != null))
@@ -1252,11 +1257,11 @@ function bassApproach(x, occ) {
   /* v1.757 the approach note is the generated approach list's chromatic neighbour of the next
      root (chordApproaches, 00-core.js): the same -1 / +1 as the hand-written step before, now
      sourced from the list every chord type carries */
-  const ap = chordApproaches(x.nci)[0],
+  const ap = chordApproaches(bassNciEff(x))[0],
     apOff = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
   bassNote(
     x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0),
-    bassRoot(x.nci) + apOff + 12 * kn('bass', 'oct', 0),
+    bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0),
     x.d * 0.9 * kn('bass', 'len', 1),
     { len: 1, tone: '0', v: 0.7 }
   );
@@ -1437,8 +1442,9 @@ const PLAY = {
   },
   bass(x) {
     const st = bassStyle(),
-      ci = !bassFollows() && !VB ? S.slots[0] : x.ci,
-      nci = !bassFollows() && !VB ? S.slots[0] : x.nci;
+      pedal = bassPedalBar(x.bar),
+      ci = !bassFollows() && !VB ? S.slots[0] : bassCiEff(x),
+      nci = !bassFollows() && !VB ? S.slots[0] : bassNciEff(x);
     /* v1.444 SYNERGY BUILD: the bass drives 8ths into the next section (root on the beat, the octave on the and), with the kick */
     /* v1.445 the last hit is the band's shared pickup on beat 4 (the 12th 16th), then bass and chords hold their breath with the drums */
     if (x.b && x.b._bld && !x.shadowOnly && !togOn(x)) {
@@ -1507,7 +1513,7 @@ const PLAY = {
       const dr = x.on('drums') && x.pat('drums')[x.s];
       if (dr && (dr.cp || dr.sn)) return;
     }
-    const m = bassPitchAt(e, x.bs, ci, nci, x.slot, x.nslot);
+    const m = bassPitchAt(e, x.bs, ci, nci, pedal ? null : x.slot, x.nslot);
     /* SEQUENCER BASS brings its echo twin (a 16th later, to the side); a busy line turns the echo down so it does not smear */ if (
       M.bassEcho
     )
@@ -1909,7 +1915,13 @@ const PLAY = {
         if (followMode('lead')) {
           const rd = CH[x.ci].off - CH[S.slots[0]].off,
             m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
-          mm = followPitch('lead', mm, x.ci, m0);
+          /* RESHAPE (2026-12-14): a degree entry's pattern pitch already went
+             through hookPitchOf, which reshapes from the exact home pitch —
+             running followPitch again here would re-base it on the mm - rd
+             estimate and move notes that were already right. Written (fixed)
+             pitches never saw hookPitchOf, so they still reshape here. */
+          if (!e.anch && (followMode('lead') !== 'reshape' || (e.c == null && e.mo == null && e.arp == null)))
+            mm = followPitch('lead', mm, x.ci, m0);
         }
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
           !(o && (o.nf || o.shd)) &&
@@ -2059,7 +2071,12 @@ const PLAY = {
             (G === 'short' ? 0.35 : G === 'long' ? 0.97 : G === 'accents' ? (e.ak ? 0.85 : 0.5) : 0.7) * (fx.gate || 1)
           );
       LN(t + (e.dt || 0) * d, arpPitch(e, ci, x.s, fx.dr), gl * d, 0, {
-        kind: 'arp',
+        /* the picked hook sound, like every other lead note: kind 'arp' used
+           to pin these notes to the fixed 'moroder' patch, so changing the
+           hook's sound changed nothing on an arp pattern (Wim, 2026-12-14).
+           nodbl keeps the layer partner off fast arps, as 'arp' did. */
+        kind: hookTone(),
+        nodbl: 1,
         cut: 0.4 + cut * 2.2 + (ac ? 0.5 : 0),
         /* v1.760 EXTRACT-ALL lane 5: in the records' 16th arps the odd 16ths sit 10-20 velocity
            points under the 8th grid (an accented 8th skeleton with quieter pickups), so the
@@ -2077,7 +2094,7 @@ const PLAY = {
       LN(t, m, e.len * d * 0.85, e.slide, { kind: hookTone() });
     } else if (e.c != null) {
       let m0 =
-          scStep(chordTone(ci, e.c, 50), e.sd) +
+          scStep(chordTone(e.anch ? homeCiIn(S.slots) : ci, e.c, 50), e.sd) +
           (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0),
         o = {
           kind: hookTone(),
@@ -2435,10 +2452,10 @@ function hookRole() {
 function bassPitchAt(e, bs, ci, nci, slot, nslot) {
   let m;
   /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
-  const push = e.nx || (bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l')),
-    cc = push ? nci : ci;
+  const push = !e.anch && (e.nx || (bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l'))),
+    cc = e.anch ? homeCiIn(S.slots) : push ? nci : ci;
   /* sequencer styles keep one fixed shape and move it with the chord root, like the classic Munich sequencer */
-  const shp = SEQ_BASS.includes(bassStyle()) ? S.slots[0] : cc;
+  const shp = e.anch ? homeCiIn(S.slots) : SEQ_BASS.includes(bassStyle()) ? S.slots[0] : cc;
   if (e.ap != null) {
     const c2 = push || bs >= 12 ? nci : ci;
     m = bassRoot(c2) + bassOff(e.ap, c2) + (e.dir || -1);
@@ -2463,7 +2480,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     }
   } else m = snap(bassRoot(cc) + e.off);
   /* v1.737 SLASH BASS: root notes sit on the slot's slash tone (3rd/5th/7th) instead */
-  if (bassFollows() && !VB && (e.tone === '0' || e.tone === 'o')) {
+  if (bassFollows() && !VB && !e.anch && (e.tone === '0' || e.tone === 'o')) {
     m += slashDelta(cc, push ? nslot : slot);
     /* v1.757 CONFLICTS 19: the slash tone is checked against the sounding chord and
        the scale (same exemptions as the strong-beat guard below); CF2_OLD keeps the
@@ -3101,6 +3118,7 @@ function hookSimple() {
 /* the pitch of one hook note, the way the hook's own player works it out (without its per-note touches).
    v1.737 FOLLOW wraps it, so the dealer (dealNotes) scores the hook as it will actually sound. */
 function hookPitchOf(e, ci, s) {
+  if (e.anch) return hookPitchRaw(e, homeCiIn(S.slots), s); /* ANCHOR: the pinned note holds its home pitch */
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));

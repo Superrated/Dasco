@@ -1572,6 +1572,37 @@ HOOK_LIB.push(
   {n:'SHADOW LINE',r:'LINE',d:'shadow line over bass',mode:'chord',shadow:'glow',ev:[]},
   {n:'BASS ANSWER HIGH',r:'CALL',d:'answer in bass rests',mode:'chord',shadow:'answer',ev:[]}
 );
+/* BREATHING HOOKS (2026-12-14, corpus: record hooks rest 32–78% of bars;
+   this library's melodies rested ~18% and never a whole bar — 5 of 77 dealt
+   cards rest a third of their bars). Eight MELODY cards written as phrase +
+   air: a sung phrase in bar 1, its answer in bar 3 (or a two-note answer in
+   bar 4), and whole bars of nothing between. The air is the hook. */
+HOOK_LIB.push(
+  { n: 'OPEN WINDOW', r: 'MELODY', d: 'one sung phrase, then air', mode: 'chord', bars: 4,
+    ev: [[0, 4, 2, 'a'], [4, 5, 1], [6, 6, 2], [10, 5, 1], [12, 4, 3], [32, 4, 2, 'a'], [36, 6, 1], [38, 7, 2], [42, 6, 1], [44, 5, 4]],
+    snd: ['minilead', 'vapluck', 'fmvibes'], echo: 0.25 },
+  { n: 'EASY DOES IT', r: 'MELODY', d: 'three notes and a long rest', mode: 'chord', bars: 4,
+    ev: [[0, 5, 3, 'a'], [6, 4, 2], [10, 2, 2], [52, 4, 1], [54, 5, 2]],
+    snd: ['vaspace', 'vawhistle', 'vasaw'], echo: 0.35 },
+  { n: 'HALF LIGHT', r: 'MELODY', d: 'same rhythm twice, one note changed', mode: 'chord', bars: 4,
+    ev: [[2, 4, 1], [4, 5, 2, 'a'], [8, 6, 1], [11, 5, 1], [12, 4, 2], [34, 4, 1], [36, 5, 2, 'a'], [40, 7, 1], [43, 6, 1], [44, 5, 2]],
+    snd: ['fmvibes', 'minilead', 'vapluck'], echo: 0.2 },
+  { n: 'SLOW SMILE', r: 'MELODY', d: 'long held notes over silence', mode: 'chord', bars: 4,
+    ev: [[0, 4, 6, 'a'], [8, 5, 4], [32, 6, 6, 'a'], [40, 4, 4]],
+    snd: ['vaspace', 'minilead', 'vawhistle'], echo: 0.3 },
+  { n: 'ONE LOOK', r: 'MELODY', d: 'one bar says it all', mode: 'chord', bars: 4,
+    ev: [[0, 5, 2, 'a'], [3, 6, 1], [6, 7, 2], [10, 6, 1], [12, 5, 3]],
+    snd: ['minilead', 'fmvibes', 'vapluck'], echo: 0.25 },
+  { n: 'QUIET FLOOR', r: 'MELODY', d: 'a low phrase, late and unhurried', mode: 'chord', bars: 4,
+    ev: [[8, 2, 2], [12, 4, 3, 'a'], [32, 4, 1], [35, 5, 1], [38, 6, 2], [44, 4, 4]],
+    snd: ['vapluck', 'vaspace', 'minilead'], echo: 0.3 },
+  { n: 'LATE SUMMER', r: 'MELODY', d: 'a call, a long gap, the answer', mode: 'chord', bars: 4,
+    ev: [[0, 6, 2, 'a'], [4, 5, 1], [7, 4, 2], [48, 4, 1], [52, 5, 2, 'a'], [56, 7, 3]],
+    snd: ['fmvibes', 'vaspace', 'vapluck'], echo: 0.35 },
+  { n: 'FIRST BREATH', r: 'MELODY', d: 'climbs in bar 1, settles in bar 3', mode: 'chord', bars: 4,
+    ev: [[0, 2, 1], [2, 4, 1], [4, 5, 2, 'a'], [8, 6, 2], [12, 7, 3], [32, 7, 2, 'a'], [36, 6, 1], [40, 5, 2], [44, 4, 3]],
+    snd: ['minilead', 'vapluck', 'vasaw'], echo: 0.2 }
+);
 /* v1.613 fix rewrite card format t/n to n/ev */
 HOOK_LIB.forEach(h => { if (h.t && Array.isArray(h.n)) { h.ev = h.n.map(e => e[3] ? [e[0], e[1], e[2], 'a'] : [e[0], e[1], e[2]]); h.n = h.t; delete h.t; if (typeof h.snd === 'string') h.snd = [h.snd]; h.d = h.d || 'rewrite'; } });
 /* v1.614 keep only 4-star new bass hooks */
@@ -1579,3 +1610,15 @@ HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/BASS STAIRS|BASS M
 HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/^(BASS SHADOW|WARM RIFF|HIGH SHADOW)$/.test(h.n || '')));
 HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER|SUNDAY BEST|STARLIGHT|ONE-TWO|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE|PUSHED HITS|FUNK RIFF|BASS ANSWER|SPACE LEAD|HEY CALL|DISCO HOOK|PUSH STAB|BLEEP PAIRS|AFTER THE BEAT|THREE-NOTE|MONTUNO|ONE NOTE GALLOP|MOTIF ONE|UPSTAIRS/.test(h.n || '')));
 HOOK_LIB.forEach(H => (H.tags = HOOK_TAGS[H.n] || []));
+/* HOOK STAY (2026-12-14, Wim's ear + the stay/follow corpus cuts): a RIFF card
+   is a riff — it stays in the home key while the chords move under it, so its
+   library entry carries stay: 1. Flip a single card here after an ear round
+   rather than editing its entry. Dealt specs bake the flag (f.stay), so a
+   saved groove keeps the sound it was saved with. */
+for (const H of HOOK_LIB) if (H.r === 'RIFF') H.stay = 1;
+/* HOOK RESHAPE (2026-12-14, same corpus cuts): MELODY and LINE cards carry
+   reshape: 1 — dealt specs bake f.reshape, and such a hook keeps its written
+   shape over each chord, re-voicing only the notes that fall outside the
+   sounding chord's scale (followPitch 'reshape'). Flip a single card here
+   after an ear round, same as stay. */
+for (const H of HOOK_LIB) if (H.r === 'MELODY' || H.r === 'LINE') H.reshape = 1;

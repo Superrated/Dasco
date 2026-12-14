@@ -138,7 +138,7 @@ function knobsFor(p) {
   };
   const len = () =>
     add(
-      'LENGTH',
+      'NOTES',
       () => (kn(p, 'len', 1) - 0.3) / 1.3,
       v => setKn(p, 'len', 0.3 + v * 1.3),
       v => (v < 0.3 ? 'short' : v < 0.6 ? 'as made' : 'long')
@@ -168,13 +168,20 @@ function knobsFor(p) {
   const filt = () =>
     add(
       'FILTER',
-      () => toV(lpfHz(p)),
+      () => toV(lpfEff(p)),
       v => {
-        S.lpf[p] = toHz(v);
+        /* the knob sets the cutoff you actually hear (Wim, 2026-12-14: the
+           filter did not close enough). lpfEff multiplies the stored Hz by
+           the sound's own openness (LPMUL, up to 5.5x for the brightest
+           patches) and the pack air, so storing the raw target left bright
+           sounds unable to close: 300 Hz stored was ~1.6 kHz heard while
+           the word under the knob said dark. Store target / multiplier. */
+        const mul = ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p);
+        S.lpf[p] = Math.max(40, Math.round(toHz(v) / Math.max(0.2, mul)));
         if (ctx) setLPF(p);
       },
       () => {
-        const v = toV(lpfHz(p));
+        const v = toV(lpfEff(p));
         return v < 0.2 ? 'dark' : v < 0.45 ? 'warm' : v < 0.7 ? 'bright' : 'open';
       }
     );
@@ -816,6 +823,58 @@ function knobDefs(p) {
   return (_knobDefs[ck] = out);
 }
 /* does any knob on this page currently sit off its as-made value? (the tab dot) */
+/* the bubble reports the page's state when you land on it (Wim's tweak
+   review: the loudest element on the page was the only one saying nothing
+   about it). One plain sentence, only when there is state worth naming. */
+function tweakStateLine(p) {
+  if (!PL.includes(p)) return '';
+  try {
+    const bits = [];
+    if (p === 'lead' || p === 'hstr') {
+      const fm = followMode(p);
+      if (fm)
+        bits.push(
+          'FOLLOW ' +
+            FOLLOW_N[fm] +
+            (followModeSet(p) ? ' — your setting' : ' — this card’s way')
+        );
+    }
+    if (p === 'bass' && !bassFollows()) bits.push('the bass holds the root, not the chords');
+    if (kn(p, 'oct', 0)) bits.push('OCTAVE ' + (kn(p, 'oct', 0) > 0 ? 'UP' : 'DOWN'));
+    const lp = kn(p, 'loop', 32);
+    if (lp === 33) bits.push('REPEATS 2 BARS');
+    else if (lp !== 32) bits.push('REPEATS ' + ({ 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' }[lp] || 'SHORTER'));
+    if (partTweaked(p)) bits.push('you have tweaks on this one — the gold dots');
+    return bits.length ? 'Where this stands: ' + bits.join(' · ') + '.' : '';
+  } catch (e) {
+    quiet(e);
+    return '';
+  }
+}
+/* has the player changed this part from its card? (any knob page, a FOLLOW
+   setting, a shorter REPEATS loop, a NOTES length, an old FIT) — drives the
+   gold dot on the dealt card and the layer tile, so work stays visible
+   outside the tweak page */
+function partTweaked(p) {
+  try {
+    if (KPAGED(p)) {
+      const defs = knobDefs(p);
+      if (['notes', 'sound', 'mix', 'move'].some(pg => pageHasDiff(p, pg, defs))) return true;
+    }
+    const sp = (S.players[p] && S.players[p].spec) || {};
+    return (
+      !!followModeSet(p) ||
+      kn(p, 'loop', 32) !== 32 ||
+      kn(p, 'len', 1) !== 1 ||
+      kn(p, 'oct', 0) !== 0 ||
+      !!sp.fitAmt ||
+      !!((S.players[p] || {}).mor)
+    );
+  } catch (e) {
+    quiet(e);
+    return false;
+  }
+}
 function pageHasDiff(p, pg, defs) {
   const d = defs[pg];
   if (!d) return false;
@@ -829,6 +888,15 @@ function pageHasDiff(p, pg, defs) {
   } finally {
     S.kPg = save;
   }
+}
+/* the tweak header's small line: card title · sound — except when the title
+   already ends with the sound's name (the keys cards do: 'KEEP · SQUELCH
+   STAB'), where saying it twice read as a bug */
+function headSoundLine(p, cur) {
+  const sn = sndName(p),
+    tt = cur ? cur.title : '';
+  if (tt && sn && tt.split(' · ').includes(sn)) return tt;
+  return (tt ? tt + ' · ' : '') + sn;
 }
 function drawKnobs(p) {
   try {
@@ -845,12 +913,14 @@ function drawKnobs(p) {
     kt = el('div', 'kt'),
     chips = el('div', 'kchips');
   head.append(kt);
+  /* part pages carry no TWEAK THIS title (Wim's tweak review): the layer chip
+     above already names the page, and the roll — flex:1 on these pages —
+     takes the freed height. The settings pages keep their title. */
+  if (p === 'key' || p === 'feel' || p === 'sample')
+    kt.append(
+      el('b', '', p === 'key' ? 'GROOVE SETTINGS' : p === 'feel' ? 'THE FEEL' : 'SAMPLE IT')
+    );
   kt.append(
-    el(
-      'b',
-      '',
-      p === 'key' ? 'GROOVE SETTINGS' : p === 'feel' ? 'THE FEEL' : p === 'sample' ? 'SAMPLE IT' : 'TWEAK THIS'
-    ),
     el(
       'small',
       '',
@@ -868,7 +938,7 @@ function drawKnobs(p) {
             ? nn(S.key) + ' ' + SCALES[S.scale].n + ' · tempo, swing, pump and tape'
             : p === 'hstr' && strStyleNow()
               ? STR_NAMES[strStyleNow()].toUpperCase() + ' · ' + sndName(p)
-              : (cur ? cur.title + ' · ' : '') + sndName(p)
+              : headSoundLine(p, cur)
     )
   );
   if (p === 'sample' && SMP && SMP.credit) {
@@ -886,6 +956,9 @@ function drawKnobs(p) {
     tools.append(
       kchip('act', '', '↻ RE-ROLL', () => {
         ensureAudio();
+        /* a re-roll that changes nothing should say so — silence reads as a
+           broken button (the same lesson as FOLLOW on a vamp) */
+        const before = JSON.stringify((S.players[p] && S.players[p].pat) || null);
         if (p === 'hstr') {
           const P = S.players.hstr;
           pushHist('hstr');
@@ -895,11 +968,10 @@ function drawKnobs(p) {
           regenKeep('hstr');
           saveSoon();
           drawRoll();
-          sgtTip('reroll', p);
-        } else {
-          reRoll(p);
-          sgtTip('reroll', p);
-        }
+        } else reRoll(p);
+        if (JSON.stringify((S.players[p] && S.players[p].pat) || null) === before)
+          sgtSay('Same take — this card has one shape.');
+        else sgtTip('reroll', p);
       })
     );
   }
@@ -980,7 +1052,7 @@ function drawKnobs(p) {
       };
     const lb2 = kchip(
       'cyc',
-      '↔ LENGTH',
+      '↔ NOTES',
       LV[ix()][0],
       () => {
         const n = (ix() + 1) % LV.length;
@@ -1019,9 +1091,40 @@ function drawKnobs(p) {
     tools.append(ab);
   }
   if (p === 'lead') tools.append(followChip('lead', 'the hook'));
+  if (p === 'lead') {
+    /* OCTAVE chip (Wim, 2026-12-14): the hook's register was baked into the
+       card — bass and keys have a register knob, the hook had none (an arp
+       hook has an OCTAVE dial on MIX; this chip is the same store, on the
+       chip row, for every hook). DOWN / AS MADE / UP, playback-side only. */
+    const OV = [-1, 0, 1],
+      ON = { '-1': 'DOWN', 0: 'AS MADE', 1: 'UP' };
+    const ob = kchip(
+      'cyc',
+      'OCTAVE',
+      ON[kn('lead', 'oct', 0)],
+      () => {
+        pushHist('lead');
+        const nx = OV[(OV.indexOf(kn('lead', 'oct', 0)) + 1) % OV.length];
+        setKn('lead', 'oct', nx);
+        dropCache('lead');
+        kset(ob, ON[nx], nx !== 0);
+        sgtSay(
+          nx === 1
+            ? 'The hook, an octave up — brighter and lighter.'
+            : nx === -1
+              ? 'The hook, an octave down — mind it does not crowd the chords.'
+              : 'The hook at its own height again.'
+        );
+        saveSoon();
+        drawRoll();
+      },
+      kn('lead', 'oct', 0) !== 0
+    );
+    tools.append(ob);
+  }
   if (p === 'bass' || p === 'lead') {
-    const LN = [32, 16, 8, 4],
-      NM = { 32: 'ALL BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
+    const LN = [32, 33, 16, 8, 4],
+      NM = { 32: 'ALL BARS', 33: '2 BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
     const lb = kchip(
       'cyc',
       'REPEATS',
@@ -1036,9 +1139,11 @@ function drawKnobs(p) {
         sgtSay(
           nx === 32
             ? 'Full line again.'
-            : nx === 4
-              ? 'One beat, round and round. Hypnotic!'
-              : 'Shorter loop. Tighter groove.'
+            : nx === 33
+              ? 'The first two bars, round and round.'
+              : nx === 4
+                ? 'One beat, round and round. Hypnotic!'
+                : 'Shorter loop. Tighter groove.'
         );
         saveSoon();
       },
@@ -1426,6 +1531,14 @@ function drawKnobs(p) {
     });
     tools.append(eb);
   }
+  /* actions first, settings after (Wim, 2026-12-14: a dozen chips in one
+     undifferentiated block is a bit much) — tap-to-do chips keep their tall
+     buttons; the cyc setting chips cluster into slim one-line rows (the
+     .kcyc rule in style.css) and the roll gets the height back */
+  if (band)
+    [...tools.children].forEach(c => {
+      if (c.classList.contains('kcyc')) tools.append(c);
+    });
   if (band) tools.classList.add('kc' + Math.min(3, tools.children.length));
   /* v0.220: FEEL presets (ms: minus = ahead of the beat, plus = laid back) */
   if (p === 'feel') {
@@ -1618,52 +1731,23 @@ function drawKnobs(p) {
      The buttons themselves move into the sheet, so they work exactly as before */
   /* v1.208 the chords too (they had 8 buttons in 3 rows and the smallest note view): SLIDE-INS, VOICING and ENDINGS go under ⋯ MORE */
   /* v1.311 the bass as well: HUM IT joined, so REPEATS and ANSWERS HOOK moved under ⋯ MORE */
-  const MORE_KEEP = {
-      lead: /RE-ROLL|NEW NOTES|HUM IT|LENGTH|FLOURISH|FOLLOW/,
-      keys: /RE-ROLL|LENGTH|CHANGES|RHYTHM|SLIDE-INS|COLOUR/,
-      bass: /RE-ROLL|HUM IT|LENGTH|FLOURISH|FOLLOWS/
-    },
-    MORE_NAME = { lead: 'HOOK', keys: 'CHORDS', bass: 'BASS' };
-  if (MORE_KEEP[p]) {
-    const KEEP = MORE_KEEP[p],
-      more = [...chips.children].filter(c => !KEEP.test(c.textContent));
-    if (more.length > 1) {
-      more.forEach(c => c.remove());
-      /* v1.3 a dot on MORE when something inside it is switched on */
-      const anyOn = more.some(c => c.classList.contains('on'));
-      chips.append(
-        kchip('menu', '', '⋯ MORE', () =>
-          sheet(b => {
-            const g = el('div', 'kchips kmore');
-            more.forEach(c => g.append(c));
-            b.append(
-              el('h2', '', MORE_NAME[p] + ' · MORE'),
-              el('p', 'minehint', 'The value sits under the name. Tap to change it.'),
-              g,
-              row(
-                btn(
-                  'DONE',
-                  () => {
-                    closeSheet();
-                    drawKnobs(p);
-                  },
-                  'gold'
-                )
-              )
-            );
-          })
-        )
-      );
-      if (anyOn) chips.lastChild.classList.add('kmoreon');
-    }
-  }
+  /* every chip in sight (Wim, 2026-12-14): the \u22ef MORE overflow is gone \u2014
+     what was behind it (OCTAVE, REPEATS, ANSWER \u2026) sits on the page like
+     everything else, and the roll flexes around the extra row. */
   const tabBtns = {};
   if (KPAGED(p)) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';
     [
-      ['notes', 'NOTES'],
-      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SOUND']] : []),
+      /* the first page is PLAY, not NOTES (Wim, 2026-12-14): it holds how the
+         part plays (BUSY, PUSH) plus the FILTER and LEVEL he wants always at
+         hand — and NOTES belongs to the note-length chip alone now. The
+         internal key stays 'notes' so saved page choices survive. */
+      ['notes', 'PLAY'],
+      /* the tab is SHAPE, not SOUND (Wim, 2026-12-14): SOUND ▾ above already
+         picks the instrument — this page shapes it. One word, one job.
+         (TONE was taken: a MIX knob on keys/strings wears it.) */
+      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SHAPE']] : []),
       ...(p === 'keys' && keysMoves() ? [['move', 'MOVE']] : []),
       ['mix', 'MIX']
     ].forEach(([k, l]) => {
@@ -1754,6 +1838,12 @@ function drawKnobs(p) {
   box.append(grid);
   for (const [k, b] of Object.entries(tabBtns))
     b.querySelector('.tdot').style.display = pageHasDiff(p, k, defs) ? '' : 'none';
+  /* the dots were never explained anywhere — say it once, the first time a
+     changed page is on screen */
+  if (!S.__dotTold && KPAGED(p) && Object.keys(tabBtns).some(k => pageHasDiff(p, k, defs))) {
+    S.__dotTold = 1;
+    toast('A gold dot means you changed it from the card. Double-tap a knob to put it back.');
+  }
 }
 /* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
 function kchip(kind, cap, val, fn, on) {
@@ -1768,7 +1858,12 @@ function kchip(kind, cap, val, fn, on) {
    Sgt. Groove says what changed so you hear the difference while it plays */
 function followChip(p, who) {
   const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
-    label = () => (FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS WRITTEN'),
+    /* the chip shows whose choice the mode is (Wim's tweak review): a mode the
+       CARD brings (a riff's HOME, a melody's RESHAPE) reads plain + '· CARD';
+       gold is reserved for a setting the player made */
+    fromCard = () => !!followMode(p) && !followModeSet(p),
+    label = () =>
+      (FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS WRITTEN') + (fromCard() ? ' · CARD' : ''),
     b = kchip(
       'cyc',
       'FOLLOW',
@@ -1779,7 +1874,7 @@ function followChip(p, who) {
         S.follow = S.follow || {};
         if (mode) S.follow[p] = mode;
         else delete S.follow[p];
-        kset(b, label(), n > 0);
+        kset(b, label(), !!followModeSet(p));
         sgtSay(
           mode
             ? 'FOLLOW ' + FOLLOW_N[mode] + ': ' + who + ' ' + FOLLOW_SAY[mode]
@@ -1789,8 +1884,9 @@ function followChip(p, who) {
         saveSoon();
         drawRoll();
       },
-      cur() > 0
+      !!followModeSet(p)
     );
+  /* hold-to-preview removed (Wim, 2026-12-14): no hold gestures. */
   return b;
 }
 function sgtTip(kind, p, x) {

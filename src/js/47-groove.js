@@ -106,7 +106,15 @@ function patFor(p, which) {
   if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
-  if (LP < 32) {
+  if (LP === 33) {
+    /* REPEATS 2 BARS: the first two bars tile over the whole pattern (the
+       knob value 33 keeps 32 meaning ALL BARS, as every saved groove has it) */
+    const b0 = base.slice(0, 32);
+    base = Array.from({ length: Math.max(64, base.length) }, (_, s) => {
+      const x = b0[s % 32];
+      return x && x.len ? { ...x, len: Math.min(x.len, 32 - (s % 32)) } : x;
+    });
+  } else if (LP < 32) {
     const b0 = base.slice(0, 32);
     base = b0.map((e, s) => {
       const x = b0[s % LP];
@@ -393,7 +401,7 @@ function bassCard(g, used) {
     rs: rint(),
     dens: 0.45,
     snd,
-    f: { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } },
+    f: { kind: 'riff', hook: h, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { echo: H.echo ?? 0.2 } },
     title: H.n,
     tags: H.tags || [],
     sub: (H.r || 'riff').toLowerCase() + ' · ' + H.d + ' · ' + (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1]
@@ -539,8 +547,8 @@ function dealNotes(p, pat, cand) {
           }
         } else if (p === 'bass') {
           const nci = slots[(Math.floor(s / 16) + 1) % slots.length] ?? ci,
-            push = e.nx || (s % 16 === 15 && ['0', 'o', 'l'].includes(e.tone)),
-            cc = push ? nci : ci;
+            push = !e.anch && (e.nx || (s % 16 === 15 && ['0', 'o', 'l'].includes(e.tone))),
+            cc = e.anch ? homeCiIn(slots) : push ? nci : ci;
           let m;
           if (e.ap != null)
             m =
@@ -551,7 +559,7 @@ function dealNotes(p, pat, cand) {
           else if (e.lnTo != null) m = bassRoot(ci) - 1;
           else if (e.tone != null) m = bassDn(e, bassRoot(cc) + bassOff(e.tone, cc));
           else m = bassRoot(cc) + (e.off || 0);
-          if (e.tone === '0' || e.tone === 'o')
+          if (!e.anch && (e.tone === '0' || e.tone === 'o'))
             m += slashDelta(cc, slotIx(Math.floor(s / 16) + (push ? 1 : 0), s % 16));
           n = [m + 12 * kn('bass', 'oct', 0)];
         }

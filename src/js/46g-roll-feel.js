@@ -45,7 +45,7 @@ function rollNotes(p, src) {
     const c = ci(s),
       L0 = out.length;
     if (p === 'bass') {
-      const b = !bassFollows() ? S.slots[0] : c,
+      const b = e.anch ? homeCiIn(S.slots) : !bassFollows() ? S.slots[0] : c,
         m =
           e.ap != null
             ? (() => {
@@ -64,7 +64,7 @@ function rollNotes(p, src) {
         len: e.len || 1,
         m:
           m +
-          (bassFollows() && (e.tone === '0' || e.tone === 'o') ? slashDelta(b, slotIx(s >> 4, s % 16)) : 0) +
+          (bassFollows() && !e.anch && (e.tone === '0' || e.tone === 'o') ? slashDelta(b, slotIx(s >> 4, s % 16)) : 0) +
           12 * kn('bass', 'oct', 0),
         v: e.ghost ? 0.4 : 1
       });
@@ -77,12 +77,31 @@ function rollNotes(p, src) {
             : e.mo != null
               ? snap(pcNear((S.key + CH[c].off) % 12, 60) + e.mo)
               : leadPitch(e);
+      const fm = followPitch(
+        'lead',
+        m,
+        c,
+        /* RESHAPE reads the exact home pitch as its base, like hookPitchOf */
+        followMode('lead') === 'reshape'
+          ? e.c != null
+            ? chordTone(S.slots[0], e.c, 55)
+            : e.arp != null
+              ? arpPitch(e, S.slots[0], s)
+              : e.mo != null
+                ? snap(pcNear((S.key + CH[S.slots[0]].off) % 12, 60) + e.mo)
+                : m
+          : e.c != null || e.mo != null
+            ? m - (CH[c].off - CH[S.slots[0]].off)
+            : m
+      );
       out.push({
         s,
         len: e.len || 1,
-        m:
-          followPitch('lead', m, c, e.c != null || e.mo != null ? m - (CH[c].off - CH[S.slots[0]].off) : m) +
-          12 * kn('lead', 'oct', 0),
+        /* mv: FOLLOW moves this note away from the written pitch — the roll
+           paints those cream, so the chip's effect is visible (on a vamp
+           nothing moves, and the roll says that too) */
+        mv: followMode('lead') && fm !== m ? 1 : 0,
+        m: fm + 12 * kn('lead', 'oct', 0),
         v: 1
       });
     } else if (p === 'keys')
@@ -249,10 +268,25 @@ function drawRoll() {
           mine = null;
         }
       }
+      if (p === 'lead' && followMode('lead')) {
+        /* on a dark pill (the keys chord-name treatment) so high notes
+           running under the legend stay readable */
+        const lt = N.some(n => n.mv)
+          ? '◆ CREAM NOTES ARE MOVED BY FOLLOW'
+          : 'FOLLOW ON · NO NOTE MOVES OVER THESE CHORDS';
+        g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
+        g.textAlign = 'left';
+        g.textBaseline = 'top';
+        g.fillStyle = 'rgba(29,20,24,.75)';
+        g.fillRect(L + 1 * d, 2 * d, g.measureText(lt).width + 6 * d, 13 * d);
+        g.fillStyle = '#f3e6d0';
+        g.fillText(lt, L + 4 * d, 3 * d);
+        g.textBaseline = 'middle';
+      }
       N.forEach(n => {
         const add = mine && !mine.has(n.s + ':' + n.m);
-        g.globalAlpha = mine ? (add ? 1 : 0.6) : 0.4 + 0.6 * n.v;
-        g.fillStyle = add ? '#e9b949' : col;
+        g.globalAlpha = mine ? (add ? 1 : 0.6) : n.mv ? 1 : 0.4 + 0.6 * n.v;
+        g.fillStyle = add ? '#e9b949' : n.mv ? '#f3e6d0' : col;
         g.fillRect(X(n.s) + d, Y(n.m) + 0.5, Math.max(sw * n.len - 2 * d, 2 * d), Math.max(rh - 1, 2 * d));
         if (n.lock) {
           g.globalAlpha = 1;
@@ -282,18 +316,9 @@ function drawRoll() {
     g.fillStyle = '#f3e6d0';
     g.fillRect(X(S.ui.s % 64), 0, Math.max(2, 1.5 * d), H);
   }
-  /* v1.303 the roll is the way in to editing: a small label says so */
-  if (MINE_W[p]) {
-    g.font = 600 * 1 + ' ' + 10 * d + 'px system-ui, sans-serif';
-    g.textBaseline = 'bottom';
-    const t = '✏ TAP A NOTE TO EDIT',
-      w = g.measureText(t).width;
-    g.fillStyle = 'rgba(29,20,24,.8)';
-    g.fillRect(W - w - 10 * d, H - 16 * d, w + 8 * d, 14 * d);
-    g.fillStyle = '#f3e6d0';
-    g.fillText(t, W - w - 6 * d, H - 3 * d);
-    g.textBaseline = 'middle';
-  }
+  /* the v1.303 'TAP A NOTE TO EDIT' label is gone (Wim, 2026-12-14: the
+     text did not fit the roll, and it promised piano-roll editing the app
+     does not do — tapping a note still jumps to that step in the writer) */
 }
 
 /* the pocket: one beat, zoomed in. Each part sits early or late by its FEEL offset; the haze shows the HUMAN looseness */

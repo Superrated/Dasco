@@ -2493,7 +2493,7 @@ const HELP = [
   [
     'TWEAK A PART',
     'Buttons on top, knobs below.',
-    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ LENGTH makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. MINE › WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
+    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ NOTES makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. MINE › WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
   ],
   [
     'VOCALS',

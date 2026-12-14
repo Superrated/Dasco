@@ -1373,6 +1373,15 @@ input[type='range'] {
   overflow-x: auto;
   scrollbar-width: none;
   flex: none;
+  /* faded edges: a chip cut by the strip's edge reads as scrollable,
+     not as a broken word */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+/* the keys chord strip is a picker row, not a control row: keep it slim so
+   the roll below stays as tall as the other parts' rolls */
+.kchips.srow button {
+  min-height: 30px;
 }
 #wsteps::-webkit-scrollbar {
   display: none;
@@ -1386,6 +1395,27 @@ input[type='range'] {
   background: var(--panel);
   color: var(--dim);
   border: 1px solid var(--line);
+}
+/* the step strip wears faces now: picture over a small word */
+#wsteps button.wstep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 46px;
+  padding: 3px 8px 2px;
+  border-radius: 12px;
+}
+#wsteps .wstep .bandface.ltface {
+  width: 26px;
+  height: 26px;
+}
+#wsteps .wstep .wslab {
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 #wsteps button.done {
   color: var(--ink);
@@ -4860,11 +4890,12 @@ details.adv summary {
 }
 #wknobs .ktools .kcyc {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 5px;
   line-height: 1.1;
+  min-height: 34px;
 }
 #wknobs .ktools .kcyc small {
   font-size: var(--t-xs);
@@ -5072,6 +5103,20 @@ details.adv summary {
   font-size: 12px;
   font-weight: 700;
   color: var(--c);
+}
+.ltile .ltweakdot {
+  position: absolute;
+  bottom: 4px;
+  right: 9px;
+  font-size: 10px;
+  color: var(--gold);
+}
+.wcard .wtweakdot {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 10px;
+  color: var(--gold);
 }
 .bandface.ltface {
   width: 52px;
@@ -8872,6 +8917,7 @@ header #modes button.on {
 }
 /* FIT / LOOP say what a tap does, before the tap */
 #wtools #wfit,
+#wtools #wedit,
 #wtools #wloop {
   display: flex;
   flex-direction: column;
@@ -8880,13 +8926,13 @@ header #modes button.on {
   gap: 1px;
   padding: 4px 2px;
 }
-#wtools #wfit b,
+#wtools #wedit b,
 #wtools #wloop b {
   font-size: var(--t-s);
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
-#wtools #wfit small,
+#wtools #wedit small,
 #wtools #wloop small {
   font-size: 9.5px;
   line-height: 1.15;
@@ -9071,7 +9117,7 @@ header #modes button.on {
     line-height: 1.15;
   }
 }
-#wtools #wfit small,
+#wtools #wedit small,
 #wtools #wloop small {
   font-size: 9px;
 }
@@ -10136,3 +10182,62 @@ header #bMenu {
 .stage.still .stm, .stage.still .stmf { animation: none; }
 .stage.enter .stm { opacity: 0; }
 .stage.enter.in .stm { opacity: 1; transition: opacity 0.35s ease; }
+/* a button whose label must never break mid-word (FIX NOTES at 360px):
+   nowrap alone overflows its equal flex share, so in the writer's tools
+   row it takes a double share and the word fits whole */
+button.nowrap {
+  white-space: nowrap;
+}
+#box .frow button.nowrap {
+  flex: 1.8 1 0%;
+}
+
+/* the MINE sheet's part-jump row: faces only, current part ringed in gold */
+.minejump {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 2px 0 6px;
+}
+.minejump .jface {
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  line-height: 0;
+  min-height: 0;
+}
+.minejump .jface.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.minejump .jface .bandface.ltface {
+  width: 30px;
+  height: 30px;
+}
+
+/* ===== editor v2: the keypad (56b) ===== */
+.kppic { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--line, #4a3540); }
+.kpread { text-align: center; margin: 6px 0 2px; }
+.kpsnd { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0; }
+.kpsnd b { font-size: 16px; letter-spacing: .04em; }
+.kpnav { min-width: 52px; min-height: 34px; font-size: 20px; }
+.kpjobs { margin: 4px 0; }
+.kpkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.kpkey { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 64px; border-radius: 12px; background: var(--panel, #33222b); border: 1px solid var(--line, #4a3540); color: var(--ink, #f3e6d0); cursor: pointer; }
+.kpkey b { font-size: 23px; line-height: 1; }
+.kpkey small { font-size: 11px; opacity: .72; letter-spacing: .06em; }
+.kpkey.ct b { color: var(--gold, #e9b949); }
+.kpkey.ct { border-color: rgba(233, 185, 73, .55); }
+.kpkey.loud { background: #57402a; }
+.kpkey:active { background: #46303c; }
+.kpslim { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.kpslim .kpkey { min-height: 34px; flex-direction: row; gap: 8px; }
+.kpslim .kpkey b { font-size: 16px; }
+.kpacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.kpact { min-height: 48px; border-radius: 12px; font-weight: 700; letter-spacing: .03em; }
+
+.kpdrum { grid-template-columns: repeat(3, 1fr); }
+.kpdrum .kpkey { min-height: 64px; }
+
+.bandface.pxface img { width: 100%; height: 100%; }

@@ -308,9 +308,11 @@ function fitToBassPat(base, amount) {
     if (at) notes = at;
   }
   /* a deliberate FOLLOW OFF/HOME is the user's call: FIT then touches only
-     rhythm, density and register, never pitch */
-  const pitchOff = typeof followMode === 'function' && ['off', 'home'].includes(followMode('lead')),
-    fMode = typeof followMode === 'function' ? followMode('lead') : null;
+     rhythm, density and register, never pitch. FIT reads the EXPLICIT setting
+     (followModeSet): a RIFF card's stay-by-default is a playback behaviour,
+     so FIT still prepares the card exactly as it did before HOOK STAY. */
+  const pitchOff = ['off', 'home'].includes(followModeSet('lead')),
+    fMode = followModeSet('lead');
   for (const n of pitchOff ? [] : notes) {
     const ci = hookCi(Math.floor(n.s / 16)),
       { chord, scale } = hookChordPcs(ci),
@@ -393,66 +395,8 @@ function fitToBassPat(base, amount) {
   }
   return out;
 }
-function fitCycle() {
-  ensureAudio();
-  const P = S.players.lead;
-  if (!P || !P.pat || P.mute) {
-    sgtSay('Pick a hook first, then FIT tidies it around the bassline.');
-    return;
-  }
-  P.spec = P.spec || {};
-  const cur = P.spec.fitAmt || 0,
-    next = (cur + 1) % 3;
-  if (!next) {
-    if (P.spec.fitBase) {
-      P.pat = hookPat64(P.spec.fitBase);
-      /* v1.751 ENGINE CONFLICTS 6: groove B gets its own base back — FIT used to overwrite
-         patB with the fitted A pattern, silently replacing groove B for the hook */
-      P.patB = P.spec.fitBaseB || P.pat;
-      P.kept = !!P.spec.fitKept;
-    }
-    delete P.spec.fitAmt;
-    delete P.spec.fitBase;
-    delete P.spec.fitBaseB;
-    delete P.spec.fitKept;
-    sgtSay('FIT off. Your hook as written.');
-  } else {
-    const pat = fitToBassPat(P.spec.fitBase || P.pat, next);
-    if (!pat) {
-      sgtSay('This hook has no notes to fit. Pick a written hook first.');
-      return;
-    }
-    if (!P.spec.fitBase) {
-      pushHist('lead');
-      P.spec.fitBase = hookPat64(P.pat);
-      P.spec.fitBaseB = P.patB ? hookPat64(P.patB) : null;
-      P.spec.fitKept = !!P.kept;
-    }
-    P.pat = pat;
-    /* groove B is fitted from its own base, never replaced by fitted A */
-    if (P.spec.fitBaseB) {
-      const patB = fitToBassPat(P.spec.fitBaseB, next);
-      if (patB) P.patB = patB;
-    }
-    P.kept = true;
-    P.spec.fitAmt = next;
-    sgtSay(
-      next === 1
-        ? 'FIT GENTLE: your hook, locked to the bassline. Tap again for TIGHT, UNDO brings it back.'
-        : 'FIT TIGHT: sparser, higher, a bar of air. Your notes, tailored. Tap again for OFF.'
-    );
-  }
-  dropCache('lead');
-  dirty();
-  saveSoon();
-  if (!S.playing) start();
-  refreshWalk();
-  try {
-    drawRoll();
-  } catch (e) {
-    quiet(e);
-  }
-}
+/* FIT button removed (Wim, 2026-12-14) — fitCycle went with it. fitToBassPat
+   above stays: the TODAY auditions still run it. */
 /* GROWN: motif / rest-or-sparse / motif / bar-4 answer, onsets from bass accents,
    chord tones strong, chord-scale passing weak, corpus contour with spice
    (inner-16th pushes and leaps, grid near 84% not 100%). */

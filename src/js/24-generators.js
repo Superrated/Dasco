@@ -396,6 +396,7 @@ const GEN = {
         const e = { c: i, len: len || 1 };
         if (sd) e.sd = sd;
         if (fl && fl.includes('a')) e.acc = 1;
+        if (fl && fl.includes('k')) e.anch = 1;
         if (fl && fl.includes('s')) e.slide = 1;
         p[s] = e;
       });
@@ -416,6 +417,7 @@ const GEN = {
         if (H.nf) e.nf = 1;
         if (H.osw) e.fix = 1;
         if (fl && fl.includes('r')) e.r = 1;
+        if (fl && fl.includes('k')) e.anch = 1;
         if (fl && fl.includes('g')) e.g = 1;
         if (fl && fl.includes('s')) e.slide = 1;
         if (fl && fl.includes('a')) e.acc = 1;
@@ -707,6 +709,7 @@ function parseBass(line, d, ceil) {
       e.v = 1;
     }
     if (f.includes('n')) e.nx = 1;
+    if (f.includes('a')) e.anch = 1; /* ANCHOR (editor v2): this note holds its home pitch while the chords move */
     if (f.includes('d')) e.dn = 1; /* v1.812 CLOSE BASS: this note an octave down (a fifth or seventh BELOW the root) */
     const dg = /[1-9]/.exec(f);
     if (dg) e.v = +dg[0] / 9;

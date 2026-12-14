@@ -485,13 +485,13 @@ async def mine_one_way_on_every_layer(b, url):
  B('DONE').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');if(out.nameAsked1){B('SAVE').click();await w(80)}
  mineSheet('hstr','write');await w(60);B('DONE').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
  // drums: tap selects, again deletes; LOUD; TO ALL all lanes; undo across lanes
- goStep(WALK.indexOf('drums'));mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('DISCO').click();await w(80);stop();const D=MINE_W.drums.get();const k0=D.rows.k.length;
+ S.kpGrid=0;goStep(WALK.indexOf('drums'));S.kpGrid=1;mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('DISCO').click();await w(80);stop();const D=MINE_W.drums.get();const k0=D.rows.k.length;
  document.querySelector('.mtile.on').click();await w(60);stop();out.drum={afterTap1:D.rows.k.length===k0,sel:S.mineStep};B('🔊').click();await w(60);stop();out.drum.loud=MINE_W.drums.get().rows.k[0][1];
  document.querySelector('.mtile.sel').click();await w(60);stop();out.drum.afterTap2=MINE_W.drums.get().rows.k.length;
  B('COPY TO ALL').click();await w(60);stop();const D2=MINE_W.drums.get();out.drum.toAll={k:D2.rows.k.length,sn:(D2.rows.sn||[]).length,oh:(D2.rows.oh||[]).length};
  B('SNARE').click();await w(60);B('UNDO').click();await w(60);stop();out.drum.undoAcross=(MINE_W.drums.get().rows.sn||[]).length;closeSheet();await w(50);out.drum.kept=(MINE2.drums||[]).map(o=>[o.n,mineNotes(o)]);
  // bass copy keeps loudness
- goStep(WALK.indexOf('bass'));mineSheet('bass','write');await w(60);B('START EMPTY').click();await w(100);stop();const Bs=MINE_W.bass.get();Bs.ev=[[0,1,1,,,3],[4,5,2,,,0]];MINE_W.bass.store();mineSheet('bass','write');await w(60);B('COPY TO ALL').click();await w(60);stop();out.copyVel=MINE_W.bass.get().ev.map(e=>e[5]??null);closeSheet();
+ goStep(WALK.indexOf('bass'));S.kpGrid=1;mineSheet('bass','write');await w(60);B('START EMPTY').click();await w(100);stop();const Bs=MINE_W.bass.get();Bs.ev=[[0,1,1,,,3],[4,5,2,,,0]];MINE_W.bass.store();mineSheet('bass','write');await w(60);B('COPY TO ALL').click();await w(60);stop();out.copyVel=MINE_W.bass.get().ev.map(e=>e[5]??null);S.kpGrid=0;closeSheet();
  // my own: delete
  mineSheet('bass','own');await w(60);out.own=[...document.querySelectorAll('.mineitem b')].map(x=>x.textContent);B('DELETE').click();await w(60);B('SURE').click();await w(100);stop();out.afterDel={own:MINE2.bass.length,spec:S.players.bass.spec.ownN||null};closeSheet();
  // hook: shadow off
@@ -601,7 +601,7 @@ async def tweak_pages_coherence(b, url):
       o.drumsMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
       S.kPg={keys:'mix'};drawKnobs('keys');await w(120);
       o.keysMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
-    check(r['tabs'] == ['NOTES', 'SOUND', 'MIX'], f"perc tabs: {r['tabs']}")
+    check(r['tabs'] == ['PLAY', 'SHAPE', 'MIX'], f"perc tabs: {r['tabs']}")
     check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
     check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
@@ -888,11 +888,11 @@ async def mine_writes_what_the_cards_play(b, url):
  // bass: true copy of a card with slides/pops, SLIDE + POP written
  goStep(WALK.indexOf('bass'));const P=S.players.bass;let found=null;for(const st of BASS_STYLES)BASS_LIB[st].forEach((l,i)=>{if(l.includes('/')&&(!found||(!found[2]&&/ p(,|$)/.test(l))))found=[st,i,/ p(,|$)/.test(l)]});P.spec={style:found[0],line:found[1],kn:{busy:.5,push:0,walk:0,len:1,oct:0}};S.bassStyle=found[0];dropCache('bass');regen('bass');
  const cnt=pat=>({slide:pat.filter(e=>e&&e.slide).length,pop:pat.filter(e=>e&&e.pop).length,ghost:pat.filter(e=>e&&e.ghost).length,n:pat.filter(Boolean).length}),c0=cnt(P.pat);
- mineSheet('bass','write');await w(60);B('START FROM').click();await w(150);stop();out.bassCopy={card:c0,mine:cnt(S.players.bass.pat)};
+ S.kpGrid=1;mineSheet('bass','write');await w(60);B('START FROM').click();await w(150);stop();out.bassCopy={card:c0,mine:cnt(S.players.bass.pat)};
  document.querySelector('.mtile.on').click();await w(60);stop();out.fit.bassSel=fit();const O=MINE_W.bass.get(),e0=O.ev[0];e0[5]=2;e0[6]=0;B('SLIDE').click();await w(60);stop();const lb=[...document.querySelectorAll('.mtools button')].map(x=>x.textContent);
  for(let i=0;i<2;i++){[...document.querySelectorAll('.mtools:not(.mtools6) button')].find(x=>x.textContent.includes('🔊')).click();await w(50)}stop();out.bassEdit={tools:lb,vl:MINE_W.bass.get().ev[0][5],sl:MINE_W.bass.get().ev[0][6],pat0:{pop:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].pop||0,slide:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].slide||0}};closeSheet();
  // drums: rim lane + ghost copy
- goStep(WALK.indexOf('drums'));mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('RIM').click();await w(50);document.querySelectorAll('.minelane')[5].querySelectorAll('.mtile')[6].click();await w(80);stop();out.rim={lanes:[...document.querySelectorAll('.minelanelab')].map(x=>x.textContent),pat:S.players.drums.pat[6]&&S.players.drums.pat[6].rim||0};out.fit.drums=fit();closeSheet();
+ goStep(WALK.indexOf('drums'));S.kpGrid=1;mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('RIM').click();await w(50);document.querySelectorAll('.minelane')[5].querySelectorAll('.mtile')[6].click();await w(80);stop();out.rim={lanes:[...document.querySelectorAll('.minelanelab')].map(x=>x.textContent),pat:S.players.drums.pat[6]&&S.players.drums.pat[6].rim||0};out.fit.drums=fit();closeSheet();
  // strings: kinds
  goStep(WALK.indexOf('hstr'));S.players.hstr.spec={style:'swellhit'};dropCache('hstr');regen('hstr');const t0=S.players.hstr.pat.filter(Boolean).map(e=>e.t);mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();out.str={card:[...new Set(t0)],mine:[...new Set(S.players.hstr.pat.filter(Boolean).map(e=>e.t))],n:[t0.length,S.players.hstr.pat.filter(Boolean).length]};
  document.querySelector('.mtile.on').click();await w(60);stop();out.str.how=[...document.querySelectorAll('.mhow button')].map(x=>x.textContent+(x.classList.contains('on')?'*':''));out.fit.strSel=fit();B('TREM').click();await w(60);stop();out.str.afterTrem=S.players.hstr.pat[MINE_W.hstr.get().ev[0][0]].t;closeSheet();
@@ -1449,6 +1449,34 @@ async def sgt_hints_point_at_real_buttons(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+@test
+async def layer_browsing_faces(b, url):
+    """LAYER BROWSING (Wim, 2026-12-14, un-parked): A — the walk's step strip wears faces (owner's face or the
+    layer's own icon + a small word), a face tap jumps straight to that layer; C — inside the MINE sheet a face
+    row jumps part to part in one tap, keeping the tab."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      S.mode='walk';refresh();await w(120);
+      const strip=[...document.querySelectorAll('#wsteps button')];
+      const o={n:strip.length,imgs:strip.filter(x=>x.querySelector('img')).length,
+               px:strip.filter(x=>x.querySelector('.pxface')).length,
+               words:strip.map(x=>x.textContent.trim())};
+      strip[WALK.indexOf('hstr')].click();await w(150);
+      o.jumped=S.walk.step===WALK.indexOf('hstr');
+      mineSheet('bass','write');await w(200);
+      const faces=[...document.querySelectorAll('.minejump .jface')];
+      o.faces=faces.length;o.cur=faces.filter(x=>x.classList.contains('on')).length;
+      faces[WALK.filter(q=>['drums','bass','keys','chank','perc','lead','hstr'].includes(q)).indexOf('lead')].click();await w(200);
+      o.writerJump=document.querySelector('#box h2').textContent.includes('HOOK');
+      return o}''')
+    check(r['n'] == 11 and r['imgs'] == 11, f"strip: 11 face buttons: {r}")
+    check(r['px'] == 7, f"strip: the 7 played layers wear native pixel faces, not rescaled art: {r['px']}")
+    check(r['jumped'], f"face tap jumps to strings: {r}")
+    check(r['faces'] == 7 and r['cur'] == 1 and r['writerJump'], f"writer face row + jump: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 async def layer_sheet(b, url):
     """THE BAND SHEET (Phase 3 layer selection, research Option A): the BAND button and the header face both open a
     sheet of 11 layer tiles (owner face + layer word + picked state); a tile tap jumps straight there and closes;
@@ -1584,12 +1612,7 @@ async def hook_space_fit_grown(b, url):
       let cs=S.walk.cards.lead,g=cs.find(c=>c.f&&c.f.grown);for(let k=0;!g&&k<10;k++){cs=dealFit('lead');g=cs.find(c=>c.f&&c.f.grown)}g=g||cs[0];
       applyCard(g);stop();const ev0=JSON.stringify(g.f.hookEv||null);
       if(g.f.grown){S.qCard=null;S.walk.cur.lead=g;const f0=g.f.grownFlav||0;grownRegrow(g);stop();o.regrown=JSON.stringify(g.f.hookEv)!==ev0;o.kept=!!S.players.lead.kept;o.flavCycled=(g.f.grownFlav||0)===(f0+1)%3;o.arpEv=grownEv(Math.random,1).length;o.arpFull=typeof arpFullWorld()==='boolean';o.magnet=typeof magnetScore==='function'&&typeof ladderSpread==='function'}
-      const before=JSON.stringify(S.players.lead.pat);
-      fitCycle();o.amt1=S.players.lead.spec.fitAmt;fitCycle();o.amt2=S.players.lead.spec.fitAmt;
-      o.tightNotes=S.players.lead.pat.filter(Boolean).length;
-      fitCycle();o.amt0=S.players.lead.spec.fitAmt||0;
-      o.restored=JSON.stringify(S.players.lead.pat)===before;
-      o.fitBtn=document.querySelector('#wfit').textContent;
+      o.fitBtnGone=!document.querySelector('#wfit')&&typeof fitToBassPat==='function';
       S.loop8=true;const lp=patFor('lead'),a=phrase8Pat('lead',lp,5),b2=phrase8Pat('lead',lp,5);
       o.phraseSame=a===b2;o.phraseFirst=phrase8Pat('lead',lp,1)===lp;
       o.loopBtn=document.querySelector('#wloop').textContent;S.loop8=false;stop();return o}''')
@@ -1602,7 +1625,7 @@ async def hook_space_fit_grown(b, url):
     check(r.get('regrown') and r.get('kept'), f"grown re-grows, kept editable: {r}")
     check(r.get('flavCycled') and r.get('arpEv', 0) >= 4 and r.get('arpFull') and r.get('magnet'), f"arp flavours + magnet + ladder: {r}")
     check(r['phraseSame'] and r['phraseFirst'], f"8-bar phrase deterministic, first half as written: {r}")
-    check(r['amt1'] == 1 and r['amt2'] == 2 and r['amt0'] == 0 and r['restored'], f"FIT cycle restores exactly: {r}")
+    check(r['fitBtnGone'], f"FIT button dropped, fitToBassPat kept for TODAY: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -1844,8 +1867,8 @@ async def editor_hum_scope_and_grid_fill(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t));
       ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};
       for(const p of ['drums','keys','hstr','bass','lead']){goStep(WALK.indexOf(p));mineSheet(p,'write');await w(80);const s=B('START FROM WHAT I HAVE')||B('START EMPTY');if(s){s.click();await w(120);}stop();
-        const t=document.querySelector('.mtile'),bx=document.querySelector('#box'),last=bx.children[bx.children.length-1].getBoundingClientRect();
-        out[p]={hum:[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes('HUM IT')),tile:Math.round(t.getBoundingClientRect().height),bottom:Math.round(last.bottom),scroll:bx.scrollHeight>bx.clientHeight+2,lanes:document.querySelectorAll('.minelane').length};}
+        const t=document.querySelector('.mtile, .kpkey'),bx=document.querySelector('#box'),last=bx.children[bx.children.length-1].getBoundingClientRect();
+        out[p]={hum:[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes('HUM IT')),tile:Math.round(t.getBoundingClientRect().height),bottom:Math.round(last.bottom),scroll:bx.scrollHeight>bx.clientHeight+2,lanes:document.querySelectorAll('.minelane').length||document.querySelectorAll('.kpdrum .kpkey').length};}
       return out}''')
     for p in ['drums', 'keys', 'hstr']:
         check(not r[p]['hum'], f'{p} writer still offers HUM IT')
@@ -1853,7 +1876,10 @@ async def editor_hum_scope_and_grid_fill(b, url):
         check(r[p]['hum'], f'{p} writer lost HUM IT')
     check(r['drums']['lanes'] == 6, f"drums shows {r['drums']['lanes']} lane rows, not all 6 at once")
     for p, v in r.items():
-        if p != 'drums':
+        if p in ('bass', 'lead', 'hstr'):
+            # editor v2: the keypad's degree keys are the writing surface now
+            check(v['tile'] >= 54, f"{p} keypad key only {v['tile']}px tall")
+        elif p != 'drums':
             check(v['tile'] >= 80, f"{p} tile only {v['tile']}px tall")
         check(v['bottom'] > 780, f"{p} writer content ends at {v['bottom']} of 844")
         check(not v['scroll'], f'{p} writer scrolls')
@@ -2085,6 +2111,290 @@ async def palette_follow_colour(b, url):
     check(r['oldOk'] == [{},[None,None,None,None]], f"old save {r['oldOk']}")
     check(r['dorianHidden'] == [False,False], f"dorian hidden {r['dorianHidden']}")
     check(r['roman'] == ['VII','I','II','iiø'], f"roman {r['roman']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hook_stay_riff_default(b, url):
+    """HOOK STAY (2026-12-14, B+C design): RIFF library cards carry stay: 1;
+    dealing bakes the flag into the card spec (f.stay), so the lead plays HOME
+    by default and half-step rubs are repaired at the lead gate. A spec with
+    no flag (an old save) keeps following — its saved sound. An explicit
+    FOLLOW setting always wins; deal-time FIT reads the explicit setting
+    alone, so the card is prepared exactly as before."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();S.scale='aeolian';S.key=0;applyScale();S.slots=[0,4,1,5];
+      const out={lib:{riffs:HOOK_LIB.filter(H=>H.r==='RIFF').length,
+                     stays:HOOK_LIB.filter(H=>H.stay===1).length,
+                     melStay:HOOK_LIB.filter(H=>H.r!=='RIFF'&&H.stay).length}};
+      const idx=n=>HOOK_LIB.findIndex(H=>H.n===n&&!H.del);
+      const put=(i,st)=>{const H=HOOK_LIB[i];const f={kind:'riff',hook:i,hookN:H.n,kn:{echo:H.echo??.2}};if(st!==undefined)f.stay=st;
+        applyCard({p:'lead',title:H.n,f,snd:(H.snd&&H.snd[0])||'saw',dens:.6})};
+      S.follow={};put(idx('WAH RIFF'),1);out.stayMode=followMode('lead');out.staySet=followModeSet('lead');
+      put(idx('WAH RIFF'),0);out.baked0=followMode('lead');
+      put(idx('WAH RIFF'),undefined);out.oldSave=followMode('lead');
+      put(idx('FUNKY MELODY'),0);out.melMode=followMode('lead');
+      put(idx('WAH RIFF'),1);S.follow={lead:'off'};out.offWins=followMode('lead');
+      S.follow={lead:'chord'};out.chordWins=followMode('lead');S.follow={};
+      /* SOUND proof, the pair-2 A/B groove (WAH RIFF over i-iiø-vi-v): the baked
+         default must render note-for-note like explicit HOME, and differ from
+         the old follow on many notes (the harness measured 42 of 57). */
+      let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
+      const clone=x=>JSON.parse(JSON.stringify(x));
+      S.slots=[0,18,12,3];S.bpm=120;pin(424242);
+      const bed=[clone(dealFit('drums')[0]),clone(dealFit('bass')[0]),clone(dealFit('keys')[0])];
+      const wi=idx('WAH RIFF'),WH=HOOK_LIB[wi];
+      const render=async(st,follow)=>{for(const c of bed)applyCard(clone(c));
+        const f={kind:'riff',hook:wi,hookN:WH.n,kn:{echo:WH.echo??.2}};if(st!==undefined)f.stay=st;
+        applyCard({p:'lead',rs:1234567,dens:.45,snd:(WH.snd||[])[0]||'fmsax',f,title:WH.n,tags:WH.tags||[],sub:''});
+        S.follow=follow;revKeepOnly(['drums','bass','keys','lead']);stop();
+        pin(4242);const keepMT=MT;const cap=[];
+        MT=(p,t,m,len,vel)=>{if(p==='lead')cap.push([t,m]);return keepMT(p,t,m,len,vel);};
+        await exportFast('devloop');MT=keepMT;
+        const d=60/S.bpm/4,t0=cap.length?cap[0][0]:0;
+        return cap.map(([t,m])=>[Math.round((t-t0)/d),m]).filter(x=>x[0]<64);};
+      out.sndBaked=await render(1,{});out.sndHome=await render(undefined,{lead:'home'});out.sndOld=await render(undefined,{});
+      out.diffOld=out.sndBaked.filter((x,i)=>!out.sndOld[i]||out.sndOld[i][1]!==x[1]).length;
+      /* the dealer bakes the flag from the library card it dealt */
+      let wah=0,badBake=0,dealt=0;for(let k=0;k<800&&(wah<1||dealt<40);k++){const c=card('lead',true);if(!c||!c.f||c.f.hook==null)continue;dealt++;
+        const H=hookOf(c.f);if(!H)continue;if(c.f.stay!==(H.stay?1:0))badBake++;if(H.n==='WAH RIFF')wah++}
+      out.dealt=dealt;out.badBake=badBake;out.wah=wah;
+      /* rub repair at the gate: a scale note a half-step off an out-of-scale chord tone */
+      let rub=null;for(let ci=0;ci<CH.length&&!rub;ci++)for(let m=55;m<84;m++)if(chordFix(m,ci)!==m){rub=[m,ci];break}
+      const cap=[];window.MT=(p,t,m)=>{if(p==='lead')cap.push(m)};
+      put(idx('WAH RIFF'),1);S.follow={};S.ciNow=rub[1];leadNote(0,rub[0],.2,false,{orn:true});
+      out.repaired=cap[cap.length-1];out.rubFrom=rub[0];out.rubWant=chordFix(rub[0],rub[1]);
+      cap.length=0;S.follow={lead:'off'};leadNote(0,rub[0],.2,false,{orn:true});
+      out.offUntouched=cap[cap.length-1];
+      S.follow={};return out}''')
+    check(r['lib']['stays'] == r['lib']['riffs'] and r['lib']['riffs'] > 10 and r['lib']['melStay'] == 0, f"library flags {r['lib']}")
+    check(r['stayMode'] == 'home' and r['staySet'] is None, f"stay default {r}")
+    check(r['baked0'] is None and r['oldSave'] is None and r['melMode'] is None, f"follow kept {r}")
+    check(r['offWins'] == 'off' and r['chordWins'] == 'chord', f"explicit wins {r}")
+    check(r['sndBaked'] == r['sndHome'] and len(r['sndBaked']) > 10, f"baked renders == explicit home ({len(r['sndBaked'])} notes)")
+    check(r['diffOld'] >= 10, f"baked differs from old follow on {r['diffOld']} notes")
+    check(r['dealt'] >= 40 and r['badBake'] == 0 and r['wah'] >= 1, f"dealer bake {r['dealt']} dealt, {r['badBake']} bad, wah {r['wah']}")
+    check(r['repaired'] == r['rubWant'] and r['repaired'] != r['rubFrom'], f"rub repair {r}")
+    check(r['offUntouched'] == r['rubFrom'], f"off untouched {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def bass_pedal_bars(b, url):
+    """BASS PEDAL (2026-12-14, stay/follow step 2): root-driven styles
+    (BASS_PEDAL) bake pedal: 1 into the dealt card; on the bar before the
+    progression comes home, such a bass holds the home chord when the home
+    root fits the sounding chord — never on a rub, never for melodic styles,
+    never for old saves. Render proof: the pedal bar renders exactly as if
+    that bar's chord were home, and differs from the same card unflagged."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();S.scale='aeolian';S.key=0;applyScale();
+      let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
+      const clone=x=>JSON.parse(JSON.stringify(x));
+      const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
+      const out={};
+      let bad=0,ped=0,non=0;for(let k=0;k<160;k++){const c=card('bass',true);if(!c||!c.f)continue;
+        if(c.f.pedal!==(BASS_PEDAL[c.f.style]?1:0))bad++;if(c.f.pedal)ped++;else non++;}
+      out.bake={bad,ped,non};
+      const PROG=[ciOf(0),ciOf(8),ciOf(3),ciOf(10)];
+      S.slots=PROG.slice();S.bassFollow=true;S.chordsSet=true;
+      const setBass=sp=>{S.players.bass.spec=sp;};
+      setBass({style:'octave',line:0,pedal:1,kn:{busy:.5,push:0,walk:0,len:1,oct:0}});
+      out.rule=[0,1,2,3].map(x=>bassPedalBar(x));
+      setBass({style:'chic',line:0,pedal:0,kn:{}});out.chic=[0,1,2,3].map(x=>bassPedalBar(x));
+      setBass({style:'octave',line:0,kn:{}});out.oldSave=[0,1,2,3].map(x=>bassPedalBar(x));
+      let rubCi=-1;for(let ci=0;ci<CH.length;ci++){if(!CH[ci]||CH[ci].off===0)continue;
+        const tones=CH[ci].v.concat(CH[ci].t).map(t=>(((CH[ci].off+t)%12)+12)%12);
+        if(tones.some(t=>[1,11].includes((t+12)%12))){rubCi=ci;break}}
+      out.rubCi=rubCi;
+      if(rubCi>=0){S.slots=[PROG[0],PROG[1],PROG[2],rubCi];setBass({style:'octave',line:0,pedal:1,kn:{}});out.rubBar=bassPedalBar(3);}
+      S.slots=PROG.slice();S.bpm=120;pin(424242);
+      const bed=[clone(dealFit('drums')[0]),clone(dealFit('keys')[0])];
+      let oct=null;for(let k=0;k<300&&!oct;k++){const c=card('bass',true);if(c&&c.f&&c.f.style==='octave')oct=c;}
+      const render=async(pedal,slots)=>{pin(777);for(const c of bed)applyCard(clone(c));
+        const bc=clone(oct);bc.f.pedal=pedal;applyCard(bc);
+        revKeepOnly(['drums','bass','keys']);stop();
+        S.slots=slots.slice(); /* after the applies: a keys card writes its own chords into S.slots */
+        pin(4242);
+        const keepMT=MT;const cap=[];
+        MT=(p,t,m,len,vel)=>{if(p==='bass')cap.push([t,m]);return keepMT(p,t,m,len,vel);};
+        await exportFast('devloop');MT=keepMT;
+        const d=60/S.bpm/4,t0=cap.length?cap[0][0]:0;
+        return cap.map(([t,m])=>[Math.round((t-t0)/d),m]).filter(x=>x[0]<64);};
+      out.rPedal=await render(1,PROG);
+      out.rHome4=await render(1,[PROG[0],PROG[1],PROG[2],PROG[0]]);
+      out.rFollow=await render(0,PROG);
+      const seg=(ns,f,t)=>JSON.stringify(ns.filter(x=>x[0]>=f&&x[0]<t));
+      out.bar3Eq=seg(out.rPedal,48,64)===seg(out.rHome4,48,64);
+      out.bar3Diff=seg(out.rPedal,48,64)!==seg(out.rFollow,48,64);
+      /* bars 0-1 are untouched; bar 2's tail may already lean home — its
+         approach and line notes belong to the pedal bar they walk into */
+      out.headEq=seg(out.rPedal,0,32)===seg(out.rFollow,0,32);
+      return out}''')
+    check(r['bake']['bad'] == 0 and r['bake']['ped'] >= 5 and r['bake']['non'] >= 5, f"dealer bake {r['bake']}")
+    check(r['rule'] == [False, False, False, True], f"pedal rule {r['rule']}")
+    check(r['chic'] == [False]*4 and r['oldSave'] == [False]*4, f"no pedal for chic/old saves {r['chic']} {r['oldSave']}")
+    check(r['rubCi'] >= 0 and r['rubBar'] is False, f"rub gate ci={r['rubCi']} bar={r.get('rubBar')}")
+    check(r['bar3Eq'] and r['bar3Diff'], f"render: pedal bar == home bar, != following bar")
+    check(r['headEq'], f"render: bars before the pedal are untouched")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def tweak_page_honesty_batch(b, url):
+    """Wim's tweak-page review batch (2026-12-14): FIT button dropped (engine
+    keeps fitToBassPat for TODAY), REPEATS gains 2 BARS, the roll marks the
+    notes FOLLOW moves, the FOLLOW chip separates card defaults from the
+    player's own setting, no TWEAK THIS title on part pages, the SOUND sheet
+    can solo-preview, and tweaked parts wear the gold dot."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      let a=1>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
+      o.fitGone=!document.querySelector('#wfit')&&typeof fitToBassPat==='function'&&typeof fitCycle==='undefined';
+      const wah=HOOK_LIB.find(h=>h.n==='WAH RIFF');applyCard(card('lead',wah,0,0));
+      S.slots=[0,18,12,3];S.walk.cur.keys={slots:[0,18,12,3]};dropCache('lead');
+      /* REPEATS 2 BARS: bars 3-4 replay bars 1-2 */
+      const full=patFor('lead','A').map(e=>e?JSON.stringify(e):'');
+      setKn('lead','loop',33);dropCache('lead');
+      const tiled=patFor('lead','A').map(e=>e?JSON.stringify(e):'');
+      o.tile2=tiled.slice(32,48).join()===tiled.slice(0,16).join()&&tiled.slice(48,64).join()===tiled.slice(16,32).join();
+      setKn('lead','loop',32);dropCache('lead');
+      /* roll mv marks: STAY over moving chords moves notes; on a vamp, none */
+      o.mvMoved=rollNotes('lead').filter(n=>n.mv).length;
+      S.slots=[0,0,0,0];dropCache('lead');
+      o.mvVamp=rollNotes('lead').filter(n=>n.mv).length;
+      S.slots=[0,18,12,3];dropCache('lead');
+      /* FOLLOW chip: the riff's HOME is the card's (plain, '· CARD'); a set mode is gold */
+      drawKnobs('lead');
+      const chip=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('FOLLOW'));
+      o.chipCard=!!chip&&chip.textContent.includes('· CARD')&&!chip.classList.contains('on');
+      S.follow={lead:'snap'};drawKnobs('lead');
+      const chip2=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('FOLLOW'));
+      o.chipMine=!!chip2&&chip2.classList.contains('on')&&!chip2.textContent.includes('· CARD');
+      delete S.follow.lead;drawKnobs('lead');
+      /* no TWEAK THIS on a part page; the settings page keeps its title */
+      o.noTitle=![...document.querySelectorAll('#wknobs .kt b')].some(x=>x.textContent==='TWEAK THIS');
+      drawKnobs('key');
+      o.keyTitle=[...document.querySelectorAll('#wknobs .kt b')].some(x=>x.textContent==='GROOVE SETTINGS');
+      drawKnobs('lead');
+      /* tweaked dot machinery: fresh card clean, knob turn tweaks, restoring cleans */
+      o.clean0=partTweaked('lead')===false;
+      setKn('lead','busy',0.9);
+      o.tweaked=partTweaked('lead')===true;
+      setKn('lead','busy',knobDefs('lead').notes.BUSY);
+      o.reset=partTweaked('lead')===false;
+      /* no MORE overflow anymore, the first tab reads PLAY, and the bubble
+         can state the page's state (WAH RIFF brings FOLLOW HOME) */
+      o.noMore=![...document.querySelectorAll('#wknobs .kchips button')].some(x=>x.textContent.includes('MORE'));
+      o.playTab=[...document.querySelectorAll('#wknobs .ktabs button')].some(x=>x.textContent.includes('PLAY'));
+      o.stateLine=tweakStateLine('lead').includes('FOLLOW')&&tweakStateLine('lead').includes('card');
+      /* SOUND sheet solo preview: on inside the sheet, restored by DONE */
+      sndSheet('lead');
+      const ab=[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('HEAR IT ALONE'));
+      ab.click();
+      o.soloOn=S.walkSolo==='lead';
+      const dn=[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.trim()==='DONE');
+      dn.click();
+      o.soloOff=S.walkSolo==null;
+      /* the copy toast arms once */
+      copyToast();o.copyTold=S.__copyTold===1;
+      /* OCTAVE chip (in sight on the page now): UP shifts the roll +12, DOWN -12 */
+      drawKnobs('lead');
+      const m0=rollNotes('lead').map(n=>n.m);
+      const oct=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OCTAVE'));
+      o.octFound=!!oct;
+      oct.click();
+      o.octUp=kn('lead','oct',0)===1&&rollNotes('lead').every((n,i)=>n.m===m0[i]+12);
+      oct.click();
+      o.octDown=kn('lead','oct',0)===-1&&rollNotes('lead').every((n,i)=>n.m===m0[i]-12);
+      oct.click();
+      o.octHome=kn('lead','oct',0)===0;
+      return o}''')
+    check(r['fitGone'], f"FIT button gone, engine fn kept: {r}")
+    check(r['tile2'], f"REPEATS 2 BARS tiles bars 1-2 over 3-4: {r}")
+    check(r['mvMoved'] > 0 and r['mvVamp'] == 0, f"roll mv marks: moved {r['mvMoved']}, vamp {r['mvVamp']}")
+    check(r['chipCard'] and r['chipMine'], f"FOLLOW chip card-vs-mine: {r}")
+    check(r['noTitle'] and r['keyTitle'], f"header titles: {r}")
+    check(r['clean0'] and r['tweaked'] and r['reset'], f"tweak dot machinery: {r}")
+    check(r['noMore'] and r['playTab'] and r['stateLine'], f"no MORE, PLAY tab, state line: {r}")
+    check(r['soloOn'] and r['soloOff'], f"sound-sheet solo preview: {r}")
+    check(r['copyTold'], f"copy toast arms: {r}")
+    check(r['octFound'] and r['octUp'] and r['octDown'] and r['octHome'], f"OCTAVE chip cycles -1/0/+1 with the roll following: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hook_reshape_and_breathing(b, url):
+    """HOOK RESHAPE + BREATHING HOOKS (2026-12-14, the corpus's third lead
+    behaviour and its rest gap): MELODY/LINE cards carry reshape: 1 and bake
+    f.reshape; a reshaped hook keeps its written pitches and re-voices only
+    the notes outside the sounding chord's scale. The eight BREATHING cards
+    are MELODY phrases with whole bars of air (the library rested ~18% of
+    bars and almost never a whole one; the records rest 32-78%)."""
+    pg = await page(b, url)
+    o = await pg.evaluate('''async()=>{const o={};
+      const idx=n=>HOOK_LIB.findIndex(H=>H.n===n&&!H.del);
+      o.flags=HOOK_LIB.filter(H=>!H.del).every(H=>
+        (H.r==='RIFF'? H.stay===1&&H.reshape===undefined : H.stay===undefined) &&
+        ((H.r==='MELODY'||H.r==='LINE')? H.reshape===1 : H.reshape===undefined));
+      const BREATH=['OPEN WINDOW','EASY DOES IT','HALF LIGHT','SLOW SMILE','ONE LOOK','QUIET FLOOR','LATE SUMMER','FIRST BREATH'];
+      o.breath=BREATH.map(n=>{const i=idx(n),H=HOOK_LIB[i];if(!H)return[n,'MISSING'];
+        let rest=0;for(let b=0;b<4;b++){const s=b*16,e=s+16;if(!H.ev.some(ev=>ev[0]<e&&ev[0]+(ev[2]||1)>s))rest++;}
+        return [n,H.r,H.reshape,rest/4,hookDealOk(i)];});
+      let bad=0,seen=0;
+      for(let k=0;k<200;k++){const c=dealFit('lead')[0];if(!c||!c.f||c.f.hook==null)continue;
+        const H=HOOK_LIB[c.f.hook];seen++;
+        if(!!c.f.reshape!==(H&&H.reshape===1))bad++;}
+      o.bake={seen,bad};
+      const mi=idx('MOTIF FOUR'),MH=HOOK_LIB[mi];
+      S.follow={};applyCard({p:'lead',title:MH.n,f:{kind:'riff',hook:mi,hookN:MH.n,reshape:1,kn:{}},snd:'minilead',dens:.5});
+      o.modeBaked=followMode('lead');
+      S.follow={lead:'chord'};o.modeExplicit=followMode('lead');
+      S.follow={};applyCard({p:'lead',title:MH.n,f:{kind:'riff',hook:mi,hookN:MH.n,kn:{}},snd:'minilead',dens:.5});
+      o.modeOldSave=followMode('lead');
+      /* transform proof: hookPitchOf on the phrase itself, no ornaments */
+      S.key=0;S.scale='aeolian';applyScale();S.slots=[0,18,12,3];S.follow={};
+      const misfits=reshape=>{applyCard({p:'lead',title:MH.n,f:{kind:'riff',hook:mi,hookN:MH.n,reshape:reshape?1:0,kn:{}},snd:'minilead',dens:.5});
+        const phrase=S.players.lead.pat;
+        let bad=0;for(const ci of [0,18,12,3])phrase.forEach((e,s)=>{if(!e)return;
+          const m=hookPitchOf(e,ci,s%16);if(!isFinite(m))return;
+          const pcs=chordScale(ci).map(v=>(((S.key+CH[ci].off+v)%12)+12)%12);
+          if(!pcs.includes(((m%12)+12)%12))bad++;});
+        return bad;};
+      o.misfitFollow=misfits(false);o.misfitReshape=misfits(true);
+      /* render proof: three gears, one rhythm */
+      ensureAudio();
+      let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
+      const clone=x=>JSON.parse(JSON.stringify(x));
+      pin(424242);
+      const bed=[clone(dealFit('drums')[0]),clone(dealFit('bass')[0]),clone(dealFit('keys')[0])];
+      const render=async(reshape,follow)=>{pin(777);for(const c of bed)applyCard(clone(c));
+        const f={kind:'riff',hook:mi,hookN:MH.n,kn:{echo:MH.echo??.2}};if(reshape!==undefined)f.reshape=reshape;
+        applyCard({p:'lead',rs:1234567,dens:.45,snd:(MH.snd||[])[0]||'minilead',f,title:MH.n,tags:MH.tags||[],sub:''});
+        revKeepOnly(['drums','bass','keys','lead']);stop();S.slots=[0,18,12,3];S.follow=follow;S.chordsSet=true;pin(4242);
+        const keepMT=MT;const cap=[];
+        MT=(p,t,m,len,vel)=>{if(p==='lead')cap.push([t,m]);return keepMT(p,t,m,len,vel);};
+        await exportFast('devloop');MT=keepMT;
+        const d=60/S.bpm/4,t0=cap.length?cap[0][0]:0;
+        return cap.map(([t,m])=>[Math.round((t-t0)/d),m]).filter(x=>x[0]<64);};
+      S.bpm=120;
+      const rR=await render(1,{}),rF=await render(undefined,{}),rH=await render(undefined,{lead:'home'});
+      const steps=x=>x.map(n=>n[0]).join(),diff=(x,y)=>x.filter((v,i)=>!y[i]||y[i][1]!==v[1]).length;
+      o.render={n:rR.length,stepsRF:steps(rR)===steps(rF),stepsRH:steps(rR)===steps(rH),
+        diffRF:diff(rR,rF),diffRH:diff(rR,rH),diffFH:diff(rF,rH)};
+      S.follow={};
+      return o}''')
+    check(o['flags'], 'library flags: RIFF stay-only, MELODY/LINE reshape, others neither')
+    check(all(x[1] == 'MELODY' and x[2] == 1 and 0.5 <= x[3] <= 0.8 and x[4] for x in o['breath']),
+          f"breathing family {o['breath']}")
+    check(o['bake']['seen'] > 40 and o['bake']['bad'] == 0, f"dealer bake {o['bake']}")
+    check(o['modeBaked'] == 'reshape' and o['modeExplicit'] == 'chord' and o['modeOldSave'] is None,
+          f"followMode priority {o['modeBaked']} {o['modeExplicit']} {o['modeOldSave']}")
+    check(o['misfitFollow'] >= 2 and o['misfitReshape'] == 0,
+          f"transform misfits follow={o['misfitFollow']} reshape={o['misfitReshape']}")
+    r = o['render']
+    check(r['n'] >= 12 and r['stepsRF'] and r['stepsRH'] and r['diffRF'] >= 1 and r['diffRH'] >= 3 and r['diffFH'] >= 2,
+          f"render three gears {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3128,6 +3438,86 @@ def serve():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f'http://127.0.0.1:{srv.server_address[1]}/index.html'
 
+@test
+async def editor_keypad_v2(b, url):
+    """EDITOR V2 (Wim, 2026-12-14): the keypad is the bass + chord-hook writer.
+    Typing writes ladder events at the cursor (HOLD extends, REST skips), the
+    chord lights the keys, ANSWER starts where the question ended and lands
+    on the root, and the full grid stays reachable from the keypad's menu."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
+      const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
+      const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
+      S.slots=[0,18,12,3];S.chordsSet=true;
+      MINE2.bass=MINE2.bass.filter(o=>!/^MY BASS/.test(o.n));
+      S.mineNew=true;mineSheet('bass','write');await w(80);B('START EMPTY').click();await w(150);stop();
+      out.kp=!!document.querySelector('.kpkeys');out.pic=!!document.querySelector('.kppic');
+      out.ctR=document.querySelector('.kpkeys .kpkey').classList.contains('ct');
+      tapKey('R');tapKey('5');tapKey('3');tapKey('R');await w(60);
+      [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('HOLD')).click();
+      [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('REST')).click();
+      tapKey('7');await w(80);
+      out.bassEv=MINE_W.bass.get().ev.map(e=>e.slice(0,3));
+      S.kp.bar=1;S.kp.pos=0;mineSheet('bass','write');await w(80);B('ANSWER').click();await w(100);
+      const ev2=MINE_W.bass.get().ev.filter(e=>e[0]>=16);
+      out.answer={first:ev2[0]&&ev2[0][1],last:ev2[ev2.length-1]&&ev2[ev2.length-1][1]};
+      B('⋯').click();await w(80);B('FULL GRID').click();await w(100);
+      out.gridBack=!!document.querySelector('.mtile');S.kpGrid=0;closeSheet();await w(60);
+      for(let i=HOOK_LIB.length-1;i>=0;i--)if(HOOK_LIB[i].own)HOOK_LIB.splice(i,1);
+      S.mineNew=true;mineSheet('lead','write');await w(80);B('START EMPTY').click();await w(150);stop();
+      out.leadKp=!!document.querySelector('.kpkeys');out.leadKeys=document.querySelectorAll('.kpkey').length;
+      tapKey('R');tapKey('5');await w(80);
+      out.leadEv=MINE_W.lead.get().ev.map(e=>e.slice(0,3));
+      closeSheet();await w(60);
+      MINE2.drums=(MINE2.drums||[]).filter(o=>!/^MY BEAT/.test(o.n));
+      S.mineNew=true;mineSheet('drums','write');await w(80);B('START EMPTY').click();await w(150);stop();
+      out.drumKp=!!document.querySelector('.kpdrum');
+      const tapLane=word=>{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
+      tapLane('KICK');await w(40);
+      [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('NEXT')).click();await w(40);
+      tapLane('KICK');await w(60);
+      out.drumK=MINE_W.drums.get().rows.k.map(e=>e.slice(0,2));
+      S.kp.pos=0;mineSheet('drums','write');await w(80);tapLane('KICK');await w(60);
+      out.drumK2=MINE_W.drums.get().rows.k.map(e=>e.slice(0,2));
+      closeSheet();await w(60);
+      /* B3: the anchor. An anchored root in bar 2 (chord 18) keeps the home pitch */
+      const OB={n:'MY BASS 91',ev:[[0,1,1],[16,1,1]],bv:2};MINE2.bass.push(OB);MINE_W.bass.apply(OB);
+      out.anchPlain=rollNotes('bass').filter(n=>n.s===16)[0].m;
+      OB.ev[1][7]=1;MINE_W.bass.store();MINE_W.bass.apply(OB);
+      out.anchHeld=rollNotes('bass').filter(n=>n.s===16)[0].m;
+      out.anchHome=rollNotes('bass').filter(n=>n.s===0)[0].m;
+      /* B3: hstr + chank keypads type their own events */
+      MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
+      S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
+      tapKey('R');await w(60);out.hstrEv=MINE_W.hstr.get().ev.map(e=>e.slice(0,3));closeSheet();await w(60);
+      MINE2.chank=(MINE2.chank||[]).filter(o=>!/^MY GUITAR/.test(o.n));
+      S.mineNew=true;mineSheet('chank','write');await w(80);B('START EMPTY').click();await w(150);stop();
+      const pk=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent==='POP');if(pk)pk.click();await w(60);
+      out.chankEv=MINE_W.chank.get().ev.map(e=>e.slice(0,3));closeSheet();await w(60);
+      /* B3: the ghost — bar 2 empty after a written bar 1 offers the Sergeant's answer */
+      const OG=MINE_W.bass.get();OG.ev=OG.ev.filter(e=>e[0]<16);MINE_W.bass.store();MINE_W.bass.apply(OG);
+      mineSheet('bass','write');await w(80);S.kp.bar=1;S.kp.pos=0;mineSheet('bass','write');await w(80);
+      out.ghost=[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes('SERGEANT HEARS'));
+      const gb=[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('SERGEANT HEARS'));if(gb)gb.click();await w(80);
+      out.ghostKept=MINE_W.bass.get().ev.filter(e=>e[0]>=16).length;
+      closeSheet();return out;}""")
+    check(r['kp'] and r['pic'], 'bass writer opens as the keypad with its picture')
+    check(r['ctR'], 'the root key lights as a chord tone over the first chord')
+    check(r['bassEv'] == [[0, 1, 1], [1, 5, 1], [2, 3, 1], [3, 1, 2], [6, 7, 1]], f"typed bass bar (HOLD extended step 3, REST skipped 5): {r['bassEv']}")
+    check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
+    check(r['gridBack'], 'the full grid is still reachable from the keypad menu')
+    check(r['leadKp'] and r['leadKeys'] == 11, f"hook writer opens as the keypad (8 keys + 2 slim + the pin): {r['leadKeys']}")
+    check(r['leadEv'] == [[0, 0, 1], [1, 4, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
+    check(r['drumKp'], 'drums writer opens as the sound keypad')
+    check(r['drumK'] == [[0, 1], [4, 1]], f"typed kick hits at steps 0 and 4: {r['drumK']}")
+    check(r['drumK2'] == [[0, 2], [4, 1]], f"re-tapping a hit raises it to an accent: {r['drumK2']}")
+    check(r['anchHeld'] == r['anchHome'] and r['anchPlain'] != r['anchHome'], f"anchored bass root holds home ({r['anchHome']}) over chord 18 while the plain one follows ({r['anchPlain']}): held {r['anchHeld']}")
+    check(r['hstrEv'] == [[0, 5, 2]], f"hstr keypad types the root at ladder 5, length 2: {r['hstrEv']}")
+    check(r['chankEv'] == [[0, 2, 1]], f"chank keypad types a POP stroke: {r['chankEv']}")
+    check(r['ghost'] and r['ghostKept'] >= 1, f"the Sergeant's ghost is offered on the empty bar and KEEP writes it: {r['ghost']}/{r['ghostKept']}")
+    await pg.close()
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()
@@ -3144,6 +3534,7 @@ async def main(words):
                 failed += 1; print(f'  FAIL  {t.__name__}: {e}')
         await b.close()
     srv.shutdown()
+
     print(f'{len(picked)-failed}/{len(picked)} passed')
     return failed
 

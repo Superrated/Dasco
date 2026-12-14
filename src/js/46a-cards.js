@@ -770,6 +770,7 @@ function card(p, free) {
     c.f = {
       style: st,
       line: bassDealLine(st),
+      pedal: BASS_PEDAL[st] ? 1 : 0,
       kn: lng
         ? { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0, move: rnd([0.35, 0.55, 0.75]) }
         : { busy: 0.5, push: 0, walk: 0, len: art[1], oct: 0 }
@@ -973,7 +974,7 @@ function card(p, free) {
         }
       }
       const H = HOOK_LIB[h];
-      c.f = { kind: 'riff', hook: h, hookN: H.n, kn: { echo: H.echo ?? 0.2 } };
+      c.f = { kind: 'riff', hook: h, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { echo: H.echo ?? 0.2 } };
       /* v1.429 a written ARP hook is dealt as the arp with its settings (ARP_PRESETS): it plays the same figure, and its six knobs are there to turn */
       if (ARP_PRESETS[H.n]) {
         c.f.kind = 'arp';
@@ -1180,7 +1181,11 @@ function pickCard(c) {
   if (again) {
     S.wTweak = true;
     refreshWalk();
-    const t = bandTip(c.p) || sgtHint(c.p) || tweakLine(c.p);
+    const t =
+      (typeof tweakStateLine === 'function' && tweakStateLine(c.p)) ||
+      bandTip(c.p) ||
+      sgtHint(c.p) ||
+      tweakLine(c.p);
     if (t) sgtSay(t);
     return;
   }

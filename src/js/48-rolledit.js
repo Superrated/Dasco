@@ -697,10 +697,12 @@ function humSheet(part, o) {
       const W = mineW(p, null);
       MINE_PRE = mineSnap(p);
       MINE_MSG = '';
+      const wasOwn = mineOwnSpecAny(p);
       const X = W.make(true);
       S.mineNew = false;
       W.store();
       W.apply(X);
+      if (!wasOwn && typeof copyToast === 'function') copyToast();
       S.mineBar = 0;
       S.mineStep = null;
       S.mineLive = false;

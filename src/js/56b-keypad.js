@@ -1,0 +1,1477 @@
+/* suggestion 5 (Wim, 2026-12-14): the finished pattern names itself
+   from what it does — register, movement, density — and the name sheet
+   opens with that name filled in, ready to accept or change */
+function kpAutoName(p, O) {
+  try {
+    if (p === 'bass' || p === 'lead' || p === 'hstr') {
+      const ev = (O.ev || []).filter(e => e[1] !== 10);
+      if (!ev.length) return O.n;
+      const mean = ev.reduce((a, e) => a + e[1], 0) / ev.length,
+        steps = new Set(ev.map(e => e[0])).size,
+        rest = 1 - steps / 64;
+      let move = 0,
+        leaps = 0;
+      for (let i = 1; i < ev.length; i++) {
+        const d = Math.abs(ev[i][1] - ev[i - 1][1]);
+        if (d <= 1) move++;
+        if (d >= 3) leaps++;
+      }
+      const reg = p === 'bass' ? (mean <= 3.4 ? 'LOW' : mean >= 6.5 ? 'HIGH' : '') : mean >= (p === 'lead' ? 6 : 10) ? 'HIGH' : mean <= (p === 'lead' ? 2.4 : 6.4) ? 'LOW' : '';
+      const shape =
+        rest >= 0.55 ? 'OPEN' : steps >= 34 ? 'DRIVE' : leaps > move ? 'BOUNCE' : 'WALK';
+      return ((reg ? reg + ' ' : '') + shape + ' ' + (p === 'bass' ? 'BASS' : p === 'lead' ? 'HOOK' : 'STRINGS')).trim();
+    }
+    if (p === 'drums') {
+      const k = (O.rows && O.rows.k) || [];
+      return [0, 4, 8, 12].every(st => k.some(e => e[0] % 16 === st)) ? 'FOUR ON THE FLOOR' : 'BROKEN BEAT';
+    }
+    if (p === 'perc') return 'HAND PERC';
+    if (p === 'chank') return 'CHANK GUITAR';
+  } catch (x) {
+    quiet(x);
+  }
+  return O.n;
+}
+/* the writer's DONE, shared by both keypads: the name is asked once
+   (with the pattern's own suggested name, see kpAutoName), after that
+   DONE lands on the roll showing the saved pattern */
+function kpDone(p, O) {
+  if (S.walkSolo) walkSolo(null);
+  S.mineSolo = false;
+  S.barLoop = null;
+  S.mineRec = false;
+  S.mineLive = false;
+  mineWritingEnd();
+  if (!mineNotes(O) || O.named || !/^MY [A-Z ]+ \d+$/.test(O.n)) {
+    const n = O.n,
+      kept = mineNotes(O) > 0;
+    if (kept) mineLandOnRoll(p, O);
+    else {
+      closeSheet();
+      refreshWalk();
+    }
+    if (kept) sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
+  } else {
+    O.__sug = kpAutoName(p, O);
+    mineNameSheet(p, O);
+  }
+}
+/* ================= PATTERN EDITOR V2 — THE KEYPAD =================
+   Wim + Claude's design (2026-12-14), built by Knipoog the same day:
+   MINE opens into a note typer, not a grid. The picture on top is VIEW
+   ONLY (tap a bar to jump there — never piano-roll editing); you write
+   the bar step by step on big scale-degree keys. Bass keys count from
+   the CHORD (the BLAD ladder), hook keys from the chord ladder too but
+   read as key degrees; labels say plain 3 and 7, the note name under
+   each key carries the accidental. ONE pin exists in this editor: the
+   anchor (B3). The MAGIC-protection pin was dropped by Wim — two pin
+   kinds was too much.
+   Wim's five additions (2026-12-14 14:41): the keys light up with the
+   chord you are typing over; the picture paints FOLLOW's moves cream
+   (the tweak roll's paint); the hook picture carries a faint bass
+   contour; a long press on a degree key writes a LOUD note; the
+   finished pattern names itself on DONE (B3, in mineNameSheet). */
+function kpCur(p) {
+  if (!S.kp || S.kpP !== p) {
+    S.kp = { bar: 0, pos: 0, arm: false };
+    S.kpP = p;
+  }
+  return S.kp;
+}
+function keypadWrite(b, p, O, W) {
+  const K = kpCur(p),
+    bass = p === 'bass',
+    hstr = p === 'hstr';
+  let ghostEv = null; /* the Sergeant's suggested bar, drawn outlined until kept */
+  if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+  const U = MINE_UNDO.st,
+    at = s => O.ev.find(e => e[0] === s),
+    snap = () => {
+      U.push(JSON.stringify(O.ev));
+      if (U.length > 40) U.shift();
+    },
+    re = () => {
+      W.store();
+      W.apply(O);
+    },
+    redraw = () => mineSheet(p, 'write'),
+    abs = () => K.bar * 16 + K.pos,
+    ci = () => mineCi(p, K.bar);
+  const advance = () => {
+    if (K.pos < 15) K.pos++;
+    else if (K.bar < 3) {
+      K.bar++;
+      K.pos = 0;
+      redraw();
+      return;
+    }
+    kpLight();
+  };
+  /* ---- one typed note ---- */
+  const writeNote = (idx, loud) => {
+    const s = abs();
+    snap();
+    const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
+    if (span) span[2] = s - span[0];
+    O.ev = O.ev.filter(e => e[0] !== s);
+    const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : [s, idx, 1, loud ? 'ha' : 'h'];
+    if (bass && loud) e[5] = 3;
+    if (K.arm) {
+      /* the PIN was armed: this note is written anchored */
+      if (bass) e[7] = 1;
+      else if (!hstr) e[3] = (e[3] || 'h') + 'k';
+      K.arm = false;
+    }
+    O.ev.push(e);
+    O.ev.sort((x, y) => x[0] - y[0]);
+    re();
+    if (ctx)
+      try {
+        W.play(e, ci());
+      } catch (x) {
+        quiet(x);
+      }
+    advance();
+  };
+  /* ---- the picture: view only, tap a bar to jump ---- */
+  const pic = el('canvas', 'kppic');
+  pic.style.height = '150px';
+  const drawPic = () => {
+    const dpr = window.devicePixelRatio || 1,
+      w = pic.clientWidth || 358,
+      h = 150;
+    if (pic.width !== w * dpr) {
+      pic.width = w * dpr;
+      pic.height = h * dpr;
+    }
+    const g = pic.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#241a1e';
+    g.fillRect(0, 0, w, h);
+    const sets = [{ ns: rollNotes(p), col: COL[p] || '#e9b949', main: 1 }];
+    if (!bass) {
+      try {
+        sets.push({ ns: rollNotes('bass'), col: 'rgba(233,185,73,.34)', main: 0 });
+      } catch (x) {
+        quiet(x);
+      }
+    }
+    let lo = 127,
+      hi = 0;
+    sets.forEach(st => st.ns.forEach(n => {
+      lo = Math.min(lo, n.m);
+      hi = Math.max(hi, n.m);
+    }));
+    if (hi <= lo) {
+      lo = 40;
+      hi = 64;
+    }
+    lo -= 2;
+    hi += 3;
+    if (hi - lo < 14) hi = lo + 14;
+    const X = s => (s / 64) * w,
+      Y = m => 22 + (1 - (m - lo) / (hi - lo)) * (h - 40);
+    g.strokeStyle = 'rgba(243,230,208,.09)';
+    g.lineWidth = 1;
+    for (let s = 0; s <= 64; s += 4) {
+      g.beginPath();
+      g.moveTo(X(s), 18);
+      g.lineTo(X(s), h - 8);
+      g.stroke();
+    }
+    g.font = '700 10px sans-serif';
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
+      try {
+        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 4, 13);
+      } catch (x) {
+        quiet(x);
+      }
+      if (k === K.bar) {
+        g.strokeStyle = '#e9b949';
+        g.lineWidth = 1.6;
+        g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 25);
+      }
+    }
+    const written = new Set(O.ev.map(e => e[0])),
+      anchored = new Set(
+        O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0])
+      );
+    sets.forEach(st => {
+      st.ns.forEach(n => {
+        const nw = Math.max(3, X(n.len || 1) - 1.5);
+        g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.col;
+        g.globalAlpha = st.main ? (written.has(n.s) ? 0.95 : 0.4) : 1;
+        g.beginPath();
+        g.roundRect(X(n.s) + 0.75, Y(n.m) - 4.5, nw, 9, 3);
+        g.fill();
+        if (st.main && anchored.has(n.s)) {
+          g.globalAlpha = 1;
+          g.strokeStyle = '#e9b949';
+          g.lineWidth = 1.6;
+          g.beginPath();
+          g.roundRect(X(n.s) - 0.5, Y(n.m) - 6.5, nw + 2.5, 13, 4);
+          g.stroke();
+        }
+      });
+    });
+    g.globalAlpha = 1;
+    if (ghostEv) {
+      /* the Sergeant's suggestion for this empty bar: outlined, unkept */
+      g.strokeStyle = 'rgba(233,185,73,.9)';
+      g.lineWidth = 1.4;
+      ghostEv.forEach(e => {
+        let m = null;
+        try {
+          if (bass) m = e[1] === BLEAD ? null : bassRoot(ci()) + bassOff(BLAD[e[1]], ci());
+          else if (hstr) m = hsPitch({ t: 'line', i: e[1] + 2, len: e[2] || 2 }, ci(), ci());
+          else m = hookPitchRaw({ c: e[1] }, ci(), e[0]);
+        } catch (x) {
+          m = null;
+        }
+        if (m == null || !Number.isFinite(m)) return;
+        const gs = K.bar * 16 + e[0],
+          nw = Math.max(3, X(e[2] || 1) - 1.5);
+        g.beginPath();
+        g.roundRect(X(gs) + 0.75, Y(m) - 4.5, nw, 9, 3);
+        g.stroke();
+      });
+    }
+    const cx = X(abs());
+    g.strokeStyle = '#e9b949';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(cx, 18);
+    g.lineTo(cx, h - 8);
+    g.stroke();
+    g.fillStyle = '#e9b949';
+    g.beginPath();
+    g.moveTo(cx - 4.5, 18);
+    g.lineTo(cx + 4.5, 18);
+    g.lineTo(cx, 25);
+    g.fill();
+  };
+  pic.addEventListener('click', ev => {
+    const r = pic.getBoundingClientRect(),
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+    if (k !== K.bar) {
+      K.bar = k;
+      K.pos = 0;
+      redraw();
+    }
+  });
+  /* ---- readout ---- */
+  const read = el('p', 'minehint kpread');
+  const kpLight = () => {
+    const mode = bass
+      ? S.bassFollow === false
+        ? 'HOLDS ITS LINE'
+        : 'FOLLOWS THE CHORD'
+      : 'FOLLOW ' + (FOLLOW_N[followMode(p)] || 'AS WRITTEN');
+    let ch = '';
+    try {
+      ch = chordName(S.slots[K.bar]);
+    } catch (x) {
+      quiet(x);
+    }
+    read.textContent =
+      'BAR ' + (K.bar + 1) + ' · STEP ' + (K.pos + 1) + ' · ' + (Math.floor(K.pos / 4) + 1) + '.' + (K.pos % 4 + 1) +
+      ' — ' + ch + ' — ' + mode;
+    drawPic();
+  };
+  /* ---- sound picker ---- */
+  const sndRow = el('div', 'kpsnd'),
+    sndLab = el('b', '', '');
+  const sndStep = d => {
+    const L = SOUNDS[p] || [],
+      id = p === 'bass' ? S.bassTone : p === 'hstr' ? S.strSnd : S.hookTone,
+      i = Math.max(0, L.findIndex(x => x[0] === id)),
+      n = L[(i + d + L.length) % L.length];
+    if (n) {
+      setSnd(p, n[0]);
+      sndLab.textContent = sndName(p);
+      saveSoon();
+    }
+  };
+  sndLab.textContent = sndName(p);
+  const sb1 = btn('‹', () => sndStep(-1)),
+    sb2 = btn('›', () => sndStep(1));
+  sb1.classList.add('kpnav');
+  sb2.classList.add('kpnav');
+  sndRow.append(sb1, sndLab, sb2);
+  /* ---- bar jobs + tools ---- */
+  const getBar = k =>
+      O.ev.filter(x => Math.floor(x[0] / 16) === k).map(x => {
+        const c = x.slice();
+        c[0] -= k * 16;
+        return c;
+      }),
+    putBar = (k, cl) => {
+      O.ev = O.ev
+        .filter(x => Math.floor(x[0] / 16) !== k)
+        .concat(
+          (cl || []).map(x => {
+            const c = x.slice();
+            c[0] += k * 16;
+            return c;
+          })
+        )
+        .sort((x, y) => x[0] - y[0]);
+    },
+    needPrev = () => {
+      if (K.bar > 0) return false;
+      toast('Write bar 1 first — this works from the bar before.');
+      return true;
+    };
+  /* Sgt. Groove's ghost: an empty bar after a written one gets his
+     suggested answer, drawn outlined in the picture until kept */
+  if (K.bar > 0 && !getBar(K.bar).length && getBar(K.bar - 1).length) {
+    const prev = getBar(K.bar - 1),
+      f = prev[0][1],
+      root = bass ? 1 : hstr ? 5 : 0;
+    ghostEv = prev.map(x => {
+      const cc = x.slice();
+      cc[1] = Math.max(0, Math.min(W.max, f + prev[prev.length - 1][1] - x[1]));
+      return cc;
+    });
+    ghostEv[ghostEv.length - 1][1] = root;
+  }
+  const ghostRow = ghostEv
+    ? row(
+        btn('👻 SERGEANT HEARS AN ANSWER — KEEP IT', () => {
+          snap();
+          putBar(K.bar, ghostEv);
+          re();
+          redraw();
+        }, 'gold')
+      )
+    : null;
+  const jobs = row(
+    btn('SAME', () => {
+      if (needPrev()) return;
+      snap();
+      putBar(K.bar, getBar(K.bar - 1));
+      re();
+      redraw();
+    }),
+    btn('ANSWER', () => {
+      if (needPrev()) return;
+      const src = getBar(K.bar - 1);
+      if (!src.length) return toast('The bar before is empty.');
+      snap();
+      const f = src[0][1],
+        root = bass ? 1 : hstr ? 5 : 0,
+        out = src.map(x => {
+          const c = x.slice();
+          c[1] = Math.max(0, Math.min(W.max, f + src[src.length - 1][1] - x[1]));
+          return c;
+        });
+      out[out.length - 1][1] = root;
+      putBar(K.bar, out);
+      re();
+      redraw();
+    }),
+    btn('FILL', () => {
+      const cur = getBar(K.bar);
+      snap();
+      const have = new Set(cur.map(x => x[0])),
+        tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 4, 2, 4];
+      for (let s = 8; s < 16; s += 2)
+        if (!have.has(s)) {
+          const e = bass ? [s, tones[(s / 2) % 4], 1] : hstr ? [s, tones[(s / 2) % 4], 2] : [s, tones[(s / 2) % 4], 1, 'h'];
+          if (bass) e[5] = 2;
+          cur.push(e);
+        }
+      putBar(K.bar, cur);
+      re();
+      redraw();
+    })
+  );
+  jobs.classList.add('kpjobs');
+  const tools = row(
+    btn('🎲 DICE', () => {
+      snap();
+      const root = bass ? 1 : hstr ? 5 : 0,
+        out = [];
+      let idx = root;
+      for (let s = 0; s < 16; s++)
+        if (s % 4 === 0 ? Math.random() < 0.9 : Math.random() < 0.34) {
+          idx = Math.max(0, Math.min(W.max, idx + [0, 0, 1, -1, 2, -2, 3][Math.floor(Math.random() * 7)]));
+          const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : [s, idx, 1, 'h'];
+          if (bass && s % 8 === 0) e[5] = 3;
+          out.push(e);
+        }
+      if (!out.length) out.push(bass ? [0, root, 1] : hstr ? [0, root, 2] : [0, root, 1, 'h']);
+      putBar(K.bar, out);
+      re();
+      redraw();
+    }),
+    btn('⇆ MIRROR', () => {
+      const cur = getBar(K.bar);
+      if (!cur.length) return toast('This bar is empty.');
+      snap();
+      putBar(
+        K.bar,
+        cur.map(x => {
+          const c = x.slice();
+          c[0] = 16 - (x[0] + (x[2] || 1));
+          return c;
+        })
+      );
+      re();
+      redraw();
+    }),
+    btn('⇅ FLIP', () => {
+      const cur = getBar(K.bar);
+      if (!cur.length) return toast('This bar is empty.');
+      snap();
+      const f = cur[0][1];
+      putBar(
+        K.bar,
+        cur.map(x => {
+          const c = x.slice();
+          c[1] = Math.max(0, Math.min(W.max, 2 * f - x[1]));
+          return c;
+        })
+      );
+      re();
+      redraw();
+    })
+  );
+  tools.classList.add('kpjobs');
+  /* ---- the degree keys: light up with the chord ---- */
+  const c = ci(),
+    rp = (S.key + CH[c].off) % 12,
+    chordPcs = CH[c].t.map(t => (rp + t) % 12),
+    mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7],
+    degWord = bass
+      ? i => BLADN[BLAD[i]]
+      : hstr
+        ? i => ['R', '2', '3', '4', '5', '6', '7', 'R↑'][i - 5]
+        : i => ['R', '2', '3', '4', '5', '6', '7', 'R↑', '↑8', '↑9'][i],
+    noteName = i => {
+      try {
+        return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((chordTone(c, i, 50) % 12) + 12) % 12);
+      } catch (x) {
+        return '';
+      }
+    },
+    isTone = i => {
+      try {
+        return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : i === 0;
+      } catch (x) {
+        return false;
+      }
+    };
+  const keys = el('div', 'kpkeys');
+  const mkKey = (i, slim) => {
+    const k = el('button', 'kpkey' + (slim ? ' slim' : '') + (isTone(i) ? ' ct' : '')),
+      lab = el('b', '', degWord(i)),
+      sub = el('small', '', noteName(i));
+    k.append(lab, sub);
+    let timer = null,
+      fired = false;
+    k.addEventListener('pointerdown', () => {
+      fired = false;
+      timer = setTimeout(() => {
+        fired = true;
+        k.classList.add('loud');
+        writeNote(i, true);
+      }, 450);
+    });
+    k.addEventListener('pointerup', () => {
+      if (timer) clearTimeout(timer);
+      if (!fired) writeNote(i, false);
+      fired = false;
+    });
+    k.addEventListener('pointerleave', () => {
+      if (timer) clearTimeout(timer);
+    });
+    return k;
+  };
+  mainIdx.forEach(i => keys.append(mkKey(i, false)));
+  const slimRow = el('div', 'kpslim');
+  (bass ? [0, 9, 10] : hstr ? [13, 14] : [8, 9]).forEach(i => slimRow.append(mkKey(i, true)));
+  if (!hstr) {
+    /* THE PIN — the editor's one pin (Wim, 2026-12-14): an anchored note
+       holds its home pitch while the chords move. Tap with a note under
+       the cursor to pin/unpin it, or tap on an empty step to arm the
+       next note you type. */
+    const isAnch = e => (bass ? !!e[7] : (e[3] || '').includes('k')),
+      here = at(abs()),
+      pinBtn = el('button', 'kpkey slim' + (K.arm || (here && isAnch(here)) ? ' ct' : ''));
+    pinBtn.append(el('b', '', '⚓'), el('small', '', K.arm ? 'ARMED' : 'PIN'));
+    pinBtn.addEventListener('click', () => {
+      const e = at(abs());
+      if (e) {
+        snap();
+        if (bass) e[7] = e[7] ? 0 : 1;
+        else e[3] = isAnch(e) ? (e[3] || '').replace('k', '') : (e[3] || 'h') + 'k';
+        re();
+        toast(isAnch(e) ? '⚓ Anchored — this note stays while the chords move.' : 'Anchor off — the note follows again.');
+      } else {
+        K.arm = !K.arm;
+        toast(K.arm ? '⚓ Armed — the next note you type is anchored.' : 'Anchor disarmed.');
+      }
+      redraw();
+    });
+    slimRow.append(pinBtn);
+  }
+  /* ---- step actions ---- */
+  const acts = el('div', 'kpacts');
+  const mkAct = (label, fn) => {
+    const k = el('button', 'kpact', label);
+    k.addEventListener('click', fn);
+    return k;
+  };
+  acts.append(
+    mkAct('⌫ BACK', () => {
+      if (K.pos === 0 && K.bar === 0) return;
+      if (K.pos > 0) K.pos--;
+      else {
+        K.bar--;
+        K.pos = 15;
+      }
+      const s = abs(),
+        e = at(s),
+        span = O.ev.find(x => x[0] < s && s < x[0] + (x[2] || 1));
+      if (e || span) {
+        snap();
+        if (e) O.ev = O.ev.filter(x => x !== e);
+        else span[2] = s - span[0];
+        re();
+      }
+      redraw();
+    }),
+    mkAct('— REST', () => advance()),
+    mkAct('▸ HOLD', () => {
+      const s = abs(),
+        e = O.ev.find(x => x[0] < s && x[0] + (x[2] || 1) === s);
+      if (e) {
+        snap();
+        e[2] = Math.min((e[2] || 1) + 1, 64 - e[0]);
+        re();
+        drawPic();
+      }
+      advance();
+    }),
+    mkAct('NEXT ⏭', () => {
+      K.pos = Math.floor(K.pos / 4) * 4 + 4;
+      if (K.pos >= 16) {
+        if (K.bar < 3) {
+          K.bar++;
+          K.pos = 0;
+        } else K.pos = 15;
+      }
+      redraw();
+    })
+  );
+  /* ---- borrow / tap-in / mood (the ⋯ menu's extras) ---- */
+  const rootIdx = bass ? 1 : hstr ? 5 : 0;
+  const borrowSheet = () => {
+    sheet(b2 => {
+      b2.append(el('h2', '', 'BORROW A RHYTHM'), el('p', '', 'Take the steps of another part’s bar ' + (K.bar + 1) + ' — the notes land on your root, ready to re-pitch.'));
+      ['bass', 'lead', 'hstr', 'chank', 'drums', 'perc']
+        .filter(q => q !== p)
+        .forEach(q => {
+          let ns = [];
+          try {
+            ns = rollNotes(q).filter(n => Math.floor(n.s / 16) === K.bar);
+          } catch (x) {
+            quiet(x);
+          }
+          if (!ns.length) return;
+          b2.append(
+            row(
+              btn((BAND_FACE[q] ? '' : '') + q.toUpperCase() + ' — ' + ns.length + ' NOTES', () => {
+                snap();
+                const seen = new Set(),
+                  evs = [];
+                ns.forEach(n => {
+                  const st = n.s - K.bar * 16;
+                  if (seen.has(st)) return;
+                  seen.add(st);
+                  evs.push(bass ? [st, rootIdx, Math.max(1, Math.min(8, n.len || 1))] : hstr ? [st, rootIdx, Math.max(1, n.len || 2)] : [st, rootIdx, Math.max(1, n.len || 1), 'h']);
+                });
+                putBar(K.bar, evs);
+                re();
+                mineSheet(p, 'write');
+                toast('Borrowed the rhythm — now make it yours.');
+              })
+            )
+          );
+        });
+      b2.append(row(btn('BACK', () => mineSheet(p, 'write'), 'gold')));
+    });
+  };
+  const tapSheet = () => {
+    const taps = new Set();
+    sheet(b2 => {
+      const cnt = el('p', 'minehint', '0 notes tapped');
+      const pad = btn('TAP', () => {
+        if (!S.playing) return toast('Press play first — then tap along with the groove.');
+        let st = -1;
+        try {
+          st = stepNow();
+        } catch (x) {
+          quiet(x);
+        }
+        if (st < 0 || st >= 64) return;
+        taps.add(st);
+        cnt.textContent = taps.size + ' notes tapped — they land on your root.';
+      });
+      pad.style.minHeight = '170px';
+      pad.style.fontSize = '26px';
+      b2.append(
+        el('h2', '', 'TAP IT IN'),
+        el('p', '', 'The groove plays; tap the big pad on the steps where this part should speak. The notes land on the root — re-pitch them with the keys after.'),
+        pad,
+        cnt,
+        row(
+          btn('CANCEL', () => mineSheet(p, 'write')),
+          btn(
+            'PUT THEM IN',
+            () => {
+              if (!taps.size) return toast('Nothing tapped yet.');
+              snap();
+              taps.forEach(st => {
+                O.ev = O.ev.filter(e => e[0] !== st && !(e[0] < st && st < e[0] + (e[2] || 1)));
+                O.ev.push(bass ? [st, rootIdx, 1] : hstr ? [st, rootIdx, 2] : [st, rootIdx, 1, 'h']);
+              });
+              O.ev.sort((x, y) => x[0] - y[0]);
+              re();
+              mineSheet(p, 'write');
+            },
+            'gold'
+          )
+        )
+      );
+    });
+  };
+  const moodSheet = () => {
+    sheet(b2 => {
+      const rng = el('input');
+      rng.type = 'range';
+      rng.min = -50;
+      rng.max = 50;
+      rng.value = 0;
+      rng.style.width = '100%';
+      b2.append(
+        el('h2', '', 'MOOD'),
+        el('p', '', 'CALM makes this pattern shorter and softer, WILD makes it longer and louder. It only ever rewrites this pattern’s own notes — never the mix, the feel or the other parts.'),
+        el('p', 'minehint', 'CALM ⟷ WILD'),
+        rng,
+        row(
+          btn('BACK', () => mineSheet(p, 'write')),
+          btn(
+            'APPLY',
+            () => {
+              const f = +rng.value / 50;
+              if (!f) return mineSheet(p, 'write');
+              snap();
+              O.ev.forEach(e => {
+                e[2] = Math.max(1, Math.min(16, Math.round((e[2] || 1) * (1 + f * 0.6))));
+                if (bass && e[5] != null) e[5] = Math.max(0, Math.min(4, e[5] + (f > 0 ? 1 : -1)));
+                if (!bass && !hstr) {
+                  const fl = e[3] || 'h';
+                  e[3] = f > 0 ? (fl.includes('a') ? fl : fl + 'a') : fl.replace('a', '');
+                }
+              });
+              re();
+              mineSheet(p, 'write');
+              toast(f > 0 ? 'Wilder — longer and louder.' : 'Calmer — shorter and softer.');
+            },
+            'gold'
+          )
+        )
+      );
+    });
+  };
+  /* ---- footer: UNDO · HUM · MAGIC · ⋯ · DONE ---- */
+  const foot = row(
+    btn('↩ UNDO', () => {
+      const j = U.pop();
+      if (j == null) return toast('Nothing to undo.');
+      O.ev = JSON.parse(j);
+      re();
+      redraw();
+    }),
+    ...(p === 'bass' || p === 'lead' ? [btn('🎤 HUM IT', () => humSheet(p))] : []),
+    btn('✨ MAGIC', () => {
+      if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
+      snap();
+      O.ev = O.ev.map(e => {
+        if (Math.random() >= 0.2) return e;
+        const cc = e.slice();
+        cc[1] = Math.max(0, Math.min(W.max, e[1] + (Math.random() < 0.5 ? -1 : 1)));
+        return cc;
+      });
+      re();
+      redraw();
+      toast('✨ Magic variation applied. UNDO goes back.');
+    }),
+    btn('⋯', () => {
+      sheet(b2 => {
+        b2.append(
+          el('h2', '', 'KEYPAD · MORE'),
+          el('p', '', 'The full grid writer stays here for seeing every note at once.'),
+          row(
+            btn('▦ FULL GRID', () => {
+              S.kpGrid = 1;
+              mineSheet(p, 'write');
+            })
+          ),
+          row(
+            btn('CLEAR THIS BAR', () => {
+              snap();
+              putBar(K.bar, []);
+              re();
+              mineSheet(p, 'write');
+              toast('Bar ' + (K.bar + 1) + ' cleared.');
+            }),
+            btn('CLEAR ALL BARS', () => {
+              snap();
+              O.ev = [];
+              re();
+              mineSheet(p, 'write');
+              toast('All bars cleared.');
+            })
+          ),
+          row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
+          row(btn('🎚 MOOD', moodSheet)),
+          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+        );
+      });
+    }),
+    btn('DONE', () => kpDone(p, O), 'gold')
+  );
+  foot.classList.add('minefoot');
+  /* ---- assemble ---- */
+  b.append(
+    pic,
+    read,
+    sndRow,
+    ...(ghostRow ? [ghostRow] : []),
+    jobs,
+    tools,
+    keys,
+    slimRow,
+    acts,
+    foot
+  );
+  requestAnimationFrame(drawPic);
+  kpLight();
+}
+
+/* ================= THE DRUM KEYPAD (drums + perc) =================
+   Same typer, sound keys instead of degree keys: one key per lane,
+   tap = a mid hit, hold = an accent, tap an existing hit again to
+   raise it, once more to erase it. The picture is the lane grid —
+   a hit's brightness IS its loudness. */
+function drumKeypadWrite(b, p, O, W) {
+  const K = kpCur(p),
+    lanes = W.rows.map(x => x[0]),
+    lname = Object.fromEntries(W.rows);
+  O.rows = O.rows || {};
+  lanes.forEach(l => (O.rows[l] = O.rows[l] || []));
+  if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+  const U = MINE_UNDO.st,
+    snap = () => {
+      U.push(JSON.stringify(O.rows));
+      if (U.length > 40) U.shift();
+    },
+    re = () => {
+      W.store();
+      W.apply(O);
+    },
+    redraw = () => mineSheet(p, 'write'),
+    abs = () => K.bar * 16 + K.pos;
+  const advance = () => {
+    if (K.pos < 15) K.pos++;
+    else if (K.bar < 3) {
+      K.bar++;
+      K.pos = 0;
+      redraw();
+      return;
+    }
+    drawPic();
+    drawRead();
+  };
+  const hit = (lane, loud) => {
+    const s = abs();
+    S.mineRow = lane;
+    const rowArr = O.rows[lane],
+      old = rowArr.find(e => e[0] === s);
+    snap();
+    if (old && !loud) {
+      if (old[1] >= 2) O.rows[lane] = rowArr.filter(e => e !== old);
+      else old[1] = 2;
+    } else {
+      O.rows[lane] = rowArr.filter(e => e[0] !== s);
+      O.rows[lane].push([s, loud ? 2 : old ? 2 : 1, 1]);
+      O.rows[lane].sort((x, y) => x[0] - y[0]);
+    }
+    re();
+    if (ctx)
+      try {
+        W.play([s, loud ? 2 : 1], 0);
+      } catch (x) {
+        quiet(x);
+      }
+    advance();
+  };
+  /* ---- picture: the lane grid, brightness = loudness ---- */
+  const pic = el('canvas', 'kppic');
+  pic.style.height = '176px';
+  const drawPic = () => {
+    const dpr = window.devicePixelRatio || 1,
+      w = pic.clientWidth || 358,
+      h = 176;
+    if (pic.width !== w * dpr) {
+      pic.width = w * dpr;
+      pic.height = h * dpr;
+    }
+    const g = pic.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#241a1e';
+    g.fillRect(0, 0, w, h);
+    const X = s => (s / 64) * w,
+      top = 20,
+      rh = (h - top - 6) / lanes.length;
+    g.strokeStyle = 'rgba(243,230,208,.09)';
+    for (let s = 0; s <= 64; s += 4) {
+      g.beginPath();
+      g.moveTo(X(s), 18);
+      g.lineTo(X(s), h - 4);
+      g.stroke();
+    }
+    g.font = '700 10px sans-serif';
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
+      try {
+        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 4, 13);
+      } catch (x) {
+        quiet(x);
+      }
+      if (k === K.bar) {
+        g.strokeStyle = '#e9b949';
+        g.lineWidth = 1.6;
+        g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 21);
+      }
+    }
+    lanes.forEach((l, li) => {
+      const y = top + li * rh + rh / 2;
+      (O.rows[l] || []).forEach(e => {
+        const v = e[1] || 0;
+        g.fillStyle = COL[p] || '#e9b949';
+        g.globalAlpha = 0.35 + v * 0.32;
+        g.beginPath();
+        g.arc(X(e[0]) + X(1) / 2, y, 2.5 + v * 1.8, 0, 7);
+        g.fill();
+      });
+    });
+    g.globalAlpha = 1;
+    const cx = X(abs());
+    g.strokeStyle = '#e9b949';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(cx, 18);
+    g.lineTo(cx, h - 4);
+    g.stroke();
+  };
+  pic.addEventListener('click', ev => {
+    const r = pic.getBoundingClientRect(),
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+    if (k !== K.bar) {
+      K.bar = k;
+      K.pos = 0;
+      redraw();
+    }
+  });
+  const read = el('p', 'minehint kpread');
+  const drawRead = () => {
+    read.textContent =
+      'BAR ' + (K.bar + 1) + ' · STEP ' + (K.pos + 1) + ' · ' + (Math.floor(K.pos / 4) + 1) + '.' + (K.pos % 4 + 1) +
+      ' — HOLD = ACCENT · RE-TAP A HIT RAISES, THEN ERASES';
+  };
+  /* ---- sound (kit) picker ---- */
+  const sndRow = el('div', 'kpsnd'),
+    sndLab = el('b', '', '');
+  const sndStep = d => {
+    const L = SOUNDS[p] || [],
+      id = p === 'drums' ? S.kit : S.percSnd,
+      i = Math.max(0, L.findIndex(x => x[0] === id)),
+      n = L[(i + d + L.length) % L.length];
+    if (n) {
+      setSnd(p, n[0]);
+      sndLab.textContent = sndName(p);
+      saveSoon();
+    }
+  };
+  sndLab.textContent = sndName(p);
+  const db1 = btn('‹', () => sndStep(-1)),
+    db2 = btn('›', () => sndStep(1));
+  db1.classList.add('kpnav');
+  db2.classList.add('kpnav');
+  sndRow.append(db1, sndLab, db2);
+  /* ---- bar jobs over all lanes ---- */
+  const getBar = k => {
+      const o = {};
+      lanes.forEach(l => (o[l] = (O.rows[l] || []).filter(x => Math.floor(x[0] / 16) === k).map(x => {
+        const c = x.slice();
+        c[0] -= k * 16;
+        return c;
+      })));
+      return o;
+    },
+    putBar = (k, cl) => {
+      lanes.forEach(l => {
+        O.rows[l] = (O.rows[l] || [])
+          .filter(x => Math.floor(x[0] / 16) !== k)
+          .concat(
+            (cl[l] || []).map(x => {
+              const c = x.slice();
+              c[0] += k * 16;
+              return c;
+            })
+          )
+          .sort((x, y) => x[0] - y[0]);
+      });
+    };
+  const jobs = row(
+    btn('SAME', () => {
+      if (K.bar === 0) return toast('Write bar 1 first — this works from the bar before.');
+      snap();
+      putBar(K.bar, getBar(K.bar - 1));
+      re();
+      redraw();
+    }),
+    btn('VARY', () => {
+      if (K.bar === 0) return toast('Write bar 1 first — this works from the bar before.');
+      const src = getBar(K.bar - 1);
+      snap();
+      lanes.forEach(l => {
+        if (l === 'k' || l === 'sn') return;
+        src[l] = src[l].map(x => {
+          const c = x.slice();
+          if (c[0] % 4 === 2) c[0] += Math.random() < 0.5 ? -1 : 1;
+          if (Math.random() < 0.25) c[1] = Math.max(0, Math.min(2, c[1] + (Math.random() < 0.5 ? -1 : 1)));
+          return c;
+        }).filter((c, i, a) => a.findIndex(q => q[0] === c[0]) === i);
+      });
+      putBar(K.bar, src);
+      re();
+      redraw();
+    }),
+    btn('FILL', () => {
+      snap();
+      const cl = getBar(K.bar),
+        sn = lanes.includes('sn') ? 'sn' : lanes[0];
+      cl[sn] = cl[sn].filter(x => x[0] < 12).concat([[12, 0, 1], [13, 1, 1], [14, 1, 1], [15, 2, 1]]);
+      putBar(K.bar, cl);
+      re();
+      redraw();
+    })
+  );
+  jobs.classList.add('kpjobs');
+  const tools = row(
+    btn('🎲 DICE', () => {
+      snap();
+      const cl = {};
+      lanes.forEach(l => (cl[l] = []));
+      const put = (l, s, v) => {
+        if (cl[l]) cl[l].push([s, v, 1]);
+      };
+      if (p === 'drums') {
+        for (let s = 0; s < 16; s += 4) put('k', s, 2);
+        put('sn', 4, 2);
+        put('sn', 12, 2);
+        for (let s = 0; s < 16; s += 2) if (Math.random() < 0.85) put(Math.random() < 0.12 ? 'oh' : 'ch', s, s % 4 === 0 ? 1 : 0);
+        if (Math.random() < 0.5) put('cp', 12, 1);
+        if (Math.random() < 0.4) put('rim', 14, 0);
+      } else {
+        for (let s = 0; s < 16; s++) if (Math.random() < 0.7) put('sh', s, s % 4 === 0 ? 1 : 0);
+        for (let s = 0; s < 16; s += 4) if (Math.random() < 0.7) put(Math.random() < 0.5 ? 'hi' : 'lo', s, 1);
+        if (Math.random() < 0.5) put('tb', 8, 1);
+        if (Math.random() < 0.35) put('cb', 14, 2);
+      }
+      putBar(K.bar, cl);
+      re();
+      redraw();
+    }),
+    btn('⇆ MIRROR', () => {
+      const cur = getBar(K.bar);
+      if (!lanes.some(l => cur[l].length)) return toast('This bar is empty.');
+      snap();
+      lanes.forEach(l => (cur[l] = cur[l].map(x => {
+        const c = x.slice();
+        c[0] = 15 - x[0];
+        return c;
+      })));
+      putBar(K.bar, cur);
+      re();
+      redraw();
+    })
+  );
+  tools.classList.add('kpjobs');
+  /* ---- the sound keys ---- */
+  const keys = el('div', 'kpkeys kpdrum');
+  lanes.forEach(l => {
+    const k = el('button', 'kpkey'),
+      lab = el('b', '', lname[l]),
+      sub = el('small', '', '');
+    k.append(lab, sub);
+    let timer = null,
+      fired = false;
+    k.addEventListener('pointerdown', () => {
+      fired = false;
+      timer = setTimeout(() => {
+        fired = true;
+        k.classList.add('loud');
+        hit(l, true);
+      }, 450);
+    });
+    k.addEventListener('pointerup', () => {
+      if (timer) clearTimeout(timer);
+      if (!fired) hit(l, false);
+      fired = false;
+    });
+    k.addEventListener('pointerleave', () => {
+      if (timer) clearTimeout(timer);
+    });
+    keys.append(k);
+  });
+  const acts = el('div', 'kpacts');
+  const mkAct = (label, fn) => {
+    const k = el('button', 'kpact', label);
+    k.addEventListener('click', fn);
+    return k;
+  };
+  acts.append(
+    mkAct('⌫ BACK', () => {
+      if (K.pos === 0 && K.bar === 0) return;
+      if (K.pos > 0) K.pos--;
+      else {
+        K.bar--;
+        K.pos = 15;
+      }
+      const s = abs();
+      if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
+        snap();
+        lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
+        re();
+      }
+      redraw();
+    }),
+    mkAct('— REST', () => advance()),
+    mkAct('✕ STEP', () => {
+      const s = abs();
+      if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
+        snap();
+        lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
+        re();
+        drawPic();
+      }
+    }),
+    mkAct('NEXT ⏭', () => {
+      K.pos = Math.floor(K.pos / 4) * 4 + 4;
+      if (K.pos >= 16) {
+        if (K.bar < 3) {
+          K.bar++;
+          K.pos = 0;
+        } else K.pos = 15;
+      }
+      redraw();
+    })
+  );
+  const foot = row(
+    btn('↩ UNDO', () => {
+      const j = U.pop();
+      if (j == null) return toast('Nothing to undo.');
+      O.rows = JSON.parse(j);
+      re();
+      redraw();
+    }),
+    btn('✨ MAGIC', () => {
+      if (!lanes.some(l => (O.rows[l] || []).length)) return toast('Write a few hits first.');
+      snap();
+      lanes.forEach(l =>
+        (O.rows[l] = O.rows[l].map(e => {
+          if (Math.random() >= 0.25) return e;
+          const c = e.slice();
+          c[1] = Math.max(0, Math.min(2, e[1] + (Math.random() < 0.5 ? -1 : 1)));
+          return c;
+        }))
+      );
+      re();
+      redraw();
+      toast('✨ Magic variation applied. UNDO goes back.');
+    }),
+    btn('⋯', () => {
+      sheet(b2 => {
+        b2.append(
+          el('h2', '', 'KEYPAD · MORE'),
+          el('p', '', 'The all-lanes grid stays here for seeing every hit at once.'),
+          row(
+            btn('▦ FULL GRID', () => {
+              S.kpGrid = 1;
+              mineSheet(p, 'write');
+            })
+          ),
+          row(
+            btn('CLEAR THIS BAR', () => {
+              snap();
+              putBar(K.bar, {});
+              re();
+              mineSheet(p, 'write');
+              toast('Bar ' + (K.bar + 1) + ' cleared.');
+            }),
+            btn('CLEAR ALL BARS', () => {
+              snap();
+              lanes.forEach(l => (O.rows[l] = []));
+              re();
+              mineSheet(p, 'write');
+              toast('All bars cleared.');
+            })
+          ),
+          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+        );
+      });
+    }),
+    btn('DONE', () => kpDone(p, O), 'gold')
+  );
+  foot.classList.add('minefoot');
+  b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+  requestAnimationFrame(drawPic);
+  drawRead();
+}
+
+/* ================= THE STROKE KEYPAD (guitar) =================
+   The chank's keys are its strokes — MUTE, SCRATCH, POP, HALF, RING.
+   The picture is a five-lane grid, one lane per stroke, like the
+   drums; the POP note choice stays in the full grid for now. */
+function strokeKeypadWrite(b, p, O, W) {
+  const K = kpCur(p),
+    lanes = GL.map((g, i) => [i, GLN[g]]);
+  if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+  const U = MINE_UNDO.st,
+    snap = () => {
+      U.push(JSON.stringify(O.ev));
+      if (U.length > 40) U.shift();
+    },
+    re = () => {
+      W.store();
+      W.apply(O);
+    },
+    redraw = () => mineSheet(p, 'write'),
+    abs = () => K.bar * 16 + K.pos,
+    at = s => O.ev.find(e => e[0] === s);
+  const advance = () => {
+    if (K.pos < 15) K.pos++;
+    else if (K.bar < 3) {
+      K.bar++;
+      K.pos = 0;
+      redraw();
+      return;
+    }
+    drawPic();
+    drawRead();
+  };
+  const stroke = k => {
+    const s = abs();
+    snap();
+    O.ev = O.ev.filter(e => e[0] !== s);
+    const e = [s, k, 1];
+    O.ev.push(e);
+    O.ev.sort((x, y) => x[0] - y[0]);
+    re();
+    if (ctx)
+      try {
+        W.play(e, mineCi(p, K.bar));
+      } catch (x) {
+        quiet(x);
+      }
+    advance();
+  };
+  const pic = el('canvas', 'kppic');
+  pic.style.height = '150px';
+  const drawPic = () => {
+    const dpr = window.devicePixelRatio || 1,
+      w = pic.clientWidth || 358,
+      h = 150;
+    if (pic.width !== w * dpr) {
+      pic.width = w * dpr;
+      pic.height = h * dpr;
+    }
+    const g = pic.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#241a1e';
+    g.fillRect(0, 0, w, h);
+    const X = s => (s / 64) * w,
+      top = 20,
+      rh = (h - top - 6) / lanes.length;
+    g.strokeStyle = 'rgba(243,230,208,.09)';
+    for (let s = 0; s <= 64; s += 4) {
+      g.beginPath();
+      g.moveTo(X(s), 18);
+      g.lineTo(X(s), h - 4);
+      g.stroke();
+    }
+    g.font = '700 10px sans-serif';
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
+      try {
+        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 4, 13);
+      } catch (x) {
+        quiet(x);
+      }
+      if (k === K.bar) {
+        g.strokeStyle = '#e9b949';
+        g.lineWidth = 1.6;
+        g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 21);
+      }
+    }
+    O.ev.forEach(e => {
+      const y = top + e[1] * rh + rh / 2;
+      g.fillStyle = COL[p] || '#e9b949';
+      g.globalAlpha = 0.45 + e[1] * 0.12;
+      g.beginPath();
+      g.roundRect(X(e[0]) + 0.75, y - 4, Math.max(3, X(1) - 1.5), 8, 3);
+      g.fill();
+    });
+    g.globalAlpha = 1;
+    const cx = X(abs());
+    g.strokeStyle = '#e9b949';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(cx, 18);
+    g.lineTo(cx, h - 4);
+    g.stroke();
+  };
+  pic.addEventListener('click', ev => {
+    const r = pic.getBoundingClientRect(),
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+    if (k !== K.bar) {
+      K.bar = k;
+      K.pos = 0;
+      redraw();
+    }
+  });
+  const read = el('p', 'minehint kpread');
+  const drawRead = () => {
+    read.textContent =
+      'BAR ' + (K.bar + 1) + ' · STEP ' + (K.pos + 1) + ' · ' + (Math.floor(K.pos / 4) + 1) + '.' + (K.pos % 4 + 1) +
+      ' — TAP A STROKE';
+  };
+  const sndRow = el('div', 'kpsnd'),
+    sndLab = el('b', '', '');
+  const sndStep = d => {
+    const L = SOUNDS[p] || [],
+      i = Math.max(0, L.findIndex(x => x[0] === S.gtrSnd)),
+      n = L[(i + d + L.length) % L.length];
+    if (n) {
+      setSnd(p, n[0]);
+      sndLab.textContent = sndName(p);
+      saveSoon();
+    }
+  };
+  sndLab.textContent = sndName(p);
+  const cb1 = btn('‹', () => sndStep(-1)),
+    cb2 = btn('›', () => sndStep(1));
+  cb1.classList.add('kpnav');
+  cb2.classList.add('kpnav');
+  sndRow.append(cb1, sndLab, cb2);
+  const getBar = k =>
+      O.ev.filter(x => Math.floor(x[0] / 16) === k).map(x => {
+        const c = x.slice();
+        c[0] -= k * 16;
+        return c;
+      }),
+    putBar = (k, cl) => {
+      O.ev = O.ev
+        .filter(x => Math.floor(x[0] / 16) !== k)
+        .concat(
+          (cl || []).map(x => {
+            const c = x.slice();
+            c[0] += k * 16;
+            return c;
+          })
+        )
+        .sort((x, y) => x[0] - y[0]);
+    };
+  const jobs = row(
+    btn('SAME', () => {
+      if (K.bar === 0) return toast('Write bar 1 first — this works from the bar before.');
+      snap();
+      putBar(K.bar, getBar(K.bar - 1));
+      re();
+      redraw();
+    }),
+    btn('VARY', () => {
+      const cur = getBar(K.bar);
+      if (!cur.length) return toast('This bar is empty.');
+      snap();
+      putBar(
+        K.bar,
+        cur.map(x => {
+          const c = x.slice();
+          if (Math.random() < 0.3) c[1] = Math.floor(Math.random() * GL.length);
+          return c;
+        })
+      );
+      re();
+      redraw();
+    }),
+    btn('FILL', () => {
+      const cur = getBar(K.bar),
+        have = new Set(cur.map(x => x[0]));
+      snap();
+      for (let s = 9; s < 16; s += 2) if (!have.has(s)) cur.push([s, 0, 1]);
+      putBar(K.bar, cur);
+      re();
+      redraw();
+    })
+  );
+  jobs.classList.add('kpjobs');
+  const tools = row(
+    btn('🎲 DICE', () => {
+      snap();
+      const out = [];
+      for (let s = 0; s < 16; s++) {
+        if (s % 4 === 0) out.push([s, 2, 1]);
+        else if (s % 2 === 0) out.push([s, Math.random() < 0.6 ? 0 : 3, 1]);
+        else if (Math.random() < 0.4) out.push([s, 0, 1]);
+      }
+      putBar(K.bar, out);
+      re();
+      redraw();
+    }),
+    btn('⇆ MIRROR', () => {
+      const cur = getBar(K.bar);
+      if (!cur.length) return toast('This bar is empty.');
+      snap();
+      putBar(
+        K.bar,
+        cur.map(x => {
+          const c = x.slice();
+          c[0] = 15 - x[0];
+          return c;
+        })
+      );
+      re();
+      redraw();
+    })
+  );
+  tools.classList.add('kpjobs');
+  const keys = el('div', 'kpkeys kpdrum');
+  lanes.forEach(([k, label]) => {
+    const key = el('button', 'kpkey');
+    key.append(el('b', '', label));
+    key.addEventListener('click', () => stroke(k));
+    keys.append(key);
+  });
+  const acts = el('div', 'kpacts');
+  const mkAct = (label, fn) => {
+    const k = el('button', 'kpact', label);
+    k.addEventListener('click', fn);
+    return k;
+  };
+  acts.append(
+    mkAct('⌫ BACK', () => {
+      if (K.pos === 0 && K.bar === 0) return;
+      if (K.pos > 0) K.pos--;
+      else {
+        K.bar--;
+        K.pos = 15;
+      }
+      const e = at(abs());
+      if (e) {
+        snap();
+        O.ev = O.ev.filter(x => x !== e);
+        re();
+      }
+      redraw();
+    }),
+    mkAct('— REST', () => advance()),
+    mkAct('✕ STEP', () => {
+      const e = at(abs());
+      if (e) {
+        snap();
+        O.ev = O.ev.filter(x => x !== e);
+        re();
+        drawPic();
+      }
+    }),
+    mkAct('NEXT ⏭', () => {
+      K.pos = Math.floor(K.pos / 4) * 4 + 4;
+      if (K.pos >= 16) {
+        if (K.bar < 3) {
+          K.bar++;
+          K.pos = 0;
+        } else K.pos = 15;
+      }
+      redraw();
+    })
+  );
+  const foot = row(
+    btn('↩ UNDO', () => {
+      const j = U.pop();
+      if (j == null) return toast('Nothing to undo.');
+      O.ev = JSON.parse(j);
+      re();
+      redraw();
+    }),
+    btn('✨ MAGIC', () => {
+      if (!O.ev.length) return toast('Write a few strokes first.');
+      snap();
+      O.ev = O.ev.map(e => {
+        if (Math.random() >= 0.2) return e;
+        const c = e.slice();
+        c[1] = Math.floor(Math.random() * GL.length);
+        return c;
+      });
+      re();
+      redraw();
+      toast('✨ Magic variation applied. UNDO goes back.');
+    }),
+    btn('⋯', () => {
+      sheet(b2 => {
+        b2.append(
+          el('h2', '', 'KEYPAD · MORE'),
+          el('p', '', 'The full grid stays here — it is also where a POP stroke picks its note.'),
+          row(
+            btn('▦ FULL GRID', () => {
+              S.kpGrid = 1;
+              mineSheet(p, 'write');
+            })
+          ),
+          row(
+            btn('CLEAR THIS BAR', () => {
+              snap();
+              putBar(K.bar, []);
+              re();
+              mineSheet(p, 'write');
+              toast('Bar ' + (K.bar + 1) + ' cleared.');
+            }),
+            btn('CLEAR ALL BARS', () => {
+              snap();
+              O.ev = [];
+              re();
+              mineSheet(p, 'write');
+              toast('All bars cleared.');
+            })
+          ),
+          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+        );
+      });
+    }),
+    btn('DONE', () => kpDone(p, O), 'gold')
+  );
+  foot.classList.add('minefoot');
+  b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+  requestAnimationFrame(drawPic);
+  drawRead();
+}

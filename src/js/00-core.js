@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.824';
+const VERSION = '1.825';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -359,6 +359,36 @@ function vbPair() {
   return P.slice().sort((a, b) => sh(a) - sh(b))[0];
 }
 const bassCi = bar => (bassFollows() ? slotAt(bar) : S.slots[0]);
+/* BASS PEDAL (2026-12-14): this bar pedals when the dealt bass card carries
+   pedal: 1 (BASS_PEDAL styles, baked at deal time like the hook stay flag),
+   the bar's own chord is not home, the NEXT bar comes home, and the home
+   root fits the sounding chord — in the chord's own scale and not a
+   half-step rub against any chord tone. That is the records' ~1-in-5 pedal
+   bar, always as the setup for the return home. Turnaround bars and the
+   verse-B vamp keep their own machinery; a MINE bass (own) never pedals —
+   the editor pin will be its manual version. */
+/* the home chord of a slot list: the one rooted on the key (off 0),
+   else the first slot. Anchored notes resolve against it. */
+const homeCiIn = sl => {
+  const f = (sl || []).find(c => CH[c] && (((CH[c].off % 12) + 12) % 12) === 0);
+  return f != null ? f : sl && sl[0];
+};
+const bassPedalBar = bar => {
+  if (!bassFollows() || VB || (S.turnaround && bar % 8 === 7) || S.flTurn === bar) return false;
+  const P = S.players && S.players.bass,
+    sp = P && (P.spec || P.f);
+  if (!sp || sp.pedal !== 1 || sp.own || sp.ownN) return false;
+  const home = S.slots[0],
+    ci = slotAt(bar),
+    ni = slotAt(bar + 1);
+  if (!CH[home] || !CH[ci] || !CH[ni] || CH[ci].off === CH[home].off || CH[ni].off !== CH[home].off) return false;
+  const rp = (((S.key + CH[home].off) % 12) + 12) % 12,
+    tones = CH[ci].v.concat(CH[ci].t).map(t => (((S.key + CH[ci].off + t) % 12) + 12) % 12);
+  if (tones.some(t => [1, 11].includes((t - rp + 12) % 12))) return false;
+  return chordScale(ci)
+    .map(x => (((S.key + CH[ci].off + x) % 12) + 12) % 12)
+    .includes(rp);
+};
 /* v1.1 BASS REGISTER, from 23 reference songs (Song Analyzer): their basses centre on A1 to A#1 and mostly sit between A1 and D2.
    The key note used to sit between C2 and B2, so in G, G#, A, A# and B the bass played a full octave above the records.
    Now the key note sits between G1 and F#2: those five keys drop an octave, the other seven stay where they were. Nothing goes below E1 */
@@ -485,16 +515,47 @@ function pedalTop(v, ci) {
    exactly the old sound; the user can pick OFF (stays on the first chord), HOME (stays in the
    key), SCALE (the sounding chord's own scale), SNAP (lands on chord notes) or CHORD (the
    colour's chord tones 1-3-5-7-9). Playback only: saved patterns are never rewritten. */
-const FOLLOW_MODES = [null, 'off', 'home', 'scale', 'snap', 'chord'],
-  FOLLOW_N = { off: 'OFF', home: 'HOME', scale: 'SCALE', snap: 'SNAP', chord: 'CHORD' },
+const FOLLOW_MODES = [null, 'off', 'home', 'scale', 'snap', 'chord', 'reshape'],
+  FOLLOW_N = { off: 'OFF', home: 'HOME', scale: 'SCALE', snap: 'SNAP', chord: 'CHORD', reshape: 'RESHAPE' },
   FOLLOW_SAY = {
     off: 'stays on the first chord while the others move. Hypnotic.',
     home: 'stays in the key and ignores the chord changes.',
     scale: "moves with each chord's own scale.",
     snap: 'lands on chord notes, every bar.',
-    chord: 'plays the chord tones, 1-3-5-7-9, over every chord.'
+    chord: 'plays the chord tones, 1-3-5-7-9, over every chord.',
+    reshape: 'keeps its shape and re-voices only the notes that no longer fit.'
   };
-const followMode = p => (S.follow && S.follow[p]) || null;
+const followModeSet = p => (S.follow && S.follow[p]) || null;
+/* HOOK STAY (2026-12-14): the dealt lead spec carries f.stay, baked at deal
+   time from the library card's stay flag (21-hook-library.js — RIFF cards).
+   A stayed hook plays HOME: it keeps its written pitches in the home key
+   while the chords move under it, the way the records play it (corpus: hooks
+   stay 41%, follow 20%; the blind A/B: a following wah riff lost 42 of 57
+   notes to per-chord transposition and the ear rejected it, while a MELODY
+   card over a gentle loop still sounded better following). Specs saved
+   before the feature carry no flag and keep following — their saved sound.
+   An explicit FOLLOW setting always wins, and deal-time FIT keeps reading
+   the explicit setting alone (followModeSet). */
+const hookStayCard = () => {
+  const P = S.players && S.players.lead,
+    sp = P && (P.spec || P.f);
+  return !!sp && sp.stay === 1;
+};
+/* HOOK RESHAPE (2026-12-14): MELODY and LINE cards carry reshape: 1 in the
+   library and bake f.reshape the same way — they are the sung lines, and
+   the records reshape them (39%) more than they transpose them (20%). */
+const hookReshapeCard = () => {
+  const P = S.players && S.players.lead,
+    sp = P && (P.spec || P.f);
+  return !!sp && sp.reshape === 1;
+};
+const followMode = p =>
+  followModeSet(p) ||
+  (p === 'lead' && hookStayCard()
+    ? 'home'
+    : p === 'lead' && hookReshapeCard()
+      ? 'reshape'
+      : null);
 function nearestPc(m, pcs) {
   const pc = x => ((x % 12) + 12) % 12;
   for (let d = 0; d <= 6; d++) {
@@ -509,6 +570,16 @@ function followPitch(p, m, ci, m0) {
   if (mode === 'off') return m0 != null && isFinite(m0) ? m0 : m;
   const rp = CH[ci].off % 12;
   if (mode === 'home') return nearestPc(m, SCALE.map(x => (x + S.key) % 12));
+  /* RESHAPE (2026-12-14, the corpus's third lead behaviour — stay 41%,
+     follow 20%, reshape 39%): start from the note as written over the home
+     chord (m0) and move it only if it falls outside the sounding chord's
+     own scale, to the nearest tone of that scale. Rhythm and contour are
+     the phrase's own; only the misfits move, and only just enough. */
+  if (mode === 'reshape') {
+    const base = m0 != null && isFinite(m0) ? m0 : m,
+      pcs = chordScale(ci).map(x => (S.key + rp + x) % 12);
+    return pcs.includes(((base % 12) + 12) % 12) ? base : nearestPc(base, pcs);
+  }
   if (mode === 'scale') {
     if (chordPcs(ci).includes(((m - S.key) % 12 + 12) % 12)) return m;
     return nearestPc(m, chordScale(ci).map(x => (S.key + rp + x) % 12));

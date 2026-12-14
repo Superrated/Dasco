@@ -40,6 +40,7 @@ const KNOB_D = {
   MOVE: 'How much the line changes over the bars.',
   PLUCK: 'How hard the filter snaps open on each note: the disco pew.',
   LENGTH: 'Short notes bounce, long notes sing.',
+  NOTES: 'Short notes bounce, long notes sing.',
   SLIDE: 'Notes glide into each other.',
   WEIGHT: 'More or less low end under the line.',
   FILTER: 'Darker or brighter. Closed sits back, open jumps out.',

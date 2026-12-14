@@ -1057,7 +1057,10 @@ function leadNote(t, m, len, slide, op) {
   op = op || {};
   /* v1.449 CALL AND RESPONSE: the hook rests while your vocal sings and answers in its gaps */
   if (!op.orn && voxSinging(t)) return;
-  if (!['off', 'home'].includes(followMode('lead'))) m = chordFix(m, S.ciNow);
+  /* chordFix is also HOME's rub repair: a stayed note a half-step against the
+     sounding chord nudges to the chord tone (HOOK STAY, 2026-12-14). Only a
+     deliberate FOLLOW OFF — the user's "never touch the pitch" — skips it. */
+  if (followMode('lead') !== 'off') m = chordFix(m, S.ciNow);
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;

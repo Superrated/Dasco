@@ -244,7 +244,7 @@ function sndKnobs(p, add) {
       v => (v < 0.03 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'plucky' : 'squelch')
     );
     add(
-      'LENGTH',
+      'NOTES',
       () => (kn(p, 'len', 1) - 0.1) / 2.9,
       v => setKn(p, 'len', 0.1 + v * 2.9),
       v => (v < 0.06 ? 'staccato' : v < 0.2 ? 'short' : v < 0.4 ? 'as made' : v < 0.7 ? 'long' : 'legato')
@@ -378,7 +378,7 @@ function sndKnobs(p, add) {
     );
   if (p !== 'chank')
     add(
-      'LENGTH',
+      'NOTES',
       /* v1.2 longer top end (up to 2.5x the written length, was 1.6x): 'held' lets notes ring into the next one */
       () => (kn(p, 'len', 1) <= 1 ? ((kn(p, 'len', 1) - 0.3) / 0.7) * 0.55 : 0.55 + ((kn(p, 'len', 1) - 1) / 1.5) * 0.45),
       v => setKn(p, 'len', v <= 0.55 ? 0.3 + (v / 0.55) * 0.7 : 1 + ((v - 0.55) / 0.45) * 1.5),
