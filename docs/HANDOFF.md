@@ -92,7 +92,7 @@ re-proposes something already decided.
 - LIGHT runs the engine at 36 kHz (`LIGHT_SR`); drum/perc kits are built at 48 kHz and converted down. TODAY item `light-36k` A/Bs it (`LIGHT_AB`).
 - Kits build in slices (PLAY answers at once); percussion too. Engine sleeps after 30 s stopped and silent.
 - One stall on FAST turns SAFE; repeated stalls on SAFE step down to LIGHT, then reverbs off (`SHED`, session only). Slow phones start on SAFE (`dd_latslow`).
-- Already failing on main before this batch: `song_master_finish` (MASTER page TypeError).
+- `song_master_finish` fails: stale test, not an app bug. v1.801 dropped `data-mst` and moved the sliders to the MASTER tab; select by `aria-label` instead.
 
 ## In flight / next up — do not duplicate
 
