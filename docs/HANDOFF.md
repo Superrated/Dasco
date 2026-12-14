@@ -148,6 +148,18 @@ re-proposes something already decided.
   v1.820 — looks pre-existing) and hook_dials_reach_every_hook (an
   unseeded sampling test; failed intermittently on pristine v1.820
   too, 1 of 4 spot runs).
+  **DONE — Claude's full-suite check on v1.821 (2026-12-14 10:40):** 91
+  tests, 88 pass. Failures: `house_bounce_dodges_kick` (same signature
+  as pristine v1.820, pre-existing), `hum_cleanup_repairs_tracker_mistakes`
+  (on the known list) and `turn_seam_item` — NOT a cleanup regression:
+  it is flaky on pristine v1.820 too (a213c24 worktree: 2 fails in 4
+  runs; v1.821: 4 fails in 5), an unseeded render in the test. Everything
+  else on the known list passed this run (hook_space_fit_grown, one_mixer,
+  song_file_cut_like_a_record, dig_a_vocal, clip_is_the_build_into_the_drop,
+  drum_weights_match_the_records, parts_play_in_different_places,
+  load_and_stutters_per_engine, song_master_finish, today_ratings_migration,
+  hook_dials_reach_every_hook). Verdict: the cleanup is clean; the
+  publisher queue may proceed.
 
 ## Performance batch (v1.808, a Claude chat at Wim's request — Knipoog's lane, read before touching)
 
