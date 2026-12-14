@@ -375,6 +375,78 @@ re-proposes something already decided.
   batch lands first, LIGHT is 32 kHz — the calibration reads the
   rate from the engine at runtime and never hardcodes one.
   Manual pick always wins; any doubt defaults to LIGHT.
+- **Package D — Progression steering + chords-layer alignment
+  (owner: Claude; spec:
+  `docs/packages/package-d-progression-chords.md`).** Four
+  batches, in order, each measured before/after against
+  targets stated in the package. Evidence (condensed in full
+  in the package; the corpus and worktrees behind it are not
+  in the repo): a 271-song disco MIDI corpus — the records'
+  repeating unit is a 2-chord oscillation in 38% of
+  classified cycles, a one-chord vamp in 21%, 4 chords in
+  only 14%, and the exact Dasco card shape (4 chords / 4
+  bars) is the dominant unit of just 5% of songs; spans run
+  78% 1-bar / 16% 2-bar (34.7% of bars are hold-
+  continuations); 8-bar units are 8.9% of songs and run 2–6
+  chords with 2-bar holds. The wings split (Summach's Chic
+  vs Bee Gees types, counted): 28% one-progression / 72%
+  sectioned-contrast — but the home unit still governs a
+  median 56% of even contrast songs, and the typical
+  contrast is one break of ~28% of the form, itself usually
+  a 2-chord shuttle; garage (the solid house data point) is
+  62% whole-song one-progression, core disco carries a real
+  contrasting section in 73% of songs. Literature backing:
+  Faraldo et al. 2017 (house loops normally 2 or 4 bars, one
+  chord per measure, 8-bar = a 4-bar pattern plus a small
+  end variation), Spicer 2017 (the Dorian i–IV shuttle is
+  the disco/funk norm), de Clercq (chord durations mode 1.00
+  bar, median 1.23) — and pop's canonical loop is FOUR
+  chords (Nobile/Doll/Richards), so **the
+  distinct-progressions count is a pop metric and no longer
+  gates disco/house steering**. The batches: **(1)
+  Progression steering** — vibePick weights to the per-world
+  corpus cycle mix, harmonic-rhythm hold rates per world,
+  and **harmony phase 2 RE-JUDGED** under the per-world
+  protocol (≥100 in-world grooves per card, deal ≥2/50
+  in-world; safety gates unchanged), then landed or
+  formally rejected — its change set (chords 19 ♭VI7 / 20
+  V7♭9 / 21 III9 appended, cards SLIDE HOME / HARMONIC TURN
+  / PULL TO SIX, shuttle ×1.25 → ×1.0, V7♭9 in house-minor
+  from the start) is described in full in the package
+  because the worktree it was built in is not in the repo;
+  it previously failed its gate only on the old
+  distinct-count metric (PULL TO SIX's mixed-render 0/50
+  against a 2.8–3.6% in-world simulation is an instrument
+  limit, recorded in the package). **(2) Keys alignment** —
+  STEP 0 verifies the thinning hypothesis before any fix
+  (KEYS_LIB as written: median 4 hits, step 0 in 42% of
+  patterns; as played: median 2 hits/bar, step 0 in 13.9% —
+  the loss sits somewhere in the deal/sequencer path,
+  lead-avoidance is the named suspect, not the verdict);
+  then single-note comping (corpus 35.9% of keys groups vs
+  Dasco 2.8%; arp worlds 54–70% vs 0–10%), step-0 anchoring
+  toward the corpus's 62.2% of bars, keys density 2 →
+  toward 4 groups/bar. **(3) Chords sound shape** — keys
+  gate length varies (today every dealt sound's median is
+  exactly 0.25 beats; the corpus's 0.5–1 beat band is 18.6%
+  of groups vs Dasco 2.2%), chank voicings smaller + lower
+  (size-3 39.3% → toward ~21%, register median 68 → toward
+  62; **density explicitly untouched — median 6 groups/bar
+  on both sides, settled**), chank RING sustaining ≥1 beat
+  (corpus 5.0% of groups vs Dasco 0.0%; today's RING cards
+  top out ~0.4 beats). **(4) Section contrast** — Phase 4
+  scope, design + Wim's verdict before build, in packs/song
+  mode: one contrasting section progression (~a quarter of
+  the form, itself a small loop) in disco worlds; house
+  worlds arrangement-contrast first. Guardrails across the
+  package: patterns stay 4 bars; NO 8-slot progression
+  cards and no progression-length UI (the evidence says no,
+  twice); never renumber/remove library entries; saved
+  grooves keep their sound (playback-path changes behind
+  flags + TODAY items in the same commit); general rules
+  over curated cards. Explicitly OUT of scope: the
+  remaining palette colour gaps (bII maj9, #iv9, III/VI
+  minor, i6, vii°7) — a later pass.
 - **Findings parked from the fault-check round (2026-12-13):** the
   prepared GROWN rebuild's TODAY item (`grown-line-3`, branch
   `work/grown2-rebuild`, unpublished) is DEFECTIVE on its own groove —

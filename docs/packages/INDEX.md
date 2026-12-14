@@ -1,8 +1,9 @@
-# Claude work packages — index (added 2026-12-14, Wim: "Hand Claude all three")
+# Claude work packages — index (added 2026-12-14, Wim: "Hand Claude all three"; Package D added later the same day, Wim: "Make it a handoff to Claude. He'll do this work.")
 
-Three self-contained work packages, all **owner: Claude**. They ride
+Self-contained work packages, all **owner: Claude**. A–C ride
 with the morning handover package (see `../ADDENDUM.md` for the
-HANDOFF / TODO / APPLY text that carries them). Each package states
+HANDOFF / TODO / APPLY text that carries them); D rides with
+`../ADDENDUM-2.md`. Each package states
 its outcome, the evidence it starts from (condensed into the file —
 no outside references needed), the method, the guardrails, and its
 acceptance criteria.
@@ -12,6 +13,7 @@ acceptance criteria.
 | A | `package-a-score-tab-export.md` — Score + TAB export | Build | Tabs + MusicXML already ship; PDF lead sheet, per-instrument PDF assessment, and the chank register question are the work. The two measured TAB picker fixes were pulled out by Wim and applied in Knipoog's editor lane — done, not Claude's |
 | B | `package-b-social-snippet-export.md` — Social snippet export | Research + spec | No build until Wim's go-ahead on the spec; one proof render is part of the deliverable |
 | C | `package-c-first-start-calibration.md` — First-start calibration (auto-quality + latency self-test) | Build | Design adopted 2026-12-14; thresholds formally ON HOLD in the source spec and re-derived inside the package from the corrected v1.820 numbers |
+| D | `package-d-progression-chords.md` — Progression steering + chords-layer alignment | Build (4 batches) | Evidence complete and condensed in the package (271-song corpus: progression periods, the two wings, stabs/comping comparison; published literature). Work: dealer steering to the corpus cycle mix + hold rates, harmony phase 2 re-judged against the distribution (not distinct-count), keys alignment (thinning verified first), gate/voicing/ring shape, section contrast in packs last. No 8-slot cards; palette colour gaps explicitly out of scope |
 
 ## Publisher discipline (all three packages)
 
