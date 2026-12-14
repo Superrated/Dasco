@@ -5,6 +5,29 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.841 — Claude: screen review fixes, part 1 of 5 (Wim: "do all five", then "wrap up and handoff to muse")
+
+**Shipped:**
+- **SAVE** (`grooveSaveSheet`, 57-library.js, `.savebox`): name field + CANCEL/SAVE at the top, then a "WHAT IT KEEPS"
+  list (pack · BPM · key, one coloured row per part with its sound, or "left out"). Text no longer runs behind the
+  name field; the sheet fills the phone without scrolling (390×844 and 360×640 checked).
+- **MINE opens straight in the editor** (`mineOpen(p)`, 56-mine.js): the MINE card opens the WRITE tab and starts
+  from what you have. `S.mineAuto` remembers the copy; `mineTidy` deletes it on leaving if it was never changed.
+- **LAYERS sheet fills the phone** (`.layerbox`, tiles grow, max 190px). **MIX rows grow** on tall phones
+  (`#wcards.wmix`, rows up to 74px); short phones (≤700px) keep slim rows so RESET LEVELS stays above BACK/FINISH.
+- **MIX ON buttons no longer gold**: a playing part is plain, an OFF part is red. Gold = "changed by you".
+
+**Left for Muse (the rest of Wim's "do all five"):**
+1. **Sample It text**: drop the big "HOW DIGGING WORKS" block and the duplicate "TAP DIG: A RANDOM RECORD,
+   CREDITED" line (46h-sample-screen.js).
+2. **Card screen "BASS FOLLOWS CHORDS"** (`#wfollow`, 46c-walk-screen.js ~742) is gold at its default: gold only
+   when off default.
+3. **Tiny text**: chord-card subs and song tiles are ~10px; raise to the t-s step.
+4. **Header key label** "E mix" → "E MIXO" (same short mode names as elsewhere).
+
+Tests run: modes_mixer_library one_mixer song_master_finish phone_layout sgt_hints_point_at_real_buttons
+editor_keypad_v2 (6/6). No buttons added or renamed, so SGT_HINTS unchanged. No sound change, so no TODAY item.
+
 ## Claude → Muse handover: the pattern editors (2026-12-14, 21:45 — Wim: "Wrap up and handoff to muse")
 
 Wim's ask this evening: assess the pattern editors, then refine them ("the graphics need updating"). All shipped,

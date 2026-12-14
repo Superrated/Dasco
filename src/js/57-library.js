@@ -753,9 +753,30 @@ function grooveSaveSheet() {
     nm.maxLength = 40;
     const ask = el('div', ''),
       L = crateList();
+    /* v1.839 the whole phone (Wim's screen review: a fifth of the screen, the text ran behind the name
+       box): name and buttons on top (the keyboard covers the bottom half while you type), below them
+       what this save holds — the groove at a glance, one line per part */
+    b.classList.add('savebox');
+    const sum = el('div', 'savesum');
+    try {
+      const head = [S.pack && PACK_BY[S.pack] ? PACK_BY[S.pack].n || S.pack : '', S.bpm + ' BPM', nn(S.key) + ' ' + SCALES[S.scale].n]
+        .filter(Boolean)
+        .join(' · ');
+      sum.append(el('h3', '', 'WHAT IT KEEPS'), el('p', 'savehead', head.toUpperCase()));
+      PL.forEach(p => {
+        const cur = S.walk && S.walk.cur && S.walk.cur[p];
+        const line = cur || (S.players && S.players[p]) ? headSoundLine(p, cur) : 'left out';
+        const r = el('div', 'saverow' + (cur || (S.players && S.players[p]) ? '' : ' off'));
+        r.style.setProperty('--pc', COL[p] || 'var(--gold)');
+        r.append(el('b', '', (WLABEL[p] || p).toUpperCase()), el('span', '', line));
+        sum.append(r);
+      });
+      sum.append(el('p', 'savefoot', 'Plus every knob, the arrangement, the sample loop and the vocals. ' + L.length + ' groove' + (L.length === 1 ? '' : 's') + ' saved so far.'));
+    } catch (e) {
+      quiet(e);
+    }
     b.append(
       el('h2', '', 'SAVE THIS GROOVE'),
-      el('p', '', 'Keeps every part, sound and knob, the arrangement, and its sample loop and vocals.'),
       nm,
       ask,
       row(
@@ -779,7 +800,8 @@ function grooveSaveSheet() {
             ),
           'gold'
         )
-      )
+      ),
+      sum
     );
     setTimeout(() => {
       try {

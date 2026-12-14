@@ -10003,6 +10003,127 @@ border-style: dashed;
 border-color: rgba(243, 230, 208, 0.45);
 color: var(--gold);
 }
+#sheet #box.savebox {
+display: flex !important;
+flex-direction: column;
+gap: 10px;
+}
+#box.savebox > input.sname {
+margin-top: 4px;
+}
+#box.savebox .savesum {
+flex: 1 1 auto;
+display: flex;
+flex-direction: column;
+gap: 6px;
+margin-top: 8px;
+padding: 14px;
+border: 1px solid var(--line);
+border-radius: 14px;
+background: rgba(0, 0, 0, 0.18);
+}
+#box.savebox .savesum h3 {
+margin: 0;
+font-size: var(--t-xs);
+letter-spacing: 0.12em;
+color: var(--dim);
+}
+#box.savebox .savehead {
+margin: 0 0 6px;
+font-weight: 700;
+letter-spacing: 0.08em;
+color: var(--gold);
+}
+#box.savebox .saverow {
+display: grid;
+grid-template-columns: 78px 1fr;
+gap: 8px;
+align-items: center;
+flex: 1 1 0;
+max-height: 64px;
+padding: 0 10px;
+border-left: 4px solid var(--pc);
+border-radius: 8px;
+background: var(--panel);
+}
+#box.savebox .saverow b {
+font-size: var(--t-xs);
+letter-spacing: 0.1em;
+}
+#box.savebox .saverow span {
+font-size: var(--t-s);
+color: var(--dim);
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+#box.savebox .saverow.off span {
+opacity: 0.5;
+}
+#box.savebox .savefoot {
+margin: 6px 0 0;
+font-size: var(--t-s);
+color: var(--dim);
+}
+#sheet #box.layerbox {
+display: flex !important;
+flex-direction: column;
+}
+#box.layerbox .lgrid {
+flex: 1 1 auto;
+min-height: 0;
+grid-auto-rows: minmax(0, 1fr);
+}
+#box.layerbox .ltile {
+justify-content: center;
+max-height: 190px;
+}
+#wcards.wmix .mxrows {
+flex: 1 1 auto;
+min-height: 0;
+}
+#wcards.wmix .mxrow {
+flex: 1 1 0;
+max-height: 74px;
+}
+#wcards.wmix .mxrow .mxname,
+#wcards.wmix .mxrow button {
+height: 100%;
+max-height: 60px;
+}
+#wcards.wmix .mxrow input[type='range'] {
+height: 44px;
+}
+#wcards .mxrow button.mxmute.mxon {
+background: var(--panel);
+border: 1px solid var(--line);
+color: var(--ink);
+}
+#wcards .mxrow button.mxmute.mxm {
+background: rgba(228, 87, 46, 0.14);
+border: 2px solid var(--red);
+color: var(--red);
+}
+@media (max-height: 700px) {
+#wcards.wmix .mxrows,
+#wcards.wmix .mxrow {
+flex: none;
+}
+#wcards.wmix .mxrow .mxname,
+#wcards.wmix .mxrow button {
+height: auto;
+}
+#wcards.wmix .mxrow input[type='range'] {
+height: auto;
+}
+#wcards.wmix .mxrows {
+gap: 3px;
+}
+#wcards.wmix .mxrow .mxname,
+#wcards.wmix .mxrow button {
+min-height: 34px;
+}
+}
 
 </style>
 </head>
@@ -11392,7 +11513,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.840';
+const VERSION = '1.841';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -38407,6 +38528,7 @@ return fe;
 function layerSheet() {
 if (S.mode !== 'walk') return;
 sheet(b => {
+b.classList.add('layerbox');  
 b.append(
 el('h2', '', 'LAYERS'),
 el('p', 'sssay', 'Tap a player to jump to their layer. The walk stays in this order.')
@@ -58384,7 +58506,7 @@ b.append(lib);
 b.addEventListener('click', () => {
 ensureAudio();
 if (b.classList.contains('on')) return mineTweak(p);
-mineSheet(p);
+mineOpen(p);
 });
 return b;
 }
@@ -58452,7 +58574,10 @@ function mineTidy(p) {
 if (!mineCanWrite(p)) return;
 const W = MINE_W[p],
 cur = W.get(),
-empty = mineOwn(p).filter(O => !O.del && mineNotes(O) === 0);
+auto = S.mineAuto && S.mineAuto.p === p ? S.mineAuto : null,
+untouched = O => auto && O === auto.O && JSON.stringify(O) === auto.sig,
+empty = mineOwn(p).filter(O => !O.del && (mineNotes(O) === 0 || untouched(O)));
+if (auto) S.mineAuto = null;
 if (!empty.length) return;
 const was = cur && empty.includes(cur);
 empty.forEach(O => mineDelete(p, O));
@@ -58489,6 +58614,23 @@ function copyToast() {
 if (S.__copyTold) return;
 S.__copyTold = 1;
 toast('Your copy — the card itself is untouched.');
+}
+function mineOpen(p) {
+if (!mineCanWrite(p)) return mineSheet(p, 'lib');
+S.mineNew = false;
+S.mineArp = false;
+S.mineLive = false;
+mineSheet(p, 'write');
+const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
+if (go) {
+go.click();
+try {
+const O = MINE_W[p].get();
+if (O) S.mineAuto = { p, O, sig: JSON.stringify(O) };
+} catch (e) {
+quiet(e);
+}
+}
 }
 function mineSheet(p, tab) {
 tab = tab || S.mineTab || 'lib';
@@ -63678,9 +63820,27 @@ nm.className = 'sname';
 nm.maxLength = 40;
 const ask = el('div', ''),
 L = crateList();
+b.classList.add('savebox');
+const sum = el('div', 'savesum');
+try {
+const head = [S.pack && PACK_BY[S.pack] ? PACK_BY[S.pack].n || S.pack : '', S.bpm + ' BPM', nn(S.key) + ' ' + SCALES[S.scale].n]
+.filter(Boolean)
+.join(' · ');
+sum.append(el('h3', '', 'WHAT IT KEEPS'), el('p', 'savehead', head.toUpperCase()));
+PL.forEach(p => {
+const cur = S.walk && S.walk.cur && S.walk.cur[p];
+const line = cur || (S.players && S.players[p]) ? headSoundLine(p, cur) : 'left out';
+const r = el('div', 'saverow' + (cur || (S.players && S.players[p]) ? '' : ' off'));
+r.style.setProperty('--pc', COL[p] || 'var(--gold)');
+r.append(el('b', '', (WLABEL[p] || p).toUpperCase()), el('span', '', line));
+sum.append(r);
+});
+sum.append(el('p', 'savefoot', 'Plus every knob, the arrangement, the sample loop and the vocals. ' + L.length + ' groove' + (L.length === 1 ? '' : 's') + ' saved so far.'));
+} catch (e) {
+quiet(e);
+}
 b.append(
 el('h2', '', 'SAVE THIS GROOVE'),
-el('p', '', 'Keeps every part, sound and knob, the arrangement, and its sample loop and vocals.'),
 nm,
 ask,
 row(
@@ -63704,7 +63864,8 @@ closeSheet();
 ),
 'gold'
 )
-)
+),
+sum
 );
 setTimeout(() => {
 try {

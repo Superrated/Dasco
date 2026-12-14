@@ -69,7 +69,7 @@ function mineCard(p) {
   b.addEventListener('click', () => {
     ensureAudio();
     if (b.classList.contains('on')) return mineTweak(p);
-    mineSheet(p);
+    mineOpen(p);
   });
   return b;
 }
@@ -143,7 +143,12 @@ function mineTidy(p) {
   if (!mineCanWrite(p)) return;
   const W = MINE_W[p],
     cur = W.get(),
-    empty = mineOwn(p).filter(O => !O.del && mineNotes(O) === 0);
+    /* v1.839 a copy MINE made by itself on opening (mineOpen) that you never changed is not kept
+       either: tapping MINE to look around must not fill MY CARDS with copies of the card */
+    auto = S.mineAuto && S.mineAuto.p === p ? S.mineAuto : null,
+    untouched = O => auto && O === auto.O && JSON.stringify(O) === auto.sig,
+    empty = mineOwn(p).filter(O => !O.del && (mineNotes(O) === 0 || untouched(O)));
+  if (auto) S.mineAuto = null;
   if (!empty.length) return;
   const was = cur && empty.includes(cur);
   empty.forEach(O => mineDelete(p, O));
@@ -182,6 +187,27 @@ function copyToast() {
   if (S.__copyTold) return;
   S.__copyTold = 1;
   toast('Your copy — the card itself is untouched.');
+}
+/* v1.839 MINE goes straight to the writer (Wim's screen review: four taps before you could edit):
+   the part's own pattern if it plays one, otherwise a copy of what you hear now, ready to edit.
+   An untouched copy is dropped again when you leave (mineTidy). LOAD CARD and MY CARDS stay one
+   tap away on the tabs. Parts without a writer open the library as before. */
+function mineOpen(p) {
+  if (!mineCanWrite(p)) return mineSheet(p, 'lib');
+  S.mineNew = false;
+  S.mineArp = false;
+  S.mineLive = false;
+  mineSheet(p, 'write');
+  const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
+  if (go) {
+    go.click();
+    try {
+      const O = MINE_W[p].get();
+      if (O) S.mineAuto = { p, O, sig: JSON.stringify(O) };
+    } catch (e) {
+      quiet(e);
+    }
+  }
 }
 function mineSheet(p, tab) {
   tab = tab || S.mineTab || 'lib';

@@ -111,6 +111,7 @@ function tileFace(p, small) {
 function layerSheet() {
   if (S.mode !== 'walk') return;
   sheet(b => {
+    b.classList.add('layerbox'); /* v1.839 the tiles fill the phone (Wim's screen review) */
     b.append(
       el('h2', '', 'LAYERS'),
       el('p', 'sssay', 'Tap a player to jump to their layer. The walk stays in this order.')
