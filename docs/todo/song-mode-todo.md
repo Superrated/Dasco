@@ -142,4 +142,4 @@
   short hint (none where the page has its own heading); song tiles say VERSE / VERSE B (the GROOVE tab keeps its name);
   ROOM shows how far up (52%, was 103%). Also: at <=400px a long key name ("118 A dor") no longer cuts GROOVE off.
   Checked 390x844 + 360x640, no screen or inner panel scrolls.
-
+- [x] v1.819 TILE EDITOR PICTURES v2 (Claude, Wim's yes): every option in the tile editor redrawn in one language — the tile's 8 bars as a faint strip, one clear symbol above for what the option does; the lookalikes split (riser/filter opens, strip to hats/beat thins out, timpani/snare); PACK is a small disco ball; no more stretched shapes. Mockup + before/after sheet tooling in tools/tile-icons/. The PARTS / PACK MOVES / SOLO pictures are unchanged.
