@@ -11052,7 +11052,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.820';
+const VERSION = '1.821';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -14111,6 +14111,93 @@ snd: ['piano', 'fmpiano', 'fmmarimba'],
 echo: 0.2
 }
 ];
+const HOOK_TAGS = {
+'STRUT STAB': ['str-classic', 'bass-melodic', 'bass-rhythm', 'bass-written', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'OCTAVE PULSE': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+'FOURTHS RIFF': [],
+'SLAP POPS': ['gtr-ring', 'hook-arp-win'],
+'WAH RIFF': [],
+'MACHINE ARP': [],
+'SPACE ARP': ['hook-arp-win', 'hook-space-arp'],
+'BROKEN ARP': ['hook-arp-win'],
+'DOTTED ARP': [],
+'DOWN ARP': ['hook-arp-win'],
+'PULSE ARP': ['hook-arp-win'],
+'ROLLING ARP': [],
+'STRING RUN': ['gtr-ring'],
+'LONG NOTE': [],
+'HORN LINE': [],
+'SWELL LINE': ['str-classic'],
+'QUESTION': [],
+'ECHO CALL': ['str-answer', 'house-hook'],
+'HIGH WHISTLE': [],
+'GAP FILLER': ['hook-cull-soft'],
+'TWO NOTE': ['hook-arp-win'],
+'VOCAL HOOK': [],
+'SPACE THEME': [],
+'FUNKY MELODY': ['bass-melodic', 'bass-rhythm', 'bass-written', 'hook-arp-win', 'keys-funk'],
+'HOUSE PIANO': ['keys-piano', 'hook-written', 'house-keys'],
+'GOSPEL FILL': ['keys-piano', 'hook-arp-win'],
+'ROLLED CHORDS': ['hook-arp-win'],
+'CALL & LICK': ['house-hook'],
+'TWO-HAND BOUNCE': [],
+'OFFBEAT SHOTS': ['house-bass'],
+'FIFTH BOUNCE': [],
+'GOSPEL ROLLS': ['keys-piano', 'hook-winner'],
+'HOUSE PIANO STABS': ['str-classic', 'keys-piano', 'hook-written', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'LATE STAB': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'CHICAGO NUDGE': [],
+'ITALO TRIPLETS': ['hook-winner'],
+'EITHER SIDE': [],
+'GOSPEL PUSH': ['keys-piano'],
+'MOVE STAB': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'ONE NOTE': ['bass-sparse'],
+'LATE CHOP': [],
+'PING PONG': [],
+'ANSWER CHOP': ['str-answer'],
+'GAP CHOP': ['hook-winner'],
+'CASCADE': [],
+'LONG CLIMB': [],
+'THREE AGAINST FOUR': [],
+'BROKEN OCTAVES': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+'PEDAL ARP': [],
+'OFFBEAT RUN': ['house-bass'],
+'CHORD TOP': ['hook-fresh'],
+'ONE NOTE STAB': ['hook-fresh', 'str-classic', 'bass-sparse', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'MOTIF FOUR': ['hook-winner', 'house-hook'],
+'ANTICIPATE': ['hook-fresh', 'hook-cull-hard'],
+'GAP RIFF': ['hook-fresh'],
+'ARCH MOTIF': ['house-hook'],
+'REPEAT AND LEAP': ['hook-winner'],
+'SHADOW STABS': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'BASS GLOW': [],
+'OCTAVE POP': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+'BASS CALL': ['house-hook'],
+'SAMPLED SOUL': [],
+'FRENCH STAIRS': ['hook-written'],
+'STRING RUN EARLY': ['gtr-ring'],
+'SPACE THEME SOFT': [],
+'CALL LICK SPARSE': ['house-hook'],
+'MOVE STAB WARM': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'CASCADE WARM': [],
+'LATE CHOP SPARSE': [],
+'ARCH SPARSE': [],
+'CHICAGO STRAIGHT': [],
+'WAH RIFF FIT': [],
+'DOTTED ARP FIT': [],
+'MACHINE ARP SPARSE': [],
+'FIFTH BOUNCE SPARSE': [],
+'SAMPLED SOUL SPARSE': [],
+'ONE NOTE SPACE': ['bass-sparse'],
+'WHISTLE SOFT': [],
+'VOCAL HOOK 2': [],
+'SHADOW ANSWER': ['str-answer'],
+'SHADOW GLOW': [],
+'OCTAVE SHADOW': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+'SHADOW POP': [],
+'SHADOW LINE': [],
+};
+
 const HOOK_OLD = HOOK_LIB.length;
 HOOK_LIB.push(
 {
@@ -15613,92 +15700,6 @@ HOOK_LIB.forEach(h => { if (h.t && Array.isArray(h.n)) { h.ev = h.n.map(e => e[3
 HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/BASS STAIRS|BASS MIRROR|BASS CALL HIGH|BASS RIDE|SHADOW CHOP|BASS SING|BASS ANSWER HIGH/.test(h.n || '')));
 HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/^(BASS SHADOW|WARM RIFF|HIGH SHADOW)$/.test(h.n || '')));
 HOOK_LIB.splice(0, HOOK_LIB.length, ...HOOK_LIB.filter(h => !/FRENCH CHOP|BRASS FALL|DUB STAB|ORGAN STABS|PARTY HITS|HORN SHOTS|GRIT LINE|SKIP RIFF|BELL ARP|SOARING LINE|GLIDE LINE|BRASS LINE|TALK BACK|SHOUT BACK|STRING THEME|SUNNY TUNE|NIGHT MELODY|ITALO MELODY|OCTAVE LICK|BLUES GRACE|GLISS DROP|SEVENTH SWING|LONG RISE|SLOW SIGH|QUESTION ANSWER|SUNDAY BEST|STARLIGHT|ONE-TWO|SLOW SIGNAL|PUSHED THIRDS|DOTTED SPACE|WHISTLE TUNE|CHOP IT|OCTAVE HICCUP|STAMMER|GLASS RAIN|ROLL AND HOLD|BASS SHADOW|ONE NOTE PUSH|MOTIF TWO|MOTIF THREE|AND OF FOUR|PUSH RIFF|PUSHED STAB|IN THE GAPS|TRESILLO|OCTAVE PICKUP|SEQUENCE|ANTICIPATED|OCTAVE ANSWER|BASS TWINKLE|BASS ECHO|PHILLY LINE|MIRROR BALL|VELVET ROPE|SATIN STAIRS|LAST DANCE|WARM RIFF|BRASS SWELL|SLOW RIDE|BASS HARMONY|FILTER LOOP|MEMORY PIANO|FRENCH TOUCH|CLUB STAIRS|DISCO FILTER|LOFT|SALS|MUTANT|NIGHT BUS|VELVET|CHAMPAGNE|DISCO STAIRS|STRING ANSWER|BASS CALL BACK|HOUSE MEMORY|CLUB ANSWER|PHILLY|UNDERGROUND|MIRROR ANSWER|SATIN ANSWER|GROOVE ANSWER|HOOK STAIRS|SING BACK|CALL HOME|DISCO ANSWER|NIGHT ANSWER|NIGHT LINE|DISCO LINE|STRING LINE|HOUSE LINE|FRENCH LINE|CLUB LINE|PUSHED HITS|FUNK RIFF|BASS ANSWER|SPACE LEAD|HEY CALL|DISCO HOOK|PUSH STAB|BLEEP PAIRS|AFTER THE BEAT|THREE-NOTE|MONTUNO|ONE NOTE GALLOP|MOTIF ONE|UPSTAIRS/.test(h.n || '')));
-const HOOK_TAGS = {
-'STRUT STAB': ['str-classic', 'bass-melodic', 'bass-rhythm', 'bass-written', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'OCTAVE PULSE': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-'FOURTHS RIFF': [],
-'SLAP POPS': ['gtr-ring', 'hook-arp-win'],
-'WAH RIFF': [],
-'MACHINE ARP': [],
-'SPACE ARP': ['hook-arp-win', 'hook-space-arp'],
-'BROKEN ARP': ['hook-arp-win'],
-'DOTTED ARP': [],
-'DOWN ARP': ['hook-arp-win'],
-'PULSE ARP': ['hook-arp-win'],
-'ROLLING ARP': [],
-'STRING RUN': ['gtr-ring'],
-'LONG NOTE': [],
-'HORN LINE': [],
-'SWELL LINE': ['str-classic'],
-'QUESTION': [],
-'ECHO CALL': ['str-answer', 'house-hook'],
-'HIGH WHISTLE': [],
-'GAP FILLER': ['hook-cull-soft'],
-'TWO NOTE': ['hook-arp-win'],
-'VOCAL HOOK': [],
-'SPACE THEME': [],
-'FUNKY MELODY': ['bass-melodic', 'bass-rhythm', 'bass-written', 'hook-arp-win', 'keys-funk'],
-'HOUSE PIANO': ['keys-piano', 'hook-written', 'house-keys'],
-'GOSPEL FILL': ['keys-piano', 'hook-arp-win'],
-'ROLLED CHORDS': ['hook-arp-win'],
-'CALL & LICK': ['house-hook'],
-'TWO-HAND BOUNCE': [],
-'OFFBEAT SHOTS': ['house-bass'],
-'FIFTH BOUNCE': [],
-'GOSPEL ROLLS': ['keys-piano', 'hook-winner'],
-'HOUSE PIANO STABS': ['str-classic', 'keys-piano', 'hook-written', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'LATE STAB': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'CHICAGO NUDGE': [],
-'ITALO TRIPLETS': ['hook-winner'],
-'EITHER SIDE': [],
-'GOSPEL PUSH': ['keys-piano'],
-'MOVE STAB': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'ONE NOTE': ['bass-sparse'],
-'LATE CHOP': [],
-'PING PONG': [],
-'ANSWER CHOP': ['str-answer'],
-'GAP CHOP': ['hook-winner'],
-'CASCADE': [],
-'LONG CLIMB': [],
-'THREE AGAINST FOUR': [],
-'BROKEN OCTAVES': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-'PEDAL ARP': [],
-'OFFBEAT RUN': ['house-bass'],
-'CHORD TOP': ['hook-fresh'],
-'ONE NOTE STAB': ['hook-fresh', 'str-classic', 'bass-sparse', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'MOTIF FOUR': ['hook-winner', 'house-hook'],
-'ANTICIPATE': ['hook-fresh', 'hook-cull-hard'],
-'GAP RIFF': ['hook-fresh'],
-'ARCH MOTIF': ['house-hook'],
-'REPEAT AND LEAP': ['hook-winner'],
-'SHADOW STABS': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'BASS GLOW': [],
-'OCTAVE POP': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-'BASS CALL': ['house-hook'],
-'SAMPLED SOUL': [],
-'FRENCH STAIRS': ['hook-written'],
-'STRING RUN EARLY': ['gtr-ring'],
-'SPACE THEME SOFT': [],
-'CALL LICK SPARSE': ['house-hook'],
-'MOVE STAB WARM': ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'CASCADE WARM': [],
-'LATE CHOP SPARSE': [],
-'ARCH SPARSE': [],
-'CHICAGO STRAIGHT': [],
-'WAH RIFF FIT': [],
-'DOTTED ARP FIT': [],
-'MACHINE ARP SPARSE': [],
-'FIFTH BOUNCE SPARSE': [],
-'SAMPLED SOUL SPARSE': [],
-'ONE NOTE SPACE': ['bass-sparse'],
-'WHISTLE SOFT': [],
-'VOCAL HOOK 2': [],
-'SHADOW ANSWER': ['str-answer'],
-'SHADOW GLOW': [],
-'OCTAVE SHADOW': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-'SHADOW POP': [],
-'SHADOW LINE': [],
-};
 HOOK_LIB.forEach(H => (H.tags = HOOK_TAGS[H.n] || []));
 
 const PERC_T = {
@@ -18214,14 +18215,12 @@ const A = ev.filter(e => e[0] < 32).map(e => e.slice()),
 out = A.concat(A.map(e => [e[0] + 32, ...e.slice(1)])),
 chord = H.mode === 'chord',
 lastIn = (a, z) => out.filter(e => e[0] >= a && e[0] < z).at(-1);
-if (PEND_OLD) {
 const q = lastIn(16, 32),
 r = lastIn(48, 64);
 if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
 if (r) {
 r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
 r[4] = 0;
-}
 }
 return out.filter(e => chord || e[1] >= -3);
 }
@@ -18415,7 +18414,6 @@ const arpRngI = () => {
 if (!ARP_OLD && kn('lead', 'arpRng', null) == null && kn('lead', 'arpRange', null) == null) return arpWorld().rng;
 return arpI('arpRng', 5, Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3)));
 };
-const arpRange = () => ARP_RNG[arpRngI()][0];
 const arpPhr = () => ARP_PHR[arpI('arpPhr', 4, 0)];
 const arpGate = () => ARP_GATE[arpI('arpGate', 4, 0)];
 const arpTones = () => {
@@ -18975,9 +18973,6 @@ return e.m;
 };
 const N = o.length;
 const varied = !!(S.kn && S.kn.lead && S.kn.lead.vary != null);  
-const spL = P.spec,
-HL = spL && spL.hook != null ? hookOf(spL) : null,
-ansLock = !PEND_OLD && S.hookAns && HL && HL.r !== 'ARP' && !P.noPhrase;
 for (let q = 0; q + 32 <= N; q += varied ? 32 : N) {
 const b1 = o.slice(q, q + 16),
 has1 = b1.some(Boolean),
@@ -18990,17 +18985,17 @@ for (let s = q + 16; s < q + 32; s++) if (o[s]) last = s;
 if (last >= 0 && deg(o[last])) {
 if (o[last].m != null) {
 const mv = pick(r, [-1, 1]);
-if (!ansLock) o[last].m = mStep(o[last], last >> 4, mv);
+o[last].m = mStep(o[last], last >> 4, mv);
 } else {
 const mv = pick(r, [-1, 1, 2, -2]);
-if (!ansLock) o[last][F(o[last])] += mv;
+o[last][F(o[last])] += mv;
 }
 }
 if (vary > 0.6) {
 const f0 = b1.find(Boolean),
 first = f0.m != null ? f0.m : f0[F(f0)];
 for (let s = q + 16; s < q + 32; s++)
-if (deg(o[s]) && !(ansLock && s === last)) {
+if (deg(o[s])) {
 if (o[s].m != null) o[s].m = vary > 0.8 ? Math.max(0, 2 * first - o[s].m) : mStep(o[s], s >> 4, 1);
 else {
 const k = F(o[s]);
@@ -19572,55 +19567,6 @@ S.qBlk = k;
 S.auto = false;
 }
 
-const SONG_FORMS = {
-radio: [0, 8, 2, 4, 3, 4, 5, 6, 6, 4, 7],
-club: [0, 0, 1, 8, 2, 3, 4, 4, 5, 5, 6, 6, 3, 4, 6, 7, 7],
-classic: [0, 0, 1, 1, 8, 8, 2, 2, 3, 3, 4, 4, 5, 6, 6, 3, 3, 6, 6, 7, 7],
-extended: [0, 0, 0, 1, 1, 1, 8, 8, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 3, 3, 6, 6, 6, 7, 7, 7],
-dj: [0, 0, 0, 0, 1, 1, 8, 8, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 3, 3, 4, 6, 6, 2, 1, 1, 0, 0, 0, 0],
-twobreak: [0, 0, 1, 1, 8, 8, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 3, 3, 1, 1, 7, 7, 7],
-hypnotic: [
-0, 0, 0, 1, 1, 1, 1, 8, 8, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0, 0, 7, 7
-],
-djcut: [
-0, 0, 0, 0, 1, 1, 1, 1, 8, 8, 8, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 6, 3, 3, 3, 4, 4, 6, 6, 2, 2, 1,
-1, 1, 0, 0, 0, 0
-],
-long: [0, 0, 0, 1, 1, 1, 8, 8, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 3, 3, 6, 6, 6, 7, 7, 7],
-short: [0, 1, 8, 2, 3, 4, 4, 5, 6, 6, 3, 6, 7]
-};
-const FORMS = [
-['radio', 'RADIO EDIT', 'straight to the hook, one break'],
-['club', 'CLUB EDIT', 'short intro, one break, two peaks'],
-['classic', 'CLASSIC', 'the full disco story'],
-['extended', 'EXTENDED', 'longer grooves before every change'],
-['dj', 'DJ EDIT', 'long beat-only intro and outro to mix in and out'],
-['twobreak', 'TWO BREAKS', 'the whole story twice, with two breakdowns'],
-['hypnotic', 'HYPNOTIC', 'long, slow-moving grooves, French-house style'],
-['djcut', 'DJ CUT', 'the long version: about 12 minutes at club tempo']
-];
-const formOf = () => (SONG_FORMS[S.form] ? S.form : 'radio');
-const formMins = k => {
-const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
-return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
-};
-const packFades = () => (curPack() || {}).end !== 'cold';
-const BRK_PARTS = {
-discoBreak: ['drums', 'perc', 'bass'],
-sequencer: ['drums', 'perc', 'bass'],  
-beatless: ['keys', 'hstr'],
-chordsOnly: ['keys'],
-percBass: ['perc', 'bass'],
-congaBreak: ['perc'],
-drumBreak: ['drums', 'perc', 'bass', 'chank'],  
-bassAlone: ['drums', 'perc', 'bass', 'chank'],  
-filterLoop: ['chank', 'keys'],
-hookBreak: ['drums', 'perc', 'bass', 'keys', 'lead'],  
-melody: ['drums', 'perc', 'bass', 'keys', 'lead'],  
-topsOnly: ['drums', 'perc'],
-tomBreak: ['drums', 'perc', 'bass', 'keys'],  
-deepBreak: ['perc', 'keys']  
-};
 const PACKS = [
 {
 id: 'paris',
@@ -20046,6 +19992,56 @@ outro: { parts: ['drums', 'keys'], sweep: [1, 0.45] }
 }
 }
 ];
+
+const SONG_FORMS = {
+radio: [0, 8, 2, 4, 3, 4, 5, 6, 6, 4, 7],
+club: [0, 0, 1, 8, 2, 3, 4, 4, 5, 5, 6, 6, 3, 4, 6, 7, 7],
+classic: [0, 0, 1, 1, 8, 8, 2, 2, 3, 3, 4, 4, 5, 6, 6, 3, 3, 6, 6, 7, 7],
+extended: [0, 0, 0, 1, 1, 1, 8, 8, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 3, 3, 6, 6, 6, 7, 7, 7],
+dj: [0, 0, 0, 0, 1, 1, 8, 8, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 3, 3, 4, 6, 6, 2, 1, 1, 0, 0, 0, 0],
+twobreak: [0, 0, 1, 1, 8, 8, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 3, 3, 1, 1, 7, 7, 7],
+hypnotic: [
+0, 0, 0, 1, 1, 1, 1, 8, 8, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 3, 3, 3, 2, 2, 1, 1, 1, 0, 0, 0, 7, 7
+],
+djcut: [
+0, 0, 0, 0, 1, 1, 1, 1, 8, 8, 8, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 6, 3, 3, 3, 4, 4, 6, 6, 2, 2, 1,
+1, 1, 0, 0, 0, 0
+],
+long: [0, 0, 0, 1, 1, 1, 8, 8, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 3, 3, 6, 6, 6, 7, 7, 7],
+short: [0, 1, 8, 2, 3, 4, 4, 5, 6, 6, 3, 6, 7]
+};
+const FORMS = [
+['radio', 'RADIO EDIT', 'straight to the hook, one break'],
+['club', 'CLUB EDIT', 'short intro, one break, two peaks'],
+['classic', 'CLASSIC', 'the full disco story'],
+['extended', 'EXTENDED', 'longer grooves before every change'],
+['dj', 'DJ EDIT', 'long beat-only intro and outro to mix in and out'],
+['twobreak', 'TWO BREAKS', 'the whole story twice, with two breakdowns'],
+['hypnotic', 'HYPNOTIC', 'long, slow-moving grooves, French-house style'],
+['djcut', 'DJ CUT', 'the long version: about 12 minutes at club tempo']
+];
+const formOf = () => (SONG_FORMS[S.form] ? S.form : 'radio');
+const formMins = k => {
+const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
+return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
+};
+const packFades = () => (curPack() || {}).end !== 'cold';
+const BRK_PARTS = {
+discoBreak: ['drums', 'perc', 'bass'],
+sequencer: ['drums', 'perc', 'bass'],  
+beatless: ['keys', 'hstr'],
+chordsOnly: ['keys'],
+percBass: ['perc', 'bass'],
+congaBreak: ['perc'],
+drumBreak: ['drums', 'perc', 'bass', 'chank'],  
+bassAlone: ['drums', 'perc', 'bass', 'chank'],  
+filterLoop: ['chank', 'keys'],
+hookBreak: ['drums', 'perc', 'bass', 'keys', 'lead'],  
+melody: ['drums', 'perc', 'bass', 'keys', 'lead'],  
+topsOnly: ['drums', 'perc'],
+tomBreak: ['drums', 'perc', 'bass', 'keys'],  
+deepBreak: ['perc', 'keys']  
+};
 function packTab(k) {
 const o = {};
 PACKS.forEach(p => p.x && p.x[k] !== undefined && (o[p.id] = p.x[k]));
@@ -24025,9 +24021,6 @@ songPlaySel();
 }
 
 const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') || ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4;
-const WEAK_DEV =
-((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
-((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
 const CAPABLE_DEV =
 ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
 ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
@@ -25865,56 +25858,6 @@ if (M.sideG) M.sideG.gain.setTargetAtTime(0.56 * SP[1], tt, 0.8);
 const DRUM_DYN = { 0: 0.94, 1: 0.94, 2: 0.93, 3: 0.95, 4: 1, 5: 0.9, 6: 1.06, 7: 0.95, 8: 0.94 };
 const SEC_SPACE = { 2: [0.85, 0.9], 3: [0.85, 0.9], 5: [1.35, 1.1], 6: [1.1, 1.12] };
 
-const pcNear = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
-const kitName = () => S.kit || ERA[S.era].kit;
-const kitSr = () => (ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate);
-let KIT_FIR = null;
-const KIT_AIR = 0.065;
-function kitDown(x) {
-const H = 32;
-if (!KIT_FIR) {
-const fc = (2 * 17300) / 48000;
-KIT_FIR = [0, 1, 2].map(ph => {
-const t = new Float32Array(2 * H);
-let sum = 0;
-for (let k = 0; k < 2 * H; k++) {
-const d = k - H + 1 - ph / 3,
-a = Math.PI * fc * d,
-w = 0.42 + 0.5 * Math.cos((Math.PI * d) / H) + 0.08 * Math.cos((2 * Math.PI * d) / H);
-t[k] = fc * (d ? Math.sin(a) / a : 1) * w;
-sum += t[k];
-}
-return t.map(v => v / sum);
-});
-}
-const n = x.length,
-y = new Float32Array(Math.ceil((n * 3) / 4));
-for (let i = 0; i < y.length; i++) {
-const j = Math.floor((i * 4) / 3),
-t = KIT_FIR[(i * 4) % 3],
-from = j - H + 1;
-let v = 0;
-if (from >= 0 && from + 2 * H <= n) {
-for (let k = 0; k < 2 * H; k += 4)
-v = v + t[k] * x[from + k] + t[k + 1] * x[from + k + 1] + t[k + 2] * x[from + k + 2] + t[k + 3] * x[from + k + 3];
-} else for (let k = Math.max(0, -from), K = Math.min(2 * H, n - from); k < K; k++) v += t[k] * x[from + k];
-y[i] = v;
-}
-const z = y.slice(),
-m = y.length,
-at = i => (i < 0 || i >= m ? 0 : y[i]),
-air = i => (z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2)));
-for (let i = 0; i < Math.min(2, m); i++) air(i);
-for (let i = 2; i < m - 2; i++) z[i] += KIT_AIR * (y[i - 2] - 4 * y[i - 1] + 6 * y[i] - 4 * y[i + 1] + y[i + 2]);
-for (let i = Math.max(2, m - 2); i < m; i++) air(i);
-return z;
-}
-function kitBuffer(data) {
-const d = ctx.sampleRate === kitSr() ? data : kitDown(data),
-b = ctx.createBuffer(1, d.length, ctx.sampleRate);
-b.getChannelData(0).set(d);
-return b;
-}
 const DSP = {
 lp(a, f) {
 const sr = kitSr(),
@@ -26037,7 +25980,6 @@ out[i] = a[i] + (i < N ? r[i] * e * room : 0);
 return out;
 }
 };
-const CYM808 = [205.3, 304.4, 369.6, 522.7, 540, 800];
 const KITX = {
 ITALO: {
 k: [2.8, 1.05, 0.012, 0.14],
@@ -26214,6 +26156,284 @@ h: [2.4, 0.006, 0.06, 0.6, 9000],
 t: [1.2, 0.1]
 }
 };
+const DBAL = {
+606: {
+kick: 0.924,
+snare: 1.222,
+clap: 1.511,
+ch: 1.146,
+ph: 1.057,
+ho: 1.172,
+oh: 1.151,
+rd: 0.734,
+rim: 0.833,
+tomL: 0.547,
+tomM: 0.547,
+tomH: 0.547,
+crash: 1.245,
+rs: 0.785
+},
+707: {
+kick: 0.916,
+snare: 1.328,
+clap: 1.897,
+ch: 0.616,
+ph: 0.857,
+ho: 0.937,
+oh: 0.938,
+rd: 0.805,
+rim: 0.991,
+tomL: 0.673,
+tomM: 0.673,
+tomH: 0.673,
+crash: 1.125,
+rs: 0.898
+},
+808: {
+kick: 1.143,
+snare: 1.783,
+clap: 2.312,
+ch: 2.109,
+ph: 1.71,
+ho: 1.905,
+oh: 2.163,
+rd: 1.189,
+rim: 1.387,
+tomL: 1.023,
+tomM: 1.023,
+tomH: 1.023,
+crash: 1.787,
+rs: 1.521
+},
+909: {
+kick: 1.045,
+snare: 2.163,
+clap: 2.449,
+ch: 1.253,
+ph: 1.0,
+ho: 1.286,
+oh: 1.545,
+rd: 1.254,
+rim: 1.675,
+tomL: 0.818,
+tomM: 0.818,
+tomH: 0.818,
+crash: 2.033,
+rs: 1.479
+},
+CR78: {
+kick: 0.713,
+snare: 0.935,
+clap: 1.234,
+ch: 0.895,
+ph: 0.78,
+ho: 0.776,
+oh: 0.682,
+rd: 0.632,
+rim: 0.629,
+tomL: 0.492,
+tomM: 0.492,
+tomH: 0.492,
+crash: 0.977,
+rs: 0.644
+},
+LINN: {
+kick: 0.853,
+snare: 1.309,
+clap: 1.758,
+ch: 0.662,
+ph: 0.811,
+ho: 0.693,
+oh: 0.895,
+rd: 0.76,
+rim: 1.059,
+tomL: 0.662,
+tomM: 0.662,
+tomH: 0.662,
+crash: 1.137,
+rs: 1.002
+},
+DMX: {
+kick: 1.074,
+snare: 1.23,
+clap: 2.455,
+ch: 0.932,
+ph: 1.021,
+ho: 1.017,
+oh: 1.037,
+rd: 1.169,
+rim: 1.592,
+tomL: 0.855,
+tomM: 0.855,
+tomH: 0.855,
+crash: 1.803,
+rs: 1.153
+},
+LIVE: {
+kick: 0.918,
+snare: 0.881,
+clap: 1.06,
+ch: 0.526,
+ph: 0.65,
+ho: 0.724,
+oh: 0.703,
+rd: 0.592,
+rim: 0.766,
+tomL: 0.57,
+tomM: 0.57,
+tomH: 0.57,
+crash: 0.998,
+rs: 0.704
+},
+ROOM: {
+kick: 1.186,
+snare: 1.052,
+clap: 1.167,
+ch: 0.731,
+ph: 0.762,
+ho: 0.857,
+oh: 0.771,
+rd: 0.65,
+rim: 0.82,
+tomL: 0.611,
+tomM: 0.611,
+tomH: 0.611,
+crash: 1.367,
+rs: 0.921
+},
+SP12: {
+kick: 1.054,
+snare: 1.446,
+clap: 2.229,
+ch: 0.908,
+ph: 1.076,
+ho: 1.136,
+oh: 1.016,
+rd: 1.316,
+rim: 1.374,
+tomL: 0.877,
+tomM: 0.877,
+tomH: 0.877,
+crash: 1.75,
+rs: 1.306
+},
+NUDISCO: {
+kick: 1.052,
+snare: 1.714,
+clap: 2.536,
+ch: 1.371,
+ph: 1.574,
+ho: 1.186,
+oh: 1.618,
+rd: 1.257,
+rim: 1.559,
+tomL: 0.942,
+tomM: 0.942,
+tomH: 0.942,
+crash: 1.648,
+rs: 1.33
+},
+FRENCH: {
+kick: 1.169,
+snare: 1.336,
+clap: 2.223,
+ch: 0.6,
+ph: 1.282,
+ho: 1.236,
+oh: 0.762,
+rd: 1.397,
+rim: 1.219,
+tomL: 0.867,
+tomM: 0.867,
+tomH: 0.867,
+crash: 1.563,
+rs: 1.707
+},
+LOFI: {
+kick: 1.089,
+snare: 1.458,
+clap: 1.91,
+ch: 0.755,
+ph: 0.942,
+ho: 1.047,
+oh: 1.023,
+rd: 0.998,
+rim: 1.286,
+tomL: 0.859,
+tomM: 0.859,
+tomH: 0.859,
+crash: 1.734,
+rs: 1.315
+},
+MINIMAL: {
+kick: 0.918,
+snare: 1.596,
+clap: 1.968,
+ch: 1.31,
+ph: 1.074,
+ho: 1.465,
+oh: 1.298,
+rd: 0.851,
+rim: 1.069,
+tomL: 0.792,
+tomM: 0.792,
+tomH: 0.792,
+crash: 1.85,
+rs: 1.104
+}
+};
+
+const pcNear = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
+const kitName = () => S.kit || ERA[S.era].kit;
+const kitSr = () => (ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate);
+let KIT_FIR = null;
+const KIT_AIR = 0.065;
+function kitDown(x) {
+const H = 32;
+if (!KIT_FIR) {
+const fc = (2 * 17300) / 48000;
+KIT_FIR = [0, 1, 2].map(ph => {
+const t = new Float32Array(2 * H);
+let sum = 0;
+for (let k = 0; k < 2 * H; k++) {
+const d = k - H + 1 - ph / 3,
+a = Math.PI * fc * d,
+w = 0.42 + 0.5 * Math.cos((Math.PI * d) / H) + 0.08 * Math.cos((2 * Math.PI * d) / H);
+t[k] = fc * (d ? Math.sin(a) / a : 1) * w;
+sum += t[k];
+}
+return t.map(v => v / sum);
+});
+}
+const n = x.length,
+y = new Float32Array(Math.ceil((n * 3) / 4));
+for (let i = 0; i < y.length; i++) {
+const j = Math.floor((i * 4) / 3),
+t = KIT_FIR[(i * 4) % 3],
+from = j - H + 1;
+let v = 0;
+if (from >= 0 && from + 2 * H <= n) {
+for (let k = 0; k < 2 * H; k += 4)
+v = v + t[k] * x[from + k] + t[k + 1] * x[from + k + 1] + t[k + 2] * x[from + k + 2] + t[k + 3] * x[from + k + 3];
+} else for (let k = Math.max(0, -from), K = Math.min(2 * H, n - from); k < K; k++) v += t[k] * x[from + k];
+y[i] = v;
+}
+const z = y.slice(),
+m = y.length,
+at = i => (i < 0 || i >= m ? 0 : y[i]),
+air = i => (z[i] += KIT_AIR * (at(i - 2) - 4 * at(i - 1) + 6 * at(i) - 4 * at(i + 1) + at(i + 2)));
+for (let i = 0; i < Math.min(2, m); i++) air(i);
+for (let i = 2; i < m - 2; i++) z[i] += KIT_AIR * (y[i - 2] - 4 * y[i - 1] + 6 * y[i] - 4 * y[i + 1] + y[i + 2]);
+for (let i = Math.max(2, m - 2); i < m; i++) air(i);
+return z;
+}
+function kitBuffer(data) {
+const d = ctx.sampleRate === kitSr() ? data : kitDown(data),
+b = ctx.createBuffer(1, d.length, ctx.sampleRate);
+b.getChannelData(0).set(d);
+return b;
+}
+const CYM808 = [205.3, 304.4, 369.6, 522.7, 540, 800];
 function* renderKitSteps(name) {
 const sr = kitSr(),
 N = s => Math.floor(sr * s),
@@ -26697,232 +26917,6 @@ B[k] = kitBuffer(K[k]);
 }
 return B;
 }
-const DBAL = {
-606: {
-kick: 0.924,
-snare: 1.222,
-clap: 1.511,
-ch: 1.146,
-ph: 1.057,
-ho: 1.172,
-oh: 1.151,
-rd: 0.734,
-rim: 0.833,
-tomL: 0.547,
-tomM: 0.547,
-tomH: 0.547,
-crash: 1.245,
-rs: 0.785
-},
-707: {
-kick: 0.916,
-snare: 1.328,
-clap: 1.897,
-ch: 0.616,
-ph: 0.857,
-ho: 0.937,
-oh: 0.938,
-rd: 0.805,
-rim: 0.991,
-tomL: 0.673,
-tomM: 0.673,
-tomH: 0.673,
-crash: 1.125,
-rs: 0.898
-},
-808: {
-kick: 1.143,
-snare: 1.783,
-clap: 2.312,
-ch: 2.109,
-ph: 1.71,
-ho: 1.905,
-oh: 2.163,
-rd: 1.189,
-rim: 1.387,
-tomL: 1.023,
-tomM: 1.023,
-tomH: 1.023,
-crash: 1.787,
-rs: 1.521
-},
-909: {
-kick: 1.045,
-snare: 2.163,
-clap: 2.449,
-ch: 1.253,
-ph: 1.0,
-ho: 1.286,
-oh: 1.545,
-rd: 1.254,
-rim: 1.675,
-tomL: 0.818,
-tomM: 0.818,
-tomH: 0.818,
-crash: 2.033,
-rs: 1.479
-},
-CR78: {
-kick: 0.713,
-snare: 0.935,
-clap: 1.234,
-ch: 0.895,
-ph: 0.78,
-ho: 0.776,
-oh: 0.682,
-rd: 0.632,
-rim: 0.629,
-tomL: 0.492,
-tomM: 0.492,
-tomH: 0.492,
-crash: 0.977,
-rs: 0.644
-},
-LINN: {
-kick: 0.853,
-snare: 1.309,
-clap: 1.758,
-ch: 0.662,
-ph: 0.811,
-ho: 0.693,
-oh: 0.895,
-rd: 0.76,
-rim: 1.059,
-tomL: 0.662,
-tomM: 0.662,
-tomH: 0.662,
-crash: 1.137,
-rs: 1.002
-},
-DMX: {
-kick: 1.074,
-snare: 1.23,
-clap: 2.455,
-ch: 0.932,
-ph: 1.021,
-ho: 1.017,
-oh: 1.037,
-rd: 1.169,
-rim: 1.592,
-tomL: 0.855,
-tomM: 0.855,
-tomH: 0.855,
-crash: 1.803,
-rs: 1.153
-},
-LIVE: {
-kick: 0.918,
-snare: 0.881,
-clap: 1.06,
-ch: 0.526,
-ph: 0.65,
-ho: 0.724,
-oh: 0.703,
-rd: 0.592,
-rim: 0.766,
-tomL: 0.57,
-tomM: 0.57,
-tomH: 0.57,
-crash: 0.998,
-rs: 0.704
-},
-ROOM: {
-kick: 1.186,
-snare: 1.052,
-clap: 1.167,
-ch: 0.731,
-ph: 0.762,
-ho: 0.857,
-oh: 0.771,
-rd: 0.65,
-rim: 0.82,
-tomL: 0.611,
-tomM: 0.611,
-tomH: 0.611,
-crash: 1.367,
-rs: 0.921
-},
-SP12: {
-kick: 1.054,
-snare: 1.446,
-clap: 2.229,
-ch: 0.908,
-ph: 1.076,
-ho: 1.136,
-oh: 1.016,
-rd: 1.316,
-rim: 1.374,
-tomL: 0.877,
-tomM: 0.877,
-tomH: 0.877,
-crash: 1.75,
-rs: 1.306
-},
-NUDISCO: {
-kick: 1.052,
-snare: 1.714,
-clap: 2.536,
-ch: 1.371,
-ph: 1.574,
-ho: 1.186,
-oh: 1.618,
-rd: 1.257,
-rim: 1.559,
-tomL: 0.942,
-tomM: 0.942,
-tomH: 0.942,
-crash: 1.648,
-rs: 1.33
-},
-FRENCH: {
-kick: 1.169,
-snare: 1.336,
-clap: 2.223,
-ch: 0.6,
-ph: 1.282,
-ho: 1.236,
-oh: 0.762,
-rd: 1.397,
-rim: 1.219,
-tomL: 0.867,
-tomM: 0.867,
-tomH: 0.867,
-crash: 1.563,
-rs: 1.707
-},
-LOFI: {
-kick: 1.089,
-snare: 1.458,
-clap: 1.91,
-ch: 0.755,
-ph: 0.942,
-ho: 1.047,
-oh: 1.023,
-rd: 0.998,
-rim: 1.286,
-tomL: 0.859,
-tomM: 0.859,
-tomH: 0.859,
-crash: 1.734,
-rs: 1.315
-},
-MINIMAL: {
-kick: 0.918,
-snare: 1.596,
-clap: 1.968,
-ch: 1.31,
-ph: 1.074,
-ho: 1.465,
-oh: 1.298,
-rd: 0.851,
-rim: 1.069,
-tomL: 0.792,
-tomM: 0.792,
-tomH: 0.792,
-crash: 1.85,
-rs: 1.104
-}
-};
 const KITS = {};
 DBAL.P808 = { snare: 1.7, oh: 1.25, ch: 0.8 };
 DBAL.PDISCO = { snare: 1.3, oh: 1.25, ch: 0.8 };
@@ -32952,139 +32946,6 @@ lp: 3,
 fb: 'pluck'
 }
 };
-Object.entries(HOOK2).forEach(([k, P]) => {
-if (/^p[A-Z]/.test(k)) return;
-if (P.dx64) {
-P.cho = Math.max(P.cho || 0, k === 'dxtrumpet' ? 0.2 : 0.28);
-return;
-}
-if (P.ev) return;
-P.cho = Math.max(P.cho || 0, k === 'moroder' ? 0.15 : 0.25);
-P.drift = Math.max(P.drift || 0, 0.3);
-if (P.cut && P.vel == null) P.vel = 0.6;
-if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
-P.vib = 0.08;
-P.vd = 0.4;
-}
-if (P.cut && !/organ/.test(k)) {
-P.cut = Math.min(9000, P.cut * 1.35);
-P.fe = (P.fe || 0) + 0.4;
-if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
-}
-});
-['pluckbell', 'spacelead', 'odyssey'].forEach(k => HOOK2[k] && (HOOK2[k].cut *= 0.75, (HOOK2[k].res = (HOOK2[k].res || 0) * 0.7)));
-['flute', 'talkbox', 'voxsynth'].forEach(k => HOOK2[k] && HOOK2[k].cut && (HOOK2[k].cut *= 1.5));
-['sublead', 'garageorgan'].forEach(k => HOOK2[k] && HOOK2[k].L.forEach(Ly => (Ly.o || 0) < 0 && (Ly.g *= 0.5)));
-['dxstrings', 'dxfullstr'].forEach(k => (HOOK2[k].lp = 5.5));
-HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75;  
-HOOK2.dxtrumpet.lp = (HOOK2.dxtrumpet.lp || 3.5) * 0.7;  
-['minilead', 'p5brass', 'polystab', 'widestab'].forEach(k => {
-const P = HOOK2[k];
-if (!P || !P.L.length) return;
-P.L[0].det = (P.L[0].det || 6) * 1.3;
-if (P.L.reduce((n, Ly) => n + (Ly.u || 1), 0) < 11) P.L.push({ w: 'sin', o: -12, g: 0.22 });
-P.drv = Math.min(0.6, (P.drv || 0) + 0.15);
-});
-Object.assign(HOOK2.italosq, { res: 0.2, fe: 2.4, fd: 0.28, fs: 0.3, cho: 0.3 });
-Object.assign(HOOK2.italosq.L[0], { det: 6, pwm: 0.08 });
-Object.assign(HOOK2.italosq.L[1], { det: 7 });
-Object.assign(HOOK2.supersaw, { cut: 2400, res: 0.15, drv: 0.35, fe: 1.4, fa: 0.006, fd: 0.35, fs: 0.45, vel: 0.7 });
-Object.assign(HOOK2.supersaw.L[0], { det: 14 });
-Object.assign(HOOK2.supersaw.L[1], { det: 18, g: 0.25 });
-const hkSet = (k, o) => HOOK2[k] && Object.assign(HOOK2[k], o);
-hkSet('nupluck', { cho: 0.1, pl: 0.15, d: 0.25, res: 0.42 });
-hkSet('junopluck', { res: 0.1, cho: 0.35 });
-HOOK2.junopluck && HOOK2.junopluck.L[0].w === 'sq' && (HOOK2.junopluck.L[0].pw = 0.22);
-hkSet('odyssey', { gl: 0.1, vib: 0.2, vd: 0.3 });
-hkSet('minilead', { res: 0.375, fe: 2.9 });  
-hkSet('sublead', { res: 0.05, cho: 0.35, vib: 0.06 });
-hkSet('widestab', { pl: 0.6, cho: 0.5 });
-hkSet('lofistab', { drv: 0.6 });
-HOOK2.lofistab && HOOK2.lofistab.cut && (HOOK2.lofistab.cut *= 0.8);
-hkSet('polystab', { pl: 0.15, cho: 0.15, r: 0.08 });
-['velvetstab','samplerpoly','ridestab','nupluck','widestab','glasskeys','odyssey','junopoly','m1organ','silkpoly','softhorns','synclead','steelpan','supersaw','frenchfilter'].forEach(k =>
-hkSet(k, { drv: Math.min(0.65, (HOOK2[k] && HOOK2[k].drv || 0) + 0.25), cho: Math.max(0.3, (HOOK2[k] && HOOK2[k].cho) || 0) })
-);
-['dxclav','dxclav3','quack'].forEach(k => HOOK2[k] && (HOOK2[k].lp = (HOOK2[k].lp || 3.5) * 0.7));
-['flute','breathlead'].forEach(k => HOOK2[k] && (HOOK2[k].out *= 1.5));
-HOOK2.fmsax && (HOOK2.fmsax.drv = Math.max(0, (HOOK2.fmsax.drv || 0.4) - 0.15));
-['velvetstab','samplerpoly','ridestab','widestab','junopoly','m1organ','silkpoly','softhorns','odyssey','glasskeys','nupluck','synclead','steelpan','supersaw','frenchfilter','garageorgan'].forEach(k => {
-const P = HOOK2[k];
-if (!P) return;
-P.a = Math.min(P.a || 0.01, 0.008);
-P.d = Math.min(P.d || 0.4, 0.28);
-P.s = Math.min(P.s != null ? P.s : 0.7, 0.45);
-P.r = Math.max(P.r || 0.15, 0.18);
-P.fe = Math.max(P.fe || 0, 1.2);
-P.fd = P.fd || 0.3;
-P.fs = Math.min(P.fs != null ? P.fs : 0.5, 0.35);
-});
-hkSet('velvetstab', { cut: 2800, res: 0.25, fe: 1.8, fd: 0.18, fs: 0.25, a: 0.004, d: 0.22, s: 0.3, r: 0.25, cho: 0.55, pl: 0.35, vel: 0.9 });
-hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d: 0.14, s: 0.15, r: 0.12, cho: 0.1, pl: 0.1, vel: 1 });
-hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
-hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.35, cho: 0.35, pl: 0.35, vib: 0.08, vd: 0.4 });  
-hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
-hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 });  
-hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
-hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 });  
-hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 });  
-hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 });  
-hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.35, cho: 0.18, pl: 0.3, vel: 0.85 });  
-hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
-hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 });  
-hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
-hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
-hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
-const BRASS_FIX = {
-hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.92 },
-obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
-softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
-p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
-warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
-};
-const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
-let BRASS_OLD = false;
-let BRASS_PRE = null,
-BRASS_IS_OLD = true;  
-function brassSnap() {
-BRASS_PRE = {};
-for (const id in BRASS_FIX) {
-const p = HOOK2[id];
-if (!p) continue;
-const s = { keys: {}, layers: {} };
-for (const k in BRASS_FIX[id]) s.keys[k] = p[k];
-for (const li in BRASS_FIX_L[id] || {}) s.layers[li] = { g: (p.L[+li] || {}).g };
-BRASS_PRE[id] = s;
-}
-}
-function brassApply(old, fx) {
-if (!BRASS_PRE) brassSnap();
-if (old === BRASS_IS_OLD) return;
-BRASS_IS_OLD = old;
-for (const id in BRASS_FIX) {
-const p = HOOK2[id],
-s = BRASS_PRE[id];
-if (!p || !s) continue;
-if (old) {
-for (const k in BRASS_FIX[id]) {
-if (s.keys[k] === undefined) delete p[k];
-else p[k] = s.keys[k];
-}
-for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) p.L[+li].g = s.layers[li].g;
-} else {
-Object.assign(p, BRASS_FIX[id]);
-for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
-}
-}
-if (fx === false) return;  
-if (typeof miCfg === 'function') miCfg();
-if (typeof dropCache === 'function') dropCache('lead');
-}
-brassSnap();
-brassApply(false, false);
-Object.values(HOOK2).forEach(P => {
-if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
-});
 const HOOK_MAP = {
 synclead: 'minilead',
 whistle: 'spacelead',
@@ -33144,33 +33005,6 @@ acid: 'acidline',
 arp: 'moroder'
 };
 const HOOK_DROPPED = {};  
-const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
-Object.keys(HOOK2).forEach(k => {
-LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
-});
-function hookFx() {
-const P = HOOK2[hookTone()];
-if (!P || !ctx) return;
-const t = ctx.currentTime;
-if (M.hkCho) {
-const v = kn('lead', 'chorus', P.cho) * 0.55;
-fxGateSet('hkCho', v, t, 0.05);
-M.hkCho.gain.setTargetAtTime(v, t, 0.05);
-}
-if (M.hkChoLfo) {
-const prof = PERF_OLD ? null : PERF_PROF[hookTone()];
-const wide = prof === 'full' || prof === 'brass';
-M.hkChoLfo.frequency.setTargetAtTime(wide ? 0.3 : 0.5, t, 0.05);
-(M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (wide ? 1.6 : 1), t, 0.05));
-}
-if (M.hkPl) M.hkPl.gain.setTargetAtTime((!PERF_OLD && hookTone() === 'dxtrumpet' ? 0.4 : P.pl) * 0.5, t, 0.05);
-miPost({
-ev: 'cfg',
-hkLayer: kn('lead', 'layer', 1),
-hkMod: { cut: S.hkOpen || 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0), 1.5) * 0.3 }
-});
-setLPF('lead');
-}
 const SOUNDS = {
 drums: [
 ['ITALO', 'ITALO'],
@@ -33293,45 +33127,6 @@ hstr: [
 ['celesta', 'CELESTA']
 ]
 };  
-const percKind = () => (S.percSnd === 'guiro' ? 'cabasa' : S.percSnd) || { disco: 'congas', space: '808', house: '727' }[S.era];
-const gtrKind = () => S.gtrSnd || 'strat';
-const strKind = () => S.strSnd || { disco: 'philly', space: 'juno', house: 'solina' }[S.era];
-function sndId(p) {
-return p === 'drums'
-? kitName()
-: p === 'perc'
-? percKind()
-: p === 'bass'
-? bassTone()
-: p === 'chank'
-? gtrKind()
-: p === 'keys'
-? keysKind()
-: p === 'lead'
-? hookTone()
-: strKind();
-}
-const sndName = p => {
-const e = SOUNDS[p].find(x => x[0] === sndId(p));
-return e ? e[1] : sndId(p);
-};
-function setSnd(p, id) {
-prePlan();  
-if (p === 'drums') {
-S.kit = id;
-if (ctx) OFFCTX ? kit() : kitSoon();
-} else if (p === 'perc') S.percSnd = id;
-else if (p === 'bass') S.bassTone = id;
-else if (p === 'chank') S.gtrSnd = id;
-else if (p === 'keys') {
-const was = keysKind();
-S.keysSound = id;
-if (SUSTAIN.has(was) !== SUSTAIN.has(id) && !S.players.keys.kept) regen('keys');
-} else if (p === 'lead') S.hookTone = id;
-else S.strSnd = id;
-applySounds();
-}
-const SUSTAIN = new Set(['pad', 'strings', 'choir']);
 const STRAT = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 };
 const GTRP = {
 strat: { g: { ...STRAT, pos: 0.2 }, hp: 300, pk: [2600, 6], lp: 7500, pu: [0.22, -0.45], cab: 1.3 },
@@ -33387,64 +33182,6 @@ pu: [0.5, 0.3],
 dbl: 0.4
 }
 };
-const gtrP = () => GTRP[gtrKind()] || GTRP.strat;
-const GW = {
-hp: 0.55,
-pk: -2.5,
-b: 0.4,
-mb: 0.75,
-damp: 0.77,
-st: 0.55,
-pick: 0.6,
-pu: 0.65,
-sus: 0.9,
-pos: 0.2,
-pnz: 0.25,
-pgain: 0.42,
-ghost: 0.3,
-body: 1,
-bend: 1,
-tune: 1
-};
-const GTR_AMPS = {
-desk: { n: 'AMP: CLEAN DESK', pre: 6.5, scoop: -1.5, pres: 3, lp: 5200, out: 0.23 },
-jc: { n: 'AMP: JAZZ CHORUS', pre: 4, scoop: -3, pres: 4.5, lp: 6800, out: 0.38 },
-tweed: { n: 'AMP: TWEED', pre: 34, scoop: 2.5, pres: 2, lp: 4200, out: 0.101, curve: 'tube' },
-tube: { n: 'AMP: TUBE CRUNCH', pre: 28, scoop: 0.5, pres: 3.5, lp: 4600, lp2: 5200, out: 0.14, curve: 'tube' }
-};
-const GTR_AMP_RIG = {
-jazz: 'jc', chorus: 'jc', phasechorus: 'jc', twelve: 'jc',
-tele: 'tweed', telephase: 'tweed', env: 'tweed', envphase: 'tweed',
-muted: 'desk'
-};
-const gtrAmp = () => GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube'];
-let gtrTubeCurve = null;
-function gtrCurve(kind) {
-if (kind !== 'tube') return M.gCurveSoft;
-if (!gtrTubeCurve) {
-const c = new Float32Array(2048),
-b = 0.18,
-f = x => (x >= 0 ? Math.tanh(2.6 * x) : Math.tanh(1.6 * x) * 0.92);
-let mx = 0;
-for (let i = 0; i < 2048; i++) {
-const x = i / 1023.5 - 1;
-c[i] = f(x + b) - f(b);
-mx = Math.max(mx, Math.abs(c[i]));
-}
-for (let i = 0; i < 2048; i++) c[i] /= mx;
-gtrTubeCurve = c;
-}
-return gtrTubeCurve;
-}
-const wahMode = () => {
-const w = kn('chank', 'wah', 0);
-return S.wah ? 'step' : gtrP().wah || (w > 0.55 ? 'sync' : w > 0.04 ? 'step' : null);
-};
-const wahAmt = () => {
-const w = kn('chank', 'wah', 0);
-return S.wah || gtrP().wah ? 1 : w > 0.55 ? 1 : Math.min(1, w / 0.55);
-};
-const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 const STRP = {
 pstr: { pk: 'pstr', a: 0.42, sh: 0.12 }      ,
 pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.08 },
@@ -33540,40 +33277,6 @@ k = Math.max(2, Math.round(secs / st));
 for (let i = 0; i < k; i++) bellNote(t + i * st, n[i % n.length] + 12, 0.045 * g * (0.3 + (0.7 * i) / (k - 1)));
 }
 }
-};
-const STR_LV = {
-solina: { sw: -5.1, li: -2.7, hi: -1.7 },
-philly: { sw: -5.7, li: -5.1, hi: -4.4 },
-obx: { sw: -3, li: -1.2, hi: -2.7 },
-juno: { sw: -4.4, li: -4.6, hi: -4.7 },
-polysix: { sw: -4.9, li: -3.9, hi: -4.4 },
-violins: { sw: -7.5, li: -5.1, hi: -6.3 },
-pizz: { sw: 0.8, li: 6, hi: -3.2 },
-orch: { sw: -4.4, li: -3.2, hi: -17.5 },
-harp: { sw: 2.7, li: 9.3, hi: -1.2 },
-glass: { sw: -0.6, li: -2.5, hi: -4.8 },
-pstr: { sw: -6.6, li: 2.8, hi: -3.2 },
-pstrhi: { sw: -5, li: 1.5, hi: -7.4 },
-pbrsec: { sw: -2.5, li: 3.1, hi: -7 },
-pfmstr: { sw: -6.3, li: 4.4, hi: -1.6 },
-spicc: { sw: 0, li: 1.8, hi: -4 },
-marimba: { sw: 0, li: 3.9, hi: -3.6 },
-celesta: { sw: 0, li: 0, hi: 0 }
-};
-const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
-const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci);  
-const strSwellRaw = ci => {
-const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
-const rootPc = (S.key + CH[ci].off) % 12;
-const g = chordNotes(ci, 64),
-tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
-ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || (!g.some(q => Math.abs(m - q) === 1) && [1, 11].includes((((m % 12) + 12) % 12 - rootPc + 12) % 12) === false));
-return ok.length >= 2 ? ok : n;
-};  
-let SOLENS_OLD = false;
-const strP = () => {
-const base = STRP[strKind()] || STRP.solina;
-return SOLENS_OLD && base === STRP.solina ? { ...base, ens: [0.85, 0.85] } : base;
 };
 const TRIM = {
 drums: {
@@ -33735,6 +33438,656 @@ spicc: 7  ,
 marimba: -1,
 celesta: -1.5
 }
+};
+const HOOK_SYN = {
+supersaw(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.6,
+lp = BQ('lowpass', f * 2, 0.7);
+lp.frequency.setValueAtTime(f * 2, t);
+lp.frequency.linearRampToValueAtTime(f * 10, t + 0.012);
+lp.frequency.setTargetAtTime(f * 4, t + 0.02, 0.3);
+lp.connect(hookAmp(t, len, 0.006, 0.11, 0.65, 0.09));
+[-26, -15, -6, 0, 7, 16, 25].forEach(c => {
+const o = osc('sawtooth', f, t);
+o.detune.value = c;
+o.connect(lp);
+o.start(t);
+o.stop(end);
+});
+const s = osc('sawtooth', f / 2, t),
+sg = G(0.5);
+s.connect(sg).connect(lp);
+s.start(t);
+s.stop(end);
+},
+filter(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.5,
+lp = BQ('lowpass', f, 7);
+lp.frequency.setValueAtTime(f * 0.9, t);
+lp.frequency.exponentialRampToValueAtTime(f * 12, t + 0.06);
+lp.frequency.setTargetAtTime(f * 2.4, t + 0.07, 0.16);
+lp.connect(hookAmp(t, len, 0.004, 0.09, 0.7, 0.07));
+[m - 12, m - 5, m].forEach(n =>
+[-8, 8].forEach(c => {
+const o = osc('sawtooth', mtof(n), t);
+o.detune.value = c;
+o.connect(lp);
+o.start(t);
+o.stop(end);
+})
+);
+},
+pwm(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.5,
+out = hookAmp(t, len, 0.01, 0.13, 0.75, 0.1),
+lp = BQ('lowpass', f * 5, 0.9);
+lp.connect(out);
+[-6, 6].forEach(c => {
+const o = osc('sawtooth', f, t);
+o.detune.value = c;
+const d = ctx.createDelay(0.05);
+d.delayTime.value = 0.5 / f;
+const l = osc('sine', 0.8, t),
+lg = G(0.32 / f);
+l.connect(lg).connect(d.delayTime);
+const inv = G(-1);
+o.connect(lp);
+o.connect(d).connect(inv).connect(lp);
+[o, l].forEach(x => {
+x.start(t);
+x.stop(end);
+});
+});
+},
+fmpluck(t, m, len) {
+const f = mtof(m),
+end = t + Math.max(len, 0.3) + 0.8,
+c = osc('sine', f, t),
+mo = osc('sine', f * 2, t),
+mg = G(0);
+mg.gain.setValueAtTime(f * 6, t);
+mg.gain.setTargetAtTime(f * 0.4, t + 0.001, 0.07);
+mo.connect(mg).connect(c.frequency);
+const g = G(0);
+g.gain.setValueAtTime(0.2, t);
+g.gain.setTargetAtTime(0, t + 0.002, 0.28);
+g.gain.setTargetAtTime(0, t + Math.max(len, 0.1), 0.06);
+const sub = osc('sine', f / 2, t),
+sg = G(0.3);
+sub.connect(sg).connect(g);
+c.connect(g).connect(M.lead);
+[c, mo, sub].forEach(o => {
+o.start(t);
+o.stop(end);
+});
+},
+chip(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.3,
+o = osc('square', f, t),
+v = osc('sine', 6, t),
+vg = G(0);
+vg.gain.setValueAtTime(0, t + 0.15);
+vg.gain.linearRampToValueAtTime(f * 0.012, t + 0.35);
+v.connect(vg).connect(o.frequency);
+if (!M.crushCurve) {
+const c = new Float32Array(256);
+for (let i = 0; i < 256; i++) {
+const x = i / 127.5 - 1;
+c[i] = Math.round(x * 7) / 7;
+}
+M.crushCurve = c;
+}
+const sh = ctx.createWaveShaper();
+sh.curve = M.crushCurve;
+const pre = G(0.8),
+lp = BQ('lowpass', 7000, 0.7);
+o.connect(pre)
+.connect(sh)
+.connect(lp)
+.connect(hookAmp(t, len, 0.002, 0.07, 0.85, 0.04));
+[o, v].forEach(x => {
+x.start(t);
+x.stop(end);
+});
+},
+sync(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.5,
+lp = BQ('lowpass', f * 9, 12);
+lp.frequency.setValueAtTime(f * 9, t);
+lp.frequency.setTargetAtTime(f * 2.2, t + 0.004, 0.09);
+lp.connect(hookAmp(t, len, 0.004, 0.1, 0.7, 0.08));
+[0, 9].forEach(c => {
+const o = osc('sawtooth', f, t);
+o.detune.value = c;
+o.connect(lp);
+o.start(t);
+o.stop(end);
+});
+},
+stab(t, m, len) {
+const l = Math.min(Math.max(len, 0.12), 0.32),
+end = t + l + 0.4,
+lp = BQ('lowpass', mtof(m) * 4, 1);
+lp.connect(hookAmp(t, l, 0.003, 0.075, 0.35, 0.05));
+[m - 12, m - 7, m - 2, m].forEach(n => {
+['square', 'sawtooth'].forEach((w, i) => {
+const o = osc(w, mtof(n), t);
+o.detune.value = i ? 7 : -7;
+o.connect(lp);
+o.start(t);
+o.stop(end);
+});
+});
+}
+};
+Object.assign(HOOK_SYN, {
+fourths(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.4,
+bp = BQ('bandpass', f * 3, 0.9),
+sh = ctx.createWaveShaper();
+sh.curve = driveCurve(6);
+const pre = G(1.6),
+lp = BQ('lowpass', 4200, 0.7);
+bp.connect(pre)
+.connect(sh)
+.connect(lp)
+.connect(hookAmp(t, len, 0.004, 0.12, 0.8, 0.06));
+[
+[m, 0],
+[m + 5, -6],
+[m + 5, 6]
+].forEach(([n, c]) => {
+const o = osc('sawtooth', mtof(n), t);
+o.detune.value = c;
+o.connect(bp);
+o.start(t);
+o.stop(end);
+});
+},
+voxhum(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.9,
+lp = BQ('lowpass', f * 1.5, 0.8);
+lp.frequency.setValueAtTime(f * 1.5, t);
+lp.frequency.linearRampToValueAtTime(f * 4.5, t + 0.12);
+lp.frequency.setTargetAtTime(f * 3, t + 0.15, 0.4);
+lp.connect(hookAmp(t, len, 0.06, 0.1, 0.8, 0.35));
+const v = osc('sine', 5.2, t),
+vg = G(0);
+vg.gain.setValueAtTime(0, t + 0.2);
+vg.gain.linearRampToValueAtTime(7, t + 0.6);
+v.connect(vg);
+[-14, -4, 5, 13].forEach(c => {
+const o = osc('sawtooth', f, t);
+o.detune.value = c;
+vg.connect(o.detune);
+o.connect(lp);
+o.start(t);
+o.stop(end);
+});
+v.start(t);
+v.stop(end);
+},
+bleep(t, m, len) {
+const f = mtof(m),
+l = Math.min(len, 0.35),
+end = t + l + 0.3,
+hp = BQ('highpass', f * 0.8, 0.7),
+lp = BQ('lowpass', f * 8, 1.2);
+hp.connect(lp).connect(hookAmp(t, l, 0.002, 0.09, 0.45, 0.06));
+const o = osc('square', f, t),
+o2 = osc('square', f * 2.002, t),
+g2 = G(0.25);
+o.connect(hp);
+o2.connect(g2).connect(hp);
+[o, o2].forEach(x => {
+x.start(t);
+x.stop(end);
+});
+},
+talk(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.4,
+out = hookAmp(t, len, 0.01, 0.15, 0.8, 0.08),
+sh = ctx.createWaveShaper();
+sh.curve = driveCurve(2.5);
+sh.connect(out);
+const fA = BQ('bandpass', 800, 6),
+fB = BQ('bandpass', 1250, 7),
+gB = G(0.7);
+fA.connect(sh);
+fB.connect(gB).connect(sh);
+fA.frequency.setValueAtTime(800, t);
+fA.frequency.linearRampToValueAtTime(380, t + Math.max(0.15, len * 0.8));
+fB.frequency.setValueAtTime(1250, t);
+fB.frequency.linearRampToValueAtTime(850, t + Math.max(0.15, len * 0.8));
+const o = osc('sawtooth', f, t),
+g = G(3);
+o.connect(g);
+g.connect(fA);
+g.connect(fB);
+o.start(t);
+o.stop(end);
+},
+harp(t, m, len) {
+const f = mtof(m),
+end = t + 1.6,
+c = osc('sine', f, t),
+mo = osc('sine', f, t),
+mg = G(0);
+mg.gain.setValueAtTime(f * 2.4, t);
+mg.gain.setTargetAtTime(f * 0.15, t + 0.001, 0.12);
+mo.connect(mg).connect(c.frequency);
+const c2 = osc('sine', f * 2, t),
+g2 = G(0.18),
+g = G(0);
+g.gain.setValueAtTime(0.17, t);
+g.gain.setTargetAtTime(0, t + 0.002, 0.45);
+c2.connect(g2).connect(g);
+c.connect(g).connect(M.lead);
+[c, mo, c2].forEach(o => {
+o.start(t);
+o.stop(end);
+});
+}
+});
+Object.assign(HOOK_SYN, {
+supersaw(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.7,
+lp = BQ('lowpass', f * 3, 0.6);
+lp.frequency.setValueAtTime(f * 3, t);
+lp.frequency.linearRampToValueAtTime(f * 11, t + 0.03);
+lp.frequency.setTargetAtTime(f * 7, t + 0.05, 0.4);
+const out = hookAmp(t, len, 0.01, 0.1, 0.8, 0.14);
+lp.connect(out);
+[-30, -21, -13, -6, 0, 6, 13, 21, 30].forEach((c, i) => {
+const o = osc('sawtooth', f, t);
+o.detune.value = c;
+o.connect(panTo((i % 2 ? 1 : -1) * Math.min(0.8, Math.abs(c) / 32), lp));
+o.start(t);
+o.stop(end);
+});
+const s = osc('square', f / 2, t),
+sg = G(0.35);
+s.connect(sg).connect(lp);
+s.start(t);
+s.stop(end);
+},
+reese(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.6,
+lp = BQ('lowpass', f * 3, 1.2),
+l = osc('sine', 0.45, t),
+lg = G(700);
+l.connect(lg).connect(lp.detune);
+lp.connect(hookAmp(t, len, 0.012, 0.13, 0.85, 0.12));
+[
+[-18, -0.6],
+[18, 0.6]
+].forEach(([c, pn]) => {
+const o = osc('sawtooth', f, t);
+o.detune.value = c;
+o.connect(panTo(pn, lp));
+o.start(t);
+o.stop(end);
+});
+const s = osc('sawtooth', f / 2, t),
+sg = G(0.6);
+s.connect(sg).connect(lp);
+s.start(t);
+s.stop(end);
+l.start(t);
+l.stop(end);
+},
+ravesaw(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.5,
+pre = G(0.9),
+sh = ctx.createWaveShaper();
+sh.curve = driveCurve(3);
+const lp = BQ('lowpass', f * 7, 0.8);
+pre
+.connect(sh)
+.connect(lp)
+.connect(hookAmp(t, len, 0.004, 0.08, 0.75, 0.08));
+[-12, 0, 12].forEach(c => {
+const o = osc('sawtooth', f, t);
+o.detune.value = c;
+o.connect(pre);
+o.start(t);
+o.stop(end);
+});
+const s = osc('square', f / 2, t),
+sg = G(0.5);
+s.connect(sg).connect(pre);
+s.start(t);
+s.stop(end);
+},
+fmbrass(t, m, len) {
+const f = mtof(m),
+end = t + len + 0.6,
+c = osc('sine', f, t),
+mo = osc('sine', f, t),
+mg = G(0);
+[c, mo].forEach(o => {
+o.frequency.setValueAtTime(f * 0.95, t);
+o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+});
+breath(t, M.lead, 0.09);
+mg.gain.setValueAtTime(f * 0.4, t);
+mg.gain.linearRampToValueAtTime(f * 1.8, t + 0.06);
+mg.gain.setTargetAtTime(f * 0.9, t + 0.08, 0.25);
+mo.connect(mg).connect(c.frequency);
+const out = hookAmp(t, len, 0.03, 0.16, 0.8, 0.1);
+c.connect(out);
+const s = osc('sawtooth', f / 2, t),
+lp = BQ('lowpass', f * 2.2, 0.7),
+sg = G(0.35);
+s.connect(lp).connect(sg).connect(out);
+[c, mo, s].forEach(o => {
+o.start(t);
+o.stop(end);
+});
+}
+});
+
+Object.entries(HOOK2).forEach(([k, P]) => {
+if (/^p[A-Z]/.test(k)) return;
+if (P.dx64) {
+P.cho = Math.max(P.cho || 0, k === 'dxtrumpet' ? 0.2 : 0.28);
+return;
+}
+if (P.ev) return;
+P.cho = Math.max(P.cho || 0, k === 'moroder' ? 0.15 : 0.25);
+P.drift = Math.max(P.drift || 0, 0.3);
+if (P.cut && P.vel == null) P.vel = 0.6;
+if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
+P.vib = 0.08;
+P.vd = 0.4;
+}
+if (P.cut && !/organ/.test(k)) {
+P.cut = Math.min(9000, P.cut * 1.35);
+P.fe = (P.fe || 0) + 0.4;
+if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
+}
+});
+['pluckbell', 'spacelead', 'odyssey'].forEach(k => HOOK2[k] && (HOOK2[k].cut *= 0.75, (HOOK2[k].res = (HOOK2[k].res || 0) * 0.7)));
+['flute', 'talkbox', 'voxsynth'].forEach(k => HOOK2[k] && HOOK2[k].cut && (HOOK2[k].cut *= 1.5));
+['sublead', 'garageorgan'].forEach(k => HOOK2[k] && HOOK2[k].L.forEach(Ly => (Ly.o || 0) < 0 && (Ly.g *= 0.5)));
+['dxstrings', 'dxfullstr'].forEach(k => (HOOK2[k].lp = 5.5));
+HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75;  
+HOOK2.dxtrumpet.lp = (HOOK2.dxtrumpet.lp || 3.5) * 0.7;  
+['minilead', 'p5brass', 'polystab', 'widestab'].forEach(k => {
+const P = HOOK2[k];
+if (!P || !P.L.length) return;
+P.L[0].det = (P.L[0].det || 6) * 1.3;
+if (P.L.reduce((n, Ly) => n + (Ly.u || 1), 0) < 11) P.L.push({ w: 'sin', o: -12, g: 0.22 });
+P.drv = Math.min(0.6, (P.drv || 0) + 0.15);
+});
+Object.assign(HOOK2.italosq, { res: 0.2, fe: 2.4, fd: 0.28, fs: 0.3, cho: 0.3 });
+Object.assign(HOOK2.italosq.L[0], { det: 6, pwm: 0.08 });
+Object.assign(HOOK2.italosq.L[1], { det: 7 });
+Object.assign(HOOK2.supersaw, { cut: 2400, res: 0.15, drv: 0.35, fe: 1.4, fa: 0.006, fd: 0.35, fs: 0.45, vel: 0.7 });
+Object.assign(HOOK2.supersaw.L[0], { det: 14 });
+Object.assign(HOOK2.supersaw.L[1], { det: 18, g: 0.25 });
+const hkSet = (k, o) => HOOK2[k] && Object.assign(HOOK2[k], o);
+hkSet('nupluck', { cho: 0.1, pl: 0.15, d: 0.25, res: 0.42 });
+hkSet('junopluck', { res: 0.1, cho: 0.35 });
+HOOK2.junopluck && HOOK2.junopluck.L[0].w === 'sq' && (HOOK2.junopluck.L[0].pw = 0.22);
+hkSet('odyssey', { gl: 0.1, vib: 0.2, vd: 0.3 });
+hkSet('minilead', { res: 0.375, fe: 2.9 });  
+hkSet('sublead', { res: 0.05, cho: 0.35, vib: 0.06 });
+hkSet('widestab', { pl: 0.6, cho: 0.5 });
+hkSet('lofistab', { drv: 0.6 });
+HOOK2.lofistab && HOOK2.lofistab.cut && (HOOK2.lofistab.cut *= 0.8);
+hkSet('polystab', { pl: 0.15, cho: 0.15, r: 0.08 });
+['velvetstab','samplerpoly','ridestab','nupluck','widestab','glasskeys','odyssey','junopoly','m1organ','silkpoly','softhorns','synclead','steelpan','supersaw','frenchfilter'].forEach(k =>
+hkSet(k, { drv: Math.min(0.65, (HOOK2[k] && HOOK2[k].drv || 0) + 0.25), cho: Math.max(0.3, (HOOK2[k] && HOOK2[k].cho) || 0) })
+);
+['dxclav','dxclav3','quack'].forEach(k => HOOK2[k] && (HOOK2[k].lp = (HOOK2[k].lp || 3.5) * 0.7));
+['flute','breathlead'].forEach(k => HOOK2[k] && (HOOK2[k].out *= 1.5));
+HOOK2.fmsax && (HOOK2.fmsax.drv = Math.max(0, (HOOK2.fmsax.drv || 0.4) - 0.15));
+['velvetstab','samplerpoly','ridestab','widestab','junopoly','m1organ','silkpoly','softhorns','odyssey','glasskeys','nupluck','synclead','steelpan','supersaw','frenchfilter','garageorgan'].forEach(k => {
+const P = HOOK2[k];
+if (!P) return;
+P.a = Math.min(P.a || 0.01, 0.008);
+P.d = Math.min(P.d || 0.4, 0.28);
+P.s = Math.min(P.s != null ? P.s : 0.7, 0.45);
+P.r = Math.max(P.r || 0.15, 0.18);
+P.fe = Math.max(P.fe || 0, 1.2);
+P.fd = P.fd || 0.3;
+P.fs = Math.min(P.fs != null ? P.fs : 0.5, 0.35);
+});
+hkSet('velvetstab', { cut: 2800, res: 0.25, fe: 1.8, fd: 0.18, fs: 0.25, a: 0.004, d: 0.22, s: 0.3, r: 0.25, cho: 0.55, pl: 0.35, vel: 0.9 });
+hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d: 0.14, s: 0.15, r: 0.12, cho: 0.1, pl: 0.1, vel: 1 });
+hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
+hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.35, cho: 0.35, pl: 0.35, vib: 0.08, vd: 0.4 });  
+hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
+hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 });  
+hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
+hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 });  
+hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 });  
+hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 });  
+hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.35, cho: 0.18, pl: 0.3, vel: 0.85 });  
+hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
+hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 });  
+hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
+hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
+hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
+const BRASS_FIX = {
+hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.92 },
+obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
+softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
+p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
+warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
+};
+const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
+let BRASS_OLD = false;
+let BRASS_PRE = null,
+BRASS_IS_OLD = true;  
+function brassSnap() {
+BRASS_PRE = {};
+for (const id in BRASS_FIX) {
+const p = HOOK2[id];
+if (!p) continue;
+const s = { keys: {}, layers: {} };
+for (const k in BRASS_FIX[id]) s.keys[k] = p[k];
+for (const li in BRASS_FIX_L[id] || {}) s.layers[li] = { g: (p.L[+li] || {}).g };
+BRASS_PRE[id] = s;
+}
+}
+function brassApply(old, fx) {
+if (!BRASS_PRE) brassSnap();
+if (old === BRASS_IS_OLD) return;
+BRASS_IS_OLD = old;
+for (const id in BRASS_FIX) {
+const p = HOOK2[id],
+s = BRASS_PRE[id];
+if (!p || !s) continue;
+if (old) {
+for (const k in BRASS_FIX[id]) {
+if (s.keys[k] === undefined) delete p[k];
+else p[k] = s.keys[k];
+}
+for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) p.L[+li].g = s.layers[li].g;
+} else {
+Object.assign(p, BRASS_FIX[id]);
+for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
+}
+}
+if (fx === false) return;  
+if (typeof miCfg === 'function') miCfg();
+if (typeof dropCache === 'function') dropCache('lead');
+}
+brassSnap();
+brassApply(false, false);
+Object.values(HOOK2).forEach(P => {
+if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
+});
+const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
+Object.keys(HOOK2).forEach(k => {
+LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
+});
+function hookFx() {
+const P = HOOK2[hookTone()];
+if (!P || !ctx) return;
+const t = ctx.currentTime;
+if (M.hkCho) {
+const v = kn('lead', 'chorus', P.cho) * 0.55;
+fxGateSet('hkCho', v, t, 0.05);
+M.hkCho.gain.setTargetAtTime(v, t, 0.05);
+}
+if (M.hkChoLfo) {
+const prof = PERF_OLD ? null : PERF_PROF[hookTone()];
+const wide = prof === 'full' || prof === 'brass';
+M.hkChoLfo.frequency.setTargetAtTime(wide ? 0.3 : 0.5, t, 0.05);
+(M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (wide ? 1.6 : 1), t, 0.05));
+}
+if (M.hkPl) M.hkPl.gain.setTargetAtTime((!PERF_OLD && hookTone() === 'dxtrumpet' ? 0.4 : P.pl) * 0.5, t, 0.05);
+miPost({
+ev: 'cfg',
+hkLayer: kn('lead', 'layer', 1),
+hkMod: { cut: S.hkOpen || 1, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0), 1.5) * 0.3 }
+});
+setLPF('lead');
+}
+const percKind = () => (S.percSnd === 'guiro' ? 'cabasa' : S.percSnd) || { disco: 'congas', space: '808', house: '727' }[S.era];
+const gtrKind = () => S.gtrSnd || 'strat';
+const strKind = () => S.strSnd || { disco: 'philly', space: 'juno', house: 'solina' }[S.era];
+function sndId(p) {
+return p === 'drums'
+? kitName()
+: p === 'perc'
+? percKind()
+: p === 'bass'
+? bassTone()
+: p === 'chank'
+? gtrKind()
+: p === 'keys'
+? keysKind()
+: p === 'lead'
+? hookTone()
+: strKind();
+}
+const sndName = p => {
+const e = SOUNDS[p].find(x => x[0] === sndId(p));
+return e ? e[1] : sndId(p);
+};
+function setSnd(p, id) {
+prePlan();  
+if (p === 'drums') {
+S.kit = id;
+if (ctx) OFFCTX ? kit() : kitSoon();
+} else if (p === 'perc') S.percSnd = id;
+else if (p === 'bass') S.bassTone = id;
+else if (p === 'chank') S.gtrSnd = id;
+else if (p === 'keys') {
+const was = keysKind();
+S.keysSound = id;
+if (SUSTAIN.has(was) !== SUSTAIN.has(id) && !S.players.keys.kept) regen('keys');
+} else if (p === 'lead') S.hookTone = id;
+else S.strSnd = id;
+applySounds();
+}
+const SUSTAIN = new Set(['pad', 'strings', 'choir']);
+const gtrP = () => GTRP[gtrKind()] || GTRP.strat;
+const GW = {
+hp: 0.55,
+pk: -2.5,
+b: 0.4,
+mb: 0.75,
+damp: 0.77,
+st: 0.55,
+pick: 0.6,
+pu: 0.65,
+sus: 0.9,
+pos: 0.2,
+pnz: 0.25,
+pgain: 0.42,
+ghost: 0.3,
+body: 1,
+bend: 1,
+tune: 1
+};
+const GTR_AMPS = {
+desk: { n: 'AMP: CLEAN DESK', pre: 6.5, scoop: -1.5, pres: 3, lp: 5200, out: 0.23 },
+jc: { n: 'AMP: JAZZ CHORUS', pre: 4, scoop: -3, pres: 4.5, lp: 6800, out: 0.38 },
+tweed: { n: 'AMP: TWEED', pre: 34, scoop: 2.5, pres: 2, lp: 4200, out: 0.101, curve: 'tube' },
+tube: { n: 'AMP: TUBE CRUNCH', pre: 28, scoop: 0.5, pres: 3.5, lp: 4600, lp2: 5200, out: 0.14, curve: 'tube' }
+};
+const GTR_AMP_RIG = {
+jazz: 'jc', chorus: 'jc', phasechorus: 'jc', twelve: 'jc',
+tele: 'tweed', telephase: 'tweed', env: 'tweed', envphase: 'tweed',
+muted: 'desk'
+};
+const gtrAmp = () => GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube'];
+let gtrTubeCurve = null;
+function gtrCurve(kind) {
+if (kind !== 'tube') return M.gCurveSoft;
+if (!gtrTubeCurve) {
+const c = new Float32Array(2048),
+b = 0.18,
+f = x => (x >= 0 ? Math.tanh(2.6 * x) : Math.tanh(1.6 * x) * 0.92);
+let mx = 0;
+for (let i = 0; i < 2048; i++) {
+const x = i / 1023.5 - 1;
+c[i] = f(x + b) - f(b);
+mx = Math.max(mx, Math.abs(c[i]));
+}
+for (let i = 0; i < 2048; i++) c[i] /= mx;
+gtrTubeCurve = c;
+}
+return gtrTubeCurve;
+}
+const wahMode = () => {
+const w = kn('chank', 'wah', 0);
+return S.wah ? 'step' : gtrP().wah || (w > 0.55 ? 'sync' : w > 0.04 ? 'step' : null);
+};
+const wahAmt = () => {
+const w = kn('chank', 'wah', 0);
+return S.wah || gtrP().wah ? 1 : w > 0.55 ? 1 : Math.min(1, w / 0.55);
+};
+const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
+const STR_LV = {
+solina: { sw: -5.1, li: -2.7, hi: -1.7 },
+philly: { sw: -5.7, li: -5.1, hi: -4.4 },
+obx: { sw: -3, li: -1.2, hi: -2.7 },
+juno: { sw: -4.4, li: -4.6, hi: -4.7 },
+polysix: { sw: -4.9, li: -3.9, hi: -4.4 },
+violins: { sw: -7.5, li: -5.1, hi: -6.3 },
+pizz: { sw: 0.8, li: 6, hi: -3.2 },
+orch: { sw: -4.4, li: -3.2, hi: -17.5 },
+harp: { sw: 2.7, li: 9.3, hi: -1.2 },
+glass: { sw: -0.6, li: -2.5, hi: -4.8 },
+pstr: { sw: -6.6, li: 2.8, hi: -3.2 },
+pstrhi: { sw: -5, li: 1.5, hi: -7.4 },
+pbrsec: { sw: -2.5, li: 3.1, hi: -7 },
+pfmstr: { sw: -6.3, li: 4.4, hi: -1.6 },
+spicc: { sw: 0, li: 1.8, hi: -4 },
+marimba: { sw: 0, li: 3.9, hi: -3.6 },
+celesta: { sw: 0, li: 0, hi: 0 }
+};
+const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
+const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci);  
+const strSwellRaw = ci => {
+const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
+const rootPc = (S.key + CH[ci].off) % 12;
+const g = chordNotes(ci, 64),
+tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
+ok = n.filter(m => tri.has(((m % 12) + 12) % 12) || (!g.some(q => Math.abs(m - q) === 1) && [1, 11].includes((((m % 12) + 12) % 12 - rootPc + 12) % 12) === false));
+return ok.length >= 2 ? ok : n;
+};  
+let SOLENS_OLD = false;
+const strP = () => {
+const base = STRP[strKind()] || STRP.solina;
+return SOLENS_OLD && base === STRP.solina ? { ...base, ens: [0.85, 0.85] } : base;
 };
 function knobComp(p) {
 if (p === 'chank') {
@@ -34778,264 +35131,6 @@ g.gain.setTargetAtTime(0, t + Math.max(len, a + 0.02), rel);
 g.connect(M.lead);
 return g;
 }
-const HOOK_SYN = {
-supersaw(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.6,
-lp = BQ('lowpass', f * 2, 0.7);
-lp.frequency.setValueAtTime(f * 2, t);
-lp.frequency.linearRampToValueAtTime(f * 10, t + 0.012);
-lp.frequency.setTargetAtTime(f * 4, t + 0.02, 0.3);
-lp.connect(hookAmp(t, len, 0.006, 0.11, 0.65, 0.09));
-[-26, -15, -6, 0, 7, 16, 25].forEach(c => {
-const o = osc('sawtooth', f, t);
-o.detune.value = c;
-o.connect(lp);
-o.start(t);
-o.stop(end);
-});
-const s = osc('sawtooth', f / 2, t),
-sg = G(0.5);
-s.connect(sg).connect(lp);
-s.start(t);
-s.stop(end);
-},
-filter(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.5,
-lp = BQ('lowpass', f, 7);
-lp.frequency.setValueAtTime(f * 0.9, t);
-lp.frequency.exponentialRampToValueAtTime(f * 12, t + 0.06);
-lp.frequency.setTargetAtTime(f * 2.4, t + 0.07, 0.16);
-lp.connect(hookAmp(t, len, 0.004, 0.09, 0.7, 0.07));
-[m - 12, m - 5, m].forEach(n =>
-[-8, 8].forEach(c => {
-const o = osc('sawtooth', mtof(n), t);
-o.detune.value = c;
-o.connect(lp);
-o.start(t);
-o.stop(end);
-})
-);
-},
-pwm(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.5,
-out = hookAmp(t, len, 0.01, 0.13, 0.75, 0.1),
-lp = BQ('lowpass', f * 5, 0.9);
-lp.connect(out);
-[-6, 6].forEach(c => {
-const o = osc('sawtooth', f, t);
-o.detune.value = c;
-const d = ctx.createDelay(0.05);
-d.delayTime.value = 0.5 / f;
-const l = osc('sine', 0.8, t),
-lg = G(0.32 / f);
-l.connect(lg).connect(d.delayTime);
-const inv = G(-1);
-o.connect(lp);
-o.connect(d).connect(inv).connect(lp);
-[o, l].forEach(x => {
-x.start(t);
-x.stop(end);
-});
-});
-},
-fmpluck(t, m, len) {
-const f = mtof(m),
-end = t + Math.max(len, 0.3) + 0.8,
-c = osc('sine', f, t),
-mo = osc('sine', f * 2, t),
-mg = G(0);
-mg.gain.setValueAtTime(f * 6, t);
-mg.gain.setTargetAtTime(f * 0.4, t + 0.001, 0.07);
-mo.connect(mg).connect(c.frequency);
-const g = G(0);
-g.gain.setValueAtTime(0.2, t);
-g.gain.setTargetAtTime(0, t + 0.002, 0.28);
-g.gain.setTargetAtTime(0, t + Math.max(len, 0.1), 0.06);
-const sub = osc('sine', f / 2, t),
-sg = G(0.3);
-sub.connect(sg).connect(g);
-c.connect(g).connect(M.lead);
-[c, mo, sub].forEach(o => {
-o.start(t);
-o.stop(end);
-});
-},
-chip(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.3,
-o = osc('square', f, t),
-v = osc('sine', 6, t),
-vg = G(0);
-vg.gain.setValueAtTime(0, t + 0.15);
-vg.gain.linearRampToValueAtTime(f * 0.012, t + 0.35);
-v.connect(vg).connect(o.frequency);
-if (!M.crushCurve) {
-const c = new Float32Array(256);
-for (let i = 0; i < 256; i++) {
-const x = i / 127.5 - 1;
-c[i] = Math.round(x * 7) / 7;
-}
-M.crushCurve = c;
-}
-const sh = ctx.createWaveShaper();
-sh.curve = M.crushCurve;
-const pre = G(0.8),
-lp = BQ('lowpass', 7000, 0.7);
-o.connect(pre)
-.connect(sh)
-.connect(lp)
-.connect(hookAmp(t, len, 0.002, 0.07, 0.85, 0.04));
-[o, v].forEach(x => {
-x.start(t);
-x.stop(end);
-});
-},
-sync(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.5,
-lp = BQ('lowpass', f * 9, 12);
-lp.frequency.setValueAtTime(f * 9, t);
-lp.frequency.setTargetAtTime(f * 2.2, t + 0.004, 0.09);
-lp.connect(hookAmp(t, len, 0.004, 0.1, 0.7, 0.08));
-[0, 9].forEach(c => {
-const o = osc('sawtooth', f, t);
-o.detune.value = c;
-o.connect(lp);
-o.start(t);
-o.stop(end);
-});
-},
-stab(t, m, len) {
-const l = Math.min(Math.max(len, 0.12), 0.32),
-end = t + l + 0.4,
-lp = BQ('lowpass', mtof(m) * 4, 1);
-lp.connect(hookAmp(t, l, 0.003, 0.075, 0.35, 0.05));
-[m - 12, m - 7, m - 2, m].forEach(n => {
-['square', 'sawtooth'].forEach((w, i) => {
-const o = osc(w, mtof(n), t);
-o.detune.value = i ? 7 : -7;
-o.connect(lp);
-o.start(t);
-o.stop(end);
-});
-});
-}
-};
-Object.assign(HOOK_SYN, {
-fourths(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.4,
-bp = BQ('bandpass', f * 3, 0.9),
-sh = ctx.createWaveShaper();
-sh.curve = driveCurve(6);
-const pre = G(1.6),
-lp = BQ('lowpass', 4200, 0.7);
-bp.connect(pre)
-.connect(sh)
-.connect(lp)
-.connect(hookAmp(t, len, 0.004, 0.12, 0.8, 0.06));
-[
-[m, 0],
-[m + 5, -6],
-[m + 5, 6]
-].forEach(([n, c]) => {
-const o = osc('sawtooth', mtof(n), t);
-o.detune.value = c;
-o.connect(bp);
-o.start(t);
-o.stop(end);
-});
-},
-voxhum(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.9,
-lp = BQ('lowpass', f * 1.5, 0.8);
-lp.frequency.setValueAtTime(f * 1.5, t);
-lp.frequency.linearRampToValueAtTime(f * 4.5, t + 0.12);
-lp.frequency.setTargetAtTime(f * 3, t + 0.15, 0.4);
-lp.connect(hookAmp(t, len, 0.06, 0.1, 0.8, 0.35));
-const v = osc('sine', 5.2, t),
-vg = G(0);
-vg.gain.setValueAtTime(0, t + 0.2);
-vg.gain.linearRampToValueAtTime(7, t + 0.6);
-v.connect(vg);
-[-14, -4, 5, 13].forEach(c => {
-const o = osc('sawtooth', f, t);
-o.detune.value = c;
-vg.connect(o.detune);
-o.connect(lp);
-o.start(t);
-o.stop(end);
-});
-v.start(t);
-v.stop(end);
-},
-bleep(t, m, len) {
-const f = mtof(m),
-l = Math.min(len, 0.35),
-end = t + l + 0.3,
-hp = BQ('highpass', f * 0.8, 0.7),
-lp = BQ('lowpass', f * 8, 1.2);
-hp.connect(lp).connect(hookAmp(t, l, 0.002, 0.09, 0.45, 0.06));
-const o = osc('square', f, t),
-o2 = osc('square', f * 2.002, t),
-g2 = G(0.25);
-o.connect(hp);
-o2.connect(g2).connect(hp);
-[o, o2].forEach(x => {
-x.start(t);
-x.stop(end);
-});
-},
-talk(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.4,
-out = hookAmp(t, len, 0.01, 0.15, 0.8, 0.08),
-sh = ctx.createWaveShaper();
-sh.curve = driveCurve(2.5);
-sh.connect(out);
-const fA = BQ('bandpass', 800, 6),
-fB = BQ('bandpass', 1250, 7),
-gB = G(0.7);
-fA.connect(sh);
-fB.connect(gB).connect(sh);
-fA.frequency.setValueAtTime(800, t);
-fA.frequency.linearRampToValueAtTime(380, t + Math.max(0.15, len * 0.8));
-fB.frequency.setValueAtTime(1250, t);
-fB.frequency.linearRampToValueAtTime(850, t + Math.max(0.15, len * 0.8));
-const o = osc('sawtooth', f, t),
-g = G(3);
-o.connect(g);
-g.connect(fA);
-g.connect(fB);
-o.start(t);
-o.stop(end);
-},
-harp(t, m, len) {
-const f = mtof(m),
-end = t + 1.6,
-c = osc('sine', f, t),
-mo = osc('sine', f, t),
-mg = G(0);
-mg.gain.setValueAtTime(f * 2.4, t);
-mg.gain.setTargetAtTime(f * 0.15, t + 0.001, 0.12);
-mo.connect(mg).connect(c.frequency);
-const c2 = osc('sine', f * 2, t),
-g2 = G(0.18),
-g = G(0);
-g.gain.setValueAtTime(0.17, t);
-g.gain.setTargetAtTime(0, t + 0.002, 0.45);
-c2.connect(g2).connect(g);
-c.connect(g).connect(M.lead);
-[c, mo, c2].forEach(o => {
-o.start(t);
-o.stop(end);
-});
-}
-});
 function driveCurve(k) {
 const key = 'dc' + k;
 if (!M[key]) {
@@ -35055,106 +35150,6 @@ p.pan.value = v;
 p.connect(dest);
 return p;
 };
-Object.assign(HOOK_SYN, {
-supersaw(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.7,
-lp = BQ('lowpass', f * 3, 0.6);
-lp.frequency.setValueAtTime(f * 3, t);
-lp.frequency.linearRampToValueAtTime(f * 11, t + 0.03);
-lp.frequency.setTargetAtTime(f * 7, t + 0.05, 0.4);
-const out = hookAmp(t, len, 0.01, 0.1, 0.8, 0.14);
-lp.connect(out);
-[-30, -21, -13, -6, 0, 6, 13, 21, 30].forEach((c, i) => {
-const o = osc('sawtooth', f, t);
-o.detune.value = c;
-o.connect(panTo((i % 2 ? 1 : -1) * Math.min(0.8, Math.abs(c) / 32), lp));
-o.start(t);
-o.stop(end);
-});
-const s = osc('square', f / 2, t),
-sg = G(0.35);
-s.connect(sg).connect(lp);
-s.start(t);
-s.stop(end);
-},
-reese(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.6,
-lp = BQ('lowpass', f * 3, 1.2),
-l = osc('sine', 0.45, t),
-lg = G(700);
-l.connect(lg).connect(lp.detune);
-lp.connect(hookAmp(t, len, 0.012, 0.13, 0.85, 0.12));
-[
-[-18, -0.6],
-[18, 0.6]
-].forEach(([c, pn]) => {
-const o = osc('sawtooth', f, t);
-o.detune.value = c;
-o.connect(panTo(pn, lp));
-o.start(t);
-o.stop(end);
-});
-const s = osc('sawtooth', f / 2, t),
-sg = G(0.6);
-s.connect(sg).connect(lp);
-s.start(t);
-s.stop(end);
-l.start(t);
-l.stop(end);
-},
-ravesaw(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.5,
-pre = G(0.9),
-sh = ctx.createWaveShaper();
-sh.curve = driveCurve(3);
-const lp = BQ('lowpass', f * 7, 0.8);
-pre
-.connect(sh)
-.connect(lp)
-.connect(hookAmp(t, len, 0.004, 0.08, 0.75, 0.08));
-[-12, 0, 12].forEach(c => {
-const o = osc('sawtooth', f, t);
-o.detune.value = c;
-o.connect(pre);
-o.start(t);
-o.stop(end);
-});
-const s = osc('square', f / 2, t),
-sg = G(0.5);
-s.connect(sg).connect(pre);
-s.start(t);
-s.stop(end);
-},
-fmbrass(t, m, len) {
-const f = mtof(m),
-end = t + len + 0.6,
-c = osc('sine', f, t),
-mo = osc('sine', f, t),
-mg = G(0);
-[c, mo].forEach(o => {
-o.frequency.setValueAtTime(f * 0.95, t);
-o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
-});
-breath(t, M.lead, 0.09);
-mg.gain.setValueAtTime(f * 0.4, t);
-mg.gain.linearRampToValueAtTime(f * 1.8, t + 0.06);
-mg.gain.setTargetAtTime(f * 0.9, t + 0.08, 0.25);
-mo.connect(mg).connect(c.frequency);
-const out = hookAmp(t, len, 0.03, 0.16, 0.8, 0.1);
-c.connect(out);
-const s = osc('sawtooth', f / 2, t),
-lp = BQ('lowpass', f * 2.2, 0.7),
-sg = G(0.35);
-s.connect(lp).connect(sg).connect(out);
-[c, mo, s].forEach(o => {
-o.start(t);
-o.stop(end);
-});
-}
-});
 const vint = () => S.vint ?? 0.35;
 function drift(m, t, k) {
 const v = vint() * (k ?? 1);
@@ -35215,44 +35210,6 @@ g.gain.setTargetAtTime(0, t + 0.005, 0.035);
 n.connect(bp).connect(g).connect(dest);
 }
 
-const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'mix'];
-const chShort = i => {
-const n = chordName(i),
-m = /^[A-G][#♯b♭]?(m(?!aj))?/.exec(n);
-return m ? m[0] : n;
-};
-function cardSub(c) {
-if (c.p === 'keys' && c.f && Array.isArray(c.f.chords)) {
-const rest = String(c.sub || '')
-.split(' · ')
-.slice(1)
-.join(' · ');
-return (
-c.f.chords.map(chShort).join(' · ') +
-(c.f.rate === 2 ? ' · 2 BARS EACH' : '') +
-(c.f.heldN ? ' · ' + c.f.heldN : '') +
-(rest ? ' · ' + rest : '')
-);
-}
-return c.sub;
-}
-const WLABEL = {
-style: 'STYLE',
-mix: 'MIX',
-bpm: 'TEMPO',
-key: 'KEY',
-drums: 'DRUMS',
-bass: 'BASS',
-keys: 'CHORDS',
-chank: 'GUITAR',
-perc: 'PERC',
-lead: 'HOOK',
-hstr: 'STRINGS',
-vox: 'VOCALS',
-sample: 'SAMPLE IT',
-feel: 'FEEL',
-pack: 'PACK'
-};
 const SGT = {
 style: {
 hi: 'Step one, recruit: pick your style. Tap a world to hear it, the key and the scale are under the cards!',
@@ -35315,12 +35272,6 @@ hi: 'Nearly there, my friend: the feel. Lay the bass back, push the hats, drag t
 ok: ['Oh, that pocket.', 'Now it breathes.', 'Funky. Very funky.']
 }
 };
-const DICE = [
-'Sgt. Groove rolls the dice!',
-'Trust the dog.',
-'Wild card! Do not ask me why.',
-'I found this one under the couch.'
-];
 const MEM_CARDS = [
 { n: 'MEMORY STAB', s: 'one shape on the offbeats', c: [0, 4, 5, 4], own: '..9...9...9...9.', snd: 'piano' },
 { n: 'ORGAN MEMORY', s: 'organ stabs on the and of 2 and 4', c: [0, 5, 4, 5], own: '......9.....9.7.', snd: 'organ' },
@@ -35360,158 +35311,6 @@ own: '4...4...4.9...7.4...4...4.9...78',
 snd: 'squelch',
 np: 1
 }
-];
-function memCard() {
-const m = rnd(MEM_CARDS),
-snd = SOUNDS.keys.some(x => x[0] === m.snd) ? m.snd : 'piano',
-nm = (SOUNDS.keys.find(x => x[0] === snd) || [0, snd])[1];
-return {
-p: 'keys',
-rs: rint(),
-snd,
-f: { chords: m.c.slice(), rate: 1, own: m.own, par: !m.np },
-dens: 0.55,
-title: m.n,
-tags: MEM_TAGS[m.n] || [],
-sub: m.s + (m.np ? ' · ' : ' · chord memory · ') + nm,
-mem: 1
-};
-}
-function vibePick() {
-const WV = (worldNow() || {}).vibes || [];
-const W = VIBES.map(v => {
-const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
-const clash = v.c.some(i => chordGroup(i) !== 'pulls' && chordOutside(i) >= 3);
-if (clash) return 0;
-const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
-return (k + 3) * stay * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1);
-});
-let t = Math.random() * W.reduce((a, b) => a + b, 0);
-for (let i = 0; i < VIBES.length; i++) {
-t -= W[i];
-if (t < 0) return VIBES[i];
-}
-return VIBES[0];
-}
-const VIBES = [
-{ n: 'MOODY', s: 'i – iv', c: [0, 2, 0, 2] },
-{ n: 'SUNNY DORIAN', s: 'i9 – IV9', c: [0, 6, 0, 6] },
-{ n: 'ITALO DRAMA', s: 'i – VI – VII – i', c: [0, 4, 5, 0] },
-{ n: 'DEEP GROOVE', s: 'i – ♭VII', c: [0, 5, 0, 5] },
-{ n: 'ONE-CHORD TRANCE', s: 'i all night', c: [0, 0, 0, 0] },
-{ n: 'CITY NIGHTS', s: 'i – III – iv – v', c: [0, 1, 2, 3] },
-{ n: 'LATE NIGHT', s: 'i – i – iv – iv', c: [0, 0, 2, 2] },
-{ n: 'SPACE LIFT', s: 'i – VI – ♭VII – ♭VII', c: [0, 4, 5, 5] },
-{ n: 'UPLIFT', s: 'iv – v – i – i', c: [2, 3, 0, 0] },
-{ n: 'FRENCH FILTER', s: 'VI – VII – i – i', c: [4, 5, 0, 0] },
-{ n: 'MIDNIGHT DRIVE', s: 'i – VI – III – VII', c: [0, 4, 1, 5] },
-{ n: 'GOSPEL LIFT', s: 'iv – IV9 – i – i', c: [2, 6, 0, 0] },
-{ n: 'NEON', s: 'i – v – VI – iv', c: [0, 3, 4, 2] },
-{ n: 'SLOW BURN', s: 'i – i – i – VI', c: [0, 0, 0, 4] },
-{ n: 'ROOFTOP', s: 'III – VI – i – VII', c: [1, 4, 0, 5] },
-{ n: 'BOOGIE', s: 'i – IV9 – i – v', c: [0, 6, 0, 3] },
-{ n: 'COSMIC', s: 'VI – VI – i – i', c: [4, 4, 0, 0] },
-{ n: 'UPTOWN', s: 'i – III – VI – v', c: [0, 1, 4, 3] },
-{ n: 'DREAMER', s: 'VII – VI – i – i', c: [5, 4, 0, 0] },
-{ n: 'TENSION', s: 'i – v – i – v', c: [0, 3, 0, 3] },
-{ n: 'DORIAN STRUT', s: 'i7 – IV13', c: [0, 8, 0, 8] },
-{ n: 'SUS CHORUS', s: 'i7 – i sus – i7 – IV13', c: [0, 7, 0, 8] },
-{ n: 'MINOR TO MAJOR', s: 'i – ♭VII – iv – IV', c: [0, 5, 2, 6] },
-{ n: 'SUNSET LOOP', s: 'i – III – v – IV', c: [0, 1, 3, 6] },
-{ n: 'COSMIC SIXTH', s: 'VI6 – ♭VII', c: [9, 5, 9, 5] },
-{ n: 'PEDAL DEEP', s: 'i – v – ii', c: [0, 3, 11, 3] },
-{ n: 'SOUL TURN', s: 'i – iv – V7 – i', c: [0, 2, 10, 0] },
-{ n: 'TWO-FIVE', s: 'ii – V7 – i – i', c: [11, 10, 0, 0] },
-{ n: 'SUS FLOAT', s: 'i sus – i – i sus – VI6', c: [7, 0, 7, 9] },
-{ n: 'VOYAGE', s: 'i – vi m11 – VI – ♭VII', c: [0, 12, 4, 5] },
-{ n: 'MIDNIGHT SOUL', s: 'ii m9 – V7 – i – VI6', c: [11, 10, 0, 9] },
-{ n: 'STAR GLOW', s: 'VI – i sus – IV13 – i', c: [4, 7, 8, 0] },
-{ n: 'GOSPEL WALK', s: 'IV9 – iv – i – V7', c: [6, 13, 0, 10] },
-{ n: 'CINEMA', s: 'i – III – VI6 – V7', c: [0, 1, 9, 10] },
-{ n: 'BOOGIE TURN', s: 'i – IV9 – ii – V7', c: [0, 6, 11, 10] },
-{ n: 'DRAMA LIFT', s: 'VI – ♭VII – V7 – i', c: [4, 5, 10, 0] }
-];
-VIBES.push(
-{ n: 'ITALO STAIRS', s: 'i – VII – VI – V', c: [0, 5, 4, 10] },
-{ n: 'MIDNIGHT RUN', s: 'i – VII – VI – VII', c: [0, 5, 4, 5] },
-{ n: 'SOUL TURNAROUND', s: 'ii – V – i – VI', c: [11, 10, 0, 4] },
-{ n: 'PHILLY CIRCLE', s: 'VI – ii – V – i', c: [4, 11, 10, 0] },
-{ n: 'GOSPEL LIFT', s: 'i – IV – iv – V', c: [0, 6, 13, 10] },
-{ n: 'CHURCH STEPS', s: 'VI – IV13 – iv – i', c: [4, 8, 13, 0] },
-{ n: 'RISE UP', s: 'i – III – VI – VII', c: [0, 1, 4, 5] },
-{ n: 'SUNRISE', s: 'i – iv – III – VII', c: [0, 2, 1, 5] },
-{ n: 'BORROWED SUN', s: 'i – IV13 – VI6 – V7', c: [0, 8, 9, 10] },
-{ n: 'SUS RESOLVE', s: 'i sus – i – ii – V7', c: [7, 0, 11, 10] },
-{ n: 'DESCENDING', s: 'i – VII – VI6 – V7', c: [0, 5, 9, 10] },
-{ n: 'SOUL CLIMB', s: 'iv – ii – V7 – i', c: [2, 11, 10, 0] },
-{ n: 'DORIAN TURN', s: 'i – IV13 – ii – IV13', c: [0, 8, 11, 8] },
-{ n: 'LOFT PEDAL', s: 'i – VI6 – i – iv', c: [0, 9, 0, 13] },
-{ n: 'MUTANT WALK', s: 'i – ii – iv – V7', c: [0, 11, 13, 10] },
-{ n: 'SALSOUL TURN', s: 'iv – VI – ii – V7', c: [2, 4, 11, 10] },
-{ n: 'UNDERGROUND', s: 'i – iv – VI6 – ii', c: [0, 13, 9, 11] },
-{ n: 'BASSLINE FIRST', s: 'i – i sus – iv – IV13', c: [0, 7, 2, 8] },
-{ n: 'NIGHT BUS', s: 'VI6 – iv – i – V7', c: [9, 13, 0, 10] },
-{ n: 'FUNKY KEYS', s: 'i9 – IV13 – i9 – V7', c: [0, 8, 0, 10] },
-{ n: 'CLAV STRUT', s: 'i sus – IV13 – iv – V7', c: [7, 8, 13, 10] },
-{ n: 'HOUSE PIANO', s: 'VI6 – VII – i – i sus', c: [9, 5, 0, 7] }
-);
-VIBES.push(
-{ n: 'PHILLY FALL', s: 'i – VII maj9 – VI – V7', c: [0, 15, 4, 10] },
-{ n: 'GOSPEL PULL', s: 'i – I9 – iv – V7', c: [0, 16, 2, 10] },
-{ n: 'FIFTHS HOME', s: 'II9 – V7 – i – i', c: [17, 10, 0, 0] },
-{ n: 'HALF-DIM TURN', s: 'i – VI – iiø – V7', c: [0, 4, 18, 10], slash: [null, null, null, 1] },
-{ n: 'SUNDAY SHUTTLE', s: 'VI – V7 – i – ♭VII', c: [4, 10, 0, 5], col: 'six' },
-{ n: 'TRIAD SHUTTLE', s: 'i – iv, plain triads', c: [0, 2, 0, 2], col: 'triad' },
-{ n: 'SIX SHUTTLE', s: 'i – VI6/9', c: [0, 9, 0, 9], col: 'six' },
-{ n: 'MAJOR SHUTTLE', s: 'I – IV6/9', c: [0, 6, 0, 6], col: 'six' },
-{ n: 'HOUSE HOLD', s: 'i – i – VI – VI, 2 bars each', c: [0, 0, 4, 4], rate: 2, col: 'nine' },
-{ n: 'DORIAN HOLD', s: 'i9 – IV9, 2 bars each', c: [0, 6, 0, 6], rate: 2, col: 'quartal' },
-{ n: 'DESCENDING BASS', s: 'i – VI – iv – V7, bass walks down', c: [0, 4, 2, 10], slash: [null, 1, 3, 1] },
-{ n: 'BOOGIE THIRTEEN', s: 'i – IV13 – i – V7', c: [0, 8, 0, 10], col: 'thirteen' }
-);
-const BASS_NAMES = {
-chic: 'STRUT GROOVE',
-funk: 'TIGHT FUNK',
-italo: 'ITALO OCTAVES',
-octave: 'OCTAVE DISCO',
-one: 'ONE-NOTE PUMP',
-moog: 'MOOG SEQUENCE',
-offbeat: 'OFFBEAT HOUSE',
-after: 'AFTER THE KICK',
-smooth: 'WALKING',
-dub: 'DUB HOLD',
-held: 'LONG ROOTS',
-evolve: 'EVOLVING',
-bounce: 'HOUSE BOUNCE',
-pulse: 'PULSE PUMP'
-};
-const GTR_NAMES = [
-'TIGHT 16THS',
-'CHOP & RING',
-'SCRATCH',
-'E-STABS',
-'PUSH THE ONE',
-'RING BOUNCE',
-'GHOST SCRATCH',
-'GALLOP',
-'OFFBEAT RING',
-'CHOP LINE',
-'AROUND THE BEAT',
-'ON THE AND',
-'DOUBLE STABS',
-'THREE-THREE-TWO',
-'SINGLE-NOTE POPS',
-'UPSTROKES',
-'ROLLING THREES',
-'OFFBEAT POP',
-'BACKBEAT CHUCK',
-'STRUT',
-'CLAVE STABS',
-'MUTED ARP',
-'RING & RUSH',
-'EIGHTH SCRATCH',
-'STAB & SPACE',
-'LATE SKANK'
 ];
 const STR_NAMES = {
 swell: 'swell',
@@ -35567,60 +35366,6 @@ longfirst: 'long first',
 borrowed: 'borrowed',
 answerfall: 'answer fall',
 tremanswer: 'tremolo answer'
-};
-const BASS_TAGS = {
-chic: ['bass-melodic', 'bass-rhythm', 'bass-written'],
-funk: ['bass-melodic', 'bass-rhythm', 'bass-written', 'bass-tight-funk', 'keys-funk'],
-italo: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-octave: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-one: ['bass-sparse'],
-moog: ['hook-cull-hard', 'hook-cull'],
-offbeat: ['hook-written', 'house-bass'],
-after: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-smooth: ['bass-written'],
-dub: ['bass-sparse'],
-held: [],
-evolve: [],
-bounce: ['hook-written'],
-pulse: ['bass-sparse']
-};
-const GTR_TAGS = [
-['gtr-scratch'],
-['gtr-ring'],
-['gtr-scratch'],
-['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-['bass-sparse'],
-['gtr-ring'],
-['gtr-scratch'],
-[],
-['gtr-ring', 'house-bass'],
-['gtr-scratch'],
-[],
-[],
-['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-[],
-['gtr-ring'],
-[],
-[],
-['house-bass'],
-[],
-['bass-melodic', 'bass-rhythm', 'bass-written'],
-['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook', 'keys-funk'],
-[],
-['gtr-ring'],
-['gtr-scratch'],
-['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-[]
-];
-const GTR_LINE_TAGS = {
-'OCTAVE PLUCK': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
-'RIFF UP': [],
-'FUNK PICK': ['bass-melodic', 'bass-rhythm', 'bass-written', 'keys-funk'],
-'ANSWER LINE': ['str-answer'],
-'PEDAL 16THS': [],
-'SKIP & POP': [],
-'PUSH & ANSWER': ['str-answer'],
-'LAZY THIRDS': ['gtr-ring']
 };
 const STR_TAGS = {
 swell: ['str-classic', 'str-big-four'],
@@ -35825,39 +35570,6 @@ UNDERGROUND: ['hook-cull-hard', 'hook-cull'],
 'DESCENDING BASS': [],
 'BOOGIE THIRTEEN': []
 };
-const MEM_TAGS = {
-'MEMORY STAB': ['str-classic', 'keys-piano', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'ORGAN MEMORY': ['keys-piano', 'house-keys'],
-'FRENCH SLIDE': ['hook-written'],
-'PUSHED MEMORY': ['keys-piano', 'house-keys'],
-'DEEP MEMORY': ['keys-piano', 'house-keys'],
-'BRASS MEMORY': ['keys-piano', 'house-keys'],
-'PIANO HOUSE': ['keys-piano', 'hook-written', 'house-keys'],
-'STRING STABS': ['str-classic', 'gtr-ring', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-'PIANO ANTHEM': ['keys-piano', 'house-keys'],
-'DEEP BREATH': []
-};
-const rnd = a => a[Math.floor(Math.random() * a.length)];
-const WARM_SND = ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'];
-const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
-const KEYS_FAM = [
-['rhodes', 'wurli', 'dxep', 'fmep', 'vibes'],
-['piano', 'm1piano', 'm1piano'],
-['organ'],
-['clav', 'fmclav'],
-['brass', 'vapoly', 'vasyncs', 'squelch']  ,
-['pad', 'strings', 'bitstr', 'choir']
-];
-let keysFamLast = [];
-function keysSndDeal() {
-if (Math.random() < 0.2) return sndId('keys');
-let F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i));
-if (F.includes(5) && Math.random() < 0.5) F = F.filter(i => i !== 5);
-const i = rnd(F.length ? F : [0]);
-keysFamLast.push(i);
-if (keysFamLast.length > 3) keysFamLast.shift();
-return rnd(KEYS_FAM[i]);
-}
 const WORLDS = {
 live: {
 drums: ['LIVE', 'ROOM', 'PDISCO', 'NUDISCO'],
@@ -36083,11 +35795,6 @@ ny: { aeolian: 35, dorian: 35, phrygian: 10, mixolydian: 10, ionian: 5, harmonic
 WORLD_ERA = { live: 'disco', boogie: 'disco', cosmic: 'space', italo: 'space', french: 'house', ny: 'house' },
 KIT_WORLD = {},
 DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP, ...HSTR_SKIP]);  
-const sndSkipped = (p, s) => DEAL_BAN.has(s) || (p === 'lead' && LEAD_SKIP.includes(hkMap(s)));
-Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
-const worldId = () =>
-(S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
-worldNow = () => WORLDS[worldId()] || null;
 const PACK_POOL = {
 munich: {
 drums: ['ITALO', '707', 'LINN'],
@@ -36180,6 +35887,295 @@ lead: ['velvetstab', 'samplerpoly', 'fatsoft', 'housepiano'],
 hstr: ['solina', 'pfmstr']
 }
 };
+
+const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'mix'];
+const chShort = i => {
+const n = chordName(i),
+m = /^[A-G][#♯b♭]?(m(?!aj))?/.exec(n);
+return m ? m[0] : n;
+};
+function cardSub(c) {
+if (c.p === 'keys' && c.f && Array.isArray(c.f.chords)) {
+const rest = String(c.sub || '')
+.split(' · ')
+.slice(1)
+.join(' · ');
+return (
+c.f.chords.map(chShort).join(' · ') +
+(c.f.rate === 2 ? ' · 2 BARS EACH' : '') +
+(c.f.heldN ? ' · ' + c.f.heldN : '') +
+(rest ? ' · ' + rest : '')
+);
+}
+return c.sub;
+}
+const WLABEL = {
+style: 'STYLE',
+mix: 'MIX',
+bpm: 'TEMPO',
+key: 'KEY',
+drums: 'DRUMS',
+bass: 'BASS',
+keys: 'CHORDS',
+chank: 'GUITAR',
+perc: 'PERC',
+lead: 'HOOK',
+hstr: 'STRINGS',
+vox: 'VOCALS',
+sample: 'SAMPLE IT',
+feel: 'FEEL',
+pack: 'PACK'
+};
+const DICE = [
+'Sgt. Groove rolls the dice!',
+'Trust the dog.',
+'Wild card! Do not ask me why.',
+'I found this one under the couch.'
+];
+function memCard() {
+const m = rnd(MEM_CARDS),
+snd = SOUNDS.keys.some(x => x[0] === m.snd) ? m.snd : 'piano',
+nm = (SOUNDS.keys.find(x => x[0] === snd) || [0, snd])[1];
+return {
+p: 'keys',
+rs: rint(),
+snd,
+f: { chords: m.c.slice(), rate: 1, own: m.own, par: !m.np },
+dens: 0.55,
+title: m.n,
+tags: MEM_TAGS[m.n] || [],
+sub: m.s + (m.np ? ' · ' : ' · chord memory · ') + nm,
+mem: 1
+};
+}
+function vibePick() {
+const WV = (worldNow() || {}).vibes || [];
+const W = VIBES.map(v => {
+const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
+const clash = v.c.some(i => chordGroup(i) !== 'pulls' && chordOutside(i) >= 3);
+if (clash) return 0;
+const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
+return (k + 3) * stay * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1);
+});
+let t = Math.random() * W.reduce((a, b) => a + b, 0);
+for (let i = 0; i < VIBES.length; i++) {
+t -= W[i];
+if (t < 0) return VIBES[i];
+}
+return VIBES[0];
+}
+const VIBES = [
+{ n: 'MOODY', s: 'i – iv', c: [0, 2, 0, 2] },
+{ n: 'SUNNY DORIAN', s: 'i9 – IV9', c: [0, 6, 0, 6] },
+{ n: 'ITALO DRAMA', s: 'i – VI – VII – i', c: [0, 4, 5, 0] },
+{ n: 'DEEP GROOVE', s: 'i – ♭VII', c: [0, 5, 0, 5] },
+{ n: 'ONE-CHORD TRANCE', s: 'i all night', c: [0, 0, 0, 0] },
+{ n: 'CITY NIGHTS', s: 'i – III – iv – v', c: [0, 1, 2, 3] },
+{ n: 'LATE NIGHT', s: 'i – i – iv – iv', c: [0, 0, 2, 2] },
+{ n: 'SPACE LIFT', s: 'i – VI – ♭VII – ♭VII', c: [0, 4, 5, 5] },
+{ n: 'UPLIFT', s: 'iv – v – i – i', c: [2, 3, 0, 0] },
+{ n: 'FRENCH FILTER', s: 'VI – VII – i – i', c: [4, 5, 0, 0] },
+{ n: 'MIDNIGHT DRIVE', s: 'i – VI – III – VII', c: [0, 4, 1, 5] },
+{ n: 'GOSPEL LIFT', s: 'iv – IV9 – i – i', c: [2, 6, 0, 0] },
+{ n: 'NEON', s: 'i – v – VI – iv', c: [0, 3, 4, 2] },
+{ n: 'SLOW BURN', s: 'i – i – i – VI', c: [0, 0, 0, 4] },
+{ n: 'ROOFTOP', s: 'III – VI – i – VII', c: [1, 4, 0, 5] },
+{ n: 'BOOGIE', s: 'i – IV9 – i – v', c: [0, 6, 0, 3] },
+{ n: 'COSMIC', s: 'VI – VI – i – i', c: [4, 4, 0, 0] },
+{ n: 'UPTOWN', s: 'i – III – VI – v', c: [0, 1, 4, 3] },
+{ n: 'DREAMER', s: 'VII – VI – i – i', c: [5, 4, 0, 0] },
+{ n: 'TENSION', s: 'i – v – i – v', c: [0, 3, 0, 3] },
+{ n: 'DORIAN STRUT', s: 'i7 – IV13', c: [0, 8, 0, 8] },
+{ n: 'SUS CHORUS', s: 'i7 – i sus – i7 – IV13', c: [0, 7, 0, 8] },
+{ n: 'MINOR TO MAJOR', s: 'i – ♭VII – iv – IV', c: [0, 5, 2, 6] },
+{ n: 'SUNSET LOOP', s: 'i – III – v – IV', c: [0, 1, 3, 6] },
+{ n: 'COSMIC SIXTH', s: 'VI6 – ♭VII', c: [9, 5, 9, 5] },
+{ n: 'PEDAL DEEP', s: 'i – v – ii', c: [0, 3, 11, 3] },
+{ n: 'SOUL TURN', s: 'i – iv – V7 – i', c: [0, 2, 10, 0] },
+{ n: 'TWO-FIVE', s: 'ii – V7 – i – i', c: [11, 10, 0, 0] },
+{ n: 'SUS FLOAT', s: 'i sus – i – i sus – VI6', c: [7, 0, 7, 9] },
+{ n: 'VOYAGE', s: 'i – vi m11 – VI – ♭VII', c: [0, 12, 4, 5] },
+{ n: 'MIDNIGHT SOUL', s: 'ii m9 – V7 – i – VI6', c: [11, 10, 0, 9] },
+{ n: 'STAR GLOW', s: 'VI – i sus – IV13 – i', c: [4, 7, 8, 0] },
+{ n: 'GOSPEL WALK', s: 'IV9 – iv – i – V7', c: [6, 13, 0, 10] },
+{ n: 'CINEMA', s: 'i – III – VI6 – V7', c: [0, 1, 9, 10] },
+{ n: 'BOOGIE TURN', s: 'i – IV9 – ii – V7', c: [0, 6, 11, 10] },
+{ n: 'DRAMA LIFT', s: 'VI – ♭VII – V7 – i', c: [4, 5, 10, 0] }
+];
+VIBES.push(
+{ n: 'ITALO STAIRS', s: 'i – VII – VI – V', c: [0, 5, 4, 10] },
+{ n: 'MIDNIGHT RUN', s: 'i – VII – VI – VII', c: [0, 5, 4, 5] },
+{ n: 'SOUL TURNAROUND', s: 'ii – V – i – VI', c: [11, 10, 0, 4] },
+{ n: 'PHILLY CIRCLE', s: 'VI – ii – V – i', c: [4, 11, 10, 0] },
+{ n: 'GOSPEL LIFT', s: 'i – IV – iv – V', c: [0, 6, 13, 10] },
+{ n: 'CHURCH STEPS', s: 'VI – IV13 – iv – i', c: [4, 8, 13, 0] },
+{ n: 'RISE UP', s: 'i – III – VI – VII', c: [0, 1, 4, 5] },
+{ n: 'SUNRISE', s: 'i – iv – III – VII', c: [0, 2, 1, 5] },
+{ n: 'BORROWED SUN', s: 'i – IV13 – VI6 – V7', c: [0, 8, 9, 10] },
+{ n: 'SUS RESOLVE', s: 'i sus – i – ii – V7', c: [7, 0, 11, 10] },
+{ n: 'DESCENDING', s: 'i – VII – VI6 – V7', c: [0, 5, 9, 10] },
+{ n: 'SOUL CLIMB', s: 'iv – ii – V7 – i', c: [2, 11, 10, 0] },
+{ n: 'DORIAN TURN', s: 'i – IV13 – ii – IV13', c: [0, 8, 11, 8] },
+{ n: 'LOFT PEDAL', s: 'i – VI6 – i – iv', c: [0, 9, 0, 13] },
+{ n: 'MUTANT WALK', s: 'i – ii – iv – V7', c: [0, 11, 13, 10] },
+{ n: 'SALSOUL TURN', s: 'iv – VI – ii – V7', c: [2, 4, 11, 10] },
+{ n: 'UNDERGROUND', s: 'i – iv – VI6 – ii', c: [0, 13, 9, 11] },
+{ n: 'BASSLINE FIRST', s: 'i – i sus – iv – IV13', c: [0, 7, 2, 8] },
+{ n: 'NIGHT BUS', s: 'VI6 – iv – i – V7', c: [9, 13, 0, 10] },
+{ n: 'FUNKY KEYS', s: 'i9 – IV13 – i9 – V7', c: [0, 8, 0, 10] },
+{ n: 'CLAV STRUT', s: 'i sus – IV13 – iv – V7', c: [7, 8, 13, 10] },
+{ n: 'HOUSE PIANO', s: 'VI6 – VII – i – i sus', c: [9, 5, 0, 7] }
+);
+VIBES.push(
+{ n: 'PHILLY FALL', s: 'i – VII maj9 – VI – V7', c: [0, 15, 4, 10] },
+{ n: 'GOSPEL PULL', s: 'i – I9 – iv – V7', c: [0, 16, 2, 10] },
+{ n: 'FIFTHS HOME', s: 'II9 – V7 – i – i', c: [17, 10, 0, 0] },
+{ n: 'HALF-DIM TURN', s: 'i – VI – iiø – V7', c: [0, 4, 18, 10], slash: [null, null, null, 1] },
+{ n: 'SUNDAY SHUTTLE', s: 'VI – V7 – i – ♭VII', c: [4, 10, 0, 5], col: 'six' },
+{ n: 'TRIAD SHUTTLE', s: 'i – iv, plain triads', c: [0, 2, 0, 2], col: 'triad' },
+{ n: 'SIX SHUTTLE', s: 'i – VI6/9', c: [0, 9, 0, 9], col: 'six' },
+{ n: 'MAJOR SHUTTLE', s: 'I – IV6/9', c: [0, 6, 0, 6], col: 'six' },
+{ n: 'HOUSE HOLD', s: 'i – i – VI – VI, 2 bars each', c: [0, 0, 4, 4], rate: 2, col: 'nine' },
+{ n: 'DORIAN HOLD', s: 'i9 – IV9, 2 bars each', c: [0, 6, 0, 6], rate: 2, col: 'quartal' },
+{ n: 'DESCENDING BASS', s: 'i – VI – iv – V7, bass walks down', c: [0, 4, 2, 10], slash: [null, 1, 3, 1] },
+{ n: 'BOOGIE THIRTEEN', s: 'i – IV13 – i – V7', c: [0, 8, 0, 10], col: 'thirteen' }
+);
+const BASS_NAMES = {
+chic: 'STRUT GROOVE',
+funk: 'TIGHT FUNK',
+italo: 'ITALO OCTAVES',
+octave: 'OCTAVE DISCO',
+one: 'ONE-NOTE PUMP',
+moog: 'MOOG SEQUENCE',
+offbeat: 'OFFBEAT HOUSE',
+after: 'AFTER THE KICK',
+smooth: 'WALKING',
+dub: 'DUB HOLD',
+held: 'LONG ROOTS',
+evolve: 'EVOLVING',
+bounce: 'HOUSE BOUNCE',
+pulse: 'PULSE PUMP'
+};
+const GTR_NAMES = [
+'TIGHT 16THS',
+'CHOP & RING',
+'SCRATCH',
+'E-STABS',
+'PUSH THE ONE',
+'RING BOUNCE',
+'GHOST SCRATCH',
+'GALLOP',
+'OFFBEAT RING',
+'CHOP LINE',
+'AROUND THE BEAT',
+'ON THE AND',
+'DOUBLE STABS',
+'THREE-THREE-TWO',
+'SINGLE-NOTE POPS',
+'UPSTROKES',
+'ROLLING THREES',
+'OFFBEAT POP',
+'BACKBEAT CHUCK',
+'STRUT',
+'CLAVE STABS',
+'MUTED ARP',
+'RING & RUSH',
+'EIGHTH SCRATCH',
+'STAB & SPACE',
+'LATE SKANK'
+];
+const BASS_TAGS = {
+chic: ['bass-melodic', 'bass-rhythm', 'bass-written'],
+funk: ['bass-melodic', 'bass-rhythm', 'bass-written', 'bass-tight-funk', 'keys-funk'],
+italo: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+octave: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+one: ['bass-sparse'],
+moog: ['hook-cull-hard', 'hook-cull'],
+offbeat: ['hook-written', 'house-bass'],
+after: ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+smooth: ['bass-written'],
+dub: ['bass-sparse'],
+held: [],
+evolve: [],
+bounce: ['hook-written'],
+pulse: ['bass-sparse']
+};
+const GTR_TAGS = [
+['gtr-scratch'],
+['gtr-ring'],
+['gtr-scratch'],
+['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+['bass-sparse'],
+['gtr-ring'],
+['gtr-scratch'],
+[],
+['gtr-ring', 'house-bass'],
+['gtr-scratch'],
+[],
+[],
+['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+[],
+['gtr-ring'],
+[],
+[],
+['house-bass'],
+[],
+['bass-melodic', 'bass-rhythm', 'bass-written'],
+['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook', 'keys-funk'],
+[],
+['gtr-ring'],
+['gtr-scratch'],
+['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+[]
+];
+const GTR_LINE_TAGS = {
+'OCTAVE PLUCK': ['bass-melodic', 'bass-rhythm', 'bass-written', 'house-bass'],
+'RIFF UP': [],
+'FUNK PICK': ['bass-melodic', 'bass-rhythm', 'bass-written', 'keys-funk'],
+'ANSWER LINE': ['str-answer'],
+'PEDAL 16THS': [],
+'SKIP & POP': [],
+'PUSH & ANSWER': ['str-answer'],
+'LAZY THIRDS': ['gtr-ring']
+};
+const MEM_TAGS = {
+'MEMORY STAB': ['str-classic', 'keys-piano', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'ORGAN MEMORY': ['keys-piano', 'house-keys'],
+'FRENCH SLIDE': ['hook-written'],
+'PUSHED MEMORY': ['keys-piano', 'house-keys'],
+'DEEP MEMORY': ['keys-piano', 'house-keys'],
+'BRASS MEMORY': ['keys-piano', 'house-keys'],
+'PIANO HOUSE': ['keys-piano', 'hook-written', 'house-keys'],
+'STRING STABS': ['str-classic', 'gtr-ring', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
+'PIANO ANTHEM': ['keys-piano', 'house-keys'],
+'DEEP BREATH': []
+};
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const WARM_SND = ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'];
+const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
+const KEYS_FAM = [
+['rhodes', 'wurli', 'dxep', 'fmep', 'vibes'],
+['piano', 'm1piano', 'm1piano'],
+['organ'],
+['clav', 'fmclav'],
+['brass', 'vapoly', 'vasyncs', 'squelch']  ,
+['pad', 'strings', 'bitstr', 'choir']
+];
+let keysFamLast = [];
+function keysSndDeal() {
+if (Math.random() < 0.2) return sndId('keys');
+let F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i));
+if (F.includes(5) && Math.random() < 0.5) F = F.filter(i => i !== 5);
+const i = rnd(F.length ? F : [0]);
+keysFamLast.push(i);
+if (keysFamLast.length > 3) keysFamLast.shift();
+return rnd(KEYS_FAM[i]);
+}
+const sndSkipped = (p, s) => DEAL_BAN.has(s) || (p === 'lead' && LEAD_SKIP.includes(hkMap(s)));
+Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
+const worldId = () =>
+(S.pack && PACK_WORLD[S.pack]) || (WORLDS[S.world] ? S.world : null) || KIT_WORLD[sndId('drums')] || null,
+worldNow = () => WORLDS[worldId()] || null;
 const packPool = p => (S.pack && PACK_POOL[S.pack] && PACK_POOL[S.pack][p]) || null;
 function worldFromBpm(bpm) {
 const near = Object.keys(BPM_WORLD)
@@ -42787,52 +42783,6 @@ o[last] = e;
 },
 hstr() {}
 };
-let PEND_OLD = true;
-function phraseEnd(pat, ctx) {
-const P = ctx.P,
-out = pat.slice(),
-sp = P.spec,
-H = sp && sp.hook != null ? hookOf(sp) : null,
-own = !!(sp && (sp.ownN || sp.own || sp.ownEv)) || (H && H.own) || mineOwnSpec('lead'),
-vary = kn('lead', 'vary', 0.3),
-lastIn = (a, z) => {
-for (let s = z - 1; s >= a; s--) if (out[s]) return s;
-return -1;
-};
-let claimed4 = false;
-if (S.hookAns && H && H.r !== 'ARP') {
-const chord = H.mode === 'chord',
-q = lastIn(16, 32),
-r = lastIn(48, 64);
-if (q >= 0) {
-const e = out[q];
-if (chord && e.c != null) out[q] = { ...e, c: e.c >= 4 ? 5 : 1 };
-else if (!chord && e.i != null) out[q] = { ...e, i: e.i >= 7 ? 9 : 4 };
-}
-if (r >= 0) {
-const e = out[r];
-if (chord && e.c != null) {
-out[r] = { ...e, c: e.c >= 3 ? 4 : 0 };
-delete out[r].sd;
-claimed4 = true;
-} else if (!chord && e.i != null) {
-out[r] = { ...e, i: e.i >= 5 ? 7 : 0 };
-delete out[r].sd;
-claimed4 = true;
-}
-}
-}
-if (!claimed4 && vary >= 0.2 && !S.hookOne && !(own && !ctx.tiled)) {
-const last = lastIn(48, 64);
-if (last >= 0) {
-const e = out[last],
-k = e.c != null ? 'c' : e.i != null ? 'i' : null;
-if (k) out[last] = { ...e, [k]: e[k] + (vary > 0.6 ? 2 : 1) };
-else if (vary > 0.6 && ctx.tiled) out[last] = null;
-}
-}
-return out;
-}
 const pendMark = (P, pat) => {
 let ls = -1;
 for (let s = Math.min(64, pat.length) - 1; s >= 0; s--)
@@ -42867,7 +42817,6 @@ return x && x.len ? { ...x, len: Math.min(x.len, LP - (s % LP)) } : x;
 });
 }
 if (base.length >= 64) {
-if (p === 'lead' && !PEND_OLD && !P.noPhrase) base = phraseEnd(base, { P, tiled: false });
 base = fitPass(p, base);
 if (p === 'lead') pendMark(P, base);
 C[key] = { src, out: base, dr: dsrc, on: SYN('lock') };
@@ -42880,8 +42829,7 @@ out[32 + s] = base[s];
 out[48 + s] = base[16 + s];
 }
 if (PHRASE[p] && !P.noPhrase) {
-if (p === 'lead' && !PEND_OLD) out = phraseEnd(out, { P, tiled: true });
-else PHRASE[p](out, rng((P.rs || 1) + 911));
+PHRASE[p](out, rng((P.rs || 1) + 911));
 }
 if (p === 'lead') pendMark(P, out);
 const fo = fitPass(p, out);
@@ -45161,16 +45109,14 @@ barOf = b => {
 for (let s = b * 16; s < b * 16 + 16; s++) out[s] = null;
 };
 if (p === 'lead') {
-const sp = S.players.lead && S.players.lead.spec,
-restBarred = !PEND_OLD && !!sp && (sp.restBar != null || !!(sp.restBars && sp.restBars.length));
 if (hash01(seed + 7) < 0.55) {
-if (pb === 5 && !restBarred) barOf(1);
+if (pb === 5) barOf(1);
 } else if (pb === 5) {
 const bass = (S.players.bass && S.players.bass.pat) || [],
 bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
 ns = [];
 for (let s = 16; s < 32; s++) if (out[s]) ns.push({ s, e: out[s] });
-if (ns.length > 3 && !restBarred) {
+if (ns.length > 3) {
 const keep = new Set(
 ns
 .map(n => [magnetScore(n, bassOn, null, seed), n.s])
@@ -45184,18 +45130,6 @@ if (!keep.has(n.s)) out[n.s] = null;
 }
 }
 if (pb === 7 && hash01(seed + 7) >= 0.55) {
-if (!PEND_OLD) {
-let last = -1;
-for (let s = 48; s < 64; s++) if (out[s] && (out[s].c != null || out[s].i != null)) last = s;
-if (last >= 0) {
-const e = { ...out[last] };
-if (e.c != null) e.c = e.c >= 3 ? 4 : 0;
-else e.i = e.i >= 5 ? 7 : 0;
-delete e.sd;
-out[last] = e;
-if (S.players.lead) S.players.lead.pend8 = { s: last, l: e.len || 1 };
-}
-} else {
 let last = -1;
 for (let s = 48; s < 64; s++) if (out[s] && out[s].c != null) last = s;
 if (last >= 0) {
@@ -45203,7 +45137,6 @@ const c = out[last].c,
 cand = [Math.floor(c / 4) * 4, Math.floor(c / 4) * 4 + 2, Math.floor(c / 4) * 4 + 4];
 out[last] = { ...out[last], c: cand.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0] };
 delete out[last].sd;
-}
 }
 }
 }
@@ -47695,24 +47628,6 @@ setTimeout(() => rb.click(), 600);
 });
 }
 
-const TN_KEY = 'dd_tonight';  
-const TN3_KEY = 'dd_tonight3';  
-const TD_KEY = 'dd_today';
-function tdLoad() {
-const R = revStore(TD_KEY);
-let grew = false;
-for (const k of [TN_KEY, TN3_KEY]) {
-const O = revStore(k);
-for (const id in O)
-if (!(id in R)) {
-R[id] = O[id];
-grew = true;
-}
-}
-if (grew) revPut(TD_KEY, R);
-return R;
-}
-const tdSave = R => revPut(TD_KEY, R);
 const TODAY = [
 {
 id: 'levels-peak-b',
@@ -48276,6 +48191,25 @@ seed: 6257,
 pack: 'modern'
 }
 ];
+
+const TN_KEY = 'dd_tonight';  
+const TN3_KEY = 'dd_tonight3';  
+const TD_KEY = 'dd_today';
+function tdLoad() {
+const R = revStore(TD_KEY);
+let grew = false;
+for (const k of [TN_KEY, TN3_KEY]) {
+const O = revStore(k);
+for (const id in O)
+if (!(id in R)) {
+R[id] = O[id];
+grew = true;
+}
+}
+if (grew) revPut(TD_KEY, R);
+return R;
+}
+const tdSave = R => revPut(TD_KEY, R);
 const TN3_OLD = {
 chic: {
 6: '0 0 2 A,3 o 1,6 0 1,8 5 2 A,13 b 1,16 0 2 A,19 o 1,22 0 1,24 3 2 A,30 o 1,32 0 2 A,35 o 1,38 0 1,40 5 2 A,45 b 1,48 0 2 A,51 o 1,54 0 1,56 5 1 A,58 b 1,59 o 1,60 x,61 5 1,62 4 1,63 <0 1'
@@ -48410,7 +48344,6 @@ tnLight(null);
 PERF_OLD = false;  
 TURN_OLD = false;  
 FILLACC_OLD = false;
-PEND_OLD = true;  
 PROG_TASTE = null;
 VOICE_TASTE = null;
 BASS_OLD3 = false;
@@ -48535,7 +48468,6 @@ S.seed.fill(false);
 DEFSEED.forEach(s => (S.seed[s] = true));
 tnDealFlags(x, TN && TN.side ? TN.side : 0);
 if (x.kind === 'pend') {
-PEND_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 S.hookAns = !!x.chip;
 }
 if (x.kind === 'hold')
@@ -48720,46 +48652,6 @@ return (
 };
 for (let k = 1; k < 6 && !fits(); k++) revDeal(x.seed + k * 999, PACK_BY[x.pack]);
 pin();
-const lastVal = pat => {
-for (let s = 63; s >= 48; s--)
-if (pat[s]) return pat[s].c != null ? 'c' + pat[s].c : pat[s].i != null ? 'i' + pat[s].i : 'x';
-return '';
-};
-if (x.need === 'bar8') {
-const fits8 = () => {
-if (hash01(phrase8Seed() + 7) < 0.55) return false;
-const pat = patFor('lead'),
-keep = PEND_OLD;
-S.loop8 = true;
-PEND_OLD = false;
-const m = lastVal(phrase8Pat('lead', pat.slice(), 15));
-PEND_OLD = true;
-const o = lastVal(phrase8Pat('lead', pat.slice(), 15));
-PEND_OLD = keep;
-return m !== o;
-};
-for (let k = 1; k < 8 && !fits8(); k++) {
-revDeal(x.seed + k * 999, PACK_BY[x.pack]);
-pin();
-}
-}
-if (x.restBar != null) {
-const spaceFits = () => {
-const pat = patFor('lead');
-if (pat.slice(x.restBar * 16, x.restBar * 16 + 16).some(Boolean)) return false;
-const src = pat.slice(16, 32).filter(Boolean).length,
-keep = PEND_OLD;
-S.loop8 = true;
-PEND_OLD = true;
-const old = phrase8Pat('lead', pat.slice(), 13).slice(16, 32).filter(Boolean).length;
-PEND_OLD = keep;
-return src >= 2 && old < src;
-};
-for (let k = 1; k < 8 && !spaceFits(); k++) {
-revDeal(x.seed + k * 999, PACK_BY[x.pack]);
-pin();
-}
-}
 }
 if (x.kind === 'xform')
 ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
@@ -48894,7 +48786,6 @@ VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
 BRASS_OLD = !v;
 brassApply(BRASS_OLD);
 } else if (x.kind === 'pend') {
-PEND_OLD = !v;
 if (x.loop8) S.loop8 = true;
 dropCache('lead');
 regenKeep('lead');
@@ -55903,8 +55794,7 @@ pick.play(t, m, len, op, o);
 return true;
 }
 
-const SYN_GROUPS = ['lock', 'room', 'hits', 'energy', 'voice'],
-SYN = g => !(S.synOff === true || (S.synOff && g && S.synOff[g]));
+const SYN = g => !(S.synOff === true || (S.synOff && g && S.synOff[g]));
 function synDrum(x) {
 if (!SYN('lock') || !x.on || !x.on('drums')) return {};
 const P = x.pat('drums');
