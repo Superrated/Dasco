@@ -218,6 +218,7 @@ re-proposes something already decided.
   verified; the look is unjudged). The 32 kHz batch ships TODAY-gated
   as the `light-32k` item; Wim's earbuds check on the blind pair is
   still owed. Knipoog's remaining role on these items: none.
+- **CLAIMED by Claude (10:50): build 4, LIGHT 32 kHz + recent-phone note** — Wim: "just make it 32 kilohertz" (no earbuds check owed any more). Band batch BLOCKED: the 8 stage .webp files are not in the repo (docs/builds/band-assets/ was never pushed); Wim approved the band look ("the band, go").
 - **32 kHz — Wim's decision (2026-12-14): APPROVED.** Blind A/B pair
   rendered on the bench (BALEARIC + STRUT bed, strings, dxbrass hook;
   loudness matched to 0.00 dB; spectral proof the rates differ —
