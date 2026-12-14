@@ -10904,7 +10904,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.807';
+const VERSION = '1.808';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -23745,7 +23745,7 @@ const WEAK_DEV =
 const CAPABLE_DEV =
 ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
 ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
-const ecoFx = () => !offFull() && !!(SHED || S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
+const ecoFx = () => !offFull() && !!(LIGHT_AB || SHED || S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
 const curScene = () => S.fx;
 let ctx = null;
 const M = {};
@@ -23812,6 +23812,7 @@ return ['interactive', 'auto'];
 }
 let [LAT_HINT, LAT_WHY] = latPick();
 let LAT_PERF = false;  
+let LIGHT_AB = null;  
 let SHED = 0;  
 function latWatch() {
 const W = latWatch,
@@ -23880,7 +23881,7 @@ const AC = window.AudioContext || window.webkitAudioContext;
 if (OFFCTX) ctx = OFFCTX;
 else {
 try {
-ctx = new AC(ecoFx() ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
+ctx = new AC(ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
 } catch (e) {
 quiet(e);
 ctx = new AC({ latencyHint: LAT_HINT });
@@ -47489,6 +47490,16 @@ kind: 'hold',
 sides: [true, false],
 seed: 4601,
 pack: 'philly'
+},
+{
+id: 'light-36k',
+g: 'LIGHT ENGINE',
+t: 'LIGHT \u00b7 OLD AGAINST NEW',
+q: 'The same groove on LIGHT, two ways. NEW asks the phone for a third less work; OLD is how LIGHT sounded before. Listen to the hats, shakers and claps. Is the new one good enough?',
+kind: 'light',
+sides: [true, false],
+seed: 4701,
+pack: 'philly'
 }
 ];
 const TN3_OLD = {
@@ -47557,7 +47568,8 @@ fit: v => (v ? 'FIT GENTLE' : 'AS WRITTEN'),
 grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
 grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
 pend: v => (v ? 'MERGED' : 'OLD STACK'),
-hold: v => (v ? 'RESCUED' : 'AS WRITTEN')
+hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
+light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -47587,6 +47599,11 @@ if (x.kind === 'grownfit') hf.fit = fitToBassPat(hf.line, 1) || hf.line;
 TN_HF[x.id] = hf;
 }
 let TN_SEEN = null;
+function tnLight(side) {
+if (LIGHT_AB === side) return;
+LIGHT_AB = side;
+if (ctx) resetAudio(true, true);
+}
 function tnResetAB() {
 LVL_OFF = false;
 WGATE_OFF = false;
@@ -47610,6 +47627,7 @@ brassApply(false);
 APPR_OFF = false;
 SHADOW_OLD = false;
 HOLD_OLD = false;  
+tnLight(null);
 FILLACC_OLD = false;
 PEND_OLD = true;  
 PROG_TASTE = null;
@@ -47970,6 +47988,7 @@ function tnApply(x, side) {
 const cur = TN.cur;
 if (!cur || cur.id !== x.id) tnSetup(x);
 const v = x.sides[side];
+if (x.kind === 'light') tnLight(v ? 'new' : 'old');
 if (
 x.kind === 'wgate' ||
 x.kind === 'ffloor' ||
@@ -48066,7 +48085,8 @@ TN.cur.id === x.id &&
 'crest',
 'cperc',
 'cworlds',
-'styledeal'
+'styledeal',
+'light'
 ].includes(x.kind);
 if (live) {
 try {

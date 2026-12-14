@@ -87,6 +87,13 @@ re-proposes something already decided.
   `hook_space_fit_grown`'s unseeded perc-quota sample fails ~2 of 3
   runs on the clean base too.
 
+## Performance batch (v1.808, a Claude chat at Wim's request — Knipoog's lane, read before touching)
+
+- LIGHT runs the engine at 36 kHz (`LIGHT_SR`); drum/perc kits are built at 48 kHz and converted down. TODAY item `light-36k` A/Bs it (`LIGHT_AB`).
+- Kits build in slices (PLAY answers at once); percussion too. Engine sleeps after 30 s stopped and silent.
+- One stall on FAST turns SAFE; repeated stalls on SAFE step down to LIGHT, then reverbs off (`SHED`, session only). Slow phones start on SAFE (`dd_latslow`).
+- Already failing on main before this batch: `song_master_finish` (MASTER page TypeError).
+
 ## In flight / next up — do not duplicate
 
 - **Knipoog: the PERFORMANCE LAYER (next engine batch)** — a lead

@@ -634,6 +634,17 @@ const TODAY = [
     sides: [true, false],
     seed: 4601,
     pack: 'philly'
+  },
+  /* v1.808 LIGHT now runs the sound engine at 36 kHz (about 27% less work). OLD is LIGHT at the phone's own rate, rebuilt on switch */
+  {
+    id: 'light-36k',
+    g: 'LIGHT ENGINE',
+    t: 'LIGHT \u00b7 OLD AGAINST NEW',
+    q: 'The same groove on LIGHT, two ways. NEW asks the phone for a third less work; OLD is how LIGHT sounded before. Listen to the hats, shakers and claps. Is the new one good enough?',
+    kind: 'light',
+    sides: [true, false],
+    seed: 4701,
+    pack: 'philly'
   }
   /* v1.786: the nine v1.783 fix-* items (fix-fm .. fix-tri) left the queue — Wim judged them in
      blind A/B on 2026-12-13, v1.785 applied the verdicts and v1.786 baked the values into the
@@ -713,7 +724,8 @@ const TN_SIDE = {
   grown: v => (v === 'written' ? 'WRITTEN CARD' : v === 'arp' ? 'GROWN ARP' : 'GROWN LINE'),
   grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
   pend: v => (v ? 'MERGED' : 'OLD STACK'),
-  hold: v => (v ? 'RESCUED' : 'AS WRITTEN')
+  hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
+  light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -762,6 +774,12 @@ function tnHookfitBuild(x) {
    snapshot does NOT carry, so clearing it in tnSetup would otherwise leak out of the
    sheet and reset the dealer's anti-repeat memory for the rest of the session. */
 let TN_SEEN = null;
+/* v1.808 the LIGHT A/B: forces the LIGHT engine for the item, at the new or the old rate; SETTINGS are not touched */
+function tnLight(side) {
+  if (LIGHT_AB === side) return;
+  LIGHT_AB = side;
+  if (ctx) resetAudio(true, true);
+}
 function tnResetAB() {
   LVL_OFF = false;
   WGATE_OFF = false;
@@ -787,6 +805,7 @@ function tnResetAB() {
   APPR_OFF = false;
   SHADOW_OLD = false;
   HOLD_OLD = false; /* v1.797: the shipped default is the held-note rescue */
+  tnLight(null);
   FILLACC_OLD = false;
   PEND_OLD = true; /* the merge's shipped state IS the old stack, until Wim rates it */
   PROG_TASTE = null;
@@ -1255,6 +1274,7 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
+  if (x.kind === 'light') tnLight(v ? 'new' : 'old');
   if (
     x.kind === 'wgate' ||
     x.kind === 'ffloor' ||
@@ -1382,7 +1402,8 @@ function tnPlay(x, side) {
       'crest',
       'cperc',
       'cworlds',
-      'styledeal'
+      'styledeal',
+      'light'
     ].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */

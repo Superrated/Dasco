@@ -14,7 +14,7 @@ const WEAK_DEV =
 const CAPABLE_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
-const ecoFx = () => !offFull() && !!(SHED || S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
+const ecoFx = () => !offFull() && !!(LIGHT_AB || SHED || S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -104,6 +104,7 @@ let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
    the audio clock stands still. v1.808: one such hiccup on the small buffer (FAST by AUTO) and the app moves to the safe one for good on
    this phone. Losing SOUND takes far more (Wim: not too soon): four on the safe buffer within 30 s, never in the first 10 s of an engine.
    Then SHED takes load off for this visit, first RICH drops to LIGHT, after four more the reverbs go off */
+let LIGHT_AB = null; /* TODAY's light-36k item: 'new' or 'old' */
 let SHED = 0; /* 0 nothing, 1 LIGHT whatever SETTINGS says, 2 LIGHT without reverb. Not saved: a new visit starts whole again */
 function latWatch() {
   const W = latWatch,
@@ -177,7 +178,7 @@ function ensureAudio() {
     /* v1.797 PERF, LIGHT only: the engine runs at 36 kHz (top end to about 17 kHz), a quarter fewer samples to work out.
        RICH and exports stay as they were; a phone that refuses the rate gets its own */
     try {
-      ctx = new AC(ecoFx() ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
+      ctx = new AC(ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
     } catch (e) {
       quiet(e);
       ctx = new AC({ latencyHint: LAT_HINT });
