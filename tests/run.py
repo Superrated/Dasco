@@ -519,8 +519,8 @@ async def kit_sound_screen(b, url):
     page; the dials write the tone_/snap_/dec_ knobs the drum engine reads at hit time; the screen fits the phone."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('drums'));
-      S.wTweak=true;refreshWalk();await w(250);const o={chip:!![...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND'))};
-      [...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND')).click();await w(250);
+      S.wTweak=true;refreshWalk();await w(250);const o={chip:![...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND'))};
+      /* v1.833 KIT SOUND lives in the SOUND ▾ list now: SHAPE THE KIT ▸ */sndSheet('drums');await w(200);[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('SHAPE THE KIT')).click();await w(250);
       o.rows=document.querySelectorAll('#sheet .ksrow').length;o.dials=document.querySelectorAll('#sheet .dial.ksd').length;
       o.names=[...document.querySelectorAll('#sheet .ksname')].map(x=>x.textContent).join(',');
       o.tune=[...document.querySelectorAll('#sheet .ksslot b')].some(x=>x.textContent==='TUNE');
@@ -530,7 +530,7 @@ async def kit_sound_screen(b, url):
       o.knob=kn('drums','tone_kick',0.5);closeSheet();
       setKn('drums','snap_kick',1);setKn('drums','dec_hat',0);setKn('drums','tone_sn',0);setKn('drums','dec_clap',1);setKn('drums','snap_sn',0);
       start();await w(1200);o.plays=S.playing;stop();return o}''')
-    check(r['chip'] and r['rows'] == 6 and r['dials'] == 14, f"KIT SOUND chip, 6 rows, 14 dials: {r}")
+    check(r['chip'] and r['rows'] == 6 and r['dials'] == 14, f"KIT SOUND reached from SOUND ▾ (no second sound chip), 6 rows, 14 dials: {r}")
     check(r['names'] == 'KICK,SNARE,CLAP,HAT,OPEN HAT,RIDE' and not r['tune'], f"the six drums, no tune knob: {r}")
     check(r['knob'] > 0.9 and r['fit'], f"dragging a dial writes its knob; the screen fits: {r}")
     check(r['plays'], f"playing with the knobs turned throws nothing and plays: {r}")
@@ -569,7 +569,7 @@ async def tweak_finetunes(b, url):
       drag(knobEl('PITCH').querySelector('.dial'),-45);await w(60);
       o.pt=kn('perc','ptune',0.5);
       applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();await w(250);
-      [...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND')).click();await w(250);
+      /* v1.833 KIT SOUND lives in the SOUND ▾ list now: SHAPE THE KIT ▸ */sndSheet('drums');await w(200);[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('SHAPE THE KIT')).click();await w(250);
       const kd=document.querySelector('.ksrow .ksslot .dial'),ks=kd.closest('.ksslot');
       drag(kd,-70);await w(60);
       o.kDot=ks.querySelector('.kdot').style.display!=='none';
@@ -2273,10 +2273,11 @@ async def tweak_page_honesty_batch(b, url):
       S.slots=[0,0,0,0];dropCache('lead');
       o.mvVamp=rollNotes('lead').filter(n=>n.mv).length;
       S.slots=[0,18,12,3];dropCache('lead');
-      /* FOLLOW chip: the riff's HOME is the card's (plain, '· CARD'); a set mode is gold */
+      /* FOLLOW chip: the riff's HOME is the card's (plain — v1.833 without the '· CARD' suffix that
+         ran off small phones); a set mode is gold */
       drawKnobs('lead');
       const chip=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('FOLLOW'));
-      o.chipCard=!!chip&&chip.textContent.includes('· CARD')&&!chip.classList.contains('on');
+      o.chipCard=!!chip&&!chip.classList.contains('on')&&!!followMode('lead')&&!followModeSet('lead');
       S.follow={lead:'snap'};drawKnobs('lead');
       const chip2=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('FOLLOW'));
       o.chipMine=!!chip2&&chip2.classList.contains('on')&&!chip2.textContent.includes('· CARD');
@@ -2296,7 +2297,8 @@ async def tweak_page_honesty_batch(b, url):
          can state the page's state (WAH RIFF brings FOLLOW HOME) */
       o.noMore=![...document.querySelectorAll('#wknobs .kchips button')].some(x=>x.textContent.includes('MORE'));
       o.playTab=[...document.querySelectorAll('#wknobs .ktabs button')].some(x=>x.textContent.includes('PLAY'));
-      o.stateLine=tweakStateLine('lead').includes('FOLLOW')&&tweakStateLine('lead').includes('card');
+      /* v1.833 plain words: 'the hook stays in the key … (how the card came)' */
+      o.stateLine=tweakStateLine('lead').includes('the hook')&&tweakStateLine('lead').includes('card');
       /* SOUND sheet solo preview: on inside the sheet, restored by DONE */
       sndSheet('lead');
       const ab=[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('HEAR IT ALONE'));
@@ -2307,8 +2309,8 @@ async def tweak_page_honesty_batch(b, url):
       o.soloOff=S.walkSolo==null;
       /* the copy toast arms once */
       copyToast();o.copyTold=S.__copyTold===1;
-      /* OCTAVE chip (in sight on the page now): UP shifts the roll +12, DOWN -12 */
-      drawKnobs('lead');
+      /* OCTAVE chip (v1.833: on the SHAPE page, above its knobs): UP shifts the roll +12, DOWN -12 */
+      S.kPg={...(S.kPg||{}),lead:'sound'};drawKnobs('lead');
       const m0=rollNotes('lead').map(n=>n.m);
       const oct=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OCTAVE'));
       o.octFound=!!oct;

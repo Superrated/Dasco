@@ -933,9 +933,21 @@ function sndSheet(p, all, back) {
         sndSheet(p, all, back);
       });
     if (alone) ab.classList.add('on');
+    /* v1.833 one place for the drum sound (the panel review: SOUND ▾ and KIT SOUND ▸ were two
+       sound buttons side by side): the kit's tone / snap / decay sheet opens from here */
+    const kitRow =
+      p === 'drums' && typeof kitSoundSheet === 'function'
+        ? row(
+            btn('SHAPE THE KIT ▸', () => {
+              ensureAudio();
+              kitSoundSheet();
+            })
+          )
+        : '';
     b.append(
       g,
       el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
+      kitRow,
       row(
         ab,
         btn(

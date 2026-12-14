@@ -286,7 +286,7 @@ function drawRoll() {
            running under the legend stay readable */
         const lt = N.some(n => n.mv)
           ? '◆ CREAM NOTES ARE MOVED BY FOLLOW'
-          : 'FOLLOW ON · NO NOTE MOVES OVER THESE CHORDS';
+          : 'NO NOTE NEEDS TO MOVE OVER THESE CHORDS';
         g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
         g.textAlign = 'left';
         g.textBaseline = 'top';

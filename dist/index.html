@@ -4811,8 +4811,8 @@ text-overflow: ellipsis;
 flex: none;
 }
 #wknobs .ktools .kact {
-color: var(--gold);
-border-color: rgba(233, 185, 73, 0.65);
+color: var(--ink);
+border-color: rgba(243, 230, 208, 0.4);
 letter-spacing: 0.08em;
 }
 #wknobs .ktools .kcyc {
@@ -9936,6 +9936,36 @@ min-height: 40px;
 margin: 2px 0;
 }
 }
+@media (max-height: 700px) {
+#wknobs:has(.ktools) #roll {
+min-height: 44px;
+}
+#wknobs .kgrid {
+row-gap: 4px;
+}
+#wknobs .knob {
+padding-top: 4px;
+padding-bottom: 4px;
+}
+#wknobs .kpgrow button {
+min-height: 30px;
+}
+#wknobs .ktabs,
+#wknobs .ktabs button {
+min-height: 34px;
+}
+#wknobs .kchips.srow button {
+min-height: 32px;
+}
+}
+#wknobs .kgrid:has(> .knob:nth-child(5):last-child) {
+grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-height: 700px) {
+#wknobs:has(.kchips.srow):has(.kpgrow) #roll {
+min-height: 40px;
+}
+}
 
 </style>
 </head>
@@ -11325,7 +11355,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.834';
+const VERSION = '1.835';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -39094,9 +39124,19 @@ if (!S.playing) start();
 sndSheet(p, all, back);
 });
 if (alone) ab.classList.add('on');
+const kitRow =
+p === 'drums' && typeof kitSoundSheet === 'function'
+? row(
+btn('SHAPE THE KIT ▸', () => {
+ensureAudio();
+kitSoundSheet();
+})
+)
+: '';
 b.append(
 g,
 el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
+kitRow,
 row(
 ab,
 btn(
@@ -40252,9 +40292,9 @@ if (p === 'lead' || p === 'hstr') {
 const fm = followMode(p);
 if (fm)
 bits.push(
-'FOLLOW ' +
-FOLLOW_N[fm] +
-(followModeSet(p) ? ' — your setting' : ' — this card’s way')
+(p === 'lead' ? 'the hook ' : 'the strings ') +
+FOLLOW_SAY[fm].replace(/\.$/, '') +
+(followModeSet(p) ? ' (your setting)' : ' (how the card came)')
 );
 }
 if (p === 'bass' && !bassFollows()) bits.push('the bass holds the root, not the chords');
@@ -40263,7 +40303,7 @@ const lp = kn(p, 'loop', 32);
 if (lp === 33) bits.push('REPEATS 2 BARS');
 else if (lp !== 32) bits.push('REPEATS ' + ({ 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' }[lp] || 'SHORTER'));
 if (partTweaked(p)) bits.push('you have tweaks on this one — the gold dots');
-return bits.length ? 'Where this stands: ' + bits.join(' · ') + '.' : '';
+return bits.length ? 'Right now: ' + bits.join(' · ') + '.' : '';
 } catch (e) {
 quiet(e);
 return '';
@@ -40315,7 +40355,7 @@ markSwap();
 } catch (e) {
 quiet(e);
 }
-if (S.kPg && S.kPg[p] === 'move' && !(p === 'keys' && keysMoves())) S.kPg[p] = 'notes';
+if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes';  
 const box = $('#wknobs');
 box.textContent = '';
 box.dataset.k = p + S.walk.step;
@@ -40380,13 +40420,6 @@ else sgtTip('reroll', p);
 })
 );
 }
-if (p === 'drums')
-tools.append(
-kchip('act', '', 'KIT SOUND \u25b8', () => {
-ensureAudio();
-kitSoundSheet();
-})
-);
 if (
 p === 'lead' &&
 !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)
@@ -40549,9 +40582,9 @@ kn(p, 'loop', 32) !== 32
 tools.append(lb);
 }
 if (p === 'keys') {
-const RT = [...SPLITS, '1 CHORD / 2 BARS'],
+const RT = ['EVERY BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL', 'EVERY 2 BARS'],
 cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
-const sb = kchip('cyc', 'CHANGES', RT[cur()], () => {
+const sb = kchip('cyc', 'CHANGE', RT[cur()], () => {
 const n = (cur() + 1) % RT.length;
 if (n === 4) {
 S.chordRate = 2;
@@ -40618,7 +40651,7 @@ const ps = kchip(
 S.passing ? 'ON' : 'OFF',
 () => {
 S.passing = !S.passing;
-kset(ps, S.passing ? 'ON' : 'OFF', S.passing);
+kset(ps, S.passing ? 'ON' : 'OFF', S.passing !== cardPass());
 sgtSay(
 S.passing
 ? rnd([
@@ -40629,7 +40662,7 @@ S.passing
 );
 saveSoon();
 },
-S.passing
+S.passing !== cardPass()
 );
 tools.append(ps);
 }
@@ -40667,7 +40700,7 @@ cur() > 0
 tools.append(pv);
 }
 {
-const LV = ['AS WRITTEN', 'OCTAVE UP', 'A BREATH', 'EXTRA HIT'],
+const LV = ['AS MADE', 'OCTAVE UP', 'A BREATH', 'EXTRA HIT'],
 LK = [null, 'up', 'rest', 'hit'],
 cur = () => Math.max(0, LK.indexOf(S.keysLift || null));
 const lb = kchip(
@@ -40700,8 +40733,8 @@ fo = S.bassFollow !== false;
 tools.append(
 kchip(
 'cyc',
-has ? 'BASS FOLLOWS' : 'NO CHORDS',
-!has ? 'ONE NOTE' : fo ? 'THE CHORDS' : 'THE ROOT',
+'FOLLOWS',
+!has ? 'HOME' : fo ? 'CHORDS' : 'ROOT',
 () => {
 if (!has) {
 sgtSay('Pick chords first. Until then the bass stays on the home chord.');
@@ -40714,12 +40747,12 @@ sgtSay(S.bassFollow ? 'The bass follows the chords.' : 'The bass holds the root.
 saveSoon();
 drawKnobs(p);
 },
-has && fo
+has && !fo  
 ),
 (() => {
 const ab = kchip(
 'cyc',
-'PLAYS IN HOOK GAPS',
+'HOOK GAPS',
 S.bassAnswer ? 'ON' : 'OFF',
 () => {
 S.bassAnswer = !S.bassAnswer;
@@ -40768,7 +40801,7 @@ tools.append(
 kchip(
 'cyc',
 'FOLLOWS',
-dm === 'dbl' ? 'THE BASS' : dm === 'fol' ? 'THE CHORDS' : 'ONE CHORD',
+dm === 'dbl' ? 'BASS' : dm === 'fol' ? 'CHORDS' : 'ONE CHORD',
 () => {
 if (dm === 'fol') {
 S.gtrFollow = false;
@@ -40796,7 +40829,7 @@ saveSoon();
 drawKnobs(p);
 drawRoll();
 },
-dm !== 'hold'
+dm !== 'fol'  
 )
 );
 }
@@ -40810,11 +40843,11 @@ strStyleSheet();
 );
 const dh = kchip(
 'cyc',
-'FOLLOWS',
-S.strDbl ? 'THE HOOK' : 'OWN LINE',
+'DOUBLES',
+S.strDbl ? 'THE HOOK' : 'NO',
 () => {
 S.strDbl = !S.strDbl;
-kset(dh, S.strDbl ? 'THE HOOK' : 'OWN LINE', S.strDbl);
+kset(dh, S.strDbl ? 'THE HOOK' : 'NO', S.strDbl);
 sgtSay(
 S.strDbl
 ? rnd([
@@ -40903,10 +40936,10 @@ saveSoon();
 !!S.leadDbl
 );
 tools.append(db);
-const eb = kchip('cyc', 'PLAYS', 'EVERY ' + (S.hookEvery || 4) + ' BARS', () => {
+const eb = kchip('cyc', 'EVERY', (S.hookEvery || 4) + ' BARS', () => {
 const e = S.hookEvery || 4;
 S.hookEvery = e === 2 ? 4 : e === 4 ? 8 : 2;
-kset(eb, 'EVERY ' + S.hookEvery + ' BARS');
+kset(eb, S.hookEvery + ' BARS');
 sgtSay(
 S.hookEvery === 8
 ? 'Rare as a disco ball in daylight. Classy.'
@@ -40922,6 +40955,19 @@ if (band)
 [...tools.children].forEach(c => {
 if (c.classList.contains('kcyc')) tools.append(c);
 });
+const pgChips = [];
+if (band && KPAGED(p)) {
+const PG = TAB_CHIPS[p] || {},
+hasPg = pg => pg === 'notes' || pg === 'mix' || (pg === 'sound' && (SND_SHAPE[p] || p === 'perc'));
+[...tools.children].forEach(c => {
+const cap = c.querySelector('small') ? c.querySelector('small').textContent.trim() : '',
+pg = PG[cap];
+if (pg && hasPg(pg)) {
+pgChips.push({ pg, el: c });
+c.remove();
+}
+});
+}
 if (band) tools.classList.add('kc' + Math.min(3, tools.children.length));
 if (p === 'feel') {
 const FP = [
@@ -41114,7 +41160,6 @@ cur = (S.kPg || {})[p] || 'notes';
 [
 ['notes', 'PLAY'],
 ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SHAPE']] : []),
-...(p === 'keys' && keysMoves() ? [['move', 'MOVE']] : []),
 ['mix', 'MIX']
 ].forEach(([k, l]) => {
 const b = btn(l, () => {
@@ -41134,7 +41179,25 @@ const grid = el('div', 'kgrid');
 const defs = KPAGED(p) ? knobDefs(p) : {},
 curPage = (S.kPg || {})[p] || 'notes',
 pageDefs = defs[curPage] || {};
-knobsFor(p)
+const here = pgChips.filter(c => c.pg === curPage);
+if (here.length) {
+const r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, here.length));
+here.forEach(c => r.append(c.el));
+box.append(r);
+}
+let KL = knobsFor(p);
+if (p === 'keys' && curPage === 'sound' && keysMoves()) {
+const sv = S.kPg;
+S.kPg = { ...(sv || {}), keys: 'move' };
+try {
+KL = KL.concat(knobsFor('keys'));
+} finally {
+S.kPg = sv;
+}
+}
+KL.filter(
+K => !((K.l === 'NOTES' && NOTE_CHIP.includes(p)) || (K.l === 'OCTAVE' && p === 'lead'))
+)
 .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
 .forEach(K => {
 const w = el('div', 'knob'),
@@ -41202,12 +41265,23 @@ grid.append(w);
 });
 box.append(grid);
 for (const [k, b] of Object.entries(tabBtns))
-b.querySelector('.tdot').style.display = pageHasDiff(p, k, defs) ? '' : 'none';
+b.querySelector('.tdot').style.display =
+pageHasDiff(p, k, defs) || pgChips.some(c => c.pg === k && c.el.classList.contains('on')) ? '' : 'none';
 if (!S.__dotTold && KPAGED(p) && Object.keys(tabBtns).some(k => pageHasDiff(p, k, defs))) {
 S.__dotTold = 1;
 toast('A gold dot means you changed it from the card. Double-tap a knob to put it back.');
 }
 }
+function cardPass() {
+const P = S.players && S.players.keys;
+return !!(P && P.f && P.f.pass);
+}
+const TAB_CHIPS = {
+lead: { ANSWER: 'notes', REPEATS: 'notes', EVERY: 'notes', OCTAVE: 'sound', ARP: 'sound', DOUBLED: 'sound', BRASS: 'sound' },
+bass: { 'HOOK GAPS': 'notes', REPEATS: 'notes' },
+keys: { 'SLIDE-INS': 'sound', VOICING: 'sound', ENDINGS: 'sound' }
+},
+NOTE_CHIP = ['bass', 'keys', 'lead', 'hstr'];
 function kchip(kind, cap, val, fn, on) {
 const b = el('button', 'kevery k' + kind + (on ? ' on' : ''));
 if (kind === 'act') b.textContent = val;
@@ -41220,7 +41294,7 @@ function followChip(p, who) {
 const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
 fromCard = () => !!followMode(p) && !followModeSet(p),
 label = () =>
-(FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS WRITTEN') + (fromCard() ? ' · CARD' : ''),
+(FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS MADE') + (fromCard() ? '' : ''),
 b = kchip(
 'cyc',
 'FOLLOW',
@@ -41235,7 +41309,7 @@ kset(b, label(), !!followModeSet(p));
 sgtSay(
 mode
 ? 'FOLLOW ' + FOLLOW_N[mode] + ': ' + who + ' ' + FOLLOW_SAY[mode]
-: 'FOLLOW as written: ' + who + ' plays the card exactly as made.'
+: 'FOLLOW as made: ' + who + ' plays the card exactly as made.'
 );
 dropCache(p);
 saveSoon();
@@ -42394,7 +42468,7 @@ mine = null;
 if (p === 'lead' && followMode('lead')) {
 const lt = N.some(n => n.mv)
 ? '◆ CREAM NOTES ARE MOVED BY FOLLOW'
-: 'FOLLOW ON · NO NOTE MOVES OVER THESE CHORDS';
+: 'NO NOTE NEEDS TO MOVE OVER THESE CHORDS';
 g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
 g.textAlign = 'left';
 g.textBaseline = 'top';
@@ -43250,14 +43324,13 @@ drums: [
 ['MINE', 'MINE has every beat in the library, and room for your own.'],
 ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
 ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same beat.'],
-['KIT SOUND ▸', 'KIT SOUND ▸: every drum its own tone, snap and decay.'],
-['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays.'],
+['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and decay.'],
 ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
 ['UNDO', 'UNDO takes back your last change.']
 ],
 bass: [
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-['PLAYS IN HOOK GAPS', 'PLAYS IN HOOK GAPS: the bass answers the hook in its rests.'],
+['FOLLOWS', 'FOLLOWS: the bass follows the chords, or holds the root. Hypnotic.'],
 ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
 ['↔ NOTES', '↔ NOTES: from short and tight to held.'],
 ['MINE', 'MINE has every bass line, and you can write your own.'],
@@ -43271,10 +43344,10 @@ keys: [
 ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
 ['↔ NOTES', '↔ NOTES: longer chords, all the way to held.'],
 ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
-['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
+['CHANGE', 'CHANGE: a chord every bar, or slower and deeper.'],
 ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
 ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
-['SLIDE-INS', 'SLIDE-INS, VOICING and ENDINGS: slide-ins, stacking and how each phrase ends.'],
+['SHAPE', 'SHAPE: attack, slide-ins, voicing and how each phrase ends.'],
 ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
 ],
 chank: [
@@ -43299,7 +43372,7 @@ lead: [
 ['MINE', 'MINE: every hook in the library, or write your own.'],
 ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
-['ARP', 'ARP, DOUBLED, ANSWER and PLAYS: arp, doubling, answer, how often it plays.'],
+['SHAPE', 'SHAPE: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
 ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP.'],
 ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
 ],
@@ -43308,7 +43381,7 @@ hstr: [
 ['↔ NOTES', '↔ NOTES: longer string notes.'],
 ['MINE', 'MINE has every string part.'],
 ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
-['FOLLOWS', 'FOLLOWS: the strings follow the hook or play their own line.'],
+['DOUBLES', 'DOUBLES: the strings double the hook, or play their own line.'],
 ['FOLLOW', 'FOLLOW: how the string line travels over the chords.'],
 ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
 ],
@@ -43348,10 +43421,10 @@ keys: [
 ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
 ['↔ NOTES', '↔ NOTES: longer chords, up to a full hold. Mind the voicing.'],
 ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
-['CHANGES', 'CHANGES: a chord per bar, or slower. Harmony needs time to speak.'],
+['CHANGE', 'CHANGE: a chord per bar, or slower. Harmony needs time to speak.'],
 ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
 ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
-['SLIDE-INS', 'SLIDE-INS, VOICING, ENDINGS: the details harmony deserves.'],
+['SHAPE', 'SHAPE: slide-ins, voicing, endings. The details harmony deserves.'],
 ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
 ],
 chank: [
@@ -43376,7 +43449,7 @@ lead: [
 ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
 ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
-['ARP', 'ARP, DOUBLED, ANSWER, PLAYS: how often do I get the spotlight?'],
+['SHAPE', 'SHAPE: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
 ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP — land every note like a star.'],
 ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
 ],
@@ -43385,7 +43458,7 @@ hstr: [
 ['↔ NOTES', '↔ NOTES: longer string notes. A held note is a held breath.'],
 ['MINE', 'MINE has every string part. Each one a different weather.'],
 ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
-['FOLLOWS', 'FOLLOWS: the strings follow the hook, or sing their own line beside it.'],
+['DOUBLES', 'DOUBLES: the strings double the hook, or sing their own line beside it.'],
 ['FOLLOW', 'FOLLOW: how the string line travels over the chords. Gently, always.'],
 ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
 ],

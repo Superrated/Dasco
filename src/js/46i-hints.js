@@ -18,14 +18,13 @@ const SGT_HINTS = {
     ['MINE', 'MINE has every beat in the library, and room for your own.'],
     ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
     ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same beat.'],
-    ['KIT SOUND ▸', 'KIT SOUND ▸: every drum its own tone, snap and decay.'],
-    ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays.'],
+    ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and decay.'],
     ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
     ['UNDO', 'UNDO takes back your last change.']
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-    ['PLAYS IN HOOK GAPS', 'PLAYS IN HOOK GAPS: the bass answers the hook in its rests.'],
+    ['FOLLOWS', 'FOLLOWS: the bass follows the chords, or holds the root. Hypnotic.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ NOTES', '↔ NOTES: from short and tight to held.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
@@ -39,10 +38,10 @@ const SGT_HINTS = {
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
     ['↔ NOTES', '↔ NOTES: longer chords, all the way to held.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
-    ['CHANGES', 'CHANGES: a chord every bar, or slower and deeper.'],
+    ['CHANGE', 'CHANGE: a chord every bar, or slower and deeper.'],
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
-    ['SLIDE-INS', 'SLIDE-INS, VOICING and ENDINGS: slide-ins, stacking and how each phrase ends.'],
+    ['SHAPE', 'SHAPE: attack, slide-ins, voicing and how each phrase ends.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
   ],
   chank: [
@@ -68,7 +67,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
-    ['ARP', 'ARP, DOUBLED, ANSWER and PLAYS: arp, doubling, answer, how often it plays.'],
+    ['SHAPE', 'SHAPE: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
     ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
@@ -77,7 +76,7 @@ const SGT_HINTS = {
     ['↔ NOTES', '↔ NOTES: longer string notes.'],
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
-    ['FOLLOWS', 'FOLLOWS: the strings follow the hook or play their own line.'],
+    ['DOUBLES', 'DOUBLES: the strings double the hook, or play their own line.'],
     ['FOLLOW', 'FOLLOW: how the string line travels over the chords.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
   ],
@@ -125,10 +124,10 @@ const BAND_HINTS = {
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
     ['↔ NOTES', '↔ NOTES: longer chords, up to a full hold. Mind the voicing.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
-    ['CHANGES', 'CHANGES: a chord per bar, or slower. Harmony needs time to speak.'],
+    ['CHANGE', 'CHANGE: a chord per bar, or slower. Harmony needs time to speak.'],
     ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
-    ['SLIDE-INS', 'SLIDE-INS, VOICING, ENDINGS: the details harmony deserves.'],
+    ['SHAPE', 'SHAPE: slide-ins, voicing, endings. The details harmony deserves.'],
     ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],
   chank: [
@@ -154,7 +153,7 @@ const BAND_HINTS = {
     ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
     ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
-    ['ARP', 'ARP, DOUBLED, ANSWER, PLAYS: how often do I get the spotlight?'],
+    ['SHAPE', 'SHAPE: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
     ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP — land every note like a star.'],
     ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
@@ -163,7 +162,7 @@ const BAND_HINTS = {
     ['↔ NOTES', '↔ NOTES: longer string notes. A held note is a held breath.'],
     ['MINE', 'MINE has every string part. Each one a different weather.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
-    ['FOLLOWS', 'FOLLOWS: the strings follow the hook, or sing their own line beside it.'],
+    ['DOUBLES', 'DOUBLES: the strings double the hook, or sing their own line beside it.'],
     ['FOLLOW', 'FOLLOW: how the string line travels over the chords. Gently, always.'],
     ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],

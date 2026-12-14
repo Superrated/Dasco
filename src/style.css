@@ -4883,9 +4883,11 @@ details.adv summary {
   text-overflow: ellipsis;
   flex: none;
 }
+/* v1.833 gold means one thing on this panel: a setting you changed from the card.
+   Actions (RE-ROLL, HUM IT, NEW NOTES …) are plain buttons with a brighter edge. */
 #wknobs .ktools .kact {
-  color: var(--gold);
-  border-color: rgba(233, 185, 73, 0.65);
+  color: var(--ink);
+  border-color: rgba(243, 230, 208, 0.4);
   letter-spacing: 0.08em;
 }
 #wknobs .ktools .kcyc {
@@ -10298,5 +10300,41 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
   }
   #sheet .box .kpread {
     margin: 2px 0;
+  }
+}
+/* v1.833 SMALL PHONES (360×640 and alike): the knobs used to slide under the bottom bar on every
+   panel. The roll gives up height first (it is a picture, the knobs are the controls), then the
+   knobs get a little more compact. */
+@media (max-height: 700px) {
+  #wknobs:has(.ktools) #roll {
+    min-height: 44px;
+  }
+  #wknobs .kgrid {
+    row-gap: 4px;
+  }
+  #wknobs .knob {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  #wknobs .kpgrow button {
+    min-height: 30px;
+  }
+  #wknobs .ktabs,
+  #wknobs .ktabs button {
+    min-height: 34px;
+  }
+  #wknobs .kchips.srow button {
+    min-height: 32px;
+  }
+}
+/* v1.833 a page with five knobs (the chords' SHAPE page with the electric piano's PHASER and
+   TREMOLO, which used to be a MOVE tab of their own) keeps them on one row */
+#wknobs .kgrid:has(> .knob:nth-child(5):last-child) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-height: 700px) {
+  /* v1.833 the chords' SHAPE page also carries its chip row: its roll may go a little lower still */
+  #wknobs:has(.kchips.srow):has(.kpgrow) #roll {
+    min-height: 40px;
   }
 }

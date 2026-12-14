@@ -833,10 +833,11 @@ function tweakStateLine(p) {
     if (p === 'lead' || p === 'hstr') {
       const fm = followMode(p);
       if (fm)
+        /* v1.833 plain words (the panel review: 'FOLLOW RESHAPE — this card's way' was jargon) */
         bits.push(
-          'FOLLOW ' +
-            FOLLOW_N[fm] +
-            (followModeSet(p) ? ' — your setting' : ' — this card’s way')
+          (p === 'lead' ? 'the hook ' : 'the strings ') +
+            FOLLOW_SAY[fm].replace(/\.$/, '') +
+            (followModeSet(p) ? ' (your setting)' : ' (how the card came)')
         );
     }
     if (p === 'bass' && !bassFollows()) bits.push('the bass holds the root, not the chords');
@@ -845,7 +846,7 @@ function tweakStateLine(p) {
     if (lp === 33) bits.push('REPEATS 2 BARS');
     else if (lp !== 32) bits.push('REPEATS ' + ({ 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' }[lp] || 'SHORTER'));
     if (partTweaked(p)) bits.push('you have tweaks on this one — the gold dots');
-    return bits.length ? 'Where this stands: ' + bits.join(' · ') + '.' : '';
+    return bits.length ? 'Right now: ' + bits.join(' · ') + '.' : '';
   } catch (e) {
     quiet(e);
     return '';
@@ -904,7 +905,7 @@ function drawKnobs(p) {
   } catch (e) {
     quiet(e);
   }
-  if (S.kPg && S.kPg[p] === 'move' && !(p === 'keys' && keysMoves())) S.kPg[p] = 'notes';
+  if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes'; /* v1.833 MOVE joined SHAPE */
   const box = $('#wknobs');
   box.textContent = '';
   box.dataset.k = p + S.walk.step;
@@ -975,13 +976,7 @@ function drawKnobs(p) {
       })
     );
   }
-  if (p === 'drums')
-    tools.append(
-      kchip('act', '', 'KIT SOUND \u25b8', () => {
-        ensureAudio();
-        kitSoundSheet();
-      })
-    );
+  /* v1.833 KIT SOUND ▸ moved into the SOUND ▾ list (one sound button per panel) */
   if (
     p === 'lead' &&
     !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)
@@ -1152,9 +1147,10 @@ function drawKnobs(p) {
     tools.append(lb);
   }
   if (p === 'keys') {
-    const RT = [...SPLITS, '1 CHORD / 2 BARS'],
+    /* v1.833 short names that fit a small phone (the panel review: '1 CHORD / …' was cut off) */
+    const RT = ['EVERY BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL', 'EVERY 2 BARS'],
       cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
-    const sb = kchip('cyc', 'CHANGES', RT[cur()], () => {
+    const sb = kchip('cyc', 'CHANGE', RT[cur()], () => {
       const n = (cur() + 1) % RT.length;
       if (n === 4) {
         S.chordRate = 2;
@@ -1224,7 +1220,7 @@ function drawKnobs(p) {
         S.passing ? 'ON' : 'OFF',
         () => {
           S.passing = !S.passing;
-          kset(ps, S.passing ? 'ON' : 'OFF', S.passing);
+          kset(ps, S.passing ? 'ON' : 'OFF', S.passing !== cardPass());
           sgtSay(
             S.passing
               ? rnd([
@@ -1235,7 +1231,7 @@ function drawKnobs(p) {
           );
           saveSoon();
         },
-        S.passing
+        S.passing !== cardPass()
       );
       tools.append(ps);
     }
@@ -1275,7 +1271,7 @@ function drawKnobs(p) {
     }
     /* v1.0 ENDINGS: how a phrase ends, one chip. TURNAROUND is bar 8 (the V chord pulls back to the top); the other three are every fourth bar */
     {
-      const LV = ['AS WRITTEN', 'OCTAVE UP', 'A BREATH', 'EXTRA HIT'],
+      const LV = ['AS MADE', 'OCTAVE UP', 'A BREATH', 'EXTRA HIT'],
         LK = [null, 'up', 'rest', 'hit'],
         cur = () => Math.max(0, LK.indexOf(S.keysLift || null));
       const lb = kchip(
@@ -1308,8 +1304,8 @@ function drawKnobs(p) {
     tools.append(
       kchip(
         'cyc',
-        has ? 'BASS FOLLOWS' : 'NO CHORDS',
-        !has ? 'ONE NOTE' : fo ? 'THE CHORDS' : 'THE ROOT',
+        'FOLLOWS',
+        !has ? 'HOME' : fo ? 'CHORDS' : 'ROOT',
         () => {
           if (!has) {
             sgtSay('Pick chords first. Until then the bass stays on the home chord.');
@@ -1322,13 +1318,13 @@ function drawKnobs(p) {
           saveSoon();
           drawKnobs(p);
         },
-        has && fo
+        has && !fo /* v1.833 gold = changed by you: following the chords is the default */
       ),
       /* v1.215 ANSWERS HOOK: while the hook plays, the bass keeps only its notes on the beat; in the hook's gaps it plays its full line */
       (() => {
         const ab = kchip(
           'cyc',
-          'PLAYS IN HOOK GAPS',
+          'HOOK GAPS',
           S.bassAnswer ? 'ON' : 'OFF',
           () => {
             S.bassAnswer = !S.bassAnswer;
@@ -1378,7 +1374,7 @@ function drawKnobs(p) {
         kchip(
           'cyc',
           'FOLLOWS',
-          dm === 'dbl' ? 'THE BASS' : dm === 'fol' ? 'THE CHORDS' : 'ONE CHORD',
+          dm === 'dbl' ? 'BASS' : dm === 'fol' ? 'CHORDS' : 'ONE CHORD',
           () => {
             if (dm === 'fol') {
               S.gtrFollow = false;
@@ -1406,7 +1402,7 @@ function drawKnobs(p) {
             drawKnobs(p);
             drawRoll();
           },
-          dm !== 'hold'
+          dm !== 'fol' /* v1.833 gold = changed by you (following the chords is the default) */
         )
       );
     }
@@ -1421,11 +1417,11 @@ function drawKnobs(p) {
     );
     const dh = kchip(
       'cyc',
-      'FOLLOWS',
-      S.strDbl ? 'THE HOOK' : 'OWN LINE',
+      'DOUBLES',
+      S.strDbl ? 'THE HOOK' : 'NO',
       () => {
         S.strDbl = !S.strDbl;
-        kset(dh, S.strDbl ? 'THE HOOK' : 'OWN LINE', S.strDbl);
+        kset(dh, S.strDbl ? 'THE HOOK' : 'NO', S.strDbl);
         sgtSay(
           S.strDbl
             ? rnd([
@@ -1516,10 +1512,10 @@ function drawKnobs(p) {
         !!S.leadDbl
       );
     tools.append(db);
-    const eb = kchip('cyc', 'PLAYS', 'EVERY ' + (S.hookEvery || 4) + ' BARS', () => {
+    const eb = kchip('cyc', 'EVERY', (S.hookEvery || 4) + ' BARS', () => {
       const e = S.hookEvery || 4;
       S.hookEvery = e === 2 ? 4 : e === 4 ? 8 : 2;
-      kset(eb, 'EVERY ' + S.hookEvery + ' BARS');
+      kset(eb, S.hookEvery + ' BARS');
       sgtSay(
         S.hookEvery === 8
           ? 'Rare as a disco ball in daylight. Classy.'
@@ -1539,6 +1535,23 @@ function drawKnobs(p) {
     [...tools.children].forEach(c => {
       if (c.classList.contains('kcyc')) tools.append(c);
     });
+  /* v1.833 ONE PLACE PER SETTING, AT MOST SIX ON TOP (the panel review: the hook had 12 chips,
+     3 tabs and 4 knobs on one screen, and small phones lost the knobs under the bottom bar).
+     The everyday chips stay above the roll; the rest move onto the tab page they belong to and
+     sit above that page's knobs. Nothing is hidden behind a MORE: each tab shows its own. */
+  const pgChips = [];
+  if (band && KPAGED(p)) {
+    const PG = TAB_CHIPS[p] || {},
+      hasPg = pg => pg === 'notes' || pg === 'mix' || (pg === 'sound' && (SND_SHAPE[p] || p === 'perc'));
+    [...tools.children].forEach(c => {
+      const cap = c.querySelector('small') ? c.querySelector('small').textContent.trim() : '',
+        pg = PG[cap];
+      if (pg && hasPg(pg)) {
+        pgChips.push({ pg, el: c });
+        c.remove();
+      }
+    });
+  }
   if (band) tools.classList.add('kc' + Math.min(3, tools.children.length));
   /* v0.220: FEEL presets (ms: minus = ahead of the beat, plus = laid back) */
   if (p === 'feel') {
@@ -1748,7 +1761,7 @@ function drawKnobs(p) {
          picks the instrument — this page shapes it. One word, one job.
          (TONE was taken: a MIX knob on keys/strings wears it.) */
       ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SHAPE']] : []),
-      ...(p === 'keys' && keysMoves() ? [['move', 'MOVE']] : []),
+      /* v1.833 MOVE (phaser / tremolo / wah) joined SHAPE: every panel has PLAY / SHAPE / MIX */
       ['mix', 'MIX']
     ].forEach(([k, l]) => {
       const b = btn(l, () => {
@@ -1768,7 +1781,29 @@ function drawKnobs(p) {
   const defs = KPAGED(p) ? knobDefs(p) : {},
     curPage = (S.kPg || {})[p] || 'notes',
     pageDefs = defs[curPage] || {};
-  knobsFor(p)
+  /* v1.833 the chips that live on this page, above its knobs */
+  const here = pgChips.filter(c => c.pg === curPage);
+  if (here.length) {
+    const r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, here.length));
+    here.forEach(c => r.append(c.el));
+    box.append(r);
+  }
+  let KL = knobsFor(p);
+  /* v1.833 MOVE's knobs (phaser, tremolo, wah) on the chords' SHAPE page */
+  if (p === 'keys' && curPage === 'sound' && keysMoves()) {
+    const sv = S.kPg;
+    S.kPg = { ...(sv || {}), keys: 'move' };
+    try {
+      KL = KL.concat(knobsFor('keys'));
+    } finally {
+      S.kPg = sv;
+    }
+  }
+  KL.filter(
+    /* v1.833 one place per setting: the NOTES chip is the note length (the same store as the
+       SHAPE page's NOTES knob), the hook's OCTAVE chip is the same store as its OCTAVE dial */
+    K => !((K.l === 'NOTES' && NOTE_CHIP.includes(p)) || (K.l === 'OCTAVE' && p === 'lead'))
+  )
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
     .forEach(K => {
       const w = el('div', 'knob'),
@@ -1837,7 +1872,8 @@ function drawKnobs(p) {
     });
   box.append(grid);
   for (const [k, b] of Object.entries(tabBtns))
-    b.querySelector('.tdot').style.display = pageHasDiff(p, k, defs) ? '' : 'none';
+    b.querySelector('.tdot').style.display =
+      pageHasDiff(p, k, defs) || pgChips.some(c => c.pg === k && c.el.classList.contains('on')) ? '' : 'none';
   /* the dots were never explained anywhere — say it once, the first time a
      changed page is on screen */
   if (!S.__dotTold && KPAGED(p) && Object.keys(tabBtns).some(k => pageHasDiff(p, k, defs))) {
@@ -1846,6 +1882,18 @@ function drawKnobs(p) {
   }
 }
 /* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
+/* v1.833 gold = changed by you: the chords card brings its own slide-ins (f.pass) */
+function cardPass() {
+  const P = S.players && S.players.keys;
+  return !!(P && P.f && P.f.pass);
+}
+/* v1.833 which chips live on which tab page (captions as on the chip) */
+const TAB_CHIPS = {
+    lead: { ANSWER: 'notes', REPEATS: 'notes', EVERY: 'notes', OCTAVE: 'sound', ARP: 'sound', DOUBLED: 'sound', BRASS: 'sound' },
+    bass: { 'HOOK GAPS': 'notes', REPEATS: 'notes' },
+    keys: { 'SLIDE-INS': 'sound', VOICING: 'sound', ENDINGS: 'sound' }
+  },
+  NOTE_CHIP = ['bass', 'keys', 'lead', 'hstr'];
 function kchip(kind, cap, val, fn, on) {
   const b = el('button', 'kevery k' + kind + (on ? ' on' : ''));
   if (kind === 'act') b.textContent = val;
@@ -1863,7 +1911,8 @@ function followChip(p, who) {
        gold is reserved for a setting the player made */
     fromCard = () => !!followMode(p) && !followModeSet(p),
     label = () =>
-      (FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS WRITTEN') + (fromCard() ? ' · CARD' : ''),
+      /* v1.833 no '· CARD' suffix (it pushed the word off a small phone): plain = the card's way, gold = yours */
+      (FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS MADE') + (fromCard() ? '' : ''),
     b = kchip(
       'cyc',
       'FOLLOW',
@@ -1878,7 +1927,7 @@ function followChip(p, who) {
         sgtSay(
           mode
             ? 'FOLLOW ' + FOLLOW_N[mode] + ': ' + who + ' ' + FOLLOW_SAY[mode]
-            : 'FOLLOW as written: ' + who + ' plays the card exactly as made.'
+            : 'FOLLOW as made: ' + who + ' plays the card exactly as made.'
         );
         dropCache(p);
         saveSoon();

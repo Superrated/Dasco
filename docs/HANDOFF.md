@@ -5,6 +5,16 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.835 — Claude: card tweak panels cleaned up (Wim: "do all 5" after Claude's panel review)
+
+1. **Small phones fit:** at 360×640 the knobs slid under the bottom bar on every panel. On short screens the roll now gives up height first (min 44 px, 40 px on the chords' SHAPE page), tabs and page chips get a little slimmer. Checked: every panel × PLAY/SHAPE/MIX at 360×640, 375×667, 412×915 and 390×844 — no knob under the bar, no cut-off chip text.
+2. **Short names that fit:** CHANGE (EVERY BAR / … / EVERY 2 BARS), FOLLOWS CHORDS / ROOT (bass), HOOK GAPS (was PLAYS IN HOOK GAPS), FOLLOWS CHORDS / BASS / ONE CHORD (guitar), DOUBLES NO / THE HOOK (strings, was FOLLOWS OWN LINE), EVERY 4 BARS (hook, was PLAYS EVERY 4 BARS), ENDINGS AS MADE, FOLLOW without the '· CARD' suffix. Hook bubble in plain words ("Right now: the hook keeps its shape … (how the card came)"), roll legend "NO NOTE NEEDS TO MOVE OVER THESE CHORDS".
+3. **One place per setting, at most 6 chips on top:** `TAB_CHIPS` moves chips onto their tab page, above its knobs — hook PLAY: ANSWER, REPEATS, EVERY; hook SHAPE: OCTAVE, ARP, DOUBLED, BRASS; bass PLAY: REPEATS, HOOK GAPS; chords SHAPE: SLIDE-INS, VOICING, ENDINGS. A tab's dot also lights for a gold chip on it. Duplicates removed: the NOTES knob (same store as the ↔ NOTES chip) on bass/keys/hook/strings, the hook's OCTAVE knob (same store as its chip). Not a MORE overflow — every chip is in sight on its page (Wim's 'every chip in sight' rule holds).
+4. **Same layout:** chords' MOVE tab merged into SHAPE (phaser / tremolo / wah; a 5-knob page keeps one row) → PLAY / SHAPE / MIX everywhere (drums stay PLAY / MIX: nothing to shape). KIT SOUND ▸ chip removed; it is SHAPE THE KIT ▸ inside SOUND ▾ (one sound button per panel). Kept on purpose: LEVEL stays on PLAY (Wim's v1.405 wish) and first on perc (v1.421); the chords have no WRITE because their notes are the chord buttons.
+5. **Gold = changed by you:** action chips (RE-ROLL, HUM IT, NEW NOTES) are plain now; BASS FOLLOWS and GUITAR FOLLOWS no longer gold at their default; SLIDE-INS gold only when it differs from the card. No long-press reset: Wim ruled out hold gestures — knobs keep double-tap, chips cycle back.
+
+Tests: sgt_hints (hints renamed: SOUND ▾ mentions SHAPE THE KIT, FOLLOWS, CHANGE, SHAPE, DOUBLES), kit_sound_screen + tweak_finetunes (reach the kit via SOUND ▾), tweak_page_honesty_batch (OCTAVE chip on SHAPE, plain FOLLOW chip, plain state line), tweak_pages_coherence, phone_layout, walk_all_steps, layer_browsing_faces, editor_keypad_v2, honesty2_deals, vocal_wizard, settings ×3. No dealt or generated sound changed → no TODAY item.
+
 ## v1.832 — chords Batch 4: chord sound shape (Knipoog, 2026-12-14)
 
 Package D Batch 3 / chords-run-plan Batch 4, built from Claude's spec
